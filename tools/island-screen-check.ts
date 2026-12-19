@@ -1,18 +1,29 @@
-// Usage: pnpm check:island [--seeds=20] [--need=15]
-// 07's check for its build order step 7 (the island screen, locked only), on the built page in a real browser: a
-// scripted follower lands on each seed's island (`?island=1&seed=N&headless=1`, the page's clock moved only by its
-// hooks) and does what each assistant line says, through the screen's own clicks: it opens every crate in the zone the
-// crate line names ("Drop the crates here"), takes one cheap zone touching ours when the zone line says land far from
-// town is cheap, and builds a resort in our zone when the beds-full line says one sleeps more. It reads only what the
-// screen shows: the line on screen, the letter on the top bar, the hover's price, and where each zone is drawn. It
-// passes when the council is met by month 4 on --need seeds of --seeds (07: 15 of 20), and when no word on the screen
-// is missing from the judged lists (src/core/data/words.ts WORDS_JUDGED and ISLAND_WORDS_JUDGED; docs/design/words.md).
-// Each failure is one sentence a person can act on.
+// Usage: pnpm check:island [--seeds=20] [--need=15] [--only=hand|follower|stranger|herd]
+// 07's checks for its build order steps 7 and 8 (the island screen, locked land and open land), on the built page in a
+// real browser (`?island=1&seed=N&headless=1`, the page's clock moved only by its hooks), every act a real click where
+// the screen draws the thing clicked:
+// 1. The follower (step 7): on each seed it lands, opens every crate where the crate line says, takes the cheapest zone
+//    touching ours that the hover prices, and builds a resort when the beds-full line says one sleeps more. It passes
+//    when the council is met by month 4 on --need seeds of --seeds (07: 15 of 20).
+// 2. The stranger (step 8, 07 section 21): takes a zone, stocks it, sets Tours, drops raptors too soon and sets a keep.
+//    At each step the selected zone's sign (its heads, red heads and "+N"), the switch's prices and pay a month, and the
+//    chip read what the rules say: the same clicks made in node through core's islandClick, read from islandView.
+// 3. Section 6's three herd cases (prey first with the keep set at the first red head, raptors first, prey first left
+//    alone), played on grass by the screen's own clicks, the sign read off the screen each month against the rules'.
+// 0. The hand (R163 (2), stranger V's two bugs): a drag across wild land moves the map and buys nothing; a double click
+//    selects no words. Land is bought in two clicks throughout (R163 (1)).
+// And on every screen of all of them: no word that docs/design/words.md lacks (WORDS_JUDGED and ISLAND_WORDS_JUDGED), and
+// no hover edge left standing on a zone once it is taken. Each failure is one sentence a person can act on.
 import type { Page } from 'playwright'
 import { ISLAND_LOOK } from '../src/core/data/islandLook.ts'
 import { ISLAND_WORDS_JUDGED, WORDS_JUDGED } from '../src/core/data/words.ts'
+import { islandStart } from '../src/core/island/start.ts'
+import type { Island } from '../src/core/island/state.ts'
+import { islandClick, islandView, type IslandClick, type IslandView } from '../src/core/island/view.ts'
 import type { IslandHooks } from '../src/game/island/islandScreen.ts'
-import { ISLAND_LINES } from '../src/game/island/islandWords.ts'
+import { landingZoo } from '../src/game/island/islandStart.ts'
+import { signShown } from '../src/game/island/islandSignFold.ts'
+import { ISLAND_LINES, islandMoney, switchPay, switchPrice } from '../src/game/island/islandWords.ts'
 import { driveBuild } from './drive.ts'
 
 const arg = (name: string, fallback: number): number => Number(process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback)
@@ -20,139 +31,425 @@ const SEEDS = arg('seeds', 20)
 const NEED = arg('need', 15)
 /** The council's date: met by its month-4 letter, not in the bridge (07 section 19, step 7's check). */
 const BY_MONTH = 4
+/** The stranger's island, and the herd cases' (island 2's landing touches grass: core's herd stage). */
+const STRANGER_SEED = 6
+const HERD_SEED = 2
+const HERD_MONTHS = 12
 
 declare global {
   interface Window { __island?: IslandHooks }
 }
 
+const failures: string[] = []
+const fail = (s: string): void => void failures.push(s)
+
 const tokens = (text: string): string[] =>
   text.toLowerCase().replace(/[’‘]/g, "'").replace(/'s\b/g, '').split(/[^a-z']+/).map((t) => t.replace(/^'+|'+$/g, '')).filter((t) => t.length > 0)
+const judged = new Set([...WORDS_JUDGED, ...ISLAND_WORDS_JUDGED])
+const unjudged = new Map<string, string>()
 
-interface Seen {
-  readonly seed: number
-  met: number | null
-  readonly unjudged: Map<string, string>
-  readonly did: string[]
-}
-
-async function ready(page: Page): Promise<void> {
-  await page.waitForFunction(() => window.__island !== undefined, null, { timeout: 120_000 })
-}
-
-/** The words on screen now: the page's text, the hover's tip and every ticket (all in the DOM). */
-const screenText = (page: Page): Promise<string> => page.evaluate(() => document.body.innerText)
-
-async function read(page: Page, s: Seen, crateNames: Set<string>): Promise<void> {
-  const judged = new Set([...WORDS_JUDGED, ...ISLAND_WORDS_JUDGED])
-  const text = await screenText(page)
+/** Every word on screen now: the page's text and the words art prints inside its pictures (the chip's, the keep's). */
+async function readWords(page: Page, where: string, names: Set<string>): Promise<void> {
+  const text = await page.evaluate(() => `${document.body.innerText}\n${[...document.querySelectorAll('.il svg text')].map((t) => t.textContent).join('\n')}`)
   for (const line of text.split('\n')) {
-    if (crateNames.has(line.trim().toLowerCase())) continue
-    for (const w of tokens(line)) if (!judged.has(w) && !crateNames.has(w) && !s.unjudged.has(w)) s.unjudged.set(w, line.trim())
+    if (names.has(line.trim().toLowerCase())) continue
+    for (const w of tokens(line)) if (!judged.has(w) && !names.has(w) && !unjudged.has(w)) unjudged.set(w, `${where}: "${line.trim()}"`)
   }
 }
 
+const ready = (page: Page) => page.waitForFunction(() => window.__island !== undefined, null, { timeout: 120_000 })
 const zoneAt = (page: Page, zone: number) => page.evaluate((z) => window.__island!.zoneAt(z), zone)
 const lineNow = (page: Page) => page.evaluate(() => window.__island!.line())
 const letterNow = (page: Page) => page.evaluate(() => document.querySelector('.il .letter')?.textContent ?? '')
 const clockOn = (page: Page, seconds: number) => page.evaluate((s) => window.__island!.seconds(s), seconds)
+const tipNow = (page: Page) => page.evaluate(() => {
+  const t = document.querySelector<HTMLElement>('.il .tip')
+  return t && !t.hidden ? t.textContent ?? '' : ''
+})
+/** Clicks a zone where a person would: its ground clear of any other zone's sign or pin, else anything of its own. */
+const clickZone = async (page: Page, zone: number): Promise<void> => {
+  const p = await page.evaluate((z) => {
+    const poly = document.querySelector<SVGPolygonElement>(`.il svg.zones polygon[data-zone="${z}"]`)!
+    const b = poly.getBoundingClientRect()
+    const c = window.__island!.zoneAt(z)
+    const spots = [[0, 0], [0, 0.22], [0, -0.22], [0.2, 0], [-0.2, 0], [0.12, 0.18], [-0.12, 0.18], [0.12, -0.18], [-0.12, -0.18]].map(([fx, fy]) => ({ x: c.x + fx! * b.width, y: c.y + fy! * b.height }))
+    const at = (q: { x: number; y: number }) => document.elementFromPoint(q.x, q.y)
+    return spots.find((q) => at(q) === poly) ?? spots.find((q) => at(q)?.closest(`.zg[data-zone="${z}"]`)) ?? c
+  }, zone)
+  await page.mouse.move(p.x, p.y)
+  await page.mouse.click(p.x, p.y)
+}
+/** A zone taken by a click: the screen must have it selected after (its switch open), or the check says so and stops that part. */
+async function take(page: Page, m: Mirror, zone: number, where: string): Promise<boolean> {
+  const under = await page.evaluate((z) => {
+    const c = window.__island!.zoneAt(z)
+    const e = document.elementFromPoint(c.x, c.y)
+    return `${e?.tagName.toLowerCase()}.${e?.getAttribute('class') ?? ''} at ${c.x.toFixed(0)},${c.y.toFixed(0)}`
+  }, zone)
+  // R163 (1): the first click holds the land and shows its price where it was; only the second buys.
+  await clickZone(page, zone)
+  const held = await page.evaluate((z) => ({ land: window.__island!.view().zones[z]!.land, tip: document.querySelector<HTMLElement>('.il .tip.pinned')?.innerText ?? '' }), zone)
+  if (held.land !== 'wild' || !/\$\d/.test(held.tip)) fail(`${where}: one click on wild zone ${zone} left it ${held.land} with "${held.tip}" held; R163 (1) wants the first click to hold its price where the pointer is and only the second to buy.`)
+  await clickZone(page, zone)
+  const selected = await page.evaluate(() => window.__island!.selected())
+  if (selected !== zone) {
+    fail(`${where}: a click on wild zone ${zone} left zone ${selected} selected, not the zone taken (under its middle: ${under}; islandScreen.ts onZone: a take selects its zone and opens its switch).`)
+    return false
+  }
+  m.click({ do: 'take', zone })
+  await glided(page)
+  return true
+}
+const crateNames = async (page: Page) => new Set(await page.$$eval('.il .crates button:not(.gone)', (bs) => bs.map((b) => (b.textContent ?? '').trim().toLowerCase())))
 
-async function follow(page: Page, url: (file: string) => string, seed: number): Promise<Seen> {
-  const s: Seen = { seed, met: null, unjudged: new Map(), did: [] }
+/** The screen's island and the rules' copy of it, moved by the same clicks: what the screen shows is read against the copy. */
+class Mirror {
+  island: Island
+  constructor(seed: number) {
+    this.island = islandStart(seed, landingZoo(seed))
+  }
+  click(c: IslandClick): void {
+    const r = islandClick(this.island, c)
+    if (!r.ok) throw new Error(`the rules refused ${JSON.stringify(c)} (${r.refusal.code}) where the screen took it`)
+    this.island = r.island
+  }
+  view(): IslandView {
+    return islandView(this.island)
+  }
+}
+
+/** The month runs to its end on the page and in the mirror. */
+async function monthEnd(page: Page, m: Mirror): Promise<void> {
+  const inMonth = await page.evaluate(() => window.__island!.inMonth())
+  await clockOn(page, ISLAND_LOOK.monthSeconds - inMonth)
+  m.click({ do: 'endMonth' })
+}
+
+/** Every crate into the landing by the crate buttons, and the view back out (Escape). */
+async function cratesIn(page: Page, m: Mirror): Promise<void> {
+  const landing = m.view().landing.zone
+  for (;;) {
+    const b = await page.$('.il .crates button:not(.gone)')
+    if (!b) break
+    const crate = Number(await b.getAttribute('data-crate'))
+    await b.click()
+    await clickZone(page, landing)
+    m.click({ do: 'pen', zone: landing, crate })
+  }
+  await page.keyboard.press('Escape')
+  await glided(page)
+}
+/** Headless, a glide moves only with the hooks' clock: run it out. */
+const glided = (page: Page) => clockOn(page, ISLAND_LOOK.glideSeconds + 0.05)
+
+/** What the selected zone shows: the sign's heads by kind, its red heads and "+N", the chip, and each setting's price and pay. */
+interface Shown { prey: number; pack: number; red: number; more: number; chip: number | null; keep: string | null; sw: Record<string, { price: string; pay: string; lit: boolean }> }
+const shownOn = (page: Page): Promise<Shown | null> => page.evaluate(() => {
+  const g = document.querySelector('.il .zg.sel')
+  if (!g) return null
+  let prey = 0
+  let pack = 0
+  let red = 0
+  let chip: number | null = null
+  for (const p of g.querySelectorAll(':scope > .part')) {
+    const html = p.innerHTML
+    const heads = (html.match(/scale\(\.84\)/g) ?? []).length
+    if (/>Security</.test(html)) chip = Number([...p.querySelectorAll('text')][1]?.textContent ?? NaN)
+    else if (/fill="#eafaff"/.test(html)) pack += heads
+    else prey += heads
+    red += (html.match(/#ac1420/g) ?? []).length
+  }
+  const more = Number(g.querySelector('.more')?.textContent?.replace('+', '') ?? 0)
+  const keepSvg = g.querySelector('.keep svg')
+  const keep = keepSvg ? [...keepSvg.querySelectorAll('text')][1]?.textContent ?? null : null
+  const sw: Record<string, { price: string; pay: string; lit: boolean }> = {}
+  for (const b of g.querySelectorAll<HTMLElement>('[data-set]')) sw[b.dataset.set!] = { price: b.querySelector('.pr')?.textContent ?? '', pay: b.querySelector('.pay')?.textContent ?? '', lit: b.classList.contains('lit') }
+  return { prey, pack, red, more, chip, keep, sw }
+})
+
+/** What the rules say the selected zone shows, its heads as art's sign lays them (six to a row, four rows, then "+N"). */
+function ruled(v: IslandView, zone: number): Shown {
+  const o = v.zones[zone]!.open!
+  const s = o.sign
+  const shown = signShown(s?.prey?.n ?? 0, s?.pack?.n ?? 0)
+  const sw: Shown['sw'] = {}
+  for (const x of o.switch) {
+    sw[x.setting] = {
+      price: x.lit ? '' : switchPrice(x.offer.ok ? x.offer.priceM : x.offer.refusal.code === 'cash' ? x.offer.refusal.priceM : 0),
+      pay: x.lit ? '' : switchPay(x.payM),
+      lit: x.lit,
+    }
+  }
+  return {
+    prey: shown.prey,
+    pack: shown.pack,
+    red: Math.min(s?.pack?.red ?? 0, shown.pack),
+    more: shown.more,
+    chip: o.chip?.rating ?? null,
+    keep: s?.keep ? (s.keep.n === null ? 'off' : String(s.keep.n)) : null,
+    sw,
+  }
+}
+
+/** The selected zone read off the screen against the rules; a difference is a failure naming the step. */
+async function agree(page: Page, m: Mirror, zone: number, step: string): Promise<Shown | null> {
+  // The hand rests off the switch, so no setting's preview (its dashed chip) stands in for the zone's own reading.
+  await page.mouse.move(4, 400)
+  const shown = await shownOn(page)
+  const want = ruled(m.view(), zone)
+  if (!shown) {
+    fail(`At "${step}" the stranger's zone ${zone} was not selected on the screen, so its sign and switch could not be read: a click on a zone of ours should select it (islandScreen.ts onZone).`)
+    return null
+  }
+  const a = JSON.stringify(shown)
+  const b = JSON.stringify(want)
+  if (a !== b) fail(`At "${step}" the screen showed ${a} for zone ${zone} where the rules say ${b}: the sign, chip or switch is drawn from something other than core's islandView (islandSigns.ts).`)
+  return shown
+}
+
+/** Taking a zone must leave no hover edge standing on it (a round-two bug: the far view's edge stayed after the zoom). */
+async function noStaleEdge(page: Page, step: string): Promise<void> {
+  const stale = await page.evaluate(() => {
+    const f = document.querySelector<HTMLElement>('.il .focus')
+    return !!f && !f.hidden && window.__island!.selected() !== null && f.innerHTML.length > 0 && document.querySelectorAll('.il .focus > div').length > 0 &&
+      (() => { const d = document.querySelector<HTMLElement>('.il .focus > div')!; const z = window.__island!.zoneAt(window.__island!.selected()!); const x = parseFloat(d.style.left) + parseFloat(d.style.width) / 2; const y = parseFloat(d.style.top) + parseFloat(d.style.height) / 2; return Math.hypot(x - z.x, y - z.y) < 2 })()
+  })
+  if (stale) fail(`At "${step}" a hover edge was left standing on the zone just taken (islandScreen.ts drawFocus): it should go when the zone is selected.`)
+}
+
+// ------------------------------------------------------------------------------------------------- 0. the hand (R163 (2))
+
+/** A drag across wild land moves the map and buys nothing; a double click selects no words (two bugs stranger V met). */
+async function hand(page: Page, url: (file: string) => string): Promise<void> {
+  await page.goto(url(`?island=1&seed=${STRANGER_SEED}&headless=1`))
+  await ready(page)
+  const m = new Mirror(STRANGER_SEED)
+  await cratesIn(page, m)
+  const v = m.view()
+  const L = v.zones[v.landing.zone]!
+  const wild = v.zones.find((z) => z.land === 'wild' && z.take.ok && Math.abs(z.x - L.x) + Math.abs(z.y - L.y) === 1)!
+  const p = await zoneAt(page, wild.zone)
+  const before = await zoneAt(page, L.zone)
+  await page.mouse.move(p.x, p.y)
+  await page.mouse.down()
+  for (let i = 1; i <= 8; i++) await page.mouse.move(p.x + i * 12, p.y + i * 4)
+  await page.mouse.up()
+  await page.mouse.click(p.x + 96, p.y + 32)
+  await glided(page)
+  const after = await page.evaluate((z) => ({ land: window.__island!.view().zones[z]!.land, cash: window.__island!.view().cashM }), wild.zone)
+  const moved = await zoneAt(page, L.zone)
+  if (after.land !== 'wild' || after.cash !== v.cashM) fail(`A drag across wild zone ${wild.zone} and a click where it ended bought it (${after.land}, ${islandMoney(after.cash)}): R163 (2) wants a drag to move the map and never buy, and the click after it to hold, not buy.`)
+  if (Math.hypot(moved.x - before.x, moved.y - before.y) < 40) fail(`A drag of 96 px moved the map ${Math.hypot(moved.x - before.x, moved.y - before.y).toFixed(0)} px: R163 (2) wants a drag to move the map.`)
+  const letter = (await page.$('.il .letter'))!
+  await letter.dblclick()
+  const picked = await page.evaluate(() => window.getSelection()?.toString() ?? '')
+  if (picked.trim() !== '') fail(`A double click on the top bar selected "${picked.trim()}": R163 (2) wants no words selected by a double click.`)
+  console.log(`  a drag moved the map ${Math.hypot(moved.x - before.x, moved.y - before.y).toFixed(0)} px and bought nothing; a double click selected "${picked.trim()}"`)
+  // The map moving under a pointer that stays: the tip names what is under it now (round two's frame 08 said "Ours" over
+  // grass after the view zoomed out).
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await glided(page)
+  await clickZone(page, L.zone)
+  await glided(page)
+  const home = await zoneAt(page, L.zone)
+  await page.mouse.move(home.x, home.y)
+  await page.keyboard.press('Escape')
+  await glided(page)
+  const stayed = await tipNow(page)
+  await page.mouse.move(home.x + 1, home.y)
+  const nudged = await tipNow(page)
+  if (stayed !== nudged) fail(`After the view zoomed out under a pointer that stayed, the tip said "${stayed}" and a 1 px move made it "${nudged}": the tip should name what is under the pointer once the map moves.`)
+  console.log(`  the tip after the map moved under the pointer: "${stayed}"`)
+}
+
+// ------------------------------------------------------------------------------------------------- 1. the follower
+
+async function follow(page: Page, url: (file: string) => string, seed: number): Promise<{ met: number | null; did: string[] }> {
+  const did: string[] = []
   await page.goto(url(`?island=1&seed=${seed}&headless=1`))
   await ready(page)
-  // Where things are drawn: the zones' places (what a person sees), which is ours, which touch it.
-  const layout = await page.evaluate(() => {
-    const f = window.__island!.frame()
-    return { landing: f.landing, zones: f.zones.map((z) => ({ index: z.index, x: z.x, y: z.y, land: z.land })) }
-  })
-  const crateNames = new Set((await page.$$eval('.il .crates button', (bs) => bs.map((b) => (b.textContent ?? '').trim().toLowerCase()))))
-  const ours = layout.zones[layout.landing]!
-  const clickZone = async (zone: number): Promise<void> => {
-    const p = await zoneAt(page, zone)
+  const m = new Mirror(seed)
+  const names = await crateNames(page)
+  const v0 = m.view()
+  const landing = v0.zones[v0.landing.zone]!
+  const cash = await page.evaluate(() => window.__island!.view().cashM)
+  if (cash !== v0.cashM) fail(`Seed ${seed}: the screen lands with ${islandMoney(cash)} and the rules' copy with ${islandMoney(v0.cashM)}: the check's island is not the test door's (islandStart.ts landingZoo).`)
+  // "This one's ours. Drop the crates here." (the hand's first act, 07 section 2, minute 0.3).
+  await cratesIn(page, m)
+  did.push('crates')
+  await readWords(page, `seed ${seed}, the crates in`, names)
+  // The hover's price on the land touching ours: the cheapest taken (07 section 2, minute 5.3: "Grass $4M").
+  const near = v0.zones.filter((z) => z.land === 'wild' && Math.abs(z.x - landing.x) + Math.abs(z.y - landing.y) === 1)
+  let best: { zone: number; price: number } | null = null
+  for (const z of near) {
+    const p = await zoneAt(page, z.zone)
     await page.mouse.move(p.x, p.y)
-    await page.mouse.click(p.x, p.y)
+    const price = Number((await tipNow(page)).match(/\$(\d+(?:\.\d)?)M$/)?.[1] ?? NaN)
+    if (Number.isFinite(price) && (best === null || price < best.price)) best = { zone: z.zone, price }
   }
-  let took = false
+  if (best && (await take(page, m, best.zone, `Seed ${seed}`))) {
+    did.push(`take ${best.zone}`)
+    await noStaleEdge(page, `seed ${seed}, a zone taken`)
+    await page.keyboard.press('Escape')
+  }
   let builtResort = false
   const heard = new Set<string>()
-  const answer = async (): Promise<void> => {
+  for (let step = 0; step <= BY_MONTH; step++) {
     const line = await lineNow(page)
     if (line) heard.add(line)
-    await read(page, s, crateNames)
-    // The hand's first act (07 section 2, minute 0.3) and "This one's ours. Drop the crates here.": every crate into our zone.
-    if (!heard.has('opened')) {
-      for (;;) {
-        const crate = await page.$('.il .crates button')
-        if (!crate) break
-        await crate.click()
-        await clickZone(layout.landing)
-        s.did.push('pen')
-      }
-      heard.add('opened')
-    }
-    // "Each square's a zone. Far from town it's dirt cheap.": one zone touching ours, its price read off the hover.
-    if (!took && [...heard].includes(ISLAND_LINES.zone)) {
-      const near = layout.zones.filter((z) => z.land === 'wild' && Math.max(Math.abs(z.x - ours.x), Math.abs(z.y - ours.y)) === 1)
-      for (const z of near) {
-        const p = await zoneAt(page, z.index)
-        await page.mouse.move(p.x, p.y)
-        const tip = await page.evaluate(() => document.querySelector('.il .tip')?.textContent ?? '')
-        await read(page, s, crateNames)
-        if (/\$4M$/.test(tip)) {
-          await page.mouse.click(p.x, p.y)
-          s.did.push(`take ${z.index}`)
-          took = true
-          break
-        }
-      }
-    }
-    // "Beds are full! A resort sleeps 40 more.": a resort in our zone.
-    if (!builtResort && [...heard].includes(ISLAND_LINES.bedsFull)) {
-      const b = await page.$('.il .build button')
+    await readWords(page, `seed ${seed}, month ${step}`, names)
+    // "Beds are full! A resort sleeps 40 more.": the resort on the bar, taken in hand to our first zone.
+    if (!builtResort && heard.has(ISLAND_LINES.bedsFull)) {
+      const b = await page.$('.il .build button[data-piece="resort"]')
       if (b) {
         await b.click()
-        await clickZone(layout.landing)
-        s.did.push('resort')
+        await clickZone(page, v0.landing.zone)
+        m.click({ do: 'build', zone: v0.landing.zone, what: 'resort' })
+        did.push('resort')
         builtResort = true
       }
     }
+    await monthEnd(page, m)
+    const council = m.island.letters.decided.find((d) => d.id === 'council')
+    const onScreen = await page.evaluate(() => window.__island!.state().letters.decided.find((d) => d.id === 'council'))
+    if (JSON.stringify(council) !== JSON.stringify(onScreen)) fail(`Seed ${seed}: the screen's council outcome ${JSON.stringify(onScreen)} is not the rules' ${JSON.stringify(council)} for the same clicks.`)
+    if (council) return { met: council.how === 'first' ? council.month : null, did }
   }
-  // The first frame: the hand hovers the land as it looks round, and the lines come as they come.
-  const mid = await zoneAt(page, layout.zones.find((z) => z.land === 'wild')!.index)
-  await page.mouse.move(mid.x, mid.y)
-  for (let step = 0; step < (BY_MONTH + 1) * 4; step++) {
-    await answer()
-    const letter = await letterNow(page)
-    if (!/^Island council/.test(letter) && s.met === null) {
-      // Scored from the rules' record (met by its own date, not in the bridge); every act above was a click on the screen.
-      const council = await page.evaluate(() => window.__island!.state().letters.decided.find((d) => d.id === 'council'))
-      if (council?.how === 'first') s.met = council.month
-      break
-    }
-    await clockOn(page, ISLAND_LOOK.monthSeconds / 4)
-  }
-  await read(page, s, crateNames)
-  return s
+  return { met: null, did }
 }
 
-await driveBuild(60 * 30, async (page, url) => {
+// ------------------------------------------------------------------------------------------------- 2. the stranger
+
+async function stranger(page: Page, url: (file: string) => string): Promise<void> {
+  const seed = STRANGER_SEED
+  await page.goto(url(`?island=1&seed=${seed}&headless=1`))
+  await ready(page)
+  const m = new Mirror(seed)
+  const names = await crateNames(page)
+  await cratesIn(page, m)
+  const v0 = m.view()
+  const L = v0.zones[v0.landing.zone]!
+  const pick = v0.zones.filter((z) => z.land === 'wild' && Math.abs(z.x - L.x) + Math.abs(z.y - L.y) === 1).sort((a, b) => a.priceM - b.priceM)[0]!
+  const say = (s: string) => console.log(`  stranger, ${s}`)
+  const step = async (name: string): Promise<void> => {
+    await readWords(page, `the stranger, ${name}`, names)
+    const s = await agree(page, m, pick.zone, name)
+    if (s) say(`${name}: sign ${s.prey}+${s.pack} heads (${s.red} red, +${s.more}), chip ${s.chip ?? 'none'}, keep ${s.keep ?? 'none'}, Tours ${s.sw.tours?.price} ${s.sw.tours?.pay}`)
+  }
+  if (!(await take(page, m, pick.zone, 'The stranger'))) return
+  await noStaleEdge(page, 'the stranger takes a zone')
+  await step(`takes zone ${pick.zone} (${islandMoney(pick.priceM)})`)
+  const drop = async (kind: 'gallimimus' | 'velociraptor', heads: number) => {
+    await page.click(`.il .lots [data-lot="${kind}"]`)
+    await clickZone(page, pick.zone)
+    m.click(kind === 'velociraptor' ? { do: 'pack', zone: pick.zone, kind, n: heads } : { do: 'herd', zone: pick.zone, kind, n: heads })
+  }
+  await drop('gallimimus', 12)
+  await step('stocks a dozen gallimimus')
+  await page.click('.il .zg.sel [data-set="tours"]')
+  m.click({ do: 'set', zone: pick.zone, to: 'tours' })
+  await step('sets Tours')
+  await monthEnd(page, m)
+  await step("the month's end")
+  await drop('velociraptor', 6)
+  await step('drops six raptors too soon')
+  let kept = false
+  for (let month = 0; month < 6 && !kept; month++) {
+    await monthEnd(page, m)
+    await step(`a month on (${m.view().month})`)
+    if (await page.$('.il .zg.sel [data-keep="suggest"]')) {
+      const suggest = m.view().zones[pick.zone]!.open!.sign!.keep!.suggest.click
+      await page.click('.il .zg.sel [data-keep="suggest"]')
+      m.click(suggest)
+      await step('sets the keep at the suggestion')
+      kept = true
+    }
+  }
+  if (!kept) fail(`The stranger dropped raptors too soon on zone ${pick.zone} and in six months the screen never offered the keep: 07 section 21 frame 5 has "Keep off − +" with the first red head.`)
+  for (let month = 0; month < 2; month++) {
+    await monthEnd(page, m)
+    await step(`with the keep, a month on (${m.view().month})`)
+  }
+}
+
+// ------------------------------------------------------------------------------------------------- 3. the herd cases
+
+type Case = { readonly name: string; readonly at: (month: number) => readonly ('gallimimus' | 'velociraptor')[]; readonly keepAtRed: boolean }
+const CASES: readonly Case[] = [
+  { name: 'prey first, keep at first red', at: (mo) => (mo === 0 ? ['gallimimus'] : mo === 4 ? ['velociraptor'] : []), keepAtRed: true },
+  { name: 'raptors first (prey at month 2)', at: (mo) => (mo === 0 ? ['velociraptor'] : mo === 2 ? ['gallimimus'] : []), keepAtRed: false },
+  { name: 'prey first, pack left alone', at: (mo) => (mo === 0 ? ['gallimimus'] : mo === 4 ? ['velociraptor'] : []), keepAtRed: false },
+]
+
+async function herdCase(page: Page, url: (file: string) => string, c: Case): Promise<string> {
+  await page.goto(url(`?island=1&seed=${HERD_SEED}&headless=1`))
+  await ready(page)
+  const m = new Mirror(HERD_SEED)
+  await cratesIn(page, m)
+  const grass = m.view().zones.find((z) => z.terrain === 'grass' && z.take.ok)
+  if (!grass) {
+    fail(`Island ${HERD_SEED} has no grass to take next to its landing: the herd cases need core's herd stage (src/core/testing/islandHerdScreen.ts).`)
+    return ''
+  }
+  const zone = grass.zone
+  if (!(await take(page, m, zone, c.name))) return ''
+  await page.click('.il .zg.sel [data-set="tours"]')
+  m.click({ do: 'set', zone, to: 'tours' })
+  const row: string[] = []
+  let crashed = false
+  for (let mo = 0; mo <= HERD_MONTHS; mo++) {
+    for (const kind of c.at(mo)) {
+      const lot = m.view().animals.find((a) => a.kind === kind)!
+      await page.click(`.il .lots [data-lot="${kind}"]`)
+      await clickZone(page, zone)
+      m.click(kind === 'velociraptor' ? { do: 'pack', zone, kind, n: lot.heads } : { do: 'herd', zone, kind, n: lot.heads })
+    }
+    const keep = m.view().zones[zone]!.open!.sign?.keep
+    if (c.keepAtRed && keep && keep.n === null && (m.view().zones[zone]!.open!.sign?.pack?.red ?? 0) > 0) {
+      await page.click('.il .zg.sel [data-keep="suggest"]')
+      m.click(keep.suggest.click)
+    }
+    await agree(page, m, zone, `${c.name}, month ${mo}`)
+    const sign = m.view().zones[zone]!.open!.sign
+    row.push(`${sign?.prey?.n ?? 0}/${sign?.pack?.n ?? 0}${sign?.pack?.red ? `(${sign.pack.red} red)` : ''}`)
+    crashed ||= !!m.view().zones[zone]!.open!.lastMonth?.crashed
+    await monthEnd(page, m)
+  }
+  await readWords(page, c.name, await crateNames(page))
+  return `${c.name.padEnd(34)} ${row.join(' ')}${crashed ? ' (crashed)' : ''}`
+}
+
+await driveBuild(60 * 40, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  const results: Seen[] = []
+  const only = process.argv.find((a) => a.startsWith('--only='))?.split('=')[1]
+  if (!only || only === 'hand') {
+    console.log('0. the hand (R163 (2))')
+    await hand(page, url)
+  }
+  if (!only || only === 'follower') {
+  console.log('1. the follower (07 step 7)')
+  const met: number[] = []
+  const missed: number[] = []
   for (let seed = 1; seed <= SEEDS; seed++) {
     const r = await follow(page, url, seed)
-    results.push(r)
-    console.log(`seed ${seed}: council ${r.met === null ? 'not met' : `met at month ${r.met}`} (${r.did.join(', ')})`)
+    ;(r.met === null ? missed : met).push(seed)
+    console.log(`  seed ${seed}: council ${r.met === null ? 'not met' : `met at month ${r.met}`} (${r.did.join(', ')})`)
   }
-  const metBy = results.filter((r) => r.met !== null)
-  console.log(`the follower met the council by month ${BY_MONTH} on ${metBy.length} of ${SEEDS} seeds (07 wants ${NEED})`)
-  const unjudged = new Map<string, string>()
-  for (const r of results) for (const [w, where] of r.unjudged) if (!unjudged.has(w)) unjudged.set(w, `seed ${r.seed}: "${where}"`)
-  const failures: string[] = []
-  if (metBy.length < NEED) {
-    const missed = results.filter((r) => r.met === null).map((r) => r.seed)
-    failures.push(`The follower met the island council by month ${BY_MONTH} on ${metBy.length} of ${SEEDS} seeds, short of ${NEED} (missed on seeds ${missed.join(', ')}): the guests the zoo's crates draw from our first zone fall short of the council's 30 there; look at the core's pens reading (R158: READINGS_SIM) and at what the screen's lines ask the player to do.`)
+  console.log(`  the follower met the council by month ${BY_MONTH} on ${met.length} of ${SEEDS} seeds (07 wants ${NEED})`)
+  if (met.length < NEED) fail(`The follower met the island council by month ${BY_MONTH} on ${met.length} of ${SEEDS} seeds, short of ${NEED} (missed on seeds ${missed.join(', ')}): look at what the crates draw from the first zone and at what the screen's lines ask the player to do.`)
+
   }
-  for (const [w, where] of unjudged) failures.push(`The word "${w}" is on the island's screen (${where}) and in no judged list: add it to ISLAND_WORDS_JUDGED in src/core/data/words.ts with its line in docs/design/words.md, or take it off the screen.`)
+  if (!only || only === 'stranger') {
+    console.log(`2. the stranger (07 section 21), island ${STRANGER_SEED}`)
+    await stranger(page, url)
+  }
+  if (!only || only === 'herd') {
+    console.log(`3. section 6's herd cases through the screen, island ${HERD_SEED}'s grass on Tours (the sign each month: prey/raptors)`)
+    for (const c of CASES) console.log(`  ${await herdCase(page, url, c)}`)
+  }
+
+  for (const [w, where] of unjudged) fail(`The word "${w}" is on the island's screen (${where}) and in no judged list: add it to ISLAND_WORDS_JUDGED in src/core/data/words.ts with its line in docs/design/words.md, or take it off the screen.`)
   for (const f of failures) console.error(`FAILED: ${f}`)
   if (failures.length) process.exitCode = 1
   else console.log('island screen check passed')

@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import { ISLAND_WORDS_JUDGED, WORDS_JUDGED } from '../../core/data/words.ts'
-import { ASSISTANT, BUILD_WORD, HOVER, ISLAND_LINES, LAND_WORD, LETTER_SHORT, REFUSAL, islandMoney, letterLine, monthWord } from './islandWords.ts'
+import { ANIMAL_BAR, SETTINGS } from '../../core/data/island.ts'
+import { ASSISTANT, BUILD_WORD, BUY_AGAIN, HOVER, guestsAgainstBeds, ISLAND_LINES, LAND_WORD, LETTER_SHORT, REFUSAL, SETTING_WORD, builds, islandMoney, letterLine, lotName, monthWord, pieceName, switchPay, switchPrice } from './islandWords.ts'
 import { THREAT_NAME } from '../../core/view/fbWords.ts'
 
 /** words.test.ts's tokens: lower case, possessives and numbers off. */
@@ -22,7 +23,16 @@ const SHOWN = [
   ...Object.keys(LAND_WORD).map((t) => HOVER.wild(t as keyof typeof LAND_WORD, 4)),
   HOVER.ours, HOVER.town, HOVER.airstrip,
   REFUSAL({ code: 'not-next-to-ours' })!, REFUSAL({ code: 'not-ours' })!, REFUSAL({ code: 'cash', priceM: 604, cashM: 50 })!,
-  BUILD_WORD.resort, ASSISTANT, THREAT_NAME,
+  ASSISTANT, THREAT_NAME,
+  LETTER_SHORT.met(2, 34, 30),
+  letterLine('investors', 117, 200, 20),
+  `${HOVER.wild('grass', 4)} ${BUY_AGAIN}`, guestsAgainstBeds(45, 40),
+  ...SETTINGS.map((k) => `${SETTING_WORD[k]} ${switchPrice(4)} ${switchPay(3.24)}`),
+  builds(['track'])!, builds(['track', 'resort'])!, builds(['resort'])!,
+  ...Object.values(BUILD_WORD).map((w) => `${pieceName(w, 3)} ${islandMoney(8)}`),
+  ...ANIMAL_BAR.map((a) => `${lotName(a.kind, a.heads)} ${islandMoney(12)}`),
+  // Art's own words in its prints: the chip's and the keep's (src/assets/looks/brochure/island/sign.ts).
+  'Security 4', 'Keep off',
 ]
 
 describe("the island screen's words", () => {
@@ -45,5 +55,9 @@ describe("the island screen's words", () => {
     expect(letterLine('council', 0, 30, 4).split(' ')).toHaveLength(13)
     expect([islandMoney(4), islandMoney(604), islandMoney(52.34), islandMoney(-4)]).toEqual(['$4M', '$604M', '$52.3M', '−$4M'])
     expect(HOVER.wild('grass', 4)).toBe('Grass $4M')
+  })
+
+  it('count guests whole: the rules wanted 39.501 and the hover showed it so (round two, frame 04)', () => {
+    expect(guestsAgainstBeds(39.501, 40)).toBe('40 wanted, 40 beds')
   })
 })
