@@ -1,12 +1,9 @@
-/** R60: the first rifle is not at the door. A dark station is a refuge with no one in it and nothing in its locker. 05 rule 3: no station saves. */
+/** What a station gives as you enter it. 05 rule 10: every station is lit. 05 rule 3: no station saves. R39: a closed command center gives nothing. */
 import { describe, expect, test } from 'vitest'
 import { IDLE_INPUT, type BreachState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { relayId, seedOf } from '../ids.ts'
-import { FIRST_RIFLE } from '../data/level.ts'
-import { HOLDS } from '../data/breach.ts'
-import { generateBreachLevel } from '../../level/generate.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
@@ -29,14 +26,16 @@ function enter(level: BreachLevel) {
   return { breach: next.state.breach, events: next.events }
 }
 
-describe('R60: dark stations', () => {
-  test('a dark station gives nothing and does not save: no rifle, no rounds, no flare, nobody', () => {
-    const dark: BreachLevel = { ...lit, stations: lit.stations.map((s) => ({ ...s, waiting: [], dark: true })) }
-    const { breach, events } = enter(dark)
-    expect(breach.player.inside).toBe(cell(10, 10))
-    expect(breach.save.at).toBe('door')
-    expect(events.map((e) => e.kind)).toEqual(['stationDead'])
-    expect([breach.armed, breach.rounds, breach.flares, breach.withYou.length]).toEqual([false, 0, 0, 0])
+describe('05 rule 10: every station is lit (R60\'s dark stations and R74\'s power chain are gone)', () => {
+  test('a station a level marks dark, or waiting for a relay, gives the rifle, rounds and its flare all the same', () => {
+    for (const level of [
+      { ...lit, stations: lit.stations.map((s) => ({ ...s, waiting: [], dark: true })) },
+      { ...lit, stations: lit.stations.map((s) => ({ ...s, waiting: [], poweredBy: relayId(0) })) },
+    ]) {
+      const { breach, events } = enter(level)
+      expect(events.map((e) => e.kind)).toEqual(['refilled'])
+      expect([breach.armed, breach.rounds > 0, breach.flares]).toEqual([true, true, 1])
+    }
   })
 
   // R116 (2026-12-18): a station gives the rifle, the refills and the save, not people.
@@ -49,15 +48,13 @@ describe('R60: dark stations', () => {
   })
 })
 
-describe('R88: a station is empty, waiting for power, or staffed', () => {
-  test('the three states, from the level and the relays on', () => {
-    const waiting: BreachLevel = { ...lit, stations: lit.stations.map((s) => ({ ...s, poweredBy: relayId(0) })), closedCenters: [{ corner: cell(3, 3), door: cell(4, 4), step: cell(4, 5) }] }
+describe('R88: what a refuge is', () => {
+  test('05 rule 10: every station is staffed, whatever is pulled; a command center you did not sit in is empty', () => {
+    const level: BreachLevel = { ...lit, stations: lit.stations.map((s) => ({ ...s, poweredBy: relayId(0), dark: true })), closedCenters: [{ corner: cell(3, 3), door: cell(4, 4), step: cell(4, 5) }] }
     const station = lit.stations[0]!.cell
-    expect(stationState(waiting, [false], station)).toBe('waitingForPower')
-    expect(stationState(waiting, [true], station)).toBe('staffed')
-    expect(stationState(lit, [false], station)).toBe('staffed')
-    expect(stationState({ ...lit, stations: lit.stations.map((s) => ({ ...s, waiting: [], dark: true })) }, [true], station)).toBe('empty')
-    expect(stationState(waiting, [true], cell(4, 4))).toBe('empty')
+    expect(stationState(level, [false], station)).toBe('staffed')
+    expect(stationState(level, [true], station)).toBe('staffed')
+    expect(stationState(level, [true], cell(4, 4))).toBe('empty')
   })
 })
 
@@ -74,35 +71,5 @@ describe('R39: a command center you did not sit in', () => {
     expect(breach.player.inside).toBe(cell(10, 10))
     expect(events.map((e) => e.kind)).toEqual(['stationDead'])
     expect([breach.armed, breach.rounds, breach.flares, breach.withYou.length]).toEqual([false, 0, 0, 0])
-  })
-})
-
-describe('R74: no park arms you at the door', () => {
-  test('a staffed station waiting for its relay is dark until that relay is on, then gives the rifle (R116: no member)', () => {
-    const waiting: BreachLevel = { ...lit, stations: lit.stations.map((s) => ({ ...s, poweredBy: relayId(0) })) }
-    const before = enter(waiting)
-    expect(before.events.map((e) => e.kind)).toEqual(['stationDead'])
-    expect([before.breach.armed, before.breach.withYou.length]).toEqual([false, 0])
-    const start = corridorBreachState(waiting)
-    const doorstep = { ...corridorPoint(10, 10), x: corridorPoint(10, 10).x - m / 2 - 0.05 }
-    const on: BreachState = { ...start, relaysOn: start.relaysOn.map(() => true), armed: false, rounds: 0, flares: 0, withYou: [], waiting: [], party: [], player: { ...start.player, at: doorstep, yaw: -Math.PI / 2 } }
-    const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park: buildPark(PLANS.THRILL_SEEKER), risk: riskOf(PLANS.THRILL_SEEKER), level: waiting, breach: on }
-    const after = advanceBreach(act, { ...IDLE_INPUT, moveZ: 1 })
-    if (!after.ok || after.state.act !== 'breach') throw new Error('left the breach')
-    expect(after.state.breach.armed).toBe(true)
-    expect(after.state.breach.withYou.length).toBe(0)
-  })
-
-  // R95(a) (2026-12-17): the lead relay, by the door, wakes the station; with no station farther, the
-  // walk through it is the longest there is, short of the first rifle's 90 s: R95 has the first relay at
-  // the door and a short hold, and this park has nothing farther to send you to.
-  test('the careful park, whose one station stands by the door, powers it from the lead relay, and the radio says which', () => {
-    const park = buildPark(PLANS.CAREFUL)
-    const level = generateBreachLevel(park, riskOf(PLANS.CAREFUL), seedOf(1))
-    const staffed = level.stations.filter((s) => !s.dark)
-    expect(staffed).toHaveLength(1)
-    const relay = level.relays.find((r) => r.id === staffed[0]?.poweredBy)
-    expect(relay?.kind).toBe('lead')
-    expect(level.rollCall.some((l) => l.startsWith('No power') && l.includes(`(${relay!.cell % 30}, ${Math.floor(relay!.cell / 30)})`))).toBe(true)
   })
 })

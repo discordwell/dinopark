@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
-import { doorRelaysOf, stationState } from '../breach/power.ts'
+import { doorRelaysOf, packsInEarshot, socketsOf, stationState } from '../breach/power.ts'
 import { nextOpeningInput } from '../scripted/breachBot.ts'
 import { atTheDoor, cutAt } from '../testing/cut.ts'
 import { REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
 import { breachView } from './firstPersonView.ts'
-import { calledRefugeOf, jobsOf, packsInEarshot } from './jobs.ts'
-import { JOB_LAMPS, LEVER } from '../data/look.ts'
+import { calledRefugeOf, jobsOf, leverLenses } from './jobs.ts'
+import { LEVER } from '../data/look.ts'
 import { cellX, cellY } from '../ids.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 
@@ -25,10 +25,13 @@ function mapTaken(name: (typeof REFERENCE_PARK_NAMES)[number]) {
 // Round fifteen (05 section 2): the door counts today's jobs (the relays the way out needs), each with its place's shape.
 describe('the jobs the shelter door counts', () => {
   for (const name of REFERENCE_PARK_NAMES) {
-    it(`${name}: a socket a job, a pen's job its animal, and a job pulled filled`, () => {
+    it(`${name}: K sockets of M jobs, a pen's job its animal, and a job pulled filled`, () => {
       const act = mapTaken(name)
       const jobs = jobsOf(act)
-      expect(jobs.sockets).toBe(doorRelaysOf(act.level).length)
+      // 05 rule 7 (look round seventeen): the door opens at K of the M, the rules' count.
+      expect(jobs.sockets).toBe(socketsOf(act.level))
+      expect(jobs.jobs).toHaveLength(doorRelaysOf(act.level).length)
+      expect(jobs.sockets).toBeLessThan(jobs.jobs.length)
       expect(jobs.jobs.every((j) => !j.done)).toBe(true)
       for (const [i, id] of doorRelaysOf(act.level).entries()) {
         const relay = act.level.relays.find((r) => r.id === id)!
@@ -48,34 +51,39 @@ describe('the jobs the shelter door counts', () => {
 // Round fifteen (05 sections 3 and 7.6): a job shows the packs in its earshot; round sixteen, on the kit's lever.
 describe('the packs in a job\'s earshot', () => {
   const act = atTheDoor(cutAt(buildReferencePark('compact')).act)
-  it('counts each pack with a living animal within earshot once, and none dead or far', () => {
-    const job = act.level.relays.find((r) => r.id === doorRelaysOf(act.level)[0])!
-    const near = act.breach.actors.filter((a) => a.pack !== null && Math.hypot(a.at.x - job.box.x, a.at.z - job.box.z) <= JOB_LAMPS.earshotMetres)
-    expect(packsInEarshot(act.breach, job.box)).toBe(new Set(near.map((a) => a.pack)).size)
-    const dead = { ...act.breach, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) }
-    expect(packsInEarshot(dead, job.box)).toBe(0)
-  })
   // Round sixteen (the kit's night core, "Lever"): the box is the lever, its lenses the packs the horn would call.
-  it('each job\'s lever lights a lens for each pack in its earshot until it is pulled; the lead lights none', () => {
+  it('each job\'s lever lights a lens for each pack in its earshot (the rules\' count), and keeps the lenses its horn called once pulled; the first job lights none', () => {
     const view = breachView(act, [])
-    for (const [i, r] of act.level.relays.entries()) {
-      const job = doorRelaysOf(act.level).includes(r.id) && r.kind !== 'lead'
-      const packs = job ? Math.min(LEVER.lenses, packsInEarshot(act.breach, r.box)) : 0
+    for (const r of act.level.relays) {
+      const job = doorRelaysOf(act.level).includes(r.id)
+      const packs = job ? Math.min(LEVER.lenses, packsInEarshot(act.breach, r).length) : 0
       expect(view.entities.find((e) => e.key === `relay:${r.id}`)?.variant, `relay ${r.id}`).toBe(LEVER.variant + packs)
-      const pulled = breachView({ ...act, breach: { ...act.breach, relaysOn: act.breach.relaysOn.map((on, j) => on || j === i) } }, [])
-      expect(pulled.entities.find((e) => e.key === `relay:${r.id}`)).toMatchObject({ clip: 'on', variant: LEVER.variant })
+      expect(leverLenses(act.breach, r)).toBe(job ? packs : leverLenses(act.breach, r))
+      // Look round seventeen (gameplay's BreachState.pulls): pulled, it keeps the lenses its horn called.
+      const pulled = breachView({ ...act, breach: { ...act.breach, relaysOn: act.breach.relaysOn.map((on, j) => on || j === r.id), pulls: [{ job: r.id, packs: 2 }] } }, [])
+      expect(pulled.entities.find((e) => e.key === `relay:${r.id}`)).toMatchObject({ clip: 'on', variant: LEVER.variant + (job ? 2 : 0) })
     }
-    expect(doorRelaysOf(act.level).some((id) => packsInEarshot(act.breach, act.level.relays.find((r) => r.id === id)!.box) > 0)).toBe(true)
+    expect(doorRelaysOf(act.level).some((id) => packsInEarshot(act.breach, act.level.relays.find((r) => r.id === id)!).length > 0)).toBe(true)
     // The horn calls as many as the lenses show (sound's 22:02Z: the count is the view's).
     for (const id of doorRelaysOf(act.level)) {
       const r = act.level.relays.find((x) => x.id === id)!
       if (r.kind === 'lead') continue
       const horn = breachView(act, [{ kind: 'noise', noise: { kind: 'relay', at: r.box, cells: 3 } }]).sounds.find((c) => c.sound === 'job.horn')
-      expect(horn?.count, `relay ${id}`).toBe(Math.min(LEVER.lenses, packsInEarshot(act.breach, r.box)))
+      expect(horn?.count, `relay ${id}`).toBe(Math.min(LEVER.lenses, packsInEarshot(act.breach, r).length))
     }
-    // The lead calls nothing (R101), whatever is in earshot.
+    // The first job calls nothing (R101), whatever is in earshot.
     const lead = act.level.relays.find((r) => r.kind === 'lead')!
     expect(view.entities.find((e) => e.key === `relay:${lead.id}`)?.variant).toBe(LEVER.variant)
+  })
+
+  // Look round seventeen (05 rule 7; gameplay's pulls): the sockets fill in the order the jobs were pulled, not the board's.
+  it('fills the sockets in the order pulled', () => {
+    const ids = doorRelaysOf(act.level)
+    const [a, b] = [ids.at(-1)!, ids[0]!]
+    const pulled = { ...act, breach: { ...act.breach, relaysOn: act.breach.relaysOn.map((on, j) => on || j === a || j === b), pulls: [{ job: a, packs: 0 }, { job: b, packs: 1 }] } }
+    const shapes = jobsOf(pulled).jobs.filter((j) => j.done)
+    const shapeOf = (id: number) => jobsOf({ ...act, breach: { ...act.breach, relaysOn: act.breach.relaysOn.map((on, j) => on || j === id), pulls: [{ job: id as typeof a, packs: 0 }] } }).jobs[0]!.shape
+    expect(shapes.map((j) => j.shape)).toEqual([shapeOf(a), shapeOf(b)])
   })
 })
 

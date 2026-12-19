@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { MapView } from '../../contract/view.ts'
-import { MAP_FACE } from '../../core/data/look.ts'
+import { MAP_FACE, SOCKETS } from '../../core/data/look.ts'
 import { SITE } from '../../core/data/scale.ts'
 import { Vector3 } from 'three'
 import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { stride } from '../../core/breach/player.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
-import { circleOf, circleZoom, dotToBlot, fitted, inkedNotes, onFace, paperHeading, rimErrands, rimStops, stepAside, type Picture, pens, youArrow } from './mapFace.ts'
+import { circleOf, circleZoom, doorOverCircle, dotToBlot, fitted, inkLayers, inkedNotes, shelterDoor, onFace, paperHeading, rimErrands, rimStops, stepAside, type Picture, pens, youArrow } from './mapFace.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 
 // A picture that frames the whole site straight down, a pixel a metre, as a stand-in for the builder's iso camera.
@@ -230,5 +230,68 @@ describe('jobs\' shapes step aside on the paper', () => {
   it('leaves shapes already apart where they are', () => {
     const spread: [number, number][] = [[0, 0], [50, 0], [0, 50]]
     expect(stepAside(spread, 20)).toEqual(spread)
+  })
+})
+
+// Look round seventeen (stranger K, x-027 and x-089: "the red arrowhead for me showed in two zooms of four"; at the door a
+// dark-blue claw where it should be): the red fill was drawn under the man's plan, whose rings and blots covered it.
+describe('you over the ink', () => {
+  /** A 2D context that keeps each fill's colour and alpha in the order drawn, and does nothing else. */
+  const recording = () => {
+    const fills: { style: unknown; alpha: number }[] = []
+    const state: Record<string | symbol, unknown> = { globalAlpha: 1, fillStyle: '#000' }
+    const stack: Record<string | symbol, unknown>[] = []
+    const ctx = new Proxy(state, {
+      get: (t, k) => {
+        if (k === 'fill' || k === 'fillRect') return () => fills.push({ style: t.fillStyle, alpha: t.globalAlpha as number })
+        if (k === 'save') return () => stack.push({ ...t })
+        if (k === 'restore') return () => Object.assign(t, stack.pop())
+        if (k === 'measureText') return () => ({ width: 10 })
+        if (k in t) return t[k]
+        return () => undefined
+      },
+      set: (t, k, v) => ((t[k] = v), true),
+    }) as unknown as CanvasRenderingContext2D
+    return { ctx, fills }
+  }
+  // Look round seventeen (stranger K: the map's H "read as a helipad"; what the six open learned at minute 19).
+  it('draws the shelter as the corner\'s door: K sockets, filled in order, and a grey slot for each job it does not need', () => {
+    const { ctx, fills } = recording()
+    const jobs = { sockets: 4, jobs: [true, true, false, false, false, false].map((done) => ({ shape: 'lab' as const, done })) }
+    shelterDoor(ctx, jobs, 50, 50, 40, 1)
+    const slots = fills.slice(2).map((f) => f.style).filter((c) => c !== SOCKETS.door)
+    expect(slots).toEqual([SOCKETS.lit, SOCKETS.lit, SOCKETS.emptyGlow, SOCKETS.emptyGlow, SOCKETS.spare, SOCKETS.spare])
+  })
+
+  // Look round seventeen (step 3's frame of compact after the first pull: the circle's rim cut the shelter's door in half).
+  it('draws the shelter\'s door over the circle whole: at its place beside the rim, astride the rim when covered, not at all when the circle shows it', () => {
+    const at = (x: number, y: number) => [x * 10, y * 10] as const
+    // You at 50,50 on the face, the circle 40 px round you at three times.
+    const c = { r: 40, near: 3, px0: 50, py0: 50, cx: 50, cy: 50 }
+    expect(doorOverCircle({ x: 9.5, y: 5 }, at, c)).toEqual({ x: 95, y: 50 })
+    const rim = doorOverCircle({ x: 7, y: 5 }, at, c)!
+    expect(rim.x).toBeCloseTo(90)
+    expect(rim.y).toBeCloseTo(50)
+    expect(doorOverCircle({ x: 6, y: 5 }, at, c)).toBeNull()
+  })
+
+  it('draws your red arrowhead last, over the plan\'s ring and blot where you stand', () => {
+    const at = (x: number, y: number) => [x * 10, y * 10] as const
+    const here = { x: 5, y: 5 }
+    const m: MapView = {
+      ...map([]),
+      route: [{ kind: 'station', x: here.x, y: here.y, via: [], shuns: [], done: false }, { kind: 'goal', x: here.x + 1, y: here.y, via: [], shuns: [], done: false }],
+      markers: [{ kind: 'relay', x: here.x, y: here.y, board: 1 } as MapView['markers'][number]],
+    }
+    const { ctx, fills } = recording()
+    const you = (part: 'under' | 'over') => {
+      if (part === 'under') {
+        ctx.fillStyle = MAP_FACE.red
+        ctx.fill()
+      }
+    }
+    inkLayers(ctx, m, at, 10, 1, [], null, you)
+    expect(fills.length).toBeGreaterThan(1)
+    expect(fills.at(-1)?.style).toBe(MAP_FACE.red)
   })
 })

@@ -11,7 +11,7 @@
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS } from '../../core/data/look.ts'
+import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_GROWS, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -219,7 +219,7 @@ export function createMarks(print: NightPrint): Marks {
         const value = at.behind && (seconds * LEAD_POINTER.behindHz) % 1 >= 0.5 ? LEAD_POINTER.behindDim : 1
         const tint = [value * c[0], value * c[1], value * c[2]] as const
         if (over)
-          for (const [back, across] of chevronCells()) {
+          for (const [back, across] of chevronCells(leadArm(Math.hypot(lead.x - camera.position.x, lead.z - camera.position.z)))) {
             const qx = px - at.ux * back * LEAD_POINTER.step - at.uy * across * LEAD_POINTER.step
             const qy = py - at.uy * back * LEAD_POINTER.step + at.ux * across * LEAD_POINTER.step
             rect(Math.round(qx - LEAD_POINTER.pixels / 2), Math.round(qy - LEAD_POINTER.pixels / 2), LEAD_POINTER.pixels, LEAD_POINTER.pixels, tint, [0.5, 0.5, -1e6, 1])
@@ -241,10 +241,17 @@ type Strike = (right: number, up: number, width: number, height: number, value: 
 
 /**
  * The lead's V over its place as [steps back from its point, steps across], LEAD_POINTER.step print pixels a step:
- * two arms meeting at the point.
+ * two arms meeting at the point, `arm` steps long.
  */
-export function chevronCells(): [number, number][] {
-  return Array.from({ length: LEAD_POINTER.arm }, (_, k) => [[k, -k], [k, k]] as [number, number][]).flat()
+export function chevronCells(arm: number): [number, number][] {
+  return Array.from({ length: arm }, (_, k) => [[k, -k], [k, k]] as [number, number][]).flat()
+}
+
+/** Round seventeen (LEAD_GROWS): the V's arm, in steps, for a place `metres` away: longer as it nears. */
+export function leadArm(metres: number): number {
+  const G = LEAD_GROWS
+  const k = Math.min(1, Math.max(0, (G.farMetres - metres) / (G.farMetres - G.nearMetres)))
+  return Math.round(G.armFar + k * (G.armNear - G.armFar))
 }
 
 /**

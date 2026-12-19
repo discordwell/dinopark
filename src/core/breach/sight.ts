@@ -5,10 +5,10 @@ import { HUNTER_SIGHT } from '../data/animals.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
 
-/** R57, R59: whether `at` stands in a powered lamp's light: a walk or road cell whose relay is on. */
-export function litAt(level: BreachLevel, relaysOn: readonly boolean[], at: Vec2): boolean {
+/** R57, R59, 05 section 5: whether `at` stands in a lamp's light: a walk or road cell with lamps, lit all night (a job lights nothing). */
+export function litAt(level: BreachLevel, at: Vec2): boolean {
   const cell = cellOfWorld(at, level.cellWorldMetres)
-  return cell !== null && level.relays.some((r) => relaysOn[r.id] === true && r.lamps.includes(cell))
+  return cell !== null && level.relays.some((r) => r.lamps.includes(cell))
 }
 
 /** R59: whether this kind hunts by sight. */

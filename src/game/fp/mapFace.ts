@@ -8,11 +8,11 @@
  */
 import * as T from 'three'
 import type { MapNoteKind } from '../../contract/breach.ts'
-import type { FirstPersonView, MapGround, MapView, PlaceShape } from '../../contract/view.ts'
+import type { FirstPersonView, JobsView, MapGround, MapView, PlaceShape } from '../../contract/view.ts'
 import { PLACE_HEIGHT, PLACE_WIDTH, placeRuns } from '../../assets/firstperson/places.ts'
 import { jobInk, jobShapes, type JobShape } from '../../assets/looks/brochure/jobs.ts'
 import { MAP } from '../../core/data/breach.ts'
-import { MAP_FACE } from '../../core/data/look.ts'
+import { MAP_FACE, SOCKETS } from '../../core/data/look.ts'
 import { SITE } from '../../core/data/scale.ts'
 import { forward } from '../../core/geom/vec2.ts'
 
@@ -139,12 +139,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       // Before the circle, you on the whole map from the first frame it is up: the wedge's fill under the
       // route, its outline and the dot over it, so the route's first stop is never hidden in the wedge.
       const open = me && !(map.circle && grow > 0) ? (part: 'under' | 'over') => you(ctx, part, ...at(me.x, me.y), (yaw) => paperHeading(at, me, yaw), map.facing, F.wedgeOpenPixels, F.wedgeLine) : null
-      notes(ctx, map, at, ink, F.noteLine)
-      open?.('under')
-      plan(ctx, map, at, ink, F.noteLine)
-      line(ctx, inked, at, ink, F.noteLine)
-      if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, ink, F.noteLine)
-      open?.('over')
+      inkLayers(ctx, map, at, ink, F.noteLine, inked, pulsing, open)
       if (open) pens(ctx, map, ...at(me!.x, me!.y), F.wedgeOpenPixels, ink, F.noteLine)
       if (map.refuge) refugeLamp(ctx, ...at(map.refuge.x, map.refuge.y), ink * F.refugeCells, F.noteLine)
       if (map.circle && grow > 0) {
@@ -165,12 +160,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         // You, and the way you face through the paper's own projection (paperHeading): the relay you
         // are walking to lies in front of you, inside the see-through wedge.
         const held = (part: 'under' | 'over') => you(ctx, part, px0, py0, (yaw) => paperHeading(at, c, yaw), map.facing, (r * F.wedgeShare) / near, F.wedgeLine / near)
-        notes(ctx, map, at, ink / near, F.noteLine / near)
-        held('under')
-        plan(ctx, map, at, ink / near, F.noteLine / near, blot / near)
-        line(ctx, inked, at, ink / near, F.noteLine / near)
-        if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, ink / near, F.noteLine / near)
-        held('over')
+        inkLayers(ctx, map, at, ink / near, F.noteLine / near, inked, pulsing, held, blot / near)
         pens(ctx, map, px0, py0, (r * F.wedgeShare) / near, ink / near, F.noteLine / near)
         if (map.refuge) refugeLamp(ctx, ...at(map.refuge.x, map.refuge.y), (ink * F.refugeCells) / near, F.noteLine / near)
         ctx.restore()
@@ -208,6 +198,8 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         // rim the way it lies, over the rim's other marks (the route's own station's among them).
         const lit = map.refuge && rimPlace(map.refuge, at, { r, near, px0, py0, cx, cy })
         if (lit) refugeLamp(ctx, lit.x + lit.ux * ink * F.refugeCells * 0.3, lit.y + lit.uy * ink * F.refugeCells * 0.3, ink * F.refugeCells, F.noteLine)
+        const door = map.shelter && doorOverCircle(map.shelter, at, { r, near, px0, py0, cx, cy })
+        if (door) shelterDoor(ctx, map.shelter!.jobs, door.x, door.y, ink * F.shapeCells * F.doorShapes, F.noteLine)
       }
       sheetCtx.drawImage(canvas, 0, 0, sheet.width, sheet.height)
       texture.needsUpdate = true
@@ -223,6 +215,66 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       material.dispose()
     },
   }
+}
+
+/**
+ * The man's ink on the paper and you over it: the notes faint and first, the man's plan, the inked links, a pulse, then
+ * you whole on top (`you`, null before you are on the map). Look round seventeen (stranger K, x-027 and x-089: "the red
+ * arrowhead for me showed in two zooms of four"; a dark-blue claw where it should be): your red fill was drawn under the
+ * plan, so wherever the plan's rings and blots met you (by the door, a station, a job) only your outline showed. Now
+ * the fill and the outline are drawn last, the fill see-through (MAP_FACE.wedgeAlpha) so the route still shows in it.
+ */
+export function inkLayers(
+  ctx: CanvasRenderingContext2D,
+  map: MapView,
+  at: (x: number, y: number) => readonly [number, number],
+  s: number,
+  note: number,
+  inked: Parameters<typeof line>[1],
+  pulsing: { readonly cells: Parameters<typeof pulse>[1]; readonly k: number } | null,
+  you: ((part: 'under' | 'over') => void) | null,
+  blot?: number,
+): void {
+  notes(ctx, map, at, s, note)
+  plan(ctx, map, at, s, note, blot)
+  line(ctx, inked, at, s, note)
+  if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, s, note)
+  if (map.shelter) shelterDoor(ctx, map.shelter.jobs, ...at(map.shelter.x, map.shelter.y), s * F.shapeCells * F.doorShapes, note)
+  you?.('under')
+  you?.('over')
+}
+
+/**
+ * Look round seventeen (stranger K: the H "read as a helipad"; the corner's door and the map's must agree): the shelter
+ * on the paper is the corner's door (sockets.ts), `w` wide at `x, y`, on a paper halo: its K sockets red until filled,
+ * paper once filled in the order pulled, then a hollow grey slot for each job it does not need.
+ */
+export function shelterDoor(ctx: CanvasRenderingContext2D, jobs: JobsView, x: number, y: number, w: number, line: number): void {
+  const slots = jobs.jobs.length
+  const filled = Math.min(jobs.sockets, jobs.jobs.filter((j) => j.done).length)
+  const cols = Math.min(SOCKETS.columns, Math.max(1, slots))
+  const rows = Math.ceil(slots / cols)
+  const cell = w / (cols + 1)
+  const pad = cell / 2
+  const h = rows * cell + 2 * pad + cell * 0.6
+  const [left, top] = [x - w / 2, y - h / 2]
+  ctx.save()
+  ctx.fillStyle = F.paper
+  ctx.fillRect(left - line * 2, top - line * 2, w + line * 4, h + line * 4)
+  ctx.fillStyle = SOCKETS.door
+  ctx.fillRect(left, top, w, h)
+  for (let i = 0; i < slots; i++) {
+    const cx = left + pad + (i % cols) * cell
+    const cy = top + pad + cell * 0.6 + Math.floor(i / cols) * cell
+    const inset = cell * 0.12
+    ctx.fillStyle = i >= jobs.sockets ? SOCKETS.spare : i < filled ? SOCKETS.lit : SOCKETS.emptyGlow
+    ctx.fillRect(cx + inset, cy + inset, cell - 2 * inset, cell - 2 * inset)
+    if (i >= jobs.sockets) {
+      ctx.fillStyle = SOCKETS.door
+      ctx.fillRect(cx + 2.5 * inset, cy + 2.5 * inset, cell - 5 * inset, cell - 5 * inset)
+    }
+  }
+  ctx.restore()
 }
 
 /** Round twelve: one thing the map draws, and how far it lies on the paper from you, in face pixels. */
@@ -715,6 +767,22 @@ export function rimPlace(
   const d = Math.hypot(dx, dy)
   if (d <= c.r || Math.hypot(sx - c.cx, sy - c.cy) > c.r) return null
   return { x: c.cx + (dx / d) * c.r, y: c.cy + (dy / d) * c.r, ux: dx / d, uy: dy / d }
+}
+
+/**
+ * Look round seventeen (step 3's frame of compact after the first pull: the circle cut the shelter's door in half): where
+ * the shelter's door is drawn again over the circle: astride the rim the way it lies when the circle covers it and
+ * cannot show it, at its own place when it lies outside the circle (so the rim never cuts it), nowhere when the circle
+ * shows it.
+ */
+export function doorOverCircle(
+  p: { readonly x: number; readonly y: number },
+  at: (x: number, y: number) => readonly [number, number],
+  c: Pick<ReturnType<typeof circleOf>, 'r' | 'near' | 'px0' | 'py0' | 'cx' | 'cy'>,
+): { x: number; y: number } | null {
+  const [sx, sy] = at(p.x, p.y)
+  if (Math.hypot((sx - c.px0) * c.near, (sy - c.py0) * c.near) <= c.r) return null
+  return rimPlace(p, at, c) ?? { x: sx, y: sy }
 }
 
 /**

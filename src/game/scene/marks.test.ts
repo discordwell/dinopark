@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { LEAD_POINTER, MARK_REACH, ONE_LEAD } from '../../core/data/look.ts'
+import { LEAD_GROWS, LEAD_POINTER, MARK_REACH, ONE_LEAD } from '../../core/data/look.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { arrowPixels, chevronCells, compassPointer, edgePointer, markShows, markShowsAtNight, oneWindow } from './marks.ts'
+import { arrowPixels, chevronCells, compassPointer, edgePointer, leadArm, markShows, markShowsAtNight, oneWindow } from './marks.ts'
 
 describe('which marks a frame draws', () => {
   // Found by both strangers through the test door (round nine): the fence's red dashes on the horizon in
@@ -106,7 +106,7 @@ describe('what a mark is', () => {
   // turned on the frame's border, are a bracket. At the edge the lead is an arrow: a filled head and a shaft behind it,
   // solid at any angle (squares stepped along a slant broke into a splat on the built page).
   it('at the edge the lead is a solid arrow with a shaft, which reads one way only; over its place it is the V', () => {
-    for (const [back, across] of chevronCells()) expect(Math.abs(across)).toBe(back)
+    for (const [back, across] of chevronCells(leadArm(40))) expect(Math.abs(across)).toBe(back)
     for (const angle of [0, 0.4, Math.PI / 4, 2, -2.6]) {
       const [ux, uy] = [Math.sin(angle), Math.cos(angle)]
       const on = new Set(arrowPixels(100, 100, ux, uy).map(([x, y]) => `${x},${y}`))
@@ -126,3 +126,15 @@ describe('what a mark is', () => {
   })
 })
 
+
+// Look round seventeen (stranger K, s-273: "The sprawling station sits unlit in a dark field; its chevron hardly grows
+// in 28 s of sprinting"): the V is the same size at 160 m and at 15 m, and a lit station is a white dash past 60 m and
+// nothing past 120 m.
+describe('a place you walk to is seen to near', () => {
+  it('the lead\'s V grows as its place nears', () => {
+    expect(leadArm(LEAD_GROWS.farMetres + 100)).toBe(LEAD_GROWS.armFar)
+    expect(leadArm(LEAD_GROWS.nearMetres)).toBe(LEAD_GROWS.armNear)
+    for (let d = 10; d < 300; d += 5) expect(leadArm(d)).toBeGreaterThanOrEqual(leadArm(d + 5))
+    expect(chevronCells(leadArm(20)).length).toBeGreaterThan(chevronCells(leadArm(150)).length)
+  })
+})
