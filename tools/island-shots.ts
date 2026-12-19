@@ -55,7 +55,7 @@ await driveBuild(60 * 10, async (page, url) => {
   await shot('02-hover-wild')
 
   // The first crate, taken in hand and dropped in our zone.
-  await (await page.$('.il .crates button'))!.click()
+  await (await page.$('.il .crates button:not(.gone)'))!.click()
   await mouseTo(layout.landing)
   await clockOn(page, 4)
   await shot('03a-crate-in-hand')
@@ -65,7 +65,7 @@ await driveBuild(60 * 10, async (page, url) => {
   await shot('03-first-crate')
   // The rest of the crates in.
   for (;;) {
-    const crate = await page.$('.il .crates button')
+    const crate = await page.$('.il .crates button:not(.gone)')
     if (!crate) break
     await crate.click()
     await page.mouse.click(p.x, p.y)
@@ -108,7 +108,7 @@ await driveBuild(60 * 10, async (page, url) => {
     await clockOn(page, 13)
     const at = await zoneAt(page, landing)
     for (;;) {
-      const crate = await page.$('.il .crates button')
+      const crate = await page.$('.il .crates button:not(.gone)')
       if (!crate) break
       await crate.click()
       await page.mouse.click(at.x, at.y)

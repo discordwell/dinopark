@@ -65,7 +65,7 @@ await driveBuild(60 * 15, async (page, url) => {
   // Before section 21: the crates into the first zone, and months run until the Tourist Board's letter is open.
   await clockOn(page, 13)
   for (;;) {
-    const crate = await page.$('.il .crates button')
+    const crate = await page.$('.il .crates button:not(.gone)')
     if (!crate) break
     await crate.click()
     await settle()

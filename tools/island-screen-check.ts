@@ -100,7 +100,7 @@ async function take(page: Page, m: Mirror, zone: number, where: string): Promise
   await glided(page)
   return true
 }
-const crateNames = async (page: Page) => new Set(await page.$$eval('.il .crates button', (bs) => bs.map((b) => (b.textContent ?? '').trim().toLowerCase())))
+const crateNames = async (page: Page) => new Set(await page.$$eval('.il .crates button:not(.gone)', (bs) => bs.map((b) => (b.textContent ?? '').trim().toLowerCase())))
 
 /** The screen's island and the rules' copy of it, moved by the same clicks: what the screen shows is read against the copy. */
 class Mirror {
@@ -129,7 +129,7 @@ async function monthEnd(page: Page, m: Mirror): Promise<void> {
 async function cratesIn(page: Page, m: Mirror): Promise<void> {
   const landing = m.view().landing.zone
   for (;;) {
-    const b = await page.$('.il .crates button')
+    const b = await page.$('.il .crates button:not(.gone)')
     if (!b) break
     const crate = Number(await b.getAttribute('data-crate'))
     await b.click()

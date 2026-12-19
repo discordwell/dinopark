@@ -128,6 +128,7 @@ const CSS = `
 .il .bar-bottom>span{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .il .bar-bottom button{font:700 14px Arial,sans-serif;color:var(--ink);background:var(--stock);border:2px solid var(--ink);border-radius:8px;box-shadow:0 3px 0 #12384980;padding:3px 10px 3px 5px;cursor:pointer;display:flex;align-items:center;gap:7px;height:46px;white-space:nowrap}
 .il .bar-bottom button.on{background:var(--gold)}
+.il .bar-bottom button.gone{visibility:hidden}
 .il .bar-bottom button.short .pr{color:#b3261e}
 .il .bar-bottom button .pr{font-weight:600;color:rgba(18,56,73,.7)}
 .il .bar-bottom button .ic{width:32px;height:32px;flex:none}
@@ -749,7 +750,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     // The crates by name, each with its animal's head (art/island's arrival frame). An opened crate keeps its place, empty,
     // so the next one does not slide under the pointer (stranger V: "the crate bar re-centres under the pointer").
     const left = new Set(board.crates.map((c) => c.crate))
-    cratesEl.innerHTML = firstCrates.map((c) => `<button data-crate="${c.crate}" class="${held?.kind === 'crate' && held.crate === c.crate ? 'on' : ''}"${left.has(c.crate) ? '' : ' style="visibility:hidden" tabindex="-1"'}><span class="ic">${headIcon(c.species)}</span>${esc(c.name)}</button>`).join('')
+    cratesEl.innerHTML = firstCrates.map((c) => `<button data-crate="${c.crate}" class="${held?.kind === 'crate' && held.crate === c.crate ? 'on' : ''}${left.has(c.crate) ? '' : ' gone'}"${left.has(c.crate) ? '' : ' tabindex="-1"'}><span class="ic">${headIcon(c.species)}</span>${esc(c.name)}</button>`).join('')
     cratesEl.hidden = board.crates.length === 0
   }
   let lotKey = ''

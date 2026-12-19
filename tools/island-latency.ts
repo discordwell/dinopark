@@ -83,16 +83,16 @@ await driveBuild(60 * 10, async (page, url) => {
       await page.mouse.click(p.x, p.y)
     }
     const dropCrate = async () => {
-      await (await page.$('.il .crates button'))!.click()
+      await (await page.$('.il .crates button:not(.gone)'))!.click()
       await click(f.landing)
     }
     const dropCrateZoomed = async () => {
       // A crate taken in hand sends the view to the landing (the brief's step 3); the drop is timed once it is there.
-      await (await page.$('.il .crates button'))!.click()
+      await (await page.$('.il .crates button:not(.gone)'))!.click()
       await page.waitForTimeout(1500)
       await timedInto(all, page, 'crate dropped (zoomed in at the landing)', () => click(f.landing))
     }
-    all.push(await timed(page, 'crate taken in hand (the view goes to the landing)', async () => void (await (await page.$('.il .crates button'))!.click())))
+    all.push(await timed(page, 'crate taken in hand (the view goes to the landing)', async () => void (await (await page.$('.il .crates button:not(.gone)'))!.click())))
     all.push(await timed(page, 'crate dropped (zoomed in at the landing)', () => click(f.landing)))
     await dropCrateZoomed()
     all.push(await timed(page, 'zoom out (Escape)', () => page.keyboard.press('Escape')))
