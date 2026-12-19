@@ -14,7 +14,7 @@ import type { PenState, PublicPark } from '../contract/park.ts'
 import { GROUND, PLAYER } from '../core/data/breach.ts'
 import { BAND_05, FB_SPECIES } from '../core/data/frontBack.ts'
 import { SPECIES } from '../core/data/species.ts'
-import type { BandPen, BandSite, StepKind } from '../core/frontback/band.ts'
+import { ownsItsNight, type BandPen, type BandSite, type StepKind } from '../core/frontback/band.ts'
 import { neighbours, penCells } from '../core/park/footprint.ts'
 import { cellX, cellY } from '../core/ids.ts'
 import { relayCellOf, type Door } from './geometry.ts'
@@ -73,7 +73,29 @@ export function nightSiteOf(input: NightSiteInput): BandSite {
   const speed = (c: SiteCell): number => (firm.has(c) ? GROUND.firm : grid[c] === 'forest' && !penAt.has(c) ? GROUND.forest : GROUND.meadow)
   const half = BAND_05.cellM / 2
   const seconds = (a: SiteCell, b: SiteCell): number => Math.round((half / (PLAYER.walk * speed(a)) + half / (PLAYER.walk * speed(b))) * 10) / 10
+  // 06 rule 2 (core round nine, its ask 5): a ground is fenced open ground, walked inside, entered at its gates (the
+  // front on the path, the keeper's at the back), crossed at its fence only when its animals are out, as `siteOf` reads it.
+  const groundAt = new Map<SiteCell, number>()
+  for (const g of park.grounds ?? []) for (const c of g.cells) groundAt.set(c, g.id)
+  const groundGates = new Map<number, { readonly inside: SiteCell; readonly outside: SiteCell }[]>(
+    (park.grounds ?? []).map((g) => [g.id, [g.front, g.back].flatMap((c) => (c === null ? [] : [{ inside: [...g.cells].sort((x, y) => cheb(x, c) - cheb(y, c) || x - y)[0]!, outside: c }]))]),
+  )
+  // R149: on a night the park owns, a hunters' ground's fence holds for the walk (the band's packs leave it by a gap no way needs).
+  const owned = ownsItsNight({ grounds: park.grounds?.map((g) => ({ ...g, back: g.back ?? -1 })) })
+  const groundOpen = new Set((park.grounds ?? []).filter((g) => g.out && !(owned && g.hunter)).map((g) => g.id))
+  /** Across a ground's edge: 'gate' at one of its gates, 'fence' where its animals are out, else no step. */
+  const groundStep = (a: SiteCell, b: SiteCell): StepKind | null | undefined => {
+    const ga = groundAt.get(a), gb = groundAt.get(b)
+    if (ga === undefined && gb === undefined) return undefined
+    if (ga === gb) return 'pen'
+    const g = (ga ?? gb)!
+    const inner = ga !== undefined ? a : b, outer = ga !== undefined ? b : a
+    if (groundGates.get(g)!.some((x) => x.inside === inner && x.outside === outer)) return 'gate'
+    return groundOpen.has(g) ? 'fence' : null
+  }
   const kindOf = (a: SiteCell, b: SiteCell): StepKind => {
+    const across = groundStep(a, b)
+    if (across) return across
     if (doorOf.has(a) || doorOf.has(b)) return 'door'
     const pa = penAt.get(a), pb = penAt.get(b)
     if (pa !== undefined && pa === pb) return 'pen'
@@ -83,7 +105,7 @@ export function nightSiteOf(input: NightSiteInput): BandSite {
   const ok = (a: SiteCell, b: SiteCell): boolean => {
     if (cheb(a, b) !== 1) return false // a keeper tunnel is not a step the cut has
     const da = doorOf.get(a), db = doorOf.get(b)
-    return (da === undefined || da === b) && (db === undefined || db === a)
+    return (da === undefined || da === b) && (db === undefined || db === a) && groundStep(a, b) !== null
   }
   const nodes: number[] = []
   const next = new Map<number, (readonly [number, number, StepKind])[]>()
@@ -140,6 +162,7 @@ export function nightSiteOf(input: NightSiteInput): BandSite {
         strength: sp.strength,
       }
     }),
+    grounds: (park.grounds ?? []).map((g) => ({ id: g.id, name: g.name, cells: g.cells, front: place(g.front), back: g.back === null ? -1 : place(g.back), head: g.head, hunter: g.hunter, out: g.out })),
     yards: [],
     stations: input.stations.map((s) => ({ node: s.cell, door: s.door, built: s.built, armoury: false })),
     culled: input.culled,

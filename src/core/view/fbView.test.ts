@@ -2,13 +2,13 @@ import { ARMOURY_WHERE, NEED_LINE } from './fbWords.ts'
 import { describe, expect, it } from 'vitest'
 import { FB_SPECIES, ICE_AGE, SECTIONS } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
-import { H, KIND, W, newFbPark, penEnds, squareCells, xOf, yOf } from '../frontback/park.ts'
+import { H, KIND, W, maxXOf, newFbPark, penEnds, sideOf, squareCells, xOf, yOf } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
-import { readPark } from '../frontback/rules.ts'
-import { LETTER, LETTER_NOTE, MEND_PATH } from './fbWords.ts'
+import { readPark, uncoveredPath } from '../frontback/rules.ts'
+import { LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE } from './fbWords.ts'
 import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, shownGain, shownPalette } from './fbView.ts'
+import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, shownGain, shownPalette, shutOf, stationSpots, towerMoment } from './fbView.ts'
 import { nextPart } from '../frontback/iceAge.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { referencePark } from '../testing/referenceParks.ts'
@@ -113,8 +113,8 @@ describe('the morning after', () => {
 // Stranger I (docs/play/first-half-i, 176 to 255): "A scene draws 25% more guests." and nothing said what a
 // scene is; the round was missed. The letter that asks for one says what one is: three kinds, one family, side by side.
 describe("the Tourist Board's letter", () => {
-  it('says what a scene is, in the advisor’s own family names', () => {
-    expect(LETTER.tourism.says.toLowerCase()).toContain('scene')
+  it('says what a themed viewing tower is, in the advisor’s own family names', () => {
+    expect(LETTER.tourism.says.toLowerCase()).toContain('themed viewing tower')
     const note = (LETTER_NOTE.tourism ?? '').toLowerCase()
     expect(note).toMatch(/three kinds/)
     expect(['hunter', 'grazer'].every((w) => note.includes(w))).toBe(true)
@@ -180,14 +180,83 @@ describe('a part in hand near a place it fits', () => {
     const held = { kind: 'part' as const, part: tile.part }
     const fits = new Set(fitCorners(park, held, 'north'))
     const cheb = (a: number, b: number) => Math.max(Math.abs(xOf(a) - xOf(b)), Math.abs(yOf(a) - yOf(b)))
-    let near = 0, far = 0
+    let near = 0, far = 0, offLand = 0
     for (let cell = 0; cell < W * H; cell++) {
       const at = cornerAt(cell, 2)
+      // Off our land it stays under the pointer to say so (stranger N: it "snaps back to its old spot with no label").
+      if (xOf(cell) > maxXOf(park)) { expect(heldCorner(park, held, cell, 'north')).toBe(at); offLand++; continue }
       if (fits.has(at)) { expect(heldCorner(park, held, cell, 'north')).toBe(at); continue }
       const to = heldCorner(park, held, cell, 'north')
       if ([...fits].some((c) => cheb(c, at) <= FB_VIEW.snapCells)) { near++; expect(fits.has(to) && cheb(to, at) <= FB_VIEW.snapCells).toBe(true) } else { far++; expect(to).toBe(at) }
     }
     expect(near).toBeGreaterThan(0)
     expect(far).toBeGreaterThan(0)
+    expect(offLand).toBeGreaterThan(0)
+  })
+})
+
+// R146 (2), stranger N (229, 250): the park stood shut at 0 for three letters with nothing at the place to say
+// why, and the station's reach showed only once a spot was valid.
+describe('a shut park, at the place', () => {
+  const shutByPath = () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const built = { ...parkAtRound(seed, 'follower', 5), cashM: 1000 }
+      const park = { ...built, buildings: built.buildings.filter((b) => b.kind !== 'station') }
+      if (shutOf(built) === null && uncoveredPath(park).length > 0) return park
+    }
+    throw new Error('no follower park to take its stations from')
+  }
+
+  it('names the first section it breaches, the cells it is about and the pen nearest them', () => {
+    const park = shutByPath()
+    const shut = shutOf(park)!
+    expect(shut.section).toBe('s7')
+    expect([...shut.cells].sort()).toEqual([...uncoveredPath(park)].sort())
+    const gap = (p: (typeof park.pens)[number]) => Math.min(...(squareCells(p.corner, sideOf(p.species)) ?? []).flatMap((c) => shut.cells.map((d) => Math.hypot(xOf(c) - xOf(d), yOf(c) - yOf(d)))))
+    const nearest = park.pens.reduce((a, b) => (gap(b) < gap(a) ? b : a))
+    expect(gap(park.pens.find((p) => p.id === shut.pen)!)).toBe(gap(nearest))
+    expect(SHUT_LINE.s7(nearest.name, { short: 0, shelter: true })).toContain(nearest.name)
+  })
+
+  it('is not shut when no section in force is breached', () => {
+    expect(shutOf(newFbPark(4))).toBeNull()
+  })
+
+  it('with a station in hand, lights every corner where it fits and would reach some of the red path, and no other', () => {
+    const park = shutByPath()
+    const held = { kind: 'part' as const, part: { type: 'building' as const, kind: 'station' as const } }
+    const spots = stationSpots(park, held, 'south')
+    const open = uncoveredPath(park)
+    expect(spots.length).toBeGreaterThan(0)
+    for (const corner of fitCorners(park, held, 'south')) {
+      const out = act(park, { type: 'building', kind: 'station', corner, turn: 'south' })
+      const reaches = out.ok && open.some((c) => !uncoveredPath(out.park).includes(c))
+      expect(spots.includes(corner)).toBe(reaches)
+    }
+  })
+
+  it('lights nothing for any other part in hand', () => {
+    const park = shutByPath()
+    expect(stationSpots(park, { kind: 'part', part: { type: 'building', kind: 'shelter' } }, 'south')).toEqual([])
+  })
+})
+
+describe("the owner's tower line (R144)", () => {
+  const park = () => { const p = parkAtRound(3, 'follower', 1); return { ...p, cashM: 1000 } }
+  it('belongs to a pen just placed with its front near another pen’s front', () => {
+    const before = park()
+    let near: ReturnType<typeof act> | null = null, far: ReturnType<typeof act> | null = null
+    for (let c = 0; c < W * H && (!near || !far); c++) {
+      const out = act(before, placing({ type: 'pen', species: 'gallimimus', fence: 'wire' }, c, 'south'))
+      if (!out.ok) continue
+      if (towerMoment(out.park, before)) near ??= out
+      else far ??= out
+    }
+    expect(near).not.toBeNull()
+    expect(far).not.toBeNull()
+  })
+  it('is not said on a screen’s first frame, nor when no pen was placed', () => {
+    expect(towerMoment(park(), null)).toBe(false)
+    expect(towerMoment(park(), park())).toBe(false)
   })
 })

@@ -15,8 +15,6 @@ export const DETAIL_BREACH = {
   cullAtLeast: 1,
   /** r64, 05 rule 3: the first this many risky acts cut a member off; he waits at a station the player built. */
   scatteredActs: 2,
-  /** r84; held decision 6 off (HELD_05.everyHitKillsTheMan): a member who takes a hit dies this often. */
-  dieTakingHit: { fodder: 0.65, large: 0.85 },
 } as const
 
 /** r67, r83, R17; 05 rules 1 and 2 */
@@ -113,6 +111,51 @@ export const VISION = {
  * and `fanDegrees` and `shadowMetres` (a warned pack's shadow spots); the rest stay only while the
  * look lane's view and look pages still name them, and go when they do.
  */
+/**
+ * 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."): two states and no bar (his side's reading,
+ * Addendum 15). A hit that lands on you well hurts you; a hit on you hurt brings a man's scene (SAVE), or with no man
+ * left ends the night.
+ */
+export const YOU_HURT = {
+  /** Mine within Addendum 15, the coordinator's, reversible: the striker and its pack cannot land another this long after a hit that hurt (undo: 0). [guess] */
+  spellSeconds: 2,
+  /** His side's guess: hurt mends after this long with nothing landing (and at once in a lit station). [guess] */
+  mendQuietSeconds: 60,
+  /** A pack hunter that hurt you springs back this far and comes again (stalk, a new window). [guess] */
+  recoilMetres: 4,
+} as const
+
+/**
+ * 05 rule 3 (the owner, 2026-12-19: "if a dinosaur is about to claw you to death or eat you there's a sudden gunshot and
+ * the guard runs in. The dinosaur turns and jumps on him instead. Both die"; and "Larger threats are stunned and damaged
+ * but not killed."): a man's scene. The places and seconds are the actors lane's (asks/gameplay.md 02:00Z, 02:20Z; its
+ * save.ts and SAVE_SCENE) and Astra's (art/guard, docs/art/looks/brochure.md, "The guard who saves you").
+ */
+export const SAVE = {
+  /** From the hit, nothing else lands on you this long: actors' WITNESS hold 2.8 s and out 0.45 s (Astra's runs 2.1 to 2.85 s to both down). */
+  sceneSeconds: 3.25,
+  /** Until both are down: a pack hunter's (actors' save.ts downSeconds), a large animal's (Astra's saveApex 2.65 s). */
+  downSeconds: { pack: 2.2, large: 2.65 },
+  /** His side's guess (Addendum 15): a large animal or the big one his shot stuns lies down this long (Astra's saveApex hold), and rises in `riseSeconds`. [guess] */
+  stunSeconds: 20,
+  riseSeconds: 3.8,
+  /** Addendum 15, "damaged": after a stun its pace is this share of its own; the big one also turns home on one hit fewer. [guess] */
+  damagedPace: 0.75,
+  /** Where he falls: a pack hunter's scene `stepInMetres` toward it; a large animal's `large.ahead` ahead of you and `large.aside` to the side he came from (actors 02:00Z). */
+  stepInMetres: 3.5,
+  large: { ahead: 4.2, aside: 3.2 },
+  /** The raptor's body: `beyond` past where he falls, along the line from you, `aside` to the side he came from (actors 02:20Z). */
+  raptorBody: { beyond: 0.9, aside: 0.35 },
+  /** Actors 02:20Z: from the left or right when a run of `runMetres` to that side of where he falls, `nearerMetres` nearer you, is open. */
+  runMetres: 4.5,
+  nearerMetres: 1,
+  /** From behind when `behind.back` is open behind you and `behind.left` to your left (he passes your left shoulder). */
+  behind: { back: 1.2, left: 0.5 },
+  /** The ground measured for the staging, each way from where you stand, to this many metres at most (Astra's deepest, the apex's 16.2 ahead). */
+  clearCapMetres: 20,
+  clearStepMetres: 0.5,
+} as const
+
 export const COMPANION = {
   closeMetres: 2.5,
   stillMetres: 2,
@@ -123,17 +166,8 @@ export const COMPANION = {
   fanSpreadMetres: 1.5,
   /** 3.5 (was 1, asked by look 2026-12-17 15:40Z): where a standing player sees the body in the frame. */
   stepInMetres: 3.5,
-  /**
-   * R123 (2026-12-18, the owner: "a life is spent in front of you, one at a time"): the member steps in
-   * and the moment holds `sceneSeconds` (about two: who he was and what took him); the raptor that struck
-   * stands over him `busyMetres` beyond where he falls (on his far side from you). Held decision 6 off: for
-   * `busySeconds` after the scene nothing else lands on you and the animal is busy with him, time to shoot
-   * it or run. On (05 rule 3): it dies with him as the scene ends, and the four busy seconds become the
-   * next raptor's second, FODDER.pounce.afterManSeconds.
-   */
+  /** R126 (f): your own death's hold, as long as a member's scene once was. */
   sceneSeconds: 2,
-  busySeconds: 4,
-  busyMetres: 1,
   fallOnSeconds: 4,
   warnSeconds: 6,
   breakSeconds: 12,
@@ -277,6 +311,12 @@ export const JOB = {
    * ground off the night's firm walk this much dearer (over its slowness, r74), so it keeps to the park's paths. [guess]
    */
   leadOffWalkCost: 2,
+  /**
+   * Stranger O ("the white pointer swings from ahead to behind after every run, so I circle"; look's ask of
+   * 2026-12-19): the lead aims at the farthest point of the way a straight walk reaches, up to this far, not the
+   * scripted player's few metres ahead, which a few seconds' run passes. [look's measure: 25]
+   */
+  leadAimMetres: 25,
 } as const
 
 /** r93: the contain at the headline's gate. */

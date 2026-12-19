@@ -135,6 +135,16 @@ describe('guests a day (04 3.7)', () => {
     const r = readPark(p)
     for (const pen of r.pens) expect(pen.scenes).toContain('grazer')
   })
+
+  it('R145: size is a mark only when it is big, so three small animals make no scene, and a colossal one is large too', () => {
+    let p = park(4)
+    // The three small animals' fronts round the same patch of path as the grazers' above.
+    p = ok(p, { type: 'pen', species: 'gallimimus', corner: cellOf(2, 8), turn: 'east', fence: 'wire' })
+    p = ok(p, { type: 'pen', species: 'dilophosaurus', corner: cellOf(8, 8), turn: 'west', fence: 'wire' })
+    p = ok(p, { type: 'pen', species: 'velociraptor', corner: cellOf(5, 3), turn: 'south', fence: 'wire' })
+    expect(readPark(p).pens.map((r) => r.scenes)).toEqual([[], [], []])
+    for (const sp of Object.values(FB_SPECIES)) if (sp.tags.includes('colossal')) expect(sp.tags).toContain('large')
+  })
 })
 
 describe('moves and sales (04 3.9)', () => {

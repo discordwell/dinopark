@@ -16,7 +16,7 @@
 import type { BreachEvent, BreachState, FirstPersonInput, Hit } from './breach.ts'
 import type { BuilderCommand, Refusal } from './builder.ts'
 import type { AlarmId, MemberId, PenId, Seed, SiteCell, ViewId } from './ids.ts'
-import type { BreachLevel } from './level.ts'
+import type { BreachLevel, Cause } from './level.ts'
 import type { OperationsState, OpsRefusal, OpsTickInput } from './operations.ts'
 import type { OpenPark, ParkState, PublicPark, RiskActKind, Rounds, RiskRecord } from './park.ts'
 import type { GateReport, IpoValuation } from './ratings.ts'
@@ -95,6 +95,11 @@ export interface EndingCard {
   readonly breachSeconds: number
   /** Share of lethal hits with a cause (R14 target: over 0.8). */
   readonly causedShare: number
+  /**
+   * Core round nine's ask 8: the animals of packs that lie dead at the end, counted by their pack's cause (its home: a
+   * ground's, a pen's), for the morning's `NightReport.dead`. A night begun again at the door brings its dead back (R129).
+   */
+  readonly killed?: readonly { readonly cause: Cause; readonly count: number }[]
 }
 
 export interface EndingAct extends ActBase {

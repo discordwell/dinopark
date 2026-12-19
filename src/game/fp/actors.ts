@@ -19,7 +19,7 @@ import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3
 import { AMMO } from '../../core/data/breach.ts'
 import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GIVE_WAY, HIT_READ, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
 import { eyeTone, facesYou } from './eyes.ts'
-import { playSave, saveArtOf, shotsOf, type Save } from './save.ts'
+import { playSave, shotsOf, type Save } from './save.ts'
 
 type Species = keyof typeof EYES.assets
 
@@ -101,16 +101,19 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       posted = false
       intercept = view.intercept
       camera = view.camera
-      const man = intercept && view.entities.find((x) => x.key === intercept!.member)
-      const by = intercept && view.entities.find((x) => x.key === intercept!.by)
-      const art = man && by ? saveArtOf(man.key, by.asset) : null
-      if (intercept && man && by && art && !saves.has(man.key)) {
+      // R140: his scene begins with the rules' event, as it chose it (the view's `guardSave`); a staging tool may hand one
+      // to a staged night (tools/actors/save-stage.ts); play never sets it.
+      const started = view.guardSave ?? (globalThis as { __fpGuardSave?: FirstPersonView['guardSave'] }).__fpGuardSave
+      const man = started && view.entities.find((x) => x.key === started.member)
+      if (started && man && !saves.has(man.key)) {
         const mark = { x: view.camera.at.x, y: man.at.y, z: view.camera.at.z }
-        saves.set(man.key, { member: man.key, by: by.key, ...art, mark, yaw: view.camera.yaw, start: seconds - intercept.seconds })
+        const into = intercept?.member === man.key ? intercept.seconds : 0
+        saves.set(man.key, { member: man.key, by: started.by, scene: started.scene, mark, yaw: view.camera.yaw, start: seconds - into })
       }
       // A reload back past his death, or a new night: his scene is undone.
       for (const key of saves.keys()) if (view.entities.find((x) => x.key === key)?.clip !== 'death') saves.delete(key)
-      way = intercept && man ? { man: man.at, by: intercept.by, share: wayShare(intercept.seconds) } : null
+      const falling = intercept && view.entities.find((x) => x.key === intercept!.member)
+      way = intercept && falling ? { man: falling.at, by: intercept.by, share: wayShare(intercept.seconds) } : null
       firing = []
       for (const save of saves.values()) {
         const t = sceneSeconds(save)

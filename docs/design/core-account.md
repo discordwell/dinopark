@@ -696,3 +696,25 @@ Stranger L played the morning cold (`docs/play/morning-l/`). Rulings R136 and R1
 - **R127 (1) is a rule, not a bug.** Stranger L's "MET a day late, $3M" on 1484 of 1500, a day after "A DAY LATE" on the same 1484, is the near miss as ruled: short by under a tenth on the deadline, a day late, then met for the fee if still within the tenth. `DayReport.nearMiss` gives both stamps what was counted, what was asked, the fee, and the columns the day late opens. Those columns are none in the IPO, whose parcel already reaches the site's edge, so "2 more columns are ours" was never true there.
 - **Sprawling's day 9 is not stuck by the rules.** With $17.6M, 309 placements within the cash gain guests, e.g. a gallimimus +30 or a dilophosaurus +19 on the land by Sprout, and a diplodocus +140. Only the placements on the column beside Sprout lose (-14, -7), because their lane passes within two cells of Sprout's viewing spot and takes its third star; the hand names Sprout in `spoils`. Nothing in the rules or the park was mended. The test is in iceAge.test.ts.
 - **Found while building it.** On exposed after the bell, no next part fits beside the staked zone (`iceAge(park).corners` is empty with `next` 3), so its mammoths cannot land until ground beside the zone is freed. The advisor names no need for the mammoths' pen (a lane out of reach, a spoiled view): its sign shows the lack.
+
+## Round nine (2026-12-19): the night's animals are the park's
+
+The owner, 2026-12-19: "we need the hostile dinosaur pool to draw from the pool of dinosaurs in your park."
+
+- **The band adds nothing** (05 decision 4 falls; 06 section 4). `bandOf(site, seed)` places the park's own
+  loose raptors only, two to a pack: a hunter pen's packs by its back gate, a ground's spread over it. The
+  door's pair is the park's pack nearest the door. Over the band's count the packs farthest from the walk
+  sleep (strictly the farthest first); the rounds follow the raptors there are. `HELD_05.bandOnlyAdds` is gone.
+- **Temporary:** `addedRaptors05` in band.ts keeps round eight's band (the door's pair, a guard at each job,
+  the walk's raptors) for every park that keeps no hunters on open ground (`ownsItsNight`), which today is
+  every park a player builds. Delete it when the first half gives every park its night's animals.
+- **A ground** (06 rule 2): `FbPark.grounds` (src/core/frontback/grounds.ts), read by `cutOf` (CutGround),
+  `siteOf` (BandSite.grounds) and the morning. No act lays one; it earns nothing by day. Its cells are
+  KIND.pen with the ground's id as owner, as the mammoths' herd's are; `groundsOf` reads the herd as a ground.
+- **The test parks are late parks** (`latePark` in src/core/testing/referenceParks.ts): the Raptor Safari's
+  12 and the hunting ground's 10 velociraptors (LATE_PARK) on the free land that keeps the Ice Age's next stake.
+  `node tools/core-owned.ts` prints, per park and night seed, raptors owned, out, placed, awake, asleep,
+  added, rounds and the walk; `--where` says where each lives.
+- **The morning** counts a ground as a pen: its id in `park.broken` when its raptors were out, its dead
+  (`NightReport.dead`, optional) off its head, mended by a pen's needs or now.
+- The night itself cannot read a ground yet: asks/gameplay.md of round nine says what it must read.

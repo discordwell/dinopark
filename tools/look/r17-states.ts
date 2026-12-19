@@ -7,6 +7,10 @@
 //   pull      3 s before the first job's pull completes (relayOn or jobPulled, whichever the rules send);
 //   after     5 s after the first job's pull completes (the corner's door large, the map's door filled);
 //   home      3 s before the last socket (lastSocket), and `home-after` 4 s after it;
+//   hurt, save  3 s before the first hit that hurts you, and before the first man's scene (round twenty); save-2 and
+//             save-3 3 s before the second and third men's scenes;
+//   near      the first tick a key's thing is within two steps of its reach and an empty cap shows on it (KEYCAP_NEAR);
+//   tell      the first tick a striker has told (R139's mark);
 //   armed     the first tick the rifle is held (the brass row; one row of 12 with --held 05's rifle at the door);
 //   made-last, made-again  made, not played: 20 s after the first tick armed with a job pulled, every man spent, and
 //             that state's night begun again by the rules' own nightLost (src/core/breach/hits.ts), for a player who
@@ -26,6 +30,7 @@ import { cutAt } from '../../src/core/testing/cut.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
 import { REFERENCE_PARK_NAMES, type ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
 import { buildReferencePark } from '../test-door/parks.ts'
+import { keycapsOf } from '../../src/core/view/keycaps.ts'
 
 const args = process.argv.slice(2)
 const flag = (name: string): string | null => {
@@ -52,6 +57,7 @@ for (const name of parks) {
     let madeAt: number | null = null
     let afterAt: number | null = null
     let homeAt: number | null = null
+    let saves = 0
     const keep = (moment: string, s: BreachAct) => {
       if (kept.has(moment)) return
       kept.add(moment)
@@ -78,6 +84,7 @@ for (const name of parks) {
       if (againAt !== null && b.tick >= againAt) keep('again', state)
       if (afterAt !== null && b.tick >= afterAt) keep('after', act)
       if (homeAt !== null && b.tick >= homeAt) keep('home-after', act)
+      if (!kept.has('near') && b.tick % 3 === 0 && keycapsOf(act).some((c) => c.near)) keep('near', act)
       const step = nextBreachStep(state, NIGHT_PLAYERS[profile], 'escape', profile, mind)
       mind = step.mind
       const next = advanceGame(state, { act: 'breach', input: step.input })
@@ -85,6 +92,10 @@ for (const name of parks) {
       for (const e of next.events) {
         const kind = e.kind as string
         if (kind === 'memberJoined') keep('join', ring[0]!)
+        // Look round twenty: 3 s before the first hit that hurts you, before the first man's scene, and the tick of the first tell.
+        if (kind === 'hurt') keep('hurt', ring[0]!)
+        if (kind === 'guardSaves') keep(++saves === 1 ? 'save' : `save-${saves}`, ring[0]!)
+        if (kind === 'tell') keep('tell', next.state as BreachAct)
         if (kind === 'relayOn' || kind === 'jobPulled') {
           keep('pull', ring[0]!)
           afterAt ??= b.tick + 5 * TICK_HZ
