@@ -534,9 +534,52 @@ export function runner(press: Press, d: Runner) {
     })
     restOnFloor(balance)
   }
+  if (!d.tiny) lengths.watch = d.sickle ? 4.8 : 5.6
+
+  // Hear something off to one side, follow it, decide against going in.
+  // Only the leading foot makes the false start. Plant it before the
+  // breast arrives, then pick it up again on the way back.
+  function watchPack(u: number) {
+    const a = u * tau
+    const beat = (start: number, span: number) => ease((u - start) / span)
+    const search = beat(.04, .06) - beat(.21, .19)
+    const check = beat(.27, .12) - beat(.46, .045)
+    const cock = beat(.12, .08) - beat(.29, .075)
+    const load = beat(.49, .09) - beat(.58, .047)
+    const throwHead = beat(.57, .055) - beat(.66, .105)
+    const lunge = beat(.58, .063) - beat(.68, .116)
+    const stepOut = beat(.562, .07), stepIn = beat(.753, .077)
+    const shift = Math.sin(a) - .44 * lunge
+    const turn = (d.sickle ? 1 : -1) * (search - .88 * check)
+    const y = d.hip + .044 * Math.sin(2 * a) + .063 * cock - .118 * load - .095 * lunge
+    const z = -.102 - .085 * load + .35 * lunge
+    const pitch = -.14 - .16 * cock + .13 * check - .12 * load + .39 * throwHead
+    balance.position.set(0, 0, 0)
+    balance.rotation.z = 0
+    trunk.position.set(.072 * shift, y, z)
+    trunk.rotation.set(pitch, .19 * turn, -.105 * shift)
+    tail.rotation.set(-pitch + .13 * Math.sin(2 * a - .6) + .28 * lunge,
+      .42 * turn + .37 * Math.sin(a - .4) - .22 * lunge, 0)
+    head.position.set(0, ...d.neck)
+    head.rotation.set(-pitch - .05 - .09 * cock + .08 * throwHead, .66 * turn,
+      (d.sickle ? -.49 : .4) * cock + .17 * check)
+    jaw.rotation.x = .21 + .065 * Math.sin(2 * a) + .4 * throwHead
+    display(false)
+    flap(.18 + .52 * throwHead, .13 * shift, false)
+    legs((s, chain) => {
+      const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
+      const lead = s > 0
+      const lift = lead ? .143 * Math.sin(PI * (stepOut - stepIn)) : 0
+      const reach = s * .139 - .102 - z + (lead ? .37 * (stepOut - stepIn) : 0)
+      hip.position.set(s * .183, y - s * .019 * shift, z)
+      knee(hip, knot, ankle, .47, .413, reach, hip.position.y - .2 - lift, lift)
+    })
+  }
+
   const prone = press.night && !d.tiny ? proneInk(rig) : null
   const model = animalRig(root, lengths, (clip, t, shadow) => {
     prone?.(isSave(clip) && t >= lengths[clip]! - 0.28)
+    if (clip === 'watch' && !d.tiny) return watchPack((t / lengths.watch!) % 1)
     if (d.sickle && (clip === 'stunFall' || clip === 'stunHold' || clip === 'stunRise' ||
       clip === 'hurtWalk' || clip === 'hurtRun'))
       return alpha(clip, Math.max(0,t))
