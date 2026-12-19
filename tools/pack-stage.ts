@@ -10,7 +10,7 @@ import type { Actor } from '../src/contract/breach.ts'
 import type { BreachProfile } from '../src/core/data/bot.ts'
 import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
-import { packEventsOf, withFight } from '../src/core/breach/animals/pack.ts'
+import { withFight } from '../src/core/breach/animals/pack.ts'
 import { playNight } from './night-measure.ts'
 import { doorNight } from './night-lead.ts'
 
@@ -37,7 +37,7 @@ playNight(withFight(doorNight(park, seed), 'wound'), who, (t) => {
   const after = { ...t.after }
   const b = after.breach
   const sec = ((b.tick as number) / TICK_HZ).toFixed(1)
-  for (const e of packEventsOf(t.before.breach, b)) {
+  for (const e of t.events) {
     if (e.kind === 'packRuns' && e.why === 'wounded' && !staged.has('wounded')) {
       const hurt = b.actors.find((a) => a.pack === e.pack && a.damaged === true && a.mode !== 'dead')
       if (hurt) staged.set('wounded', { act: facing(after, hurt.at), line: `wounded: night ${sec} s, actor ${hurt.id} runs hurt, ${Math.hypot(hurt.at.x - b.player.at.x, hurt.at.z - b.player.at.z).toFixed(1)} m` })

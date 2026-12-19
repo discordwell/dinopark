@@ -198,6 +198,12 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'pairLooks':
       // R89: the large one looks at you, and nothing is heard: the silence is the look (sound lane).
       return []
+    // lane/pack, 2026-12-19 (sound's ask 13:18Z): the second fight's four; sound gives them cues once they reach main.
+    case 'packWounded':
+    case 'packRuns':
+    case 'packFollows':
+    case 'packRises':
+      return []
     // R151 (gameplay, told sound): the rifle in your hands at the door; nothing of its own is heard yet (sound's to give it one).
     case 'armed':
       return []

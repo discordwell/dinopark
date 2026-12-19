@@ -657,6 +657,8 @@ export type BreachEvent =
    * the night ends in escape. Its finish is `ended` with `ending: 'contain'`.
    */
   | { readonly kind: 'containFailed'; readonly at: Vec2 }
+  /** lane/pack, 2026-12-19: the second fight's four (PackEvent, at the end of this file), asked as BreachEvents by sound 13:18Z. */
+  | PackEvent
 
 // ---------------------------------------------------------------- the seam between breach-core and breach-animals
 
@@ -720,10 +722,9 @@ export interface AnimalTickResult {
  * `packWounded`: a round met it before its leap and it lives, hurt (Actor.damaged). `packRuns`: its pair turns from you and
  * runs, because one was wounded or killed, or it saw that happen near you (`saw`). `packFollows`: it keeps its distance in
  * view and follows (after running, or falling back after coming in). `packRises`: easy prey, the rifle empty or you hurt:
- * the followers that see you rise at once, and come after their warning. Not yet a GameEvent (sounds.ts's switch and
- * firstPersonView.ts's record would each need a case, and those are other lanes' files): the state carries each change
- * (Actor.turned, its `since` the tick; Actor.damaged), and `packEventsOf(before, after)` (src/core/breach/animals/pack.ts)
- * names them from two ticks.
+ * the followers that see you rise at once, and come after their warning. Emitted by the breach tick (src/core/acts/breach.ts)
+ * from `packEventsOf(before, after)` (src/core/breach/animals/pack.ts), which names them from the state's changes
+ * (Actor.turned, its `since` the tick; Actor.damaged). Only under the second fight.
  */
 export type PackEvent =
   | { readonly kind: 'packWounded'; readonly actor: ActorId; readonly at: Vec2 }

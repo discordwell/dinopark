@@ -9,7 +9,7 @@ import type { Fight } from '../src/contract/breach.ts'
 import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
 import { STRIKE_WARNING, TRUCE } from '../src/core/data/animals.ts'
-import { packEventsOf, withFight } from '../src/core/breach/animals/pack.ts'
+import { withFight } from '../src/core/breach/animals/pack.ts'
 import { playNight } from './night-measure.ts'
 import { doorNight } from './night-lead.ts'
 
@@ -70,7 +70,7 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
     }
     if (t.after.act !== 'breach') return
     const after = t.after.breach
-    for (const e of packEventsOf(b, after)) {
+    for (const e of t.events) {
       if (e.kind === 'packWounded') wounds++
       if (e.kind === 'packRuns') runs++
       if (e.kind === 'packRises') {
