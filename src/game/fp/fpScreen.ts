@@ -8,6 +8,7 @@ import * as T from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LightingPreset, SoundCue } from '../../contract/view.ts'
 import { HANDS, HURT_HELD, MAP_FACE, MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
+import { createPairing } from './sockets.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { createFirstPersonRig } from '../../gfx/rigs/firstPerson.ts'
@@ -156,6 +157,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   }
   // Round eleven (R121, R122): the first rifle comes up into the frame and is worked (held.ts).
   const arming = createArming((key, y) => heldY.set(key, y))
+  const pairing = createPairing()
   const held = createEntityLayer(eyeGroup, {
     prepare: (root, asset) => {
       prepare?.(root, asset)
@@ -274,8 +276,11 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         eyes?.set(actors.pairs())
       }
       if (view.refused) mapFace.ask(view.refused)
-      if (view.hud.map && view.entities.some((e) => e.key === 'held:map')) mapFace.draw(view.hud.map)
-      hud.draw(view, frameSeconds, dying.red, dying.line, dying.woke)
+      // Look round twenty-two (R152): the first time the map is up, its jobs pulse one by one with the door's sockets.
+      const raisedMap = view.entities.find((e) => e.key === 'held:map' && e.at.y === MAP_FACE.lift)
+      const pair = pairing(raisedMap ? raisedMap.clipTime : null, view.hud.jobs)
+      if (view.hud.map && view.entities.some((e) => e.key === 'held:map')) mapFace.draw(view.hud.map, pair)
+      hud.draw(view, frameSeconds, dying.red, dying.line, dying.woke, pair?.socket ?? null)
       heard.push(...live.sounds.map((s) => ({ ...s, time })))
       for (const m of live.moments) if (!keyed.has(m.key)) keyed.add(m.key) && heard.push({ ...m.cue, time })
     },

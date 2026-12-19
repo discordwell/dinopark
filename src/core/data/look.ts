@@ -495,6 +495,14 @@ export const SOCKETS = {
 } as const
 
 /**
+ * Look round twenty-two (R152: "The night shows what it asks before it asks it"; local-5: "I still did not know what 'H'
+ * meant or what happens when the four squares are full."): the first time the map is up and no socket is filled, `from`
+ * seconds into it, each of the door's K sockets in turn pulses together with one job on the map (the board's numbers 1 to
+ * K, the order the lead takes them), `step` seconds each, once: these K things, then that door. No word.
+ */
+export const SOCKET_PAIR = { from: 0.5, step: 0.55 } as const
+
+/**
  * R119 (2026-12-18, the coordinator's ruling for the owner): through the red beat, and only then, one line of
  * at most six words naming where you wake; the same for the tunnel's catch. The map does not number the
  * stations, so a station is "the station".
@@ -837,9 +845,10 @@ export const DOOR_LAMPS = {
  * of the frame, where the bite and the hit play"): while the opening's grab and bite play and a member
  * takes a hit for you, they sink `stagedDrop` metres, out of the frame. Round eleven (R121, R122; three
  * strangers did not notice they were armed): the first rifle comes up into the frame from `armFrom` metres
- * below, at the ready, and the hands work it (its 'reload' clip) for `armSeconds`, the clip's length.
+ * below. Look round twenty-two (R151, local-7: "Nothing told me I had picked it up."): it rises in the ready carry over
+ * `armSeconds`, eased in and out, and the brass row rises into its corner with it.
  */
-export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35, stagedDrop: 0.5, armFrom: 0.5, armSeconds: 1.64 } as const
+export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35, stagedDrop: 0.5, armFrom: 0.5, armSeconds: 1 } as const
 
 /** R95(d): a station without power blinks its dead lamp on a refused E: lit and dark `hz` times a second for `seconds`. */
 export const BLINK = { seconds: 0.9, hz: 2.5 } as const

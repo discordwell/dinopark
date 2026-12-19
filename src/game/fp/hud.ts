@@ -25,6 +25,7 @@
 import type { FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
 import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, KEYCAP_HAND, NIGHT_PRINT, RELAY_LOOK, SOCKETS, WAKE_LINES } from '../../core/data/look.ts'
 import { brassRow } from './brass.ts'
+import { armRise } from './held.ts'
 import { hurtSvg } from './hurt.ts'
 import { guardDown } from '../../core/guardScene.ts'
 import { createSockets } from './sockets.ts'
@@ -94,9 +95,10 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 export interface Hud {
   /**
    * `red`: R80's red beat after a death, 0 to 1 (death.ts); `line`: R119's where you wake, from the red beat until it
-   * is read (WAKE_READ); `woke`: a plain waking's line stands, so the row of faces stays up with the man just lost.
+   * is read (WAKE_READ); `woke`: a plain waking's line stands, so the row of faces stays up with the man just lost;
+   * `pulse`: the door's socket lit with its job on the raised map (sockets.ts createPairing).
    */
-  draw(view: FirstPersonView, frameSeconds: number, red?: number, line?: string | null, woke?: boolean): void
+  draw(view: FirstPersonView, frameSeconds: number, red?: number, line?: string | null, woke?: boolean, pulse?: number | null): void
   dispose(): void
 }
 
@@ -141,11 +143,14 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   let chooseKey = ''
   let lastLine: string | null = null
   let seconds = 0
+  // Look round twenty-two (R151): whether the brass row was up the frame before, and how long since it came up.
+  let brassWas: boolean | null = null
+  let brassAgo = Infinity
   // Each man's scene as the rules' `guardSaves` began it: the view hands it only in that frame (actors keep it so too).
   const scenes = new Map<string, GuardScene>()
 
   return {
-    draw(view, frameSeconds, red = 0, line = null, woke = false) {
+    draw(view, frameSeconds, red = 0, line = null, woke = false, pulse = null) {
       const hud = view.hud
       show(el.dying, red > 0)
       if (red > 0) el.dying.style.opacity = (BREACH_HUD.deathRed * red).toFixed(2)
@@ -185,7 +190,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
 
       // Round fifteen (05 section 2): the shelter's door, a socket filled for each job pulled.
       // Look round twenty: as the night begins again the door shows large with the sockets it keeps (sockets.ts `kept`).
-      const door = sockets.frame(hud.jobs, frameSeconds, line === WAKE_LINES.again && lastLine !== line)
+      const door = sockets.frame(hud.jobs, frameSeconds, line === WAKE_LINES.again && lastLine !== line, pulse)
       lastLine = line
       show(el.door, door !== null)
       // Round seventeen (stranger K's first change): large for a while after a socket fills, so the pull is seen to fill it.
@@ -217,8 +222,12 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       }).join(''))
       const { brass, flares } = ammoOf(hud, now.dry)
       show(el.ammo, brass !== null || flares > 0)
+      // Look round twenty-two (R151): it rises into its corner with the rifle (held.ts armRise), from below the frame.
+      brassAgo = brassWas === false && brass !== null ? 0 : brassAgo + frameSeconds
+      brassWas = brass !== null
+      const sunk = (1 - armRise(brassAgo)) * (BRASS.bottom + (brass?.height ?? 0))
       // Round eighteen: in the bottom left corner, off the rifle (BRASS.left).
-      const [left, bottom] = [`${Math.round(BRASS.left * px)}px`, `${Math.round(BRASS.bottom * px)}px`]
+      const [left, bottom] = [`${Math.round(BRASS.left * px)}px`, `${Math.round((BRASS.bottom - sunk) * px)}px`]
       if (el.ammo.style.bottom !== bottom) el.ammo.style.bottom = bottom
       if (el.ammo.style.left !== left) el.ammo.style.left = left
       set(el.rounds, brass ? brass.svg.replace('<svg ', `<svg width="${Math.round(brass.width * px)}" height="${Math.round(brass.height * px)}" `) : '')

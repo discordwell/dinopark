@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { JobsView } from '../../contract/view.ts'
-import { SOCKETS } from '../../core/data/look.ts'
-import { beaconAt, createSockets, doorPicture } from './sockets.ts'
+import { SOCKETS, SOCKET_PAIR } from '../../core/data/look.ts'
+import { beaconAt, createPairing, createSockets, doorPicture } from './sockets.ts'
 
 const lit = (svg: string) => svg.split(`fill="${SOCKETS.lit}"`).length - 1
 const empty = (svg: string) => svg.split(`fill="${SOCKETS.empty}"`).length - 1
@@ -109,5 +109,31 @@ describe('the shelter door\'s sockets (05 section 2)', () => {
     expect(sockets.frame(jobs([true, false, false], 2), 2.5)!.big).toBeUndefined()
     // A door first seen mid-night is not large.
     expect(createSockets(3).frame(jobs([true, true, false], 2), 0.1)!.big).toBeUndefined()
+  })
+})
+
+// Look round twenty-two (R152; local-5: "I still did not know what 'H' meant or what happens when the four squares are
+// full."): the first time the map is up, its K jobs and the door's K sockets are shown to be the same things.
+describe('the jobs and the sockets paired', () => {
+  it('pulses each socket with one job on the map in turn, once, the first time the map is up with nothing done', () => {
+    const pairing = createPairing()
+    const four = jobs([false, false, false, false, false], 4)
+    expect(pairing(null, four)).toBeNull()
+    expect(pairing(SOCKET_PAIR.from - 0.1, four)).toBeNull()
+    const beats = [0, 1, 2, 3].map((i) => pairing(SOCKET_PAIR.from + (i + 0.5) * SOCKET_PAIR.step, four))
+    expect(beats.map((b) => [b?.socket, b?.board])).toEqual([[0, 1], [1, 2], [2, 3], [3, 4]])
+    expect(pairing(SOCKET_PAIR.from + 4.1 * SOCKET_PAIR.step, four)).toBeNull()
+    // Once: the map raised again shows nothing more.
+    expect(pairing(SOCKET_PAIR.from + 0.5 * SOCKET_PAIR.step, four)).toBeNull()
+  })
+  it('does not play once a socket is filled', () => {
+    expect(createPairing()(SOCKET_PAIR.from + 0.5 * SOCKET_PAIR.step, jobs([true, false, false], 3))).toBeNull()
+  })
+  it('lights and rings the paired empty socket on the door', () => {
+    const plain = doorPicture(4, [])
+    const paired = doorPicture(4, [], null, 'unsounded', 0, 2)
+    expect(empty(paired.svg)).toBe(empty(plain.svg) - 1)
+    expect(paired.svg).toContain(`stroke="${SOCKETS.fresh}"`)
+    expect(plain.svg).not.toContain(`stroke="${SOCKETS.fresh}"`)
   })
 })
