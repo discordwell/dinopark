@@ -1069,6 +1069,24 @@ export const GUARD_SCENE = {
     'animal.diplodocus': [0.96, 7.98, -0.14],
     'animal.apex': [3.32, 9.28, -0.4],
   },
+  /**
+   * Lane/actors round twelve (stranger P: "only once did I see the guard arrive before he died"): where each scene stands
+   * in your frame. `lean`: degrees the whole scene is turned about your eye toward the side he comes from, so his run starts
+   * inside the frame's edge rather than outside it; `ahead`: metres it stands further from your eye than Astra's mark (the
+   * animal on you a step further off, his fall above your hands). Measured by tools/actors/arrive.ts: his chest in the
+   * frame half a second or more before the animal turns to him. `stun` for all four large animals.
+   */
+  frame: {
+    saveSide: { lean: 15, ahead: 1 },
+    saveAhead: { lean: 10, ahead: 1 },
+    saveShoulder: { lean: 10, ahead: 1 },
+    stun: { lean: 15, ahead: 1 },
+  },
+  /**
+   * Seconds from the hit the scene keeps to where you stand and look, before it stays where it is on the ground: the animal
+   * on you turns and runs with you as you turn or run, until his first shot, so he comes in where you look then.
+   */
+  followSeconds: 0.5,
 } as const
 
 /**

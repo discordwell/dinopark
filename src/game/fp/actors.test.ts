@@ -10,7 +10,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { FALLEN, GIVE_WAY, HIT_READ, NOTICE, RISE, WITNESS } from '../../core/data/look.ts'
+import { FALLEN, GIVE_WAY, GUARD_SCENE, HIT_READ, NOTICE, RISE, WITNESS } from '../../core/data/look.ts'
 import type { GuardScene } from '../../contract/view.ts'
 import { saveBeats, windUp } from '../../assets/looks/brochure/index.ts'
 import { SAVE } from '../../core/data/breach.ts'
@@ -472,13 +472,12 @@ describe('the night animals', () => {
         return { man: man.root.position.clone(), raptor: raptor.root.position.clone(), eyes: actors.pairs().length }
       }
       const { down } = saveBeats[clip]
-      // On you before the shot, in the frame, its eyes gone as the scene takes it; he is out of the frame.
+      // On you before the shot, in the frame, its eyes gone as the scene takes it.
       const first = stage(0.1)
       expect(inFrame(first.raptor), clip).toBe(true)
-      expect(Math.hypot(first.raptor.x, first.raptor.z)).toBeLessThan(3)
-      expect(inFrame(first.man), clip).toBe(false)
+      expect(Math.hypot(first.raptor.x, first.raptor.z)).toBeLessThan(3 + GUARD_SCENE.frame[clip].ahead)
       expect(first.eyes).toBe(0)
-      // Turning the view does not carry the scene with it.
+      // Turning the view after his shot does not carry the scene with it.
       const mid = windUp + (saveBeats[clip].meet + down) / 2
       const still = stage(mid)
       const turned = stage(mid, 1.2)
@@ -497,6 +496,41 @@ describe('the night animals', () => {
     // Six ways down: three scenes, each also from the right.
     expect(ends.size).toBe(6)
     expect(ends.get('saveSide')!.x).toBeCloseTo(-ends.get('saveSide mirrored')!.x, 6)
+  })
+
+  // Round twelve (stranger P, breach-p: "four guards died for me, and only once did I see the guard arrive before he died").
+  it('brings the man in from the side of the frame where you look before the raptor turns on him, turning or not', () => {
+    const inFrame = (p: Vector3, yaw: number) => {
+      const v = p.clone().applyAxisAngle(new Vector3(0, 1, 0), -yaw)
+      return v.z < 0 && Math.abs(Math.atan2(v.x, -v.z)) < (38 * Math.PI) / 180
+    }
+    for (const clip of ['saveSide', 'saveAhead'] as const)
+      for (const mirror of [false, true])
+        for (const turn of [0, 0.9, -0.9]) {
+          const actors = createActors()
+          const scene = { kind: 'pack', hunter: 'animal.velociraptor', clip, mirror, fits: true } as const
+          const body = (seconds: number) => ({ ...animal('member:1', 'person.detail', 0, -3.5, 0, 'death'), clipTime: seconds })
+          const raptorAt = animal('actor:7', 'animal.velociraptor', 0, -1.2, 0, 'death')
+          const man = place(actors, body(0))
+          const raptor = place(actors, raptorAt)
+          const stage = (seconds: number, yaw: number, first = false) => {
+            actors.begin({ ...view([]), entities: [body(seconds), raptorAt], camera: { ...view([]).camera, yaw }, ...(first ? { guardSave: { member: 'member:1', by: 'actor:7', scene } } : {}), intercept: { member: 'member:1', by: 'actor:7', seconds } }, seconds)
+            actors.placed(raptorAt, raptor)
+            actors.placed(body(seconds), man)
+            return { man: man.root.position.clone(), raptor: raptor.root.position.clone() }
+          }
+          // Hit looking ahead; then, before his shot, the look turns (or not) and stays.
+          stage(0, 0, true)
+          stage(0.3, turn)
+          // In the frame you now look along, the raptor still on you, and he is in it before the raptor turns, on his side.
+          expect(inFrame(stage(0.45, turn).raptor, turn), `${clip} ${mirror} ${turn}`).toBe(true)
+          const arriving = stage(windUp + 0.2, turn).man.applyAxisAngle(new Vector3(0, 1, 0), -turn)
+          expect(inFrame(arriving, 0), `${clip} ${mirror} ${turn}`).toBe(true)
+          expect(Math.sign(arriving.x), `${clip} ${mirror} ${turn}`).toBe(mirror ? 1 : -1)
+          // And both lie in that frame when down.
+          const end = stage(windUp + saveBeats[clip].down, turn)
+          expect(inFrame(end.man, turn) && inFrame(end.raptor, turn), `${clip} ${mirror} ${turn}`).toBe(true)
+        }
   })
 
   // Found staging the big one's scene (round eleven): in the sprawling and exposed parks the big one is an alpha raptor, which
@@ -589,8 +623,9 @@ describe('the night animals', () => {
       const first = stage(0.1)
       expect(first.clip, asset).toBe('stunFall')
       expect(inFrame(first.beast), asset).toBe(true)
-      expect(Math.hypot(first.beast.x, first.beast.z)).toBeLessThan(10)
-      expect(inFrame(first.man), asset).toBe(false)
+      expect(Math.hypot(first.beast.x, first.beast.z)).toBeLessThan(10 + GUARD_SCENE.frame.stun.ahead)
+      // Round twelve (stranger P): he comes into the frame from its side before it turns on him.
+      expect(inFrame(stage(windUp + 0.1).man), asset).toBe(true)
       // Down: both in front of you; it lies breathing through the stun, the man where the scene left him.
       const down = stage(windUp + stunBeats.down)
       expect(inFrame(down.man) && inFrame(down.beast), asset).toBe(true)

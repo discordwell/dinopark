@@ -18,16 +18,16 @@ import { stageStun } from '../../assets/looks/brochure/stun.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { GuardScene, Vec3 } from '../../contract/view.ts'
 import { GUARD_SCENE } from '../../core/data/look.ts'
-import { guardDown, guardShots } from '../../core/guardScene.ts'
+import { guardDown, guardShots, sceneMark } from '../../core/guardScene.ts'
 
 /** One man's scene, kept for the night: who, which, where it began, and the instances it poses. */
 export interface Save {
   readonly member: string
   readonly by: string
   readonly scene: GuardScene
-  /** The ground under your eye and your view's yaw as the scene began. */
-  readonly mark: Vec3
-  readonly yaw: number
+  /** Where the scene stands (placeOf): from the ground under your eye and your view's yaw, kept to them until GUARD_SCENE.followSeconds. */
+  mark: Vec3
+  yaw: number
   /** The frame clock's second at which the scene began (the hit; the art's wind-up). */
   readonly start: number
   guard?: AssetInstance
@@ -35,6 +35,12 @@ export interface Save {
   stain?: AssetInstance
   /** A large animal risen from its stun: its own again, left to the rules. */
   free?: boolean
+}
+
+/** Where `scene` stands for an eye at `at` looking along `yaw` (core's sceneMark), on its ground's height `ground`. */
+export function placeOf(scene: GuardScene, at: { readonly x: number; readonly z: number }, ground: number, yaw: number): { readonly mark: Vec3; readonly yaw: number } {
+  const placed = sceneMark(scene, at, yaw)
+  return { mark: { x: placed.at.x, y: ground, z: placed.at.z }, yaw: placed.yaw }
 }
 
 /** Seconds from the hit at which the man is down and his mark lies with him. */

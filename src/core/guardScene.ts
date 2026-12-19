@@ -19,32 +19,50 @@ type GuardSaves = Extract<BreachEvent, { kind: 'guardSaves' }>
 type PackClip = Extract<GuardScene, { kind: 'pack' }>['clip']
 type Species = Extract<GuardScene, { kind: 'stun' }>['species']
 
-/** Astra's sequences by the side he comes from. */
-const FROM: Readonly<Record<GuardSaves['from'], readonly PackClip[]>> = { left: ['saveSide', 'saveAhead'], right: ['saveSide', 'saveAhead'], behind: ['saveShoulder'] }
+/**
+ * Round twelve (stranger P: "only once did I see the guard arrive before he died"): he runs in from a side of the frame
+ * toward its middle, whatever side the rules heard his shot from. The two sequences that enter from a side, first; past
+ * your shoulder only when neither side holds one.
+ */
+const FROM_A_SIDE: readonly PackClip[] = ['saveSide', 'saveAhead']
+type Side = 'left' | 'right'
 
-/** Metres the ground falls short of a swept box [entry, opposite, ahead, behind] entering from `from`, at most; 0 or less: it fits. */
-function short(clear: GuardSaves['clear'], from: GuardSaves['from'], box: readonly number[]): number {
-  const [entry, opposite] = from === 'right' ? [clear.right, clear.left] : [clear.left, clear.right]
-  return Math.max(box[0]! - entry, box[1]! - opposite, box[2]! - clear.ahead, box[3]! - clear.behind)
+/**
+ * Metres the ground falls short of a swept box [entry, opposite, ahead, behind] entering from `side`, at most; 0 or less:
+ * it fits. The scene stands GUARD_SCENE.frame's `ahead` further off (`ahead`), so it needs that much more ground ahead.
+ */
+function short(clear: GuardSaves['clear'], side: Side, box: readonly number[], ahead: number): number {
+  const [entry, opposite] = side === 'right' ? [clear.right, clear.left] : [clear.left, clear.right]
+  return Math.max(box[0]! - entry, box[1]! - opposite, box[2]! + ahead - clear.ahead, Math.max(0, box[3]! - ahead) - clear.behind)
 }
+
+/** The sides to try, the rules' first (the ear places his shot there), then the other. */
+const sidesOf = (from: GuardSaves['from'], member: number): readonly Side[] =>
+  from === 'right' ? ['right', 'left'] : from === 'left' ? ['left', 'right'] : member % 2 === 0 ? ['left', 'right'] : ['right', 'left']
 
 /** The scene the rules' `guardSaves` began against `asset` (the striker's), or null for an animal Astra draws none for. */
 export function guardSceneOf(save: Pick<GuardSaves, 'member' | 'from' | 'clear' | 'stunSeconds'>, asset: string): GuardScene | null {
-  const mirror = save.from === 'right'
+  const sides = sidesOf(save.from, Number(save.member))
   if (Object.hasOwn(GUARD_SCENE.stunClearance, asset)) {
     const species = asset as Species
     const fall = GUARD_SCENE.windUp + GUARD_SCENE.beats.saveApex.down
+    const ways = sides.map((side) => ({ side, by: short(save.clear, side, GUARD_SCENE.stunClearance[species], GUARD_SCENE.frame.stun.ahead) }))
+    const way = ways.find((w) => w.by <= 0) ?? ways.reduce((a, b) => (b.by < a.by ? b : a))
     // The rules' stun runs from the hit and the rise after it (SAVE.stunSeconds, SAVE.riseSeconds): she lies the rest of it.
-    return { kind: 'stun', species, mirror, fits: short(save.clear, save.from, GUARD_SCENE.stunClearance[species]) <= 0, holdSeconds: Math.max(0, (save.stunSeconds ?? fall) - fall) }
+    return { kind: 'stun', species, mirror: way.side === 'right', fits: way.by <= 0, holdSeconds: Math.max(0, (save.stunSeconds ?? fall) - fall) }
   }
   if (asset !== 'animal.velociraptor' && asset !== 'animal.dilophosaurus') return null
   const boxes = GUARD_SCENE.clearance[asset]
-  const ways = FROM[save.from].map((clip) => ({ clip, by: short(save.clear, save.from, boxes[clip]) }))
-  const fit = ways.filter((w) => w.by <= 0)
-  const clip = fit.length > 0 ? fit[Number(save.member) % fit.length]!.clip : ways.reduce((a, b) => (b.by < a.by ? b : a)).clip
+  const by = (clip: PackClip, side: Side) => ({ clip, side, by: short(save.clear, side, boxes[clip], GUARD_SCENE.frame[clip].ahead) })
+  // Of the side sequences, those the ground holds on the first side that holds any, the man's roster place choosing; then
+  // past your shoulder; then the one that falls least short.
+  const fitting = sides.map((side) => FROM_A_SIDE.map((clip) => by(clip, side)).filter((w) => w.by <= 0)).find((ws) => ws.length > 0)
+  const shoulder = by('saveShoulder', 'left')
+  const all = [...sides.flatMap((side) => FROM_A_SIDE.map((clip) => by(clip, side))), shoulder]
+  const way = fitting ? fitting[Number(save.member) % fitting.length]! : shoulder.by <= 0 ? shoulder : all.reduce((a, b) => (b.by < a.by ? b : a))
   // The raptor big one (an alpha headline) is stunned by the rules, not killed: theirs again when they stand it up.
   const risesAt = save.stunSeconds === undefined ? {} : { risesAt: save.stunSeconds + SAVE.riseSeconds }
-  return { kind: 'pack', hunter: asset, clip, mirror, fits: fit.length > 0, ...risesAt }
+  return { kind: 'pack', hunter: asset, clip: way.clip, mirror: way.side === 'right', fits: way.by <= 0, ...risesAt }
 }
 
 /** Seconds from the hit at which he fires: as the scene begins and, in a sequence that has it, again. */
@@ -57,15 +75,27 @@ export function guardShots(scene: GuardScene): readonly number[] {
 export const guardDown = (scene: GuardScene): number => GUARD_SCENE.windUp + GUARD_SCENE.beats[scene.kind === 'pack' ? scene.clip : 'saveApex'].down
 
 /**
- * Where a stunned large animal lies at the end of its fall, as Astra lays it (GUARD_SCENE.stunDown) from where you stood and
- * looked at the hit (`you`, `yaw` as PlayerState's): its place, and its heading in the rules' yaw (0 faces -Z). The rules
- * lay it there, so it rises where it fell.
+ * Round twelve: where `scene` stands for an eye at `you` looking along `yaw` (PlayerState's and Three's camera's: 0 faces -Z):
+ * Astra's mark under the eye, moved GUARD_SCENE.frame's `ahead` along your look and turned its `lean` toward the side he
+ * comes from (unmirrored, your left: the scene turns right), so his run begins inside the frame's edge.
+ */
+export function sceneMark(scene: Pick<GuardScene, 'kind' | 'mirror'> & { readonly clip?: PackClip }, you: Vec2, yaw: number): { readonly at: Vec2; readonly yaw: number } {
+  const { lean, ahead } = GUARD_SCENE.frame[scene.kind === 'pack' && scene.clip !== undefined ? scene.clip : 'stun']
+  const f = forward(yaw)
+  return { at: { x: you.x + f.x * ahead, z: you.z + f.z * ahead }, yaw: yaw - (scene.mirror ? -1 : 1) * ((lean * Math.PI) / 180) }
+}
+
+/**
+ * Where a stunned large animal lies at the end of its fall, as Astra lays it (GUARD_SCENE.stunDown) in its scene placed from
+ * where you stood and looked at the hit (`you`, `yaw` as PlayerState's; sceneMark): its place, and its heading in the rules'
+ * yaw (0 faces -Z). The rules lay it there, so it rises where it fell.
  */
 export function stunDownAt(you: Vec2, yaw: number, species: Species, mirror: boolean): { readonly at: Vec2; readonly facing: number } {
   const [across, ahead, turn] = GUARD_SCENE.stunDown[species]
+  const mark = sceneMark({ kind: 'stun', mirror }, you, yaw)
   const sign = mirror ? -1 : 1
-  const r = right(yaw)
-  const f = forward(yaw)
-  const facing = yaw + sign * turn + Math.PI
-  return { at: { x: you.x + r.x * sign * across + f.x * ahead, z: you.z + r.z * sign * across + f.z * ahead }, facing: Math.atan2(Math.sin(facing), Math.cos(facing)) }
+  const r = right(mark.yaw)
+  const f = forward(mark.yaw)
+  const facing = mark.yaw + sign * turn + Math.PI
+  return { at: { x: mark.at.x + r.x * sign * across + f.x * ahead, z: mark.at.z + r.z * sign * across + f.z * ahead }, facing: Math.atan2(Math.sin(facing), Math.cos(facing)) }
 }
