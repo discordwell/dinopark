@@ -718,3 +718,51 @@ The owner, 2026-12-19: "we need the hostile dinosaur pool to draw from the pool 
 - **The morning** counts a ground as a pen: its id in `park.broken` when its raptors were out, its dead
   (`NightReport.dead`, optional) off its head, mended by a pen's needs or now.
 - The night itself cannot read a ground yet: asks/gameplay.md of round nine says what it must read.
+
+## Round ten (2026-12-19): size marks, the licence's walls, the viewing tower
+
+- **R145, size is a mark only when it is big** (6a6f02c6). No `small` mark; `colossal` added and carries `large`.
+  The owner's side's sorting, his to correct: large the stegosaurus and the triceratops; colossal and large the
+  diplodocus and the tyrannosaur; no size mark on the gallimimus, the dilophosaurus and the velociraptor. The
+  `large` boolean on a species stays the Act's "large predator". Round 5 (the headline), `node tools/core-table.ts
+  --seeds 1-200 --jobs 3` and `--seeds 201-400`, follower / optimiser / careful, first deadline met: 75/97/55 ->
+  73/96/53 and 79/93/52 -> 76/93/50; a scene of small marks stood after the headline in 12/13/8% and 16/12/7% of
+  games, now none; any scene 21/32/28% -> 10/24/21% (1-200). Three-star pens after the headline unchanged
+  (51/76/66%). A colossal scene cannot stand: only two species carry the mark, and the mammoths stand in no scene.
+- **R146, the licence can always be met** (144efbf4). `tools/core-cover.ts --seeds 1-60 --packed 1-30`: as the
+  Ministry's round opens, 1 / 3 / 4 of 60 follower / optimiser / careful parks and 15 of 30 packed parks have
+  no set of station places covering every guest path. Stations on forest (R146's first try): 1 / 2 / 2 and 15,
+  so not enough, and the careful player's stations took the forest the mammoths' ground needed; left off
+  (`FB_BUILDING.onForest`). What is enough: where nothing on the land meets a section, the advisor names the
+  sale that makes room and the click after it (`need.sell`, `advice.then`); every one of the 23 parks with no
+  set met s.7 following him, with 0 to 6 sales (mean 1.0 on the players' parks, 1.47 packed). A breached park
+  taking nothing at the gate was tried and left off: the follower was then stuck in 6% of phases (3% before),
+  20 of 495 in the licence's, short of the money that buys the station; the takings are in the day's report.
+- **R146 widened, the walls** (`node tools/core-walls.ts --seeds 1-40 --packed 1-20 --land`, d7a1521d). Build
+  days with a part and no legal place, money aside (one sale opens most): the headline's tyrannosaur on 58 of
+  71 follower days, 21 of 47 optimiser, 70 of 83 careful; a yard for a hungry pen on 0 to 9 days a player and
+  round; stations 3 licence days each for the optimiser and the careful player; packed parks walled for the
+  round's animal in every round that adds one. The land: forest is 1 to 7% of any parcel (the seed's 19 of 281
+  cells, the later ones 1 to 4), so wood is not the wall; crowding is. The headline's parcel is columns 22-23,
+  about 40 cells two wide, and cannot hold its own new animal, a pen five wide. Every building on forest
+  (`--wood`) moves the tyrannosaur's walls by one or two days. Not changed: the land is the owner's side's to
+  set (a headline parcel six columns wide would leave the IPO two, short of the Ice Age's 63 cells).
+- **R144, the themed viewing tower** (4f6bbaf3). A pen's front is its viewing platform. From the headline (the
+  round scenes came in, so 04's one new thing a round holds) the player may upgrade one to a tower, `act
+  { type: 'tower', id }`, for `TOWER.priceM` ($6M, a guess). A scene stands only in a tower's view: the seen
+  pens whose fronts lie within `STARS.sceneCells` (3) of the tower, a mark three species there share. Same
+  sights: spots within 3 cells see each other's pens. A pen is paid `SCENE_BONUS` once a mark however many
+  towers see it, so a repeat tower adds nothing; a tower over a view with no shared mark earns nothing and
+  costs its price. The advisor names a tower (`need: 'tower'`, with its theme) before an animal toward a scene.
+  `node tools/core-table.ts --seeds 1-200 --jobs 2`, before -> after, follower / optimiser / careful: headline
+  first deadline 69/95/54 -> 70/96/55 (04: 60-80 and 85-95); stuck 3/3/6% -> 3/3/5%; a scene standing after the
+  headline 10/23/21% -> 20/19/19%; towers after the headline 0.21/0.23/0.18 a game, at the end 0.28/0.34/0.27,
+  in 25/28/24% of games; themed grazer 34/17/31, cretaceous 22/31/20, large 5/8/11, hunter 2/11/3, jurassic
+  2/9/3, colossal 0; over a poor view at the end 1/6/3 of 57/68/53; cash once the headline's last day ran
+  $61/79/60M (unchanged). Spots whose sights another spot sees all of, after the headline: 8.9/6.5/8.6 of
+  about ten: placing along paths, nearly every platform repeats another.
+- **The moment for his line** (step 3): `park.nearSpot`, the build day the player first placed a pen, in the
+  tower's round, whose spot neighbours another pen's (fronts within 3 cells); set once, never cleared. It came
+  in the headline in 68/65/72% of games, in the IPO in 14/28/18%, never in 19/8/10%. It cannot come before the
+  tower's round without the line speaking of a thing not yet offered or the tower arriving in an earlier
+  round beside that round's own new thing.
