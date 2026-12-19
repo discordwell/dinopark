@@ -415,14 +415,10 @@ export const BAND_05 = {
   /** The middle: one raptor per this many metres of the walk. [guess] */
   metresPerRaptor: 40,
   /**
-   * The pull: the share of the way from the park's own raptors to the middle. [tuned: R134 lets it be 0.3 to
-   * 0.5. Core round seven took 0.3 (it loses the fewest parks more than one first night in five, 05 section 9
-   * item 13); core round ten takes 0.5 from the oracle's table of the real night (docs/design/round-3/
-   * after-band.md on lane/oracle bedc7f0c): at 0.3 the first-timer's order breaks (careful 1.09 men against the
-   * follower's 0.87), at 0.5 it holds (1.00, 1.35, 1.91), the longest quiet stretch is shorter on 10 of 12 rows,
-   * and a first night is lost 1 time in 240 against 4. Undo: 0.3]
+   * The pull: the share of the way from the park's own raptors to the middle. [tuned, core round seven: R134
+   * lets it be 0.3 to 0.5; 0.3 loses the fewest parks more than one first night in five, 05 section 9 item 13]
    */
-  pull: 0.5,
+  pull: 0.3,
   /** Pacing: a raptor beside every this many seconds of a likely walk, widening by `gapStep` to `gapMost`. [sim] */
   gapS: 30,
   gapStep: 5,
