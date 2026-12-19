@@ -40,6 +40,11 @@ export interface HeardAnimal {
   readonly called?: boolean
   /** Sound seven (05 rule 3, Addendum 15): a large animal a man's shot stunned, the seconds until it is on its feet (the rules' clock). */
   readonly stunned?: number
+  /**
+   * Sound eight, R150 (the owner: "Exhibit dinosaurs are individual"): an animal with no pack (a large one, the big one),
+   * heard as one voice: no other of a pack answers its warning.
+   */
+  readonly alone?: true
 }
 
 /** The parts of the day's and the night's beds, for the sounds page to hear one alone (`solo`); the game never sets it. */
@@ -182,7 +187,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   const hl = b.headline
   // Sound seven: the big one stunned lies 'away' where a man's shot put it down, and is heard there until it is up.
   const hlStunned = hl.stunned && hl.until !== undefined && hl.until > b.tick ? (hl.until - b.tick) / TICK_HZ : undefined
-  if (hl.phase !== 'away' || o || hlStunned !== undefined) animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', ...(hlStunned !== undefined ? { stunned: hlStunned } : {}) })
+  if (hl.phase !== 'away' || o || hlStunned !== undefined) animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, ...(hlStunned !== undefined ? { stunned: hlStunned } : {}) })
   if (o?.pair) animals.push(animal(o.pair.large.at, o.pair.large.kind), animal(o.pair.small.at, o.pair.small.kind))
   const p = b.player.at
   const cell = cellOfWorld(p, level.cellWorldMetres)
@@ -244,6 +249,7 @@ function actorHeard(a: Actor, attention: ActorAttention | undefined): HeardAnima
     ...(a.mode === 'crouch' ? { crouching: true } : {}),
     ...(attention?.by === 'relay' && attention.state !== 'ignoring' ? { called: true } : {}),
     ...(a.mode === 'stunned' ? { stunned: a.timer } : {}),
+    ...(a.pack === null ? { alone: true as const } : {}),
   }
 }
 

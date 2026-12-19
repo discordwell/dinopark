@@ -547,9 +547,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
         }
         if (voice !== undefined && who?.stirred === 'roused') roused.set(voice, now)
         const as = warningOf(s, kind)
-        // Now and then another of the pack answers.
+        // Now and then another of the pack answers; an animal alone (sound eight, R150) has no pack to answer it.
         const dice = s.rng
-        if (dice() < PACK_VOICE.reply.chance) {
+        if (!who?.alone && dice() < PACK_VOICE.reply.chance) {
           const after = at + PACK_VOICE.reply.after[0] + dice() * (PACK_VOICE.reply.after[1] - PACK_VOICE.reply.after[0])
           const side = place({ ...cue, at: cue.at && { x: cue.at.x + (dice() - 0.5) * 6, y: 0, z: cue.at.z + (dice() - 0.5) * 6 }, volume: cue.volume * 0.7 }, pack)
           warningOf(animalStrike({ ctx, out: side.node, t: after, rng }, who), kind)

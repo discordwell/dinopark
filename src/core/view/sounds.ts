@@ -5,7 +5,7 @@ import type { GuardScene, SoundCue, SoundName, Vec3 } from '../../contract/view.
 import { GUARD_SCENE, WARNING } from '../data/look.ts'
 import { guardDown, guardSceneOf } from '../guardScene.ts'
 import { right } from '../geom/vec2.ts'
-import { BUMP, DAY_VOICES, HURT, SAVE_SOUND, VOICES } from '../data/sound.ts'
+import { BUMP, DAY_VOICES, HURT, SAVE_SOUND, VOICES, WINDUP } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -97,9 +97,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('pack.chitter', where(hearing?.actorAt(event.actor)), 1.6)]
     case 'charge':
       return [cue('animal.charge', ground(event.at))]
-    // A large animal's attack begins, heard where it stands (gameplay lane; look may pick a better sound)
+    // A large animal's attack begins, heard where it stands (gameplay lane). Sound eight, R150 (the owner: "They'll retreat
+    // quickly"): an animal that would sooner not fight does not roar a charge from afar; it snorts and stamps, the same
+    // close warning as its tell (VOICES.near), so it is heard as telling you off, not as coming to kill.
     case 'windup':
-      return [cue('animal.roar', ground(event.at), event.attack === 'charge' ? 0.8 : 0.5)]
+      return [cue('animal.near', ground(event.at), WINDUP[event.attack])]
     // Round three (sound lane): your death is one sound, the same every time; a member of the detail taking the
     // blow for you (R108, R116) is theirs: their body hit, their cry cut short, their radio dead, so you hear someone paid.
     // Sound seven (05 rule 3): a man taking the hit is his scene's, heard on its clock (`guardSaves`).
@@ -254,6 +256,12 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
     if (e.kind === 'guardSaves') {
       const hit = events.find((h): h is Extract<GameEvent, { kind: 'hit' }> => h.kind === 'hit' && h.hit.takenBy === e.member)
       return saveCues(e, hit?.at ?? e.at, hit?.you, hearing?.assetOf?.(e.by))
+    }
+    // Sound eight, R150 (the owner: "Wounding them and not killing is a strat"): a round that hits and does not drop the
+    // animal is heard in its cry where it stands, so a hit that wounds is not heard as a miss.
+    if (e.kind === 'shot' && e.hit !== null && !events.some((d) => d.kind === 'actorDown' && d.actor === e.hit)) {
+      const at = hearing?.actorAt(e.hit)
+      return [...cuesOf(e, hearing), cue('animal.hurt', at ? ground(at) : null)]
     }
     return cuesOf(e, hearing)
   })

@@ -9,7 +9,7 @@ import { HUNTER_SIGHT, TRUCE } from '../core/data/animals.ts'
 import { AMMO, JOB, YOU_HURT } from '../core/data/breach.ts'
 import { GUARD_SCENE, WARNING } from '../core/data/look.ts'
 import { CELL_WORLD_METRES } from '../core/data/scale.ts'
-import { BIG_CALL, NIGHT_PROOF, SAVE_SOUND, VOICES } from '../core/data/sound.ts'
+import { BIG_CALL, NIGHT_PROOF, SAVE_SOUND, VOICES, WINDUP } from '../core/data/sound.ts'
 import type { ActorId, MemberId } from '../contract/ids.ts'
 import { saveCues } from '../core/view/sounds.ts'
 import type { HeardAnimal, SoundScene } from '../game/sound/scene.ts'
@@ -90,7 +90,9 @@ const cueRows: readonly Row[] = [
   { id: 'animal.near:velociraptor', sound: 'animal.near', cue: { sound: 'animal.near', at: v3(3, 3), volume: 1 }, kind: 'velociraptor', tells: 'It is right behind you, and about to strike', event: "R139's tell (its event with gameplay)", reach: 'a striker out of the frame, 1.5 s before its hit', deserves: 1 },
   { id: 'animal.near:tyrannosaurus', sound: 'animal.near', cue: { sound: 'animal.near', at: v3(-4, 3), volume: 1 }, kind: 'tyrannosaurus', tells: 'It is right behind you, and about to strike', event: "R139's tell (its event with gameplay)", reach: 'a striker out of the frame, 1.5 s before its hit', deserves: 1 },
   { id: 'animal.roar:tyrannosaurus', sound: 'animal.roar', cue: ahead('animal.roar', 1), kind: 'tyrannosaurus', tells: 'The big one hunts you', event: 'strikeStart', reach: 'the strike starts 4 to 6 cells off (HEADLINE.strikeStartCells)', deserves: 1 },
-  { id: 'animal.roar:triceratops@0.8', sound: 'animal.roar', cue: ahead('animal.roar', 0.8), kind: 'triceratops', tells: 'It is about to charge', event: 'windup (charge)', reach: `within ${TRUCE.blunderMetres} m of it (TRUCE.blunderMetres)`, deserves: 2 },
+  { id: 'animal.near:triceratops', sound: 'animal.near', cue: ahead('animal.near', WINDUP.charge), kind: 'triceratops', tells: 'Back off, or it charges', event: 'windup (charge); sound eight, R150: a snort and a stamp, not a roar', reach: `within ${TRUCE.blunderMetres} m of it (TRUCE.blunderMetres)`, deserves: 2 },
+  { id: 'animal.hurt:velociraptor', sound: 'animal.hurt', cue: ahead('animal.hurt', 1), kind: 'velociraptor', tells: 'I hit it and it lives', event: 'shot with hit and no actorDown (sound eight, R150)', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
+  { id: 'animal.hurt:triceratops', sound: 'animal.hurt', cue: ahead('animal.hurt', 1), kind: 'triceratops', tells: 'I hit it and it lives', event: 'shot with hit and no actorDown (sound eight, R150)', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
   { id: 'animal.charge:triceratops', sound: 'animal.charge', cue: ahead('animal.charge', 1), kind: 'triceratops', tells: 'It is running at you', event: 'charge', reach: `within ${TRUCE.blunderMetres} m of it`, deserves: 2 },
   { id: 'animal.die:velociraptor', sound: 'animal.die', cue: ahead('animal.die', 1), kind: 'velociraptor', tells: 'That one is dead now', event: 'actorDown', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
   { id: 'animal.step:triceratops', sound: 'animal.step', cue: ahead('animal.step', 1), kind: 'triceratops', tells: 'Something heavy walks there', event: 'the view, each footfall', reach: 'the view', deserves: 4 },
