@@ -74,28 +74,41 @@ function litWay(level: BreachLevel, field: Float32Array, from: Vec2): LitWay {
   const lamps: SiteCell[] = []
   const marks: Vec2[] = []
   const order: Vec2[] = []
-  let off = 0
+  // An off-path stretch is counted from its far end (the next path lamp, or the job), which the way reaches from
+  // anywhere along it, so its marks stand for the night as you walk it (look's 11:07Z ask).
+  let stretch: { at: Vec2; walked: number }[] = []
+  const flush = (): void => {
+    const end = stretch.at(-1)?.walked ?? 0
+    // A thousandth of a metre so a sum of the same steps begun elsewhere falls in the same band.
+    const band = (i: number): number => Math.floor((end - stretch[i]!.walked) / JOB.leadMarkMetres + 1e-3)
+    for (let i = 1; i < stretch.length; i++) {
+      if (band(i) < band(i - 1)) {
+        marks.push(stretch[i]!.at)
+        order.push(stretch[i]!.at)
+      }
+    }
+    stretch = []
+  }
+  let walked = 0
   let last: Vec2 | null = null
   for (const k of wayCells(level, field, from)) {
     const at = navCellCentre(level, k)
-    const step = last === null ? 0 : distance(last, at)
+    walked += last === null ? 0 : distance(last, at)
     last = at
     const cell = cellOfWorld(at, level.cellWorldMetres)
     if (cell !== null && lit.has(cell)) {
-      off = 0
+      stretch.push({ at, walked })
+      flush()
       if (!lamps.includes(cell)) {
         lamps.push(cell)
         order.push(cellCentreWorld(cell, level.cellWorldMetres))
       }
+      stretch.push({ at, walked })
       continue
     }
-    off += step
-    if (off >= JOB.leadMarkMetres) {
-      off = 0
-      marks.push(at)
-      order.push(at)
-    }
+    stretch.push({ at, walked })
   }
+  flush()
   return { lamps, marks, order }
 }
 

@@ -159,6 +159,13 @@ export const FOOTFALLS = {
   tyrannosaurus: { level: 0.6, feet: [0], thump: { hz: 46, toHz: 26, seconds: 0.6, gain: 1 }, body: { hz: 200, q: 1.3, seconds: 0.25, gain: 2.4 }, crunch: { hz: 900, seconds: 0.15, gain: 0.5 }, shake: { count: 7, lowHz: 1800, highHz: 5000, seconds: 0.45, gain: 0.4 }, ring: { hz: 2300, q: 30, seconds: 0.5, gain: 0.5 } },
 } as const satisfies Record<keyof typeof KINDS, Footfall>
 
+/**
+ * Sound nine (gameplay, 09:26Z: a large animal stunned once walks home to rest hurt, `mode: 'rest'` with `Actor.damaged`):
+ * its steps limp: the hind foot `hind` of its weight and the last foot dragged after (`dragAt` seconds on, `dragSeconds`
+ * of scraped ground under `dragHz`, at `drag`).
+ */
+export const LIMP = { hind: 0.45, dragAt: 0.16, dragSeconds: 0.4, dragHz: 700, drag: 0.9 } as const
+
 /** What every footfall shares: a hind foot this much of the fore, leaves shivering at `shiverHz`, the ticks of claws and of shaken stones, the crunch's Q. */
 export const FOOTFALL_SHAPE = { hindFoot: 0.75, shiverHz: 17, shiver: 0.7, clawSeconds: 0.008, clawQ: 6, tickSeconds: 0.012, tickQ: 5, crunchQ: 0.9 } as const
 
@@ -206,6 +213,13 @@ export const VOICES = {
    * the first of a growl in its throat (`growl`, pitched by its size). Near, not far: the nose's hiss band and
    * the claws' high scrape are the detail a far roar has lost, and it is short and dry where the roar is long.
    */
+  /**
+   * Sound nine (gameplay's `backedOff`): a large animal that wound up and found you out of reach lets you be: a short
+   * huff and then a long low breath out through its nose (`breaths`: [at, seconds, gain], its band falling from `fromHz`
+   * to `toHz` for an animal of size 0.85, lower for a larger), no growl, and a heavy foot set down as it turns away
+   * (`footAt`, `foot` of a step). Not its snort (short, sharp, rising): the end of the warning, not the warning.
+   */
+  settle: { level: 0.6, breaths: [[0, 0.3, 0.9], [0.4, 1.3, 1.2]], fromHz: 520, toHz: 260, q: 2.5, footAt: 1.3, foot: 0.7 },
   near: {
     level: 1,
     snorts: [[0, 0.16, 1.6], [0.21, 0.1, 1]],
@@ -280,7 +294,12 @@ export const VOICES = {
    */
   dead: { level: 1.6, clicks: [0, 0.22], clickHz: 3600, clickQ: 4, click: 0.9, tickAt: 0.35, ticks: 4, tickEvery: 0.07, tickHz: 5200, tick: 0.25, buzzHz: 120, buzzSeconds: 0.25, buzz: 0.05 },
   /** R95(d), round three: an empty rack: a hand along bare hooks, thin tinny clinks, and the hollow sheet metal behind them knocked once. */
-  rack: { level: 0.17, clinks: [0, 0.09, 0.15, 0.26], clinkHz: [3100, 3900, 3400, 4300], clinkQ: 25, clinkSeconds: 0.18, clink: 0.6, hollowHz: 430, hollowQ: 8, hollowSeconds: 0.35, hollow: 0.8, hollowAt: 0.33 },
+  /**
+   * A rack already emptied: the hand's few clinks on bare pegs and the hollow knock of the empty box. Sound nine (round
+   * eight: within 3.7 colour and 4.2 shape of the pack's chitter, clicks at 2.5 to 3.5 kHz): its clinks lower and fewer and
+   * its box's knock fuller, so it is the box you hear.
+   */
+  rack: { level: 0.17, clinks: [0, 0.11, 0.2], clinkHz: [2400, 2900, 2600], clinkQ: 25, clinkSeconds: 0.18, clink: 0.6, hollowHz: 430, hollowQ: 8, hollowSeconds: 0.35, hollow: 1.2, hollowAt: 0.42 },
   /** A heavy door or a tearing panel: a scrape, then the thunk, with the panel's own knock (`bodyHz`) that a laptop plays. */
   door: { level: 0.33, scrapeSeconds: 0.35, scrapeHz: 1200, scrapeQ: 9, scrapeWobbleHz: 13, thunkHz: 70, thunkSeconds: 0.35, thunk: 0.45, clank: 0.3, clankHz: 2100, bodyHz: 260, bodyQ: 1.6, bodySeconds: 0.2, body: 5 },
   /**
@@ -297,9 +316,16 @@ export const VOICES = {
   steps: {
     paving: { level: 0.2, clickHz: 2400, clickQ: 2.5, clickSeconds: 0.035, heelHz: 190, heel: 0.6, scuffHz: 4200, scuff: 0.25, scuffSeconds: 0.09 },
     grass: { level: 0.2, swishHz: 3600, swishQ: 0.8, swishSeconds: 0.16, heelHz: 85, heel: 0.35 },
-    sprint: { gain: 2.3, shorter: 0.7, spray: 1.5, sprayHz: 2600 },
-    /** Round four: crouched, a slow soft roll of the foot, `gain` of a walk's and duller (`lowpassHz`): heard, barely. */
-    crouch: { gain: 0.22, lowpassHz: 1400, longer: 1.6 },
+    /**
+     * Sound nine (round eight: walk, sprint and crouch "differ only in loudness", 1.7 and 3.9 dB colour apart): a sprint's
+     * heel lands `heel` times harder and the kit on you rattles after it (`kit`: `ticks` ticks `gap` apart from `at`).
+     */
+    sprint: { gain: 1.6, shorter: 0.7, spray: 3, sprayHz: 2600, heel: 1, kit: { at: 0.05, ticks: 3, gap: 0.028, hz: 5400, q: 8, seconds: 0.014, gain: 4 } },
+    /**
+     * Round four: crouched, a slow soft roll of the foot, `gain` of a walk's and duller (`lowpassHz`): heard, barely.
+     * Sound nine: heel, then toe `toeAt` seconds after at `toe` of it, so a creep is two soft touches, not a quiet walk.
+     */
+    crouch: { gain: 0.22, lowpassHz: 1400, longer: 1.6, toeAt: 0.16, toe: 0.8 },
     /** The pitch and loudness of each step differ by up to this share, so a walk is not a metronome. */
     jitter: 0.12,
   },
@@ -518,18 +544,15 @@ export const BUMP = {
  */
 /**
  * Sound eight, R152 (night-local-6: "I never saw or heard a helicopter"; look's ask of 07:39Z): the way out heard before
- * any card. From the frame every door relay is on (the view's helicopter on the shelter's deck), a rotor over the shelter
- * (`law`, so it grows as you near), arriving over `arriveSeconds` (look's HELI_FLIGHT.seconds, its flight in): from
- * `farShare` of its level, dull (`lowPassHz[0]`), to whole and bright (`lowPassHz[1]`). The blades' chop is `bladeHz`
- * at `chop` depth over a band of air (`bandHz`, `q`), under it the engine's `rumbleHz`, over it its turbine's whine.
+ * any card. Sound nine: from the frame every door relay is on, a rotor where the screen flies the helicopter in (look's
+ * HELI_FLIGHT, src/game/sound/wayOut.ts), by its own law (`law`) over its whole distance, height counted, so it is heard
+ * coming from far off and growing as it nears. The blades' chop is `bladeHz` at `chop` depth over a band of air
+ * (`bandHz`, `q`), under it the engine's `rumbleHz`, over it its turbine's whine.
  */
 export const WAY_OUT_SOUND = {
-  level: 1.2,
-  law: { nearMetres: 25, power: 0.7 },
+  level: 2.4,
+  law: { nearMetres: 60, power: 0.6 },
   inSeconds: 1.5,
-  arriveSeconds: 40,
-  farShare: 0.35,
-  lowPassHz: [1200, 5000],
   bladeHz: 11,
   chop: 0.9,
   bandHz: 520,
@@ -538,6 +561,43 @@ export const WAY_OUT_SOUND = {
   rumble: 0.1,
   whineHz: 2300,
   whine: 0.04,
+} as const
+
+/**
+ * Sound nine, step 3 (R139 read strictly, R154; stranger R: "No sound at all came before any of the seven catches."): a
+ * striker's second in your frame before it may strike (scene.ts `coming`, the rules' Framed), heard where it stands and
+ * rising to the strike: a throat's rattle (noise at `air` through a band from `bandHz[0]` to `bandHz[1]`, beaten `rattleHz[0]` to
+ * `rattleHz[1]` times a second) over a growl (a sawtooth from `growlHz[0]` to `growlHz[1]` for an animal of size 0.45,
+ * lower for a larger one by `sizeCents` an octave of size), from `startShare` of `level` to the whole, with the share.
+ * Not a chitter (clicks at 2.5 to 3.5 kHz), not a hiss (open air, no beat), not its tell (a hiss's burst). It comes in
+ * over `inSeconds` and is gone `outSeconds` after the animal leaves your frame or strikes. The animal's own chitter is
+ * held while it comes, so the change is heard.
+ * Sound ten (round nine's own line: up to 7.5 s of it while a hunter stalked in view, 6% of a first-timer's night): it
+ * belongs to the last `leadSeconds` before the strike by the striker's own clocks (its crouch and leap, its charge's run
+ * to its reach, its swing; and R139's framed second), rising over them; an animal that only stalks or shows itself is
+ * not coming, and is heard by its own voice (its chitter, its steps).
+ */
+export const COMING_SOUND = {
+  leadSeconds: 2,
+  law: { nearMetres: 4, power: 1 },
+  /** Sound ten: 0.75 until the proof's warning ladders measured all their warnings and the pack's found hiss stood 4.9 LU over it at 6 m. */
+  level: 1.1,
+  startShare: 0.3,
+  inSeconds: 0.08,
+  outSeconds: 0.15,
+  bandHz: [550, 1500],
+  bandQ: 3.5,
+  air: 4,
+  rattleHz: [11, 26],
+  rattle: 0.85,
+  growlHz: [85, 150],
+  growlLowpassHz: 900,
+  growl: 0.25,
+  sizeCents: -1800,
+  /** A larger animal's is louder: its level times 1 + `sizeGain` an unit of size over a raptor's (KINDS). */
+  sizeGain: 3,
+  /** The glide to each frame's share (seconds, a time constant). */
+  glideSeconds: 0.06,
 } as const
 
 export const STUN_SOUND = {
@@ -714,9 +774,10 @@ export const HISS_REST = { seconds: 60, matchMetres: 1.5 } as const
  * Sound eight (stranger N, night-local-6: the chitter "about once a second" from start to finish): how near a chitter is
  * says how often and how high (src/game/sound/rests.ts). Closeness runs from 0 at `farMetres` to 1 within `nearMetres`; a
  * chitter from the same animal rests `restSeconds` times (1 - closeness) after the last, its clicks come `rate` times as
- * fast and it is pitched `cents` (far to near).
+ * fast and it is pitched `cents` (far to near). Sound nine (stranger S, breach-s: "Pack chitter "ahead" 30 times in 4 s with no
+ * animal anywhere"): however near, one animal's chitter rests at least `leastRestSeconds` (the opening's 1.1 s clock is not cut).
  */
-export const CHITTER_CLOSE = { nearMetres: 3, farMetres: 24, restSeconds: 3.2, rate: [0.7, 1.6], cents: [-300, 400] } as const
+export const CHITTER_CLOSE = { nearMetres: 3, farMetres: 24, restSeconds: 3.2, leastRestSeconds: 1, rate: [0.7, 1.6], cents: [-300, 400] } as const
 
 export const HOLD = {
   level: 0.55,
@@ -887,6 +948,8 @@ export const NIGHT_PROOF = {
   bigHearsMetres: 200,
   /** A pack's warnings are measured as a run of this many, the view's beat apart. */
   ladder: 5,
+  /** Sound ten: the ladder's animals stand this far apart across your look, farther than HISS_REST.matchMetres. */
+  ladderGapMetres: 2,
   /** The big one's call is measured this many seconds off (05 section 6: "35 s off by her loudness", then 20, then at 10). */
   bigSeconds: [10, 20, 35],
   /** The siren is measured from the shelter this far off; the big one's call starts under it this many seconds in, its third second of winding up. */
@@ -907,6 +970,11 @@ export const NIGHT_PROOF = {
   /** Sound eight, R152: the way out heard this far off (the shelter), for its first seconds (it is still arriving). */
   wayOutMetres: [120, 30],
   wayOutSeconds: 15,
+  /**
+   * Sound nine, step 3: a striker heard coming, rows of [kind, metres ahead]: a raptor at the opening's reach and at a
+   * pack's crouch, a triceratops's charge from farther; sound ten: rising over COMING_SOUND.leadSeconds to its strike.
+   */
+  coming: [['velociraptor', 2], ['velociraptor', 6], ['triceratops', 12]],
   hurtSeconds: 20,
   /**
    * Two rows a person could take for each other: their third-octave profiles (dB under their loudest
@@ -971,9 +1039,12 @@ export const DAY_VOICES = {
   },
   /**
    * R137, round six: one of the lost's cards opened from their sign: a low bell tolled once, long, quiet;
-   * not a click (which every other card opens with) and nothing that rises.
+   * not a click (which every other card opens with) and nothing that rises. Sound ten: a smaller bell, a fifth over
+   * round six's 174.61 Hz (F3) and dying in about half the time, because round six's could be taken for the night's
+   * relay.hold (colour 2.3 dB, shape 2.7 dB apart, tools/sound/day-night.ts). A fourth higher alone left them 2.7 and
+   * 2.7 apart; an octave higher came near verdict.metLate (3.9 and 3.5).
    */
-  lost: { level: 0.2, hz: 174.61, partials: [[0.5, 0.55, 3.4], [1, 1, 2.8], [1.19, 0.4, 1.9], [1.56, 0.28, 1.5], [2, 0.3, 1.2], [2.66, 0.15, 0.8], [4.2, 0.3, 0.5], [5.4, 0.18, 0.35]], peak: 0.6 },
+  lost: { level: 0.2, hz: 261.63, partials: [[0.5, 0.55, 1.8], [1, 1, 1.5], [1.19, 0.4, 1], [1.56, 0.28, 0.8], [2, 0.3, 0.6], [2.66, 0.15, 0.4], [4.2, 0.3, 0.25], [5.4, 0.18, 0.18]], peak: 0.6 },
   /**
    * R138 (2), round six: the mammoths land on the Ice Age's ground at a day's end. Heavy feet coming in,
    * four, each lower than a pen set down; then the trumpet, rising and breaking, and a second one farther
@@ -1028,11 +1099,24 @@ export const DAY_VOICES = {
   /** A plot of land bought: the deed stamped twice and a coin on the counter, then a bright rising third on a bar. */
   plot: { level: 0.14, stamps: [0, 0.16], stampHz: 140, coinAt: 0.34, coinHz: [3520, 4186], noteAt: 0.5, notes: [659.25, 830.61], noteGap: 0.1, noteSeconds: 0.6 },
   /**
-   * The threat meter up a step (the owner: "The game will lie to you and give you a threat meter but in reality the threat
-   * is basically minimal!"): mild and a little silly, never a warning: a toy slide whistle up a small step (`fromHz` to
-   * `toHz`, a wobble on it) and a wood block's pip. No siren, no low tone, no minor interval.
+   * Sound ten (07 sections 2 and 21: "−$4M rises from the zone with the coin sound"): money going out. Four coins counted
+   * off a stack onto a wooden counter (`coins` [at, hz], each a little lower), each with a dull knock of the wood. Not the
+   * till (ui.cash: a bell and a drawer, money coming in at a day's end) and not the plot's two coins rising to a third.
    */
-  threat: { level: 0.1, fromHz: 1568, toHz: 2093, seconds: 0.32, wobbleHz: 9, wobbleCents: 30, blockAt: 0.34, blockHz: 1200, blockQ: 12 },
+  coin: { level: 0.13, coins: [[0, 3950], [0.07, 3520], [0.13, 3140], [0.18, 2800]], partials: [[1, 1, 0.12], [2.41, 0.35, 0.05]], peak: 0.55, knockHz: 520, knockSeconds: 0.04, knock: 0.5 },
+  /**
+   * Sound ten (07 section 2: "The crate opens into a pen with the animal's name"): a crate opened. The lid levered (a
+   * creak, a band of noise gliding `creakHz` and grained `creakGrainHz` times a second), two nails drawn (`nails` [at,
+   * hz]), its side falling flat on the ground (`fallAt`), then its animal's own voice from inside (voices.ts, as a pen
+   * built: `call` of the level at `callAt`).
+   */
+  crate: { level: 0.26, creakSeconds: 0.32, creakHz: [420, 980], creakGrainHz: 34, nails: [[0.34, 2600], [0.44, 3150]], nailSeconds: 0.07, fallAt: 0.56, fallHz: 150, fallSeconds: 0.24, callAt: 0.9, call: 0.7 },
+  /**
+   * Sound ten (07 section 2: "A resort sleeps 40 more."): a resort built. Set down heavier than a shelter, a shop door's
+   * bell (`bellHz`) as it opens, and the first `drumNotes` of the island's steel drum (moveCards.island, the card that
+   * said what the island is for).
+   */
+  resort: { level: 0.13, heavy: 1.3, bellAt: 0.16, bellHz: 2637, bellPartials: [[1, 1, 0.45], [2.76, 0.3, 0.18]], bell: 0.35, drumAt: 0.42, drumNotes: 3 },
   /** The calendar's month: its page torn off and riffled, and a soft tick. */
   month: { level: 0.4, tearSeconds: 0.18, tearHz: [1800, 4200], riffleAt: 0.15, riffles: 5, riffleEvery: 0.035, riffleHz: 2800, tickAt: 0.4, tickHz: 1400 },
   /**
@@ -1054,6 +1138,11 @@ export const DAY_VOICES = {
     /** The desk timer: its key wound (`winds` clicks), then a wood block's tick and tock (`hz`, its partials). */
     clock: { level: 0.4, windSeconds: 0.5, winds: 9, windHz: 3000, wind: 0.9, tickAt: 0.7, ticks: 4, tickEvery: 0.5, hz: [1600, 1200], partials: [[1, 1, 0.06], [2.7, 0.3, 0.03]], tick: 0.9 },
     knock: { at: [0, 0.14], hz: 320 },
+    /**
+     * Sound ten (the builder's noDice picture, 10:44Z): the Ministry's seal pressed on the notice: a stamp's knock on a
+     * desk (`hz` falling to `toHz`), the paper's slap under it (noise at `paperHz`), and the stamp rocked once (`rockHz`).
+     */
+    seal: { level: 0.3, hz: 260, toHz: 170, seconds: 0.12, paperHz: 2400, paperSeconds: 0.05, rockAt: 0.11, rockHz: 1250 },
     scratch: { seconds: 0.35, hz: 5200 },
   },
   /** The crowd's gasp at a breakout: many mouths, a sharp intake. */
@@ -1124,6 +1213,16 @@ export const FB_SOUND = {
   advisorSeconds: 1.5,
   /** A cue by day in a close view is heard up to this much louder (scene.ts onScreen), never more. */
   cueMost: 1.2,
+} as const
+
+/**
+ * Sound nine: the zoo's last months on the test page (src/game/sound/moveSound.ts). What changes on one frame is
+ * heard one after another, `gapSeconds` apart, in the order it happened: the month turned, the line said, the card up.
+ */
+export const MOVE_SOUND = {
+  gapSeconds: 1.2,
+  /** Sound ten (the builder, 10:44Z): the Ministry's seal is pressed on the notice this long after the noDice line. */
+  sealSeconds: 0.6,
 } as const
 
 /**

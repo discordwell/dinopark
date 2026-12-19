@@ -10,6 +10,8 @@
  *   ?park=<name>&morning=1    the morning after its night, on a night the door reports (endNight)
  *   ?attack=1, ?attack=door   the same on the run saved in this browser
  *   ?attack=key               the player's own run, as a plain page plays it, with B armed
+ *   ?islandcut=<name>&attack=1|door  a reference island at its cut (src/core/testing/islands.ts), its night from the cut
+ *                             or at the door (round twenty: 07's "the test door gains an island at the cut")
  *
  * Armed, B in the builder cuts to the attack on the park as it stands, through the core's `nightOf`
  * (Shift+B: at the door). In any night the door opened (or B, or the cut on a page the door opened), N
@@ -27,6 +29,9 @@ import { BUILDING_SIDE } from '../../core/data/frontBack.ts'
 import { atTheDoor, cutAt, type Supplied } from '../../core/testing/cut.ts'
 import { isReferencePark, referencePark } from '../../core/testing/referenceParks.ts'
 import { flowAtCut, flowMorning, flowReplay, type Flow } from '../../core/view/fbFlow.ts'
+import { islandNight } from '../../core/island/night.ts'
+import { REFERENCE_ISLAND_NAMES, referenceIsland, type ReferenceIslandName } from '../../core/testing/islands.ts'
+import { newRisk } from '../../core/park/newPark.ts'
 import type { FbSaving } from './fbSaving.ts'
 import type { Saving } from './saving.ts'
 
@@ -103,7 +108,18 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
   let park: TestDoor['park']
   let cutFlow: Flow | undefined
   let morning: Flow | undefined
-  if (name !== null) {
+  // Not `island=`: that is the island's own first screen (lane/island, its 11:34Z ask).
+  const island = params.get('islandcut')
+  if (island !== null) {
+    // Round twenty: an island at its cut, as core round twelve hands it to the night (islandNight, then the cut as
+    // the reference parks go). Its night has no morning: the ending card's button loads the page again.
+    if (!(REFERENCE_ISLAND_NAMES as readonly string[]).includes(island)) throw new Error(`Test door: no reference island named ${island}; try ${REFERENCE_ISLAND_NAMES.join(', ')}.`)
+    const game = referenceIsland(island as ReferenceIslandName)
+    const { act, supplied } = cutAt({ version: 1, act: 'build', seed: game.seed as Seed, park: islandNight(game.island).state, risk: newRisk(), round: 'seriesA' })
+    const line = suppliedLine(supplied)
+    if (line) notes.push(line)
+    night = form === 'door' ? atTheDoor(act) : act
+  } else if (name !== null) {
     if (!isReferencePark(name)) throw new Error(`Test door: no reference park named ${name}; try compact, sprawling or exposed.`)
     // Built here by its scripted player from the rules this page was built with: no file to go stale.
     const found = referencePark(name)

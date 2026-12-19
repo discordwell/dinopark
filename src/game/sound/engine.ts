@@ -11,9 +11,10 @@ import { type Bed, createDayBed, createNightBed, createRoomBed, type Hearing } f
 import { createFeeding, type Feeding, type HeldStart } from './feeding.ts'
 import { createWayOut, type WayOut } from './wayOut.ts'
 import { createHold, type Hold } from './hold.ts'
-import { closenessOf, createChitterRest, createHissRest, keyAt } from './rests.ts'
+import { chitterHeld, closenessOf, createChitterRest, createHissRest, keyAt } from './rests.ts'
 import { createHurt, type Hurting } from './hurt.ts'
 import { createStun, type Stun } from './stun.ts'
+import { createComing, type Coming } from './coming.ts'
 import { animalAt, onScreen, type HeardAnimal, type SoundScene } from './scene.ts'
 import { gain, seeded, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
@@ -263,6 +264,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   /** Sound seven (05 rule 3): your breath while you are hurt; a large animal stunned, where it lies. */
   let hurting: Hurting | null = null
   let stun: Stun | null = null
+  /** Sound nine: a striker's second in your frame, heard rising where it stands (coming.ts). */
+  let coming: Coming | null = null
   /** When each sound last started, by name and, for a placed one, the metre it came from. */
   const lastStarted = new Map<string, number>()
   let hissing: Sounding[] = []
@@ -285,7 +288,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     const bend = new ConstantSourceNode(ctx, { offset: (who.voice - 0.5) * 2 * PACK_VOICE.cents })
     bend.start(s.t)
     bend.stop(s.t + 4)
-    return { ...s, rng: diceOf(who.voice), bend, who: who.voice, ...(who.stirred ? { stir: who.stirred } : {}) }
+    return { ...s, rng: diceOf(who.voice), bend, who: who.voice, ...(who.stirred ? { stir: who.stirred } : {}), ...(who.limping ? { limp: true } : {}) }
   }
   // Your breath while you sprint: effort builds with sprinting and eases after.
   let sprintSince = -Infinity
@@ -317,7 +320,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     }
   }
   const stopHeld = (now: number): HeldStart[] => {
-    const stopped = [...(feeding?.stop(now) ?? []), ...(holding?.stop(now) ?? []), ...(hurting?.stop(now) ?? []), ...(stun?.stop(now) ?? []), ...(wayOut?.stop(now) ?? [])]
+    const stopped = [...(feeding?.stop(now) ?? []), ...(holding?.stop(now) ?? []), ...(hurting?.stop(now) ?? []), ...(stun?.stop(now) ?? []), ...(wayOut?.stop(now) ?? []), ...(coming?.stop(now) ?? [])]
+    coming = null
     feeding = null
     holding = null
     hurting = null
@@ -382,6 +386,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             mode = 'room'
           }
           room?.update(scene.kind === 'room' ? scene : { kind: 'room', animals: [] }, now, until)
+          // Sound nine: the opening's raptor in your frame, its second before it may catch you (R139).
+          coming ??= createComing(ctx, cues, reverb, rng)
+          started.push(...coming.update(scene.kind === 'room' ? scene.animals.filter((a) => a.coming !== undefined) : [], listener, now))
           break
         case 'night':
           surface = scene.surface
@@ -446,6 +453,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           started.push(...hurting.update(scene.hurt, now, until))
           stun ??= createStun(ctx, cues, reverb, rng)
           started.push(...stun.update(scene.animals.filter((a) => a.stunned !== undefined), listener, now, until))
+          // Sound nine (R139, R154): each striker's second in your frame, rising to the strike.
+          coming ??= createComing(ctx, cues, reverb, rng)
+          started.push(...coming.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.coming !== undefined) : [], listener, now))
           // Sound eight, R152: the way out over the shelter once the door is open.
           wayOut ??= createWayOut(ctx, cues, reverb, rng)
           started.push(...wayOut.update(!scene.solo || scene.solo === 'feeding' ? scene.wayOut : undefined, listener, now))
@@ -497,6 +507,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       const key = repeatKey(cue)
       const heardAt = now + (cue.after ?? 0)
       if (Math.abs(heardAt - (lastStarted.get(key) ?? -Infinity)) < MIX.repeatSeconds) return null
+      // Sound nine (stranger R: the chitter "never changed before a catch"): an animal coming in your frame is heard
+      // coming (coming.ts), and its chitter is held meanwhile, so the bed it was gives way to the warning.
+      if (cue.sound === 'pack.chitter' && chitterHeld(scene, cue.at)) return null
       if (cue.sound === 'pack.chitter' && !chitterRest.admits(cue.at ? keyAt(scene, cue.at) : null, hearCue(cue, heardBy ?? listener).metres, now)) return null
       if (cue.sound === 'animal.hiss') {
         const metres = hearCue(cue, heardBy ?? listener).metres

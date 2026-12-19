@@ -82,7 +82,6 @@ const cueRows: readonly Row[] = [
   { id: 'build.tower:3', sound: 'build.tower', cue: one('build.tower', 1, 3), tells: 'A themed tower', event: "a pen's platform upgraded (core's FbPen.tower 3)", deserves: 3 },
   { id: 'build.tower:5', sound: 'build.tower', cue: one('build.tower', 1, 5), tells: 'Its second tier', event: 'the tower upgraded again (FbPen.tower 5)', deserves: 3 },
   { id: 'park.plot', sound: 'park.plot', cue: one('park.plot'), tells: 'Land bought', event: 'one of the two plots bought (asked of the builder)', deserves: 3 },
-  { id: 'park.threat', sound: 'park.threat', cue: one('park.threat'), tells: 'The meter went up a bit (it lies)', event: "the threat meter up a step (core's threatOf)", deserves: 4 },
   { id: 'park.month', sound: 'park.month', cue: one('park.month'), tells: 'A month gone', event: "the calendar's month turns (asked of the builder)", deserves: 4 },
   { id: 'move.good', sound: 'move.good', cue: one('move.good'), tells: 'Good news', event: "the move's good news card", deserves: 2, seconds: 3 },
   { id: 'move.bad', sound: 'move.bad', cue: one('move.bad'), tells: 'Bad news (not doom)', event: "the move's bad news card", deserves: 2, seconds: 3 },
@@ -90,6 +89,13 @@ const cueRows: readonly Row[] = [
   { id: 'move.lobby', sound: 'move.lobby', cue: one('move.lobby'), tells: 'Asking around', event: "the move's lobby card", deserves: 3, seconds: 3 },
   { id: 'move.lease', sound: 'move.lease', cue: one('move.lease'), tells: 'Signed', event: "the move's lease card", deserves: 2, seconds: 3 },
   { id: 'move.island', sound: 'move.island', cue: one('move.island'), tells: 'Somewhere sunny', event: "the move's card naming the island", deserves: 2, seconds: 3 },
+  { id: 'move.seal', sound: 'move.seal', cue: one('move.seal'), tells: 'Stamped: no', event: "the move's noDice line, the Ministry's seal on the notice (the builder's picture)", deserves: 3 },
+  // Sound ten (07 sections 2 and 21): the island's first screen, behind the test door. Its zone taken is park.plot, its
+  // refusal ui.refuse, its letter met verdict.met and its month park.month, as by day; these three are its own.
+  { id: 'island.coin', sound: 'island.coin', cue: one('island.coin'), tells: 'Money spent', event: "the island: a zone taken or set, a crate's price (07's \"the coin sound\")", deserves: 3 },
+  { id: 'island.crate:triceratops', sound: 'island.crate', cue: { sound: 'island.crate', at: v3(0, -6), volume: 1 }, kind: 'triceratops', tells: 'A crate opened, its animal out', event: 'the island: a crate dropped on our zone opens into a pen', deserves: 3, seconds: 3 },
+  { id: 'island.crate:velociraptor', sound: 'island.crate', cue: { sound: 'island.crate', at: v3(0, -6), volume: 1 }, kind: 'velociraptor', tells: 'A crate opened, its animal out', event: 'the island: a crate dropped on our zone opens into a pen', deserves: 3, seconds: 3 },
+  { id: 'build.resort', sound: 'build.resort', cue: one('build.resort'), tells: 'A resort built', event: 'the island: a resort built (40 beds more)', deserves: 3, seconds: 3 },
 ]
 
 /** A park for the bed: pens spread over the view, the river at its side. */
