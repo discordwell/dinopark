@@ -217,6 +217,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('pack.follow', ground(event.at))]
     case 'packRises':
       return [cue('pack.rise', ground(event.at))]
+    // lane/pack, 2026-12-19 (R162 (1); asked of sound in asks/sound.md): the avenging mate's cry and a pair's coming in.
+    case 'packCries':
+    case 'packComes':
+      return []
     // R151 (gameplay, told sound): the rifle in your hands at the door; nothing of its own is heard yet (sound's to give it one).
     case 'armed':
       return []

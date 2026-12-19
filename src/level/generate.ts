@@ -655,7 +655,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
   // 05 rule 10: every station is lit and nobody's power is waited for; the detail is with you (R116), the roll call says who.
   const stations = nightPark.stations.map((cell) => ({ cell, waiting: atStation.filter((s) => s.station === cell).map((s) => s.member).sort((a, b) => a - b), dark: false }))
   // 05 rule 12: rounds follow the raptors, on racks away from the door (R121: a rack gives once).
-  const racked = stations.map((s) => ({ ...s, rounds: band.racks.get(s.cell) ?? 0 }))
+  // Edited by pack, 2026-12-19 (R164; gameplay's yes, 17:09Z): the second fight's racks beside them, which `withFight` lays in their place.
+  const racked = stations.map((s) => ({ ...s, rounds: band.racks.get(s.cell) ?? 0, woundRounds: band.woundRacks.get(s.cell) ?? 0 }))
   const waypoints: TourWaypoint[] = order.map((o) => (o.relay ? { relay: o.relay.id } : { station: o.cell }))
   // 05 rule 7: the M jobs are the board; the shelter's door opens at K of them.
   const doorRelays = relays.map((r) => r.id)

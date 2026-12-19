@@ -1309,3 +1309,8 @@ function reaches(t: Tick, at: Vec2): boolean {
 export function walkPointOn(level: BreachLevel, from: Vec2, to: Vec2, speed: number): { at: Vec2; facing: number } | null {
   return walkPoint({ level } as Tick, from, to, speed)
 }
+
+/** lane/pack, 2026-12-19 (R162 (2), asked of the rules lane): R139's frame record of a point after this tick (`framedNext`, `inFrame`), for the second fight's followers. */
+export function framedAfter(level: BreachLevel, input: AnimalTickInput, framed: Framed | undefined, at: Vec2): Framed | undefined {
+  return framedNext({ level, input, player: input.player, safe: input.player.underground !== null || input.player.inside !== null } as Tick, framed, at)
+}
