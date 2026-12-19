@@ -4,12 +4,14 @@ import { tile } from './ink.ts'
 
 // Display inks, in the same order as the six tins in FB_PLAYERS.
 export const coatInk = {
-  sand: '#ffc29c', rust: '#ff4933', moss: '#9be831',
-  slate: '#909bf5', ochre: '#ffbf16', ash: '#edf7ff',
+  sand: '#ffb98b', rust: '#ff383e', moss: '#a1ef24',
+  slate: '#a292ff', ochre: '#ffd211', ash: '#edf7ff',
 } as const
 export type Coat = keyof typeof coatInk
 const tins = Object.keys(coatInk) as Coat[]
 const first = 100
+const nightPaint = first + tile.pelt
+export const nightDye = `coat>=${nightPaint} && coat<${nightPaint + tins.length}`
 
 /**
  * Apply on creation or a change of coat, before batching. All exhibit
@@ -24,7 +26,7 @@ export function setCoat(animal: AssetInstance, coat?: Coat | null) {
     const uv = part.geometry.getAttribute('uv')
     if (!uv) return
     const u = uv.getX(0)
-    const night = u === tile.pelt || u >= first + tile.pelt
+    const night = u === tile.pelt || u >= nightPaint
     const code = (night ? tile.pelt : 0) + (index < 0 ? 0 : first + index)
     if (u === code) return
     for (let i = 0; i < uv.count; i++) uv.setX(i, code)
@@ -40,18 +42,17 @@ const inks = tins.map(name => {
 // Tint per vertex, including the original markings in three values.
 // In the dark feed the result back through the normal living ink.
 export const paintedHide = `
-  if(uv.x>=${first}.) {
-    #ifdef NIGHT
-      float code=uv.x-${first + tile.pelt}.;
-      printUV.x=${tile.pelt}.;
-    #else
-      float code=uv.x-${first}.;
-    #endif
+  #ifdef NIGHT
+    float code=uv.x-${nightPaint}.;
+  #else
+    float code=uv.x-${first}.;
+  #endif
+  if(code>=0. && code<${inks.length}.) {
     if(ink.w!=${tile.tooth}. && ink.w!=${tile.pin}. && ink.w!=${tile.flushed}.) {
       const vec3 tins[${inks.length}]=vec3[${inks.length}](${inks.join(',')});
-      vec3 colour=tins[int(code+.5)];
+      vec3 colour=tins[int(code)];
       float l=dot(ink.rgb, vec3(.29,.59,.12));
-      ink.rgb=l<.3 ? colour*.54 : l<.65 ? colour : mix(colour,vec3(1.),.49);
+      ink.rgb=l<.3 ? colour*(.22+.98*l) : l<.65 ? colour : mix(colour,vec3(1.),.62);
     }
   }
 `

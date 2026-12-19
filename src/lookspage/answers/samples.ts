@@ -20,7 +20,7 @@ export function sampleCoats(renderer: T.WebGLRenderer, print: NightPrint, beast:
   const inks = Object.keys(coatInk) as Coat[]
   const ctx = paper(520 + 300 + 320, inks.length * 180)
   const iso = createIsoCamera()
-  for (const h of [beast === 'apex' ? 60 : 40, 273, 0]) {
+  for (const h of [beast === 'apex' ? 100 : beast === 'triceratops' ? 66 : 40, 273, 0]) {
     const night = h === 0, far = h === 273
     const scene = new T.Scene()
     const assets: ReturnType<typeof getAsset>[] = []
@@ -31,7 +31,7 @@ export function sampleCoats(renderer: T.WebGLRenderer, print: NightPrint, beast:
       return a
     }
     const floor = add('ground.pen')
-    floor.root.scale.set(7, 1, 8)
+    floor.root.scale.set(15, 1, 18)
     const stock = lookStock(night ? 'breach' : 'builder')
     const camera = new T.PerspectiveCamera(P.fovDegrees, 16 / 9, P.near, P.far)
     const gap = beast === 'apex' ? 6.8 : beast === 'triceratops' ? 4.7 : 2
@@ -43,22 +43,23 @@ export function sampleCoats(renderer: T.WebGLRenderer, print: NightPrint, beast:
       camera.position.set(0, 1.65, Math.sqrt(20 ** 2 - gap ** 2))
       camera.lookAt(0, beast === 'apex' ? 2.7 : 1.4, 0)
       scene.add(stock.atmosphere())
-      const lamps = [-1, 1].flatMap(s => {
+      const sides = beast === 'velociraptor' ? [-1, 1] : [-1, 0, 1]
+      const lamps = sides.flatMap(s => {
         const lamp = add('prop.lamp')
-        lamp.root.position.set(s * gap, 0, -3.3)
+        lamp.root.position.set(s * (gap + (beast === 'velociraptor' ? 2.1 : beast === 'apex' ? 5.8 : 4.6)), 0, s ? 2.8 : -2)
         lamp.setPose('on', 0)
         return worldLights(lamp.root)
       })
       stock.setLights({ lamps, time: 8, viewport: [320, P.rows], ...P.lighting })
     } else {
       renderer.setSize(1280, 800, false)
-      applyIso(iso, { target: { x: -3, z: -3 }, step: stepFor(h) }, 1.6)
+      applyIso(iso, { target: { x: -8, z: -8 }, step: stepFor(h) }, 1.6)
     }
     const animals = (far ? [-1, 0, 1] : [-1, 1]).map(s => {
       const a = add(name, night ? 0 : display.variant)
       const d = s * width * (far ? .8 : .364)
       a.root.position.set(night ? gap * s : d, 0, night ? 0 : -d)
-      a.root.rotation.y = night ? 1.47 : display.facing
+      a.root.rotation.y = night ? -s * 1.47 : display.facing
       a.root.scale.setScalar(night ? 1 : display.scale)
       a.setPose('idle', 0)
       return a
@@ -100,14 +101,20 @@ export async function sampleLetters() {
       await draw(seal(party), x + 13, y + 9, 62, 62)
       await draw(guestsMark, x + 27, y + 115, 36, 32)
       await draw(dater(party), x + 253, y + 95, 76, 59)
+      ctx.fillStyle = '#fff5d5'
+      ctx.font = 'bold 10px Arial, sans-serif'
+      ctx.fillText('DAY', x + 280, y + 110)
       ctx.fillStyle = '#123849'
+      ctx.font = 'bold 24px Georgia, serif'
+      ctx.fillText('18', x + 279, y + 142)
       ctx.font = 'bold 21px Georgia, serif'
       ctx.fillText(party[0]!.toUpperCase() + party.slice(1), x + 82, y + 40)
       ctx.font = 'bold 30px Arial, sans-serif'
       ctx.fillText('1,280', x + 70, y + 142)
       if (tall) {
         ctx.font = 'bold 13px Arial, sans-serif'
-        ctx.fillText('Count both gates at closing time.', x + 27, y + 185)
+        ctx.fillText('Count both gates at closing time. Include', x + 27, y + 185)
+        ctx.fillText('guests still on the viewing platforms.', x + 27, y + 201)
       }
     }
   }

@@ -113,7 +113,7 @@ export function stationery(party: Party, strip: boolean | 'tall' = false) {
       path(color, 'M0 0H352V5H0ZM30 5H58V69L44 61 30 69Z') +
       line(color, 1.5, teeth) +
       line('#d3af72', 1, 'M23 105H239M23 108H198') +
-      (tall ? line('#d3af72', 1, 'M23 160H329') : '') +
+      (tall ? line('#d3af72', 1, 'M27 165H327') + path(color, 'M15 175H18V204H15Z') : '') +
       path(color, `M328 13H343V28ZM9 ${height - 29}V${height - 14}H24Z`),
   )
 }
