@@ -1,4 +1,4 @@
-// Usage: node tools/night-blind.ts [--parks compact,sprawling,exposed] [--seeds 0-0] [--minutes 20] [--trace 5] [--json] [--animals] [--look 3] [--err 20]
+// Usage: node tools/night-blind.ts [--parks compact,sprawling,exposed] [--seeds 0-0] [--minutes 20] [--trace 5] [--json] [--animals] [--look 3] [--err 20] [--world [--nolamps]]
 // Round eighteen, step 1 (R157; stranger S, docs/play/breach-s: lost 65% of compact and 41% of exposed "behind an arrow
 // that your scripted walkers follow to every job in seconds"): the measure of the way is a walker that knows no nav
 // graph. It reads what the screen shows (breachView, the scene's createLead, the keycaps), turns its heading toward the
@@ -33,6 +33,7 @@ import { breachView } from '../src/core/view/firstPersonView.ts'
 import { keycapsOf } from '../src/core/view/keycaps.ts'
 import { createLead } from '../src/game/scene/lead.ts'
 import { levelColliders, levelNav } from '../src/level/geometry.ts'
+import { cellCentreWorld } from '../src/core/ids.ts'
 import { doorNight, thingAt } from './night-lead.ts'
 
 /** Something solid this near ahead turns the walker (R157's brief: "until something solid is 2 m ahead"). */
@@ -102,8 +103,31 @@ export interface Person {
   readonly dry?: boolean
   /** `--starts`: set down within this many metres of a job's box, that job the lead. */
   readonly near?: number
+  /**
+   * R157 (1), (2): the walker reads no arrow, only the world: the light over the lead's place, seen from anywhere, and
+   * the lamps that burn on its way (`Lead.lamps`), which it walks to in turn, the farthest it can see a straight walk to
+   * (within `LAMP_SIGHT` metres); with none it walks at the light.
+   */
+  readonly world?: boolean
+  /** With `world`, false: every lamp lit as before R157, so none says the way: the walker walks at the light alone. */
+  readonly lamps?: boolean
   /** Jobs pulled before the walker is set down. */
   readonly done?: readonly RelayId[]
+}
+
+const LAMP_SIGHT = 40
+
+function worldAim(level: BreachLevel, b: BreachAct['breach'], eye: { x: number; z: number }, lampsShown = true): { x: number; z: number } {
+  const lead = leadOf(level, b)
+  if (lead === null) return eye
+  const nav = levelNav(level)
+  const lamps = (lampsShown ? (lead.lamps ?? []) : []).map((c) => cellCentreWorld(c, level.cellWorldMetres))
+  const seen = lamps.filter((p) => Math.hypot(p.x - eye.x, p.z - eye.z) <= LAMP_SIGHT && clearLine(nav, eye, p))
+  // The farthest along the way that it can walk straight to; the place's light once that is a straight walk too.
+  if (Math.hypot(lead.at.x - eye.x, lead.at.z - eye.z) <= LAMP_SIGHT && clearLine(nav, eye, lead.at)) return lead.at
+  const near = 0.6 * level.cellWorldMetres
+  const ahead = seen.filter((p) => Math.hypot(p.x - eye.x, p.z - eye.z) > near)
+  return ahead[ahead.length - 1] ?? lead.at
 }
 
 const COMES = new Set(['leap', 'crouch', 'stalk', 'charge', 'swing'])
@@ -170,7 +194,7 @@ export function blindNight(park: ReferenceParkName, seed: number, minutes: numbe
     } else if (e) input = { ...input, use: true }
     else if (l !== null) {
       const eye = b.player.at
-      const aim = l.clear || l.here ? { x: l.x, z: l.z } : l.toward
+      const aim = person.world ? worldAim(level, b, eye, person.lamps !== false) : l.clear || l.here ? { x: l.x, z: l.z } : l.toward
       const most = (LEAD_ONE.swingDegrees * Math.PI) / 180 / TICK_HZ
       const shown = yawOf(eye, aim)
       arrowYaw = arrowYaw === null ? shown : arrowYaw + Math.max(-most, Math.min(most, wrap(shown - arrowYaw)))
@@ -262,7 +286,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const [s0, s1] = flag('--seeds', '0-0').split('-').map(Number) as [number, number]
   const minutes = Number(flag('--minutes', '20'))
   const traceEvery = Number(flag('--trace', '0'))
-  const person: Person = { animals: args.includes('--animals'), lookSeconds: Number(flag('--look', '0')), errDegrees: Number(flag('--err', '0')), dry: args.includes('--dry'), ...(args.includes('--near') ? { near: Number(flag('--near', '25')) } : {}) }
+  const person: Person = { animals: args.includes('--animals'), lookSeconds: Number(flag('--look', '0')), errDegrees: Number(flag('--err', '0')), dry: args.includes('--dry'), world: args.includes('--world'), lamps: !args.includes('--nolamps'), ...(args.includes('--near') ? { near: Number(flag('--near', '25')) } : {}) }
   const starts = Number(flag('--starts', '0'))
   if (starts > 0) {
     for (const park of parks) startsOf(park, starts, person)

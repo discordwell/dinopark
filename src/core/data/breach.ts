@@ -334,7 +334,21 @@ export const JOB = {
    * scripted player's few metres ahead, which a few seconds' run passes. [look's measure: 25]
    */
   leadAimMetres: 25,
+  /**
+   * R157 (2) (stranger S, docs/play/breach-s: "red barriers and pillars I couldn't see the ends of"): the lead's way keeps
+   * to ground a person can see is open. Off the park's paths and gates, ground narrower than `metres` (the clear width
+   * between what blocks either side) costs `cost` times as much to the lead, so its way goes by the path or round by a
+   * wide gap. Only with `LEAD_WORLD`. Mine, reversible. [guess]
+   */
+  leadNarrow: { metres: 4, cost: 6 },
 } as const
+
+/**
+ * R157 (1) and (2), mine, 2026-12-19, reversible: the way is shown in the world. The lead carries the path lamps
+ * along its way (`Lead.lamps`: look burns those and darkens the rest, and raises a light over each job not yet done)
+ * and its way keeps off squeezes (`JOB.leadNarrow`). Undo: false (every lamp lit, the way as round sixteen had it).
+ */
+export const LEAD_WORLD = true
 
 /** r93: the contain at the headline's gate. */
 export const HOLDS = {

@@ -12,14 +12,14 @@
 import type { BreachState } from '../../contract/breach.ts'
 import type { RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { AMMO, JOB } from '../data/breach.ts'
+import { AMMO, JOB, LEAD_WORLD } from '../data/breach.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
-import { cellCentreWorld } from '../ids.ts'
+import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { doorOpen, doorRelaysOf, rackAt } from './power.ts'
 import { openingPoint } from './opening.ts'
 import { OPENING_PLAN } from '../data/opening.ts'
 import { levelNav } from '../../level/geometry.ts'
-import { clearLine, costFrom, fieldTo, nextPoint } from './way.ts'
+import { clearLine, costFrom, fieldTo, navCellCentre, nextPoint, wayCells } from './way.ts'
 
 export interface Lead {
   /** The map at the door (and the rifle with it) until it is taken; then a job to pull, a rack to draw (only with the rifle dry), or the shelter's open door. */
@@ -32,9 +32,36 @@ export interface Lead {
   readonly station?: SiteCell
   /** Where to head now: the next turn of the walkable way to `at` from where you stand (`at` itself when it is a straight walk). */
   readonly toward: Vec2
+  /**
+   * R157 (2): the park's path lamps that burn, the site cells with a lamp (a relay's `lamps`) that the way to `at` passes
+   * through, nearest you first; every other path lamp is dark. Absent with `LEAD_WORLD` off: every lamp lit.
+   */
+  readonly lamps?: readonly SiteCell[]
 }
 
-type Place = Omit<Lead, 'toward'>
+type Place = Omit<Lead, 'toward' | 'lamps'>
+
+/** R157 (2): the lead's walking-cost field to a place: the walkable way, off squeezes while the way is shown in the world. */
+const leadField = (level: BreachLevel, at: Vec2): Float32Array => fieldTo(level, at, JOB.leadOffWalkCost, [], LEAD_WORLD ? JOB.leadNarrow : undefined)
+
+const lampCellsMemo = new WeakMap<BreachLevel, ReadonlySet<SiteCell>>()
+
+/** R157 (2): the path lamps along the field's way from `from`, nearest first. */
+function wayLamps(level: BreachLevel, field: Float32Array, from: Vec2): readonly SiteCell[] {
+  let lit = lampCellsMemo.get(level)
+  if (!lit) {
+    lit = new Set(level.relays.flatMap((r) => r.lamps))
+    lampCellsMemo.set(level, lit)
+  }
+  const out: SiteCell[] = []
+  for (const k of wayCells(level, field, from)) {
+    const cell = cellOfWorld(navCellCentre(level, k), level.cellWorldMetres)
+    if (cell !== null && lit.has(cell) && out[out.length - 1] !== cell && !out.includes(cell)) out.push(cell)
+  }
+  return out
+}
+
+const withLamps = (level: BreachLevel, lead: Omit<Lead, 'lamps'>, field: Float32Array, from: Vec2): Lead => (LEAD_WORLD ? { ...lead, lamps: wayLamps(level, field, from) } : lead)
 
 /** A lead's place as `BreachState.leadHeld` names it. */
 export const leadPlaceOf = (lead: Place): string => (lead.kind === 'job' ? `job:${lead.job}` : lead.kind === 'rack' ? `rack:${lead.station}` : lead.kind)
@@ -50,13 +77,13 @@ type Seen = Pick<BreachState, 'phase' | 'player' | 'relaysOn' | 'rounds' | 'rack
 export function leadOf(level: BreachLevel, b: Seen): Lead | null {
   if (b.opening?.beat === 'map') {
     const at = openingPoint(level, OPENING_PLAN.map)
-    const field = fieldTo(level, at, JOB.leadOffWalkCost)
-    return { kind: 'map', at, toward: nextPoint(level, field, b.player.at, at, Math.round(JOB.leadAimMetres / levelNav(level).cellSize)) }
+    const field = leadField(level, at)
+    return withLamps(level, { kind: 'map', at, toward: nextPoint(level, field, b.player.at, at, Math.round(JOB.leadAimMetres / levelNav(level).cellSize)) }, field, b.player.at)
   }
   if (b.phase !== 'crossing' && b.phase !== 'atStrongpoint') return null
   const m = level.cellWorldMetres
   const reach = (place: Place): { place: Place; field: Float32Array; cost: number } | null => {
-    const field = fieldTo(level, place.at, JOB.leadOffWalkCost)
+    const field = leadField(level, place.at)
     const cost = costFrom(level, field, b.player.at)
     return Number.isFinite(cost) ? { place, field, cost } : null
   }
@@ -75,7 +102,7 @@ export function leadOf(level: BreachLevel, b: Seen): Lead | null {
     .map((s) => ({ kind: 'rack', at: cellCentreWorld(s.cell, m), station: s.cell }))
   const to = doorOpen(level, b.relaysOn) ? reach(home) : ((dry ? nearest(racks) : null) ?? nextJob(level, b, reach) ?? reach(home))
   if (to === null) return null
-  return { ...to.place, toward: heldWay(level, b, to.place, to.field) }
+  return withLamps(level, { ...to.place, toward: heldWay(level, b, to.place, to.field) }, to.field, b.player.at)
 }
 
 /** The night's order: the jobs in `doorRelaysOf`'s order, round from the one after the last pulled; the first the way reaches. */
