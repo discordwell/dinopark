@@ -476,7 +476,22 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       const aside = (covered * halfHeight(step)) / Math.max(1, rect.height)
       // The image moves down half the room kept above: the target moves up the ground, foreshortened by the pitch.
       const up = (high * halfHeight(step)) / Math.max(1, rect.height) / Math.sin((PLAN_LOOK.iso.pitchDegrees * Math.PI) / 180)
-      to = { target: { x: fit.target.x - SCREEN_RIGHT.x * aside + SCREEN_UP.x * up, z: fit.target.z - SCREEN_RIGHT.z * aside + SCREEN_UP.z * up }, step }
+      const centred = { x: fit.target.x - SCREEN_RIGHT.x * aside + SCREEN_UP.x * up, z: fit.target.z - SCREEN_RIGHT.z * aside + SCREEN_UP.z * up }
+      // A park wider than the farthest step can fit stands from the room's left and top edges, not centred under the page.
+      const sin = Math.sin((PLAN_LOOK.iso.pitchDegrees * Math.PI) / 180)
+      const perMetre = rect.height / (2 * halfHeight(step))
+      const corners = 'min' in ground ? [ground.min, { x: ground.max.x, z: ground.min.z }, ground.max, { x: ground.min.x, z: ground.max.z }] : ground
+      let left = Infinity
+      let topmost = Infinity
+      for (const c of corners) {
+        const dx = c.x - centred.x
+        const dz = c.z - centred.z
+        left = Math.min(left, rect.width / 2 + (dx * SCREEN_RIGHT.x + dz * SCREEN_RIGHT.z) * perMetre)
+        topmost = Math.min(topmost, rect.height / 2 - (dx * SCREEN_UP.x + dz * SCREEN_UP.z) * sin * perMetre)
+      }
+      const right = Math.max(0, covered - left) / perMetre
+      const down = Math.max(0, high - topmost) / perMetre / sin
+      to = { target: { x: centred.x - SCREEN_RIGHT.x * right + SCREEN_UP.x * down, z: centred.z - SCREEN_RIGHT.z * right + SCREEN_UP.z * down }, step }
     }
     // From one framing to the next, a glide: the player sees where the view went.
     if (framed === null) place(to)
