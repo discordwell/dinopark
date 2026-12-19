@@ -12,17 +12,17 @@
  */
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { advisor } from '../../assets/looks/brochure/ui/advisor.ts'
-import { seal } from '../../assets/looks/brochure/ui/letters.ts'
+import { councilSeal, seal } from '../../assets/looks/brochure/ui/letters.ts'
 import { mammothIcon } from '../../assets/looks/brochure/ui/mammoth.ts'
 import { settingIcon } from '../../assets/looks/brochure/island/icons.ts'
 import { zoneEdge, type Focus } from '../../assets/looks/brochure/island/edge.ts'
 import { buildIcon, type BuildIcon } from '../../assets/looks/brochure/island/icons.ts'
 import { headIcon } from '../../assets/looks/brochure/island/sign.ts'
-import { coatInk } from '../../assets/looks/brochure/coats.ts'
+import { animalHead, hunterFace, landIcon, rexWish, wheelZoom } from '../../assets/looks/brochure/island/index.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { SoundCue, SoundName } from '../../contract/view.ts'
 import type { SoundScene } from '../sound/scene.ts'
-import { ISLAND_BRIDGE, isHunterKind, SIGHTSEERS, TERRAIN, type HunterKind, type LetterId, type PreyKind, type Setting } from '../../core/data/island.ts'
+import { ISLAND_BRIDGE, isHunterKind, type HunterKind, type LetterId, type PreyKind, type Setting } from '../../core/data/island.ts'
 import { ISLAND_LOOK } from '../../core/data/islandLook.ts'
 import { decodeIsland } from '../../core/island/save.ts'
 import { islandStart } from '../../core/island/start.ts'
@@ -36,12 +36,11 @@ import { mountMute, rememberedMute } from '../sound/mute.ts'
 import { createSoundPlayer, type SoundPlayer } from '../sound/sound.ts'
 import { runClock } from './islandClock.ts'
 import { away, due, heard, linesAfter, monthEnd, noLines, type Line, type Lines } from './islandLines.ts'
-import { councilSeal } from './islandPieces.ts'
 import { createIslandScene, inZone, landingPlaces, penPlace, zoneBounds, type IslandView } from './islandScene.ts'
 import { zoneGroup, type Preview, type ZoneMode } from './islandSigns.ts'
 import {
   ASSISTANT, BUILD_WORD, BUY_AGAIN, CAN_BE_HUNTED, HOVER, HUNTER_LINE, ICE_WORD, ISLAND_LINES, LETTER_SHORT, REFUSAL, builds, guestsAgainstBeds, iceParts, islandMoney, letterLine, lotName,
-  monthWord, penName, pieceName, FEEDS_TITLE, COVER_TITLE, VIEW_WORD, MORNING_BAR,
+  monthWord, penName, pieceName, FEEDS_TITLE, COVER_TITLE, VIEW_LABEL, LAND_WORD, MORNING_BAR,
 } from './islandWords.ts'
 
 /** Where the island starts: its seed, what the zoo hands it, and whether the move has already said his line. */
@@ -132,7 +131,11 @@ const CSS = `
 .il .night .lost i svg{width:100%;height:100%;display:block}
 .il .tip .hd{display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-right:4px}
 .il .tip .hd svg{width:100%;height:100%;display:block}
-.il .tip svg.vs{display:inline-block;vertical-align:-1px}
+.il .tip .adds{display:flex;align-items:center;gap:5px;height:18px}
+.il .tip .adds .n{margin-left:-2px}
+.il .tip .lm{display:block;width:18px;height:18px;flex:none}
+.il .tip .lm.wide{width:54px}
+.il .tip .lm svg{display:block;width:100%;height:100%}
 .il .zg .band{position:absolute;pointer-events:none}
 .il .zg .band svg,.il .zg .far .sc svg{display:block;width:100%;height:100%}
 .il .zg .parts.preview .part{outline:2px dashed var(--ink);outline-offset:1px;border-radius:3px}
@@ -144,9 +147,7 @@ const CSS = `
 .il .zg .far .chip{flex-direction:column;gap:0;padding:0 4px}
 .il .zg .far .chip.in{background:#a1f4c6}
 .il .zg .far i.sc{display:block}
-.il .wheel{position:absolute;right:22px;bottom:84px;width:84px;height:60px;pointer-events:none;opacity:.92}
-.il .wheel .roll{animation:il-roll 1.1s ease-in-out infinite alternate}
-@keyframes il-roll{from{transform:translateY(-2px)}to{transform:translateY(3px)}}
+.il .wheel{position:absolute;right:22px;bottom:84px;width:44px;height:60px;pointer-events:none;opacity:.92}
 .il .wheel svg{width:100%;height:100%;display:block}
 .il svg.zones{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .il svg.zones polygon{pointer-events:all;cursor:pointer;fill:transparent;stroke:none}
@@ -232,39 +233,20 @@ type Held =
 type Piece = keyof typeof BUILD_WORD
 /** Each letter's seal (art's parties): the council's own wax, the Tourist Board's and the investors' (round three, step 3). */
 const SEALS: Readonly<Record<LetterId, { mark: () => string; edge: string }>> = {
-  council: { mark: councilSeal, edge: '#2f8f6b' },
+  council: { mark: () => councilSeal(), edge: '#2f8f6b' },
   tourism: { mark: () => seal('tourism'), edge: '#1f68ab' },
   investors: { mark: () => seal('investors'), edge: '#8a5a12' },
 }
-/** STAND-IN art for the hunter's face until art draws him (asks/graphics.md): his setting's mark, lit. */
-const HUNTER_FACE = settingIcon('hunt', true)
-/** The finest view any land gives: the best land's view at the best far-draw (rules: TERRAIN, SIGHTSEERS.farDraw). */
-const VIEW_MOST = Math.max(...Object.values(TERRAIN).map((t) => t.view)) * Math.max(...SIGHTSEERS.farDraw)
-/**
- * An animal's head in the coat the zoo painted it (R150), so the crate, the pen's tag and the hover say whose coat it
- * wears (round four, step 4): art's head with its enamel, the first fill, inked in the coat. Unpainted: art's own.
- * (asked of graphics: a coat argument on headIcon.)
- */
-export const coatHead = (species: SpeciesId, coat?: string): string =>
-  coat && Object.hasOwn(coatInk, coat) ? headIcon(species).replace(/fill="#[0-9a-fA-F]{6}"/, `fill="${coatInk[coat as keyof typeof coatInk]}"`) : headIcon(species)
+/** The hunter's face (art/island-marks' hunterFace), in his ladder panel and in the speaker's circle when he talks. */
+const HUNTER_FACE = hunterFace
 /** A pen's stars at the zoo (0 to 3; R150's pens carried over), gold, the rest hollow; a broken pen's all hollow and red (round four, step 3). */
 export const starsOf = (stars: number, broken = false): string => {
   const star = (on: boolean): string =>
     `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .6 6.3 3.6 9.5 3.9 7.1 6 7.8 9.2 5 7.6 2.2 9.2 2.9 6 .5 3.9 3.7 3.6Z" fill="${on ? '#ffb928' : 'none'}" stroke="${broken ? '#b3261e' : '#123849'}" stroke-width="1"/></svg>`
   return `<span class="stars${broken ? ' broken' : ''}">${Array.from({ length: ISLAND_LOOK.starsMost }, (_, i) => star(!broken && i < stars)).join('')}</span>`
 }
-/** The land's cover (the rules' take.adds.cover: prey the meat-eaters cannot reach): a bush over a small head. */
-const COVER = `<svg viewBox="0 0 12 12" aria-hidden="true"><g transform="translate(5 3) scale(.6)">${headIcon('gallimimus').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g><path d="M.6 11.4Q0 7 3 6.6Q3.6 3.4 6.4 4.4Q9.4 3 10 6.6Q12.4 7.6 11.4 11.4Z" fill="#2f9e4f" stroke="#123849" stroke-width=".8"/></svg>`
-
-const lens = (y: number, plus: boolean): string =>
-  `<circle cx="64" cy="${y}" r="9" fill="#fff5d5" stroke="#123849" stroke-width="3"/><path d="M70.5 ${y + 6.5}L78 ${y + 14}" stroke="#123849" stroke-width="4" stroke-linecap="round"/>` +
-  `<path d="M59.5 ${y}H68.5${plus ? `M64 ${y - 4.5}V${y + 4.5}` : ''}" stroke="#123849" stroke-width="2.6"/>`
-/**
- * A mouse with its wheel lit, shown once until the wheel is first used (R163 (5): "the wheel is shown once"); beside it
- * a lens with a plus over one with a minus, and the wheel rolls, so it says "roll to come close or go far" (round four,
- * step 2: stranger X never knew what the mouse picture meant).
- */
-const WHEEL = `<svg viewBox="0 0 84 60" aria-hidden="true"><rect x="3" y="3" width="38" height="54" rx="19" fill="#fff5d5" stroke="#123849" stroke-width="3"/><path d="M22 3V24M3 24H41" stroke="#123849" stroke-width="2.5"/><rect class="roll" x="18" y="9" width="8" height="12" rx="4" fill="#ffb928" stroke="#123849" stroke-width="2"/>${lens(13, true)}${lens(39, false)}</svg>`
+/** The wheel's lesson (art/island-marks' wheelZoom): up closes on the pointed zone, down shows the map; shown once (R163 (5)). */
+const WHEEL = wheelZoom
 
 const cue = (sound: SoundName, volume = 1, at: { x: number; z: number } | null = null): SoundCue => ({ sound, at: at && { x: at.x, y: 0, z: at.z }, volume })
 const priceOf = (o: Offer): number => (o.ok ? o.priceM : o.refusal.code === 'cash' ? o.refusal.priceM : 0)
@@ -978,7 +960,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const i = line.indexOf(`: ${n} of`) + 2
     // What the letter asks next, beside it (07 section 8): the mammoths' ground once their letter came, else the T. rex
     // the investors' guests ask for: its mark, no words (the assistant's line says it once).
-    const ask = next === 'ice' ? mammothIcon : next === 'rex' ? headIcon('tyrannosaurus') : ''
+    const ask = next === 'ice' ? mammothIcon : next === 'rex' ? rexWish : ''
     // Every bed full, or every seat the strip lands: the resort's or the runway's mark, ringed red, stands on the count, so
     // what holds the guests back reads without a hover (round four, step 2: beds as the limit showed only on a hover).
     const limit = p ? null : board.landing.seatsFull ? 'runway' : board.landing.bedsFull ? 'resort' : null
@@ -1011,7 +993,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     questEl.hidden = !h
     if (!h) return
     questEl.innerHTML = `<span class="face">${HUNTER_FACE}</span>` + h.ladder.map((r, i) =>
-      `<span class="rung${r.paid ? ' paid' : ''}${i === h.step ? ' now' : ''}"><i>${headIcon(r.species)}</i>${esc(islandMoney(r.payM))}</span>`).join('')
+      `<span class="rung${r.paid ? ' paid' : ''}${i === h.step ? ' now' : ''}"><i>${animalHead(r.species)}</i>${esc(islandMoney(r.payM))}</span>`).join('')
   }
   let threatKey = ''
   const drawThreat = (): void => {
@@ -1068,7 +1050,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     return o.tick.filter((t) => t.species === want || o.singles.includes(t.species)).map((t) => {
       const on = o.singles.includes(t.species)
       const short = !t.offer.ok && t.offer.refusal.code === 'cash' ? ' short' : ''
-      return `<button class="${on ? 'on' : ''}${short}" data-tick="${t.species}"><span class="ic">${headIcon(t.species)}</span>${esc(CAN_BE_HUNTED)}${on ? '' : ` <span class="pr">${esc(islandMoney(priceOf(t.offer)))}</span>`}</button>`
+      return `<button class="${on ? 'on' : ''}${short}" data-tick="${t.species}"><span class="ic">${animalHead(t.species)}</span>${esc(CAN_BE_HUNTED)}${on ? '' : ` <span class="pr">${esc(islandMoney(priceOf(t.offer)))}</span>`}</button>`
     })
   }
   /** The Ice Age's ground (07 rule 14): taken in hand to a high zone until marked, then each part staked from the bar. */
@@ -1104,26 +1086,20 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       return `<button class="${on}${short}${p.lit ? ' lit' : ''}${named ? '' : ' bare'}" data-piece="${p.what}" data-name="${esc(BUILD_WORD[p.what])}" aria-label="${esc(BUILD_WORD[p.what])}"><span class="ic">${buildIcon(icon, p.what !== 'guestEscape' || coastOf(selected))}</span>${what}${what ? ' ' : ''}${p.offer.ok || short ? `<span class="pr">${esc(islandMoney(price))}</span>` : ''}</button>`
     }).join('')
   }
-  /** What land adds, as a picture and a number: a gallimimus head and the small prey its plants feed (step 1 (b)). */
-  // What a zone adds once ours, as the rules read it (ZoneView.take.adds; R163 (1): "with price and what it adds"): the
-  // small prey its plants feed, the view's draw against plain grass, and a mark each for the coast (a guest escape can
-  // stand), the high land (the mammoths' ground, once asked) and a resort next door. Its cover is not drawn (no mark yet).
+  // What a zone adds once ours, as the rules read it (ZoneView.take.adds; R163 (1): "with price and what it adds"), in
+  // art/island-marks' prints: the grazer and the small prey its plants feed, the view and the cover each on its six-bar
+  // scale (round four, step 2: "View ×0.32" had no scale), and a mark each for the coast, the high land and a resort next
+  // door. The numbers stay in the accessible label.
   const addsHtml = (zone: number): string => {
-    const a = board.zones[zone]!.take.adds
-    const mark = (art: string, title: string): string => `<span class="hd" title="${esc(title)}">${art}</span>`
-    return `${mark(headIcon('gallimimus'), FEEDS_TITLE)}${a.feeds} ${a.cover > 0 ? `${mark(COVER, COVER_TITLE)}${a.cover} ` : ''}<span class="vw">${esc(VIEW_WORD)} ${viewScale(a.view)}</span>` +
-      (a.guestEscape ? mark(buildIcon('guestEscape', true), BUILD_WORD.guestEscape) : '') +
-      (a.high && board.ice ? mark(mammothIcon, ICE_WORD) : '') +
-      (a.resortNear ? mark(buildIcon('resort'), BUILD_WORD.resort) : '')
-  }
-  /** The view's cells: filled for this land's view against the best any land gives (the rules' TERRAIN and far-draw). */
-  const viewScale = (view: number): string => {
-    const V = ISLAND_LOOK.viewScale
-    const filled = Math.max(view > 0 ? 1 : 0, Math.round((view / VIEW_MOST) * V.cells))
-    const step = V.w / V.cells
-    const cells = Array.from({ length: V.cells }, (_, i) =>
-      `<rect x="${(i * step + 0.5).toFixed(1)}" y="1.5" width="${(step - 1.5).toFixed(1)}" height="${V.h - 3}" rx="1.5" fill="${i < filled ? '#2fb37a' : '#e6ddbf'}" stroke="#123849" stroke-width="1"/>`).join('')
-    return `<svg class="vs" viewBox="0 0 ${V.w} ${V.h}" width="${V.w}" height="${V.h}" aria-label="${filled} of ${V.cells}">${cells}</svg>`
+    const z = board.zones[zone]!
+    const a = z.take.adds
+    const mark = (art: string, label: string, wide = false): string => `<span class="lm${wide ? ' wide' : ''}" role="img" aria-label="${esc(label)}">${art}</span>`
+    return `<span class="adds">${mark(landIcon('feeds'), FEEDS_TITLE)}<span class="n">${a.feeds}</span>` +
+      mark(landIcon('view', a.view), `${VIEW_LABEL} ${a.view}`, true) +
+      mark(landIcon('cover', a.cover), `${COVER_TITLE}: ${a.cover}`, true) +
+      (coastOf(zone) ? mark(landIcon('coast'), BUILD_WORD.guestEscape) : '') +
+      (a.high ? mark(landIcon('high'), LAND_WORD.high) : '') +
+      (a.resortNear ? mark(landIcon('resortNear'), BUILD_WORD.resort) : '') + '</span>'
   }
   const coastOf = (zone: number | null): boolean => zone !== null && board.zones[zone]!.terrain === 'beach'
   let crateKey = ''
@@ -1134,7 +1110,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     // The crates by name, each with its animal's head (art/island's arrival frame). An opened crate leaves the bar, and
     // the row moves so the next crate stands where the opened one was, under the pointer that goes back for it (stranger
     // V: "the crate bar re-centres under the pointer"; round three, step 1 (h)).
-    cratesEl.innerHTML = board.crates.map((c) => `<button data-crate="${c.crate}" class="${held?.kind === 'crate' && held.crate === c.crate ? 'on' : ''}"><span class="ic">${coatHead(c.species, c.opensAs.coat)}</span>${esc(c.name)}</button>`).join('')
+    cratesEl.innerHTML = board.crates.map((c) => `<button data-crate="${c.crate}" class="${held?.kind === 'crate' && held.crate === c.crate ? 'on' : ''}"><span class="ic">${animalHead(c.species, c.opensAs.coat)}</span>${esc(c.name)}</button>`).join('')
     cratesEl.hidden = board.crates.length === 0 || dayOver()
     const t = crateTaken
     if (!t || board.crates.some((c) => c.crate === t.crate) || board.crates.length === 0) return
@@ -1163,7 +1139,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       const short = a.priceM > board.cashM ? ' short' : ''
       // The lot the letter's mark asks for wears the build bar's gold ring, so the head beside the letter points here (round four, step 2).
       const lit = a.kind === 'tyrannosaurus' && board.bar.kind === 'letter' && board.bar.next === 'rex' ? ' lit' : ''
-      return `<button class="${on}${short}${lit}" data-lot="${a.kind}"><span class="ic">${headIcon(a.kind)}</span>${esc(lotName(a.kind, a.heads))} <span class="pr">${esc(islandMoney(a.priceM))}</span></button>`
+      return `<button class="${on}${short}${lit}" data-lot="${a.kind}"><span class="ic">${animalHead(a.kind)}</span>${esc(lotName(a.kind, a.heads))} <span class="pr">${esc(islandMoney(a.priceM))}</span></button>`
     }).join('')
   }
 
@@ -1269,7 +1245,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     // four, step 2: stranger X could not see why a Locked square earns).
     const pensOf = (zone: number | null): string | null => {
       const ps = zone === null ? [] : board.zones[zone]!.pens
-      return ps.length ? ps.map((x) => `<span class="hd">${headIcon(x.species)}</span>`).join('') : null
+      return ps.length ? ps.map((x) => `<span class="hd">${animalHead(x.species, x.coat)}</span>`).join('') : null
     }
     const counts = (s: SignView | null): (string | null)[] => (s ? [s.prey, s.pack].map((c) => c && `<span class="hd">${headIcon(c.kind)}</span>${c.n} → ${c.next}`) : [])
     const mark = held?.kind === 'ice' && z ? board.ice?.mark.find((m) => m.zone === z.zone) : undefined
@@ -1288,7 +1264,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       const button = p && hoverSet ? groupsEl.querySelector(`[data-set="${hoverSet}"]`)?.getBoundingClientRect() :
         kp && hoverKeep ? groupsEl.querySelector(`[data-keep="${hoverKeep}"]`)?.getBoundingClientRect() : undefined
       const at = pending?.at ?? (button ? { x: button.left - 14, y: button.top } : pointerAt)
-      tip.style.left = `${at.x}px`
+      // Kept inside the page: the held land's wider row would run off the right edge (art/island-marks: "Clamp the wider tip").
+      tip.style.left = `${Math.max(0, Math.min(at.x, innerWidth - tip.offsetWidth - 22))}px`
       tip.style.top = `${at.y}px`
     }
     wheelEl.hidden = !wheelShown
@@ -1313,7 +1290,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       // hollow and red and the month they come back (round four, steps 3 and 4).
       const broken = p.mendsAt !== undefined
       const stars = p.stars !== undefined && (p.stars > 0 || broken) ? starsOf(p.stars, broken) : ''
-      return `<div class="tag${broken ? ' broken' : ''}" style="left:${s.x.toFixed(0)}px;top:${(s.y - 6).toFixed(0)}px"><i>${coatHead(p.species, p.coat)}</i>${esc(penName(p))}${stars}${broken ? ` ${esc(monthWord(p.mendsAt!))}` : ''}</div>`
+      return `<div class="tag${broken ? ' broken' : ''}" style="left:${s.x.toFixed(0)}px;top:${(s.y - 6).toFixed(0)}px"><i>${animalHead(p.species, p.coat)}</i>${esc(penName(p))}${stars}${broken ? ` ${esc(monthWord(p.mendsAt!))}` : ''}</div>`
     }).join('')
     // From farther, a zone with a pen the night broke shows the pen's mark ringed red with the month it mends (step 3).
     const far = board.zones.filter((z) => zoomed !== z.zone && z.pens.some((p) => p.mendsAt !== undefined)).map((z) => {

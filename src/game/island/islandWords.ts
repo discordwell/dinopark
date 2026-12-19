@@ -115,8 +115,8 @@ export const guestsAgainstBeds = (wanted: number, beds: number): string => `${wa
 export const FEEDS_TITLE = 'Small prey its plants feed'
 /** The land's cover on its hover, the mark's title (round four, step 3: take.adds.cover, prey the meat-eaters cannot reach). */
 export const COVER_TITLE = "Small prey the raptors can't reach"
-/** The word beside the view's scale (round four, step 2: "View ×0.32" had no scale, so the number became cells filled). */
-export const VIEW_WORD = 'View'
+/** The view's scale's accessible label (round four, step 2: the eye and its bars replace the words "View ×0.32" on the screen). */
+export const VIEW_LABEL = 'View'
 
 /** The refusals, as the hand's tickets say them (07 section 15: built). A click the rules simply ignore says nothing. */
 export const REFUSAL = (r: IslandRefusal): string | null =>

@@ -4,7 +4,7 @@
  * selected frame says. HTML only, from the rules' own view (core's `islandView`): it decides nothing. Every press inside
  * a zone's group carries `data-zone`, so the screen gives it to that zone and never to the ground behind it.
  */
-import { buildIcon, keep, settingIcon, settingPin, sign, type Count, type SignPart } from '../../assets/looks/brochure/island/index.ts'
+import { keep, ridingIcon, settingIcon, settingPin, sign, type Count, type SignPart } from '../../assets/looks/brochure/island/index.ts'
 import { headIcon } from '../../assets/looks/brochure/island/sign.ts'
 import { SECURITY, type Setting } from '../../core/data/island.ts'
 import { ISLAND_LOOK } from '../../core/data/islandLook.ts'
@@ -146,7 +146,7 @@ export function zoneGroup(z: ZoneView, cx: number, cy: number, w: number, mode: 
     return `<button class="set${s.lit ? ' lit' : ''}${short}" data-set="${s.setting}" style="left:${x}px;top:${y}px">` +
       `<span class="ic">${settingIcon(s.setting, s.lit)}</span><span class="tx"><span class="nm">${esc(SETTING_WORD[s.setting])}${price ? ' ' : ''}${price}</span>${pay}</span>` +
       // Close up the pin is not drawn, so riding's mark stands on the Roam button it comes with.
-      (s.setting === 'roam' && o.riding ? `<span class="ic ride">${buildIcon('stable')}</span>` : '') + '</button>'
+      (s.setting === 'roam' && o.riding ? `<span class="ic ride">${ridingIcon}</span>` : '') + '</button>'
   }).join('')
   return `<div class="zg sel" data-zone="${z.zone}" aria-label="${label}" style="left:${cx.toFixed(1)}px;top:${cy.toFixed(1)}px;transform:scale(${k.toFixed(3)})">` +
     signHtml(z, 1.7, -151, -85, preview) + keepHtml + buttons + '</div>'
@@ -154,7 +154,7 @@ export function zoneGroup(z: ZoneView, cx: number, cy: number, w: number, mode: 
 
 /** Guests ride here (the rules' `riding`: a roam zone with a stable and four or more large plant-eaters): the stable's mark beside the pin. */
 const riding = (o: NonNullable<ZoneView['open']>, x: number, y: number, size: number): string =>
-  o.riding ? `<div class="pin ride" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${size}px;height:${size}px">${buildIcon('stable')}</div>` : ''
+  o.riding ? `<div class="pin ride" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${size}px;height:${size}px">${ridingIcon}</div>` : ''
 
 /** The keep (rule 8): art's "Keep off − +" with the suggestion's gold tag, each a real control. */
 function keepGroup(s: SignView): string {

@@ -84,11 +84,6 @@ export const ISLAND_LOOK = {
    */
   penScale: 0.42,
   /**
-   * A pen's animal at this many times the pen's share (round four, step 4: at the landing's distance a painted coat could
-   * not be told apart at the pen's 0.42); it still walks inside its pen.
-   */
-  penAnimal: 2.5,
-  /**
    * The pens' places in a zone, local metres from its middle (+z toward the viewer's lower left), in order. The landing uses
    * the first ten (its north is the strip's); another zone all.
    */
@@ -157,11 +152,6 @@ export const ISLAND_LOOK = {
    * its scale, at a size read without hovering. A zone drawn narrower than `leastZonePx` shows its pin alone.
    */
   farSign: { leastZonePx: 110, headPx: 15, fontPx: 13, lift: 34 },
-  /**
-   * The view's scale on land held or hovered (round four, step 2: "View ×0.32" said a number with no scale): `cells`
-   * cells, filled for the land's view against the best the rules give (the finest land nearest the town), in CSS px.
-   */
-  viewScale: { cells: 5, w: 40, h: 11 },
   /** A pen's stars at the zoo are 0 to 3 (R150): the most a tag or a crate draws, hollow past its own (round four, step 3). */
   starsMost: 3,
   /** A broken pen's mark from farther stands this many px under its zone's middle, below the night's losses (round four, step 3). */

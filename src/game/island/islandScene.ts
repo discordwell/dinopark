@@ -13,8 +13,8 @@
  * end 4 to 5 s, against 0.6 to 1.2 s drawn frame by frame).
  */
 import { Color, Group, Vector3, type Object3D, type OrthographicCamera } from 'three'
-import { batchCopies, coatInk, lookStock, setCoat, shadowPass, type Coat } from '../../assets/looks/brochure/index.ts'
-import { islandPiece, penSide, zoneCentre, type IslandPiece, type IslandVariant, type Reserve } from '../../assets/looks/brochure/island/index.ts'
+import { batchCopies, lookStock, shadowPass, type Coat } from '../../assets/looks/brochure/index.ts'
+import { islandCoat, islandPiece, penSide, zoneCentre, type IslandPiece, type IslandVariant, type Reserve } from '../../assets/looks/brochure/island/index.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { ISLAND_MAP } from '../../core/data/island.ts'
@@ -134,8 +134,6 @@ interface Placed {
   readonly y: number
   readonly turn: number
   readonly scale: number
-  /** A loose animal's coat: the one the zoo painted its kind, if it painted one (round four, step 4). */
-  readonly coat?: Coat
 }
 
 export function createIslandScene(stage: Stage): IslandScene {
@@ -187,15 +185,8 @@ export function createIslandScene(stage: Stage): IslandScene {
   const piecesOf = (v: RulesView, far: boolean, near: (z: ZoneView) => boolean): Placed[] => {
     const out: Placed[] = []
     movers = []
-    // A kind the zoo painted wears that coat loose on the island too, its herds and packs as well as its pen (round four,
-    // step 4; the owner: "if you spent forever painting a dinosaur, then that painted dinosaur should show up a lot").
-    const kindCoat = new Map<SpeciesId, Coat>()
-    for (const p of [...v.zones.flatMap((z) => z.pens), ...v.crates.map((c) => c.opensAs)])
-      if (p.coat && Object.hasOwn(coatInk, p.coat) && !kindCoat.has(p.species)) kindCoat.set(p.species, p.coat as Coat)
-    const put = (name: IslandPiece, variant: IslandVariant, x: number, z: number, y = 0.036, turn = 0, scale = 1): void => {
-      const coat = name === 'animal' && variant.species ? kindCoat.get(variant.species) : undefined
-      out.push({ name, variant: { far, ...variant }, x, z, y, turn, scale, ...(coat ? { coat } : {}) })
-    }
+    const put = (name: IslandPiece, variant: IslandVariant, x: number, z: number, y = 0.036, turn = 0, scale = 1): void =>
+      void out.push({ name, variant: { far, ...variant }, x, z, y, turn, scale })
     put('sea', {}, ISLAND_BOUNDS.max.x / 2, ISLAND_BOUNDS.max.z / 2, -0.04)
     const s = ISLAND_LOOK.penScale
     for (const z of v.zones) {
@@ -227,11 +218,12 @@ export function createIslandScene(stage: Stage): IslandScene {
         const [x, zz] = penLocal(landing, i)
         const n = penSide(p.species) * s
         clear.push([x, zz + 4 * s, n + 3 * s + ISLAND_LOOK.penClearMargin, n + 12 * s + ISLAND_LOOK.penClearMargin])
-        local('pen', { species: p.species, terrain: z.terrain }, x, zz, 0.32, 0, s)
+        const coat = islandCoat(p.coat)
+        // A painted pen carries its swatch at the far zoom (art/island-marks), its walker the coat (R150).
+        local('pen', { species: p.species, terrain: z.terrain, ...(coat ? { coat } : {}) }, x, zz, 0.32, 0, s)
         // The pen's animal walks its pen (R163 (6): "the animals in their pens at the least"): a mover, not a still piece.
         // It wears the coat the zoo painted it (R150; art's setCoat, as the builder's zoo wears it): its own when unpainted.
-        const coat = p.coat && Object.hasOwn(coatInk, p.coat) ? (p.coat as Coat) : null
-        movers.push({ key: `${z.zone}:${i}:${p.species}:${coat}:${far}`, species: p.species, coat, far, x: c.x + x, z: c.z + zz + 0.16 * n, r: n * ISLAND_LOOK.penWalk, scale: s * ISLAND_LOOK.penAnimal, phase: i * 1.7 + z.zone })
+        movers.push({ key: `${z.zone}:${i}:${p.species}:${coat}:${far}`, species: p.species, coat, far, x: c.x + x, z: c.z + zz + 0.16 * n, r: n * ISLAND_LOOK.penWalk, scale: s, phase: i * 1.7 + z.zone })
       })
       const built = z.built
       if (z.open && built && !landing) openPieces(z, built, v.month, local, clear)
@@ -264,7 +256,7 @@ export function createIslandScene(stage: Stage): IslandScene {
     for (let i = 0; i < b.stations; i++) at('station', O.stations[i]!)
     if (b.armoury) at('armoury', O.armoury)
     if (b.guestShelter) at('guestShelter', O.guestShelter)
-    if (b.guestEscape) at('guestEscape', O.guestEscape, {}, 50, 60)
+    if (b.guestEscape) at('guestEscape', O.guestEscape, { boat: z.terrain === 'beach' }, 50, 60)
     if (b.stable) at('stable', O.stable, {}, 66, 50)
     if (b.restaurant) at('restaurant', O.restaurant, {}, 50, 44)
     if (b.moat) local('moat', {}, O.moat[0], O.moat[1])
@@ -312,7 +304,17 @@ export function createIslandScene(stage: Stage): IslandScene {
 
   // The pieces are made once each and kept while the island holds them (art: "Keep the sources"); one batch draws them.
   const sources = new Map<string, AssetInstance>()
-  const sourceKey = (p: Placed): string => `${p.name}${JSON.stringify(p.variant)}:${p.coat ?? ''}@${p.x},${p.z},${p.y},${p.turn},${p.scale}`
+  const sourceKey = (p: Placed): string => `${p.name}${JSON.stringify(p.variant)}@${p.x},${p.z},${p.y},${p.turn},${p.scale}`
+  /**
+   * One batch key a piece of the same geometry: its name and variant, but (art/island-marks, "Batching exceptions for
+   * paint") a far pen keyed only by whether it is painted, all six tins sharing one, and a far body by its species alone.
+   */
+  const batchKey = (p: Placed): string => {
+    const { coat, ...rest } = p.variant
+    if (p.variant.far && p.name === 'pen') return `pen${JSON.stringify(rest)}:${coat ? 'painted' : 'plain'}`
+    if (p.variant.far && p.name === 'animal') return `animal${JSON.stringify(rest)}`
+    return `${p.name}${JSON.stringify(p.variant)}`
+  }
   let batch: { root: Group; dispose(): void } | null = null
   let shadow: { mesh: Object3D; dispose(): void } | null = null
   let worldKey = ''
@@ -327,14 +329,13 @@ export function createIslandScene(stage: Stage): IslandScene {
       if (!asset) {
         asset = islandPiece(p.name, p.variant)
         if (p.name === 'animal') asset.setPose('idle', 0)
-        if (p.coat) setCoat(asset, p.coat)
         asset.root.position.set(p.x, p.y, p.z)
         asset.root.rotation.y = p.turn
         if (p.scale !== 1) asset.root.scale.multiplyScalar(p.scale)
         asset.root.updateMatrixWorld(true)
         sources.set(k, asset)
       }
-      return { key: `${p.name}${JSON.stringify(p.variant)}:${p.coat ?? ''}`, asset }
+      return { key: batchKey(p), asset }
     })
     for (const [k, a] of sources) {
       if (keep.has(k)) continue
@@ -376,8 +377,7 @@ export function createIslandScene(stage: Stage): IslandScene {
     }
     for (const m of movers) {
       if (moving.has(m.key)) continue
-      const a = islandPiece('animal', { species: m.species, far: m.far })
-      setCoat(a, m.coat)
+      const a = islandPiece('animal', { species: m.species, far: m.far, coat: m.coat })
       if (m.scale !== 1) a.root.scale.multiplyScalar(m.scale)
       moving.set(m.key, a)
     }
@@ -386,7 +386,8 @@ export function createIslandScene(stage: Stage): IslandScene {
       moverBatch.dispose()
     }
     place1()
-    moverBatch = movers.length ? batchCopies(movers.map((m) => ({ key: `animal:${m.species}:${m.coat}:${m.far}`, asset: moving.get(m.key)! }))) : null
+    // Far bodies batch one key a species, mixed tins and all; close, the coat is in the key (art/island-marks).
+    moverBatch = movers.length ? batchCopies(movers.map((m) => ({ key: m.far ? `animal:${m.species}:far` : `animal:${m.species}:${m.coat}`, asset: moving.get(m.key)! }))) : null
     if (moverBatch) root.add(moverBatch.root)
     dirty = true
   }
