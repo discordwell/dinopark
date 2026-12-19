@@ -1,4 +1,4 @@
-// Usage: node tools/look/rails.ts <out dir> [--parks compact,exposed,sprawling,cut,cut2] [--per 30] [--minutes 8] [--no-frames]
+// Usage: node tools/look/rails.ts <out dir> [--parks compact,exposed,sprawling,cut,cut2] [--per 30] [--minutes 8] [--turn 0] [--no-frames]
 // Look round twenty-six, step 1 (stranger U: "Fences at night are invisible walls"): of the metres a blind walker spends
 // within 1 m of something that blocks, the share where the blocker is drawn brighter than the ground behind it.
 //
@@ -7,7 +7,8 @@
 // into metres; each metre whose walker stands within RAIL.within of a collider that blocks (level.geometry.colliders,
 // blocksMove) is one, and `--per` of them, evenly along the walk's near metres, are drawn in the built game: the eye
 // RAIL.backMetres back from the nearest point of the blocker on the walker's side (the step before it was met), turned
-// to that point and looking level (RAIL.pitch), as a person walks, without the hands and marks; then again with every mesh within RAIL.hideMetres of that point taken out but the ground
+// to that point and looking level (RAIL.pitch), as a person walks, without the hands and marks (with `--turn d`, turned d
+// degrees to the right of it, so it stands toward the frame's left edge, out of the light the eye carries in the middle); then again with every mesh within RAIL.hideMetres of that point taken out but the ground
 // (window.__fpHideNear). The pixels that change are the blocker's (scored twice: with the rails' caps, and with only
 // the caps taken out, the night as it was before them); it is drawn brighter than the ground behind it when
 // at least RAIL.brighterPixels of them (frame pixels, 3 x 3 on the page) are RAIL.brighterGrey grey levels or more above
@@ -33,6 +34,7 @@ const out = isAbsolute(outArg) ? outArg : join(root, outArg)
 const parks = flag('--parks', 'compact,exposed,sprawling,cut,cut2').split(',')
 const per = Number(flag('--per', '30'))
 const frames = !args.includes('--no-frames')
+const turn = (Number(flag('--turn', '0')) * Math.PI) / 180
 
 /** The measure's own numbers (a tool's, not the game's). */
 const RAIL = { within: 1, backMetres: 2, stepMetres: 1, pitch: 0, hideMetres: 1.5, brighterGrey: 16, brighterPixels: 9, eyeHeight: PLAYER.eyeHeight } as const
@@ -109,7 +111,7 @@ if (frames) {
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
       for (let k = 0; k < 4; k++) await page.evaluate(() => window.__dino!.step(0.1))
       const [ux, uz] = [s.out.x, s.out.z]
-      const probe = { x: s.at.x + ux * RAIL.backMetres, z: s.at.z + uz * RAIL.backMetres, y: RAIL.eyeHeight, yaw: Math.atan2(ux, uz), pitch: RAIL.pitch }
+      const probe = { x: s.at.x + ux * RAIL.backMetres, z: s.at.z + uz * RAIL.backMetres, y: RAIL.eyeHeight, yaw: Math.atan2(ux, uz) - turn, pitch: RAIL.pitch }
       // `near`: every mesh by the blocker but the ground; `caps`: only the rails' caps, the frame as it was before them.
       const shot = async (hide: 'near' | 'caps' | null): Promise<Buffer> => {
         await page.evaluate(([p, at, r, hide]) => {
