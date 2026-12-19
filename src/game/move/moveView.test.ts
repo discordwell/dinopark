@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { MOVE_CLOCK, MOVE_LINES, type MoveLineId } from '../../core/data/theMove.ts'
 import { moveStart, stepMove, type MoveInput, type MoveState } from '../../core/frontback/move.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
-import { movePanel, shownLines, zooLeft } from './moveView.ts'
+import { cardUp, frontOf, hear, movePanel, pass, putAway, shownLines, zooLeft, type MoveFront } from './moveView.ts'
+import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { MOVE_HEAD, MOVE_NOTE } from './moveWords.ts'
 import { MOVE_ROUND } from './moveScreen.ts'
 import { zooAtTheMove } from '../../core/island/zoo.ts'
@@ -109,5 +110,71 @@ describe('the move on the test page (R148 step 4, R150)', () => {
       expect(atTheMove(flowReplay({ seed, steps: at.steps }))).toBe(true)
       expect(at.park.round).toBe(parkAtRound(seed, 'follower', MOVE_ROUND).round)
     }
+  })
+
+  /**
+   * The move's screen, headless, as moveScreen.ts drives it: each card read as it opens, the clock's month taken when
+   * nothing is waiting, the lobbyists paid at `lobbyAt`. Returns every line in the order it came on screen.
+   */
+  const played = (lobbyAt: number | null, moveAt: number | null): { seen: MoveLineId[]; said: readonly MoveLineId[]; chatAtCard: Partial<Record<MoveLineId, MoveLineId | undefined>> } => {
+    let s = moveStart({ ...zooLeft(zoo), cashM: 100 })
+    let f: MoveFront = frontOf(s.said)
+    const seen: MoveLineId[] = []
+    const chatAtCard: Partial<Record<MoveLineId, MoveLineId | undefined>> = {}
+    let chatSeen = 0
+    const look = (): void => {
+      seen.push(...f.chat.slice(chatSeen).map((c) => c.id))
+      chatSeen = f.chat.length
+      const card = cardUp(f)
+      if (card && seen.at(-1) !== card.id) {
+        seen.push(card.id)
+        chatAtCard[card.id] = f.chat.at(-1)?.id
+      }
+    }
+    while (!s.moved) {
+      look()
+      if (cardUp(f)) f = putAway(f)
+      else if (f.queue.length > 0) {
+        expect(f.beatS).toBeGreaterThan(0)
+        f = pass(f, 0.5)
+      } else if (s.month === lobbyAt && s.paid === null) s = step(s, { type: 'lobby' }).state
+      else if (s.month === moveAt && movePanel(s).move) s = step(s, { type: 'move' }).state
+      else {
+        const out = step(s, { type: 'month' })
+        s = out.state
+        f = hear(f, out.heard)
+      }
+    }
+    look()
+    return { seen, said: s.said, chatAtCard }
+  }
+
+  // Round twenty-two: the resorts card opened first and the lease waited in the chat until it was put away.
+  it("says every line of his script in his order, the lease seen before the resorts card opens, lobbyists paid or not", () => {
+    const script = Object.keys(MOVE_LINES) as MoveLineId[]
+    for (const [lobbyAt, moveAt] of [[null, null], [0, null], [3, 9], [null, 7]] as const) {
+      const { seen, said, chatAtCard } = played(lobbyAt, moveAt)
+      // Every line core said, on screen in the order said: the clock's note as its notice card, then the options line.
+      expect(seen).toEqual(said.flatMap((id) => (id === 'clock' ? ['clock', 'clock'] : [id])))
+      // His order: the lease, and then the main mechanic.
+      const order = script.filter((id) => id !== 'noDice')
+      expect(order.map((id) => seen.indexOf(id))).toEqual([...order.map((id) => seen.indexOf(id))].sort((a, b) => a - b))
+      expect(seen.indexOf('lease')).toBeLessThan(seen.indexOf('resorts'))
+      expect(chatAtCard.resorts).toBe('lease')
+      if (lobbyAt !== null) expect(seen.indexOf('noDice')).toBeGreaterThan(seen.lastIndexOf('clock'))
+    }
+  })
+
+  it('keeps the resorts card shut for a beat while the lease stands alone in the chat', () => {
+    let f = frontOf([])
+    f = hear(f, ['lease', 'resorts'])
+    expect(f.chat.map((c) => c.id)).toEqual(['lease'])
+    expect(f.chat[0]!.print).toBe('lease')
+    expect(cardUp(f)).toBeNull()
+    expect(putAway(f)).toBe(f)
+    f = pass(f, FB_VIEW.chatBeforeCardSeconds / 2)
+    expect(cardUp(f)).toBeNull()
+    f = pass(f, FB_VIEW.chatBeforeCardSeconds / 2)
+    expect(cardUp(f)?.id).toBe('resorts')
   })
 })

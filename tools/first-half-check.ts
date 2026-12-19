@@ -300,8 +300,14 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   await page.evaluate(() => void ((window as unknown as { __sameDocument: boolean }).__sameDocument = true))
   const card = page.locator('.mv .card button[data-act="read"]')
   let cards = 0
+  /** The chat's last line when each card opened: his order is the lease and then the resorts card (round twenty-two). */
+  const chatAtCard: string[] = []
   const readCards = async (where: string): Promise<void> => {
-    while ((await card.count()) > 0) {
+    for (;;) {
+      // A card said after a chat line waits FB_VIEW.chatBeforeCardSeconds: the page's clock is this check's.
+      if ((await card.count()) === 0 && (await page.evaluate(() => window.__move!.cards())) > 0) await step(page, FB_VIEW.chatBeforeCardSeconds)
+      if ((await card.count()) === 0) return
+      chatAtCard.push(await page.evaluate(() => `${window.__move!.chat().at(-1) ?? '-'} > ${document.querySelector('.mv .card p')?.textContent?.slice(0, 24)}`))
       await read(page, `the move: ${where}`)
       if (cards++ < 3) await shot(page, `m-card-${cards}`)
       await card.click()
@@ -314,6 +320,7 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
     await page.locator('button[data-act="month"]').click()
     await readCards(`month ${i + 1}`)
   }
+  check(chatAtCard.at(-1)?.startsWith('lease > now that you have') === true, `the lease is said in the chat before the resorts card opens (${chatAtCard.join('; ')})`)
   check((await page.locator('button[data-act="move"]').count()) === 1, `the island named, the move is the player's (month ${await page.evaluate(() => window.__move!.state().month)})`)
   await shot(page, 'm-located')
   await page.locator('button[data-act="move"]').click()

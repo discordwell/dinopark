@@ -20,7 +20,7 @@ import { MOVE_AT_ROUND } from '../../core/view/fbFlow.ts'
 import { startFbGame } from '../app/fbGame.ts'
 import { createMoveSound } from '../sound/moveSound.ts'
 import { esc, money } from '../builder/panels.ts'
-import { movePanel, shownLines, zooLeft, type ChatPrint, type MoveCard, type MoveChat } from './moveView.ts'
+import { cardUp, frontOf, hear, movePanel, pass, putAway, zooLeft, type ChatPrint, type MoveFront } from './moveView.ts'
 import { MOVE_WORDS as T } from './moveWords.ts'
 
 /** The zoo the move starts on: the park at Series B's end, the last round of the zoo (core's entry). */
@@ -83,6 +83,7 @@ export interface MoveHooks {
   state(): MoveState
   input(input: MoveInput): boolean
   seconds(s: number): void
+  /** Cards said and not yet put away (one up, or waiting behind a chat line's beat). */
   cards(): number
   /** The chat's lines on screen, in order. */
   chat(): readonly string[]
@@ -118,15 +119,8 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
   let island: IslandHooks | null = null
   // Sound nine (asks/builder.md 10:10Z): the move heard, fed every frame so the zoo's bed under it keeps going.
   const sound = createMoveSound(start.headless ?? false)
-  const first = shownLines(state.said)
-  const cards: MoveCard[] = [...first.cards]
-  const chat: MoveChat[] = []
-  /** Chat lines said with a card wait until the cards are read: the assistant speaks after the notice. */
-  const waiting: MoveChat[] = [...first.chat]
-  const heardChat = (lines: readonly MoveChat[]): void => {
-    if (cards.length > 0) waiting.push(...lines)
-    else chat.push(...lines)
-  }
+  /** His lines in his order: the cards to read, the chat said (moveView's MoveFront). */
+  let front: MoveFront = frontOf(state.said)
   let ticket: string | null = null
   let ticketFor = 0
   /** Seconds into the month; the clock stands while a card is up. */
@@ -136,9 +130,7 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     const out = stepMove(state, i)
     if (!out.ok) return false
     state = out.state
-    const said = shownLines(out.heard)
-    cards.push(...said.cards)
-    heardChat(said.chat)
+    front = hear(front, out.heard)
     if (i.type === 'month') inMonth = 0
     draw()
     return true
@@ -148,14 +140,14 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     const p = movePanel(state)
     const lobby = p.lobby
       ? `<button data-act="lobby" class="${ticket ? 'no' : ''}">${lobbyIcon}<span>${esc(ticket ?? `${T.lobby} ${money(p.lobby.priceM)}`)}</span></button>`
-      : p.paid && !p.over ? `<div class="paid">${chat.some((c) => c.id === 'noDice') ? confirmed(p.month, false) : movePicture('lobby')}<span>${esc(T.lobbyPaid)}</span></div>` : ''
+      : p.paid && !p.over ? `<div class="paid">${front.chat.some((c) => c.id === 'noDice') ? confirmed(p.month, false) : movePicture('lobby')}<span>${esc(T.lobbyPaid)}</span></div>` : ''
     const top = p.over ? '' : `<div class="top">
       <div class="clock" role="img" aria-label="${esc(T.monthsLeft(p.monthsLeft))}">${calendar(p.month)}<b>${esc(T.monthsLeft(p.monthsLeft))}</b></div>
       <div class="side"><div class="cash">${money(p.cashM)}</div>${lobby}
-        ${p.move && cards.length === 0 ? `<button data-act="move">${esc(T.move)}</button>` : ''}
-        ${cards.length === 0 ? `<button data-act="month" class="ghost">${esc(T.nextMonth)}</button>` : ''}</div></div>`
-    const lines = p.over ? '' : `<div class="chat">${chat.map((c, i) => `<div class="line"><div class="face" title="${esc(T.assistant)}">${advisor.neutral}</div><div class="say${i < chat.length - 1 ? ' old' : ''}">${esc(c.text)}${c.print ? chatPicture(c.print, p.month) : ''}</div></div>`).join('')}</div>`
-    const card = cards[0]
+        ${p.move && front.queue.length === 0 ? `<button data-act="move">${esc(T.move)}</button>` : ''}
+        ${front.queue.length === 0 ? `<button data-act="month" class="ghost">${esc(T.nextMonth)}</button>` : ''}</div></div>`
+    const lines = p.over ? '' : `<div class="chat">${front.chat.map((c, i) => `<div class="line"><div class="face" title="${esc(T.assistant)}">${advisor.neutral}</div><div class="say${i < front.chat.length - 1 ? ' old' : ''}">${esc(c.text)}${c.print ? chatPicture(c.print, p.month) : ''}</div></div>`).join('')}</div>`
+    const card = cardUp(front)
     const shown = p.over
       ? `<div class="card" role="dialog"><div class="print">${movePicture('lease', p.over.month)}</div>
           ${p.over.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endCarried(p.over.cashM, p.over.animals, p.over.month))}</p>
@@ -168,8 +160,7 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     const b = e.target instanceof Element ? e.target.closest('button') : null
     const what = b?.getAttribute('data-act')
     if (what === 'read') {
-      cards.shift()
-      if (cards.length === 0) chat.push(...waiting.splice(0))
+      front = putAway(front)
       draw()
     } else if (what === 'lobby') {
       const out = stepMove(state, { type: 'lobby' })
@@ -206,7 +197,11 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
       ticket = null
       draw()
     }
-    if (cards.length > 0 || state.moved) return
+    if (front.beatS > 0) {
+      front = pass(front, s)
+      if (cardUp(front)) draw()
+    }
+    if (front.queue.length > 0 || state.moved) return
     inMonth += s
     if (inMonth >= MOVE_CLOCK.secondsAMonth) input({ type: 'month' })
   }
@@ -214,12 +209,12 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
   const tick = (now: number) => {
     // The move taken off the page (the island opened): no frame after it, and no sound fed to a player disposed.
     if (!el.isConnected) return
-    sound?.frame({ state, front: cards[0]?.id ?? null, refused: ticket !== null })
+    sound?.frame({ state, front: cardUp(front)?.id ?? null, refused: ticket !== null })
     seconds(Math.min(0.25, (now - last) / 1000))
     last = now
     requestAnimationFrame(tick)
   }
   requestAnimationFrame(tick)
   draw()
-  return { state: () => state, input, seconds, cards: () => cards.length, chat: () => chat.map((c) => c.id), park: () => behind.park(), island: () => island }
+  return { state: () => state, input, seconds, cards: () => front.queue.filter((q) => 'card' in q).length, chat: () => front.chat.map((c) => c.id), park: () => behind.park(), island: () => island }
 }
