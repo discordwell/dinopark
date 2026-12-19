@@ -190,7 +190,9 @@ describe('a tool the cash no longer pays for', () => {
 describe('money said where it moves', () => {
   it("names the party's money at its round's first build, what a bridge left of it, and none once a day has run", () => {
     const seen = new Set<number>()
-    for (const seed of [1, 4, 10]) {
+    // Seeds re-picked at the merge of 2026-12-19: with the advisor's section mend (core seventeen) the follower no
+    // longer meets round 4 after a bridge on seed 10; seed 9 meets round 3 after one, seed 4 misses after one.
+    for (const seed of [1, 4, 9]) {
       let f = flowStart(seed)
       for (let i = 0; i < 100_000; i++) {
         const n = followerMove(f)
