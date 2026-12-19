@@ -364,8 +364,15 @@ function publishCost(counted: { readonly calls: number; readonly triangles: numb
       if (o.matrixAutoUpdate && !(shown && o.visible)) unseen++
       for (const c of o.children) if (c.matrixWorldAutoUpdate) walk(c, shown && o.visible)
     }
-    walk(world, true)
-    return { calls: counted.calls, triangles: counted.triangles, meshes, objects, recomposed, unseen }
+    let top = world
+    while (top.parent) top = top.parent
+    walk(top, true)
+    const parts = top.children.map((c) => {
+      let n = 0
+      c.traverse(() => void n++)
+      return `${c.name || c.type}:${n}${c.visible ? '' : ' hidden'}`
+    })
+    return { calls: counted.calls, triangles: counted.triangles, meshes, objects, recomposed, unseen, parts }
   }
 }
 
