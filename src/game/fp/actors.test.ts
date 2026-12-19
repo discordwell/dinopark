@@ -10,7 +10,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { FALLEN, GIVE_WAY, GUARD_SCENE, HIT_READ, HURT_GAIT, NOTICE, RISE, WITNESS } from '../../core/data/look.ts'
+import { FALLEN, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, NOTICE, RISE, WITNESS } from '../../core/data/look.ts'
 import type { GuardScene } from '../../contract/view.ts'
 import { saveBeats, windUp } from '../../assets/looks/brochure/index.ts'
 import { SAVE } from '../../core/data/breach.ts'
@@ -260,6 +260,27 @@ describe('the night animals', () => {
     actors.begin({ ...view([]), entities: [painted, plain] }, 4)
     actors.placed(painted, a)
     expect(codes(a)).toBe(codes(b))
+  })
+
+  // Round fifteen, step 4 (lane/pack's second fight, docs/design/round-6/pack.md: a turned pair "keeps keepMetres from you ...
+  // and walks with you"): one walking or limping with its eyes on you keeps its head on you; one walking past does not.
+  it('keeps the head of a pack hunter walking or limping with its eyes on you on you, and leaves one not looking its own', () => {
+    const skullOff = (clip: EntityView['clip'], looking: boolean) => {
+      const actors = createActors()
+      // 16 m off to your front left, walking across your look (facing +X), 90 degrees off you.
+      const e = animal('actor:8', 'animal.velociraptor', -6, 15, Math.PI / 2, clip)
+      actors.begin(view(looking ? [{ key: 'actor:8', kind: 'look' }] : []), 20)
+      const a = place(actors, e)
+      a.root.updateMatrixWorld(true)
+      const skull = a.root.getObjectByName('skull')!
+      const d = skull.getWorldDirection(new Vector3())
+      const at = skull.getWorldPosition(new Vector3())
+      return Math.abs(Math.atan2(Math.sin(Math.atan2(d.x, d.z) - Math.atan2(-at.x, -at.z)), Math.cos(Math.atan2(d.x, d.z) - Math.atan2(-at.x, -at.z)))) * (180 / Math.PI)
+    }
+    for (const clip of ['walk', 'limp'] as const) {
+      expect(skullOff(clip, true), clip).toBeLessThan(90 - HOLD.headDegrees + 15)
+      expect(skullOff(clip, false), clip).toBeGreaterThan(60)
+    }
   })
 
   // Round fifteen, step 3 (round fourteen's frames: "From behind at 30 m in the dark, the hurt stegosaurus is a black blob ...

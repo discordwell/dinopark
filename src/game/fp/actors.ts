@@ -200,7 +200,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       turns.place(e, instance, you, now)
       mantleOver(e, instance, [...men, ...menBefore])
       rises.place(e, instance, now)
-      headOn(e, instance, you)
+      headOn(e, instance, you, looking.has(e.key))
       if (e.clip === 'death') {
         // A corpse keeps the ease of the moment it fell on you, so it does not slide off as you pass it
         // again (lane/actors round two); one first seen already lying stays where the rules lay it.
@@ -424,8 +424,11 @@ export function holding(e: EntityView, instance: AssetInstance, now: number): En
  * HOLD: a watching hunter keeps its head on you as its body shifts and turns under it (as far as `headDegrees` from the
  * body's line), its clip's own looking round kept at `searchShare` on top, so it looks off and comes back to you.
  */
-export function headOn(e: EntityView, instance: AssetInstance, you: { x: number; z: number }): void {
-  if (e.clip !== 'watch') return
+export function headOn(e: EntityView, instance: AssetInstance, you: { x: number; z: number }, looking = false): void {
+  // Round fifteen, step 4 (lane/pack's second fight: a turned pair follows you in view, walking with you): a pack hunter on
+  // the move whose eyes the view says are on you (its glints) keeps its head on you as it walks or limps.
+  const moving = looking && PACK.has(e.asset) && (e.clip === 'walk' || e.clip === 'limp' || e.clip === 'limpRun')
+  if (e.clip !== 'watch' && !moving) return
   const { root } = instance
   const head = root.getObjectByName('skull') ?? root.getObjectByName('head')
   if (!head?.parent) return
