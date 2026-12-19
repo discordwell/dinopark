@@ -31,7 +31,7 @@ import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
-import { fitsKept, lostLines, openFirst, ownerMoment, shownGain, shutOf, stationSpots, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
+import { fitsKept, lostLines, openFirst, ownerMoment, towerCard, shownGain, shutOf, stationSpots, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
 import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
@@ -96,6 +96,8 @@ export interface FbHandlers {
   stake(): void
   /** R136 (2): a broken pen mended now, for its price. */
   mend(id: number): void
+  /** R148: a pen's platform upgraded to a themed tower, or a tower to its second tier. */
+  tower(id: number): void
   closeCard(): void
 }
 
@@ -214,6 +216,8 @@ const CSS = `
 .fb-siren .pair button small{font-size:14px;font-variant-numeric:tabular-nums;color:#ed4034}
 .fb-card{padding:8px 10px;display:flex;flex-direction:column;gap:6px;width:200px}
 .fb-card .row{display:flex;align-items:center;gap:8px}
+.fb-card .row.tower{flex-wrap:wrap;gap:6px}
+.fb-card .row.tower .sees{font-size:12px;line-height:1.3;color:#45616a}
 .fb-card .ic{width:34px;height:34px;flex:none}
 .fb-card input{font:700 16px system-ui;width:100%;min-width:0;padding:3px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}
 .fb-card .stars{font-size:20px;letter-spacing:2px;color:#507883}
@@ -384,6 +388,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     }
     if (action === 'certify') on.certify(Number(data.id))
     if (action === 'mend') on.mend(Number(data.id))
+    if (action === 'tower') on.tower(Number(data.id))
     if (action === 'x') on.closeCard()
   })
   card.el.addEventListener('change', (e) => {
@@ -776,12 +781,18 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const focused = document.activeElement instanceof HTMLInputElement && card.el.contains(document.activeElement)
     const newlyNamed = m.naming === pen.id && naming !== pen.id
     if (sellSure !== null && sellSure !== pen.id) sellSure = null
-    const sure = `${pen.id}:${moveSure === pen.id}:${sellSure === pen.id}:${row?.days}:${row?.priceM}:${m.park.cashM}:${m.frame.need.kind}`
+    // R148: the platform's tower, what it sees, and the upgrade on offer (wanted where the advisor names it).
+    const tc = towerCard(m.park, pen.id)
+    const towerWanted = m.frame.need.kind === 'tower' && m.frame.need.pen === pen.id
+    const towerRow = tc.sees || tc.offer
+      ? `<div class="row tower">${tc.sees ? `<span class="sees">${esc(tc.sees)}</span>` : ''}${tc.offer ? `<button class="${towerWanted ? 'wanted' : ''}" data-action="tower" data-id="${pen.id}" ${tc.offer.affordable ? '' : 'disabled'}>${esc(tc.offer.label)} ${money(tc.offer.priceM)}</button>` : ''}</div>`
+      : ''
+    const sure = `${pen.id}:${moveSure === pen.id}:${sellSure === pen.id}:${row?.days}:${row?.priceM}:${m.park.cashM}:${m.frame.need.kind}:${towerRow}`
     const sell = `<div class="row"><button data-action="sell" data-id="${pen.id}" class="${sellSure === pen.id ? 'sure' : ''}" style="margin-left:auto">${esc(sellSure === pen.id ? BUTTON.sellSure : BUTTON.sell)} +${money(FB_SPECIES[pen.species].priceM * MOVE.sellShare)}</button></div>`
     if (!focused || newlyNamed || card.el.dataset.sure !== sure) {
       card.el.dataset.sure = sure
       card.set(`<div class="row">${glyph({ tool: 'pen', species: pen.species })}<input data-pen="${pen.id}" maxlength="8" value="${esc(pen.name)}" aria-label="Name" spellcheck="false"><button class="x ghost" data-action="x" aria-label="Close">&#10005;</button></div>` +
-        `<div class="row"><span class="stars" aria-label="${broken ? esc(BROKEN_LABEL) : `${stars} stars`}">${starRow}</span>${lack ? `<span title="${esc(LACK_FIRST[lack](pen.name))}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}${mend || moveButton(pen.id)}</div>${sell}`)
+        `<div class="row"><span class="stars" aria-label="${broken ? esc(BROKEN_LABEL) : `${stars} stars`}">${starRow}</span>${lack ? `<span title="${esc(LACK_FIRST[lack](pen.name))}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}${mend || moveButton(pen.id)}</div>${towerRow}${sell}`)
       if (newlyNamed) {
         // One click on the sign's name and the keys type over it (R111).
         const input = card.el.querySelector('input')

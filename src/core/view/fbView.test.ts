@@ -8,7 +8,7 @@ import { readPark, uncoveredPath } from '../frontback/rules.ts'
 import { LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE } from './fbWords.ts'
 import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, shownGain, shownPalette, shutOf, stationSpots } from './fbView.ts'
+import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, shownGain, shownPalette, shutOf, stationSpots, towerCard } from './fbView.ts'
 import { nextPart } from '../frontback/iceAge.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { referencePark } from '../testing/referenceParks.ts'
@@ -259,5 +259,34 @@ describe("the owner's tower line (R144, R148)", () => {
     const p = { ...park(), nearSpot: 1 }
     expect(ownerMoment(p, null)).not.toBe('tower')
     expect(ownerMoment(p, p)).not.toBe('tower')
+  })
+})
+
+describe('the themed tower on a pen’s card (R148)', () => {
+  // Core round eleven: the follower's seed 9 stands a tower in Series B.
+  const park = parkAtRound(9, 'follower', TOWER.round + 1)
+  const towers = readPark(park).towers
+  it('says what a tower sees, by its animals’ names and their mark in plain words', () => {
+    const t = towers.find((x) => x.tag !== null)!
+    const sees = towerCard(park, t.pen).sees!
+    for (const id of t.animals) expect(sees).toContain(park.pens.find((p) => p.id === id)!.name)
+    expect(sees).not.toMatch(/scene/i)
+  })
+  it('offers the upgrade exactly where the rules would take it, shut while the money is short', () => {
+    let offered = 0
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9]) for (const round of [TOWER.round, TOWER.round + 1, TOWER.round + 2]) {
+      const rich = { ...parkAtRound(seed, 'careful', round), cashM: 1000 }
+      for (const p of rich.pens) {
+        const offer = towerCard(rich, p.id).offer
+        if (offer) offered++
+        expect(offer !== null, p.name).toBe(act(rich, { type: 'tower', id: p.id }).ok)
+        if (offer) expect(towerCard({ ...rich, cashM: 0 }, p.id).offer?.affordable).toBe(false)
+      }
+    }
+    expect(offered).toBeGreaterThan(0)
+  })
+  it('says nothing of towers before their round', () => {
+    const early = parkAtRound(9, 'follower', TOWER.round - 1)
+    for (const p of early.pens) expect(towerCard(early, p.id)).toEqual({ sees: null, offer: null })
   })
 })

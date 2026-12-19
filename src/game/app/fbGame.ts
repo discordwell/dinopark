@@ -7,7 +7,7 @@ import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { ROUNDS } from '../../core/data/frontBack.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import type { Answer } from '../../core/frontback/day.ts'
-import { TURNS, type FbPark, type Turn } from '../../core/frontback/park.ts'
+import { TURNS, penEnds, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { placing } from '../../core/frontback/view.ts'
 import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import { flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, parkOpen, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
@@ -130,8 +130,10 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       if (!held) {
         // A click on a pen opens its card: its name (click to rename), stars, lack, and the move.
         const owner = flow.park.owner[cell] ?? -1
-        // A click on a pen or on one of the player's buildings opens its card.
-        inspecting = flow.park.pens.some((p) => p.id === owner) || flow.park.buildings.some((b) => b.id === owner && b.kind !== 'visitorCenter' && b.kind !== 'lab') ? owner : null
+        // A click on a pen or on one of the player's buildings opens its card; so does a click on a pen's viewing
+        // platform, outside its front (R148: the platform is what is upgraded to a tower).
+        const platformOf = flow.park.pens.find((p) => penEnds(p).front === cell)?.id
+        inspecting = flow.park.pens.some((p) => p.id === owner) || flow.park.buildings.some((b) => b.id === owner && b.kind !== 'visitorCenter' && b.kind !== 'lab') ? owner : platformOf ?? null
         naming = null
         return
       }
@@ -203,6 +205,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       naming = null
     },
     mend: (id) => void doAct({ type: 'mend', id }),
+    tower: (id) => void doAct({ type: 'tower', id }),
   })
 
   const phaseOf = (beat: Beat): FbPhase => {

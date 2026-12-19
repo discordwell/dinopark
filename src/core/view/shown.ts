@@ -21,7 +21,7 @@ import { iceAge, type Part } from '../frontback/view.ts'
 import { maxXOf } from '../frontback/park.ts'
 import { ARMOURY, ICE_AGE, MOVE } from '../data/frontBack.ts'
 import type { Flow } from './fbFlow.ts'
-import { FB_IDLE, fbFrame, fitsOf, fitsTurned, lostLines, ownerMoment, shownGain, tileTitle, type FbFrame, type Held } from './fbView.ts'
+import { FB_IDLE, fbFrame, fitsOf, fitsTurned, lostLines, ownerMoment, shownGain, tileTitle, towerCard, type FbFrame, type Held } from './fbView.ts'
 import {
   ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, GUESTS_A_DAY, HERD_NAME, ICE_AGE_LETTER, ICE_AGE_PART, LACK_FIRST, LACK_LABEL,
   LANDED_CARD, LANES_LAID, LAST_CARD, LAST_NIGHT, LETTER, LETTER_NOTE, MEND_BOWL, MEND_NOW, MEND_PATH, MET_LATE, MORNING_LINE, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, PART_NAME, PER_DAY, STAKE_NO_ROOM,
@@ -345,6 +345,10 @@ function card(sheet: Sheet, park: FbPark, frame: FbFrame, id: number): void {
       sheet.say('card:lack', LACK_LABEL[sign.lack])
       sheet.draw('card', `pennant.${sign.lack}`)
     }
+    // R148: the platform's tower row (fbScreen's towerRow).
+    const tc = towerCard(park, id)
+    sheet.say('card:tower.sees', tc.sees)
+    if (tc.offer) sheet.say('card:tower', `${tc.offer.label} ${money(tc.offer.priceM)}`)
     sheet.say('card:move', money(MOVE.priceM))
     sheet.draw('card', 'move')
     return
@@ -460,7 +464,7 @@ export function glimpse(f: Flow, eye: Eye, next: Action | null = null): { glimps
     if (showReach) sheet.draw('plan', 'reach.station')
     if (f.park.round >= SECTIONS.s14.round && ((frame.need.kind === 'section' && frame.need.section === 's14') || (next?.type === 'building' && next.kind === 'shelter'))) sheet.draw('plan', 'ring.shelter')
     // The card a click opens: a pen's or a station's, for the move, the armoury or the mend made from it.
-    if (next && (next.type === 'move' || next.type === 'certify' || next.type === 'mend')) card(sheet, f.park, frame, next.id)
+    if (next && (next.type === 'move' || next.type === 'certify' || next.type === 'mend' || next.type === 'tower')) card(sheet, f.park, frame, next.id)
     // The part in hand: the lit ground and the tickets, once a round for each part; then the hand at the click.
     let nowhere: string | null = null
     if (held && next) {

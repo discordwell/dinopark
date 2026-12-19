@@ -3,7 +3,7 @@
  * (src/core/frontback/view.ts) and worded from fbWords.ts. The screen computes no rule; it draws this.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS, STARS, type PartyId, type SectionId } from '../data/frontBack.ts'
+import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS, STARS, TOWER, type PartyId, type SectionId } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
 import { preview as previewOf, reading, type Preview } from '../frontback/hand.ts'
@@ -13,7 +13,7 @@ import { advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { STAR_ROUND, breachesOf, largePens, uncoveredPath } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
-import { LETTER, LOST_LINE, NEED_LINE, PART_NAME, animalName } from './fbWords.ts'
+import { BUTTON, LETTER, LOST_LINE, NEED_LINE, PART_NAME, TOWER_SEES, animalName } from './fbWords.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
@@ -284,7 +284,7 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
   const signs = gateSigns(park)
   const nameOf = (pen: number) => signs.find((s) => s.pen === pen)?.name ?? ''
   const round = ROUNDS[Math.min(park.round, ROUNDS.length - 1)]!
-  const needPen = a.need.kind === 'bowl' || a.need.kind === 'eye' || a.need.kind === 'path' || a.need.kind === 'mend' ? a.need.pen : null
+  const needPen = a.need.kind === 'bowl' || a.need.kind === 'eye' || a.need.kind === 'path' || a.need.kind === 'mend' || a.need.kind === 'tower' ? a.need.pen : null
   const click = a.click
   const heldPart = ui.held?.kind === 'part' ? ui.held.part : null
   const same = click && heldPart && (click.type === 'pen' ? heldPart.type === 'pen' && heldPart.species === click.species : click.type === 'building' && heldPart.type === 'building' && heldPart.kind === click.kind)
@@ -407,3 +407,28 @@ export function shownGain(park: FbPark, pr: Extract<Preview, { ok: true }>): num
  */
 export const openFirst = (park: FbPark, at: { readonly day: number; readonly staked: number } | null): boolean =>
   at !== null && at.day === park.day && at.staked === park.plots.length
+
+/** R148: what a pen's card says of its platform: what its tower sees, and the upgrade on offer with its price. */
+export interface TowerCard {
+  /** What its tower sees (TOWER_SEES); null for a plain platform. */
+  readonly sees: string | null
+  /** The upgrade the rules would take now (a tower, or its second tier), with its price; null when none would. */
+  readonly offer: { readonly label: string; readonly priceM: number; readonly affordable: boolean } | null
+}
+
+/** The tower row of pen `id`'s card, read from the core's towers and its preview of the upgrade (act 'tower'). */
+export function towerCard(park: FbPark, id: number): TowerCard {
+  const pen = penById(park, id)
+  if (!pen || park.round < TOWER.round) return { sees: null, offer: null }
+  const towers = reading(park).towers
+  const t = towers.find((x) => x.pen === id)
+  const name = (penId: number) => penById(park, penId)?.name ?? ''
+  const other = t?.shared ? towers.find((x) => x !== t && x.tag !== null && x.animals.filter((a) => t.animals.includes(a)).length >= TOWER.sharedAnimals) : undefined
+  const sees = t ? TOWER_SEES({ tag: t.tag, animals: t.animals.map(name), sharedWith: other ? name(other.pen) : null }) : null
+  const tier = pen.tower === 5 ? null : pen.tower === 3 ? 1 : 0
+  // Taken by the rules but for the money: offered, and shut until it can be paid.
+  const out = tier === null ? null : act(park, { type: 'tower', id })
+  const takes = out !== null && (out.ok || out.refusal.code === 'cash')
+  const offer = tier !== null && takes ? { label: tier === 0 ? BUTTON.tower : BUTTON.towerAgain, priceM: TOWER.priceM[tier], affordable: out!.ok } : null
+  return { sees, offer }
+}
