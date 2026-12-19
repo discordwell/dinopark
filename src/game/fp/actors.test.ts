@@ -10,9 +10,9 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { FALLEN, FAR_SHAPES, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, NOTICE, RISE, WITNESS } from '../../core/data/look.ts'
+import { FALLEN, FAR_SHAPES, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, NOTICE, RISE, TURNED_READ, WITNESS } from '../../core/data/look.ts'
 import type { GuardScene } from '../../contract/view.ts'
-import { saveBeats, windUp } from '../../assets/looks/brochure/index.ts'
+import { riseAdvance, saveBeats, windUp } from '../../assets/looks/brochure/index.ts'
 import { SAVE } from '../../core/data/breach.ts'
 import { guardSceneOf } from '../../core/guardScene.ts'
 import { memberId } from '../../core/ids.ts'
@@ -665,6 +665,79 @@ describe('the night animals', () => {
     expect(actors.pairs()).toHaveLength(1)
   })
 
+  // Lane/pack's cold read of its own frames (docs/design/round-6/pack-frames/wounded-008.png): "nothing says it was hurt rather
+  // than missed": the round's long white flash hid the stagger and the rules had it running from the next tick.
+  it('plays Astra\'s struck where a round wounded a pack hunter, flashed only at its start, then turns it out after the rules\' run', () => {
+    const actors = createActors()
+    const meshes = (a: AssetInstance) => { const out: Mesh[] = []; a.root.traverse((o) => (o as Mesh).isMesh && out.push(o as Mesh)); return out }
+    const flashed = (a: AssetInstance) => meshes(a).every((m) => ((m.material as Material as MeshBasicMaterial).color?.getHex?.() ?? -1) === HIT_READ.colour)
+    // 7 m ahead along -Z, it was coming at you; the rules turn it at once and it limps away (facing -Z).
+    const at = (z: number) => ({ ...animal('actor:4', 'animal.velociraptor', 0, z, Math.PI, 'limpRun'), clipTime: 0 })
+    const hurt = { 'actor:4': { phase: 'run' as const, seconds: 0, hurt: true } }
+    const H = TURNED_READ.hurt
+    const struck = 14 / 30
+    actors.begin({ ...view([]), entities: [at(-7)], struck: ['actor:4'], turned: hurt }, 0)
+    const first = place(actors, at(-7))
+    expect(flashed(first)).toBe(true)
+    expect(first.root.userData.woundSide).toBe(-1)
+    actors.begin({ ...view([]), entities: [at(-7.6)], turned: hurt }, H.flashSeconds + 0.02)
+    const recoiling = place(actors, at(-7.6))
+    expect(flashed(recoiling)).toBe(false)
+    // Where the round met it, on the heading it had (toward you, +Z), not where the rules have it running.
+    expect(recoiling.root.position.z).toBeCloseTo(-7)
+    expect(Math.abs(recoiling.root.rotation.y)).toBeLessThan(1e-6)
+    // Past its struck and its catch-up it is where the rules have it, going away, its wound on the same side.
+    actors.begin({ ...view([]), entities: [at(-11)], turned: hurt }, struck + H.catchSeconds + 0.01)
+    const going = place(actors, at(-11))
+    expect(going.root.position.z).toBeCloseTo(-11)
+    expect(Math.abs(Math.atan2(Math.sin(going.root.rotation.y - Math.PI), Math.cos(going.root.rotation.y - Math.PI)))).toBeLessThan(1e-6)
+    expect(going.root.userData.woundSide).toBe(-1)
+    // Whole again (a reload back past its wound), the rig is told so.
+    actors.begin({ ...view([]), entities: [at(-11)] }, 5)
+    expect(place(actors, { ...at(-11), clip: 'run' }).root.userData.woundSide).toBeUndefined()
+  })
+
+  // R162 and pack.md: a follower is seen to follow (its head on you, pacing with you); the riser steps into the open; the mate
+  // of one your round killed goes down to the body and calls before it comes (Astra's art/second-fight clips).
+  it('draws the second fight\'s turned pair in Astra\'s clips: pace and focus, the mate looking back, rise with its step, mourn', () => {
+    const actors = createActors()
+    const skullYaw = (a: AssetInstance) => {
+      const head = a.root.getObjectByName('skull')!
+      a.root.updateMatrixWorld(true)
+      return new Vector3(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new (a.root.quaternion.constructor as typeof import('three').Quaternion)())).setY(0).normalize()
+    }
+    // Walking across your look 16 m ahead: a follower paces, its focus on you; a stranger to the second fight walks.
+    const walker = (x: number) => ({ ...animal('actor:2', 'animal.velociraptor', x, -16, Math.PI / 2, 'walk'), clipTime: 0.3 })
+    const keep = { 'actor:2': { phase: 'keep' as const, seconds: 4, hurt: false } }
+    actors.begin({ ...view([]), entities: [walker(0)], turned: keep }, 1)
+    place(actors, walker(0))
+    actors.begin({ ...view([]), entities: [walker(0.3)], turned: keep }, 1.1)
+    const pacer = place(actors, walker(0.3))
+    expect(pacer.root.userData).toMatchObject({ packFocus: true, packSide: expect.any(Number) })
+    // Running from you (its body to -Z), the whole one looks back over its shoulder; the hurt one does not.
+    const runner = { ...animal('actor:6', 'animal.velociraptor', 0.5, -9, Math.PI, 'run'), clipTime: 0 }
+    actors.begin({ ...view([]), entities: [runner], turned: { 'actor:6': { phase: 'run', seconds: 1, hurt: false } } }, 4)
+    expect(skullYaw(place(actors, runner)).z).toBeGreaterThan(-0.5)
+    actors.begin({ ...view([]), entities: [runner], turned: { 'actor:6': { phase: 'run', seconds: 1, hurt: true } } }, 4.1)
+    expect(skullYaw(place(actors, runner)).z).toBeLessThan(-0.5)
+    // Rising 16 m off: Astra's rise, its long step toward you kept through the warning, and back to the rules' place coming in.
+    const riser = { ...animal('actor:8', 'animal.velociraptor', 0, -16, 0, 'warn'), clipTime: 1 }
+    const rising = (phase: 'rise' | 'in', seconds: number) => {
+      actors.begin({ ...view([]), entities: [riser], turned: { 'actor:8': { phase, seconds, hurt: false } } }, 5 + seconds)
+      return -place(actors, riser).root.position.z
+    }
+    expect(rising('rise', 0)).toBeCloseTo(16)
+    expect(rising('rise', 2)).toBeCloseTo(16 - riseAdvance('animal.velociraptor', 1))
+    expect(rising('in', TURNED_READ.rise.inSeconds + 0.01)).toBeCloseTo(16)
+    // Its mate dead 1.5 m to its right (+X as it faces you): it mourns facing you, its side toward the body.
+    const body = animal('actor:9', 'animal.velociraptor', -1.5, -16, 0, 'death')
+    actors.begin({ ...view([]), entities: [riser, body], turned: { 'actor:8': { phase: 'rise', seconds: 1, hurt: false, mourns: 'actor:9' } } }, 9)
+    const mourner = place(actors, riser)
+    expect(mourner.root.userData.packSide).toBe(-1)
+    expect(Math.abs(mourner.root.rotation.y)).toBeLessThan(1e-6)
+    expect(-mourner.root.position.z).toBeCloseTo(16)
+  })
+
   // Found playing (lane/actors, seed 2 careful, r8-p-c14): the tick a dilophosaurus' leap landed, the member
   // killed it and it was drawn standing dead 1.2 m from the eye, so the frame was the inside of its head.
   // R123: the scene holds about two seconds of the rules' clock: the leaper stays on him through the hold, and he goes down by its end.
@@ -688,12 +761,45 @@ describe('the night animals', () => {
     const during = offLine(1)
     const half = Math.atan2(assetSpec('animal.velociraptor').size[2] / 2, during.gap)
     expect(during.other).toBeGreaterThanOrEqual((GIVE_WAY.degrees * Math.PI) / 180 + half - 1e-6)
-    // At the gap it is drawn at without him (it has given ground from the eye), stepping to no other.
-    expect(during.gap).toBeCloseTo(none.gap)
+    // Round sixteen: it stands back along its line, to GIVE_WAY.standOffMetres but never past him (3.5 m here).
+    expect(during.gap).toBeCloseTo(3.5)
     // The one on him is the scene's (save.ts), leaping on the line from you to him: never stepped aside.
     expect(Math.abs(Math.atan2(during.on.x, -during.on.z))).toBeLessThan(0.05)
     // Back where the rules stand it once his scene is over.
     expect(offLine(WITNESS.holdUntilSeconds + WITNESS.outSeconds).other).toBeLessThan(0.1)
+  })
+
+  // Round fifteen's frames (.audit/r15/frames/save-sprawling-0/038.png, lane/actors): in sprawling's saveAhead a second
+  // dilophosaurus "stands in your face on the right for the whole scene", which reads as the next hit and not as a rescue.
+  it('stands any other animal of the scene back from you, out of the middle of your look, turned to the man, its eyes off you', () => {
+    const actors = createActors()
+    // You at the origin looking along -Z; he falls 9 m off, 20 degrees to your left; the other warns 1.5 m off, just right of the middle.
+    const man = animal('member:2', 'person.detail', -3.1, -8.5, 0, 'death')
+    const at = { x: 0.3, z: -1.47 }
+    const other = animal('actor:3', 'animal.dilophosaurus', at.x, at.z, Math.atan2(-at.x, -at.z), 'warn')
+    const on = animal('actor:7', 'animal.dilophosaurus', -3.4, -9.4, 0, 'attack')
+    const drawn = (seconds: number | null) => {
+      const v = { ...view([{ key: 'actor:3', kind: 'marked' }]), entities: [man, other, on], ...(seconds === null ? {} : { intercept: { member: 'member:2', by: 'actor:7', seconds } }) }
+      actors.begin(v, seconds ?? 0)
+      const a = place(actors, other)
+      const p = a.root.position
+      const toHim = Math.atan2(man.at.x - p.x, man.at.z - p.z)
+      return { gap: Math.hypot(p.x, p.z), right: Math.atan2(p.x, -p.z), offHim: Math.abs(Math.atan2(Math.sin(a.root.rotation.y - toHim), Math.cos(a.root.rotation.y - toHim))), eyes: actors.pairs().length }
+    }
+    // Drawn eased back from your eye (approachFace), short of where he stands back to.
+    const before = drawn(null)
+    expect(before.gap).toBeLessThan(GIVE_WAY.standOffMetres)
+    expect(before.eyes).toBe(1)
+    const during = drawn(1)
+    const half = Math.atan2(Math.max(...assetSpec('animal.dilophosaurus').size.filter((_, i) => i !== 1)) / 2, during.gap)
+    expect(during.gap).toBeCloseTo(GIVE_WAY.standOffMetres)
+    expect(during.right).toBeGreaterThanOrEqual((GIVE_WAY.middleDegrees * Math.PI) / 180 + half - 1e-6)
+    expect(during.offHim).toBeLessThan(0.05)
+    expect(during.eyes).toBe(0)
+    // Back where the rules stand it, eyes on you, once his scene is over.
+    const after = drawn(WITNESS.holdUntilSeconds + WITNESS.outSeconds)
+    expect(after.gap).toBeCloseTo(before.gap)
+    expect(after.eyes).toBe(1)
   })
 
   // 05 rule 3: "When a window closes, a man steps in, in view, and dies taking the raptor with him." He was found already

@@ -213,6 +213,50 @@ Use one `batchCopies` for still pieces and one for movers, each with a `shadowPa
 
 **Actors.** Use `stageStun` with `animal.velociraptor` only for the large threat. Ordinary pack saves keep `stageSave`. The extra track is `raptorStun`, separate from the four core keys in `stunTracks`. Copy its clearance [7.3, 3.4, 7, 0, 2.9] and final [right .63, ahead 5.84, yaw −1.45] to the simulation. Swap sides and negate yaw when mirrored. Use the same shot clock as the apex with `thrown` and `stunFall` for 3.15 s from −.50, shots at 0 and .80, collar contact at 1.36 and rest at 2.65. Fit `stunHold` (2.50 s) to the stun duration, then `stunRise` (3.80 s). Hand back at `hurtWalk` (1.053 s, .90 m/s) or `hurtRun` (.6006 s, 4.20 m/s). For mirrored triceratops use the helper's new throw and stain at 3.81 right, 7.96 ahead. This clears the rear sight inside the old swept box. The animal's own final mark is unchanged.
 
+### The second fight
+
+[Step through both passes](../../../look-second-fight.html) · [What I saw](brochure/second-fight/review.md) · [Staging example](../../../src/lookspage/second-fight/photo.ts) · [Pose checks](../../../src/assets/looks/brochure/second-fight.test.ts)
+
+For R162 behind `&fight=wound`, only on `animal.velociraptor` and `animal.dilophosaurus` acting in a pack. The kit supplies the poses and the eye treatment. The actors, look and sound lanes still have to select them. Keep the ordinary night, guard scenes, large raptor recovery, deaths and apex rise on their own clocks. New clip names are `mourn`, `struck` and `pace`. These two rigs also gain `rise`. No new asset keys.
+
+#### Actors and sound
+
+Use `animal.setPose(clip, elapsedSeconds)` at scale 1. Frames below count **from zero at 30 Hz**, so the final sample of a 14-frame interval is frame 14. All four leave the external root unchanged. Put the root at grade with +Z forward. The table gives the actor's travel. Keep the same `stance` and `lifeSeed` through handoff. The joins include those offsets, both feet, wrists, jaw and crown. Give these gestures their own clocks through `riseAndSettle`, `headOn` and `hitRead` so another blend or head turn cannot overwrite them.
+
+| Clip | Seconds, raptor / dilophosaurus | Playback and external travel | Beats and exit |
+|---|---|---|---|
+| `mourn` | 64/30 both (2.133) | Once, fixed point and heading. The rig steps in and pivots internally. | Nose down 9, lift 13, second touch 18. **Start the cry at 25** (.833 s). Hold the note through 53, lower into `warn(0)` at 64. |
+| `struck` | 14/30 both (.467) | Once, recoil over the feet. Keep the impact heading through the buckle. | **Round at 0**, full recoil 2, knee gives 7, head turned to wound 8, catch 12, `limpRun(0)` at 14. |
+| `rise` | .800 both | Once, advance .480 / .96816 m along +Z with `riseAdvance` below. | `watch(0)` at 0, gather 3, arms out 9, full height 10, long step lands **13**, follow foot down 21, `warn(0)` at 24. |
+| `pace` | 1.200 / 1.600 | Loop, translate along +Z at 1 m/s. A stride is 1.2 / 1.6 m. | Stop and restart with both feet down at **0 or 18 / 0 or 24** respectively. Hold the same phase or settle to `watch` for a longer wait. |
+
+Set these fields on `animal.root.userData` **before** posing. Clear them on reassignment, rollback or leaving this fight. The signs refer to the rig's local X axis. For world bearing θ, local +X is (cos θ, −sin θ) in XZ. Dot this with the vector from the animal to the point of interest to choose a side.
+
+* **A mate falls.** Use `packSide` (−1 or +1, default +1) toward the body. Face the root toward the player and choose a spot beside the fallen head. The low snout reaches local [side × 1.415, .532, .506] m on the raptor and [side × 2.218, .862, .991] on the longer animal. Place against the actual downed head after its throw. For the exact photographs, relative to the caller, `packSide = -1`, the fallen `death(0)` root is at XZ [−1.29, −.86], yaw .82 rad, or [−1.08, −1.05], yaw .287 rad respectively. Both are about 1.5 m away. The first touch needs a body on the ground. During the .9 s fall use the approach to reach the mark, starting the clip no earlier than .6 s into that fall. Keep the approach and pivot in view. Go directly from the warning pose into pursuit irrespective of ammunition.
+* **A round wounds.** Capture `woundSide` (−1 or +1, default −1 for recoil and limp) toward the shooter in the **pre-turn** frame on the nonfatal hit. Break a head-on tie with −1. Keep it on the same limb through `limpRun`, `limp`, `pace`, `watch` and `rise`. Omit it or use 0 for whole watchers. The short plant and hitch mirror with the wound. The same flag stains a few existing shoulder facets in the light and clears them on reset. Start once on the actual hit tick. Skip the generic stunned fraction, knock and look-back. Use at most the first .12 s of white flash (`HIT_READ.recoilFlashSeconds`) **over** the start of this clip. The longer hit flash would hide both the fold and the catch. Turn out after frame 10 toward the retreat path. Advance `limpRun` by ground metres / 5.25 or / 4.50 at scale 1, even when the rules set a different speed. A killing hit interrupts with ordinary death.
+* **A pair waits.** For a standing follower, face +Z toward the player, set `packFocus = true` and run `watch` on its individual clock. This keeps an ordinary head cock from counterfeiting a wound. A moving follower faces along its path. Set `packSide` toward the player and play `pace` by ground metres / (scale × 1 m/s), retaining phase. The chest leans in and the head holds on the player. On a stop freeze travel immediately, settle to the nearest plant over `GAIT.stillSeconds` (.1 s) and remember the plant for restart. Keep the blink clock running. For a rise from mid-stride or mid-watch, bring the heading and pose into `watch(0)` through the first three frames of the gather.
+* **Coming in.** The rise is the first .8 s of the existing three-second warning. Start the hiss at 0, then run `warn` with `elapsed - .8` from frame 24. Reserve room for the step. Position from the starting mark each tick using the kit's `riseAdvance(name, seconds): number` in metres along the initial facing, multiplied by uniform scale. This is cumulative through frame 20. Count it once and retain the end position through the warning. If the rules already supply the step, use their position. The long step is what frees the wrists from a rail as the tail sweeps sideways.
+* **Sound.** The kit exports `fightFrames` with `hit: 0`, `touches: [9, 18]`, `cry: 25`, `plant: 13`. Trigger a single positional cry on crossing 25 on the mate's clock, sustaining roughly .97 s. The brief hit sound belongs to the struck animal at 0. Key by actor and event tick, skip expired cues on restore and leave the following loop silent. No audio is baked into these assets.
+
+#### Look and eyes
+
+Pass `reads = true` to `farShapes().place` for these active poses and focused `watch`, with the animal's own coat. Keep the existing `NIGHT_BODY` darkening from 9 to 15 m and `FAR_SHAPES` for a root farther than 24 m in 3D. A root 24 m away across level ground is already across that boundary at eye height. At that range the shape can lose its crest colour.
+
+Import from the [kit](../../../src/assets/looks/brochure/index.ts). The hook is a **parameter on the existing point batch**. It survives the far material swap and preserves the projected height, separation and slope of the two posed `tile.pin` centres. Each point prints one warm pixel with a darker copper pixel under it. No lamp, glow, sign, texture or extra pass.
+
+```ts
+function watcherGaze(
+  name: 'animal.velociraptor' | 'animal.dilophosaurus',
+  root: THREE.Object3D,
+  eye: { x: number; y: number; z: number },
+  seconds: number,
+): Gaze | null
+```
+
+Use only on visible following animals in `watch` or `pace`. After placement and pose, pass the camera world position and continuous night seconds plus a stable per-key offset in [0, 5.3). Push the returned pair once into the existing `eyePairs` list if present. Suppress the ordinary pair for that actor even on a null return. The hook checks the skull's +Z against the camera within 70°, so a side-on body can still look at you. It closes both eyes for [3.20, 3.34) s every 5.3 s. Depth is checked per pin. On the rise return to the normal warning and approach eyes. Clear pairs each frame. Keep dead, stunned and feeding eyes out. A wounded watcher drops its breast and holds a .56 rad head tilt in the rig itself, so the cue travels with the head.
+
+**Measured cost.** Against `da426c94`, the shared rigs add **10,201 bytes of source, 3,238 compressed** across `motion.ts`, `runners.ts` and `second-fight.ts`. Adding `gaze.ts`, `index.ts` and the contract brings the runtime change to **11,776 bytes, 3,741 compressed**. For each figure concatenate in path order and subtract the prior size, using Python `gzip.compress` level 9 with mtime 0. No animation tracks, new mesh attributes or texture bytes. The cost check still measures 2,236 / 2,201 triangles for raptor and 2,288 / 2,253 for dilophosaurus (builder / breach), seven calls apiece and 936 / 1,064 extra day stencil triangles respectively. The eye batch takes two points per watcher in its existing draw.
+
 ### Animals that answer
 
 [Play and step the rigs](../../../look-answers.html) · [Review both passes](brochure/answers/review.md) · [Motion checks](../../../src/assets/looks/brochure/answers.test.ts) · [Paint and paper checks](../../../src/assets/looks/brochure/coats.test.ts)

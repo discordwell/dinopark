@@ -3,7 +3,7 @@
 // should show up a lot"; core's LevelAnimal.coat): each test park's painted animal as its night has it once its opening is over (the first-timer's), the
 // player stood `metres` from it with standing room and a clear line, facing it, everything else as the night left it. The
 // coat comes from the level (the view's `coats`), not from the staging. Writes painted-<park>-<metres>m.json for
-// tools/actors/scene-frames.ts.
+// tools/actors/scene-frames.ts, naming the animal and its coat in `_read` for tools/actors/coat-read.ts.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { raycast } from '../../src/core/geom/ray.ts'
@@ -66,7 +66,7 @@ for (const park of parks) {
       console.log(`${park}: ${key} (${coat}) has no clear place ${metres} m off`)
       continue
     }
-    const staged = { ...state, breach: { ...b, holding: null, map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null, knocked: false }, player: { ...b.player, at: eye, yaw: yawToward(eye, at), pitch: 0 } } }
+    const staged = { ...state, breach: { ...b, holding: null, map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null, knocked: false }, player: { ...b.player, at: eye, yaw: yawToward(eye, at), pitch: 0 } }, _read: { key, coat } }
     const file = join(out, `painted-${park}-${metres}m.json`)
     writeFileSync(file, JSON.stringify(staged))
     console.log(`${file}: ${key} painted ${coat} at ${at.x.toFixed(1)},${at.z.toFixed(1)}, you at ${eye.x.toFixed(1)},${eye.z.toFixed(1)}`)
