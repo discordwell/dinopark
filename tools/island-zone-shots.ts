@@ -70,13 +70,17 @@ await driveBuild(60 * 15, async (page, url) => {
   await shot('00a-crate-opening')
   await page.keyboard.press('Escape')
   await settle()
+  // The council's letter met at a month's end: the seal stamped with its line a moment, then the next letter (frame 8).
+  const letterNow = () => page.evaluate(() => document.querySelector('.il .letter')?.textContent ?? '')
   for (let m = 0; m < 6; m++) {
-    if (/^Tourist Board/.test(await page.evaluate(() => document.querySelector('.il .letter')?.textContent ?? ''))) break
-    await clockOn(page, ISLAND_LOOK.monthSeconds - 1)
-    await shot(`00b-month-${m}`)
-    await clockOn(page, 1)
+    if (/^Tourist Board/.test(await letterNow())) break
+    await clockOn(page, ISLAND_LOOK.monthSeconds - (await page.evaluate(() => window.__island!.inMonth())))
+    if (/Done/.test(await letterNow())) {
+      await shot('08-letter-met')
+      await clockOn(page, ISLAND_LOOK.metSeconds)
+      await shot('08b-next-letter')
+    }
   }
-  await clockOn(page, ISLAND_LOOK.metSeconds)
 
   // 1. The map: hovering wild land, then the two refusals.
   const pick = near[0]!
@@ -148,15 +152,12 @@ await driveBuild(60 * 15, async (page, url) => {
   await away()
   await shot('07c-far-signs')
 
-  // 8. The letter's date: months run until it is met or passed.
-  for (let m = 0; m < 10; m++) {
-    const before = await page.evaluate(() => document.querySelector('.il .letter')?.textContent ?? '')
-    await clockOn(page, ISLAND_LOOK.monthSeconds)
-    const after = await page.evaluate(() => document.querySelector('.il .letter')?.textContent ?? '')
-    if (after !== before && /Done|more months|Missed/.test(after)) {
-      await shot('08-the-letters-date')
-      await clockOn(page, ISLAND_LOOK.metSeconds)
-      await shot('08b-next-letter')
+  // 8. The Tourist Board's date: months run until it is met (the seal) or passed (the bridge's line).
+  for (let m = 0; m < 12; m++) {
+    await clockOn(page, ISLAND_LOOK.monthSeconds - (await page.evaluate(() => window.__island!.inMonth())))
+    const line = await page.evaluate(() => window.__island!.line() ?? '')
+    if (/Done/.test(await letterNow()) || /more months|Missed/.test(line)) {
+      await shot('08c-tourist-board-date')
       break
     }
   }

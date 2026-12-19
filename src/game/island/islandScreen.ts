@@ -82,8 +82,8 @@ const CSS = `
 .il{position:fixed;inset:0;pointer-events:none;color:#123849;font:15px/1.35 system-ui,sans-serif;z-index:3;--ink:#123849;--stock:#fff5d5;--gold:#ffb928}
 .il svg.zones{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .il svg.zones polygon{pointer-events:all;cursor:pointer;fill:transparent;stroke:none}
-.il svg.zones polygon.ours{fill:rgba(255,226,140,.2)}
-.il svg.zones polygon.ours.sel{fill:rgba(255,226,140,.1)}
+.il svg.zones polygon.ours{fill:rgba(255,214,102,.34)}
+.il svg.zones polygon.ours.sel{fill:rgba(255,214,102,.12)}
 .il .edges,.il .focus{position:absolute;inset:0;pointer-events:none}
 .il .edges>div,.il .focus>div{position:absolute}
 .il .edges svg,.il .focus svg{display:block;width:100%;height:100%;overflow:visible}
