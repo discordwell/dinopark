@@ -154,12 +154,17 @@ export const STRIKE_WARNING = {
  * and bites no sooner than `growlUnseenSeconds` after a growl given out of your view, `growlSeenSeconds` after one in it
  * (his side's starts). One bites at a time; after a bite lands no other animal starts in for `restSeconds` (the
  * coordinator's start). `walksIntoView`: true restores the rule before R182 (R139 read strictly with R154: no hit lands
- * unless its striker stood in your frame the last `STRIKE_WARNING.framedSeconds`; an unseen one comes round into it).
+ * unless its striker stood in your frame the last `STRIKE_WARNING.framedSeconds`; an unseen one comes round into it). Under
+ * this rule: no bite during what you cannot break off (AnimalTickInput.helpless); a growl from before the last bite is spent;
+ * of a pack one is the striker and the rest wait inside your frame's edge (FODDER.peek's place, always); an animal that does
+ * not see or hear you goes to where it last did (Actor.sensedAt).
  */
 export const ANIMAL_UNSEEN = {
-  walksIntoView: true,
+  walksIntoView: false,
   growlUnseenSeconds: 2,
   growlSeenSeconds: 1,
+  /** A growl holds this long past the seconds it asks; older (the bite held off, you in a refuge), the animal growls again before it bites. Mine. */
+  growlHoldsSeconds: 4,
   restSeconds: 3,
 } as const
 

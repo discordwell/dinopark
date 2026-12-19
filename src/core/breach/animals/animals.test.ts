@@ -11,7 +11,7 @@ import type { SpeciesId } from '../../../contract/park.ts'
 import type { Collider } from '../../geom/shapes.ts'
 import { lineOfSight } from '../../geom/ray.ts'
 import { levelColliders } from '../../../level/geometry.ts'
-import { FODDER, HEADLINE, LARGE, STRIKE_WARNING } from '../../data/animals.ts'
+import { ANIMAL_UNSEEN, FODDER, HEADLINE, LARGE, STRIKE_WARNING } from '../../data/animals.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { penId, relayId, tickOf, viewId } from '../../ids.ts'
 import { pending } from '../../../testing/pending.ts'
@@ -257,8 +257,8 @@ describe('large animals (r70, r71)', () => {
   it('r70, section 5: a sidestep beats the charge, and after it the animal rests until you have walked 15 cells', () => {
     const lvl = withAnimal('triceratops', 'loose')
     const p = at(penMiddle.x, penMiddle.z - 3 * m)
-    // R139: unseen, it winds up for its tell's time when that is the longer.
-    const windup = Math.max(LARGE.chargeWindupSeconds, STRIKE_WARNING.tellSeconds) * TICK_HZ + 1
+    // R139: unseen, it winds up for its tell's time when that is the longer; R182 (1), its growl's unseen seconds.
+    const windup = Math.max(LARGE.chargeWindupSeconds, ANIMAL_UNSEEN.growlUnseenSeconds) * TICK_HZ + 1
     const r = run(lvl, { actors: spawnActors(lvl), player: p }, 15 * TICK_HZ, (t) => (t > windup ? { player: at(p.at.x + 12, p.at.z) } : {}))
     expect(r.hits).toEqual([])
     expect(r.actors[0]?.mode).toBe('rest')

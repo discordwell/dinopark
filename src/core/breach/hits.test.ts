@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput, type HeadlineState } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { LARGE } from '../data/animals.ts'
+import { ANIMAL_UNSEEN, LARGE } from '../data/animals.ts'
 import { SAVE, SCENE_HOLD, YOU_HURT } from '../data/breach.ts'
 import { GUARD_SCENE } from '../data/look.ts'
 import { GUARD_SCENE_LONGEST, guardDown, guardSceneOf, guardSceneSeconds, saveDownAt, stunDownAt } from '../guardScene.ts'
@@ -139,10 +139,11 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
   it('Addendum 15\'s spell: the striker\'s pack lands nothing on you while it lasts', () => {
     const b = corridorBreachState(level)
     const at = { x: b.player.at.x + 1, z: b.player.at.z }
-    const leaping: Actor = { ...raptor(b), at, facing: Math.PI / 2, framed: { seconds: 1, at: b.tick } }
-    const input = { tick: b.tick, player: b.player, shotFrom: null, shotHit: null, noises: [], actors: [leaping], attention: [{ state: 'hostile' as const, seconds: 30, by: 'shot' as const, noticed: 0 }], headline: b.headline, walkedCells: 0, doorGrace: false, lit: false }
+    // R182 (1): it growled out of your view the seconds that asks before.
+    const leaping: Actor = { ...raptor(b), at, facing: Math.PI / 2, framed: { seconds: 1, at: tickOf(b.tick + 100) }, toldAt: tickOf(b.tick + 100 - ANIMAL_UNSEEN.growlUnseenSeconds * TICK_HZ) }
+    const input = { tick: tickOf(b.tick + 100), player: b.player, shotFrom: null, shotHit: null, noises: [], actors: [leaping], attention: [{ state: 'hostile' as const, seconds: 30, by: 'shot' as const, noticed: 0 }], headline: b.headline, walkedCells: 0, doorGrace: false, lit: false }
     expect(stepAnimals(level, input).hits).toHaveLength(1)
-    expect(stepAnimals(level, { ...input, spell: { by: actorId(5), pack: packId(0), until: tickOf(b.tick + 10) } }).hits).toEqual([])
+    expect(stepAnimals(level, { ...input, spell: { by: actorId(5), pack: packId(0), until: tickOf(b.tick + 110) } }).hits).toEqual([])
   })
 
   // Round twenty (actors' 14:38Z, their frames save-sprawling-0/038 and 046: a second dilophosaurus of the pack stood

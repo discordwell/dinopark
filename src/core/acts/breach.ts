@@ -14,7 +14,7 @@ import { bigOneHears, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { endingCard } from '../breach/ending.ts'
-import { followScene, landingNow, sceneOf, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
+import { followScene, landingNow, lastBiteOf, sceneOf, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
 import { doorOpen, holdSecondsOf, packsInEarshot, rackAt, rackInReach, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
 import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
@@ -163,6 +163,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(spellNow(b) === undefined ? {} : { spell: spellNow(b) }),
     cover: () => postsOf(act),
     ...sceneOf(b),
+    ...lastBiteOf(b),
+    // R182 (1), rule 7: what you cannot break off: the waking after a death, boarding.
+    ...(waking || b.boarding !== undefined ? { helpless: true } : {}),
   }, b.fight, preyOf(b))
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of noises) events.push({ kind: 'noise', noise })

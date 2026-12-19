@@ -53,7 +53,7 @@ export interface NightBites {
   readonly who: string
   readonly seed: number
   readonly bites: readonly Bite[]
-  /** Growls followed by no attack of that striker (its leap, swing, charge, strike or bite) within LOOK_BACK. */
+  /** Growls followed within LOOK_BACK by no attack of that striker (its leap, swing, charge, strike or bite), nor its death, nor the player in a refuge. */
   readonly emptyGrowls: number
   readonly growls: number
   /** Starts in during a rest: a growl, leap, windup, charge or roar from another animal within the rest after a bite. */
@@ -121,13 +121,15 @@ export function nightBites(start: BreachAct, place: string, who: BreachProfile, 
     sounds.set(key, xs)
   }
   const startsIn = (key: string, t: number): void => {
-    if (lastBite !== null && key !== lastBite.by && t - lastBite.t <= ANIMAL_UNSEEN.restSeconds + 1e-9 && t > lastBite.t) restBreaks++
+    if (lastBite !== null && key !== lastBite.by && t - lastBite.t < ANIMAL_UNSEEN.restSeconds - 1e-6 && t > lastBite.t) restBreaks++
   }
   const { final, ticks } = playNight(start, who, (k) => {
     if (k.before.act !== 'breach') return
     const b = k.before.breach
     const t = k.tick / TICK_HZ
     const at = strikersIn(b)
+    // In a refuge, every growl before is answered: the player broke it off.
+    if (b.player.inside !== null || b.player.underground !== null) for (const p of pending) attacks.set(p.key, Math.max(attacks.get(p.key) ?? -1, t))
     if (b.opening === null) {
       for (const [key, where] of at) {
         const xs = frames.get(key) ?? []
@@ -170,6 +172,8 @@ export function nightBites(start: BreachAct, place: string, who: BreachProfile, 
         startsIn(key, t)
       }
       if (e.kind === 'attention' && e.state !== 'ignoring') heard(keyOf(e.actor as number), t)
+      // Killed, it answers its growl as an attack would: the player stopped it.
+      if (e.kind === 'actorDown') attacks.set(keyOf(e.actor as number), t)
       const attack = attackOf(e)
       if (attack !== null) {
         attacks.set(attack, t)
@@ -189,7 +193,7 @@ export function nightBites(start: BreachAct, place: string, who: BreachProfile, 
       const fr = frames.get(bite.by) ?? []
       const lastSecond = fr.filter((f) => t - f.t <= 1 + 1e-9)
       const before = fr.filter((f) => t - f.t > 1 + 1e-9)
-      const inRest = lastBite !== null && lastBite.by !== bite.by && t - lastBite.t <= ANIMAL_UNSEEN.restSeconds + 1e-9 ? Math.round((t - lastBite.t) * 100) / 100 : null
+      const inRest = lastBite !== null && lastBite.by !== bite.by && t - lastBite.t < ANIMAL_UNSEEN.restSeconds - 1e-6 ? Math.round((t - lastBite.t) * 100) / 100 : null
       bites.push({
         kind: bite.kind,
         by: bite.by,

@@ -283,6 +283,14 @@ export function shielded(b: Pick<BreachState, 'hits' | 'tick'>): boolean {
   return last !== undefined && b.tick - last.tick < ticks(GUARD_SCENE_LONGEST)
 }
 
+/** R182 (1), rule 7: the tick the last bite landed (your hurt, or a hit on a man or on you), for AnimalTickInput.lastBite. */
+export function lastBiteOf(b: Pick<BreachState, 'hurt' | 'hits'>): { readonly lastBite?: BreachState['tick'] } {
+  const hit = b.hits.at(-1)?.tick
+  const hurt = b.hurt?.at
+  const last = hit === undefined ? hurt : hurt === undefined ? hit : hurt > hit ? hurt : hit
+  return last === undefined ? {} : { lastBite: last }
+}
+
 /**
  * Round twenty (actors' 14:38Z): while a man's scene plays (`shielded`), where he is and the striker's pack, for the
  * animals to give way (AnimalTickInput.scene).
