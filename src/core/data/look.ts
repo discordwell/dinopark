@@ -612,6 +612,16 @@ export const HELD_LIGHT = { lamps: 4 } as const
 export const JOB_LIGHT = { height: 12, pixels: 12, hz: 1, next: [0.5, 1], todo: 0.38, done: 0.4, farFormMetres: 1.5 } as const
 
 /**
+ * Look round twenty-four (stranger S: "Mending takes 60 to 140 s, silently"; the brief: "a station that mends shows it at
+ * the station"): while you are hurt, each lit station (05 rule 3: hurt mends in a lit station at once) carries over its
+ * doorway, `above` metres over its roof, the first-aid sign: a `white` cross `cross` print pixels across, its arms `arm`
+ * thick, on a `green` plate `pixels` square, drawn as the jobs' lights are (over the print, hidden only by what stands in
+ * front of its middle), pulsing between `value` of full at `hz`. Green and white, as first aid is the world over, so it
+ * is not the danger's red nor the jobs' teal.
+ */
+export const MEND_SIGN = { above: 0.8, pixels: 11, cross: 7, arm: 3, green: '#16a34a', white: '#f4fff6', hz: 0.75, value: [0.6, 1] } as const
+
+/**
  * R119 (2026-12-18, the coordinator's ruling for the owner): through the red beat, and only then, one line of
  * at most six words naming where you wake; the same for the tunnel's catch. The map does not number the
  * stations, so a station is "the station".

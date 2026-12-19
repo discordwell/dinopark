@@ -11,10 +11,10 @@
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { wayOutLamp, wayOutPicture } from '../../assets/looks/brochure/wayout.ts'
-import type { JobLight } from '../../contract/view.ts'
+import type { JobLight, Vec3 } from '../../contract/view.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
 import { rifleRound } from '../../assets/looks/brochure/brass.ts'
-import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, JOB_LIGHT, LEAD_GROWS, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, WAY_OUT_SIGN } from '../../core/data/look.ts'
+import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, JOB_LIGHT, MEND_SIGN, LEAD_GROWS, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, WAY_OUT_SIGN } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -55,7 +55,7 @@ export interface Marks {
     lights: readonly Tagged[],
     camera: T.Camera,
     seconds: number,
-    more?: { readonly handLamps?: readonly HandLamp[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly lead?: Lead | null; readonly jobLights?: readonly JobLight[] },
+    more?: { readonly handLamps?: readonly HandLamp[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly lead?: Lead | null; readonly jobLights?: readonly JobLight[]; readonly mends?: readonly Vec3[] },
   ): void
   /** Round eleven: how many marks the last `set` drew in the frame, by what they are (the lead's chevron as 'chevron'), for the look tools. */
   counted(): Readonly<Record<string, number>>
@@ -170,7 +170,7 @@ export function createMarks(print: NightPrint): Marks {
   const inFrame = (left: number, bottom: number, width: number, height: number) => left + width > 0 && bottom + height > 0 && left < print.viewport.x && bottom < print.viewport.y
   return {
     counted: () => counts,
-    set(lights, camera, seconds, { handLamps = [], reflectors = [], doorLamps = [], lead = null, jobLights = [] } = {}) {
+    set(lights, camera, seconds, { handLamps = [], reflectors = [], doorLamps = [], lead = null, jobLights = [], mends = [] } = {}) {
       camera.updateMatrixWorld()
       const { x: w, y: h } = print.viewport
       counts = {}
@@ -219,22 +219,28 @@ export function createMarks(print: NightPrint): Marks {
         if (drawn) count(typeof kind === 'string' ? kind : 'reflector' in kind ? 'reflector' : 'deck' in kind ? 'deck' : 'on' in kind ? 'doorLamp' : 'handLamp')
       }
       // Look round twenty-four (R157 (1)): the jobs' lights, each whole or not at all by the scene's depth at its middle.
+      const picture = (at: Vec3, value: number, pic: Picture): boolean => {
+        view.set(at.x, at.y, at.z).applyMatrix4(camera.matrixWorldInverse)
+        if (view.z >= 0) return false
+        projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
+        if (Math.abs(projected.x) > 1.3 || Math.abs(projected.y) > 1.3) return false
+        const u = (projected.x + 1) / 2
+        const v = (projected.y + 1) / 2
+        const left = Math.round(u * w - pic.width / 2)
+        const top = Math.round(v * h + pic.height / 2)
+        if (!inFrame(left, top - pic.height, pic.width, pic.height)) return false
+        for (const p of pic.pixels) lit.rect(left + p.x, top - p.y - p.h, p.w, p.h, [value * p.c[0], value * p.c[1], value * p.c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 2])
+        return true
+      }
       for (const light of jobLights) {
         const value = jobLightValue(light.state, seconds)
         if (value <= 0) continue
-        view.set(light.at.x, JOB_LIGHT.height, light.at.z).applyMatrix4(camera.matrixWorldInverse)
-        if (view.z >= 0) continue
-        projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
-        if (Math.abs(projected.x) > 1.3 || Math.abs(projected.y) > 1.3) continue
-        const u = (projected.x + 1) / 2
-        const v = (projected.y + 1) / 2
-        const picture = light.state === 'done' ? JOB_LAMP.done : JOB_LAMP.todo
-        const left = Math.round(u * w - picture.width / 2)
-        const top = Math.round(v * h + picture.height / 2)
-        if (!inFrame(left, top - picture.height, picture.width, picture.height)) continue
-        for (const p of picture.pixels) lit.rect(left + p.x, top - p.y - p.h, p.w, p.h, [value * p.c[0], value * p.c[1], value * p.c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 2])
-        count(`job:${light.state}`)
+        if (picture({ x: light.at.x, y: JOB_LIGHT.height, z: light.at.z }, value, light.state === 'done' ? JOB_LAMP.done : JOB_LAMP.todo)) count(`job:${light.state}`)
       }
+      // Look round twenty-four (MEND_SIGN): hurt, the lit stations' first-aid signs, drawn as the jobs' lights are.
+      const [low, high] = MEND_SIGN.value
+      const mendValue = low + (high - low) * (0.5 + 0.5 * Math.cos(2 * Math.PI * MEND_SIGN.hz * seconds))
+      for (const at of mends) if (picture(at, mendValue, MEND_PICTURE)) count('mend')
       if (lead) {
         const mark = leadMark(lead, camera as T.PerspectiveCamera, seconds, w, h)
         if (mark) {
@@ -474,6 +480,23 @@ export const JOB_LAMP: { readonly todo: Picture; readonly done: Picture } = (() 
     return { pixels, width: n, height: n }
   }
   return { todo: of(false), done: of(true) }
+})()
+
+/** Look round twenty-four (MEND_SIGN): the first-aid sign, a white cross on a green plate, in print pixels from its top left. */
+export const MEND_PICTURE: Picture = (() => {
+  const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]
+  const { pixels: n, cross, arm } = MEND_SIGN
+  const [green, white] = [rgb(MEND_SIGN.green), rgb(MEND_SIGN.white)]
+  const [from, mid] = [(n - cross) / 2, (n - arm) / 2]
+  return {
+    pixels: [
+      { x: 0, y: 0, w: n, h: n, c: green },
+      { x: from, y: mid, w: cross, h: arm, c: white },
+      { x: mid, y: from, w: arm, h: cross, c: white },
+    ],
+    width: n,
+    height: n,
+  }
 })()
 
 /** An svg path of M, H, V, L and Z (absolute) as its closed polygons. */

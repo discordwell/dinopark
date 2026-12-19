@@ -421,6 +421,11 @@ export interface FirstPersonView {
    * within the print's far plane. While one stands in the frame the arrow stands down (src/game/scene/marks.ts).
    */
   readonly litAhead?: readonly Vec3[]
+  /**
+   * Look round twenty-four (stranger S: mending was silent and nowhere): while you are hurt, where each lit station's
+   * first-aid sign stands over its doorway (world metres); a lit station mends you at once (05 rule 3). Absent when well.
+   */
+  readonly mends?: readonly Vec3[]
 }
 
 /** Look round twenty-four (R157 (1)): one job's light (FirstPersonView.jobLights). */

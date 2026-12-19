@@ -15,7 +15,7 @@ import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { WAY_LAMPS, JOB_LIGHT, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WAY, WITNESS, GROUND_BREAK } from '../data/look.ts'
+import { WAY_LAMPS, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WAY, WITNESS, GROUND_BREAK } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -1527,12 +1527,15 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // any, and shut with its red stop-lamp once emptied, so an emptied rack reads as one from the walk (it stood
   // open only within reach, shut alike full or empty from further off), and it faces the way the station does (it
   // faced the station's own side wall, half a metre off, so its front was never seen).
+  const mends: Vec3[] = []
   for (const st of level.stations) {
     const c = centreOf(st.cell, m)
     const lit = stationLit(level, b, st.cell)
-    const [w, , l] = assetSpec('station.security').size
+    const [w, tall, l] = assetSpec('station.security').size
     // The doorway: the front's left bay (station.security faces +z; its door hangs at x -2.64 to -1.16).
     const door = { x: c.x - w / 4, z: c.z + l / 2 }
+    // Look round twenty-four (MEND_SIGN): hurt, a lit station's first-aid sign over its doorway.
+    if (lit && hurtOf(b).hurt !== undefined) mends.push(v3(door.x, tall + MEND_SIGN.above, door.z))
     const atDoor = b.player.inside === st.cell || Math.hypot(door.x - b.player.at.x, door.z - b.player.at.z) <= STATION_ROOM.openMetres
     entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell), atDoor)))
     if (!lit) continue
@@ -1589,6 +1592,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     }),
     keycaps: keycapsOf(act),
     ...(errands.length > 0 ? { jobLights: jobLightsOf(act), litAhead: litAheadOf(level, eye, lamps, jobLightsOf(act)) } : {}),
+    ...(mends.length > 0 ? { mends } : {}),
     ...(intercept === null ? {} : { intercept }),
     ...(save === undefined ? {} : { guardSave: save }),
     ...hurt,

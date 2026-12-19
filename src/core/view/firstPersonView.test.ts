@@ -15,7 +15,7 @@ import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { HELD_05 } from '../data/held.ts'
 import { HUNTER_SIGHT, LARGE, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
-import { BRASS, BREACH_HUD, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
+import { BRASS, BREACH_HUD, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, MEND_SIGN, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -107,6 +107,18 @@ describe('the breach HUD', () => {
     const held = (v: ReturnType<typeof breachView>) => v.entities.filter((e) => e.key === 'held:hands' || e.key === 'held:rifle')
     expect(held(breachView(withBreach({ ...hurt, armed: true }), [])).map((e) => e.variant)).toEqual([HURT_HELD.variant, HURT_HELD.variant])
     expect(held(breachView(withBreach({ armed: true }), [])).every((e) => e.variant !== HURT_HELD.variant)).toBe(true)
+  })
+
+  // Look round twenty-four (stranger S: "Mending takes 60 to 140 s, silently"; a lit station mends you at once): hurt, a
+  // lit station shows the first-aid sign over its doorway; well, none.
+  test('05 rule 3: hurt, each lit station carries its first-aid sign over its doorway; well, none', () => {
+    const tick = act.breach.tick
+    const hurt = { hurt: { at: tick - 3 * TICK_HZ, by: 0 } } as unknown as Partial<BreachAct['breach']>
+    const on = { relaysOn: level.relays.map(() => true) }
+    const [w, tall, l] = assetSpec('station.security').size
+    const station = cellCentreWorld(level.stations[0]!.cell, level.cellWorldMetres)
+    expect(breachView(withBreach({ ...hurt, ...on }), []).mends).toEqual([{ x: station.x - w / 4, y: tall + MEND_SIGN.above, z: station.z + l / 2 }])
+    expect(breachView(withBreach(on), []).mends).toBeUndefined()
   })
   test('05 rule 3: a man the cut cut off waits in the row while he waits at his station, and is with you once he joins', () => {
     const station = act.level.stations[0]!.cell
