@@ -1,400 +1,480 @@
 # The island, seat E: subtraction
 
-Round 5, 2026-12-19. Seat E's brief was to start from subtraction. The owner on the first builder:
-"it does just feel like a pile of stuff", and "There's way too much text." This design keeps
-every item of his island passage in some form and gives most of them no rule of their own.
-`sim.mjs` in this folder plays it (`node sim.mjs`). Numbers carry a label: **measured** (the
-research's parks and strangers), **research** (round-5 research/known.md), or **guess**.
+Round 5, 2026-12-19, amended the same day to the owner's corrections to 06. Seat E starts from subtraction.
+The owner on the first builder: "it does just feel like a pile of stuff", and "There's way too much text."
+This design keeps every item of his island passage and gives most of them no rule of their own. `sim.mjs`
+here plays it (`node sim.mjs`, under a second). Numbers are **measured** (the research's parks and
+strangers), **research** (round-5 research, research/night), **sim** (this folder) or **guess**.
+
+**What the corrections changed, and what they did not.** The night runs over the whole island: from the
+control room by the wrecked plane, out to 3 of the 5 plots the day spent most time on, and back (sections
+13, 14). The island has no Act. Each plot has a 0-10 security number instead, and guests pay in full at 3
+to 7 (section 12). Rides on the big ones need a stable. Shelters and escapes are two of the four pieces the
+number buys. The lease includes the plot beside the plane, since the player chooses when to move and may
+land poor. A hit turns its pack, bettered by R19. Untouched: the idea, the herd, the keep number, the four
+settings and their pay, the map, the hunter, the asks' shape, the Ice Age and its hidden N.
 
 ## 1. The idea
 
-Every plot of the island is one herd and one switch: the player buys cheap land far from town,
-puts plant-eaters on it first, picks who comes (locked down, vehicle tours, free to roam, free
-to hunt), and holds the raptors with one keep number, until the Ice Age plot calls the night onto
-the island's west tip.
+Every plot of the island is one herd, one switch and one security number. The player buys cheap land far
+from town, puts plant-eaters on it first, picks who comes, holds the raptors with one keep number and keeps
+guests between 3 and 7. Then the Ice Age plot calls a night, and they walk back through the plots they
+tended most to mend the plane.
 
 ## 2. His list, cut to size
 
 | His item | What it is here | Kind |
 |---|---|---|
-| "resorts", "hospitality facilities" | A plot set to anything but Locked down builds its resort by itself ($6M) | picture and a price |
-| "an airstrip" | One, given, at the west tip. At night it is the way out | picture |
+| "resorts", "hospitality facilities" | A plot set to anything but Locked down builds its resort ($6M) | picture, price |
+| "an airstrip" | One, at the west tip, the control room beside it; at night wrecked, the way out | picture; goal |
 | "dino safari" | Vehicle tours: pays for every raptor the jeeps see | rule |
 | "huntable zones" | Free to hunt: hunters take what is over the keep, as trophies | rule |
-| "serve dinosaur in your restaurants" | The kitchen serves what is over the keep on a tours or roam plot | part of the keep rule; one line |
-| "a small zoo that's themed to go with the area" | Waits | none |
-| tame and ride (his "The guard who saves you") | The big ones in a Free to roam plot wear saddles and pay for rides | picture and a price; one line |
-| "a big game hunter dude" with a quest | Comes in month 4 if no plot has offered tours; three heads | rule; his line and two more |
-| breeding, the crash, "seed the prey animals first" | The herd | rule; four lines |
-| "introduce certain plants" | One Plant button on a plot: $3M, feeds ten more | rule; one line |
-| the town, buying people out, the cheevo | Prices by houses; the town's own plots cost $92M each | rule (a price) |
-| "can toggle individual dinos on/off" | In a Free to hunt plot, each big animal's tag turns hunting of it on or off | picture and one click |
-| "a grid system", "a few different types of terrain" | 22 plots for sale on an 8 by 4 grid; grass, forest, scrub | rule |
+| "serve dinosaur in your restaurants" | The kitchen serves what is over the keep on tours and roam plots | the keep |
+| "a dinosaur stable" | A Stable button on a plot holding big ones: $5M, and they pay rides | price; a line |
+| "a big game hunter dude" | Month 4 if no plot has offered tours; three heads | rule; 3 lines |
+| breeding, the crash, prey first | The herd | rule; 4 lines |
+| "introduce certain plants" | One Plant button: $3M, feeds ten more | rule; a line |
+| the town, buying out, the cheevo | Prices by houses; a town plot costs $92M | a price |
+| "can toggle individual dinos on/off" | A big animal's tag in a Free to hunt plot | one click |
+| "a grid system", terrain types | 22 plots of wild land on 8 by 4; grass, forest, scrub | rule |
+| "a 0-10 Security Rating for each zone" | A number on each plot's sign; full pay at 3 to 7 | rule; a line |
+| "guest Escapes and shelters" | Two of the four pieces the number's "+" buys | price, picture |
+| "Night plays out all over the island" | Sections 13 and 14 | the night |
 
-**Left out, and what it cost.** The small themed zoo waits: the zoo's pens, paths and towers are
-not used again, and the island earns only from herds. Rivals as text and egg prices that rise by
-the calendar are gone: nothing on screen changes. The Act keeps one section of five: the
-tyrannosaur's fence rule, armouries and the staff shelter leave the game. The sign shows two
-counts where 06 had three: plants are the ground's colour. Plant species become one button. The
-big ones do not breed: only gallimimus and raptors make herds. The plot's switch lays its resort,
-so the island has no layout puzzle; only security stations are placed by hand (section 11).
+**Left out, and what it cost.** His "small zoo that's themed" waits, so pens and towers are not used again.
+Rivals as text and calendar egg prices go: nothing on screen changes. No Act on the island: its armouries
+and station rule stay at the zoo. The sign shows two counts where 06 had three; plant species are one
+button. The big ones do not breed. The switch lays the resort: no layout puzzle. No vehicle at night.
 
 ## 3. The island's first hour
 
-**On screen at arrival.** The island from above, bright. The plane on the airstrip at the west
-tip, and beside it the zoo's animals in crates: gallimimus, the big ones, the raptors. Faint plot
-lines over wild grass, dark forest and pale scrub. The town far to the east, houses thickening
-toward it. The control room at the tip's east edge, as the zoo's. Top line, as the zoo's:
-"The investors want $14M a month by month 4. This month $0M of $14M." Cash, the month, the
-threat meter as it always read.
+**On screen at arrival.** The island from above, bright. The plane at the west tip, the control room beside
+it, the zoo's animals in crates by it, each with its zoo name. Beside the plane one plot with posts round it,
+already ours. Faint plot lines over grass, forest and scrub; the town far east. Top line, as the zoo's: "The
+investors want $14M a month by month 4. This month $0M of $14M." Cash, month and threat meter as always.
 
-The assistant says his line as he wrote it (39 words, **his**): "now that you have a remote
-space, you can expand to the dinosaur megazoo of your dreams--unfortuantely, it simply isn't
-going to draw in the same crowd. So you're going to need to go upscale. And that means...
-resorts."
+The assistant says his line as he wrote it (39 words, **his**): "now that you have a remote space, you can
+expand to the dinosaur megazoo of your dreams--unfortuantely, it simply isn't going to draw in the same
+crowd. So you're going to need to go upscale. And that means... resorts."
 
-**The first hand action.** The pointer over a plot shows "$2M · Grass". A click buys it.
+**The first hand action.** Picking up the gallimimus crate (*plot1*) and dropping it on the plot.
 
-**Then one new thing at a time** (minutes from landing are the simulated first-timer's, seed 1;
-italic names are section 4's lines):
+**Then one new thing at a time** (minutes from landing; the simulated first-timer on seed 5, who leaves the
+zoo at once and lands with $50M; italic names are section 4's lines):
 
-1. Minute 0. Buys the plot by the airstrip. *plot1.* Drags the gallimimus crate on, then the big
-   ones. *roam.* Turns the plot's switch to Free to roam: the resort appears, saddles on the big
-   ones. The month runs (about 12 s): $6.5M taken.
-2. Minute 7. Buys the next plot for the raptors, gallimimus on it. *more* follows when cash
-   allows a third.
-3. Minute 9. A month later, drags the raptors on. *safari.* Turns it to Vehicle tours. At the
-   month's end the sign's gallimimus arrow turns red. *keep.* The player sets the keep number.
-4. Minutes 12 to 32 (months 4 to 8). Ask 1 was met in month 3 ($17.6M). The Ministry's ask
-   opens with *act*; the player places a security station. A red arrow under a set keep brings
-   *lower*. A full herd brings *plant*. The first forest plot brings *forest*.
-5. Minute 38 (month 11). The underwriters' ask opens, and with it *ice*. The player marks out
-   parts. One click is the cut: minute 56 on seed 1, two months after the median first-timer's,
-   because ask 2 took the bridge.
+1. Minutes 5 to 11, month 1. Gallimimus on the plot, then the big ones: *roam*. Sets it Free to roam: the
+   resort rises. The Stable button lights on the sign: builds it. The month runs.
+2. Minute 11, month 2. Hovers a wild plot: "$2M · Grass". Buys it, gallimimus on it: *more*.
+3. Minute 16, month 3. Drags the raptors on: *safari*. Sets Vehicle tours. The gallimimus arrow turns red at
+   the month's end: *keep*.
+4. Minute 18, month 4. Buys a third plot. The raptor plot's sign shows "Security 0" in red: *safe*. Ask 1
+   is missed: the zoo's *bridge*. Month 5: raptors on the third plot, tours again, and four "+" clicks (a
+   shelter there; a shelter, an escape and a station on the first raptor plot) bring both to 3 or more.
+   $21.8M taken: ask 1 met in the bridge. The month ends with *plant*.
+5. Minutes 27 to 56, months 6 to 11. A plot a month: *forest*, *lower*, *crash*. Ask 2 met in month 10.
+   Month 11: ask 3 opens with *ice*. The third part staked is the cut, at minute 57.
 
-**Who asks what number by when** (all **guess**, tuned in section 19):
+**Who asks what number by when** (all **guess**, tuned in section 22):
 
 | Ask | Party | Number | Opens | What comes with it |
 |---|---|---|---|---|
 | 1 | The investors | $14M a month | month 1, four months | nothing new |
-| 2 | The Ministry | $30M a month | when ask 1 closes | the Act's one section (R12) |
+| 2 | The investors | $24M a month | when ask 1 closes | nothing new |
 | 3 | The underwriters | $45M a month | when ask 2 closes | the Ice Age plot (R11) |
 
 A miss gives the zoo's bridge: two more months and a $10M loan, and the next ask opens later.
 
 ## 4. Every line the assistant says
 
-Each is said once, at the moment named, in a chat line the player can ignore. The longest new line
-is 21 words, his own; his tower line (about 60) stays the ceiling.
+Each is said once, in a chat line the player can ignore. A line that answers an act comes at once. A line
+that answers the month comes at its end, one a month, the rest waiting their turn. His tower line (about
+60 words) is the ceiling.
 
 | Id | Moment | Line | Words |
 |---|---|---|---|
-| plot1 | the first plot bought | "This one's ours. Plant-eaters first: raptors need something to eat." | 10 |
-| roam | the zoo's big ones placed | "Folks would pay to ride the big ones. Let them roam; raptors get their own plot." | 16 |
+| plot1 | the first crate picked up | "This one's ours. Plant-eaters first: raptors need something to eat." | 10 |
+| roam | the zoo's big ones placed | "Folks would pay to ride the big ones. Build a stable, let them roam; raptors get their own plot." | 19 |
 | more | cash covers a plot and $10M | "We can afford more land. It's cheap out here; nearer town, people live on it." | 15 |
 | safari | the first raptors placed | "Rich folks pay most to watch raptors from a jeep." | 10 |
-| keep | a plot with raptors and no keep shows a red arrow | "Those raptors eat faster than the gallimimus breed. Set a keep number and the kitchen serves the extras." | 18 |
-| lower | red again on a plot with a keep, under half its food | "Still red. Lower the keep until the gallimimus catch up." | 10 |
+| keep | a raptor plot with no keep shows red | "Those raptors eat faster than the gallimimus breed. Set a keep number and the kitchen serves the extras." | 18 |
+| safe | a plot open to guests first rated under 3 or over 7 | "Guests want it safe, but not caged. That number's the plot's security: they're happiest between 3 and 7." | 18 |
+| lower | red again under a set keep | "Still red. Lower the keep until the gallimimus catch up." | 10 |
 | forest | the first forest plot bought | "Trees hide the herd from the jeeps. Hunters like it that way, though." | 13 |
 | scrub | the first scrub plot bought | "Not much grows here. Lock it, let them breed, and sell the extras to other parks." | 16 |
-| town | the first plot next to the town bought | "Town folk will walk in to see plant-eaters. They won't have raptors next door." | 14 |
+| town | the first plot next to the town | "Town folk will walk in to see plant-eaters. They won't have raptors next door." | 14 |
 | plant | a herd fills its plot's food | "They've eaten this one bare. Planting costs $3M and feeds ten more." | 12 |
 | crash | a plot's raptors all starve | "We lost the raptors out there: they ran out of plant-eaters and starved." | 13 |
 | loss | a month's upkeep over its takings | "We're paying more than we take. A locked plot costs nothing to run." | 13 |
-| act | ask 2 opens | "New rule with the lease: every guest within 500 m of a security station." | 14 |
-| bridge | an ask missed | the zoo's bridge line, as built (the simulation counts 13 words) | - |
+| bridge | an ask missed | the zoo's bridge line, as built | 13 |
 | hunter | month 4, no plot ever on tours | "man, I sure would pay a lot of money to mount one of these big ol' T-Rex heads on my lodge." (**his**) | 21 |
 | quest2 | his first head paid | "That raptor was a warm-up. Got anything with horns?" | 9 |
 | quest3 | his second head paid | "Now the big one. Find me a T-Rex and name your price." | 12 |
 | ice | ask 3 opens | "The Ice Age. Mammoths land in six months. Mark out their ground." | 12 |
 
+At night the player's character speaks twice, aloud, once each. "Something got in there." (4 words) comes
+the first time they see a den: his "your character will comment on it the first time they see it". His own
+“maybe I should leave one alive” (6) comes the first time they kill a limping raptor.
+
 ## 5. Rules
 
-- R1 (**guess**) The island is drawn once (section 6). A plot is 10 by 10 cells (240 m).
-- R2 (**guess**) Ground sets three numbers: food (plant-eaters its plants feed), cover (plant-eaters
-  raptors cannot reach), sight (share of raptors a jeep sees). Grass 34, 0, 1. Forest 26, 8, 0.5.
-  Scrub 14, 3, 0.6. Grass and forest gain 6 food a column east of the tip.
-- R3 (**guess**, the shape from **research**) The month: plant-eaters born = 0.6 × P × (1 − P/food),
-  rounded down; each big animal takes 4 food; raptors eat one plant-eater for two raptors, out of
-  those not in cover; a fed pack grows by half, rounded down; an unfed raptor dies.
-- R4 (**research**) The keep number. What is over it is taken at the month's end. The sign
-  suggests three quarters of the most the plot feeds, 0.6 × food / 4 ÷ 0.5 (a cap at the full
-  most sits on a knife edge; at three quarters the herd climbs back from a knock, known.md).
-  Hunt and locked plots start with the suggestion set; tours and roam plots start with none.
-- R5 (**guess**) Any setting but Locked down builds the plot's resort, $6M once. Upkeep a month:
-  tours $2M, hunt $1.2M, roam $0.5M, locked 0.
-- R6 (**guess**) Pay a month. Vehicle tours: $0.9M a raptor seen, at most 12, times sight; $2M a
-  T. rex. Free to roam: $0.25M a plant-eater (at most 40) times nearness to town (1 next to it,
-  0.6, 0.35, 0.2 far), plus $1.5M a ride on each big one, less a tenth for each meat-eater. Free
-  to hunt: up to 8 trophies, a raptor $2M, a plant-eater $0.5M. What is over the keep and not a
-  trophy: the kitchen ($0.3M a raptor, $0.1M a plant-eater), or on a locked plot a sale to other
-  parks ($1M, $0.2M).
-- R7 (**measured** prices, numbers.json) Eggs: gallimimus $0.4M, raptor $3M, triceratops $10M,
-  T. rex $30M. The "+" for raptors takes the zoo's crate first, then spares from the fullest pack
-  that stays at its keep, then eggs.
-- R8 (**guess**) The asks of section 3, a month's takings counted. The zoo's bridge on a miss.
-- R9 (**guess**) No raptors on a plot next to the town.
-- R10 (**his**, numbers **guess**) The hunter, section 10.
-- R11 (**04**, the island's facts **guess**) The Ice Age opens with ask 3 on one plot east of the
-  tip. Parts at $0.5M. The click that would stake part N is the cut; N = 3 plus one for each plot
-  holding a pack of 2 or more at a keep, at most 4 more. The screen never shows N.
-- R12 (**04**'s section 7, his "minimum amount of spend and disruption") From ask 2, a plot open to
-  guests counts nothing toward the ask unless a security station ($8M) stands within 500 m of all
-  of it, straight on the plan. The money still comes, as 04's gate did.
+- R1 (**guess**) The island is drawn once (section 6). A plot is 10 by 10 cells, 240 m at night. The lease
+  includes the plot beside the airstrip.
+- R2 (**guess**) Ground sets food (plant-eaters its plants feed), cover (plant-eaters raptors cannot reach)
+  and sight (share of raptors a jeep sees): grass 34, 0, 1; forest 26, 8, 0.5; scrub 14, 3, 0.6. Grass and
+  forest gain 6 food a column east of the tip.
+- R3 (**guess**, the shape **research**) The month: plant-eaters born = 0.6 × P × (1 − P/food), rounded
+  down; each big animal takes 4 food; raptors eat one plant-eater for two raptors, from those not in cover;
+  a fed pack grows by half, rounded down; an unfed raptor dies.
+- R4 (**research**) The keep number: what is over it is taken at the month's end. The sign suggests three
+  quarters of the most the plot feeds. Hunt and locked plots start with it set; tours and roam with none.
+- R5 (**guess**) Any setting but Locked down builds the resort, $6M once. Upkeep a month: tours $2M, hunt
+  $1.2M, roam $0.5M, locked 0. A stable, on a plot open to guests with big ones: $5M, $0.5M a month.
+- R6 (**guess**) Guests' pay a month. Tours: $0.9M a raptor seen, at most 12, times sight; $2M a T. rex.
+  Roam: $0.25M a plant-eater (at most 40) times nearness to town (1, 0.6, 0.35, 0.2), less a tenth for each
+  meat-eater. A stable: $1.5M a ride on each big one, at most 4. Hunt: up to 8 trophies, a raptor $2M, a
+  plant-eater $0.5M. All of it times the rating's share (R12). Over the keep and not a trophy: the kitchen
+  ($0.3M a raptor, $0.1M a plant-eater), or on a locked plot a sale to other parks ($1M, $0.2M).
+- R7 (**measured** prices, numbers.json) Eggs: gallimimus $0.4M, raptor $3M, triceratops $10M, T. rex
+  $30M. The raptors' "+" takes the zoo's crate first, then spares from a pack at its keep, then eggs.
+- R8 to R10 (**guess**) The asks of section 3, a month's takings, the bridge on a miss. No raptors next to
+  the town. The hunter (**his**; section 10).
+- R11 (**04**; the island's facts **guess**) The Ice Age opens with ask 3 on a plot east of the tip. Parts
+  at $0.5M. The click that would stake part N is the cut; N = 3 plus one for each plot rated 6 or more, at
+  most 4 more. No screen shows N.
+- R12 (**his** 0 to 10 and 3 to 7, the rest **guess**) Section 12. R13 to R19 (**guess**, from 05, 06 7a
+  and **research**) Sections 13 and 14.
 
 ## 6. Land
 
 ```
-           airstrip  0  1  2 | 3  4  5  6  7      columns, west to east
-   row 0             .  .  . | F  F  S  G  G      G grass, F forest, S scrub
-   row 1         >>  G  G  G | G  S  G  T  T      T the town (4 plots)
-   row 2         >>  G  F  G [] F  G  F  T  T     [] the control room, the night's door
-   row 3             .  .  . | S  F  G  S  F
-   price $M          2  2  2   5  8 14 23 23      ($2M and $3M a house: 0 0 0 1 2 4 7 7; the town 30)
+             0  1  2  3  4  5  6  7      columns, west to east
+   row 0     .  .  .  F  F  S  G  G      G grass, F forest, S scrub, T the town (4 plots)
+   row 1  >> *  G  G  G  S  G  T  T      >> the airstrip, the control room beside it
+   row 2  >> G  F  G  F  G  F  T  T      *  the plot the lease includes
+   row 3     .  .  .  S  F  G  S  F
+   $M        2  2  2  5  8 14 23 23      ($2M and $3M a house: 0 0 0 1 2 4 7 7; the town 30)
 ```
 
-The tip (columns 0 to 2, rows 1 and 2) is six plots, 720 by 480 m: exactly today's 30 by 20 site.
-It is the cheapest land, his "you basically start 3/4 of the way across the island", and poorer
-(grass 34 food against 52 in column 5). Buying out a town plot costs $92M and earns the cheevo.
+The tip (columns 0 to 2, rows 1 and 2) is six plots, 720 by 480 m at night: today's 30 by 20 site, the
+cheapest land, his "you basically start 3/4 of the way across the island", and poorer (grass 34 food against
+52 in column 5). A town plot costs $92M and earns the cheevo. The island is 1,920 by 960 m at night.
 
 ## 7. A plot
 
-A plot must have plant-eaters before raptors, and a switch. It has one sign: the plant-eater
-count and the raptor count, each with an arrow (green when more were born than eaten, red when
-fewer), and the keep number with − and +, its suggestion marked. The ground greens when planted
-and browns when eaten bare. The four settings are his four words on the switch: Locked down,
-Vehicle tours, Free to roam, Free to hunt. Each pays most somewhere (section 19: of the 22 plots
-for sale, locked pays most on 1, tours on 6, roam on 9, hunt on 6). The toggle for single animals
-is the big animal's tag in a Free to hunt plot. The resort is the building the switch lays. Before
-the click the switch shows each setting's pay for next month, as the zoo's hand shows guests. The
-small themed zoo waits for the step after this design (section 18).
+A plot must have plant-eaters before raptors, and a switch. Its one sign shows the plant-eater count and the
+raptor count, each with an arrow (green when more were born than eaten, red when fewer), and the keep with −
+and +, its suggestion marked. After the *safe* line it also shows "Security" with − and +. Stable shows on a
+plot with big ones, Plant on any. The ground greens when planted and browns when eaten bare. The switch has
+his four words: Locked down, Vehicle tours, Free to roam, Free to hunt, each with next month's pay. Each pays
+most somewhere (**sim**: of the 22 plots, locked on 1, tours on 6, roam on 9, hunt on 6).
 
 ## 8. The herd
 
-Three numbers a plot: food and cover from the ground, the keep from the player. One month on a tip
-grass plot (food 34, cover 0), 26 gallimimus and 9 raptors, keep 7, by hand: born = 0.6 × 26 ×
-(1 − 26/34) = 3.67, so 3. The raptors eat ⌈9 / 2⌉ = 5. Gallimimus 26 + 3 − 5 = 24. All 9 are fed
-and grow by 4 to 13; the keep takes 6 to the kitchen ($1.8M). The sign: gallimimus red, raptors
-7. The simulation's tip plot then holds 24/7 for twenty months.
+A tip grass plot (food 34, no cover), 26 gallimimus and 9 raptors, keep 7, by hand: born = 0.6 × 26 × (1 −
+26/34) = 3.67, so 3. The raptors eat ⌈9 / 2⌉ = 5. Gallimimus 26 + 3 − 5 = 24. All 9 are fed and grow by 4
+to 13; the keep takes 6 to the kitchen ($1.8M). The sign: gallimimus red, raptors 7.
 
-**Prey first** works: 17 gallimimus, the zoo's 6 raptors a month later, keep set at the first red
-arrow, raptors 7/7/7 at months 6, 12 and 24. **Raptors first** (the zoo's 6 on 2 gallimimus) are
-gone by month 3. **Left alone** the pack climbs to 42 in month 7 and is a quarter of that by month
-9, none by month 11: grass has no cover, so nothing is left to start again. **Holding** is reading
-the sign: red with a keep set means lower it (the *lower* line), back over half the food means
-raise it. Forest's cover keeps 8 gallimimus out of reach, so a forest pack falls to a floor
-instead of to nothing. **Plants**: the Plant button adds 10 food once. **Hunts, the restaurant and
-sales** are three ways of taking what is over the keep (R6); none of them is a separate control.
+**Prey first** works: 17 gallimimus, the zoo's 6 raptors two months later, keep set at the first red arrow,
+raptors 7 at months 6, 12 and 24. **Raptors first** (6 on 2 gallimimus) are gone by month 3. **Left alone**
+the pack climbs to 42 in month 7 and is gone by month 11. **Holding** is reading the sign: red under a keep
+means lower it (*lower*). Forest's cover keeps 8 out of reach. Plant adds 10 food once.
 
 ## 9. Money and the objective
 
-The number asked is a month's takings, in the unit the player spends. The island starts with the
-zoo's cash and the grant round 4 would have paid (**measured**: $54.7M median, $32M to $69M). Far
-land bootstraps: every scripted first plot cost $2M or $5M, and the follower met ask 1 in time on
-$2M land on all 20 seeds (the careful player 19, the first-timer and "no safari" 14). The optimiser
-buys dearer, richer land first and meets ask 1 as well. Tours pay most for every player who
-offers them (48 to 67% of takings, the neglecter's 100% aside); roam brings 20 to 25%, hunting 4
-to 25%. "No safari" takes 62% from hunting, about half the follower's takings, and a full tip.
+The number asked is a month's takings. The island starts with what the zoo hands over: the research's cash
+with round 4's grant ($32M to $58M, which stands for the clock's months before the lease is found), plus a
+zoo month's takings less upkeep for each month the player chose to stay (**guess**). Landing medians: $49M
+going at once, $93M to $100M after three months. Far land bootstraps: every plot bought by month 4 cost $5M
+or less for every player but the optimiser (73%). The follower and optimiser met both asks in time on all 20
+seeds; the first-timer met each by the bridge on 80%. Tours pay most for every player who offers them (38 to
+61% of takings, the neglecter's all), roam 25 to 36%, hunting 9 to 58%. A first-timer landing with the zoo's
+own cash ($2M to $18M) does not bootstrap: 10% meet ask 1 in time. The island needs about $30M from the zoo.
 
 ## 10. The hunter's quest
 
-**When**: at month 4, if no plot has ever been on Vehicle tours. **What**: his line, then "a raptor
-from a Free to hunt plot" ($5M), "anything with horns" (a triceratops, $15M, the egg is $10M), "a
-T-Rex" ($60M, the egg is $30M). Each head is taken from a hunt plot by him, paid once. **How it
-grows**: each step costs the player more to stock and pays more. **The safari player** never meets
-him: none of the follower's, careful player's or neglecter's 60 islands saw him; one optimiser of
-20 did, and 6 first-timers of 20. The player who never offers tours
-had 2 heads paid by the cut (2 to 3).
+At month 4, if no plot has ever been on tours: his line, then "a raptor from a Free to hunt plot" ($5M),
+"anything with horns" (a triceratops, $15M; the egg is $10M), "a T-Rex" ($60M; the egg $30M). Each head is
+taken from a hunt plot and paid once. The safari players never meet him (none of 80 islands); the player who
+never offers tours had 2 heads paid by the cut (2 to 3).
 
 ## 11. Where the first half's later parts land
 
-- **The Act**: one section, R12. Its straight line on the plan stays the cheat 04 built on: a
-  station at a plot's middle covers that plot and the four beside it on the plan, and at night its
-  rounds are walked to. Every scripted player placed 3 on the tip (median). Sections 4 (the
-  control room is given), 9, 11 and 14 are deleted.
-- **The Ice Age** opens with ask 3, so a player who missed an ask meets it later. **The cut** is
-  the click that would stake part N, N hidden (R11). In 120 scripted islands the cut fell between
-  months 9 and 16, always by a part.
-- **The morning after** and **going on** are as built. Going on returns to the island in the
-  month after the cut, with whatever the night left.
+- **The Act** stays at the zoo (06 decision 1). On the island "you aren't required to follow security
+  regulations!". The station is one of the security number's pieces.
+- **The move**: the player chooses when, after the lease. The island needs the crates and about $30M.
+- **The Ice Age** opens with ask 3. The cut is the click that would stake part N, N hidden (R11); good
+  security makes the animals wait. Cuts fell in months 9 to 14 (medians), always by a part.
+- **The morning after** and **going on** are as built, on the island, with whatever the night left.
 
-## 12. The night: what each built thing is in the dark
+## 12. Security on the island
 
-The night is played on the tip: the control room's plot and its neighbours to the airstrip
-(06 decision 8, made exact). The walk is 1,800 m from the door to the plane.
+**His**: "you aren't required to follow security regulations!", "a 0-10 Security Rating for each zone",
+"people will be most comfortable between 3 and 7 (this is accurate and has gameplay consequences)". Nothing
+forces it; guests' money does.
+
+**What sets the number** (R12). The setting's own: Locked down 5, Vehicle tours 3, Free to roam 4, Free to
+hunt 2. Less 1 for each 4 meat-eaters on the plot (a T. rex counts 4). Plus the pieces the sign's "+" buys,
+in this order: a guest shelter +1 ($2M), a guest escape +1 ($2M), a security station +3 ($8M, $0.4M a
+month), a second station +3. "−" sells the last back for half. Each piece stands on the plot as a building.
+By hand: a tours plot of 9 raptors is 3 − 2 = 1; a shelter and an escape bring it to 3 for $4M.
+
+**What guests do.** Below 3 they stay away: pay times 0.3, 0.5, 0.7 at 0, 1, 2. From 3 to 7 they pay in
+full. Over 7 walls and guns are in every view: times 0.8, 0.6, 0.4 at 8, 9, 10. A locked plot has no guests.
+The number and its line appear the first month a plot open to guests leaves 3 to 7.
+
+**Truly best at 3 to 7** (**sim**, a year's guests' pay less the pieces). A tours plot of 12 raptors is best
+at 5 ($113M, against $39M at 0 and $74M at 8). A hunt plot of 8 raptors is best at 5. A roam plot with 3 big
+ones and a stable is best at 4, with no piece. Of plot-months open to guests, 88% sat at 3 to 7 for the
+follower, 91% for the careful player, 73% for the first-timer (a quarter never touch the "+") and 51% for
+the neglecter, who lost 35% of guests' pay to the number.
+
+**What it does at night**, never shown by day: a plot rated 8 or more holds its packs and named animals
+(R16); a plot's guests live in its number's tenths (R16); each plot at 6 or more makes the animals wait one
+part longer (R11). The careful player aims for 6 to 8, keeps 66% of guests alive and is cut in month 14,
+against the follower's 9. The others keep 10 to 33%.
+
+## 13. The night on the island
+
+**His**: "Night plays out all over the island. You are allowed to run for the town; generally you will want
+to head to the airstrip. It will, of course, be overrun so you will have to do some repairs (this is the
+mechanic that forces you to go to your secondary zones and complete objectives there)."
+
+- R13 **Waking.** In the control room beside the airstrip, 05's door: the rifle with 6 rounds by the map.
+  Out of the door the plane stands in view, two raptors feeding on its steps (05 rule 1's door pair) and
+  three dark lamps on its flank. The ground is the whole island as the day left it, the town lit far east.
+- **What the plane lacks.** The three lamps are 05's sockets, moved to the plane. Each is lit by a job (05
+  rule 6: hold E at a lever) in a repair plot, at the building its setting put there, as 06 section 7 item 1
+  guessed: fuel at a hunt plot's lodge, a part at the stable's workshop, power at a tours or roam resort,
+  the gate on a locked plot. The map inks the repair plots blue. Three lit, the siren sounds (05 rule 11) and
+  the player walks back to the plane. Every repair is inside a plot, among the herd the player kept there:
+  his "you will have to enter their cage to access something".
+- R14 **The repairs: 3 of 5.** The five owned plots the day spent most seconds on, each next one not beside
+  one chosen while any is left, so the walk is a tour; any 3 light the plane (05 rule 7, K = M − 2). If the
+  tour would keep a first-timer out past 25 minutes, the five are taken by time alone, unspread, then 2 of 4.
+  An island of 3 or 4 plots needs 2.
+- R15 **The count of attention.** A plot's count is the seconds of every act on it (buy 40, stock 25, set
+  20, keep 30, plant 20, a piece 30, the stable 30: **guess**), and in the build the seconds its sign is
+  open. A named animal's (each zoo pen's first head keeps the pen's name; any the player names or paints
+  joins them) is its zoo stars × 10 s plus its plot's seconds shared among the named there. Kept in the
+  save, never shown. One lead a plot, by that count; the first is 05's big one (rule 8), whatever its size.
+  A plant-eater that leads walks with two wild pairs, his "posse".
+- **What the tour follows** (**sim**). The five repair plots held 73 to 94% of the day's seconds, 2.1 to 2.9
+  times a plot's share: mostly tours and hunt plots, where the raptors are. The given plot was one of the
+  five for every player but the follower; the other four are secondary plots, bought later.
+- **Distance.** The island is small: 8 by 4 plots of 240 m, where 06's guessed 8 by 6 zones would be 2.7 by
+  2.9 km (**research**). The tour runs 1.3 to 1.7 km of legs plus 240 m in each repair plot, 18 to 22 minutes
+  on foot (**sim**, `tourOf`): inside 15 to 25 on every seed of four players, 18 of 20 for the first-timer.
+- R16 **A plot at night, by its number.** 8 or more: its packs and named animals stay in, except a lead. 6 or
+  7: they cross its fence seldom, in view. 5 or less: they are out. Guests live in the number's tenths; the
+  ending card counts them, the one place the number shows at night.
+- **Shelters and escapes.** A shelter stands lit and full of guests, barred from inside. An escape is an empty
+  slipway with an open gate. Neither is the player's refuge; both raise the guests alive on the card.
+- R17 **The town.** The other way out: no repair, the lit town at the east end, 1.9 km from the door over
+  the plots between, with their packs and no rack. For the follower's first-timer it is 15 minutes, 2.1 men
+  and 12 nights of 100 lost, against the tour's 20 minutes, 0.4 men and 1 lost (**sim**, `townOf`). From
+  the tour's far end it is 1.1 to 1.7 km, nearest on an island built eastward (the optimiser's: 8 minutes,
+  no man). The plane is still wrecked in the morning: no guests fly in for two months and the mend costs
+  $15M, $52M to $86M in all (**sim**; the neglecter's $26M). Nothing says so before; the morning shows it.
+
+## 14. The animals at night
+
+The lore is built around and never shown: no line, card, log or name says why they act.
+
+**Two kinds** (06 7a item 1, bettered: on an island without pens, individual means named). Wild: every
+unnamed raptor, in pairs over its plot, along the jeep track, the trails or the paths. The night adds none.
+Named: the zoo's animals and any the player named; the leads (R15) patrol from their plot to the nearest
+repair and back, his "patrolling threats". At the cut (**sim**): 25 to 42 raptors (medians; the neglecter 13),
+8 to 13 pairs in reach. A raptor led on all 20 seeds of the follower, optimiser, careful and no-safari players;
+the first-timer's lead was a raptor on 9 seeds, a big one on 9, a gallimimus with its posse on 2.
+
+**An exhibit's three states** (06 7a item 3, bettered: read from the day's number). Held: a plot at 8 or
+more, its animals pacing the fence in the lamps. Breached from inside: a plot at 5 or less, gate down,
+empty, its animals patrolling from it. Breached from outside: a plant-eater plot at 3 or less beside a
+raptor plot. The raptors are in it, feeding or resting on what they killed, busy and passable (7a item 6);
+the character's den line comes the first time. A plot at 6 or 7 is crossed seldom: his "even when it's
+been breached it's still kind of a pain to cross a moat".
+
+**The hit.** R18 (06 7a item 4): a hit on a raptor wounds it. It limps, and it and its pack turn and go and
+keep off afterwards, in view. A second hit on the limping one kills it, and then its pack-mate comes. R19
+(**mine**, bettering item 4): a turned pack comes back when the player is hurt, his "would prefer easy
+prey". The limping shape closing in as the player's hurt shows is the tell. The racks hold half of rule
+12's rounds. With few rounds (**sim**, `fightOf` on each island's tour; first-timer rounds left of 12 / men
+/ nights lost of 100):
+
+| Fight, racks at half rule 12 | Rounds left | Men | Nights lost |
+|---|---|---|---|
+| 05's one hit, one raptor | 2.3 to 7.7 | 0.1 to 3.4 | 0 to 29 |
+| 06's turn | 9.3 to 12 | 0.0 to 0.2 | 0 |
+| R19: turn, back when hurt | 7.0 to 9.5 | 0.0 to 1.8 | 0 to 9 |
+
+06's turn leaves the first-timer nearly every round, so rounds stop mattering. The kill's bad tail is 29
+nights lost of 100. R19 keeps every round counting, cuts that tail to a third and brings the danger from
+something the player sees, so it is the better fight. On the rifle's 6 alone all three fail (63 to 97, 30 to
+89 and 60 to 98 nights lost, every island but the neglecter's). 05's kills target goes: a kill buys nothing. The
+rest of item 4 stands: a pack killed to the last leaves its ground to one that has not learned.
+
+**Seen before it costs** (7a item 5). A lead's call says how far (05 rule 8). A posse walks lit under the
+track's lamps. Turned packs are eyes at the light's edge, one shape limping. A den sounds of feeding. A herd
+lifts its heads a beat before it bolts. A held plot's animals pace its fence. Nothing lands unseen.
+
+**Plant-eaters are in on it** (7a item 8). A gallimimus herd in the ways bolts within 20 m (**guess**), and
+the bolt is noise that wakes the nearest pack (05 rule 5). The big ones, the stable's too, hold ground on the
+track and in the yard (05 rule 9); one at a repair's lever must be stunned or waited out.
+
+**05's rule 4.** Its break ("every pack in earshot comes") goes. 06 7a item 7 puts the truce on "humans who
+are doing pack tactics", and nobody stands with the player: the detail is unseen and its radio waits (fixed
+points 6, 16). The warning stays, as item 4: stay in sight and it rises, shadows and hisses; back off and it
+sits down where the player sees it settle; stay or come on, and it and its pack come, no other. No stranger
+read the hiss as a warning (research/night/island.md section 6); the settling shown is the fix.
+
+**05's twelve rules on the island.** Stand: 1 (the control room's door), 3 (with his two amendments), 5, 6
+(at a lodge, workshop, resort or gate), 9, 10 (each resort also keeps its guards' rack), 11 (the big one
+comes to the plane). Change: 2 (R18, R19), 4 (the warning only), 7 (sockets on the plane), 8 (the big one is
+the most-tended animal), 12 (jobs by R14; racks at half; the band still puts the farthest packs to sleep).
+
+## 15. What each built thing is at night
 
 | Built by day | In the dark |
 |---|---|
-| A Vehicle tours plot | Its raptors wait along the jeep track, the lit way through the herd |
-| A Free to roam plot | Lit paths; the big ones stand on the way, stunned, never killed |
-| A Free to hunt plot | Its raptors wait by the hunters' trails; its resort keeps a rack |
-| A Locked down plot | Its raptors stay spread over their plot, off the way |
-| The keep number | The count at the cut, whatever it came to |
-| A security station | A rack of up to 12 rounds, and its men |
-| The control room | The door, and the rifle with 6 rounds |
-| The airstrip | The way out |
-| The Ice Age plot, plots east of the tip | Dark, not played |
-| The threat meter | Reads as it always did |
+| A Vehicle tours plot | Its pairs along the jeep track, the lit way through the herd |
+| A Free to roam plot | Lit paths; gallimimus that bolt; big ones that hold ground, stunned, never killed |
+| A Free to hunt plot | Its pairs by the hunters' trails; its lodge keeps a rack and a repair's fuel |
+| A Locked down plot | Its pairs spread over it, in or out by its number; its gate a repair |
+| The security number | Held, crossed seldom or out (R16); guests alive on the card; the animals' wait |
+| A shelter; an escape; a station | Lit and barred, full of guests; an empty slipway; a lit refuge with a rack |
+| The stable | Saddled big ones in its yard and on the ways; its workshop holds a part |
+| A resort | A repair's power if its plot is chosen; its guards' rack |
 
-## 13. The floor
+## 16. The floor
 
-The night adds nothing (06 decision 9). The floor is the day's: the tip is the cheapest land and
-by the airstrip, the zoo's raptors arrive in crates, and a crash brings the line and a restock.
-Every scripted island but one of the neglecter's held all six tip plots at the cut. The thinnest
-tip held 18 raptors (a first-timer), the most 88 (the neglecter).
+The night adds nothing (06 decision 8). The tip is the cheapest land, the zoo's raptors come in crates,
+safaris pay most, and a crash brings its line. Every scripted island but the neglecter's held 18 or more
+raptors at the cut. The neglecter's herds crashed on two plots of three; its island held 13 (0 to 42) and
+its night was 2 of 3 repairs in 12.5 minutes, led by its big ones. A neglected island gets a short, easy
+night. I keep his rule and list this as a doubt.
 
-## 14. How it is taught
+## 17. How it is taught
 
-In the order of section 3, each thing at the moment it first matters, by the lines of section 4.
-Nothing is read before play goes on. The screen's words: plot, the four settings, resort, keep,
-Plant, security station, Ice Age, part. **Coined words**: one, "keep number", said by the *keep*
-line before the player needs it. Every other word is plain or the zoo's.
+In the order of section 3, each thing when it first matters, by section 4's lines. Nothing is read before
+play goes on. The screen's words: plot, the four settings, resort, keep, Plant, Stable, Security, Ice Age,
+part. One coined word, "keep number", said by *keep* before it is needed. The night shows no new word.
 
-## 15. Kept, reworked, deleted; new art
+## 18. Kept, reworked, deleted; new art
 
-- Kept: the zoo (rounds 1 to 3), the move and his lines, the objective line, the bridge, the Ice
-  Age and hidden N, the night of 05 on a 30 by 20 piece, the threat meter, security stations, the
-  control room, species and egg prices, size tags Large and Colossal.
-- Reworked: 06's zone is a plot of 10 by 10 cells; the Act is one section; N's "security done
-  well" is held packs; the advisor's lines are the island's.
-- Deleted: rounds 4 to 6 (the island replaces them); the Act's other sections and armouries;
-  towers and scenes on the island (the zoo keeps them); rivals; calendar egg prices; the third
-  count on the sign; plant species; placing resorts; breeding of the big ones.
+- Kept: the zoo (rounds 1 to 3), the move and his lines, the objective line, the bridge, the Ice Age and
+  hidden N, 05's night (door, rifle, men, sockets, siren), the threat meter, the station, the control room,
+  species and egg prices, size tags.
+- Reworked: 06's zone is a plot of 10 by 10 cells; the Act's island place is the security number; N's
+  "security done well" is plots rated 6 or more; the night's ground is the whole island; 05's big one is the
+  most-tended animal; jobs move to the plots' buildings.
+- Deleted: rounds 4 to 6 (the licence, the IPO, round 6's park); 05 rule 4's break (`TRUCE.breakMetres`);
+  05's kills target; the headline's part at night; rivals; calendar egg prices.
+- New art: three grounds and their planted and bare looks; plot lines and posts; the town; the plane whole
+  and wrecked with three lamps; the control room by it; crates; the jeep and track; a resort per setting;
+  the lodge; trails; the stable, its workshop and saddled big ones; the shelter, lit and barred at night;
+  the escape slipway; the plot sign; a sale truck; the hunter; the Ice Age stakes; a den's carcass.
 
-New art: wild land in three grounds and its planted and bare looks; plot lines and a bought
-plot's posts; the town and houses; the airstrip and plane; crates; the jeep and track; the
-resort, one look per setting; hunters' trails and hide; saddles and riders on the big ones; the
-plot sign (two counts, arrows, keep with − and +); the kitchen's sign; a sale truck; the hunter;
-the Ice Age plot's markers.
+## 19. 06's decisions marked mine, one by one
 
-## 16. 06's decisions marked mine
+1. The zoo is 04's first three rounds, and the Act lives there. Stands.
+2. The threat meter stays all game. Stands.
+3. Two towers sharing one animal lose nothing. Stands at the zoo; the island has no towers.
+4. Staying at the zoo earns the island's starting money. Stands; the island needs about $30M of it.
+5. The island's number is resort beds filled a month. **Overturned**: a month's takings, since sales and the
+   kitchen fill no beds and the player reads one unit.
+6. The attack is on the island, at the Ice Age click. Stands, as 04's click that would stake part N.
+7. The repairs are 05's jobs in zones the player built, by their time. Stands, with R14's 3 of 5 spread.
+8. The night adds nothing, even on a thin park. Stands (section 16).
+9. A hit that does not kill turns the animal and its pack, which keeps its distance. **Overturned in
+   part**: the pack comes back when the player is hurt, and the racks hold half (R19).
+10. The truce is drawn by people standing together. **Overturned**: nobody stands with the player, so it
+    can never fire; the break goes and the warning stays.
+11. The radio and the operation are not built now. Stands.
+12. Rivals are text; egg prices rise by the calendar. **Overturned**: both deleted, as text no rule reads.
 
-1. The zoo is 04's first three rounds. Kept.
-2. The threat meter stays all game. Kept, as a picture.
-3. Two towers sharing one animal lose nothing. Kept in the zoo; the island has no towers.
-4. The move comes at the lease with the zoo's money and animals. Kept: the crates are the first
-   things on screen.
-5. The island's number is resort beds filled a month. **Overturned**: the number is a month's
-   takings, because every setting counts toward it then (a locked plot's sales and the kitchen
-   fill no beds), and the player reads one unit instead of two.
-6. The Act becomes the lease's conditions per zone. **Overturned in part**: one section, the
-   station's, because the others add buildings without adding a choice on a plot.
-7. The attack is at the click that allocates the Ice Age zone. Kept: the click that stakes part N.
-8. The night is the control room's zone and its neighbours, ending at the airstrip. Kept: the tip.
-9. The night adds nothing. Kept.
-10. Tame-and-ride is a use of free to roam. Kept, with a price.
-11. Rivals are text; egg prices rise by the calendar. **Overturned**: both deleted, because text no
-    rule reads is the pile he named.
+06 section 7: items 1 to 5 stand (item 3's cost found by R17); item 6 is answered by a small island. 06 7a:
+items 1, 3, 4, 7 bettered (section 14); 2, 5, 6, 8, 9 stand. 06's guesses: 8 by 4 plots of 240 m (06: 8 by 6
+zones); a first-timer's month 3.4 minutes (06: one); one airstrip; two counts on the sign (06: three).
 
-06's guesses as changed: the island is 8 by 4 (06: 8 by 6); a plot is a sixth of the first site
-(06: the whole site), so the night's piece is six plots; a first-timer's month takes about 3
-minutes (06: one); one airstrip, as 06; two counts on the sign (06: three).
+## 20. Decisions that are mine, for the owner
 
-## 17. Decisions that are mine, for the owner
+The plot's size and the small island; food rising toward town; the keep number as the only herd control;
+resorts laid by the switch; the asks in money; the security number's sum, pieces and pay shares; the lease's
+first plot; waking by the plane, the tour, 3 of 5; attention as seconds of acts; one lead a plot; a plot at 8
+holding; R19; the town's cost in the morning; rule 4's break deleted; the hunter's prices; no raptors beside
+the town; the small zoo waiting; big ones not breeding. "DinoTopia" stays his decision.
 
-The plot's size and the tip as the night's piece. Food rising toward town. The keep number as the
-only herd control, and its three-quarter suggestion. Hunt and locked plots holding their keep by
-themselves. Resorts laid by the switch. The asks in money, their parties and sizes. The bridge
-delaying the Ice Age. One Act section. The hunter's prices and his month. No raptors beside the
-town. The small zoo waiting. Big ones not breeding. "DinoTopia" stays his decision.
+## 21. Build order
 
-## 18. Build order
+Each step ends in a check that can fail and in a game playable from first screen to last. The live rounds
+stay until step 8; 05's night on the test parks stays playable throughout.
 
-Each step ends in a check that can fail and in a playable game. The six live rounds stay until
-step 6.
+1. The herd on a plot, headless. Check: the month reproduces section 8's rows to the head.
+2. The island, plots, the sign and the keep, behind a dev door. Check: a stranger does section 23 unaided.
+3. Settings, resorts, the stable, pay, the security number, the asks. Check: within 10 points of section 22.
+4. The lines and the hunter. Check: words.md's failing list does not grow.
+5. The count of attention in the save. Check: the repairs match the sim on 18 of 20 seeds.
+6. The night's level past one site: size out of the constants, a search that does not scan every cell, one
+   level of 80 by 40 cells (5.3 times today's nav cells). Check: under 3 s on a worker; test parks as before.
+7. The island's night behind the dev door, R13 to R19 and the town. Check: six scripted islands' nights in
+   15 to 25 minutes; the first-timer loses 2 or fewer men and 20 or fewer nights of 100.
+8. The switch: the move lands on the island; rounds 4 to 6 retire. Check: a first-timer plays it all at once.
 
-1. The herd on a plot, headless. Check: the game's month reproduces section 8's three rows to the
-   head. Game: unchanged.
-2. The island, its prices, buying and stocking plots, the sign and the keep, behind a dev door.
-   Check: a stranger with no instructions buys a plot, stocks it and changes its setting (section
-   20); fail if they ask how. Game: unchanged.
-3. The four settings, resorts, pay, the asks and the bridge. Check: the game's scripted players
-   meet the asks within 10 points of section 19. Game: unchanged.
-4. The lines and the hunter. Check: words.md's failing list does not grow; a stranger's first
-   hour matches section 3 within a line. Game: unchanged.
-5. R12's stations, the Ice Age plot and the cut, the night on the tip through the band. Check: the
-   game's night on six scripted islands lands within 05's men and lost nights. Game: unchanged.
-6. The switch. The move lands on the island and rounds 4 to 6 retire. Check: a first-timer plays
-   zoo, move, island and night in one sitting. Before it, after round 3 the player meets The
-   licence (round 4); after it, the move and the island's first plot.
+## 22. The simulation
 
-## 19. The simulation
-
-Six players on seeds 1 to 20, each from its seed's zoo as the research left it: the follower does
-what each line says; the optimiser buys the plot that pays back soonest and holds every pack at the
-suggestion; the careful player keeps a $15M reserve, plants first and holds a keep one under; the
-neglecter stocks 20 plant-eaters and raptors, opens tours and never keeps; "no safari" is the
-follower who never offers tours; the first-timer is the follower made late from research/day.md
-(raptors first 30%, a month slow to act 30%, a keep line missed 25%, buys every other month,
-never plants 50%). The night is ../../research/night/proxy.mjs on the tip.
+Six players on seeds 1 to 20, each from its seed's zoo: the follower does what each line says; the optimiser
+buys what pays back soonest; the careful player keeps $15M back and aims at 6 to 8; the neglecter never
+keeps; "no safari" never offers tours; the first-timer is the follower made late from research/day.md. The
+night uses research/night/island.mjs and proxy.mjs. `node sim.mjs` prints 48 rows; condensed, medians:
 
 ```
-what                                                       follower   optimiser   careful    neglecter  no safari  first-timer  target
-HERD plots kept 4+ months: within 2 of the keep            100%       100%        100%       -          100%       95%          90% or more
-HERD plots that had raptors, none at the cut               0%         0%          0%         19%        0%         3%           neglecter most
-LAND plots bought by m4 at $5M or less                     100%       74%         100%       100%       100%       100%         80% or more
-MONEY ask 1 / ask 2 met in 4 + in the bridge               100+0/100+0 100+0/100+0 95+5/0+5  100+0/45+40 70+30/40+0 70+20/45+45
-MONEY share tours/hunt/roam/locked %                       67/11/20/2 54/22/23/2  66/4/25/5  100/0/0/0  0/62/29/9  48/25/25/2   tours most
-CUT raptors on the tip                                     32         50          30         52         33         30           20 or more
-NIGHT packs in reach; longest gap m                        18; 359    25; 82      16; 372    26; 373    15; 356    17; 361      packs 10-17
-NIGHT first-timer men; lost of 100                         0.80; 2    1.26; 5     0.69; 2    1.33; 5    0.64; 1    0.74; 2      1 to 2; 20 or fewer
-NIGHT skilled men; lost of 100                             0.02; 0    0.03; 0     0.02; 0    0.03; 0    0.01; 0    0.02; 0      0 to 1; 5 or fewer
-NIGHT rounds placed of 1.6 a raptor                        51 of 51   54 of 77    48 of 48   42 of 80   53 of 53   48 of 48     6 at door, 12 in rifle
-TIME first-timer: zoo 24 + move 5 + island 53 = 82 min; 3.2 min a month; slowest month 9.9 min (the Ice Age's first)
+what                                     follower      optimiser     careful       neglecter     no safari     first-timer
+MONEY ask 1 / ask 2 met in 4 + bridge    100+0/100+0   100+0/100+0   0+100/100+0   55+0/0+0      70+30/100+0   20+60/75+5
+MONEY tours/hunt/roam/locked %           57/9/31/3     51/44/0/5     61/9/25/5     100/0/0/0     0/58/32/9     38/23/36/3
+SECURITY plot-months 0-2 / 3-7 / 8-10 %  12/88/0       38/62/0       3/91/6        39/51/10      15/85/0       25/73/1
+CUT month; raptors on the island         m9; 32        m9; 42        m14; 32       m13; 13       m9; 25        m12; 25
+LEAD raptor / big one / gallimimus       20/0/0        20/0/0        20/0/0        0/20/0        20/0/0        9/9/2
+TOUR repairs; share of the day's seconds 3 of 5; 84%   3 of 5; 73%   3 of 5; 94%   2 of 3; 100%  3 of 5; 92%   3 of 5; 93%
+TOUR minutes sk / ft; in 15-25 (of 20)   19.6/20.1; 20 21.6/22.1; 20 18.3/19.9; 20 12.5/12.8; 0  18.6/20.2; 20 18.8/20.1; 18
+NIGHT pairs in reach; ft men; lost       11; 0.44; 1   13; 0.54; 1   10; 0.39; 1   2; 0.00; 0    8; 0.28; 0    9; 0.28; 0
+FIGHT kill, half racks: ft left/men/lost 7.4/0.38/1    2.3/3.44/29   6.3/1.66/8    7.0/0.07/0    7.7/0.28/0    6.7/0.45/1
+FIGHT turn, half racks                   9.5/0.19/0    9.3/0.22/0    11.5/0.17/0   9.5/0.03/0    12.0/0.14/0   10.8/0.16/0
+FIGHT R19, half racks                    7.1/1.14/4    7.0/1.79/9    8.6/0.33/1    8.9/0.04/0    9.5/0.17/0    8.1/0.26/0
+TOWN from the door: min/ft men/lost      14.8/2.13/12  15.4/4.73/46  14.8/2.13/12  14.7/0.83/2   14.7/0.83/2   14.8/2.13/12
+TOWN the morning after ($M)              86            78            84            26            52            62
+TIME first-timer: zoo 24 + move 5 + island 51 = 80 min; 3.4 min a month; slowest month 10.4 (the Ice Age's)
 ```
 
-(Medians; the full table, with ranges, is what `node sim.mjs` prints.) Herd counts month by month
-on a tip grass plot, gallimimus/raptors:
+**What it made me change, first draft.** The island drawn once; tours see at most 12; food rising toward
+town; grass with no cover; the keep's suggestion at three quarters; no raptors beside the town.
 
-```
-prey first, keep at red   17/0 22/0 26/6 26/9 24/7 24/7 24/7 ... 24/7 (to month 24)
-raptors first (6 on 2)    2/6 1/6 0/3 0/0
-left alone                17/0 22/0 26/6 26/9 24/13 21/19 15/28 6/42 2/18 1/6 0/3 0/0
-```
+**What it made me change, amending.** Landing with the zoo's own cash starved the first-timer (ask 1 met on
+20% of seeds): the lease includes the first plot, and section 9 names the $30M the island needs. The
+optimiser could not pay for the Ice Age plot: the Ice Age is answered first in a month. Month 3 brought three
+lines: month lines come one a month. Ask 2 at $30M left the first-timer at 55% by the bridge: $24M. R99's
+2,100 m cap cut good 20-minute tours to 15: R14's fallback is judged in minutes. Under 06's turn the
+first-timer ended with 9 to 12 rounds of 12: the racks hold half, and R19 brings back the stake. The
+neglecter with no security went broke by month 4: it neglects herds, so it follows the number's line. Every
+lead came from one plot: one lead a plot.
 
-A first-timer's island, seed 1 (minutes from the start of the zoo): month 1 at 34 to 41 (buy,
-stock, set; *plot1*, *roam*), 2 at 41 to 43, 3 at 43 to 46 (*safari*, *keep*), 5 at 48 to 57
-(station, keep, plant; *act*, *lower*), 8 at 64 to 66 (*bridge*), 11 at 72 to 80 (*ice*, parts),
-the cut at minute 90. The game sags in months 9 to 11 for most first-timers: three months that
-bring no new line (7 minutes), the player repeating buy, stock, set. No month had the player idle
-for more than two in a row.
+**What cannot be shown, and why.** First-timer men on the tour stay at 0.3 to 0.5 on the proxy, under 05's
+1 or 2, as on every piece the research tried. The skilled player ends with 10 to 12 rounds, never 4 or fewer.
+Thin islands get 12-minute nights. The first-timer's 80 minutes is over my guessed 75. R19's return rate
+(island.mjs `comeBack`, 0.25) is a guess: no night has played it, and no night has run on more than one site.
 
-**What the simulation made me change.** (v1) Random ground per seed gave a first-timer a forest
-first plot set to hunt with no keep and $0 for 18 months: the island is drawn once, the tip all
-grass but one forest. A hunt plot holds its keep by itself. Tours see at most 12, because the
-neglecter's boom paid more than care. (v2) Every ask was met by everyone and the neglecter matched
-the careful player: food rises toward town, grass has no cover, and the keep's suggestion went from
-the full most (which slid off its knife edge) to three quarters. (v3) The optimiser went roam-only
-beside the town with no raptors: R9. (v4) The follower met the hunter because a plot was stocked a
-month after it was bought: a plot is stocked the month it is bought, and *roam* sends the player
-to buy the raptors' plot. Lone raptors never bred: the "+" tops a pack up to four. A red arrow
-under a set keep got its own line. A version of R12 that took the money from uncovered plots
-bankrupted the optimiser: it counts toward the ask only, as 04's did. The hunters' resort keeps a
-rack, because three stations held 42 rounds against 51 asked.
-
-**What cannot be shown, and why.** First-timer men reach 1 to 2 on two players of six (the
-optimiser and the neglecter); the proxy's line reaches 1 man only near 22 packs in reach, and
-need.md says men are gameplay's tuning, so I did not overfill the tip to meet it. Packs in reach
-run one over need.md's 10 to 17 for the follower and well over for the optimiser (25) and the
-neglecter (26): past anything the game has played. The longest quiet stretch, about 360 m, is the
-roam plot of big ones by the airstrip; the proxy counts large animals as nothing. The optimiser
-and the neglecter own more raptors than four racks of 12 take: 54 of 77 and 42 of 80 rounds are
-placed, which the men estimate does not see. The first-timer's 82 minutes is over my guessed 75;
-the month the Ice Age opens runs 9.9 minutes against a zoo build day's 6. Careful misses ask 2.
-
-## 20. The plot, frame by frame
+## 23. The plot, frame by frame
 
 | Frame | On screen | Words read | Where it could go wrong |
 |---|---|---|---|
-| 1 | The island; the pointer over the tip plot by the plane | "$2M · Grass" (3) | Picks a plot far east: the price stops most |
-| 2 | Click: posts round the plot, cash −$2M | *plot1* (10) | Drags raptors first: *keep* and, if late, *crash* teach it |
-| 3 | The crates glow; drag gallimimus on: the sign reads "Gallimimus 17" | sign (2) | Cannot find the crates: they sit by the plane, lit |
-| 4 | Drag the big ones on; saddles appear | *roam* (16) | Puts raptors here too: the roam pay falls a tenth each |
-| 5 | Click the plot: its switch, four settings with their monthly pay beside each | 4 names, 4 prices (12) | Chooses tours here: pays little, *loss* follows |
-| 6 | Free to roam: the resort rises, cash −$6M | "Resort $6M" (2) | None |
-| 7 | The month runs; arrows on the sign; "$6.5M" floats up | 2 counts (4) | Misreads the arrows: *keep* says what red means |
-| 8 | Second plot, gallimimus, then raptors a month on | *safari* (10) | Raptors the same month: a red arrow sooner |
-| 9 | Red arrow: the keep's − and + light, the suggestion marked | *keep* (18), "Keep 7" (2) | Sets it to the top: *lower* comes when red returns |
+| 1 | The island; crates by the plane; one plot beside it with posts | top line (14) | Looks for a button: the crates glow |
+| 2 | Picks up the gallimimus crate, drops it: "Gallimimus 17" | *plot1* (10), sign (2) | Picks up the raptors: *keep*, *crash* teach it |
+| 3 | Drags the big ones on | *roam* (19) | Puts raptors here too: roam pay falls a tenth each |
+| 4 | Clicks the plot: its switch, four settings with next month's pay | 4 names, 4 prices (12) | Picks tours: pays little; *loss* follows |
+| 5 | Free to roam: the resort rises; Stable lights; the month runs | "Resort $6M", "Stable $5M", 2 counts (8) | Skips the stable: rides go unpaid |
+| 6 | Hovers a wild plot: price and ground; clicks: posts go round it | "$2M · Grass" (3), *more* (15) | Picks one far east: the price stops most |
+| 7 | Gallimimus, then raptors a month on; tours | *safari* (10) | Raptors the same month: a red arrow sooner |
+| 8 | Red arrow: the keep's − and + light | *keep* (18), "Keep 7" (2) | Sets it to the top: *lower* comes when red returns |
+| 9 | "Security 0" in red, − and + | *safe* (18) | Clicks + past 7: pay falls; − sells it back |
 
-A stranger allocates, stocks and changes a setting with 79 words read, 3 of them before the
-first click.
+A stranger allocates a plot (frame 6), stocks it and changes its setting with 93 words read, 131 by frame 9;
+before the first act, the top line's 14 and his own 39.
