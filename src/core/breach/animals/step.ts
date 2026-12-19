@@ -971,7 +971,9 @@ function unframed(t: Tick, a: Actor): Actor {
  * R139, the owner's since 2026-12-19 ("The problem with smart enemies is that if the player doesn't see it it doesn't
  * matter."; night-local-6: "player.hurt. A ragged blood frame and blood on my gloves, with nothing in view."): may its hit
  * land now? Only if it has stood in your frame for the whole of the last `framedSeconds`. A tell heard from out of the
- * frame no longer lets it land (round sixteen, the coordinator's (c)); it holds, telling, until you have seen it.
+ * frame no longer lets it land (round sixteen, the coordinator's (c)). R154 (2026-12-19, round seventeen): the striker
+ * does not wait behind you for it; it comes round into your frame (`showSpot`, `aheadOfYou`, the opening's `aheadOf`).
+ * Undo of R154 with R139's strict reading: R139 as "a tell heard or the striker framed" (the rules before d2703248).
  */
 function warned(t: Tick, framed: Framed | undefined, _toldAt: TickNo | undefined): boolean {
   if (framed === undefined || (framed.at as number) < (t.input.tick as number) - 1) return false
