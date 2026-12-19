@@ -222,23 +222,25 @@ export function createMarks(print: NightPrint): Marks {
         if (drawn) count(typeof kind === 'string' ? kind : 'reflector' in kind ? 'reflector' : 'deck' in kind ? 'deck' : 'on' in kind ? 'doorLamp' : 'handLamp')
       }
       // Look round twenty-four (R157 (1)): the jobs' lights, each whole or not at all by the scene's depth at its middle.
-      const picture = (at: Vec3, value: number, pic: Picture): boolean => {
+      /** Draws the picture at `at` and gives the print row under its bottom edge, or null when it is not in the frame. */
+      const picture = (at: Vec3, value: number, pic: Picture): number | null => {
         view.set(at.x, at.y, at.z).applyMatrix4(camera.matrixWorldInverse)
-        if (view.z >= 0) return false
+        if (view.z >= 0) return null
         projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
-        if (Math.abs(projected.x) > 1.3 || Math.abs(projected.y) > 1.3) return false
+        if (Math.abs(projected.x) > 1.3 || Math.abs(projected.y) > 1.3) return null
         const u = (projected.x + 1) / 2
         const v = (projected.y + 1) / 2
         const left = Math.round(u * w - pic.width / 2)
         const top = Math.round(v * h + pic.height / 2)
-        if (!inFrame(left, top - pic.height, pic.width, pic.height)) return false
+        if (!inFrame(left, top - pic.height, pic.width, pic.height)) return null
         for (const p of pic.pixels) lit.rect(left + p.x, top - p.y - p.h, p.w, p.h, [value * p.c[0], value * p.c[1], value * p.c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 2])
-        return true
+        return top - pic.height
       }
       // Look round twenty-six (JOB_STEM; stranger U: "A relay 30 m off and one 3 m off look the same"): under each light its
-      // mast, dotted down to its foot on the ground, each pixel hidden by what stands in front of it; drawn before the light.
-      const stem = (at: Vec3, value: number, c: readonly [number, number, number]): boolean => {
-        const pixels = stemPixels(at.x, at.y, at.z, camera as T.PerspectiveCamera, w, h)
+      // mast, dotted from under the light down to its foot on the ground, each pixel hidden by what stands in front of it.
+      // Only under a light the frame shows: a light above the frame's top stands over a job near enough to be seen as itself.
+      const stem = (at: Vec3, under: number, value: number, c: readonly [number, number, number]): boolean => {
+        const pixels = stemPixels(at.x, at.y, at.z, camera as T.PerspectiveCamera, w, h).filter((p) => p.y < under)
         for (const p of pixels) {
           if (!p.foot && p.y % JOB_STEM.every !== 0) continue
           const k = value * JOB_STEM.value
@@ -250,15 +252,19 @@ export function createMarks(print: NightPrint): Marks {
         const value = jobLightValue(light.state, seconds)
         if (value <= 0) continue
         const at = { x: light.at.x, y: JOB_LIGHT.height, z: light.at.z }
-        if (stem(at, value, light.state === 'done' ? STEM_INK.done : STEM_INK.todo)) count('stem')
-        if (picture(at, value, light.state === 'done' ? JOB_LAMP.done : JOB_LAMP.todo)) count(`job:${light.state}`)
+        const under = picture(at, value, light.state === 'done' ? JOB_LAMP.done : JOB_LAMP.todo)
+        if (under === null) continue
+        count(`job:${light.state}`)
+        if (stem(at, under, value, light.state === 'done' ? STEM_INK.done : STEM_INK.todo)) count('stem')
       }
       // Look round twenty-four (MEND_SIGN): hurt, the lit stations' first-aid signs, drawn as the jobs' lights are.
       const [low, high] = MEND_SIGN.value
       const mendValue = low + (high - low) * (0.5 + 0.5 * Math.cos(2 * Math.PI * MEND_SIGN.hz * seconds))
       for (const at of mends) {
-        if (stem(at, mendValue, STEM_INK.mend)) count('stem')
-        if (picture(at, mendValue, MEND_PICTURE)) count('mend')
+        const under = picture(at, mendValue, MEND_PICTURE)
+        if (under === null) continue
+        count('mend')
+        if (stem(at, under, mendValue, STEM_INK.mend)) count('stem')
       }
       if (lead) {
         const drawn = leadMark(lead, camera as T.PerspectiveCamera, seconds, w, h)

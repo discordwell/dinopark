@@ -645,7 +645,8 @@ export const JOB_LIGHT = { height: 12, pixels: 12, hz: 1, next: [0.5, 1], todo: 
  * dotted (a pixel every `every` rows) straight down to its foot on the ground, a dash `foot` pixels wide, in its rim's
  * colour at `value` of the light's. Drawn in the world's perspective, a near light's mast is long and its foot low in the
  * frame, a far one's short and on the horizon; each pixel is hidden by what stands more than `pull` metres in front of
- * it, so a foot behind a rail is cut by the rail.
+ * it, so a foot behind a rail is cut by the rail. Only under a light in the frame: one above the frame's top stands over
+ * a job near enough to be seen as itself, and a mast drawn there ran through the relay's own sign (frames r26 stem-frames).
  */
 export const JOB_STEM = { value: 0.55, every: 2, foot: 3, pull: 0.3 } as const
 
