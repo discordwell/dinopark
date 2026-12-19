@@ -572,13 +572,14 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
    *  zone that was there before the view zoomed out, round two's frame 08). */
   let pointerIn = false
   const hoverOn = (t: Element, moved = true): void => {
-    hoverStrip = t === stripPoly
-    hover = hoverStrip ? board.landing.zone : zoneOf(t)
-    // A setting's or a keep's hover comes only from the pointer moving onto it: a button the view slid under a pointer
-    // that stayed still shows no tip over its price (the coordinator, 16:23Z: "1 wanted, 40 beds" over Tours after a buy).
-    const set = moved ? t.closest<HTMLElement>('[data-set]') : null
+    // A button the view slid under a pointer that stayed shows no tip, its own or its zone's, until the pointer moves:
+    // a tip never stands over a price (the coordinator, 16:23Z: "1 wanted, 40 beds" over Tours's pay after a buy).
+    const slidUnder = !moved && t.closest('button, [data-set], [data-keep]') !== null
+    hoverStrip = !slidUnder && t === stripPoly
+    hover = slidUnder ? null : hoverStrip ? board.landing.zone : zoneOf(t)
+    const set = t.closest<HTMLElement>('[data-set]')
     hoverSet = set && hover === selected ? (set.dataset.set as Setting) : null
-    const keep = moved ? t.closest<HTMLElement>('[data-keep]') : null
+    const keep = t.closest<HTMLElement>('[data-keep]')
     hoverKeep = keep && hover === selected ? (keep.dataset.keep as KeepButton) : null
   }
   el.addEventListener('pointermove', (e) => {
