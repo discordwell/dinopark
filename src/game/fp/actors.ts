@@ -895,7 +895,8 @@ function wounded(e: EntityView, instance: AssetInstance, hit: { x: number; z: nu
     const k = smooth((into - H.staggerSeconds) / H.catchSeconds)
     root.position.x = held.x + (root.position.x - held.x) * k
     root.position.z = held.z + (root.position.z - held.z) * k
-    root.rotation.y = hit.yaw + wrap(root.rotation.y - hit.yaw) * k
+    // It turns from you in the first half of it, so it is seen going, not coming.
+    root.rotation.y = hit.yaw + wrap(root.rotation.y - hit.yaw) * smooth(Math.min(1, (2 * (into - H.staggerSeconds)) / H.catchSeconds))
     return
   }
   const side = Number(e.key.slice(e.key.lastIndexOf(':') + 1)) % 2 === 0 ? 1 : -1
