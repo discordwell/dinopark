@@ -581,6 +581,8 @@ export const COMING_SOUND = {
   growlLowpassHz: 900,
   growl: 0.25,
   sizeCents: -1800,
+  /** A larger animal's is louder: its level times 1 + `sizeGain` an unit of size over a raptor's (KINDS). */
+  sizeGain: 3,
   /** The glide to each frame's share (seconds, a time constant). */
   glideSeconds: 0.06,
 } as const

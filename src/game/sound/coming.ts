@@ -52,7 +52,8 @@ export function createComing(ctx: BaseAudioContext, into: AudioNode, reverb: Aud
         const share = Math.max(0, Math.min(1, a.coming ?? 0))
         let v = on.get(key)
         if (!v) {
-          const sound = held(ctx, into, reverb, C.law, C.level, now, C.inSeconds)
+          const size = KINDS[a.kind].size - KINDS.velociraptor.size
+          const sound = held(ctx, into, reverb, C.law, C.level * Math.max(1, 1 + C.sizeGain * size), now, C.inSeconds)
           const s: Strike = { ctx, out: sound.input, t: now, rng }
           const level = gain(ctx, C.startShare)
           level.connect(sound.input)
@@ -65,7 +66,7 @@ export function createComing(ctx: BaseAudioContext, into: AudioNode, reverb: Aud
           air.connect(band).connect(gain(ctx, C.air)).connect(beat)
           beat.connect(level)
           // The growl under it, lower for a larger animal.
-          const low = 2 ** ((C.sizeCents * (KINDS[a.kind].size - KINDS.velociraptor.size)) / 1200)
+          const low = 2 ** ((C.sizeCents * size) / 1200)
           const growl = osc(s, 'sawtooth', C.growlHz[0] * low, now, FOREVER)
           growl.connect(filter(ctx, 'lowpass', C.growlLowpassHz)).connect(gain(ctx, C.growl)).connect(beat)
           v = { sound, band, rattle, growl, level, ends: [air, rattle, growl], low }
