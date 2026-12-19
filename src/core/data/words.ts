@@ -735,7 +735,9 @@ export const WORDS_JUDGED: readonly string[] = `
  * Every other picture the night shows today, judged to stand for no rule a player must learn: what it is, it looks
  * like (an animal, a tree, the hands, a shot), or it is not drawn on the screen's face (the map's packs and the
  * ground they hold). The check fails on a picture in neither this list nor a night row's `shown`, naming it: judge
- * it, then add it here or give it a row in COINED. Named as tools/nightEye.ts names them.
+ * it, then add it here or give it a row in COINED. Named as tools/nightEye.ts names them. Core round eleven added
+ * prop.spoor, look's tracks out of a ground's broken fence (on screen since parkStateOf hands the night its grounds),
+ * judged as tracks that look like tracks: words and look may move it to a row.
  */
 export const PICTURES_JUDGED: readonly string[] = `
   asset:animal.apex asset:animal.compy asset:animal.dilophosaurus asset:animal.diplodocus asset:animal.gallimimus
@@ -747,6 +749,6 @@ export const PICTURES_JUDGED: readonly string[] = `
   asset:opening.claw asset:opening.door asset:opening.map asset:opening.tunnel
   asset:person.detail asset:person.keeper
   asset:plant.areca asset:plant.heliconia asset:plant.rosette asset:plant.sea-almond
-  asset:platform.deck asset:prop.bench asset:prop.crate asset:prop.debris asset:prop.lamp
+  asset:platform.deck asset:prop.bench asset:prop.crate asset:prop.debris asset:prop.lamp asset:prop.spoor
   sight map.refuge
 `.split(/\s+/).filter((w) => w.length > 0)

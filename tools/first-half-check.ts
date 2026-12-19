@@ -25,7 +25,6 @@ import type { Page } from 'playwright'
 import { OWNER_LINES } from '../src/core/data/advisor.ts'
 import { FB_VIEW } from '../src/core/data/fbLook.ts'
 import { H, TURNS, W, cellOf, sideOf, xOf, yOf, type FbPark } from '../src/core/frontback/park.ts'
-import { STAR_ROUND } from '../src/core/frontback/rules.ts'
 import { hand } from '../src/core/frontback/view.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
@@ -458,8 +457,9 @@ await driveBuild(3600, async (page, url) => {
           await page.keyboard.press('Escape')
           await step(page, 0)
         }
-        if (p === 'letter' && round === STAR_ROUND.scenes) {
-          // The headline: the tyrannosaur on sale behind the electric fence s.9 asks for (04 6).
+        if (p === 'letter' && round === FB_SPECIES.tyrannosaurus.round) {
+          // The headline: the tyrannosaur on sale behind the electric fence s.9 asks for (04 6). (Keyed to the tyrannosaur's
+          // round since core round eleven: scenes, now themed towers, open a round earlier, in Series B.)
           await step(page, 0.2)
           const tiles = await page.locator('button[data-action="hold"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-id') ?? ''))
           check(tiles.includes('pen.tyrannosaurus.electric'), `r4: the palette offers the tyrannosaur behind the electric fence (${tiles.filter((t) => t.includes('tyrannosaurus')).join(', ')})`)
