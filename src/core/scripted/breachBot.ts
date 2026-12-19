@@ -628,8 +628,9 @@ export function nextBreachStep(
   }
 
   // Outnumbered (more rounds coming than it expects to land) with a station close: run inside first.
-  // A first-timer learns this by dying (R27).
-  if (reacting && b.reloads >= p.retreatAfterDeaths && b.player.inside === null && hostileRounds(level, b, knows) > b.rounds * p.hitShare) {
+  // A first-timer learns this by dying (R27). R167 (2): stranded under the second fight, every profile does (the opening
+  // taught it a shut door), and a pair the door refuses twice gives it the time to run on.
+  if (reacting && (b.reloads >= p.retreatAfterDeaths || runs) && b.player.inside === null && hostileRounds(level, b, knows) > b.rounds * p.hitShare) {
     const station = nearestRefuge(level, b, stations, p, false)
     if (station && distance(b.player.at, station.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, b, station, true, p))
   }
