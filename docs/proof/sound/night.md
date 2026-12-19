@@ -26,8 +26,8 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `night.siren:200m` | The last one, from far off: go home, that way | lastSocket | everywhere (VOICES.siren.law) | 2 | 12.64 | -11.3 | -26.2 | -22.3 | -19.3 | -19.3 | 1000 | 719 | 1799 | `big.call:triceratops:35s` 2.5 + 10.0 | [png](night/night.siren_200m.png) |
 | `relay.breaker` | The power is on now | relayOn | at the box | 3 | 2.13 | -10.5 | -29.2 | -28.1 | -22.1 | -24.6 | 63 | 161 | 15 | `animal.charge:triceratops` 4.3 + 5.5 | [png](night/relay.breaker.png) |
 | `relay.already` | This one is already on | relayAlreadyOn | at the box | 4 | 1.43 | -14.0 | -32.1 | -28.1 | -24.9 | -28.1 | 125 | 185 | 10 | `job.horn:0` 3.5 + 7.3 | [png](night/relay.already.png) |
-| `station.dead` | No power here | stationDead | at the station | 4 | 0.92 | -8.2 | -37.2 | -30.0 | -27.3 | -27.8 | 4000 | 3505 | 5 | `pack.chitter` 1.3 + 15.3 | [png](night/station.dead.png) |
-| `rack.empty` | Nothing left to take here | rackEmpty | at the station | 4 | 1.45 | -18.0 | -36.8 | -28.4 | -25.5 | -26.0 | 4000 | 3041 | 135 | `pack.chitter` 3.8 + 4.7 | [png](night/rack.empty.png) |
+| `station.dead` | No power here | stationDead | at the station | 4 | 0.92 | -8.2 | -37.2 | -30.0 | -27.3 | -27.8 | 4000 | 3505 | 5 | `pack.chitter:leap` 1.3 + 15.3 | [png](night/station.dead.png) |
+| `rack.empty` | Nothing left to take here | rackEmpty | at the station | 4 | 1.45 | -18.0 | -36.8 | -28.4 | -25.5 | -26.0 | 4000 | 3041 | 135 | `pack.chitter:leap` 3.8 + 4.7 | [png](night/rack.empty.png) |
 | `door.open@0.5` | A door opens | saved (with station.save) | at the station | 4 | 1.82 | -17.4 | -34.4 | -30.8 | -27.3 | -31.3 | 63 | 143 | 366 | `job.done` 1.2 + 9.3 | [png](night/door.open@0.5.png) |
 | `station.save` | Safe here; you will wake here | saved | at the station | 4 | 2.42 | -19.8 | -32.7 | -29.1 | -26.0 | -31.8 | 125 | 173 | 421 | `animal.roar:triceratops@0.8` 4.5 + 2.9 | [png](night/station.save.png) |
 | `door.barred` | Locked. Not yet | doorBarred | at your hand | 4 | 1.16 | -16.2 | -32.9 | -27.5 | -25.5 | -25.8 | 1000 | 995 | 125 | `member.hit` 5.2 + 7.7 | [png](night/door.barred.png) |
@@ -51,7 +51,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `sting.ending` | It is over | ended | you | 3 | 2.72 | -12.7 | -27.6 | -23.2 | -20.0 | -20.4 | 250 | 293 | 291 | `job.horn` 4.4 + 4.6 | [png](night/sting.ending.png) |
 | `animal.hiss:found` | It has seen you. Freeze or back off | attention (warning), and the view repeating it | sees you 18 m off in the dark, 36 m lit (HUNTER_SIGHT) | 2 | 5.80 | -6.9 | -27.0 | -18.5 | -12.0 | -13.6 | 4000 | 4471 | 2761 | `animal.tell:velociraptor` 4.1 + 19.5 | [png](night/animal.hiss_found.png) |
 | `animal.hiss:roused` | Something loud woke it, and it is up | attention (warning) after a loud act, and the view repeating it | wakes packs 72 m off (TRUCE.noise.relay; 05: 48 m) | 2 | 5.08 | -4.6 | -23.4 | -15.1 | -11.9 | -13.5 | 4000 | 3350 | 10 | `member.die` 7.3 + 8.4 | [png](night/animal.hiss_roused.png) |
-| `animal.feed:velociraptor` | Something is eating over there | the scene: a pack feeding, heads down | sees you 18 m off in the dark, 36 m lit (HUNTER_SIGHT) | 4 | 7.80 | -5.6 | -34.6 | -29.6 | -22.9 | -23.4 | 2000 | 1174 | 491 | `member.die` 5.1 + 12.7 | [png](night/animal.feed_velociraptor.png) |
+| `animal.feed:velociraptor` | Something is eating over there | the scene: a pack feeding, heads down | sees you 18 m off in the dark, 36 m lit (HUNTER_SIGHT) | 4 | 7.16 | -9.2 | -34.8 | -30.7 | -23.0 | -25.0 | 63 | 249 | 3102 | `player.wake` 2.7 + 14.1 | [png](night/animal.feed_velociraptor.png) |
 | `animal.tell:velociraptor` | It leaps this very second | the scene: a raptor crouched to leap | at you | 2 | 1.69 | -6.6 | -28.8 | -22.5 | -19.5 | -19.9 | 2000 | 2579 | 95 | `rack.take:6` 2.0 + 8.4 | [png](night/animal.tell_velociraptor.png) |
 | `relay.hold` | Keep holding: it is working | the scene: a hold counting, half held | at the box | 4 | 5.98 | -15.9 | -26.0 | -24.4 | -24.3 | -29.5 | 125 | 147 | 311 | `job:0` 2.7 + 7.5 | [png](night/relay.hold.png) |
 | `job:letGo` | Let go: the pull kept, stopped | the scene: a hold that stops short (holding null, no jobPulled) | at the lever | 4 | 3.53 | -11.6 | -30.9 | -28.8 | -23.2 | -29.0 | 125 | 176 | 1584 | `job:0` 1.4 + 8.3 | [png](night/job_letGo.png) |
@@ -77,8 +77,8 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 
 - `step.walk` and `step.sprint`: colour 1.7 dB, shape 0.8 dB apart
 - `step.walk` and `step.crouch`: colour 3.9 dB, shape 0.1 dB apart
-- `pack.chitter` and `rack.empty`: colour 3.8 dB, shape 4.7 dB apart
 - `pack.chitter:leap` and `rack.empty`: colour 3.8 dB, shape 4.7 dB apart
+- `pack.chitter` and `rack.empty`: colour 3.8 dB, shape 4.7 dB apart
 
 ### Louder than they deserve (10)
 
