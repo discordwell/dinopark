@@ -27,3 +27,28 @@ box's faces, as the rules measure it), so the lever stands in an opening of the 
 **The number beside the arrow on the held map** ("05", "17", "20", stranger M) was round fourteen's pen name: while
 you stood within 2.5 cells of a pen's gate, the map wrote that gate's night number under you. Nothing on the map and
 nothing in the night's jobs names a pen by number, and its digits stood among the errands' numbers. It is gone.
+
+## Step 2: hurt
+
+The owner, 2026-12-19: "yes you can take a hit yourself." His side reads it as two states and no bar. Hurt means
+the next hit kills: it brings a man's scene, or ends the night with no man left. The screen now says so with no word
+and no bar. The frame is rimmed in blood on all four edges, in the print's own pixels (`HURT_EDGE`, `hurt.ts`). It is
+dark at the border, blood red inward, with a bright lip on the inside. It is deepest in the corners (41 of 180 rows)
+and hangs four drips from the top. At the hit the lip is wet and bright. It dries over 1.2 s and then stays still
+until the rules mend you.
+
+It cannot be taken for the two other red signs. The haze of an animal that has seen you is soft, bright and on one
+side, and it pulses. R139's strike mark is hard slashes on one side, and it blinks. The rim is on every side, has hard
+edges and stays still (`hurt.test.ts`).
+
+- `2-well-hurt-at-the-hit-hurt-3s-compact-dark-exposed-lit.jpg`: top row on compact's dark walk, bottom row on
+  exposed's lamp-lit walk by the door. Each row shows well, then the hit's first frame, then hurt 3 s later.
+- `2-the-hit-0.03-0.2-0.4-1.3s.jpg`: the lip drying after the hit.
+- `2-sprawling-lamp-lit-hurt-then-mended.jpg`: hurt under a lamp, then mended. The rim goes at once when the rules'
+  `hurt` is gone. That happens in a lit station at once, or after their quiet stretch.
+
+Staged: the rules' `BreachState.hurt` is lane/gameplay 424d5efe's and is not on main. `hurtOf`
+(firstPersonView.ts) reads it by that shape. `tools/look/hurt-states.ts` writes it into a saved state, and the rules
+on main carry it through their ticks untouched. Not here yet: Astra's hurt hands (`fp.hands` and `fp.rifle` variant 2)
+and the 0.38 s flinch. They are in art/stun, which reaches this branch when candidate 8678c90a is on main. The breath
+is the sound lane's.
