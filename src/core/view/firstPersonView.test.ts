@@ -139,7 +139,7 @@ describe('the breach HUD', () => {
   })
 
   // R116: every living member is with you from the door; nobody is listed as waiting anywhere, even in a save from before.
-  test('r62 to r65, R116: the detail lists every member as with you, injured or culled, then dead', () => {
+  test('r62 to r65, R116, R160: the detail lists every member the cull left as with you or injured, then dead', () => {
     const rows = (a: BreachAct) => breachView(a, []).hud.detail.map((d) => `${d.name}:${d.state}`)
     // R160: the cut's cull is fewer men, not crossed ones: after the opening, with the claw's man taken in your frame, he
     // alone is crossed; taken unseen (or on a save from before), he is not in the row either.
@@ -355,9 +355,12 @@ describe('the breach world', () => {
     const tick = tickOf(90)
     const hit = { tick, cause: { kind: 'scatter' as const }, takenBy: memberId(1), died: true, by: actorId(0) }
     const state = withBreach({ tick, hits: [hit], actors: [raptor] })
-    const save = { kind: 'guardSaves' as const, member: memberId(1), by: actorId(0), at: at(12, 10), from: 'right' as const, shotFrom: at(16, 10), clear: { left: 20, right: 20, ahead: 20, behind: 20 }, downInSeconds: 2.2, sceneSeconds: 3.25 }
+    const save = { kind: 'guardSaves' as const, member: memberId(1), by: actorId(0), at: at(12, 10), from: 'right' as const, shotFrom: at(16, 10), clear: { left: 20, right: 20, ahead: 20, behind: 20 }, downInSeconds: 2.2, sceneSeconds: 3.25, striker: { at: at(11, 9), bearingDegrees: -10 } }
     const v = breachView(state, [save])
-    expect(v.guardSave).toMatchObject({ member: 'member:1', by: 'actor:0', scene: { kind: 'pack', hunter: 'animal.velociraptor', mirror: true } })
+    // Round fifteen: where the rules say the striker stood, for a scene whose animal was not drawn the frame before.
+    expect(v.guardSave?.striker).toEqual({ x: save.striker.at.x, y: 0, z: save.striker.at.z })
+    // Round fifteen: a pack hunter's from your left where it is open (guardScene.ts PACK_SIDES), whatever the rules heard.
+    expect(v.guardSave).toMatchObject({ member: 'member:1', by: 'actor:0', scene: { kind: 'pack', hunter: 'animal.velociraptor', mirror: false } })
     // Only in that frame: the screen keeps the scene from it.
     expect(breachView(state, []).guardSave).toBeUndefined()
     const hurt = breachView(withBreach({ tick, actors: [raptor], hurt: { at: tick, by: actorId(0) } }), [{ kind: 'hurt', by: actorId(0), at: at(12, 10) }])

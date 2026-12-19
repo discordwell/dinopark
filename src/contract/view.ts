@@ -409,7 +409,16 @@ export interface FirstPersonView {
    * src/core/guardScene.ts chooses Astra's sequence for the event's side and ground: the screen plays it from this frame on.
    * Absent in every other frame, and on a page opened after it (no scene is drawn then; he lies where the rules laid him).
    */
-  readonly guardSave?: { readonly member: string; readonly by: string; readonly scene: GuardScene }
+  readonly guardSave?: {
+    readonly member: string
+    readonly by: string
+    readonly scene: GuardScene
+    /**
+     * Round fifteen (gameplay's `guardSaves.striker`, R154): where the striker stood on the hit's tick, on its ground. The
+     * scene begins on the animal where it was drawn the frame before; where it was not drawn, here, facing you.
+     */
+    readonly striker?: Vec3
+  }
   /**
    * Lane/actors round thirteen (stranger S, breach-s compact 633: a triceratops shot "showed nothing"): the animals your rounds
    * hit in the events of this frame, by entity key (the big one `headline`), so the screen answers the hit on the animal it
