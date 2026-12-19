@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { LEAD_GROUND, LEAD_GROWS, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD } from '../../core/data/look.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { arrowPixels, chevronCells, compassPointer, edgePointer, groundArrow, leadArm, markShows, markShowsAtNight, oneWindow } from './marks.ts'
+import { arrowPixels, chevronCells, compassPointer, edgePointer, groundArrow, leadArm, markShows, markShowsAtNight, oneWindow, rackRound } from './marks.ts'
 
 describe('which marks a frame draws', () => {
   // Found by both strangers through the test door (round nine): the fence's red dashes on the horizon in
@@ -192,5 +192,22 @@ describe('the arrow behind you on the left', () => {
     expect(compassPointer(-Math.PI + 0.1, -1, { x: -0.7, y: 0.7 }).y).toBeLessThan(-0.7)
     // On the right it goes on to its corner.
     expect(compassPointer(Math.PI - 0.1, 1, { x: -0.7, y: 0.7, low }).y).toBeLessThan(-0.7)
+  })
+})
+
+// Look round twenty-one (gameplay's ask of 05:34Z: "please mark the arrow as leading to rounds"; 05 rule 6): the lead to a
+// rack is told from the lead to a job by the brass row's own live round beside its mark, away from where it points.
+describe('the lead to a rack', () => {
+  it('carries the brass row\'s live round beside the mark, on the side away from its point', () => {
+    const right = rackRound(100, 50, 1)
+    const left = rackRound(100, 50, -1)
+    expect(right.length).toBeGreaterThan(3)
+    expect(Math.max(...right.map((p) => p.left + p.w))).toBeLessThanOrEqual(100)
+    expect(Math.min(...left.map((p) => p.left))).toBeGreaterThanOrEqual(100)
+    // Brass and copper: the live round's, not the white of the V.
+    expect(right.some((p) => p.c[0] > 0.8 && p.c[2] < 0.4)).toBe(true)
+    // Standing round the mark's height.
+    expect(Math.min(...right.map((p) => p.bottom))).toBeLessThan(50)
+    expect(Math.max(...right.map((p) => p.bottom + p.h))).toBeGreaterThan(50)
   })
 })
