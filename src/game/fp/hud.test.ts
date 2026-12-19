@@ -192,7 +192,9 @@ describe('the shelter\'s door shown large', () => {
         expect(big).toBeGreaterThan(px * 1.2)
         // The door's top is 16 px down; the compass's behind half is below the middle (y < 0 in device coordinates).
         expect(16 + door.height * big).toBeLessThan(height / 2)
-        expect(doorPixels(door, px, height, (height * 16) / 9)).toBe(px)
+        expect(doorPixels(door, px, height, (height * 16) / 9)).toBe(px * SOCKETS.corner)
+        // Look round twenty-three: at rest the four-lamp sign is under a fifth of a 16:10 frame's width (it was 29%).
+        if (k === 4) expect((door.width * doorPixels(door, px, height, (height * 16) / 10)) / ((height * 16) / 10)).toBeLessThan(0.2)
         // Look round twenty-two: the kit's sign is wide; shown large it keeps to SOCKETS.bigWidth of the frame.
         expect(door.width * big).toBeLessThanOrEqual(((height * 16) / 9) * SOCKETS.bigWidth + 1e-9)
       }

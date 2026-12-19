@@ -495,6 +495,14 @@ export const SOCKETS = {
    * frame: .audit/r22/fr5/pullA-0.50.png): nor wider than `bigWidth` of it.
    */
   bigScale: 2.5, bigHeight: 0.46, bigWidth: 0.4,
+  /**
+   * Look round twenty-three (the coordinator: "the corner sign is a third of the frame's width: make it as small as still
+   * reads its lamps at 1280x800 and at a phone's landscape"): at rest in the corner the sign is drawn at `corner` print
+   * pixels to its own pixel, 50 print pixels wide for four lamps (17% of 1280x800's width, 13% of 844x390's), each lamp
+   * 7.2 print pixels: 32 screen pixels at 1280x800 and 16 at 844x390, where amber and red and the bolt still read; at 0.5
+   * the bolt went at 844x390 (.audit/r23/sign). Shown large it keeps bigScale of a print pixel.
+   */
+  corner: 0.6,
 } as const
 
 /**

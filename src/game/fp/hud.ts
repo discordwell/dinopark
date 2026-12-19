@@ -283,12 +283,12 @@ export function flySvg(flying: NonNullable<DoorPicture['flying']>, doorWidth: nu
 const DOOR_INSET = 16
 
 /**
- * Screen pixels to a print pixel of the shelter's door: the print's own (`px`), or while a socket has just filled
+ * Screen pixels to a print pixel of the shelter's door: SOCKETS.corner of the print's own (`px`), or while a socket has just filled
  * (`big`) SOCKETS.bigScale times that, but never taller than SOCKETS.bigHeight of the frame (`frameHeight`) nor wider
  * than SOCKETS.bigWidth of it (`frameWidth`), and never smaller than the print's own.
  */
 export function doorPixels(door: { readonly width: number; readonly height: number; readonly big?: boolean }, px: number, frameHeight: number, frameWidth: number): number {
-  return door.big ? Math.max(px, Math.min(px * SOCKETS.bigScale, (frameHeight * SOCKETS.bigHeight) / door.height, (frameWidth * SOCKETS.bigWidth) / door.width)) : px
+  return door.big ? Math.max(px, Math.min(px * SOCKETS.bigScale, (frameHeight * SOCKETS.bigHeight) / door.height, (frameWidth * SOCKETS.bigWidth) / door.width)) : px * SOCKETS.corner
 }
 
 /**

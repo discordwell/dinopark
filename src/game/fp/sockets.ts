@@ -7,7 +7,7 @@
  */
 import type { JobsView } from '../../contract/view.ts'
 import { SHELTER_SOCKETS, SOCKETS, SOCKET_FLY, SOCKET_PAIR } from '../../core/data/look.ts'
-import { wayOutPicture } from '../../assets/looks/brochure/index.ts'
+import { wayOutPicture } from '../../assets/looks/brochure/wayout.ts'
 
 export interface DoorPicture {
   readonly svg: string
