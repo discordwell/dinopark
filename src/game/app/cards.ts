@@ -1,6 +1,7 @@
 /** Unit `shell`. The cards: demo day, the IPO bell and the bridge card, the ending. Plain DOM panels. */
 import type { CardView } from '../../contract/view.ts'
 import { cards } from '../../assets/looks/brochure/ui/cards.ts'
+import { detail } from '../../assets/looks/brochure/ui/detail.ts'
 import { hasPicture, showLastPicture } from '../builder/snapshot.ts'
 import type { MountCard } from '../screens.ts'
 import { NIGHT_OVER } from '../../core/view/help.ts'
@@ -97,7 +98,22 @@ export const mountCard = ((host, morning: (() => void) | null = null) => {
         break
       case 'ending':
         panel.dataset.outcome = 'ending'
-        if (view.deaths.length) parts.push(element('h2', '', 'The dead'), list('deaths', view.deaths))
+        if (view.deaths.length) {
+          const dead = list('deaths', view.deaths)
+          // Edited by look, round twenty-three (2026-12-19, the brief's leftover: "the faces beside the named dead on
+          // the ending card"): each named man's face from the night's row before his line (CardView.faces).
+          dead.querySelectorAll('li').forEach((li, i) => {
+            const face = view.faces?.[i]
+            const picture = face == null ? undefined : detail[face]?.night
+            if (picture === undefined) return
+            const i_ = element('i', 'face')
+            i_.innerHTML = picture
+            i_.style.cssText = 'display:inline-block;width:2em;height:2em;vertical-align:middle;margin-right:.5em;border-radius:50%;overflow:hidden'
+            i_.querySelector('svg')?.setAttribute('style', 'display:block;width:100%;height:100%')
+            li.prepend(i_)
+          })
+          parts.push(element('h2', '', 'The dead'), dead)
+        }
         if (view.score !== null) parts.push(element('p', 'score', view.score))
         button.textContent = morning ? TO_THE_MORNING : NIGHT_OVER
         button.onclick = morning ?? (() => location.reload())
