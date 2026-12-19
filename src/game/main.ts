@@ -30,7 +30,7 @@ import { openSaving, type Saving } from './app/saving.ts'
 const params = new URLSearchParams(location.search)
 const headless = params.get('headless') === '1'
 const plain = !headless && params.get('state') === null && params.get('fixture') === null
-const testing = params.has('park') || params.has('attack')
+const testing = params.has('park') || params.has('attack') || params.has('island')
 // A person's new run gets a site of its own, so "Play again" is not the same map. Scripted pages
 // (`?headless=1`, `?state=`, `?fixture=`) stay on seed 1 unless `?seed=N` says otherwise. The range
 // is the seeds the scripted players and the placement tests cover.

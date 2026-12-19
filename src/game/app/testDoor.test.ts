@@ -12,10 +12,22 @@ import { IDLE_UI, viewOf } from '../../core/view/screen.ts'
 import { lostLines } from '../../core/view/fbView.ts'
 import { fbEntities } from '../builder/fbScene.ts'
 import { endNight, openTestDoor } from './testDoor.ts'
+import { REFERENCE_ISLAND_NAMES } from '../../core/testing/islands.ts'
 
 const door = (address: string) => openTestDoor(new URLSearchParams(address), { night: null, builder: null })
 
 describe('the test door', () => {
+  // Round twenty (07: "the test door gains an island at the cut"): each reference island's night, from the cut and at
+  // the door; nothing of it on the plain address (src/core/island/plainAddress.test.ts holds main.ts's static imports).
+  it.each(REFERENCE_ISLAND_NAMES)('opens the night of the island %s at its cut, from the cut and at the door', (name) => {
+    const cut = door(`island=${name}&attack=1`)
+    const at = door(`island=${name}&attack=door`)
+    expect(cut.night?.act).toBe('breach')
+    expect(at.night?.act).toBe('breach')
+    expect(at.night!.breach.tick).toBeGreaterThan(cut.night!.breach.tick)
+    expect(cut.park).toBeUndefined()
+    expect(cut.morning).toBeUndefined()
+  })
   // The coordinator on 80d13720: ?park=compact, one more part staked, no cut. The test page promises the
   // next part is the cut on a park that is not over; on one over at its bell, B is the way.
   it.each(REFERENCE_PARK_NAMES)('opens %s in the builder where the next part staked is the cut, or B is the only way', (name) => {
