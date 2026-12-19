@@ -349,6 +349,12 @@ export interface OpeningState {
   readonly doorAt?: number
   /** Round ten (OPENING.stillSeconds): when you first moved after the grab, seconds since the cut. */
   readonly movedAt?: number
+  /**
+   * Round sixteen (R139 for the opening's catch; night-local-6: six catches "with nothing ever seen"): seconds the raptor
+   * has stood in your frame without a break, to now. It catches you only after `STRIKE_WARNING.framedSeconds` of it.
+   * Absent: not in your frame.
+   */
+  readonly raptorFramed?: number
   /** The feel lane (OPENING.stillSeconds): when you first pressed a key this try (a look is not a key), seconds since the cut. */
   readonly keyAt?: number
 }

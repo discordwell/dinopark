@@ -7,6 +7,8 @@ import type { BreachEvent, BreachState, FirstPersonInput, OpeningState, PlayerSt
 import type { BreachLevel } from '../../contract/level.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { PLAYER } from '../data/breach.ts'
+import { STRIKE_WARNING } from '../data/animals.ts'
+import { NIGHT_PRINT } from '../data/look.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { add, distance, forward, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -282,14 +284,19 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   // word why): while you hold use at the door it is shutting, and what reaches it meets the door.
   const prey = through(level, at) ? doorway(level) : at
   const shutting = beat === 'door' && input.use
-  if (raptor !== null && !shutting && distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON) {
+  // Round sixteen (R139, the owner's: "if the player doesn't see it it doesn't matter"; the coordinator's (c)): it
+  // catches you only once it has stood in your frame for STRIKE_WARNING.framedSeconds; till then it holds at your back.
+  const framedNow = raptor !== null && Math.abs(wrapAngle(Math.atan2(-(raptor.at.x - at.x), -(raptor.at.z - at.z)) - s.yaw)) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360
+  const raptorFramed = framedNow ? (o.raptorFramed ?? 0) + dt : undefined
+  if (raptor !== null && !shutting && distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON && (raptorFramed ?? 0) >= STRIKE_WARNING.framedSeconds - EPSILON) {
     // R51: caught. The opening starts again at the grab; no member, no reload, nothing on the card.
     const again = restartAtGrab(level, o)
     return { state: { ...b, player: restartPlayer(level), opening: again }, done: false, events }
   }
 
   const beatSeconds = beat === o.beat ? o.beatSeconds + dt : 0
-  return { state: { ...b, player, opening: { ...o, beat, beatSeconds, sinceCut, claw, taken, raptor, doorShut, ...(doorAt === undefined ? {} : { doorAt }), ...(movedAt === undefined ? {} : { movedAt }), ...(keyAt === undefined ? {} : { keyAt }) } }, done: false, events }
+  const { raptorFramed: _was, ...kept } = o
+  return { state: { ...b, player, opening: { ...kept, beat, beatSeconds, sinceCut, claw, taken, raptor, doorShut, ...(doorAt === undefined ? {} : { doorAt }), ...(movedAt === undefined ? {} : { movedAt }), ...(keyAt === undefined ? {} : { keyAt }), ...(raptorFramed === undefined ? {} : { raptorFramed }) } }, done: false, events }
 }
 
 /** R51 `map`: whether `at` is within reach of the map. */
