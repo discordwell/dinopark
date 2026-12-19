@@ -17,7 +17,8 @@
 // --handover passes createLeadMark's hand-over distance (0: none, as before round twenty-five). --glance <s>: the walker
 // looks as a person at a low frame rate does (stranger O), turning at once to what the frame shows every <s> seconds and
 // walking straight between. --states <dir>: the night as it stands the first time the walk comes within each of STATE_AT
-// metres of each place, for tools/look/handover-frames.ts.
+// metres of each place, for tools/look/handover-frames.ts; --at 40,20 gives other distances, and --face saves each one
+// turned to face the place (to judge what the place reads as from there).
 import * as T from 'three'
 import type { BreachAct, GameEvent, GameState } from '../../src/contract/game.ts'
 import { IDLE_INPUT, type FirstPersonInput } from '../../src/contract/breach.ts'
@@ -45,7 +46,7 @@ const BIN = 2
 const LAST = 20
 const glance = Number(flag('--glance') ?? 0)
 const statesDir = flag('--states')
-const STATE_AT = [20, 10, 5]
+const STATE_AT = (flag('--at') ?? '20,10,5').split(',').map(Number)
 const RINGS = [3, 4, 5, 6, 7, 8, 10, 12, 16, 20, 24]
 const RING_FROM = 26
 /** The most the arrow may turn a metre at the walk's pace: LEAD_ONE.swingDegrees a second over the walk's metres a second. */
@@ -112,7 +113,9 @@ async function walk(name: string): Promise<Approach[]> {
         const key = `${place}:${m}`
         if (statesDir && Math.hypot(dx, dz) <= m && !ringed.has(key)) {
           ringed.add(key)
-          writeFileSync(join(statesDir, `${name}-${approaches.length}-${l.kind}-${m}.json`), JSON.stringify(s))
+          // forward(yaw) is (-sin, -cos): facing the place is yaw atan2(-dx, -dz).
+          const saved = args.includes('--face') ? { ...s, breach: { ...act.breach, actors: (s as BreachAct).breach.actors, player: { ...b.player, yaw: Math.atan2(-dx, -dz), pitch: 0 } } } : s
+          writeFileSync(join(statesDir, `${name}-${approaches.length}-${l.kind}-${m}.json`), JSON.stringify(saved))
         }
       }
       if (l.here) {
