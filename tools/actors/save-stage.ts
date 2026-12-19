@@ -13,6 +13,8 @@ import type { Hit } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { COMPANION } from '../../src/core/data/breach.ts'
 import { raycast } from '../../src/core/geom/ray.ts'
+import { assetSpec } from '../../src/contract/asset-names.ts'
+import { breachScenery } from '../../src/core/view/firstPersonView.ts'
 import { levelColliders } from '../../src/level/geometry.ts'
 import { saveClearance } from '../../src/assets/looks/brochure/save.ts'
 import { saveClipOf, saveFromOf } from '../../src/game/fp/save.ts'
@@ -31,11 +33,25 @@ for (const file of files) {
   // Any collider, not only those that block sight: the bodies lie on open ground, none of them inside a low wall or rail.
   const open = (from: { x: number; z: number }, dir: { x: number; z: number }, metres: number) => metres <= 0 || raycast(colliders, from, dir, metres, () => true) === null
   // The art's ground (saveClearance: left, right, ahead, behind of the eye, the sides swapped when mirrored) is clear at this yaw.
+  // Fences and rails have no collider but stand knee to chest high: a rail 5 m ahead hid the bodies (round ten's frames).
+  // Each is a run of points along its width.
+  const fences = breachScenery(state.level, state.park).entities
+    .filter((e) => e.asset.startsWith('fence.') || e.asset.startsWith('gate.'))
+    .flatMap((e) => {
+      const half = assetSpec(e.asset).size[0] / 2
+      const along = { x: Math.cos(e.facing), z: -Math.sin(e.facing) }
+      return Array.from({ length: Math.ceil(half * 4) + 1 }, (_, i) => { const k = -half + i * 0.5; return { x: e.at.x + along.x * k, z: e.at.z + along.z * k } })
+    })
   const fits = (y: number, [left, right, front, back]: readonly [number, number, number, number]) => {
     const ahead = { x: -Math.sin(y), z: -Math.cos(y) }
     const r = { x: Math.cos(y), z: -Math.sin(y) }
     const along = [0, front / 2, front].map((k) => ({ x: p.x + ahead.x * k, z: p.z + ahead.z * k }))
-    return open(p, ahead, front) && open(p, { x: -ahead.x, z: -ahead.z }, Math.max(back, 1)) && along.every((o) => open(o, r, right) && open(o, { x: -r.x, z: -r.z }, left))
+    const inside = (q: { x: number; z: number }) => {
+      const dx = q.x - p.x, dz = q.z - p.z
+      const a = dx * ahead.x + dz * ahead.z, s = dx * r.x + dz * r.z
+      return a > -back && a < front && s > -left && s < right
+    }
+    return open(p, ahead, front) && open(p, { x: -ahead.x, z: -ahead.z }, Math.max(back, 1)) && along.every((o) => open(o, r, right) && open(o, { x: -r.x, z: -r.z }, left)) && !fences.some(inside)
   }
   const raptor = b.actors.find((a) => a.kind === kind && a.mode !== 'dead')
   if (!raptor) throw new Error(`${file}: no living ${kind}`)
