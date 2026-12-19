@@ -209,6 +209,8 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         let [x, y] = [w / 2, h - KEYCAP.above * px]
         if (cap.at) {
           const f = onFrame(view.camera, cap.at, w / Math.max(1, h))
+          // Look round twenty: an empty cap (KEYCAP_NEAR) is drawn on its thing or not at all; at the edge it would say nothing.
+          if (cap.near && !(f.ahead && f.u >= 0 && f.u <= 1 && f.v >= 0 && f.v <= 1)) return ''
           // Out of the frame (or behind): at the edge on its side.
           x = f.ahead ? Math.min(w - halfW, Math.max(halfW, f.u * w)) : f.u >= 0.5 ? w - halfW : halfW
           y = f.ahead ? Math.min(h - halfH, Math.max(halfH, f.v * h)) : h / 2
