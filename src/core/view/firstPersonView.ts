@@ -906,10 +906,13 @@ function mapOf(act: BreachAct): MapView | null {
   for (const p of level.packs) markers.push({ kind: 'pack', ...at(p.cell), label: '' })
   // R95(a): a relay's mark where its box stands, the thing you walk to (round eight: the dot reaches it at reach).
   const atBox = (r: BreachLevel['relays'][number]) => ({ x: r.box.x / m, y: r.box.z / m })
+  const open = doorOpen(level, b.relaysOn)
   level.relays.forEach((r, i) => {
     const done = b.relaysOn[i] ?? false
     // R114 (look's ask of 07:38Z): numbered as the strongpoint's board numbers it; the lead unnumbered.
     const board = boardNumberOf(level, r.id)
+    // R159: once the last socket is lit the jobs not done go out on the paper, as their lights in the world (jobLightsOf).
+    if (open && board !== null && !done) return
     markers.push({ kind: done ? 'relayOn' : 'relay', ...atBox(r), label: board === null ? '' : String(board), progress: done ? 1 : Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r)), ...(board === null ? {} : { board, shape: jobShapeOf(level, r.id) }) })
   })
   // R116: a station hands out nobody, so its mark carries no names.
