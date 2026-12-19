@@ -769,6 +769,13 @@ export const WAY_OUT_SOUND = {
   rumble: 0.1,
   whineHz: 2300,
   whine: 0.08,
+  /**
+   * Sound thirteen (round nineteen's HELI_BOARD: four seconds of boarding, your input ignored while the view shows the
+   * climb, the idling helicopter and its door): your boots on its step (`climb`, seconds after boarding begins), its door
+   * run shut (`doorAt`, door.open's scrape and thunk at `door`), and the rotor spooling up to lift by the end: the blades
+   * from `bladeHz` above to these, the turbine to `whineHz`, the whole `lift` times as loud.
+   */
+  board: { climb: [0.2, 0.55, 0.9], doorAt: 2.4, door: 0.6, bladeHz: 18, whineHz: 3300, lift: 1.6 },
 } as const
 
 /**

@@ -242,7 +242,8 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
     ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ } : {}),
-    ...(level.relays.length > 0 && doorOpen(level, b.relaysOn) ? { wayOut: wayOutOf(cellCentreWorld(level.strongpoint, level.cellWorldMetres), view) } : {}),
+    // Sound thirteen (round nineteen's HELI_BOARD): and the seconds since you began to board it.
+    ...(level.relays.length > 0 && doorOpen(level, b.relaysOn) ? { wayOut: { ...wayOutOf(cellCentreWorld(level.strongpoint, level.cellWorldMetres), view), ...(b.boarding !== undefined ? { boarding: (b.tick - b.boarding) / TICK_HZ } : {}) } } : {}),
   }
 }
 

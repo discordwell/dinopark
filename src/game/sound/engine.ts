@@ -5,7 +5,7 @@
  */
 import type { SoundCue } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
-import { BIG_CALL, FB_SOUND, KINDS, LIMP_GAIT, MIX, NIGHT_ORDER, PACK_FOLLOW, PACK_VOICE, PACK_WOUND, PLACE, SPACES, STRUCK_MEANT, VOICES } from '../../core/data/sound.ts'
+import { BIG_CALL, FB_SOUND, KINDS, LIMP_GAIT, MIX, NIGHT_ORDER, PACK_FOLLOW, PACK_VOICE, PACK_WOUND, PLACE, SPACES, STRUCK_MEANT, VOICES, WAY_OUT_SOUND } from '../../core/data/sound.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
 import { createFeeding, type Feeding, type HeldStart } from './feeding.ts'
@@ -260,6 +260,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   let room: Bed | null = null
   let feeding: Feeding | null = null
   let wayOut: WayOut | null = null
+  /** Sound thirteen: the boarding's boots and door are started once, as it begins. */
+  let boarded = false
   let holding: Hold | null = null
   /** Sound seven (05 rule 3): your breath while you are hurt; a large animal stunned, where it lies. */
   let hurting: Hurting | null = null
@@ -508,6 +510,17 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           // Sound eight, R152: the way out over the shelter once the door is open.
           wayOut ??= createWayOut(ctx, cues, reverb, rng)
           started.push(...wayOut.update(!scene.solo || scene.solo === 'feeding' ? scene.wayOut : undefined, listener, now))
+          // Sound thirteen (HELI_BOARD): boarding: your boots on its step and its door run shut, at you (the rotor spools in wayOut.ts).
+          const boarding = scene.wayOut?.boarding
+          if (boarding === undefined) boarded = false
+          else if (!boarded) {
+            boarded = true
+            const B = WAY_OUT_SOUND.board
+            const t0 = now - boarding
+            for (const at of B.climb) if (t0 + at >= now) VOICE['member.boot']({ ctx, out: place({ sound: 'member.boot', at: null, volume: 1 }).node, t: t0 + at, rng }, null)
+            if (t0 + B.doorAt >= now) VOICE['door.open']({ ctx, out: place({ sound: 'door.open', at: null, volume: B.door }).node, t: t0 + B.doorAt, rng }, null)
+            started.push({ key: 'way.out:board', gain: 1, pan: 0 })
+          }
           break
         case 'quiet':
           if (scene.space) space(scene.space, now)
