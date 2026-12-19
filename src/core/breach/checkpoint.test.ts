@@ -71,7 +71,7 @@ describe('R175 (1), 08 section 3.2: the checkpoint and its scene', () => {
   it('ends with the pistol and its seven rounds and the map in your hands, and the two rings drawn', () => {
     const b = map.act.breach
     expect([b.armed, b.rounds, b.mapNight?.gun, b.map !== null]).toEqual([true, PISTOL.rounds, 'pistol', true])
-    expect(b.mapNight?.rings.map((r) => [r.kind, r.crossed])).toEqual([['airstrip', false], ['town', false]])
+    expect(b.mapNight?.rings.map((r) => [r.kind, r.crossed])).toEqual([['airfield', false], ['town', false]])
     expect(b.mapNight?.armedAt).toBe(b.tick)
     expect(map.events.filter(({ e }) => e.kind === 'rings').map(({ e }) => e)).toEqual([{ kind: 'rings', why: 'start' }])
     // Today's: the dead man's rifle, its door load.

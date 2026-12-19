@@ -33,9 +33,11 @@ export interface WayLevel {
    * R178 (1): the airstrip, one of the two rings: today's helicopter pad (the strongpoint). `at`: the pad's middle;
    * `wrecks`: where each wrecked helicopter lies on it and which way its nose (+Z) points (yaw, as PlayerState.yaw); `radio`: where the radio
    * stands, outside the shelter's door, answering use (PLAYER.useRangeMetres). The wrecks are found on coming in sight of
-   * `at` (MAP_LIE.findMetres). The shelter's door stays shut all night: nothing ends here.
+   * `at` (MAP_LIE.findMetres). The shelter's door stays shut all night: nothing ends here. Named `airfield` in code (the
+   * ring kind too): `airstrip` is the island's word, and src/game/island/islandPlainAddress.test.ts keeps it out of what
+   * the plain page ships.
    */
-  readonly airstrip: { readonly cell: SiteCell; readonly at: Vec2; readonly wrecks: readonly { readonly at: Vec2; readonly yaw: number }[]; readonly radio: Vec2 }
+  readonly airfield: { readonly cell: SiteCell; readonly at: Vec2; readonly wrecks: readonly { readonly at: Vec2; readonly yaw: number }[]; readonly radio: Vec2 }
   /**
    * R178: the town, the other ring: the guests' way in, outside the visitor center's door, where the town's gate stands
    * across the road (`gate`: its middle, and the yaw its face looks into the park). Locked down from the start; found on
@@ -48,7 +50,7 @@ export interface WayLevel {
    * one makes the circle and the fan tight the moment the map is up. On today's parks: each station, each pen's gate,
    * the checkpoint, the airstrip and the town's gate.
    */
-  readonly named: readonly { readonly kind: 'station' | 'penGate' | 'checkpoint' | 'airstrip' | 'town'; readonly at: Vec2 }[]
+  readonly named: readonly { readonly kind: 'station' | 'penGate' | 'checkpoint' | 'airfield' | 'town'; readonly at: Vec2 }[]
 }
 
 // ---------------------------------------------------------------- the rules' state (BreachState.mapNight)
@@ -80,7 +82,7 @@ export type Gun = 'pistol' | 'rifle'
  * The town's ring is never crossed: it is the way out, locked until the last job.
  */
 export interface Ring {
-  readonly kind: 'airstrip' | 'town' | 'job'
+  readonly kind: 'airfield' | 'town' | 'job'
   readonly cell: SiteCell
   /** The job, for a job's ring. */
   readonly job?: RelayId
@@ -112,7 +114,7 @@ export interface MapNight {
    * MAP_LIE.lockdownAfterSeconds after the wrecks are found if the radio is not tried; at the town's gate, on finding it
    * shut. `at`: where. Absent: not yet.
    */
-  readonly lockdown?: { readonly tick: Tick; readonly at: 'airstrip' | 'town' }
+  readonly lockdown?: { readonly tick: Tick; readonly at: 'airfield' | 'town' }
   /** The tick the last job was pulled and the gate began to open; open from MAP_LIE.gateOpenSeconds after it. */
   readonly gateOpens?: Tick
   /**
@@ -180,7 +182,7 @@ export interface WayView {
    * line, which is null until the owner has approved one (LOCKDOWN.line). Wordless until then: the hands ring the sensors
    * on the map and the folded map's picture shows. Absent otherwise.
    */
-  readonly lockdown?: { readonly at: 'airstrip' | 'town'; readonly seconds: number; readonly line: string | null }
+  readonly lockdown?: { readonly at: 'airfield' | 'town'; readonly seconds: number; readonly line: string | null }
   /** R178 (1): the radio's answer while it plays (RADIO.answerSeconds): his line, word for word. Absent otherwise. */
   readonly answer?: { readonly line: string; readonly seconds: number }
   /** 08 section 2.1: the folded map and its key, small, while an objective is new and the map has not been raised since. */
@@ -226,7 +228,7 @@ export type WayEvent =
   /** R178 (1): use at the radio: it answers with his line (`why`: 'storm' on a storm night, 'aviary' with an aviary). */
   | { readonly kind: 'radio'; readonly at: Vec2; readonly why: 'storm' | 'aviary' }
   /** R178 (2), (3): the lockdown's moment (MapNight.lockdown), wordless for now. */
-  | { readonly kind: 'lockdown'; readonly at: 'airstrip' | 'town' }
+  | { readonly kind: 'lockdown'; readonly at: 'airfield' | 'town' }
   /** The last job is pulled: the town's gate starts to open, far off at `at`. */
   | { readonly kind: 'gateOpens'; readonly at: Vec2 }
   /**

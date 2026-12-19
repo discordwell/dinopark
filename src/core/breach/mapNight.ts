@@ -53,7 +53,7 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
   const town = { cell: door.outside, at: townAt, gate: { at: townAt, yaw: yawTo(inside, townAt) } }
   const named: WayLevel['named'][number][] = [
     { kind: 'checkpoint', at: desk },
-    { kind: 'airstrip', at: pad },
+    { kind: 'airfield', at: pad },
     { kind: 'town', at: townAt },
     ...level.stations.map((s) => ({ kind: 'station' as const, at: cellCentreWorld(s.cell, m) })),
     ...park.pens.map((pen) => {
@@ -63,7 +63,7 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
       return { kind: 'penGate' as const, at: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 } }
     }),
   ]
-  return { checkpoint, airstrip: { cell: level.strongpoint, at: pad, wrecks, radio }, town, named }
+  return { checkpoint, airfield: { cell: level.strongpoint, at: pad, wrecks, radio }, town, named }
 }
 
 /** The map's night as it stands before the checkpoint's scene: tight bearings (the character knows where the tunnel comes out), the pistol to come, no rings yet. */
@@ -255,15 +255,15 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
     n = { ...n, newAt: tick }
   }
   // The wrecks, on coming in sight of the pad.
-  if (n.wrecksFound === undefined && found(level, b, way.airstrip.at, [way.airstrip.at, cellCentreWorld(level.strongpointStep, level.cellWorldMetres)])) {
-    events.push({ kind: 'wrecksFound', at: way.airstrip.at }, { kind: 'rings', why: 'crossed' })
-    n = { ...n, wrecksFound: tick, rings: n.rings.map((r) => (r.kind === 'airstrip' ? { ...r, crossed: true, since: tick } : r)) }
+  if (n.wrecksFound === undefined && found(level, b, way.airfield.at, [way.airfield.at, cellCentreWorld(level.strongpointStep, level.cellWorldMetres)])) {
+    events.push({ kind: 'wrecksFound', at: way.airfield.at }, { kind: 'rings', why: 'crossed' })
+    n = { ...n, wrecksFound: tick, rings: n.rings.map((r) => (r.kind === 'airfield' ? { ...r, crossed: true, since: tick } : r)) }
     changed()
   }
   // The radio answers a press, one answer at a time.
   const answering = n.radioAt !== undefined && tick - n.radioAt < ticksOf(RADIO.answerSeconds)
-  if (pressedUse && !answering && b.player.underground === null && distance(b.player.at, way.airstrip.radio) <= PLAYER.useRangeMetres) {
-    events.push({ kind: 'radio', at: way.airstrip.radio, why: radioWhy() })
+  if (pressedUse && !answering && b.player.underground === null && distance(b.player.at, way.airfield.radio) <= PLAYER.useRangeMetres) {
+    events.push({ kind: 'radio', at: way.airfield.radio, why: radioWhy() })
     n = { ...n, radioAt: tick }
   }
   // The town's gate, locked, on coming in sight of it (not once it has begun to open).
@@ -274,8 +274,8 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
   }
   // The lockdown's moment, once.
   if (n.lockdown === undefined) {
-    const atAirstrip = n.wrecksFound !== undefined && (n.radioAt !== undefined ? tick - n.radioAt >= ticksOf(RADIO.answerSeconds) : tick - n.wrecksFound >= ticksOf(MAP_LIE.lockdownAfterSeconds))
-    const at = gateFoundNow ? 'town' : atAirstrip ? 'airstrip' : null
+    const atAirfield = n.wrecksFound !== undefined && (n.radioAt !== undefined ? tick - n.radioAt >= ticksOf(RADIO.answerSeconds) : tick - n.wrecksFound >= ticksOf(MAP_LIE.lockdownAfterSeconds))
+    const at = gateFoundNow ? 'town' : atAirfield ? 'airfield' : null
     if (at !== null) {
       const jobs = doorRelaysOf(level).map((job) => ({ kind: 'job' as const, cell: level.relays.find((r) => r.id === job)!.cell, job, crossed: b.relaysOn[job] === true, since: tick }))
       events.push({ kind: 'lockdown', at }, { kind: 'rings', why: 'lockdown' })
@@ -310,7 +310,7 @@ export function outAtTheGate(level: BreachLevel, b: BreachState): boolean {
 
 /** The two rings at the checkpoint (R175 (3), R178 (1)): the airstrip and the town, drawn at `tick`. */
 const startRings = (way: WayLevel, tick: Tick): MapNight['rings'] => [
-  { kind: 'airstrip', cell: way.airstrip.cell, crossed: false, since: tick },
+  { kind: 'airfield', cell: way.airfield.cell, crossed: false, since: tick },
   { kind: 'town', cell: way.town.cell, crossed: false, since: tick },
 ]
 

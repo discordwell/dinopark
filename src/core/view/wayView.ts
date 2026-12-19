@@ -76,8 +76,8 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
     : {}
   return {
     checkpoint: { at: xz(way.checkpoint.desk), facing: way.checkpoint.facing },
-    wrecks: way.airstrip.wrecks.map((w) => ({ at: xz(w.at), facing: w.yaw })),
-    radio: xz(way.airstrip.radio),
+    wrecks: way.airfield.wrecks.map((w) => ({ at: xz(w.at), facing: w.yaw })),
+    radio: xz(way.airfield.radio),
     gate: { at: xz(way.town.gate.at), facing: way.town.gate.yaw, open },
     ...lockdown,
     ...answer,
