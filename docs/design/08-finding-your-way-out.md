@@ -1,8 +1,8 @@
 # 08: finding your way out
 
-Written 2026-12-19 by the owner's side, from two messages of his sent about 21:00Z. His words are whole in
-[`../owner-notes.md`](../owner-notes.md) under "The map, the air, and the coward's way out" and "Zone control and the
-keeper tunnels". Where this document quotes him the quote is exact. Everything marked **[mine]** is a gap I filled and
+Written 2026-12-19 by the owner's side, from two messages of his sent about 21:00Z and a third at 22:15Z. His words
+are whole in [`../owner-notes.md`](../owner-notes.md) under "The map, the air, and the coward's way out", "Zone control
+and the keeper tunnels" and "Jeeps, tamed mounts, blood and the growl". Where this document quotes him the quote is exact. Everything marked **[mine]** is a gap I filled and
 is his to overturn; section 13 lists them.
 
 This document changes parts of 05 (the night), 06 and 07 (the island). Section 11 says which. It is a design to build
@@ -20,6 +20,9 @@ from in two steps: section 12 says what can be built on today's night at once an
 | "The game basically lies to you a little bit" | The first objective is the airfield or the town. On arrival it is not enough, and the real places to go are marked. |
 | "shut off the sensors that are detecting a breach ... for each zone" | The real places are one room in each zone. The first-person game is going from zone to zone. |
 | "You pretty much have to go through a pen." | Each of those rooms is reached through a pen, and the pen's animal is still in it. |
+| "you can catch a jeep ... once you get out of your car, you're going to have to hide" | Between zones there are jeeps and tamed animals to ride. Both are fast and both are noticed. |
+| "the order in which you get to different zones will determine how well defended and how messed up they are" | The island gets worse as the night goes on. Which zone to do first is a real choice. |
+| "Let's not have a danger glow ... you hear them growl" | Danger is heard, with a direction. Red on the screen means one thing: the player's own blood. |
 | "your air power is going to be forcibly grounded" | No helicopter ever saves the player. Storms or flying animals see to it. |
 | "you switch from primary mode to RTS mode" | Small breakouts by day are fought on a second screen. The big one starts on that screen. |
 | "signal the all clear ... at the expense of your guests" | One choice, made in seconds, before the first-person night: the coward's way out. |
@@ -42,8 +45,9 @@ with its key, shown when an objective is new or has changed, and gone the moment
 - The map fills the lower two thirds of the view. The top third still shows the world **[mine]**.
 - While it is up the weapon is lowered and cannot fire, and the player walks but cannot run **[mine]**. This is what
   makes looking a risk. Lowering the map is instant.
-- Warnings still work with the map up: every sound, and the red wash at the screen's edge on the side an animal is
-  coming from **[mine]**. A player caught reading the map must have been warned (section 10).
+- Warnings still work with the map up, because they are sounds (section 10). A player caught reading the map heard a
+  growl first.
+- The map cannot be read while driving or riding (section 5.6) **[mine]**. The player stops to look.
 
 ### 2.3 The circle and the fan
 
@@ -261,6 +265,61 @@ way, another way than you came in."
 - The hatch the player leaves by decides where in the zone they come up, so it is also the choice of route to the
   next zone. The map is read here, in safety, with a tight circle.
 
+### 5.6 Between zones: jeeps and tamed animals
+
+The zones of an island are far apart. He gave two ways to cross faster than on foot.
+
+**A jeep.** "If it's like a safari area, you can catch a jeep. It's a bit of a drive. Driving is generally going to be
+a fast way to travel although it might be fairly noticeable. The dinosaurs will certainly be attracted to it ...
+Basically once you get out of your car, you're going to have to hide. You're going to have to book it and you're going
+to have to stay undetected and you're going to have to hide."
+
+- Jeeps stand where the player's safari zones put them by day. A zone with no safari has none **[mine]**.
+- Nothing small catches a jeep on a track **[mine]**. The cost comes at the end of the drive: every animal that heard
+  the engine comes to where it stopped. Starting numbers **[mine]**: heard across a whole zone; the first animals
+  arrive 20 to 40 seconds after the engine stops.
+- So the choices are where to stop and what to do in those seconds: stop short and walk the rest unseen, or stop at
+  the pen and run for the hatch.
+- Hiding and staying undetected are his words, and this night has no rules for them yet beyond 06's "what the player
+  did not show them, they do not know". The design round writes them: what counts as cover, what an animal that lost
+  the player does next, how the player knows they have been lost.
+
+**A tamed animal.** "A tamed dinosaur: you can ride them. You can hop on one. you can pick up Dino treats in the
+stables."
+
+- Mounts are in the stable zones the player built. A treat is what lets the player mount one **[mine: he named the
+  treats, not their use]**.
+- A mount is faster than walking, slower than a jeep, and quiet **[mine]**. To the hunting animals it is food: "rideable
+  dinosaurs will be eaten, most of them at least." A mount bolts when a pack closes, with or without its rider
+  **[mine]**.
+
+### 5.7 The later you come, the worse it is
+
+"Generally the order in which you get to different zones will determine how well defended and how messed up they are.
+if you have one remote to hit, then the dinosaurs will have had plenty of time to take control of the island. You can
+base it a little bit on playtime but vehicles will be smashed and rideable dinosaurs will be eaten, most of them at
+least."
+
+On the jeeps: "They will smash some of them up, kind of in the same way that if you're in a creepy eldritch temple and
+you killed all the cultists, maybe you just go around all the creepy-looking statues and you take a baseball bat to
+them. They are the works of the enemy. There are a lot of Jeeps and They aren't necessarily going to get around to all
+of them. If you're coming in near the beginning, it'll be very easy generally to find one because they haven't really
+given a shit." And: "You can find a vehicle. Maybe you have to fix it because there's one that they didn't do."
+
+A zone's state is fixed at the moment the player first enters it. It depends first on how many zones the player has
+already cleared, and a little on the night's clock **[mine: the weighting, from "a little bit on playtime"]**:
+
+| The zone is entered | Jeeps [mine] | Mounts [mine] | Men still holding out [mine] | The stable, the lodge, the rooms above ground |
+|---|---|---|---|---|
+| First or second | Most run | Most alive | A few, at their posts | As the day left them |
+| In the middle | Some run; some need a fix | Some alive | One or two, hiding | Turned over |
+| Last | All smashed but one, which needs a fix | One, or none | None | Wrecked; the animals hold it |
+
+- A fix is one held action with a part found within sight of the jeep **[mine]**.
+- This makes the map's first reading a plan. The far zone is cheapest to reach now and worst to reach last. The near
+  zone can wait, but its jeeps will not.
+- The control rooms underground do not decay. They are "actually secure", and the player must always be able to finish.
+
 ## 6. The air
 
 ### 6.1 By day
@@ -297,8 +356,8 @@ know it and they can and will wait for the right moment."
 
 - The radio call is his, and it is the one use of the radio in this document. It happens at the airfield, where the
   radio is **[mine: the place]**. It is one exchange. The larger radio passage in his notes stays unbuilt until he asks.
-- In a storm, rain covers quiet sounds. Section 10's rule still holds, so in a storm the warning before an unseen
-  attack is given by picture as well as sound **[mine]**.
+- In a storm, rain covers quiet sounds. The growl before an attack is never one of them: it is mixed to carry through
+  rain **[mine]**, so section 10's rule holds on a storm night too.
 - Whether flying animals attack a player on foot, and how, is for the design round. My start **[mine]**: they do not
   kill; they circle over a player in the open, and animals on the ground read the circle. Cover overhead breaks it.
 
@@ -414,20 +473,32 @@ So the rule is about what the player did, not only about where the animal stands
 
 1. **A player the animal has seen, who runs in the open and does not break its sight, may be hit from behind.** The
    chase is heard the whole way. That death is earned.
-2. **A player who has not been warned may not be hurt.** Before any hit from outside the view there is a warning the
-   player could have acted on: a sound with a direction, and the same warning as a picture for anyone who cannot hear
-   it. The red wash at the screen's edge is that picture today.
-3. **A warning leaves time to do something.** How long is for the research and for play.
+2. **A player who has not been warned may not be hurt.** The warning is a sound with a direction. His, at 22:15Z: "I
+   think audio cues are fine instead of a danger glow. Let's not have a danger glow but you can hear directionally
+   where they're prowling around. You will hear that before they're going to attack: you hear them growl."
+3. **A warning leaves time to do something.** How long between the growl and the attack is for the research and for
+   play.
+
+So there are two sounds to build, each placed where the animal is: prowling, which says something is near and on
+which side; and the growl, which always comes before an attack and never without one **[mine: "never without one"; a
+growl that sometimes means nothing teaches the player to ignore it]**. The red wash at the screen's edge goes.
+
+For a player who cannot hear, a setting, off by default, draws each sound as a small mark on the side it came from
+**[mine]**. Agent playtesters cannot hear either: the play tool's list of sounds gives each sound's side and nearness,
+and that list is their ears.
 
 The research run on how survival horror and action games handle this is writing
 [`../research/fair-attacks.md`](../research/fair-attacks.md). When it is in, this section gets its numbers and the
 standing-in-view behaviour is kept, changed or dropped on the evidence.
 
-**The three reds.** He asked what the "danger glow" is. Today's night uses red for three things: a red wash at one
-edge of the screen, on the side an unseen animal is coming from; a red rim round the whole screen, when the player is
-hurt; and, until 10:39Z today, the red light of a flare. Two of three agent playtesters mixed up the flare and the
-edge wash. Flares were deleted at 10:39Z for other reasons (the decision he was shown on the 18th, with nothing said
-against it). If they come back, the flare keeps red, as he says flares are red, and the warning takes another form.
+**Red means blood.** He asked what the "danger glow" was: a red wash at one edge of the screen, on the side an unseen
+animal was coming from. The night used red for two more things, a plain red rim when the player was hurt and the red
+light of a flare, and two of three agent playtesters mixed them up. With the wash gone and flares deleted (at 10:39Z
+today, the decision he was shown on the 18th with nothing said against it), red on the screen means the player is
+hurt, and it is drawn to say so. His: "Red rim should look like blood when you're hurt. It should be like Call of
+Duty, sort of little blood, like bloodshot eyes, all around the screen. Maybe like a heartbeat sound ... You can make
+it very clear that it's a health indicator." How that series and others draw and sound it is being written up in
+[`../research/hurt-without-a-bar.md`](../research/hurt-without-a-bar.md); the hurt screen is built from that.
 
 ## 11. What this changes in the other documents
 
@@ -437,6 +508,7 @@ against it). If they come back, the flare keeps red, as he says flares are red, 
 | 05 | The rifle at the door, the dead guard who holds it, the map at your feet | Section 3 |
 | 05 | Lit stations as the safe place; jobs as hold-E sites of several kinds | Each zone's control room and its detector (section 5) |
 | 05 | An unseen animal always walks into view before it strikes | Section 10, once the research is in |
+| 05 | The red wash at the screen's edge for an unseen animal; the plain red rim when hurt | Prowling and a growl, heard with a direction; blood at the screen's edges with a heartbeat (section 10) |
 | 04, the builder | The keeper lane and keeper yard as separate ideas | The control room and its tunnels (5.1) |
 | 04 | Nothing before the break hints at a person | One hint: the chair between two screens (7.1) |
 | 06 and 07 | The attack is a cut at the Ice Age click | The same moment, arriving as a breakout on the response screen (8.1) |
@@ -457,14 +529,26 @@ animals' rules in 06 section 7a, and that nothing of the animals' minds is ever 
 3. The checkpoint at the tunnel's exit in the builder, and its scene; the pistol.
 4. The first objective and the lie, with today's jobs standing in for detectors: two rings at the start, the wrecked
    helicopters at the pad, the shut barrier at the gate, then the rings round the jobs.
-5. Agent playtesters on a fast machine, asked: minutes lost; seconds spent with the map up; whether they ever knew
-   where they were; whether being lost was frightening or tiresome.
+5. The red wash goes. Prowling and the growl are heard from where the animal is, and a growl comes before every
+   attack. The hurt screen is blood at the edges with a heartbeat. The play tool lists each sound with its side.
+6. Agent playtesters on a fast machine, asked: minutes lost; seconds spent with the map up; whether they ever knew
+   where they were; whether being lost was frightening or tiresome; for each hurt, what they heard before it and from
+   which side.
+
+**What an agent playtester is told.** His: "Because agents think in terms of text, this is something where, even for
+the stranger agents, you may need to provide basic game mechanic indications. There are certain things that humans
+find easy to figure out because humans are very visual creatures." So a playtester's brief now carries half a page of
+what a person takes in at a glance **[mine: the list]**: the keys; that blood at the edges of the screen means they
+are hurt; that the list of sounds with sides is their hearing; that the map shows about where they are and sharpens
+while held. It does not say what the night holds, where anything is, or what the goal is. He will play it himself and
+give direction then.
 
 **A design round first**, because these are new systems:
 
-6. Zones as levels: the room, the hatches, the pens held by their animals, darts (section 5).
-7. The response screen and small breakouts by day, with helicopters, storms and the aviary (sections 6 and 7).
-8. The break on the response screen, the two buttons, the endings (section 8).
+7. Zones as levels: the room, the hatches, the pens held by their animals, darts; jeeps, mounts, hiding, and the
+   island that worsens through the night (section 5).
+8. The response screen and small breakouts by day, with helicopters, storms and the aviary (sections 6 and 7).
+9. The break on the response screen, the two buttons, the endings (section 8).
 
 The round shows, with a prototype a cold player can use: that a player with the map finds a ringed place in under
 three minutes in a park they did not build; that getting into a room through a held pen offers at least two of the
@@ -488,7 +572,10 @@ nearby settles the circle (2.3); pencil marks (2.4); two drawings under his line
 person (3.2); 7 rounds (3.3); the barrier seen by day (4); no zone may be skipped (4); the advisor's line at a zone's
 second pen (5.1); the keeper lane becomes the tunnel (5.1); zone control is not the command center (5.1); the front
 door never opens (5.3); the room mends the player and replaces lit stations (5.4); how darts work (5.4); windows in
-the hatches (5.5); the radio at the airfield (6.2); flying animals circle and do not kill (6.2); what shows between
+the hatches (5.5); where jeeps stand, how far the engine carries, what a treat is for, how a mount behaves (5.6); a
+zone's state is fixed on entry, by order first and the clock second, and the table's contents (5.7); the rooms
+underground do not decay (5.7); the radio at the airfield (6.2); the growl carries through rain (6.2); flying animals circle and do not kill (6.2); what shows between
 the screens (7.1); the response screen's fixed points (7.2); the break waits for a storm (8.1); the barrier shuts by
 itself (8.2); 20 seconds (8.2); what the all-clear does (8.3); the ending with no guests (8.4); which kind of ruined
-resort the player meets (9); the three-part rule (10).
+resort the player meets (9); the three-part rule (10); a growl never comes without an attack (10); the setting that
+draws sounds (10); what an agent playtester is told (12).
