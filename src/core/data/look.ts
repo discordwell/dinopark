@@ -1071,16 +1071,17 @@ export const GUARD_SCENE = {
   },
   /**
    * Lane/actors round twelve (stranger P: "only once did I see the guard arrive before he died"): where each scene stands
-   * in your frame. `lean`: degrees the whole scene is turned about your eye toward the side he comes from, so his run starts
-   * inside the frame's edge rather than outside it; `ahead`: metres it stands further from your eye than Astra's mark (the
-   * animal on you a step further off, his fall above your hands). Measured by tools/actors/arrive.ts: his chest in the
-   * frame half a second or more before the animal turns to him. `stun` for all four large animals.
+   * in your frame. `lean`: degrees the whole scene is turned about your eye toward the side he comes from (`left`, `right`),
+   * so his run starts inside the frame's edge rather than outside it, and both fall left of your rifle (held on the right,
+   * it hides the ground right of the middle); `ahead`: metres it stands further from your eye than Astra's mark (the animal
+   * on you a step further off, the bodies above your hands). Measured by tools/actors/arrive.ts: his chest in the frame half
+   * a second or more before the animal turns to him. `stun` for all four large animals.
    */
   frame: {
-    saveSide: { lean: 15, ahead: 1 },
-    saveAhead: { lean: 10, ahead: 1 },
-    saveShoulder: { lean: 10, ahead: 1 },
-    stun: { lean: 15, ahead: 1 },
+    saveSide: { lean: { left: 15, right: 19 }, ahead: 1 },
+    saveAhead: { lean: { left: 10, right: 19 }, ahead: 1 },
+    saveShoulder: { lean: { left: 10, right: 10 }, ahead: 1 },
+    stun: { lean: { left: 8, right: 24 }, ahead: 2 },
   },
   /**
    * Seconds from the hit the scene keeps to where you stand and look, before it stays where it is on the ground: the animal

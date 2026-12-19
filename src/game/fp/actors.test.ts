@@ -495,7 +495,8 @@ describe('the night animals', () => {
     }
     // Six ways down: three scenes, each also from the right.
     expect(ends.size).toBe(6)
-    expect(ends.get('saveSide')!.x).toBeCloseTo(-ends.get('saveSide mirrored')!.x, 6)
+    // Round twelve: from your right (as they mostly come) he falls left of the middle, clear of your rifle on the right.
+    for (const clip of ['saveSide', 'saveAhead']) expect(Math.atan2(ends.get(`${clip} mirrored`)!.x, -ends.get(`${clip} mirrored`)!.z), clip).toBeLessThan((-2 * Math.PI) / 180)
   })
 
   // Round twelve (stranger P, breach-p: "four guards died for me, and only once did I see the guard arrive before he died").

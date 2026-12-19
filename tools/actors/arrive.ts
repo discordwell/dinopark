@@ -6,7 +6,7 @@
 // two exactly as the screen does (actors.ts places a Save from the camera of the frame the event arrives in; save.ts poses
 // it with the art's stageSave) and reading the night's 320 x 180 print (frame.ts project) every tick. For each:
 //   before  seconds his chest was in the frame, nothing sight-blocking between, before the animal turned from you to him
-//   fall    whether he was in the frame as he lay down (the clip's `down`)
+//   fall    whether he was in the frame as he lay down (the clip's `down`), and clear of your rifle and fist there
 //   row     seconds from the hit his face goes out (look's hud.ts inScene: guardDown), and the drawn down
 //   ear     seconds from the hit sound places member.die (sounds.ts saveCues, by its own choice of clip)
 // A man is "seen arriving" when `before` is at least ARRIVE_SECONDS.
@@ -33,7 +33,7 @@ import { breachView } from '../../src/core/view/firstPersonView.ts'
 import { stageSave } from '../../src/assets/looks/brochure/save.ts'
 import { levelColliders } from '../../src/level/geometry.ts'
 import { buildReferencePark } from '../test-door/parks.ts'
-import { project } from './frame.ts'
+import { H, W, project } from './frame.ts'
 import { placeOf } from '../../src/game/fp/save.ts'
 
 // The measure's own thresholds (a tool's, not the game's).
@@ -44,6 +44,8 @@ const CHEST = 1.2
 const LYING = 0.25
 /** The player who turns to the side: after this long, this far, at this rate (a quick flick of the mouse). */
 const TURN = { after: 0.2, degrees: 60, perSecond: 300 }
+/** Where the rifle (right of the middle, low) and the left fist cover the print, as shares of it (the frames of round twelve). */
+const inHands = (u: number, v: number): boolean => (u > 0.47 && v > 0.6) || (u < 0.33 && v > 0.68)
 
 const args = process.argv.slice(2)
 const flag = (name: string): string | null => {
@@ -103,14 +105,16 @@ function turnsAt(scene: Extract<GuardScene, { kind: 'pack' }>): number {
 }
 
 type Way = 'ahead' | 'side' | 'running'
-interface Row { park: string; from: string; way: Way; clip: string; before: number; firstSeen: number; turn: number; fall: boolean; down: number; row: number; ear: number }
+interface Row { park: string; from: string; way: Way; clip: string; before: number; firstSeen: number; turn: number; fall: boolean; clearOfHands: boolean; down: number; row: number; ear: number }
 
 function play(found: Found, from: 'left' | 'right', way: Way): Row {
   const { before, input } = found
   const save = { ...found.save, from }
   const asset = `animal.${before.breach.actors[save.by as number]!.kind}`
-  const scene = guardSceneOf(save, asset)
-  if (scene === null || scene.kind !== 'pack') throw new Error(`no pack scene for ${asset}`)
+  const chosen = guardSceneOf(save, asset)
+  if (chosen === null || chosen.kind !== 'pack') throw new Error(`no pack scene for ${asset}`)
+  // Both sides, whatever the choice: from the right is the mirrored scene.
+  const scene = { ...chosen, mirror: from === 'right' }
   const colliders = levelColliders(before.level)
   // The tick the event lands: the player as the bot had it (running keeps running from here).
   const landed = advanceGame(before, { act: 'breach', input: way === 'running' ? { ...input, moveZ: 1, moveX: 0, sprint: true } : input })
@@ -129,6 +133,7 @@ function play(found: Found, from: 'left' | 'right', way: Way): Row {
   let firstSeen = Infinity
   let seenBefore = 0
   let fall = false
+  let clearOfHands = false
   let turned = 0
   const dt = 1 / TICK_HZ
   for (let tick = 0; tick * dt <= down + 0.05; tick++) {
@@ -142,7 +147,11 @@ function play(found: Found, from: 'left' | 'right', way: Way): Row {
       seenBefore += dt
       firstSeen = Math.min(firstSeen, t)
     }
-    if (Math.abs(t - down) < dt / 2 + 1e-9) fall = seen(LYING) || seen(CHEST)
+    if (Math.abs(t - down) < dt / 2 + 1e-9) {
+      fall = seen(LYING) || seen(CHEST)
+      const lying = project(view, p.x, p.y + LYING, p.z)
+      clearOfHands = fall && lying !== null && !inHands(lying.u / W, lying.v / H)
+    }
     // The player's hand from the hit on.
     let next: FirstPersonInput = IDLE_INPUT
     if (way === 'running') next = { ...IDLE_INPUT, moveZ: 1, sprint: true }
@@ -156,7 +165,7 @@ function play(found: Found, from: 'left' | 'right', way: Way): Row {
     state = r.state
   }
   const ear = SAVE_SOUND.windUp + saveBeatsOf(save).down
-  return { park: found.park, from, way, clip: `${scene.clip}${scene.mirror ? '-r' : ''}`, before: seenBefore, firstSeen, turn, fall, down, row: down, ear }
+  return { park: found.park, from, way, clip: `${scene.clip}${scene.mirror ? '-r' : ''}`, before: seenBefore, firstSeen, turn, fall, clearOfHands, down, row: down, ear }
 }
 
 const rows: Row[] = []
@@ -177,8 +186,8 @@ for (const park of parks) {
 for (const r of rows) {
   const arrived = r.before >= ARRIVE_SECONDS
   console.log(
-    `  ${r.park.padEnd(9)} ${r.from.padEnd(5)} ${r.way.padEnd(7)} ${r.clip.padEnd(14)} in frame before the turn (${r.turn.toFixed(2)} s): ${r.before.toFixed(2)} s${Number.isFinite(r.firstSeen) ? ` from ${r.firstSeen.toFixed(2)} s` : ''}${arrived ? ' ARRIVES' : ''}; fall in frame: ${r.fall ? 'yes' : 'no'}; drawn down ${r.down.toFixed(2)} s, row ${r.row.toFixed(2)} s, ear's die ${r.ear.toFixed(2)} s`,
+    `  ${r.park.padEnd(9)} ${r.from.padEnd(5)} ${r.way.padEnd(7)} ${r.clip.padEnd(14)} in frame before the turn (${r.turn.toFixed(2)} s): ${r.before.toFixed(2)} s${Number.isFinite(r.firstSeen) ? ` from ${r.firstSeen.toFixed(2)} s` : ''}${arrived ? ' ARRIVES' : ''}; fall in frame: ${r.fall ? (r.clearOfHands ? 'yes, clear of the hands' : 'yes, behind the hands') : 'no'}; drawn down ${r.down.toFixed(2)} s, row ${r.row.toFixed(2)} s, ear's die ${r.ear.toFixed(2)} s`,
   )
   if (verbose) console.log(JSON.stringify(r))
 }
-console.log(`seen arriving: ${rows.filter((r) => r.before >= ARRIVE_SECONDS).length} of ${rows.length}; fall in frame: ${rows.filter((r) => r.fall).length} of ${rows.length}; ear's die off the drawn down by more than 0.1 s: ${rows.filter((r) => Math.abs(r.ear - r.down) > 0.1).length} of ${rows.length}`)
+console.log(`seen arriving: ${rows.filter((r) => r.before >= ARRIVE_SECONDS).length} of ${rows.length}; fall in frame: ${rows.filter((r) => r.fall).length} of ${rows.length}, clear of the hands ${rows.filter((r) => r.clearOfHands).length}; ear's die off the drawn down by more than 0.1 s: ${rows.filter((r) => Math.abs(r.ear - r.down) > 0.1).length} of ${rows.length}`)

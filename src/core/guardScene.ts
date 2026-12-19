@@ -36,14 +36,20 @@ function short(clear: GuardSaves['clear'], side: Side, box: readonly number[], a
   return Math.max(box[0]! - entry, box[1]! - opposite, box[2]! + ahead - clear.ahead, Math.max(0, box[3]! - ahead) - clear.behind)
 }
 
-/** The sides to try, the rules' first (the ear places his shot there), then the other. */
+/** A large animal's sides to try: the rules' first (the ear places his shot there), then the other. */
 const sidesOf = (from: GuardSaves['from'], member: number): readonly Side[] =>
   from === 'right' ? ['right', 'left'] : from === 'left' ? ['left', 'right'] : member % 2 === 0 ? ['left', 'right'] : ['right', 'left']
 
+/**
+ * A pack hunter's: from your right first, whatever the rules heard. Turned in from there (GUARD_SCENE.frame), he and the
+ * raptor fall left of your rifle; from the left, turned in, they fall behind it.
+ */
+const PACK_SIDES: readonly Side[] = ['right', 'left']
+
 /** The scene the rules' `guardSaves` began against `asset` (the striker's), or null for an animal Astra draws none for. */
 export function guardSceneOf(save: Pick<GuardSaves, 'member' | 'from' | 'clear' | 'stunSeconds'>, asset: string): GuardScene | null {
-  const sides = sidesOf(save.from, Number(save.member))
   if (Object.hasOwn(GUARD_SCENE.stunClearance, asset)) {
+    const sides = sidesOf(save.from, Number(save.member))
     const species = asset as Species
     const fall = GUARD_SCENE.windUp + GUARD_SCENE.beats.saveApex.down
     const ways = sides.map((side) => ({ side, by: short(save.clear, side, GUARD_SCENE.stunClearance[species], GUARD_SCENE.frame.stun.ahead) }))
@@ -56,9 +62,9 @@ export function guardSceneOf(save: Pick<GuardSaves, 'member' | 'from' | 'clear' 
   const by = (clip: PackClip, side: Side) => ({ clip, side, by: short(save.clear, side, boxes[clip], GUARD_SCENE.frame[clip].ahead) })
   // Of the side sequences, those the ground holds on the first side that holds any, the man's roster place choosing; then
   // past your shoulder; then the one that falls least short.
-  const fitting = sides.map((side) => FROM_A_SIDE.map((clip) => by(clip, side)).filter((w) => w.by <= 0)).find((ws) => ws.length > 0)
+  const fitting = PACK_SIDES.map((side) => FROM_A_SIDE.map((clip) => by(clip, side)).filter((w) => w.by <= 0)).find((ws) => ws.length > 0)
   const shoulder = by('saveShoulder', 'left')
-  const all = [...sides.flatMap((side) => FROM_A_SIDE.map((clip) => by(clip, side))), shoulder]
+  const all = [...PACK_SIDES.flatMap((side) => FROM_A_SIDE.map((clip) => by(clip, side))), shoulder]
   const way = fitting ? fitting[Number(save.member) % fitting.length]! : shoulder.by <= 0 ? shoulder : all.reduce((a, b) => (b.by < a.by ? b : a))
   // The raptor big one (an alpha headline) is stunned by the rules, not killed: theirs again when they stand it up.
   const risesAt = save.stunSeconds === undefined ? {} : { risesAt: save.stunSeconds + SAVE.riseSeconds }
@@ -82,7 +88,8 @@ export const guardDown = (scene: GuardScene): number => GUARD_SCENE.windUp + GUA
 export function sceneMark(scene: Pick<GuardScene, 'kind' | 'mirror'> & { readonly clip?: PackClip }, you: Vec2, yaw: number): { readonly at: Vec2; readonly yaw: number } {
   const { lean, ahead } = GUARD_SCENE.frame[scene.kind === 'pack' && scene.clip !== undefined ? scene.clip : 'stun']
   const f = forward(yaw)
-  return { at: { x: you.x + f.x * ahead, z: you.z + f.z * ahead }, yaw: yaw - (scene.mirror ? -1 : 1) * ((lean * Math.PI) / 180) }
+  const turn = scene.mirror ? lean.right : -lean.left
+  return { at: { x: you.x + f.x * ahead, z: you.z + f.z * ahead }, yaw: yaw + (turn * Math.PI) / 180 }
 }
 
 /**
