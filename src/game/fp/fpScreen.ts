@@ -101,8 +101,13 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       return `${owner ? owner.name : 'other'}/${o.name || o.type}`
     })
   }
+  // Taken out by its layers, which no frame's code sets (it sets `visible` on shells and lamps each frame).
+  const masks = new Map<T.Object3D, number>()
   ;(window as unknown as { __fpDrawShown?: unknown }).__fpDrawShown = (i: number, shown: boolean) => {
-    if (drawn[i]) drawn[i].visible = shown
+    const o = drawn[i]
+    if (!o) return
+    if (!masks.has(o)) masks.set(o, o.layers.mask)
+    o.layers.mask = shown ? masks.get(o)! : 0
   }
   ;(window as unknown as { __fpRay?: unknown }).__fpRay = (rays: readonly (readonly [number, number, number, number, number, number])[], far: number) => {
     const caster = new T.Raycaster()
