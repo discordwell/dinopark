@@ -302,6 +302,12 @@ export const SMALL = {
  */
 export const WOUND = {
   runSeconds: 3,
+  /**
+   * Actors' ask, 2026-12-19 16:42Z (the drawing held the wounded one buckled where the round met it while the rules already
+   * ran it, so it slid about 2 m to catch up): the wounded one stands this long before its run, Astra's `struck` clip of
+   * 14 frames. Its mate runs at once. Undo: 0.
+   */
+  staggerSeconds: 0.47,
   keepMetres: 16,
   keepHurtMetres: 24,
   keepDegrees: 20,

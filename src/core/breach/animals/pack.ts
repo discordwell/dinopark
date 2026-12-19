@@ -115,7 +115,8 @@ export function stepPackAnimals(level: BreachLevel, input: AnimalTickInput, figh
     if (a.pack === null || !why.has(a.pack)) continue
     const now = actors[a.id] as Actor
     if (now.mode === 'dead' || now.busy !== undefined) continue
-    actors[a.id] = running(level, input, now, tick)
+    // Actors' ask (16:42Z): the one the round wounded stands buckled for `WOUND.staggerSeconds` before it runs.
+    actors[a.id] = turns && !kills && a.id === shot.id ? staggered(now, tick) : running(level, input, now, tick)
     attention[a.id] = WATCHING
   }
   return { ...r, actors, attention }
@@ -139,6 +140,11 @@ const turnedNow = (phase: Turned['phase'], tick: AnimalTickInput['tick']): Turne
 /** It turns from you and runs, the wounded at its hurt pace. */
 function running(level: BreachLevel, input: AnimalTickInput, a: Actor, tick: AnimalTickInput['tick']): Actor {
   return away(level, input, { ...plain(a), mode: 'flee', timer: WOUND.runSeconds, turned: turnedNow('run', tick) })
+}
+
+/** Wounded this tick: it runs as the rest of its pair, after it has stood buckled where the round met it. */
+function staggered(a: Actor, tick: AnimalTickInput['tick']): Actor {
+  return { ...plain(a), mode: 'flee', timer: WOUND.runSeconds + WOUND.staggerSeconds, turned: turnedNow('run', tick) }
 }
 
 function keeping(a: Actor, tick: AnimalTickInput['tick']): Actor {
@@ -188,7 +194,9 @@ function stepPair(level: BreachLevel, input: AnimalTickInput, _pack: PackId, pai
   ]
   if (phase === 'run') {
     const done = members.every((a) => a.timer - TICK_SECONDS <= 1e-9)
-    return members.map((a) => (done ? [keepStep(level, input, keeping(a, tick), members), WATCHING] : [{ ...away(level, input, a), timer: a.timer - TICK_SECONDS }, WATCHING]))
+    // One still buckled (its run's time over `runSeconds`) stands where it is.
+    const buckled = (a: Actor): boolean => a.timer > WOUND.runSeconds + 1e-9
+    return members.map((a) => (done ? [keepStep(level, input, keeping(a, tick), members), WATCHING] : [{ ...(buckled(a) ? a : away(level, input, a)), timer: a.timer - TICK_SECONDS }, WATCHING]))
   }
   if (phase === 'cry') {
     // R162 (1), R154, R139: it cries once it has stood a second in your frame; until then it comes round into it and stands

@@ -92,6 +92,23 @@ describe('a hit', () => {
     expect(distance(later.actors[0]!.at, p.at)).toBeGreaterThan(distance(hit.at, p.at))
   })
 
+  // Actors' ask (16:42Z): the drawing held the wounded one buckled while the rules ran it, and it slid 2 m to catch up.
+  it('the wounded one stands buckled where the round met it for WOUND.staggerSeconds, its mate running at once; then it runs', () => {
+    const level = pairsLevel()
+    const { actors, attention, p } = hunting(level)
+    const r = stepPackAnimals(level, inputOf(level, actors, attention, p, 1, actors[0]!.id), 'wound', NOT_EASY)
+    const struck = r.actors[0]!.at
+    const mateFrom = actors[1]!.at
+    const still: number[] = []
+    play(level, { actors: [...r.actors], attention: [...r.attention] }, 2, () => p, () => NOT_EASY, (s, t) => {
+      if (distance(s.actors[0]!.at, struck) < 1e-9) still.push(t)
+    }, 2)
+    expect(distance(r.actors[1]!.at, mateFrom)).toBeGreaterThan(0)
+    const stood = still.length / TICK_HZ
+    expect(stood).toBeGreaterThanOrEqual(WOUND.staggerSeconds - TICK_SECONDS)
+    expect(stood).toBeLessThanOrEqual(WOUND.staggerSeconds + TICK_SECONDS)
+  })
+
   it('in the leap kills, and its mate cries and comes (R162 (1)), or runs where the leap is not avenged', () => {
     const level = pairsLevel()
     const { actors, attention, p } = hunting(level)
