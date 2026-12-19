@@ -21,7 +21,14 @@ export const FB_RULES_EDITION = 3
 /** The site is the present 30 by 20 grid (04 3.1). One cell on paper is 50 m, so 500 m is 10 cells. */
 export const FB_SITE = { width: 30, height: 20, cellPaperMetres: 50 } as const
 
-export type Tag = 'jurassic' | 'cretaceous' | 'large' | 'small' | 'hunter' | 'grazer'
+/**
+ * The marks a scene's three species share: a period, a size, a temper. The owner, 2026-12-19, on size: "Size
+ * isn't a tag for small or medium. Large and Colossal (which also gets Large) is how we do size tags; much
+ * like humans when it comes to dinosaurs size does matter but only when it's big; some people just like to
+ * see the charismatic mega-mega-fauna!" (R145). So there is no small mark, and a colossal animal carries
+ * large as well.
+ */
+export type Tag = 'jurassic' | 'cretaceous' | 'large' | 'colossal' | 'hunter' | 'grazer'
 
 export interface FbSpecies {
   /** Side of the square pen, 3 to 5 (04 3.1). [04] */
@@ -34,22 +41,27 @@ export interface FbSpecies {
   readonly menace: number
   /** Lane steps from a keeper yard (04 3.4): 14 plant-eaters, 10 small hunters, 6 the tyrannosaur. [04] */
   readonly reach: number
-  /** s.9 and s.11 of the Act apply to it. */
+  /** s.9 and s.11 of the Act apply to it: the Act's and the night's "large predator". Not the size mark in `tags`. */
   readonly large: boolean
-  /** A period, a size, a temper: scenes are three species sharing one (04 3.6). [guess] */
+  /**
+   * A period, a size, a temper: scenes are three species sharing one (04 3.6). The size marks (R145) are the
+   * owner's side's sorting, his to correct (Addendum 17): large the stegosaurus and the triceratops; colossal,
+   * and so large, the diplodocus and the tyrannosaur; no size mark on the gallimimus, the dilophosaurus and
+   * the velociraptor. [guess]
+   */
   readonly tags: readonly Tag[]
   /** The round it is first offered in (04 5). */
   readonly round: number
 }
 
 export const FB_SPECIES: Readonly<Record<SpeciesId, FbSpecies>> = {
-  gallimimus: { side: 3, priceM: 6, crowd: 120, menace: 0.01, reach: 14, large: false, tags: ['cretaceous', 'small', 'grazer'], round: 0 },
+  gallimimus: { side: 3, priceM: 6, crowd: 120, menace: 0.01, reach: 14, large: false, tags: ['cretaceous', 'grazer'], round: 0 },
   stegosaurus: { side: 4, priceM: 8, crowd: 150, menace: 0.01, reach: 14, large: false, tags: ['jurassic', 'large', 'grazer'], round: 0 },
   triceratops: { side: 4, priceM: 10, crowd: 170, menace: 0.015, reach: 14, large: false, tags: ['cretaceous', 'large', 'grazer'], round: 0 },
-  diplodocus: { side: 5, priceM: 16, crowd: 280, menace: 0.005, reach: 14, large: false, tags: ['jurassic', 'large', 'grazer'], round: 1 },
-  dilophosaurus: { side: 3, priceM: 10, crowd: 190, menace: 0.04, reach: 10, large: false, tags: ['jurassic', 'small', 'hunter'], round: 2 },
-  velociraptor: { side: 3, priceM: 14, crowd: 240, menace: 0.06, reach: 10, large: false, tags: ['cretaceous', 'small', 'hunter'], round: 2 },
-  tyrannosaurus: { side: 5, priceM: 30, crowd: 420, menace: 0.05, reach: 6, large: true, tags: ['cretaceous', 'large', 'hunter'], round: 4 },
+  diplodocus: { side: 5, priceM: 16, crowd: 280, menace: 0.005, reach: 14, large: false, tags: ['jurassic', 'large', 'colossal', 'grazer'], round: 1 },
+  dilophosaurus: { side: 3, priceM: 10, crowd: 190, menace: 0.04, reach: 10, large: false, tags: ['jurassic', 'hunter'], round: 2 },
+  velociraptor: { side: 3, priceM: 14, crowd: 240, menace: 0.06, reach: 10, large: false, tags: ['cretaceous', 'hunter'], round: 2 },
+  tyrannosaurus: { side: 5, priceM: 30, crowd: 420, menace: 0.05, reach: 6, large: true, tags: ['cretaceous', 'large', 'colossal', 'hunter'], round: 4 },
 }
 
 export type FenceKind = 'wire' | 'electric' | 'moat'

@@ -22,11 +22,11 @@
  * type here. The objective, the relays' count, the roll call and the captions are not drawn: a
  * relay is found by its light and the lamps say when one comes on.
  */
-import type { FirstPersonView, HudView } from '../../contract/view.ts'
-import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS } from '../../core/data/look.ts'
+import type { FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
+import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, WAKE_LINES } from '../../core/data/look.ts'
 import { brassRow } from './brass.ts'
 import { hurtSvg } from './hurt.ts'
-import { saveArtOf, saveDown } from './save.ts'
+import { guardDown } from '../../core/guardScene.ts'
 import { createSockets } from './sockets.ts'
 import { keycapSvg, onFrame } from './keycaps.ts'
 import { sightSvg } from './sight.ts'
@@ -141,7 +141,10 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const sockets = createSockets(BREACH_HUD.boardSeconds)
   const sight = sightSvg()
   let chooseKey = ''
+  let lastLine: string | null = null
   let seconds = 0
+  // Each man's scene as the rules' `guardSaves` began it: the view hands it only in that frame (actors keep it so too).
+  const scenes = new Map<string, GuardScene>()
 
   return {
     draw(view, frameSeconds, red = 0, line = null, woke = false) {
@@ -151,22 +154,26 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       show(el.wake, line !== null)
       if (line !== null && el.wake.textContent !== line) el.wake.textContent = line
       opening.draw(view)
-      const now = marks.frame({ ...view, hud: { ...hud, detail: inScene(view) } }, frameSeconds, woke)
+      if (view.guardSave) scenes.set(view.guardSave.member, view.guardSave.scene)
+      const detail = inScene(view, scenes)
+      const now = marks.frame({ ...view, hud: { ...hud, detail } }, frameSeconds, woke)
       // The stranger's F18: the headline's tell is red at the edge of the frame on its side (ahead at the top, behind at the bottom).
-      const bearing = tellBearing(view)
+      const px = root.clientHeight / NIGHT_PRINT.rows
+      const [fw, fh] = [root.clientWidth, root.clientHeight]
+      seconds += frameSeconds
+      const strikes = strikeMarks(view, fw / Math.max(1, fh), seconds)
+      // Look round twenty: while a strike is marked at an edge, the haze of an animal that has seen you gives way to it, so one red says one thing.
+      const bearing = strikes.length > 0 ? null : tellBearing(view)
       show(el.near, bearing !== null)
       if (bearing !== null) {
         const glow = `linear-gradient(${Math.round(bearing)}deg, transparent ${BREACH_HUD.tellClear}%, rgba(255,21,6,${BREACH_HUD.tellRed}))`
         if (el.near.style.background !== glow) el.near.style.background = glow
       }
-      const px = root.clientHeight / NIGHT_PRINT.rows
-      // R139 (round eighteen): each hit on its way from out of the frame, marked at its edge (strikeMarks).
-      seconds += frameSeconds
-      const [fw, fh] = [root.clientWidth, root.clientHeight]
       // Round nineteen (05 rule 3): hurt, the frame rimmed in blood until the rules mend you; still once dry (hurt.ts).
       show(el.hurt, view.hurt !== undefined)
       set(el.hurt, view.hurt ? hurtSvg(Math.round((NIGHT_PRINT.rows * fw) / Math.max(1, fh)), NIGHT_PRINT.rows, Math.min(view.hurt.seconds, HURT_EDGE.wetSeconds)) : '')
-      set(el.strikes, strikeMarks(view, fw / Math.max(1, fh), seconds).filter((m) => m.lit).map((m) => {
+      // R139 (round eighteen): each hit on its way from out of the frame, marked at its edge (strikeMarks).
+      set(el.strikes, strikes.filter((m) => m.lit).map((m) => {
         const pic = strikeSvg(m.slashes)
         const inset = (STRIKE_MARK.inset * px) / Math.max(1, fh)
         const r = (m.turn * Math.PI) / 180
@@ -179,7 +186,9 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       set(el.cross, hud.crosshair ? sight.svg.replace('<svg ', `<svg width="${sightPx}" height="${sightPx}" `) : '')
 
       // Round fifteen (05 section 2): the shelter's door, a socket filled for each job pulled.
-      const door = sockets.frame(hud.jobs, frameSeconds)
+      // Look round twenty: as the night begins again the door shows large with the sockets it keeps (sockets.ts `kept`).
+      const door = sockets.frame(hud.jobs, frameSeconds, line === WAKE_LINES.again && lastLine !== line)
+      lastLine = line
       show(el.door, door !== null)
       // Round seventeen (stranger K's first change): large for a while after a socket fills, so the pull is seen to fill it.
       const doorPx = door ? doorPixels(door, px, root.clientHeight) : px
@@ -188,7 +197,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       const face = `${Math.round(BREACH_HUD.facePrint * px)}px`
       if (root.style.getPropertyValue('--face') !== face) root.style.setProperty('--face', face)
       show(el.faces, hud.detail.length > 0)
-      set(el.faces, facesRow(inScene(view), now.changed))
+      set(el.faces, facesRow(detail, now.changed))
 
       // Round fifteen (05 section 6): each key prompt a keycap where its thing stands in the frame.
       set(el.keys, (view.keycaps ?? []).filter((cap) => !cap.onObject).map((cap) => {
@@ -200,6 +209,8 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         let [x, y] = [w / 2, h - KEYCAP.above * px]
         if (cap.at) {
           const f = onFrame(view.camera, cap.at, w / Math.max(1, h))
+          // Look round twenty: an empty cap (KEYCAP_NEAR) is drawn on its thing or not at all; at the edge it would say nothing.
+          if (cap.near && !(f.ahead && f.u >= 0 && f.u <= 1 && f.v >= 0 && f.v <= 1)) return ''
           // Out of the frame (or behind): at the edge on its side.
           x = f.ahead ? Math.min(w - halfW, Math.max(halfW, f.u * w)) : f.u >= 0.5 ? w - halfW : halfW
           y = f.ahead ? Math.min(h - halfH, Math.max(halfH, f.v * h)) : h / 2
@@ -271,17 +282,13 @@ export function doorPixels(door: { readonly height: number; readonly big?: boole
 /**
  * Round nineteen (05 rule 3: "the guard runs in. The dinosaur turns and jumps on him instead. Both die", the owner,
  * 2026-12-19): the man of the scene playing in front of you (`intercept`) keeps his face lit in the row until he is down
- * in the art's scene (save.ts saveDown), so his face goes out as he falls, not at the shot that begins it. A man the art
- * has no scene for goes dark as the rules spend him.
+ * in the scene the rules began (`scenes`, kept from the view's `guardSave`; guardDown), so his face goes out as he falls,
+ * not at the shot that begins it. A man with no scene drawn goes dark as the rules spend him.
  */
-export function inScene(view: FirstPersonView): HudView['detail'] {
+export function inScene(view: FirstPersonView, scenes: ReadonlyMap<string, GuardScene>): HudView['detail'] {
   const scene = view.intercept
-  if (!scene) return view.hud.detail
-  const asset = scene.by === null ? undefined : view.entities.find((e) => e.key === scene.by)?.asset
-  const art = asset === undefined ? null : saveArtOf(scene.member, asset)
-  if (art === null) return view.hud.detail
-  const down = saveDown({ member: scene.member, by: scene.by ?? '', ...art, mark: { x: 0, y: 0, z: 0 }, yaw: 0, start: 0 })
-  if (scene.seconds >= down) return view.hud.detail
+  const kept = scene === undefined ? undefined : scenes.get(scene.member)
+  if (!scene || kept === undefined || scene.seconds >= guardDown(kept)) return view.hud.detail
   const id = Number(scene.member.slice(scene.member.lastIndexOf(':') + 1))
   return view.hud.detail.map((d) => (d.member === id && d.state === 'dead' ? { ...d, state: 'withYou' } : d))
 }
@@ -414,10 +421,15 @@ export function bearingOf(view: FirstPersonView, key: string): number | null {
  */
 export function strikeMarks(view: FirstPersonView, aspect: number, seconds: number): { x: number; y: number; turn: number; slashes: number; lit: boolean }[] {
   const M = STRIKE_MARK
-  return (view.hud.strikeTells ?? []).map((tell) => {
-    const { at, yaw } = view.camera
+  const { at, yaw, fovDegrees } = view.camera
+  // Look round twenty: a striker standing inside the frame is its own warning (R139: "in the frame for a second").
+  const halfWide = Math.atan(Math.tan((fovDegrees * Math.PI) / 360) * aspect)
+  const bearingOf = (tell: { readonly at: { readonly x: number; readonly z: number } }): number => {
     const [dx, dz] = [tell.at.x - at.x, tell.at.z - at.z]
-    const bearing = Math.atan2(dx * Math.cos(yaw) - dz * Math.sin(yaw), -dx * Math.sin(yaw) - dz * Math.cos(yaw))
+    return Math.atan2(dx * Math.cos(yaw) - dz * Math.sin(yaw), -dx * Math.sin(yaw) - dz * Math.cos(yaw))
+  }
+  return (view.hud.strikeTells ?? []).filter((tell) => Math.abs(bearingOf(tell)) > halfWide).map((tell) => {
+    const bearing = bearingOf(tell)
     // The border's point on the bearing, as the haze's: ahead up, to the right right, behind down.
     const [ux, uy] = [Math.sin(bearing), -Math.cos(bearing)]
     const t = Math.min(aspect / 2 / Math.max(1e-9, Math.abs(ux)), 0.5 / Math.max(1e-9, Math.abs(uy)))

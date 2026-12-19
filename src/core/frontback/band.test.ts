@@ -107,9 +107,10 @@ describe('05 rule 12, the band, over the park at the cut', () => {
 
     // Round six's finding: on parks from the real cut a careful park moats its hunters and builds more
     // stations, so the pacing over the walks between them overshot the amount with none of its own to hold
-    // (careful 13, 50 and 60 were served 33, 33 and 30 against 24, 22 and 19 wanted).
+    // (careful 13, 50 and 60 were served 33, 33 and 30 against 24, 22 and 19 wanted). Since R145 (core ten)
+    // careful 50 keeps raptors of its own at the cut, so 26, the most wanted of seeds 1-70 that keep none, stands for it.
     it('serve no more than the amount when the park has none of its own to hold: the count fits', () => {
-      for (const seed of [13, 50, 60]) {
+      for (const seed of [13, 26, 60]) {
         const b = bandOf(siteOf(cutOf(playGame(seed, 'careful').park)), seed)
         const want = Math.round(b.own + BAND_05.pull * (b.middle - b.own))
         expect(b.own).toBe(0)

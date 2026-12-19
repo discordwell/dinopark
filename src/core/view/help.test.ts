@@ -10,7 +10,9 @@ import { advanceGame, newGame } from '../game.ts'
 import { seedOf } from '../ids.ts'
 import { scriptedInput } from '../scripted/run.ts'
 import { NIGHT_OVER, helpLine } from './help.ts'
-import { keycapLine } from './keycaps.ts'
+import { keycapLine, keycapsOf } from './keycaps.ts'
+import { relayBoxGap } from '../../level/pads.ts'
+import { KEYCAP_NEAR } from '../data/look.ts'
 import { IDLE_UI, viewOf } from './screen.ts'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { PLAYER } from '../data/breach.ts'
@@ -133,6 +135,27 @@ describe('the hold at a relay, from every side', () => {
         expect(keycapLine({ ...door, breach: b }), `relay ${relay.id} from ${(k * 360) / 16} degrees`).toBe('Hold E')
       }
     expect(spots).toBeGreaterThan(level.relays.length * 12)
+  })
+})
+
+// Look round twenty (stranger O: "E does nothing one step from the relay, and nothing says why", eleven presses for
+// nothing): two steps short of a dead relay's reach its lever shows an empty cap; the key itself only where E works.
+describe('a relay two steps away', () => {
+  it.each(REFERENCE_PARK_NAMES)('shows an empty cap on %s\'s levers from beyond the reach, and the key only within it', (name) => {
+    const door = atTheDoor(cutAt(buildReferencePark(name)).act)
+    const relay = door.level.relays[0]!
+    const caps = (metres: number) => {
+      const at = { x: relay.box.x + metres, z: relay.box.z }
+      const b = { ...door.breach, phase: 'crossing' as const, opening: null, player: { ...door.breach.player, at, walkedMetres: 100 } }
+      return keycapsOf({ ...door, breach: b }).filter((k) => k.at !== null && k.at.x === relay.box.x && k.at.z === relay.box.z)
+    }
+    const gap = relayBoxGap(relay, { x: relay.box.x, z: relay.box.z }) // inside the box: 0
+    expect(gap).toBe(0)
+    const half = relayBoxGap(relay, { x: relay.box.x + 10, z: relay.box.z }) - 10
+    const at = (beyond: number) => -half + PLAYER.relayReachMetres + beyond
+    expect(caps(at(-0.2))).toMatchObject([{ keys: ['E'], onObject: true }])
+    expect(caps(at(0.5))).toMatchObject([{ keys: ['E'], near: true }])
+    expect(caps(at(KEYCAP_NEAR.metres + 0.3))).toEqual([])
   })
 })
 
