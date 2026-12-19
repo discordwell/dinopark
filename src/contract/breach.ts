@@ -363,6 +363,8 @@ export interface OpeningState {
   readonly raptorFramed?: number
   /** The feel lane (OPENING.stillSeconds): when you first pressed a key this try (a look is not a key), seconds since the cut. */
   readonly keyAt?: number
+  /** Round twenty-one (OPENING.lookHoldSeconds): when you first turned the view after the grab this try, seconds since the cut. */
+  readonly lookedAt?: number
 }
 
 export interface BreachState extends BreachSnapshot {
