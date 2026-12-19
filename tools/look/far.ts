@@ -108,6 +108,8 @@ await driveBuild(60 * 60, async (page, url) => {
               player: { ...base.breach.player, at: stand.at, yaw: stand.yaw, pitch, cooldown: shot !== 'still' ? Math.round(AMMO.fireSeconds * TICK_HZ) : 0 },
               actors: metres === 0 ? [] : [{ ...raptor, at, facing: stand.yaw + Math.PI, mode: 'stalk', timer: 0 }],
               attention: metres === 0 ? [] : [IGNORING],
+              // The map down (a state loads with it up, and the rifle is put away while it is).
+              map: base.breach.map === null ? null : { ...base.breach.map, raisedSeconds: 0 },
             },
           }
           const name = `${park}-${light}-${metres === 0 ? 'empty' : `${metres}m`}-${shot}`
