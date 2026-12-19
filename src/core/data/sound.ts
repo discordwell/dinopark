@@ -280,7 +280,12 @@ export const VOICES = {
    */
   dead: { level: 1.6, clicks: [0, 0.22], clickHz: 3600, clickQ: 4, click: 0.9, tickAt: 0.35, ticks: 4, tickEvery: 0.07, tickHz: 5200, tick: 0.25, buzzHz: 120, buzzSeconds: 0.25, buzz: 0.05 },
   /** R95(d), round three: an empty rack: a hand along bare hooks, thin tinny clinks, and the hollow sheet metal behind them knocked once. */
-  rack: { level: 0.17, clinks: [0, 0.09, 0.15, 0.26], clinkHz: [3100, 3900, 3400, 4300], clinkQ: 25, clinkSeconds: 0.18, clink: 0.6, hollowHz: 430, hollowQ: 8, hollowSeconds: 0.35, hollow: 0.8, hollowAt: 0.33 },
+  /**
+   * A rack already emptied: the hand's few clinks on bare pegs and the hollow knock of the empty box. Sound nine (round
+   * eight: within 3.7 colour and 4.2 shape of the pack's chitter, clicks at 2.5 to 3.5 kHz): its clinks lower and fewer and
+   * its box's knock fuller, so it is the box you hear.
+   */
+  rack: { level: 0.17, clinks: [0, 0.11, 0.2], clinkHz: [2400, 2900, 2600], clinkQ: 25, clinkSeconds: 0.18, clink: 0.6, hollowHz: 430, hollowQ: 8, hollowSeconds: 0.35, hollow: 1.2, hollowAt: 0.42 },
   /** A heavy door or a tearing panel: a scrape, then the thunk, with the panel's own knock (`bodyHz`) that a laptop plays. */
   door: { level: 0.33, scrapeSeconds: 0.35, scrapeHz: 1200, scrapeQ: 9, scrapeWobbleHz: 13, thunkHz: 70, thunkSeconds: 0.35, thunk: 0.45, clank: 0.3, clankHz: 2100, bodyHz: 260, bodyQ: 1.6, bodySeconds: 0.2, body: 5 },
   /**
