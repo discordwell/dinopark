@@ -944,7 +944,8 @@ export type ScreenView =
 
 /** Lane/actors round sixteen: one turned pack hunter as the screen draws it (FirstPersonView.turned). */
 export interface TurnedView {
-  readonly phase: 'run' | 'keep' | 'cry' | 'rise' | 'in'
+  /** lane/pack, R167 (1): `quit` stands facing you having given you up; `gone` has turned from you, its eyes out, and walks back to its food. */
+  readonly phase: 'run' | 'keep' | 'cry' | 'rise' | 'in' | 'quit' | 'gone'
   readonly seconds: number
   readonly hurt: boolean
   readonly mourns?: string

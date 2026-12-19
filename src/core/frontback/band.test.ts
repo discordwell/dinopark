@@ -11,6 +11,24 @@ describe('05 rule 12, the band, over the park at the cut', () => {
   const cut = cutOf(playGame(60, 'careful').park)
   const site = siteOf(cut)
 
+  // Gameplay nineteen (asks/core.md 16:05Z): the night shuts a held pen's gate (src/level/generate.ts crossOk), and the
+  // cut's walk graph stepped through it, so the band's estimate and the night disagreed on parks with held pens.
+  it("never steps into a held pen: its gate is shut at night, as the night builds it", () => {
+    let seen = 0
+    for (const [seed, player] of [[60, 'careful'], [1, 'careful'], [2, 'careful'], [3, 'follower']] as const) {
+      const c = cutOf(playGame(seed, player).park)
+      const s = siteOf(c)
+      for (const p of c.pens.filter((x) => x.out === 'held' && x.id !== c.headline)) {
+        seen++
+        const inside = new Set(p.cells)
+        for (const a of p.cells) for (const [b, , kind] of s.next.get(a) ?? []) if (!inside.has(b)) expect(kind, `pen ${p.id} cell ${a} to ${b}`).toBe('never')
+      }
+      // A pen that is out still opens at its gate.
+      for (const p of c.pens.filter((x) => x.out === 'out')) expect(p.cells.some((a) => (s.next.get(a) ?? []).some(([b]) => !p.cells.includes(b)))).toBe(true)
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
+
   it('is a pure function of the cut and the night seed', () => {
     expect(bandOf(siteOf(cutOf(playGame(60, 'careful').park)), 3)).toEqual(bandOf(site, 3))
   })

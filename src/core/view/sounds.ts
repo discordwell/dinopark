@@ -231,6 +231,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'packCries':
       return [{ ...cue('pack.cry', ground(event.at)), after: PACK_HEARD.cryAfter }]
     case 'packComes':
+    // lane/pack, 2026-12-19 (R167 (1)): a pair giving you up is seen go (it stands, turns, its eyes go out); nothing heard yet.
+    case 'packGivesUp':
       return []
     // R151 (gameplay, told sound): the rifle in your hands at the door; nothing of its own is heard yet (sound's to give it one).
     case 'armed':

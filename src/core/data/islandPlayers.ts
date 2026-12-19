@@ -3,9 +3,11 @@
  * they play by. Read by src/core/island/players.ts only. [sim, all: sim.mjs's players as written, so this table can be
  * set beside 07's]
  */
-export type IslandPlayer = 'follower' | 'optimiser' | 'careful' | 'neglect' | 'firstTimer' | 'noSafari' | 'painter' | 'idle'
+export type IslandPlayer = 'follower' | 'optimiser' | 'careful' | 'neglect' | 'firstTimer' | 'noSafari' | 'painter' | 'idle' | 'shown'
 /** The six of 07 section 20's table, in its column order. */
 export const ISLAND_PLAYERS: readonly IslandPlayer[] = ['follower', 'optimiser', 'careful', 'neglect', 'firstTimer', 'noSafari']
+/** Core seventeen, step 2: the six and a seventh who sets each zone by the best number its switch shows (stranger X's way). */
+export const SEVEN_PLAYERS: readonly IslandPlayer[] = [...ISLAND_PLAYERS, 'shown']
 
 export interface IslandStyle {
   /** Clicks a month at most (the Ice Age's stakes come on top). */
@@ -38,6 +40,13 @@ export const ISLAND_STYLE: Readonly<Record<IslandPlayer, IslandStyle>> = {
   painter: { perMonth: 4, keep: 12, reads: true, preyFirst: true, waits: true, spareM: 150 },
   /** Pens the crates and builds nothing past the landing. */
   idle: { perMonth: 2, keep: 99, reads: false, preyFirst: true, waits: true, spareM: 1e9 },
+  /**
+   * Core seventeen, step 2: stranger X's way (docs/play/island-x): opens land as the letters ask, stocks each zone from
+   * the animal bar, and sets it by the best number its switch shows (guests in beds, then guests who would come, then
+   * the pay a month), reading again each month; follows the assistant's lines (prey first, then raptors; the keep; the
+   * field; the resort; the runway). players.ts shownPlan.
+   */
+  shown: { perMonth: 6, keep: 12, reads: true, preyFirst: true, waits: true, spareM: 1e9 },
 }
 
 /** What each player builds to raise a zone's rating, in order, and the rating it aims at (07 rule 10). */
@@ -50,6 +59,7 @@ export const ISLAND_SECURE: Readonly<Record<IslandPlayer, { readonly aim: number
   noSafari: { aim: 3, list: ['station', 'fence', 'guestShelter'] },
   painter: { aim: 3, list: ['station', 'fence', 'guestShelter'] },
   idle: { aim: 0, list: [] },
+  shown: { aim: 3, list: ['station', 'fence', 'guestShelter'] },
 }
 
 export const PLAYER_RULES = {
@@ -93,6 +103,13 @@ export const PLAYER_RULES = {
   optimiserEarningMonths: 6,
   /** The island's months, at most, before a game is called. */
   monthsMost: 40,
+  /**
+   * The shown player (core seventeen): the lots it stocks its zones with, in turn, zone by zone (stranger X's ten zones:
+   * gallimimus, stegosaurus, triceratops, gallimimus, diplodocus, ...); raptors on a gallimimus zone once its herd
+   * doubles; a zone more while the letter is short and this much money is left after its price.
+   */
+  shownLots: ['gallimimus', 'stegosaurus', 'triceratops', 'gallimimus', 'diplodocus'] as readonly ('gallimimus' | 'stegosaurus' | 'triceratops' | 'diplodocus')[],
+  shownSpareM: 5,
 } as const
 
 /**

@@ -129,6 +129,35 @@ export const BUILD: Readonly<Record<IslandBuilding, { readonly priceM: number; r
   guestShelter: { priceM: 3, upkeepM: 0.1 },
   guestEscape: { priceM: 6, upkeepM: 0.2 },
 }
+/**
+ * Core seventeen, step 2 ("one right answer"; stranger X set ten zones of ten to Tours "because Tours wins on every
+ * number shown"): riding as the switch shows it. Roam is for riding (his "They want to, like, tame and ride dinos";
+ * "Tame and ride does have a building, a dinosaur stable!"), and as built it was the setting with nothing to show: the
+ * stable could be built only once the zone was Roam, and riders paid a fee but drew no one. On, the player who takes
+ * the best number shown sets two settings or more on 20 seeds of 20 (6 undone). [mine: measured,
+ * tools/island-settings.ts; the coordinator rules on it]
+ *   raisesStable: setting Roam on a zone whose herd can be ridden (FEES.rideHeads large plant-eaters or more) raises
+ *     the stable with it, at its price, as Tours raises its track, so the switch shows the riders before the click.
+ *   draw: in a roam zone where guests ride, its large plant-eaters draw this many times what they draw on foot (riders
+ *     come for them). [guess]
+ * Undo: { raisesStable: false, draw: 1 } (the stable a piece of the build bar only, riding a fee only).
+ */
+export const ISLAND_RIDING = { raisesStable: true, draw: 1.5 } as const
+
+/**
+ * Core seventeen, step 3 ("money that buys nothing"; stranger X ended the day with $301M): an egg's price rises with the
+ * heads of its kind the island already keeps loose, in herds and packs. His: "dinosaur eggs are expensive and you're not
+ * the only dinosaur park around! You may find yourself wanting to start a breeding operation". A head bought costs its
+ * list price (PREY, HUNTER eggM) times 1 + the heads of its kind held loose over `perList`: a first dozen gallimimus
+ * $12M, the next lot with 24 of them on the island $24M. What sells above a keep sells at the list price's share
+ * (KEEP.sellShare), as before. The animal bar shows the price now. Measured (node tools/island-money.ts, with and
+ * --undo): the money held at the cut, median of 20, follower $269M -> $161M, no-safari $444M -> $310M, and on every
+ * player more still worth buying than the money pays for; the council's grant unmoved (its first safari buys at list).
+ * [mine: measured, tools/island-money.ts; perList guess]
+ * Undo: { rises: false } (eggs at their list price whatever is held).
+ */
+export const ISLAND_EGGS = { rises: true, perList: 24 } as const
+
 /** A zone of ours, a month. [guess] */
 export const ZONE_UPKEEP_M = 0.3
 /** Changing a zone's setting (07 rule 4). [guess] */
