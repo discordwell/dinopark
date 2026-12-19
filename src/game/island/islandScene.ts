@@ -16,6 +16,7 @@ import { Color, Group, Vector3, type Object3D, type OrthographicCamera } from 't
 import { batchCopies, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { islandPiece, penSide, zoneCentre, type IslandPiece, type IslandVariant, type Reserve } from '../../assets/looks/brochure/island/index.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
+import type { SpeciesId } from '../../contract/park.ts'
 import { ISLAND_MAP } from '../../core/data/island.ts'
 import { ISLAND_LOOK } from '../../core/data/islandLook.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
@@ -177,10 +178,14 @@ export function createIslandScene(stage: Stage): IslandScene {
     half: isoPictureCamera(b, aspect, margin).top,
   })
 
-  /** What the island holds, as pieces: everything but the crates, which open, so are drawn on their own. */
+  /** An animal that walks: a pen's, round a small loop in its pen. */
+  interface Mover { readonly key: string; readonly species: SpeciesId; readonly far: boolean; readonly x: number; readonly z: number; readonly r: number; readonly scale: number; readonly phase: number }
+  let movers: Mover[] = []
+  /** What the island holds, as pieces: everything but the crates, which open, so are drawn on their own, and the movers. */
   const piecesOf = (look: IslandLook, far: boolean, near: (z: ZoneView) => boolean): Placed[] => {
     const v = look.view
     const out: Placed[] = []
+    movers = []
     const put = (name: IslandPiece, variant: IslandVariant, x: number, z: number, y = 0.036, turn = 0, scale = 1): void =>
       void out.push({ name, variant: { far, ...variant }, x, z, y, turn, scale })
     put('sea', {}, ISLAND_BOUNDS.max.x / 2, ISLAND_BOUNDS.max.z / 2, -0.04)
@@ -215,7 +220,8 @@ export function createIslandScene(stage: Stage): IslandScene {
         const n = penSide(p.species) * s
         clear.push([x, zz + 4 * s, n + 3 * s + ISLAND_LOOK.penClearMargin, n + 12 * s + ISLAND_LOOK.penClearMargin])
         local('pen', { species: p.species, terrain: z.terrain }, x, zz, 0.32, 0, s)
-        local('animal', { species: p.species }, x, zz + 0.16 * n, 0.36, -1, s)
+        // The pen's animal walks its pen (R163 (6): "the animals in their pens at the least"): a mover, not a still piece.
+        movers.push({ key: `${z.zone}:${i}:${p.species}:${far}`, species: p.species, far, x: c.x + x, z: c.z + zz + 0.16 * n, r: n * ISLAND_LOOK.penWalk, scale: s, phase: i * 1.7 + z.zone })
       })
       const built = look.built[z.zone]
       if (z.open && built && !landing) openPieces(z, built, v.month, local, clear)
@@ -332,6 +338,57 @@ export function createIslandScene(stage: Stage): IslandScene {
     dirty = true
   }
 
+  // The pens' animals, each its own instance (art's walk), in one batch moved together a few times a second.
+  const moving = new Map<string, AssetInstance>()
+  let moverBatch: { root: Group; update(): void; dispose(): void } | null = null
+  let moverKey = ''
+  let walkClock = 0
+  let sinceStep = 0
+  const syncMovers = (): void => {
+    const key = movers.map((m) => m.key).join('|')
+    if (key === moverKey) return
+    moverKey = key
+    const keep = new Set(movers.map((m) => m.key))
+    for (const [k, a] of moving) {
+      if (keep.has(k)) continue
+      a.dispose()
+      moving.delete(k)
+    }
+    for (const m of movers) {
+      if (moving.has(m.key)) continue
+      const a = islandPiece('animal', { species: m.species, far: m.far })
+      if (m.scale !== 1) a.root.scale.multiplyScalar(m.scale)
+      moving.set(m.key, a)
+    }
+    if (moverBatch) {
+      root.remove(moverBatch.root)
+      moverBatch.dispose()
+    }
+    place1()
+    moverBatch = movers.length ? batchCopies(movers.map((m) => ({ key: `animal:${m.species}:${m.far}`, asset: moving.get(m.key)! }))) : null
+    if (moverBatch) root.add(moverBatch.root)
+    dirty = true
+  }
+  /** Each walker where it is at the walk's clock: round its loop, facing the way it goes, its legs on art's walk. */
+  const place1 = (): void => {
+    for (const m of movers) {
+      const a = moving.get(m.key)!
+      const t = walkClock / ISLAND_LOOK.penLapSeconds * Math.PI * 2 + m.phase
+      a.root.position.set(m.x + Math.cos(t) * m.r, 0.36, m.z + Math.sin(t) * m.r * 0.6)
+      a.root.rotation.y = Math.atan2(-Math.sin(t), Math.cos(t) * 0.6)
+      a.setPose('walk', walkClock + m.phase)
+    }
+  }
+  const walk = (seconds: number): void => {
+    walkClock += seconds
+    sinceStep += seconds
+    if (!moverBatch || sinceStep < ISLAND_LOOK.walkStepSeconds) return
+    sinceStep = 0
+    place1()
+    moverBatch.update()
+    dirty = true
+  }
+
   // The crates by the plane, each art's hinged crate, its animal's name on the plate when close (as art says).
   const crates = new Group()
   root.add(crates)
@@ -419,9 +476,11 @@ export function createIslandScene(stage: Stage): IslandScene {
           worldKey = placedKey
           rebuild(placed, far)
         }
+        syncMovers()
       }
       syncCrates(look.view, far)
       syncOpening(look.view, seconds)
+      walk(seconds)
       built = performance.now() - b0
       still += seconds
       const sea = ISLAND_LOOK.seaRedrawSeconds
@@ -457,7 +516,8 @@ export function createIslandScene(stage: Stage): IslandScene {
     },
     buildMs: () => built,
     dispose() {
-      for (const a of [...sources.values(), ...crateAssets, ...opening.map((o) => o.asset)]) a.dispose()
+      moverBatch?.dispose()
+      for (const a of [...sources.values(), ...moving.values(), ...crateAssets, ...opening.map((o) => o.asset)]) a.dispose()
       batch?.dispose()
       shadow?.dispose()
       stage.scene.remove(root)

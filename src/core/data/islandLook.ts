@@ -16,6 +16,14 @@ export const ISLAND_LOOK = {
   inMargin: 0.3,
   /** The view's middle is lifted by this share of its half-height when zoomed out, under the top bar. */
   outLift: 0.05,
+  /** A pen's animal walks a loop this share of its pen's side across (R163 (6)), once round in `penLapSeconds`. */
+  penWalk: 0.22,
+  penLapSeconds: 14,
+  /**
+   * The walkers are moved this often, each move a new picture: on w2 a picture of the island costs 150 to 500 ms, so the
+   * pens walk in small steps a few times a second rather than every frame.
+   */
+  walkStepSeconds: 0.5,
   /** CSS pixels a press travels before it is a drag that moves the map, and no click (R163 (2)). */
   dragPixels: 6,
   /** Seconds the view takes to glide in to a zone and back out. */
