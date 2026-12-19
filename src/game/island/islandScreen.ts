@@ -107,7 +107,6 @@ const CSS = `
 .il .letter .rex{width:30px;height:30px;flex:none}
 .il .stars{display:inline-flex;gap:1px;margin-left:4px;vertical-align:-1px}
 .il .stars svg{width:11px;height:11px;display:block}
-.il .bar-bottom .stars svg{width:13px;height:13px}
 .il .tag{display:flex;align-items:center;gap:3px}
 .il .tag i{display:block;width:16px;height:16px}
 .il .tag i svg{display:block;width:100%;height:100%}
@@ -600,7 +599,33 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   // drag, and its lift is no click on anything.
   let press: { x: number; y: number; last: { x: number; y: number }; dragging: boolean } | null = null
   let dragged = false
+  /**
+   * A press counts only on what lay under the pointer when it last moved (round four; strangers X and the move's both
+   * bought the land behind a build bar that vanished or moved as a month turned). `moved` names that thing; a press on
+   * anything else is no press, and its lift is no click. A press begun on the bottom bar, which acts at the press, lifts
+   * on nothing behind it either, should the bar go from under it.
+   */
+  let moved: string | null = null
+  let stale = false
+  let downOnBar = false
+  const sigOf = (t: Element): string => {
+    const b = t.closest('button')
+    if (b) return `b:${[...b.attributes].filter((a) => a.name.startsWith('data-')).map((a) => `${a.name}=${a.value}`).join(',')}`
+    if (t === stripPoly) return 'strip'
+    const zone = zoneOf(t)
+    if (zone !== null) return `z:${zone}`
+    const ui = t.closest('.letter, .panel, .dp-advisor, .quest, .cash, .threat')
+    return ui ? `ui:${ui.className}` : 'sea'
+  }
+  const onMove = (e: PointerEvent): void => void (moved = sigOf(e.target as Element))
   const onDown = (e: PointerEvent): void => {
+    stale = e.button === 0 && moved !== null && sigOf(e.target as Element) !== moved
+    if (stale) {
+      e.stopPropagation()
+      e.preventDefault()
+      return
+    }
+    downOnBar = (e.target as Element).closest('.bar-bottom') !== null
     if (e.button !== 0 || (e.target as Element).closest('.bar-bottom, .panel, .dp-advisor, button')) return
     press = { x: e.clientX, y: e.clientY, last: { x: e.clientX, y: e.clientY }, dragging: false }
     dragged = false
@@ -618,10 +643,18 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     pan = { x: pan.x + a.x - b.x, z: pan.z + a.z - b.z }
     pending = null
   }
-  const onUp = (): void => {
+  const onUp = (e: PointerEvent): void => {
+    if (stale || downOnBar) {
+      if (!(e.target as Element).closest('.bar-bottom')) e.stopPropagation()
+      stale = false
+      downOnBar = false
+      press = null
+      return
+    }
     dragged = press?.dragging ?? false
     press = null
   }
+  addEventListener('pointermove', onMove, { capture: true })
   addEventListener('pointerdown', onDown, { capture: true })
   addEventListener('pointermove', onDrag, { capture: true })
   addEventListener('pointerup', onUp, { capture: true })
@@ -1093,7 +1126,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     // The crates by name, each with its animal's head (art/island's arrival frame). An opened crate leaves the bar, and
     // the row moves so the next crate stands where the opened one was, under the pointer that goes back for it (stranger
     // V: "the crate bar re-centres under the pointer"; round three, step 1 (h)).
-    cratesEl.innerHTML = board.crates.map((c) => `<button data-crate="${c.crate}" class="${held?.kind === 'crate' && held.crate === c.crate ? 'on' : ''}"><span class="ic">${coatHead(c.species, c.opensAs.coat)}</span>${esc(c.name)}${c.stars > 0 ? starsOf(c.stars) : ''}</button>`).join('')
+    cratesEl.innerHTML = board.crates.map((c) => `<button data-crate="${c.crate}" class="${held?.kind === 'crate' && held.crate === c.crate ? 'on' : ''}"><span class="ic">${coatHead(c.species, c.opensAs.coat)}</span>${esc(c.name)}</button>`).join('')
     cratesEl.hidden = board.crates.length === 0 || dayOver()
     const t = crateTaken
     if (!t || board.crates.some((c) => c.crate === t.crate) || board.crates.length === 0) return
@@ -1395,6 +1428,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     dispose() {
       alive = false
       removeEventListener('wheel', onWheel)
+      removeEventListener('pointermove', onMove, { capture: true })
       removeEventListener('pointerdown', onDown, { capture: true })
       removeEventListener('pointermove', onDrag, { capture: true })
       removeEventListener('pointerup', onUp, { capture: true })

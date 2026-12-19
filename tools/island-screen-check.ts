@@ -277,6 +277,62 @@ async function hand(page: Page, url: (file: string) => string): Promise<void> {
   if (stayed !== nudged) fail(`After the view zoomed out under a pointer that stayed, the tip said "${stayed}" and a 1 px move made it "${nudged}": the tip should name what is under the pointer once the map moves.`)
   console.log(`  the tip after the map moved under the pointer: "${stayed}"`)
   await stillOverTours(page, m)
+  await noFallThrough(page, m)
+}
+
+/**
+ * Round four (stranger X, and the stranger who started at the move: "Never let a vanishing or moving button pass the
+ * click to the map"; a runway click at the month's turn became a forest click). The pointer rests on a build bar button;
+ * the bar goes from under it (Escape closes the zone) with the pointer still; a press there must do nothing: no land held
+ * or bought, no zone selected. Then a press after the pointer moves must still work.
+ */
+async function noFallThrough(page: Page, m: Mirror): Promise<void> {
+  const v = m.view()
+  const home = async () => {
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await glided(page)
+  }
+  const underAt = (p: { x: number; y: number }) => page.evaluate((q) => {
+    const t = document.elementFromPoint(q.x, q.y)
+    return t?.closest('button') ? 'button' : t?.closest('[data-zone]')?.getAttribute('data-zone') ?? 'sea'
+  }, p)
+  // Where the build bar's buttons stand with the landing selected, and which of those places has a zone under it once
+  // Escape has closed the zone and the whole island shows.
+  await home()
+  await clickZone(page, v.landing.zone)
+  await glided(page)
+  const buttons = await page.evaluate(() => [...document.querySelectorAll('.il .build button')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })))
+  if (buttons.length === 0) return fail('The landing zone was selected but showed no build bar (islandScreen.ts drawBuild): the fall-through check has nothing to rest on.')
+  await home()
+  let b: { x: number; y: number } | null = null
+  for (const p of buttons) if (/^\d+$/.test(await underAt(p))) { b = p; break }
+  if (!b) return console.log('  the bar gone from under a still pointer: no build button stands over a zone of the whole island; not checked')
+  await clickZone(page, v.landing.zone)
+  await glided(page)
+  await page.mouse.move(b.x, b.y)
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await glided(page)
+  const under = await underAt(b)
+  const cash = await page.evaluate(() => window.__island!.view().cashM)
+  await page.mouse.down()
+  await page.mouse.up()
+  await glided(page)
+  const after = await page.evaluate(() => ({ sel: window.__island!.selected(), cash: window.__island!.view().cashM }))
+  const tip = await tipNow(page)
+  if (after.sel !== null || after.cash !== cash || /again/i.test(tip)) {
+    fail(`With the pointer still where the build bar was, the bar gone from under it, a press reached zone ${under} behind it: selected ${after.sel}, tip "${tip}", cash ${islandMoney(cash)} to ${islandMoney(after.cash)}. A press counts only on what lay under the pointer when it last moved (islandScreen.ts onDown).`)
+  }
+  await page.mouse.move(b.x + 2, b.y)
+  await page.mouse.down()
+  await page.mouse.up()
+  await glided(page)
+  const sel = await page.evaluate(() => window.__island!.selected())
+  const held = await tipNow(page)
+  if (sel === null && !/again/i.test(held)) fail(`After a 2 px move a press on zone ${under} did nothing: the guard against presses on what slid under a still pointer swallowed a real press (islandScreen.ts onDown).`)
+  console.log(`  the bar gone from under a still pointer (zone ${under} there): a press did nothing; after a 2 px move it ${sel !== null ? `selected zone ${sel}` : `held "${held.replace(/\s+/g, ' ')}"`}`)
+  await home()
 }
 
 /**
