@@ -1,8 +1,7 @@
 /**
- * Brief bright things that must light what is around them, which an asset may not do itself: a
- * burning flare on the ground, the muzzle flash, a relay coming on, the alarm lamp of the broken bay
- * nearest the eye. Each frame they are ranked (a flare first: it is what draws the big animal) and
- * the night's light (src/game/scene/night.ts) gives them its first lamp slots.
+ * Brief bright things that must light what is around them, which an asset may not do itself: the
+ * muzzle flash, a relay coming on, the alarm lamp of the broken bay nearest the eye (R153, 2026-12-19:
+ * the burning flare that came first went with the flares). Each frame they are ranked and the night's light (src/game/scene/night.ts) gives them its first lamp slots.
  *
  * Presentation state only: when a relay came on is remembered here from the frames, never in the game.
  */
@@ -36,14 +35,6 @@ export function createBriefLights(scenery: readonly EntityView[]): BriefLights {
   return {
     frame(view, eye, time) {
       const out: BriefLight[] = []
-      for (const l of view.lamps) {
-        if (l.key.startsWith('flare:')) {
-          const f = NIGHT_LIGHTS.flare
-          // The flame gutters, so the pool it throws breathes a little.
-          const flicker = 0.85 + 0.15 * Math.sin(time * 23 + l.at.x) * Math.sin(time * 7.3)
-          out.push({ what: 'flare', at: new T.Vector3(l.at.x, l.at.y, l.at.z), power: f.power * flicker })
-        }
-      }
       for (const e of view.entities) {
         if (e.key === 'held:rifle' && e.clip === 'fire' && e.clipTime < NIGHT_LIGHTS.muzzle.seconds) {
           const m = NIGHT_LIGHTS.muzzle

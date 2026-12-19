@@ -1,6 +1,6 @@
 import { ARMOURY_WHERE, NEED_LINE } from './fbWords.ts'
 import { describe, expect, it } from 'vitest'
-import { FB_SPECIES, ICE_AGE, LAND, SECTIONS, TOWER } from '../data/frontBack.ts'
+import { FB_SPECIES, ICE_AGE, LAND, ROUNDS, SECTIONS, TOWER } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
 import { H, KIND, TURNS, W, maxXOf, newFbPark, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
@@ -113,13 +113,17 @@ describe('the morning after', () => {
 })
 
 // Stranger I (docs/play/first-half-i, 176 to 255): "A scene draws 25% more guests." and nothing said what a
-// scene is; the round was missed. The letter that asks for one says what one is: three kinds, one family, side by side.
-describe("the Tourist Board's letter", () => {
-  it('says what a themed viewing tower is, in the advisor’s own family names', () => {
-    expect(LETTER.tourism.says.toLowerCase()).toContain('themed viewing tower')
-    const note = (LETTER_NOTE.tourism ?? '').toLowerCase()
-    expect(note).toMatch(/three kinds/)
-    expect(['hunter', 'grazer'].every((w) => note.includes(w))).toBe(true)
+// scene is; the round was missed. Stranger R (round nineteen): the Tourist Board's letter named a tower in a round
+// that did not open it, and nothing on screen showed one. The letter of the round that opens towers says what makes
+// one and where it is made; no other letter names a tower.
+describe('the letter that opens the towers', () => {
+  it('is the round towers open in, and says what makes one and where it is made', () => {
+    const party = ROUNDS[TOWER.round]!.partyId
+    const note = (LETTER_NOTE[party] ?? '').toLowerCase()
+    expect(note).toContain('themed viewing tower')
+    expect(note).toMatch(/three of a kind/)
+    expect(note).toMatch(/click the platform/)
+    for (const [id, l] of Object.entries(LETTER)) if (id !== party) expect(`${l.says} ${LETTER_NOTE[id as keyof typeof LETTER] ?? ''}`.toLowerCase()).not.toContain('tower')
   })
 })
 

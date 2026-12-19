@@ -144,7 +144,9 @@ export const SHUT_LINE: Readonly<Record<SectionId, (pen: string | null, park: { 
   s4: () => 'Shut: no control room.',
   s7: (pen) => (pen ? `Shut: path by ${pen} unguarded.` : 'Shut: red path unguarded.'),
   s9: (pen) => (pen ? `Shut: ${pen} is behind wire.` : 'Shut: a large predator behind wire.'),
-  s11: (_, p) => `Shut: armoury ${p.short} weapon${p.short === 1 ? '' : 's'} short.`,
+  // Stranger R (f251, f256): the line gave no way to act, and the Armoury button was found in a station's card after
+  // about six minutes; the line says where the button is.
+  s11: (_, p) => `Shut: armoury ${p.short} weapon${p.short === 1 ? '' : 's'} short. Click a station: Armoury.`,
   s14: (_, p) => (p.shelter ? 'Shut: shelter too near control room.' : 'Shut: no staff shelter.'),
 }
 /** A missed or bridged card's word for what was missing when nothing shut the park: the guests short. */
@@ -315,9 +317,9 @@ export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly 
   // spoilt; the round is met by guests, so the letter says what a clear view is worth, in plain words.
   investors: { from: 'The investors', says: 'A clear view draws more guests.' },
   ministry: { from: 'The Ministry', says: 'Operate under the Dinosaur Parks Act.' },
-  // The headline is met by guests alone (core, 13:04Z), so the letter says what a themed tower is worth rather
-  // than asking for one; R144: the thing on screen is the tower, never "a scene".
-  tourism: { from: 'The Tourist Board', says: `A themed viewing tower draws ${Math.round(SCENE_BONUS * 100)}% more guests.` },
+  // The headline is met by guests alone (core, 13:04Z). Towers open with the investors since core round eleven, so
+  // the Tourist Board's letter speaks of its own round's animal (stranger R: it named a tower nothing showed).
+  tourism: { from: 'The Tourist Board', says: 'A tyrannosaur would make the headlines.' },
   underwriters: { from: 'The underwriters', says: 'Fill the park for the float.' },
 }
 
@@ -326,7 +328,8 @@ export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly 
  * fifteen: stranger I lost 25 minutes and the round to "a scene", never told what one was: 176 to 255).
  */
 export const LETTER_NOTE: Readonly<Partial<Record<PartyId, string>>> = {
-  tourism: 'Three kinds of hunter or grazer, their viewing platforms close.',
+  // R148: towers open in Series B (TOWER.round); the letter that opens them says what makes one and where it is made.
+  investors: `New: a platform that sees three of a kind can become a themed viewing tower, ${Math.round(SCENE_BONUS * 100)}% more guests. Click the platform.`,
 }
 
 /** The one line at a day's end, by what the day decided. */

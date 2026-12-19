@@ -1,0 +1,236 @@
+/**
+ * The island's scripted players (07 section 20), sim.mjs's as written: each month a player names the clicks it would
+ * make, in order, from what it sees; `playIsland` (play.ts) makes them, and the rules refuse what cannot be done.
+ * They read the sign as the assistant teaches it: at the first red head a keep at the suggestion; under red, plants,
+ * then a dozen prey, then the keep 2 lower; no red, the prey arrow up and the keep under the suggestion, 2 higher.
+ */
+import { ISLAND_SECURE, ISLAND_STYLE, PLAYER_RULES as P, type IslandPlayer, type IslandStyle } from '../data/islandPlayers.ts'
+import { BEDS, FIELD, HUNT, LETTERS, PREY, SECURITY, TERRAIN, type IslandTerrain } from '../data/island.ts'
+import { priceOfAct } from './acts.ts'
+import { farDrawOf, drawOf } from './guests.ts'
+import { capOf, forecast, keepOf, redOf, suggestedKeep } from './herd.ts'
+import { ratingOf } from './rating.ts'
+import type { Island, IslandAct, OurZone, WildZone } from './state.ts'
+import { best, oursOf, resortNear, touchesOurs, zoneIndexOf } from './zones.ts'
+
+export function styleOf(player: IslandPlayer, island: Island): IslandStyle {
+  const style = ISLAND_STYLE[player]
+  if (player !== 'firstTimer') return style
+  // The research's first-timer: does what the last line said, misses "prey first" half the time, and reads the sign
+  // only after a crash it saw (round-5 research, day.md section 6).
+  return { ...style, preyFirst: island.seed % 2 === 0, reads: oursOf(island).some((z) => z.crashes > 0) }
+}
+
+const wildTouching = (island: Island, f: (z: WildZone) => boolean = () => true): WildZone[] =>
+  island.zones.filter((z): z is WildZone => z.land === 'wild' && touchesOurs(island, z) && f(z))
+const view = (z: WildZone): number => TERRAIN[z.terrain].view * farDrawOf(z.fromTown)
+function cheapestFor(island: Island, terrains: readonly IslandTerrain[]): WildZone | null {
+  return best(wildTouching(island, (z) => terrains.includes(z.terrain)), (z) => -z.priceM * 10 - terrains.indexOf(z.terrain))
+}
+/** A zone for large plant-eaters to roam: the most guests for its price. */
+const roamZone = (island: Island): WildZone | null =>
+  best(wildTouching(island, (z) => z.terrain === 'grass' || z.terrain === 'beach' || z.terrain === 'high'), (z) => view(z) / (z.priceM + P.roamPadM))
+/** The safari's zone: the cheapest open land, or (a picky player) the most guests for the money. */
+function safariZone(island: Island, style: IslandStyle): WildZone | null {
+  const lands: IslandTerrain[] = ['grass', 'scrub', 'forest']
+  if (!style.picky) return cheapestFor(island, lands)
+  return best(wildTouching(island, (z) => lands.includes(z.terrain)), (z) => (TERRAIN[z.terrain].feeds * view(z)) / (z.priceM + P.safariPadM))
+}
+
+const at = (z: { readonly x: number; readonly y: number }): number => zoneIndexOf(z)
+const holds = (z: OurZone): boolean => !!(z.herd || z.pack || z.pens.length)
+const last = (island: Island) => island.history[island.history.length - 1]
+const filledOf = (island: Island): number => last(island)?.filled ?? NaN
+const wantedOf = (island: Island): number => last(island)?.wanted ?? NaN
+
+function secure(player: IslandPlayer, island: Island, z: OurZone, out: IslandAct[]): void {
+  const s = ISLAND_SECURE[player]
+  const r = ratingOf(island, z)
+  if (r >= s.aim) return
+  for (const what of s.list) {
+    if (what === 'station' ? z.buildings.stations >= 2 : z.buildings[what]) continue
+    if (!priceOfAct(island, { do: 'build', zone: at(z), what }).ok) continue
+    const gain = what === 'station' ? SECURITY.station[Math.min(1, z.buildings.stations)]! : SECURITY[what]
+    if (r + gain > P.ratingMost) continue
+    out.push({ do: 'build', zone: at(z), what })
+    return
+  }
+}
+
+/** A zone's open land stocked in the order the assistant says it: plants' prey, then (prey first) the pack, the station, beds. */
+function stockOpen(player: IslandPlayer, island: Island, z: OurZone, out: IslandAct[], style: IslandStyle, preyBefore: number): void {
+  const zi = at(z)
+  if (!z.herd) out.push({ do: 'herd', zone: zi, kind: 'gallimimus', n: P.seedPrey })
+  const gallimimus = z.herd?.kind === 'gallimimus'
+  if (gallimimus && !z.pack && z.fields.length < FIELD.most && style.reads && z.use.setting === 'tours') out.push({ do: 'plant', zone: zi }, { do: 'plant', zone: zi })
+  if (gallimimus && !z.pack && (!style.preyFirst || z.herd!.n >= preyBefore) && (z.use.setting === 'tours' || (style.noSafari && z.use.setting === 'hunt'))) {
+    const from = oursOf(island).find((x) => x !== z && x.pack?.kind === 'velociraptor' && keepOf(x) !== null && x.pack.n >= keepOf(x)!)
+    out.push(from ? { do: 'pack', zone: zi, kind: 'velociraptor', n: Math.min(P.raptors, from.pack!.n - P.raptors), from: at(from) } : { do: 'pack', zone: zi, kind: 'velociraptor', n: P.raptors })
+  }
+  if (z.pack) secure(player, island, z, out)
+  if (!resortNear(island, z)) out.push({ do: 'build', zone: zi, what: 'resort' })
+}
+
+/** More beds when the beds are full, the runway when the seats are. */
+function beds(island: Island, out: IslandAct[]): void {
+  const o = oursOf(island)
+  const have = o.reduce((s, z) => s + z.buildings.resorts, 0) * BEDS.resort
+  const seats = island.runway ? BEDS.runwaySeats : BEDS.airstripSeats
+  const filled = filledOf(island)
+  if (have && (filled >= P.bedsFull * have || wantedOf(island) > have) && have < seats) {
+    const z = best(o, (x) => drawOf(island, x, ratingOf(island, x)).see - BEDS.resort * x.buildings.resorts)!
+    out.push({ do: 'build', zone: at(z), what: 'resort' })
+  }
+  if (have >= seats && filled >= seats - P.seatsMargin) out.push({ do: 'runway' })
+}
+
+function iceClicks(island: Island, out: IslandAct[]): void {
+  if (island.ice.asked !== null && island.ice.zone === null) {
+    const wild = island.zones.filter((z): z is WildZone => z.land === 'wild')
+    const z = best(wild.filter((x) => x.terrain === 'high'), (x) => -x.priceM) ?? best(wild, (x) => -x.priceM)
+    if (z) out.push({ do: 'ice', zone: at(z) })
+  }
+  for (let i = 0; i < 3; i++) out.push({ do: 'stake' })
+}
+
+/** The assistant's next need: what the follower does, one at a time (07 section 15's order). */
+function needs(player: IslandPlayer, island: Island, style: IslandStyle): IslandAct[] {
+  const o = oursOf(island)
+  const F = island.zones[island.landing] as OurZone
+  const out: IslandAct[] = []
+  const m = island.month
+  const letter = island.letters.open
+  if (island.ice.asked !== null) iceClicks(island, out)
+  for (const z of o.filter((x) => x.use.setting !== 'locked' && x.pack)) {
+    const red = redOf(z, m)
+    const keep = keepOf(z)
+    const k = z.use.setting === 'hunt' ? style.keep - P.huntKeepLess : suggestedKeep(z, m)
+    if (keep === null && style.reads && red > 0) out.push({ do: 'keep', zone: at(z), n: k })
+    if (keep !== null && style.reads && red > 0) {
+      if (z.fields.length < FIELD.most) out.push({ do: 'plant', zone: at(z) })
+      else if (z.herd?.kind === 'gallimimus' && island.cashM > P.preyCashM && z.herd.n < capOf(z, m) / 2) out.push({ do: 'herd', zone: at(z), kind: 'gallimimus', n: P.seedPrey })
+      else if (keep > 2) out.push({ do: 'keep', zone: at(z), n: Math.max(2, keep - 2) })
+    }
+    if (keep !== null && style.reads && red === 0 && z.use.setting !== 'hunt' && keep < suggestedKeep(z, m) && forecast(z, m).prey > 0) out.push({ do: 'keep', zone: at(z), n: Math.min(suggestedKeep(z, m), keep + 2) })
+  }
+  island.crates.forEach((c, i) => { if (c.heads > 0) out.push({ do: 'pen', zone: island.landing, crate: i }) })
+  beds(island, out)
+  // A letter that stalls short (three months without a guest more) gets the assistant's next idea: open some land.
+  const h = island.history
+  const stalled = h.length >= P.stallMonths && h[h.length - 1]!.filled <= h[h.length - P.stallMonths]!.filled && filledOf(island) < (LETTERS[letter]?.ask ?? 0)
+  if (letter < 1 && !stalled) return out
+  const safari = o.find((z) => z.use.setting === 'tours')
+  if (!safari && island.quest.comes === null) {
+    const z: OurZone | WildZone | null = o.find((x) => x !== F && x.use.setting === 'locked' && !x.pens.length) ?? (style.noSafari ? roamZone(island) : safariZone(island, style))
+    const take: IslandAct[] = z && z.land === 'wild' ? [{ do: 'take', zone: at(z) }] : []
+    if (z && style.noSafari) { if (!o.some((x) => x.use.setting === 'roam')) out.push(...take, { do: 'set', zone: at(z), to: 'roam' }, { do: 'herd', zone: at(z), kind: 'triceratops', n: P.roamHerd }) }
+    else if (z) out.push(...take, { do: 'set', zone: at(z), to: 'tours' })
+  }
+  if (safari) stockOpen(player, island, safari, out, style, 2 * P.seedPrey)
+  // The hunter: no safari, so he asks for game; a hunt zone, then one animal after another.
+  const selling = safari && keepOf(safari) !== null && (safari.pack?.n ?? 0) >= keepOf(safari)!
+  if (island.quest.comes !== null || selling || letter >= 2) {
+    const hz = o.find((z) => z.use.setting === 'hunt')
+    if (!hz) {
+      const z: OurZone | WildZone | null = cheapestFor(island, ['forest', 'scrub', 'grass']) ?? o.find((x) => x !== F && x.use.setting === 'locked' && !x.pens.length) ?? null
+      if (z) out.push(...(z.land === 'wild' ? [{ do: 'take', zone: at(z) } as IslandAct] : []), { do: 'set', zone: at(z), to: 'hunt' }, { do: 'keep', zone: at(z), n: style.keep - P.huntKeepLess })
+    } else {
+      if (keepOf(hz) === null && style.reads) out.push({ do: 'keep', zone: at(hz), n: style.keep - P.huntKeepLess })
+      stockOpen(player, island, hz, out, style, P.huntPreyBefore)
+      const want = HUNT.quest[island.quest.step]?.kind
+      if (island.quest.comes !== null && want && want !== 'velociraptor' && hz.use.setting === 'hunt' && !hz.use.singles.includes(want)) out.push({ do: 'single', zone: at(hz), species: want })
+    }
+  }
+  // The beds stand empty: guests want more to see; a second safari, then large plant-eaters to roam.
+  const bedsHave = o.reduce((s, z) => s + z.buildings.resorts, 0) * BEDS.resort
+  if (letter >= 1 && safari?.pack && wantedOf(island) < P.bedsEmpty * bedsHave) {
+    const tours = o.filter((z) => z.use.setting === 'tours')
+    if (tours.length < 2) { const z = safariZone(island, style); if (z) out.push({ do: 'take', zone: at(z) }, { do: 'set', zone: at(z), to: 'tours' }) }
+    else if (!o.some((z) => z.use.setting === 'roam')) { const z = roamZone(island); if (z) out.push({ do: 'take', zone: at(z) }, { do: 'set', zone: at(z), to: 'roam' }, { do: 'herd', zone: at(z), kind: 'triceratops', n: P.roamHerd }) }
+  }
+  for (const z of o.filter((x) => x.use.setting === 'tours' && x !== safari)) stockOpen(player, island, z, out, style, 2 * P.seedPrey)
+  for (const z of o.filter((x) => x.use.setting === 'roam')) {
+    if (!z.herd) out.push({ do: 'herd', zone: at(z), kind: 'triceratops', n: P.roamHerd })
+    if (!resortNear(island, z)) out.push({ do: 'build', zone: at(z), what: 'resort' })
+    if (!z.buildings.stable && z.herd && PREY[z.herd.kind].large && z.herd.n >= 4) out.push({ do: 'build', zone: at(z), what: 'stable' })
+  }
+  for (const z of o.filter(holds)) secure(player, island, z, out)
+  // Money to spare: the next zone toward the town, as plant-eaters to roam beside a resort.
+  const moreSafari = style.picky && o.filter((z) => z.use.setting === 'tours').length < P.optimiserSafariMost && safariZone(island, style)
+  if (letter >= 2 && island.cashM > style.spareM && !moreSafari) {
+    const z = best(wildTouching(island, (x) => x.terrain !== 'high'), (x) => -x.fromTown * 100 - x.priceM)
+    if (z && z.fromTown < Math.min(...o.map((x) => x.fromTown))) out.push({ do: 'take', zone: at(z) }, { do: 'set', zone: at(z), to: 'roam' }, { do: 'herd', zone: at(z), kind: 'triceratops', n: P.roamHerd }, { do: 'build', zone: at(z), what: 'resort' })
+  }
+  // The investors' letter: the tyrannosaur for the drive.
+  if (letter >= 2 && island.quest.comes === null && safari && !o.some((z) => z.pens.some((p) => p.species === 'tyrannosaurus'))) out.push({ do: 'buyPen', zone: at(safari), species: 'tyrannosaurus', heads: 1 })
+  return out
+}
+
+function optimiserExtras(island: Island, list: IslandAct[]): IslandAct[] {
+  const o = oursOf(island)
+  const out = [...list]
+  const m = island.month
+  const style = ISLAND_STYLE.optimiser
+  // Its keep is the most the zone's plants will feed once its fields ripen (C/8, where births peak), not past 12.
+  const most = (z: OurZone): number => Math.min(P.optimiserKeepMost, Math.floor((TERRAIN[z.terrain].feeds + FIELD.feeds * z.fields.length) / (z.herd ? PREY[z.herd.kind].weight : 1) / P.optimiserDiv))
+  for (const z of o) if (z.pack && z.use.setting !== 'locked' && keepOf(z) === null) out.unshift({ do: 'keep', zone: at(z), n: z.use.setting === 'hunt' ? P.optimiserHuntKeep : Math.max(suggestedKeep(z, m), most(z)) })
+  for (const z of o) if (z.use.setting === 'tours' && z.fields.length < FIELD.most && z.herd) out.push({ do: 'plant', zone: at(z) })
+  const letter = island.letters.open
+  if (letter >= 1 && !o.some((z) => z.use.setting === 'hunt') && o.some((z) => z.use.setting === 'tours' && z.pack)) {
+    const z = cheapestFor(island, ['forest', 'scrub'])
+    if (z) out.push({ do: 'take', zone: at(z) }, { do: 'set', zone: at(z), to: 'hunt' }, { do: 'keep', zone: at(z), n: P.optimiserHuntKeep }, { do: 'herd', zone: at(z), kind: 'gallimimus', n: P.optimiserHuntPrey })
+  }
+  if (letter >= 1 && island.cashM > P.optimiserRoamCashM && !o.some((z) => z.use.setting === 'roam') && o.some((z) => z.use.setting === 'tours' && keepOf(z) !== null && (z.pack?.n ?? 0) >= keepOf(z)!)) {
+    const z = roamZone(island)
+    if (z) out.push({ do: 'take', zone: at(z) }, { do: 'set', zone: at(z), to: 'roam' }, { do: 'herd', zone: at(z), kind: 'triceratops', n: P.roamHerd }, { do: 'build', zone: at(z), what: 'resort' })
+  }
+  const tours = o.filter((z) => z.use.setting === 'tours')
+  if (tours.length >= 1 && tours.length < P.optimiserSafariMost && tours.every((z) => (z.pack?.n ?? 0) >= P.raptors) && island.cashM > P.optimiserSafariCashM) {
+    const z = safariZone(island, style)
+    if (z) out.push({ do: 'take', zone: at(z) }, { do: 'set', zone: at(z), to: 'tours' })
+  }
+  for (const z of tours.slice(1)) stockOpen('optimiser', island, z, out, style, 2 * P.seedPrey)
+  if (letter >= 1) for (const z of o.filter((x) => x.use.setting !== 'locked')) if (!z.buildings.restaurant && (z.herd?.n ?? 0) > P.optimiserRestaurantPrey && !o.some((x) => x.buildings.restaurant)) out.push({ do: 'build', zone: at(z), what: 'restaurant' })
+  return out
+}
+
+function carefulExtras(island: Island, list: IslandAct[]): IslandAct[] {
+  const o = oursOf(island)
+  const out = [...list]
+  const first = o.find((z) => !z.buildings.armoury)
+  if (island.letters.open >= 2 && o.filter((z) => z.buildings.armoury).length < P.carefulArmouries && first) out.push({ do: 'build', zone: at(first), what: 'armoury' })
+  return out
+}
+
+/** sim.mjs's key for "the same click named twice in one month is made once". */
+function keyOf(island: Island, a: IslandAct): string {
+  const zone = 'zone' in a ? a.zone : a.do === 'runway' ? island.landing : -1
+  const what = a.do === 'build' ? a.what : a.do === 'set' ? a.to : 'kind' in a ? a.kind : 'species' in a ? a.species : a.do === 'pen' ? island.crates[a.crate]!.species : a.do === 'paint' ? (island.zones[a.zone] as OurZone).pens[a.pen]!.species : ''
+  return `${a.do === 'build' ? a.what : a.do}:${zone}:${a.do === 'build' ? '' : what}`
+}
+
+/** The clicks a player makes this month, in order. */
+export function planMonth(player: IslandPlayer, island: Island): IslandAct[] {
+  const style = styleOf(player, island)
+  let list = needs(player, island, style)
+  if (player === 'optimiser') list = optimiserExtras(island, list)
+  if (player === 'careful') list = carefulExtras(island, list)
+  if (player === 'neglect') list = list.filter((a) => a.do !== 'keep' && a.do !== 'plant')
+  if (player === 'idle') list = list.filter((a) => a.do === 'pen' || (a.do === 'build' && a.what === 'resort') || a.do === 'runway')
+  if (player === 'painter') {
+    const F = island.zones[island.landing] as OurZone
+    const pen = best(F.pens.map((p, i) => ({ p, i })).filter(({ p }) => p.species !== 'velociraptor' && p.species !== 'dilophosaurus' && p.species !== 'tyrannosaurus'), ({ p }) => PREY[p.species as keyof typeof PREY]?.draw ?? 0)
+    if (pen) list.unshift({ do: 'paint', zone: island.landing, pen: pen.i })
+  }
+  const seen = new Set<string>()
+  list = list.filter((a) => {
+    if (a.do === 'stake') return true
+    const k = keyOf(island, a)
+    if (seen.has(k)) return false
+    seen.add(k)
+    return true
+  })
+  const stakes = list.filter((a) => a.do === 'stake' || a.do === 'ice').length
+  return list.slice(0, style.perMonth + (player === 'careful' ? Math.min(1, stakes) : stakes))
+}
+
