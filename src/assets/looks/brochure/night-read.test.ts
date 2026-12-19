@@ -39,6 +39,26 @@ it('keeps the flowering silhouette low at the largest understorey scale', () => 
   plant.geometry.dispose()
 })
 
+it('roots the wide parts of the night clumps and keeps the longest leaves low', () => {
+  for (const name of ['plant.heliconia','plant.rosette'] as const) for (let v = 0; v < 6; v++) {
+    const a = specimen(name, v)
+    const p = a.parts('')[0]!.geometry.getAttribute('position')
+    const toe = new Box3(), crown = new Box3()
+    for (let i = 0; i < p.count; i++) {
+      const v = new Vector3().fromBufferAttribute(p, i)
+      if (v.y === 0) toe.expandByPoint(v)
+      if (v.y > .6) crown.expandByPoint(v)
+    }
+    expect(crown.isEmpty()).toBe(false)
+    for (const axis of ['x','z'] as const) {
+      expect(crown.min[axis]).toBeGreaterThan(toe.min[axis])
+      expect(crown.max[axis]).toBeLessThan(toe.max[axis])
+    }
+    expect(p.count/3).toBeLessThanOrEqual(name === 'plant.rosette' ? 60 : 398)
+    a.dispose()
+  }
+})
+
 it('puts the two wreck lights low and on opposite sides of the bonnet', () => {
   const car = specimen('prop.jeep')
   car.parts('wreck')
