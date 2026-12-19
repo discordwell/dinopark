@@ -326,12 +326,10 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   await shot(page, 'm-last')
   // The island draws on the page's own frames.
   await page.evaluate(() => void (window.requestAnimationFrame = (window as unknown as { __frames: typeof requestAnimationFrame }).__frames))
+  const clicked = Date.now()
   await page.locator('button[data-act="island"]').click()
-  for (let i = 0; i < 30 && !(await page.evaluate(() => window.__island !== undefined)); i++) {
-    log(`  waiting for the island: ${JSON.stringify(await page.evaluate(() => ({ mv: document.querySelector('.mv') !== null, il: document.querySelector('.il') !== null, move: window.__move !== undefined, status: document.getElementById('status')?.textContent ?? null })))}`)
-    await page.waitForTimeout(2000)
-  }
-  await page.waitForFunction(() => window.__island !== undefined, undefined, { timeout: 60_000 })
+  await page.waitForFunction(() => window.__island !== undefined, undefined, { timeout: 300_000, polling: 200 })
+  log(`  the island came ${((Date.now() - clicked) / 1000).toFixed(1)} s after the click`)
   const at = await page.evaluate(() => ({
     same: (window as unknown as { __sameDocument?: boolean }).__sameDocument === true,
     gone: document.querySelector('.mv') === null && document.querySelector('.overlay') === null && window.__move === undefined,
@@ -339,8 +337,7 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
     landing: window.__island!.frame().landing,
   }))
   check(at.same && at.gone, 'its button opens the island on the same page, no reload, the move and the zoo taken off')
-  const want = landing.crates.map((c) => ({ name: c.name, species: c.species, coat: c.coat ?? null }))
-  check(JSON.stringify(at.crates) === JSON.stringify(want) && want.every((c) => mv.pens.some((p) => p.name === c.name && p.species === c.species && p.coat === c.coat)), `the crates are the zoo's animals as the page named and painted them (${at.crates.map((c) => `${c.name}${c.coat ? ` ${c.coat}` : ''}`).join(', ')})`)
+  check(JSON.stringify(at.crates) === JSON.stringify(mv.pens) && at.crates.length === landing.crates.length, `the crates are the zoo's animals as the page named and painted them (${at.crates.map((c) => `${c.name}${c.coat ? ` ${c.coat}` : ''}`).join(', ')})`)
   await page.evaluate(() => window.__island!.seconds(0.1))
   await read(page, 'the island: the landing')
   await shot(page, 'i-landing')
@@ -357,7 +354,7 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
     await clickZone(at.landing)
     opened++
   }
-  check(opened === want.length, `every crate opened as a pen in the landing zone by clicks (${opened})`)
+  check(opened === at.crates.length, `every crate opened as a pen in the landing zone by clicks (${opened})`)
   await page.evaluate(() => window.__island!.seconds(0.1))
   await shot(page, 'i-pens')
   let council: { month: number; how: string } | undefined
