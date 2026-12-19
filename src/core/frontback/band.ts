@@ -582,8 +582,10 @@ export function siteOf(cut: CutPark, culled = 2, inRoom = true): BandSite {
   const speed = (c: number): number =>
     firm[c] ? GROUND.firm : cut.terrain[c] === 'forest' && penAt[c]! < 0 ? GROUND.forest : GROUND.meadow
   const open = new Set([...cut.pens.filter((p) => p.out === 'out' || p.id === cut.headline), ...cut.grounds.filter((g) => g.out === 'out')].map((p) => p.id))
+  // A held pen's gate is shut at night, as the night builds it (src/level/generate.ts crossOk, gameplay round nineteen):
+  // its walls and gate are all closed. A pen out, the headline, or a tie (the night's roll decides it) keeps its gate.
   const gates = new Map<number, readonly { inside: number; outside: number }[]>([
-    ...cut.pens.map((p) => [p.id, [{ inside: nearestCell(p.cells, p.back), outside: p.back }]] as const),
+    ...cut.pens.map((p) => [p.id, p.out === 'held' && p.id !== cut.headline ? [] : [{ inside: nearestCell(p.cells, p.back), outside: p.back }]] as const),
     ...cut.grounds.map((g) => [g.id, [g.front, g.back].filter((c) => c >= 0).map((c) => ({ inside: nearestCell(g.cells, c), outside: c }))] as const),
   ])
   const step = (a: number, b: number): StepKind | null => {

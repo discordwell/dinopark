@@ -1,0 +1,172 @@
+# proofa notes — cold play of island screen
+
+Started Sat Dec 19 07:26:42 PM UTC 2026
+
+Context I already had before play: my session memory index mentions "strangers", "cold player", "lanes", "neutral subjects"; recent commit subject "rulings: R168"; CLAUDE.md names the project dinopark; the brief told me the premise (ran a small dino zoo on mainland, regulator shut it, animals landed in crates on a leased island), and that the design doc is docs/design/07-island.md with an owner passage "Zoo, then island". Nothing about how the screen looks.
+
+## 19:27:03 first picture (001.jpg), before any click
+- What is this place: an isometric island seen from above; a fenced green rectangle in the middle with a hotel/pool building, an airstrip with a small plane, a control tower, and six wooden crates labelled Fennel, Hazel, Quill, Nettle, Sorrel (+1 unlabelled?); around it dusty desert plots with rocks, edges of green land at the sides, dashed lines between plots.
+- Which is mine: the bright green fenced rectangle (it has my crates and a plane); the dashed-edge desert plots around look like land I could lease/buy. A padlock at the right end of the runway — something locked.
+- What the screen asks and by when: "Island council: 0 of 30 guests in beds a month by month 5" — have 30 guests staying (in beds) per month by month 5. It is Month 1. Money $55.8M.
+- What I think I should do first: the advisor (man with glasses) says go upscale = resorts. Probably place my animals (crates/names row: Bramble, Juniper, Moss, Rook, Sorrel, Fennel, Hazel, Quill, Nettle) into enclosures, or buy species (bottom row: Gallimimus 12 $12M etc.). I'd first click on a crate or a named animal to see what it does.
+- What I expect: clicking an animal name lets me place it somewhere on the land / build it a pen.
+Words/icons first met: THREAT gauge (top-left, needle near middle-left, a "+" at right end) — some danger meter, maybe regulator threat? ; "$55.8M" money; "Month 1" with an empty bar under it — progress of the month; seal icon by council goal; padlock on runway; mouse icon bottom-right (hint: use mouse?); speaker icon bottom-right (sound); species buttons "Gallimimus 12 $12M" — 12 = count? or 12 in a pack for $12M?; dinosaur head icons in different colours (teal, orange, blue, purple) — maybe diet or species type.
+- 19:28 hover crate (002): tooltip "Ours" and whole green plot brightens. -> the green plot is mine (first knew 19:28).
+- 19:28 hover NE desert plot (003): it brightens, tooltip "Scrub $4M / [dino icon] 32  View x0.56 [bed icon]". Took: plot type Scrub, price $4M, holds 32 dinos?, View multiplier 0.56 for beds (hotels here worth less?). Unsure.
+- 19:28 hover padlock (004): just "Ours" (plot tooltip). Padlock unexplained — thought: runway locked / plane can't leave.
+- 19:29 click Bramble (006): button turns yellow, a dashed "Bramble" tag follows pointer, advisor now says "This one's ours. Drop the crates here." Sounds ui.pick, advisor.say. Expected: pick it up. Yes.
+- 19:30 click green plot at (600,500) (008): sound island.crate. A small fenced pen with "Bramble" label appeared — but NOT where I clicked: at ~(540,410) next to the hotel. Money 55.8M -> 54.8M (a $1M cost nobody named). THREAT needle swung from left-middle to the middle. Month bar under "Month 1" started filling (time is running now? it didn't fill before?). Crates reshuffled (Hazel, Quill, Nettle, Sorrel, Fennel). Bramble gone from the top row. Partly expected; surprised by the cost, the threat rise, and the placement.
+- 19:31 hover THREAT gauge, money box: no tooltip, nothing. Month bar now ~half orange (it's real-time, maybe ~1 min/month?).
+- 19:32 drop Juniper (012): pen appears near but not at pointer; $53.8M (another $1M). Crates reshuffle again. The pens are tiny compared to the plot.
+- 19:33 drop Moss (013): bigger pen with pond, a blue dino visible inside; the big tree it sat on vanished. Pens line up along a diagonal NW->SE regardless of where I click. THREAT needle now straight up. $52.8M. Month bar nearly full.
+- 19:33 (014) Month 2 rolled over (sound park.month). Council now "6 of 30 guests in beds a month". Money 52.8 -> 52.0 (monthly cost? income? not shown). Advisor: "Every zone gets a security rating, 0 to 10. People are most comfortable between 3 and 7." A badge "Security 5" with a 10-cell bar and a marker appeared above the hotel. My click with Rook landed on the SW desert plot (I misjudged where my land ended): red outline, X, red stamp "NOT OURS YET", sound ui.refuse. Clear refusal; Rook still in hand. Good feedback.
+  - "Security 5": took = my green plot's security; 5 is in the 3-7 comfort band, good. "zone" = a plot of land?
+- 19:34 drop Rook on my plot (015): small pen at the SE end of the diagonal. $51M. Security still 5. Threat needle unchanged (straight up).
+- 19:35 drop Sorrel clicking far east (950,500) (016): pen appeared at the far WEST corner (210,345). Where I click does not matter at all. Felt like the game ignored my choice. $50M.
+- 19:35 (017) second time my drop fell on the SW plot 'NOT OURS YET' — the SW edge of my plot is hard to see; grass colour runs across it. Clear refusal though.
+- 19:36 Fennel dropped (018) -> placed by the hotel, NW side. $49M.
+- 19:37 (019) Month 3. Council "27 of 30 guests in beds a month" (was 6). Money 49 -> 51.8 even after a "-$1M" red float over the crates (first time I see the -$1M named: the crate drop costs $1M). So month 2 earned something like +$3.8M. Advisor bubble gone (only face). Hazel placed W of Juniper. Expected: guests to rise as I placed animals — yes, seems so.
+- 19:37 Quill dropped (020), -$1M. $50.8M.
+- 19:38 Nettle dropped (021). All nine crates out, crates gone from the runway. \$49.8M. Top row of names is gone; only the species row remains.
+### 5-min check 19:38
+- Trying to: reach 30 guests in beds a month by month 5 (at 27 now, month 3).
+- How I know the game wants it: the council banner is the only goal on screen.
+- What would tell me I've done it: banner reads 30 of 30, maybe a notice.
+- 19:39 click Moss pen (023) — three things at once (month tick happened in the same second):
+  - Month 4. Banner: "Month 3: 34 of 30. Done." Sound verdict.met, ui.cash. Money 49.8 -> 66.9 with "+$12M" under it. A "+7" floated near the runway (7 more guests? security?). I met the council's goal in month 3 without knowing what I did beyond unpacking crates. Felt like a win I did not earn.
+  - The click did not open the pen: it opened a menu for the whole plot (orange outline): [Locked] (yellow = current), Tours -$4M +$7.5M a month, Roam -$1M +$6.3M a month, Hunt -$1M +$6.3M a month. So the padlock on the runway = this plot's mode is Locked.
+  - A second bottom row appeared: Station +3 $8M, Fence +2 $4M, Moat +3 $10M, Armoury +1 $11M, Guest shelter +1 $3M, Resort $12M, Field $2M, Runway $20M. Took the +N as security points added to the zone.
+  Expected: info on Moss. Got: plot menu. Not what I expected but more useful.
+- 19:40 (024) Banner replaced: "Tourist Board: 34 of 100 guests in beds a month by month 13" (new seal icon, a palm-tree one). Next goal: 100 by month 13. Note: Locked earns nothing visible; Tours/Roam/Hunt earn $6-7.5M a month.
+- 19:40 hover Tours (025): tooltip 'Builds a track / 32 wanted, 40 beds'; preview: Security 5 -> 3 (dashed), banner count 34 -> [32] dashed. Took: wanted = guests who want to come, beds = room for them; guests = lesser. Nice preview.
+- 19:41 hover Roam (026): "27 wanted, 40 beds", Security -> 2 (out of the 3-7 comfort band), banner -> 27. Hunt (027) same: 27 wanted, 40 beds, Security 2. Locked (028): stays 34, Security 5. Roam/Hunt tooltips pop up over the neighbouring button, awkward to read. No hint what Roam or Hunt actually are.
+  - So Locked = most guests, no monthly money; the others trade guests for money. Unclear what Locked earns: the +$12M at month end came from somewhere (guests?).
+- 19:42 hover Resort: no tooltip. Click Resort (030): built at once, no placing; a second big hotel appeared behind the first on the N corner, partly over the runway end; "-$12M" float; $66.9 -> 54.9M. Sound build.resort. Guests still 34 (I think wanted, not beds, is my limit — but nothing told me beds went up). Expected a placement step; got instant build. Fine, but I could not see what I bought (beds number not shown).
+- 19:43 Month 5 (031): money 54.9 -> 59.3 (+4.4M; no breakdown shown). Guests still 34. Hover Gallimimus: no tooltip. Plot menu still open the whole time.
+- 19:44 click Gallimimus 12 $12M (032): picked (yellow), dashed tag follows pointer, advisor: "Prey first! A dozen gallimimus on grass'll double in a few months. Then raptors." Took: 12 = a dozen animals in one buy; they breed; raptors eat them. 'on grass' — grass land? my plot is grass.
+- 19:45 drop Gallimimus at (700,590) on my plot (034): sound island.coin. $59.3 -> 47.3M. A strip of 12 little orange dino icons appeared above the Security badge (6 on one row, 5 + a "-" on the next) — took: the plot's herd count. Tours now "+$13.2M a month" (was 7.5), Roam "+$9.2M" (was 6.3), Hunt unchanged 6.3. Guests still 34.
+  - SURPRISE: the species row now reads Stegosaurus 4 $0M, Triceratops 4 $0M, Diplodocus 4 $0M (were $16M, $20M, $32M). Velociraptor $12M, Dilophosaurus $15M unchanged. Icons recoloured. I do not know why. Looks like a bug or "free now"?
+- 19:46 click Stegosaurus 4 $0M (037): picked like the others. Drop on my plot (038,039, twice): sound ui.refuse, NO visible reason — no stamp, no message, nothing. Month 6 rolled in meanwhile ($51.7M, +4.4M). L1 starts 19:46: don't know why it refuses or what $0M means.
+- 19:47 Escape (041): drops the picked species. Good.
+- 19:48 hover Tours now (043): 'Builds a track / 44 wanted, 80 beds / [galli] 12 -> 17'; Security -> 3; banner -> [44]; herd row shows an up-arrow. So now with gallimimus, Tours beats Locked on guests (44 vs 34) and on money (+13.2M). Beds are 80 now (the resort gave +40, first time I see it). Hovering the current mode (Locked) shows nothing.
+- 19:48 hover Roam (044): 37 wanted, 80 beds, 12->17, Security 2.
+- DECISION 19:48: Tours vs stay Locked. Picked Tours: more guests (44 vs 34), +$13.2M a month, security 3 still in the 3-7 band. Cost $4M.
+- 19:49 click Tours (045): Tours yellow; money 51.7 -> 47.7 (-4). Security 3. Banner still 34 (expected 44 — maybe changes at month end). Locked button now reads "Locked -$1M +$7.8M a month" — so Locked did earn money all along; the first menu just hid it. Advisor: "Plant a field and the land feeds more. Takes two months." Field button moved to the front of the build row with a yellow ring. Did not see a track drawn on the land.
+- CORRECTION: my clock marks above from 19:30 on were guesses and ran fast. Real: game sound log t=423s at the Field click; date -u 19:34:11 right after. The page opened ~19:26:58. Marks above after 19:29 should be read as game-seconds: Bramble 46s, crates done ~221s (19:30:40), first plot menu 243s (19:31:00), resort 299s, gallimimus 331s, Steg refused 362-371s, Tours 411s (19:33:50), Field 422s. From here every mark comes from date -u.
+- 19:34:00 click Field $2M (046): coin sound, then month 7 tick. Banner "44 of 100" with "+10" floating. Herd strip now 17 icons (6+6+5). Money 55.3. I could not see a field appear anywhere on the land. Field button keeps its yellow ring. fps 60.5.
+### 5-min check 19:34
+- Trying to: get 100 guests in beds a month by month 13 (44 now, month 7 — ~6 months = ~6 minutes left).
+- Know it's wanted: banner.
+- Done when: banner says 100 of 100 / "Done" like the first.
+- 19:35 hover Roam (047): 37 wanted, 80 beds (no herd line now). Locked (048): "34 wanted, 80 beds / 17 -> 17", Security 5. So Tours 44 is the best this plot gives. Herd at 17 doesn't seem to raise 'wanted' under Locked. To reach 100 I think I need more land.
+- 19:35 hover NE plot (049) "Scrub $4M / 32 View x0.56"; SE green plot (050) "Grass $4M / 80 View" (no multiplier); SW (051) "Scrub $4M / 32 View x0.56". Took: Grass feeds 80 grazers vs 32 on scrub; "View" — scrub view is worse (x0.56). Same price, so grass is the obvious buy.
+- DECISION 19:35: buy SE Grass vs NE Scrub. Grass: same $4M, 80 vs 32. Easy choice (felt like no choice).
+- 19:36 click SE Grass (052): tooltip turns yellow, adds 'Click again' (confirm step). Tooltip is clipped at the right screen edge. Sound ui.click.
+- 19:36 click again (053): bought. Sound park.plot. The camera jumped by itself to centre the new plot (my first plot now in the top-left corner). Advisor: "Each square's a zone. Far from town it's dirt cheap." (Which way is town? I don't know where town is.) New plot menu: Locked (current), Tours -$4M +$0M a month, Roam/Hunt -$1M +$0M. Month 8, $60.6M, red "-$4M". The padlock on plot 1 is now a jeep icon (mode marker). The new plot has two crossing sandy paths drawn on it. Expected: plot becomes mine and green-bordered — yes (orange border = selected).
+- 19:37 Stegosaurus 4 "$0M" dropped on the new grass plot (054): accepted (island.coin). Four big orange-purple stegosaurs walk on the plot, a strip of 4 icons + "-" appears. BUT money 60.6 -> 44.6 = -$16M although the button said $0M (it said $16M before I bought gallimimus). **BUG: species price label shows $0M but charges full price.** So the earlier silent refusal on plot 1 was something else (one herd per zone? no room?) — never told.
+  - Plot 2 menu now: Tours +$4.8M a month, Roam +$2M, Hunt +$0M.
+- 19:38 plot 2 hover Tours (055): "53 wanted, 80 beds, steg 4->5", Security -> 2 (below comfort 3). Roam (056): 50 wanted, Security 1. The 80 beds are shared island-wide (same number), so beds will cap me at 80 < 100: I need another resort too.
+- DECISION 19:38: Tours on plot 2 and a Fence (+2) to lift security back into 3-7, vs Locked (safe, fewer guests). Picked Tours+Fence.
+- 19:38 Tours on plot 2 (057): an orange oval track and a yellow-roofed station appear — a satisfying, visible build. -$4M, $40.6M. The Security badge vanished from view on this plot (expected it to read 2).
+- 19:39 Fence (059): a fence with posts drawn along the SW edge; -$4M, $36.6M; Fence leaves the build row (one per zone?). Roam now +$3.4M. No tooltip on Fence hover. Security number still not visible on this plot.
+- 19:36:21 Resort on plot 2 (060): hotel with pool appears at N corner of plot 2; month 9 ticked: 56 of 100. $39.6M. Security badge back, reads 4 (fence worked: 2+2). Steg herd 5 (bred). Roam +4.1M.
+- 19:40 wheel down (061): zoomed right out to the WHOLE ISLAND — first time I see it. Long island in turquoise sea, a grid of ~40 square zones: brown scrub (NW end), light grass, dark forest, sand/beach along the edges, a grey rocky patch (E), and a colourful town with a pier at the SE tip. My two zones are at the NW end, the cheap far end. Each of my zones carries a herd tag (galli 31 with up-arrow; steg 5 up-arrow) and a security tag (3; 4) with a little bar. Lovely moment: it suddenly feels like a place. The build row disappears when nothing is selected. Nothing had told me the wheel zooms (the mouse icon bottom-right maybe meant this?).
+  - galli 31: the dozen bred to 31 in ~3 months.
+- 19:41 hover island zones: grass next to mine (062) "Grass $4M / 80 View x0.9"; forest (063) "Forest $4M / 48 View x0.36"; grey rocks (064) "High land $19M / 24 View x1.32 [sailboat icon]". Took: the first number = how many grazers it feeds; View xN = how much a resort there is worth (high land with sea view is best, forest worst). The small icon after View changes (bed / sailboat) — unexplained.
+- Plan: advisor said "Prey first ... Then raptors." Gallimimus are 31 on plot 1. Try raptors there to draw crowds.
+- 19:37:27 Month 10 (065): 58 of 100. $55.3M (+15.7 this month). Galli 41, steg 6. Velociraptor picked.
+- 19:42 drop Velociraptor 6 on plot 1 from the zoomed-out view (067): accepted, -$12M, $43.3M. Plot 1 tags now: galli 41, raptor 6, and security fell 3 -> 1 (tag turned white = out of the comfort band). Now Dilophosaurus also reads "$0M" (was $15M). Same pattern: after I buy one meat-eater the other meat-eater reads $0M; after one grazer, other grazers read $0M. Still think it's a wrong label.
+- Need security back up on plot 1: Station +3.
+- 19:43 click plot 1 in island view (068): camera zooms back in on plot 1, its menu open. Herd strip: three rows of galli with a '+23' bubble, a row of 6 blue raptor icons; Security 1. Three build buttons now have yellow rings: Station +3, Fence +2, Guest shelter +1 (the game hinting security fixes). Blue raptors visible roaming among the pens.
+- 19:43 Station on plot 1 (069): Security 1 -> 4. -$8M, $35.3M. Station button now reads '+1' (a second station gives less). Could not spot a station building. Roam now '+$17.3M a month', Hunt +7.5M, Locked +6.3M.
+- CLOCK CORRECTION #2: date -u = 19:38:27 at game t=668s. My hand-written marks 19:35-19:43 above ran fast again. True mapping: game t + 19:27:20 ~= wall. (Field 422s=19:34:22, buy grass 482s=19:35:22, steg 501s=19:35:41, tours p2 528s=19:36:08, fence 539s, resort p2 550s=19:36:30, zoom-out ~590s=19:37:10, raptors 629s=19:37:49, station 662s=19:38:22.) Every mark from here is date -u.
+- 19:38:27 (070-072) Month 11 rolled while I hovered: sound verdict.met — I MISSED the 'Done' banner for the Tourist Board (100 by month 13); it was met in month 10 without my seeing it. New banner: "The investors: 108 of 200 guests in beds a month by month 21" with a chart icon on the left and a purple T. rex head on the right. Advisor: "Guests on the drive all ask for a T. rex." New species button: "Tyrannosaurus 1 $0M". Money $74.2M (+$38.9M in a month!). Raptors bred 6 -> 9; galli 46 (+34 bubble?).
+  - Plot 1 Roam: "80 wanted, 120 beds" (070); Hunt: "56 wanted, 120 beds, galli 46->48, raptor 9->9" (071). Tours (current) is what gives 108. Beds 120: cap is close.
+  - The raptors took me from 58 to 108 guests. "Then raptors" paid off. That felt good — the advisor's hint was right.
+- 19:38:56 Resort #3 on plot 1 (073): -$12M, $62.2M. It was built ON the runway — the plane is now hidden under the hotel. Odd: I paid $20M-class runway and a resort sits on it.
+- 19:39:20 T. rex dropped on plot 2 (076) (my first move op had a typo, harmless): coin sound. Month 12 ticked at the same time: banner "The investors: 120 of 200" (the T. rex head icon on the banner is gone — took: the T. rex wish is met). $75.7M. Plot 2 security 4 -> 2 (tag white). Couldn't see the T. rex itself.
+  - Advisor: "Red raptors eat faster than the gallimimus breed. Set a keep and I'll sell any above it." Galli strip now has a red DOWN arrow, one raptor icon turned red. A new control by plot 1: "Keep [off] < 9 > (-) (+)". Hunt now +$36.7M a month.
+  - Took: raptors are eating the gallimimus; 'Keep' = a cap on raptor numbers, extras sold. "Red raptors" — the red icon is a raptor that ... is hungry? unexplained.
+- 19:39:49 click Keep 'off' (078): nothing changed, no sound. Expected it to switch on.
+- 19:40:10 click Keep (-) (079): Keep now 8 (blue box), sound ui.click. A preview popped: "galli 48 -> 47; raptor 13 -> 7". Raptors are 13 now. The orange "<9" tag next to it — unexplained (a suggested keep? the old count?). Roam jumped to +$27.6M, Hunt +$37.7M. I left keep at 8.
+  - DECISION: keep 8 vs keep off. Picked 8: the advisor warned the raptors would eat the herd out. Screen showed the predicted effect at once (good).
+- 19:40:22 click plot 2 (080): camera pans there. A small pen labelled 'tyrannosa...' (lowercase, cut off by the menu) sits by the track — the T. rex got a pen like the crates. Steg 8. Security 2. Station +3 and Guest shelter rings lit. Buying Station.
+- 19:40:45 Station on plot 2 (081): a blue building marked SECURITY appears; Security 2 -> 5. Month 13 ticked: "112 of 200" — guests FELL from 120 (I guess because the keep sold raptors 13 -> 7; nothing said so). $116.6M (+$49M incl. sales?). Advisor: "Dinosaur on the menu! It serves six a month from above your keep." — took: the restaurant/hunt serves 6 animals a month above the keep. Not sure which animals or where.
+### 5-min check 19:40:45 (13.5 min in)
+- Trying to: 200 guests by month 21 (112 now, month 13). Beds probably 160 (4 resorts x 40?), not shown anywhere.
+- How I know: banner.
+- Done when: banner flips to "Done".
+- 19:40:55 zoom out (082): plot 1 galli 47 up, raptor 8 '=', sec 4; plot 2 steg 9 up, sec 5. A grass zone near the south beach: 'Grass $8.5M / 80 View x1 [sailboat]' — nearer town = dearer, as the advisor said.
+- 19:41:31 bought grass plot 3 south of plot 2 (084): -$4M; camera jumps to it. Month 14: 123 of 200, $159.1M (money now piles up faster than I can spend it). Test the $0M label: buy Triceratops 4 (was $20M) here and watch the money.
+- 19:42:00 Triceratops 4 "$0M" on plot 3 (085-086): accepted; money 159.1 -> 139.1 = -$20M. **BUG confirmed a second time: the label says $0M, it charges the old price ($20M).** Four green triceratops walk the plot. Menu: Tours +5.4M, Roam +2.2M, Hunt +8.4M.
+- 19:41:58 plot 3 Tours preview (087): '136 wanted, 160 beds, trike 4->5', Security 2. Beds 160 = 4 resorts x 40, I now infer. Doing Tours + Station + Resort here.
+- 19:42:12 Tours + Station on plot 3 (088): track, tour station, SECURITY building; $127.1M. Security tag hidden again (only herd tag visible). Now Resort.
+- 19:42:24 Resort on plot 3 (089): -$12M, $115.1M. Next: gallimimus (prey) then dilophosaurus here.
+- 19:43:25 (090) Month 15: "139 of 200", $168.1M. A mammoth head now on the banner's right end. Advisor: "Mammoths land in six months. Mark out their ground on the high land." New build button "Mammoth ground" (no price shown). Gallimimus drop on plot 3 (has trikes): ui.refuse, NO visible reason again (2nd silent refusal). I now guess one grazer kind per zone, but nothing says it.
+  - Mammoths? On a dinosaur island? It surprised me; took it as a story beat ("guests want mammoths too"). "Six months" = month 21 = the investors' deadline.
+- 19:43:45 Dilophosaurus "$0M" on plot 3 (091): red "-$15M" float, $168.1 -> 153.1. Third time the $0M label lies. Six red dilo icons with a red DOWN arrow (they're dying back? hungry?). Security 3. A Keep control appeared for this zone too.
+- 19:43:16 zoom out (092): three zones of mine in a row now. High land tooltip now carries a mammoth head: 'High land $19M / 24 View x1.32 [boat][mammoth]'. 'Mammoth ground' button stays even with no zone selected. Buying the high land.
+- 19:43:38 buy high land (093): red stamp 'NOT NEXT TO OURS', two refuse sounds. Clear. I must buy a chain of zones toward it. Month 16: 149 of 200, $209.8M. Dilo down to 3.
+- 19:43:58 (094-095) zone SE of plot 3 'Grass $8.5M / 80 View x1'; beyond it the western high-land zone 'High land $19M / 24 View x1.32 [mammoth]'. Buying grass then high land.
+- 19:44:18 bought plot 4 grass (096): -$8.5M, $201.3M. Camera jumps to it. High land's grey edge shows at right.
+- 19:44:50 bought high land (098): big boulders zone; Tours here -$16M, Roam/Hunt -$13M (pricier — rocky). Month 17: 146 of 200 (dropped 149 -> 146; no reason shown). $237.5M. Now "Mammoth ground".
+- 19:44:50 click Mammoth ground (100): it picks up (tag follows pointer), camera zooms out to the island, and at once a refuse sound + red X on a forest zone I never pointed at (the camera-centre zone?). Confusing. Dilo now 1 (dying). Now place it on my high land.
+- 19:45:35 place Mammoth ground on my high land (101-102): hover tag "[mammoth] $0M"; click -> a mammoth marker on the zone, money unchanged ($237.5M, so free this time). Button now reads "Mammoth ground 1 of 7  $0.5M". Took: I need 7 pieces of mammoth ground, the rest cost $0.5M each. Where? On the high land only? Each a click on a zone?
+- 19:45:50 click Mammoth ground button again (103): instantly "2 of 7" tag on the high land, -$0.5M ($237M) — no placing needed, it goes to the same zone. My click on the next grey zone (104) began a purchase ("Click again to buy", $19M). Escape and add the remaining pieces instead.
+- 19:45:38 (105) Month 18: 147 of 200, $292.9M. Mammoth ground 3 of 7. The dilophosaurus are gone from plot 3 (tag shows only trike 8; security 5). They died out — no notice told me. Adding 4 more pieces.
+- 19:46:00 after 4 quick clicks on Mammoth ground (106-107): only 2 coin sounds, tag reads "5 of 7", money $291.9M — and then the WHOLE HUD vanished: no goal banner, no advisor, no build row, no species row. Only threat, money/month, sound icon. The month bar still runs. L2 starts 19:46:00: I don't know what I did or how to get the buttons back. Thought a click had failed; maybe the buttons moved under my pointer between clicks.
+- 19:46:25 click plot 4 (109): zooms in, menu opens but prices read in RED: 'Tours $0M', 'Roam $0M', 'Hunt $0M' (were -$4M/-$1M black). Still no banner, no build row, no species row. Looks broken.
+- 19:46:37 click Tours (110): ui.refuse, no reason. Tooltip 'Builds a track / 0 wanted, 200 beds' — WANTED IS 0. Month bar went back near empty while still Month 18.
+- 19:47:25 (111-114) watched 30 s: the month bar fills and empties again but the month stays "Month 18"; no park.month sound since 1099 s (~19:45:40); money frozen at $291.9M. **The game is stuck in month 18.** The HUD (goal banner, advisor, build row, species row) never came back. W1 starts 19:46:40 (nothing I can decide).
+- 19:48:03 Escape + right-click (115-116): view back to whole island. Hovers still work (Forest $4M tooltip). HUD still gone. Trying advisor face, threat gauge, keys.
+- 19:48:24 clicks on advisor face and threat gauge (117-118): nothing. Trying keys Space, P, B, Enter, Tab, number keys.
+- 19:48:41 keys Space, P, B, Enter, Tab, 1 (119): nothing but Tab put a focus ring on the sound button. Trying drag, the town, the mammoth tag, corners.
+- 19:49:09 drag (120): pans the island (first time I learn dragging pans); it then sprang back to centre after the next click. Hover/click on the town (121-122): no tooltip, nothing. Trying my high-land zone and the sound button.
+- 19:49:25 high land menu (123): same red $0M prices, no build row. The mammoth marker sits behind the menu.
+- 19:49:41 sound button (124): toggles mute (speaker gets an x); toggled back. Wheel up on island view (125): no zoom in. Still stuck; month bar keeps looping.
+- 19:50:51 (126) nothing for ~5 min (19:46:00 -> 19:50:43). Screen has stopped asking anything. Stubborn move: reload the page with F5.
+- 19:51:13 F5 (127): page did not reload (the hand's key press likely never reaches the browser's own reload). Trying Ctrl+R.
+- 19:51:40 Ctrl+R (129): no reload either. The hand cannot reload; asked the coordinator (asks/coordinator.md). Workaround: stop and start the hand, which opens the game's first page as a reload would.
+### 5-min check 19:51:40 (24.5 min in)
+- Trying to: get the game to move again (stuck month 18, 147 of 200, 3 months before the investors' deadline).
+- How I know what the game wants: banner (now gone), advisor (mammoths).
+- Done when: the HUD comes back / month advances.
+- 19:52 NOTE: the restart reused frame names from 001; run-1 frames 002-129 saved to .audit/run1/ (run-1 001 is lost, it was the first picture). Run-2 frames below are named r2-NNN.
+- 19:52:03 RELOAD RESULT (r2-001): the game starts over from Month 1, $55.8M, crates on the runway. No save, no 'continue'. Everything from run 1 is lost. Run 2: replay faster with what I know; go slowly at the mammoth step to see if the freeze comes back.
+- 19:53:00 run 2: all 9 crates unpacked inside Month 1 (r2-002), $46.8M. Pens land in the same fixed slots as run 1 regardless of click.
+- 19:53:30 run 2 (r2-003/004): Gallimimus on plot 1, Tours. The build row REFLOWED right after Tours (Field jumped to the front, the row moved down from y~657 to y~709), so my next click meant for Resort landed on the grass zone behind ("Click again to buy"). Money 34.8 -> 27.8 = -$7M for a -$4M Tours; the other $3M I can't account for. Buttons moving under the pointer is likely how run 1's mammoth clicks went wrong.
+- 19:53:50 (r2-005) Escape zooms out to the island; my next click fell on a far zone: 'NOT NEXT TO OURS'. Month 2: council goal already passed (40 guests in month 1 — gallimimus + tours straight away beats unpacking alone). Tourist Board 40 of 100. Advisor: 'Beds are full! A resort sleeps 40 more.' A lone ringed 'Resort $12M' button. This is the clearest the game has been: it said what's wrong and handed me the fix.
+- 19:54:30 (r2-006/007) Resort from the island view is picked up (tag follows pointer) and placed by clicking my zone — built (build.resort). In run 1, with the zone open, it was instant. Next: buy SE grass, stegosaurus, raptors on plot 1.
+- 19:55:10 (r2-009) month 3: 46 of 100. Plot 2 bought, raptors on plot 1 (sec 2). Now station on plot 1, stegosaurus on plot 2.
+- 19:55:28 (r2-010..012) Station on plot 1 (sec 2 -> 5), second resort on the runway. $10.8M. NEW: prices I can't afford turn RED (Armoury $11M, Resort $12M, Runway $20M, Gallimimus $12M, Velociraptor $12M). Stegosaurus/Triceratops/Diplodocus/Dilophosaurus "$0M" stay black although they cost $16-32M — the label is wrong both ways.
+  - So in run 1's freeze the red "$0M" on Tours/Roam/Hunt meant "can't afford even $0" — my money must have gone bad underneath while the box still showed $291.9M.
+- 19:56:05 (r2-013) Month 4: 91 of 100 already (run 1 was at 34 in month 4). $41.9M. Keep advice again. Setting keep, then stegosaurus on plot 2.
+- 19:57:00 (r2-014..017) keep 7; steg on plot 2 (-$16M though label $0M); Tours on plot 2. Month 5: 81 of 100 (DOWN from 91: the keep sold raptors and guests fell; nothing says that's why). $54M.
+- 19:57:04 (r2-018/019) Station on plot 2 (sec 2 -> 5), resort on plot 2. Next plot 3.
+- 19:57:40 (r2-020/021) plot 3 bought, triceratops on it. $10M. Waiting for the month.
+### 5-min check 19:57:40 (30.5 min in)
+- Trying to: 100 guests by month 13 (81 now, month 5); then reach the mammoth step and place mammoth ground one click at a time.
+- How I know: banner; advisor.
+- Done when: banner "Done" / investors banner.
+- 19:58:10 (r2-022) Month 6: 93 of 100, $43.6M. Tours + resort on plot 3.
+- 19:58:57 (r2-025) Month 7: Tourist Board met in month 6 (verdict.met; I again missed the "Done" banner — it was replaced at once). Investors 109 of 200 by month 21, T. rex wish. My click meant for Resort picked up Velociraptor instead: at the same moment the month ticked, a Tyrannosaurus row appeared and both rows jumped up one line under the pointer. Second time the buttons moved under my click.
+- 19:59:46 (r2-027/028) resort on plot 3; T. rex '$0M' on plot 3 got its own small pen 'tyrannosa...'; money 60.6 -> 29.6 = -$31M for a $0M label. T. rex head gone from banner. Security 3. Now waiting months to reach the mammoth step; will place mammoth ground slowly, one click per picture.
+- 20:00:33 (r2-029) Month 8: 125 of 200, $74.6M. W2 19:59:50-20:00:33 (~43 s waiting for a month). Buying the chain to the high land now.
+- 20:01:05 (r2-030) Month 9: 130 of 200, $94.5M; plot 4 and high land bought. DECISION: resort on high land (view x1.32) vs on plot 4 grass (x1): picked high land for the view number.
+- 20:01:17 (r2-031) high-land resort built; Tours here now -$4M (was -$16M before the resort, Roam/Hunt -$13M -> -$1M). Unexplained.
+- 20:02:20 (r2-032) I meant Diplodocus; got a SECOND T. rex on plot 4 for -$31M ($82.5 -> 51.5). With the T. rex row added the species row sits one line higher, so x=735,y=761 is now the Tyrannosaurus button. Third time the bottom rows moved under me. Only a pen label "tyrannos..." shows; no confirm for a $31M buy.
+- 20:01:54 (r2-033) Tours + station on plot 4. Month 10: 147 of 200, $90.4M. Now Diplodocus (y=709 this time).
+- 20:02:17 (r2-034/035) two Diplodocus drops just outside plot 4's edges ('NOT OURS YET' on forest and grass). With the zone menu in the middle, the free ground of the open zone is small.
+- 20:02:28 (r2-036) Diplodocus on plot 4: four long-necks; -$32M (label $0M). $58.4M. Now wait to month 15 for the mammoths.
+- 20:03:31 (r2-037) Month 11: 150 of 200, $113.2M. The mammoth notice came now (month 11; run 1 got it in month 15) — it's tied to something I did, not the calendar. Now Mammoth ground, ONE click per picture.
+- 20:04:12 (r2-038/039) piece 1 on high land: 'Mammoth ground 1 of 7 $0.5M'. Now piece 2, one click.
+- 20:04:23 (r2-040) piece 2: '2 of 7'. Month 12: 150 of 200 (flat), $168.1M. Piece 3.
+- 20:04:33 (r2-041) piece 3: '3 of 7', $167.6M. Piece 4.
+- 20:04:44 (r2-042) piece 4: '4 of 7' and the price vanished from the button (no $0.5M). Took: this zone is full; the rest needs more high land? Clicking once, slowly.
+- 20:04:57 (r2-043) 5th piece refused, silent. (Run 1 got to 5 on the same zone without a resort on it — the resort must take a slot.) Buying the second high-land zone ($19M).
+- 20:05:24 (r2-044/045) second high land bought; button price back ($0.5M). Month 13, $203.4M, guests flat at 150 for 3 months. Piece 5: one click — this is where run 1 froze.
+- 20:05:37 (r2-046) REPRODUCED with a single slow click: piece 5 -> '5 of 7', $202.9M, and the goal banner, advisor bubble, Mammoth button and both species rows vanish at once. Watching 70 s for a month tick.
+- 20:06:53 (r2-047) 70 s later: still Month 13, $202.9M, no park.month since 786 s. Same freeze as run 1, reproduced with one slow click. Run 2 L/W starts 20:05:20 (game t 802 s).
+- 20:07:28 (r2-048) double-click mammoth tag: opens the high-land zone; red $0M again. Trying the mouse icon and the THREAT '+'.
+- 20:07:44 (r2-049..051) the mouse icon bottom-right is not a button (click went to the zone behind: refuse). THREAT '+' does nothing; the gauge needle has sat in the middle since month 2 of both runs. Waiting to the five-minute mark.
+- 20:10:54 (r2-053) still Month 13, $202.9M, no sound: 5m34s since the freeze (20:05:20). The screen has asked nothing for five minutes in both runs. PLAY ENDS 20:10:54. Hand stopped. Run-2 frames saved to .audit/run2/.

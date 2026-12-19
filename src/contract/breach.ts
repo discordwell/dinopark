@@ -157,10 +157,21 @@ export interface Actor {
 
 /** lane/pack, 2026-12-19: a turned pair's phase (Actor.turned). */
 export interface Turned {
-  readonly phase: 'run' | 'keep' | 'cry' | 'rise' | 'in'
+  /**
+   * R167 (1): `quit`, a following pair refused by a station's door twice running has given you up: it stands where it is,
+   * facing you, until it has stood a second in your frame (or you are out of its sight); then `gone`: it turns from you, its
+   * eyes out (its attention at rest), and walks back to its food. At `until` it is a follower again (`keep`).
+   */
+  readonly phase: 'run' | 'keep' | 'cry' | 'rise' | 'in' | 'quit' | 'gone'
   readonly since: Tick
   /** R162 (1): the mate your round killed (its body, for the view to turn the crier's head to); it cries in your frame and comes in whatever the rifle holds. */
   readonly avenges?: ActorId
+  /** R167 (1): its comings in that a station's door refused, running (a coming in that met no door begins the count again). */
+  readonly refused?: number
+  /** R167 (1): this coming in (`in`) found you behind a station's door. */
+  readonly shut?: true
+  /** R167 (1): `quit` and `gone`, the tick it is a follower again (`WOUND.givesUpSeconds` after the door refused it). */
+  readonly until?: Tick
 }
 
 /** lane/pack, 2026-12-19: the night's fight. 'wound' is the second fight (07 rule 18), chosen only at the test door; absent is today's. */
@@ -814,3 +825,5 @@ export type PackEvent =
   | { readonly kind: 'packRises'; readonly pack: PackId; readonly at: Vec2; readonly why: 'empty' | 'hurt' }
   | { readonly kind: 'packCries'; readonly pack: PackId; readonly actor: ActorId; readonly at: Vec2 }
   | { readonly kind: 'packComes'; readonly pack: PackId; readonly at: Vec2; readonly why: 'avenge' | 'empty' | 'hurt' }
+  /** R167 (1): a following pair a station's door refused twice running gives you up (`Turned.phase` 'quit'): it stands, then turns and goes. */
+  | { readonly kind: 'packGivesUp'; readonly pack: PackId; readonly at: Vec2 }

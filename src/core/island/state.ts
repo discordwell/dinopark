@@ -117,8 +117,11 @@ export interface Crate {
   readonly coat?: string
 }
 
-/** What a letter came to: met by its date, met in the bridge's two months, or missed. */
-export interface LetterOutcome { readonly id: LetterId; readonly month: number; readonly how: 'first' | 'bridge' | 'missed' }
+/**
+ * What a letter came to: met by its date, met in the bridge's two months, missed, or closed by the night (R166 (4): a
+ * letter still open at the cut is closed at the morning, `month` the cut's).
+ */
+export interface LetterOutcome { readonly id: LetterId; readonly month: number; readonly how: 'first' | 'bridge' | 'missed' | 'night' }
 
 /** The letters (rule 9): one open at a time, on the top bar. */
 export interface Letters {
@@ -262,10 +265,12 @@ export type IslandRefusal =
   | { readonly code: 'cash'; readonly priceM: number; readonly cashM: number }
   /** The zone is already in this setting (the switch's lit button). */
   | { readonly code: 'same' }
-  /** It stands already, or the zone has the most it can hold (two stations, two fields). */
+  /** It stands already (the runway too), or the zone has the most it can hold (two stations, two fields). */
   | { readonly code: 'most' }
-  /** The zone's herd (or pack) is another kind: one herd and one pack a zone (rule 4). */
-  | { readonly code: 'other-kind' }
+  /** The zone's herd (or pack) is another kind, `kind` the one living there: one herd and one pack a zone (rule 4; core seventeen: the screen can name it). */
+  | { readonly code: 'other-kind'; readonly kind: SpeciesId }
+  /** The day is cut and its night is ahead: nothing is bought or set until the morning (core seventeen; it was 'not-allowed'). */
+  | { readonly code: 'night' }
   /** A stable stands only in a roam zone (07 section 5). */
   | { readonly code: 'needs-roam' }
   /** "Can be hunted" is ticked only in a hunt zone (rule 13). */
