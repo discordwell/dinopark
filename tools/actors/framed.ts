@@ -1,0 +1,53 @@
+// Usage: node tools/actors/framed.ts [--parks compact,sprawling,exposed] [--players backTurner,firstTimer,frightened] [--minutes 15] [--each 3] [--sides rules,near,far] [--verbose]
+// Round thirteen, step 2 (R154; the owner's "the guard runs in. The dinosaur turns and jumps on him instead. Both die"): the
+// share of each man's scene in which he and the animal are on the print, 12 rows or more and clear of the hands and the HUD,
+// and whether his fall is seen, on the scripted players' own saves over the three parks, with the look still from the hit
+// and turned 30 degrees either way after his shot (framed-run.ts says how). --sides: whose side he comes from: the rules'
+// event's (`rules`), the side of your look the striker stood on (`near`), or the other (`far`).
+// Target (the brief): his fall seen in every save, and he is on the print two thirds of the scene or more.
+import { createServer } from 'vite'
+import { root } from '../drive.ts'
+import type { BreachProfile } from '../../src/core/data/bot.ts'
+import { REFERENCE_PARK_NAMES, type ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
+
+const args = process.argv.slice(2)
+const flag = (name: string): string | null => {
+  const i = args.indexOf(name)
+  return i >= 0 ? (args[i + 1] ?? null) : null
+}
+const parks = (flag('--parks')?.split(',') ?? REFERENCE_PARK_NAMES) as ReferenceParkName[]
+const players = (flag('--players')?.split(',') ?? ['backTurner', 'firstTimer', 'frightened']) as BreachProfile[]
+const minutes = Number(flag('--minutes') ?? 15)
+const each = Number(flag('--each') ?? 3)
+const sides = (flag('--sides')?.split(',') ?? ['rules', 'near']) as ('rules' | 'near' | 'far')[]
+const verbose = args.includes('--verbose')
+const TARGET = 2 / 3
+
+const server = await createServer({ root, logLevel: 'error', server: { middlewareMode: true, hmr: false }, appType: 'custom' })
+try {
+  const run = (await server.ssrLoadModule('/tools/actors/framed-run.ts')) as typeof import('./framed-run.ts')
+  const rows: NonNullable<ReturnType<typeof run.play>>[] = []
+  for (const park of parks) {
+    const found = run.findSaves(park, players, minutes, each)
+    console.log(`${park}: ${found.length} saves (${found.map((f) => `${f.profile} ${(f.before.breach.tick / 20).toFixed(0)} s ${f.asset.slice(7)} at ${f.bearing.toFixed(0)} deg ${f.metres.toFixed(1)} m, rules' side ${f.save.from}`).join('; ')})`)
+    for (const f of found) for (const side of sides) for (const look of ['still', 'left', 'right'] as const) {
+      const r = run.play(f, side, look)
+      if (!r) continue
+      rows.push(r)
+      const pc = (x: number) => `${Math.round((100 * x) / r.seconds)}%`
+      console.log(`  ${r.park.padEnd(9)} ${r.asset.slice(7).padEnd(13)} ${r.bearing.toFixed(0).padStart(4)} deg ${r.side.padEnd(5)} ${r.scene.padEnd(18)} look ${r.look.padEnd(5)} man ${pc(r.man['16:9']!)}/${pc(r.man['16:10']!)} animal ${pc(r.animal['16:9']!)}/${pc(r.animal['16:10']!)} fall ${r.fall['16:9'] ? 'seen' : 'NOT'}/${r.fall['16:10'] ? 'seen' : 'NOT'} (lies at ${r.lies ? `${r.lies.u.toFixed(2)},${r.lies.v.toFixed(2)}, ${r.lies.pixels} px shown` : 'off the print'}) without round 13 it jumped ${r.jump.toFixed(2)} m (16:9/16:10, of ${r.seconds.toFixed(2)} s)`)
+      if (verbose) console.log(JSON.stringify(r))
+    }
+  }
+  for (const side of sides)
+    for (const w of ['16:9', '16:10']) {
+      const of = rows.filter((r) => r.side === side)
+      const share = (r: (typeof rows)[number], k: 'man' | 'animal') => r[k][w]! / r.seconds
+      const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0
+      console.log(
+        `${side} ${w}: fall seen ${of.filter((r) => r.fall[w]).length} of ${of.length}; man on the print two thirds or more ${of.filter((r) => share(r, 'man') >= TARGET).length} of ${of.length} (median ${Math.round(100 * median(of.map((r) => share(r, 'man'))))}%, least ${Math.round(100 * Math.min(...of.map((r) => share(r, 'man'))))}%); animal median ${Math.round(100 * median(of.map((r) => share(r, 'animal'))))}%, least ${Math.round(100 * Math.min(...of.map((r) => share(r, 'animal'))))}%`,
+      )
+    }
+} finally {
+  await server.close()
+}

@@ -521,10 +521,11 @@ describe('the night animals', () => {
             return { man: man.root.position.clone(), raptor: raptor.root.position.clone() }
           }
           // Hit looking ahead; then, before his shot, the look turns (or not) and stays.
-          stage(0, 0, true)
+          const atHit = stage(0, 0, true).raptor
           stage(0.3, turn)
-          // In the frame you now look along, the raptor still on you, and he is in it before the raptor turns, on his side.
-          expect(inFrame(stage(0.45, turn).raptor, turn), `${clip} ${mirror} ${turn}`).toBe(true)
+          // Round thirteen (R154): the raptor stays where it struck until his shot, wherever you look (save.ts fromStruck);
+          // he is in the frame you now look along before it turns, on his side.
+          expect(stage(0.45, turn).raptor.distanceTo(atHit), `${clip} ${mirror} ${turn}`).toBeLessThan(1e-9)
           const arriving = stage(windUp + 0.2, turn).man.applyAxisAngle(new Vector3(0, 1, 0), -turn)
           expect(inFrame(arriving, 0), `${clip} ${mirror} ${turn}`).toBe(true)
           expect(Math.sign(arriving.x), `${clip} ${mirror} ${turn}`).toBe(mirror ? 1 : -1)

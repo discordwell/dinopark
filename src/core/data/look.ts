@@ -1138,6 +1138,12 @@ export const GUARD_SCENE = {
    * on you turns and runs with you as you turn or run, until his first shot, so he comes in where you look then.
    */
   followSeconds: 0.5,
+  /**
+   * Lane/actors round thirteen (R154: the striker stands in your frame when it strikes; the brief: "the scene starts there"):
+   * the animal of a scene begins where it was drawn when it struck, not on Astra's mark, and comes to her track between
+   * `fromShot` seconds from his shot and the clip's `leap` (it turns from you and goes for him), so it never jumps.
+   */
+  struck: { fromShot: 0 },
 } as const
 
 /**

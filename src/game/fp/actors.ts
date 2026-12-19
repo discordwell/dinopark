@@ -19,7 +19,7 @@ import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3
 import { AMMO } from '../../core/data/breach.ts'
 import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GIVE_WAY, GUARD_SCENE, HIT_READ, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
 import { eyeTone, facesYou } from './eyes.ts'
-import { placeOf, playSave, shotsOf, type Save } from './save.ts'
+import { placeOf, playSave, shotsOf, type Save, type Struck } from './save.ts'
 
 type Species = keyof typeof EYES.assets
 
@@ -74,6 +74,9 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   /** While a member's scene runs: where he is, the animal on him, and how far the others have stepped out of the way (GIVE_WAY). */
   let way: { man: Vec3; by: string | null; share: number } | null = null
   const animals = new Map<string, AssetInstance>()
+  /** Round thirteen (R154): where each animal was drawn at the end of this frame and the frame before, for a scene to begin from. */
+  let drawn = new Map<string, Struck>()
+  let drawnBefore = new Map<string, Struck>()
   /** Where the fallen members lie, this frame's and last frame's (the entity layer may place him after his animal). */
   let men: Vec3[] = []
   let menBefore: Vec3[] = []
@@ -125,6 +128,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       }
       hits.begin(view, seconds)
       animals.clear()
+      drawnBefore = drawn
+      drawn = new Map()
       menBefore = men
       men = []
       dome = null
@@ -197,9 +202,13 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // The animal of a scene is the scene's until a large one has risen from its stun (Addendum 15) and is its own again.
       const on = [...saves.values()].findLast((x) => x.by === e.key && !x.free)
       if (on) {
+        // R154: it struck from where it stood in your frame; the scene begins there (GUARD_SCENE.struck).
+        if (on.animal === undefined) on.struck = drawnBefore.get(e.key) ?? null
         on.animal = instance
         playSave(on, sceneSeconds(on))
       }
+      const r = instance.root
+      drawn.set(e.key, { x: r.position.x, y: r.position.y, z: r.position.z, yaw: r.rotation.y })
       shapes.place(e, instance, eye, reads(e, looking.has(e.key)))
       // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
