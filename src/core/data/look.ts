@@ -791,6 +791,12 @@ export const LEAD_GROWS = { armNear: 7, armFar: 3, nearMetres: 15, farMetres: 16
  */
 export const LEAD_GROUND = { aheadDegrees: 34, fromMetres: 5, toMetres: 8.5, shaftHalf: 0.17, headHalf: 0.55, headMetres: 1.5, aside: -0.9, lift: 0.04, pull: 0.8 } as const
 
+/**
+ * Look round twenty-one (gameplay's Lead.kind 'rack'; 05 rule 6, the lead to the nearest rack while the rifle holds four
+ * or fewer): the V or the arrow to a rack carries the brass row's live round `gap` print pixels beside it.
+ */
+export const LEAD_RACK = { gap: 2 } as const
+
 export const LEAD_POINTER = { headPixels: 8, headHalf: 5, shaftPixels: 9, shaftHalf: 1, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25, behindKeep: 0.6, hudGap: 0.05 } as const
 
 /**
