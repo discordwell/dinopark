@@ -31,8 +31,8 @@ import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
-import { fitsKept, lostLines, ownerMoment, shownGain, shutOf, stationSpots, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { fitsKept, lostLines, openFirst, ownerMoment, shownGain, shutOf, stationSpots, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -610,8 +610,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const guests = p.kind === 'verdict' ? `${p.counted} <span>/ ${p.demand} ${esc(PER_DAY)}</span>` : `${m.frame.letter.guests} <em>${esc(GUESTS_A_DAY)}</em>`
     // A bridge's card and a near miss's carry the round's new date in the stamp itself: the change of the date is
     // seen on the card, never only on the strip (the date's own tile sat under the stamp: round thirteen's r2-late).
-    const moved = p.kind === 'verdict' && (p.stamp === 'bridge' || p.stamp === 'late')
-    const under = p.kind !== 'verdict' ? '' : moved ? `${BY_DAY} ${p.byDay}` : p.late && p.nearMiss ? MET_LATE(p.nearMiss) : ''
+    const under = p.kind !== 'verdict' ? '' : VERDICT_UNDER(p)
     const stamp = p.kind === 'verdict' ? `<div class="stamp ${p.stamp}">${STAMP[p.stamp]}${under ? `<small>${esc(under)}</small>` : ''}</div>` : ''
     // R146 (2): a miss or a bridge says what was missing: what shut the park, with its section's stamp, or
     // the guests short (stranger N: "+2 DAYS", "MISSED" said nothing about what).
@@ -1060,7 +1059,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const mending = need.kind === 'bowl' || need.kind === 'path' ? f.signs.find((x) => x.pen === need.pen && x.broken) : undefined
       const isOpen = m.phase.kind === 'build' && m.phase.open === true
       if (isOpen && openAt === null) openAt = { day: m.park.day, staked: m.park.plots.length }
-      const openFirst = isOpen && openAt !== null && openAt.day === m.park.day && openAt.staked === m.park.plots.length
+      const isFirst = isOpen && openFirst(m.park, openAt)
       const said: { text: string; pic: string } = m.phase.kind !== 'build' ? { text: '', pic: '' }
         // The first frame of the morning after: the night's one line, while a pen is broken.
         : m.morning && m.park.broken.length > 0 ? { text: MORNING_LINE, pic: '' }
@@ -1070,7 +1069,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         // 04 8.1: the project's sentence while nothing is staked, then the advisor's need again.
         : f.stake?.first && m.held === null ? { text: ICE_AGE_LETTER, pic: PLOT_SVG }
         // R138: the open park's first line is the project, until a part is marked or a day runs.
-        : openFirst && f.stake && m.held === null ? { text: OPEN_FIRST(ICE_AGE.parts.length - m.park.plots.length), pic: PLOT_SVG }
+        : isFirst && f.stake && m.held === null ? { text: OPEN_FIRST(ICE_AGE.parts.length - m.park.plots.length), pic: PLOT_SVG }
         // Core (round eight): a part asked and none fits beside the ground, so the mammoths cannot land until it does.
         : f.stake?.noRoom && m.held === null ? { text: STAKE_NO_ROOM, pic: PLOT_SVG }
         : mending ? { text: (need.kind === 'path' ? MEND_PATH : MEND_BOWL)(mending.name), pic: needPic }

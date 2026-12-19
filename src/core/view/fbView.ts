@@ -413,3 +413,10 @@ export function shownGain(park: FbPark, pr: Extract<Preview, { ok: true }>): num
   const shuts = before.breaches.length === 0 && pr.reading.breaches.length > 0
   return Math.round(shuts ? pr.reading.counted - before.counted : pr.guestsDelta)
 }
+
+/**
+ * R138: the open park's first line is the project's until a part is marked or a day runs: `at` is the open park's
+ * day and parts staked when the screen first drew it. One function for the screen and the words lane's eye.
+ */
+export const openFirst = (park: FbPark, at: { readonly day: number; readonly staked: number } | null): boolean =>
+  at !== null && at.day === park.day && at.staked === park.plots.length

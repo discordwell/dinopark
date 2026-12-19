@@ -188,6 +188,12 @@ export const nearMissNeeds = (demand: number): number => Math.ceil(demand * (1 -
  * cost (stranger L: "MET, a day late, $3M" stamped on 1484 of 1500 with no word of why).
  */
 export const MET_LATE = (n: Pick<NearMiss, 'demand' | 'feeM'>): string => `needed ${nearMissNeeds(n.demand)}, paid $${n.feeM}M`
+/**
+ * The small line under a verdict's stamp: a bridge's or a day late's new date, or what a met-late round needed and
+ * paid. One function for the screen and the words lane's eye (src/core/view/shown.ts), so the two cannot drift.
+ */
+export const VERDICT_UNDER = (v: { readonly stamp: 'met' | 'missed' | 'bridge' | 'late'; readonly byDay: number; readonly late: boolean; readonly nearMiss: Pick<NearMiss, 'demand' | 'feeM'> | null }): string =>
+  v.stamp === 'bridge' || v.stamp === 'late' ? `${BY_DAY} ${v.byDay}` : v.late && v.nearMiss ? MET_LATE(v.nearMiss) : ''
 export const MET_LATE_LINE = (r: Pick<DayReport, 'day' | 'counted'>, demand: number): string => `Day ${r.day}: ${r.counted} guests of ${demand}. A day late ${nearMissNeeds(demand)} was enough, for $${NEAR_MISS.feeM}M.`
 
 /**
