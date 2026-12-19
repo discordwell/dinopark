@@ -1,0 +1,62 @@
+/**
+ * Unit `shell`. Sound eleven, the second fight (lane/pack: a pair shot runs, then follows you at its distance in view, and
+ * comes in only when the rifle is empty or you are hurt): each follower now and then chuckles where it stands
+ * (PACK_FOLLOW), each on its own clock, so a player with eyes shut can count them by where the chuckles come from and
+ * hears nothing rise until they come in (`pack.rise`).
+ */
+import { PACK_FOLLOW } from '../../core/data/sound.ts'
+import type { HeardAnimal } from './scene.ts'
+import { between, seeded } from './synth.ts'
+
+export interface Follow {
+  /** The animals following now: the chuckles due from `now` to `until`, each once. */
+  update(following: readonly HeardAnimal[], now: number, until: number): { readonly animal: HeardAnimal; readonly t: number }[]
+  stop(): void
+}
+
+/** A number from a follower's key, so each keeps its own clock from frame to frame and night to night. */
+function seedOf(key: string): number {
+  // FNV-1a, then mixed (murmur's finaliser): keys one letter apart get clocks that do not keep step.
+  let h = 0x811c9dc5
+  for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193)
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b)
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
+  return (h ^ (h >>> 16)) >>> 0
+}
+
+export function createFollow(): Follow {
+  const F = PACK_FOLLOW
+  const clocks = new Map<string, { next: number; rng: () => number }>()
+  /** When the chuckles of the last few seconds were heard, every follower's. */
+  let said: number[] = []
+  return {
+    update(following, now, until) {
+      const due: { animal: HeardAnimal; t: number }[] = []
+      said = said.filter((t) => t > now - F.apartSeconds)
+      const keep = new Set<string>()
+      for (const a of following) {
+        if (!a.key) continue
+        keep.add(a.key)
+        let c = clocks.get(a.key)
+        if (!c) {
+          const rng = seeded(seedOf(a.key))
+          clocks.set(a.key, (c = { next: now + rng() * F.firstSeconds, rng }))
+        }
+        while (c.next < until) {
+          // They take turns: a chuckle that would land on another's waits until that one is done, so each is heard as one.
+          for (let clash = said.find((t) => Math.abs(t - c.next) < F.apartSeconds); clash !== undefined; clash = said.find((t) => Math.abs(t - c.next) < F.apartSeconds)) c.next = clash + F.apartSeconds
+          if (c.next >= until) break
+          if (c.next >= now) due.push({ animal: a, t: c.next })
+          said.push(c.next)
+          c.next += between(c.rng, F.everySeconds)
+        }
+      }
+      for (const key of clocks.keys()) if (!keep.has(key)) clocks.delete(key)
+      return due
+    },
+    stop() {
+      clocks.clear()
+      said = []
+    },
+  }
+}

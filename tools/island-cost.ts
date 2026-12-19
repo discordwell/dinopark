@@ -36,7 +36,7 @@ await driveBuild(60 * 5, async (page, url) => {
     console.log(`${view}: ${all.ms.toFixed(1)} ms a frame (${all.triangles} triangles, ${all.calls} calls); without shadows ${bare.ms.toFixed(1)} ms (${bare.triangles}, ${bare.calls}); page ${f.toFixed(1)} frames a second`)
   }
   await report('zoomed out')
-  const landing = await page.evaluate(() => window.__island!.frame().landing)
+  const landing = await page.evaluate(() => window.__island!.view().landing.zone)
   const p = await page.evaluate((z) => window.__island!.zoneAt(z), landing)
   await page.mouse.move(p.x, p.y)
   await page.mouse.wheel(0, -200)

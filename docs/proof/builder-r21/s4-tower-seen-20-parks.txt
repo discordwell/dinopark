@@ -1,0 +1,21 @@
+seed 1: held pen.gallimimus.wire turned south; 0 spot(s) this turn, 0 on other turns; 0 on screen; edge mark false; advisor: The land next door is for sale. Click its sign to buy it.
+seed 2: held pen.velociraptor.wire turned south; 0 spot(s) this turn, 0 on other turns; 0 on screen; edge mark false; advisor: Lit ground takes it. The gold square is a good spot.
+seed 3: held pen.velociraptor.wire turned south; 0 spot(s) this turn, 0 on other turns; 0 on screen; edge mark false; advisor: Lit ground takes it. The gold square is a good spot.
+seed 4: held pen.velociraptor.wire turned south; 0 spot(s) this turn, 0 on other turns; 0 on screen; edge mark false; advisor: Lit ground takes it. The gold square is a good spot.
+seed 5: held pen.velociraptor.wire turned south; 0 spot(s) this turn, 0 on other turns; 0 on screen; edge mark false; advisor: Lit ground takes it. The gold square is a good spot.
+seed 6: held pen.velociraptor.wire turned south; 0 spot(s) this turn, 0 on other turns; 0 on screen; edge mark false; advisor: Lit ground takes it. The gold square is a good spot.
+seed 7: held pen.gallimimus.wire turned north; 2 spot(s) this turn, 1 on other turns; 0 on screen; edge mark true; advisor: Lit ground takes it. The gold square is a good spot.
+seed 8: held pen.velociraptor.wire turned south; 0 spot(s) this turn, 0 on other turns; 0 on screen; edge mark false; advisor: Lit ground takes it. The gold square is a good spot.
+seed 9: held pen.stegosaurus.wire turned south; 13 spot(s) this turn, 9 on other turns; 13 on screen; edge mark false; advisor: Lit ground takes it. The gold square is a good spot.
+seed 10: held pen.velociraptor.wire turned south; 0 spot(s) this turn, 0 on other turns; 0 on screen; edge mark false; advisor: Lit ground takes it. The gold square is a good spot.
+seed 11: held pen.stegosaurus.wire turned west; 14 spot(s) this turn, 0 on other turns; 14 on screen; edge mark false; advisor: Lit ground takes it. The gold square is a good spot.
+seed 12: held pen.stegosaurus.wire turned west; 2 spot(s) this turn, 0 on other turns; 2 on screen; edge mark false; advisor: Lit ground takes it. The gold square is a good spot.
+seed 13: held pen.stegosaurus.wire turned south; 5 spot(s) this turn, 0 on other turns; 5 on screen; edge mark false; advisor: Lit ground takes it. The gold square is a good spot.
+seed 14: held pen.gallimimus.wire turned south; 4 spot(s) this turn, 0 on other turns; 4 on screen; edge mark false; advisor: Lit ground takes it. The gold square is a good spot.
+seed 15: held pen.velociraptor.wire turned south; 0 spot(s) this turn, 0 on other turns; 0 on screen; edge mark false; advisor: Lit ground takes it. The gold square is a good spot.
+seed 16: held pen.stegosaurus.wire turned south; 7 spot(s) this turn, 0 on other turns; 7 on screen; edge mark false; advisor: Lit ground takes it. The gold square is a good spot.
+seed 17: held pen.stegosaurus.wire turned south; 3 spot(s) this turn, 0 on other turns; 3 on screen; edge mark false; advisor: Lit ground takes it. The gold square is a good spot.
+seed 18: held pen.velociraptor.wire turned south; 0 spot(s) this turn, 0 on other turns; 0 on screen; edge mark false; advisor: Lit ground takes it. The gold square is a good spot.
+seed 19: held pen.velociraptor.wire turned south; 0 spot(s) this turn, 0 on other turns; 0 on screen; edge mark false; advisor: Lit ground takes it. The gold square is a good spot.
+seed 20: held pen.velociraptor.wire turned south; 0 spot(s) this turn, 0 on other turns; 0 on screen; edge mark false; advisor: Lit ground takes it. The gold square is a good spot.
+20 parks: 8 with a spot for the held pen as turned; on screen in 7; only an edge mark in 1; 0 with spots on another turn only

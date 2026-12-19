@@ -1,6 +1,6 @@
-// Usage: node tools/first-half-check.ts [outDir] [seed] [--from-cut | --click-only]
+// Usage: node tools/first-half-check.ts [outDir] [seed] [--from-cut | --click-only | --island]
 // (--from-cut: part 4 alone, the run's save at the cut written into the browser as the page leaves it;
-// --click-only: part 0 alone.)
+// --click-only: part 0 alone; --island: the island day, parts 1 to 3 to Series B's verdict, then 5.)
 // The game's first half on the built page, one browser, with real clicks and keys where a person
 // clicks (round twelve: the builder of 04 on the new core, app/fbGame.ts):
 //   1. A new run opens on the founders' letter; a click on its button opens the build: the palette
@@ -16,6 +16,12 @@
 //      night again from the cut, N ends it, the ending card's button opens the morning after: a broken
 //      sign and a name at a station; a reload opens the morning; one pen mended by clicks (the advisor's
 //      click); the days to the bell by the button; the IPO's verdict; the last card; the park left open.
+//   5. --island: the zoo, the move, the island (07 step 10, the test page's ?day=island; round twenty-one). Parts 1
+//      to 3 on that page to Series B's verdict; put away, it opens the move on the zoo just played, not the Ministry's
+//      letter. The move by its buttons: the cards read, the months to the lease, the move; the last card says the cash
+//      core's zooAtTheMove lands with; its button opens the island on the same page, the crates named as the pens were
+//      and painted as they were; every crate opened in the landing zone by clicks, the months to the council's letter
+//      met; a reload opens the island again.
 // Every visible text on the way, and the page's title and description, are held against the spoiler
 // list (src/core/view/spoilers.ts) and the roster: nothing on the way hints at the night. Saves
 // screenshots to outDir (default shots/first-half).
@@ -30,7 +36,11 @@ import { preview } from '../src/core/frontback/hand.ts'
 import { shownGain } from '../src/core/view/fbView.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
-import { CUT_AFTER_ROUND, flowAct, flowReplay, type Flow, type Step } from '../src/core/view/fbFlow.ts'
+import { CUT_AFTER_ROUND, atTheMove, flowAct, flowReplay, type Flow, type Step } from '../src/core/view/fbFlow.ts'
+import { zooAtTheMove } from '../src/core/island/zoo.ts'
+import { ISLAND_LOOK } from '../src/core/data/islandLook.ts'
+import { MOVE_WORDS } from '../src/game/move/moveWords.ts'
+import { zooLeft } from '../src/game/move/moveView.ts'
 import { stakeClick } from '../src/core/frontback/players.ts'
 import { BY_DAY, ICE_AGE_LETTER, LACK_FIRST, LANES_LAID, LAST_CARD, LETTER, LETTER_NOTE, MORNING_LINE, OPEN_STRIP, STAMP, nearMissNeeds } from '../src/core/view/fbWords.ts'
 import type { Seed } from '../src/contract/ids.ts'
@@ -67,7 +77,9 @@ const playsItAll = (seed: number): boolean => {
 const FROM_CUT = process.argv.includes('--from-cut')
 /** --click-only: part 0 alone. */
 const CLICK_ONLY = process.argv.includes('--click-only')
-const SEED = process.argv[3] && !process.argv[3].startsWith('--') ? Number(process.argv[3]) : Array.from({ length: 40 }, (_, i) => i + 1).find(playsItAll) ?? 1
+/** --island: the island day (part 5), on seed 1 unless one is given. */
+const ISLAND = process.argv.includes('--island')
+const SEED = process.argv[3] && !process.argv[3].startsWith('--') ? Number(process.argv[3]) : ISLAND ? 1 : Array.from({ length: 40 }, (_, i) => i + 1).find(playsItAll) ?? 1
 const out = process.argv[2] ?? join(root, 'shots', 'first-half')
 mkdirSync(out, { recursive: true })
 const log = (line: string): void => console.log(line)
@@ -96,8 +108,9 @@ async function read(page: Page, where: string): Promise<string> {
   }
   return text
 }
-/** The clock: the builder's, or the night's while the night is on the page. */
-const step = (page: Page, seconds: number): Promise<void> => page.evaluate((s) => (window.__fb ? window.__fb.step(s) : window.__dino!.step(s)), seconds)
+/** The clock: the builder's, the night's while the night is on the page, or (part 5) the move's or the island's. */
+const step = (page: Page, seconds: number): Promise<void> =>
+  page.evaluate((s) => (window.__fb ? window.__fb.step(s) : window.__dino ? window.__dino.step(s) : window.__move ? window.__move.seconds(s) : window.__island?.seconds(s)), seconds)
 const phase = (page: Page): Promise<string> => page.evaluate(() => window.__fb!.phase())
 /** Each frame saved, with the words a person can read on it (for the frames' README). */
 const frames: { file: string; words: number; text: string }[] = []
@@ -143,6 +156,28 @@ const near = async (page: Page, name: string, corner: number, side: number): Pro
   }
   await step(page, 0.6)
 }
+/** Pans the view by its keys until `cell`'s middle is inside `box` (each key tried, kept while it brings the cell nearer). */
+async function panTo(page: Page, cell: number, box: (at: { x: number; y: number } | null) => boolean): Promise<boolean> {
+  const w = page.viewportSize()?.width ?? 960, h = page.viewportSize()?.height ?? 700
+  const where = (): Promise<{ x: number; y: number } | null> => page.evaluate((c) => window.__fb!.screenAt(c), cell)
+  const gap = (at: { x: number; y: number } | null): number => (at ? Math.hypot(at.x - w / 2, at.y - h / 2) : Infinity)
+  for (let i = 0; i < 80; i++) {
+    const at = await where()
+    if (box(at)) return true
+    const axis = at && Math.abs(at.x - w / 2) > Math.abs(at.y - h / 2) ? ['KeyA', 'KeyD'] : ['KeyW', 'KeyS']
+    let moved = false
+    for (const key of axis) {
+      await page.keyboard.down(key)
+      await step(page, 0.5)
+      await page.keyboard.up(key)
+      await step(page, 0)
+      if (gap(await where()) < gap(at)) { moved = true; break }
+    }
+    if (!moved) return false
+  }
+  return box(await where())
+}
+
 let last: { corner: number; side: number } | null = null
 let renamed = false
 let underwhelmed = false
@@ -207,9 +242,9 @@ async function clickWhereDrawn(page: Page, url: (file: string) => string): Promi
   await real.goto(url(`index.html?seed=${SEED}`))
   await real.evaluate(() => window.localStorage.clear())
   await real.reload()
-  await real.waitForFunction(() => window.__fb !== undefined && window.__fb.phase() === 'letter', undefined, { timeout: 0 })
+  await real.waitForFunction(() => window.__fb !== undefined && window.__fb.phase() === 'letter', undefined, { timeout: 0, polling: 200 })
   await real.locator('button[data-action="close"]:visible').click()
-  await real.waitForFunction(() => window.__fb!.phase() === 'build', undefined, { timeout: 0 })
+  await real.waitForFunction(() => window.__fb!.phase() === 'build', undefined, { timeout: 0, polling: 200 })
   // The hand as the page saw it when the click was let go: the window hears the release before the map does.
   await real.evaluate(() => window.addEventListener('pointerup', () => { (window as unknown as { __atClick: unknown }).__atClick = window.__fb!.hand() }, { capture: true }))
   await real.locator('button[data-action="hold"]').first().click()
@@ -251,24 +286,119 @@ async function clickWhereDrawn(page: Page, url: (file: string) => string): Promi
   await real.close()
 }
 
+/**
+ * 5. The island day past Series B's verdict, put away: the move on the zoo the page played, by its buttons, then the
+ * island on the same page to the council's letter met, and a reload that opens the island again.
+ */
+async function islandDay(page: Page, run: Flow): Promise<void> {
+  log('5. The zoo, the move, the island')
+  await page.waitForFunction(() => window.__move !== undefined, undefined, { timeout: 120_000, polling: 200 })
+  const left = zooLeft(run.park)
+  const mv = await page.evaluate(() => ({ fb: window.__fb === undefined, letter: [...document.querySelectorAll<HTMLElement>('.fb-letter')].every((e) => e.offsetParent === null), cashM: window.__move!.state().park.cashM, pens: window.__move!.park().pens.map((p) => ({ name: p.name, species: p.species, coat: p.coat ?? null })) }))
+  check(mv.fb && mv.letter, "Series B's verdict, put away, takes the builder off: the Ministry's letter never opens")
+  check(Math.abs(mv.cashM - left.cashM) < 1e-6 && mv.pens.length === run.park.pens.length, `the move opens on the zoo the page played: ${mv.pens.length} pens, $${mv.cashM.toFixed(1)}M (its cash less round 4's grant)`)
+  await page.evaluate(() => void ((window as unknown as { __sameDocument: boolean }).__sameDocument = true))
+  const card = page.locator('.mv .card button[data-act="read"]')
+  let cards = 0
+  const readCards = async (where: string): Promise<void> => {
+    while ((await card.count()) > 0) {
+      await read(page, `the move: ${where}`)
+      if (cards++ < 3) await shot(page, `m-card-${cards}`)
+      await card.click()
+    }
+  }
+  await readCards('the news')
+  check((await page.locator('.mv .chat').innerText()).length > 0, 'the cards read, the assistant speaks in the chat')
+  await shot(page, 'm-clock')
+  for (let i = 0; i < 12 && (await page.locator('button[data-act="move"]').count()) === 0; i++) {
+    await page.locator('button[data-act="month"]').click()
+    await readCards(`month ${i + 1}`)
+  }
+  check((await page.locator('button[data-act="move"]').count()) === 1, `the island named, the move is the player's (month ${await page.evaluate(() => window.__move!.state().month)})`)
+  await shot(page, 'm-located')
+  await page.locator('button[data-act="move"]').click()
+  const moved = await page.evaluate(() => window.__move!.state().moved!)
+  const landing = zooAtTheMove(run.park, moved.month, false)
+  const last = await page.locator('.mv .card').innerText()
+  const sum = `$${landing.cashM.toFixed(1)}M`
+  check(last.includes(MOVE_WORDS.endCarried(landing.cashM, run.park.pens.length, moved.month)) && last.split('$').length === 2, `the last card says the one sum the island lands with (core's zooAtTheMove, ${sum}), once: ${JSON.stringify(last.replace(/\s+/g, ' '))}`)
+  await read(page, 'the move: the last card')
+  await shot(page, 'm-last')
+  // The island draws on the page's own frames. (The waits poll on a timer: a wait polled on frames never saw the island.)
+  await page.evaluate(() => void (window.requestAnimationFrame = (window as unknown as { __frames: typeof requestAnimationFrame }).__frames))
+  const clicked = Date.now()
+  await page.locator('button[data-act="island"]').click()
+  await page.waitForFunction(() => window.__island !== undefined, undefined, { timeout: 300_000, polling: 200 })
+  log(`  the island came ${((Date.now() - clicked) / 1000).toFixed(1)} s after the click`)
+  const at = await page.evaluate(() => ({
+    same: (window as unknown as { __sameDocument?: boolean }).__sameDocument === true,
+    gone: document.querySelector('.mv') === null && document.querySelector('.overlay') === null && window.__move === undefined,
+    crates: window.__island!.state().crates.map((c) => ({ name: c.name, species: c.species, coat: c.coat ?? null })),
+    // The coordinator, 2026-12-19: the island's stand-in frame is gone (island two); the landing's zone is the rules' own.
+    landing: window.__island!.state().landing,
+  }))
+  check(at.same && at.gone, 'its button opens the island on the same page, no reload, the move and the zoo taken off')
+  check(JSON.stringify(at.crates) === JSON.stringify(mv.pens) && at.crates.length === landing.crates.length, `the crates are the zoo's animals as the page named and painted them (${at.crates.map((c) => `${c.name}${c.coat ? ` ${c.coat}` : ''}`).join(', ')})`)
+  await page.evaluate(() => window.__island!.seconds(0.1))
+  await read(page, 'the island: the landing')
+  await shot(page, 'i-landing')
+  const clickZone = async (zone: number): Promise<void> => {
+    const p = await page.evaluate((z) => window.__island!.zoneAt(z), zone)
+    await page.mouse.move(p.x, p.y)
+    await page.mouse.click(p.x, p.y)
+  }
+  let opened = 0
+  for (let i = 0; i < 30; i++) {
+    const crate = await page.$('.il .crates button')
+    if (!crate) break
+    await crate.click()
+    await clickZone(at.landing)
+    opened++
+  }
+  check(opened === at.crates.length, `every crate opened as a pen in the landing zone by clicks (${opened})`)
+  await page.evaluate(() => window.__island!.seconds(0.1))
+  await shot(page, 'i-pens')
+  let council: { month: number; how: string } | undefined
+  for (let q = 0; q < 5 * 4 && !council; q++) {
+    await page.evaluate((s) => window.__island!.seconds(s), ISLAND_LOOK.monthSeconds / 4)
+    await read(page, `the island: month ${await page.evaluate(() => window.__island!.state().month)}`)
+    council = await page.evaluate(() => window.__island!.state().letters.decided.find((d) => d.id === 'council'))
+  }
+  check(council?.how === 'first' && council.month <= 4, `the island council's letter met by its date (month ${council?.month}, ${council?.how})`)
+  await shot(page, 'i-council')
+  const month = await page.evaluate(() => window.__island!.state().month)
+  await page.reload()
+  await page.waitForFunction(() => window.__island !== undefined || window.__move !== undefined || document.querySelector('.card.first') !== null, undefined, { timeout: 120_000, polling: 200 })
+  if (await page.locator('.card.first').count()) await page.getByRole('button', { name: 'Continue' }).click()
+  await page.waitForFunction(() => window.__island !== undefined || window.__move !== undefined, undefined, { timeout: 120_000, polling: 200 })
+  // Until the island's screen takes a saved island (asks/island.md, 12:59Z: IslandStart.island), a reload opens the move.
+  check(await page.evaluate(() => window.__move === undefined), 'a reload on the island opens the island, not the move again')
+  const again = await page.evaluate(() => window.__island!.state().month)
+  check(again === month, `a reload on the island opens the island (month ${again}, was ${month})`)
+  writeFileSync(join(out, 'frames.json'), JSON.stringify(frames, null, 1))
+  log('all checks passed')
+}
+
 await driveBuild(3600, async (page, url) => {
-  if (!FROM_CUT) await clickWhereDrawn(page, url)
+  if (!FROM_CUT && !ISLAND) await clickWhereDrawn(page, url)
   if (CLICK_ONLY) return
   const fetched: string[] = []
   page.on('request', (r) => fetched.push(r.url()))
   page.on('pageerror', (e) => log(`  page error: ${e.message}`))
   await page.addInitScript(() => {
+    // The page's own frames stand still: the hooks move the clock. Part 5 gives the island its frames back.
+    ;(window as unknown as { __frames: typeof requestAnimationFrame }).__frames = window.requestAnimationFrame.bind(window)
     window.requestAnimationFrame = () => 0
   })
-  const run = runFor(SEED)
+  const run = ISLAND ? playFollower(SEED, atTheMove) : runFor(SEED)
   if (FROM_CUT) {
     await page.goto(url(`index.html?headless=1`))
     await page.evaluate((text) => { window.localStorage.clear(); window.localStorage.setItem('dinopark.builder', text) }, encodeFbRun({ seed: SEED, steps: run.steps }, Date.now()))
   } else {
-    await page.goto(url(`index.html?seed=${SEED}`))
+    await page.goto(url(`index.html?seed=${SEED}${ISLAND ? '&day=island' : ''}`))
     await page.evaluate(() => window.localStorage.clear())
     await page.reload()
-    await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0 })
+    await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0, polling: 200 })
     const meta = await page.evaluate(() => `${document.title}\n${document.querySelector('meta[name="description"]')?.getAttribute('content') ?? ''}`)
     check(spoilersIn(meta).length === 0, `the page's title and description give nothing away: ${JSON.stringify(meta)}`)
 
@@ -330,9 +460,10 @@ await driveBuild(3600, async (page, url) => {
     check((await phase(page)) === 'build' && (await page.evaluate(() => window.__dino === undefined)), 'B and Shift+B do nothing in the builder')
     check(await page.evaluate(() => document.getElementById('test-door-note') === null), 'no test door line')
 
-    log(`2. Seed to ${ROUNDS[CUT_AFTER_ROUND]!.name} by clicks`)
+    log(`2. Seed to ${ISLAND ? `${ROUNDS[run.park.round - 1]!.name}'s verdict` : ROUNDS[CUT_AFTER_ROUND]!.name} by clicks`)
     const staked = run.park.plots.length
-    check(run.beat.kind === 'end', `the follower reaches the cut on seed ${SEED} (${run.steps.length} steps, ${staked} part(s) of the Ice Age staked)`)
+    if (ISLAND) check(atTheMove(run), `the follower reaches the move on seed ${SEED} (${run.steps.length} steps)`)
+    else check(run.beat.kind === 'end', `the follower reaches the cut on seed ${SEED} (${run.steps.length} steps, ${staked} part(s) of the Ice Age staked)`)
     const steps: readonly Step[] = run.steps.slice(1)
     for (const [i, s] of steps.entries()) {
       const round = await page.evaluate(() => window.__fb!.park().round)
@@ -540,8 +671,19 @@ await driveBuild(3600, async (page, url) => {
             let seen: { guests: number; shuts: string | null } | null = null
             let want: { guests: number; shuts: string | null } | null = null
             // Only the spots on screen clear of the panels are tried (the seed with no number had none in the first 40).
-            const ats = await page.evaluate((cells) => cells.map((x) => window.__fb!.screenAt(x)), shutting.map((s) => cellOf(xOf(s.c) + 1, yOf(s.c) + 1)))
-            const inView = shutting.map((s, i) => ({ ...s, at: ats[i] })).filter((s) => s.at && s.at.x >= 260 && s.at.y >= 80 && s.at.x <= (page.viewportSize()?.width ?? 960) - 260 && s.at.y <= (page.viewportSize()?.height ?? 700) - 90)
+            const box = (at: { x: number; y: number } | null): boolean => at !== null && at.x >= 260 && at.y >= 80 && at.x <= (page.viewportSize()?.width ?? 960) - 260 && at.y <= (page.viewportSize()?.height ?? 700) - 90
+            const middles = shutting.map((s) => cellOf(xOf(s.c) + 1, yOf(s.c) + 1))
+            let ats = await page.evaluate((cells) => cells.map((x) => window.__fb!.screenAt(x)), middles)
+            // Round twenty-one: none in view (the default seed's 63 spots), the view is panned by its keys to the nearest.
+            if (!ats.some(box)) {
+              const w = page.viewportSize()?.width ?? 960, h = page.viewportSize()?.height ?? 700
+              const gap = (at: { x: number; y: number } | null): number => (at ? Math.hypot(at.x - w / 2, at.y - h / 2) : Infinity)
+              const target = middles[ats.reduce((best, at, i) => (gap(at) < gap(ats[best] ?? null) ? i : best), 0)]!
+              log(`  r${round}: none of the ${shutting.length} spots that would shut the park is in view; panning to the nearest`)
+              await panTo(page, target, box)
+              ats = await page.evaluate((cells) => cells.map((x) => window.__fb!.screenAt(x)), middles)
+            }
+            const inView = shutting.map((s, i) => ({ ...s, at: ats[i] })).filter((s) => box(s.at ?? null))
             for (const s of inView.slice(0, 40)) {
               const at = s.at!
               for (let i = 0; i < 4 && (await page.evaluate(() => window.__fb!.hand().turn)) !== s.t; i++) { await page.keyboard.press('r'); await step(page, 0) }
@@ -568,8 +710,9 @@ await driveBuild(3600, async (page, url) => {
         }
       }
     }
+    if (ISLAND) return await islandDay(page, run)
     if (CUT_AFTER_ROUND >= FB_SPECIES.tyrannosaurus.round) check(underwhelmed, `the headline's tyrannosaur was placed by clicks on seed ${SEED} and the owner's line followed it`)
-    await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+    await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 200 })
     check(await page.evaluate(() => window.__dino!.state().game.act === 'breach'), staked > 0 ? `the Ice Age's part staked by the last click is the cut to the night (${run.park.attack?.by})` : `${ROUNDS[CUT_AFTER_ROUND]!.name}'s verdict, put away, is the cut to the night`)
     await page.evaluate(() => window.__dino!.step(0.2))
     writeFileSync(join(out, 'r1-cut.png'), await page.screenshot())
@@ -600,7 +743,7 @@ await driveBuild(3600, async (page, url) => {
   // The page keeps the builder's run at the cut; the door's address opens it with N armed in the night.
   await page.goto(url(`index.html?attack=key&seed=${SEED}`))
   await page.getByRole('button', { name: 'Continue' }).click()
-  await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+  await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 200 })
   check(await page.evaluate(() => window.__dino!.state().game.act === 'breach'), 'Continue on the run saved at the cut opens its night again, from the cut')
   await page.evaluate(() => window.__dino!.step(0.2))
   await page.keyboard.press('KeyN')
@@ -615,7 +758,7 @@ await driveBuild(3600, async (page, url) => {
   const helpUnder = await page.evaluate(() => document.querySelector<HTMLElement>('.help')?.textContent ?? '')
   check(helpUnder === READ_THEN_MORNING, `the line under it names the same button: ${JSON.stringify(helpUnder)}`)
   await button.click()
-  await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0 })
+  await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0, polling: 200 })
   check((await phase(page)) === 'build' && (await page.evaluate(() => window.__dino === undefined)), 'its button opens the builder, the night taken off the page')
   const plain = (o: unknown): unknown => JSON.parse(JSON.stringify(o, (_k, v: unknown) => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v)))
   const morningPark = async (): Promise<unknown> => page.evaluate(() => JSON.parse(JSON.stringify(window.__fb!.park(), (_k, v: unknown) => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v))))
@@ -638,7 +781,7 @@ await driveBuild(3600, async (page, url) => {
   const offer = await page.evaluate(() => document.querySelector<HTMLElement>('.card.first')?.innerText ?? '')
   check(/The morning after\./.test(offer), `a reload offers the morning: ${JSON.stringify(offer.split('\n').slice(1, 2).join(''))}`)
   await page.getByRole('button', { name: 'Continue' }).click()
-  await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0 })
+  await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0, polling: 200 })
   check(JSON.stringify(await morningPark()) === JSON.stringify(plain(morning.park)), 'and Continue opens it as it was')
   await step(page, 0)
   // One pen mended by clicks: the advisor's click (a keeper yard for a broken pen none reaches, R128 (3)), then the day.
