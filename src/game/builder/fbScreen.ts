@@ -33,7 +33,7 @@ import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
-import { fitsKept, lostLines, openFirst, ownerMoment, saleSign, towerCard, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
+import { armouryOutOfReachM, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towerCard, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
 import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SHUT_TICKET, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
@@ -319,7 +319,7 @@ const stationRings = (park: FbPark, kind: 'station' | 'control' = 'station'): nu
 /** R146 (2): the strip's line for what shuts the park. */
 function shutLine(park: FbPark, shut: Shut): string {
   const pen = shut.pen === null ? null : penById(park, shut.pen)?.name ?? null
-  return SHUT_LINE[shut.section](pen, { short: Math.max(0, weaponsNeeded(park) - weaponsHeld(park)), shelter: buildingsOf(park, 'shelter').length > 0 })
+  return SHUT_LINE[shut.section](pen, { short: Math.max(0, weaponsNeeded(park) - weaponsHeld(park)), shelter: buildingsOf(park, 'shelter').length > 0, armouryM: armouryOutOfReachM(park) })
 }
 
 /** The sections of the Act that come into force with the park's round: the Ministry's letter's notices. */

@@ -1,14 +1,14 @@
 import { ARMOURY_WHERE, NEED_LINE } from './fbWords.ts'
 import { describe, expect, it } from 'vitest'
-import { FB_SPECIES, ICE_AGE, LAND, ROUNDS, SECTIONS, TOWER } from '../data/frontBack.ts'
+import { DAY, FB_SPECIES, ICE_AGE, LAND, ROUNDS, SECTIONS, TOWER } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
 import { H, KIND, TURNS, W, maxXOf, newFbPark, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
-import { readPark, uncoveredPath } from '../frontback/rules.ts'
+import { breachesOf, readPark, uncoveredPath } from '../frontback/rules.ts'
 import { LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE, SHUT_TICKET } from './fbWords.ts'
 import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, viewsSpoiled } from './fbView.ts'
+import { FB_IDLE, armouryOutOfReachM, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, viewsSpoiled } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -258,7 +258,7 @@ describe('a shut park, at the place', () => {
     const gap = (p: (typeof park.pens)[number]) => Math.min(...(squareCells(p.corner, sideOf(p.species)) ?? []).flatMap((c) => shut.cells.map((d) => Math.hypot(xOf(c) - xOf(d), yOf(c) - yOf(d)))))
     const nearest = park.pens.reduce((a, b) => (gap(b) < gap(a) ? b : a))
     expect(gap(park.pens.find((p) => p.id === shut.pen)!)).toBe(gap(nearest))
-    expect(SHUT_LINE.s7(nearest.name, { short: 0, shelter: true })).toContain(nearest.name)
+    expect(SHUT_LINE.s7(nearest.name, { short: 0, shelter: true, armouryM: null })).toContain(nearest.name)
   })
 
   it('is not shut when no section in force is breached', () => {
@@ -366,5 +366,31 @@ describe('the threat meter on screen (R148)', () => {
   it('reads the same on the day of the attack as on any other: the cut is not among what it reads', () => {
     const p = parkAtTheCut(1, 'follower')
     expect(fbFrame({ ...p, attack: null }, FB_IDLE).threat).toBe(fbFrame(p, FB_IDLE).threat)
+  })
+})
+
+// Stranger R (f251, f256) and the builder's own seed 1 at the headline with $3.3M: "Shut: armoury 3 weapons short."
+// sent the player to an Armoury button he could not pay, and nothing said what to do.
+describe('s.11 shut with the weapons out of reach', () => {
+  it('says the price and the way out (a day run), and a day run does earn it', () => {
+    let found = 0
+    for (let seed = 1; seed <= 8 && found === 0; seed++) {
+      const at = playGame(seed, 'follower', undefined, { stopAtRound: 5 }).park
+      if (!at.buildings.some((b) => b.kind === 'station')) continue
+      // The headline's large predator standing, no armoury certified, and the cash low.
+      const shut: FbPark = { ...at, buildings: at.buildings.map((b) => ({ ...b, armoury: false, weapons: 0 })), cashM: 3.3 }
+      if (!breachesOf(shut).includes('s11')) continue
+      found++
+      const need = armouryOutOfReachM(shut)
+      expect(need).not.toBeNull()
+      expect(need ?? 0).toBeGreaterThan(shut.cashM)
+      const line = SHUT_LINE.s11(null, { short: 3, shelter: true, armouryM: need })
+      expect(line).toContain(`$${(need ?? 0).toFixed(1)}M`)
+      expect(line).toContain('Run the day')
+      expect(armouryOutOfReachM({ ...shut, cashM: need ?? 0 })).toBeNull()
+      // A shut park's guests still pay: one day earns what the weapons cost.
+      expect(reading(shut).guests * DAY.ticketM).toBeGreaterThan((need ?? 0) - shut.cashM)
+    }
+    expect(found).toBe(1)
   })
 })

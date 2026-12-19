@@ -140,13 +140,17 @@ export const STAR_EARNED: Readonly<Record<1 | 2 | 3, (penName: string) => string
  * shuts it, by the pen nearest the place where there is one (stranger N: "Shut: the path by Juniper is
  * unguarded", rather than 0 through three letters). `pen`: that pen's name; `short`: s.11's weapons wanted.
  */
-export const SHUT_LINE: Readonly<Record<SectionId, (pen: string | null, park: { readonly short: number; readonly shelter: boolean }) => string>> = {
+export const SHUT_LINE: Readonly<Record<SectionId, (pen: string | null, park: { readonly short: number; readonly shelter: boolean; readonly armouryM: number | null }) => string>> = {
   s4: () => 'Shut: no control room.',
   s7: (pen) => (pen ? `Shut: path by ${pen} unguarded.` : 'Shut: red path unguarded.'),
   s9: (pen) => (pen ? `Shut: ${pen} is behind wire.` : 'Shut: a large predator behind wire.'),
   // Stranger R (f251, f256): the line gave no way to act, and the Armoury button was found in a station's card after
   // about six minutes; the line says where the button is.
-  s11: (_, p) => `Shut: armoury ${p.short} weapon${p.short === 1 ? '' : 's'} short. Click a station: Armoury.`,
+  // Stranger R's seed 1 at the headline, with $3.3M: the line sent him to a button he could not pay. A shut park's
+  // guests still pay at the gate, so when the weapons cost more than the cash the line says the way out: a day run.
+  s11: (_, p) => (p.armouryM !== null
+    ? `Shut: armoury needs $${p.armouryM.toFixed(1)}M. Run the day to earn it.`
+    : `Shut: armoury ${p.short} weapon${p.short === 1 ? '' : 's'} short. Click a station: Armoury.`),
   s14: (_, p) => (p.shelter ? 'Shut: shelter too near control room.' : 'Shut: no staff shelter.'),
 }
 /**

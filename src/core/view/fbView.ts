@@ -12,7 +12,7 @@ import { threatOf } from '../frontback/threat.ts'
 import { H, TURNS, W, buildingById, buildingsOf, cellOf, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
 import { advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
-import { STAR_ROUND, breachesOf, largePens, uncoveredPath } from '../frontback/rules.ts'
+import { STAR_ROUND, breachesOf, largePens, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
 import { BUTTON, LETTER, LOST_LINE, NEED_LINE, PART_NAME, TOWER_SEES, animalName, ticketOf } from './fbWords.ts'
 
@@ -354,6 +354,21 @@ export function shutOf(park: FbPark): Shut | null {
     if (gap < best) { best = gap; pen = p.id }
   }
   return { section, cells, pen }
+}
+
+/**
+ * s.11 shut and the weapons out of reach: what the cheapest station's Armoury would cost with the weapons the Act
+ * still wants, when that is more than the cash; null when s.11 does not shut the park or the cash covers it.
+ */
+export function armouryOutOfReachM(park: FbPark): number | null {
+  if (!breachesOf(park).includes('s11')) return null
+  const weapons = Math.max(0, weaponsNeeded(park) - weaponsHeld(park))
+  let best = Infinity
+  for (const b of buildingsOf(park, 'station')) {
+    const out = act({ ...park, cashM: Infinity }, { type: 'certify', id: b.id, weapons })
+    if (out.ok) best = Math.min(best, out.priceM)
+  }
+  return Number.isFinite(best) && best > park.cashM ? best : null
 }
 
 const reaching = new WeakMap<FbPark, Map<string, readonly number[]>>()

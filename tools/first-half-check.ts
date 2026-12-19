@@ -405,7 +405,9 @@ await driveBuild(3600, async (page, url) => {
         // A verdict is the round just decided; the park has already moved to the next, unless it is a bridge.
         // A bridge and a near miss (A DAY LATE) keep the round: the park has not moved on.
         const late = p === 'verdict' && (await page.locator('.fb-letter .stamp.late').count()) > 0
-        const bridge = (p === 'verdict' && (await page.locator('.fb-letter .stamp.bridge').count()) > 0) || late
+        // Stranger R: the IPO's number met before its bell is stamped that day (fbFlow's Verdict.early); its round goes on.
+        const early = p === 'verdict' && !late && round === CUT_AFTER_ROUND && (await page.locator('.fb-letter strong').first().innerText()) === LETTER[ROUNDS[round]!.partyId].from
+        const bridge = (p === 'verdict' && (await page.locator('.fb-letter .stamp.bridge').count()) > 0) || late || early
         const of = p === 'verdict' && !bridge ? `r${round - 1}` : label
         const text = await read(page, `${of}: the ${p}`)
         if (p === 'verdict') {
@@ -414,10 +416,11 @@ await driveBuild(3600, async (page, url) => {
           const next = ROUNDS[round]!.partyId
           check(text.includes(LETTER[party].from) && (bridge || !text.includes(LETTER[next].from)), `${of}: the verdict is ${LETTER[party].from}'s, and nothing of the next party shows yet`)
           if (late) check(text.includes(STAMP.late) && text.includes(`Tomorrow ${nearMissNeeds(ROUNDS[round]!.guests)}`), `${of}: a near miss is a card (${STAMP.late}) that says what meets it tomorrow`)
+          else if (early) check(text.includes(STAMP.met), `${of}: the underwriters' number met before the bell is stamped ${STAMP.met} that day, as the earlier parties' are`)
           else if (bridge) check(text.includes(STAMP.bridge), `${of}: a bridge is a card with its days (${STAMP.bridge})`)
           // The new date is on the card, in the stamp (not under it).
           const due = `${BY_DAY} ${await page.evaluate(() => window.__fb!.park().deadline)}`
-          if (bridge) check(text.includes(due), `${of}: the card's stamp gives the new date (${due})`)
+          if (bridge && !early) check(text.includes(due), `${of}: the card's stamp gives the new date (${due})`)
           // Stranger I (126, 298): A DAY LATE covered the ask's number.
           const clear = await page.evaluate(() => {
             const a = document.querySelector('.fb-letter .stamp')?.getBoundingClientRect(), b = document.querySelector('.fb-letter .guests')?.getBoundingClientRect()
@@ -431,7 +434,7 @@ await driveBuild(3600, async (page, url) => {
         }
         // Round twelve's frames: the day's line stood over the next party's letter, as if it were theirs.
         if (p === 'letter') check(!/Day \d+:/.test(text), `${of}: the letter opens without the last day's line`)
-        await shot(page, `${of}-${late ? 'late' : p}`)
+        await shot(page, `${of}-${late ? 'late' : early ? 'early-met' : p}`)
         if (p === 'verdict') {
           // The day's line goes after its seconds, by the same clock the page's frames run (round twelve: the
           // hooks' step drew the screen at no time at all, and the page's own frames at the time since it loaded).
