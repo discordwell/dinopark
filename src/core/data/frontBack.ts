@@ -104,7 +104,7 @@ export const TOWER = {
    * Cells from the tower's platform to a counted animal's platform: three, then five. [his side's guess] Core
    * seventeen, the builder's table with the advisor's section mend: at [3, 5] 15 of 20 follower parks can make a
    * tower when the investors' letter comes, 7 of them only by a move; at [5, 7] all 20, none by a move only, and
-   * Series B met by its date on 13 (10 at [4, 6]). [5, 7] is core's choice, kept off here because it moves the
+   * Series B met by its date on 13 (8 at [4, 6], 9 at [3, 5]). [5, 7] is core's choice, kept off here because it moves the
    * three saved test parks (reference-parks-save) and the tests of five lanes read them: asks/coordinator.md.
    */
   view: [3, 5] as const,
