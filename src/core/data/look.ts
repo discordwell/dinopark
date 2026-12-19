@@ -462,6 +462,12 @@ export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0
 export const KEYCAP_NEAR = { metres: 1.6, plate: 0.45 } as const
 
 /**
+ * Look round twenty-one (stranger P, sprawling 247: the flare in the left hand and nothing saying F throws it): a key
+ * `byHand` stands at `u`, `v` of the frame (from its top left), over the raised flare's head in the left hand.
+ */
+export const KEYCAP_HAND = { u: 0.27, v: 0.4 } as const
+
+/**
  * Round fifteen (05 sections 3 and 7.6): a pack is in a job's earshot with a living animal within `earshotMetres` (05's
  * 48 m) of its box, counted in the view from where the packs stand (src/core/view/jobs.ts packsInEarshot) until
  * gameplay's rule gives its own count. Round sixteen: the count lights the kit's lever's lenses (LEVER); the red

@@ -23,7 +23,7 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
-import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, WAKE_LINES } from '../../core/data/look.ts'
+import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, KEYCAP_HAND, NIGHT_PRINT, RELAY_LOOK, SOCKETS, WAKE_LINES } from '../../core/data/look.ts'
 import { brassRow } from './brass.ts'
 import { hurtSvg } from './hurt.ts'
 import { guardDown } from '../../core/guardScene.ts'
@@ -207,7 +207,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         const h = root.clientHeight
         const edge = KEYCAP.edge * px
         const [halfW, halfH] = [(pic.width * px) / 2 + edge, (pic.height * px) / 2 + edge]
-        let [x, y] = [w / 2, h - KEYCAP.above * px]
+        let [x, y] = cap.byHand ? [KEYCAP_HAND.u * w, KEYCAP_HAND.v * h] : [w / 2, h - KEYCAP.above * px]
         if (cap.at) {
           const f = onFrame(view.camera, cap.at, w / Math.max(1, h))
           // Look round twenty: an empty cap (KEYCAP_NEAR) is drawn on its thing or not at all; at the edge it would say nothing.

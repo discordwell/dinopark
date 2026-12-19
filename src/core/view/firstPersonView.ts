@@ -1420,6 +1420,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const raised = b.map !== null && b.map.raisedSeconds > 0 ? b.map.raisedSeconds : null
   // R123: while a life is spent for you nothing in your hands stands between you and him: the map hangs as when knocked.
   const scene = sceneOf(b)
+  // Look round twenty-one: the flare is up in the left hand (carried, the hands at the ready, nothing held), for F's cap.
+  let flareUp = false
   if (raised !== null && scene === null) {
     // R42, R56: the map up in both hands; the rifle and the flare are put away while it is.
     entities.push(entity('held:hands', 'fp.hands', v3(0, 0, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', v3(0, MAP_FACE.lift, 0), { clip: 'idle', clipTime: raised }))
@@ -1435,6 +1437,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // 952d9935: "Keep the player's normal ready carry ... bypass the defended HANDS.drop"): a man taking a hit for you no
     // longer lowers your hands; they stay as they are, at the ready with the animal near, and yours to use.
     entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding === null ? null : (holdShare(level, b) ?? 0), firing, b.armed, { carried: b.flares > 0, thrownAgo }, ready ? 0 : HANDS.drop))
+    flareUp = ready && b.flares > 0 && b.holding === null && thrownAgo === null
   }
 
   // R79: a lit station (its panes, its post and its ammunition locker outside) while it has power, else
@@ -1501,7 +1504,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       const share = Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r))
       return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(r.box, assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]
     }),
-    keycaps: keycapsOf(act),
+    keycaps: keycapsOf(act, flareUp),
     ...(intercept === null ? {} : { intercept }),
     ...(save === undefined ? {} : { guardSave: save }),
     ...hurt,

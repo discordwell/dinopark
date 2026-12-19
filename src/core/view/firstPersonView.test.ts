@@ -200,6 +200,18 @@ describe('the breach HUD', () => {
     expect(helpLine(away, IDLE_UI)).toBe('')
   })
 
+  // Look round twenty-one, stranger P (sprawling 247): "a red tube with a drawn face appears in my left hand after the first
+  // rack and rises by itself near animals; nothing says what it is or that F throws it". While it is up, F stands by it.
+  test('F\'s cap stands by the left hand while the flare is up, and not while it hangs low or none is carried', () => {
+    const crossing = withBreach({ phase: 'crossing', flares: 1, attention: [], relaysOn: act.breach.relaysOn.map(() => false), player: { ...act.breach.player, at: at(2, 2), walkedMetres: 40 } })
+    const f = (a: BreachAct) => breachView(a, []).keycaps?.find((k) => k.keys.includes('F'))
+    expect(f(crossing)).toBeUndefined()
+    // An animal that has seen you raises the hands, and the flare with them.
+    const near = withBreach({ ...crossing.breach, attention: [{ state: 'warning', seconds: 2, by: 'sight' }] as unknown as BreachAct['breach']['attention'] })
+    expect(f(near)).toMatchObject({ keys: ['F'], at: null, byHand: true })
+    expect(f(withBreach({ ...near.breach, flares: 0 }))).toBeUndefined()
+  })
+
   // Regression (2026-12-17, the first stranger's night): HOLD M FOR THE MAP was the only line on screen all night.
   // And (round four's replay) it came back mid-night while timed: now it reads the rules' heldOnce.
   test('the map\'s words show for a short while to a player who has never raised the map, and never once it has been', () => {
