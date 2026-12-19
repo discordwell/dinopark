@@ -80,8 +80,10 @@ export async function playersOnScreen(page: Page, url: (file: string) => string,
     const b = await page.$(sel)
     if (!b) return false
     // A button drawn under another (the bottom bar over a switch) is no button a person can press: say so, no retry.
+    // Found again by its selector at the click: the sign and the build bar draw anew when the pointer's hover previews
+    // them, so the button under the pointer is a new one by the time it is pressed, as a person's press finds it.
     try {
-      await b.click({ timeout: 2000 })
+      await page.locator(sel).first().click({ timeout: 2000 })
     } catch {
       // What stands over it, or why it cannot be pressed, so the screen's fault is named.
       const why = await b.evaluate((e) => {
