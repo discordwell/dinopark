@@ -373,6 +373,12 @@ function printShop(night: boolean) {
             outputInk(mix(glass,haze,range),1.,range);
             return;
           }
+          // At the last bay, the post is less than a pixel wide. Leave a
+          // dark cut in the mist right up to the camera's far plane.
+          bool timber=kind==${tile.bankRail};
+          if(timber && distanceToEye>=dp.fog.far) {
+            outputInk(haze,.12,0.); return;
+          }
           if(kind==16 || distanceToEye>=dp.fog.far) {
             int count=lightCount(world.y);
             for(int i=0;i<count;i++) {
@@ -455,7 +461,7 @@ function printShop(night: boolean) {
           float light;
           vec3 bounce, shine, glow;
           vec2 spot;
-          float reflective=kerb ? .95 : kind==${tile.track} ? .34 : .16*guide;
+          float reflective=timber ? .68 : kerb ? .95 : kind==${tile.track} ? .34 : .16*guide;
           illuminate(world,n,eye,distanceToEye,wet>.01?wet:0.,kind,reflective,light,bounce,shine,glow,spot);
           // Baked pool from the emergency strips, shared across the seam
           // at dome Z +8 / tunnel Z -12. No extra far light or lamp slot.
@@ -531,6 +537,12 @@ function printShop(night: boolean) {
             stock=luma(base);
             light+=.73*pulse;
           }
+          if(timber) {
+            float dry=1.-smoothstep(9.,16.,distanceToEye);
+            // A pale rubbed edge catches the broad falloff of the hand light.
+            light+=dp.eye.power*.25*dry;
+            fog*=.12;
+          }
           vec3 paint=mix(printInk?copy(stock*light):vec3(stock*light),signal*(.018+light*.78)*dirt*1.62,scarlet);
           // Weathered local colour in the pools. Even the park's scarlet
           // roofs print as iron oxide. Reserve pure red for a working light.
@@ -593,6 +605,7 @@ function printShop(night: boolean) {
           // NIGHT_BODY: the mist's light laid on its surface is what gave it the band's own grey; it cuts that too.
           if(animal) low*=1.-smoothstep(${f(body.fromMetres)},${f(body.fullMetres)},distanceToEye)*${f(body.clear)};
           #endif
+          if(timber) low*=.12;
           vec3 surface=paint+bounce*max(.121,stock)+shine+low;
           ${smearGLSL}
           // Backlit indicators. Keep the gaps dark under a torch and
