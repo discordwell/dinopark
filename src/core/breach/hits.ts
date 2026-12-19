@@ -122,7 +122,8 @@ export function nightLost(died: BreachState, level: BreachLevel): BreachState {
  */
 export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState {
   const cut = b.cut === undefined ? b.save.snapshot : doorSnapshot(level, b.cut.player, b.cut.tick)
-  const { containFrom: _from, containFailed: _failed, longerWindow: _longer, horn: _horn, ...rest } = b
+  // R135 (2): the night begun again keeps nobody's trail (a save, which begins it again, neither).
+  const { containFrom: _from, containFailed: _failed, longerWindow: _longer, shotTrail: _trail, horn: _horn, ...rest } = b
   return {
     ...rest,
     ...cut,

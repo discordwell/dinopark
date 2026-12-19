@@ -323,8 +323,10 @@ export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as 
  * the player has walked `moveHintMetres`; the map's from `mapHintSeconds` into the breach for
  * `mapHintShowSeconds`, only while the map has never been raised (the rules' MapState.heldOnce). R129 (6): the
  * row tells each one the opening takes as it takes him (src/core/view/cuts.ts).
- * The red edge also shows an animal warning you or coming for you within `tellMetres` more than
- * `tellOutsideDegrees` off the frame's middle (lane/actors).
+ * The red edge also shows an animal warning you or coming for you more than `tellOutsideDegrees` off the frame's
+ * middle (lane/actors), as far as its eyes are drawn (EYES.showMetres; look round seventeen, step 4, 05 rule 4: two of
+ * three pack hits that landed began their attack 32 and 35 m off, beyond round seven's 30 m, so the edge never showed
+ * them; a pack a horn calls comes from 48 m, JOB.earshotMetres). The hunting headline's tell keeps `tellMetres`.
  */
 /**
  * The night's HUD (src/game/fp/hud.ts). R114, round ten: at each errand's relay thrown the strongpoint's
@@ -333,11 +335,12 @@ export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as 
  * each job done. Round twelve (stranger H, e-133 against e-155: "HOLD E only from the
  * lever face"; on the build H played the words were up on all four faces, small and white over the box's and its
  * beacon's white leaflets a hand's breadth off): the help line sits on a dark plate of `promptPlate` opacity.
- * Round thirteen (R123): a hold waiting while a member stands in front of you keeps its bar at `holdWaits` opacity.
+ * R132 (1) (look round seventeen): the hold never waits, so R123's dimmed waiting bar is gone. Round seventeen (05 rule
+ * 3): your own face ends the row, `youGap` of a face further off than the men's are from each other.
  * Round fifteen (05): the faces row is up all night, each face `facePrint` print pixels across (13 of 180: a face reads
  * at 320 x 180), a spent man's face dark at `faceDark` brightness and outlined for `detailSeconds`.
  */
-export const BREACH_HUD = { promptPlate: 0.78, holdWaits: 0.4, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
+export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
 
 /**
  * Round fifteen (05 sections 1 and 10, "the brass row"): the rifle's rounds as a row of cartridges under the sight
@@ -397,6 +400,15 @@ export const SOCKETS = {
    * `sirenSeconds`, and stays lit: the way home is awake. A door first seen with every socket filled shows it lit.
    */
   beacon: 9, beaconTall: 4, sirenSeconds: 6, blinkSeconds: 0.25, beaconDark: '#3a1410', siren: '#ff2a14', sirenRay: '#ff6a3a', sirenHot: '#ffe0c0',
+  /**
+   * Look round seventeen (05 rule 7, K of M; stranger K's first change: "When the player lights the first relay, they see
+   * the H gate's lamp board with that lamp turning white, so they know in minute one what the six are for"): a job the
+   * door does not need is a hollow grey slot (`spare`) after its K sockets, and for BREACH_HUD.boardSeconds after a job
+   * fills a socket the door is drawn `bigScale` times its size, never taller than `bigHeight` of the frame: its bottom
+   * stays above the frame's middle, below which the lead's arrow runs down the right side for a place behind you (step
+   * 3's frame of sprawling's last socket: the door at 2.5 covered the right edge, and the lead home with it).
+   */
+  spare: '#5c6663', bigScale: 2.5, bigHeight: 0.46,
 } as const
 
 /**
@@ -565,6 +577,8 @@ export const MAP_FACE = {
   shapeCells: 2.6,
   /** Two jobs' shapes stand at least `shapeApart` of a shape's width apart on the paper, stepping aside if nearer. */
   shapeApart: 1.4,
+  /** Round seventeen: the shelter is its door with its sockets (mapFace.ts shelterDoor), `doorShapes` of a job's shape wide. */
+  doorShapes: 1.3,
   /**
    * Round fifteen (05 section 7.8, the big one's call): the station it lights on the map, a gold lamp `refugeCells`
    * notes across edged in the line's ink, with `refugeRays` rays out to `refugeReach` of its half-width, over everything else.
@@ -710,7 +724,13 @@ export const SITE_EDGE = { asset: 'fence.light', gap: 0.05 } as const
  * edge it is an arrow, not the V (marks.ts arrowPixels): a filled head `headPixels` long and `headHalf` either side at
  * its back, then a shaft `shaftPixels` long and `shaftHalf` either side, in print pixels.
  */
-export const LEAD_POINTER = { arm: 5, headPixels: 8, headHalf: 5, shaftPixels: 9, shaftHalf: 1, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25, behindKeep: 0.6, hudGap: 0.05 } as const
+/**
+ * Round seventeen (stranger K, s-273: "its chevron hardly grows in 28 s of sprinting"): the V over the lead's place has
+ * `armFar` steps an arm at `farMetres` or more and grows to `armNear` at `nearMetres`, so walking at it is seen to close.
+ */
+export const LEAD_GROWS = { armNear: 7, armFar: 3, nearMetres: 15, farMetres: 160 } as const
+
+export const LEAD_POINTER = { headPixels: 8, headHalf: 5, shaftPixels: 9, shaftHalf: 1, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25, behindKeep: 0.6, hudGap: 0.05 } as const
 
 /**
  * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees
@@ -1112,19 +1132,13 @@ export const ARRIVAL_NIGHT = { borderMetres: 72, roadRuns: 1 } as const
 export const BLOCKS = { stepMetres: 1, heights: [0.3, 0.9, 1.3, 1.5], reachMetres: 0.4 } as const
 
 /**
- * Round twelve (R126 (a), 12:46Z: "the chevron stands only over the place where E or the door works"; the
- * coordinator's 09:57Z: the lead goes the way a person can walk): the lead's way (src/core/view/way.ts) is the
- * rules' nav grid from where you stand, ground off the walk dearer by `offWalkCost` (the careful player's), and
- * it heads for the farthest point down that way you can walk straight to, at most `lookaheadMetres` on and at
- * least `nearestMetres` (round a near corner, the way's next metres). The
- * station's place is its cell, `stationReach` metres round its middle (you are in it once inside the cell). The way
- * to a relay or the doorway ends `inset` metres inside the hand's reach, so the walk stops where the prompt shows.
  * Round fourteen (stranger J at compact's relay 2: "it went left, right, left as I worked round the barriers"): within
  * `nearMetres` of the place the lead stands over the place itself, whatever stands between, and does not follow the
  * way's bends, which swung it from side to side among the barriers. Ten, not twenty: at twenty the V over the
  * strongpoint's doorway stood across its wall from sprawling's follower (tools/look/follow.ts), which walked into it.
+ * Round seventeen: the way itself is the rules' (gameplay's leadOf); the view's own (src/core/view/way.ts) is gone.
  */
-export const WAY = { offWalkCost: 2.5, lookaheadMetres: 60, nearestMetres: 4, stationReach: 5, inset: 0.5, nearMetres: 10 } as const
+export const WAY = { nearMetres: 10 } as const
 
 /**
  * Look, round fourteen (stranger J: "I fired ten rounds at three raptors walking at me and hit none ... the muzzle flash
@@ -1135,5 +1149,7 @@ export const WAY = { offWalkCost: 2.5, lookaheadMetres: 60, nearestMetres: 4, st
  * there at `sparkScale` (fx.spark is a metre high, lit by its own light). A hit's mark is the animal's, drawn by the
  * actors lane (HIT_READ). The muzzle flash is drawn at `flashScale` of the asset: at full size its star stood as wide as a
  * raptor at 15 m beside the dot and hid the tracer's first metres (tools/actors/shot-frames.ts --shots at 4 fps).
+ * Round seventeen: a hit ends on the animal, at the sight's height kept between `bodyShare` of its drawn height, where
+ * its mark (fx.blood) is drawn too.
  */
-export const SHOT_READ = { groundMetres: 0.05, sparkScale: 0.6, flashScale: 0.55 } as const
+export const SHOT_READ = { groundMetres: 0.05, sparkScale: 0.6, flashScale: 0.55, bodyShare: [0.35, 0.85] } as const

@@ -1,24 +1,18 @@
 /**
  * Round fifteen (05 sections 2 and 7.6 to 7.7, the sockets): the night's jobs as the screen draws them, each with its
- * place's shape, and the sockets on the shelter's door. 05's jobs (gameplay's step 5) are not built yet: today a job
- * is a relay the way out needs (doorRelaysOf), and every one of them is needed, so the door has a socket for each.
- * When the rules' jobs land, `socketsOf` and `jobShapeOf` read theirs.
+ * place's shape, and the sockets on the shelter's door. Look round seventeen (gameplay's 05 step 5): a job is a relay
+ * the way out needs (doorRelaysOf), the door opens at K of them (the rules' socketsOf), the jobs pulled come first in
+ * the order pulled (`BreachState.pulls`), and the packs in a job's earshot are the rules' (power.ts packsInEarshot).
  */
 import type { BreachAct } from '../../contract/game.ts'
-import type { BreachLevel } from '../../contract/level.ts'
+import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachState } from '../../contract/breach.ts'
-import type { Vec2 } from '../geom/vec2.ts'
 import type { JobsView, PlaceShape, Vec3 } from '../../contract/view.ts'
-import { JOB_LAMPS, JOB_PLACE, SHELTER_SOCKETS } from '../data/look.ts'
+import { JOB_PLACE, LEVER, SHELTER_SOCKETS } from '../data/look.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { cellX, cellY } from '../ids.ts'
-import { doorRelaysOf, rackAt, stationState } from '../breach/power.ts'
-
-/** K, the sockets on the shelter's door: today the door needs every job (R90), so as many as there are. */
-export function socketsOf(level: BreachLevel): number {
-  return doorRelaysOf(level).length
-}
+import { doorRelaysOf, packsInEarshot, socketsOf, stationState } from '../breach/power.ts'
 
 /**
  * The shape a relay's place is drawn with: the animal's outline at its pen; else the station's sign or the lab's flask
@@ -52,24 +46,27 @@ export function shelterVariant(jobs: JobsView): number | null {
   return S.bias + slots.reduce((v, s) => v * S.base + s, 1)
 }
 
-/** The door's sockets and the jobs, in the board's order, each pulled or not. */
+/**
+ * The door's K sockets and the night's M jobs, each pulled or not: those pulled first in the order pulled (the rules'
+ * `pulls`; one on without a pull, as a test or tool sets it, after them in the board's order), then the rest.
+ */
 export function jobsOf(act: BreachAct): JobsView {
   const { breach: b, level } = act
   const ids = doorRelaysOf(level)
-  return {
-    sockets: socketsOf(level),
-    jobs: ids.map((id) => ({ shape: jobShapeOf(level, id), done: b.relaysOn[id] ?? false })),
-  }
+  const pulled = (b.pulls ?? []).map((p) => p.job).filter((id) => ids.includes(id) && b.relaysOn[id] === true)
+  const order = [...pulled, ...ids.filter((id) => b.relaysOn[id] === true && !pulled.includes(id)), ...ids.filter((id) => b.relaysOn[id] !== true)]
+  return { sockets: socketsOf(level), jobs: order.map((id) => ({ shape: jobShapeOf(level, id), done: b.relaysOn[id] ?? false })) }
 }
 
 /**
- * The packs in earshot of a job (05 section 3: "its box shows a red lamp for each pack in earshot"): today counted from
- * where the packs stand, each pack with a living animal within JOB_LAMPS.earshotMetres of `at`. The one function the
- * rules' own count replaces when gameplay's jobs land.
+ * The red lenses a job's lever shows (05 rule 6, "The box shows a red lamp for each pack in earshot"), at most LEVER's:
+ * before it is pulled, the packs in its earshot now (the rules' count, none for the first job); once pulled, the packs
+ * its horn called (`pulls`), so a thrown lever keeps its lenses.
  */
-export function packsInEarshot(b: Pick<BreachState, 'actors'>, at: Vec2): number {
-  const packs = new Set(b.actors.filter((a) => a.pack !== null && a.mode !== 'dead' && Math.hypot(a.at.x - at.x, a.at.z - at.z) <= JOB_LAMPS.earshotMetres).map((a) => a.pack))
-  return packs.size
+export function leverLenses(b: Pick<BreachState, 'actors' | 'attention' | 'relaysOn' | 'pulls'>, relay: LevelRelay): number {
+  const pull = b.relaysOn[relay.id] ? b.pulls?.find((p) => p.job === relay.id) : undefined
+  const packs = pull ? pull.packs : b.relaysOn[relay.id] ? 0 : packsInEarshot(b, relay).length
+  return Math.min(LEVER.lenses, packs)
 }
 
 /**

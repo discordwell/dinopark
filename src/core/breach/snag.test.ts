@@ -42,3 +42,51 @@ describe('nothing small snags a runner', () => {
     })
   }
 })
+
+/**
+ * The feel lane, round two, step 4 (round one left "a runner pushed past a post can still stop dead against the corner
+ * of a box made of walls (a relay case)": 3.97 s on the exposed park): a run held into an outside corner slides round
+ * it; an inside corner, or the joint of a fence's two spans in one line, is a wall and stops you.
+ */
+describe('corners that stop a run', () => {
+  const start = corridorPoint(7, 10)
+  const open: BreachLevel = { ...base, geometry: { ...base.geometry, colliders: [] } }
+  type Wall = { readonly a: { x: number; z: number }; readonly b: { x: number; z: number } }
+  const walled = (walls: readonly Wall[], thickness = 0.1): BreachLevel => ({
+    ...base,
+    geometry: { ...base.geometry, colliders: walls.map((w, i) => ({ id: `wall:${i}`, shape: { kind: 'wall' as const, a: w.a, b: w.b, thickness }, blocksMove: true, blocksSight: true })) },
+  })
+  const at = (dx: number, dz: number) => ({ x: start.x + dx, z: start.z + dz })
+
+  test('a box of walls met head on a little off its corner: the runner slides round it', () => {
+    // A relay's case as the exposed park has it: four walls, a face 6 m ahead square to the run, its corner 0.1 m to the side.
+    const box = walled([
+      { a: at(6, 0.1), b: at(6, 1.25) },
+      { a: at(6, 1.25), b: at(7.15, 1.25) },
+      { a: at(7.15, 1.25), b: at(7.15, 0.1) },
+      { a: at(7.15, 0.1), b: at(6, 0.1) },
+    ])
+    for (const off of [0.15, 0.3, 0.5]) {
+      const from = at(0, off)
+      expect(sprint(box, from, 12) - sprint(open, from, 12), `${off} m in from its corner`).toBeLessThan(1)
+    }
+  })
+
+  test('an inside corner is a wall: a run into it stops', () => {
+    // An L opening west: the run goes east along its south arm into the corner.
+    const corner = walled([
+      { a: at(6, 0), b: at(6, 10) },
+      { a: at(6, -0.5), b: at(-4, -0.5) },
+    ], 0.3)
+    expect(sprint(corner, at(0, -0.1), 12)).toBe(Infinity)
+  })
+
+  test('the joint of two spans of a fence in one line is a wall: a run into it stops', () => {
+    const fence = walled([
+      { a: at(6, -10), b: at(6, 0.2) },
+      { a: at(6, 0.2), b: at(6, 10) },
+    ], 0.3)
+    expect(sprint(fence, at(0, 0), 12)).toBe(Infinity)
+    expect(sprint(fence, at(0, 0.3), 12)).toBe(Infinity)
+  })
+})
