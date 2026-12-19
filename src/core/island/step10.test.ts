@@ -121,7 +121,7 @@ describe('the Ice Age on a high zone (07 rule 14)', () => {
     expect(island.zones[high[0]!]!.land).toBe('wild')
     island = play(island, { do: 'stake' }, { do: 'stake' }, { do: 'stake' })
     expect(islandView(island).ice).toMatchObject({ zone: high[0], parts: 4, stakesLeft: 0 })
-    expect(islandView(island).ice!.stake.offer).toEqual({ ok: false, refusal: { code: 'most' } })
+    expect(islandView(island).ice!.stake.offer).toEqual({ ok: false, refusal: { code: 'this-month' } })
     expect(islandView(island).ice!.mark[0]!.offer).toEqual({ ok: false, refusal: { code: 'most' } })
     island = endOf(island).island
     expect(islandView(island).ice!.stakesLeft).toBe(ISLAND_ICE.partsAMonth)

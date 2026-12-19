@@ -12,6 +12,8 @@ import { islandView } from '../../core/island/view.ts'
 import { ASSISTANT, BUILD_WORD, BUY_AGAIN, HOVER, guestsAgainstBeds, ISLAND_LINES, LAND_WORD, LETTER_SHORT, REFUSAL, SETTING_WORD, builds, islandMoney, letterLine, lotName, monthWord, pieceName, switchPay, switchPrice } from './islandWords.ts'
 import { THREAT_NAME } from '../../core/view/fbWords.ts'
 import * as islandWordsModule from './islandWords.ts'
+import { UNREACHED } from './islandWords.ts'
+import type { IslandRefusal } from '../../core/island/state.ts'
 
 /** words.test.ts's tokens: lower case, possessives and numbers off. */
 export const islandTokens = (text: string): string[] =>
@@ -86,6 +88,37 @@ describe("the island screen's words", () => {
     const said = [guestsAgainstBeds(v.wanted, v.beds), ...v.zones.flatMap((z) => z.open?.switch.map((s) => guestsAgainstBeds(s.wanted, s.beds)) ?? [])]
     expect(said.length).toBeGreaterThan(1)
     for (const s of said) expect(s).toMatch(/^\d+ wanted, \d+ beds$/)
+  })
+})
+
+// Round five, step 3: every refusal a press on the screen can meet says why; the rest are listed with why none reaches them.
+// The record is typed over every code the rules have, so a new code fails to compile here until it is placed.
+const EVERY_REFUSAL: Readonly<Record<IslandRefusal['code'], IslandRefusal>> = {
+  'not-next-to-ours': { code: 'not-next-to-ours' }, ours: { code: 'ours' }, town: { code: 'town' }, 'not-ours': { code: 'not-ours' },
+  cash: { code: 'cash', priceM: 31, cashM: 4 }, same: { code: 'same' }, most: { code: 'most' }, 'this-month': { code: 'this-month' },
+  'other-kind': { code: 'other-kind', kind: 'stegosaurus' }, night: { code: 'night' }, 'needs-roam': { code: 'needs-roam' },
+  'needs-hunt': { code: 'needs-hunt' }, 'not-coast': { code: 'not-coast' }, locked: { code: 'locked' }, none: { code: 'none' },
+  'not-asked': { code: 'not-asked' }, 'not-high': { code: 'not-high' }, 'not-allowed': { code: 'not-allowed' },
+}
+
+describe('a refusal', () => {
+  it('says why in words wherever a press on the screen can meet it, and the rest are listed with why none can', () => {
+    const silent = Object.values(EVERY_REFUSAL).filter((r) => REFUSAL(r) === null).map((r) => r.code)
+    expect(silent.sort()).toEqual(Object.keys(UNREACHED).sort())
+    for (const r of Object.values(EVERY_REFUSAL)) if (UNREACHED[r.code]) expect(REFUSAL(r)).toBeNull()
+  })
+
+  it("says the Ice Age's part past the month's three apart from a runway already built (the third cold player's fourth part)", () => {
+    expect(REFUSAL({ code: 'this-month' }, { do: 'stake' })).toBe('NEXT MONTH')
+    expect(REFUSAL({ code: 'most' }, { do: 'runway' })).not.toBe(REFUSAL({ code: 'this-month' }, { do: 'stake' }))
+    expect(REFUSAL({ code: 'most' }, { do: 'build', zone: 3, what: 'station' })).toBe('TWO AT MOST')
+    expect(REFUSAL({ code: 'most' }, { do: 'build', zone: 3, what: 'armoury' })).toBe('ONE A ZONE')
+  })
+
+  it('is made of judged words', () => {
+    const judged = new Set([...WORDS_JUDGED, ...ISLAND_WORDS_JUDGED])
+    const said = Object.values(EVERY_REFUSAL).flatMap((r) => [REFUSAL(r), REFUSAL(r, { do: 'plant', zone: 1 })]).filter((t): t is string => t !== null)
+    expect([...new Set(said.flatMap(islandTokens))].filter((w) => !judged.has(w))).toEqual([])
   })
 })
 

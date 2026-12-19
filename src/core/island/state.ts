@@ -267,6 +267,11 @@ export type IslandRefusal =
   | { readonly code: 'same' }
   /** It stands already (the runway too), or the zone has the most it can hold (two stations, two fields). */
   | { readonly code: 'most' }
+  /**
+   * Rule 14: this month's parts of the Ice Age's ground are staked (ISLAND_ICE.partsAMonth); the next comes next month
+   * (the island lane's round five: it was 'most', which also means a runway already built, so the screen could not say why).
+   */
+  | { readonly code: 'this-month' }
   /** The zone's herd (or pack) is another kind, `kind` the one living there: one herd and one pack a zone (rule 4; core seventeen: the screen can name it). */
   | { readonly code: 'other-kind'; readonly kind: SpeciesId }
   /** The day is cut and its night is ahead: nothing is bought or set until the morning (core seventeen; it was 'not-allowed'). */

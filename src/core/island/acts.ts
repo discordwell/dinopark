@@ -41,7 +41,7 @@ export function priceOfAct(island: Island, a: IslandAct): Priced {
   if (island.cut && island.morning === null) return why('night')
   if (a.do === 'runway') return island.runway ? why('most') : price(BUILD.runway.priceM)
   // Rule 14: a part staked on the marked zone, at most ISLAND_ICE.partsAMonth a month (the marking is the first part).
-  if (a.do === 'stake') return island.ice.asked === null || island.ice.zone === null ? why('not-asked') : island.ice.stakedThisMonth >= ISLAND_ICE.partsAMonth || island.ice.parts >= ISLAND_ICE.parts ? why('most') : price(ISLAND_ICE.stakeM)
+  if (a.do === 'stake') return island.ice.asked === null || island.ice.zone === null ? why('not-asked') : island.ice.parts >= ISLAND_ICE.parts ? why('most') : island.ice.stakedThisMonth >= ISLAND_ICE.partsAMonth ? why('this-month') : price(ISLAND_ICE.stakeM)
   const z = island.zones[a.zone]
   if (!z) return no
   if (a.do === 'take') {

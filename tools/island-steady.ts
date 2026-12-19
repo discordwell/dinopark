@@ -144,7 +144,7 @@ export async function steady(page: Page, url: (file: string) => string, fail: (s
           // Off the bar, it is laid out anew.
           await page.mouse.move(at.x, 100)
           await clockOn(0.05)
-          const held = await page.$$eval('.il .bar-bottom button.held, .il .bar-bottom button.gone', (bs) => bs.length)
+          const held = await page.$$eval('.il .bar-bottom button.kept, .il .bar-bottom button.gone', (bs) => bs.length)
           if (held) fail(`With the pointer off the bar ${held} buttons still stand pinned or empty: the bar is laid out anew when the pointer leaves (islandScreen.ts barEl pointerleave).`)
         }
       }

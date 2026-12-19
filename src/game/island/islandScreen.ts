@@ -203,7 +203,7 @@ const CSS = `
 .il .bar-bottom button.on{background:var(--gold)}
 .il .bar-bottom .build button.lit,.il .bar-bottom .lots button.lit{box-shadow:0 0 0 3px var(--gold),0 3px 0 #12384980}
 .il .bar-bottom button.gone{visibility:hidden}
-.il .bar-bottom button.held{overflow:hidden;justify-content:flex-start}
+.il .bar-bottom button.kept{overflow:hidden;justify-content:flex-start}
 .il .zgs.moving .set,.il .zgs.moving .keep{visibility:hidden}
 .il .bar-bottom .build button{position:relative}
 .il .bar-bottom .build button.bare{padding-right:8px;gap:4px}
@@ -504,10 +504,11 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
 
   /** One click through the rules; the screen answers it at once from what came back (a ticket, a coin, the price rising). */
   const click = (c: Exclude<IslandClick, { do: 'endMonth' }>): boolean => {
-    const zone = 'zone' in c ? c.zone : c.do === 'runway' ? board.landing.zone : null
+    // A part of the Ice Age's ground is refused on its marked zone, as every refusal is on the zone it was for.
+    const zone = 'zone' in c ? c.zone : c.do === 'runway' ? board.landing.zone : c.do === 'stake' ? board.ice?.zone ?? null : null
     const out = islandClick(island, c)
     if (!out.ok) {
-      refuse(REFUSAL(out.refusal), zone)
+      refuse(REFUSAL(out.refusal, c), zone)
       return false
     }
     island = out.island
@@ -773,7 +774,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   const barEl = $<HTMLDivElement>('.bar-bottom')
   let overBar = false
   let barWaits = false
-  const classes = (b: Element): string => [...b.classList].filter((c) => c !== 'held').sort().join(' ')
+  const classes = (b: Element): string => [...b.classList].filter((c) => c !== 'kept').sort().join(' ')
   const keyOf = (b: Element): string => [...b.attributes].filter((a) => a.name.startsWith('data-')).map((a) => `${a.name}=${a.value}`).join(',')
   /**
    * A row of the bar given its buttons and whether it shows: laid out anew (true), or, under the pointer, changed in place
@@ -803,12 +804,12 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       else if (b.innerHTML !== n.innerHTML || classes(b) !== classes(n)) {
         barWaits = true
         const w = b.getBoundingClientRect().width
-        const held = b.classList.contains('held')
+        const kept = b.classList.contains('kept')
         b.innerHTML = n.innerHTML
         b.className = n.className
         for (const a of n.getAttributeNames()) b.setAttribute(a, n.getAttribute(a)!)
-        if (held || Math.abs(b.getBoundingClientRect().width - w) > 0.5) {
-          b.classList.add('held')
+        if (kept || Math.abs(b.getBoundingClientRect().width - w) > 0.5) {
+          b.classList.add('kept')
           b.style.width = `${w}px`
         }
       }
@@ -1307,9 +1308,10 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const far = zoomed === null
     // The switch and the keep show only where they will stay: not while the view glides to the zone (round five, step 2:
     // stranger local-10's click for Tours, aimed as the switch slid in with the view, bought Hunt).
+    const shows = groupsEl.classList.contains('moving') && glide === null
     groupsEl.classList.toggle('moving', glide !== null)
     const key = `${polyKey}:${selected}:${p ? p.setting : ''}:${kp ? hoverKeep : ''}:${version}:${morningLeft > 0}`
-    if (key === groupsKey) return
+    if (key === groupsKey && !shows) return
     groupsKey = key
     const html: string[] = []
     for (const z of board.zones) {
@@ -1330,6 +1332,10 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
         `<div class="more" style="left:${(m.x + 20).toFixed(1)}px;top:${(m.y - 30).toFixed(1)}px;font-size:13px">${esc(iceParts(ice.parts, ice.of))}</div></div>`)
     }
     groupsEl.innerHTML = html.join('')
+    // The switch has just come to stand under a pointer that stayed: what lies under it now is read again, so no tip of
+    // the ground stays over a setting's price (the coordinator, 16:23Z).
+    const under = shows && pointerIn ? document.elementFromPoint(pointerAt.x, pointerAt.y) : null
+    if (under) hoverOn(under, false)
   }
   const drawHover = (): void => {
     drawFocus()
