@@ -9,7 +9,8 @@
 import { FB_SPECIES, ICE_AGE, ROUNDS, STARS } from '../data/frontBack.ts'
 import { KIND, W, buildingsOf, cellOf, cheb, doorOf, draftOf, inParcel, isLane, isPath, isSolid, squareCells, xOf, yOf, type Attack, type FbPark, type ParcelOf, type Security } from './park.ts'
 import { readPark } from './rules.ts'
-import { fieldOf, layRoute, routeTo, stepsFrom } from './ways.ts'
+import { layGates } from './grounds.ts'
+import { stepsFrom } from './ways.ts'
 
 /** The last parcel: the columns the project's round opens beyond the round before. */
 export const ICE_AGE_FROM = ROUNDS[ICE_AGE.round - 1]!.maxX + 1
@@ -55,36 +56,10 @@ export function landsOn(park: FbPark): number | null {
 export function land(park: FbPark, day: number): FbPark {
   const draft = draftOf(park)
   const cells = park.plots.flatMap((p) => squareCells(p.corner, p.side)!)
-  const ground = new Set(cells)
   const id = park.nextId
   for (const c of cells) { draft.kind[c] = KIND.pen; draft.owner[c] = id }
   draft.nextId++
-  const edge: number[] = []
-  for (const c of cells) {
-    const x = xOf(c)
-    for (const n of [c - W, c + 1, c + W, c - 1]) {
-      if (n < 0 || n >= draft.kind.length || Math.abs(xOf(n) - x) > 1 || ground.has(n) || edge.includes(n)) continue
-      if (!inParcel(draft, n) || draft.terrain[n] === 'ridge' || isSolid(draft.kind[n]!)) continue
-      edge.push(n)
-    }
-  }
-  edge.sort((a, b) => a - b)
-  const end = (mode: 'path' | 'lane', avoid: number): number => {
-    const field = fieldOf(draft, mode)
-    const far = (c: number): boolean => avoid < 0 || cheb(c, avoid) > STARS.unspoiltCells
-    let top = -1
-    for (const c of edge) {
-      if (c === avoid || field.dist[c] === Infinity) continue
-      if (top < 0 || (far(c) && !far(top)) || (far(c) === far(top) && field.dist[c]! < field.dist[top]! - 1e-9)) top = c
-    }
-    if (top < 0) return -1
-    const route = routeTo(draft, mode, field, top)!
-    layRoute(draft, mode, field, route.cells)
-    draft.cashM -= route.priceM
-    return top
-  }
-  const front = end('path', -1)
-  const back = end('lane', front)
+  const { front, back } = layGates(draft, cells)
   draft.herd = { id, day, cells, front, back }
   return draft
 }

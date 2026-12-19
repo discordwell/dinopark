@@ -265,21 +265,25 @@ function roundsAt(level: BreachLevel, b: BreachState, cell: SiteCell): number {
     .reduce((sum, a) => sum + a.rounds, 0)
 }
 
-/** The tour's next goal: the first relay still off, in tour order; then the strongpoint. */
-function tourGoal(level: BreachLevel, b: BreachState): Goal {
+/**
+ * The tour's next goal: the first relay still off, in tour order; then the strongpoint. `stranded` (a dry rifle
+ * and no rack left to fill it) passes over a job a pack guards for one nobody does, while the door's slack allows
+ * (05 rule 7: K of M). Found in round fifteen: with the rounds counted to the raptors, wander seed 3's follower
+ * missed its way dry and backed off the guard of its first job and stepped on again for 220 minutes.
+ */
+function tourGoal(level: BreachLevel, b: BreachState, stranded: boolean): Goal {
   // R90: the way out is open once the relays it needs are on.
   const strongpoint = { at: cellCentreWorld(level.strongpoint, level.cellWorldMetres), why: 'strongpoint', cell: level.strongpoint } as const
   if (doorOpen(level, b.relaysOn)) return strongpoint
   const needed = doorRelaysOf(level)
-  for (const w of level.tour.waypoints) {
-    if (!('relay' in w) || b.relaysOn[w.relay] || !needed.includes(w.relay)) continue
-    const relay = level.relays.find((r) => r.id === w.relay)
-    if (relay) return { at: relay.box, why: 'relay', cell: relay.cell }
-  }
-  // Relays the way out needs that the tour does not list, if any.
-  const off = level.relays.find((r) => !b.relaysOn[r.id] && needed.includes(r.id))
-  if (off) return { at: off.box, why: 'relay', cell: off.cell }
-  return strongpoint
+  const toursOrder = level.tour.waypoints.flatMap((w) => ('relay' in w ? [w.relay] : []))
+  // Relays the way out needs that the tour does not list come last.
+  const off = [...toursOrder, ...level.relays.map((r) => r.id).filter((id) => !toursOrder.includes(id))]
+    .filter((id) => !b.relaysOn[id] && needed.includes(id))
+    .flatMap((id) => level.relays.filter((r) => r.id === id))
+  const guarded = (cell: SiteCell): boolean => b.actors.some((a) => a.mode === 'feeding' && a.rounds > 0 && !small(a) && guardsJob(level, a, cell))
+  const relay = (stranded ? off.find((r) => !guarded(r.cell)) : undefined) ?? off[0]
+  return relay ? { at: relay.box, why: 'relay', cell: relay.cell } : strongpoint
 }
 
 /** Fodder coming at you within the rifle's reach (r81). */
@@ -383,29 +387,30 @@ function contain(act: BreachAct, p: Profile): FirstPersonInput {
   const pen = act.park.pens.find((x) => x.id === level.headline.pen)
   const cells = new Set(pen ? penCells(pen) : [])
   const away = distance(b.player.at, gate.at)
+  const strongpoint: Goal = { at: cellCentreWorld(level.strongpoint, level.cellWorldMetres), why: 'strongpoint', cell: level.strongpoint }
   // r92: with nobody left to take the headline's blow, back to the strongpoint to choose again (found
   // in round five: thrill-seeker seed 59 lost its last member on the contain walk and was taken by the
   // gate on every reload for 200 minutes).
-  if (b.withYou.length === 0 && b.headline.lure === null) {
-    return walkTo(level, b, { at: cellCentreWorld(level.strongpoint, level.cellWorldMetres), why: 'strongpoint', cell: level.strongpoint }, true, p)
+  if (b.withYou.length === 0 && b.headline.lure === null) return walkTo(level, b, strongpoint, true, p)
+  const lured = b.activeFlares.some((f) => {
+    const cell = cellOfWorld(f.at, level.cellWorldMetres)
+    return cell !== null && cells.has(cell)
+  })
+  // With no flare in hand and none burning in the pen, the flare first: going to the gate empty-handed turned it back
+  // from every step toward a locker (found in round fifteen: wander seed 1's thrill-seeker had its hold broken and
+  // stood at the gate for 200 minutes). A flare is in a lit station's locker or the strongpoint's, the first time you
+  // come in (R17); a dark one has none (round five: thrill-seeker seed 59 went for a flare to the dark station by the
+  // gate, came out empty-handed and was taken on the contain walk for 200 minutes). With none left, back to choose.
+  if (!lured && b.flares === 0) {
+    const station = nearestRefuge(level, b, flareSources(level, b), p, false)
+    return walkTo(level, b, station ?? strongpoint, station === null, p)
   }
   if (away > PLAYER.useRangeMetres * BOT.useRangeShare) {
     // Round the pen, not across it where the headline waits, and run the last cells (r93: it strikes within 3).
     const sprint = away <= (HOLDS.containStrikeCells + 1) * level.cellWorldMetres
     return walkTo(level, b, gate, sprint, p, [...cells].filter((c) => c !== gateCell))
   }
-  const lured = b.activeFlares.some((f) => {
-    const cell = cellOfWorld(f.at, level.cellWorldMetres)
-    return cell !== null && cells.has(cell)
-  })
   if (!lured) {
-    if (b.flares === 0) {
-      // A flare is in a lit station's locker or the strongpoint's, the first time you come in (R17);
-      // a dark one has none (found in round five: thrill-seeker seed 59 went for a flare to the dark
-      // station by the gate, came out empty-handed and was taken on the contain walk for 200 minutes).
-      const station = nearestRefuge(level, b, flareSources(level, b), p, false)
-      return station ? walkTo(level, b, station, false, p) : IDLE_INPUT
-    }
     // Throw into the pen: face its middle.
     const mid = [...cells].map((c) => cellCentreWorld(c, level.cellWorldMetres))
     const centre = mid.length > 0 ? { x: mid.reduce((s, q) => s + q.x, 0) / mid.length, z: mid.reduce((s, q) => s + q.z, 0) / mid.length } : gate.at
@@ -519,7 +524,9 @@ export function nextBreachStep(
   const lit = level.stations.filter((s) => !refugeDark(level, b.relaysOn, s.cell)).map((s) => s.cell)
   // R121: rounds only where a rack is still full (the strongpoint keeps none).
   const lockers = lit.filter((c) => rackAt(level, b, c) > 0)
-  const goal = b.phase === 'contain' ? null : seen !== null ? screenGoal(seen.goal) : tourGoal(level, b)
+  // A dry rifle and no rack left to fill it: nothing it backs off from will be fought later.
+  const stranded = b.rounds === 0 && lockers.length === 0
+  const goal = b.phase === 'contain' ? null : seen !== null ? screenGoal(seen.goal) : tourGoal(level, b, stranded)
   // R59: a player who sneaks walks round the hunters' feeding grounds (keeping the tunnels open to it).
   const sneaking = b.reloads >= p.sneaksAfterDeaths
   const here = cellOfWorld(b.player.at, level.cellWorldMetres)
@@ -609,7 +616,9 @@ export function nextBreachStep(
   // by the shelter's door rose as you stepped toward it and settled as you backed off, for 45 minutes. With the door
   // open, home is the way out of their sight: walk in.
   const home = goal.why === 'strongpoint' && doorOpen(level, b.relaysOn)
-  if (warner && !atRelay && !home) return out(meets ? shoot(act, warner, skill, p) : backOff(level, b, warner.at))
+  // Stranded, it walks on past a warning: backing off only brings it back to the same pack (round fifteen: sprawling's
+  // way past a raptor stalking it from beside the way, and wander seed 3's job guard, each for the whole night).
+  if (warner && !atRelay && !home && !stranded) return out(meets ? shoot(act, warner, skill, p) : backOff(level, b, warner.at))
 
   // R27: a first-timer stops to read the map at every waypoint and after every fight; it holds the
   // map up to do it (R42), and the circle finds it after a few seconds.

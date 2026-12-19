@@ -1120,7 +1120,11 @@ function wayCells(level: BreachLevel, from: Vec2, to: Vec2): SiteCell[] {
  * its gate; a burning flare draws it (r82), which leaves the gate to you. A member who stops it
  * sends it back into its pen.
  */
-function stepContain(t: Tick, h: HeadlineState): HeadlineState {
+function stepContain(t: Tick, stunnedOrNot: HeadlineState): HeadlineState {
+  // 05 rule 3, Addendum 15: a man's shot stunned it on the walk: it lies where it met him until it rises (found in
+  // round fifteen: on a park with no big one the stun never ended, and wander seed 1's contain never came again).
+  if (stunnedOrNot.stunned === true && stunnedOrNot.until !== undefined && (t.input.tick as number) < stunnedOrNot.until) return stunnedOrNot
+  const { until: _risen, stunned: _up, ...h } = stunnedOrNot
   const speed = SPECIES[t.level.headline.species].breach.speedWorld
   const flare = newestFlare(t)
   if (flare) return { ...h, ...walkPoint(t, h.at, flare.at, speed) }

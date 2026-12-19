@@ -151,6 +151,23 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     expect(r.state.dead).toEqual([memberId(0)])
   })
 
+  // Found in round fifteen (wander seed 1, a park with no big one): a man's save on the contain walk sent the headline
+  // 'away', where a park with no big one never stepped it again, so it lay stunned all night and no contain came.
+  it('r93: on the contain walk a man\'s shot stuns the headline where it met him; it rises and comes for the gate again', () => {
+    const base = corridorBreachState(level)
+    const headline: HeadlineState = { ...base.headline, phase: 'contain', at: { x: base.player.at.x + 3, z: base.player.at.z } }
+    const b: BreachState = { ...base, phase: 'contain', headline, hurt: { at: tickOf(0), by: 'headline' } }
+    const r = resolveHits(b, level, [{ by: 'headline', at: headline.at, cause: { kind: 'headline' }, large: true }])
+    expect(r.state.headline).toMatchObject({ phase: 'contain', at: headline.at, stunned: true })
+    const up = tickOf(b.tick + ticks(SAVE.stunSeconds + SAVE.riseSeconds))
+    const input = { tick: tickOf(up - 1), player: b.player, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors: [], attention: [], headline: r.state.headline, activeFlares: [], walkedCells: 0, doorGrace: false, lit: false }
+    expect(stepAnimals(level, input).headline).toMatchObject({ at: headline.at, stunned: true })
+    const risen = stepAnimals(level, { ...input, tick: up }).headline
+    expect(risen.phase).toBe('contain')
+    expect(risen.stunned).toBeUndefined()
+    expect(risen.at).not.toEqual(headline.at)
+  })
+
   it('a large animal a man\'s shot stunned stays down, rises, and is slower after', () => {
     const base = corridorBreachState(level)
     const tri: Actor = { id: actorId(0), kind: 'triceratops', at: corridorPoint(12, 10), facing: 0, mode: 'charge', timer: 1, rounds: -1, pack: null, pen: null, cause: { kind: 'fence', pen: level.headline.pen } }

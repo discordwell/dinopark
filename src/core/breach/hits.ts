@@ -52,7 +52,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     return { state: { ...b, hits: [...b.hits, hit] }, events: [{ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: b.player.at, yaw: b.player.yaw } }] }
   }
   // Hurt, with a man: his scene, and you are well again.
-  const large = landing.large || striker?.pack == null
+  const large = landing.large
   const ground = groundOf(level, b)
   const from = sideOf(b, ground, large)
   const fell = fellAt(level, b, landing.at, large, from)
@@ -134,7 +134,8 @@ function stunned(a: Actor): Actor {
 
 function stunnedHeadline(h: HeadlineState, tick: Hit['tick']): HeadlineState {
   const { goal: _g, hits: _h, framed: _f, toldAt: _t, ...rest } = h
-  return { ...rest, phase: 'away', unseenFor: 0, lure: null, until: tickOf(tick + ticks(SAVE.stunSeconds + SAVE.riseSeconds)), stunned: true, damaged: true }
+  // r93: on the contain walk it stays the contain's, lying stunned where it met him and then back to its gate.
+  return { ...rest, phase: h.phase === 'contain' ? 'contain' : 'away', unseenFor: 0, lure: null, until: tickOf(tick + ticks(SAVE.stunSeconds + SAVE.riseSeconds)), stunned: true, damaged: true }
 }
 
 /** Right of a heading on the ground (Three's camera: yaw 0 looks along -Z, +X on the right). */
