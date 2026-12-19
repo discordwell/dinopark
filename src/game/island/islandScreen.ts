@@ -244,7 +244,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   let moment: { text: string; id: LetterId; left: number } | null = null
   /** The newest pen and how long its name stays up while zoomed out. */
   let newPen: { key: string; left: number } | null = null
-  const effects: { el: HTMLElement; left: number; total: number; rise: boolean }[] = []
+  const effects: { el: HTMLElement; left: number; total: number; rise: boolean; x: number; y: number }[] = []
 
   // The view: the whole island, or one zone; it glides between them. A zone of ours selected is zoomed to, its switch open.
   const aspect = () => innerWidth / innerHeight
@@ -328,10 +328,13 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const e = document.createElement('div')
     e.className = cls
     e.textContent = text
+    // Costs landing on one spot stand in a column, not on each other (round two, frames 00a and 07: three crates' −$1M).
+    const under = effects.filter((f) => Math.abs(f.x - p.x) < 60 && Math.abs(f.y - p.y) < 60).length
+    const y = p.y + under * 20
     e.style.left = `${p.x}px`
-    e.style.top = `${p.y}px`
+    e.style.top = `${y}px`
     fx.append(e)
-    effects.push({ el: e, left: seconds, total: seconds, rise })
+    effects.push({ el: e, left: seconds, total: seconds, rise, x: p.x, y: p.y })
   }
   const refuse = (text: string | null, zone: number | null): void => {
     play('ui.refuse')
@@ -868,7 +871,9 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     tip.classList.toggle('pinned', q !== null)
     if (text !== null) {
       tip.innerText = text
-      const at = pending?.at ?? pointerAt
+      // A setting's tip stands over its button, never over the price it is weighed against (round two, frame 04).
+      const button = p && hoverSet ? groupsEl.querySelector(`[data-set="${hoverSet}"]`)?.getBoundingClientRect() : undefined
+      const at = pending?.at ?? (button ? { x: button.left - 14, y: button.top } : pointerAt)
       tip.style.left = `${at.x}px`
       tip.style.top = `${at.y}px`
     }
