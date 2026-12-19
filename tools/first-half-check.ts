@@ -305,7 +305,10 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   const readCards = async (where: string): Promise<void> => {
     for (;;) {
       // A card said after a chat line waits FB_VIEW.chatBeforeCardSeconds: the page's clock is this check's.
-      if ((await card.count()) === 0 && (await page.evaluate(() => window.__move!.cards())) > 0) await step(page, FB_VIEW.chatBeforeCardSeconds)
+      if ((await card.count()) === 0 && (await page.evaluate(() => window.__move!.cards())) > 0) {
+        await shot(page, 'm-said-first')
+        await step(page, FB_VIEW.chatBeforeCardSeconds)
+      }
       if ((await card.count()) === 0) return
       chatAtCard.push(await page.evaluate(() => `${window.__move!.chat().at(-1) ?? '-'} > ${document.querySelector('.mv .card p')?.textContent?.slice(0, 24)}`))
       await read(page, `the move: ${where}`)
