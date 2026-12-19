@@ -21,7 +21,7 @@ import { parkOpen } from '../../core/frontback/morning.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { glyph, icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { dater, guestsMark, seal, stationery } from '../../assets/looks/brochure/ui/letters.ts'
-import { cream } from '../../assets/looks/brochure/ui/print.ts'
+import { cream, path, svg } from '../../assets/looks/brochure/ui/print.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
@@ -33,8 +33,8 @@ import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
-import { armouryOutOfReachM, sectionsOpening, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towerCard, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SHUT_TICKET, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { armouryOutOfReachM, sectionsOpening, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towerCard, towersOpened, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SHUT_TICKET, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -180,9 +180,12 @@ const CSS = `
 /* The landing's line is longer than the card (the seventeenth play: "other." stood off its right edge): it wraps in two. */
 .fb-letter .says.wrap{width:300px;white-space:normal;font-size:16px;line-height:1.1;top:70px}
 .fb-letter .note{left:27px;top:98px;font:600 13px Arial,sans-serif;color:#45616a;background:${cream};padding-right:4px}
-/* A note longer than the room left of the date (the investors' towers, round nineteen: it ran under the date and off
-   the card) is a slip under the card, left of its button. */
-.fb-letter .note.slip{top:182px;left:20px;width:218px;white-space:normal;line-height:1.25;font-size:12px;padding:4px 7px;border:1px solid #c9b48a;border-radius:4px;box-shadow:1px 2px 0 #03263333}
+/* A note longer than the room left of the date (the investors' towers) is printed on the letter itself, under its
+   number: the sheet is taller (round twenty: the slip under the card read as a sticker beside its button). */
+.fb-letter.tall{height:${FB_VIEW.tallLetterPixels}px}
+.fb-letter.tall>svg.top{height:144px;bottom:auto}
+.fb-letter.tall>svg.foot{top:144px;bottom:0;height:auto}
+.fb-letter .note.long{top:156px;width:300px;white-space:normal;line-height:1.3;font-size:13px;color:#123849;background:none}
 .fb-letter .note.why{display:flex;align-items:center;gap:4px;top:95px;font-size:12px;color:#b3261e}
 .fb-letter .note.why svg{width:24px;height:18px;flex:none}
 .fb-letter .guests{left:27px;top:114px;display:flex;align-items:center;gap:7px;font-weight:800;font-size:30px;font-variant-numeric:tabular-nums}
@@ -334,6 +337,17 @@ function heldName(park: FbPark, held: Held): string {
   return b ? (PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind) : ''
 }
 
+
+/**
+ * Round twenty: a letter whose note is printed on it (the investors' towers) on a taller sheet: art's stationery cut
+ * above its fold, and a plain foot that carries the paper and the fold down. A stand-in until art draws a tall sheet
+ * (asks/art.md, 2026-12-19).
+ */
+const tallSheet = (party: Parameters<typeof stationery>[0]): string => {
+  const h = FB_VIEW.tallLetterPixels - 144
+  return stationery(party).replace('<svg ', '<svg preserveAspectRatio="xMidYMin slice" class="top" ') +
+    svg(352, h, path('#e3bc78', `M0 0H352V${h}H0Z`) + path(cream, `M0 0H352V${h - 22}L334 ${h - 4}H0Z`) + path('#f6dda7', `M334 ${h - 4}V${h - 22}H352Z`), 'foot')
+}
 export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: HTMLElement }, on: FbHandlers): FbScreen {
   const { overlay } = host
   const unmount = mountOverlay(overlay)
@@ -594,6 +608,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         advisor.react(RED_LINE, FB_VIEW.reactSeconds)
       }
       const gain = shownGain(park, pr)
+      // Round twenty: the spot that lets a platform become a tower is said while it is held (the investors' note says
+      // what makes one; this is where a player holding a pen finds it).
+      const opens = towersOpened(park, pr)[0]
+      if (opens !== undefined) advisor.react(TOWER_OPENS(opens === park.nextId ? null : penById(park, opens)?.name ?? null), FB_VIEW.reactSeconds)
       if (gain.shuts) {
         const where = shutOf(after)?.cells ?? []
         const near = (c: number) => Math.hypot(xOf(c) - xOf(spotCell), yOf(c) - yOf(spotCell))
@@ -694,7 +712,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     letter.el.classList.toggle('act', sections.length > 0)
     const act = sections.map((id) => `<div class="sec">${sectionStamp(id)}<span>${esc(SECTIONS[id].text)}</span></div>`).join('')
     const go = `<button class="go" data-action="${p.kind === 'verdict' ? 'verdict' : 'close'}">${esc(BUTTON.letter)} &#9656;</button>`
-    letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>${p.kind === 'letter' && LETTER_NOTE[party] ? `<div class="note${LETTER_NOTE[party]!.length > FB_VIEW.letterNoteChars ? ' slip' : ''}">${esc(LETTER_NOTE[party]!)}</div>` : ''}${missing}` +
+    const note = p.kind === 'letter' ? LETTER_NOTE[party] ?? null : null
+    const long = note !== null && note.length > FB_VIEW.letterNoteChars
+    letter.el.classList.toggle('tall', long)
+    letter.set(`${long ? tallSheet(party) : stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>${note ? `<div class="note${long ? ' long' : ''}">${esc(note)}</div>` : ''}${missing}` +
       `<div class="guests">${guestsMark}${guests}</div>${day}${stamp}` +
       // With the Act's sections the button goes under them, where the reading ends (round thirteen's r3-letter: it sat on s.4).
       (act ? `<div class="secs">${act}${go}</div>` : go))

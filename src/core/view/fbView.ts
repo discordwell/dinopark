@@ -3,7 +3,7 @@
  * (src/core/frontback/view.ts) and worded from fbWords.ts. The screen computes no rule; it draws this.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS, STARS, TOWER, type PartyId, type SectionId } from '../data/frontBack.ts'
+import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, ROUNDS, SCENE_SPECIES, SECTIONS, STARS, TOWER, type PartyId, type SectionId, type Tag } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
 import { preview as previewOf, reading, type Preview } from '../frontback/hand.ts'
@@ -12,9 +12,9 @@ import { threatOf } from '../frontback/threat.ts'
 import { H, TURNS, W, buildingById, buildingsOf, cellOf, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
 import { advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
-import { STAR_ROUND, breachesOf, largePens, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
+import { STAR_ROUND, breachesOf, largePens, sceneCount, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
-import { BOWL_MOVE, BUTTON, LETTER, LOST_LINE, NEED_LINE, PART_NAME, TOWER_SEES, animalName, ticketOf } from './fbWords.ts'
+import { BOWL_MOVE, BUTTON, LETTER, LOST_LINE, NEED_LINE, PART_NAME, TOWER_SEES, TOWER_SHORT, animalName, ticketOf } from './fbWords.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
@@ -494,5 +494,32 @@ export function towerCard(park: FbPark, id: number): TowerCard {
   const out = tier === null ? null : act(park, { type: 'tower', id })
   const takes = out !== null && (out.ok || out.refusal.code === 'cash')
   const offer = tier !== null && takes ? { label: tier === 0 ? BUTTON.tower : BUTTON.towerAgain, priceM: TOWER.priceM[tier], affordable: out!.ok } : null
-  return { sees, offer }
+  // Round twenty: a plain platform no tower would take yet says how near it is (stranger R read the investors' note,
+  // clicked platforms and found nothing on their cards).
+  const short = !t && !offer ? towerShort(park, pen) : null
+  return { sees: sees ?? (short ? TOWER_SHORT(short.have, short.tag) : null), offer }
+}
+
+/** The order a platform's nearest mark is chosen in on a tie: the marks a guest names first. */
+const MARK_ORDER: readonly Tag[] = ['grazer', 'hunter', 'large', 'cretaceous', 'jurassic', 'colossal']
+
+/** Round twenty: the mark plain platform `pen` sees most kinds of, and how many; null when it already sees three. */
+export function towerShort(park: FbPark, pen: FbPen): { tag: Tag; have: number } | null {
+  const front = penEnds(pen).front
+  if (front < 0) return null
+  const best = MARK_ORDER.map((tag) => ({ tag, have: sceneCount(park, front, tag) })).reduce((a, b) => (b.have > a.have ? b : a))
+  return best.have >= SCENE_SPECIES ? null : best
+}
+
+/**
+ * Round twenty: the pens whose platform the held click would let become a tower: the rules take the upgrade after
+ * it (but for the money) and did not before. The held pen's own platform counts, by the id it would take.
+ */
+export function towersOpened(park: FbPark, pr: Extract<Preview, { ok: true }>): number[] {
+  if (park.round < TOWER.round) return []
+  const takes = (p: FbPark, id: number): boolean => {
+    const out = act(p, { type: 'tower', id })
+    return out.ok || out.refusal.code === 'cash'
+  }
+  return pr.after.pens.filter((p) => !p.tower && takes(pr.after, p.id) && !(penById(park, p.id) && takes(park, p.id))).map((p) => p.id)
 }

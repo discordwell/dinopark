@@ -723,6 +723,7 @@ export const WORDS_JUDGED: readonly string[] = `
 
   big calm moved needle push threat become kind adding angle better bunch butt characteristic climb diplodicus dinosuars exactly get going hey if it'll nobody overcrowded preem same sense shared sights slightly so stairs those well sale buy new sees tyrannosaur headlines
   shut unguarded
+  another sharing sight placed third own spot
 `.split(/\s+/).filter((w) => w.length > 0)
 
 /**

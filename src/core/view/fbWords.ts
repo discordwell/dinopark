@@ -352,7 +352,9 @@ export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly 
  */
 export const LETTER_NOTE: Readonly<Partial<Record<PartyId, string>>> = {
   // R148: towers open in Series B (TOWER.round); the letter that opens them says what makes one and where it is made.
-  investors: `New: a platform that sees three of a kind can become a themed viewing tower, ${Math.round(SCENE_BONUS * 100)}% more guests. Click the platform.`,
+  // Round twenty: what three of a kind is (stranger R never found one), and where to look: a platform's card says how near
+  // it is (TOWER_SHORT).
+  investors: `New: a platform that sees three kinds of grazer, or three sharing another mark, can become a themed viewing tower, ${Math.round(SCENE_BONUS * 100)}% more guests. Click a platform to see.`,
 }
 
 /** The one line at a day's end, by what the day decided. */
@@ -405,6 +407,14 @@ const namesSaid = (names: readonly string[]): string => (names.length < 2 ? name
 export const TOWER_SEES = (t: { readonly tag: Tag | null; readonly animals: readonly string[]; readonly sharedWith: string | null }): string =>
   t.tag === null ? 'No three of a kind in view now.'
     : `Sees ${namesSaid(t.animals)}: ${t.animals.length === 5 ? 'five' : 'three'} ${SCENE_NAME[t.tag]}.${t.sharedWith ? ` Two are ${t.sharedWith}’s tower’s too, so each draws three quarters.` : ''}`
+
+/** Round twenty: a plain platform's card, how near it is to a tower: what it sees of the mark it sees most of. */
+export const TOWER_SHORT = (have: number, tag: Tag): string =>
+  have >= 2 ? `Sees two ${SCENE_NAME[tag]}. A third kind in sight makes a tower.` : `Three ${SCENE_NAME[tag]} of three kinds in sight make a tower.`
+
+/** Round twenty: the advisor, while a held pen's spot would let a platform become a tower (null: the held pen's own). */
+export const TOWER_OPENS = (name: string | null): string =>
+  `Placed here, ${name === null ? 'its own' : `${name}’s`} platform could become a themed tower.`
 
 /** A certified station's word on its card, before the heavy weapons it holds (s.11). */
 export const ARMOURY_WORD = 'armoury'

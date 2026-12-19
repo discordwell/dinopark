@@ -32,7 +32,7 @@ import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { CUT_AFTER_ROUND, flowAct, flowReplay, type Flow, type Step } from '../src/core/view/fbFlow.ts'
 import { stakeClick } from '../src/core/frontback/players.ts'
-import { BY_DAY, ICE_AGE_LETTER, LACK_FIRST, LANES_LAID, LAST_CARD, LETTER, MORNING_LINE, OPEN_STRIP, STAMP, nearMissNeeds } from '../src/core/view/fbWords.ts'
+import { BY_DAY, ICE_AGE_LETTER, LACK_FIRST, LANES_LAID, LAST_CARD, LETTER, LETTER_NOTE, MORNING_LINE, OPEN_STRIP, STAMP, nearMissNeeds } from '../src/core/view/fbWords.ts'
 import type { Seed } from '../src/contract/ids.ts'
 import { nightOf, nightReportOf } from '../src/core/frontback/night.ts'
 import { advice } from '../src/core/frontback/players.ts'
@@ -434,6 +434,17 @@ await driveBuild(3600, async (page, url) => {
         }
         // Round twelve's frames: the day's line stood over the next party's letter, as if it were theirs.
         if (p === 'letter') check(!/Day \d+:/.test(text), `${of}: the letter opens without the last day's line`)
+        if (p === 'letter' && LETTER_NOTE[ROUNDS[round]!.partyId]) {
+          // Round twenty: the investors' tower note is printed on the letter, inside its sheet and clear of its number
+          // (it was a slip under the card, beside its button, and read as a sticker).
+          const inside = await page.evaluate(() => {
+            const sheet = document.querySelector('.fb-letter')?.getBoundingClientRect(), n = document.querySelector('.fb-letter .note')?.getBoundingClientRect()
+            const g = document.querySelector('.fb-letter .guests')?.getBoundingClientRect()
+            return sheet && n && g ? n.left >= sheet.left && n.right <= sheet.right && n.bottom <= sheet.bottom && n.top >= g.bottom - 1 : null
+          })
+          check(inside === true, `${of}: the letter's note is printed on the sheet, under its number`)
+          check(text.includes(LETTER_NOTE[ROUNDS[round]!.partyId]!), `${of}: the letter carries its note`)
+        }
         await shot(page, `${of}-${late ? 'late' : early ? 'early-met' : p}`)
         if (p === 'verdict') {
           // The day's line goes after its seconds, by the same clock the page's frames run (round twelve: the
@@ -528,9 +539,11 @@ await driveBuild(3600, async (page, url) => {
             await step(page, FB_VIEW.glideSeconds + 0.2)
             let seen: { guests: number; shuts: string | null } | null = null
             let want: { guests: number; shuts: string | null } | null = null
-            for (const s of shutting.slice(0, 40)) {
-              const at = await page.evaluate((x) => window.__fb!.screenAt(x), cellOf(xOf(s.c) + 1, yOf(s.c) + 1))
-              if (!at || at.x < 260 || at.y < 80 || at.x > (page.viewportSize()?.width ?? 960) - 260) continue
+            // Only the spots on screen clear of the panels are tried (the seed with no number had none in the first 40).
+            const ats = await page.evaluate((cells) => cells.map((x) => window.__fb!.screenAt(x)), shutting.map((s) => cellOf(xOf(s.c) + 1, yOf(s.c) + 1)))
+            const inView = shutting.map((s, i) => ({ ...s, at: ats[i] })).filter((s) => s.at && s.at.x >= 260 && s.at.y >= 80 && s.at.x <= (page.viewportSize()?.width ?? 960) - 260 && s.at.y <= (page.viewportSize()?.height ?? 700) - 90)
+            for (const s of inView.slice(0, 40)) {
+              const at = s.at!
               for (let i = 0; i < 4 && (await page.evaluate(() => window.__fb!.hand().turn)) !== s.t; i++) { await page.keyboard.press('r'); await step(page, 0) }
               await page.mouse.move(at.x, at.y)
               const h = await ghostShown(page)
@@ -539,7 +552,8 @@ await driveBuild(3600, async (page, url) => {
               want = s.want
               break
             }
-            check(seen !== null && seen.shuts === want!.shuts && seen.guests === want!.guests, `r${round}: a ghost that would shut the park shows the net change and the shut (${JSON.stringify(seen)}, want ${JSON.stringify(want)})`)
+            if (inView.length === 0) log(`  r${round}: none of the ${shutting.length} spots that would shut the park is in view; the shut ghost is not checked`)
+            else check(seen !== null && seen.shuts === want!.shuts && seen.guests === want!.guests, `r${round}: a ghost that would shut the park shows the net change and the shut (${JSON.stringify(seen)}, want ${JSON.stringify(want)}, ${inView.length} of ${shutting.length} in view)`)
             if (seen) await shot(page, `r${round}-shut-ghost`)
             await page.keyboard.press('Escape')
             await step(page, 0)

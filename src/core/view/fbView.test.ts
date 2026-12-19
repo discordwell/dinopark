@@ -2,15 +2,15 @@ import { ARMOURY_WHERE, NEED_LINE } from './fbWords.ts'
 import { describe, expect, it } from 'vitest'
 import { DAY, FB_SPECIES, ICE_AGE, LAND, ROUNDS, SECTIONS, TOWER } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
-import { H, KIND, TURNS, W, maxXOf, newFbPark, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
+import { H, KIND, TURNS, W, maxXOf, newFbPark, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
 import { breachesOf, readPark, uncoveredPath } from '../frontback/rules.ts'
-import { BOWL_MOVE, LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE, SHUT_TICKET } from './fbWords.ts'
+import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE, SHUT_TICKET } from './fbWords.ts'
 import { playFollower } from '../testing/fbPlay.ts'
 import { advice } from '../frontback/players.ts'
 import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, armouryOutOfReachM, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, viewsSpoiled } from './fbView.ts'
+import { FB_IDLE, armouryOutOfReachM, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, viewsSpoiled } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -123,9 +123,31 @@ describe('the letter that opens the towers', () => {
     const party = ROUNDS[TOWER.round]!.partyId
     const note = (LETTER_NOTE[party] ?? '').toLowerCase()
     expect(note).toContain('themed viewing tower')
-    expect(note).toMatch(/three of a kind/)
-    expect(note).toMatch(/click the platform/)
+    // Round twenty: what three of a kind is, and where to look.
+    expect(note).toMatch(/three kinds of grazer/)
+    expect(note).toMatch(/click a platform/)
     for (const [id, l] of Object.entries(LETTER)) if (id !== party) expect(`${l.says} ${LETTER_NOTE[id as keyof typeof LETTER] ?? ''}`.toLowerCase()).not.toContain('tower')
+  })
+  // Round twenty, stranger R: he read the note, clicked platforms, and their cards said nothing of a tower; he never
+  // found one. A plain platform's card says how near it is, and a held pen's spot that opens one is named.
+  it("leads a player who reads it to a tower: the platform's card says how near, the held spot says it opens one", () => {
+    let opened = 0
+    for (let seed = 1; seed <= 20 && opened === 0; seed++) {
+      const park = playGame(seed, 'follower', undefined, { stopAtRound: TOWER.round }).park
+      for (const p of park.pens) if (!towerCard(park, p.id).offer && !p.tower) expect(towerCard(park, p.id).sees ?? '').toMatch(/tower\.$/)
+      for (const species of Object.keys(FB_SPECIES) as (keyof typeof FB_SPECIES)[]) {
+        if (FB_SPECIES[species].round > park.round || opened) continue
+        for (let corner = 0; corner < W * H && !opened; corner++) {
+          const pr = preview(park, { type: 'pen', species, fence: fenceShown(park, species), corner, turn: TURNS[0]! })
+          if (!pr.ok) continue
+          const opens = towersOpened(park, pr)
+          for (const id of opens) expect(towerCard(pr.after, id).offer?.label).toBe(BUTTON.tower)
+          if (opens.length) opened++
+          else for (const q of pr.after.pens) if (!q.tower && penById(park, q.id)) expect(!!towerCard(pr.after, q.id).offer).toBe(!!towerCard(park, q.id).offer)
+        }
+      }
+    }
+    expect(opened).toBe(1)
   })
 })
 

@@ -21,11 +21,11 @@ import { iceAge, type Part } from '../frontback/view.ts'
 import { maxXOf } from '../frontback/park.ts'
 import { ARMOURY, ICE_AGE, MOVE } from '../data/frontBack.ts'
 import type { Flow } from './fbFlow.ts'
-import { FB_IDLE, fbFrame, fitsOf, fitsTurned, lostLines, ownerMoment, saleSign, sectionsOpening, shownGain, tileTitle, viewsSpoiled, towerCard, type FbFrame, type Held } from './fbView.ts'
+import { FB_IDLE, fbFrame, fitsOf, fitsTurned, lostLines, ownerMoment, saleSign, sectionsOpening, shownGain, tileTitle, viewsSpoiled, towerCard, towersOpened, type FbFrame, type Held } from './fbView.ts'
 import {
   ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, GUESTS_A_DAY, HERD_NAME, ICE_AGE_LETTER, ICE_AGE_PART, LACK_FIRST, LACK_LABEL,
   LAND_FIRST, LANDED_CARD, LANES_LAID, LAST_CARD, LAST_NIGHT, LETTER, LETTER_NOTE, MEND_BOWL, MEND_NOW, MEND_PATH, MET_LATE, MORNING_LINE, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, PART_NAME, PER_DAY, STAKE_NO_ROOM,
-  SHUT_TICKET, STAMP, THREAT_FIRST, THREAT_NAME, animalName, ticketOf,
+  SHUT_TICKET, STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf,
 } from './fbWords.ts'
 
 /** One string on screen and where it came from (`advisor:LACK_FIRST.bowl`, `letter:says`, `palette:name`...). */
@@ -295,6 +295,8 @@ function handOver(sheet: Sheet, park: FbPark, action: Action): void {
   const gain = shownGain(park, pr)
   sheet.say('hand:guests', `${gain.guests >= 0 ? '+' : ''}${gain.guests}`)
   if (gain.shuts) sheet.say('hand:shut', SHUT_TICKET[gain.shuts])
+  const opens = towersOpened(park, pr)[0]
+  if (opens !== undefined) sheet.say('advisor:TOWER_OPENS', TOWER_OPENS(opens === park.nextId ? null : penById(park, opens)?.name ?? null))
   sheet.draw('hand', 'hand.delta')
   if (pr.laid.path.length) sheet.draw('hand', 'path.pale')
   if (pr.laid.lane.length) sheet.draw('hand', 'lane.brown')
