@@ -1140,6 +1140,10 @@ const bump: Voice = (s) => {
   const ke = envelope(s.ctx)
   strike(ke.gain, t, v.knock.gain, 0.003, v.knock.seconds)
   k.connect(ke).connect(s.out)
+  const b = noise(s, s.t + v.body.at, v.body.seconds)
+  const be = envelope(s.ctx)
+  strike(be.gain, s.t + v.body.at, v.body.gain, 0.003, v.body.seconds)
+  b.connect(filter(s.ctx, 'bandpass', v.body.hz, v.body.q)).connect(be).connect(s.out)
   v.kit.hz.forEach((hz, i) => tick(later(s, v.kit.at + i * 0.035), hz, 0.015, v.kit.gain, 4))
 }
 

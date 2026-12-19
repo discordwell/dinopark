@@ -492,6 +492,11 @@ export const BUMP = {
   knock: { at: 0.03, hz: 130, toHz: 70, seconds: 0.14, gain: 1 },
   kit: { at: 0.05, hz: [2700, 3400], gain: 0.5 },
   /**
+   * Sound eight: the knock (130 Hz) and the scuff left a laptop playing the bump 13 dB under the night's bed (the night
+   * table, laptop -41.3 against -28.3): your shoulder and pack against it, a dull body in the band a laptop plays.
+   */
+  body: { at: 0.03, hz: 380, q: 1.6, seconds: 0.11, gain: 5 },
+  /**
    * Sound eight (gameplay's `blocked`, 217fa19c): against the water, no knock and no scuff: the boot slapping into the
    * shallows (`slap`, a wet band falling from `hz` to `toHz`) and the drops it threw falling back (`drops`: short
    * bubbles, each rising from `hz` by `rise`, scattered over `spread` seconds). Your kit jolts as against a wall.
