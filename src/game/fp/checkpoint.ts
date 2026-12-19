@@ -54,9 +54,20 @@ const smooth = (k: number): number => {
 const turnToward = (a: number, b: number, k: number): number => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k
 
-/** `from` moved toward `to` by `k` (0 to 1): the place along the straight line, the turn the short way round. */
-function between(from: CameraView, to: Pick<CameraView, 'at' | 'yaw' | 'pitch'>, k: number, rest: CameraView = from): CameraView {
-  const at = { x: lerp(from.at.x, to.at.x, k), y: lerp(from.at.y, to.at.y, k), z: lerp(from.at.z, to.at.z, k) }
+/**
+ * `from` moved toward `to` by `k` (0 to 1), round the booth's front: in the booth's frame a curve out to
+ * CHECKPOINT_EYE.standOff metres in front of the nearer end, in line with the end off to the side, so the eye never goes
+ * through the booth (the bulge shrinks with the way, so two eyes in one place stay put); the turn the short way round.
+ * `stoop`: the height changes over the last half (coming down to the counter's crouch), else along the whole way.
+ */
+function around(way: WayView, from: CameraView, to: Pick<CameraView, 'at' | 'yaw' | 'pitch'>, k: number, rest: CameraView, stoop = false): CameraView {
+  if (k >= 1) return { ...rest, at: to.at, yaw: to.yaw, pitch: to.pitch }
+  const [p0, p2] = [inBooth(way, from.at), inBooth(way, to.at)]
+  const reach = Math.min(1, Math.hypot(p2.x - p0.x, p2.z - p0.z) / (2 * CHECKPOINT_EYE.standOff))
+  const p1 = { x: Math.abs(p0.x) > Math.abs(p2.x) ? p0.x : p2.x, z: Math.max(p0.z, p2.z) + CHECKPOINT_EYE.standOff * reach }
+  const u = 1 - k
+  const y = lerp(from.at.y, to.at.y, stoop ? smooth((k - 0.5) * 2) : k)
+  const at = inWorld(way, [u * u * p0.x + 2 * u * k * p1.x + k * k * p2.x, y, u * u * p0.z + 2 * u * k * p1.z + k * k * p2.z])
   return { ...rest, at, yaw: turnToward(from.yaw, to.yaw, k), pitch: lerp(from.pitch, to.pitch, k) }
 }
 
@@ -97,14 +108,8 @@ export function sceneEye(way: WayView, scene: CheckpointView, from: CameraView):
   const walk = Math.max(0, scene.pistolAt - pistolGrip)
   const approach = Math.max(walk, Math.min(CHECKPOINT_EYE.approachSeconds, walk + pistolGrip))
   const c = clipSeconds(scene)
-  const to = counterEye(way, c)
   const k = approach <= 0 ? 1 : smooth(scene.seconds / approach)
-  if (k >= 1) return { ...from, ...to }
-  const [p0, p2] = [inBooth(way, from.at), checkpointEye('takePistol', 0)]
-  const p1 = { x: p0.x, z: Math.max(p0.z, p2[2]) + CHECKPOINT_EYE.standOff }
-  const u = 1 - k
-  const local: [number, number, number] = [u * u * p0.x + 2 * u * k * p1.x + k * k * p2[0], lerp(from.at.y, to.at.y, smooth((k - 0.5) * 2)), u * u * p0.z + 2 * u * k * p1.z + k * k * p2[2]]
-  return { ...from, at: inWorld(way, local), yaw: turnToward(from.yaw, to.yaw, k), pitch: lerp(from.pitch, to.pitch, k) }
+  return around(way, from, counterEye(way, c), k, from, true)
 }
 
 /** The frame with the checkpoint's scene staged, and the booth's items to stand in the world (eye assets placed there). */
@@ -138,7 +143,7 @@ export function createCheckpoint(): (view: FirstPersonView, seconds: number) => 
     if (left === null) return { view, shelf }
     left.ago += seconds
     const k = CHECKPOINT_EYE.returnSeconds <= 0 ? 1 : smooth(left.ago / CHECKPOINT_EYE.returnSeconds)
-    const camera = between(left.eye, view.camera, k, view.camera)
+    const camera = around(way, left.eye, view.camera, k, view.camera)
     if (k >= 1) left = null
     return { view: { ...view, camera }, shelf }
   }
