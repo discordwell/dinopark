@@ -26,6 +26,8 @@ export interface Lead {
   readonly clear: boolean
   /** Something happens where you stand: E's prompt is up, or the door has opened. The chevron has done its work. */
   readonly here: boolean
+  /** Look round twenty-four (R157 (4)): the lit way the eye can see (FirstPersonView.litAhead), world metres. */
+  readonly lit?: readonly { readonly x: number; readonly y: number; readonly z: number }[]
 }
 
 const KIND: Readonly<Record<LeadPlace['kind'], Signal>> = { relay: 'fault', station: 'staffed', goal: 'rescue' }
@@ -48,6 +50,6 @@ export function createLead(metres: number): (view: FirstPersonView) => Lead | nu
     // only when a refused press asked for it.
     const lead = wanted ?? leads.find((l) => l.why !== 'other')
     if (!lead) return null
-    return { x: lead.at.x, z: lead.at.z, kind: KIND[lead.kind], toward: lead.toward, clear: lead.clear, here: lead.here }
+    return { x: lead.at.x, z: lead.at.z, kind: KIND[lead.kind], toward: lead.toward, clear: lead.clear, here: lead.here, ...(view.litAhead ? { lit: view.litAhead } : {}) }
   }
 }

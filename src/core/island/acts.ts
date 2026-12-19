@@ -26,7 +26,10 @@ export function priceOfAct(island: Island, a: IslandAct): Priced {
   const z = island.zones[a.zone]
   if (!z) return no
   if (a.do === 'take') {
-    if (z.land !== 'wild') return no
+    if (z.land === 'ours') return { ok: false, refusal: { code: 'ours' } }
+    // 07 section 21, frame 1: a click on the town says what it costs ("NEED $604M"), however far it is; with the
+    // money it is still not for the day (07 section 4: the town is for after the morning).
+    if (z.land === 'town') return { ok: false, refusal: z.priceM > island.cashM ? { code: 'cash', priceM: z.priceM, cashM: island.cashM } : { code: 'town' } }
     return touchesOurs(island, z) ? price(z.priceM) : { ok: false, refusal: { code: 'not-next-to-ours' } }
   }
   if (a.do === 'ice') return island.ice.asked !== null && island.ice.zone === null && z.land === 'wild' ? price(z.priceM) : no
@@ -118,7 +121,7 @@ export function islandAct(island: Island, a: IslandAct): ActOutcome {
     case 'plant': z!.fields.push({ planted: d.month }); break
     case 'pen': {
       const c = d.crates[a.crate]!
-      z!.pens.push({ species: c.species, heads: c.heads, name: c.name, attention: c.attention + 1, fromZoo: true })
+      z!.pens.push({ species: c.species, heads: c.heads, name: c.name, attention: c.attention + 1, fromZoo: true, ...(c.coat ? { coat: c.coat } : {}) })
       c.heads = 0
       break
     }
@@ -157,6 +160,11 @@ export function islandAct(island: Island, a: IslandAct): ActOutcome {
     at.attention.zone++
     if (a.do === 'herd' || (a.do === 'build' && a.what === 'stable')) at.attention.herd++
     if (a.do === 'pack' || a.do === 'keep') at.attention.pack++
+  }
+  // R158, sim.mjs's reading: an armoury is a unit to a T. rex in a pen, the zone's first, else the island's first.
+  if (a.do === 'build' && a.what === 'armoury' && island.readings.armouryRex === 'sim') {
+    const rex = (z?.pens ?? []).find((pn) => pn.species === 'tyrannosaurus') ?? d.zones.flatMap((o) => (isOurs(o) ? o.pens : [])).find((pn) => pn.species === 'tyrannosaurus')
+    if (rex) rex.attention++
   }
   // Rule 14: the click on the Ice Age's Nth part is the cut.
   if ((a.do === 'stake' || a.do === 'ice') && d.ice.asked !== null && d.ice.parts >= d.ice.n) d.cut = { month: d.month, by: 'part' }

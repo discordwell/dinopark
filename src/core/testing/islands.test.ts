@@ -26,16 +26,16 @@ describe('the twenty islands at the cut', () => {
     const thin = referenceIsland('thin').island, rich = referenceIsland('rich').island, fenced = referenceIsland('fenced').island
     // thin: the least money of the twenty.
     expect(Math.min(...all.map((i) => i.cashM))).toBe(thin.cashM)
-    expect(cutReading(thin).wildRaptors).toBe(7)
+    expect(cutReading(thin).wildRaptors).toBe(11)
     // rich: the most wild raptors of the twenty.
     expect(Math.max(...all.map((i) => cutReading(i).wildRaptors))).toBe(cutReading(rich).wildRaptors)
-    expect(cutReading(rich).wildRaptors).toBe(30)
-    // fenced: the raptor pen in a fenced zone, the largest pack in a fenced zone rated 8, six pens held.
+    expect(cutReading(rich).wildRaptors).toBe(29)
+    // fenced: the raptor pen in a fenced zone, the largest pack in a fenced zone rated 7, five pens held.
     const zones = oursOf(fenced)
     const penZone = zones.find((z) => z.pens.some((p) => p.species === 'velociraptor'))!
     expect(penZone.buildings.fence).toBe(true)
     const packZone = [...zones].sort((a, b) => (b.pack?.n ?? 0) - (a.pack?.n ?? 0))[0]!
-    expect([packZone.pack?.n, packZone.buildings.fence, ratingOf(fenced, packZone)]).toEqual([11, true, 8])
-    expect(cutReading(fenced).pens.filter((p) => p.state === 'held').length).toBe(6)
+    expect([packZone.pack?.n, packZone.buildings.fence, ratingOf(fenced, packZone)]).toEqual([11, true, 7])
+    expect(cutReading(fenced).pens.filter((p) => p.state === 'held').length).toBe(5)
   }, 60_000)
 })

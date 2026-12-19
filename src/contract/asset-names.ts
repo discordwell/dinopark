@@ -242,3 +242,11 @@ export function assetSpec(name: AssetName): AssetSpec {
   if (!spec) throw new Error(`unknown asset ${name}`)
   return spec
 }
+
+// Day island sub-kit. Erase even the names from the initial game. It has its
+// own loader and measured footprints under brochure/island, outside ASSETS.
+export type IslandPiece =
+  | 'sea' | 'ground' | 'town' | 'airstrip' | 'runway' | 'plane' | 'control' | 'crate' | 'resort'
+  | 'pen' | 'locked' | 'track' | 'jeep' | 'shed' | 'roam' | 'lodge' | 'fuel'
+  | 'station' | 'fence' | 'moat' | 'guestShelter' | 'guestEscape' | 'armoury' | 'stable'
+  | 'field' | 'restaurant' | 'animal' | 'walker'

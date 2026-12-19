@@ -1,6 +1,6 @@
 # Caldera Reserve · Wish you were here
 
-[Game handoff](#what-the-game-must-supply) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
+[Game handoff](#what-the-game-must-supply) · [Island by day](#the-island) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
 
 [The cut](brochure/pair.png) · [Map](brochure/builder.png) · [Entrance](brochure/builder-near.png) · [Field](brochure/builder-far.png) · [Park](brochure/builder-park.png) · [Gate](brochure/breach-gate.png) · [Hall](brochure/breach-center.png) · [Walk](brochure/breach-path.png)
 
@@ -80,6 +80,117 @@ For the persistent timer use `calendar(elapsedMonths)` at 132 × 108 px beside t
 #### Day cost
 
 At 1280 × 800 and 273 m half-height the [matched five-pen frames](brochure/zoo/final.csv) go from **154,689 triangles in 142 calls** with eight plain platforms to **171,554 in 154** with seven upgraded, both fields on offer and the suburb. The suburb alone adds **23,140 in one call** on this 26 × 16 survey. Both bought with the two crossed boards visible costs **165,494 in 152**. All omit the stock coast. Keep distant wire, joined ways and both stencil passes. These figures apply to the photographed zoo. Recheck the full site when its population is set against the [limits](#measured-limits) of 420,000 triangles and 313 calls.
+
+### The island
+
+[Month 0](brochure/island/arrival-final.png) · [Twelve zones](brochure/island/settled-final.png) · [Compare the prints](../../../look-island.html) · [Review](brochure/island/review.md) · [Kit](../../../src/assets/looks/brochure/island/index.ts) · [Camera and batches](../../../src/lookspage/island/scene.ts) · [Placement](../../../src/lookspage/island/photo.ts) · [Paper](../../../src/lookspage/island/paper.ts) · [Checks](../../../src/assets/looks/brochure/island.test.ts)
+
+This is the leased island by day, following [the owner's sequence](../../owner-notes.md#zoo-then-island-2026-12-19). For the earlier ground proofs and `landForms` see [the earlier site coast](#the-earlier-site-coast). The art branch predates the rules files. I checked the names and layouts against the rules lane's `src/core/island/{state,map,herd,rating}.ts` and `src/core/data/island.ts`. The photographs use a fixed copy of the terrain letters from `islandGround(2)`, landing 33, town 23. Occupants, numbers, sample letter, prices, seals and building positions are staged to exercise the art. Take all game values and conditions from the live state.
+
+**Keep the island closed until the replacement screen opens.** At that point dynamically import `src/assets/looks/brochure/island/index.ts` from the island screen. Call `islandPiece(name, variant)` directly for an `AssetInstance`. The [contract](../../../src/contract/asset-names.ts) adds only the erased type `IslandPiece`. Putting these names in `ASSETS` would list them in the asset viewer. Putting the definitions under the eager `assets/*.ts` glob or exporting them from the usual brochure barrel would load them early. Leave them out of both, along with preload lists, tooltips and current icon tables. Vite makes separate entries for all `look-*.html`. Keep this one unlinked. The older `ground.coast` and the lease and hotel prints in `ui/move.ts` already depict islands. Keep the suburban ground in the zoo and the prints behind their existing move gate.
+
+#### Frame and survey
+
+Use the game's [dimetric rig](../../../src/gfx/rigs/iso.ts), yaw 45°, pitch 30°, builder MSAA, stencil and builder stock with sun [−0.49, 0.55, 0.71]. At 1280 × 800, allow about 72 px at each edge for the top and bottom bars. The suburban zoom steps stop at 273 m. For the wider frame use `isoPictureCamera(bounds, 1.6, 0)` with square bounds about the target extending `H * 1.6 / Math.SQRT2` each way in X and Z. Use H = 1000 m for the map about (1440,720) and 200 m about a chosen zone. This gives 0.4 and 2 CSS px per metre in the picture plane. A logical 360 × 240 m zone projects to 170 × 85 and 849 × 424 px, with the top corner left of centre. The hotel, crate opening and stalls also have detail photos at H = 118. Use `far: H > 500` and cull whole offscreen zones before batching at close range.
+
+Use the 2880 × 1440 m survey from (0,0). For each row-major index `i = 8*y + x` call `zoneCentre(x,y)` for (360x + 180, 240y + 120). All positions below are **local (X,Z) metres** added to that centre, except the sea. Use base pivots, Y = 0.036, +Z front, positive yaw towards +X, yaw zero unless indicated. Preserve the returned root scale. There is no length or tint input. Use static poses except where specified. Options default to false, `zone` and `outfit` to 0, `terrain` to `grass`, `species` to `gallimimus`, `clear` empty and `name` blank.
+
+Tables give **X × Y × Z metres** of visible art, then **width × height pixels** at each zoom. F → C gives differing map and close envelopes. Sizes include baked display scales, foliage, flags and overhangs. Pixel counts round projected vertex spans up, with moving pieces at rest. These are visual bounds only. Pick at grade with `isoGroundAt`, reject outside the survey, then floor X/360 and Z/240. Keep scenery out of picking.
+
+| Piece and options | Metres | Map | Close | Pivot and use |
+|---|---|---|---|---|
+| `sea` | 7200×49.64×7200 | 4073×2037 | 20365×10183 | One at world (1440,−0.04,720). The reef, palm fringe and sandbars are in the same mesh. Keep the recessed sea floor to prevent depth bleed. |
+| `ground` grass | 370×19.81×250 | 172×86 | 856×428 | Zone centre Y 0. Open green grazing, flowers and shade trees |
+| `ground` forest | 370×38.71×250 | 172×88 | 856×438 | Joined crowns for cover |
+| `ground` scrub | 370×14.27×250 | 172×86 | 856×428 | Dry gold, low leaf fans and ochre stone |
+| `ground` beach | 370×26.96×250 | 172×86 | 856×428 | Shell sand and small palm groups |
+| `ground` high | 370×45.99×250 | 172×86 | 856×428 | Cool turf, pale rock caps and conifers |
+| `town` | 482.16×66×215.73 → 483.33×66×215.88 | 170×90 | 850×452 | At (0,0) in the eastern town zone. Keep 325×214 clear. Wharf and skiff extend east. One **Town** target for 24 roofs, square, church and jetty together |
+
+Pass `{terrain, zone: i, clear}` to every ground, including under the town. Ground measurements give a wild example at index 19. The 15 × 10 cells are cut on 24 m intervals. Internal corners vary up to 5 m using world positions shared across both sides. Never stretch the mesh to its visual bounds. Each `clear` entry is [centre X, centre Z, width, depth] in local metres. Collect the footprints of buildings, paths and clearings first, then rebuild just the affected ground when its occupants change. This keeps vegetation out of the paths while leaving the underlying colour continuous.
+
+#### Landing, resort and pens
+
+| Piece and options | Metres | Map | Close | Pivot and placement |
+|---|---|---|---|---|
+| `airstrip` | 254×0.25×34 | 82×41 | 408×204 | Midpoint (0,−78) in `landing` |
+| `runway` | 342×0.25×47 | 111×56 | 551×276 | Replace the strip at the same point on upgrade |
+| `plane` | 60×21×64 | 21×15 | 105×75 | Gear centre (−50,−78), Y 0.08, yaw π/2 as measured |
+| `plane` runway true | 79.2×27.72×84.48 | 28×20 | 139×99 | Larger jet at the same point and yaw |
+| `control` | 32×42×26 | 16×19 | 80×92 | Tower at (116,−23) on both |
+| `crate` with optional name | 25×16.95×18.18 | 13×12 | 61×57 | Base (−75 + 36i,−24) in the first row. Dimensions with Juno on the plate and lid closed |
+| `resort` | 80.49×49×58 | 37×28 | 184×139 | Terrace centre at (−116,40) on landing, (−136,−28) by the small zoo. One tower per resort |
+| `resort` full true | 80.49×49×58.6 | 37×28 | 184×139 | All its beds taken. Two extra gold flags, balcony stripes, parasols and more guests |
+| `pen` 72 m | 74×20.72×82.5 → 72.3×20.72×80.68 | 42×27 | 205×131 | Gallimimus, velociraptor or dilophosaurus |
+| `pen` 96 m | 98×20.72×106.5 → 96.3×20.72×104.68 | 55×33 | 272×161 | Triceratops or stegosaurus |
+| `pen` 120 m | 122×20.72×130.5 → 120.3×20.72×128.68 | 69×39 | 340×192 | Tyrannosaurus or diplodocus |
+
+On landing clear [0,−56,355,106] and [109,−19,50,50]. Keep the crates until the player places them. The +Z face has a blank 17 × 5.8 m plate at (0,5,9.1). Pass the animal's `name` for kit `signName` and `lettering` on it at close range. At map scale keep the names and species heads on the animal bar. Use `closed` at time zero. On a successful drop, place the pen and its animal, move the crate into the pen, play `open` from 0 to 0.6 s and remove it once hidden. The detail print enlarges this one crate 1.5× at Y 1.1 to show the hinge. Leave the others at scale 1.
+
+The resort repeats the white tower, paired roofs and pool from the move letter to help players find beds. Drive `full` from occupancy, using a stable order to allocate filled beds if the count is pooled. Lay out one root per resort and leave the upper part of each silhouette free of the sign.
+
+Pass `{terrain, species}` for the kit pen. Sizes above use forest without a resident. Use the enclosure centre at Y 0.32. For `n = penSide(species)` clear [x,z + 4,n + 3,n + 12]. Its 8 m wire bays (81), closed gate (1801) on +Z and viewing platform (1.46×, yaw π at gate X + 18, Z = n/2 + 5) are included. Zone trees, dry fans, palms or rocks dress the back. The close version reuses the species exhibit with the local soil showing through. Add `animal` separately at (x,z + 0.16n), Y 0.36, yaw −1, pose `idle`. For the three-pen walk use gallimimus (−54,5), velociraptor (34,5), triceratops (124,−7). A single small pen fits at (−138,60) by Tours or Hunt, or (119,60) by Roam.
+
+#### Settings and facilities on the ground
+
+Use `zone.use.setting` in the order `locked`, `tours`, `roam`, `hunt`. Use the matching built pieces below. The pin carries the same symbol as the switch because a jeep projects to only eleven pixels. Keep `track` when the rules retain `use.track` through a change. Move the jeeps only on Tours. Drive the pen population, fields, number of resorts and stations and other buildings from the zone state. The coordinates are example layouts, with one group per photograph. Repack for the actual occupants and clear the corresponding ground. Avoid placing a new building across the fixed routes.
+
+| Piece and options | Metres | Map | Close | Pivot and example |
+|---|---|---|---|---|
+| `locked` | 307×0×156 | 91×46 | 454×227 | Zone origin. Straight walks by the pens, no loose marks |
+| `track` | 256×0×175 | 93×51 | 465×251 | Zone origin. Tours loop, clear [0,0,300,165] |
+| `shed` | 47×26.5×29 | 22×16 | 108×80 | Tours garage at (−136,−28) |
+| `jeep` | 16×13.3×24.5 | 11×9 | 52×44 | Wheelbase on `tourRoute` |
+| `roam` | 311.27×0×148.79 | 96×44 | 476×220 | Zone origin. Branching cream footpaths |
+| `walker` outfit 0–11 | 4.61×11.71×2.74 → 2.96×7.53×1.76 | 2×5 | 6×15 | Feet on `walkRoute`. Kit guest cuts, example outfit 0 |
+| `lodge` | 34.8×54.75×29 | 18×23 | 90×115 | Hunt lookout at (−102,−26) |
+| `fuel` | 27×16×23 | 15×11 | 71×53 | Striped tanks beside it at (−58,−30) |
+| `station` | 36.99×27.03×27.65 | 17×17 | 85×84 | (−114,−45), kit `station.security` 0, staffed, 5.4× |
+| `armoury` | 36.99×26.46×27.65 | 18×18 | 89×86 | (−35,−45), same kit piece 24, staffed, 5.4× |
+| `fence` | 320×10.75×4 | 92×50 | 459×248 | Span midpoint (0,105), along X with gold posts |
+| `moat` | 320×0.28×22 | 97×49 | 484×242 | Span midpoint (0,82), inside fence. For a short edge turn both π/2 and multiply local X scale by 200/320 |
+| `guestShelter` | 44×26×44.5 | 18×15 | 86×72 | Blue dome at (47,−45) |
+| `guestEscape` | 50.19×26.3×59 | 30×20 | 146×98 | Inland stand with jeep at (−115,30) |
+| `guestEscape` boat true | 50.19×26×59 | 30×20 | 146×98 | Coastal stand with sailboat. Turn +Z outwards, e.g. (150,−45) yaw π/2 on east shore |
+| `field` | 85×3×57 | 41×21 | 201×101 | Planted rows centred at (0,24) |
+| `field` grown true | 85×7×57 | 41×21 | 201×104 | Switch in place at `fieldRipe`, two months after planting. Second plot at (98,24) |
+| `stable` | 66×27×49.82 | 29×19 | 144×94 | Barn centre (−94,45). Three stalls, hay and saddled kit triceratops included at barn offset (2,28) |
+| `restaurant` | 50×41×44.1 | 25×22 | 124×109 | Centre (77,68), gold cutlery over a dining terrace |
+
+Both routes export local [X,Z] waypoints. Interpolate in order at Y 0.4, yaw `atan2(dx,dz)`. Loop on the tyre tracks. Turn walkers back at each end and pose `walk` with different phases. Both kinds of path are horizontal at local Y 0.026. If laying the footpath across a retained track, lift the path root to Y 0.12 at the crossing to keep the two inks apart.
+
+#### Moving animals
+
+Use `islandPiece('animal', {species, far})`. The pivot is between the feet at grade, facing +Z. At range a shaped body and two moving sets of feet keep the distinct necks, tails and frills. Close up these are the kit's full rigs at the `penDisplay` scale, with `animal.apex` for tyrannosaurus. Supply trajectories and phases in seconds for `idle` or `walk` (one-second far cycle). Place loose marks at Y 0.1. Break the columns every six, stagger the next row, vary heading and use about 23–28 m between runners and 42–50 m between large animals. The sign carries the exact count even when crowns or other animals overlap.
+
+| Species | Metres F → C | Map | Close | Map cue |
+|---|---|---|---|---|
+| `gallimimus` | 5.2×12×20.5 → 6.07×17.92×27.94 | 7×5 | 38×36 | Gold runner |
+| `velociraptor` | 5.2×8×20.5 → 7.19×14.27×27.41 | 7×5 | 45×32 | Cobalt pack |
+| `triceratops` | 12×12.2×21.4 → 12.59×19.21×40.89 | 8×6 | 67×40 | Turquoise frill |
+| `tyrannosaurus` | 9.01×10.4×20.5 → 12.12×25.24×53.89 | 7×5 | 81×62 | Broad ochre runner |
+| `dilophosaurus` | 5.2×8×20.5 → 6.12×14.7×30.21 | 7×5 | 45×34 | Same pack mark as raptors, distinct head on the sign |
+| `stegosaurus` | 9.01×13.2×20.5 → 11.77×21.86×42.49 | 7×7 | 68×50 | Red plates |
+| `diplodocus` | 9.01×17.7×35.5 → 9.12×22.82×55.91 | 12×6 | 85×38 | Long blue neck |
+
+#### Signs, switch and hand
+
+All prints are inline SVG with top-left origins in CSS pixels and no physical extent. Set each SVG to block at 100% of its slot, allow visible overflow and label the enclosing button or value. Reproject on every camera or viewport change. Let (cx,cy) be the result of `isoScreenAt(camera,w,h,X,Z)` at the zone centre. Preserve fractional positions so shared edges coincide.
+
+* **Boundary.** Call `zoneEdge(h / (2*H), land, focus)` and centre its returned `{w,h,art}` on (cx,cy). Its slot includes 10 px padding all round, about 190 × 105 or 869 × 444. Paint `wild` synchronised cream dashes, then `ours` solid cream on ink, then focus. `town` has no normal edge. Use `hover` white, `selected` gold, `refused` red with a cross only during a refusal, and `glow` faint white on high land when requested. Leave the layer pointer-transparent. The screen supplies terrain and price on hover, **Ours** or **Town**, and the actual refusal such as **NOT NEXT TO OURS**.
+* **Setting.** Centre `settingPin(k)` at (+55,+7) from the map centre of each owned zone, 21 × 21. Close, use (+275,+35) and 36 × 36, hiding the pin for the open switch. The lock, jeep, walker and target are also the 36 × 36 `settingIcon(k,lit)` prints. Only the current setting is lit.
+* **Counts.** `sign(prey, pack, security?, preview = false)` returns an array of `{x,y,w,h,art}`. Place each at (cx + x,cy + y), size w × h at map scale. Use null for an absent kind. Send `{kind,n,delta,red?}` from herd and pack with signed deltas from `forecast(z,month).prey` and `.hunters`. Use `redOf(z,month)` for the pack. Apply a single same-size arrow per count, or a dash for zero. Red comes first so it survives folding. A cream band precedes a blue one. Six heads per 9 px row leave room for a legible head and put a dozen in two equal rows. Width is at most 70 px. Four rows total, reserving room for each kind, then **+N** for hidden rows. Expose exact totals and forecasts in the accessible label. `headIcon(kind, hungry = false)` uses a 10 × 10 die, enlarged to 36 × 36 beside crate names. To add a species give [heads](../../../src/assets/looks/brochure/island/sign.ts) one profile path, eye X, eye Y and enamel colour under its SpeciesId.
+* **Security.** Leave `security` undefined until the end of the first month with animals in that zone. Use `ratingOf` for the number thereafter. `rating(n,preview = false)` is the same 56 × 14 chip as the sign's last part at (−11,+13). It clamps to 0–10. The dot travels the rail, the middle 3–7 turns mint, both ends stay cream. On preview supply the proposed value and true for a dashed outline. Restore the actual reading on exit. Use the game's `ratingParts` for the hover or click card. Keep the park's separate `threatMeter` unchanged.
+* **Selection.** Four readable prices and monthly payments cannot fit in 170 × 85. Centre and zoom the selected zone to H = 200 as the switch opens so it fits inside its own diamond. Follow the [open example](brochure/island/focus-final.png). Anchor the sign at (cx − 151,cy − 85) and multiply all part offsets and sizes by 1.7. Use a 2 × 2 switch with first top left (cx − 73,cy − 20), 172 × 56 each, pitch 180 × 61, row-major `settings`. Put the one-time price beside each name and the monthly pay below it, including zero. Recompute both, what it builds, the dashed chip and guests in beds on hover. Float an accepted charge separately from monthly income.
+* **Keep.** At the first red head or Hunt, put `keep(value,suggestedKeep(z,month))` at (cx − 235,cy − 29), 156 × 28 in the selected layout. Use null for **off** until set. The gold tag is the suggestion. The left value becomes mint once set. Centre the minus and plus hit areas at (115,14) and (142,14) inside the slot. Use real controls and label the suggestion. Keep the selected group in front. A press on any sign, chip, Keep or setting belongs to its zone. Consume the event before ground handling. Sea or Escape closes the switch.
+* **Build.** `buildIcon(name, boatStand = true)` at 36 × 36 accepts `resort`, `station`, `fence`, `moat`, `guestShelter`, `guestEscape`, `armoury`, `stable`, `field`, `restaurant`, `runway`, `pen` and `track`. Pass the coast boolean explicitly to both escape pieces because the world defaults to jeep and the print to boat. Use at least 142 × 54 per button at 157 px pitch for up to eight across. The screen supplies names, current marginal **+N** and price and pages further choices. A second station may add less than the first. Keep the Hunt permission on each animal's own card.
+
+#### Whole island cost
+
+[Measured frames](brochure/island/final.csv) at 1280 × 800 include the sea, the 48 ground meshes, the town and both stencil passes. Month 0 costs **178,151 triangles in 58 calls**. The twelve-zone frame costs **229,124 in 131**, inside the [420,000 and 313 limits](#measured-limits). It has three zones per setting, three resorts, seven pens, three tracks, their jeeps, walkers, mixed herds, services, a sign and chip per owned zone. The SVG and HTML are separate DOM work. The counts are WebGL `renderer.info.render`, with no new texture maps or lights. This is a measured scene. Recheck denser populations as the screen fills.
+
+Use one `batchCopies` for still pieces and one for movers, each with a `shadowPass([batch.root])`. Give detached world roots identical keys only for identical geometry and visibility, including all variant values, names and ground clearings. Walkers use the kit's special `person.guest` key. Keep the sources. After posing, call the moving batch's `update()` followed by its shadow's `update()`. Rebuild on membership, visibility or geometry changes, including the end of a crate opening. Dispose the shadow, batch and sources on replacement. The separate far bodies, instanced rails, simpler exhibits, single-piece coast and one opaque draw per ground keep the map within budget. For dimensions run `ISLAND_MEASURE=1 pnpm vitest run src/assets/looks/brochure/island.test.ts --silent=false`.
+
 ### The way out and the rifle at the door
 
 [Live proof](../../../look-wayout.html) · [Both prints, review and costs](brochure/wayout/review.md) · [Public helpers](../../../src/assets/looks/brochure/index.ts) · [Tests](../../../src/assets/looks/brochure/wayout.test.ts)
@@ -619,8 +730,8 @@ At radius r use q = max(0, 1 − r²/R²). Multiply min(2.2, P × pulse × q² /
 [In-game review and paired photographs](brochure/ingame/review.md) · [Frame comparison](brochure/ingame/frames.md) · [Placement and clip examples](../../../src/lookspage/ingame/main.ts)
 
 * **Arrival and yard.** Keep the hall against the south edge with +Z out, its red arch on the walk side and the adjacent lab shuttered. Keep the hover names for the far zoom. The hall, lab, service road and windsock already select their day form. Keep `vehicle.helicopter` off the builder, its thumbnails and held plan. This checkout already omits it in `src/core/view/builderView.ts`. On foot keep the separate helicopter on the lit pad at Y 8.01 when the relays are on.
-* **Site.** Keep the two gate aprons and the 22 m approach to [the way in](#the-way-in). Stretch `ground.park` to the survey and run [the island](#the-island) out to sea. The continuous south verge belongs to the walked scene.
-* **Trees.** Set `PLAN_LOOK.treeScale` (pens and walks too) to `[1, 1]` in `src/core/data/planLook.ts`. Do the same for `DRESSING.treeScale` and `palmScale` in `src/core/data/look.ts` for `src/core/view/dressing.ts`. Keep the seeded draws so the next tree stays put. Keep these input scales. Use the sizes and extra stems returned by [landForms](#the-island) on the plan. Leave the understorey separate. At 2.5× a single palm stood over 20 m high.
+* **Site.** Keep the two gate aprons and the 22 m approach to [the way in](#the-way-in). Stretch `ground.park` to the survey and run [the island](#the-earlier-site-coast) out to sea. The continuous south verge belongs to the walked scene.
+* **Trees.** Set `PLAN_LOOK.treeScale` (pens and walks too) to `[1, 1]` in `src/core/data/planLook.ts`. Do the same for `DRESSING.treeScale` and `palmScale` in `src/core/data/look.ts` for `src/core/view/dressing.ts`. Keep the seeded draws so the next tree stays put. Keep these input scales. Use the sizes and extra stems returned by [landForms](#the-earlier-site-coast) on the plan. Leave the understorey separate. At 2.5× a single palm stood over 20 m high.
 * **Truce rules.** [Eye-height review and photographs](brochure/truce/review.md) · [Frame comparison](brochure/truce/frames.md). At `63c3686`, `COMPANION.watchers` omits stegosaurus, triceratops and diplodocus. Let those three **respond** to a companion warning they see. Keep the clock starters a separate decision under R62. In `step.ts`, route the warned flock and gentle giant through shadow movement before fleeing or wandering. Keep the giant's 6 m stamp and its immunity to hunting. Keep noise and scatter separate from companion attention under R72–73. Separate packs sharing a feed around the ring in `spawn.ts`. Lab actors 2/5, 3/6 and 4/7 occupy identical coordinates even after the approach.
 * **First-person view.** In `src/core/view/firstPersonView.ts` face +Z at the player and select `warn` for all eight species throughout warning, including moving stalk and wander, feeding, alert and rest. Leave actual attacks, charge, leap, stagger and death alone. A hunter merely looking up still uses idle. Use continuous elapsed seconds since warning began, including for the companion. Its attention timer reads zero and the companion clock can run backwards. Keep the display up through the stop. Give an unalerted feed a steady broadside heading chosen at the start of feeding, including compys.
 * **Feet.** In the renderer use `poseShadow(instance, seconds, metres, lift)` from the brochure kit for moving warnings. Accumulate signed travel along local +Z in metres per actor from actual displacement. For a stop, freeze metres, ease lift from 1 to 0 over 0.12 s and stay on that sample while seconds continue. This leaves the supporting foot planted even if a collision stops the actor early. Resume from the same metres. For an animal standing throughout, `setPose('warn', seconds)` suffices. Pose before updating the pack. Only the legs differ between these calls.
@@ -756,7 +867,7 @@ Supply the **day** seats to both calls. Append each set once. `walkRadius` alrea
 **Renderer.** Add `prop.flowerbed`, `prop.flags`, `prop.parasol`, `prop.bin`, `prop.ices`, `prop.sign.pip` and `prop.left` to `INSTANCED` in `src/game/render/instanced.ts`. Use the ordinary still stencil. In the live plan, pull out the `flutter` entries before still instancing, batch those separately under one key with `batchCopies`, and call `setPose('flutter', seconds + e.clipTime)` on each source before updating that batch. The cloth swings over two seconds. The poles carry a fixed six-triangle silhouette, so their pass can be built once. In `parkPicture.ts` freeze the builder at its initial flag phases. In `fpScreen.ts` use the breach set, all clips null. Keep the shutter still and submit its built-in strip once. The bent parasol and the half-shut kiosk are built into the night stock.
 
 **Pens and destinations.** Use [the exhibit placement](#inside-the-fence) and keep the gate opening unchanged. Keep whole 8 m bays, +Z out, and the existing electric state. Wire has a deep teal rail and white posts, electric a gold rail and red caps, heavy a continuous cream wall. The low guest rail stays red. The broken bay still has a gap. Colour at the widest step comes from the viewing platform's red stripes, the feed deck's gold canvas, the station's turquoise roof, and runs of red awnings, teal parasols and gold flags. For `station.security` select **12** in builder, console and paper-map placements (including previews). Keep the current map scales and the night duty variants 0–11. The platforms need no new variants.
-### The island
+### The earlier site coast
 
 [Day ground and costs](brochure/day-ground/review.md) · [Proof](../../../look-day-ground.html) · [Earlier fields and headlands](brochure/ground/review.md) · [Fields](../../../src/assets/looks/brochure/fields.ts) · [Placement](../../../src/assets/looks/brochure/land.ts) · [Proof adapter](../../../src/lookspage/ground/placement.ts) · [Checks](../../../src/assets/looks/brochure/land.test.ts) · [Earlier island](brochure/land/review.md)
 
@@ -1030,7 +1141,7 @@ const mask = (north ? 1 : 0) | (east ? 2 : 0) | (south ? 4 : 0) | (west ? 8 : 0)
 const river = getAsset('ground.water', assetSpec('ground.water').size, mask | (seed << 4), look)
 ```
 
-* Water and ridge use same-terrain neighbours. An omitted mask yields separate ponds or outcrops. For example, 10 runs east–west and 6 bends east–south. Higher bits vary the banks or fractures while keeping borders fixed. Keep the full variant in batch keys. Use the [island placement heights](#the-island) and lift bluff-top fixtures by 6 m. The level cutting keeps its paving at grade.
+* Water and ridge use same-terrain neighbours. An omitted mask yields separate ponds or outcrops. For example, 10 runs east–west and 6 bends east–south. Higher bits vary the banks or fractures while keeping borders fixed. Keep the full variant in batch keys. Use the [island placement heights](#the-earlier-site-coast) and lift bluff-top fixtures by 6 m. The level cutting keeps its paving at grade.
 * A nonzero walk mask opens 8 m branches. Add 16 for six dropped night maps. The pavers use world XZ and repeat every 6 m. The older catalogue lifts paths to .021 m and pen floors to .017 m. Use .04 m and .02 m on the plan. The meadow depth bias also supports game walks at grade. For a full tile use scale [width/24, 1, run/24] and yaw π/2 to run east. `ground.service-road` uses [joined arms by day, a local Z strip on foot and variant 16 beneath buildings](#inside-the-fence).
 * `ground.forest` is the floor beneath trees. Use the surviving neighbour mask by day and the existing leaf scatter at night. `plant.areca`, `plant.sea-almond` and `plant.heliconia` start from three seeded variants. Let `landForms` choose the additional day crowns outside pens. `plant.rosette` has four. Rotate and space them independently.
 
@@ -1326,6 +1437,8 @@ The strongpoint row includes the six-lamp maximum measured separately with varia
 The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,200 stencil triangles. One lab, a walking velociraptor, twenty phased compys and five joined river cells (2, 10, 10, 10, 8) also have regression ceilings. The river groups the three masks into three draws and uses 616 triangles in either look. Coast counts use the 30 × 20 gate-10 survey from `land.test.ts`. Variant zero uses the 12 × 8 catalogue island at 24,224 day triangles. Only the day plan and paper submit the coast. The night column is the isolated catalogue mesh. `LOOK_COSTS=1 pnpm vitest run src/assets/looks/brochure/land.test.ts --silent=false` also checks all three ridge profiles with and without cuts (216 triangles and 20 projected), and the tiered trees (68 triangles and 22 projected).
 
 ## Photographs
+
+[The leased island by day](brochure/island/review.md) uses [look-island.html](../../../look-island.html). Choose Pair for a first and final print, Both maps for the whole survey or Live for the moving pieces. Run `node src/lookspage/island/shots.ts test` for a fresh sequential set.
 
 [The island in daylight](brochure/day-ground/review.md) uses [look-day-ground.html](../../../look-day-ground.html). Compare the seven matching cameras, the two seeds, the first pass and the final quarter-size sheet. B flips the print and the arrows step through the views. Run `node src/lookspage/day-ground/shots.ts --publish` for the day photographs and append `pools` for the R102 swatches.
 

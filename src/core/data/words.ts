@@ -707,6 +707,7 @@ export const COINED: readonly Coined[] = [
 export const WORDS_JUDGED: readonly string[] = `
   a after age all an and animal animals apex are areas at back behind beside biology blindfolded blocked board
   came count meets none until
+  help
   boss bring brown build building but by can card cells clear click clone come comes control could counts darts
   close cost day days died dilophosaurus dinosaur dinosaurs diplodocus do doing done door down draws each earn eat electric end
   enough every expect expected fed fence feeds fill for founders from front gallimimus gate gates give giving gold guests
@@ -724,6 +725,19 @@ export const WORDS_JUDGED: readonly string[] = `
   big calm moved needle push threat become kind adding angle better bunch butt characteristic climb diplodicus dinosuars exactly get going hey if it'll nobody overcrowded preem same sense shared sights slightly so stairs those well sale buy new sees tyrannosaur headlines
   shut unguarded
   another sharing sight placed third own spot
+`.split(/\s+/).filter((w) => w.length > 0)
+
+/**
+ * The island's first screen (07's build order step 7, behind the test door only; docs/design/words.md, "The island's
+ * first screen"): the words it shows that WORDS_JUDGED lacks, judged plain. "zone" is the only one a stranger might
+ * not place, and its line says it at the first hover of wild land ("Each square's a zone."); the rest are the owner's
+ * line as he wrote it ("unfortuantely" too), the council's letter, the land's names and the hover's. The island's
+ * words check (src/game/island/islandWords.test.ts, tools/island-screen-check.ts) reads this list with WORDS_JUDGED.
+ */
+export const ISLAND_WORDS_JUDGED: readonly string[] = `
+  have remote space expand megazoo dreams unfortuantely simply isn't draw crowd go upscale means resorts
+  this drop crates square zone far town dirt cheap beds full resort sleeps month months
+  island council grass forest scrub beach high airstrip assistant
 `.split(/\s+/).filter((w) => w.length > 0)
 
 /**

@@ -8,7 +8,7 @@ import {
   type BuildingKind, type FenceKind,
 } from '../data/frontBack.ts'
 import {
-  KIND, cheb, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, penEnds, ringOf, sideOf, squareCells,
+  KIND, cheb, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, penEnds, ringOf, sideOf, squareCells,
   type Draft, type FbBuilding, type FbPark, type FbPen, type FbPlot, type Turn,
 } from './park.ts'
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
@@ -160,6 +160,8 @@ function finish(draft: Draft, priceM: number, laid: Laid): Outcome {
   if (priceM > draft.cashM + 1e-9) return refuse({ code: 'cash', priceM, cashM: draft.cashM })
   draft.cashM -= priceM
   Object.assign(draft, projectOf(draft))
+  // Core round thirteen: the first act that leaves the plot named marks the round it was named in (park.ts landNamed).
+  if (draft.landNamed === null && landNamed(draft)) draft.landNamed = draft.round
   return { ok: true, park: draft, priceM, laid }
 }
 
@@ -392,6 +394,7 @@ function rule(park: FbPark, action: Action): Outcome {
       if (park.round < plot.round) return refuse({ code: 'not-yet', round: plot.round })
       const draft = draftOf(park)
       draft.bought = park.bought + 1
+      draft.landNamed = null
       return finish(draft, plot.priceM, NONE)
     }
     case 'pickUp': {

@@ -59,6 +59,8 @@ export interface LampView {
    * relay toward the station it wakes, that station's own lamp last of those, then the rest outward.
    */
   readonly lead?: number
+  /** Look round twenty-four (R157 (2)): a lamp on the lit way to the lead, burning brighter (NIGHT_PRINT.power.wayLamp). */
+  readonly way?: true
 }
 
 /** Sounds to start this frame. Built from the events of the last advance. */
@@ -419,6 +421,29 @@ export interface FirstPersonView {
    * dead station's cell centre, so the lead turns to the relay that wakes it and the map inks the line between them.
    */
   readonly refused?: { readonly waitingFor: readonly { readonly x: number; readonly y: number }[]; readonly lamp?: string; readonly station?: { readonly x: number; readonly y: number } }
+  /**
+   * Look round twenty-four (R157 (1)): a light over each of the night's jobs, at its lever (world metres): `next` the next
+   * in the night's order (it pulses), `todo` another not yet done (it burns low), `done` pulled (amber, as its socket),
+   * `off` not needed now (the shelter's door is open). Absent with no jobs or inside the opening.
+   */
+  readonly jobLights?: readonly JobLight[]
+  /**
+   * Look round twenty-four (R157 (4), S: the arrow "read as above"): the lit way ahead as the eye can see it: the way's
+   * burning lamps (their heads) and the next job's light, each with nothing walled between it and the eye and the lamps
+   * within the print's far plane. While one stands in the frame the arrow stands down (src/game/scene/marks.ts).
+   */
+  readonly litAhead?: readonly Vec3[]
+  /**
+   * Look round twenty-four (stranger S: mending was silent and nowhere): while you are hurt, where each lit station's
+   * first-aid sign stands over its doorway (world metres); a lit station mends you at once (05 rule 3). Absent when well.
+   */
+  readonly mends?: readonly Vec3[]
+}
+
+/** Look round twenty-four (R157 (1)): one job's light (FirstPersonView.jobLights). */
+export interface JobLight {
+  readonly at: { readonly x: number; readonly z: number }
+  readonly state: 'next' | 'todo' | 'done' | 'off'
 }
 
 /**

@@ -21,6 +21,14 @@
  */
 export const LAWN_SHEEN = { strength: 0.4, grazing: 2.5, from: 3, by: 10 } as const
 
+/**
+ * Look round twenty-four (R157 (2): "the park's own path lamps burn along the route to the next job and are dark
+ * elsewhere"): the path lamps the lead's way passes (gameplay's Lead.lamps) burn at `power` (a walk lamp's is 11), so
+ * their pools reach one to the next; every other path lamp is dark, whatever its relay. Where the way leaves the lit
+ * paths (Lead.marks) a lamp post stands for the night `aside` metres to the right of the way, lit as they are.
+ */
+export const WAY_LAMPS = { power: 16, aside: 1.6 } as const
+
 export const NIGHT_PRINT = {
   /** The frame is drawn this many rows high, its width following the window, and scaled up with hard pixels. The look keeps 180 (320 x 180); the panel's other candidate was 270. */
   rows: 180,
@@ -36,7 +44,7 @@ export const NIGHT_PRINT = {
   /** Where a park lamp's light sits above its base, metres: the walk lantern's diffuser. */
   lampHeight: 6.07,
   /** Lamp powers by what lights. */
-  power: { walkLamp: 11, stationLamp: 6 },
+  power: { walkLamp: 11, stationLamp: 6, wayLamp: WAY_LAMPS.power },
   /** Grime: a surface's grey value is scaled by base + dirt times the look's wall wear, laid every `every` metres. */
   wear: { base: 0.18, dirt: 1.05, every: 4 },
   /** Vertices farther than this many metres snap to 1 / perPixel of a frame pixel. */
@@ -380,8 +388,12 @@ export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as 
  * behind at the bottom), struck across it and pointing out to it, in signal red on a black rim `rim` thick. One slash
  * shows at the tell and one more each `leadSeconds` / `slashes` as the hit nears, and the whole blinks, `hzFrom` times
  * a second at the tell and `hzTo` as it lands.
+ * Look round twenty-four (stranger S: "three red slashes at the bottom of the screen came twice with a raptor at my
+ * back ... and nothing explained them"): drawn as three straight bars they read as a sign ("///"), not as anything an
+ * animal does; each is now a claw's scratch, tapered to a point at both ends and bowed `bow` print pixels, its top
+ * `lean` right of its foot, the outer two `stagger` shorter at each end than the middle one.
  */
-export const STRIKE_MARK = { slashes: 3, length: 15, width: 3, apart: 6, inset: 14, rim: 1, leadSeconds: 1.5, hzFrom: 3, hzTo: 9, red: '#ff1506', onYouMetres: 1.5 } as const
+export const STRIKE_MARK = { slashes: 3, length: 17, width: 3, apart: 6, lean: 5, bow: 0.8, stagger: 3, inset: 14, rim: 1, leadSeconds: 1.5, hzFrom: 3, hzTo: 9, red: '#ff1506', onYouMetres: 1.5 } as const
 
 /**
  * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."; his side: "blood at the
@@ -578,6 +590,38 @@ export const WAY_OUT_BOARD = { nearWidth: 6 } as const
 export const WAY_OUT_SIGN = { plate: [26, 20], height: 34, aside: 12, hz: 1.2 } as const
 
 /**
+ * Look round twenty-four, step 3 (the held hands and rifle cost 14 to 23 ms a frame at the door, each fragment lit through
+ * the kit's 16 lamp slots, look r23's door-parts.ts): a held piece is lit by the `lamps` nearest the eye of the frame's
+ * lamps, the eye's light and the muzzle's flash; the world keeps all sixteen. Measured on the same frames from the two
+ * builds (tools/look/held-pairs.ts, .audit/r24/held4, the door and under a lit lamp of each test park): with 4, no pixel
+ * differs from sixteen; with 3, sprawling's door darkened the hands by up to 58 of 255 (8% of the frame). Undo: 16.
+ */
+export const HELD_LIGHT = { lamps: 4 } as const
+
+/**
+ * Look round twenty-four (R157 (1): "Each job not yet done stands under a light of its own, high enough to be seen over
+ * fences and sheds from anywhere outside; the next one in the night's order is the one that pulses"): over each job's
+ * lever, `height` metres up (on the beacon's 11.2 m mast top, over the fences' 4.7 m, the sheds' 5 m and the trees' 7.5 m), the sign's own job lamp
+ * (art/wayout's bezel and bolt, JOB_LAMP_INK) `pixels` print pixels square at any distance, drawn over the print like the
+ * helicopter's lights and hidden only by what the frame draws in front of its middle, so it shows past the 34 m far
+ * plane. The next job's pulses between `next` of full at `hz`; the others not done burn at `todo`; a pulled job's is
+ * amber at `done`, as its socket; with the shelter's door open the jobs left go dark. What the frame draws within
+ * `farFormMetres` of its far plane does not hide it (look round twenty-four, frames .audit/r24/jl3: from 153 m in compact
+ * the shelter's board, drawn there at its least size, hid the light across five headings; at the door the backdrop hid it).
+ */
+export const JOB_LIGHT = { height: 12, pixels: 12, hz: 1, next: [0.5, 1], todo: 0.38, done: 0.4, farFormMetres: 1.5 } as const
+
+/**
+ * Look round twenty-four (stranger S: "Mending takes 60 to 140 s, silently"; the brief: "a station that mends shows it at
+ * the station"): while you are hurt, each lit station (05 rule 3: hurt mends in a lit station at once) carries over its
+ * doorway, `above` metres over its roof, the first-aid sign: a `white` cross `cross` print pixels across, its arms `arm`
+ * thick, on a `green` plate `pixels` square, drawn as the jobs' lights are (over the print, hidden only by what stands in
+ * front of its middle), pulsing between `value` of full at `hz`. Green and white, as first aid is the world over, so it
+ * is not the danger's red nor the jobs' teal.
+ */
+export const MEND_SIGN = { above: 0.8, pixels: 11, cross: 7, arm: 3, green: '#16a34a', white: '#f4fff6', hz: 0.75, value: [0.6, 1] } as const
+
+/**
  * R119 (2026-12-18, the coordinator's ruling for the owner): through the red beat, and only then, one line of
  * at most six words naming where you wake; the same for the tunnel's catch. The map does not number the
  * stations, so a station is "the station".
@@ -679,6 +723,13 @@ export const TOP_DOWN = {
 export const MAP_FACE = {
   /** R81: metres the map and the hands drop while a warning has knocked the map down (the rules' MapState.knocked) and the key is still held. */
   knockedDrop: 0.3,
+  /**
+   * Look round twenty-four (stranger S, docs/play/breach-s frame 171, "held M, and my hands came up empty, with no map in
+   * them"): seconds into the sheet's `idle` clip at which it is all the way up (fp.map rises over its first half second).
+   * Knocked down, the sheet keeps that pose and drops with the hands; drawn at the clip's start it sank 0.58 m under the
+   * eye, out of the frame, and left the hands' open palm holding nothing.
+   */
+  upClipSeconds: 0.5,
   /** Metres the held map is lifted above the sheet's own pose, so the whole park is in the frame. */
   lift: 0.1,
   pixels: [512, 325],
@@ -876,8 +927,14 @@ export const LEAD_GROWS = { armNear: 7, armFar: 3, nearMetres: 15, farMetres: 16
  * way it aims turns at most `swingDegrees` a second in the world, so it cannot swap sides inside a second as the walk's
  * next point moves (your own turning turns it at once). For the last stretch it goes to over the place at `glide` print
  * pixels a second, still pointing the way, and is the V there. A frame more than `gapSeconds` after the last starts it afresh where it belongs.
+ * Look round twenty-four (R157 (4), stranger S: "I read it as 'above' for the first 2.6 minutes"): with the way lit in
+ * the world, the arrow stands down while a lamp of the lit way or the next job's light (FirstPersonView.litAhead) is
+ * within `litInset` of the frame's edges, in device units; it shows when nothing lit is in view to walk to. false
+ * keeps it up all the time, and false it stays: R157 (4), the owner's, "The arrow stays as it is, second to these."
+ * Tried (tools/look/way-seen.ts, tools/look/step5-frames.ts): it would stand up for 29 to 38% of a walk by the lit way.
+ * True is the trial, for the owner to take or leave.
  */
-export const LEAD_ONE = { x: 0, y: 0.64, squash: 0.7, swingDegrees: 60, glide: 400, gapSeconds: 0.5 } as const
+export const LEAD_ONE = { x: 0, y: 0.64, squash: 0.7, swingDegrees: 60, glide: 400, gapSeconds: 0.5, downWhileLit: false as boolean, litInset: 0.1 } as const
 
 /**
  * Look round twenty-one (gameplay's Lead.kind 'rack'; 05 rule 6, the lead to the nearest rack while the rifle holds four
