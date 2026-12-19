@@ -90,6 +90,7 @@ async function take(page: Page, m: Mirror, zone: number, where: string): Promise
     return false
   }
   m.click({ do: 'take', zone })
+  await glided(page)
   return true
 }
 const crateNames = async (page: Page) => new Set(await page.$$eval('.il .crates button', (bs) => bs.map((b) => (b.textContent ?? '').trim().toLowerCase())))
@@ -129,7 +130,10 @@ async function cratesIn(page: Page, m: Mirror): Promise<void> {
     m.click({ do: 'pen', zone: landing, crate })
   }
   await page.keyboard.press('Escape')
+  await glided(page)
 }
+/** Headless, a glide moves only with the hooks' clock: run it out. */
+const glided = (page: Page) => clockOn(page, ISLAND_LOOK.glideSeconds + 0.05)
 
 /** What the selected zone shows: the sign's heads by kind, its red heads and "+N", the chip, and each setting's price and pay. */
 interface Shown { prey: number; pack: number; red: number; more: number; chip: number | null; keep: string | null; sw: Record<string, { price: string; pay: string; lit: boolean }> }
