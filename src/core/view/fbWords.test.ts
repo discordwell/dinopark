@@ -83,3 +83,17 @@ describe('the words the first half shows', () => {
     expect(said.filter((w) => /\bscenes?\b/i.test(w))).toEqual([])
   })
 })
+
+describe('the words lane’s list, as far as round eighteen took it', () => {
+  it('tickets the lab’s lane in Seed as taken ground, not a lane, before the keepers’ round names lanes (item 12)', () => {
+    const park = newFbPark(1)
+    const lane = park.kind.indexOf(KIND.free)
+    park.kind[lane] = KIND.lane
+    expect(ticketOf({ code: 'occupied', cell: lane }, park)).toBe('TAKEN')
+    expect(ticketOf({ code: 'occupied', cell: lane }, { ...park, round: 1 })).toBe('LANE HERE')
+  })
+  it('lets the investors’ letter say what a clear view is worth, not a word nothing has explained (item 3)', () => {
+    expect(LETTER.investors.says.toLowerCase()).not.toContain('unspoilt')
+    expect(LETTER.investors.says.toLowerCase()).toContain('clear view')
+  })
+})

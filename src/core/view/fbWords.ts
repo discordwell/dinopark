@@ -11,7 +11,7 @@ import { SPECIES } from '../data/species.ts'
 import type { Refusal } from '../frontback/actions.ts'
 import type { DayReport, NearMiss } from '../frontback/day.ts'
 import type { Need } from '../frontback/players.ts'
-import type { Lack } from '../frontback/rules.ts'
+import { STAR_ROUND, type Lack } from '../frontback/rules.ts'
 import type { FbPark, Kind } from '../frontback/park.ts'
 import { KIND } from '../frontback/park.ts'
 
@@ -75,7 +75,9 @@ const penAt = (park: FbPark, cell: number) => park.pens.find((p) => p.id === par
 
 /** The hand's ticket for a refusal; `staking`: the Ice Age's next part is in hand. */
 export const ticketOf = (r: Refusal, park: FbPark, staking = false): string =>
-  r.code === 'occupied' ? TAKEN_BY[park.kind[r.cell] as Kind]
+  // The words lane's item 12: before the keepers' round the lab's lane is not named (LANE HERE a round before "Brown lanes are for keepers").
+  r.code === 'occupied' && park.kind[r.cell] === KIND.lane && park.round < STAR_ROUND.kept ? TAKEN_BY[KIND.free]
+  : r.code === 'occupied' ? TAKEN_BY[park.kind[r.cell] as Kind]
   : r.code === 'off-site' && staking && park.plots.length > 0 ? APART_TICKET
   : r.code === 'touches-pen' && penAt(park, r.cell) ? TOUCHES(penAt(park, r.cell)!.name)
   : REFUSAL_TICKET[r.code](r)
@@ -89,7 +91,8 @@ export const ARMOURY_WHERE = 'Click a station to certify it.'
 export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen: number) => string) => string>> = {
   // s.11's armoury is certified from a station's own card: the line says where (stranger I, 278, 280).
   section: (n) => (n.kind !== 'section' ? '' : n.section === 's11' ? `${SECTIONS.s11.text} ${ARMOURY_WHERE}` : SECTIONS[n.section as SectionId].text),
-  bowl: (n, name) => (n.kind === 'bowl' ? `${name(n.pen)} is hungry. Put a keeper yard beside its lane.` : ''),
+  // The words lane's item 13: the gold line in the hand, named where the yard is asked for.
+  bowl: (n, name) => (n.kind === 'bowl' ? `${name(n.pen)} is hungry. Put a keeper yard beside its lane: the gold line shows whom it feeds.` : ''),
   // Core (round five, the builder's ask (b)): a broken pen with no path to its front; the words are the builder's to change.
   path: (n, name) => (n.kind === 'path' ? `Guests cannot reach ${name(n.pen)}’s front. Turn or move the pen.` : ''),
   // Core (round eight, R136 (2)): a broken pen whose turn comes after the bell; the words are the builder's to change.
@@ -140,6 +143,21 @@ export const SHUT_LINE: Readonly<Record<SectionId, (pen: string | null, park: { 
 export const SHORT_BY = (n: number): string => `${n} guests a day short.`
 /** The advisor's line with a station in hand when no spot on our land would reach the red path. */
 export const NO_STATION_SPOT = 'No spot on our land reaches the red path yet.'
+
+/**
+ * The words lane's list (docs/design/words.md), each said at the moment it first matters, once, by the advisor:
+ * the first pen's star and what earns the other two (item 5: "not sure what the 1 star means")
+ */
+export const FIRST_STAR = (penName: string): string => `${STAR_EARNED[1](penName)}. Fed and a clear view earn the other two.`
+/** Item 14: the first part in hand with a good spot lit: the two tints of the ground (stranger G never learned them). */
+export const LIT_GROUND = 'Lit ground takes it. The gold square is a good spot.'
+/** Item 2: the first red line in the hand (stranger I lost about 15 minutes; N read them as lane crosses). */
+export const RED_LINE = 'Red line: those works would spoil the view.'
+/**
+ * Item 4: the first breakout, on its card (G and I never learned what happened or why). `fed`: from the round
+ * keepers feed the pens, when hunger is the cause the core counts (breakoutChance's unkeptRisk).
+ */
+export const SIREN_FIRST = (penName: string, fed: boolean): string => `${penName}’s out. Stun puts it back.${fed ? ' Hungry ones get out more.' : ''}`
 
 /** The advisor's line while the held part fits nowhere on our land, and the way out. */
 export const FITS_NOWHERE = (partName: string): string => `No room for a ${partName.toLowerCase()} on our land. Click a pen to move it.`
@@ -279,7 +297,9 @@ export const LACK_LABEL: Readonly<Record<Exclude<Lack, null>, string>> = {
 export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly says: string }>> = {
   founders: { from: 'The lab’s founders', says: 'Bring guests to see our animals.' },
   welfare: { from: 'The Animal Welfare Board', says: 'Keep every animal fed.' },
-  investors: { from: 'The investors', says: 'Give guests an unspoilt view.' },
+  // The words lane's item 3, N (115): the letter asked for an unspoilt view and stamped MET with three views
+  // spoilt; the round is met by guests, so the letter says what a clear view is worth, in plain words.
+  investors: { from: 'The investors', says: 'A clear view draws more guests.' },
   ministry: { from: 'The Ministry', says: 'Operate under the Dinosaur Parks Act.' },
   // The headline is met by guests alone (core, 13:04Z), so the letter says what a themed tower is worth rather
   // than asking for one; R144: the thing on screen is the tower, never "a scene".

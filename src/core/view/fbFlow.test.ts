@@ -7,6 +7,7 @@ import type { NightReport } from '../frontback/morning.ts'
 import { nightOf, nightReportOf } from '../frontback/night.ts'
 import { fbFrame, FB_IDLE } from './fbView.ts'
 import { BRIDGE, ICE_AGE, NEAR_MISS, ROUNDS } from '../data/frontBack.ts'
+import { FIRST_STAR } from './fbWords.ts'
 import { nightAhead } from '../frontback/iceAge.ts'
 import { iceAge } from '../frontback/view.ts'
 import { maxXOf } from '../frontback/park.ts'
@@ -282,5 +283,18 @@ describe('the morning after (round fourteen)', () => {
     const morning = flowMorning(f, nightOn(f))!
     expect(morning.beat.kind).toBe('last')
     expect(flowRead(morning).beat.kind).toBe('build')
+  })
+})
+
+// The words lane's item 5 (stranger I: "not sure what the 1 star means"): a new pen never earned its first star in words.
+describe('the park’s first pen', () => {
+  it('is said with its star and what earns the other two; the second pen is not', () => {
+    let f = flowRead(flowStart(1))
+    const click = advice(f.park).click!
+    f = flowAct(f, click)!
+    expect(f.said?.text).toBe(FIRST_STAR(f.park.pens[0]!.name))
+    const next = advice(f.park).click
+    const g = next && next.type === 'pen' ? flowAct(f, next) : null
+    if (g) expect(g.said?.text ?? '').not.toContain('Fed and a clear view')
   })
 })

@@ -32,7 +32,7 @@ import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
 import { fitsKept, lostLines, ownerMoment, shownGain, shutOf, stationSpots, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, SHORT_BY, SHUT_LINE, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -461,6 +461,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   // ---------------------------------------------------------------- art/signs' hand before the click
 
   let handShown: { key: string; root: Object3D; dispose(): void } | null = null
+  /** The words lane's lines said once each at their moment: the first red line, the first lit ground, the first breakout. */
+  const firstSaid = new Set<'red' | 'lit' | 'siren'>()
   /** A route in walking order: from the cell it joins, through the laid cells, to the end it was laid for. */
   const routeOf = (cells: readonly number[], parent: Int16Array, y: number) => {
     if (cells.length === 0) return null
@@ -518,6 +520,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // standing pen's front it would spoil (the third star it costs).
       const fronts = pr.spoils.map((id) => penById(after, id) ?? penById(park, id)).filter((p) => p !== undefined).map((p) => penEnds(p).front).filter((c) => c >= 0)
       const spoils = park.round >= STAR_ROUND.unspoilt ? [...pr.spoiledBy, ...fronts].map((c) => ({ ...cellCentre(c), y: 3 })) : []
+      if (spoils.length > 0 && !firstSaid.has('red')) {
+        firstSaid.add('red')
+        advisor.react(RED_LINE, FB_VIEW.reactSeconds)
+      }
       placement = {
         spot,
         stars: (pr.stars ?? undefined) as Stars,
@@ -758,7 +764,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (!focused || newlyNamed || card.el.dataset.sure !== sure) {
       card.el.dataset.sure = sure
       card.set(`<div class="row">${glyph({ tool: 'pen', species: pen.species })}<input data-pen="${pen.id}" maxlength="8" value="${esc(pen.name)}" aria-label="Name" spellcheck="false"><button class="x ghost" data-action="x" aria-label="Close">&#10005;</button></div>` +
-        `<div class="row"><span class="stars" aria-label="${broken ? esc(BROKEN_LABEL) : `${stars} stars`}">${starRow}</span>${lack ? `<span title="${esc(LACK_LABEL[lack])}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}${mend || moveButton(pen.id)}</div>`)
+        `<div class="row"><span class="stars" aria-label="${broken ? esc(BROKEN_LABEL) : `${stars} stars`}">${starRow}</span>${lack ? `<span title="${esc(LACK_FIRST[lack](pen.name))}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}${mend || moveButton(pen.id)}</div>`)
       if (newlyNamed) {
         // One click on the sign's name and the keys type over it (R111).
         const input = card.el.querySelector('input')
@@ -801,9 +807,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (el.hidden || !e || !at) return
       const d = drawnOf(e)
       const pen = e.key.split(':')[1]!
-      if (el.dataset.pen !== pen) {
+      // A sign explains itself on hover: its name, and its plate's rule (stranger N: "Hovering the eye explained nothing").
+      const sign = m.frame.signs.find((x) => String(x.pen) === pen)
+      const title = sign ? (sign.lack ? LACK_FIRST[sign.lack](sign.name) : sign.name) : ''
+      if (el.dataset.pen !== pen || el.title !== title) {
         el.dataset.pen = pen
-        el.setAttribute('aria-label', `Name ${m.frame.signs.find((x) => String(x.pen) === pen)?.name ?? ''}`)
+        el.title = title
+        el.setAttribute('aria-label', `Name ${sign?.name ?? ''}`)
       }
       const box = d ? { left: d.left, top: d.top, width: Math.max(w, d.width), height: Math.max(FB_VIEW.nameMinPixels, d.height) } : { left: at.x - w / 2, top: at.y - h / 2, width: w, height: h }
       el.style.left = `${box.left}px`
@@ -945,7 +955,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let sirenShown: number | null = null
   let lanesLaidFor = -1
   let layingFrom: number | null = null
-  let owner: { moment: OwnerMoment; pens: number; from: number } | null = null
+  let owner: { moment: OwnerMoment; pens: number; from: number; shown: boolean } | null = null
   /** The park the last frame drew: the owner's moments are arrivals, read against it. */
   let ownerPark: FbPark | null = null
   return {
@@ -964,6 +974,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // The breakout is seen: while its card is up the view glides to the animal outside its gate, and back after
       // (round twelve's frames: at the far zoom a stranger could miss it, "I still do not know what happened").
       const sirenPen = m.phase.kind === 'siren' ? m.phase.siren.pen : null
+      if (sirenPen !== null && sirenPen !== sirenShown && !firstSaid.has('siren')) {
+        firstSaid.add('siren')
+        const pen = penById(m.park, sirenPen)
+        if (pen) advisor.react(SIREN_FIRST(pen.name, m.park.round >= STAR_ROUND.kept), FB_VIEW.reactSeconds * 2)
+      }
       if (sirenPen !== sirenShown) {
         const at = sirenPen === null ? null : looseAt(m.park, sirenPen)
         if (at) scene.glide(at.x, at.z, FB_VIEW.sirenStep, FB_VIEW.glideSeconds)
@@ -999,10 +1014,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const spots = m.phase.kind === 'build' && m.held !== null && shut?.section === 's7' ? stationSpots(m.park, m.held, m.turn) : []
       const moment = ownerMoment(m.park, ownerPark)
       ownerPark = m.park
-      if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, from: clock }
-      // It leaves at the first part taken in hand (the coordinator, 08:58Z (d): the clone line covered the map while the player worked).
-      if (owner && (m.park.pens.length !== owner.pens || m.held !== null)) { ownerSaid.add(owner.moment); owner = null }
-      const ownerNow = owner && clock - owner.from >= (owner.moment === 'underwhelmed' ? FB_VIEW.ownerBeatSeconds : 0) ? OWNER_LINES[owner.moment] : null
+      if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, from: clock, shown: false }
       if (intro && intro.park !== m.park) {
         lacksSaid.add(intro.lack)
         intro = null
@@ -1012,6 +1024,14 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         const first = f.signs.find((x) => x.lack !== null && !lacksSaid.has(x.lack))
         if (first?.lack) intro = { lack: first.lack, name: first.name, park: m.park }
       }
+      // It leaves at the first part taken in hand once it has been said (the coordinator, 08:58Z (d): the clone
+      // line covered the map while the player worked), and waits while a part is in hand.
+      if (owner?.shown && (m.park.pens.length !== owner.pens || m.held !== null)) { ownerSaid.add(owner.moment); owner = null }
+      // The eye is named before the owner's raptor line that comes with it (the words lane's item 3; stranger N met
+      // the eye's rule only after lifting a pen, the raptor line having stood in its place).
+      const introFirst = intro !== null && owner?.moment === 'expect'
+      const ownerNow = owner && !introFirst && m.held === null && clock - owner.from >= (owner.moment === 'underwhelmed' ? FB_VIEW.ownerBeatSeconds : 0) ? OWNER_LINES[owner.moment] : null
+      if (ownerNow && owner && !owner.shown) owner = { ...owner, shown: true, pens: m.park.pens.length }
       // Nowhere this way round: said only when no other way round fits either (stranger I, 227, 261, 266: "No room
       // for a tyrannosaurus" stood while a spot fitted, turned).
       const nowhere = m.phase.kind === 'build' && m.held !== null && fitsNow(m).length === 0
@@ -1073,6 +1093,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
           const xs = spot.map((c) => cellCentre(c))
           scene.glide(xs.reduce((a, c) => a + c.x, 0) / xs.length, xs.reduce((a, c) => a + c.z, 0) / xs.length, Infinity, FB_VIEW.glideSeconds)
         }
+      }
+      if (heldNow !== null && f.suggested.length > 0 && fitsNow(m).length > 0 && !firstSaid.has('lit')) {
+        firstSaid.add('lit')
+        advisor.react(LIT_GROUND, FB_VIEW.reactSeconds)
       }
       lastHeld = heldNow
       // R146 (2): when a section first shuts the park, the view goes to the place when none of it is in view
