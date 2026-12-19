@@ -96,3 +96,10 @@ export const PLAYER_RULES = {
   /** The island's months, at most, before a game is called. */
   monthsMost: 40,
 } as const
+
+/**
+ * A person's pace on the island, for 07 section 2's first hour as built (tools/island-first-hour.ts): minutes for a
+ * month's end, a click, the first click of a new kind, and those lost where a rule bites before it is read (a keep, a
+ * station, a crash seen). [sim: sim.mjs's TIME for the first-timer; research day.md section 6]
+ */
+export const FIRST_HOUR_PACE = { monthMin: 0.3, clickMin: 0.35, newKindMin: 1.2, lost: { keep: 2, station: 1.5, crash: 3 } } as const
