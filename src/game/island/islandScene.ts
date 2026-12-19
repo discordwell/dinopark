@@ -538,6 +538,7 @@ export function createIslandScene(stage: Stage): IslandScene {
   }
   /** The canvas's last picture moved and scaled to where the camera now stands (an orthographic zoom is just that). */
   const follow = (): void => {
+    if (location.search.includes('nofollow')) return
     if (!shown || sameView(shown, view)) {
       if (canvas.style.transform) canvas.style.transform = ''
       return
