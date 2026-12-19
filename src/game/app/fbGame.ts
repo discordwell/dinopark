@@ -11,7 +11,7 @@ import { TURNS, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { placing } from '../../core/frontback/view.ts'
 import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import { flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, parkOpen, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
-import { FB_IDLE, cornerAt, fbFrame, heldAction, heldCorner, sideOfHeld, type Held } from '../../core/view/fbView.ts'
+import { FB_IDLE, cornerAt, fbFrame, heldAction, sideOfHeld, type Held } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
 import { mountFbScreen, type FbPhase } from '../builder/fbScreen.ts'
@@ -50,8 +50,11 @@ export interface FbHooks {
   step(seconds: number): void
   /** One click as the rules take it (a scripted player's), recorded like the player's own. */
   act(action: Action): boolean
-  /** The pointer's cell and what the hand shows there, as the last frame drew it. */
-  hand(): { hover: number | null; corner: number | null; ok: boolean | null; refusal: string | null; turn: Turn; spoils: number }
+  /**
+   * The pointer's cell and what the hand would do there, as the last frame worked it out; `drawn`: the corner
+   * the ghost stands on in the picture on screen (the last frame the GPU finished), where a click builds.
+   */
+  hand(): { hover: number | null; corner: number | null; drawn: number | null; ok: boolean | null; refusal: string | null; turn: Turn; spoils: number }
 }
 
 export interface FbOptions {
@@ -67,6 +70,13 @@ export interface FbOptions {
   readonly onCut?: (park: FbPark, run: FbRun) => void
   readonly headless?: boolean
 }
+
+/** A ghost as a frame draws it: what is in hand turned as it is (handKey), and the corner it stands on. */
+interface Ghost {
+  readonly hand: string
+  readonly corner: number
+}
+const handKey = (held: Held, turn: Turn): string => `${JSON.stringify(held)}:${turn}`
 
 /** Starts the game on `stage`: from `options.run` when given, else a new park on `seed`. */
 export function startFbGame(stage: Stage, seed: number, options: FbOptions = {}): FbGame {
@@ -123,7 +133,16 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
         naming = null
         return
       }
-      const action = heldAction(held, heldCorner(flow.park, held, cell, turn), turn)
+      // What is built is what the picture on screen shows (stranger N, 139, 175 to 177: "the station was built
+      // where my pointer was, not where the ghost had been drawn"). On a slow GPU the picture is a frame or two
+      // behind the pointer: the click builds on the ghost's corner, or is refused when no ghost of what is in
+      // hand, turned as it is, was on screen.
+      const drawn = shown
+      if (drawn === null || drawn.hand !== handKey(held, turn)) {
+        sound?.refused()
+        return
+      }
+      const action = heldAction(held, drawn.corner, turn)
       if (doAct(action) && (action.type === 'move' || action.type === 'pen' || action.type === 'stake')) held = null
     },
     hold(tile) {
@@ -209,23 +228,32 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     drawing = null
     return false
   }
-  let lastHand: ReturnType<FbHooks['hand']> = { hover: null, corner: null, ok: null, refusal: null, turn, spoils: 0 }
+  /** The ghost of the last frame sent to the GPU, and of the last one it finished: the picture on screen. */
+  let sent: Ghost | null = null
+  let shown: Ghost | null = null
+  let lastHand: ReturnType<FbHooks['hand']> = { hover: null, corner: null, drawn: null, ok: null, refusal: null, turn, spoils: 0 }
   const draw = (seconds: number): void => {
     const building = flow.beat.kind === 'build'
     const hover = screen.hover()
     const park = parkOnScreen(flow)
     const frame = fbFrame(park, { held: building ? held : null, turn, hover })
-    lastHand = { hover, corner: frame.hand?.corner ?? null, ok: frame.hand ? frame.hand.preview.ok : null, refusal: frame.hand && !frame.hand.preview.ok ? JSON.stringify(frame.hand.preview.refusal) : null, turn, spoils: frame.hand?.preview.ok ? frame.hand.preview.spoiledBy.length + frame.hand.preview.spoils.length : 0 }
+    const ghost: Ghost | null = building && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
+    const hand = (): ReturnType<FbHooks['hand']> => ({ hover, corner: frame.hand?.corner ?? null, drawn: shown?.corner ?? null, ok: frame.hand ? frame.hand.preview.ok : null, refusal: frame.hand && !frame.hand.preview.ok ? JSON.stringify(frame.hand.preview.refusal) : null, turn, spoils: frame.hand?.preview.ok ? frame.hand.preview.spoiledBy.length + frame.hand.preview.spoils.length : 0 })
+    lastHand = hand()
     const t = flow.beat.kind === 'day' ? flow.beat.t : flow.beat.kind === 'closing' ? 1 : 0
     const guests = flow.beat.kind === 'day' || flow.beat.kind === 'closing' ? fbGuests(park, t * FB_VIEW.daySeconds) : []
     screen.draw({ park, frame, phase: phaseOf(flow.beat), inspecting, guests, held: building ? held : null, turn, naming: inspecting === null ? null : naming, morning: flow.steps.at(-1)?.kind === 'night' }, seconds)
     sound?.frame({ flow, held: building ? held : null, turn, hover, ok: lastHand.ok, inspecting, line: frame.line, screenAt: screen.screenAt, lost: screen.lostOpen() })
     if (gpuBehind()) return
+    // The frame sent last is finished: it is the picture on screen now.
+    shown = sent
     stage.render()
+    sent = ghost
     if (gl instanceof WebGL2RenderingContext) {
       drawing = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
       gl.flush()
-    }
+    } else shown = sent
+    lastHand = hand()
   }
 
   let raf = 0

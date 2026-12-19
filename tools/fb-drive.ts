@@ -70,8 +70,7 @@ export async function placeByClick(page: Page, action: Extract<Action, { type: '
   const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x as number, y as number)?.tagName ?? '', [at.x, at.y])
   if (hit !== 'CANVAS') throw new Error(`a panel (${hit}) covers the map at cell (${xOf(cell)}, ${yOf(cell)})`)
   await page.mouse.move(at.x, at.y)
-  await page.evaluate(() => window.__fb!.step(0))
-  const hand = await page.evaluate(() => window.__fb!.hand())
+  const hand = await ghostShown(page)
   if (hand.corner !== action.corner) throw new Error(`the hand is at ${hand.corner}, not ${action.corner}`)
   await page.mouse.click(at.x, at.y)
   await page.evaluate(() => window.__fb!.step(0))
@@ -81,6 +80,20 @@ export async function placeByClick(page: Page, action: Extract<Action, { type: '
   return `${action.type === 'pen' ? action.species : action.kind} at (${xOf(action.corner)}, ${yOf(action.corner)}) turned ${action.turn}`
 }
 
+
+/**
+ * Frames drawn until the picture on screen shows the ghost where the pointer puts it, as a person waits to
+ * see it there before the click (a click builds what the picture shows: fbGame's pick).
+ */
+export async function ghostShown(page: Page): Promise<ReturnType<NonNullable<Window['__fb']>['hand']>> {
+  for (let i = 0; i < 400; i++) {
+    await page.evaluate(() => window.__fb!.step(0))
+    const hand = await page.evaluate(() => window.__fb!.hand())
+    if (hand.corner === null || hand.drawn === hand.corner) return hand
+    await page.waitForTimeout(25)
+  }
+  throw new Error('the ghost never reached the picture on screen')
+}
 
 /** Where `cell` is on the page; while it is off the view, the wheel out over the middle, and while it is under a panel, the arrow keys toward it, as a person would look for it. */
 async function inView(page: Page, cell: number): Promise<{ x: number; y: number }> {
@@ -120,8 +133,7 @@ export async function stakeByClick(page: Page, action: Extract<Action, { type: '
   const cell = middleFor(action.corner, side)
   const at = await inView(page, cell)
   await page.mouse.move(at.x, at.y)
-  await page.evaluate(() => window.__fb!.step(0))
-  const hand = await page.evaluate(() => window.__fb!.hand())
+  const hand = await ghostShown(page)
   if (hand.corner !== action.corner) throw new Error(`the stake's hand is at ${hand.corner}, not ${action.corner}`)
   await page.mouse.click(at.x, at.y)
   // The cut takes the builder off the page (window.__fb with it).

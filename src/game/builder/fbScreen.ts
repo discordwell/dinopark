@@ -432,22 +432,22 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         // The scenes the spot would count toward, as banners at their count (04 3.6: "Hunters 2 of 3").
         const forming = h.preview.ok ? h.preview.scenes.filter((x) => x.have >= 2).map((x) => ({ tag: x.tag, count: Math.min(3, x.have) as 2 | 3 })) : []
         const pen = { id: park.nextId, corner: h.corner, species: part.species, turn: h.turn, fence: part.fence }
-        return ghostly([...penEntities(pen, tint), ...sceneBanners(pen, forming)], h)
+        return ghostly([...penEntities(pen, tint), ...sceneBanners(pen, forming)])
       }
-      return ghostly(buildingEntities({ id: park.nextId, kind: part.kind, corner: h.corner, turn: h.turn, armoury: false }, tint), h)
+      return ghostly(buildingEntities({ id: park.nextId, kind: part.kind, corner: h.corner, turn: h.turn, armoury: false }, tint))
     }
-    if (h.held.kind === 'stake') return ghostly([{ ...plotEntity({ id: -1, corner: h.corner, side: h.side, part: park.plots.length }), tint }], h)
+    if (h.held.kind === 'stake') return ghostly([{ ...plotEntity({ id: -1, corner: h.corner, side: h.side, part: park.plots.length }), tint }])
     const pen = penById(park, h.held.id)
-    if (pen) return ghostly(penEntities({ ...pen, corner: h.corner, turn: h.turn }, tint), h)
+    if (pen) return ghostly(penEntities({ ...pen, corner: h.corner, turn: h.turn }, tint))
     const b = buildingById(park, h.held.id)
-    return b ? ghostly(buildingEntities({ ...b, corner: h.corner, turn: h.turn }, tint), h) : []
+    return b ? ghostly(buildingEntities({ ...b, corner: h.corner, turn: h.turn }, tint)) : []
   }
   /**
-   * The ghost's own keys, new for each cell and turn (the still layer knows a part by its key alone), and
+   * The ghost's own keys, the same from cell to cell so its layer moves it rather than making it again, and
    * its animal stands still where it would go. Its floor is the cell marks, green or red.
    */
-  const ghostly = (entities: readonly EntityView[], h: HandFrame): EntityView[] =>
-    entities.map((e) => ({ ...e, key: `ghost:${h.corner}:${h.turn}:${h.preview.ok}:${e.key}`, clip: e.clip === 'idle' ? null : e.clip }))
+  const ghostly = (entities: readonly EntityView[]): EntityView[] =>
+    entities.map((e) => ({ ...e, key: `ghost:${e.key}`, clip: e.clip === 'idle' ? null : e.clip }))
 
   // ---------------------------------------------------------------- art/signs' hand before the click
 
@@ -1109,7 +1109,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       drawNames(m, base)
       drawLost(m)
       scene.frame(seconds, {
-        entities: ghost.length ? [...base, ...ghost] : base,
+        entities: base,
+        ghost,
         pens: fbPenPlans(m.park),
         marks,
         opening: fbOpening(m.park),

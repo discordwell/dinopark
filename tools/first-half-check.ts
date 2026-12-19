@@ -1,5 +1,6 @@
-// Usage: node tools/first-half-check.ts [outDir] [seed] [--from-cut]
-// (--from-cut: part 4 alone, the run's save at the cut written into the browser as the page leaves it.)
+// Usage: node tools/first-half-check.ts [outDir] [seed] [--from-cut | --click-only]
+// (--from-cut: part 4 alone, the run's save at the cut written into the browser as the page leaves it;
+// --click-only: part 0 alone.)
 // The game's first half on the built page, one browser, with real clicks and keys where a person
 // clicks (round twelve: the builder of 04 on the new core, app/fbGame.ts):
 //   1. A new run opens on the founders' letter; a click on its button opens the build: the palette
@@ -42,7 +43,7 @@ import { spoilersIn } from '../src/core/view/spoilers.ts'
 import { FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS } from '../src/core/data/frontBack.ts'
 import { REGULATION } from '../src/core/data/regulation.ts'
 import { driveBuild, root } from './drive.ts'
-import { certifyByClick, placeByClick, stakeByClick } from './fb-drive.ts'
+import { certifyByClick, ghostShown, placeByClick, stakeByClick } from './fb-drive.ts'
 
 /** The run plays every round on screen: with no seed given, the first whose follower stands a tyrannosaur and certifies an armoury before the cut (seed 16 stopped doing so with R128). */
 /**
@@ -63,7 +64,9 @@ const playsItAll = (seed: number): boolean => {
   return acts.some((a) => a.type === 'certify') && acts.some((a) => a.type === 'pen' && FB_SPECIES[a.species].large)
 }
 const FROM_CUT = process.argv.includes('--from-cut')
-const SEED = process.argv[3] && process.argv[3] !== '--from-cut' ? Number(process.argv[3]) : Array.from({ length: 40 }, (_, i) => i + 1).find(playsItAll) ?? 1
+/** --click-only: part 0 alone. */
+const CLICK_ONLY = process.argv.includes('--click-only')
+const SEED = process.argv[3] && !process.argv[3].startsWith('--') ? Number(process.argv[3]) : Array.from({ length: 40 }, (_, i) => i + 1).find(playsItAll) ?? 1
 const out = process.argv[2] ?? join(root, 'shots', 'first-half')
 mkdirSync(out, { recursive: true })
 const log = (line: string): void => console.log(line)
@@ -184,7 +187,69 @@ async function runDay(page: Page, label: string, answers: readonly (readonly [nu
   log(`  ${label}: the day ran${sirens ? `, ${sirens} breakout(s) answered by the card` : ''}`)
 }
 
+/**
+ * 0. A click builds what the picture shows (stranger N, 139, 175 to 177: "the station was built where my pointer
+ * was, not where the ghost had been drawn"). On its own page with the page's own frame loop at N's window: a
+ * pen in hand rests at one spot until the picture shows it there, then the pointer moves and clicks at once
+ * somewhere else. What is built stands where the ghost was drawn on the frame the click landed on, or nothing is.
+ */
+async function clickWhereDrawn(page: Page, url: (file: string) => string): Promise<void> {
+  log('0. A click builds what the picture shows')
+  const real = await page.context().browser()!.newPage()
+  await real.setViewportSize({ width: 1280, height: 800 })
+  const errors: string[] = []
+  real.on('pageerror', (e) => errors.push(e.message))
+  real.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+  await real.goto(url(`index.html?seed=${SEED}`))
+  await real.evaluate(() => window.localStorage.clear())
+  await real.reload()
+  await real.waitForFunction(() => window.__fb !== undefined && window.__fb.phase() === 'letter', undefined, { timeout: 0 })
+  await real.locator('button[data-action="close"]:visible').click()
+  await real.waitForFunction(() => window.__fb!.phase() === 'build', undefined, { timeout: 0 })
+  // The hand as the page saw it when the click was let go: the window hears the release before the map does.
+  await real.evaluate(() => window.addEventListener('pointerup', () => { (window as unknown as { __atClick: unknown }).__atClick = window.__fb!.hand() }, { capture: true }))
+  await real.locator('button[data-action="hold"]').first().click()
+  // Where the ghost stands with the pointer on a spot, once the picture shows it there.
+  const restAt = async (x: number, y: number): Promise<number | null> => {
+    await real.mouse.move(x, y)
+    await real.waitForFunction(([px, py]) => {
+      const fb = window.__fb!, h = fb.hand()
+      return h.hover !== null && h.drawn === h.corner && fb.screenAt(h.hover) !== null && Math.hypot(fb.screenAt(h.hover)!.x - px!, fb.screenAt(h.hover)!.y - py!) < 40
+    }, [x, y], { timeout: 0, polling: 50 })
+    return real.evaluate(() => window.__fb!.hand().drawn)
+  }
+  // Spots across the middle of the window, open to the pointer, each with the corner its ghost stands on.
+  const spots: { x: number; y: number; corner: number }[] = []
+  for (const [dx, dy] of [[0, 0], [-180, -90], [180, 90], [-180, 90], [180, -90], [-300, 0], [300, 0], [0, -150], [0, 150]] as const) {
+    const x = 760 + dx, y = 420 + dy
+    if ((await real.evaluate(([px, py]) => document.elementFromPoint(px!, py!)?.tagName, [x, y])) !== 'CANVAS') continue
+    const corner = await restAt(x, y)
+    if (corner !== null && !spots.some((s) => s.corner === corner)) spots.push({ x, y, corner })
+  }
+  check(spots.length >= 2, `the pen's ghost stands on ${spots.length} different corners across the window`)
+  let lagged = 0
+  for (let tries = 0; tries < 6 && lagged < 2; tries++) {
+    const a = spots[tries % spots.length]!, b = spots[(tries + 1) % spots.length]!
+    if ((await restAt(a.x, a.y)) === null) continue
+    const before = await real.evaluate(() => window.__fb!.park().pens.map((p) => p.id))
+    // Moved and clicked at once: the picture on screen still shows the ghost where it rested.
+    await real.mouse.click(b.x, b.y)
+    await real.waitForTimeout(1000)
+    const atClick = await real.evaluate(() => (window as unknown as { __atClick: { drawn: number | null } }).__atClick)
+    const built = await real.evaluate((ids) => window.__fb!.park().pens.filter((p) => !ids.includes(p.id)).map((p) => p.corner), before)
+    check(built.length === 0 || built[0] === atClick.drawn, `a click with the ghost drawn on ${atClick.drawn} and the pointer over ${b.corner} builds on the ghost's corner, or nothing: built ${JSON.stringify(built)}`)
+    if (atClick.drawn !== b.corner) lagged++
+    // A pen built leaves the hand empty: the next in hand for the next try.
+    if (built.length > 0) await real.locator('button[data-action="hold"]').first().click()
+  }
+  log(`  ${lagged} click(s) landed while the picture still showed the ghost at the last spot`)
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`)
+  await real.close()
+}
+
 await driveBuild(3600, async (page, url) => {
+  if (!FROM_CUT) await clickWhereDrawn(page, url)
+  if (CLICK_ONLY) return
   const fetched: string[] = []
   page.on('request', (r) => fetched.push(r.url()))
   page.on('pageerror', (e) => log(`  page error: ${e.message}`))
@@ -412,7 +477,7 @@ await driveBuild(3600, async (page, url) => {
               await step(page, 0)
             }
             await page.mouse.move(at.x, at.y)
-            await step(page, 0)
+            await ghostShown(page)
             if ((await page.evaluate(() => window.__fb!.hand().spoils)) > 0) { red = true; break }
             if (tried >= 12) break
           }
