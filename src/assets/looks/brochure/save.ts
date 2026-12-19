@@ -4,35 +4,19 @@ import type { AssetInstance } from '../../../contract/assets.ts'
 import type { Vec3 } from '../../../contract/view.ts'
 import { clamp, ease } from './motion.ts'
 
+import { GUARD_SCENE } from '../../../core/data/look.ts'
+
 // All tracks below are in seconds FROM THE SHOT. Both rigs get the same
 // elapsed clip time, including a half-second wind-up before that sound.
-export const windUp = 0.5
-const pack = {
-  saveSide:     { plant: 0.81, leap: 0.68, meet: 1.06, down: 2.25, again: 0.53 },
-  saveShoulder: { plant: 0.65, leap: 0.61, meet: 0.92, down: 2.10, again: null },
-  saveAhead:    { plant: 0.96, leap: 1.23, meet: 1.62, down: 2.85, again: 1.02 },
-} as const
-export const saveBeats = {
-  ...pack,
-  saveApex: { plant: 0.94, leap: 1.07, meet: 1.36, down: 2.65, again: 0.8 },
-} as const
-export const riseSeconds = 3.8
+// The timings and swept boxes are GUARD_SCENE's (src/core/data/look.ts), so the rules and the ear read them too.
+export const windUp = GUARD_SCENE.windUp
+const { saveApex: _apex, ...pack } = GUARD_SCENE.beats
+export const saveBeats = GUARD_SCENE.beats
+export const riseSeconds = GUARD_SCENE.riseSeconds
 // Swept rectangles including the approach, weapons, tails and recovery.
 // Metres [entry side, opposite side, ahead, behind] from the ground mark.
 // Swap the sides when mirrored. Keep a clear sightline through the box.
-export const saveClearance = {
-  'animal.velociraptor': {
-    saveSide: [6.1, 2.7, 5.9, 0],
-    saveShoulder: [2.6, 2.6, 5.5, 3],
-    saveAhead: [8.9, 2.5, 8.2, 0],
-  },
-  'animal.dilophosaurus': {
-    saveSide: [6.1, 5.9, 8, 0],
-    saveShoulder: [2.6, 5.1, 8, 3],
-    saveAhead: [8.9, 5.5, 8.2, 0],
-  },
-  'animal.apex': { saveApex: [7.3, 7.8, 16.2, 0] },
-} as const
+export const saveClearance = GUARD_SCENE.clearance
 export type SaveClip = keyof typeof saveBeats
 export type SaveHunter = keyof typeof saveClearance
 export function isSave(clip: string): clip is SaveClip {
@@ -118,7 +102,7 @@ export const apex: { guard: Key[]; hunter: Key[] } = {
   hunter: [
     [-0.5, 0, 8.84, 0], [0, 0, 7.5, 0], [0.21, 0.22, 7.85, -0.01],
     [0.81, 1.76, 9.37, -0.46], [1.07, 1.85, 9.18, -0.56], [1.36, 1.65, 8.55, -0.59],
-    [1.71, 1.42, 8.17, -0.62], [2.32, 3.29, 9.25, -0.42], [2.65, 3.32, 9.28, -0.4],
+    [1.71, 1.42, 8.17, -0.62], [2.32, 3.29, 9.25, -0.42], [2.65, ...GUARD_SCENE.stunDown['animal.apex']],
   ],
 }
 

@@ -308,6 +308,31 @@ describe('the breach world', () => {
   // only sign was a one-frame face". The rules land hits 0.03 to 0.27 s apart (sprawling first-timer 223.4 s: a
   // member lives, one dies 0.13 s later, another 0.27 s later), and each later hit restarted the eye's turn, or
   // ended it when he lived: each man was on screen for a frame. R123: the first scene plays out whole.
+  // Lane/actors round eleven (05 rule 3, R140; sound's ask, asks/actors.md 03:40Z): the man's scene begins with the rules'
+  // event and plays the side it says; a hit of your own (`hurt`) spends no man and begins no scene.
+  test('R140: the man\'s scene begins in the frame of the rules\' guardSaves, from the side it gives; a hurt begins none', () => {
+    const raptor: Actor = { id: actorId(0), kind: 'velociraptor', at: at(12, 10), facing: 0, mode: 'dead', timer: 0, rounds: 0, pack: packId(0), pen: null, cause: null }
+    const tick = tickOf(90)
+    const hit = { tick, cause: { kind: 'scatter' as const }, takenBy: memberId(1), died: true, by: actorId(0) }
+    const state = withBreach({ tick, hits: [hit], actors: [raptor] })
+    const save = { kind: 'guardSaves' as const, member: memberId(1), by: actorId(0), at: at(12, 10), from: 'right' as const, shotFrom: at(16, 10), clear: { left: 20, right: 20, ahead: 20, behind: 20 }, downInSeconds: 2.2, sceneSeconds: 3.25 }
+    const v = breachView(state, [save])
+    expect(v.guardSave).toMatchObject({ member: 'member:1', by: 'actor:0', scene: { kind: 'pack', hunter: 'animal.velociraptor', mirror: true } })
+    // Only in that frame: the screen keeps the scene from it.
+    expect(breachView(state, []).guardSave).toBeUndefined()
+    const hurt = breachView(withBreach({ tick, actors: [raptor], hurt: { at: tick, by: actorId(0) } }), [{ kind: 'hurt', by: actorId(0), at: at(12, 10) }])
+    expect(hurt.guardSave).toBeUndefined()
+    expect(hurt.intercept).toBeUndefined()
+  })
+
+  // Addendum 15 (the owner, 2026-12-19: "Larger threats are stunned and damaged but not killed"): risen, it goes on hurt.
+  test('a large animal a man\'s shot stunned walks and runs in Astra\'s hurt gaits after; a whole one in its own', () => {
+    const tri = (mode: 'wander' | 'charge', damaged: boolean): Actor => ({ id: actorId(0), kind: 'triceratops', at: at(12, 10), facing: 0, mode, timer: 0, rounds: 0, pack: null, pen: null, cause: null, ...(damaged ? { damaged: true as const } : {}) })
+    const clip = (a: Actor) => keyed(breachView(withBreach({ actors: [a] }), []), 'actor:0')?.clip
+    expect([clip(tri('wander', false)), clip(tri('charge', false))]).toEqual(['walk', 'charge'])
+    expect([clip(tri('wander', true)), clip(tri('charge', true))]).toEqual(['hurtWalk', 'hurtRun'])
+  })
+
   test('R123: a later hit inside a life\'s scene never restarts or ends it; the next scene is the next lethal hit after it', () => {
     const p = act.breach.player
     const hit = (s: number, member: number, died: boolean) => ({ tick: tickOf(s * 30), cause: { kind: 'headline' as const }, takenBy: memberId(member), died, by: actorId(member), ...(died ? { fell: { at: { x: p.at.x + member, z: p.at.z - 3 }, yaw: 0 } } : {}) })

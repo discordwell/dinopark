@@ -1033,11 +1033,43 @@ export const NIGHT_BODY = {
 } as const
 
 /**
- * The owner's Addendum 15 (2026-12-19: "Larger threats are stunned and damaged but not killed"; R141; src/game/fp/save.ts):
- * a large animal the man's scene stuns lies breathing `holdSeconds` before it rises (Astra's art/stun, stageStun's hold),
- * until the rules carry the stun's length in their save event.
+ * R140, R141 (the owner, 2026-12-19: "there's a sudden gunshot and the guard runs in. The dinosaur turns and jumps on him
+ * instead. Both die"; "Larger threats are stunned and damaged but not killed"): Astra's man's scene (art/guard, art/stun),
+ * timed and measured here so the rules, the ear and the screen read one table (sound's ask, asks/actors.md 03:40Z (2));
+ * src/assets/looks/brochure/save.ts and stun.ts read it, and src/core/guardScene.ts chooses by it.
+ * `windUp`: seconds from the hit to his first shot. `beats`: seconds from that shot (his second shot `again`, both `down`).
+ * `riseSeconds`: a large animal's rise after its stun. `clearance`: metres [entry side, opposite side, ahead, behind] of the
+ * ground under your eye that the scene sweeps, unmirrored entering from your left (Astra's swept boxes); `stunClearance`
+ * the large animals' (their fifth number the headroom). `stunDown`: where each large animal lies stunned, [right, ahead,
+ * turn] from your eye as you looked, unmirrored (the last key of its track in stun.ts).
  */
-export const SAVE_STUN = { holdSeconds: 20 } as const
+export const GUARD_SCENE = {
+  windUp: 0.5,
+  beats: {
+    saveSide: { plant: 0.81, leap: 0.68, meet: 1.06, down: 2.25, again: 0.53 },
+    saveShoulder: { plant: 0.65, leap: 0.61, meet: 0.92, down: 2.1, again: null },
+    saveAhead: { plant: 0.96, leap: 1.23, meet: 1.62, down: 2.85, again: 1.02 },
+    saveApex: { plant: 0.94, leap: 1.07, meet: 1.36, down: 2.65, again: 0.8 },
+  },
+  riseSeconds: 3.8,
+  clearance: {
+    'animal.velociraptor': { saveSide: [6.1, 2.7, 5.9, 0], saveShoulder: [2.6, 2.6, 5.5, 3], saveAhead: [8.9, 2.5, 8.2, 0] },
+    'animal.dilophosaurus': { saveSide: [6.1, 5.9, 8, 0], saveShoulder: [2.6, 5.1, 8, 3], saveAhead: [8.9, 5.5, 8.2, 0] },
+    'animal.apex': { saveApex: [7.3, 7.8, 16.2, 0] },
+  },
+  stunClearance: {
+    'animal.triceratops': [7.3, 5.6, 12.8, 0, 4.1],
+    'animal.stegosaurus': [7.6, 5.5, 11.5, 0, 4.8],
+    'animal.diplodocus': [7.6, 6.5, 22, 0, 8],
+    'animal.apex': [7.3, 7.9, 16.4, 0, 6.4],
+  },
+  stunDown: {
+    'animal.triceratops': [2.12, 7.31, -0.93],
+    'animal.stegosaurus': [0.46, 7.17, 1.48],
+    'animal.diplodocus': [0.96, 7.98, -0.14],
+    'animal.apex': [3.32, 9.28, -0.4],
+  },
+} as const
 
 /**
  * Lane/actors round two and three (src/game/fp/witness.ts; R123, "the moment holds long enough to see who

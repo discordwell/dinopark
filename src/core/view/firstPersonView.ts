@@ -33,6 +33,7 @@ import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { leadOf } from '../breach/lead.ts'
 import { clearLine, fieldTo, nextPoint } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
+import { guardSceneOf } from '../guardScene.ts'
 import { cutYet, cutsOf } from './cuts.ts'
 import { nightFacts } from '../breach/ending.ts'
 import { containStakes } from '../ratings/stakes.ts'
@@ -540,6 +541,9 @@ function actorEntity(a: Actor, seconds: number, attention: ActorAttention | unde
   } else if (looking || (warning && STANDS.has(a.mode))) clip = clipOf(asset, 'idle')
   // R50: the gentle one's stamp lands as its swing ends: its attack is played across the whole stamp
   // (art/night-life), held at contact on the landing tick.
+  // Edited by the actors lane, 2026-12-19 (round eleven; Addendum 15, art/stun): a large animal stunned once goes on hurt, in
+  // Astra's hurt gaits (their slower cadence, stunLengths).
+  if (a.damaged === true && (clip === 'walk' || clip === 'run' || clip === 'charge')) clip = clipOf(asset, clip === 'walk' ? 'hurtWalk' : 'hurtRun') ?? clip
   if (a.mode === 'swing' && gentle(a)) clipTime = STAMP.clipSeconds * (1 - Math.max(0, a.timer) / LARGE.stampSeconds)
   // art/night-life: a hunter charging without a charge of its own (the tyrant, whose timer stays 0) runs on a moving clock.
   if (a.mode === 'charge' && clip === 'run') clipTime = seconds + a.id * 0.37
@@ -1114,11 +1118,18 @@ function captionOf(act: BreachAct, events: readonly BreachEvent[]): string | nul
 
 const breachEvents = (events: readonly GameEvent[]): BreachEvent[] =>
   events.filter((e): e is BreachEvent => BREACH_EVENT_KINDS.has(e.kind))
-const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set<BreachEvent['kind']>([
-  'shot', 'dryFire', 'actorDown', 'packAlerted', 'leap', 'charge', 'hit', 'reloaded', 'saved', 'refilled',
-  'holdProgress', 'relayOn', 'doorOpen', 'rollCall', 'headlineCall', 'strikeStart', 'strikeEnd', 'flareThrown', 'footstep', 'ended',
-  'doorBarred', 'stationDead', 'relayAlreadyOn', 'rackEmpty',
-])
+// Edited by the actors lane, 2026-12-19 (round eleven): every kind of the breach's events, named once per kind, so one added
+// to BreachEvent fails the build here instead of being dropped from the frame (the rules' `guardSaves` was, found wiring R140).
+const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
+  shot: true, dryFire: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, hit: true,
+  memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true,
+  noise: true, steppedIn: true, scatter: true, memberWaits: true, reloaded: true, animalLooks: true, pairLooks: true,
+  saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
+  doorBarred: true, stationDead: true, relayAlreadyOn: true, rackEmpty: true, rollCall: true, headlineCall: true,
+  bigOneCalls: true, tell: true, hurt: true, mended: true, guardSaves: true, strikeStart: true, strikeEnd: true,
+  flareThrown: true, footstep: true, ended: true, containFailed: true,
+}
+const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(BREACH_EVENT_KIND))
 
 const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel): SoundCue[] => {
   if (events.length === 0) return []
@@ -1269,9 +1280,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // scene it is drawn there over him, so what took him is seen.
   const struck = sceneOf(b)
   const over = hl.phase === 'away' && struck?.hit.by === 'headline' && struck.hit.fell !== undefined ? struck.hit.fell.at : null
-  if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker' || over !== null) {
+  // Edited by the actors lane, 2026-12-19 (round eleven; Addendum 15): stunned by a man's shot, it lies where it met him
+  // through its stun and rise (the man's scene poses it there, src/game/fp/save.ts), not only for his scene's seconds.
+  const down = hl.stunned === true && over === null
+  if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker' || over !== null || down) {
     const asset = SPECIES[level.headline.species].asset
-    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : clipOf(asset, 'walk')
+    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : down ? clipOf(asset, 'stunned', 'idle') : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : clipOf(asset, hl.damaged === true ? 'hurtWalk' : 'walk', 'walk')
     const facing = over !== null ? facingToward({ x: over.x - hl.at.x, z: over.z - hl.at.z }) : facingOfYaw(hl.facing)
     const e = entity('headline', asset, on(hl.at), { facing, clip, clipTime: over !== null ? struck!.seconds : seconds, scale: level.headline.alpha ? LOOK.alphaScale : 1 })
     entities.push(e)
@@ -1499,6 +1513,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     }),
     keycaps: keycapsOf(act),
     ...(intercept === null ? {} : { intercept }),
+    ...guardSaveOf(act, happened),
     ...hurt,
     ...refusedOf(act, happened),
   }
@@ -1519,6 +1534,19 @@ function hurtOf(b: BreachState): Pick<FirstPersonView, 'hurt'> {
  * R95(d): a use press the rules refused in these events: at the barred strongpoint door (R90), the
  * door's relays still dead, for the map to pulse their places the next time it is raised.
  */
+/**
+ * Edited by the actors lane, 2026-12-19 (round eleven; 05 rule 3, R140): the man's scene begins with the rules' `guardSaves`,
+ * which chooses Astra's sequence (src/core/guardScene.ts) by its side and ground, against the animal that struck.
+ */
+function guardSaveOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<FirstPersonView, 'guardSave'> {
+  const save = happened.find((e) => e.kind === 'guardSaves')
+  if (save === undefined) return {}
+  const striker = save.by === 'headline' ? undefined : act.breach.actors[save.by]
+  const asset = save.by === 'headline' ? SPECIES[act.level.headline.species].asset : striker && actorAsset(striker)
+  const scene = asset === undefined ? null : guardSceneOf(save, asset)
+  return scene === null ? {} : { guardSave: { member: `member:${save.member}`, by: save.by === 'headline' ? 'headline' : `actor:${save.by}`, scene } }
+}
+
 function refusedOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<FirstPersonView, 'refused'> {
   const { breach: b, level } = act
   const boxOf = (id: RelayId) => level.relays.filter((r) => r.id === id).map((r) => ({ x: r.box.x / level.cellWorldMetres, y: r.box.z / level.cellWorldMetres }))
