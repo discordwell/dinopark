@@ -193,6 +193,34 @@ On the shared characteristics a tower counts (the build had "small" and "large" 
 
 ---
 
+## Zoo, then island, 2026-12-19
+
+Sent from a plane, after the tower and the size tags:
+
+> anyhow you can only have one themed tower for each pack of 3; you'll get the option to upgrade if I can get, say, 5-of-a-kind in a slightly larger radius! If I have two viewing platforms that share 2/3 dinos (and those dinos are essential for meeting the quota) then each one only gets 3/4 of the bonus as they cannibalize each other!
+>
+> so in the interest of introducing mechanics slowly, you start with, like, a suburban dino-zoo!
+>
+> you have individual attractions! Maybe a few dinos at a time! The game will lie to you and give you a threat meter but in reality the threat is basically minimal!
+>
+> While in the zoo stage you will be able to buy two nearby plots of land to expand onto; this will give you a crack at designing parallel areas. Eventually you are forced to pack up shop and move; this is where the "fourth best to best" line comes in. The good news is that we're now the top-rated dinosaur park in the world! The bad news is that this is because DinoTopia is closing up shop after a severe dinosaur-related incident! Anyhow, you now have to expand to keep up, and the game will give you a regulatory clock. You're told that you have to shut down within a year, you get an in-game timer, and your assistant says he's looking for options. You can pay for lobbyists but after a month your assistant is like "no dice; they're confirmed" (you don't get anything explicit but paying for lobbyists does decrease the timer to when you're allowed to move by 3 months). He'll say, like, "I'm looking into other options but nothing great."
+>
+> and then six months later is like "Great news! I've convinced Tuvalu to grant us a 99-year lease to one of their outlying islands!"
+>
+> and then he introduces the main mechanic. See... now that you have a remote space, you can expand to the dinosaur megazoo of your dreams--unfortuantely, it simply isn't going to draw in the same crowd. So you're going to need to go upscale. And that means... resorts.
+>
+> you dedicate land that's more open. You can choose to allow dinosaurs to breed freely; there's a population management mechanic where if the space is too small then predators will overwhelm all available prey and then starve. Timelines are compressed so you can have dinos grow up in a few months; gameplay over realism! Your island contains a few different types of terrain; you can, like, introduce certain plants so your prey dinos can eat.
+>
+> You can make huntable zones as well! Or serve dinosaur in your restaurants! Rich people will pay a premium to go on dino safari!
+>
+> You do have to have an airstrip and hospitality facilities; basically you're encouraged to subdivide your island and give each area its own facilities and maybe, like, a small zoo that's themed to go with the area. You get a grid system where you can change land allocation; you have to pay some money for each zone that goes from completely wild to dino utilized area. There are people on the island so, like, you basically start 3/4 of the way across the island from the one town; you can buy people out but it costs more as the areas become more inhabited and becomes prohibitively expensive if you want to buy out the town's grid itself though there's a cheevo for that. So you get the land away from town super cheap (it's less desirable) to kinda help you bootstrap your way up.
+>
+> Basically for each area you can have it completely locked down, vehicle tours only, free to roam, free to hunt (can toggle individual dinos on/off).
+>
+> Raptor safaris should quickly become a mainstay. You will generally want to seed the prey animals first; raptors breed and grow quickly and don't take *that* much food; you have to control the population somehow and people pay a *lot* for safaris. If you don't offer safaris the game will have a big game hunter dude who comes by and is like "man, I sure would pay a lot of money to mount one of these big ol' T-Rex heads on my lodge. It's a quest. The dude has a quest for you where you give him progressively larger game to hunt.
+
+---
+
 ## Build instructions
 
 From 2026-12-16:

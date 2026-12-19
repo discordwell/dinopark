@@ -9,7 +9,8 @@
 // a park of the builder's scripted player converted by `nightOf` (`six` for 05's three six-round parks:
 // follower 1, optimiser 30, careful 60). The scripted minds decide where they walk; the counts read the rules.
 // --held 05 plays 05's four held decisions their way (ALL_05, through `holding05`); the default, as published (HELD_05).
-// A comma list sets some: --held rifleAtDoor,everyHitKillsTheMan.
+// A comma list sets some: --held noFlares. Columns hurt and mend (05 rule 3, Addendum 15): hits that hurt you, and
+// hurts mended (a station or a quiet stretch) before a second hit brought a man's scene.
 import type { BreachAct, GameState } from '../src/contract/game.ts'
 import type { BreachProfile } from '../src/core/data/bot.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
@@ -77,6 +78,10 @@ interface Row {
   readonly ended: string
   readonly minutes: number
   readonly menLost: number
+  /** 05 rule 3, Addendum 15: hits that hurt you; hurts mended before a second hit; men's scenes. */
+  readonly hurt: number
+  readonly mended: number
+  readonly saves: number
   readonly roundsLeft: number | null
   readonly dry: number
   readonly nightsLost: number
@@ -156,6 +161,9 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
   let mapAt: number | null = null
   let firstShot: number | null = null
   let menLost = 0
+  let hurt = 0
+  let mended = 0
+  let saves = 0
   let nightsLost = 0
   let dry = 0
   let kills = 0
@@ -185,8 +193,13 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
     // A striker lands and turns back to feeding in one tick: its hits are read against the attack before this tick's modes.
     for (const e of next.events) {
       if (e.kind === 'tell') toldAt.set(e.by, tick)
-      if (e.kind === 'hit' && e.hit.by !== undefined) {
-        const by = e.hit.by
+      // 05 rule 3, Addendum 15: a hit on you well is a 'hurt' and lands as a hit does; R139 reads both.
+      if (e.kind === 'hurt') hurt++
+      if (e.kind === 'mended') mended++
+      if (e.kind === 'guardSaves') saves++
+      const struck = e.kind === 'hit' ? e.hit.by : e.kind === 'hurt' ? e.by : undefined
+      if (struck !== undefined) {
+        const by = struck
         const inWindow = (framedTicks.get(by) ?? []).filter((t) => tick - t < W.windowSeconds * TICK_HZ).length / TICK_HZ
         const told = toldAt.get(by)
         const sinceTell = told === undefined ? 0 : Math.min(W.windowSeconds, (tick - told) / TICK_HZ)
@@ -263,16 +276,16 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
     tick++
   }
   const ended = state.act === 'ending' ? state.card.ending : 'none'
-  return { park, profile, ended, minutes: tick / TICK_HZ / 60, menLost, roundsLeft, dry, nightsLost, firstShot, kills, shots, walksBack, short, unwarned, r139, bare, warnings, unframed }
+  return { park, profile, ended, minutes: tick / TICK_HZ / 60, menLost, hurt, mended, saves, roundsLeft, dry, nightsLost, firstShot, kills, shots, walksBack, short, unwarned, r139, bare, warnings, unframed }
 }
 
 const pad = (s: string | number, n: number): string => String(s).padEnd(n)
-if (!json) console.log(`${pad('park', 20)}${pad('player', 11)}${pad('ended', 8)}${pad('min', 6)}${pad('men', 4)}${pad('left', 5)}${pad('dry', 4)}${pad('lost', 5)}${pad('1st', 6)}${pad('kills', 6)}${pad('shots', 6)}${pad('short', 6)}${pad('unwrn', 6)}${pad('r139', 5)}${pad('warn', 5)}${pad('unframed m', 12)}back s`)
+if (!json) console.log(`${pad('park', 20)}${pad('player', 11)}${pad('ended', 8)}${pad('min', 6)}${pad('men', 4)}${pad('hurt', 5)}${pad('mend', 5)}${pad('left', 5)}${pad('dry', 4)}${pad('lost', 5)}${pad('1st', 6)}${pad('kills', 6)}${pad('shots', 6)}${pad('short', 6)}${pad('unwrn', 6)}${pad('r139', 5)}${pad('warn', 5)}${pad('unframed m', 12)}back s`)
 for (const spec of specs.flatMap(expand)) {
   const act = start(spec)
   for (const profile of profiles) {
     const r = play(spec, act, profile)
     if (json) console.log(`JSON ${JSON.stringify(r)}`)
-    else console.log(`${pad(r.park, 20)}${pad(r.profile, 11)}${pad(r.ended, 8)}${pad(r.minutes.toFixed(1), 6)}${pad(r.menLost, 4)}${pad(r.roundsLeft ?? '-', 5)}${pad(r.dry, 4)}${pad(r.nightsLost, 5)}${pad(r.firstShot === null ? '-' : r.firstShot.toFixed(0), 6)}${pad(r.kills, 6)}${pad(r.shots, 6)}${pad(r.short, 6)}${pad(r.unwarned, 6)}${pad(r.r139, 5)}${pad(median(r.warnings)?.toFixed(1) ?? '-', 5)}${pad(r.unframed.join(',') || '-', 12)}${r.walksBack.join(',')}`)
+    else console.log(`${pad(r.park, 20)}${pad(r.profile, 11)}${pad(r.ended, 8)}${pad(r.minutes.toFixed(1), 6)}${pad(r.menLost, 4)}${pad(r.hurt, 5)}${pad(r.mended, 5)}${pad(r.roundsLeft ?? '-', 5)}${pad(r.dry, 4)}${pad(r.nightsLost, 5)}${pad(r.firstShot === null ? '-' : r.firstShot.toFixed(0), 6)}${pad(r.kills, 6)}${pad(r.shots, 6)}${pad(r.short, 6)}${pad(r.unwarned, 6)}${pad(r.r139, 5)}${pad(median(r.warnings)?.toFixed(1) ?? '-', 5)}${pad(r.unframed.join(',') || '-', 12)}${r.walksBack.join(',')}`)
   }
 }

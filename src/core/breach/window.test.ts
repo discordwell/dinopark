@@ -45,7 +45,7 @@ function act(ahead: number, lit: boolean, edit: (actors: Actor[]) => Actor[] = (
   return { version: 1, seed: seedOf(7), act: 'breach', park, risk, level: lvl, breach }
 }
 
-/** Stand still facing east until the first hit lands; the tick each actor first stood within its leap of you, and the hit's tick. */
+/** Stand still facing east until the first hit lands (hurting you); the tick each actor first stood within its leap of you, and the hit's tick. */
 function standing(start: BreachAct): { near: Map<number, number>; hit: number | null; events: GameEvent[][] } {
   let state: GameState = start
   const near = new Map<number, number>()
@@ -54,7 +54,8 @@ function standing(start: BreachAct): { near: Map<number, number>; hit: number | 
     const next = advanceBreach(state, { ...IDLE_INPUT, yawDelta: EAST - state.breach.player.yaw })
     if (!next.ok) throw new Error('refused')
     events.push([...next.events])
-    if (next.events.some((e) => e.kind === 'hit')) return { near, hit: t, events }
+    // 05 rule 3, Addendum 15: the first landing on you, well, is `hurt` (no Hit is made).
+    if (next.events.some((e) => e.kind === 'hit' || e.kind === 'hurt')) return { near, hit: t, events }
     state = next.state
     if (state.act !== 'breach') break
     for (const a of state.breach.actors) if (a.mode !== 'dead' && !near.has(a.id) && distance(a.at, you) <= FODDER.stalkMetres) near.set(a.id, t)

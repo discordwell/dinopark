@@ -75,8 +75,9 @@ describe('R108: you do not see the detail', () => {
     let k = 0
     const actors = b.actors.map((x) => (x.kind === 'compy' ? { ...x, at: { x: p.x + 4 * Math.cos(2.1 * k), z: p.z + 4 * Math.sin(2.1 * k++) }, mode: 'crouch' as const, timer: 0.1 } : x))
     const attention = b.attention.map((x, id) => (b.actors[id]?.kind === 'compy' ? { ...x, state: 'hostile' as const, seconds: 30, by: 'shot' as const } : x))
-    // R139: they crouch behind you unseen, so they tell, and leap a tell's time later.
-    const r = play({ ...act, breach: { ...b, actors, attention } }, 1 + STRIKE_WARNING.tellSeconds)
+    // R139: they crouch behind you unseen, so they tell, and leap a tell's time later. 05 rule 3 (Addendum 15): you are
+    // hurt already, so the landing is a man's.
+    const r = play({ ...act, breach: { ...b, actors, attention, hurt: { at: b.tick, by: 'headline' } } }, 1 + STRIKE_WARNING.tellSeconds)
     expect(r.events.filter((e) => e.kind === 'leap').length).toBeGreaterThanOrEqual(3)
     expect(r.act.breach.hits).toHaveLength(1)
     expect(r.act.breach.hits[0]?.takenBy).toBe(memberId(0))
@@ -149,12 +150,13 @@ describe('05 rule 3: a man for a raptor', () => {
   test('with nobody with you a hit lands on you, and the night begins again at the door, whole', () => {
     const a = opened()
     const p = a.breach.player.at
-    // Far down the walk, the rifle spent, a rack drawn, a relay on, every man gone; a raptor mid-leap at you.
+    // Far down the walk, the rifle spent, a rack drawn, a relay on, every man gone, you hurt (05 rule 3, Addendum 15);
+    // a raptor mid-leap at you.
     // R139: it was in your frame a second before it leapt.
     const raptor = { ...spawnActors(base)[0]!, kind: 'velociraptor' as const, at: { x: p.x + 60 + 1, z: p.z }, mode: 'leap' as const, timer: 0.5, facing: Math.PI / 2, framed: { seconds: 1, at: tickOf(a.breach.tick + 3000) } }
     const away = { ...a.breach.player, at: { x: p.x + 60, z: p.z } }
     const actors = a.breach.actors.map((x, i) => (i === 0 ? raptor : x))
-    const breach: BreachState = { ...a.breach, tick: tickOf(a.breach.tick + 3000), player: away, rounds: 0, withYou: [], dead: [memberId(0)], waiting: [], relaysOn: [true], racksTaken: [cell(10, 10)], actors, attention: actors.map((_, i) => (i === 0 ? HOSTILE : IGNORING)), doorSince: null }
+    const breach: BreachState = { ...a.breach, tick: tickOf(a.breach.tick + 3000), player: away, rounds: 0, withYou: [], dead: [memberId(0)], waiting: [], relaysOn: [true], racksTaken: [cell(10, 10)], actors, attention: actors.map((_, i) => (i === 0 ? HOSTILE : IGNORING)), doorSince: null, hurt: { at: tickOf(a.breach.tick + 2000), by: 'headline' } }
     const r = advanceBreach({ ...a, breach }, IDLE_INPUT)
     if (!r.ok || r.state.act !== 'breach') throw new Error('the breach stopped')
     // 05 rule 1: at the door again with the door's rifle and its load.
@@ -164,6 +166,7 @@ describe('05 rule 3: a man for a raptor', () => {
     expect(back.player.at).toEqual(a.breach.player.at)
     expect(back.rounds).toBe(base.start.rounds)
     expect(back.armed).toBe(true)
+    expect(back.hurt).toBeUndefined()
     expect(back.dead).toEqual([])
     expect(back.waiting).toEqual(a.breach.waiting)
     expect(back.withYou).toEqual(a.breach.withYou)
