@@ -1,6 +1,6 @@
 // Usage: node tools/night-table.ts [--seeds 1-20] [--jobs 4] [--order-seeds 1-20] [--no-order]
 //                                  [--out table.md] [--json rows.json] [--from rows.json] [--title text]
-//                                  [--against before.json] [--held 05|published|<switch,...>] [--pull 0.3]
+//                                  [--against before.json] [--held 05|published|<switch,...>] [--pull 0.3] [--grounds]
 // 05 section 8's table (docs/design/05-night-core.md), played in the real core: the three reference parks
 // and the three six-round parks of the dumps (follower 1, optimiser 30, careful 60), each on `--seeds`
 // night seeds by the skilled player and the first-timer (tools/night-measure.ts reads every night), and
@@ -49,12 +49,15 @@ if (pullArg !== null) {
   ;(BAND_05 as { pull: number }).pull = pullArg
 }
 
+/** Core nine: the night reads the park's grounds (night-parks.ts `nightOn`), until `parkStateOf` carries them. */
+const readGrounds = process.argv.includes('--grounds')
+
 /** 05's held decisions for this run (Addendum 12): as published unless `--held` says otherwise. */
 const held = heldOfArg(process.argv.includes('--held') ? process.argv[process.argv.indexOf('--held') + 1] : undefined)
 
 function play(jobs: readonly Job[]): Kept[] {
   return jobs.map(({ park, nightSeed, player }) => {
-    const { perMinute: _, ...row } = measureNight(park, nightSeed, nightOn(park, nightSeed, held), player)
+    const { perMinute: _, ...row } = measureNight(park, nightSeed, nightOn(park, nightSeed, held, readGrounds), player)
     return row
   })
 }
@@ -231,7 +234,7 @@ function report(nights: readonly Kept[], seeds: readonly number[], sims: readonl
   out.push(`# ${title}`, '')
   const on = Object.entries(held).filter(([, v]) => v).map(([k]) => k)
   const published = Object.entries(PUBLISHED_05).every(([k, v]) => held[k as keyof typeof held] === v)
-  out.push(`05's held decisions (Addendum 12, 14): ${on.length ? `on: ${on.join(', ')}` : 'every switch off'}${published ? ' (as published since the owner\'s ruling of 2026-12-19)' : ''}. The band's pull (R134): ${BAND_05.pull}${pullArg === null ? '' : ' (--pull)'}.`, '')
+  out.push(`05's held decisions (Addendum 12, 14): ${on.length ? `on: ${on.join(', ')}` : 'every switch off'}${published ? ' (as published since the owner\'s ruling of 2026-12-19)' : ''}. The band's pull (R134): ${BAND_05.pull}${pullArg === null ? '' : ' (--pull)'}.${readGrounds ? ' The night reads the park\'s grounds (--grounds).' : ''}`, '')
   out.push(`Printed by \`node tools/night-table.ts\` (${nights.length} nights${seconds === null ? '' : `, ${Math.round(seconds / 60)} min`}): each row is a park played on night seeds ${seeds[0]}-${seeds.at(-1)} by one night player; each cell is`)
   out.push(`the real core's number, \`met\` or \`miss\` against 05 section 8's target, then in brackets the simulation's on 05's parks / on today's parks`)
   out.push('(`sim.mjs`, 100 seeds a row). Medians, except first nights lost and nights dry (counts), idle minutes and packs passed (means).', '')

@@ -12,7 +12,12 @@ import type { Held05 } from '../src/contract/level.ts'
 import { holding05 } from '../src/core/breach/held.ts'
 import { ALL_05, HELD_05 } from '../src/core/data/held.ts'
 import { ORDER_PARKS } from '../src/core/data/measure.ts'
-import { nightOf } from '../src/core/frontback/night.ts'
+import { nightOf, parkStateOf } from '../src/core/frontback/night.ts'
+import { groundsAtCut } from '../src/core/frontback/grounds.ts'
+import type { BuildAct } from '../src/contract/game.ts'
+import type { ParkGround } from '../src/contract/park.ts'
+import { newRisk } from '../src/core/park/newPark.ts'
+import { cutAt } from '../src/core/testing/cut.ts'
 import type { FbPark } from '../src/core/frontback/park.ts'
 import { playGame } from '../src/core/frontback/play.ts'
 import type { PlayerName } from '../src/core/frontback/players.ts'
@@ -43,11 +48,23 @@ export function parkOf(name: ParkName): FbPark {
   return park
 }
 
-/** The night on a park with its own night seed, at the cut's first tick, with 05's held decisions set as `held` (as published by default). */
-export function nightOn(name: ParkName, nightSeed: number, held: Held05 = HELD_05): BreachAct {
-  const cut = nightOf(parkOf(name), seedOf(nightSeed))
+/**
+ * The night on a park with its own night seed, at the cut's first tick, with 05's held decisions set as `held` (as
+ * published by default). `grounds` (core nine, Addendum 15) gives the night the park's grounds as the cut has them, as
+ * src/level/ownedNight.test.ts builds it, until `parkStateOf` carries them itself (asked of core, asks/core.md 04:40Z);
+ * a park with no grounds plays the same either way.
+ */
+export function nightOn(name: ParkName, nightSeed: number, held: Held05 = HELD_05, grounds = false): BreachAct {
+  const park = parkOf(name)
+  const state: BuildAct = { version: 1, act: 'build', seed: seedOf(nightSeed), park: { ...parkStateOf(park), ...(grounds ? { grounds: groundsOf(park) } : {}) }, risk: newRisk(), round: 'seriesA' }
+  const cut = grounds ? cutAt(state) : nightOf(park, seedOf(nightSeed))
   if (cut.act.act !== 'breach') throw new Error(`${name} night ${nightSeed} gave no night`)
   return holding05(cut.act, held)
+}
+
+/** The park's grounds as the night reads them (src/level/ownedNight.test.ts's `groundsOf`, from the cut's `groundsAtCut`). */
+function groundsOf(park: FbPark): ParkGround[] {
+  return groundsAtCut(park).map((g) => ({ id: g.id, name: g.name, cells: g.cells as ParkGround['cells'], front: g.front as ParkGround['front'], back: (g.back >= 0 ? g.back : null) as ParkGround['back'], head: g.head, hunter: g.hunter, out: g.out === 'out' }))
 }
 
 /**
