@@ -421,7 +421,7 @@ describe('a pair a station\'s door refuses', () => {
    * and out again once it has let go; `look` turns the player onto the pair once it has given up. Avenged: the pair comes as
    * a mate crying for a kill. Each tick's actors and attention of pack 0, the player and the events, from its first tick.
    */
-  function refused(look: boolean, seconds: number, avenged = false) {
+  function refused(look: boolean, seconds: number, avenged = false, stays = false) {
     const level = pairsLevel()
     const { kept, t0 } = following(level)
     // Near enough the pair's food that, gone back to it as the hunt let it go, it still sees you (WOUND.riseMetres).
@@ -435,7 +435,9 @@ describe('a pair a station\'s door refuses', () => {
       const quit = pair.find((a) => a.turned?.phase === 'quit')
       // Not looking, it faces away from where the pair keeps once the door has refused it.
       const yaw = quit === undefined ? p.yaw : look ? Math.atan2(-(quit.at.x - p.at.x), -(quit.at.z - p.at.z)) : p.yaw + Math.PI
-      const me: PlayerState = { ...p, inside: pair.some((a) => a.turned?.phase === 'in') ? STATION : null, yaw }
+      // Staying, the player keeps inside once the pair has given it up, as the first-timer did on sprawling 9.
+      const given = pair.some((a) => a.turned?.phase === 'quit' || a.turned?.phase === 'gone')
+      const me: PlayerState = { ...p, inside: pair.some((a) => a.turned?.phase === 'in') || (stays && given) ? STATION : null, yaw }
       const r = stepPackAnimals(level, inputOf(level, actors, attention, me, t), 'wound', EMPTY)
       actors = [...r.actors]
       attention = [...r.attention]
@@ -458,8 +460,8 @@ describe('a pair a station\'s door refuses', () => {
     expect(ticks[quitAt]!.events).toContain('packGivesUp')
     const goneAt = ticks.findIndex((k) => phaseOf(k) === 'gone')
     expect(goneAt).toBeGreaterThan(quitAt)
-    // It stood a second in your frame before it turned, facing you, its eyes on you.
-    expect((goneAt - quitAt) / TICK_HZ).toBeGreaterThanOrEqual(STRIKE_WARNING.framedSeconds - TICK_SECONDS)
+    // It stood facing you, its eyes on you, as long as a rise shows its warning, then turned.
+    expect((goneAt - quitAt) / TICK_HZ).toBeCloseTo(TRUCE.warnBeforeAttackSeconds, 1)
     const act = (k: (typeof ticks)[number]): BreachAct => {
       const b = corridorBreachState(level)
       return { version: 1, seed: seedOf(1), act: 'breach', park: buildPark(PLANS.THRILL_SEEKER), risk: riskOf(PLANS.THRILL_SEEKER), level, breach: { ...b, fight: 'wound', phase: 'crossing', opening: null, player: k.me, actors: k.actors, attention: k.attention } }
@@ -482,13 +484,21 @@ describe('a pair a station\'s door refuses', () => {
     expect(ticks[backAt]!.pair[0]!.turned?.refused).toBeUndefined()
   })
 
-  it('stands facing you while you do not look at it and it sees you, and lands nothing', () => {
-    const { ticks } = refused(false, 200)
+  // Found in round four's table (sprawling 9, the first-timer, givesUpSeconds 60): one that stood at the door until it had
+  // been a second in your frame stood there the whole time a player kept inside, and rose the moment it followed again.
+  it('goes though you stay inside and never look at it, and is not at the door when it follows again', () => {
+    const { level, ticks } = refused(false, 200, false, true)
     const quitAt = ticks.findIndex((k) => phaseOf(k) === 'quit')
     expect(quitAt).toBeGreaterThan(0)
-    const standing = ticks.slice(quitAt).filter((k) => phaseOf(k) === 'quit')
-    expect(standing.length / TICK_HZ).toBeGreaterThan(WOUND.givesUpSeconds / 2)
+    const goneAt = ticks.findIndex((k, i) => i > quitAt && phaseOf(k) !== 'quit')
+    const standing = ticks.slice(quitAt, goneAt)
+    expect(phaseOf(ticks[goneAt]!)).toBe('gone')
+    expect(standing.length / TICK_HZ).toBeLessThanOrEqual(TRUCE.warnBeforeAttackSeconds + TICK_SECONDS)
     for (const k of standing) expect(k.att.every((a) => a.state === 'ignoring')).toBe(true)
+    const backAt = ticks.findIndex((k, i) => i > quitAt && phaseOf(k) === 'keep')
+    expect(backAt).toBeGreaterThan(quitAt)
+    const home = feedingSpot(level, level.packs[0]!, 0)
+    expect(distance(ticks[backAt]!.pair[0]!.at, home)).toBeLessThan(1)
   })
 
   it('once is not enough, nor twice with a coming in between that met no door', () => {

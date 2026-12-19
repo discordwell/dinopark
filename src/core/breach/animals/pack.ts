@@ -184,9 +184,11 @@ function quitting(a: Actor, tick: AnimalTickInput['tick']): Actor {
 const givenUp = (a: Actor): boolean => a.turned?.phase === 'quit' || a.turned?.phase === 'gone'
 
 /**
- * R167 (1): one tick of one that has given you up. Standing (`quit`), it faces you, its eyes on you, until it has stood
- * `STRIKE_WARNING.framedSeconds` in your frame, seen from where you stand (a station's door too), or you are out of its sight;
- * then (`gone`) it turns, its eyes out, and walks back to its food and stands there. Its time up, it is a follower again.
+ * R167 (1): one tick of one that has given you up. Standing (`quit`), it faces you, its eyes on you, as long as a rise shows
+ * its warning (`TRUCE.warnBeforeAttackSeconds`: its going is shown as long as its coming); then (`gone`) it turns, its eyes
+ * out, and walks back to its food and stands there. Its time up, it is a follower again. Found in round four's table
+ * (sprawling 9, the first-timer): one that stood until it had been a second in your frame stood the whole time at the
+ * door of a player who stayed inside, and rose there again the moment it was a follower, for an hour.
  */
 function stepGivenUp(level: BreachLevel, input: AnimalTickInput, a: Actor): [Actor, ActorAttention] {
   const tick = input.tick
@@ -194,11 +196,9 @@ function stepGivenUp(level: BreachLevel, input: AnimalTickInput, a: Actor): [Act
   const p = input.player
   if ((tick as number) >= ((t.until ?? tick) as number)) return [keeping(a, tick), WATCHING]
   if (t.phase === 'quit') {
-    const looking = withFrame(a, framedAfter(level, { ...input, player: { ...p, inside: null } }, a.framed, a.at))
-    const seen = looking.framed?.at === tick && looking.framed.seconds >= STRIKE_WARNING.framedSeconds - 1e-9
-    const inSight = p.underground === null && distance(a.at, p.at) <= WOUND.riseMetres && lineOfSight(levelColliders(level), a.at, p.at)
-    if (!seen && inSight) return [{ ...looking, facing: yawTo(a.at, p.at) }, WATCHING]
-    return [{ ...looking, turned: { ...t, phase: 'gone', since: tick }, facing: yawTo(p.at, a.at) }, IGNORING]
+    const stood = ((tick as number) - (t.since as number)) / TICK_HZ
+    if (stood < TRUCE.warnBeforeAttackSeconds - TICK_SECONDS / 2) return [{ ...a, facing: yawTo(a.at, p.at) }, WATCHING]
+    return [{ ...a, turned: { ...t, phase: 'gone', since: tick }, facing: yawTo(p.at, a.at) }, IGNORING]
   }
   const pack = level.packs.find((k) => k.id === a.pack)
   const home = pack === undefined ? a.at : feedingSpot(level, pack, indexInPack(level, a))
