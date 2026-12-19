@@ -20,8 +20,8 @@ describe('the test door', () => {
   // Round twenty (07: "the test door gains an island at the cut"): each reference island's night, from the cut and at
   // the door; nothing of it on the plain address (src/core/island/plainAddress.test.ts holds main.ts's static imports).
   it.each(REFERENCE_ISLAND_NAMES)('opens the night of the island %s at its cut, from the cut and at the door', (name) => {
-    const cut = door(`island=${name}&attack=1`)
-    const at = door(`island=${name}&attack=door`)
+    const cut = door(`islandcut=${name}&attack=1`)
+    const at = door(`islandcut=${name}&attack=door`)
     expect(cut.night?.act).toBe('breach')
     expect(at.night?.act).toBe('breach')
     expect(at.night!.breach.tick).toBeGreaterThan(cut.night!.breach.tick)

@@ -10,7 +10,7 @@
  *   ?park=<name>&morning=1    the morning after its night, on a night the door reports (endNight)
  *   ?attack=1, ?attack=door   the same on the run saved in this browser
  *   ?attack=key               the player's own run, as a plain page plays it, with B armed
- *   ?island=<name>&attack=1|door  a reference island at its cut (src/core/testing/islands.ts), its night from the cut
+ *   ?islandcut=<name>&attack=1|door  a reference island at its cut (src/core/testing/islands.ts), its night from the cut
  *                             or at the door (round twenty: 07's "the test door gains an island at the cut")
  *
  * Armed, B in the builder cuts to the attack on the park as it stands, through the core's `nightOf`
@@ -108,7 +108,8 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
   let park: TestDoor['park']
   let cutFlow: Flow | undefined
   let morning: Flow | undefined
-  const island = params.get('island')
+  // Not `island=`: that is the island's own first screen (lane/island, its 11:34Z ask).
+  const island = params.get('islandcut')
   if (island !== null) {
     // Round twenty: an island at its cut, as core round twelve hands it to the night (islandNight, then the cut as
     // the reference parks go). Its night has no morning: the ending card's button loads the page again.
