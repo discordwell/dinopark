@@ -354,10 +354,14 @@ export const WOUND = {
    * pair whose comings in a station's door refused `refusedComings` times running gives you up for `givesUpSeconds`: it
    * stands where it is facing you until it has stood a second in your frame (STRIKE_WARNING's `framedSeconds`) or you are out
    * of its sight, then turns, its eyes out, and walks back to its food; after it, it is a follower again and rises only as
-   * any follower may. A mate crying for a kill is refused by nothing (R162 (1)). Started near 45 s as R167 asks; set from
-   * the walk from a station to the next job or the way out on the three test parks (docs/design/round-6/pack-table.md).
-   * Undo: `givesUpSeconds` 0.
+   * any follower may. A mate crying for a kill is refused by nothing (R162 (1)). R167 started it near 45 s, to be set from
+   * the walk from a station to the next job or the way out on the three test parks. Measured (round four,
+   * docs/design/round-6/pack-table.md): from where a pair gave the bot up to its next job or the way out, whichever is
+   * nearer, a walk of 35 s (a quarter), 62 s (half), 67 s (three quarters), 101 s (nine in ten), over 37 give-ups on 60
+   * nights; 45 s covers 15 of the 37 walks, 60 s 17, 90 s 30. The first-timer's nights lost under the second fight: 0.23
+   * at 45, 0.20 at 60, 0.17 at 90 (0.23 before R167), its hurts 1.47, 1.40 and 1.27, so the empty rifle still costs
+   * (R167 (3): over one hurt a night, the time is not shortened). Undo: `givesUpSeconds` 0.
    */
   refusedComings: 2,
-  givesUpSeconds: 45,
+  givesUpSeconds: 90,
 } as const

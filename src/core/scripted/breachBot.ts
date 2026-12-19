@@ -691,7 +691,10 @@ export function nextBreachStep(
   const need = goal.why === 'relay' ? roundsAt(level, b, goal.cell) : 0
   // lane/pack, 2026-12-19: under the second fight, a player who watches its followers keeps rounds in the rifle for them.
   const followed = b.fight === 'wound' && b.actors.some((a) => a.mode !== 'dead' && a.turned !== undefined)
-  const want = Math.max(Math.min(AMMO.doorRifle.holds, Math.ceil(need * (1 + (1 - skill)))), followed ? p.keepsForFollowers : 0)
+  // Round four (R167): followed, it never stays empty while a rack holds rounds (found in round four's table: the finisher on
+  // compact 9, dry with a rack left, made for it only while it saw the follower coming and for its job when it did not, and
+  // turned between the two each tick until the cap; the rifle empty is what brings a follower in).
+  const want = Math.max(Math.min(AMMO.doorRifle.holds, Math.ceil(need * (1 + (1 - skill)))), followed ? Math.max(1, p.keepsForFollowers) : 0)
   const coming = hostileNear(level, b, knows) || b.actors.some((a) => comes(b, a) && knows(a))
   // Not with the shelter open and the night's end its goal: home is the nearer refuge, and a rack away from it only led
   // the pack that came after it there and back (round fifteen, the pull at 0.5: the thrill-seeker's seed 59 first-timer,
