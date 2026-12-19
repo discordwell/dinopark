@@ -55,6 +55,7 @@ const guards = Array.from({ length: 6 }, (_, i) => put('person.detail', 0, 0, ''
 const hunters = {
   'animal.velociraptor': put('animal.velociraptor'),
   'animal.dilophosaurus': put('animal.dilophosaurus'),
+  'animal.apex': put('animal.apex'),
 }
 const actors = [...guards, ...Object.values(hunters)]
 
@@ -63,14 +64,19 @@ export function draw(view: View, seconds: number, distance = 0, previous = secon
   const guard = guards[member]!, animal = hunters[hunter]
   for (const a of actors) a.root.visible = a === guard || a === animal
   stageSave(guard, animal, hunter, clip, mark, 0, seconds, mirror, stain)
-  const { again } = saveBeats[clip]
+  const { down, again } = saveBeats[clip]
+  if (clip === 'saveApex' && seconds > down + 20) animal.setPose('rise', seconds - down - 20)
   const crossed = (beat: number) => previous < beat && seconds >= beat
   const spill = saveFlash(guard, flash, crossed(0) || (again !== null && crossed(again)))
   const centre = guard.root.position.clone().lerp(animal.root.position, 0.5)
+  // For long animals use the place of the bite, so the near view does
+  // not stand on the victim while measuring to the attacker's hips.
+  if (clip === 'saveApex') centre.set(0, 0, guard.root.position.z)
+  if (hunter === 'animal.dilophosaurus') centre.x -= 0.52
   camera.position.set(0, 1.65, 0)
   camera.rotation.x = -0.205
   if (distance) {
-    camera.position.set(centre.x - (hunter === 'animal.dilophosaurus' && distance === 3 ? 0.52 : 0), 1.65, centre.z + distance)
+    camera.position.set(centre.x, 1.65, centre.z + distance)
     camera.rotation.x = -Math.atan2(1.46, distance)
   }
 
@@ -90,7 +96,7 @@ function sheet(view: View, distances: boolean) {
   const ctx = page.getContext('2d')!
   ctx.imageSmoothingEnabled = false
   for (const [i, t] of (distances ? [3, 20] : times).entries()) {
-    draw(view, distances ? times.at(-1)! : t, distances ? t : 0)
+    draw(view, distances ? saveBeats[view.clip].down : t, distances ? t : 0)
     ctx.drawImage(canvas, (i % cols) * width, Math.floor(i / cols) * height, width, height)
   }
   return page.toDataURL()

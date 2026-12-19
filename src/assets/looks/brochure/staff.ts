@@ -201,7 +201,7 @@ export function staff(press: Press, kit: Staff) {
   // arm tries to ward off the jaws, then goes slack before the gun lands.
   function save(clip: SaveClip, t: number) {
     const { plant, meet, down, again } = saveBeats[clip]
-    const block = clip === 'saveShoulder', stand = clip === 'saveAhead'
+    const block = clip === 'saveShoulder', stand = clip === 'saveAhead', big = clip === 'saveApex'
     const run = 1 - ease((t - plant + 0.21) / 0.21)
     const stride = (t - plant) / (stand || block ? 0.5 : 0.59)
     const stepIn = ease((t - plant + 0.12) / 0.21)
@@ -214,7 +214,7 @@ export function staff(press: Press, kit: Staff) {
     const buckle = Math.sin(PI * fold)
     const release = ease((t - meet - 0.07) / 0.53)
     const guard = ease((t - meet + 0.13) / 0.22)
-    const high = stand ? ease((t - 0.48) / 0.44) : block ? 0.57 : 0
+    const high = stand || big ? ease((t - 0.48) / 0.44) : block ? 0.57 : 0
     const height = 0.855 - 0.048 * bob * bob - 0.065 * stepIn - 0.17 * buckle
     figure.position.x = figure.rotation.y = 0
     pelvis.position.set(0, height, 0)
@@ -225,7 +225,7 @@ export function staff(press: Press, kit: Staff) {
       0.074 * bob + (block ? 0.41 : -0.23) * shove - 0.18 * buckle,
     )
     head.position.z = 0.039 - (block ? 0.092 : 0) * fold
-    head.rotation.set(-body.rotation.x - 0.15 * (1 - fold) - 0.35 * shove,
+    head.rotation.set(-body.rotation.x - (big ? 0.46 : 0.15) * (1 - fold) - 0.35 * shove,
       -body.rotation.y + (block ? -1.25 : 1.04) * fold, 0.05 * bob + 0.29 * shove - 0.23 * settle)
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
@@ -241,7 +241,7 @@ export function staff(press: Press, kit: Staff) {
     if (rifle) {
       rifle.visible = true
       rifle.position.set(0.043, 0.155 + 0.205 * high + 0.026 * bob, 0.265 - 0.074 * kick)
-      rifle.rotation.set(-body.rotation.x - 0.11 - 0.28 * kick - 0.18 * shove, 0.22, 0.05, 'YXZ')
+      rifle.rotation.set(-body.rotation.x - (big ? 0.4 : 0.11) - 0.28 * kick - 0.18 * shove, 0.22, 0.05, 'YXZ')
       rifle.updateMatrix()
     }
     arms((s, chain) => {

@@ -7,26 +7,49 @@ import { clamp, ease } from './motion.ts'
 // All tracks below are in seconds FROM THE SHOT. Both rigs get the same
 // elapsed clip time, including a half-second wind-up before that sound.
 export const windUp = 0.5
-export const saveBeats = {
+const pack = {
   saveSide:     { plant: 0.81, leap: 0.68, meet: 1.06, down: 2.25, again: 0.53 },
   saveShoulder: { plant: 0.65, leap: 0.61, meet: 0.92, down: 2.10, again: null },
   saveAhead:    { plant: 0.96, leap: 1.23, meet: 1.62, down: 2.85, again: 1.02 },
 } as const
+export const saveBeats = {
+  ...pack,
+  saveApex: { plant: 0.94, leap: 1.07, meet: 1.36, down: 2.65, again: 0.8 },
+} as const
+export const riseSeconds = 3.8
+// Swept rectangles including the approach, weapons, tails and recovery.
+// Metres [entry side, opposite side, ahead, behind] from the ground mark.
+// Swap the sides when mirrored. Keep a clear sightline through the box.
+export const saveClearance = {
+  'animal.velociraptor': {
+    saveSide: [6.1, 2.7, 5.9, 0],
+    saveShoulder: [2.1, 2.6, 5.5, 3],
+    saveAhead: [8.9, 2.5, 8.2, 0],
+  },
+  'animal.dilophosaurus': {
+    saveSide: [6.1, 5.9, 8, 0],
+    saveShoulder: [2.1, 5.1, 8, 3],
+    saveAhead: [8.9, 5.5, 8.2, 0],
+  },
+  'animal.apex': { saveApex: [7.3, 7.8, 16.2, 0] },
+} as const
 export type SaveClip = keyof typeof saveBeats
-export type SaveHunter = 'animal.velociraptor' | 'animal.dilophosaurus'
+export type SaveHunter = keyof typeof saveClearance
 export function isSave(clip: string): clip is SaveClip {
   return Object.hasOwn(saveBeats, clip)
 }
-export const saveLengths = Object.fromEntries(
-  Object.entries(saveBeats).map(([clip, beat]) => [clip, windUp + beat.down]),
+export const packLengths = Object.fromEntries(
+  Object.entries(pack).map(([clip, beat]) => [clip, windUp + beat.down]),
 )
 
-// Four contacts for a stride across the walk, then a planted last shot.
+export const saveLengths = { ...packLengths, saveApex: windUp + saveBeats.saveApex.down }
+
+// A running entry, a plant and the last collision.
 // Keys are [seconds, right, ahead, yaw]. At yaw zero a model faces the
 // witness. Do not wrap yaw at pi when the guard goes past the shoulder.
 type Key = [number, number, number, number]
 interface Paths { guard: Key[]; runner: Key[]; sail: Key[] }
-const paths: Record<SaveClip, Paths> = {
+const paths: Record<keyof typeof pack, Paths> = {
   saveSide: {
     guard: [
       [-0.5, -5.5, 2.42, 1.43], [0, -3.28, 2.68, 1.41], [0.53, -1.59, 3.03, 1.58],
@@ -67,7 +90,7 @@ const paths: Record<SaveClip, Paths> = {
   },
   saveAhead: {
     guard: [
-      [-0.5, -7.91, 6.53, 0.99], [0, -5.61, 6.38, 0.91], [0.63, -2.61, 6.06, 0.69],
+      [-0.5, -8.36, 6.53, 0.99], [0, -6.43, 6.22, 0.98], [0.63, -2.61, 6.06, 0.69],
       [0.96, -1.83, 5.94, 0.72], [1.62, -1.79, 5.92, 0.96],
       [2.01, -2.11, 6.71, 1.35], [2.56, -1.72, 7.13, 2.04], [2.85, -1.64, 7.2, 2.08],
     ],
@@ -84,6 +107,19 @@ const paths: Record<SaveClip, Paths> = {
       [2.01, 0.3, 5.67, -2.04], [2.48, 1.29, 5.89, -1.78], [2.85, 1.86, 6.17, -1.72],
     ],
   },
+}
+
+const apex: { guard: Key[]; hunter: Key[] } = {
+  guard: [
+    [-0.5, -6.85, 3.63, 1.88], [0, -4.52, 3.74, 1.94], [0.8, -1.77, 4.09, 2.16],
+    [0.94, -1.54, 4.17, 2.18], [1.36, -1.42, 4.22, 2.25],
+    [1.71, -1.84, 3.86, 1.82], [2.37, -1.31, 4.26, 1.54], [2.65, -1.23, 4.34, 1.48],
+  ],
+  hunter: [
+    [-0.5, 0, 8.84, 0], [0, 0, 7.5, 0], [0.21, 0.22, 7.85, -0.01],
+    [0.81, 1.76, 9.37, -0.46], [1.07, 1.85, 9.18, -0.56], [1.36, 1.65, 8.55, -0.59],
+    [1.71, 1.42, 8.17, -0.62], [2.32, 3.29, 9.25, -0.42], [2.65, 3.32, 9.28, -0.4],
+  ],
 }
 
 // Monotone cubic. Carry speed through a passing key but stop at a plant
@@ -118,22 +154,26 @@ export function stageSave(
     a.root.scale.set(sign, 1, 1)
     a.setPose(clip, t + windUp)
   }
-  const sail = hunter === 'animal.dilophosaurus'
-  const line = paths[clip]
-  // Let the hind feet leave the floor. They hook into the vest at
-  // contact and come back down with him over the next quarter second.
-  const u = clamp((t - leap) / (meet - leap))
-  const lift = u * (1 - ease((t - meet) / 0.32)) * (sail ? 0.18 : 0.49)
-    + 6.1 * (meet - leap) ** 2 * u * (1 - u)
-  place(guard, line.guard, 0)
-  place(animal, sail ? line.sail : line.runner, lift)
+  if (clip === 'saveApex') {
+    place(guard, apex.guard, 0)
+    place(animal, apex.hunter, 0)
+  } else {
+    const sail = hunter === 'animal.dilophosaurus'
+    const line = paths[clip]
+    // Let the hind feet leave the floor. They hook into the vest at
+    // contact and come back down with him over the next quarter second.
+    const u = clamp((t - leap) / (meet - leap))
+    const lift = u * (1 - ease((t - meet) / 0.32)) * (sail ? 0.18 : 0.49)
+      + 4.905 * (meet - leap) ** 2 * u * (1 - u)
+    place(guard, line.guard, 0)
+    place(animal, sail ? line.sail : line.runner, lift)
+  }
   if (stain) {
     const pool = ease((t - down + 0.39) / 0.39)
     stain.root.visible = pool > 0
-    stain.root.position.copy(guard.root.position)
-    stain.root.position.y += 0.021
-    stain.root.position.x -= sign * c * 0.3
-    stain.root.position.z += sign * s * 0.3
+    const last = (clip === 'saveApex' ? apex : paths[clip]).guard.at(-1)!
+    const x = sign * (last[1] - 0.3)
+    stain.root.position.set(mark.x + c * x - s * last[2], mark.y + 0.021, mark.z - s * x - c * last[2])
     stain.root.rotation.set(0, yaw, 0)
     stain.root.scale.set(sign * pool, 1, pool * 0.75)
   }

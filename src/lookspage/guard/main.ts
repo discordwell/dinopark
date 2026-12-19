@@ -1,5 +1,8 @@
+import { saveBeats, riseSeconds } from '../../assets/looks/brochure/save.ts'
 import { canvas, draw } from './photo.ts'
 import { frames, views } from './views.ts'
+
+const originals = import.meta.glob<string>('../../../docs/art/looks/brochure/guard/*/*.png', { eager: true, import: 'default', query: '?url' })
 
 if (!location.search.includes('shoot')) review()
 
@@ -8,11 +11,12 @@ function review() {
   const choose = el<HTMLSelectElement>('#case')
   const slider = el<HTMLInputElement>('input')
   const strip = el<HTMLImageElement>('#strip'), rest = el<HTMLImageElement>('#rest')
-  const labels = ['Side', 'Shoulder', 'Ahead', 'Side · right', 'Sails · side', 'Sails · shoulder', 'Sails · ahead']
+  const labels = ['Side', 'Shoulder', 'Ahead', 'Side · right', 'Sails · side', 'Sails · shoulder', 'Sails · ahead', 'Apex']
   for (const [i, key] of Object.keys(views).entries()) choose.add(new Option(labels[i], key))
   el('main').append(canvas)
   const view = () => views[choose.value as keyof typeof views]
-  const last = () => frames(view()).at(-1)!
+  const down = () => saveBeats[view().clip].down
+  const last = () => down() + (view().clip === 'saveApex' ? 20 + riseSeconds : 0)
   let first = false, slow = false, playing = false, time = 0, then = 0
   function show(t: number, d = 0, previous?: number) {
     time = Math.max(-0.5, Math.min(last(), t))
@@ -23,9 +27,10 @@ function review() {
       el(id).setAttribute('aria-pressed', String(d === distance))
   }
   function sheets() {
-    const src = './docs/art/looks/brochure/guard/' + (first ? 'first' : 'final') + '/' + choose.value
-    strip.src = src + '.png'
-    rest.src = src + '-rest.png'
+    const dir = first ? 'first' : 'final'
+    const path = '../../../docs/art/looks/brochure/guard/' + dir + '/' + choose.value
+    strip.src = originals[path + '.png']!
+    rest.src = originals[path + '-rest.png']!
     el<HTMLAnchorElement>('#full').href = strip.src
     el('#pass').setAttribute('aria-pressed', String(first))
   }
@@ -58,11 +63,11 @@ function review() {
   el('#play').onclick = play
   el('#slow').onclick = () => el('#slow').setAttribute('aria-pressed', String(slow = !slow))
   el('#pass').onclick = () => { first = !first; sheets() }
-  el('#near').onclick = () => seek(last(), 3)
-  el('#far').onclick = () => seek(last(), 20)
+  el('#near').onclick = () => seek(down(), 3)
+  el('#far').onclick = () => seek(down(), 20)
   slider.oninput = () => seek(slider.valueAsNumber)
   strip.onclick = e => seek(frames(view())[Math.floor(e.offsetX * 4 / strip.width) + 4 * Math.floor(e.offsetY * 2 / strip.height)]!)
-  rest.onclick = e => seek(last(), e.offsetX < rest.width / 2 ? 3 : 20)
+  rest.onclick = e => seek(down(), e.offsetX < rest.width / 2 ? 3 : 20)
   window.onkeydown = e => {
     if (e.target === choose) return
     if (e.code === 'Space') play()

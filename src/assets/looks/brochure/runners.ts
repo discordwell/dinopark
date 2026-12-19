@@ -2,7 +2,7 @@ import * as T from 'three'
 import { proneInk } from './living.ts'
 import { Cut, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
 import { LEAP_READ, LIFE, MANTLE, STANCE } from '../../../core/data/look.ts'
-import { isSave, saveBeats, saveLengths, windUp, type SaveClip } from './save.ts'
+import { isSave, saveBeats, packLengths, windUp, type SaveClip } from './save.ts'
 import { restOnFloor, clamp, ease, sides, step, twins, knee, warningDisplay, animalRig, shadowStep, life } from './motion.ts'
 
 export const dark = '#231e37'
@@ -472,11 +472,11 @@ export function runner(press: Press, d: Runner) {
     restOnFloor(balance)
   }
   const direction = new T.Quaternion()
-  if (!d.tiny) Object.assign(lengths, saveLengths)
+  if (!d.tiny) Object.assign(lengths, packLengths)
   const prone = press.night && !d.tiny ? proneInk(rig) : null
   const model = animalRig(root, lengths, (clip, t, shadow) => {
     prone?.(isSave(clip) && t >= lengths[clip]! - 0.28)
-    if (!d.tiny && isSave(clip)) return intercept(clip, Math.max(0, t) - windUp)
+    if (!d.tiny && isSave(clip) && clip !== 'saveApex') return intercept(clip, Math.max(0, t) - windUp)
     balance.position.x = 0
     const warn = clip === 'warn'
     const period = lengths[clip] ?? 1,
