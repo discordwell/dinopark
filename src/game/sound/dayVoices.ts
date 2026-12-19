@@ -6,7 +6,7 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICES as D } from '../../core/data/sound.ts'
-import { between, envelope, filter, formantVoice, gain, noise, osc, strike, swell, vibrato, type Strike } from './synth.ts'
+import { between, envelope, filter, formantVoice, gain, noise, osc, shaper, strike, swell, vibrato, type Strike } from './synth.ts'
 
 type DayVoice = (s: Strike) => void
 
@@ -118,6 +118,53 @@ export const penFence: DayVoice = (s) => {
   const trem = gain(s.ctx, 0.5)
   osc(w, 'square', v.wireTremHz, w.t, v.wireSeconds).connect(gain(s.ctx, 0.5)).connect(trem.gain)
   n.connect(filter(s.ctx, 'bandpass', v.wireHz, 6)).connect(trem).connect(e).connect(s.out)
+}
+
+/** R136 (round six): a broken pen mended: the last nails, the gate swung to and latched, a warm climb. voices.ts adds the animal. */
+const mend: DayVoice = (s) => {
+  const v = D.mend
+  for (const [at, hz] of v.blows) {
+    const b = later(s, at)
+    thump(b, hz, hz * 0.8, v.blowSeconds, 0.8, 'triangle')
+    tick(b, 2200, 0.015, 0.5, 4)
+  }
+  const c = later(s, v.creak.at)
+  const n = noise(c, c.t, v.creak.seconds)
+  const bp = filter(s.ctx, 'bandpass', v.creak.fromHz, v.creak.q)
+  bp.frequency.exponentialRampToValueAtTime(v.creak.toHz, c.t + v.creak.seconds)
+  const ce = envelope(s.ctx)
+  swell(ce.gain, c.t, v.creak.gain, v.creak.seconds * 0.3, v.creak.seconds, v.creak.seconds * 0.3)
+  n.connect(bp).connect(ce).connect(s.out)
+  const l = later(s, v.latch.at)
+  tick(l, v.latch.hz, v.latch.seconds, v.latch.gain, 6)
+  thump(l, v.latch.thudHz, v.latch.thudHz * 0.7, 0.12, v.latch.thud)
+  // The climb: a marimba's wood with a bell's shimmer over it, each note rung long.
+  for (const [at, hz] of v.notes) bar(later(s, at), hz, [[1, 1, v.noteSeconds], [4, 0.3, v.noteSeconds / 4], [2.76 * 2, v.bell * 0.3, v.noteSeconds / 2], [2, v.bell, v.noteSeconds * 0.8]], 0.55)
+}
+
+/** R138 (2): the mammoths landing, heavy feet and then the trumpet, a second one farther off. */
+const mammoths: DayVoice = (s) => {
+  const v = D.mammoths
+  for (const at of v.falls) {
+    const f = later(s, at)
+    thump(f, v.fallHz, v.fallToHz, v.fallSeconds, v.fall)
+    const n = noise(f, f.t, v.fallSeconds)
+    const e = envelope(s.ctx)
+    strike(e.gain, f.t, v.dust, 0.01, v.fallSeconds)
+    n.connect(filter(s.ctx, 'lowpass', v.dustHz, 0.7)).connect(e).connect(s.out)
+  }
+  for (const t of v.trumpets) {
+    const grit = shaper(s.ctx, v.drive)
+    if (t.farHz > 0) grit.connect(filter(s.ctx, 'lowpass', t.farHz, 0.7)).connect(s.out)
+    else grit.connect(s.out)
+    const at = s.t + t.at
+    const { source, level } = formantVoice({ ...s, out: grit }, t.fromHz, v.formants, v.q, at, t.seconds)
+    source.frequency.setValueAtTime(t.fromHz, at)
+    source.frequency.exponentialRampToValueAtTime(t.peakHz, at + t.seconds * 0.3)
+    source.frequency.exponentialRampToValueAtTime(t.endHz, at + t.seconds)
+    vibrato({ ...s, t: at }, source, v.vibratoHz, v.cents, t.seconds)
+    swell(level.gain, at, t.gain, t.seconds * 0.15, t.seconds, t.seconds * 0.35)
+  }
 }
 
 const yard: DayVoice = (s) => {
@@ -301,7 +348,7 @@ function verdictOf(phrase: { readonly notes: readonly (readonly [number, number]
 }
 
 /** The cues this file voices. */
-export type DayCue = Extract<SoundName, `build.${string}` | `verdict.${string}` | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say' | 'park.star' | 'park.starLost' | 'park.gasp' | 'park.siren' | 'day.stun' | 'day.lethal'>
+export type DayCue = Extract<SoundName, `build.${string}` | `verdict.${string}` | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say' | 'park.star' | 'park.starLost' | 'park.gasp' | 'park.mammoths' | 'ui.lost' | 'park.siren' | 'day.stun' | 'day.lethal'>
 
 /** The day's own cues and their levels. `build.pen` here is its fence only; voices.ts adds the animal. */
 export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
@@ -312,6 +359,9 @@ export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
   'hand.no': (s) => handNo(into(s, D.handNo.level)),
   'advisor.say': (s) => advisor(into(s, D.advisor.level)),
   'build.pen': (s) => penFence(into(s, D.pen.level)),
+  'build.mend': (s) => mend(into(s, D.mend.level)),
+  'park.mammoths': (s) => mammoths(into(s, D.mammoths.level)),
+  'ui.lost': (s) => bar(into(s, D.lost.level), D.lost.hz, D.lost.partials, D.lost.peak),
   'build.yard': (s) => yard(into(s, D.yard.level)),
   'build.station': (s) => station(into(s, D.station.level)),
   'build.control': (s) => control(into(s, D.control.level)),
