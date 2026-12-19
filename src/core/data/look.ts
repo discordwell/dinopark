@@ -381,18 +381,19 @@ export const STRIKE_MARK = { slashes: 3, length: 15, width: 3, apart: 6, inset: 
  * darkest at the border and dark red inward. The rim is `base` print pixels deep, `ripple` more or less along it (two
  * waves `waves` print pixels long), `corner` more in each corner fading over `cornerReach`, and `drips` hanging from the
  * top edge (share of the width, print pixels long), stepped `step` pixels. Its `layers` are drawn outermost first, each
- * `share` of the depth, opaque; for `wetSeconds` after the hit the first layer is `wet`, drying to its own colour.
+ * `share` of the depth, opaque: a bright lip on the inside, blood, and dark at the border; for `wetSeconds` after the hit
+ * the lip is `wet`, drying to its own colour.
  */
 export const HURT_EDGE = {
-  base: 4,
-  ripple: 2,
+  base: 7,
+  ripple: 3,
   waves: [23, 9],
-  corner: 22,
-  cornerReach: 42,
-  drips: [[0.18, 9], [0.23, 5], [0.71, 12], [0.86, 6]],
+  corner: 34,
+  cornerReach: 64,
+  drips: [[0.18, 16], [0.23, 8], [0.71, 20], [0.86, 10]],
   step: 2,
-  layers: [{ share: 1, colour: '#5c0805' }, { share: 0.55, colour: '#2e0302' }, { share: 0.22, colour: '#120100' }],
-  wet: '#a50d07',
+  layers: [{ share: 1, colour: '#b0130b' }, { share: 0.85, colour: '#760a05' }, { share: 0.32, colour: '#330302' }],
+  wet: '#e0241a',
   wetSeconds: 1.2,
 } as const
 

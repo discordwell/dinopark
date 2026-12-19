@@ -15,8 +15,8 @@ describe('hurt, the frame rimmed in blood', () => {
       const depths = Array.from({ length }, (_, p) => rimDepth(edge, p, length))
       expect(Math.min(...depths), edge).toBeGreaterThanOrEqual(HURT_EDGE.base - HURT_EDGE.ripple)
       expect(rimDepth(edge, 0, length)).toBeGreaterThan(rimDepth(edge, length / 2, length))
-      // Never into the middle three fifths of the frame.
-      expect(Math.max(...depths), edge).toBeLessThan(0.2 * Math.min(W, H))
+      // Never into the middle half of the frame.
+      expect(Math.max(...depths), edge).toBeLessThan(0.25 * Math.min(W, H))
     }
     const svg = hurtSvg(W, H, 5)
     expect(svg.match(/<polygon /g)).toHaveLength(4 * HURT_EDGE.layers.length)
