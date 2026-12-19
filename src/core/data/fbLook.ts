@@ -38,6 +38,11 @@ export const FB_VIEW = {
    * ("Great news! ...") is read, with its print, before the resorts card. [builder's guess]
    */
   chatBeforeCardSeconds: 4,
+  /**
+   * Round twenty-three: the window's left the move's chat keeps (its column, 16 + 360 px, and a gap); the zoo behind is
+   * framed in the room beside it, so the lease's bubble stands over no pen's sign. [builder's guess]
+   */
+  moveChatRoomPixels: 392,
   /** How strongly the cells a held part fits on are lit (the advisor's one spot is 0.35). */
   fitsOpacity: 0.35,
   /** Metres outside its back gate a broken-out animal is drawn while its siren sounds. */

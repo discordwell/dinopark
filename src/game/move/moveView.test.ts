@@ -188,7 +188,8 @@ describe('the move on the test page (R148 step 4, R150)', () => {
       expect(priceM).toBeGreaterThan(0)
       expect(leftM).toBeCloseTo(islandStart(seed, zooFromMove(s)!).cashM, 9)
       expect(s.moved.cashM - priceM).toBeCloseTo(leftM, 9)
-      expect(MOVE_WORDS.landing(priceM, leftM)).toBe(`The landing costs $${priceM.toFixed(1)}M (the first land, the airstrip, the control room and a resort), leaving $${leftM.toFixed(1)}M.`)
+      expect(MOVE_WORDS.sum.landing(priceM)).toBe(`− $${priceM.toFixed(1)}M`)
+      expect(MOVE_WORDS.sum.left(leftM)).toBe(`= $${leftM.toFixed(1)}M`)
     }
   })
 })

@@ -83,6 +83,8 @@ export interface FbOptions {
    * cards, R156): the page over it takes every click and hides the builder's panels.
    */
   readonly watch?: boolean
+  /** While watched: the pixels at the window's left the page over it keeps (the move's chat); the zoo is framed beside them. */
+  readonly watchRoom?: () => number
 }
 
 /** A ghost as a frame draws it: what is in hand turned as it is (handKey), and the corner it stands on. */
@@ -145,7 +147,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   document.body.append(overlay)
   // Round five (sound lane): the builder heard, every frame, through the page's one engine.
   const sound = options.watch ? null : createBuilderSound(options.headless ?? false)
-  const screen = mountFbScreen({ stage, overlay }, {
+  const screen = mountFbScreen({ stage, overlay, room: options.watch ? options.watchRoom : undefined }, {
     pick(cell) {
       if (flow.beat.kind !== 'build' || options.watch) return
       if (!held) {

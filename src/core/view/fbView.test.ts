@@ -5,7 +5,7 @@ import { act } from '../frontback/actions.ts'
 import { H, KIND, TURNS, W, maxXOf, newFbPark, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
 import { breachesOf, readPark, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
-import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE, TOWER_MOVE } from './fbWords.ts'
+import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE, TOWER_MOVE, TOWER_TURN } from './fbWords.ts'
 import { playFollower } from '../testing/fbPlay.ts'
 import { advice } from '../frontback/players.ts'
 import { gateSigns, iceAge, placing } from '../frontback/view.ts'
@@ -198,7 +198,7 @@ describe('the letter that opens the towers', () => {
       if (f.towerMove === null) continue
       moves++
       const name = gateSigns(park).find((x) => x.pen === f.needPen)!.name
-      expect(f.line).toBe(TOWER_MOVE(name, f.towerMove.tag))
+      expect(f.line).toBe((f.towerMove.turnOnly ? TOWER_TURN : TOWER_MOVE)(name, f.towerMove.tag))
       // No palette tile is lit: the pen is the park's own.
       expect(f.palette.some((t) => t.hinted)).toBe(false)
       const pen = penById(park, f.needPen!)!

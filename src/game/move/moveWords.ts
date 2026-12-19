@@ -32,9 +32,19 @@ export const MOVE_WORDS = {
   assistant: 'Your assistant',
   monthsLeft: (n: number): string => `${n} ${n === 1 ? 'month' : 'months'} left`,
   endForced: 'The clock ran out, and the park moved.',
-  endCarried: (cashM: number, animals: number, month: number): string => `Moved in month ${month} with $${cashM.toFixed(1)}M and ${animals} ${animals === 1 ? 'animal' : 'animals'}.`,
-  /** The last card's second line: what the landing costs and what is left (round twenty-two; the builder's words). */
-  landing: (priceM: number, leftM: number): string => `The landing costs $${priceM.toFixed(1)}M (the first land, the airstrip, the control room and a resort), leaving $${leftM.toFixed(1)}M.`,
+  endMoved: (animals: number, month: number): string => `Moved in month ${month} with ${animals} ${animals === 1 ? 'animal' : 'animals'}.`,
+  /**
+   * The last card's sum, done as a sum is (round twenty-three; round twenty-two's two sentences read as a block at
+   * 960 px): what the zoo carried, the landing taken off it, and what the island starts with. The builder's words.
+   */
+  sum: {
+    carried: (cashM: number): string => `$${cashM.toFixed(1)}M`,
+    carriedIs: 'carried from the zoo',
+    landing: (priceM: number): string => `− $${priceM.toFixed(1)}M`,
+    landingIs: 'the landing: the first land, the airstrip, the control room and a resort',
+    left: (leftM: number): string => `= $${leftM.toFixed(1)}M`,
+    leftIs: 'to start the island with',
+  },
   toIsland: 'To the island',
   /** The first screen's Continue card for a run saved at the move (the island day). */
   /** The same card for a run saved on the island (round twenty-two: a reload opens the island). */

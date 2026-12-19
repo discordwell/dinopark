@@ -332,7 +332,8 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   const last = await page.locator('.mv .card').innerText()
   const sum = `$${landing.cashM.toFixed(1)}M`
   const landed = landingOf(SEED, landing.cashM)
-  check(last.includes(MOVE_WORDS.endCarried(landing.cashM, run.park.pens.length, moved.month)) && last.includes(MOVE_WORDS.landing(landed.priceM, landed.leftM)) && last.split('$').length === 4, `the last card says the sum the zoo carries (core's zooAtTheMove, ${sum}), what the landing costs and what is left: ${JSON.stringify(last.replace(/\s+/g, ' '))}`)
+  const sumRows = [MOVE_WORDS.sum.carried(landing.cashM), MOVE_WORDS.sum.landing(landed.priceM), MOVE_WORDS.sum.left(landed.leftM)]
+  check(last.includes(MOVE_WORDS.endMoved(run.park.pens.length, moved.month)) && sumRows.every((r) => last.includes(r)) && last.split('$').length === 4, `the last card says the sum the zoo carries (core's zooAtTheMove, ${sum}), what the landing costs and what is left: ${JSON.stringify(last.replace(/\s+/g, ' '))}`)
   await read(page, 'the move: the last card')
   await shot(page, 'm-last')
   // The island draws on the page's own frames. (The waits poll on a timer: a wait polled on frames never saw the island.)

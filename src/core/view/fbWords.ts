@@ -97,7 +97,7 @@ export const BOWL_MOVE = (name: string): string => `${name} is hungry, and no ya
  */
 export const TOWER_MOVE = (name: string, tag: Tag): string => `Move ${name} by the ${SCENE_NAME[tag]}: three of a kind, and a platform there can become a themed tower. Click ${name} to move it.`
 /** The same where the move is a turn where it stands: its platform to the side that sees the other two. */
-export const TOWER_TURN = (name: string, tag: Tag): string => `Turn ${name} to face the ${SCENE_NAME[tag]}: three of a kind, and a platform there can become a themed tower. Click ${name} to move it.`
+export const TOWER_TURN = (name: string, tag: Tag): string => `Turn ${name} where it stands: three of a kind by the ${SCENE_NAME[tag]}, and a platform there can become a themed tower. Click ${name} to move it.`
 /** Where s.11's armoury is made, said after the section. */
 export const ARMOURY_WHERE = 'Click a station to certify it.'
 

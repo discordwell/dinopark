@@ -20,6 +20,10 @@ import { advice } from '../src/core/frontback/players.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { referencePark } from '../src/core/testing/referenceParks.ts'
 import { placeByClick } from './fb-drive.ts'
+import { fitCorners, shownPalette } from '../src/core/view/fbView.ts'
+import { TURNS, type FbPark } from '../src/core/frontback/park.ts'
+import { placing } from '../src/core/frontback/view.ts'
+import type { Action } from '../src/core/frontback/actions.ts'
 import { nextBreachInput, nextOpeningInput } from '../src/core/scripted/breachBot.ts'
 import { nextFollowerInput } from '../src/core/scripted/followerBot.ts'
 import { aim, keyboard, pickTool, turn } from './proof/input.ts'
@@ -222,8 +226,13 @@ try {
     await follow(run, 'park=compact')
     check((await page.evaluate(() => window.__fb!.phase())) === 'build', 'the park opens in the builder, in its build at the IPO')
     await shot(page, run, 'builder', 'As the address opens: the compact park in the builder, at the IPO')
-    const click = advice(referencePark('compact').park).click
-    if (click === null || (click.type !== 'pen' && click.type !== 'building')) throw new Error(`the advisor names no part to place on the compact park (${JSON.stringify(click)})`)
+    // The advisor's part, or (round twenty-three) where he names none, as on the saved compact park ('open': the park
+    // does what is asked), the cheapest pen the palette shows that fits somewhere, as a player would try one.
+    const saved = referencePark('compact').park
+    const named = advice(saved).click
+    const click = named && (named.type === 'pen' || named.type === 'building') ? named : fittingPen(saved)
+    if (click === null) throw new Error(`neither the advisor's part nor any pen on the palette fits on the compact park (${JSON.stringify(named)})`)
+    log(`  ${named === click ? "the advisor's part" : 'no part named by the advisor: the cheapest pen that fits'}: ${click.type === 'pen' ? click.species : click.kind}`)
     log(`  clicked ${await placeByClick(page, click)}`)
     await shot(page, run, 'placed', "The advisor's next part placed by its tile and a click")
     const pens = (await page.evaluate(() => window.__fb!.park().pens.length)) as number
@@ -322,3 +331,15 @@ const readme = [
 ].join('\n')
 writeFileSync(join(out, 'README.md'), readme)
 log(`all checks passed; ${runs.reduce((n, r) => n + r.frames.length, 0)} frames in ${out}`)
+
+/** The cheapest pen the palette shows that the cash pays for and that fits somewhere, at its first corner; null when none does. */
+function fittingPen(park: FbPark): Extract<Action, { type: 'pen' }> | null {
+  const pens = shownPalette(park, advice(park).need).filter((t) => t.part.type === 'pen' && t.affordable).sort((a, b) => a.priceM - b.priceM)
+  for (const t of pens) {
+    for (const turn of TURNS) {
+      const corner = fitCorners(park, { kind: 'part', part: t.part }, turn)[0]
+      if (corner !== undefined) return placing(t.part, corner, turn) as Extract<Action, { type: 'pen' }>
+    }
+  }
+  return null
+}

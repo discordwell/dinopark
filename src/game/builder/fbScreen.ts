@@ -360,7 +360,7 @@ function heldName(park: FbPark, held: Held): string {
 }
 
 
-export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: HTMLElement }, on: FbHandlers): FbScreen {
+export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: HTMLElement; readonly room?: () => number }, on: FbHandlers): FbScreen {
   const { overlay } = host
   const unmount = mountOverlay(overlay)
   const style = document.createElement('style')
@@ -655,7 +655,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const [t, ...seen] = rings
     towerMoveArrow.innerHTML =
       `<polygon points="${poly(from)}" fill="#ffb92833" stroke="#ffb928" stroke-width="3" stroke-dasharray="8 6"/>` +
-      (tm.turnOnly ? '' : `<polygon points="${poly(to)}" fill="${ink}33" stroke="${ink}" stroke-width="3"/>`) +
+      (tm.turnOnly ? '' : `<polygon points="${poly(to)}" fill="${ink}44" stroke="#123849" stroke-width="7"/><polygon points="${poly(to)}" fill="none" stroke="${ink}" stroke-width="3.5"/>`) +
       arrow +
       seen.map((p) => `<ellipse cx="${p!.x.toFixed(0)}" cy="${p!.y.toFixed(0)}" rx="13" ry="8" fill="none" stroke="#123849" stroke-width="6"/><ellipse cx="${p!.x.toFixed(0)}" cy="${p!.y.toFixed(0)}" rx="13" ry="8" fill="none" stroke="${ink}" stroke-width="3"/>`).join('') +
       `<ellipse cx="${t!.x.toFixed(0)}" cy="${t!.y.toFixed(0)}" rx="13" ry="8" fill="${ink}" stroke="#123849" stroke-width="3"/>` +
@@ -1552,7 +1552,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         marks,
         opening: fbOpening(m.park),
         // art/morning2: the opening frames the park in the room beside the palette; the morning's, the whole park.
-        paletteRight: pal.el.hidden ? 0 : Math.max(0, pal.el.getBoundingClientRect().right - overlay.getBoundingClientRect().left),
+        // Round twenty-three: a page over the watched zoo (the move's chat) keeps the window's left for itself.
+        paletteRight: host.room ? host.room() : pal.el.hidden ? 0 : Math.max(0, pal.el.getBoundingClientRect().right - overlay.getBoundingClientRect().left),
         whole: m.morning,
         meadow: fbMeadow(m.park),
         dressed: true,
