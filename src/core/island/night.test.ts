@@ -38,10 +38,10 @@ const SEEDS = TWENTY_ISLANDS.map((t) => t.seed)
 /** The one island of the twenty whose landing has no pack of hunters in any 2 by 2 (its pack lives two zones away). */
 const NO_PACK_NEAR = 12
 
-/** The site cells of an island zone in the night's window. */
+/** The site cells of an island zone in the night's block. */
 function zoneCells(n: IslandNight, island: Island, zone: number): Set<number> {
   const z = island.zones[zone]!
-  const x0 = (z.x - n.window.x) * ZONE_CELLS.w, y0 = (z.y - n.window.y) * ZONE_CELLS.h
+  const x0 = (z.x - n.block.x) * ZONE_CELLS.w, y0 = (z.y - n.block.y) * ZONE_CELLS.h
   return new Set(Array.from({ length: ZONE_CELLS.w * ZONE_CELLS.h }, (_, i) => (y0 + Math.floor(i / ZONE_CELLS.w)) * ZONE_CELLS.w * ISLAND_NIGHT.across + x0 + (i % ZONE_CELLS.w)))
 }
 
@@ -114,7 +114,7 @@ describe('an island at the cut as the night', () => {
     if (seed !== NO_PACK_NEAR) expect(unowned(cut)).toEqual([])
   }, 60_000)
 
-  it('leaves out only what lives outside the window, and herds the zone had no room left for', () => {
+  it('leaves out only what lives outside the block, and herds the zone had no room left for', () => {
     for (const seed of SEEDS) {
       const { night } = at(seed)
       for (const l of night.left) expect(l.why === 'outside' ? !night.zones.includes(l.zone) : l.from === 'herd', `${seed}: ${JSON.stringify(l)}`).toBe(true)
@@ -184,7 +184,7 @@ describe("what the night cannot take yet (asks/gameplay.md, 2026-12-19T10:38Z fr
     }
   }, 120_000)
 
-  gap(`(7) island ${NO_PACK_NEAR}: with no pack of hunters in the window the band adds 05's raptors, none the island's`, () => {
+  gap(`(7) island ${NO_PACK_NEAR}: with no pack of hunters in the block the band adds 05's raptors, none the island's`, () => {
     expect(unowned(at(NO_PACK_NEAR).cut)).toEqual([])
   }, 60_000)
 })

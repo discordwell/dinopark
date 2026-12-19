@@ -3,18 +3,18 @@
  * zones become the 720 by 480 m site `generateBreachLevel` reads, written as a builder's park (`FbPark`) and then as
  * the old core's `ParkState` by `parkStateOf`, so the night reads the island as it reads the zoo.
  *
- * - The window is the 2 by 2 that holds the landing (where the player wakes) and, where it can, a pack of hunters (else
+ * - The block is the 2 by 2 that holds the landing (where the player wakes) and, where it can, a pack of hunters (else
  *   the night adds 05's raptors), then the leader's zone, then the most zones the player built, then the most attention.
  * - The landing's zone holds the visitor center and the lab (the airstrip), the control room (the room the night
  *   starts from) and the staff shelter (the strongpoint, the way out).
- * - Each pen of a zone in the window stands in its zone, or in the nearest of ours in the window with room, then the
- *   nearest wild zone in the window. Its fence is a moat where rule 17 holds it and wire where it is out or a den
+ * - Each pen of a zone in the block stands in its zone, or in the nearest of ours in the block with room, then the
+ *   nearest wild zone in the block. Its fence is a moat where rule 17 holds it and wire where it is out or a den
  *   (asks/gameplay.md: the night has no den).
  * - Each zone's herd and pack is a ground in its zone with the island's heads, a moat round a locked zone's and
  *   electric (out) round an open zone's; each station a station.
  * - The leader is the island's (rule 17): a pen's animal; a herd's or a pack's eldest cannot lead yet (asks/gameplay.md).
  *
- * Every animal placed is one the island owns; what does not fit, or lives outside the window, is listed as left.
+ * Every animal placed is one the island owns; what does not fit, or lives outside the block, is listed as left.
  */
 import type { ParkState, SpeciesId } from '../../contract/park.ts'
 import { BUILDING_SIDE, OPEN_GROUND, ROUNDS, START, type FenceKind } from '../data/frontBack.ts'
@@ -39,12 +39,12 @@ export interface NightAnimal {
 }
 /** An animal of the island's on the night's site: the pen's or the ground's id there. */
 export interface PlacedAnimal extends NightAnimal { readonly id: number }
-/** One the night does not carry: its zone is outside the window, or the zone had no room left. */
+/** One the night does not carry: its zone is outside the block, or the zone had no room left. */
 export interface LeftAnimal extends NightAnimal { readonly why: 'outside' | 'no-room' }
 
 export interface IslandNight {
-  /** The window's top-left zone on the island's grid. */
-  readonly window: { readonly x: number; readonly y: number }
+  /** The block's top-left zone on the island's grid. */
+  readonly block: { readonly x: number; readonly y: number }
   /** The four zones, in the site's order (top-left, top-right, bottom-left, bottom-right). */
   readonly zones: readonly ZoneIndex[]
   readonly park: FbPark
@@ -56,11 +56,11 @@ export interface IslandNight {
   readonly leaderPen: number | null
 }
 
-const inWindow = (w: { x: number; y: number }, z: { x: number; y: number }): boolean =>
+const inBlock = (w: { x: number; y: number }, z: { x: number; y: number }): boolean =>
   z.x >= w.x && z.x < w.x + ISLAND_NIGHT.across && z.y >= w.y && z.y < w.y + ISLAND_NIGHT.down
 
-/** The 2 by 2 window: holds the landing; then a pack of hunters, the leader's zone, the most built zones, the most attention; then the first. */
-export function nightWindow(island: Island): { readonly x: number; readonly y: number } {
+/** The 2 by 2 block: holds the landing; then a pack of hunters, the leader's zone, the most built zones, the most attention; then the first. */
+export function nightBlock(island: Island): { readonly x: number; readonly y: number } {
   const land = island.zones[island.landing]!
   const reading = cutReading(island)
   const lead = reading.leaders[0]
@@ -70,11 +70,11 @@ export function nightWindow(island: Island): { readonly x: number; readonly y: n
   for (let y = Math.max(0, land.y - ISLAND_NIGHT.down + 1); y <= Math.min(land.y, ISLAND_MAP.h - ISLAND_NIGHT.down); y++) {
     for (let x = Math.max(0, land.x - ISLAND_NIGHT.across + 1); x <= Math.min(land.x, ISLAND_MAP.w - ISLAND_NIGHT.across); x++) {
       const w = { x, y }
-      const inside = island.zones.filter((z) => inWindow(w, z))
+      const inside = island.zones.filter((z) => inBlock(w, z))
       const score = [
-        // The night's hostiles are the island's own only where a pack of hunters lives in the window (band.ts ownsItsNight).
+        // The night's hostiles are the island's own only where a pack of hunters lives in the block (band.ts ownsItsNight).
         inside.some((z) => isOurs(z) && z.pack !== null && isHunterKind(z.pack.kind)) ? 1 : 0,
-        lead && inWindow(w, island.zones[lead.zone]!) ? 1 : 0,
+        lead && inBlock(w, island.zones[lead.zone]!) ? 1 : 0,
         inside.filter((z) => built.has(zoneIndexOf(z))).length,
         inside.reduce((s, z) => s + (isOurs(z) ? z.attention.zone : 0), 0),
       ]
@@ -85,7 +85,7 @@ export function nightWindow(island: Island): { readonly x: number; readonly y: n
   return top!
 }
 
-/** The site cells of a window zone: x0, y0 of its top-left cell. */
+/** The site cells of a block zone: x0, y0 of its top-left cell. */
 const originOf = (w: { x: number; y: number }, z: { x: number; y: number }): { x0: number; y0: number } => ({
   x0: (z.x - w.x) * ZONE_CELLS.w,
   y0: (z.y - w.y) * ZONE_CELLS.h,
@@ -93,10 +93,10 @@ const originOf = (w: { x: number; y: number }, z: { x: number; y: number }): { x
 const cellsOf = (o: { x0: number; y0: number }): number[] =>
   Array.from({ length: ZONE_CELLS.w * ZONE_CELLS.h }, (_, i) => cellOf(o.x0 + (i % ZONE_CELLS.w), o.y0 + Math.floor(i / ZONE_CELLS.w)))
 
-/** The night's ground: each window zone's land as cells. */
+/** The night's ground: each block zone's land as cells. */
 function siteOf(island: Island, w: { x: number; y: number }): ('open' | 'forest' | 'ridge')[] {
   const terrain: ('open' | 'forest' | 'ridge')[] = Array.from({ length: N }, () => 'open')
-  for (const z of island.zones.filter((q) => inWindow(w, q))) {
+  for (const z of island.zones.filter((q) => inBlock(w, q))) {
     const o = originOf(w, z)
     const g = NIGHT_GROUND[z.terrain]
     for (const c of cellsOf(o)) terrain[c] = g.ridgeRow && yOf(c) === o.y0 + Math.floor(ZONE_CELLS.h / 2) ? 'ridge' : g.ground
@@ -158,8 +158,8 @@ function standIn(park: FbPark, zones: readonly { x0: number; y0: number }[], sid
 const centreOf = (o: { x0: number; y0: number }): number => cellOf(o.x0 + Math.floor(ZONE_CELLS.w / 2), o.y0 + Math.floor(ZONE_CELLS.h / 2))
 
 export function islandNight(island: Island): IslandNight {
-  const w = nightWindow(island)
-  const zones = island.zones.map((z, i) => ({ z, i })).filter(({ z }) => inWindow(w, z)).map(({ i }) => i).sort((a, b) => a - b)
+  const w = nightBlock(island)
+  const zones = island.zones.map((z, i) => ({ z, i })).filter(({ z }) => inBlock(w, z)).map(({ i }) => i).sort((a, b) => a - b)
   const reading = cutReading(island)
   const landing = island.zones[island.landing]!
   const home = originOf(w, landing)
@@ -172,13 +172,13 @@ export function islandNight(island: Island): IslandNight {
   park = building(park, 'control', [home], () => door)
   park = building(park, 'shelter', [home], () => door)
   const ours = zones.map((i) => island.zones[i]!).filter(isOurs) as OurZone[]
-  // A pen with no room at home: the nearest zone of ours in the window, then the nearest of the window's wild zones
+  // A pen with no room at home: the nearest zone of ours in the block, then the nearest of the block's wild zones
   // (a landing zone holds up to eleven of the zoo's pens on 150 cells, which the builder's spacing cannot seat).
   const inside = zones.map((i) => island.zones[i]!)
   const near = (z: OurZone): { x0: number; y0: number }[] =>
     [...inside].sort((a, b) => Number(isOurs(b)) - Number(isOurs(a)) || Math.hypot(a.x - z.x, a.y - z.y) - Math.hypot(b.x - z.x, b.y - z.y) || zoneIndexOf(a) - zoneIndexOf(b)).map((q) => originOf(w, q))
   const anchor = (o: { x0: number; y0: number }): number => (o.x0 === home.x0 && o.y0 === home.y0 ? door : centreOf(o))
-  // Pens, in the day's count (cut.ts), each in its zone or the nearest of ours in the window with room.
+  // Pens, in the day's count (cut.ts), each in its zone or the nearest of ours in the block with room.
   const penOf = new Map<string, number>()
   const placePen = (exhibit: Exhibit, state: PenNight, at: readonly { x0: number; y0: number }[]): boolean => {
     const pen = (island.zones[exhibit.zone] as OurZone).pens[exhibit.pen!]!
@@ -237,7 +237,7 @@ export function islandNight(island: Island): IslandNight {
   const leader = reading.leaders[0] ?? null
   const leaderPen = leader && leader.pen !== null ? (penOf.get(`${leader.zone}:${leader.pen}`) ?? null) : null
   const state: ParkState = { ...parkStateOf(park), leader: leaderPen === null ? null : penId(leaderPen) }
-  return { window: w, zones, park, state, placed, left, leader, leaderPen }
+  return { block: w, zones, park, state, placed, left, leader, leaderPen }
 }
 
 /** What `generateBreachLevel` takes, before the cut supplies what the night cannot do without (src/core/testing/cut.ts). */
