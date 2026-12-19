@@ -1,3 +1,5 @@
+import { LARGE } from '../../../../core/data/animals.ts'
+import { breakdown, limpFoot, recoil, recoilSeconds } from '../answers.ts'
 import {
   Cut,
   brick,
@@ -319,6 +321,8 @@ function tyrant(press: Press) {
     saveApex: saveLengths.saveApex,
     rise: riseSeconds,
     ...stunLengths(1.72, 1.07),
+    flinch: recoilSeconds,
+    limp: 1.32,
   }
   // Keep the hip travel inside the listed breadth, independent of world scale.
   const rig = new T.Group()
@@ -379,7 +383,31 @@ function tyrant(press: Press) {
     })
     restOnFloor(rig)
   }
+  function limp(cycle: number) {
+    const { hitch, buckle, sway } = breakdown(cycle)
+    const height = 3.09 - .38 * buckle + .112 * hitch
+    const pitch = .46 + .085 * buckle - .11 * hitch
+    rig.position.y = rig.rotation.z = 0
+    trunk.rotation.set(pitch, .072 * sway, .155 * buckle - .117 * hitch)
+    trunk.position.set(0, 3.26, 0).applyQuaternion(trunk.quaternion).negate()
+    trunk.position.y += height
+    trunk.position.x += .32 * hitch - .18 * buckle
+    tail.rotation.set(-pitch - .56 + .26 * buckle, .06 + .63 * hitch, 0)
+    head.position.z = 2.78
+    head.rotation.set(-pitch + .33 + .108 * buckle, -.14 * sway, -.14 * hitch, 'XYZ')
+    jaw.rotation.x = .21 + .17 * buckle
+    display?.(false)
+    legs((s, chain) => {
+      const [hip, joint, ankle] = chain as [T.Group, T.Group, T.Group]
+      const { weak, reach, lift } = limpFoot(cycle, s, lengths.limp! * LARGE.wanderSpeed)
+      hip.position.set(s * .87 - (weak ? .23 * lift : 0), height + s * .87 * trunk.rotation.z, 0)
+      knee(hip, joint, ankle, 1.48, 1.05, reach, hip.position.y - .75 - (weak ? .86 : .37) * lift,
+        (weak ? .43 : .17) * lift, .72, -.78)
+    })
+  }
+
   const model = animalRig(root, lengths, (clip, t, shadow) => {
+    if (clip === 'limp') return limp(t / lengths.limp!)
     if (clip === 'stunFall') return buckle(Math.min(saveBeats.saveApex.down, Math.max(0, t) - windUp), 0, true)
     if (clip === 'stunHold') return buckle(saveBeats.saveApex.down, 0, true, breath(t))
     if (clip === 'stunRise') return buckle(saveBeats.saveApex.down, Math.max(0, Math.min(t, riseSeconds)), true)
@@ -391,7 +419,7 @@ function tyrant(press: Press) {
     const fall = clip === 'death' ? Math.min(1, Math.max(0, t / 2)) : 0
     rig.rotation.z = fall * PI * 0.5
     rig.position.y = fall * 1.46
-    const phase = clip === 'death' ? fall * tau : (t * tau) / (lengths[clip] ?? 4),
+    const phase = clip === 'flinch' ? 0 : clip === 'death' ? fall * tau : (t * tau) / (lengths[clip] ?? 4),
       walk = clip === 'walk' || clip === 'run',
       strike = clip === 'attack' ? Math.sin(0.5 * phase) ** 6 : 0,
       roar = clip === 'roar' ? Math.sin(0.5 * phase) ** 4 : strike
@@ -410,7 +438,17 @@ function tyrant(press: Press) {
     head.rotation.x = (press.night ? 0.4 : 0.015) + 0.055 * Math.cos(phase) - roar * 0.18 + strike * 0.55
     jaw.rotation.x = (press.night ? 0.21 : 0.072) + 0.06 * Math.sin(phase) + roar * 0.53
     head.position.z = 2.78 + strike * 0.48
-    if (clip === 'seize') {
+    const jolt = clip === 'flinch' ? recoil(t) : null
+    if (jolt) {
+      // This mesh pivots at grade. Re-centre on the hip, feet braced.
+      const { kick, lash } = jolt
+      trunk.rotation.x = -.23 * kick
+      trunk.position.y = 3.26 * (1 - Math.cos(trunk.rotation.x))
+      trunk.position.z = -3.26 * Math.sin(trunk.rotation.x) - .28 * kick
+      tail.rotation.x += .44 * lash
+      head.rotation.x -= .45 * kick
+      jaw.rotation.x += .67 * lash
+    } else if (clip === 'seize') {
       // The subject stays broadside. Hoist by the saddle, let go and
       // swivel just the head toward the witness before feeding.
       const catchPrey = ease(t / 0.58)
@@ -478,8 +516,9 @@ function tyrant(press: Press) {
       const foot = shadow && shadowStep(shadow, 2.58, s > 0 ? 0.5 : 0)
       const reach = foot?.reach ?? (walk ? (clip === 'run' ? 1.14 : 0.84) * forward : s * 0.44)
       const raise = foot?.lift ?? (walk ? lift : 0)
-      hip.position.set(s * 0.87, hipY, 0)
-      knee(hip, joint, ankle, 1.48, 1.05, reach, hip.position.y - 0.75 - 0.37 * raise, 0.14 * raise, 0.72, -0.78)
+      const brace = jolt ? .28 * jolt.kick : 0
+      hip.position.set(s * 0.87, hipY, -brace)
+      knee(hip, joint, ankle, 1.48, 1.05, reach + brace, hip.position.y - 0.75 - 0.37 * raise, 0.14 * raise, 0.72, -0.78)
     })
   })
   model.setPose('idle', 0)

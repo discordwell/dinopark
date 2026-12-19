@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { Cut, arc, cream, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
+import { LARGE } from '../../../core/data/animals.ts'
+import { limpHerd, limpFoot, recoilHerd, recoilSeconds } from './answers.ts'
 import { stunLengths } from './stun.ts'
 import { kneel, type Kneel } from './kneel.ts'
 import { refresh } from './batches.ts'
@@ -221,6 +223,7 @@ export function animal(press: Press, spec: Animal) {
     stunned: 2.6,
     warn: spec.warn,
     ...extra,
+    ...(species && { flinch: recoilSeconds, limp: walk * .8 }),
   }
   const hip = new T.Vector3(),
     ankle = new T.Vector3(),
@@ -247,7 +250,7 @@ export function animal(press: Press, spec: Animal) {
     const stamping = spec.stamp && clip === 'attack'
     const elapsed = clip === 'charge' || (spec.swing && clip === 'attack') ? duration - time : time
     const cycle =
-      clip === 'death' || stamping ? clamp(time / duration) : elapsed / duration - Math.floor(elapsed / duration)
+      clip === 'flinch' ? 0 : clip === 'death' || stamping ? clamp(time / duration) : elapsed / duration - Math.floor(elapsed / duration)
     const phase = tau * cycle,
       wave = Math.sin(phase),
       pulse = Math.sin(phase * 2)
@@ -281,7 +284,9 @@ export function animal(press: Press, spec: Animal) {
     head.rotation.copy(rest.head)
     const stun = species && extra && Object.hasOwn(extra, clip) ? kneel(species, clip, time, clip === 'hurtRun' ? extra.hurtRun : extra.hurtWalk) : undefined
     if (stun) stun.pose(h, trunk, neck, head, tail)
-    if (!stun || species === 'animal.diplodocus') spec.pose({
+    const leaving = clip === 'limp'
+    if (species && leaving) limpHerd(species, cycle, h, trunk, neck, head, tail)
+    if ((!stun && !leaving) || species === 'animal.diplodocus') spec.pose({
       stun,
       clip,
       time,
@@ -317,6 +322,7 @@ export function animal(press: Press, spec: Animal) {
         neck.rotation.x -= 0.25 * k * LIFE.glance * Math.abs(alive.look)
       }
     }
+    if (species && clip === 'flinch') recoilHerd(species, time, h, trunk, neck, head, tail)
     trunk.updateMatrix()
 
     limbs.forEach(({ leg, sign, front }, i) => {
@@ -338,6 +344,11 @@ export function animal(press: Press, spec: Animal) {
         sole + (moving ? lift * height * (running ? 0.26 : 0.127) : 0),
         leg.z + reach + (front ? 1 : -1) * height * fall * 0.24,
       )
+      if (leaving) {
+        const foot = limpFoot(cycle, sign, duration * LARGE.wanderSpeed, false, front)
+        ankle.set(sign * leg.x - (foot.weak ? .12 * height * foot.lift : 0),
+          sole + height * foot.lift * (foot.weak ? .26 : .134), leg.z + foot.reach)
+      }
       if (stun) {
         const foot = stun.foot(front, sign, height)
         ankle.set(sign * (leg.x + w * foot.spread), sole + foot.y, leg.z + foot.reach)
