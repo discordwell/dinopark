@@ -481,13 +481,6 @@ export const DOOR_WHEEL = { onLeaf: { x: -0.676, y: 1.181, z: 0.098 }, hinge: { 
  */
 export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0.85, rim: 1, track: '#5d6a67', fill: '#6f8f86' } as const
 
-
-/**
- * Look round twenty-one (stranger P, sprawling 247: the flare in the left hand and nothing saying F throws it): a key
- * `byHand` stands at `u`, `v` of the frame (from its top left), over the raised flare's head in the left hand.
- */
-export const KEYCAP_HAND = { u: 0.27, v: 0.4 } as const
-
 /**
  * Round fifteen (05 sections 3 and 7.6): a pack is in a job's earshot with a living animal within `earshotMetres` (05's
  * 48 m) of its box, counted in the view from where the packs stand (src/core/view/jobs.ts packsInEarshot) until

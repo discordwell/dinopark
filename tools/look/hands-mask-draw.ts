@@ -1,6 +1,6 @@
 // Loaded by tools/look/hands-mask.ts under Vite's module runner (the art gathers its assets with import.meta.glob).
 // Look round twenty-two: the print's pixels (320 x 180, rows from the frame's top) the held pieces cover on the walk, the
-// rifle at the ready and lowered (HANDS.drop), with the flare in the left hand: where a lead's arrow is "under the hands".
+// rifle at the ready and lowered (HANDS.drop): where a lead's arrow is "under the hands" (R153: no flare in the left hand now).
 import * as T from 'three'
 import { HANDS, NIGHT_PRINT } from '../../src/core/data/look.ts'
 import { assetSpec } from '../../src/contract/asset-names.ts'
@@ -9,7 +9,7 @@ import { getAsset } from '../../src/assets/registry.ts'
 export const W = 320
 export const H = 180
 
-export function handsMask(pieces: readonly string[] = ['fp.rifle', 'fp.hands', 'fp.flare']): Uint8Array {
+export function handsMask(pieces: readonly string[] = ['fp.rifle', 'fp.hands']): Uint8Array {
   const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, W / H, NIGHT_PRINT.near, NIGHT_PRINT.far)
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
@@ -32,12 +32,12 @@ export function handsMask(pieces: readonly string[] = ['fp.rifle', 'fp.hands', '
   }
   for (const drop of [0, HANDS.drop])
     for (const t of [0, 0.15, 0.3, 0.45, 0.6])
-      for (const name of pieces as readonly ('fp.rifle' | 'fp.hands' | 'fp.flare')[]) {
+      for (const name of pieces as readonly ('fp.rifle' | 'fp.hands')[]) {
         const piece = getAsset(name, assetSpec(name).size, 0, 'breach')
         const hung = new T.Group().add(piece.root)
         hung.position.y = -drop
         hung.updateMatrixWorld(true)
-        piece.setPose(name === 'fp.flare' ? 'idle' : 'walk', t)
+        piece.setPose('walk', t)
         piece.root.updateMatrixWorld(true)
         piece.root.traverse((n) => {
           if (!(n instanceof T.Mesh)) return

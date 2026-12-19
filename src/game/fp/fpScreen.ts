@@ -13,9 +13,7 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { compyPack } from '../../assets/looks/brochure/pack-stock.ts'
 import { landForms } from '../../assets/looks/brochure/land.ts'
-import { flinchHeld, worldLights } from '../../assets/looks/brochure/index.ts'
-import { assetLights } from '../../assets/registry.ts'
-import { fpLengths, releaseTime } from '../../assets/firstperson/pose.ts'
+import { flinchHeld } from '../../assets/looks/brochure/index.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import type { MountFirstPerson } from '../screens.ts'
 import { createBriefLights, createMuzzleFlash } from '../scene/brief.ts'
@@ -23,7 +21,7 @@ import { createMovingLights, createNightAir, createNightLight, entityLights, han
 import { createMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
-import { createFarPoints, flarePoints, heliPoints } from '../scene/points.ts'
+import { createFarPoints, heliPoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
 import { createActors, fallen, spoorStills } from './actors.ts'
 import { createManFlash } from './manFlash.ts'
@@ -82,7 +80,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     : scenery.entities
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
-  // R57, R79: each light drawn by its kind (marks.ts); a burning flare is a red point (points.ts).
+  // R57, R79: each light drawn by its kind (marks.ts); the helicopter's running lights far off are points (points.ts).
   const marks = printer ? createMarks(printer) : null
   // Round eleven (R126): the marks the last frame drew, by kind, for the look tools (tools/look/errand-marks.ts).
   ;(window as unknown as { __fpMarks?: unknown }).__fpMarks = () => marks?.counted() ?? {}
@@ -251,16 +249,12 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far
       if (night) hideFarMoving(movingGroup, camera.position)
 
-      // A flare is a point and a brief light (brief.ts); a hand-lamp behind shutters only a mark (R88).
-      const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:') && !l.key.startsWith('handlamp:'))
+      // A hand-lamp behind shutters is only a mark (R88).
+      const lamps = view.lamps.filter((l) => !l.key.startsWith('handlamp:'))
       if (night) {
         const carriedNow = [...movingLights(entities), ...actors.lights(), ...manFlash.frame(actors.shots(), time)]
-        // R102: the flare in your hand lights what is ahead of you from its tip, in a throw only until it
-        // leaves the hand (then the world flare's own pool is brief.ts's); the opening's room and tunnel
-        // keep their paper print.
-        const flare = inEye.find((e) => e.key === 'held:flare' && (e.clip !== 'throw' || e.clipTime < releaseTime * fpLengths.throw))
+        // R102: the opening's room and tunnel keep their paper print.
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow, {
-          held: flare ? worldLights(camera, assetLights('fp.flare', flare.clip, flare.clipTime)) : [],
           interior: view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel',
           // A look tool may draw the shot without its light, to show what it adds (tools/look/far.ts); play never sets it.
           flash: (window as unknown as { __fpNoFlash?: boolean }).__fpNoFlash === true ? 0 : flash(view.entities),
@@ -271,7 +265,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         const led = lead(view)
         const mapUp = (view.hud.map?.raisedSeconds ?? 0) > 0
         marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led })
-        points?.set([...flarePoints(view.lamps), ...heliPoints(entities, camera.position)], time)
+        points?.set(heliPoints(entities, camera.position), time)
         eyes?.set(actors.pairs())
       }
       if (view.refused) mapFace.ask(view.refused)

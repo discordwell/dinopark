@@ -1,6 +1,6 @@
 /**
  * Points of light over the printed frame (print.ts `over`), out to FAR_LIGHTS.reach metres while the
- * geometry ends at NIGHT_PRINT.far: in the game, a burning flare (a red point that breathes) and the
+ * geometry ends at NIGHT_PRINT.far: in the game, the helicopter's running lights (HELI_LIGHTS) and the
  * eyes of the animals that look at you (R54, R59), one pixel each. Every other light of the night is
  * drawn by its kind as a mark (marks.ts, R79). `farLights` is the one-point-for-every-light reading
  * of R57 that the marks replaced, kept for the night proof page's archived control
@@ -29,8 +29,7 @@ export function farLights(carried: readonly Light[], lamps: readonly LampView[],
   for (const l of lamps) {
     // The opening's stage lights (src/core/view/opening.ts sceneLamps) light the set but have no glass to see.
     if (!l.on || l.key.startsWith('lamp:opening:')) continue
-    if (l.key.startsWith('flare:')) out.push([l.at.x, l.at.y, l.at.z, 'beacon'])
-    else out.push([l.at.x, NIGHT_PRINT.lampHeight, l.at.z, 'lamp'])
+    out.push([l.at.x, NIGHT_PRINT.lampHeight, l.at.z, 'lamp'])
   }
   for (const e of entities) {
     const by = (F.carried as Carried)[e.asset]
@@ -54,10 +53,6 @@ export function heliPoints(entities: readonly EntityView[], eye: { readonly x: n
   const at = ([x, y, z]: readonly [number, number, number]) => [heli.at.x + x * c + z * s, heli.at.y + y, heli.at.z - x * s + z * c] as const
   return [[...at(HELI_LIGHTS.red), 'heliRed'], [...at(HELI_LIGHTS.white), 'heliWhite']]
 }
-
-/** The burning flares among the view's lamps, as red points. */
-export const flarePoints = (lamps: readonly LampView[]): FarLight[] =>
-  lamps.filter((l) => l.on && l.key.startsWith('flare:')).map((l) => [l.at.x, l.at.y, l.at.z, 'beacon'])
 
 export interface FarPoints {
   /** Added to the print's `over` scene. */

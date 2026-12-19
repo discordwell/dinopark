@@ -772,7 +772,7 @@ describe('the truce on screen', () => {
   })
 
   test("R57: a walk lamp is lit when the relay the rules give its cell is on, and dark before", () => {
-    const lit = (on: boolean) => breachView(withBreach({ relaysOn: [on] }), []).lamps.filter((l) => !l.key.startsWith('lamp:station') && !l.key.startsWith('lamp:opening') && !l.key.startsWith('flare:') && !l.key.startsWith('handlamp:'))
+    const lit = (on: boolean) => breachView(withBreach({ relaysOn: [on] }), []).lamps.filter((l) => !l.key.startsWith('lamp:station') && !l.key.startsWith('lamp:opening') && !l.key.startsWith('handlamp:'))
     expect(lit(false).length).toBeGreaterThan(0)
     expect(lit(false).every((l) => !l.on)).toBe(true)
     expect(lit(true).every((l) => l.on)).toBe(true)

@@ -66,8 +66,6 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .ammo{position:absolute;display:flex;align-items:flex-end;gap:10px}
 /* Round fifteen (05): the brass row, in the print's pixels (brass.ts), up in full while armed. */
 .fp-hud .rounds svg{display:block;image-rendering:pixelated}
-.fp-hud .flares{display:flex;gap:4px}
-.fp-hud .flares i{display:block;width:6px;height:6px;background:var(--red);transform:rotate(45deg);box-shadow:0 0 0 1px #000}
 .fp-hud .cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 .fp-hud .cross svg{display:block}
 /* Round nine: 96 x 3 px went unseen by both strangers through the test door, who let go of E thinking the hold broken. */
@@ -118,7 +116,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="corner"><div class="faces" hidden></div></div>
     <div class="door" hidden></div>
     <div class="fly" hidden></div>
-    <div class="ammo"><div class="rounds"></div><div class="flares"></div></div>
+    <div class="ammo"><div class="rounds"></div></div>
     <div class="cross"></div>
     <div class="keys"></div>
     <div class="hold" hidden><i></i></div>
@@ -126,7 +124,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   overlay.append(root)
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
-    hurt: q('.hurt'), dying: q('.dying'), wake: q('.wake'), near: q('.near'), strikes: q('.strikes'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
+    hurt: q('.hurt'), dying: q('.dying'), wake: q('.wake'), near: q('.near'), strikes: q('.strikes'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'),
     corner: q('.corner'), door: q('.door'), fly: q('.fly'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
