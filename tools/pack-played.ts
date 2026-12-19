@@ -122,7 +122,7 @@ export interface PlayedNight {
   /** Pairs that turned and ran (a pair turned twice counts twice), and how many pairs that was. */
   readonly runs: number
   readonly pairsTurned: number
-  /** Turned pairs (run, or a mate crying) that later came in, and why each first came: its mate killed, the rifle empty, you hurt. */
+  /** Turned pairs (run, or a mate crying) that later came in; and each coming in, by why: its mate killed, the rifle empty, you hurt. */
   readonly cameBack: number
   readonly cameBackShare: number | null
   readonly comes: Record<'avenge' | 'empty' | 'hurt', number>
@@ -166,6 +166,7 @@ export function readPlayed(played: Played): PlayedNight {
     fired += shots
     let met = 0
     const ran = new Set<number>()
+    const cameNow = new Set<number>()
     for (const x of r.a) {
       const y = was.a[x[0]]
       if (y === undefined) continue
@@ -184,7 +185,8 @@ export function readPlayed(played: Played): PlayedNight {
         turned.add(x[1])
       }
       if (x[PHASE] === 'cry') turned.add(x[1])
-      if (x[PHASE] === 'in' && y[PHASE] === 'rise' && !came.has(x[1])) {
+      if (x[PHASE] === 'in' && y[PHASE] === 'rise' && !cameNow.has(x[1])) {
+        cameNow.add(x[1])
         came.add(x[1])
         comes[x[AVENGES] >= 0 ? 'avenge' : r.armed && r.rounds === 0 ? 'empty' : 'hurt']++
       }
