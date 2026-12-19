@@ -1170,7 +1170,7 @@ export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colo
  * and turns its edge to you, so it keeps its form. Before (tools/actors/coat-read.ts, the three test parks): 0 to 2% of its
  * print pixels in its coat's colour from 16 to 22 m on the two unlit ones, 98% and more at 24 m. [guess]
  */
-export const PAINTED_NEAR = { fromMetres: 12, fullMetres: 17, shade: 0.7 } as const
+export const PAINTED_NEAR = { fromMetres: 10, fullMetres: 15, shade: 0.7 } as const
 
 /**
  * Lane/actors round ten, step 2 (feel: "a raptor hit at 18 m in the dark is almost invisible; only a pale splash at the
