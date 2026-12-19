@@ -15,6 +15,11 @@
  * the mate does not run; it comes round into your frame, stands there a second and cries, shows its warning and comes,
  * whatever the rifle holds (`WOUND.mateAvenges`). (2) A follower has teeth only where it was seen or heard: it rises only if
  * it stood in your frame (R139's own test, step.ts `framedAfter`) or its pair made a sound in the last `WOUND.seenSeconds`.
+ *
+ * R167 (2026-12-19, the coordinator's, from this lane's table: a first-timer stranded empty at a station's door, a follower
+ * rising each time it stepped out, for ever): prey behind a shut door is not easy. A following pair whose comings in a
+ * station's door refused `WOUND.refusedComings` times running gives you up for `WOUND.givesUpSeconds`: it stands, turns, its
+ * eyes go out, and it walks back to its food; then it follows again. A mate crying for a kill is refused by nothing.
  */
 import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BreachState, Fight, Framed, PackEvent, Turned } from '../../../contract/breach.ts'
 import type { BreachAct } from '../../../contract/game.ts'
@@ -27,8 +32,8 @@ import { lineOfSight } from '../../geom/ray.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import { levelColliders } from '../../../level/geometry.ts'
 import { huntsBySight } from '../sight.ts'
-import { speedOf } from './spawn.ts'
-import { framedAfter, stepAnimals, walkPointOn } from './step.ts'
+import { feedingSpot, indexInPack, speedOf } from './spawn.ts'
+import { framedAfter, IGNORING, stepAnimals, walkPointOn } from './step.ts'
 
 /** What makes you easy prey this tick (pack.md): the rifle holds no round, or you are hurt or were hit a moment ago. */
 export interface Prey {
@@ -86,7 +91,8 @@ export function stepPackAnimals(level: BreachLevel, input: AnimalTickInput, figh
     if (WOUND.witnessesTurn) {
       for (const a of input.actors) {
         if (a.pack === null || why.has(a.pack) || a.pack === shot.pack || a.mode === 'dead' || !pairHunter(a) || a.busy !== undefined || a.turned?.avenges !== undefined) continue
-        const keeping = a.turned !== undefined && (a.turned.phase === 'keep' || a.turned.phase === 'run')
+        // R167: one that has given you up keeps to it.
+        const keeping = a.turned !== undefined && (a.turned.phase === 'keep' || a.turned.phase === 'run' || a.turned.phase === 'quit' || a.turned.phase === 'gone')
         const awake = (input.attention[a.id]?.state ?? 'ignoring') !== 'ignoring' || a.mode === 'alert' || a.mode === 'stalk' || a.mode === 'crouch' || a.mode === 'leap' || a.turned !== undefined
         if (!keeping && awake && distance(a.at, input.player.at) <= WOUND.witnessMetres) why.set(a.pack, 'saw')
       }
@@ -94,15 +100,26 @@ export function stepPackAnimals(level: BreachLevel, input: AnimalTickInput, figh
   }
   // The pairs stepped here, a pair at a time.
   for (const [pack, members] of packsOf(input.actors.filter((a) => ownStep(a) && !(turns && a.pack === shot.pack)))) {
-    for (const [a, att] of stepPair(level, input, pack, members, prey)) {
+    // R167 (1): one that has given you up is stepped on its own; the rest of the pair as a pair.
+    const given = members.filter(givenUp)
+    for (const [a, att] of [...given.map((a) => stepGivenUp(level, input, a)), ...stepPair(level, input, pack, members.filter((a) => !givenUp(a)), prey)]) {
       actors[a.id] = a
       attention[a.id] = att
     }
   }
-  // A pair that came in and that the hunt has let go of (lost you, gave up, or its hostility ran out) falls back to following.
   for (const a of actors) {
-    if (a.turned?.phase !== 'in' || a.mode === 'dead' || a.busy !== undefined || (attention[a.id]?.state ?? 'ignoring') !== 'ignoring') continue
-    actors[a.id] = keeping(a, tick)
+    if (a.turned?.phase !== 'in' || a.mode === 'dead' || a.busy !== undefined) continue
+    // R167 (1): a coming in that finds you behind a station's door is refused there (a mate crying for a kill is not).
+    const turned: Turned = input.player.inside !== null && a.turned.avenges === undefined ? { ...a.turned, shut: true } : a.turned
+    // A pair that came in and that the hunt has let go of (lost you, gave up, or its hostility ran out) falls back to following.
+    if ((attention[a.id]?.state ?? 'ignoring') !== 'ignoring') {
+      actors[a.id] = turned === a.turned ? a : { ...a, turned }
+      continue
+    }
+    const refused = turned.shut === true ? (turned.refused ?? 0) + 1 : 0
+    // R167 (1): refused twice running, it gives you up for a time; it stands where it is, facing you, and is seen go.
+    const quits = refused >= WOUND.refusedComings && WOUND.givesUpSeconds > 0
+    actors[a.id] = quits ? quitting(a, tick) : keeping(a, tick, refused)
     attention[a.id] = WATCHING
   }
   // R162 (1): the dead one's mate: it goes where you will see it, to cry and come.
@@ -151,8 +168,42 @@ function staggered(a: Actor, tick: AnimalTickInput['tick']): Actor {
   return { ...plain(a), mode: 'flee', timer: WOUND.runSeconds + WOUND.staggerSeconds, turned: turnedNow('run', tick) }
 }
 
-function keeping(a: Actor, tick: AnimalTickInput['tick']): Actor {
-  return { ...plain(a), mode: 'wander', timer: 0, turned: turnedNow('keep', tick) }
+function keeping(a: Actor, tick: AnimalTickInput['tick'], refused = 0): Actor {
+  return { ...plain(a), mode: 'wander', timer: 0, turned: { ...turnedNow('keep', tick), ...refusedSo(refused) } }
+}
+
+/** R167 (1): the comings in refused running, carried through a follower's keeping, rising and coming in (none: the key gone). */
+const refusedSo = (refused: number | undefined): Pick<Turned, 'refused'> => (refused === undefined || refused === 0 ? {} : { refused })
+
+/** R167 (1): refused at the door twice running: it gives you up, standing where it is, facing you, until it is seen go. */
+function quitting(a: Actor, tick: AnimalTickInput['tick']): Actor {
+  const until = ((tick as number) + Math.round(WOUND.givesUpSeconds * TICK_HZ)) as AnimalTickInput['tick']
+  return { ...plain(a), mode: 'wander', timer: 0, turned: { phase: 'quit', since: tick, until } }
+}
+
+const givenUp = (a: Actor): boolean => a.turned?.phase === 'quit' || a.turned?.phase === 'gone'
+
+/**
+ * R167 (1): one tick of one that has given you up. Standing (`quit`), it faces you, its eyes on you, as long as a rise shows
+ * its warning (`TRUCE.warnBeforeAttackSeconds`: its going is shown as long as its coming); then (`gone`) it turns, its eyes
+ * out, and walks back to its food and stands there. Its time up, it is a follower again. Found in round four's table
+ * (sprawling 9, the first-timer): one that stood until it had been a second in your frame stood the whole time at the
+ * door of a player who stayed inside, and rose there again the moment it was a follower, for an hour.
+ */
+function stepGivenUp(level: BreachLevel, input: AnimalTickInput, a: Actor): [Actor, ActorAttention] {
+  const tick = input.tick
+  const t = a.turned as Turned
+  const p = input.player
+  if ((tick as number) >= ((t.until ?? tick) as number)) return [keeping(a, tick), WATCHING]
+  if (t.phase === 'quit') {
+    const stood = ((tick as number) - (t.since as number)) / TICK_HZ
+    if (stood < TRUCE.warnBeforeAttackSeconds - TICK_SECONDS / 2) return [{ ...a, facing: yawTo(a.at, p.at) }, WATCHING]
+    return [{ ...a, turned: { ...t, phase: 'gone', since: tick }, facing: yawTo(p.at, a.at) }, IGNORING]
+  }
+  const pack = level.packs.find((k) => k.id === a.pack)
+  const home = pack === undefined ? a.at : feedingSpot(level, pack, indexInPack(level, a))
+  const w = distance(a.at, home) <= 0.25 ? null : walkPointOn(level, a.at, home, paceOf(a))
+  return [w === null ? a : { ...a, ...w }, IGNORING]
 }
 
 /** R162 (1): its mate killed, it stops where it is and will cry once it has stood a second in your frame. */
@@ -193,7 +244,7 @@ function stepPair(level: BreachLevel, input: AnimalTickInput, _pack: PackId, pai
   const seesYou = members.some((a) => distance(a.at, input.player.at) <= WOUND.riseMetres && lineOfSight(colliders, a.at, input.player.at))
   const facing = (a: Actor): number => yawTo(a.at, input.player.at)
   const rising = (a: Actor): [Actor, ActorAttention] => [
-    { ...a, mode: 'stalk', timer: 0, facing: facing(a), turned: { phase: 'rise', since: tick, ...(avenges === undefined ? {} : { avenges }) } },
+    { ...a, mode: 'stalk', timer: 0, facing: facing(a), turned: { phase: 'rise', since: tick, ...(avenges === undefined ? {} : { avenges }), ...refusedSo(a.turned?.refused) } },
     { state: 'warning', seconds: TRUCE.warnBeforeAttackSeconds, by: 'sight', noticed: HUNTER_SIGHT.warnSeconds, warned: 0 },
   ]
   if (phase === 'run') {
@@ -217,12 +268,12 @@ function stepPair(level: BreachLevel, input: AnimalTickInput, _pack: PackId, pai
     // avenges its mate comes whatever the rifle holds (R162 (1)). Stepping into a station does not settle it (found in R162's
     // table: a player on a station's threshold, in and out each tick, made it rise and settle every tick, its sound with it,
     // for 50 minutes); it comes after its warning, and the hunt's rules keep it from you inside.
-    if (!(prey.empty || prey.hurt) && avenges === undefined) return members.map((a) => [keepStep(level, input, keeping(a, tick), members), WATCHING])
+    if (!(prey.empty || prey.hurt) && avenges === undefined) return members.map((a) => [keepStep(level, input, keeping(a, tick, a.turned?.refused), members), WATCHING])
     const risen = ((tick as number) - since) / TICK_HZ
     // R81: it has shown its warning long enough: it comes, as a pair turned on you by sight comes, and the hunt's rules take it.
     if (risen >= TRUCE.warnBeforeAttackSeconds - TICK_SECONDS / 2) {
       return members.map((a) => [
-        { ...a, mode: 'stalk', timer: 0, facing: facing(a), turned: { phase: 'in', since: tick, ...(avenges === undefined ? {} : { avenges }) } },
+        { ...a, mode: 'stalk', timer: 0, facing: facing(a), turned: { phase: 'in', since: tick, ...(avenges === undefined ? {} : { avenges }), ...refusedSo(a.turned?.refused) } },
         { state: 'hostile', seconds: HUNTER_SIGHT.hostileForSeconds, by: 'sight', noticed: HUNTER_SIGHT.hostileSeconds, warned: risen },
       ])
     }
@@ -318,6 +369,7 @@ export function packEventsOf(before: BreachState, after: BreachState): PackEvent
     else if (phase === 'rise' && a.turned?.avenges !== undefined) once(`c${a.pack}`, { kind: 'packCries', pack: a.pack, actor: a.id, at: a.at })
     else if (phase === 'rise') once(`u${a.pack}`, { kind: 'packRises', pack: a.pack, at: a.at, why: empty ? 'empty' : 'hurt' })
     else if (phase === 'in' && then?.phase === 'rise') once(`i${a.pack}`, { kind: 'packComes', pack: a.pack, at: a.at, why: a.turned?.avenges !== undefined ? 'avenge' : empty ? 'empty' : 'hurt' })
+    else if (phase === 'quit') once(`q${a.pack}`, { kind: 'packGivesUp', pack: a.pack, at: a.at })
   }
   return out
 }
