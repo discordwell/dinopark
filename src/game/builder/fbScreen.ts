@@ -1099,12 +1099,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         }
       }
       phaseShown = m.phase.kind
-      // R148: the first land for sale, said once, after the lanes' word when both come as Series A opens.
-      if (m.phase.kind === 'build' && saleSign(m.park) && !firstSaid.has('land')) {
+      // R148: the first land for sale, said once, once the lanes' word has had its time when both come as Series
+      // A opens (a reaction replaces the one before it: said at once, it took the lanes' word off the screen).
+      if (m.phase.kind === 'build' && saleSign(m.park) && !firstSaid.has('land') && (lanesSaidAt < 0 || clock >= lanesSaidAt + FB_VIEW.reactSeconds)) {
         firstSaid.add('land')
-        const delay = lanesSaidAt === clock ? FB_VIEW.reactSeconds : 0
-        advisor.react(LAND_FIRST, FB_VIEW.reactSeconds * 2, delay)
-        landLineUntil = clock + delay + FB_VIEW.reactSeconds * 2
+        advisor.react(LAND_FIRST, FB_VIEW.reactSeconds * 2)
+        landLineUntil = clock + FB_VIEW.reactSeconds * 2
       }
       // The land just bought keeps its board, turned to BOUGHT, a moment (art/zoo's handoff).
       const offered = saleSign(m.park)
