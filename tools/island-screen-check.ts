@@ -20,7 +20,7 @@ import type { Island } from '../src/core/island/state.ts'
 import { islandClick, islandView, type IslandClick, type IslandView } from '../src/core/island/view.ts'
 import type { IslandHooks } from '../src/game/island/islandScreen.ts'
 import { landingZoo } from '../src/game/island/islandStart.ts'
-import { signShown } from '../src/game/island/islandSigns.ts'
+import { signShown } from '../src/game/island/islandSignFold.ts'
 import { ISLAND_LINES, islandMoney, switchPay, switchPrice } from '../src/game/island/islandWords.ts'
 import { driveBuild } from './drive.ts'
 
