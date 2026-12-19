@@ -239,9 +239,11 @@ export const PACK_FOLLOW = {
    * `stillMetres` in `stillSeconds`), a follower behind you shifts its feet on the ground `afterSeconds` after it
    * chuckles: footfalls at `steps` seconds, at `level`. One in front you see; one behind you hear standing there.
    * Sound thirteen (the night's order: the feet are the chuckle's "where", and must not say more than its "watching"): 2 to
-   * 1, so on a laptop the feet are as loud as the chuckle, not 6 dB over it (tools/sound/behind.ts: -31.1 against -31.0).
+   * 0.7, and told by what they are, not by how loud: each foot's claws drawn over the ground (`scrape`, a band at `hz`).
+   * On a laptop the feet are 1.4 dB over the chuckle, not 6 (tools/sound/behind.ts: -29.6 against -31.0), and behind is
+   * still told from ahead (colour 4.4; at the chuckle's level with no scrape it was 3.1, under the table's line).
    */
-  feet: { stillSeconds: 0.6, stillMetres: 0.2, afterSeconds: 0.7, steps: [0, 0.22], level: 1 },
+  feet: { stillSeconds: 0.6, stillMetres: 0.2, afterSeconds: 0.7, steps: [0, 0.22], level: 0.7, scrape: { hz: 5500, q: 2.5, seconds: 0.11, gain: 0.75 } },
 } as const
 
 /**
@@ -769,6 +771,13 @@ export const WAY_OUT_SOUND = {
   rumble: 0.1,
   whineHz: 2300,
   whine: 0.08,
+  /**
+   * Sound thirteen (round nineteen's HELI_BOARD: four seconds of boarding, your input ignored while the view shows the
+   * climb, the idling helicopter and its door): your boots on its step (`climb`, seconds after boarding begins), its door
+   * run shut (`doorAt`, door.open's scrape and thunk at `door`), and the rotor spooling up to lift by the end: the blades
+   * from `bladeHz` above to these, the turbine to `whineHz`, the whole `lift` times as loud.
+   */
+  board: { climb: [0.2, 0.55, 0.9], doorAt: 2.4, door: 0.6, bladeHz: 18, whineHz: 3300, lift: 1.6 },
 } as const
 
 /**

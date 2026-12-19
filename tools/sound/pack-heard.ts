@@ -34,7 +34,7 @@ const start = withFight(doorNight(park as ReferenceParkName, Number(seedArg)), '
 type PackKind = 'packWounded' | 'packRuns' | 'packFollows' | 'packRises'
 /** What each event should start, and how long after it by design (the drawn beat). */
 const EXPECT: Record<PackKind, { readonly sound: string; readonly after: number }> = {
-  packWounded: { sound: 'animal.hurt', after: PACK_HEARD.woundCryAfter },
+  packWounded: { sound: 'pack.wound', after: PACK_HEARD.woundCryAfter },
   packRuns: { sound: 'pack.flee', after: 0 },
   packFollows: { sound: 'pack.follow', after: 0 },
   packRises: { sound: 'pack.rise', after: 0 },
