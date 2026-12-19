@@ -44,7 +44,9 @@ export const MOVE_WORDS = {
   assistant: 'Your assistant',
   monthsLeft: (n: number): string => `${n} ${n === 1 ? 'month' : 'months'} left`,
   endForced: 'The clock ran out, and the park moved.',
-  endMoved: (animals: number, month: number): string => `Moved in month ${month} with ${animals} ${animals === 1 ? 'animal' : 'animals'}.`,
+  // Round twenty-three (stranger Z): `month` is the clock's own count from 0; the card says the calendar's leaf (month + 1),
+  // where it said 5 under a calendar lit at 6.
+  endMoved: (animals: number, month: number): string => `Moved in month ${month + 1} with ${animals} ${animals === 1 ? 'animal' : 'animals'}.`,
   /**
    * The last card's sum, done as a sum is (round twenty-three; round twenty-two's two sentences read as a block at
    * 960 px): what the zoo carried, the landing taken off it, and what the island starts with. The builder's words.

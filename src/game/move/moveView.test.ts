@@ -83,6 +83,8 @@ describe('the move on the test page (R148 step 4, R150)', () => {
     const month = s.month
     s = step(s, { type: 'move' }).state
     expect(movePanel(s).over).toMatchObject({ forced: false, month })
+    // Stranger Z: the card said "Moved in month 5" under a calendar whose lit leaf was 6 (the calendar counts from 1).
+    expect(MOVE_WORDS.endMoved(7, month)).toContain(`month ${month + 1} `)
   })
 
   it('takes the lobbyists once, before the island is named, and then shows them paid', () => {
