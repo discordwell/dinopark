@@ -61,6 +61,19 @@ describe('a rack gives when you ask at it, once', () => {
     expect(rackAt(level, s.act.breach, station)).toBe(0)
   })
 
+  // Found by cut.seed2 (twistAware seed 2, day 3): the skilled player stood 56 minutes in a station pressing use at a
+  // rack of 5 with room for 8, its relay already on beside it; the relay's answer came first and the rack never gave.
+  test('a relay already on beside the rack does not keep it from giving', () => {
+    const at = corridorPoint(10, 10)
+    const relay = level.relays[0]!
+    const beside = { ...level, relays: [{ ...relay, box: { x: at.x + 2, z: at.z } }] }
+    const b: BreachState = { ...corridorBreachState(beside), withYou: [], waiting: [], party: [], rounds: 1, relaysOn: [true], player: { ...start.player, at, inside: station } }
+    const next = advanceBreach({ ...actAt({}), level: beside, breach: b }, { ...IDLE_INPUT, use: true })
+    if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+    expect(kinds(next.events)).toEqual(['refilled'])
+    expect(next.state.breach.rounds).toBe(1 + Math.min(full, AMMO.doorRifle.holds - 1))
+  })
+
   test('with the rifle full, use takes nothing and the rack keeps its rounds', () => {
     const at = corridorPoint(10, 10)
     const s = step(actAt({ rounds: AMMO.doorRifle.holds, player: { ...start.player, at, inside: station } }), { ...IDLE_INPUT, use: true })

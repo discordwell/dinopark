@@ -282,11 +282,12 @@ function loudActs(level: BreachLevel, player: PlayerState, shotFrom: Vec2 | null
 function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState {
   const { player } = b
   if (relayInReach(level, b) !== null) return b
-  const on = relayOnInReach(level, b)
-  if (on !== null) return events.push({ kind: 'relayAlreadyOn', relay: on.id }), b
-  // Round nineteen (RACK): at a rack, use takes its rounds, once; one spent says so.
+  // Round nineteen (RACK): at a rack, use takes its rounds, once; one spent says so. Before a pulled relay's answer:
+  // a relay beside a station kept its rack from ever giving (cut.seed2, twistAware seed 2).
   const rack = RACK.onEntering ? null : rackInReach(level, b)
   if (rack !== null) return takeRack(level, b, rack, events)
+  const on = relayOnInReach(level, b)
+  if (on !== null) return events.push({ kind: 'relayAlreadyOn', relay: on.id }), b
   const refuges = [...level.stations.map((s) => s.cell), ...(level.closedCenters ?? []).map((c) => c.door)]
   const inside = player.inside !== null && refuges.includes(player.inside) ? player.inside : null
   const at = inside ?? (player.underground === null ? refuges.find((c) => distance(nearestOfRefuge(level, c, player.at), player.at) <= PLAYER.useRangeMetres) : undefined) ?? null
