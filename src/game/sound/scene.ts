@@ -3,10 +3,10 @@
  * frame's view: which half you are in, how grown the park is, how many guests are on the walk, which
  * animals are where and what you are standing on. Pure: the same state hears the same scene.
  */
-import type { Actor, ActorAttention } from '../../contract/breach.ts'
+import type { Actor, ActorAttention, Framed } from '../../contract/breach.ts'
 import type { BreachAct, GameState } from '../../contract/game.ts'
 import type { GroundBox, GroundOutline, ScreenView } from '../../contract/view.ts'
-import { HUNTER_SIGHT } from '../../core/data/animals.ts'
+import { HUNTER_SIGHT, STRIKE_WARNING } from '../../core/data/animals.ts'
 import { OPENING } from '../../core/data/opening.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { DAY_BED, GROWTH } from '../../core/data/sound.ts'
@@ -43,6 +43,12 @@ export interface HeardAnimal {
    * heard as one voice: no other of a pack answers its warning.
    */
   readonly alone?: true
+  /**
+   * Sound nine (R139 read strictly, R154; stranger R: "No sound at all came before any of the seven catches."): coming at
+   * you and in your frame now, the share of the second it must stand there before it may strike (STRIKE_WARNING), 0 to 1.
+   * Absent: not in your frame, or not coming at you.
+   */
+  readonly coming?: number
 }
 
 /** The parts of the day's and the night's beds, for the sounds page to hear one alone (`solo`); the game never sets it. */
@@ -179,15 +185,17 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   if (o && o.beat === 'dome' && o.sinceCut < OPENING.clawSeconds) return { kind: 'hold' }
   if (o && (o.beat === 'dome' || o.beat === 'tunnel' || o.beat === 'door')) {
     const inside = [animal(o.claw?.at ?? b.headline.at, level.headline.species)]
-    if (o.raptor) inside.push(animal(o.raptor.at, o.raptor.kind))
+    // Sound nine: the opening's raptor catches you only after a second in your frame (R139); that second is heard.
+    if (o.raptor) inside.push({ ...animal(o.raptor.at, o.raptor.kind), key: 'opening:raptor', ...(o.raptorFramed !== undefined ? { coming: comingOf(o.raptorFramed) } : {}) })
     return { kind: 'room', animals: inside }
   }
-  const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => actorHeard(a, b.attention[a.id]))
+  const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => actorHeard(a, b.attention[a.id], b.tick))
   const fallen: HeardAnimal[] = b.actors.filter((a) => a.mode === 'dead').map((a) => animal(a.at, a.kind))
   const hl = b.headline
   // Sound seven: the big one stunned lies 'away' where a man's shot put it down, and is heard there until it is up.
   const hlStunned = hl.stunned && hl.until !== undefined && hl.until > b.tick ? (hl.until - b.tick) / TICK_HZ : undefined
-  if (hl.phase !== 'away' || o || hlStunned !== undefined) animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, ...(hlStunned !== undefined ? { stunned: hlStunned } : {}) })
+  const hlComing = hl.phase === 'striking' ? framedNow(hl.framed, b.tick) : undefined
+  if (hl.phase !== 'away' || o || hlStunned !== undefined) animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, ...(hlStunned !== undefined ? { stunned: hlStunned } : {}), ...(hlComing !== undefined ? { coming: hlComing } : {}) })
   if (o?.pair) animals.push(animal(o.pair.large.at, o.pair.large.kind), animal(o.pair.small.at, o.pair.small.kind))
   const p = b.player.at
   const cell = cellOfWorld(p, level.cellWorldMetres)
@@ -239,9 +247,21 @@ export function stirredBy(attention: ActorAttention | undefined): HeardAnimal['s
   return ROUSED.has(attention.by) ? 'roused' : 'found'
 }
 
-/** An actor as the night hears it: its voice (its pack's), what stirred it, whether it crouches to leap. */
-function actorHeard(a: Actor, attention: ActorAttention | undefined): HeardAnimal {
+/** Sound nine: the share of the framed second (STRIKE_WARNING.framedSeconds) stood in your frame. */
+const comingOf = (seconds: number): number => Math.min(1, seconds / STRIKE_WARNING.framedSeconds)
+
+/** The modes in which an actor comes at you (the rules' ATTACKING, less a large animal's planted `alert`, which warns). */
+const COMING: ReadonlySet<Actor['mode']> = new Set(['stalk', 'crouch', 'leap', 'charge', 'swing'])
+
+/** Sound nine: its share of the framed second while it stands in your frame this tick or the last (Framed.at), else none. */
+function framedNow(framed: Framed | undefined, tick: number): number | undefined {
+  return framed !== undefined && (framed.at as number) >= tick - 1 ? comingOf(framed.seconds) : undefined
+}
+
+/** An actor as the night hears it: its voice (its pack's), what stirred it, whether it crouches to leap, whether it is coming in your frame. */
+function actorHeard(a: Actor, attention: ActorAttention | undefined, tick: number): HeardAnimal {
   const stirred = stirredBy(attention)
+  const coming = COMING.has(a.mode) ? framedNow(a.framed, tick) : undefined
   return {
     ...animal(a.at, a.kind),
     key: `actor:${a.id}`,
@@ -251,6 +271,7 @@ function actorHeard(a: Actor, attention: ActorAttention | undefined): HeardAnima
     ...(attention?.by === 'relay' && attention.state !== 'ignoring' ? { called: true } : {}),
     ...(a.mode === 'stunned' ? { stunned: a.timer } : {}),
     ...(a.pack === null ? { alone: true as const } : {}),
+    ...(coming !== undefined ? { coming } : {}),
   }
 }
 

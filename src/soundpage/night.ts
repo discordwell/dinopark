@@ -5,7 +5,7 @@
  * offline and measures it (docs/proof/sound/night.md); the test page (test/sounds.html) plays each.
  */
 import type { SoundCue, SoundName, Vec3 } from '../contract/view.ts'
-import { HUNTER_SIGHT, TRUCE } from '../core/data/animals.ts'
+import { HUNTER_SIGHT, STRIKE_WARNING, TRUCE } from '../core/data/animals.ts'
 import { AMMO, JOB, YOU_HURT } from '../core/data/breach.ts'
 import { GUARD_SCENE, WARNING } from '../core/data/look.ts'
 import { CELL_WORLD_METRES } from '../core/data/scale.ts'
@@ -249,6 +249,20 @@ function wayOut(metres: number, seconds: number): Timeline {
   return { seconds, slices: [{ t: 0, scene, listener: EAR }], cues: [] }
 }
 
+/**
+ * Sound nine, step 3: a striker `metres` ahead heard coming: the scene's `coming` rising over its second in your frame
+ * (STRIKE_WARNING.framedSeconds), held NIGHT_PROOF.comingHoldSeconds, then gone as it strikes. Its strike is its own row.
+ */
+export function comingScene(kind: AnimalKind, metres: number): Timeline {
+  const framed = STRIKE_WARNING.framedSeconds
+  const strikeAt = NIGHT_PROOF.startSeconds + framed + NIGHT_PROOF.comingHoldSeconds
+  const scene = (coming?: number): SoundScene => ({ kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [beast(0, -metres, kind, { key: 'actor:0', voice: 0.5, ...(coming !== undefined ? { coming } : {}) })], hunterMetres: metres, visitorCenter: null, solo: 'feeding' })
+  const slices: Timeline['slices'][number][] = [{ t: 0, scene: scene(), listener: EAR }]
+  for (let t = NIGHT_PROOF.startSeconds; t < strikeAt; t += 0.05) slices.push({ t, scene: scene(Math.min(1, (t - NIGHT_PROOF.startSeconds + 0.05) / framed)), listener: EAR })
+  slices.push({ t: strikeAt, scene: scene(), listener: EAR })
+  return { seconds: strikeAt + 1, slices, cues: [] }
+}
+
 /** Sound seven: your breath while hurt, `seconds` in, alone (the night's bed is its own row). */
 function hurtBreath(from: number, seconds: number): Timeline {
   const t = bed(null, seconds)
@@ -267,6 +281,9 @@ const heldRows: readonly NightSound[] = [
   }))),
   ...NIGHT_PROOF.stunBehindMetres.map((metres): NightSound => ({
     id: `stun:triceratops@${metres}m`, sound: 'held', tells: 'It is down, breathing; then getting up', event: 'the scene: a stunned animal (Actor.mode stunned, its timer)', reach: `${metres} m behind you`, deserves: 2, metres, make: () => stunned(metres),
+  })),
+  ...NIGHT_PROOF.coming.map(([kind, metres]): NightSound => ({
+    id: `animal.coming:${kind}@${metres}m`, sound: 'held', tells: 'It is coming at you: it strikes in a second', event: 'the scene: a striker in your frame, coming (Actor.framed, OpeningState.raptorFramed; R139)', reach: `${metres} m ahead`, deserves: 1, metres, make: () => comingScene(kind, metres),
   })),
   ...NIGHT_PROOF.wayOutMetres.map((metres): NightSound => ({
     id: `way.out@${metres}m`, sound: 'held', tells: 'The way out is there, and it is coming', event: 'the scene: every door relay on (sound eight, R152)', reach: `the shelter, ${metres} m off`, deserves: 2, metres, make: () => wayOut(metres, NIGHT_PROOF.wayOutSeconds),

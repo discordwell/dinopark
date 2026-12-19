@@ -1,0 +1,50 @@
+/**
+ * Sound nine, step 3. Stranger R (docs/play/first-half-r): seven catches in the opening, "No sound at all came before any
+ * of the seven catches.", and the pack's chitter "played about once a second for the whole 249 s and never changed
+ * before a catch". R139 read strictly: a striker stands in your frame a second before it may strike; that second is heard
+ * (the scene's `coming`, coming.ts), and the striker's chitter gives way to it.
+ */
+import { describe, expect, it } from 'vitest'
+import type { Tick } from '../../contract/ids.ts'
+import type { BreachAct } from '../../contract/game.ts'
+import { STRIKE_WARNING } from '../../core/data/animals.ts'
+import { TICK_HZ } from '../../core/data/scale.ts'
+import { doorNight } from '../../../tools/night-lead.ts'
+import { openingStrikes } from '../../../tools/sound/strikes.ts'
+import { chitterHeld } from './rests.ts'
+import { sceneOf } from './scene.ts'
+
+const night = (): BreachAct => {
+  const s = doorNight('compact', 1)
+  return { ...s, breach: { ...s.breach, opening: null } }
+}
+
+describe('a strike heard coming (sound nine)', () => {
+  it("hears the opening's raptor coming for its whole second in your frame before every catch", () => {
+    const catches = openingStrikes('compact', 1, 'glance')
+    expect(catches.length).toBeGreaterThan(0)
+    for (const c of catches) expect(c.coming, `${c.where} at ${c.t} s`).toBeGreaterThanOrEqual(STRIKE_WARNING.framedSeconds - 2 / TICK_HZ)
+  })
+
+  it('hears an animal coming at you only while it stands in your frame, rising with the share of its second', () => {
+    const s = night()
+    const b = s.breach
+    const a = b.actors.find((x) => x.mode !== 'dead')!
+    const heard = (actor: typeof a) => {
+      const scene = sceneOf({ ...s, breach: { ...b, actors: b.actors.map((x) => (x.id === a.id ? actor : x)) } }, null)
+      return scene.kind === 'night' ? scene.animals.find((x) => x.key === `actor:${a.id}`)?.coming : 'no night'
+    }
+    expect(heard({ ...a, mode: 'stalk', framed: { seconds: 0.5, at: b.tick } })).toBeCloseTo(0.5 / STRIKE_WARNING.framedSeconds)
+    expect(heard({ ...a, mode: 'crouch', framed: { seconds: 2, at: b.tick } })).toBe(1)
+    // Out of your frame since: its stretch is kept by the rules, but nothing is coming in it.
+    expect(heard({ ...a, mode: 'stalk', framed: { seconds: 2, at: ((b.tick as number) - 5) as Tick } })).toBeUndefined()
+    // Eating, in your frame: not coming.
+    expect(heard({ ...a, mode: 'feeding', framed: { seconds: 2, at: b.tick } })).toBeUndefined()
+  })
+
+  it("holds back the chitter of an animal coming, and no other's", () => {
+    const scene = { kind: 'quiet', space: 'night', animals: [{ at: { x: 0, z: -3 }, kind: 'velociraptor', hunts: true, key: 'actor:1', coming: 0.4 }, { at: { x: 9, z: -3 }, kind: 'velociraptor', hunts: true, key: 'actor:2' }] } as const
+    expect(chitterHeld(scene, { x: 0, z: -3 })).toBe(true)
+    expect(chitterHeld(scene, { x: 9, z: -3 })).toBe(false)
+  })
+})

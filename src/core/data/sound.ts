@@ -540,6 +540,35 @@ export const WAY_OUT_SOUND = {
   whine: 0.04,
 } as const
 
+/**
+ * Sound nine, step 3 (R139 read strictly, R154; stranger R: "No sound at all came before any of the seven catches."): a
+ * striker's second in your frame before it may strike (scene.ts `coming`, the rules' Framed), heard where it stands and
+ * rising to the strike: a throat's rattle (noise at `air` through a band from `bandHz[0]` to `bandHz[1]`, beaten `rattleHz[0]` to
+ * `rattleHz[1]` times a second) over a growl (a sawtooth from `growlHz[0]` to `growlHz[1]` for an animal of size 0.45,
+ * lower for a larger one by `sizeCents` an octave of size), from `startShare` of `level` to the whole, with the share.
+ * Not a chitter (clicks at 2.5 to 3.5 kHz), not a hiss (open air, no beat), not its tell (a hiss's burst). It comes in
+ * over `inSeconds` and is gone `outSeconds` after the animal leaves your frame or strikes. The animal's own chitter is
+ * held while it comes, so the change is heard.
+ */
+export const COMING_SOUND = {
+  law: { nearMetres: 4, power: 1 },
+  level: 0.75,
+  startShare: 0.3,
+  inSeconds: 0.08,
+  outSeconds: 0.15,
+  bandHz: [550, 1500],
+  bandQ: 3.5,
+  air: 4,
+  rattleHz: [11, 26],
+  rattle: 0.85,
+  growlHz: [85, 150],
+  growlLowpassHz: 900,
+  growl: 0.25,
+  sizeCents: -1800,
+  /** The glide to each frame's share (seconds, a time constant). */
+  glideSeconds: 0.06,
+} as const
+
 export const STUN_SOUND = {
   law: { nearMetres: 6, power: 1 },
   inSeconds: 0.4,
@@ -907,6 +936,12 @@ export const NIGHT_PROOF = {
   /** Sound eight, R152: the way out heard this far off (the shelter), for its first seconds (it is still arriving). */
   wayOutMetres: [120, 30],
   wayOutSeconds: 15,
+  /**
+   * Sound nine, step 3: a striker heard coming, rows of [kind, metres ahead]: a raptor at the opening's reach and at a
+   * pack's crouch, a triceratops's charge from farther; its second in your frame, then `comingHoldSeconds` held before it strikes.
+   */
+  coming: [['velociraptor', 2], ['velociraptor', 6], ['triceratops', 12]],
+  comingHoldSeconds: 0.3,
   hurtSeconds: 20,
   /**
    * Two rows a person could take for each other: their third-octave profiles (dB under their loudest

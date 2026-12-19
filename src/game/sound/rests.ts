@@ -13,7 +13,7 @@
  * placed. Far, a chitter now and then, low; near, every one the view sends, faster and higher, so closing is heard.
  */
 import { CHITTER_CLOSE, HISS_REST } from '../../core/data/sound.ts'
-import type { SoundScene } from './scene.ts'
+import { animalAt, type SoundScene } from './scene.ts'
 
 type At = { readonly x: number; readonly z: number }
 
@@ -66,3 +66,10 @@ export function createChitterRest(): ChitterRest {
     },
   }
 }
+
+/**
+ * Sound nine (stranger R: the opening's chitter "played about once a second for the whole 249 s and never changed before a
+ * catch"): a chitter from an animal coming at you in your frame is held back, so the warning (coming.ts) is heard in its
+ * place and the bed it was gives way before the strike.
+ */
+export const chitterHeld = (scene: SoundScene, at: At | null): boolean => animalAt(scene, at)?.coming !== undefined
