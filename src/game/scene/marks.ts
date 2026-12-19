@@ -10,11 +10,11 @@
  * Astra's proof renderer, src/lookspage/night/signs.ts. A light with no fifth field (spill) has no mark. */
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
-import { wayOutLamp, wayOutPicture } from '../../assets/looks/brochure/wayout.ts'
+import { JOB_LAMP_INK, wayOutLamp, wayOutPicture } from '../../assets/looks/brochure/wayout.ts'
 import type { JobLight, Vec3 } from '../../contract/view.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
 import { rifleRound } from '../../assets/looks/brochure/brass.ts'
-import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, JOB_LIGHT, MEND_SIGN, LEAD_GROWS, LEAD_HANDOVER, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, WAY_OUT_SIGN } from '../../core/data/look.ts'
+import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, JOB_LIGHT, JOB_STEM, MEND_SIGN, LEAD_GROWS, LEAD_HANDOVER, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, WAY_OUT_SIGN } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -234,15 +234,31 @@ export function createMarks(print: NightPrint): Marks {
         for (const p of pic.pixels) lit.rect(left + p.x, top - p.y - p.h, p.w, p.h, [value * p.c[0], value * p.c[1], value * p.c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 2])
         return true
       }
+      // Look round twenty-six (JOB_STEM; stranger U: "A relay 30 m off and one 3 m off look the same"): under each light its
+      // mast, dotted down to its foot on the ground, each pixel hidden by what stands in front of it; drawn before the light.
+      const stem = (at: Vec3, value: number, c: readonly [number, number, number]): boolean => {
+        const pixels = stemPixels(at.x, at.y, at.z, camera as T.PerspectiveCamera, w, h)
+        for (const p of pixels) {
+          if (!p.foot && p.y % JOB_STEM.every !== 0) continue
+          const k = value * JOB_STEM.value
+          lit.rect(p.foot ? p.x - (JOB_STEM.foot - 1) / 2 : p.x, p.y, p.foot ? JOB_STEM.foot : 1, 1, [k * c[0], k * c[1], k * c[2]], [p.u, p.v, p.depth - JOB_STEM.pull, 1])
+        }
+        return pixels.length > 0
+      }
       for (const light of jobLights) {
         const value = jobLightValue(light.state, seconds)
         if (value <= 0) continue
-        if (picture({ x: light.at.x, y: JOB_LIGHT.height, z: light.at.z }, value, light.state === 'done' ? JOB_LAMP.done : JOB_LAMP.todo)) count(`job:${light.state}`)
+        const at = { x: light.at.x, y: JOB_LIGHT.height, z: light.at.z }
+        if (stem(at, value, light.state === 'done' ? STEM_INK.done : STEM_INK.todo)) count('stem')
+        if (picture(at, value, light.state === 'done' ? JOB_LAMP.done : JOB_LAMP.todo)) count(`job:${light.state}`)
       }
       // Look round twenty-four (MEND_SIGN): hurt, the lit stations' first-aid signs, drawn as the jobs' lights are.
       const [low, high] = MEND_SIGN.value
       const mendValue = low + (high - low) * (0.5 + 0.5 * Math.cos(2 * Math.PI * MEND_SIGN.hz * seconds))
-      for (const at of mends) if (picture(at, mendValue, MEND_PICTURE)) count('mend')
+      for (const at of mends) {
+        if (stem(at, mendValue, STEM_INK.mend)) count('stem')
+        if (picture(at, mendValue, MEND_PICTURE)) count('mend')
+      }
       if (lead) {
         const mark = leadMark(lead, camera as T.PerspectiveCamera, seconds, w, h)
         if (mark) {
@@ -410,7 +426,9 @@ export function createLeadMark(downWhileLit: boolean = LEAD_ONE.downWhileLit, ha
       round = lead.kind === 'staffed'
       for (const p of rackRound(at.x + (ux > 0 ? -half : half) * 0.6, at.y, ux, lead.kind === 'rescue' ? WAY_OUT : ROUND)) rects.push({ left: p.left, bottom: p.bottom, w: p.w, h: p.h, c: p.c, depth: -1e6 })
     }
-    for (const [x, y] of arrowPixels(px, py, ux, uy, squash)) rects.push({ left: x, bottom: y, w: 1, h: 1, c: tint, depth: -1e6 })
+    // Look round twenty-six (stranger U: "the white top arrow, which also turns grey"): behind you it blinks out, so it is
+    // one white arrow, never a grey one (LEAD_POINTER.behindDim 0).
+    if (value > 0) for (const [x, y] of arrowPixels(px, py, ux, uy, squash)) rects.push({ left: x, bottom: y, w: 1, h: 1, c: tint, depth: -1e6 })
     return { form: edge ? 'edge' : 'arrow', rects, x: at.x, y: at.y, ux, uy, round }
   }
 }
@@ -505,6 +523,44 @@ export const JOB_LAMP: { readonly todo: Picture; readonly done: Picture } = (() 
   }
   return { todo: of(false), done: of(true) }
 })()
+
+const hexRgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]
+/** Look round twenty-six (JOB_STEM): a mast takes its light's rim colour: the job lamp's bezel, the first-aid sign's green. */
+const STEM_INK = { todo: hexRgb(JOB_LAMP_INK.todo.bezel), done: hexRgb(JOB_LAMP_INK.done.bezel), mend: hexRgb(MEND_SIGN.green) } as const
+
+/**
+ * Look round twenty-six (JOB_STEM): the print pixels of a light's mast from (x, top, z) straight down to its foot on the
+ * ground, as `camera` sees them in a frame `w` by `h`: each pixel once, from the foot up, with where it stands in the frame
+ * (`u`, `v`, 0 to 1) and its depth along the look in metres; the foot's own pixel marked, when the foot is in front of
+ * the eye. Nothing behind the eye; nothing off the frame.
+ */
+export function stemPixels(x: number, top: number, z: number, camera: T.PerspectiveCamera, w: number, h: number): { x: number; y: number; u: number; v: number; depth: number; foot: boolean }[] {
+  camera.updateMatrixWorld()
+  const near = camera.near * 1.5
+  const foot = new T.Vector3(x, 0, z).applyMatrix4(camera.matrixWorldInverse)
+  const head = new T.Vector3(x, top, z).applyMatrix4(camera.matrixWorldInverse)
+  if (foot.z > -near && head.z > -near) return []
+  const clipped = (p: T.Vector3, q: T.Vector3) => (p.z <= -near ? p.clone() : p.clone().lerp(q, (-near - p.z) / (q.z - p.z)))
+  const [a, b] = [clipped(foot, head), clipped(head, foot)]
+  const at = (v: T.Vector3) => {
+    const n = v.clone().applyMatrix4(camera.projectionMatrix)
+    return { u: (n.x + 1) / 2, v: (n.y + 1) / 2 }
+  }
+  const [pa, pb] = [at(a), at(b)]
+  const steps = Math.min(4000, Math.ceil(4 * Math.hypot((pb.u - pa.u) * w, (pb.v - pa.v) * h)) + 8)
+  const out: { x: number; y: number; u: number; v: number; depth: number; foot: boolean }[] = []
+  const seen = new Set<number>()
+  const v = new T.Vector3()
+  for (let i = 0; i <= steps; i++) {
+    v.copy(a).lerp(b, i / steps)
+    const q = at(v)
+    const [px, py] = [Math.floor(q.u * w), Math.floor(q.v * h)]
+    if (px < 0 || py < 0 || px >= w || py >= h || seen.has(py * w + px)) continue
+    seen.add(py * w + px)
+    out.push({ x: px, y: py, u: q.u, v: q.v, depth: -v.z, foot: i === 0 && foot.z <= -near })
+  }
+  return out
+}
 
 /** Look round twenty-four (MEND_SIGN): the first-aid sign, a white cross on a green plate, in print pixels from its top left. */
 export const MEND_PICTURE: Picture = (() => {

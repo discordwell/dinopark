@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { describe, expect, it } from 'vitest'
-import { LEAD_GROWS, LEAD_HANDOVER, LEAD_ONE, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD } from '../../core/data/look.ts'
+import { JOB_LIGHT, LEAD_GROWS, LEAD_HANDOVER, LEAD_ONE, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD } from '../../core/data/look.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { arrowPixels, chevronCells, createLeadMark, createMarks, edgePointer, leadArm, markShows, markShowsAtNight, oneWindow, rackRound, type LeadMark, WAY_OUT } from './marks.ts'
+import { arrowPixels, chevronCells, createLeadMark, createMarks, edgePointer, leadArm, markShows, markShowsAtNight, oneWindow, rackRound, stemPixels, type LeadMark, WAY_OUT } from './marks.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -15,6 +15,26 @@ describe('which marks a frame draws', () => {
     expect(markShows('fence', 60)).toBe(false)
     expect(markShows('fault', 100)).toBe(true)
     expect(markShows('walk', 100)).toBe(true)
+  })
+})
+
+describe("a light's mast (look round twenty-six, stranger U: \"A relay 30 m off and one 3 m off look the same\")", () => {
+  const [W, H] = [320, 180]
+  const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, W / H, NIGHT_PRINT.near, NIGHT_PRINT.far)
+  camera.position.set(0, PLAYER.eyeHeight, 0)
+  camera.updateMatrixWorld()
+  const mast = (metres: number) => stemPixels(0.5, JOB_LIGHT.height, -metres, camera, W, H)
+  it('tells near from far: a near light stands on a long mast whose foot is low in the frame, a far one on a short mast at the horizon', () => {
+    const [near, far] = [mast(6), mast(30)]
+    const footOf = (m: ReturnType<typeof mast>) => m.find((p) => p.foot)!
+    expect(footOf(near).y).toBeLessThan(footOf(far).y - 20)
+    expect(near.length).toBeGreaterThan(far.length)
+    // Each pixel carries its own depth, so what stands in front of the foot hides the foot.
+    expect(footOf(near).depth).toBeCloseTo(6, 0)
+  })
+  it('draws nothing behind the eye, and no foot when the foot is behind you', () => {
+    expect(stemPixels(0, JOB_LIGHT.height, 10, camera, W, H)).toEqual([])
+    expect(mast(0.05).some((p) => p.foot)).toBe(false)
   })
 })
 
@@ -209,12 +229,14 @@ describe('the one arrow', () => {
     for (let i = 1; i < seen.length; i++) expect(Math.abs(seen[i]! - seen[i - 1]!)).toBeLessThanOrEqual(LEAD_ONE.swingDegrees / 60 + 1e-6)
   })
 
-  it('beats behind you', () => {
+  it('beats behind you, blinking out and back: one white arrow, never a grey one (stranger U)', () => {
     const mark = createLeadMark()
     const values = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map((t) => mark(way(180), eye(), t, W, H)!)
     expect(values.every((m) => m.uy < -0.99)).toBe(true)
-    const brightness = new Set(values.map((m) => m.rects[0]!.c[1]))
-    expect(brightness.size).toBe(2)
+    expect(values.some((m) => m.rects.length === 0)).toBe(true)
+    const shown = values.filter((m) => m.rects.length > 0)
+    expect(shown.length).toBeGreaterThan(0)
+    expect(new Set(shown.flatMap((m) => m.rects.map((r) => r.c.join(','))))).toEqual(new Set([ONE_LEAD.colour.join(',')]))
   })
 
   it('goes to over the place for the last stretch still pointing the way, stands there as the V, and comes back', () => {

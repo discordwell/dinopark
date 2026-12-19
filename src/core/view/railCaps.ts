@@ -28,7 +28,7 @@ export function railCaps(colliders: readonly Collider[]): RailCap[] {
     if (kind === null) continue
     const y = RAIL_CAP.tops[kind]
     const s = c.shape
-    if (s.kind === 'wall') pieces.push({ a: s.a, b: s.b, y, across: s.thickness + RAIL_CAP.proud })
+    if (s.kind === 'wall') pieces.push({ a: s.a, b: s.b, y, across: RAIL_CAP.across })
     else if (s.kind === 'box') {
       // A run of water: its sides where the ground beyond is not water too, a metre at a time, on the bank's rail
       // (dressing.ts: SITE_EDGE.gap out from the water's edge).
@@ -45,7 +45,7 @@ export function railCaps(colliders: readonly Collider[]): RailCap[] {
           const mid = { x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t }
           if (wet({ x: mid.x + ox * 0.1, z: mid.z + oz * 0.1 })) continue
           const at = (u: number) => ({ x: p.x + (q.x - p.x) * u + ox * out, z: p.z + (q.z - p.z) * u + oz * out })
-          pieces.push({ a: at(k / n), b: at((k + 1) / n), y, across: rail + RAIL_CAP.proud })
+          pieces.push({ a: at(k / n), b: at((k + 1) / n), y, across: RAIL_CAP.across })
         }
       })
     }

@@ -285,17 +285,17 @@ export const CABLE = { shoe: [1.2, 0.085, 0.32], inlet: [3.425, 0.379, 2.46], of
  * Look round twenty-six, step 1 (stranger U: "Fences at night are invisible walls"): a pale cap along what stops the walk
  * (src/core/view/railCaps.ts), `tops` metres up by the collider's kind: on the guest rail's top where a rail stands at the
  * water and the site's edge (fence.light's red rail, 1.5 m), and on the middle wire of a pen's or a ground's fence, an
- * open gate's leaves and a glass tunnel (fence.wire's 1.27 m), where the hand meets them. `proud` metres deeper than the
- * collider, `thick` high; a `post` metres wide stands from the ground to the cap at each end, so a gap is dark ground
- * between two pale posts. It is the light you carry caught by the paint (src/game/scene/railCap.ts): `value` grey near,
+ * open gate's leaves and a glass tunnel (fence.wire's 1.27 m), where the hand meets them: a strip `across` metres deep
+ * and `thick` high along the collider's middle; a `post` metres wide stands from the ground to the cap at each end, so a
+ * gap is dark ground between two pale posts. It is the light you carry caught by the paint (src/game/scene/railCap.ts): `value` grey near,
  * fading from `from` to `by` metres from the eye, so a rail shows within about eight metres and is nothing farther off.
  */
 export const RAIL_CAP = {
   tops: { fence: 1.27, groundFence: 1.27, gate: 1.27, glass: 1.27, site: 1.5, water: 1.5 },
-  proud: 0.06,
-  thick: 0.045,
-  post: 0.12,
-  value: 0.25,
+  across: 0.1,
+  thick: 0.04,
+  post: 0.1,
+  value: 0.12,
   from: 3,
   by: 8,
 } as const
@@ -628,7 +628,19 @@ export const HELD_LIGHT = { lamps: 4 } as const
  * `farFormMetres` of its far plane does not hide it (look round twenty-four, frames .audit/r24/jl3: from 153 m in compact
  * the shelter's board, drawn there at its least size, hid the light across five headings; at the door the backdrop hid it).
  */
-export const JOB_LIGHT = { height: 12, pixels: 12, hz: 1, next: [0.5, 1], todo: 0.38, done: 0.4, farFormMetres: 1.5 } as const
+// Look round twenty-six (stranger U's unexplained list: "teal, gold and beige bolts"): a done job's light goes out (`done`
+// 0), so a bolt in the world is only ever a job to do, teal; its socket in the corner fills gold as it goes out.
+export const JOB_LIGHT = { height: 12, pixels: 12, hz: 1, next: [0.5, 1], todo: 0.38, done: 0, farFormMetres: 1.5 } as const
+
+/**
+ * Look round twenty-six, step 2 (stranger U: "A relay 30 m off and one 3 m off look the same", "I held E at ones I could
+ * not reach"; three green crosses "that never came closer"): under each job's light and each first-aid sign its mast,
+ * dotted (a pixel every `every` rows) straight down to its foot on the ground, a dash `foot` pixels wide, in its rim's
+ * colour at `value` of the light's. Drawn in the world's perspective, a near light's mast is long and its foot low in the
+ * frame, a far one's short and on the horizon; each pixel is hidden by what stands more than `pull` metres in front of
+ * it, so a foot behind a rail is cut by the rail.
+ */
+export const JOB_STEM = { value: 0.55, every: 2, foot: 3, pull: 0.3 } as const
 
 /**
  * Look round twenty-four (stranger S: "Mending takes 60 to 140 s, silently"; the brief: "a station that mends shows it at
@@ -987,7 +999,8 @@ export const LEAD_RACK = { gap: 2 } as const
  */
 export const GROUND_BREAK = { variant: 0, spoor: 1, spoorOut: 0.5 } as const
 
-export const LEAD_POINTER = { headPixels: 10, headHalf: 7, shaftPixels: 10, shaftHalf: 2, pixels: 2, step: 2, edgeY: 0.5, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25 } as const
+// Look round twenty-six: `behindDim` 0, the arrow behind you blinks out and back rather than turning grey (stranger U).
+export const LEAD_POINTER = { headPixels: 10, headHalf: 7, shaftPixels: 10, shaftHalf: 2, pixels: 2, step: 2, edgeY: 0.5, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0 } as const
 
 /**
  * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees
