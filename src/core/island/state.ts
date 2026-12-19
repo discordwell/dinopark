@@ -159,7 +159,7 @@ export interface ZooAtTheMove {
 
 export interface Island {
   readonly seed: number
-  /** Which reading of a rule 07 and sim.mjs read differently the rules play by (data/island.ts READINGS_07). */
+  /** Which reading of a rule 07 and sim.mjs read differently the rules play by (data/island.ts ISLAND_READINGS, R158). */
   readonly readings: IslandReadings
   /** Months since the landing: 0 is the month the player lands in. */
   readonly month: number

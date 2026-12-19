@@ -96,6 +96,11 @@ export const BREACH_PROFILES = {
     seesBehind: true,
     /** R154: seconds from one of its shots to the next at the soonest, settling the sights again (0: as fast as the rifle fires, AMMO.fireSeconds). */
     settleSeconds: 0,
+    /**
+     * Round eighteen (stranger S: "each look through the hand cost about 3 s of night"): it takes in the animals round it
+     * only once this many seconds, and between looks knows only those it saw at the last (0: every tick).
+     */
+    lookSeconds: 0,
   },
   firstTimer: {
     reactionSeconds: 1.2,
@@ -117,6 +122,7 @@ export const BREACH_PROFILES = {
     facesAnimals: true,
     seesBehind: false,
     settleSeconds: 0.8,
+    lookSeconds: 0,
   },
   /**
    * Round eight (the two strangers of 2026-12-18 and the coordinator's 06:59Z ask): a first-timer who
@@ -145,6 +151,7 @@ export const BREACH_PROFILES = {
     facesAnimals: true,
     seesBehind: true,
     settleSeconds: 0,
+    lookSeconds: 0,
   },
   /**
    * Round eleven (R129 (5), the coordinator's measure from stranger H): the screen player, frightened. It
@@ -170,6 +177,34 @@ export const BREACH_PROFILES = {
     facesAnimals: true,
     seesBehind: true,
     settleSeconds: 0,
+    lookSeconds: 0,
+  },
+  /**
+   * Round eighteen, step 3 (stranger S, a person on the build before R154: hurt five times and five men lost in sixteen
+   * minutes against the first-timer's 0.67 hurts and 0.20 men a night): the first-timer as slow as S. It takes in the
+   * animals once every 3 s of night (a look through the hand) and shoots 2 s after it decides.
+   */
+  slow: {
+    reactionSeconds: 2,
+    waypointPauseSeconds: 8,
+    fightPauseSeconds: 5,
+    hitShare: 0.5,
+    missRadians: 0.35,
+    shootsFeeding: false,
+    sprintOnlyInStrike: true,
+    offWalkCost: 2.5,
+    learnPerDeath: 0.34,
+    drySeconds: 1,
+    retreatAfterDeaths: 1,
+    sneaksAfterDeaths: 1,
+    gawkSeconds: 8,
+    openFireAfterDeaths: 1,
+    sprintsEverywhere: false,
+    mendWithinSeconds: 15,
+    facesAnimals: true,
+    seesBehind: false,
+    settleSeconds: 0.8,
+    lookSeconds: 3,
   },
   /**
    * R154 (round seventeen's measure): a player who never turns to face an animal. It walks the lead (the screen's next
@@ -197,6 +232,7 @@ export const BREACH_PROFILES = {
     facesAnimals: false,
     seesBehind: true,
     settleSeconds: 0,
+    lookSeconds: 0,
   },
 } as const
 

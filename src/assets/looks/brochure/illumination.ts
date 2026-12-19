@@ -159,6 +159,11 @@ void illuminate(vec3 world, vec3 n, vec3 eye, float distanceToEye, float wet, in
                   .72*sin(world.z*32.-world.x*3.7-time)+.49*sin(world.x*7.+world.z*9.);
   float closeUp=.77*(1.-smoothstep(.59,.91,distanceToEye));
   int count=lightCount(world.y);
+  // Look round twenty-four (edited by look; the held pieces' cost): a held piece (LOOK_HELD, night.ts) is lit by the first
+  // LOOK_HELD lamps only, which the frame sorts nearest the eye first, and by the eye's light and the muzzle's flash.
+  #ifdef LOOK_HELD
+  count=min(count,LOOK_HELD);
+  #endif
   for(int i=0;i<count;i++){
     vec3 delta=lamps[i].xyz-world;
     float rr=dot(delta,delta);

@@ -5,6 +5,7 @@ import { getAsset } from '../../registry.ts'
 import { bounds } from './measure.ts'
 import { wayOutPicture, relayInk, wayOutInk, parkBanners, penPlateVariant, socketVariant, tile, worldLights } from './index.ts'
 import { portrait } from './wildlife.ts'
+import { JOB_LAMP_INK } from './wayout.ts'
 
 const make = (name: AssetName, variant = 0) => getAsset(name, assetSpec(name).size, variant, 'breach')
 function cost(root: Object3D) {
@@ -45,7 +46,7 @@ it('puts exactly K sockets on the shelter, near and far, in sync with the SVG', 
     expect(width).toBe(28+14*k)
     expect(height).toBe(22)
     expect(svg.match(/fill="#ffe496"/g) ?? []).toHaveLength(n)
-    expect(svg.match(/fill="#fa3820"/g) ?? []).toHaveLength(k-n)
+    expect(svg.match(new RegExp(`fill="${JOB_LAMP_INK.todo.bezel}"`, 'g')) ?? []).toHaveLength(k-n)
     const a = make('building.strongpoint',socketVariant(Array.from({length:k},(_,i)=>i<n?'lever':null)))
     a.setPose(n === k ? 'open' : 'closed',0)
     a.root.traverseVisible(node => {

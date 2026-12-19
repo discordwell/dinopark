@@ -75,12 +75,16 @@ export function onFrame(camera: CameraView, p: { readonly x: number; readonly y:
  * sides: on its thing when that is in the frame; else, and with no thing, in the middle `above` over the frame's foot (edited
  * by gameplay, R153, 2026-12-19: no flare, so none by the left hand); never at an edge (look round twenty-two, local-6: "The W prompt pinned at the right
  * edge read as 'turn right'").
+ * Look round twenty-four (stranger S, exposed's opening, frame 133: "the '↑ W' prompt sits over a raptor crouched in
+ * front of me. Doing as told gets me CAUGHT"): a keycap whose thing is behind the eye is not drawn (null): resting under
+ * the sight it said "run on" into what stood ahead, away from the way out. It shows once you turn the thing to your side.
  */
-export function keycapAt(cap: Keycap, camera: CameraView, w: number, h: number, halfW: number, halfH: number, above: number): [number, number] {
+export function keycapAt(cap: Keycap, camera: CameraView, w: number, h: number, halfW: number, halfH: number, above: number): [number, number] | null {
   const rest: [number, number] = [w / 2, h - above]
   if (!cap.at) return rest
   const f = onFrame(camera, cap.at, w / Math.max(1, h))
-  const seen = f.ahead && f.u >= 0 && f.u <= 1 && f.v >= 0 && f.v <= 1
+  if (!f.ahead) return null
+  const seen = f.u >= 0 && f.u <= 1 && f.v >= 0 && f.v <= 1
   if (!seen) return rest
   return [Math.min(w - halfW, Math.max(halfW, f.u * w)), Math.min(h - halfH, Math.max(halfH, f.v * h))]
 }

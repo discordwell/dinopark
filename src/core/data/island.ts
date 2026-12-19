@@ -73,7 +73,7 @@ export const FIELD = { priceM: 2, feeds: 16, most: 2, months: 2 } as const
  * The kinds on the island (07 rules 6, 8, 13 and section 6). draw: sightseers a month a head; eggM: the price a head
  * ("Egg prices stay as listed", rule 8); b: births a head a month; weight: small heads of plants a head eats; eats: the
  * size of prey a meat-eater eats, n a month a head; young: young a fed head a month; killM: a hunter's kill pays.
- * [guess, all; T. rex's eats 1 a month is 07's "a T. rex one large a month" (sim.mjs had 0.5)]
+ * [guess, all; T. rex's eats 0.5 a month is sim.mjs's (R158; 07 had written one large a month, its undo)]
  */
 export interface PreySpec { readonly draw: number; readonly eggM: number; readonly b: number; readonly weight: number; readonly killM: number; readonly large: boolean }
 export interface HunterSpec { readonly draw: number; readonly eggM: number; readonly eats: 'small' | 'large'; readonly n: number; readonly young: number; readonly killM: number }
@@ -87,7 +87,7 @@ export const PREY: Readonly<Record<PreyKind, PreySpec>> = {
 export const HUNTER: Readonly<Record<HunterKind, HunterSpec>> = {
   velociraptor: { draw: 5, eggM: 2, eats: 'small', n: 1, young: 0.5, killM: 4 },
   dilophosaurus: { draw: 3, eggM: 2.5, eats: 'small', n: 1, young: 0.3, killM: 5 },
-  tyrannosaurus: { draw: 25, eggM: 30, eats: 'large', n: 1, young: 0, killM: 60 },
+  tyrannosaurus: { draw: 25, eggM: 30, eats: 'large', n: 0.5, young: 0, killM: 60 },
 }
 export const drawOfKind = (k: SpeciesId): number => (isHunterKind(k) ? HUNTER[k].draw : PREY[k as PreyKind].draw)
 export const eggOfKind = (k: SpeciesId): number => (isHunterKind(k) ? HUNTER[k].eggM : PREY[k as PreyKind].eggM)
@@ -140,22 +140,33 @@ export const SIGHTSEERS = {
 } as const
 
 /**
- * Where 07's words and sim.mjs's code read a rule differently (asks/coordinator.md, core round twelve). The rules play
- * 07's reading; sim.mjs's is kept, one switch a rule, so tools/island-table.ts can show that the rules reproduce 07's
- * printed numbers under it, and so that taking the sim's reading is one change.
- *   pens:        07 rule 6, "A penned animal draws 0.75 of the same loose": the land's view and the far-draw both apply,
- *                and nothing else. sim.mjs: the far-draw only, times the zoo's median star share.
- *   guestEscape: 07 section 11, "a boat or a jeep stand at the zone's edge": any zone. sim.mjs: coast zones only.
- *   stakeView:   07 rule 15, "the month's most-looked-at zone gets a unit": staking the Ice Age's zone looks at it.
- *                sim.mjs: a stake made in the month the zone is marked counts as a click on the landing's zone.
+ * Where 07's words and sim.mjs's code read a rule differently (asks/coordinator.md 10:24Z, core round twelve). R158: the
+ * simulation's reading is the design, and 07's text says so in each place. READINGS_07 is kept only as R158's undo, one
+ * switch a rule, so that undoing it is one change (ISLAND_READINGS) and tools/island-table.ts --07 still plays it.
+ *   pens:        sim.mjs: a pen draws 0.75 of the same animals loose x the far-draw x the zoo's median star share, and
+ *                the land's view does not apply. 07's old words: the land's view and the far-draw, nothing else.
+ *   guestEscape: sim.mjs: an escape stands only in a zone on the coast. 07's old words: any zone.
+ *   stakeView:   sim.mjs: a stake made in the month the Ice Age's zone is marked counts as a click on the landing's
+ *                zone. 07's old words: staking the zone looks at it.
+ *   signFields:  sim.mjs: the sign, and the player who reads it, counts a field from the month after it first feeds
+ *                (the plants as the last month's end fed them). 07's old words: from the month it first feeds.
+ *   armouryRex:  sim.mjs: building an armoury is a unit of attention to a T. rex in a pen (the zone's, else the first
+ *                on the island). 07's old words list no such unit.
+ * The other six of the eleven were always played as sim.mjs reads them and need no switch: a T. rex eats 0.5 large a
+ * month (HUNTER, below); the hungry rule with fewer than 2 prey (herd.ts); section 6's raptors-first case on bare grass;
+ * beds pooled over the island (month.ts); the bridge once a letter on its own date; the Ice Age's zone left wild.
  */
 export interface IslandReadings {
   readonly pens: '07' | 'sim'
   readonly guestEscape: '07' | 'sim'
   readonly stakeView: '07' | 'sim'
+  readonly signFields: '07' | 'sim'
+  readonly armouryRex: '07' | 'sim'
 }
-export const READINGS_07: IslandReadings = { pens: '07', guestEscape: '07', stakeView: '07' }
-export const READINGS_SIM: IslandReadings = { pens: 'sim', guestEscape: 'sim', stakeView: 'sim' }
+export const READINGS_07: IslandReadings = { pens: '07', guestEscape: '07', stakeView: '07', signFields: '07', armouryRex: '07' }
+export const READINGS_SIM: IslandReadings = { pens: 'sim', guestEscape: 'sim', stakeView: 'sim', signFields: 'sim', armouryRex: 'sim' }
+/** The reading every island plays (R158, 2026-12-19: "the rules play the simulation's reading"). Undo: READINGS_07. */
+export const ISLAND_READINGS: IslandReadings = READINGS_SIM
 /** The zoo's star share by stars (built: STAR_SHARE), for sim.mjs's reading of pens only. */
 export const ZOO_STAR_SHARE = [0, 0.4, 0.7, 1] as const
 
