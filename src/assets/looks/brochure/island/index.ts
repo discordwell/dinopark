@@ -30,6 +30,7 @@ export { settingIcon, settings, settingPin, buildIcon, type Setting, type BuildI
 export { sign, headIcon, keep, rating, type SignPart, type Count } from './sign.ts'
 export { animalHead, islandCoat } from './portraits.ts'
 export { hunterFace, rexWish } from './visitors.ts'
+export { ridingIcon, wheelZoom, landIcon, type LandMark } from './marks.ts'
 export { penSide } from './animals.ts'
 export { tourRoute, walkRoute } from './facilities.ts'
 

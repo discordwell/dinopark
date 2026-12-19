@@ -250,3 +250,9 @@ export type IslandPiece =
   | 'pen' | 'locked' | 'track' | 'jeep' | 'shed' | 'roam' | 'lodge' | 'fuel'
   | 'station' | 'fence' | 'moat' | 'guestShelter' | 'guestEscape' | 'armoury' | 'stable'
   | 'field' | 'restaurant' | 'animal' | 'walker'
+
+// Day island paper. Type only, like IslandPiece. Keep it off the viewer.
+export type IslandMark =
+  | 'animalHead' | 'hunterFace' | 'rexWish' | 'ridingIcon'
+  | 'feeds' | 'view' | 'cover' | 'coast' | 'high' | 'resortNear'
+  | 'wheelZoom' | 'station' | 'guestEscape' | 'councilSeal'
