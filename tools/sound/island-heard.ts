@@ -63,20 +63,15 @@ try {
     const month = await page.evaluate(() => (window as unknown as Win).__move?.state().month ?? null)
     await say(`move: ${what}`, `month ${before}->${month}, card now ${JSON.stringify(card)}`)
   }
-  const readAll = async () => {
-    for (let i = 0; i < 20 && (await count('read')) > 0; i++) await click('read')
+  // Sound fourteen: the move by whatever button it shows next (on a loaded machine a card can come a second late), read
+  // first, then the move, then a month, until the island's button stands.
+  let lobbied = false
+  for (let i = 0; i < 60 && (await count('island')) === 0; i++) {
+    const next: string | null = (await count('read')) > 0 ? 'read' : !lobbied && (await count('lobby')) > 0 ? 'lobby' : (await count('move')) > 0 ? 'move' : (await count('month')) > 0 ? 'month' : null
+    lobbied ||= next === 'lobby'
+    if (next) await click(next)
+    else await page.waitForTimeout(1000)
   }
-  await readAll()
-  if ((await count('lobby')) > 0) {
-    await click('lobby')
-    await readAll()
-  }
-  for (let i = 0; i < 14 && (await count('move')) === 0 && (await count('month')) > 0; i++) {
-    await click('month')
-    await readAll()
-  }
-  if ((await count('move')) > 0) await click('move')
-  await readAll()
   await page.locator('button[data-act="island"]').click()
   await page.waitForFunction(() => (window as unknown as Win).__island !== undefined, undefined, { polling: 200 })
   await page.waitForTimeout(2000)
