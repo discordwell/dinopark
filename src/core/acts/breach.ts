@@ -20,7 +20,7 @@ import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/play
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
-import { armUnderMap, drawOther, heldMapInput, mapUpNow, outAtTheGate, rifleAtRack, stepMapNight } from '../breach/mapNight.ts'
+import { armUnderMap, drawOther, heldMapInput, knocksMap, mapUpNow, outAtTheGate, rifleAtRack, stepMapNight } from '../breach/mapNight.ts'
 import { litAt } from '../breach/sight.ts'
 import { postsOf } from '../breach/posts.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
@@ -177,7 +177,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }, b.fight, preyOf(b))
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of noises) events.push({ kind: 'noise', noise })
-  // R81: an animal near you that begins to warn knocks the map down.
+  // R81: an animal near you that begins to warn knocks the map down (under the map's night, R183 (1): `knocksMap`).
   let warnedNear = false
   animals.attention.forEach((now, id) => {
     const actor = animals.actors[id]
@@ -241,7 +241,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R42, R56: the map up or down, and the blue ink
   const restored = level.relays.filter((r) => b.relaysOn[r.id] && !onBefore[r.id]).map((r) => r.cell)
-  b = { ...b, map: stepMap(level, b, input.map === true, restored, bodies, warnedNear) }
+  b = { ...b, map: stepMap(level, b, input.map === true, restored, bodies, knocksMap(level, warnedNear, hit.events.length > 0)) }
   // lane/way: the map's night's bearings, the map up and down, the points of interest (absent on today's night).
   b = stepMapNight(level, act.breach, b, clicked, events, input.use && !act.breach.useHeld)
   // lane/way (R178 (4)): under the map's night the night ends at the town's gate, open.

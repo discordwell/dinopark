@@ -54,4 +54,18 @@ describe('the map reader', () => {
     expect(mapReading(later(clear, r.knockedWaitSeconds - 0.5), 'slow', let_go.mind, false).input).toBeNull()
     expect(mapReading(later(clear, r.knockedWaitSeconds), 'slow', let_go.mind, false).input).toEqual({ ...IDLE_INPUT, map: true })
   })
+
+  it("R183 (1): lets go of the map its own reaction time after a growl, and does not raise it into one still coming", () => {
+    const reading = { ...freshWayMind(start.breach), readingSince: start.breach.tick as number }
+    const up = { ...start, breach: { ...start.breach, map: { ...start.breach.map!, raisedSeconds: 1, circle: { at: start.breach.player.at, radiusMetres: 40 } } } }
+    const growled = { ...up, breach: { ...up.breach, actors: up.breach.actors.map((a, i) => (i === 0 ? { ...a, toldAt: up.breach.tick } : a)) } }
+    const reaction = 1.2
+    expect(mapReading(later(growled, reaction - 0.1), 'firstTimer', reading, false, reaction).input?.map).toBe(true)
+    const let_go = mapReading(later(growled, reaction), 'firstTimer', reading, false, reaction)
+    expect(let_go.input).toBeNull()
+    expect(let_go.mind.readingSince).toBe(-1)
+    const due = { ...freshWayMind(start.breach), readAt: -1 }
+    expect(mapReading(later(growled, 10), 'firstTimer', due, false, reaction).input).toBeNull()
+    expect(mapReading(later(up, 10), 'firstTimer', due, false, reaction).input?.map).toBe(true)
+  })
 })

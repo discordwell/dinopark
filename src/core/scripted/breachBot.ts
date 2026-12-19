@@ -99,7 +99,7 @@ const comes = (b: BreachState, a: Actor): boolean => FODDER_HOSTILE.has(a.mode) 
 type Profile = { readonly [K in keyof (typeof BREACH_PROFILES)['skilled']]: (typeof BREACH_PROFILES)['skilled'][K] extends boolean ? boolean : (typeof BREACH_PROFILES)['skilled'][K] extends WoundedShot ? WoundedShot : number }
 
 /** R27: a profile after `deaths` deaths, its reaction and aim that much nearer the skilled profile's. */
-function learned(profile: BreachProfile, deaths: number): Profile {
+export function learned(profile: BreachProfile, deaths: number): Profile {
   const p = BREACH_PROFILES[profile]
   const k = Math.min(1, deaths * p.learnPerDeath)
   if (k === 0) return p
@@ -595,7 +595,7 @@ export function nextBreachStep(
   // lane/way (R173): under the map's night it knows where it is only by reading the map: it stands and reads, then walks
   // on its belief (`nb`, for walking only), and goes only where the map rings.
   if (b.mapNight !== undefined) {
-    const reading = mapReading(act, profile, mind.way, urgent)
+    const reading = mapReading(act, profile, mind.way, urgent, p.reactionSeconds)
     next = { ...next, way: { ...reading.mind, ...(goal?.why === 'relay' ? { aim: goal.cell } : {}) } }
     if (reading.input !== null) return out(reading.input)
     if (radioPress(level, b, next.way)) {

@@ -43,7 +43,10 @@ export interface WayMind {
   readonly racks: readonly SiteCell[]
   /** It has clicked for the points of interest (a profile that does, once). */
   readonly clicked: boolean
-  /** The tick a warning last knocked its map down (R81); -1 never. It tries again MapReader.knockedWaitSeconds after. */
+  /**
+   * The tick it last had to lower its map before the reading was done: knocked down (R81; under the map's night, a hurt) or
+   * let go on a growl (R183 (1)); -1 never. It tries again MapReader.knockedWaitSeconds after.
+   */
   readonly knockedAt: number
   /** It has pressed the radio. */
   readonly radioed: boolean
@@ -104,6 +107,22 @@ export function wayGoal(level: BreachLevel, b: BreachState, mind: WayMind | unde
   return options.reduce((a, g) => (costTo(level, from, g.at) < costTo(level, from, a.at) ? g : a))
 }
 
+/**
+ * R182 (1), R183 (1): the tick of the newest growl (`tell`) given at you by anything still coming (an actor's or the big
+ * one's `toldAt`), or null with none. A growl is a sound: it is heard behind you as well as in front.
+ */
+export function growlAt(b: Pick<BreachState, 'actors' | 'headline'>): number | null {
+  let at: number | null = b.headline.toldAt === undefined ? null : (b.headline.toldAt as number)
+  for (const a of b.actors) if (a.toldAt !== undefined && a.mode !== 'dead' && (at === null || (a.toldAt as number) > at)) at = a.toldAt as number
+  return at
+}
+
+/** R183 (1): a reader holding the map lets go `reactionSeconds` after a growl it heard (a first-timer late). */
+export const letsGoOnGrowl = (b: Pick<BreachState, 'actors' | 'headline' | 'tick'>, reactionSeconds: number): boolean => {
+  const at = growlAt(b)
+  return at !== null && (b.tick as number) - at >= Math.round(reactionSeconds * TICK_HZ)
+}
+
 /** The racks with rounds a person standing here sees: within MAP_LIE.findMetres, nothing walled between. */
 function racksInSight(level: BreachLevel, b: BreachState): SiteCell[] {
   if (b.player.underground !== null) return []
@@ -117,9 +136,10 @@ function racksInSight(level: BreachLevel, b: BreachState): SiteCell[] {
 /**
  * One tick of the map-reading player's sense of place. Returns the input to give now when it is reading (the map up,
  * standing; a click for the points of interest once), or null to let the bot act on its belief; and its mind after.
- * `threat`: something it must answer now (it lowers the map; the reading waits).
+ * `threat`: something it must answer now (it lowers the map; the reading waits). `reactionSeconds`: the profile's own
+ * (BREACH_PROFILES, as learned), how long after a growl it lets go of the map (R183 (1)).
  */
-export function mapReading(act: BreachAct, profile: BreachProfile, given: WayMind | undefined, threat: boolean): { readonly input: FirstPersonInput | null; readonly mind: WayMind } {
+export function mapReading(act: BreachAct, profile: BreachProfile, given: WayMind | undefined, threat: boolean, reactionSeconds = 0): { readonly input: FirstPersonInput | null; readonly mind: WayMind } {
   const { level, breach: b } = act
   const night = b.mapNight
   let mind = given ?? freshWayMind(b)
@@ -132,8 +152,9 @@ export function mapReading(act: BreachAct, profile: BreachProfile, given: WayMin
   const circle = b.map?.circle ?? null
   if (mind.readingSince >= 0) {
     if (threat) return { input: null, mind }
-    // R81: knocked down, the map stays down until the key is let go: it lets go, and tries again in a while.
-    if (b.map?.knocked === true) return { input: null, mind: { ...mind, readingSince: -1, knockedAt: tick } }
+    // R81: knocked down, the map stays down until the key is let go: it lets go, and tries again in a while. R183 (1):
+    // under the map's night a growl is the warning, and it lets go of the map itself once it has heard it.
+    if (b.map?.knocked === true || letsGoOnGrowl(b, reactionSeconds)) return { input: null, mind: { ...mind, readingSince: -1, knockedAt: tick } }
     const long = tick - mind.readingSince >= Math.round(r.readMostSeconds * TICK_HZ)
     if (up && circle !== null && (circle.radiusMetres <= r.readToMetres + 1e-9 || long)) {
       const drawn = drawnBearings(level.seed, night.bearings, b.player.at, b.player.yaw)
@@ -152,7 +173,8 @@ export function mapReading(act: BreachAct, profile: BreachProfile, given: WayMin
   const long = mind.readAt >= 0 && tick - mind.readAt >= Math.round(r.readEverySeconds * TICK_HZ)
   const due = mind.readAt < 0 || mind.walked >= r.legMetres || objectiveNew || stuck || long
   const waiting = mind.knockedAt >= 0 && tick - mind.knockedAt < Math.round(r.knockedWaitSeconds * TICK_HZ)
-  if (due && !threat && !waiting) return { input: { ...IDLE_INPUT, map: true }, mind: { ...mind, readingSince: tick } }
+  // It does not raise the map into a growl it has heard and that is still coming.
+  if (due && !threat && !waiting && growlAt(b) === null) return { input: { ...IDLE_INPUT, map: true }, mind: { ...mind, readingSince: tick } }
   return { input: null, mind }
 }
 

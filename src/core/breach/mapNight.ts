@@ -171,6 +171,14 @@ export function drawnBearings(seed: number, bearings: Bearings, at: Vec2, yaw: n
 
 // ---------------------------------------------------------------- the held map (08 section 2.2)
 
+/**
+ * R81 and R183 (1): what knocks the map down this tick, until the key is let go. On today's night a warning near you
+ * (`warnedNear`); under the map's night anything that lands on you (`landed`: a hurt, a man's scene), and a warning only
+ * while BEARINGS.warningKnocks.
+ */
+export const knocksMap = (level: Pick<BreachLevel, 'way'>, warnedNear: boolean, landed: boolean): boolean =>
+  level.way === undefined ? warnedNear : landed || (BEARINGS.warningKnocks && warnedNear)
+
 /** 08 section 2.2: whether the map is up this tick under the map's night: the key held, and not knocked down (R81). */
 export const mapUpNow = (b: Pick<BreachState, 'map'>, input: Pick<FirstPersonInput, 'map'>): boolean => input.map === true && b.map !== null && b.map.knocked !== true
 

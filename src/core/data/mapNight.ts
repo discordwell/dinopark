@@ -19,15 +19,19 @@ export const BEARINGS = {
   loosest: { circleMetres: 60, fanDegrees: 90 },
   tightestWalking: { circleMetres: 12, fanDegrees: 30 },
   tightestStanding: { circleMetres: 3, fanDegrees: 8 },
-  /** Loosest to tightest, standing, with the map up, under a working lamp; walking it closes as fast, to the walking tightest. */
-  tightenSeconds: 5,
+  /**
+   * Loosest to tightest, standing, with the map up, under a working lamp; walking it closes as fast, to the walking tightest.
+   * R183 (2), the owner's side's ruling on the first measured nights: 10 s, not 08's 5 (in the dark, by `darkRate`, 20 s),
+   * tuned toward R183 (4) by tools/way-reads.ts. Undo: 5.
+   */
+  tightenSeconds: 10,
   /**
    * R182 (4), 08 section 2.6 (his side's research, "inferred there"): in the dark the circle and the fan close at this
    * share of the speed under a working lamp (a lit walk cell, `litAt`). Undo: 1 (as fast everywhere).
    */
   darkRate: 0.5,
-  /** With the map down: the circle grows 1 m for each `metresWalked` m walked... */
-  metresWalked: 8,
+  /** With the map down: the circle grows 1 m for each `metresWalked` m walked (R183 (3): 4, not 08's 8. Undo: 8)... */
+  metresWalked: 4,
   circleGrowsMetres: 1,
   /** ...and the fan 10 degrees for each quarter turn (90 degrees of yaw turned, either way). */
   quarterTurnDegrees: 90,
@@ -39,6 +43,12 @@ export const BEARINGS = {
    * long after it. 08 gives a rate and no time; a hit is a moment. Undo: 0 (a hit does not loosen).
    */
   shakenSeconds: 10,
+  /**
+   * R183 (1): under the map's night a warning no longer knocks the map down (R81); the growl of R182 is the warning and the
+   * player lets go. Only a hurt (anything that lands on you: a hurt, a man's scene) drops it. Undo: true (R81 as on today's
+   * night, a warning near knocks it down, and a hurt does not).
+   */
+  warningKnocks: false,
   /** "A sign settles it": within this many metres of a named thing (WayLevel.named). */
   signMetres: 5,
   /**
@@ -217,8 +227,9 @@ export const WAY_MEASURE = {
   /**
    * tools/way-reads.ts (R182 (4)): at each reading a scripted player began with a hunter pack's animal alive within
    * `pairNearMetres`, the night is forked and the player reads there from the loosest circle, standing, map up, for at
-   * most `forkSeconds`: did it finish (the standing tightest), was the map knocked down by a warning (R81), was it hurt.
+   * most `forkSeconds`: did it finish (the standing tightest), let go on a growl (R183 (1)), was the map knocked down (R81), was it hurt.
    */
   pairNearMetres: 60,
-  forkSeconds: 12,
+  /** Past the darkest reading's length (BEARINGS.tightenSeconds / BEARINGS.darkRate, 20 s), so a fork that is not cut short finishes. */
+  forkSeconds: 25,
 } as const
