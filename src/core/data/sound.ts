@@ -314,8 +314,8 @@ export const PACK_HEARD = { woundCryAfter: 0.12, cryAfter: 0.83 } as const
  */
 export const PACK_WOUND = {
   law: { nearMetres: 10, power: 0.7 },
-  yelps: [0.3, 0.47, 0.62], yelpSeconds: 0.1, fromHz: 1750, peakHz: 2650, toHz: 1500, q: 7, yelp: 1.6,
-  flight: { metres: 80, fadeMetres: 16, volume: 1.8, law: { nearMetres: 10, power: 0.7 } },
+  yelps: [0.3, 0.47, 0.62], yelpSeconds: 0.1, fromHz: 1750, peakHz: 2650, toHz: 1500, q: 7, yelp: 0.2,
+  flight: { metres: 80, fadeMetres: 16, volume: 0.8, law: { nearMetres: 10, power: 0.7 } },
 } as const
 
 /**
