@@ -45,7 +45,7 @@ export function railCaps(colliders: readonly Collider[]): RailCap[] {
           const mid = { x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t }
           if (wet({ x: mid.x + ox * 0.1, z: mid.z + oz * 0.1 })) continue
           const at = (u: number) => ({ x: p.x + (q.x - p.x) * u + ox * out, z: p.z + (q.z - p.z) * u + oz * out })
-          pieces.push({ a: at(k / n), b: at((k + 1) / n), y, across: RAIL_CAP.across })
+          pieces.push({ a: at(k / n), b: at((k + 1) / n), y, across: RAIL_CAP.across, posts: RAIL_CAP.waterPosts })
         }
       })
     }
@@ -55,7 +55,7 @@ export function railCaps(colliders: readonly Collider[]): RailCap[] {
 
 /** Pieces on one line at one height, end to end or overlapping, as one cap. */
 function joined(pieces: readonly RailCap[]): RailCap[] {
-  const lines = new Map<string, { dir: Vec2; base: Vec2; y: number; across: number; spans: [number, number][] }>()
+  const lines = new Map<string, { dir: Vec2; base: Vec2; y: number; across: number; posts?: number; spans: [number, number][] }>()
   const r = (v: number) => Math.round(v * 100) / 100
   for (const p of pieces) {
     const length = Math.hypot(p.b.x - p.a.x, p.b.z - p.a.z)
@@ -65,17 +65,17 @@ function joined(pieces: readonly RailCap[]): RailCap[] {
     // The line's foot nearest the origin names it.
     const along = (v: Vec2) => v.x * dir.x + v.z * dir.z
     const base = { x: p.a.x - dir.x * along(p.a), z: p.a.z - dir.z * along(p.a) }
-    const key = `${r(dir.x)},${r(dir.z)},${r(base.x)},${r(base.z)},${p.y},${p.across}`
-    const line = lines.get(key) ?? { dir, base, y: p.y, across: p.across, spans: [] }
+    const key = `${r(dir.x)},${r(dir.z)},${r(base.x)},${r(base.z)},${p.y},${p.across},${p.posts ?? ''}`
+    const line = lines.get(key) ?? { dir, base, y: p.y, across: p.across, ...(p.posts === undefined ? {} : { posts: p.posts }), spans: [] }
     const [u, v] = [along(p.a), along(p.b)]
     line.spans.push([Math.min(u, v), Math.max(u, v)])
     lines.set(key, line)
   }
   const out: RailCap[] = []
-  for (const { dir, base, y, across, spans } of lines.values()) {
+  for (const { dir, base, y, across, posts, spans } of lines.values()) {
     spans.sort((a, b) => a[0] - b[0])
     let [from, to] = spans[0]!
-    const emit = () => out.push({ a: { x: base.x + dir.x * from, z: base.z + dir.z * from }, b: { x: base.x + dir.x * to, z: base.z + dir.z * to }, y, across })
+    const emit = () => out.push({ a: { x: base.x + dir.x * from, z: base.z + dir.z * from }, b: { x: base.x + dir.x * to, z: base.z + dir.z * to }, y, across, ...(posts === undefined ? {} : { posts }) })
     for (const [u, v] of spans.slice(1)) {
       if (u <= to + 1e-6) to = Math.max(to, v)
       else {

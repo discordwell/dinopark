@@ -298,6 +298,9 @@ export const RAIL_CAP = {
   value: 0.12,
   from: 3,
   by: 8,
+  // Look round twenty-seven, step 6 (look r26's own frame rail-exposed-03: "a flat grey line floating along the horizon"):
+  // at a bank, where nothing else stands, the cap sits on a post every `waterPosts` metres, until art draws a bank rail.
+  waterPosts: 2,
 } as const
 
 /** Surfaces painted to send the eye's light straight back whichever way they face, by how much (a share of the eye light): the kerb, so the walk's edges show as two pale lines ahead. */

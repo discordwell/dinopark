@@ -498,6 +498,8 @@ export interface RailCap {
   readonly b: { readonly x: number; readonly z: number }
   readonly y: number
   readonly across: number
+  /** Look round twenty-seven: metres between the posts it sits on along its length (a bank's); absent, posts at its ends only. */
+  readonly posts?: number
 }
 
 /**

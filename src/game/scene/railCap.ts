@@ -1,6 +1,6 @@
 /**
  * Look round twenty-six, step 1: the rails' caps (src/core/view/railCaps.ts) as one merged mesh, a pale strip along each
- * cap and a post from the ground to it at each end, unlit by the lamps: the light you carry caught by the paint,
+ * cap and a post from the ground to it at each end (a bank's every RAIL_CAP.waterPosts metres), unlit by the lamps: the light you carry caught by the paint,
  * RAIL_CAP.value grey within RAIL_CAP.from metres of the eye and gone by RAIL_CAP.by, then inked and fogged by the
  * night's print as every unlit material is (night.ts).
  */
@@ -23,11 +23,13 @@ export function createRailCap(caps: readonly RailCap[]): T.Mesh | null {
     m.compose(new T.Vector3(x, y, z), q.setFromAxisAngle(up, turn), new T.Vector3(sx, sy, sz))
     parts.push(box.clone().applyMatrix4(m))
   }
-  for (const { a, b, y, across } of caps) {
+  for (const { a, b, y, across, posts } of caps) {
     const length = Math.hypot(b.x - a.x, b.z - a.z)
     const turn = Math.atan2(b.x - a.x, b.z - a.z)
     add((a.x + b.x) / 2, y, (a.z + b.z) / 2, turn, across, RAIL_CAP.thick, length + RAIL_CAP.post)
-    for (const p of [a, b]) add(p.x, y / 2, p.z, turn, across, y + RAIL_CAP.thick / 2, RAIL_CAP.post)
+    // Look round twenty-seven (RAIL_CAP.waterPosts): a bank's cap sits on posts along it, not only at its ends.
+    const n = posts === undefined ? 1 : Math.max(1, Math.round(length / posts))
+    for (let i = 0; i <= n; i++) add(a.x + ((b.x - a.x) * i) / n, y / 2, a.z + ((b.z - a.z) * i) / n, turn, across, y + RAIL_CAP.thick / 2, RAIL_CAP.post)
   }
   box.dispose()
   const merged = merge(parts)
