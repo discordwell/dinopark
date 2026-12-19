@@ -29,3 +29,21 @@ export function knockdown(d: Runner, f: number, side: number): PackPose {
     },
   }
 }
+
+// Both soles stay put. Drive from the hips, with the head just below
+// the eye. Return to the warning while the teeth part again.
+export function feint(f: number): PackPose {
+  const at = (a: number, b: number) => ease((f - a) / (b - a))
+  const lean = at(0, 6) - at(9, 15)
+  const bite = at(5, 7) - at(10, 13)
+  const pitch = -.44 + .09 * bite
+  return {
+    centre: [0, .908, .248],
+    chest: [pitch, 0, 0],
+    skull: [-pitch - .09 + .11 * bite, 0, 0],
+    gap: 1.16 - 1.14 * bite, show: 1,
+    tail: [.58, -.83, 0], spread: 1.15, beat: 0,
+    settle: 1 - lean,
+    foot: s => ({ reach: s * .139 - .35 * lean, lift: 0, pitch: 0 }),
+  }
+}

@@ -1,4 +1,4 @@
-import { knockdown } from './night-bodies.ts'
+import { feint, knockdown } from './night-bodies.ts'
 import { fightLengths, limp, mourn, pace, rise as standUp, struck, type PackPose } from './second-fight.ts'
 import { breath as inhale, stunLengths, stunBeats, hurtSpeed } from './stun.ts'
 import * as T from 'three'
@@ -567,6 +567,8 @@ export function runner(press: Press, d: Runner) {
     ? { watch: 4.8, limp: .76, limpRun: .36 }
     : { watch: 5.6, limp: .96, limpRun: .52 }, fightLengths, { pace: d.sickle ? 1.2 : 1.6, knockdown: 14 / 30 })
 
+  if (d.sickle) lengths.feint = 15 / 30
+
   // Hear something off to one side, follow it, decide against going in.
   // Only the leading foot makes the false start. Plant it before the
   // breast arrives, then pick it up again on the way back.
@@ -575,7 +577,9 @@ export function runner(press: Press, d: Runner) {
     const beat = (start: number, span: number) => ease((u - start) / span)
     const search = beat(.04, .06) - beat(.21, .19)
     const check = beat(.27, .12) - beat(.46, .045)
-    const fixed = root.userData.packFocus === true || !!hurt
+    const yaw = root.userData.watchYaw
+    const aimed = Number.isFinite(yaw)
+    const fixed = aimed || root.userData.packFocus === true || !!hurt
     const cock = (beat(.12, .08) - beat(.29, .075)) * (fixed ? .2 : 1)
     const load = beat(.49, .09) - beat(.58, .047)
     const throwHead = beat(.57, .055) - beat(.66, .105)
@@ -596,6 +600,12 @@ export function runner(press: Press, d: Runner) {
     head.position.set(0, ...d.neck)
     head.rotation.set(-pitch - .05 - .09 * cock + .08 * throwHead, .66 * turn,
       fixed ? -.56 * hurt : (d.sickle ? -.49 : .4) * cock + .17 * check)
+    if (aimed) {
+      const angle = Math.max(-2.62, Math.min(2.62, yaw))
+      trunk.rotation.y = angle * .31
+      head.quaternion.copy(trunk.quaternion).invert()
+      head.quaternion.multiply(direction.setFromEuler(look.set(-.05, angle, -.56 * hurt, 'YXZ')))
+    }
     jaw.rotation.x = .21 + .065 * Math.sin(2 * a) + .4 * throwHead
     display(false)
     flap(.18 + .52 * throwHead, .13 * shift, false)
@@ -675,12 +685,13 @@ export function runner(press: Press, d: Runner) {
         return perform(knockdown(d, 30 * t, hurt || -1), limp(d, 0, false, lengths.limp!, hurt || -1))
       if (clip === 'struck')
         return perform(struck(d, 30 * t, hurt || -1), limp(d, 0, true, lengths.limpRun!, hurt || -1))
+      if (clip === 'feint' && d.sickle) gesture = feint(30 * t)
       if (clip === 'mourn') gesture = mourn(d, 30 * t, side)
       if (clip === 'rise') gesture = standUp(d, 30 * t, hurt)
       if (gesture) {
         if (!gesture.settle) return perform(gesture)
+        t = clip === 'feint' && t < .25 ? 1.3 : 0
         clip = 'warn'
-        t = 0
       }
     }
     if (d.sickle && (clip === 'stunFall' || clip === 'stunHold' || clip === 'stunRise' ||
