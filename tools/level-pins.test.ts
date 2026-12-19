@@ -12,9 +12,10 @@ const PINNED = {
   compact: '377674ef33',
   sprawling: '70586d8cee',
   exposed: 'ee1bbbe4c8',
-  thin: 'c377cfe284',
-  rich: '725b22bd02',
-  fenced: '510ccf86e8',
+  // Re-pinned 2026-12-19, round twenty-two: R172 (1)'s walk as long as its fights shortens the three islands' walks (e2eeb860).
+  thin: '02c1104dad',
+  rich: '3953e790fd',
+  fenced: '0c4f9abf76',
 } as const
 
 describe('the six places generate the same level (round twenty-one, step 5)', () => {
