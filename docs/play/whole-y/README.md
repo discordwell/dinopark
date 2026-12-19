@@ -76,7 +76,7 @@ Each: what I was trying to do; how I knew; what I expected my next click to do; 
 14. **Repeat kinds are worth much less, unsaid.** Second diplodocus +56 / +104, second stego +30, against +112 for the first diplodocus.
 15. **The tower is out of reach with what is offered.** Grazer panels: "Three grazers of three kinds in sight make a tower"; Fennel: "Sees two hunters. A third kind in sight makes a tower." Only two hunter kinds are on the list, and the open middle is blocked by a ridge and paths. (`frames/064.jpg`, `frames/102.jpg`)
 16. **Gallimimus, raptor and dilophosaurus share one sign icon.** (`frames/101.jpg`)
-17. **The SALE sign buys on one click, no confirm, and I could not tell which cells I got.** (`frames/086` not kept; `frames/087.jpg` is the next ghost on the new land)
+17. **The SALE sign buys on one click, no confirm, and I could not tell which cells I got.** (`frames/086.jpg`)
 18. **The fed, three-star raptor is the one that broke out on day 5, not the hungry dilo.** THREAT's needle had moved into yellow-orange; nothing before the day said "a hunter may get out". (`frames/097.jpg`)
 19. **The closure year arrives as three cards and takes every tool away.** No dinosaur list, no THREAT, no day button, no goal; "Lobbyists $10.0M" and "Next month" only; the advisor says "I'm looking for options."; pens no longer open. (`frames/105.jpg` to `frames/110.jpg`)
 
