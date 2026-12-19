@@ -197,7 +197,7 @@ export const VOICES = {
    */
   hiss: { level: 0.19, seconds: 0.9, riseShare: 0.82, bandHz: 3400, smallHz: 2400, sweepHz: 1300, bandQ: 1.6, air: 0.55, airHz: 7500, throatHz: 900, throatQ: 4, rattleHz: 31, throat: 0.45, cutSeconds: 0.03 },
   /** R72: the small ones running from a loud act, their own feet where each stood (sound eight: it was a man's sprint at 0.3). */
-  scatter: { volume: 0.3 },
+  scatter: { volume: 0.8 },
   /** R81: a pack that has turned: fast dry clicks and squeals, a few animals at once, not one tone. */
   chitter: { level: 0.6, seconds: 0.9, voices: 3, clicksPerSecond: [14, 22], clickSeconds: 0.012, clickHz: 2600, clickQ: 4, squeals: 2, squealHz: 1900, squealSeconds: 0.08 },
   /**
@@ -524,18 +524,18 @@ export const BUMP = {
  * at `chop` depth over a band of air (`bandHz`, `q`), under it the engine's `rumbleHz`, over it its turbine's whine.
  */
 export const WAY_OUT_SOUND = {
-  level: 0.5,
+  level: 1.2,
   law: { nearMetres: 25, power: 0.7 },
   inSeconds: 1.5,
   arriveSeconds: 40,
-  farShare: 0.2,
-  lowPassHz: [700, 5000],
+  farShare: 0.35,
+  lowPassHz: [1200, 5000],
   bladeHz: 11,
   chop: 0.9,
   bandHz: 520,
   q: 0.8,
   rumbleHz: 48,
-  rumble: 0.5,
+  rumble: 0.1,
   whineHz: 2300,
   whine: 0.04,
 } as const
