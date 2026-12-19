@@ -179,8 +179,8 @@ export const PAIN = {
   tyrannosaurus: { hurt: { seconds: 0.5, fromCents: 300, toCents: 0 }, die: { long: 0.9, seconds: 1.9, fallCents: -700, thudAt: 1.5, thud: 1.4 } },
 } as const satisfies Record<keyof typeof KINDS, unknown>
 
-/** Sound eight, R150: a large animal's windup heard as its snort and stamp (VOICES.near), at this volume by its attack. */
-export const WINDUP = { charge: 1, swing: 0.7, stamp: 0.7 } as const
+/** Sound eight, R150: a large animal's windup heard as its snort and stamp (VOICES.near), at this volume by its attack: at 1 the snort was -14.8 LUFS at its loudest, 5.5 over the roar it replaced. */
+export const WINDUP = { charge: 0.55, swing: 0.4, stamp: 0.4 } as const
 
 /** An animal hurt flinches: its feet scuff `flinchSeconds` after the cry, at `flinch` of a step; one dying cries whole for `holdShare` of its cry before it lets go. */
 export const PAIN_SHAPE = { flinchSeconds: 0.05, flinch: 0.4, holdShare: 0.4 } as const
