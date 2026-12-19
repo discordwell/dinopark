@@ -17,12 +17,10 @@ import { doorRelaysOf, packsInEarshot, socketsOf, stationState } from '../breach
 /**
  * The shape a relay's place is drawn with: the animal's outline at its pen; else the station's sign or the lab's flask
  * where one stands within JOB_PLACE.nearCells of the box; else the lever itself (today's relays stand at no yard).
- * Round sixteen: the lead's place is the station it wakes (R122's first rifle), the kit's shapes having no bare lever.
  */
 export function jobShapeOf(level: BreachLevel, relay: RelayId): PlaceShape {
   const r = level.relays.find((x) => x.id === relay)
   if (!r) return 'lever'
-  if (r.kind === 'lead') return 'station'
   const animal = r.pen === null ? undefined : level.animals.find((a) => a.pen === r.pen)
   if (animal) return animal.species
   const m = level.cellWorldMetres

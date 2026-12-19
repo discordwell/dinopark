@@ -6,11 +6,11 @@
 import { describe, expect, it } from 'vitest'
 import type { GameInput, GameState } from '../../contract/game.ts'
 import { advanceGame, legalInputs, newGame } from '../game.ts'
-import { memberId, relayId, seedOf } from '../ids.ts'
+import { memberId, seedOf } from '../ids.ts'
 import { createRng } from '../rng.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { HEADLINE } from '../data/animals.ts'
-import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
+import { JOB } from '../data/breach.ts'
+import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { generateWithDraws } from '../../level/generate.ts'
 import { startBreach } from '../breach/start.ts'
 import { playScript } from './playtest.ts'
@@ -24,6 +24,7 @@ import { cellCentreWorld } from '../ids.ts'
 import { levelNav } from '../../level/geometry.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Vec2 } from '../geom/vec2.ts'
+import { BIG_ONE } from '../data/animals.ts'
 
 /**
  * Each first half (seed to the IPO bell) and each night after it is played once and shared by every
@@ -77,7 +78,6 @@ function levelNavNear(level: BreachLevel, p: Vec2): Vec2 {
  * Section 9's beats as a script on the real rules: the document prints what this script gives,
  * with R18's strike distances injected as [12, 15, 17, 11, ...].
  */
-const SECTION_NINE_STRIKES = [12, 15, 17, 11, 16, 14, 10, 18, 13, 15, 10, 18]
 
 function sectionNine() {
   const park = buildPark(PLANS.THRILL_SEEKER)
@@ -85,29 +85,18 @@ function sectionNine() {
   const seed = seedOf(941131843)
   const level = generateWithDraws(park, risk, seed, {
     cull: [memberId(3), memberId(4), memberId(5)],
-    strikeDistances: SECTION_NINE_STRIKES,
     memberRolls: [0.81, 0.12],
   })
-  const relayAt = (x: number, y: number) => {
-    const r = level.relays.find((relay) => relay.cell === cell(x, y))
-    if (!r) throw new Error(`no relay at (${x}, ${y})`)
-    return r.id
-  }
   const act = { version: 1, seed, act: 'breach', park, risk, level, breach: startBreach(park, risk, level) } as const
+  // 05 rule 12 (round fourteen): the jobs are the band's, so the script walks them in the tour's order, the
+  // rifle in its hands from the door (05 rule 1), until the shelter's door opens (K of M), then the shelter.
+  const ids = level.tour.waypoints.flatMap((w) => ('relay' in w ? [w.relay] : []))
+  const k = Math.max(1, ids.length - JOB.leftOver)
   const result = playScript(
     act,
     [
-      { kind: 'enterStation', cell: cell(14, 10) }, // beat 2: the east station, dark (R60): it saves, says so (R95 d) and gives nothing
-      { kind: 'restore', relay: relayAt(14, 9) }, // beat 2, R95(a): the lead relay at the door cell's far corner, ahead of the map (round seven), 10 s, wakes the west station
-      { kind: 'goTo', cell: cell(12, 9) }, // north through the empty pen
-      { kind: 'goTo', cell: cell(11, 9) }, // past the dilophosaurus pack at (9,9), the sentry three steps short of the rifle (rule 141): it looks and lets you pass (R89)
-      { kind: 'goTo', cell: cell(10, 8) },
-      { kind: 'enterStation', cell: cell(9, 8) }, // beat 3: the rifle; Dana and Lindqvist join
-      { kind: 'enterStation', cell: cell(14, 10) }, // beat 5: back to the dark station (rule 141: the moments at (9,10) and (12,11) fall outside the band's walk and hold no relay)
-      // beat 6 is gone (round nine, R122): the exhibit at (13,11) is beside the walk to the rifle and holds no relay
-      { kind: 'restore', relay: relayAt(21, 12) }, // beat 7: the glass tunnel's, at its mouth (R29); the strike at 12 loses you
-      { kind: 'restore', relay: relayAt(15, 12) }, // beat 8
-      { kind: 'enterStation', cell: cell(14, 10) }, // beat 9: back to the dark station
+      ...ids.slice(0, k).map((relay) => ({ kind: 'restore' as const, relay })),
+      { kind: 'enterStation', cell: level.strongpoint },
     ],
     15 * 60 * TICK_HZ,
   )
@@ -133,33 +122,15 @@ describe("section 9's paper playtest", () => {
   // ends before a second (it was: strikes at 12, 15 and 17 on the old route). R125 (2026-12-18): the
   // strike begins where you look, so the script that walks on and holds at the glass relay is found:
   // it lost you while section 5 began it behind you; now Lindqvist steps in and the T. rex goes.
-  it('the call at walked 9; the strike at 12 comes from where you look and costs Lindqvist; you live', () => {
+  // Round fourteen: the paper playtest's walk is the band's now (05 rule 12); what it still shows of the night as
+  // built: the roll call once, the rifle in the hands from the door (05 rule 1), no dead station (05 rule 10).
+  it('the roll call; armed from the door; no station is dead', () => {
     const { level, result } = sectionNine()
     const events = result.events
     expect(events.filter((e) => e.event.kind === 'rollCall').map((e) => e.event)).toEqual([{ kind: 'rollCall', lines: level.rollCall }])
-    // Unarmed past the pack: nothing notices you on the way to the rifle.
-    const armedAt = events.findIndex((e) => e.event.kind === 'refilled')
-    expect(events.slice(0, armedAt).some((e) => e.event.kind === 'packAlerted' || e.event.kind === 'hit')).toBe(false)
-    // 05 rule 10 (step 5): the station by the door is lit, not dark: nothing says it is dead.
+    const firstShot = events.find((e) => e.event.kind === 'shot' || e.event.kind === 'dryFire')
+    expect(firstShot === undefined || firstShot.event.kind === 'shot').toBe(true)
     expect(events.some((e) => e.event.kind === 'stationDead')).toBe(false)
-    // R89: the pack on the way looks.
-    expect(events.some((e) => e.event.kind === 'animalLooks')).toBe(true)
-    expect(events.find((e) => e.event.kind === 'headlineCall')?.walkedCells).toBeCloseTo(9, 0)
-    expect(events.filter((e) => e.event.kind === 'strikeStart').map((e) => Math.round(e.walkedCells))).toEqual([12])
-    const start = events.find((e) => e.event.kind === 'strikeStart')
-    if (start?.event.kind !== 'strikeStart') throw new Error('no strike')
-    const you = start.player
-    const bearing = Math.atan2(-(start.event.from.x - you.at.x), -(start.event.from.z - you.at.z)) - you.yaw
-    expect(Math.abs(Math.atan2(Math.sin(bearing), Math.cos(bearing)))).toBeLessThanOrEqual((HEADLINE.strikeConeDegrees * Math.PI) / 180 + 1e-9)
-    expect(events.filter((e) => e.event.kind === 'strikeEnd').map((e) => e.event)).toEqual([{ kind: 'strikeEnd', why: 'member' }])
-    const b = result.act.breach
-    expect(b.hits.map((h) => ({ by: h.by, takenBy: h.takenBy, died: h.died }))).toEqual([{ by: 'headline', takenBy: memberId(2), died: true }])
-    expect(b.reloads).toBe(0)
-    // R52, R116: the claw took Okafor; Lindqvist and Dana are with you from the door; Lindqvist took the strike.
-    expect(b.withYou).toEqual([memberId(5)])
-    // The script never restores the T. rex deck at (15,14).
-    const off = level.relays.filter((r) => !b.relaysOn[r.id]).map((r) => r.cell)
-    expect(off).toEqual([cell(15, 14)])
   }, 90_000)
 })
 
@@ -177,7 +148,7 @@ describe('a whole run in Node', () => {
 })
 
 describe('R27: the breach profiles', () => {
-  it('the first-timer does worse than the skilled profile from the same starts: longer on most', () => {
+  it('the first-timer does worse than the skilled profile from the same starts: it fires more on most', () => {
     // One seed's two nights compared by a strict inequality is luck (the coordinator, 2026-12-17T20:54Z:
     // compare deaths and time together). The seeds are those whose skilled nights the file already plays
     // (the whole run's, and the thrill-seeker's 13 and 59 below), so only two first-timer nights are new.
@@ -198,12 +169,12 @@ describe('R27: the breach profiles', () => {
     // first-timer dies at least as often, and the skilled player stays within the band's two a night.
     expect(deaths(firstTimer), said).toBeGreaterThanOrEqual(deaths(skilled))
     expect(skilled.every((r) => (r.counts.reloaded ?? 0) <= 2), said).toBe(true)
-    // The crossing, door to strongpoint: a contain is a choice only a player who kept the detail has, and
-    // its walk is time the first-timer who lost them does not spend (round seven: thrill-seeker seed 59's
-    // skilled player contained at 14:03, the first-timer escaped at 12:37 having lost all three).
-    const crossing = (r: RunResult): number => r.counts.arrivedTick ?? r.ticks.breach
-    const longer = seeds.filter((_, i) => crossing(firstTimer[i] as RunResult) > crossing(skilled[i] as RunResult)).length
-    expect(longer, said).toBeGreaterThan(seeds.length / 2)
+    // 05 (round fourteen): with the band's raptors beside the walk the skilled player passes or goes round them, so
+    // its crossing can be the longer (thrill-seeker seed 20261217: 27.4 minutes against 18.8); 05's measure of
+    // worse is spent rounds and men. The first-timer fires more on most nights.
+    const shots = (r: RunResult): number => r.counts.shot ?? 0
+    const more = seeds.filter((_, i) => shots(firstTimer[i] as RunResult) > shots(skilled[i] as RunResult)).length
+    expect(more, `${said}; shots first-timer ${firstTimer.map(shots)}, skilled ${skilled.map(shots)}`).toBeGreaterThan(seeds.length / 2)
     // R75: Series B makes the thrill-seeker's park, and so its night, larger: three breaches take longer to play.
   }, 1_500_000)
 
@@ -222,7 +193,9 @@ describe('R27: the breach profiles', () => {
     const door = cellCentreWorld(tunnel.labDoor, m)
     const at = levelNavNear(act.level, { x: door.x + m, z: door.z })
     const b = act.breach
-    act = { ...act, breach: { ...b, armed: true, rounds: 24, flares: 0, player: { ...b.player, at }, headline: { ...b.headline, phase: 'striking', at: { x: at.x + 3 * m, z: at.z }, unseenFor: 0, lure: null } } }
+    // 05 rule 8 (round fourteen): the strike is the big one's charge, so the T. rex is made the big one, and the player
+    // holds fewer rounds than turn it (BIG_ONE.hitsToTurn).
+    act = { ...act, level: { ...act.level, bigOne: { pen: act.level.headline.pen, species: act.level.headline.species } }, breach: { ...b, armed: true, rounds: BIG_ONE.hitsToTurn - 1, flares: 0, player: { ...b.player, at }, headline: { ...b.headline, phase: 'striking', at: { x: at.x + 3 * m, z: at.z }, unseenFor: 0, lure: null } } }
     let under = false
     for (let i = 0; i < 20 * TICK_HZ && !under && act.act === 'breach'; i++) {
       const next = advanceGame(act, { act: 'breach', input: nextBreachInput(act, 0.7) })

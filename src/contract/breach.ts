@@ -75,6 +75,17 @@ export type ActorMode =
   | 'wander' | 'charge' | 'swing' | 'rest' | 'home' | 'flee' | 'lured'
   /** R87: come to a relay that has come on and search its platform (`searchAt`); `timer` is the seconds left. */
   | 'search'
+  /**
+   * 05 rule 3 (the owner, 2026-12-19: "Larger threats are stunned and damaged but not killed."): a large animal a man's
+   * shot has stunned, down where it met him; `timer` is the seconds until it is on its feet (SAVE.stunSeconds and its rise).
+   */
+  | 'stunned'
+
+/** R139: a stretch an animal stood in your frame: `seconds` long, its last tick `at`. */
+export interface Framed {
+  readonly seconds: number
+  readonly at: Tick
+}
 
 export interface Actor {
   readonly id: ActorId
@@ -114,6 +125,16 @@ export interface Actor {
    * from anywhere only once one of them has: the first strike of a pack is the shown one's. Absent: not yet.
    */
   readonly struck?: true
+  /** 05 rule 3, Addendum 15: a large animal stunned once by a man's shot is damaged: slower after (SAVE.damagedPace). Absent: whole. */
+  readonly damaged?: true
+  /**
+   * R139 (2026-12-19): its last stretch in your frame (STRIKE_WARNING): `seconds` long, ending at tick `at` (this
+   * tick while it is in it). The share of it within the last three seconds is what counts. Absent: not lately, or
+   * not minding you.
+   */
+  readonly framed?: Framed
+  /** R139: the tick it gave its tell (`tell`) in this attack. Absent: it has not. */
+  readonly toldAt?: Tick
   /**
    * R126 (e) (round ten): a large animal that has noticed you (its sight clock running, or warning you
    * off its ground) takes a step or two toward you and plants: the metres it has stepped so far, up to
@@ -124,21 +145,43 @@ export interface Actor {
 
 export type HeadlinePhase = 'away' | 'called' | 'striking' | 'contain'
 
+/**
+ * 05 rule 8: the big one (`BreachLevel.bigOne`), and in contain the headline (r93). Its phase:
+ * - 'away': at home, or going home. With `until`, it feeds on a man or rests after three hits until that tick, and hears nothing.
+ * - 'called': it heard a horn from the second socket on, or the siren (`siren`), and comes to `goal` (where the horn
+ *   was, or the shelter's door). There it searches until `until`, then goes home; after the siren it waits at the
+ *   door until `until`, then wanders home.
+ * - 'striking': it saw you (05 rule 4's sight) and charges; `hits` is the rounds that have hit it in this charge.
+ * - 'contain': the contain walk (r93).
+ * A level with no big one keeps it at home all night.
+ */
 export interface HeadlineState {
-  /** Index into level.strikeDistances of the next strike. */
-  readonly strikeIndex: number
-  /** Cells walked above ground outside stations since the last strike (r89). */
-  readonly walkedCells: number
   readonly phase: HeadlinePhase
   readonly at: Vec2
   readonly facing: number
-  /** Seconds the player has been out of its sight during a strike (r91). */
+  /** Seconds the player has been out of its sight during a charge (r91). */
   readonly unseenFor: number
   /**
-   * R17: a flare thrown in a strike draws the headline to where it landed for 20 seconds. The strike
-   * goes on (phase stays 'striking'); when the time is up it ends or the hunt resumes. Null otherwise.
+   * R17: a flare thrown in a charge draws it to where it landed for 20 seconds. The charge goes on (phase
+   * stays 'striking'); when the time is up it ends or the hunt resumes. Null otherwise.
    */
   readonly lure: { readonly at: Vec2; readonly secondsLeft: number } | null
+  /** 'called': where it comes to. Absent otherwise. */
+  readonly goal?: Vec2
+  /** 'called': the tick its search (or its wait at the door) ends, once there; 'away': the tick it feeds or rests until. */
+  readonly until?: Tick
+  /** 'striking': the rounds that have hit it in this charge (05 rule 8: three turn it home). */
+  readonly hits?: number
+  /** 'called' and after: the siren has sounded (05 rule 11); no horn calls it again. */
+  readonly siren?: true
+  /** R139: as `Actor.framed`, while it comes at you. */
+  readonly framed?: Framed
+  /** R139: as `Actor.toldAt`, while it charges. */
+  readonly toldAt?: Tick
+  /** 05 rule 3, Addendum 15: 'away' and down where a man's shot stunned it, until `until` (the stun and its rise). Absent: not stunned. */
+  readonly stunned?: true
+  /** 05 rule 3, Addendum 15: stunned once, it is damaged: slower after, and one hit fewer turns it home. Absent: whole. */
+  readonly damaged?: true
 }
 
 /**
@@ -194,7 +237,7 @@ export interface Flare {
 export interface BreachSnapshot {
   readonly tick: Tick
   readonly player: PlayerState
-  /** R53: whether you have the rifle; the breach starts without it and the first station gives it. */
+  /** 05 rule 1: whether you have the rifle; false only in the opening, and the hand that takes the map takes it. */
   readonly armed: boolean
   readonly rounds: number
   readonly flares: number
@@ -301,16 +344,6 @@ export interface OpeningState {
   readonly keyAt?: number
 }
 
-/**
- * R91's feeding, gone (05 step 4): no rule writes it. Kept only while the sound lane's scene test names
- * `BreachState.fed` (asked 2026-12-18); it goes when that stops.
- */
-export interface FedAnimals {
-  readonly by: readonly (ActorId | 'headline')[]
-  readonly untilTick: Tick
-  readonly near?: Vec2
-}
-
 export interface BreachState extends BreachSnapshot {
   readonly save: { readonly at: SiteCell | 'door'; readonly snapshot: BreachSnapshot }
   readonly hits: readonly Hit[]
@@ -336,12 +369,8 @@ export interface BreachState extends BreachSnapshot {
   readonly cut?: { readonly player: PlayerState; readonly tick: Tick }
   /** R129 (2): the ticks at which a night was lost (a death with nobody left) and begun again. Absent before any. */
   readonly lostNights?: readonly Tick[]
-  /** Never written (05 step 4); see `FedAnimals`. */
-  readonly fed?: readonly FedAnimals[]
   /** 05 rule 3: a member stepped in and died since the last raptor crouched to leap: the next window is longer. Absent: no. */
   readonly longerWindow?: true
-  /** R131 (3): the rounds the rifle held when you first took it, the load a night begun again gives it. Absent: never held. */
-  readonly firstLoad?: number
   /** R97 (economy's ask, 2026-12-18 02:00Z): the tick contain was first chosen at the strongpoint; kept through reloads and choosing again. Absent: never chosen. */
   readonly containFrom?: Tick
   /** R97: the tick the contain failed (the player's death on the contain walk); kept through reloads. Absent: it has not failed. */
@@ -376,6 +405,17 @@ export interface BreachState extends BreachSnapshot {
    * (R131). Absent: none pulled.
    */
   readonly pulls?: readonly { readonly job: RelayId; readonly packs: number }[]
+  /**
+   * 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."; two states and no bar, his side's reading):
+   * you are hurt since tick `at`, by `by`: the next hit that lands brings a man's scene, or with no man left ends the
+   * night. Mended in a lit station, or after YOU_HURT.mendQuietSeconds with nothing landing. Absent: well.
+   */
+  readonly hurt?: { readonly at: Tick; readonly by: ActorId | 'headline' }
+  /**
+   * Addendum 15, the coordinator's, reversible: after a hit that hurt you, `by` and its pack cannot land another until
+   * tick `until` (YOU_HURT.spellSeconds), so the hurt is seen before anything else comes. Absent: no spell.
+   */
+  readonly spell?: { readonly by: ActorId | 'headline'; readonly pack: PackId | null; readonly until: Tick }
 }
 
 /**
@@ -460,7 +500,8 @@ export interface CompanionSignal {
 
 /** Things that happened during one tick, for sound, effects and the HUD. Not stored in state. */
 export type BreachEvent =
-  | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: ActorId | null }
+  /** `bigOne`: the round hit the big one (05 rule 8); `hit` is then null. */
+  | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: ActorId | null; readonly bigOne?: true }
   | { readonly kind: 'dryFire' }
   /** `by` (asked by sound, 2026-12-18 20:31Z): your shot, or a member who stepped in (R123's scene ending). Absent: yours. */
   | { readonly kind: 'actorDown'; readonly actor: ActorId; readonly by?: 'you' | 'member' }
@@ -505,8 +546,6 @@ export type BreachEvent =
   | { readonly kind: 'pairLooks'; readonly at: Vec2; readonly toward: Vec2; readonly seconds: number }
   /** No longer sent (05 step 4: no saves); kept while the view's sounds and captions name it. */
   | { readonly kind: 'saved'; readonly at: SiteCell }
-  /** No longer sent (05 step 4: R91's feeding is gone); kept while the view's sounds name it. */
-  | { readonly kind: 'fed'; readonly by: readonly (ActorId | 'headline')[]; readonly seconds: number }
   /** `rounds` what the rifle holds now; `taken` (asked by sound, 20:00Z) the rounds taken from this rack (absent only in events made before it). */
   | { readonly kind: 'refilled'; readonly rounds: number; readonly flares: number; readonly taken?: number }
   | { readonly kind: 'holdProgress'; readonly share: number }
@@ -535,8 +574,49 @@ export type BreachEvent =
   | { readonly kind: 'rackEmpty'; readonly station: SiteCell }
   | { readonly kind: 'rollCall'; readonly lines: readonly string[] }
   | { readonly kind: 'headlineCall'; readonly from: Vec2 }
+  /**
+   * 05 rule 8: the big one heard a horn (from the second socket on) or the siren and calls as it comes, from `from`;
+   * how loud says how far (BIG_CALL). Sound's ask of 20:00Z. `headlineCall` goes with it until sound maps this.
+   */
+  | { readonly kind: 'bigOneCalls'; readonly from: Vec2 }
+  /**
+   * R139 (2026-12-19): no hit comes with nothing before it. A striker that has not stood in your frame for a second
+   * lately tells where it is (sound places it at `at`, look marks that edge of the screen) at least
+   * STRIKE_WARNING.tellSeconds before its hit may land. The oracle's name and shape (asks/gameplay.md 00:28Z), with
+   * look's and sound's `inSeconds` (01:10Z, 01:25Z): the least seconds until the hit may land (it lands then or later,
+   * or not at all). Who it lands on is chosen as it lands (a man may step in), so the event does not say.
+   */
+  | { readonly kind: 'tell'; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly inSeconds: number }
+  /** 05 rule 3, Addendum 15: a hit landed on you while you were well: you are hurt (BreachState.hurt). `at`: where it struck from. No man is spent. */
+  | { readonly kind: 'hurt'; readonly by: ActorId | 'headline'; readonly at: Vec2 }
+  /** 05 rule 3, Addendum 15: you are well again: in a lit station ('station'), or after YOU_HURT.mendQuietSeconds with nothing landing ('quiet'). */
+  | { readonly kind: 'mended'; readonly why: 'station' | 'quiet' }
+  /**
+   * 05 rule 3 (the owner, 2026-12-19: "there's a sudden gunshot and the guard runs in. The dinosaur turns and jumps on him
+   * instead. Both die"): a hit that would have killed you, hurt, is taken by `member` in one scene in front of you, raised
+   * on the hit's tick (with its 'hit' event). `by` turns from you to him. `at`: where both go down (the Hit's fell), in
+   * front of you. `from`: where he runs in from, by what the ground allows (left or right: a run of SAVE.runMetres to that
+   * side of `at` is open; behind: SAVE.behindMetres open behind you); `shotFrom`: where he fires from as it begins, out of
+   * the frame. `clear`: metres open from where you stand, left, right, ahead and behind as you look (to
+   * SAVE.clearCapMetres), for the scene's staging to choose its sequence by. `downInSeconds`: until both are down.
+   * `sceneSeconds`: nothing else lands on you until it ends. `stunSeconds`: a large animal or the big one is not killed but
+   * stunned this long where it met him (then rises, damaged); absent for a pack hunter, which dies with him.
+   */
+  | {
+      readonly kind: 'guardSaves'
+      readonly member: MemberId
+      readonly by: ActorId | 'headline'
+      readonly at: Vec2
+      readonly from: 'left' | 'right' | 'behind'
+      readonly shotFrom: Vec2
+      readonly clear: { readonly left: number; readonly right: number; readonly ahead: number; readonly behind: number }
+      readonly downInSeconds: number
+      readonly sceneSeconds: number
+      readonly stunSeconds?: number
+    }
   | { readonly kind: 'strikeStart'; readonly from: Vec2 }
-  | { readonly kind: 'strikeEnd'; readonly why: 'lostSight' | 'underground' | 'station' | 'member' }
+  /** 05 rule 8: `turned`, three hits turned the big one home; `member`, a man stepped in and his shot stunned it; `hurt`, its hit hurt you and it goes home. */
+  | { readonly kind: 'strikeEnd'; readonly why: 'lostSight' | 'underground' | 'station' | 'member' | 'turned' | 'hurt' }
   | { readonly kind: 'flareThrown'; readonly flare: FlareId; readonly at: Vec2 }
   | { readonly kind: 'footstep'; readonly stance: Stance }
   | { readonly kind: 'ended'; readonly ending: 'contain' | 'escape' }
@@ -568,9 +648,11 @@ export interface AnimalTickInput {
   readonly attention: readonly ActorAttention[]
   readonly headline: HeadlineState
   readonly activeFlares: readonly Flare[]
-  /** Cells the player walked this tick above ground outside stations, for the strike distance. */
+  /** 05 rule 8: the round fired this tick hit the big one. Absent: it did not. */
+  readonly shotBigOne?: true
+  /** Cells the player walked this tick above ground outside stations: a large animal rests until you have walked on (05 rule 9). */
   readonly walkedCells: number
-  /** R74: true until the player has the rifle: the walk to the first rifle does not bring a strike nearer. Absent: armed. */
+  /** R74: true until the player has the rifle. Absent: armed. */
   readonly unarmed?: boolean
   /** R30: the player stands in the door's grace; no pack notices, stalks or leaps at them. */
   readonly doorGrace: boolean
@@ -584,10 +666,14 @@ export interface AnimalTickInput {
   /** R59: the player stands in a powered lamp's light (a lamp of a relay that is on, R57): hunters see them from farther. */
   readonly lit: boolean
   /**
-   * R123 (2026-12-18): a member stepped in within COMPANION.sceneSeconds + busySeconds: nothing lands on
-   * you (a leap is spent beside you, the headline does not strike). Absent: false.
+   * 05 rule 3: a man's scene is playing (SAVE.sceneSeconds from his hit): nothing lands on you (a leap is spent
+   * beside you, the headline does not strike). Absent: false.
    */
   readonly shielded?: boolean
+  /** 05 rule 3, Addendum 15: what a hit that lands this tick does: hurts you (well), brings a man's scene (hurt, a man with you), or ends the night. Absent: 'hurts'. */
+  readonly landing?: 'hurts' | 'saves' | 'kills'
+  /** Addendum 15: the striker and pack that hurt you, which cannot land another until `until` (BreachState.spell). Absent: none. */
+  readonly spell?: BreachState['spell']
 }
 
 export interface AnimalTickResult {

@@ -152,7 +152,7 @@ describe('decodeSave refuses, and never throws', () => {
 
   it('stamps the rules with every number in their tables, so one changed number refuses an older save', () => {
     expect(rulesStamp({ ...RULES })).toBe(SAVE_RULES)
-    expect(rulesStamp({ ...RULES, AMMO: { ...RULES.AMMO, startRounds: RULES.AMMO.startRounds + 1 } })).not.toBe(SAVE_RULES)
+    expect(rulesStamp({ ...RULES, AMMO: { ...RULES.AMMO, startRounds: RULES.AMMO.doorRifle.rounds + 1 } })).not.toBe(SAVE_RULES)
   })
 })
 

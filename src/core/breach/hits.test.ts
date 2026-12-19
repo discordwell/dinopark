@@ -1,0 +1,200 @@
+/**
+ * 05 rule 3 as the owner ruled it on 2026-12-19 (docs/owner-notes.md, "The guard who saves you"), one state machine:
+ * well, hurt, a man's scene, well again. The owner, 2026-12-19: "yes you can take a hit yourself." A hit on you well
+ * hurts you and spends no man; its striker and pack hold off YOU_HURT.spellSeconds. The owner, 2026-12-19: "there's a
+ * sudden gunshot and the guard runs in. The dinosaur turns and jumps on him instead. Both die". A hit on you hurt is a
+ * man's scene (`guardSaves`), nothing else landing for SAVE.sceneSeconds, and you are well after. The owner,
+ * 2026-12-19: "Larger threats are stunned and damaged but not killed." With no man left, the night begins again.
+ * Hurt mends in a lit station at once or after YOU_HURT.mendQuietSeconds with nothing landing.
+ */
+import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput, type HeadlineState } from '../../contract/breach.ts'
+import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import { LARGE } from '../data/animals.ts'
+import { SAVE, YOU_HURT } from '../data/breach.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { actorId, memberId, packId, seedOf, tickOf } from '../ids.ts'
+import { distance } from '../geom/vec2.ts'
+import { advanceBreach } from '../acts/breach.ts'
+import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
+import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
+import { playOpening } from '../../testing/opening.ts'
+import { stepAnimals } from './animals/step.ts'
+import { landingNow, mend, resolveHits } from './hits.ts'
+import { startBreach } from './start.ts'
+
+const park = buildPark(PLANS.THRILL_SEEKER)
+const risk = riskOf(PLANS.THRILL_SEEKER)
+const corridor = corridorLevel()
+// The corridor's relay pack made raptors, feeding on the walk two cells short of the strongpoint.
+const level: BreachLevel = { ...corridor, packs: corridor.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
+const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
+// Two of the detail with you (05 rule 3 leaves Dana at her station until you come in).
+const start = (): BreachAct => {
+  const a = playOpening({ version: 1, seed: seedOf(941131843), act: 'breach', park, risk, level, breach: startBreach(park, risk, level) }).act
+  return { ...a, breach: { ...a.breach, withYou: [memberId(0), memberId(2)], waiting: a.breach.waiting.map((w) => ({ ...w, members: [] })) } }
+}
+const east = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: -Math.PI / 2 - a.breach.player.yaw })
+
+/** Each tick's state and events, `input` given each tick, until `seconds` pass or the night begins again. */
+function play(act: BreachAct, input: (a: BreachAct) => FirstPersonInput, seconds: number): { states: BreachAct[]; events: GameEvent[][] } {
+  const states: BreachAct[] = []
+  const events: GameEvent[][] = []
+  let state: GameState = act
+  for (let i = 0; i < seconds * TICK_HZ && state.act === 'breach'; i++) {
+    const next = advanceBreach(state, input(state))
+    if (!next.ok) throw new Error('refused')
+    if (next.state.act !== 'breach') break
+    states.push(next.state)
+    events.push([...next.events])
+    state = next.state
+    if (next.events.some((e) => e.kind === 'reloaded')) break
+  }
+  return { states, events }
+}
+
+const raptorHit = (b: BreachState, by = 0) => ({ by: actorId(by), at: { x: b.player.at.x + 1.5, z: b.player.at.z }, cause: { kind: 'feeding' as const, site: 'lab' as const, view: null }, large: false })
+const raptor = (b: BreachState): Actor => ({ id: actorId(0), kind: 'velociraptor', at: { x: b.player.at.x + 1.5, z: b.player.at.z }, facing: 0, mode: 'leap', timer: 0.1, rounds: 1, pack: packId(0), pen: null, cause: { kind: 'feeding', site: 'lab', view: null } })
+
+describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () => {
+  it('walking into a raptor pack with two men: hurt first, then a man\'s scene, and well again after it', () => {
+    const { states, events } = play(start(), east, 120)
+    const all = events.flat()
+    const kinds = all.filter((e) => e.kind === 'hurt' || e.kind === 'guardSaves' || e.kind === 'mended').map((e) => e.kind)
+    expect(kinds[0]).toBe('hurt')
+    expect(kinds).toContain('guardSaves')
+    // Every scene comes after a hurt that nothing mended, and leaves you well.
+    let hurt = false
+    for (const [i, es] of events.entries()) {
+      for (const e of es) {
+        if (e.kind === 'hurt') {
+          expect(hurt).toBe(false)
+          hurt = true
+        } else if (e.kind === 'guardSaves' || e.kind === 'mended') {
+          if (e.kind === 'guardSaves') expect(hurt).toBe(true)
+          hurt = false
+          expect(states[i]?.breach.hurt).toBeUndefined()
+        }
+      }
+    }
+    // A man is spent only in a scene, one scene at a time.
+    const men = (states.at(-1)?.breach.hits ?? []).filter((h) => h.takenBy !== 'player')
+    expect(men.length).toBe(all.filter((e) => e.kind === 'guardSaves').length)
+    for (let i = 1; i < men.length; i++) expect((men[i]?.tick ?? 0) - (men[i - 1]?.tick ?? 0)).toBeGreaterThanOrEqual(ticks(SAVE.sceneSeconds))
+  }, 60_000)
+
+  it('well: a hit hurts you, spends no man, and the raptor springs back and comes again', () => {
+    const b = { ...corridorBreachState(level), actors: [raptor(corridorBreachState(level))] }
+    const r = resolveHits(b, level, [raptorHit(b)])
+    expect(r.events).toEqual([{ kind: 'hurt', by: actorId(0), at: raptorHit(b).at }])
+    expect(r.state.hurt).toEqual({ at: b.tick, by: actorId(0) })
+    expect(r.state.withYou).toEqual(b.withYou)
+    expect(r.state.hits).toEqual(b.hits)
+    expect(r.state.spell).toEqual({ by: actorId(0), pack: packId(0), until: tickOf(b.tick + ticks(YOU_HURT.spellSeconds)) })
+    const back = r.state.actors[0]!
+    expect(back.mode).toBe('stalk')
+    expect(distance(back.at, b.player.at)).toBeGreaterThan(distance(b.actors[0]!.at, b.player.at))
+    expect(landingNow(r.state)).toBe('saves')
+  })
+
+  it('Addendum 15\'s spell: the striker\'s pack lands nothing on you while it lasts', () => {
+    const b = corridorBreachState(level)
+    const at = { x: b.player.at.x + 1, z: b.player.at.z }
+    const leaping: Actor = { ...raptor(b), at, facing: Math.PI / 2, framed: { seconds: 1, at: b.tick } }
+    const input = { tick: b.tick, player: b.player, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors: [leaping], attention: [{ state: 'hostile' as const, seconds: 30, by: 'shot' as const, noticed: 0 }], headline: b.headline, activeFlares: [], walkedCells: 0, doorGrace: false, lit: false }
+    expect(stepAnimals(level, input).hits).toHaveLength(1)
+    expect(stepAnimals(level, { ...input, spell: { by: actorId(5), pack: packId(0), until: tickOf(b.tick + 10) } }).hits).toEqual([])
+  })
+
+  it('hurt: a man steps in, the raptor dies with him where the scene lays it, and you are well', () => {
+    const base = corridorBreachState(level)
+    const b: BreachState = { ...base, actors: [raptor(base)], hurt: { at: tickOf(0), by: actorId(0) }, withYou: [memberId(0), memberId(2)] }
+    const r = resolveHits(b, level, [raptorHit(b)])
+    const save = r.events.find((e) => e.kind === 'guardSaves')
+    if (save?.kind !== 'guardSaves') throw new Error('no scene')
+    expect(save).toMatchObject({ member: memberId(0), by: actorId(0), downInSeconds: SAVE.downSeconds.pack, sceneSeconds: SAVE.sceneSeconds })
+    expect(save.stunSeconds).toBeUndefined()
+    expect(['left', 'right', 'behind']).toContain(save.from)
+    for (const m of Object.values(save.clear)) expect(m).toBeGreaterThanOrEqual(0)
+    expect(r.state.hurt).toBeUndefined()
+    expect(r.state.withYou).toEqual([memberId(2)])
+    expect(r.state.dead).toEqual([memberId(0)])
+    const hit = r.state.hits.at(-1)
+    expect(hit).toMatchObject({ takenBy: memberId(0), died: true, by: actorId(0) })
+    expect(save.at).toEqual(hit?.fell?.at)
+    // Both bodies stay: the raptor beyond him from you, on him until his scene ends, then down.
+    const body = r.state.actors[0]!
+    expect(body.busy).toEqual({ seconds: SAVE.sceneSeconds, dies: true })
+    expect(distance(body.at, b.player.at)).toBeGreaterThan(distance(save.at, b.player.at))
+    expect(distance(body.at, save.at)).toBeLessThanOrEqual(SAVE.raptorBody.beyond + SAVE.raptorBody.aside + 1e-6)
+  })
+
+  it('hurt with no man left: the hit lands on you and the night begins again, well', () => {
+    const base = corridorBreachState(level)
+    const b: BreachState = { ...base, actors: [raptor(base)], hurt: { at: tickOf(0), by: actorId(0) }, withYou: [] }
+    expect(landingNow(b)).toBe('kills')
+    const r = resolveHits(b, level, [raptorHit(b)])
+    expect(r.state.hits.at(-1)).toMatchObject({ takenBy: 'player', died: true })
+  })
+
+  it('the owner, 2026-12-19: "Larger threats are stunned and damaged but not killed." The big one lies stunned where it met him', () => {
+    const big: BreachLevel = { ...level, bigOne: { pen: level.headline.pen, species: 'tyrannosaurus' } }
+    const base = corridorBreachState(big)
+    const headline: HeadlineState = { ...base.headline, phase: 'away', at: { x: base.player.at.x + 3, z: base.player.at.z }, until: tickOf(9999) }
+    const b: BreachState = { ...base, headline, hurt: { at: tickOf(0), by: 'headline' } }
+    const r = resolveHits(b, big, [{ by: 'headline', at: headline.at, cause: { kind: 'headline' }, large: true }])
+    const save = r.events.find((e) => e.kind === 'guardSaves')
+    expect(save).toMatchObject({ by: 'headline', stunSeconds: SAVE.stunSeconds, downInSeconds: SAVE.downSeconds.large })
+    expect(r.state.headline).toMatchObject({ phase: 'away', at: headline.at, stunned: true, damaged: true, until: tickOf(b.tick + ticks(SAVE.stunSeconds + SAVE.riseSeconds)) })
+    // His side's reading: the man is still lost to it.
+    expect(r.state.dead).toEqual([memberId(0)])
+  })
+
+  it('a large animal a man\'s shot stunned stays down, rises, and is slower after', () => {
+    const base = corridorBreachState(level)
+    const tri: Actor = { id: actorId(0), kind: 'triceratops', at: corridorPoint(12, 10), facing: 0, mode: 'charge', timer: 1, rounds: -1, pack: null, pen: null, cause: { kind: 'fence', pen: level.headline.pen } }
+    const b: BreachState = { ...base, actors: [tri], hurt: { at: tickOf(0), by: actorId(0) } }
+    const r = resolveHits(b, level, [{ by: actorId(0), at: tri.at, cause: { kind: 'fence', pen: level.headline.pen }, large: true }])
+    const down = r.state.actors[0]!
+    expect(down).toMatchObject({ mode: 'stunned', damaged: true, at: tri.at, timer: SAVE.stunSeconds + SAVE.riseSeconds })
+    const input = { tick: b.tick, player: b.player, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors: [down], attention: [], headline: b.headline, activeFlares: [], walkedCells: 0, doorGrace: false, lit: false }
+    expect(stepAnimals(level, input).actors[0]).toMatchObject({ mode: 'stunned', at: tri.at })
+    expect(stepAnimals(level, { ...input, actors: [{ ...down, timer: 0.01 }] }).actors[0]).toMatchObject({ mode: 'rest', timer: LARGE.restWalkCells })
+  })
+
+  it('hurt mends in a lit station at once, or after YOU_HURT.mendQuietSeconds with nothing landing', () => {
+    const base = corridorBreachState(level)
+    const hurt: BreachState = { ...base, tick: tickOf(100), hurt: { at: tickOf(100), by: actorId(0) } }
+    expect(mend(hurt, false).events).toEqual([])
+    expect(mend(hurt, true)).toMatchObject({ events: [{ kind: 'mended', why: 'station' }] })
+    expect(mend(hurt, true).state.hurt).toBeUndefined()
+    const later = { ...hurt, tick: tickOf(100 + ticks(YOU_HURT.mendQuietSeconds)) }
+    expect(mend(later, false)).toMatchObject({ events: [{ kind: 'mended', why: 'quiet' }] })
+    // In play: walking into the corridor's lit station mends.
+    const a = start()
+    const inside = play({ ...a, breach: { ...a.breach, hurt: { at: a.breach.tick, by: actorId(0) } } }, east, 60)
+    const i = inside.states.findIndex((s) => s.breach.player.inside === cell(10, 10))
+    expect(i).toBeGreaterThan(0)
+    expect(inside.events[i]).toContainEqual({ kind: 'mended', why: 'station' })
+  }, 60_000)
+
+  // R132 (1) (2026-12-18), over R123's let-go: two strangers, "Every 'member.hit' broke the hold".
+  it('R132 (1): a relay hold runs on through a man\'s scene; only letting go ends it', () => {
+    const act = start()
+    const relay = level.relays[0]
+    if (relay === undefined) throw new Error('fixture changed')
+    const atBox = { ...act, breach: { ...act.breach, hurt: { at: act.breach.tick, by: actorId(0) }, player: { ...act.breach.player, at: { x: relay.box.x - 1, z: relay.box.z } }, doorSince: null } }
+    const face = (a: BreachAct) => ({ ...IDLE_INPUT, yawDelta: -Math.PI / 2 - a.breach.player.yaw })
+    const struck = play(atBox, face, 60).states.findIndex((s) => s.breach.hits.some((h) => h.takenBy !== 'player'))
+    if (struck < 1) throw new Error('nothing struck at the relay')
+    const { states } = play(atBox, (a) => ({ ...face(a), use: a.breach.tick - atBox.breach.tick >= struck - 45 }), 60)
+    const i = states.findIndex((s) => s.breach.hits.some((h) => h.takenBy !== 'player'))
+    expect(i).toBe(struck)
+    const before = states[i - 1]?.breach
+    const after = states[i + 1]?.breach
+    expect(before?.holding).not.toBeNull()
+    if (!(after?.relaysOn[relay.id] ?? false)) expect(after?.holding).not.toBeNull()
+    expect(after?.relayProgress[relay.id]).toBeGreaterThan(before?.relayProgress[relay.id] ?? 0)
+  }, 60_000)
+})

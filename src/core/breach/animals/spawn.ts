@@ -11,7 +11,7 @@ import { distance, type Vec2 } from '../../geom/vec2.ts'
 export const UNSTOPPABLE = -1
 
 /**
- * Every animal that is not the headline gets an actor: loose large animals and flocks wander at
+ * Every animal that is not the headline or the big one (05 rule 8: `BreachState.headline` is it) gets an actor: loose large animals and flocks wander at
  * their pens (r70, r71), held animals stay home (r70), and each pack puts `count` animals at its
  * cell, each falling to one hit (05 rule 2, over r81's strength in rounds). Loose fodder species become packs in
  * the level (r78), so they get no actor of their own. Ids run from 0 in this order.
@@ -20,7 +20,7 @@ export function spawnActors(level: BreachLevel): Actor[] {
   const actors: Actor[] = []
   const nextId = () => actorId(actors.length)
   for (const animal of level.animals) {
-    if (animal.state === 'headline') continue
+    if (animal.state === 'headline' || animal.pen === level.bigOne?.pen) continue
     const role = SPECIES[animal.species].breach.role
     if (animal.state === 'loose' && role.kind === 'fodder') continue
     actors.push({
@@ -55,9 +55,9 @@ export function spawnActors(level: BreachLevel): Actor[] {
   return actors
 }
 
-/** Away at its pen, strike index 0, nothing walked (r89). */
+/** At home: the big one's pen (05 rule 8), or with none the headline's. */
 export function startHeadline(level: BreachLevel): HeadlineState {
-  return { strikeIndex: 0, walkedCells: 0, phase: 'away', at: penCentre(level, level.headline.pen), facing: 0, unseenFor: 0, lure: null }
+  return { phase: 'away', at: penCentre(level, level.bigOne?.pen ?? level.headline.pen), facing: 0, unseenFor: 0, lure: null }
 }
 
 /** The speed of a pack animal or an exhibited one, world metres a second (table 3.5). */
@@ -122,4 +122,9 @@ export function penCentre(level: Pick<BreachLevel, 'animals' | 'cellWorldMetres'
 /** The cells of a pen, as the level lists them. */
 export function penCells(level: Pick<BreachLevel, 'animals'>, pen: PenId): readonly SiteCell[] {
   return level.animals.find((a) => a.pen === pen)?.cells ?? []
+}
+
+/** 05 rule 8: the big one's body as a round meets it and a hand aims at it: an animal of its kind standing where it is. */
+export function bigOneBody(big: NonNullable<BreachLevel['bigOne']>, h: HeadlineState): Actor {
+  return { id: actorId(-1), kind: big.species, at: h.at, facing: h.facing, mode: h.phase === 'striking' ? 'charge' : 'wander', timer: 0, rounds: 0, pack: null, pen: big.pen, cause: null }
 }

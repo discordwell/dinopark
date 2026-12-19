@@ -127,19 +127,14 @@ export interface LevelDraws {
   readonly ties: readonly number[]
   /** r63: who the cull takes, in this order of preference; the cull takes the first it may (never the companion). */
   readonly cull: readonly MemberId[]
-  readonly strikeDistances: readonly number[]
   readonly memberRolls: readonly number[]
 }
 
 /**
- * Four of 05's decisions held for the owner (Addendum 12, 2026-12-18): each true plays 05's rule, false the
+ * 05's decisions still held for the owner (Addendum 12, 2026-12-18): each true plays 05's rule, false the
  * published night's (73f2ef5e). `src/core/data/held.ts` holds the values the game plays.
  */
 export interface Held05 {
-  /** 05 decision 8: the rifle at the door (6 rounds, holding 12) and the door's pair; false: R53, R122, R129 (5). */
-  readonly rifleAtDoor: boolean
-  /** 05 decision 6: every landed hit kills the man (rule 3); false: R123's rolls. */
-  readonly everyHitKillsTheMan: boolean
   /** 05 decision 4: the band only adds raptors. Read by core's `bandOf` (its round seven, `BAND_05.onlyAdds` gone); plays alike on every scripted park. */
   readonly bandOnlyAdds: boolean
   /** 05 decision 9: no flares. Not built yet (05 step 7): no effect either way. */
@@ -166,13 +161,19 @@ export interface BreachLevel {
    */
   readonly strongpointStep: SiteCell
   /**
-   * R90: the relays the way out needs, at most `STRONGPOINT.doorRelaysMax`: the strongpoint's door has a
-   * lamp for each and opens when all of them are on. Absent (a level from before R90): every relay.
+   * 05 rule 7: the M jobs on the board (the band's, 5 to 7: BAND_05.jobs), in the tour's order; the shelter's door
+   * opens at K of them, K = M - JOB.leftOver. Absent (a level from before R90): every relay.
    */
   readonly doorRelays?: readonly RelayId[]
   readonly lab: SiteCell
   /** r61: for a dilophosaurus or velociraptor headline, its pack's alpha breaks in. */
   readonly headline: { readonly pen: PenId; readonly species: SpeciesId; readonly alpha: boolean; readonly strength: 1 | 2 | 3 }
+  /**
+   * 05 rule 8: the big one, the band's (`Band.bigOne`): the headline if it is a large animal and no moat holds it,
+   * otherwise the strongest large animal out; it has no actor of its own (`BreachState.headline` is it). Absent:
+   * the night has none.
+   */
+  readonly bigOne?: { readonly pen: PenId; readonly species: SpeciesId }
   readonly animals: readonly LevelAnimal[]
   /** r70: every walkable cell within 5 cells of a loose large animal's pen. */
   readonly territories: readonly { readonly pen: PenId; readonly cells: readonly SiteCell[] }[]
@@ -181,8 +182,6 @@ export interface BreachLevel {
   /** The order the generator expects, and every cell it walks. */
   readonly tour: { readonly waypoints: readonly TourWaypoint[]; readonly cells: readonly SiteCell[] }
   readonly packs: readonly LevelPack[]
-  /** r89: cells of walking before each strike, drawn in order; the runtime uses them in turn. */
-  readonly strikeDistances: readonly number[]
   /**
    * r84: the member-death rolls in [0, 1), in the order members take hits; the n-th member hit of
    * the breach uses entry n (cycling). Section 10 keeps a stream in the snapshot instead; drawing
@@ -207,12 +206,6 @@ export interface BreachLevel {
      */
     readonly rounds: number
   }[]
-  /**
-   * R122 (2026-12-18): the first rifle's station, the one the lead relay wakes, on the walk from the lead
-   * relay to the first errand. While the player is unarmed after the lead relay the screen leads here
-   * and nowhere else. Absent in levels made before, and where the park has no station the lead reaches.
-   */
-  readonly firstRifle?: SiteCell
   /**
    * Round nine (04 section 7): what the night supplied that the player did not build, for the map's blue
    * ink: a dark refuge (a station with an empty rack, listed in `stations`) where the park's own left a

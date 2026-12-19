@@ -127,9 +127,8 @@ function offTheMap(act: BreachAct, view: FirstPersonView, tick: number): Seen | 
 /**
  * Round nine: what the screen leads to once the map is in hand, as look draws it (src/game/scene/lead.ts:
  * drawn larger, and a chevron at the frame's edge when it is off the frame), with R122 as asked of look
- * (asks/look.md, 2026-12-18): the lead relay while it is dead; then, while unarmed, the first rifle's
- * station (`level.firstRifle`, else the map route's station) and nothing else; then the nearest relay
- * still dead; then the way out.
+ * (asks/look.md, 2026-12-18): the lead relay while it is dead; then the nearest relay still dead; then
+ * the way out. 05 rule 1: the rifle is in the hands from the door, so nothing leads to a first rifle.
  */
 export function leadOf(act: BreachAct, view: FirstPersonView): Seen | null {
   const map = view.hud.map
@@ -141,10 +140,6 @@ export function leadOf(act: BreachAct, view: FirstPersonView): Seen | null {
   const lead = level.relays.find((r) => r.kind === 'lead')
   const leadBeacon = lead === undefined ? undefined : dead.find((e) => e.key === `beacon:${lead.id}`)
   if (leadBeacon) return beacon(leadBeacon)
-  const routeStation = map.route.find((s) => s.kind === 'station')
-  const station = level.firstRifle ?? (routeStation ? cellAt(act, { x: routeStation.x * level.cellWorldMetres, z: routeStation.y * level.cellWorldMetres }) : undefined)
-  const armed = view.hud.roundsMax > 0
-  if (!armed && station !== undefined) return { at: cellCentreWorld(station, level.cellWorldMetres), kind: 'station', key: `lead:station:${station}`, cell: station, lead: true }
   const nearest = [...dead].sort((x, y) => distance(me, flat(x.at)) - distance(me, flat(y.at)))[0]
   if (nearest) return beacon(nearest)
   const sp = map.markers.find((mk) => mk.kind === 'strongpoint')
