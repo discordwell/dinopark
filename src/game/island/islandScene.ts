@@ -72,6 +72,8 @@ export interface IslandScene {
    * true when it did. Its drawing is waited out (a pixel read back), so the time after it is when the picture is there.
    */
   frame(look: IslandLook, seconds: number): boolean
+  /** What the last frame did, for the latency tool: each step and its milliseconds. */
+  readonly work: Readonly<Record<string, number>>
   /** The camera's view that shows the whole island, or one zone, on a window `aspect` wide for its height. */
   outView(aspect: number): IslandView
   inView(zx: number, zy: number, aspect: number): IslandView
@@ -556,13 +558,22 @@ export function createIslandScene(stage: Stage): IslandScene {
   let clock = 0
   let still = 0
   let quiet = 0
+  const work: Record<string, number> = {}
   return {
     look(v, s) {
       view = v
       settled = s
       stand(camera, v)
     },
+    work,
     frame(look, seconds) {
+      for (const k of Object.keys(work)) delete work[k]
+      let t = performance.now()
+      const lap = (k: string): void => {
+        const n = performance.now()
+        work[k] = (work[k] ?? 0) + n - t
+        t = n
+      }
       clock += seconds
       renderer.getDrawingBufferSize(size)
       if (target.width !== size.x || target.height !== size.y) {
@@ -579,6 +590,7 @@ export function createIslandScene(stage: Stage): IslandScene {
       syncPatches(look)
       syncCrates(look, far)
       syncOpening(look, seconds)
+      lap('pieces')
       // Art's sea moves with the clock: drawn again whole this often while nothing else is to do (0: never).
       still += seconds
       const sea = ISLAND_LOOK.seaRedrawSeconds
@@ -597,10 +609,16 @@ export function createIslandScene(stage: Stage): IslandScene {
         let r = queue.shift()!
         while (queue.length > 0 && area(union(r, queue[0]!)) <= budget) r = union(r, queue.shift()!)
         draw(r)
+        work.area = area(r)
         // Waited out here: GL left to run behind the page piles up under the compositor's own frames on a machine
         // without a graphics card (w2: a zoom's picture came in 4 to 6 s queued, 1.5 s waited out strip by strip).
         waitOut()
-      } else if (quiet > R.quietFrames && !gliding && ahead(look)) quiet = 0
+        lap('draw')
+      } else if (quiet > R.quietFrames && !gliding && ahead(look)) {
+        quiet = 0
+        lap('ahead')
+      }
+      if (gliding) work.gliding = 1
       let showed = false
       if (queue.length === 0 && fresh && sameView(drawn, view)) {
         show()
@@ -608,6 +626,7 @@ export function createIslandScene(stage: Stage): IslandScene {
       }
       follow()
       if (showed) waitOut()
+      lap('show')
       return showed
     },
     outView(aspect) {

@@ -61,7 +61,7 @@ export interface IslandHooks {
    * From now on every frame is kept: when it ended (performance.now), how long its work took, and whether it put a new
    * picture of the island on the canvas. Measuring only (tools/island-latency.ts).
    */
-  timeDraws(): { at: number; ms: number; drew: boolean }[]
+  timeDraws(): { at: number; ms: number; drew: boolean; work: string }[]
   /** What a frame of the island costs to draw where the view stands (islandScene's cost). */
   cost(n: number, without?: 'shadow'): { ms: number; triangles: number; calls: number }
   dispose(): void
@@ -534,7 +534,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     looked = { frame: f, look }
     return look
   }
-  let draws: { at: number; ms: number; drew: boolean }[] | null = null
+  let draws: { at: number; ms: number; drew: boolean; work: string }[] | null = null
   let last = performance.now()
   let alive = true
   const tick = (now: number): void => {
@@ -546,7 +546,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const t0 = performance.now()
     const drew = scene.frame(lookOf(frame), s)
     draw()
-    draws?.push({ at: performance.now(), ms: performance.now() - t0, drew })
+    draws?.push({ at: performance.now(), ms: performance.now() - t0, drew, work: Object.entries(scene.work).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ') })
     player?.play(cues.splice(0), null, QUIET)
     requestAnimationFrame(tick)
   }
