@@ -327,6 +327,8 @@ function actorHeard(a: Actor, attention: ActorAttention | undefined, tick: numbe
     ...(coming !== undefined ? { coming } : {}),
     // Sound eleven: hurt and going, in any mode (the view draws a damaged walk and run as Astra's limp): gait.ts hears it.
     ...(a.damaged ? { limping: true as const } : {}),
+    // Sound twelve, the second fight (lane/pack 13:19Z): it follows exactly while its pair keeps its distance.
+    ...(a.turned?.phase === 'keep' ? { following: true as const } : {}),
   }
 }
 

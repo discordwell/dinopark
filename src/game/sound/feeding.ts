@@ -21,6 +21,10 @@ export interface HeldStart {
   readonly key: string
   readonly gain: number
   readonly pan: number
+  /** Sound twelve: for a step or a chuckle scheduled ahead of the frame, the clock time it is heard; absent, now. */
+  readonly at?: number
+  /** Sound twelve: how far off, metres, when placed. */
+  readonly metres?: number
 }
 
 type Act = keyof typeof FEED.weights
