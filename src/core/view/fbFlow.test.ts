@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { advice, stakeClick } from '../frontback/players.ts'
+import { advice, sensibleClick, stakeClick } from '../frontback/players.ts'
 import { sirensOf } from '../frontback/day.ts'
 import { CUT_AFTER_ROUND, flowAct, flowAnswer, flowMorning, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, parkOpen, type Flow } from './fbFlow.ts'
 import type { Seed } from '../../contract/ids.ts'
@@ -223,8 +223,11 @@ describe('the morning after (round fourteen)', () => {
     expect(f.beat.kind).toBe('build')
     expect(parkOpen(f.park)).toBe(true)
     // The open park takes clicks and keeps its bell rung; R138 (1): its days run on, with no number to meet.
-    const click = advice({ ...f.park, over: false }).click ?? stakeClick({ ...f.park, over: false })
-    expect(click).toBeDefined()
+    // Core round thirteen: the follower who buys the plot fills it, every part staked and no pen fitting anywhere, and
+    // the advisor says only 'open' with no click; a sale of the first pen then stands for the player's click.
+    const open = { ...f.park, over: false }
+    const click = advice(open).click ?? stakeClick(open) ?? sensibleClick(open) ?? { type: 'sell' as const, id: open.pens[0]!.id }
+    expect(click).not.toBeNull()
     const built = flowAct(f, click!)
     expect(built).not.toBeNull()
     expect(built!.park.over).toBe(true)
