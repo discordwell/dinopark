@@ -1,0 +1,155 @@
+/**
+ * The map's night (R173 to R175; docs/design/08-finding-your-way-out.md sections 2 to 4): its one table of constants.
+ * Every number here is marked with whose it is: [his side's start] is 08's (the owner's side's filling, "a start to
+ * tune"); [guess] is this lane's, where 08 gives none. Each says its undo. Read only under `BreachState.way` 'map'.
+ */
+
+/**
+ * 08 section 2.3, the circle and the fan. [his side's start] for every number in the table and the sentence under it:
+ *
+ * |                  | Loosest | Tightest, walking | Tightest, standing | Loosest to tightest, standing |
+ * | Circle (radius)  | 60 m    | 12 m              | 3 m                | 5 s                           |
+ * | Fan (half angle) | 90°     | 30°               | 8°                 | 5 s                           |
+ *
+ * "With the map down, the circle grows by 1 m for each 8 m walked and the fan by 10° for each quarter turn; a run, a hit
+ * or a grab loosens both at four times that rate." "Standing within 5 m of a thing whose name is on the map ... makes the
+ * circle tight the moment the map is raised."
+ */
+export const BEARINGS = {
+  loosest: { circleMetres: 60, fanDegrees: 90 },
+  tightestWalking: { circleMetres: 12, fanDegrees: 30 },
+  tightestStanding: { circleMetres: 3, fanDegrees: 8 },
+  /** Loosest to tightest, standing, with the map up; walking it closes as fast, to the walking tightest. */
+  tightenSeconds: 5,
+  /** With the map down: the circle grows 1 m for each `metresWalked` m walked... */
+  metresWalked: 8,
+  circleGrowsMetres: 1,
+  /** ...and the fan 10 degrees for each quarter turn (90 degrees of yaw turned, either way). */
+  quarterTurnDegrees: 90,
+  fanGrowsDegrees: 10,
+  /** A run, a hit or a grab loosens both at this many times the rate. */
+  shakenRate: 4,
+  /**
+   * [guess] How long a hit or a grab (a man's scene) shakes you: walking and turning loosen at `shakenRate` for this
+   * long after it. 08 gives a rate and no time; a hit is a moment. Undo: 0 (a hit does not loosen).
+   */
+  shakenSeconds: 10,
+  /** "A sign settles it": within this many metres of a named thing (WayLevel.named). */
+  signMetres: 5,
+  /**
+   * [guess] R174: "The true place is inside the circle and not at its centre, and the true facing inside the fan and not
+   * on its middle line." The truth lies between `truthLeast` and `truthMost` of the radius (and of the half angle) from
+   * the middle. Undo: 0 and 0 (the circle centred on the truth, which 08 calls "a dot with decoration").
+   */
+  truthLeast: 0.25,
+  truthMost: 0.8,
+} as const
+
+/**
+ * R175 (1), 08 section 3.2: the checkpoint's scene. First person, no cut; control is held from the moment the bite's
+ * scene has played (today's moment the rifle came to your hands, `armedAt` in src/core/breach/opening.ts) for `seconds`;
+ * the hands take the pistol at `pistolAt` and the map at `mapAt`. From the door's shutting to the scene's end you do not
+ * walk: nobody leaves the tunnel without the pistol and the map. [guess] all three ("a few seconds" is 08's). Undo:
+ * `seconds` 0 (the pistol and the map at today's moment, no scene).
+ */
+export const CHECKPOINT = {
+  seconds: 5,
+  pistolAt: 1.5,
+  mapAt: 3.5,
+  /**
+   * [guess] Where the desk stands in the opening's plan (src/core/data/opening.ts: `u` metres to the right of a person
+   * walking in, `v` metres in from the door, negative outside): beside where you stand once the door is shut (outside,
+   * v -2), on your left as you come out. Look and the builder place the checkpoint's building by it.
+   */
+  desk: { u: 2.5, v: -3 },
+} as const
+
+/**
+ * 08 section 3.3, R175 (2): the pistol, and the rifle found. The owner, 2026-12-19 23:10Z: "I think that you have to find
+ * a rifle at a weapon station. You get a pistol along with a map because there's a little guard post outside and in the
+ * cutscene you pick both of them up." On today's parks a weapon station is a station with a rack (R175 (2)); the rifle
+ * beside a man who died for the player (R175 (2), 08's first default) went with his answer.
+ */
+export const PISTOL = {
+  /** "The night starts with a pistol and few rounds: 7" [his side's start]. Undo: AMMO.doorRifle (the rifle, 6 of 12). */
+  rounds: 7,
+  /** [guess] It holds what it starts with: a full magazine. Undo: 12 (as the rifle). */
+  holds: 7,
+  /**
+   * [guess] "what a rack gives a pistol": the station's rifle, loaded with the rack's rounds and the pistol's together
+   * (one count of rounds, the rifle's AMMO.doorRifle.holds at most; what it has no room for stays in the rack). Undo:
+   * false (a rack fills the pistol to `holds`, and no rifle is found).
+   */
+  rackGivesRifle: true,
+} as const
+
+/**
+ * R175 (3), R178, 08 section 4: the first objective, and what is true.
+ */
+export const MAP_LIE = {
+  /**
+   * [guess] The wrecks and the town's locked gate are found on coming within this many metres of the pad's middle or of
+   * the gate with nothing walled between (the night's fog is black by about 30 m). Undo: any number; 0 never finds them.
+   */
+  findMetres: 30,
+  /**
+   * [guess] R178 (2): the lockdown's moment at the airstrip comes this long after the wrecks are found, if the radio has
+   * not been tried; tried, it comes as the radio's answer ends. Undo: 0 (at once, with the wrecks).
+   */
+  lockdownAfterSeconds: 8,
+  /** [guess] The lockdown's moment holds the screen's attention this long (the hands ring the sensors). Undo: any number. */
+  lockdownSeconds: 4,
+  /**
+   * [his side's start] 08 section 4: "the way out is the gate to town, once the sensors in every zone have been dealt
+   * with"; today's jobs stand in for them. The gate opens when all but this many of the ringed jobs are pulled. Undo:
+   * JOB.leftOver (today's K of M).
+   */
+  leftOver: 0,
+  /** [guess] The town's gate opens over this many seconds from the last job's pull. Undo: 0 (at once). */
+  gateOpenSeconds: 6,
+  /** [guess] The night ends when you come this near the open gate's middle. Undo: PLAYER.useRangeMetres. */
+  gateReachMetres: 4,
+  /**
+   * [guess] The wrecked helicopters on the pad: each `along` and `aside` metres from the pad's middle (along the way the
+   * shelter's open side faces, and to its right), and `yaw` turned from that way, radians: today's one helicopter, broken,
+   * and a second on its side. Undo: one wreck at the middle.
+   */
+  wrecks: [
+    { along: 0, aside: 0, yaw: 0.6 },
+    { along: -3, aside: 4, yaw: 2.2 },
+  ],
+  /** [guess] The radio stands this many metres out from the shelter's door, toward its step. Undo: any number. */
+  radioOutMetres: 2,
+} as const
+
+/**
+ * R178 (1): the radio at the airstrip answers a press with one of his two lines: with an aviary, the first; on a storm
+ * night, the second. No park has an aviary yet, so every night built now is a storm night.
+ */
+export const RADIO = {
+  // The owner, 2026-12-19 22:45Z (docs/owner-notes.md, "The way out is the town"; R178 (1)): his two lines, kept as he wrote them.
+  aviary: 'Oh we had to turn back',
+  storm: 'The storm is just too nasty.',
+  /** [guess] How long the answer plays before the radio takes another press. Undo: any number. */
+  answerSeconds: 4,
+} as const
+
+/**
+ * R178 (2): the character's words about the town's locked gate are not the owner's yet; the moment is wordless until he
+ * has approved a line. This is the one marked place for it. The draft sent to his side, NOT to be shown: "The road to
+ * town. Locked down: the town insisted on it. The sensors hold it shut, one in each zone. I can reach those."
+ */
+export const LOCKDOWN = { line: null as string | null } as const
+
+/**
+ * R175 (1), 08 section 2.5: the lesson, shown once, the first time the map is up after the checkpoint.
+ */
+export const LESSON = {
+  // The owner, 2026-12-19 (docs/owner-notes.md, "The map, the air, and the coward's way out"; R175 (1): shown once, word
+  // for word): his line, kept as he wrote it.
+  line: "You built this park... you do remember how to find your way around, don't you? If you ever get lost, you can look at the map for a bit to get your bearings.",
+  /** [his side's start] 08 section 2.5: the margin's two drawings, two words each: by the circle, and by the fan. */
+  margin: { circle: 'about here', fan: 'facing about so' },
+  /** [guess] The line stays while that first raise lasts, at most this long. Undo: any number. */
+  mostSeconds: 12,
+} as const
