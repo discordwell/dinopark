@@ -70,7 +70,10 @@ for (const park of parks) {
   const whole = median(got.get('whole')!)
   for (const part of PARTS) {
     const m = median(got.get(part)!)
-    console.log(`${park}\t${part}\t${m.toFixed(1)} fps\t${(1000 / m).toFixed(1)} ms\t${part === 'whole' ? '' : `saves ${(1000 / whole - 1000 / m).toFixed(1)} ms`}\t(rounds ${got.get(part)!.map((x) => x.toFixed(1)).join(' ')})`)
+    // Each round's part against the whole measured just before it in the same round: a load that comes and goes moves
+    // both, so the spread of these differences says whether a saving is more than noise.
+    const paired = got.get(part)!.map((x, r) => 1000 / got.get('whole')![r]! - 1000 / x).sort((a, b) => a - b)
+    console.log(`${park}\t${part}\t${m.toFixed(1)} fps\t${(1000 / m).toFixed(1)} ms\t${part === 'whole' ? '' : `saves ${(1000 / whole - 1000 / m).toFixed(1)} ms, paired ${median(paired).toFixed(1)} (${paired.map((x) => x.toFixed(1)).join(' ')})`}\t(rounds ${got.get(part)!.map((x) => x.toFixed(1)).join(' ')})`)
   }
   await page.close()
 }

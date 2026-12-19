@@ -8,6 +8,7 @@
 import type { ClipName } from '../../contract/asset-names.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { Actor, ActorAttention, ActorMode, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
+import type { PenId } from '../../contract/ids.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { ActorId, MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
@@ -40,7 +41,6 @@ import { groundFences } from './groundFence.ts'
 import { clearLine, fieldTo, nextPoint } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
 import { actorAsset, GUARD_SCENE_LONGEST, guardSceneOf, stunPose } from '../guardScene.ts'
-import { cutYet, cutsOf } from './cuts.ts'
 import { nightFacts } from '../breach/ending.ts'
 import { containStakes } from '../ratings/stakes.ts'
 
@@ -807,15 +807,15 @@ function detailRows(act: BreachAct): HudView['detail'] {
   const { breach: b, level, park } = act
   // R116: every living member is with you from the door, a life; nobody waits anywhere to be found. Before
   // the door the rules still keep those not in the dome apart, but they are as alive.
-  // R129 (6): one the cut takes is alive in the row until the opening takes him (cuts.ts).
-  const taken = new Set(cutsOf(level).filter((c) => cutYet(b.opening, c)).map((c) => c.member))
-  const culled = (id: MemberId) => level.detail.culled.includes(id) && (taken.has(id) || b.opening === null)
-  return park.detail.map((d) => ({
+  // R160 (stranger T: "Six faces, two red-crossed" on the first frame; three crossed in compact's opening, none seen to
+  // fall): the row holds the men who start the night alive. The cut's cull is the day's price, shown as fewer men: a man
+  // the cull takes is never in the row, crossed or lit. Undo: R129 (6)'s row, the cull crossed one at a time through
+  // the opening (cuts.ts cutYet).
+  return park.detail.filter((d) => !level.detail.culled.includes(d.id)).map((d) => ({
     member: d.id,
     name: d.name,
     // Round sixteen (stranger P: the cross came seconds before or after the picture): crossed once both are down.
     state: b.dead.includes(d.id) && seenDown(b, d.id) ? 'dead'
-      : culled(d.id) ? 'culled'
       // 05 rule 3 (gameplay twelve): a man the cut cut off waits undrawn at his station; his face waits greyed in the row
       // and lights as he joins (memberJoined, as you come in).
       // In the opening the rules keep those not yet in the dome waiting too, as alive (round ten): not drawn waiting.
@@ -908,10 +908,13 @@ function mapOf(act: BreachAct): MapView | null {
   for (const p of level.packs) markers.push({ kind: 'pack', ...at(p.cell), label: '' })
   // R95(a): a relay's mark where its box stands, the thing you walk to (round eight: the dot reaches it at reach).
   const atBox = (r: BreachLevel['relays'][number]) => ({ x: r.box.x / m, y: r.box.z / m })
+  const open = doorOpen(level, b.relaysOn)
   level.relays.forEach((r, i) => {
     const done = b.relaysOn[i] ?? false
     // R114 (look's ask of 07:38Z): numbered as the strongpoint's board numbers it; the lead unnumbered.
     const board = boardNumberOf(level, r.id)
+    // R159: once the last socket is lit the jobs not done go out on the paper, as their lights in the world (jobLightsOf).
+    if (open && board !== null && !done) return
     markers.push({ kind: done ? 'relayOn' : 'relay', ...atBox(r), label: board === null ? '' : String(board), progress: done ? 1 : Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r)), ...(board === null ? {} : { board, shape: jobShapeOf(level, r.id) }) })
   })
   // R116: a station hands out nobody, so its mark carries no names.
@@ -1370,9 +1373,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // Round twelve, step 3: risen from its stun it walks home hurt (the rules' 'away', damaged), and is drawn doing it, not
   // gone the frame it rises; home, it stands there hurt. Edited by the actors lane, round fourteen, step 3: whole too, out
   // of its pen it is drawn resting and going home (turned by three hits, after a call, after a man), not gone the tick
-  // it turns; whole and home, it is in its pen and not drawn, as before.
+  // it turns. Round fifteen (round fourteen's frames: walked home whole, it vanished at its pen's middle): home, whole or
+  // hurt, it stands there; it is never gone.
   const atHome = level.bigOne !== undefined && distance(hl.at, penCentre(level, level.bigOne.pen)) <= REACH.largeMetres
-  const limping = hl.phase === 'away' && !down && over === null && level.bigOne !== undefined && (hl.damaged === true || !atHome)
+  const limping = hl.phase === 'away' && !down && over === null && level.bigOne !== undefined
   // Home, or held where it stands by the rules' rest (`until`), it stands there rather than walking in place.
   const home = limping && (atHome || (hl.until !== undefined && b.tick < hl.until))
   if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker' || over !== null || down || limping) {
@@ -1608,6 +1612,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...(intercept === null ? {} : { intercept }),
     ...(save === undefined ? {} : { guardSave: save }),
     ...struckOf(happened),
+    ...coatsOf(act),
     ...hurt,
     ...refusedOf(act, happened),
   }
@@ -1638,7 +1643,32 @@ function guardSaveOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<Fir
   const striker = save.by === 'headline' ? undefined : act.breach.actors[save.by]
   const asset = save.by === 'headline' ? SPECIES[act.level.headline.species].asset : striker && actorAsset(striker)
   const scene = asset === undefined ? null : guardSceneOf(save, asset)
-  return scene === null ? {} : { guardSave: { member: `member:${save.member}`, by: save.by === 'headline' ? 'headline' : `actor:${save.by}`, scene } }
+  // Round fifteen: and where the striker stood (gameplay's `striker`), for a scene whose animal was not drawn the frame before.
+  const stood = save.striker === undefined ? {} : { striker: on(save.striker.at) }
+  return scene === null ? {} : { guardSave: { member: `member:${save.member}`, by: save.by === 'headline' ? 'headline' : `actor:${save.by}`, scene, ...stood } }
+}
+
+/**
+ * Edited by the actors lane, round fifteen, step 6 (R150; core's LevelAnimal.coat): the coat each animal was painted by day,
+ * by entity key: every actor of a painted pen (held, loose or gone out of it) and the big one, from its level animal.
+ */
+function coatsOf(act: BreachAct): Pick<FirstPersonView, 'coats'> {
+  const { level, breach: b } = act
+  const coats: Record<string, string> = {}
+  const coatOf = (pen: PenId | null): string | undefined => (pen === null ? undefined : level.animals.find((a) => a.pen === pen)?.coat)
+  // A loose pack hunter's pen became packs (r78): the first of them out of a painted pen is the animal painted.
+  const worn = new Set<PenId>()
+  for (const a of b.actors) {
+    const cause = a.pack === null ? undefined : level.packs.find((p) => p.id === a.pack)?.cause
+    const pen = a.pen ?? (cause?.kind === 'fence' && !worn.has(cause.pen) ? cause.pen : null)
+    const coat = coatOf(pen)
+    if (coat === undefined) continue
+    coats[`actor:${a.id}`] = coat
+    if (a.pen === null && pen !== null) worn.add(pen)
+  }
+  const big = level.bigOne === undefined ? level.animals.find((a) => a.state === 'headline')?.coat : coatOf(level.bigOne.pen)
+  if (big !== undefined) coats.headline = big
+  return Object.keys(coats).length === 0 ? {} : { coats }
 }
 
 /** Edited by the actors lane, round thirteen: the animals this frame's rounds hit (FirstPersonView.struck). */

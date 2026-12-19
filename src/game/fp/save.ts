@@ -41,6 +41,8 @@ export interface Save {
    * null when it was not drawn; it begins there (GUARD_SCENE.struck). Unset until the scene has its animal.
    */
   struck?: Struck | null
+  /** Round fifteen: where the rules say its animal stood on the hit's tick, facing you (the view's guardSave.striker). */
+  readonly stood?: Struck
 }
 
 /** An animal's drawn place: Three's root position and its yaw about +Y. */

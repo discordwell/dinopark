@@ -43,5 +43,6 @@ export function islandStart(seed: number, zoo: ZooAtTheMove, readings: IslandRea
     ledger: { tours: 0, roam: 0, locked: 0, hunt: 0, kitchen: 0, sales: 0, quest: 0 },
     firstRed: null,
     firstCrash: null,
+    morning: null,
   }
 }

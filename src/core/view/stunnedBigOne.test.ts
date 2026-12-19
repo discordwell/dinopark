@@ -35,11 +35,12 @@ describe('the big one risen from its stun', () => {
 
   // Round fourteen, step 3 (round thirteen's dull_or_broken: "The big one turned by three hits vanishes the moment it turns"):
   // the rules send it home whole ('away', resting `until`, then walking), and out of its pen it is drawn doing it.
-  it('is drawn resting and walking home whole, out of its pen, and not drawn whole at home', () => {
+  // Round fifteen (round fourteen's frames: "a whole big one that reaches its pen centre still vanishes there"): home, it stands.
+  it('is drawn resting and walking home whole, out of its pen, and standing whole at home', () => {
     const turned = away(false)
     const resting = { ...turned, breach: { ...turned.breach, headline: { ...turned.breach.headline, until: (turned.breach.tick + 600) as never } } }
     expect(drawn(resting)?.clip).toBe('idle')
     expect(drawn(turned)?.clip).toBe('walk')
-    expect(drawn(away(false, home))).toBeUndefined()
+    expect(drawn(away(false, home))?.clip).toBe('idle')
   })
 })

@@ -146,6 +146,15 @@ function placeholder(host: ScreenHost, game: () => GameState, screen: ScreenView
   }
 }
 
+/**
+ * The one box over the first-person view (look round twenty-five, stranger T): how to look around until the view has
+ * first held the mouse (`looked`), then, while the mouse is away, that the night waits.
+ */
+export function signSays(away: boolean, looked: boolean, touch: boolean): string {
+  const press = touch ? 'Touch' : 'Click'
+  return away && looked ? `Paused. ${press} the view to go on.` : `${press} the view to look around.`
+}
+
 /** The player the first-person camera follows: only the breach has one (R31). */
 function playerOf(game: GameState): PlayerState | null {
   return game.act === 'breach' ? game.breach.player : null
@@ -248,14 +257,22 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   sign.append(signLine, lookSpeed)
   document.body.append(sign)
   let away = false
+  // Look round twenty-five (stranger T: "Click the view to look around." was never seen at the door, the pause's box
+  // stood in its place): one box, one thing. Until the view has first held the mouse it says how to look around; only
+  // a night you have looked round in can be paused.
+  let looked = false
   if (!options.headless) {
     document.addEventListener('pointerlockchange', () => {
       away = document.pointerLockElement !== canvas && firstPerson()
+      if (document.pointerLockElement === canvas) looked = true
     })
     // Anywhere, so a click on the strongpoint's Contain or Escape button counts too; a finger too.
     // Not the slider: setting the look speed keeps the pause.
     window.addEventListener('pointerdown', (e) => {
-      if (!(e.target instanceof Node && lookSpeed.contains(e.target))) away = false
+      if (!(e.target instanceof Node && lookSpeed.contains(e.target))) {
+        away = false
+        looked ||= firstPerson()
+      }
     })
   }
   /** The player before the last tick, for drawing the eye between ticks. */
@@ -308,7 +325,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     mounted.draw(options.headless ? view : betweenTicks(view, previous, playerOf(game), session.input.pendingLook(), alpha), frameSeconds)
     const touchUp = touch?.sync(firstPerson()) ?? false
     sign.hidden = options.headless || !firstPerson() || (touchUp ? !away : document.pointerLockElement === canvas)
-    const say = away ? `Paused. ${touchUp ? 'Touch' : 'Click'} the view to go on.` : 'Click the view to look around.'
+    const say = signSays(away, looked, touchUp)
     if (signLine.textContent !== say) signLine.textContent = say
     const line = toMorning && game.act === 'ending' ? READ_THEN_MORNING : helpLine(game, ui, touchUp ? 'touch' : 'keys')
     if (help.textContent !== line) help.textContent = line
