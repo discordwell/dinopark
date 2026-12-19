@@ -41,7 +41,7 @@ import { groundFences } from './groundFence.ts'
 import { bankRails, railCaps } from './railCaps.ts'
 import { clearLine, fieldTo, navCellCentre, nextPoint, wayCells } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
-import { actorAsset, GUARD_SCENE_LONGEST, guardSceneOf, stunPose } from '../guardScene.ts'
+import { actorAsset, headlineAsset, GUARD_SCENE_LONGEST, guardSceneOf, stunPose } from '../guardScene.ts'
 import { cutYet, cutsOf } from './cuts.ts'
 import { cutOff, nightFacts } from '../breach/ending.ts'
 import { containStakes } from '../ratings/stakes.ts'
@@ -1318,7 +1318,7 @@ const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel
     actors.reduce<Actor | null>((best, a) => (best === null || Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) < Math.hypot(best.at.x - b.player.at.x, best.at.z - b.player.at.z) ? a : best), null)?.at ?? null
   // Edited by the actors lane, round thirteen (sound's ask, asks/actors.md 08:15Z): the striker's asset, so the ear chooses a
   // man's scene as the eye does (guardSceneOf), a dilophosaurus's included.
-  const assetOf = (by: ActorId | 'headline'): string | undefined => (by === 'headline' ? bigBodyOf(level) : b.actors[by] && actorAsset(b.actors[by]))
+  const assetOf = (by: ActorId | 'headline'): string | undefined => (by === 'headline' ? headlineAsset(level) : b.actors[by] && actorAsset(b.actors[by]))
   return soundsFor(events, { actorAt: (id) => b.actors[id]?.at ?? null, packAt: (pack) => near(b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')), armed: b.armed, relayAt: (id) => {
     const r = level.relays.find((x) => x.id === id)
     return r ? r.box : null
@@ -1511,7 +1511,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // Home, or held where it stands by the rules' rest (`until`), it stands there rather than walking in place.
   const home = limping && (atHome || (hl.until !== undefined && b.tick < hl.until))
   if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker' || over !== null || down || limping) {
-    const asset = bigBodyOf(level)
+    const asset = headlineAsset(level)
     // Edited by the actors lane, round thirteen: lying stunned, on the rules' clock (stunPose).
     const stun = down ? stunPose(((hl.until ?? b.tick) - b.tick) / TICK_HZ) : null
     const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : stun ? (clipOf(asset, stun.clip) ?? clipOf(asset, 'stunned', 'idle')) : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home ? clipOf(asset, 'idle') : hl.damaged === true || hl.turnedAt !== undefined ? clipOf(asset, 'limp', 'hurtWalk', 'walk') : clipOf(asset, 'walk')
@@ -1779,13 +1779,6 @@ function hurtOf(b: BreachState): Pick<FirstPersonView, 'hurt'> {
  * door's relays still dead, for the map to pulse their places the next time it is raised.
  */
 /**
- * Round nineteen (lane/core's 21:37Z on the island's leaders): the rules' headline state is the big one (`level.bigOne`,
- * 05 rule 8), which is the strongest large animal out when the headline is not one; it moves at the big one's pace
- * (step.ts) and is drawn in its body, not the headline's (a moss triceratops leader was drawn as a velociraptor).
- */
-const bigBodyOf = (level: BreachLevel): AssetName => SPECIES[level.bigOne?.species ?? level.headline.species].asset
-
-/**
  * Edited by the actors lane, 2026-12-19 (round eleven; 05 rule 3, R140): the man's scene begins with the rules' `guardSaves`,
  * which chooses Astra's sequence (src/core/guardScene.ts) by its side and ground, against the animal that struck.
  */
@@ -1793,7 +1786,7 @@ function guardSaveOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<Fir
   const save = happened.find((e) => e.kind === 'guardSaves')
   if (save === undefined) return {}
   const striker = save.by === 'headline' ? undefined : act.breach.actors[save.by]
-  const asset = save.by === 'headline' ? bigBodyOf(act.level) : striker && actorAsset(striker)
+  const asset = save.by === 'headline' ? headlineAsset(act.level) : striker && actorAsset(striker)
   const scene = asset === undefined ? null : guardSceneOf(save, asset)
   // Round fifteen: and where the striker stood (gameplay's `striker`), for a scene whose animal was not drawn the frame before.
   const stood = save.striker === undefined ? {} : { striker: on(save.striker.at) }

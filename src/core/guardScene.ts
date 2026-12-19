@@ -13,6 +13,7 @@ import type { BreachEvent } from '../contract/breach.ts'
 import type { GuardScene } from '../contract/view.ts'
 import type { Actor } from '../contract/breach.ts'
 import type { AssetName } from '../contract/asset-names.ts'
+import type { BreachLevel } from '../contract/level.ts'
 import { PACKS, SPECIES } from './data/species.ts'
 import { GUARD_SCENE, WITNESS } from './data/look.ts'
 import { forward, right, type Vec2 } from './geom/vec2.ts'
@@ -106,6 +107,13 @@ export function stunPose(remaining: number): { readonly clip: 'stunFall' | 'stun
 /** The asset an actor of the night is drawn as: a pack's or a compy's, else its species'. */
 export const actorAsset = (a: Pick<Actor, 'pack' | 'kind'>): AssetName =>
   a.pack !== null || a.kind === 'compy' ? PACKS[a.kind as keyof typeof PACKS].asset : SPECIES[a.kind as keyof typeof SPECIES].asset
+
+/**
+ * Round nineteen (lane/core's 21:37Z on the island's leaders): the rules' headline state is the big one (`level.bigOne`,
+ * 05 rule 8), the strongest large animal out when the headline is not one; it moves at the big one's pace (step.ts) and
+ * is drawn, heard and saved from in the big one's body, not the headline's (a moss triceratops leader was drawn as a raptor).
+ */
+export const headlineAsset = (level: Pick<BreachLevel, 'bigOne' | 'headline'>): AssetName => SPECIES[level.bigOne?.species ?? level.headline.species].asset
 
 /**
  * Round twelve: where `scene` stands for an eye at `you` looking along `yaw` (PlayerState's and Three's camera's: 0 faces -Z):
