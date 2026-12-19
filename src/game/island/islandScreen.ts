@@ -1276,6 +1276,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       morning = asMorning ? board.morning : null
       morningLeft = morning && morning.lost.length > 0 ? 1 : 0
       morningKey = '-'
+      crateTaken = null
+      cratesEl.style.transform = ''
       look = lookOf(board, island)
       version++
       started = true
