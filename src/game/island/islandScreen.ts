@@ -80,12 +80,12 @@ const CSS = `
 .il .cash .mo{font:700 16px Arial,sans-serif;display:flex;flex-direction:column;gap:4px;min-width:62px}
 .il .cash .bar{height:6px;border-radius:3px;background:rgba(18,56,73,.15);overflow:hidden}
 .il .cash .bar i{display:block;height:100%;background:var(--gold)}
-.il .bar-bottom{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto;max-width:calc(100% - 32px);flex-wrap:wrap;justify-content:center}
-.il .bar-bottom>span{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.il .bar-bottom button{font:700 15px Arial,sans-serif;color:var(--ink);background:var(--stock);border:2px solid var(--ink);border-radius:8px;box-shadow:0 3px 0 #12384980;padding:4px 12px 4px 6px;cursor:pointer;display:flex;align-items:center;gap:9px;min-width:120px;height:52px}
+.il .bar-bottom{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto;width:max-content;max-width:calc(100% - 32px);flex-wrap:wrap;justify-content:center}
+.il .bar-bottom>span{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.il .bar-bottom button{font:700 14px Arial,sans-serif;color:var(--ink);background:var(--stock);border:2px solid var(--ink);border-radius:8px;box-shadow:0 3px 0 #12384980;padding:3px 10px 3px 5px;cursor:pointer;display:flex;align-items:center;gap:7px;height:46px;white-space:nowrap}
 .il .bar-bottom button.on{background:var(--gold)}
 .il .bar-bottom button .pr{font-weight:600;color:rgba(18,56,73,.7)}
-.il .bar-bottom button .ic{width:36px;height:36px;flex:none}
+.il .bar-bottom button .ic{width:32px;height:32px;flex:none}
 .il .bar-bottom button .ic svg{width:100%;height:100%;display:block}
 .il .tag{position:absolute;transform:translate(-50%,-100%);padding:1px 7px;border:2px solid var(--ink);border-radius:5px;background:var(--stock);font:700 13px system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:1px 2px 0 #03263333}
 .il .tip{position:absolute;padding:2px 8px;border:2px solid var(--ink);border-radius:5px;background:var(--stock);font:800 14px Arial,sans-serif;white-space:nowrap;pointer-events:none;transform:translate(14px,-120%);box-shadow:1px 2px 0 #03263355}
@@ -94,7 +94,7 @@ const CSS = `
 .il .held{position:absolute;pointer-events:none;transform:translate(10px,10px);padding:2px 8px;border:2px dashed var(--ink);border-radius:6px;background:rgba(255,245,213,.92);font:700 13px system-ui,sans-serif;white-space:nowrap}
 ${ADVISOR_CSS}
 .il .dp-advisor .say{cursor:pointer}
-.il .dp-advisor{bottom:86px}
+.il .dp-advisor{bottom:74px}
 `
 
 type Held = { readonly kind: 'crate'; readonly index: number } | { readonly kind: 'resort' } | null
