@@ -10,7 +10,7 @@ import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { FB_FENCE, FB_SPECIES, NOVELTY, ROUNDS, STAR_SHARE } from '../src/core/data/frontBack.ts'
 import { reading } from '../src/core/frontback/hand.ts'
-import { KIND, groundTakes, inParcel, type FbPark } from '../src/core/frontback/park.ts'
+import { KIND, groundTakes, inParcel, squareCells, type FbPark } from '../src/core/frontback/park.ts'
 import { playGame } from '../src/core/frontback/play.ts'
 import { PLAYERS, type PlayerName } from '../src/core/frontback/players.ts'
 
@@ -46,15 +46,17 @@ interface Game {
 
 // Core round thirteen's plot the advisor names, where the code has it.
 const landNamedOf = await import('../src/core/frontback/park.ts').then((m) => (m as { landNamed?: (park: FbPark) => { plot: number } | null }).landNamed ?? null)
-/** The parcel's ground a pen may stand on that something stands on (park.ts parcelFull, kept here so an older commit prints it too). */
+/** How full the parcel is (park.ts parcelFull, kept here so an older commit prints it too): its ground where no 3 by 3 free square fits. */
 function fullOf(park: FbPark): number {
-  let ground = 0, taken = 0
+  const ground = (c: number): boolean => inParcel(park, c) && groundTakes(park.terrain[c]!, true)
+  const room = new Uint8Array(park.kind.length)
   for (let c = 0; c < park.kind.length; c++) {
-    if (!inParcel(park, c) || !groundTakes(park.terrain[c]!, true)) continue
-    ground++
-    if (park.kind[c] !== KIND.free) taken++
+    const sq = squareCells(c, 3)
+    if (sq && sq.every((q) => ground(q) && park.kind[q] === KIND.free)) for (const q of sq) room[q] = 1
   }
-  return ground ? taken / ground : 0
+  let all = 0, full = 0
+  for (let c = 0; c < park.kind.length; c++) if (ground(c)) { all++; if (!room[c]) full++ }
+  return all ? full / all : 0
 }
 
 // The threat meter (R148), where the code has it: an older commit runs without its rows.
@@ -177,7 +179,7 @@ if (process.argv.includes('--worker')) {
     const r = xs.map((x) => x.named[k]).filter((v): v is number => v !== null)
     return `${pct(r.length, xs.length)} / ${r.length ? mean(r.map((v) => v + 1)).toFixed(1) : '-'}`
   })
-  for (const i of [0, 1, 2]) row(`  the parcel's ground taken at ${ROUNDS[i]!.name}'s end (mean)`, (xs) => `${Math.round(100 * mean(xs.map((x) => x.full[i]!)))}%`)
+  for (const i of [0, 1, 2]) row(`  the parcel full at ${ROUNDS[i]!.name}'s end (mean)`, (xs) => `${Math.round(100 * mean(xs.map((x) => x.full[i]!)))}%`)
   if (threat) {
     P('')
     P('The threat meter (R148): its mean on the days each round ran, 0 to 1')
