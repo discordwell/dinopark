@@ -308,6 +308,39 @@ Keep near mesh and plot culling by bounds, including large pens. Keep distinct r
 
 [Measured frames](brochure/island-night/final/costs.csv) include the night print. The overrun strip costs **2,532 triangles / 9 calls / 6 lamps** at 150 m, **4,330 / 8 / 12** at 40 m and **4,330 / 8 / 16** at a socket. The built Tours view costs **13,478 / 35 / 14**. These are camera samples without player hands or HUD. Recheck with the moving cast and held items. For dimensions run `ISLAND_MEASURE=1 pnpm vitest run src/assets/looks/brochure/island-night.test.ts --silent=false`.
 
+#### Bloodshot
+
+[Live print](../../../look-blood.html) · [Six comparisons and both passes](brochure/blood/review.md) · [Screen asset](../../../src/assets/looks/brochure/blood.ts) · [Checks](../../../src/assets/looks/brochure/blood.test.ts)
+
+Use `createBlood`, `bloodPeriod`, `bloodMend` and type `BloodFrame` from the brochure index. This is a 2D HUD drawing. Keep `fx.blood` for world hits. No new registry name, clip, light, Three texture, triangle or WebGL call.
+
+**Look.** Replace the SVG in the existing `.hurt` slot with one transparent canvas above the printed world, hands and map, below the sight, faces, brass, sockets, prompts and death layer. Set `display:block;width:100%;height:100%;image-rendering:pixelated;pointer-events:none`. Use the night buffer's actual integer dimensions, independent of device pixel ratio. Today rows are 180 and columns are `max(1, round(rows × clientWidth / max(1, clientHeight)))`. Rebuild on a change of buffer size only. Prepare before play so a first hit never waits on the drawing.
+
+```ts
+canvas.width = columns
+canvas.height = rows
+const blood = createBlood(columns, rows)
+const pixels = new ImageData(blood.rgba, columns, rows)
+const ctx = canvas.getContext('2d')!
+
+function showBlood(frame: BloodFrame | null) {
+  slot.hidden = frame === null
+  if (frame && blood.step(frame)) ctx.putImageData(pixels, 0, 0)
+}
+```
+
+Hide the slot when clear and keep its pixels. The cache assumes the canvas survives between hits. Use normal source-over and full opacity during play. Reserve edge red for injury. Drop the near wash, and if claw warnings remain, keep red off those edges too. Continue the existing hurt hands and flinch. The held print uses RGB555 with no blur. It leaves **77.1%** untouched at 320 × 180. The top takes the runs and the underside clears the paper. The side forks squeeze towards the margins on narrow prints. Tests reserve 208 × 128 centred horizontally from row 40 at 180 rows, scaled by height, from 4:3 through ultrawide. On narrower windows the map itself can reach the edges. The drawing keeps a small side margin there.
+
+| When | What to pass |
+|---|---|
+| Hit | Set `seconds: 0` this frame. All four edges arrive together. Wet glints settle in three steps over .20 s. No directional ramp. Keep the `player.hurt` fallback in `createRim` for a same-tick mend. |
+| Hurt | Use absolute `view.hurt.seconds`, including after restore, uncapped. The shape stays full. For moving colour only, supply `beats` as a continuous count from the heart's first lub. A swell takes two beats. With no beat clock it starts at .35 s and repeats every `bloodPeriod` (120/104 = 1.154 s). No pulse before the first lub. |
+| Reduced motion | Pass `reducedMotion: true` throughout. No glint change or pulse. The mend fades in place. |
+| Mended | Keep the .70 s minimum from impact and existing rescue hold. For a rescued player already mended, keep the .35 scene opacity after .70 s through the withdrawal. Start `mend` at zero on release, in seconds since release. Draw one second (`bloodMend`, 30 steps) of withdrawal with the exhale, then hide. Replace the old .80 s fade. Track release separately from scene opacity. A fresh hit cancels the withdrawal immediately. |
+| Fatal second hit | Use `fatal: true` with the kept hurt view for the first displayed frame of the death hold. It is one still, no extra delay. Then yield to the existing last sight and red beat, suppressing a normal mend. Reset on wake. Skip this for the opening catch. |
+
+**Cost.** The retained typed arrays use `6 × columns × rows + 4 × columns + 40` bytes (346,920 at 320 × 180) plus the browser canvas. Two temporary float fields take 460,800 bytes during construction. An unchanged step checks the clock and returns false. A change writes one word per print pixel and needs one `putImageData` (230,400 bytes), then the browser composites the canvas. No scene readback or per-frame path construction. In two headless Chromium runs [the timing probe](../../../src/lookspage/blood/cost.ts) measured 61.8 and 62.7 ms to prepare. Changing steps took 0.53 and 0.94 ms including the canvas write, excluding display compositing. Each value is the median of nine 120-step batches on this shared machine. A ten-second hold sampled at 60 Hz including impact needed 38 writes, or one with reduced motion.
+
 ### The way out and the rifle at the door
 
 [Live proof](../../../look-wayout.html) · [Both prints, review and costs](brochure/wayout/review.md) · [Public helpers](../../../src/assets/looks/brochure/index.ts) · [Tests](../../../src/assets/looks/brochure/wayout.test.ts)

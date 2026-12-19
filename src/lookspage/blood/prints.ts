@@ -6,11 +6,11 @@ export const filters = ['Colour', 'Grey', 'Protanopia', 'Deuteranopia'] as const
 export type Filter = typeof filters[number]
 export type Pose = 'clear' | 'old' | BloodFrame
 
-export function surface(w = width, h = height) {
+function surface(w = width, h = height) {
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
-  return canvas.getContext('2d')!
+  return canvas.getContext('2d', { willReadFrequently: true })!
 }
 
 // Machado, Oliveira & Fernandes (2009), severity 1.0. Transform the whole
@@ -61,12 +61,17 @@ export async function plates() {
   const blood = createBlood(width, height)
   const image = new ImageData(blood.rgba, width, height)
   const layer = surface(), photo = surface()
+  let previous = ''
   return (id: View, pose: Pose, filter: Filter = 'Colour') => {
+    const key = id + filter + (typeof pose === 'string' ? pose : 'blood')
+    const changed = typeof pose !== 'string' && blood.step(pose)
+    if (!changed && key === previous) return photo.canvas
+    previous = key
     const y = views.indexOf(id) * height
     photo.drawImage(frames, 0, y, width, height, 0, 0, width, height)
     if (pose === 'old') photo.drawImage(old, 0, 0)
     else if (pose !== 'clear') {
-      if (blood.step(pose)) layer.putImageData(image, 0, 0)
+      if (changed) layer.putImageData(image, 0, 0)
       photo.drawImage(layer.canvas, 0, 0)
     }
     photo.drawImage(frames, width, y, width, height, 0, 0, width, height)

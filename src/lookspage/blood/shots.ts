@@ -44,6 +44,7 @@ try {
   }
   await page.goto(url + '?print')
   await page.waitForFunction(() => 'bloodPrint' in window)
+  console.log(await page.evaluate(() => window.bloodCost()))
   const shots = await page.evaluate(() => window.bloodPrint())
   const out = dir + '/final'
   await mkdir(out, { recursive: true })
