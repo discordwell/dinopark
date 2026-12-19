@@ -38,6 +38,9 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
   let leapKills = 0
   let finishKills = 0
   let cries = 0
+  // Seconds from the kill to its mate's cry (R162 (1): it first comes round into the frame and stands there a second).
+  const cryAfter: number[] = []
+  const killedAt = new Map<number, number>()
   let avengerLanded = 0
   const comes: Record<string, number> = { avenge: 0, empty: 0, hurt: 0 }
   let wounds = 0
@@ -60,6 +63,7 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
         const a = b.actors[e.actor]
         if (a !== undefined && a.pack !== null) {
           kills++
+          killedAt.set(a.pack as number, b.tick as number)
           if (a.mode === 'leap') leapKills++
           else if (a.damaged === true) finishKills++
         }
@@ -87,6 +91,8 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
       if (e.kind === 'packComes') comes[e.why] = (comes[e.why] ?? 0) + 1
       if (e.kind === 'packCries') {
         cries++
+        const k = killedAt.get(e.pack as number)
+        if (k !== undefined) cryAfter.push(Math.round(((after.tick as number) - k) / TICK_HZ * 10) / 10)
         for (const a of after.actors) if (a.pack === e.pack && a.turned?.phase === 'rise') rose.set(a.id, after.tick as number)
       }
       if (e.kind === 'packRises') {
@@ -100,7 +106,7 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
   })
   return {
     fight, park, seed, who,
-    hurts, men, deaths, fired, dry, lowest: lowest === Infinity ? null : lowest, kills, leapKills, finishKills, wounds, runs, rises, cameIn, comes, cries, landedByTurned, avengerLanded,
+    hurts, men, deaths, fired, dry, lowest: lowest === Infinity ? null : lowest, kills, leapKills, finishKills, wounds, runs, rises, cameIn, comes, cries, cryAfter, landedByTurned, avengerLanded,
     minutes: Math.round(ticks / TICK_HZ / 6) / 10,
     ended: final.act === 'ending' ? final.card.ending : 'none',
     lostNights: final.act === 'breach' ? (final.breach.lostNights?.length ?? 0) : null,
