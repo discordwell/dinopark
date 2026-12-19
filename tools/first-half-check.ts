@@ -242,9 +242,9 @@ async function clickWhereDrawn(page: Page, url: (file: string) => string): Promi
   await real.goto(url(`index.html?seed=${SEED}`))
   await real.evaluate(() => window.localStorage.clear())
   await real.reload()
-  await real.waitForFunction(() => window.__fb !== undefined && window.__fb.phase() === 'letter', undefined, { timeout: 0 })
+  await real.waitForFunction(() => window.__fb !== undefined && window.__fb.phase() === 'letter', undefined, { timeout: 0, polling: 200 })
   await real.locator('button[data-action="close"]:visible').click()
-  await real.waitForFunction(() => window.__fb!.phase() === 'build', undefined, { timeout: 0 })
+  await real.waitForFunction(() => window.__fb!.phase() === 'build', undefined, { timeout: 0, polling: 200 })
   // The hand as the page saw it when the click was let go: the window hears the release before the map does.
   await real.evaluate(() => window.addEventListener('pointerup', () => { (window as unknown as { __atClick: unknown }).__atClick = window.__fb!.hand() }, { capture: true }))
   await real.locator('button[data-action="hold"]').first().click()
@@ -395,7 +395,7 @@ await driveBuild(3600, async (page, url) => {
     await page.goto(url(`index.html?seed=${SEED}${ISLAND ? '&day=island' : ''}`))
     await page.evaluate(() => window.localStorage.clear())
     await page.reload()
-    await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0 })
+    await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0, polling: 200 })
     const meta = await page.evaluate(() => `${document.title}\n${document.querySelector('meta[name="description"]')?.getAttribute('content') ?? ''}`)
     check(spoilersIn(meta).length === 0, `the page's title and description give nothing away: ${JSON.stringify(meta)}`)
 
@@ -709,7 +709,7 @@ await driveBuild(3600, async (page, url) => {
     }
     if (ISLAND) return await islandDay(page, run)
     if (CUT_AFTER_ROUND >= FB_SPECIES.tyrannosaurus.round) check(underwhelmed, `the headline's tyrannosaur was placed by clicks on seed ${SEED} and the owner's line followed it`)
-    await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+    await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 200 })
     check(await page.evaluate(() => window.__dino!.state().game.act === 'breach'), staked > 0 ? `the Ice Age's part staked by the last click is the cut to the night (${run.park.attack?.by})` : `${ROUNDS[CUT_AFTER_ROUND]!.name}'s verdict, put away, is the cut to the night`)
     await page.evaluate(() => window.__dino!.step(0.2))
     writeFileSync(join(out, 'r1-cut.png'), await page.screenshot())
@@ -740,7 +740,7 @@ await driveBuild(3600, async (page, url) => {
   // The page keeps the builder's run at the cut; the door's address opens it with N armed in the night.
   await page.goto(url(`index.html?attack=key&seed=${SEED}`))
   await page.getByRole('button', { name: 'Continue' }).click()
-  await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+  await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 200 })
   check(await page.evaluate(() => window.__dino!.state().game.act === 'breach'), 'Continue on the run saved at the cut opens its night again, from the cut')
   await page.evaluate(() => window.__dino!.step(0.2))
   await page.keyboard.press('KeyN')
@@ -755,7 +755,7 @@ await driveBuild(3600, async (page, url) => {
   const helpUnder = await page.evaluate(() => document.querySelector<HTMLElement>('.help')?.textContent ?? '')
   check(helpUnder === READ_THEN_MORNING, `the line under it names the same button: ${JSON.stringify(helpUnder)}`)
   await button.click()
-  await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0 })
+  await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0, polling: 200 })
   check((await phase(page)) === 'build' && (await page.evaluate(() => window.__dino === undefined)), 'its button opens the builder, the night taken off the page')
   const plain = (o: unknown): unknown => JSON.parse(JSON.stringify(o, (_k, v: unknown) => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v)))
   const morningPark = async (): Promise<unknown> => page.evaluate(() => JSON.parse(JSON.stringify(window.__fb!.park(), (_k, v: unknown) => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v))))
@@ -778,7 +778,7 @@ await driveBuild(3600, async (page, url) => {
   const offer = await page.evaluate(() => document.querySelector<HTMLElement>('.card.first')?.innerText ?? '')
   check(/The morning after\./.test(offer), `a reload offers the morning: ${JSON.stringify(offer.split('\n').slice(1, 2).join(''))}`)
   await page.getByRole('button', { name: 'Continue' }).click()
-  await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0 })
+  await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0, polling: 200 })
   check(JSON.stringify(await morningPark()) === JSON.stringify(plain(morning.park)), 'and Continue opens it as it was')
   await step(page, 0)
   // One pen mended by clicks: the advisor's click (a keeper yard for a broken pen none reaches, R128 (3)), then the day.
