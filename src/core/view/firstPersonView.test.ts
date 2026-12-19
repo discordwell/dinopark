@@ -14,7 +14,7 @@ import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { HELD_05 } from '../data/held.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { BRASS, BREACH_HUD, EYES, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
+import { BRASS, BREACH_HUD, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -101,6 +101,10 @@ describe('the breach HUD', () => {
     const hurt = { hurt: { at: tick - 3 * TICK_HZ, by: 0 } } as unknown as Partial<BreachAct['breach']>
     expect(breachView(withBreach(hurt), []).hurt?.seconds).toBeCloseTo(3)
     expect(breachView(withBreach({}), []).hurt).toBeUndefined()
+    // art/stun: hurt, the hands and the rifle wear the kit's blood; well, their own.
+    const held = (v: ReturnType<typeof breachView>) => v.entities.filter((e) => e.key === 'held:hands' || e.key === 'held:rifle')
+    expect(held(breachView(withBreach({ ...hurt, armed: true }), [])).map((e) => e.variant)).toEqual([HURT_HELD.variant, HURT_HELD.variant])
+    expect(held(breachView(withBreach({ armed: true }), [])).every((e) => e.variant !== HURT_HELD.variant)).toBe(true)
   })
   test('05 rule 3: a man the cut cut off waits in the row while he waits at his station, and is with you once he joins', () => {
     const station = act.level.stations[0]!.cell

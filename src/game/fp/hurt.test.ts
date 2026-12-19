@@ -4,7 +4,9 @@
  * slashes on one side, blinking): all four edges, still, the middle of the frame clear.
  */
 import { describe, expect, it } from 'vitest'
-import { HURT_EDGE, NIGHT_PRINT } from '../../core/data/look.ts'
+import { Object3D } from 'three'
+import { flinchHeld, flinchSeconds, hurtVariant } from '../../assets/looks/brochure/index.ts'
+import { HURT_EDGE, HURT_HELD, NIGHT_PRINT } from '../../core/data/look.ts'
 import { hurtSvg, rimDepth } from './hurt.ts'
 
 const [W, H] = [320, NIGHT_PRINT.rows]
@@ -27,5 +29,20 @@ describe('hurt, the frame rimmed in blood', () => {
     expect(hurtSvg(W, H, 0)).toContain(HURT_EDGE.wet)
     expect(hurtSvg(W, H, HURT_EDGE.wetSeconds)).not.toContain(HURT_EDGE.wet)
     expect(hurtSvg(W, H, 3)).toEqual(hurtSvg(W, H, 30))
+  })
+})
+
+// Astra's art/stun ("Look"): the hurt hands and rifle are the kit's hurtVariant, and its flinch runs flinchSeconds on the
+// group under the eye, which is identity again from then on (fpScreen.ts samples it there every frame after).
+describe('the hurt hands and the flinch', () => {
+  it('are the kit\'s: its variant, its length, and the group under the eye whole after it', () => {
+    expect(HURT_HELD.variant).toBe(hurtVariant)
+    expect(HURT_HELD.flinchSeconds).toBe(flinchSeconds)
+    const mount = new Object3D()
+    flinchHeld(mount, 0.1)
+    expect(mount.position.length()).toBeGreaterThan(0.01)
+    flinchHeld(mount, HURT_HELD.flinchSeconds)
+    expect(mount.position.length()).toBeCloseTo(0, 6)
+    expect(Math.abs(mount.rotation.x) + Math.abs(mount.rotation.y) + Math.abs(mount.rotation.z)).toBeCloseTo(0, 6)
   })
 })

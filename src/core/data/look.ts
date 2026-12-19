@@ -397,6 +397,13 @@ export const HURT_EDGE = {
   wetSeconds: 1.2,
 } as const
 
+/**
+ * Look round nineteen (05 rule 3, Astra's art/stun, "Look"): while you are hurt the hands and the rifle wear the kit's
+ * hurt variant (`variant`, the kit's hurtVariant: blood on the moving fingers, cuffs and the receiver's near side), and
+ * for `flinchSeconds` after the hit the held pieces flinch (the kit's flinchHeld on the group under the eye).
+ */
+export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
+
 export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
 
 /**
