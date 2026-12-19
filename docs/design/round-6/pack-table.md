@@ -360,3 +360,148 @@ What moved from round four (the same bots, parks and seeds; round four at 49d32d
 
 `woundRoundsPerFight` stays at gameplay's 1.06 (R164's 0.75 moved by gameplay's 1.7 / 1.2): R169 (3) moves the racks only
 after step 2 has been tried, so step 1 sets no new number.
+
+
+## Step 2: the followers shrink (R169 (2))
+
+Built (lane/pack 12b3ffae, 6ff0028f, 08db458e; tests in src/core/breach/animals/pack.test.ts):
+
+- **A witness turns only where it could be seen turning** (`WOUND.witnessesTurn` 'seen'): a pair awake within
+  `witnessMetres` turns with the pair the round met only if one of its animals is inside the frame's half of
+  `NIGHT_PRINT.fovDegrees`, within `NIGHT_PRINT.far` (34 m: nothing shows beyond the fog) and in line of sight, at the
+  shot (`seenTurning` in pack.ts). Undo: 'all'.
+- **No more than `WOUND.followersMost` pairs walk with you at once.** Over it, the farthest pair that is keeping its
+  distance goes home as a pair that gives you up goes: it stands facing you 3 s, turns, its eyes out, and walks to its
+  food (Actor.turned 'quit', then 'gone', with no `until`). A pair rising or coming in is not called off, nor a mate
+  crying for a kill. Undo: Infinity.
+- **Where a pair sent home ends up was measured both ways.** First built as a pair of the night again once at its
+  food, under the hunt's rules: it hunted the player afresh, and the cap cost nights instead of saving them (seeds 1 to
+  10, below: 0.37 at a cap of 3 against 0.27 with none; deaths by an unturned raptor 1 to 4). So it stays `gone` at its
+  food, out of the fight, until a round turns it again (6ff0028f).
+- With it, actors' ask of 20:35Z: a pair going home stands `WOUND.goneTurnSeconds` (0.9 s) while the view turns it, then
+  walks at `PLAYER.walk` (3 m/s), so it is seen leave rather than vanish (82918d7c).
+
+The first-timer under the second fight, `node tools/pack-fight.ts --fights wound --who firstTimer --parks <park> --seeds
+<1-10|11-20> --check` on dinopark-w4 at scratch commits off the branch, one data line changed each
+(`.audit/p5/bin/variant3.sh`). Before the change: 0.27 a night on seeds 1 to 10 (step 1).
+
+The sent-home pair a pair of the night again (scratch commits off 12b3ffae, seeds 1 to 10):
+
+| witnesses turn | followersMost | woundRoundsPerFight | nights | nights lost (deaths) | by a follower / other | men | hurts | fired | rifle empty, s | followers came in | sent home or gave up |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| seen | Infinity | 1.06 | 30 | 0.27 (8) | 7 / 1 | 1.17 | 1.63 | 9.2 | 34 | 4.70 | 0.30 |
+| all | 3 | 1.06 | 30 | 0.43 (13) | 8 / 5 | 1.83 | 2.57 | 10.3 | 91 | 4.83 | 2.93 |
+| seen | 3 | 1.06 | 30 | 0.37 (11) | 7 / 4 | 1.53 | 2.23 | 10.1 | 99 | 4.53 | 2.60 |
+| seen | 2 | 1.06 | 30 | 0.33 (10) | 5 / 5 | 1.70 | 2.33 | 10.3 | 96 | 3.60 | 3.70 |
+| all | 2 | 1.06 | 30 | 0.30 (9) | 5 / 4 | 1.70 | 2.47 | 10.5 | 84 | 3.00 | 3.87 |
+| seen | 4 | 1.06 | 30 | 0.30 (9) | 7 / 2 | 1.43 | 2.00 | 9.6 | 69 | 5.57 | 1.93 |
+
+The sent-home pair gone for good (scratch commits off 6ff0028f, seeds 1 to 20):
+
+| witnesses turn | followersMost | woundRoundsPerFight | nights | nights lost (deaths) | by a follower / other | men | hurts | fired | rifle empty, s | followers came in | sent home or gave up |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| seen | Infinity | 1.06 | 60 | 0.37 (22) | 19 / 3 | 1.43 | 2.05 | 10.1 | 54 | 6.17 | 0.53 |
+| all | 2 | 1.06 | 60 | 0.22 (13) | 7 / 6 | 0.92 | 1.47 | 9.3 | 51 | 2.05 | 3.35 |
+| all | 1 | 1.06 | 60 | 0.13 (8) | 2 / 6 | 0.83 | 1.28 | 9.4 | 65 | 1.20 | 4.30 |
+| seen | 3 | 1.06 | 60 | 0.32 (19) | 15 / 4 | 1.33 | 1.95 | 10.0 | 58 | 3.83 | 2.33 |
+| seen | 2 | 1.06 | 60 | 0.28 (17) | 12 / 5 | 1.32 | 1.87 | 10.2 | 80 | 3.05 | 3.35 |
+| seen | 1 | 1.06 | 60 | 0.20 (12) | 3 / 9 | 1.10 | 1.68 | 9.8 | 88 | 1.32 | 4.13 |
+
+Each alone and both together (60 nights): the witness rule alone (seen, no cap) 0.37; the cap alone (all, 2 or 1) 0.22
+or 0.13; both 0.32, 0.28 and 0.20 at 3, 2 and 1. **No setting reaches 0.10.** Two things this says:
+
+- The witness rule does not lower the count, and with a cap it raises it a little (seen 1: 0.20, all 1: 0.13): a witness
+  that turns and is sent home is a pair taken out of the night, so turning more of them helps a bot that is going to be
+  stranded anyway. The rule stays for what R169 gives it, that a pair walking with you is one you saw turn; its cost in
+  these numbers is inside their noise (8 against 12 deaths in 60 nights).
+- The cap does most at 1: deaths by a follower fall from 19 in 60 nights with no cap to 3. What is left is the empty
+  rifle itself: at a cap of 1, 9 of the 12 deaths are an unturned raptor hunting a player whose rifle had been empty for
+  53 to 302 s, 9 of the 12 with no rack left anywhere.
+
+`WOUND.followersMost` is 1, the most it does and the number a player can count.
+
+## Step 3: the racks (R169 (3))
+
+Step 2 cannot reach 0.10, so the racks move, by `BAND_05.woundRoundsPerFight` alone (the second fight's racks; today's
+racks, the rifle's 6 at the door and its 12 unmoved). Each 0.1 is about one round more a test park
+(`node tools/pack-racks.ts`: at 1.06 compact 5, sprawling 6, exposed 6; at 1.2 6, 7, 7; at 1.3 7, 8, 8; at 1.5 9, 11, 11;
+at 1.7, today's own number, 11, 13, 13).
+
+The first-timer, 60 nights (seeds 1 to 20), with R169 (2) built:
+
+| witnesses turn | followersMost | woundRoundsPerFight | nights | nights lost (deaths) | by a follower / other | men | hurts | fired | rifle empty, s | followers came in | sent home or gave up |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| seen | 3 | 1.2 | 60 | 0.23 (14) | 12 / 2 | 0.97 | 1.43 | 10.1 | 28 | 2.47 | 2.32 |
+| seen | 3 | 1.4 | 60 | 0.15 (9) | 7 / 2 | 0.75 | 1.18 | 10.4 | 28 | 2.18 | 2.42 |
+| seen | 3 | 1.5 | 60 | 0.13 (8) | 7 / 1 | 0.62 | 1.12 | 10.8 | 23 | 1.87 | 2.53 |
+| seen | 2 | 1.2 | 60 | 0.18 (11) | 6 / 5 | 0.97 | 1.45 | 10.2 | 61 | 2.15 | 3.40 |
+| seen | 2 | 1.3 | 60 | 0.22 (13) | 9 / 4 | 0.90 | 1.50 | 10.5 | 46 | 2.08 | 3.35 |
+| seen | 2 | 1.4 | 60 | 0.10 (6) | 4 / 2 | 0.70 | 1.13 | 10.3 | 38 | 1.58 | 3.28 |
+| seen | 2 | 1.5 | 60 | 0.13 (8) | 4 / 4 | 0.62 | 1.12 | 10.8 | 38 | 1.53 | 3.42 |
+| all | 1 | 1.2 | 60 | 0.10 (6) | 2 / 4 | 0.75 | 1.25 | 9.7 | 68 | 1.18 | 4.45 |
+| seen | 1 | 1.4 | 60 | 0.08 (5) | 1 / 4 | 0.58 | 1.13 | 10.3 | 46 | 0.83 | 4.23 |
+| seen | 1 | 1.5 | 60 | 0.05 (3) | 1 / 2 | 0.50 | 0.97 | 10.6 | 51 | 0.78 | 4.32 |
+
+The two nearest, 120 nights (seeds 1 to 40):
+
+| witnesses turn | followersMost | woundRoundsPerFight | nights | nights lost (deaths) | by a follower / other | men | hurts | fired | rifle empty, s | followers came in | sent home or gave up |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| seen | 1 | 1.2 | 120 | 0.11 (13) | 4 / 9 | 0.91 | 1.38 | 10.3 | 97 | 1.48 | 4.53 |
+| seen | 1 | 1.3 | 120 | 0.06 (7) | 1 / 6 | 0.71 | 1.10 | 10.6 | 56 | 0.88 | 4.55 |
+
+**`woundRoundsPerFight` is 1.3** (f0414ba6): the smallest move under 0.10 (0.06 over 120 nights; 1.2 gives 0.11). Two
+rounds more a test park, against the 0.24 gameplay's walk-sized racks took from it (round four's racks held 9, 9, 8).
+
+What it does not meet: **men lost is under one** (0.71 over 120 nights at 1.3), and no setting measured that has nights
+lost at 0.10 or under keeps men at one (the best, all/1 at 1.2: 0.75). Men lost falls with nights lost as the racks grow,
+at every cap. Hurts stay over one a night (1.10). Under today's fight on the same 60 nights the first-timer loses 0.12
+nights, 1.62 men, 2.50 hurts: the second fight is now kinder to the player and to the men than today's.
+
+## The table at f0414ba6
+
+Five bots by two fights by 30 nights (seeds 1 to 10), as step 1's. `--check` passed on all 300. Today's fight's 150
+rows are byte for byte the same as step 1's (9ee47441): nothing in this round moves today's fight.
+
+| fight | bot | park | nights | hurts | men | deaths | fired | dry | lowest (median; at 0) | kills (leap / 2nd round) | wounds | minutes | ended | mate cried | mate came / landed | followers came in (empty / hit) | landed by turned |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| today | finisher | all | 30 | 2.40 | 1.47 | 0.10 | 16.30 | 0.57 | 0; 21 | 9.63 (0.40 / 0.00) | 0.00 | 16.67 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | firstTimer | all | 30 | 2.40 | 1.47 | 0.10 | 16.30 | 0.57 | 0; 21 | 9.63 (0.40 / 0.00) | 0.00 | 16.67 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | holder | all | 30 | 2.40 | 1.47 | 0.10 | 16.30 | 0.57 | 0; 21 | 9.63 (0.40 / 0.00) | 0.00 | 16.67 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | skilled | all | 30 | 0.00 | 0.00 | 0.00 | 7.70 | 0.00 | 4; 1 | 7.37 (0.00 / 0.00) | 0.00 | 13.91 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | slow | all | 30 | 3.20 | 1.43 | 0.13 | 16.73 | 0.60 | 0; 16 | 9.53 (0.50 / 0.00) | 0.00 | 16.57 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| wound | finisher | all | 30 | 6.07 | 4.33 | 0.77 | 20.70 | 0.37 | 0; 30 | 5.57 (0.23 / 5.33) | 6.80 | 21.19 | 30 | 3.30 | 2.60 / 1.67 | 2.17 / 0.00 | 5.33 |
+| wound | firstTimer | all | 30 | 0.90 | 0.47 | 0.07 | 10.23 | 0.10 | 2; 9 | 0.13 (0.10 / 0.03) | 5.47 | 16.70 | 30 | 0.03 | 0.03 / 0.00 | 0.40 / 0.00 | 0.53 |
+| wound | holder | all | 30 | 0.90 | 0.47 | 0.07 | 10.23 | 0.10 | 2; 9 | 0.13 (0.10 / 0.03) | 5.47 | 16.70 | 30 | 0.03 | 0.03 / 0.00 | 0.40 / 0.00 | 0.53 |
+| wound | skilled | all | 30 | 0.00 | 0.00 | 0.00 | 4.10 | 0.00 | 5; 0 | 0.17 (0.00 / 0.17) | 3.83 | 15.47 | 30 | 0.13 | 0.07 / 0.00 | 0.00 / 0.00 | 0.00 |
+| wound | slow | all | 30 | 1.67 | 0.60 | 0.07 | 9.67 | 0.17 | 2; 7 | 0.23 (0.20 / 0.03) | 5.23 | 16.49 | 30 | 0.00 | 0.00 / 0.00 | 0.40 / 0.00 | 0.73 |
+
+At each death:
+
+| fight | bot | deaths | by | pairs with the player (seen turn) | most at once (mean; max) | witnesses turned (seen) |
+|---|---|---|---|---|---|---|
+| today | finisher | 3 | velociraptor 3 | 0 (0), 0 (0), 0 (0) | 0.00; 0 | 0 (0) |
+| today | firstTimer | 3 | velociraptor 3 | 0 (0), 0 (0), 0 (0) | 0.00; 0 | 0 (0) |
+| today | holder | 3 | velociraptor 3 | 0 (0), 0 (0), 0 (0) | 0.00; 0 | 0 (0) |
+| today | skilled | 0 | - | - | 0.00; 0 | 0 (0) |
+| today | slow | 4 | velociraptor 4 | 0 (0), 0 (0), 0 (0), 0 (0) | 0.00; 0 | 0 (0) |
+| wound | finisher | 23 | velociraptor 18, follower 4, dilophosaurus 1 | 0 (0), 0 (0), 0 (0), 1 (1), 0 (0), 1 (1), 0 (0), 1 (1), 0 (0), 1 (1), 0 (0), 0 (0), 0 (0), 1 (1), 0 (0), 1 (1), 0 (0), 0 (0), 1 (1), 0 (0), 0 (0), 0 (0), 1 (1) | 1.40; 2 | 9 (8) |
+| wound | firstTimer | 2 | velociraptor 2 | 0 (0), 0 (0) | 1.33; 2 | 7 (5) |
+| wound | holder | 2 | velociraptor 2 | 0 (0), 0 (0) | 1.33; 2 | 7 (5) |
+| wound | skilled | 0 | - | - | 1.17; 2 | 1 (0) |
+| wound | slow | 2 | follower 1, velociraptor 1 | 1 (1), 1 (1) | 1.20; 2 | 4 (4) |
+
+From step 1 to here, the second fight:
+
+- **First-timer**: nights lost 0.27 to 0.07 (8 to 2; over 120 nights 0.06), men 1.10 to 0.47 (0.71 over 120), hurts 1.60
+  to 0.90 (1.10 over 120), followers came in on the empty rifle 2.97 to 0.40 a night. Both deaths are an unturned raptor,
+  with nobody walking with the player.
+- **Skilled**: hurt 0.40 to 0.00 a night, nights lost 0.07 to 0. What the racks cost the skilled player's tension:
+  under today's fight it is never hurt either, and fires 7.7 rounds against the second fight's 4.1; it never stood at
+  0 rounds in 30 nights here (one night of 30 in step 1). The two rounds more a park reach a player who needs them; the
+  skilled player's night was already not about the racks.
+- **Slow**: 0.17 to 0.07; men 0.63 to 0.60; hurts 1.40 to 1.67.
+- **Finisher**: 0.83 to 0.77, men 4.50 to 4.33, hurts 6.60 to 6.07. The bot that kills what it wounds still loses three
+  nights in four: R162's "a kill is what costs" stands, and the gap between restraint and finishing is wider than before
+  (first-timer 0.07 against finisher 0.77; step 1: 0.27 against 0.83).
+- Most pairs walking with the player at once: 5.17 (max 10) to 1.33 (max 2: a pair that has just turned runs its 3 s
+  before the cap sends the farthest keeping home).
