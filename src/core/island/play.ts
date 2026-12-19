@@ -4,7 +4,7 @@
  */
 import { PLAYER_RULES, ISLAND_STYLE, type IslandPlayer } from '../data/islandPlayers.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
-import { READINGS_07, type IslandReadings } from '../data/island.ts'
+import { ISLAND_READINGS, type IslandReadings } from '../data/island.ts'
 import { islandAct } from './acts.ts'
 import { endMonth } from './month.ts'
 import { planMonth } from './players.ts'
@@ -69,7 +69,7 @@ export const earningOf = (g: IslandGame): number => g.months[g.months.length - 1
  * One player's island on a seed, from the zoo `source` hands over. The optimiser tries every month from the lease to the
  * clock's end and moves on the one that leaves it most money: what it holds at the cut and six months of what it then earns.
  */
-export function playIsland(player: IslandPlayer, seed: number, source: ZooSource, readings: IslandReadings = READINGS_07): IslandGame {
+export function playIsland(player: IslandPlayer, seed: number, source: ZooSource, readings: IslandReadings = ISLAND_READINGS): IslandGame {
   const lobbied = lobbiesOf(player, seed)
   const lease = leaseOf(lobbied)
   if (player !== 'optimiser') return playFrom(player, seed, source(movesAt(player, lease), lobbied), readings)

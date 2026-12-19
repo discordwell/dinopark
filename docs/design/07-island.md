@@ -84,8 +84,10 @@ bridge as built: two more months and $10M once, with the zoo's built line for it
    it, 30 next to it, 10 two off, 3 three off, none beyond (guess). So far land is $4M, the town's neighbours $49M and
    the town $604M. Only a zone touching one of ours can be taken.
 3. **Terrain** sets what a zone's plants feed, its cover (prey the meat-eaters cannot reach) and its view [A, guess;
-   forest's view sim]: grass 80 / 4 / 1.0; forest 48 / 12 / 0.4; scrub 32 / 6 / 0.7; beach 16 / 0 / 0.8; high land
-   24 / 8 / 1.2. A field adds 16, costs $2M, ripens in 2 months, two a zone (guess).
+   forest's view sim]: grass 80 / 4 / 1.0; forest 48 / 12 / 0.4; scrub 32 / 6 / 0.7; beach 16 / 0 / 0.8; high land 24 /
+   8 / 1.2. A field adds 16, costs $2M, ripens in 2 months, two a zone (guess). It feeds from the end of the second
+   month after the one it was planted in, and the sign counts it from the month after that (corrected to the
+   simulation's reading, R158).
 4. **A zone** holds one herd of plant-eaters, one pack of meat-eaters and any number of pens [A, guess]. Its setting
    is locked, tours, roam or hunt (his). The switch shows, for each setting, its price now and what the zone would
    earn a month in it as it stands: its animals, its rating, its free beds. An empty zone reads +$0M on all four.
@@ -93,13 +95,15 @@ bridge as built: two more months and $10M once, with the zoo's built line for it
    raises what the setting needs: the track for tours ($3M), and a resort ($12M) when none stands in the zone or next
    to it [E; prices guess].
 5. **The month's step** (section 6) runs in every zone not locked. In a locked zone animals neither breed nor eat.
-6. **Guests.** Sightseers a month from a zone = view × far-draw × (each kind's draw × its heads, at most 12 of a kind)
-   × the rating's share (rule 10) [A, guess]. Draw a head: gallimimus 1, stegosaurus and triceratops 3, diplodocus 6,
+6. **Guests.** Sightseers a month from a zone = view × far-draw × (each kind's draw × its heads, at most 12 of a kind) ×
+   the rating's share (rule 10) [A, guess]. Draw a head: gallimimus 1, stegosaurus and triceratops 3, diplodocus 6,
    dilophosaurus 3, velociraptor 5, T. rex 25 (guess). Far-draw by zones from the town: 1.2, 1.2, 1.1, 1.0, 0.9, then
-   0.8 (guess). A penned animal draws 0.75 of the same loose [A, sim]. A zone with a resort and 3 or more pens draws
-   1.25 times [06, guess]; its pens are dressed in the zone's land.
-7. **Beds and fees.** A resort sleeps 40, costs $12M and $0.6M a month (guess). Guests sleep in a resort in their zone
-   or next to it. The airstrip lands 150 a month; the runway ($20M) 400 (guess). A guest pays $0.2M for the room, plus
+   0.8 (guess). A penned animal draws 0.75 of the same loose [A, sim], at the far-draw times the zoo's median star share
+   (0.4, 0.7 or 1 for one, two or three stars) in place of the land's view (corrected to the simulation's reading,
+   R158). A zone with a resort and 3 or more pens draws 1.25 times [06, guess]; its pens are dressed in the zone's land.
+7. **Beds and fees.** A resort sleeps 40, costs $12M and $0.6M a month (guess). A zone sends guests only with a resort
+   in it or next to it, and they sleep in any resort on the island: the beds are pooled (corrected to the simulation's
+   reading, R158). The airstrip lands 150 a month; the runway ($20M) 400 (guess). A guest pays $0.2M for the room, plus
    $0.3M on tours, $0.1M on roam, $0.03M at pens; riding adds $0.25M in a roam zone with a stable and 4 or more large
    plant-eaters; pens within 2 zones of the town draw day visitors at $0.3M [A, guess and sim].
 8. **The keep.** Each zone's pack has a keep. It is off until the player sets it with − and + on the sign, which
@@ -107,9 +111,10 @@ bridge as built: two more months and $10M once, with the zoo's built line for it
    pack above its keep is cut to it. Those above go to a hunt zone with room, then to a restaurant (6 a month), then
    are sold at half the egg price (built: `MOVE.sellShare` 0.5). Egg prices stay as listed.
 9. **The letters** ask for guests in beds a month: the island council 30 by 4 months after the landing; the Tourist
-   Board 100 by 12 months after the lease (sim: 95 let the follower meet it on 19 seeds of 20); the investors 200 by
-   20 months after the lease (guess). Hunters in resort beds count. Met when the count reaches the ask; the next
-   letter shows. Short at the date: two more months and $10M once (built: `BRIDGE`, days read as months).
+   Board 100 by 12 months after the lease (sim: 95 let the follower meet it on 19 seeds of 20); the investors 200 by 20
+   months after the lease (guess). Hunters in resort beds count. Met when the count reaches the ask; the next letter
+   shows. Short at the date: two more months and $10M once (built: `BRIDGE`, days read as months), once for each letter
+   and only at that letter's own date (corrected to the simulation's reading, R158).
 10. **The security rating**, 0 to 10 a zone (his). The setting's base (locked 4, tours 2, roam 1, hunt 1), less 2 for
     meat-eaters loose and 1 more over 12, less 2 for a T. rex; plus a station 3 and a second 1, a fence 2, a moat 3, an
     armoury in or touching the zone 1, a guest shelter 1, a guest escape 1, the control room 1 [A, guess]. Guests who
@@ -126,15 +131,18 @@ bridge as built: two more months and $10M once, with the zoo's built line for it
 13. **Hunting.** A hunt zone's hunters shoot its pack down to its keep, at most 6 a month and 2 more for each step of
     the quest (guess). A kill pays gallimimus $0.5M, raptor $4M, dilophosaurus $5M, stegosaurus $8M, triceratops $10M,
     T. rex $60M [A, guess and sim]. In a hunt zone a large animal's card has a tick, "Can be hunted".
-14. **The Ice Age** is asked 3 months into the investors' letter, once a raptor safari of 6 or more has run 3 months
-    or the hunter has had his raptor [A]. Its zone is marked out on high land in 7 parts, at most 3 a month (built:
-    `ICE_AGE.parts`). The click on part N is the cut: N = 3 (built: `ICE_AGE.wait`) plus the median rating of the zones
-    with meat-eaters loose divided by 2.5 and rounded, at most 4 more [A, guess]. Else the cut comes at the last
-    letter's bell, as built.
-15. **Attention** is counted in seconds where no screen shows it [B, D, E]. The sim counts units of about 20 s
-    (guess): an act in a zone is a unit to the zone; an act on an animal (penning, naming, painting, stocking, its
-    keep, its stable) is a unit to that animal; the month's most-looked-at zone gets a unit, and so does the biggest
-    show in it. A crate brings the zoo's count for its animal (sim: read as 0.7 a star of its pen, guess).
+14. **The Ice Age** is asked 3 months into the investors' letter, once a raptor safari of 6 or more has run 3 months or
+    the hunter has had his raptor [A]. Its zone is marked out on high land in 7 parts, at most 3 a month (built:
+    `ICE_AGE.parts`). Marking the zone pays its land's price and is the first part; the zone stays wild, and each later
+    part is a stake, which needs the zone marked (corrected to the simulation's reading, R158). The click on part N is
+    the cut: N = 3 (built: `ICE_AGE.wait`) plus the median rating of the zones with meat-eaters loose divided by 2.5 and
+    rounded, at most 4 more [A, guess]. Else the cut comes at the last letter's bell, as built.
+15. **Attention** is counted in seconds where no screen shows it [B, D, E]. The sim counts units of about 20 s (guess):
+    an act in a zone is a unit to the zone; an act on an animal (penning, naming, painting, stocking, its keep, its
+    stable) is a unit to that animal; the month's most-looked-at zone gets a unit, and so does the biggest show in it. A
+    crate brings the zoo's count for its animal (sim: read as 0.7 a star of its pen, guess). A stake made in the month
+    the Ice Age's zone is marked is a unit to the landing's zone, not the staked one; building an armoury is a unit to a
+    T. rex in a pen, the zone's, else the island's first (corrected to the simulation's reading, R158).
 16. **The repairs.** M is the zones the player built besides the one they wake in, at most 5: the leader's zone first
     (unless the leader lives where the player wakes; then it patrols out), then the most-tended zone of each setting,
     then the rest by the count; never a zone twice [A, B, D]. With fewer than two, the missing parts lie in the
@@ -203,8 +211,10 @@ plus fields, divided by the prey's weight: 1 for a gallimimus, 3 for a stegosaur
 diplodocus), and the **keep**. Cover **S** is the terrain's. The month, by hand (guess, tuned by sim):
 
 - Born: if 2 ≤ P ≤ C, b × P × (1 − P/C), rounded down, where b is gallimimus 0.5, stegosaurus and triceratops 0.35,
-  diplodocus 0.25. Hungry: if P > C, half of (P − C) die, rounded up.
-- Eaten: each raptor eats one small prey a month, a T. rex one large a month, never below S.
+  diplodocus 0.25. Hungry: if P > C, half of (P − C) die, rounded up; with fewer than 2 prey, or nothing the plants
+  feed, every head above C dies (corrected to the simulation's reading, R158).
+- Eaten: each raptor eats one small prey a month, a T. rex half a large one a month (corrected to the simulation's
+  reading, R158), never below S.
 - Fed meat-eaters stay; each two fed raptors have one young (a dilophosaurus 0.3 a head, a T. rex none). Half of the
   unfed die. The young count as grown the next month.
 - Then the keep: a pack above it is cut to it (rule 8).
@@ -214,14 +224,16 @@ Worked, grass with two fields, C = 112, S = 4: P 38, R 6. Born ⌊0.5 × 38 × (
 C/10, a little under the peak, so the herd can come back from a dip: 11 on grass with two fields, 8 on bare grass, 8 on
 forest with two fields, 6 on scrub with two fields (sim).
 
-The three cases, prey/raptors at the start of each month, and a sweep of starts (sim section 2):
+The three cases, prey/raptors at the start of each month, and a sweep of starts (sim section 2). Prey first is on grass
+with two fields (C = 112), raptors first on bare grass (C = 80), as the sim plays them (corrected to the simulation's
+reading, R158):
 
 ```
-  prey first, keep at first red    10/0 14/0 20/0 28/0 38/6 44/9 48/13 48/19 42/11 44/11 46/11 48/11 50/11 56/11 63/11 69/11 73/11
-  raptors first (prey at month 2)  0/6 0/3 10/1 13/1 17/1 22/1 28/1 36/1 44/1 52/1 60/1 66/1 70/1 76/1 76/1 76/1 76/1
-  prey first, pack left alone      10/0 14/0 20/0 28/0 38/6 44/9 48/13 48/19 42/28 27/42 14/43 10/31 8/21 7/7 7/5 7/5 7/5
-                                   (months 0-12, then 15, 18, 21, 24)
-  births a head a month (b): gallimimus 0.5, stegosaurus 0.35, triceratops 0.35, diplodocus 0.25; a raptor eats 1 small a month, a T. rex 1 large
+  prey first, keep at first red               10/0 14/0 20/0 28/0 38/6 44/9 48/13 48/19 42/11 44/11 46/11 48/11 50/11 56/11 63/11 69/11 73/11
+  raptors first, bare grass (prey at month 2) 0/6 0/3 10/1 13/1 17/1 22/1 28/1 36/1 44/1 52/1 60/1 66/1 70/1 76/1 76/1 76/1 76/1
+  prey first, pack left alone                 10/0 14/0 20/0 28/0 38/6 44/9 48/13 48/19 42/28 27/42 14/43 10/31 8/21 7/7 7/5 7/5 7/5
+                                              (months 0-12, then 15, 18, 21, 24)
+  births a head a month (b): gallimimus 0.5, stegosaurus 0.35, triceratops 0.35, diplodocus 0.25; a raptor eats 1 small a month, a T. rex 0.5 large
   The sign's suggested keep held from 12 starts a land (prey 12, C/4, C/2, 0.9C; raptors 2, 6, 12), 36 months:
     grass, keep 8: set at the first red head 7/12; reading on (a dozen prey, or the keep 2 lower, under red) 12/12; left alone, 6 or fewer by month 24 to 36: 12/12
     grass with 2 fields, keep 11: set at the first red head 8/12; reading on (a dozen prey, or the keep 2 lower, under red) 12/12; left alone, 6 or fewer by month 24 to 36: 12/12
@@ -394,8 +406,9 @@ that followed standing at the edge of its lights.
 
 **Guest shelters and escapes** (his: "You can build guest Escapes and shelters. If you have high security you can let
 your guests survive mostly."). The build bar names them "Guest shelter" and "Guest escape". A shelter is lit and shut,
-faces at the windows. An escape is a boat or a jeep stand at the zone's edge, empty at night. Packs feeding on guests
-stay at the resorts, so losing guests never makes the night easier.
+faces at the windows. An escape is a boat or a jeep stand at the zone's edge, empty at night, and stands only in a zone
+on the coast (corrected to the simulation's reading, R158). Packs feeding on guests stay at the resorts, so losing
+guests never makes the night easier.
 
 ## 12. The animals at night
 
