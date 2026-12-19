@@ -86,6 +86,11 @@ export const ticketOf = (r: Refusal, park: FbPark, staking = false): string =>
 
 const speciesName = (s: SpeciesId): string => SPECIES[s].name
 
+/**
+ * A hungry pen no keeper yard on our land can reach: the advisor's click is to move the pen, and his line says so
+ * (stranger R, Marrow: "Put a keeper yard beside its lane" could not be followed; every yard ghost said +0).
+ */
+export const BOWL_MOVE = (name: string): string => `${name} is hungry, and no yard spot reaches it. Click ${name} to move it.`
 /** Where s.11's armoury is made, said after the section. */
 export const ARMOURY_WHERE = 'Click a station to certify it.'
 

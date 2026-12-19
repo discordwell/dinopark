@@ -14,7 +14,7 @@ import { advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { STAR_ROUND, breachesOf, largePens, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
-import { BUTTON, LETTER, LOST_LINE, NEED_LINE, PART_NAME, TOWER_SEES, animalName, ticketOf } from './fbWords.ts'
+import { BOWL_MOVE, BUTTON, LETTER, LOST_LINE, NEED_LINE, PART_NAME, TOWER_SEES, animalName, ticketOf } from './fbWords.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
@@ -112,10 +112,11 @@ export function stakeTile(park: FbPark): StakeTile | null {
  * The palette a round shows: only what the round has brought in (04 5). Animals behind wire (the Act's
  * fences are the licence's), then the buildings the round has opened.
  */
-export function shownPalette(park: FbPark, need: Need): PaletteTile[] {
+export function shownPalette(park: FbPark, need: Need, click: Action | null = null): PaletteTile[] {
   const named = need.kind === 'animal' || need.kind === 'save' || need.kind === 'no-room' ? need.species : null
-  // The building the need asks for: a yard for a hungry pen, the part a section of the Act wants.
-  const wanted = need.kind === 'bowl' ? 'yard' : need.kind === 'section' ? SECTION_PART[need.section] : null
+  // The building the need asks for: a yard for a hungry pen (unless no yard can reach it and the pen is to be
+  // moved: stranger R and Marrow), the part a section of the Act wants.
+  const wanted = need.kind === 'bowl' ? (click?.type === 'move' ? null : 'yard') : need.kind === 'section' ? SECTION_PART[need.section] : null
   return palette(park)
     .filter((e) => e.ready && (e.part.type === 'pen' ? e.part.fence === fenceShown(park, e.part.species) : SHOWN_BUILDINGS.includes(e.part.kind)))
     .map((e) => ({
@@ -305,11 +306,11 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
     bar,
     party: round.partyId,
     letter: { ...LETTER[round.partyId], guests: round.guests, byDay: park.deadline },
-    palette: shownPalette(park, a.need),
+    palette: shownPalette(park, a.need, a.click),
     signs,
     hand: handFrame(park, ui),
     need: a.need,
-    line: NEED_LINE[a.need.kind](a.need, nameOf),
+    line: a.need.kind === 'bowl' && a.click?.type === 'move' ? BOWL_MOVE(nameOf(a.need.pen)) : NEED_LINE[a.need.kind](a.need, nameOf),
     needPen,
     suggested,
     parcelMaxX: maxXOf(park),

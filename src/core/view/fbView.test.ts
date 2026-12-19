@@ -5,7 +5,9 @@ import { act } from '../frontback/actions.ts'
 import { H, KIND, TURNS, W, maxXOf, newFbPark, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
 import { breachesOf, readPark, uncoveredPath } from '../frontback/rules.ts'
-import { LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE, SHUT_TICKET } from './fbWords.ts'
+import { BOWL_MOVE, LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE, SHUT_TICKET } from './fbWords.ts'
+import { playFollower } from '../testing/fbPlay.ts'
+import { advice } from '../frontback/players.ts'
 import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
 import { FB_IDLE, armouryOutOfReachM, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, viewsSpoiled } from './fbView.ts'
@@ -407,5 +409,21 @@ describe("s.9 in the tyrannosaur's letter", () => {
     const park = { ...newFbPark(1), round: SECTIONS.s9.round }
     expect(sectionsOpening(park)).not.toContain('s9')
     expect(sectionsOpening(park)).toContain('s11')
+  })
+})
+
+// Stranger R, Marrow: "Put a keeper yard beside its lane: the gold line shows whom it feeds." with no yard spot that
+// fed it (every ghost +0); the advisor's own click was to move the pen. The line and the palette follow the click.
+describe('a hungry pen no yard can reach', () => {
+  it('is told to move, and the palette does not light the keeper yard', () => {
+    const f = playFollower(9, (x) => x.beat.kind === 'build' && (() => { const a = advice(x.park); return a.need.kind === 'bowl' && a.click?.type === 'move' })())
+    expect(f.beat.kind).toBe('build')
+    const a = advice(f.park)
+    if (a.need.kind !== 'bowl') throw new Error('no hungry pen')
+    const name = f.park.pens.find((p) => p.id === (a.need as { pen: number }).pen)!.name
+    const frame = fbFrame(f.park, FB_IDLE)
+    expect(frame.line).toBe(BOWL_MOVE(name))
+    expect(frame.line).not.toContain('keeper yard')
+    expect(frame.palette.find((t) => t.id === 'building.yard')?.hinted ?? false).toBe(false)
   })
 })
