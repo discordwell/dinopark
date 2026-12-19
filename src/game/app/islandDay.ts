@@ -21,7 +21,8 @@ import { openMove, type MoveHooks } from '../move/moveScreen.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import { firstBuilderScreen, firstScreen } from './continue.ts'
 import { startFbGame, type FbGame } from './fbGame.ts'
-import { openFbSaving, ZOO_KEY } from './fbSaving.ts'
+import { openFbSaving, ZOO_KEY, type FbFound, type FbSaving } from './fbSaving.ts'
+import { fromSixRounds } from './fromSixRounds.ts'
 
 export interface IslandDayStart {
   readonly seed: number
@@ -30,6 +31,8 @@ export interface IslandDayStart {
   readonly save: boolean
   /** Said once when the browser will not keep a save. */
   readonly tellNoSave: () => void
+  /** The island has replaced rounds 4 to 6 (07 step 10's switch, the plain address): a six rounds' save it reads is moved, not copied. */
+  readonly takesTheSixRounds: boolean
 }
 
 
@@ -130,6 +133,23 @@ async function playIslandNight(stage: Stage, island: Island, over: NightOver): P
   app.hooks.ready = true
 }
 
+/**
+ * A run the six rounds saved (fbSaving's own key), when the island day holds none of its own (round twenty-four, step
+ * 3; fromSixRounds.ts): written under the island day's keys, the island at the lease saved beside it, and offered as
+ * the island day's own run. The six rounds' save is taken off only once the island has replaced them (`take`, the plain
+ * address); the test page reads it and leaves it to the six rounds.
+ */
+function fromTheSixRounds(saving: FbSaving, keep: ((island: Island) => void) | null, take: boolean): FbFound | null {
+  const six = openFbSaving(() => {})
+  if (!six.found?.ok) return null
+  const moved = fromSixRounds(six.found.run)
+  if (!moved) return null
+  saving.save(moved.run)
+  if (moved.at === 'lease') keep?.(moved.island)
+  if (take) six.clear()
+  return { ok: true, run: moved.run, savedAt: six.found.savedAt }
+}
+
 /** Where a run on the island stands, for the Continue card: the island by its month, the night, or the morning after. */
 function whereOnIsland(island: Island): string {
   if (island.cut && !island.morning) return MOVE_WORDS.whereNight
@@ -201,7 +221,7 @@ export async function playIslandDay(stage: Stage, start: IslandDayStart): Promis
   const toNight = (island: Island): Promise<void> =>
     playIslandNight(stage, island, { headless: start.headless, saving: nightSaving, keep, toMorning: (morning) => void toSavedIsland(island.seed, morning) })
 
-  const found = saving?.found
+  const found = saving?.found ?? (saving ? fromTheSixRounds(saving, keep, start.takesTheSixRounds) : null)
   let run: FbRun | undefined
   if (found && !found.ok) await firstScreen({ ok: false, reason: 'otherRules' }, Date.now(), () => {})
   else if (found?.ok) {

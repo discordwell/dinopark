@@ -42,6 +42,7 @@ import { decodeIsland, encodeIsland } from '../src/core/island/save.ts'
 import type { Island } from '../src/core/island/state.ts'
 import { ISLAND_KEY, ISLAND_NIGHT_KEY } from '../src/game/app/saving.ts'
 import { islandCutNight } from '../src/game/app/islandNightOf.ts'
+import { islandAtTheLease } from '../src/core/island/fromRounds.ts'
 import { MORNING_CARD } from '../src/game/move/moveWords.ts'
 import { PLAYER_RULES } from '../src/core/data/islandPlayers.ts'
 import { planMonth } from '../src/core/island/players.ts'
@@ -530,6 +531,31 @@ async function afterTheBell(page: Page): Promise<void> {
   const back = await continueTo(() => window.__island !== undefined)
   check(back.includes(MOVE_WORDS.whereMorning(morning.month)) && (await page.evaluate(() => window.__dino === undefined && window.__island!.state().morning !== null)),
     `a reload on the morning offers the morning and opens the island on it: ${JSON.stringify(back)}`)
+  await sixRoundsSave(page)
+}
+
+/**
+ * Round twenty-four (step 3; 07 step 10's last sentence): a save the six rounds made in round 5 (their own key) opens
+ * in the island day at the lease, with the zoo it holds; the test page leaves the six rounds' save where it was.
+ */
+async function sixRoundsSave(page: Page): Promise<void> {
+  const five = playFollower(SEED, (f) => f.park.round === 4 && f.beat.kind === 'build' && f.steps.at(-1)?.kind === 'act')
+  const lease = islandAtTheLease({ seed: SEED, steps: five.steps })
+  if (!lease.ok) return check(false, `the follower's round 5 save opens at the lease (${lease.why})`)
+  const text = encodeFbRun({ seed: SEED, steps: five.steps }, Date.now())
+  await page.evaluate((t) => { window.localStorage.clear(); window.localStorage.setItem('dinopark.builder', t) }, text)
+  await page.reload()
+  await page.waitForFunction(() => document.querySelector('.card.first') !== null, undefined, { timeout: 120_000, polling: 200 })
+  const offered = (await page.locator('.card.first').innerText()).replace(/\s+/g, ' ')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.waitForFunction(() => window.__island !== undefined, undefined, { timeout: 300_000, polling: 200 })
+  const at = await page.evaluate(() => { const i = window.__island!.state(); return { month: i.month, crates: i.crates.map((c) => c.name), cashM: i.cashM } })
+  const kept = await page.evaluate(() => window.localStorage.getItem('dinopark.builder'))
+  const same = at.month === 0 && JSON.stringify(at.crates) === JSON.stringify(lease.island.crates.map((c) => c.name)) && Math.abs(at.cashM - lease.island.cashM) < 1e-6
+  check(offered.includes(MOVE_WORDS.whereIsland(0)) && same && kept === text,
+    `a six rounds' save in round 5 opens on the island at the lease with its zoo (${at.crates.length} crates, $${at.cashM.toFixed(1)}M; offered ${JSON.stringify(offered)}), and the test page leaves that save`)
+  await step(page, 0.5)
+  await shot(page, 'i-from-six-rounds')
 }
 
 await driveBuild(3600, async (page, url) => {

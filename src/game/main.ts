@@ -185,7 +185,8 @@ try {
   } else if (islandDay && params.get('state') === null && params.get('fixture') === null) {
     // The zoo, the move, the island (07 step 10), loaded only with the switch on: nothing of it is on the plain address.
     const { playIslandDay } = await import('./app/islandDay.ts')
-    await playIslandDay(stage, { seed, headless, save: plain, tellNoSave })
+    // The test page's ?day=island copies a six rounds' save and leaves it; the plain address, once switched, moves it.
+    await playIslandDay(stage, { seed, headless, save: plain, tellNoSave, takesTheSixRounds: params.get('day') !== 'island' })
   } else if (params.get('state') !== null || params.get('fixture') !== null) {
     // Dev and proof tools: a hand-built or saved state of the night or the morning after.
     const start = (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))
