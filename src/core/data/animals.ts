@@ -319,8 +319,14 @@ export const WOUND = {
    * `framedSeconds`) and cries, shows R81's warning and comes, whatever the rifle holds. Undo: false (the mate runs).
    */
   mateAvenges: true,
-  /** Whether a kill in the leap (you only defended yourself) is avenged too, as R162 (1) says; see pack-table.md for the measure. */
-  avengesLeap: true,
+  /**
+   * lane/pack's ruling, 2026-12-19 (the coordinator asked it of the numbers): a kill in the leap, where you only defended
+   * yourself, is not avenged; its mate runs as before. Measured (docs/design/round-6/pack-table.md, R162's table): avenged,
+   * the leap brought the mate on the first-timer 0.27 times a night and on the slow player 0.47, all of it on players who
+   * chose no kill, for 0.07 and 0.16 more hurts a night; not avenged, the mate comes only after a kill you chose (a second
+   * round), so what a kill costs reads as yours. Undo: true (R162 (1) as written).
+   */
+  avengesLeap: false,
   /**
    * R162 (2), 2026-12-19: a follower has teeth only where it was seen or heard: it may rise only if it stood in your frame
    * (R139's `inFrame`) within `seenMetres`, or its pair made a sound (ran, began to follow, cried), in the last `seenSeconds`;
