@@ -155,6 +155,28 @@ const near = async (page: Page, name: string, corner: number, side: number): Pro
   }
   await step(page, 0.6)
 }
+/** Pans the view by its keys until `cell`'s middle is inside `box` (each key tried, kept while it brings the cell nearer). */
+async function panTo(page: Page, cell: number, box: (at: { x: number; y: number } | null) => boolean): Promise<boolean> {
+  const w = page.viewportSize()?.width ?? 960, h = page.viewportSize()?.height ?? 700
+  const where = (): Promise<{ x: number; y: number } | null> => page.evaluate((c) => window.__fb!.screenAt(c), cell)
+  const gap = (at: { x: number; y: number } | null): number => (at ? Math.hypot(at.x - w / 2, at.y - h / 2) : Infinity)
+  for (let i = 0; i < 80; i++) {
+    const at = await where()
+    if (box(at)) return true
+    const axis = at && Math.abs(at.x - w / 2) > Math.abs(at.y - h / 2) ? ['KeyA', 'KeyD'] : ['KeyW', 'KeyS']
+    let moved = false
+    for (const key of axis) {
+      await page.keyboard.down(key)
+      await step(page, 0.5)
+      await page.keyboard.up(key)
+      await step(page, 0)
+      if (gap(await where()) < gap(at)) { moved = true; break }
+    }
+    if (!moved) return false
+  }
+  return box(await where())
+}
+
 let last: { corner: number; side: number } | null = null
 let renamed = false
 let underwhelmed = false
@@ -644,8 +666,19 @@ await driveBuild(3600, async (page, url) => {
             let seen: { guests: number; shuts: string | null } | null = null
             let want: { guests: number; shuts: string | null } | null = null
             // Only the spots on screen clear of the panels are tried (the seed with no number had none in the first 40).
-            const ats = await page.evaluate((cells) => cells.map((x) => window.__fb!.screenAt(x)), shutting.map((s) => cellOf(xOf(s.c) + 1, yOf(s.c) + 1)))
-            const inView = shutting.map((s, i) => ({ ...s, at: ats[i] })).filter((s) => s.at && s.at.x >= 260 && s.at.y >= 80 && s.at.x <= (page.viewportSize()?.width ?? 960) - 260 && s.at.y <= (page.viewportSize()?.height ?? 700) - 90)
+            const box = (at: { x: number; y: number } | null): boolean => at !== null && at.x >= 260 && at.y >= 80 && at.x <= (page.viewportSize()?.width ?? 960) - 260 && at.y <= (page.viewportSize()?.height ?? 700) - 90
+            const middles = shutting.map((s) => cellOf(xOf(s.c) + 1, yOf(s.c) + 1))
+            let ats = await page.evaluate((cells) => cells.map((x) => window.__fb!.screenAt(x)), middles)
+            // Round twenty-one: none in view (the default seed's 63 spots), the view is panned by its keys to the nearest.
+            if (!ats.some(box)) {
+              const w = page.viewportSize()?.width ?? 960, h = page.viewportSize()?.height ?? 700
+              const gap = (at: { x: number; y: number } | null): number => (at ? Math.hypot(at.x - w / 2, at.y - h / 2) : Infinity)
+              const target = middles[ats.reduce((best, at, i) => (gap(at) < gap(ats[best] ?? null) ? i : best), 0)]!
+              log(`  r${round}: none of the ${shutting.length} spots that would shut the park is in view; panning to the nearest`)
+              await panTo(page, target, box)
+              ats = await page.evaluate((cells) => cells.map((x) => window.__fb!.screenAt(x)), middles)
+            }
+            const inView = shutting.map((s, i) => ({ ...s, at: ats[i] })).filter((s) => box(s.at ?? null))
             for (const s of inView.slice(0, 40)) {
               const at = s.at!
               for (let i = 0; i < 4 && (await page.evaluate(() => window.__fb!.hand().turn)) !== s.t; i++) { await page.keyboard.press('r'); await step(page, 0) }
