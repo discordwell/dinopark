@@ -527,6 +527,12 @@ function printShop(night: boolean) {
           float colour=dp.interior?0.:(kind==15||kind==11?smoothstep(.59,.91,distanceToEye):1.);
           if(kind==15) light+=mix(.41,.20,colour);
           if(kind==9) light+=2.06;
+          // Galvanised faces hold a sky reflection across the fog bank.
+          // The ordinary radial cut still takes the last three metres.
+          if(kind==${tile.armour}) {
+            light+=.48+.14*n.y+.06*abs(n.z);
+            fog*=.24+.76*smoothstep(dp.fog.far-3.,dp.fog.far,distanceToEye);
+          }
           if(kind==11) light+=.81;
           if(kind==${tile.security}||kind==${tile.shutter}) light+=.22;
           if(kind==${tile.security} && printUV.x<0. && printUV.y>.41) light+=.7;
@@ -611,6 +617,10 @@ function printShop(night: boolean) {
           // Backlit indicators. Keep the gaps dark under a torch and
           // lift the filament through the first bank of fog.
           if(kind==${tile.lens}) surface=base*(1.+.95*fog);
+          if(kind==${tile.interlock}) {
+            surface=base;
+            fog*=.15+.85*smoothstep(dp.fog.far-3.,dp.fog.far,distanceToEye);
+          }
           if(kind==${tile.counterSign}) surface=base*(1.+2.1*fog);
           if(kind==${tile.security} && printUV.x<0. && printUV.y>.41)
             surface=mix(surface,vec3(1.,.73,.36)*(1.+2.1*fog),smoothstep(7.,18.,distanceToEye));
