@@ -53,7 +53,7 @@ export function morningAfter(park: FbPark, night: NightReport): FbPark {
   // Each is named at the building they waited in, or the room the player sat in when they were with the player.
   const room = occupiedRoom(park).id
   const at = (b: number): number => (park.buildings.some((x) => x.id === b) ? b : room)
-  draft.fallen = [...park.fallen, ...night.fallen.map((f) => ({ name: f.name, building: at(f.building) }))]
+  draft.fallen = [...park.fallen, ...night.fallen.map((f) => ({ name: f.name, building: at(f.building), ...(f.cut ? { cut: true as const } : {}) }))]
   return draft
 }
 
