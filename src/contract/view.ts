@@ -426,6 +426,14 @@ export interface FirstPersonView {
    */
   readonly coats?: { readonly [key: string]: string }
   /**
+   * Lane/actors round sixteen (the second fight behind `&fight=wound`, lane/pack's Actor.turned; the owner: "The problem with
+   * smart enemies is that if the player doesn't see it it doesn't matter."): each pack hunter whose pair has turned from you,
+   * by entity key: what it does (`phase`: runs, keeps its distance and follows, cries over its dead mate, rises, comes in)
+   * and for how many `seconds`, whether it is the `hurt` one, and for one crying or coming for its dead mate that body's key
+   * (`mourns`). Absent: none turned (today's fight).
+   */
+  readonly turned?: { readonly [key: string]: TurnedView }
+  /**
    * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."): you are hurt, and the
    * next hit that lands brings a man's scene or ends the night; `seconds` since the hit that hurt you. The HUD rims the
    * frame in blood (hurt.ts). Absent: well.
@@ -887,3 +895,11 @@ export type ScreenView =
   | { readonly screen: 'firstPerson'; readonly view: FirstPersonView }
   | { readonly screen: 'console'; readonly view: ConsoleView }
   | { readonly screen: 'card'; readonly view: CardView }
+
+/** Lane/actors round sixteen: one turned pack hunter as the screen draws it (FirstPersonView.turned). */
+export interface TurnedView {
+  readonly phase: 'run' | 'keep' | 'cry' | 'rise' | 'in'
+  readonly seconds: number
+  readonly hurt: boolean
+  readonly mourns?: string
+}
