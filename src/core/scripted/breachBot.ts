@@ -541,6 +541,11 @@ export function nextBreachStep(
   // last tick's memory was empty then, so it took the end it faced, the one it had just come down at,
   // and came straight back up: twist-aware seed 15 went down and up at one hatch for 200 minutes).
   if (b.player.underground !== null) return out(underground(level, b, downAt, goal, p))
+  // Round sixteen (R139 as the owner's: the big one lands nothing it has not been seen a second for): it lost you at a
+  // station's door and waits there to see you come out; stepping out at once and back in on its charge, a night went on
+  // for ever (scripted.test R27, the thrill-seeker's seed 13 first-timer, dry in station 310). Inside, it waits until
+  // the big one has gone.
+  if (b.player.inside !== null && b.player.inside !== level.strongpoint && level.bigOne !== undefined && b.headline.phase === 'called' && distance(b.headline.at, b.player.at) <= BOT.bigOneWaitMetres) return out(IDLE_INPUT)
 
   if (reacting) {
     // The headline's strike (r91): a flare buys 20 seconds (R17); run for a station or a tunnel.

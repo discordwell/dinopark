@@ -251,12 +251,6 @@ export const PLAYER = {
    */
   relayReachMetres: 4,
   sprintRecoverPerSecond: 1,
-  /**
-   * Round sixteen, Addendum 21 (f): a run spent to empty starts again once this much sprint time has come back, Shift
-   * held or not (6 s of run, then 3 s of walk and 3 s of run in turn). Mine, reversible: undo by deleting it and
-   * recovering only with Shift let go (player.ts stride).
-   */
-  sprintResumeSeconds: 3,
   /** [contract J] Looking up or down stops short of straight up or down. */
   pitchLimit: 1.4,
   /** [contract J] World metres between footstep sounds. */
