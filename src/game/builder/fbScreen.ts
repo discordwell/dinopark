@@ -11,7 +11,7 @@
 import { Group, type Object3D } from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, GuestView } from '../../contract/view.ts'
-import { gateSign, handPreview, type Placement, type Stars } from '../../assets/looks/brochure/index.ts'
+import { coatInk, gateSign, handPreview, type Coat, type Placement, type Stars } from '../../assets/looks/brochure/index.ts'
 import { mammothIcon } from '../../assets/looks/brochure/ui/mammoth.ts'
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { salePieces } from '../../assets/looks/brochure/parcels.ts'
@@ -21,8 +21,8 @@ import { parkOpen } from '../../core/frontback/morning.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { glyph, icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { dater, guestsMark, seal, stationery } from '../../assets/looks/brochure/ui/letters.ts'
-import { cream, path, svg } from '../../assets/looks/brochure/ui/print.ts'
-import { COAT_COLOUR, FB_VIEW, TOWER_MARK_COLOUR } from '../../core/data/fbLook.ts'
+import { cream } from '../../assets/looks/brochure/ui/print.ts'
+import { FB_VIEW, TOWER_MARK_COLOUR } from '../../core/data/fbLook.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
 import type { Answer, NearMiss, Siren } from '../../core/frontback/day.ts'
@@ -42,7 +42,6 @@ import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
 import { createTopDownScene, type CellMark } from './topDownScene.ts'
-import type { CoatShown } from './coats.ts'
 
 const M = CELL_WORLD_METRES
 
@@ -184,11 +183,10 @@ const CSS = `
 .fb-letter .says.wrap{width:300px;white-space:normal;font-size:16px;line-height:1.1;top:70px}
 .fb-letter .note{left:27px;top:98px;font:600 13px Arial,sans-serif;color:#45616a;background:${cream};padding-right:4px}
 /* A note longer than the room left of the date (the investors' towers) is printed on the letter itself, under its
-   number: the sheet is taller (round twenty: the slip under the card read as a sticker beside its button). */
+   number: the sheet is taller (round twenty: the slip under the card read as a sticker beside its button). Round
+   twenty-one: art's tall sheet, the whole card; the note under its rule, as brochure.md places it. */
 .fb-letter.tall{height:${FB_VIEW.tallLetterPixels}px}
-.fb-letter.tall>svg.top{height:144px;bottom:auto}
-.fb-letter.tall>svg.foot{top:144px;bottom:0;height:auto}
-.fb-letter .note.long{top:156px;width:300px;white-space:normal;line-height:1.3;font-size:13px;color:#123849;background:none}
+.fb-letter .note.long{left:27px;top:174px;width:300px;white-space:normal;font:700 13px/16px Arial,sans-serif;color:#123849;background:none;padding:0}
 .fb-letter .note.why{display:flex;align-items:center;gap:4px;top:95px;font-size:12px;color:#b3261e}
 .fb-letter .note.why svg{width:24px;height:18px;flex:none}
 .fb-letter .guests{left:27px;top:114px;display:flex;align-items:center;gap:7px;font-weight:800;font-size:30px;font-variant-numeric:tabular-nums}
@@ -262,6 +260,8 @@ const CSS = `
 .fb-days{position:absolute;min-width:1.3em;height:1.3em;padding:0 .2em;border:2px solid #123849;border-radius:1em;background:#ffb928;color:#123849;font:900 12px Arial,sans-serif;line-height:1.3em;text-align:center;pointer-events:none;transform:translate(-30%,-45%);font-variant-numeric:tabular-nums}
 .fb-days[hidden]{display:none}
 /* Round twenty-one: a spot that opens a tower, off screen: the tower's mark at the window's edge, its point towards it. */
+.fb-brush{position:absolute;pointer-events:none;filter:drop-shadow(1px 2px 0 #03263355)}
+.fb-brush svg{display:block;overflow:visible}
 .fb-tower-edge{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;pointer-events:none;filter:drop-shadow(1px 2px 0 #03263355)}
 .fb-tower-edge[hidden]{display:none}
 .fb-tower-edge svg{display:block;width:100%;height:100%;overflow:visible}
@@ -288,6 +288,13 @@ const LACK_SVG: Readonly<Record<'path' | 'bowl' | 'eye', string>> = {
 }
 
 /** The broken board's hammer, for the pen's card (art/morning2's board carries the same on the plan). */
+/** Round twenty-one: a coat's name as core keeps it is one of art's six tins (brochure.md, "Coats and letters"). */
+const isCoat = (name: string): name is Coat => Object.hasOwn(coatInk, name)
+/** The brush that paints a coat: a wooden handle, a tin ferrule, bristles wet with the coat's ink, tip at the bottom middle. */
+const brushSvg = (ink: string): string => {
+  const h = FB_VIEW.brushPixels
+  return `<svg viewBox="0 0 18 44" width="${(h * 18 / 44).toFixed(0)}" height="${h}" aria-hidden="true"><rect x="6" y="1" width="6" height="22" rx="3" fill="#a55635" stroke="#123849" stroke-width="1.8"/><rect x="4.5" y="22" width="9" height="7" fill="#d9dcd2" stroke="#123849" stroke-width="1.8"/><path d="M4.5 29h9l1.5 8c0 4-4 6-6 6s-6-2-6-6z" fill="${ink}" stroke="#123849" stroke-width="1.8" stroke-linejoin="round"/></svg>`
+}
 const HAMMER_SVG = `<svg class="broken" viewBox="0 0 30 30"><circle cx="15" cy="15" r="14" fill="#ffb928" stroke="#123849" stroke-width="2"/><path d="M9 22l9-9" stroke="#123849" stroke-width="3.5" stroke-linecap="round"/><path d="M14 8l6-2 5 5-2 6z" fill="#123849"/></svg>`
 /** The black loop of the wreath's ribbon (art/morning2's half-mast cloth), for the lost's sign and card. */
 const RIBBON_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M9 12l-5 9M15 12l5 9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>`
@@ -349,16 +356,6 @@ function heldName(park: FbPark, held: Held): string {
 }
 
 
-/**
- * Round twenty: a letter whose note is printed on it (the investors' towers) on a taller sheet: art's stationery cut
- * above its fold, and a plain foot that carries the paper and the fold down. A stand-in until art draws a tall sheet
- * (asks/art.md, 2026-12-19).
- */
-const tallSheet = (party: Parameters<typeof stationery>[0]): string => {
-  const h = FB_VIEW.tallLetterPixels - 144
-  return stationery(party).replace('<svg ', '<svg preserveAspectRatio="xMidYMin slice" class="top" ') +
-    svg(352, h, path('#e3bc78', `M0 0H352V${h}H0Z`) + path(cream, `M0 0H352V${h - 22}L334 ${h - 4}H0Z`) + path('#f6dda7', `M334 ${h - 4}V${h - 22}H352Z`), 'foot')
-}
 export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: HTMLElement }, on: FbHandlers): FbScreen {
   const { overlay } = host
   const unmount = mountOverlay(overlay)
@@ -761,7 +758,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const note = p.kind === 'letter' ? LETTER_NOTE[party] ?? null : null
     const long = note !== null && note.length > FB_VIEW.letterNoteChars
     letter.el.classList.toggle('tall', long)
-    letter.set(`${long ? tallSheet(party) : stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>${note ? `<div class="note${long ? ' long' : ''}">${esc(note)}</div>` : ''}${missing}` +
+    letter.set(`${stationery(party, long ? 'tall' : false)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>${note ? `<div class="note${long ? ' long' : ''}">${esc(note)}</div>` : ''}${missing}` +
       `<div class="guests">${guestsMark}${guests}</div>${day}${stamp}` +
       // With the Act's sections the button goes under them, where the reading ends (round thirteen's r3-letter: it sat on s.4).
       (act ? `<div class="secs">${act}${go}</div>` : go))
@@ -917,7 +914,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const towerRow = tc.sees || tc.offer
       ? `<div class="row tower">${tc.sees ? `<span class="sees">${esc(tc.sees)}</span>` : ''}${tc.offer ? `<button class="${towerWanted ? 'wanted' : ''}" data-action="tower" data-id="${pen.id}" ${tc.offer.affordable ? '' : 'disabled'}>${esc(tc.offer.label)} ${money(tc.offer.priceM)}</button>` : ''}</div>`
       : ''
-    const coats = `<div class="row coats">${FB_PLAYERS.coats.filter((c) => COAT_COLOUR[c]).map((c) => `<button class="coat${pen.coat === c ? ' on' : ''}" data-action="paint" data-id="${pen.id}" data-coat="${c}" style="background:${COAT_COLOUR[c]}" aria-label="${c}" ${pen.coat === c ? 'disabled' : ''}></button>`).join('')}</div>`
+    const coats = `<div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${pen.coat === c ? ' on' : ''}" data-action="paint" data-id="${pen.id}" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${pen.coat === c ? 'disabled' : ''}></button>`).join('')}</div>`
     const sure = `${pen.id}:${moveSure === pen.id}:${sellSure === pen.id}:${row?.days}:${row?.priceM}:${m.park.cashM}:${m.frame.need.kind}:${towerRow}:${pen.coat}`
     const sell = `<div class="row"><button data-action="sell" data-id="${pen.id}" class="${sellSure === pen.id ? 'sure' : ''}" style="margin-left:auto">${esc(sellSure === pen.id ? BUTTON.sellSure : BUTTON.sell)} +${money(FB_SPECIES[pen.species].priceM * MOVE.sellShare)}</button></div>`
     if (!focused || newlyNamed || card.el.dataset.sure !== sure) {
@@ -1145,18 +1142,53 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   /** Seconds the screen has been drawn for: `draw` is given each frame's step, not the time. */
   let clock = 0
   /** R150: each pen's coat as last seen, and when the brush started on it (the clock), for the paint to take a moment. */
-  const coatSeen = new Map<number, { coat: string | undefined; over: string | null; from: number }>()
-  const coatsShown = (park: FbPark): Map<string, CoatShown> => {
-    const out = new Map<string, CoatShown>()
+  const coatSeen = new Map<number, { coat: Coat | null; over: Coat | null; from: number }>()
+  /** Round twenty-one: the brushes at work, by pen, drawn on the page over the animal (drawBrushes). */
+  const brushes = new Map<number, HTMLElement>()
+  /** The coat each animal wears, by its entity key: the old one until the brush is halfway, then the new. */
+  const coatsShown = (park: FbPark): Map<string, Coat> => {
+    const out = new Map<string, Coat>()
     for (const p of park.pens) {
+      const coat = p.coat !== undefined && isCoat(p.coat) ? p.coat : null
       const was = coatSeen.get(p.id)
-      if (!was) coatSeen.set(p.id, { coat: p.coat, over: null, from: -Infinity })
-      else if (was.coat !== p.coat) coatSeen.set(p.id, { coat: p.coat, over: was.coat ? COAT_COLOUR[was.coat] ?? null : null, from: clock })
+      if (!was) coatSeen.set(p.id, { coat, over: null, from: -Infinity })
+      else if (was.coat !== coat) coatSeen.set(p.id, { coat, over: was.coat, from: clock })
       const now = coatSeen.get(p.id)!
-      const colour = p.coat ? COAT_COLOUR[p.coat] : undefined
-      if (colour) out.set(`pen:${p.id}:animal`, { colour, over: now.over, done: Math.min(1, (clock - now.from) / FB_VIEW.paintSeconds) })
+      const worn = (clock - now.from) / FB_VIEW.paintSeconds < 0.5 ? now.over : now.coat
+      if (worn) out.set(`pen:${p.id}:animal`, worn)
     }
     return out
+  }
+  /**
+   * Round twenty-one: a brush in the new coat's ink sweeps across each animal being painted, sized on the page so it
+   * is seen at the day's ordinary zoom; the coat goes on halfway (coatsShown).
+   */
+  const drawBrushes = (entities: readonly EntityView[]): void => {
+    for (const [id, seen] of coatSeen) {
+      const t = (clock - seen.from) / FB_VIEW.paintSeconds
+      const coat = t >= 0 && t < 1 ? seen.coat : null
+      const animal = coat ? entities.find((e) => e.key === `pen:${id}:animal`) : undefined
+      const at = animal ? scene.toScreen(animal.at.x, animal.at.z, animal.at.y) : null
+      let el = brushes.get(id)
+      if (!at || !coat) {
+        el?.remove()
+        brushes.delete(id)
+        continue
+      }
+      if (!el) {
+        el = Object.assign(document.createElement('div'), { className: 'fb-brush' })
+        el.innerHTML = brushSvg(coatInk[coat])
+        onLand.append(el)
+        brushes.set(id, el)
+      }
+      const h = FB_VIEW.brushPixels, sweep = FB_VIEW.brushSweepPixels
+      // Two strokes, left to right and back, the bristles at the animal's middle.
+      const x = at.x + sweep * Math.cos(Math.PI * 2 * t + Math.PI)
+      el.style.left = `${(x - h * 0.2).toFixed(0)}px`
+      el.style.top = `${(at.y - h).toFixed(0)}px`
+      el.style.transform = `rotate(${(18 * Math.sin(Math.PI * 2 * t)).toFixed(0)}deg)`
+      el.style.transformOrigin = `${(h * 0.2).toFixed(0)}px ${h}px`
+    }
   }
   let lineShown = ''
   let phaseShown = ''
@@ -1449,6 +1481,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       drawNames(m, drawn)
       drawLost(m)
       drawSale(m)
+      drawBrushes(drawn)
       scene.frame(seconds, {
         entities: drawn,
         coats: coatsShown(m.park),
