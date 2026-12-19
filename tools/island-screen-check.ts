@@ -297,14 +297,16 @@ async function noFallThrough(page: Page, m: Mirror): Promise<void> {
   await glided(page)
   const buttons = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.il .build button[data-piece]')].map((e) => {
     const r = e.getBoundingClientRect()
-    return { what: e.dataset.piece!, x: r.left + r.width / 2, y: r.top + r.height / 2 }
+    return { what: e.dataset.piece!, x: r.left + r.width * 0.8, y: r.top + r.height / 2 }
   }))
   const fence = buttons.findIndex((b) => b.what === 'fence')
-  const last = buttons[buttons.length - 1]
-  if (fence < 0 || !last || buttons.length - 1 === fence || !m.view().zones[zone]!.open!.build.find((p) => p.what === 'fence')?.offer.ok) {
+  // The pointer rests on the fence's right part: when the fence's button goes, its right-hand neighbour slides under it
+  // (the bar left-aligned or centred alike), a button that acts.
+  const rest = buttons[fence]
+  if (fence < 0 || !rest || buttons.length - 1 === fence || !m.view().zones[zone]!.open!.build.find((p) => p.what === 'fence')?.offer.ok) {
     return console.log(`  the bar moved under a still pointer: no fence to build on the landing (${buttons.map((b) => b.what).join(', ')}); not checked`)
   }
-  await page.mouse.move(last.x, last.y)
+  await page.mouse.move(rest.x, rest.y)
   const took = await page.evaluate((z) => window.__island!.act({ do: 'build', zone: z, what: 'fence' }), zone)
   if (!took) return fail('The screen refused a fence on the landing that the rules offered (islandScreen.ts act).')
   m.click({ do: 'build', zone, what: 'fence' })
@@ -312,18 +314,21 @@ async function noFallThrough(page: Page, m: Mirror): Promise<void> {
   const under = await page.evaluate((q) => {
     const t = document.elementFromPoint(q.x, q.y)
     return t?.closest<HTMLElement>('button')?.dataset.piece ?? t?.closest('[data-zone]')?.getAttribute('data-zone') ?? 'sea'
-  }, last)
-  if (under === last.what) return console.log(`  the bar moved under a still pointer, but "${last.what}" is still under it; not checked`)
+  }, rest)
+  if (!buttons.some((b) => b.what === under) || under === rest.what) {
+    return fail(`The bar moved under a still pointer but "${under}" came under it where "${rest.what}" was, not another build button: the check no longer sets up a press that would act (island-screen-check.ts noFallThrough).`)
+  }
+  const before = await page.evaluate(() => JSON.stringify(window.__island!.view()))
   const cash = await page.evaluate(() => window.__island!.view().cashM)
   await page.mouse.down()
   await page.mouse.up()
   await glided(page)
-  const after = await page.evaluate(() => ({ sel: window.__island!.selected(), cash: window.__island!.view().cashM }))
+  const after = await page.evaluate(() => ({ sel: window.__island!.selected(), cash: window.__island!.view().cashM, view: JSON.stringify(window.__island!.view()) }))
   const tip = await tipNow(page)
-  if (after.sel !== zone || after.cash !== cash || /again/i.test(tip)) {
-    fail(`The build bar moved under a still pointer (the fence built; ${under === last.what ? 'the same piece' : `"${under}"`} now where "${last.what}" was) and a press there acted: selected ${after.sel}, tip "${tip}", cash ${islandMoney(cash)} to ${islandMoney(after.cash)}. A press counts only on what lay under the pointer when it last moved (islandScreen.ts onDown).`)
+  if (after.sel !== zone || after.cash !== cash || after.view !== before || /again/i.test(tip)) {
+    fail(`The build bar moved under a still pointer (the fence built; ${under === rest.what ? 'the same piece' : `"${under}"`} now where "${rest.what}" was) and a press there acted: selected ${after.sel}, tip "${tip}", cash ${islandMoney(cash)} to ${islandMoney(after.cash)}. A press counts only on what lay under the pointer when it last moved (islandScreen.ts onDown).`)
   }
-  console.log(`  the bar moved under a still pointer ("${under}" where "${last.what}" was): a press did nothing`)
+  console.log(`  the bar moved under a still pointer ("${under}" where "${rest.what}" was): a press did nothing`)
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
   await glided(page)

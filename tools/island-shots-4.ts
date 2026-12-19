@@ -281,6 +281,23 @@ await driveBuild(60 * 20, async (page, url) => {
       await away()
       await shot('2-rex-lit', rex.who)
     }
+    // A meet, a bridge and a miss as moments on the letter: loaded the month before, the screen ends the month itself.
+    for (const [how, want] of [['bridged', (v: IslandView) => v.bar.kind === 'letter' && v.bar.letter.bridged]] as const) {
+      let found: { at: Island; before: Island; who: string } | null = null
+      for (let s = 1; s <= 6 && !found; s++) for (const p of ISLAND_PLAYERS) {
+        const r = islandBefore(p, s, want)
+        if (r) { found = { ...r, who: `${p} seed ${s} month ${r.at.month + 1}` }; break }
+      }
+      if (!found) continue
+      await load(found.before)
+      await page.keyboard.press('Escape')
+      await settle()
+      await away()
+      await month()
+      await page.waitForTimeout(200)
+      await writeFile(join(out, `5-${how}-moment.jpg`), await page.screenshot({ type: 'jpeg', quality: 86 }))
+      console.log(`5-${how}-moment (${found.who}): [${await page.evaluate(() => document.querySelector('.il .letter')?.textContent?.trim() ?? '')}] drops [${await page.evaluate(() => [...document.querySelectorAll('.il .drop')].map((d) => d.textContent).join(' '))}]`)
+    }
     // The restaurant arriving: the month after a pack was cut to its keep, lit on the bar with its line, then built and paying.
     // Loaded the month before, so the screen ends the month that lights it and the assistant says its line then.
     const lit = (v: IslandView) => v.zones.some((z) => (z.open?.build ?? []).some((p) => p.what === 'restaurant' && p.lit))
