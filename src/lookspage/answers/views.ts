@@ -19,3 +19,6 @@ export const fractions = {
 export function filename(study: typeof studies[number], distance: number) {
   return [study.beast, study.clip, study.rear ? 'rear' : 'side', distance].join('-')
 }
+
+export const models = ['velociraptor', 'triceratops', 'apex'] as const
+export type Model = typeof models[number]

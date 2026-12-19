@@ -1,7 +1,7 @@
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
 import { mkdir, writeFile } from 'node:fs/promises'
-import { filename, studies } from './views.ts'
+import { filename, studies, models } from './views.ts'
 
 const [pass, ...filter] = process.argv.slice(2)
 if (pass !== 'first' && pass !== 'final' && pass !== 'test') throw Error('Use first, final or test, then optional filters')
@@ -27,6 +27,11 @@ try {
         await save(name, await page.evaluate(([i, d]) => window.answersStrip(i, d), [i, d] as const))
     }
   }
+  if (!filter.length || filter.includes('coats')) {
+    for (const model of models) await save('coats-' + model, await page.evaluate(b => window.answersCoats(b), model))
+  }
+  if (!filter.length || filter.includes('letters'))
+    await save('letters', await page.evaluate(() => window.answersLetters()))
 } finally {
   await browser.close()
   await server.close()

@@ -90,9 +90,9 @@ export const guestsMark = svg(
     path(navy, 'M9 34V28Q9 18 20 18T31 28V34Z', 2, cream),
 )
 
-export function stationery(party: Party, strip = false) {
+export function stationery(party: Party, strip: boolean | 'tall' = false) {
   const color = stock[party]
-  if (strip)
+  if (strip === true)
     return svg(
       586,
       52,
@@ -101,17 +101,20 @@ export function stationery(party: Party, strip = false) {
         path('#ebd4a1', 'M6 49H586V52H6Z') +
         line('#d4b782', 1, 'M344 10V42M508 10V42'),
     )
+  const tall = strip === 'tall'
+  const height = tall ? 232 : 174
   const teeth = Array.from({ length: 14 }, (_, i) => 'M' + (82 + i * 16) + ' 51h8').join('')
   return svg(
     352,
-    174,
-    path('#e3bc78', 'M0 4H352V174H0Z') +
-      path(cream, 'M0 0H352V152L334 170H0Z') +
-      path('#f6dda7', 'M334 170V152H352Z') +
+    height,
+    path('#e3bc78', `M0 4H352V${height}H0Z`) +
+      path(cream, `M0 0H352V${height - 22}L334 ${height - 4}H0Z`) +
+      path('#f6dda7', `M334 ${height - 4}V${height - 22}H352Z`) +
       path(color, 'M0 0H352V5H0ZM30 5H58V69L44 61 30 69Z') +
       line(color, 1.5, teeth) +
       line('#d3af72', 1, 'M23 105H239M23 108H198') +
-      path(color, 'M328 13H343V28ZM9 145V160H24Z'),
+      (tall ? line('#d3af72', 1, 'M23 160H329') : '') +
+      path(color, `M328 13H343V28ZM9 ${height - 29}V${height - 14}H24Z`),
   )
 }
 

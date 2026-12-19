@@ -95,3 +95,14 @@ declare global {
   interface Window { answersStrip: typeof strip }
 }
 window.answersStrip = strip
+
+import { sampleCoats, sampleLetters } from './samples.ts'
+import type { Model } from './views.ts'
+declare global {
+  interface Window {
+    answersCoats: (beast: Model) => string
+    answersLetters: typeof sampleLetters
+  }
+}
+window.answersCoats = beast => sampleCoats(renderer, print, beast)
+window.answersLetters = sampleLetters
