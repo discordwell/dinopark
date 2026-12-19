@@ -362,7 +362,7 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   }
   let opened = 0
   for (let i = 0; i < 30; i++) {
-    const crate = await page.$('.il .crates button')
+    const crate = await page.$('.il .crates button:not(.gone)')
     if (!crate) break
     await crate.click()
     await clickZone(at.landing)
