@@ -1,5 +1,6 @@
 import type { AssetInstance } from '../../../contract/assets.ts'
 import type { Vec3 } from '../../../contract/view.ts'
+import { GUARD_SCENE } from '../../../core/data/look.ts'
 import { clamp } from './motion.ts'
 import { apex, riseSeconds, saveBeats, stageAt, windUp, type Key } from './save.ts'
 
@@ -33,7 +34,7 @@ const horn: Key[] = [
   [-windUp, 0, 7.92, 0], [0, 0, 5.54, 0], [0.21, 0.17, 5.69, 0],
   [0.8, 1.94, 8.34, -0.48], [1.07, 2.29, 8.52, -0.5],
   [meet, 2.12, 7.66, -0.51], [1.58, 1.72, 7.43, -0.6],
-  [2.29, 2.06, 7.29, -0.9], [down, 2.12, 7.31, -0.93],
+  [2.29, 2.06, 7.29, -0.9], [down, ...GUARD_SCENE.stunDown['animal.triceratops']],
 ]
 // Match the guard's two final strides. Keep the original bite at his
 // collar but leave space on the entry side for the thrown body.
@@ -45,21 +46,23 @@ const spikes: Key[] = [
   [-windUp, -0.13, 6.95, 0], [0, 0, 5.37, 0], [0.21, 0.16, 5.4, 0],
   [0.8, 1.75, 6.16, 0.94], [1.07, 2.04, 6.41, 1.13],
   [meet, 2.33, 6.27, 1.29], [1.56, 1.83, 6.3, 1.57],
-  [2.27, 0.54, 7.12, 1.49], [down, 0.46, 7.17, 1.48],
+  [2.27, 0.54, 7.12, 1.49], [down, ...GUARD_SCENE.stunDown['animal.stegosaurus']],
 ]
 const stamp: Key[] = [
   [-windUp, 0, 9.46, 0], [0, 0, 8.18, 0], [0.21, 0.11, 8.01, 0],
   [0.8, 0.74, 7.92, -0.16], [1.07, 0.78, 7.87, -0.18],
   [meet, 0.85, 7.45, -0.16], [1.56, 0.84, 7.24, -0.16],
-  [2.37, 0.93, 7.93, -0.14], [down, 0.96, 7.98, -0.14],
+  [2.37, 0.93, 7.93, -0.14], [down, ...GUARD_SCENE.stunDown['animal.diplodocus']],
 ]
 
 // Left, right, ahead, behind, headroom. Include the complete recovery.
+// The boxes and where each lies down are GUARD_SCENE's (src/core/data/look.ts), so the rules lay it where it falls.
+const { stunClearance } = GUARD_SCENE
 export const stunTracks = {
-  'animal.triceratops': { keys: horn, man: 'thrown', clearance: [7.3, 5.6, 12.8, 0, 4.1] },
-  'animal.stegosaurus': { keys: spikes, man: 'trampled', clearance: [7.6, 5.5, 11.5, 0, 4.8] },
-  'animal.diplodocus': { keys: stamp, man: 'trampled', clearance: [7.6, 6.5, 22, 0, 8] },
-  'animal.apex': { keys: jaws, man: 'thrown', clearance: [7.3, 7.9, 16.4, 0, 6.4] },
+  'animal.triceratops': { keys: horn, man: 'thrown', clearance: stunClearance['animal.triceratops'] },
+  'animal.stegosaurus': { keys: spikes, man: 'trampled', clearance: stunClearance['animal.stegosaurus'] },
+  'animal.diplodocus': { keys: stamp, man: 'trampled', clearance: stunClearance['animal.diplodocus'] },
+  'animal.apex': { keys: jaws, man: 'thrown', clearance: stunClearance['animal.apex'] },
 } as const
 export type LargeAnimal = keyof typeof stunTracks
 export const hurtSpeed = {

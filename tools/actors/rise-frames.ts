@@ -39,6 +39,9 @@ await driveBuild(8 * 3600, async (page, url) => {
     await writeFile(join(served, `${name}.json`), JSON.stringify(staged))
     await page.goto(url(`index.html?headless=1&seed=1&state=rise-states/${name}.json`))
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+    // Round eleven: a staged man's scene (save-stage.ts) comes with the rules' event as the view would hand it in its first frame.
+    const save = await readFile(join(root, file.replace(/\.json$/, '.save.json')), 'utf8').catch(() => null)
+    await page.evaluate((s) => void ((globalThis as { __fpGuardSave?: unknown }).__fpGuardSave = s === null ? undefined : JSON.parse(s)), save)
     await page.evaluate(() => [0, 1, 2].forEach(() => window.__dino!.step(0)))
     let frame = 0
     let t = 0

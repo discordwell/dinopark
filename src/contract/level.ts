@@ -26,6 +26,8 @@ export type Cause =
   | { readonly kind: 'feeding'; readonly site: 'lab' | 'crowd' | 'incident'; readonly view: ViewId | null }
   /** A hunting pack drawn by risk (r78). */
   | { readonly kind: 'scatter' }
+  /** 06 rule 2 (core round nine): a pack of the park's own that lives on an open ground (`ParkState.grounds`), out at night. */
+  | { readonly kind: 'ground'; readonly ground: number }
 
 export type CellKind =
   | 'blocked' | 'path' | 'open' | 'forest'
@@ -135,8 +137,6 @@ export interface LevelDraws {
  * published night's (73f2ef5e). `src/core/data/held.ts` holds the values the game plays.
  */
 export interface Held05 {
-  /** 05 decision 6: every landed hit kills the man (rule 3); false: R123's rolls. */
-  readonly everyHitKillsTheMan: boolean
   /** 05 decision 9: no flares. Not built yet (05 step 7): no effect either way. */
   readonly noFlares: boolean
 }
