@@ -1,6 +1,6 @@
 # Caldera Reserve · Wish you were here
 
-[Game handoff](#what-the-game-must-supply) · [Island by day](#the-island) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
+[Game handoff](#what-the-game-must-supply) · [Night bodies](#night-bodies) · [Island by day](#the-island) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
 
 [The cut](brochure/pair.png) · [Map](brochure/builder.png) · [Entrance](brochure/builder-near.png) · [Field](brochure/builder-far.png) · [Park](brochure/builder-park.png) · [Gate](brochure/breach-gate.png) · [Hall](brochure/breach-center.png) · [Walk](brochure/breach-path.png)
 
@@ -212,6 +212,37 @@ Use one `batchCopies` for still pieces and one for movers, each with a `shadowPa
 **Level.** `parkBanners(seed, ownedSpeciesIds)` gives an order-independent, seeded permutation of the park's distinct species variants. Cycle it along the opening walk on `prop.lamp` and `prop.flags`. The hall accepts one of those variants too. For an empty collection the deal is empty and the ordinary park mascot remains the fallback. Use `penPlateVariant(species)` on `gate.pen` and `fence.broken` even when a pen is loose. Keep the old transforms. The cloth and square plate sample the same [portrait](../../../src/assets/looks/brochure/wildlife.ts). Values 200–205 are gallimimus, stegosaurus, triceratops, diplodocus, dilophosaurus and velociraptor. 206 reuses Pip for an owned tyrannosaurus so a seventh species never has to wear another animal.
 
 **Actors.** Use `stageStun` with `animal.velociraptor` only for the large threat. Ordinary pack saves keep `stageSave`. The extra track is `raptorStun`, separate from the four core keys in `stunTracks`. Copy its clearance [7.3, 3.4, 7, 0, 2.9] and final [right .63, ahead 5.84, yaw −1.45] to the simulation. Swap sides and negate yaw when mirrored. Use the same shot clock as the apex with `thrown` and `stunFall` for 3.15 s from −.50, shots at 0 and .80, collar contact at 1.36 and rest at 2.65. Fit `stunHold` (2.50 s) to the stun duration, then `stunRise` (3.80 s). Hand back at `hurtWalk` (1.053 s, .90 m/s) or `hurtRun` (.6006 s, 4.20 m/s). For mirrored triceratops use the helper's new throw and stain at 3.81 right, 7.96 ahead. This clears the rear sight inside the old swept box. The animal's own final mark is unchanged.
+
+### Night bodies
+
+[Compare the prints](../../../look-night-bodies.html) · [Two passes and remaining problems](brochure/night-bodies/review.md) · [Placement and clocks](../../../src/lookspage/night-bodies/photo.ts) · [Bank checks](../../../src/assets/looks/brochure/bank.test.ts) · [Pose checks](../../../src/assets/looks/brochure/night-bodies.test.ts)
+
+#### Look lane · water
+
+Use **`prop.rail.bank`** at grade on the dry side of every exposed blocking `water:` box. Timber gives the eye a continuous stop and a deliberate break at each crossing. Existing banks already have plants the player can walk through. The pale bevel, iron strap and dark kick plank repeat in either direction. By day the same cut takes plain cream and sea paint, with no warning colour or separate submission.
+
+1. Use the water pieces from [railCaps.ts](../../../src/core/view/railCaps.ts). Keep its wet-neighbour test and collinear joins. Put each centreline **0.40 m outward** along the dry normal from the box face. Keep the water collider unchanged. In `7a1df32e`, `SITE_EDGE.gap` is .05 m. Adding half the .40 m depth of `fence.light` gives the old .25 m offset. Set the **water** offset to .40 m at source, or move those runs .15 m farther out if the normal is available. Leave the site perimeter alone.
+2. Intersect the two offset lines of a real box corner and trim or extend both to the same point. Preserve open spans at bridges and fords. Omit the corresponding water caps from `createRailCap` (currently the runs carrying `posts`) and suppress coincident `bankRail:` dressing. Keep the other caps. Never infer a crossing from the painted shoreline.
+3. For joined endpoints A and B let `u = (B − A) / length` in XZ. Use variant **0**, span pivot, +X along the run, yaw `atan2(-u.z, u.x)`. Place centres at A + u times 1, 3, 5 … m. Each 2 m bay ends on half of a .12 m square post. Two halves close the joint, with no intermediate copy. Top 1.14 m, posts 1.16 m. For a fractional end, keep the interior spacing and split the length adjustment between the outer bays. To preserve post width, shift each end of a custom bay of length L by `sign(x) * (L - 2) / 2` in local X, since only the planks span the middle. Give each custom length its own batch key.
+4. Add variant **1** once at each open endpoint and variant **2** once at each shared right angle. These are square sleeves on the joint itself, 1.20 m high. Use unit scale, no further span expansion. Allow .16 m each side for the widest end cap when laying out a clear opening. Batch by variant with `batchCopies`. Keep normal distance culling and the 34 m camera plane. Only `tile.bankRail` reduces the veil over the last silhouette, including fragments of a submitted bay beyond the radial fog edge.
+
+#### Actors lane · fixed roots
+
+Use scale 1 and +Z forward. Call `setPose` with absolute elapsed seconds. Frames below start at zero at 30 Hz. Hold position **and heading** through each beat. Let the poses take priority over automatic head turns, pose blends and generic hit reactions. Keep the usual coat, call `farShapes().place` with `reads = true` after posing the pack, and clear the root fields when reassigning an actor.
+
+| Pose | Time and playback | Beat and handoff |
+|---|---|---|
+| `knockdown` on both pack hunters | 14/30 s (.467), once | Nonfatal impact 0, recoil 1, on the side by 3, foot kicks 5, pushes up 11–13, exact `limp(0)` at 14. Keep the last pose until travel starts. |
+| `feint` on the velociraptor | 15/30 s (.500), once | From `warn(CLAW_WAIT.warnSeconds)`, reach 6, teeth meet **7**, part after 10, exact `warn(0)` at 15. |
+| `watch` with `root.userData.watchYaw` on both | Existing 4.8 / 5.6 s loop, raptor / dilophosaurus | Bearing follows the parameter immediately. In the prints the head turns over frames 0–9, holds through 16 and returns by 25 on the continuing watch clock. Ease back to zero before clearing. Use the existing `watch(0)` to `rise(0)` join for a warning. |
+
+**Wound.** In `wounded` select `knockdown` on the far pack wound in place of `struck`. The old reaction and its `limpRun` join remain available for close hits. Choose `woundSide` as in [the second fight](#the-second-fight), retain it through the limp and let death interrupt. Face the shot throughout the fall. Skip the old frame-10 turn out. Keep any hit flash brief (at most .12 s, including at distance) so the flank and kick remain visible. The prints omit flash to test the body alone. The planned .47 s `WOUND.staggerSeconds` covers this pose. That field is absent on this branch. Until it lands, hold the drawn root at the impact point as in the existing fallback. Then resume the rules' travel, turning onto the retreat and starting the limp at phase zero. Keep the phase when the gait switches to `limpRun`.
+
+**Opening.** In `waiting` use the existing 1.30 s of `warn`, then .50 s of `feint` in place of the coil. Repeat that pair every 1.80 s only while held at bay. The opening has no stance override. Stop the pair immediately on release. The jaw closes 1.04 m short of the level eye at 2.5 m and has no damage event.
+
+**Look.** Supply a finite signed angle in radians before posing `watch`. From root to target use world XZ delta `dx,dz` and root yaw `r`. Set `watchYaw = atan2(dx*cos(r) - dz*sin(r), dx*sin(r) + dz*cos(r))`, positive toward local +X. The rig compensates for the longer hunter's unequal axes and limits the turn to ±2.62 rad (150°). Pick one shoulder if the target crosses directly astern. Keep `packFocus` and `woundSide` as appropriate. Zero locks straight ahead, deleting the field restores normal search. Bypass `headOn` during the override. Use only the result of `watcherGaze` after posing, even when it returns null. The pins go out on the turn away.
+
+**Cost against `7a1df32e`.** A 200 m straight is 100 × 52 plus two × 48 = **5,296 triangles, two batched draws** before culling. The old isolated cap with 101 posts cost 1,224 triangles in one merged draw, a difference of 4,072 triangles and one draw for that run. Each corner adds 48 triangles and shares a third key. The optional day stencil takes 604 triangles on the straight. No new maps, lamps or animation tracks. Both rigs retain seven draws, 2,189 / 2,243 night triangles and 2,224 / 2,278 by day. The shared rig changes in `living.ts`, `night-bodies.ts`, `runners.ts` and `second-fight.ts` add **4,839 bytes of source, 1,573 compressed**. Including the bank asset, `ink.ts`, `press.ts` and the contract gives **7,939 bytes, 2,748 compressed** in all. Concatenate in path order and compare Python `gzip.compress` at level 9, mtime 0.
 
 ### A raptor's warning
 
@@ -1455,6 +1486,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `prop.left` | 410 | 420 | 1/1 | 12 |
 | `prop.parasol` | 324 | 324 | 1/1 | 12 |
 | `prop.radio` | 158 | 171 | 1/1 | 12 |
+| `prop.rail.bank` | 52 | 52 | 1/1 | 6 |
 | `prop.repair` 0–5 | 550 | 550 | 1/1 | 6 |
 | `prop.rifle` | 200 | 200 | 1/1 | 0 |
 | `prop.sign.exhibit` | 218 | 208 | 1/1 | 6 |
