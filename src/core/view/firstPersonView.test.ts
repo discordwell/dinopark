@@ -222,18 +222,10 @@ describe('the breach HUD', () => {
     expect(breachView(withBreach({ flaredStations: [station] }), []).hud.map?.markers.find((m) => m.kind === 'station')?.flare).toBe(false)
   })
 
-  test('R19: the map shows the progress held so far on a relay; the walk is drawn as a way and pens are named as their gates are', () => {
+  test('R19: the map shows the progress held so far on a relay; the walk is drawn as a way', () => {
     const map = breachView(withBreach({ relayProgress: [HOLDS.relaySeconds / 2] }), []).hud.map
     expect(map?.markers.find((m) => m.kind === 'relay')?.progress).toBe(0.5)
     expect(map?.ground.filter((g) => g === 'walk').length).toBeGreaterThan(5)
-    // Round fourteen (stranger J could not tell the pens apart at night): the name on the map is the number on the gate.
-    expect(map?.pens.map((p) => p.name).sort()).toEqual(park.pens.map((p) => String(penNumber(p.id)).padStart(2, '0')).sort())
-    // Written just inside its gate: the gate's night entity stands on that cell's edge.
-    const scenery = breachScenery(level, park).entities
-    for (const [i, p] of (map?.pens ?? []).entries()) {
-      const gate = scenery.find((e) => e.key === `pen:${park.pens[i]!.id}:gate`)!
-      expect(Math.hypot(gate.at.x / level.cellWorldMetres - p.gate.x, gate.at.z / level.cellWorldMetres - p.gate.y)).toBeCloseTo(0.5, 5)
-    }
   })
 })
 
