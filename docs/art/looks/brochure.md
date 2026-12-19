@@ -1,6 +1,6 @@
 # Caldera Reserve · Wish you were here
 
-[Game handoff](#what-the-game-must-supply) · [Night bodies](#night-bodies) · [Island by day](#the-island) · [Island at night](#the-island-in-the-dark) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
+[Game handoff](#what-the-game-must-supply) · [Night turns](#night-turns) · [Night bodies](#night-bodies) · [Island by day](#the-island) · [Island at night](#the-island-in-the-dark) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
 
 [The cut](brochure/pair.png) · [Map](brochure/builder.png) · [Entrance](brochure/builder-near.png) · [Field](brochure/builder-far.png) · [Park](brochure/builder-park.png) · [Gate](brochure/breach-gate.png) · [Hall](brochure/breach-center.png) · [Walk](brochure/breach-path.png)
 
@@ -373,6 +373,51 @@ Keep near mesh and plot culling by bounds, including large pens. Keep distinct r
 **Level.** `parkBanners(seed, ownedSpeciesIds)` gives an order-independent, seeded permutation of the park's distinct species variants. Cycle it along the opening walk on `prop.lamp` and `prop.flags`. The hall accepts one of those variants too. For an empty collection the deal is empty and the ordinary park mascot remains the fallback. Use `penPlateVariant(species)` on `gate.pen` and `fence.broken` even when a pen is loose. Keep the old transforms. The cloth and square plate sample the same [portrait](../../../src/assets/looks/brochure/wildlife.ts). Values 200–205 are gallimimus, stegosaurus, triceratops, diplodocus, dilophosaurus and velociraptor. 206 reuses Pip for an owned tyrannosaurus so a seventh species never has to wear another animal.
 
 **Actors.** Use `stageStun` with `animal.velociraptor` only for the large threat. Ordinary pack saves keep `stageSave`. The extra track is `raptorStun`, separate from the four core keys in `stunTracks`. Copy its clearance [7.3, 3.4, 7, 0, 2.9] and final [right .63, ahead 5.84, yaw −1.45] to the simulation. Swap sides and negate yaw when mirrored. Use the same shot clock as the apex with `thrown` and `stunFall` for 3.15 s from −.50, shots at 0 and .80, collar contact at 1.36 and rest at 2.65. Fit `stunHold` (2.50 s) to the stun duration, then `stunRise` (3.80 s). Hand back at `hurtWalk` (1.053 s, .90 m/s) or `hurtRun` (.6006 s, 4.20 m/s). For mirrored triceratops use the helper's new throw and stain at 3.81 right, 7.96 ahead. This clears the rear sight inside the old swept box. The animal's own final mark is unchanged.
+
+### Night turns
+
+[Compare the prints](../../../look-night-turns.html) · [Two passes](brochure/night-turns/review.md) · [Clocks and placement](../../../src/lookspage/night-turns/photo.ts) · [Pose checks](../../../src/assets/looks/brochure/night-turns.test.ts)
+
+#### Actors lane · the moving pair and the refused door
+
+These instructions update [the second fight](#the-second-fight) on both pack rigs. The two added clips are `giveUp` and `lookBack`. No new asset keys. The existing `watch` already knows which shoulder was hit, so it carries the wound at rest. Keep `woundSide` (−1 or +1, local X, absent or 0 for whole) from impact through the walk home. Keep its original sign even as the root turns. Use `packFocus = true` for the stand. The dipped breast, hanging tail, partly open mouth and one dull pin stay legible after the fall, including while the other animal looks across.
+
+Call `setPose(clip, seconds)` at grade with +Z forward. Use absolute seconds, zero-based frames at 30 Hz. Where two values appear they refer to velociraptor / dilophosaurus. Every pose leaves the external root alone. All distance clocks divide ground travel by uniform scale and then by the stated speed. The actor owns position, heading and collision.
+
+| Clip | Duration and root | Beat and handoff |
+|---|---|---|
+| `watch` | 4.8 / 5.6 s loop, fixed | Wound visible at frame 0. Short forward check around 63% of the cycle (frames 91 / 106). From the neutral first frame go to `rise(0)` or `giveUp(0)`. On movement start the appropriate gait. |
+| `limp` | .76 / .96 s loop, advance at 1.5 m/s | From `knockdown` frame 14. Bad foot down at 0, buckle at 12% (nearest frames 3 / 3), hitch at 57% (13 / 16). Keep phase on change to `limpRun`, settle to hurt `watch` on stopping. |
+| `limpRun` | .36 / .52 s loop, advance at 5.25 / 4.5 m/s | From `struck` frame 14. Same beats, nearest frames 0, 1 / 2 and 6 / 9. Hand back to `limp` at the same fraction of the loop. |
+| `walk`, `run` | Existing loops. Breach walk .384447 / .904669 s, run .455 / .55 s. Follow the route at the usual 7 / 6 m/s calibration. | −X foot down at 0, +X half a stride later (walk frames 6 / 14, run 7 / 8). Keep the gait clock through a turn of the head. Stop into `watch` while following. |
+| `pace` | 1.2 / 1.6 s loop, 1 m/s | Keep this side-on follower only for the whole animal across the path. The hurt version also carries the low breast and tail, but has even steps. For the hitch use `limp` with `travelYaw`. Stop at 0 or 18 / 24 into `watch`. |
+| `giveUp` | .800 s once, fixed point **and heading** facing the player | From focused `watch(0)`. Feet change support at 6, 12 and 18. Eyes hold through **15**, peel away by 18, hips finish the half-turn at 22. At **24** transfer the heading to the root and start `walk(0)` or, if wounded, `limp(0)`. |
+| `lookBack` | 1.000 s once, continue home on the current walk or limp | Start after a few steps. Face comes round by **8**, stays through 19 and returns by **30**. Resume the same gait at the uninterrupted time. |
+
+**During travel.** Write `root.userData.travelYaw` before posing `walk`, `run`, `limp` or `limpRun`. Use the signed bearing from [Night bodies](#night-bodies), in radians, positive toward local +X. The rig clamps to ±5π/6 (150°). Zero commands straight ahead. Absence or a non-finite value leaves the gait alone. On the long runner it compensates for unequal X and Z scale. About 23% of the corrected turn goes into the shoulders, 42% into the neck rings and spines, and the skull finishes the aim. Hips and feet keep their course, the tail counters the chest. Keep the same shoulder across the ±π seam and ease the angle in and out. Use `watchYaw` only for the standing mate check.
+
+In `actors.ts`, replace the skull-only `headOn` branch for moving turned pairs. Use the final drawn root yaw and target, then pose again at **the existing gait time** if placement has already sampled it. Skip the 120° cap. Let the wounded one bypass the `across` substitution in `gaits.place`. Force `reads = true` for the active pair including the turn beats. Keep the impact clips in charge until frame 14. Death interrupts. Leave the opening, ordinary saves and stun recovery on their existing clocks.
+
+**On refusal.** At `quit` capture the mark and player-facing yaw. Set `packSide` to the turn direction (±1, default +1), clear both aim fields and settle to focused `watch(0)`. Play `giveUp` on the refusal clock. Bypass automatic heading changes and pose blends. At .8 s use captured yaw + `packSide * Math.PI` **once** with the first gait pose. Curve onto the home route during travel. Do not add another turn with the pose still active. If restoring, derive that heading from the original mark. At `gone` keep the homeward gait clock. If the view has dropped the pair, retain the captured wound and side by key and reapply them after `secondFight` clears its fields. Trigger `lookBack` once after 3 / 5.6 m at scale 1 (proof choice, roughly two whole steps). Set `packSide` toward the player in the new local frame, taking the opposite sign to the pivot on a tie. Latch it until the glance finishes. Set `root.userData.walkTime` to the current nonnegative `walk` or `limp` clip seconds on **every** sample while passing elapsed glance seconds to `setPose('lookBack', elapsed)`. Without the field, the gait uses elapsed seconds too. `woundSide` selects the limp under both door clips. The glance contributes zero travel.
+
+Use `watcherGaze` after pose and far placement during the run, follow **and both door clips**, including after `keep` ends. Pass the returned pair unchanged to `eyePairs`, including its optional `woundSide`. A null return suppresses both pins. Keep the per-key blink clock. The sound eye keeps its copper lower edge, widening below 5.5 m of view depth. The hurt one is one dim point. Clear `walkTime`, `travelYaw`, `watchYaw`, `packSide`, `packFocus` and `woundSide` on reassignment or exit. Restore from event and distance clocks on rollback.
+
+#### Submitting the night
+
+Import `farAnimal` from the [kit](../../../src/assets/looks/brochure/index.ts). In `farShapes()` change only the per-instance material factory from `new MeshBasicMaterial(...)` to `farAnimal(e.asset)`. Keep the existing colour, opacity, coat mix, flash and near material restoration. Call `setCoat(instance, coat)` before posing and keep passing that same coat to `shapes.place`. As in the [proof](../../../src/lookspage/night-turns/photo.ts), save each mesh's `frustumCulled` flag beside its original material, set it false for the painted large or colossal animal while far and restore it with the material. A neck or horn can lie entirely past the camera plane even with the root submitted.
+
+Keep `NIGHT_BODY`, the 34 m plane and the existing 3D `FAR_SHAPES` switch above 24 m through 110 m. Reset position and scale from the actor before each placement. Keep scaling about the eye to 33 m. Only distant painted leaders compress vertex depth past 32 m, approaching 33.95 m without changing projected X or Y. Nearer scenery still occludes them. Depth ordering within the final two metres is approximate. The proof swaps the factory result onto the posed meshes after placement to exercise it without changing game code.
+
+The far level uses the **native moving silhouette** and reduces the shading to dark legs and underside, a middle tone and a band of the coat on sky-facing facets. This keeps the gait, real pose and sightline. Unpainted large animals keep the flat material appearance. The pack's far material keeps a copper-red return on existing wounded shoulder facets. No added light or billboard.
+
+| Kit name | What remains at distance |
+|---|---|
+| `animal.triceratops` | Dished frill, dark scalloped rim, two pale brow horns of unequal length and low nose horn. Widen the shield 30%, raise it 24% and splay the tips in the vertex shader. V=2 and 4 on the night head distinguish shield and horns. |
+| `animal.stegosaurus` | Alternating high plates and broken tip above the back band, low head and pale tail spikes. |
+| `animal.diplodocus` | Both complete flexible spines, a narrow bright upper neck, long tail, high shoulder and four dark legs. |
+| `animal.apex` | Heavy brow, open jaw and pale tooth row, two leg columns and the long counterweight. |
+
+**Measured against `b1a0c1f3`.** Shared moving rigs, gaze and near ink (`night-turns.ts`, `runners.ts`, `second-fight.ts`, `gaze.ts`, `press.ts`) add **8,299 source bytes, 2,698 gzip**. The far material, triceratops and kit export add **3,363 / 1,369**. All changed runtime sources including the contract add **11,730 / 3,806** together. For each group concatenate in path order and subtract the old size, Python `gzip.compress` level 9, mtime 0. The two far shader variants reuse existing attributes and replace the plain far draw. No new geometry, animation tracks, maps, point slots, passes or draws per rig. Seven draws each, **2,189 / 2,243** breach triangles on the hunters and **1,843 / 1,938 / 1,970 / 2,348** in the table's order. A previously culled part can now be submitted up to those maxima. Builder and day stencil counts are unchanged.
 
 ### Night bodies
 
