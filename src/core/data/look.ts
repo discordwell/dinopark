@@ -942,24 +942,22 @@ export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colo
 
 /**
  * Lane/actors round ten, step 2 (feel: "a raptor hit at 18 m in the dark is almost invisible; only a pale splash at the
- * sight shows"; R135 (1): a round must pass the body, so its height has to be seen): from 15 to 40 m a hunter that has
- * risen or is on the move (`assets`, in a clip of `clips` or looking at you) is readable, not lit. Its own surface takes a
- * paler back and a rim against the ground: in its own colours (the kit's night key, src/assets/looks/brochure/press.ts,
- * NIGHT_BODY) a face turned up adds `back` grey and a face seen near edge-on `rim`, faded in from `fromMetres` to
- * `fullMetres`, so up close it is as drawn; as a far shape (FAR_SHAPES) such a face is drawn the grey `pale` and the rest
- * stays dark. Either is a face's upturn (its normal's height) or its edge (1 less its turn to you, squared) passing
- * `crisp` (smoothstep): a half-pale face would match the ground's grey and hide the outline it is there to show (round
- * four's rim, taken back). One still asleep or feeding stays hidden as it is, and nothing lights the ground.
+ * sight shows"; R135 (1): a round must pass the body, so its height has to be seen): from 15 m a hunter that has risen
+ * or is on the move (`assets`, in a clip of `clips` or looking at you) is readable, not lit. Past 24 m it is already the
+ * far shape (FAR_SHAPES), dark against the mist's band, and reads (tools/actors/body-frames.ts: 99 to 100% of its pixels
+ * off the ground at 25 and 40 m); nearer, in the kit's colours (src/assets/looks/brochure/press.ts, NIGHT_BODY), it was
+ * fogged to the band's own grey (67 to 81% at 15 m in the dark). So from `fromMetres` to `fullMetres` its unlit parts
+ * darken by up to `dim` and it cuts up to `clear` of the fog, becoming the same shape on the way out. A pale back and rim
+ * were tried first and measured worse (the pale faces met the band's grey: 99% to 68 to 83% at 25 m), as round four's
+ * rim was. One still asleep or feeding stays hidden as it is, and nothing lights the ground.
  */
 export const NIGHT_BODY = {
   assets: ['animal.velociraptor', 'animal.dilophosaurus', 'animal.apex'] as const,
   clips: ['warn', 'walk', 'run', 'attack', 'leap', 'charge', 'roar'] as const,
   fromMetres: 9,
   fullMetres: 15,
-  back: 0.3,
-  rim: 0.3,
-  pale: 0.5,
-  crisp: [0.45, 0.6] as const,
+  dim: 0.7,
+  clear: 0.85,
 } as const
 
 /**

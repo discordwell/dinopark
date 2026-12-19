@@ -315,7 +315,7 @@ describe('the night animals', () => {
     expect(mats(steg)).not.toEqual(own)
   })
 
-  it('draws a risen or moving hunter from 15 m with its own paler back and rim, near and as a far shape, and one still feeding as it was', () => {
+  it('draws a risen or moving hunter from 15 m in its night body (darkened, cutting the fog), past 24 m the far shape, and one still feeding as it was', () => {
     const actors = createActors()
     const kinds = (a: AssetInstance) => {
       const out = new Set<string>()
@@ -337,12 +337,12 @@ describe('the night animals', () => {
     made.push(raptor)
     const own = kinds(raptor)
     expect(own).toEqual(['ShaderMaterial:stock'])
-    // Stalking at 18 m: the kit's own stock with NIGHT_BODY, so its colours stay and its back and rim pale with distance.
+    // Stalking at 18 m: the kit's own stock with NIGHT_BODY, its lit colours kept, its unlit parts darkened out of the fog.
     at(raptor, stalk, 18)
     expect(kinds(raptor)).toEqual(['ShaderMaterial:body'])
-    // At 30 m a far shape, but one with a pale back and rim (a shader of its own), not the flat dark one.
+    // At 30 m the far shape, as any animal there.
     at(raptor, stalk, 30)
-    expect(kinds(raptor)).toEqual(['ShaderMaterial:'])
+    expect(kinds(raptor)).toEqual(['MeshBasicMaterial:'])
     // Up close it is the kit's own again.
     at(raptor, stalk, 5)
     expect(kinds(raptor)).toEqual(own)

@@ -513,9 +513,11 @@ function printShop(night: boolean) {
             float key=.18+.13*max(n.y,0.)+.32*rim;
             float grey=luma(base)*min(light+key,1.22)*dirt*1.28;
             #ifdef NIGHT_BODY
-            // Lane/actors round ten (NIGHT_BODY): a risen hunter's own paler back and rim from its colours outward, faded
-            // in with distance, so at 15 m and more its height reads against dark ground without a light on it.
-            grey+=smoothstep(${f(body.fromMetres)},${f(body.fullMetres)},distanceToEye)*max(${f(body.back)}*smoothstep(${f(body.crisp[0])},${f(body.crisp[1])},n.y),${f(body.rim)}*smoothstep(${f(body.crisp[0])},${f(body.crisp[1])},rim));
+            // Lane/actors round ten (NIGHT_BODY): from its colours outward a risen hunter becomes the shape it is past
+            // 24 m (FAR_SHAPES): its unlit parts darken and it cuts the fog, so its height reads against the ground's band.
+            float away=smoothstep(${f(body.fromMetres)},${f(body.fullMetres)},distanceToEye);
+            grey*=1.-away*${f(body.dim)}*(1.-clamp(light,0.,1.));
+            fog*=1.-away*${f(body.clear)};
             #endif
             paint=printInk?copy(grey):vec3(grey);
             if(flush) {
@@ -542,6 +544,10 @@ function printShop(night: boolean) {
             vec3 blades=texture2D(lawn,world.xz/12.).rgb;
             low+=blades*(.35+.9*blades.g)*dp.sheen.strength*grazing*smoothstep(dp.sheen.from,dp.sheen.by,distanceToEye);
           }
+          #ifdef NIGHT_BODY
+          // NIGHT_BODY: the mist's light laid on its surface is what gave it the band's own grey; it cuts that too.
+          if(animal) low*=1.-smoothstep(${f(body.fromMetres)},${f(body.fullMetres)},distanceToEye)*${f(body.clear)};
+          #endif
           vec3 surface=paint+bounce*max(.121,stock)+shine+low;
           // Backlit indicators. Keep the gaps dark under a torch and
           // lift the filament through the first bank of fog.
