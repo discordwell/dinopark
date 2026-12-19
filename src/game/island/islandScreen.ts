@@ -448,7 +448,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     stripPoly!.setAttribute('points', sp.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' '))
     const wild = frame.zones.filter((z) => z.land === 'wild').map((z) => edgeAt(z.index, 'wild'))
     const ours = frame.zones.filter((z) => z.land === 'ours').map((z) => edgeAt(z.index, 'ours'))
-    edgesEl.innerHTML = wild.join('') + ours.join('')
+    edgesEl.innerHTML = location.search.includes('noedges') ? '' : wild.join('') + ours.join('')
     focusKey = ''
   }
   let focusKey = ''
