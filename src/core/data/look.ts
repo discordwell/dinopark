@@ -609,28 +609,16 @@ export const MAP_FACE = {
    * its strokes are `noteLine` pixels of the face, about two pixels of the night's print as the map is held.
    */
   noteCells: 1.1,
-  /** Round eleven: a refuge the night supplied (MapView.supplied), a hut in blue ink this many blue-ink notes across. */
-  suppliedCells: 0.9,
   noteMin: 8,
   noteLine: 6,
+
   /**
-   * The fourth night (R95): at a glance the notes and the plan were one knot of ink. The notes are his
-   * jottings, `noteThin` of the plan's stroke and `noteAlpha` of its ink, drawn first; the plan's route
-   * is `routeLine` of a note's stroke, on a paper halo `routeHalo` stroke widths wide each side, so it
-   * reads over red roofs and over the notes.
+   * A job's stroke is `routeLine` of a note's stroke, on a paper halo `routeHalo` stroke widths wide each side, so it reads over red roofs.
    */
-  noteThin: 0.45,
-  noteAlpha: 0.6,
   routeLine: 1,
   routeHalo: 0.5,
-  /** R79: the plan's rings, in note sizes: round a staffed station, and the strongpoint's two, this far apart. */
-  stationRing: 1.2,
-  goalRing: 1.5,
-  /** Round eleven: the strongpoint's H inside its inner ring, this share of the ring's radius tall. */
-  goalH: 1.1,
   /** Round eleven: a done errand crossed out, the X's arms reaching this share of its ring's radius from its centre. */
   crossOut: 1.4,
-  ringGap: 0.45,
   /** R95(d): what a refused press waits for pulses once when the map is next up: a ring growing `pulseGrow` notes past a blot over `pulseSeconds`. */
   pulseSeconds: 1.2,
   /** R126 (b): the line inked from a dead station asked at to the relay that wakes it, dashes and gaps this many notes long. */
@@ -638,15 +626,6 @@ export const MAP_FACE = {
   pulseGrow: 2.5,
   /** R88: the blot at the relay the man's route throws first, its radius in notes: the strongest mark on the paper, twice the route's width and more (it was 0.45, lost among roofs and then in the route's own line). */
   relayMark: 1.3,
-  /**
-   * Round eight: where the man's line bends round a pack, three claw strokes `clawCells` notes tall at the pack;
-   * a relay on and a station woken get a tick `tickCells` notes wide, `tickGap` notes off the mark.
-   */
-  clawCells: 1.6,
-  /** The claw strokes' width, a share of the route's, so three read apart at the whole map's size. */
-  clawLine: 0.45,
-  tickCells: 1,
-  tickGap: 0.3,
   /** Round fifteen (05 section 2): a job is inked as its place's shape (src/assets/firstperson/places.ts), `shapeCells` notes wide, no number. */
   shapeCells: 2.6,
   /** Two jobs' shapes stand at least `shapeApart` of a shape's width apart on the paper, stepping aside if nearer. */
@@ -674,13 +653,6 @@ export const MAP_FACE = {
   refugeCells: 4.5,
   refugeRays: 8,
   refugeReach: 1,
-  /**
-   * R88: a route stop beyond the circle shows on its rim at this share of its mark's size. Round nine:
-   * the strangers read those rim marks as places, so each now sits behind an arrowhead on the rim
-   * pointing out of the circle the way the stop lies, `rimArrow` of the mark's size long.
-   */
-  rimShare: 0.6,
-  rimArrow: 1.6,
   circleShare: 0.3,
   circleGrowSeconds: 0.35,
   /**

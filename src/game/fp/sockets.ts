@@ -49,10 +49,8 @@ export function doorPicture(sockets: number, filled: readonly PlaceShape[], fres
       rect(bx + (bw - 1) / 2, y - 4, 1, 3, SOCKETS.sirenRay), rect(bx + 2, y + 1, bw - 4, 1, SOCKETS.sirenHot),
     )
   }
-  // The H the strongpoint's door wears, in the header.
-  const hx = Math.round(width / 2) - 3
-  const hy = top + frame + 1
-  parts.push(rect(hx, hy, 1, header - 3, SOCKETS.h), rect(hx + 5, hy, 1, header - 3, SOCKETS.h), rect(hx, hy + Math.floor((header - 3) / 2), 6, 1, SOCKETS.h))
+  // Look round twenty-one (stranger P: "the H" never learned in two nights): no letter over the sockets; the band under
+  // the beacon is the door's lintel.
   for (let i = 0; i < slots; i++) {
     const row = Math.floor(i / cols)
     const inRow = Math.min(cols, slots - row * cols)
@@ -96,12 +94,9 @@ export function createSockets(freshSeconds: number): { frame(jobs: JobsView | un
       if (sounded !== null) sounded += frameSeconds
       if (!jobs || jobs.sockets <= 0) return null
       const filled = jobs.jobs.filter((j) => j.done).slice(0, jobs.sockets).map((j) => j.shape)
-      // Round nineteen (stranger M: "Nothing says what the H panel is until a square lights"): the door is first met as
-      // the first job fills its socket, large, so the pull is what it is seen to count.
-      if (filled.length === 0) {
-        count = 0
-        return null
-      }
+      // Look round twenty-one (stranger P: the panel "appears only after the first job" and its boxes were never learned):
+      // the door stands in the corner from the door of the night, its K sockets empty, so the first pull is seen to fill
+      // one of them (large, with the job's shape) rather than to bring up a panel nobody has seen.
       // The first frame (a page opened mid-night) marks nothing as just filled.
       if (count !== null && filled.length > count) {
         since = 0

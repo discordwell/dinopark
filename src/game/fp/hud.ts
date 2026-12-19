@@ -87,7 +87,8 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .hurt svg{display:block;width:100%;height:100%}
 /* R119: where you wake, one line from the red beat until read (WAKE_READ; the tunnel's catch through the red alone). */
 .fp-hud .wake{position:absolute;left:50%;transform:translateX(-50%);top:calc(50% - 64px);width:max-content;max-width:calc(100% - 32px);text-align:center;font-size:20px;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:4px 12px;border-radius:2px}
-.fp-hud.opening>.ammo,.fp-hud.opening>.hold{display:none!important}
+/* Look round twenty-one: the shelter's door stands in the corner once the opening is over, its sockets empty. */
+.fp-hud.opening>.ammo,.fp-hud.opening>.hold,.fp-hud.opening>.door{display:none!important}
 .fp-hud [hidden]{display:none!important}
 `
 
