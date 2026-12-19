@@ -56,7 +56,7 @@ function wayOf(state: BreachAct, by: number | 'headline', from: string | null): 
   if (from === 'sight') return 'held'
   if (from === 'relay') return 'horn'
   if (from === 'companion') return 'break'
-  if (from === 'shot' || from === 'sprint' || from === 'flare') return 'noise'
+  if (from === 'shot' || from === 'sprint') return 'noise'
   return from ?? 'none'
 }
 

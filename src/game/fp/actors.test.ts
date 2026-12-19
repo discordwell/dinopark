@@ -138,13 +138,14 @@ describe('the night animals', () => {
       { ...animal('fx:900:0:muzzle', 'fx.muzzle', 0, 0.6, 0, 'fire') },
       { ...animal('fx:900:0:blood', 'fx.blood', 0.1, z - 0.3, 0, 'attack'), at: { x: 0.1, y: 1.4, z: z - 0.3 } },
     ]
-    const frame = (seconds: number, extra: EntityView[] = []) => actors.begin({ ...view([]), entities: extra }, seconds)
+    // Round thirteen: the view names the animal its round hit (FirstPersonView.struck).
+    const frame = (seconds: number, extra: EntityView[] = [], hit?: string) => actors.begin({ ...view([]), entities: extra, ...(hit ? { struck: [hit] } : {}) }, seconds)
     // A raptor walking at you 13 m off, where packs are met; one round, which it lives through.
     const walking = { ...animal('actor:5', 'animal.velociraptor', 0, 13, Math.PI, 'walk'), clipTime: 0.2 }
     frame(0)
     const before = place(actors, walking)
     expect(flashed(before)).toBe(false)
-    frame(0.05, [walking, ...shot(13)])
+    frame(0.05, [walking, ...shot(13)], 'actor:5')
     const hit = place(actors, walking)
     expect(flashed(hit)).toBe(true)
     const staggered = new Box3().setFromObject(hit.root)
@@ -171,7 +172,7 @@ describe('the night animals', () => {
     const seven = { ...walking, key: 'actor:7' }
     frame(5)
     place(actors, seven)
-    frame(5.25, [seven, ...shot(13).map((e) => ({ ...e, key: e.key.replace('900', '950') }))])
+    frame(5.25, [seven, ...shot(13).map((e) => ({ ...e, key: e.key.replace('900', '950') }))], 'actor:7')
     expect(flashed(place(actors, seven))).toBe(true)
     frame(5.5)
     expect(flashed(place(actors, seven))).toBe(true)
@@ -182,14 +183,14 @@ describe('the night animals', () => {
 
     // Round six, step 2 (found on the built page, sprawling, a raptor shot at 10 m at 4 frames a second): the round met it
     // where it stood between two frames; by the frame drawn with the blood it had come on two metres toward you, and the
-    // flash went to nobody. Its neighbour, standing farther from the blood, is not flashed.
+    // flash went to nobody. Its neighbour is not flashed.
     const coming = { ...animal('actor:8', 'animal.velociraptor', 0, 12, Math.PI, 'run'), clipTime: 0.2 }
     const neighbour = { ...animal('actor:9', 'animal.velociraptor', 2.6, 12.4, Math.PI, 'warn'), clipTime: 0.2 }
     frame(7, [coming, neighbour])
     place(actors, coming)
     place(actors, neighbour)
     const on = { ...coming, at: { ...coming.at, z: 9.6 } }
-    frame(7.25, [on, neighbour, ...shot(12).map((e) => ({ ...e, key: e.key.replace('900', '970') }))])
+    frame(7.25, [on, neighbour, ...shot(12).map((e) => ({ ...e, key: e.key.replace('900', '970') }))], 'actor:8')
     expect(flashed(place(actors, on))).toBe(true)
     expect(flashed(place(actors, neighbour))).toBe(false)
 
@@ -200,7 +201,7 @@ describe('the night animals', () => {
     frame(10)
     place(actors, { ...walking, key: 'actor:6' })
     const dead = { ...animal('actor:6', 'animal.velociraptor', 0, 13, Math.PI, 'death'), clipTime: 0 }
-    frame(10.25, [dead, ...shot(13).map((e) => ({ ...e, key: e.key.replace('900', '990') }))])
+    frame(10.25, [dead, ...shot(13).map((e) => ({ ...e, key: e.key.replace('900', '990') }))], 'actor:6')
     const falling = place(actors, dead)
     expect(top(falling)).toBeGreaterThan(top(lying) + 0.2)
     frame(10.25 + HIT_READ.fallSeconds)
@@ -210,6 +211,79 @@ describe('the night animals', () => {
     expect(down.root.position.z).toBeCloseTo(13 + HIT_READ.throwMetres, 5)
     frame(20)
     expect(place(actors, { ...dead, key: 'actor:8' }).root.position.z).toBe(13)
+  })
+
+  // Round thirteen, step 4 (R154: a pack's others hold at the frame's edge while one shows itself): measured on the scripted
+  // first-timer's nights over the three parks, a hostile pack hunter stood still in its walk clip in 1 of 5 samples
+  // (treading on the spot: the night's walk is drawn on the clock at the pack's full pace), and one at a trot slid.
+  it('steps a walking pack hunter by the ground it covers, and stands it once it stops', () => {
+    const actors = createActors()
+    const poses: [string, number][] = []
+    const raptor = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+    made.push(raptor)
+    const setPose = raptor.setPose.bind(raptor)
+    raptor.setPose = (clip, t) => (poses.push([clip, t]), setPose(clip, t))
+    const at = (z: number, seconds: number) => {
+      const e = { ...animal('actor:2', 'animal.velociraptor', 0, z, Math.PI, 'walk'), clipTime: seconds }
+      actors.begin({ ...view([]), entities: [e] }, seconds)
+      poses.length = 0
+      actors.placed(e, raptor)
+      return poses.find(([c]) => c === 'walk' || c === 'idle')!
+    }
+    at(-20, 0)
+    // At half its pace (7 m/s for a raptor) its walk runs at half the clock.
+    const [, a] = at(-20 + 0.35, 0.1)
+    const [, b] = at(-20 + 0.7, 0.2)
+    expect(b - a).toBeCloseTo(0.05, 6)
+    // Held where it stands: walking for a moment, then standing.
+    expect(at(-19.3, 0.25)[0]).toBe('walk')
+    expect(at(-19.3, 0.4)[0]).toBe('idle')
+    // And off again.
+    expect(at(-18.6, 0.5)[0]).toBe('walk')
+  })
+
+  // Round thirteen (stranger S, breach-s compact 633, frame 120: a triceratops shot "showed nothing", "so I could not tell
+  // whether to fight it or run"): the blood was matched within 3 m of an animal's middle, and a large one's hide is 4 m
+  // from it; the big one had no blood at all. The view names what the round hit.
+  it('answers a round on a large animal or the big one: a flash, a flinch, and its head turned to you', () => {
+    for (const [key, asset] of [['actor:3', 'animal.triceratops'], ['headline', 'animal.apex']] as const) {
+      const actors = createActors()
+      const toYou = Math.atan2(-3, 10)
+      // Charging past you, turned 40 degrees off you.
+      const big = { ...animal(key, asset, 3, -10, toYou + 0.7, 'charge'), clipTime: 0.3 }
+      const flashed = (a: AssetInstance) => {
+        let all = true
+        a.root.traverse((o) => (o as Mesh).isMesh && (all &&= ((o as Mesh).material as MeshBasicMaterial).color?.getHex?.() === HIT_READ.colour))
+        return all
+      }
+      const head = (a: AssetInstance) => {
+        const h = (a.root.getObjectByName('head') ?? a.root.getObjectByName('skull'))!
+        a.root.updateMatrixWorld(true)
+        const d = h.getWorldDirection(new Vector3())
+        const at = h.getWorldPosition(new Vector3())
+        // Degrees between where its head points and you.
+        return Math.abs(Math.atan2(Math.sin(Math.atan2(d.x, d.z) - Math.atan2(-at.x, -at.z)), Math.cos(Math.atan2(d.x, d.z) - Math.atan2(-at.x, -at.z)))) * (180 / Math.PI)
+      }
+      const frame = (seconds: number, hit = false) => actors.begin({ ...view([]), entities: [big], ...(hit ? { struck: [key] } : {}) }, seconds)
+      frame(0)
+      const before = place(actors, big)
+      const [top, off] = [new Box3().setFromObject(before.root).max.y, head(before)]
+      expect(flashed(before)).toBe(false)
+      frame(0.1, true)
+      const hit = place(actors, big)
+      expect(flashed(hit), key).toBe(true)
+      frame(0.1 + HIT_READ.largeFlinchSeconds / 2)
+      const flinching = place(actors, big)
+      expect(new Box3().setFromObject(flinching.root).max.y, key).toBeLessThan(top - 0.2)
+      // Past the flinch it charges on, its head still on you.
+      frame(0.1 + HIT_READ.largeFlinchSeconds + 0.3)
+      const after = place(actors, big)
+      expect(new Box3().setFromObject(after.root).max.y, key).toBeGreaterThan(top - 0.05)
+      expect(head(after), key).toBeLessThan(off - 20)
+      // And back to its own heading once the look is over.
+      frame(0.1 + HIT_READ.lookSeconds + 0.1)
+      expect(head(place(actors, big)), key).toBeCloseTo(off, 3)
+    }
   })
 
   // Round five, step 4 (stranger H, s-037 and e-107): "the same trio of raptors standing in a row under the
@@ -521,10 +595,11 @@ describe('the night animals', () => {
             return { man: man.root.position.clone(), raptor: raptor.root.position.clone() }
           }
           // Hit looking ahead; then, before his shot, the look turns (or not) and stays.
-          stage(0, 0, true)
+          const atHit = stage(0, 0, true).raptor
           stage(0.3, turn)
-          // In the frame you now look along, the raptor still on you, and he is in it before the raptor turns, on his side.
-          expect(inFrame(stage(0.45, turn).raptor, turn), `${clip} ${mirror} ${turn}`).toBe(true)
+          // Round thirteen (R154): the raptor stays where it struck until his shot, wherever you look (save.ts fromStruck);
+          // he is in the frame you now look along before it turns, on his side.
+          expect(stage(0.45, turn).raptor.distanceTo(atHit), `${clip} ${mirror} ${turn}`).toBeLessThan(1e-9)
           const arriving = stage(windUp + 0.2, turn).man.applyAxisAngle(new Vector3(0, 1, 0), -turn)
           expect(inFrame(arriving, 0), `${clip} ${mirror} ${turn}`).toBe(true)
           expect(Math.sign(arriving.x), `${clip} ${mirror} ${turn}`).toBe(mirror ? 1 : -1)

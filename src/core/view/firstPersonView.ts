@@ -9,7 +9,7 @@ import type { ClipName } from '../../contract/asset-names.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { Actor, ActorAttention, ActorMode, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
-import type { MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
+import type { ActorId, MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
@@ -39,7 +39,7 @@ import { relayBoxGap } from '../../level/pads.ts'
 import { groundFences } from './groundFence.ts'
 import { clearLine, fieldTo, nextPoint } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
-import { actorAsset, GUARD_SCENE_LONGEST, guardSceneOf } from '../guardScene.ts'
+import { actorAsset, GUARD_SCENE_LONGEST, guardSceneOf, stunPose } from '../guardScene.ts'
 import { cutYet, cutsOf } from './cuts.ts'
 import { nightFacts } from '../breach/ending.ts'
 import { containStakes } from '../ratings/stakes.ts'
@@ -586,6 +586,9 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   // Edited by the actors lane, 2026-12-19 (round eleven; Addendum 15, art/stun): a large animal stunned once goes on hurt, in
   // Astra's hurt gaits (their slower cadence, stunLengths).
   if (a.damaged === true && (clip === 'walk' || clip === 'run' || clip === 'charge')) clip = clipOf(asset, clip === 'walk' ? 'hurtWalk' : 'hurtRun') ?? clip
+  // Edited by the actors lane, round thirteen: stunned, it falls, lies breathing and rises on the rules' clock (stunPose).
+  const stun = a.mode === 'stunned' ? stunPose(a.timer) : null
+  if (stun && clipOf(asset, stun.clip)) [clip, clipTime] = [stun.clip, stun.clipTime]
   if (a.mode === 'swing' && gentle(a)) clipTime = STAMP.clipSeconds * (1 - Math.max(0, a.timer) / LARGE.stampSeconds)
   // art/night-life: a hunter charging without a charge of its own (the tyrant, whose timer stays 0) runs on a moving clock.
   if (a.mode === 'charge' && clip === 'run') clipTime = seconds + a.id * 0.37
@@ -1168,10 +1171,13 @@ const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel
   if (events.length === 0) return []
   const near = (actors: readonly Actor[]): Vec2 | null =>
     actors.reduce<Actor | null>((best, a) => (best === null || Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) < Math.hypot(best.at.x - b.player.at.x, best.at.z - b.player.at.z) ? a : best), null)?.at ?? null
+  // Edited by the actors lane, round thirteen (sound's ask, asks/actors.md 08:15Z): the striker's asset, so the ear chooses a
+  // man's scene as the eye does (guardSceneOf), a dilophosaurus's included.
+  const assetOf = (by: ActorId | 'headline'): string | undefined => (by === 'headline' ? SPECIES[level.headline.species].asset : b.actors[by] && actorAsset(b.actors[by]))
   return soundsFor(events, { actorAt: (id) => b.actors[id]?.at ?? null, packAt: (pack) => near(b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')), armed: b.armed, relayAt: (id) => {
     const r = level.relays.find((x) => x.id === id)
     return r ? r.box : null
-  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }) })
+  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }), assetOf })
 }
 
 /**
@@ -1319,9 +1325,11 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const home = limping && (distance(hl.at, penCentre(level, level.bigOne!.pen)) <= REACH.largeMetres || (hl.until !== undefined && b.tick < hl.until))
   if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker' || over !== null || down || limping) {
     const asset = SPECIES[level.headline.species].asset
-    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : down ? clipOf(asset, 'stunned', 'idle') : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home ? clipOf(asset, 'idle') : clipOf(asset, hl.damaged === true ? 'hurtWalk' : 'walk', 'walk')
+    // Edited by the actors lane, round thirteen: lying stunned, on the rules' clock (stunPose).
+    const stun = down ? stunPose(((hl.until ?? b.tick) - b.tick) / TICK_HZ) : null
+    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : stun ? (clipOf(asset, stun.clip) ?? clipOf(asset, 'stunned', 'idle')) : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home ? clipOf(asset, 'idle') : clipOf(asset, hl.damaged === true ? 'hurtWalk' : 'walk', 'walk')
     const facing = over !== null ? facingToward({ x: over.x - hl.at.x, z: over.z - hl.at.z }) : facingOfYaw(hl.facing)
-    const e = entity('headline', asset, on(hl.at), { facing, clip, clipTime: over !== null ? struck!.seconds : seconds, scale: level.headline.alpha ? LOOK.alphaScale : 1 })
+    const e = entity('headline', asset, on(hl.at), { facing, clip, clipTime: over !== null ? struck!.seconds : stun && clip === stun.clip ? stun.clipTime : seconds, scale: level.headline.alpha ? LOOK.alphaScale : 1 })
     entities.push(e)
     // Striking, it hunts you: its eyes are on you.
     if (hl.phase === 'striking') glints.push(...eyesOf(e, 'marked', b.player.at))
@@ -1541,6 +1549,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     keycaps: keycapsOf(act),
     ...(intercept === null ? {} : { intercept }),
     ...(save === undefined ? {} : { guardSave: save }),
+    ...struckOf(happened),
     ...hurt,
     ...refusedOf(act, happened),
   }
@@ -1572,6 +1581,12 @@ function guardSaveOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<Fir
   const asset = save.by === 'headline' ? SPECIES[act.level.headline.species].asset : striker && actorAsset(striker)
   const scene = asset === undefined ? null : guardSceneOf(save, asset)
   return scene === null ? {} : { guardSave: { member: `member:${save.member}`, by: save.by === 'headline' ? 'headline' : `actor:${save.by}`, scene } }
+}
+
+/** Edited by the actors lane, round thirteen: the animals this frame's rounds hit (FirstPersonView.struck). */
+function struckOf(happened: readonly BreachEvent[]): Pick<FirstPersonView, 'struck'> {
+  const struck = happened.flatMap((e) => (e.kind !== 'shot' ? [] : e.bigOne ? ['headline'] : e.hit === null ? [] : [`actor:${e.hit}`]))
+  return struck.length === 0 ? {} : { struck }
 }
 
 function refusedOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<FirstPersonView, 'refused'> {
