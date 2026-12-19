@@ -251,3 +251,7 @@ export type IslandPiece =
   | 'pen' | 'locked' | 'track' | 'jeep' | 'shed' | 'roam' | 'lodge' | 'fuel'
   | 'station' | 'fence' | 'moat' | 'guestShelter' | 'guestEscape' | 'armoury' | 'stable'
   | 'field' | 'restaurant' | 'animal' | 'walker'
+
+// Loaded only by the island breach and its isolated proof. No registry entries.
+export type IslandNightPiece = Exclude<IslandPiece, 'walker' | 'animal' | 'sea' | 'crate'>
+  | 'cargo' | 'townRoad'
