@@ -27,7 +27,6 @@ for (const z of [0, 24]) put('ground.path', 0, 0, z, 5)
 for (const s of [-1, 1]) {
   put('plant.areca', 10 * s, 0, -4)
   put('plant.heliconia', 8 * s, 0, -1)
-
 }
 const lamps = [-1, 1].map(s => {
   const lamp = put('prop.lamp', 5.8 * s, 0, 3.4)
@@ -54,11 +53,11 @@ export function stage(index: number, metres: number) {
   camera.aspect = width / P.rows
   camera.updateProjectionMatrix()
   camera.position.set(0, 1.65, metres)
-  const aim = long ? clip === 'flinch' ? 5 : 2.8 : beast === 'apex' ? 3 : beast === 'velociraptor' ? .8 : 1.8
+  const aim = long ? clip === 'flinch' ? 4.14 : 2.8 : beast === 'apex' ? 3 : beast === 'velociraptor' ? .8 : 1.8
   camera.lookAt(0, aim, 0)
   // The last 10 m of a long tail would pass through a camera directly
   // behind the hip. Keep a little of the flank in that view.
-  animal.root.rotation.y = rear ? Math.PI + (long ? .39 : .17) : clip === 'watch' ? .85 : Math.PI / 2
+  animal.root.rotation.y = rear ? Math.PI + (long ? .39 : .17) : clip === 'watch' ? .85 : long && clip === 'flinch' ? 1.66 : Math.PI / 2
   shapes.place({ key: beast, asset: `animal.${beast}`, at: animal.root.position,
     facing: animal.root.rotation.y, scale: 1, clip, clipTime: 0, length: null, tint: 'none' },
     animal, camera.position, true)

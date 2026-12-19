@@ -297,7 +297,7 @@ export default define('animal.diplodocus', (press) => {
       const end = crane(
         neck,
         (i) =>
-          (shock ? (i < 6 ? .13 : -.46) * shock.lash : 0) +
+          (shock ? (i < 6 ? .085 : -.48) * shock.lash : 0) +
           browse[i]! * (1 - low) +
           feed[i]! * low +
           tuck * (i < 3 ? 0.31 : i >= 7 ? -0.4 : 0) +

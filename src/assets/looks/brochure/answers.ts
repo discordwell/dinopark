@@ -24,7 +24,7 @@ export function recoilHerd(
   const plates = species === 'animal.stegosaurus'
   trunk.position.z -= .151 * height * kick
   trunk.rotation.x -= (long ? .075 : .125) * kick
-  neck.rotation.x -= (long ? .13 : plates ? .52 : .33) * kick
+  neck.rotation.x -= (long ? .082 : plates ? .52 : .33) * kick
   head.rotation.x -= (long ? .22 : .17) * kick
   tail.rotation.x += (plates ? .81 : long ? .28 : .51) * lash
 }
