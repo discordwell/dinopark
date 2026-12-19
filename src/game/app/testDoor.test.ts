@@ -1,4 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it, vi } from 'vitest'
+import { cutAt } from '../../core/testing/cut.ts'
+import { islandNight } from '../../core/island/night.ts'
+import { newRisk } from '../../core/park/newPark.ts'
 import { stakeCorners } from '../../core/frontback/iceAge.ts'
 import { nightAhead } from '../../core/frontback/iceAge.ts'
 import { flowAct, flowAnswer, flowAt, flowRead, flowRunDay, flowTick } from '../../core/view/fbFlow.ts'
@@ -12,7 +17,7 @@ import { IDLE_UI, viewOf } from '../../core/view/screen.ts'
 import { lostLines } from '../../core/view/fbView.ts'
 import { fbEntities } from '../builder/fbScene.ts'
 import { endNight, openTestDoor } from './testDoor.ts'
-import { REFERENCE_ISLAND_NAMES } from '../../core/testing/islands.ts'
+import { REFERENCE_ISLAND_NAMES, referenceIsland } from '../../core/testing/islands.ts'
 
 const door = (address: string) => openTestDoor(new URLSearchParams(address), { night: null, builder: null })
 
@@ -57,14 +62,66 @@ describe('the test door', () => {
     }
   })
 
-  it('says what it added to a park for the night, never where (proofj, finding 25)', () => {
+  it('says what it added to a park for the night, never where (proofj, finding 25), and only to the console', () => {
     const { park } = door('park=compact')
-    let said: string | null = null
-    const d = door('park=compact')
-    d.cut({ ...park!.park, buildings: park!.park.buildings.filter((b) => b.kind !== 'station') }, park!.seed, false)
-    d.arm(() => {}, (line) => (said ??= line), true)
-    expect(said).toMatch(/added a station/)
-    expect(said).not.toMatch(/\(\d+, \d+\)/)
+    const said: string[] = []
+    const info = vi.spyOn(console, 'info').mockImplementation((line: string) => void said.push(line))
+    try {
+      door('park=compact').cut({ ...park!.park, buildings: park!.park.buildings.filter((b) => b.kind !== 'station') }, park!.seed, false)
+    } finally {
+      info.mockRestore()
+    }
+    expect(said.join(' ')).toMatch(/added a station/)
+    expect(said.join(' ')).not.toMatch(/\(\d+, \d+\)/)
+  })
+
+  // Round twenty-two: at ?park=compact&attack=door the night's first frame carried "Test door: N ends the night here,
+  // escaped by the helicopter, ..." until the first click, telling a tester how the night ends before they had moved.
+  it('puts no words on the game\'s screen at any address the test page links, its keys pressed', () => {
+    const page = readFileSync(join(import.meta.dirname, '..', '..', '..', 'public', 'test', 'index.html'), 'utf8')
+    const queries = [...new Set([...page.matchAll(/href="\.\.\/\?([^"]+)"/g)].map((m) => m[1]!.replaceAll('&amp;', '&')))]
+    const doors = queries.filter((q) => /(^|&)(park|attack|islandcut)=/.test(q))
+    expect(doors.length).toBeGreaterThan(20)
+    const keys: ((e: unknown) => void)[] = []
+    const touched: string[] = []
+    const g = globalThis as Record<string, unknown>
+    const was = { window: g.window, document: g.document, input: g.HTMLInputElement, area: g.HTMLTextAreaElement }
+    g.window = { addEventListener: (_: string, f: (e: unknown) => void) => void keys.push(f), removeEventListener: () => {} }
+    g.document = new Proxy({}, { get: (_, key) => void touched.push(String(key)) })
+    g.HTMLInputElement = class {}
+    g.HTMLTextAreaElement = class {}
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    try {
+      for (const q of doors) {
+        keys.length = 0
+        const d = door(q)
+        d.arm((atDoor) => d.park && d.cut(d.park.park, d.park.seed, atDoor))
+        d.armNight(() => {})
+        for (const code of ['KeyB', 'KeyN']) for (const f of [...keys]) f({ code, shiftKey: true, repeat: false, target: null, preventDefault: () => {} })
+      }
+    } finally {
+      info.mockRestore()
+      Object.assign(g, { window: was.window, document: was.document, HTMLInputElement: was.input, HTMLTextAreaElement: was.area })
+    }
+    expect(touched).toEqual([])
+  })
+
+  it('has the test page say what each reference park\'s and island\'s night adds, as the night adds it', () => {
+    const page = readFileSync(join(import.meta.dirname, '..', '..', '..', 'public', 'test', 'index.html'), 'utf8')
+    const onPage = Object.fromEntries([...page.matchAll(/data-supplied="(\w+)">([^<]+)</g)].map((m) => [m[1]!, m[2]!]))
+    const said = (supplied: readonly { what: string }[]): string => {
+      const n = supplied.length
+      expect(supplied.every((s) => s.what === 'station')).toBe(true)
+      return `${n} ${n === 1 ? 'station' : 'stations'}`
+    }
+    for (const name of REFERENCE_PARK_NAMES) {
+      const found = referencePark(name)
+      expect(onPage[name], name).toBe(said(nightOf(found.park, found.seed as Seed).supplied))
+    }
+    for (const name of REFERENCE_ISLAND_NAMES) {
+      const game = referenceIsland(name)
+      expect(onPage[name], name).toBe(said(cutAt({ version: 1, act: 'build', seed: game.seed as Seed, park: islandNight(game.island).state, risk: newRisk(), round: 'seriesA' }).supplied))
+    }
   })
 
   // The coordinator on the candidate of 19:30Z: the card before the morning said "The park sold at $322M",
