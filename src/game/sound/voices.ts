@@ -1490,8 +1490,8 @@ function keyed(s: Strike, toneHz: number): void {
 }
 
 /**
- * Sound eight: the roll call without words: the call tone, then each man with you (`count`) keying his radio twice, his
- * own tone, one after another. `count` 0: no answer, the channel left open with nothing in it.
+ * Sound eight: the roll call without words: the call tone, then each man with you (`count`) keying his radio, his own
+ * tone, one after another; sound thirteen: and answering in his own voice before he lets the key go. `count` 0: no answer, the channel left open with nothing in it.
  */
 const rollCall: Voice = (s) => {
   const v = VOICES.rollCall
@@ -1512,8 +1512,23 @@ const rollCall: Voice = (s) => {
     return
   }
   for (let i = 0; i < answers; i++) {
-    for (let k = 0; k < 2; k++) keyed(later(s, v.firstAnswer + i * v.answerGap + k * v.key.gap), v.key.toneHz[i % v.key.toneHz.length]!)
+    const at = later(s, v.firstAnswer + i * v.answerGap)
+    keyed(at, v.key.toneHz[i % v.key.toneHz.length]!)
+    answer(later(at, v.say.at), v.say.hz[i % v.say.hz.length]!)
+    tick(later(at, v.key.gap), v.key.clickHz, 0.008, v.key.click, 2)
   }
+}
+
+/** Sound thirteen: one man's answer, one word through the radio's band at his own pitch, falling as a reply falls. */
+function answer(s: Strike, hz: number): void {
+  const v = VOICES.rollCall.say
+  const R = VOICES.radio
+  const band = filter(s.ctx, 'highpass', R.bandLowHz)
+  band.connect(filter(s.ctx, 'lowpass', R.bandHighHz)).connect(s.out)
+  const { source, level } = formantVoice({ ...s, out: band }, hz, v.formants, v.q, s.t, v.seconds + 0.02)
+  source.frequency.setValueAtTime(hz, s.t)
+  source.frequency.linearRampToValueAtTime(hz * v.fall, s.t + v.seconds)
+  swell(level.gain, s.t, v.gain, 0.025, v.seconds, v.seconds * 0.35)
 }
 
 const sting: Voice = (s) => {

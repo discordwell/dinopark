@@ -530,9 +530,16 @@ export const VOICES = {
    * (`count` 0): the call tone again `silenceAfter` later and the channel left open (`open`), its hiss fluttering in
    * the radio's band with nothing in it, until it clicks off.
    */
+  /*
+   * Sound thirteen (stranger W: "radio.rollCall:4 / :0", first guess "a radio check of the 4 guards", never learned): a
+   * click and a tone was a device, not a man. Each man now answers in his own voice (`say`: one word through the radio's
+   * band, his own pitch `hz`, falling as a reply falls) between his key and its release (`gap`), so the count is men
+   * answering; the face that answers is lit with it (asked of look: VOICES.rollCall's beats).
+   */
   rollCall: {
-    beepHz: 1750, beepSeconds: 0.09, beep: 0.4, firstAnswer: 0.5, answerGap: 0.45, silenceAfter: 0.5,
-    key: { toneHz: [1320, 990, 1480, 880, 1170, 1560, 1050], toneSeconds: 0.07, tone: 0.3, hz: 1900, q: 1.2, seconds: 0.05, gap: 0.16, gain: 0.5, click: 0.5, clickHz: 3400 },
+    beepHz: 1750, beepSeconds: 0.09, beep: 0.4, firstAnswer: 0.5, answerGap: 0.6, silenceAfter: 0.5,
+    key: { toneHz: [1320, 990, 1480, 880, 1170, 1560, 1050], toneSeconds: 0.07, tone: 0.3, hz: 1900, q: 1.2, seconds: 0.05, gap: 0.36, gain: 0.5, click: 0.5, clickHz: 3400 },
+    say: { at: 0.11, seconds: 0.22, hz: [128, 112, 146, 104, 136, 120, 156], fall: 0.78, formants: [480, 1650, 2450], q: 5, gain: 2.2 },
     open: { at: 0.25, seconds: 1.5, lowHz: 450, highHz: 2400, flutterHz: 9, gain: 0.25 },
   },
   /** The headline's strike begins: a low swell of sour tones and a hit under it. */

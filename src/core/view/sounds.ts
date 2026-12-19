@@ -197,8 +197,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('station.dead', atCell(event.station))]
     case 'relayAlreadyOn':
       return [cue('relay.already', where(hearing?.relayAt?.(event.relay)))]
+    // Sound thirteen (stranger W: "rack.empty at the SECURITY booth with nothing on screen"): since round nineteen a rack
+    // answers only your hand at its locker (RACK), so the empty one is heard where the rounds are, at you, as rack.take is:
+    // the same latch from the same place, and then no brass. It was heard from the station's middle, metres off.
     case 'rackEmpty':
-      return [cue('rack.empty', atCell(event.station))]
+      return [cue('rack.empty')]
     case 'animalLooks':
       // R89: the route's truce pack looks at you, and nothing is heard, as the pair's look (gameplay lane).
       return []
