@@ -335,7 +335,11 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     board = islandView(island)
     look = lookOf(board, island)
     version++
-    if (out.priceM > 0 && zone !== null) effect('drop', islandMoney(-out.priceM), at(zone), ISLAND_LOOK.dropSeconds, true)
+    if (out.priceM > 0 && zone !== null) {
+      // Over the zone's middle; on the selected zone, above its switch so the price never covers a setting's name.
+      const p = at(zone)
+      effect('drop', islandMoney(-out.priceM), { x: p.x, y: p.y - (zone === selected || c.do === 'take' ? ISLAND_LOOK.dropOverSwitch : 0) }, ISLAND_LOOK.dropSeconds, true)
+    }
     // Sound's names (asks/island.md, 11:42Z): the deed for land, the crate with its animal, the resort's own, coins for the rest.
     if (c.do === 'take') play('park.plot')
     else if (c.do === 'pen') {

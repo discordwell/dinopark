@@ -31,6 +31,8 @@ export const ISLAND_LOOK = {
   ticketSeconds: 1.6,
   /** CSS pixels the ticket stands below the zone's middle, clear of the hover's tip at the pointer. */
   ticketDrop: 34,
+  /** Pixels above a selected zone's middle its prices rise from, clear of its switch (whose top row starts 20 px above it, scaled). */
+  dropOverSwitch: 70,
   /** Seconds the money's drop ("−$4M") rises from a zone taken. */
   dropSeconds: 1.4,
   /**
