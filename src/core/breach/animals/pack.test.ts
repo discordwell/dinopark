@@ -12,6 +12,7 @@ import { corridorBreachState, corridorLevel, corridorPoint } from '../../../test
 import { buildPark, cell, PLANS, riskOf } from '../../../testing/parks.ts'
 import { HUNTER_SIGHT, STRIKE_WARNING, TRUCE, WOUND } from '../../data/animals.ts'
 import { NIGHT_PRINT } from '../../data/look.ts'
+import { PLAYER } from '../../data/breach.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { packId, penId, seedOf, tickOf } from '../../ids.ts'
 import { breachView } from '../../view/firstPersonView.ts'
@@ -528,6 +529,20 @@ describe('a pair a station\'s door refuses', () => {
     expect(distance(ticks[backAt]!.pair[0]!.at, home)).toBeLessThan(1)
   })
 
+  // Actors' ask (20:35Z): at its run's pace it was out of the frame in 2 s and read as gone, not as leaving.
+  it('going, it stands while it turns from you, then walks home at your walk', () => {
+    const level = pairsLevel()
+    const pack = level.packs[0]!
+    const p = player(corridorPoint(6, 14))
+    const actors = spawnActors(level).map((a): Actor => (a.pack === pack.id ? { ...a, at: { x: feedingSpot(level, pack, 0).x - 20, z: feedingSpot(level, pack, 0).z }, mode: 'wander', turned: { phase: 'gone', since: tickOf(100), until: tickOf(100_000) } } : a))
+    const at: Vec2[] = []
+    play(level, { actors, attention: actors.map(() => IGNORING) }, 4, () => p, () => NOT_EASY, (r) => at.push(r.actors.find((a) => a.pack === pack.id)!.at), 100)
+    const turn = Math.round(WOUND.goneTurnSeconds * TICK_HZ)
+    for (const x of at.slice(0, turn - 1)) expect(x).toEqual(actors.find((a) => a.pack === pack.id)!.at)
+    for (let i = turn; i < at.length; i++) expect(distance(at[i]!, at[i - 1]!)).toBeLessThanOrEqual(PLAYER.walk * TICK_SECONDS + 1e-9)
+    expect(distance(at[at.length - 1]!, at[0]!)).toBeGreaterThan(PLAYER.walk * 2)
+  })
+
   it('once is not enough, nor twice with a coming in between that met no door', () => {
     const level = pairsLevel()
     const { kept, p, t0 } = following(level)
@@ -600,7 +615,7 @@ describe('no more than WOUND.followersMost pairs walk with you (R169 (2))', () =
     const far = packId(n - 1)
     const phases: string[] = []
     let homeAt = -1
-    play(level, { actors, attention }, 60, () => p, () => NOT_EASY, (r, t) => {
+    play(level, { actors, attention }, 120, () => p, () => NOT_EASY, (r, t) => {
       const pair = r.actors.filter((a) => a.pack === far)
       phases.push(pair[0]!.turned?.phase ?? 'night')
       if (homeAt < 0 && pair.every((a) => a.turned === undefined)) homeAt = t

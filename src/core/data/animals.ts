@@ -347,6 +347,13 @@ export const WOUND = {
    */
   followersMost: 3 as number,
   /**
+   * Actors' ask, 2026-12-19 20:35Z (a pair that gave you up went at its run, 7 m/s, out of the frame in about 2 s, and read
+   * as "they ran" or "they vanished", not "they left"): going (`gone`) it stands while it turns from you, the view's turn
+   * (actors' TURNED_READ.leave.turnSeconds), then walks home at your walk (`PLAYER.walk`; the wounded at `hurtPace` of it).
+   * Undo: 0, and its own pace.
+   */
+  goneTurnSeconds: 0.9,
+  /**
    * R162 (1), 2026-12-19: a round that kills a pair hunter (in its leap, or a second round on a wounded one) ends its pair's
    * caution: its mate does not run or follow; it goes where you see it, stands a second in your frame (STRIKE_WARNING's
    * `framedSeconds`) and cries, shows R81's warning and comes, whatever the rifle holds. Undo: false (the mate runs).

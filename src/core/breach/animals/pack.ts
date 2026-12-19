@@ -27,6 +27,7 @@ import type { ActorId, PackId } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import { FODDER, HUNTER_SIGHT, SMALL, STRIKE_WARNING, TRUCE, WOUND } from '../../data/animals.ts'
 import { NIGHT_PRINT } from '../../data/look.ts'
+import { PLAYER } from '../../data/breach.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { lineOfSight } from '../../geom/ray.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
@@ -227,9 +228,12 @@ function stepGivenUp(level: BreachLevel, input: AnimalTickInput, a: Actor): [Act
     if (stood < TRUCE.warnBeforeAttackSeconds - TICK_SECONDS / 2) return [{ ...a, facing: yawTo(a.at, p.at) }, WATCHING]
     return [{ ...a, turned: { ...t, phase: 'gone', since: tick }, facing: yawTo(p.at, a.at) }, IGNORING]
   }
+  // Actors' ask (20:35Z): it stands while it turns from you, then walks home, at a walk, so it is seen leave.
+  if ((tick as number) - (t.since as number) < Math.round(WOUND.goneTurnSeconds * TICK_HZ)) return [a, IGNORING]
   const pack = level.packs.find((k) => k.id === a.pack)
   const home = pack === undefined ? a.at : feedingSpot(level, pack, indexInPack(level, a))
-  const w = distance(a.at, home) <= 0.25 ? null : walkPointOn(level, a.at, home, paceOf(a))
+  const walk = PLAYER.walk * (a.damaged === true ? WOUND.hurtPace : 1)
+  const w = distance(a.at, home) <= 0.25 ? null : walkPointOn(level, a.at, home, walk)
   // R169 (2): one sent home by `WOUND.followersMost` (no `until`), home, is a pair of the night again.
   if (w === null && t.until === undefined) {
     const { turned: _t, ...again } = a
