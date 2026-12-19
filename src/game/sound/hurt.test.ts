@@ -154,3 +154,18 @@ describe('sound seven: a large animal stunned is heard where it lies, on the rul
     expect(s2.animals.find((x) => x.key === 'headline')?.stunned).toBeCloseTo(SAVE.stunSeconds + SAVE.riseSeconds, 1)
   })
 })
+
+// Sound seven: the scene's sounds sit on Astra's clock, kept in src/core/data (core may not read the art's files). Should
+// the art's beats move, this says so before a shot lands on nothing.
+describe("sound seven: the man's scene by ear keeps Astra's clock", () => {
+  it('has the art\'s wind-up and each pack scene\'s second shot, leap, meeting and both down; the large animals\' meeting and down', async () => {
+    const { saveBeats, windUp } = await import('../../assets/looks/brochure/save.ts')
+    const { stunBeats } = await import('../../assets/looks/brochure/stun.ts')
+    expect(SAVE_SOUND.windUp).toBe(windUp)
+    for (const clip of SAVE_SOUND.order) {
+      const art = saveBeats[clip]
+      expect(SAVE_SOUND.pack[clip], clip).toMatchObject({ again: art.again, leap: art.leap, meet: art.meet, down: art.down })
+    }
+    expect(SAVE_SOUND.large).toMatchObject({ again: stunBeats.again, meet: stunBeats.meet, down: stunBeats.down })
+  })
+})
