@@ -4,7 +4,7 @@
 // (as job-light-frames.ts), and under the nearest lit lamp of the way (window.__fpEye at its foot, a metre off, facing
 // the next job), at 960x540 on the headless clock, without the rain (window.__fpNoRain), which falls by chance. Prints per frame the pixels that differ at all, those that differ by
 // more than 8 of 255 in a channel (two of the print's 31 levels), and the largest difference; saves before | after side
-// by side as <park>-<spot>.png.
+// by side with their difference four times over as <park>-<spot>.png.
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -100,7 +100,7 @@ for (const s of shots)
         return image
       }
       const [ia, ib] = [await load(a), await load(b)]
-      const canvas = new OffscreenCanvas(ia.width * 2 + 8, ia.height)
+      const canvas = new OffscreenCanvas(ia.width * 3 + 16, ia.height)
       const ctx = canvas.getContext('2d')!
       ctx.drawImage(ia, 0, 0)
       ctx.drawImage(ib, ia.width + 8, 0)
@@ -109,19 +109,31 @@ for (const s of shots)
       let any = 0
       let big = 0
       let most = 0
+      const diff = new ImageData(ia.width, ia.height)
+      const box = { left: Infinity, top: Infinity, right: -1, bottom: -1 }
       for (let i = 0; i < pa.length; i += 4) {
         const d = Math.max(Math.abs(pa[i]! - pb[i]!), Math.abs(pa[i + 1]! - pb[i + 1]!), Math.abs(pa[i + 2]! - pb[i + 2]!))
         if (d > 0) any++
-        if (d > 8) big++
+        if (d > 8) {
+          big++
+          const [x, y] = [(i / 4) % ia.width, Math.floor(i / 4 / ia.width)]
+          box.left = Math.min(box.left, x)
+          box.right = Math.max(box.right, x)
+          box.top = Math.min(box.top, y)
+          box.bottom = Math.max(box.bottom, y)
+        }
         most = Math.max(most, d)
+        diff.data.set([Math.min(255, d * 4), Math.min(255, d * 4), Math.min(255, d * 4), 255], i)
       }
+      // The third panel: the difference, four times over.
+      ctx.putImageData(diff, ia.width * 2 + 16, 0)
       const blob = await canvas.convertToBlob({ type: 'image/png' })
       const bytes = new Uint8Array(await blob.arrayBuffer())
       let bin = ''
       for (const x of bytes) bin += String.fromCharCode(x)
-      return { any, big, most, total: pa.length / 4, png: btoa(bin) }
+      return { any, big, most, box, total: pa.length / 4, png: btoa(bin) }
     }, { a: `data:image/png;base64,${a.toString('base64')}`, b: `data:image/png;base64,${b.toString('base64')}` })
     await writeFile(join(out, `${name}.png`), Buffer.from(result.png, 'base64'))
-    console.log(`${name}: differ ${result.any} px (${((100 * result.any) / result.total).toFixed(2)}%), by more than 8/255 ${result.big} px (${((100 * result.big) / result.total).toFixed(2)}%), most ${result.most}/255`)
+    console.log(`${name}: differ ${result.any} px (${((100 * result.any) / result.total).toFixed(2)}%), by more than 8/255 ${result.big} px (${((100 * result.big) / result.total).toFixed(2)}%), most ${result.most}/255${result.big > 0 ? `, within x ${result.box.left}-${result.box.right}, y ${result.box.top}-${result.box.bottom}` : ''}`)
   }
 await browser.close()
