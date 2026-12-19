@@ -497,7 +497,7 @@ From step 1 to here, the second fight:
   with nobody walking with the player.
 - **Skilled**: hurt 0.40 to 0.00 a night, nights lost 0.07 to 0. What the racks cost the skilled player's tension:
   under today's fight it is never hurt either, and fires 7.7 rounds against the second fight's 4.1; it never stood at
-  0 rounds in 30 nights here (one night of 30 in step 1). The two rounds more a park reach a player who needs them; the
+  0 rounds in 30 nights here (three nights of 30 in step 1). The two rounds more a park reach a player who needs them; the
   skilled player's night was already not about the racks.
 - **Slow**: 0.17 to 0.07; men 0.63 to 0.60; hurts 1.40 to 1.67.
 - **Finisher**: 0.83 to 0.77, men 4.50 to 4.33, hurts 6.60 to 6.07. The bot that kills what it wounds still loses three
