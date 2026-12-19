@@ -594,12 +594,14 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   /** What lies under the pointer: on a move, and again when the map moves under a pointer that stays (a stale tip named the
    *  zone that was there before the view zoomed out, round two's frame 08). */
   let pointerIn = false
-  const hoverOn = (t: Element): void => {
+  const hoverOn = (t: Element, moved = true): void => {
     hoverStrip = t === stripPoly
     hover = hoverStrip ? board.landing.zone : zoneOf(t)
-    const set = t.closest<HTMLElement>('[data-set]')
+    // A setting's or a keep's hover comes only from the pointer moving onto it: a button the view slid under a pointer
+    // that stayed still shows no tip over its price (the coordinator, 16:23Z: "1 wanted, 40 beds" over Tours after a buy).
+    const set = moved ? t.closest<HTMLElement>('[data-set]') : null
     hoverSet = set && hover === selected ? (set.dataset.set as Setting) : null
-    const keep = t.closest<HTMLElement>('[data-keep]')
+    const keep = moved ? t.closest<HTMLElement>('[data-keep]') : null
     hoverKeep = keep && hover === selected ? (keep.dataset.keep as KeepButton) : null
   }
   el.addEventListener('pointermove', (e) => {
@@ -1089,7 +1091,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     edgesEl.innerHTML = wild.join('') + ours.join('')
     focusKey = 'redraw'
     const under = pointerIn ? document.elementFromPoint(pointerAt.x, pointerAt.y) : null
-    if (under) hoverOn(under)
+    if (under) hoverOn(under, false)
   }
   let focusKey = ''
   /** The hovered zone edged white, the refused one red with its cross, a crashed one flashing (art's focus), over every other edge. */
