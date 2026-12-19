@@ -69,11 +69,18 @@ describe('the rim heard and seen together', () => {
     expect(fading).toEqual([...fading].sort((a, b) => b! - a!))
     expect(after.at(-1)).toBeNull()
   })
-  it('stays whole through a man\'s scene for you, and leaves once he is down', () => {
+  it('stays through a man\'s scene for you, faint after its first moment so the scene is not framed in blood, and leaves once he is down', () => {
     const rim = createRim()
     rim({ hurt: { seconds: 0 }, sounds: heard }, 0.1, false)
-    expect(frames(rim, 4, true).every((o) => o === 1)).toBe(true)
+    const scene = frames(rim, 4, true)
+    expect(scene.every((o) => o !== null)).toBe(true)
+    expect(scene.slice(0, Math.floor(HURT_EDGE.leastSeconds / 0.1) - 1).every((o) => o === 1)).toBe(true)
+    expect(scene.at(-1)).toBe(HURT_EDGE.inScene)
     expect(frames(rim, 3).at(-1)).toBeNull()
+    // Kept hurt by the rules through his scene, the same.
+    const kept = createRim()
+    expect(kept({ hurt: { seconds: 2 }, sounds: [] }, 0.1, true)?.opacity).toBe(HURT_EDGE.inScene)
+    expect(kept({ hurt: { seconds: 2.1 }, sounds: [] }, 0.1, false)?.opacity).toBe(1)
   })
   it('follows the rules while they keep you hurt, and shows nothing with no hurt heard or kept', () => {
     expect(createRim()({ sounds: [] }, 0.1, false)).toBeNull()

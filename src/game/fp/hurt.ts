@@ -58,16 +58,20 @@ export interface RimFrame {
  * Look round twenty-three (stranger Q's finding 12): a hurt is never heard without the rim. The rim stands while the rules
  * keep you hurt; a hurt heard this frame with no hurt kept (mended at once in a lit station, or a man's save on its heels)
  * still raises it; and once the rules have mended you it stays HURT_EDGE.leastSeconds from the hurt and while `held` (a man's
- * scene for you, until he is down), then leaves over HURT_EDGE.leaveSeconds: the mend is seen as the rim leaving.
+ * scene for you, until he is down; faint, HURT_EDGE.inScene, after its first leastSeconds), then leaves over
+ * HURT_EDGE.leaveSeconds: the mend is seen as the rim leaving.
  */
 export function createRim(): (view: Pick<FirstPersonView, 'hurt' | 'sounds'>, frameSeconds: number, held: boolean) => RimFrame | null {
   let age: number | null = null
   let leaving = 0
+  // Look round twenty-six (actors' round fifteen: "The hurt-player red border frames every man's scene, so the scene's own
+  // colours compete with it"): through his scene, once its first HURT_EDGE.leastSeconds are seen whole, the rim stands faint.
+  const whole = (held: boolean) => (held && age !== null && age >= HURT_EDGE.leastSeconds ? HURT_EDGE.inScene : 1)
   return (view, frameSeconds, held) => {
     if (view.hurt) {
       age = view.hurt.seconds
       leaving = 0
-      return { seconds: age, opacity: 1 }
+      return { seconds: age, opacity: whole(held) }
     }
     if (view.sounds.some((s) => s.sound === 'player.hurt')) {
       age = 0
@@ -76,7 +80,7 @@ export function createRim(): (view: Pick<FirstPersonView, 'hurt' | 'sounds'>, fr
     }
     if (age === null) return null
     age += frameSeconds
-    if (held || age < HURT_EDGE.leastSeconds) return { seconds: age, opacity: 1 }
+    if (held || age < HURT_EDGE.leastSeconds) return { seconds: age, opacity: whole(held) }
     leaving += frameSeconds
     if (leaving >= HURT_EDGE.leaveSeconds) {
       age = null

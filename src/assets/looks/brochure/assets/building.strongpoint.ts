@@ -196,7 +196,8 @@ function wayIn(m: Cut, ids: number[]) {
       return
     }
     const y = 3.66
-    wayOutPanel(m, [], y, 9.98, 5.1)
+    // Look round twenty-seven (stranger W, L3: "The helicopter-and-bolts board stands in several places, and I took each
+    // one for the start board"): the helicopter is on the front alone, over the door; the other walls keep their arrows.
     m.surface = tile.runwaySign
     // Look round twenty-five (stranger T, p1-09: "A helicopter between a left arrow and a right arrow: I could not tell
     // which way to go"): the back's two arrows point one way too, on round past the side that points on to the front.

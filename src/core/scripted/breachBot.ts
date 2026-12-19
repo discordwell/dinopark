@@ -586,8 +586,13 @@ export function nextBreachStep(
   // Round sixteen (R139 as the owner's: the big one lands nothing it has not been seen a second for): it lost you at a
   // station's door and waits there to see you come out; stepping out at once and back in on its charge, a night went on
   // for ever (scripted.test R27, the thrill-seeker's seed 13 first-timer, dry in station 310). Inside, it waits until
-  // the big one has gone.
-  if (b.player.inside !== null && b.player.inside !== level.strongpoint && level.bigOne !== undefined && b.headline.phase === 'called' && distance(b.headline.at, b.player.at) <= BOT.bigOneWaitMetres) return out(IDLE_INPUT)
+  // the big one has gone. Round twenty (shelterDoor.test): after the siren it goes to the shelter's door, the one way home,
+  // and waits there; short of the rounds to turn it, the bot does not walk out toward a door the big one is nearer to than
+  // it is (it would be there first), however far off it is. One nearer the door than the big one goes (cut.seed4: a big one
+  // wedged far off by a gate's leaf never came, and a bot that waited for it waited all night).
+  const shelterStep = cellCentreWorld(level.strongpointStep, level.cellWorldMetres)
+  const atShelterDoor = b.headline.siren === true && b.rounds < BIG_ONE.hitsToTurn && distance(b.headline.at, shelterStep) < distance(b.player.at, shelterStep)
+  if (b.player.inside !== null && b.player.inside !== level.strongpoint && level.bigOne !== undefined && b.headline.phase === 'called' && (atShelterDoor || distance(b.headline.at, b.player.at) <= BOT.bigOneWaitMetres)) return out(IDLE_INPUT)
 
   if (reacting) {
     // The headline's strike (r91): run for a station or a tunnel.

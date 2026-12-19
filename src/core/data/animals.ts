@@ -365,3 +365,24 @@ export const WOUND = {
   refusedComings: 2,
   givesUpSeconds: 90,
 } as const
+
+/**
+ * Round twenty (look's 14:57Z; stranger U's hurt #1, docs/play/first-half-u/frames/297.jpg: "a dilophosaur half behind a
+ * lamp post, no red glow"; R139: what the player does not see does not count): an animal whose centre a post hides from
+ * your eye is not in your frame (src/core/breach/cover.ts). `postMetres`: the post's shaft as drawn
+ * (src/assets/looks/brochure/assets/prop.lamp.ts, 0.123 m at the shaft's foot), the half-width of the line it hides.
+ */
+export const COVER = {
+  postMetres: 0.12,
+} as const
+
+/**
+ * Round twenty (07 section 12: "The three with the most count lead; the first is 05's big one, the other two patrol between
+ * their pens and the jobs"): a patrolling leader walks its beat (LevelAnimal.patrol) at LARGE.wanderSpeed, one point of
+ * it each `legSeconds`, standing there when it arrives early, and wanders its own ground near each as it would. [guess]
+ */
+export const LEADER_PATROL = {
+  legSeconds: 75,
+  /** The jobs on its beat besides its pen: the nearest ones. */
+  jobs: 2,
+} as const

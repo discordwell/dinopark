@@ -41,25 +41,35 @@ let page: { readonly context: AudioContext; readonly engine: Engine } | null = n
 let live = 0
 
 /**
- * The AudioContext starts inside the player's first click or key press, since a browser refuses one
- * started earlier and warns. Until it runs, cues are dropped rather than queued for one loud burst.
- * A player created after it runs (the night after the builder) hears from its first frame.
+ * The page's sound starts inside the player's first click or key press, since a browser refuses one started earlier and
+ * warns. Sound thirteen (?day=island opened on a saved run: its Continue was the page's first click, made before the move
+ * had a player, so the move's first card, its brass band, went unheard until a second click): every click or key on the
+ * page can start it, whether a player is on the page yet or not.
+ */
+function wake(): void {
+  if (navigator.userActivation && !navigator.userActivation.isActive) return
+  if (!page) {
+    const context = new AudioContext({ latencyHint: 'playback' })
+    page = { context, engine: createEngine(context, context.destination, Math.floor(Math.random() * 2 ** 31)) }
+    page.engine.setMuted(muting, context.currentTime)
+  }
+  if (page.context.state === 'suspended') void page.context.resume().catch(() => {})
+}
+/** Whether the newest player on the page is muted (the page's sound starts so). */
+let muting = false
+if (typeof window !== 'undefined') for (const type of GESTURES) window.addEventListener(type, wake, { capture: true })
+
+/**
+ * A player of the page's sound. Until the page's AudioContext runs (wake), cues are dropped rather than queued for one
+ * loud burst. A player created after it runs (the night after the builder, the move after a Continue) hears from its
+ * first frame.
  */
 export function createSoundPlayer(muted = false): SoundPlayer {
   let quiet = muted
   let gone = false
   live++
-  const wake = (): void => {
-    if (navigator.userActivation && !navigator.userActivation.isActive) return
-    if (!page) {
-      const context = new AudioContext({ latencyHint: 'playback' })
-      page = { context, engine: createEngine(context, context.destination, Math.floor(Math.random() * 2 ** 31)) }
-      page.engine.setMuted(quiet, context.currentTime)
-    }
-    if (page.context.state === 'suspended') void page.context.resume().catch(() => {})
-  }
+  muting = quiet
   if (page) page.engine.setMuted(quiet, page.context.currentTime)
-  for (const type of GESTURES) window.addEventListener(type, wake, { capture: true })
   const heardLog = (key: string, heard: { readonly pan: number; readonly gain: number; readonly ahead?: number; readonly metres?: number }, placed?: boolean): void => {
     const into = (window as unknown as { __heard?: HeardLog }).__heard
     if (Array.isArray(into)) into.push({ t: performance.now(), key, pan: heard.pan, gain: heard.gain, ...(placed === undefined ? {} : { ahead: heard.ahead ?? 1, metres: heard.metres ?? 0, placed }) })
@@ -86,13 +96,13 @@ export function createSoundPlayer(muted = false): SoundPlayer {
     },
     setMuted(next) {
       quiet = next
+      if (!gone) muting = next
       if (page && !gone) page.engine.setMuted(next, page.context.currentTime)
     },
     dispose() {
       if (gone) return
       gone = true
       live--
-      for (const type of GESTURES) window.removeEventListener(type, wake, { capture: true })
       // The next player is made in the same task when one half hands the page to the other (the cut, the
       // morning): it takes the sound on from its first frame. With none, what was playing stops.
       setTimeout(() => {
