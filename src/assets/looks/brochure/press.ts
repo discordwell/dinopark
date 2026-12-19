@@ -304,6 +304,7 @@ function printShop(night: boolean) {
         }
         if(kind==3) base=texture2D(paving,world.xz/6.).rgb;
         #ifndef NIGHT
+          if(kind==${tile.flushed}) base=vec3(1.,.09,.03)*(.8+.2*base.g);
           if(kind==${tile.shade}) {
             base=mix(ground(world.xz),vec3(.025,.235,.265),.34);
           }
