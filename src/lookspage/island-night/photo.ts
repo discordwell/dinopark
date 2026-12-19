@@ -4,7 +4,10 @@ import { lookStock, worldLights, type Light } from '../../assets/looks/brochure/
 import { NIGHT_PRINT as P } from '../../core/data/look.ts'
 import { createNightPrint } from '../../game/scene/print.ts'
 import { kit } from '../../assets/looks/brochure/island-night/stock.ts'
+import {islandNight as night,type Terrain} from '../../assets/looks/brochure/island-night/index.ts'
 import { gateOf,pen,type PenState } from '../../assets/looks/brochure/island-night/pen.ts'
+import { workshop,workPoints } from '../../assets/looks/brochure/island-night/workshops.ts'
+import { hotel,other,refuge,guests,stand } from '../../assets/looks/brochure/island-night/rooms.ts'
 import { plane, strip, type PlaneState } from '../../assets/looks/brochure/island-night/plane.ts'
 
 const renderer = new T.WebGLRenderer({preserveDrawingBuffer:true})
@@ -35,7 +38,7 @@ export function photograph(view:string) {
     camera.lookAt(u,h+grade,v)
   }
   const [name,range]=view.split('-') as [string,string]
-  put(kit('ground.park'),0,0,0,-.026)
+  if(!['land','tour','track','roam','town'].includes(name))put(kit('ground.park'),0,0,0,-.026)
   if(['whole','wrecked','overrun'].includes(name)) {
     const whole=name==='whole'
     put(strip(false),0,50,-Math.PI/2)
@@ -66,6 +69,72 @@ export function photograph(view:string) {
       eye(1.97,7,0,0,1.87)
     } else if(range==='20') eye(-4,Math.sqrt(384),0,0,1.75)
     else eye(-.64,4.96,0,0,name==='held'?2.05:name==='out'?.45:1.31)
+  }
+  if(name in workPoints||name==='pen') {
+    const state=range==='taken'?'taken':'ready'
+    const [x,y,z]=name==='pen'?[-5.71,0,1.36] as const:workPoints[name as keyof typeof workPoints]
+    if(name==='pen')put(pen('triceratops','out',state),4,-48)
+    else if(name==='resort')put(hotel(true,state))
+    else put(workshop(name as Exclude<keyof typeof workPoints,'resort'>,state))
+    if(range==='30')eye(-3,Math.sqrt(891),0,0,name==='resort'?6:3.1)
+    else if(range==='pool')eye(7.95,15.36,2,6,1.88)
+    else {
+      eye(x-.63,z+2.31,x,z,1.42+y)
+      if(range==='job')put(kit('prop.keycap'),x,z+.54,0,y+1.716)
+    }
+  }
+  if(name==='station'||name==='armoury'||name==='shelter'){
+    put(name==='shelter'?guests():refuge(name==='armoury',8,'gun'))
+    if(range==='30')eye(0,30,0,0,2.34)
+    else if(range==='faces')eye(-3.26,10.42,-3,6.4)
+    else eye(.41,5,0,1.91,1.75)
+  }
+  if(name==='boat'||name==='jeep'){
+    put(stand(name==='boat'))
+    eye(5.28,12.47,0,1,1.02)
+  }
+  if(name==='control'||name==='restaurant'||name==='lodge'){
+    put(other(name))
+    eye(-6,19,0,0,name==='restaurant'?3.81:5.73)
+  }
+  if(name==='land') {
+    const beach=range==='beach'
+    put(night('ground',{terrain:range as Terrain, zone:19,coast:beach}))
+    if(beach)eye(3,110,15,117,.91)
+    else eye(0,0,0,-8,1.38)
+  }
+  if(name==='town'){
+    put(night('ground',{terrain:'scrub',zone:21,clear:[[0,0,360,9]]}))
+    put(night('townRoad'))
+    put(night('town'),Number(range),0,-Math.PI/2)
+    eye(0,0,60,0,.33)
+  }
+  if(name==='track'||name==='roam'||name==='tour'){
+    const tours=name!=='roam'
+    put(night('ground',{terrain:'grass',zone:7,clear:tours?[[0,-75,188,10],[-98,0,10,128],[-136,-28,28,25]]:[[-13,15,80,9]]}))
+    put(night(tours?'track':'roam'))
+    if(name==='track')eye(-61,-75,-25,-75.5,1.95)
+    if(name==='roam')eye(-32,15.6,0,14.5,.41)
+    if(name==='tour'){
+      put(night('shed',{job:'ready'}),-136,-28,Math.PI/2)
+      put(night('station',{rounds:9}),-114,-45,Math.PI/2)
+      put(night('pen',{species:'gallimimus',pen:'out'}),-138,60)
+      put(night('field',{grown:true}),0,24)
+      put(night('fence'),0,105)
+      put(night('moat'),0,82)
+      put(kit('animal.velociraptor',0,'walk'),-119,-25,2)
+      put(kit('animal.velociraptor',0,'idle'),-123,-31,-.65)
+      eye(-96,-27,-136,-31,3.1)
+    }
+  }
+  if(name==='edge'){
+    put(night('moat'),0,-14)
+    put(night('fence'),0,-27)
+    eye(0,0,14,-14,1.27)
+  }
+  if(name==='field'){
+    put(night('field',{grown:true}))
+    eye(0,4,12,3,1.86)
   }
   const d=([x,,z]:Light)=>Math.hypot(camera.position.x-x,camera.position.z-z)
   const lamps=fixtures.filter(l=>d(l)<34).sort((a,b)=>d(a)-d(b)).slice(0,16)
