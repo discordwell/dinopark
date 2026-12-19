@@ -8,6 +8,7 @@ import { nightOf, nightReportOf } from '../frontback/night.ts'
 import { fbFrame, FB_IDLE } from './fbView.ts'
 import { BRIDGE, ICE_AGE, ROUNDS } from '../data/frontBack.ts'
 import { nightAhead } from '../frontback/iceAge.ts'
+import { iceAge } from '../frontback/view.ts'
 import { maxXOf } from '../frontback/park.ts'
 import { playFollower } from '../testing/fbPlay.ts'
 
@@ -215,13 +216,17 @@ describe('the morning after (round fourteen)', () => {
     f = flowRead(f)
     expect(f.beat.kind).toBe('build')
     expect(parkOpen(f.park)).toBe(true)
-    // The open park takes clicks and keeps its bell rung; no day runs.
+    // The open park takes clicks and keeps its bell rung; R138 (1): its days run on, with no number to meet.
     const click = advice({ ...f.park, over: false }).click ?? stakeClick({ ...f.park, over: false })
     expect(click).toBeDefined()
     const built = flowAct(f, click!)
     expect(built).not.toBeNull()
     expect(built!.park.over).toBe(true)
-    expect(flowRunDay(built!)).toBe(built)
+    const day = dayOut(built!)
+    expect(day.park.day).toBe(built!.park.day + 1)
+    expect(day.park.over).toBe(true)
+    expect(['build', 'landed']).toContain(day.beat.kind)
+    expect(day.said?.text).toMatch(/^Day \d+: \d+ guests\./)
     expect(flowReplay({ seed: built!.seed, steps: built!.steps }).park).toEqual(built!.park)
   })
 
@@ -237,6 +242,31 @@ describe('the morning after (round fourteen)', () => {
     const name = (id: number) => morning.park.pens.find((p) => p.id === id)!.name
     expect(ran.said?.text).toContain(`Mended: ${mended.map(name).join(', ')}.`)
     for (const id of ran.park.broken) expect(ran.said?.text.split('Mended:')[1] ?? '').not.toContain(name(id))
+  })
+
+  // R138 (2): after the last card the Ice Age goes on: its parts staked as before the cut, and when all are
+  // staked and the letter's days are up, the mammoths land at a day's end, with one card that says so.
+  it('stakes the rest of the Ice Age in the open park and lands the mammoths with their card', () => {
+    let f = playFollower(2, (g) => g.beat.kind === 'build' && g.park.project)
+    for (let i = 0; i < ICE_AGE.parts.length && f.beat.kind === 'build'; i++) f = flowAct(f, stakeClick(f.park)!)!
+    f = flowMorning(f, nightOn(f))!
+    f = playFollower(2, (g) => g.beat.kind === 'last', f)
+    f = flowRead(f)
+    expect(parkOpen(f.park)).toBe(true)
+    let landed: Flow | null = null
+    for (let i = 0; i < 80 && !landed; i++) {
+      const p = iceAge(f.park)
+      const staked = p.next !== null && p.corners.length > 0 && f.park.cashM >= ICE_AGE.stakeM ? flowAct(f, { type: 'stake', corner: p.corners[0]! }) : null
+      if (staked) { f = staked; continue }
+      f = dayOut(f)
+      for (let k = 0; k < 100 && f.beat.kind === 'closing'; k++) f = flowTick(f, 0.25)
+      if (f.beat.kind === 'landed') landed = f
+    }
+    expect(landed).not.toBeNull()
+    expect(landed!.park.herd).not.toBeNull()
+    expect(landed!.beat).toEqual({ kind: 'landed', then: { kind: 'build' } })
+    expect(flowRead(landed!).beat.kind).toBe('build')
+    expect(flowReplay({ seed: landed!.seed, steps: landed!.steps }).park.herd).toEqual(landed!.park.herd)
   })
 
   it('after a cut at the bell, the morning is the last card', () => {

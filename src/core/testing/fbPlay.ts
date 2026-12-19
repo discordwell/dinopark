@@ -19,6 +19,7 @@ export function followerMove(f: Flow): Flow | null {
     case 'letter':
     case 'verdict':
     case 'last':
+    case 'landed':
       return flowRead(f)
     case 'closing':
       return flowTick(f, TICK)
