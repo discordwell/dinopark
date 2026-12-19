@@ -99,6 +99,29 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     for (let i = 1; i < men.length; i++) expect((men[i]?.tick ?? 0) - (men[i - 1]?.tick ?? 0)).toBeGreaterThanOrEqual(ticks(GUARD_SCENE_LONGEST))
   }, 60_000)
 
+  // Round twenty-two (actors' 17:22Z, stranger W n612: a round fired just after a save "killed" the striker the man's
+  // scene had just taken; it flashed white over his run-in, then stood again to jump him): a round passes it.
+  it('a round fired the tick after a man\'s scene starts passes its striker, where it stands and where it stood', () => {
+    const b0 = corridorBreachState(level)
+    const b: BreachState = { ...b0, player: { ...b0.player, yaw: -Math.PI / 2, pitch: 0, cooldown: 0 }, actors: [raptor(b0)], hurt: { at: tickOf(0), by: actorId(0) }, withYou: [memberId(0), memberId(2)] }
+    const r = resolveHits(b, level, [raptorHit(b)])
+    const save = r.events.find((e) => e.kind === 'guardSaves')
+    if (save?.kind !== 'guardSaves') throw new Error('no scene')
+    expect(r.state.actors[0]!.busy?.dies).toBe(true)
+    // The quarter second's trail holds it where it stood when it leapt, in the middle of the sight.
+    const after: BreachState = { ...r.state, armed: true, rounds: 6, shotTrail: [b.actors] }
+    const next = advanceBreach({ version: 1, seed: seedOf(7), act: 'breach', park, risk, level, breach: after }, { ...IDLE_INPUT, fire: true })
+    if (!next.ok) throw new Error('refused')
+    const shot = next.events.find((e) => e.kind === 'shot')
+    expect(shot?.kind === 'shot' && shot.hit).toBe(null)
+    expect(next.events.filter((e) => e.kind === 'actorDown' && e.actor === save.by)).toEqual([])
+    // The same round with nobody's scene on it drops it: the test aims true.
+    const free: BreachState = { ...after, actors: [b.actors[0]!], shotTrail: [] }
+    const once = advanceBreach({ version: 1, seed: seedOf(7), act: 'breach', park, risk, level, breach: free }, { ...IDLE_INPUT, fire: true })
+    if (!once.ok) throw new Error('refused')
+    expect(once.events.some((e) => e.kind === 'shot' && e.hit === actorId(0))).toBe(true)
+  })
+
   it('well: a hit hurts you, spends no man, and the raptor springs back and comes again', () => {
     const b = { ...corridorBreachState(level), actors: [raptor(corridorBreachState(level))] }
     const r = resolveHits(b, level, [raptorHit(b)])

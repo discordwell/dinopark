@@ -380,18 +380,21 @@ function fireRay(
   // R135 (1): the round flies along the sight, up and down too, to a wall, the ground or its range.
   const wall = Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch))
   let best: { id: ActorId; t: number } | null = null
+  // Round twenty-two (actors' 17:22Z, stranger W n612): an animal a man's scene holds and kills (`busy.dies`) is the
+  // scene's; a round passes it, where it stands and where it stood, as it passes the dead.
+  const passed = (a: Actor): boolean => a.mode === 'dead' || a.busy?.dies === true
   for (const actor of actors) {
-    if (actor.mode === 'dead') continue
+    if (passed(actor)) continue
     // R135 (2): where it stands, or where it stood in the quarter second before the press.
     for (const was of [actor, ...trail.map((past) => past[actor.id])]) {
-      if (was === undefined || was.id !== actor.id || was.mode === 'dead') continue
+      if (was === undefined || was.id !== actor.id || passed(was)) continue
       const t = shotMeets(player, was, was.at, best?.t ?? wall)
       if (t !== null && (best === null || t < best.t)) best = { id: actor.id, t }
     }
   }
   const sure = (FODDER.roundsToDrop > 0 ? actors : []).filter((a) => {
     const att = attention[a.id]
-    if (a.mode === 'dead' || a.rounds !== FODDER.roundsToDrop || att === undefined || att.state !== 'ignoring' || att.noticed > 0) return false
+    if (passed(a) || a.rounds !== FODDER.roundsToDrop || att === undefined || att.state !== 'ignoring' || att.noticed > 0) return false
     const d = distance(player.at, a.at)
     if (d > range || (best !== null && d >= best.t)) return false
     const off = Math.abs(Math.atan2(Math.sin(yawOf(player.at, a.at) - player.yaw), Math.cos(yawOf(player.at, a.at) - player.yaw)))
