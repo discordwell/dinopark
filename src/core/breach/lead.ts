@@ -37,31 +37,80 @@ export interface Lead {
    * through, nearest you first; every other path lamp is dark. Absent with `LEAD_WORLD` off: every lamp lit.
    */
   readonly lamps?: readonly SiteCell[]
+  /**
+   * R157 (2): where the way leaves the park's lit paths (a gap between barriers, the ground from a job's box to its
+   * path), a lamp stands every `JOB.leadMarkMetres` of it for the night: these points, nearest you first. Absent with
+   * `LEAD_WORLD` off.
+   */
+  readonly marks?: readonly Vec2[]
 }
 
-type Place = Omit<Lead, 'toward' | 'lamps'>
+type Place = Omit<Lead, 'toward' | 'lamps' | 'marks'>
 
 /** R157 (2): the lead's walking-cost field to a place: the walkable way, off squeezes while the way is shown in the world. */
 const leadField = (level: BreachLevel, at: Vec2): Float32Array => fieldTo(level, at, JOB.leadOffWalkCost, [], LEAD_WORLD ? JOB.leadNarrow : undefined)
 
 const lampCellsMemo = new WeakMap<BreachLevel, ReadonlySet<SiteCell>>()
 
-/** R157 (2): the path lamps along the field's way from `from`, nearest first. */
-function wayLamps(level: BreachLevel, field: Float32Array, from: Vec2): readonly SiteCell[] {
+/** R157 (2): what is lit on the way from `from`, in the order it is walked. */
+interface LitWay {
+  readonly lamps: readonly SiteCell[]
+  readonly marks: readonly Vec2[]
+  /** Both, as points in the order they are walked to: a path lamp's cell middle, a mark itself. */
+  readonly order: readonly Vec2[]
+}
+
+/**
+ * R157 (2): the path lamps along the field's way from `from`, nearest first; and, where the way leaves the park's
+ * lamp-lit paths (a gap, the ground between a box and its path), a mark every `JOB.leadMarkMetres` of it, where a lamp
+ * stands for the night.
+ */
+function litWay(level: BreachLevel, field: Float32Array, from: Vec2): LitWay {
   let lit = lampCellsMemo.get(level)
   if (!lit) {
     lit = new Set(level.relays.flatMap((r) => r.lamps))
     lampCellsMemo.set(level, lit)
   }
-  const out: SiteCell[] = []
+  const lamps: SiteCell[] = []
+  const marks: Vec2[] = []
+  const order: Vec2[] = []
+  let off = 0
+  let last: Vec2 | null = null
   for (const k of wayCells(level, field, from)) {
-    const cell = cellOfWorld(navCellCentre(level, k), level.cellWorldMetres)
-    if (cell !== null && lit.has(cell) && out[out.length - 1] !== cell && !out.includes(cell)) out.push(cell)
+    const at = navCellCentre(level, k)
+    const step = last === null ? 0 : distance(last, at)
+    last = at
+    const cell = cellOfWorld(at, level.cellWorldMetres)
+    if (cell !== null && lit.has(cell)) {
+      off = 0
+      if (!lamps.includes(cell)) {
+        lamps.push(cell)
+        order.push(cellCentreWorld(cell, level.cellWorldMetres))
+      }
+      continue
+    }
+    off += step
+    if (off >= JOB.leadMarkMetres) {
+      off = 0
+      marks.push(at)
+      order.push(at)
+    }
   }
-  return out
+  return { lamps, marks, order }
 }
 
-const withLamps = (level: BreachLevel, lead: Omit<Lead, 'lamps'>, field: Float32Array, from: Vec2): Lead => (LEAD_WORLD ? { ...lead, lamps: wayLamps(level, field, from) } : lead)
+/** R157 (2): the lit way of the lead from where you stand, in the order it is walked (a path lamp's cell middle, a mark); none with `LEAD_WORLD` off. */
+export function litWayOf(level: BreachLevel, b: Seen): readonly Vec2[] {
+  const lead = leadOf(level, b)
+  if (lead === null || !LEAD_WORLD) return []
+  return litWay(level, leadField(level, lead.at), b.player.at).order
+}
+
+const withLamps = (level: BreachLevel, lead: Omit<Lead, 'lamps' | 'marks'>, field: Float32Array, from: Vec2): Lead => {
+  if (!LEAD_WORLD) return lead
+  const { lamps, marks } = litWay(level, field, from)
+  return { ...lead, lamps, marks }
+}
 
 /** A lead's place as `BreachState.leadHeld` names it. */
 export const leadPlaceOf = (lead: Place): string => (lead.kind === 'job' ? `job:${lead.job}` : lead.kind === 'rack' ? `rack:${lead.station}` : lead.kind)

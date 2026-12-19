@@ -14,7 +14,7 @@ import { IDLE_INPUT } from '../src/contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../src/contract/game.ts'
 import type { BreachLevel } from '../src/contract/level.ts'
 import type { RelayId } from '../src/contract/ids.ts'
-import { leadOf } from '../src/core/breach/lead.ts'
+import { leadOf, litWayOf } from '../src/core/breach/lead.ts'
 import { boardNumberOf, doorRelaysOf, socketsOf } from '../src/core/breach/power.ts'
 import { insideOf } from '../src/core/breach/player.ts'
 import { clearLine, costFrom, fieldTo } from '../src/core/breach/way.ts'
@@ -33,7 +33,6 @@ import { breachView } from '../src/core/view/firstPersonView.ts'
 import { keycapsOf } from '../src/core/view/keycaps.ts'
 import { createLead } from '../src/game/scene/lead.ts'
 import { levelColliders, levelNav } from '../src/level/geometry.ts'
-import { cellCentreWorld } from '../src/core/ids.ts'
 import { doorNight, thingAt } from './night-lead.ts'
 
 /** Something solid this near ahead turns the walker (R157's brief: "until something solid is 2 m ahead"). */
@@ -105,8 +104,8 @@ export interface Person {
   readonly near?: number
   /**
    * R157 (1), (2): the walker reads no arrow, only the world: the light over the lead's place, seen from anywhere, and
-   * the lamps that burn on its way (`Lead.lamps`), which it walks to in turn, the farthest it can see a straight walk to
-   * (within `LAMP_SIGHT` metres); with none it walks at the light.
+   * the lamps that burn on its way (`Lead.lamps`, `Lead.marks`), which it walks to in turn, the next past the one it stands by (seen
+   * within `LAMP_SIGHT` metres); with none it walks at the light.
    */
   readonly world?: boolean
   /** With `world`, false: every lamp lit as before R157, so none says the way: the walker walks at the light alone. */
@@ -121,13 +120,14 @@ function worldAim(level: BreachLevel, b: BreachAct['breach'], eye: { x: number; 
   const lead = leadOf(level, b)
   if (lead === null) return eye
   const nav = levelNav(level)
-  const lamps = (lampsShown ? (lead.lamps ?? []) : []).map((c) => cellCentreWorld(c, level.cellWorldMetres))
-  const seen = lamps.filter((p) => Math.hypot(p.x - eye.x, p.z - eye.z) <= LAMP_SIGHT && clearLine(nav, eye, p))
-  // The farthest along the way that it can walk straight to; the place's light once that is a straight walk too.
+  // The place's light once it is a straight walk away.
   if (Math.hypot(lead.at.x - eye.x, lead.at.z - eye.z) <= LAMP_SIGHT && clearLine(nav, eye, lead.at)) return lead.at
-  const near = 0.6 * level.cellWorldMetres
-  const ahead = seen.filter((p) => Math.hypot(p.x - eye.x, p.z - eye.z) > near)
-  return ahead[ahead.length - 1] ?? lead.at
+  // Else the next lamp burning on the way (they stand over fences and sheds, so seen within LAMP_SIGHT whatever is
+  // between), past the one it stands by.
+  const near = 0.5 * level.cellWorldMetres
+  const lamps = lampsShown ? litWayOf(level, b) : []
+  const next = lamps.find((p) => Math.hypot(p.x - eye.x, p.z - eye.z) > near)
+  return next !== undefined && Math.hypot(next.x - eye.x, next.z - eye.z) <= LAMP_SIGHT ? next : lead.at
 }
 
 const COMES = new Set(['leap', 'crouch', 'stalk', 'charge', 'swing'])

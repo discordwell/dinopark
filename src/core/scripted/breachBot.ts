@@ -6,7 +6,7 @@
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import { doorOpen, doorRelaysOf, hornsWhenOn, rackAt, refugeDark, relayInReach } from '../breach/power.ts'
 import type { BreachAct } from '../../contract/game.ts'
-import type { PackId, RelayId, SiteCell } from '../../contract/ids.ts'
+import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
@@ -134,6 +134,8 @@ export interface BotMind {
   readonly eye: ScreenEye
   /** R154: the tick it last fired, or -1 (a profile with `settleSeconds` fires no sooner again). */
   readonly firedAt: number
+  /** Round eighteen: with `lookSeconds`, the animals it saw at its last look, and that look's tick. */
+  readonly seen?: { readonly at: number; readonly actors: readonly ActorId[] }
 }
 
 export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false, gawked: [], hissed: false, eye: FRESH_EYE, firedAt: -1 }
@@ -483,7 +485,9 @@ export function nextBreachStep(
   const { level, breach: b } = act
   const p = learned(profile, b.reloads)
   const tick = b.tick as number
-  const knows: Knows = p.seesBehind ? ALL : (a) => noticed(b, a)
+  // Round eighteen: a profile that looks only every `lookSeconds` knows between looks only what it saw at the last.
+  const looked = p.lookSeconds > 0 && (mind.seen === undefined || tick - mind.seen.at >= ticksOf(p.lookSeconds)) ? { at: tick, actors: b.actors.filter((a) => p.seesBehind || noticed(b, a)).map((a) => a.id) } : mind.seen
+  const knows: Knows = p.lookSeconds > 0 ? (a) => looked?.actors.includes(a.id) === true : p.seesBehind ? ALL : (a) => noticed(b, a)
 
   // What it sees this tick, against what it saw last tick.
   const striking = b.headline.phase === 'striking' && b.player.inside === null && b.player.underground === null
@@ -504,7 +508,7 @@ export function nextBreachStep(
   // Round eight: the screen-only player takes its goal from what the screen shows (screenEye.ts).
   const screen = SCREEN_PROFILES.includes(profile) && b.opening === null && b.phase === 'crossing'
   const seen = screen ? look(act, mind.eye) : null
-  const next: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt }
+  const next: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt, ...(looked === undefined ? {} : { seen: looked }) }
   // R154: a person turns and settles the sights before a shot (`settleSeconds`): after the last shot, and after first
   // answering the threat; the trigger waits for it.
   const sightsOn = Math.max(mind.firedAt, threatSince < 0 ? -1 : threatSince + ticksOf(p.reactionSeconds))

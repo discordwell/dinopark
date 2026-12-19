@@ -341,6 +341,8 @@ export const JOB = {
    * wide gap. Only with `LEAD_WORLD`. Mine, reversible. [guess]
    */
   leadNarrow: { metres: 4, cost: 6 },
+  /** R157 (2): off the park's lit paths, a lamp stands on the lead's way every this many metres (`Lead.marks`). [guess] */
+  leadMarkMetres: 15,
 } as const
 
 /**
