@@ -58,6 +58,11 @@ const CSS = `
 .mv button{font:700 15px system-ui,sans-serif;color:#123849;background:#ffcb47;border:2px solid #123849;border-radius:8px;padding:7px 12px;cursor:pointer;box-shadow:2px 3px 0 #03263355;display:inline-flex;align-items:center;gap:8px}
 .mv button:hover{background:#ffe08a}
 .mv button.ghost{background:#fff8e0}
+/* Round twenty-three (stranger Z: "one click on Next month gave two months"): a month also passes by itself; the button
+   fills as it does, so a month that turns on its own is seen coming. */
+.mv button[data-act="month"]{position:relative;overflow:hidden}
+.mv .monthfill{position:absolute;left:0;bottom:0;width:100%;height:4px;background:#ffb928;transform-origin:left;animation:mv-month linear both}
+@keyframes mv-month{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .mv button.no{background:#ed4034;color:#fff}
 .mv button svg{width:28px;height:28px}
 .mv .paid{display:flex;align-items:center;gap:8px;font-weight:700;background:#fff8e0;border:2px solid #123849;border-radius:8px;padding:6px 10px;box-shadow:2px 3px 0 #03263355}
@@ -195,7 +200,7 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
       ${bar}
       <div class="side"><div class="cash">${money(p.cashM)}</div>${p.lobby ? `<div class="act">${lobby}${does(T.lobbyDoes)}</div>` : lobby}
         ${p.move && front.queue.length === 0 ? `<div class="act"><button data-act="move">${esc(T.move)}</button>${does(T.moveDoes(landingOf(seed, p.cashM).priceM, landingOf(seed, p.cashM).leftM))}</div>` : ''}
-        ${front.queue.length === 0 ? `<div class="act"><button data-act="month" class="ghost">${esc(T.nextMonth)}</button>${p.monthM === null ? '' : does(T.monthDoes(p.monthM))}</div>` : ''}</div></div>`
+        ${front.queue.length === 0 ? `<div class="act"><button data-act="month" class="ghost">${esc(T.nextMonth)}<span class="monthfill" style="animation-duration:${MOVE_CLOCK.secondsAMonth}s;animation-delay:-${inMonth.toFixed(2)}s"></span></button>${p.monthM === null ? '' : does(T.monthDoes(p.monthM))}</div>` : ''}</div></div>`
     // The beat before a card that follows a chat line: the lease is stamped while it lasts, and a plane's shadow crosses.
     const beat = front.beatS > 0 ? front.beatS : 0
     const picture = (c: (typeof front.chat)[number], last: boolean): string =>

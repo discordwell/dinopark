@@ -45,6 +45,7 @@ import { islandCutNight, islandMorningOf } from '../src/game/app/islandNightOf.t
 import { ISLAND_LOOK } from '../src/core/data/islandLook.ts'
 import { MOVE_WORDS } from '../src/game/move/moveWords.ts'
 import { landingOf, zooLeft } from '../src/game/move/moveView.ts'
+import { MOVE_CLOCK } from '../src/core/data/theMove.ts'
 import { stakeClick } from '../src/core/frontback/players.ts'
 import { BY_DAY, ICE_AGE_LETTER, LACK_FIRST, LANES_LAID, LAST_CARD, LETTER, LETTER_NOTE, MORNING_LINE, OPEN_STRIP, STAMP, nearMissNeeds } from '../src/core/view/fbWords.ts'
 import type { Seed } from '../src/contract/ids.ts'
@@ -351,6 +352,9 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
     const said = await page.locator('.mv .pensaid').allInnerTexts()
     check(at !== null && said.length === 1 && said[0]!.includes(`, the ${pen.species}, is still yours`), `a pen clicked in the closure year answers (${JSON.stringify(said)}, month ${earned.month})`)
     await shot(page, 'm-pen-answers')
+    // Stranger Z: a month that turns by itself is seen coming: the button fills over the month.
+    const fill = await page.evaluate(() => { const f = document.querySelector<HTMLElement>('.mv button[data-act="month"] .monthfill'); return f ? getComputedStyle(f).animationDuration : null })
+    check(fill === `${MOVE_CLOCK.secondsAMonth}s`, `Next month fills as the month passes by itself (${fill})`)
   }
   for (let i = 0; i < 12 && (await page.locator('button[data-act="move"]').count()) === 0; i++) {
     await page.locator('button[data-act="month"]').click()
