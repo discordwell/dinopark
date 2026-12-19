@@ -655,7 +655,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     // pale "Run the day 7" for locked, and it ran), and says the day it runs of the day the round is due by,
     // so "BY DAY 9" on the strip and the 7 on the button read as one count (stranger L, compact's morning).
     // R138 (1): the open park's days run on, with no day to be due by.
-    const open = m.phase.kind === 'build' && m.phase.open === true
+    // The park's own state, not the phase's: while an open park's day runs the button said "of 9", the bell's day (the seventeenth play).
+    const open = parkOpen(m.park)
     // R138 (2), round sixteen ("'Run the day 10' gives no goal or count"): in the open park the button counts
     // to the day the mammoths land once every part is marked, and says the parts left before that.
     const ice = open ? iceAge(m.park) : null
