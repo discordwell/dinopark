@@ -181,7 +181,8 @@ export function staff(press: Press, kit: Staff) {
     walk: 1.04,
     run: 0.645,
     death: 1.14,
-    ...(keeper ? { interact: 1.66 } : { aim: 1.34, fire: 0.51, tackle: 0.86, wait: 3.55, wave: 1.69, panic: 2.2, ...saveLengths }),
+    ...(keeper ? { interact: 1.66 } : { aim: 1.34, fire: 0.51, tackle: 0.86, wait: 3.55, wave: 1.69, panic: 2.2, ...saveLengths,
+      thrown: saveLengths.saveApex, trampled: saveLengths.saveApex }),
   }
   // Recover the exact floor transform in the moving torso's frame
   // after solving the arms and floor. Only the release variants do this.
@@ -199,8 +200,11 @@ export function staff(press: Press, kit: Staff) {
   }
   // The two hands follow separate grips until the collision. The free
   // arm tries to ward off the jaws, then goes slack before the gun lands.
-  function save(clip: SaveClip, t: number) {
-    const { plant, meet, down, again } = saveBeats[clip]
+  function save(clip: SaveClip | 'thrown' | 'trampled', t: number) {
+    const side = clip === 'trampled', front = clip === 'thrown', impact = front || side
+    const beat = saveBeats[impact ? 'saveApex' : clip]
+    const { meet, down, again } = beat
+    const plant = side ? 1.39 : front ? 1.21 : beat.plant
     const block = clip === 'saveShoulder', stand = clip === 'saveAhead', big = clip === 'saveApex'
     const run = 1 - ease((t - plant + 0.21) / 0.21)
     const stride = (t - plant) / (stand || block ? 0.5 : 0.59)
@@ -209,24 +213,28 @@ export function staff(press: Press, kit: Staff) {
     const recoil = (at: number) => ease((t - at) / 0.055) * (1 - ease((t - at - 0.055) / 0.16))
     const kick = recoil(0) + (again === null ? 0 : recoil(again))
     const shove = ease((t - meet) / 0.1) * (1 - ease((t - meet - 0.12) / 0.3))
-    const fold = ease((t - meet - 0.08) / (down - meet - 0.36))
+    // Front hit rolls him over his heels. A sweep takes the legs first,
+    // whips the shoulder around and puts him face down in a shorter arc.
+    const fold = impact ? ease((t - meet) / (front ? 0.74 : 0.57)) :
+      ease((t - meet - 0.08) / (down - meet - 0.36))
     const settle = ease((t - down + 0.38) / 0.38)
     const buckle = Math.sin(PI * fold)
-    const release = ease((t - meet - 0.07) / 0.53)
+    const release = ease((t - meet - 0.07) / (side ? 0.42 : front ? 0.62 : 0.53))
     const guard = ease((t - meet + 0.13) / 0.22)
-    const high = stand || big ? ease((t - 0.48) / 0.44) : block ? 0.57 : 0
+    const high = stand || big || impact ? ease((t - 0.48) / 0.44) : block ? 0.57 : 0
     const height = 0.855 - 0.048 * bob * bob - 0.065 * stepIn - 0.17 * buckle
     figure.position.x = figure.rotation.y = 0
     pelvis.position.set(0, height, 0)
-    pelvis.rotation.x = (block ? 1 : -1) * fold * (PI / 2 - (block ? 0.015 : 0.116))
+    const prone = block || side
+    pelvis.rotation.x = (prone ? 1 : -1) * fold * (PI / 2 - (prone ? 0.015 : 0.116))
     body.rotation.set(
-      (0.13 + 0.18 * run - 0.17 * high) * (1 - fold) - 0.36 * shove + 0.23 * buckle + (block ? 0.07 : -0.11) * fold,
-      (-0.22 + 0.11 * bob) * (1 - fold) + (stand ? 0.72 : 0.08) * fold,
-      0.074 * bob + (block ? 0.41 : -0.23) * shove - 0.18 * buckle,
+      (0.13 + 0.18 * run - 0.17 * high) * (1 - fold) - (front ? 0.64 : 0.36) * shove + 0.23 * buckle + (prone ? 0.07 : -0.11) * fold,
+      (-0.22 + 0.11 * bob) * (1 - fold) + (stand ? 0.72 : side ? -0.28 : 0.08) * fold,
+      0.074 * bob + (side ? 0.88 : block ? 0.41 : -0.23) * shove - 0.18 * buckle,
     )
-    head.position.z = 0.039 - (block ? 0.092 : 0) * fold
+    head.position.z = 0.039 - (prone ? 0.092 : 0) * fold
     head.rotation.set(-body.rotation.x - (big ? 0.46 : 0.15) * (1 - fold) - 0.35 * shove,
-      -body.rotation.y + (block ? -1.25 : 1.04) * fold, 0.05 * bob + 0.29 * shove - 0.23 * settle)
+      -body.rotation.y + (prone ? -1.25 : 1.04) * fold, 0.05 * bob + 0.29 * shove - 0.23 * settle)
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
       const { forward, lift, swing } = step(stride + (s > 0 ? 0.5 : 0), 0.32)
@@ -235,13 +243,13 @@ export function staff(press: Press, kit: Staff) {
         height - 0.09 - 0.27 * lift * run, lift * run * (0.84 - swing))
       hip.rotation.x = hip.rotation.x * (1 - fold) - (s > 0 ? 0.41 : 0.1) * fold
       knot.rotation.x = knot.rotation.x * (1 - fold) + (s > 0 ? 0.89 : 0.23) * fold
-      hip.rotation.z = s * (0.07 + 0.12 * stepIn + (stand ? 0.27 : 0.1) * buckle)
-      ankle.rotation.x = ankle.rotation.x * (1 - fold) - (block ? 1.24 : 0.33) * fold
+      hip.rotation.z = s * (0.07 + 0.12 * stepIn + (impact ? 0.48 : stand ? 0.27 : 0.1) * buckle)
+      ankle.rotation.x = ankle.rotation.x * (1 - fold) - (prone ? 1.24 : 0.33) * fold
     })
     if (rifle) {
       rifle.visible = true
       rifle.position.set(0.043, 0.155 + 0.205 * high + 0.026 * bob, 0.265 - 0.074 * kick)
-      rifle.rotation.set(-body.rotation.x - (big ? 0.4 : 0.11) - 0.28 * kick - 0.18 * shove, 0.22, 0.05, 'YXZ')
+      rifle.rotation.set(-body.rotation.x - (big ? 0.4 : impact ? 0.19 : 0.11) - 0.28 * kick - 0.18 * shove, 0.22, 0.05, 'YXZ')
       rifle.updateMatrix()
     }
     arms((s, chain) => {
@@ -251,7 +259,7 @@ export function staff(press: Press, kit: Staff) {
       else wrist.set(s * 0.22, 0.12, 0.28)
       if (s < 0) wrist.lerp(target.set(-0.38, 0.54, 0.44), guard)
       wrist.lerp(target.set(s * 0.69, 0.41 + s * 0.25, 0.16), Math.sin(PI * release))
-      wrist.lerp(target.set(s > 0 ? 0.65 : -0.6, s > 0 ? 0.13 : 0.78, stand ? s * 0.39 : block ? 0.04 : -0.08), fold)
+      wrist.lerp(target.set(s > 0 ? 0.65 : -0.6, s > 0 ? 0.13 : 0.78, stand ? s * 0.39 : prone ? 0.04 : -0.08), fold)
       bendArm(upper, lower, s, fold)
     })
     // Measure the body without letting the barrel prop up a shoulder.
@@ -260,10 +268,11 @@ export function staff(press: Press, kit: Staff) {
       pelvis.updateMatrix()
       body.updateMatrix()
       gunFrame.copy(pelvis.matrix).multiply(body.matrix).invert()
-      target.set(block ? 0.56 : -0.73, 0.044 + 0.7 * (1 - release), stand ? 0.14 : block ? -0.27 : 0.22)
+      target.set(side ? 0.19 : front ? -0.77 : block ? 0.56 : -0.73,
+        0.044 + 0.7 * (1 - release), side ? -1.22 : front ? 0.66 : stand ? 0.14 : block ? -0.27 : 0.22)
       rifle.position.lerp(target.applyMatrix4(gunFrame), release)
       inverse.copy(pelvis.quaternion).multiply(body.quaternion).invert()
-      inverse.multiply(groundAim.setFromEuler(angles.set(0, block ? -0.28 : 0.47, PI / 2, 'YXZ')))
+      inverse.multiply(groundAim.setFromEuler(angles.set(0, side ? -0.03 : front ? -0.78 : block ? -0.28 : 0.47, PI / 2, 'YXZ')))
       rifle.quaternion.slerp(inverse, release)
     }
   }
@@ -271,8 +280,9 @@ export function staff(press: Press, kit: Staff) {
   let floorAtRest: number | undefined
   const prone = press.night && !keeper ? proneInk(figure, kit.release) : null
   const model = instance(root, lengths, (clip, t) => {
-    prone?.(isSave(clip) && t >= lengths[clip]! - 0.28)
-    if (!keeper && isSave(clip)) return save(clip, Math.max(0, t) - windUp)
+    const staged = isSave(clip) || clip === 'thrown' || clip === 'trampled'
+    prone?.(staged && t >= lengths[clip]! - 0.28)
+    if (!keeper && staged) return save(clip, Math.max(0, Math.min(t, lengths[clip]!)) - windUp)
     const u = t / (lengths[clip] ?? 1)
     const running = clip === 'run',
       moving = running || clip === 'walk',

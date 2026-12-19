@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { Cut, arc, cream, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
+import { stunLengths } from './stun.ts'
+import { kneel, type Kneel } from './kneel.ts'
 import { refresh } from './batches.ts'
 import { LIFE } from '../../../core/data/look.ts'
 import { clamp, ease, sides, step, solveJoint, restOnFloor, warningDisplay, animalRig, shadowStep, life } from './motion.ts'
@@ -47,6 +49,7 @@ interface Leg {
   width: number
 }
 interface Frame {
+  stun?: Kneel
   clip: string
   time: number
   cycle: number
@@ -67,6 +70,7 @@ interface Frame {
   stance: T.Group
 }
 interface Animal {
+  stun?: Parameters<typeof kneel>[0]
   trunk: Cut
   neck: Cut
   tail: Cut
@@ -203,6 +207,8 @@ export function animal(press: Press, spec: Animal) {
   head.position.set(...spec.poll)
 
   const [walk, runPeriod, speed] = spec.periods
+  const species = spec.stun
+  const extra = species && stunLengths(walk, runPeriod)
   const lengths: Record<string, number> = {
     idle: 4.6,
     walk,
@@ -214,6 +220,7 @@ export function animal(press: Press, spec: Animal) {
     ...(spec.charge ? { charge: runPeriod } : {}),
     stunned: 2.6,
     warn: spec.warn,
+    ...extra,
   }
   const hip = new T.Vector3(),
     ankle = new T.Vector3(),
@@ -272,7 +279,10 @@ export function animal(press: Press, spec: Animal) {
     neck.rotation.copy(rest.neck)
     tail.rotation.copy(rest.tail)
     head.rotation.copy(rest.head)
-    spec.pose({
+    const stun = species && extra && Object.hasOwn(extra, clip) ? kneel(species, clip, time, clip === 'hurtRun' ? extra.hurtRun : extra.hurtWalk) : undefined
+    if (stun) stun.pose(h, trunk, neck, head, tail)
+    if (!stun || species === 'animal.diplodocus') spec.pose({
+      stun,
       clip,
       time,
       cycle,
@@ -328,6 +338,10 @@ export function animal(press: Press, spec: Animal) {
         sole + (moving ? lift * height * (running ? 0.26 : 0.127) : 0),
         leg.z + reach + (front ? 1 : -1) * height * fall * 0.24,
       )
+      if (stun) {
+        const foot = stun.foot(front, sign, height)
+        ankle.set(sign * (leg.x + w * foot.spread), sole + foot.y, leg.z + foot.reach)
+      }
       if (shadow) {
         const foot = shadowStep(shadow, walk * 1.5, (sign > 0 ? 0.5 : 0) + offset)
         // The stegosaurus shuffles sideways behind the raised tail.
@@ -367,7 +381,7 @@ export function animal(press: Press, spec: Animal) {
       parts[2]!.setMatrixAt(i, matrix.compose(ankle, rotation, size.set(w, sole, w)))
     })
     parts.forEach(refresh)
-    if (fall) restOnFloor(stance)
+    if (fall || stun) restOnFloor(stance)
   })
   model.setPose('idle', 0)
   return model
