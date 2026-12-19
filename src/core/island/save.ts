@@ -11,7 +11,7 @@ import { stampOf } from '../frontback/stamp.ts'
 import type { Island } from './state.ts'
 
 /** Bump when Island's shape changes, so a save of the old shape is refused instead of opened. */
-export const ISLAND_SAVE_FORMAT = 2
+export const ISLAND_SAVE_FORMAT = 3
 
 /** This build's island rules. */
 export const ISLAND_RULES_STAMP = stampOf(TABLES)

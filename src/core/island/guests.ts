@@ -2,9 +2,10 @@
  * Guests (07 rules 6 and 7): sightseers a month from each zone, by its animals, its land, its distance from the town
  * and its rating; pens draw three quarters of the same animals loose; day visitors at pens near the town.
  */
-import { HUNTER, PREY, SIGHTSEERS, TERRAIN, ZOO_STAR_SHARE, drawOfKind } from '../data/island.ts'
+import { HUNTER, ISLAND_MAMMOTHS, PREY, SIGHTSEERS, TERRAIN, ZOO_STAR_SHARE, drawOfKind } from '../data/island.ts'
 import { comfortOf } from './rating.ts'
 import type { Island, OurZone } from './state.ts'
+import { zoneIndexOf } from './zones.ts'
 
 /** Far-draw by zones from the town. */
 export const farDrawOf = (fromTown: number): number => SIGHTSEERS.farDraw[Math.min(fromTown, SIGHTSEERS.farDraw.length - 1)]!
@@ -29,10 +30,17 @@ export function penFactorOf(island: Pick<Island, 'readings' | 'crates'>, z: OurZ
   return far * (s.length ? (s[(s.length - 1) >> 1]! + s[s.length >> 1]!) / 2 : 0)
 }
 
-export function drawOf(island: Pick<Island, 'readings' | 'crates'>, z: OurZone, rating: number): Draw {
+/** A pen draws at the month's end unless it is broken and not yet mended (07 section 9, ISLAND_MEND). */
+const whole = (p: OurZone['pens'][number], month: number): boolean => p.mendsAt === undefined || month >= p.mendsAt
+/** The mammoths' heads in a zone: on the Ice Age's zone once they have landed (07 step 11). */
+const mammothsIn = (island: Pick<Island, 'ice'>, z: OurZone): number =>
+  island.ice.asked !== null && island.ice.landed != null && island.ice.zone === zoneIndexOf(z) ? ISLAND_MAMMOTHS.heads : 0
+
+export function drawOf(island: Pick<Island, 'readings' | 'crates' | 'month' | 'ice'>, z: OurZone, rating: number): Draw {
   const V = TERRAIN[z.terrain].view * farDrawOf(z.fromTown)
   const M = SIGHTSEERS.countMost
-  const pens = penFactorOf(island, z) * SIGHTSEERS.penView * z.pens.reduce((s, p) => s + drawOfKind(p.species) * p.heads, 0)
+  const penned = z.pens.reduce((s, p) => s + (whole(p, island.month) ? drawOfKind(p.species) * p.heads : 0), 0) + mammothsIn(island, z) * ISLAND_MAMMOTHS.draw
+  const pens = penFactorOf(island, z) * SIGHTSEERS.penView * penned
   let loose = 0
   const herd = z.herd ? PREY[z.herd.kind].draw * Math.min(M, z.herd.n) : 0
   const pack = z.pack ? HUNTER[z.pack.kind].draw * Math.min(M, z.pack.n) : 0
