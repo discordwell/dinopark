@@ -1,4 +1,4 @@
-// Usage: node tools/look/door-draws.ts <states dir> [--only door]
+// Usage: node tools/look/door-draws.ts <states dir> [--only door] [--names]
 // Look round twenty-five, step 7: the night's frame waits on the software GL's submits (tools/look/door-trace.ts), whose
 // work goes with the draws, not the window's size. Here each mesh the camera takes in at each saved state (any saved
 // night, as tools/look/handover-frames.ts takes them) is taken out alone and the frame drawn again with the clock held
@@ -66,6 +66,7 @@ await driveBuild(3600, async (page, url) => {
     const byAsset = new Map<string, number>()
     for (const c of none) byAsset.set(c.name.split('/')[0]!, (byAsset.get(c.name.split('/')[0]!) ?? 0) + 1)
     console.log(`${f.replace(/\.json$/, '')}: ${draws.length} meshes taken in, ${none.length} change no pixel (steady: ${base === again}); ${[...byAsset].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ')}`)
+    if (args.includes('--names')) console.log(`  no pixel: ${none.map((c) => c.name).join(', ')}`)
     console.log(`  fewest pixels changed: ${changed.filter((c) => c.pixels > 0).sort((a, b) => a.pixels - b.pixels).slice(0, 8).map((c) => `${c.name} ${c.pixels}`).join(', ')}`)
   }
 })
