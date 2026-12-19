@@ -1,6 +1,9 @@
 /**
- * 05 rule 6 (step 5): the lead points to the nearest job, to a rack at 4 rounds or fewer, and home once the
- * shelter's door is open; and it offers the next turn of the walkable way, never the straight line. Stranger K
+ * 05 rule 6 (step 5): the lead points to a job, to a rack, and home once the shelter's door is open; and it offers the
+ * next turn of the walkable way, never the straight line. Round sixteen (stranger P, docs/play/breach-p: "thirteen
+ * minutes to the first relay"; "the arrow took me to a rack when I was low"; "the arrow flips left, right, behind at a
+ * barrier and fence for four minutes"): the job is the next by the night's order, round from the last pulled; a rack
+ * only with the rifle dry; and the lead holds the way it chose round an obstacle. Stranger K
  * (docs/play/breach-k): "The edge-arrow points through fences and water: a 45 s loop back to the same rope, a
  * run into the sea." On the three reference parks, a walker who heads only where the lead says reaches every
  * job, every rack and home without walking into anything.
@@ -10,14 +13,16 @@ import type { BreachState } from '../../contract/breach.ts'
 import { JOB, PLAYER } from '../data/breach.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
-import { cutAt } from '../testing/cut.ts'
+import { atTheDoor, cutAt } from '../testing/cut.ts'
 import { REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { levelNav } from '../../level/geometry.ts'
 import { openingPoint } from './opening.ts'
 import { OPENING_PLAN } from '../data/opening.ts'
-import { leadOf } from './lead.ts'
-import { clearLine, costFrom, fieldTo } from './way.ts'
+import { leadOf, leadPlaceOf } from './lead.ts'
+import { doorRelaysOf } from './power.ts'
+import type { RelayId } from '../../contract/ids.ts'
+import { clearLine, costFrom, fieldTo, nextPoint } from './way.ts'
 
 const nights = REFERENCE_PARK_NAMES.map((name) => {
   const act = cutAt(buildReferencePark(name)).act
@@ -29,16 +34,18 @@ const nights = REFERENCE_PARK_NAMES.map((name) => {
 describe('05 rule 6: what the lead points to', () => {
   for (const { name, level, b } of nights) {
     it(name, () => {
+      const order = doorRelaysOf(level)
       const lead = leadOf(level, b)
       expect(lead?.kind, name).toBe('job')
-      // The nearest job by the way, not as the crow flies.
-      const cost = (at: Vec2) => costFrom(level, fieldTo(level, at, JOB.leadOffWalkCost), b.player.at)
-      const jobs = level.relays.filter((r) => !b.relaysOn[r.id])
-      expect(cost(lead?.at as Vec2), name).toBe(Math.min(...jobs.map((r) => cost(r.box))))
-      // Low on rounds, the nearest rack with any.
-      expect(leadOf(level, { ...b, rounds: JOB.leadRackAtRounds })?.kind, name).toBe('rack')
+      // Round sixteen: the next job by the night's order (the band's tour), not the nearest.
+      expect(lead?.job, name).toBe(order[0])
+      // Pulled out of order, it goes on round from the last one pulled: after the third, the fourth; after the last, the first.
+      const pulled = (...ids: RelayId[]): Partial<BreachState> => ({ relaysOn: b.relaysOn.map((on, id) => on || ids.includes(id as RelayId)), pulls: ids.map((job) => ({ job, packs: 0 })) })
+      expect(leadOf(level, { ...b, ...pulled(order[2]!) })?.job, name).toBe(order[3] ?? order[0])
+      expect(leadOf(level, { ...b, ...pulled(order[order.length - 1]!) })?.job, name).toBe(order[0])
+      // Round sixteen (stranger P was led from rack to rack at 4 rounds and fewer): a rack only with the rifle dry.
       expect(leadOf(level, { ...b, rounds: 0 })?.kind, name).toBe('rack')
-      expect(leadOf(level, { ...b, rounds: JOB.leadRackAtRounds + 1 })?.kind, name).toBe('job')
+      for (const rounds of [1, 2, 3, 4]) expect(leadOf(level, { ...b, rounds })?.kind, `${name} at ${rounds}`).toBe('job')
       // Every rack drawn: the jobs again.
       expect(leadOf(level, { ...b, rounds: 0, racksTaken: level.stations.map((s) => s.cell) })?.kind, name).toBe('job')
       // The door open: home.
@@ -47,6 +54,42 @@ describe('05 rule 6: what the lead points to', () => {
       expect(home?.at, name).toEqual(cellCentreWorld(level.strongpoint, level.cellWorldMetres))
     })
   }
+})
+
+// Round sixteen (stranger P, sprawling 15:00-19:10: "the arrow flips left, right, behind at a barrier and fence for four
+// minutes"): where two ways round an obstacle are nearly as long, a metre's step turns the way round; the lead holds
+// the way it chose (BreachState.leadHeld) until the other is shorter by JOB.leadHoldMetres.
+describe('two ways round an obstacle: the lead holds the one it chose', () => {
+  it('on the three reference parks', () => {
+    let ridges = 0
+    let held = 0
+    for (const { level, b } of nights) {
+      const nav = levelNav(level)
+      for (const c of level.tour.cells) {
+        const middle = cellCentreWorld(c, level.cellWorldMetres)
+        for (let dx = -5; dx <= 5; dx += 2) {
+          for (let dz = -5; dz <= 5; dz += 2) {
+            const p = { x: middle.x + dx, z: middle.z + dz }
+            const k = Math.floor((p.z - nav.origin.z) / nav.cellSize) * nav.cols + Math.floor((p.x - nav.origin.x) / nav.cellSize)
+            if (nav.blocked[k]) continue
+            const here = leadOf(level, { ...b, player: { ...b.player, at: p } })!
+            for (const q of [{ x: p.x + 1, z: p.z }, { x: p.x, z: p.z + 1 }]) {
+              const there = leadOf(level, { ...b, player: { ...b.player, at: q } })!
+              const a = { x: here.toward.x - p.x, z: here.toward.z - p.z }
+              const d = { x: there.toward.x - q.x, z: there.toward.z - q.z }
+              // A turn of the way: both aims a few metres off, away from the place, pointing opposite ways.
+              if (Math.hypot(a.x, a.z) <= 3 || Math.hypot(d.x, d.z) <= 3 || distance(p, here.at) <= 8 || leadPlaceOf(here) !== leadPlaceOf(there) || a.x * d.x + a.z * d.z >= 0) continue
+              ridges += 1
+              const kept = leadOf(level, { ...b, player: { ...b.player, at: q }, leadHeld: { place: leadPlaceOf(here), via: here.toward } })!
+              if (a.x * (kept.toward.x - q.x) + a.z * (kept.toward.z - q.z) > 0) held += 1
+            }
+          }
+        }
+      }
+    }
+    expect(ridges).toBeGreaterThan(0)
+    expect(held / ridges, `${held} of ${ridges} turns held`).toBeGreaterThanOrEqual(0.9)
+  }, 120_000)
 })
 
 describe('the lead walks the way a person can walk', () => {
@@ -111,5 +154,30 @@ describe('a glance, then five seconds run blind: the lead still points on', () =
       expect(glances, name).toBeGreaterThan(10)
       expect(back / glances, `${name}: ${back} of ${glances} glances end with the lead behind`).toBeLessThanOrEqual(0.15)
     }, 120_000)
+  }
+})
+
+// Round sixteen (the coordinator on the live site, 2026-12-19T06:45Z, sprawling: walked off from the door without E at the
+// map: "For 78 seconds: bare fists, no rounds strip, no crosshair, no lead"): out of the door with the map not taken,
+// the lead is the map at the door, from wherever you have wandered, by the walkable way.
+describe('the map not yet taken: the lead is the map', () => {
+  for (const name of REFERENCE_PARK_NAMES) {
+    it(name, () => {
+      const act = atTheDoor(cutAt(buildReferencePark(name)).act)
+      const { level, breach: b } = act
+      expect(b.opening?.beat, name).toBe('map')
+      const map = openingPoint(level, OPENING_PLAN.map)
+      const nav = levelNav(level)
+      // Wandered 40 m off down the way to the first job.
+      const job = level.relays.find((r) => r.id === doorRelaysOf(level)[0])!
+      const field = fieldTo(level, job.box, JOB.leadOffWalkCost)
+      let at = map
+      for (let i = 0; i < 40; i++) at = nextPoint(level, field, at, job.box, 1)
+      const lead = leadOf(level, { ...b, player: { ...b.player, at } })
+      expect(lead?.kind, name).toBe('map')
+      expect(lead?.at, name).toEqual(map)
+      expect(clearLine(nav, at, lead!.toward), name).toBe(true)
+      expect(distance(lead!.toward, map), name).toBeLessThan(distance(at, map))
+    })
   }
 })

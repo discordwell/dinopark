@@ -12,7 +12,6 @@ import { scriptedInput } from '../scripted/run.ts'
 import { NIGHT_OVER, helpLine } from './help.ts'
 import { keycapLine, keycapsOf } from './keycaps.ts'
 import { relayBoxGap } from '../../level/pads.ts'
-import { KEYCAP_NEAR } from '../data/look.ts'
 import { IDLE_UI, viewOf } from './screen.ts'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { PLAYER } from '../data/breach.ts'
@@ -138,10 +137,10 @@ describe('the hold at a relay, from every side', () => {
   })
 })
 
-// Look round twenty (stranger O: "E does nothing one step from the relay, and nothing says why", eleven presses for
-// nothing): two steps short of a dead relay's reach its lever shows an empty cap; the key itself only where E works.
+// Look round twenty-two (local-6: "A grey key box with no letter floated over the dead woman"; local-7: "you must touch the
+// booth's grey square"): the empty cap of round twenty is gone; a lever shows its key from where E works, and nothing beyond.
 describe('a relay two steps away', () => {
-  it.each(REFERENCE_PARK_NAMES)('shows an empty cap on %s\'s levers from beyond the reach, and the key only within it', (name) => {
+  it.each(REFERENCE_PARK_NAMES)('shows its key on %s\'s levers within the reach and nothing beyond it', (name) => {
     const door = atTheDoor(cutAt(buildReferencePark(name)).act)
     const relay = door.level.relays[0]!
     const caps = (metres: number) => {
@@ -154,8 +153,8 @@ describe('a relay two steps away', () => {
     const half = relayBoxGap(relay, { x: relay.box.x + 10, z: relay.box.z }) - 10
     const at = (beyond: number) => -half + PLAYER.relayReachMetres + beyond
     expect(caps(at(-0.2))).toMatchObject([{ keys: ['E'], onObject: true }])
-    expect(caps(at(0.5))).toMatchObject([{ keys: ['E'], near: true }])
-    expect(caps(at(KEYCAP_NEAR.metres + 0.3))).toEqual([])
+    expect(caps(at(0.5))).toEqual([])
+    expect(caps(at(2))).toEqual([])
   })
 })
 

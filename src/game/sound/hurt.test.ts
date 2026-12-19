@@ -34,6 +34,18 @@ const start = (): BreachAct => {
   return { ...a, breach: { ...a.breach, withYou: [memberId(0), memberId(2)], waiting: a.breach.waiting.map((w) => ({ ...w, members: [] })) } }
 }
 const east = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: -Math.PI / 2 - a.breach.player.yaw })
+/**
+ * Edited by gameplay, round sixteen (R139 as the owner's: a hit lands only after its striker has stood a second in your
+ * frame): east, but turned to face the nearest raptor coming within 15 m, as one who hears it.
+ */
+const eastFacing = (a: BreachAct): FirstPersonInput => {
+  const p = a.breach.player
+  const gap = (x: { at: { x: number; z: number } }): number => Math.hypot(x.at.x - p.at.x, x.at.z - p.at.z)
+  const near = a.breach.actors.filter((x) => x.mode !== 'dead' && x.mode !== 'feeding' && gap(x) < 15).sort((x, y) => gap(x) - gap(y))[0]
+  if (near === undefined) return east(a)
+  const want = Math.atan2(-(near.at.x - p.at.x), -(near.at.z - p.at.z))
+  return { ...IDLE_INPUT, yawDelta: Math.atan2(Math.sin(want - p.yaw), Math.cos(want - p.yaw)) }
+}
 
 /** Each tick walking east into the corridor's raptors with two men: its state, events and the cues the view starts. */
 function walkIn(seconds: number): { readonly state: BreachAct; readonly before: BreachAct; readonly events: readonly GameEvent[]; readonly cues: readonly SoundCue[] }[] {
@@ -41,7 +53,7 @@ function walkIn(seconds: number): { readonly state: BreachAct; readonly before: 
   let state: GameState = start()
   for (let i = 0; i < seconds * TICK_HZ && state.act === 'breach'; i++) {
     const before: BreachAct = state
-    const next = advanceBreach(state, east(state))
+    const next = advanceBreach(state, eastFacing(state))
     if (!next.ok || next.state.act !== 'breach') break
     out.push({ state: next.state, before, events: [...next.events], cues: [...breachView(next.state, next.events).sounds] })
     state = next.state

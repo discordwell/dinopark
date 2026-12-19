@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
-import { BREACH_HUD, EYES, NIGHT_PRINT, STRIKE_MARK } from '../../core/data/look.ts'
+import { AGAIN_FILL, BREACH_HUD, EYES, NIGHT_PRINT, SOCKETS, STRIKE_MARK } from '../../core/data/look.ts'
 import { ammoOf, bearingOf, createMarks, doorPixels, facesRow, inScene, strikeMarks, strikeSvg, tellBearing } from './hud.ts'
 import { guardDown } from '../../core/guardScene.ts'
 import { doorPicture } from './sockets.ts'
@@ -119,6 +119,19 @@ describe('the HUD says where and only what was lost', () => {
     expect(marks.frame(view([row(0, 'withYou'), row(1, 'withYou')]), BREACH_HUD.detailSeconds)).toMatchObject({ again: false })
   })
 
+  // Look round twenty-two (local-5: "NOBODY LEFT", then "three people I had watched die were alive again."): the row
+  // fills again in front of you, a face at a time, so the night is seen to go back to its start.
+  it('a night begun again lights the faces that come back one at a time, in the row\'s order', () => {
+    const marks = createMarks()
+    marks.frame(view([row(0, 'withYou'), row(1, 'withYou'), row(2, 'withYou')]), 0.1)
+    marks.frame(view([row(0, 'dead'), row(1, 'withYou'), row(2, 'dead')]), 0.1)
+    const first = marks.frame(view([row(0, 'withYou'), row(1, 'withYou'), row(2, 'withYou')], {}, { reloads: 1 }), 0.1)
+    expect([...first.held]).toEqual([[0, 'dead'], [2, 'dead']])
+    const one = marks.frame(view([row(0, 'withYou'), row(1, 'withYou'), row(2, 'withYou')]), AGAIN_FILL.from)
+    expect([...one.held]).toEqual([[2, 'dead']])
+    expect(marks.frame(view([row(0, 'withYou'), row(1, 'withYou'), row(2, 'withYou')]), AGAIN_FILL.step).held.size).toBe(0)
+  })
+
   // Round fourteen (stranger J). The lost man stays outlined as long as the waking's line does (WAKE_READ, death.ts).
   it('the man a waking cost stays outlined as long as the waking line stands', () => {
     const marks = createMarks()
@@ -174,12 +187,14 @@ describe('the shelter\'s door shown large', () => {
       const px = height / NIGHT_PRINT.rows
       // The reference parks: six jobs, four sockets; the cut park: four jobs, two sockets.
       for (const [k, m] of [[4, 6], [2, 4]] as const) {
-        const door = doorPicture(k, [], null, 'unsounded', m - k)
-        const big = doorPixels({ ...door, big: true }, px, height)
+        const door = doorPicture(k, 0)
+        const big = doorPixels({ ...door, big: true }, px, height, (height * 16) / 9)
         expect(big).toBeGreaterThan(px * 1.2)
         // The door's top is 16 px down; the compass's behind half is below the middle (y < 0 in device coordinates).
         expect(16 + door.height * big).toBeLessThan(height / 2)
-        expect(doorPixels(door, px, height)).toBe(px)
+        expect(doorPixels(door, px, height, (height * 16) / 9)).toBe(px)
+        // Look round twenty-two: the kit's sign is wide; shown large it keeps to SOCKETS.bigWidth of the frame.
+        expect(door.width * big).toBeLessThanOrEqual(((height * 16) / 9) * SOCKETS.bigWidth + 1e-9)
       }
     }
   })

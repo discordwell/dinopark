@@ -37,8 +37,14 @@ function everyLead(night: BreachAct): readonly LeadPlace[] {
   const b = night.breach
   const at = (x: number, z: number, more: Partial<BreachAct['breach']>): BreachAct => ({ ...night, breach: { ...b, ...more, player: { ...b.player, at: { x, z } } } })
   const states = [
-    ...level.relays.filter((r) => doorRelaysOf(level).includes(r.id)).map((r) => at(r.box.x, r.box.z, { armed: true, rounds: AMMO.doorRifle.holds })),
-    ...level.stations.filter((s) => s.cell !== level.strongpoint).map((s) => { const c = cellCentreWorld(s.cell, level.cellWorldMetres); return at(c.x, c.z, { armed: false }) }),
+    // Gameplay round sixteen: the lead names the next job by the board's order after the last pulled, and a rack only
+    // with the rifle dry; so each job is led to with the one before it pulled, and each rack from beside it, dry.
+    ...doorRelaysOf(level).map((id, i, order) => {
+      const r = level.relays.find((x) => x.id === id)!
+      const last = order[(i + order.length - 1) % order.length]!
+      return at(r.box.x, r.box.z, { armed: true, rounds: AMMO.doorRifle.holds, relaysOn: b.relaysOn.map((_, k) => k === last && i > 0), pulls: i > 0 ? [{ job: last, packs: 0 }] : [] })
+    }),
+    ...level.stations.filter((s) => s.cell !== level.strongpoint).map((s) => { const c = cellCentreWorld(s.cell, level.cellWorldMetres); return at(c.x, c.z, { armed: true, rounds: 0 }) }),
     at(b.player.at.x, b.player.at.z, { relaysOn: b.relaysOn.map(() => true) }),
   ]
   const seen = new Map<string, LeadPlace>()

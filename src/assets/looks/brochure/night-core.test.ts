@@ -99,7 +99,7 @@ it('fits both rows in the service pane and keeps the door clear with every stock
   }
 })
 
-it('reserves the original IDs and prints two hollow spares after the four jobs', () => {
+it('reserves the original IDs and omits the two grey spares after the four jobs', () => {
   expect(socketVariant(['station', null])).toBe(1024 + 11*11 + 8*11)
   const v = socketVariant(['compy', 'lever', 'lab', null])
   expect(socketIds(v)).toEqual([12, 11, 9, 0])
@@ -115,7 +115,7 @@ it('reserves the original IDs and prints two hollow spares after the four jobs',
     for (let i = 0; i < face.count; i++)
       if (face.getW(i) === tile.lens && Math.round(face.getX(i)*255) === 0x5c &&
           Math.round(face.getY(i)*255) === 0x66 && Math.round(face.getZ(i)*255) === 0x63) grey++
-    expect(grey).toBe(2 * 6)
+    expect(grey).toBe(0)
   }
   a.dispose()
 })

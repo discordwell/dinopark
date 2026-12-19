@@ -34,6 +34,7 @@ import { meadowOf, parkEntities, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { leadOf } from '../breach/lead.ts'
+import { seenDown } from '../breach/hits.ts'
 import { relayBoxGap } from '../../level/pads.ts'
 import { groundFences } from './groundFence.ts'
 import { clearLine, fieldTo, nextPoint } from '../breach/way.ts'
@@ -768,7 +769,8 @@ function detailRows(act: BreachAct): HudView['detail'] {
   return park.detail.map((d) => ({
     member: d.id,
     name: d.name,
-    state: b.dead.includes(d.id) ? 'dead'
+    // Round sixteen (stranger P: the cross came seconds before or after the picture): crossed once both are down.
+    state: b.dead.includes(d.id) && seenDown(b, d.id) ? 'dead'
       : culled(d.id) ? 'culled'
       // 05 rule 3 (gameplay twelve): a man the cut cut off waits undrawn at his station; his face waits greyed in the row
       // and lights as he joins (memberJoined, as you come in).
@@ -938,7 +940,8 @@ function siteEdge(level: BreachLevel, park: ParkState): EntityView[] {
 function leadsOf(act: BreachAct): readonly LeadPlace[] {
   const { breach: b, level } = act
   const rules = leadOf(level, b)
-  if (rules === null) return []
+  // Round sixteen: the map at the door is the lead until it is taken; the paper is not in hand then, so none of it is drawn here.
+  if (rules === null || rules.kind === 'map') return []
   const eye = b.player.at
   const lead = rules
   // Look round twenty-one (stranger P asks for the V "from twenty metres"; at 20.5 and 22.7 m from compact's jobs it never
@@ -1161,7 +1164,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true,
   noise: true, steppedIn: true, scatter: true, memberWaits: true, reloaded: true, animalLooks: true, pairLooks: true,
   saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
-  doorBarred: true, stationDead: true, relayAlreadyOn: true, rackEmpty: true, rollCall: true, headlineCall: true,
+  doorBarred: true, stationDead: true, relayAlreadyOn: true, rackEmpty: true, armed: true, rollCall: true, headlineCall: true,
   bigOneCalls: true, tell: true, hurt: true, mended: true, guardSaves: true, strikeStart: true, strikeEnd: true,
   flareThrown: true, footstep: true, ended: true, containFailed: true, blocked: true,
 }

@@ -12,6 +12,7 @@ import { relayId, seedOf } from '../ids.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
+import { LEVEL_WORLD } from '../data/level.ts'
 import { PLAYER } from '../data/breach.ts'
 import { relayInReach } from './power.ts'
 
@@ -81,8 +82,9 @@ describe('R95(b): a relay is in reach from every side, whatever way you face', (
       expect(act.breach.relayProgress[0], `${metres} m at ${side.toFixed(2)} facing ${yaw.toFixed(2)}`).toBeGreaterThan(0)
     }
   })
-  test('out of use range nothing is in reach', () => {
-    const at = { x: relay.box.x + PLAYER.useRangeMetres + 0.5, z: relay.box.z }
+  // Round sixteen (Addendum 21 (e)): the reach is PLAYER.relayReachMetres from the box's faces.
+  test('out of the lever\'s reach nothing is in reach', () => {
+    const at = { x: relay.box.x + Math.hypot(LEVEL_WORLD.relayBox.halfX, LEVEL_WORLD.relayBox.halfZ) + PLAYER.relayReachMetres + 0.5, z: relay.box.z }
     expect(relayInReach(lit, press(lit, at, Math.PI / 2).act.breach)).toBeNull()
   })
 })

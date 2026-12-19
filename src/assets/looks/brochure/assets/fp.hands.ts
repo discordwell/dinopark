@@ -154,7 +154,9 @@ export default define('fp.hands', (press,variant) => {
   const rig = new Group(),
     gun = new Group(),
     up = new Vector3(0, 1, 0),
-    delta = new Vector3()
+    delta = new Vector3(),
+    release = new Vector3(),
+    grip = new Group()
   const arms = [-1, 1].map((s) => {
     const arm = sleeve(press),
       palm = new Group()
@@ -189,11 +191,27 @@ export default define('fp.hands', (press,variant) => {
         palm.quaternion.copy(gun.quaternion)
         palm.rotateY(0.09)
         palm.rotateZ(-0.34)
+        if (clip === 'armAtDoor') {
+          const drop = MathUtils.smoothstep(t, 0, .28)
+          palm.position.lerp(release.set(.17, -.078, -.58), 1-drop)
+          palm.rotateX(.71 * (1-drop))
+        }
         if (clip === 'interact') palm.position.y -= 0.117 * action
       } else {
-        flareGrip(palm, t)
+        flareGrip(palm, clip === 'armAtDoor' ? 0 : t)
         palm.rotation.set(-0.18, -0.36, 0.34)
-        if (clip === 'hold') {
+        if (clip === 'armAtDoor') {
+          const touch = MathUtils.smoothstep(t, .12, .49)
+          const free = MathUtils.smoothstep(t, .98, 1.36)
+          grip.position.set(-.035, .018, -.345).applyQuaternion(gun.quaternion).add(gun.position)
+          grip.position.lerp(release.set(-.16, -.09, -.59), 1-touch)
+          grip.quaternion.copy(gun.quaternion)
+          grip.rotateZ(.92)
+          grip.rotateX(.8 * (1-touch))
+          palm.position.lerp(grip.position, 1-free)
+          palm.position.y -= .084 * Math.sin(Math.PI*free)
+          palm.quaternion.slerp(grip.quaternion, 1-free)
+        } else if (clip === 'hold') {
           // Round sixteen (look): closed on the lever's handle and down with it, a fist and a sleeve, not open fingers.
           leverHand(palm.position, t)
           palm.rotation.set(1.7, -0.2, 1.4)
@@ -213,7 +231,7 @@ export default define('fp.hands', (press,variant) => {
           palm.position.lerp(target, action)
         }
         extended!.visible =
-          (clip === 'interact' && action > 0.16) || (clip === 'throw' && t > fpLengths.throw * releaseTime)
+          (clip === 'armAtDoor' && t < .43) || (clip === 'interact' && action > 0.16) || (clip === 'throw' && t > fpLengths.throw * releaseTime)
         curled.visible = !extended!.visible
         // Round eighteen (look): through a pull the fist holds the handle, its glass lit as far as the pull has gone.
         // Out of one each is folded to a point in the fist, so it does not reach past the hands' bounds (the display

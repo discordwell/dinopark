@@ -10,9 +10,10 @@
  * Astra's proof renderer, src/lookspage/night/signs.ts. A light with no fifth field (spill) has no mark. */
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
+import { wayOutPicture } from '../../assets/looks/brochure/wayout.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
 import { rifleRound } from '../../assets/looks/brochure/brass.ts'
-import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_GROWS, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, SOCKETS, WAY_OUT_SIGN } from '../../core/data/look.ts'
+import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_GROWS, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, WAY_OUT_SIGN } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -188,23 +189,6 @@ export function createMarks(print: NightPrint): Marks {
           rect(left, bottom, width, height, [value * c[0], value * c[1], value * c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 0])
         }
         if (drawn) count(typeof kind === 'string' ? kind : 'reflector' in kind ? 'reflector' : 'deck' in kind ? 'deck' : 'on' in kind ? 'doorLamp' : 'handLamp')
-      }
-      // Look round twenty-two (R152: "the way out is heard and seen before any card"): with the lead home, the helicopter's
-      // lights over the shelter, a steady white and a blinking red, behind whatever stands nearer.
-      if (lead?.kind === 'rescue') {
-        const W8 = WAY_OUT_SIGN
-        view.set(lead.x + W8.aside, W8.height, lead.z).applyMatrix4(camera.matrixWorldInverse)
-        if (view.z < 0) {
-          projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
-          if (Math.abs(projected.x) <= 1 && Math.abs(projected.y) <= 1) {
-            const [u, v] = [(projected.x + 1) / 2, (projected.y + 1) / 2]
-            const [x, y] = [Math.floor(u * w), Math.floor(v * h)]
-            const lens = [u, v, -view.z - FAR_LIGHTS.pull, 0] as const
-            rect(x + 2, y, 1, 1, white, lens)
-            if ((seconds * W8.hz) % 1 < 0.5) rect(x - 2, y, 2, 2, red, lens)
-            count('helicopter')
-          }
-        }
       }
       if (lead) {
         const mark = leadMark(lead, camera as T.PerspectiveCamera, seconds, w, h)
@@ -384,25 +368,52 @@ interface Picture {
 }
 
 /**
- * Look round twenty-two (R152: "the way out is one picture (the shelter's sign)"): the lead home carries the shelter's
- * door as the corner draws it, small (WAY_OUT_SIGN): its frame and door, its sockets lit, its beacon red on top. Until
- * the kit's way-out sign (art/wayout) lands.
+ * Look round twenty-two (R152: "the way out is one picture (the shelter's sign)"): the lead home carries the corner
+ * sign's helicopter (art/wayout's `wayOutPicture`, its own paths and colours) on its dark plate, one print pixel to a
+ * pixel of the kit's, so the arrow, the corner and the shelter's board show one thing.
  */
 export const WAY_OUT: Picture = (() => {
   const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]
-  const { socket, gap, beacon } = WAY_OUT_SIGN
-  const width = 2 + 2 * socket + gap + 2
-  const top = 2
-  const height = top + 2 + 2 * socket + gap + 2
-  const bx = Math.floor((width - beacon) / 2)
-  const pixels = [
-    { x: bx, y: 0, w: beacon, h: top, c: rgb(SOCKETS.siren) },
-    { x: 0, y: top, w: width, h: height - top, c: rgb(SOCKETS.edge) },
-    { x: 1, y: top + 1, w: width - 2, h: height - top - 2, c: rgb(SOCKETS.door) },
-    ...[0, 1, 2, 3].map((i) => ({ x: 2 + (i % 2) * (socket + gap), y: top + 2 + Math.floor(i / 2) * (socket + gap), w: socket, h: socket, c: rgb(SOCKETS.lit) })),
-  ]
+  const svg = wayOutPicture(1, 0).svg
+  const plate = /<rect[^>]*fill="(#[0-9a-f]{6})"/.exec(svg)![1]!
+  const [, d, fill] = /<path d="([^"]+)" fill="(#[0-9a-f]{6})"/.exec(svg)!
+  const shapes = pathPolygons(d!)
+  const [width, height] = WAY_OUT_SIGN.plate
+  const pixels: Picture['pixels'][number][] = [{ x: 0, y: 0, w: width, h: height, c: rgb(plate) }]
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      // The kit draws the helicopter one pixel in from the plate's edge (its translate(2 2) on a 2-pixel stroke).
+      if (evenOdd(shapes, x - 1 + 0.5, y - 1 + 0.5)) pixels.push({ x, y, w: 1, h: 1, c: rgb(fill!) })
+    }
+  }
   return { pixels, width, height }
 })()
+
+/** An svg path of M, H, V, L and Z (absolute) as its closed polygons. */
+function pathPolygons(d: string): [number, number][][] {
+  const out: [number, number][][] = []
+  let at: [number, number] = [0, 0]
+  for (const [, op, args] of d.matchAll(/([MHVLZ])([^MHVLZ]*)/g)) {
+    const n = args!.trim().split(/[\s,]+/).filter(Boolean).map(Number)
+    if (op === 'M') out.push([(at = [n[0]!, n[1]!])])
+    else if (op === 'H') out.at(-1)!.push((at = [n[0]!, at[1]]))
+    else if (op === 'V') out.at(-1)!.push((at = [at[0], n[0]!]))
+    else if (op === 'L') out.at(-1)!.push((at = [n[0]!, n[1]!]))
+  }
+  return out
+}
+
+function evenOdd(polygons: readonly (readonly [number, number])[][], x: number, y: number): boolean {
+  let inside = false
+  for (const p of polygons) {
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+      const [xi, yi] = p[i]!
+      const [xj, yj] = p[j]!
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
+    }
+  }
+  return inside
+}
 
 type Strike = (right: number, up: number, width: number, height: number, value: number, red: boolean) => void
 
