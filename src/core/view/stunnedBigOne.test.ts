@@ -1,7 +1,7 @@
 /**
  * Lane/actors round twelve, step 3 (round eleven's dull_or_broken: "After its stun the big one disappears: an 'away' big one
  * is not drawn, so it vanishes the moment it rises instead of walking off hurt"): risen from a man's stun, the big one walks
- * home hurt and is drawn doing it; one that is away unhurt stays undrawn as before.
+ * home hurt and is drawn doing it. Round fourteen: one away unhurt out of its pen is drawn too; home and unhurt it is not.
  */
 import { describe, expect, it } from 'vitest'
 import type { BreachAct } from '../../contract/game.ts'
@@ -22,7 +22,8 @@ describe('the big one risen from its stun', () => {
   const drawn = (a: BreachAct) => breachView(a, []).entities.find((e) => e.key === 'headline')
 
   it('is drawn walking home hurt, then standing home', () => {
-    expect(drawn(away(true))?.clip).toMatch(/hurtWalk|walk/)
+    // Round fourteen, step 3: in Astra's limp (art/answers) where its rig has one.
+    expect(drawn(away(true))?.clip).toBe('limp')
     expect(drawn(away(true, home))?.clip).toBe('idle')
   })
 
@@ -32,7 +33,13 @@ describe('the big one risen from its stun', () => {
     expect(drawn(standing)?.clip).toBe('idle')
   })
 
-  it('is not drawn away unhurt', () => {
-    expect(drawn(away(false))).toBeUndefined()
+  // Round fourteen, step 3 (round thirteen's dull_or_broken: "The big one turned by three hits vanishes the moment it turns"):
+  // the rules send it home whole ('away', resting `until`, then walking), and out of its pen it is drawn doing it.
+  it('is drawn resting and walking home whole, out of its pen, and not drawn whole at home', () => {
+    const turned = away(false)
+    const resting = { ...turned, breach: { ...turned.breach, headline: { ...turned.breach.headline, until: (turned.breach.tick + 600) as never } } }
+    expect(drawn(resting)?.clip).toBe('idle')
+    expect(drawn(turned)?.clip).toBe('walk')
+    expect(drawn(away(false, home))).toBeUndefined()
   })
 })

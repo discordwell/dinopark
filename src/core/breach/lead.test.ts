@@ -22,7 +22,8 @@ import { OPENING_PLAN } from '../data/opening.ts'
 import { leadOf, leadPlaceOf } from './lead.ts'
 import { doorRelaysOf } from './power.ts'
 import type { RelayId } from '../../contract/ids.ts'
-import { clearLine, clearWidths, costFrom, fieldTo, nextPoint } from './way.ts'
+import { clearLine, clearWidths, costFrom, fieldTo, navCellCentre, nextPoint, wayCells } from './way.ts'
+import { LEAD_WORLD } from '../data/breach.ts'
 
 const nights = REFERENCE_PARK_NAMES.map((name) => {
   const act = cutAt(buildReferencePark(name)).act
@@ -182,4 +183,37 @@ describe('the map not yet taken: the lead is the map', () => {
       expect(distance(lead!.toward, map), name).toBeLessThan(distance(at, map))
     })
   }
+})
+
+// Round eighteen (look's 11:07Z ask): a mark off the lit paths is a lamp post for the night. Counted from where you
+// stood, the marks of your own stretch walked with you a metre a metre; counted from the stretch's far end they stand.
+describe('R157 (2): the lead\'s marks stand still as you walk the way', () => {
+  it.runIf(LEAD_WORLD)('on the three reference parks', () => {
+    let checked = 0
+    for (const { name, level, b } of nights) {
+      const order = doorRelaysOf(level)
+      // Each leg of the night: from the job just pulled to the next.
+      for (let j = 0; j < order.length; j++) {
+        const done = order.slice(0, j)
+        const leg: BreachState = {
+          ...b,
+          relaysOn: b.relaysOn.map((on, id) => on || done.includes(id as RelayId)),
+          pulls: done.map((job) => ({ job, packs: 0 })),
+          player: { ...b.player, at: j === 0 ? b.player.at : level.relays[order[j - 1]!]!.box },
+        }
+        const first = leadOf(level, leg)!
+        const field = fieldTo(level, first.at, JOB.leadOffWalkCost, [], JOB.leadNarrow)
+        const cells = wayCells(level, field, leg.player.at)
+        for (let i = 1; i < cells.length; i += 3) {
+          const later = leadOf(level, { ...leg, player: { ...leg.player, at: navCellCentre(level, cells[i]!) } })!
+          if (leadPlaceOf(later) !== leadPlaceOf(first)) continue
+          for (const m of later.marks ?? []) {
+            checked += 1
+            expect(Math.min(...(first.marks ?? []).map((n) => distance(m, n))), `${name} leg ${j}: a mark ahead of step ${i} moved`).toBeLessThan(1e-6)
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0)
+  }, 120_000)
 })

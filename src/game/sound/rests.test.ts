@@ -32,4 +32,11 @@ describe('the chitter by how near (sound eight)', () => {
     expect(on(CHITTER_CLOSE.nearMetres, 33)).toBe(30)
     expect(on(10, 33)).toBeGreaterThan(on(20, 33))
   })
+
+  // Sound nine, stranger S (breach-s, compact 307 to 315): "Pack chitter "ahead" 30 times in 4 s with no animal anywhere".
+  it('hears one animal chitter at most once in CHITTER_CLOSE.leastRestSeconds, however near and however often it is started', () => {
+    const rest = createChitterRest()
+    const heard = Array.from({ length: 4 * 30 }, (_, k) => rest.admits('actor:1', CHITTER_CLOSE.nearMetres, k / 30)).filter(Boolean).length
+    expect(heard).toBeLessThanOrEqual(Math.ceil(4 / CHITTER_CLOSE.leastRestSeconds))
+  })
 })

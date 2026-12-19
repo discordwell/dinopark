@@ -5,7 +5,7 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
-import { BUMP, CALLS, CHITTER_CLOSE, DAY_CUES, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
+import { BUMP, CALLS, CHITTER_CLOSE, LIMP, DAY_CUES, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -384,8 +384,8 @@ function footfallOf(s: Strike, kind: AnimalKind): void {
   }
   f.feet.forEach((at, foot) => {
     const t = s.t + at
-    // A hind foot lands a little lighter than the fore.
-    const g = foot ? F.hindFoot : 1
+    // A hind foot lands a little lighter than the fore; sound nine: a hurt one's, lighter still (LIMP).
+    const g = foot ? F.hindFoot * (s.limp ? LIMP.hind : 1) : 1
     if (f.thump) {
       const th = osc(s, 'sine', f.thump.hz, t, f.thump.seconds)
       th.frequency.setValueAtTime(f.thump.hz, t)
@@ -414,6 +414,13 @@ function footfallOf(s: Strike, kind: AnimalKind): void {
     n.connect(filter(s.ctx, 'bandpass', f.leaves.hz, 1.2)).connect(shiver).connect(e).connect(out)
   }
   if (f.ring) burst(t, f.ring.hz, f.ring.q, f.ring.seconds, f.ring.gain)
+  // Sound nine: hurt, the last foot dragged after it.
+  if (s.limp) {
+    const n = noise(s, t + LIMP.dragAt, LIMP.dragSeconds)
+    const e = envelope(s.ctx)
+    swell(e.gain, t + LIMP.dragAt, LIMP.drag, LIMP.dragSeconds * 0.3, LIMP.dragSeconds, LIMP.dragSeconds * 0.4)
+    n.connect(filter(s.ctx, 'lowpass', LIMP.dragHz, 1)).connect(e).connect(out)
+  }
 }
 
 const footfall: Voice = (s, kind) => footfallOf(s, kind ?? 'diplodocus')
@@ -435,6 +442,23 @@ const charge: Voice = (s, kind) => {
   const be = envelope(s.ctx)
   swell(be.gain, s.t + v.seconds * 0.5, 0.3, v.seconds * 0.4, v.seconds * 0.6, 0.05)
   breath.connect(filter(s.ctx, 'bandpass', v.breathHz, 1.5)).connect(be).connect(s.out)
+}
+
+/** Sound nine (gameplay's `backedOff`): a large animal letting you be: a long breath out, and a foot set down as it turns. */
+const settle: Voice = (s, kind) => {
+  const v = VOICES.settle
+  const low = 1.3 - sizeOf(kind ?? 'triceratops') * 0.35
+  for (const [at, seconds, g] of v.breaths) {
+    const t = s.t + at
+    const n = noise(s, t, seconds)
+    const bp = filter(s.ctx, 'bandpass', v.fromHz * low, v.q)
+    bp.frequency.setValueAtTime(v.fromHz * low, t)
+    bp.frequency.exponentialRampToValueAtTime(v.toHz * low, t + seconds)
+    const e = envelope(s.ctx)
+    swell(e.gain, t, g, seconds * 0.12, seconds, seconds * 0.6)
+    n.connect(bp).connect(e).connect(s.out)
+  }
+  footfallOf(into({ ...s, t: s.t + v.footAt }, v.foot), kind ?? 'triceratops')
 }
 
 const near: Voice = (s, kind) => {
@@ -773,38 +797,47 @@ export function stepOn(given: Strike, surface: 'paving' | 'grass', stance: Stanc
   const jitter = 1 + (s.rng() - 0.5) * 2 * v.jitter
   const g = (sprint ? v.sprint.gain : crouch ? v.crouch.gain : 1) * jitter
   const short = sprint ? v.sprint.shorter : crouch ? v.crouch.longer : 1
+  const heelBy = sprint ? v.sprint.heel : 1
   if (sprint) {
     const spray = noise(s, s.t + 0.01, 0.12)
     const se = envelope(s.ctx)
     swell(se.gain, s.t + 0.01, v.sprint.spray * jitter * VOICES.steps.paving.level, 0.01, 0.12, 0.08)
     spray.connect(filter(s.ctx, 'bandpass', v.sprint.sprayHz, 0.8)).connect(se).connect(s.out)
+    // Sound nine: the kit on you rattling after the heel.
+    const k = v.sprint.kit
+    for (let i = 0; i < k.ticks; i++) tick({ ...s, t: s.t + k.at + i * k.gap * (0.8 + s.rng() * 0.4) }, k.hz * (0.9 + s.rng() * 0.2), k.seconds, k.gain * g * VOICES.steps.paving.level, k.q)
   }
-  if (surface === 'paving') {
-    const p = v.paving
-    const out = into(s, p.level * g)
-    const click = noise(s, s.t, p.clickSeconds)
-    const ce = envelope(s.ctx)
-    strike(ce.gain, s.t, 1, 0.001, p.clickSeconds * short)
-    click.connect(filter(s.ctx, 'bandpass', p.clickHz * jitter, p.clickQ)).connect(ce).connect(out.out)
-    const heel = osc(s, 'sine', p.heelHz * jitter, s.t, 0.08)
-    const he = envelope(s.ctx)
-    strike(he.gain, s.t, p.heel, 0.002, 0.07)
-    heel.connect(he).connect(out.out)
-    const scuff = noise(s, s.t + 0.02, p.scuffSeconds)
-    const se = envelope(s.ctx)
-    swell(se.gain, s.t + 0.02, p.scuff, 0.02, p.scuffSeconds * short, p.scuffSeconds * 0.6)
-    scuff.connect(filter(s.ctx, 'highpass', p.scuffHz)).connect(se).connect(out.out)
-  } else {
-    const p = v.grass
-    const out = into(s, p.level * g)
-    const swish = noise(s, s.t, p.swishSeconds)
-    const se = envelope(s.ctx)
-    swell(se.gain, s.t, 1, p.swishSeconds * 0.3 * short, p.swishSeconds * short, p.swishSeconds * 0.5)
-    swish.connect(filter(s.ctx, 'bandpass', p.swishHz * jitter, p.swishQ)).connect(se).connect(out.out)
-    const heel = osc(s, 'sine', p.heelHz * jitter, s.t, 0.1)
-    const he = envelope(s.ctx)
-    strike(he.gain, s.t, p.heel, 0.006, 0.09)
-    heel.connect(he).connect(out.out)
+  // Sound nine: crouched, the heel and then the toe.
+  const feet: readonly (readonly [number, number])[] = crouch ? [[0, 1], [v.crouch.toeAt, v.crouch.toe]] : [[0, 1]]
+  for (const [after, share] of feet) {
+    const t = s.t + after
+    if (surface === 'paving') {
+      const p = v.paving
+      const out = into(s, p.level * g * share)
+      const click = noise(s, t, p.clickSeconds)
+      const ce = envelope(s.ctx)
+      strike(ce.gain, t, 1, 0.001, p.clickSeconds * short)
+      click.connect(filter(s.ctx, 'bandpass', p.clickHz * jitter, p.clickQ)).connect(ce).connect(out.out)
+      const heel = osc(s, 'sine', p.heelHz * jitter, t, 0.08)
+      const he = envelope(s.ctx)
+      strike(he.gain, t, p.heel * heelBy, 0.002, 0.07)
+      heel.connect(he).connect(out.out)
+      const scuff = noise(s, t + 0.02, p.scuffSeconds)
+      const se = envelope(s.ctx)
+      swell(se.gain, t + 0.02, p.scuff, 0.02, p.scuffSeconds * short, p.scuffSeconds * 0.6)
+      scuff.connect(filter(s.ctx, 'highpass', p.scuffHz)).connect(se).connect(out.out)
+    } else {
+      const p = v.grass
+      const out = into(s, p.level * g * share)
+      const swish = noise(s, t, p.swishSeconds)
+      const se = envelope(s.ctx)
+      swell(se.gain, t, 1, p.swishSeconds * 0.3 * short, p.swishSeconds * short, p.swishSeconds * 0.5)
+      swish.connect(filter(s.ctx, 'bandpass', p.swishHz * jitter, p.swishQ)).connect(se).connect(out.out)
+      const heel = osc(s, 'sine', p.heelHz * jitter, t, 0.1)
+      const he = envelope(s.ctx)
+      strike(he.gain, t, p.heel * heelBy, 0.006, 0.09)
+      heel.connect(he).connect(out.out)
+    }
   }
 }
 
@@ -1455,6 +1488,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.die': (s, kind) => die(into(s, VOICES.die.level), kind),
   'animal.charge': (s, kind) => charge(into(s, VOICES.charge.level), kind),
   'animal.near': (s, kind) => near(into(s, VOICES.near.level), kind),
+  'animal.settle': (s, kind) => settle(into(s, VOICES.settle.level), kind),
   'animal.hiss': (s, kind) => {
     warningOf(s, kind)
   },
@@ -1486,6 +1520,11 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'build.pen': (s, kind) => {
     DAY_VOICE['build.pen'](s)
     if (kind) callOf(into({ ...s, t: s.t + DAY_VOICES.pen.callAt }, DAY_VOICES.pen.call * DAY_VOICES.pen.level), kind)
+  },
+  // Sound ten (07 section 2): a crate opened into a pen, and its animal heard from inside, as a pen built.
+  'island.crate': (s, kind) => {
+    DAY_VOICE['island.crate'](s)
+    if (kind) callOf(into({ ...s, t: s.t + DAY_VOICES.crate.callAt }, DAY_VOICES.crate.call * DAY_VOICES.crate.level), kind)
   },
   // Round six (R136): a pen mended, and its animal back in it.
   'build.mend': (s, kind) => {

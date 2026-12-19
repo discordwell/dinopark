@@ -3,19 +3,23 @@
  * frame's view: which half you are in, how grown the park is, how many guests are on the walk, which
  * animals are where and what you are standing on. Pure: the same state hears the same scene.
  */
-import type { Actor, ActorAttention } from '../../contract/breach.ts'
+import type { Actor, ActorAttention, Framed } from '../../contract/breach.ts'
 import type { BreachAct, GameState } from '../../contract/game.ts'
 import type { GroundBox, GroundOutline, ScreenView } from '../../contract/view.ts'
-import { HUNTER_SIGHT } from '../../core/data/animals.ts'
+import { FODDER, HUNTER_SIGHT, REACH, STRIKE_WARNING } from '../../core/data/animals.ts'
+import { SPECIES } from '../../core/data/species.ts'
+import { speedOf } from '../../core/breach/animals/spawn.ts'
+import { distance, type Vec2 } from '../../core/geom/vec2.ts'
 import { OPENING } from '../../core/data/opening.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
-import { DAY_BED, GROWTH } from '../../core/data/sound.ts'
-import type { Vec2 } from '../../core/geom/vec2.ts'
+import { COMING_SOUND, DAY_BED, GROWTH } from '../../core/data/sound.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
 import { doorOpen, holdSecondsOf } from '../../core/breach/power.ts'
-import { HOLDS } from '../../core/data/breach.ts'
+import { HOLDS, SAVE } from '../../core/data/breach.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
 import type { Eating } from './feeding.ts'
+import type { Flight } from './wayOut.ts'
+import { padOf } from '../fp/flight.ts'
 import type { AnimalKind } from './voices.ts'
 
 /** An animal the night can hear, where it stands. */
@@ -43,6 +47,14 @@ export interface HeardAnimal {
    * heard as one voice: no other of a pack answers its warning.
    */
   readonly alone?: true
+  /**
+   * Sound nine (R139 read strictly, R154; stranger R: "No sound at all came before any of the seven catches."): coming at
+   * you and in your frame now. Sound ten: within COMING_SOUND.leadSeconds of its strike (strikeIn), the share of that
+   * lead gone, 0 to 1. Absent: not in your frame, not coming at you, or farther than that from its strike.
+   */
+  readonly coming?: number
+  /** Sound nine (gameplay, 09:26Z): a large animal stunned once, walking home to rest (`rest` and `damaged`): its steps limp. */
+  readonly limping?: true
 }
 
 /** The parts of the day's and the night's beds, for the sounds page to hear one alone (`solo`); the game never sets it. */
@@ -95,8 +107,8 @@ export type SoundScene =
       readonly jobs?: number
       /** Sound seven (05 rule 3): the seconds you have been hurt (BreachState.hurt), while you are; absent well. */
       readonly hurt?: number
-      /** Sound eight, R152: where the way out waits (the shelter), from the frame every door relay is on (wayOut.ts). */
-      readonly wayOut?: Vec2
+      /** Sound eight, R152: the way out from the frame every door relay is on; sound nine: the helicopter's flight in (wayOut.ts). */
+      readonly wayOut?: Flight
       readonly solo?: NightPart
     }
   /** The ending card, or nothing to hear; the sounds page's samples name the space and the animal they are heard in. */
@@ -179,15 +191,21 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   if (o && o.beat === 'dome' && o.sinceCut < OPENING.clawSeconds) return { kind: 'hold' }
   if (o && (o.beat === 'dome' || o.beat === 'tunnel' || o.beat === 'door')) {
     const inside = [animal(o.claw?.at ?? b.headline.at, level.headline.species)]
-    if (o.raptor) inside.push(animal(o.raptor.at, o.raptor.kind))
+    // Sound nine: the opening's raptor catches you only after a second in your frame (R139); that second is heard.
+    if (o.raptor) {
+      const coming = o.raptorFramed === undefined ? undefined : comingOf(Math.max(0, distance(o.raptor.at, b.player.at) - OPENING.raptorReachMetres) / OPENING.raptorSpeed, o.raptorFramed)
+      inside.push({ ...animal(o.raptor.at, o.raptor.kind), key: 'opening:raptor', ...(coming !== undefined ? { coming } : {}) })
+    }
     return { kind: 'room', animals: inside }
   }
-  const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => actorHeard(a, b.attention[a.id]))
+  const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => actorHeard(a, b.attention[a.id], b.tick, b.player.at))
   const fallen: HeardAnimal[] = b.actors.filter((a) => a.mode === 'dead').map((a) => animal(a.at, a.kind))
   const hl = b.headline
   // Sound seven: the big one stunned lies 'away' where a man's shot put it down, and is heard there until it is up.
   const hlStunned = hl.stunned && hl.until !== undefined && hl.until > b.tick ? (hl.until - b.tick) / TICK_HZ : undefined
-  if (hl.phase !== 'away' || o || hlStunned !== undefined) animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, ...(hlStunned !== undefined ? { stunned: hlStunned } : {}) })
+  const big = SPECIES[(level.bigOne?.species ?? level.headline.species) as keyof typeof SPECIES].breach.speedWorld * (hl.damaged === true ? SAVE.damagedPace : 1)
+  const hlComing = hl.phase === 'striking' ? framedNow(hl.framed, b.tick, Math.max(0, distance(hl.at, b.player.at) - REACH.largeMetres) / big) : undefined
+  if (hl.phase !== 'away' || o || hlStunned !== undefined) animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, ...(hlStunned !== undefined ? { stunned: hlStunned } : {}), ...(hlComing !== undefined ? { coming: hlComing } : {}) })
   if (o?.pair) animals.push(animal(o.pair.large.at, o.pair.large.kind), animal(o.pair.small.at, o.pair.small.kind))
   const p = b.player.at
   const cell = cellOfWorld(p, level.cellWorldMetres)
@@ -212,8 +230,19 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
     ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ } : {}),
-    ...(level.relays.length > 0 && doorOpen(level, b.relaysOn) ? { wayOut: cellCentreWorld(level.strongpoint, level.cellWorldMetres) } : {}),
+    ...(level.relays.length > 0 && doorOpen(level, b.relaysOn) ? { wayOut: wayOutOf(cellCentreWorld(level.strongpoint, level.cellWorldMetres), view) } : {}),
   }
+}
+
+/**
+ * Sound nine: the view turns the shelter (its building's facing), which turns the helicopter's pad. Sound ten: the pad is
+ * read off where the view stands the helicopter (flight.ts padOf, as the screen reads it); with no view, the shelter's
+ * middle, unturned.
+ */
+function wayOutOf(shelter: Vec2, view: ScreenView | null): Flight {
+  const entities = view?.screen === 'firstPerson' ? view.view.entities : []
+  const heli = entities.find((e) => e.asset === 'vehicle.helicopter')
+  return padOf(heli?.at ?? { x: shelter.x, y: 0, z: shelter.z }, entities.find((e) => e.asset === 'building.strongpoint')?.facing ?? 0)
 }
 
 /** Round three, R115: the hold counting this tick, if any: at a relay its box and its progress over its whole hold. */
@@ -239,9 +268,46 @@ export function stirredBy(attention: ActorAttention | undefined): HeardAnimal['s
   return ROUSED.has(attention.by) ? 'roused' : 'found'
 }
 
-/** An actor as the night hears it: its voice (its pack's), what stirred it, whether it crouches to leap. */
-function actorHeard(a: Actor, attention: ActorAttention | undefined): HeardAnimal {
+/**
+ * Sound ten: how near its strike is, as the share of COMING_SOUND.leadSeconds gone (none farther off): `seconds` by its
+ * own clocks, and no sooner than R139 lets it land, once it has stood `framed` seconds of STRIKE_WARNING.framedSeconds in
+ * your frame.
+ */
+function comingOf(seconds: number, framed: number): number | undefined {
+  const left = Math.max(seconds, STRIKE_WARNING.framedSeconds - framed)
+  return left > COMING_SOUND.leadSeconds + 1e-9 ? undefined : 1 - left / COMING_SOUND.leadSeconds
+}
+
+/**
+ * Sound ten: the seconds until an actor's strike by its own clocks, in the modes that end in one (the rules' ATTACKING,
+ * less `stalk` and the show, which come before a crouch, and a large animal's planted `alert`, which warns): a crouch's
+ * hold and its leap's flight to its reach, a charge's run to its reach, a swing's hold.
+ */
+function strikeIn(a: Actor, player: Vec2): number | undefined {
+  const metres = distance(a.at, player)
+  switch (a.mode) {
+    case 'crouch':
+      return a.timer + Math.max(0, metres - REACH.fodderMetres) / FODDER.leapSpeed
+    case 'leap':
+      return Math.max(0, metres - REACH.fodderMetres) / FODDER.leapSpeed
+    case 'charge':
+      return Math.max(0, metres - REACH.largeMetres) / (speedOf(a.kind) * (a.damaged === true ? SAVE.damagedPace : 1))
+    case 'swing':
+      return a.timer
+    default:
+      return undefined
+  }
+}
+
+/** Sound nine: coming while it stands in your frame this tick or the last (Framed.at), else not; sound ten: and near its strike. */
+function framedNow(framed: Framed | undefined, tick: number, seconds: number | undefined): number | undefined {
+  return framed !== undefined && seconds !== undefined && (framed.at as number) >= tick - 1 ? comingOf(seconds, framed.seconds) : undefined
+}
+
+/** An actor as the night hears it: its voice (its pack's), what stirred it, whether it crouches to leap, whether it is coming in your frame. */
+function actorHeard(a: Actor, attention: ActorAttention | undefined, tick: number, player: Vec2): HeardAnimal {
   const stirred = stirredBy(attention)
+  const coming = framedNow(a.framed, tick, strikeIn(a, player))
   return {
     ...animal(a.at, a.kind),
     key: `actor:${a.id}`,
@@ -251,6 +317,8 @@ function actorHeard(a: Actor, attention: ActorAttention | undefined): HeardAnima
     ...(attention?.by === 'relay' && attention.state !== 'ignoring' ? { called: true } : {}),
     ...(a.mode === 'stunned' ? { stunned: a.timer } : {}),
     ...(a.pack === null ? { alone: true as const } : {}),
+    ...(coming !== undefined ? { coming } : {}),
+    ...(a.mode === 'rest' && a.damaged ? { limping: true as const } : {}),
   }
 }
 

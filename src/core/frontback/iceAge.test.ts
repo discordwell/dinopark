@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ADVISOR, DAY, FB_FENCE, FB_SPECIES, ICE_AGE, MAMMOTHS, MEND, NEAR_MISS, STAR_SHARE } from '../data/frontBack.ts'
-import { REFERENCE_PLAYERS, parkAtTheCut, referencePark } from '../testing/referenceParks.ts'
+import { referencePark, savedCut } from '../testing/referenceParks.ts'
 import { act, type Action } from './actions.ts'
 import { cutOf } from './cut.ts'
 import { runDay } from './day.ts'
@@ -388,8 +388,7 @@ describe('the morning after (04 8.5)', () => {
 
   it("says what a near miss passed on and opened, on sprawling's morning as stranger L met it (1484 of 1500, \"2 more columns are ours\" that were not)", () => {
     // The park the stranger met: sprawling before core round nine made the test parks late parks.
-    const { player, seed } = REFERENCE_PLAYERS.sprawling
-    const cut = parkAtTheCut(seed, player)
+    const cut = savedCut('sprawling')
     // Every pen mended, as the morning was before R136: the stranger's day 8 and day 9.
     let p: FbPark = { ...morningAfter(cut, { ending: 'contain', broken: [], fallen: [] }), cashM: 0.8 }
     let r = runDay(p)

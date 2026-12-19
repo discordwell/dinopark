@@ -68,6 +68,13 @@ export const FODDER = {
   closeMetres: 9,
   /** R154: farther than `circleMetres`, a hunter keeps at least this far off your look (outside the frame's 26 degrees, at the screen's edge). */
   edgeDegrees: 45,
+  /**
+   * Round eighteen, step 6 (round seventeen's line: the pack's others at the edge "can read as cowardly rather than
+   * clever"): a waiting one shows itself, `insideDegrees` inside your frame's edge, for `forSeconds` of every
+   * `everySeconds` (each `staggerSeconds` after the one before by id), then drops back to `edgeDegrees`. Mine,
+   * reversible. Undo: forSeconds 0. [guess]
+   */
+  peek: { everySeconds: 8, forSeconds: 1.5, staggerSeconds: 3, insideDegrees: 8 },
   /** R154: a striker's place in front of you keeps this far inside the frame's edge (R139's frame: `NIGHT_PRINT.fovDegrees` / 2). */
   frameMarginDegrees: 4,
   /** What the tools (night-rows, sound's unseen.ts) count as in view, degrees either side of your look; no rule reads it since R154. */

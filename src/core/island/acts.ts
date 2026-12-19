@@ -16,6 +16,7 @@ const onCoast = (z: OurZone): boolean => z.terrain === 'beach' || z.x === 0 || z
 
 type Priced = { readonly ok: true; readonly priceM: number } | { readonly ok: false; readonly refusal: IslandRefusal }
 const no: Priced = { ok: false, refusal: { code: 'not-allowed' } }
+const why = (code: Exclude<IslandRefusal['code'], 'cash'>): Priced => ({ ok: false, refusal: { code } as IslandRefusal })
 const price = (priceM: number): Priced => ({ ok: true, priceM })
 
 /** What the act would cost now, or why it cannot be done (cash aside). */
@@ -37,31 +38,32 @@ export function priceOfAct(island: Island, a: IslandAct): Priced {
   const b = z.buildings
   switch (a.do) {
     case 'set':
-      return z.use.setting === a.to ? no : price(setPriceM(island, z, a.to))
+      return z.use.setting === a.to ? why('same') : price(setPriceM(island, z, a.to))
     case 'build':
       switch (a.what) {
         case 'resort': return price(BUILD.resort.priceM)
-        case 'station': return b.stations < 2 ? price(BUILD.station.priceM) : no
-        case 'track': return z.use.setting !== 'locked' && !z.use.track ? price(BUILD.track.priceM) : no
+        case 'station': return b.stations < 2 ? price(BUILD.station.priceM) : why('most')
+        case 'track': return z.use.setting === 'locked' ? why('locked') : !z.use.track ? price(BUILD.track.priceM) : why('most')
         // 07 section 5: "The stable ... in a roam zone".
-        case 'stable': return z.use.setting === 'roam' && !b.stable ? price(BUILD.stable.priceM) : no
+        case 'stable': return b.stable ? why('most') : z.use.setting === 'roam' ? price(BUILD.stable.priceM) : why('needs-roam')
         // 07 section 11: an escape is "a boat or a jeep stand at the zone's edge", in any zone; sim.mjs's on the coast only.
-        case 'guestEscape': return b.guestEscape || (island.readings.guestEscape === 'sim' && !onCoast(z)) ? no : price(BUILD.guestEscape.priceM)
-        default: return b[a.what] ? no : price(BUILD[a.what].priceM)
+        case 'guestEscape': return b.guestEscape ? why('most') : island.readings.guestEscape === 'sim' && !onCoast(z) ? why('not-coast') : price(BUILD.guestEscape.priceM)
+        default: return b[a.what] ? why('most') : price(BUILD[a.what].priceM)
       }
-    case 'plant': return z.fields.length < FIELD.most ? price(FIELD.priceM) : no
-    case 'pen': return (island.crates[a.crate]?.heads ?? 0) > 0 ? price(BUILD.pen.priceM) : no
-    case 'buyPen': return a.heads > 0 ? price(BUILD.pen.priceM + a.heads * eggOfKind(a.species)) : no
-    case 'herd': return a.n > 0 && (!z.herd || z.herd.kind === a.kind) ? price(a.n * eggOfKind(a.kind)) : no
+    case 'plant': return z.fields.length < FIELD.most ? price(FIELD.priceM) : why('most')
+    case 'pen': return (island.crates[a.crate]?.heads ?? 0) > 0 ? price(BUILD.pen.priceM) : why('none')
+    case 'buyPen': return a.heads > 0 ? price(BUILD.pen.priceM + a.heads * eggOfKind(a.species)) : why('none')
+    case 'herd': return a.n <= 0 ? why('none') : z.herd && z.herd.kind !== a.kind ? why('other-kind') : price(a.n * eggOfKind(a.kind))
     case 'pack': {
-      if (a.n <= 0 || (z.pack && z.pack.kind !== a.kind)) return no
+      if (a.n <= 0) return why('none')
+      if (z.pack && z.pack.kind !== a.kind) return why('other-kind')
       if (a.from === undefined) return price(a.n * eggOfKind(a.kind))
       const from = island.zones[a.from]
-      return from && isOurs(from) && a.from !== a.zone && from.pack?.kind === a.kind && from.pack.n >= a.n ? price(0) : no
+      return from && isOurs(from) && a.from !== a.zone && from.pack?.kind === a.kind && from.pack.n >= a.n ? price(0) : why('none')
     }
-    case 'keep': return z.use.setting === 'locked' || (a.n !== null && a.n < 0) ? no : price(0)
+    case 'keep': return z.use.setting === 'locked' ? why('locked') : a.n !== null && a.n < 0 ? why('none') : price(0)
     case 'single': {
-      if (z.use.setting !== 'hunt') return no
+      if (z.use.setting !== 'hunt') return why('needs-hunt')
       const owned = island.crates.some((c) => c.species === a.species && c.heads > 0) || island.zones.some((o) => isOurs(o) && o.pens.some((p) => p.species === a.species && p.heads > 0))
       return price(owned ? 0 : eggOfKind(a.species))
     }

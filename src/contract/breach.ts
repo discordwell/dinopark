@@ -539,6 +539,12 @@ export type BreachEvent =
    * its reach when it came: it lets you be and walks home to rest, without a blow. (A charge, once wound up, always runs.)
    */
   | { readonly kind: 'backedOff'; readonly actor: ActorId; readonly at: Vec2 }
+  /**
+   * Round eighteen (stranger S: "The triceratops showed nothing when I shot it, so I could not tell whether to fight it or
+   * run"): a round struck a large animal, which the rifle does not stop (r81); it flinches where it stands, `at`, hit from
+   * `from` (where you fired). Every hit raises one. The animal's mind is unchanged (whether a hit turns it is design round 5's).
+   */
+  | { readonly kind: 'flinch'; readonly actor: ActorId; readonly at: Vec2; readonly from: Vec2 }
   /** R80: `at` is where the animal stood as it landed, so the view can turn you to it. */
   | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly you: { readonly at: Vec2; readonly yaw: number } }
   | { readonly kind: 'memberJoined'; readonly member: MemberId; readonly station: SiteCell }
@@ -639,6 +645,12 @@ export type BreachEvent =
       readonly downInSeconds: number
       readonly sceneSeconds: number
       readonly stunSeconds?: number
+      /**
+       * Round eighteen (stranger S: "Each death landed as bookkeeping, not loss"; R154: a hit lands only from a striker
+       * that stood in your frame its last second): where the striker stands as the scene begins, world metres, and
+       * its bearing off your look, degrees (negative left, inside the frame's half-width): the scene starts at it. Always set by the rules; optional only for hand-made events in tests and pages.
+       */
+      readonly striker?: { readonly at: Vec2; readonly bearingDegrees: number }
     }
   | { readonly kind: 'strikeStart'; readonly from: Vec2 }
   /** 05 rule 8: `turned`, three hits turned the big one home; `member`, a man stepped in and his shot stunned it; `hurt`, its hit hurt you and it goes home. */

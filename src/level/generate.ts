@@ -108,7 +108,7 @@ const breachStrength = (ctx: ParkRead, pen: PenState): number =>
  * section 9 calls its stegosaurus, stunned on day 2 and stronger than its wire, loose by `stun`.
  */
 function decide(ctx: ParkRead, pen: PenState): LevelAnimal | 'roll' {
-  const base = { pen: pen.id, species: pen.species, cells: penCells(pen) }
+  const base = { pen: pen.id, species: pen.species, cells: penCells(pen), ...(pen.coat ? { coat: pen.coat } : {}) }
   if (pen.id === ctx.headline.pen) return { ...base, state: 'headline', cause: { kind: 'headline' } }
   const strength = breachStrength(ctx, pen)
   const ties = FENCES[pen.tier].ties
@@ -303,7 +303,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     const d = decide(ctx, pen)
     if (d !== 'roll') return d
     const roll = draws.ties[tie++] ?? LEVEL.tieLooseBelow
-    const base = { pen: pen.id, species: pen.species, cells: penCells(pen), cause: { kind: 'fence', pen: pen.id } } as const
+    const base = { pen: pen.id, species: pen.species, cells: penCells(pen), cause: { kind: 'fence', pen: pen.id }, ...(pen.coat ? { coat: pen.coat } : {}) } as const
     return roll < LEVEL.tieLooseBelow ? { ...base, state: 'loose' } : { ...base, state: 'held' }
   })
   const headlineSpec = SPECIES[headline.species].breach
