@@ -658,6 +658,12 @@ export type BreachEvent =
    */
   | { readonly kind: 'bigOneCalls'; readonly from: Vec2 }
   /**
+   * Round twenty-one (the quiet wait: a dry player who waits out the big one at the shelter's door waits about 50 s with
+   * nothing saying why it works): the big one has given up where it was called (its search at a horn, or its wait at the
+   * shelter's door after the siren) and goes home, from `from` toward `home` (its pen's middle). Once a giving up.
+   */
+  | { readonly kind: 'bigOneLeaves'; readonly from: Vec2; readonly home: Vec2 }
+  /**
    * R139 (2026-12-19): no hit comes with nothing before it. A striker that has not stood in your frame for a second
    * lately tells where it is (sound places it at `at`, look marks that edge of the screen) at least
    * STRIKE_WARNING.tellSeconds before its hit may land. The oracle's name and shape (asks/gameplay.md 00:28Z), with

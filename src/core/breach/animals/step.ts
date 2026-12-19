@@ -1051,6 +1051,8 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
     return { ...moved, until: ticksAfter(t, h.siren === true ? BIG_ONE.doorWaitSeconds : BIG_ONE.searchSeconds) }
   }
   if (tick < h.until) return h
+  // Round twenty-one (the quiet wait): it is seen and heard to give up and go, so a player who waited knows the wait worked.
+  t.events.push({ kind: 'bigOneLeaves', from: h.at, home: penCentre(t.level, big.pen) })
   return goHome(h, null)
 }
 
