@@ -1,4 +1,4 @@
-// Usage: node tools/pack-fight.ts [--fights today,wound] [--who firstTimer,slow,skilled] [--parks compact,sprawling,exposed] [--seeds 1-10] [--check]
+// Usage: node tools/pack-fight.ts [--fights today,wound] [--who firstTimer,slow,skilled,finisher,holder] [--parks compact,sprawling,exposed] [--seeds 1-10] [--check]
 // lane/pack, 2026-12-19: the two fights side by side (docs/design/round-6/pack.md). One JSON row a night, played from the door
 // by a scripted player: hurts, men lost, deaths, rounds fired and the lowest the rifle held, kills and wounds, minutes, whether
 // the night ended, and under the second fight how often the followers rose and came in and what brought them.
@@ -34,6 +34,12 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
   let dry = 0
   let lowest = Infinity
   let kills = 0
+  // R162: kills in the leap, and kills of one already wounded (a second round); the mates that cried and came; what they landed.
+  let leapKills = 0
+  let finishKills = 0
+  let cries = 0
+  let avengerLanded = 0
+  const comes: Record<string, number> = { avenge: 0, empty: 0, hurt: 0 }
   let wounds = 0
   let runs = 0
   const rises: Record<string, number> = { empty: 0, hurt: 0 }
@@ -52,7 +58,11 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
       if (e.kind === 'dryFire') dry++
       if (e.kind === 'actorDown' && e.by !== 'member') {
         const a = b.actors[e.actor]
-        if (a !== undefined && a.pack !== null) kills++
+        if (a !== undefined && a.pack !== null) {
+          kills++
+          if (a.mode === 'leap') leapKills++
+          else if (a.damaged === true) finishKills++
+        }
       }
       if (e.kind === 'hurt') hurts++
       if (e.kind === 'hit') (e.hit.takenBy === 'player' ? deaths++ : men++)
@@ -61,6 +71,7 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
         const a = by === undefined || by === 'headline' ? undefined : b.actors[by]
         if (a?.turned !== undefined) {
           landedByTurned++
+          if (a.turned.avenges === true) avengerLanded++
           const at = rose.get(a.id)
           const warned = at !== undefined && ((b.tick as number) - at) / TICK_HZ >= TRUCE.warnBeforeAttackSeconds - 1 / TICK_HZ
           const framed = a.framed !== undefined && a.framed.seconds >= STRIKE_WARNING.framedSeconds - 1e-9
@@ -73,6 +84,11 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
     for (const e of t.events) {
       if (e.kind === 'packWounded') wounds++
       if (e.kind === 'packRuns') runs++
+      if (e.kind === 'packComes') comes[e.why] = (comes[e.why] ?? 0) + 1
+      if (e.kind === 'packCries') {
+        cries++
+        for (const a of after.actors) if (a.pack === e.pack && a.turned?.phase === 'rise') rose.set(a.id, after.tick as number)
+      }
       if (e.kind === 'packRises') {
         rises[e.why] = (rises[e.why] ?? 0) + 1
         const easy = (after.armed && after.rounds === 0) || after.hurt !== undefined || after.hits.some((h) => (after.tick as number) - (h.tick as number) <= TICK_HZ)
@@ -80,11 +96,11 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
         for (const a of after.actors) if (a.pack === e.pack && a.turned?.phase === 'rise') rose.set(a.id, after.tick as number)
       }
     }
-    for (const a of after.actors) if (a.turned?.phase === 'in' && b.actors[a.id]?.turned?.phase === 'rise') cameIn++
+    for (const a of after.actors) if (a.turned?.phase === 'in' && a.turned.avenges !== true && b.actors[a.id]?.turned?.phase === 'rise') cameIn++
   })
   return {
     fight, park, seed, who,
-    hurts, men, deaths, fired, dry, lowest: lowest === Infinity ? null : lowest, kills, wounds, runs, rises, cameIn, landedByTurned,
+    hurts, men, deaths, fired, dry, lowest: lowest === Infinity ? null : lowest, kills, leapKills, finishKills, wounds, runs, rises, cameIn, comes, cries, landedByTurned, avengerLanded,
     minutes: Math.round(ticks / TICK_HZ / 6) / 10,
     ended: final.act === 'ending' ? final.card.ending : 'none',
     lostNights: final.act === 'breach' ? (final.breach.lostNights?.length ?? 0) : null,

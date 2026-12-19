@@ -106,6 +106,12 @@ export const BREACH_PROFILES = {
      * before the rifle holds fewer than this, so the followers never see it empty (0: it does not think of them).
      */
     keepsForFollowers: 2,
+    /**
+     * lane/pack, 2026-12-19 (R162; under the second fight): a pack hunter it has wounded it shoots only when it comes, as
+     * any other (`asComes`); or it finishes it with a second round while it limps away or follows (`finish`); or it holds
+     * and lets the pair go, sparing the wounded one even when it comes, unless it leaps (`spare`).
+     */
+    wounded: 'asComes' as WoundedShot,
   },
   firstTimer: {
     reactionSeconds: 1.2,
@@ -129,6 +135,7 @@ export const BREACH_PROFILES = {
     settleSeconds: 0.8,
     lookSeconds: 0,
     keepsForFollowers: 0,
+    wounded: 'asComes' as WoundedShot,
   },
   /**
    * Round eight (the two strangers of 2026-12-18 and the coordinator's 06:59Z ask): a first-timer who
@@ -159,6 +166,7 @@ export const BREACH_PROFILES = {
     settleSeconds: 0,
     lookSeconds: 0,
     keepsForFollowers: 0,
+    wounded: 'asComes' as WoundedShot,
   },
   /**
    * Round eleven (R129 (5), the coordinator's measure from stranger H): the screen player, frightened. It
@@ -186,6 +194,7 @@ export const BREACH_PROFILES = {
     settleSeconds: 0,
     lookSeconds: 0,
     keepsForFollowers: 0,
+    wounded: 'asComes' as WoundedShot,
   },
   /**
    * Round eighteen, step 3 (stranger S, a person on the build before R154: hurt five times and five men lost in sixteen
@@ -214,6 +223,63 @@ export const BREACH_PROFILES = {
     settleSeconds: 0.8,
     lookSeconds: 3,
     keepsForFollowers: 0,
+    wounded: 'asComes' as WoundedShot,
+  },
+  /**
+   * lane/pack, 2026-12-19 (R162's measure): the first-timer that finishes every animal it has wounded, a second round while
+   * it limps away or follows.
+   */
+  finisher: {
+    reactionSeconds: 1.2,
+    waypointPauseSeconds: 8,
+    fightPauseSeconds: 5,
+    hitShare: 0.5,
+    missRadians: 0.35,
+    shootsFeeding: false,
+    sprintOnlyInStrike: true,
+    offWalkCost: 2.5,
+    learnPerDeath: 0.34,
+    drySeconds: 1,
+    retreatAfterDeaths: 1,
+    sneaksAfterDeaths: 1,
+    gawkSeconds: 8,
+    openFireAfterDeaths: 1,
+    sprintsEverywhere: false,
+    mendWithinSeconds: 15,
+    facesAnimals: true,
+    seesBehind: false,
+    settleSeconds: 0.8,
+    lookSeconds: 0,
+    keepsForFollowers: 0,
+    wounded: 'finish' as WoundedShot,
+  },
+  /**
+   * lane/pack, 2026-12-19 (R162's measure): the first-timer that fires once and holds while the pair leaves: it never shoots
+   * a wounded one unless it leaps at it.
+   */
+  holder: {
+    reactionSeconds: 1.2,
+    waypointPauseSeconds: 8,
+    fightPauseSeconds: 5,
+    hitShare: 0.5,
+    missRadians: 0.35,
+    shootsFeeding: false,
+    sprintOnlyInStrike: true,
+    offWalkCost: 2.5,
+    learnPerDeath: 0.34,
+    drySeconds: 1,
+    retreatAfterDeaths: 1,
+    sneaksAfterDeaths: 1,
+    gawkSeconds: 8,
+    openFireAfterDeaths: 1,
+    sprintsEverywhere: false,
+    mendWithinSeconds: 15,
+    facesAnimals: true,
+    seesBehind: false,
+    settleSeconds: 0.8,
+    lookSeconds: 0,
+    keepsForFollowers: 0,
+    wounded: 'spare' as WoundedShot,
   },
   /**
    * R154 (round seventeen's measure): a player who never turns to face an animal. It walks the lead (the screen's next
@@ -243,6 +309,7 @@ export const BREACH_PROFILES = {
     settleSeconds: 0,
     lookSeconds: 0,
     keepsForFollowers: 0,
+    wounded: 'asComes' as WoundedShot,
   },
 } as const
 
@@ -275,6 +342,9 @@ export const SCREEN_PLAYER = {
 } as const
 
 export type BreachProfile = keyof typeof BREACH_PROFILES
+
+/** lane/pack, 2026-12-19: what a profile does with a pack hunter it has wounded (BREACH_PROFILES[...].wounded). */
+export type WoundedShot = 'asComes' | 'finish' | 'spare'
 
 /**
  * Round eight (rule 141): the band's measures, as R110 and R113 word them, read by tools/night-trace.ts
