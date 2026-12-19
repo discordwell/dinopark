@@ -61,10 +61,11 @@ await driveBuild(60 * 10, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   const all: Took[] = []
   for (let run = 0; run < runs; run++) {
-    await page.goto(url(`?island=1&seed=${seed}`))
+    await page.goto(url(`?island=1&seed=${seed}${process.argv.includes('--nofollow') ? '&nofollow=1' : ''}`))
     await page.waitForFunction(() => window.__island !== undefined, null, { timeout: 120_000 })
     await page.evaluate(() => {
       window.__island!.timeDraws()
+      ;(window as unknown as { __noFollow?: boolean }).__noFollow = location.search.includes('nofollow')
       for (const type of ['pointerup', 'wheel']) addEventListener(type, () => void (window.__t0 = performance.now()), { capture: true })
     })
     await page.waitForTimeout(2000)

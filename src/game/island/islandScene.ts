@@ -537,6 +537,7 @@ export function createIslandScene(stage: Stage): IslandScene {
   }
   /** The canvas's last picture moved and scaled to where the camera now stands (an orthographic zoom is just that). */
   const follow = (): void => {
+    if ((window as unknown as { __noFollow?: boolean }).__noFollow) return
     if (!shown || sameView(shown, view)) {
       if (canvas.style.transform) canvas.style.transform = ''
       return
@@ -603,6 +604,8 @@ export function createIslandScene(stage: Stage): IslandScene {
         while (queue.length > 0 && area(union(r, queue[0]!)) <= budget) r = union(r, queue.shift()!)
         draw(r)
         lap('draw')
+        if (timed) waitOut()
+        lap('drawWait')
         P.draws = (P.draws ?? 0) + 1
       } else if (quiet > R.quietFrames && ahead(look)) { quiet = 0; lap('ahead'); P.aheads = (P.aheads ?? 0) + 1 }
       let showed = false
