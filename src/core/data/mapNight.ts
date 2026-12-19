@@ -65,7 +65,10 @@ export const CHECKPOINT = {
 } as const
 
 /**
- * 08 section 3.3, R175 (2): the pistol and the rifles found.
+ * 08 section 3.3, R175 (2): the pistol, and the rifle found. The owner, 2026-12-19 23:10Z: "I think that you have to find
+ * a rifle at a weapon station. You get a pistol along with a map because there's a little guard post outside and in the
+ * cutscene you pick both of them up." On today's parks a weapon station is a station with a rack (R175 (2)); the rifle
+ * beside a man who died for the player (R175 (2), 08's first default) went with his answer.
  */
 export const PISTOL = {
   /** "The night starts with a pistol and few rounds: 7" [his side's start]. Undo: AMMO.doorRifle (the rifle, 6 of 12). */
@@ -75,45 +78,68 @@ export const PISTOL = {
   /**
    * [guess] "what a rack gives a pistol": the station's rifle, loaded with the rack's rounds and the pistol's together
    * (one count of rounds, the rifle's AMMO.doorRifle.holds at most; what it has no room for stays in the rack). Undo:
-   * false (a rack fills the pistol to `holds`, and the rifle is found only beside a man).
+   * false (a rack fills the pistol to `holds`, and no rifle is found).
    */
   rackGivesRifle: true,
-  /**
-   * [guess] "beside a man who died for the player": his rifle lies where he fell (Hit.fell), with this many rounds; it is
-   * taken, with no key, by walking within `takeMetres` of it while you hold the pistol. Undo: rounds 0 and the rifle only at racks.
-   */
-  fallenRounds: 4,
-  takeMetres: 2,
 } as const
 
 /**
- * R175 (3), 08 section 4: the first objective, and what is true.
+ * R175 (3), R178, 08 section 4: the first objective, and what is true.
  */
 export const MAP_LIE = {
   /**
-   * [guess] The wrecks and the shut barrier are found on coming within this many metres of the pad's middle or of the
-   * barrier with nothing walled between (the night's fog is black by about 30 m). Undo: any number; 0 never finds them.
+   * [guess] The wrecks and the town's locked gate are found on coming within this many metres of the pad's middle or of
+   * the gate with nothing walled between (the night's fog is black by about 30 m). Undo: any number; 0 never finds them.
    */
   findMetres: 30,
   /**
-   * [his side's start] 08 section 4: "Which zones can be skipped, if any, is for the design round; my start is none".
-   * The barrier opens when all but this many of the ringed jobs are pulled. Undo: JOB.leftOver (today's K of M).
+   * [guess] R178 (2): the lockdown's moment at the airstrip comes this long after the wrecks are found, if the radio has
+   * not been tried; tried, it comes as the radio's answer ends. Undo: 0 (at once, with the wrecks).
+   */
+  lockdownAfterSeconds: 8,
+  /** [guess] The lockdown's moment holds the screen's attention this long (the hands ring the sensors). Undo: any number. */
+  lockdownSeconds: 4,
+  /**
+   * [his side's start] 08 section 4: "the way out is the gate to town, once the sensors in every zone have been dealt
+   * with"; today's jobs stand in for them. The gate opens when all but this many of the ringed jobs are pulled. Undo:
+   * JOB.leftOver (today's K of M).
    */
   leftOver: 0,
-  /** [guess] The barrier opens over this many seconds from the last job's pull. Undo: 0 (at once). */
-  barrierOpenSeconds: 6,
-  /** [guess] The night ends when you come this near the open barrier's middle. Undo: PLAYER.useRangeMetres. */
+  /** [guess] The town's gate opens over this many seconds from the last job's pull. Undo: 0 (at once). */
+  gateOpenSeconds: 6,
+  /** [guess] The night ends when you come this near the open gate's middle. Undo: PLAYER.useRangeMetres. */
   gateReachMetres: 4,
   /**
-   * [guess] The wrecked helicopters on the pad: each `{ along, aside }` metres from the pad's middle (along the way the
-   * shelter's open side faces, and to its right), and `yaw` turned from that way, radians. Today's one helicopter, broken
+   * [guess] The wrecked helicopters on the pad: each `along` and `aside` metres from the pad's middle (along the way the
+   * shelter's open side faces, and to its right), and `yaw` turned from that way, radians: today's one helicopter, broken,
    * and a second on its side. Undo: one wreck at the middle.
    */
   wrecks: [
     { along: 0, aside: 0, yaw: 0.6 },
     { along: -3, aside: 4, yaw: 2.2 },
   ],
+  /** [guess] The radio stands this many metres out from the shelter's door, toward its step. Undo: any number. */
+  radioOutMetres: 2,
 } as const
+
+/**
+ * R178 (1): the radio at the airstrip answers a press with one of his two lines: with an aviary, the first; on a storm
+ * night, the second. No park has an aviary yet, so every night built now is a storm night.
+ */
+export const RADIO = {
+  // The owner, 2026-12-19 22:45Z (docs/owner-notes.md, "The way out is the town"; R178 (1)): his two lines, kept as he wrote them.
+  aviary: 'Oh we had to turn back',
+  storm: 'The storm is just too nasty.',
+  /** [guess] How long the answer plays before the radio takes another press. Undo: any number. */
+  answerSeconds: 4,
+} as const
+
+/**
+ * R178 (2): the character's words about the town's locked gate are not the owner's yet; the moment is wordless until he
+ * has approved a line. This is the one marked place for it. The draft sent to his side, NOT to be shown: "The road to
+ * town. Locked down: the town insisted on it. The sensors hold it shut, one in each zone. I can reach those."
+ */
+export const LOCKDOWN = { line: null as string | null } as const
 
 /**
  * R175 (1), 08 section 2.5: the lesson, shown once, the first time the map is up after the checkpoint.

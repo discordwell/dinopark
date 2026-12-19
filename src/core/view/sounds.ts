@@ -236,8 +236,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'checkpoint':
     case 'rings':
     case 'wrecksFound':
-    case 'barrierShut':
-    case 'barrierOpens':
+    case 'gateShut':
+    case 'radio':
+    case 'lockdown':
+    case 'gateOpens':
     case 'rifleTaken':
     case 'points':
       return []

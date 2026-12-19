@@ -25,7 +25,7 @@ const yawTo = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(t
 
 /**
  * The map's night's things, from the park at the cut: the checkpoint where the tunnel comes out, the pad with its wrecks,
- * the gate to town with its barrier, and the named things that settle the circle.
+ * the radio, the town with its locked gate, and the named things that settle the circle.
  */
 export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
   const { park, level } = act
@@ -34,19 +34,22 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
   const outside = openingPoint(level, OPENING_PLAN.outside)
   const desk = openingPoint(level, CHECKPOINT.desk)
   const checkpoint = { desk, facing: yawTo(desk, outside) }
-  // The airfield: the helicopter's pad, today's shelter; the wrecks laid from its middle toward its open side.
+  // The airstrip: the helicopter's pad, today's shelter; the wrecks laid from its middle toward its open side, the radio outside its door.
   const pad = cellCentreWorld(level.strongpoint, m)
-  const along = yawTo(pad, stairFootOf(level))
+  const foot = stairFootOf(level)
+  const along = yawTo(pad, foot)
   const wrecks = MAP_LIE.wrecks.map((w) => ({ at: add(add(pad, scale(forward(along), w.along)), scale(right(along), w.aside)), yaw: along + w.yaw }))
-  // The gate to town: the guests' way in, outside the visitor center's door; the barrier across it, facing the park.
+  const step = cellCentreWorld(level.strongpointStep, m)
+  const radio = add(step, scale(forward(yawTo(step, pad)), -MAP_LIE.radioOutMetres))
+  // The town: the guests' way in, outside the visitor center's door; its gate across the road, facing the park.
   const door = buildingDoor(park, 'visitorCenter', park.visitorCenter)
   const inside = cellCentreWorld(door.inside, m)
-  const gateAt = cellCentreWorld(door.outside, m)
-  const gate = { cell: door.outside, at: gateAt, barrier: { at: gateAt, yaw: yawTo(inside, gateAt) } }
+  const townAt = cellCentreWorld(door.outside, m)
+  const town = { cell: door.outside, at: townAt, gate: { at: townAt, yaw: yawTo(inside, townAt) } }
   const named: WayLevel['named'][number][] = [
     { kind: 'checkpoint', at: desk },
-    { kind: 'airfield', at: pad },
-    { kind: 'gate', at: gateAt },
+    { kind: 'airstrip', at: pad },
+    { kind: 'town', at: townAt },
     ...level.stations.map((s) => ({ kind: 'station' as const, at: cellCentreWorld(s.cell, m) })),
     ...park.pens.map((pen) => {
       const g = gateInside(park, pen)
@@ -55,7 +58,7 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
       return { kind: 'penGate' as const, at: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 } }
     }),
   ]
-  return { checkpoint, airfield: { cell: level.strongpoint, at: pad, wrecks }, gate, named }
+  return { checkpoint, airstrip: { cell: level.strongpoint, at: pad, wrecks, radio }, town, named }
 }
 
 /** The map's night as it stands before the checkpoint's scene: tight bearings (the character knows where the tunnel comes out), the pistol to come, no rings yet. */

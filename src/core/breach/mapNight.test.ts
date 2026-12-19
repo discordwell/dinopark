@@ -21,15 +21,15 @@ describe("the map's night's switch", () => {
     expect([act.breach.way, act.breach.mapNight, act.level.way]).toEqual([undefined, undefined, undefined])
   })
 
-  it.each(REFERENCE_PARK_NAMES)('on %s, lays the checkpoint at the door, the wrecks on the pad and the barrier at the gate to town', (name) => {
+  it.each(REFERENCE_PARK_NAMES)('on %s, lays the checkpoint at the door, the wrecks and the radio at the airstrip and the locked gate at the town', (name) => {
     const act = withWay(plainNight(name), 'map')
     const way = act.level.way!
     expect(act.breach.way).toBe('map')
     // The checkpoint stands where the tunnel comes out, within a sign's reach of where you stand once the door is shut.
     expect(distance(way.checkpoint.desk, act.level.opening.door)).toBeLessThan(BEARINGS.signMetres + 3)
-    expect(way.airfield.cell).toBe(act.level.strongpoint)
-    expect(way.airfield.wrecks.length).toBeGreaterThan(0)
-    expect(way.gate.cell).not.toBe(act.level.strongpoint)
+    expect(way.airstrip.cell).toBe(act.level.strongpoint)
+    expect(way.airstrip.wrecks.length).toBeGreaterThan(0)
+    expect(way.town.cell).not.toBe(act.level.strongpoint)
     expect(way.named.filter((n) => n.kind === 'station')).toHaveLength(act.level.stations.length)
     expect(way.named.filter((n) => n.kind === 'penGate')).toHaveLength(act.park.pens.length)
     // The pistol to come, tight bearings (the character knows where the tunnel comes out), no rings yet.

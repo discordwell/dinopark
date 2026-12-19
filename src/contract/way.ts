@@ -30,23 +30,25 @@ export interface WayLevel {
    */
   readonly checkpoint: { readonly desk: Vec2; readonly facing: number }
   /**
-   * The airfield, the first of the two rings: today's helicopter pad (the strongpoint). `at`: the pad's middle;
-   * `wrecks`: where each wrecked helicopter lies on it and which way its nose points (yaw). On the map it is ringed;
-   * in the world the wrecks are found on coming in sight of `at` (MAP_LIE.findMetres).
+   * R178 (1): the airstrip, one of the two rings: today's helicopter pad (the strongpoint). `at`: the pad's middle;
+   * `wrecks`: where each wrecked helicopter lies on it and which way its nose points (yaw); `radio`: where the radio
+   * stands, outside the shelter's door, answering use (PLAYER.useRangeMetres). The wrecks are found on coming in sight of
+   * `at` (MAP_LIE.findMetres). The shelter's door stays shut all night: nothing ends here.
    */
-  readonly airfield: { readonly cell: SiteCell; readonly at: Vec2; readonly wrecks: readonly { readonly at: Vec2; readonly yaw: number }[] }
+  readonly airstrip: { readonly cell: SiteCell; readonly at: Vec2; readonly wrecks: readonly { readonly at: Vec2; readonly yaw: number }[]; readonly radio: Vec2 }
   /**
-   * The gate to town, the second ring: the guests' way in, outside the visitor center's door. `barrier`: where the
-   * containment barrier stands across it and the yaw its face looks into the park. Shut from the start; found on coming
-   * in sight of it; opened by the last job. The night ends when you reach it open (MAP_LIE.gateReachMetres).
+   * R178: the town, the other ring: the guests' way in, outside the visitor center's door, where the town's gate stands
+   * across the road (`gate`: its middle, and the yaw its face looks into the park). Locked down from the start; found on
+   * coming in sight of it; opened by the last sensor (today's jobs). The night ends when you reach it open
+   * (MAP_LIE.gateReachMetres).
    */
-  readonly gate: { readonly cell: SiteCell; readonly at: Vec2; readonly barrier: { readonly at: Vec2; readonly yaw: number } }
+  readonly town: { readonly cell: SiteCell; readonly at: Vec2; readonly gate: { readonly at: Vec2; readonly yaw: number } }
   /**
    * 08 section 2.3, "A sign settles it": the things whose name is on the map. Standing within BEARINGS.signMetres of
    * one makes the circle and the fan tight the moment the map is up. On today's parks: each station, each pen's gate,
-   * the checkpoint, the pad and the gate to town.
+   * the checkpoint, the airstrip and the town's gate.
    */
-  readonly named: readonly { readonly kind: 'station' | 'penGate' | 'checkpoint' | 'airfield' | 'gate'; readonly at: Vec2 }[]
+  readonly named: readonly { readonly kind: 'station' | 'penGate' | 'checkpoint' | 'airstrip' | 'town'; readonly at: Vec2 }[]
 }
 
 // ---------------------------------------------------------------- the rules' state (BreachState.mapNight)
@@ -72,13 +74,13 @@ export interface Bearings {
 export type Gun = 'pistol' | 'rifle'
 
 /**
- * R175 (3): one ring on the map, pencil, as the character draws it. `airfield` and `gate`: the two at the start (the
- * lie); `job`: each of today's jobs, ringed all at once when the lie is found at either (the stand-ins for 08's
- * detectors), in no order. `crossed`: the airfield once its wrecks are found, a job once pulled. The gate's ring is never
- * crossed: it is the way out, shut until the last job.
+ * R175 (3), R178: one ring on the map, pencil, as the character draws it. `airstrip` and `town`: the two at the start
+ * (the lie); `job`: each of today's jobs, ringed all at once at the lockdown's moment (the stand-ins for his "sensors
+ * that are holding the lockdown"), in no order. `crossed`: the airstrip once its wrecks are found, a job once pulled.
+ * The town's ring is never crossed: it is the way out, locked until the last job.
  */
 export interface Ring {
-  readonly kind: 'airfield' | 'gate' | 'job'
+  readonly kind: 'airstrip' | 'town' | 'job'
   readonly cell: SiteCell
   /** The job, for a job's ring. */
   readonly job?: RelayId
@@ -94,9 +96,18 @@ export interface MapNight {
   readonly rings: readonly Ring[]
   /** Found on coming in sight of each (MAP_LIE.findMetres, nothing walled between): the tick. Absent: not yet. */
   readonly wrecksFound?: Tick
-  readonly barrierFound?: Tick
-  /** The tick the last job was pulled and the barrier began to open; open from MAP_LIE.barrierOpenSeconds after it. */
-  readonly barrierOpens?: Tick
+  readonly gateFound?: Tick
+  /** R178 (1): the tick the radio last answered a press. Absent: never pressed. */
+  readonly radioAt?: Tick
+  /**
+   * R178 (2), (3): the lockdown's moment, once a night: the character takes in that the way out is the town and that its
+   * gate is locked down, and rings the sensors. At the airstrip it comes when the radio's answer ends, or
+   * MAP_LIE.lockdownAfterSeconds after the wrecks are found if the radio is not tried; at the town's gate, on finding it
+   * shut. `at`: where. Absent: not yet.
+   */
+  readonly lockdown?: { readonly tick: Tick; readonly at: 'airstrip' | 'town' }
+  /** The tick the last job was pulled and the gate began to open; open from MAP_LIE.gateOpenSeconds after it. */
+  readonly gateOpens?: Tick
   /**
    * 08 section 2.4: "You can also click to show points of interest": a click (the fire key) with the map up shows or
    * hides the racks with rounds. Kept down and up. Absent: hidden.
@@ -104,7 +115,7 @@ export interface MapNight {
   readonly pointsShown?: true
   /**
    * 08 section 2.1: the tick an objective was new or changed (the rings at the checkpoint, the jobs' rings, the
-   * barrier open). The folded map's prompt shows from here until the map is next raised (`readAt`).
+   * town's gate open). The folded map's prompt shows from here until the map is next raised (`readAt`).
    */
   readonly newAt: Tick
   /** The tick the map was last raised. Absent: never raised. */
@@ -150,8 +161,18 @@ export interface WayView {
   readonly checkpoint: { readonly at: { readonly x: number; readonly z: number }; readonly facing: number }
   /** The wrecked helicopters on the pad, each where it lies and its nose's yaw (Three yaw). Always in the level; found or not. */
   readonly wrecks: readonly { readonly at: { readonly x: number; readonly z: number }; readonly facing: number }[]
-  /** The containment barrier across the gate to town: `open` 0 shut to 1 open (it opens over MAP_LIE.barrierOpenSeconds). */
-  readonly barrier: { readonly at: { readonly x: number; readonly z: number }; readonly facing: number; readonly open: number }
+  /** R178 (1): the radio at the airstrip, outside the shelter's shut door (world metres). */
+  readonly radio: { readonly x: number; readonly z: number }
+  /** The town's gate across the road: `open` 0 locked to 1 open (it opens over MAP_LIE.gateOpenSeconds). */
+  readonly gate: { readonly at: { readonly x: number; readonly z: number }; readonly facing: number; readonly open: number }
+  /**
+   * R178 (2): the lockdown's moment, for the screen, from its tick for MAP_LIE.lockdownSeconds: where it came, and its
+   * line, which is null until the owner has approved one (LOCKDOWN.line). Wordless until then: the hands ring the sensors
+   * on the map and the folded map's picture shows. Absent otherwise.
+   */
+  readonly lockdown?: { readonly at: 'airstrip' | 'town'; readonly seconds: number; readonly line: string | null }
+  /** R178 (1): the radio's answer while it plays (RADIO.answerSeconds): his line, word for word. Absent otherwise. */
+  readonly answer?: { readonly line: string; readonly seconds: number }
   /** 08 section 2.1: the folded map and its key, small, while an objective is new and the map has not been raised since. */
   readonly prompt: boolean
   /** 08 section 2.2 (actors): the map is up: the gun is lowered and does not fire, and you walk and cannot run. */
@@ -178,20 +199,25 @@ export interface CheckpointView {
 
 /**
  * The map's night's events, sent only under it (BreachEvent). The pistol's shot is today's `shot` (its `gun` says
- * which); the barrier's and the wrecks' `at` are world metres.
+ * which); the gate's and the wrecks' `at` are world metres.
  */
 export type WayEvent =
   | { readonly kind: 'mapUp' }
   | { readonly kind: 'mapDown' }
   /** The checkpoint's scene: `begins` as control is taken, `pistol` as the hands take it, `map` as they take the map, `ends` as control returns. */
   | { readonly kind: 'checkpoint'; readonly beat: 'begins' | 'pistol' | 'map' | 'ends' }
-  /** The rings changed: drawn at the checkpoint, the jobs' rings at the lie, a cross. The pencil's scratch. */
-  | { readonly kind: 'rings'; readonly why: 'start' | 'lie' | 'crossed' }
+  /** The rings changed: drawn at the checkpoint, the sensors' rings at the lockdown, a cross. The pencil's scratch. */
+  | { readonly kind: 'rings'; readonly why: 'start' | 'lockdown' | 'crossed' }
   | { readonly kind: 'wrecksFound'; readonly at: Vec2 }
-  | { readonly kind: 'barrierShut'; readonly at: Vec2 }
-  /** The last job is pulled: the barrier starts to open, far off at `at`. */
-  | { readonly kind: 'barrierOpens'; readonly at: Vec2 }
-  /** You took a rifle: at a station's rack, or beside a man who died for you. */
-  | { readonly kind: 'rifleTaken'; readonly from: 'rack' | 'fallen'; readonly rounds: number }
+  /** The town's gate found locked down, at `at`. */
+  | { readonly kind: 'gateShut'; readonly at: Vec2 }
+  /** R178 (1): use at the radio: it answers with his line (`why`: 'storm' on a storm night, 'aviary' with an aviary). */
+  | { readonly kind: 'radio'; readonly at: Vec2; readonly why: 'storm' | 'aviary' }
+  /** R178 (2), (3): the lockdown's moment (MapNight.lockdown), wordless for now. */
+  | { readonly kind: 'lockdown'; readonly at: 'airstrip' | 'town' }
+  /** The last job is pulled: the town's gate starts to open, far off at `at`. */
+  | { readonly kind: 'gateOpens'; readonly at: Vec2 }
+  /** 08 section 3.3 (the owner, 23:10Z: "you have to find a rifle at a weapon station"): you took the rifle at a station's rack. */
+  | { readonly kind: 'rifleTaken'; readonly rounds: number }
   /** The click with the map up: points of interest shown or hidden. */
   | { readonly kind: 'points'; readonly shown: boolean }
