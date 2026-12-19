@@ -257,6 +257,16 @@ Use one `batchCopies` for still pieces and one for movers, each with a `shadowPa
 
 **Actors.** Use `stageStun` with `animal.velociraptor` only for the large threat. Ordinary pack saves keep `stageSave`. The extra track is `raptorStun`, separate from the four core keys in `stunTracks`. Copy its clearance [7.3, 3.4, 7, 0, 2.9] and final [right .63, ahead 5.84, yaw −1.45] to the simulation. Swap sides and negate yaw when mirrored. Use the same shot clock as the apex with `thrown` and `stunFall` for 3.15 s from −.50, shots at 0 and .80, collar contact at 1.36 and rest at 2.65. Fit `stunHold` (2.50 s) to the stun duration, then `stunRise` (3.80 s). Hand back at `hurtWalk` (1.053 s, .90 m/s) or `hurtRun` (.6006 s, 4.20 m/s). For mirrored triceratops use the helper's new throw and stain at 3.81 right, 7.96 ahead. This clears the rear sight inside the old swept box. The animal's own final mark is unchanged.
 
+### A raptor's warning
+
+[Compare the prints](../../../look-raptor-display.html) · [Measurements and second pass](brochure/raptor-display/review.md) · [Rise, cry and strike](brochure/raptor-display/beats/at-15m.png) · [Outline test](../../../src/assets/looks/brochure/raptor-display.test.ts)
+
+**R165.** The velociraptor raises four quills up and back from the skull along the nape. Their X coordinates stay fixed. The split tail tip flushes with them, clear of the jaws in profile and moving with the striker's lash. The dilophosaurus opens a broad pleated collar behind the jaw. Its paired sails rise above the rim, one slightly forward so the pair breaks the outline in profile. Both still fold inside the resting catalogue dimensions.
+
+**Game lanes need no change.** The 1.83 multiplier lived entirely in the kit and is gone. Keep the existing scale, facing, stance, life seed, eye batch, clip clocks and `mantle` flag. Pose before `farShapes().place` as today. The material swap beyond 24 m in 3D keeps the posed vertices and drops the red. No new key, parameter, light or draw. The standard warning and shadow step show the full display on the first tick. In [the second fight](#the-second-fight) it lifts over frames 5–9 of `rise` and 21–25 of `mourn`, then stays up through the handoff. Keep counting down `attack` through the rear, coil and last second. The flush stays on until launch. It also appears on mantled `eat`, all three pack saves and the large raptor's `stunFall`. In pack saves the quills lift a third of the way to clear the existing 2.1 m headroom (2.083 m peak sampled at 60 Hz). No change to guard contact or recovery.
+
+**Cost against `34690f3d`.** The two animal files, `motion.ts`, `runners.ts` and `second-fight.ts` add 1,337 source bytes, 491 compressed. Including the day flush in `press.ts`, the runtime delta is **+1,411 bytes, +476 compressed** (concatenate in path order, Python `gzip.compress` level 9, mtime 0). The new cuts save 12 triangles on the raptor and 10 on the dilophosaurus in both looks. The quills replace the cheek tufts. Flat sunspots and eight-sided sails pay for the collar. Seven draws each, unchanged day stencils, no new texture bytes, mesh attributes or animation tracks.
+
 ### The second fight
 
 [Step through both passes](../../../look-second-fight.html) · [What I saw](brochure/second-fight/review.md) · [Staging example](../../../src/lookspage/second-fight/photo.ts) · [Pose checks](../../../src/assets/looks/brochure/second-fight.test.ts)
@@ -1401,14 +1411,14 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 |---|---:|---:|---:|---:|
 | `animal.apex` | 2396 | 2348 | 7/7 | 1252 |
 | `animal.compy` | 396 | 364 | 7/7 | 264 |
-| `animal.dilophosaurus` | 2288 | 2253 | 7/7 | 1064 |
+| `animal.dilophosaurus` | 2278 | 2243 | 7/7 | 1064 |
 | `animal.diplodocus` | 2008 | 1970 | 7/7 | 900 |
 | `animal.gallimimus` | 868 | 836 | 7/7 | 356 |
 | `animal.mammoth` 0 / 1 | 2132 / 1844 | 0 | 7/0 | 1176 |
 | `animal.mammoth` 81 / 82 | 860 / 700 | 0 | 1/0 | 128 |
 | `animal.stegosaurus` | 1956 | 1938 | 7/7 | 1028 |
 | `animal.triceratops` | 1878 | 1843 | 7/7 | 952 |
-| `animal.velociraptor` | 2236 | 2201 | 7/7 | 936 |
+| `animal.velociraptor` | 2224 | 2189 | 7/7 | 936 |
 | `building.bunker` | 2586 | 2090 | 1/1 | 72 |
 | `building.yard` | 3390 | 3692 | 1/1 | 84 |
 | `building.lab` | 2958 | 2975 | 1/1 | 192 |

@@ -6,7 +6,7 @@
  * rating; upkeep and the breakout bill; attention by view; the letter; the hunter; the Ice Age; the last letter's bell.
  */
 import { BEDS, BUILD, FEES, HUNT, HUNTER, ISLAND_ATTENTION, ISLAND_BRIDGE, ISLAND_ICE, ISLAND_LIGHTS, ISLAND_MAMMOTHS, KEEP, LETTERS, PREY, SIGHTSEERS, ZONE_UPKEEP_M, drawOfKind, eggOfKind, isLargeKind, killOfKind } from '../data/island.ts'
-import { drawOf, isSmallZoo } from './guests.ts'
+import { drawOf, isSmallZoo, ridden } from './guests.ts'
 import { herdStep, keepOf, redOf } from './herd.ts'
 import { billOf, hasLooseHunters, ratingOf } from './rating.ts'
 import type { Island, LetterOutcome, MonthReport, OurZone, ZoneMonth } from './state.ts'
@@ -200,8 +200,7 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
     filled += n
     const pens = row.pens * share
     const loose = Math.max(0, n - pens * (isSmallZoo(z) ? SIGHTSEERS.zooBonus : 1))
-    const ride = z.use.setting === 'roam' && z.buildings.stable && z.herd && PREY[z.herd.kind].large && z.herd.n >= FEES.rideHeads
-    const fee = z.use.setting === 'tours' ? FEES.toursM : z.use.setting === 'roam' ? FEES.roamM + (ride ? FEES.rideM : 0) : 0
+    const fee = z.use.setting === 'tours' ? FEES.toursM : z.use.setting === 'roam' ? FEES.roamM + (ridden(z) ? FEES.rideM : 0) : 0
     const m = n * FEES.roomM + loose * fee + (n - loose) * FEES.penM
     const by = z.use.setting === 'locked' || z.use.setting === 'hunt' || loose < n / 2 ? 'locked' : z.use.setting
     d.ledger[by] += m

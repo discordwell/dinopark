@@ -3,7 +3,8 @@
 // by a scripted player: hurts, men lost, deaths, rounds fired and the lowest the rifle held, kills and wounds, minutes, whether
 // the night ended, and under the second fight how often the followers rose and came in and what brought them.
 // `--check` (07 section 19, step 3): every rise happened on easy prey (the rifle empty or the player hurt), and every hit a
-// turned pair landed came after its rise's warning (R81: 3 s) and a second in the frame (R139); exits 1 on any that did not.
+// turned pair landed came after its rise's warning (R81: 3 s) and a second in the frame (R139), and (R167 (2)) the night
+// ended before the cap; exits 1 on any that did not.
 import type { BreachProfile } from '../src/core/data/bot.ts'
 import type { Fight } from '../src/contract/breach.ts'
 import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
@@ -56,6 +57,8 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
   let runs = 0
   const rises: Record<string, number> = { empty: 0, hurt: 0 }
   let cameIn = 0
+  // R167 (1): pairs that gave the player up at a station's door.
+  let givesUp = 0
   let landedByTurned = 0
   const bad: string[] = []
   // Each animal's last rise (tick) and whether the rifle was empty or the player hurt then; each animal's run of ticks in the frame.
@@ -109,6 +112,7 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
       if (e.kind === 'packWounded') wounds++
       if (e.kind === 'packRuns') runs++
       if (e.kind === 'packComes') comes[e.why] = (comes[e.why] ?? 0) + 1
+      if (e.kind === 'packGivesUp') givesUp++
       if (e.kind === 'packCries') {
         cries++
         const k = killedAt.get(e.pack as number)
@@ -124,11 +128,14 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
     }
     for (const a of after.actors) if (a.turned?.phase === 'in' && a.turned.avenges === undefined && b.actors[a.id]?.turned?.phase === 'rise') cameIn++
   })
+  const ended = final.act === 'ending' ? final.card.ending : 'none'
+  // R167 (2): a night that does not end is the instrument's failure.
+  if (ended === 'none') bad.push(`${park} ${seed} ${who}: the night did not end (${Math.round(ticks / TICK_HZ / 60)} minutes)`)
   return {
     fight, park, seed, who,
-    hurts, men, deaths, fired, hits, emptySeconds: Math.round(emptyTicks / TICK_HZ), dry, lowest: lowest === Infinity ? null : lowest, kills, leapKills, finishKills, wounds, runs, rises, cameIn, comes, cries, cryAfter, landedByTurned, avengerLanded,
+    hurts, men, deaths, fired, hits, emptySeconds: Math.round(emptyTicks / TICK_HZ), dry, lowest: lowest === Infinity ? null : lowest, kills, leapKills, finishKills, wounds, runs, rises, cameIn, comes, givesUp, cries, cryAfter, landedByTurned, avengerLanded,
     minutes: Math.round(ticks / TICK_HZ / 6) / 10,
-    ended: final.act === 'ending' ? final.card.ending : 'none',
+    ended,
     lostNights: final.act === 'breach' ? (final.breach.lostNights?.length ?? 0) : null,
     lost,
     bad,
@@ -151,7 +158,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log(JSON.stringify(row))
   }
   if (check) {
-    console.error(failed === 0 ? 'check: every rise on easy prey, every landing by a turned pair after its warning and a second in the frame' : `check: ${failed} failed`)
+    console.error(failed === 0 ? 'check: every rise on easy prey, every landing by a turned pair after its warning and a second in the frame, every night ended' : `check: ${failed} failed`)
     if (failed > 0) process.exit(1)
   }
 }

@@ -11,7 +11,7 @@ import { FIRST_STAR } from './fbWords.ts'
 import { nightAhead } from '../frontback/iceAge.ts'
 import { iceAge, mendOrder } from '../frontback/view.ts'
 import { maxXOf } from '../frontback/park.ts'
-import { playFollower } from '../testing/fbPlay.ts'
+import { followerMove, playFollower } from '../testing/fbPlay.ts'
 import { MET_LATE, nearMissNeeds } from './fbWords.ts'
 
 /** Builds as the follower would until the advisor says the park is ready, then stops. */
@@ -349,4 +349,26 @@ describe("the IPO's number met before its bell", () => {
     }
     expect(found).toBeGreaterThan(0)
   })
+})
+
+// Core seventeen: on seeds 7 and 18 the follower's park stood shut through the Tourist Board's round, $72M to
+// $140M in the bank, the advisor naming s.7 with no click: no free ground within reach of the path no station
+// covered, and he named neither the pen to move aside nor the one to sell. Nor did he refuse the pen whose path
+// made the breach when the cash left could not meet it.
+describe('the advisor and the Act', () => {
+  it('never names a section without the click that meets it, on a follower\'s whole game', () => {
+    for (const seed of [4, 7, 18]) {
+      let f = flowStart(seed as Seed)
+      for (let k = 0; k < 100_000; k++) {
+        if (f.beat.kind === 'build') {
+          const a = advice(f.park)
+          if (a.need.kind === 'section') expect({ seed, day: f.park.day, click: a.click }).toEqual(expect.objectContaining({ click: expect.anything() }))
+        }
+        const n = followerMove(f)
+        if (!n) break
+        f = n
+      }
+      expect(f.beat.kind).toBe('end')
+    }
+  }, 60_000)
 })
