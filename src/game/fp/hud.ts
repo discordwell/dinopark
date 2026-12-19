@@ -215,14 +215,16 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       set(el.faces, facesRow(now.held.size > 0 ? detail.map((d) => (now.held.has(d.member as number) ? ({ ...d, state: now.held.get(d.member as number) } as typeof d) : d)) : detail, now.changed))
 
       // Round fifteen (05 section 6): each key prompt a keycap where its thing stands in the frame.
-      set(el.keys, (view.keycaps ?? []).filter((cap) => !cap.onObject).map((cap) => {
+      set(el.keys, (view.keycaps ?? []).filter((cap) => !cap.onObject).flatMap((cap) => {
         // Look round twenty-two: a held key shows its hold on its face, the door's shutting or the job's pull.
         const pic = keycapSvg(cap, cap.hold ? (view.opening?.doorShut ?? hud.hold ?? 0) : null)
         const w = root.clientWidth
         const h = root.clientHeight
         const edge = KEYCAP.edge * px
         const [halfW, halfH] = [(pic.width * px) / 2 + edge, (pic.height * px) / 2 + edge]
-        const [x, y] = keycapAt(cap, view.camera, w, h, halfW, halfH, KEYCAP.above * px)
+        const stands = keycapAt(cap, view.camera, w, h, halfW, halfH, KEYCAP.above * px)
+        if (stands === null) return []
+        const [x, y] = stands
         return pic.svg.replace('<svg ', `<svg width="${Math.round(pic.width * px)}" height="${Math.round(pic.height * px)}" style="left:${Math.round(x)}px;top:${Math.round(y)}px" `)
       }).join(''))
       // Look round twenty-three: a rack's rounds come into the row one by one (BRASS.fillSeconds).
