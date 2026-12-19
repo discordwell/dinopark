@@ -1,14 +1,14 @@
 /**
  * Unit `breach-animals`. One tick of every actor and the headline (r68 to r73, r81, r82, r88 to
  * r91, table 3.7): fodder notices, crouches and leaps; large animals hold territory, swing, charge
- * and rest; the big one hears horns, comes, searches, charges and goes home (05 rules 8 and 11); flares lure.
+ * and rest; the big one hears horns, comes, searches, charges and goes home (05 rules 8 and 11).
  * Nothing attacks underground or inside a station or the strongpoint. Nothing here draws: every
  * difference between two ticks comes from the level and the input.
  */
-import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BreachEvent, Flare, Framed, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
+import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BreachEvent, Framed, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
-import { BIG_ONE, STRIKE_WARNING, FLARE, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
+import { BIG_ONE, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
 import { COMPANION, HOLDS, JOB, SAVE } from '../../data/breach.ts'
@@ -27,6 +27,8 @@ type Hit = AnimalTickResult['hits'][number]
 
 /** A float tolerance for distances summed tick by tick. */
 const EPSILON = 1e-9
+/** A hunter this near the spot it makes for stands there. */
+const ARRIVED = 0.25
 
 interface Tick {
   readonly level: BreachLevel
@@ -37,7 +39,6 @@ interface Tick {
   /** R30: safe from packs, as anywhere `safe` is, or in the door's grace. */
   readonly packSafe: boolean
   readonly playerCell: SiteCell | null
-  readonly flares: readonly Flare[]
   readonly events: BreachEvent[]
   readonly hits: Hit[]
   /** R54: each actor's attention this tick, by actor id, and the actors that heard a loud act this tick. */
@@ -49,8 +50,15 @@ interface Tick {
   readonly search: ReadonlyMap<ActorId, Vec2>
   /** R123: a member stepped in a moment ago: nothing lands on you. */
   readonly shielded: boolean
-  /** R125, round eleven: the packs one of which, having stood in your view `FODDER.showSeconds`, has leapt (Actor.struck): the rest may come from anywhere. */
+  /**
+   * R125, round eleven, R154: the packs in company: one of them has crouched or leapt (Actor.struck), having stood in your
+   * view `FODDER.showSeconds`, or has fallen. Every one of such a pack is a striker and crouches as soon as it stands in your view.
+   */
   readonly shownPacks: ReadonlySet<PackId>
+  /** R154: each hunting pack's striker this tick, the one that shows itself; the rest close round you (`strikersOf`). */
+  readonly strikers: ReadonlyMap<PackId, ActorId>
+  /** R154: how far you moved this tick, metres a second (0 when the input does not say where you stood). */
+  readonly playerSpeed: number
 }
 
 /** R43: the truce's resting state. */
@@ -67,7 +75,6 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     safe,
     packSafe: safe || input.doorGrace,
     playerCell: cellOfWorld(player.at, level.cellWorldMetres),
-    flares: burnFlares(input),
     events: [],
     hits: [],
     attention,
@@ -75,7 +82,9 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     scatter,
     search,
     shielded: input.shielded === true,
-    shownPacks: new Set(input.actors.filter((a) => a.pack !== null && a.struck === true).map((a) => a.pack as PackId)),
+    shownPacks: new Set(input.actors.filter((a) => a.pack !== null && (a.struck === true || a.mode === 'crouch' || a.mode === 'leap' || a.mode === 'dead')).map((a) => a.pack as PackId)),
+    strikers: strikersOf(input),
+    playerSpeed: input.from === undefined ? 0 : distance(input.from, player.at) / TICK_SECONDS,
   }
   const alerted = packsAlerted(t)
   for (const pack of alerted) t.events.push({ kind: 'packAlerted', pack })
@@ -93,7 +102,7 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
   }
   const actors = input.actors.map((a) => unframed(t, stepActor(t, framing(t, a), alerted)))
   const headline = stepHeadline(t, input.headline)
-  return { actors, attention, headline, activeFlares: t.flares, hits: t.hits, events: t.events }
+  return { actors, attention, headline, hits: t.hits, events: t.events }
 }
 
 // ---------------------------------------------------------------- the truce (R43, R54, R59)
@@ -162,7 +171,7 @@ const heeds = (input: AnimalTickInput, was: ActorAttention): boolean =>
   input.unarmed === true && was.state === 'warning' && was.seconds > 0 && isNoise(was.by) && was.by !== 'relay'
 
 /** A loud act's kind, as an attention's cause (R54). */
-const isNoise = (by: ActorAttention['by']): by is NoiseKind => by === 'shot' || by === 'sprint' || by === 'flare' || by === 'relay'
+const isNoise = (by: ActorAttention['by']): by is NoiseKind => by === 'shot' || by === 'sprint' || by === 'relay'
 
 /**
  * R54: hostility runs down and, with no new cause, goes back to ignoring. R59: each hunter's sight
@@ -376,30 +385,6 @@ export function shadowSpot(level: BreachLevel, a: Actor, attention: ActorAttenti
   return spot
 }
 
-// ---------------------------------------------------------------- flares (r82)
-
-/** Every active flare plus the one thrown this tick, each burning one tick shorter; spent ones go. */
-function burnFlares(input: AnimalTickInput): Flare[] {
-  const all = [...input.activeFlares]
-  const thrown = input.flareThrown
-  if (thrown && !all.some((f) => f.id === thrown.id)) all.push(thrown)
-  return all.map((f) => ({ ...f, secondsLeft: f.secondsLeft - TICK_SECONDS })).filter((f) => f.secondsLeft > EPSILON)
-}
-
-/** The nearest burning flare within lure range of `at`, or null. */
-function lure(t: Tick, at: Vec2): Flare | null {
-  let best: Flare | null = null
-  let bestD = FLARE.lureCells * t.level.cellWorldMetres + EPSILON
-  for (const f of t.flares) {
-    const d = distance(f.at, at)
-    if (d <= bestD) {
-      best = f
-      bestD = d
-    }
-  }
-  return best
-}
-
 // ---------------------------------------------------------------- fodder (r81, table 3.7, section 5)
 
 /**
@@ -553,26 +538,38 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const seen = !t.packSafe && (sees(t, a.at) || (hunting && near))
       const unseen = seen ? 0 : a.timer + dt
       if (unseen >= FODDER.forgetSeconds - EPSILON) return { ...a, mode: 'feeding', timer: 0 }
-      // R125: the first of its pack to leap has stood in your view first; after it, any may.
+      // R125, R154: what leaps has stood in your frame first; of a pack only its striker comes in, and the rest close round
+      // you. The first of a pack stands there `FODDER.showSeconds`; once one has leapt, the next crouches as it comes into view.
       const shown = inView(t, a.at) ? (a.shown ?? 0) + dt : 0
       const flank = a.pack !== null && t.shownPacks.has(a.pack)
-      if (seen && distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON && (flank || shown >= FODDER.showSeconds - EPSILON)) {
+      // Once one has leapt the pack comes in company: every one of it is a striker, each coming into your frame.
+      const striker = a.pack === null || flank || t.strikers.get(a.pack) === a.id
+      if (striker && seen && distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON && (flank ? shown > EPSILON : shown >= FODDER.showSeconds - EPSILON)) {
         const telling = tellIfUnseen(t, a.id, a)
         const flight = Math.max(0, distance(a.at, t.player.at) - REACH.fodderMetres) / FODDER.leapSpeed
         const timer = telling.toldAt === undefined ? crouchFor(t, a) : Math.max(crouchFor(t, a), tellLeft(t, telling.toldAt) - flight)
         return { ...telling, shown, mode: 'crouch', timer, facing: yawTo(a.at, t.player.at) }
       }
       if (t.packSafe) return { ...a, shown, timer: unseen }
-      if (flank) return { ...walkTo(t, a, t.player.at, speedOf(a.kind)), shown, timer: unseen }
-      const { spot, inSight } = showSpot(t, a)
-      const moved = distance(a.at, spot) <= 0.25 ? a : walkTo(t, a, spot, inSight ? Math.min(FODDER.showSpeed, speedOf(a.kind)) : speedOf(a.kind))
+      // R154: a hunter does not run at your rifle across open ground: farther than `circleMetres` it comes by the edge
+      // of your frame; its pack's others close there; the striker, that near, cuts into your frame and comes.
+      const far = distance(a.at, t.player.at) > FODDER.circleMetres + ARRIVED
+      const { spot, inSight } = striker && !far ? showSpot(t, a) : { spot: edgeSpot(t, a, striker ? FODDER.circleMetres : FODDER.closeMetres), inSight: false }
+      // In your frame it keeps its walk on top of yours, so a player walking away is still overtaken at a walk.
+      const moved = distance(a.at, spot) <= ARRIVED ? a : walkTo(t, a, spot, inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind))
       return { ...moved, facing: yawTo(moved.at, t.player.at), shown, timer: unseen }
     }
     case 'crouch': {
-      if (a.timer - dt > EPSILON) return { ...a, timer: a.timer - dt, facing: yawTo(a.at, t.player.at) }
-      // R139 (round sixteen): crouched beside you, held because you had not seen it, it waits there telling until you
-      // have (one leap, not one a tick).
-      if (distance(a.at, t.player.at) <= REACH.fodderMetres + EPSILON && !warned(t, a.framed, a.toldAt)) return { ...a, timer: STRIKE_WARNING.framedSeconds, facing: yawTo(a.at, t.player.at) }
+      if (a.timer - dt > EPSILON) {
+        // R154: you walk on while it crouches: it creeps to keep its place in your frame rather than let you pass it.
+        const inside = ((NIGHT_PRINT.fovDegrees / 2 - FODDER.frameMarginDegrees) * Math.PI) / 180
+        const slipping = Math.abs(turnFrom(t.player.yaw, yawTo(t.player.at, a.at))) > inside && distance(a.at, t.player.at) > REACH.fodderMetres
+        const crept = slipping && !t.packSafe ? walkTo(t, a, showSpot(t, a).spot, Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind))) : a
+        return { ...crept, timer: a.timer - dt, facing: yawTo(crept.at, t.player.at) }
+      }
+      // R154: you looked away while it crouched: it does not wait behind you or leap unseen; it tells where it is (R139),
+      // gets up and comes round into your frame again.
+      if (!warned(t, a.framed, a.toldAt)) return { ...told(t, a.id, a), mode: 'stalk', timer: 0, shown: 0 }
       t.events.push({ kind: 'leap', actor: a.id })
       return { ...a, mode: 'leap', timer: FODDER.leapMetres / FODDER.leapSpeed, facing: yawTo(a.at, t.player.at) }
     }
@@ -583,8 +580,8 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
         // R77, R123: one pounce never costs more than one life: a leap after the first this tick, or
         // in the moments after a member stepped in, is spent, and the leaper lands beside you.
         const hit = land(t, a, false)
-        // R139: unwarned, it crouches beside you, telling, until its hit may land.
-        if (hit.held) return { ...hit.held, at, mode: 'crouch', timer: tellLeft(t, hit.held.toldAt), facing: yawTo(at, t.player.at) }
+        // R154: you turned from it in the air: it lands beside you and comes round into your frame again.
+        if (hit.held) return { ...hit.held, at, mode: 'stalk', timer: 0, shown: 0 }
         if (!hit.landed) return { ...a, at, mode: 'stalk', timer: 0, struck: true }
         // R123: whoever takes the hit, the leaper lives on: a member takes it on him (resolveHits makes
         // it busy with him), or you reload.
@@ -613,24 +610,62 @@ function turnFrom(from: number, to: number): number {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from))
 }
 
-/** R125: it stands in your view: within `FODDER.stalkMetres`, `FODDER.viewDegrees` either side of your line of look, nothing between. */
+/** R125, R154: it stands in your view: within `FODDER.stalkMetres` and in your frame (R139's, `inFrame`). */
 function inView(t: Tick, at: Vec2): boolean {
   const gap = distance(at, t.player.at)
-  if (t.packSafe || gap > FODDER.stalkMetres + EPSILON || gap <= EPSILON) return false
-  return Math.abs(turnFrom(t.player.yaw, yawTo(t.player.at, at))) <= (FODDER.viewDegrees * Math.PI) / 180 + EPSILON && sees(t, at)
+  if (t.packSafe || gap > FODDER.stalkMetres + EPSILON) return false
+  return inFrame(t, at)
 }
 
 /**
- * R125: where the first of a pack to leap goes before it does: `FODDER.showMetres` in front of you,
- * `FODDER.showDegrees` left of your line of look, its pack fanned from there; from outside your view it
- * comes round, `FODDER.circleDegrees` of arc at a time. `inSight`: it is near enough the spot's bearing
- * to walk the rest.
+ * R154 (an animal earns the frame before it strikes): each hunting pack's striker, the one that shows itself. One
+ * already crouched or in the air stays it; otherwise the one longest in your view, then the one nearest your line of
+ * look, then the lowest id. Read from the tick's input, so every animal of a pack agrees.
+ */
+function strikersOf(input: AnimalTickInput): Map<PackId, ActorId> {
+  const p = input.player
+  const off = (a: Actor): number => Math.abs(turnFrom(p.yaw, yawTo(p.at, a.at)))
+  const better = (x: Actor, y: Actor): boolean => {
+    const committed = (a: Actor): number => (a.mode === 'crouch' || a.mode === 'leap' ? 1 : 0)
+    if (committed(x) !== committed(y)) return committed(x) > committed(y)
+    if ((x.shown ?? 0) !== (y.shown ?? 0)) return (x.shown ?? 0) > (y.shown ?? 0)
+    if (Math.abs(off(x) - off(y)) > EPSILON) return off(x) < off(y)
+    return x.id < y.id
+  }
+  const out = new Map<PackId, Actor>()
+  for (const a of input.actors) {
+    if (a.pack === null || a.busy !== undefined || (a.mode !== 'stalk' && a.mode !== 'crouch' && a.mode !== 'leap')) continue
+    const was = out.get(a.pack)
+    if (was === undefined || better(a, was)) out.set(a.pack, a)
+  }
+  return new Map([...out].map(([pack, a]) => [pack, a.id]))
+}
+
+/**
+ * R154: where a hunter not yet cutting in makes for: `metres` from you on its own bearing, or, while it stands in front
+ * of you, on the nearer edge of your frame (`FODDER.edgeDegrees` off your look). A pack's others close to `closeMetres`
+ * so while its striker shows itself; a striker comes to `circleMetres` so before it cuts in.
+ */
+function edgeSpot(t: Tick, a: Actor, metres: number): Vec2 {
+  const p = t.player
+  const now = turnFrom(p.yaw, yawTo(p.at, a.at))
+  const edge = (FODDER.edgeDegrees * Math.PI) / 180
+  const yaw = p.yaw + (Math.abs(now) >= edge ? now : (now < 0 ? -1 : 1) * edge)
+  return { x: p.at.x - Math.sin(yaw) * metres, z: p.at.z - Math.cos(yaw) * metres }
+}
+
+/**
+ * R125, R154: where a striker goes before it crouches: `FODDER.showMetres` in front of you, `FODDER.showDegrees` left
+ * of your line of look; from outside your view it comes round, `FODDER.circleDegrees` of arc at a time, overtaking you
+ * if you walk away from it. `inSight`: it is near enough the spot's bearing to walk the rest.
  */
 function showSpot(t: Tick, a: Actor): { spot: Vec2; inSight: boolean } {
   const p = t.player
-  const pack = a.pack === null ? undefined : t.level.packs.find((x) => x.id === a.pack)
+  // In company (after the first leap) each takes its own place, fanned by its place in the pack, all inside the frame.
+  const pack = a.pack !== null && t.shownPacks.has(a.pack) ? t.level.packs.find((x) => x.id === a.pack) : undefined
   const fan = pack === undefined ? 0 : (indexInPack(t.level, a) - (pack.count - 1) / 2) * COMPANION.fanDegrees
-  const want = p.yaw + ((FODDER.showDegrees + fan) * Math.PI) / 180
+  const inside = NIGHT_PRINT.fovDegrees / 2 - FODDER.frameMarginDegrees
+  const want = p.yaw + (Math.max(-inside, Math.min(inside, FODDER.showDegrees + fan)) * Math.PI) / 180
   const now = yawTo(p.at, a.at)
   const off = turnFrom(now, want)
   const step = (FODDER.circleDegrees * Math.PI) / 180
@@ -654,13 +689,6 @@ function stepLarge(t: Tick, a: Actor): Actor {
   const home = a.pen === null ? a.at : penCentre(t.level, a.pen)
   if (role.kind === 'flock') return stepFlock(t, a)
   if (heldAt(t.level, a)) return stepHeld(t, a, a.pen === null ? a.at : heldHome(t.level, a.pen))
-
-  // r82: a flare thrown ends an attack; a burning flare near it draws it.
-  const flare = lure(t, a.at)
-  const attacking = a.mode === 'alert' || a.mode === 'charge' || a.mode === 'swing'
-  if (t.input.flareThrown && attacking) return { ...a, mode: 'lured', timer: 0 }
-  if (flare && a.mode !== 'rest') return { ...walkTo(t, a, flare.at, paceOf(a)), mode: 'lured' }
-  if (a.mode === 'lured') return { ...a, mode: 'home' }
 
   if (a.mode !== 'wander' && a.planted !== undefined) return stepLarge(t, withoutPlanted(a))
   const inTerritory = t.playerCell !== null && territoryOf(t.level, a).has(t.playerCell)
@@ -724,6 +752,7 @@ function stepLarge(t: Tick, a: Actor): Actor {
       if (a.timer - dt > EPSILON) return { ...a, timer: a.timer - dt }
       const reach = role.kind === 'gentle' ? TRUCE.blunderMetres / t.level.cellWorldMetres : LARGE.tailSwingCells
       if (!t.safe && cells <= reach + EPSILON) return attacked(t, a)
+      t.events.push({ kind: 'backedOff', actor: a.id, at: a.at })
       return { ...a, mode: 'rest', timer: LARGE.restWalkCells }
     }
     case 'rest': {
@@ -909,7 +938,9 @@ function unframed(t: Tick, a: Actor): Actor {
  * R139, the owner's since 2026-12-19 ("The problem with smart enemies is that if the player doesn't see it it doesn't
  * matter."; night-local-6: "player.hurt. A ragged blood frame and blood on my gloves, with nothing in view."): may its hit
  * land now? Only if it has stood in your frame for the whole of the last `framedSeconds`. A tell heard from out of the
- * frame no longer lets it land (round sixteen, the coordinator's (c)); it holds, telling, until you have seen it.
+ * frame no longer lets it land (round sixteen, the coordinator's (c)). R154 (2026-12-19, round seventeen): the striker
+ * does not wait behind you for it; it comes round into your frame (`showSpot`, `aheadOfYou`, the opening's `aheadOf`).
+ * Undo of R154 with R139's strict reading: R139 as "a tell heard or the striker framed" (the rules before d2703248).
  */
 function warned(t: Tick, framed: Framed | undefined, _toldAt: TickNo | undefined): boolean {
   if (framed === undefined || (framed.at as number) < (t.input.tick as number) - 1) return false
@@ -969,13 +1000,13 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
 /** It goes home, or with `until` feeds or rests first where it stands; after the siren it stays deaf to horns. */
 function goHome(h: HeadlineState, until: TickNo | null): HeadlineState {
   const { goal: _g, until: _u, hits: _h, framed: _f, toldAt: _t, ...rest } = h
-  return { ...rest, phase: 'away', unseenFor: 0, lure: null, ...(until !== null ? { until } : {}) }
+  return { ...rest, phase: 'away', unseenFor: 0, ...(until !== null ? { until } : {}) }
 }
 
 function startCharge(t: Tick, h: HeadlineState, hits: number): HeadlineState {
   t.events.push({ kind: 'strikeStart', from: h.at })
   const { until: _u, ...rest } = h
-  return tellIfUnseen(t, 'headline', { ...rest, phase: 'striking', hits, facing: yawTo(h.at, t.player.at), unseenFor: 0, lure: null })
+  return tellIfUnseen(t, 'headline', { ...rest, phase: 'striking', hits, facing: yawTo(h.at, t.player.at), unseenFor: 0 })
 }
 
 /**
@@ -996,23 +1027,14 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   const seen = sees(t, h.at)
   const unseenFor = seen ? 0 : h.unseenFor + TICK_SECONDS
   const speed = headlineSpeed(t)
-  // R17: a flare draws it to where it landed for 20 seconds. When they are up, the charge ends if you
-  // have been out of its sight for 5 seconds; otherwise it hunts you again.
-  const thrown = t.input.flareThrown
-  if (thrown) {
-    return { ...h, hits, ...walkPoint(t, h.at, thrown.at, speed), unseenFor, lure: { at: thrown.at, secondsLeft: FLARE.lureSeconds } }
-  }
-  if (h.lure) {
-    const moved = { ...h, hits, ...walkPoint(t, h.at, h.lure.at, speed), unseenFor }
-    const secondsLeft = h.lure.secondsLeft - TICK_SECONDS
-    if (secondsLeft > EPSILON) return { ...moved, lure: { ...h.lure, secondsLeft } }
-    if (unseenFor >= HEADLINE.loseSightSeconds - EPSILON) return lostYou(t, moved, 'lostSight')
-    return { ...moved, lure: null }
-  }
   if (unseenFor >= HEADLINE.loseSightSeconds - EPSILON) return lostYou(t, h, 'lostSight')
-  // It runs at you while it sees you, and on along its line to where it last saw you when not.
+  // It runs at you while it sees you, and on along its line to where it last saw you when not. R154: come up on you
+  // unseen, it does not stand at your back: it goes on past into your frame and comes from there.
+  // That near, it keeps in front of you: in your frame, at the middle of its reach; out of it, `BIG_ONE.cutInMetres` on.
+  const near = distance(h.at, p.at) <= BIG_ONE.cutInMetres + REACH.largeMetres + EPSILON
+  const goal = !near ? p.at : aheadOfYou(t, inFrame(t, h.at) ? REACH.largeMetres / 2 : BIG_ONE.cutInMetres)
   const moved: HeadlineState = seen
-    ? { ...h, hits, ...walkPoint(t, h.at, p.at, speed), unseenFor }
+    ? { ...h, hits, ...walkPoint(t, h.at, goal, speed), unseenFor }
     : { ...h, hits, at: ahead(t, h.at, h.facing, speed), unseenFor }
   const framedMoved = withFramed(moved, framedNext(t, h.framed, moved.at))
   if (distance(moved.at, p.at) > REACH.largeMetres + EPSILON || !open(t) || spelled(t, 'headline', null)) return framedMoved
@@ -1031,7 +1053,7 @@ function lostYou(t: Tick, h: HeadlineState, why: 'lostSight' | 'underground' | '
   t.events.push({ kind: 'strikeEnd', why })
   const { until: _u, hits: _h, framed: _f, toldAt: _t, ...rest } = h
   const goal = h.siren === true ? cellCentreWorld(t.level.strongpointStep, t.level.cellWorldMetres) : h.at
-  return { ...rest, phase: 'called', goal, unseenFor: 0, lure: null }
+  return { ...rest, phase: 'called', goal, unseenFor: 0 }
 }
 
 /** 05 rule 4's sight, for the big one: in reach of its eyes (less in the dark, less crouched) and in line; never in a refuge. */
@@ -1052,13 +1074,13 @@ export function bigOneHears(level: BreachLevel, h: HeadlineState, tick: TickNo, 
     if (h.phase === 'striking' || h.stunned === true) return { headline: { ...h, siren: true }, events: [] }
     const { until: _u, hits: _h, ...rest } = h
     const door = cellCentreWorld(level.strongpointStep, level.cellWorldMetres)
-    return { headline: { ...rest, phase: 'called', goal: door, siren: true, unseenFor: 0, lure: null }, events: [{ kind: 'bigOneCalls', from: h.at }] }
+    return { headline: { ...rest, phase: 'called', goal: door, siren: true, unseenFor: 0 }, events: [{ kind: 'bigOneCalls', from: h.at }] }
   }
   if (h.siren === true || h.phase === 'striking' || sockets < BIG_ONE.hearsFromSocket) return none
   if (h.phase === 'away' && h.until !== undefined && tick < h.until) return none
   if (distance(h.at, job) > BIG_ONE.hearMetres + EPSILON) return none
   const { until: _u, ...rest } = h
-  return { headline: { ...rest, phase: 'called', goal: job, unseenFor: 0, lure: null }, events: [{ kind: 'bigOneCalls', from: h.at }] }
+  return { headline: { ...rest, phase: 'called', goal: job, unseenFor: 0 }, events: [{ kind: 'bigOneCalls', from: h.at }] }
 }
 
 /**
@@ -1124,8 +1146,8 @@ function wayCells(level: BreachLevel, from: Vec2, to: Vec2): SiteCell[] {
 
 /**
  * r93: on the contain walk the headline waits at its pen and strikes as you come within 3 cells of
- * its gate; a burning flare draws it (r82), which leaves the gate to you. A member who stops it
- * sends it back into its pen.
+ * its gate. A member who stops it sends it back into its pen. R153: not offered (`level.ending.containOffered`
+ * false) until the shell is built.
  */
 function stepContain(t: Tick, stunnedOrNot: HeadlineState): HeadlineState {
   // 05 rule 3, Addendum 15: a man's shot stunned it on the walk: it lies where it met him until it rises (found in
@@ -1133,8 +1155,6 @@ function stepContain(t: Tick, stunnedOrNot: HeadlineState): HeadlineState {
   if (stunnedOrNot.stunned === true && stunnedOrNot.until !== undefined && (t.input.tick as number) < stunnedOrNot.until) return stunnedOrNot
   const { until: _risen, stunned: _up, ...h } = stunnedOrNot
   const speed = SPECIES[t.level.headline.species].breach.speedWorld
-  const flare = newestFlare(t)
-  if (flare) return { ...h, ...walkPoint(t, h.at, flare.at, speed) }
   const home = penCentre(t.level, t.level.headline.pen)
   const gate = cellCentreWorld(t.level.ending.headlineGate, t.level.cellWorldMetres)
   const near = !t.safe && distance(t.player.at, gate) / t.level.cellWorldMetres <= HOLDS.containStrikeCells + EPSILON
@@ -1153,11 +1173,15 @@ function headlineSpeed(t: Tick): number {
   return SPECIES[t.level.bigOne?.species ?? t.level.headline.species].breach.speedWorld * (t.input.headline.damaged === true ? SAVE.damagedPace : 1)
 }
 
-function newestFlare(t: Tick): Flare | null {
-  return t.flares.at(-1) ?? null
-}
-
 // ---------------------------------------------------------------- movement and sight
+
+/** R154: the spot `metres` ahead of you along your look, or short of what stands in the way. */
+function aheadOfYou(t: Tick, metres: number): Vec2 {
+  const look = forward(t.player.yaw)
+  const hit = raycast(levelColliders(t.level), t.player.at, look, metres, (c) => c.blocksMove)
+  const reach = hit === null ? metres : Math.max(0, hit.distance - t.level.geometry.agentRadius)
+  return { x: t.player.at.x + look.x * reach, z: t.player.at.z + look.z * reach }
+}
 
 function sees(t: Tick, from: Vec2): boolean {
   return lineOfSight(levelColliders(t.level), from, t.player.at)

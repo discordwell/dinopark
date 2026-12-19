@@ -1,8 +1,7 @@
 /**
  * Round fifteen (05 section 6): "Every key prompt becomes a keycap on what it works." Where the help line once said a
  * key in words (help.ts), the night now draws the key: E on the lever of the relay in reach (held), E on the
- * headline's gate in the contain, F in the frame while a flare is to be thrown into its pen, M in the frame while the
- * map has never been raised (BREACH_HUD.mapHintSeconds on, for mapHintShowSeconds), and the opening's own
+ * headline's gate in the contain, M in the frame while the map has never been raised (BREACH_HUD.mapHintSeconds on, for mapHintShowSeconds), and the opening's own
  * (opening.ts openingKeycaps). The WASD line goes with no keycap: the tunnel's Shift and W teach the walk.
  */
 import type { BreachAct } from '../../contract/game.ts'
@@ -15,17 +14,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
 import { openingKeycaps } from './opening.ts'
 
-/**
- * `flareUp`: the flare is up in the left hand (the view's: carried, the hands at the ready with something near, nothing
- * held). Look round twenty-one (stranger P: "a red tube with a drawn face appears in the left hand after the first rack,
- * rises by itself near animals, and nothing says F throws it"): while it is, F's cap stands by the hand.
- */
-export function keycapsOf(act: BreachAct, flareUp = false): Keycap[] {
-  const caps = keysOf(act)
-  return flareUp && act.breach.phase === 'crossing' ? [...caps, { keys: ['F'], at: null, byHand: true }] : caps
-}
-
-function keysOf(act: BreachAct): Keycap[] {
+export function keycapsOf(act: BreachAct): Keycap[] {
   const { breach: b, level } = act
   const m = level.cellWorldMetres
   switch (b.phase) {
@@ -46,7 +35,7 @@ function keysOf(act: BreachAct): Keycap[] {
       const c = { x: (cellX(gate) + 0.5) * m, z: (cellY(gate) + 0.5) * m }
       const gap = Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z)
       if (gap <= PLAYER.useRangeMetres) return [{ keys: ['E'], at: { x: c.x, y: KEYCAP_AT.gate, z: c.z }, hold: true }]
-      return b.holding ? [] : [{ keys: ['F'], at: null }]
+      return []
     }
     case 'atStrongpoint':
     case 'ended':

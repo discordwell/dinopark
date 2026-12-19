@@ -11,7 +11,7 @@ import { QUIET } from './party.ts'
 
 /**
  * R51: at the cut, in the command center's dome (the opening's plan), facing the console, with
- * level.start's rounds and flares and nobody with you (R52); members waiting at their stations,
+ * level.start's rounds and nobody with you (R52); members waiting at their stations,
  * every relay off, actors from `spawnActors(level)` and the headline from `startHeadline(level)`
  * (unit `breach-animals`). The door save is made when you pick the map up and the opening ends.
  * The generator has already resolved the cull and the scatter (r62 to r65) into the level; the park
@@ -51,7 +51,6 @@ function startSnapshot(level: BreachLevel): BreachSnapshot {
     // 05 rule 1: unarmed in the opening; the rifle lies by the map (acts/breach.ts startSneak)
     armed: false,
     rounds: level.start.rounds,
-    flares: level.start.flares,
     // R52: you leave alone; R116: the detail is with you once the tunnel door shuts (acts/breach.ts startSneak)
     withYou: [],
     // r64
@@ -59,13 +58,11 @@ function startSnapshot(level: BreachLevel): BreachSnapshot {
     dead: [],
     relaysOn: level.relays.map(() => false),
     relayProgress: level.relays.map(() => 0),
-    flaredStations: [],
     racksTaken: [],
     racksLeft: [],
     headline: startHeadline(level),
     actors: spawnActors(level),
     // R43: under the truce everything starts ignoring you.
     attention: spawnActors(level).map(() => IGNORING),
-    activeFlares: [],
   }
 }

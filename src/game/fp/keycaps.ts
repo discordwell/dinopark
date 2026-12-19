@@ -6,11 +6,10 @@
  * W prompt pinned at the right edge read as 'turn right'": a key is never at an edge).
  */
 import type { CameraView, Keycap } from '../../contract/view.ts'
-import { KEYCAP, KEYCAP_HAND, SIGHT } from '../../core/data/look.ts'
+import { KEYCAP, SIGHT } from '../../core/data/look.ts'
 
 const GLYPHS: Readonly<Record<Keycap['keys'][number], readonly string[]>> = {
   E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
-  F: ['#####', '#....', '#....', '####.', '#....', '#....', '#....'],
   M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'],
   W: ['#...#', '#...#', '#...#', '#.#.#', '#.#.#', '##.##', '#...#'],
   Shift: ['...#...', '..#.#..', '.#...#.', '###.###', '..#.#..', '..#.#..', '..###..'],
@@ -73,12 +72,12 @@ export function onFrame(camera: CameraView, p: { readonly x: number; readonly y:
 
 /**
  * Where a keycap stands in a `w` by `h` frame (page pixels, its middle), `halfW` and `halfH` kept clear of the frame's
- * sides: on its thing when that is in the frame; else, and with no thing, in the middle `above` over the frame's foot (by
- * the left hand for one `byHand`); never at an edge (look round twenty-two, local-6: "The W prompt pinned at the right
+ * sides: on its thing when that is in the frame; else, and with no thing, in the middle `above` over the frame's foot (edited
+ * by gameplay, R153, 2026-12-19: no flare, so none by the left hand); never at an edge (look round twenty-two, local-6: "The W prompt pinned at the right
  * edge read as 'turn right'").
  */
 export function keycapAt(cap: Keycap, camera: CameraView, w: number, h: number, halfW: number, halfH: number, above: number): [number, number] {
-  const rest: [number, number] = cap.byHand ? [KEYCAP_HAND.u * w, KEYCAP_HAND.v * h] : [w / 2, h - above]
+  const rest: [number, number] = [w / 2, h - above]
   if (!cap.at) return rest
   const f = onFrame(camera, cap.at, w / Math.max(1, h))
   const seen = f.ahead && f.u >= 0 && f.u <= 1 && f.v >= 0 && f.v <= 1

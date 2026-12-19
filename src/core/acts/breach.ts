@@ -1,15 +1,14 @@
 /**
  * Unit `breach-core`. The breach act at 30 Hz (r61 to r94): the bunker and roll call, walking,
- * the rifle and flares, stations, relays, the detail as lives, reloads, the strongpoint and the
+ * the rifle, stations, relays, the detail as lives, reloads, the strongpoint and the
  * ending. The animals and the headline come from `stepAnimals` (unit `breach-animals`).
  */
 import { leadOf, leadPlaceOf } from '../breach/lead.ts'
 import type { ActorId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
-import type { Actor, ActorAttention, BreachSnapshot, BreachState, FirstPersonInput, Flare, Noise, NoiseKind, PlayerState } from '../../contract/breach.ts'
+import type { Actor, ActorAttention, BreachSnapshot, BreachState, FirstPersonInput, Noise, NoiseKind, PlayerState } from '../../contract/breach.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
-import type { PublicPark } from '../../contract/park.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { bigOneHears, sirenWakes, stepAnimals } from '../breach/animals/step.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
@@ -23,10 +22,9 @@ import { pickUpMap, stepMap } from '../breach/map.ts'
 import { litAt } from '../breach/sight.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
 import { AMMO, DOOR, HOLDS, JOB, MAP, PLAYER, WAKE } from '../data/breach.ts'
-import { FLARE, FODDER, TRUCE } from '../data/animals.ts'
+import { FODDER, TRUCE } from '../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
-import { cellCentreWorld, cellOfWorld, flareId, tickOf } from '../ids.ts'
-import { penCells } from '../park/footprint.ts'
+import { cellCentreWorld, cellOfWorld, tickOf } from '../ids.ts'
 import { lineOfSight, raycast } from '../geom/ray.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 
@@ -100,17 +98,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     }
   }
 
-  // ---- a flare (r82), thrown where you look, short of any wall
-  let flareThrown: Flare | null = null
-  let flares = b.flares
-  let nextId = b.nextId
-  if (input.flare && flares > 0) {
-    flares -= 1
-    flareThrown = { id: flareId(nextId), at: throwPoint(level, player), secondsLeft: FLARE.burnSeconds }
-    nextId += 1
-    events.push({ kind: 'flareThrown', flare: flareThrown.id, at: flareThrown.at })
-  }
-  b = { ...b, player, rounds, flares, nextId }
+  b = { ...b, player, rounds }
 
   // ---- 05 rule 6: the job you pull. R132 (1) (2026-12-18, over R123's let-go): "Every 'member.hit' broke the
   // hold". Nothing breaks a pull but letting go or going down: it runs on while use is held, whatever happens.
@@ -124,7 +112,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
 
   // ---- R54: the loud acts of this tick
-  const noises = loudActs(level, player, shotFrom, flareThrown, blast)
+  const noises = loudActs(level, player, shotFrom, blast)
   b = { ...b, noises }
 
   // ---- R30: once you have the map, or restart at the door, no pack hunts you until you leave the
@@ -154,12 +142,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     from: before.at,
     shotFrom,
     shotHit,
-    flareThrown,
     noises,
     actors: b.actors,
     attention: b.attention,
     headline: b.headline,
-    activeFlares: flareThrown ? [...b.activeFlares, flareThrown] : b.activeFlares,
     walkedCells,
     ...(shotBigOne ? { shotBigOne: true as const } : {}),
     unarmed: !b.armed,
@@ -185,7 +171,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const { longerWindow: _spent, ...unspent } = b
   // R135 (2): the actors as they stood this tick join the trail a round reads.
   const shotTrail = [b.actors, ...(b.shotTrail ?? [])].slice(0, Math.round(AMMO.trailSeconds * TICK_HZ))
-  b = { ...(crouched ? unspent : b), actors: animals.actors, attention: animals.attention, headline: animals.headline, activeFlares: animals.activeFlares, shotTrail }
+  b = { ...(crouched ? unspent : b), actors: animals.actors, attention: animals.attention, headline: animals.headline, shotTrail }
   events.push(...animals.events)
 
   // ---- 05 rule 3: the detail as lives; with nobody with you the hit lands on you, and the night begins
@@ -247,7 +233,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     if (!level.ending.containOffered || b.containFailed !== undefined || input.choose === 'escape') return end(act, b, 'escape', events)
     if (input.choose === 'contain') b = { ...b, phase: 'contain', holding: null, headline: { ...b.headline, phase: 'contain' }, containFrom: b.containFrom ?? b.tick }
   } else if (b.phase === 'contain') {
-    const held = holdContain(act.park, level, b, input, events)
+    const held = holdContain(level, b, input, events)
     if (held === 'contained') return end(act, b, 'contain', events)
     b = held
   }
@@ -261,23 +247,21 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
 /** What a save stores: the breach less its save, hit log, reloads, phase, hold and ending. */
 export function snapshotOf(b: BreachState): BreachSnapshot {
-  const { tick, player, armed, rounds, flares, withYou, waiting, dead, relaysOn, relayProgress, flaredStations, racksTaken, racksLeft, headline, actors, attention, activeFlares } = b
-  return { tick, player, armed, rounds, flares, withYou, waiting, dead, relaysOn, relayProgress, flaredStations, racksTaken, racksLeft, headline, actors, attention, activeFlares }
+  const { tick, player, armed, rounds, withYou, waiting, dead, relaysOn, relayProgress, racksTaken, racksLeft, headline, actors, attention } = b
+  return { tick, player, armed, rounds, withYou, waiting, dead, relaysOn, relayProgress, racksTaken, racksLeft, headline, actors, attention }
 }
 
 /**
- * R54: a shot (where you fire from), a sprint's footfalls (where you are), a flare (where it lands)
- * and (05 rule 6) a blast of a pulled job's horn (at its lever), which carries `JOB.earshotMetres` and calls
+ * R54: a shot (where you fire from), a sprint's footfalls (where you are) and (05 rule 6) a blast of a pulled job's horn (at its lever), which carries `JOB.earshotMetres` and calls
  * one pack. The rest carry as far as the truce table says. R63: a station's door is quiet.
  */
-function loudActs(level: BreachLevel, player: PlayerState, shotFrom: Vec2 | null, flare: Flare | null, horn: Vec2 | null): Noise[] {
+function loudActs(level: BreachLevel, player: PlayerState, shotFrom: Vec2 | null, horn: Vec2 | null): Noise[] {
   const out: Noise[] = []
   const noise = (kind: NoiseKind, at: Vec2): void => {
     out.push({ kind, at, cells: TRUCE.noise[kind].cells })
   }
   if (shotFrom !== null) noise('shot', shotFrom)
   if (player.stance === 'sprint') noise('sprint', player.at)
-  if (flare !== null) noise('flare', flare.at)
   if (horn !== null) out.push({ kind: 'relay', at: horn, cells: JOB.earshotMetres / level.cellWorldMetres })
   return out
 }
@@ -386,13 +370,6 @@ function fireRay(
 /** The yaw that faces from `from` to `to` (as `PlayerState.yaw`: 0 faces -z). */
 const yawOf = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
 
-function throwPoint(level: BreachLevel, player: PlayerState): Vec2 {
-  const dir = forward(player.yaw)
-  const wall = raycast(levelColliders(level), player.at, dir, AMMO.flareThrowMetres, (c) => c.blocksMove)
-  const reach = wall ? Math.max(0, wall.distance - PLAYER.radius) : AMMO.flareThrowMetres
-  return add(player.at, scale(dir, reach))
-}
-
 function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, events: GameEvent[]): BreachState {
   // 05 rule 3: a man the cut cut off, waiting here, joins you (his face lights).
   const here = b.waiting.find((w) => w.station === station)?.members ?? []
@@ -404,8 +381,6 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
     events.push({ kind: 'stationDead', station, relay: null })
     return met
   }
-  // R17: a station's one flare is yours the first time you come in with a hand free for it.
-  const flare = !met.flaredStations.includes(station) && met.flares < AMMO.maxFlares
   // R121 (2026-12-18): ammunition is counted out. A rack holds the count the band gave it; you take what
   // the rifle has room for, and once it is drawn to nothing it is empty for the night. Nothing refills
   // it. The strongpoint keeps no rack.
@@ -416,14 +391,12 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
     ...met,
     armed: true,
     rounds: met.rounds + taken,
-    flares: flare ? Math.min(AMMO.maxFlares, met.flares + AMMO.stationFlares) : met.flares,
-    flaredStations: flare ? [...met.flaredStations, station] : met.flaredStations,
     racksTaken: taken > 0 && left === 0 ? [...met.racksTaken, station] : met.racksTaken,
     racksLeft: taken > 0 ? [...met.racksLeft.filter((r) => r.station !== station), ...(left > 0 ? [{ station, rounds: left }] : [])] : met.racksLeft,
     // r92: back in the strongpoint on the contain walk, you may choose again.
     phase: station === level.strongpoint && (met.phase === 'crossing' || met.phase === 'contain') ? 'atStrongpoint' : met.phase,
   }
-  if (taken > 0 || flare) events.push({ kind: 'refilled', rounds: next.rounds, flares: next.flares, taken })
+  if (taken > 0) events.push({ kind: 'refilled', rounds: next.rounds, taken })
   // R121: a rack taken before is empty, and says so as you come in (R95(d)'s answer, unasked).
   if (rack === 0 && station !== level.strongpoint) events.push({ kind: 'rackEmpty', station })
   return next
@@ -455,17 +428,14 @@ function holdRelay(level: BreachLevel, b: BreachState, relay: LevelRelay | null,
   return { ...b, relaysOn, relayProgress, holding: null, ...horn, pulls: [...(b.pulls ?? []), { job: relay.id, packs }] }
 }
 
-/** r93: hold use at the headline's gate for 10 seconds while a flare burns in its pen. */
-function holdContain(park: PublicPark, level: BreachLevel, b: BreachState, input: FirstPersonInput, events: GameEvent[]): BreachState | 'contained' {
+/**
+ * r93: hold use at the headline's gate for 10 seconds. R153 (2026-12-19): the flare in its pen that this once needed
+ * went with the flares; contain is not offered (`level.ending.containOffered` false) until the shell is built.
+ */
+function holdContain(level: BreachLevel, b: BreachState, input: FirstPersonInput, events: GameEvent[]): BreachState | 'contained' {
   const gate = level.ending.headlineGate
-  const pen = park.pens.find((p) => p.id === level.headline.pen)
-  const penSet = new Set(pen ? penCells(pen) : [])
-  const lured = b.activeFlares.some((f) => {
-    const cell = cellOfWorld(f.at, level.cellWorldMetres)
-    return cell !== null && penSet.has(cell)
-  })
   const atGate = distance(b.player.at, cellCentreWorld(gate, level.cellWorldMetres)) <= PLAYER.useRangeMetres
-  if (!(input.use && atGate && lured)) return b.holding === null ? b : { ...b, holding: null }
+  if (!(input.use && atGate)) return b.holding === null ? b : { ...b, holding: null }
   const seconds = (b.holding !== null && 'gate' in b.holding.target ? b.holding.seconds : 0) + TICK_SECONDS
   if (seconds + HOLD_EPSILON >= HOLDS.containSeconds) return 'contained'
   events.push({ kind: 'holdProgress', share: seconds / HOLDS.containSeconds })

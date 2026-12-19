@@ -1,14 +1,15 @@
 /**
  * R125 (2026-12-18): what jumps at you is seen jumping. The first of a pack to leap has stood in your
- * view (within FODDER.stalkMetres, FODDER.viewDegrees either side of your line of look, nothing
- * between) for FODDER.showSeconds before it crouches, however it came at you; once one of the pack
- * has, the rest may come from anywhere. Found by actors' seen.ts --strikes: the striker's body was in
+ * view (within FODDER.stalkMetres, in R139's frame, nothing between) for FODDER.showSeconds before it
+ * crouches, however it came at you; once one of the pack has, the next crouches as soon as it stands in
+ * your view (R154: no longer from anywhere). Found by actors' seen.ts --strikes: the striker's body was in
  * the frame under 2 s before 26 of 29 strikes, because a pack came in from behind or beside you.
  */
 import { describe, expect, it } from 'vitest'
 import type { Actor, AnimalTickInput, PlayerState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { FODDER } from '../data/animals.ts'
+import { NIGHT_PRINT } from '../data/look.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { tickOf } from '../ids.ts'
 import { lineOfSight } from '../geom/ray.ts'
@@ -32,14 +33,14 @@ function bearing(p: PlayerState, at: { x: number; z: number }): { degrees: numbe
 
 const inView = (p: PlayerState, a: Actor): boolean => {
   const b = bearing(p, a.at)
-  return b.metres <= FODDER.stalkMetres + 1e-9 && b.degrees <= FODDER.viewDegrees + 1e-9 && lineOfSight(levelColliders(level), a.at, p.at)
+  return b.metres <= FODDER.stalkMetres + 1e-9 && b.degrees <= NIGHT_PRINT.fovDegrees / 2 + 1e-9 && lineOfSight(levelColliders(level), a.at, p.at)
 }
 
 /** The pack hunting you from `behind` metres straight behind you; ticks until the first crouch, with each tick's actors. */
 function hunt(actors: readonly Actor[], seconds: number) {
   let i: AnimalTickInput = {
-    tick: tickOf(0), player: you, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors,
-    attention: actors.map(() => HOSTILE), headline: startHeadline(level), activeFlares: [], walkedCells: 0, doorGrace: false, lit: false,
+    tick: tickOf(0), player: you, shotFrom: null, shotHit: null, noises: [], actors,
+    attention: actors.map(() => HOSTILE), headline: startHeadline(level), walkedCells: 0, doorGrace: false, lit: false,
   }
   const ticks: (readonly Actor[])[] = []
   for (let t = 0; t < seconds * TICK_HZ; t++) {
@@ -58,7 +59,7 @@ describe('R125: what jumps at you is seen jumping', () => {
     const { ticks, crouched } = hunt(behind(12), 30)
     if (crouched === null) throw new Error('nothing crouched in 30 s')
     // Before R125 it crouched about a second after it came within reach, behind you, out of the frame.
-    expect(bearing(you, crouched.at).degrees).toBeLessThanOrEqual(FODDER.viewDegrees)
+    expect(bearing(you, crouched.at).degrees).toBeLessThanOrEqual(NIGHT_PRINT.fovDegrees / 2)
     let run = 0
     for (let t = ticks.length - 2; t >= 0 && inView(you, ticks[t]!.find((a) => a.id === crouched.id)!); t--) run++
     expect(run * TICK_SECONDS).toBeGreaterThanOrEqual(FODDER.showSeconds - 2 * TICK_SECONDS)
@@ -73,19 +74,31 @@ describe('R125: what jumps at you is seen jumping', () => {
 
   // Round eleven (R125's aim, round ten: "most first strikes still come from under the hands or at a
   // member beside you"): standing in view is not enough; the flank opens once the shown one has leapt,
-  // so the first strike of a pack is the shown one's.
-  it('once one of the pack has stood in view and leapt, the rest may leap from where they are (the flank)', () => {
+  // so the first strike of a pack is the shown one's. R154 (round seventeen: with R139 strict, the flank behind you
+  // could never land, and a player who never turned was never hurt): the next striker still comes into your frame,
+  // and crouches as soon as it is there.
+  it('once one of the pack has stood in view and leapt, the next comes round into your frame and crouches there at once', () => {
     const actors = behind(6)
-    const leapt = actors.map((a, k) => (k === 0 ? { ...a, at: { x: you.at.x, z: you.at.z - 30 }, shown: FODDER.showSeconds, struck: true as const } : a))
-    const { crouched } = hunt(leapt, 3)
-    if (crouched === null) throw new Error('nothing crouched in 3 s')
-    expect(bearing(you, crouched.at).degrees).toBeGreaterThan(90)
+    const leapt = actors.map((a, k) => (k === 0 ? { ...a, mode: 'dead' as const, struck: true as const } : a))
+    const { ticks, crouched } = hunt(leapt, 10)
+    if (crouched === null) throw new Error('nothing crouched in 10 s')
+    expect(bearing(you, crouched.at).degrees).toBeLessThanOrEqual(NIGHT_PRINT.fovDegrees / 2)
+    expect(crouched.id).not.toBe(0)
+    // Before R154 it crouched where it stood, behind you, within a tick or two.
+    expect(ticks.length).toBeGreaterThan(5)
+  })
+
+  it('of a pack hunting you, one comes in; the rest close round you no nearer than FODDER.closeMetres', () => {
+    const { ticks, crouched } = hunt(behind(20), 30)
+    if (crouched === null) throw new Error('nothing crouched in 30 s')
+    const last = ticks[ticks.length - 1]!
+    for (const a of last) if (a.id !== crouched.id) expect(bearing(you, a.at).metres).toBeGreaterThanOrEqual(FODDER.closeMetres - 0.5)
   })
 
   it('one that has stood in view but not yet leapt does not open the flank: nothing behind you crouches', () => {
     const actors = behind(6)
     const shown = actors.map((a, k) => (k === 0 ? { ...a, at: { x: you.at.x, z: you.at.z - 30 }, shown: FODDER.showSeconds } : a))
     const { crouched } = hunt(shown, 3)
-    if (crouched !== null) expect(bearing(you, crouched.at).degrees).toBeLessThanOrEqual(FODDER.viewDegrees)
+    if (crouched !== null) expect(bearing(you, crouched.at).degrees).toBeLessThanOrEqual(NIGHT_PRINT.fovDegrees / 2)
   })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CameraView } from '../../contract/view.ts'
-import { KEYCAP, KEYCAP_HAND, SIGHT } from '../../core/data/look.ts'
+import { KEYCAP, SIGHT } from '../../core/data/look.ts'
 import { keycapAt, keycapSvg, onFrame } from './keycaps.ts'
 
 const camera = (yaw = 0, pitch = 0): CameraView => ({ at: { x: 0, y: 1.6, z: 0 }, yaw, pitch, fovDegrees: 52, walked: 0, hitSecondsAgo: null })
@@ -40,7 +40,6 @@ describe('a keycap is never at an edge, and a held one shows its hold', () => {
     const shiftW = { keys: ['Shift', 'W'] as const, hold: true as const }
     expect(keycapAt({ ...shiftW, at: { x: 0, y: 1.6, z: -10 } }, camera(), w, h, 30, 20, 160)).toEqual([640, 360])
     for (const at of [{ x: 30, y: 1.6, z: -2 }, { x: -30, y: 1.6, z: -2 }, { x: 0, y: 1.6, z: 10 }]) expect(keycapAt({ ...shiftW, at }, camera(), w, h, 30, 20, 160)).toEqual([640, 560])
-    expect(keycapAt({ keys: ['F'], at: null, byHand: true }, camera(), w, h, 30, 20, 160)).toEqual([KEYCAP_HAND.u * w, KEYCAP_HAND.v * h])
   })
   it('a key to be held carries a track at its foot and lights from the bottom as the hold goes on', () => {
     const cap = { keys: ['E'] as const, at: null, hold: true as const }
