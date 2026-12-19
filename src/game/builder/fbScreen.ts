@@ -830,7 +830,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const boards = on ? entities.filter((e) => e.asset === 'prop.sign.gate') : []
     // Each board as the last frame drew it, grown with the view and lifted clear of the others (stranger L
     // clicked Rook's board and nothing came; the target stood at the board's true size, at its foot).
-    const drawnBoards = on ? scene.boards() : []
+    const drawnBoards = on ? scene.boards().filter((d) => d.asset === 'prop.sign.gate') : []
     const drawnOf = (e: EntityView) => drawnBoards.find((d) => Math.abs(d.x - e.at.x) < 0.5 && Math.abs(d.z - e.at.z) < 0.5)
     while (names.length < boards.length) {
       const b = document.createElement('button')
@@ -989,13 +989,16 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       saleButton.classList.toggle('no', ticket !== null)
       saleButton.setAttribute('aria-label', `${BUTTON.buy} ${money(sale.sign.priceM)}`)
     }
-    const w = Math.max(FB_VIEW.nameMinPixels, saleSize[0] / scene.metresPerPixel())
-    const h = Math.max(FB_VIEW.nameMinPixels, foot.y - top.y)
-    saleButton.style.left = `${foot.x - w / 2}px`
-    saleButton.style.top = `${foot.y - h}px`
+    // The board as the last frame drew it (seated and grown with the view), else its true size at its foot.
+    const d = scene.boards().find((b) => b.asset === 'prop.sign.sale')
+    const w = Math.max(FB_VIEW.nameMinPixels, d?.width ?? saleSize[0] / scene.metresPerPixel())
+    const h = Math.max(FB_VIEW.nameMinPixels, d?.height ?? foot.y - top.y)
+    const left = d ? d.left : foot.x - w / 2, upper = d ? d.top : foot.y - h
+    saleButton.style.left = `${left}px`
+    saleButton.style.top = `${upper}px`
     saleButton.style.width = `${w}px`
     saleButton.style.height = `${h}px`
-    saleButton.hidden = covered(foot.x, foot.y - h / 2, w / 2)
+    saleButton.hidden = covered(left + w / 2, upper + h / 2, w / 2)
   }
   const onName = (e: MouseEvent) => {
     const t = e.target instanceof Element ? e.target.closest('button') : null
@@ -1032,6 +1035,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let sirenShown: number | null = null
   let lanesLaidFor = -1
   let lanesSaidAt = -1
+  let landLineUntil = -1
   let offeredBefore: { x: number; columns: number; bought: number } | null = null
   let soldBoard: { x: number; columns: number; until: number } | null = null
   let layingFrom: number | null = null
@@ -1098,11 +1102,17 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // R148: the first land for sale, said once, after the lanes' word when both come as Series A opens.
       if (m.phase.kind === 'build' && saleSign(m.park) && !firstSaid.has('land')) {
         firstSaid.add('land')
-        advisor.react(LAND_FIRST, FB_VIEW.reactSeconds * 2, lanesSaidAt === clock ? FB_VIEW.reactSeconds : 0)
+        const delay = lanesSaidAt === clock ? FB_VIEW.reactSeconds : 0
+        advisor.react(LAND_FIRST, FB_VIEW.reactSeconds * 2, delay)
+        landLineUntil = clock + delay + FB_VIEW.reactSeconds * 2
       }
       // The land just bought keeps its board, turned to BOUGHT, a moment (art/zoo's handoff).
       const offered = saleSign(m.park)
-      if (offeredBefore && m.park.bought > offeredBefore.bought) soldBoard = { x: offeredBefore.x, columns: offeredBefore.columns, until: clock + FB_VIEW.boughtSeconds }
+      if (offeredBefore && m.park.bought > offeredBefore.bought) {
+        soldBoard = { x: offeredBefore.x, columns: offeredBefore.columns, until: clock + FB_VIEW.boughtSeconds }
+        // Bought while the advisor still says it is for sale: the line goes with the sign.
+        if (clock < landLineUntil) advisor.hush()
+      }
       offeredBefore = offered ? { x: offered.x, columns: offered.columns, bought: m.park.bought } : null
       if (soldBoard && clock >= soldBoard.until) soldBoard = null
 

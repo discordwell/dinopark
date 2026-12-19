@@ -127,6 +127,8 @@ export interface TopDownScene {
 }
 
 export interface DrawnBoard {
+  /** The board's asset: a gate's board or the land for sale's (R148). */
+  readonly asset: string
   readonly x: number
   readonly z: number
   readonly left: number
@@ -530,7 +532,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       // art/morning2: the gate boards, scene banners, towers' roof badges and sale boards (art/zoo) seated clear of one another at this zoom.
       const signs = [...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name))
       spaceSigns(signs, half, stage.renderer.domElement.clientHeight || stage.renderer.domElement.height)
-      drawn = signs.filter((o) => o.name === 'prop.sign.gate')
+      drawn = signs.filter((o) => o.name === 'prop.sign.gate' || o.name === 'prop.sign.sale')
       drawGlow(commandCenters)
       if (coverage) drawReach(`station ${JSON.stringify(coverage)}`, () => stationReach(coverage))
       else if (reach) drawReach(`seat ${JSON.stringify(reach)} ${meadow?.clear.length}`, () => commandReach(reach.center, openGround(meadow), reach.watched))
@@ -551,7 +553,9 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       const rect = stage.renderer.domElement.getBoundingClientRect()
       const out: DrawnBoard[] = []
       for (const o of drawn) {
-        const mesh = o as Mesh
+        // A board drawn as a group (the sale board) is measured by its first mesh with a draw hook.
+        let mesh = o as Mesh
+        if (!mesh.isMesh) o.traverse((c) => { if (!mesh.isMesh && (c as Mesh).isMesh && Object.hasOwn(c, 'onBeforeRender')) mesh = c as Mesh })
         if (!mesh.isMesh || !o.parent) continue
         const at = o.getWorldPosition(new Vector3())
         const saved = mesh.matrixWorld.clone()
@@ -567,7 +571,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
           const x = rect.left + ((v.x + 1) / 2) * rect.width, y = rect.top + ((1 - v.y) / 2) * rect.height
           l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y)
         }
-        out.push({ x: at.x, z: at.z, left: l, top: t, width: r - l, height: b - t })
+        out.push({ asset: o.name, x: at.x, z: at.z, left: l, top: t, width: r - l, height: b - t })
       }
       return out
     },
