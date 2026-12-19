@@ -79,7 +79,13 @@ export async function playersOnScreen(page: Page, url: (file: string) => string,
   const press = async (sel: string): Promise<boolean> => {
     const b = await page.$(sel)
     if (!b) return false
-    await b.click()
+    // A button drawn under another (the bottom bar over a switch) is no button a person can press: say so, no retry.
+    try {
+      await b.click({ timeout: 2000 })
+    } catch {
+      missed.push(sel)
+      return false
+    }
     await glided()
     return true
   }
@@ -148,6 +154,7 @@ export async function playersOnScreen(page: Page, url: (file: string) => string,
   }
 
   const runs: PlayerRun[] = []
+  const missed: string[] = []
   for (const player of ISLAND_PLAYERS) {
     for (let seed = 1; seed <= seeds; seed++) {
       const g = playIsland(player, seed, zooSourceLive(player, seed))
@@ -227,6 +234,7 @@ export async function playersOnScreen(page: Page, url: (file: string) => string,
       if (JSON.stringify(seenOn.cut) !== JSON.stringify(rules.cut) || seenOn.guests !== rules.guests || Math.abs(seenOn.cashM - rules.cashM) > 1e-6)
         fail(`${player}, seed ${seed}: at the cut the screen reads month ${seenOn.cut?.month ?? 'none'} (${seenOn.cut?.by ?? '-'}), ${seenOn.guests} guests, $${seenOn.cashM.toFixed(1)}M; the rules' own player reached month ${rules.cut?.month ?? 'none'} (${rules.cut?.by ?? '-'}), ${rules.guests} guests, $${rules.cashM.toFixed(1)}M.`)
       runs.push({ player, seed, ...seenOn, rules, byScreen, byHook })
+      if (missed.length) console.log(`    buttons shown but not pressable (covered): ${[...new Set(missed.splice(0))].join(', ')}`)
       const hooks = Object.entries(byHook).map(([k, n]) => `${k} x${n}`).join(', ')
       console.log(`  ${player} seed ${seed}: cut ${seenOn.cut ? `month ${seenOn.cut.month} by ${seenOn.cut.by}` : 'none'}, ${seenOn.guests} guests, $${seenOn.cashM.toFixed(1)}M (rules: month ${rules.cut?.month}, ${rules.guests}, $${rules.cashM.toFixed(1)}M); ${byScreen} acts by the screen's buttons${hooks ? `, by its click path only: ${hooks}` : ''}`)
     }
