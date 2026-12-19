@@ -1594,9 +1594,13 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
  * `acrossDegrees` or more off its heading either side and as far from its tail; walking at you or from you it walks with
  * its head on you (HOLD, lookBack), so its eyes are on you (round seventeen's frames: followers walking back at you looked
  * square aside, no eyes, for more than six seconds) [guess].
+ * `mate` (round eighteen, art/night-bodies' watch with watchYaw; "which of a pair is hurt" read in 0 of 12 staged wounds): the
+ * whole one of a following pair standing in its watch looks over its shoulder at its hurt mate (within `withinMetres`) for
+ * `forSeconds` of every `everySeconds`, eased over `easeSeconds` [guess].
  * `rise`: coming in, the riser's drawn step (her riseAdvance) goes back to where the rules stand it over `inSeconds` [guess].
  */
 export const TURNED_READ = {
+  mate: { withinMetres: 20, everySeconds: 3.5, forSeconds: 1.4, easeSeconds: 0.3 },
   hurt: { flashSeconds: 0.12, turnOutSeconds: 10 / 30, knockFromMetres: 10 },
   lookBack: { degrees: 120 },
   pace: { acrossDegrees: 50 },

@@ -221,6 +221,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       mantleOver(e, instance, [...men, ...menBefore])
       rises.place(e, instance, now)
       headOn(e, instance, you, looking.has(e.key), turn)
+      mateLook(e, instance, turn, hurtMateOf(e, turned, laid), now)
       if (e.clip === 'death') {
         // A corpse keeps the ease of the moment it fell on you, so it does not slide off as you pass it
         // again (lane/actors round two); one first seen already lying stays where the rules lay it.
@@ -556,6 +557,42 @@ export function turnedPose(e: EntityView, instance: AssetInstance, you: { x: num
   if (turn.seconds < length) instance.setPose(gesture, turn.seconds)
   else if (instance.clips.includes('warn')) instance.setPose('warn', turn.seconds - length)
   advance(turn.seconds)
+}
+
+/**
+ * Round eighteen, step 4 (art/night-bodies' `watch` with `watchYaw`; the brief's "which of a pair is hurt", 0 of 12 staged
+ * wounds): the whole one of a following pair, standing in its watch, looks over its shoulder at its hurt mate for
+ * TURNED_READ.mate.forSeconds of every `everySeconds` (from its key's own place in that), eased in and out over `easeSeconds`,
+ * its eyes off you meanwhile (watcherGaze); the rest of the time its head is on you (headOn). Posed again over headOn's turn.
+ */
+function mateLook(e: EntityView, instance: AssetInstance, turn: TurnedView | undefined, mate: Vec3 | undefined, now: number): void {
+  const data = instance.root.userData
+  const M = TURNED_READ.mate
+  const p = (now + seedOf(e.key)) % M.everySeconds
+  const share = smooth(clamp01(Math.min(p, M.forSeconds - p) / M.easeSeconds))
+  if (turn?.phase !== 'keep' || turn.hurt || mate === undefined || e.clip !== 'watch' || share <= 0) {
+    delete data.watchYaw
+    return
+  }
+  const r = instance.root.rotation.y
+  const dx = mate.x - instance.root.position.x
+  const dz = mate.z - instance.root.position.z
+  const toMate = Math.atan2(dx * Math.cos(r) - dz * Math.sin(r), dx * Math.sin(r) + dz * Math.cos(r))
+  data.watchYaw = toMate * share
+  instance.setPose('watch', e.clipTime)
+}
+
+/** Round eighteen: a following hunter's hurt mate, where the rules have it: the nearest other turned one that is hurt, within TURNED_READ.mate.withinMetres. */
+function hurtMateOf(e: EntityView, turned: NonNullable<FirstPersonView['turned']>, laid: ReadonlyMap<string, Vec3>): Vec3 | undefined {
+  let best: Vec3 | undefined
+  let near: number = TURNED_READ.mate.withinMetres
+  for (const [key, t] of Object.entries(turned)) {
+    const at = laid.get(key)
+    if (key === e.key || !t.hurt || at === undefined) continue
+    const d = Math.hypot(at.x - e.at.x, at.z - e.at.z)
+    if (d <= near) [best, near] = [at, d]
+  }
+  return best
 }
 
 /** The turn about +Y that brings an animal at `at` facing `facing` round to face `you`, -PI to PI. */

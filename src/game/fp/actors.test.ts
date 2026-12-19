@@ -771,6 +771,35 @@ describe('the night animals', () => {
     expect(-mourner.root.position.z).toBeCloseTo(16)
   })
 
+  // Round eighteen (art/night-bodies' watchYaw; round seventeen's twelve staged wounds: which of the pair was hurt read in 0 of
+  // 12): the whole one standing watch looks over its shoulder at its hurt mate now and then, its eyes off you, then back.
+  it('turns the whole follower\'s head to its hurt mate now and then, its eyes off you meanwhile', () => {
+    const actors = createActors()
+    const skull = (a: AssetInstance) => {
+      a.root.updateMatrixWorld(true)
+      const head = a.root.getObjectByName('skull')!
+      return new Vector3(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new (a.root.quaternion.constructor as typeof import('three').Quaternion)())).setY(0).normalize()
+    }
+    // It stands 16 m ahead facing you; its hurt mate stands 6 m behind it and 3 m to its right (+X).
+    const whole = { ...animal('actor:20', 'animal.velociraptor', 0, -16, 0, 'idle'), clipTime: 0 }
+    const hurt = { ...animal('actor:21', 'animal.velociraptor', 3, -22, 0, 'limp'), clipTime: 0 }
+    const turned = { 'actor:20': { phase: 'keep' as const, seconds: 5, hurt: false }, 'actor:21': { phase: 'keep' as const, seconds: 5, hurt: true } }
+    const toMate = new Vector3(3, 0, -6).normalize()
+    let atMate = 0
+    let onYou = 0
+    for (let t = 0; t < TURNED_READ.mate.everySeconds; t += 0.1) {
+      actors.begin({ ...view([]), entities: [whole, hurt], turned }, 30 + t)
+      const a = place(actors, whole)
+      const eyes = actors.pairs().length
+      if (skull(a).dot(toMate) > Math.cos(Math.PI / 6)) {
+        atMate++
+        expect(eyes).toBe(0)
+      } else if (eyes === 1) onYou++
+    }
+    expect(atMate).toBeGreaterThan(5)
+    expect(onYou).toBeGreaterThan(10)
+  })
+
   // Found playing (lane/actors, seed 2 careful, r8-p-c14): the tick a dilophosaurus' leap landed, the member
   // killed it and it was drawn standing dead 1.2 m from the eye, so the frame was the inside of its head.
   // R123: the scene holds about two seconds of the rules' clock: the leaper stays on him through the hold, and he goes down by its end.
