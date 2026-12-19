@@ -33,7 +33,7 @@ import { FB_VIEW } from '../src/core/data/fbLook.ts'
 import { H, TURNS, W, cellOf, sideOf, xOf, yOf, type FbPark } from '../src/core/frontback/park.ts'
 import { hand } from '../src/core/frontback/view.ts'
 import { preview } from '../src/core/frontback/hand.ts'
-import { shownGain } from '../src/core/view/fbView.ts'
+import { letterNote, shownGain } from '../src/core/view/fbView.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { CUT_AFTER_ROUND, atTheMove, flowAct, flowReplay, type Flow, type Step } from '../src/core/view/fbFlow.ts'
@@ -658,7 +658,10 @@ await driveBuild(3600, async (page, url) => {
         }
         // Round twelve's frames: the day's line stood over the next party's letter, as if it were theirs.
         if (p === 'letter') check(!/Day \d+:/.test(text), `${of}: the letter opens without the last day's line`)
-        if (p === 'letter' && LETTER_NOTE[ROUNDS[round]!.partyId]) {
+        // Round twenty-three: the note is left off where the park cannot do what it asks (letterNote: no tower can be made).
+        const note = p === 'letter' ? letterNote(await page.evaluate(() => window.__fb!.park()), ROUNDS[round]!.partyId) : null
+        if (p === 'letter' && LETTER_NOTE[ROUNDS[round]!.partyId] && note === null) check((await page.locator('.fb-letter .note').count()) === 0, `${of}: the letter asks no tower of a park that cannot make one`)
+        if (p === 'letter' && note !== null) {
           // Round twenty: the investors' tower note is printed on the letter, inside its sheet and clear of its number
           // (it was a slip under the card, beside its button, and read as a sticker).
           const inside = await page.evaluate(() => {
@@ -667,7 +670,7 @@ await driveBuild(3600, async (page, url) => {
             return sheet && n && g ? n.left >= sheet.left && n.right <= sheet.right && n.bottom <= sheet.bottom && n.top >= g.bottom - 1 : null
           })
           check(inside === true, `${of}: the letter's note is printed on the sheet, under its number`)
-          check(text.includes(LETTER_NOTE[ROUNDS[round]!.partyId]!), `${of}: the letter carries its note`)
+          check(text.includes(note), `${of}: the letter carries its note`)
         }
         await shot(page, `${of}-${late ? 'late' : early ? 'early-met' : p}`)
         if (p === 'verdict') {
