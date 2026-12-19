@@ -64,6 +64,11 @@ comes after pens.
    which "it'll make sense to upgrade ... to a themed dinosaur viewing tower". The word "scene" is
    not shown to the player. A tower may stand over a ground as well as over pens (for the round
    to try).
+   **Size counts only when it is big.** The owner: "Size isn't a tag for small or medium. Large
+   and Colossal (which also gets Large) is how we do size tags". So there is no "small" tag. My
+   sorting of today's animals, his to correct: large are the stegosaurus and triceratops (and the
+   mammoth); colossal, and so also large, are the diplodocus and the tyrannosaur; the gallimimus,
+   dilophosaurus and velociraptor carry no size.
 6. **Fourth to first, as flavour.** The owner: "at some point the game should mention that you're
    now the top dinosuar-based attraction in the world; the others have either closed because of
    accidents or fallen behind because they were too boring. you've gone from fourth to first!",
