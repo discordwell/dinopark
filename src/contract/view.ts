@@ -324,10 +324,19 @@ export interface OpeningView {
 /**
  * 05 rule 3, R140, R141: which of Astra's man's scenes plays (src/core/guardScene.ts). A pack hunter's: one of her three
  * sequences against the raptor or dilophosaurus; a large animal's (and the big one's): its blow and its stun, the animal
- * lying `holdSeconds` before its rise. `mirror`: he comes from your right. `fits`: the ground the rules measured holds it.
+ * lying `holdSeconds` before its rise (the raptor big one, stunned, has no stun of Astra's: it plays the pack's scene and is the
+ * rules' again at `risesAt`). `mirror`: he comes from your right. `fits`: the ground the rules measured holds it.
  */
 export type GuardScene =
-  | { readonly kind: 'pack'; readonly hunter: 'animal.velociraptor' | 'animal.dilophosaurus'; readonly clip: 'saveSide' | 'saveShoulder' | 'saveAhead'; readonly mirror: boolean; readonly fits: boolean }
+  | {
+      readonly kind: 'pack'
+      readonly hunter: 'animal.velociraptor' | 'animal.dilophosaurus'
+      readonly clip: 'saveSide' | 'saveShoulder' | 'saveAhead'
+      readonly mirror: boolean
+      readonly fits: boolean
+      /** A raptor big one the rules stun rather than kill: seconds from the hit at which they stand it up and it is theirs again. Absent: it dies with him. */
+      readonly risesAt?: number
+    }
   | { readonly kind: 'stun'; readonly species: 'animal.triceratops' | 'animal.stegosaurus' | 'animal.diplodocus' | 'animal.apex'; readonly mirror: boolean; readonly fits: boolean; readonly holdSeconds: number }
 
 export interface FirstPersonView {

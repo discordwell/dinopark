@@ -61,7 +61,12 @@ export function playSave(save: Save, seconds: number): void {
   // Without its animal (not drawn, or risen and its own again) the scene poses a stand-in, so he lies as it left him.
   const animal = save.animal && !save.free ? save.animal : ghost
   const t = seconds - GUARD_SCENE.windUp
-  if (scene.kind === 'pack') return stageSave(guard, animal, scene.hunter, scene.clip, mark, yaw, t, scene.mirror, stain)
+  if (scene.kind === 'pack') {
+    stageSave(guard, animal, scene.hunter, scene.clip, mark, yaw, t, scene.mirror, stain)
+    // A stunned raptor big one is the rules' again once they stand it up (it is not drawn lying where it fell when it strikes again).
+    if (scene.risesAt !== undefined && seconds >= scene.risesAt && animal !== ghost) save.free = true
+    return
+  }
   if (stageStun(guard, animal, scene.species, mark, yaw, t, scene.mirror, stain, scene.holdSeconds) && animal !== ghost) save.free = true
 }
 

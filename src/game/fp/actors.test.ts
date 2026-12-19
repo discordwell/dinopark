@@ -499,6 +499,28 @@ describe('the night animals', () => {
     expect(ends.get('saveSide')!.x).toBeCloseTo(-ends.get('saveSide mirrored')!.x, 6)
   })
 
+  // Found staging the big one's scene (round eleven): in the sprawling and exposed parks the big one is an alpha raptor, which
+  // the rules stun and stand up again; the pack's scene kept it for the night, so striking again it would be drawn lying dead.
+  it('hands a stunned raptor big one back to the rules as they stand it up', () => {
+    const actors = createActors()
+    const scene = guardSceneOf({ member: memberId(1), from: 'left', clear: { left: 20, right: 20, ahead: 20, behind: 20 }, stunSeconds: SAVE.stunSeconds }, 'animal.velociraptor')!
+    const big = { ...animal('headline', 'animal.velociraptor', 4, -20, 0, 'attack'), scale: 1.4 }
+    const man = place(actors, { ...animal('member:1', 'person.detail', 0, -3.5, 0, 'death'), clipTime: 0 })
+    const beast = place(actors, big)
+    const stage = (seconds: number, first = false) => {
+      actors.begin({ ...view([]), entities: [{ ...animal('member:1', 'person.detail', 0, -3.5, 0, 'death'), clipTime: seconds }, big], ...(first ? { guardSave: { member: 'member:1', by: 'headline', scene } } : {}) }, seconds)
+      beast.root.position.set(4, 0, -20)
+      actors.placed(big, beast)
+      actors.placed({ ...animal('member:1', 'person.detail', 0, -3.5, 0, 'death'), clipTime: seconds }, man)
+      return beast.root.position.clone()
+    }
+    stage(0.1, true)
+    expect(stage(10).distanceTo(new Vector3(4, 0, -20))).toBeGreaterThan(1)
+    // (Its scene began at 0.1 s on the frame clock.)
+    stage(SAVE.stunSeconds + SAVE.riseSeconds + 0.12)
+    expect(stage(SAVE.stunSeconds + SAVE.riseSeconds + 1).distanceTo(new Vector3(4, 0, -20))).toBeLessThan(1e-9)
+  })
+
   // Look's ask (asks/actors.md 03:32Z): his muzzle flash (saveFlash) needs his posed instance on the frame of each shot.
   it('hands look the man on the frame his scene crosses each of his shots, once each, and none for a shot past when the page opened', () => {
     const fired = (scene: GuardScene, asset: AssetName, member: string, from: number, frames: number) => {

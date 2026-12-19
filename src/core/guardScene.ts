@@ -11,6 +11,7 @@
  */
 import type { BreachEvent } from '../contract/breach.ts'
 import type { GuardScene } from '../contract/view.ts'
+import { SAVE } from './data/breach.ts'
 import { GUARD_SCENE } from './data/look.ts'
 import { forward, right, type Vec2 } from './geom/vec2.ts'
 
@@ -41,7 +42,9 @@ export function guardSceneOf(save: Pick<GuardSaves, 'member' | 'from' | 'clear' 
   const ways = FROM[save.from].map((clip) => ({ clip, by: short(save.clear, save.from, boxes[clip]) }))
   const fit = ways.filter((w) => w.by <= 0)
   const clip = fit.length > 0 ? fit[Number(save.member) % fit.length]!.clip : ways.reduce((a, b) => (b.by < a.by ? b : a)).clip
-  return { kind: 'pack', hunter: asset, clip, mirror, fits: fit.length > 0 }
+  // The raptor big one (an alpha headline) is stunned by the rules, not killed: theirs again when they stand it up.
+  const risesAt = save.stunSeconds === undefined ? {} : { risesAt: save.stunSeconds + SAVE.riseSeconds }
+  return { kind: 'pack', hunter: asset, clip, mirror, fits: fit.length > 0, ...risesAt }
 }
 
 /** Seconds from the hit at which he fires: as the scene begins and, in a sequence that has it, again. */
