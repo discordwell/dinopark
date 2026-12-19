@@ -5,7 +5,7 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
-import { CALLS, DAY_CUES, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, KINDS, PACK_VOICE, PAIN, PAIN_SHAPE, VOICES } from '../../core/data/sound.ts'
+import { BUMP, CALLS, DAY_CUES, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -993,9 +993,13 @@ const containFailed: Voice = (s) => {
   k.connect(filter(s.ctx, 'bandpass', 180, 2)).connect(ke).connect(s.out)
 }
 
+/** What a rifle is made of: yours (VOICES.shot) or a man's (SAVE_SOUND.rifle). */
+type Rifle = Readonly<Record<'crackSeconds' | 'crackHz' | 'bodyHz' | 'toHz' | 'bodySeconds' | 'body' | 'boomHz' | 'rollSeconds' | 'rollHz' | 'roll', number>> & {
+  readonly echoes: readonly (readonly [number, number, number])[]
+}
+
 /** The shot itself: the crack, the body, the boom. */
-function shotBody(s: Strike): void {
-  const v = VOICES.shot
+function shotBody(s: Strike, v: Rifle): void {
   const crack = noise(s, s.t, v.crackSeconds * 3)
   const ce = envelope(s.ctx)
   strike(ce.gain, s.t, 1.5, 0.0005, v.crackSeconds * 3)
@@ -1012,18 +1016,171 @@ function shotBody(s: Strike): void {
 }
 
 /** A shot, and round four: the park throwing it back, slap after darker slap, then a long low roll: heard far off. */
-const shot: Voice = (s) => {
-  const v = VOICES.shot
-  shotBody(s)
+function rifleOf(s: Strike, v: Rifle): void {
+  shotBody(s, v)
   for (const [at, level, hz] of v.echoes) {
     const back = filter(s.ctx, 'lowpass', hz)
     back.connect(gain(s.ctx, level)).connect(s.out)
-    shotBody({ ...later(s, at), out: back })
+    shotBody({ ...later(s, at), out: back }, v)
   }
   const roll = noise(s, s.t + 0.05, v.rollSeconds)
   const re = envelope(s.ctx)
   swell(re.gain, s.t + 0.05, v.roll, 0.12, v.rollSeconds, v.rollSeconds * 0.85)
   roll.connect(filter(s.ctx, 'lowpass', v.rollHz)).connect(re).connect(s.out)
+}
+
+const shot: Voice = (s) => rifleOf(s, VOICES.shot)
+
+/** Sound seven, 05 rule 3: a man's rifle, not yours: heavier and rounder, and his lever worked after it. */
+const memberRifle: Voice = (s) => {
+  const v = SAVE_SOUND.rifle
+  rifleOf(s, v)
+  const ring = noise(s, s.t, v.ring.seconds)
+  const re = envelope(s.ctx)
+  strike(re.gain, s.t, v.ring.gain, 0.002, v.ring.seconds)
+  ring.connect(filter(s.ctx, 'bandpass', v.ring.hz, v.ring.q)).connect(gain(s.ctx, 6)).connect(re).connect(s.out)
+  v.lever.clacks.forEach((at, i) => tick(later(s, v.lever.at + at), v.lever.hz[i] ?? v.lever.hz[0], v.lever.seconds, v.lever.gain, v.lever.q))
+}
+
+/** Sound seven, 05 rule 3: one of his boots coming in fast: the heel, the gravel under it, his kit on him. */
+const memberBoot: Voice = (s) => {
+  const v = SAVE_SOUND.boot
+  const heel = osc(s, 'sine', v.thudHz * 1.6, s.t, v.thudSeconds)
+  heel.frequency.exponentialRampToValueAtTime(v.thudHz, s.t + v.thudSeconds * 0.5)
+  const he = envelope(s.ctx)
+  strike(he.gain, s.t, v.thud, 0.002, v.thudSeconds)
+  heel.connect(he).connect(s.out)
+  const grit = noise(s, s.t, v.gritSeconds)
+  const ge = envelope(s.ctx)
+  strike(ge.gain, s.t + 0.005, v.grit, 0.004, v.gritSeconds)
+  grit.connect(filter(s.ctx, 'bandpass', v.gritHz * (0.85 + s.rng() * 0.3), v.gritQ)).connect(ge).connect(s.out)
+  tick(later(s, 0.03 + s.rng() * 0.03), v.kitHz * (0.9 + s.rng() * 0.2), 0.015, v.kit, 4)
+}
+
+/**
+ * Sound seven, 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."): the blow that hurts you. Claws
+ * raked across you, your body knocked, a gasp dragged in and a groan through the teeth; nothing of your death in it.
+ */
+const playerHurt: Voice = (s) => {
+  const v = HURT.blow
+  const rake = noise(s, s.t, v.rakeSeconds)
+  const band = filter(s.ctx, 'bandpass', v.rakeHz[0], v.rakeQ)
+  band.frequency.setValueAtTime(v.rakeHz[0], s.t)
+  band.frequency.exponentialRampToValueAtTime(v.rakeHz[1], s.t + v.rakeSeconds)
+  const tines = tremolo(s, v.tinesHz, 0.85, v.rakeSeconds, 'sawtooth')
+  const re = envelope(s.ctx)
+  swell(re.gain, s.t, v.rake, 0.01, v.rakeSeconds, v.rakeSeconds * 0.4)
+  rake.connect(band).connect(tines).connect(re).connect(s.out)
+  const thud = osc(s, 'sine', v.thudHz * 1.8, s.t + 0.02, v.thudSeconds)
+  thud.frequency.exponentialRampToValueAtTime(v.thudHz, s.t + 0.02 + v.thudSeconds * 0.4)
+  const te = envelope(s.ctx)
+  strike(te.gain, s.t + 0.02, v.thud, 0.003, v.thudSeconds)
+  thud.connect(te).connect(s.out)
+  const gt = s.t + v.gaspAt
+  const gasp = noise(s, gt, v.gaspSeconds)
+  const gb = filter(s.ctx, 'bandpass', v.gaspHz[0], v.gaspQ)
+  gb.frequency.setValueAtTime(v.gaspHz[0], gt)
+  gb.frequency.exponentialRampToValueAtTime(v.gaspHz[1], gt + v.gaspSeconds)
+  const ge = envelope(s.ctx)
+  swell(ge.gain, gt, v.gasp, v.gaspSeconds * 0.7, v.gaspSeconds, 0.02)
+  gasp.connect(gb).connect(ge).connect(s.out)
+  const { source, level } = formantVoice(s, v.groanHz, v.groanFormants, v.groanQ, s.t + v.groanAt, v.groanSeconds)
+  source.frequency.setValueAtTime(v.groanHz * 1.08, s.t + v.groanAt)
+  source.frequency.linearRampToValueAtTime(v.groanHz * 0.9, s.t + v.groanAt + v.groanSeconds)
+  swell(level.gain, s.t + v.groanAt, v.groan, 0.05, v.groanSeconds, v.groanSeconds * 0.5)
+}
+
+/** One breath in or out through `formants` at `peak`, `seconds` long: the mends' and the hurt breath's. */
+export function breathe(s: Strike, inward: boolean, seconds: number, peak: number, formants: readonly number[], q: number, lift = 1.15): void {
+  const n = noise(s, s.t, seconds)
+  const env = envelope(s.ctx)
+  swell(env.gain, s.t, peak, seconds * (inward ? 0.6 : 0.2), seconds, seconds * (inward ? 0.3 : 0.7))
+  const mouth = gain(s.ctx, 1)
+  formants.forEach((f, i) => {
+    const band = filter(s.ctx, 'bandpass', f * (inward ? lift : 1), q)
+    // A breath out falls a little as the chest empties.
+    if (!inward) band.frequency.exponentialRampToValueAtTime(f * 0.88, s.t + seconds)
+    n.connect(band).connect(gain(s.ctx, 1.4 / (i + 1))).connect(mouth)
+  })
+  mouth.connect(env).connect(s.out)
+}
+
+/** Sound seven, mended in a lit station, at once: one breath dragged deep and let go steady, under the lamp's hum. */
+const mendStation: Voice = (s) => {
+  const v = HURT.station
+  breathe(s, true, v.inSeconds, v.breath, v.formants, v.q)
+  breathe(later(s, v.outAt), false, v.outSeconds, v.breath * 0.8, v.formants, v.q)
+  const hum = gain(s.ctx, 0)
+  swell(hum.gain, s.t, v.hum, v.humSeconds * 0.4, v.humSeconds, v.humSeconds * 0.5)
+  hum.connect(filter(s.ctx, 'lowpass', v.humLowpassHz)).connect(s.out)
+  v.humHz.forEach((hz, i) => osc(s, i === 0 ? 'sine' : 'triangle', hz, s.t, v.humSeconds).connect(gain(s.ctx, 1 / (i + 1))).connect(hum))
+}
+
+/** Sound seven, mended after the quiet stretch (or a man's scene): one long breath in, held, and a slow easy one out. */
+const mendQuiet: Voice = (s) => {
+  const v = HURT.quiet
+  breathe(s, true, v.inSeconds, v.breath, v.formants, v.q)
+  breathe(later(s, v.outAt), false, v.outSeconds, v.breath * v.fallShare, v.formants, v.q)
+}
+
+/**
+ * Sound seven, 05 rule 3: a large animal stunned, going down: to its knees and then its body (`knees`), the ground
+ * shaking under it, a groan as it settles and a long breath out: down, and alive.
+ */
+const animalFall: Voice = (s, kind) => {
+  const k = kind ?? 'triceratops'
+  const v = STUN_SOUND.fall
+  v.knees.forEach((at, i) => footfallOf(into(later(s, at), v.thud * (i === 0 ? 0.7 : 1)), k))
+  const t = s.t + v.knees[1]
+  const shake = noise(s, t, v.shakeSeconds)
+  const se = envelope(s.ctx)
+  swell(se.gain, t, v.shake, 0.02, v.shakeSeconds, v.shakeSeconds * 0.8)
+  shake.connect(filter(s.ctx, 'lowpass', v.shakeHz, 0.7)).connect(se).connect(s.out)
+  hurt(into(later(s, v.groanAt), 1), k)
+  const size = KINDS[k].size
+  breathe(later(s, v.outAt), false, v.outSeconds, v.out, STUN_SOUND.breath.formants.map((f) => f * (1.4 - size * 0.6)), STUN_SOUND.breath.q)
+}
+
+/** Sound seven (stranger M): a step that goes nowhere: the boot stopped short, your body against what is there, your kit jolted. */
+const bump: Voice = (s) => {
+  const v = BUMP
+  const n = noise(s, s.t, v.scuff.seconds)
+  const ne = envelope(s.ctx)
+  strike(ne.gain, s.t, v.scuff.gain, 0.006, v.scuff.seconds)
+  n.connect(filter(s.ctx, 'bandpass', v.scuff.hz, v.scuff.q)).connect(ne).connect(s.out)
+  const t = s.t + v.knock.at
+  const k = osc(s, 'sine', v.knock.hz, t, v.knock.seconds)
+  k.frequency.exponentialRampToValueAtTime(v.knock.toHz, t + v.knock.seconds)
+  const ke = envelope(s.ctx)
+  strike(ke.gain, t, v.knock.gain, 0.003, v.knock.seconds)
+  k.connect(ke).connect(s.out)
+  v.kit.hz.forEach((hz, i) => tick(later(s, v.kit.at + i * 0.035), hz, 0.015, v.kit.gain, 4))
+}
+
+/** Sound seven, 05 rule 3: the animal turning from you onto him: its feet wheeling under it, its angry call bent up as it goes. */
+const animalTurn: Voice = (s, kind) => {
+  const k = kind ?? 'velociraptor'
+  const v = SAVE_SOUND.turn
+  v.feet.forEach((at) => footfallOf(into(later(s, at), v.foot), k))
+  callOf(bent(s, v.cents[0], v.cents[1], v.seconds), k, ANGRY)
+}
+
+/**
+ * Sound seven: a large animal getting up from its stun, over STUN_SOUND.rise.seconds: groaning up through its own
+ * voice, its feet planted one then another under it, its call as it stands.
+ */
+const animalRise: Voice = (s, kind) => {
+  const k = kind ?? 'triceratops'
+  const v = STUN_SOUND.rise
+  for (const at of v.groans) callOf(bent(into(later(s, at), 0.8), v.groanCents[0], v.groanCents[1], v.groanSeconds), k, { angry: false, long: 1.4 })
+  v.feet.forEach((at, i) => footfallOf(into(later(s, at), v.foot * (0.8 + i * 0.15)), k))
+  // It shakes itself, standing.
+  const t = s.t + v.shakeAt
+  const shake = noise(s, t, 0.5)
+  const se = envelope(s.ctx)
+  swell(se.gain, t, v.shake, 0.05, 0.5, 0.3)
+  shake.connect(filter(s.ctx, 'bandpass', 900, 0.8)).connect(tremolo({ ...s, t }, 13, 0.8, 0.5)).connect(se).connect(s.out)
+  callOf(into(later(s, v.callAt), v.call), k, ANGRY)
 }
 
 export const tick = (s: Strike, hz: number, seconds: number, peak = 1, Q = 5): void => {
@@ -1287,6 +1444,16 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'contain.failed': (s) => containFailed(into(s, VOICES.containFailed.level), null),
   'sting.strike': (s) => sting(into(s, VOICES.strike.level), null),
   'sting.ending': (s) => ending(into(s, VOICES.ending.level), null),
+  // Sound seven (05 rule 3): the hit of your own and its mending, a man's scene, a large animal stunned.
+  'player.hurt': (s) => playerHurt(into(s, HURT.blow.level), null),
+  'player.mend.station': (s) => mendStation(into(s, HURT.station.level), null),
+  'player.mend.quiet': (s) => mendQuiet(into(s, HURT.quiet.level), null),
+  'member.rifle': (s) => memberRifle(into(s, SAVE_SOUND.rifle.level), null),
+  'member.boot': (s) => memberBoot(into(s, SAVE_SOUND.boot.level), null),
+  'animal.turn': animalTurn,
+  'step.bump': (s) => bump(into(s, BUMP.level), null),
+  'animal.fall': (s, kind) => animalFall(into(s, STUN_SOUND.fall.level), kind),
+  'animal.rise': (s, kind) => animalRise(into(s, STUN_SOUND.rise.level), kind),
   // Round five: the builder's acts (dayVoices.ts); a pen is its fence going up, then its animal's voice from inside.
   ...DAY_VOICE,
   'build.pen': (s, kind) => {

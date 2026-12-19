@@ -1,6 +1,6 @@
 # Words and pictures nothing explains
 
-Addendum 16 (5), R144 (3). The table is `src/core/data/words.ts`: 35 first-half rows (15 words, 20 pictures) and 8 night rows. The check is `tools/words.test.ts`. Nine scripted walks (3 players, seeds 1 to 3) play the six rounds, the Ice Age, the night as the test door ends it, the morning, the bell and the open park. The eye (`src/core/view/shown.ts`) reads each frame. Today 21 first-half rows fail: 8 words, 13 pictures. 10 pass. 4 never appear in a walk.
+Addendum 16 (5), R144 (3). The table is `src/core/data/words.ts`: 35 first-half rows (15 words, 20 pictures) and 8 night rows. The check is `tools/words.test.ts`. Nine scripted walks (3 players, seeds 1 to 3) play the six rounds, the Ice Age, the night as the test door ends it, the morning, the bell and the open park. The eye (`src/core/view/shown.ts`) reads each frame. The test door's three parks add one frame each, read for their words only. Today 21 first-half rows fail: 8 words, 13 pictures. 10 pass. 4 never appear in a walk. 238 other words are judged plain.
 
 **How I judged.** A word is coined when a stranger could not say what it means here. A picture counts when it stands for a rule. Left out: *keeper yard* (plain, and its line says what it does), *front* (a pen's front, used plainly; the Turn picture shows it), *Stun / Lethal* (plain; the siren's card is counted instead). Every other word on screen is judged plain in `WORDS_JUDGED`, so a new word fails until someone judges it.
 
@@ -26,6 +26,16 @@ Addendum 16 (5), R144 (3). The table is `src/core/data/words.ts`: 35 first-half 
 
 The works, a certified armoury, the Act, Mammoth ground, the bowl, a station's reach, the control room's ring, the section stamps, the stake and the wreath. Each one's advisor line or letter comes at the moment it first matters. Not shown in any walk: *tame* (not built), *Kept* (the screen says "fed"), the closed eye (no walk leaves a pen unseen) and the round names (first screen only: see holes).
 
+## Round seventeen's words (judged 2026-12-19)
+
+All plain. None needs a row.
+
+- **LEAVES NO ROOM**: the red ticket on an Ice Age part that would wall in the next one (R142). The words are plain, but it never says room for what. *Better:* "NO ROOM FOR THE NEXT".
+- **"No room for more: N mammoths come."**: the strip once the project closes short. Plain, but "come" where every other line says "land".
+- **The open park's first line** ("The park is yours. Mark out N more parts of the mammoths' ground and they land.") and **its run button** ("Run the day 10 of 14", counting to LANDS DAY, with "N parts of their ground to mark" under it): plain. The Ice Age's sentence introduces "their ground" first. No walk shows the first line or the parts left: see holes.
+- **The mammoths' gate sign**: "Mammoths" with a pen's stars, sockets and pennant, rows already introduced by the IPO.
+- **THE RAPTOR SAFARI, THE HUNTING GROUND** (core's open grounds, test parks only): plain names. The bare number on each board is the animals on the ground. A stranger could read it as a score. If grounds reach a player's park, say "12 raptors".
+
 ## The night's rows (no first-half screen shows them; checked)
 
 - Introduced: *the relay* (the E keycap on its lever, held), *the flare* (the F keycap) and *the map* (the M keycap).
@@ -34,9 +44,16 @@ The works, a certified armoury, the Act, Mammoth ground, the bowl, a station's r
 
 ## Holes: text the check cannot see
 
-- The advisor's choice among lines lives in `fbScreen.ts` draw, which needs the DOM. The eye copies its order. `fbScreen`'s own words ("BY DAY", "of") are copied the same way.
+- The advisor's choice among lines lives in `fbScreen.ts` draw, which needs the DOM. The eye copies its order. `fbScreen`'s own words ("BY DAY", "of") are copied the same way, and so are the verdict stamp's under-line (`under` in drawLetter) and the open park's first line (`openFirst`). A copy drifts when the screen changes its condition: round seventeen's near miss did (MET_LATE came to take `beat.nearMiss`). Typecheck caught that drift, and a check now fails on any NaN or undefined shown.
 - The first screen of a saved run (`main.ts`: "Series A, day 3 … After the bell.").
 - Words painted in the art: the gate's CALDERA, LAB, SECURITY, STAFF ONLY, the banner's "3/3".
 - Hover-only titles and aria labels. The eye reads tile and seal titles only.
 - The plan's pictures come from the core's values, not from `fbScene`'s entities (they need Vite).
-- Strings no walk reaches: "none count until the park meets the Act", the closed eye's lines, "is seen ★", "Mark out N more parts", the mammoths' card, a certified station's card, and refusals no scripted click meets (TOO CLOSE, NOT YET, JOIN A STAKE, 8 LETTERS MAX). The check also reads only the tickets at the click's own turn.
+- Strings no walk reaches: "none count until the park meets the Act", the closed eye's lines, "is seen ★", the open park's "Mark out N more parts" and "N parts of their ground to mark" (every scripted player stakes or closes the ground before the bell), the mammoths' card, a certified station's card, and refusals no scripted click meets (TOO CLOSE, NOT YET, JOIN A STAKE, 8 LETTERS MAX). The check also reads only the tickets at the click's own turn.
+- The test door's parks are read in one frame each, the builder's opening one, so a ground's broken board and its hammer are not read.
+
+## For a lane that adds text
+
+1. Put the words in a word table (`fbWords.ts`, `advisor.ts`). Have the eye (`src/core/view/shown.ts`) say them where the screen draws them. The check sees only what the eye says.
+2. Run `npx vitest run tools/words.test.ts`. Each failure says in one line what to do and in which file. A plain word goes in `WORDS_JUDGED`. A coined one gets a row in `COINED`, with the id of the line that introduces it.
+3. In the same commit, update this list and its counts. When a row's failure is mended, take it out of `KNOWN_UNEXPLAINED`.
