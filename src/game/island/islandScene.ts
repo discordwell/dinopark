@@ -9,9 +9,9 @@
  * mended, never drawn whole for a small change. It is drawn into a target of the canvas's size and put on the canvas
  * only when it holds something new. A change (a pen, a crate, a resort) redraws only the screen's rectangle round what
  * changed, so it shows in the frame of the click. Each zone is its own patch of pieces with its own shadows, rebuilt
- * only when the zone changes, so the redraw passes over the zones it does not touch. A new view (a zoom) is drawn in
- * strips over several frames while the old picture is scaled into place on the canvas (an orthographic view's zoom
- * is a scale and a shift of the picture), and swapped when whole.
+ * only when the zone changes, so the redraw passes over the zones it does not touch. A new view (a zoom) is answered by
+ * the old picture scaled into place on the canvas as the view glides (an orthographic view's zoom is a scale and a
+ * shift of the picture), then drawn in strips over the next frames and swapped in when whole.
  */
 import {
   Box3, Color, Group, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, SRGBColorSpace, Scene,
@@ -240,12 +240,8 @@ export function createIslandScene(stage: Stage): IslandScene {
   // Three draws a target flagged as standing in for the screen exactly as it draws the canvas (sRGB out, the same tone),
   // and keeps its bytes as written; art's day ink writes its colours as the canvas shows them, so both agree.
   const size = new Vector2()
-  const target = new WebGLRenderTarget(1, 1, { samples: location.search.includes('nosamples') ? 0 : 4, depthBuffer: true, stencilBuffer: true })
+  const target = new WebGLRenderTarget(1, 1, { samples: 4, depthBuffer: true, stencilBuffer: true })
   target.texture.colorSpace = SRGBColorSpace
-  if (location.search.includes('noresolve')) {
-    target.resolveDepthBuffer = false
-    target.resolveStencilBuffer = false
-  }
   target.texture.minFilter = target.texture.magFilter = NearestFilter
   ;(target as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true
   const copy = new ShaderMaterial({
@@ -437,7 +433,6 @@ export function createIslandScene(stage: Stage): IslandScene {
   const warmScene = new Scene()
   const warm = (id: string, placed: readonly Placed[]): boolean => {
     putPatch(id, placed)
-    if (location.search.includes('nowarm')) return true
     const p = patches.get(id)!
     const cam = createIsoCamera()
     cam.far = 20000
@@ -460,7 +455,6 @@ export function createIslandScene(stage: Stage): IslandScene {
   const syncCrates = (look: IslandLook, far: boolean): void => {
     const key = `${far}:${look.crates.map((c) => c.crate).join(',')}`
     if (key === crateKey) return
-    if (location.search.includes('nocrates') && crateKey !== '') { crateKey = key; return }
     crateKey = key
     for (const a of crateAssets.splice(0)) {
       mend(boxOfAsset(a))
@@ -491,7 +485,7 @@ export function createIslandScene(stage: Stage): IslandScene {
         const k = `${z.zone}:${i}`
         if (knownPens.has(k)) return
         knownPens.add(k)
-        if (!seenPens || location.search.includes('noopening')) return
+        if (!seenPens) return
         const at = penPlace(z, z.zone === look.landing, i)
         const a = islandPiece('crate', { name: p.name })
         a.setPose('open', 0)
@@ -543,7 +537,6 @@ export function createIslandScene(stage: Stage): IslandScene {
   }
   /** The canvas's last picture moved and scaled to where the camera now stands (an orthographic zoom is just that). */
   const follow = (): void => {
-    if ((window as unknown as { __noFollow?: boolean }).__noFollow) return
     if (!shown || sameView(shown, view)) {
       if (canvas.style.transform) canvas.style.transform = ''
       return
@@ -584,16 +577,9 @@ export function createIslandScene(stage: Stage): IslandScene {
       }
       const far = drawn.half > ISLAND_LOOK.farHalf
       const before = queue.length
-      const P = ((window as unknown as { __prof?: Record<string, number> }).__prof ??= {})
-      let tp = performance.now()
-      const lap = (k: string): void => { const n = performance.now(); P[k] = Math.max(P[k] ?? 0, n - tp); P[k + 'Sum'] = (P[k + 'Sum'] ?? 0) + n - tp; tp = n }
-      const nb = patches.size
       syncPatches(look)
-      lap('sync')
-      P.built = (P.built ?? 0) + patches.size - nb
       syncCrates(look, far)
       syncOpening(look, seconds)
-      lap('crates')
       // Art's sea moves with the clock: drawn again whole this often while nothing else is to do (0: never).
       still += seconds
       const sea = ISLAND_LOOK.seaRedrawSeconds
@@ -603,28 +589,23 @@ export function createIslandScene(stage: Stage): IslandScene {
         queue = strips()
       }
       quiet = queue.length === before && queue.length === 0 ? quiet + 1 : 0
-      if (queue.length > 0) {
+      // While the view glides, the old picture is scaled along and nothing is drawn: the glide is the answer, and drawing
+      // under it holds back the page's frames.
+      const gliding = !sameView(view, settled)
+      if (queue.length > 0 && !gliding) {
         // As much as one strip's area at a time: a whole new picture spreads over several frames.
         const budget = area(screen()) / (far ? R.stripsFar : R.stripsClose) + 1
         let r = queue.shift()!
         while (queue.length > 0 && area(union(r, queue[0]!)) <= budget) r = union(r, queue.shift()!)
         draw(r)
-        lap('draw')
-        const tw = performance.now()
-        if (timed) waitOut()
-        lap('drawWait')
-        ;((P as unknown as { log?: string[] }).log ??= []).push(`${Math.round(area(r) / 1000)}k:${Math.round(performance.now() - tw)}:${[...patches.values()].filter((p) => patchesShown.has(p.id) && meets(rectOf(p.box), r)).length}`)
-        P.draws = (P.draws ?? 0) + 1
-      } else if (quiet > R.quietFrames && !location.search.includes('noahead') && ahead(look)) { quiet = 0; lap('ahead'); P.aheads = (P.aheads ?? 0) + 1 }
+      } else if (quiet > R.quietFrames && !gliding && ahead(look)) quiet = 0
       let showed = false
       if (queue.length === 0 && fresh && sameView(drawn, view)) {
         show()
         showed = true
       }
       follow()
-      lap('show')
       if (showed && timed) waitOut()
-      lap('wait')
       return showed
     },
     outView(aspect) {
