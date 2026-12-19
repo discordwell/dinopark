@@ -469,10 +469,13 @@ export interface FirstPersonView {
   readonly mends?: readonly Vec3[]
 }
 
-/** Look round twenty-four (R157 (1)): one job's light (FirstPersonView.jobLights). */
+/**
+ * Look round twenty-four (R157 (1)): one job's light (FirstPersonView.jobLights). Look round twenty-seven: `way` is the
+ * way out's own light, over the shelter's open door where its stair starts (WAY_LIGHT), once the door is open.
+ */
 export interface JobLight {
   readonly at: { readonly x: number; readonly z: number }
-  readonly state: 'next' | 'todo' | 'done' | 'off'
+  readonly state: 'next' | 'todo' | 'done' | 'off' | 'way'
 }
 
 /**

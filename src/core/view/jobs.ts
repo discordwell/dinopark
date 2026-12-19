@@ -9,7 +9,7 @@ import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { JobLight, JobsView, PlaceShape, Vec3 } from '../../contract/view.ts'
-import { JOB_PLACE, LEVER, SHELTER_SOCKETS } from '../data/look.ts'
+import { JOB_PLACE, LEVER, SHELTER_SOCKETS, WAY_LIGHT } from '../data/look.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { cellX, cellY } from '../ids.ts'
 import { doorOpen, doorRelaysOf, packsInEarshot, socketsOf, stationState } from '../breach/power.ts'
@@ -104,10 +104,24 @@ export function jobLightsOf(act: BreachAct): readonly JobLight[] {
   const from = last === undefined ? 0 : order.indexOf(last) + 1
   const inOrder = order.map((_, i) => order[(from + i) % order.length]!).find((id) => b.relaysOn[id] !== true)
   const next = open ? undefined : lead?.kind === 'job' && lead.job !== undefined ? lead.job : inOrder
-  return order.flatMap((id) => {
+  const lights = order.flatMap((id): JobLight[] => {
     const r = level.relays.find((x) => x.id === id)
     if (!r) return []
     const state: JobLight['state'] = b.relaysOn[id] === true ? 'done' : open ? 'off' : id === next ? 'next' : 'todo'
     return [{ at: { x: r.box.x, z: r.box.z }, state }]
   })
+  return open ? [...lights, { at: wayLightAt(level), state: 'way' }] : lights
+}
+
+/**
+ * Look round twenty-seven (WAY_LIGHT): where the way out's light stands, WAY_LIGHT.out metres in front of the middle of the
+ * shelter's wall that its open side (the step its walls leave open) faces: over the door, where the stair starts.
+ */
+export function wayLightAt(level: BreachLevel): { x: number; z: number } {
+  const m = level.cellWorldMetres
+  const sp = { x: (cellX(level.strongpoint) + 0.5) * m, z: (cellY(level.strongpoint) + 0.5) * m }
+  const step = { x: (cellX(level.strongpointStep) + 0.5) * m, z: (cellY(level.strongpointStep) + 0.5) * m }
+  const out = { x: Math.sign(step.x - sp.x), z: Math.sign(step.z - sp.z) }
+  const reach = (assetSpec('building.strongpoint').size[0] as number) / 2 + WAY_LIGHT.out
+  return { x: sp.x + out.x * reach, z: sp.z + out.z * reach }
 }

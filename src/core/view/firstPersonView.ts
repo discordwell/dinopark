@@ -16,7 +16,7 @@ import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { WAY_LAMPS, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WITNESS, GROUND_BREAK } from '../data/look.ts'
+import { WAY_LAMPS, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -345,7 +345,7 @@ function litAheadOf(level: BreachLevel, eye: Vec3, lamps: readonly LampView[], j
   const nav = levelNav(level)
   const top = assetSpec('prop.lamp').size[1]
   const ways = lamps.filter((l) => l.way === true && l.on && Math.hypot(l.at.x - eye.x, l.at.z - eye.z) <= NIGHT_PRINT.far).map((l) => v3(l.at.x, top, l.at.z))
-  const next = jobs.filter((j) => j.state === 'next').map((j) => v3(j.at.x, JOB_LIGHT.height, j.at.z))
+  const next = jobs.filter((j) => j.state === 'next' || j.state === 'way').map((j) => v3(j.at.x, j.state === 'way' ? WAY_LIGHT.height : JOB_LIGHT.height, j.at.z))
   return [...ways, ...next].filter((p) => clearLine(nav, eye, p))
 }
 
@@ -1372,6 +1372,41 @@ function stationLook(lit: boolean, rounds: number, atDoor: boolean): Partial<Ent
   return lit ? { clip: 'staffed', variant: STATION_ROOM.brass + Math.min(STATION_ROOM.brassMost, Math.max(0, rounds)) } : { clip: 'empty', variant: atDoor ? STATION_ROOM.open : 0 }
 }
 
+/**
+ * Look round twenty-seven (BOARDING): the eye while you board the helicopter, `(tick - boarding) / HELI_BOARD.seconds` of
+ * the way: to the stair's foot, up its flight, then on the deck walking to the helicopter's cabin door. In the shelter's
+ * metres turned as the shelter is drawn (+Z out of its door), at the eye's height over what it stands on.
+ */
+export function boardingEye(level: BreachLevel, b: BreachState): { at: Vec3; yaw: number; pitch: number } {
+  const B = BOARDING
+  const m = level.cellWorldMetres
+  const sp = centreOf(level.strongpoint, m)
+  const door = centreOf(doorwayOf(level, 'strongpoint', level.strongpoint), m)
+  const facing = door.x === sp.x && door.z === sp.z ? 0 : facingToward({ x: door.x - sp.x, z: door.z - sp.z })
+  const [c, n] = [Math.cos(facing), Math.sin(facing)]
+  // As three turns an object by `facing` about Y; into the shelter (its -Z) is the rules' yaw `facing`.
+  const world = (x: number, y: number, z: number): Vec3 => v3(sp.x + x * c + z * n, y, sp.z - x * n + z * c)
+  const k = Math.max(0, Math.min(1, ((b.tick - (b.boarding ?? b.tick)) / TICK_HZ) / HELI_BOARD.seconds))
+  const ease = (t: number): number => t * t * (3 - 2 * t)
+  const [walk, climb] = B.shares
+  const eye = PLAYER.eyeHeight
+  const foot = world(B.foot[0], B.rise[0] + eye, B.foot[1])
+  if (k < walk) {
+    const t = ease(k / walk)
+    const from = b.player.at
+    return { at: v3(from.x + (foot.x - from.x) * t, PLAYER.eyeHeight + (foot.y - PLAYER.eyeHeight) * t, from.z + (foot.z - from.z) * t), yaw: b.player.yaw + Math.atan2(Math.sin(facing - b.player.yaw), Math.cos(facing - b.player.yaw)) * t, pitch: b.player.pitch + (B.pitch - b.player.pitch) * t }
+  }
+  if (k < climb) {
+    const t = (k - walk) / (climb - walk)
+    const top = world(B.top[0], B.rise[1] + eye, B.top[1])
+    return { at: v3(foot.x + (top.x - foot.x) * t, foot.y + (top.y - foot.y) * t, foot.z + (top.z - foot.z) * t), yaw: facing, pitch: B.pitch }
+  }
+  const t = ease((k - climb) / (1 - climb))
+  const at = (z: number): Vec3 => world(B.deck[0], LOOK.strongpointDeck + eye, z)
+  const [from, to] = [at(B.deck[1]), at(HELI_FLIGHT.pad[1] + B.door)]
+  return { at: v3(from.x + (to.x - from.x) * t, from.y, from.z + (to.z - from.z) * t), yaw: facing, pitch: 0 }
+}
+
 /** Camera at the player's eye, actors with clips, members, relays and lamps, the HUD and roll call. */
 function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   const { breach: b, level, park } = act
@@ -1623,7 +1658,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const hurt = hurtOf(b)
   return {
     ...(b.boarding === undefined ? {} : { boarding: { seconds: (b.tick - b.boarding) / TICK_HZ, of: HELI_BOARD.seconds } }),
-    camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch, fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null },
+    camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch, fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)) },
     // Round nineteen (05 rule 3, art/stun): hurt, the hands and the rifle wear the kit's blood (HURT_HELD.variant).
     entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: HURT_HELD.variant } : e)) : entities,
     lamps,

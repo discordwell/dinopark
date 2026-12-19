@@ -640,6 +640,26 @@ export const HELD_LIGHT = { lamps: 4 } as const
 export const JOB_LIGHT = { height: 12, pixels: 12, hz: 1, next: [0.5, 1], todo: 0.38, done: 0, farFormMetres: 1.5 } as const
 
 /**
+ * Look round twenty-seven, step 1 (stranger W: "Six and a half minutes circling the way out while the heli pointer swung
+ * round me, until I saw a staircase"): once the shelter's door is open the way out stands under a light of its own, as a
+ * job did: the helicopter (marks.ts WAY_OUT, the corner's and the arrow's picture) `height` metres over the doorway,
+ * `out` metres in front of its wall, pulsing as the next job's light, with its mast dotted down to the stair's foot. At
+ * 14 m it stands clear of the roof's 8.7 m parapet from 40 m behind the shelter (tools/look/way-out.ts measures where).
+ */
+export const WAY_LIGHT = { height: 14, out: 1 } as const
+
+/**
+ * Look round twenty-seven, step 1 (round nineteen's FirstPersonView.boarding, HELI_BOARD's four seconds; stranger W: "the
+ * screen cut straight to a card ... I never saw the helicopter, the roof"): while you board, the eye leaves your hands. In
+ * the shelter's metres (building.strongpoint.ts, +Z out of its door): it walks from where you stood to the stair's foot
+ * (`foot`, x z) over the first `shares[0]` of the climb, up the flight to its landing (`top`; the treads rise from `rise[0]`
+ * to `rise[1]` metres) to `shares[1]`, pitched `pitch` up the flight, and then stands on the deck at its front (`deck`)
+ * and walks to `door` metres short of the helicopter's open cabin door (its -X side, which the pad turns to the front),
+ * level, the rotor turning. Then the card.
+ */
+export const BOARDING = { foot: [0, 7.6], top: [0, 2.4], rise: [0.26, 4.45], shares: [0.15, 0.6], pitch: 0.35, deck: [1.55, 8.6], door: 3.2 } as const
+
+/**
  * Look round twenty-six, step 2 (stranger U: "A relay 30 m off and one 3 m off look the same", "I held E at ones I could
  * not reach"; three green crosses "that never came closer"): under each job's light and each first-aid sign its mast,
  * dotted (a pixel every `every` rows) straight down to its foot on the ground, a dash `foot` pixels wide, in its rim's

@@ -15,7 +15,7 @@ import type { EntityView, JobLight, Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
 import { rifleRound } from '../../assets/looks/brochure/brass.ts'
-import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, JOB_LIGHT, JOB_STEM, LEAD_CLEAR, MEND_SIGN, LEAD_GROWS, LEAD_HANDOVER, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, WAY_OUT_SIGN } from '../../core/data/look.ts'
+import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, JOB_LIGHT, WAY_LIGHT, JOB_STEM, LEAD_CLEAR, MEND_SIGN, LEAD_GROWS, LEAD_HANDOVER, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, WAY_OUT_SIGN } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -251,8 +251,10 @@ export function createMarks(print: NightPrint): Marks {
       for (const light of jobLights) {
         const value = jobLightValue(light.state, seconds)
         if (value <= 0) continue
-        const at = { x: light.at.x, y: JOB_LIGHT.height, z: light.at.z }
-        const under = picture(at, value, light.state === 'done' ? JOB_LAMP.done : JOB_LAMP.todo)
+        // Look round twenty-seven (WAY_LIGHT): the way out's light is the helicopter, higher, over the shelter's door.
+        const way = light.state === 'way'
+        const at = { x: light.at.x, y: way ? WAY_LIGHT.height : JOB_LIGHT.height, z: light.at.z }
+        const under = picture(at, value, way ? WAY_OUT : light.state === 'done' ? JOB_LAMP.done : JOB_LAMP.todo)
         if (under === null) continue
         count(`job:${light.state}`)
         if (stem(at, under, value, light.state === 'done' ? STEM_INK.done : STEM_INK.todo)) count('stem')
@@ -534,7 +536,10 @@ export const WAY_OUT: Picture = (() => {
   return { pixels, width, height }
 })()
 
-/** Look round twenty-four (R157 (1)): a job light's brightness by its state at `seconds`: the next pulses, a job left once the door is open is dark. */
+/**
+ * Look round twenty-four (R157 (1)): a job light's brightness by its state at `seconds`: the next pulses, a job left once the
+ * door is open is dark. Look round twenty-seven: the way out's light pulses as the next job's did.
+ */
 export function jobLightValue(state: JobLight['state'], seconds: number): number {
   const J = JOB_LIGHT
   if (state === 'off') return 0
