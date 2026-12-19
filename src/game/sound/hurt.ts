@@ -3,7 +3,7 @@
  * you are hurt, for as long as you are (the scene's `hurt`). It is the one sound that says the next hit kills, so it
  * never stops while the state lasts; it sits low and dark under the night and steps aside for the night's other sounds
  * (`aside`, NIGHT_ORDER), and it eases toward the quiet mend. When the state ends it stops; the mend (or a man's scene) says the rest.
- * Sound eleven: and your heart under it, racing from the blow and slowing toward the mend (heartPaceOf).
+ * Sound eleven: and your heart under it; sound fifteen: on the blood's held pulse (HURT.heart.bpm), softening toward the mend.
  */
 import { HURT } from '../../core/data/sound.ts'
 import { YOU_HURT } from '../../core/data/breach.ts'
@@ -22,16 +22,6 @@ export interface Hurting {
 
 /** How far into the quiet stretch's last `HURT.ease.seconds` you are, 0 to 1. */
 export const easeOf = (seconds: number): number => Math.max(0, Math.min(1, (seconds - (YOU_HURT.mendQuietSeconds - HURT.ease.seconds)) / HURT.ease.seconds))
-
-/**
- * Sound eleven: your heart's pace `seconds` after the blow, beats a minute (HURT.heart.bpm): racing at the blow, settled
- * after `settleSeconds`, and slowing toward the mend's pace over the quiet stretch's ease.
- */
-export function heartPaceOf(seconds: number): number {
-  const B = HURT.heart.bpm
-  const settled = Math.min(1, Math.max(0, seconds) / HURT.heart.settleSeconds)
-  return B.blow + (B.steady - B.blow) * settled + (B.mended - B.steady) * easeOf(seconds)
-}
 
 export function createHurt(ctx: BaseAudioContext, into: AudioNode, rng: () => number): Hurting {
   let on: { fade: GainNode; aside: GainNode; next: number; inward: boolean; beat: number; heart: GainNode } | null = null
@@ -76,9 +66,8 @@ export function createHurt(ctx: BaseAudioContext, into: AudioNode, rng: () => nu
       const ease = easeOf(seconds)
       on.beat = Math.max(on.beat, now)
       while (on.beat < until) {
-        const pace = heartPaceOf(seconds + (on.beat - now))
         heartbeat({ ctx, out: on.heart, t: on.beat, rng }, H.beat * (1 - (1 - HURT.ease.softer) * easeOf(seconds + (on.beat - now))))
-        on.beat += 60 / pace
+        on.beat += 60 / H.bpm
       }
       on.next = Math.max(on.next, now)
       while (on.next < until) {

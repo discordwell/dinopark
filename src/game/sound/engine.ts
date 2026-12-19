@@ -532,7 +532,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
               .filter((a) => a.coming !== undefined || (a.key !== undefined && growling.has(a.key)))
               .map((a) => {
                 const g = a.key === undefined ? undefined : growling.get(a.key)
-                return g ? { ...a, coming: Math.max(a.coming ?? 0, Math.min(1, (now - g.from) / Math.max(g.lead, 0.1))) } : a
+                return g ? { ...a, coming: Math.max(a.coming ?? 0, GROWL.startShare + (1 - GROWL.startShare) * Math.min(1, (now - g.from) / Math.max(g.lead, 0.1))) } : a
               })
             started.push(...coming.update(now3, listener, now, new Set(growling.keys()), ears))
             // Sound thirteen: an animal coming in your frame holds the air while it comes (NIGHT_ORDER), renewed each look.
@@ -586,6 +586,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             if (near !== ducked) {
               ducked = near
               buses.night.gain.setTargetAtTime(MIX.buses.night * (near ? 10 ** (PROWL.duckDb / 20) : 1), now, (near ? PROWL.duckSeconds : PROWL.backSeconds) / 3)
+              started.push({ key: near ? 'bed.duck' : 'bed.duck:stop', gain: near ? 10 ** (PROWL.duckDb / 20) : 1, pan: 0 })
             }
           }
           // Sound eight, R152: the way out over the shelter once the door is open.

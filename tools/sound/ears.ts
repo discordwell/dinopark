@@ -179,6 +179,7 @@ export function spansOf(heard: readonly Ear[]): { readonly spans: Span[]; readon
       }
       continue
     }
+    if (e.key.startsWith('bed.')) continue
     const level = levelOf(e.key)
     if (!level) {
       unread.add(e.key)
@@ -197,6 +198,18 @@ export function spansOf(heard: readonly Ear[]): { readonly spans: Span[]; readon
 /** The spans sounding at `t`. */
 const at = (spans: readonly Span[], t: number): Span[] => spans.filter((s) => s.from <= t && t < s.to)
 
+/** The bed at `t`: the night's, stepped down while the engine says so (`bed.duck`, PROWL.duckDb). */
+function bedAt(heard: readonly Ear[]): (t: number) => number {
+  const turns = heard.filter((e) => e.key === 'bed.duck' || e.key === 'bed.duck:stop')
+  return (t) => {
+    const last = turns.findLast((e) => e.t <= t)
+    return last?.key === 'bed.duck' ? BED_DB + 20 * Math.log10(last.gain) : BED_DB
+  }
+}
+
+/** Your own (your rifle, your feet, your breath, your hands): known to you without listening, so not what drowns a warning. */
+const yours = (s: Span): boolean => !s.ear.placed
+
 // ---------------------------------------------------------------- the three answers
 
 const STEP = 0.05
@@ -210,6 +223,8 @@ export interface Answers {
   /** Per bite with a growl: the share of its lead in which a sound of the striker's own sounded, and in which it was the loudest by EARS.aboveDb. */
   readonly sounded: number[]
   readonly above: number[]
+  /** The same, against the world alone: everything heard but your own sounds (your rifle, feet, breath, hands). */
+  readonly aboveWorld: number[]
   /** Per bite with no growl: the share of the second before it in which the striker's own sound was the loudest by EARS.aboveDb. */
   readonly bare: number[]
   readonly sides: Side[]
@@ -225,23 +240,31 @@ export interface Answers {
 
 export function answer(n: Night): Answers {
   const { spans, unread } = spansOf(n.heard)
+  const bed = bedAt(n.heard)
   const leads: number[] = []
   const sounded: number[] = []
   const above: number[] = []
+  const aboveWorld: number[] = []
   let growled = 0
   const bare: number[] = []
-  /** For the window [from, to): the share of it a sound of `who`'s own sounded, and the share it was the loudest by EARS.aboveDb. */
-  const window = (who: string, from: number, to: number): [number, number] => {
-    let [own, top, steps] = [0, 0, 0]
+  /**
+   * For the window [from, to): the share of it a sound of `who`'s own sounded, the share it was the loudest by EARS.aboveDb,
+   * and the share it was the loudest of the world (all but your own sounds) by as much.
+   */
+  const window = (who: string, from: number, to: number): [number, number, number] => {
+    let [own, top, world, steps] = [0, 0, 0, 0]
     for (let t = from + 1e-6; t < to; t += STEP) {
       steps++
       const now = at(spans, t)
       const mine = now.filter((s) => s.ear.who === who).reduce((m, s) => Math.max(m, s.db), -Infinity)
-      const rest = now.filter((s) => s.ear.who !== who).reduce((m, s) => Math.max(m, s.db), BED_DB)
+      const others = now.filter((s) => s.ear.who !== who)
+      const rest = others.reduce((m, s) => Math.max(m, s.db), bed(t))
+      const restWorld = others.filter((s) => !yours(s)).reduce((m, s) => Math.max(m, s.db), bed(t))
       if (mine > -Infinity) own++
       if (mine >= rest + EARS.aboveDb) top++
+      if (mine >= restWorld + EARS.aboveDb) world++
     }
-    return steps ? [own / steps, top / steps] : [0, 0]
+    return steps ? [own / steps, top / steps, world / steps] : [0, 0, 0]
   }
   for (const b of n.bites) {
     const g = n.growls.filter((x) => x.by === b.by && x.t <= b.t && x.t > b.t - LOOK_BACK).at(-1)
@@ -252,9 +275,10 @@ export function answer(n: Night): Answers {
     }
     growled++
     leads.push(b.t - g.t)
-    const [own, top] = window(b.by, g.t, b.t)
+    const [own, top, world] = window(b.by, g.t, b.t)
     sounded.push(own)
     above.push(top)
+    aboveWorld.push(world)
   }
   // Each growl's side, by the sound the engine started for it (the striker's own, within a tick of the rules' event).
   const sides: Side[] = []
@@ -273,7 +297,7 @@ export function answer(n: Night): Answers {
   for (const p of n.prowl) byWho.set(p.who, [...(byWho.get(p.who) ?? []), p.t])
   let [prowlTicks, silentTicks, longestSilent] = [0, 0, 0]
   for (const [who, ts] of byWho) {
-    const mine = spans.filter((s) => s.ear.who === who && s.db > BED_DB)
+    const mine = spans.filter((s) => s.ear.who === who && s.db > bed(s.from))
     let run = 0
     let prev = -Infinity
     for (const t of ts) {
@@ -290,7 +314,7 @@ export function answer(n: Night): Answers {
   }
   const ownerless = new Map<string, number>()
   for (const e of n.heard) if ((e.key.startsWith('animal.') || e.key.startsWith('pack.')) && e.placed && !e.animal && !e.key.endsWith(':stop')) ownerless.set(e.key, (ownerless.get(e.key) ?? 0) + 1)
-  return { bites: n.bites.length, growled, leads, sounded, above, bare, sides, pans, behindDull, prowlSeconds: prowlTicks / TICK_HZ, silentSeconds: silentTicks / TICK_HZ, longestSilent, ownerless, unread, minutes: n.seconds / 60 }
+  return { bites: n.bites.length, growled, leads, sounded, above, aboveWorld, bare, sides, pans, behindDull, prowlSeconds: prowlTicks / TICK_HZ, silentSeconds: silentTicks / TICK_HZ, longestSilent, ownerless, unread, minutes: n.seconds / 60 }
 }
 
 // ---------------------------------------------------------------- the list a player hears, second by second
@@ -374,6 +398,8 @@ function summarize(all: readonly Answers[]): void {
   console.log(`growl: ${sum((a) => a.bites)} bites, ${sum((a) => a.growled)} with their striker's growl in the ${LOOK_BACK} s before; lead median ${f(median(leads))} s (least ${f(Math.min(...leads))}, most ${f(Math.max(...leads))})`)
   console.log(`       a sound of the striker's own the whole lead: ${share(sounded, (x) => x > 0.999)}; for half of it or more ${share(sounded, (x) => x >= 0.5)}; share of all lead time ${f(sounded.reduce((a, b) => a + b, 0) / Math.max(1, sounded.length))}`)
   console.log(`       the striker's the loudest thing by ${EARS.aboveDb} dB the whole lead: ${share(above, (x) => x > 0.999)}; half of it or more ${share(above, (x) => x >= 0.5)}; share of all lead time ${f(above.reduce((a, b) => a + b, 0) / Math.max(1, above.length))}`)
+  const aboveWorld = cat((a) => a.aboveWorld ?? [])
+  console.log(`       ... over the world alone (all but your own rifle, feet, breath and hands): the whole lead ${share(aboveWorld, (x) => x > 0.999)}; half of it or more ${share(aboveWorld, (x) => x >= 0.5)}; share of all lead time ${f(aboveWorld.reduce((a, b) => a + b, 0) / Math.max(1, aboveWorld.length))}`)
   const bare = cat((a) => a.bare)
   console.log(`       the ${bare.length} bites with no growl: the striker's own sound the loudest by ${EARS.aboveDb} dB the whole second before ${share(bare, (x) => x > 0.999)}; half of it or more ${share(bare, (x) => x >= 0.5)}; never ${share(bare, (x) => x === 0)}`)
   const count = (s: Side): number => sides.filter((x) => x === s).length

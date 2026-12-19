@@ -669,16 +669,20 @@ export const HURT = {
   station: { level: 0.32, inSeconds: 0.38, outAt: 0.48, outSeconds: 0.62, formants: [420, 900, 1600], q: 2.6, breath: 1.6, humHz: [98, 147, 196], humSeconds: 1.6, hum: 0.22, humLowpassHz: 900, beat: [0.62, 0.7] },
   /** The animal that hurt you calls from where it struck, as it springs back (YOU_HURT.recoilMetres) to come again. */
   callVolume: 0.9,
-  quiet: { level: 0.45, inSeconds: 0.7, outAt: 0.95, outSeconds: 1.9, formants: [380, 820, 1400], q: 2.4, breath: 1.1, fallShare: 0.7, beats: [[1.3, 0.8], [2.35, 0.5]] },
+  // Sound fifteen (R181 (2): "one exhale as it mends"; the blood withdraws over one second, art/blood's bloodMend): a catch
+  // of breath and the one long exhale over that second, the heart's last beat inside it, one beat on (60 / HURT.heart.bpm).
+  quiet: { level: 0.45, inSeconds: 0.18, outAt: 0.16, outSeconds: 1.05, formants: [380, 820, 1400], q: 2.4, breath: 1.1, fallShare: 0.7, beats: [[0.58, 0.6]] },
   /**
    * Sound eleven (the brief: "a heartbeat that has a cause this time"; stranger T heard step.bump as one with none): your
    * heart while you are hurt, under the breath, a lub and a softer dub (`dubAfter` on, `dub` of it), each a thump falling
-   * from `hz` to `toHz` with its body at `bodyHz` so a laptop plays it. It starts with the blow (`startSeconds` after it),
-   * racing at `bpm.blow`, settles over `settleSeconds` to `bpm.steady`, and over the quiet stretch's ease
-   * (HURT.ease) slows toward `bpm.mended` and softens; the quiet mend's out-breath carries its last two beats
-   * (HURT.quiet.beats: [seconds, gain]) at that pace, and then it is gone; a lit station's mend has one (HURT.station.beat).
+   * from `hz` to `toHz` with its body at `bodyHz` so a laptop plays it. Sound fifteen (R181 (2); the coordinator's 22:04Z
+   * line, art/blood 9313c287): it beats with the blood's held pulse, its first lub `startSeconds` after the blow and then
+   * `bpm` steady for as long as you are hurt, so each swell of the blood (bloodPeriod, 120 / 104 s: a swell takes two
+   * beats, its first at 0.35 s) comes on a lub. It raced at 132 from the blow and slowed toward 66 by the mend, which no
+   * held pulse can follow. Over the quiet stretch's ease (HURT.ease) it softens; the quiet mend's exhale carries its last
+   * beat (HURT.quiet.beats: [seconds, gain]), and then it is gone; a lit station's mend has one (HURT.station.beat).
    */
-  heart: { level: 0.3, startSeconds: 0.35, bpm: { blow: 132, steady: 104, mended: 66 }, settleSeconds: 8, dubAfter: 0.14, dub: 0.6, hz: 64, toHz: 40, seconds: 0.17, bodyHz: 165, bodyQ: 1.3, body: 1.8, beat: 0.9, click: 2.5, clickHz: 1100, clickQ: 2.5, clickSeconds: 0.02 },
+  heart: { level: 0.3, startSeconds: 0.35, bpm: 104, dubAfter: 0.14, dub: 0.6, hz: 64, toHz: 40, seconds: 0.17, bodyHz: 165, bodyQ: 1.3, body: 1.8, beat: 0.9, click: 2.5, clickHz: 1100, clickQ: 2.5, clickSeconds: 0.02 },
 } as const
 
 /**
@@ -1595,6 +1599,8 @@ export const EARS = {
  */
 export const GROWL = {
   leadSeconds: 2,
+  /** Its held growl begins this far risen (the coming's begins at COMING_SOUND.startShare), so it is clear from its first moment. */
+  startShare: 0.7,
   holdSeconds: 4,
   reachMetres: 8,
   close: { hz: 2600, q: 1.4, gain: 0.55, inSeconds: 0.12 },
@@ -1612,7 +1618,7 @@ export const GROWL = {
  */
 export const PROWL = {
   level: 0.9,
-  law: { nearMetres: 4, power: 1 },
+  law: { nearMetres: 6, power: 0.8 },
   quietSeconds: 1.6,
   everySeconds: [1.3, 2.4],
   breath: { seconds: 0.55, formants: [520, 1150], q: 3.2, hz: 92, voiced: 0.35, rasp: 31 },

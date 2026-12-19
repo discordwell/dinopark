@@ -281,6 +281,26 @@ export function comingScene(kind: AnimalKind, metres: number): Timeline {
   return { seconds: strikeAt + 1, slices, cues: [] }
 }
 
+/**
+ * Sound fifteen (GROWL): the rules' growl from an animal `metres` off at `x`, `z` (behind is +z), held and rising over its
+ * `lead` to the bite, which ends it. Alone (`solo: 'feeding'`: no bed).
+ */
+export function growlScene(kind: AnimalKind, x: number, z: number, lead: number): Timeline {
+  const t0 = NIGHT_PROOF.startSeconds
+  const animal = beast(x, z, kind, { key: 'actor:0', voice: 0.5, stirred: 'found' })
+  const scene = (animals: HeardAnimal[]): SoundScene => ({ kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals, hunterMetres: Math.hypot(x, z), visitorCenter: null, solo: 'feeding' })
+  const slices: Timeline['slices'][number][] = []
+  for (let t = 0; t < t0 + lead; t += 0.05) slices.push({ t, scene: scene([animal]), listener: EAR })
+  slices.push({ t: t0 + lead, scene: scene([]), listener: EAR })
+  return { seconds: t0 + lead + 1, slices, cues: [{ t: t0, cue: { sound: 'animal.growl', at: { x, y: 0, z }, volume: 1, lead } }] }
+}
+
+/** Sound fifteen (PROWL): an animal awake to you `metres` to your left for `seconds`, heard prowling (its first after PROWL.quietSeconds). */
+export function prowlScene(kind: AnimalKind, metres: number, seconds: number): Timeline {
+  const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [beast(-metres, 0, kind, { key: 'actor:0', voice: 0.5, stirred: 'found' })], hunterMetres: metres, visitorCenter: null, solo: 'feeding' }
+  return { seconds, slices: Array.from({ length: Math.ceil(seconds / 0.1) }, (_, i) => ({ t: i * 0.1, scene, listener: EAR })), cues: [] }
+}
+
 /** Sound seven: your breath while hurt, `seconds` in, alone (the night's bed is its own row). */
 function hurtBreath(from: number, seconds: number): Timeline {
   const t = bed(null, seconds)
@@ -291,6 +311,11 @@ function hurtBreath(from: number, seconds: number): Timeline {
 
 /** Sounds the engine hears from the scene, not a cue: held while the scene holds them; and a pack's warnings, a run of them. */
 const heldRows: readonly NightSound[] = [
+  // Sound fifteen (R177 (1), R182 (2)): the growl every bite comes after, unseen 9 m behind you (2 s), and in biting reach 6 m ahead (1 s).
+  { id: 'animal.growl:velociraptor@9m-behind', sound: 'held', tells: 'It is behind you and will bite in two seconds', event: "the rules' growl (tell, R182 (1)), out of your view", reach: 'from where it stands, to its bite', deserves: 1, metres: -9, make: () => growlScene('velociraptor', 0, 9, 2) },
+  { id: 'animal.growl:velociraptor@6m', sound: 'held', tells: 'It can bite you, and will in a second', event: "the rules' growl, in your view, in biting reach (GROWL.reachMetres)", reach: 'from where it stands, to its bite', deserves: 1, metres: 6, make: () => growlScene('velociraptor', 0, -6, 1) },
+  { id: 'animal.growl:tyrannosaurus@12m-behind', sound: 'held', tells: 'Something huge is behind you and will strike', event: "the rules' growl, the big one out of your view", reach: 'from where it stands, to its bite', deserves: 1, metres: -12, make: () => growlScene('tyrannosaurus', 0, 12, 2) },
+  { id: 'animal.prowl:velociraptor@10m', sound: 'held', tells: 'Something awake to you is prowling there', event: 'the scene: an animal awake to you within EARS.nearMetres (PROWL)', reach: 'within 18 m', deserves: 2, metres: 10, make: () => prowlScene('velociraptor', 10, 8) },
   // Held under the night on purpose (HURT.breath: the blow says it first, at 1); every animal's cue is to be heard over it.
   { id: 'player.hurt:breath', sound: 'held', tells: 'You are hurt, still: the next one kills (your breath, and your heart racing from the blow)', event: 'the scene: hurt (BreachState.hurt)', reach: 'you, until you mend', deserves: 4, metres: 0, make: () => hurtBreath(5, NIGHT_PROOF.hurtSeconds) },
   ...(([['saveSide', 'velociraptor'], ['saveShoulder', 'velociraptor'], ['saveAhead', 'velociraptor'], ['saveSide', 'triceratops']] as const).map(([clip, kind]): NightSound => ({

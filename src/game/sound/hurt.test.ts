@@ -23,7 +23,7 @@ import { corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { playOpening } from '../../testing/opening.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { hearCue } from './engine.ts'
-import { easeOf, heartPaceOf } from './hurt.ts'
+import { easeOf } from './hurt.ts'
 import { sceneOf } from './scene.ts'
 import { stirOf } from './stun.ts'
 
@@ -166,17 +166,17 @@ describe('sound seven: the events, one at a time', () => {
     expect(stirOf(GUARD_SCENE.riseSeconds)).toBe(1)
   })
 
-  it('sound eleven: while hurt the heart races from the blow, settles, and slows toward the mend, which carries its last beats', () => {
-    const B = HURT.heart.bpm
-    expect(heartPaceOf(0)).toBe(B.blow)
-    expect(heartPaceOf(HURT.heart.settleSeconds)).toBe(B.steady)
-    expect(heartPaceOf(YOU_HURT.mendQuietSeconds - HURT.ease.seconds)).toBe(B.steady)
-    expect(heartPaceOf(YOU_HURT.mendQuietSeconds)).toBe(B.mended)
-    for (let t = 0; t < YOU_HURT.mendQuietSeconds; t += 0.5) expect(heartPaceOf(t + 0.5)).toBeLessThanOrEqual(heartPaceOf(t))
-    // The quiet mend's two beats are slower than the eased heart, so the heart is heard settling, then not at all.
-    const [a, b] = HURT.quiet.beats
-    expect(60 / (b![0] - a![0])).toBeLessThan(B.mended)
-    expect(b![1]).toBeLessThan(a![1])
+  it("sound fifteen (R181 (2)): while hurt the heart beats on the blood's held pulse, and the mend's one exhale carries its last beat", () => {
+    // art/blood 9313c287: bloodPeriod = 120 / 104 s, a swell takes two beats, the first at 0.35 s with no beat clock.
+    const bloodPeriod = 120 / 104
+    expect((2 * 60) / HURT.heart.bpm).toBeCloseTo(bloodPeriod, 6)
+    expect(HURT.heart.startSeconds).toBe(0.35)
+    // The exhale fills the blood's one-second withdrawal, and the last beat is one beat on, inside it.
+    const q = HURT.quiet
+    expect(q.outAt + q.outSeconds).toBeGreaterThanOrEqual(1)
+    expect(q.outAt + q.outSeconds).toBeLessThan(1.5)
+    expect(q.beats).toEqual([[60 / HURT.heart.bpm, expect.any(Number)]].map(([t, g]) => [expect.closeTo(t as number, 2), g]))
+    expect(easeOf(YOU_HURT.mendQuietSeconds)).toBe(1)
   })
 })
 
