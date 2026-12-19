@@ -9,6 +9,12 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 
+/**
+ * The island rules' edition: bump it when a rule's code (not a number here) changes what a saved island plays, so a
+ * save made under the old rules is refused (src/core/island/save.ts; the stamp also covers every table here).
+ */
+export const ISLAND_RULES_EDITION = 1
+
 /** The plant-eaters a zone's herd can be, and the meat-eaters its pack can be (07 rule 4: one herd and one pack a zone). */
 export type PreyKind = 'gallimimus' | 'stegosaurus' | 'triceratops' | 'diplodocus'
 export type HunterKind = 'velociraptor' | 'dilophosaurus' | 'tyrannosaurus'
