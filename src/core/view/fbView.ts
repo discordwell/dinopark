@@ -6,15 +6,15 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, ROUNDS, SCENE_SPECIES, SECTIONS, STARS, TOWER, type PartyId, type SectionId, type Tag } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
-import { preview as previewOf, reading, type Preview } from '../frontback/hand.ts'
+import { preview as previewOf, reading, spotOf, type Preview } from '../frontback/hand.ts'
 import { nextPart } from '../frontback/iceAge.ts'
 import { threatOf } from '../frontback/threat.ts'
-import { H, TURNS, W, buildingById, buildingsOf, cellOf, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
-import { advice, type Need } from '../frontback/players.ts'
+import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
+import { advice, type Advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { STAR_ROUND, breachesOf, largePens, sceneCount, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
-import { BOWL_MOVE, BUTTON, LETTER, LOST_LINE, NEED_LINE, PART_NAME, TOWER_SEES, TOWER_SHORT, animalName, ticketOf } from './fbWords.ts'
+import { BOWL_MOVE, BUTTON, LETTER, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, TOWER_SEES, TOWER_SHORT, WEAPONS_TICKET, animalName, ticketOf } from './fbWords.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
@@ -293,7 +293,7 @@ export function handFrame(park: FbPark, ui: FbUi): HandFrame | null {
 
 export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
   const bar = topBar(park)
-  const a = advice(park)
+  const a = investorsAdvice(park, advice(park))
   const signs = gateSigns(park)
   const nameOf = (pen: number) => signs.find((s) => s.pen === pen)?.name ?? ''
   const round = ROUNDS[Math.min(park.round, ROUNDS.length - 1)]!
@@ -428,11 +428,15 @@ export { partId }
 export interface HandGain {
   readonly guests: number
   readonly shuts: SectionId | null
+  /** The red ticket the hand shows for `shuts` (SHUT_TICKET; s.11's counts the weapons), or null. */
+  readonly ticket: string | null
 }
 
 export function shownGain(park: FbPark, pr: Extract<Preview, { ok: true }>): HandGain {
   const before = reading(park).breaches
-  return { guests: Math.round(pr.guestsDelta), shuts: pr.reading.breaches.find((s) => !before.includes(s)) ?? null }
+  const shuts = pr.reading.breaches.find((s) => !before.includes(s)) ?? null
+  const ticket = shuts === null ? null : shuts === 's11' ? WEAPONS_TICKET(weaponsHeld(pr.after), weaponsNeeded(pr.after)) : SHUT_TICKET[shuts]
+  return { guests: Math.round(pr.guestsDelta), shuts, ticket }
 }
 
 /**
@@ -509,6 +513,98 @@ export function towerShort(park: FbPark, pen: FbPen): { tag: Tag; have: number }
   if (front < 0) return null
   const best = MARK_ORDER.map((tag) => ({ tag, have: sceneCount(park, front, tag) })).reduce((a, b) => (b.have > a.have ? b : a))
   return best.have >= SCENE_SPECIES ? null : best
+}
+
+/** Round twenty-one: a corner where the held pen, placed, lets a platform become a themed tower, and that tower's mark. */
+export interface TowerSpot {
+  readonly corner: number
+  readonly tag: Tag
+}
+
+const towering = new WeakMap<FbPark, Map<string, readonly TowerSpot[]>>()
+
+/** The species a held pen is: a pen from the palette, or a standing pen lifted to move; null for anything else. */
+const heldSpecies = (park: FbPark, held: Held): SpeciesId | null =>
+  held.kind === 'part' ? (held.part.type === 'pen' ? held.part.species : null) : held.kind === 'moving' ? penById(park, held.id)?.species ?? null : null
+
+/**
+ * Round twenty-one (step 4, "a tower is found, not hunted"): the corners where the held pen, placed as the hand would
+ * place it, lets a platform become a themed tower (towersOpened), with the mark that tower would carry. Only corners
+ * whose platform sees a kind short of three, or within a tower's view of a plain platform that does, are tried in
+ * full. Cached per park, hand and turn, as the fits are.
+ */
+export function towerSpots(park: FbPark, held: Held, turn: Turn): readonly TowerSpot[] {
+  const species = heldSpecies(park, held)
+  if (park.round < TOWER.round || species === null) return []
+  let byKey = towering.get(park)
+  if (!byKey) towering.set(park, (byKey = new Map()))
+  const key = `${JSON.stringify(held)}:${turn}`
+  const known = byKey.get(key)
+  if (known) return known
+  const tags = FB_SPECIES[species].tags
+  // Plain platforms a kind short of three of one of the held animal's marks, which it would make three.
+  const short = park.pens.flatMap((p) => {
+    const front = penEnds(p).front
+    if (p.tower || front < 0 || (held.kind === 'moving' && p.id === held.id)) return []
+    return tags.some((t) => sceneCount(park, front, t) === SCENE_SPECIES - 1 && sceneCount(park, front, t, species) === SCENE_SPECIES) ? [front] : []
+  })
+  const side = sideOf(species)
+  const found: TowerSpot[] = []
+  for (let corner = 0; corner < W * H; corner++) {
+    if (xOf(corner) > W - side || yOf(corner) > H - side) continue
+    const front = spotOf(species, corner, turn)
+    if (front < 0) continue
+    const own = tags.some((t) => sceneCount(park, front, t, species) >= SCENE_SPECIES)
+    if (!own && !short.some((f) => cheb(f, front) <= TOWER.view[0])) continue
+    const pr = held.kind === 'part' && held.part.type === 'pen' ? hand(park, held.part, corner, turn) : held.kind === 'moving' ? handMoving(park, held.id, corner, turn) : null
+    if (!pr?.ok) continue
+    const opened = towersOpened(park, pr)[0]
+    const at = opened === undefined ? undefined : penById(pr.after, opened)
+    if (!at) continue
+    const tag = MARK_ORDER.find((t) => sceneCount(pr.after, penEnds(at).front, t) >= SCENE_SPECIES)
+    if (tag) found.push({ corner, tag })
+  }
+  byKey.set(key, found)
+  return found
+}
+
+/**
+ * Round twenty-one: the turn a pen taken in hand is held at. A pen that opens a tower only turned (seeds 7, 11 and 12
+ * of 20 at Series B's first build, .audit/r21/towerSeen.ts) is turned to where it opens the most, so its spots are
+ * marked at once; otherwise the hand keeps its turn.
+ */
+export function towerTurn(park: FbPark, held: Held, turn: Turn): Turn {
+  if (towerSpots(park, held, turn).length > 0) return turn
+  let best = turn, most = 0
+  for (const t of TURNS) {
+    const n = t === turn ? 0 : towerSpots(park, held, t).length
+    if (n > most) [best, most] = [t, n]
+  }
+  return best
+}
+
+/**
+ * Round twenty-one (step 4): while the investors' letter asks for a tower and none stands, the advisor names a pen that
+ * opens one (the cheapest the cash pays for), not another animal elsewhere (round twenty's seed 9: "Velociraptors to
+ * scare the kids" while the player hunted a tower). The core's own need stands otherwise, and whenever it already
+ * names a tower or a pack.
+ */
+function investorsAdvice(park: FbPark, a: Omit<Advice, 'project'>): Omit<Advice, 'project'> {
+  if (park.round !== TOWER.round || a.need.kind !== 'animal' || a.need.scene || reading(park).towers.length > 0) return a
+  let top: { part: Extract<Part, { type: 'pen' }>; corner: number; turn: Turn; tag: Tag; priceM: number } | null = null
+  for (const e of palette(park)) {
+    const part = e.part
+    if (part.type !== 'pen' || !e.ready || part.fence !== fenceShown(park, part.species) || e.priceM > park.cashM || (top && e.priceM >= top.priceM)) continue
+    for (const turn of TURNS) {
+      const spot = towerSpots(park, { kind: 'part', part }, turn)[0]
+      if (spot) {
+        top = { part, corner: spot.corner, turn, tag: spot.tag, priceM: e.priceM }
+        break
+      }
+    }
+  }
+  if (!top) return a
+  return { need: { kind: 'animal', species: top.part.species, scene: { tag: top.tag, have: SCENE_SPECIES, need: SCENE_SPECIES } }, click: placing(top.part, top.corner, top.turn) }
 }
 
 /**
