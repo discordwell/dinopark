@@ -7,7 +7,7 @@ import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { stride } from '../../core/breach/player.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
-import { circleOf, circleZoom, doorOverCircle, dotToBlot, fitted, inkLayers, inkedNotes, shelterDoor, onFace, paperHeading, rimErrands, rimStops, stepAside, type Picture, youArrow } from './mapFace.ts'
+import { circleOf, circleZoom, doorAside, doorOverCircle, dotToBlot, leadCell, fitted, inkLayers, inkedNotes, shelterDoor, onFace, paperHeading, rimErrands, rimStops, stepAside, type Picture, youArrow } from './mapFace.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 
 // A picture that frames the whole site straight down, a pixel a metre, as a stand-in for the builder's iso camera.
@@ -278,3 +278,23 @@ describe('you over the ink', () => {
     expect(fills.at(-1)?.style).toBe(MAP_FACE.red)
   })
 })
+
+// Look round twenty (stranger O, frame 196: the H card "sits on the map and covers the place I stand and the line I was
+// meant to follow"; "Nothing on the map marks the job still to do").
+describe('the next job and the shelter\'s door on the map', () => {
+  it('keeps the door at its place when it covers neither you nor the next job, and moves it straight away from you when it does', () => {
+    expect(doorAside([100, 100], 40, 50, [[200, 100]], 5)).toEqual([100, 100])
+    const [x, y] = doorAside([100, 100], 40, 50, [[110, 100]], 5)
+    expect(y).toBeCloseTo(100)
+    expect(x + 20 + 5).toBeLessThanOrEqual(110 + 1e-9)
+    // Clear of both you and the next job.
+    const both = doorAside([100, 100], 40, 50, [[110, 100], [80, 100]], 5)
+    for (const [kx, ky] of [[110, 100], [80, 100]] as const) expect(Math.abs(kx - both[0]) >= 25 || Math.abs(ky - both[1]) >= 30).toBe(true)
+  })
+  it('marks the place the lead names, in site cells', () => {
+    const lead = { kind: 'relay' as const, why: 'route' as const, at: { x: 24, z: 40 }, here: false, toward: { x: 0, z: 0 }, clear: false }
+    expect(leadCell({ ...map([]), leads: [lead] }, 8)).toEqual({ x: 3, y: 5 })
+    expect(leadCell(map([]), 8)).toBeNull()
+  })
+})
+

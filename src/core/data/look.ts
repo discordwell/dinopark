@@ -654,6 +654,13 @@ export const MAP_FACE = {
   doorShapes: 1.4,
   doorShapeFill: 0.8,
   /**
+   * Look round twenty (stranger O: the door "covers the place I stand and the line I was meant to follow"): the door
+   * stands aside until you and the next job are `doorKeep` of a job's shape clear of it (mapFace.ts doorAside), and the
+   * next job carries the lead's chevron `leadMark` of a job's shape wide.
+   */
+  doorKeep: 0.5,
+  leadMark: 0.9,
+  /**
    * Round fifteen (05 section 7.8, the big one's call): the station it lights on the map, a gold lamp `refugeCells`
    * notes across edged in the line's ink, with `refugeRays` rays out to `refugeReach` of its half-width, over everything else.
    */
