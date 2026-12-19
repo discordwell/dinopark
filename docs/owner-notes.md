@@ -335,6 +335,14 @@ Sent about 22:15Z, after reading the write-up of the two passages above. Whole a
 >
 > This is something for even the new players. At some point I will want to playtest it and then I'm going to provide direction. Because agents think in terms of text, this is something where, even for the stranger agents, you may need to provide basic game mechanic indications. There are certain things that humans find easy to figure out because humans are very visual creatures.
 
+## The way out is the town, 2026-12-19
+
+Sent about 22:45Z, in answer to the question "Once the helicopters are gone, where do you finally get out? I assumed the gate to town; you said earlier that most players would head for the airstrip." Whole and as written.
+
+> I want you to correct this because I did in fact change my mind. It first points you towards the town and the airstrip. You find out very quickly that your ride out has gotten fucked up. You can try to radio and then they'll be like, "Oh we had to turn back," or "The storm is just too nasty." You're going to want to figure out another way.
+>
+> Then your player character will comment that, sort of, there is a way out to the town but the gates are completely locked down as an emergency measure (that the town insisted on when the park was being built). In order to do that you're going to have to get to the sensors that are holding the lockdown and jimmy with them.
+
 ## Build instructions
 
 From 2026-12-16:

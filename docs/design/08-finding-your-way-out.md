@@ -152,16 +152,34 @@ your map. The game basically lies to you a little bit but that's intentional."
   one in each zone (section 5). At either place the character rings those rooms on the map. These are his "various
   sites".
 
-**Why the barrier, in the game's own logic.** He asked for better reasoning if there is any. His is good and I would
-keep it, with one sentence added so the player has seen the rule before it traps them **[mine]**: by day, every small
-breakout shuts the barrier of the zone it happens in until that zone's detector reads clear, and the response screen
-(section 7) shows it shut and then open. The night is the same rule with every zone tripped at once and nobody left
-at the hub to clear it.
+**His answer, at 22:45Z** (he was asked where the player finally gets out): "I did in fact change my mind. It first
+points you towards the town and the airstrip. You find out very quickly that your ride out has gotten fucked up. You
+can try to radio and then they'll be like, 'Oh we had to turn back,' or 'The storm is just too nasty.' You're going to
+want to figure out another way. Then your player character will comment that, sort of, there is a way out to the town
+but the gates are completely locked down as an emergency measure (that the town insisted on when the park was being
+built). In order to do that you're going to have to get to the sensors that are holding the lockdown and jimmy with
+them."
 
-**How it ends.** When the last detector is off, the barrier opens and the way out is the gate to town **[mine: he has
-not said which exit is the real one once the helicopters are gone; question 1 in section 13]**. The plane with missing
-parts in 07 section 11 goes, because an aircraft that can be mended contradicts "your air power is going to be
-forcibly grounded".
+So, in order:
+
+1. The map rings the town and the airstrip.
+2. At the airstrip the ride out is wrecked. The player can try the radio. The answer is one of his two lines: with an
+   aviary, "Oh we had to turn back"; in a storm, "The storm is just too nasty." Both are marked in the code as his.
+3. The character says, in a line or two, that there is a way out to the town, and that its gates are locked down as an
+   emergency measure. The character then rings the sensors on the map. The exact words are not his yet; a draft goes
+   to him before it is built **[mine]**.
+4. The way out is the gate to town, once the sensors in every zone have been dealt with.
+
+**Why the gates lock.** His: "an emergency measure (that the town insisted on when the park was being built)". The
+town did not want the animals, and the lockdown was its price for the lease. This can be shown by day without a word
+about the night: the council's letter at the island's founding names the lockdown as a condition **[mine]**, and each
+small breakout shuts the gate of the zone it happens in until that zone's sensors read clear, which the response screen
+(section 7) shows shut and then open **[mine]**. The night is the same rule with every zone tripped at once and nobody
+left at the hub to clear it.
+
+**A player who goes to the town first** finds the gate shut, and the character says the same thing there **[mine]**.
+The radio is at the airstrip only, so that player never hears the rescuers. The plane with missing parts in 07 section
+11 goes, because an aircraft that can be mended contradicts "your air power is going to be forcibly grounded".
 
 **The tour survives.** His earlier rule was that repairs send the player through the zones they built and cared
 about. The detectors do that work now: one in each built zone, so the night visits everything the player made. Which
@@ -351,11 +369,11 @@ know it and they can and will wait for the right moment."
 
 | The park | The night | What the player finds |
 |---|---|---|
-| No aviary | Comes in a tropical storm | Rain and wind; the helicopters wrecked on their pads |
-| An aviary | Comes on any night; the net is torn | Shapes overhead; the helicopters wrecked; the radio says nobody is coming |
+| No aviary | Comes in a tropical storm | Rain and wind; the helicopters wrecked on their pads; the radio says "The storm is just too nasty." |
+| An aviary | Comes on any night; the net is torn | Shapes overhead; the helicopters wrecked; the radio says "Oh we had to turn back" |
 
 - The radio call is his, and it is the one use of the radio in this document. It happens at the airfield, where the
-  radio is **[mine: the place]**. It is one exchange. The larger radio passage in his notes stays unbuilt until he asks.
+  radio is **[mine: the place]**. It is one exchange, and a storm night has it too: "The storm is just too nasty." The larger radio passage in his notes stays unbuilt until he asks.
 - In a storm, rain covers quiet sounds. The growl before an attack is never one of them: it is mixed to carry through
   rain **[mine]**, so section 10's rule holds on a storm night too.
 - Whether flying animals attack a player on foot, and how, is for the design round. My start **[mine]**: they do not
@@ -557,10 +575,9 @@ without text; and that a cold player sees the chair move and does not conclude t
 
 ## 13. Decisions of mine, and questions for him
 
-Questions only he can answer:
+Questions only he can answer (the first, where the player finally gets out, he answered at 22:45Z: the town;
+section 4):
 
-1. **Where does the player finally get out?** I assumed the gate to town, once every zone's detector is off, and that
-   the airfield is where the lie is found. He earlier said most players would want the airstrip.
 2. **What becomes of the rifle?** I made it something found at guard posts and beside a guard who died for the player.
 3. **The all-clear with no guests in the park.** I read his sentence as: no forced sale, and the player may continue.
 4. **"United Healthcare"** is a real company named in a public game. Kept as he wrote it unless he says otherwise.
@@ -569,7 +586,7 @@ Questions only he can answer:
 Decisions of mine he may overturn, in the order they appear: no lit trail (2.1); weapon down and no running with the
 map up (2.2); north always up, and the true place off-centre in the circle (2.3); the numbers in 2.3; a named thing
 nearby settles the circle (2.3); pencil marks (2.4); two drawings under his line (2.5); the scene stays in first
-person (3.2); 7 rounds (3.3); the barrier seen by day (4); no zone may be skipped (4); the advisor's line at a zone's
+person (3.2); 7 rounds (3.3); the character's words are drafted for him (4); the council's letter names the lockdown, and the gate is seen to shut by day (4); a player who goes to the town first (4); no zone may be skipped (4); the advisor's line at a zone's
 second pen (5.1); the keeper lane becomes the tunnel (5.1); zone control is not the command center (5.1); the front
 door never opens (5.3); the room mends the player and replaces lit stations (5.4); how darts work (5.4); windows in
 the hatches (5.5); where jeeps stand, how far the engine carries, what a treat is for, how a mount behaves (5.6); a
