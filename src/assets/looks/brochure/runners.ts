@@ -1,7 +1,9 @@
 import * as T from 'three'
+import { proneInk } from './living.ts'
 import { Cut, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
 import { LEAP_READ, LIFE, MANTLE, STANCE, TELL } from '../../../core/data/look.ts'
-import { clamp, ease, sides, step, twins, knee, warningDisplay, animalRig, shadowStep, life } from './motion.ts'
+import { isSave, saveBeats, packLengths, windUp, type SaveClip } from './save.ts'
+import { restOnFloor, clamp, ease, sides, step, twins, knee, warningDisplay, animalRig, shadowStep, life } from './motion.ts'
 
 export const dark = '#231e37'
 
@@ -416,7 +418,66 @@ export function runner(press: Press, d: Runner) {
     death: 0.84,
   }
   lengths.warn = d.tiny ? 1.2 : d.sickle ? 1.8 : 2.4
+  // In the half-second before the shot the jaw rises into the sightline.
+  // Turn the skull in the hip frame so the twist leads the planted feet.
+  const look = new T.Euler()
+  function intercept(clip: SaveClip, t: number) {
+    const { leap, meet, down } = saveBeats[clip]
+    const sail = !d.sickle, wheel = clip === 'saveAhead', close = clip === 'saveShoulder'
+    const rear = ease((t + windUp) / windUp)
+    const snap = ease(t / 0.14), turn = ease((t - 0.16) / (wheel ? 0.59 : 0.35))
+    const sprint = wheel ? ease((t - 0.54) / 0.27) * (1 - ease((t - 1.04) / 0.19)) : 0
+    const stride = (t - 0.5) / (sail ? 0.52 : 0.405)
+    const coil = ease((t - leap + 0.23) / 0.2) * (1 - ease((t - leap) / 0.14))
+    const spring = ease((t - leap) / 0.18), bite = ease((t - meet + 0.035) / 0.13)
+    const wrestle = Math.sin(PI * ease((t - meet) / 0.36))
+    const hook = spring * (1 - ease((t - meet) / 0.4))
+    const fall = ease((t - meet - 0.16) / (down - meet - 0.31))
+    const limp = ease((t - down + 0.47) / 0.47)
+    const roll = (close ? -1 : 1) * (1.37 * fall + 0.16 * wrestle + 0.28 * Math.sin(PI * limp))
+    const y = d.hip + 0.073 * rear * (1 - turn) - 0.16 * coil - (sail ? 0.11 : 0.19) * hook - 0.24 * fall
+      + 0.052 * Math.sin(2 * tau * stride) * sprint
+    const pitch = (sail ? 0.21 + 0.09 * rear : -0.07 - 0.29 * rear) * (1 - turn)
+      + (sail ? 0.265 : 0.05) * turn + 0.23 * coil - (sail ? 0.087 : 0.21) * hook
+      + (sail ? 0.06 : 0.08) * wrestle - (sail ? 0.265 : 0.05) * fall
+    balance.rotation.z = roll
+    balance.position.set(Math.sin(roll) * y, 0, 0)
+    trunk.position.set(0, y, 0)
+    trunk.rotation.set(pitch, (close ? 0.21 : -0.21) * fall, 0)
+    tail.rotation.set(
+      -pitch + 0.21 * coil - 0.24 * hook + 0.05 * fall,
+      -0.18 * (1 - turn) + 0.66 * Math.sin(PI * turn) - 0.3 * hook
+        + 0.14 * Math.sin(tau * stride) * sprint + (sail ? (close ? -0.85 : 0.59) : (close ? -0.57 : 0.75)) * limp, 0,
+    )
+    const yaw = -(wheel ? 1.48 : 1.21) * snap * (1 - turn) + (close ? 0.18 : -0.12) * wrestle
+    const aim = (sail ? -0.05 : -0.255) + (sail ? 0.1 : 0.19) * turn + 0.15 * bite - 0.27 * limp
+    head.position.set(0, ...d.neck)
+    head.quaternion.copy(trunk.quaternion).invert()
+    head.quaternion.multiply(direction.setFromEuler(look.set(aim, yaw, 0.18 * (snap - turn) + 0.11 * wrestle, 'YXZ')))
+    head.rotation.y += (close ? 0.43 : -0.43) * fall
+    jaw.rotation.x = 0.58 + 0.45 * rear - 0.51 * snap + 0.42 * spring - 0.89 * bite + 0.26 * limp
+    display(t < meet + 0.1)
+    flap(0.36 + 0.69 * rear - 0.7 * turn + 0.6 * hook - 1.02 * fall, 0.18 * Math.sin(PI * turn), false)
+    legs((s, chain) => {
+      const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
+      const foot = step(stride + (s > 0 ? 0.5 : 0), 0.37)
+      const pivot = Math.sin(PI * ease((turn - (s > 0 ? 0.4 : 0)) / 0.6))
+      const reach = s * 0.16 + (foot.forward * 0.38 - s * 0.16) * sprint + 0.24 * pivot
+        + (0.33 + 0.06 * s) * hook - (0.36 + s * 0.22) * fall
+      hip.position.set(s * 0.183, y, 0)
+      knee(hip, knot, ankle, 0.47, 0.413, reach,
+        y - 0.2 - 0.19 * foot.lift * sprint - 0.18 * pivot - (0.09 + s * 0.07) * hook + 0.11 * fall,
+        -0.64 * hook + (0.31 + s * 0.24) * fall)
+    })
+    restOnFloor(balance)
+  }
+  const direction = new T.Quaternion()
+  if (!d.tiny) Object.assign(lengths, packLengths)
+  const prone = press.night && !d.tiny ? proneInk(rig) : null
   const model = animalRig(root, lengths, (clip, t, shadow) => {
+    prone?.(isSave(clip) && t >= lengths[clip]! - 0.28)
+    if (!d.tiny && isSave(clip) && clip !== 'saveApex') return intercept(clip, Math.max(0, t) - windUp)
+    balance.position.x = 0
     const warn = clip === 'warn'
     const period = lengths[clip] ?? 1,
       u = clip === 'death' || clip === 'leap' || clip === 'attack' ? clamp(t / period) : t / period,
