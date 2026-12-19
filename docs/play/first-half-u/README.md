@@ -33,7 +33,7 @@
    2. Let the player through or over the park's fences at night: gates I can find, low rails I can vault, fences lit when bumped. I spent most of my lost time against rails I could not see.
    3. Show every crew death on screen, not only in the sound log and on the morning card.
    4. Explain the armoury before the predator is placed, and show "weapons 0/3" on the warning.
-   5. Take "Test door: …" labels and typos ("diplodicus", "dinosuars", a stray "=") off the player's screen, and say what the hammer number and THREAT mean.
+   5. Take the "Test door: …" labels and a stray "=" off the player's screen, and say what the hammer number means. ("diplodicus" and "dinosuars" are the owner's own words; see the comparison below.)
 10. **Round by round, whether each asked something new:**
     - Founders: yes, place pens.
     - Welfare: yes, feeding by keeper yards.
@@ -258,3 +258,45 @@ Frames are in [frames/](frames/). The number is the shot number from the hand.
 13. **A breakout hid behind a disabled Run button.** I clicked a greyed "Run the day" for a minute while a Stun/Lethal card waited off to the side ([364](frames/364.jpg)).
 14. **After the last order, "Your park"** ([369](frames/369.jpg)): no target, but BEST DAY gives one reason to go on.
 15. **Performance:** the night runs at 17 fps, against 60 fps in the builder.
+
+## My play against the owner's notes and 04-builder-core §1–9 (step D, read after the verdict)
+
+### Where the build did what the documents say
+
+- **§1 and §4 (front for guests, back for keepers).** I answered "the two kinds of path" exactly as §4 tells it, and Turn (R) was the most "mine" decision in the builder. The sentence works.
+- **§2 (the objective).** In the builder there is one sentence, one number and one day, always on screen. I always knew what the round wanted, even when I could not reach it.
+- **§3 (seen, kept, unspoilt).** I read the stars correctly by round 3. The bowl and the crossed eye did their job once the scientist named them. The red line "would spoil the view" was the clearest picture in the builder.
+- **§5 (one new thing per round).** This held for five rounds. The IPO round is "nothing new" by design, and it felt that way: three MET cards and pure waiting on days 14–15. A missed deadline gave a bridge, not an end, and that was not punishing.
+- **Owner's notes on the threat meter.** "The game will lie to you and give you a threat meter but in reality the threat is basically minimal." It did lie and I did stop believing it: pinned near the maximum from day 2, two breakouts in fifteen days. Whether a stranger should notice that it lies is the owner's call. I ignored it by day 12.
+- **Owner's notes on the map.** "a map that looks a lot like a zoomed out isometric view of your park … a medium-sized circle that zooms in to where you are" was exactly what I held ([308](frames/308.jpg)). It was my best moment of the night.
+- **2026-12-19 notes on the rifle.** "giving you the rifle early and keeping a low ammo count": the rifle came at minute 2.8 with 6 rounds. "you can take a hit yourself": I took two and mended.
+- **The owner's lines.** "Underwhelmed? That's apex predators for you." and the scientist's "What, you thought we could clone dinosaurs…" are on screen word for word. "diplodicus" and "dinosuars" in the tower line are the owner's own spelling, so they are not typos to fix.
+- **§8.5 (the morning).** "the same park. Broken pens have no stars and mend … The lost are named." The morning park was visibly the same park with its scars. The float card named the four dead, and that was the strongest single moment of my play. The black flags on the control room and a station are presumably "named at their stations", but I read them only as "something happened here".
+
+### Where my play departs from them
+
+- **§2, at night.** No sentence, number or deadline was on screen. The goal (three relays, then the helicopter to "the strongpoint") reached me only through a HUD of icons. "Strongpoint" appeared first on the ending card. The owner's "How the game teaches" note, "it's also easy to invent terms that are never explained", is the night's main problem as I met it. My unexplained list has 40-odd entries, most of them from the night.
+- **§3.8 ("the hand shows everything before the click") and §3.9 ("the game never refuses a click without showing why").**
+  - Two money surprises: about $1.2M and $4.2M more than the ghost showed.
+  - Silent refusals: no ghost at all for the shelter near the control room, the yard at full zoom, and a station by the gate.
+  - "SHUT. ARMOURY SHORT" stays on the T. rex ghost no matter how many armouries exist.
+- **§6, s.11, and the owner's "you have to distribute those to your security stations".** The build offers weapons only after the large predator exists, and before that "ARMOURY SHORT" reads as a refusal. So I built three armouries and stocked one, the opposite of the lesson the owner wants, and by accident. At night the rifle's ammunition never led back to any armoury I built. A bullet icon pointed at crates I could never reach.
+- **§7 (day to night).**
+  - "Guest path: the lit way". I did see lamps and banners.
+  - "Keeper lane: an unlit corridor between fences". I never knew I was on one.
+  - "Fence: who is out". For me fences were the walls of a maze I could not see. 124 s were spent inside one paddock with no gate I could find ([336](frames/336.jpg)).
+  - "Station: a refuge … the map rings every station and armoury". I never noticed a ring or found a refuge. The three green crosses may have been them; nothing said so.
+  - "No stretch of the walk is more than about 90 seconds from a refuge". I could not have known.
+- **§7, relays on viewing spots.** Relay 1 was a panel behind a pen's kiosk, which matches. But the floating bolt markers never shrank with distance, so a relay 30 m away and one 3 m away looked the same, and I held E at markers I could not reach.
+- **Owner's notes, the squad.** "once you get your squad they are your lives they don't die offscreen", and on 2026-12-19, "a sudden gunshot and the guard runs in. The dinosaur turns and jumps on him instead."
+  - Three of my four dead died out of view; the card says "3 more died out of view".
+  - The one who saved me was only sounds (member.boot, member.rifle, member.hit, member.die) to my left while I faced away.
+  - I learned I had been saved only from a new X on a portrait.
+- **Owner's notes, 2026-12-19: "the hostile dinosaur pool to draw from the pool of dinosaurs in your park".** My park had one raptor, one T. rex and no dilophosaurs. Most of what attacked me were dilophosaurs. This one can't be judged from the screen alone, so it is the rule to check.
+- **Owner's notes: "You got tailed and ambushed when you were busy? Feels exactly the same as a bullshit scripted death."** Hurt #1 was that: a dilophosaur half behind a lamp post, no red glow, nothing in the sound log in the seconds before ([297](frames/297.jpg)). The red edge glow, when it showed, was the fairest thing in the night ([258](frames/258.jpg)).
+- **Owner's notes on the dome.** "a dinosaur claw rips through the command center dome and grabs a dude. There's a tunnel … a velociraptor will jump in and chase you … You shut the door on it." I may have missed the claw: the night ran 70 s unpaused while I wrote my step-2 notes, and Okafor was already X'd when I looked. I was caught twice in the tunnel with no message, and I never knew that holding E at the red wheel was shutting a door.
+- **§8.1–8.3 (the cut at the Nth part, "Nothing counts down").** In my game the night came on "To work" after the underwriters' second MET card on day 15. I had marked one mammoth plot on day 13 and then sat idle with $85M. So I was not "planning a new bit for their park"; I was waiting. The cut still surprised me in kind, but it did not catch me mid-plan.
+- **§8.5 (pens mend "by the same needs").** Pens mended by a day count shown as a bare number on a hammer, with a Mend button beside it. I paid about $13M to mend five pens that would have mended themselves. The button's result said "is fed" on one pen and "view is clear" on another.
+- **§9 (a first half of 15–25 minutes; "never refused a click without the reason on screen").** My builder half took 48 minutes, writing notes included, and about 31% of it was L. The silent refusals above break the second clause.
+- **The owner's 2026-12-19 Raptor Safari.** It appears in the morning park as a label, "THE RAPTOR SAFARI 12", over a plain Station, with no meaning on screen. Like "THE HUNTING GROUND 10" (which can't be clicked), it shows an idea before the game teaches it.
+- **Test doors.** "B starts the attack on this park" and "N ends the night here" are the owner's "options to just Trigger the attack early". They show on the player's screen, so a stranger who comes by that door sees the twist named before it happens.
