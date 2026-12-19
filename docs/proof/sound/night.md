@@ -13,6 +13,8 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `big.call:tyrannosaurus:10s` | The big one is close | headlineCall (05: the big one calls) | 10 s off at 4.8 m a second: 48 m (05 rule 8: hears horns 200 m off) | 1 | 4.49 | -0.3 | -15.1 | -13.4 | -9.9 | -13.0 | 250 | 168 | 246 | `animal.roar:tyrannosaurus` 0.7 + 7.9 | [png](night/big.call_tyrannosaurus_10s.png) |
 | `big.call:tyrannosaurus:20s` | The big one is out, far off | headlineCall (05: the big one calls) | 20 s off at 4.8 m a second: 96 m (05 rule 8: hears horns 200 m off) | 2 | 4.49 | -5.8 | -22.2 | -19.7 | -15.8 | -17.3 | 250 | 247 | 351 | `animal.roar:tyrannosaurus` 2.3 + 7.8 | [png](night/big.call_tyrannosaurus_20s.png) |
 | `big.call:tyrannosaurus:35s` | The big one is out, far off | headlineCall (05: the big one calls) | 35 s off at 4.8 m a second: 168 m (05 rule 8: hears horns 200 m off) | 2 | 4.40 | -13.3 | -30.3 | -27.3 | -23.5 | -24.0 | 500 | 376 | 376 | `contain.failed` 2.2 + 7.5 | [png](night/big.call_tyrannosaurus_35s.png) |
+| `animal.near:velociraptor` | It is right behind you, and about to strike | R139's tell (its event with gameplay) | a striker out of the frame, 1.5 s before its hit | 1 | 2.08 | -2.0 | -23.5 | -17.9 | -14.5 | -15.4 | 63 | 435 | 30 | `animal.charge:triceratops` 6.8 + 4.6 | [png](night/animal.near_velociraptor.png) |
+| `animal.near:tyrannosaurus` | It is right behind you, and about to strike | R139's tell (its event with gameplay) | a striker out of the frame, 1.5 s before its hit | 1 | 2.19 | -1.5 | -23.0 | -18.3 | -14.6 | -15.6 | 63 | 376 | 366 | `relay.breaker` 5.8 + 5.6 | [png](night/animal.near_tyrannosaurus.png) |
 | `animal.roar:tyrannosaurus` | The big one hunts you | strikeStart | the strike starts 4 to 6 cells off (HEADLINE.strikeStartCells) | 1 | 2.87 | -1.3 | -17.5 | -15.5 | -13.5 | -17.2 | 63 | 156 | 130 | `big.call:tyrannosaurus:10s` 0.7 + 7.9 | [png](night/animal.roar_tyrannosaurus.png) |
 | `animal.roar:triceratops@0.8` | It is about to charge | windup (charge) | within 6 m of it (TRUCE.blunderMetres) | 2 | 2.37 | -9.3 | -26.5 | -22.2 | -20.3 | -20.6 | 500 | 428 | 371 | `station.save` 4.5 + 2.9 | [png](night/animal.roar_triceratops@0.8.png) |
 | `animal.charge:triceratops` | It is running at you | charge | within 6 m of it | 2 | 2.28 | -7.7 | -26.5 | -23.5 | -19.1 | -20.9 | 250 | 184 | 962 | `station.save` 4.2 + 5.4 | [png](night/animal.charge_triceratops.png) |
@@ -26,8 +28,8 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `night.siren:200m` | The last one, from far off: go home, that way | lastSocket | everywhere (VOICES.siren.law) | 2 | 12.64 | -11.3 | -26.2 | -22.3 | -19.3 | -19.3 | 1000 | 719 | 1799 | `big.call:triceratops:35s` 2.5 + 10.0 | [png](night/night.siren_200m.png) |
 | `relay.breaker` | The power is on now | relayOn | at the box | 3 | 2.13 | -10.5 | -29.2 | -28.1 | -22.1 | -24.6 | 63 | 161 | 15 | `animal.charge:triceratops` 4.3 + 5.5 | [png](night/relay.breaker.png) |
 | `relay.already` | This one is already on | relayAlreadyOn | at the box | 4 | 1.43 | -14.0 | -32.1 | -28.1 | -24.9 | -28.1 | 125 | 185 | 10 | `job.horn:0` 3.5 + 7.3 | [png](night/relay.already.png) |
-| `station.dead` | No power here | stationDead | at the station | 4 | 0.92 | -8.2 | -37.2 | -30.0 | -27.3 | -27.8 | 4000 | 3505 | 5 | `pack.chitter:leap` 1.3 + 15.3 | [png](night/station.dead.png) |
-| `rack.empty` | Nothing left to take here | rackEmpty | at the station | 4 | 1.45 | -18.0 | -36.8 | -28.4 | -25.5 | -26.0 | 4000 | 3041 | 135 | `pack.chitter:leap` 3.8 + 4.7 | [png](night/rack.empty.png) |
+| `station.dead` | No power here | stationDead | at the station | 4 | 0.92 | -8.2 | -37.2 | -30.0 | -27.3 | -27.8 | 4000 | 3505 | 5 | `pack.chitter` 1.3 + 15.3 | [png](night/station.dead.png) |
+| `rack.empty` | Nothing left to take here | rackEmpty | at the station | 4 | 1.45 | -18.0 | -36.8 | -28.4 | -25.5 | -26.0 | 4000 | 3041 | 135 | `pack.chitter` 3.8 + 4.7 | [png](night/rack.empty.png) |
 | `door.open@0.5` | A door opens | saved (with station.save) | at the station | 4 | 1.82 | -17.4 | -34.4 | -30.8 | -27.3 | -31.3 | 63 | 143 | 366 | `job.done` 1.2 + 9.3 | [png](night/door.open@0.5.png) |
 | `station.save` | Safe here; you will wake here | saved | at the station | 4 | 2.42 | -19.8 | -32.7 | -29.1 | -26.0 | -31.8 | 125 | 173 | 421 | `animal.roar:triceratops@0.8` 4.5 + 2.9 | [png](night/station.save.png) |
 | `door.barred` | Locked. Not yet | doorBarred | at your hand | 4 | 1.16 | -16.2 | -32.9 | -27.5 | -25.5 | -25.8 | 1000 | 995 | 125 | `member.hit` 5.2 + 7.7 | [png](night/door.barred.png) |
@@ -77,8 +79,8 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 
 - `step.walk` and `step.sprint`: colour 1.7 dB, shape 0.8 dB apart
 - `step.walk` and `step.crouch`: colour 3.9 dB, shape 0.1 dB apart
-- `pack.chitter:leap` and `rack.empty`: colour 3.8 dB, shape 4.7 dB apart
 - `pack.chitter` and `rack.empty`: colour 3.8 dB, shape 4.7 dB apart
+- `pack.chitter:leap` and `rack.empty`: colour 3.8 dB, shape 4.7 dB apart
 
 ### Louder than they deserve (10)
 
