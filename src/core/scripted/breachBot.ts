@@ -621,7 +621,11 @@ export function nextBreachStep(
   // dance, a step back settling a raptor feeding by its way and the step on raising it, for 49 minutes. Armed, a
   // player that opens fire meets one in reach with the rifle instead.
   const meets = warner !== null && b.rounds > 0 && b.reloads >= p.openFireAfterDeaths && distance(warner.at, b.player.at) <= BOT.openFireCells * level.cellWorldMetres && lineOfSight(levelColliders(level), b.player.at, warner.at)
-  if (warner && !atRelay) return out(meets ? shoot(act, warner, skill, p) : backOff(level, b, warner.at))
+  // Round fourteen (follower seed 2 and 4's cut with the shelter open and the rifle spent): two raptors shadowing you
+  // by the shelter's door rose as you stepped toward it and settled as you backed off, for 45 minutes. With the door
+  // open, home is the way out of their sight: walk in.
+  const home = goal.why === 'strongpoint' && doorOpen(level, b.relaysOn)
+  if (warner && !atRelay && !home) return out(meets ? shoot(act, warner, skill, p) : backOff(level, b, warner.at))
 
   // R27: a first-timer stops to read the map at every waypoint and after every fight; it holds the
   // map up to do it (R42), and the circle finds it after a few seconds.
