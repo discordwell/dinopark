@@ -301,6 +301,22 @@ describe('the breach world', () => {
     expect(drawn(1)).toMatchObject({ clip: 'stunRise', clipTime: expect.closeTo(GUARD_SCENE.riseSeconds - 1, 6) })
   })
 
+  // Lane/actors round sixteen (the second fight, lane/pack's Actor.turned): the screen is told who has turned and how, so it
+  // can draw the wounded one leaving, the followers watching and the mate crying over its dead (src/game/fp/actors.ts).
+  test('the view names each living turned pack hunter, its phase and seconds, the hurt one, and the mate a crier mourns', () => {
+    const p = act.breach.player
+    const raptor = (id: number, mode: Actor['mode'], more: Partial<Actor> = {}): Actor => ({ id: actorId(id), kind: 'velociraptor', at: { x: p.at.x + 6, z: p.at.z + id }, facing: 0, mode, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null, ...more })
+    expect(breachView(withBreach({ tick: tickOf(100), actors: [raptor(1, 'stalk')] }), []).turned).toBeUndefined()
+    const v = breachView(withBreach({ tick: tickOf(100), actors: [
+      raptor(1, 'wander', { damaged: true, turned: { phase: 'keep', since: tickOf(100 - 2 * TICK_HZ) } }),
+      raptor(2, 'flee', { turned: { phase: 'run', since: tickOf(100) } }),
+      raptor(3, 'dead', { turned: { phase: 'keep', since: tickOf(50) } }),
+    ] }), [])
+    expect(v.turned).toEqual({ 'actor:1': { phase: 'keep', seconds: 2, hurt: true }, 'actor:2': { phase: 'run', seconds: 0, hurt: false } })
+    const crier = { ...raptor(4, 'stalk'), turned: { phase: 'rise', since: tickOf(100), avenges: actorId(5) } } as unknown as Actor
+    expect(breachView(withBreach({ tick: tickOf(100), actors: [crier] }), []).turned).toEqual({ 'actor:4': { phase: 'rise', seconds: 0, hurt: false, mourns: 'actor:5' } })
+  })
+
   // Look round twenty (R139, gameplay's `tell`): a striker that has told is in the HUD's strike tells, where it stands, with
   // the seconds its hit must still wait; one that has not told, or is dead, is not.
   test('r139: the view carries each striker that has told until its hit, where it stands now', () => {
