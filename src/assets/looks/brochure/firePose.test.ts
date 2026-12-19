@@ -15,7 +15,7 @@ const W = 320
 const H = 180
 
 /** The print's pixels the held rifle and hands cover at a clip and time (camera space, the camera at the origin). */
-function heldMask(clip: string, t: number, gun: 'fp.rifle' | 'fp.heavy' = 'fp.rifle', pieces: readonly string[] = [gun, 'fp.hands']): Uint8Array {
+function heldMask(clip: string, t: number, gun: 'fp.rifle' | 'fp.heavy' = 'fp.rifle', pieces: readonly string[] = [gun, 'fp.hands'], paint: ((r: number, g: number, b: number) => boolean) | null = null): Uint8Array {
   const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, W / H, NIGHT_PRINT.near, NIGHT_PRINT.far)
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
@@ -48,6 +48,7 @@ function heldMask(clip: string, t: number, gun: 'fp.rifle' | 'fp.heavy' = 'fp.ri
       if (!(n instanceof T.Mesh)) return
       for (let q: T.Object3D | null = n; q; q = q.parent) if (!q.visible) return
       const pos = n.geometry.getAttribute('position')
+      const colour = n.geometry.getAttribute('paint')
       const index = n.geometry.index
       const count = n instanceof T.InstancedMesh ? n.count : 1
       const m = new T.Matrix4()
@@ -57,7 +58,11 @@ function heldMask(clip: string, t: number, gun: 'fp.rifle' | 'fp.heavy' = 'fp.ri
         else m.copy(n.matrixWorld)
         const at = (i: number) => new T.Vector3().fromBufferAttribute(pos, index ? index.getX(i) : i).applyMatrix4(m)
         const corners = index ? index.count : pos.count
-        for (let i = 0; i < corners; i += 3) fill(at(i), at(i + 1), at(i + 2))
+        for (let i = 0; i < corners; i += 3) {
+          const j = index ? index.getX(i) : i
+          if (paint && !(colour && paint(colour.getX(j), colour.getY(j), colour.getZ(j)))) continue
+          fill(at(i), at(i + 1), at(i + 2))
+        }
       }
     })
     piece.dispose()
@@ -122,5 +127,24 @@ describe('the pull', () => {
     }
     // At the ready, by contrast, the rifle stands in the frame's middle band.
     expect(rows(heldMask('walk', 0, 'fp.rifle', ['fp.rifle']), 0, 0.75)).toBeGreaterThan(W * H * 0.02)
+  })
+})
+
+// Look round eighteen (round seventeen's own finding): a pull works from any side, and made facing away from the lever the
+// fist gripped at the frame's middle with nothing in it. It now holds the lever's handle in small, the amber of the
+// lever's own grip, on a strap that fills a segment a second down from the fist.
+describe('what the fist holds through a pull', () => {
+  const near = (hex: string) => {
+    const [cr, cg, cb] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]
+    return (r: number, g: number, b: number) => Math.abs(r - cr) + Math.abs(g - cg) + Math.abs(b - cb) < 0.02
+  }
+  const seen = (clip: string, share: number, hex: string) => heldMask(clip, share, 'fp.rifle', ['fp.hands'], near(hex)).reduce((a, b) => a + b, 0)
+  it('shows the handle\'s glass in the frame from the grip, lit more as the pull goes on, and nothing of it at the ready', () => {
+    expect(seen('hold', 0, '#4a3512'), 'its dim glass at the grip').toBeGreaterThan(40)
+    const shares = [0, 0.3, 0.6, 0.95]
+    const lit = shares.map((s) => seen('hold', s, '#ffc653'))
+    expect(lit[0]).toBe(0)
+    for (let i = 1; i < lit.length; i++) expect(lit[i], `lit at ${shares[i]}`).toBeGreaterThan(lit[i - 1]!)
+    expect(seen('walk', 0.3, '#ffc653') + seen('walk', 0.3, '#4a3512')).toBe(0)
   })
 })
