@@ -329,6 +329,13 @@ export const NIGHT_LIGHTS = {
   alarm: { power: -5, hz: 0.6 },
   /** A dead relay's lantern lights the top of its beacon red within `within` metres, on for `onShare` of every `blinkSeconds` with the upper lens of its mark (the kit's `fault` rhythm, signals.ts). */
   relayLantern: { power: -7, within: 40, blinkSeconds: 1.25, onShare: 0.5 },
+  /**
+   * Look round twenty-eight (actors' 17:25Z; stranger W at sprawling's claw, f256 to f261: "nothing draws you round to the
+   * EXIT behind you"): in the dome, from `after` seconds past the grab until you are in the tunnel, the EXIT's red spills
+   * from behind you over the floor and the console ahead, from between the dome's two lamps `up` metres high, beating
+   * between `low` and full at `hz`.
+   */
+  exitSpill: { power: -9, up: 2.6, after: 0.6, hz: 1.4, low: 0.25 },
 } as const
 
 /**
