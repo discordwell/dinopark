@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SoundName } from '../../contract/view.ts'
 import { MOVE_SOUND } from '../../core/data/sound.ts'
-import { MOVE_LINES, type MoveLineId } from '../../core/data/theMove.ts'
+import type { MoveLineId } from '../../core/data/theMove.ts'
 import { moveStart, stepMove, type MoveInput, type MoveState } from '../../core/frontback/move.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
 import { DAY_SOUNDS } from '../../soundpage/day.ts'
@@ -54,8 +54,11 @@ describe('the move heard (sound nine)', () => {
     const s = screen()
     expect(s.names()).toEqual(['move.good'])
     expect(s.read()).toEqual(['move.bad'])
-    expect(s.read()).toEqual(MOVE_LINES.clock.show === 'card' ? ['move.clock'] : ['ui.card'])
+    // R156 (the builder's 3512c2c3): his clock sentence is a note; the screen fronts the notice's card in its place, id 'clock'.
+    expect(s.read()).toEqual(['move.clock'])
     expect(s.names()).toEqual([])
+    // The notice put away at month 0 brings the assistant's options line: his bloop.
+    expect(s.read()).toEqual(['advisor.say'])
   })
 
   // Sound ten (the builder, 10:44Z, R156): the clock's notice put away at month 0 is when the assistant says he is
