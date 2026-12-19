@@ -91,7 +91,9 @@ for (const file of files) {
     const actors = b.actors.map((a) => (a.id === raptor.id ? (down ? { ...a, at: { ...a.at, x: down.at.x, z: down.at.z }, facing: down.facing, mode: 'stunned' as const, timer: SAVE.stunSeconds + SAVE.riseSeconds, damaged: true as const } : { ...a, mode: 'dead' as const, timer: 0, rounds: 0, at: { ...a.at, x: p.x + ahead.x * 1.2, z: p.z + ahead.z * 1.2 } }) : a))
     const until = tickOf(b.tick + Math.round((SAVE.stunSeconds + SAVE.riseSeconds) * TICK_HZ))
     const headline = big && down ? { ...b.headline, at: down.at, facing: down.facing, phase: 'away' as const, stunned: true as const, damaged: true as const, until } : b.headline
-    const staged = { ...state, breach: { ...b, actors, headline, hits: [...b.hits, hit], dead: [...b.dead, member], withYou: b.withYou.filter((m) => m !== member), holding: null, map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null, knocked: false }, player: { ...b.player, yaw, pitch: 0 } } }
+    // The rules' save leaves you well (hits.ts resolveHits): no hurt, no spell.
+    const { hurt: _well, spell: _spent, ...wellB } = b
+    const staged = { ...state, breach: { ...wellB, actors, headline, hits: [...b.hits, hit], dead: [...b.dead, member], withYou: b.withYou.filter((m) => m !== member), holding: null, map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null, knocked: false }, player: { ...b.player, yaw, pitch: 0 } } }
     const name = `save-${basename(file, '.json')}-${sceneName(scene)}.json`
     writeFileSync(join(outDir, name), JSON.stringify(staged))
     const guardSave: FirstPersonView['guardSave'] = { member: `member:${member}`, by: big ? 'headline' : `actor:${raptor.id}`, scene }
