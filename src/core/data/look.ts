@@ -973,36 +973,29 @@ export const WAKE_TURN = { holdSeconds: 0.5, turnSeconds: 0.5, againSeconds: 1.2
 
 /**
  * R140, the owner's ruling of 2026-12-19 ("there's a sudden gunshot and the guard runs in. The dinosaur turns and jumps on
- * him instead. Both die"; src/game/fp/save.ts), blocked by lane/actors round ten with the clips that exist. Seconds from
- * the hit (the scene's clock): the raptor stands on you `onYouMetres` off, in its warning, until the shot at
- * `shotSeconds` (the man fires from out of the frame, his fire clip `fireLead` in); it turns from you to him over
- * `turnSeconds`; he runs in over `runSeconds` from `enterMetres` to the side (and `enterBackMetres` nearer you than where
- * he goes down) or, from behind, from `behind.back` metres behind you and `behind.side` to your left, past your shoulder
- * (`behind.pass` metres ahead, `passShare` of his run); it leaps at `leapAt` (by where he came from) for `leapSeconds`;
- * from the right he dives into it (the tackle clip to `tackleShare`). Its leap is the hunting leap, carried high to be seen
- * over your hands (LEAP_READ.lift); over two metres onto a standing man it went over your eye and read upside down at the
- * frame's top (round ten's frames), so here its arc is drawn `leapFlatten` metres lower at its height, onto his chest. Both go down where the rules lay him (Hit.fell),
- * the raptor `raptorBeyondMetres` beyond him and `raptorAsideMetres` to his side, falling over `raptorFallSeconds`. His
- * fall is the kit's night death clip from `deathFrom` of it (its own step-in from the side is the run here), and that
- * clip turns the figure `deathTurn` radians within the man (staff.ts: 1.12 + 1.45 at the end of its step-in), so he is
- * turned back by as much to face the raptor as it meets him.
+ * him instead. Both die"; src/game/fp/save.ts). Astra's art/guard draws it for the pack hunters and the apex (its own
+ * beats, saveBeats in the kit's save.ts); this is lane/actors round ten's blocking with the clips that exist, which plays
+ * where the kit has no scene: a large plant-eater on you (`large`, below), or a hit with no animal drawn. Seconds from the
+ * hit (the scene's clock): the shot at `shotSeconds` (the man fires from out of the frame, his fire clip `fireLead` in);
+ * the animal turns from you to him; he runs in over `runSeconds` from `enterMetres` to the side (and `enterBackMetres`
+ * nearer you than where he goes down) or, from behind, from `behind.back` metres behind you and `behind.side` to your
+ * left, past your shoulder (`behind.pass` metres ahead, `passShare` of his run); it comes at `leapAt` (by where he came
+ * from) for `leapSeconds`; from the right he dives into it (the tackle clip to `tackleShare`); he faces where it stood
+ * (`onYouMetres` ahead of you for one with no length of its own). His fall is the kit's night death clip from
+ * `deathFrom` of it (its own step-in from the side is the run here), and that clip turns the figure `deathTurn` radians
+ * within the man (staff.ts: 1.12 + 1.45 at the end of its step-in), so he is turned back by as much to face it.
  */
 export const SAVE_SCENE = {
   onYouMetres: 1.6,
   shotSeconds: 0.35,
   fireLead: 0.1,
-  turnSeconds: 0.25,
   runSeconds: 0.6,
   enterMetres: 4.5,
   enterBackMetres: 1,
   behind: { back: 1.2, side: 0.5, pass: 0.4, passShare: 0.45 },
   leapAt: { left: 0.85, right: 0.8, behind: 0.9 },
   leapSeconds: 0.45,
-  leapFlatten: 0.45,
   tackleShare: 0.8,
-  raptorBeyondMetres: 0.9,
-  raptorAsideMetres: 0.35,
-  raptorFallSeconds: 0.84,
   deathFrom: 0.265,
   deathTurn: 2.57,
   /**

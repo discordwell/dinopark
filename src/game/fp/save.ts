@@ -1,14 +1,18 @@
 /**
  * R140, the owner's ruling of 2026-12-19 (docs/owner-notes.md, "The guard who saves you"; 05 rule 3): "if a dinosaur is
  * about to claw you to death or eat you there's a sudden gunshot and the guard runs in. The dinosaur turns and jumps on
- * him instead. Both die". One scene in front of the player, through their own eyes, hands in the frame, the view never
- * turned: the raptor on you, in the frame and about to kill; a shot from outside the frame; the man runs into the frame;
- * the raptor turns from you and leaps on him; both go down there. Lane/actors round ten blocks it with the clips that
- * exist (the man's run, fire, tackle and fall; the raptor's warning, leap and death), in three sequences that differ in
- * where the man comes from (SaveFrom) and how the two go down. Timed on SAVE_SCENE from the hit (the rules' scene clock,
- * FirstPersonView.intercept.seconds); placed from where the rules lay the man (`at`, Hit.fell, 3.5 m toward the striker)
- * and where you stood when the scene began, so turning the view never carries the scene with it.
+ * him instead. Both die". One scene in front of the player, through their own eyes, the view never turned.
+ *
+ * Astra's art/guard (docs/art/looks/brochure.md, "The guard who saves you") draws it for the pack hunters and the apex:
+ * three shared clips for the man and the raptor or dilophosaurus (`saveSide`, `saveShoulder`, `saveAhead`, each also
+ * mirrored to come in from the right) and `saveApex`, all placed by `stageSave` from the ground under your eye and your
+ * view's yaw when the scene began (`Save`). A save is kept for the night, so both bodies lie where it put them.
+ *
+ * For the large plant-eaters (the owner's Addendum 15, R141: stunned, not killed) the kit has no scene yet: lane/actors
+ * round ten's blocking with the clips that exist plays there (`savePlaces`, `stageMan`, `stageLarge`, SAVE_SCENE).
  */
+import { Object3D } from 'three'
+import { saveBeats, saveClearance, stageSave, windUp, type SaveClip, type SaveHunter } from '../../assets/looks/brochure/save.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { Vec3 } from '../../contract/view.ts'
 import { SAVE_SCENE } from '../../core/data/look.ts'
@@ -28,8 +32,6 @@ export interface SavePlaces {
   readonly onYou: Vec3
   /** Where the man goes down (the rules' Hit.fell). */
   readonly down: Vec3
-  /** Where the raptor lies: beyond him, it carried him down. */
-  readonly raptorDown: Vec3
   /** Where he fires from, out of the frame, and sets off. */
   readonly start: Vec3
   /** Behind: the point beside your shoulder he passes, in the frame's lower corner. */
@@ -59,7 +61,6 @@ export function savePlaces(you: Vec3, fell: Vec3, from: SaveFrom, large: number 
     you: { x: you.x, y: down.y, z: you.z },
     onYou: at(ground, ahead, large === null ? S.onYouMetres : S.large.headMetres + large / 2, right, 0, down.y),
     down,
-    raptorDown: at(down, ahead, S.raptorBeyondMetres, right, side * S.raptorAsideMetres, down.y),
     start: from === 'behind' ? at(ground, ahead, -S.behind.back, right, side, down.y) : at(down, ahead, -S.enterBackMetres, right, side * S.enterMetres, down.y),
     pass: from === 'behind' ? at(ground, ahead, S.behind.pass, right, side, down.y) : null,
   }
@@ -116,43 +117,6 @@ export function stageMan(man: AssetInstance, p: SavePlaces, seconds: number): vo
 }
 
 /**
- * The raptor, `seconds` into the scene: on you and about to kill (its warning, jaws wide), flinching at the shot; it turns
- * from you to him and leaps from where it stood onto him; then it goes down beyond him. `dies`: the rules killed it
- * (05 decision 6); otherwise it stands over him where he fell.
- */
-export function stageRaptor(raptor: AssetInstance, p: SavePlaces, seconds: number, dies: boolean): void {
-  const S = SAVE_SCENE
-  const { root } = raptor
-  const leap0 = S.leapAt[p.from]
-  const contact = contactSeconds(p.from)
-  const toYou = yawTo(p.onYou, p.you)
-  const toHim = yawTo(p.onYou, p.down)
-  const put = (where: Vec3, yaw: number, clip: string, t: number) => {
-    root.position.set(where.x, where.y, where.z)
-    root.rotation.set(0, yaw, 0)
-    if (raptor.clips.includes(clip)) raptor.setPose(clip, t)
-  }
-  if (seconds < leap0) {
-    // The turn from you to him begins at the shot.
-    const k = smooth((seconds - S.shotSeconds) / S.turnSeconds)
-    const yaw = toYou + Math.atan2(Math.sin(toHim - toYou), Math.cos(toHim - toYou)) * k
-    return put(p.onYou, yaw, 'warn', seconds)
-  }
-  if (seconds < contact) {
-    const k = (seconds - leap0) / S.leapSeconds
-    // The leap clip's clock is the flight's time remaining.
-    put(lerp(p.onYou, p.down, smooth(k)), toHim, 'leap', raptor.clipLength('leap') * (1 - k))
-    root.position.y -= S.leapFlatten * Math.sin(Math.PI * Math.min(1, Math.max(0, k)))
-    return
-  }
-  const after = seconds - contact
-  if (!dies) return put(p.down, toHim, 'eat', after)
-  const k = smooth(after / S.raptorFallSeconds)
-  // The rules' clock runs the death clip as time remaining: its length is standing, 0 is down.
-  put(lerp(p.down, p.raptorDown, k), toHim, 'death', raptor.clipLength('death') * (1 - k))
-}
-
-/**
  * Addendum 15 (R141): a large animal, `seconds` into the scene: on you, its head lowered at you (its warning); at the shot
  * it turns, slowly, to him; it charges him at the pack's leap (its charge clip, or its run), its head carried just past
  * him; his second shot as it meets him stuns it, and it stands sunk and swaying where it stopped (the kit's stunned clip:
@@ -185,3 +149,62 @@ export function stageLarge(animal: AssetInstance, p: SavePlaces, seconds: number
   }
   put(stop, toHim, 'stunned', seconds - contact)
 }
+
+const PACK_SAVES: readonly SaveClip[] = ['saveSide', 'saveShoulder', 'saveAhead']
+/** An animal Astra's scenes are drawn for. */
+export const savedFrom = (asset: string): asset is SaveHunter => Object.hasOwn(saveClearance, asset)
+
+/**
+ * Until the rules choose by the ground (saveClearance, gameplay's save event), each man his own of the three by his
+ * roster place, and from the right every other three; the apex has its one.
+ */
+export function saveClipOf(member: string, hunter: SaveHunter): { clip: SaveClip; mirror: boolean } {
+  if (hunter === 'animal.apex') return { clip: 'saveApex', mirror: false }
+  const id = Number(member.slice(member.lastIndexOf(':') + 1)) || 0
+  return { clip: PACK_SAVES[id % PACK_SAVES.length]!, mirror: Math.floor(id / PACK_SAVES.length) % 2 === 1 }
+}
+
+/** One man's scene, kept for the night: who, what, where it began, and the instances it poses. */
+export interface Save {
+  readonly member: string
+  readonly by: string | null
+  /** Astra's scene, from the ground under your eye (`mark`) and your view's yaw when it began; null: round ten's blocking. */
+  readonly art: { readonly hunter: SaveHunter; readonly clip: SaveClip; readonly mirror: boolean; readonly mark: Vec3; readonly yaw: number } | null
+  readonly places: SavePlaces
+  /** The frame clock's second at which the scene began (the hit; the art's wind-up). */
+  readonly start: number
+  /** Where the rules lay him (Hit.fell): his rifle's place is given from there. */
+  readonly fell: Vec3
+  guard?: AssetInstance
+  animal?: AssetInstance
+  stain?: AssetInstance
+  /** The apex, alive: the frame second it left the rules' stun and began to rise, and whether it has risen and is its own again. */
+  riseFrom?: number
+  free?: boolean
+}
+
+/** Seconds from the hit at which both are down and his marks lie with him. */
+export function saveDown(save: Save, death: number): number {
+  return save.art ? windUp + saveBeats[save.art.clip].down : downSeconds(save.places.from, death)
+}
+
+/** Poses all that `save` has of its own `seconds` after the hit; the apex, once free, is left to the rules. */
+export function playSave(save: Save, seconds: number): void {
+  const { art, guard, animal, stain } = save
+  if (art) {
+    if (!guard) return
+    if (animal && !save.free) return stageSave(guard, animal, art.hunter, art.clip, art.mark, art.yaw, seconds - windUp, art.mirror, stain)
+    // Without its animal (not drawn, or the apex its own again) he lies as the scene left him.
+    stageSave(guard, ghost, art.hunter, art.clip, art.mark, art.yaw, seconds - windUp, art.mirror, stain)
+    return
+  }
+  if (guard) stageMan(guard, save.places, seconds)
+  if (animal && save.places.large !== null) stageLarge(animal, save.places, seconds)
+  if (stain) {
+    stain.root.visible = seconds >= saveDown(save, guard?.clipLength('death') ?? 0)
+    stain.root.position.set(save.places.down.x, save.places.down.y + 0.021, save.places.down.z)
+  }
+}
+
+/** A stand-in the scene poses in the animal's place, so the man is placed alone. */
+const ghost: AssetInstance = { root: new Object3D(), clips: [], setPose: () => {}, clipLength: () => 0, dispose: () => {} }
