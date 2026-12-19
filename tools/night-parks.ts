@@ -51,13 +51,23 @@ export function nightOn(name: ParkName, nightSeed: number, held: Held05 = HELD_0
 }
 
 /**
- * `--held` as gameplay's tools/night-rows.ts reads it (Addendum 12): `05` plays the four held decisions 05's
- * way (ALL_05), `published` (the default) as published, a comma list sets those named.
+ * The night as published from the owner's ruling of 2026-12-19 (Addendum 14, R140): decisions 8 (the rifle at the
+ * door) and 6 (every landed raptor hit kills the man) are his and go on; 4 and 9 stay held. HELD_05 is the rules'
+ * table, which still holds all four until gameplay turns those two on; this is it with his two on either way.
+ */
+// The owner, 2026-12-19: "Agreed with giving you the rifle early and keeping a low ammo count"; "Both die".
+export const PUBLISHED_05: Held05 = { ...HELD_05, rifleAtDoor: true, everyHitKillsTheMan: true }
+
+/**
+ * `--held` (Addendum 12): `published` (the default) plays the night as published since the owner's ruling
+ * (PUBLISHED_05), `05` plays all four held decisions 05's way (ALL_05), `off` every switch off (the night
+ * before his ruling, HELD_05 as it stood), a comma list sets those named on over `off`.
  */
 export function heldOfArg(arg: string | undefined): Held05 {
-  if (arg === undefined || arg === 'published') return HELD_05
+  if (arg === undefined || arg === 'published') return PUBLISHED_05
   if (arg === '05') return ALL_05
-  return { ...HELD_05, ...Object.fromEntries(arg.split(',').map((k) => [k, true])) }
+  if (arg === 'off') return { rifleAtDoor: false, everyHitKillsTheMan: false, bandOnlyAdds: false, noFlares: false }
+  return { rifleAtDoor: false, everyHitKillsTheMan: false, bandOnlyAdds: false, noFlares: false, ...Object.fromEntries(arg.split(',').map((k) => [k, true])) }
 }
 
 /** The six-round parks of 05 section 8's order: five a builder, from the dumps' seeds on. */

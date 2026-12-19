@@ -1,4 +1,4 @@
-// Usage: node tools/night-gate.ts [--jobs 4] [--from 1] [--count 8] [--switches published,rifleAtDoor,...,05]
+// Usage: node tools/night-gate.ts [--jobs 4] [--from 1] [--count 8] [--switches published,rifleAtDoor,...,ruled,05]
 // The publish gate's batch (`pnpm play:node batch all 1 8 4 skilled`, ~/coordinator/bin/worker-gate-run.sh) under
 // 05's held switches (Addendum 12): each of the new core's builders (follower, optimiser, careful) builds seeds
 // from..from+count-1 to the cut, the park is cut to the night (nightOf, as tools/play-node.ts playOne does), the
@@ -16,6 +16,7 @@ import { PLAYERS, type PlayerName } from '../src/core/frontback/players.ts'
 import { seedOf } from '../src/core/ids.ts'
 import type { Persona } from '../src/core/scripted/personas.ts'
 import { runOnFrom, type RunResult } from '../src/core/scripted/run.ts'
+import { PUBLISHED_05 } from './night-parks.ts'
 import { parkAtTheCut } from '../src/core/testing/referenceParks.ts'
 
 /** tools/play-node.ts's, so the batch here is the gate's night for night. */
@@ -23,7 +24,8 @@ const MAX_INPUTS = 400_000
 const NIGHT_PERSONA: Readonly<Record<PlayerName, Persona>> = { follower: 'followerLinear', optimiser: 'thrillSeeker', careful: 'careful' }
 
 const SWITCHES = Object.keys(HELD_05) as (keyof Held05)[]
-const settingOf = (name: string): Held05 => (name === 'published' ? HELD_05 : name === '05' ? ALL_05 : { ...HELD_05, [name]: true })
+/** `published` is the rules' table as the gate plays it (HELD_05), `ruled` the owner's two of 2026-12-19 on (PUBLISHED_05), `05` all four. */
+const settingOf = (name: string): Held05 => (name === 'published' ? HELD_05 : name === 'ruled' ? PUBLISHED_05 : name === '05' ? ALL_05 : { ...HELD_05, [name]: true })
 
 interface Job {
   readonly setting: string
@@ -57,8 +59,8 @@ if (process.argv[2] === 'worker') {
   const from = Number(arg('from', '1'))
   const count = Number(arg('count', '8'))
   const jobsN = Math.max(1, Number(arg('jobs', '4')))
-  const settings = arg('switches', ['published', ...SWITCHES, '05'].join(',')).split(',')
-  for (const s of settings) if (s !== 'published' && s !== '05' && !SWITCHES.includes(s as keyof Held05)) throw new Error(`no switch ${s}: ${SWITCHES.join(', ')}, published or 05`)
+  const settings = arg('switches', ['published', ...SWITCHES, 'ruled', '05'].join(',')).split(',')
+  for (const s of settings) if (s !== 'published' && s !== 'ruled' && s !== '05' && !SWITCHES.includes(s as keyof Held05)) throw new Error(`no switch ${s}: ${SWITCHES.join(', ')}, published, ruled or 05`)
   // A builder's seed to one process, every setting with it, so each park is built in one process.
   const jobs = PLAYERS.flatMap((player) => Array.from({ length: count }, (_, i) => settings.map((setting): Job => ({ setting, player, seed: from + i }))))
   const lanes = Array.from({ length: Math.min(jobsN, jobs.length) }, (_, w) => jobs.filter((_, i) => i % jobsN === w).flat())
@@ -77,7 +79,7 @@ if (process.argv[2] === 'worker') {
   for (const setting of settings) {
     const mine = cells.filter((c) => c.setting === setting)
     const ok = mine.filter(passes).length
-    console.log(`## ${setting === 'published' ? 'as published (every switch off)' : setting === '05' ? "05's way (every switch on)" : `${setting} on`}: ${ok} of ${mine.length} end, the batch ${ok === mine.length ? 'passes' : '**fails**'}\n`)
+    console.log(`## ${setting === 'published' ? 'as the gate plays it (HELD_05)' : setting === 'ruled' ? "the owner's ruling (rifleAtDoor and everyHitKillsTheMan on)" : setting === '05' ? "05's way (every switch on)" : `${setting} on`}: ${ok} of ${mine.length} end, the batch ${ok === mine.length ? 'passes' : '**fails**'}\n`)
     console.log(`| builder | ${Array.from({ length: count }, (_, i) => `seed ${from + i}`).join(' | ')} |`)
     console.log(`|---|${Array.from({ length: count }, () => '---').join('|')}|`)
     for (const player of PLAYERS) {

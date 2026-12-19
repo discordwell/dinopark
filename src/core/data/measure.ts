@@ -51,7 +51,12 @@ export const NIGHT_TARGETS = {
   skilledRoundsLeftMost: 4,
   /** The first-timer runs dry in this share of its nights or more. */
   firstTimerDryShare: 0.5,
-  menLost: { skilled: [0, 2], firstTimer: [2, 4] },
+  /**
+   * The owner's ruling of 2026-12-19 (05 section 8 as amended at 653712a3: "you shouldn't be losing guard very
+   * often"): skilled 0 or 1, first-timer 1 or 2. 05's own were 0 to 2 and 2 to 4. His side's reading is "on a
+   * first night on a reference park"; the table holds every row to it.
+   */
+  menLost: { skilled: [0, 1], firstTimer: [1, 2] },
   skilledPassed: [0.25, 0.8],
   kills: { skilled: 6, firstTimer: 3 },
   /** The order: careful costs no more than the others plus this. */

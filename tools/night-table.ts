@@ -19,7 +19,7 @@ import { NIGHT_MEASURE, NIGHT_TARGETS as T } from '../src/core/data/measure.ts'
 
 const R139 = NIGHT_MEASURE.r139
 import { measureNight, NIGHT_PLAYERS_MEASURED, type NightPlayer, type NightRow } from './night-measure.ts'
-import { heldOfArg, isReference, nightOn, orderParks, TABLE_PARKS, type ParkName } from './night-parks.ts'
+import { heldOfArg, isReference, PUBLISHED_05, nightOn, orderParks, TABLE_PARKS, type ParkName } from './night-parks.ts'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SYNTHESIS = join(ROOT, 'docs/design/round-3/synthesis')
@@ -171,7 +171,7 @@ const TARGETS: readonly Target[] = [
     name: 'skilled ends with 4 rounds or fewer; first-timer runs dry in half the nights', head: 'sk rounds left (<=4) / ft nights dry (>=half)', cell: (r) => (sk(r) ? num(r.left) : `${r.dry}/${r.nights}`),
     met: (r) => (sk(r) ? r.left <= T.skilledRoundsLeftMost : r.dry >= r.nights * T.firstTimerDryShare),
   },
-  { name: 'men lost: skilled 0-2, first-timer 2-4', head: 'men lost (sk 0-2, ft 2-4)', cell: (r) => num(r.men), met: (r) => within(r.men, T.menLost[r.key]) },
+  { name: 'men lost: skilled 0-1, first-timer 1-2 (the owner, 2026-12-19)', head: 'men lost (sk 0-1, ft 1-2)', cell: (r) => num(r.men), met: (r) => within(r.men, T.menLost[r.key]) },
   { name: 'skilled passes 25-80% of the packs it meets', head: 'packs passed (sk 25-80%)', cell: (r) => pct(r.pass), met: (r) => !sk(r) || within(r.pass, T.skilledPassed) },
   { name: 'kills: skilled 6 or more, first-timer 3 or more', head: 'kills (sk 6, ft 3)', cell: (r) => num(r.kills), met: (r) => r.kills >= T.kills[r.key] },
 ]
@@ -225,7 +225,8 @@ function report(nights: readonly Kept[], seeds: readonly number[], sims: readonl
   const rows = TABLE_PARKS.flatMap((park) => NIGHT_PLAYERS_MEASURED.map((player) => rowOf(park, player, nights.filter((n) => n.park === park && n.player === player))))
   out.push(`# ${title}`, '')
   const on = Object.entries(held).filter(([, v]) => v).map(([k]) => k)
-  out.push(`05's held decisions (Addendum 12): ${on.length ? `played 05's way: ${on.join(', ')}` : 'as published (all four held)'}. The band's pull (R134): ${BAND_05.pull}${pullArg === null ? '' : ' (--pull)'}.`, '')
+  const published = Object.entries(PUBLISHED_05).every(([k, v]) => held[k as keyof typeof held] === v)
+  out.push(`05's held decisions (Addendum 12, 14): ${on.length ? `on: ${on.join(', ')}` : 'every switch off'}${published ? ' (as published since the owner\'s ruling of 2026-12-19)' : ''}. The band's pull (R134): ${BAND_05.pull}${pullArg === null ? '' : ' (--pull)'}.`, '')
   out.push(`Printed by \`node tools/night-table.ts\` (${nights.length} nights${seconds === null ? '' : `, ${Math.round(seconds / 60)} min`}): each row is a park played on night seeds ${seeds[0]}-${seeds.at(-1)} by one night player; each cell is`)
   out.push(`the real core's number, \`met\` or \`miss\` against 05 section 8's target, then in brackets the simulation's on 05's parks / on today's parks`)
   out.push('(`sim.mjs`, 100 seeds a row). Medians, except first nights lost and nights dry (counts), idle minutes and packs passed (means).', '')
@@ -242,9 +243,9 @@ function report(nights: readonly Kept[], seeds: readonly number[], sims: readonl
     out.push(`| ${r.park} | ${playerName(r.player)} | ${TARGETS.map((t) => `${t.cell(c)} ${t.met(c) ? 'met' : '**miss**'} (${simCells(t)})`).join(' | ')} |`)
   }
   out.push('')
-  out.push('The core\'s other columns, the same rows (medians; shares are means): shots; the headline\'s strikes (today\'s, by cells walked: rule 8\'s big one is not built);')
+  out.push('The core\'s other columns, the same rows (medians; shares are means): shots; the big one\'s strikes (strikeStart: rule 8\'s charge since gameplay fourteen, the strike by cells walked before it);')
   out.push('the men-and-nights cost (men lost + 4 a lost first night, mean); the walk and the shots in the dark (off every job\'s lamps, which burn all night since 05 step 5: the lit path and dark lane of step 2 are not built);')
-  out.push(`R139: the hits on you or a man over the row's nights, the bare ones (in the frame under ${R139.frameSeconds} s of the ${R139.windowSeconds} s before, by tools/actors/frame.ts as strikes.ts reads it, and no tell ${R139.tellLeadSeconds} s or more before: no tell event exists yet), and the median seconds in the frame before a hit.`, '')
+  out.push(`R139: the hits on you or a man over the row's nights, the bare ones (in the frame under ${R139.frameSeconds} s of the ${R139.windowSeconds} s before, by tools/actors/frame.ts as strikes.ts reads it, and no \`tell\` ${R139.tellLeadSeconds} s or more before), and the median seconds in the frame before a hit.`, '')
   out.push('| park | player | shots | strikes | cost | dark walk | dark shots | R139 hits | bare | s in frame |', '|---|---|---|---|---|---|---|---|---|---|')
   for (const r of rows) out.push(`| ${r.park} | ${playerName(r.player)} | ${num(r.shots)} | ${num(r.strikes)} | ${num(r.cost, 2)} | ${pct(r.darkWalk)} | ${pct(r.darkShots)} | ${num(r.hits)} | ${num(r.bare)} | ${num(r.hitFrame, 2)} |`)
   out.push('')

@@ -16,7 +16,7 @@
  *   shelter, ran dry, packs met and passed without a shot, walk and fights in the dark, the headline's strikes.
  * - R139, for every hit on you or a man: the seconds its striker was in the frame in the 3 s before it, by the
  *   actors lane's own measure (tools/actors/frame.ts `lookAt`, which tools/actors/strikes.ts reads), and how long
- *   before it its tell came (a `tell` event, agreed with gameplay; until it raises one, none).
+ *   before it its tell came (the rules' `tell` event).
  */
 import type { BreachState, FirstPersonInput } from '../src/contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../src/contract/game.ts'
@@ -100,14 +100,10 @@ export interface HitBefore {
   readonly bare: boolean
 }
 
-/**
- * The tell R139 asks for, as gameplay will raise it: `{ kind: 'tell', by: ActorId | 'headline', at }` (name agreed in
- * asks/gameplay.md). Read by its shape so the column stands before the event does; it reads none until then.
- */
+/** R139's tell (gameplay 0c122134, the name agreed in asks/gameplay.md): the striker as the view keys it, or null. */
 function tellBy(e: GameEvent): string | null {
-  const t = e as { readonly kind: string; readonly by?: unknown }
-  if (t.kind !== 'tell') return null
-  return t.by === 'headline' ? 'headline' : typeof t.by === 'number' ? `actor:${t.by}` : null
+  if (e.kind !== 'tell') return null
+  return e.by === 'headline' ? 'headline' : `actor:${e.by}`
 }
 
 /** One night's columns. Seconds count from the map taken; minutes from the cut, lost nights included. */
