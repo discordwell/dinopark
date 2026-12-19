@@ -740,12 +740,12 @@ The owner, 2026-12-19: "we need the hostile dinosaur pool to draw from the pool 
   20 of 495 in the licence's, short of the money that buys the station; the takings are in the day's report.
 - **R146 widened, the walls** (`node tools/core-walls.ts --seeds 1-40 --packed 1-20 --land`, d7a1521d). Build
   days with a part and no legal place, money aside (one sale opens most): the headline's tyrannosaur on 58 of
-  71 follower days, 21 of 47 optimiser, 70 of 83 careful; a yard for a hungry pen on 0 to 9 days a player and
+  71 follower days, 21 of 47 optimiser, 70 of 83 careful; a yard for a hungry pen on 0 to 6 days a player and
   round; stations 3 licence days each for the optimiser and the careful player; packed parks walled for the
   round's animal in every round that adds one. The land: forest is 1 to 7% of any parcel (the seed's 19 of 281
   cells, the later ones 1 to 4), so wood is not the wall; crowding is. The headline's parcel is columns 22-23,
   about 40 cells two wide, and cannot hold its own new animal, a pen five wide. Every building on forest
-  (`--wood`) moves the tyrannosaur's walls by one or two days. Not changed: the land is the owner's side's to
+  (`--wood`) takes 1 to 5 days off the tyrannosaur's walls. Not changed: the land is the owner's side's to
   set (a headline parcel six columns wide would leave the IPO two, short of the Ice Age's 63 cells).
 - **R144, the themed viewing tower** (4f6bbaf3). A pen's front is its viewing platform. From the headline (the
   round scenes came in, so 04's one new thing a round holds) the player may upgrade one to a tower, `act
