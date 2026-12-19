@@ -61,7 +61,7 @@ export interface Eye {
   readonly frame: number
   readonly ownerSaid: ReadonlySet<string>
   /** `shown`: its line has stood (it waits while a part is in hand, and behind a lack's first line: fbScreen's). */
-  readonly owner: { readonly moment: keyof typeof OWNER_LINES; readonly pens: number; readonly shown: boolean } | null
+  readonly owner: { readonly moment: keyof typeof OWNER_LINES; readonly pens: number; readonly day: number; readonly shown: boolean } | null
   readonly lacksSaid: ReadonlySet<Exclude<Lack, null>>
   /** `shown`: its line has stood on screen; one another line kept off it is named again at the next part (fbScreen's). */
   readonly intro: { readonly lack: Exclude<Lack, null>; readonly name: string; readonly park: FbPark; readonly shown: boolean } | null
@@ -222,8 +222,8 @@ function remember(eye: Eye, park: FbPark, frame: FbFrame, held: Held | null, bui
   const moment = ownerMoment(park, eye.before)
   let owner = eye.owner
   const ownerSaid = new Set(eye.ownerSaid)
-  if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: park.pens.length, shown: false }
-  if (owner?.shown && (park.pens.length !== owner.pens || held !== null)) {
+  if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: park.pens.length, day: park.day, shown: false }
+  if (owner?.shown && (park.pens.length !== owner.pens || held !== null || park.day !== owner.day)) {
     ownerSaid.add(owner.moment)
     owner = null
   }
@@ -507,7 +507,7 @@ export function glimpse(f: Flow, eye: Eye, next: Action | null = null): { glimps
     }
     const said = advisorLine(sheet, f, frame, after, held, nowhere)
     if (said === 'intro' && after.intro) after = { ...after, intro: { ...after.intro, shown: true } }
-    if (said === 'owner' && after.owner) after = { ...after, owner: { ...after.owner, shown: true } }
+    if (said === 'owner' && after.owner) after = { ...after, owner: { ...after.owner, shown: true, day: f.park.day } }
     if (said === 'ice-age') after = { ...after, iceAgeSaid: true }
   }
   after = { ...after, before: shownPark, threatAt: carded ? after.threatAt : frame.threat }

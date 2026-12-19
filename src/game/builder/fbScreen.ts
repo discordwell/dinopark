@@ -1042,7 +1042,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let offeredBefore: { x: number; columns: number; bought: number } | null = null
   let soldBoard: { x: number; columns: number; until: number } | null = null
   let layingFrom: number | null = null
-  let owner: { moment: OwnerMoment; pens: number; from: number; shown: boolean } | null = null
+  let owner: { moment: OwnerMoment; pens: number; day: number; from: number; shown: boolean } | null = null
   /** The park the last frame drew: the owner's moments are arrivals, read against it. */
   let ownerPark: FbPark | null = null
   return {
@@ -1127,7 +1127,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const spots = m.phase.kind === 'build' && m.held !== null && shut?.section === 's7' ? stationSpots(m.park, m.held, m.turn) : []
       const moment = ownerMoment(m.park, ownerPark)
       ownerPark = m.park
-      if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, from: clock, shown: false }
+      if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, day: m.park.day, from: clock, shown: false }
       if (intro && intro.park !== m.park) {
         if (intro.shown) lacksSaid.add(intro.lack)
         intro = null
@@ -1139,7 +1139,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       }
       // It leaves at the first part taken in hand once it has been said (the coordinator, 08:58Z (d): the clone
       // line covered the map while the player worked), and waits while a part is in hand.
-      if (owner?.shown && (m.park.pens.length !== owner.pens || m.held !== null)) { ownerSaid.add(owner.moment); owner = null }
+      // Said, it goes at the next part, a part in hand, or a day run (seed 1 after core round eleven: "Underwhelmed?" stood
+      // from the headline into the IPO in place of the Ice Age's sentence, no part placed after the tyrannosaur).
+      if (owner?.shown && (m.park.pens.length !== owner.pens || m.held !== null || m.park.day !== owner.day)) { ownerSaid.add(owner.moment); owner = null }
       // The eye is named before the owner's raptor line (and a lack before his tower line) that comes with it (the words lane's item 3; stranger N met
       // the eye's rule only after lifting a pen, the raptor line having stood in its place); the raptor line follows a beat later.
       const introFirst = intro !== null && (owner?.moment === 'expect' || owner?.moment === 'tower') && clock - intro.from < FB_VIEW.introBeatSeconds
@@ -1148,7 +1150,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // same click stood over it until the next part dropped it unread (first-half-check, seed 1's tyrannosaur
       // after core round eleven: "Biscuit is fed" in place of "Underwhelmed?").
       if (ownerNow && owner && !owner.shown) {
-        owner = { ...owner, shown: true, pens: m.park.pens.length }
+        owner = { ...owner, shown: true, pens: m.park.pens.length, day: m.park.day }
         advisor.hush()
       }
       // Nowhere this way round: said only when no other way round fits either (stranger I, 227, 261, 266: "No room
