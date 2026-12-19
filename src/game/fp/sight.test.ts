@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { SIGHT } from '../../core/data/look.ts'
+import { NIGHT_PRINT, SIGHT } from '../../core/data/look.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
 import { sightSvg } from './sight.ts'
 
 const luminance = (hex: string) => {
@@ -20,4 +21,15 @@ test('the sight is paper in a dark rim, a print pixel wide at least, with its mi
   expect(svg.match(new RegExp(`fill="${SIGHT.rimInk}"`, 'g'))).toHaveLength(4)
   // Every rim is painted before any paper.
   expect(svg.lastIndexOf(SIGHT.rimInk)).toBeLessThan(svg.indexOf(SIGHT.ink))
+})
+
+// Look round eighteen, step 2 (a far animal that can be aimed at; docs/proof/look/night/r18): with the sight held on a
+// raptor coming at you 25 m off, its ticks lay over the body (a gap of 1.5 print pixels against a body 5.8 across), so
+// the sight hid what it was laid on. The open middle now takes a raptor's width at 25 m, the ticks framing it.
+test('the open middle holds a raptor coming at you at 25 m, the ticks either side of it', () => {
+  const perMetreAt = (metres: number) => NIGHT_PRINT.rows / 2 / Math.tan((NIGHT_PRINT.fovDegrees * Math.PI) / 360) / metres
+  const across = assetSpec('animal.velociraptor').size[0] * perMetreAt(25)
+  expect(2 * SIGHT.gap).toBeGreaterThanOrEqual(across)
+  // And not so wide it loses a raptor at 40 m in its middle: the ticks reach within two of its widths there.
+  expect(SIGHT.gap + SIGHT.tick).toBeLessThan(assetSpec('animal.velociraptor').size[0] * perMetreAt(40) * 2.5)
 })

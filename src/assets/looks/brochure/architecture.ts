@@ -1,7 +1,7 @@
 import { type Cut, type V, paper, ink, gold, red, tile, PI, blue, sea, arc } from './ink.ts'
 
 // Clipped corners catch a second colour of ink on the shaded sides.
-export function course(m: Cut, col: string, y: number, h: number, width: number, depth: number, cut: number) {
+export function course(m: Cut, col: string, y: number, h: number, width: number, depth: number, cut: number, cap: 'both' | 'top' | 'bottom' = 'both') {
   const x = width / 2,
     z = depth / 2
   const profile = [
@@ -21,8 +21,8 @@ export function course(m: Cut, col: string, y: number, h: number, width: number,
   for (let i = 0; i < 8; i++) {
     m.quad(col, point(i, y), point(i + 1, y), point(i + 1, y + h), point(i, y + h))
     if (i > 0 && i < 7) {
-      m.tri(col, point(0, y + h), point(i, y + h), point(i + 1, y + h))
-      m.tri(col, point(0, y), point(i + 1, y), point(i, y))
+      if (cap !== 'bottom') m.tri(col, point(0, y + h), point(i, y + h), point(i + 1, y + h))
+      if (cap !== 'top') m.tri(col, point(0, y), point(i + 1, y), point(i, y))
     }
   }
 }

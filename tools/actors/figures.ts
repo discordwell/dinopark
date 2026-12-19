@@ -25,7 +25,7 @@ import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
 import { REFERENCE_PARK_NAMES, type ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
 import { breachView } from '../../src/core/view/firstPersonView.ts'
 import { createFigures, onPrint } from '../../src/game/fp/figures.ts'
-import { fallShare, witnessed } from '../../src/game/fp/witness.ts'
+import { fallShare } from '../../src/game/fp/witness.ts'
 import { buildReferencePark } from '../test-door/parks.ts'
 
 const args = process.argv.slice(2)
@@ -69,7 +69,7 @@ function play(start: GameState, profile: BreachProfile, name: string): void {
     const b = state.breach
     const t = b.tick / TICK_HZ
     if (b.opening === null) {
-      const view = witnessed(breachView(state, events))
+      const view = breachView(state, events)
       // As the screen keeps them (fpScreen.ts, figures.ts); the prone cut it lays the dead in changes no place or clip.
       const drawn = screen ? figures.sync(view.entities, view) : view.entities
       const now = new Map<string, EntityView>()
