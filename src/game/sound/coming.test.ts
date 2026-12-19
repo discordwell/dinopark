@@ -6,7 +6,10 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { Tick } from '../../contract/ids.ts'
-import type { BreachAct } from '../../contract/game.ts'
+import type { BreachAct, GameState } from '../../contract/game.ts'
+import { advanceGame } from '../../core/game.ts'
+import { nextOpeningInput } from '../../core/scripted/breachBot.ts'
+import { breachView } from '../../core/view/firstPersonView.ts'
 import { FODDER, REACH, STRIKE_WARNING } from '../../core/data/animals.ts'
 import { COMING_SOUND } from '../../core/data/sound.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
@@ -54,6 +57,34 @@ describe('a strike heard coming (sound nine)', () => {
     expect(heard({ ...a, mode: 'crouch', at: before(6), timer: 0.2, framed: { seconds: 2, at: ((b.tick as number) - 5) as Tick } })).toBeUndefined()
     // Eating, in your frame: not coming.
     expect(heard({ ...a, mode: 'feeding', framed: { seconds: 2, at: b.tick } })).toBeUndefined()
+  })
+
+  // Sound ten (the brief's step 3: "In the tunnel, place the sound where the picture puts the animal"): the opening's
+  // raptor is heard, coming or not, on the point the view draws it, every tick of a run that glances back at it.
+  it("hears the opening's raptor where the view draws it, every tick", () => {
+    let s: GameState = doorNight('compact', 1)
+    let ticks = 0
+    for (let tick = 0; tick < 30 * TICK_HZ && s.act === 'breach' && s.breach.opening !== null; tick++) {
+      const b = s.breach
+      let input = nextOpeningInput(s)
+      input = { ...input, moveZ: input.moveZ * 0.35, moveX: input.moveX * 0.35 }
+      const r = b.opening!.raptor
+      if (r !== null && tick % (4 * TICK_HZ) < 1.5 * TICK_HZ) {
+        const want = Math.atan2(-(r.at.x - b.player.at.x), -(r.at.z - b.player.at.z))
+        input = { ...input, moveZ: 0, moveX: 0, yawDelta: Math.atan2(Math.sin(want - b.player.yaw), Math.cos(want - b.player.yaw)) }
+      }
+      const next = advanceGame(s, { act: 'breach', input })
+      if (!next.ok) throw new Error(JSON.stringify(next.refusal))
+      s = next.state
+      const scene = sceneOf(s, null)
+      const heard = scene.kind === 'room' ? scene.animals.find((a) => a.key === 'opening:raptor') : undefined
+      const drawn = s.act === 'breach' ? breachView(s, []).entities.find((e) => e.key === 'opening:raptor') : undefined
+      expect(heard === undefined, `${tick}`).toBe(drawn === undefined)
+      if (!heard || !drawn) continue
+      ticks++
+      expect(Math.hypot(heard.at.x - drawn.at.x, heard.at.z - drawn.at.z), `${tick}`).toBeLessThan(1e-9)
+    }
+    expect(ticks).toBeGreaterThan(5 * TICK_HZ)
   })
 
   it("holds back the chitter of an animal coming, and no other's", () => {
