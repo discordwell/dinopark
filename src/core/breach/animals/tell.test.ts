@@ -135,6 +135,27 @@ describe('R182: the growl before every bite', () => {
     expect(growlTick(rs)).toBe(-1)
     expect(hitTick(rs)).toBe(-1)
   })
+
+  // Round twenty-three (gameplay lane, pack-fight's stranded night at a station door, compact 5): a dilophosaur crouched
+  // on a player who had stepped into the station, aged its growl there and leapt as the player stepped out: 57 one-tick
+  // hurts in a night where the old rule gave 7.
+  it('a growl you heard before you stepped into a station does not count once you step out: it growls again and waits its seconds', () => {
+    const you = { ...corridorBreachState(raptors).player, at, yaw: -Math.PI / 2 }
+    const actors = spawnActors(raptors).map((x, k) => ({ ...x, at: { x: at.x + 4 + k * 40, z: at.z }, mode: 'crouch' as const, timer: 0.1, ...(k === 0 ? { toldAt: tickOf(0), toldSeen: true as const } : {}) }))
+    const out = Math.round(1.5 * TICK_HZ)
+    let i: AnimalTickInput = { tick: tickOf(0), player: you, shotFrom: null, shotHit: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: startHeadline(raptors), walkedCells: 0, doorGrace: false, lit: false }
+    const rs: AnimalTickResult[] = []
+    for (let t = 1; t < 6 * TICK_HZ; t++) {
+      const r = stepAnimals(raptors, { ...i, tick: tickOf(t), player: { ...you, inside: t < out ? (base.stations[0]?.cell ?? null) : null } })
+      rs.push(r)
+      i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline }
+    }
+    const hit = hitTick(rs)
+    expect(hit).toBeGreaterThanOrEqual(0)
+    const growl = rs.slice(0, hit).findLastIndex((r) => r.events.some((e) => e.kind === 'tell' && e.by === 0))
+    expect(growl + 1).toBeGreaterThanOrEqual(out)
+    expect((hit - growl) / TICK_HZ).toBeGreaterThanOrEqual(ANIMAL_UNSEEN.growlSeenSeconds - 1e-9)
+  })
 })
 
 // Round twenty (stranger W, docs/play/breach-w n612: "a guard died for a raptor my shot killed in the same instant"): a
