@@ -29,7 +29,7 @@ function shield(m: Cut) {
     const [s, c] = arc(i, count)
     const chip = m.night && i % count === 21 && radius > 0.85
     const r = radius * (chip ? 0.73 : 1)
-    return [(m.night ? 1.06 : 1.08) * s * r, 0.36 + (m.night ? 1.31 : 1.065) * c * r, depth - 0.59 * c * r - 0.15 * Math.abs(s)]
+    return [(m.night ? 1.04 : 1.08) * s * r, 0.36 + (m.night ? 1.31 : 1.065) * c * r, depth - 0.59 * c * r - 0.15 * Math.abs(s)]
   }
   for (let i = 0; i < count; i++) {
     const rim = (j: number) => ring(j, j % 2 ? 1.014 : 0.934, -0.24)

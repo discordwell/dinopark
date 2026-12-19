@@ -37,7 +37,7 @@ function plate(m: Cut, z: number, y: number, size: number, side: number, broken 
   }
   if (broken && m.night) edge[3] = [0, 0.62, 0.045]
   m.at(
-    [side * 0.176, y, z],
+    [side * (m.night ? .24 : .176), y, z],
     0,
     () => {
       for (const s of sides) {
@@ -52,7 +52,7 @@ function plate(m: Cut, z: number, y: number, size: number, side: number, broken 
       }
     },
     size,
-    -side * (m.night ? .47 : .23),
+    -side * (m.night ? .56 : .23),
     -0.17,
   )
 }

@@ -631,14 +631,15 @@ function printShop(night: boolean) {
           }
           #ifdef NIGHT_BODY
           if(coat==${tile.pelt} && printUV.y>0. && kind!=${tile.pin}) {
-            float sky=max(0.,n.y);
-            if(kind==${tile.display} || flush) sky=max(sky,.75);
-            if(kind==${tile.tooth}) sky=1.55;
-            outInk=max(outInk,vec3(.14,.17,.18)*sky*smoothstep(8.,15.,distanceToEye));
+            float sky=smoothstep(-.32,.65,n.y);
+            if(kind==${tile.display} || flush) sky=max(sky,1.45);
+            if(printUV.y==5.) sky=1.35+sky;
+            if(kind==${tile.tooth}) sky=1.9;
+            outInk=max(outInk,vec3(.23,.27,.28)*sky*smoothstep(8.,15.,distanceToEye));
           }
           #endif
           // A wet shoulder catches the same amber sky as the eye.
-          if(animal && flush && printUV.y>2.5)
+          if(animal && flush && printUV.y==3.)
             outInk=max(outInk,vec3(.71,.16,.055)*smoothstep(6.,14.,distanceToEye));
           float transition=smoothstep(.05,.23,gradient)*(1.-smoothstep(.45,.82,gradient));
           outputInk(outInk,1.,max(transition,veil));

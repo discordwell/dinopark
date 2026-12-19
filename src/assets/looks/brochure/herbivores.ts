@@ -257,9 +257,9 @@ export function animal(press: Press, spec: Animal) {
     const alert = clip === 'roar' ? 0.87 - 0.13 * Math.cos(phase) : 0
     // A browsing herd works one patch at a time. Walk lifts the snout
     // just enough for the next plant. Keep the threat and fall clocks free.
-    const browsing = press.night && (clip === 'idle' || clip === 'walk' || clip === 'eat')
+    const browsing = press.night && (clip === 'idle' || clip === 'walk')
     const eat = browsing
-      ? (clip === 'eat' ? .96 : clip === 'idle' ? .88 : .71) + .04 * pulse
+      ? (clip === 'idle' ? .88 : .71) + .04 * pulse
       : clip === 'eat' ? ease(Math.min(cycle, 1 - cycle) * 4) : 0
     // Push off after loading the hindquarters, then accelerate all
     // the way to contact. An eased landing reads as a careful step.

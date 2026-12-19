@@ -757,6 +757,16 @@ export function runner(press: Press, d: Runner) {
     let gesture: PackPose | undefined
     if (!d.tiny) {
       mark?.(hurt)
+      // Wet grit along the dragging tail. The prone finish owns
+      // negative V on the ground. Leave U for the selected coat.
+      if (press.night) {
+        const uv = tail.geometry.getAttribute('uv')
+        const row = hurt ? 5 : 1
+        if (uv.getY(0) > 0 && uv.getY(0) !== row) {
+          for (let i = 0; i < uv.count; i++) uv.setY(i, row)
+          uv.needsUpdate = true
+        }
+      }
       if (turn !== undefined) {
         gesture = leave(d, turn, side, hurt)
         if (hurt) return perform(gesture, limp(d, 0, false, lengths.limp!, hurt), turn)

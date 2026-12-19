@@ -64,7 +64,7 @@ function strip(v: View) {
       if (v.study === 'herd') {
         const walking = i >= 4
         const long = v.grazer === 'diplodocus'
-        const space = long ? (d === 15 ? 4.5 : 8) : animal === 'apex' ? 5.1 : 3.8
+        const space = long ? (d === 15 ? grazer ? 2.35 : 5.7 : 8.55) : animal === 'apex' ? 5.1 : 3.8
         angle = side * Math.asin(space / d)
         if (walking) {
           // Match four phases on the same range marks, like the night-turns studies.
@@ -75,7 +75,8 @@ function strip(v: View) {
           t = .17 + .31 * i
           yaw = small ? 0 : animal === 'apex' ? 1.31 : .74
         }
-        if (long && grazer && d === 15) yaw = 2.55
+        if (long && grazer && d === 15) yaw = .67
+        if (long && !grazer && d === 15 && animal === 'apex') yaw = .43
         yaw *= side
       } else {
         const hurt = j === 0

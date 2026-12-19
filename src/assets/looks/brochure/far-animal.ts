@@ -19,16 +19,17 @@ export function farAnimal(name: string) {
         #ifdef USE_INSTANCING
           sky=0.;
         #else
-          sky=max(0.,normalize(mat3(modelMatrix)*normal).y);
+          sky=smoothstep(-.32,.65,normalize(mat3(modelMatrix)*normal).y);
         #endif
-        if(kind==${tile.display} || kind==${tile.flushed}) sky=max(sky,.75);
+        if(kind==${tile.display} || kind==${tile.flushed}) sky=max(sky,1.45);
+        if(uv.y==5.) sky=1.35+sky;
         ${large ? leader : shoulder}
       `)
     shader.fragmentShader = 'varying vec2 cut; varying float sky;\n' + shader.fragmentShader
       .replace('#include <color_fragment>', `
-        vec3 glint=${large ? 'vec3(.78,.69,.45)' : 'vec3(.71,.16,.055)'};
-        diffuseColor.rgb=max(diffuseColor.rgb,vec3(.14,.17,.18)*sky);
-        diffuseColor.rgb=mix(diffuseColor.rgb*cut.x,glint,cut.y);
+        vec3 glint=${large ? 'vec3(.53,.51,.42)' : 'vec3(.71,.16,.055)'};
+        diffuseColor.rgb=max(diffuseColor.rgb*cut.x,vec3(.23,.27,.28)*sky);
+        diffuseColor.rgb=mix(diffuseColor.rgb,glint,cut.y);
       `)
     shader.vertexShader = shader.vertexShader
       .replace('#include <project_vertex>', `
@@ -47,7 +48,7 @@ export function farAnimal(name: string) {
 }
 
 const shoulder = `
-  if(kind==${tile.flushed} && uv.y>2.5) cut.y=1.;
+  if(kind==${tile.flushed} && uv.y==3.) cut.y=1.;
 `
 
 const leader = `
