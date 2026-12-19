@@ -13,7 +13,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `big.call:triceratops:20s` | The big one is out, far off | headlineCall (05: the big one calls) | 20 s off at 4.8 m a second: 96 m (05 rule 8: hears horns 200 m off) | 2 | 3.90 | -7.2 | -25.0 | -21.4 | -16.2 | -16.3 | 500 | 497 | 611 | `animal.rise:triceratops` 5.2 + 6.1 | [png](night/big.call_triceratops_20s.png) |
 | `big.call:triceratops:35s` | The big one is out, far off | headlineCall (05: the big one calls) | 35 s off at 4.8 m a second: 168 m (05 rule 8: hears horns 200 m off) | 2 | 3.91 | -13.0 | -30.8 | -27.1 | -21.8 | -21.8 | 500 | 537 | 601 | `animal.rise:triceratops` 6.1 + 6.0 | [png](night/big.call_triceratops_35s.png) |
 | `big.call:tyrannosaurus:10s` | The big one is close | headlineCall (05: the big one calls) | 10 s off at 4.8 m a second: 48 m (05 rule 8: hears horns 200 m off) | 1 | 4.49 | -0.3 | -15.1 | -13.4 | -9.9 | -13.0 | 250 | 168 | 246 | `animal.roar:tyrannosaurus` 0.7 + 7.9 | [png](night/big.call_tyrannosaurus_10s.png) |
-| `big.call:tyrannosaurus:20s` | The big one is out, far off | headlineCall (05: the big one calls) | 20 s off at 4.8 m a second: 96 m (05 rule 8: hears horns 200 m off) | 2 | 4.49 | -5.8 | -22.2 | -19.7 | -15.8 | -17.3 | 250 | 247 | 351 | `pack.follow:3` 4.5 + 5.3 | [png](night/big.call_tyrannosaurus_20s.png) |
+| `big.call:tyrannosaurus:20s` | The big one is out, far off | headlineCall (05: the big one calls) | 20 s off at 4.8 m a second: 96 m (05 rule 8: hears horns 200 m off) | 2 | 4.49 | -5.8 | -22.2 | -19.7 | -15.8 | -17.3 | 250 | 247 | 351 | `animal.roar:tyrannosaurus` 2.3 + 7.8 | [png](night/big.call_tyrannosaurus_20s.png) |
 | `big.call:tyrannosaurus:35s` | The big one is out, far off | headlineCall (05: the big one calls) | 35 s off at 4.8 m a second: 168 m (05 rule 8: hears horns 200 m off) | 2 | 4.40 | -13.3 | -30.3 | -27.3 | -23.5 | -24.0 | 500 | 376 | 376 | `contain.failed` 2.2 + 7.5 | [png](night/big.call_tyrannosaurus_35s.png) |
 | `animal.near:velociraptor` | It is right behind you, and about to strike | R139's tell (its event with gameplay) | a striker out of the frame, 1.5 s before its hit | 1 | 2.08 | -2.0 | -23.5 | -17.9 | -14.5 | -15.4 | 63 | 435 | 30 | `animal.charge:triceratops` 6.8 + 4.6 | [png](night/animal.near_velociraptor.png) |
 | `animal.near:tyrannosaurus` | It is right behind you, and about to strike | R139's tell (its event with gameplay) | a striker out of the frame, 1.5 s before its hit | 1 | 2.19 | -1.5 | -23.0 | -18.3 | -14.6 | -15.6 | 63 | 376 | 366 | `relay.breaker` 5.8 + 5.6 | [png](night/animal.near_tyrannosaurus.png) |
@@ -22,8 +22,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `animal.hurt:velociraptor` | I hit it and it lives | shot with hit and no actorDown (sound eight, R150) | a shot reaches 72 m (AMMO.rangeCells) | 3 | 1.26 | -9.3 | -30.9 | -27.0 | -23.2 | -23.3 | 1000 | 854 | 5 | `animal.call:velociraptor` 4.4 + 1.3 | [png](night/animal.hurt_velociraptor.png) |
 | `pack.cry` | You killed its mate, and it is coming for that | packCries (the second fight, R162 (1): the mate of a hunter you killed, a second in your frame) | in your frame, 16 m or nearer | 2 | 2.88 | -8.8 | -26.1 | -21.5 | -18.9 | -19.0 | 1000 | 994 | 396 | `member.die` 5.4 + 5.6 | [png](night/pack.cry.png) |
 | `pack.wound` | My round met it: it is hurt | packWounded (the second fight) | a shot reaches 72 m (AMMO.rangeCells) | 3 | 1.58 | -9.3 | -29.4 | -23.9 | -21.7 | -21.8 | 2000 | 1318 | 5 | `animal.hurt:velociraptor` 2.4 + 6.5 | [png](night/pack.wound.png) |
-| `pack.wound@60m` | My round met it, far off | packWounded at 60 m | 60 m | 3 | 1.97 | -16.0 | -33.0 | -27.1 | -25.2 | -25.3 | 2000 | 1248 | 160 | `animal.hurt:velociraptor@60m` 2.3 + 5.0 | [png](night/pack.wound@60m.png) |
-| `animal.hurt:velociraptor@60m` | I hit it, far off (before sound thirteen) | packWounded at 60 m, as it was heard | 60 m | 3 | 1.63 | -19.3 | -37.2 | -32.1 | -28.8 | -28.9 | 1000 | 842 | 105 | `pack.wound@60m` 2.3 + 5.0 | [png](night/animal.hurt_velociraptor@60m.png) |
+| `pack.wound@60m` | My round met it, far off | packWounded at 60 m | 60 m | 3 | 1.97 | -16.0 | -33.0 | -27.1 | -25.2 | -25.3 | 2000 | 1248 | 160 | `job.horn` 6.4 + 3.4 | [png](night/pack.wound@60m.png) |
 | `pack.flee` | They are running from me | packRuns (the second fight: a pair shot turns and runs) | within a shot's earshot (48 m) | 3 | 1.37 | -18.8 | -36.0 | -28.3 | -25.5 | -25.8 | 2000 | 2328 | 50 | `pack.chitter` 3.1 + 7.6 | [png](night/pack.flee.png) |
 | `animal.flinch:triceratops` | I hit it, it hurt, and it is still standing | flinch (a round in a large animal; gameplay round eighteen) | a shot reaches 72 m (AMMO.rangeCells) | 3 | 1.60 | -9.7 | -27.4 | -23.8 | -21.0 | -21.6 | 500 | 260 | 0 | `animal.die:velociraptor` 4.3 + 6.4 | [png](night/animal.flinch_triceratops.png) |
 | `animal.flinch:stegosaurus` | I hit it, it hurt, and it is still standing | flinch (a round in a large animal; gameplay round eighteen) | a shot reaches 72 m (AMMO.rangeCells) | 3 | 1.67 | -9.7 | -27.7 | -24.7 | -21.4 | -22.5 | 63 | 220 | 0 | `relay.breaker` 1.2 + 9.1 | [png](night/animal.flinch_stegosaurus.png) |
@@ -44,7 +43,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `rack.empty` | Nothing left to take here | rackEmpty | at the station | 4 | 1.24 | -13.7 | -36.0 | -31.5 | -28.5 | -28.6 | 500 | 562 | 5 | `animal.call:velociraptor` 4.1 + 6.5 | [png](night/rack.empty.png) |
 | `door.open@0.5` | A door opens | saved (with station.save) | at the station | 4 | 1.82 | -17.4 | -34.4 | -30.8 | -27.3 | -31.3 | 63 | 143 | 366 | `relay.already` 2.3 + 8.9 | [png](night/door.open@0.5.png) |
 | `station.save` | Safe here; you will wake here | saved | at the station | 4 | 2.42 | -19.8 | -32.7 | -29.1 | -26.0 | -31.8 | 125 | 173 | 421 | `animal.charge:triceratops` 4.2 + 5.4 | [png](night/station.save.png) |
-| `door.barred` | Locked. Not yet | doorBarred | at your hand | 4 | 1.16 | -16.2 | -32.9 | -27.5 | -25.5 | -25.8 | 1000 | 995 | 125 | `animal.hurt:velociraptor@60m` 3.4 + 8.2 | [png](night/door.barred.png) |
+| `door.barred` | Locked. Not yet | doorBarred | at your hand | 4 | 1.16 | -16.2 | -32.9 | -27.5 | -25.5 | -25.8 | 1000 | 995 | 125 | `member.hit` 5.2 + 7.7 | [png](night/door.barred.png) |
 | `door.open` | The way out is open | doorOpen | at your hand | 3 | 1.45 | -9.9 | -25.8 | -22.0 | -19.2 | -23.0 | 63 | 150 | 351 | `animal.flinch:tyrannosaurus` 2.6 + 8.6 | [png](night/door.open.png) |
 | `rifle.shot` | You fired. Everything heard | shot | a shot wakes a pack 48 m off (TRUCE.noise.shot; 05: 48 m) | 1 | 1.73 | -0.6 | -18.0 | -15.1 | -10.1 | -15.2 | 63 | 119 | 5 | `player.hurt` 5.8 + 4.8 | [png](night/rifle.shot.png) |
 | `rifle.dry` | Empty (and in the second fight, the followers come in) | dryFire | at your hand | 2 | 0.97 | -10.2 | -26.0 | -18.9 | -17.1 | -17.3 | 2000 | 1575 | 45 | `pack.flee` 5.3 + 6.9 | [png](night/rifle.dry.png) |
@@ -57,7 +56,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `step.crouch` | You are creeping | footstep (crouch) | seen at half the distance (HUNTER_SIGHT.crouchShare 0.5) | 5 | 1.23 | -40.9 | -53.7 | -50.2 | -48.4 | -54.2 | 125 | 178 | 0 | `member.boot` 4.1 + 7.5 | [png](night/step.crouch.png) |
 | `player.die` | You are dead | hit (you) | you | 1 | 1.51 | -6.0 | -23.3 | -18.8 | -15.9 | -19.2 | 63 | 192 | 271 | `animal.flinch:stegosaurus` 4.1 + 6.7 | [png](night/player.die.png) |
 | `player.wake` | You are back | reloaded | you | 3 | 1.65 | -7.7 | -24.7 | -21.5 | -19.1 | -21.5 | 63 | 177 | 611 | `animal.flinch:tyrannosaurus` 2.9 + 8.4 | [png](night/player.wake.png) |
-| `member.step` | A man steps in front of you | steppedIn | beside you | 2 | 1.55 | -10.7 | -29.5 | -23.5 | -21.3 | -21.5 | 500 | 646 | 180 | `animal.hurt:velociraptor@60m` 4.3 + 4.1 | [png](night/member.step.png) |
+| `member.step` | A man steps in front of you | steppedIn | beside you | 2 | 1.55 | -10.7 | -29.5 | -23.5 | -21.3 | -21.5 | 500 | 646 | 180 | `pack.wound` 4.2 + 7.0 | [png](night/member.step.png) |
 | `member.hit` | He took it for you | hit (a member) | beside you | 1 | 1.25 | -2.9 | -17.6 | -14.7 | -11.9 | -16.0 | 63 | 180 | 65 | `player.hurt` 3.9 + 6.0 | [png](night/member.hit.png) |
 | `member.die` | He is dead | hit (a member, died), after member.hit | beside you | 3 | 2.58 | -16.1 | -34.7 | -31.5 | -24.9 | -25.1 | 1000 | 1030 | 50 | `pack.wound@60m` 3.9 + 7.1 | [png](night/member.die.png) |
 | `player.hurt` | You are hurt: the next one kills | hurt | you | 1 | 1.42 | -7.0 | -19.2 | -18.3 | -14.1 | -23.6 | 63 | 99 | 25 | `relay.already` 3.5 + 6.3 | [png](night/player.hurt.png) |
@@ -90,13 +89,13 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `animal.tell:velociraptor` | It leaps this very second | the scene: a raptor crouched to leap | at you | 2 | 1.69 | -6.6 | -28.8 | -22.5 | -19.5 | -19.9 | 2000 | 2579 | 95 | `pack.chitter@4m` 4.1 + 7.7 | [png](night/animal.tell_velociraptor.png) |
 | `animal.limp:triceratops` | Something heavy and hurt is walking away behind you | the scene: a damaged large animal walking (Actor.damaged; the view draws its limp) | behind you, from 3 m, going | 4 | 7.85 | -8.3 | -26.5 | -25.0 | -21.1 | -22.8 | 250 | 174 | 596 | `player.hurt:breath` 2.7 + 9.1 | [png](night/animal.limp_triceratops.png) |
 | `animal.limp:velociraptor:run` | A hunter you hurt is running away behind you | the scene: a wounded pack hunter running (the second fight's packRuns; Actor.damaged) | behind you, from 3 m, going | 3 | 3.85 | -6.2 | -25.6 | -23.1 | -20.8 | -22.3 | 500 | 305 | 195 | `job:3` 2.7 + 6.2 | [png](night/animal.limp_velociraptor_run.png) |
-| `pack.follow:3` | Three of them keep with you, out there, and are not coming | the scene: followers (the second fight's packFollows; Actor.turned.phase 'keep') | behind you and to the sides, 16, 20, 24 m | 4 | 15.49 | -11.6 | -32.0 | -29.3 | -25.8 | -29.8 | 125 | 187 | 2701 | `job:0` 3.5 + 4.9 | [png](night/pack.follow_3.png) |
-| `pack.follow@16m:ahead` | One of them keeps with you, in front | the scene: one follower (Actor.turned.phase 'keep') | 16 m ahead | 4 | 7.50 | -17.4 | -35.1 | -29.6 | -26.1 | -30.9 | 125 | 175 | 105 | `pack.follow@16m:behind` 3.1 + 2.6 | [png](night/pack.follow@16m_ahead.png) |
-| `pack.follow@16m:behind` | One of them keeps with you, behind you | the scene: one follower (Actor.turned.phase 'keep') | 16 m behind | 4 | 7.88 | -15.3 | -34.2 | -29.6 | -26.1 | -30.8 | 125 | 191 | 200 | `pack.follow@16m:ahead` 3.1 + 2.6 | [png](night/pack.follow@16m_behind.png) |
+| `pack.follow:3` | Three of them keep with you, out there, and are not coming | the scene: followers (the second fight's packFollows; Actor.turned.phase 'keep') | behind you and to the sides, 16, 20, 24 m | 4 | 15.51 | -14.4 | -32.3 | -29.0 | -25.8 | -28.3 | 125 | 230 | 2105 | `job:1` 4.7 + 4.8 | [png](night/pack.follow_3.png) |
+| `pack.follow@16m:ahead` | One of them keeps with you, in front | the scene: one follower (Actor.turned.phase 'keep') | 16 m ahead | 4 | 7.50 | -17.4 | -35.1 | -29.6 | -26.1 | -30.9 | 125 | 175 | 105 | `pack.follow@16m:behind` 4.4 + 2.5 | [png](night/pack.follow@16m_ahead.png) |
+| `pack.follow@16m:behind` | One of them keeps with you, behind you | the scene: one follower (Actor.turned.phase 'keep') | 16 m behind | 4 | 7.90 | -17.0 | -34.4 | -29.2 | -26.1 | -29.5 | 125 | 222 | 105 | `pack.follow@16m:ahead` 4.4 + 2.5 | [png](night/pack.follow@16m_behind.png) |
 | `pack.rise:2` | They are coming in now | packRises (the rifle empty or you hurt; the hiss of attention 'warning' answers it) | where each follower stands | 2 | 1.94 | -4.9 | -30.8 | -23.4 | -19.4 | -19.7 | 2000 | 2593 | 581 | `pack.chitter@20m` 0.5 + 9.0 | [png](night/pack.rise_2.png) |
 | `relay.hold` | Keep holding: it is working | the scene: a hold counting, half held | at the box | 4 | 5.98 | -15.9 | -26.0 | -24.4 | -24.3 | -29.5 | 125 | 147 | 311 | `big.call:tyrannosaurus:10s` 4.9 + 5.9 | [png](night/relay.hold.png) |
-| `job:letGo` | Let go: the pull kept, stopped | the scene: a hold that stops short (holding null, no jobPulled) | at the lever | 4 | 3.53 | -11.6 | -30.9 | -28.8 | -23.2 | -29.0 | 125 | 176 | 1584 | `pack.follow:3` 1.9 + 8.5 | [png](night/job_letGo.png) |
-| `job:0` | Pulled home, and nothing is coming | the scene: a 3 s hold; jobPulled; noise (relay) a blast | the horn calls packs within 48 m (JOB.earshotMetres) | 3 | 8.03 | -11.7 | -27.3 | -23.9 | -20.6 | -22.3 | 125 | 231 | 2410 | `pack.follow:3` 3.5 + 4.9 | [png](night/job_0.png) |
+| `job:letGo` | Let go: the pull kept, stopped | the scene: a hold that stops short (holding null, no jobPulled) | at the lever | 4 | 3.53 | -11.6 | -30.9 | -28.8 | -23.2 | -29.0 | 125 | 176 | 1584 | `stun:triceratops@25m` 3.9 + 6.8 | [png](night/job_letGo.png) |
+| `job:0` | Pulled home, and nothing is coming | the scene: a 3 s hold; jobPulled; noise (relay) a blast | the horn calls packs within 48 m (JOB.earshotMetres) | 3 | 8.03 | -11.7 | -27.3 | -23.9 | -20.6 | -22.3 | 125 | 231 | 2410 | `way.out@30m` 3.8 + 5.2 | [png](night/job_0.png) |
 | `job:1` | Pulled home; one pack called, each answering | the scene: a 3 s hold; jobPulled; noise (relay) a blast | the horn calls packs within 48 m (JOB.earshotMetres) | 2 | 7.98 | -6.6 | -25.6 | -21.7 | -17.7 | -18.0 | 125 | 301 | 4646 | `animal.limp:velociraptor:run` 2.4 + 6.6 | [png](night/job_1.png) |
 | `job:2` | Pulled home; 2 packs called, each answering | the scene: a 3 s hold; jobPulled; noise (relay) a blast | the horn calls packs within 48 m (JOB.earshotMetres) | 2 | 11.98 | -6.6 | -26.1 | -21.8 | -17.7 | -18.0 | 250 | 348 | 4646 | `animal.limp:velociraptor:run` 2.6 + 6.6 | [png](night/job_2.png) |
 | `job:3` | Pulled home; 3 packs called, each answering | the scene: a 3 s hold; jobPulled; noise (relay) a blast | the horn calls packs within 48 m (JOB.earshotMetres) | 2 | 15.98 | -6.6 | -26.3 | -22.0 | -17.7 | -18.0 | 250 | 384 | 4646 | `animal.limp:velociraptor:run` 2.7 + 6.2 | [png](night/job_3.png) |
@@ -111,35 +110,24 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `bed:insects` | The night's insects | outside at night | everywhere | 5 | 39.92 | -25.7 | -47.5 | -40.8 | -35.8 | -36.5 | 4000 | 4426 | 1288 |  | [png](night/bed_insects.png) |
 | `bed:calls` | The night's calls | outside at night | everywhere | 5 | 22.49 | -17.8 | -41.2 | -30.9 | -28.2 | -28.7 | 500 | 382 | 812 |  | [png](night/bed_calls.png) |
 
-### Pairs a person could confuse (5)
+### Pairs a person could confuse (3)
 
 Two rows whose third-octave profiles differ by less than 4 dB on average (colour) and whose loudness every 20 ms from their starts differs by less than 5 dB on average (shape) over the 20 ms steps where either is within 20 dB of its loudest (the sound, not the night's reverb after it), both floored at -30 dB under their loudest. Rows of the same sound (an animal's hiss and its roused hiss; held rows that tell the same thing, as one sound at two distances) are not compared.
 
 - `save:saveSide:velociraptor` and `save:large:triceratops`: colour 2.3 dB, shape 1.8 dB apart
 - `save:saveAhead:velociraptor` and `save:large:triceratops`: colour 2.3 dB, shape 2.2 dB apart
 - `save:saveShoulder:velociraptor` and `save:large:triceratops`: colour 3.2 dB, shape 2.0 dB apart
-- `pack.follow@16m:ahead` and `pack.follow@16m:behind`: colour 3.1 dB, shape 2.6 dB apart
-- `pack.follow:3` and `job:0`: colour 3.5 dB, shape 4.9 dB apart
 
-### Louder than they deserve (18)
+### Louder than they deserve (9)
 
 A row whose loudest moment is more than 3 LU over a row that deserves more, with the one it outshouts most and how many it outshouts.
 
 - `pack.chitter` is 5.6 LU over `big.call:tyrannosaurus:35s` (and 3 more)
 - `animal.die:velociraptor` is 3.7 LU over `big.call:tyrannosaurus:35s` (and 0 more)
-- `animal.step:triceratops` is 8.8 LU over `animal.hurt:velociraptor@60m` (and 7 more)
-- `animal.step:triceratops:limp` is 7.9 LU over `animal.hurt:velociraptor@60m` (and 5 more)
-- `relay.already` is 3.9 LU over `animal.hurt:velociraptor@60m` (and 0 more)
-- `door.barred` is 3.3 LU over `animal.hurt:velociraptor@60m` (and 0 more)
+- `animal.step:triceratops` is 6.0 LU over `animal.settle:stegosaurus` (and 6 more)
+- `animal.step:triceratops:limp` is 5.1 LU over `animal.settle:stegosaurus` (and 4 more)
 - `door.open` is 4.3 LU over `big.call:tyrannosaurus:35s` (and 0 more)
-- `rifle.reload` is 4.9 LU over `animal.hurt:velociraptor@60m` (and 0 more)
-- `rack.take:6` is 4.6 LU over `animal.hurt:velociraptor@60m` (and 0 more)
-- `step.bump` is 4.7 LU over `animal.hurt:velociraptor@60m` (and 0 more)
-- `step.bump.water` is 3.6 LU over `animal.hurt:velociraptor@60m` (and 0 more)
 - `player.wake` is 4.4 LU over `big.call:tyrannosaurus:35s` (and 0 more)
-- `radio.rollCall` is 4.5 LU over `animal.hurt:velociraptor@60m` (and 0 more)
 - `sting.ending` is 3.5 LU over `big.call:tyrannosaurus:35s` (and 0 more)
-- `animal.feed:velociraptor` is 5.8 LU over `animal.hurt:velociraptor@60m` (and 1 more)
-- `animal.limp:triceratops` is 7.7 LU over `animal.hurt:velociraptor@60m` (and 5 more)
-- `relay.hold` is 4.5 LU over `animal.hurt:velociraptor@60m` (and 0 more)
-- `job:letGo` is 5.6 LU over `animal.hurt:velociraptor@60m` (and 0 more)
+- `animal.feed:velociraptor` is 3.1 LU over `animal.settle:stegosaurus` (and 0 more)
+- `animal.limp:triceratops` is 5.0 LU over `animal.settle:stegosaurus` (and 4 more)
