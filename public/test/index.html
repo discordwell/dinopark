@@ -16,6 +16,8 @@
   td, th { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; border-bottom: 1px solid #2a2d33; }
   th { color: #8f8c84; font-weight: 600; font-size: 14px; }
   a { color: #7fd1c7; }
+  /* A link in the parks' table is its whole cell, on one line (stranger L: "The morning" wrapped, and a click on its lower line did nothing). */
+  td a { display: block; white-space: nowrap; }
   code, kbd { font: 14px/1.4 ui-monospace, monospace; }
   kbd { background: #2a2d33; border-radius: 4px; padding: 1px 6px; }
   .muted { color: #8f8c84; font-size: 14px; }

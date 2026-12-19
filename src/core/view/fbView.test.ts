@@ -8,25 +8,38 @@ import { readPark } from '../frontback/rules.ts'
 import { LETTER, LETTER_NOTE, MEND_PATH } from './fbWords.ts'
 import { placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, fbFrame, fitsOf, fitsTurned, ownerMoment, shownGain, shownPalette } from './fbView.ts'
+import { FB_IDLE, fbFrame, fitsKept, fitsOf, fitsTurned, ownerMoment, shownGain, shownPalette } from './fbView.ts'
+import { referencePark } from '../testing/referenceParks.ts'
 import { preview, reading } from '../frontback/hand.ts'
 
 describe("the owner's three lines (R118 (5))", () => {
   it('the cloning line belongs to the first look at the animals, before the first pen', () => {
-    expect(ownerMoment(newFbPark(4))).toBe('clone')
+    expect(ownerMoment(newFbPark(4), null)).toBe('clone')
   })
 
   it('"Personally I recommend..." comes with the first hunters on sale, and not before', () => {
     const park = newFbPark(4)
-    expect(ownerMoment({ ...park, round: 1, pens: [] })).toBeNull()
+    const before = { ...park, round: 1, pens: [] }
+    expect(ownerMoment(before, null)).toBeNull()
     const huntersRound = Math.min(...Object.values(FB_SPECIES).filter((s) => s.tags.includes('hunter')).map((s) => s.round))
-    expect(ownerMoment({ ...park, round: huntersRound, cashM: 100 })).toBe('expect')
+    expect(ownerMoment({ ...park, round: huntersRound, cashM: 100 }, before)).toBe('expect')
   })
 
-  it('"Underwhelmed?" comes once a large predator stands', () => {
-    const end = [1, 2, 3, 4, 5, 6].map((s) => playGame(s, 'optimiser').park).find((p) => p.pens.some((x) => FB_SPECIES[x.species].large))
+  it('"Underwhelmed?" comes when the tyrannosaurus is put in its pen', () => {
+    const end = [1, 2, 3, 4, 5, 6].map((s) => playGame(s, 'optimiser').park).find((p) => p.pens.some((x) => x.species === 'tyrannosaurus'))
     expect(end).toBeDefined()
-    expect(ownerMoment(end!)).toBe('underwhelmed')
+    const before = { ...end!, pens: end!.pens.filter((x) => x.species !== 'tyrannosaurus') }
+    expect(ownerMoment(end!, before)).toBe('underwhelmed')
+  })
+
+  // Stranger L (docs/play/morning-l, finding Q10 and "Against the design"): on compact's morning, a click on
+  // Copper, a dilophosaurus, brought "Underwhelmed? That's apex predators for you." The tyrannosaurus had stood
+  // there since the day before; the line is the owner's for its arrival alone.
+  it('is not said on a park the tyrannosaurus already stood in, whatever the click', () => {
+    const end = [1, 2, 3, 4, 5, 6].map((s) => playGame(s, 'optimiser').park).find((p) => p.pens.some((x) => x.species === 'tyrannosaurus'))!
+    expect(ownerMoment(end, null)).toBeNull()
+    const clicked = { ...end, cashM: end.cashM - 1 }
+    expect(ownerMoment(clicked, end)).toBeNull()
   })
 })
 
@@ -122,5 +135,18 @@ describe('the guests the hand shows', () => {
       }
     }
     expect(found).toBe(1)
+  })
+})
+
+describe('the ground a held thing fits on, kept between frames', () => {
+  // Stranger L (docs/play/morning-l, finding 4, day-stake-armed.jpg): with $0.8M he lifted Marrow (a move is
+  // $1.0M: it fits nowhere), put it back, took the Ice Age's stake, and was told "No room for a mammoth ground
+  // on our land" beside the stakes it fitted by. The kept ground was the lifted pen's, under the same key.
+  it('is the stake’s own after a lifted pen on the same park', () => {
+    const park = { ...referencePark('sprawling').park, attack: null, cashM: 0.8 }
+    const kept = fitsKept()
+    expect(kept.fits(park, { kind: 'moving', id: park.pens[0]!.id }, 'south')).toEqual([])
+    expect(kept.fits(park, { kind: 'stake' }, 'south').length).toBeGreaterThan(0)
+    expect(kept.fits(park, { kind: 'stake' }, 'south')).toEqual(fitsOf(park, { kind: 'stake' }, 'south'))
   })
 })

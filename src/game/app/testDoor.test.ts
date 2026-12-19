@@ -9,6 +9,7 @@ import { nightOf, nightReportOf } from '../../core/frontback/night.ts'
 import { gateSigns } from '../../core/frontback/view.ts'
 import { referencePark } from '../../core/testing/referenceParks.ts'
 import { IDLE_UI, viewOf } from '../../core/view/screen.ts'
+import { lostLines } from '../../core/view/fbView.ts'
 import { fbEntities } from '../builder/fbScene.ts'
 import { endNight, openTestDoor } from './testDoor.ts'
 
@@ -54,7 +55,8 @@ describe('the test door', () => {
     const living = ended.card.fates.filter((f) => f.fate === 'survived' || f.fate === 'injured').map((f) => f.name)
     expect(lost.length).toBeGreaterThan(0)
     expect(living.length).toBeGreaterThan(0)
-    const view = viewOf(ended, { ...IDLE_UI, morning: true }, [])
+    const morning = door('park=compact&morning=1').morning!.park
+    const view = viewOf(ended, { ...IDLE_UI, morning: true, lost: lostLines(morning) }, [])
     if (view.screen !== 'card' || view.view.card !== 'ending') throw new Error(`got ${view.screen}`)
     const card = view.view
     expect(card.lines).toHaveLength(1)
@@ -63,6 +65,11 @@ describe('the test door', () => {
     expect(text).not.toMatch(/\$|%|sold|save|valu/i)
     for (const name of lost) expect(card.deaths.join(' ')).toContain(name)
     for (const name of living) expect(text).not.toContain(name)
+    // R137 (stranger L: "I do not know what 'the cull' is"; Okafor and Abara never found): the card names each
+    // where they stood, in the words the morning's map gives them.
+    expect(card.deaths).toEqual(lostLines(morning))
+    expect(card.deaths.join(' ')).not.toMatch(/cull/)
+    for (const line of card.deaths) expect(line).toMatch(/ died at the (station|control room|shelter|keeper yard)\.$/)
     // The night with no morning (B before the cut) keeps gameplay's card whole.
     const plain = viewOf(ended, IDLE_UI, [])
     if (plain.screen !== 'card' || plain.view.card !== 'ending') throw new Error(`got ${plain.screen}`)
