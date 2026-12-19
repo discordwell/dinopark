@@ -1115,10 +1115,6 @@ const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel
   return soundsFor(events, { actorAt: (id) => b.actors[id]?.at ?? null, packAt: (pack) => near(b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')), armed: b.armed, relayAt: (id) => {
     const r = level.relays.find((x) => x.id === id)
     return r ? r.box : null
-  }, hornCalls: (at) => {
-    // Round seventeen: the job whose horn it is, the packs in its earshot by the rules' count, as its lenses show.
-    const r = level.relays.find((x) => x.box.x === at.x && x.box.z === at.z)
-    return r ? leverLenses(b, r) : 0
   }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }) })
 }
 
