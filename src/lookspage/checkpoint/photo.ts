@@ -1,3 +1,5 @@
+import { checkpointEye } from '../../assets/looks/brochure/pistol.ts'
+import { dayW, dayH, daylight } from './day.ts'
 import * as T from 'three'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
@@ -41,7 +43,7 @@ texture.minFilter = texture.magFilter = T.NearestFilter
 texture.generateMipmaps = false
 const material = new T.MeshBasicMaterial({ map: texture, toneMapped: false })
 let plan: ReturnType<typeof parkPicture>
-function picture(index: number, swatch = false, marked = true) {
+function picture(index: number, swatch = false, marked: boolean | 'lesson' = true) {
   if (!plan) {
     const { entities, meadow } = layout('park')
     plan = parkPicture(
@@ -71,8 +73,8 @@ function picture(index: number, swatch = false, marked = true) {
   const i = index % 3
   if (marked) {
     pencilPlace(map, ...(swatch ? ([136, 34] as const) : at(516, 108)), 'go')
-    pencilPlace(map, ...(swatch ? ([136, 61] as const) : at(132, 402)), 'done')
-    pencilPlace(map, ...(swatch ? ([136, 88] as const) : at(540, 300)), 'ammo', 19)
+    pencilPlace(map, ...(swatch ? ([136, 61] as const) : at(132, 402)), marked === 'lesson' ? 'go' : 'done')
+    if (marked !== 'lesson') pencilPlace(map, ...(swatch ? ([136, 88] as const) : at(540, 300)), 'ammo', 19)
     pencilBearing(map, at, {
       x: swatch ? 0 : 300,
       z: swatch ? 0 : 228,
@@ -86,6 +88,7 @@ function picture(index: number, swatch = false, marked = true) {
 }
 
 function photograph(view: string, t: number) {
+  if (view.endsWith('Day')) return daylight(view, t)
   const ctx = page(w, h)
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(P.fovDegrees, w / h, P.near, P.far)
@@ -117,21 +120,47 @@ function photograph(view: string, t: number) {
     face.material = picture(index, view === 'surfaces')
   }
   put('ground.park', 0, 0, '', 0, 0, -0.025)
-  for (const z of [0, -24]) put('ground.path', 0, z, '', 5)
-  for (const s of [-1, 1]) {
-    put('prop.lamp', s * 6, -10, 'on')
-    put('plant.areca', s * 8.9, -13, '', 3, s * 2)
-    put('plant.heliconia', s * 6.8, -9, '', 1)
-    put('plant.rosette', s * 6.3, -6, '', 4)
-    put('fence.electric', s * 12, -16, 'dead', 0, 1.57)
+  if (view === 'desk' || view === 'takePistol' || view === 'takeMap') {
+    put('opening.tunnel', -4, -13.5)
+    put('opening.door', -4, -1.5, 'open')
+    put('station.checkpoint')
+    put('ground.path', -4, 10.5, '', 5)
+    put('plant.areca', 4, -2.8)
+    put('plant.heliconia', 3.1, -1)
+    if (view === 'desk') {
+      camera.position.set(0, 1.65, t + 1.5)
+      camera.lookAt(-t * 0.125, 2.46, 0)
+      const gun = put('fp.pistol', 0, 0, 'takePistol')
+      scene.add(gun.root)
+      gun.root.position.set(...checkpointEye('takePistol', 0))
+    } else {
+      camera.position.set(...checkpointEye(view, t))
+      weapon(view, t)
+    }
+    const paperModel = put('fp.map', 0, 0, 'takeMap', 1, 0, 0, view === 'takeMap' ? t : 0)
+    const face = paperModel.root.getObjectByName('face') as T.Mesh
+    face.material = picture(2, false, view === 'takeMap' && t >= 1.18 ? 'lesson' : false)
+    if (view !== 'takeMap') {
+      scene.add(paperModel.root)
+      paperModel.root.position.set(...checkpointEye('takeMap', 0))
+    }
+  } else {
+    for (const z of [0, -24]) put('ground.path', 0, z, '', 5)
+    for (const s of [-1, 1]) {
+      put('prop.lamp', s * 6, -10, 'on')
+      put('plant.areca', s * 8.9, -13, '', 3, s * 2)
+      put('plant.heliconia', s * 6.8, -9, '', 1)
+      put('plant.rosette', s * 6.3, -6, '', 4)
+      put('fence.electric', s * 12, -16, 'dead', 0, 1.57)
+    }
+    put('station.security', -1, -20, 'staffed', 106)
+    put('prop.bench', -4.6, -6, '', 0, 1.5)
+    camera.rotation.x = -0.065
+    if (view === 'pistol') {
+      weapon(['idle', 'idle', 'aim', 'fire', 'empty', 'lower'][t]!, t === 5 ? 0.3 : 0, t === 0)
+      if (t === 5) paper(1)
+    } else paper(t)
   }
-  put('station.security', -1, -20, 'staffed', 106)
-  put('prop.bench', -4.6, -6, '', 0, 1.5)
-  camera.rotation.x = -0.065
-  if (view === 'pistol') {
-    weapon(['idle', 'idle', 'aim', 'fire', 'empty', 'lower'][t]!, t === 5 ? 0.3 : 0, t === 0)
-    if (t === 5) paper(1)
-  } else paper(t)
   held.over(hand)
   stock.setLights({ ...P.lighting, lamps: lamps.slice(0, 16), time: 8, viewport: [w, h] })
   print.render(scene, camera)
@@ -153,10 +182,11 @@ function photograph(view: string, t: number) {
 
 export function sheet(view: string) {
   const { columns, frames } = views[view]!
-  const ctx = page(columns * w, (frames.length / columns) * h)
+  const [cw, ch] = view.endsWith('Day') ? [dayW, dayH] : [w, h]
+  const ctx = page(columns * cw, (frames.length / columns) * ch)
   const costs = frames.map((t, i) => {
     const { canvas, triangles, calls } = photograph(view, t)
-    ctx.drawImage(canvas, (i % columns) * w, Math.floor(i / columns) * h)
+    ctx.drawImage(canvas, (i % columns) * cw, Math.floor(i / columns) * ch)
     return { t, triangles, calls }
   })
   return { data: ctx.canvas.toDataURL(), costs }

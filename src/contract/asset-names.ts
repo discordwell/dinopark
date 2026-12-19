@@ -145,6 +145,7 @@ export const ASSETS = [
   { name: 'tunnel.glass', size: [8, 4, 5], pivot: 'span', clips: [], what: 'Glass tunnel bay through a pen: an inside moment, a fishbowl or a corridor in the breach.' },
 
   // The parts table: security, keeper tunnels and buildings.
+  { name: 'station.checkpoint', size: [4.8, 4.6, 3.1], pivot: 'base', clips: [], what: 'Automatic guard desk at the tunnel mouth. The open front and lamp face +Z.' },
   // Staffed breach variants add to member 0–5. +0 both, +6 after pickup,
   // +12 sentry only, +18 rifle only. The other clips ignore this offset.
   // Certified armoury adds 24 to the same station variant in either look.

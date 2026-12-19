@@ -74,6 +74,7 @@ export default define('fp.map', (press, variant) => {
   const pos = frame.geometry.getAttribute('position')
   const rest = checkpoint ? pos.clone() : null
   const previous = [1, 1]
+  let lastPeel = 1
   if (checkpoint) frame.frustumCulled = false
   const page = new Cut(press)
   page.surface = tile.leaflet
@@ -98,14 +99,22 @@ export default define('fp.map', (press, variant) => {
       sheet.rotation.set(-0.08 * bend - 0.41 * (1 - rise), 0.19 * bend, -0.1 * bend)
       for (const [i, [start, end]] of hands.entries()) {
         const s = i ? 1 : -1
-        const reach = take ? MathUtils.smoothstep(t, 0.04 + 0.53 * i, paperGrip + 0.45 * i) : 1
-        if (previous[i] === reach) continue
+        const reach = take ? MathUtils.smoothstep(t, 0.01 + 0.56 * i, paperGrip + 0.45 * i) : 1
+        if (previous[i] === reach && lastPeel === peel) continue
         previous[i] = reach
         const away = 1 - reach
         for (let j = start; j < end; j++)
-          pos.setXYZ(j, rest!.getX(j) + s * 0.112 * away, rest!.getY(j) - 0.35 * away, rest!.getZ(j) + 0.23 * away)
+          if (reach === 0) pos.setXYZ(j, 0, 0, 0)
+          else
+            pos.setXYZ(
+              j,
+              rest!.getX(j) + s * 0.112 * away,
+              rest!.getY(j) - 0.31 * away - (rest!.getY(j) < -0.205 ? 0.121 * (1 - peel) : 0),
+              rest!.getZ(j) + 0.23 * away,
+            )
         pos.needsUpdate = true
       }
+      lastPeel = peel
       return
     }
     const up = MathUtils.smoothstep(t, 0, 0.5)

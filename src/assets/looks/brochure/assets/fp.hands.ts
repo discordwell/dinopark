@@ -190,7 +190,7 @@ export default define('fp.hands', (press,variant) => {
     const action = leftAction(clip, t)
     for (const { s, arm, palm, curled, extended, holding } of arms) {
       arm.visible = palm.visible = !pistol || (s === 1
-        ? (clip !== 'takeMap' && clip !== 'lower') || t < issue.lower
+        ? clip === 'takeMap' ? t < .23 + issue.lower : clip !== 'lower' || t < issue.lower
         : ['hold', 'throw', 'interact'].includes(clip))
       if (pistol && s === 1) {
         const reach = clip === 'takePistol' ? MathUtils.smoothstep(t,0,pistolGrip) : 1

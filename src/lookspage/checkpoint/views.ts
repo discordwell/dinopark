@@ -11,3 +11,15 @@ add(
   ['Meadow', 'Walk', 'Water', 'Pen', 'Building'].flatMap((g) => ['Wide', 'Walking', 'Still'].map((b) => g + ' · ' + b)),
   3,
 )
+add('deskDay', '03   Tunnel in plan', ['12 m half-height', '40 m half-height'], 1, [12, 40])
+add('desk', '03   Tunnel at night', ['4 m', '8 m', '20 m'], 3, [4, 8, 20])
+const beats = (key: string, name: string, frames: number[]) =>
+  add(
+    key,
+    name,
+    frames.map((t) => t.toFixed(2) + ' s'),
+    4,
+    frames,
+  )
+beats('takePistol', '03   Under the counter', [0, 0.24, 0.42, 0.5, 0.69, 0.84, 1.08, 1.5])
+beats('takeMap', '03   From the wall', [0, 0.16, 0.34, 0.6, 0.76, 0.94, 1.18, 1.5])

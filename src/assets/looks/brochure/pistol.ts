@@ -141,7 +141,7 @@ export function wield(gun: Object3D, clip: string, t: number) {
       'YXZ',
     )
   } else if (clip === 'lower' || clip === 'takeMap') {
-    const drop = ease(t, 0, issue.lower)
+    const drop = ease(t, clip === 'takeMap' ? 0.23 : 0, issue.lower + (clip === 'takeMap' ? 0.23 : 0))
     gun.position.set(0.207 + 0.1 * drop, -0.155 - 0.308 * drop, -0.414)
     gun.rotation.set(-0.09 - 0.48 * drop, 0.57 - 0.24 * drop, 0.12 - 0.45 * drop, 'YXZ')
   }
