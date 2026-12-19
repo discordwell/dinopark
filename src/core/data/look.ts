@@ -1032,13 +1032,6 @@ export const LEAD_RACK = { gap: 2 } as const
  */
 export const GROUND_BREAK = { variant: 0, spoor: 1, spoorOut: 0.5 } as const
 
-/**
- * Look round twenty-six (actors' 14:51Z, from pack's frame wounded-008: the lead home's sign "floats over [the fleeing
- * wounded raptor] and nothing says it was hurt"): the V over a place stands `pixels` print pixels above the frame box of a
- * living animal nearer than the place that covers its point (marks.ts clearOfAnimals), never on it.
- */
-export const LEAD_CLEAR = { pixels: 2 } as const
-
 // Look round twenty-six: `behindDim` 0, the arrow behind you blinks out and back rather than turning grey (stranger U).
 export const LEAD_POINTER = { headPixels: 10, headHalf: 7, shaftPixels: 10, shaftHalf: 2, pixels: 2, step: 2, edgeY: 0.5, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0 } as const
 
