@@ -11,7 +11,7 @@ import { IDLE_INPUT, type Actor, type BreachState } from '../../contract/breach.
 import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { FODDER, HUNTER_SIGHT } from '../data/animals.ts'
-import { AMMO } from '../data/breach.ts'
+import { AMMO, PLAYER } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { seedOf, tickOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
@@ -123,7 +123,9 @@ describe('05 rule 2: one hit, one raptor; the first shot at one that has not see
 
   it('a raptor that is hunting you drops to one hit', () => {
     const start = act(20, false)
-    const next = advanceBreach(start, { ...IDLE_INPUT, fire: true })
+    // R135 (1): the sight down on its body, a raptor's middle 0.76 m up.
+    const player = { ...start.breach.player, pitch: Math.atan2(0.76 - PLAYER.eyeHeight, 20) }
+    const next = advanceBreach({ ...start, breach: { ...start.breach, player } }, { ...IDLE_INPUT, fire: true })
     if (!next.ok) throw new Error('refused')
     expect(next.events.some((e) => e.kind === 'actorDown')).toBe(true)
   })

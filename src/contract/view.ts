@@ -64,6 +64,12 @@ export interface LampView {
 /** Sounds to start this frame. Built from the events of the last advance. */
 export type SoundName =
   | 'ui.click' | 'ui.refuse' | 'ui.cash' | 'ui.card' | 'ui.place'
+  // Round five (sound lane): the builder of 04, every act answered: a card picked, the hand turned, the hand over
+  // good or refused ground, each kind of thing built, a star, a letter, the advisor, a breakout's answers, the verdicts.
+  | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say'
+  | 'build.pen' | 'build.yard' | 'build.station' | 'build.control' | 'build.shelter' | 'build.stake' | 'build.armoury' | 'build.move' | 'build.path'
+  | 'park.star' | 'park.starLost' | 'park.gasp' | 'day.stun' | 'day.lethal'
+  | 'verdict.met' | 'verdict.metLate' | 'verdict.late' | 'verdict.bridge' | 'verdict.missed' | 'verdict.last'
   | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'
   | 'rifle.shot' | 'rifle.dry' | 'rifle.reload' | 'flare.throw' | 'flare.burn'
   | 'job.horn' | 'job.done' | 'relay.breaker' | 'relay.already' | 'door.open' | 'door.barred' | 'station.save' | 'station.dead' | 'rack.empty' | 'rack.take'

@@ -438,7 +438,8 @@ await driveBuild(3600, async (page, url) => {
     frames.push({ file: 'r1-cut.png', words: 0, text: '' })
     log(`  saved ${join(out, 'r1-cut.png')}`)
 
-    check(!fetched.some((u) => /testDoor|test-door|soundpage|\/sounds[-.]/.test(u)), `the door's code and the sounds page were never fetched (${fetched.length} requests)`)
+    // The sounds page's entry is named 'soundpage' in vite.config.ts: the game's own cue table is a chunk called sounds, which the builder fetches now that it makes sound.
+    check(!fetched.some((u) => /testDoor|test-door|soundpage|sounds\.html/.test(u)), `the door's code and the sounds page were never fetched (${fetched.length} requests)`)
   }
 
   log('4. Past the cut by the test door: the morning after, to the bell')
