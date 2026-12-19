@@ -12,14 +12,14 @@
  * `lights` the staged lamps' for the night's light.
  */
 import { Color, Euler, MeshBasicMaterial, Quaternion, ShaderMaterial, type Material, type Mesh, type Object3D } from 'three'
-import { animalGaze, approachFace, breachChart, coatInk, fallenPieces, setCoat, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Coat, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
+import { animalGaze, approachFace, breachChart, coatInk, fallenPieces, riseAdvance, setCoat, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Coat, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { breakdown } from '../../assets/looks/brochure/answers.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
-import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, TurnedView, Vec3 } from '../../contract/view.ts'
 import { LARGE } from '../../core/data/animals.ts'
 import { AMMO, SAVE } from '../../core/data/breach.ts'
-import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, TURNED_READ, WATCH, WITNESS } from '../../core/data/look.ts'
 import { PACKS, SPECIES } from '../../core/data/species.ts'
 import { eyeTone, facesYou } from './eyes.ts'
 import { placeOf, playSave, shotsOf, type Save, type Struck } from './save.ts'
@@ -96,6 +96,11 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let coats: NonNullable<FirstPersonView['coats']> = {}
   /** With `animals`, the one animal to draw at no size (tools/actors/shot-frames.ts: the animal a shot hit); all of them when unset. */
   let only: string | undefined
+  /** Round sixteen: this frame's turned pack hunters (FirstPersonView.turned), and where the rules lay each entity (a mourned body). */
+  let turned: NonNullable<FirstPersonView['turned']> = {}
+  let laid = new Map<string, Vec3>()
+  /** Each wounded pack hunter's wounded side (art/second-fight's woundSide), fixed on the frame it was hit, for the night. */
+  const wounds = new Map<string, -1 | 1>()
   return {
     begin(view, seconds) {
       now = seconds
@@ -104,6 +109,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       looking = new Map(view.glints.map((g) => [g.key, g.kind]))
       // A staging tool may paint a staged night's animals (tools/actors/coat-stage.ts); play never sets it.
       coats = view.coats ?? (globalThis as { __fpCoats?: FirstPersonView['coats'] }).__fpCoats ?? {}
+      turned = view.turned ?? {}
+      laid = new Map(view.entities.map((x) => [x.key, x.at]))
       you = { x: view.camera.at.x, z: view.camera.at.z }
       eye = view.camera.at
       pairs = []
@@ -127,7 +134,9 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // so he comes in where you look then, turning or running. A large animal's stays where the rules lay it (stunDownAt).
       for (const save of saves.values()) if (save.scene.kind === 'pack' && sceneSeconds(save) < GUARD_SCENE.followSeconds) Object.assign(save, placeOf(save.scene, view.camera.at, save.mark.y, view.camera.yaw))
       const falling = intercept && view.entities.find((x) => x.key === intercept!.member)
-      way = intercept && falling ? { man: falling.at, by: intercept.by, share: wayShare(intercept.seconds) } : null
+      // Round sixteen, step 4: he is where his scene draws him (last frame's), not where the rules lay him, when it draws him.
+      const drawnMan = intercept && saves.get(intercept.member)?.guard?.root.position
+      way = intercept && falling ? { man: drawnMan ? { x: drawnMan.x, y: drawnMan.y, z: drawnMan.z } : falling.at, by: intercept.by, share: wayShare(intercept.seconds) } : null
       firing = []
       for (const save of saves.values()) {
         const t = sceneSeconds(save)
@@ -191,18 +200,24 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       instance.root.userData.lifeSeed ??= seedOf(e.key)
       // STANCE: its own stance, from where it is first drawn and its id, so a pack's members and its places differ.
       if (PACK.has(e.asset)) instance.root.userData.stance ??= stanceOf(e)
+      // Round sixteen (art/second-fight): the rig reads the wounded side, the side its pair's focus lies and the waiting
+      // watcher's focus from its root before it is posed (docs/art/looks/brochure.md, "The second fight").
+      const turn = turned[e.key]
+      secondFight(e, instance, turn, you, drawnBefore.get(e.key), turn?.mourns === undefined ? undefined : laid.get(turn.mourns), wounds)
       // GAIT: one the view draws walking steps as far as it goes, and stands when it stands.
-      e = gaits.place(e, instance, now)
+      e = gaits.place(e, instance, now, turn?.phase === 'keep')
       lurch(e, instance, you)
       e = holding(e, instance, now)
       if (!isAnimal(e.asset)) return
       // The gap from where the rules stand it: travel, hits and collision keep that place.
       const gap = Math.hypot(you.x - e.at.x, you.z - e.at.z)
+      /** Round sixteen, step 4: drawn turned to the man of a scene (giveWay), its eyes off you. */
+      let turnedToHim = false
       const facing = facesYou(e, you)
       turns.place(e, instance, you, now)
       mantleOver(e, instance, [...men, ...menBefore])
       rises.place(e, instance, now)
-      headOn(e, instance, you, looking.has(e.key))
+      headOn(e, instance, you, looking.has(e.key), turn)
       if (e.clip === 'death') {
         // A corpse keeps the ease of the moment it fell on you, so it does not slide off as you pass it
         // again (lane/actors round two); one first seen already lying stays where the rules lay it.
@@ -214,7 +229,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         fallen.delete(e.key)
         if (facing && e.clip !== null && TOWARD_YOU.has(e.clip)) approachFace(instance, e.asset, gap)
         else giveGround(e, instance, eye)
-        if (way && e.key !== way.by && !e.key.startsWith('opening:')) giveWay(e, instance, eye, way.man, way.share)
+        if (way && e.key !== way.by && !e.key.startsWith('opening:')) turnedToHim = giveWay(e, instance, eye, way.man, way.share, camera?.yaw ?? null)
       }
       watchYou(e, instance, you)
       hits.place(e, instance, now)
@@ -229,12 +244,13 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       }
       const r = instance.root
       drawn.set(e.key, { x: r.position.x, y: r.position.y, z: r.position.z, yaw: r.rotation.y })
+      turnedPose(e, instance, you, turn)
       shapes.place(e, instance, eye, reads(e, looking.has(e.key)), coat)
       // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       else hits.flash(e, instance, now)
       // The eyes on you go out as it turns to him, and a dead or stunned one has none.
-      const tone = on ? null : eyeTone(e, looking.get(e.key), facing, gap)
+      const tone = on || turnedToHim ? null : eyeTone(e, looking.get(e.key), facing, gap)
       if (tone) pairs.push({ ...animalGaze(e.asset, instance.root, tone === 'coming'), ...(tone === 'still' ? { still: true } : {}) })
     },
     // Hiding one animal hides its eyes with it (it is not placed); the others keep theirs.
@@ -427,22 +443,94 @@ export function holding(e: EntityView, instance: AssetInstance, now: number): En
  * HOLD: a watching hunter keeps its head on you as its body shifts and turns under it (as far as `headDegrees` from the
  * body's line), its clip's own looking round kept at `searchShare` on top, so it looks off and comes back to you.
  */
-export function headOn(e: EntityView, instance: AssetInstance, you: { x: number; z: number }, looking = false): void {
+export function headOn(e: EntityView, instance: AssetInstance, you: { x: number; z: number }, looking = false, turn?: TurnedView): void {
   // Round fifteen, step 4 (lane/pack's second fight: a turned pair follows you in view, walking with you): a pack hunter on
   // the move whose eyes the view says are on you (its glints) keeps its head on you as it walks or limps.
-  const moving = looking && PACK.has(e.asset) && (e.clip === 'walk' || e.clip === 'limp' || e.clip === 'limpRun')
+  // Round sixteen (TURNED_READ): a follower keeps its head on you whatever its eyes, and the whole one of a running pair
+  // looks back at you over its shoulder, as far as `lookBack.degrees`.
+  const back = turn?.phase === 'run' && !turn.hurt
+  const follows = turn?.phase === 'keep' || back
+  const moving = (looking || follows) && PACK.has(e.asset) && (e.clip === 'walk' || e.clip === 'limp' || e.clip === 'limpRun' || (back && e.clip === 'run'))
   if (e.clip !== 'watch' && !moving) return
   const { root } = instance
   const head = root.getObjectByName('skull') ?? root.getObjectByName('head')
   if (!head?.parent) return
   root.updateMatrixWorld(true)
   const carried = euler.setFromQuaternion(head.parent.getWorldQuaternion(q), 'YXZ').y
-  const most = (HOLD.headDegrees * Math.PI) / 180
+  const most = ((back ? TURNED_READ.lookBack.degrees : HOLD.headDegrees) * Math.PI) / 180
   const lock = Math.max(-most, Math.min(most, wrap(Math.atan2(you.x - root.position.x, you.z - root.position.z) - carried)))
   head.rotation.y = lock + HOLD.searchShare * head.rotation.y
 }
 const q = new Quaternion()
 const euler = new Euler()
+const clamp01 = (t: number): number => Math.min(1, Math.max(0, t))
+
+/** Art/second-fight's two rigs: the pair hunters the second fight turns. */
+const PAIR: ReadonlySet<string> = new Set(['animal.velociraptor', 'animal.dilophosaurus'])
+
+/**
+ * Round sixteen (art/second-fight's handoff, docs/art/looks/brochure.md "The second fight"): what the rig reads from its root
+ * before it is posed. A wounded one carries its `woundSide` (toward you in the frame before the round turned it; a tie -1)
+ * through its struck, its limps, pace, watch and rise; a follower's `packSide` is toward you and a mourner's toward its dead
+ * mate (`mate`), the rig's local +X being (cos yaw, -sin yaw); a follower holds its focus (`packFocus`). All cleared otherwise.
+ */
+function secondFight(e: EntityView, instance: AssetInstance, turn: TurnedView | undefined, you: { x: number; z: number }, before: Struck | undefined, mate: Vec3 | undefined, wounds: Map<string, -1 | 1>): void {
+  const data = instance.root.userData
+  if (!PAIR.has(e.asset) || turn === undefined) {
+    delete data.woundSide
+    delete data.packSide
+    delete data.packFocus
+    if (turn === undefined) wounds.delete(e.key)
+    return
+  }
+  const sideOf = (yaw: number, at: { x: number; z: number }, to: { x: number; z: number }): -1 | 1 => ((to.x - at.x) * Math.cos(yaw) - (to.z - at.z) * Math.sin(yaw) > 1e-6 ? 1 : -1)
+  if (turn.hurt) {
+    let side = wounds.get(e.key)
+    if (side === undefined) wounds.set(e.key, (side = before ? sideOf(before.yaw, before, you) : -1))
+    data.woundSide = side
+  } else delete data.woundSide
+  const to = mate ?? (turn.phase === 'keep' || turn.phase === 'run' ? you : undefined)
+  if (to === undefined) delete data.packSide
+  else data.packSide = sideOf(Math.atan2(you.x - e.at.x, you.z - e.at.z), e.at, to)
+  if (turn.phase === 'keep') data.packFocus = true
+  else delete data.packFocus
+}
+
+/**
+ * Round sixteen (art/second-fight; R162): a follower rising plays Astra's `rise` (its long step frees it from the rail behind,
+ * `riseAdvance` toward you, kept through the warning), then `warn`; the mate of one your round killed plays her `mourn` (down
+ * to the body twice, then the call) and goes from it into `warn`. Coming in, the drawn step goes back over
+ * TURNED_READ.rise.inSeconds to where the rules stand it. Called once it is placed.
+ */
+export function turnedPose(e: EntityView, instance: AssetInstance, you: { x: number; z: number }, turn: TurnedView | undefined): void {
+  if (turn === undefined || !PAIR.has(e.asset) || (turn.phase !== 'rise' && turn.phase !== 'in')) return
+  const { root } = instance
+  const toYou = Math.atan2(you.x - root.position.x, you.z - root.position.z)
+  const gesture = turn.mourns === undefined ? 'rise' : 'mourn'
+  if (!instance.clips.includes(gesture)) return
+  const length = instance.clipLength(gesture)
+  const advance = (seconds: number): void => {
+    if (gesture !== 'rise') return
+    const metres = riseAdvance(e.asset as 'animal.velociraptor' | 'animal.dilophosaurus', Math.min(seconds, length)) * e.scale
+    root.position.x += Math.sin(toYou) * metres
+    root.position.z += Math.cos(toYou) * metres
+  }
+  if (turn.phase === 'in') {
+    const k = 1 - smooth(clamp01(turn.seconds / TURNED_READ.rise.inSeconds))
+    if (k > 0) {
+      const x = root.position.x
+      const z = root.position.z
+      advance(length)
+      root.position.x = x + (root.position.x - x) * k
+      root.position.z = z + (root.position.z - z) * k
+    }
+    return
+  }
+  root.rotation.set(0, toYou, 0, 'YXZ')
+  if (turn.seconds < length) instance.setPose(gesture, turn.seconds)
+  else if (instance.clips.includes('warn')) instance.setPose('warn', turn.seconds - length)
+  advance(turn.seconds)
+}
 
 /** The turn about +Y that brings an animal at `at` facing `facing` round to face `you`, -PI to PI. */
 const turnTo = (at: Vec3, facing: number, you: { x: number; z: number }): number => {
@@ -522,28 +610,56 @@ export function wayShare(seconds: number): number {
  * eye and him (nearer than he is, and within `degrees` of the line to him past its own half width as seen from the eye)
  * steps aside: it is swung round the eye, at the gap it stands at, to the near side of the line until it clears it,
  * by `share` of the way. It keeps its pose and its eyes; only where it is drawn changes, and only for the scene.
+ * Round sixteen, step 4 (round fifteen's frames: in sprawling's saveAhead a second dilophosaurus "stands in your face on the
+ * right for the whole scene", which reads as the next hit and not as a rescue): given your look (`lookYaw`), any such animal
+ * nearer than him also stands back to `standOffMetres` along its line from the eye, leaves the middle of the frame
+ * (`middleDegrees` either side of the look, past its half width) to the side away from him, and turns its body to him.
+ * Returns whether it is drawn turned to him (half the way or more), so its eyes are off you.
  */
-export function giveWay(e: EntityView, instance: AssetInstance, eye: Vec3, man: Vec3, share: number): void {
-  if (share <= 0) return
+export function giveWay(e: EntityView, instance: AssetInstance, eye: Vec3, man: Vec3, share: number, lookYaw: number | null = null): boolean {
+  if (share <= 0) return false
   const root = instance.root
-  const ax = root.position.x - eye.x
-  const az = root.position.z - eye.z
+  let ax = root.position.x - eye.x
+  let az = root.position.z - eye.z
   const mx = man.x - eye.x
   const mz = man.z - eye.z
   const gap = Math.hypot(ax, az)
   const toMan = Math.hypot(mx, mz)
-  if (gap < 1e-6 || toMan < 1e-6 || gap > toMan + GIVE_WAY.beyondMetres) return
-  const off = Math.atan2(mx * az - mz * ax, mx * ax + mz * az)
+  if (gap < 1e-6 || toMan < 1e-6 || gap > toMan + GIVE_WAY.beyondMetres) return false
   const [w, , l] = assetSpec(e.asset).size
-  const half = Math.atan2((Math.max(w, l) * e.scale) / 2, gap)
-  const clear = (GIVE_WAY.degrees * Math.PI) / 180 + half
-  if (Math.abs(off) >= clear) return
-  const turn = ((off < 0 ? -clear : clear) - off) * share
-  const c = Math.cos(turn)
-  const sn = Math.sin(turn)
-  // A turn by `turn` about the eye, the same sense as `off` (from the line to him toward the animal).
-  root.position.x = eye.x + ax * c - az * sn
-  root.position.z = eye.z + ax * sn + az * c
+  const halfAt = (metres: number): number => Math.atan2((Math.max(w, l) * e.scale) / 2, metres)
+  /** Swings the drawn place about the eye by `turn` (the same sense as atan2's cross over dot). */
+  const swing = (turn: number): void => {
+    const c = Math.cos(turn)
+    const sn = Math.sin(turn)
+    ;[ax, az] = [ax * c - az * sn, ax * sn + az * c]
+  }
+  const offFrom = (x: number, z: number): number => Math.atan2(x * az - z * ax, x * ax + z * az)
+  if (lookYaw !== null) {
+    const back = Math.max(gap, Math.min(toMan, GIVE_WAY.standOffMetres))
+    const k = (gap + (back - gap) * share) / gap
+    ax *= k
+    az *= k
+  }
+  const drawnGap = Math.hypot(ax, az)
+  const off = offFrom(mx, mz)
+  const clear = (GIVE_WAY.degrees * Math.PI) / 180 + halfAt(drawnGap)
+  if (Math.abs(off) < clear) swing(((off < 0 ? -clear : clear) - off) * share)
+  if (lookYaw !== null) {
+    const lx = -Math.sin(lookYaw)
+    const lz = -Math.cos(lookYaw)
+    const fromLook = offFrom(lx, lz)
+    const middle = (GIVE_WAY.middleDegrees * Math.PI) / 180 + halfAt(drawnGap)
+    // The side of the look the man is not on.
+    const away = Math.atan2(lx * mz - lz * mx, lx * mx + lz * mz) < 0 ? 1 : -1
+    if (Math.abs(fromLook) < middle) swing((away * middle - fromLook) * share)
+  }
+  root.position.x = eye.x + ax
+  root.position.z = eye.z + az
+  if (lookYaw === null) return false
+  const toHim = Math.atan2(man.x - root.position.x, man.z - root.position.z)
+  root.rotation.y += wrap(toHim - root.rotation.y) * share
+  return share >= 0.5
 }
 
 /**
@@ -683,7 +799,7 @@ export function hitRead(): {
   flash(e: EntityView, instance: AssetInstance, now: number): void
 } {
   /** Per animal: when a round last hit it and along which line (from the eye, on the ground), and its fall. */
-  const struck = new Map<string, { at: number; x: number; z: number; drawn: boolean }>()
+  const struck = new Map<string, { at: number; x: number; z: number; drawn: boolean; from: { x: number; z: number }; yaw?: number }>()
   const falls = new Map<string, { at: number; x: number; z: number }>()
   const standing = new Map<string, number>()
   const flashed = new WeakMap<AssetInstance, { mesh: Mesh; was: Material | Material[] }[]>()
@@ -698,7 +814,7 @@ export function hitRead(): {
         const dx = a.at.x - view.camera.at.x
         const dz = a.at.z - view.camera.at.z
         const d = Math.hypot(dx, dz) || 1
-        struck.set(key, { at: now, x: dx / d, z: dz / d, drawn: false })
+        struck.set(key, { at: now, x: dx / d, z: dz / d, drawn: false, from: { x: a.at.x, z: a.at.z } })
       }
     },
     place(e, instance, now) {
@@ -710,6 +826,7 @@ export function hitRead(): {
         standing.set(e.key, now)
         falls.delete(e.key)
         const into = hit ? now - hit.at : Infinity
+        if (hit && hurtPack(e)) return void wounded(e, instance, hit, into)
         // Round fourteen (art/answers, "A round lands at frame 0"): a rig with Astra's own flinch recoils over its planted
         // feet for the clip's length and only then turns its head to you; the others stagger in their stunned sag.
         // Round fifteen: its flinch begins as its short flash ends (HIT_READ.recoilFlashSeconds), so the two read in order.
@@ -754,9 +871,11 @@ export function hitRead(): {
       const into = hit ? now - hit.at : Infinity
       // Round fifteen: one with Astra's flinch flashes only as the round lands (HIT_READ.recoilFlashSeconds), then recoils.
       const recoils = instance.clips.includes('flinch')
-      const lasts = recoils ? HIT_READ.recoilFlashSeconds : AMMO.fireSeconds + HIT_READ.flashSeconds
+      // Round sixteen: a pack hunter a round wounds flashes as short, so its stagger is seen in its own colours (TURNED_READ.hurt).
+      const hurt = hurtPack(e)
+      const lasts = recoils ? HIT_READ.recoilFlashSeconds : hurt ? TURNED_READ.hurt.flashSeconds : AMMO.fireSeconds + HIT_READ.flashSeconds
       if (!hit || (hit.drawn && into >= lasts)) return
-      if (recoils || into >= AMMO.fireSeconds) hit.drawn = true
+      if (recoils || hurt || into >= AMMO.fireSeconds) hit.drawn = true
       const swapped: { mesh: Mesh; was: Material | Material[] }[] = []
       instance.root.traverse((o) => {
         const mesh = o as Mesh
@@ -767,6 +886,32 @@ export function hitRead(): {
       flashed.set(instance, swapped)
     },
   }
+}
+
+/** Round sixteen: a pack hunter a round has met and left living, hurt (the second fight's wound): drawn limping. */
+const hurtPack = (e: EntityView): boolean => PACK.has(e.asset) && e.asset !== 'animal.compy' && (e.clip === 'limp' || e.clip === 'limpRun')
+
+/**
+ * Round sixteen, step 1 (TURNED_READ.hurt; pack's cold read of its own frames: "nothing says it was hurt rather than missed";
+ * art/second-fight's `struck`): `into` seconds after a round wounded it, a pack hunter plays Astra's struck where the round met
+ * it, on the heading it had (its recoil, the knee giving, its head turned to the wound, the catch), turning out toward the way
+ * the rules run it from `turnOutSeconds`; then it catches up with where the rules have it running, over `catchSeconds`.
+ */
+function wounded(e: EntityView, instance: AssetInstance, hit: { x: number; z: number; from: { x: number; z: number }; yaw?: number }, into: number): void {
+  const H = TURNED_READ.hurt
+  if (!instance.clips.includes('struck')) return
+  const length = instance.clipLength('struck')
+  if (into >= length + H.catchSeconds) return
+  const { root } = instance
+  // It was coming at you when the round met it: its impact heading faces back along the shot.
+  hit.yaw ??= Math.atan2(-hit.x, -hit.z)
+  const away = root.rotation.y
+  if (into < length) instance.setPose('struck', into)
+  const k = into < length ? 0 : smooth((into - length) / H.catchSeconds)
+  root.position.x = hit.from.x + (root.position.x - hit.from.x) * k
+  root.position.z = hit.from.z + (root.position.z - hit.from.z) * k
+  const out = smooth(clamp01((into - H.turnOutSeconds) / (length - H.turnOutSeconds)))
+  root.rotation.y = hit.yaw + wrap(away - hit.yaw) * out
 }
 
 /**
@@ -798,10 +943,11 @@ function lookBack(e: EntityView, instance: AssetInstance, eye: Vec3, into: numbe
  * it covers, at its kind's pace (PACKS.speedWorld) a cycle as drawn, and once it has not moved for GAIT.stillSeconds stands
  * in its idle (so it comes round to you, NOTICE, and looks about, LIFE). Returns the entity as drawn.
  */
-export function gait(): { place(e: EntityView, instance: AssetInstance, now: number): EntityView } {
+export function gait(): { place(e: EntityView, instance: AssetInstance, now: number, follows?: boolean): EntityView } {
   const walked = new Map<string, { x: number; z: number; clip: number; still: number | null; at: number }>()
   return {
-    place(e, instance, now) {
+    place(e, instance, now, follows = false) {
+      if (follows && (e.clip === 'walk' || e.clip === 'limp' || e.clip === 'limpRun') && instance.clips.includes('pace')) return pacing(e, instance, now)
       if (e.clip === 'limp' || e.clip === 'limpRun') return limping(e, instance, now)
       const pace = GAIT.assets.includes(e.asset) ? PACKS[e.asset.slice('animal.'.length) as keyof typeof PACKS].speedWorld : 0
       if (e.clip !== 'walk' || pace === 0) {
@@ -830,6 +976,25 @@ export function gait(): { place(e: EntityView, instance: AssetInstance, now: num
    * run's goes over to `limpRun` at the same share of the stride, so the weak leg keeps its side. Once it has stood
    * GAIT.stillSeconds it stands in its idle.
    */
+  /**
+   * Round sixteen (art/second-fight's `pace`): a follower of the second fight walking with you plays Astra's pace by the ground
+   * it covers (a second of her clip a metre, at scale 1), its stride's place kept from frame to frame, and once it has stood
+   * GAIT.stillSeconds it stands in its idle (and so watches you, `holding`).
+   */
+  function pacing(e: EntityView, instance: AssetInstance, now: number): EntityView {
+    const was = walked.get(e.key)
+    const moved = was ? Math.hypot(e.at.x - was.x, e.at.z - was.z) : 0
+    const still = moved > 1e-4 || !was ? null : (was.still ?? now)
+    const clip = ((was?.clip ?? 0) + moved / e.scale) % instance.clipLength('pace')
+    walked.set(e.key, { x: e.at.x, z: e.at.z, clip, still, at: now })
+    if (still !== null && now - still >= GAIT.stillSeconds) {
+      instance.setPose('idle', now)
+      return { ...e, clip: 'idle', clipTime: now }
+    }
+    instance.setPose('pace', clip)
+    return { ...e, clip: 'pace', clipTime: clip }
+  }
+
   function limping(e: EntityView, instance: AssetInstance, now: number): EntityView {
     const was = walked.get(e.key)
     const moved = was ? Math.hypot(e.at.x - was.x, e.at.z - was.z) : 0
