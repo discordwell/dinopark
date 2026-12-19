@@ -174,6 +174,17 @@ export interface MapReader {
   readonly clicksPoints: boolean
   /** It reads again when it has walked this many metres of asked travel into something without moving. */
   readonly stuckMetres: number
+  /**
+   * It reads again this long after its last reading, however far it walked: sliding along a wall it walks few metres and
+   * is never stopped for long, and a person still sees they are getting nowhere (found by tools/way-nights.ts: exposed,
+   * seed 1, the first-timer slid along a fence for 57 minutes).
+   */
+  readonly readEverySeconds: number
+  /**
+   * A warning near knocks the map down until the key is let go (R81): it lets go and tries again this long after. Found by
+   * tools/way-nights.ts: compact, seed 3, the slow player held the key through a knock for 50 minutes.
+   */
+  readonly knockedWaitSeconds: number
   /** Within this many metres of its goal, with nothing walled between, it sees the goal and walks to it by eye. */
   readonly seesGoalMetres: number
 }
@@ -184,9 +195,9 @@ export interface MapReader {
  * the tightest and walks the shortest legs. Undo: any numbers; they describe players, not the game.
  */
 export const MAP_READERS = {
-  skilled: { legMetres: 45, readToMetres: 3.5, readMostSeconds: 8, clicksPoints: true, stuckMetres: 3, seesGoalMetres: 15 },
-  firstTimer: { legMetres: 80, readToMetres: 15, readMostSeconds: 3, clicksPoints: false, stuckMetres: 6, seesGoalMetres: 10 },
-  slow: { legMetres: 30, readToMetres: 3.5, readMostSeconds: 10, clicksPoints: true, stuckMetres: 3, seesGoalMetres: 15 },
+  skilled: { legMetres: 45, readToMetres: 3.5, readMostSeconds: 8, clicksPoints: true, stuckMetres: 3, readEverySeconds: 25, knockedWaitSeconds: 2, seesGoalMetres: 15 },
+  firstTimer: { legMetres: 80, readToMetres: 15, readMostSeconds: 3, clicksPoints: false, stuckMetres: 6, readEverySeconds: 45, knockedWaitSeconds: 4, seesGoalMetres: 10 },
+  slow: { legMetres: 30, readToMetres: 3.5, readMostSeconds: 10, clicksPoints: true, stuckMetres: 3, readEverySeconds: 20, knockedWaitSeconds: 2, seesGoalMetres: 15 },
 } as const satisfies Readonly<Record<string, MapReader>>
 
 /**

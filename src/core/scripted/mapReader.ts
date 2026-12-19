@@ -3,8 +3,9 @@
  * to 4) as a person must: it does not know where it stands or which way it faces, only what the map last told it. It
  * stands and holds the map up until the circle is as tight as it waits for (MAP_READERS), takes the circle's middle for
  * where it is and the fan's middle line for where it faces, walks a leg on that belief, and reads again: at a leg's end,
- * when an objective is new, when it is stuck. Its goals are what the map shows: the two rings, then the jobs' rings, the
- * town's gate once it opens; racks only where it has seen them or (a profile that clicks) where the map shows them.
+ * when an objective is new, when it is stuck, when it has not read for a while. Its goals are what the map shows: the
+ * two rings, then the jobs' rings, the town's gate once it opens; racks only where it has seen them or (a profile that
+ * clicks) where the map shows them.
  * Fights, racks and the rest are the bot's own (breachBot.ts); only its sense of place is the map's.
  */
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
@@ -42,13 +43,15 @@ export interface WayMind {
   readonly racks: readonly SiteCell[]
   /** It has clicked for the points of interest (a profile that does, once). */
   readonly clicked: boolean
+  /** The tick a warning last knocked its map down (R81); -1 never. It tries again MapReader.knockedWaitSeconds after. */
+  readonly knockedAt: number
   /** It has pressed the radio. */
   readonly radioed: boolean
   /** The job it chose to walk to; it keeps to it until its ring is crossed, as a person keeps to the way it chose. */
   readonly aim?: SiteCell
 }
 
-export const freshWayMind = (b: BreachState): WayMind => ({ offset: { x: 0, z: 0 }, yawOff: 0, walked: 0, last: b.player.at, readingSince: -1, readAt: -1, racks: [], clicked: false, radioed: false })
+export const freshWayMind = (b: BreachState): WayMind => ({ offset: { x: 0, z: 0 }, yawOff: 0, walked: 0, last: b.player.at, readingSince: -1, readAt: -1, knockedAt: -1, racks: [], clicked: false, radioed: false })
 
 /** The state as the player believes it: where it is and which way it faces, by its last reading. For walking only. */
 export function believed(b: BreachState, mind: WayMind | undefined): BreachState {
@@ -129,6 +132,8 @@ export function mapReading(act: BreachAct, profile: BreachProfile, given: WayMin
   const circle = b.map?.circle ?? null
   if (mind.readingSince >= 0) {
     if (threat) return { input: null, mind }
+    // R81: knocked down, the map stays down until the key is let go: it lets go, and tries again in a while.
+    if (b.map?.knocked === true) return { input: null, mind: { ...mind, readingSince: -1, knockedAt: tick } }
     const long = tick - mind.readingSince >= Math.round(r.readMostSeconds * TICK_HZ)
     if (up && circle !== null && (circle.radiusMetres <= r.readToMetres + 1e-9 || long)) {
       const drawn = drawnBearings(level.seed, night.bearings, b.player.at, b.player.yaw)
@@ -144,8 +149,10 @@ export function mapReading(act: BreachAct, profile: BreachProfile, given: WayMin
   }
   const objectiveNew = night.readAt === undefined || night.readAt < night.newAt
   const stuck = (b.player.stoppedMetres ?? 0) >= r.stuckMetres
-  const due = mind.readAt < 0 || mind.walked >= r.legMetres || objectiveNew || stuck
-  if (due && !threat) return { input: { ...IDLE_INPUT, map: true }, mind: { ...mind, readingSince: tick } }
+  const long = mind.readAt >= 0 && tick - mind.readAt >= Math.round(r.readEverySeconds * TICK_HZ)
+  const due = mind.readAt < 0 || mind.walked >= r.legMetres || objectiveNew || stuck || long
+  const waiting = mind.knockedAt >= 0 && tick - mind.knockedAt < Math.round(r.knockedWaitSeconds * TICK_HZ)
+  if (due && !threat && !waiting) return { input: { ...IDLE_INPUT, map: true }, mind: { ...mind, readingSince: tick } }
   return { input: null, mind }
 }
 
