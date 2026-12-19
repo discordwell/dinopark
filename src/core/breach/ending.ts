@@ -1,5 +1,6 @@
 /** Unit `breach-core`. Rules 92 to 94: the ending card and the score line. */
 import type { BreachAct, EndingCard } from '../../contract/game.ts'
+import type { Cause } from '../../contract/level.ts'
 import type { NightFacts } from '../ratings/stakes.ts'
 import { founderShare } from '../ratings/stakes.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
@@ -52,5 +53,19 @@ export function endingCard(act: BreachAct): EndingCard {
     reloads: breach.reloads,
     breachSeconds: breach.tick * TICK_SECONDS,
     causedShare: breach.hits.length === 0 ? 1 : caused / breach.hits.length,
+    killed: killedByHome(act),
   }
+}
+
+/** Core round nine's ask 8: the dead of each pack at the end, by the pack's cause (its home), in pack order. */
+function killedByHome({ breach, level }: BreachAct): NonNullable<EndingCard['killed']> {
+  const out: { cause: Cause; count: number }[] = []
+  for (const pack of level.packs) {
+    const count = breach.actors.filter((a) => a.pack === pack.id && a.mode === 'dead').length
+    if (count === 0) continue
+    const same = out.find((o) => JSON.stringify(o.cause) === JSON.stringify(pack.cause))
+    if (same) same.count += count
+    else out.push({ cause: pack.cause, count })
+  }
+  return out
 }

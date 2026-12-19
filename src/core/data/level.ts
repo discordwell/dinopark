@@ -94,6 +94,11 @@ export const LEVEL_WORLD = {
   glassThickness: 0.2,
   /** The gap in a held pen's fence at its gate (r69). */
   gateWidth: 6,
+  /**
+   * R149: where the band's packs came out of a hunters' ground, its fence stands broken open beside the ground's
+   * cell nearest them and its cells this many cells around it (1: a stretch of about three cells). [guess]
+   */
+  brokenFenceCells: 1,
   /** The doorway in a building's wall. */
   doorWidth: 6,
   /**

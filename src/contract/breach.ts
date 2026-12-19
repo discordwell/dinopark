@@ -67,6 +67,8 @@ export interface PlayerState {
   readonly cooldown: number
   /** A press of fire made while `cooldown` ran, held in hand until the rifle allows it (one, not a queue). Absent: none. */
   readonly fireHeld?: true
+  /** Metres of asked travel stopped short in a row (`blocked`, sound's ask of 03:40Z). Absent: the last step went. */
+  readonly stoppedMetres?: number
 }
 
 /** What an actor is doing (section 10). Every actor is in exactly one state. */
@@ -619,6 +621,12 @@ export type BreachEvent =
   | { readonly kind: 'strikeEnd'; readonly why: 'lostSight' | 'underground' | 'station' | 'member' | 'turned' | 'hurt' }
   | { readonly kind: 'flareThrown'; readonly flare: FlareId; readonly at: Vec2 }
   | { readonly kind: 'footstep'; readonly stance: Stance }
+  /**
+   * Sound's ask (2026-12-19T03:40Z; stranger M ran in place at the lake's edge "with no bump or sound"): the input asked to
+   * move and the player made less than half the step, `against` the water's edge or anything solid; at most once per
+   * PLAYER.strideMetres of asked travel.
+   */
+  | { readonly kind: 'blocked'; readonly stance: Stance; readonly against: 'water' | 'solid' }
   | { readonly kind: 'ended'; readonly ending: 'contain' | 'escape' }
   /**
    * R97: the contain has failed: you died on the contain walk, with nobody of the detail left to take the

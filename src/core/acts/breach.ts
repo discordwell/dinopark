@@ -15,7 +15,7 @@ import { bigOneBody } from '../breach/animals/spawn.ts'
 import { endingCard } from '../breach/ending.ts'
 import { landingNow, mend, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
 import { doorOpen, holdSecondsOf, packsInEarshot, rackAt, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
-import { insideOf, movePlayer, stopAtBodies } from '../breach/player.ts'
+import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
@@ -66,8 +66,11 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (player.stance !== 'crouch' && Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) {
     events.push({ kind: 'footstep', stance: player.stance })
   }
-  const { fireHeld: _held, ...walked } = player
-  player = { ...walked, cooldown: Math.max(0, before.cooldown - 1) }
+  // Sound's ask of 2026-12-19T03:40Z: a step that went nowhere is heard.
+  const stop = stoppedShort(level, before, player, input, TICK_SECONDS)
+  if (stop.bump !== null) events.push({ kind: 'blocked', stance: player.stance, against: stop.bump })
+  const { fireHeld: _held, stoppedMetres: _stopped, ...walked } = player
+  player = { ...walked, ...(stop.stoppedMetres === undefined ? {} : { stoppedMetres: stop.stoppedMetres }), cooldown: Math.max(0, before.cooldown - 1) }
 
   // ---- the rifle (r81): the ray meets the first standing actor within range, short of any wall
   let shotFrom: Vec2 | null = null
