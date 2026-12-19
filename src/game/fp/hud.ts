@@ -23,7 +23,7 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
-import { AGAIN_FILL, STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
+import { AGAIN_FILL, STRIKE_MARK, BRASS, BREACH_HUD, RED_WASH, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
 import type { DoorPicture } from './sockets.ts'
 import { brassRow, createBrassFill } from './brass.ts'
 import { armRise } from './held.ts'
@@ -32,6 +32,7 @@ import { guardDown } from '../../core/guardScene.ts'
 import { VOICES } from '../../core/data/sound.ts'
 import { createSockets, lampSvg } from './sockets.ts'
 import { keycapAt, keycapSvg } from './keycaps.ts'
+import { foldedMapSvg } from './foldedMap.ts'
 import { sightOpening, sightSvg } from './sight.ts'
 import { youFace } from './you.ts'
 import { detail, detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
@@ -59,6 +60,9 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 /* Round fifteen (05 section 2): the shelter's door and its sockets in the top right corner (sockets.ts). */
 .fp-hud .door{position:absolute;top:16px;right:16px}
 .fp-hud .door svg{display:block}
+/* Look round twenty-nine (08 section 2.1): under the map's night, the folded map and its key where the door stood (foldedMap.ts). */
+.fp-hud .fold{position:absolute;top:16px;right:16px}
+.fp-hud .fold svg{display:block}
 .fp-hud .fly{position:absolute;left:0;top:0}
 .fp-hud .fly svg{display:block;position:absolute;transform:translate(-50%,-50%)}
 /* Round fifteen (05 section 6): a keycap on what it works (keycaps.ts). */
@@ -116,6 +120,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="strikes"></div>
     <div class="corner"><div class="faces" hidden></div></div>
     <div class="door" hidden></div>
+    <div class="fold" hidden></div>
     <div class="fly" hidden></div>
     <div class="ammo"><div class="rounds"></div></div>
     <div class="cross"></div>
@@ -126,7 +131,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
     hurt: q('.hurt'), dying: q('.dying'), wake: q('.wake'), near: q('.near'), strikes: q('.strikes'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'),
-    corner: q('.corner'), door: q('.door'), fly: q('.fly'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
+    corner: q('.corner'), door: q('.door'), fold: q('.fold'), fly: q('.fly'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
   const last = new Map<HTMLElement, string>()
@@ -213,6 +218,10 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       // Look round twenty-two (R152): the job's shape flies from where you stand at it to its socket, and fills it there.
       show(el.fly, door?.flying !== undefined)
       set(el.fly, door?.flying ? flySvg(door.flying, door.width, doorPx, px, fw, fh) : '')
+      // Look round twenty-nine (08 section 2.1): the map's night's one prompt, while an objective is new and the map not raised since.
+      const fold = view.way?.prompt === true ? foldedMapSvg() : null
+      show(el.fold, fold !== null)
+      set(el.fold, fold ? fold.svg.replace('<svg ', `<svg width="${Math.round(fold.width * px)}" height="${Math.round(fold.height * px)}" `) : '')
       // Round fifteen (05): the faces row, the count of men, up all night: a face a man, dark when he is spent, no word.
       const face = `${Math.round(BREACH_HUD.facePrint * px)}px`
       if (root.style.getPropertyValue('--face') !== face) root.style.setProperty('--face', face)
@@ -455,6 +464,9 @@ export function ammoOf(hud: HudView, dry: boolean): { brass: ReturnType<typeof b
  * field) shows on its side, at most BREACH_HUD.tellMost; one in the frame shows none, as its eyes are there.
  */
 export function tellBearings(view: FirstPersonView, aspect: number): number[] {
+  // Look round twenty-nine (R177 (3), 08 section 10: "Red means blood"): no wash under the map's night; on today's night
+  // while RED_WASH.today holds.
+  if (view.way !== undefined || !RED_WASH.today) return []
   const within = (key: string, metres: number): boolean => {
     const e = view.entities.find((x) => x.key === key)
     return e !== undefined && Math.hypot(e.at.x - view.camera.at.x, e.at.z - view.camera.at.z) <= metres
@@ -495,6 +507,8 @@ export function bearingOf(view: FirstPersonView, key: string): number | null {
  * this instant, `seconds` on the screen's clock.
  */
 export function strikeMarks(view: FirstPersonView, aspect: number, seconds: number): { x: number; y: number; turn: number; slashes: number; lit: boolean }[] {
+  // Look round twenty-nine (R177 (3)): the claw at the edge is red for an unseen animal too; it leaves with the wash.
+  if (view.way !== undefined || !RED_WASH.today) return []
   const M = STRIKE_MARK
   const { at, yaw, fovDegrees } = view.camera
   // Look round twenty: a striker standing inside the frame is its own warning (R139: "in the frame for a second").

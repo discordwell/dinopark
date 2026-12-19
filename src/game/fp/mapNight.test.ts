@@ -1,0 +1,89 @@
+/**
+ * Look round twenty-nine, step 1 (R173, 08 section 2.1: "we do not want a guiding arrow. It should indicate that you
+ * need to look at the map."): under the map's night none of today's way-finders is in the view's output: the arrow
+ * (the lead, from MapView.leads), the mark over a job and the way-out light (jobLights), the corner sign (HudView.jobs),
+ * the lit way and its fill posts (lamps with `way`, litAhead), the helicopter that stands or arrives and its board.
+ * The same frames of today's night carry them, so the test is not empty.
+ */
+import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
+import type { BreachAct } from '../../contract/game.ts'
+import type { Seed } from '../../contract/ids.ts'
+import type { FirstPersonView } from '../../contract/view.ts'
+import { advanceBreach } from '../../core/acts/breach.ts'
+import { withWay } from '../../core/breach/mapNight.ts'
+import { nightOf } from '../../core/frontback/night.ts'
+import { nextOpeningInput } from '../../core/scripted/breachBot.ts'
+import { atTheDoor } from '../../core/testing/cut.ts'
+import { referencePark } from '../../core/testing/referenceParks.ts'
+import { breachView } from '../../core/view/firstPersonView.ts'
+import { createLead } from '../scene/lead.ts'
+
+/** The night at the door with the opening over, `way` chosen or not. */
+function outOfTheTunnel(park: 'compact' | 'sprawling' | 'exposed', way: 'map' | undefined): BreachAct {
+  const found = referencePark(park)
+  let act = withWay(atTheDoor(nightOf(found.park, found.seed as Seed).act), way)
+  for (let i = 0; act.breach.opening !== null; i++) {
+    if (i > 3000) throw new Error('the opening did not end')
+    const next = advanceBreach(act, nextOpeningInput(act))
+    if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+    act = next.state
+  }
+  return act
+}
+
+function step(act: BreachAct, input: FirstPersonInput): BreachAct {
+  const next = advanceBreach(act, input)
+  if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+  return next.state
+}
+
+/** The same act with every relay on: the door open, the way-out light lit, the helicopter on its pad (today's night). */
+const allOn = (act: BreachAct): BreachAct => ({ ...act, breach: { ...act.breach, relaysOn: act.level.relays.map(() => true) } })
+
+/** Each of today's way-finders the frame carries, by name. */
+function wayFinders(view: FirstPersonView): string[] {
+  const found: string[] = []
+  if (createLead(4)(view) !== null) found.push('arrow')
+  if ((view.hud.map?.leads ?? []).length > 0) found.push('leads')
+  if ((view.hud.map?.route ?? []).length > 0) found.push('route')
+  if (view.hud.map?.markers.some((m) => m.kind === 'player')) found.push('you on the paper')
+  if (view.hud.map?.shelter !== undefined) found.push('shelter sockets on the paper')
+  if (view.hud.jobs !== undefined) found.push('corner sign')
+  if (view.jobLights !== undefined) found.push(view.jobLights.some((j) => j.state === 'way') ? 'way-out light' : 'job marks')
+  if (view.litAhead !== undefined) found.push('lit ahead')
+  if (view.lamps.some((l) => l.way === true)) found.push('lit way lamps')
+  if (view.entities.some((e) => e.asset === 'vehicle.helicopter')) found.push('helicopter')
+  if (view.boarding !== undefined) found.push('board')
+  return found
+}
+
+describe('the map night draws nothing that points the way', () => {
+  for (const park of ['compact', 'sprawling', 'exposed'] as const) {
+    it(`${park}: none of the arrow, the marks, the corner sign, the lit way or the helicopter, map down, up, or every relay on`, () => {
+      const map = outOfTheTunnel(park, 'map')
+      const up = step(step(map, { ...IDLE_INPUT, map: true }), { ...IDLE_INPUT, map: true })
+      for (const act of [map, up, allOn(map), allOn(up)]) expect(wayFinders(breachView(act, []))).toEqual([])
+      // The map night's own: its view is there.
+      expect(breachView(map, []).way).toBeDefined()
+      expect(breachView(up, []).hud.map?.way).toBeDefined()
+      // Today's night, the same moments, carries them.
+      const today = outOfTheTunnel(park, undefined)
+      expect(wayFinders(breachView(today, []))).toEqual(expect.arrayContaining(['corner sign', 'job marks']))
+      expect(wayFinders(breachView(allOn(today), []))).toEqual(expect.arrayContaining(['helicopter', 'way-out light']))
+    })
+  }
+})
+
+describe('the one prompt: the folded map', () => {
+  it('shows while an objective is new and the map not raised since, and is gone the moment the map is raised', () => {
+    const out = outOfTheTunnel('compact', 'map')
+    const night = out.breach.mapNight!
+    // The checkpoint's end (way's next step sets armedAt): the rings are new and the map has not been raised.
+    const armed = { ...out, breach: { ...out.breach, mapNight: { ...night, armedAt: out.breach.tick, newAt: out.breach.tick, readAt: undefined } } }
+    expect(breachView(armed, []).way?.prompt).toBe(true)
+    const up = step(armed, { ...IDLE_INPUT, map: true })
+    expect(breachView(up, []).way?.prompt).toBe(false)
+    expect(breachView(step(up, IDLE_INPUT), []).way?.prompt).toBe(false)
+  })
+})

@@ -1621,7 +1621,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   }))
   // On the strongpoint's flight deck, not inside its walls: at night it waits on the lit pad once every
   // relay is on (art/ingame; by day the pad is empty), and takes off in the escape.
-  if (b.ending?.kind === 'escape' || allOn) {
+  // Look round twenty-nine (08 section 2.1, R175 (3): "No helicopter comes"): under the map's night none stands or flies in.
+  if (level.way === undefined && (b.ending?.kind === 'escape' || allOn)) {
     entities.push(entity('helicopter', 'vehicle.helicopter', on(centreOf(level.strongpoint, m), LOOK.strongpointDeck), b.ending?.kind === 'escape' ? { clip: 'takeoff', clipTime: 0 } : { clip: 'idle', clipTime: seconds }))
   }
 

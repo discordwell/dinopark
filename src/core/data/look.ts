@@ -477,6 +477,22 @@ export const HURT_EDGE = {
  */
 export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
 
+/**
+ * Look round twenty-nine (08 section 2.1; the owner, 2026-12-19: "It should indicate that you need to look at the map."):
+ * under the map's night the one prompt is a small picture of the folded map and its key (src/game/fp/foldedMap.ts), in
+ * the top right corner where today's sign stood, while an objective is new (WayView.prompt). In print pixels: `panels`
+ * panels `panel` wide and tall, each fold leaning `lean` pixels, the paper's two tones, the pencil ring on the middle
+ * panel, the key `gap` to the right. Undo: no picture (the prompt drawn nowhere).
+ */
+export const FOLDED_MAP = { panels: 3, panel: [6, 15], lean: 2, gap: 3, paper: '#f4e9c8', fold: '#cbbd95', green: '#7ba363', pencil: '#3b3b38', rim: '#050808' } as const
+
+/**
+ * Look round twenty-nine (R177 (3), Addendum 23: the red wash at the screen's edge for an animal out of the frame leaves
+ * both nights once gameplay's check of the growl is green on main). Under the map's night it is never drawn; on today's
+ * night it is drawn while `today` is true. The one constant that takes it off today's night: false.
+ */
+export const RED_WASH = { today: true } as const
+
 export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3 } as const
 
 /**
