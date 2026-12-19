@@ -57,6 +57,8 @@ export interface IslandHooks {
   zoomed(): number | null
   /** Seconds into the month. */
   inMonth(): number
+  /** What a frame of the island costs to draw where the view stands (islandScene's cost). */
+  cost(n: number, without?: 'shadow'): { ms: number; triangles: number; calls: number }
   dispose(): void
 }
 
@@ -538,6 +540,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     line: () => lines.up?.line.text ?? null,
     zoomed: () => zoomed,
     inMonth: () => inMonth,
+    cost: (n, without) => scene.cost(n, without),
     dispose() {
       alive = false
       removeEventListener('wheel', onWheel)

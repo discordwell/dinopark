@@ -42,8 +42,11 @@ export interface IslandScene {
   inView(zx: number, zy: number, aspect: number): IslandView
   toScreen(x: number, z: number, y?: number): { x: number; y: number }
   groundAt(px: number, py: number): Vec2 | null
-  /** Triangles and draw calls of the last frame (renderer.info). */
-  cost(): { triangles: number; calls: number }
+  /**
+   * What drawing the island costs where it stands: `n` frames drawn back to back, each waited out (a pixel read back),
+   * in milliseconds a frame, with the last frame's triangles and draw calls; `without` leaves the shadows out to see their share.
+   */
+  cost(n: number, without?: 'shadow'): { ms: number; triangles: number; calls: number }
   dispose(): void
 }
 
@@ -298,7 +301,21 @@ export function createIslandScene(stage: Stage): IslandScene {
     inView: (zx, zy, aspect) => fit(zoneBounds(zx, zy), aspect, ISLAND_LOOK.inMargin),
     toScreen: (x, z, y = 0) => isoScreenAt(camera, innerWidth, innerHeight, x, z, y),
     groundAt: (px, py) => isoGroundAt(camera, innerWidth, innerHeight, px, py),
-    cost: () => ({ triangles: stage.renderer.info.render.triangles, calls: stage.renderer.info.render.calls }),
+    cost(n, without) {
+      const hidden: Object3D[] = []
+      if (without === 'shadow' && shadow) hidden.push(shadow.mesh)
+      for (const o of hidden) o.visible = false
+      const gl = stage.renderer.getContext()
+      const px = new Uint8Array(4)
+      const t0 = performance.now()
+      for (let i = 0; i < n; i++) {
+        stage.render()
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
+      }
+      const ms = (performance.now() - t0) / n
+      for (const o of hidden) o.visible = true
+      return { ms, triangles: stage.renderer.info.render.triangles, calls: stage.renderer.info.render.calls }
+    },
     dispose() {
       for (const a of [...sources.values(), ...crateAssets, ...opening.map((o) => o.asset)]) a.dispose()
       batch?.dispose()
