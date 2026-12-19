@@ -60,6 +60,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   const rises = riseAndSettle()
   const hits = hitRead()
   const gaits = gait()
+  const goes = leaving()
   let now = 0
   let pairs: Gaze[] = []
   let bite: OpeningView['bite']
@@ -222,6 +223,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       rises.place(e, instance, now)
       headOn(e, instance, you, looking.has(e.key), turn)
       mateLook(e, instance, turn, hurtMateOf(e, turned, laid), now)
+      goes.place(e, instance, you, turn, now)
       if (e.clip === 'death') {
         // A corpse keeps the ease of the moment it fell on you, so it does not slide off as you pass it
         // again (lane/actors round two); one first seen already lying stays where the rules lay it.
@@ -259,7 +261,11 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // blink on its own clock), in place of its ordinary pair, whether or not it gives one this frame.
       // Round eighteen (TURNED_READ.lookBack, .pace): a running pair looking back at you, and a follower walking at you or from
       // you with its head on you, carry them as well: the watcher's eyes show only where the head is on you.
-      if ((turn?.phase === 'keep' || turn?.phase === 'run') && e.clip !== null && WATCHER_CLIPS.has(e.clip) && PAIR.has(e.asset)) {
+      // Round nineteen (TURNED_READ.leave): one that has given you up, standing or turning to go, carries them too, so they go
+      // out as its head comes round from you; once it has turned it has none.
+      const watches = turn?.phase === 'keep' || turn?.phase === 'run' || turn?.phase === 'quit' || (turn?.phase === 'gone' && goes.looking(e.key))
+      if (turn?.phase === 'gone' && !watches && PAIR.has(e.asset)) return
+      if (watches && e.clip !== null && WATCHER_CLIPS.has(e.clip) && PAIR.has(e.asset)) {
         const gaze = watcherGaze(e.asset as 'animal.velociraptor' | 'animal.dilophosaurus', instance.root, eye, now + (seedOf(e.key) % WATCHER.blinkSeconds))
         if (gaze) {
           pairs.push(gaze)
@@ -580,6 +586,41 @@ function mateLook(e: EntityView, instance: AssetInstance, turn: TurnedView | und
   const toMate = Math.atan2(dx * Math.cos(r) - dz * Math.sin(r), dx * Math.sin(r) + dz * Math.cos(r))
   data.watchYaw = toMate * share
   instance.setPose('watch', e.clipTime)
+}
+
+/**
+ * Round nineteen, step 1 (TURNED_READ.leave; R167 (1)): one of a pair that has given you up and goes (`gone`, whose facing the
+ * rules turn from you in one tick) comes round from you on the screen's clock, eased, the way its walk home leans (its key's
+ * own way when that walk is straight from you), its head held on you until `headFromSeconds` and coming round after the
+ * body. `looking(key)`: its head is still held on you this frame, so it may carry the watcher's eyes. Posed over the gait.
+ */
+function leaving(): { place(e: EntityView, instance: AssetInstance, you: { x: number; z: number }, turn: TurnedView | undefined, now: number): void; looking(key: string): boolean } {
+  const L = TURNED_READ.leave
+  const going = new Map<string, { start: number; side: -1 | 1; held: boolean }>()
+  return {
+    looking: (key) => going.get(key)?.held === true,
+    place(e, instance, you, turn, now) {
+      if (turn?.phase !== 'gone' || !PAIR.has(e.asset)) return void going.delete(e.key)
+      const { root } = instance
+      const toYou = Math.atan2(you.x - root.position.x, you.z - root.position.z)
+      let d = wrap(root.rotation.y - toYou)
+      let g = going.get(e.key)
+      if (g === undefined) going.set(e.key, (g = { start: now - turn.seconds, side: Math.abs(d) > (170 * Math.PI) / 180 ? (seedOf(e.key) * 1000) % 2 < 1 ? -1 : 1 : d < 0 ? -1 : 1, held: true }))
+      const t = now - g.start
+      if (d * g.side < 0) d += g.side * 2 * Math.PI
+      const k = smooth(clamp01(t / L.turnSeconds))
+      root.rotation.y = toYou + d * k
+      const h = 1 - smooth(clamp01((t - L.headFromSeconds) / L.headSeconds))
+      g.held = h > 0
+      const head = root.getObjectByName('skull') ?? root.getObjectByName('head')
+      if (h <= 0 || !head?.parent) return
+      root.updateMatrixWorld(true)
+      const carried = euler.setFromQuaternion(head.parent.getWorldQuaternion(q), 'YXZ').y
+      const most = (L.neckDegrees * Math.PI) / 180
+      const lock = Math.max(-most, Math.min(most, wrap(toYou - carried)))
+      head.rotation.y = lock * h + head.rotation.y * (1 - h)
+    },
+  }
 }
 
 /** Round eighteen: a following hunter's hurt mate, where the rules have it: the nearest other turned one that is hurt, within TURNED_READ.mate.withinMetres. */

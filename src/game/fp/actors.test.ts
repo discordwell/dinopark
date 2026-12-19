@@ -771,6 +771,46 @@ describe('the night animals', () => {
     expect(-mourner.root.position.z).toBeCloseTo(16)
   })
 
+  // Round nineteen, step 1 (R167 (1): "the pair stands in the frame, turns, and its eyes go out"; lane/pack's `gone` turns the
+  // rules' facing from you in one tick, and round eighteen drew that tick as a snap, its eyes gone on the same frame).
+  it('turns one that has given you up round from you over a second, its head last, its eyes going out as the head turns', () => {
+    const actors = createActors()
+    const skull = (a: AssetInstance) => {
+      a.root.updateMatrixWorld(true)
+      const head = a.root.getObjectByName('skull')!
+      return new Vector3(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new (a.root.quaternion.constructor as typeof import('three').Quaternion)())).setY(0).normalize()
+    }
+    // Standing 10 m ahead, given up (`quit`): its eyes on you, the watcher's pair.
+    const stand = { ...animal('actor:30', 'animal.velociraptor', 0, -10, 0, 'idle'), clipTime: 0 }
+    for (const t of [0, 0.1, 0.2]) {
+      actors.begin({ ...view([{ key: 'actor:30', kind: 'look' }]), entities: [stand], turned: { 'actor:30': { phase: 'quit', seconds: 2 + t, hurt: false } } }, 20 + t)
+      place(actors, stand)
+    }
+    expect(actors.pairs().map((p) => p.watcher === true)).toEqual([true])
+    // Then it goes: the rules face it from you (-Z) and walk it off at once, 0.5 m a tenth of a second.
+    let turnedAt = Infinity
+    let outAt = -Infinity
+    let first = NaN
+    for (let t = 0; t <= TURNED_READ.leave.headFromSeconds + TURNED_READ.leave.headSeconds + 0.3; t += 0.05) {
+      const going = { ...animal('actor:30', 'animal.velociraptor', 0, -10 - 5 * t, Math.PI, 'walk'), clipTime: 0 }
+      actors.begin({ ...view([]), entities: [going], turned: { 'actor:30': { phase: 'gone', seconds: t, hurt: false } } }, 20.3 + t)
+      const a = place(actors, going)
+      const body = Math.abs(Math.atan2(Math.sin(a.root.rotation.y), Math.cos(a.root.rotation.y)))
+      if (Number.isNaN(first)) first = body
+      if (body >= Math.PI / 2 && turnedAt === Infinity) turnedAt = t
+      // The last frame it has eyes (its blink, a seventh of a second, aside).
+      if (actors.pairs().length > 0) outAt = t
+      if (t < TURNED_READ.leave.headFromSeconds) expect(skull(a).z).toBeGreaterThan(Math.cos((EYES.facingDegrees * Math.PI) / 180))
+      if (t >= TURNED_READ.leave.turnSeconds) expect(body).toBeCloseTo(Math.PI)
+    }
+    // It begins facing you, its body comes round before its head, and its eyes go out once its head has turned, not before.
+    // Round eighteen drew it turned from you, its eyes out, from the first frame.
+    expect(first).toBeLessThan(0.2)
+    expect(turnedAt).toBeGreaterThan(0.2)
+    expect(outAt).toBeGreaterThan(turnedAt)
+    expect(outAt).toBeLessThan(TURNED_READ.leave.headFromSeconds + TURNED_READ.leave.headSeconds + 0.05)
+  })
+
   // Round eighteen (art/night-bodies' watchYaw; round seventeen's twelve staged wounds: which of the pair was hurt read in 0 of
   // 12): the whole one standing watch looks over its shoulder at its hurt mate now and then, its eyes off you, then back.
   it('turns the whole follower\'s head to its hurt mate now and then, its eyes off you meanwhile', () => {
