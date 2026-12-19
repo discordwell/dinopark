@@ -49,6 +49,10 @@ const minutes = Number(flag('--minutes', '25'))
 // --animals: the follower keeps the night's animals and, while one comes at it within the rifle's reach (or a large
 // animal charges), plays that tick as the scripted first-timer does (turns, shoots, backs off); otherwise it follows.
 const animals = args.includes('--animals')
+// --glance (the coordinator's ask after night-local-5: "It kept switching sides. When I turned toward it, it moved away."):
+// the follower turns to face the lead once a second and walks straight between; `sides` counts the glances at which the
+// lead stood on the other side of the view (past 10 degrees) from the glance before, `sides5` those within 5 s of the last.
+const glance = args.includes('--glance')
 
 /** The test door's park cut at a night seed (the page's own park seed when `seed` is 0). */
 export function doorNight(name: ReferenceParkName, seed: number): BreachAct {
@@ -132,6 +136,8 @@ interface Row {
   leads: { kind: string; place: string; seconds: number; e: boolean; aims: Record<string, number> }[]
   aimBroken: number
   flips: number
+  sides?: number
+  sides5?: number
 }
 
 const leadKey = (l: Lead): string => `${l.kind}:${l.kind === 'job' ? `job ${l.job}` : `${l.at.x.toFixed(0)},${l.at.z.toFixed(0)}`}`
@@ -146,6 +152,8 @@ function night(park: ReferenceParkName, seed: number): Row {
   let flips = 0
   let lastSide = 0
   let aimBroken = 0
+  let sides = 0
+  let sides5 = 0
   let lastAct: BreachAct = start
   const look = (act: BreachAct, aim: { x: number; z: number } | null): void => {
     const b = act.breach
@@ -190,6 +198,8 @@ function night(park: ReferenceParkName, seed: number): Row {
     let history: { x: number; z: number }[] = []
     let lastPlace = ''
     let mind: BotMind = FRESH_MIND
+    let lastSideAt = -Infinity
+    let glanceSide = 0
     for (let t = 0; t < minutes * 60 * TICK_HZ && s.act === 'breach' && s.breach.phase !== 'ended'; t++) {
       const act: BreachAct = animals ? s : { ...s, breach: { ...s.breach, actors: [] } }
       const b = act.breach
@@ -226,6 +236,19 @@ function night(park: ReferenceParkName, seed: number): Row {
           const aim = l.clear ? l : l.toward
           const bearing = bearingOf(b.player.yaw, eye, aim)
           input = { ...input, yawDelta: Math.max(-0.12, Math.min(0.12, -bearing * 0.5)), moveZ: Math.abs(bearing) < 0.6 ? 1 : 0.2 }
+          if (glance) {
+            if (t % TICK_HZ === 0) {
+              const side = Math.abs(bearing) > (10 * Math.PI) / 180 ? Math.sign(bearing) : 0
+              if (side !== 0 && glanceSide !== 0 && side !== glanceSide) {
+                sides++
+                if (t - lastSideAt <= 5 * TICK_HZ) sides5++
+                if (process.env.SIDES) console.log(`  side t=${(t / TICK_HZ).toFixed(0)} ${t - lastSideAt <= 5 * TICK_HZ ? 'WITHIN 5 s' : ''} bearing ${((bearing * 180) / Math.PI).toFixed(0)} ${l.clear ? 'V' : 'arrow'} ${l.kind} ${Math.hypot(eye.x - l.x, eye.z - l.z).toFixed(1)} m from it, aim ${Math.hypot(eye.x - aim.x, eye.z - aim.z).toFixed(1)} m`)
+                lastSideAt = t
+              }
+              if (side !== 0) glanceSide = side
+              input = { ...input, yawDelta: -bearing, moveZ: 1 }
+            } else input = { ...input, yawDelta: 0, moveZ: 1 }
+          }
           history.push({ x: eye.x, z: eye.z })
           if (history.length > 2 * TICK_HZ) history.shift()
           const moved = history.length === 2 * TICK_HZ ? Math.hypot(eye.x - history[0]!.x, eye.z - history[0]!.z) : Infinity
@@ -244,7 +267,7 @@ function night(park: ReferenceParkName, seed: number): Row {
       s = next.state
       events = next.events
     }
-    return row(park, seed, held, firstJob, jobs, s, mapTick, flips, aimBroken, lastAct)
+    return { ...row(park, seed, held, firstJob, jobs, s, mapTick, flips, aimBroken, lastAct), sides, sides5 }
   }
   const { final } = playNight(start, who, (t) => {
     if (t.before.act === 'breach') {

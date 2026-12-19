@@ -1128,7 +1128,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true,
   noise: true, steppedIn: true, scatter: true, memberWaits: true, reloaded: true, animalLooks: true, pairLooks: true,
   saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
-  doorBarred: true, stationDead: true, relayAlreadyOn: true, rackEmpty: true, rollCall: true, headlineCall: true,
+  doorBarred: true, stationDead: true, relayAlreadyOn: true, rackEmpty: true, armed: true, rollCall: true, headlineCall: true,
   bigOneCalls: true, tell: true, hurt: true, mended: true, guardSaves: true, strikeStart: true, strikeEnd: true,
   flareThrown: true, footstep: true, ended: true, containFailed: true, blocked: true,
 }

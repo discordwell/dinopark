@@ -340,10 +340,9 @@ function afterTheDoor(level: BreachLevel, b: BreachState, given: OpeningState, i
   const player = movePlayer(level, b.player, input, dt).player
   // R100: the press that takes the map is a new one, made after use was let go outside the door.
   const opening: OpeningState = { ...o, beatSeconds, sinceCut, pair, raptor, useLetGo: o.useLetGo === true || !input.use }
-  // The prompt shows from where you stood (the screen before this tick), so either end of the step counts.
-  // The scene's clock and the let-go are the screen's too (R100).
-  if (input.use && (mapTakeable(level, o, b.player.at) || mapTakeable(level, o, player.at))) {
-    return { state: { ...b, player, opening }, done: true, events }
-  }
+  // R151 (2026-12-19, the coordinator's from the owner's "Agreed with giving you the rifle early" and three nights at full
+  // speed: one player walked past the dead man and held the rifle at 11:50): the rifle and the map are in your hands as
+  // soon as R100's scene has played, wherever you stand; no key is asked.
+  if (sceneSeconds >= mapReadyAt() - EPSILON) return { state: { ...b, player, opening }, done: true, events }
   return { state: { ...b, player, opening }, done: false, events }
 }

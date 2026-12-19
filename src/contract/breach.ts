@@ -588,6 +588,8 @@ export type BreachEvent =
   | { readonly kind: 'relayAlreadyOn'; readonly relay: RelayId }
   /** R95(d): use pressed inside a lit station, whose rack you emptied coming in (it refills each time you come in, r83). */
   | { readonly kind: 'rackEmpty'; readonly station: SiteCell }
+  /** R151: the opening is over and the dead man's rifle is in your hands with `rounds`, the map with it; no key was asked. */
+  | { readonly kind: 'armed'; readonly rounds: number }
   | { readonly kind: 'rollCall'; readonly lines: readonly string[] }
   | { readonly kind: 'headlineCall'; readonly from: Vec2 }
   /**

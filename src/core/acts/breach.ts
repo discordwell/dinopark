@@ -322,7 +322,8 @@ function nearestOfRefuge(level: BreachLevel, cell: SiteCell, at: Vec2): Vec2 {
  * with you where you picked the map up. R30: the door's grace starts now.
  */
 function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState {
-  events.push({ kind: 'rollCall', lines: level.rollCall })
+  // R151: the rifle rises into your hands with its rounds, and the map with it, no key asked: `armed` says so to the screen.
+  events.push({ kind: 'armed', rounds: level.start.rounds }, { kind: 'rollCall', lines: level.rollCall })
   // Stranger F (round ten, both parks: "just after taking the map, the view pointed at the sky"): the look
   // you took the map with is kept, pitch too; the cut's level look snapped a player looking down at it upward.
   const player = { ...b.save.snapshot.player, at: b.player.at, yaw: b.player.yaw, pitch: b.player.pitch, sprintLeft: b.player.sprintLeft }
