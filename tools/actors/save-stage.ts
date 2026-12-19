@@ -13,6 +13,8 @@ import { basename, join } from 'node:path'
 import type { Hit } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { COMPANION, SAVE } from '../../src/core/data/breach.ts'
+import { TICK_HZ } from '../../src/core/data/scale.ts'
+import { tickOf } from '../../src/core/ids.ts'
 import { raycast } from '../../src/core/geom/ray.ts'
 import { assetSpec } from '../../src/contract/asset-names.ts'
 import { breachScenery } from '../../src/core/view/firstPersonView.ts'
@@ -57,7 +59,9 @@ for (const file of files) {
     }
     return open(p, ahead, front) && open(p, { x: -ahead.x, z: -ahead.z }, Math.max(back, 1)) && along.every((o) => open(o, r, right) && open(o, { x: -r.x, z: -r.z }, left)) && !fences.some(inside)
   }
-  const raptor = b.actors.find((a) => a.kind === kind && a.mode !== 'dead')
+  // --kind apex: the big one (the headline), stunned where the scene lays it.
+  const big = kind === 'apex'
+  const raptor = big ? { id: 'headline' as const } : b.actors.find((a) => a.kind === kind && a.mode !== 'dead')
   if (!raptor) throw new Error(`${file}: no living ${kind}`)
   const asset = `animal.${kind}`
   // Round eleven: each of Astra's scenes against it, from the left and from the right (the rules' `guardSaves` chooses one,
@@ -85,10 +89,12 @@ for (const file of files) {
     // A large one lies stunned where the scene lays it (stunDownAt: the rules' to do, asks/gameplay.md round eleven).
     const down = scene.kind === 'stun' ? stunDownAt(p, yaw, scene.species, mirror) : null
     const actors = b.actors.map((a) => (a.id === raptor.id ? (down ? { ...a, at: { ...a.at, x: down.at.x, z: down.at.z }, facing: down.facing, mode: 'stunned' as const, timer: SAVE.stunSeconds + SAVE.riseSeconds, damaged: true as const } : { ...a, mode: 'dead' as const, timer: 0, rounds: 0, at: { ...a.at, x: p.x + ahead.x * 1.2, z: p.z + ahead.z * 1.2 } }) : a))
-    const staged = { ...state, breach: { ...b, actors, hits: [...b.hits, hit], dead: [...b.dead, member], withYou: b.withYou.filter((m) => m !== member), holding: null, map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null, knocked: false }, player: { ...b.player, yaw, pitch: 0 } } }
+    const until = tickOf(b.tick + Math.round((SAVE.stunSeconds + SAVE.riseSeconds) * TICK_HZ))
+    const headline = big && down ? { ...b.headline, at: down.at, facing: down.facing, phase: 'away' as const, stunned: true as const, damaged: true as const, until } : b.headline
+    const staged = { ...state, breach: { ...b, actors, headline, hits: [...b.hits, hit], dead: [...b.dead, member], withYou: b.withYou.filter((m) => m !== member), holding: null, map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null, knocked: false }, player: { ...b.player, yaw, pitch: 0 } } }
     const name = `save-${basename(file, '.json')}-${sceneName(scene)}.json`
     writeFileSync(join(outDir, name), JSON.stringify(staged))
-    const guardSave: FirstPersonView['guardSave'] = { member: `member:${member}`, by: `actor:${raptor.id}`, scene }
+    const guardSave: FirstPersonView['guardSave'] = { member: `member:${member}`, by: big ? 'headline' : `actor:${raptor.id}`, scene }
     writeFileSync(join(outDir, name.replace(/\.json$/, '.save.json')), JSON.stringify(guardSave))
     console.log(`${name}: member ${member}, raptor a${raptor.id}, yaw ${((yaw * 180) / Math.PI).toFixed(0)}`)
   }
