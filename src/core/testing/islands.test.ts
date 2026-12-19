@@ -24,11 +24,11 @@ describe('the twenty islands at the cut', () => {
     for (const r of Object.values(REFERENCE_ISLAND_PLAYERS)) expect(TWENTY_ISLANDS).toContainEqual(r)
     const all = TWENTY_ISLANDS.map(({ seed, player }) => islandGameAtTheCut(seed, player).island)
     const thin = referenceIsland('thin').island, rich = referenceIsland('rich').island, fenced = referenceIsland('fenced').island
-    // thin: the least money of the twenty.
-    expect(Math.min(...all.map((i) => i.cashM))).toBe(thin.cashM)
+    // thin: the least money of the twenty but the first-timers' (core sixteen's lights cut seed 5's day at month 14 with $76M).
+    expect(Math.min(...all.filter((_, k) => TWENTY_ISLANDS[k]!.player !== 'firstTimer').map((i) => i.cashM))).toBe(thin.cashM)
     expect(cutReading(thin).wildRaptors).toBe(11)
-    // rich: the most wild raptors of the twenty.
-    expect(Math.max(...all.map((i) => cutReading(i).wildRaptors))).toBe(cutReading(rich).wildRaptors)
+    // rich: the most wild raptors of the twenty but the first-timers' (core sixteen's lights let seed 11's first-timer breed 30).
+    expect(Math.max(...all.filter((_, k) => TWENTY_ISLANDS[k]!.player !== 'firstTimer').map((i) => cutReading(i).wildRaptors))).toBe(cutReading(rich).wildRaptors)
     expect(cutReading(rich).wildRaptors).toBe(29)
     // fenced: the raptor pen in a fenced zone, the largest pack in a fenced zone rated 7, five pens held.
     const zones = oursOf(fenced)

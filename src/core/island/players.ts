@@ -5,7 +5,7 @@
  * then a dozen prey, then the keep 2 lower; no red, the prey arrow up and the keep under the suggestion, 2 higher.
  */
 import { ISLAND_SECURE, ISLAND_STYLE, PLAYER_RULES as P, type IslandPlayer, type IslandStyle } from '../data/islandPlayers.ts'
-import { BEDS, FIELD, HUNT, LETTERS, PREY, SECURITY, TERRAIN, type IslandTerrain } from '../data/island.ts'
+import { BEDS, FIELD, HUNT, ISLAND_LIGHTS, LETTERS, PREY, SECURITY, TERRAIN, type IslandTerrain } from '../data/island.ts'
 import { priceOfAct } from './acts.ts'
 import { farDrawOf, drawOf } from './guests.ts'
 import { capOf, forecast, keepOf, redOf, signMonth, suggestedKeep } from './herd.ts'
@@ -71,7 +71,8 @@ function stockOpen(player: IslandPlayer, island: Island, z: OurZone, out: Island
   const zi = at(z)
   if (!z.herd) out.push({ do: 'herd', zone: zi, kind: 'gallimimus', n: P.seedPrey })
   const gallimimus = z.herd?.kind === 'gallimimus'
-  if (gallimimus && !z.pack && z.fields.length < FIELD.most && style.reads && z.use.setting === 'tours') out.push({ do: 'plant', zone: zi }, { do: 'plant', zone: zi })
+  // Plants while the prey double: a reader knows to; anyone does once the bar lights the field then (ISLAND_LIGHTS, core sixteen).
+  if (gallimimus && !z.pack && z.fields.length < FIELD.most && (style.reads || ISLAND_LIGHTS.fieldWhilePreyDoubles) && z.use.setting === 'tours') out.push({ do: 'plant', zone: zi }, { do: 'plant', zone: zi })
   if (gallimimus && !z.pack && (!style.preyFirst || z.herd!.n >= preyBefore) && (z.use.setting === 'tours' || (style.noSafari && z.use.setting === 'hunt'))) {
     const from = oursOf(island).find((x) => x !== z && x.pack?.kind === 'velociraptor' && keepOf(x) !== null && x.pack.n >= keepOf(x)!)
     out.push(from ? { do: 'pack', zone: zi, kind: 'velociraptor', n: Math.min(P.raptors, from.pack!.n - P.raptors), from: at(from) } : { do: 'pack', zone: zi, kind: 'velociraptor', n: P.raptors })
@@ -127,7 +128,9 @@ function needs(player: IslandPlayer, island: Island, style: IslandStyle): Island
   beds(island, out)
   // A letter that stalls short (three months without a guest more) gets the assistant's next idea: open some land.
   const h = island.history
-  const stalled = h.length >= P.stallMonths && h[h.length - 1]!.filled <= h[h.length - P.stallMonths]!.filled && filledOf(island) < (LETTERS[letter]?.ask ?? 0)
+  // The assistant's timing (ISLAND_LIGHTS.stallFlatMonths, core sixteen; sim.mjs's three months its undo), the player's own reading of it.
+  const flat = ISLAND_LIGHTS.stallFlatMonths
+  const stalled = h.length >= flat && h[h.length - 1]!.filled <= h[h.length - flat]!.filled && filledOf(island) < (LETTERS[letter]?.ask ?? 0)
   if (letter < 1 && !stalled) return out
   const safari = o.find((z) => z.use.setting === 'tours')
   if (!safari && island.quest.comes === null) {
