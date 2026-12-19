@@ -5,7 +5,7 @@ import { proneInk } from './living.ts'
 import { Cut, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
 import { LEAP_READ, LIFE, MANTLE, STANCE, TELL } from '../../../core/data/look.ts'
 import { riseSeconds, isSave, saveBeats, packLengths, windUp, type SaveClip } from './save.ts'
-import { restOnFloor, clamp, ease, sides, step, twins, knee, warningDisplay, animalRig, shadowStep, life } from './motion.ts'
+import { restOnFloor, clamp, ease, sides, step, twins, knee, warningDisplay, animalRig, shadowStep, life, type Fold } from './motion.ts'
 
 export const dark = '#231e37'
 
@@ -22,6 +22,7 @@ export interface Runner {
   body: (m: Cut) => void
   tail: (m: Cut) => void
   crown: (m: Cut) => void
+  fold?: Fold
   tiny?: boolean
   sickle?: boolean
 }
@@ -418,7 +419,7 @@ export function runner(press: Press, d: Runner) {
   const tail = tailCut.finish(),
     head = skull.finish(),
     jaw = chin.finish()
-  const display = d.tiny ? warningDisplay([jaw, trunk]) : warningDisplay([jaw, trunk], head, d.sickle, press.night)
+  const display = warningDisplay(d.sickle ? [jaw, trunk, tail] : [jaw, trunk], d.tiny ? undefined : head, d.fold)
   balance.add(trunk)
   trunk.add(head, tail)
   head.add(jaw)
@@ -626,7 +627,7 @@ export function runner(press: Press, d: Runner) {
     } else head.rotation.set(...blend(p.skull, end?.skull))
     tail.rotation.set(...blend(p.tail, end?.tail))
     jaw.rotation.x = mix(p.gap, end?.gap ?? 0)
-    display(!!p.show, p.show ? 1 - k : 0)
+    display(!!p.show, mix(p.show ?? 0, end?.show ?? 0))
     const bracing = !!end?.show
     flap(bracing ? p.spread : mix(p.spread, end?.spread ?? 0), mix(p.beat, end?.beat ?? 0),
       false, p.open, bracing ? k : 0, end?.spread)
@@ -686,7 +687,9 @@ export function runner(press: Press, d: Runner) {
     // Round four, step 3 (R123, MANTLE): one busy on a man it struck mantles over him as it eats (src/game/fp/actors.ts sets
     // `mantle` on its root): wings and crest out in its warning's colours over the kill, the one target in the frame.
     const mantle = press.night && !d.tiny && clip === 'eat' && root.userData.mantle === true
-    if (!gesture) display(warn || rearing > 0.5 || telling > 0.5 || mantle)
+    // Keep the display through the crossover between the rear and the coil.
+    const striking = press.night && !d.tiny && clip === 'attack'
+    if (!gesture) display(warn || striking || mantle)
     const running = clip === 'run',
       walking = clip === 'walk',
       moving = walking || running
@@ -792,7 +795,7 @@ export function runner(press: Press, d: Runner) {
       // the little pack's flag tail clear of its own outline.
       if (warn) {
         jaw.rotation.x += 0.21 * Math.sin(2 * a)
-        tail.rotation.y = (d.tiny ? -1.23 : rear ? 1.09 : -0.94) + 0.21 * breath
+        tail.rotation.y = (d.tiny ? -1.23 : rear ? 0.62 : -0.94) + 0.21 * breath
         if (!d.sickle && !d.tiny) tail.rotation.x = 0.62
         if (d.tiny) {
           tail.rotation.x = 1.48
@@ -869,7 +872,7 @@ export function runner(press: Press, d: Runner) {
       const angles = (o: T.Object3D): V => [o.rotation.x, o.rotation.y, o.rotation.z]
       return perform(gesture, {
         centre: [0, y, z], chest: angles(trunk), skull: angles(head), tail: angles(tail),
-        gap: jaw.rotation.x, show: true, spread, beat: 0,
+        gap: jaw.rotation.x, show: 1, spread, beat: 0,
         foot: s => ({ reach: s * .139, lift: 0, pitch: 0 }),
       })
     }

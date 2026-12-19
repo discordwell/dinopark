@@ -1,7 +1,7 @@
 import { define, cream, gold, ink, paper, dark, loft, runner, sides, tile } from '../kit.ts'
 
 // Kingfisher blue, broken by a single long cream racing stripe. The swept
-// quills at the ear repeat on the wrist and again at the end of the tail.
+// quills along the nape repeat on the wrist and again at the end of the tail.
 export default define('animal.velociraptor', (press) => {
   const flank = press.night ? '#1783ad' : '#0875ed',
     back = dark
@@ -78,8 +78,9 @@ export default define('animal.velociraptor', (press) => {
           [-0.18, 0, 0.132, 0.136],
           [0.13, 0.013, 0.166, 0.157],
         ],
-        (j, i) =>
-          j === 0
+        (j, i) => {
+          if (m.night) m.surface = j < 2 ? tile.display : tile.hide
+          return j === 0
             ? gold
             : j === 2 || j === 4
               ? paper
@@ -87,39 +88,45 @@ export default define('animal.velociraptor', (press) => {
                 ? flash
                 : i === 3 || i === 4
                   ? cream
-                  : !press.night && j === 5 ? flank : back,
+                  : !press.night && j === 5 ? flank : back
+        },
       )
+      if (m.night) m.surface = tile.display
       for (const s of sides)
         loft(
           m,
           [
-            [-1.112, 0.185, 0.009, 0.01, 0.12 + 0.073 * s],
-            [-0.882, 0.13, 0.052, 0.039, 0.13 + 0.076 * s],
+            [-1.112, 0.188 + .115 * s, 0.009, 0.01, 0.12 + 0.073 * s],
+            [-0.882, 0.13 + .05 * s, 0.068, 0.072, 0.13 + 0.076 * s],
             [-0.688, 0.045, 0.019, 0.022, 0.095],
           ],
           (j) => (j ? flank : back),
           4,
         )
     },
+    // Four overlapping quills on the midline. Each successive tip rakes
+    // farther back. The width is the same folded and erect, inside the brow.
     crown(m) {
-      for (const s of sides) {
-        for (let i = 0; i < 3; i++) {
-          const z = -0.278 + i * 0.049,
-            y = 0.253 - 0.063 * i,
-            x = 0.156 * s
-          loft(
-            m,
-            [
-              [m.night && s > 0 && i === 1 ? z + 0.115 : z, y, 0.01, 0.012, x * 1.23],
-              [z + 0.14, y - 0.026, 0.054, 0.041, x],
-              [0.083, y - 0.092, 0.049, 0.051, x * 0.76],
-            ],
-            (j) => (j ? flank : i === 1 ? gold : back),
-            5,
-          )
-        }
-        m.beam(flash, [s * 0.103, 0.179, 0.024], [s * 0.086, 0.127, 0.254], 0.045, 0.048)
+      for (let i = 0; i < 4; i++) {
+        const z = .135 - .087 * i, rake = .29 + .12 * i, length = .82 - .124 * i
+        const y = .134 - .029 * i
+        m.lathe(
+          (_, band) => band === 2 ? (i % 2 ? gold : back) : band ? flash : flank,
+          [
+            [y, .107, .087, 0, z],
+            [y + .33 * length, .157, .132, 0, z - .2 * rake],
+            [y + .78 * length, .132, .096, 0, z - .6 * rake],
+            [y + length, .012, .014, 0, z - rake],
+          ],
+          5,
+        )
       }
+      m.surface = tile.hide
+      for (const s of sides)
+        m.beam(flash, [s * 0.103, 0.179, 0.024], [s * 0.086, 0.127, 0.254], 0.045, 0.048)
+    },
+    fold(x, y, z) {
+      return [x, .135 + .11 * y + .16 * z, z - .35 * (y - .14)]
     },
   })
 })
