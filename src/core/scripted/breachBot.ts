@@ -260,8 +260,14 @@ const guardsJob = (level: BreachLevel, actor: Actor, cell: SiteCell): boolean =>
 function roundsAt(level: BreachLevel, b: BreachState, cell: SiteCell): number {
   const at = cellCentreWorld(cell, level.cellWorldMetres)
   const heard = (TRUCE.noise.shot.cells + BOT.openFireCells) * level.cellWorldMetres
+  // By where each pack feeds, not where it stands this tick (round fifteen, R149's sprawling night 4: a raptor stalking
+  // the first-timer stepped in and out of earshot of its job, so it turned for rounds and back each warning, 46 minutes).
+  const home = (a: Actor): Vec2 => {
+    const pack = level.packs.find((p) => p.id === a.pack)
+    return pack === undefined ? a.at : (pack.at ?? cellCentreWorld(pack.cell, level.cellWorldMetres))
+  }
   return b.actors
-    .filter((a) => a.mode !== 'dead' && a.rounds > 0 && a.pack !== null && !small(a) && (packCell(level, a) === cell || distance(a.at, at) <= heard))
+    .filter((a) => a.mode !== 'dead' && a.rounds > 0 && a.pack !== null && !small(a) && (packCell(level, a) === cell || distance(home(a), at) <= heard))
     .reduce((sum, a) => sum + a.rounds, 0)
 }
 
