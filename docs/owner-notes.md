@@ -365,6 +365,8 @@ Sent about 23:25Z, in answer to the question whether signalling the all-clear wi
 >
 > If all the guests are able to survive, even with the all clear, if you're just weird like that, if you build a super janked foreknowledge park, you get to continue playing. It'll basically say it'll be the same screen as though you had survived and you'll get an achievement. It'll say, "The failure of the evacuation alarm was concerning, but your other security measures were successful.
 
+A minute later, as dictated: "No, for sale. It's like a one-line that is different from the main good ending." Read by his side as "No forced sale": the screen is the main good ending with that one line different.
+
 ## Build instructions
 
 From 2026-12-16:
