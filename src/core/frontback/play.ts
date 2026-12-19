@@ -62,6 +62,8 @@ export interface PlayOptions {
    * Without it the game stops at the cut and the log's park is the park then, the night ahead.
    */
   readonly night?: (park: FbPark) => NightReport
+  /** Hears each day as it runs: the park the day ran on (the build phase's end) and what the day did. */
+  readonly onDay?: (park: FbPark, report: DayReport) => void
 }
 
 /** One game; the scripted players never slip unless `options.slipShare` says so. */
@@ -71,7 +73,7 @@ export function playGame(
   onClick?: (park: FbPark, action: Action, after: FbPark) => void,
   options: PlayOptions = {},
 ): GameLog {
-  const { stopAtRound, slipShare = 0, night } = options
+  const { stopAtRound, slipShare = 0, night, onDay } = options
   const roll = seeded(seed * 7919 + PLAYERS.indexOf(player) * 104729 + 1)
   let park = newFbPark(seed)
   const memo = newMemo()
@@ -120,6 +122,7 @@ export function playGame(
     const poor = stuck && !noFit
     phases.push({ round: park.round, day: park.day + 1, clicks: n, idle, stuck, noFit, poor, counted: r.counted, demand: ROUNDS[park.round]!.guests })
     const ran = runDay(park)
+    onDay?.(park, ran.report)
     days.push(ran.report)
     park = ran.park
   }

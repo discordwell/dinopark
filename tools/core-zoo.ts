@@ -31,8 +31,15 @@ interface Game {
   /** The build day of the moment for the owner's tower line (park.nearSpot), and its round; null: never. */
   nearDay: number | null
   nearRound: number | null
+  /** Per round: the threat meter on each day the round ran (the park the day ran on). */
+  threat: number[][]
+  /** The round the cut came in (-1: none). */
+  cutRound: number
   extra: Record<string, unknown>
 }
+
+// The threat meter (R148), where the code has it: an older commit runs without its rows.
+const threat = await import('../src/core/frontback/threat.ts').then((m) => m.threatOf as (park: FbPark) => number).catch(() => null)
 
 const arg = (name: string, fallback: string): string => {
   const i = process.argv.indexOf(`--${name}`)
@@ -57,11 +64,15 @@ function towerGuests(park: FbPark): number {
 
 function summarise(seed: number, player: PlayerName): Game {
   let towers3 = 0, towers5 = 0
+  const threatDays: number[][] = ROUNDS.map(() => [])
   /** The park as each round ended (its last day run), by round. */
   const ends: FbPark[] = []
   const g = playGame(seed, player, (before, action) => {
     if (action.type === ('tower' as never)) (before.pens.find((p) => p.id === (action as { id: number }).id) as { tower?: number } | undefined)?.tower ? towers5++ : towers3++
-  }, { night: (park) => ({ ending: 'contain', broken: park.pens.map((p) => p.id), fallen: [] }) })
+  }, {
+    night: (park) => ({ ending: 'contain', broken: park.pens.map((p) => p.id), fallen: [] }),
+    onDay: (park: FbPark) => { if (threat && !(park.attack && park.attack.ending)) threatDays[park.round]!.push(threat(park)) },
+  } as Parameters<typeof playGame>[3])
   const record = g.park.record
   const metDay = ROUNDS.map((_, i) => record.find((r) => r.round === i && r.met)?.day ?? null)
   const first = ROUNDS.map((_, i) => record.find((r) => r.round === i)?.firstDeadline ?? false)
@@ -80,6 +91,7 @@ function summarise(seed: number, player: PlayerName): Game {
     seed, player, metDay, first, towers3, towers5, towerGuests: towerG, guests,
     shared: towers.filter((t) => t.shared).length,
     nearDay: near, nearRound: near === null ? null : roundOnDay(g, near),
+    threat: threatDays, cutRound: g.cut?.attack?.round ?? -1,
     extra,
   }
 }
@@ -130,6 +142,12 @@ if (process.argv.includes('--worker')) {
   row('towers sharing animals at the end (mean)', (xs) => mean(xs.map((x) => x.shared)).toFixed(2))
   ROUNDS.forEach((r, i) => row(`guests from towers at ${r.name}'s end (of all)`, (xs) => `${mean(xs.map((x) => x.towerGuests[i]!)).toFixed(0)} of ${mean(xs.map((x) => x.guests[i]!)).toFixed(0)}`))
   row("the tower line's moment: round 1..6 / never", (xs) => `${ROUNDS.map((_, i) => xs.filter((x) => x.nearRound === i).length).join('/')} / ${xs.filter((x) => x.nearDay === null).length}`)
+  if (threat) {
+    P('')
+    P('The threat meter (R148): its mean on the days each round ran, 0 to 1')
+    ROUNDS.forEach((r, i) => row(`  ${r.name}`, (xs) => { const v = xs.flatMap((x) => x.threat[i]!); return v.length ? mean(v).toFixed(2) : '-' }))
+    row('  games whose cut round reads highest of all', (xs) => `${xs.filter((x) => x.cutRound >= 0 && Math.max(...x.threat[x.cutRound]!) > Math.max(...x.threat.filter((_, i) => i !== x.cutRound).flat())).length} of ${xs.length}`)
+  }
   console.log(lines.join('\n'))
   const json = arg('json', '')
   if (json) writeFileSync(json, JSON.stringify(all))
