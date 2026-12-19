@@ -184,3 +184,18 @@ it('keeps a complete soil sheet after clearing every plot and spends no lamp on 
   a.dispose()
   b.dispose()
 })
+
+it('fits the sea to each actual edge without turning the land or stretching a zone', () => {
+  for (const [coast, minX, maxX, minZ, maxZ] of [
+    ['north', -180, 180, -168, 120],
+    ['east', -180, 228, -120, 120],
+    ['south', -180, 180, -120, 168],
+    ['west', -228, 180, -120, 120],
+    [true, -180, 180, -120, 168],
+  ] as const) {
+    const a = night('ground', { terrain: 'beach', coast, clear: [[0, 0, 360, 240]] })
+    const { min, max } = bounds(a.root)
+    expect([min.x, max.x, min.z, max.z]).toEqual([minX, maxX, minZ, maxZ])
+    a.dispose()
+  }
+})

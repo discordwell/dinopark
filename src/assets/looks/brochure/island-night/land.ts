@@ -85,16 +85,26 @@ function patch(m: Cut, land: Terrain, r: () => number) {
   }
 }
 
-export function ground(land: Terrain, zone: number, clear: readonly Reserve[], coast: boolean) {
+export type Coast = boolean | 'north' | 'east' | 'south' | 'west'
+
+export function ground(land: Terrain, zone: number, clear: readonly Reserve[], coast: Coast) {
   const set = new SetPiece(),
     floor = cut()
   const soil = { grass: '#77bc61', forest: '#518854', scrub: '#d29b4c', high: '#7b8c89', beach: '#ffdc99' }
   floor.surface = land === 'grass' ? tile.lawn : land === 'beach' ? tile.leaflet : tile.glade
   flat(floor, soil[land], 0, 0, 0, 360, 240)
+  // Turn the shore alone so adjacent rectangular zones stay aligned.
+  const vertical = coast === 'east' || coast === 'west'
+  const direction = coast === 'north' || coast === 'west' ? -1 : 1
+  const reach = vertical ? 180 : 120
   if (coast) {
     floor.surface = tile.water
-    floor.wash('#000000', '#ffffff', [-180, 0.008, 112], [180, 0.008, 112], [180, 0.008, 120], [-180, 0.008, 120])
-    flat(floor, '#ffffff', 0, 0.008, 144, 360, 48)
+    const w = vertical ? 120 : 180
+    const yaw = vertical ? (PI / 2) * direction : direction < 0 ? PI : 0
+    floor.at([0, 0.008, 0], yaw, () => {
+      floor.wash('#000000', '#ffffff', [-w, 0, reach - 8], [w, 0, reach - 8], [w, 0, reach], [-w, 0, reach])
+      flat(floor, '#ffffff', 0, 0, reach + 24, 2 * w, 48)
+    })
   }
   set.root.add(floor.finish())
   // A clearing never shifts a later tree. Only touched 24 m plots
@@ -112,7 +122,7 @@ export function ground(land: Terrain, zone: number, clear: readonly Reserve[], c
             size = 0.7 + r() * 0.52,
             seed = Math.floor(r() * 1e6)
           if (
-            (coast && z > 111) ||
+            (coast && direction * (vertical ? x : z) > reach - 9) ||
             clear.some(([a, b, w, d]) => Math.abs(x - a) < w * 0.5 + 2.4 && Math.abs(z - b) < d * 0.5 + 2.4)
           )
             continue

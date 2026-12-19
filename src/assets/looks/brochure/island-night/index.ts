@@ -11,13 +11,13 @@ import type { Job } from './job.ts'
 import { workshop } from './workshops.ts'
 import { hotel, refuge, stand, guests, other } from './rooms.ts'
 import { paths, edge } from './paths.ts'
-import { ground, crop, town } from './land.ts'
+import { ground, crop, town, type Coast } from './land.ts'
 
 export { planeSockets, planePicture, planeInk } from './plane.ts'
 export { routes } from './paths.ts'
 export { gateOf } from './pen.ts'
 export { workPoints } from './workshops.ts'
-export type { IslandNightPiece, Terrain, Reserve, PlaneState, PenState, Job }
+export type { IslandNightPiece, Terrain, Reserve, Coast, PlaneState, PenState, Job }
 export type NightVariant = {
   plane?: PlaneState
   sockets?: number
@@ -34,7 +34,7 @@ export type NightVariant = {
   terrain?: Terrain
   zone?: number
   clear?: readonly Reserve[]
-  coast?: boolean
+  coast?: Coast
 }
 export function islandNight(name: IslandNightPiece, v: NightVariant = {}): AssetInstance {
   switch (name) {
@@ -76,7 +76,7 @@ export function islandNight(name: IslandNightPiece, v: NightVariant = {}): Asset
     case 'town':
       return town()
     case 'ground':
-      return ground(v.terrain ?? 'grass', v.zone ?? 0, v.clear ?? [], !!v.coast)
+      return ground(v.terrain ?? 'grass', v.zone ?? 0, v.clear ?? [], v.coast ?? false)
     case 'field':
       return crop(!!v.grown)
   }
