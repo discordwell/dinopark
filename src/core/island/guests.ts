@@ -1,0 +1,45 @@
+/**
+ * Guests (07 rules 6 and 7): sightseers a month from each zone, by its animals, its land, its distance from the town
+ * and its rating; pens draw three quarters of the same animals loose; day visitors at pens near the town.
+ */
+import { HUNTER, PREY, SIGHTSEERS, TERRAIN, ZOO_STAR_SHARE, drawOfKind } from '../data/island.ts'
+import { comfortOf } from './rating.ts'
+import type { Island, OurZone } from './state.ts'
+
+/** Far-draw by zones from the town. */
+export const farDrawOf = (fromTown: number): number => SIGHTSEERS.farDraw[Math.min(fromTown, SIGHTSEERS.farDraw.length - 1)]!
+
+/** A zone with a resort and SIGHTSEERS.zooPens pens or more: its small zoo draws more. */
+export const isSmallZoo = (z: OurZone): boolean => z.buildings.resorts > 0 && z.pens.length >= SIGHTSEERS.zooPens
+
+export interface Draw {
+  /** Sightseers the zone sends to the beds, the rating's share and the small zoo's bonus applied. */
+  readonly see: number
+  /** Of them, those who come for the pens (rating applied, no bonus). */
+  readonly pens: number
+  /** Day visitors at its pens, near the town; they need no bed. */
+  readonly gate: number
+}
+
+/** What a pen's draw is multiplied by besides its animals: the land's view and the far-draw (07), or the far-draw and the zoo's median star share (sim.mjs). */
+export function penFactorOf(island: Pick<Island, 'readings' | 'crates'>, z: OurZone): number {
+  const far = farDrawOf(z.fromTown)
+  if (island.readings.pens === '07') return TERRAIN[z.terrain].view * far
+  const s = island.crates.map((c) => ZOO_STAR_SHARE[c.stars] ?? 0).sort((a, b) => a - b)
+  return far * (s.length ? (s[(s.length - 1) >> 1]! + s[s.length >> 1]!) / 2 : 0)
+}
+
+export function drawOf(island: Pick<Island, 'readings' | 'crates'>, z: OurZone, rating: number): Draw {
+  const V = TERRAIN[z.terrain].view * farDrawOf(z.fromTown)
+  const M = SIGHTSEERS.countMost
+  const pens = penFactorOf(island, z) * SIGHTSEERS.penView * z.pens.reduce((s, p) => s + drawOfKind(p.species) * p.heads, 0)
+  let loose = 0
+  const herd = z.herd ? PREY[z.herd.kind].draw * Math.min(M, z.herd.n) : 0
+  const pack = z.pack ? HUNTER[z.pack.kind].draw * Math.min(M, z.pack.n) : 0
+  if (z.use.setting === 'tours' && z.use.track) loose = V * (herd + pack)
+  if (z.use.setting === 'roam') loose = V * (herd + SIGHTSEERS.roamHunterShare * pack)
+  const comfort = comfortOf(rating)
+  const see = (loose + pens) * comfort * (isSmallZoo(z) ? SIGHTSEERS.zooBonus : 1)
+  const gate = z.fromTown <= SIGHTSEERS.gateZones ? pens * comfort : 0
+  return { see, pens: pens * comfort, gate }
+}
