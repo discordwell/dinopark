@@ -20,18 +20,20 @@ export function nightCoat(root: Object3D, coat: number, fallen = false) {
   })
 }
 
-// Only the save tracks use the second glancing finish. UV.y on these
+// The save tracks and the wound use the second glancing finish. UV.y on these
 // unlabelled cuts is one, or -1 on a release uniform. Change once on
 // landing, and restore it even if a seek goes straight back to a walk.
 export function proneInk(root: Object3D, release = false) {
-  let down = false
-  return (fallen: boolean) => {
+  // A wet flank uses the uniform's weaker lamp return. Leave the pin
+  // visible and reserve the second glint for a body staying down.
+  let down: boolean | 'wounded' = false
+  return (fallen: boolean | 'wounded') => {
     if (down === fallen) return
     down = fallen
     root.traverse((part) => {
       if (!(part instanceof Mesh)) return
       const uv = part.geometry.getAttribute('uv')
-      for (let i = 0; i < uv.count; i++) uv.setY(i, down ? -2 : release ? -1 : 1)
+      for (let i = 0; i < uv.count; i++) uv.setY(i, down === true ? -2 : down || release ? -1 : 1)
       uv.needsUpdate = true
     })
   }

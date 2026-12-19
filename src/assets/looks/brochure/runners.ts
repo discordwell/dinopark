@@ -618,9 +618,9 @@ export function runner(press: Press, d: Runner) {
       return b ? [mix(a[0], b[0]), mix(a[1], b[1]), mix(a[2], b[2])] : a
     }
     balance.position.set(0, 0, 0)
-    const pivot = (p.pivot ?? 0) * (1 - k)
-    const roll = (p.roll ?? 0) * (1 - k)
-    balance.rotation.set(0, pivot, roll)
+    const pivot = p.pivot ?? 0
+    const bank = p.roll ?? 0
+    balance.rotation.set(0, pivot, bank)
     trunk.position.set(...blend(p.centre, end?.centre))
     trunk.rotation.set(...blend(p.chest, end?.chest))
     head.position.set(0, ...d.neck)
@@ -645,10 +645,10 @@ export function runner(press: Press, d: Runner) {
       knee(hip, knot, ankle, .47, .413, mix(a.reach, b.reach),
         hip.position.y - .2 - mix(a.lift, b.lift), mix(a.pitch, b.pitch))
     })
-    if (roll) {
+    if (bank) {
       // Roll around the hips. Only the internal group moves, including
       // the instanced legs when the shoulder takes their weight.
-      const offset = Math.sin(roll) * trunk.position.y
+      const offset = Math.sin(bank) * trunk.position.y
       balance.position.x = Math.cos(pivot) * offset
       balance.position.z = -Math.sin(pivot) * offset
       restOnFloor(balance)
@@ -657,7 +657,8 @@ export function runner(press: Press, d: Runner) {
 
   const prone = press.night && !d.tiny ? proneInk(rig) : null
   const model = animalRig(root, lengths, (clip, t, shadow) => {
-    prone?.(isSave(clip) && t >= lengths[clip]! - 0.28)
+    prone?.(clip === 'knockdown' && t >= 2 / 30 && t < 13 / 30 ? 'wounded'
+      : isSave(clip) && t >= lengths[clip]! - 0.28)
     balance.rotation.y = 0
     balance.position.z = 0
     let gesture: PackPose | undefined

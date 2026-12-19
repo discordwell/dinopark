@@ -12,7 +12,7 @@ function pose(a: AssetInstance, clip: string, t: number) {
   a.root.traverse(o => {
     data.push(...o.matrixWorld.elements)
     if (o instanceof InstancedMesh) data.push(...o.instanceMatrix.array)
-    if (o instanceof Mesh) for (const key of ['position', 'paint'])
+    if (o instanceof Mesh) for (const key of ['position', 'paint', 'uv'])
       for (const n of o.geometry.getAttribute(key).array) data.push(n)
   })
   return data
@@ -38,11 +38,10 @@ for (const name of ['animal.velociraptor', 'animal.dilophosaurus'] as const) {
       for (let f = 0; f <= 14; f += .25) {
         a.setPose('knockdown', f / 30)
         const box = bounds(a.root)
-        if (process.env.MEASURE && side === -1 && Number.isInteger(f))
-          console.log(name, f, ...[box.min.y, box.max.y, box.max.x - box.min.x, head.getWorldPosition(new Vector3()).y].map(x => x.toFixed(3)))
         expect(a.root.matrix.equals(new Matrix4())).toBe(true)
         expect(Math.abs(box.min.y)).toBeLessThan(.018)
-        if (f >= 4 && f <= 10) {
+        if (f >= 3 && f <= 11) {
+          expect(head.getWorldPosition(new Vector3()).y).toBeLessThan(h * .31)
           expect(box.max.y).toBeLessThan(h * .65)
           expect(box.max.x - box.min.x).toBeGreaterThan(small ? 2.25 : 3.65)
         }
