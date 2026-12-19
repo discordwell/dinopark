@@ -1,9 +1,8 @@
-// Usage: node tools/island-latency.ts [--seed=6] [--runs=3] [--frames]
+// Usage: node tools/island-latency.ts [--seed=6] [--runs=3]
 // How long the island's screen takes to answer the hand, on this machine's GL: for each change the brief names (a zone
-// taken, a crate dropped, a zoom in and out, a crate dropped zoomed in), the time from the pointer's event to the end of
-// the next frame (the screen's own answer), to the first new picture of the island, waited out (a pixel read back), and
-// to the last picture of the change (a glide draws several); and the longest single frame's work, the most the page
-// stands still. The page's clock moves by its hooks
+// taken, a crate dropped, a zoom in and out, a crate dropped zoomed in), the time from the pointer's event to the first
+// frame that drew the island again, waited out (a pixel read back), and to the last frame of the change (a glide draws
+// several); and the longest single frame's work, the most the page stands still. The page's clock moves by its hooks
 // runs on the wall clock as a player's does (a glide moves only with it). Prints one line a change and run, then each change's worst over the runs.
 import type { Page } from 'playwright'
 import type { IslandHooks } from '../src/game/island/islandScreen.ts'
@@ -17,20 +16,9 @@ const arg = (name: string, fallback: string): string => process.argv.find((a) =>
 const seed = Number(arg('seed', '6'))
 const runs = Number(arg('runs', '3'))
 
-interface Took {
-  readonly change: string
-  /** The first frame's end after the event: the screen's own answer (an edge, a number, a ticket) is up. */
-  readonly answered: number
-  /** The first new picture of the island after it, or null when the change needed none. */
-  readonly first: number | null
-  /** The last new picture of the change (a glide or a crate opening draws several). */
-  readonly settled: number | null
-  /** The longest frame's work after it: the most the page stood still. */
-  readonly frame: number
-  readonly pictures: number
-}
+interface Took { readonly change: string; readonly first: number; readonly settled: number; readonly frame: number; readonly frames: number }
 
-/** Does `act`, then reads the frames after the hand's event until the island has been still for a while. */
+/** Does `act`, then reads the frames drawn after the hand's event until the island has been still for a while. */
 async function timed(page: Page, change: string, act: () => Promise<void>): Promise<Took> {
   await page.evaluate(() => {
     window.__t0 = Infinity
@@ -40,21 +28,15 @@ async function timed(page: Page, change: string, act: () => Promise<void>): Prom
   await page.waitForTimeout(2500)
   const r = await page.evaluate(() => ({ t0: window.__t0!, draws: window.__island!.timeDraws() }))
   const after = r.draws.filter((d) => d.at >= r.t0)
-  if (!Number.isFinite(r.t0) || after.length === 0) throw new Error(`${change}: no event or no frame after it`)
-  const drew = after.filter((d) => d.drew)
-  if (process.argv.includes('--frames')) console.log(`${change}: ${after.filter((d) => d.ms > 30).map((d) => `${(d.at - r.t0).toFixed(0)} [${d.work}]`).join('; ')}`)
+  if (!Number.isFinite(r.t0) || after.length === 0) throw new Error(`${change}: no event or no frame drawn after it (t0 ${r.t0}, frames at ${r.draws.map((d) => d.at.toFixed(0)).join(' ')})`)
   return {
     change,
-    answered: after[0]!.at - r.t0,
-    first: drew.length > 0 ? drew[0]!.at - r.t0 : null,
-    settled: drew.length > 0 ? drew[drew.length - 1]!.at - r.t0 : null,
+    first: after[0]!.at - r.t0,
+    settled: after[after.length - 1]!.at - r.t0,
     frame: Math.max(...after.map((d) => d.ms)),
-    pictures: drew.length,
+    frames: after.length,
   }
 }
-const ms = (n: number | null): string => (n === null ? 'none' : `${n.toFixed(0)} ms`)
-const line = (t: Took): string =>
-  `answered ${ms(t.answered)}, first picture ${ms(t.first)}, last picture ${ms(t.settled)}, longest frame ${ms(t.frame)}, ${t.pictures} pictures`
 
 await driveBuild(60 * 10, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -91,24 +73,12 @@ await driveBuild(60 * 10, async (page, url) => {
     }))
     all.push(await timed(page, 'crate dropped, zoomed in', dropCrate))
     all.push(await timed(page, 'zoom out', () => page.mouse.wheel(0, 200)))
-    // Again, now that every piece has been drawn once.
-    all.push(await timed(page, 'crate dropped, again', dropCrate))
-    all.push(await timed(page, 'zoom in, again', async () => {
-      const p = await at(f.landing)
-      await page.mouse.move(p.x, p.y)
-      await page.mouse.wheel(0, -200)
-    }))
-    all.push(await timed(page, 'crate dropped, zoomed in, again', dropCrate))
-    all.push(await timed(page, 'zoom out, again', () => page.mouse.wheel(0, 200)))
-    for (const t of all.slice(-9)) console.log(`run ${run + 1} ${t.change}: ${line(t)}`)
+    for (const t of all.slice(-5)) console.log(`run ${run + 1} ${t.change}: first frame ${t.first.toFixed(0)} ms, settled ${t.settled.toFixed(0)} ms, longest frame ${t.frame.toFixed(0)} ms, ${t.frames} frames`)
   }
   console.log('worst of the runs:')
   for (const change of [...new Set(all.map((t) => t.change))]) {
     const of = all.filter((t) => t.change === change)
-    const most = (k: 'answered' | 'first' | 'settled' | 'frame'): number | null => {
-      const xs = of.map((t) => t[k]).filter((x): x is number => x !== null)
-      return xs.length > 0 ? Math.max(...xs) : null
-    }
-    console.log(`  ${change}: ${line({ change, answered: most('answered')!, first: most('first'), settled: most('settled'), frame: most('frame')!, pictures: Math.max(...of.map((t) => t.pictures)) })}`)
+    const most = (k: 'first' | 'settled' | 'frame') => Math.max(...of.map((t) => t[k])).toFixed(0)
+    console.log(`  ${change}: first frame ${most('first')} ms, settled ${most('settled')} ms, longest frame ${most('frame')} ms`)
   }
 })

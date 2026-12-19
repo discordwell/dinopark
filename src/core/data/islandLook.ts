@@ -46,13 +46,6 @@ export const ISLAND_LOOK = {
    * island costs about 300 ms (tools/island-cost.ts), so a moving sea would hold the page near three frames a second.
    */
   seaRedrawSeconds: 0,
-  /**
-   * Art's stencil shadows zoomed in: false leaves them out of the close cut. On w2's software GL they were 530 of a 779 ms
-   * close frame (round one) and 265 of 364 ms at rest (tools/island-cost.ts); zoomed out they cost about 5 ms and stay.
-   */
-  closeShadows: true,
-  /** A crate opening into its pen is drawn at this share of art's crate. */
-  openingScale: 1,
   /** The sea behind the island's own coast (art's photographs' background). */
   sea: '#20b9cc',
   /**

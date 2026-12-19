@@ -32,7 +32,7 @@ import { createSoundPlayer, type SoundPlayer } from '../sound/sound.ts'
 import { islandClick, islandFrame, type IslandClick, type IslandFrame } from './islandFrame.ts'
 import { away, due, linesAfter, monthEnd, noLines, type Lines } from './islandLines.ts'
 import { councilSeal } from './islandPieces.ts'
-import { createIslandScene, landingPlaces, penPlace, zoneBounds, type IslandLook, type IslandView } from './islandScene.ts'
+import { createIslandScene, landingPlaces, penPlace, zoneBounds, type IslandView } from './islandScene.ts'
 import { ASSISTANT, BUILD_WORD, HOVER, ISLAND_LINES, LETTER_SHORT, REFUSAL, islandMoney, letterLine, monthWord } from './islandWords.ts'
 
 /** Where the island starts: its seed, what the zoo hands it, and whether the move has already said his line. */
@@ -58,10 +58,10 @@ export interface IslandHooks {
   /** Seconds into the month. */
   inMonth(): number
   /**
-   * From now on every frame is kept: when it ended (performance.now), how long its work took, and whether it put a new
-   * picture of the island on the canvas. Measuring only (tools/island-latency.ts).
+   * From now on each frame that draws the island again is waited out and kept: when it was there (performance.now) and
+   * how long the frame's work took, the costly part of answering a click. Measuring only (tools/island-latency.ts).
    */
-  timeDraws(): { at: number; ms: number; drew: boolean; work: string }[]
+  timeDraws(): { at: number; ms: number }[]
   /** What a frame of the island costs to draw where the view stands (islandScene's cost). */
   cost(n: number, without?: 'shadow'): { ms: number; triangles: number; calls: number }
   dispose(): void
@@ -165,11 +165,11 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     return scene.inView(z.x, z.y, aspect())
   }
   let view = targetView()
-  scene.look(view, view)
+  scene.look(view)
   /** The view as it stands now, glide and window size included; the camera stands there before anything reads it. */
   const lookNow = (): void => {
     view = viewNow()
-    scene.look(view, targetView())
+    scene.look(view)
   }
   let glide: { from: IslandView; t: number } | null = null
   const viewNow = (): IslandView => {
@@ -448,7 +448,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     stripPoly!.setAttribute('points', sp.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' '))
     const wild = frame.zones.filter((z) => z.land === 'wild').map((z) => edgeAt(z.index, 'wild'))
     const ours = frame.zones.filter((z) => z.land === 'ours').map((z) => edgeAt(z.index, 'ours'))
-    edgesEl.innerHTML = location.search.includes('noedges') ? '' : wild.join('') + ours.join('')
+    edgesEl.innerHTML = wild.join('') + ours.join('')
     focusKey = ''
   }
   let focusKey = ''
@@ -518,23 +518,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     for (const f of effects) if (f.rise) f.el.style.marginTop = `${-((f.total - f.left) / f.total) * 40}px`
   }
 
-  /** What the scene draws, made again only when the island changed. */
-  let looked: { frame: IslandFrame; look: IslandLook } | null = null
-  const lookOf = (f: IslandFrame): IslandLook => {
-    if (looked?.frame === f) return looked.look
-    const look: IslandLook = {
-      zones: f.zones.map((z) => ({
-        zone: z.index, x: z.x, y: z.y, terrain: z.terrain, town: z.land === 'town', resorts: z.resorts,
-        pens: f.pens.filter((p) => p.zone === z.index).map((p) => ({ species: p.species, name: p.name })),
-      })),
-      landing: f.landing,
-      bedsFull: f.bedsFull,
-      crates: f.crates.map((c) => ({ crate: c.index, name: c.name })),
-    }
-    looked = { frame: f, look }
-    return look
-  }
-  let draws: { at: number; ms: number; drew: boolean; work: string }[] | null = null
+  let draws: { at: number; ms: number }[] | null = null
   let last = performance.now()
   let alive = true
   const tick = (now: number): void => {
@@ -544,9 +528,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     if (!headless) seconds(s)
     lookNow()
     const t0 = performance.now()
-    const drew = scene.frame(lookOf(frame), s)
+    if (scene.frame(frame, s, draws !== null)) draws?.push({ at: performance.now(), ms: performance.now() - t0 })
     draw()
-    draws?.push({ at: performance.now(), ms: performance.now() - t0, drew, work: Object.entries(scene.work).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ') })
     player?.play(cues.splice(0), null, QUIET)
     requestAnimationFrame(tick)
   }
