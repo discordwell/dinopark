@@ -1,10 +1,14 @@
-// Usage: node tools/island-fps.ts [--player=noSafari] [--seed=1] [--months=0,5,10,15,19]
+// Usage: node tools/island-fps.ts [--player=noSafari] [--seed=1] [--months=0,5,10,15,19] [--played]
 // What a frame of the island costs as it grows (round four; the stranger who started at the move: "The frame rate fell
 // from 60.2 to 7.2 fps" by island month 21): a scripted player's island at each month is put on the screen as a reload
 // opens it, and for the whole island and the landing close up this prints the page's frames a second, a drawn frame's
 // cost (islandScene's cost: each frame drawn and waited out), its triangles and draw calls, and the page's element count.
+// With --played the player plays on one page from its landing, month after month on the page's own clock, to the cut and
+// on past it: what a session keeps (and a reload would drop) shows as it grows. There each frame is waited out
+// (hooks.timeDraws), so the frames a second are the frames the page drew, not the browser's ticks.
 import type { Page } from 'playwright'
 import { ISLAND_STYLE, PLAYER_RULES, type IslandPlayer } from '../src/core/data/islandPlayers.ts'
+import { ISLAND_LOOK } from '../src/core/data/islandLook.ts'
 import { endMonth } from '../src/core/island/month.ts'
 import { planMonth } from '../src/core/island/players.ts'
 import { encodeIsland } from '../src/core/island/save.ts'
@@ -58,7 +62,75 @@ const fps = (page: Page) =>
     requestAnimationFrame(tick)
   }))
 
+const played = process.argv.includes('--played')
+
+/** The page on one session: the player's clicks through the screen's click path, the months on its clock. */
+async function playOn(page: Page): Promise<void> {
+  const draws = (ms: number) => page.evaluate((w) => new Promise<{ ticks: number; drawn: number; drawMs: number; worst: number }>((done) => {
+    const all = window.__island!.timeDraws()
+    const from = performance.now()
+    const n0 = all.length
+    setTimeout(() => {
+      const xs = all.slice(n0).filter((d) => d.at >= from)
+      const drawn = xs.filter((d) => d.drew)
+      const gaps = xs.slice(1).map((d, i) => d.at - xs[i]!.at)
+      done({ ticks: xs.length / (w / 1000), drawn: drawn.length / (w / 1000), drawMs: drawn.reduce((a, d) => a + d.ms, 0) / Math.max(1, drawn.length), worst: Math.max(0, ...gaps) })
+    }, w)
+  }), ms)
+  const measure = async (label: string): Promise<void> => {
+    await page.waitForTimeout(1500)
+    const d = await draws(4000)
+    const nodes = await page.evaluate(() => document.querySelectorAll('*').length)
+    const c = await page.evaluate(() => window.__island!.cost(5))
+    console.log(`${label}: ${d.ticks.toFixed(1)} frames a second (${d.drawn.toFixed(1)} drew the island, ${d.drawMs.toFixed(0)} ms each; longest gap ${d.worst.toFixed(0)} ms); a drawn frame ${c.ms.toFixed(0)} ms, ${c.triangles} triangles, ${c.calls} calls; ${nodes} elements`)
+  }
+  let isl = islandGameAtTheCut(seed, player).landed
+  await page.evaluate((t) => window.__island!.load(t), encodeIsland(isl, 0))
+  await page.evaluate(() => void window.__island!.timeDraws())
+  const toMap = async (): Promise<void> => {
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+  }
+  while (isl.month < PLAYER_RULES.monthsMost) {
+    if (months.includes(isl.month)) {
+      await toMap()
+      await measure(`month ${isl.month + 1} played (${oursOf(isl).length} zones ours), the whole island`)
+    }
+    if (isl.cut) break
+    for (const a of planMonth(player, isl)) {
+      if (isl.cut) break
+      const r = islandClick(isl, a)
+      if (!r.ok) {
+        if (ISLAND_STYLE[player].waits && r.refusal.code === 'cash') break
+        continue
+      }
+      await page.evaluate((c) => window.__island!.act(c as never), a)
+      isl = r.island
+    }
+    if (isl.cut) break
+    // The month runs out on the page's clock in steps a frame might take, the screen drawing between them.
+    for (let left = ISLAND_LOOK.monthSeconds - (await page.evaluate(() => window.__island!.inMonth())); left > 0; left -= 2) {
+      await page.evaluate((x) => window.__island!.seconds(x), Math.min(2, left))
+    }
+    isl = endMonth(isl).island
+    if ((await page.evaluate(() => JSON.stringify(window.__island!.state()))) !== JSON.stringify(isl)) {
+      console.log(`month ${isl.month}: the screen's island is not the rules' (the player's clicks went another way); stopped`)
+      return
+    }
+  }
+  await toMap()
+  await measure(`at the cut, month ${isl.month + 1} (${isl.cut ? isl.cut.by : 'no cut'})`)
+  await page.evaluate(() => window.__island!.seconds(30))
+  await measure('at the cut, 30 s on')
+}
+
 await driveBuild(60 * 15, async (page, url) => {
+  if (played) {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(url(`?island=1&seed=${seed}`))
+    await page.waitForFunction(() => window.__island !== undefined, null, { timeout: 120_000 })
+    return playOn(page)
+  }
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto(url(`?island=1&seed=${seed}`))
   await page.waitForFunction(() => window.__island !== undefined, null, { timeout: 120_000 })
