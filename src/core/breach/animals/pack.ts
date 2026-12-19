@@ -196,9 +196,11 @@ function stepPair(level: BreachLevel, input: AnimalTickInput, _pack: PackId, pai
     return members.map((a) => [framedNow(a) ? { ...a, mode: 'wander', timer: 0, facing: facing(a) } : keepStep(level, input, a, members), WATCHING])
   }
   if (phase === 'rise') {
-    // Easy no longer (a round in the rifle again, mended, or out of reach): it settles and keeps its distance. One that
-    // avenges its mate comes whatever the rifle holds (R162 (1)).
-    if (!easy && avenges === undefined) return members.map((a) => [keepStep(level, input, keeping(a, tick), members), WATCHING])
+    // Easy no longer (a round in the rifle again, or the hit's moment past): it settles and keeps its distance. One that
+    // avenges its mate comes whatever the rifle holds (R162 (1)). Stepping into a station does not settle it (found in R162's
+    // table: a player on a station's threshold, in and out each tick, made it rise and settle every tick, its sound with it,
+    // for 50 minutes); it comes after its warning, and the hunt's rules keep it from you inside.
+    if (!(prey.empty || prey.hurt) && avenges === undefined) return members.map((a) => [keepStep(level, input, keeping(a, tick), members), WATCHING])
     const risen = ((tick as number) - since) / TICK_HZ
     // R81: it has shown its warning long enough: it comes, as a pair turned on you by sight comes, and the hunt's rules take it.
     if (risen >= TRUCE.warnBeforeAttackSeconds - TICK_SECONDS / 2) {

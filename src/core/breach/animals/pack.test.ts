@@ -337,6 +337,25 @@ describe('a watcher has teeth only where it was seen or heard (R162 (2))', () =>
   })
 })
 
+describe('a pair that has risen', () => {
+  // Found in R162's table (skilled, sprawling 4): a player on a station's threshold, inside one tick and out the next, made
+  // the risen pair settle and rise again every tick (a packRises and a packFollows each tick) for 50 minutes.
+  it('holds its warning while you step in and out of a station, and comes after it once', () => {
+    const level = pairsLevel()
+    const { kept, p, t0 } = following(level)
+    const threshold = (t: number): PlayerState => ({ ...p, inside: t % 2 === 0 ? null : cell(12, 14) })
+    let cameIn = false
+    const sinces = new Set<number>()
+    play(level, kept, 6, threshold, () => EMPTY, (r) => {
+      const a = r.actors[0]!
+      if (a.turned?.phase === 'rise') sinces.add(a.turned.since as number)
+      if (a.turned?.phase === 'in') cameIn = true
+    }, t0)
+    expect(sinces.size).toBe(1)
+    expect(cameIn).toBe(true)
+  })
+})
+
 describe('easy prey', () => {
   // Measured (docs/design/round-6/pack-table.md): with the whole hurt as easy prey a slow player's one hurt brought every
   // follower in again and again until it mended, 17 to 37 rises a night and 4 nights in 10 lost; 07's "when the player is hit".
