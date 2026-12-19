@@ -1,8 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
-import { hurtSvg } from '../../game/fp/hurt.ts'
-import { HURT_EDGE } from '../../core/data/look.ts'
 import { views } from './views.ts'
 
 const dir = 'docs/art/looks/brochure/blood'
@@ -16,17 +14,7 @@ try {
   await mkdir(dir, { recursive: true })
   const url = server.resolvedUrls!.local[0] + 'look-blood.html'
   if (process.argv.includes('--night')) {
-    const rim = await page.evaluate(async svg => {
-      const image = new Image()
-      image.src = 'data:image/svg+xml,' + encodeURIComponent(svg)
-      await image.decode()
-      const canvas = document.createElement('canvas')
-      canvas.width = 320
-      canvas.height = 180
-      canvas.getContext('2d')!.drawImage(image, 0, 0, 320, 180)
-      return canvas.toDataURL()
-    }, hurtSvg(320, 180, HURT_EDGE.wetSeconds))
-    await writeFile(dir + '/rim.png', Buffer.from(rim.split(',')[1]!, 'base64'))
+    // Keep rim.png frozen at a97a14d2 even when the HUD adopts the new drawing.
     await page.goto(url + '?shoot')
     await page.waitForFunction(() => 'bloodPhoto' in window)
     const exposures = []
@@ -57,7 +45,7 @@ try {
   await page.goto(url + '?print')
   await page.waitForFunction(() => 'bloodPrint' in window)
   const shots = await page.evaluate(() => window.bloodPrint())
-  const out = dir + (process.argv.includes('--first') ? '/first' : '/final')
+  const out = dir + '/final'
   await mkdir(out, { recursive: true })
   for (const [name, picture] of Object.entries(shots)) {
     await writeFile(out + '/' + name + '.png', Buffer.from(picture.split(',')[1]!, 'base64'))

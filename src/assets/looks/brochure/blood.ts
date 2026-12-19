@@ -18,7 +18,7 @@ export interface BloodFrame {
 // Five-bit display values. Clotted shadow, fx.blood shadow and red,
 // fresh blood, reflected roof red, wet glint and a pin of paper.
 const inks = [
-  [0,0,0], [5,1,2], [10,1,3], [14,1,3], [19,2,4], [24,2,3], [29,4,4], [31,8,6], [31,16,12], [31,26,22],
+  [0,0,0], [5,1,2], [10,1,3], [14,1,3], [19,2,4], [24,2,4], [28,4,4], [30,8,7], [31,16,13], [31,27,23],
 ] as const
 
 // Sweep a round brush along the knots. Keep the deepest impression at
@@ -26,7 +26,7 @@ const inks = [
 function stroke(field: Float32Array, width: number, height: number, path: Stroke) {
   const sx = width / 320, sy = height / 180
   const dab = (cx: number, cy: number, radius: number) => {
-    const reach = Math.max(radius + .5, .7 / Math.min(sx, sy))
+    const reach = radius + 1
     const x0 = Math.max(0, Math.floor((cx - reach) * sx)), x1 = Math.min(width, Math.ceil((cx + reach) * sx))
     const y0 = Math.max(0, Math.floor((cy - reach) * sy)), y1 = Math.min(height, Math.ceil((cy + reach) * sy))
     for (let y = y0; y < y1; y++) {
@@ -55,15 +55,26 @@ function stroke(field: Float32Array, width: number, height: number, path: Stroke
   }
 }
 
-// The thin, lit core of each capillary holds on black. A dark outline
-// carries the wider vessels over paper. Thick pools go dark at depth.
-function tone(d: number): number {
-  if (d < -.48) return 0
-  if (d < -.12) return 2
-  if (d < .75) return 6
-  if (d < 1.5) return 5
-  if (d < 2.5) return 4
-  if (d < 4) return 3
+// One side of a vessel catches the light, the other falls into shadow.
+// A pin of paper and a lower red reflection give beads their round section.
+function shade(field: Float32Array, width: number, i: number, drop: boolean) {
+  const d = field[i]!
+  if (d < -.78) return 0
+  if (d < -.22) return 1
+  const above = i >= width ? field[i - width]! : d
+  const left = i % width ? field[i - 1]! : d
+  // The gradient spans a different fraction of a brush at other print sizes.
+  const light = (d - above) * .8 * (field.length / width / 180) + (d - left) * .6 * (width / 320)
+  if (drop) {
+    if (d < .04) return 1
+    if (light > .78 && d > .92 && d < 2.35) return 9
+    if (light > .62 && d > .61) return 8
+    if (d < .94) return light < -.35 ? 7 : 5
+    return d > 2.5 ? 2 : 4
+  }
+  if (d < .38) return light > .48 ? 6 : 4
+  if (d < 1.65) return light > .76 ? 7 : light > .05 ? 5 : 3
+  if (d < 3.8) return light < -.58 ? 5 : 3
   if (d < 7) return 2
   return 1
 }
@@ -75,30 +86,15 @@ function paint(width: number, height: number) {
   for (const line of veins) stroke(field, width, height, line)
   for (const line of runs) stroke(drops, width, height, line)
   const colours = new Uint8Array(field.length)
-  const drains = new Uint8Array(field.length)
   for (let i = 0; i < field.length; i++) {
-    const d = field[i]!, r = drops[i]!
-    if (Math.max(d, r) < -.48) continue
-    const x = i % width, y = Math.floor(i / width)
-    const dx = Math.min(x + .5, width - .5 - x) * 320 / width
-    const dy = Math.min(y + .5, height - .5 - y) * 180 / height
-    const edge = Math.min(dx, dy)
-    let ink = tone(d)
-    if (r >= -.48) {
-      const above = y && x ? drops[i - width - 1]! : r
-      ink = r < .05 ? 1 : r < .75 ? 6 : r - above > .85 ? (r > 1.4 ? 9 : 8) : r > 1.65 ? 3 : 5
-    }
-    colours[i] = ink
-    // Narrow tips empty first. Waterline moves back through thicker
-    // junctions to the very last row of each pool.
-    const depth = Math.max(0, d, r)
-    const retreat = .74 * edge / (edge + 5) + .26 / (1 + depth)
-    drains[i] = Math.max(1, Math.round(30 * (1 - retreat)))
+    colours[i] = shade(drops, width, i, true) || shade(field, width, i, false)
   }
   for (const line of last) stroke(field, width, height, line)
   const death = new Uint8Array(field.length)
-  for (let i = 0; i < death.length; i++) death[i] = tone(field[i]!) || colours[i]!
-  return { colours, drains, death }
+  for (let i = 0; i < death.length; i++) {
+    death[i] = field[i]! > 8 ? Math.max(1, colours[i]! - 3) : shade(field, width, i, false) || colours[i]!
+  }
+  return { colours, death }
 }
 
 /**
@@ -106,33 +102,59 @@ function paint(width: number, height: number) {
  * overwrites that buffer and reports whether the canvas needs updating.
  */
 export function createBlood(columns: number, rows: number) {
-  const { colours, drains, death } = paint(columns, rows)
+  const { colours, death } = paint(columns, rows)
   const rgba = new Uint8ClampedArray(columns * rows * 4)
+  // Share the byte order of the caller's ImageData. One word copy per
+  // pixel, including transparent black on a backward seek from death.
+  const output = new Uint32Array(rgba.buffer)
+  const palette = new Uint8ClampedArray(inks.length * 4)
+  const words = new Uint32Array(palette.buffer)
   const channel = (value: number) => Math.round(Math.min(31, value) * 255 / 31)
-  let previous = -1
+  // On narrow prints squeeze the side branches into the margin of
+  // the lifted paper. Always keep at least a small cut on either side.
+  const half = columns / 2
+  const side = columns * .16
+  const margin = Math.min(side, Math.max(columns * .065, half - rows * .58))
+  const sourceX = new Int32Array(columns)
+  let previous: number | undefined
   function step(frame: BloodFrame) {
     const { seconds, fatal, reducedMotion, mend = 0 } = frame
     const beats = frame.beats ?? Math.max(0, seconds - .35) * 2 / bloodPeriod
     const pulse = reducedMotion || mend > 0 || fatal ? 0 : Math.round(1 - Math.cos(Math.PI * beats))
-    const wet = !reducedMotion && !fatal && !mend ? Math.max(0, 3 - Math.floor(seconds * 15)) : 0
+    const wet = !reducedMotion && !fatal && !mend ? Math.max(0, 3 - Math.floor(Math.max(0, seconds) * 15)) : 0
     const retreat = fatal ? 0 : Math.max(0, Math.min(30, Math.floor(mend * 30 / bloodMend)))
-    const key = fatal ? 1000 : retreat * 16 + wet * 4 + pulse
+    // Two bits each for pulse and glint, five for the retreat.
+    const key = fatal ? -1 : (reducedMotion ? 512 : 0) + retreat * 16 + wet * 4 + pulse
     if (key === previous) return false
     previous = key
     const pixels = fatal ? death : colours
-    for (let i = 0; i < pixels.length; i++) {
-      const code = pixels[i]!
-      if (code === 0 || (!fatal && drains[i]! <= retreat)) {
-        rgba[4*i + 3] = 0
-        continue
-      }
-      const [r,g,b] = inks[code]!
+    const pull = reducedMotion ? 0 : (retreat / 30) ** 1.65
+    const alpha = Math.round(255 * (reducedMotion ? 1 - retreat / 30 : Math.min(1, (30 - retreat) / 8)))
+    for (let code = 1; code < inks.length; code++) {
+      const [r, g, b] = inks[code]!
       const swell = code >= 4 && code <= 6 ? pulse : 0
       const glint = code >= 5 ? wet : 0
-      rgba[4*i] = channel(r + swell + glint)
-      rgba[4*i + 1] = channel(g + swell + glint)
-      rgba[4*i + 2] = channel(b + glint)
-      rgba[4*i + 3] = 255
+      palette[4 * code] = channel(r + swell + glint)
+      palette[4 * code + 1] = channel(g + swell + glint)
+      palette[4 * code + 2] = channel(b + glint)
+      palette[4 * code + 3] = alpha
+    }
+    // Pull the whole network out. The shorter pull at the foot
+    // accounts for the shallower cut below the paper.
+    for (let x = 0; x < columns; x++) {
+      const edge = Math.min(x + .5, columns - x - .5)
+      const inset = edge < margin
+        ? edge * side / margin
+        : side + (edge - margin) * (half - side) / (half - margin)
+      const source = Math.floor(inset + (half - inset) * .31 * pull)
+      sourceX[x] = x < half ? source : columns - 1 - source
+    }
+    for (let y = 0; y < rows; y++) {
+      const dy = rows / 2 - y - .5
+      const line = (y + Math.round(dy * (dy > 0 ? .40 : .14) * pull)) * columns
+      for (let x = 0; x < columns; x++) {
+        output[y * columns + x] = words[pixels[line + sourceX[x]!]!]!
+      }
     }
     return true
   }
