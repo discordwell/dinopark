@@ -164,6 +164,13 @@ describe('the words check', () => {
     expect([...unjudged].map(([word, where]) => `${JSON.stringify(word)} is not judged: add it to WORDS_JUDGED if plain, or a row to COINED (src/core/data/words.ts). Met at ${where}`)).toEqual([])
   })
 
+  it('reads the values the screen words: no text shown carries NaN, undefined, null or an object', () => {
+    // The near miss's stamp once read "needed NaN, paid $undefinedM" when the eye fed MET_LATE the old shape.
+    const broken = /\bNaN\b|undefined|\bnull\b|\[object /
+    const bad = walks.flatMap((w) => w.frames.flatMap((g) => g.texts.filter((t) => broken.test(t.text)).map((t) => `seed ${w.seed} ${w.player}, round ${g.round}, ${t.id}: ${JSON.stringify(t.text)}`)))
+    expect([...new Set(bad)]).toEqual([])
+  })
+
   it('lists every hole: a row’s words in the screen’s strings that no walk shows', () => {
     const shownRows = new Set(walks.flatMap((w) => w.frames.flatMap((g) => COINED.filter((row) => shows(row, g) !== null).map((row) => row.id))))
     const sources = ['src/core/view/fbWords.ts', 'src/game/builder/fbScreen.ts']

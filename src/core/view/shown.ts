@@ -353,7 +353,10 @@ function letterCard(sheet: Sheet, f: Flow): void {
     sheet.say(`verdict:stamp.${b.stamp}`, STAMP[b.stamp])
     sheet.draw('verdict', `stamp.${b.stamp}`)
     const moved = b.stamp === 'bridge' || b.stamp === 'late'
-    sheet.say('verdict:under', moved ? `${BY_DAY} ${b.byDay}` : b.late ? MET_LATE(b.demand) : '')
+    // A copy of the screen's choice of the stamp's under-line (fbScreen.ts drawLetter, `const under`), fed the
+    // same beat fields fbGame.ts passes it. The two drift again if either changes its condition or the words it
+    // calls; the near miss's stamp did once (MET_LATE came to take `beat.nearMiss`, round seventeen).
+    sheet.say('verdict:under', moved ? `${BY_DAY} ${b.byDay}` : b.late && b.nearMiss ? MET_LATE(b.nearMiss) : '')
   }
   sheet.say('letter:button', BUTTON.letter)
 }
