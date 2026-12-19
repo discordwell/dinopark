@@ -737,6 +737,24 @@ describe('the night animals', () => {
     }
   })
 
+  // Round fifteen (gameplay's guardSaves.striker; the brief: "the scene opens on the striker where guardSaves[].striker says it
+  // stands"): one not drawn the frame before begins where the rules say it stood, facing you, not on Astra's mark.
+  it('begins the scene on its striker where the rules say it stood when it was not drawn the frame before', () => {
+    const actors = createActors()
+    const scene = { kind: 'pack', hunter: 'animal.velociraptor', clip: 'saveSide', mirror: false, fits: true } as const
+    const stood = { x: 0.9, y: 0, z: -1.6 }
+    const man = { ...animal('member:1', 'person.detail', 0, -3.5, 0, 'death'), clipTime: 0.05 }
+    // The rules have it dead elsewhere already (diesWith), and it was never drawn before this frame.
+    const raptor = animal('actor:7', 'animal.velociraptor', -2, -6, 0, 'death')
+    actors.begin({ ...view([]), entities: [man, raptor], guardSave: { member: 'member:1', by: 'actor:7', scene, striker: stood }, intercept: { member: 'member:1', by: 'actor:7', seconds: 0.05 } }, 0.05)
+    place(actors, man)
+    const a = place(actors, raptor)
+    expect(Math.hypot(a.root.position.x - stood.x, a.root.position.z - stood.z)).toBeLessThan(1e-6)
+    // Facing you (Three's yaw turns +Z onto the eye at the origin).
+    const toYou = Math.atan2(0 - stood.x, 0 - stood.z)
+    expect(Math.abs(Math.atan2(Math.sin(a.root.rotation.y - toYou), Math.cos(a.root.rotation.y - toYou)))).toBeLessThan(1e-6)
+  })
+
   // Round twelve (stranger P, breach-p: "four guards died for me, and only once did I see the guard arrive before he died").
   it('brings the man in from the side of the frame where you look before the raptor turns on him, turning or not', () => {
     const inFrame = (p: Vector3, yaw: number) => {

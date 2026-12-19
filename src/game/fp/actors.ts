@@ -118,7 +118,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       const man = started && view.entities.find((x) => x.key === started.member)
       if (started && man && !saves.has(man.key)) {
         const into = intercept?.member === man.key ? intercept.seconds : 0
-        saves.set(man.key, { member: man.key, by: started.by, scene: started.scene, ...placeOf(started.scene, view.camera.at, man.at.y, view.camera.yaw), start: seconds - into })
+        const stood = started.striker === undefined ? {} : { stood: { ...started.striker, yaw: Math.atan2(view.camera.at.x - started.striker.x, view.camera.at.z - started.striker.z) } }
+        saves.set(man.key, { member: man.key, by: started.by, scene: started.scene, ...placeOf(started.scene, view.camera.at, man.at.y, view.camera.yaw), start: seconds - into, ...stood })
       }
       // A reload back past his death, or a new night: his scene is undone.
       for (const key of saves.keys()) if (view.entities.find((x) => x.key === key)?.clip !== 'death') saves.delete(key)
@@ -220,7 +221,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       const on = [...saves.values()].findLast((x) => x.by === e.key && !x.free)
       if (on) {
         // R154: it struck from where it stood in your frame; the scene begins there (GUARD_SCENE.struck).
-        if (on.animal === undefined) on.struck = drawnBefore.get(e.key) ?? null
+        // Round fifteen: not drawn the frame before, where the rules say it stood (gameplay's `guardSaves.striker`), facing you.
+        if (on.animal === undefined) on.struck = drawnBefore.get(e.key) ?? on.stood ?? null
         on.animal = instance
         playSave(on, sceneSeconds(on))
       }
