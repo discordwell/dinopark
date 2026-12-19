@@ -25,7 +25,7 @@
     "play:node": "node tools/play-node.ts",
     "tech:check": "node tools/tech-check.ts",
     "proof:shapes": "node tools/proof-shapes.ts",
-    "check:first-half": "node tools/first-half-check.ts && node tools/first-half-check.ts shots/first-half-island 1 --island",
+    "check:first-half": "node tools/first-half-check.ts && node tools/first-half-check.ts shots/first-half-island 1 --island && node tools/tower-check.ts",
     "check:opening": "node tools/opening-check.ts",
     "check:hitch": "node tools/night-hitch.ts --check",
     "check:island": "node tools/island-screen-check.ts",
