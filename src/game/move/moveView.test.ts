@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { MOVE_CLOCK, MOVE_LINES, type MoveLineId } from '../../core/data/theMove.ts'
 import { moveStart, stepMove, type MoveInput, type MoveState } from '../../core/frontback/move.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
-import { movePanel, shownLines } from './moveView.ts'
+import { movePanel, shownLines, zooLeft } from './moveView.ts'
 import { MOVE_HEAD, MOVE_NOTE } from './moveWords.ts'
 import { MOVE_ROUND } from './moveScreen.ts'
+import { zooAtTheMove } from '../../core/island/zoo.ts'
+import { zooFromMove } from '../island/islandStart.ts'
+import { playFollower } from '../../core/testing/fbPlay.ts'
+import { atTheMove, flowReplay, MOVE_AT_ROUND } from '../../core/view/fbFlow.ts'
+import { ROUNDS } from '../../core/data/frontBack.ts'
 
 const step = (s: MoveState, i: MoveInput): { state: MoveState; heard: readonly MoveLineId[] } => {
   const out = stepMove(s, i)
@@ -52,7 +57,25 @@ describe('the move on the test page (R148 step 4, R150)', () => {
     expect(movePanel(s).over).toMatchObject({ forced: true, month: MOVE_CLOCK.months, animals: zoo.pens.length })
   })
 
-  it('moves when the player chooses, once located, and ends on the island not built', () => {
+  it('carries one sum: the cash on the move, on its last card and at the island’s landing are zooAtTheMove’s at every month, lobbyists paid or not (core 11:58Z)', () => {
+    for (const seed of [1, 4, 7]) {
+      const zoo = parkAtRound(seed, 'follower', MOVE_ROUND)
+      for (const lobby of [false, true]) {
+        // Without round 4's grant, a zoo may have to earn a month before the lobbyists are affordable.
+        let s = step(moveStart(zooLeft(zoo)), { type: 'month' }).state
+        if (lobby) s = step(s, { type: 'lobby' }).state
+        while (!s.moved) {
+          expect(movePanel(s).cashM).toBeCloseTo(zooAtTheMove(zoo, s.month, lobby).cashM, 9)
+          s = step(s, movePanel(s).move && s.month >= 9 ? { type: 'move' } : { type: 'month' }).state
+        }
+        const landing = zooAtTheMove(zoo, s.moved.month, lobby)
+        expect(movePanel(s).over!.cashM).toBeCloseTo(landing.cashM, 9)
+        expect(zooFromMove(s)).toMatchObject({ cashM: movePanel(s).over!.cashM, crates: landing.crates, leaseMonth: landing.leaseMonth, movedMonth: s.moved.month })
+      }
+    }
+  })
+
+  it('moves when the player chooses, once located, and ends with what the zoo carries', () => {
     let s = moveStart(zoo)
     while (!movePanel(s).move) s = step(s, { type: 'month' }).state
     const month = s.month
@@ -75,5 +98,16 @@ describe('the move on the test page (R148 step 4, R150)', () => {
     }
     expect(heard).toContain('noDice')
     expect(shownLines(['noDice', 'lease']).chat.map((c) => c.print)).toEqual(['confirmed', 'lease'])
+  })
+
+  it("on the island day, starts where the licence's letter would open, on the zoo the player played (its run replays to it)", () => {
+    expect(ROUNDS[MOVE_AT_ROUND]!.partyId).toBe('ministry')
+    for (const seed of [1, 2]) {
+      const at = playFollower(seed, atTheMove)
+      expect(atTheMove(at)).toBe(true)
+      expect(at.steps.at(-1)).toEqual({ kind: 'read' })
+      expect(atTheMove(flowReplay({ seed, steps: at.steps }))).toBe(true)
+      expect(at.park.round).toBe(parkAtRound(seed, 'follower', MOVE_ROUND).round)
+    }
   })
 })

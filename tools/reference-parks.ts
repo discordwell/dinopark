@@ -1,8 +1,8 @@
 // Usage: node tools/reference-parks.ts [nights]
-// Builds the test door's three reference parks (the scripted players' parks in the new rules) as the test page does at
-// load, and prints what each holds and how long it took. With `nights`, it also cuts to the attack on
+// Opens the test door's three reference parks (each saved at its cut in src/core/data/parks, 07 step 9) as the test page
+// does at load, and prints what each holds and how long it took. With `nights`, it also cuts to the attack on
 // each and prints the night of the skilled and the first-timer scripted players: minutes, metres
-// walked and deaths (the difficulty band's numbers). It writes nothing: no copy of a park is kept.
+// walked and deaths (the difficulty band's numbers). It writes nothing (tools/reference-parks-save.ts writes the saved parks).
 import { encodeSave } from '../src/core/save.ts'
 import { cutAt } from '../src/core/testing/cut.ts'
 import { nightLine, playNight } from '../src/core/testing/night.ts'
