@@ -497,6 +497,11 @@ export interface BreachState extends BreachSnapshot {
    * tick `until` (YOU_HURT.spellSeconds), so the hurt is seen before anything else comes. Absent: no spell.
    */
   readonly spell?: { readonly by: ActorId | 'headline'; readonly pack: PackId | null; readonly until: Tick }
+  /**
+   * R181 (3): the tick of the first hurt of this save, when the view was told to show the first hurt's one line (the hurt
+   * event's `first`). Kept through a lost night and a reload, so the line is shown once. Absent: never hurt yet.
+   */
+  readonly hurtTold?: Tick
   /** lane/pack, 2026-12-19: the night's fight, read in one place (src/core/breach/animals/pack.ts). Absent: today's, one hit one raptor. */
   readonly fight?: Fight
 }
@@ -706,7 +711,18 @@ export type BreachEvent =
       readonly seen?: boolean
     }
   /** 05 rule 3, Addendum 15: a hit landed on you while you were well: you are hurt (BreachState.hurt). `at`: where it struck from. No man is spent. */
-  | { readonly kind: 'hurt'; readonly by: ActorId | 'headline'; readonly at: Vec2 }
+  | {
+      readonly kind: 'hurt'
+      readonly by: ActorId | 'headline'
+      readonly at: Vec2
+      /**
+       * R181 (3): the first hurt of this save: the view shows its one line now ("You are hurt. One more hit kills you. A lit
+       * station mends you.", the coordinator's words), once (BreachState.hurtTold). Absent: not the first.
+       */
+      readonly first?: true
+      /** R182 (6): the map was up as it landed. Absent: down. */
+      readonly mapUp?: true
+    }
   /** 05 rule 3, Addendum 15: you are well again: in a lit station ('station'), or after YOU_HURT.mendQuietSeconds with nothing landing ('quiet'). */
   | { readonly kind: 'mended'; readonly why: 'station' | 'quiet' }
   /**

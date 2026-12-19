@@ -23,7 +23,7 @@ import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { playOpening } from '../../testing/opening.ts'
 import { stepAnimals } from './animals/step.ts'
-import { followScene, landingNow, mend, resolveHits, seenDown } from './hits.ts'
+import { atTheDoorAgain, followScene, landingNow, mend, nightLost, resolveHits, seenDown } from './hits.ts'
 import { startBreach } from './start.ts'
 
 const park = buildPark(PLANS.THRILL_SEEKER)
@@ -125,7 +125,7 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
   it('well: a hit hurts you, spends no man, and the raptor springs back and comes again', () => {
     const b = { ...corridorBreachState(level), actors: [raptor(corridorBreachState(level))] }
     const r = resolveHits(b, level, [raptorHit(b)])
-    expect(r.events).toEqual([{ kind: 'hurt', by: actorId(0), at: raptorHit(b).at }])
+    expect(r.events).toEqual([{ kind: 'hurt', by: actorId(0), at: raptorHit(b).at, first: true }])
     expect(r.state.hurt).toEqual({ at: b.tick, by: actorId(0) })
     expect(r.state.withYou).toEqual(b.withYou)
     expect(r.state.hits).toEqual(b.hits)
@@ -134,6 +134,22 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     expect(back.mode).toBe('stalk')
     expect(distance(back.at, b.player.at)).toBeGreaterThan(distance(b.actors[0]!.at, b.player.at))
     expect(landingNow(r.state)).toBe('saves')
+  })
+
+  // R181 (3), R182 (6): the first hurt of a save is named once, and the save remembers it through a lost night; each hurt
+  // says whether the map was up.
+  it('the first hurt of the save is told once, kept through a lost night, and each hurt says whether the map was up', () => {
+    const b = { ...corridorBreachState(level), actors: [raptor(corridorBreachState(level))] }
+    const first = resolveHits(b, level, [raptorHit(b)])
+    expect(first.events).toEqual([{ kind: 'hurt', by: actorId(0), at: raptorHit(b).at, first: true }])
+    expect(first.state.hurtTold).toBe(b.tick)
+    const { hurt: _mended, ...well } = first.state
+    const later = { ...well, tick: tickOf(b.tick + 900), map: { raisedSeconds: 2, circle: null, notes: [] } }
+    const second = resolveHits(later, level, [raptorHit(later)])
+    expect(second.events).toEqual([{ kind: 'hurt', by: actorId(0), at: raptorHit(later).at, mapUp: true }])
+    expect(second.state.hurtTold).toBe(b.tick)
+    expect(atTheDoorAgain(second.state, level).hurtTold).toBe(b.tick)
+    expect(nightLost(second.state, level).hurtTold).toBe(b.tick)
   })
 
   it('Addendum 15\'s spell: the striker\'s pack lands nothing on you while it lasts', () => {
