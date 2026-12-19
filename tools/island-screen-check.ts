@@ -1,4 +1,4 @@
-// Usage: pnpm check:island [--seeds=20] [--need=15] [--only=hand|follower|stranger|herd]
+// Usage: pnpm check:island [--seeds=20] [--need=15] [--player-seeds=1] [--shots=<dir>] [--only=hand|follower|stranger|herd|players]
 // 07's checks for its build order steps 7 and 8 (the island screen, locked land and open land), on the built page in a
 // real browser (`?island=1&seed=N&headless=1`, the page's clock moved only by its hooks), every act a real click where
 // the screen draws the thing clicked:
@@ -14,17 +14,18 @@
 //    selects no words. Land is bought in two clicks throughout (R163 (1)).
 // And on every screen of all of them: no word that docs/design/words.md lacks (WORDS_JUDGED and ISLAND_WORDS_JUDGED), and
 // no hover edge left standing on a zone once it is taken. Each failure is one sentence a person can act on.
+import { join } from 'node:path'
 import type { Page } from 'playwright'
 import { ISLAND_LOOK } from '../src/core/data/islandLook.ts'
 import { ISLAND_WORDS_JUDGED, WORDS_JUDGED } from '../src/core/data/words.ts'
 import { islandStart } from '../src/core/island/start.ts'
 import type { Island } from '../src/core/island/state.ts'
-import { islandClick, islandView, type IslandClick, type IslandView } from '../src/core/island/view.ts'
+import { islandClick, islandView, type IslandClick, type IslandView, type SignCount, type ZoneView } from '../src/core/island/view.ts'
 import type { IslandHooks } from '../src/game/island/islandScreen.ts'
 import { landingZoo } from '../src/game/island/islandStart.ts'
-import { signShown } from '../src/game/island/islandSignFold.ts'
 import { ISLAND_LINES, islandMoney, switchPay, switchPrice } from '../src/game/island/islandWords.ts'
-import { driveBuild } from './drive.ts'
+import { driveBuild, root } from './drive.ts'
+import { ensureDir, playersOnScreen } from './island-players.ts'
 
 const arg = (name: string, fallback: number): number => Number(process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback)
 const SEEDS = arg('seeds', 20)
@@ -35,6 +36,8 @@ const BY_MONTH = 4
 const STRANGER_SEED = 6
 const HERD_SEED = 2
 const HERD_MONTHS = 12
+/** Seeds each scripted player plays to the cut through the screen (step 10's check). */
+const PLAYER_SEEDS = arg('player-seeds', 1)
 
 declare global {
   interface Window { __island?: IslandHooks }
@@ -125,13 +128,23 @@ async function monthEnd(page: Page, m: Mirror): Promise<void> {
   m.click({ do: 'endMonth' })
 }
 
+let crateMoved = false
 /** Every crate into the landing by the crate buttons, and the view back out (Escape). */
 async function cratesIn(page: Page, m: Mirror): Promise<void> {
   const landing = m.view().landing.zone
+  // Round three, step 1 (h) (stranger V): after each crate the next one stands where the last was, under the pointer.
+  let was: number | null = null
   for (;;) {
     const b = await page.$('.il .crates button:not(.gone)')
     if (!b) break
     const crate = Number(await b.getAttribute('data-crate'))
+    const box = (await b.boundingBox())!
+    const x = box.x + box.width / 2
+    if (was !== null && Math.abs(x - was) > 4 && !crateMoved) {
+      crateMoved = true
+      fail(`After a crate was opened the next crate stood ${Math.round(x - was)} px from where the last one was pressed: the crate bar should bring the next crate under the pointer (islandScreen.ts drawCrates).`)
+    }
+    was = x
     await b.click()
     await clickZone(page, landing)
     m.click({ do: 'pen', zone: landing, crate })
@@ -151,7 +164,7 @@ const shownOn = (page: Page): Promise<Shown | null> => page.evaluate(() => {
   let pack = 0
   let red = 0
   let chip: number | null = null
-  for (const p of g.querySelectorAll(':scope > .part')) {
+  for (const p of g.querySelectorAll(':scope > .parts > .part')) {
     const html = p.innerHTML
     const heads = (html.match(/scale\(\.84\)/g) ?? []).length
     if (/>Security</.test(html)) chip = Number([...p.querySelectorAll('text')][1]?.textContent ?? NaN)
@@ -167,11 +180,12 @@ const shownOn = (page: Page): Promise<Shown | null> => page.evaluate(() => {
   return { prey, pack, red, more, chip, keep, sw }
 })
 
-/** What the rules say the selected zone shows, its heads as art's sign lays them (six to a row, four rows, then "+N"). */
+/** What the rules say the selected zone shows: the heads in each kind's rows (the rules' own, SIGN.perRow a row), then "+N", the kinds' `more`. */
 function ruled(v: IslandView, zone: number): Shown {
   const o = v.zones[zone]!.open!
   const s = o.sign
-  const shown = signShown(s?.prey?.n ?? 0, s?.pack?.n ?? 0)
+  const inRows = (c: SignCount | null | undefined): number => (c ? c.rows.reduce((a, r) => a + r.heads, 0) : 0)
+  const shown = { prey: inRows(s?.prey), pack: inRows(s?.pack), more: (s?.prey?.more ?? 0) + (s?.pack?.more ?? 0) }
   const sw: Shown['sw'] = {}
   for (const x of o.switch) {
     sw[x.setting] = {
@@ -261,6 +275,59 @@ async function hand(page: Page, url: (file: string) => string): Promise<void> {
   const nudged = await tipNow(page)
   if (stayed !== nudged) fail(`After the view zoomed out under a pointer that stayed, the tip said "${stayed}" and a 1 px move made it "${nudged}": the tip should name what is under the pointer once the map moves.`)
   console.log(`  the tip after the map moved under the pointer: "${stayed}"`)
+  await stillOverTours(page, m)
+}
+
+/**
+ * The coordinator's 16:23Z: after the second click bought a zone and the view came in, the tip "1 wanted, 40 beds" stood
+ * over the Tours button's own pay line, the pointer not having moved onto Tours. Made to happen every time: a zone is
+ * taken to learn where the selected frame puts Tours; the map is dragged so the next wild zone stands under that place;
+ * it is bought there in two clicks with the pointer still; then no tip may stand over a price.
+ */
+async function stillOverTours(page: Page, m: Mirror): Promise<void> {
+  const v = m.view()
+  const ours = new Set(v.zones.filter((z) => z.land === 'ours').map((z) => z.zone))
+  const next = (): ZoneView | undefined => m.view().zones.find((z) => z.land === 'wild' && z.take.ok && m.view().zones.some((o) => ours.has(o.zone) && Math.abs(o.x - z.x) + Math.abs(o.y - z.y) === 1))
+  const a = next()
+  if (!a || !(await take(page, m, a.zone, 'the still pointer'))) return
+  ours.add(a.zone)
+  const tours = await page.evaluate(() => {
+    const b = document.querySelector('.il .zg.sel [data-set="tours"]')?.getBoundingClientRect()
+    return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null
+  })
+  if (!tours) return fail(`Zone ${a.zone} was taken and selected but showed no Tours button (islandSigns.ts switchHtml).`)
+  await page.keyboard.press('Escape')
+  await glided(page)
+  const b = next()
+  if (!b) return
+  const from = await zoneAt(page, b.zone)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  for (let i = 1; i <= 10; i++) await page.mouse.move(from.x + ((tours.x - from.x) * i) / 10, from.y + ((tours.y - from.y) * i) / 10)
+  await page.mouse.up()
+  await glided(page)
+  const under = await page.evaluate((t) => document.elementFromPoint(t.x, t.y)?.closest('[data-zone]')?.getAttribute('data-zone') ?? null, tours)
+  if (under !== String(b.zone)) {
+    console.log(`  the still pointer: zone ${b.zone} could not be brought under Tours's place (zone ${under} there); not checked`)
+    return
+  }
+  await page.mouse.click(tours.x, tours.y)
+  await page.mouse.click(tours.x, tours.y)
+  if (m.view().zones[b.zone]!.land === 'wild') m.click({ do: 'take', zone: b.zone })
+  await glided(page)
+  await clockOn(page, 0.1)
+  const seen = await page.evaluate((t) => {
+    const tip = document.querySelector<HTMLElement>('.il .tip')
+    const shown = tip && !tip.hidden ? tip.getBoundingClientRect() : null
+    const over = shown ? [...document.querySelectorAll<HTMLElement>('.il .pr, .il .pay')].filter((e) => {
+      const r = e.getBoundingClientRect()
+      return r.width > 0 && r.left < shown.right && r.right > shown.left && r.top < shown.bottom && r.bottom > shown.top
+    }).map((e) => e.textContent ?? '') : []
+    return { text: shown ? tip!.textContent ?? '' : '', over, at: document.elementFromPoint(t.x, t.y)?.closest('[data-set]')?.getAttribute('data-set') ?? null, sel: window.__island!.selected() }
+  }, tours)
+  if (seen.sel !== b.zone) return fail(`Two clicks on zone ${b.zone} with the pointer still left zone ${seen.sel} selected: R163 (1) wants the second click to buy and select it.`)
+  if (seen.over.length > 0 || /wanted/.test(seen.text)) fail(`After zone ${b.zone} was bought and the view came in under a pointer that stayed (now over ${seen.at ?? 'no setting'}), the tip "${seen.text}" stood over ${seen.over.join(', ') || 'a setting'}: a tip belongs to what the pointer moved onto, never over a price (the coordinator, 16:23Z).`)
+  console.log(`  the still pointer: zone ${b.zone} bought under Tours's place (now over ${seen.at ?? 'nothing'}), tip "${seen.text}"`)
 }
 
 // ------------------------------------------------------------------------------------------------- 1. the follower
@@ -447,6 +514,15 @@ await driveBuild(60 * 40, async (page, url) => {
   if (!only || only === 'herd') {
     console.log(`3. section 6's herd cases through the screen, island ${HERD_SEED}'s grass on Tours (the sign each month: prey/raptors)`)
     for (const c of CASES) console.log(`  ${await herdCase(page, url, c)}`)
+  }
+
+  if (!only || only === 'players') {
+    console.log(`4. step 10: the rules' six scripted players to the cut through the screen (${PLAYER_SEEDS} seed(s) each)`)
+    const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1]
+    const dir = shots ? join(root, shots) : null
+    await ensureDir(dir)
+    await playersOnScreen(page, url, PLAYER_SEEDS, fail, dir)
+    await readWords(page, 'the last player at the cut', new Set())
   }
 
   for (const [w, where] of unjudged) fail(`The word "${w}" is on the island's screen (${where}) and in no judged list: add it to ISLAND_WORDS_JUDGED in src/core/data/words.ts with its line in docs/design/words.md, or take it off the screen.`)
