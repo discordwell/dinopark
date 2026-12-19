@@ -477,10 +477,15 @@ export interface FirstPersonView {
   readonly mends?: readonly Vec3[]
 }
 
-/** Look round twenty-four (R157 (1)): one job's light (FirstPersonView.jobLights). */
+/**
+ * Look round twenty-four (R157 (1)): one job's light (FirstPersonView.jobLights). Look round twenty-seven: `way` is the
+ * way out's own light, over the shelter's open door where its stair starts (WAY_LIGHT), once the door is open.
+ */
 export interface JobLight {
   readonly at: { readonly x: number; readonly z: number }
-  readonly state: 'next' | 'todo' | 'done' | 'off'
+  readonly state: 'next' | 'todo' | 'done' | 'off' | 'way'
+  /** Look round twenty-seven: the job stands in plain sight near you (JOB_LIGHT.nearMetres); its own sign marks it, so no light. */
+  readonly near?: true
 }
 
 /**
@@ -490,6 +495,19 @@ export interface JobLight {
 export interface Glint {
   readonly key: string
   readonly kind: 'look' | 'marked'
+}
+
+/**
+ * Look round twenty-six (stranger U: "Fences at night are invisible walls"): one straight run of a rail's pale cap, from `a`
+ * to `b` on the ground plan (x, z metres), `y` metres up and `across` metres deep; a post stands at each end.
+ */
+export interface RailCap {
+  readonly a: { readonly x: number; readonly z: number }
+  readonly b: { readonly x: number; readonly z: number }
+  readonly y: number
+  readonly across: number
+  /** Look round twenty-seven: metres between the posts it sits on along its length (a bank's); absent, posts at its ends only. */
+  readonly posts?: number
 }
 
 /**
@@ -506,6 +524,8 @@ export interface SceneryView {
   readonly animals?: BreachLevel['animals']
   /** R79: each relay's lead on the ground, from its box to the first lamp it powers, as a run of points (metres). */
   readonly cables?: readonly (readonly Vec3[])[]
+  /** Look round twenty-six: the pale caps along what stops the walk (src/core/view/railCaps.ts). */
+  readonly railCaps?: readonly RailCap[]
   /**
    * art/exhibits, round eight: each pen's record (its id, its animal, its square in world metres), so the
    * night and the map in your hands lay the exhibit built by day (`exhibitPieces`) where the pen floor was.

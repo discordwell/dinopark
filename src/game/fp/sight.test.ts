@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest'
 import { NIGHT_PRINT, SIGHT } from '../../core/data/look.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
-import { sightSvg } from './sight.ts'
+import { sightOpening, sightSvg } from './sight.ts'
+import type { AssetName, ClipName } from '../../contract/asset-names.ts'
+import type { EntityView } from '../../contract/view.ts'
 
 const luminance = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -32,4 +34,21 @@ test('the open middle holds a raptor coming at you at 25 m, the ticks either sid
   expect(2 * SIGHT.gap).toBeGreaterThanOrEqual(across)
   // And not so wide it loses a raptor at 40 m in its middle: the ticks reach within two of its widths there.
   expect(SIGHT.gap + SIGHT.tick).toBeLessThan(assetSpec('animal.velociraptor').size[0] * perMetreAt(40) * 2.5)
+})
+
+// Look round twenty-six, step 6 (actors' round fifteen, a stegosaurus at 30 m dead centre: "the ticks over most of the
+// stegosaurus"): over a living animal the ticks part to either side of it; with nothing under them they stay at SIGHT.gap.
+test('the ticks part round a large animal under the sight, and close again with nothing under them', () => {
+  const eye = { at: { x: 0, y: 1.65, z: 0 }, yaw: 0, pitch: 0, fovDegrees: NIGHT_PRINT.fovDegrees, walked: 0, hitSecondsAgo: null }
+  const animal = (asset: AssetName, metres: number, clip?: ClipName): EntityView => ({ key: 'a', asset, at: { x: 0, y: 0, z: -metres }, facing: Math.PI / 2, scale: 1, ...(clip ? { clip } : {}) }) as EntityView
+  const perMetre = NIGHT_PRINT.rows / 2 / Math.tan((NIGHT_PRINT.fovDegrees * Math.PI) / 360) / 30
+  const stego = sightOpening([animal('animal.stegosaurus', 30)], eye, 16 / 9)
+  // Side on, its length across the frame: the ticks stand beyond half of it.
+  expect(stego.x).toBeGreaterThanOrEqual(Math.min(SIGHT.partMost, (assetSpec('animal.stegosaurus').size[2] * perMetre) / 2))
+  expect(stego.y).toBeGreaterThan(SIGHT.gap)
+  expect(sightOpening([], eye, 16 / 9)).toEqual({ x: SIGHT.gap, y: SIGHT.gap })
+  expect(sightOpening([animal('animal.stegosaurus', 30, 'death')], eye, 16 / 9)).toEqual({ x: SIGHT.gap, y: SIGHT.gap })
+  expect(sightOpening([animal('animal.stegosaurus', SIGHT.partMetres + 10)], eye, 16 / 9)).toEqual({ x: SIGHT.gap, y: SIGHT.gap })
+  const { svg } = sightSvg(stego.x, stego.y)
+  expect(svg).toContain(`x="${stego.x}"`)
 })

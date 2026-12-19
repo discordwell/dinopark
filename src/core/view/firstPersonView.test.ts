@@ -120,6 +120,24 @@ describe('the breach HUD', () => {
     expect(breachView(withBreach({ ...hurt, ...on }), []).mends).toEqual([{ x: station.x - w / 4, y: tall + MEND_SIGN.above, z: station.z + l / 2 }])
     expect(breachView(withBreach(on), []).mends).toBeUndefined()
   })
+  // Look round twenty-seven (stranger W: "six green first-aid crosses popped up hanging in the air all over the field (no
+  // idea why)"; three or four over the watchers' heads in look's frames): hurt, one cross, the nearest lit station's, and
+  // none while an animal minds you.
+  test('hurt: one first-aid sign, the nearest lit station\'s, and none while an animal minds you (stranger W)', () => {
+    const tick = act.breach.tick
+    const hurt = { hurt: { at: tick - 3 * TICK_HZ, by: 0 } } as unknown as Partial<BreachAct['breach']>
+    const on = { relaysOn: level.relays.map(() => true) }
+    const [w, , l] = assetSpec('station.security').size
+    const far = cellCentreWorld(level.stations[level.stations.length - 1]!.cell, level.cellWorldMetres)
+    const by = { x: far.x, z: far.z + l / 2 + 6 }
+    const player = { ...act.breach.player, at: by, inside: null }
+    const quiet = breachView(withBreach({ ...hurt, ...on, player, actors: [] }), []).mends ?? []
+    expect(quiet).toHaveLength(1)
+    expect(quiet[0]!.x).toBeCloseTo(far.x - w / 4)
+    expect(quiet[0]!.z).toBeCloseTo(far.z + l / 2)
+    const minding = [{ id: actorId(0), kind: 'velociraptor' as const, at: { x: by.x + 8, z: by.z }, facing: 0, mode: 'stalk' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }]
+    expect(breachView(withBreach({ ...hurt, ...on, player, actors: minding }), []).mends).toBeUndefined()
+  })
   test('05 rule 3: a man the cut cut off waits in the row while he waits at his station, and is with you once he joins', () => {
     const station = act.level.stations[0]!.cell
     const state = (b: Partial<BreachAct['breach']>) => breachView(withBreach(b), []).hud.detail.find((d) => d.member === memberId(2))?.state
@@ -716,6 +734,19 @@ describe('the truce on screen', () => {
     const diplo = { ...raptor, kind: 'diplodocus' as const, pack: null, mode: 'wander' as const, facing: -Math.PI / 2, at: { x: b.player.at.x + 20, z: b.player.at.z } }
     const warned = breachView(withBreach({ actors: [diplo], attention: [{ state: 'warning', seconds: 0, by: 'companion', noticed: 0 }], companion: { ...b.companion, seconds: COMPANION.warnSeconds + 0.2, stage: 'warning' } }), []).glints
     expect(warned).toEqual([{ key: 'actor:0', kind: 'marked' }])
+  })
+
+  test('R162 (2): a turned pair keeping you in view watches you: pale eyes while it keeps, red once it rises, none running or turned away', () => {
+    const b = act.breach
+    // You are to its -x; facing 0 walks abreast of you, -pi/2 walks straight away (as the test above reads them).
+    const raptor = { id: actorId(0), kind: 'velociraptor' as const, at: { x: b.player.at.x + 20, z: b.player.at.z }, facing: 0, mode: 'wander' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
+    const glints = (phase: 'run' | 'keep' | 'rise' | 'in', facing = 0) =>
+      breachView(withBreach({ actors: [{ ...raptor, facing, turned: { phase, since: b.tick } }], attention: [{ state: 'ignoring', seconds: 0, by: null, noticed: 0 }] }), []).glints
+    expect(glints('keep')).toEqual([{ key: 'actor:0', kind: 'look' }])
+    expect(glints('rise')).toEqual([{ key: 'actor:0', kind: 'marked' }])
+    expect(glints('in')).toEqual([{ key: 'actor:0', kind: 'marked' }])
+    expect(glints('run')).toEqual([])
+    expect(glints('keep', -Math.PI / 2)).toEqual([])
   })
 
   // The sound lane's finding (2026-12-17): a pack shadowing you hissed about four times a second, each animal on its own clock.

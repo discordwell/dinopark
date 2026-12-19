@@ -281,6 +281,28 @@ export const REFLECTORS = { every: 3, inset: 0.3, height: 0.08, full: 12, reach:
  */
 export const CABLE = { shoe: [1.2, 0.085, 0.32], inlet: [3.425, 0.379, 2.46], offStep: 1.2, ground: 0.09, short: 0.25, width: 0.09, height: 0.05, colour: 0x111111, collar: { colour: 0xf2efe6, length: 0.2, width: 0.17, every: 3 }, slack: { amplitude: 0.22, wavelength: 3.4, piece: 0.4 } } as const
 
+/**
+ * Look round twenty-six, step 1 (stranger U: "Fences at night are invisible walls"): a pale cap along what stops the walk
+ * (src/core/view/railCaps.ts), `tops` metres up by the collider's kind: on the guest rail's top where a rail stands at the
+ * water and the site's edge (fence.light's red rail, 1.5 m), and on the middle wire of a pen's or a ground's fence, an
+ * open gate's leaves and a glass tunnel (fence.wire's 1.27 m), where the hand meets them: a strip `across` metres deep
+ * and `thick` high along the collider's middle; a `post` metres wide stands from the ground to the cap at each end, so a
+ * gap is dark ground between two pale posts. It is the light you carry caught by the paint (src/game/scene/railCap.ts): `value` grey near,
+ * fading from `from` to `by` metres from the eye, so a rail shows within about eight metres and is nothing farther off.
+ */
+export const RAIL_CAP = {
+  tops: { fence: 1.27, groundFence: 1.27, gate: 1.27, glass: 1.27, site: 1.5, water: 1.5 },
+  across: 0.1,
+  thick: 0.04,
+  post: 0.1,
+  value: 0.12,
+  from: 3,
+  by: 8,
+  // Look round twenty-seven, step 6 (look r26's own frame rail-exposed-03: "a flat grey line floating along the horizon"):
+  // at a bank, where nothing else stands, the cap sits on a post every `waterPosts` metres, until art draws a bank rail.
+  waterPosts: 2,
+} as const
+
 /** Surfaces painted to send the eye's light straight back whichever way they face, by how much (a share of the eye light): the kerb, so the walk's edges show as two pale lines ahead. */
 export const REFLECTIVE = { kerb: 2.4 } as const
 
@@ -338,7 +360,9 @@ export const MOVING_REACH = {
  * Round eighteen (step 2, a far animal aimed at): the gap was 1.5, and at 25 m the ticks lay over the raptor the sight
  * was held on; the open middle now takes a raptor's width at 25 m (sight.test.ts).
  */
-export const SIGHT = { gap: 3, tick: 2.5, width: 1, rim: 0.5, ink: '#f2f5ee', rimInk: '#050807' } as const
+// Look round twenty-six (actors' 13:58Z, a stegosaurus at 30 m under the ticks): over a living animal within `partMetres`
+// the ticks part to either side of it, at most `partMost` print pixels out (sight.ts sightOpening).
+export const SIGHT = { gap: 3, tick: 2.5, width: 1, rim: 0.5, ink: '#f2f5ee', rimInk: '#050807', partMetres: 40, partMost: 18 } as const
 
 /**
  * The night's camera rig (src/gfx/rigs/firstPerson.ts) as src/game/fp/eye.ts makes it: the head's bob in metres. Look round
@@ -363,8 +387,8 @@ export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as 
  * the player has walked `moveHintMetres`; the map's from `mapHintSeconds` into the breach for
  * `mapHintShowSeconds`, only while the map has never been raised (the rules' MapState.heldOnce). R129 (6): the
  * row tells each one the opening takes as it takes him (src/core/view/cuts.ts).
- * The red edge also shows an animal warning you or coming for you more than `tellOutsideDegrees` off the frame's
- * middle (lane/actors), as far as its eyes are drawn (EYES.showMetres; look round seventeen, step 4, 05 rule 4: two of
+ * The red edge also shows an animal warning you or coming for you out of the frame (lane/actors; look round twenty-seven:
+ * each its own edge, at most `tellMost`, and none for one inside the frame's width), as far as its eyes are drawn (EYES.showMetres; look round seventeen, step 4, 05 rule 4: two of
  * three pack hits that landed began their attack 32 and 35 m off, beyond round seven's 30 m, so the edge never showed
  * them; a pack a horn calls comes from 48 m, JOB.earshotMetres). The hunting headline's tell keeps `tellMetres`.
  */
@@ -424,6 +448,11 @@ export const HURT_EDGE = {
    */
   leastSeconds: 0.7,
   leaveSeconds: 0.8,
+  /**
+   * Look round twenty-six (actors' round fifteen: "The hurt-player red border frames every man's scene, so the scene's own
+   * colours compete with it"): through a man's scene for you, after its first `leastSeconds`, the rim stands at this opacity.
+   */
+  inScene: 0.35,
 } as const
 
 /**
@@ -433,7 +462,7 @@ export const HURT_EDGE = {
  */
 export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
 
-export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
+export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3 } as const
 
 /**
  * Round fifteen (05 sections 1 and 10, "the brass row"): the rifle's rounds as a row of cartridges under the sight
@@ -609,7 +638,42 @@ export const HELD_LIGHT = { lamps: 4 } as const
  * `farFormMetres` of its far plane does not hide it (look round twenty-four, frames .audit/r24/jl3: from 153 m in compact
  * the shelter's board, drawn there at its least size, hid the light across five headings; at the door the backdrop hid it).
  */
-export const JOB_LIGHT = { height: 12, pixels: 12, hz: 1, next: [0.5, 1], todo: 0.38, done: 0.4, farFormMetres: 1.5 } as const
+// Look round twenty-six (stranger U's unexplained list: "teal, gold and beige bolts"): a done job's light goes out (`done`
+// 0), so a bolt in the world is only ever a job to do, teal; its socket in the corner fills gold as it goes out.
+// Look round twenty-seven (look r26's compact-1-fault-30: the relay's own bolt and its light's in one frame): a job in plain
+// sight within `nearMetres` (a straight walk to it) shows no light; its own sign on its mast is its mark.
+export const JOB_LIGHT = { height: 12, pixels: 12, hz: 1, next: [0.5, 1], todo: 0.38, done: 0, farFormMetres: 1.5, nearMetres: 30 } as const
+
+/**
+ * Look round twenty-seven, step 1 (stranger W: "Six and a half minutes circling the way out while the heli pointer swung
+ * round me, until I saw a staircase"): once the shelter's door is open the way out stands under a light of its own, as a
+ * job did: the helicopter (marks.ts WAY_OUT, the corner's and the arrow's picture) `height` metres over the doorway,
+ * `out` metres in front of its wall, pulsing as the next job's light, with its mast dotted down to the stair's foot. At
+ * 14 m it stands clear of the roof's 8.7 m parapet from 40 m behind the shelter (tools/look/way-out.ts measures where).
+ */
+export const WAY_LIGHT = { height: 14, out: 1 } as const
+
+/**
+ * Look round twenty-seven, step 1 (round nineteen's FirstPersonView.boarding, HELI_BOARD's four seconds; stranger W: "the
+ * screen cut straight to a card ... I never saw the helicopter, the roof"): while you board, the eye leaves your hands. In
+ * the shelter's metres (building.strongpoint.ts, +Z out of its door): it walks from where you stood to the stair's foot
+ * (`foot`, x z) over the first `shares[0]` of the climb, up the flight to its landing (`top`; the treads rise from `rise[0]`
+ * to `rise[1]` metres) to `shares[1]`, pitched `pitch` up the flight, and then stands on the deck at its front (`deck`)
+ * and walks to `door` metres short of the helicopter's open cabin door (its -X side, which the pad turns to the front),
+ * level, the rotor turning. Then the card.
+ */
+export const BOARDING = { foot: [0, 7.6], top: [0, 2.9], rise: [0.26, 3.46], shares: [0.15, 0.6], pitch: 0.3, deck: [1.55, 8.6], door: 3.2 } as const
+
+/**
+ * Look round twenty-six, step 2 (stranger U: "A relay 30 m off and one 3 m off look the same", "I held E at ones I could
+ * not reach"; three green crosses "that never came closer"): under each job's light and each first-aid sign its mast,
+ * dotted (a pixel every `every` rows) straight down to its foot on the ground, a dash `foot` pixels wide, in its rim's
+ * colour at `value` of the light's. Drawn in the world's perspective, a near light's mast is long and its foot low in the
+ * frame, a far one's short and on the horizon; each pixel is hidden by what stands more than `pull` metres in front of
+ * it, so a foot behind a rail is cut by the rail. Only under a light in the frame: one above the frame's top stands over
+ * a job near enough to be seen as itself, and a mast drawn there ran through the relay's own sign (frames r26 stem-frames).
+ */
+export const JOB_STEM = { value: 0.55, every: 2, foot: 3, pull: 0.3 } as const
 
 /**
  * Look round twenty-four (stranger S: "Mending takes 60 to 140 s, silently"; the brief: "a station that mends shows it at
@@ -968,7 +1032,15 @@ export const LEAD_RACK = { gap: 2 } as const
  */
 export const GROUND_BREAK = { variant: 0, spoor: 1, spoorOut: 0.5 } as const
 
-export const LEAD_POINTER = { headPixels: 10, headHalf: 7, shaftPixels: 10, shaftHalf: 2, pixels: 2, step: 2, edgeY: 0.5, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25 } as const
+/**
+ * Look round twenty-six (actors' 14:51Z, from pack's frame wounded-008: the lead home's sign "floats over [the fleeing
+ * wounded raptor] and nothing says it was hurt"): the V over a place stands `pixels` print pixels above the frame box of a
+ * living animal nearer than the place that covers its point (marks.ts clearOfAnimals), never on it.
+ */
+export const LEAD_CLEAR = { pixels: 2 } as const
+
+// Look round twenty-six: `behindDim` 0, the arrow behind you blinks out and back rather than turning grey (stranger U).
+export const LEAD_POINTER = { headPixels: 10, headHalf: 7, shaftPixels: 10, shaftHalf: 2, pixels: 2, step: 2, edgeY: 0.5, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0 } as const
 
 /**
  * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees
@@ -1104,6 +1176,13 @@ export const STAMP = { clipSeconds: 0.6 } as const
  * head back over 0.41 s; the apex's seize runs 0.6 s past it): the map's words wait for it.
  */
 export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.2, postBack: 1.35, lookEndsAfterSeconds: 0.7 } as const
+
+/**
+ * Look round twenty-six, step 3 (R162 (2); pack's 13:19Z, the follower at 24 m "a black shape beside a lit sign, with no
+ * eyes"): a turned pair keeping you in view (Actor.turned 'keep', 'rise', 'in') shows its eyes while you stand within
+ * `facingDegrees` of its heading: it walks abreast of you with its head on you, and its eyes close once it turns away.
+ */
+export const WATCHING = { facingDegrees: 120 } as const
 
 /**
  * R54, R55, R59: where an animal's eyes are, metres in its own frame (+Z its front) at scale 1, with its
