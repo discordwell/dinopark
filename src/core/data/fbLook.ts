@@ -69,6 +69,12 @@ export const FB_VIEW = {
   letterNoteChars: 34,
   /** The taller sheet's height in pixels before the letter's scale, as art draws it (stationery(party, 'tall')): its note in three lines under the number. */
   tallLetterPixels: 232,
+  /**
+   * Round twenty-one: the most characters a note on the tall sheet may have; its room under the rule is three lines of
+   * 300 px in 13 px bold Arial. Measured on w2 (.audit/r21/noteFit.ts): the investors' 143 fit three, but other wordings
+   * of about that length took four, so this is a guard, not a promise.
+   */
+  tallNoteChars: 143,
   saleTicketSeconds: 2,
   /** Columns of land that just became ours are washed gold this strongly until the next day runs (stranger I, 298). */
   freshLandOpacity: 0.28,

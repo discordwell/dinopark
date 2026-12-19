@@ -354,8 +354,8 @@ export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly 
 export const LETTER_NOTE: Readonly<Partial<Record<PartyId, string>>> = {
   // R148: towers open in Series B (TOWER.round); the letter that opens them says what makes one and where it is made.
   // Round twenty: what three of a kind is (stranger R never found one), and where to look: a platform's card says how near
-  // it is (TOWER_SHORT).
-  investors: `New: a platform that sees three kinds of grazer, or three sharing another mark, can become a themed viewing tower, ${Math.round(SCENE_BONUS * 100)}% more guests. Click a platform to see.`,
+  // it is (TOWER_SHORT). Round twenty-one: three lines on art's tall sheet (FB_VIEW.tallNoteChars); it took four.
+  investors: `New: a platform that sees three kinds of grazer, or three of one mark, can be a themed viewing tower, ${Math.round(SCENE_BONUS * 100)}% more guests. Click a platform to see.`,
 }
 
 /** The one line at a day's end, by what the day decided. */

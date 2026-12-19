@@ -126,6 +126,8 @@ describe('the letter that opens the towers', () => {
     // Round twenty: what three of a kind is, and where to look.
     expect(note).toMatch(/three kinds of grazer/)
     expect(note).toMatch(/click a platform/)
+    // Round twenty-one: art's tall sheet has three lines under its rule; at 156 characters it ran off the sheet's foot.
+    expect(note.length).toBeLessThanOrEqual(FB_VIEW.tallNoteChars)
     for (const [id, l] of Object.entries(LETTER)) if (id !== party) expect(`${l.says} ${LETTER_NOTE[id as keyof typeof LETTER] ?? ''}`.toLowerCase()).not.toContain('tower')
   })
   // Round twenty, stranger R: he read the note, clicked platforms, and their cards said nothing of a tower; he never
