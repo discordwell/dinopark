@@ -65,5 +65,6 @@ night's first drawn frame. The page's real figures:
 | the advisor's bloop | 19 times in the run: 13 after a day, 4 after a card read, 2 after a click (the line changed a frame after the click). Gaps between bloops: shortest 5.7 s, median 47.8 s, longest 129 s. No tic |
 | the moments of day.md's list | 20 of 21 heard. `build.stake` is silent because the follower stakes no part on seed 1 before the bell (as in round five; the optimiser's and the careful player's runs hold it) |
 
-On a page with real frames, the cut drops less than on the offline tape (-4.9 LU against -7.0), because the day's
-last 400 ms there were already the quiet after a card. Neither side of the join holds a full-scale sample.
+On the page with real frames, the cut drops less than on the offline tape (-4.9 LU against -7.0). The page's day
+was already 3.4 LU quieter in its last 400 ms (-36.4 against -33.0). Neither side of the join holds a full-scale
+sample.
