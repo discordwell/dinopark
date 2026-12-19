@@ -40,8 +40,6 @@ const KNOWN_UNEXPLAINED: Readonly<Record<string, readonly Reason[]>> = {
   columns: ['no-intro'],
   float: ['no-intro'],
   bell: ['no-intro'],
-  // Core round eleven: seed 1's follower, its towers changing its path, meets the stake palette before the Ice Age letter (asked of the builder).
-  'ice-age': ['before-intro'],
   // Pictures.
   stars: ['before-intro'],
   sockets: ['before-intro'],
@@ -53,7 +51,6 @@ const KNOWN_UNEXPLAINED: Readonly<Record<string, readonly Reason[]>> = {
   'gold-wash': ['no-intro'],
   'seals-row': ['no-intro'],
   'lit-ground': ['no-intro'],
-  plot: ['before-intro'],
 }
 
 /**

@@ -78,9 +78,11 @@ export interface Eye {
   readonly threatSaid: boolean
   /** Whether the advisor's word on the first land for sale has been said (fbScreen's firstSaid 'land'). */
   readonly landSaid: boolean
+  /** Whether the Ice Age's sentence has been said: its palette tile waits for it while nothing is staked (fbScreen's iceAgeSaid). */
+  readonly iceAgeSaid: boolean
 }
 
-export const FRESH_EYE: Eye = { frame: 0, ownerSaid: new Set(), owner: null, lacksSaid: new Set(), intro: null, before: null, lanesFor: -1, handsRead: new Set(), fresh: false, openAt: null, threatAt: null, threatSaid: false, landSaid: false }
+export const FRESH_EYE: Eye = { frame: 0, ownerSaid: new Set(), owner: null, lacksSaid: new Set(), intro: null, before: null, lanesFor: -1, handsRead: new Set(), fresh: false, openAt: null, threatAt: null, threatSaid: false, landSaid: false, iceAgeSaid: false }
 
 /** Collects one frame's texts and marks. */
 class Sheet {
@@ -175,14 +177,14 @@ function strip(sheet: Sheet, frame: FbFrame, park: FbPark, building: boolean): v
 }
 
 /** The palette, the money and the day's button, in the build (drawPalette, drawCash). */
-function palettePanel(sheet: Sheet, frame: FbFrame, park: FbPark, held: Held | null): void {
+function palettePanel(sheet: Sheet, frame: FbFrame, park: FbPark, held: Held | null, iceAgeSaid: boolean): void {
   for (const t of frame.palette) {
     sheet.say('palette:name', t.name)
     sheet.say('palette:title', t.part.type === 'pen' ? tileTitle(t.part.species) : t.name)
     sheet.say('palette:price', money(t.priceM))
     if (t.hinted) sheet.draw('palette', 'tile.wanted')
   }
-  if (frame.stake) {
+  if (frame.stake && (!frame.stake.first || iceAgeSaid)) {
     sheet.say('palette:stake', ICE_AGE_PART)
     sheet.say('palette:stake.title', frame.stake.noRoom ? STAKE_NO_ROOM : ICE_AGE_PART)
     sheet.draw('palette', 'asset:prop.plot')
@@ -248,7 +250,7 @@ const openFirst = (f: Flow, eye: Eye): boolean =>
  * a part is in hand), the held part fitting nowhere, a lack's first time on a sign, the Ice Age's sentence,
  * no room beside the stakes, a broken pen's need, the one need. True when the line said is the lack's first.
  */
-function advisorLine(sheet: Sheet, f: Flow, frame: FbFrame, eye: Eye, held: Held | null, nowhere: string | null): 'intro' | 'owner' | null {
+function advisorLine(sheet: Sheet, f: Flow, frame: FbFrame, eye: Eye, held: Held | null, nowhere: string | null): 'intro' | 'owner' | 'ice-age' | null {
   const park = f.park
   const need = frame.need
   const mending = need.kind === 'bowl' || need.kind === 'path' ? frame.signs.find((x) => x.pen === need.pen && x.broken) : undefined
@@ -270,6 +272,7 @@ function advisorLine(sheet: Sheet, f: Flow, frame: FbFrame, eye: Eye, held: Held
   else if (frame.stake?.first && held === null) {
     sheet.say('advisor:ICE_AGE_LETTER', ICE_AGE_LETTER)
     sheet.draw('advisor:ICE_AGE_LETTER', 'asset:prop.plot')
+    return 'ice-age'
   } else if (openFirst(f, eye) && frame.stake && held === null) {
     sheet.say('advisor:OPEN_FIRST', OPEN_FIRST(ICE_AGE.parts.length - park.plots.length))
     sheet.draw('advisor:OPEN_FIRST', 'asset:prop.plot')
@@ -466,7 +469,7 @@ export function glimpse(f: Flow, eye: Eye, next: Action | null = null): { glimps
       sheet.say('advisor:LANES_LAID', LANES_LAID)
       sheet.draw('advisor:LANES_LAID', 'lane.brown')
     }
-    palettePanel(sheet, frame, f.park, held)
+    palettePanel(sheet, frame, f.park, held, after.iceAgeSaid)
     // fbScreen's: the advisor's word on the threat meter's first move after it appears.
     if (frame.threat !== null && after.threatAt !== null && Math.abs(frame.threat - after.threatAt) > 1e-9 && !after.threatSaid) {
       sheet.say('react:THREAT_FIRST', THREAT_FIRST)
@@ -505,6 +508,7 @@ export function glimpse(f: Flow, eye: Eye, next: Action | null = null): { glimps
     const said = advisorLine(sheet, f, frame, after, held, nowhere)
     if (said === 'intro' && after.intro) after = { ...after, intro: { ...after.intro, shown: true } }
     if (said === 'owner' && after.owner) after = { ...after, owner: { ...after.owner, shown: true } }
+    if (said === 'ice-age') after = { ...after, iceAgeSaid: true }
   }
   after = { ...after, before: shownPark, threatAt: carded ? after.threatAt : frame.threat }
   return { glimpse: { round, frame: eye.frame, cut, texts: sheet.texts, marks: sheet.marks }, eye: after }

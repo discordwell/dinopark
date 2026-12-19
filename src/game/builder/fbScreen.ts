@@ -698,9 +698,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(BUTTON.turn)} (R)"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>R</kbd></button>` : ''
     // From the licence the palette holds more than a column of full tiles: each goes to one line, so the
     // Turn tile stays on the window (round thirteen's r3 frames: it was cut off under the shelter).
-    pal.el.classList.toggle('many', f.palette.length + (f.stake ? 1 : 0) > FB_VIEW.paletteFullTiles)
-    // The Ice Age project's tile (04 8.3): its next part, never how many are left.
-    const st = f.stake
+    // The Ice Age project's tile (04 8.3): its next part, never how many are left. While nothing is staked it waits
+    // for the project's sentence (the words lane: seed 1's follower saw "Mammoth ground" before the sentence said it).
+    const st = f.stake && (!f.stake.first || iceAgeSaid) ? f.stake : null
+    pal.el.classList.toggle('many', f.palette.length + (st ? 1 : 0) > FB_VIEW.paletteFullTiles)
     const stake = st ? `<button class="dp-tile${m.held?.kind === 'stake' ? ' on' : st.first ? ' wanted' : ''}" data-action="stake" ${st.affordable ? '' : 'disabled'} title="${esc(st.noRoom ? STAKE_NO_ROOM : ICE_AGE_PART)}">${PLOT_SVG}<span class="nm"><b>${esc(ICE_AGE_PART)}</b><span class="sub"><span class="pr">${money(st.priceM)}</span></span></span></button>` : ''
     pal.set(`<div class="dp-tiles">${tiles}${stake}</div>${turn}`)
   }
@@ -1035,6 +1036,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let sirenShown: number | null = null
   let lanesLaidFor = -1
   let lanesSaidAt = -1
+  /** Whether the Ice Age's sentence has stood: the project's palette tile waits for it while nothing is staked. */
+  let iceAgeSaid = false
   let landLineUntil = -1
   let offeredBefore: { x: number; columns: number; bought: number } | null = null
   let soldBoard: { x: number; columns: number; until: number } | null = null
@@ -1177,6 +1180,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         : mending ? { text: (need.kind === 'path' ? MEND_PATH : MEND_BOWL)(mending.name), pic: needPic }
         : { text: f.line, pic: needPic }
       if (intro && said.text === LACK_FIRST[intro.lack](intro.name)) intro.shown = true
+      if (said.text === ICE_AGE_LETTER) iceAgeSaid = true
       if (said.text + said.pic !== lineShown) {
         lineShown = said.text + said.pic
         advisor.instruct({ key: said.text, text: said.text, pic: said.pic })
