@@ -47,11 +47,19 @@ edges and stays still (`hurt.test.ts`).
 - `2-sprawling-lamp-lit-hurt-then-mended.jpg`: hurt under a lamp, then mended. The rim goes at once when the rules'
   `hurt` is gone. That happens in a lit station at once, or after their quiet stretch.
 
+Astra's art/stun is on main since ce92f213. While hurt, the hands and the rifle wear the kit's blood (`HURT_HELD.variant`,
+its `hurtVariant`). For 0.38 s after the hit the held pieces flinch (the kit's `flinchHeld` on the group under the eye,
+on the frame clock). A page opened on a hurt that is already old does not flinch.
+
+- `2-flinch-well-then-0.02-0.08-0.12-0.17-0.23-0.30-0.40-3s.jpg`: exposed by the door, well, then the hit stepped at
+  60 frames a second on the game's clock. The held pieces lift and turn by 0.08 to 0.12 s and are back by 0.40 s.
+- `2-hurt-hands-at-a-pull-well-left-hurt-right.jpg`: the fist on a lever at 1.2 s, and the hands after the pull, well
+  on the left and hurt on the right. The kit's red on the glove is loud in the night's light. It reads as blood, and
+  it is brighter than the rim's lip. On the long walk, with the hands lowered, almost none of it is in the frame.
+
 Staged: the rules' `BreachState.hurt` is lane/gameplay 424d5efe's and is not on main. `hurtOf`
 (firstPersonView.ts) reads it by that shape. `tools/look/hurt-states.ts` writes it into a saved state, and the rules
-on main carry it through their ticks untouched. Not here yet: Astra's hurt hands (`fp.hands` and `fp.rifle` variant 2)
-and the 0.38 s flinch. They are in art/stun, which reaches this branch when candidate 8678c90a is on main. The breath
-is the sound lane's.
+on main carry it through their ticks untouched. The breath is the sound lane's.
 
 ## Step 6: what stranger M said that is still open
 
