@@ -3,6 +3,7 @@ import { InstancedMesh, Matrix4, Mesh, Vector3 } from 'three'
 import { getAsset } from '../../registry.ts'
 import { assetSpec } from '../../../contract/asset-names.ts'
 import { bounds } from './measure.ts'
+import { tile } from './ink.ts'
 import { fightFrames, riseAdvance } from './second-fight.ts'
 import { animalGaze, watcherGaze } from './gaze.ts'
 
@@ -107,6 +108,27 @@ for (const name of ['animal.velociraptor', 'animal.dilophosaurus'] as const) {
       const low = chest.position.y
       a.setPose('struck', 12 / 30)
       expect(chest.position.y - low).toBeGreaterThan(.1)
+    }
+    a.dispose()
+  })
+
+  it(name + ' stains only the hit flank and removes the stain on restore', () => {
+    const a = make()
+    const chest = a.root.getObjectByName('skull')!.parent as Mesh
+    const colour = chest.geometry.getAttribute('paint')
+    const p = chest.geometry.getAttribute('position')
+    for (const side of [-1, 1, 0]) {
+      a.root.userData.woundSide = side
+      for (const clip of ['struck', 'limpRun', 'watch']) {
+        a.setPose(clip, .21)
+        let count = 0
+        for (let i = 0; i < colour.count; i++) {
+          if (colour.getW(i) !== tile.flushed) continue
+          expect(p.getX(i) * side).toBeGreaterThan(0)
+          count++
+        }
+        expect(count > 0).toBe(!!side)
+      }
     }
     a.dispose()
   })

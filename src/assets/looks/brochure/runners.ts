@@ -337,6 +337,27 @@ function shoulders(m: Cut, d: Runner) {
   const geo = trunk.geometry,
     pos = geo.getAttribute('position'),
     norm = geo.getAttribute('normal')
+  // A short broken stripe over the struck shoulder. Pick existing hide
+  // facets by their centres, clear of the throat flush and wrist fans.
+  const torn: number[] = []
+  const paint = geo.getAttribute('paint')
+  if (m.night) for (let i = 0; i < first; i += 3) {
+    if (paint.getW(i) !== tile.hide) continue
+    const x = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3
+    const y = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3
+    const z = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3
+    if (Math.abs(x) > .17 && y > -.11 && y < .19 && z > .19 && z < (d.sickle ? .54 : .44)) torn.push(i)
+  }
+  let marked = 0
+  function wound(side: number) {
+    if (marked === side) return
+    marked = side
+    for (const i of torn) {
+      const kind = pos.getX(i) * side > 0 ? tile.flushed : tile.hide
+      for (let j = i; j < i + 3; j++) paint.setW(j, kind)
+    }
+    paint.needsUpdate = true
+  }
   const bindP = pos.clone(),
     bindN = norm.clone()
   const p = new T.Vector3(),
@@ -351,7 +372,6 @@ function shoulders(m: Cut, d: Runner) {
     const bare = brace || settle > .5 || open > .5
     if (wrists.length && bare !== showing) {
       showing = bare
-      const paint = geo.getAttribute('paint')
       for (const [start, end] of wrists)
         for (let i = start; i < end; i++) paint.setW(i, bare ? tile.tooth : tile.hide)
       paint.needsUpdate = true
@@ -375,7 +395,7 @@ function shoulders(m: Cut, d: Runner) {
     pos.needsUpdate = norm.needsUpdate = true
     geo.boundingBox = geo.boundingSphere = null
   }
-  return { trunk, flap }
+  return { trunk, flap, wound }
 }
 
 export function runner(press: Press, d: Runner) {
@@ -392,7 +412,7 @@ export function runner(press: Press, d: Runner) {
   if (press.night) m.surface = skull.surface = chin.surface = tailCut.surface = tile.hide
   d.body(m)
   m.endShadow()
-  const { trunk, flap } = shoulders(m, d)
+  const { trunk, flap, wound: mark } = shoulders(m, d)
   d.tail(tailCut)
   face(skull, chin, d)
   const tail = tailCut.finish(),
@@ -631,6 +651,7 @@ export function runner(press: Press, d: Runner) {
       const side = root.userData.packSide === -1 ? -1 : 1
       const wound = root.userData.woundSide
       const hurt = wound === 1 || wound === -1 ? wound : 0
+      mark?.(hurt)
       if (clip === 'watch') return watchPack((t / lengths.watch!) % 1, hurt)
       if (clip === 'pace') return perform(pace(d, t, lengths.pace!, side, hurt))
       if (clip === 'limp' || clip === 'limpRun')
