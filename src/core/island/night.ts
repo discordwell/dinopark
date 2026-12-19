@@ -25,6 +25,9 @@ import { freeGrounds, groundSize, layGround } from '../frontback/grounds.ts'
 import { parkStateOf } from '../frontback/night.ts'
 import { H, KIND, N, TURNS, W, cellOf, doorOf, endsOf, newFbPark, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { penId } from '../ids.ts'
+import { SPECIES } from '../data/species.ts'
+import { newRisk } from '../park/newPark.ts'
+import { ratePark } from '../ratings/rate.ts'
 import { cutReading, nightPairs, type Exhibit, type PenNight } from './cut.ts'
 import type { Island, OurZone, ZoneIndex } from './state.ts'
 import { isOurs, zoneIndexOf } from './zones.ts'
@@ -196,6 +199,9 @@ export function islandNight(island: Island): IslandNight {
     if (!next) return false
     const named = pen.fromZoo ? act(next, { type: 'rename', id, name: pen.name }) : null
     park = named?.ok ? named.park : next
+    // Core eighteen (actors' 19:40Z): the coat the player gave it rides into the night (LevelAnimal.coat).
+    const painted = pen.coat ? act(park, { type: 'paint', id, coat: pen.coat }) : null
+    if (painted?.ok) park = painted.park
     penOf.set(`${exhibit.zone}:${exhibit.pen}`, id)
     pens.push({ id, exhibit, state })
     placed.push({ zone: exhibit.zone, species: pen.species, heads: pen.heads, from: 'pen', id, pen: exhibit.pen! })
@@ -254,8 +260,26 @@ export function islandNight(island: Island): IslandNight {
   const leader = reading.leaders[0] ?? null
   const leaderPen = leader && leader.pen !== null ? (penOf.get(`${leader.zone}:${leader.pen}`) ?? null) : null
   // Edited by gameplay, round twenty (07 step 4): the night takes each pen's rule-17 state as cut.ts reads it.
-  const state: ParkState = { ...parkStateOf(park), leader: leaderPen === null ? null : penId(leaderPen), penNights: pens.map((p) => ({ pen: penId(p.id), state: p.state })), overrunPairs: nightPairs(island).first.plane, patrollers: reading.leaders.slice(1).flatMap((l) => { const id = l.pen === null ? undefined : penOf.get(`${l.zone}:${l.pen}`); return id === undefined ? [] : [penId(id)] }) }
+  const base: ParkState = { ...parkStateOf(park), leader: leaderPen === null ? null : penId(leaderPen), penNights: pens.map((p) => ({ pen: penId(p.id), state: p.state })), overrunPairs: nightPairs(island).first.plane }
+  // The night's headline (the ratings' most menacing pen seen) is the headline's body, not a patroller.
+  const headline = ratePark(base, newRisk()).headline?.pen ?? null
+  const state: ParkState = { ...base, patrollers: patrollersOf(reading.leaders.slice(1), penOf, pens).filter((id) => id !== headline) }
   return { block: w, zones, park, state, placed, left, leader, leaderPen, pens }
+}
+
+/**
+ * Core eighteen (actors' 19:40Z, item 3): the leaders after the first who walk a beat at night. The night gives a beat
+ * only to a large or gentle animal out of its pen (src/level/generate.ts, LEADER_PATROL); a hunter that leads is one of
+ * the raptors or the headline, a pen held at night stays home, and the night's headline walks as the headline, so none
+ * of them is named.
+ */
+function patrollersOf(leaders: readonly Exhibit[], penOf: ReadonlyMap<string, number>, pens: readonly { readonly id: number; readonly state: PenNight }[]): ReturnType<typeof penId>[] {
+  return leaders.flatMap((l) => {
+    const id = l.pen === null ? undefined : penOf.get(`${l.zone}:${l.pen}`)
+    if (id === undefined || pens.find((p) => p.id === id)?.state !== 'out') return []
+    const role = SPECIES[l.species].breach.role.kind
+    return role === 'large' || role === 'gentle' ? [penId(id)] : []
+  })
 }
 
 /** What `generateBreachLevel` takes, before the cut supplies what the night cannot do without (src/core/testing/cut.ts). */

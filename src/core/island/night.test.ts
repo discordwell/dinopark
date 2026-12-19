@@ -14,6 +14,7 @@ import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
 import { REFERENCE_ISLAND_NAMES, REFERENCE_ISLAND_PLAYERS, TWENTY_ISLANDS, islandGameAtTheCut } from '../testing/islands.ts'
 import { playNight } from '../testing/night.ts'
+import { penCentre } from '../breach/animals/spawn.ts'
 import { cutReading } from './cut.ts'
 import { ZONE_CELLS, islandNight, type IslandNight } from './night.ts'
 import { ratingOf } from './rating.ts'
@@ -204,4 +205,54 @@ describe("what the night cannot take yet (asks/gameplay.md, 2026-12-19T10:38Z fr
   gap(`(7) island ${NO_PACK_NEAR}: with no pack of hunters in the block the band adds 05's raptors, none the island's`, () => {
     expect(unowned(at(NO_PACK_NEAR).cut)).toEqual([])
   }, 60_000)
+})
+
+// Core eighteen (actors' 19:40Z, the owner: "if you spent forever painting a dinosaur, then that painted dinosaur
+// should show up a lot."): the island's leaders as the night takes them, on the twenty islands.
+describe("the island's leaders at night", () => {
+  it('carries a painted pen\'s coat into the night (LevelAnimal.coat)', () => {
+    let painted = 0
+    for (const seed of SEEDS) {
+      const { island, night, cut } = at(seed)
+      for (const p of night.pens) {
+        const coat = (island.zones[p.exhibit.zone] as OurZone).pens[p.exhibit.pen!]!.coat
+        if (!coat) continue
+        painted++
+        expect(cut.act.level.animals.find((a) => a.pen === p.id)?.coat, `island ${seed}, pen ${p.id}`).toBe(coat)
+      }
+    }
+    expect(painted).toBeGreaterThan(0)
+  }, 120_000)
+
+  it('names as the big one the leader out of its pen when it is a large or gentle one, with the headline\'s body at its pen', () => {
+    let big = 0
+    for (const seed of SEEDS) {
+      const { night, cut } = at(seed)
+      const lead = cut.act.level.animals.find((a) => a.pen === night.leaderPen)
+      const role = lead && SPECIES[lead.species].breach.role.kind
+      // A raptor that leads is one of the raptors; a herd's or pack's eldest has no pen at night: the band's big one stands.
+      if (!lead || lead.state !== 'loose' || (role !== 'large' && role !== 'gentle')) continue
+      const b = cut.act.level.bigOne!
+      big++
+      expect(b.pen, `island ${seed}`).toBe(night.leaderPen)
+      expect(cut.act.level.animals.find((a) => a.pen === b.pen)?.state, `island ${seed}`).toBe('loose')
+      expect(cut.act.breach.headline.at, `island ${seed}`).toEqual(penCentre(cut.act.level, b.pen))
+    }
+    expect(big).toBeGreaterThan(0)
+  }, 120_000)
+
+  it('names as patrollers only leaders the night gives a living actor and a beat', () => {
+    let named = 0
+    for (const seed of SEEDS) {
+      const { night, cut } = at(seed)
+      for (const id of night.state.patrollers ?? []) {
+        named++
+        const a = cut.act.level.animals.find((x) => x.pen === id)
+        expect(a?.state, `island ${seed}, pen ${id}`).toBe('loose')
+        expect(a?.patrol?.length ?? 0, `island ${seed}, pen ${id}`).toBeGreaterThan(0)
+        expect(cut.act.breach.actors.some((x) => x.pen === id), `island ${seed}, pen ${id}`).toBe(true)
+      }
+    }
+    expect(named).toBeGreaterThan(0)
+  }, 120_000)
 })
