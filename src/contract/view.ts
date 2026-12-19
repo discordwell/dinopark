@@ -81,6 +81,9 @@ export type SoundName =
   | 'step.walk' | 'step.sprint' | 'step.crouch'
   | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.near' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
   | 'member.shout' | 'member.step' | 'member.die' | 'member.hit' | 'player.die' | 'player.wake' | 'contain.failed' | 'sting.strike' | 'sting.ending'
+  // Sound seven (05 rule 3, the owner's of 2026-12-19): the hit of your own and its mending; a man's scene (his rifle, his
+  // boots, the animal turning on him); a large animal stunned (its fall and its rise; its breathing is the scene's).
+  | 'player.hurt' | 'player.mend.station' | 'player.mend.quiet' | 'member.rifle' | 'member.boot' | 'animal.turn' | 'animal.fall' | 'animal.rise'
 
 export interface SoundCue {
   readonly sound: SoundName

@@ -5,11 +5,13 @@
  */
 import type { SoundCue } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
-import { BIG_CALL, FB_SOUND, MIX, PACK_VOICE, PLACE, SPACES, VOICES } from '../../core/data/sound.ts'
+import { BIG_CALL, FB_SOUND, HURT, MIX, PACK_VOICE, PLACE, SPACES, VOICES } from '../../core/data/sound.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
 import { createFeeding, type Feeding, type HeldStart } from './feeding.ts'
 import { createHold, type Hold } from './hold.ts'
+import { createHurt, type Hurting } from './hurt.ts'
+import { createStun, type Stun } from './stun.ts'
 import { animalAt, onScreen, type HeardAnimal, type SoundScene } from './scene.ts'
 import { gain, seeded, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
@@ -82,6 +84,10 @@ const into = (s: Strike, level: number): Strike => {
 
 /** Your death and what you wake to, heard over the world your death has ducked. */
 const OVER_THE_DUCK: ReadonlySet<SoundCue['sound']> = new Set(['player.die', 'player.wake', 'contain.failed'])
+
+/** Sound seven: the animals' sounds your hurt breath steps aside for, within a pack's reach (HUNTER_SIGHT.litMetres is 05's). */
+const BREATH_ASIDE: ReadonlySet<SoundCue['sound']> = new Set(['animal.hiss', 'animal.call', 'pack.chitter', 'animal.charge', 'animal.near', 'animal.roar', 'big.call', 'animal.step', 'animal.turn'])
+const HURT_DUCK_METRES = HURT.duckMetres
 
 /** Round three: the cues of the waking, heard at the red beat after a death (WAKE). */
 const AT_THE_BEAT: ReadonlySet<SoundCue['sound']> = new Set(['player.wake', 'rifle.reload', 'contain.failed'])
@@ -250,6 +256,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   let room: Bed | null = null
   let feeding: Feeding | null = null
   let holding: Hold | null = null
+  /** Sound seven (05 rule 3): your breath while you are hurt; a large animal stunned, where it lies. */
+  let hurting: Hurting | null = null
+  let stun: Stun | null = null
   /** When each sound last started, by name and, for a placed one, the metre it came from. */
   const lastStarted = new Map<string, number>()
   let hissing: Sounding[] = []
@@ -301,9 +310,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     }
   }
   const stopHeld = (now: number): HeldStart[] => {
-    const stopped = [...(feeding?.stop(now) ?? []), ...(holding?.stop(now) ?? [])]
+    const stopped = [...(feeding?.stop(now) ?? []), ...(holding?.stop(now) ?? []), ...(hurting?.stop(now) ?? []), ...(stun?.stop(now) ?? [])]
     feeding = null
     holding = null
+    hurting = null
+    stun = null
     return stopped
   }
 
@@ -386,6 +397,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
               const { node, heard } = place(cue, cues)
               tellOf(animalStrike({ ctx, out: node, t: now, rng }, a), a.kind)
               duckHorn(now)
+              hurting?.duck(now)
               started.push({ key: 'animal.tell', gain: heard.gain, pan: heard.pan })
             }
             crouched = now2
@@ -405,6 +417,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
               const t = now + VOICES.jobHorn.afterSeconds + VOICES.jobHorn.answerSeconds
               const { node, heard } = place({ sound: 'animal.hiss', at: { x: a.at.x, y: 0, z: a.at.z }, volume: PACK_VOICE.answer.volume }, pack)
               alarmOf(animalStrike({ ctx, out: node, t, rng }, a), a.kind)
+              if (heard.metres <= HURT_DUCK_METRES) hurting?.duck(t)
               roused.set(voice, t)
               started.push({ key: 'pack.answer', gain: heard.gain, pan: heard.pan })
             }
@@ -414,6 +427,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           started.push(...holding.update(scene.hold, scene.jobs ?? 0, listener, now, until))
           feeding ??= createFeeding(ctx, cues, reverb, rng)
           started.push(...feeding.update(!scene.solo || scene.solo === 'feeding' ? (scene.feeding ?? []) : [], listener, now, until))
+          // Sound seven (05 rule 3): your breath while hurt, and a stunned animal where it lies.
+          hurting ??= createHurt(ctx, cues, rng)
+          started.push(...hurting.update(scene.hurt, now, until))
+          stun ??= createStun(ctx, cues, reverb, rng)
+          started.push(...stun.update(scene.animals.filter((a) => a.stunned !== undefined), listener, now, until))
           break
         case 'quiet':
           if (scene.space) space(scene.space, now)
@@ -449,14 +467,16 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       // R89: at night an animal eating is heard from the scene for as long as it eats (feeding.ts),
       // so the view's sample of it is that already.
       if (cue.sound === 'animal.feed' && scene.kind === 'night') return null
+      // Sound seven: by when it is heard, so a scene's cues started in one frame for later (a man's two shots) are not repeats.
       const key = repeatKey(cue)
-      if (now - (lastStarted.get(key) ?? -Infinity) < MIX.repeatSeconds) return null
+      const heardAt = now + (cue.after ?? 0)
+      if (Math.abs(heardAt - (lastStarted.get(key) ?? -Infinity)) < MIX.repeatSeconds) return null
       if (cue.sound === 'animal.hiss') {
         const metres = hearCue(cue, heardBy ?? listener).metres
         if (!admitHiss(hissing, metres, now)) return null
         hissing = [...hissing.filter((h) => h.until > now), { metres, until: now + VOICES.hiss.seconds + MIX.hissVoices.restSeconds }]
       }
-      lastStarted.set(key, now)
+      lastStarted.set(key, heardAt)
       if (cue.sound === 'player.die') diedAt = now
       // The view holds your last sight, then the red beat: the waking, the rifle you wake with and a failed contain are heard at the beat.
       // Round six: a cue that says so is heard a moment after its frame (a horn's blast, a called pack's answer).
@@ -486,6 +506,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       const s: Strike = { ...animalStrike({ ctx, out: aside ?? node, t: at, rng }, who), ...(count !== undefined ? { count } : {}), ...(cue.sound === 'big.call' ? { near: cue.at ? nearOf(heard.metres) : 1 } : {}) }
       const own = cue.at === null && (cue.sound === 'step.walk' || cue.sound === 'step.sprint' || cue.sound === 'step.crouch')
       if (cue.sound === 'animal.hiss' || cue.sound === 'animal.call' || cue.sound === 'pack.chitter' || cue.sound === 'big.call') duckHorn(at)
+      // Sound seven: your hurt breath steps aside for any animal that sounds near you (HURT.duck).
+      if (BREATH_ASIDE.has(cue.sound) && heard.metres <= HURT_DUCK_METRES) hurting?.duck(at)
       if (cue.sound === 'big.call') duck('siren', VOICES.siren.duck, at)
       if (cue.sound === 'animal.hiss' && who?.stirred === 'lured') {
         // Round four: a pack a flare draws goes to the light, not at you: no warning, its call as it goes.

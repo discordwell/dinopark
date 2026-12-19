@@ -3,7 +3,7 @@ import type { GameEvent } from '../../contract/game.ts'
 import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { WARNING } from '../data/look.ts'
-import { DAY_VOICES, VOICES } from '../data/sound.ts'
+import { DAY_VOICES, HURT, SAVE_SOUND, VOICES } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -79,12 +79,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('rifle.shot', ground(event.from))]
     case 'dryFire':
       return [cue('rifle.dry')]
-    // An animal down, heard where it fell, so it dies in its own voice (sound lane).
-    case 'actorDown': {
-      const at = where(hearing?.actorAt(event.actor))
-      if (event.by !== 'member') return [cue('animal.die', at)]
-      return [cue('rifle.shot', at, VOICES.memberShot.volume), { ...cue('animal.die', at), after: VOICES.memberShot.dieAfterSeconds }]
-    }
+    // An animal down, heard where it fell, so it dies in its own voice (sound lane). Sound seven: one a man took down
+    // died with him in his scene (`guardSaves`, its `down` beat), as the scene ends; its body dropping off him is silent.
+    case 'actorDown':
+      return event.by === 'member' ? [] : [cue('animal.die', where(hearing?.actorAt(event.actor)))]
     // R81: the chitter is a pack that has turned on you, heard where it is.
     // Round four: the pack turning and the leap no quieter than an animal dying (docs/proof/sound/night.md).
     case 'packAlerted':
@@ -98,9 +96,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('animal.roar', ground(event.at), event.attack === 'charge' ? 0.8 : 0.5)]
     // Round three (sound lane): your death is one sound, the same every time; a member of the detail taking the
     // blow for you (R108, R116) is theirs: their body hit, their cry cut short, their radio dead, so you hear someone paid.
+    // Sound seven (05 rule 3): a man taking the hit is his scene's, heard on its clock (`guardSaves`).
     case 'hit':
-      if (event.hit.takenBy === 'player') return [cue('player.die')]
-      return event.hit.died ? [cue('member.hit'), cue('member.die')] : [cue('member.hit')]
+      return event.hit.takenBy === 'player' ? [cue('player.die')] : []
     case 'memberJoined':
       return [cue('radio.chatter', atCell(event.station), 0.6)]
     case 'memberWaits':
@@ -193,17 +191,20 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // one's call as `bigOneCalls`, the event sound asked for at 20:00Z; `headlineCall` is no longer sent.
     case 'bigOneCalls':
       return [cue('big.call', ground(event.from))]
-    // Edited by the gameplay lane, 2026-12-19 (R139, told sound in asks/sound.md): the striker's tell, sent; sound's
-    // own voice for it (its 01:10Z proposal) replaces this silence.
+    // R139 (sound seven): a striker you have not had in your frame tells you it is close, from where it is: a snort,
+    // a foot scraped, the first of a growl (VOICES.near).
     case 'tell':
-      return []
-    // Edited by the gameplay lane, 2026-12-19 (05 rule 3, Addendum 15; told sound in asks/sound.md): the hit of your own,
-    // its mending and a man's scene, sent silent here; sound's own voices for them replace this silence (the scene's
-    // shot and fall ride its 'hit' event as before).
+      return [cue('animal.near', ground(event.at))]
+    // Sound seven, 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."): the blow at you, and the
+    // animal that struck calling from where it struck; your breath after it is the scene's (`hurt`) until you mend.
     case 'hurt':
+      return [cue('player.hurt'), cue('animal.call', ground(event.at), HURT.callVolume)]
+    // Mended: in a lit station at once, or after the quiet stretch (HURT.station, HURT.quiet).
     case 'mended':
+      return [cue(event.why === 'station' ? 'player.mend.station' : 'player.mend.quiet')]
+    // A man's scene: soundsFor hears it with the hit it comes with (`saveCues`).
     case 'guardSaves':
-      return []
+      return saveCues(event, event.at)
     // Round three: the strike is its roar from where it comes; the sting that came with it came with nothing to
     // see (proof, the fifth night) and is gone (sound lane).
     case 'strikeStart':
@@ -228,7 +229,59 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
 export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing | null = null): SoundCue[] {
   // R80: as you die you hear yourself die, not the leaper the reload spends (its actorDown).
   const youDied = events.some((e) => e.kind === 'hit' && e.hit.takenBy === 'player')
-  return events.flatMap((e) => (youDied && e.kind === 'actorDown' ? [] : cuesOf(e, hearing)))
+  return events.flatMap((e) => {
+    if (youDied && e.kind === 'actorDown') return []
+    // Sound seven: a man's scene hears its animal where it struck from (its hit's `at`), not where the two go down.
+    if (e.kind === 'guardSaves') {
+      const hit = events.find((h): h is Extract<GameEvent, { kind: 'hit' }> => h.kind === 'hit' && h.hit.takenBy === e.member)
+      return saveCues(e, hit?.at ?? e.at)
+    }
+    return cuesOf(e, hearing)
+  })
+}
+
+type GuardSaves = Extract<GameEvent, { kind: 'guardSaves' }>
+
+/** Which of Astra's scenes a man plays (actors' save.ts saveArtOf, until the rules choose by the ground), and its beats. */
+export function saveBeatsOf(e: Pick<GuardSaves, 'member' | 'stunSeconds'>): (typeof SAVE_SOUND.pack)[keyof typeof SAVE_SOUND.pack] | typeof SAVE_SOUND.large {
+  if (e.stunSeconds !== undefined) return SAVE_SOUND.large
+  return SAVE_SOUND.pack[SAVE_SOUND.order[Number(e.member) % SAVE_SOUND.order.length]!]
+}
+
+/**
+ * Sound seven, 05 rule 3 (the owner, 2026-12-19: "there's a sudden gunshot and the guard runs in. The dinosaur turns and
+ * jumps on him instead. Both die"): a man's scene by ear, on Astra's clock (SAVE_SOUND), every cue at its beat after the
+ * hit. His rifle from where he fires (`shotFrom`, out of the frame: the ear places him, R143), his boots along his run to
+ * where the two go down, his second shot from where he is by then, the animal (`striker`, where it struck from) turning
+ * on him, the contact, and both down: a pack hunter dies with him, a large animal falls stunned. Then your breath, well.
+ * Nothing of your own death in it (no bite, no ring, nothing ducked).
+ */
+export function saveCues(e: GuardSaves, striker: Vec2): SoundCue[] {
+  const S = SAVE_SOUND
+  const b = saveBeatsOf(e)
+  const shot = S.windUp
+  // Where he is `t` seconds after his shot: along his run from where he fired to where the two go down, there at contact.
+  const along = (t: number): Vec3 => {
+    const k = Math.max(0, Math.min(1, t / b.meet))
+    return ground({ x: e.shotFrom.x + (e.at.x - e.shotFrom.x) * k, z: e.shotFrom.z + (e.at.z - e.shotFrom.z) * k })
+  }
+  const at = (sound: SoundName, place: Vec3 | null, seconds: number, volume = 1): SoundCue => ({ ...cue(sound, place, volume), after: seconds })
+  const boots = Array.from({ length: S.steps }, (_, i) => {
+    const t = b.enters + ((b.leap - b.enters) * i) / Math.max(1, S.steps - 1)
+    return at('member.boot', along(t), shot + t)
+  })
+  const large = 'lands' in b
+  return [
+    at('member.rifle', ground(e.shotFrom), shot, S.rifle.volume),
+    ...boots,
+    ...(b.again === null ? [] : [at('member.rifle', along(b.again), shot + b.again, S.rifle.volume)]),
+    at('animal.turn', ground(striker), shot + S.turnAt, S.turn.volume),
+    at('member.hit', ground(e.at), shot + b.meet),
+    ...(large
+      ? [at('member.die', ground(e.at), shot + b.lands), at('animal.fall', ground(striker), shot + b.down)]
+      : [at('member.die', ground(e.at), shot + b.down), at('animal.die', ground(striker), shot + b.down)]),
+    at('player.mend.quiet', null, shot + b.down + S.wellAfter),
+  ]
 }
 
 // ---------------------------------------------------------------- the builder of 04 (round five, sound lane)
