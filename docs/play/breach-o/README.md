@@ -159,3 +159,55 @@ Taken from my notes, one for every hit that landed.
 ## Frames
 
 016 STAFF door hold. 022 the big predator eats a raptor. 087 one step from the relay, no prompt. 090 the relay lever filling. 116 my first sure kill (cream silhouette). 117 a guard in my line of fire. 161 jaws over my sights. 164 last guard under a raptor, my sights on water. 181 the pointer swung behind after a run. 196 the exposed map and its icons. 219 the M cap. 238 the ending card after N.
+
+## Against stranger M and against 05 (written after the verdict)
+
+Read after step 3 was committed (d24af2d9): `docs/play/breach-m/README.md`, and sections 1 to 4, 7 and 11 of `docs/design/05-night-core.md`, with the owner's dated paragraphs in rules 3 and 12. Forbidden reads before then: 0. M played build bc2b5a15 at 20 to 24 fps. I played ced8833c at 10 to 11 fps.
+
+### M's findings on my nights
+
+| M | finding, short | on my nights |
+|---|---|---|
+| 1 | The arrow does not settle | met, and my largest cost in both parks (frame 181; 210/211; 230/231) |
+| 2 | The relay chevron shows only within about 10 m | met in kind: the V hung over the relay at about 10 m (359 s), and the E prompt showed only at arm's length (087 against 089) |
+| 3 | Nothing says what the H panel is until a square lights | met: I learned it at 385 s, when square 1 filled. The two grey squares never changed |
+| 4 | Members die in silence | met: I saw 4 of 11 guard deaths, and the X landed before the scene (164) |
+| 5 | The frilled animal takes rounds with no reaction | not met (I never met one). Met in kind for a small cyan-eyed hisser that took a round and kept hissing (472 s) |
+| 6 | Shots near a member give no feedback | met: hit 11 (frame 117), my sights on a guard's head as I fired |
+| 7 | Blocked movement is silent | met: I barely moved over 7 s on open grass (186/187), and ran into barriers twice (235, 271 s) |
+| 8 | The exposed opening is far harder than the compact one | opposite in my 3.2 minutes: the exposed park cost one guard and no death. By the same minute the compact park had cost four guards |
+| 9 | The restart after NOBODY LEFT is unexplained | met: I learned the relay was kept, but not why those three guards came back |
+| 10 | The map's number and the H inset | met for the inset, which covers my own area (196). The number I did learn, at about 787 s, from the pen towers: it is the pen I am in |
+| 11 | E must be held in the tunnel; CAUGHT comes late | met: three sendings-back, and "CAUGHT" never on any shot of mine |
+| 12 | Ferns read as animals | not met |
+| 13 | Aiming is fair | opposite: raptors left my sights between the tell and the shot (163, 175, 200). At 10 fps my turn landed late |
+| 14 | Sound tells you before sight does | met: every hold that stopped on `animal.tell` stopped before I saw the animal |
+
+M's five changes on my nights:
+1. Say at the map what the squares are: I needed it too. I learned at 6.4 minutes.
+2. Stop the arrow swinging near the target: my change 1.
+3. Show the killer at a member's death: my change 3.
+4. Give the exposed park a breath: not needed in my play, where the first animal let me take map and rifle.
+5. Show hits on a member: met (117).
+
+### 05's rules in this build, from the screen alone
+
+| rule | understood from the screen? | minute |
+|---|---|---|
+| 1. The rifle at the door, part loaded; the door's pair feeding; the first job calls nothing | Half. The rifle with 6 of 12 came with the map: yes. A feeding animal at the door: yes in the exposed park (one raptor), and in the compact park the big predator ate a raptor. That passing it was a choice: no. That the first job calls nothing: no. | compact 1.8, exposed 0.2 |
+| 2. One hit, one raptor; a window; a first shot that never misses | Half. One hit, one raptor: yes, at my first sure kill (hit 10). The window, and the first shot that never misses: no. I missed first shots (exposed 22 s). | 8.1 |
+| 3. A man for a raptor, in view; the restart whole at the door | Half. A guard dies taking the raptor: I heard it at 3 minutes (hits 4 and 6) and saw it at 7.3 (hit 8) and 9.4 (hit 13). The restart at the map spot with the cut's three guards and the relay kept: yes, at the first death. | 3 to 9.4; restart 7.6 |
+| 3, the owner's paragraph of 2026-12-19 (the view never turns or cuts to a man; one scene in front, a gunshot from outside, the man runs in, both die; a player can say one of theirs died saving them) | Partly in this build. The view never cut to a guard in the night, though it turned by itself twice in the opening corridor. The gunshot from outside the frame: yes (hit 6). The man running in and dying in front of me: once (hit 13), after his X. Could I say one of mine died saving me? Yes, from hit 8. The hurt state: no. I read the red edge glow as "hurt" at hit 5 and later as "the side the threat is on". | 7.3 |
+| 4. The truce: sight, shadowing, hiss, back off and it settles | No. An animal shadowed me 7 s on my left (A #12, about 556 s). I read it as hunting and ran. | not understood |
+| 5. Noise: a shot wakes the nearest pack | No | not understood |
+| 6. Jobs: hold E; a red lamp per pack; the horn; the lead to the nearest job or a rack | Half. Hold E at a lever: yes. Red lamps: I saw red lamps on pen towers and read them as the pens' own. The horn: only as `job.horn` in op=heard. The lead as a pointer to the next job: only at about 787 s. | hold 6.4; lead 13.1 |
+| 7. K of M sockets | No. The red and grey squares (4 and 2 compact, 3 and 2 exposed) never said which I needed. The H building's door copies the panel (about 605 s), so I knew the panel opens it. | door 10.1; K of M not understood |
+| 12, the owner's paragraph of 2026-12-19 (the hostile pool from the park's own animals) | Not readable from the screen | — |
+
+Rules 8 to 11 (the big one, large animals holding ground, stations, the siren) are step 7 and later in section 11's order. From the screen I met only rule 10's racks. A rack gave +3 and a flare by walking past, and gave once ("rack.empty" the second time, heard only).
+
+### Three of my findings that 05 does not touch
+
+1. **E's reach is silent.** The relay takes E only at arm's length. One step away, a press does nothing, with no prompt and no sound. That happened 7 times in the compact park and 4 in the exposed one (087 against 089).
+2. **Guards stand in my view.** A guard stands inside my rifle's frame and line of fire (038, 117). One stood frozen with his back to me for seconds (098). Rule 3 says where the man comes from, but not where he stands when he is not saving me.
+3. **The words outlast or outrun the night.** "NOBODY LEFT. THE NIGHT BEGINS AGAIN" stays 30 s and more, over every fight after a wake (167). The ending card names four men and a control room that the night never showed (238).
