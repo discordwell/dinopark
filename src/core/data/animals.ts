@@ -331,8 +331,28 @@ export const WOUND = {
   hitSeconds: 1,
   /** Easy prey while you are hurt, until you mend (true), or only in the `hitSeconds` after a hit (false: 07 rule 18's "when the player is hit"). */
   risesWhileHurt: false,
-  witnessesTurn: true,
+  /**
+   * Which pairs awake to you within `witnessMetres` turn with the pair a round meets: 'all' of them (07 rule 18, R162), or
+   * R169 (2), 2026-12-19, only one you could see turn ('seen': inside the frame's half of `NIGHT_PRINT.fovDegrees`, within
+   * the night's sight `NIGHT_PRINT.far` and nothing between, at the shot), or 'none'. R169: "A pair that turned 48 m away in
+   * the dark was not seen turning, and the player cannot know why six pairs walk with them." Undo: 'all'.
+   */
+  witnessesTurn: 'seen' as 'all' | 'seen' | 'none',
   witnessMetres: 48,
+  /**
+   * R169 (2), 2026-12-19: no more than this many pairs walk with you at once (turned and not given you up; a mate crying for
+   * a kill counts and is never sent). One more, and the farthest of those keeping their distance goes home as a pair that
+   * gives you up goes (it stands facing you `TRUCE.warnBeforeAttackSeconds`, turns, its eyes out, walks to its food), and
+   * there it is a pair of the night again, under the hunt's rules. R169 starts it at 3 and the lane sets it. Undo: Infinity.
+   */
+  followersMost: 3 as number,
+  /**
+   * Actors' ask, 2026-12-19 20:35Z (a pair that gave you up went at its run, 7 m/s, out of the frame in about 2 s, and read
+   * as "they ran" or "they vanished", not "they left"): going (`gone`) it stands while it turns from you, the view's turn
+   * (actors' TURNED_READ.leave.turnSeconds), then walks home at your walk (`PLAYER.walk`; the wounded at `hurtPace` of it).
+   * Undo: 0, and its own pace.
+   */
+  goneTurnSeconds: 0.9,
   /**
    * R162 (1), 2026-12-19: a round that kills a pair hunter (in its leap, or a second round on a wounded one) ends its pair's
    * caution: its mate does not run or follow; it goes where you see it, stands a second in your frame (STRIKE_WARNING's
