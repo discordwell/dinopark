@@ -153,6 +153,15 @@ As yourself, you are slower and your vision is blurrier. [...]
 
 ---
 
+## The guard who saves you, 2026-12-19
+
+After reading four strangers' nights played at a real frame rate (`docs/play/night-local-1/` to `-4/`), where the
+game turned the view to each guard as he died and one stranger took that for their own death:
+
+> Game should not cut to each guard. We're going to need animations here but, like, if a dinosaur is about to claw you to death or eat you there's a sudden gunshot and the guard runs in. The dinosaur turns and jumps on him instead. Both die, we'll need a few different sequences for how this plays out (you shouldn't be losing guard very often, though). Agreed with giving you the rifle early and keeping a low ammo count.
+
+---
+
 ## Build instructions
 
 From 2026-12-16:
