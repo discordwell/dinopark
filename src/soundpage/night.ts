@@ -79,6 +79,9 @@ const cueRows: readonly Row[] = [
   // The animals
   { id: 'animal.call:velociraptor', sound: 'animal.call', cue: ahead('animal.call', 1), kind: 'velociraptor', tells: 'It is coming for you', event: 'attention (hostile)', reach: SIGHT, deserves: 3 },
   { id: 'pack.chitter', sound: 'pack.chitter', cue: ahead('pack.chitter', 1.6), kind: 'velociraptor', tells: 'The whole pack has turned', event: 'packAlerted', reach: SIGHT, deserves: 3 },
+  // Sound eight (stranger N): nearer, faster and higher (CHITTER_CLOSE), so a pack closing is heard closing.
+  { id: 'pack.chitter@4m', sound: 'pack.chitter', cue: ahead('pack.chitter', 1.6, 4), kind: 'velociraptor', tells: 'It is on you', event: 'packAlerted, leap, the opening\'s raptor 4 m off', reach: SIGHT, deserves: 2 },
+  { id: 'pack.chitter@20m', sound: 'pack.chitter', cue: ahead('pack.chitter', 1.6, 20), kind: 'velociraptor', tells: 'They are out there, not near yet', event: 'packAlerted, leap, the opening\'s raptor 20 m off', reach: SIGHT, deserves: 3 },
   { id: 'pack.chitter:leap', sound: 'pack.chitter', cue: ahead('pack.chitter', 1.6), kind: 'velociraptor', tells: 'It is in the air', event: 'leap', reach: 'at you', deserves: 2 },
   ...(['triceratops', 'tyrannosaurus'] as const).flatMap((kind) => NIGHT_PROOF.bigSeconds.map((secs): Row => ({
     id: `big.call:${kind}:${secs}s`, sound: 'big.call', cue: ahead('big.call', 1, secs * BIG_CALL.metresPerSecond), kind, seconds: 5,
