@@ -613,6 +613,23 @@ export const BAND_05 = {
    */
   metresPerFight: 300,
   /**
+   * R172 (2): rounds for each raptor beside the walk past the fights counted (how close the fights come): the test parks'
+   * rounds go from 17 to 19 back to 21 to 23, R172 (3)'s most, and an island whose pairs are no closer than
+   * `metresPerFight` is as it was. [tuned, round twenty-two] Undo: 0.
+   */
+  closeRoundsPerRaptor: 0.5,
+  /**
+   * R172 (3) (the owner's: "the rounds a test park holds do not rise above what they were before this ruling's
+   * measurements began (21 to 23)"; his side's "Do not raise it to make the night kinder"): the most a night's rounds
+   * come to, the rifle's included, whatever the fights. [the owner's] Undo: Infinity.
+   */
+  roundsMost: 23,
+  /**
+   * R172 (1): the shortest walk a place with few hunters is given, metres (its walk is a pair each `metresPerFight` of
+   * the hunters it holds, down to this). [tuned, round twenty-two] Undo: walkM's and island's own.
+   */
+  walkFloorM: 1200,
+  /**
    * R164 (the coordinator's, 2026-12-19, from lane/pack's table): the second fight's racks (behind the test door's
    * &fight=wound), placed as today's by `roundsPerFight`: a first-timer who wounds fires 10.7 rounds a night where today's
    * fight takes 17.6, so 1.2 x 10.7 / 17.6. Added by lane/pack. Undo: 1.2 (one number for both fights). Edited by the

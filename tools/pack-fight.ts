@@ -77,7 +77,8 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
     const b = t.before.breach
     states?.push(t.after)
     if (b.opening === null) lowest = Math.min(lowest, b.rounds)
-    if (b.opening === null && b.armed && b.rounds === 0) emptyTicks++
+    // A tick counts once the night goes on past it, as pack-played.ts counts from row to row (a page never sees the night's last tick end).
+    if (b.opening === null && b.armed && b.rounds === 0 && t.after.act === 'breach') emptyTicks++
     emptySince = b.armed && b.rounds === 0 ? (emptySince ?? (b.tick as number)) : null
     const sec = (b.tick as number) / TICK_HZ
     for (const e of t.events) {

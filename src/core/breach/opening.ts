@@ -238,7 +238,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   if (crossed(OPENING.clawSeconds)) events.push({ kind: 'clawTear', at: openingPoint(level, OPENING_PLAN.hole) })
   if (crossed(GRAB_AT) && taken !== null) events.push({ kind: 'grab', member: taken.member, at: taken.at })
   // R160: the claw's man is the opening's death only if he stood in your frame as it took him (the frame this tick began with).
-  const grabSeen = crossed(GRAB_AT) && taken !== null && b.grabSeen === undefined ? { grabSeen: inTheFrame(b.player, o.taken?.at ?? taken.at) } : {}
+  const grabSeen = crossed(GRAB_AT) && taken !== null && b.grabSeen === undefined ? { grabSeen: inTheFrame(level, b.player, o.taken?.at ?? taken.at) } : {}
 
   // ---- you: you can look from the cut and move from the grab, on the plan's floor
   const s = stride(b.player, input, dt)
@@ -313,8 +313,9 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   // Round sixteen (R139, the owner's: "if the player doesn't see it it doesn't matter"; the coordinator's (c)): it
   // catches you only once it has stood in your frame for STRIKE_WARNING.framedSeconds; till then it holds at your back.
   // The frame is the one on screen as this tick began (where you and it stood), not the one this tick has yet to draw.
+  // Round twenty-two (sound's 17:12Z, stranger W f266: caught facing the tunnel's wall by a raptor beyond it): and seen.
   const shown = o.raptor
-  const framedNow = shown !== null && Math.abs(wrapAngle(Math.atan2(-(shown.at.x - b.player.at.x), -(shown.at.z - b.player.at.z)) - b.player.yaw)) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360
+  const framedNow = shown !== null && inTheFrame(level, b.player, shown.at)
   const raptorFramed = framedNow ? (o.raptorFramed ?? 0) + dt : undefined
   if (raptor !== null && !shutting && !spared && distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON && (raptorFramed ?? 0) >= STRIKE_WARNING.framedSeconds - EPSILON) {
     // R51: caught. The opening starts again at the grab; no member, no reload, nothing on the card.
@@ -327,9 +328,28 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   return { state: { ...b, ...grabSeen, player, opening: { ...kept, beat, beatSeconds, sinceCut, claw, taken, raptor, doorShut, ...(doorAt === undefined ? {} : { doorAt }), ...(movedAt === undefined ? {} : { movedAt }), ...(keyAt === undefined ? {} : { keyAt }), ...(lookedAt === undefined ? {} : { lookedAt }), ...(raptorFramed === undefined ? {} : { raptorFramed }) } }, done: false, events }
 }
 
-/** R160: whether `at` stands within the night's frame (NIGHT_PRINT.fovDegrees across) of where you look. */
-function inTheFrame(player: PlayerState, at: Vec2): boolean {
-  return Math.abs(wrapAngle(yawTo(player.at, at) - player.yaw)) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360
+/**
+ * R160: whether `at` stands within the night's frame (NIGHT_PRINT.fovDegrees across) of where you look. Round
+ * twenty-two (sound's 17:12Z): and is drawn there: nearer than NIGHT_PRINT.far, with no wall of the plan between.
+ */
+function inTheFrame(level: BreachLevel, player: PlayerState, at: Vec2): boolean {
+  return Math.abs(wrapAngle(yawTo(player.at, at) - player.yaw)) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360 &&
+    distance(player.at, at) <= NIGHT_PRINT.far && planSees(planPoint(level, player.at), planPoint(level, at))
+}
+
+/** Whether the plan's air holds the line from `a` to `b`: the dome, the tunnel and beyond the doorway, its walls whole. */
+function planSees(a: PlanPoint, b: PlanPoint): boolean {
+  const steps = Math.ceil(Math.hypot(b.u - a.u, b.v - a.v) / OPENING.sightStepMetres)
+  for (let i = 0; i <= steps; i++) {
+    const k = steps === 0 ? 0 : i / steps
+    if (!planAir({ u: a.u + (b.u - a.u) * k, v: a.v + (b.v - a.v) * k })) return false
+  }
+  return true
+}
+
+/** The plan's air: out beyond the door, the tunnel wall to wall, the dome to its wall (the console is a desk, seen over). */
+function planAir(p: PlanPoint): boolean {
+  return p.v < 0 || (Math.abs(p.u) <= OPENING_PLAN.tunnel.widthMetres / 2 && p.v <= MOUTH_V) || p.u * p.u + (p.v - DOME_CENTRE_V) ** 2 <= OPENING_PLAN.domeRadiusMetres ** 2
 }
 
 /** R51 `map`: whether `at` is within reach of the map. */

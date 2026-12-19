@@ -3,7 +3,7 @@
  * the rifle, stations, relays, the detail as lives, reloads, the strongpoint and the
  * ending. The animals and the headline come from `stepAnimals` (unit `breach-animals`).
  */
-import { leadOf, leadPlaceOf } from '../breach/lead.ts'
+import { leadOf, leadPlaceOf, warmLead } from '../breach/lead.ts'
 import type { ActorId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { Actor, ActorAttention, BreachSnapshot, BreachState, FirstPersonInput, Noise, NoiseKind, PlayerState } from '../../contract/breach.ts'
@@ -14,7 +14,7 @@ import { bigOneHears, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { endingCard } from '../breach/ending.ts'
-import { followScene, landingNow, sceneOf, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
+import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
 import { doorOpen, holdSecondsOf, packsInEarshot, rackAt, rackInReach, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
 import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
@@ -38,6 +38,8 @@ const HOLD_EPSILON = 1e-9
 export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance {
   const { level } = act
   if (act.breach.phase === 'ended') return toEnding(act, [])
+  // Round twenty-two (the hitch): a little of the lead's fields each tick, before it asks for them (lead.ts warmLead).
+  warmLead(level)
   const events: GameEvent[] = []
   let b: BreachState = { ...act.breach, tick: tickOf(act.breach.tick + 1) }
 
@@ -174,6 +176,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(spellNow(b) === undefined ? {} : { spell: spellNow(b) }),
     cover: () => postsOf(act),
     ...sceneOf(b),
+    ...lastBiteOf(b),
+    // R182 (1), rule 7: what you cannot break off: the waking after a death, boarding.
+    ...(waking || b.boarding !== undefined ? { helpless: true } : {}),
   }, b.fight, preyOf(b))
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of noises) events.push({ kind: 'noise', noise })
@@ -214,7 +219,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     return { ok: true, state: { ...act, breach: again }, events }
   }
   const bodies = hit.state.hits.slice(b.hits.length).filter((h) => h.takenBy !== 'player' && h.died).length
-  b = hit.state
+  // R160: a man down is seen dead only once his body stands in your frame.
+  b = seeTheFallen(hit.state, level)
 
   // ---- stations (r83): refill, save and hand over every time you enter; the strongpoint counts
   const entered = b.player.inside !== null && b.player.inside !== before.inside ? b.player.inside : null
@@ -407,18 +413,21 @@ function fireRay(
   // R135 (1): the round flies along the sight, up and down too, to a wall, the ground or its range.
   const wall = Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch))
   let best: { id: ActorId; t: number } | null = null
+  // Round twenty-two (actors' 17:22Z, stranger W n612): an animal a man's scene holds and kills (`busy.dies`) is the
+  // scene's; a round passes it, where it stands and where it stood, as it passes the dead.
+  const passed = (a: Actor): boolean => a.mode === 'dead' || a.busy?.dies === true
   for (const actor of actors) {
-    if (actor.mode === 'dead') continue
+    if (passed(actor)) continue
     // R135 (2): where it stands, or where it stood in the quarter second before the press.
     for (const was of [actor, ...trail.map((past) => past[actor.id])]) {
-      if (was === undefined || was.id !== actor.id || was.mode === 'dead') continue
+      if (was === undefined || was.id !== actor.id || passed(was)) continue
       const t = shotMeets(player, was, was.at, best?.t ?? wall)
       if (t !== null && (best === null || t < best.t)) best = { id: actor.id, t }
     }
   }
   const sure = (FODDER.roundsToDrop > 0 ? actors : []).filter((a) => {
     const att = attention[a.id]
-    if (a.mode === 'dead' || a.rounds !== FODDER.roundsToDrop || att === undefined || att.state !== 'ignoring' || att.noticed > 0) return false
+    if (passed(a) || a.rounds !== FODDER.roundsToDrop || att === undefined || att.state !== 'ignoring' || att.noticed > 0) return false
     const d = distance(player.at, a.at)
     if (d > range || (best !== null && d >= best.t)) return false
     const off = Math.abs(Math.atan2(Math.sin(yawOf(player.at, a.at) - player.yaw), Math.cos(yawOf(player.at, a.at) - player.yaw)))
