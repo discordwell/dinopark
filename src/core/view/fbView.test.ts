@@ -193,7 +193,9 @@ describe('money said where it moves', () => {
     const seen = new Set<number>()
     // Seeds re-picked at the merge of 2026-12-19: with the advisor's section mend (core seventeen) the follower no
     // longer meets round 4 after a bridge on seed 10; seed 9 meets round 3 after one, seed 4 misses after one.
-    for (const seed of [1, 4, 9]) {
+    // Re-picked again for R171's tower view [5, 7] (core eighteen, .audit/c18/fbview5.ts): the follower bridges far
+    // less; seed 23 meets a round after a bridge and seed 77 misses one after a bridge (both meet the others whole).
+    for (const seed of [23, 77]) {
       let f = flowStart(seed)
       for (let i = 0; i < 100_000; i++) {
         const n = followerMove(f)
@@ -292,8 +294,12 @@ describe('the letter that opens the towers', () => {
   // tower, and the advisor named none of it; on 5 none can be made, and the letter still said "Click a platform to see."
   it("names a pen to move where only a move opens a tower, with its picture, and asks for no tower where none can be made", () => {
     let moves = 0
-    for (const seed of [2, 4, 5]) {
-      const park = playFollower(seed, (f) => f.park.round === TOWER.round && f.beat.kind === 'build').park
+    // Core eighteen (R171): at the tower view [5, 7] every follower park at the letter can make a tower without moving a
+    // pen (20 of 20, .audit/c18/fbview2.ts). Kept to $7.5M, which pays a move ($1M) and not the pen that would open
+    // one, seeds 13, 14 and 17 can make one only by a move (.audit/c18/fbview4.ts); at $0.5M none can be made.
+    const atTheLetter = (seed: number, cashM: number): FbPark => ({ ...playFollower(seed, (f) => f.park.round === TOWER.round && f.beat.kind === 'build').park, cashM })
+    for (const seed of [13, 14, 17]) {
+      const park = atTheLetter(seed, 7.5)
       const f = fbFrame(park, FB_IDLE)
       expect(f.letter.note).toBe(LETTER_NOTE.investors)
       if (f.towerMove === null) continue
@@ -315,7 +321,7 @@ describe('the letter that opens the towers', () => {
     }
     expect(moves).toBe(3)
     for (const seed of [1, 3]) {
-      const park = playFollower(seed, (f) => f.park.round === TOWER.round && f.beat.kind === 'build').park
+      const park = atTheLetter(seed, 0.5)
       expect(towerWay(park)).toBeNull()
       expect(fbFrame(park, FB_IDLE).letter.note).toBeNull()
       expect(letterNote(park, 'investors')).toBeNull()
