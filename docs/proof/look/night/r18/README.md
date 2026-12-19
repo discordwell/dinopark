@@ -55,3 +55,15 @@ magenta draw, as actors' body-frames.ts finds it. Results at 8754671c:
 
 Drawn from `HudView.strikeTells` and tested in hud.test.ts. It is not wired yet: it waits for gameplay's `tell`
 event on main.
+
+## Step 4: art/night-far placed
+
+`4-<park>-station-shelter-20-40-100-250m.jpg`: the top row is the station nearest the place where the map is
+taken; the bottom row is the shelter. Each is seen from 20, 40, 100 and 250 m along the line from it toward the
+map's place, at eye level. Make them with `node tools/look/station-far.ts <dir>`, headless, at 6f7e4590.
+
+- The station is drawn out to 320 m (`MOVING_REACH`). Its lit walls carry its warm window past the fog, and
+  compact's station still reads as a lit building at 250 m.
+- The shelter's lit H panels read from 20 to 250 m.
+- Exposed's frames are left out. On that park the line toward the map's place runs through other buildings, so
+  the stands look at a kiosk and a pavilion, not the station.
