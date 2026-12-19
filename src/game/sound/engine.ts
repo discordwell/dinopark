@@ -19,7 +19,7 @@ import { createFollow, type Follow } from './follow.ts'
 import { createGait, type Gait } from './gait.ts'
 import { type Gives, type Holder, holdOf, stepAside } from './order.ts'
 import { animalAt, onScreen, type HeardAnimal, type SoundScene } from './scene.ts'
-import { gain, seeded, struckNow, type Strike } from './synth.ts'
+import { filter, gain, noise, seeded, struckNow, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
 import { alarmOf, breathOf, callOf, limpStepOf, stepOn, tellOf, VOICE, warningOf } from './voices.ts'
 
@@ -502,7 +502,18 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             // Sound twelve: one behind you, while you stand still, shifts its feet on the ground after it chuckles.
             if (c.feet !== undefined) {
               const feet = place({ sound: 'animal.step', at: { x: c.animal.at.x, y: 0, z: c.animal.at.z }, volume: PACK_FOLLOW.feet.level }, followers)
-              for (const after of PACK_FOLLOW.feet.steps) VOICE['animal.step'](animalStrike({ ctx, out: feet.node, t: c.feet + after, rng }, c.animal), c.animal.kind)
+              const S = PACK_FOLLOW.feet.scrape
+              for (const after of PACK_FOLLOW.feet.steps) {
+                VOICE['animal.step'](animalStrike({ ctx, out: feet.node, t: c.feet + after, rng }, c.animal), c.animal.kind)
+                // Sound thirteen: its claws drawn over the ground, which a laptop plays and the chuckle has not.
+                const t = c.feet + after + 0.02
+                const n = noise({ ctx, out: feet.node, t, rng }, t, S.seconds)
+                const e = gain(ctx, 0)
+                e.gain.setValueAtTime(0, t)
+                e.gain.linearRampToValueAtTime(S.gain, t + S.seconds * 0.3)
+                e.gain.linearRampToValueAtTime(0, t + S.seconds)
+                n.connect(filter(ctx, 'bandpass', S.hz, S.q)).connect(e).connect(feet.node)
+              }
               started.push({ key: 'pack.follow:feet', gain: feet.heard.gain, pan: feet.heard.pan, at: c.feet, metres: feet.heard.metres, ...(c.animal.key ? { who: c.animal.key } : {}) })
             }
             started.push({ key: 'pack.follow', gain: heard.gain, pan: heard.pan, at: c.t, metres: heard.metres, ...(c.animal.key ? { who: c.animal.key } : {}) })
