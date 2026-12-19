@@ -10,7 +10,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { FALLEN, GIVE_WAY, GUARD_SCENE, HIT_READ, NOTICE, RISE, WITNESS } from '../../core/data/look.ts'
+import { FALLEN, GIVE_WAY, GUARD_SCENE, HIT_READ, HURT_GAIT, NOTICE, RISE, WITNESS } from '../../core/data/look.ts'
 import type { GuardScene } from '../../contract/view.ts'
 import { saveBeats, windUp } from '../../assets/looks/brochure/index.ts'
 import { SAVE } from '../../core/data/breach.ts'
@@ -260,6 +260,35 @@ describe('the night animals', () => {
     actors.begin({ ...view([]), entities: [painted, plain] }, 4)
     actors.placed(painted, a)
     expect(codes(a)).toBe(codes(b))
+  })
+
+  // Round fifteen, step 3 (round fourteen's frames: "From behind at 30 m in the dark, the hurt stegosaurus is a black blob ...
+  // Its limp does not read"): far off, the weak hip's sag is drawn larger (HURT_GAIT); near, it is Astra's limp alone.
+  it('rocks a hurt large animal far off harder on its weak beat than one near you', () => {
+    const rocking = (metres: number) => {
+      const actors = createActors()
+      const a = getAsset('animal.stegosaurus', assetSpec('animal.stegosaurus').size, 0, 'breach')
+      made.push(a)
+      let most = 0
+      let deepest = 0
+      // Walking straight away from you at the large animals' wander, over two strides' worth of frames.
+      for (let i = 0; i < 120; i++) {
+        const seconds = 10 + i / 30
+        const e = { ...animal('actor:4', 'animal.stegosaurus', 0, metres + 1.5 * (i / 30), 0, 'limp'), clipTime: seconds }
+        actors.begin({ ...view([]), entities: [e] }, seconds)
+        a.root.position.set(e.at.x, 0, e.at.z)
+        a.root.rotation.set(0, 0, 0, 'YXZ')
+        a.setPose('limp', e.clipTime)
+        actors.placed(e, a)
+        most = Math.max(most, a.root.rotation.z)
+        deepest = Math.min(deepest, a.root.position.y)
+      }
+      return { most, deepest }
+    }
+    const near = rocking(6)
+    const far = rocking(30)
+    expect(far.most - near.most).toBeGreaterThan(0.8 * HURT_GAIT.roll)
+    expect(far.deepest - near.deepest).toBeLessThan(-0.8 * HURT_GAIT.drop * assetSpec('animal.stegosaurus').size[1])
   })
 
   // Round fourteen, step 3 (art/answers, "Wounded retreat"; the owner: "They'll retreat quickly.").

@@ -1330,6 +1330,16 @@ export const HOLD = { phaseStep: 0.618034, headDegrees: 60, searchShare: 0.3 } a
  * hunter of `assets` the view draws walking steps by the ground it covers, and stands in its idle once it has not moved
  * for `stillSeconds` (the rules move it once a tick, 1/30 s; a frame at 60 a second may fall between two).
  */
+/**
+ * Lane/actors round fifteen, step 3 (round fourteen's frames: "From behind at 30 m in the dark, the hurt stegosaurus is a
+ * black blob ... Its limp does not read"): a large animal or the big one limping (Astra's `limp`, src/game/fp/actors.ts
+ * `lurch`) sags on its weak hip harder the further off it is, so the lurch outlives the far shape: from `fromMetres`,
+ * growing to all of it by `fullMetres`, it rolls `roll` radians more onto that side and drops `drop` of its height more on
+ * each weak beat (her `breakdown` buckle, the hip giving at 12% of the stride). At 30 m a 12 to 15 pixel shape then rocks
+ * by about four print pixels a stride; near, it is her clip alone. [guess]
+ */
+export const HURT_GAIT = { fromMetres: 10, fullMetres: 24, roll: 0.22, drop: 0.07 } as const
+
 export const GAIT = { assets: ['animal.velociraptor', 'animal.dilophosaurus'] as readonly string[], stillSeconds: 0.1 } as const
 
 /**

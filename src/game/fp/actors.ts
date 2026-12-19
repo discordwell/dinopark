@@ -13,12 +13,13 @@
  */
 import { Color, Euler, MeshBasicMaterial, Quaternion, ShaderMaterial, type Material, type Mesh, type Object3D } from 'three'
 import { animalGaze, approachFace, breachChart, coatInk, fallenPieces, setCoat, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Coat, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
+import { breakdown } from '../../assets/looks/brochure/answers.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
 import { LARGE } from '../../core/data/animals.ts'
 import { AMMO, SAVE } from '../../core/data/breach.ts'
-import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
 import { PACKS, SPECIES } from '../../core/data/species.ts'
 import { eyeTone, facesYou } from './eyes.ts'
 import { placeOf, playSave, shotsOf, type Save, type Struck } from './save.ts'
@@ -190,6 +191,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (PACK.has(e.asset)) instance.root.userData.stance ??= stanceOf(e)
       // GAIT: one the view draws walking steps as far as it goes, and stands when it stands.
       e = gaits.place(e, instance, now)
+      lurch(e, instance, you)
       e = holding(e, instance, now)
       if (!isAnimal(e.asset)) return
       // The gap from where the rules stand it: travel, hits and collision keep that place.
@@ -838,6 +840,22 @@ export function gait(): { place(e: EntityView, instance: AssetInstance, now: num
     instance.setPose(clip, share * length)
     return { ...e, clip, clipTime: share * length }
   }
+}
+
+/**
+ * Round fifteen, step 3 (HURT_GAIT): a large animal or the big one limping sags on its weak hip the harder the further it is
+ * from you, on her own weak beat, so what survives of the lurch at 12 pixels is a shape that rocks and dips.
+ */
+function lurch(e: EntityView, instance: AssetInstance, you: { readonly x: number; readonly z: number }): void {
+  if (e.clip !== 'limp' || PACK.has(e.asset)) return
+  const length = instance.clipLength('limp')
+  if (length <= 0) return
+  const far = Math.min(1, Math.max(0, (Math.hypot(e.at.x - you.x, e.at.z - you.z) - HURT_GAIT.fromMetres) / (HURT_GAIT.fullMetres - HURT_GAIT.fromMetres)))
+  if (far === 0) return
+  const { buckle } = breakdown((e.clipTime / length) % 1)
+  const root = instance.root
+  root.rotation.z += HURT_GAIT.roll * buckle * far
+  root.position.y -= HURT_GAIT.drop * assetSpec(e.asset).size[1] * e.scale * buckle * far
 }
 
 /** The ground speed Astra cut each limp for (art/answers): the large animals' wander, or a hunter's own pace once damaged. */
