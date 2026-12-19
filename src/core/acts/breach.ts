@@ -20,7 +20,7 @@ import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/play
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
-import { armUnderMap, heldMapInput, mapUpNow, rackGun, stepMapNight } from '../breach/mapNight.ts'
+import { armUnderMap, heldMapInput, mapUpNow, outAtTheGate, rackGun, stepMapNight } from '../breach/mapNight.ts'
 import { litAt } from '../breach/sight.ts'
 import { postsOf } from '../breach/posts.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
@@ -134,7 +134,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // ---- R95(d): nothing answers use with nothing (R116: no detail waits at a station's door to be called)
   if (input.use && !b.useHeld) b = answerUse(level, b, events)
   // ---- R90: use pressed at the strongpoint's barred door sounds a locked door (05 step 4: its step no longer saves)
-  if (barred && player.inside === null && player.underground === null) {
+  // lane/way: under the map's night the shelter is the airstrip's, shut all night; use there is the radio's (stepMapNight).
+  if (barred && level.way === undefined && player.inside === null && player.underground === null) {
     const step = (p: PlayerState): boolean => distance(nearestOfRefuge(level, level.strongpoint, p.at), p.at) <= PLAYER.useRangeMetres
     if (input.use && !b.useHeld && step(player)) events.push({ kind: 'doorBarred' })
   }
@@ -236,7 +237,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const restored = level.relays.filter((r) => b.relaysOn[r.id] && !onBefore[r.id]).map((r) => r.cell)
   b = { ...b, map: stepMap(level, b, input.map === true, restored, bodies, warnedNear) }
   // lane/way: the map's night's bearings, the map up and down, the points of interest (absent on today's night).
-  b = stepMapNight(level, act.breach, b, clicked, events)
+  b = stepMapNight(level, act.breach, b, clicked, events, input.use && !act.breach.useHeld)
+  // lane/way (R178 (4)): under the map's night the night ends at the town's gate, open.
+  if (outAtTheGate(level, b)) return end(act, b, 'escape', events)
 
   // ---- the strongpoint (r92) and contain (r93)
   if (b.phase === 'atStrongpoint') {

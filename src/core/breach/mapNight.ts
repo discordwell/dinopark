@@ -9,15 +9,17 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Bearings, Gun, MapNight, Way, WayLevel } from '../../contract/way.ts'
-import { BEARINGS, CHECKPOINT, MAP_LIE, PISTOL } from '../data/mapNight.ts'
-import { AMMO } from '../data/breach.ts'
+import { BEARINGS, CHECKPOINT, MAP_LIE, PISTOL, RADIO } from '../data/mapNight.ts'
+import { AMMO, PLAYER } from '../data/breach.ts'
 import { OPENING_PLAN } from '../data/opening.ts'
 import { add, distance, forward, right, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { wrapAngle } from './player.ts'
-import { buildingDoor, gateInside } from '../../level/geometry.ts'
+import { buildingDoor, gateInside, levelColliders } from '../../level/geometry.ts'
 import { stairFootOf } from './lead.ts'
+import { doorRelaysOf, socketsDone, socketsOf } from './power.ts'
+import { lineOfSight } from '../geom/ray.ts'
 import { openingPoint } from './opening.ts'
 
 /** Whether the level is laid for the map's night (`withWay`): the one question every rule asks of it. */
@@ -182,7 +184,7 @@ export function heldMapInput(b: Pick<BreachState, 'map' | 'mapNight'>, input: Fi
  * from the first frame the map is up. `before` is the state the tick began with; `clicked`, a press of fire made with
  * the map up (it did not fire).
  */
-export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachState, clicked: boolean, events: GameEvent[]): BreachState {
+export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachState, clicked: boolean, events: GameEvent[], pressedUse = false): BreachState {
   const night = b.mapNight
   const way = level.way
   if (night === undefined || way === undefined || b.map === null) return b
@@ -214,7 +216,86 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
   }
   const drawn = drawnBearings(level.seed, bearings, b.player.at, b.player.yaw)
   const circle = up ? { at: drawn.centre, radiusMetres: drawn.radiusMetres } : null
-  return { ...b, mapNight: next, map: { ...b.map, circle } }
+  const lie = next.armedAt === undefined ? next : stepLie(level, way, b, next, pressedUse, events)
+  return { ...b, mapNight: lie, map: { ...b.map, circle } }
+}
+
+// ---------------------------------------------------------------- the lie (08 section 4, R175 (3), R178)
+
+/** R178 (1): which of his two lines the radio answers with: with an aviary, the rescuers turned back; else the storm. No park has an aviary yet. */
+export const radioWhy = (): 'storm' | 'aviary' => 'storm'
+
+const ticksOf = (seconds: number): number => Math.round(seconds / TICK_SECONDS)
+
+/** Whether `to` is found from where you stand: within MAP_LIE.findMetres, above ground, nothing walled between `from` and one of `sights`. */
+function found(level: BreachLevel, b: BreachState, to: Vec2, sights: readonly Vec2[]): boolean {
+  if (b.player.underground !== null || distance(b.player.at, to) > MAP_LIE.findMetres) return false
+  return sights.some((p) => lineOfSight(levelColliders(level), b.player.at, p))
+}
+
+/**
+ * One tick of the lie. The wrecks found on coming in sight of the pad cross the airstrip's ring; the radio there answers a
+ * press with his line; the town's gate is found locked. The lockdown's moment comes once: at the town's gate on finding
+ * it, or at the airstrip when the radio's answer ends, or MAP_LIE.lockdownAfterSeconds after the wrecks if the radio is
+ * not tried; it rings every job, all at once (crossed where pulled already). Each job pulled crosses its ring. When all
+ * but MAP_LIE.leftOver are pulled the town's gate begins to open. Every change of the rings is new to the map's prompt.
+ */
+function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNight, pressedUse: boolean, events: GameEvent[]): MapNight {
+  const tick = b.tick
+  let n = night
+  const changed = (): void => {
+    n = { ...n, newAt: tick }
+  }
+  // The wrecks, on coming in sight of the pad.
+  if (n.wrecksFound === undefined && found(level, b, way.airstrip.at, [way.airstrip.at, cellCentreWorld(level.strongpointStep, level.cellWorldMetres)])) {
+    events.push({ kind: 'wrecksFound', at: way.airstrip.at }, { kind: 'rings', why: 'crossed' })
+    n = { ...n, wrecksFound: tick, rings: n.rings.map((r) => (r.kind === 'airstrip' ? { ...r, crossed: true, since: tick } : r)) }
+    changed()
+  }
+  // The radio answers a press, one answer at a time.
+  const answering = n.radioAt !== undefined && tick - n.radioAt < ticksOf(RADIO.answerSeconds)
+  if (pressedUse && !answering && b.player.underground === null && distance(b.player.at, way.airstrip.radio) <= PLAYER.useRangeMetres) {
+    events.push({ kind: 'radio', at: way.airstrip.radio, why: radioWhy() })
+    n = { ...n, radioAt: tick }
+  }
+  // The town's gate, locked, on coming in sight of it (not once it has begun to open).
+  const gateFoundNow = n.gateFound === undefined && n.gateOpens === undefined && found(level, b, way.town.gate.at, [way.town.gate.at])
+  if (gateFoundNow) {
+    events.push({ kind: 'gateShut', at: way.town.gate.at })
+    n = { ...n, gateFound: tick }
+  }
+  // The lockdown's moment, once.
+  if (n.lockdown === undefined) {
+    const atAirstrip = n.wrecksFound !== undefined && (n.radioAt !== undefined ? tick - n.radioAt >= ticksOf(RADIO.answerSeconds) : tick - n.wrecksFound >= ticksOf(MAP_LIE.lockdownAfterSeconds))
+    const at = gateFoundNow ? 'town' : atAirstrip ? 'airstrip' : null
+    if (at !== null) {
+      const jobs = doorRelaysOf(level).map((job) => ({ kind: 'job' as const, cell: level.relays.find((r) => r.id === job)!.cell, job, crossed: b.relaysOn[job] === true, since: tick }))
+      events.push({ kind: 'lockdown', at }, { kind: 'rings', why: 'lockdown' })
+      n = { ...n, lockdown: { tick, at }, rings: [...n.rings, ...jobs] }
+      changed()
+    }
+  }
+  // Each job pulled crosses its ring.
+  const pulled = n.rings.some((r) => r.kind === 'job' && !r.crossed && b.relaysOn[r.job!] === true)
+  if (pulled) {
+    events.push({ kind: 'rings', why: 'crossed' })
+    n = { ...n, rings: n.rings.map((r) => (r.kind === 'job' && !r.crossed && b.relaysOn[r.job!] === true ? { ...r, crossed: true, since: tick } : r)) }
+    changed()
+  }
+  // The last sensor: the town's gate begins to open.
+  if (n.gateOpens === undefined && socketsDone(level, b.relaysOn) >= socketsOf(level)) {
+    events.push({ kind: 'gateOpens', at: way.town.gate.at })
+    n = { ...n, gateOpens: tick }
+    changed()
+  }
+  return n
+}
+
+/** R178 (4): the night ends at the town's gate once it stands open and you are at it. */
+export function outAtTheGate(level: BreachLevel, b: BreachState): boolean {
+  const opens = b.mapNight?.gateOpens
+  if (level.way === undefined || opens === undefined || b.tick - opens < ticksOf(MAP_LIE.gateOpenSeconds)) return false
+  return b.player.underground === null && distance(b.player.at, level.way.town.gate.at) <= MAP_LIE.gateReachMetres
 }
 
 // ---------------------------------------------------------------- the checkpoint and the pistol (08 section 3)

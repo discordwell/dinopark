@@ -6,7 +6,7 @@
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { MapNight, MapNightView, WayLevel, WayView } from '../../contract/way.ts'
-import { drawnBearings } from '../breach/mapNight.ts'
+import { drawnBearings, radioWhy } from '../breach/mapNight.ts'
 import { rackAt } from '../breach/power.ts'
 import { CHECKPOINT, LESSON, LOCKDOWN, MAP_LIE, RADIO } from '../data/mapNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -72,7 +72,7 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
     ? { lockdown: { at: night.lockdown.at, seconds: secondsSince(b.tick, night.lockdown.tick), line: LOCKDOWN.line } }
     : {}
   const answer = night.radioAt !== undefined && secondsSince(b.tick, night.radioAt) <= RADIO.answerSeconds
-    ? { answer: { line: RADIO.storm, seconds: secondsSince(b.tick, night.radioAt) } }
+    ? { answer: { line: RADIO[radioWhy()], seconds: secondsSince(b.tick, night.radioAt) } }
     : {}
   return {
     checkpoint: { at: xz(way.checkpoint.desk), facing: way.checkpoint.facing },
