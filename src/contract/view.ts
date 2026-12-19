@@ -349,14 +349,6 @@ export interface FirstPersonView {
    * screen shows it on the box, so it is read from a step back with the park in view, not as a bar.
    */
   readonly holds?: readonly { readonly key: string; readonly at: Vec3; readonly share: number }[]
-  /** R80: in the frame of your death, the key of the entity whose hit killed you (the hit's `by`), so the screen turns you to it. */
-  readonly killedBy?: string
-  /**
-   * Look, round thirteen (stranger H never knew where they woke): what a waking turns the eye to before the
-   * player has the view back (src/game/fp/death.ts): the save's place, the bunker door, a station's lit window
-   * or the strongpoint. Absent in the opening.
-   */
-  readonly wakeAt?: Vec3
   /**
    * Round fifteen (05 section 6): every key prompt as a keycap on what it works: `at`, where it stands in the world
    * (the door's wheel, the map, the tunnel's mouth, a lever, a gate), or null for one held in the frame (M for the map,

@@ -451,16 +451,6 @@ export const SOCKETS = {
 } as const
 
 /**
- * R80: the beat after a death (src/game/fp/death.ts). The last sight is held the rules' WAKE.holdSeconds,
- * the eye turning over `turnSeconds` to put the animal that hit it (the rules' `by`; without one, the
- * nearest attacking within `reachMetres`) at the frame's centre, aimed at `aimHeight` of its height, the
- * eye thrown back until its height fills `fill` of the frame (a large animal at arm's length is a wall);
- * then the red beat (BREACH_HUD.deathRed at its height, the opening's catch red) fades over WAKE.redSeconds
- * on the restart, while the rules hold your input.
- */
-export const DEATH_BEAT = { turnSeconds: 0.3, reachMetres: 12, aimHeight: 0.5, fill: 0.6 } as const
-
-/**
  * R119 (2026-12-18, the coordinator's ruling for the owner): through the red beat, and only then, one line of
  * at most six words naming where you wake; the same for the tunnel's catch. The map does not number the
  * stations, so a station is "the station".
@@ -980,17 +970,6 @@ export const EYES = {
  * A lit pool does not change it: there the fog would eat its colours, and a shape crossing the pool reads.
  */
 export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3 } as const
-
-/**
- * Look, round thirteen (step 5; stranger H: "no words about death or where I woke"; the save's yaw left the
- * bunker door straight behind you on all four nights). As the view comes back after a death (the red beat,
- * WAKE.redSeconds) the eye looks at what you woke at (FirstPersonView.wakeAt) for `holdSeconds`, then turns to
- * your own aim over `turnSeconds`: the first second of waking. A station's lit window stands `litPane` metres
- * off its middle (station.security's front, +z: the kit's staffed light), `lookHeight` up; a door at
- * `lookHeight`. R129 (2): a night begun again at the door holds on the bunker door for `againSeconds` while it
- * swings shut behind you, as it did in the opening: again, not a fault.
- */
-export const WAKE_TURN = { holdSeconds: 0.5, turnSeconds: 0.5, againSeconds: 1.2, lookHeight: 1.5, litPane: { x: 0.85, z: 2.19 } } as const
 
 /**
  * Lane/actors round seven, step 3 (05 rule 3: "When a window closes, a man steps in, in view, and dies taking the raptor

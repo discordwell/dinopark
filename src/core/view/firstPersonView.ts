@@ -15,7 +15,7 @@ import { gateInside, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HANDS, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WAKE_TURN, WARNING, WAY, WITNESS } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HANDS, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WAY, WITNESS } from '../data/look.ts'
 import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -29,7 +29,7 @@ import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { meadowOf, parkEntities, penLabel, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
-import { bunkerDoorAt, openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
+import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { leadOf } from '../breach/lead.ts'
 import { fieldTo } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
@@ -753,18 +753,6 @@ export function promptOf(act: BreachAct): Prompt | null {
  */
 const nightLost = (e: BreachEvent): boolean => e.kind === 'reloaded' && e.nightLost === true
 
-/**
- * Look, round thirteen: what a waking turns the eye to (WAKE_TURN): the bunker door, the strongpoint, or the
- * station's lit window (station.security drawn facing +z, its staffed light off its middle).
- */
-function wakeAtOf(level: BreachLevel, b: BreachState): Vec3 {
-  const at = b.save.at
-  if (at === 'door') return bunkerDoorAt(level, WAKE_TURN.lookHeight)
-  const c = centreOf(at, level.cellWorldMetres)
-  if (at === level.strongpoint) return v3(c.x, WAKE_TURN.lookHeight, c.z)
-  return v3(c.x + WAKE_TURN.litPane.x, WAKE_TURN.lookHeight, c.z + WAKE_TURN.litPane.z)
-}
-
 /** How far the hold under way has gone, 0 to 1: a relay's progress over its hold (R115), or the gate's. */
 function holdShare(level: BreachLevel, b: BreachState): number | null {
   if (b.holding === null) return null
@@ -1442,9 +1430,6 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
   for (const f of b.activeFlares) lamps.push({ key: `flare:${f.id}`, at: on(f.at, LOOK.flareLightHeight), colour: LOOK.flareColour, on: true })
   // Round ten (gameplay's 09:10Z, R114): the jobs are the errands the way out needs (`errands`); the silent lead is none of them.
-  // R80: the animal whose hit killed you, by the key it is drawn under.
-  const fatal = happened.findLast((e) => e.kind === 'hit' && e.hit.takenBy === 'player')
-  const killedBy = fatal?.kind === 'hit' ? (fatal.by === 'headline' ? 'headline' : `actor:${fatal.by}`) : undefined
   const intercept = interceptOf(b)
   const hud: HudView = {
     // R53: no rifle and no count of rounds until the first station gives it.
@@ -1479,14 +1464,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     moments: [...truceMoments(b), ...footfalls(entities, b.player.at, seconds)],
     glints,
     opening: null,
-    wakeAt: wakeAtOf(level, b),
     ...(happened.some(nightLost) ? { again: true as const } : {}),
     holds: level.relays.flatMap((r, i) => {
       const share = Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r))
       return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(r.box, assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]
     }),
     keycaps: keycapsOf(act),
-    ...(killedBy === undefined ? {} : { killedBy }),
     ...(intercept === null ? {} : { intercept }),
     ...refusedOf(act, happened),
   }
