@@ -30,3 +30,32 @@ it('prints joined strips at their source transforms and restores the layout on z
   expect(root.children).toHaveLength(3)
   for (const a of [rail, path, board]) a.dispose()
 })
+
+it('carries three map prints out through either near fence in the same batch', () => {
+  for (const yaw of [0, Math.PI / 2]) {
+    const mat = getAsset('prop.trample', assetSpec('prop.trample').size)
+    const root = new Group()
+    mat.root.name = 'prop.trample'
+    mat.root.rotation.y = yaw
+    mat.root.position.set(34, 0.25, 12)
+    root.add(mat.root)
+    const original = (mat.root as Mesh).geometry.getAttribute('position')
+    const batch = batchWays(root)
+    const merged = root.children.at(-1) as Mesh
+    const p = merged.geometry.getAttribute('position')
+    const stride = (p.count - original.count) / 3
+    expect(stride).toBeGreaterThan(0)
+    expect(p.count / 3).toBeLessThan(240)
+    const screenX = (i: number) => (p.getX(i) - p.getZ(i)) * Math.SQRT1_2
+    const gate = (34 - 12 + (yaw ? 16 : -16)) * Math.SQRT1_2
+    const side = yaw ? 1 : -1
+    for (const step of [0, 1, 2]) {
+      const distance = side * (screenX(original.count + step * stride) - gate)
+      if (step < 2) expect(distance).toBeLessThan(0)
+      else expect(distance).toBeGreaterThan(0)
+    }
+    batch.dispose()
+    expect(mat.root.visible).toBe(true)
+    mat.dispose()
+  }
+})

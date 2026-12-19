@@ -1,5 +1,7 @@
 import { InstancedMesh, Mesh, type Object3D } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { Cut } from './ink.ts'
+import { planTracks } from './tracks.ts'
 import { lookStock } from './press.ts'
 
 // Each strip has its own turns and painted crossings. Only these rigid
@@ -21,6 +23,9 @@ export function batchWays(root: Object3D) {
   })
   if (!sources.length) return { dispose() {} }
   const pieces = sources.map(o => o.geometry.clone().applyMatrix4(o.matrixWorld))
+  const tracks = new Cut(lookStock('builder'))
+  for (const o of sources) if (o.name === 'prop.trample') planTracks(tracks, o.matrixWorld)
+  if (tracks.vertexCount) pieces.push(tracks.finish(false).geometry)
   const batch = new Mesh(mergeGeometries(pieces), stock)
   for (const piece of pieces) piece.dispose()
   for (const o of sources) o.visible = false
