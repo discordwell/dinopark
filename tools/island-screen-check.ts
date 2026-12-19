@@ -172,7 +172,8 @@ const shownOn = (page: Page): Promise<Shown | null> => page.evaluate(() => {
     else prey += heads
     red += (html.match(/#ac1420/g) ?? []).length
   }
-  const more = Number(g.querySelector('.more')?.textContent?.replace('+', '') ?? 0)
+  // One "+N" a kind, each after its kind's head (round four).
+  const more = [...g.querySelectorAll('.more span')].reduce((a, s) => a + Number(s.textContent?.replace('+', '') ?? 0), 0)
   const keepSvg = g.querySelector('.keep svg')
   const keep = keepSvg ? [...keepSvg.querySelectorAll('text')][1]?.textContent ?? null : null
   const sw: Record<string, { price: string; pay: string; lit: boolean }> = {}

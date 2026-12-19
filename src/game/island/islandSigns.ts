@@ -34,9 +34,15 @@ const countOf = (c: SignCount | null, red = 0): Count | null => c && { kind: c.k
 const part = (p: SignPart, k: number, ox: number, oy: number): string =>
   `<div class="part" style="left:${(ox + p.x * k).toFixed(1)}px;top:${(oy + p.y * k).toFixed(1)}px;width:${(p.w * k).toFixed(1)}px;height:${(p.h * k).toFixed(1)}px">${p.art}</div>`
 
-/** The "+N": the heads past the sign's rows, where art puts its own tag. */
-const more = (n: number, k: number, ox: number, oy: number): string =>
-  n <= 0 ? '' : `<div class="more" style="left:${(ox + 19.5 * k).toFixed(1)}px;top:${(oy - 14 * k).toFixed(1)}px;font-size:${(8 * k).toFixed(1)}px">+${n}</div>`
+/**
+ * The "+N": the heads past the sign's rows, where art puts its own tag, one per kind with that kind's head before it, so
+ * it reads "eleven more of these" (round four, step 2: stranger X took a bare "+11" for births).
+ */
+const more = (cs: readonly (SignCount | null)[], k: number, ox: number, oy: number): string => {
+  const over = cs.filter((c): c is SignCount => c !== null && c.more > 0)
+  return over.length === 0 ? '' : `<div class="more" style="left:${(ox + 19.5 * k).toFixed(1)}px;top:${(oy - 14 * k).toFixed(1)}px;font-size:${(8 * k).toFixed(1)}px">` +
+    over.map((c) => `<span><i>${headIcon(c.kind)}</i>+${c.more}</span>`).join('') + '</div>'
+}
 
 /**
  * The chip's band: 0 to 10 in eleven steps, the owner's "most comfortable between 3 and 7" filled green, the number's
@@ -72,7 +78,7 @@ function signHtml(z: ZoneView, k: number, ox: number, oy: number, preview: Previ
     preview !== null && 'setting' in preview,
   )
   const dashed = preview !== null && ('keep' in preview || preview.sign !== null)
-  return `<div class="parts${dashed ? ' preview' : ''}">` + parts.map((p) => part(p, k, ox, oy)).join('') + more((s?.prey?.more ?? 0) + (s?.pack?.more ?? 0), k, ox, oy) + '</div>' +
+  return `<div class="parts${dashed ? ' preview' : ''}">` + parts.map((p) => part(p, k, ox, oy)).join('') + more(s ? [s.prey, s.pack] : [], k, ox, oy) + '</div>' +
     (chip === undefined ? '' : bandUnder(chip, k, ox, oy, preview !== null && 'setting' in preview))
 }
 

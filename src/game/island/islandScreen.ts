@@ -21,7 +21,7 @@ import { headIcon } from '../../assets/looks/brochure/island/sign.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { SoundCue, SoundName } from '../../contract/view.ts'
 import type { SoundScene } from '../sound/scene.ts'
-import { isHunterKind, type HunterKind, type LetterId, type PreyKind, type Setting } from '../../core/data/island.ts'
+import { isHunterKind, SIGHTSEERS, TERRAIN, type HunterKind, type LetterId, type PreyKind, type Setting } from '../../core/data/island.ts'
 import { ISLAND_LOOK } from '../../core/data/islandLook.ts'
 import { decodeIsland } from '../../core/island/save.ts'
 import { islandStart } from '../../core/island/start.ts'
@@ -40,7 +40,7 @@ import { createIslandScene, landingPlaces, penPlace, zoneBounds, type IslandView
 import { zoneGroup, type Preview, type ZoneMode } from './islandSigns.ts'
 import {
   ASSISTANT, BUILD_WORD, BUY_AGAIN, CAN_BE_HUNTED, HOVER, HUNTER_LINE, ICE_WORD, ISLAND_LINES, LETTER_SHORT, REFUSAL, builds, guestsAgainstBeds, iceParts, islandMoney, letterLine, lotName,
-  monthWord, pieceName, FEEDS_TITLE, viewWord, MORNING_BAR,
+  monthWord, pieceName, FEEDS_TITLE, VIEW_WORD, MORNING_BAR,
 } from './islandWords.ts'
 
 /** Where the island starts: its seed, what the zoo hands it, and whether the move has already said his line. */
@@ -104,6 +104,8 @@ const CSS = `
 .il{position:fixed;inset:0;pointer-events:none;color:#123849;font:15px/1.35 system-ui,sans-serif;z-index:3;--ink:#123849;--stock:#fff5d5;--gold:#ffb928;user-select:none;-webkit-user-select:none}
 .il .tip.pinned{background:var(--gold)}
 .il .letter .rex{width:30px;height:30px;flex:none}
+.il .letter .full{display:inline-block;width:24px;height:24px;margin:0 3px;vertical-align:-6px;border:2px solid #b3261e;border-radius:50%;background:#fff5d5}
+.il .letter .full svg{width:100%;height:100%;display:block}
 .il .letter .rex svg{width:100%;height:100%;display:block}
 .il .quest{top:70px;right:22px;display:flex;align-items:center;gap:6px;padding:3px 8px;font:700 14px Arial,sans-serif}
 .il .quest .face{width:34px;height:34px}
@@ -122,6 +124,7 @@ const CSS = `
 .il .night .lost i svg{width:100%;height:100%;display:block}
 .il .tip .hd{display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-right:4px}
 .il .tip .hd svg{width:100%;height:100%;display:block}
+.il .tip svg.vs{display:inline-block;vertical-align:-1px}
 .il .zg .band{position:absolute;pointer-events:none}
 .il .zg .band svg,.il .zg .far .sc svg{display:block;width:100%;height:100%}
 .il .zg .parts.preview .part{outline:2px dashed var(--ink);outline-offset:1px;border-radius:3px}
@@ -133,7 +136,9 @@ const CSS = `
 .il .zg .far .chip{flex-direction:column;gap:0;padding:0 4px}
 .il .zg .far .chip.in{background:#a1f4c6}
 .il .zg .far i.sc{display:block}
-.il .wheel{position:absolute;right:22px;bottom:84px;width:44px;height:60px;pointer-events:none;opacity:.92}
+.il .wheel{position:absolute;right:22px;bottom:84px;width:84px;height:60px;pointer-events:none;opacity:.92}
+.il .wheel .roll{animation:il-roll 1.1s ease-in-out infinite alternate}
+@keyframes il-roll{from{transform:translateY(-2px)}to{transform:translateY(3px)}}
 .il .wheel svg{width:100%;height:100%;display:block}
 .il svg.zones{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .il svg.zones polygon{pointer-events:all;cursor:pointer;fill:transparent;stroke:none}
@@ -147,7 +152,10 @@ const CSS = `
 .il .zg.sel{transform-origin:0 0;z-index:2}
 .il .zg .part,.il .zg .pin,.il .zg .more,.il .zg .keep,.il .zg .set{position:absolute;pointer-events:auto;cursor:pointer}
 .il .zg .part svg,.il .zg .pin svg,.il .zg .keep svg{display:block;width:100%;height:100%}
-.il .zg .more{white-space:nowrap;padding:0 .25em;background:var(--gold);border:1px solid var(--ink);border-radius:3px;font-weight:800;font-family:Arial,sans-serif;line-height:1.05}
+.il .zg .more{display:flex;gap:.3em;white-space:nowrap;padding:0 .25em;background:var(--gold);border:1px solid var(--ink);border-radius:3px;font-weight:800;font-family:Arial,sans-serif;line-height:1.05}
+.il .zg .more span{display:flex;align-items:center;gap:.1em}
+.il .zg .more i{display:block;width:1em;height:1em}
+.il .zg .more i svg{display:block;width:100%;height:100%}
 .il .zg .keep{width:156px;height:28px}
 .il .zg .keep .kh{position:absolute;top:0;height:28px;background:transparent;border:0;padding:0;cursor:pointer}
 .il .zg .keep .kh:hover{background:rgba(255,185,40,.25);border-radius:6px}
@@ -179,8 +187,11 @@ const CSS = `
 .il .bar-bottom>span{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .il .bar-bottom button{font:700 14px Arial,sans-serif;color:var(--ink);background:var(--stock);border:2px solid var(--ink);border-radius:8px;box-shadow:0 3px 0 #12384980;padding:3px 10px 3px 5px;cursor:pointer;display:flex;align-items:center;gap:7px;height:46px;white-space:nowrap}
 .il .bar-bottom button.on{background:var(--gold)}
-.il .bar-bottom .build button.lit{box-shadow:0 0 0 3px var(--gold),0 3px 0 #12384980}
+.il .bar-bottom .build button.lit,.il .bar-bottom .lots button.lit{box-shadow:0 0 0 3px var(--gold),0 3px 0 #12384980}
 .il .bar-bottom button.gone{visibility:hidden}
+.il .bar-bottom .build button{position:relative}
+.il .bar-bottom .build button.bare{padding-right:8px;gap:4px}
+.il .bar-bottom .build button.bare:hover::after{content:attr(data-name);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);padding:2px 8px;background:var(--stock);border:2px solid var(--ink);border-radius:6px;font:700 14px Arial,sans-serif;white-space:nowrap;pointer-events:none}
 .il .bar-bottom button.short .pr{color:#b3261e}
 .il .bar-bottom button .pr{font-weight:600;color:rgba(18,56,73,.7)}
 .il .bar-bottom button .ic{width:32px;height:32px;flex:none}
@@ -215,9 +226,18 @@ const SEALS: Readonly<Record<LetterId, { mark: () => string; edge: string }>> = 
 }
 /** STAND-IN art for the hunter's face until art draws him (asks/graphics.md): his setting's mark, lit. */
 const HUNTER_FACE = settingIcon('hunt', true)
+/** The finest view any land gives: the best land's view at the best far-draw (rules: TERRAIN, SIGHTSEERS.farDraw). */
+const VIEW_MOST = Math.max(...Object.values(TERRAIN).map((t) => t.view)) * Math.max(...SIGHTSEERS.farDraw)
 
-/** A mouse with its wheel lit, shown once until the wheel is first used (R163 (5): "the wheel is shown once"). */
-const WHEEL = `<svg viewBox="0 0 44 60" aria-hidden="true"><rect x="3" y="3" width="38" height="54" rx="19" fill="#fff5d5" stroke="#123849" stroke-width="3"/><path d="M22 3V24M3 24H41" stroke="#123849" stroke-width="2.5"/><rect x="18" y="9" width="8" height="12" rx="4" fill="#ffb928" stroke="#123849" stroke-width="2"/></svg>`
+const lens = (y: number, plus: boolean): string =>
+  `<circle cx="64" cy="${y}" r="9" fill="#fff5d5" stroke="#123849" stroke-width="3"/><path d="M70.5 ${y + 6.5}L78 ${y + 14}" stroke="#123849" stroke-width="4" stroke-linecap="round"/>` +
+  `<path d="M59.5 ${y}H68.5${plus ? `M64 ${y - 4.5}V${y + 4.5}` : ''}" stroke="#123849" stroke-width="2.6"/>`
+/**
+ * A mouse with its wheel lit, shown once until the wheel is first used (R163 (5): "the wheel is shown once"); beside it
+ * a lens with a plus over one with a minus, and the wheel rolls, so it says "roll to come close or go far" (round four,
+ * step 2: stranger X never knew what the mouse picture meant).
+ */
+const WHEEL = `<svg viewBox="0 0 84 60" aria-hidden="true"><rect x="3" y="3" width="38" height="54" rx="19" fill="#fff5d5" stroke="#123849" stroke-width="3"/><path d="M22 3V24M3 24H41" stroke="#123849" stroke-width="2.5"/><rect class="roll" x="18" y="9" width="8" height="12" rx="4" fill="#ffb928" stroke="#123849" stroke-width="2"/>${lens(13, true)}${lens(39, false)}</svg>`
 
 const cue = (sound: SoundName, volume = 1, at: { x: number; z: number } | null = null): SoundCue => ({ sound, at: at && { x: at.x, y: 0, z: at.z }, volume })
 const priceOf = (o: Offer): number => (o.ok ? o.priceM : o.refusal.code === 'cash' ? o.refusal.priceM : 0)
@@ -850,7 +870,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const bar = board.bar
     const L = bar.kind === 'letter' ? bar.letter : null
     const next = bar.kind === 'letter' ? bar.next : null
-    const key = moment ? `met:${moment.text}` : L ? `${L.id}:${L.count}:${L.by}:${p?.guests ?? ''}:${next}` : JSON.stringify(bar)
+    const key = moment ? `met:${moment.text}` : L ? `${L.id}:${L.count}:${L.by}:${p?.guests ?? ''}:${next}:${board.landing.bedsFull}:${board.landing.seatsFull}` : JSON.stringify(bar)
     if (key === letterKey) return
     letterKey = key
     letterEl.classList.toggle('met', moment !== null)
@@ -877,7 +897,11 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     // What the letter asks next, beside it (07 section 8): the mammoths' ground once their letter came, else the T. rex
     // the investors' guests ask for: its mark, no words (the assistant's line says it once).
     const ask = next === 'ice' ? mammothIcon : next === 'rex' ? headIcon('tyrannosaurus') : ''
-    letterEl.innerHTML = `<span class="seal">${mark}</span><span>${esc(line.slice(0, i))}<b class="${p ? 'preview' : ''}">${n}</b>${esc(line.slice(i + n.length))}</span>${ask && `<span class="rex">${ask}</span>`}`
+    // Every bed full, or every seat the strip lands: the resort's or the runway's mark, ringed red, stands on the count, so
+    // what holds the guests back reads without a hover (round four, step 2: beds as the limit showed only on a hover).
+    const limit = p ? null : board.landing.seatsFull ? 'runway' : board.landing.bedsFull ? 'resort' : null
+    const full = limit ? `<span class="full" data-full="${limit}">${buildIcon(limit)}</span>` : ''
+    letterEl.innerHTML = `<span class="seal">${mark}</span><span>${esc(line.slice(0, i))}<b class="${p ? 'preview' : ''}">${n}</b>${full}${esc(line.slice(i + n.length))}</span>${ask && `<span class="rex">${ask}</span>`}`
   }
   let morningKey = ''
   const drawMorning = (): void => {
@@ -988,7 +1012,12 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       const on = held?.kind === 'piece' && held.what === p.what ? ' on' : ''
       const short = !p.offer.ok && p.offer.refusal.code === 'cash' ? ' short' : ''
       const icon: BuildIcon = p.what
-      return `<button class="${on}${short}${p.lit ? ' lit' : ''}" data-piece="${p.what}"><span class="ic">${buildIcon(icon, p.what !== 'guestEscape' || coastOf(selected))}</span>${esc(pieceName(BUILD_WORD[p.what], p.adds))} <span class="pr">${esc(islandMoney(price))}</span></button>`
+      // A piece says its name only while lit (the assistant just named it) or in hand; the rest show the mark, what it
+      // adds and the price, the name above the button on a hover: one row that leaves the zone clear (round four, step 2:
+      // the bar wrapped to three rows and covered the zone's bottom third).
+      const named = p.lit || on !== ''
+      const what = named ? esc(pieceName(BUILD_WORD[p.what], p.adds)) : p.adds > 0 ? `+${p.adds}` : ''
+      return `<button class="${on}${short}${p.lit ? ' lit' : ''}${named ? '' : ' bare'}" data-piece="${p.what}" data-name="${esc(BUILD_WORD[p.what])}" aria-label="${esc(BUILD_WORD[p.what])}"><span class="ic">${buildIcon(icon, p.what !== 'guestEscape' || coastOf(selected))}</span>${what}${what ? ' ' : ''}<span class="pr">${esc(islandMoney(price))}</span></button>`
     }).join('')
   }
   /** What land adds, as a picture and a number: a gallimimus head and the small prey its plants feed (step 1 (b)). */
@@ -998,10 +1027,19 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   const addsHtml = (zone: number): string => {
     const a = board.zones[zone]!.take.adds
     const mark = (art: string, title: string): string => `<span class="hd" title="${esc(title)}">${art}</span>`
-    return `${mark(headIcon('gallimimus'), FEEDS_TITLE)}${a.feeds} <span class="vw">${esc(viewWord(a.view))}</span>` +
+    return `${mark(headIcon('gallimimus'), FEEDS_TITLE)}${a.feeds} <span class="vw">${esc(VIEW_WORD)} ${viewScale(a.view)}</span>` +
       (a.guestEscape ? mark(buildIcon('guestEscape', true), BUILD_WORD.guestEscape) : '') +
       (a.high && board.ice ? mark(mammothIcon, ICE_WORD) : '') +
       (a.resortNear ? mark(buildIcon('resort'), BUILD_WORD.resort) : '')
+  }
+  /** The view's cells: filled for this land's view against the best any land gives (the rules' TERRAIN and far-draw). */
+  const viewScale = (view: number): string => {
+    const V = ISLAND_LOOK.viewScale
+    const filled = Math.max(view > 0 ? 1 : 0, Math.round((view / VIEW_MOST) * V.cells))
+    const step = V.w / V.cells
+    const cells = Array.from({ length: V.cells }, (_, i) =>
+      `<rect x="${(i * step + 0.5).toFixed(1)}" y="1.5" width="${(step - 1.5).toFixed(1)}" height="${V.h - 3}" rx="1.5" fill="${i < filled ? '#2fb37a' : '#e6ddbf'}" stroke="#123849" stroke-width="1"/>`).join('')
+    return `<svg class="vs" viewBox="0 0 ${V.w} ${V.h}" width="${V.w}" height="${V.h}" aria-label="${filled} of ${V.cells}">${cells}</svg>`
   }
   const coastOf = (zone: number | null): boolean => zone !== null && board.zones[zone]!.terrain === 'beach'
   let crateKey = ''
@@ -1032,14 +1070,16 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     // The T. rex arrives on the bar when something first asks for it: the investors' guests, or the hunter (07 section 8).
     rexOffered ||= board.rexAsked || board.hunter?.wants?.species === 'tyrannosaurus'
     const lots = board.animals.filter((a) => a.kind !== 'tyrannosaurus' || rexOffered)
-    const key = `${version}:${held?.kind === 'lot' ? held.animal : ''}:${rexOffered}`
+    const key = `${version}:${held?.kind === 'lot' ? held.animal : ''}:${rexOffered}:${board.bar.kind === 'letter' ? board.bar.next : ''}`
     if (key === lotKey) return
     lotKey = key
     lotsEl.hidden = dayOver()
     lotsEl.innerHTML = lots.map((a) => {
       const on = held?.kind === 'lot' && held.animal === a.kind ? ' on' : ''
       const short = a.priceM > board.cashM ? ' short' : ''
-      return `<button class="${on}${short}" data-lot="${a.kind}"><span class="ic">${headIcon(a.kind)}</span>${esc(lotName(a.kind, a.heads))} <span class="pr">${esc(islandMoney(a.priceM))}</span></button>`
+      // The lot the letter's mark asks for wears the build bar's gold ring, so the head beside the letter points here (round four, step 2).
+      const lit = a.kind === 'tyrannosaurus' && board.bar.kind === 'letter' && board.bar.next === 'rex' ? ' lit' : ''
+      return `<button class="${on}${short}${lit}" data-lot="${a.kind}"><span class="ic">${headIcon(a.kind)}</span>${esc(lotName(a.kind, a.heads))} <span class="pr">${esc(islandMoney(a.priceM))}</span></button>`
     }).join('')
   }
 

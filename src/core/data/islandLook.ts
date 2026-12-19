@@ -152,6 +152,9 @@ export const ISLAND_LOOK = {
    * its scale, at a size read without hovering. A zone drawn narrower than `leastZonePx` shows its pin alone.
    */
   farSign: { leastZonePx: 110, headPx: 15, fontPx: 13, lift: 34 },
-  /** The threat meter's needle until the core reads one for the island (asks/core.md, 2026-12-19): low, as nothing is loose. */
-  threatStandIn: 0.12,
+  /**
+   * The view's scale on land held or hovered (round four, step 2: "View ×0.32" said a number with no scale): `cells`
+   * cells, filled for the land's view against the best the rules give (the finest land nearest the town), in CSS px.
+   */
+  viewScale: { cells: 5, w: 40, h: 11 },
 } as const

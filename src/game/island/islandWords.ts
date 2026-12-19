@@ -113,7 +113,8 @@ export const BUY_AGAIN = 'Click again to buy'
 export const guestsAgainstBeds = (wanted: number, beds: number): string => `${wanted} wanted, ${beds} beds`
 /** What a wild zone adds, beside its price (ZoneView.take.adds): the mark for the small prey its plants feed, and its view's draw. */
 export const FEEDS_TITLE = 'Small prey its plants feed'
-export const viewWord = (view: number): string => `View ×${view}`
+/** The word beside the view's scale (round four, step 2: "View ×0.32" had no scale, so the number became cells filled). */
+export const VIEW_WORD = 'View'
 
 /** The refusals, as the hand's tickets say them (07 section 15: built). A click the rules simply ignore says nothing. */
 export const REFUSAL = (r: IslandRefusal): string | null =>
