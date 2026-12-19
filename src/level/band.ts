@@ -169,5 +169,7 @@ export function nightSiteOf(input: NightSiteInput): BandSite {
     stations: input.stations.map((s) => ({ node: s.cell, door: s.door, built: s.built, armoury: false })),
     culled: input.culled,
     inRoom: input.inRoom,
+    // Round twenty-one (07 section 20's minutes): an island's night, whose walk is an island's, not a test park's.
+    ...(park.penNights !== undefined ? { island: true as const } : {}),
   }
 }

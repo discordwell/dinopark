@@ -91,6 +91,8 @@ export interface BandSite {
   /** The detail the cut culled, and whether one of them was the man in the room. */
   readonly culled: number
   readonly inRoom: boolean
+  /** An island's night (the park carries 07 rule 17's pen states): its walk aims at BAND_05.island's. */
+  readonly island?: true
 }
 
 export interface BandJob {
@@ -275,9 +277,10 @@ export function bandOf(site: BandSite, seed: number): Band {
     return { metres: (cells.length - 1) * B.cellM, cells }
   }
   const sorted = [...pool].sort((a, b) => seconds(start, a.node) - seconds(start, b.node))
-  const order = [...new Set([sorted[0]!, ...denPlaces])].slice(0, B.jobs[1])
+  const [walkM, jobsMost] = site.island === true ? [B.island.walkM, B.island.jobsMost] : [B.walkM, B.jobs[1]]
+  const order = [...new Set([sorted[0]!, ...denPlaces])].slice(0, jobsMost)
   const farness = (c: { node: number }): number => Math.min(...order.map((j) => seconds(j.node, c.node)), seconds(start, c.node))
-  while (order.length < Math.min(B.jobs[1], pool.length)) {
+  while (order.length < Math.min(jobsMost, pool.length)) {
     const rest = pool.filter((c) => !order.includes(c))
     order.push(rest.reduce((a, b) => (farness(a) >= farness(b) ? a : b)))
   }
@@ -286,7 +289,7 @@ export function bandOf(site: BandSite, seed: number): Band {
     const jobs = order.slice(0, m)
     const k = Math.max(1, m - B.jobsLeft)
     const { metres: tour, cells } = tourOf(jobs, k)
-    const miss = tour < B.walkM[0] ? B.walkM[0] - tour : tour > B.walkM[1] ? tour - B.walkM[1] : 0
+    const miss = tour < walkM[0] ? walkM[0] - tour : tour > walkM[1] ? tour - walkM[1] : 0
     if (!best || miss < best.miss) best = { jobs, k, tour, miss, cells }
     if (miss === 0) break
   }
