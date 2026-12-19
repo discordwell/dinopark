@@ -843,6 +843,18 @@ describe('dark stations', () => {
     expect(keyed(after, `station:${st.cell}:ammo`)?.clip).toBe('open')
   })
 
+  // Regression (stranger Q, finding 8: "rack.empty sounded twice and showed nothing"): an emptied rack's
+  // locker drew open beside you and shut from afar, the same as a full one.
+  test('look round twenty-three: the locker stands open while its rack holds rounds, from any distance, and shut once emptied', () => {
+    const st = level.stations.find((s) => s.cell !== level.strongpoint && s.rounds > 0)!
+    const centre = { x: (st.cell % 30 + 0.5) * level.cellWorldMetres, z: (Math.floor(st.cell / 30) + 0.5) * level.cellWorldMetres }
+    const at = (metres: number) => ({ ...act.breach.player, at: { x: centre.x, z: centre.z + metres } })
+    for (const metres of [0, 30]) {
+      expect(keyed(breachView(withBreach({ player: at(metres), racksTaken: [] }), []), `station:${st.cell}:ammo`)?.clip).toBe('open')
+      expect(keyed(breachView(withBreach({ player: at(metres), racksTaken: [st.cell] }), []), `station:${st.cell}:ammo`)?.clip).toBe('closed')
+    }
+  })
+
   // Regression (2026-12-17, replaying the careful park): the man's plan ringed a station waiting for a dead
   // relay's power, so the map sent you to a dark, empty kiosk; R88: his plan is a route through that relay.
   test('R88: the man\'s route runs from the relay that powers the nearest staffed station, to it, to the strongpoint', () => {
