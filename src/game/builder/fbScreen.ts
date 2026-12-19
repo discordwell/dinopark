@@ -133,7 +133,7 @@ const CSS = `
 .fb-strip .seal svg{width:100%;height:100%;display:block}
 .fb-strip strong{left:60px;top:6px;font:700 16px Georgia,serif}
 .fb-strip .says{left:60px;top:27px;font-size:15px}
-.fb-strip .says.shut{color:#b3261e;font-weight:700;font-size:14px;max-width:285px;white-space:normal;line-height:1.05}
+.fb-strip .says.shut{color:#b3261e;font-weight:700;font-size:13px;max-width:285px;white-space:normal;line-height:1.05;top:24px}
 .fb-strip .guests{left:351px;top:12px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:21px;font-variant-numeric:tabular-nums}
 .fb-strip .guests svg{width:24px;height:22px}
 .fb-strip .guests span{font-size:75%;color:#45616a;font-weight:600}
@@ -180,6 +180,9 @@ const CSS = `
 /* The landing's line is longer than the card (the seventeenth play: "other." stood off its right edge): it wraps in two. */
 .fb-letter .says.wrap{width:300px;white-space:normal;font-size:16px;line-height:1.1;top:70px}
 .fb-letter .note{left:27px;top:98px;font:600 13px Arial,sans-serif;color:#45616a;background:${cream};padding-right:4px}
+/* A note longer than the room left of the date (the investors' towers, round nineteen: it ran under the date and off
+   the card) is a slip under the card, left of its button. */
+.fb-letter .note.slip{top:182px;left:20px;width:218px;white-space:normal;line-height:1.25;font-size:12px;padding:4px 7px;border:1px solid #c9b48a;border-radius:4px;box-shadow:1px 2px 0 #03263333}
 .fb-letter .note.why{display:flex;align-items:center;gap:4px;top:95px;font-size:12px;color:#b3261e}
 .fb-letter .note.why svg{width:24px;height:18px;flex:none}
 .fb-letter .guests{left:27px;top:114px;display:flex;align-items:center;gap:7px;font-weight:800;font-size:30px;font-variant-numeric:tabular-nums}
@@ -646,7 +649,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     letter.el.classList.toggle('act', sections.length > 0)
     const act = sections.map((id) => `<div class="sec">${sectionStamp(id)}<span>${esc(SECTIONS[id].text)}</span></div>`).join('')
     const go = `<button class="go" data-action="${p.kind === 'verdict' ? 'verdict' : 'close'}">${esc(BUTTON.letter)} &#9656;</button>`
-    letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>${p.kind === 'letter' && LETTER_NOTE[party] ? `<div class="note">${esc(LETTER_NOTE[party]!)}</div>` : ''}${missing}` +
+    letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>${p.kind === 'letter' && LETTER_NOTE[party] ? `<div class="note${LETTER_NOTE[party]!.length > FB_VIEW.letterNoteChars ? ' slip' : ''}">${esc(LETTER_NOTE[party]!)}</div>` : ''}${missing}` +
       `<div class="guests">${guestsMark}${guests}</div>${day}${stamp}` +
       // With the Act's sections the button goes under them, where the reading ends (round thirteen's r3-letter: it sat on s.4).
       (act ? `<div class="secs">${act}${go}</div>` : go))
