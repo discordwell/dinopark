@@ -149,6 +149,21 @@ export const STRIKE_WARNING = {
 } as const
 
 /**
+ * R182 (1), R177, 08 section 10.1 (his side's research, docs/research/fair-attacks.md): an animal that closed unseen does not
+ * walk round to stand a second in your view; it turns to you and growls from where it is (the `tell` event, with `seen`),
+ * and bites no sooner than `growlUnseenSeconds` after a growl given out of your view, `growlSeenSeconds` after one in it
+ * (his side's starts). One bites at a time; after a bite lands no other animal starts in for `restSeconds` (the
+ * coordinator's start). `walksIntoView`: true restores the rule before R182 (R139 read strictly with R154: no hit lands
+ * unless its striker stood in your frame the last `STRIKE_WARNING.framedSeconds`; an unseen one comes round into it).
+ */
+export const ANIMAL_UNSEEN = {
+  walksIntoView: true,
+  growlUnseenSeconds: 2,
+  growlSeenSeconds: 1,
+  restSeconds: 3,
+} as const
+
+/**
  * 05 rule 8: the big one. From the `hearsFromSocket`-th socket on it hears a pulled job's horn `hearMetres` off and
  * comes, calling; it searches where the horn was for `searchSeconds`, then goes home. If it sees you (05 rule 4's
  * sight) it charges: `hitsToTurn` hits turn it home to rest `restSeconds`; otherwise its hit hurts you and it goes home
