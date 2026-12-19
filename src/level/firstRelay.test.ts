@@ -63,8 +63,6 @@ function checkLead(n: Night): void {
   // Found by proof's r1 (2026-12-18): a lead relay in a station's cell was held from inside that refuge,
   // unseen, and the walk away along the cell's edge went in and out of the station 69 times.
   for (const r of level.relays) expect(insideOf(level, r.box), `${n.name}: relay ${r.id} held from inside a refuge`).toBeNull()
-  // R122: the first rifle's station is the tour's next stop (05 step 5: it waits for no power).
-  if (level.firstRifle !== undefined) expect(level.tour.waypoints[1], n.name).toEqual({ station: level.firstRifle })
 }
 
 /** Every relay's box: in a corner of its own cell, with nothing that blocks within `RELAY_PAD.clearMetres`. */

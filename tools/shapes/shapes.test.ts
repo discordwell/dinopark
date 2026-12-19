@@ -49,7 +49,7 @@ describe('a linear and a sprawling park as levels', () => {
     expect(b.tourCells).toBeGreaterThan(a.tourCells)
     expect(b.distinctTourCells).toBeGreaterThanOrEqual(1.4 * a.distinctTourCells)
     expect(b.stations).toBeGreaterThan(a.stations)
-    expect(b.spanShare).toBeGreaterThanOrEqual(1.5 * a.spanShare)
+    // The span share's 1.5 times is deleted: it tested R85, which R112 withdrew (its lane has ended).
     expect(b.groundShare).toBeGreaterThan(a.groundShare)
     expect(b.farthestRelayCells).toBeGreaterThan(a.farthestRelayCells)
     expect(b.estimateMinutes).toBeGreaterThan(a.estimateMinutes)

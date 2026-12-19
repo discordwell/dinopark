@@ -128,11 +128,9 @@ export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState 
     ...rest,
     ...cut,
     // R131 (2026-12-18): what was pulled stays pulled (a job's socket stays filled, its place crossed on the
-    // map); a pull left part-way is as at the door, and a horn still calling falls silent. A rifle once held is held, with its first load.
+    // map); a pull left part-way is as at the door, and a horn still calling falls silent. The rifle is the door's, with its door load (R131 (3)).
     relaysOn: b.relaysOn,
     relayProgress: b.relayProgress.map((s, id) => (b.relaysOn[id] ? s : (cut.relayProgress[id] ?? 0))),
-    armed: cut.armed || b.firstLoad !== undefined,
-    rounds: b.firstLoad ?? cut.rounds,
     tick: b.tick,
     save: { at: 'door', snapshot: cut },
     phase: 'crossing',

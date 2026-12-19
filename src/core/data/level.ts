@@ -166,19 +166,6 @@ export const LEVEL_WORLD = {
  */
 export const BAND = {
   earshotCells: 2.5,
-  /**
-   * R122 (2026-12-18): the first rifle's station is the one with the fewest other jobs' boxes within this many
-   * metres of the walk from the lead job to it (the 8 m paving's half, the 3 m reach, and a corner cut).
-   */
-  firstLegClearMetres: 12,
-  /**
-   * R129 (5) (2026-12-18), "nobody waits on the way to the first rifle": no hunter pack feeds within its
-   * warning distance (the farther of its sight in the light, HUNTER_SIGHT.litMetres, and a sprint's
-   * carry, TRUCE.noise.sprint) and this many metres more of the lead's way from the door to the first
-   * rifle's station, measured from the way's cell middles: a person walks anywhere on a cell's 24 m
-   * (half of it), so the way's middle line is no nearer than this to where they are. Held decision 8 off only.
-   */
-  firstWaySlackMetres: 12,
   /** Round nine (04 section 7): a walk cell farther than this from a refuge, at a walk, gets a supplied dark refuge beside it; at most `suppliedMax`. */
   refugeSeconds: 80,
   suppliedMax: 3,
@@ -200,8 +187,7 @@ export const RELAY_PAD = {
 
 export const FIRST_RIFLE = {
   darkWithinSteps: 4,
-  minWalkSeconds: 90,
   secondsPerStep: CELL_WORLD_METRES / PLAYER.walk,
-  /** The way to the first rifle keeps to the walk: a step off it counts this many steps [J]. */
+  /** The night's tour keeps to the walk: a step off it counts this many steps [J]. */
   offWalkStepCost: 10,
 } as const

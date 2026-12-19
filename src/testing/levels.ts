@@ -53,7 +53,7 @@ export function corridorLevel(): BreachLevel {
     tour: { waypoints: [{ station }, { relay: relayId(0) }], cells: tour },
     packs: [{ id: packId(0), cell: cell(12, 10), species: 'compy', behaviour: 'feeding', strength: 1, count: 3, cause: { kind: 'feeding', site: 'lab', view: null } }],
     memberRolls: [0.81, 0.12],
-    stations: [{ cell: station, waiting: [memberId(2)], dark: false, rounds: AMMO.stationRounds }],
+    stations: [{ cell: station, waiting: [memberId(2)], dark: false, rounds: AMMO.doorRifle.holds }],
     detail: {
       injured: [memberId(1)],
       culled: [memberId(3), memberId(4), memberId(5)],
@@ -61,7 +61,7 @@ export function corridorLevel(): BreachLevel {
       scattered: [{ member: memberId(2), station, act: riskActIndex(0) }],
     },
     rollCall: ['Okafor, with you.', 'Dana, at the east station, covering your inspection.', 'Reyes, injured.', 'Marsh, Abara, Lindqvist: no answer.'],
-    start: { rounds: AMMO.startRounds, flares: AMMO.startFlares },
+    start: { rounds: AMMO.doorRifle.rounds, flares: AMMO.startFlares },
     estimate: { minutes: 10, tourCells: tour.length, packs: 1, relays: 1 },
     coverage: { publicCells: tour.length, touredPublicCells: tour.length, share: 1 },
     ending: { containOffered: true, headlineGate: cell(10, 7) },

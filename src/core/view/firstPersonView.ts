@@ -35,7 +35,6 @@ import { fieldTo } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
 import { cutYet, cutsOf } from './cuts.ts'
 import { nightFacts } from '../breach/ending.ts'
-import { rifleHolds } from '../breach/held.ts'
 import { containStakes } from '../ratings/stakes.ts'
 
 /** Presentation numbers: how things look, never what the rules decide. */
@@ -1063,18 +1062,12 @@ export function routeWay(level: BreachLevel, park: ParkState, from: SiteCell, to
 /**
  * R88: the man's route, as he would plan it from the roster before the night: of the stations with
  * someone on shift, the one reached soonest from the command center's door by way of the relay that
- * powers it (R74), then on to the strongpoint. Each leg's way is `routeLeg`'s. R122 (round ten): when the
- * level has a lead relay, the route is that relay and the station it wakes, where the first rifle is
- * (gameplay's `firstRifle`, R122, read since round eleven): a straight line's nearest was another station on
- * sprawling and exposed.
+ * powers it (R74), then on to the strongpoint. Each leg's way is `routeLeg`'s. (05 rule 1: R122's lead relay and the
+ * first rifle's station it woke are deleted; the rifle is in the hands from the door.)
  */
 export function manRoute(level: BreachLevel): readonly { readonly kind: 'relay' | 'station' | 'goal'; readonly cell: SiteCell }[] {
   const apart = (a: SiteCell, b: SiteCell) => Math.hypot(cellX(a) - cellX(b), cellY(a) - cellY(b))
   const goal = { kind: 'goal' as const, cell: level.strongpoint }
-  const lead = level.relays.find((r) => r.kind === 'lead')
-  // Round eleven: gameplay's `firstRifle` (R122) when the level names it; else the nearest station the lead relay wakes.
-  const rifle = lead && (level.stations.find((s) => s.cell === level.firstRifle) ?? level.stations.filter((s) => !s.dark && s.poweredBy === lead.id).sort((a, b) => apart(lead.cell, a.cell) - apart(lead.cell, b.cell))[0])
-  if (lead && rifle) return [{ kind: 'relay', cell: lead.cell }, { kind: 'station', cell: rifle.cell }, goal]
   const legs = level.stations
     .filter((s) => !s.dark && s.waiting.length > 0)
     .map((s) => {
@@ -1457,7 +1450,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // R53: no rifle and no count of rounds until the first station gives it.
     rounds: b.armed ? b.rounds : 0,
     // Look round seventeen (gameplay twelve's 21:00Z (6)): what the rifle holds is the rules' (12 with 05's rifle at the door, decision 8).
-    roundsMax: b.armed ? rifleHolds(level) : 0,
+    roundsMax: b.armed ? AMMO.doorRifle.holds : 0,
     flares: b.flares,
     detail: detailRows(act),
     prompt: promptOf(act),

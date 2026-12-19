@@ -131,12 +131,10 @@ export interface LevelDraws {
 }
 
 /**
- * Four of 05's decisions held for the owner (Addendum 12, 2026-12-18): each true plays 05's rule, false the
+ * 05's decisions still held for the owner (Addendum 12, 2026-12-18): each true plays 05's rule, false the
  * published night's (73f2ef5e). `src/core/data/held.ts` holds the values the game plays.
  */
 export interface Held05 {
-  /** 05 decision 8: the rifle at the door (6 rounds, holding 12) and the door's pair; false: R53, R122, R129 (5). */
-  readonly rifleAtDoor: boolean
   /** 05 decision 6: every landed hit kills the man (rule 3); false: R123's rolls. */
   readonly everyHitKillsTheMan: boolean
   /** 05 decision 4: the band only adds raptors. Read by core's `bandOf` (its round seven, `BAND_05.onlyAdds` gone); plays alike on every scripted park. */
@@ -210,12 +208,6 @@ export interface BreachLevel {
      */
     readonly rounds: number
   }[]
-  /**
-   * R122 (2026-12-18): the first rifle's station, the one the lead relay wakes, on the walk from the lead
-   * relay to the first errand. While the player is unarmed after the lead relay the screen leads here
-   * and nowhere else. Absent in levels made before, and where the park has no station the lead reaches.
-   */
-  readonly firstRifle?: SiteCell
   /**
    * Round nine (04 section 7): what the night supplied that the player did not build, for the map's blue
    * ink: a dark refuge (a station with an empty rack, listed in `stations`) where the park's own left a
