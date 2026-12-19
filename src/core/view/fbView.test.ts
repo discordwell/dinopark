@@ -1,14 +1,16 @@
 import { ARMOURY_WHERE, NEED_LINE } from './fbWords.ts'
 import { describe, expect, it } from 'vitest'
-import { FB_SPECIES, ICE_AGE, SECTIONS } from '../data/frontBack.ts'
+import { FB_SPECIES, ICE_AGE, LAND, ROUNDS, SECTIONS, TOWER } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
-import { H, KIND, W, maxXOf, newFbPark, penEnds, sideOf, squareCells, xOf, yOf } from '../frontback/park.ts'
+import { H, KIND, TURNS, W, maxXOf, newFbPark, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
 import { readPark, uncoveredPath } from '../frontback/rules.ts'
 import { LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE } from './fbWords.ts'
 import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, shownGain, shownPalette, shutOf, stationSpots, towerMoment } from './fbView.ts'
+import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard } from './fbView.ts'
+import { threatOf } from '../frontback/threat.ts'
+import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { referencePark } from '../testing/referenceParks.ts'
@@ -111,13 +113,17 @@ describe('the morning after', () => {
 })
 
 // Stranger I (docs/play/first-half-i, 176 to 255): "A scene draws 25% more guests." and nothing said what a
-// scene is; the round was missed. The letter that asks for one says what one is: three kinds, one family, side by side.
-describe("the Tourist Board's letter", () => {
-  it('says what a themed viewing tower is, in the advisor’s own family names', () => {
-    expect(LETTER.tourism.says.toLowerCase()).toContain('themed viewing tower')
-    const note = (LETTER_NOTE.tourism ?? '').toLowerCase()
-    expect(note).toMatch(/three kinds/)
-    expect(['hunter', 'grazer'].every((w) => note.includes(w))).toBe(true)
+// scene is; the round was missed. Stranger R (round nineteen): the Tourist Board's letter named a tower in a round
+// that did not open it, and nothing on screen showed one. The letter of the round that opens towers says what makes
+// one and where it is made; no other letter names a tower.
+describe('the letter that opens the towers', () => {
+  it('is the round towers open in, and says what makes one and where it is made', () => {
+    const party = ROUNDS[TOWER.round]!.partyId
+    const note = (LETTER_NOTE[party] ?? '').toLowerCase()
+    expect(note).toContain('themed viewing tower')
+    expect(note).toMatch(/three of a kind/)
+    expect(note).toMatch(/click the platform/)
+    for (const [id, l] of Object.entries(LETTER)) if (id !== party) expect(`${l.says} ${LETTER_NOTE[id as keyof typeof LETTER] ?? ''}`.toLowerCase()).not.toContain('tower')
   })
 })
 
@@ -241,22 +247,87 @@ describe('a shut park, at the place', () => {
   })
 })
 
-describe("the owner's tower line (R144)", () => {
-  const park = () => { const p = parkAtRound(3, 'follower', 1); return { ...p, cashM: 1000 } }
-  it('belongs to a pen just placed with its front near another pen’s front', () => {
-    const before = park()
+describe("the owner's tower line (R144, R148)", () => {
+  // The core's moment: park.nearSpot turns from null when the first pen is placed near another where towers are open.
+  const park = (seed = 1): FbPark => { const p = parkAtRound(seed, 'follower', TOWER.round); return { ...p, cashM: 1000, nearSpot: null } }
+  it('is said for a pen just placed with its platform near another pen’s, and not for one placed far off', () => {
     let near: ReturnType<typeof act> | null = null, far: ReturnType<typeof act> | null = null
-    for (let c = 0; c < W * H && (!near || !far); c++) {
-      const out = act(before, placing({ type: 'pen', species: 'gallimimus', fence: 'wire' }, c, 'south'))
+    for (let seed = 1; seed <= 6 && (!near || !far); seed++) for (let c = 0, before = park(seed); c < W * H && (!near || !far); c++) for (const turn of TURNS) {
+      const out = act(before, placing({ type: 'pen', species: 'gallimimus', fence: 'wire' }, c, turn))
       if (!out.ok) continue
-      if (towerMoment(out.park, before)) near ??= out
+      if (ownerMoment(out.park, before) === 'tower') near ??= out
       else far ??= out
     }
     expect(near).not.toBeNull()
     expect(far).not.toBeNull()
   })
   it('is not said on a screen’s first frame, nor when no pen was placed', () => {
-    expect(towerMoment(park(), null)).toBe(false)
-    expect(towerMoment(park(), park())).toBe(false)
+    const p = { ...park(), nearSpot: 1 }
+    expect(ownerMoment(p, null)).not.toBe('tower')
+    expect(ownerMoment(p, p)).not.toBe('tower')
+  })
+})
+
+describe('the themed tower on a pen’s card (R148)', () => {
+  // Core round eleven: the follower's seed 9 stands a tower in Series B.
+  const park = parkAtRound(9, 'follower', TOWER.round + 1)
+  const towers = readPark(park).towers
+  it('says what a tower sees, by its animals’ names and their mark in plain words', () => {
+    const t = towers.find((x) => x.tag !== null)!
+    const sees = towerCard(park, t.pen).sees!
+    for (const id of t.animals) expect(sees).toContain(park.pens.find((p) => p.id === id)!.name)
+    expect(sees).not.toMatch(/scene/i)
+  })
+  it('offers the upgrade exactly where the rules would take it, shut while the money is short', () => {
+    let offered = 0
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9]) for (const round of [TOWER.round, TOWER.round + 1, TOWER.round + 2]) {
+      const rich = { ...parkAtRound(seed, 'careful', round), cashM: 1000 }
+      for (const p of rich.pens) {
+        const offer = towerCard(rich, p.id).offer
+        if (offer) offered++
+        expect(offer !== null, p.name).toBe(act(rich, { type: 'tower', id: p.id }).ok)
+        if (offer) expect(towerCard({ ...rich, cashM: 0 }, p.id).offer?.affordable).toBe(false)
+      }
+    }
+    expect(offered).toBeGreaterThan(0)
+  })
+  it('says nothing of towers before their round', () => {
+    const early = parkAtRound(9, 'follower', TOWER.round - 1)
+    for (const p of early.pens) expect(towerCard(early, p.id)).toEqual({ sees: null, offer: null })
+  })
+})
+
+describe('the land for sale on screen (R148)', () => {
+  const seriesA = parkAtRound(1, 'follower', LAND.plots[0]!.round)
+  it('shows its sign from its round, beyond the land owned, at its price', () => {
+    expect(saleSign(parkAtRound(1, 'follower', 0))).toBeNull()
+    const sign = saleSign({ ...seriesA, cashM: 100 })!
+    expect(sign).toEqual({ x: maxXOf(seriesA) + 1, columns: LAND.plots[0]!.columns, priceM: LAND.plots[0]!.priceM, refused: null })
+  })
+  it('says in three words or fewer why a click cannot buy it', () => {
+    const poor = { ...seriesA, cashM: LAND.plots[0]!.priceM - 1 }
+    const refused = saleSign(poor)!.refused!
+    expect(refused).toBe(`NEED $${LAND.plots[0]!.priceM.toFixed(1)}M`)
+    expect(refused.split(/\s+/).length).toBeLessThanOrEqual(3)
+  })
+  it('is gone once bought, and the land is ours like any other', () => {
+    const rich = { ...seriesA, cashM: 100 }
+    const out = act(rich, { type: 'land' })
+    if (!out.ok) throw new Error(out.refusal.code)
+    expect(maxXOf(out.park)).toBe(maxXOf(rich) + LAND.plots[0]!.columns)
+    expect(saleSign(out.park)).toBeNull()
+    expect(fbFrame(out.park, FB_IDLE).parcelMaxX).toBe(maxXOf(out.park))
+  })
+})
+
+describe('the threat meter on screen (R148)', () => {
+  it('reads the core’s number from the first pen, and nothing before it', () => {
+    const p = parkAtRound(1, 'follower', 1)
+    expect(fbFrame({ ...p, pens: [] }, FB_IDLE).threat).toBeNull()
+    expect(fbFrame(p, FB_IDLE).threat).toBe(threatOf(p))
+  })
+  it('reads the same on the day of the attack as on any other: the cut is not among what it reads', () => {
+    const p = parkAtTheCut(1, 'follower')
+    expect(fbFrame({ ...p, attack: null }, FB_IDLE).threat).toBe(fbFrame(p, FB_IDLE).threat)
   })
 })

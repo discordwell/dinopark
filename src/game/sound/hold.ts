@@ -25,14 +25,14 @@ export function createHold(ctx: BaseAudioContext, into: AudioNode, reverb: Audio
   let on: { sound: Held; motor: OscillatorNode; band: BiquadFilterNode; hum: GainNode; ratchet: GainNode; next: number; ends: AudioScheduledSourceNode[] } | null = null
   /** The jobs pulled when the hold was last heard: one more when it stops is a pull home. */
   let jobsBefore = 0
-  const end = (now: number, how: 'caught' | 'letGo' | 'gone'): void => {
+  const end = (now: number, how: 'home' | 'letGo' | 'gone'): void => {
     if (!on) return
     const { sound, motor, band, ratchet, ends } = on
     ratchet.gain.setTargetAtTime(0, now, 0.005)
-    if (how === 'caught') {
+    if (how === 'home') {
       // Pulled home: the motor stops dead under the lever's clunk (job.done).
-      sound.stop(now, HOLD.caughtSeconds)
-      for (const n of ends) n.stop(now + HOLD.caughtSeconds + 0.05)
+      sound.stop(now, HOLD.homeSeconds)
+      for (const n of ends) n.stop(now + HOLD.homeSeconds + 0.05)
       on = null
       return
     }
@@ -63,8 +63,10 @@ export function createHold(ctx: BaseAudioContext, into: AudioNode, reverb: Audio
       const pulled = jobs > jobsBefore
       jobsBefore = jobs
       if (!hold) {
-        if (on) started.push({ key: pulled ? 'relay.hold:caught' : 'relay.hold:letGo', gain: 0, pan: 0 })
-        end(now, pulled ? 'caught' : 'letGo')
+        // Sound eight (stranger P: "relay.hold:caught ... I never heard ... anything that sounded caught"): the hold's end
+        // is named for what it is, the lever home, so the heard list reads as the job does.
+        if (on) started.push({ key: pulled ? 'relay.hold:home' : 'relay.hold:letGo', gain: 0, pan: 0 })
+        end(now, pulled ? 'home' : 'letGo')
         return started
       }
       if (!on) {

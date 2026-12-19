@@ -48,17 +48,12 @@ type Lane = 'builder' | 'look' | 'gameplay' | 'sound' | 'actors' | 'browser'
 const KNOWN_UNEXPLAINED: Readonly<Record<string, { readonly lane: Lane; readonly reasons: readonly Reason[] }>> = {
   // The first half's words.
   'shared-mark': { lane: 'builder', reasons: ['no-intro'] },
-  tower: { lane: 'builder', reasons: ['before-intro'] },
   columns: { lane: 'builder', reasons: ['no-intro'] },
   float: { lane: 'builder', reasons: ['no-intro'] },
   bell: { lane: 'builder', reasons: ['no-intro'] },
-  // Core round eleven: seed 1's follower, its towers changing its path, meets the stake palette before the Ice Age letter (asked of the builder).
-  'ice-age': { lane: 'builder', reasons: ['before-intro'] },
   // The first half's pictures.
   stars: { lane: 'builder', reasons: ['before-intro'] },
   sockets: { lane: 'builder', reasons: ['before-intro'] },
-  'crossed-eye': { lane: 'builder', reasons: ['before-intro'] },
-  'scene-banner': { lane: 'builder', reasons: ['no-intro'] },
   'bell-card': { lane: 'builder', reasons: ['no-intro'] },
   'red-line': { lane: 'builder', reasons: ['no-intro'] },
   'gold-line': { lane: 'builder', reasons: ['before-intro'] },
@@ -67,7 +62,6 @@ const KNOWN_UNEXPLAINED: Readonly<Record<string, { readonly lane: Lane; readonly
   'gold-wash': { lane: 'builder', reasons: ['no-intro'] },
   'seals-row': { lane: 'builder', reasons: ['no-intro'] },
   'lit-ground': { lane: 'builder', reasons: ['no-intro'] },
-  plot: { lane: 'builder', reasons: ['before-intro'] },
   // The night's words (round three: the five accounts of docs/design/words.md).
   caught: { lane: 'look', reasons: ['no-intro'] },
   'nobody-left': { lane: 'gameplay', reasons: ['no-intro'] },

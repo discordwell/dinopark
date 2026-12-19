@@ -1,0 +1,62 @@
+/**
+ * The plain address shows nothing of the move (R148; the builder's brief, round nineteen, step 4: "No button,
+ * link, word or picture of any of it on the plain address"). The move is reached only from the test page,
+ * through the test door's dynamic import: this walks the static imports from the page's entry and holds that
+ * none of the move's modules (its screen, its script, art's letters) is among them, and that the page itself
+ * names none of it.
+ */
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const root = join(import.meta.dirname, '..', '..', '..')
+
+/** Every module the file at `entry` reaches by static imports (type-only imports too: they are erased, and harmless). */
+function staticGraph(entry: string): Set<string> {
+  const seen = new Set<string>()
+  const todo = [resolve(root, entry)]
+  while (todo.length) {
+    const file = todo.pop()!
+    if (seen.has(file)) continue
+    seen.add(file)
+    const code = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+    for (const m of code.matchAll(/^\s*(?:import|export)\s[^;'"]*?from\s+['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]/gm)) {
+      const spec = m[1] ?? m[2]!
+      if (!spec.startsWith('.')) continue
+      const to = resolve(dirname(file), spec)
+      if (existsSync(to)) todo.push(to)
+    }
+  }
+  return new Set([...seen].map((f) => relative(root, f)))
+}
+
+/** The move's modules: none may be reached by the plain page's static imports. */
+const MOVE_MODULES = [/^src\/game\/move\//, /^src\/assets\/looks\/brochure\/ui\/move\.ts$/, /^src\/core\/frontback\/move\b/, /^src\/core\/data\/move\b/, /^src\/core\/data\/theMove\b/]
+
+describe('the plain address', () => {
+  const graph = staticGraph('src/game/main.ts')
+
+  it('reaches the builder by static imports, and the test door only by its dynamic one', () => {
+    expect(graph.has('src/core/view/fbView.ts')).toBe(true)
+    expect(graph.has('src/game/app/testDoor.ts')).toBe(false)
+  })
+
+  it('reaches none of the move: its screen, its script or its pictures', () => {
+    expect([...graph].filter((f) => MOVE_MODULES.some((re) => re.test(f)))).toEqual([])
+  })
+
+  it('opens the move only by its dynamic import, behind ?move=', () => {
+    const main = readFileSync(join(root, 'src/game/main.ts'), 'utf8')
+    expect(main).toMatch(/params\.has\('move'\)\) \{\s*\/\/[^\n]*\n\s*const \{ openMove \} = await import\('\.\/move\/moveScreen\.ts'\)/)
+  })
+
+  it("carries none of the move's words in what the plain page loads", () => {
+    const words = /Tuvalu|DinoTopia|lobbyist|regulatory clock|island is not built|top-rated dinosaur park/i
+    expect([...graph].filter((f) => words.test(readFileSync(join(root, f), 'utf8')))).toEqual([])
+  })
+
+  it('links nothing of the move from the page', () => {
+    const page = readFileSync(join(root, 'index.html'), 'utf8')
+    expect(page).not.toMatch(/move=|\bmove\.ts\b|lobby|Tuvalu|DinoTopia|regulat/i)
+  })
+})

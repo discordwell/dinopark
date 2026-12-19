@@ -1,0 +1,31 @@
+/**
+ * The move's screen words (the test page only). His lines are core's MOVE_LINES, shown as they stand; the two
+ * heads below are the start of his own sentences, which core's lines leave off, so a card reads his sentence whole.
+ */
+import type { MoveLineId } from '../../core/data/theMove.ts'
+import type { MoveRefusal } from '../../core/frontback/move.ts'
+
+export const MOVE_HEAD: Readonly<Partial<Record<MoveLineId, string>>> = {
+  // (the owner, 2026-12-19) "The good news is that we're now the top-rated dinosaur park in the world!"
+  goodNews: 'The good news is that',
+  // (the owner, 2026-12-19) "The bad news is that this is because DinoTopia is closing up shop after a severe dinosaur-related incident!"
+  badNews: 'The bad news is that this is because',
+}
+
+export const MOVE_WORDS = {
+  goOn: 'Go on',
+  nextMonth: 'Next month',
+  lobby: 'Lobbyists',
+  lobbyPaid: 'Lobbyists paid',
+  move: 'Move to the island',
+  assistant: 'Your assistant',
+  monthsLeft: (n: number): string => `${n} ${n === 1 ? 'month' : 'months'} left`,
+  endTitle: 'The island is not built yet.',
+  endForced: 'The clock ran out, and the park moved.',
+  endCarried: (cashM: number, animals: number, month: number): string => `Moved in month ${month} with $${cashM.toFixed(1)}M and ${animals} ${animals === 1 ? 'animal' : 'animals'}.`,
+  back: 'Back to the test page',
+} as const
+
+/** A refused click's three words, as the hand's tickets say them. */
+export const MOVE_TICKET = (r: MoveRefusal): string =>
+  r.code === 'cash' ? `NEED $${r.priceM.toFixed(1)}M` : r.code === 'not-yet' ? 'NOT YET' : r.code === 'same' ? 'NO CHANGE' : 'MOVED'

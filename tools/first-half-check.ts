@@ -346,7 +346,8 @@ await driveBuild(3600, async (page, url) => {
           if (!saidIceAge) {
             // 04 8.1: the project's sentence is the advisor's until its first part is staked.
             saidIceAge = true
-            check((await read(page, `${label}: the project opens`)).includes(ICE_AGE_LETTER), `${label}: the Ice Age project opens with its sentence`)
+            const says = await page.evaluate(() => document.querySelector('.dp-advisor')?.textContent ?? '')
+            check((await read(page, `${label}: the project opens`)).includes(ICE_AGE_LETTER), `${label}: the Ice Age project opens with its sentence (the advisor says ${JSON.stringify(says)})`)
             await shot(page, `${label}-ice-age`)
           }
           log(`  clicked ${await stakeByClick(page, a)}`)
@@ -363,7 +364,8 @@ await driveBuild(3600, async (page, url) => {
           // R118 (5): the owner's "Underwhelmed?" a beat after the first large predator arrives.
           underwhelmed = true
           await step(page, FB_VIEW.ownerBeatSeconds + 0.2)
-          check((await read(page, `${label}: the first large predator`)).includes(OWNER_LINES.underwhelmed), `${label}: a beat after the ${a.species} arrives the advisor says the owner's "Underwhelmed?"`)
+          const said = await page.evaluate(() => document.querySelector('.dp-advisor')?.textContent ?? '')
+          check((await read(page, `${label}: the first large predator`)).includes(OWNER_LINES.underwhelmed), `${label}: a beat after the ${a.species} arrives the advisor says the owner's "Underwhelmed?" (it says ${JSON.stringify(said)})`)
           await shot(page, `${label}-underwhelmed`)
         }
         if (round === 0 && a.type === 'pen' && !renamed) {
@@ -379,6 +381,9 @@ await driveBuild(3600, async (page, url) => {
           await step(page, 0)
           const named = await page.evaluate((id) => window.__fb!.park().pens.find((p) => p.id === id)?.name, pen)
           check(named?.toUpperCase() === 'REX', `one click on the sign's name and typing renamed the pen (${named})`)
+          // R150: the card opened and the name given are told to the core (its attention count), and drawn nowhere.
+          const seen = await page.evaluate((id) => window.__fb!.park().attention[id], pen)
+          check((seen?.looked ?? 0) >= 1 && (seen?.named ?? 0) >= 1, `the card opened and the name given count in the pen's attention (${JSON.stringify(seen)})`)
           await press(page, 'x')
         }
         if (steps[i + 1]?.kind !== 'act') {
@@ -458,8 +463,8 @@ await driveBuild(3600, async (page, url) => {
           await step(page, 0)
         }
         if (p === 'letter' && round === FB_SPECIES.tyrannosaurus.round) {
-          // The headline: the tyrannosaur on sale behind the electric fence s.9 asks for (04 6). (Keyed to the tyrannosaur's
-          // round since core round eleven: scenes, now themed towers, open a round earlier, in Series B.)
+          // The headline: the tyrannosaur on sale behind the electric fence s.9 asks for (04 6). Its own round, not
+          // the towers' (STAR_ROUND.scenes moved to Series B with R148, and this check with it).
           await step(page, 0.2)
           const tiles = await page.locator('button[data-action="hold"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-id') ?? ''))
           check(tiles.includes('pen.tyrannosaurus.electric'), `r4: the palette offers the tyrannosaur behind the electric fence (${tiles.filter((t) => t.includes('tyrannosaurus')).join(', ')})`)
@@ -534,9 +539,10 @@ await driveBuild(3600, async (page, url) => {
   if (!saved?.ok) throw new Error('the page kept no builder run at its cut')
   const atCut = flowReplay(saved.run)
   // A rename also marks the pen as named by the player (core, round five): that mark is part of the name.
-  const unnamed = (p: FbPark): FbPark => ({ ...p, pens: p.pens.map(({ named: _named, ...pen }) => ({ ...pen, name: '' })) })
+  // R150: so does the attention a card opened or a name given counts (the page's clicks open cards the Node run does not).
+  const unnamed = (p: FbPark): FbPark => ({ ...p, attention: {}, pens: p.pens.map(({ named: _named, ...pen }) => ({ ...pen, name: '' })) })
   const typed = (_k: string, v: unknown): unknown => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v)
-  check(atCut.beat.kind === 'end' && JSON.stringify(unnamed(atCut.park), typed) === JSON.stringify(unnamed(run.park), typed), 'the run the page kept at its cut is the run played in Node, names aside')
+  check(atCut.beat.kind === 'end' && JSON.stringify(unnamed(atCut.park), typed) === JSON.stringify(unnamed(run.park), typed), 'the run the page kept at its cut is the run played in Node, names and attention aside')
   const night = nightOf(atCut.park, SEED as Seed).act
   const ended = endNight(night, atCut.park)
   const morning = flowMorning(atCut, nightReportOf(atCut.park, night.level, ended.card))

@@ -102,7 +102,7 @@ export async function ghostShown(page: Page): Promise<ReturnType<NonNullable<Win
 /** Where `cell` is on the page; while it is off the view, the wheel out over the middle, and while it is under a panel, the arrow keys toward it, as a person would look for it. */
 async function inView(page: Page, cell: number): Promise<{ x: number; y: number }> {
   let last = 'off the page'
-  for (let tries = 0; tries < 20; tries++) {
+  for (let tries = 0; tries < 40; tries++) {
     const at = await page.evaluate((c) => window.__fb!.screenAt(c), cell)
     const size = page.viewportSize() ?? { width: 960, height: 540 }
     if (at && at.x > 0 && at.y > 0 && at.x < size.width && at.y < size.height) {
@@ -120,9 +120,20 @@ async function inView(page: Page, cell: number): Promise<{ x: number; y: number 
       await page.evaluate(() => window.__fb!.step(0))
       continue
     } else last = at ? `off the page at (${Math.round(at.x)}, ${Math.round(at.y)})` : 'off the page'
-    await page.mouse.move(size.width / 2, size.height / 2)
-    await page.mouse.wheel(0, 240)
-    await page.evaluate(() => window.__fb!.step(0.6))
+    if (tries < 8) {
+      await page.mouse.move(size.width / 2, size.height / 2)
+      await page.mouse.wheel(0, 240)
+      await page.evaluate(() => window.__fb!.step(0.6))
+      continue
+    }
+    // Still off the view at the widest zoom (a corner of the IPO's parcel on a small window): a person pans
+    // toward it, one way after another, until it comes in.
+    const ways = [['ArrowRight'], ['ArrowUp'], ['ArrowRight', 'ArrowUp'], ['ArrowLeft'], ['ArrowDown'], ['ArrowLeft', 'ArrowDown']]
+    const keys = ways[(tries - 8) % ways.length]!
+    for (const key of keys) await page.keyboard.down(key)
+    await page.evaluate(() => window.__fb!.step(0.5))
+    for (const key of keys) await page.keyboard.up(key)
+    await page.evaluate(() => window.__fb!.step(0))
   }
   throw new Error(`cell (${xOf(cell)}, ${yOf(cell)}) stays off the view: ${last}`)
 }

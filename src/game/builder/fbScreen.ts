@@ -13,6 +13,8 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, GuestView } from '../../contract/view.ts'
 import { gateSign, handPreview, type Placement, type Stars } from '../../assets/looks/brochure/index.ts'
 import { mammothIcon } from '../../assets/looks/brochure/ui/mammoth.ts'
+import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
+import { salePieces } from '../../assets/looks/brochure/parcels.ts'
 import { mammothSeal } from '../../assets/looks/brochure/ui/landing.ts'
 import { iceAge } from '../../core/frontback/view.ts'
 import { parkOpen } from '../../core/frontback/morning.ts'
@@ -30,9 +32,9 @@ import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
-import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
-import { fitsKept, lostLines, openFirst, ownerMoment, shownGain, shutOf, stationSpots, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
+import { fitsKept, lostLines, openFirst, ownerMoment, saleSign, towerCard, shownGain, shutOf, stationSpots, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -96,6 +98,10 @@ export interface FbHandlers {
   stake(): void
   /** R136 (2): a broken pen mended now, for its price. */
   mend(id: number): void
+  /** R148: a pen's platform upgraded to a themed tower, or a tower to its second tier. */
+  tower(id: number): void
+  /** R148: the land for sale bought, from a click on its sign. */
+  buy(): void
   closeCard(): void
 }
 
@@ -127,7 +133,7 @@ const CSS = `
 .fb-strip .seal svg{width:100%;height:100%;display:block}
 .fb-strip strong{left:60px;top:6px;font:700 16px Georgia,serif}
 .fb-strip .says{left:60px;top:27px;font-size:15px}
-.fb-strip .says.shut{color:#b3261e;font-weight:700;font-size:14px;max-width:285px;white-space:normal;line-height:1.05}
+.fb-strip .says.shut{color:#b3261e;font-weight:700;font-size:13px;max-width:285px;white-space:normal;line-height:1.05;top:24px}
 .fb-strip .guests{left:351px;top:12px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:21px;font-variant-numeric:tabular-nums}
 .fb-strip .guests svg{width:24px;height:22px}
 .fb-strip .guests span{font-size:75%;color:#45616a;font-weight:600}
@@ -139,6 +145,8 @@ const CSS = `
 .fb-cash{top:8px;right:8px;padding:8px 12px;display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:150px}
 .fb-cash .m{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
 .fb-cash button.go{padding:8px 14px}
+.fb-cash .threat{width:150px;height:56px;align-self:flex-end}
+.fb-cash .threat svg{display:block;width:100%;height:100%}
 .fb-cash .yday{max-width:190px;font-size:12px;line-height:1.3;color:#45616a;white-space:normal}
 .fb-cash .yday.for{font-weight:700;color:#123849;text-align:center}
 .fb-pal{top:8px;left:8px;width:196px;padding:8px;display:flex;flex-direction:column;gap:4px}
@@ -172,6 +180,9 @@ const CSS = `
 /* The landing's line is longer than the card (the seventeenth play: "other." stood off its right edge): it wraps in two. */
 .fb-letter .says.wrap{width:300px;white-space:normal;font-size:16px;line-height:1.1;top:70px}
 .fb-letter .note{left:27px;top:98px;font:600 13px Arial,sans-serif;color:#45616a;background:${cream};padding-right:4px}
+/* A note longer than the room left of the date (the investors' towers, round nineteen: it ran under the date and off
+   the card) is a slip under the card, left of its button. */
+.fb-letter .note.slip{top:182px;left:20px;width:218px;white-space:normal;line-height:1.25;font-size:12px;padding:4px 7px;border:1px solid #c9b48a;border-radius:4px;box-shadow:1px 2px 0 #03263333}
 .fb-letter .note.why{display:flex;align-items:center;gap:4px;top:95px;font-size:12px;color:#b3261e}
 .fb-letter .note.why svg{width:24px;height:18px;flex:none}
 .fb-letter .guests{left:27px;top:114px;display:flex;align-items:center;gap:7px;font-weight:800;font-size:30px;font-variant-numeric:tabular-nums}
@@ -205,6 +216,10 @@ const CSS = `
 .fb-marks{position:absolute;inset:0;pointer-events:none}
 .fb-name{position:absolute;padding:0;border:0;background:none;cursor:text;pointer-events:auto}
 .fb-name:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
+.fb-sale{position:absolute;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto}
+.fb-sale:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
+.fb-sale b{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-3px);padding:1px 6px;border:2px solid #123849;border-radius:4px;background:#fff8e0;color:#123849;font:800 14px Arial,sans-serif;white-space:nowrap;box-shadow:1px 2px 0 #03263355}
+.fb-sale.no b{background:#ed4034;border-color:#7a1410;color:#fff}
 .fb-siren{padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:200px;border-color:#ed4034;box-shadow:0 0 0 4px rgba(237,64,52,.35),3px 4px 0 rgba(6,60,68,.34)}
 .fb-siren .who{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800}
 .fb-siren .who .ic{width:36px;height:36px}
@@ -214,6 +229,8 @@ const CSS = `
 .fb-siren .pair button small{font-size:14px;font-variant-numeric:tabular-nums;color:#ed4034}
 .fb-card{padding:8px 10px;display:flex;flex-direction:column;gap:6px;width:200px}
 .fb-card .row{display:flex;align-items:center;gap:8px}
+.fb-card .row.tower{flex-wrap:wrap;gap:6px}
+.fb-card .row.tower .sees{font-size:12px;line-height:1.3;color:#45616a}
 .fb-card .ic{width:34px;height:34px;flex:none}
 .fb-card input{font:700 16px system-ui;width:100%;min-width:0;padding:3px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}
 .fb-card .stars{font-size:20px;letter-spacing:2px;color:#507883}
@@ -384,6 +401,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     }
     if (action === 'certify') on.certify(Number(data.id))
     if (action === 'mend') on.mend(Number(data.id))
+    if (action === 'tower') on.tower(Number(data.id))
     if (action === 'x') on.closeCard()
   })
   card.el.addEventListener('change', (e) => {
@@ -455,10 +473,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (h.held.kind === 'part') {
       const part = h.held.part
       if (part.type === 'pen') {
-        // The scenes the spot would count toward, as banners at their count (04 3.6: "Hunters 2 of 3").
-        const forming = h.preview.ok ? h.preview.scenes.filter((x) => x.have >= 2).map((x) => ({ tag: x.tag, count: Math.min(3, x.have) as 2 | 3 })) : []
         const pen = { id: park.nextId, corner: h.corner, species: part.species, turn: h.turn, fence: part.fence }
-        return ghostly([...penEntities(pen, tint), ...sceneBanners(pen, forming)])
+        return ghostly(penEntities(pen, tint))
       }
       return ghostly(buildingEntities({ id: park.nextId, kind: part.kind, corner: h.corner, turn: h.turn, armoury: false }, tint))
     }
@@ -478,8 +494,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   // ---------------------------------------------------------------- art/signs' hand before the click
 
   let handShown: { key: string; root: Object3D; dispose(): void } | null = null
-  /** The words lane's lines said once each at their moment: the first red line, the first lit ground, the first breakout. */
-  const firstSaid = new Set<'red' | 'lit' | 'siren'>()
+  /** The words lane's lines said once each at their moment: the first red line, the first lit ground, the first breakout, the threat meter's first move. */
+  const firstSaid = new Set<'red' | 'lit' | 'siren' | 'threat' | 'land'>()
+  /** The threat meter's last reading drawn (null before the first pen, and on the screen's first frame). */
+  let threatAt: number | null = null
   /** A route in walking order: from the cell it joins, through the laid cells, to the end it was laid for. */
   const routeOf = (cells: readonly number[], parent: Int16Array, y: number) => {
     if (cells.length === 0) return null
@@ -631,7 +649,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     letter.el.classList.toggle('act', sections.length > 0)
     const act = sections.map((id) => `<div class="sec">${sectionStamp(id)}<span>${esc(SECTIONS[id].text)}</span></div>`).join('')
     const go = `<button class="go" data-action="${p.kind === 'verdict' ? 'verdict' : 'close'}">${esc(BUTTON.letter)} &#9656;</button>`
-    letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>${p.kind === 'letter' && LETTER_NOTE[party] ? `<div class="note">${esc(LETTER_NOTE[party]!)}</div>` : ''}${missing}` +
+    letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>${p.kind === 'letter' && LETTER_NOTE[party] ? `<div class="note${LETTER_NOTE[party]!.length > FB_VIEW.letterNoteChars ? ' slip' : ''}">${esc(LETTER_NOTE[party]!)}</div>` : ''}${missing}` +
       `<div class="guests">${guestsMark}${guests}</div>${day}${stamp}` +
       // With the Act's sections the button goes under them, where the reading ends (round thirteen's r3-letter: it sat on s.4).
       (act ? `<div class="secs">${act}${go}</div>` : go))
@@ -683,9 +701,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(BUTTON.turn)} (R)"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>R</kbd></button>` : ''
     // From the licence the palette holds more than a column of full tiles: each goes to one line, so the
     // Turn tile stays on the window (round thirteen's r3 frames: it was cut off under the shelter).
-    pal.el.classList.toggle('many', f.palette.length + (f.stake ? 1 : 0) > FB_VIEW.paletteFullTiles)
-    // The Ice Age project's tile (04 8.3): its next part, never how many are left.
-    const st = f.stake
+    // The Ice Age project's tile (04 8.3): its next part, never how many are left. While nothing is staked it waits
+    // for the project's sentence (the words lane: seed 1's follower saw "Mammoth ground" before the sentence said it).
+    const st = f.stake && (!f.stake.first || iceAgeSaid) ? f.stake : null
+    pal.el.classList.toggle('many', f.palette.length + (st ? 1 : 0) > FB_VIEW.paletteFullTiles)
     const stake = st ? `<button class="dp-tile${m.held?.kind === 'stake' ? ' on' : st.first ? ' wanted' : ''}" data-action="stake" ${st.affordable ? '' : 'disabled'} title="${esc(st.noRoom ? STAKE_NO_ROOM : ICE_AGE_PART)}">${PLOT_SVG}<span class="nm"><b>${esc(ICE_AGE_PART)}</b><span class="sub"><span class="pr">${money(st.priceM)}</span></span></span></button>` : ''
     pal.set(`<div class="dp-tiles">${tiles}${stake}</div>${turn}`)
   }
@@ -707,7 +726,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const run = `<button class="go" data-action="run" ${can ? '' : 'disabled'}>${esc(BUTTON.runDay)} ${f.bar.day + 1}${to === null ? '' : `<span class="of"> of ${to}</span>`}</button>`
     const left = ice && ice.landsOn === null && !ice.landed && ice.next !== null ? `<div class="yday for">${esc(OPEN_RUN_LEFT(ice.parts.length - ice.staked))}</div>` : ''
     const yday = can && dayLine ? `<div class="yday">${esc(dayLine)}</div>` : ''
-    cash.set(`<div class="m">${money(f.bar.cashM)}</div>${run}${left}${yday}`)
+    // R148: the threat meter, from the first pen (art/zoo's dial, its name cast on it); drawn anew only on a new reading.
+    const threat = f.threat === null ? '' : `<div class="threat" role="img" aria-label="${esc(THREAT_NAME)}" title="${esc(THREAT_NAME)}">${threatMeter(f.threat)}</div>`
+    cash.set(`<div class="m">${money(f.bar.cashM)}</div>${threat}${run}${left}${yday}`)
   }
 
   const drawSiren = (m: FbModel) => {
@@ -778,12 +799,18 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const focused = document.activeElement instanceof HTMLInputElement && card.el.contains(document.activeElement)
     const newlyNamed = m.naming === pen.id && naming !== pen.id
     if (sellSure !== null && sellSure !== pen.id) sellSure = null
-    const sure = `${pen.id}:${moveSure === pen.id}:${sellSure === pen.id}:${row?.days}:${row?.priceM}:${m.park.cashM}:${m.frame.need.kind}`
+    // R148: the platform's tower, what it sees, and the upgrade on offer (wanted where the advisor names it).
+    const tc = towerCard(m.park, pen.id)
+    const towerWanted = m.frame.need.kind === 'tower' && m.frame.need.pen === pen.id
+    const towerRow = tc.sees || tc.offer
+      ? `<div class="row tower">${tc.sees ? `<span class="sees">${esc(tc.sees)}</span>` : ''}${tc.offer ? `<button class="${towerWanted ? 'wanted' : ''}" data-action="tower" data-id="${pen.id}" ${tc.offer.affordable ? '' : 'disabled'}>${esc(tc.offer.label)} ${money(tc.offer.priceM)}</button>` : ''}</div>`
+      : ''
+    const sure = `${pen.id}:${moveSure === pen.id}:${sellSure === pen.id}:${row?.days}:${row?.priceM}:${m.park.cashM}:${m.frame.need.kind}:${towerRow}`
     const sell = `<div class="row"><button data-action="sell" data-id="${pen.id}" class="${sellSure === pen.id ? 'sure' : ''}" style="margin-left:auto">${esc(sellSure === pen.id ? BUTTON.sellSure : BUTTON.sell)} +${money(FB_SPECIES[pen.species].priceM * MOVE.sellShare)}</button></div>`
     if (!focused || newlyNamed || card.el.dataset.sure !== sure) {
       card.el.dataset.sure = sure
       card.set(`<div class="row">${glyph({ tool: 'pen', species: pen.species })}<input data-pen="${pen.id}" maxlength="8" value="${esc(pen.name)}" aria-label="Name" spellcheck="false"><button class="x ghost" data-action="x" aria-label="Close">&#10005;</button></div>` +
-        `<div class="row"><span class="stars" aria-label="${broken ? esc(BROKEN_LABEL) : `${stars} stars`}">${starRow}</span>${lack ? `<span title="${esc(LACK_FIRST[lack](pen.name))}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}${mend || moveButton(pen.id)}</div>${sell}`)
+        `<div class="row"><span class="stars" aria-label="${broken ? esc(BROKEN_LABEL) : `${stars} stars`}">${starRow}</span>${lack ? `<span title="${esc(LACK_FIRST[lack](pen.name))}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}${mend || moveButton(pen.id)}</div>${towerRow}${sell}`)
       if (newlyNamed) {
         // One click on the sign's name and the keys type over it (R111).
         const input = card.el.querySelector('input')
@@ -807,7 +834,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const boards = on ? entities.filter((e) => e.asset === 'prop.sign.gate') : []
     // Each board as the last frame drew it, grown with the view and lifted clear of the others (stranger L
     // clicked Rook's board and nothing came; the target stood at the board's true size, at its foot).
-    const drawnBoards = on ? scene.boards() : []
+    const drawnBoards = on ? scene.boards().filter((d) => d.asset === 'prop.sign.gate') : []
     const drawnOf = (e: EntityView) => drawnBoards.find((d) => Math.abs(d.x - e.at.x) < 0.5 && Math.abs(d.z - e.at.z) < 0.5)
     while (names.length < boards.length) {
       const b = document.createElement('button')
@@ -944,8 +971,45 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     lostCard.el.style.left = `${Math.min(innerWidth - 216, Math.max(8, (top?.x ?? innerWidth / 2) + 12))}px`
     lostCard.el.style.top = `${Math.min(innerHeight - 140, Math.max(70, (top?.y ?? innerHeight / 2) - 10))}px`
   }
+  // R148: the land for sale: a click on its sign (art/zoo's SALE board, the price over it) buys it, or the board
+  // says in three words why not.
+  const saleButton = onLand.appendChild(Object.assign(document.createElement('button'), { className: 'fb-sale' }))
+  saleButton.dataset.action = 'buy'
+  saleButton.hidden = true
+  let sale: { sign: NonNullable<ReturnType<typeof saleSign>>; until: number; ticket: string | null } | null = null
+  const saleSize = assetSpec('prop.sign.sale').size
+  const drawSale = (m: FbModel) => {
+    const sign = m.phase.kind === 'build' && m.held === null ? saleSign(m.park) : null
+    sale = sign ? { sign, until: sale?.until ?? 0, ticket: sale?.ticket ?? null } : null
+    const foot = sign ? scene.toScreen((sign.x + sign.columns / 2) * M, (H / 2) * M, 0) : null
+    const top = sign ? scene.toScreen((sign.x + sign.columns / 2) * M, (H / 2) * M, saleSize[1]) : null
+    saleButton.hidden = !sale || !foot || !top
+    if (!sale || !foot || !top) return
+    const ticket = clock < sale.until ? sale.ticket : null
+    const label = ticket ?? money(sale.sign.priceM)
+    if (saleButton.dataset.label !== label) {
+      saleButton.dataset.label = label
+      saleButton.innerHTML = `<b>${esc(label)}</b>`
+      saleButton.classList.toggle('no', ticket !== null)
+      saleButton.setAttribute('aria-label', `${BUTTON.buy} ${money(sale.sign.priceM)}`)
+    }
+    // The board as the last frame drew it (seated and grown with the view), else its true size at its foot.
+    const d = scene.boards().find((b) => b.asset === 'prop.sign.sale')
+    const w = Math.max(FB_VIEW.nameMinPixels, d?.width ?? saleSize[0] / scene.metresPerPixel())
+    const h = Math.max(FB_VIEW.nameMinPixels, d?.height ?? foot.y - top.y)
+    const left = d ? d.left : foot.x - w / 2, upper = d ? d.top : foot.y - h
+    saleButton.style.left = `${left}px`
+    saleButton.style.top = `${upper}px`
+    saleButton.style.width = `${w}px`
+    saleButton.style.height = `${h}px`
+    saleButton.hidden = covered(left + w / 2, upper + h / 2, w / 2)
+  }
   const onName = (e: MouseEvent) => {
     const t = e.target instanceof Element ? e.target.closest('button') : null
+    if (t === saleButton && sale) {
+      if (sale.sign.refused !== null) sale = { ...sale, until: clock + FB_VIEW.saleTicketSeconds, ticket: sale.sign.refused }
+      on.buy()
+    }
     if (t instanceof HTMLButtonElement && t.dataset.action === 'name' && t.dataset.pen) on.nameSign(Number(t.dataset.pen))
     if (t instanceof HTMLButtonElement && t.dataset.action === 'lost' && t.dataset.id) {
       on.closeCard()
@@ -970,11 +1034,18 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let freshColumns: { from: number; to: number } | null = null
   const ownerSaid = new Set<OwnerMoment>()
   const lacksSaid = new Set<Exclude<Lack, null>>()
-  let intro: { lack: Exclude<Lack, null>; name: string; park: FbPark; from: number } | null = null
+  /** A lack's first time on a sign; `shown`: its line has stood (a line kept off it by another, the owner's, is named again at the next part). */
+  let intro: { lack: Exclude<Lack, null>; name: string; park: FbPark; from: number; shown: boolean } | null = null
   let sirenShown: number | null = null
   let lanesLaidFor = -1
+  let lanesSaidAt = -1
+  /** Whether the Ice Age's sentence has stood: the project's palette tile waits for it while nothing is staked. */
+  let iceAgeSaid = false
+  let landLineUntil = -1
+  let offeredBefore: { x: number; columns: number; bought: number } | null = null
+  let soldBoard: { x: number; columns: number; until: number } | null = null
   let layingFrom: number | null = null
-  let owner: { moment: OwnerMoment; pens: number; from: number; shown: boolean } | null = null
+  let owner: { moment: OwnerMoment; pens: number; day: number; from: number; shown: boolean } | null = null
   /** The park the last frame drew: the owner's moments are arrivals, read against it. */
   let ownerPark: FbPark | null = null
   return {
@@ -990,6 +1061,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // A letter opens on a clean page: the last day's line has been said on the verdict, and would read as the new party's.
       if (m.phase.kind === 'letter' && phaseShown !== 'letter') advisor.hush()
 
+      // R148: the threat meter's first move after it appears (the second pen, a yard, a station), said once; it
+      // decides nothing and warns of nothing, so nothing else of the screen ever follows it.
+      if (f.threat !== null && threatAt !== null && Math.abs(f.threat - threatAt) > 1e-9 && m.phase.kind === 'build' && !firstSaid.has('threat')) {
+        firstSaid.add('threat')
+        advisor.react(THREAT_FIRST, FB_VIEW.reactSeconds * 2)
+      }
+      threatAt = f.threat
       // The breakout is seen: while its card is up the view glides to the animal outside its gate, and back after
       // (round twelve's frames: at the far zoom a stranger could miss it, "I still do not know what happened").
       const sirenPen = m.phase.kind === 'siren' ? m.phase.siren.pen : null
@@ -1013,7 +1091,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         else if (m.phase.kind === 'build') {
           if (layingFrom === null) {
             layingFrom = clock
-            if (m.park.kind.some((k, c) => k !== 0 && laneDepths(m.park)[c]! >= 0)) advisor.react(LANES_LAID, FB_VIEW.reactSeconds)
+            if (m.park.kind.some((k, c) => k !== 0 && laneDepths(m.park)[c]! >= 0)) {
+              advisor.react(LANES_LAID, FB_VIEW.reactSeconds)
+              lanesSaidAt = clock
+            }
           }
           const deepest = Math.max(0, ...laneDepths(m.park))
           lanes = Math.floor((clock - layingFrom) * FB_VIEW.laneCellsPerSecond)
@@ -1024,6 +1105,22 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         }
       }
       phaseShown = m.phase.kind
+      // R148: the first land for sale, said once, once the lanes' word has had its time when both come as Series
+      // A opens (a reaction replaces the one before it: said at once, it took the lanes' word off the screen).
+      if (m.phase.kind === 'build' && saleSign(m.park) && !firstSaid.has('land') && (lanesSaidAt < 0 || clock >= lanesSaidAt + FB_VIEW.reactSeconds)) {
+        firstSaid.add('land')
+        advisor.react(LAND_FIRST, FB_VIEW.reactSeconds * 2)
+        landLineUntil = clock + FB_VIEW.reactSeconds * 2
+      }
+      // The land just bought keeps its board, turned to BOUGHT, a moment (art/zoo's handoff).
+      const offered = saleSign(m.park)
+      if (offeredBefore && m.park.bought > offeredBefore.bought) {
+        soldBoard = { x: offeredBefore.x, columns: offeredBefore.columns, until: clock + FB_VIEW.boughtSeconds }
+        // Bought while the advisor still says it is for sale: the line goes with the sign.
+        if (clock < landLineUntil) advisor.hush()
+      }
+      offeredBefore = offered ? { x: offered.x, columns: offered.columns, bought: m.park.bought } : null
+      if (soldBoard && clock >= soldBoard.until) soldBoard = null
 
       // The advisor's one line in the build, the first that applies: the owner's line where R118 (5) puts it;
       // the held part fitting nowhere on our land, with the way out; a lack's first time on a sign, named with
@@ -1033,24 +1130,32 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const spots = m.phase.kind === 'build' && m.held !== null && shut?.section === 's7' ? stationSpots(m.park, m.held, m.turn) : []
       const moment = ownerMoment(m.park, ownerPark)
       ownerPark = m.park
-      if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, from: clock, shown: false }
+      if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, day: m.park.day, from: clock, shown: false }
       if (intro && intro.park !== m.park) {
-        lacksSaid.add(intro.lack)
+        if (intro.shown) lacksSaid.add(intro.lack)
         intro = null
       }
       // After the cut every lack has been met and named: the morning after does not name them again.
       if (!intro && m.phase.kind === 'build' && m.park.attack === null) {
         const first = f.signs.find((x) => x.lack !== null && !lacksSaid.has(x.lack))
-        if (first?.lack) intro = { lack: first.lack, name: first.name, park: m.park, from: clock }
+        if (first?.lack) intro = { lack: first.lack, name: first.name, park: m.park, from: clock, shown: false }
       }
       // It leaves at the first part taken in hand once it has been said (the coordinator, 08:58Z (d): the clone
       // line covered the map while the player worked), and waits while a part is in hand.
-      if (owner?.shown && (m.park.pens.length !== owner.pens || m.held !== null)) { ownerSaid.add(owner.moment); owner = null }
-      // The eye is named before the owner's raptor line that comes with it (the words lane's item 3; stranger N met
+      // Said, it goes at the next part, a part in hand, or a day run (seed 1 after core round eleven: "Underwhelmed?" stood
+      // from the headline into the IPO in place of the Ice Age's sentence, no part placed after the tyrannosaur).
+      if (owner?.shown && (m.park.pens.length !== owner.pens || m.held !== null || m.park.day !== owner.day)) { ownerSaid.add(owner.moment); owner = null }
+      // The eye is named before the owner's raptor line (and a lack before his tower line) that comes with it (the words lane's item 3; stranger N met
       // the eye's rule only after lifting a pen, the raptor line having stood in its place); the raptor line follows a beat later.
-      const introFirst = intro !== null && owner?.moment === 'expect' && clock - intro.from < FB_VIEW.introBeatSeconds
+      const introFirst = intro !== null && (owner?.moment === 'expect' || owner?.moment === 'tower') && clock - intro.from < FB_VIEW.introBeatSeconds
       const ownerNow = owner && !introFirst && m.held === null && clock - owner.from >= (owner.moment === 'underwhelmed' ? FB_VIEW.ownerBeatSeconds : 0) ? OWNER_LINES[owner.moment] : null
-      if (ownerNow && owner && !owner.shown) owner = { ...owner, shown: true, pens: m.park.pens.length }
+      // His line is an instruction, under any reaction: when it comes, the reaction goes, or a star earned by the
+      // same click stood over it until the next part dropped it unread (first-half-check, seed 1's tyrannosaur
+      // after core round eleven: "Biscuit is fed" in place of "Underwhelmed?").
+      if (ownerNow && owner && !owner.shown) {
+        owner = { ...owner, shown: true, pens: m.park.pens.length, day: m.park.day }
+        advisor.hush()
+      }
       // Nowhere this way round: said only when no other way round fits either (stranger I, 227, 261, 266: "No room
       // for a tyrannosaurus" stood while a spot fitted, turned).
       const nowhere = m.phase.kind === 'build' && m.held !== null && fitsNow(m).length === 0
@@ -1079,6 +1184,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         : f.stake?.noRoom && m.held === null ? { text: STAKE_NO_ROOM, pic: PLOT_SVG }
         : mending ? { text: (need.kind === 'path' ? MEND_PATH : MEND_BOWL)(mending.name), pic: needPic }
         : { text: f.line, pic: needPic }
+      if (intro && said.text === LACK_FIRST[intro.lack](intro.name)) intro.shown = true
+      if (said.text === ICE_AGE_LETTER) iceAgeSaid = true
       if (said.text + said.pic !== lineShown) {
         lineShown = said.text + said.pic
         advisor.instruct({ key: said.text, text: said.text, pic: said.pic })
@@ -1140,7 +1247,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const ghost = hand ? ghostOf(m.park, hand) : []
       const marks: CellMark[] = []
       // The ground beyond the round's parcel is shaded: it opens in a later round (04 5).
-      for (let x = f.parcelMaxX + 1; x < W; x++) for (let y = 0; y < H; y++) marks.push({ cell: (y * W + x) as never, colour: '#123849', opacity: 0.16 })
+      const onSale = saleSign(m.park)
+      for (let x = f.parcelMaxX + 1; x < W; x++) for (let y = 0; y < H; y++) if (!onSale || x < onSale.x || x >= onSale.x + onSale.columns) marks.push({ cell: (y * W + x) as never, colour: '#123849', opacity: 0.16 })
       // Columns that just became ours (a near miss's day, a new round) are washed gold until the next day runs:
       // stranger I (298) never found the "2 more columns" the advisor named.
       if (lastParcel !== null && f.parcelMaxX > lastParcel) freshColumns = { from: lastParcel + 1, to: f.parcelMaxX }
@@ -1200,10 +1308,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // the need (stranger I, 151: "the shelter's 500 m from the control room never shows at all").
       const shelterRing = m.phase.kind === 'build' && m.park.round >= SECTIONS.s14.round && (heldId(m.held) === 'building.shelter' || (f.need.kind === 'section' && f.need.section === 's14'))
       if (shelterRing) for (const c of stationRings(m.park, 'control')) marks.push({ cell: c as never, colour: '#ed4034', opacity: 0.45 })
-      drawNames(m, base)
+      const sold = soldBoard ? salePieces(soldBoard.x, 0, soldBoard.columns, H, 'bought') : []
+      const drawn = sold.length ? [...base, ...sold] : base
+      drawNames(m, drawn)
       drawLost(m)
+      drawSale(m)
       scene.frame(seconds, {
-        entities: base,
+        entities: drawn,
         ghost,
         pens: fbPenPlans(m.park),
         marks,
