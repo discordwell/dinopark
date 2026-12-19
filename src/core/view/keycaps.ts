@@ -6,9 +6,9 @@
  */
 import type { BreachAct } from '../../contract/game.ts'
 import type { Keycap } from '../../contract/view.ts'
-import { relayInReach } from '../breach/power.ts'
+import { rackAt, rackInReach, rackPoint, relayInReach } from '../breach/power.ts'
 import { relayBoxGap } from '../../level/pads.ts'
-import { PLAYER } from '../data/breach.ts'
+import { AMMO, PLAYER } from '../data/breach.ts'
 import { BREACH_HUD, KEYCAP_AT } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
@@ -26,6 +26,14 @@ export function keycapsOf(act: BreachAct): Keycap[] {
       const relay = held ?? relayInReach(level, b)
       // Round sixteen: the lever's E is the kit's keycap on its face (firstPersonView.ts leverKey).
       if (relay) return [{ keys: ['E'], at: { x: relay.box.x, y: KEYCAP_AT.lever, z: relay.box.z }, hold: true, onObject: true }]
+      // Look round twenty-eight (gameplay's round twenty, Prompt.rack): at a rack with rounds the rifle has room for, E at
+      // its locker with the rounds it gives; with the rifle full E is refused there, and no key shows.
+      const rack = rackInReach(level, b)
+      const takes = rack === null ? 0 : Math.min(rackAt(level, b, rack), AMMO.doorRifle.holds - b.rounds)
+      if (rack !== null && takes > 0) {
+        const p = rackPoint(level, rack)
+        return [{ keys: ['E'], at: { x: p.x, y: KEYCAP_AT.rack, z: p.z }, count: takes }]
+      }
       const since = b.tick / TICK_HZ - BREACH_HUD.mapHintSeconds
       if (b.map !== null && b.map.heldOnce !== true && since >= 0 && since < BREACH_HUD.mapHintShowSeconds) return [{ keys: ['M'], at: null, hold: true }]
       return []
