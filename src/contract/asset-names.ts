@@ -24,6 +24,7 @@ export type Pivot = 'base' | 'span' | 'tile' | 'eye' | 'centre'
 /** Every clip name any asset offers. An asset offers the subset in its `clips`. */
 export type ClipName =
   | 'watch' | 'limp' | 'limpRun' | 'mourn' | 'struck' | 'pace' | 'knockdown' | 'feint'
+  | 'takePistol' | 'takeMap' | 'lower'
   | 'armAtDoor' | 'heliFar' | 'heliNear' | 'heliWait'
   | 'saveSide' | 'saveShoulder' | 'saveAhead' | 'saveApex' | 'rise'
   | 'stunFall' | 'stunHold' | 'stunRise' | 'hurtWalk' | 'hurtRun' | 'thrown' | 'trampled' | 'flinch'
@@ -64,11 +65,13 @@ export const ASSETS = [
 
   // People.
   // Breach hands 1 supports the heavy barrel and loads one shell.
-  { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact', 'hold', 'flinch', 'armAtDoor'], what: "The player's gloved hands in first person, in the breach." },
+  // Hands 4 (hurt 6) carry the pistol. The paper and its own hands use fp.map 1.
+  { name: 'fp.pistol', size: [.08, .23, .35], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'empty', 'lower', 'takePistol', 'takeMap'], what: 'Service pistol stashed under the tunnel checkpoint desk, held in the right hand.' },
+  { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact', 'hold', 'empty', 'lower', 'takePistol', 'takeMap', 'flinch', 'armAtDoor'], what: "The player's gloved hands in first person, in the breach." },
   { name: 'fp.rifle', size: [0.10, 0.32, 1.0], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'hold', 'flinch', 'armAtDoor'], what: "The player's rifle in first person during the breach." },
   { name: 'fp.heavy', size: [.17,.30,1.21], pivot: 'eye', clips: ['idle','walk','run','aim','fire','reload'], what: 'Single-shot heavy gun with the two red barrel bands, issued in the armoury at night.' },
   { name: 'fp.flare', size: [0.05, 0.05, 0.31], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
-  { name: 'fp.map', size: [0.56, 0.4, 0.7], pivot: 'eye', clips: ['idle'], what: 'The park map held open in both hands in first person, as it is picked up (R42).' },
+  { name: 'fp.map', size: [0.56, 0.4, 0.7], pivot: 'eye', clips: ['idle', 'takeMap'], what: 'The park map held open in both hands in first person, as it is picked up (R42).' },
   // Builder variants 6–11 repeat the six staff in order, empty-handed.
   // Breach 12–17 hides the rifle at the end of death. At the starting door, leave only the body and stain.
   { name: 'person.detail', size: [0.88, 1.8, 0.81], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave', 'panic', ...SAVE_CLIPS, 'saveApex', 'thrown', 'trampled'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },

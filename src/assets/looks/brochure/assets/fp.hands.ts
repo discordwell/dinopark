@@ -1,3 +1,4 @@
+import { issue, pistolGrip, wield } from '../pistol.ts'
 import { hurtVariant, smear } from '../hurt.ts'
 import { carryHeavy, supportHeavy } from '../heavy.ts'
 import {
@@ -150,6 +151,7 @@ function hand(press: Press, s: number, open: boolean) {
 }
 
 export default define('fp.hands', (press,variant) => {
+  const pistol = variant === 4 || variant === 4 + hurtVariant
   const heavy = press.night && (variant === 1 || variant === hurtVariant + 1)
   const rig = new Group(),
     gun = new Group(),
@@ -161,8 +163,8 @@ export default define('fp.hands', (press,variant) => {
     const arm = sleeve(press),
       palm = new Group()
     const curled = hand(press, s, false),
-      extended = s === -1 ? hand(press, s, true) : null
-    if (press.night && (variant === hurtVariant || variant === hurtVariant + 1)) {
+      extended = s === -1 || pistol ? hand(press, s, true) : null
+    if (press.night && (variant === hurtVariant || variant === hurtVariant + 1 || variant === 4 + hurtVariant)) {
       smear(arm, 'sleeve', s)
       smear(curled, 'hand', s)
       if (extended) smear(extended, 'hand', s)
@@ -171,7 +173,7 @@ export default define('fp.hands', (press,variant) => {
     if (extended) palm.add(extended)
     // The left fist through a pull, the handle in it (pullHandle), one per step of the pull.
     curled.updateMatrix()
-    const holding = extended
+    const holding = s < 0
       ? Array.from({ length: PULL_STEPS + 1 }, (_, i) => {
           const mesh = new Mesh(mergeGeometries([curled.geometry.clone().applyMatrix4(curled.matrix), pullHandle(press, i / PULL_STEPS).applyMatrix4(HANDLE_IN_FIST)]), curled.material)
           palm.add(mesh)
@@ -181,12 +183,25 @@ export default define('fp.hands', (press,variant) => {
     rig.add(arm, palm)
     return { s, arm, palm, curled, extended, holding }
   })
-  return equipment(rig, fpLengths, (clip, t) => {
-    if (heavy) carryHeavy(gun,clip,t)
+  return equipment(rig, { ...fpLengths, ...issue }, (clip, t) => {
+    if (pistol) wield(gun,clip,t)
+    else if (heavy) carryHeavy(gun,clip,t)
     else carry(gun, clip, t)
     const action = leftAction(clip, t)
     for (const { s, arm, palm, curled, extended, holding } of arms) {
-      if (s === 1) {
+      arm.visible = palm.visible = !pistol || (s === 1
+        ? (clip !== 'takeMap' && clip !== 'lower') || t < issue.lower
+        : ['hold', 'throw', 'interact'].includes(clip))
+      if (pistol && s === 1) {
+        const reach = clip === 'takePistol' ? MathUtils.smoothstep(t,0,pistolGrip) : 1
+        palm.position.set(.006,-.054,.012).applyQuaternion(gun.quaternion).add(gun.position)
+        palm.position.lerp(release.set(.247,-.203,-.34),1-reach)
+        palm.quaternion.copy(gun.quaternion)
+        palm.rotateY(-.81*(1-reach))
+        palm.rotateZ(-.18)
+        extended!.visible = reach < 1
+        curled.visible = !extended!.visible
+      } else if (s === 1) {
         palm.position.set(0.013, -0.017, 0.023).applyQuaternion(gun.quaternion).add(gun.position)
         palm.quaternion.copy(gun.quaternion)
         palm.rotateY(0.09)
