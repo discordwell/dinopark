@@ -271,6 +271,10 @@ describe('the breach world', () => {
     const v = breachView(withBreach({ tick: tickOf(100), actors: [raptor(1, 'crouch', 85), raptor(2, 'stalk'), raptor(3, 'dead', 90)] }), [])
     expect(v.hud.strikeTells).toEqual([{ at: { x: p.at.x + 6, z: p.at.z + 1 }, inSeconds: expect.closeTo(STRIKE_WARNING.tellSeconds - 15 / TICK_HZ, 6) }])
     expect(breachView(withBreach({ tick: tickOf(400), actors: [raptor(1, 'crouch', 85)] }), []).hud.strikeTells![0]!.inSeconds).toBe(0)
+    // One on you (its leap ends where you stand) has no edge to be marked at; nor has any while a man's scene plays.
+    expect(breachView(withBreach({ tick: tickOf(100), actors: [{ ...raptor(1, 'leap', 85), at: { x: p.at.x + 0.5, z: p.at.z } }] }), []).hud.strikeTells).toEqual([])
+    const save = { tick: tickOf(95), cause: { kind: 'headline' as const }, takenBy: memberId(0), died: true, by: actorId(9) }
+    expect(breachView(withBreach({ tick: tickOf(100), actors: [raptor(1, 'crouch', 85)], hits: [save] }), []).hud.strikeTells).toEqual([])
   })
 
   // Round sixteen (R132 (2): "a man's death is never taken for your own"; strangers local-1 to -4 took each man's fall for

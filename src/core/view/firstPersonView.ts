@@ -15,7 +15,7 @@ import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WAY, WITNESS, LEAD_AIM } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WAY, WITNESS, LEAD_AIM } from '../data/look.ts'
 import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -685,8 +685,10 @@ function sceneOf(b: BreachState): { readonly hit: Hit; readonly seconds: number 
  */
 function strikeTellsOf(b: BreachState): NonNullable<HudView['strikeTells']> {
   const left = (toldAt: number): number => Math.max(0, STRIKE_WARNING.tellSeconds - (b.tick - toldAt) / TICK_HZ)
-  const tells = b.actors.filter((a) => a.toldAt !== undefined && a.mode !== 'dead').map((a) => ({ at: a.at, inSeconds: left(a.toldAt!) }))
-  return b.headline.toldAt === undefined ? tells : [...tells, { at: b.headline.at, inSeconds: left(b.headline.toldAt) }]
+  // A striker on you (its leap ends where you stand, and it is drawn eased out in front of your eye) has no edge.
+  const away = (at: Vec2): boolean => Math.hypot(at.x - b.player.at.x, at.z - b.player.at.z) > STRIKE_MARK.onYouMetres
+  const tells = b.actors.filter((a) => a.toldAt !== undefined && a.mode !== 'dead' && away(a.at)).map((a) => ({ at: a.at, inSeconds: left(a.toldAt!) }))
+  return b.headline.toldAt === undefined || !away(b.headline.at) ? tells : [...tells, { at: b.headline.at, inSeconds: left(b.headline.toldAt) }]
 }
 
 /**
@@ -1465,7 +1467,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // strangers let go thinking it broken) a relay's, its progress kept across holds (R115).
     hold: holdShare(level, b),
     headlineNear: hl.phase === 'called' || hl.phase === 'striking',
-    strikeTells: strikeTellsOf(b),
+    // Look round twenty (05 rule 3): during a man's scene nothing of your own hit shows, its warning included.
+    strikeTells: intercept === null ? strikeTellsOf(b) : [],
     crosshair: b.armed && b.phase !== 'ended',
     map: mapOf(act),
     caption: captionOf(act, happened),

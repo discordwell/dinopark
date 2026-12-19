@@ -371,7 +371,7 @@ export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as 
  * shows at the tell and one more each `leadSeconds` / `slashes` as the hit nears, and the whole blinks, `hzFrom` times
  * a second at the tell and `hzTo` as it lands.
  */
-export const STRIKE_MARK = { slashes: 3, length: 15, width: 3, apart: 6, inset: 14, rim: 1, leadSeconds: 1.5, hzFrom: 3, hzTo: 9, red: '#ff1506' } as const
+export const STRIKE_MARK = { slashes: 3, length: 15, width: 3, apart: 6, inset: 14, rim: 1, leadSeconds: 1.5, hzFrom: 3, hzTo: 9, red: '#ff1506', onYouMetres: 1.5 } as const
 
 /**
  * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."; his side: "blood at the
@@ -453,6 +453,13 @@ export const KEYCAP_AT = { tunnel: 1.6, map: 1.0, lever: 1.5, gate: 1.4 } as con
  */
 export const DOOR_WHEEL = { onLeaf: { x: -0.676, y: 1.181, z: 0.098 }, hinge: { x: 1.2, z: 0.32 }, openDegrees: 100 } as const
 export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0.85, rim: 1 } as const
+
+/**
+ * Look round twenty (stranger O: "E does nothing one step from the relay, and nothing says why"; eleven presses for
+ * nothing): a lever, the map and the contain's gate show from `metres` beyond their reach (about two steps) that they can
+ * be used, as an empty keycap, its face `plate` dark and no key on it; the key itself only where E works (keycaps.ts).
+ */
+export const KEYCAP_NEAR = { metres: 1.6, plate: 0.45 } as const
 
 /**
  * Round fifteen (05 sections 3 and 7.6): a pack is in a job's earshot with a living animal within `earshotMetres` (05's
