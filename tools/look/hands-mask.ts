@@ -1,5 +1,5 @@
 // Usage: node tools/look/hands-mask.ts <out.json>
-// Look round twenty-two: writes the print's pixels the held rifle, hands and flare cover on the walk (hands-mask-draw.ts)
+// Look round twenty-two: writes the print's pixels the held rifle and hands cover on the walk (hands-mask-draw.ts)
 // as { width, height, rows: string[] } ('#' covered, rows from the frame's top), for tools/look/glance.ts.
 import { writeFileSync } from 'node:fs'
 import { createServer } from 'vite'

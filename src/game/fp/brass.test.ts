@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BRASS } from '../../core/data/look.ts'
-import { brassPlaces, brassRow } from './brass.ts'
+import { brassPlaces, brassRow, createBrassFill } from './brass.ts'
 
 const count = (svg: string, colour: string) => svg.split(`fill="${colour}"`).length - 1
 // The kit's rifleRound (src/assets/looks/brochure/brass.ts): a round's copper tip, two strokes; a spent case's grey sides, two.
@@ -40,3 +40,19 @@ describe('the brass row (05: the rifle counted in cartridges)', () => {
     expect(count(dry, SPENT)).toBe(0)
   })
 })
+
+// Look round twenty-three (stranger Q's finding 8, sprawling 308: rounds from a kiosk "and nothing on screen had said it would").
+describe('the brass row filling at a rack', () => {
+  it('counts the rack\'s rounds in one at a time, spends a shot at once, and opens on what the rifle holds', () => {
+    const fill = createBrassFill()
+    expect(fill(2, 0.1)).toBe(2)
+    const seen: number[] = []
+    for (let t = 0; t < 1; t += 0.05) seen.push(fill(6, 0.05))
+    expect(seen[0]).toBe(2)
+    expect(new Set(seen).size).toBe(5)
+    expect(seen.at(-1)).toBe(6)
+    expect(seen).toEqual([...seen].sort((a, b) => a - b))
+    expect(fill(5, 0.05)).toBe(5)
+  })
+})
+

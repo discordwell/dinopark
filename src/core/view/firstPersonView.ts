@@ -1482,7 +1482,11 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   }
 
   // R79: a lit station (its panes, its post and its ammunition locker outside) while it has power, else
-  // shut (shutters, a bench, a dim bar over the door). The locker stands open while you are in its reach.
+  // shut (shutters, a bench, a dim bar over the door). Look round twenty-three (stranger Q, finding 8: "rack.empty
+  // sounded twice and showed nothing"): the locker stands open, lit and its rounds showing, while its rack holds
+  // any, and shut with its red stop-lamp once emptied, so an emptied rack reads as one from the walk (it stood
+  // open only within reach, shut alike full or empty from further off), and it faces the way the station does (it
+  // faced the station's own side wall, half a metre off, so its front was never seen).
   for (const st of level.stations) {
     const c = centreOf(st.cell, m)
     const lit = stationLit(level, b, st.cell)
@@ -1492,8 +1496,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const atDoor = b.player.inside === st.cell || Math.hypot(door.x - b.player.at.x, door.z - b.player.at.z) <= STATION_ROOM.openMetres
     entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell), atDoor)))
     if (!lit) continue
-    const near = Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres + w
-    entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(c.x - w / 2 - LOOK.lockerBeside, 0, c.z), { clip: near ? 'open' : 'closed', facing: Math.PI / 2 }))
+    entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(c.x - w / 2 - LOOK.lockerBeside, 0, c.z), { clip: rackAt(level, b, st.cell) > 0 ? 'open' : 'closed' }))
   }
 
   const lamps: LampView[] = walkLamps(level, park)

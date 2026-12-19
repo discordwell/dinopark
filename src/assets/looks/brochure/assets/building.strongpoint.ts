@@ -1,3 +1,4 @@
+import { WAY_OUT_BOARD } from '../../../../core/data/look.ts'
 import { wayOutPanel } from '../wayout.ts'
 import { socketIds, socketPanel } from '../jobs.ts'
 import { Mesh } from 'three'
@@ -190,7 +191,8 @@ function wayIn(m: Cut, ids: number[]) {
       if (front) m.panel('#a6ffed', s*2.48, 2.55, 9.82, .39, 4.16)
     }
     if (front) {
-      wayOutPanel(m, ids, 6.04, 9.998, Math.min(10.2, (28+14*ids.length)*.132))
+      // Look round twenty-three (WAY_OUT_BOARD): the board on the front no wider than nearWidth (it was 10.2 m).
+      wayOutPanel(m, ids, 6.04, 9.998, Math.min(WAY_OUT_BOARD.nearWidth, (28+14*ids.length)*.132))
       return
     }
     const y = 3.66
