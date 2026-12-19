@@ -267,6 +267,12 @@ export interface HudView {
   readonly hold: number | null
   /** True while the headline's call has sounded and the strike has not ended (R13). */
   readonly headlineNear: boolean
+  /**
+   * R139 (look round eighteen): each hit on its way whose striker gave its tell out of the frame: where the striker
+   * stood as it told, and the seconds until the hit lands. The HUD marks it at that edge of the screen. Unwired until
+   * gameplay raises the tell's event (asks/gameplay.md, 01:25Z); absent: none.
+   */
+  readonly strikeTells?: readonly { readonly at: { readonly x: number; readonly z: number }; readonly inSeconds: number }[]
   readonly crosshair: boolean
   /** The breach map from the moment it is picked up (R42, R56), drawn on the held map's face; null before. */
   readonly map: MapView | null

@@ -340,6 +340,17 @@ export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as 
  * Round fifteen (05): the faces row is up all night, each face `facePrint` print pixels across (13 of 180: a face reads
  * at 320 x 180), a spent man's face dark at `faceDark` brightness and outlined for `detailSeconds`.
  */
+/**
+ * R139 (look round eighteen): a hit whose striker told out of the frame is marked at that edge of the screen for the
+ * seconds before it lands, unlike the red haze of an animal that has only seen you (BREACH_HUD.tell*), so a player who
+ * has learned one cannot take it for the other: hard where the haze is soft, a claw's `slashes` slashes, `length` print
+ * pixels long, `width` wide and `apart` apart, `inset` in from the border on the striker's bearing (ahead at the top,
+ * behind at the bottom), struck across it and pointing out to it, in signal red on a black rim `rim` thick. One slash
+ * shows at the tell and one more each `leadSeconds` / `slashes` as the hit nears, and the whole blinks, `hzFrom` times
+ * a second at the tell and `hzTo` as it lands.
+ */
+export const STRIKE_MARK = { slashes: 3, length: 15, width: 3, apart: 6, inset: 14, rim: 1, leadSeconds: 1.5, hzFrom: 3, hzTo: 9, red: '#ff1506' } as const
+
 export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
 
 /**
