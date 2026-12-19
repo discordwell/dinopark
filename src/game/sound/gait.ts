@@ -1,0 +1,89 @@
+/**
+ * Unit `shell`. Sound eleven (the brief: "a player with their back to it hears an uneven walk going away"): a hurt animal's
+ * feet on the drawn limp's cycle (LIMP_GAIT), heard where it is as it goes. The pace is what is heard, the animal's
+ * movement from frame to frame, so the beats keep the drawn clip's (which is stepped by the ground it covers); standing,
+ * it makes none. The view's own footfalls (firstPersonView `footfalls`) are a walk's and play no limp.
+ */
+import { KINDS, LIMP_GAIT } from '../../core/data/sound.ts'
+import type { Vec2 } from '../../core/geom/vec2.ts'
+import type { HeardAnimal } from './scene.ts'
+import type { AnimalKind } from './voices.ts'
+
+/** One foot of a limp to play: whose, which, when, and the cycle it is in. */
+export interface Foot {
+  readonly animal: HeardAnimal
+  readonly weak: boolean
+  readonly t: number
+  readonly cycle: number
+}
+
+export interface Gait {
+  /** The animals limping now, heard from `player`: the feet that land from `now` to `until`, each once. */
+  update(limping: readonly HeardAnimal[], player: Vec2, now: number, until: number): Foot[]
+  stop(): void
+}
+
+type Walker = keyof typeof LIMP_GAIT.walk.cycle
+type Runner = keyof typeof LIMP_GAIT.run.cycle
+const walks = (k: AnimalKind): k is Walker => k in LIMP_GAIT.walk.cycle
+const runs = (k: AnimalKind): k is Runner => k in LIMP_GAIT.run.cycle
+
+/** Seconds a limp's cycle lasts for `kind` at `pace` m/s: the run's clip above LIMP_GAIT.runAbove where it has one. Null: no limp of its own. */
+export function limpCycleOf(kind: AnimalKind, pace: number): number | null {
+  const G = LIMP_GAIT
+  if (runs(kind) && pace > G.runAbove) return (G.run.cycle[kind] * G.run.pace[kind]) / pace
+  return walks(kind) ? (G.walk.cycle[kind] * G.walk.pace) / pace : null
+}
+
+interface Track {
+  /** Where it was heard over the last LIMP_GAIT.smoothSeconds, oldest first. */
+  seen: { at: Vec2; t: number }[]
+  /** When its next weak foot lands. */
+  next: number
+}
+
+export function createGait(): Gait {
+  const G = LIMP_GAIT
+  const tracks = new Map<string, Track>()
+  return {
+    update(limping, player, now, until) {
+      const feet: Foot[] = []
+      const keep = new Set<string>()
+      for (const a of limping) {
+        const key = a.key
+        if (!key) continue
+        keep.add(key)
+        let was = tracks.get(key)
+        if (!was) tracks.set(key, (was = { seen: [], next: now }))
+        // Its pace over the last smoothSeconds heard (a frame that repeats a place, or two ticks in one, does not jolt it).
+        was.seen = [...was.seen.filter((p) => p.t >= now - G.smoothSeconds && p.t < now), { at: a.at, t: now }]
+        const first = was.seen[0]!
+        const span = now - first.t
+        if (span < G.smoothSeconds / 3) {
+          was.next = now
+          continue
+        }
+        const pace = Math.hypot(a.at.x - first.at.x, a.at.z - first.at.z) / span
+        const cycle = limpCycleOf(a.kind, pace)
+        const far = Math.hypot(a.at.x - player.x, a.at.z - player.z) > (KINDS[a.kind].size >= KINDS.stegosaurus.size ? G.metres.large : G.metres.small)
+        if (pace < G.standing || cycle === null || far) {
+          was.next = Math.max(was.next, now)
+          continue
+        }
+        was.next = Math.max(was.next, now)
+        while (was.next < until) {
+          for (const weak of [true, false]) {
+            const t = was.next + (weak ? 0 : G.soundAt * cycle)
+            if (t >= now) feet.push({ animal: a, weak, t, cycle })
+          }
+          was.next += cycle
+        }
+      }
+      for (const key of tracks.keys()) if (!keep.has(key)) tracks.delete(key)
+      return feet
+    },
+    stop() {
+      tracks.clear()
+    },
+  }
+}

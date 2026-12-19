@@ -4,13 +4,13 @@ import { DAY, FB_SPECIES, ICE_AGE, LAND, ROUNDS, SECTIONS, TOWER } from '../data
 import { act } from '../frontback/actions.ts'
 import { H, KIND, TURNS, W, maxXOf, newFbPark, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
-import { breachesOf, readPark, uncoveredPath } from '../frontback/rules.ts'
-import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE, SHUT_TICKET } from './fbWords.ts'
+import { breachesOf, readPark, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
+import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE } from './fbWords.ts'
 import { playFollower } from '../testing/fbPlay.ts'
 import { advice } from '../frontback/players.ts'
 import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, armouryOutOfReachM, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, viewsSpoiled } from './fbView.ts'
+import { FB_IDLE, armouryOutOfReachM, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, viewsSpoiled } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -126,6 +126,8 @@ describe('the letter that opens the towers', () => {
     // Round twenty: what three of a kind is, and where to look.
     expect(note).toMatch(/three kinds of grazer/)
     expect(note).toMatch(/click a platform/)
+    // Round twenty-one: art's tall sheet has three lines under its rule; at 156 characters it ran off the sheet's foot.
+    expect(note.length).toBeLessThanOrEqual(FB_VIEW.tallNoteChars)
     for (const [id, l] of Object.entries(LETTER)) if (id !== party) expect(`${l.says} ${LETTER_NOTE[id as keyof typeof LETTER] ?? ''}`.toLowerCase()).not.toContain('tower')
   })
   // Round twenty, stranger R: he read the note, clicked platforms, and their cards said nothing of a tower; he never
@@ -149,6 +151,54 @@ describe('the letter that opens the towers', () => {
     }
     expect(opened).toBe(1)
   })
+  // Round twenty-one (the builder's own round twenty finding): nothing on the map lit the spots that open a tower, and
+  // the advisor named another animal elsewhere while the letter asked for one (seed 9: velociraptors).
+  it('marks every spot where the held pen opens a tower, and the advisor names a pen that opens one while none stands', () => {
+    let named = 0
+    for (const seed of [7, 9, 13, 14]) {
+      const park = playFollower(seed, (f) => f.park.round === TOWER.round && f.beat.kind === 'build').park
+      for (const species of ['gallimimus', 'stegosaurus'] as const) {
+        const part = { type: 'pen', species, fence: fenceShown(park, species) } as const
+        for (const turn of TURNS) {
+          // The same corners as trying the hand at every corner the pen fits.
+          const every = fitCorners(park, { kind: 'part', part }, turn).filter((c) => {
+            const pr = preview(park, placing(part, c, turn))
+            return pr.ok && towersOpened(park, pr).length > 0
+          })
+          expect(towerSpots(park, { kind: 'part', part }, turn).map((t) => t.corner)).toEqual(every)
+        }
+      }
+      const f = fbFrame(park, FB_IDLE)
+      if (f.need.kind === 'animal' && f.need.scene) {
+        named++
+        const tile = { kind: 'part', part: { type: 'pen', species: f.need.species, fence: fenceShown(park, f.need.species) } } as const
+        expect(TURNS.some((t) => towerSpots(park, tile, t).length > 0)).toBe(true)
+        expect(f.line).toMatch(/themed tower/)
+      }
+    }
+    expect(named).toBe(4)
+  })
+  // Round twenty-one, measured on the page (.audit/r21/towerSeen.ts): on seeds 7, 11 and 12 of 20 the pen the advisor
+  // wants opens a tower only turned, and taken in hand as the last pen was turned (south) it marked no spot at all.
+  it('turns a pen taken in hand to where it opens a tower when it opens none as it is', () => {
+    let turned = 0
+    for (const seed of [7, 9, 11, 12, 13, 14, 16, 17]) {
+      const park = playFollower(seed, (f) => f.park.round === TOWER.round && f.beat.kind === 'build').park
+      const f = fbFrame(park, FB_IDLE)
+      if (f.need.kind !== 'animal') continue
+      const held = { kind: 'part', part: { type: 'pen', species: f.need.species, fence: fenceShown(park, f.need.species) } } as const
+      for (const turn of TURNS) {
+        const t = towerTurn(park, held, turn)
+        const most = Math.max(...TURNS.map((x) => towerSpots(park, held, x).length))
+        if (towerSpots(park, held, turn).length > 0) expect(t).toBe(turn)
+        else {
+          expect(towerSpots(park, held, t).length).toBe(most)
+          if (most > 0) turned++
+        }
+      }
+    }
+    expect(turned).toBeGreaterThan(0)
+  })
 })
 
 // Stranger I (205, 269): a pen previewed "+24" shut the park to 0 once placed (its path outside every station's reach).
@@ -168,7 +218,29 @@ describe('the guests the hand shows', () => {
         expect(gain.guests).toBe(Math.round(pr.guestsDelta))
         expect(gain.guests).toBeGreaterThan(-reading(park).counted)
         expect(gain.shuts).toBe(pr.reading.breaches[0])
-        expect(SHUT_TICKET[gain.shuts!]).toMatch(/^SHUT\. /)
+        expect(gain.ticket).toMatch(/^SHUT\. /)
+      }
+    }
+    expect(found).toBe(1)
+  })
+
+  // Round twenty-one, stranger U (docs/play/first-half-u frame 209): 'SHUT. ARMOURY SHORT' stood on the tyrannosaur's
+  // ghost however many armouries stood, and she built three when the shut was the weapons. The ticket counts them.
+  it("counts s.11's weapons on the large predator's ghost: held of needed", () => {
+    let found = 0
+    for (let seed = 1; seed <= 4 && found === 0; seed++) {
+      const park = { ...parkAtRound(seed, 'follower', SECTIONS.s11.round), cashM: 1000 }
+      if (reading(park).breaches.includes('s11')) continue
+      const fence = fenceShown(park, 'tyrannosaurus')
+      for (let c = 0; c < H * W && found === 0; c++) {
+        for (const turn of TURNS) {
+          const pr = preview(park, { type: 'pen', species: 'tyrannosaurus', corner: c, turn, fence })
+          if (!pr.ok || shownGain(park, pr).shuts !== 's11') continue
+          found++
+          expect(shownGain(park, pr).ticket).toBe(`SHUT. WEAPONS ${weaponsHeld(pr.after)} OF ${weaponsNeeded(pr.after)}`)
+          expect(weaponsNeeded(pr.after)).toBeGreaterThan(weaponsHeld(pr.after))
+          break
+        }
       }
     }
     expect(found).toBe(1)

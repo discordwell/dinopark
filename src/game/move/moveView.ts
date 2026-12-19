@@ -5,7 +5,16 @@
 import type { MovePrint } from '../../assets/looks/brochure/ui/move.ts'
 import { MOVE_CLOCK, MOVE_LINES, type MoveLineId } from '../../core/data/theMove.ts'
 import { monthsLeft, stageOf, stepMove, type MoveState } from '../../core/frontback/move.ts'
+import type { FbPark } from '../../core/frontback/park.ts'
+import { zooAtTheMove } from '../../core/island/zoo.ts'
 import { MOVE_HEAD, MOVE_NOTE, MOVE_TICKET } from './moveWords.ts'
+
+/**
+ * The zoo as the move takes it: the park at Series B's end less round 4's grant, which the island's rounds replace
+ * (core's zooAtTheMove at month 0). Its cash is then the island's landing at every month of the move, so the move's
+ * cash, its last card and the island say one sum (core, 11:58Z).
+ */
+export const zooLeft = (zoo: FbPark): FbPark => ({ ...zoo, cashM: zooAtTheMove(zoo, 0, false).cashM })
 
 /** A card the player reads and puts away: his line, the head that starts his sentence when it has one, and art/zoo's print. */
 export interface MoveCard {
