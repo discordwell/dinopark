@@ -137,8 +137,6 @@ export interface LevelDraws {
 export interface Held05 {
   /** 05 decision 6: every landed hit kills the man (rule 3); false: R123's rolls. */
   readonly everyHitKillsTheMan: boolean
-  /** 05 decision 4: the band only adds raptors. Read by core's `bandOf` (its round seven, `BAND_05.onlyAdds` gone); plays alike on every scripted park. */
-  readonly bandOnlyAdds: boolean
   /** 05 decision 9: no flares. Not built yet (05 step 7): no effect either way. */
   readonly noFlares: boolean
 }
