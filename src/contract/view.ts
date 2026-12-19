@@ -109,6 +109,9 @@ export type SoundName =
   // sound"), a crate opening into a pen (its animal's voice from inside), a resort built. A zone taken is `park.plot`, a
   // refusal `ui.refuse`, a letter met `verdict.met`, the month `park.month`: the day's own.
   | 'island.coin' | 'island.crate' | 'build.resort'
+  // Sound fourteen (the island's day heard, src/game/sound/islandSound.ts): arriving, money coming in at a month's end, young
+  // born, a building going up, a setting switched (each its own), animals let loose into a zone.
+  | 'island.arrive' | 'island.takings' | 'island.young' | 'island.build' | 'island.set.locked' | 'island.set.tours' | 'island.set.roam' | 'island.set.hunt' | 'island.loose'
   // Sound ten (the builder, 10:44Z): the Ministry's seal pressed on the notice under the move's noDice line.
   | 'move.seal'
 

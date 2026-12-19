@@ -96,6 +96,14 @@ const cueRows: readonly Row[] = [
   { id: 'island.crate:triceratops', sound: 'island.crate', cue: { sound: 'island.crate', at: v3(0, -6), volume: 1 }, kind: 'triceratops', tells: 'A crate opened, its animal out', event: 'the island: a crate dropped on our zone opens into a pen', deserves: 3, seconds: 3 },
   { id: 'island.crate:velociraptor', sound: 'island.crate', cue: { sound: 'island.crate', at: v3(0, -6), volume: 1 }, kind: 'velociraptor', tells: 'A crate opened, its animal out', event: 'the island: a crate dropped on our zone opens into a pen', deserves: 3, seconds: 3 },
   { id: 'build.resort', sound: 'build.resort', cue: one('build.resort'), tells: 'A resort built', event: 'the island: a resort built (40 beds more)', deserves: 3, seconds: 3 },
+  // Sound fourteen: the island's day by ear (src/game/sound/islandSound.ts), each from the rules' state between two frames.
+  { id: 'island.arrive', sound: 'island.arrive', cue: one('island.arrive'), tells: 'Arrived somewhere sunny', event: "the island's button: its first frame, nothing yet done", deserves: 2, seconds: 4 },
+  { id: 'island.takings:1', sound: 'island.takings', cue: one('island.takings', 1, 1), tells: 'Money in, a little', event: "a month's end with its net up to $7M", deserves: 3 },
+  { id: 'island.takings:6', sound: 'island.takings', cue: one('island.takings', 1, 6), tells: 'Money in, a lot', event: "a month's end with its net $28M or more", deserves: 3 },
+  { id: 'island.young:gallimimus', sound: 'island.young', cue: { sound: 'island.young', at: v3(0, -6), volume: 1 }, kind: 'gallimimus', tells: 'Young born', event: "a month's end with young born in a zone", deserves: 3 },
+  { id: 'island.build', sound: 'island.build', cue: one('island.build'), tells: 'Something built', event: 'a station, fence, shelter, field or the runway goes up', deserves: 3, seconds: 3 },
+  ...(['locked', 'tours', 'roam', 'hunt'] as const).map((to): Row => ({ id: `island.set.${to}`, sound: `island.set.${to}`, cue: one(`island.set.${to}`), tells: `Set to ${to}`, event: `a zone's setting switched to ${to}`, deserves: 3 })),
+  { id: 'island.loose:gallimimus', sound: 'island.loose', cue: { sound: 'island.loose', at: v3(0, -6), volume: 1 }, kind: 'gallimimus', tells: 'Animals let loose', event: 'a herd or pack bought or moved into a zone', deserves: 3, seconds: 3 },
 ]
 
 /** A park for the bed: pens spread over the view, the river at its side. */
@@ -124,7 +132,31 @@ const bedRows: readonly DaySound[] = [
   })),
 ]
 
+/** Sound fourteen: an island as its bed hears it (islandSound.ts islandSceneOf, numbers of island 2): the landing in the west, the town in the east. */
+const LANDING = { x: 540, z: 840 }
+const HERD_ZONE = { x: 900, z: 600 }
+const TOWN = { x: 2700, z: 720 }
+const ISLAND_ANIMALS: readonly HeardAnimal[] = [
+  ...(['triceratops', 'stegosaurus', 'velociraptor', 'diplodocus'] as const).map((kind, i): HeardAnimal => ({ at: { x: LANDING.x - 90 + i * 60, z: LANDING.z + (i % 2 ? -50 : 50) }, kind, hunts: kind === 'velociraptor' })),
+  { at: HERD_ZONE, kind: 'gallimimus', hunts: false, herd: 14 },
+]
+function islandBed(centre: { x: number; z: number }, span: number, coast: number, extra: Partial<Extract<SoundScene, { kind: 'island' }>>, seconds: number): Timeline {
+  const scene: SoundScene = { kind: 'island', centre, span, coast, town: TOWN, animals: ISLAND_ANIMALS, guests: [{ at: LANDING, n: 40 }], ...extra }
+  return { seconds, slices: [{ t: 0, scene, listener: null }], cues: [] }
+}
+const islandRows: readonly DaySound[] = [
+  { id: 'bed:island-out', sound: 'bed', tells: 'The island from above: sea all round, palms, the town far off', event: 'the island zoomed out', reach: 'everywhere', deserves: 5, metres: 0, make: () => islandBed({ x: 1440, z: 720 }, 3500, 1, {}, BED_SECONDS) },
+  { id: 'bed:island-landing', sound: 'bed', tells: 'Close on the landing: its pens, its guests, the sea', event: 'the island zoomed in on the landing', reach: 'everywhere', deserves: 5, metres: 0, make: () => islandBed(LANDING, 640, 0.6, {}, BED_SECONDS) },
+  { id: 'bed:island-herd', sound: 'bed', tells: 'Close on a herd: its calls and feet', event: 'the island zoomed in on a zone with a herd', reach: 'everywhere', deserves: 5, metres: 0, make: () => islandBed(HERD_ZONE, 640, 0.35, {}, BED_SECONDS) },
+  { id: 'bed:island-town', sound: 'bed', tells: 'Close by the town: its murmur and its band', event: 'the island zoomed in by the town', reach: 'everywhere', deserves: 5, metres: 0, make: () => islandBed({ x: 2340, z: 720 }, 640, 0.6, {}, BED_SECONDS) },
+  ...(['sea', 'palms', 'town', 'birds', 'pens', 'herds', 'guests'] as const).map((part): DaySound => ({
+    id: `bed:island-${part}`, sound: 'bed', tells: `The island's ${part}`, event: 'the island by day', reach: 'everywhere', deserves: 5, metres: 0,
+    make: () => islandBed(part === 'herds' ? HERD_ZONE : LANDING, part === 'herds' || part === 'guests' || part === 'pens' ? 640 : 3500, part === 'sea' ? 1 : 0.6, { solo: part }, BED_SECONDS),
+  })),
+]
+
 export const DAY_SOUNDS: readonly DaySound[] = [
   ...cueRows.map(({ cue, kind, seconds, ...row }): DaySound => ({ ...row, reach: 'the builder', metres: 0, make: () => alone(cue, kind ?? null, seconds ?? 3) })),
   ...bedRows,
+  ...islandRows,
 ]

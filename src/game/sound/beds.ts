@@ -4,9 +4,9 @@
  * calls that place the animals), and the room after the claw. Each runs from its start until it is
  * stopped, scheduling a little ahead of the clock.
  */
-import { DAY_BED, DAY_BED_PARK, DAY_CUES, FB_SOUND, MIX, NIGHT_BED } from '../../core/data/sound.ts'
+import { DAY_BED, DAY_BED_PARK, DAY_CUES, DAY_VOICES, FB_SOUND, ISLAND_BED, MIX, NIGHT_BED } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
-import { onScreen, type SoundScene } from './scene.ts'
+import { herdsHeard, onScreen, pensHeard, type SoundScene } from './scene.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, pick, type Strike, strike, swell, tremolo } from './synth.ts'
 import { callOf, chimeOf } from './voices.ts'
 
@@ -534,6 +534,276 @@ export function createRoomBed(ctx: BaseAudioContext, out: AudioNode, rng: () => 
         hum.gain.setValueAtTime(R.hum * 0.3, t)
         hum.gain.setTargetAtTime(R.hum, t + 0.05, 0.08)
         nextSpark += -Math.log(1 - rng() * 0.95) / R.sparksPerSecond
+      }
+    },
+    stop: bus.stop,
+  }
+}
+
+/**
+ * Sound fourteen: the island's day (ISLAND_BED), its own and not the zoo's: the sea all round, wind in the palms, the town far
+ * off with its steel band, tropical birds; the penned animals calling now and then, the herds and the guests only while the
+ * view is close on them. Each part into its own gain, for the sounds page's `solo`.
+ */
+export function createIslandBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hearing, rng: () => number, at: number): Bed {
+  const bus = bedBus(ctx, out, at)
+  const s: Strike = { ctx, out: bus.level, t: at, rng }
+  const B = ISLAND_BED
+  const { parts, solo } = partsOf(ctx, bus.level, ['sea', 'palms', 'town', 'birds', 'pens', 'herds', 'guests'] as const)
+  // The sea: two shores, left and right, each with its own waves: a boom as one breaks, the wash running up, the foam back.
+  const sea = gain(ctx, B.sea.gain * B.sea.least)
+  sea.connect(parts.sea)
+  const shores = B.sea.pans.map((pan) => {
+    const p = new StereoPannerNode(ctx, { pan })
+    p.connect(sea)
+    const wash = noise(s, at, 1e6)
+    const band = filter(ctx, 'bandpass', B.sea.washHz[0], B.sea.q)
+    const level = gain(ctx, 0.2)
+    wash.connect(band).connect(level).connect(p)
+    const foam = noise(s, at, 1e6)
+    const foamLevel = gain(ctx, 0)
+    foam.connect(filter(ctx, 'highpass', B.sea.foamHz, 0.7)).connect(foamLevel).connect(p)
+    bus.sources.push(wash, foam)
+    return { p, band, level, foamLevel, next: at + rng() * B.sea.everySeconds[0] }
+  })
+  let coast = -1
+  // Wind: low through the island, and high in the palms' fronds, which clatter when it gusts.
+  const wind = gusts(s, bus.sources, parts.palms, B.wind)
+  let nextWind = at
+  const fronds = noise(s, at, 1e6)
+  bus.sources.push(fronds)
+  const frondBand = filter(ctx, 'bandpass', B.palms.lowHz, B.palms.q)
+  const frondLevel = gain(ctx, B.palms.gain * B.palms.least)
+  fronds.connect(frondBand).connect(frondLevel).connect(parts.palms)
+  let nextGust = at
+  const clatter = (t: number): void => {
+    const C = B.palms.clatter
+    const pan = new StereoPannerNode(ctx, { pan: rng() * 1.6 - 0.8 })
+    pan.connect(parts.palms)
+    const n = Math.round(between(rng, C.perGust))
+    for (let i = 0; i < n; i++) {
+      const t0 = t + rng() * C.spreadSeconds
+      const k = noise(s, t0, C.seconds)
+      const e = envelope(ctx)
+      strike(e.gain, t0, C.gain * (0.4 + rng() * 0.6), 0.001, C.seconds)
+      k.connect(filter(ctx, 'bandpass', C.hz * (0.8 + rng() * 0.5), C.q)).connect(e).connect(pan)
+    }
+  }
+  // The town far off: its murmur and its steel band, from where it stands, through the air.
+  const T = B.town
+  const townPan = new StereoPannerNode(ctx, { pan: 0 })
+  const townLevel = gain(ctx, 0)
+  const townAir = filter(ctx, 'lowpass', T.band.lowpassHz, 0.7)
+  townAir.connect(townLevel).connect(townPan).connect(parts.town)
+  townLevel.connect(gain(ctx, T.band.wet)).connect(hearing.reverb)
+  const murmur = gain(ctx, T.murmur.gain)
+  murmur.connect(filter(ctx, 'lowpass', T.murmur.lowpassHz, 0.7)).connect(townAir)
+  for (let i = 0; i < T.murmur.mouths; i++) {
+    const n = noise(s, at, 1e6)
+    bus.sources.push(n)
+    const mouth = gain(ctx, 0.5)
+    const lfo = osc(s, 'sine', between(rng, T.murmur.syllableHz), at, 1e6)
+    bus.sources.push(lfo)
+    lfo.connect(gain(ctx, 0.5)).connect(mouth.gain)
+    n.connect(filter(ctx, 'bandpass', pick(rng, T.murmur.formants) * (0.85 + rng() * 0.3), T.murmur.formantQ)).connect(mouth).connect(murmur)
+  }
+  let nextBand = at + between(rng, T.band.everySeconds) / 3
+  const band = (t: number): void => {
+    const notes = Math.round(between(rng, T.band.phrase))
+    let t0 = t
+    let i = Math.floor(rng() * T.band.notes.length)
+    const v = DAY_VOICES.moveCards.island
+    for (let k = 0; k < notes; k++) {
+      const hz = T.band.notes[i]!
+      for (const [ratio, g, seconds] of v.partials) {
+        const o = osc(s, 'sine', hz * ratio, t0, seconds)
+        const e = envelope(ctx)
+        strike(e.gain, t0, T.band.gain * g, 0.003, seconds)
+        o.connect(e).connect(townAir)
+      }
+      if (k % 2 === 0) {
+        const bass = osc(s, 'sine', pick(rng, T.band.bassHz), t0, T.band.bassSeconds)
+        const be = envelope(ctx)
+        strike(be.gain, t0, T.band.gain * T.band.bass, 0.005, T.band.bassSeconds)
+        bass.connect(be).connect(townAir)
+      }
+      // The tune wanders up and down the scale by a step or two.
+      i = Math.max(0, Math.min(T.band.notes.length - 1, i + pick(rng, T.band.steps)))
+      t0 += between(rng, T.band.gapSeconds)
+    }
+  }
+  // Birds: a dove's coo, a small bird's trill, a parrot now and then, from anywhere.
+  const R = B.birds
+  let nextBird = at + rng() * R.everySeconds[0]
+  const bird = (t: number): void => {
+    const which = pick(rng, [...Array(R.dove.weight).fill('dove'), ...Array(R.trill.weight).fill('trill'), ...Array(R.parrot.weight).fill('parrot')] as const)
+    const pan = new StereoPannerNode(ctx, { pan: rng() * 1.8 - 0.9 })
+    pan.connect(parts.birds)
+    if (which === 'dove') {
+      const D = R.dove
+      const g = gain(ctx, D.gain * (0.5 + rng() * 0.5))
+      g.connect(pan)
+      for (const [start, seconds] of D.coos) {
+        const t0 = t + start
+        const { source, level } = formantVoice({ ctx, out: g, t: t0, rng }, D.hz, D.formants, D.q, t0, seconds, 'triangle')
+        source.frequency.setValueAtTime(D.hz * 0.92, t0)
+        source.frequency.linearRampToValueAtTime(D.hz, t0 + seconds * 0.4)
+        source.frequency.linearRampToValueAtTime(D.hz * 0.88, t0 + seconds)
+        swell(level.gain, t0, 3, seconds * 0.3, seconds, seconds * 0.4)
+      }
+    } else if (which === 'trill') {
+      const L = R.trill
+      const seconds = between(rng, L.seconds)
+      const o = osc(s, 'sine', between(rng, L.hz), t, seconds)
+      const e = envelope(ctx)
+      swell(e.gain, t, L.gain, 0.02, seconds, 0.05)
+      o.connect(tremolo({ ctx, out: e, t, rng }, between(rng, L.rateHz), 0.9, seconds)).connect(e).connect(pan)
+    } else {
+      const P = R.parrot
+      const n = Math.round(between(rng, P.squawks))
+      for (let k = 0; k < n; k++) {
+        const t0 = t + k * P.seconds * 1.4
+        const hz = between(rng, P.hz)
+        const g = gain(ctx, P.gain)
+        g.connect(pan)
+        const { source, level } = formantVoice({ ctx, out: g, t: t0, rng }, hz, P.formants, P.q, t0, P.seconds)
+        source.frequency.linearRampToValueAtTime(hz * 1.3, t0 + P.seconds * 0.3)
+        source.frequency.linearRampToValueAtTime(hz * 0.9, t0 + P.seconds)
+        swell(level.gain, t0, 3, 0.01, P.seconds, P.seconds * 0.4)
+      }
+    }
+  }
+  // The guests: a murmur and their laughs, as many as the resorts near the view hold.
+  const G = B.guests
+  const crowd = gain(ctx, 0)
+  crowd.connect(parts.guests)
+  const C = DAY_BED.crowd
+  for (let i = 0; i < C.mouths; i++) {
+    const n = noise(s, at, 1e6)
+    bus.sources.push(n)
+    const mouth = gain(ctx, 0.5)
+    const lfo = osc(s, 'sine', between(rng, C.syllableHz), at, 1e6)
+    bus.sources.push(lfo)
+    lfo.connect(gain(ctx, 0.5)).connect(mouth.gain)
+    n.connect(filter(ctx, 'bandpass', pick(rng, C.formants) * (0.85 + rng() * 0.3), C.formantQ)).connect(mouth).connect(new StereoPannerNode(ctx, { pan: rng() * 1.6 - 0.8 })).connect(crowd)
+  }
+  let nextLaugh = at
+  const P = B.pens
+  let nextCall = at + between(rng, P.everySeconds) / 2
+  const H = B.herds
+  let nextHerd = at + between(rng, H.everySeconds) / 2
+
+  return {
+    update(scene, now, until) {
+      if (scene.kind !== 'island') return
+      solo(scene.solo === 'island' ? undefined : scene.solo, now)
+      if (scene.coast !== coast) {
+        coast = scene.coast
+        sea.gain.setTargetAtTime(B.sea.gain * coast, now, MIX.bedRise)
+      }
+      for (const shore of shores) {
+        if (shore.next >= until) continue
+        const seconds = between(rng, B.sea.everySeconds)
+        const k = 0.6 + rng() * 0.4
+        const t = shore.next
+        shore.level.gain.setTargetAtTime(k, t, seconds * 0.12)
+        shore.level.gain.setTargetAtTime(0.2, t + seconds * 0.35, seconds * 0.2)
+        shore.band.frequency.setTargetAtTime(B.sea.washHz[0] + k * (B.sea.washHz[1] - B.sea.washHz[0]), t, seconds * 0.12)
+        shore.band.frequency.setTargetAtTime(B.sea.washHz[0], t + seconds * 0.35, seconds * 0.25)
+        shore.foamLevel.gain.setTargetAtTime(B.sea.foam * k, t + seconds * 0.25, 0.15)
+        shore.foamLevel.gain.setTargetAtTime(0, t + seconds * 0.4, seconds * 0.15)
+        // The wave breaking: a low boom under the wash.
+        const boom = noise(s, t + seconds * 0.2, B.sea.boomSeconds)
+        const be = envelope(ctx)
+        swell(be.gain, t + seconds * 0.2, B.sea.boom * k, 0.08, B.sea.boomSeconds, B.sea.boomSeconds / 2)
+        boom.connect(filter(ctx, 'lowpass', B.sea.boomHz, 0.7)).connect(be).connect(shore.p)
+        shore.next += seconds
+      }
+      if (nextWind < until) {
+        wind(nextWind)
+        nextWind += between(rng, B.wind.gustSeconds)
+      }
+      if (nextGust < until) {
+        const k = rng()
+        const seconds = between(rng, B.palms.gustSeconds)
+        frondLevel.gain.setTargetAtTime(B.palms.gain * (B.palms.least + k * (1 - B.palms.least)), nextGust, seconds / 4)
+        frondBand.frequency.setTargetAtTime(B.palms.lowHz + k * (B.palms.highHz - B.palms.lowHz), nextGust, seconds / 4)
+        if (k > 0.5) clatter(nextGust + seconds / 4)
+        nextGust += seconds
+      }
+      // The town: as near as the view is to it, from its side, never gone (it is the island's one town).
+      const dx = scene.town.x - scene.centre.x
+      const metres = Math.hypot(dx, scene.town.z - scene.centre.z)
+      townLevel.gain.setTargetAtTime(T.least + (1 - T.least) * Math.min(1, T.nearMetres / Math.max(1, metres)), now, MIX.bedRise)
+      townPan.pan.setTargetAtTime(Math.max(-0.9, Math.min(0.9, dx / Math.max(1, scene.span))), now, MIX.bedRise)
+      if (nextBand < until) {
+        band(nextBand)
+        nextBand += between(rng, T.band.everySeconds)
+      }
+      while (nextBird < until) {
+        bird(nextBird)
+        nextBird += between(rng, R.everySeconds)
+      }
+      // The guests in resorts in view, while the view is close.
+      const close = scene.span <= G.closeSpanMetres
+      const near = close ? scene.guests.filter((g) => onScreen(scene, g.at).inView).reduce((n, g) => n + g.n, 0) : 0
+      const share = Math.min(1, near / (G.perResort * 2))
+      crowd.gain.setTargetAtTime(G.murmur * Math.sqrt(share), now, MIX.bedRise)
+      if (share > 0) {
+        while (nextLaugh < until) {
+          const L = DAY_BED.laugh
+          const pan = new StereoPannerNode(ctx, { pan: rng() * 1.6 - 0.8 })
+          const level = gain(ctx, L.gain * (0.4 + rng() * 0.6))
+          level.connect(pan).connect(crowd)
+          const hz = between(rng, L.hz)
+          const bursts = Math.round(between(rng, L.bursts))
+          for (let k = 0; k < bursts; k++) {
+            const t0 = nextLaugh + k * (L.burstSeconds + L.gapSeconds)
+            const { level: v } = formantVoice({ ctx, out: level, t: t0, rng }, hz * (1 - k * 0.04), L.formants, 5, t0, L.burstSeconds + 0.02)
+            swell(v.gain, t0, 2.5, 0.01, L.burstSeconds, 0.04)
+          }
+          nextLaugh += -Math.log(1 - rng() * 0.95) / (G.laughsPerSecond * share)
+        }
+      } else nextLaugh = until
+      // A pen's animal calling: those in view more often and nearer; a meat-eater's only while in view.
+      if (nextCall < until) {
+        const pens = pensHeard(scene)
+        const weights = pens.map((h) => (h.inView ? B.view.inViewWeight : 1))
+        let roll = rng() * weights.reduce((a, b) => a + b, 0)
+        const chosen = pens.find((_, i) => (roll -= weights[i]!) < 0)
+        if (chosen) {
+          const p = new StereoPannerNode(ctx, { pan: chosen.pan * 0.8 })
+          const air = filter(ctx, 'lowpass', P.lowpassHz)
+          const g = gain(ctx, P.gain * chosen.gain)
+          g.connect(air).connect(p).connect(parts.pens)
+          air.connect(gain(ctx, P.wet)).connect(hearing.reverb)
+          callOf({ ctx, out: g, t: nextCall, rng }, chosen.a.kind)
+        }
+        nextCall += between(rng, P.everySeconds) / Math.min(P.callsMost, Math.max(1, pens.length * P.callsPerPen))
+      }
+      // A herd or pack loose: only while the view is close on it, its calls and its feet, more often the more there are.
+      if (nextHerd < until) {
+        const herds = herdsHeard(scene)
+        const chosen = herds.length ? pick(rng, herds) : null
+        if (chosen) {
+          const p = new StereoPannerNode(ctx, { pan: chosen.pan * 0.8 })
+          const g = gain(ctx, H.gain * chosen.gain)
+          g.connect(p).connect(parts.herds)
+          g.connect(gain(ctx, P.wet)).connect(hearing.reverb)
+          if (rng() < H.callShare) callOf({ ctx, out: g, t: nextHerd, rng }, chosen.a.kind)
+          const F = H.feet
+          const steps = Math.round(between(rng, F.steps))
+          for (let k = 0; k < steps; k++) {
+            const t0 = nextHerd + k * F.everySeconds * (0.7 + rng() * 0.6)
+            const o = osc(s, 'sine', F.hz * (0.8 + rng() * 0.4), t0, F.seconds)
+            o.frequency.exponentialRampToValueAtTime(F.hz * 0.5, t0 + F.seconds)
+            const e = envelope(ctx)
+            strike(e.gain, t0, F.gain * (0.5 + rng() * 0.5), 0.004, F.seconds)
+            o.connect(e).connect(g)
+          }
+        }
+        const heads = herds.reduce((n, h) => n + (h.a.herd ?? 0), 0)
+        nextHerd += between(rng, H.everySeconds) / Math.min(H.most, Math.max(1, heads * H.perHead))
       }
     },
     stop: bus.stop,

@@ -5,7 +5,7 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
-import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
+import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -1745,6 +1745,11 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'island.crate': (s, kind) => {
     DAY_VOICE['island.crate'](s)
     if (kind) callOf(into({ ...s, t: s.t + DAY_VOICES.crate.callAt }, DAY_VOICES.crate.call * DAY_VOICES.crate.level), kind)
+  },
+  // Sound fourteen: animals let loose into a zone of the island, and their call as they run in.
+  'island.loose': (s, kind) => {
+    DAY_VOICE['island.loose'](s)
+    if (kind) callOf(into({ ...s, t: s.t + ISLAND_VOICES.loose.callAt }, ISLAND_VOICES.loose.call * ISLAND_VOICES.loose.level), kind)
   },
   // Round six (R136): a pen mended, and its animal back in it.
   'build.mend': (s, kind) => {
