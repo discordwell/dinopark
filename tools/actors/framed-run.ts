@@ -74,6 +74,12 @@ export interface Row {
   sight: number; onIt: number
   /** Each tick: seconds, his and the animal's columns on the print as shares [left, right] (null: not on it), and his metres to the sight's line. */
   trace: [number, number[] | null, number[] | null, number][]
+  /**
+   * Round fifteen, step 5 (the bodies at the cut): metres between where the scene lays each body as both are down and where
+   * the rules lay it (the view's `member:` entity at Hit.fell, the striker's at its rules place): what a page drawing the
+   * night without the scene (a reload, the page opened again) moves them by.
+   */
+  cut: { man: number; animal: number }
 }
 
 /** Seconds until `found`'s save lands when its earlier state is played with nobody at the keys (the page's frames), or null. */
@@ -324,11 +330,17 @@ export function play(found: Found, side: Side, look: Look): Row | null {
     if (!r.ok || r.state.act !== 'breach') break
     state = r.state
   }
+  const after = breachView(state, [])
+  const ruled = (key: string, o: T.Object3D) => {
+    const e = after.entities.find((x) => x.key === key)
+    return e ? Math.hypot(e.at.x - o.position.x, e.at.z - o.position.z) : NaN
+  }
+  const cut = { man: ruled(`member:${save.member}`, guard.root), animal: ruled(byKey, animal.root) }
   guard.dispose()
   animal.dispose()
   const name = scene.kind === 'pack' ? scene.clip : `stun ${scene.species.slice(7)}`
   return {
     park: found.park, profile: found.profile, at: before.breach.tick / TICK_HZ, asset: found.asset, bearing: found.bearing, metres: found.metres, side, from, scene: `${name}${scene.mirror ? '-r' : ''}`, look,
-    seconds, lies, man, animal: beast, fall, jump, sight, onIt, trace,
+    seconds, lies, man, animal: beast, fall, jump, sight, onIt, trace, cut,
   }
 }
