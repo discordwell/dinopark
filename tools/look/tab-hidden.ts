@@ -1,4 +1,4 @@
-// Usage: node tools/look/tab-hidden.ts <dist dir> [--query '?park=compact&attack=door'] [--away 10] [--after 90] [--headed]
+// Usage: node tools/look/tab-hidden.ts <dist dir> [--query '?park=compact&attack=door'] [--away 10] [--after 90] [--headed [--minimize]]
 // --headed opens a windowed Chromium (run it under xvfb-run): headless Chromium keeps every tab 'visible', so only a
 // windowed one hides the page when another tab comes to the front.
 // Look round twenty-eight, step 6 (look r27: once the canvas had been hidden and shown again, software GL drew at 0.3 frames a
@@ -62,13 +62,22 @@ await page.evaluate(() => {
 })
 await page.waitForTimeout(3000)
 for (let i = 0; i < 2; i++) console.log(`${clock()} before: ${(await fps()).toFixed(2)} fps`)
-const other = await context.newPage()
-await other.goto('about:blank')
-await other.bringToFront()
+// Away: a second tab in front; with --minimize (windowed only) the page's window is minimized instead, which is how a
+// windowed Chromium under Xvfb hides a page (Playwright opens each new page in its own window, so a tab never covers it).
+const minimize = args.includes('--minimize')
+const cdp = minimize ? await context.newCDPSession(page) : null
+const windowId = cdp ? ((await cdp.send('Browser.getWindowForTarget')) as { windowId: number }).windowId : 0
+const other = minimize ? null : await context.newPage()
+if (cdp) await cdp.send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'minimized' } })
+else {
+  await other!.goto('about:blank')
+  await other!.bringToFront()
+}
 await page.waitForTimeout(away * 1000)
 const hidden = await page.evaluate(() => document.visibilityState)
+if (cdp) await cdp.send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'normal' } })
 await page.bringToFront()
-await other.close()
+await other?.close()
 console.log(`${clock()} away ${away} s; the page saw ${hidden} while away; visibility changes ${JSON.stringify(await page.evaluate(() => (window as unknown as { __seen: string[] }).__seen))}`)
 const end = Date.now() + after * 1000
 while (Date.now() < end) {
