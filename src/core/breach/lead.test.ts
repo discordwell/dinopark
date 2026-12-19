@@ -22,7 +22,7 @@ import { OPENING_PLAN } from '../data/opening.ts'
 import { leadOf, leadPlaceOf } from './lead.ts'
 import { doorRelaysOf } from './power.ts'
 import type { RelayId } from '../../contract/ids.ts'
-import { clearLine, costFrom, fieldTo, nextPoint } from './way.ts'
+import { clearLine, clearWidths, costFrom, fieldTo, nextPoint } from './way.ts'
 
 const nights = REFERENCE_PARK_NAMES.map((name) => {
   const act = cutAt(buildReferencePark(name)).act
@@ -71,7 +71,9 @@ describe('two ways round an obstacle: the lead holds the one it chose', () => {
           for (let dz = -5; dz <= 5; dz += 2) {
             const p = { x: middle.x + dx, z: middle.z + dz }
             const k = Math.floor((p.z - nav.origin.z) / nav.cellSize) * nav.cols + Math.floor((p.x - nav.origin.x) / nav.cellSize)
-            if (nav.blocked[k]) continue
+            // R157 (2): in a squeeze off the paths the way is dearer by JOB.leadNarrow and the lead takes the way out of
+            // it, held or not; the turns held are those on ground a person can see is open.
+            if (nav.blocked[k] || (clearWidths(level)[k] as number) < JOB.leadNarrow.metres) continue
             const here = leadOf(level, { ...b, player: { ...b.player, at: p } })!
             for (const q of [{ x: p.x + 1, z: p.z }, { x: p.x, z: p.z + 1 }]) {
               const there = leadOf(level, { ...b, player: { ...b.player, at: q } })!

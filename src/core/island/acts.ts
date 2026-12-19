@@ -158,6 +158,11 @@ export function islandAct(island: Island, a: IslandAct): ActOutcome {
     if (a.do === 'herd' || (a.do === 'build' && a.what === 'stable')) at.attention.herd++
     if (a.do === 'pack' || a.do === 'keep') at.attention.pack++
   }
+  // R158, sim.mjs's reading: an armoury is a unit to a T. rex in a pen, the zone's first, else the island's first.
+  if (a.do === 'build' && a.what === 'armoury' && island.readings.armouryRex === 'sim') {
+    const rex = (z?.pens ?? []).find((pn) => pn.species === 'tyrannosaurus') ?? d.zones.flatMap((o) => (isOurs(o) ? o.pens : [])).find((pn) => pn.species === 'tyrannosaurus')
+    if (rex) rex.attention++
+  }
   // Rule 14: the click on the Ice Age's Nth part is the cut.
   if ((a.do === 'stake' || a.do === 'ice') && d.ice.asked !== null && d.ice.parts >= d.ice.n) d.cut = { month: d.month, by: 'part' }
   return { ok: true, island: frozen(d), priceM: p.priceM }

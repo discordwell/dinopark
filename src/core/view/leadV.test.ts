@@ -14,6 +14,11 @@ import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { breachView } from './firstPersonView.ts'
 import { doorRelaysOf } from '../breach/power.ts'
 import { relayId } from '../ids.ts'
+import { levelNav } from '../../level/geometry.ts'
+import { relayBoxGap } from '../../level/pads.ts'
+import { clearLine } from '../breach/way.ts'
+import { PLAYER } from '../data/breach.ts'
+import { WAY } from '../data/look.ts'
 
 function mapInHand(): BreachAct {
   let act = atTheDoor(cutAt(buildReferencePark('compact')).act)
@@ -47,5 +52,28 @@ describe('the V over a job a straight walk away', () => {
   })
   it('does not stand over it from 22 m when the way turns first', () => {
     expect(leadAt(605, 21)).toMatchObject({ kind: 'relay', relay: 1, clear: false })
+  })
+  // Look round twenty-four (stranger S, docs/play/breach-s: "~46: held E at a post under the bolt mark: nothing. The post
+  // was behind a barrier"; the rules lane measured the V over a place with something solid between 11 to 39 s a night):
+  // within WAY.nearMetres of the job, the V stands over it only where nothing solid stands between.
+  it('does not stand over the job from near when something solid stands between', () => {
+    const box = act.level.relays.find((r) => r.id === relayId(1))!.box
+    const nav = levelNav(act.level)
+    const walkable = (n: typeof nav, p: { x: number; z: number }) => {
+      const [i, j] = [Math.floor((p.x - n.origin.x) / n.cellSize), Math.floor((p.z - n.origin.z) / n.cellSize)]
+      return i >= 0 && j >= 0 && i < n.cols && j < n.rows && n.blocked[j * n.cols + i] === 0
+    }
+    const behind: { x: number; z: number }[] = []
+    for (let r = 6; r <= WAY.nearMetres; r += 2)
+      for (let d = 0; d < 360; d += 10) {
+        const p = { x: box.x + r * Math.sin((d * Math.PI) / 180), z: box.z + r * Math.cos((d * Math.PI) / 180) }
+        if (walkable(nav, p) && !clearLine(nav, p, box)) behind.push(p)
+      }
+    expect(behind.length).toBeGreaterThan(0)
+    for (const p of behind) {
+      const lead = leadAt(p.x, p.z)
+      if (lead.relay !== 1) continue
+      expect(lead.clear, `${p.x.toFixed(1)},${p.z.toFixed(1)}`).toBe(relayBoxGap(act.level.relays.find((r) => r.id === relayId(1))!, lead.toward) <= PLAYER.relayReachMetres)
+    }
   })
 }, 120_000)

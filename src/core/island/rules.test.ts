@@ -3,7 +3,7 @@
  * sign's suggestion and red heads, the rating's ladder, the switch's prices, the keep's cut, the letters and the hunter.
  */
 import { describe, expect, it } from 'vitest'
-import { READINGS_07 } from '../data/island.ts'
+import { ISLAND_READINGS, READINGS_SIM } from '../data/island.ts'
 import { islandAct, priceOfAct } from './acts.ts'
 import { drawOf } from './guests.ts'
 import { capOf, forecast, herdStep, redOf, suggestedKeep } from './herd.ts'
@@ -130,7 +130,8 @@ describe('the landing and the switch (07 rules 1, 2 and 4, section 21)', () => {
     expect(first.buildings.resorts).toBe(1)
     expect(landingPriceM(first)).toBe(35)
     expect(island.cashM).toBe(ZOO.cashM - 35)
-    expect(island.readings).toEqual(READINGS_07)
+    expect(island.readings).toEqual(ISLAND_READINGS)
+    expect(ISLAND_READINGS).toEqual(READINGS_SIM)
   })
 
   it('prices land by the people bought out, and takes only a zone touching ours', () => {

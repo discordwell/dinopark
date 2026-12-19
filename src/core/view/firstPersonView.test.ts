@@ -15,7 +15,7 @@ import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { HELD_05 } from '../data/held.ts'
 import { HUNTER_SIGHT, LARGE, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
-import { BRASS, BREACH_HUD, GUARD_SCENE, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
+import { BRASS, BREACH_HUD, GUARD_SCENE, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, MEND_SIGN, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -23,6 +23,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import { forward } from '../geom/vec2.ts'
 import { penCells } from '../park/footprint.ts'
 import { doorRelaysOf } from '../breach/power.ts'
+import { leadOf } from '../breach/lead.ts'
 import { startOpening } from '../breach/opening.ts'
 import { pending } from '../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
@@ -106,6 +107,18 @@ describe('the breach HUD', () => {
     const held = (v: ReturnType<typeof breachView>) => v.entities.filter((e) => e.key === 'held:hands' || e.key === 'held:rifle')
     expect(held(breachView(withBreach({ ...hurt, armed: true }), [])).map((e) => e.variant)).toEqual([HURT_HELD.variant, HURT_HELD.variant])
     expect(held(breachView(withBreach({ armed: true }), [])).every((e) => e.variant !== HURT_HELD.variant)).toBe(true)
+  })
+
+  // Look round twenty-four (stranger S: "Mending takes 60 to 140 s, silently"; a lit station mends you at once): hurt, a
+  // lit station shows the first-aid sign over its doorway; well, none.
+  test('05 rule 3: hurt, each lit station carries its first-aid sign over its doorway; well, none', () => {
+    const tick = act.breach.tick
+    const hurt = { hurt: { at: tick - 3 * TICK_HZ, by: 0 } } as unknown as Partial<BreachAct['breach']>
+    const on = { relaysOn: level.relays.map(() => true) }
+    const [w, tall, l] = assetSpec('station.security').size
+    const station = cellCentreWorld(level.stations[0]!.cell, level.cellWorldMetres)
+    expect(breachView(withBreach({ ...hurt, ...on }), []).mends).toEqual([{ x: station.x - w / 4, y: tall + MEND_SIGN.above, z: station.z + l / 2 }])
+    expect(breachView(withBreach(on), []).mends).toBeUndefined()
   })
   test('05 rule 3: a man the cut cut off waits in the row while he waits at his station, and is with you once he joins', () => {
     const station = act.level.stations[0]!.cell
@@ -798,11 +811,19 @@ describe('the truce on screen', () => {
     expect(keyed(away, 'held:map')).toBeUndefined()
   })
 
-  test("R57: a walk lamp is lit when the relay the rules give its cell is on, and dark before", () => {
-    const lit = (on: boolean) => breachView(withBreach({ relaysOn: [on] }), []).lamps.filter((l) => !l.key.startsWith('lamp:station') && !l.key.startsWith('lamp:opening') && !l.key.startsWith('handlamp:'))
-    expect(lit(false).length).toBeGreaterThan(0)
-    expect(lit(false).every((l) => !l.on)).toBe(true)
-    expect(lit(true).every((l) => l.on)).toBe(true)
+  // Look round twenty-four (R157 (2), "the park's own path lamps burn along the route to the next job and are dark
+  // elsewhere"; it replaces R57's lamps lit by their relay): a path lamp burns, brighter, exactly when the lead's way
+  // passes it, its relay on or not; the lamps a mark stands for are lit and on the way too.
+  test("R157 (2): a path lamp burns when the lead's way passes it, whatever its relay, and is dark otherwise", () => {
+    for (const on of [false, true]) {
+      const state = withBreach({ relaysOn: [on] })
+      const lead = leadOf(state.level, state.breach)!
+      expect(lead.lamps).toBeDefined()
+      const path = breachView(state, []).lamps.filter((l) => l.key.startsWith('lamp:') && !l.key.startsWith('lamp:station') && !l.key.startsWith('lamp:opening') && !l.key.startsWith('lamp:way:'))
+      expect(path.length).toBeGreaterThan(0)
+      const way = new Set(lead.lamps!.map((c) => `lamp:${c}`))
+      for (const l of path) expect([l.key, l.on, l.way ?? false]).toEqual([l.key, way.has(l.key), way.has(l.key)])
+    }
   })
 })
 
@@ -919,20 +940,20 @@ describe('dark stations', () => {
 
   })
 
-  test('R95(c): a relay that wakes a station lights its lamps along the way to it, the station\'s own lamp last of those', () => {
+  // Look round twenty-four (R157 (2); it replaces R95(c)'s wave along a relay's own lamps): the way's lamps come on in
+  // the way's order, nearest you first (LampView.lead, which the screen's wave follows), and a relay that wakes a
+  // station still lights the station's own lamp.
+  test("R157 (2): the lit way's lamps are ordered from where you stand to the lead; a woken station's own lamp lights", () => {
     const st = level.stations.find((s) => s.waiting.length > 0 && !s.dark)!
-    const relay = level.relays.reduce((a, r) => (Math.hypot(r.cell % 30 - st.cell % 30, Math.floor(r.cell / 30) - Math.floor(st.cell / 30)) > Math.hypot(a.cell % 30 - st.cell % 30, Math.floor(a.cell / 30) - Math.floor(st.cell / 30)) ? r : a))
+    const relay = level.relays[0]!
     const powered = { ...level, stations: level.stations.map((s) => (s.cell === st.cell ? { ...s, poweredBy: relay.id } : s)) }
     const lamps = (on: boolean) => breachView(withBreach({ relaysOn: act.breach.relaysOn.map((_, i) => on && i === relay.id) }, powered), []).lamps
-    const dark = new Set(lamps(false).filter((l) => l.on).map((l) => l.key))
-    const own = lamps(true).filter((l) => l.on && !dark.has(l.key) && l.key.startsWith('lamp:')).sort((a, b) => a.lead! - b.lead!)
-    const stationLamp = own.findIndex((l) => l.key === `lamp:station:${st.cell}`)
-    expect(stationLamp).toBeGreaterThan(0)
-    // Up to the station's lamp each one comes on nearer the station than the last, give or take a cell.
-    const c = cellCentreWorld(st.cell, level.cellWorldMetres)
-    const toStation = own.slice(0, stationLamp + 1).map((l) => Math.hypot(l.at.x - c.x, l.at.z - c.z))
-    for (let i = 1; i < toStation.length; i++) expect(toStation[i]!).toBeLessThan(toStation[i - 1]! + level.cellWorldMetres)
-    expect(toStation.at(-1)!).toBeLessThan(toStation[0]!)
+    expect(lamps(false).find((l) => l.key === `lamp:station:${st.cell}`)?.on ?? false).toBe(false)
+    expect(lamps(true).find((l) => l.key === `lamp:station:${st.cell}`)?.on).toBe(true)
+    const eye = act.breach.player.at
+    const way = lamps(false).filter((l) => l.way && !l.key.startsWith('lamp:way:')).sort((a, b) => a.lead! - b.lead!)
+    expect(way.length).toBeGreaterThan(1)
+    expect(Math.hypot(way[0]!.at.x - eye.x, way[0]!.at.z - eye.z)).toBeLessThan(Math.hypot(way.at(-1)!.at.x - eye.x, way.at(-1)!.at.z - eye.z))
   })
 
   // Regression (round six, the second stranger's careful park): the man's straight line from the command
