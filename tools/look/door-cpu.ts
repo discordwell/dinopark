@@ -8,9 +8,8 @@
 // not the 320 x 180 print: 'half window' (the page at 640 x 400, the print unchanged) and 'no canvas' (the print
 // still drawn, its canvas hidden so the window composites none of it). Measured on w4 at 67c2f8ff: once the canvas has
 // been hidden and shown again, the software GL draws at 0.3 frames a second for minutes (7 to 28 cpu seconds a frame),
-// so every part after it is spoiled: 'no canvas' is left out of the default parts; name it last, with --rounds 1.
-// 'all lamps': every one of the slots' lamps sent, as before LAMP_CULL (src/core/data/look.ts). Time spent waiting for
-// a processor does not count, so another job on the machine slows the frames but leaves the count. Parts in turn, --rounds times; prints each part's median ms a frame per process.
+// so every part after it is spoiled: 'no canvas' is left out of the default parts; name it last, with --rounds 1. Time spent waiting for a processor does not count, so another job on the machine slows
+// the frames but leaves the count. Parts in turn, --rounds times; prints each part's median ms a frame per process.
 import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, resolve } from 'node:path'
@@ -64,7 +63,7 @@ function spent(): Map<string, number> {
   return out
 }
 
-const ALL_PARTS = ['whole', 'no marks', 'no hands', 'no animals', 'no rain', 'no HUD', 'half window', 'all lamps', 'no canvas'] as const
+const ALL_PARTS = ['whole', 'no marks', 'no hands', 'no animals', 'no rain', 'no HUD', 'half window', 'no canvas'] as const
 // --parts whole,no canvas: only these, in this order (the first is the one the others are measured against).
 const PARTS = flag('--parts', ALL_PARTS.filter((p) => p !== 'no canvas').join(',')).split(',').filter((p): p is (typeof ALL_PARTS)[number] => (ALL_PARTS as readonly string[]).includes(p))
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
@@ -86,7 +85,6 @@ for (const park of parks) {
         w.__fpNoMarks = part === 'no marks'
         w.__fpNoHeld = part === 'no hands'
         w.__fpNoRain = part === 'no rain'
-        w.__fpAllLamps = part === 'all lamps'
         const hud = document.querySelector<HTMLElement>('.fp-hud')
         if (hud) hud.style.display = part === 'no HUD' ? 'none' : ''
         for (const c of document.querySelectorAll<HTMLCanvasElement>('canvas')) if (c.style.imageRendering === 'pixelated') c.style.visibility = part === 'no canvas' ? 'hidden' : ''

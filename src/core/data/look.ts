@@ -628,18 +628,6 @@ export const WAY_OUT_SIGN = { plate: [26, 20], height: 34, aside: 12, hz: 1.2 } 
 export const HELD_LIGHT = { lamps: 4 } as const
 
 /**
- * Look round twenty-seven, step 7 (what bounds a night frame on a machine with no GPU: the software GL's drawing, 85 to
- * 90% of the processor time a frame; every world fragment walks all the frame's lamps, and taking all sixteen away
- * saved 13 to 34% of it, tools/look/door-cpu.ts --parts whole,'no animals' on w4, .audit/r27/cpu-lamps.txt): a lamp
- * whose light cannot reach the frame is not sent to the GPU. Its reach is the kit's own (poolShape's pool, the glow's
- * core about the ray, dp.lamp.reach for hides and eyes), widened for its shine on water, which the kit draws from any
- * lamp within 32 m beyond the water along the ray (`beyond`) and up to about 6 m across it (`across`: exp(-column^2)
- * under 1e-7 at 4 columns of 0.12 + 0.042 x 32 m). Tested against the frame's sides, near plane and far plane only,
- * never the top or bottom (a lamp above the frame still lights the ground in it). Undo: `on: false`.
- */
-export const LAMP_CULL = { on: true, across: 6, beyond: 32 } as const
-
-/**
  * Look round twenty-four (R157 (1): "Each job not yet done stands under a light of its own, high enough to be seen over
  * fences and sheds from anywhere outside; the next one in the night's order is the one that pulses"): over each job's
  * lever, `height` metres up (on the beacon's 11.2 m mast top, over the fences' 4.7 m, the sheds' 5 m and the trees' 7.5 m), the sign's own job lamp

@@ -21,8 +21,7 @@ import { lookStock, worldLights, lampSlots, lightGLSL, fogGLSL, nightDefaults, t
 import { assetLights } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LampView } from '../../contract/view.ts'
-import { poolShape } from '../../assets/looks/brochure/lights.ts'
-import { CLOSED_CENTER, DRESSING, HAND_LAMP, HELD_LIGHT, LAMP_CULL, MUZZLE_FLASH, NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
+import { CLOSED_CENTER, DRESSING, HAND_LAMP, HELD_LIGHT, MUZZLE_FLASH, NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
 import { rainfall } from '../../gfx/lighting.ts'
 import type { BriefLight } from './brief.ts'
 import type { HandLamp } from './marks.ts'
@@ -50,23 +49,6 @@ export interface NightFrame {
   readonly interior?: boolean
   /** Look round eighteen: the muzzle's flash this frame, 0 to 1 (brief.ts createMuzzleFlash, MUZZLE_FLASH). */
   readonly flash?: number
-  /** Look round twenty-seven (LAMP_CULL): the frame's camera, so a lamp whose light cannot reach the frame is not sent. */
-  readonly camera?: T.Camera
-}
-
-/**
- * Look round twenty-seven (LAMP_CULL): whether `light` can light anything `frustum` sees: its reach (the kit's pool, the
- * glow's core about the ray, the hides' and eyes' dp.lamp.reach) against the frame's sides widened by its shine across
- * water, its near plane, and its far plane widened by its shine from beyond the water. Never the top or bottom.
- */
-export function lampReachesFrame(light: Light, frustum: T.Frustum): boolean {
-  const [reach, , , air] = poolShape(light)
-  const r = Math.max(reach * (nightDefaults.lamp.reach / 9), air, nightDefaults.lamp.reach)
-  const at = new T.Vector3(light[0], light[1], light[2])
-  // three.js's Frustum planes: 0 and 1 the sides, 2 and 3 bottom and top, 4 far, 5 near; normals point inward.
-  const [right, left, , , far, near] = frustum.planes as [T.Plane, T.Plane, T.Plane, T.Plane, T.Plane, T.Plane]
-  return right.distanceToPoint(at) >= -(r + LAMP_CULL.across) && left.distanceToPoint(at) >= -(r + LAMP_CULL.across)
-    && near.distanceToPoint(at) >= -r && far.distanceToPoint(at) >= -(r + LAMP_CULL.beyond)
 }
 
 /** Look round eighteen (MUZZLE_FLASH): the eye's light and the fog's near edge with the flash at `k`, 0 the night's own. */
@@ -167,8 +149,6 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
   }
 
   const lights: Light[] = []
-  const frustum = new T.Frustum()
-  const seen = new T.Matrix4()
   return {
     carried,
     apply(root, asset) {
@@ -178,7 +158,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    frame(lamps, brief, eye, time, moving = [], { interior = false, flash = 0, camera } = {}) {
+    frame(lamps, brief, eye, time, moving = [], { interior = false, flash = 0 } = {}) {
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
       const near = lamps
         .filter((l) => l.on)
@@ -191,15 +171,6 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       lights.length = Math.min(lights.length, lampSlots)
       // Nearest the eye first, so the held pieces' few (HELD_LIGHT) are the nearest; the world sums them all in any order.
       lights.sort((a, b) => (a[0] - eye.x) ** 2 + (a[1] - eye.y) ** 2 + (a[2] - eye.z) ** 2 - ((b[0] - eye.x) ** 2 + (b[1] - eye.y) ** 2 + (b[2] - eye.z) ** 2))
-      // Look round twenty-seven (LAMP_CULL): of the slots' lamps, those whose light cannot reach the frame are not sent, so
-      // the picture is the sixteen's and each fragment walks fewer. Not in a room (the opening's lamps light it whole).
-      if (LAMP_CULL.on && camera && !interior) {
-        camera.updateMatrixWorld()
-        frustum.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
-        const kept = lights.filter((l) => lampReachesFrame(l, frustum))
-        lights.length = 0
-        lights.push(...kept)
-      }
       shop.setLights({ ...P.lighting, ...flashLight(interior ? 0 : flash), lamps: lights, time, viewport: [viewport.x, viewport.y], interior })
     },
     dispose() {
