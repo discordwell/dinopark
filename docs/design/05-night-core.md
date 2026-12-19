@@ -177,6 +177,16 @@ went back to a save N times" (`cardView.ts`) and the fates of the living are del
    A player must be able to say afterwards that one of theirs died saving them, and never that they
    died. For the large animals and the big one rules 8 and 9 stand as written (the man is taken, the
    animal lives) until he says otherwise.
+   **The owner, later on 2026-12-19**, asked whether the player can take a hit of their own before a
+   guard steps in, and whether a guard's save kills a large animal as it kills a raptor: "yes you can take a hit yourself. Larger threats are stunned and damaged but not killed."
+   So the player has two states and no bar (the rule is his side's, Addendum 15, reversible). Well: a
+   hit hurts you and no man is spent. Hurt: the next hit would kill you, and that is when the man's
+   scene plays; after it you are well again. Hurt mends in a lit station at once, or after a stretch
+   with nothing landing (*guess*: 60 s). With no man left, a hit on a hurt player ends the night as
+   before. In a man's scene with a large animal or the big one his shot stuns it (down long enough to
+   get clear; *guess*: 20 s) and damages it (slower after, and one hit fewer turns it home); his side
+   reads the man as still lost to it, and has asked. This replaces "the animal lives" untouched in
+   rules 8 and 9.
 4. **The truce.** Every animal starts asleep or feeding and sees a set distance, less in the dark
    and less crouched. Stay in a raptor's sight a moment and it rises, shadows you and hisses (S9);
    back off and it settles. Stay longer and the truce breaks: every pack in earshot comes, and the
@@ -211,6 +221,16 @@ went back to a save N times" (`cardView.ts`) and the fates of the living are del
     farthest from it are not placed (section 9, item 11). Rounds follow the raptors, on racks away
     from the door, an armoury's doubled, none more than the rifle holds: the rest goes on to the
     next rack along the walk (item 14). The cut supplies stations only to a park that built none.
+    **The owner, 2026-12-19, against this rule:** "we need the hostile dinosaur pool to draw from the pool of dinosaurs in your park." So the night adds no animal (05's decision 4
+    falls; section 13 item 4). "a guard at each job but the first" and "one beside every stretch of a
+    likely walk" go, and with them the count made to fit by adding. The band keeps what it holds back
+    (over the count, the park's packs farthest from the walk sleep all night) and the rounds on the
+    racks, which follow the raptors there are. The three test parks are remade as late parks that own
+    a night's worth of animals where they live (his side's *guess*: 20 or more raptors in two or three
+    packs on open ground, plus their large animals). A park built at the plain address owns too few
+    until the first half changes (`docs/design/06-experiences.md`, a proposal under design round 4):
+    there, and only there, the added raptors stay for now, marked temporary in the code with his
+    sentence.
 
 Contain stays as built (inventory part 17), with a shell for the flare. It is not simulated, and the
 Series-A night never offers it.
@@ -272,8 +292,9 @@ must stay an event. The men-lost targets above are lower than 05's own, and firs
 they were. The night is brought there with windows, pack sizes, how often a pack can be passed and
 what the lead does when the rifle is low; not with more rounds ("keeping a low ammo count": six at
 the door, twelve in the rifle, the racks as rule 12, never raised to make the night kinder) and not
-with a health bar. Whether the player takes a hit of their own before a man steps in is with the
-owner; nothing is built for it.
+with a bar of health. Later the same day the owner said "yes you can take a hit yourself." Two states and no bar
+(rule 3): a first hit hurts, and a man is spent only on a hit that lands on a hurt player. The
+men-lost targets stand as amended.
 
 Five strangers wrote some form of "Both nights looked and played like the same night twice"
 (*research*: `verdicts.md`). The band puts its raptors on dark ground first, so a park walked by
@@ -532,6 +553,10 @@ of mechanics, creatures, levels, interface or look is recreated.
    made "a little bit easier". A Series-A park owns no hunter, and a shooter needs raptors. The core
    holds this as one switch, `HELD_05.bandOnlyAdds` (src/core/data/held.ts; off: the pull both ways), which `bandOf` reads; it plays alike either way on
    every scripted park, whose own raptors are all below the middle.
+   **The owner's now, 2026-12-19, against 05:** "we need the hostile dinosaur pool to draw from the pool of dinosaurs in your park." The night adds no animal. `bandOnlyAdds` goes;
+   the pull no longer raises a park's count, and the band keeps only what it holds back and the
+   rounds on the racks (rule 12). A park with few raptors gets a thin night until the first half
+   leads every player to own a night's worth (`docs/design/06-experiences.md`).
 5. **Six less the cull, and a cut-off man at a built station** (over R116). He is never drawn, so he
    is not the man behind glass the owner's judge ruled out. In the owner's sentence, finding lives is
    the cost of "cowboy moves"; here it is the cut's cull, and a Series-A park has no life to find.

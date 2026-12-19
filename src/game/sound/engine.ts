@@ -5,8 +5,6 @@
  */
 import type { SoundCue } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
-import { TRUCE } from '../../core/data/animals.ts'
-import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { BIG_CALL, FB_SOUND, MIX, PACK_VOICE, PLACE, SPACES, VOICES } from '../../core/data/sound.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
@@ -42,8 +40,9 @@ export function hearCue(cue: SoundCue, listener: Listener | null): Heard {
   if (metres < 1e-6) return { gain: cue.volume, pan: 0, ahead: 1, metres: 0 }
   const side = right(listener.yaw)
   const front = forward(listener.yaw)
-  // Round four: the big one's call keeps its own law, so its loudness says how far (BIG_CALL).
-  const law = cue.sound === 'big.call' ? BIG_CALL : { nearMetres: PLACE.nearMetres, power: 1 }
+  // Round four: the big one's call keeps its own law, so its loudness says how far (BIG_CALL); round six: the
+  // siren its own, heard across the park from the shelter (VOICES.siren.law).
+  const law = cue.sound === 'big.call' ? BIG_CALL : cue.sound === 'night.siren' ? VOICES.siren.law : { nearMetres: PLACE.nearMetres, power: 1 }
   return {
     gain: cue.volume * Math.min(1, (law.nearMetres / metres) ** law.power),
     pan: (dx * side.x + dz * side.z) / metres,
@@ -69,16 +68,6 @@ export function admitHiss(sounding: readonly Sounding[], metres: number, now: nu
   const live = sounding.filter((h) => h.until > now)
   if (live.length < MIX.hissVoices.voices) return true
   return live.every((h) => metres < h.metres * MIX.hissVoices.nearer)
-}
-
-/**
- * Round four, 05 rule 6: the packs a job's horn calls when the rules do not say: the hunters in its
- * earshot (TRUCE.noise.relay; 05's 48 m when gameplay builds it), a pack (one voice) counted once.
- */
-export function packsInEarshot(scene: SoundScene, at: { readonly x: number; readonly z: number }): number {
-  const reach = TRUCE.noise.relay.cells * CELL_WORLD_METRES
-  const animals = 'animals' in scene ? (scene.animals ?? []) : []
-  return new Set(animals.filter((a) => a.hunts && Math.hypot(a.at.x - at.x, a.at.z - at.z) <= reach).map((a) => a.voice ?? a.key ?? `${a.at.x},${a.at.z}`)).size
 }
 
 /** Round four: how near the big one's call is, 1 within its near law to 0 at `BIG_CALL.farMetres`. */
@@ -270,6 +259,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   const roused = new Map<number, number>()
   /** Round three: the animals crouched to leap last frame, so each crouch tells once. */
   let crouched = new Set<string>()
+  /** Round six: the packs (by voice) a job's horn had called last frame, so each answers its blast once. */
+  let called = new Set<number>()
   /** Round three: until when each pack (by its voice) is telling: a pack crouching together tells once. */
   const telling = new Map<number, number>()
   /** A strike for an animal's sound: in its pack's voice (a bend on every oscillator) and what stirred it. */
@@ -399,8 +390,28 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             }
             crouched = now2
           }
+          // Round six (05 rule 6): a pack a job's horn has just called answers the blast from its animal nearest you,
+          // once the blast has stopped, so the answers count the packs coming and say where each is.
+          {
+            const nearest = new Map<number, HeardAnimal>()
+            const p = scene.player
+            for (const a of scene.animals) {
+              if (!a.called || a.voice === undefined) continue
+              const was = nearest.get(a.voice)
+              if (!was || Math.hypot(a.at.x - p.x, a.at.z - p.z) < Math.hypot(was.at.x - p.x, was.at.z - p.z)) nearest.set(a.voice, a)
+            }
+            for (const [voice, a] of nearest) {
+              if (called.has(voice)) continue
+              const t = now + VOICES.jobHorn.afterSeconds + VOICES.jobHorn.answerSeconds
+              const { node, heard } = place({ sound: 'animal.hiss', at: { x: a.at.x, y: 0, z: a.at.z }, volume: PACK_VOICE.answer.volume }, pack)
+              alarmOf(animalStrike({ ctx, out: node, t, rng }, a), a.kind)
+              roused.set(voice, t)
+              started.push({ key: 'pack.answer', gain: heard.gain, pan: heard.pan })
+            }
+            called = new Set(nearest.keys())
+          }
           holding ??= createHold(ctx, cues, reverb, rng)
-          started.push(...holding.update(scene.hold, listener, now, until))
+          started.push(...holding.update(scene.hold, scene.jobs ?? 0, listener, now, until))
           feeding ??= createFeeding(ctx, cues, reverb, rng)
           started.push(...feeding.update(!scene.solo || scene.solo === 'feeding' ? (scene.feeding ?? []) : [], listener, now, until))
           break
@@ -448,7 +459,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       lastStarted.set(key, now)
       if (cue.sound === 'player.die') diedAt = now
       // The view holds your last sight, then the red beat: the waking, the rifle you wake with and a failed contain are heard at the beat.
-      const at = AT_THE_BEAT.has(cue.sound) && now - diedAt < WAKE.holdSeconds ? diedAt + WAKE.holdSeconds : now
+      // Round six: a cue that says so is heard a moment after its frame (a horn's blast, a called pack's answer).
+      const at = AT_THE_BEAT.has(cue.sound) && now - diedAt < WAKE.holdSeconds ? diedAt + WAKE.holdSeconds : now + (cue.after ?? 0)
       // Round five: by day a cue is heard from where it is on the screen (scene.ts onScreen), through the day's cues.
       const seen = scene.kind === 'day' && cue.at ? onScreen(scene, cue.at) : null
       const dayInto = scene.kind === 'day' ? (seen ? new StereoPannerNode(ctx, { pan: seen.pan * 0.8 }) : dayCues) : null
@@ -464,7 +476,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
         world.gain.linearRampToValueAtTime(1, now + D.downSeconds + D.holdSeconds + D.backSeconds)
       }
       const who = cue.sound.startsWith('animal.') || cue.sound === 'pack.chitter' ? animalAt(scene, cue.at) : null
-      const count = cue.sound === 'job.horn' ? (cue.count ?? (cue.at ? packsInEarshot(scene, cue.at) : 0)) : cue.count
+      const count = cue.count
       const group = ASIDE[cue.sound]
       const aside = group ? gain(ctx, 1) : null
       if (group && aside) {
@@ -473,8 +485,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       }
       const s: Strike = { ...animalStrike({ ctx, out: aside ?? node, t: at, rng }, who), ...(count !== undefined ? { count } : {}), ...(cue.sound === 'big.call' ? { near: cue.at ? nearOf(heard.metres) : 1 } : {}) }
       const own = cue.at === null && (cue.sound === 'step.walk' || cue.sound === 'step.sprint' || cue.sound === 'step.crouch')
-      if (cue.sound === 'animal.hiss' || cue.sound === 'animal.call' || cue.sound === 'pack.chitter' || cue.sound === 'big.call') duckHorn(now)
-      if (cue.sound === 'big.call') duck('siren', VOICES.siren.duck, now)
+      if (cue.sound === 'animal.hiss' || cue.sound === 'animal.call' || cue.sound === 'pack.chitter' || cue.sound === 'big.call') duckHorn(at)
+      if (cue.sound === 'big.call') duck('siren', VOICES.siren.duck, at)
       if (cue.sound === 'animal.hiss' && who?.stirred === 'lured') {
         // Round four: a pack a flare draws goes to the light, not at you: no warning, its call as it goes.
         callOf(into(s, PACK_VOICE.lured), who.kind)
@@ -494,7 +506,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
         // Now and then another of the pack answers.
         const dice = s.rng
         if (dice() < PACK_VOICE.reply.chance) {
-          const after = now + PACK_VOICE.reply.after[0] + dice() * (PACK_VOICE.reply.after[1] - PACK_VOICE.reply.after[0])
+          const after = at + PACK_VOICE.reply.after[0] + dice() * (PACK_VOICE.reply.after[1] - PACK_VOICE.reply.after[0])
           const side = place({ ...cue, at: cue.at && { x: cue.at.x + (dice() - 0.5) * 6, y: 0, z: cue.at.z + (dice() - 0.5) * 6 }, volume: cue.volume * 0.7 }, pack)
           warningOf(animalStrike({ ctx, out: side.node, t: after, rng }, who), kind)
         }

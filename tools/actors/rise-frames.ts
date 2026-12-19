@@ -1,7 +1,8 @@
 // Usage: node tools/actors/rise-frames.ts <out dir> <state files...> [--fps 24] [--script stand:2.5,back:4,stand:1] [--strafe 0]
 // Round seven, step 2 (05 rule 4: "Stay in a raptor's sight a moment and it rises, shadows you and hisses; back off and it
 // settles"): opens the built game at each state (tools/actors/eyes-stage.ts's `still` states: a pack feeding, facing you),
-// plays the script (stand: hold still; back: walk backward; on: walk forward; each for its seconds, with `--strafe` held as
+// plays the script (stand: hold still; back: walk backward; on: walk forward; fire: one shot where you look, then
+// stand; each for its seconds, with `--strafe` held as
 // a side step through all of it, so a watcher has something to follow), and writes every frame at `fps` with a line per
 // frame: the time, the player's distance to the pack's nearest member, and each member's attention (state and sight clock)
 // and drawn clip. The frames are <name>-<frame>.png; rise.txt holds the lines.
@@ -19,7 +20,7 @@ const fps = Number(flag('--fps') ?? 24)
 const strafe = Number(flag('--strafe') ?? 0)
 const script = (flag('--script') ?? 'stand:2.5,back:4,stand:1').split(',').map((s) => {
   const [what, seconds] = s.split(':')
-  return { what: what as 'stand' | 'back' | 'on', seconds: Number(seconds) }
+  return { what: what as 'stand' | 'back' | 'on' | 'fire', seconds: Number(seconds) }
 })
 const values = new Set([flag('--fps'), flag('--script'), flag('--strafe')])
 const [outDir, ...files] = args.filter((a, i) => !a.startsWith('--') && !(values.has(a) && args[i - 1]?.startsWith('--')))
@@ -45,9 +46,9 @@ await driveBuild(8 * 3600, async (page, url) => {
       const moveZ = what === 'back' ? -1 : what === 'on' ? 1 : 0
       for (let i = 0; i < Math.round(seconds * fps); i++) {
         const line = await page.evaluate(
-          ([moveX, moveZ, dt, pack]) => {
+          ([moveX, moveZ, dt, pack, fire]) => {
             const d = window.__dino!
-            d.act({ hold: { moveX, moveZ } })
+            d.act({ hold: { moveX, moveZ, fire } })
             d.step(dt)
             const g = d.state().game
             if (g.act !== 'breach') return 'not a breach'
@@ -63,7 +64,7 @@ await driveBuild(8 * 3600, async (page, url) => {
               })
               .join(' | ')}`
           },
-          [strafe, moveZ, 1 / fps, pack ?? -1] as const,
+          [strafe, moveZ, 1 / fps, pack ?? -1, what === 'fire' && i === 0] as const,
         )
         t += 1 / fps
         const label = String(frame++).padStart(3, '0')

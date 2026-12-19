@@ -6,10 +6,10 @@
  */
 import type { SoundCue, SoundName, Vec3 } from '../contract/view.ts'
 import { HUNTER_SIGHT, TRUCE } from '../core/data/animals.ts'
-import { AMMO } from '../core/data/breach.ts'
+import { AMMO, JOB } from '../core/data/breach.ts'
 import { WARNING } from '../core/data/look.ts'
 import { CELL_WORLD_METRES } from '../core/data/scale.ts'
-import { BIG_CALL, NIGHT_PROOF } from '../core/data/sound.ts'
+import { BIG_CALL, NIGHT_PROOF, VOICES } from '../core/data/sound.ts'
 import type { HeardAnimal, SoundScene } from '../game/sound/scene.ts'
 import type { AnimalKind } from '../game/sound/voices.ts'
 import { EAR } from './scenes.ts'
@@ -66,6 +66,8 @@ function bed(part: 'floor' | 'wind' | 'insects' | 'calls' | null, seconds: numbe
 }
 
 const AHEAD: number = NIGHT_PROOF.aheadMetres
+/** Round six: the lever stands this far ahead of you as you pull it. */
+const LEVER_METRES = 1.5
 const ahead = (sound: SoundName, volume: number, metres = AHEAD): SoundCue => ({ sound, at: v3(0, -metres), volume })
 const mine = (sound: SoundName, volume = 1): SoundCue => ({ sound, at: null, volume })
 
@@ -80,6 +82,8 @@ const cueRows: readonly Row[] = [
     id: `big.call:${kind}:${secs}s`, sound: 'big.call', cue: ahead('big.call', 1, secs * BIG_CALL.metresPerSecond), kind, seconds: 5,
     tells: secs <= 10 ? 'The big one is close' : 'The big one is out, far off', event: 'headlineCall (05: the big one calls)', reach: `${secs} s off at ${BIG_CALL.metresPerSecond} m a second: ${Math.round(secs * BIG_CALL.metresPerSecond)} m (05 rule 8: hears horns ${NIGHT_PROOF.bigHearsMetres} m off)`, deserves: secs <= 10 ? 1 : 2,
   }))),
+  { id: 'animal.near:velociraptor', sound: 'animal.near', cue: { sound: 'animal.near', at: v3(3, 3), volume: 1 }, kind: 'velociraptor', tells: 'It is right behind you, and about to strike', event: "R139's tell (its event with gameplay)", reach: 'a striker out of the frame, 1.5 s before its hit', deserves: 1 },
+  { id: 'animal.near:tyrannosaurus', sound: 'animal.near', cue: { sound: 'animal.near', at: v3(-4, 3), volume: 1 }, kind: 'tyrannosaurus', tells: 'It is right behind you, and about to strike', event: "R139's tell (its event with gameplay)", reach: 'a striker out of the frame, 1.5 s before its hit', deserves: 1 },
   { id: 'animal.roar:tyrannosaurus', sound: 'animal.roar', cue: ahead('animal.roar', 1), kind: 'tyrannosaurus', tells: 'The big one hunts you', event: 'strikeStart', reach: 'the strike starts 4 to 6 cells off (HEADLINE.strikeStartCells)', deserves: 1 },
   { id: 'animal.roar:triceratops@0.8', sound: 'animal.roar', cue: ahead('animal.roar', 0.8), kind: 'triceratops', tells: 'It is about to charge', event: 'windup (charge)', reach: `within ${TRUCE.blunderMetres} m of it (TRUCE.blunderMetres)`, deserves: 2 },
   { id: 'animal.charge:triceratops', sound: 'animal.charge', cue: ahead('animal.charge', 1), kind: 'triceratops', tells: 'It is running at you', event: 'charge', reach: `within ${TRUCE.blunderMetres} m of it`, deserves: 2 },
@@ -87,12 +91,11 @@ const cueRows: readonly Row[] = [
   { id: 'animal.step:triceratops', sound: 'animal.step', cue: ahead('animal.step', 1), kind: 'triceratops', tells: 'Something heavy walks there', event: 'the view, each footfall', reach: 'the view', deserves: 4 },
   { id: 'step.sprint:scatter@0.3', sound: 'step.sprint', cue: ahead('step.sprint', 0.3), kind: 'compy', tells: 'Small things fled your noise', event: 'scatter', reach: 'each small one in a loud act\'s reach', deserves: 5 },
   // Jobs, stations, the strongpoint
-  ...[0, 1, 2, 3].map((count): Row => ({
-    id: `job.horn:${count}`, sound: 'job.horn', cue: { ...ahead('job.horn', 1), count }, seconds: 6, tells: count === 0 ? 'Nothing heard that' : `It called ${count === 1 ? 'one pack' : `${count} packs`}. Get ready`,
-    event: 'noise (relay) (05: jobPulled, with the packs it calls)', reach: HORN_REACH, deserves: count === 0 ? 5 : 2,
-  })),
-  { id: 'job.done', sound: 'job.done', cue: mine('job.done'), tells: 'A job done; the door counted it', event: '05: jobPulled (asked)', reach: 'at the box; the bolt at the shelter', deserves: 3 },
-  { id: 'night.siren', sound: 'night.siren', cue: ahead('night.siren', 1, NIGHT_PROOF.sirenMetres), seconds: 14, tells: 'The last one. Go home, and it is waiting', event: '05: lastSocket (asked)', reach: 'everywhere: it wakes the packs on your way home (05 rule 11)', deserves: 2 },
+  { id: 'job.horn:0', sound: 'job.horn', cue: { ...ahead('job.horn', 1), count: 0 }, seconds: 3, tells: 'Nothing heard that', event: 'jobPulled (packs 0)', reach: HORN_REACH, deserves: 5 },
+  { id: 'job.horn', sound: 'job.horn', cue: { ...ahead('job.horn', 1), count: 1 }, seconds: 3, tells: 'It called a pack. Get ready', event: 'noise (relay): one blast, one pack', reach: HORN_REACH, deserves: 2 },
+  { id: 'job.done', sound: 'job.done', cue: { ...ahead('job.done', 1, LEVER_METRES), count: 1 }, tells: 'A job done; the door counted it', event: 'jobPulled', reach: 'at the lever; the bolt at the shelter', deserves: 3 },
+  { id: 'night.siren', sound: 'night.siren', cue: ahead('night.siren', 1, NIGHT_PROOF.sirenMetres), seconds: 14, tells: 'The last one. Go home, and it is waiting', event: 'lastSocket', reach: 'everywhere: it wakes the packs on your way home (05 rule 11)', deserves: 2 },
+  { id: `night.siren:${NIGHT_PROOF.bigHearsMetres}m`, sound: 'night.siren', cue: ahead('night.siren', 1, NIGHT_PROOF.bigHearsMetres), seconds: 14, tells: 'The last one, from far off: go home, that way', event: 'lastSocket', reach: 'everywhere (VOICES.siren.law)', deserves: 2 },
   { id: 'relay.breaker', sound: 'relay.breaker', cue: ahead('relay.breaker', 1), tells: 'The power is on now', event: 'relayOn', reach: 'at the box', deserves: 3 },
   { id: 'relay.already', sound: 'relay.already', cue: ahead('relay.already', 1), tells: 'This one is already on', event: 'relayAlreadyOn', reach: 'at the box', deserves: 4 },
   { id: 'station.dead', sound: 'station.dead', cue: ahead('station.dead', 1), tells: 'No power here', event: 'stationDead', reach: 'at the station', deserves: 4 },
@@ -132,6 +135,53 @@ function ladder(stirred: 'found' | 'roused'): Timeline {
   const cues = Array.from({ length: NIGHT_PROOF.ladder }, (_, k) => ({ t: NIGHT_PROOF.startSeconds + k * WARNING.packHissEverySeconds, cue: ahead('animal.hiss', WARNING.hissVolume) }))
   return { seconds: NIGHT_PROOF.startSeconds + NIGHT_PROOF.ladder * WARNING.packHissEverySeconds + 1, slices: [{ t: 0, scene, listener: EAR }], cues }
 }
+
+/**
+ * Round six (05 rule 6): a job by ear, as the rules sound it. You hold E at the lever for JOB.pullSeconds (the
+ * scene's hold rising) and either let go at `letGoAt` seconds or pull it home: job.done, then the horn's blasts
+ * JOB.callGapSeconds apart, one a pack, each pack (two raptors, on its own side of you) answering as it is
+ * called. No packs: the horn coughs. The night's bed is under it all.
+ */
+export function job(packs: number, letGoAt: number | null = null): Timeline {
+  const box = { x: 0, z: -LEVER_METRES }
+  const start = NIGHT_PROOF.startSeconds
+  const pulled = start + JOB.pullSeconds
+  const sides = NIGHT_PROOF.jobPacks.slice(0, packs)
+  const far = NIGHT_PROOF.farAnimals.map(([x, z, kind]) => beast(x, z, kind))
+  const pack = (k: number, called: boolean): HeardAnimal[] =>
+    [0, 1].map((i) => beast(sides[k]![0] + i * 2, sides[k]![1] + i, 'velociraptor', { key: `actor:${k * 2 + i}`, voice: 0.2 + k * 0.3, ...(called ? { called: true, stirred: 'roused' as const } : {}) }))
+  const night = (t: number, extra: Partial<Extract<SoundScene, { kind: 'night' }>>): Extract<SoundScene, { kind: 'night' }> => ({
+    kind: 'night', player: { x: 0, z: 0 }, surface: 'paving', hunterMetres: Infinity, visitorCenter: null,
+    animals: [...far, ...sides.flatMap((_, k) => pack(k, letGoAt === null && t >= pulled + k * JOB.callGapSeconds))], ...extra,
+  })
+  const step = 0.05
+  const slices: Timeline['slices'][number][] = [{ t: 0, scene: night(0, { jobs: 0 }), listener: EAR }]
+  const ends = letGoAt ?? pulled
+  for (let t = start; t < ends - 1e-9; t += step) slices.push({ t, scene: night(t, { jobs: 0, hold: { at: box, share: (t - start) / JOB.pullSeconds } }), listener: EAR })
+  slices.push({ t: ends, scene: night(ends, { jobs: letGoAt === null ? 1 : 0 }), listener: EAR })
+  for (let k = 1; k < packs && letGoAt === null; k++) slices.push({ t: pulled + k * JOB.callGapSeconds, scene: night(pulled + k * JOB.callGapSeconds, { jobs: 1 }), listener: EAR })
+  const at = v3(box.x, box.z)
+  const cues: Timeline['cues'][number][] =
+    letGoAt !== null
+      ? []
+      : [
+          { t: pulled, cue: { sound: 'job.done', at, volume: 1, count: 1 } },
+          ...(packs === 0 ? [{ t: pulled, cue: { sound: 'job.horn' as const, at, volume: 1, count: 0, after: VOICES.jobHorn.afterSeconds } }] : []),
+          ...sides.map((_, k) => ({ t: pulled + k * JOB.callGapSeconds, cue: { sound: 'job.horn' as const, at, volume: 1, count: 1, after: VOICES.jobHorn.afterSeconds } })),
+        ]
+  const seconds = letGoAt !== null ? letGoAt + 2 : pulled + Math.max(1, packs) * JOB.callGapSeconds + 1
+  return { seconds, slices, cues }
+}
+
+/** Round six: the job rows, the tapes the horn's count is read back from (tools/sound/count.ts). */
+const jobRows: readonly NightSound[] = [
+  { id: 'job:letGo', sound: 'held', tells: 'Let go: the pull kept, stopped', event: 'the scene: a hold that stops short (holding null, no jobPulled)', reach: 'at the lever', deserves: 4, metres: LEVER_METRES, make: () => job(0, NIGHT_PROOF.startSeconds + JOB.pullSeconds / 2) },
+  ...[0, 1, 2, 3].map((packs): NightSound => ({
+    // One sound told by its count (tools/sound/count.ts), so the job rows are not compared with each other or the horn.
+    id: `job:${packs}`, sound: 'job.horn', tells: packs === 0 ? 'Pulled home, and nothing heard the horn' : `Pulled home; ${packs === 1 ? 'one pack' : `${packs} packs`} called, each answering`,
+    event: 'the scene: a 3 s hold; jobPulled; noise (relay) a blast', reach: `the horn calls packs within ${JOB.earshotMetres} m (JOB.earshotMetres)`, deserves: packs === 0 ? 3 : 2, metres: LEVER_METRES, make: () => job(packs),
+  })),
+]
 
 /** Sounds the engine hears from the scene, not a cue: held while the scene holds them; and a pack's warnings, a run of them. */
 const heldRows: readonly NightSound[] = [
@@ -212,6 +262,7 @@ const bedRows: readonly NightSound[] = [
 export const NIGHT_SOUNDS: readonly NightSound[] = [
   ...cueRows.map(({ cue, kind, seconds, animal, ...row }): NightSound => ({ ...row, metres: cue.at ? -cue.at.z : 0, make: () => one(cue, kind ?? null, seconds, animal) })),
   ...heldRows,
+  ...jobRows,
   ...together,
   ...bedRows,
 ]
