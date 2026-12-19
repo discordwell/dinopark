@@ -384,6 +384,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let moveSure: number | null = null
   /** The pen whose sale has been pressed once: the second press sells it. */
   let sellSure: number | null = null
+  /**
+   * The station whose Armoury has been pressed once: the second press certifies it. Stranger R: Move and Sell each
+   * took two clicks (the button grows) and the Armoury one; all three now take two, as the money moved is alike.
+   */
+  let certifySure: number | null = null
   const card = createPanel(overlay, 'fb-card', (action, data) => {
     if (action === 'move') {
       const id = Number(data.id)
@@ -399,7 +404,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         on.sell(id)
       } else sellSure = id
     }
-    if (action === 'certify') on.certify(Number(data.id))
+    if (action === 'certify') {
+      const id = Number(data.id)
+      if (certifySure === id) {
+        certifySure = null
+        on.certify(id)
+      } else certifySure = id
+    }
     if (action === 'mend') on.mend(Number(data.id))
     if (action === 'tower') on.tower(Number(data.id))
     if (action === 'x') on.closeCard()
@@ -425,6 +436,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       lostShown = null
       moveSure = null
       sellSure = null
+      certifySure = null
       on.putDown()
     }
   }
@@ -797,11 +809,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const name = PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind
       const armoury = b.kind === 'station' && m.park.round >= SECTIONS.s11.round
       const price = (b.armoury ? 0 : ARMOURY.certifyM) + Math.max(0, weaponsNeeded(m.park) - weaponsHeld(m.park)) * ARMOURY.weaponM
-      const key = `b:${b.id}:${b.armoury}:${b.weapons}:${price}:${armoury}:${moveSure === b.id}`
+      const key = `b:${b.id}:${b.armoury}:${b.weapons}:${price}:${armoury}:${moveSure === b.id}:${certifySure === b.id}`
       if (card.el.dataset.key !== key) {
         card.el.dataset.key = key
         card.set(`<div class="row">${b.kind === 'station' ? glyph({ tool: 'station' }) ?? '' : glyph({ tool: 'building', building: b.kind === 'control' ? 'bunker' : b.kind === 'shelter' ? 'strongpoint' : 'lab' }) ?? ''}<b>${esc(name)}${b.armoury ? ` · ${esc(ARMOURY_WORD)}${b.weapons > 0 ? ` ${b.weapons}` : ''}` : ''}</b><button class="x ghost" data-action="x" aria-label="Close">&#10005;</button></div>` +
-          `<div class="row">${armoury && (!b.armoury || price > 0) ? `<button data-action="certify" data-id="${b.id}">${esc(BUTTON.certify)} ${money(price)}</button>` : ''}${moveButton(b.id)}</div>`)
+          `<div class="row">${armoury && (!b.armoury || price > 0) ? `<button data-action="certify" data-id="${b.id}" class="${certifySure === b.id ? 'sure' : ''}">${esc(certifySure === b.id ? BUTTON.certifySure : BUTTON.certify)} ${money(price)}</button>` : ''}${moveButton(b.id)}</div>`)
       }
       const at = scene.toScreen((xOf(b.corner) + 2) * M, yOf(b.corner) * M) ?? { x: innerWidth / 2, y: innerHeight / 2 }
       card.el.style.left = `${Math.min(innerWidth - 216, Math.max(8, at.x + 8))}px`

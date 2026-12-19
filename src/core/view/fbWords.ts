@@ -184,6 +184,8 @@ export const RED_LINE = 'Red line: those works would spoil the view.'
  */
 export const SIREN_FIRST = (penName: string, fed: boolean): string => `${penName}’s out. Stun puts it back.${fed ? ' Hungry ones get out more.' : ''}`
 
+/** The first yard or station built that stays in hand for the next (stranger R: the tool stayed, Esc was never taught). */
+export const ESC_PUTS_DOWN = 'Still in hand for the next. Esc puts it down.'
 /** The advisor's line while the held part fits nowhere on our land, and the way out. */
 export const FITS_NOWHERE = (partName: string): string => `No room for a ${partName.toLowerCase()} on our land. Click a pen to move it.`
 /** The held part fits nowhere this way round, but does turned (stranger I, 227 to 266). */
@@ -369,6 +371,8 @@ export const BUTTON = {
   lethal: 'Lethal',
   turn: 'Turn',
   certify: 'Armoury',
+  /** The Armoury pressed once: the second press certifies (as Sell? and Move). */
+  certifySure: 'Armoury?',
   /** The pen card's move, pressed once: a second press lifts the pen (stranger L moved Marrow by accident). */
   moveSure: 'Move',
   /** The pen card's sale (04 3.9, for half its animal's price), pressed twice as the move is (stranger N: "no sell anywhere I could find"). */
