@@ -572,8 +572,13 @@ export const WAY_OUT_SOUND = {
  * Not a chitter (clicks at 2.5 to 3.5 kHz), not a hiss (open air, no beat), not its tell (a hiss's burst). It comes in
  * over `inSeconds` and is gone `outSeconds` after the animal leaves your frame or strikes. The animal's own chitter is
  * held while it comes, so the change is heard.
+ * Sound ten (round nine's own line: up to 7.5 s of it while a hunter stalked in view, 6% of a first-timer's night): it
+ * belongs to the last `leadSeconds` before the strike by the striker's own clocks (its crouch and leap, its charge's run
+ * to its reach, its swing; and R139's framed second), rising over them; an animal that only stalks or shows itself is
+ * not coming, and is heard by its own voice (its chitter, its steps).
  */
 export const COMING_SOUND = {
+  leadSeconds: 2,
   law: { nearMetres: 4, power: 1 },
   level: 0.75,
   startShare: 0.3,

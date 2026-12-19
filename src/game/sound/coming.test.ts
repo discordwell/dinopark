@@ -7,7 +7,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Tick } from '../../contract/ids.ts'
 import type { BreachAct } from '../../contract/game.ts'
-import { STRIKE_WARNING } from '../../core/data/animals.ts'
+import { FODDER, REACH, STRIKE_WARNING } from '../../core/data/animals.ts'
+import { COMING_SOUND } from '../../core/data/sound.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
 import { doorNight } from '../../../tools/night-lead.ts'
 import { openingStrikes } from '../../../tools/sound/strikes.ts'
@@ -26,18 +27,31 @@ describe('a strike heard coming (sound nine)', () => {
     for (const c of catches) expect(c.coming, `${c.where} at ${c.t} s`).toBeGreaterThanOrEqual(STRIKE_WARNING.framedSeconds - 2 / TICK_HZ)
   })
 
-  it('hears an animal coming at you only while it stands in your frame, rising with the share of its second', () => {
+  // Sound ten (round nine's own line: up to 7.5 s of the coming sound while a hunter stalked in view, 6% of a first-timer's
+  // night): it belongs to the last COMING_SOUND.leadSeconds before the strike, not to the stalk or the show.
+  it('hears an animal coming at you only while it stands in your frame and is within its lead of the strike, rising to it', () => {
     const s = night()
     const b = s.breach
     const a = b.actors.find((x) => x.mode !== 'dead')!
+    const p = b.player.at
+    // `metres` in front of you along -z, its leap's flight from there (FODDER.leapSpeed, REACH.fodderMetres).
+    const before = (metres: number) => ({ x: p.x, z: p.z - metres })
+    const flight = (metres: number) => (metres - REACH.fodderMetres) / FODDER.leapSpeed
     const heard = (actor: typeof a) => {
       const scene = sceneOf({ ...s, breach: { ...b, actors: b.actors.map((x) => (x.id === a.id ? actor : x)) } }, null)
       return scene.kind === 'night' ? scene.animals.find((x) => x.key === `actor:${a.id}`)?.coming : 'no night'
     }
-    expect(heard({ ...a, mode: 'stalk', framed: { seconds: 0.5, at: b.tick } })).toBeCloseTo(0.5 / STRIKE_WARNING.framedSeconds)
-    expect(heard({ ...a, mode: 'crouch', framed: { seconds: 2, at: b.tick } })).toBe(1)
+    const framed = { seconds: 2, at: b.tick }
+    // Stalking or showing itself in your frame, however long: not yet coming.
+    expect(heard({ ...a, mode: 'stalk', at: before(6), framed })).toBeUndefined()
+    // A lit crouch's first second (3 s to the strike): not yet; its last two, rising; the leap, all but there.
+    expect(heard({ ...a, mode: 'crouch', at: before(6), timer: 3 - flight(6), framed })).toBeUndefined()
+    expect(heard({ ...a, mode: 'crouch', at: before(6), timer: 1.5 - flight(6), framed })).toBeCloseTo(1 - 1.5 / COMING_SOUND.leadSeconds)
+    expect(heard({ ...a, mode: 'leap', at: before(2), framed })).toBeCloseTo(1 - flight(2) / COMING_SOUND.leadSeconds)
+    // R139: framed only half its second, the strike is no nearer than the other half.
+    expect(heard({ ...a, mode: 'leap', at: before(1), framed: { seconds: 0.5, at: b.tick } })).toBeCloseTo(1 - (STRIKE_WARNING.framedSeconds - 0.5) / COMING_SOUND.leadSeconds)
     // Out of your frame since: its stretch is kept by the rules, but nothing is coming in it.
-    expect(heard({ ...a, mode: 'stalk', framed: { seconds: 2, at: ((b.tick as number) - 5) as Tick } })).toBeUndefined()
+    expect(heard({ ...a, mode: 'crouch', at: before(6), timer: 0.2, framed: { seconds: 2, at: ((b.tick as number) - 5) as Tick } })).toBeUndefined()
     // Eating, in your frame: not coming.
     expect(heard({ ...a, mode: 'feeding', framed: { seconds: 2, at: b.tick } })).toBeUndefined()
   })
