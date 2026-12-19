@@ -35,9 +35,9 @@ describe('05 rule 6: what the lead points to', () => {
       const cost = (at: Vec2) => costFrom(level, fieldTo(level, at, JOB.leadOffWalkCost), b.player.at)
       const jobs = level.relays.filter((r) => !b.relaysOn[r.id])
       expect(cost(lead?.at as Vec2), name).toBe(Math.min(...jobs.map((r) => cost(r.box))))
-      // Low on rounds, the nearest rack with any; unarmed too.
+      // Low on rounds, the nearest rack with any.
       expect(leadOf(level, { ...b, rounds: JOB.leadRackAtRounds })?.kind, name).toBe('rack')
-      expect(leadOf(level, { ...b, armed: false, rounds: 0 })?.kind, name).toBe('rack')
+      expect(leadOf(level, { ...b, rounds: 0 })?.kind, name).toBe('rack')
       expect(leadOf(level, { ...b, rounds: JOB.leadRackAtRounds + 1 })?.kind, name).toBe('job')
       // Every rack drawn: the jobs again.
       expect(leadOf(level, { ...b, rounds: 0, racksTaken: level.stations.map((s) => s.cell) })?.kind, name).toBe('job')

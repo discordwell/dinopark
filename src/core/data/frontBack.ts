@@ -265,6 +265,31 @@ export const MAMMOTHS = { crowd: 500, reach: 14, animals: 7 } as const
  */
 export const MEND = { share: 0.18 } as const
 
+/**
+ * 06 rule 2, a ground: open ground on a parcel, fenced and gated, joined to the path, holding a herd or a
+ * pack bought by the head (core round nine builds only what the test parks need; the design round sets the
+ * rest). `cellsPerHead`: cells of ground an animal needs. `fence`: what a ground is fenced with (who is out at
+ * night is read as a pen's). [guess, core round nine: 06 rule 7 says open ground does not fit on 30 by 20
+ * cells with what is there; the exposed park's largest free pieces are 19 and 16 cells]
+ */
+export const OPEN_GROUND = { cellsPerHead: 1.5, fence: 'electric' } as const satisfies { cellsPerHead: number; fence: FenceKind }
+
+/** What a ground is for (06 section 4): a ride guests take through it, or a lodge where they shoot. The mammoths' herd is one too. */
+export type GroundUse = 'safari' | 'hunt' | 'herd'
+
+/** Each ground's name on its gate sign. The owner, 2026-12-19: "a Raptor Safari where there are large open spaces". */
+export const GROUND_NAMES: Readonly<Record<GroundUse, string>> = { safari: 'the Raptor Safari', hunt: 'the hunting ground', herd: 'the mammoths' }
+
+/**
+ * 06 section 5 item 1: the three test parks remade as late parks, each owning a night's worth of raptors
+ * on open ground (06 section 4: a safari ground with the park's largest pack, a hunt ground) besides what
+ * its pens hold. [guess, his side's: "20 or more, in two or three packs on open ground"]
+ */
+export const LATE_PARK: readonly { readonly use: Exclude<GroundUse, 'herd'>; readonly species: 'velociraptor'; readonly head: number }[] = [
+  { use: 'safari', species: 'velociraptor', head: 12 },
+  { use: 'hunt', species: 'velociraptor', head: 10 },
+]
+
 /** Where the game stands the visitor center and the lab before the seed round. [guess] */
 export const START = {
   visitorCenterColumn: 4,
