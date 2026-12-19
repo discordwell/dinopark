@@ -30,6 +30,11 @@ describe('the move: his lines', () => {
     expect(MOVE_LINES.resorts.text).toContain('unfortuantely')
   })
 
+  it('keeps his sentence about the regulatory clock as his note to us, never shown (R156)', () => {
+    expect(MOVE_LINES.clock.show).toBe('note')
+    expect(Object.entries(MOVE_LINES).filter(([, l]) => l.show === 'note').map(([id]) => id)).toEqual(['clock'])
+  })
+
   it(`says ${DINOTOPIA} from one constant`, () => {
     const files: string[] = []
     const walk = (dir: string): void => {

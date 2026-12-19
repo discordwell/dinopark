@@ -69,6 +69,11 @@ export interface FbOptions {
   /** Called with the park once the last round of this build is read: the cut. */
   readonly onCut?: (park: FbPark, run: FbRun) => void
   readonly headless?: boolean
+  /**
+   * The park only, its days running over and over with nothing to click and no sound (the move's zoo behind its
+   * cards, R156): the page over it takes every click and hides the builder's panels.
+   */
+  readonly watch?: boolean
 }
 
 /** A ghost as a frame draws it: what is in hand turned as it is (handKey), and the corner it stands on. */
@@ -126,13 +131,13 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   }
 
   const overlay = document.createElement('div')
-  overlay.className = 'overlay'
+  overlay.className = options.watch ? 'overlay fb-watch' : 'overlay'
   document.body.append(overlay)
   // Round five (sound lane): the builder heard, every frame, through the page's one engine.
-  const sound = createBuilderSound(options.headless ?? false)
+  const sound = options.watch ? null : createBuilderSound(options.headless ?? false)
   const screen = mountFbScreen({ stage, overlay }, {
     pick(cell) {
-      if (flow.beat.kind !== 'build') return
+      if (flow.beat.kind !== 'build' || options.watch) return
       if (!held) {
         // A click on a pen opens its card: its name (click to rename), stars, lack, and the move.
         const owner = flow.park.owner[cell] ?? -1
@@ -253,6 +258,8 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   /** The ghost of the last frame sent to the GPU, and of the last one it finished: the picture on screen. */
   let sent: Ghost | null = null
   let shown: Ghost | null = null
+  /** Seconds watched, for the days the move's zoo runs (options.watch). */
+  let watched = 0
   let lastHand: ReturnType<FbHooks['hand']> = { hover: null, corner: null, drawn: null, ok: null, refusal: null, turn, spoils: 0 }
   const draw = (seconds: number): void => {
     const building = flow.beat.kind === 'build'
@@ -264,9 +271,11 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     const ghost: Ghost | null = building && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
     const hand = (): ReturnType<FbHooks['hand']> => ({ hover, corner: frame.hand?.corner ?? null, drawn: shown?.corner ?? null, ok: frame.hand ? frame.hand.preview.ok : null, refusal: frame.hand && !frame.hand.preview.ok ? JSON.stringify(frame.hand.preview.refusal) : null, turn, spoils: frame.hand?.preview.ok ? frame.hand.preview.spoiledBy.length + frame.hand.preview.spoils.length : 0 })
     lastHand = hand()
-    const t = flow.beat.kind === 'day' ? flow.beat.t : flow.beat.kind === 'closing' ? 1 : 0
-    const guests = flow.beat.kind === 'day' || flow.beat.kind === 'closing' ? fbGuests(park, t * FB_VIEW.daySeconds) : []
-    screen.draw({ park, frame, phase: phaseOf(flow.beat), inspecting, guests, held: building ? held : null, turn, naming: inspecting === null ? null : naming, morning: flow.steps.at(-1)?.kind === 'night' }, seconds)
+    watched += seconds
+    const t = options.watch ? (watched / FB_VIEW.daySeconds) % 1 : flow.beat.kind === 'day' ? flow.beat.t : flow.beat.kind === 'closing' ? 1 : 0
+    const guests = options.watch || flow.beat.kind === 'day' || flow.beat.kind === 'closing' ? fbGuests(park, t * FB_VIEW.daySeconds) : []
+    const phase: FbPhase = options.watch ? { kind: 'day', t } : phaseOf(flow.beat)
+    screen.draw({ park, frame, phase, inspecting, guests, held: building ? held : null, turn, naming: inspecting === null ? null : naming, morning: flow.steps.at(-1)?.kind === 'night' }, seconds)
     sound?.frame({ flow, held: building ? held : null, turn, hover, ok: lastHand.ok, inspecting, line: frame.line, screenAt: screen.screenAt, lost: screen.lostOpen() })
     if (gpuBehind()) return
     // The frame sent last is finished: it is the picture on screen now.
