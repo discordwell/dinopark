@@ -91,6 +91,13 @@ const speciesName = (s: SpeciesId): string => SPECIES[s].name
  * (stranger R, Marrow: "Put a keeper yard beside its lane" could not be followed; every yard ghost said +0).
  */
 export const BOWL_MOVE = (name: string): string => `${name} is hungry, and no yard spot reaches it. Click ${name} to move it.`
+/**
+ * Round twenty-three: no new pen opens a themed tower, and moving one of the park's own does (7 parks of 20 at the
+ * investors' letter, round twenty-two); the advisor names the pen to move and the scene it completes.
+ */
+export const TOWER_MOVE = (name: string, tag: Tag): string => `Move ${name} by the ${SCENE_NAME[tag]}: three of a kind, and a platform there can become a themed tower. Click ${name} to move it.`
+/** The same where the move is a turn where it stands: its platform to the side that sees the other two. */
+export const TOWER_TURN = (name: string, tag: Tag): string => `Turn ${name} where it stands: three of a kind by the ${SCENE_NAME[tag]}, and a platform there can become a themed tower. Click ${name} to move it.`
 /** Where s.11's armoury is made, said after the section. */
 export const ARMOURY_WHERE = 'Click a station to certify it.'
 
@@ -184,9 +191,20 @@ export const NO_STATION_SPOT = 'No spot on our land reaches the red path yet.'
  * The words lane's list (docs/design/words.md), each said at the moment it first matters, once, by the advisor:
  * the first pen's star and what earns the other two (item 5: "not sure what the 1 star means")
  */
-export const FIRST_STAR = (penName: string): string => `${STAR_EARNED[1](penName)}. Fed and a clear view earn the other two.`
+/**
+ * Round twenty-three (stranger Y): the line promised a clear-view star from the first minute, which counts only from
+ * the investors' round (STAR_ROUND), and Y hunted two rounds for a view that was not scored. It says when each counts.
+ */
+export const FIRST_STAR = (penName: string, round: number): string =>
+  `${STAR_EARNED[1](penName)}. ${round >= STAR_ROUND.unspoilt ? 'Fed and a clear view earn the other two.' : round >= STAR_ROUND.kept ? 'Fed earns the second; the next letter adds a clear view.' : 'The next two letters bring stars for fed and a clear view.'}`
 /** Item 14: the first part in hand with a good spot lit: the two tints of the ground (stranger G never learned them). */
 export const LIT_GROUND = 'Lit ground takes it. The gold square is a good spot.'
+/**
+ * Round twenty-three (stranger Y): a second animal of a kind drew +30 to +56 guests against the first's +112, and
+ * nothing said why. Said once, when an animal the park already has is first in hand. `share`: NOVELTY's.
+ */
+export const REPEAT_KIND = (species: string, nth: number, share: number): string =>
+  `A ${nth === 2 ? 'second' : 'third'} ${species} draws ${Math.round(share * 100)}% of the first's guests: people come for new kinds.`
 /** Item 2: the first red line in the hand (stranger I lost about 15 minutes; N read them as lane crosses). */
 export const RED_LINE = 'Red line: those works would spoil the view.'
 /**
@@ -199,11 +217,20 @@ export const SIREN_FIRST = (penName: string, fed: boolean): string => `${penName
 export const ESC_PUTS_DOWN = 'Still in hand for the next. Esc puts it down.'
 /** The advisor's line while the held part fits nowhere on our land, and the way out. */
 export const FITS_NOWHERE = (partName: string): string => `No room for a ${partName.toLowerCase()} on our land. Click a pen to move it.`
+/** Round twenty-three, stranger Y (047): 'save' on the round's last day, when no day is left to buy in before the verdict. */
+export const SAVE_LAST = 'Nothing on offer fits the cash before the round ends. Run the day.'
+/** Round twenty-three, stranger Y (025, 062): the money a round's party sent, under the cash at the round's first build. */
+export const GRANT_LINE = (from: string, grantM: number): string => `${from} sent $${grantM.toFixed(1)}M.`
+/** Round twenty-three, stranger Y (044): what an answer to a breakout took from the cash, beside it, for a few seconds. */
+export const SPENT = (m: number): string => `−$${m.toFixed(1)}M`
+/** Round twenty-three, stranger Y (042): the held part is more than the cash, said as money, not as land. */
+export const FITS_CASH = (partName: string, priceM: number, cashM: number): string => `A ${partName.toLowerCase()} costs $${priceM.toFixed(1)}M, and we have $${cashM.toFixed(1)}M.`
 /** The held part fits nowhere this way round, but does turned (stranger I, 227 to 266). */
 export const FITS_TURNED = (partName: string): string => `A ${partName.toLowerCase()} fits turned another way: press R.`
 
 /** The verdict card's stamp, by what the day decided; a bridge's says the days it gives. */
-export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge' | 'late', string>> = { met: 'MET', missed: 'MISSED', bridge: `+${BRIDGE.days} DAYS`, late: 'A DAY LATE' }
+/** Round twenty-three, stranger Y (055): 'A DAY LATE' was stamped before the late day ran and read as final; the stamp says the round goes on. */
+export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge' | 'late', string>> = { met: 'MET', missed: 'MISSED', bridge: `+${BRIDGE.days} DAYS`, late: 'ONE MORE DAY' }
 
 /**
  * R127 (1), core's words for the card: a deadline short by under NEAR_MISS.share runs one day more, met
@@ -226,7 +253,7 @@ export const nearMissNeeds = (demand: number): number => Math.ceil(demand * (1 -
  * Under MET on the card the day after a near miss, and the day's line: the number it took and what it
  * cost (stranger L: "MET, a day late, $3M" stamped on 1484 of 1500 with no word of why).
  */
-export const MET_LATE = (n: Pick<NearMiss, 'demand' | 'feeM'>): string => `needed ${nearMissNeeds(n.demand)}, paid $${n.feeM}M`
+export const MET_LATE = (n: Pick<NearMiss, 'demand' | 'feeM'>): string => `needed ${nearMissNeeds(n.demand)}, you paid $${n.feeM}M`
 /**
  * The small line under a verdict's stamp: a bridge's or a day late's new date, or what a met-late round needed and
  * paid. One function for the screen and the words lane's eye (src/core/view/shown.ts), so the two cannot drift.
@@ -371,7 +398,8 @@ export const LETTER_NOTE: Readonly<Partial<Record<PartyId, string>>> = {
   // R148: towers open in Series B (TOWER.round); the letter that opens them says what makes one and where it is made.
   // Round twenty: what three of a kind is (stranger R never found one), and where to look: a platform's card says how near
   // it is (TOWER_SHORT). Round twenty-one: three lines on art's tall sheet (FB_VIEW.tallNoteChars); it took four.
-  investors: `New: a platform that sees three kinds of grazer, or three of one mark, can be a themed viewing tower, ${Math.round(SCENE_BONUS * 100)}% more guests. Click a platform to see.`,
+  // Round twenty-three: stranger Y could not read "mark" in "three of one mark"; the kinds are named as the advisor names them.
+  investors: `New: a platform that sees three of a kind, like three hunters, can be a themed viewing tower, ${Math.round(SCENE_BONUS * 100)}% more guests. Click a platform to see.`,
 }
 
 /** The one line at a day's end, by what the day decided. */

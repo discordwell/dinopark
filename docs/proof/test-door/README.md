@@ -1,6 +1,6 @@
 # The test door, played from the built page
 
-Made by `node tools/test-door-proof.ts` after `pnpm build` (the built page under `vite preview`, headless Chromium at 960x540, the frame loop held so the night moves only by `window.__dino.step`). Real clicks on the links of /test/ and on the view, real keys (W, A, S, D, Shift, E, M, B) and mouse travel; in the opening the keys are the skilled scripted runner's wishes. 11.5 minutes.
+Made by `node tools/test-door-proof.ts` after `pnpm build` (the built page under `vite preview`, headless Chromium at 960x540, the frame loop held so the night moves only by `window.__dino.step`). Real clicks on the links of /test/ and on the view, real keys (W, A, S, D, Shift, E, M, B) and mouse travel; in the opening the keys are the skilled scripted runner's wishes. 4.0 minutes.
 
 ## The attack on the compact park, from the cut
 
@@ -81,8 +81,8 @@ Address: `/?park=compact`. Pressed: the link; the advisor's next part by its til
 
 | Frame | What it shows |
 | --- | --- |
-| [07-builder.png](07-builder.png) | As the address opens: the compact park in the builder, after Series A |
-| [07-placed.png](07-placed.png) | The advisor's next part placed by its tile and a click |
+| [07-builder.png](07-builder.png) | As the address opens: the compact park in the builder, at the IPO |
+| [07-placed.png](07-placed.png) | Nothing on the palette fits the full park: its first animal painted from its card |
 | [07-cut-paused.png](07-cut-paused.png) | B pressed: the dome, paused until a click |
 | [07-claw.png](07-claw.png) | In the dome after the click: the claw through the wall, the member taken |
 | [07-map-raised.png](07-map-raised.png) | M held two seconds: the map in the hands, the circle closing on where you stand |
@@ -105,7 +105,7 @@ Address: `/?attack=key`. Pressed: the link; the letter's button; the advisor's f
 | Frame | What it shows |
 | --- | --- |
 | [09-first-pen.png](09-first-pen.png) | Your run: the first animal placed by a click, nothing else built |
-| [09-cut-supplied.png](09-cut-supplied.png) | B pressed: the dome, with the line on what the door added for the night |
+| [09-cut-supplied.png](09-cut-supplied.png) | B pressed: the dome; what the door added for the night is in the console, not on the screen |
 | [09-door.png](09-door.png) | At the door: the park underfoot, the map at your feet, not yet taken |
 | [09-continue.png](09-continue.png) | The plain address afterwards: Continue offers Seed as you left it |
 
