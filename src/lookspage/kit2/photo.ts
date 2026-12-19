@@ -80,8 +80,8 @@ export function expose(view: View) {
     case 'one': focus(piece('pen:3:sign').at, 1.2); break
     case 'two': focus(piece('pen:4:sign').at, 1.2); break
     case 'waiting': focus(piece('pen:19:sign').at, 1.2); break
-    case 'station': focus(piece('building:14:flag:memorial').at, -7.6); break
-    case 'dome': focus(piece('building:9:flag:memorial').at, -7.6); break
+    case 'station': focus(piece('building:14:flag:memorial').at, -3.8); break
+    case 'dome': focus(piece('building:9:flag:memorial').at, -3.8); break
     case 'quote': focus(spot, 1.4); break
     case 'star': focus(deck, 1.3); break
     case 'hand': focus({ x: (spot.x + deck.x) / 2, z: (spot.z + deck.z) / 2, y: 0 }, -12, 4); break

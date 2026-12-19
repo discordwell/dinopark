@@ -1,6 +1,6 @@
 # Caldera Reserve · Wish you were here
 
-[Game handoff](#what-the-game-must-supply) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
+[Game handoff](#what-the-game-must-supply) · [Five readings](#five-readings) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
 
 [The cut](brochure/pair.png) · [Map](brochure/builder.png) · [Entrance](brochure/builder-near.png) · [Field](brochure/builder-far.png) · [Park](brochure/builder-park.png) · [Gate](brochure/breach-gate.png) · [Hall](brochure/breach-center.png) · [Walk](brochure/breach-path.png)
 
@@ -64,6 +64,43 @@ Fill left to right, lower eight first. At pickup set n to zero even if the rifle
 
 **Matched cost.** The 22 m view with rifle and hands, four lamps up, sixteen rounds and five sockets went from **7,829 triangles in 20 calls** to **7,638 in 20** at both sizes. [Frame pair and per-asset maxima](brochure/night-core/review.md). No new texture bytes or lamp slots.
 
+### Five readings
+
+[First and final photographs](../../../look-kit2.html) · [What changed and why](brochure/kit2/review.md) · [Ten-pen example](../../../src/lookspage/kit2/photo.ts) · [Kit exports](../../../src/assets/looks/brochure/index.ts)
+
+These are the morning and hand changes for R136 and R137. The kit draws what the builder supplies. The proof uses the real morning camera, the two existing layers and one shared spacing pass. The live screens still need the following calls.
+
+**Escape.** Keep `brokenRun(run, r.seen && r.kept)` on the east or south ungated side in `penEntities`. Use each piece once, scale 1, original keys and names. The rails bend out and the crew stripes now sit on the ends, leaving the centre clear. At half-height ≥135 m keep wire 81 and `batchWays(stillRoot)` after sync and the still shadow pass. Each named `prop.trample` in that batch contributes three enlarged tracks pointing along its projected +Z and one red point past the gap. No extra entity or draw. Dispose the batch before resync or returning to close detail. Restore the whole fence when mended.
+
+**Turn.** In `fbEntities` join `mendOrder(park)` from `src/core/frontback/view.ts` (the frame's `mends`) by pen id. Append `days: number | null = null` after `broken` in `gateSignEntity`. Pass the turn as its fifth argument and forward it as the fourth argument of `brokenSign`. The gate key, position, clip and intact variant stay as before.
+
+```ts
+const turns = new Map(mendOrder(park).map(t => [t.pen, t.days]))
+// In the pen loop
+out.push(gateSignEntity(p, r.stars, r.lack, r.broken, turns.get(p.id) ?? null))
+// Inside gateSignEntity
+const variant = broken ? brokenSign(p.species, p.name, lack, days) : gateSign(p.species, p.name, stars, lack !== null)
+```
+
+`brokenSign(species, name, lack, days: number | null = null)` keeps the three-argument variants. Supply whole days 1–9 or null. Keep `r.lack` even on a scheduled gate so the eye can still fly. A missing path or bowl gets crossed planks, the need and no count. The hammer and numeral share one plate. Retain the full JS number through caching and refresh on a queue change. Remove the map's `daysChips` in `drawNames`. Keep the inspection card, its accessible count and its own styling.
+
+**Lost.** For each building with one to four names, group `park.fallen` by building id in report order. In the building loop keep the flowers and flag returned by `memorialPieces` and add one live board.
+
+```ts
+const pieces = memorialPieces(drawn[0]!, names)
+out.push(...pieces)
+const flag = pieces.find(e => e.asset === 'prop.half-mast')
+if (flag) out.push(memorialBoard(flag, names))
+```
+
+`memorialBoard(flag: EntityView, names: readonly string[]): EntityView` adds 37 m to the flag's base Y at the same X,Z as the former plaque anchor. Keep its key, yaw π/4, scale 1, null length and **idle** clip. The new `prop.sign.memorial` has the gate's 11.4 × 3.8 × .8 m base bounds. `memorialSign(names: readonly string[]): number` encodes the ordered roster, including all nine letters of LINDQVIST. Save the names and regenerate on load, loss, turn or move. For survey names outside the detail, the eight-position gate alphabet applies and the variant lookup lives in the current session. No names means no flag or board.
+
+In `topDownScene.frame` include `prop.sign.memorial` with the gate and scene roots in the **same** `spaceSigns(signs, half, cssHeight)` call. Keep these original live instances so `planPrint` can face them to the camera and extend the supports. Return the memorial's projected box using the same draw hook as `boards()`, keyed separately from rename targets. In `drawLost` replace only the visible lost-person buttons with transparent hit targets on those boxes, retaining their accessible names, building ids, click actions and `lostLines` card. Keep the herd plaque. The proof leaves the boards visible while holding a pen. Accept their clicks only in an empty hand.
+
+**Guests.** In `fbScreen.handObject` pass `guests: shownGain(park, pr)`, `unit: 'guests'` and `stars: pr.stars ?? undefined` on a successful placement. Keep `shownGain` because it accounts for closures. The proof uses the player's −21 to check the minus and the unit. Both unit and stars are optional on `Placement`. The group of three from the daily strip is the default for every guest amount, even for buildings without stars. Keep price and refusal strings separate. The ticket and ribbon scale now caps at .69 metres per pixel so the minus survives the 273 m view.
+
+**Lost star.** Keep `spoils` on that same `handPreview(placement, scene.metresPerPixel())` call. Supply one world point per target, including each affected pen's front cell centre at Y 3. The dashed red ribbon stops before a slashed gold socket star, hung nine print pixels below the point to clear the rating. Brass `seen` ends stay round. No HTML mark. Dispose and replace the preview on prediction or scale changes.
+
 ### The morning after
 
 [Twelve pens](../../../look-morning2.html?days) · [Builder panels](brochure/morning2/panels-final.jpg) · [Review and costs](brochure/morning2/review.md) · [Survey](../../../src/lookspage/morning2/photo.ts) · [Earlier day and night plates](../../../look-morning.html) · [On foot](../../../src/lookspage/morning/night.ts) · [Placement](../../../src/assets/looks/brochure/morning.ts) · [Checks](../../../src/assets/looks/brochure/morning.test.ts)
@@ -78,13 +115,13 @@ const variant = r.broken
   : gateSign(r.pen.species, r.pen.name, r.stars, r.lack !== null)
 ```
 
-The tilted red strip and three hollow stars identify every broken pen. The disc carries the action. Cream crossed planks mean a missing walk or food (`path` or `bowl`). The gold hammer means seen and kept (`eye` or `null` in this round). A spoilt view can cost a third star and still allow repair. Keep the ordinary need pennant on both kinds of pen when due. No extra caption.
+Use [the numbered hammer](#five-readings) for the live morning. The tilted red strip and three hollow stars identify every broken pen. The disc carries the action. Cream crossed planks mean a missing walk or food (`path` or `bowl`). The gold hammer means seen and kept (`eye` or `null` in this round). A spoilt view can cost a third star and still allow repair. Keep the ordinary need pennant on both kinds of pen when due. No extra caption.
 
 **Inspection.** In `fbScreen` import `pennants as LACK_SVG` from [ui/pennants.ts](../../../src/assets/looks/brochure/ui/pennants.ts) for the card and advisor. Retain accessible names and use the same `LACK_LABEL` on gate focus or hover. Use `glyph({tool:'building', building:'yard'})` for the yard and `glyph({tool:'turn'})` for the clockwise action. Keep the orientable front/back diagram for the actual heading. The arrow describes the action and stays upright.
 
 **Fence.** Pass `r.seen && r.kept` alongside `r.broken` to `penEntities`. Only inside the current broken-side branch, replace `repairPieces(out.pop()!)` with `brokenRun(out.pop()!, mending)`. Pass one continuous 72, 96 or 120 m ungated side at scale 1, +Z out. For north or south fronts take the east side. For east or west fronts take the south side. Use all returned pieces once.
 
-* The helper replaces three 8 m bays, starting at bay 1 (zero based) from local −X on the east to clear the northern ponds, centred on the south. The intact lengths meet the 24 m `prop.repair` at its ends. Its base sits on the fence line, centre of the cut, same yaw. Wire, electric and heavy use 0, 1 and 2 while waiting. Add 3 for the striped crew barricade, giving 3, 4 and 5. The heavy cut includes its own moat lip. Skip any separate moat here.
+* The helper replaces three 8 m bays, starting at bay 1 (zero based) from local −X on the east to clear the northern ponds, centred on the south. The intact lengths meet the 24 m `prop.repair` at its ends. Its base sits on the fence line, centre of the cut, same yaw. Wire, electric and heavy use 0, 1 and 2 while waiting. Add 3 for the striped ends beside the gap, giving 3, 4 and 5. The heavy cut includes its own moat lip. Skip any separate moat here.
 * The helper also sets `prop.trample` 0 at repair-local (0, .25, −16), same yaw, scale 1. Its prints run outwards across the torn bank. The small lift clears the day flowers. Refresh both board and repair when access changes. Restore the full side and upright board when the core clears the broken bit at day end.
 
 **Station.** In the existing loop replace `wreathPieces(drawn[0]!, names)` with `memorialPieces(drawn[0]!, names)`. Pass the actual placed, scaled building, including its yaw. Use the station or certified armoury, or the occupied control room or lab where the core assigned the names. Rebuild on loss, move, turn, undo and load. No names gives an empty list.
@@ -92,7 +129,7 @@ The tilted red strip and three hollow stars identify every broken pen. The disc 
 * Each `prop.wreath` keeps its `wreathName(name)` variant. The helper spaces the flowers at the door or round the visible jamb, .05 above grade, facing π/4. The board fits eight characters. Keep the full name in inspection.
 * One still `prop.half-mast` 0 per affected building, scale 1, yaw π/4, sits at building base plus **world** (+13, seat × building.scale, −11). Seat is 3.36 for security including armoury, 3.64 for the bunker, 3.9 for the lab. The cream flag separates the black ribbon from roofs and trees.
 
-**First frame.** Call [`spaceSigns`](#signs-and-the-hand) on the live gate and scene roots after sync and on zoom, resize, move or variant changes. Without it Moss and Basil overlap. Check the actual palette. It [hides Fig and Rook](brochure/morning2/panels-first.jpg) even when all the signs fit the canvas. For the first returned view in `topDownScene.frameOn`, use the fit step (`openingIso(...).step + PLAN_LOOK.openingNearer`, clamped to the last step) with the existing target. Subtract `SCREEN_RIGHT * (paletteRightPx * halfHeight(step) / canvas.clientHeight)` from that target in X,Z. Supply the visible palette's right edge in CSS pixels from `fbScreen` (238 here, zero if hidden). This centres the park in the remaining space. Apply once on arrival or restore, leaving the player's pan and zoom alone. The [result](brochure/morning2/panels-final.jpg) also cleared the panels at 960 × 540.
+**First frame.** Call [`spaceSigns`](#signs-and-the-hand) on the live gate, scene and [memorial](#five-readings) roots after sync and on zoom, resize, move or variant changes. Without it Moss and Basil overlap. Check the actual palette. It [hides Fig and Rook](brochure/morning2/panels-first.jpg) even when all the signs fit the canvas. For the first returned view in `topDownScene.frameOn`, use the fit step (`openingIso(...).step + PLAN_LOOK.openingNearer`, clamped to the last step) with the existing target. Subtract `SCREEN_RIGHT * (paletteRightPx * halfHeight(step) / canvas.clientHeight)` from that target in X,Z. Supply the visible palette's right edge in CSS pixels from `fbScreen` (238 here, zero if hidden). This centres the park in the remaining space. Apply once on arrival or restore, leaving the player's pan and zoom alone. The [result](brochure/morning2/panels-final.jpg) also cleared the panels at 960 × 540.
 
 **Wide plan.** Use these two day optimisations together for both intact and damaged parks. At half-height ≥135 m set standing `fence.wire` to variant 81 before `planOf`, preserving its 8 m span pivot, lengths, yaws and scale. Append `:far` to each wire entity key so the instancing layer rebuilds on crossing the threshold. Use the original keys and variants up close. Keep the day plan cache aware of the threshold even without wire.
 
@@ -166,7 +203,7 @@ Use the [current pennants and bare board](#the-morning-after) for all rounds. Ke
 
 **Scene.** At one chosen spot per scene place `prop.sign.scene`, base at grade, scale 1, same yaw as its viewing platform. Use `sceneBanner(tag, count)` with 1, 2 or 3 distinct qualifying species. Count zero removes it. Replace the variant when either changes. Numbering is three consecutive variants per tag in `sceneTags` order, starting at 0. The fangs, leaf, large and small prints against a rule, coil and flower correspond to `hunters`, `gentle`, `giants`, `small`, `jurassic`, `cretaceous`. Show the tag in inspection while it fills. At three the tag itself names the red sash. Use separate spots for separate scenes even when they share an animal.
 
-**Day rendering.** Keep the original instances of boards, banners and plots out of static clones, shadow batches and instancing. Their draw hooks face the plan and keep the foot fixed. A dedicated group or `createEntityLayer` with `shareStill: false` works. After positioning and on membership, variant, zoom or CSS size changes, call `spaceSigns([...gateRoots, ...bannerRoots], halfHeight(step), canvas.clientHeight)` once. It raises colliding faces on their supports in the fixed 45°/30° builder projection. No pan update needed. Use the transformed plan faces when picking a rename, or the gate's own hit area. Do not feed these dressing meshes to the terrain picker. Dispose replaced instances. A single dense stack can still cover the scenery behind it.
+**Day rendering.** Keep the original instances of boards, banners and plots out of static clones, shadow batches and instancing. Their draw hooks face the plan and keep the foot fixed. A dedicated group or `createEntityLayer` with `shareStill: false` works. After positioning and on membership, variant, zoom or CSS size changes, call `spaceSigns([...gateRoots, ...bannerRoots, ...memorialRoots], halfHeight(step), canvas.clientHeight)` once. It raises colliding faces on their supports in the fixed 45°/30° builder projection. No pan update needed. Use the transformed plan faces when picking a rename, or the gate's own hit area. Do not feed these dressing meshes to the terrain picker. Dispose replaced instances. A single dense stack can still cover the scenery behind it.
 
 **Before a click.** One call returns a disposable instance already in world metres. Add just its root to the plan at identity. The example uses `point(i,j)` for a 24 m cell centre. Pass the actual front or joint positions for partial runs. The quote combines predicted stars and one signed change in guests per day. Stand the prices on clear route points, away from the fan. An omitted ticket uses the middle entry. Use `quoteSide: -1` to put the quote left of the tip, 1 right, 0 centred. Prices and reasons are short game strings in the kit capitals, digits, spaces, `$ + - / . ' ?`. The published frames use a 14-character reason. Keep longer explanations on the inspection card.
 
@@ -174,7 +211,7 @@ Use the [current pennants and bare board](#the-morning-after) for all rounds. Ke
 const point = (i: number, j: number, y = 0) => ({ x: 24*i + 12, z: 24*j + 12, y })
 const metresPerPixel = 2 * halfHeight(step) / canvas.clientHeight
 const preview = handPreview({
-  spot: point(14, 9, 2.83), stars: 2, guests: 270,
+  spot: point(14, 9, 2.83), stars: 2, guests: 270, unit: 'guests',
   path: { cells: walkPoints, price: '$3M', ticket: point(17, 10) },
   lane: { cells: lanePoints, price: '$2M', ticket: point(11, 9) },
   seen: visiblePenPoints, spoils: visibleWorksPoints,
@@ -182,7 +219,7 @@ const preview = handPreview({
 const refusal = handPreview({ spot: point(14, 9), reason: 'NEEDS DRY LAND' }, metresPerPixel)
 ```
 
-Choose just one of these. Both route arrays run in walking order through every elbow including endpoints. Omit unchanged routes. Keep the 8 m pale and 6 m clay strips on level ground. `seen` and `spoils` are arrays of distinct target points, one per object, with optional Y for roof or deck. Choose a clear point inside each target, avoiding its plaque and coincident bearings where possible. Solid brass ends in a disc, broken red in a cross. Show **only the active spot**. Clear any previous rays, tint, reach and hover labels. On refusal omit everything except its reason. Replace on change of prediction or metres per CSS pixel, remove the old root and call `dispose()`. Do not throw away the shared stock. The established paving in these studies uses the old `ground.service-road` for a lane. The clay ghost has no dependence on the final lane mesh.
+Choose just one of these. Both route arrays run in walking order through every elbow including endpoints. Omit unchanged routes. Keep the 8 m pale and 6 m clay strips on level ground. `seen` and `spoils` are arrays of distinct target points, one per object, with optional Y for roof or deck. Choose a clear point inside each target, avoiding its plaque and coincident bearings where possible. Solid brass ends in a disc, broken red in a [struck star](#five-readings). Show **only the active spot**. Clear any previous rays, tint, reach and hover labels. On refusal omit everything except its reason. Replace on change of prediction or metres per CSS pixel, remove the old root and call `dispose()`. Do not throw away the shared stock. The established paving in these studies uses the old `ground.service-road` for a lane. The clay ghost has no dependence on the final lane mesh.
 
 **Letters.** Import `parties`, `seal`, `stationery`, `guestsMark` and `dater` from [ui/letters.ts](../../../src/assets/looks/brochure/ui/letters.ts). The party keys in round order are `founders`, `welfare`, `investors`, `ministry`, `tourism`, `underwriters`. Use [the HTML sample](../../../src/lookspage/signs/paper.ts) and [CSS dimensions](../../../src/lookspage/signs/paper.css) for one party at a time. The illustrations are reusable decorative SVG strings. Write all game text as text nodes. Use the same party, single demand, current/target daily guests and due day in both forms, changing only today's figure during play. The Ministry uses the same paper and stamp as everyone else. Give no rationale for the notice.
 
@@ -989,7 +1026,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `prop.fall` | 79 | 79 | 1/1 | 0 |
 | `prop.flags` | 248 | 248 | 2/2 | 6 |
 | `prop.flowerbed` | 434 | 434 | 1/1 | 12 |
-| `prop.half-mast` | 108 | 108 | 1/1 | 4 |
+| `prop.half-mast` | 120 | 120 | 1/1 | 4 |
 | `prop.handlamp` | 276 | 276 | 1/1 | 0 |
 | `prop.ices` | 440 | 358 | 1/1 | 12 |
 | `prop.jeep` | 1870 | 1870 | 1/1 | 24 |
@@ -998,14 +1035,15 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `prop.left` | 410 | 420 | 1/1 | 12 |
 | `prop.parasol` | 324 | 324 | 1/1 | 12 |
 | `prop.radio` | 158 | 171 | 1/1 | 12 |
-| `prop.repair` 0–5 | 550 | 550 | 1/1 | 6 |
+| `prop.repair` 0–5 | 498 | 498 | 1/1 | 4 |
 | `prop.rifle` | 200 | 200 | 1/1 | 0 |
 | `prop.sign.exhibit` | 218 | 208 | 1/1 | 6 |
 | `prop.sign.gate` broken | 474 | 644 | 1/1 | 0 |
+| `prop.sign.memorial` detail | 372 | 372 | 1/1 | 0 |
 | `prop.sign.pip` | 134 | 134 | 1/1 | 6 |
 | `prop.sign.regulation` | 290 | 296 | 1/1 | 6 |
 | `prop.spoor` | 464 | 464 | 1/1 | 0 |
-| `prop.trample` | 127 | 127 | 1/1 | 0 |
+| `prop.trample` | 125 | 125 | 1/1 | 0 |
 | `prop.welcome` | 176 | 176 | 1/1 | 8 |
 | `prop.wreath` | 769 | 769 | 1/1 | 26 |
 | `relay.box` | 336 | 270 | 2/2 | 14 |
@@ -1018,6 +1056,8 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `vehicle.car` | 616 | 642 | 1/1 | 24 |
 | `vehicle.helicopter` | 1536 | 1484 | 3/3 | 88 |
 | `vehicle.shuttle` | 912 | 936 | 1/1 | 12 |
+
+The [ten-pen morning with a pen in hand](brochure/kit2/review.md) at 1280 × 800, 273 m half-height, uses **415,479 triangles in 311 calls**. Each wide trail adds 102 triangles to the joined ways. The memorial row tests up to four copies of each roster surname. The actual four-name sign takes 316 triangles, the one-name sign 112. The broken row includes the unnumbered planks. Numbered plates stay below it. No new texture allocation.
 
 The [twelve-pen survey](brochure/morning2/review.md) at 1280 × 800, 273 m half-height, includes ten broken pens, three crews, one loss, the guests and both stencil passes. The same frame goes from **465,142 triangles in 905 calls** to **391,704 in 287** with distant wire, joined strips and revised art. Whole, the revised park uses **402,278 in 288**. The separate palette-adjusted framing takes **392,320 in 288**. The limits are 420,000 triangles and 313 calls. The breach column for day props measures catalogue requests only.
 
@@ -1032,6 +1072,8 @@ The strongpoint row includes the six-lamp maximum measured separately with varia
 The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,200 stencil triangles. One lab, a walking velociraptor, twenty phased compys and five joined river cells (2, 10, 10, 10, 8) also have regression ceilings. The river groups the three masks into three draws and uses 616 triangles in either look. Coast counts use the 30 × 20 gate-10 survey from `land.test.ts`. Variant zero uses the 12 × 8 catalogue island at 24,224 day triangles. Only the day plan and paper submit the coast. The night column is the isolated catalogue mesh. `LOOK_COSTS=1 pnpm vitest run src/assets/looks/brochure/land.test.ts --silent=false` also checks all three ridge profiles with and without cuts (216 triangles and 20 projected), and the tiered trees (68 triangles and 22 projected).
 
 ## Photographs
+
+[Five readings](../../../look-kit2.html) covers the opening island, the closest details and the span of the ribbon. Step with the arrows, B for first and A for final. [Review, commands and costs](brochure/kit2/review.md).
 
 [The island in daylight](brochure/day-ground/review.md) uses [look-day-ground.html](../../../look-day-ground.html). Compare the seven matching cameras, the two seeds, the first pass and the final quarter-size sheet. B flips the print and the arrows step through the views. Run `node src/lookspage/day-ground/shots.ts --publish` for the day photographs and append `pools` for the R102 swatches.
 
