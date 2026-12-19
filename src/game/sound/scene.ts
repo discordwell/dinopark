@@ -12,7 +12,7 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { DAY_BED, GROWTH } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
-import { holdSecondsOf } from '../../core/breach/power.ts'
+import { doorOpen, holdSecondsOf } from '../../core/breach/power.ts'
 import { HOLDS } from '../../core/data/breach.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
 import type { Eating } from './feeding.ts'
@@ -97,6 +97,8 @@ export type SoundScene =
       readonly jobs?: number
       /** Sound seven (05 rule 3): the seconds you have been hurt (BreachState.hurt), while you are; absent well. */
       readonly hurt?: number
+      /** Sound eight, R152: where the way out waits (the shelter), from the frame every door relay is on (wayOut.ts). */
+      readonly wayOut?: Vec2
       readonly solo?: NightPart
     }
   /** The ending card, or nothing to hear; the sounds page's samples name the space and the animal they are heard in. */
@@ -212,6 +214,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
     ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ } : {}),
+    ...(level.relays.length > 0 && doorOpen(level, b.relaysOn) ? { wayOut: cellCentreWorld(level.strongpoint, level.cellWorldMetres) } : {}),
   }
 }
 

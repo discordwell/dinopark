@@ -517,6 +517,30 @@ export const BUMP = {
  * planted one then the other, its call as it stands. Its own law (`law`): the breathing carries as far as a
  * cue's near reach, the stir and the rise farther.
  */
+/**
+ * Sound eight, R152 (night-local-6: "I never saw or heard a helicopter"; look's ask of 07:39Z): the way out heard before
+ * any card. From the frame every door relay is on (the view's helicopter on the shelter's deck), a rotor over the shelter
+ * (`law`, so it grows as you near), arriving over `arriveSeconds` (look's HELI_FLIGHT.seconds, its flight in): from
+ * `farShare` of its level, dull (`lowPassHz[0]`), to whole and bright (`lowPassHz[1]`). The blades' chop is `bladeHz`
+ * at `chop` depth over a band of air (`bandHz`, `q`), under it the engine's `rumbleHz`, over it its turbine's whine.
+ */
+export const WAY_OUT_SOUND = {
+  level: 0.5,
+  law: { nearMetres: 25, power: 0.7 },
+  inSeconds: 1.5,
+  arriveSeconds: 40,
+  farShare: 0.2,
+  lowPassHz: [700, 5000],
+  bladeHz: 11,
+  chop: 0.9,
+  bandHz: 520,
+  q: 0.8,
+  rumbleHz: 48,
+  rumble: 0.5,
+  whineHz: 2300,
+  whine: 0.04,
+} as const
+
 export const STUN_SOUND = {
   law: { nearMetres: 6, power: 1 },
   inSeconds: 0.4,
@@ -883,6 +907,9 @@ export const NIGHT_PROOF = {
   saveClearMetres: 20,
   saveAheadMetres: 3.5,
   stunBehindMetres: [8, 25],
+  /** Sound eight, R152: the way out heard this far off (the shelter), for its first seconds (it is still arriving). */
+  wayOutMetres: [120, 30],
+  wayOutSeconds: 15,
   hurtSeconds: 20,
   /**
    * Two rows a person could take for each other: their third-octave profiles (dB under their loudest

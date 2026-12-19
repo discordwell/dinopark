@@ -245,6 +245,12 @@ export function stunned(metres: number, kind: AnimalKind = 'triceratops'): Timel
   return { seconds: total + 3, slices, cues: [{ t: 0, cue: { sound: 'animal.fall', at: v3(0, metres), volume: 1, after: GUARD_SCENE.windUp + GUARD_SCENE.beats.saveApex.down } }] }
 }
 
+/** Sound eight, R152: the way out over the shelter `metres` off to your left, from the door's opening, alone. */
+function wayOut(metres: number, seconds: number): Timeline {
+  const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [], hunterMetres: Infinity, visitorCenter: null, solo: 'feeding', wayOut: { x: -metres, z: 0 } }
+  return { seconds, slices: [{ t: 0, scene, listener: EAR }], cues: [] }
+}
+
 /** Sound seven: your breath while hurt, `seconds` in, alone (the night's bed is its own row). */
 function hurtBreath(from: number, seconds: number): Timeline {
   const t = bed(null, seconds)
@@ -263,6 +269,9 @@ const heldRows: readonly NightSound[] = [
   }))),
   ...NIGHT_PROOF.stunBehindMetres.map((metres): NightSound => ({
     id: `stun:triceratops@${metres}m`, sound: 'held', tells: 'It is down, breathing; then getting up', event: 'the scene: a stunned animal (Actor.mode stunned, its timer)', reach: `${metres} m behind you`, deserves: 2, metres, make: () => stunned(metres),
+  })),
+  ...NIGHT_PROOF.wayOutMetres.map((metres): NightSound => ({
+    id: `way.out@${metres}m`, sound: 'held', tells: 'The way out is there, and it is coming', event: 'the scene: every door relay on (sound eight, R152)', reach: `the shelter, ${metres} m off`, deserves: 2, metres, make: () => wayOut(metres, NIGHT_PROOF.wayOutSeconds),
   })),
   { id: 'animal.hiss:found', sound: 'animal.hiss', tells: 'It has seen you. Freeze or back off', event: 'attention (warning), and the view repeating it', reach: SIGHT, deserves: 2, metres: AHEAD, make: () => ladder('found') },
   { id: 'animal.hiss:roused', sound: 'animal.hiss', tells: 'Something loud woke it, and it is up', event: 'attention (warning) after a loud act, and the view repeating it', reach: HORN_REACH, deserves: 2, metres: AHEAD, make: () => ladder('roused') },

@@ -9,6 +9,7 @@ import { BIG_CALL, FB_SOUND, HURT, MIX, PACK_VOICE, PLACE, SPACES, VOICES } from
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
 import { createFeeding, type Feeding, type HeldStart } from './feeding.ts'
+import { createWayOut, type WayOut } from './wayOut.ts'
 import { createHold, type Hold } from './hold.ts'
 import { closenessOf, createChitterRest, createHissRest, keyAt } from './rests.ts'
 import { createHurt, type Hurting } from './hurt.ts'
@@ -257,6 +258,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   let night: Bed | null = null
   let room: Bed | null = null
   let feeding: Feeding | null = null
+  let wayOut: WayOut | null = null
   let holding: Hold | null = null
   /** Sound seven (05 rule 3): your breath while you are hurt; a large animal stunned, where it lies. */
   let hurting: Hurting | null = null
@@ -315,11 +317,12 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     }
   }
   const stopHeld = (now: number): HeldStart[] => {
-    const stopped = [...(feeding?.stop(now) ?? []), ...(holding?.stop(now) ?? []), ...(hurting?.stop(now) ?? []), ...(stun?.stop(now) ?? [])]
+    const stopped = [...(feeding?.stop(now) ?? []), ...(holding?.stop(now) ?? []), ...(hurting?.stop(now) ?? []), ...(stun?.stop(now) ?? []), ...(wayOut?.stop(now) ?? [])]
     feeding = null
     holding = null
     hurting = null
     stun = null
+    wayOut = null
     return stopped
   }
 
@@ -443,6 +446,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           started.push(...hurting.update(scene.hurt, now, until))
           stun ??= createStun(ctx, cues, reverb, rng)
           started.push(...stun.update(scene.animals.filter((a) => a.stunned !== undefined), listener, now, until))
+          // Sound eight, R152: the way out over the shelter once the door is open.
+          wayOut ??= createWayOut(ctx, cues, reverb, rng)
+          started.push(...wayOut.update(!scene.solo || scene.solo === 'feeding' ? scene.wayOut : undefined, listener, now))
           break
         case 'quiet':
           if (scene.space) space(scene.space, now)
