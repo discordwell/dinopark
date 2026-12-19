@@ -80,6 +80,12 @@ export interface Row {
    * night without the scene (a reload, the page opened again) moves them by.
    */
   cut: { man: number; animal: number }
+  /**
+   * Round seventeen, step 1 (R160; stranger W, night 612: "the third portrait got a red X; I never saw a guard run in or
+   * fall"): the seconds the man had been held by the frame (SEEN_ROWS rows or more of the 16:10 window, clear of the hands
+   * and the HUD) when his face crossed in the row (the view's `hud.detail`), or null when it did not cross by his down.
+   */
+  heldAtCross: number | null
 }
 
 /** Seconds until `found`'s save lands when its earlier state is played with nobody at the keys (the page's frames), or null. */
@@ -239,8 +245,12 @@ function shows(mask: Uint8Array, window: (typeof WINDOWS)[number]): { rows: numb
 
 const make = (name: AssetName, variant = 0) => getAsset(name, assetSpec(name).size, variant, 'breach')
 
-/** Plays `found` with the man from `side` and the player's `look`; the scene and the rigs as the screen poses them. */
-export function play(found: Found, side: Side, look: Look): Row | null {
+/**
+ * Plays `found` with the man from `side` and the player's `look`; the scene and the rigs as the screen poses them. `fireAfter`:
+ * the player fires one round where they look this many ticks after the save landed (W's n612: a round into the striker the
+ * scene has just taken, which meets it where it stood, R135 (2)).
+ */
+export function play(found: Found, side: Side, look: Look, fireAfter?: number): Row | null {
   const near = found.bearing >= 0 ? 'left' : 'right'
   const from = side === 'rules' ? found.save.from : side === 'near' ? near : near === 'left' ? 'right' : 'left'
   const save = { ...found.save, from }
@@ -281,6 +291,9 @@ export function play(found: Found, side: Side, look: Look): Row | null {
   }
   let sight = Infinity
   let onIt = Infinity
+  let held = 0
+  let heldAtCross: number | null = null
+  const member = save.member
   const turns = GUARD_SCENE.windUp + (scene.kind === 'pack' ? GUARD_SCENE.beats[scene.clip].leap : GUARD_SCENE.beats.saveApex.leap)
   for (let tick = 0; tick * dt <= down + 1e-9; tick++) {
     const t = tick * dt
@@ -313,20 +326,29 @@ export function play(found: Found, side: Side, look: Look): Row | null {
       lies = n === 0 ? null : { u: u / n, v: v / n, pixels: shows(his, WINDOWS[0]!).pixels }
     }
     trace.push([+t.toFixed(2), columns(his), columns(its), +toSight.toFixed(2)])
+    if (heldAtCross === null && view.hud.detail.some((d) => d.member === member && d.state === 'dead')) heldAtCross = held
     for (const w of WINDOWS) {
       const h = his ? shows(his, w) : { rows: 0, pixels: 0 }
+      if (w.name === '16:10' && h.rows >= SEEN_ROWS) held += dt
       const a = its ? shows(its, w) : { rows: 0, pixels: 0 }
       if (h.rows >= SEEN_ROWS) man[w.name]! += dt
       if (a.rows >= SEEN_ROWS) beast[w.name]! += dt
       if (t >= down - FALL_SECONDS - 1e-9 && h.pixels < SEEN_PIXELS) fall[w.name] = false
     }
-    let next: FirstPersonInput = IDLE_INPUT
+    let next: FirstPersonInput = fireAfter !== undefined && tick + 1 === fireAfter ? { ...IDLE_INPUT, fire: true } : IDLE_INPUT
     if (look !== 'still' && t >= GUARD_SCENE.windUp + TURN.afterShot && turned < TURN.degrees) {
       const step = Math.min(TURN.perSecond * dt, TURN.degrees - turned)
       turned += step
-      next = { ...IDLE_INPUT, yawDelta: (sign * step * Math.PI) / 180 }
+      next = { ...next, yawDelta: (sign * step * Math.PI) / 180 }
     }
     const r = advanceGame(state, { act: 'breach', input: next })
+    if (!r.ok || r.state.act !== 'breach') break
+    state = r.state
+  }
+  // His face may cross a tick after the scene's down (the rules round his down to their tick): he is down, held no longer.
+  for (let tick = 0; heldAtCross === null && tick < TICK_HZ; tick++) {
+    if (breachView(state, []).hud.detail.some((d) => d.member === member && d.state === 'dead')) heldAtCross = held
+    const r = advanceGame(state, { act: 'breach', input: IDLE_INPUT })
     if (!r.ok || r.state.act !== 'breach') break
     state = r.state
   }
@@ -341,6 +363,6 @@ export function play(found: Found, side: Side, look: Look): Row | null {
   const name = scene.kind === 'pack' ? scene.clip : `stun ${scene.species.slice(7)}`
   return {
     park: found.park, profile: found.profile, at: before.breach.tick / TICK_HZ, asset: found.asset, bearing: found.bearing, metres: found.metres, side, from, scene: `${name}${scene.mirror ? '-r' : ''}`, look,
-    seconds, lies, man, animal: beast, fall, jump, sight, onIt, trace, cut,
+    seconds, lies, man, animal: beast, fall, jump, sight, onIt, trace, cut, heldAtCross,
   }
 }
