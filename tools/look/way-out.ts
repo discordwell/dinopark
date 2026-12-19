@@ -16,7 +16,7 @@
 // Prints, per park and --see, the seconds from the pull to stepping in at the door (the rules' atStrongpoint), the metres
 // walked, and the shortest walk there by the nav (for the pace a person could make). --save <dir> also writes the night
 // at the pull (`<park>-pulled.json`) and eight nights standing 40 m from the shelter's middle round it, facing it
-// (`<park>-ring-<degrees from the front>.json`), for tools/look/handover-frames.ts --turn 0.
+// (`<park>-ring-<degrees from the front>.json`), and eight 22 m off (`<park>-near-<degrees>.json`), for tools/look/handover-frames.ts --turn 0.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { BreachAct, GameState } from '../../src/contract/game.ts'
@@ -201,10 +201,10 @@ function walk(start: BreachAct, see: 'stair' | 'light'): Walked {
   return { seconds: cap, metres, in: false, known, near: cap - (reached ?? 0) / TICK_HZ }
 }
 
-function ring(act: BreachAct, sh: Shelter, degrees: number): BreachAct {
+function ring(act: BreachAct, sh: Shelter, degrees: number, metres = 40): BreachAct {
   const set = levelColliders(act.level)
   const base = Math.atan2(sh.out.x, sh.out.z)
-  for (const r of [40, 38, 42, 36, 44, 34, 46, 32, 48]) {
+  for (const r of [0, -2, 2, -4, 4, -6, 6, -8, 8].map((d) => metres + d)) {
     const a = base + (degrees * Math.PI) / 180
     const at = { x: sh.centre.x + Math.sin(a) * r, z: sh.centre.z + Math.cos(a) * r }
     const near = collidersIn(set, { min: { x: at.x - 0.6, z: at.z - 0.6 }, max: { x: at.x + 0.6, z: at.z + 0.6 } }, (c) => c.blocksMove)
@@ -239,5 +239,6 @@ for (const park of parks) {
     mkdirSync(statesDir, { recursive: true })
     writeFileSync(join(statesDir, `${park}-pulled.json`), JSON.stringify(at))
     for (const d of RING) writeFileSync(join(statesDir, `${park}-ring-${String(d).padStart(3, '0')}.json`), JSON.stringify(ring(at, sh, d)))
+    for (const d of RING) writeFileSync(join(statesDir, `${park}-near-${String(d).padStart(3, '0')}.json`), JSON.stringify(ring(at, sh, d, 22)))
   }
 }

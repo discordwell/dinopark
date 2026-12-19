@@ -657,7 +657,7 @@ export const WAY_LIGHT = { height: 14, out: 1 } as const
  * and walks to `door` metres short of the helicopter's open cabin door (its -X side, which the pad turns to the front),
  * level, the rotor turning. Then the card.
  */
-export const BOARDING = { foot: [0, 7.6], top: [0, 2.4], rise: [0.26, 4.45], shares: [0.15, 0.6], pitch: 0.35, deck: [1.55, 8.6], door: 3.2 } as const
+export const BOARDING = { foot: [0, 7.6], top: [0, 2.9], rise: [0.26, 3.46], shares: [0.15, 0.6], pitch: 0.3, deck: [1.55, 8.6], door: 3.2 } as const
 
 /**
  * Look round twenty-six, step 2 (stranger U: "A relay 30 m off and one 3 m off look the same", "I held E at ones I could
