@@ -90,11 +90,25 @@ export const envelope = (ctx: BaseAudioContext): GainNode => new GainNode(ctx, {
  */
 export function strike(param: AudioParam, t: number, peak: number, attack: number, seconds: number, hold = 0): void {
   param.setValueAtTime(0, t)
+  // Sound twelve: as meant (the proof page's switch, `struckAs`), the fall starts where the rise ends.
+  const top = struck === 'meant' ? t + Math.max(attack, MIX.declick) : t + attack
   param.linearRampToValueAtTime(peak, t + Math.max(attack, MIX.declick))
-  if (hold > 0) param.setValueAtTime(peak, t + attack + hold)
+  if (hold > 0) param.setValueAtTime(peak, top + hold)
   // setTargetAtTime reaches about 1% after 4.6 time constants.
-  param.setTargetAtTime(0, t + attack + hold, Math.max(MIX.declick, (seconds - attack - hold) / 4.6))
+  param.setTargetAtTime(0, top + hold, Math.max(MIX.declick, (seconds - (top - t) - hold) / 4.6))
 }
+
+/**
+ * Sound twelve, step 3 (the owner's to choose by ear): struck sounds `now`, with the fault above, which the game plays; or
+ * `meant`, mended and each cue's level made up (STRUCK_MEANT), which only the sounds page plays, behind its switch.
+ */
+export type Struck = 'now' | 'meant'
+let struck: Struck = 'now'
+/** The page's switch; the game never sets it. */
+export function struckAs(as: Struck): void {
+  struck = as
+}
+export const struckNow = (): Struck => struck
 
 /** A swell: linear up to `peak` at `t + rise`, held to `t + seconds - fall`, down over `fall`. */
 export function swell(param: AudioParam, t: number, peak: number, rise: number, seconds: number, fall: number): void {
