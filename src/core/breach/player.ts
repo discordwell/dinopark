@@ -241,3 +241,22 @@ export function stopAtBodies(level: BreachLevel, before: Vec2, after: Vec2, acto
   }
   return at
 }
+
+/**
+ * Sound's ask of 2026-12-19T03:40Z: a step the input asked for that went less than half its length above ground (not into
+ * or out of a refuge or a tunnel), against the water's edge or anything solid. `stoppedMetres` counts the asked metres
+ * stopped in a row, and `bump` is said once per PLAYER.strideMetres of them.
+ */
+export function stoppedShort(level: BreachLevel, before: PlayerState, after: PlayerState, input: FirstPersonInput, dt: number): { readonly stoppedMetres: number | undefined; readonly bump: 'water' | 'solid' | null } {
+  const asked = stride(before, input, dt).metres
+  const went = distance(before.at, after.at)
+  const above = before.underground === null && after.underground === null && before.inside === after.inside
+  if (!above || asked <= 0 || went >= asked / 2) return { stoppedMetres: undefined, bump: null }
+  const was = before.stoppedMetres ?? 0
+  const now = was + asked
+  if (Math.floor(now / PLAYER.strideMetres) === Math.floor(was / PLAYER.strideMetres) && was > 0) return { stoppedMetres: now, bump: null }
+  const reach = PLAYER.radius + PLAYER.strideMetres / 2
+  const near = collidersIn(levelColliders(level), { min: { x: after.at.x - reach, z: after.at.z - reach }, max: { x: after.at.x + reach, z: after.at.z + reach } }, (c) => c.blocksMove)
+  const water = near.some((c) => c.id.startsWith('water:') && signedDistance(c.shape, after.at).distance <= reach)
+  return { stoppedMetres: now, bump: water ? 'water' : 'solid' }
+}

@@ -210,6 +210,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // Round four: your feet say how you go: a sprint loud, a crouch barely (VOICES.steps).
     case 'footstep':
       return [cue(event.stance === 'sprint' ? 'step.sprint' : event.stance === 'crouch' ? 'step.crouch' : 'step.walk', null, 0.4)]
+    // Gameplay, round fifteen (2026-12-19), for exhaustiveness: sound maps `blocked` to step.bump (its ask of 03:40Z).
+    case 'blocked':
+      return []
     case 'ended':
       return [cue('sting.ending')]
     case 'containFailed':
