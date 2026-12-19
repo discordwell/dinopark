@@ -1,4 +1,4 @@
-// Usage: node tools/island-idle.ts [--seeds 1-20] [--zoo research|live] [--without]
+// Usage: node tools/island-idle.ts [--seeds 1-20] [--zoo research|live] [--without] [--undo-pen-tours]
 // Core sixteen, step 2: the idle months and the money that piles up, from the rules as they play. For the six scripted
 // players of 07 section 20 on the seeds: the months in which nothing a sensible player could buy or set would raise
 // guests or pay (tools/islandIdle.ts says what "sensible" reads), beside the months the player itself made no click;

@@ -5,7 +5,7 @@
  * hunt zone with room, then the restaurant, then sold); the hunter's single shot; guests fill the beds by each zone's
  * rating; upkeep and the breakout bill; attention by view; the letter; the hunter; the Ice Age; the last letter's bell.
  */
-import { BEDS, BUILD, FEES, HUNT, HUNTER, ISLAND_ATTENTION, ISLAND_BRIDGE, ISLAND_ICE, ISLAND_LIGHTS, ISLAND_MAMMOTHS, KEEP, LETTERS, PREY, SIGHTSEERS, ZONE_UPKEEP_M, drawOfKind, eggOfKind, isLargeKind, killOfKind } from '../data/island.ts'
+import { BEDS, BUILD, FEES, HUNT, HUNTER, ISLAND_ATTENTION, ISLAND_PEN_TOURS, ISLAND_BRIDGE, ISLAND_ICE, ISLAND_LIGHTS, ISLAND_MAMMOTHS, KEEP, LETTERS, PREY, SIGHTSEERS, ZONE_UPKEEP_M, drawOfKind, eggOfKind, isLargeKind, killOfKind } from '../data/island.ts'
 import { drawOf, isSmallZoo, ridden } from './guests.ts'
 import { herdStep, keepOf, redOf } from './herd.ts'
 import { billOf, hasLooseHunters, ratingOf } from './rating.ts'
@@ -201,7 +201,9 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
     const pens = row.pens * share
     const loose = Math.max(0, n - pens * (isSmallZoo(z) ? SIGHTSEERS.zooBonus : 1))
     const fee = z.use.setting === 'tours' ? FEES.toursM : z.use.setting === 'roam' ? FEES.roamM + (ridden(z) ? FEES.rideM : 0) : 0
-    const m = n * FEES.roomM + loose * fee + (n - loose) * FEES.penM
+    // Core eighteen (ISLAND_PEN_TOURS): a Tours zone's pen guests ride its track and pay the tour's fee.
+    const penFee = ISLAND_PEN_TOURS.pensPayTour && z.use.setting === 'tours' && z.use.track ? FEES.toursM : FEES.penM
+    const m = n * FEES.roomM + loose * fee + (n - loose) * penFee
     const by = z.use.setting === 'locked' || z.use.setting === 'hunt' || loose < n / 2 ? 'locked' : z.use.setting
     d.ledger[by] += m
     moneyM += m

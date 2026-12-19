@@ -5,7 +5,7 @@
  * then a dozen prey, then the keep 2 lower; no red, the prey arrow up and the keep under the suggestion, 2 higher.
  */
 import { ISLAND_SECURE, ISLAND_STYLE, PLAYER_RULES as P, type IslandPlayer, type IslandStyle } from '../data/islandPlayers.ts'
-import { ANIMAL_BAR, BEDS, FIELD, HUNT, ISLAND_LIGHTS, LETTERS, PREY, SECURITY, TERRAIN, type IslandTerrain, type Setting } from '../data/island.ts'
+import { ANIMAL_BAR, BEDS, FIELD, HUNT, ISLAND_LIGHTS, ISLAND_PEN_TOURS, LETTERS, PREY, SECURITY, TERRAIN, type IslandTerrain, type Setting } from '../data/island.ts'
 import { eggPriceM, islandAct, priceOfAct } from './acts.ts'
 import { farDrawOf, drawOf } from './guests.ts'
 import { capOf, forecast, keepOf, redOf, signMonth, suggestedKeep } from './herd.ts'
@@ -141,6 +141,12 @@ function needs(player: IslandPlayer, island: Island, style: IslandStyle): Island
     if (keep !== null && style.reads && red === 0 && z.use.setting !== 'hunt' && keep < suggestedKeep(z, m) && forecast(z, m).prey > 0) out.push({ do: 'keep', zone: at(z), n: Math.min(suggestedKeep(z, m), keep + 2) })
   }
   island.crates.forEach((c, i) => { if (c.heads > 0) out.push({ do: 'pen', zone: island.landing, crate: i }) })
+  // Core eighteen, step 5 (ISLAND_PEN_TOURS): a first-timer with no safari yet takes what the landing's switch offers,
+  // its own Tours on the crates' heads, once a pen is in and the cash holds the track.
+  const landingTours = priceOfAct(island, { do: 'set', zone: island.landing, to: 'tours' })
+  if (player === 'firstTimer' && ISLAND_PEN_TOURS.pensPayTour && F.pens.length && F.use.setting === 'locked' && !o.some((z) => z !== F && z.use.setting === 'tours') && landingTours.ok && island.cashM >= landingTours.priceM) {
+    out.push({ do: 'set', zone: island.landing, to: 'tours' })
+  }
   beds(island, out)
   // A letter that stalls short (three months without a guest more) gets the assistant's next idea: open some land.
   const h = island.history
@@ -148,7 +154,8 @@ function needs(player: IslandPlayer, island: Island, style: IslandStyle): Island
   const flat = ISLAND_LIGHTS.stallFlatMonths
   const stalled = h.length >= flat && h[h.length - 1]!.filled <= h[h.length - flat]!.filled && filledOf(island) < (LETTERS[letter]?.ask ?? 0)
   if (letter < 1 && !stalled) return out
-  const safari = o.find((z) => z.use.setting === 'tours')
+  // The safari is a zone of open land: the landing's own Tours (on its pens) is not one.
+  const safari = o.find((z) => z !== F && z.use.setting === 'tours')
   if (!safari && island.quest.comes === null) {
     const z: OurZone | WildZone | null = o.find((x) => x !== F && x.use.setting === 'locked' && !x.pens.length) ?? (style.noSafari ? roamZone(island) : safariZone(island, style))
     const take: IslandAct[] = z && z.land === 'wild' ? [{ do: 'take', zone: at(z) }] : []
@@ -175,11 +182,11 @@ function needs(player: IslandPlayer, island: Island, style: IslandStyle): Island
   // The beds stand empty: guests want more to see; a second safari, then large plant-eaters to roam.
   const bedsHave = o.reduce((s, z) => s + z.buildings.resorts, 0) * BEDS.resort
   if (letter >= 1 && safari?.pack && wantedOf(island) < P.bedsEmpty * bedsHave) {
-    const tours = o.filter((z) => z.use.setting === 'tours')
+    const tours = o.filter((z) => z !== F && z.use.setting === 'tours')
     if (tours.length < 2) { const z = safariZone(island, style); if (z) out.push({ do: 'take', zone: at(z) }, { do: 'set', zone: at(z), to: 'tours' }) }
     else if (!o.some((z) => z.use.setting === 'roam')) { const z = roamZone(island); if (z) out.push({ do: 'take', zone: at(z) }, { do: 'set', zone: at(z), to: 'roam' }, { do: 'herd', zone: at(z), kind: 'triceratops', n: P.roamHerd }) }
   }
-  for (const z of o.filter((x) => x.use.setting === 'tours' && x !== safari)) stockOpen(player, island, z, out, style, 2 * P.seedPrey)
+  for (const z of o.filter((x) => x.use.setting === 'tours' && x !== safari && x !== F)) stockOpen(player, island, z, out, style, 2 * P.seedPrey)
   for (const z of o.filter((x) => x.use.setting === 'roam')) {
     if (!z.herd) out.push({ do: 'herd', zone: at(z), kind: 'triceratops', n: P.roamHerd })
     if (!resortNear(island, z)) out.push({ do: 'build', zone: at(z), what: 'resort' })

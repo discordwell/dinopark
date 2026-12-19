@@ -339,6 +339,14 @@ export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; re
   { id: 'investors', ask: 200, by: 20, fromLanding: false, grantM: 0 },
 ]
 /**
+ * Core eighteen, step 5 (the first-timer's empty months on a lobbied seed): in a zone set to Tours, with its track, the
+ * guests who come for its pens ride the track past them and pay the tour's fee, not the pen's (FEES.toursM, not
+ * FEES.penM); so the landing's own Tours, its $3M track, pays on the crates' heads from the month they are penned.
+ * [core's choice; undo: pensPayTour false]
+ */
+export const ISLAND_PEN_TOURS = { pensPayTour: true } as const
+
+/**
  * Core eighteen, step 2 (R170: the money had no goal). The investors' letter asks, beside its guests, for `zones`
  * zones of ours within `from` zones of the town. The owner, of the island's land (2026-12-19, "Zoo, then island"): "you can buy
  * people out but it costs more as the areas become more inhabited and becomes prohibitively expensive if you want to
