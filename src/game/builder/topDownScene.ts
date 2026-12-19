@@ -151,6 +151,9 @@ const LIGHT = PLAN_LOOK.light
 
 /** The plan draws its fences and lamps instanced too: a park lays hundreds of the same bay and post. */
 const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp'])
+/** What spaceSigns seats: art/morning2's boards and banners, art/zoo's towers (their roof badge) and sale boards. */
+const SEATED: ReadonlySet<string> = new Set(['prop.sign.gate', 'prop.sign.scene', 'platform.tower', 'prop.sign.sale'])
+
 /** The island's meadow flowers, instanced by asset and variant; the coast is one mesh. */
 const ISLAND_INSTANCED: ReadonlySet<string> = new Set(['plant.meadow'])
 const MAX_GUESTS = PLAN_LOOK.maxGuests
@@ -524,8 +527,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         passes.movingKey = movingKey
         passes.moving = swap(passes.moving, [movingRoot])
       } else passes.moving?.update()
-      // art/morning2: the gate boards and scene banners seated clear of one another at this zoom.
-      const signs = [...stillRoot.children, ...movingRoot.children].filter((o) => o.name === 'prop.sign.gate' || o.name === 'prop.sign.scene')
+      // art/morning2: the gate boards, scene banners, towers' roof badges and sale boards (art/zoo) seated clear of one another at this zoom.
+      const signs = [...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name))
       spaceSigns(signs, half, stage.renderer.domElement.clientHeight || stage.renderer.domElement.height)
       drawn = signs.filter((o) => o.name === 'prop.sign.gate')
       drawGlow(commandCenters)
