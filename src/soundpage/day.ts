@@ -78,6 +78,18 @@ const cueRows: readonly Row[] = [
   { id: 'ui.lost', sound: 'ui.lost', cue: one('ui.lost'), tells: 'One of ours, lost here', event: "R137: a lost one's sign clicked, their card open", deserves: 3, seconds: 4 },
   { id: 'park.mammoths', sound: 'park.mammoths', cue: { sound: 'park.mammoths', at: v3(0, -6), volume: 1 }, tells: 'The mammoths are here', event: "R138: every part staked and the letter's days up, at a day's end", deserves: 1, seconds: 5 },
   { id: 'verdict.last', sound: 'verdict.last', cue: one('verdict.last'), tells: 'The end of it', event: 'the last card', deserves: 1, seconds: 4 },
+  // Sound eight (R148): the zoo's new moments and the move's cards (the builder's round nineteen; events asked of it).
+  { id: 'build.tower:3', sound: 'build.tower', cue: one('build.tower', 1, 3), tells: 'A themed tower', event: "a pen's platform upgraded (core's FbPen.tower 3)", deserves: 3 },
+  { id: 'build.tower:5', sound: 'build.tower', cue: one('build.tower', 1, 5), tells: 'Its second tier', event: 'the tower upgraded again (FbPen.tower 5)', deserves: 3 },
+  { id: 'park.plot', sound: 'park.plot', cue: one('park.plot'), tells: 'Land bought', event: 'one of the two plots bought (asked of the builder)', deserves: 3 },
+  { id: 'park.threat', sound: 'park.threat', cue: one('park.threat'), tells: 'The meter went up a bit (it lies)', event: "the threat meter up a step (core's threatOf)", deserves: 4 },
+  { id: 'park.month', sound: 'park.month', cue: one('park.month'), tells: 'A month gone', event: "the calendar's month turns (asked of the builder)", deserves: 4 },
+  { id: 'move.good', sound: 'move.good', cue: one('move.good'), tells: 'Good news', event: "the move's good news card", deserves: 2, seconds: 3 },
+  { id: 'move.bad', sound: 'move.bad', cue: one('move.bad'), tells: 'Bad news (not doom)', event: "the move's bad news card", deserves: 2, seconds: 3 },
+  { id: 'move.clock', sound: 'move.clock', cue: one('move.clock'), tells: 'The clock is running', event: "the move's regulatory clock card", deserves: 2, seconds: 3 },
+  { id: 'move.lobby', sound: 'move.lobby', cue: one('move.lobby'), tells: 'Asking around', event: "the move's lobby card", deserves: 3, seconds: 3 },
+  { id: 'move.lease', sound: 'move.lease', cue: one('move.lease'), tells: 'Signed', event: "the move's lease card", deserves: 2, seconds: 3 },
+  { id: 'move.island', sound: 'move.island', cue: one('move.island'), tells: 'Somewhere sunny', event: "the move's card naming the island", deserves: 2, seconds: 3 },
 ]
 
 /** A park for the bed: pens spread over the view, the river at its side. */

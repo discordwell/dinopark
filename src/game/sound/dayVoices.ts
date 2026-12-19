@@ -347,8 +347,83 @@ function verdictOf(phrase: { readonly notes: readonly (readonly [number, number]
   }
 }
 
+/** Sound eight: a platform made a themed tower, its bells as many as its tier (`count`, 3 or 5). */
+const tower: DayVoice = (s) => {
+  const v = D.tower
+  for (let i = 0; i < v.ratchets; i++) tick(later(s, i * v.ratchetEvery), v.ratchetHz * (1 + i * 0.03), 0.012, 0.6, 6)
+  const bells = v.bells.slice(0, (s.count ?? 3) >= 5 ? 5 : 3)
+  bells.forEach((hz, i) => bar(later(s, v.bellsAt + i * v.bellGap), hz, [[1, 1, v.bellSeconds], [2.76, 0.2, v.bellSeconds / 3]], 0.7))
+  const f = later(s, v.bellsAt + bells.length * v.bellGap)
+  const n = noise(f, f.t, v.flagSeconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, f.t, 0.35, 0.05, v.flagSeconds, v.flagSeconds * 0.5)
+  const flap = osc(f, 'square', v.flagFlapHz, f.t, v.flagSeconds)
+  const depth = gain(s.ctx, 0.5)
+  flap.connect(depth).connect(e.gain)
+  n.connect(filter(s.ctx, 'bandpass', v.flagHz, 1.2)).connect(e).connect(s.out)
+}
+
+/** Sound eight: a plot bought: the deed stamped, a coin, a bright third. */
+const plot: DayVoice = (s) => {
+  const v = D.plot
+  for (const at of v.stamps) thump(later(s, at), v.stampHz, v.stampHz * 0.7, 0.14, 0.8)
+  v.coinHz.forEach((hz, i) => bar(later(s, v.coinAt + i * 0.05), hz, [[1, 0.5, 0.25]], 0.5))
+  v.notes.forEach((hz, i) => bar(later(s, v.noteAt + i * v.noteGap), hz, [[1, 1, v.noteSeconds], [4, 0.1, v.noteSeconds / 4]], 0.7))
+}
+
+/** Sound eight: the threat meter up a step: a toy slide whistle up a little and a wood block's pip. Mild, a little silly. */
+const threat: DayVoice = (s) => {
+  const v = D.threat
+  const o = osc(s, 'sine', v.fromHz, s.t, v.seconds)
+  o.frequency.setValueAtTime(v.fromHz, s.t)
+  o.frequency.exponentialRampToValueAtTime(v.toHz, s.t + v.seconds * 0.9)
+  vibrato(s, o, v.wobbleHz, v.wobbleCents, v.seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 0.6, 0.04, v.seconds, 0.06)
+  o.connect(e).connect(s.out)
+  tick(later(s, v.blockAt), v.blockHz, 0.03, 0.9, v.blockQ)
+}
+
+/** Sound eight: the calendar's month: a page torn off, riffled, and a tick. */
+const month: DayVoice = (s) => {
+  const v = D.month
+  const n = noise(s, s.t, v.tearSeconds)
+  const bp = filter(s.ctx, 'bandpass', v.tearHz[0], 1.5)
+  bp.frequency.exponentialRampToValueAtTime(v.tearHz[1], s.t + v.tearSeconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 0.6, 0.01, v.tearSeconds, 0.05)
+  n.connect(bp).connect(e).connect(s.out)
+  for (let i = 0; i < v.riffles; i++) tick(later(s, v.riffleAt + i * v.riffleEvery), v.riffleHz * (0.8 + s.rng() * 0.4), 0.02, 0.3, 2)
+  tick(later(s, v.tickAt), v.tickHz, 0.02, 0.5, 8)
+}
+
+/** Sound eight: the clock card: a desk timer wound, then its tick-tock. */
+const clock: DayVoice = (s) => {
+  const v = D.moveCards.clock
+  for (let i = 0; i < v.winds; i++) tick(later(s, (i * v.windSeconds) / v.winds), v.windHz, 0.01, 0.5, 8)
+  for (let i = 0; i < v.ticks; i++) tick(later(s, v.tickAt + i * v.tickEvery), v.tickHz[i % 2]!, 0.03, 0.8, 10)
+}
+
+/** Sound eight: a card of the move on the verdicts' mallet and reed, with its own touch before the phrase. */
+function moveCard(phrase: Parameters<typeof verdictOf>[0], before: ((s: Strike) => void) | null): DayVoice {
+  return (s) => {
+    before?.(s)
+    verdictOf(phrase)(s)
+  }
+}
+const knock = (s: Strike): void => D.moveCards.knock.at.forEach((at) => thump(later(s, at), D.moveCards.knock.hz, D.moveCards.knock.hz * 0.8, 0.08, 0.7))
+const scratch = (s: Strike): void => {
+  const v = D.moveCards.scratch
+  const n = noise(s, s.t, v.seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 0.4, 0.02, v.seconds, 0.05)
+  const wiggle = osc(s, 'triangle', 11, s.t, v.seconds)
+  wiggle.connect(gain(s.ctx, 0.3)).connect(e.gain)
+  n.connect(filter(s.ctx, 'bandpass', v.hz, 2)).connect(e).connect(s.out)
+}
+
 /** The cues this file voices. */
-export type DayCue = Extract<SoundName, `build.${string}` | `verdict.${string}` | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say' | 'park.star' | 'park.starLost' | 'park.gasp' | 'park.mammoths' | 'ui.lost' | 'park.siren' | 'day.stun' | 'day.lethal'>
+export type DayCue = Extract<SoundName, `build.${string}` | `verdict.${string}` | `move.${string}` | 'park.plot' | 'park.threat' | 'park.month' | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say' | 'park.star' | 'park.starLost' | 'park.gasp' | 'park.mammoths' | 'ui.lost' | 'park.siren' | 'day.stun' | 'day.lethal'>
 
 /** The day's own cues and their levels. `build.pen` here is its fence only; voices.ts adds the animal. */
 export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
@@ -382,4 +457,14 @@ export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
   'verdict.bridge': (s) => verdictOf(D.verdict.bridge)(into(s, D.verdict.level)),
   'verdict.missed': (s) => verdictOf(D.verdict.missed)(into(s, D.verdict.level)),
   'verdict.last': (s) => verdictOf(D.verdict.last)(into(s, D.verdict.level)),
+  'build.tower': (s) => tower(into(s, D.tower.level)),
+  'park.plot': (s) => plot(into(s, D.plot.level)),
+  'park.threat': (s) => threat(into(s, D.threat.level)),
+  'park.month': (s) => month(into(s, D.month.level)),
+  'move.good': (s) => moveCard(D.moveCards.good, null)(into(s, D.moveCards.level)),
+  'move.bad': (s) => moveCard(D.moveCards.bad, null)(into(s, D.moveCards.level)),
+  'move.clock': (s) => clock(into(s, D.moveCards.level * 1.5)),
+  'move.lobby': (s) => moveCard(D.moveCards.lobby, knock)(into(s, D.moveCards.level)),
+  'move.lease': (s) => moveCard(D.moveCards.lease, scratch)(into(s, D.moveCards.level)),
+  'move.island': (s) => moveCard(D.moveCards.island, null)(into(s, D.moveCards.level)),
 }

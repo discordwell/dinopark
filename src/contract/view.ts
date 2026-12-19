@@ -87,6 +87,11 @@ export type SoundName =
   // Sound seven (stranger M, breach-m finding 7: "Running into the lake or a barrier runs in place with no bump or sound"):
   // a step that goes nowhere. Sound eight (gameplay's `blocked`, against water or solid): at the water's edge, a wade.
   | 'step.bump' | 'step.bump.water'
+  // Sound eight (R148, the zoo, then the island; the builder's round nineteen): the zoo's new moments, in the first half's
+  // bright manner: a platform made a themed tower (count: its tier, 3 or 5), a plot bought, the threat meter up a step
+  // (it lies, so it is mild), the calendar's month, and each card of the move.
+  | 'build.tower' | 'park.plot' | 'park.threat' | 'park.month'
+  | 'move.good' | 'move.bad' | 'move.clock' | 'move.lobby' | 'move.lease' | 'move.island'
 
 export interface SoundCue {
   readonly sound: SoundName

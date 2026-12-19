@@ -993,6 +993,39 @@ export const DAY_VOICES = {
   star: { level: 0.08, notes: [1046.5, 1318.5, 1568, 2093], gapSeconds: 0.075, seconds: 0.9, shimmerHz: 6272 },
   /** A star lost: one soft bar note bending down, the air let out. */
   starLost: { level: 0.16, fromHz: 783.99, toHz: 587.33, seconds: 0.55, lowpassHz: 1600 },
+  /**
+   * Sound eight (R148, the owner: "you'll get the option to upgrade if I can get, say, 5-of-a-kind"): a platform made a
+   * themed tower: a crank's ratchet as it goes up (`ratchets`), then a bell for each animal of its mark, rising (`bells`
+   * up the major scale, three for the first tier and five for the second), and its pennant shaken out.
+   */
+  tower: { level: 0.12, ratchets: 6, ratchetEvery: 0.045, ratchetHz: 2600, bellsAt: 0.35, bellGap: 0.09, bells: [784, 880, 987.77, 1174.66, 1318.5], bellSeconds: 0.7, flagSeconds: 0.4, flagHz: 1100, flagFlapHz: 16 },
+  /** A plot of land bought: the deed stamped twice and a coin on the counter, then a bright rising third on a bar. */
+  plot: { level: 0.2, stamps: [0, 0.16], stampHz: 140, coinAt: 0.34, coinHz: [3520, 4186], noteAt: 0.5, notes: [659.25, 830.61], noteGap: 0.1, noteSeconds: 0.6 },
+  /**
+   * The threat meter up a step (the owner: "The game will lie to you and give you a threat meter but in reality the threat
+   * is basically minimal!"): mild and a little silly, never a warning: a toy slide whistle up a small step (`fromHz` to
+   * `toHz`, a wobble on it) and a wood block's pip. No siren, no low tone, no minor interval.
+   */
+  threat: { level: 0.1, fromHz: 880, toHz: 1175, seconds: 0.32, wobbleHz: 9, wobbleCents: 30, blockAt: 0.34, blockHz: 1800, blockQ: 12 },
+  /** The calendar's month: its page torn off and riffled, and a soft tick. */
+  month: { level: 0.16, tearSeconds: 0.18, tearHz: [1800, 4200], riffleAt: 0.15, riffles: 5, riffleEvery: 0.035, riffleHz: 2800, tickAt: 0.4, tickHz: 1400 },
+  /**
+   * The move's cards (R148, R150), each a short phrase on the verdicts' mallet and reed, none like a verdict: the good news
+   * (up, bright), the bad news (a cartoon's falling shrug, not doom), the clock (a desk timer wound, then its tick-tock),
+   * the lobby (a polite knock and the reed's question), the lease (a pen's scratch, a stamp, a warm chord), the island
+   * named (a steel drum's arpeggio up, open and sunny).
+   */
+  moveCards: {
+    level: 0.14,
+    good: { notes: [[0.15, 587.33], [0.25, 739.99], [0.35, 880], [0.55, 1174.66]], noteSeconds: 0.4, reed: 0.2, gain: 0.9 },
+    bad: { notes: [[0.15, 493.88], [0.45, 466.16], [0.75, 440], [1.05, 415.3]], noteSeconds: 0.35, reed: 0.7, gain: 1.1 },
+    lobby: { notes: [[0.3, 523.25], [0.55, 587.33]], noteSeconds: 0.35, reed: 0.6, gain: 1.1 },
+    lease: { notes: [[0.5, 392], [0.5, 493.88], [0.5, 587.33], [0.8, 783.99]], noteSeconds: 0.9, reed: 0.35, gain: 0.8 },
+    island: { notes: [[0.1, 523.25], [0.2, 659.25], [0.3, 783.99], [0.4, 1046.5], [0.5, 1318.5], [0.6, 1567.98]], noteSeconds: 0.5, reed: 0, gain: 0.9 },
+    clock: { windSeconds: 0.5, winds: 9, windHz: 3000, tickAt: 0.7, ticks: 4, tickEvery: 0.5, tickHz: [2200, 1600] },
+    knock: { at: [0, 0.14], hz: 320 },
+    scratch: { seconds: 0.35, hz: 5200 },
+  },
   /** The crowd's gasp at a breakout: many mouths, a sharp intake. */
   gasp: { level: 0.3, mouths: 10, hz: [220, 380], seconds: 0.75, formants: [700, 1250, 2700] },
   /** The park's klaxon at a breakout: two honks of a horn, a park's, not a siren. */

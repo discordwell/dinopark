@@ -52,6 +52,7 @@ for (const park of parks) {
     const chitters: { t: number; why: string; metres: number }[] = []
     let chittersSent = 0
     const perAnimal = new Map<string, number>()
+    const keyed = new Set<string>()
     let tick = 0
     for (; state.act === 'breach' && tick < TICKS_MAX; tick++) {
       const now = tick / TICK_HZ
@@ -64,7 +65,12 @@ for (const park of parks) {
       if (state.act !== 'breach') break
       const after: BreachAct = state
       const scene = sceneOf(after, null)
-      const cues: readonly SoundCue[] = breachView(after, next.events).sounds
+      // The events' cues, and the view's keyed moments (a warned pack's repeated hiss, the opening's raptor), each once,
+      // as the shell plays them (src/game/fp/opening/sounds.ts).
+      const view = breachView(after, next.events)
+      const fresh = [...view.moments, ...(view.opening?.moments ?? [])].filter((m) => !keyed.has(m.key))
+      for (const m of fresh) keyed.add(m.key)
+      const cues: readonly SoundCue[] = [...view.sounds, ...fresh.map((m) => m.cue)]
       const p = after.breach.player.at
       for (const cue of cues) {
         if (!cue.at) continue
@@ -95,7 +101,7 @@ for (const park of parks) {
     }
     console.log(
       `${before ? 'before' : 'after '} ${park.padEnd(9)} ${player.padEnd(10)} ${f(minutes)} min | hiss sent ${sent} (${f(sent / minutes)}/min), heard ${heard} (${f(heard / minutes)}/min), most from one animal ${most} | ` +
-        `chitter sent ${chittersSent}, heard ${chitters.length} (view ${by('view')}, packAlerted ${by('packAlerted')}, leap ${by('leap')}); gap within 5 s by how near: under 6 m ${band(0, 6)}, 6-14 m ${band(6, 14)}, 14 m on ${band(14, 999)}`,
+        `chitter sent ${chittersSent}, heard ${chitters.length} (the view's moments ${by('view')}, packAlerted ${by('packAlerted')}, leap ${by('leap')}); gap within 5 s by how near: under 6 m ${band(0, 6)}, 6-14 m ${band(6, 14)}, 14 m on ${band(14, 999)}`,
     )
   }
 }
