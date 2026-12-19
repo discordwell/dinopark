@@ -821,14 +821,19 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     for (const f of effects) if (f.rise) f.el.style.marginTop = `${-((f.total - f.left) / f.total) * 40}px`
   }
 
+  /** Headless: the seconds the hooks ran the clock since the last frame, for the scene's animations. */
+  let hookSeconds = 0
   let draws: { at: number; ms: number; drew: boolean; buildMs: number }[] | null = null
   let last = performance.now()
   let alive = true
   const quiet = (): SoundScene => ({ kind: 'quiet', space: 'day', animals: heardCrate ? [{ at: heardCrate.at, kind: heardCrate.kind, hunts: false }] : [] })
   const tick = (now: number): void => {
     if (!alive) return
-    const s = Math.min(ISLAND_LOOK.stepMostSeconds, (now - last) / 1000)
+    const wall = Math.min(ISLAND_LOOK.stepMostSeconds, (now - last) / 1000)
     last = now
+    // Headless, the page's clock is the hooks' alone, the scene's animations (a crate opening) with it.
+    const s = headless ? hookSeconds : wall
+    hookSeconds = 0
     if (!headless) seconds(s)
     lookNow()
     draw()
@@ -854,6 +859,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     state: () => island,
     view: () => board,
     seconds: (s) => {
+      hookSeconds += s
       seconds(s)
       lookNow()
       draw()
