@@ -176,7 +176,12 @@ try {
     // The island's first screen (07 step 7, R158), from the test page only: loaded here and nowhere else (island/islandPlainAddress.test.ts).
     const [{ openIsland }, { landingZoo }] = await Promise.all([import('./island/islandScreen.ts'), import('./island/islandStart.ts')])
     const islandSeed = Number(params.get('seed') ?? 1)
-    ;(window as unknown as { __island?: unknown }).__island = openIsland(stage, { seed: islandSeed, zoo: landingZoo(islandSeed) }, headless)
+    // Round twenty-four, step 1: past its cut, the island day's night and morning (app/islandDay.ts), saved nowhere.
+    ;(window as unknown as { __island?: unknown }).__island = openIsland(stage, {
+      seed: islandSeed,
+      zoo: landingZoo(islandSeed),
+      onCut: (island) => void import('./app/islandDay.ts').then((day) => day.islandAloneAtItsCut(stage, island, headless)),
+    }, headless)
   } else if (islandDay && params.get('state') === null && params.get('fixture') === null) {
     // The zoo, the move, the island (07 step 10), loaded only with the switch on: nothing of it is on the plain address.
     const { playIslandDay } = await import('./app/islandDay.ts')

@@ -15,9 +15,8 @@ import { atTheMove, flowReplay, type FbRun, type Flow } from '../../core/view/fb
 import { whereBuilt } from '../../core/view/fbWords.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import type { IslandHooks, IslandStart } from '../island/islandScreen.ts'
-import type { IslandView } from '../../core/island/view.ts'
 import type { App } from './hooks.ts'
-import { ISLAND_KEY, ISLAND_NIGHT_KEY, openSaving } from './saving.ts'
+import { ISLAND_KEY, ISLAND_NIGHT_KEY, openSaving, type Saving } from './saving.ts'
 import { openMove, type MoveHooks } from '../move/moveScreen.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import { firstBuilderScreen, firstScreen } from './continue.ts'
@@ -59,28 +58,115 @@ function savedIsland(): Island | null {
   }
 }
 
-/**
- * The island lane's two ends after the island's day (its round three, asks/builder.md 16:21Z, on lane/island 1e63b786):
- * called once at the rules' cut, and the morning the screen opens on. Not on main yet: passed through IslandStart's
- * type until they are; the screen ignores them until then. Round twenty-three: delete this type once IslandStart has both.
- */
-type IslandStartPast = IslandStart & { readonly onCut?: (island: Island) => void; readonly morning?: IslandView['morning'] }
-
 declare global {
   interface Window {
     __dino?: App['hooks']
     __move?: MoveHooks
     __island?: IslandHooks
+    /** Checks only (tools/first-half-check.ts): ends the night over the island as the test door's N ends a night (endNight). */
+    __islandNight?: { end(): Promise<void> }
   }
+}
+
+/** How the night over an island is played, and where its morning goes. */
+interface NightOver {
+  readonly headless: boolean
+  /** The night's own save (ISLAND_NIGHT_KEY), or none (the island's test page, a scripted page). */
+  readonly saving: Saving | null
+  /** Saves the island (the cut, then its morning), or none. */
+  readonly keep: ((island: Island) => void) | null
+  /** The island the night leaves, on its morning. */
+  readonly toMorning: (island: Island) => void
+}
+
+/**
+ * The cut on the island: the night over it (islandNightOf.ts, with its stand-ins), saved apart from the island
+ * (ISLAND_NIGHT_KEY) so a reload in the night opens the night; its ending card's button opens the island's morning.
+ * The cutting click holds the mouse, as the zoo's verdict does (main.ts toNight): the night does not wait for another.
+ */
+async function playIslandNight(stage: Stage, island: Island, over: NightOver): Promise<void> {
+  if (!over.headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
+  over.keep?.(island)
+  window.__island?.dispose()
+  window.__island = undefined
+  const [{ islandCutNight, islandMorningOf }, { createApp }] = await Promise.all([import('./islandNightOf.ts'), import('./hooks.ts')])
+  const { night, act } = islandCutNight(island)
+  const found = over.saving?.found
+  const begin = found?.ok && found.game.act === 'breach' && found.game.seed === act.seed ? found.game : act
+  let morning: Island | null = null
+  const app = createApp(stage, {
+    headless: over.headless,
+    start: begin,
+    saving: over.saving ?? undefined,
+    cutByClick: begin === act && document.pointerLockElement !== null,
+    morning: {
+      ended(level, card) {
+        const after = islandMorningOf(island, night, level, card)
+        morning = after.island
+        // The morning is saved as the night ends, so a reload on its card opens the morning, not the night again.
+        over.keep?.(after.island)
+        over.saving?.clear()
+        return after.lost
+      },
+      go() {
+        if (!morning) return
+        app.dispose()
+        window.__dino = undefined
+        window.__islandNight = undefined
+        over.toMorning(morning)
+      },
+    },
+  })
+  window.__dino = app.hooks
+  window.__islandNight = {
+    async end() {
+      const game = app.hooks.state().game
+      if (game.act !== 'breach') return
+      const { endNight } = await import('./testDoor.ts')
+      app.replace(endNight(game, night.park))
+    },
+  }
+  app.hooks.step(0)
+  app.hooks.ready = true
+}
+
+/** Where a run on the island stands, for the Continue card: the island by its month, the night, or the morning after. */
+function whereOnIsland(island: Island): string {
+  if (island.cut && !island.morning) return MOVE_WORDS.whereNight
+  return onItsMorning(island) ? MOVE_WORDS.whereMorning(island.month) : MOVE_WORDS.whereIsland(island.month)
+}
+
+/** The morning after stands on the island until its first month ends (core's islandMorningAfter keeps the cut's month). */
+const onItsMorning = (island: Island): boolean => island.morning !== null && island.cut !== null && island.month === island.cut.month
+
+/**
+ * The island's screen on `island`: a new one's landing, one the save holds, or the morning the night left, which opens
+ * on the morning's card (round twenty-four, step 1). The island's cut goes to the night over it.
+ */
+async function openIslandOn(stage: Stage, start: { readonly seed: number; readonly island: Island; readonly headless: boolean; readonly keep: ((island: Island) => void) | null; readonly onCut: (island: Island) => void }): Promise<void> {
+  const [{ openIsland }, { islandView }, { morningCard }] = await Promise.all([import('../island/islandScreen.ts'), import('../../core/island/view.ts'), import('./morningCard.ts')])
+  const { island } = start
+  // openIsland reads `zoo` only when it is not given an island: the island's own crates and lease stand in for it.
+  const zoo = { cashM: island.cashM, crates: island.crates, ...island.lease }
+  const opened: IslandStart = { seed: start.seed, zoo, island, onSave: start.keep ?? undefined, onCut: start.onCut, ...(island.morning ? { morning: islandView(island).morning } : {}) }
+  window.__island = openIsland(stage, opened, start.headless)
+  if (onItsMorning(island)) await morningCard(island)
+}
+
+/**
+ * The island's own test page (`?island=1&seed=N`, main.ts) at its cut: the same night and morning as the island day's,
+ * saved nowhere (round twenty-four, step 1), and the island on after it.
+ */
+export function islandAloneAtItsCut(stage: Stage, island: Island, headless: boolean): Promise<void> {
+  const toNight = (cut: Island): Promise<void> =>
+    playIslandNight(stage, cut, { headless, saving: null, keep: null, toMorning: (morning) => void openIslandOn(stage, { seed: cut.seed, island: morning, headless, keep: null, onCut: (i) => void toNight(i) }) })
+  return toNight(island)
 }
 
 export async function playIslandDay(stage: Stage, start: IslandDayStart): Promise<void> {
   const saving = start.save ? openFbSaving(start.tellNoSave, ZOO_KEY) : null
   const keep = saving?.works ? islandKeeper(start.tellNoSave) : null
   const nightSaving = start.save ? openSaving(start.tellNoSave, ISLAND_NIGHT_KEY) : null
-  /** The night on the page, saved as the page goes (as main.ts saves the six rounds' night). */
-  let nightOn: App | null = null
-  if (!start.headless) window.addEventListener('pagehide', () => nightOn && nightSaving?.save(nightOn.hooks.state().game))
   let game: FbGame | null = null
   if (!start.headless) {
     // A run that cannot be saved is lost on a reload, so the browser asks first once something is built.
@@ -108,67 +194,20 @@ export async function playIslandDay(stage: Stage, start: IslandDayStart): Promis
       onCut: (island) => void toNight(island),
     })
   }
-  /**
-   * The island on the page: a new one from the move, or one the save holds (its landing line not said again), or the
-   * island the night has just left, on its morning (round twenty-three, step 3). Its cut (the Ice Age's part N or the
-   * last letter's bell: IslandStart.onCut, the island lane's) goes to the night over it.
-   */
-  const toSavedIsland = async (seed: number, island: Island): Promise<void> => {
-    if (island.cut && !island.morning) return toNight(island)
-    const [{ openIsland }, { islandView }] = await Promise.all([import('../island/islandScreen.ts'), import('../../core/island/view.ts')])
-    // openIsland reads `zoo` only when it is not given an island: the island's own crates and lease stand in for it.
-    const zoo = { cashM: island.cashM, crates: island.crates, ...island.lease }
-    const opened: IslandStartPast = { seed, zoo, island, onSave: keep ?? undefined, onCut: toNight, ...(island.morning ? { morning: islandView(island).morning } : {}) }
-    window.__island = openIsland(stage, opened as IslandStart, start.headless)
-  }
-  /**
-   * The cut on the island: the night over it (islandNightOf.ts, with its stand-ins), saved apart from the island
-   * (ISLAND_NIGHT_KEY) so a reload in the night opens the night; its ending card's button opens the island's morning.
-   */
-  const toNight = async (island: Island): Promise<void> => {
-    keep?.(island)
-    window.__island?.dispose()
-    window.__island = undefined
-    const [{ islandCutNight, islandMorningOf }, { createApp }] = await Promise.all([import('./islandNightOf.ts'), import('./hooks.ts')])
-    const { night, act } = islandCutNight(island)
-    const found = nightSaving?.found
-    const begin = found?.ok && found.game.act === 'breach' && found.game.seed === act.seed ? found.game : act
-    let morning: Island | null = null
-    const app = createApp(stage, {
-      headless: start.headless,
-      start: begin,
-      saving: nightSaving ?? undefined,
-      cutByClick: false,
-      morning: {
-        ended(level, card) {
-          const after = islandMorningOf(island, night, level, card)
-          morning = after.island
-          // The morning is saved as the night ends, so a reload on its card opens the morning, not the night again.
-          keep?.(after.island)
-          nightSaving?.clear()
-          return after.lost
-        },
-        go() {
-          if (!morning) return
-          app.dispose()
-          nightOn = null
-          window.__dino = undefined
-          void toSavedIsland(island.seed, morning)
-        },
-      },
-    })
-    nightOn = app
-    window.__dino = app.hooks
-    app.hooks.step(0)
-    app.hooks.ready = true
-  }
+  /** The island on the page: one the save holds, or the island the night has just left, on its morning. */
+  const toSavedIsland = (seed: number, island: Island): Promise<void> =>
+    island.cut && !island.morning ? toNight(island) : openIslandOn(stage, { seed, island, headless: start.headless, keep, onCut: (cut) => void toNight(cut) })
+  /** The cut on the island: the night over it, and its morning on the island again. */
+  const toNight = (island: Island): Promise<void> =>
+    playIslandNight(stage, island, { headless: start.headless, saving: nightSaving, keep, toMorning: (morning) => void toSavedIsland(island.seed, morning) })
 
   const found = saving?.found
   let run: FbRun | undefined
   if (found && !found.ok) await firstScreen({ ok: false, reason: 'otherRules' }, Date.now(), () => {})
   else if (found?.ok) {
     const at = flowReplay(found.run)
-    const where = !atTheMove(at) ? whereBuilt(at) : savedIsland() ? MOVE_WORDS.whereIsland(savedIsland()!.month) : MOVE_WORDS.whereMove(at.park.pens.length)
+    const island = atTheMove(at) ? savedIsland() : null
+    const where = !atTheMove(at) ? whereBuilt(at) : island ? whereOnIsland(island) : MOVE_WORDS.whereMove(at.park.pens.length)
     if (await firstBuilderScreen(where, found.savedAt, Date.now(), () => saving?.clear())) run = found.run
   }
   // A new run's zoo is not the one the saved island came from.

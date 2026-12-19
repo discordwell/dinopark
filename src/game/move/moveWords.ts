@@ -5,6 +5,9 @@
 import type { MoveLineId } from '../../core/data/theMove.ts'
 import type { MoveRefusal } from '../../core/frontback/move.ts'
 
+/** A month as the island's top bar counts it (islandWords' personMonth): from 1, where the rules count from 0. */
+const personMonth = (index: number): number => index + 1
+
 export const MOVE_HEAD: Readonly<Partial<Record<MoveLineId, string>>> = {
   // (the owner, 2026-12-19) "The good news is that we're now the top-rated dinosaur park in the world!"
   goodNews: 'The good news is that',
@@ -64,8 +67,39 @@ export const MOVE_WORDS = {
   toIsland: 'To the island',
   /** The first screen's Continue card for a run saved at the move (the island day). */
   /** The same card for a run saved on the island (round twenty-two: a reload opens the island). */
-  whereIsland: (month: number): string => `The island, month ${month}.`,
+  // Round twenty-four: the month as the island's top bar counts it (from 1), not the rules' index.
+  whereIsland: (month: number): string => `The island, month ${personMonth(month)}.`,
+  /** The Continue card in the night over the island (round twenty-four, step 1: it said the island's month). */
+  whereNight: 'The night on the island, after its last day.',
+  /** The Continue card on the morning after, before its first month ends. */
+  whereMorning: (month: number): string => `The island, the morning after the night, month ${personMonth(month)}.`,
   whereMove: (animals: number): string => `The move, with ${animals} ${animals === 1 ? 'animal' : 'animals'}.`,
+} as const
+
+/**
+ * The card the island opens on the morning after its night (round twenty-four, step 1): that it is the morning after,
+ * how the night ended, who fell and what was lost. The island's screen then shows each loss on its zone.
+ */
+export const MORNING_CARD = {
+  title: 'The morning after the night',
+  plane: 'You held out at the plane. It is mended, and guests land again today.',
+  town: (opensMonth: number): string => `You ran for the town. The airstrip is shut until month ${personMonth(opensMonth)}.`,
+  fallen: (names: readonly string[]): string => (names.length === 0 ? 'None of your staff fell in the night.' : `Fell in the night: ${names.join(', ')}.`),
+  lost: (lots: readonly string[]): string => (lots.length === 0 ? 'No animal was lost.' : `Animals lost: ${lots.join(', ')}.`),
+  go: 'To the island',
+} as const
+
+/**
+ * Where a man fell in the night over the island, said by the island's own parts (round twenty-four, step 2; the zoo's
+ * card says "the Shelter"): the strip's control room, the plane (whose door is the night's shelter, 07 section 11),
+ * a zone's station by the zone's land, the airstrip (the landing's visitor center and lab).
+ */
+export const NIGHT_PLACE = {
+  control: 'control room',
+  shelter: 'plane',
+  airstrip: 'airstrip',
+  station: (land: string): string => `station on the ${land.toLowerCase()}`,
+  keeperYard: (land: string): string => `keepers' yard on the ${land.toLowerCase()}`,
 } as const
 
 /** A refused click's three words, as the hand's tickets say them. */

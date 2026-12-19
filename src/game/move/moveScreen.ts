@@ -274,8 +274,8 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     const [{ openIsland }, { zooFromMove }] = await Promise.all([import('../island/islandScreen.ts'), import('../island/islandStart.ts')])
     if (island) return
     dispose()
-    const opened = { seed, zoo: zooFromMove(moved)!, ownerLineSaid: moved.said.includes('resorts'), onSave: start.onSave, onCut: start.onCut }
-    island = openIsland(stage, opened as IslandStart, start.headless ?? false)
+    const opened: IslandStart = { seed, zoo: zooFromMove(moved)!, ownerLineSaid: moved.said.includes('resorts'), onSave: start.onSave, onCut: start.onCut }
+    island = openIsland(stage, opened, start.headless ?? false)
     start.onIsland?.(island)
   }
 

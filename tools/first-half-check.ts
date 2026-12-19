@@ -41,7 +41,11 @@ import { zooAtTheMove } from '../src/core/island/zoo.ts'
 import { decodeIsland, encodeIsland } from '../src/core/island/save.ts'
 import type { Island } from '../src/core/island/state.ts'
 import { ISLAND_KEY, ISLAND_NIGHT_KEY } from '../src/game/app/saving.ts'
-import { islandCutNight, islandMorningOf } from '../src/game/app/islandNightOf.ts'
+import { islandCutNight } from '../src/game/app/islandNightOf.ts'
+import { MORNING_CARD } from '../src/game/move/moveWords.ts'
+import { PLAYER_RULES } from '../src/core/data/islandPlayers.ts'
+import { planMonth } from '../src/core/island/players.ts'
+import { islandClick } from '../src/core/island/view.ts'
 import { ISLAND_LOOK } from '../src/core/data/islandLook.ts'
 import { MOVE_WORDS } from '../src/game/move/moveWords.ts'
 import { landingOf, zooLeft } from '../src/game/move/moveView.ts'
@@ -451,16 +455,46 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
 }
 
 /**
- * Round twenty-three (step 3): the island day past the bell, behind the switch: the night over the island and the
- * morning after on it, each joint saved and opened again by a reload. Two joints are staged, as the test door's are:
- * the cut is written into the island the save holds (the island lane's IslandStart.onCut is not on main yet), and the
- * night's end is the morning written as the night would leave it (islandNightOf.ts, the test door's N's endNight).
+ * Round twenty-four (step 1): the island day past the bell, behind the switch, by clicks. The rules' follower plays on
+ * from the island the page holds (core's planMonth on the page's own island), each click through the screen's click
+ * path and the cutting click by its button where it has one, the months by the page's clock, until the island's cut
+ * (IslandStart.onCut) puts the night over the island on the page. A reload in the night offers the night and opens it.
+ * The night is ended as the test door's N ends one (endNight, a man lost at a station); its card's button opens the
+ * morning's card, which says it is the morning after and who fell; its button opens the island on its morning, and a
+ * reload then offers the morning.
  */
 async function afterTheBell(page: Page): Promise<void> {
+  const island = (): Promise<Island> => page.evaluate(() => window.__island!.state())
+  const nightUp = (): Promise<boolean> => page.evaluate(() => window.__dino?.ready === true)
+  let clicks = 0
+  let byButton: string | null = null
+  for (let months = 0; months < PLAYER_RULES.monthsMost && !(await nightUp()); months++) {
+    const now = await island()
+    if (now.cut) break
+    for (const a of planMonth('follower', now)) {
+      const at = await island()
+      const r = islandClick(at, a)
+      if (!r.ok) continue
+      if (r.island.cut && a.do === 'stake' && (await page.locator('.il .build [data-ice="stake"]').count()) > 0) {
+        await page.locator('.il .build [data-ice="stake"]').first().click()
+        byButton = 'stake'
+      } else await page.evaluate((c) => window.__island!.act(c as never), a)
+      clicks++
+      if (r.island.cut) break
+    }
+    if ((await page.evaluate(() => window.__island === undefined)) || (await island()).cut) break
+    const inMonth = await page.evaluate(() => window.__island!.inMonth())
+    await step(page, ISLAND_LOOK.monthSeconds - inMonth + 0.05)
+  }
+  await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 300_000, polling: 200 })
   const text = await page.evaluate((k) => window.localStorage.getItem(k), ISLAND_KEY)
-  const opened = text === null ? null : decodeIsland(text)
-  if (!opened?.ok) return check(false, `the island is saved under ${ISLAND_KEY} (${opened ? opened.refusal : 'nothing saved'})`)
-  const cut: Island = { ...opened.island, cut: { month: opened.island.month, by: 'bell' } }
+  const saved = text === null ? null : decodeIsland(text)
+  const cut = saved?.ok ? saved.island : null
+  check(cut?.cut != null && (await page.evaluate(() => window.__island === undefined && window.__dino!.state().game.act === 'breach')),
+    `the island's cut by a click (${clicks} clicks through the screen${byButton ? `, the last by its ${byButton} button` : ''}; cut ${JSON.stringify(cut?.cut)}) opens the night over it, no reload`)
+  await page.evaluate(() => window.__dino!.step(2))
+  await shot(page, 'n-night')
+  // A reload in the night offers the night and opens it again, saved as the page went.
   const continueTo = async (what: () => boolean): Promise<string> => {
     await page.reload()
     await page.waitForFunction(() => document.querySelector('.card.first') !== null, undefined, { timeout: 120_000, polling: 200 })
@@ -469,27 +503,33 @@ async function afterTheBell(page: Page): Promise<void> {
     await page.waitForFunction(what, undefined, { timeout: 300_000, polling: 200 })
     return offered.replace(/\s+/g, ' ')
   }
-  // The cut: the island at its bell opens on the night over it (the night's module fetched only now).
-  await page.evaluate(([k, v]) => window.localStorage.setItem(k!, v!), [ISLAND_KEY, encodeIsland(cut, Date.now())])
   const said = await continueTo(() => window.__dino?.ready === true)
-  const night = await page.evaluate(() => ({ act: window.__dino!.state().game.act }))
-  const islandGone = await page.evaluate(() => window.__island === undefined)
-  check(night.act === 'breach' && islandGone, `the island cut at its bell opens the night over it (${night.act}; the Continue card: ${JSON.stringify(said)})`)
-  await page.evaluate(() => window.__dino!.step(2))
-  await shot(page, 'n-night')
-  // A reload in the night opens the night again, saved as the page went.
-  await continueTo(() => window.__dino?.ready === true)
+  check(said.includes(MOVE_WORDS.whereNight), `the Continue card in the night says it is the night: ${JSON.stringify(said)}`)
   check(await page.evaluate(() => window.__dino!.state().game.act === 'breach' && window.__island === undefined), 'a reload in the night opens the night again, not the island')
-  // The morning: the island the night leaves, on the island's screen.
-  const { night: block, act } = islandCutNight(cut)
-  const after = islandMorningOf(cut, block, act.level, endNight(act, block.park).card)
-  await page.evaluate(([k, v, n]) => { window.localStorage.setItem(k!, v!); window.localStorage.removeItem(n!) }, [ISLAND_KEY, encodeIsland(after.island, Date.now()), ISLAND_NIGHT_KEY])
-  await continueTo(() => window.__island !== undefined)
-  const morning = await page.evaluate(() => window.__island!.state().morning)
-  const noNight = await page.evaluate(() => window.__dino === undefined)
-  check(morning !== null && morning.ending === after.island.morning!.ending && noNight, `a reload on the morning opens the island on its morning after (${JSON.stringify(morning)})`)
-  await page.evaluate(() => window.__island!.seconds(0.5))
+  // The night's end, as the test door's N ends it; its card's button is the morning's.
+  await page.evaluate(() => window.__islandNight!.end())
+  await page.waitForFunction(() => window.__dino?.state().game.act === 'ending', undefined, { timeout: 60_000, polling: 200 })
+  await step(page, 0.1)
+  const ending = await page.evaluate(() => document.body.innerText)
+  const { night: block } = islandCutNight(cut!)
+  const placeWords = /(control room|plane|airstrip|station on the|keepers' yard on the)\./
+  check(!/Shelter\b/.test(ending) && ending.split('\n').some((l) => / died at the | was lost at the /.test(l) && placeWords.test(l)), `the night's card names where each man fell by the island's places: ${JSON.stringify(ending.split('\n').filter((l) => / died | lost /.test(l)))}`)
+  await shot(page, 'n-ending')
+  await page.getByRole('button', { name: TO_THE_MORNING }).click()
+  await page.waitForFunction(() => document.querySelector('.morning-card') !== null && window.__island !== undefined, undefined, { timeout: 300_000, polling: 200 })
+  const card = await page.locator('.morning-card').innerText()
+  const morning = await island()
+  check(morning.morning !== null && card.includes(MORNING_CARD.title) && card.includes(MORNING_CARD.fallen(morning.morning.fallen)),
+    `the morning opens on its card, the morning after and who fell: ${JSON.stringify(card.replace(/\s+/g, ' '))} (the night placed ${block.placed.length} of the island's animals)`)
+  await step(page, 0.5)
+  await shot(page, 'i-morning-card')
+  await page.getByRole('button', { name: MORNING_CARD.go }).click()
+  check(await page.evaluate(() => document.querySelector('.morning-card') === null), "the card's button opens the island on its morning")
+  await step(page, 0.5)
   await shot(page, 'i-morning')
+  const back = await continueTo(() => window.__island !== undefined)
+  check(back.includes(MOVE_WORDS.whereMorning(morning.month)) && (await page.evaluate(() => window.__dino === undefined && window.__island!.state().morning !== null)),
+    `a reload on the morning offers the morning and opens the island on it: ${JSON.stringify(back)}`)
 }
 
 await driveBuild(3600, async (page, url) => {
