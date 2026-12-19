@@ -29,12 +29,6 @@ export const MIX = {
   hissVoices: { voices: 2, nearer: 0.75, restSeconds: 0.6 },
   /** R80: your death ducks the rest of the world to `to` for `holdSeconds`, so it is the one thing heard, then lets it back. */
   deathDuck: { to: 0.18, downSeconds: 0.03, holdSeconds: 1.3, backSeconds: 1.8 },
-  /**
-   * Round three: the horn is the night's loudest sound, and the pack it wakes warns in the same
-   * instant (proof, the fifth night): while an animal warns, calls or tells (`ducks`), the horn drops
-   * to `to` and comes back over `backSeconds` after, so the warning is heard through it.
-   */
-  hornDuck: { to: 0.15, downSeconds: 0.02, holdSeconds: 1, backSeconds: 0.8 },
   /** The beds and the tune are scheduled this far ahead of the clock, and looked at this often (live). */
   aheadSeconds: 0.35,
   /** The same sound is not started again within this many seconds (footsteps arrive every tick). */
@@ -244,8 +238,10 @@ export const PACK_FOLLOW = {
    * Sound twelve (sound eleven's finding: "Behind and in front sound alike to an ear"): while you stand still (not
    * `stillMetres` in `stillSeconds`), a follower behind you shifts its feet on the ground `afterSeconds` after it
    * chuckles: footfalls at `steps` seconds, at `level`. One in front you see; one behind you hear standing there.
+   * Sound thirteen (the night's order: the feet are the chuckle's "where", and must not say more than its "watching"): 2 to
+   * 1, so on a laptop the feet are as loud as the chuckle, not 6 dB over it (tools/sound/behind.ts: -31.1 against -31.0).
    */
-  feet: { stillSeconds: 0.6, stillMetres: 0.2, afterSeconds: 0.7, steps: [0, 0.22], level: 2 },
+  feet: { stillSeconds: 0.6, stillMetres: 0.2, afterSeconds: 0.7, steps: [0, 0.22], level: 1 },
 } as const
 
 /**
@@ -301,10 +297,74 @@ export const STRUCK_MEANT: {
 /**
  * Sound twelve, the second fight's events heard (src/core/view/sounds.ts), on the drawn beats (actors 15:18Z, lane/actors
  * 94c55e99 TURNED_READ; copied until it reaches main): a wounded pack hunter flashes `woundCryAfter` and its cry lands on the
- * buckle; the mate's keen starts `cryAfter` after packCries, as it rears from the body. The hiss of a rise's warning
+ * buckle; the mate's keen starts `cryAfter` after packCries (actors 16:42Z: the call frame of Astra's mourn). The hiss of a rise's warning
  * answers the rise once its clicks have quickened (PACK_RISE.seconds).
  */
-export const PACK_HEARD = { woundCryAfter: 0.12, cryAfter: 0.7 } as const
+export const PACK_HEARD = { woundCryAfter: 0.12, cryAfter: 0.83 } as const
+
+/**
+ * Sound thirteen, a far wound (lane/pack 16:39Z: "nothing that tells a wound from a miss or that the pair ran" at 60 m;
+ * sound twelve: there the hurt cry was 15 dB under its 10 m level and pack.flee one short squeal). Not louder: different.
+ * `pack.wound` is the hunter's own hurt cry (PAIN, as animal.hurt) and then `yelps` (at seconds after it starts) high and
+ * narrow, rising from `fromHz` to `peakHz` and falling to `toHz` over `yelpSeconds`, where the night's floor and wind have
+ * little (2 to 3 kHz), so they stand out of the night far off without being louder near; heard by its own `law` (a cry of
+ * pain carries, as the big one's call does: BIG_CALL), not a cue's 1/r. `flight`: the pair turning to run (packRuns,
+ * Actor.turned.phase 'run'), each runner's feet heard to `metres` by the same law, the wounded one's on its limp (gait.ts),
+ * its mate's even, so a person far off hears two going, one lame.
+ */
+export const PACK_WOUND = {
+  law: { nearMetres: 10, power: 0.7 },
+  yelps: [0.3, 0.47, 0.62], yelpSeconds: 0.1, fromHz: 1750, peakHz: 2650, toHz: 1500, q: 7, yelp: 0.2,
+  flight: { metres: 80, fadeMetres: 16, volume: 0.8, law: { nearMetres: 10, power: 0.7 } },
+} as const
+
+/**
+ * Sound thirteen, the night's order (the brief: "one meaning at a time"; sound twelve's findings: a follower's chuckle
+ * landed on a rise and inside a mate's cry, and the hurt heart and breath sat under everything): who holds the air, and
+ * who gives way to it. A holder holds from `before` seconds ahead of its start to `seconds` after. Who gives way (`gives`):
+ * - `followers`, the chuckles of those keeping their distance and the feet after them (follow.ts): they say "watching",
+ *   which must never sit on "coming", "it is hurt" or "you killed its mate". Their clock waits until the hold is over, and
+ *   any already on their way are cut (`db` is all but silence).
+ * - `horn` and `siren`, the night's longest sounds (round three: the horn while an animal warns, calls or tells; round
+ *   four: the siren under the big one's call), step down by `db` and come back over `backSeconds` after.
+ * - `hurt`, your breath and heart while hurt (sound seven): for every other sound of the night within `withinMetres` (or at
+ *   your hand), your ears are for it now (`rest`: any night cue not named, but your own steps).
+ * Before sound thirteen these were three ducks with their own holds (MIX.hornDuck 1 s, the siren's 2.4 s, HURT.duck 1.4 s,
+ * the same levels as here) and the followers gave way to nothing.
+ */
+export const NIGHT_ORDER = {
+  gives: {
+    followers: { db: -60, downSeconds: 0.03, backSeconds: 0.05 },
+    horn: { db: -16.5, downSeconds: 0.02, backSeconds: 0.8 },
+    siren: { db: -12, downSeconds: 0.08, backSeconds: 1.2 },
+    hurt: { db: -14, downSeconds: 0.03, backSeconds: 1, withinMetres: 40 },
+  },
+  holds: {
+    // The mate's keen (0.97 s from PACK_HEARD.cryAfter), its display turning on you to 2.13 s, then its hiss.
+    'pack.cry': { before: 0.4, seconds: 3.2, gives: ['followers', 'horn', 'hurt'] },
+    // The followers' clicks quickening (PACK_RISE.seconds 0.9), then the warning that answers them.
+    'pack.rise': { before: 0.4, seconds: 1.9, gives: ['followers', 'horn', 'hurt'] },
+    // A wounded hunter's cry, on its buckle (and its yelps after it, PACK_WOUND); its pair turning to run.
+    'pack.wound': { before: 0.2, seconds: 1.2, gives: ['followers', 'horn', 'hurt'] },
+    'animal.hurt': { before: 0.2, seconds: 1.2, gives: ['followers', 'horn', 'hurt'] },
+    'pack.flee': { before: 0.2, seconds: 0.8, gives: ['followers', 'hurt'] },
+    // The warning, the call and the tell (a raptor crouched): "fire on the tell" (stranger W), and the run in your frame.
+    'animal.hiss': { before: 0.2, seconds: 1.4, gives: ['followers', 'horn', 'hurt'] },
+    'animal.call': { before: 0.2, seconds: 1.4, gives: ['followers', 'horn', 'hurt'] },
+    'animal.tell': { before: 0.2, seconds: 1.4, gives: ['followers', 'horn', 'hurt'] },
+    'animal.coming': { before: 0, seconds: 0.6, gives: ['followers', 'hurt'] },
+    'animal.near': { before: 0.2, seconds: 1.4, gives: ['followers', 'hurt'] },
+    'animal.charge': { before: 0, seconds: 1.4, gives: ['followers', 'hurt'] },
+    'animal.roar': { before: 0, seconds: 1.4, gives: ['followers', 'hurt'] },
+    'animal.turn': { before: 0, seconds: 1.4, gives: ['followers', 'hurt'] },
+    'big.call': { before: 0, seconds: 2.4, gives: ['followers', 'horn', 'siren', 'hurt'] },
+    'pack.chitter': { before: 0, seconds: 1.4, gives: ['horn', 'hurt'] },
+    'animal.step': { before: 0, seconds: 1.4, gives: ['hurt'] },
+  },
+  /** Every other cue of the night (your own steps, a step that goes nowhere and the followers' own chuckles apart). */
+  rest: { before: 0, seconds: 1, gives: ['hurt'] },
+  restNot: ['step.walk', 'step.sprint', 'step.crouch', 'step.bump', 'step.bump.water', 'pack.follow', 'player.hurt'],
+} as const
 
 /** Sound eight, R150: a large animal's windup heard as its snort and stamp (VOICES.near), at this volume by its attack: at 1 the snort was -14.8 LUFS at its loudest, 5.5 over the roar it replaced. */
 export const WINDUP = { charge: 0.55, swing: 0.4, stamp: 0.4 } as const
@@ -394,7 +454,7 @@ export const VOICES = {
    * within `nearMetres` and falling as distance to the `power`, gently, so it is heard across the park and
    * from the side home is; `level` set so that 60 m off it is no louder than your death (docs/proof/sound/jobs.md).
    */
-  siren: { level: 0.14, law: { nearMetres: 40, power: 0.5 }, cycles: 2, upSeconds: 2.2, holdSeconds: 1.4, downSeconds: 2.6, fromHz: 180, hz: 780, harmonics: [1, 2, 3], highPassHz: 520, lowPassHz: 3200, wobbleHz: 0.7, wobbleCents: 25, duck: { to: 0.25, downSeconds: 0.08, holdSeconds: 2.4, backSeconds: 1.2 } },
+  siren: { level: 0.14, law: { nearMetres: 40, power: 0.5 }, cycles: 2, upSeconds: 2.2, holdSeconds: 1.4, downSeconds: 2.6, fromHz: 180, hz: 780, harmonics: [1, 2, 3], highPassHz: 520, lowPassHz: 3200, wobbleHz: 0.7, wobbleCents: 25 },
   /**
    * 05 rules 10 and 1, round four: rounds taken from a rack, heard counted into the rifle: one brass
    * round pressed home a click and a ping (`hz`) each, `everySeconds` apart, as many as taken up to
@@ -530,9 +590,16 @@ export const VOICES = {
    * (`count` 0): the call tone again `silenceAfter` later and the channel left open (`open`), its hiss fluttering in
    * the radio's band with nothing in it, until it clicks off.
    */
+  /*
+   * Sound thirteen (stranger W: "radio.rollCall:4 / :0", first guess "a radio check of the 4 guards", never learned): a
+   * click and a tone was a device, not a man. Each man now answers in his own voice (`say`: one word through the radio's
+   * band, his own pitch `hz`, falling as a reply falls) between his key and its release (`gap`), so the count is men
+   * answering; the face that answers is lit with it (asked of look: VOICES.rollCall's beats).
+   */
   rollCall: {
-    beepHz: 1750, beepSeconds: 0.09, beep: 0.4, firstAnswer: 0.5, answerGap: 0.45, silenceAfter: 0.5,
-    key: { toneHz: [1320, 990, 1480, 880, 1170, 1560, 1050], toneSeconds: 0.07, tone: 0.3, hz: 1900, q: 1.2, seconds: 0.05, gap: 0.16, gain: 0.5, click: 0.5, clickHz: 3400 },
+    beepHz: 1750, beepSeconds: 0.09, beep: 0.4, firstAnswer: 0.5, answerGap: 0.6, silenceAfter: 0.5,
+    key: { toneHz: [1320, 990, 1480, 880, 1170, 1560, 1050], toneSeconds: 0.07, tone: 0.3, hz: 1900, q: 1.2, seconds: 0.05, gap: 0.36, gain: 0.5, click: 0.5, clickHz: 3400 },
+    say: { at: 0.11, seconds: 0.22, hz: [128, 112, 146, 104, 136, 120, 156], fall: 0.78, formants: [480, 1650, 2450], q: 5, gain: 2.2 },
     open: { at: 0.25, seconds: 1.5, lowHz: 450, highHz: 2400, flutterHz: 9, gain: 0.25 },
   },
   /** The headline's strike begins: a low swell of sour tones and a hit under it. */
@@ -572,10 +639,6 @@ export const HURT = {
     formants: [300, 620, 950], formantQ: 2.4, lowpassHz: 1000, lowpasses: 2, inLift: 1.12,
     hitch: { chance: 0.35, hz: 118, seconds: 0.11, formants: [400, 750], q: 5, gain: 0.9 },
   },
-  /** The breath steps aside whenever an animal near you warns, calls, tells, chitters or charges: your ears are for them now. */
-  duck: { to: 0.2, downSeconds: 0.03, holdSeconds: 1.4, backSeconds: 1 },
-  /** How near an animal's sound must be for the breath to step aside: a pack hunter's sight lit, and more. */
-  duckMetres: 40,
   /**
    * Toward a quiet mend (YOU_HURT.mendQuietSeconds) the breath eases over its last `seconds`: each cycle up to
    * `slower` times as long and `softer` times as loud, still there, so it ends where it was going.

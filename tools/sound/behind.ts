@@ -5,7 +5,8 @@
 // how far off it is, so a fade reads as a fade and a cut as a cut.
 //
 //   node tools/sound/behind.ts
-import { NIGHT_PROOF, LIMP_GAIT, PLACE } from '../../src/core/data/sound.ts'
+import { NIGHT_PROOF, LIMP_GAIT, PACK_FOLLOW, PLACE } from '../../src/core/data/sound.ts'
+import { meter } from './meter.ts'
 import { SAVE } from '../../src/core/data/breach.ts'
 import { SPECIES } from '../../src/core/data/species.ts'
 import type { SoundScene } from '../../src/game/sound/scene.ts'
@@ -20,6 +21,18 @@ const m = NIGHT_PROOF.followers[0]![2]
 await withRenderer(async (render) => {
   const ahead = readingOf((await render({ night: `pack.follow@${m}m:ahead`, sampleRate: RATE, seed: 1 })).floats, RATE)
   const behind = readingOf((await render({ night: `pack.follow@${m}m:behind`, sampleRate: RATE, seed: 1 })).floats, RATE)
+  // Sound thirteen (the brief: "the feet behind are louder than the chuckle they follow"): the behind row's chuckle and its
+  // feet apart, each its loudest moment through a laptop: from the chuckle's start to its feet, and from its feet on.
+  {
+    const { floats, rendered } = await render({ night: `pack.follow@${m}m:behind`, sampleRate: RATE, seed: 1 })
+    const part = (from: number, seconds: number) => meter(floats.map((ch) => ch.slice(Math.round(from * RATE), Math.round((from + seconds) * RATE))), RATE).small.maxMomentary
+    const pairs = rendered.played.filter((p) => p.key === 'pack.follow:feet').map((feet) => [rendered.played.filter((p) => p.key === 'pack.follow' && p.t < feet.t).at(-1)!, feet] as const)
+    for (const [chuckle, feet] of pairs) {
+      const c = part(chuckle.t, feet.t - chuckle.t)
+      const ft = part(feet.t, 0.6)
+      console.log(`behind, apart (${f(chuckle.t, 2)} s): the chuckle laptop ${f(c)}, its feet laptop ${f(ft)}: the feet ${f(ft - c)} dB against the chuckle`)
+    }
+  }
   for (const [name, r] of [['ahead', ahead], ['behind', behind]] as const) console.log(`one follower ${m} m ${name.padEnd(6)}: laptop ${f(r.laptop)}, loudest ${f(r.max)} LUFS, colour centre ${Math.round(r.centreHz)} Hz`)
   const C = NIGHT_PROOF.confuse
   const band = bandDistance(ahead, behind)

@@ -11,13 +11,14 @@ import type { GameEvent, GameState } from '../../src/contract/game.ts'
 import type { SoundCue } from '../../src/contract/view.ts'
 import type { ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
 import type { BreachProfile } from '../../src/core/data/bot.ts'
-import { PACK_HEARD, PACK_RISE } from '../../src/core/data/sound.ts'
+import { PACK_FOLLOW, PACK_HEARD, PACK_RISE } from '../../src/core/data/sound.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { withFight } from '../../src/core/breach/animals/pack.ts'
 import { forward, right } from '../../src/core/geom/vec2.ts'
 import { IDLE_UI, viewOf } from '../../src/core/view/screen.ts'
 import type { Listener } from '../../src/game/sound/engine.ts'
 import { sceneOf } from '../../src/game/sound/scene.ts'
+import { holdOf, type Holder } from '../../src/game/sound/order.ts'
 import type { Timeline } from '../../src/soundpage/timeline.ts'
 import { playNight } from '../night-measure.ts'
 import { doorNight } from '../night-lead.ts'
@@ -154,6 +155,15 @@ await withRenderer(async (render) => {
         const near = played.filter((p) => p.t >= x.t - FRAME && p.t <= x.t + 2 && !p.key.startsWith('step.') && !p.key.startsWith('animal.limp'))
         console.log(`  ${f2(x.t)} rules: actor ${id} comes in ('in'); heard within 2 s: ${near.map((p) => `${f2(p.t)} ${p.key}${p.metres !== undefined ? ` ${f1(p.metres)} m` : ''}`).join(', ') || 'nothing'}`)
       }
+    }
+    // Sound thirteen (NIGHT_ORDER): a follower's chuckle or feet sharing the air with a sound the followers give way to.
+    // One planned after that sound began is not heard (the followers' gain is down, follow.ts waits it out); one already
+    // sounding is cut as it begins.
+    for (const h of played) {
+      const hold = holdOf(h.key.split(':')[0] as Holder, h.t)
+      if (hold === null || !hold.gives.includes('followers')) continue
+      const shared = played.filter((c) => (c.key === 'pack.follow' || c.key === 'pack.follow:feet') && c.t > hold.from - PACK_FOLLOW.apartSeconds && c.t < hold.to)
+      if (shared.length) console.log(`  ${h.key} ${f2(h.t)} holds ${f2(hold.from)} to ${f2(hold.to)}: ${shared.map((c) => `${c.key} ${f2(c.t)} (${c.t >= h.t ? 'planned, not heard' : 'cut as it begins'})`).join(', ')}`)
     }
     const rises = played.filter((p) => p.key === 'pack.rise')
     for (const r of rises) console.log(`  pack.rise ${f2(r.t)} to ${f2(r.t + PACK_RISE.seconds)} s; hisses after it: ${played.filter((p) => p.key.startsWith('animal.hiss') && p.t >= r.t && p.t <= r.t + 2).map((p) => `${f2(p.t)} ${p.key}`).join(', ') || 'none'}`)
