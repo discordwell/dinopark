@@ -23,3 +23,4 @@ const beats = (key: string, name: string, frames: number[]) =>
   )
 beats('takePistol', '03   Under the counter', [0, 0.24, 0.42, 0.5, 0.69, 0.84, 1.08, 1.5])
 beats('takeMap', '03   From the wall', [0, 0.16, 0.34, 0.6, 0.76, 0.94, 1.18, 1.5])
+add('wrecks','04   Broken flight line',['30 m','20 m','8 m · rolled','8 m · nose down'],2,[30,20,8,-8])

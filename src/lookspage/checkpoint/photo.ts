@@ -120,7 +120,14 @@ function photograph(view: string, t: number) {
     face.material = picture(index, view === 'surfaces')
   }
   put('ground.park', 0, 0, '', 0, 0, -0.025)
-  if (view === 'desk' || view === 'takePistol' || view === 'takeMap') {
+  if(view==='wrecks'){
+    const x=Math.abs(t)===8?t>0?-7.5:7.5:0
+    camera.position.set(x,1.65,Math.abs(t))
+    camera.lookAt(x+(x>0?.82:x<0?-.61:0),1.41,0)
+    put('vehicle.helicopter-wreck',-7.5,0,'',0,1.09)
+    put('vehicle.helicopter-wreck',7.5,0,'',1,-1.19)
+    weapon('idle')
+  }else if (view === 'desk' || view === 'takePistol' || view === 'takeMap') {
     put('opening.tunnel', -4, -13.5)
     put('opening.door', -4, -1.5, 'open')
     put('station.checkpoint')
