@@ -976,7 +976,9 @@ function leadsOf(act: BreachAct): readonly LeadPlace[] {
   // so it never equalled the place. The place is a straight walk away when that walk ends within the lever's reach.
   const job = lead.kind === 'job' ? level.relays.find((r) => r.id === lead.job) : undefined
   const walked = job ? relayBoxGap(job, lead.toward) <= PLAYER.relayReachMetres : Math.hypot(lead.toward.x - lead.at.x, lead.toward.z - lead.at.z) < 1e-6
-  const clear = walked || Math.hypot(eye.x - lead.at.x, eye.z - lead.at.z) <= WAY.nearMetres
+  // Look round twenty-four (gameplay's ask of 10:50Z; S: "the mark was across a barrier", "a post behind a barrier under
+  // the mark"): near the place the V stands over it only with nothing solid between.
+  const clear = walked || (Math.hypot(eye.x - lead.at.x, eye.z - lead.at.z) <= WAY.nearMetres && clearLine(levelNav(level), eye, lead.at))
   if (lead.kind === 'job') {
     const here = relayInReach(level, b)?.id === lead.job
     return [{ kind: 'relay', why: 'route', at: lead.at, here, toward: lead.toward, clear, ...(lead.job === undefined ? {} : { relay: lead.job }) }]
