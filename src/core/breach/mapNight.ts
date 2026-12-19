@@ -11,7 +11,6 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { Bearings, Gun, MapNight, Way, WayLevel } from '../../contract/way.ts'
 import { BEARINGS, CHECKPOINT, MAP_LIE, PISTOL, RADIO } from '../data/mapNight.ts'
 import { AMMO, PLAYER } from '../data/breach.ts'
-import { OPENING_PLAN } from '../data/opening.ts'
 import { add, distance, forward, right, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
@@ -36,15 +35,15 @@ const yawTo = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(t
 export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
   const { park, level } = act
   const m = level.cellWorldMetres
-  // The checkpoint: its desk beside where you stand once the tunnel's door is shut, facing you there.
-  const outside = openingPoint(level, OPENING_PLAN.outside)
+  // The checkpoint: its booth beside the tunnel's door, its +Z the tunnel's way out (the accepted art's placement).
   const desk = openingPoint(level, CHECKPOINT.desk)
-  const checkpoint = { desk, facing: yawTo(desk, outside) }
-  // The airstrip: the helicopter's pad, today's shelter; the wrecks laid from its middle toward its open side, the radio outside its door.
+  const checkpoint = { desk, facing: level.opening.outward }
+  // The airstrip: the helicopter's pad, today's shelter; the wrecks on its apron, which faces the way you come (its stair's
+  // foot); the apron's +X, its left as it faces you, is right(along) reversed. The radio outside the shelter's door.
   const pad = cellCentreWorld(level.strongpoint, m)
   const foot = stairFootOf(level)
   const along = yawTo(pad, foot)
-  const wrecks = MAP_LIE.wrecks.map((w) => ({ at: add(add(pad, scale(forward(along), w.along)), scale(right(along), w.aside)), yaw: along + w.yaw }))
+  const wrecks = MAP_LIE.wrecks.map((w) => ({ at: add(add(pad, scale(forward(along), w.z)), scale(right(along), -w.x)), yaw: along + w.yaw }))
   const step = cellCentreWorld(level.strongpointStep, m)
   const radio = add(step, scale(forward(yawTo(step, pad)), -MAP_LIE.radioOutMetres))
   // The town: the guests' way in, outside the visitor center's door; its gate across the road, facing the park.

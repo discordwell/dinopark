@@ -122,4 +122,21 @@ describe.each(REFERENCE_PARK_NAMES)('the lie on %s', (name) => {
     expect(points?.length).toBe(start.level.stations.filter((s) => s.cell !== start.level.strongpoint && s.rounds > 0).length)
     expect(breachView(shown.act, []).hud.map?.way?.points).toBeNull()
   })
+
+  // Look's ask (asks/way.md, 22:00Z): under the map's night the airstrip's shelter must never take the player in as
+  // today's strongpoint, or with every job on it would board the helicopter and end the night there, not at the town.
+  it('the airstrip\'s shelter, every job on, does not take you in: no boarding, the night ends only at the town', () => {
+    const zone = start.level.geometry.safeZones.find((z) => z.kind === 'strongpoint')!
+    const inside = { x: (zone.bounds.min.x + zone.bounds.max.x) / 2, z: (zone.bounds.min.z + zone.bounds.max.z) / 2 }
+    let s = at({ ...start, breach: { ...start.breach, relaysOn: start.breach.relaysOn.map(() => true) } }, inside)
+    for (let i = 0; i < 20 * TICK_HZ; i++) {
+      const next = advanceBreach(s, IDLE_INPUT)
+      expect(next.state.act).toBe('breach')
+      if (next.state.act !== 'breach') break
+      s = next.state
+      expect(s.breach.player.inside).not.toBe(start.level.strongpoint)
+      expect(s.breach.phase).toBe('crossing')
+      expect(s.breach.boarding).toBeUndefined()
+    }
+  })
 })
