@@ -6,12 +6,12 @@
  */
 import type { SoundCue, SoundName, Vec3 } from '../contract/view.ts'
 import { HUNTER_SIGHT, TRUCE } from '../core/data/animals.ts'
-import { AMMO, JOB, SAVE, YOU_HURT } from '../core/data/breach.ts'
-import { WARNING } from '../core/data/look.ts'
+import { AMMO, JOB, YOU_HURT } from '../core/data/breach.ts'
+import { GUARD_SCENE, WARNING } from '../core/data/look.ts'
 import { CELL_WORLD_METRES } from '../core/data/scale.ts'
-import { BIG_CALL, NIGHT_PROOF, SAVE_SOUND, VOICES } from '../core/data/sound.ts'
+import { BIG_CALL, NIGHT_PROOF, SAVE_SOUND, VOICES, WINDUP } from '../core/data/sound.ts'
 import type { ActorId, MemberId } from '../contract/ids.ts'
-import { saveCues } from '../core/view/sounds.ts'
+import { saveCues, saveSceneOf } from '../core/view/sounds.ts'
 import type { HeardAnimal, SoundScene } from '../game/sound/scene.ts'
 import type { AnimalKind } from '../game/sound/voices.ts'
 import { EAR } from './scenes.ts'
@@ -79,6 +79,9 @@ const cueRows: readonly Row[] = [
   // The animals
   { id: 'animal.call:velociraptor', sound: 'animal.call', cue: ahead('animal.call', 1), kind: 'velociraptor', tells: 'It is coming for you', event: 'attention (hostile)', reach: SIGHT, deserves: 3 },
   { id: 'pack.chitter', sound: 'pack.chitter', cue: ahead('pack.chitter', 1.6), kind: 'velociraptor', tells: 'The whole pack has turned', event: 'packAlerted', reach: SIGHT, deserves: 3 },
+  // Sound eight (stranger N): nearer, faster and higher (CHITTER_CLOSE), so a pack closing is heard closing.
+  { id: 'pack.chitter@4m', sound: 'pack.chitter', cue: ahead('pack.chitter', 1.6, 4), kind: 'velociraptor', tells: 'It is on you', event: 'packAlerted, leap, the opening\'s raptor 4 m off', reach: SIGHT, deserves: 2 },
+  { id: 'pack.chitter@20m', sound: 'pack.chitter', cue: ahead('pack.chitter', 1.6, 20), kind: 'velociraptor', tells: 'They are out there, not near yet', event: 'packAlerted, leap, the opening\'s raptor 20 m off', reach: SIGHT, deserves: 3 },
   { id: 'pack.chitter:leap', sound: 'pack.chitter', cue: ahead('pack.chitter', 1.6), kind: 'velociraptor', tells: 'It is in the air', event: 'leap', reach: 'at you', deserves: 2 },
   ...(['triceratops', 'tyrannosaurus'] as const).flatMap((kind) => NIGHT_PROOF.bigSeconds.map((secs): Row => ({
     id: `big.call:${kind}:${secs}s`, sound: 'big.call', cue: ahead('big.call', 1, secs * BIG_CALL.metresPerSecond), kind, seconds: 5,
@@ -87,13 +90,14 @@ const cueRows: readonly Row[] = [
   { id: 'animal.near:velociraptor', sound: 'animal.near', cue: { sound: 'animal.near', at: v3(3, 3), volume: 1 }, kind: 'velociraptor', tells: 'It is right behind you, and about to strike', event: "R139's tell (its event with gameplay)", reach: 'a striker out of the frame, 1.5 s before its hit', deserves: 1 },
   { id: 'animal.near:tyrannosaurus', sound: 'animal.near', cue: { sound: 'animal.near', at: v3(-4, 3), volume: 1 }, kind: 'tyrannosaurus', tells: 'It is right behind you, and about to strike', event: "R139's tell (its event with gameplay)", reach: 'a striker out of the frame, 1.5 s before its hit', deserves: 1 },
   { id: 'animal.roar:tyrannosaurus', sound: 'animal.roar', cue: ahead('animal.roar', 1), kind: 'tyrannosaurus', tells: 'The big one hunts you', event: 'strikeStart', reach: 'the strike starts 4 to 6 cells off (HEADLINE.strikeStartCells)', deserves: 1 },
-  { id: 'animal.roar:triceratops@0.8', sound: 'animal.roar', cue: ahead('animal.roar', 0.8), kind: 'triceratops', tells: 'It is about to charge', event: 'windup (charge)', reach: `within ${TRUCE.blunderMetres} m of it (TRUCE.blunderMetres)`, deserves: 2 },
+  { id: 'animal.near:triceratops', sound: 'animal.near', cue: ahead('animal.near', WINDUP.charge), kind: 'triceratops', tells: 'Back off, or it charges', event: 'windup (charge); sound eight, R150: a snort and a stamp, not a roar', reach: `within ${TRUCE.blunderMetres} m of it (TRUCE.blunderMetres)`, deserves: 2 },
+  { id: 'animal.hurt:velociraptor', sound: 'animal.hurt', cue: ahead('animal.hurt', 1), kind: 'velociraptor', tells: 'I hit it and it lives', event: 'shot with hit and no actorDown (sound eight, R150)', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
+  { id: 'animal.hurt:triceratops', sound: 'animal.hurt', cue: ahead('animal.hurt', 1), kind: 'triceratops', tells: 'I hit it and it lives', event: 'shot with hit and no actorDown (sound eight, R150)', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
   { id: 'animal.charge:triceratops', sound: 'animal.charge', cue: ahead('animal.charge', 1), kind: 'triceratops', tells: 'It is running at you', event: 'charge', reach: `within ${TRUCE.blunderMetres} m of it`, deserves: 2 },
   { id: 'animal.die:velociraptor', sound: 'animal.die', cue: ahead('animal.die', 1), kind: 'velociraptor', tells: 'That one is dead now', event: 'actorDown', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
   { id: 'animal.step:triceratops', sound: 'animal.step', cue: ahead('animal.step', 1), kind: 'triceratops', tells: 'Something heavy walks there', event: 'the view, each footfall', reach: 'the view', deserves: 4 },
-  { id: 'step.sprint:scatter@0.3', sound: 'step.sprint', cue: ahead('step.sprint', 0.3), kind: 'compy', tells: 'Small things fled your noise', event: 'scatter', reach: 'each small one in a loud act\'s reach', deserves: 5 },
+  { id: 'animal.step:scatter', sound: 'animal.step', cue: ahead('animal.step', VOICES.scatter.volume), kind: 'compy', tells: 'Small things fled your noise', event: 'scatter', reach: 'each small one in a loud act\'s reach', deserves: 5 },
   // Jobs, stations, the strongpoint
-  { id: 'job.horn:0', sound: 'job.horn', cue: { ...ahead('job.horn', 1), count: 0 }, seconds: 3, tells: 'Nothing heard that', event: 'jobPulled (packs 0)', reach: HORN_REACH, deserves: 5 },
   { id: 'job.horn', sound: 'job.horn', cue: { ...ahead('job.horn', 1), count: 1 }, seconds: 3, tells: 'It called a pack. Get ready', event: 'noise (relay): one blast, one pack', reach: HORN_REACH, deserves: 2 },
   { id: 'job.done', sound: 'job.done', cue: { ...ahead('job.done', 1, LEVER_METRES), count: 1 }, tells: 'A job done; the door counted it', event: 'jobPulled', reach: 'at the lever; the bolt at the shelter', deserves: 3 },
   { id: 'night.siren', sound: 'night.siren', cue: ahead('night.siren', 1, NIGHT_PROOF.sirenMetres), seconds: 14, tells: 'The last one. Go home, and it is waiting', event: 'lastSocket', reach: 'everywhere: it wakes the packs on your way home (05 rule 11)', deserves: 2 },
@@ -111,11 +115,10 @@ const cueRows: readonly Row[] = [
   { id: 'rifle.dry', sound: 'rifle.dry', cue: mine('rifle.dry'), tells: 'Empty', event: 'dryFire', reach: 'at your hand', deserves: 3 },
   { id: 'rifle.reload', sound: 'rifle.reload', cue: mine('rifle.reload'), tells: 'Rounds into the rifle', event: 'refilled (armed), reloaded (armed)', reach: 'at your hand', deserves: 4 },
   { id: 'rack.take:6', sound: 'rack.take', cue: { ...mine('rack.take'), count: 6 }, tells: 'Six rounds into the rifle', event: 'refilled (05: with the rounds taken)', reach: 'at your hand', deserves: 4 },
-  { id: 'flare.throw', sound: 'flare.throw', cue: mine('flare.throw'), tells: 'You threw a flare', event: 'flareThrown', reach: `lands ${AMMO.flareThrowMetres} m ahead`, deserves: 4 },
-  { id: 'flare.burn@0.7', sound: 'flare.burn', cue: ahead('flare.burn', 0.7), seconds: 5, tells: 'Your flare burns over there', event: 'flareThrown', reach: `wakes a pack ${metresOf(TRUCE.noise.flare.cells)} m off (TRUCE.noise.flare)`, deserves: 4 },
   { id: 'step.walk', sound: 'step.walk', cue: mine('step.walk', 0.4), tells: 'You are walking', event: 'footstep (walk)', reach: 'no animal hears a walk', deserves: 5 },
   { id: 'step.sprint', sound: 'step.sprint', cue: mine('step.sprint', 0.4), tells: 'You are running, and heard', event: 'footstep (sprint)', reach: `wakes a pack ${metresOf(TRUCE.noise.sprint.cells)} m off (TRUCE.noise.sprint)`, deserves: 4 },
-  { id: 'step.bump', sound: 'step.bump', cue: mine('step.bump'), tells: 'Something is in the way', event: "blocked (asked of gameplay, sound seven)", reach: 'at your feet', deserves: 4 },
+  { id: 'step.bump', sound: 'step.bump', cue: mine('step.bump'), tells: 'Something is in the way', event: 'blocked (solid, walking)', reach: 'at your feet', deserves: 4 },
+  { id: 'step.bump.water', sound: 'step.bump.water', cue: mine('step.bump.water'), tells: 'Water: no way on here', event: 'blocked (water, walking)', reach: 'at your feet', deserves: 4 },
   { id: 'step.crouch', sound: 'step.crouch', cue: mine('step.crouch', 0.4), tells: 'You are creeping', event: 'footstep (crouch)', reach: `seen at half the distance (HUNTER_SIGHT.crouchShare ${HUNTER_SIGHT.crouchShare})`, deserves: 5 },
   { id: 'player.die', sound: 'player.die', cue: mine('player.die'), tells: 'You are dead', event: 'hit (you)', reach: 'you', deserves: 1 },
   { id: 'player.wake', sound: 'player.wake', cue: mine('player.wake'), tells: 'You are back', event: 'reloaded', reach: 'you', deserves: 3 },
@@ -130,8 +133,9 @@ const cueRows: readonly Row[] = [
   { id: 'member.boot', sound: 'member.boot', cue: { sound: 'member.boot', at: v3(-4, -1), volume: 1 }, tells: 'Someone running in', event: "guardSaves (his run)", reach: 'beside you', deserves: 3 },
   { id: 'animal.turn:velociraptor', sound: 'animal.turn', cue: { sound: 'animal.turn', at: v3(0, -2), volume: SAVE_SOUND.turn.volume }, kind: 'velociraptor', tells: 'It turned off you, onto him', event: 'guardSaves (it turns)', reach: 'at you', deserves: 2 },
   { id: 'animal.fall:triceratops', sound: 'animal.fall', cue: { sound: 'animal.fall', at: v3(1, -5), volume: 1 }, kind: 'triceratops', tells: 'It is down', event: 'guardSaves (a large animal, at both down)', reach: 'beside you', deserves: 2 },
-  { id: 'animal.rise:triceratops', sound: 'animal.rise', cue: { sound: 'animal.rise', at: v3(0, NIGHT_PROOF.stunBehindMetres[0]!), volume: 1 }, kind: 'triceratops', seconds: 6, tells: 'It is getting up', event: 'the scene: a stunned animal, its last SAVE.riseSeconds', reach: 'where it lies', deserves: 1 },
-  { id: 'radio.rollCall', sound: 'radio.rollCall', cue: mine('radio.rollCall'), tells: 'Your detail answering', event: 'rollCall', reach: 'your radio', deserves: 4 },
+  { id: 'animal.rise:triceratops', sound: 'animal.rise', cue: { sound: 'animal.rise', at: v3(0, NIGHT_PROOF.stunBehindMetres[0]!), volume: 1 }, kind: 'triceratops', seconds: 6, tells: 'It is getting up', event: 'the scene: a stunned animal, its last GUARD_SCENE.riseSeconds', reach: 'where it lies', deserves: 1 },
+  { id: 'radio.rollCall', sound: 'radio.rollCall', cue: { ...mine('radio.rollCall'), count: 3 }, tells: 'Three of yours answering', event: 'rollCall', reach: 'your radio', deserves: 4 },
+  { id: 'radio.rollCall:0', sound: 'radio.rollCall', cue: { ...mine('radio.rollCall'), count: 0 }, tells: 'One of yours not answering', event: 'rollCall (a man taken or not answering)', reach: 'your radio', deserves: 4 },
   { id: 'contain.failed', sound: 'contain.failed', cue: mine('contain.failed'), seconds: 5, tells: 'The contain has failed', event: 'containFailed', reach: 'you', deserves: 2 },
   { id: 'sting.ending', sound: 'sting.ending', cue: mine('sting.ending'), seconds: 5, tells: 'It is over', event: 'ended', reach: 'you', deserves: 3 },
 ]
@@ -152,7 +156,7 @@ function ladder(stirred: 'found' | 'roused'): Timeline {
  * Round six (05 rule 6): a job by ear, as the rules sound it. You hold E at the lever for JOB.pullSeconds (the
  * scene's hold rising) and either let go at `letGoAt` seconds or pull it home: job.done, then the horn's blasts
  * JOB.callGapSeconds apart, one a pack, each pack (two raptors, on its own side of you) answering as it is
- * called. No packs: the horn coughs. The night's bed is under it all.
+ * called. No packs: nothing after the clunk (sound eight). The night's bed is under it all.
  */
 export function job(packs: number, letGoAt: number | null = null): Timeline {
   const box = { x: 0, z: -LEVER_METRES }
@@ -178,7 +182,6 @@ export function job(packs: number, letGoAt: number | null = null): Timeline {
       ? []
       : [
           { t: pulled, cue: { sound: 'job.done', at, volume: 1, count: 1 } },
-          ...(packs === 0 ? [{ t: pulled, cue: { sound: 'job.horn' as const, at, volume: 1, count: 0, after: VOICES.jobHorn.afterSeconds } }] : []),
           ...sides.map((_, k) => ({ t: pulled + k * JOB.callGapSeconds, cue: { sound: 'job.horn' as const, at, volume: 1, count: 1, after: VOICES.jobHorn.afterSeconds } })),
         ]
   const seconds = letGoAt !== null ? letGoAt + 2 : pulled + Math.max(1, packs) * JOB.callGapSeconds + 1
@@ -190,42 +193,60 @@ const jobRows: readonly NightSound[] = [
   { id: 'job:letGo', sound: 'held', tells: 'Let go: the pull kept, stopped', event: 'the scene: a hold that stops short (holding null, no jobPulled)', reach: 'at the lever', deserves: 4, metres: LEVER_METRES, make: () => job(0, NIGHT_PROOF.startSeconds + JOB.pullSeconds / 2) },
   ...[0, 1, 2, 3].map((packs): NightSound => ({
     // One sound told by its count (tools/sound/count.ts), so the job rows are not compared with each other or the horn.
-    id: `job:${packs}`, sound: 'job.horn', tells: packs === 0 ? 'Pulled home, and nothing heard the horn' : `Pulled home; ${packs === 1 ? 'one pack' : `${packs} packs`} called, each answering`,
+    id: `job:${packs}`, sound: 'job.horn', tells: packs === 0 ? 'Pulled home, and nothing is coming' : `Pulled home; ${packs === 1 ? 'one pack' : `${packs} packs`} called, each answering`,
     event: 'the scene: a 3 s hold; jobPulled; noise (relay) a blast', reach: `the horn calls packs within ${JOB.earshotMetres} m (JOB.earshotMetres)`, deserves: packs === 0 ? 3 : 2, metres: LEVER_METRES, make: () => job(packs),
   })),
 ]
+
+/** The pack hunters' three sequences, one a row (GUARD_SCENE's). */
+const SAVE_CLIPS = ['saveSide', 'saveShoulder', 'saveAhead'] as const
 
 /**
  * Sound seven (05 rule 3): a man's scene as the view plays it (sounds.ts saveCues) for member `member`, a raptor or a
  * triceratops `animalMetres` ahead of you, his shot from the left. With `hurt`, your breath from 2 s before.
  */
-export function saveScene(member: number, kind: 'velociraptor' | 'triceratops'): Timeline {
+export function saveScene(clip: (typeof SAVE_CLIPS)[number], kind: 'velociraptor' | 'triceratops'): Timeline {
   const at = { x: 0, z: -NIGHT_PROOF.saveAheadMetres }
   const striker = { x: 0.4, z: -NIGHT_PROOF.saveAheadMetres + 1.2 }
   const hit = 2
+  // Sound eight: the scene is chosen as the view chooses it (guardSceneOf, actors' round twelve): from your right where a
+  // side is open, the side sequence for an even roster place and the one ahead for an odd; past your shoulder only when
+  // neither side is open.
+  const behind = clip === 'saveShoulder'
+  const open = NIGHT_PROOF.saveClearMetres
   const e = {
-    kind: 'guardSaves' as const, member: member as MemberId, by: 0 as ActorId, at, from: 'left' as const, shotFrom: { x: -NIGHT_PROOF.manMetres, z: 1 },
-    clear: { left: 9, right: 9, ahead: 9, behind: 9 }, downInSeconds: 2.2, sceneSeconds: 3.25, ...(kind === 'triceratops' ? { stunSeconds: 20 } : {}),
+    kind: 'guardSaves' as const, member: (clip === 'saveAhead' ? 1 : 0) as MemberId, by: 0 as ActorId, at, from: behind ? ('behind' as const) : ('right' as const),
+    shotFrom: behind ? { x: -1, z: NIGHT_PROOF.manMetres } : { x: NIGHT_PROOF.manMetres, z: 1 },
+    clear: behind ? { left: 0, right: 0, ahead: open, behind: open } : { left: open, right: open, ahead: open, behind: open },
+    downInSeconds: 2.2, sceneSeconds: 3.25, ...(kind === 'triceratops' ? { stunSeconds: 20 } : {}),
   }
+  const scene = saveSceneOf(e, `animal.${kind}`)
+  if (kind === 'velociraptor' && (scene.kind !== 'pack' || scene.clip !== clip)) throw new Error(`the view plays ${scene.kind === 'pack' ? scene.clip : scene.kind} for ${clip}`)
   const animal = beast(striker.x, striker.z, kind, { key: 'actor:0', voice: 0.5 })
   const night = (hurt?: number): SoundScene => ({ kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [animal], hunterMetres: 2, visitorCenter: null, solo: 'feeding', ...(hurt !== undefined ? { hurt } : {}) })
   return {
     seconds: hit + 5,
     slices: [{ t: 0, scene: night(10), listener: EAR }, { t: hit, scene: night(), listener: EAR }],
-    cues: saveCues(e, striker).map((cue) => ({ t: hit, cue })),
+    cues: saveCues(e, striker, { at: { x: 0, z: 0 }, yaw: 0 }, `animal.${kind}`).map((cue) => ({ t: hit, cue })),
   }
 }
 
 /** Sound seven: a stunned animal `metres` behind you, from the hit to on its feet, the rules' clock running down. */
 export function stunned(metres: number, kind: AnimalKind = 'triceratops'): Timeline {
-  const total = SAVE.stunSeconds + SAVE.riseSeconds
+  const total = GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds
   const slices: Timeline['slices'][number][] = []
   for (let t = 0; t <= total + 2; t += 0.25) {
     const left = total - t
     const animals = [beast(0, metres, kind, { key: 'actor:0', voice: 0.5, ...(left > 0 ? { stunned: left } : {}) })]
     slices.push({ t, scene: { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals, hunterMetres: metres, visitorCenter: null, solo: 'feeding' }, listener: EAR })
   }
-  return { seconds: total + 3, slices, cues: [{ t: 0, cue: { sound: 'animal.fall', at: v3(0, metres), volume: 1, after: SAVE_SOUND.windUp + SAVE_SOUND.large.down } }] }
+  return { seconds: total + 3, slices, cues: [{ t: 0, cue: { sound: 'animal.fall', at: v3(0, metres), volume: 1, after: GUARD_SCENE.windUp + GUARD_SCENE.beats.saveApex.down } }] }
+}
+
+/** Sound eight, R152: the way out over the shelter `metres` off to your left, from the door's opening, alone. */
+function wayOut(metres: number, seconds: number): Timeline {
+  const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [], hunterMetres: Infinity, visitorCenter: null, solo: 'feeding', wayOut: { x: -metres, z: 0 } }
+  return { seconds, slices: [{ t: 0, scene, listener: EAR }], cues: [] }
 }
 
 /** Sound seven: your breath while hurt, `seconds` in, alone (the night's bed is its own row). */
@@ -240,12 +261,15 @@ function hurtBreath(from: number, seconds: number): Timeline {
 const heldRows: readonly NightSound[] = [
   // Held under the night on purpose (HURT.breath: the blow says it first, at 1); every animal's cue is to be heard over it.
   { id: 'player.hurt:breath', sound: 'held', tells: 'You are hurt, still: the next one kills', event: 'the scene: hurt (BreachState.hurt)', reach: 'you, until you mend', deserves: 4, metres: 0, make: () => hurtBreath(5, NIGHT_PROOF.hurtSeconds) },
-  ...(([[0, 'velociraptor'], [1, 'velociraptor'], [2, 'velociraptor'], [0, 'triceratops']] as const).map(([member, kind]): NightSound => ({
-    id: `save:${kind === 'triceratops' ? 'large' : SAVE_SOUND.order[member]}:${kind}`, sound: 'held', tells: kind === 'triceratops' ? 'One of yours saved you; it is down, not dead' : 'One of yours saved you, and died with it',
-    event: 'guardSaves', reach: 'in front of you', deserves: 1, metres: NIGHT_PROOF.saveAheadMetres, make: () => saveScene(member, kind),
+  ...(([['saveSide', 'velociraptor'], ['saveShoulder', 'velociraptor'], ['saveAhead', 'velociraptor'], ['saveSide', 'triceratops']] as const).map(([clip, kind]): NightSound => ({
+    id: `save:${kind === 'triceratops' ? 'large' : clip}:${kind}`, sound: 'held', tells: kind === 'triceratops' ? 'One of yours saved you; it is down, not dead' : 'One of yours saved you, and died with it',
+    event: 'guardSaves', reach: 'in front of you', deserves: 1, metres: NIGHT_PROOF.saveAheadMetres, make: () => saveScene(clip, kind),
   }))),
   ...NIGHT_PROOF.stunBehindMetres.map((metres): NightSound => ({
     id: `stun:triceratops@${metres}m`, sound: 'held', tells: 'It is down, breathing; then getting up', event: 'the scene: a stunned animal (Actor.mode stunned, its timer)', reach: `${metres} m behind you`, deserves: 2, metres, make: () => stunned(metres),
+  })),
+  ...NIGHT_PROOF.wayOutMetres.map((metres): NightSound => ({
+    id: `way.out@${metres}m`, sound: 'held', tells: 'The way out is there, and it is coming', event: 'the scene: every door relay on (sound eight, R152)', reach: `the shelter, ${metres} m off`, deserves: 2, metres, make: () => wayOut(metres, NIGHT_PROOF.wayOutSeconds),
   })),
   { id: 'animal.hiss:found', sound: 'animal.hiss', tells: 'It has seen you. Freeze or back off', event: 'attention (warning), and the view repeating it', reach: SIGHT, deserves: 2, metres: AHEAD, make: () => ladder('found') },
   { id: 'animal.hiss:roused', sound: 'animal.hiss', tells: 'Something loud woke it, and it is up', event: 'attention (warning) after a loud act, and the view repeating it', reach: HORN_REACH, deserves: 2, metres: AHEAD, make: () => ladder('roused') },
@@ -272,13 +296,6 @@ const heldRows: readonly NightSound[] = [
     },
   },
 ]
-
-/** A pack a flare draws, warning as it goes: it calls, and does not warn you (round four). */
-function luredLadder(): Timeline {
-  const t = ladder('found')
-  const raptor = beast(0, -AHEAD, 'velociraptor', { key: 'actor:0', voice: 0.5, stirred: 'lured' })
-  return { ...t, slices: [{ t: 0, scene: { kind: 'quiet', space: 'night', animals: [raptor] }, listener: EAR }] }
-}
 
 /** The siren at the last socket from the shelter, and 2 s in the big one's call 10 s off: is the call heard through it? */
 function sirenAndCall(kind: AnimalKind, call: boolean, siren: boolean): Timeline {
@@ -308,7 +325,6 @@ const together: readonly NightSound[] = [
     id: `margin:${warns ? 'hiss' : 'bed'}-${NIGHT_PROOF.marginMetres}m`, sound: 'mask', tells: warns ? 'A pack that has seen you, over the night' : 'The night with that pack silent', event: 'attention (warning)', reach: SIGHT, deserves: 2, metres: NIGHT_PROOF.marginMetres,
     make: () => overTheFloor(NIGHT_PROOF.marginMetres, warns),
   })),
-  { id: 'animal.hiss:lured', sound: 'held', tells: 'A flare draws them: they call as they go to it', event: 'attention (warning) after a flare (r82)', reach: `a flare draws them ${metresOf(TRUCE.noise.flare.cells)} m off`, deserves: 4, metres: AHEAD, make: luredLadder },
   ...(['siren+call', 'siren-alone', 'call-alone'] as const).map((what): NightSound => ({
     id: `mask:${what}:triceratops`, sound: 'mask', tells: 'The big one calling through the siren', event: '05: lastSocket and the big one at the shelter', reach: 'the siren at the shelter, the call 10 s off', deserves: 1, metres: NIGHT_PROOF.sirenMetres,
     make: () => sirenAndCall('triceratops', what !== 'siren-alone', what !== 'call-alone'),

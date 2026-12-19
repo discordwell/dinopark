@@ -5,7 +5,7 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
-import { BUMP, CALLS, DAY_CUES, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
+import { BUMP, CALLS, CHITTER_CLOSE, DAY_CUES, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -342,9 +342,12 @@ export function tellOf(s: Strike, kind: AnimalKind | null): void {
 const chitter: Voice = (s, kind) => {
   const v = VOICES.chitter
   const size = sizeOf(kind ?? 'velociraptor')
-  const up = 1.6 - size
+  // Sound eight: nearer, faster and higher (CHITTER_CLOSE; the engine says how near).
+  const c = s.near ?? 1
+  const C = CHITTER_CLOSE
+  const up = (1.6 - size) * 2 ** ((C.cents[0] + (C.cents[1] - C.cents[0]) * c) / 1200)
   for (let a = 0; a < v.voices; a++) {
-    const rate = between(s.rng, v.clicksPerSecond) * (kind === 'compy' ? 1.4 : 1)
+    const rate = between(s.rng, v.clicksPerSecond) * (kind === 'compy' ? 1.4 : 1) * (C.rate[0] + (C.rate[1] - C.rate[0]) * c)
     const start = s.t + s.rng() * 0.12
     const n = Math.floor(rate * v.seconds * (0.7 + s.rng() * 0.3))
     const hz = v.clickHz * up * (0.85 + s.rng() * 0.3)
@@ -522,25 +525,10 @@ function hornBlast(s: Strike, seconds: number): void {
   }
 }
 
-/** A horn that calls nothing: the motor spins up, coughs and dies before it finds its note. */
-function hornNone(s: Strike): void {
-  const v = VOICES.jobHorn
-  const n = v.none
-  const out = into(s, 10 ** (n.noneDb / 20))
-  const o = osc(s, 'sawtooth', v.fromHz, s.t, n.seconds)
-  o.frequency.setValueAtTime(v.fromHz * 0.7, s.t)
-  o.frequency.exponentialRampToValueAtTime(n.peakHz, s.t + n.seconds * 0.6)
-  o.frequency.exponentialRampToValueAtTime(v.fromHz * 0.5, s.t + n.seconds)
-  const e = envelope(s.ctx)
-  swell(e.gain, s.t, 1, n.seconds * 0.4, n.seconds, n.seconds * 0.5)
-  o.connect(shaper(s.ctx, v.drive)).connect(filter(s.ctx, 'lowpass', v.formantHz)).connect(e).connect(out.out)
-  tick(later(out, n.seconds * 0.55), v.formantHz * 0.6, n.cough, 1.5, 1.5)
-}
+/** 05 rule 6: one blast of the job's horn, calling one pack (round six: the rules sound each). */
+const jobHorn: Voice = (s) => hornBlast(s, VOICES.jobHorn.blastSeconds)
 
-/** 05 rule 6: one blast of the job's horn, calling one pack (round six: the rules sound each); 0, a horn that calls nothing. */
-const jobHorn: Voice = (s) => (s.count === 0 ? hornNone(s) : hornBlast(s, VOICES.jobHorn.blastSeconds))
-
-/** 05 rule 6, round four: a job done: the lever ratcheting over and home, and far off the shelter door's bolt dropping into its socket. */
+/** 05 rule 6, round four: a job done: the lever ratcheting over and home, and the bolt's latch shutting and its iron ringing twice, rising (sound eight). */
 const jobDone: Voice = (s) => {
   const v = VOICES.jobDone
   v.ratchets.forEach((at, i) => tick(later(s, at), v.ratchetHz * (1 - i * 0.06), 0.015, 0.7, 6))
@@ -554,19 +542,20 @@ const jobDone: Voice = (s) => {
   const be = envelope(s.ctx)
   strike(be.gain, t, v.body, 0.001, 0.1)
   b.connect(filter(s.ctx, 'bandpass', v.bodyHz, 1.5)).connect(be).connect(s.out)
-  // The bolt far off: low iron partials, soft at the start, through the dark.
-  const far = filter(s.ctx, 'lowpass', 900)
-  far.connect(s.out)
-  const bt = s.t + v.boltAt
-  // Round six: each socket's bolt a step higher than the last.
+  // Sound eight: the latch snapping shut and the iron bar struck twice, rising; round six: each socket a step higher.
+  tick(later(s, v.latch.at), v.latch.hz, v.latch.seconds, v.latch.gain, v.latch.q)
   const step = 2 ** ((Math.max(0, (s.count ?? 1) - 1) * v.boltStepCents) / 1200)
-  for (const [i, hz] of v.boltHz.entries()) {
-    const o = osc(s, 'triangle', hz * step, bt, v.boltSeconds)
-    const e = envelope(s.ctx)
-    strike(e.gain, bt, v.bolt / (i + 1), 0.015, v.boltSeconds)
-    o.connect(e).connect(far)
-  }
-  tick(later(s, v.boltAt), 600, 0.05, v.bolt * v.boltWet, 2)
+  const ring = filter(s.ctx, 'lowpass', v.ring.lowPassHz)
+  ring.connect(s.out)
+  v.ring.at.forEach((at, n) => {
+    const bt = s.t + at
+    v.ring.partials.forEach((k, i) => {
+      const o = osc(s, 'sine', v.ring.hz[n]! * step * k, bt, v.ring.seconds / (1 + i))
+      const e = envelope(s.ctx)
+      strike(e.gain, bt, v.ring.gain * v.ring.partialGain[i]!, 0.002, v.ring.seconds / (1 + i))
+      o.connect(e).connect(ring)
+    })
+  })
 }
 
 /**
@@ -1154,7 +1143,32 @@ const bump: Voice = (s) => {
   const ke = envelope(s.ctx)
   strike(ke.gain, t, v.knock.gain, 0.003, v.knock.seconds)
   k.connect(ke).connect(s.out)
+  const b = noise(s, s.t + v.body.at, v.body.seconds)
+  const be = envelope(s.ctx)
+  strike(be.gain, s.t + v.body.at, v.body.gain, 0.003, v.body.seconds)
+  b.connect(filter(s.ctx, 'bandpass', v.body.hz, v.body.q)).connect(be).connect(s.out)
   v.kit.hz.forEach((hz, i) => tick(later(s, v.kit.at + i * 0.035), hz, 0.015, v.kit.gain, 4))
+}
+
+/** Sound eight: a step that goes nowhere at the water's edge: the boot slapping the shallows, drops falling back, your kit jolted. */
+const wade: Voice = (s) => {
+  const v = BUMP.water
+  const n = noise(s, s.t, v.slap.seconds)
+  const band = filter(s.ctx, 'bandpass', v.slap.hz, v.slap.q)
+  band.frequency.exponentialRampToValueAtTime(v.slap.toHz, s.t + v.slap.seconds)
+  const ne = envelope(s.ctx)
+  strike(ne.gain, s.t, v.slap.gain, 0.004, v.slap.seconds)
+  n.connect(band).connect(ne).connect(s.out)
+  for (let i = 0; i < v.drops.count; i++) {
+    const t = s.t + v.drops.at + s.rng() * v.drops.spread
+    const hz = v.drops.hz[0] + s.rng() * (v.drops.hz[1] - v.drops.hz[0])
+    const o = osc(s, 'sine', hz, t, v.drops.seconds)
+    o.frequency.exponentialRampToValueAtTime(hz * v.drops.rise, t + v.drops.seconds)
+    const e = envelope(s.ctx)
+    strike(e.gain, t, v.drops.gain * (0.5 + s.rng() * 0.5), 0.002, v.drops.seconds)
+    o.connect(e).connect(s.out)
+  }
+  BUMP.kit.hz.forEach((hz, i) => tick(later(s, BUMP.kit.at + i * 0.035), hz, 0.015, BUMP.kit.gain, 4))
 }
 
 /** Sound seven, 05 rule 3: the animal turning from you onto him: its feet wheeling under it, its angry call bent up as it goes. */
@@ -1215,25 +1229,6 @@ const reload: Voice = (s) => {
   slide.connect(filter(s.ctx, 'bandpass', v.slideHz, 2)).connect(se).connect(s.out)
 }
 
-const flareThrow: Voice = (s) => {
-  const v = VOICES.flareThrow
-  const w = noise(s, s.t, v.seconds)
-  const bp = filter(s.ctx, 'bandpass', v.fromHz, 1.5)
-  bp.frequency.exponentialRampToValueAtTime(v.toHz, s.t + v.seconds)
-  const e = envelope(s.ctx)
-  swell(e.gain, s.t, 1.2, v.seconds * 0.4, v.seconds, v.seconds * 0.5)
-  w.connect(bp).connect(e).connect(s.out)
-}
-
-const flareBurn: Voice = (s) => {
-  const v = VOICES.flareBurn
-  const h = noise(s, s.t, v.seconds)
-  const e = envelope(s.ctx)
-  swell(e.gain, s.t, 0.5, 0.1, v.seconds, 0.6)
-  h.connect(filter(s.ctx, 'highpass', v.hissHz)).connect(e).connect(s.out)
-  for (let i = 0; i < v.pops; i++) tick(later(s, s.rng() * v.seconds), v.popHz * (0.5 + s.rng()), 0.01, 0.5 + s.rng() * 0.5, 2)
-}
-
 const save: Voice = (s) => {
   const v = VOICES.save
   for (const at of v.bolts) tick(later(s, at), v.boltHz, 0.03, 1.2, 4)
@@ -1265,13 +1260,46 @@ function radioVoice(s: Strike, seconds: number): void {
 
 const radio: Voice = (s) => radioVoice(s, VOICES.radio.seconds * (0.7 + s.rng() * 0.6))
 
+/** Sound eight: one key of a man's radio: the click, a breath of squelch, and his radio's own short tone. */
+function keyed(s: Strike, toneHz: number): void {
+  const k = VOICES.rollCall.key
+  tick(s, k.clickHz, 0.008, k.click, 2)
+  const n = noise(s, s.t, k.seconds)
+  const ne = envelope(s.ctx)
+  swell(ne.gain, s.t, k.gain, 0.004, k.seconds, k.seconds * 0.4)
+  n.connect(filter(s.ctx, 'bandpass', k.hz, k.q)).connect(ne).connect(s.out)
+  const t = s.t + k.seconds * 0.6
+  const o = osc(s, 'square', toneHz, t, k.toneSeconds)
+  const oe = envelope(s.ctx)
+  swell(oe.gain, t, k.tone, 0.004, k.toneSeconds, 0.01)
+  o.connect(filter(s.ctx, 'lowpass', VOICES.radio.bandHighHz)).connect(oe).connect(s.out)
+}
+
+/**
+ * Sound eight: the roll call without words: the call tone, then each man with you (`count`) keying his radio twice, his
+ * own tone, one after another. `count` 0: no answer, the channel left open with nothing in it.
+ */
 const rollCall: Voice = (s) => {
   const v = VOICES.rollCall
   const beep = osc(s, 'sine', v.beepHz, s.t, v.beepSeconds)
   const e = envelope(s.ctx)
-  swell(e.gain, s.t, 0.4, 0.005, v.beepSeconds, 0.01)
+  swell(e.gain, s.t, v.beep, 0.005, v.beepSeconds, 0.01)
   beep.connect(e).connect(s.out)
-  radioVoice(later(s, v.beepSeconds + 0.05), v.seconds)
+  const answers = s.count ?? 1
+  if (answers === 0) {
+    const o = later(s, v.open.at)
+    tick(o, v.key.clickHz, 0.01, v.key.click, 2)
+    const n = noise(o, o.t, v.open.seconds)
+    const ne = envelope(s.ctx)
+    swell(ne.gain, o.t, v.open.gain, 0.01, v.open.seconds, 0.05)
+    const flutter = tremolo(o, v.open.flutterHz, 0.6, v.open.seconds)
+    n.connect(filter(s.ctx, 'highpass', v.open.lowHz)).connect(filter(s.ctx, 'lowpass', v.open.highHz)).connect(flutter).connect(ne).connect(s.out)
+    tick(later(o, v.open.seconds), v.key.clickHz, 0.01, v.key.click, 2)
+    return
+  }
+  for (let i = 0; i < answers; i++) {
+    for (let k = 0; k < 2; k++) keyed(later(s, v.firstAnswer + i * v.answerGap + k * v.key.gap), v.key.toneHz[i % v.key.toneHz.length]!)
+  }
 }
 
 const sting: Voice = (s) => {
@@ -1405,8 +1433,6 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'rifle.shot': (s) => shot(into(s, VOICES.shot.level), null),
   'rifle.dry': (s) => dry(into(s, VOICES.dry.level), null),
   'rifle.reload': (s) => reload(into(s, VOICES.reload.level), null),
-  'flare.throw': (s) => flareThrow(into(s, VOICES.flareThrow.level), null),
-  'flare.burn': (s) => flareBurn(into(s, VOICES.flareBurn.level), null),
   'job.horn': (s) => jobHorn(into(s, VOICES.jobHorn.level), null),
   'job.done': (s) => jobDone(into(s, VOICES.jobDone.level), null),
   'big.call': bigCall,
@@ -1452,6 +1478,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'member.boot': (s) => memberBoot(into(s, SAVE_SOUND.boot.level), null),
   'animal.turn': animalTurn,
   'step.bump': (s) => bump(into(s, BUMP.level), null),
+  'step.bump.water': (s) => wade(into(s, BUMP.water.level), null),
   'animal.fall': (s, kind) => animalFall(into(s, STUN_SOUND.fall.level), kind),
   'animal.rise': (s, kind) => animalRise(into(s, STUN_SOUND.rise.level), kind),
   // Round five: the builder's acts (dayVoices.ts); a pen is its fence going up, then its animal's voice from inside.

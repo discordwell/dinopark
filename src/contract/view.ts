@@ -75,7 +75,7 @@ export type SoundName =
   | 'park.star' | 'park.starLost' | 'park.gasp' | 'day.stun' | 'day.lethal'
   | 'verdict.met' | 'verdict.metLate' | 'verdict.late' | 'verdict.bridge' | 'verdict.missed' | 'verdict.last'
   | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'
-  | 'rifle.shot' | 'rifle.dry' | 'rifle.reload' | 'flare.throw' | 'flare.burn'
+  | 'rifle.shot' | 'rifle.dry' | 'rifle.reload'
   | 'job.horn' | 'job.done' | 'relay.breaker' | 'relay.already' | 'door.open' | 'door.barred' | 'station.save' | 'station.dead' | 'rack.empty' | 'rack.take'
   | 'night.siren' | 'big.call'
   | 'step.walk' | 'step.sprint' | 'step.crouch'
@@ -85,8 +85,13 @@ export type SoundName =
   // boots, the animal turning on him); a large animal stunned (its fall and its rise; its breathing is the scene's).
   | 'player.hurt' | 'player.mend.station' | 'player.mend.quiet' | 'member.rifle' | 'member.boot' | 'animal.turn' | 'animal.fall' | 'animal.rise'
   // Sound seven (stranger M, breach-m finding 7: "Running into the lake or a barrier runs in place with no bump or sound"):
-  // a step that goes nowhere.
-  | 'step.bump'
+  // a step that goes nowhere. Sound eight (gameplay's `blocked`, against water or solid): at the water's edge, a wade.
+  | 'step.bump' | 'step.bump.water'
+  // Sound eight (R148, the zoo, then the island; the builder's round nineteen): the zoo's new moments, in the first half's
+  // bright manner: a platform made a themed tower (count: its tier, 3 or 5), a plot bought, the threat meter up a step
+  // (it lies, so it is mild), the calendar's month, and each card of the move.
+  | 'build.tower' | 'park.plot' | 'park.threat' | 'park.month'
+  | 'move.good' | 'move.bad' | 'move.clock' | 'move.lobby' | 'move.lease' | 'move.island'
 
 export interface SoundCue {
   readonly sound: SoundName
@@ -94,8 +99,7 @@ export interface SoundCue {
   readonly at: Vec3 | null
   readonly volume: number
   /**
-   * Round four: how many, where a sound counts. Round six: a job's horn is one blast a cue (0: a horn that
-   * calls nothing), the rounds a rack gives (one each), the sockets a job has filled (job.done's bolt).
+   * Round four: how many, where a sound counts. Round six: a job's horn is one blast a cue, the rounds a rack gives (one each), the sockets a job has filled (job.done's bolt).
    * Absent: one.
    */
   readonly count?: number
