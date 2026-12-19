@@ -51,8 +51,6 @@ export const ISLAND_LOOK = {
    * close frame (round one) and 265 of 364 ms at rest (tools/island-cost.ts); zoomed out they cost about 5 ms and stay.
    */
   closeShadows: false,
-  /** After this many frames with nothing to draw, one zone's pieces in the other cut are made each frame ahead of a zoom. */
-  quietFrames: 10,
   /** A crate opening into its pen is drawn at this share of art's crate. */
   openingScale: 1,
   /** The sea behind the island's own coast (art's photographs' background). */

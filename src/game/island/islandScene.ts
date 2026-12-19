@@ -6,11 +6,11 @@
  * Zoomed out it frames the whole island in the pieces' map cuts; zoomed in, one zone in their close cuts.
  *
  * On a machine without a graphics card a picture of art's island costs 100 to 800 ms, so the canvas is drawn again only
- * when the picture changes, and a change rebuilds only what it touched: each zone is its own patch of pieces, rebuilt
- * when the zone changes (a zone taken changes nothing here: its edge is the page's). A new view (a zoom) is answered
+ * when the picture changes (a zone taken changes nothing here: its edge is the page's). A new view (a zoom) is answered
  * at once by the canvas's last picture scaled into place as the view glides (an orthographic view's zoom is a scale and
  * a shift of the picture), and drawn when the glide ends. Zoomed in, art's stencil shadows are left out: they were 530
- * of a 779 ms close frame on w2 (round one) and 265 of 364 at rest.
+ * of a 779 ms close frame on w2 (round one) and 265 of 364 at rest. The pieces stay in one batch for the whole view:
+ * per-zone batches made ahead were tried and drew a new view in 4 to 27 s on w2 against 0.9 to 1.8 s for one batch.
  */
 import { Color, Group, Vector3, type Object3D, type OrthographicCamera } from 'three'
 import { batchCopies, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
@@ -166,17 +166,6 @@ function zonePieces(z: ZoneLook, look: IslandLook, far: boolean): Placed[] {
   return out
 }
 
-/** A zone's pieces in one cut, batched, with their shadows when far. */
-interface Patch {
-  readonly id: string
-  readonly key: string
-  readonly assets: ReadonlyMap<string, AssetInstance>
-  readonly root: Group
-  readonly shadow: Object3D | null
-  dispose(): void
-}
-
-
 export function createIslandScene(stage: Stage): IslandScene {
   const { renderer } = stage
   const canvas = renderer.domElement
@@ -190,22 +179,21 @@ export function createIslandScene(stage: Stage): IslandScene {
   camera.far = 20000
   stage.useCamera(camera)
   const stock = lookStock('builder')
-  stock.setLights({ sun: [...ISLAND_LOOK.sun], time: 0 })
 
   // The camera's offset from the point it looks at: the iso rig's own angle, pulled back past the sea's rim.
   const probe = isoPictureCamera({ min: { x: 0, z: 0 }, max: { x: 2, z: 2 } }, 1)
   const back = new Vector3().subVectors(probe.position, new Vector3(1, 0, 1)).setLength(8000)
-  const stand = (cam: OrthographicCamera, v: IslandView): void => {
+  const stand = (v: IslandView): void => {
     const aspect = innerWidth / innerHeight
-    cam.left = -v.half * aspect
-    cam.right = v.half * aspect
-    cam.top = v.half
-    cam.bottom = -v.half
-    cam.position.set(v.centre.x + back.x, back.y, v.centre.z + back.z)
-    cam.up.set(0, 1, 0)
-    cam.lookAt(v.centre.x, 0, v.centre.z)
-    cam.updateProjectionMatrix()
-    cam.updateMatrixWorld()
+    camera.left = -v.half * aspect
+    camera.right = v.half * aspect
+    camera.top = v.half
+    camera.bottom = -v.half
+    camera.position.set(v.centre.x + back.x, back.y, v.centre.z + back.z)
+    camera.up.set(0, 1, 0)
+    camera.lookAt(v.centre.x, 0, v.centre.z)
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
   }
   const sameView = (a: IslandView, b: IslandView): boolean =>
     Math.abs(a.centre.x - b.centre.x) < 1e-3 && Math.abs(a.centre.z - b.centre.z) < 1e-3 && Math.abs(a.half - b.half) < 1e-4
@@ -216,114 +204,66 @@ export function createIslandScene(stage: Stage): IslandScene {
     half: isoPictureCamera(b, aspect, margin).top,
   })
 
-  // ---------------------------------------------------------------- the patches
-
-  const patches = new Map<string, Patch>()
-  const patchIdOf = (zone: number | 'sea', far: boolean): string => `${zone}|${far ? 'far' : 'close'}`
-  const makeAsset = (p: Placed): AssetInstance => {
-    const asset = islandPiece(p.name, p.variant)
-    if (p.name === 'animal') asset.setPose('idle', 0)
-    asset.root.position.set(p.x, p.y, p.z)
-    asset.root.rotation.y = p.turn
-    if (p.scale !== 1) asset.root.scale.multiplyScalar(p.scale)
-    asset.root.updateMatrixWorld(true)
-    return asset
-  }
-  let changed = false
-  const dropPatch = (p: Patch, keep?: ReadonlyMap<string, AssetInstance>): void => {
-    for (const [k, a] of p.assets) if (!keep?.has(k)) a.dispose()
-    root.remove(p.root)
-    p.dispose()
-    patches.delete(p.id)
-  }
-  /** Builds or rebuilds a patch to hold `placed`, reusing every piece it already had. */
-  const putPatch = (id: string, placed: readonly Placed[], far: boolean): void => {
-    const key = placed.map(sourceKey).join('|')
-    const old = patches.get(id)
-    if (old?.key === key) return
-    const assets = new Map<string, AssetInstance>()
-    for (const p of placed) {
+  // The pieces are made once each and kept while the island holds them (art: "Keep the sources"); one batch draws them.
+  const sources = new Map<string, AssetInstance>()
+  let batch: { root: Group; dispose(): void } | null = null
+  let shadow: { mesh: Object3D; dispose(): void } | null = null
+  let changed = true
+  const rebuild = (placed: readonly Placed[], far: boolean): void => {
+    const keep = new Set<string>()
+    const copies = placed.map((p) => {
       const k = sourceKey(p)
-      assets.set(k, old?.assets.get(k) ?? makeAsset(p))
-    }
-    if (old) dropPatch(old, assets)
-    const group = new Group()
-    const batch = batchCopies(placed.map((p) => ({ key: `${p.name}${JSON.stringify(p.variant)}`, asset: assets.get(sourceKey(p))! })))
-    group.add(batch.root)
-    const shadow = far || ISLAND_LOOK.closeShadows ? shadowPass([batch.root]) : null
-    if (shadow) group.add(shadow.mesh)
-    group.visible = false
-    root.add(group)
-    patches.set(id, {
-      id, key, assets, root: group, shadow: shadow?.mesh ?? null,
-      dispose() {
-        batch.dispose()
-        shadow?.dispose()
-      },
+      keep.add(k)
+      let asset = sources.get(k)
+      if (!asset) {
+        asset = islandPiece(p.name, p.variant)
+        if (p.name === 'animal') asset.setPose('idle', 0)
+        asset.root.position.set(p.x, p.y, p.z)
+        asset.root.rotation.y = p.turn
+        if (p.scale !== 1) asset.root.scale.multiplyScalar(p.scale)
+        asset.root.updateMatrixWorld(true)
+        sources.set(k, asset)
+      }
+      return { key: `${p.name}${JSON.stringify(p.variant)}`, asset }
     })
+    for (const [k, a] of sources) {
+      if (keep.has(k)) continue
+      a.dispose()
+      sources.delete(k)
+    }
+    if (batch) {
+      root.remove(batch.root)
+      batch.dispose()
+    }
+    if (shadow) {
+      root.remove(shadow.mesh)
+      shadow.dispose()
+    }
+    batch = batchCopies(copies)
+    shadow = far || ISLAND_LOOK.closeShadows ? shadowPass([batch.root]) : null
+    root.add(batch.root)
+    if (shadow) root.add(shadow.mesh)
+    changed = true
   }
 
-  /** The patches the picture at `v` is made of: the sea and every zone, zoomed out; zoomed in, the zones round the middle. */
-  const scratch = createIsoCamera()
-  scratch.far = 20000
-  const near = (v: IslandView, z: ZoneLook): boolean => {
-    stand(scratch, v)
-    const mid = isoGroundAt(scratch, innerWidth, innerHeight, innerWidth / 2, innerHeight / 2)
+  /** The zones the view draws: every one zoomed out; zoomed in, those round the one in the view's middle (art: "cull whole offscreen zones"). */
+  const seaPieces = (far: boolean): Placed[] => [{ name: 'sea', variant: { far }, x: ISLAND_BOUNDS.max.x / 2, y: -0.04, z: ISLAND_BOUNDS.max.z / 2, turn: 0, scale: 1 }]
+  let worldKey = ''
+  let lookDone: IslandLook | null = null
+  const syncWorld = (look: IslandLook, far: boolean): void => {
+    const mid = isoGroundAt(camera, innerWidth, innerHeight, innerWidth / 2, innerHeight / 2)
     const mx = mid ? Math.floor(mid.x / ZONE_W) : 0
     const my = mid ? Math.floor(mid.z / ZONE_D) : 0
-    return Math.abs(z.x - mx) <= ISLAND_LOOK.closeReach && Math.abs(z.y - my) <= ISLAND_LOOK.closeReach
-  }
-  const seaPieces = (far: boolean): Placed[] => [{ name: 'sea', variant: { far }, x: ISLAND_BOUNDS.max.x / 2, y: -0.04, z: ISLAND_BOUNDS.max.z / 2, turn: 0, scale: 1 }]
-  let shownSet = new Set<string>()
-  let syncedLook: IslandLook | null = null
-  let syncedView: IslandView | null = null
-  const syncPatches = (look: IslandLook, v: IslandView): void => {
-    if (look === syncedLook && syncedView !== null && sameView(syncedView, v)) return
-    syncedLook = look
-    syncedView = v
-    const far = v.half > ISLAND_LOOK.farHalf
-    const want = new Set<string>([patchIdOf('sea', far)])
-    if (!patches.has(patchIdOf('sea', far))) changed = true
-    putPatch(patchIdOf('sea', far), seaPieces(far), far)
-    for (const z of look.zones) {
-      if (!far && !near(v, z)) continue
-      const id = patchIdOf(z.zone, far)
-      want.add(id)
-      const was = patches.get(id)?.key
-      putPatch(id, zonePieces(z, look, far), far)
-      if (patches.get(id)!.key !== was) changed = true
-    }
-    // A patch kept for another view whose zone has changed since is dropped, to be made again when wanted.
-    for (const p of [...patches.values()]) {
-      if (want.has(p.id)) continue
-      const [zone, cut] = p.id.split('|')
-      if (zone === 'sea') continue
-      const placed = zonePieces(look.zones[Number(zone)]!, look, cut === 'far')
-      if (placed.map(sourceKey).join('|') !== p.key) dropPatch(p)
-    }
-    if (want.size !== shownSet.size || [...want].some((id) => !shownSet.has(id))) changed = true
-    shownSet = want
-    for (const p of patches.values()) p.root.visible = shownSet.has(p.id)
-  }
-  /** While nothing else is to do, one zone's patch in the other cut is made ahead of a zoom. */
-  const ahead = (look: IslandLook): boolean => {
-    const l = look.zones[look.landing]!
-    const order = [...look.zones].sort((a, b) => Math.hypot(a.x - l.x, a.y - l.y) - Math.hypot(b.x - l.x, b.y - l.y))
-    for (const far of [true, false]) {
-      const id = patchIdOf('sea', far)
-      if (!patches.has(id)) return void putPatch(id, seaPieces(far), far), true
-    }
-    for (const z of order) {
-      for (const far of [true, false]) {
-        const id = patchIdOf(z.zone, far)
-        if (!patches.has(id)) {
-          putPatch(id, zonePieces(z, look, far), far)
-          patches.get(id)!.root.visible = shownSet.has(id)
-          return true
-        }
-      }
-    }
-    return false
+    const r = ISLAND_LOOK.closeReach
+    const shownZones = look.zones.filter((z) => far || (Math.abs(z.x - mx) <= r && Math.abs(z.y - my) <= r))
+    const where = `${far}:${far ? '' : `${mx},${my}`}`
+    if (look === lookDone && where === worldKey.split('|')[0]) return
+    lookDone = look
+    const placed = [...seaPieces(far), ...shownZones.flatMap((z) => zonePieces(z, look, far))]
+    const key = `${where}|${placed.map(sourceKey).join('|')}`
+    if (key === worldKey) return
+    worldKey = key
+    rebuild(placed, far)
   }
 
   // ---------------------------------------------------------------- the crates by the plane, and crates opening
@@ -411,14 +351,13 @@ export function createIslandScene(stage: Stage): IslandScene {
 
   let clock = 0
   let still = 0
-  let quiet = 0
   const work: Record<string, number> = {}
   return {
     work,
     look(v, s) {
       view = v
       settled = s
-      stand(camera, v)
+      stand(v)
     },
     frame(look, seconds) {
       for (const k of Object.keys(work)) delete work[k]
@@ -433,7 +372,7 @@ export function createIslandScene(stage: Stage): IslandScene {
       const gliding = !sameView(view, settled)
       if (!gliding) {
         const far = view.half > ISLAND_LOOK.farHalf
-        syncPatches(look, view)
+        syncWorld(look, far)
         syncCrates(look, far)
         syncOpening(look, seconds)
         lap('pieces')
@@ -457,10 +396,6 @@ export function createIslandScene(stage: Stage): IslandScene {
         drew = true
         waitOut()
         lap('draw')
-        quiet = 0
-      } else if (!gliding && ++quiet > ISLAND_LOOK.quietFrames && ahead(look)) {
-        quiet = 0
-        lap('ahead')
       }
       follow()
       return drew
@@ -474,7 +409,7 @@ export function createIslandScene(stage: Stage): IslandScene {
     toScreen: (x, z, y = 0) => isoScreenAt(camera, innerWidth, innerHeight, x, z, y),
     groundAt: (px, py) => isoGroundAt(camera, innerWidth, innerHeight, px, py),
     cost(n, without) {
-      const hidden = without === 'shadow' ? [...patches.values()].flatMap((p) => (p.shadow ? [p.shadow] : [])) : []
+      const hidden = without === 'shadow' && shadow ? [shadow.mesh] : []
       for (const o of hidden) o.visible = false
       const t0 = performance.now()
       for (let i = 0; i < n; i++) {
@@ -487,8 +422,9 @@ export function createIslandScene(stage: Stage): IslandScene {
       return { ms, triangles: renderer.info.render.triangles, calls: renderer.info.render.calls }
     },
     dispose() {
-      for (const p of [...patches.values()]) dropPatch(p)
-      for (const a of [...crateAssets, ...opening.map((o) => o.asset)]) a.dispose()
+      for (const a of [...sources.values(), ...crateAssets, ...opening.map((o) => o.asset)]) a.dispose()
+      batch?.dispose()
+      shadow?.dispose()
       stage.scene.remove(root)
       stage.scene.background = background
       renderer.shadowMap.enabled = shadows
