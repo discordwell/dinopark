@@ -8,7 +8,9 @@
 // `--opening dawdle|glance`: the opening alone, played by the scripted opener slowed to a third of its walk (`dawdle`), or
 // slowed and turning round to face the raptor for a second and a half every four (`glance`): its catches and how many
 // had the raptor in view the second before. `run`: the scripted opener as it is (it sprints for the door). `glanceRun`:
-// glances as `glance` does until it is first caught, then runs as `run` does (a person caught once hurries).
+// glances as `glance` does until it is first caught, then runs as `run` does (a person caught once hurries). `hesitant`
+// (the coordinator, 09:16Z, stranger R at 11 to 13 fps): no sprint; each key held 2.5 s at a time with a second's
+// pause between; a look back at the raptor for 1.5 s every 10 to 20 s; the input changed only 12 times a second.
 import type { Vec2 } from '../src/core/geom/vec2.ts'
 import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
@@ -17,6 +19,7 @@ import type { BreachProfile } from '../src/core/data/bot.ts'
 import { doorNight } from './night-lead.ts'
 import type { GameState } from '../src/contract/game.ts'
 import { advanceGame } from '../src/core/game.ts'
+import { IDLE_INPUT, type FirstPersonInput } from '../src/contract/breach.ts'
 import { nextOpeningInput } from '../src/core/scripted/breachBot.ts'
 
 const args = process.argv.slice(2)
@@ -81,20 +84,50 @@ export function strikesOf(park: ReferenceParkName, seed: number, player: BreachP
   }
 }
 
-export type OpeningStyle = 'dawdle' | 'glance' | 'run' | 'glanceRun'
-const OPENING_STYLES: readonly string[] = ['dawdle', 'glance', 'run', 'glanceRun']
+export type OpeningStyle = 'dawdle' | 'glance' | 'run' | 'glanceRun' | 'hesitant'
+const OPENING_STYLES: readonly string[] = ['dawdle', 'glance', 'run', 'glanceRun', 'hesitant']
 
 export function openingCatchesOf(park: ReferenceParkName, seed: number, style: OpeningStyle) {
   let s: GameState = doorNight(park, seed)
   const past: { eye: Vec2; yaw: number; raptor: Vec2 | null }[] = []
   let n = 0
   let seen = 0
+  // hesitant: the input as last decided (12 a second), and when it next looks back (every 10 to 20 s, by the seed).
+  let held: FirstPersonInput = IDLE_INPUT
+  let lookAt = (10 + (seed % 3) * 5) * TICK_HZ
+  let lookUntil = -1
+  const tries: number[] = []
   for (let t = 0; t < 4 * 60 * TICK_HZ && s.act === 'breach' && s.breach.opening !== null; t++) {
     const b = s.breach
     const o = b.opening!
     past.push({ eye: b.player.at, yaw: b.player.yaw, raptor: o.raptor?.at ?? null })
     if (past.length > TICK_HZ) past.shift()
     let input = nextOpeningInput(s)
+    if (style === 'hesitant') {
+      const r = o.raptor
+      if (t >= lookAt && r !== null) {
+        lookUntil = t + 1.5 * TICK_HZ
+        lookAt = t + (10 + ((seed * 7 + t) % 11)) * TICK_HZ
+      }
+      if (Math.floor((t * 12) / TICK_HZ) !== Math.floor(((t - 1) * 12) / TICK_HZ)) {
+        const keyDown = t % Math.round(3.5 * TICK_HZ) < 2.5 * TICK_HZ
+        held = { ...input, sprint: false, moveZ: keyDown ? input.moveZ : 0, moveX: keyDown ? input.moveX : 0, use: keyDown && input.use }
+        if (t < lookUntil && r !== null) {
+          const want = Math.atan2(-(r.at.x - b.player.at.x), -(r.at.z - b.player.at.z))
+          held = { ...held, moveZ: 0, moveX: 0, use: false, yawDelta: Math.atan2(Math.sin(want - b.player.yaw), Math.cos(want - b.player.yaw)) }
+        }
+        input = held
+      } else input = { ...held, yawDelta: 0 }
+      const next = advanceGame(s, { act: 'breach', input })
+      if (!next.ok) throw new Error(JSON.stringify(next.refusal))
+      if (next.state.act === 'breach' && next.state.breach.opening !== null && next.state.breach.opening.deaths > o.deaths) {
+        n++
+        tries.push(Math.round(b.tick / TICK_HZ))
+        if (past.length >= TICK_HZ && past.every((p) => p.raptor !== null && inView(p.eye, p.yaw, p.raptor))) seen++
+      }
+      s = next.state
+      continue
+    }
     const hurried = style === 'run' || (style === 'glanceRun' && n > 0)
     if (!hurried) input = { ...input, moveZ: input.moveZ * 0.35, moveX: input.moveX * 0.35 }
     const r = o.raptor
@@ -110,7 +143,7 @@ export function openingCatchesOf(park: ReferenceParkName, seed: number, style: O
     }
     s = next.state
   }
-  return { park, seed, style, catches: { n, seen }, out: s.act === 'breach' && (s.breach.opening === null || s.breach.opening.beat === 'outside' || s.breach.opening.beat === 'map'), seconds: Math.round((s.act === 'breach' ? s.breach.tick : 0) / TICK_HZ) }
+  return { park, seed, style, catches: { n, seen }, ...(style === 'hesitant' ? { caughtAt: tries } : {}), out: s.act === 'breach' && (s.breach.opening === null || s.breach.opening.beat === 'outside' || s.breach.opening.beat === 'map'), seconds: Math.round((s.act === 'breach' ? s.breach.tick : 0) / TICK_HZ) }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

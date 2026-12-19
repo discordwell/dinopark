@@ -26,8 +26,8 @@ const DOME_CENTRE_V = MOUTH_V + OPENING_PLAN.domeRadiusMetres
 export const GRAB_AT = OPENING.clawSeconds + OPENING.clawSweepSeconds * OPENING.grabShare
 export const RAPTOR_AT = GRAB_AT + OPENING.raptorAfterGrabSeconds
 
-/** R71: when the raptor drops in on the try after `deaths` catches: a second later for each catch after the first. */
-export const raptorAt = (deaths: number): number => RAPTOR_AT + Math.max(0, deaths - 1) * OPENING.dropLaterPerCatchSeconds
+/** R71 (as amended 2026-12-19): when the raptor drops in on the try after `deaths` catches: later for each catch. */
+export const raptorAt = (deaths: number): number => RAPTOR_AT + deaths * OPENING.dropLaterPerCatchSeconds
 const EPSILON = 1e-9
 
 /** The world point of a plan point. */

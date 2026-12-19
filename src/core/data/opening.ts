@@ -53,8 +53,14 @@ export const OPENING = {
   grabShare: 0.5,
   /** R51 `tunnel`: the raptor drops through the hole this long after the grab. R64: at 1.3 s a player who hesitated 1.5 s was caught; at 2.3 s with a speed of 4.5 the raptor, dropping 4 m from where you stand, had a player who hesitated 3 s in the dome. */
   raptorAfterGrabSeconds: 3,
-  /** R71: from the second catch on, each catch drops the raptor this much later on the next try ("each further catch gives the raptor's drop another second"; the first restart is made easier by turning you to the tunnel). */
-  dropLaterPerCatchSeconds: 1,
+  /**
+   * R71: each catch drops the raptor this much later on the next try; the restart also turns you to the tunnel. The
+   * coordinator, 2026-12-19 09:16Z (stranger R never left the opening in 249 s): a hesitant player (a look back every 10 to
+   * 20 s, keys held 2 to 3 s at a time, 12 fps) is out by the third try, and each try after a catch is kinder in a way the
+   * player can feel: the raptor comes 5 s later each time, from the first catch (tools/night-strikes.ts --opening
+   * hesitant). Undo: 1 s, from the second catch on (R71 as at 00be0133).
+   */
+  dropLaterPerCatchSeconds: 5,
   /** R51: faster than a walk (3 m/s), slower than a sprint (6 m/s), over the tunnel's length. */
   raptorSpeed: 5,
   /** The raptor's jaws reach this far, world metres. */
