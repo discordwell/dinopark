@@ -1012,10 +1012,11 @@ describe('the night animals', () => {
           const atHit = stage(0, 0, true).raptor
           stage(0.3, turn)
           // Round thirteen (R154): the raptor stays where it struck until his shot, wherever you look (save.ts fromStruck);
-          // he is in the frame you now look along before it turns, on his side. Round nineteen: stepped back off you on its line,
-          // to GUARD_SCENE.struck.standMetres from your eye.
-          const back = atHit.clone().setY(0).multiplyScalar(GUARD_SCENE.struck.standMetres / Math.hypot(atHit.x, atHit.z))
-          expect(stage(0.45, turn).raptor.setY(0).distanceTo(back), `${clip} ${mirror} ${turn}`).toBeLessThan(1e-6)
+          // he is in the frame you now look along before it turns, on his side. Round nineteen: stepped back off you on its line
+          // until its head stands GUARD_SCENE.struck.standMetres from your eye.
+          const stepped = stage(0.45, turn).raptor
+          expect(Math.abs(stepped.x * atHit.z - stepped.z * atHit.x), `${clip} ${mirror} ${turn}`).toBeLessThan(1e-6)
+          expect(Math.hypot(stepped.x, stepped.z), `${clip} ${mirror} ${turn}`).toBeGreaterThan(Math.hypot(atHit.x, atHit.z) + 0.5)
           const arriving = stage(windUp + 0.2, turn).man.applyAxisAngle(new Vector3(0, 1, 0), -turn)
           expect(inFrame(arriving, 0), `${clip} ${mirror} ${turn}`).toBe(true)
           expect(Math.sign(arriving.x), `${clip} ${mirror} ${turn}`).toBe(mirror ? 1 : -1)

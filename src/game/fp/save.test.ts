@@ -79,9 +79,10 @@ describe('the animal of a man\'s scene begins where it struck', () => {
         const ahead = new Vector3().setFromMatrixColumn(head.matrixWorld, 2)
         const at = head.getWorldPosition(new Vector3())
         const him = guard.root.position
-        return { gap: Math.hypot(animal.root.position.x - eye.x, animal.root.position.z - eye.z), toHim: ahead.setY(0).normalize().dot(new Vector3(him.x - at.x, 0, him.z - at.z).normalize()), toYou: ahead.setY(0).normalize().dot(new Vector3(eye.x - at.x, 0, eye.z - at.z).normalize()) }
+        return { gap: Math.hypot(at.x - eye.x, at.z - eye.z), root: Math.hypot(animal.root.position.x - eye.x, animal.root.position.z - eye.z), toHim: ahead.setY(0).normalize().dot(new Vector3(him.x - at.x, 0, him.z - at.z).normalize()), toYou: ahead.setY(0).normalize().dot(new Vector3(eye.x - at.x, 0, eye.z - at.z).normalize()) }
       }
-      expect(drawn(0).gap).toBeCloseTo(1, 5)
+      expect(drawn(0).root).toBeCloseTo(1, 5)
+      // Its head, not only its feet, stands back off your eye.
       const settled = drawn(GUARD_SCENE.struck.backSeconds)
       expect(settled.gap).toBeGreaterThan(GUARD_SCENE.struck.standMetres - 0.05)
       // Its head is off you, toward him, before his shot.

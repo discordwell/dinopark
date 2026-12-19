@@ -92,7 +92,7 @@ const leapOf = (scene: Extract<GuardScene, { kind: 'pack' }>): number => GUARD_S
  * onto her track by `leap`, eased (it turns from you and goes for him).
  * Round nineteen, step 5 (round eighteen's kill frames: "the striker fills the frame, mouth open, a metre from the eye, for
  * several frames before it turns on him"; "it reads as the next hit before it reads as the rescue"): from the scene's first
- * frame it steps back off you to `standMetres` from your eye over `backSeconds`, and its head comes round to him (as far as
+ * frame it steps back off you until its head is `standMetres` from your eye, over `backSeconds`, and its head comes round to him (as far as
  * `headDegrees` off its body) over `turnSeconds`, its body following on her track; so its open mouth points at him, not you.
  */
 function fromStruck(animal: AssetInstance, struck: Struck, t: number, leap: number, eye: Vec3 | undefined, him: Vec3): void {
@@ -102,14 +102,22 @@ function fromStruck(animal: AssetInstance, struck: Struck, t: number, leap: numb
   if (left <= 0) return
   const r = animal.root
   const since = t + GUARD_SCENE.windUp
-  const gap = eye === undefined ? Infinity : Math.hypot(struck.x - eye.x, struck.z - eye.z)
-  const back = gap < S.standMetres ? (S.standMetres - gap) * ease(since / S.backSeconds) : 0
-  const at = gap > 1e-6 && back > 0 && eye !== undefined ? { x: struck.x + ((struck.x - eye.x) / gap) * back, z: struck.z + ((struck.z - eye.z) / gap) * back } : struck
   const turn = Math.atan2(Math.sin(struck.yaw - r.rotation.y), Math.cos(struck.yaw - r.rotation.y))
-  r.position.set(r.position.x + (at.x - r.position.x) * left, r.position.y + (struck.y - r.position.y) * left, r.position.z + (at.z - r.position.z) * left)
+  r.position.set(r.position.x + (struck.x - r.position.x) * left, r.position.y + (struck.y - r.position.y) * left, r.position.z + (struck.z - r.position.z) * left)
   r.rotation.y += turn * left
   const head = r.getObjectByName('skull') ?? r.getObjectByName('head')
   if (!head?.parent) return
+  // Back off your eye along its line until its head (a dilophosaurus' reaches two metres ahead of it) stands `standMetres` off.
+  r.updateMatrixWorld(true)
+  const gap = eye === undefined ? Infinity : Math.hypot(struck.x - eye.x, struck.z - eye.z)
+  if (eye !== undefined && gap > 1e-6) {
+    const mouth = new Vector3().setFromMatrixPosition(head.matrixWorld)
+    // Along its line from your eye, signed: a long neck can reach past the eye.
+    const along = ((mouth.x - eye.x) * (struck.x - eye.x) + (mouth.z - eye.z) * (struck.z - eye.z)) / gap
+    const back = Math.max(0, S.standMetres - along) * ease(since / S.backSeconds) * left
+    r.position.x += ((struck.x - eye.x) / gap) * back
+    r.position.z += ((struck.z - eye.z) / gap) * back
+  }
   // Turned about the world's upright, whatever its clip has done to its neck (her lunge pitches and rolls it).
   r.updateMatrixWorld(true)
   const world = head.matrixWorld
