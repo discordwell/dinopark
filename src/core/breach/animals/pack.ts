@@ -88,13 +88,15 @@ export function stepPackAnimals(level: BreachLevel, input: AnimalTickInput, figh
     if (!kills) actors[shot.id] = { ...(actors[shot.id] as Actor), rounds: shot.rounds, damaged: true }
     if (!avenged) why.set(shot.pack, kills ? 'killed' : 'wounded')
     // 07 rule 18's "every pair of its zone", read as the pairs awake to you near by: they saw what the rifle does.
-    if (WOUND.witnessesTurn) {
+    if (WOUND.witnessesTurn !== 'none') {
       for (const a of input.actors) {
         if (a.pack === null || why.has(a.pack) || a.pack === shot.pack || a.mode === 'dead' || !pairHunter(a) || a.busy !== undefined || a.turned?.avenges !== undefined) continue
         // R167: one that has given you up keeps to it.
         const keeping = a.turned !== undefined && (a.turned.phase === 'keep' || a.turned.phase === 'run' || a.turned.phase === 'quit' || a.turned.phase === 'gone')
         const awake = (input.attention[a.id]?.state ?? 'ignoring') !== 'ignoring' || a.mode === 'alert' || a.mode === 'stalk' || a.mode === 'crouch' || a.mode === 'leap' || a.turned !== undefined
-        if (!keeping && awake && distance(a.at, input.player.at) <= WOUND.witnessMetres) why.set(a.pack, 'saw')
+        // R169 (2): only a pair you could see turn turns (either of its animals).
+        const seen = WOUND.witnessesTurn === 'all' || seenTurning(level, input.player, a.at)
+        if (!keeping && awake && seen && distance(a.at, input.player.at) <= WOUND.witnessMetres) why.set(a.pack, 'saw')
       }
     }
   }
@@ -140,7 +142,31 @@ export function stepPackAnimals(level: BreachLevel, input: AnimalTickInput, figh
     actors[a.id] = turns && !kills && a.id === shot.id ? staggered(now, tick) : running(level, input, now, tick)
     attention[a.id] = WATCHING
   }
+  sendHomeOverMost(input, actors, attention)
   return { ...r, actors, attention }
+}
+
+/** Turned and with you: running, keeping, crying, rising or coming in; not given you up. */
+const walksWith = (a: Actor): boolean => a.mode !== 'dead' && a.turned !== undefined && !givenUp(a)
+
+/**
+ * R169 (2): no more than `WOUND.followersMost` pairs walk with you at once. Over it, the farthest of the pairs keeping their
+ * distance go home for good (`quitting` with no `until`), as many as it is over by and as many as are keeping: one rising
+ * or coming in is not called off, and one running goes once it keeps.
+ */
+function sendHomeOverMost(input: AnimalTickInput, actors: Actor[], attention: ActorAttention[]): void {
+  const walking = packsOf(actors.filter(walksWith))
+  const over = walking.size - WOUND.followersMost
+  if (over <= 0) return
+  const gap = (pair: readonly Actor[]): number => Math.min(...pair.map((a) => distance(a.at, input.player.at)))
+  const keeping = [...walking].filter(([, pair]) => pair.every((a) => a.turned?.phase === 'keep' && a.busy === undefined))
+  keeping.sort(([p, x], [q, y]) => gap(y) - gap(x) || (p as number) - (q as number))
+  for (const [, pair] of keeping.slice(0, over)) {
+    for (const a of pair) {
+      actors[a.id] = quitting(a, input.tick, false)
+      attention[a.id] = WATCHING
+    }
+  }
 }
 
 /** The actors of each pack, by pack, in id order. */
@@ -176,7 +202,8 @@ function keeping(a: Actor, tick: AnimalTickInput['tick'], refused = 0): Actor {
 const refusedSo = (refused: number | undefined): Pick<Turned, 'refused'> => (refused === undefined || refused === 0 ? {} : { refused })
 
 /** R167 (1): refused at the door twice running: it gives you up, standing where it is, facing you, until it is seen go. */
-function quitting(a: Actor, tick: AnimalTickInput['tick']): Actor {
+function quitting(a: Actor, tick: AnimalTickInput['tick'], returns = true): Actor {
+  if (!returns) return { ...plain(a), mode: 'wander', timer: 0, turned: { phase: 'quit', since: tick } }
   const until = ((tick as number) + Math.round(WOUND.givesUpSeconds * TICK_HZ)) as AnimalTickInput['tick']
   return { ...plain(a), mode: 'wander', timer: 0, turned: { phase: 'quit', since: tick, until } }
 }
@@ -194,7 +221,7 @@ function stepGivenUp(level: BreachLevel, input: AnimalTickInput, a: Actor): [Act
   const tick = input.tick
   const t = a.turned as Turned
   const p = input.player
-  if ((tick as number) >= ((t.until ?? tick) as number)) return [keeping(a, tick), WATCHING]
+  if (t.until !== undefined && (tick as number) >= (t.until as number)) return [keeping(a, tick), WATCHING]
   if (t.phase === 'quit') {
     const stood = ((tick as number) - (t.since as number)) / TICK_HZ
     if (stood < TRUCE.warnBeforeAttackSeconds - TICK_SECONDS / 2) return [{ ...a, facing: yawTo(a.at, p.at) }, WATCHING]
@@ -203,6 +230,11 @@ function stepGivenUp(level: BreachLevel, input: AnimalTickInput, a: Actor): [Act
   const pack = level.packs.find((k) => k.id === a.pack)
   const home = pack === undefined ? a.at : feedingSpot(level, pack, indexInPack(level, a))
   const w = distance(a.at, home) <= 0.25 ? null : walkPointOn(level, a.at, home, paceOf(a))
+  // R169 (2): one sent home by `WOUND.followersMost` (no `until`), home, is a pair of the night again.
+  if (w === null && t.until === undefined) {
+    const { turned: _t, ...again } = a
+    return [{ ...again, mode: 'feeding', timer: 0 }, IGNORING]
+  }
   return [w === null ? a : { ...a, ...w }, IGNORING]
 }
 

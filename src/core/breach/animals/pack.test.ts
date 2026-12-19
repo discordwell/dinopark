@@ -131,15 +131,42 @@ describe('a hit', () => {
   it('turns the pairs awake to you near by as well, which saw it; a sleeping pair is left to sleep', () => {
     const level = pairsLevel(true)
     const { actors, attention, p } = hunting(level)
-    // The second pair 20 m off, within the shot's earshot.
+    // The second pair 20 m off, within the shot's earshot and your frame (R169 (2)).
     actors.forEach((a, i) => {
-      if (a.pack === packId(1)) actors[i] = { ...a, at: { x: p.at.x + i, z: p.at.z - 20 } }
+      if (a.pack === packId(1)) actors[i] = { ...a, at: { x: p.at.x + 20, z: p.at.z + i - 8 } }
     })
     const awake = attention.map((att, i) => (actors[i]!.pack === packId(1) ? ({ state: 'warning', seconds: 0, by: 'sight', noticed: 2 } as ActorAttention) : att))
     const r = stepPackAnimals(level, inputOf(level, actors, awake, p, 1, actors[0]!.id), 'wound', NOT_EASY)
     expect(r.actors.filter((a) => a.pack === packId(1)).every((a) => a.turned?.phase === 'run')).toBe(true)
     const asleep = stepPackAnimals(level, inputOf(level, actors, attention, p, 1, actors[0]!.id), 'wound', NOT_EASY)
     expect(asleep.actors.filter((a) => a.pack === packId(1)).every((a) => a.turned === undefined)).toBe(true)
+  })
+})
+
+// R169 (2): "A pair that turned 48 m away in the dark was not seen turning, and the player cannot know why six pairs walk with them."
+describe('a witness turns only where it could be seen turning (R169 (2))', () => {
+  /** The second pair awake to you at `at` as the round meets the first; whether it turned. */
+  function witness(at: (p: PlayerState, k: number) => Vec2): boolean {
+    const level = pairsLevel(true)
+    const { actors, attention, p } = hunting(level)
+    actors.forEach((a, i) => {
+      if (a.pack === packId(1)) actors[i] = { ...a, at: at(p, i) }
+    })
+    const awake = attention.map((att, i) => (actors[i]!.pack === packId(1) ? ({ state: 'warning', seconds: 0, by: 'sight', noticed: 2 } as ActorAttention) : att))
+    const r = stepPackAnimals(level, inputOf(level, actors, awake, p, 1, actors[0]!.id), 'wound', NOT_EASY)
+    return r.actors.filter((a) => a.pack === packId(1)).every((a) => a.turned?.phase === 'run')
+  }
+
+  it('one in your frame within the night\'s sight turns', () => {
+    expect(WOUND.witnessesTurn).toBe('seen')
+    expect(witness((p, i) => ({ x: p.at.x + NIGHT_PRINT.far - 4, z: p.at.z + i - 8 }))).toBe(true)
+  })
+
+  it('one beside or behind you, or farther than the night shows, does not, though it is awake within WOUND.witnessMetres', () => {
+    expect(witness((p, i) => ({ x: p.at.x + i - 8, z: p.at.z - 20 }))).toBe(false)
+    expect(witness((p, i) => ({ x: p.at.x - 20, z: p.at.z + i - 8 }))).toBe(false)
+    expect(NIGHT_PRINT.far + 4).toBeLessThan(WOUND.witnessMetres)
+    expect(witness((p, i) => ({ x: p.at.x + NIGHT_PRINT.far + 4, z: p.at.z + i - 8 }))).toBe(false)
   })
 })
 
@@ -545,5 +572,62 @@ describe('easy prey', () => {
     expect(preyOf({ ...b, rounds: 0 })).toEqual({ empty: true, hurt: false })
     expect(preyOf({ ...b, tick: tickOf(110), hits: [hit], hurt: { at: tickOf(100), by: 0 as ActorId } }).hurt).toBe(true)
     expect(preyOf({ ...b, tick: tickOf(100 + 5 * TICK_HZ), hits: [hit], hurt: { at: tickOf(100), by: 0 as ActorId } }).hurt).toBe(false)
+  })
+})
+
+describe('no more than WOUND.followersMost pairs walk with you (R169 (2))', () => {
+  const n0 = WOUND.followersMost + 1
+  /** WOUND.followersMost + 1 pairs following a still player, pair k keeping 16 + 2k m east of it; from pair `risingFrom` on, rising. */
+  function crowd(risingFrom = Infinity) {
+    const n = n0
+    const base = corridorLevel()
+    const pack = (id: number) => ({ id: packId(id), cell: cell(20 + id, 14 + id), species: 'velociraptor' as const, behaviour: 'feeding' as const, strength: 2 as const, count: 2, cause: { kind: 'feeding' as const, site: 'lab' as const, view: null } })
+    const level: BreachLevel = { ...base, packs: Array.from({ length: n }, (_, k) => pack(k)) }
+    const p = player(corridorPoint(12, 14))
+    const actors = spawnActors(level).map((a): Actor => {
+      if (a.pack === null) return a
+      const k = a.pack as number
+      const phase = k >= risingFrom ? 'rise' : 'keep'
+      return { ...a, at: { x: p.at.x + 16 + 2 * k, z: p.at.z + (indexOf(level, a) - 0.5) * WOUND.fanMetres }, mode: 'wander', turned: { phase, since: tickOf(phase === 'rise' ? 20 * TICK_HZ - 1 : 0) } }
+    })
+    const attention = actors.map(() => IGNORING)
+    return { level, p, actors, attention, n }
+  }
+  const indexOf = (level: BreachLevel, a: Actor): number => spawnActors(level).filter((x) => x.pack === a.pack).findIndex((x) => x.id === a.id)
+
+  it('one over, the farthest keeping goes home as a pair that gives you up goes, and is a pair of the night again there', () => {
+    const { level, p, actors, attention, n } = crowd()
+    const far = packId(n - 1)
+    const phases: string[] = []
+    let homeAt = -1
+    play(level, { actors, attention }, 60, () => p, () => NOT_EASY, (r, t) => {
+      const pair = r.actors.filter((a) => a.pack === far)
+      phases.push(pair[0]!.turned?.phase ?? 'night')
+      if (homeAt < 0 && pair.every((a) => a.turned === undefined)) homeAt = t
+      // The rest keep with you.
+      for (const a of r.actors) if (a.pack !== null && a.pack !== far) expect(a.turned?.phase).toBe('keep')
+    }, 1)
+    expect(phases[0]).toBe('quit')
+    // It stands facing you as long as a rise shows its warning, then turns and goes, its eyes out.
+    expect(phases.indexOf('gone') / TICK_HZ).toBeCloseTo(TRUCE.warnBeforeAttackSeconds, 1)
+    expect(homeAt).toBeGreaterThan(0)
+    expect(phases.slice(phases.indexOf('gone'), homeAt - 1).every((ph) => ph === 'gone')).toBe(true)
+  })
+
+  it('it does not come back: there is never more than WOUND.followersMost with you', () => {
+    const { level, p, actors, attention } = crowd()
+    play(level, { actors, attention }, WOUND.givesUpSeconds + 30, () => p, () => NOT_EASY, (r) => {
+      const walking = new Set(r.actors.filter((a) => a.pack !== null && a.mode !== 'dead' && a.turned !== undefined && a.turned.phase !== 'quit' && a.turned.phase !== 'gone').map((a) => a.pack))
+      expect(walking.size).toBeLessThanOrEqual(WOUND.followersMost)
+    }, 1)
+  })
+
+  it('a pair that has risen is not called off; the farthest keeping goes instead', () => {
+    const { level, p, actors, attention, n } = crowd(n0 - 1)
+    // Facing away and the rifle empty: the riser comes on, and those keeping, not seen lately, do not rise with it.
+    const away = { ...p, yaw: p.yaw + Math.PI }
+    const r = stepPackAnimals(level, inputOf(level, actors, attention, away, 20 * TICK_HZ), 'wound', EMPTY)
+    expect(r.actors.filter((a) => a.pack === packId(n - 1)).every((a) => a.turned?.phase === 'rise')).toBe(true)
+    expect(r.actors.filter((a) => a.turned?.phase === 'quit').map((a) => a.pack)).toEqual([packId(n - 2), packId(n - 2)])
   })
 })
