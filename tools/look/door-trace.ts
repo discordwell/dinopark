@@ -72,6 +72,8 @@ for (const e of trace.traceEvents) if (e.ph === 'X' && e.dur !== undefined) byTh
 const own = new Map<string, number>()
 const count = new Map<string, number>()
 const threadTotal = new Map<string, number>()
+// Each thread's own processor time in its top-level events (the trace's tdur), which a busy machine stretches far less than the wall's.
+const threadCpu = new Map<string, number>()
 for (const [key, evs] of byThread) {
   evs.sort((a, b) => a.ts - b.ts || (b.dur ?? 0) - (a.dur ?? 0))
   const stack: { end: number; name: string; self: number }[] = []
@@ -87,7 +89,10 @@ for (const [key, evs] of byThread) {
     close(e.ts)
     const parent = stack[stack.length - 1]
     if (parent) parent.self -= e.dur!
-    else threadTotal.set(threads.get(key) ?? key, (threadTotal.get(threads.get(key) ?? key) ?? 0) + e.dur!)
+    else {
+      threadTotal.set(threads.get(key) ?? key, (threadTotal.get(threads.get(key) ?? key) ?? 0) + e.dur!)
+      threadCpu.set(threads.get(key) ?? key, (threadCpu.get(threads.get(key) ?? key) ?? 0) + (e.tdur ?? 0))
+    }
     stack.push({ end: e.ts + e.dur!, name: e.name, self: e.dur! })
   }
   close(Infinity)
@@ -95,7 +100,7 @@ for (const [key, evs] of byThread) {
 console.log(`${park}: ${frames} frames in ${seconds} s (${(frames / seconds).toFixed(1)} fps)`)
 const cpu = new Map<string, number>()
 for (const e of trace.traceEvents) if (e.ph === 'X' && e.tdur !== undefined) cpu.set(threads.get(`${e.pid}:${e.tid}`) ?? '?', (cpu.get(threads.get(`${e.pid}:${e.tid}`) ?? '?') ?? 0) + e.tdur)
-for (const [t, us] of [...threadTotal].sort((a, b) => b[1] - a[1]).slice(0, 8)) console.log(`thread\t${t}\t${(us / 1000 / frames).toFixed(1)} ms a frame (cpu, nested sum ${((cpu.get(t) ?? 0) / 1000 / frames).toFixed(1)})`)
+for (const [t, us] of [...threadTotal].sort((a, b) => b[1] - a[1]).slice(0, 8)) console.log(`thread\t${t}\t${(us / 1000 / frames).toFixed(1)} ms a frame (cpu ${((threadCpu.get(t) ?? 0) / 1000 / frames).toFixed(1)}, nested sum ${((cpu.get(t) ?? 0) / 1000 / frames).toFixed(1)})`)
 for (const [k, us] of [...own].sort((a, b) => b[1] - a[1]).slice(0, top)) console.log(`own\t${k}\t${(us / 1000 / frames).toFixed(2)} ms a frame\t${((count.get(k) ?? 0) / frames).toFixed(1)} a frame`)
 if (sampled) {
   const self = new Map<string, number>()
