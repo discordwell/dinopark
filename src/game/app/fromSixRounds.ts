@@ -6,14 +6,14 @@
  * past the cut is the six rounds' night's, and is left to them.
  */
 import { islandAtTheLease } from '../../core/island/fromRounds.ts'
-import type { Island } from '../../core/island/state.ts'
+import type { Island, ZooAtTheMove } from '../../core/island/state.ts'
 import { atTheMove, flowReplay, MOVE_AT_ROUND, type FbRun } from '../../core/view/fbFlow.ts'
 
 export type FromSixRounds =
   /** In rounds 1 to 3: the same run, played on where it stands. */
   | { readonly at: 'zoo'; readonly run: FbRun }
-  /** In rounds 4 to 6: the run to round 4's opening (at the move), and the island at the lease with that zoo. */
-  | { readonly at: 'lease'; readonly run: FbRun; readonly island: Island }
+  /** In rounds 4 to 6: the run to round 4's opening (at the move), the zoo it lands at the lease, and the island it lands. */
+  | { readonly at: 'lease'; readonly run: FbRun; readonly zoo: ZooAtTheMove; readonly island: Island }
 
 /** The shortest start of `run` that stands at the move (round 4's letter, after round 3's verdict is read): the round only rises. */
 function toTheMove(run: FbRun): FbRun {
@@ -37,6 +37,6 @@ function toTheMove(run: FbRun): FbRun {
 /** What the island day makes of a run the six rounds saved; null for one at or past the cut. */
 export function fromSixRounds(run: FbRun): FromSixRounds | null {
   const opened = islandAtTheLease(run)
-  if (opened.ok) return { at: 'lease', run: toTheMove(run), island: opened.island }
+  if (opened.ok) return { at: 'lease', run: toTheMove(run), zoo: opened.zoo, island: opened.island }
   return opened.why === 'zoo' ? { at: 'zoo', run } : null
 }

@@ -10,7 +10,7 @@
  * twenty-two; IslandStart.island).
  */
 import { decodeIsland, encodeIsland } from '../../core/island/save.ts'
-import type { Island } from '../../core/island/state.ts'
+import type { Island, ZooAtTheMove } from '../../core/island/state.ts'
 import { atTheMove, flowReplay, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
 import { whereBuilt } from '../../core/view/fbWords.ts'
 import type { Stage } from '../../gfx/stage.ts'
@@ -135,19 +135,19 @@ async function playIslandNight(stage: Stage, island: Island, over: NightOver): P
 
 /**
  * A run the six rounds saved (fbSaving's own key), when the island day holds none of its own (round twenty-four, step
- * 3; fromSixRounds.ts): written under the island day's keys, the island at the lease saved beside it, and offered as
- * the island day's own run. The six rounds' save is taken off only once the island has replaced them (`take`, the plain
- * address); the test page reads it and leaves it to the six rounds.
+ * 3; fromSixRounds.ts): written under the island day's key and offered as the island day's own run; one from rounds 4
+ * to 6 with the zoo it lands at the lease, which opens on the island's landing (its line said, as after the move). The
+ * six rounds' save is taken off only once the island has replaced them (`take`, the plain address); the test page
+ * reads it and leaves it to the six rounds.
  */
-function fromTheSixRounds(saving: FbSaving, keep: ((island: Island) => void) | null, take: boolean): FbFound | null {
+function fromTheSixRounds(saving: FbSaving, take: boolean): { readonly found: FbFound; readonly lease: ZooAtTheMove | null } | null {
   const six = openFbSaving(() => {})
   if (!six.found?.ok) return null
   const moved = fromSixRounds(six.found.run)
   if (!moved) return null
   saving.save(moved.run)
-  if (moved.at === 'lease') keep?.(moved.island)
   if (take) six.clear()
-  return { ok: true, run: moved.run, savedAt: six.found.savedAt }
+  return { found: { ok: true, run: moved.run, savedAt: six.found.savedAt }, lease: moved.at === 'lease' ? moved.zoo : null }
 }
 
 /** Where a run on the island stands, for the Continue card: the island by its month, the night, or the morning after. */
@@ -214,6 +214,12 @@ export async function playIslandDay(stage: Stage, start: IslandDayStart): Promis
       onCut: (island) => void toNight(island),
     })
   }
+  /** A six rounds' run at the lease (fromTheSixRounds): the island's landing with its zoo, saved as it lands. */
+  const toLease = async (seed: number, zoo: ZooAtTheMove): Promise<void> => {
+    const { openIsland } = await import('../island/islandScreen.ts')
+    window.__island = openIsland(stage, { seed, zoo, onSave: keep ?? undefined, onCut: (cut) => void toNight(cut) }, start.headless)
+    keep?.(window.__island.state())
+  }
   /** The island on the page: one the save holds, or the island the night has just left, on its morning. */
   const toSavedIsland = (seed: number, island: Island): Promise<void> =>
     island.cut && !island.morning ? toNight(island) : openIslandOn(stage, { seed, island, headless: start.headless, keep, onCut: (cut) => void toNight(cut) })
@@ -221,13 +227,14 @@ export async function playIslandDay(stage: Stage, start: IslandDayStart): Promis
   const toNight = (island: Island): Promise<void> =>
     playIslandNight(stage, island, { headless: start.headless, saving: nightSaving, keep, toMorning: (morning) => void toSavedIsland(island.seed, morning) })
 
-  const found = saving?.found ?? (saving ? fromTheSixRounds(saving, keep, start.takesTheSixRounds) : null)
+  const six = saving && !saving.found ? fromTheSixRounds(saving, start.takesTheSixRounds) : null
+  const found = saving?.found ?? six?.found ?? null
   let run: FbRun | undefined
   if (found && !found.ok) await firstScreen({ ok: false, reason: 'otherRules' }, Date.now(), () => {})
   else if (found?.ok) {
     const at = flowReplay(found.run)
     const island = atTheMove(at) ? savedIsland() : null
-    const where = !atTheMove(at) ? whereBuilt(at) : island ? whereOnIsland(island) : MOVE_WORDS.whereMove(at.park.pens.length)
+    const where = !atTheMove(at) ? whereBuilt(at) : island ? whereOnIsland(island) : six?.lease ? MOVE_WORDS.whereIsland(0) : MOVE_WORDS.whereMove(at.park.pens.length)
     if (await firstBuilderScreen(where, found.savedAt, Date.now(), () => saving?.clear())) run = found.run
   }
   // A new run's zoo is not the one the saved island came from.
@@ -241,7 +248,9 @@ export async function playIslandDay(stage: Stage, start: IslandDayStart): Promis
   }
   if (run && atTheMove(flowReplay(run))) {
     const island = savedIsland()
-    return island ? toSavedIsland(run.seed, island) : toMove(flowReplay(run))
+    if (island) return toSavedIsland(run.seed, island)
+    if (six?.lease) return toLease(run.seed, six.lease)
+    return toMove(flowReplay(run))
   }
   const started = startFbGame(stage, run?.seed ?? start.seed, {
     run,

@@ -44,6 +44,7 @@ import { ISLAND_KEY, ISLAND_NIGHT_KEY } from '../src/game/app/saving.ts'
 import { islandCutNight } from '../src/game/app/islandNightOf.ts'
 import { islandAtTheLease } from '../src/core/island/fromRounds.ts'
 import { MORNING_CARD } from '../src/game/move/moveWords.ts'
+import { ISLAND_LINES } from '../src/game/island/islandWords.ts'
 import { PLAYER_RULES } from '../src/core/data/islandPlayers.ts'
 import { planMonth } from '../src/core/island/players.ts'
 import { islandClick } from '../src/core/island/view.ts'
@@ -586,10 +587,11 @@ async function sixRoundsSave(page: Page): Promise<void> {
   await page.waitForFunction(() => window.__island !== undefined, undefined, { timeout: 300_000, polling: 200 })
   const at = await page.evaluate(() => { const i = window.__island!.state(); return { month: i.month, crates: i.crates.map((c) => c.name), cashM: i.cashM } })
   const kept = await page.evaluate(() => window.localStorage.getItem('dinopark.builder'))
-  const same = at.month === 0 && JSON.stringify(at.crates) === JSON.stringify(lease.island.crates.map((c) => c.name)) && Math.abs(at.cashM - lease.island.cashM) < 1e-6
-  check(offered.includes(MOVE_WORDS.whereIsland(0)) && same && kept === text,
-    `a six rounds' save in round 5 opens on the island at the lease with its zoo (${at.crates.length} crates, $${at.cashM.toFixed(1)}M; offered ${JSON.stringify(offered)}), and the test page leaves that save`)
   await step(page, 0.5)
+  const said = await page.evaluate(() => window.__island!.line())
+  const same = at.month === 0 && JSON.stringify(at.crates) === JSON.stringify(lease.island.crates.map((c) => c.name)) && Math.abs(at.cashM - lease.island.cashM) < 1e-6
+  check(offered.includes(MOVE_WORDS.whereIsland(0)) && same && kept === text && said === ISLAND_LINES.landing,
+    `a six rounds' save in round 5 opens on the island at the lease with its zoo (${at.crates.length} crates, $${at.cashM.toFixed(1)}M; offered ${JSON.stringify(offered)}; the landing says ${JSON.stringify(said?.slice(0, 40))}), and the test page leaves that save`)
   await shot(page, 'i-from-six-rounds')
 }
 
