@@ -81,9 +81,16 @@ export const MOVE_WORDS = {
  * how the night ended, who fell and what was lost. The island's screen then shows each loss on its zone.
  */
 /**
- * The card between the island's last day and its night (hand play, round twenty-four: the investors' bell cut the
- * island straight into the control room, with no word that the day was over or why). Its button is the click the
- * night's first look needs.
+ * (2026-12-19, R185) The island's day is cut, not closed: at the cut the screen passes to the night with no card and no
+ * line, as the zoo's breach does; what ended the day is said on the morning's card (MORNING_CARD.ended). Undo: `card:
+ * true`, which puts NIGHT_CARD back over the island's last frame.
+ */
+export const ISLAND_CUT = { card: false } as const
+
+/**
+ * The card between the island's last day and its night, shown only with `ISLAND_CUT.card` (hand play, round
+ * twenty-four: the investors' bell cut the island straight into the control room, with no word that the day was over
+ * or why). Its button is the click the night's first look needs.
  */
 export const NIGHT_CARD = {
   title: 'The last day is over',
@@ -95,6 +102,8 @@ export const NIGHT_CARD = {
 
 export const MORNING_CARD = {
   title: 'The morning after the night',
+  /** What ended the island's day (R185: said the morning after, not at the cut). */
+  ended: (by: 'part' | 'bell'): string => (by === 'part' ? 'The day ended when the Ice Age’s last part was staked.' : 'The day ended on the investors’ date.'),
   plane: 'The night is over. The airstrip is open, and guests land again today.',
   town: (opensMonth: number): string => `You ran for the town. The airstrip is shut until month ${personMonth(opensMonth)}.`,
   fallen: (names: readonly string[]): string => (names.length === 0 ? 'None of your staff fell in the night.' : `Fell in the night: ${names.join(', ')}.`),

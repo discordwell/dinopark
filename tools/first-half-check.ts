@@ -43,7 +43,7 @@ import type { Island } from '../src/core/island/state.ts'
 import { ISLAND_KEY, ISLAND_NIGHT_KEY } from '../src/game/app/saving.ts'
 import { islandCutNight } from '../src/game/app/islandNightOf.ts'
 import { islandAtTheLease } from '../src/core/island/fromRounds.ts'
-import { MORNING_CARD, NIGHT_CARD } from '../src/game/move/moveWords.ts'
+import { ISLAND_CUT, MORNING_CARD, NIGHT_CARD } from '../src/game/move/moveWords.ts'
 import { ISLAND_LINES } from '../src/game/island/islandWords.ts'
 import { PLAYER_RULES } from '../src/core/data/islandPlayers.ts'
 import { planMonth } from '../src/core/island/players.ts'
@@ -521,14 +521,19 @@ async function afterTheBell(page: Page): Promise<void> {
     const inMonth = await page.evaluate(() => window.__island!.inMonth())
     await step(page, ISLAND_LOOK.monthSeconds - inMonth + 0.05)
   }
-  // Hand play, round twenty-four: the bell cut the island straight into the control room with no word. The cut first
-  // says the day is over, over the island's last frame; its button opens the night.
-  const nightCard = page.locator('.night-card button[data-act="night"]')
-  await nightCard.waitFor({ timeout: 120_000 })
-  const cardSaid = (await page.locator('.night-card').innerText()).replace(/\s+/g, ' ')
-  check([NIGHT_CARD.title, NIGHT_CARD.falls].every((w) => cardSaid.includes(w)) && (cardSaid.includes(NIGHT_CARD.part) || cardSaid.includes(NIGHT_CARD.bell)), `the cut says the island's day is over before the night: ${JSON.stringify(cardSaid)}`)
-  await shot(page, 'i-night-card')
-  await nightCard.click()
+  // R185: the island's day is cut, not closed. The screen passes to the night with no card and no line, as the zoo's
+  // breach does (ISLAND_CUT.card, its undo, puts round twenty-four's card back: then its button opens the night).
+  if (ISLAND_CUT.card) {
+    const nightCard = page.locator('.night-card button[data-act="night"]')
+    await nightCard.waitFor({ timeout: 120_000 })
+    const cardSaid = (await page.locator('.night-card').innerText()).replace(/\s+/g, ' ')
+    check([NIGHT_CARD.title, NIGHT_CARD.falls].every((w) => cardSaid.includes(w)) && (cardSaid.includes(NIGHT_CARD.part) || cardSaid.includes(NIGHT_CARD.bell)), `the cut says the island's day is over before the night: ${JSON.stringify(cardSaid)}`)
+    await shot(page, 'i-night-card')
+    await nightCard.click()
+  } else {
+    const between = await page.evaluate(() => ({ card: document.querySelector('.night-card') !== null, said: window.__island?.line() ?? null }))
+    check(!between.card && between.said === null, `the island's cut passes to the night with no card and no line (R185): ${JSON.stringify(between)}`)
+  }
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 300_000, polling: 200 })
   const text = await page.evaluate((k) => window.localStorage.getItem(k), ISLAND_KEY)
   const saved = text === null ? null : decodeIsland(text)
@@ -568,8 +573,8 @@ async function afterTheBell(page: Page): Promise<void> {
   await page.waitForFunction(() => document.querySelector('.morning-card') !== null && window.__island !== undefined, undefined, { timeout: 300_000, polling: 200 })
   const card = await page.locator('.morning-card').innerText()
   const morning = await island()
-  check(morning.morning !== null && card.includes(MORNING_CARD.title) && card.includes(MORNING_CARD.fallen(morning.morning.fallen)),
-    `the morning opens on its card, the morning after and who fell: ${JSON.stringify(card.replace(/\s+/g, ' '))} (the night placed ${block.placed.length} of the island's animals)`)
+  check(morning.morning !== null && morning.cut !== null && card.includes(MORNING_CARD.title) && card.includes(MORNING_CARD.ended(morning.cut.by)) && card.includes(MORNING_CARD.fallen(morning.morning.fallen)),
+    `the morning opens on its card, the morning after, what ended the day (R185) and who fell: ${JSON.stringify(card.replace(/\s+/g, ' '))} (the night placed ${block.placed.length} of the island's animals)`)
   await step(page, 0.5)
   await shot(page, 'i-morning-card')
   await page.getByRole('button', { name: MORNING_CARD.go }).click()

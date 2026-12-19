@@ -4,7 +4,8 @@ import { decodeIsland, encodeIsland } from '../../core/island/save.ts'
 import { referenceIsland } from '../../core/testing/islands.ts'
 import { islandCutNight, islandLostLines, islandMorningOf } from './islandNightOf.ts'
 import { morningLines, nightLines } from './morningCard.ts'
-import { MORNING_CARD, NIGHT_CARD, NIGHT_PLACE } from '../move/moveWords.ts'
+import { ISLAND_CUT, MORNING_CARD, NIGHT_CARD, NIGHT_PLACE } from '../move/moveWords.ts'
+import { ISLAND_LINES } from '../island/islandWords.ts'
 import { endNight } from './testDoor.ts'
 
 // Round twenty-three, step 3: the island day goes on past the bell, to the night over the island and the morning after
@@ -59,15 +60,28 @@ describe("the island day's night and morning", () => {
     const { night, act } = islandCutNight(island)
     const after = islandMorningOf(island, night, act.level, endNight(act, night.park).card).island
     const lines = morningLines(after)
-    expect(lines[0]).toBe(after.morning!.ending === 'town' ? MORNING_CARD.town(after.morning!.stripOpens) : MORNING_CARD.plane)
-    expect(lines[1]).toBe(MORNING_CARD.fallen(after.morning!.fallen))
+    expect(lines[0]).toBe(MORNING_CARD.ended(island.cut!.by))
+    expect(lines[1]).toBe(after.morning!.ending === 'town' ? MORNING_CARD.town(after.morning!.stripOpens) : MORNING_CARD.plane)
+    expect(lines[2]).toBe(MORNING_CARD.fallen(after.morning!.fallen))
     const fell = { ...after, morning: { ...after.morning!, fallen: ['Okafor', 'Reyes'], lost: [{ zone: 0, from: 'pack' as const, species: 'velociraptor' as const, heads: 2 }, { zone: 1, from: 'pack' as const, species: 'velociraptor' as const, heads: 1 }] } }
-    expect(morningLines(fell).slice(1)).toEqual(['Fell in the night: Okafor, Reyes.', 'Animals lost: Velociraptor 3.'])
-    expect(morningLines({ ...fell, morning: { ...fell.morning, fallen: [], lost: [], ending: 'town', stripOpens: fell.month + 2 } })).toEqual([MORNING_CARD.town(fell.month + 2), MORNING_CARD.fallen([]), MORNING_CARD.lost([])])
+    expect(morningLines(fell).slice(2)).toEqual(['Fell in the night: Okafor, Reyes.', 'Animals lost: Velociraptor 3.'])
+    expect(morningLines({ ...fell, morning: { ...fell.morning, fallen: [], lost: [], ending: 'town', stripOpens: fell.month + 2 } }).slice(1)).toEqual([MORNING_CARD.town(fell.month + 2), MORNING_CARD.fallen([]), MORNING_CARD.lost([])])
     expect(MORNING_CARD.town(5)).toContain('month 6')
   })
+  // R185: the island's day is cut, not closed. What ended it (the Ice Age's last part, the investors' date) is said on the
+  // morning's card; at the cut nothing is shown (ISLAND_CUT.card false), and no line by day names the night.
+  it("says what ended the island's day on the morning's card, not at the cut", () => {
+    const { island } = referenceIsland('rich')
+    const { night, act } = islandCutNight(island)
+    const after = islandMorningOf(island, night, act.level, endNight(act, night.park).card).island
+    expect(ISLAND_CUT.card).toBe(false)
+    for (const by of ['part', 'bell'] as const) expect(morningLines({ ...after, cut: { month: after.cut!.month, by } })[0]).toBe(MORNING_CARD.ended(by))
+    expect(MORNING_CARD.ended('part')).not.toBe(MORNING_CARD.ended('bell'))
+    for (const text of [MORNING_CARD.ended('part'), MORNING_CARD.ended('bell'), ISLAND_LINES.dayOver]) expect(text).not.toMatch(/night/i)
+  })
   // Hand play, round twenty-four: the investors' bell cut the island straight into the control room with no word.
-  it('says at the cut that the island\'s day is over, and what ended it, before the night', () => {
+  // The card is kept behind ISLAND_CUT.card (R185's undo).
+  it('says on the card at the cut, when it is shown, what ended the day', () => {
     const { island } = referenceIsland('thin')
     for (const by of ['part', 'bell'] as const) {
       expect(nightLines({ ...island, cut: { month: island.month, by } })).toEqual([by === 'part' ? NIGHT_CARD.part : NIGHT_CARD.bell, NIGHT_CARD.falls])

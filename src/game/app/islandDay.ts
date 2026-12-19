@@ -18,7 +18,7 @@ import type { IslandHooks, IslandStart } from '../island/islandScreen.ts'
 import type { App } from './hooks.ts'
 import { ISLAND_KEY, ISLAND_NIGHT_KEY, openSaving, type Saving } from './saving.ts'
 import { openMove, type MoveHooks } from '../move/moveScreen.ts'
-import { MOVE_WORDS } from '../move/moveWords.ts'
+import { ISLAND_CUT, MOVE_WORDS } from '../move/moveWords.ts'
 import { firstBuilderScreen, firstScreen } from './continue.ts'
 import { startFbGame, type FbGame } from './fbGame.ts'
 import { openFbSaving, ZOO_KEY, type FbFound, type FbSaving } from './fbSaving.ts'
@@ -85,23 +85,26 @@ interface NightOver {
 /**
  * The cut on the island: the night over it (islandNightOf.ts, with its stand-ins), saved apart from the island
  * (ISLAND_NIGHT_KEY) so a reload in the night opens the night; its ending card's button opens the island's morning.
- * A fresh cut first says the day is over (nightCard, over the island's last frame), and its button's click holds the
- * mouse, as the zoo's verdict does (main.ts toNight): the night does not wait for another. A night the save already
- * began opens as it stood: the Continue card has said it is the night.
+ * A fresh cut passes to the night with no card and no line (R185), as the zoo's breach does (main.ts toNight): a cut by
+ * a click (the Ice Age's last part staked, or Next month into the bell) holds the mouse while that click's gesture lasts,
+ * asked before the night is made; a cut by the clock opens the night on its "click the view" sign. With
+ * `ISLAND_CUT.card` the card over the island's last frame comes first, and its button is the click. A night the save
+ * already began opens as it stood: the Continue card has said it is the night.
  */
 async function playIslandNight(stage: Stage, island: Island, over: NightOver): Promise<void> {
   over.keep?.(island)
+  /** The mouse held for the night, in a click's gesture: the night's first look then needs no other click. */
+  const hold = (): true => {
+    if (!over.headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
+    return true
+  }
+  const resumed = over.saving?.found?.ok === true && over.saving.found.game.act === 'breach'
+  let held = !resumed && !ISLAND_CUT.card && navigator.userActivation?.isActive === true && hold()
   const [{ islandCutNight, islandMorningOf }, { createApp }, { nightCard }] = await Promise.all([import('./islandNightOf.ts'), import('./hooks.ts'), import('./morningCard.ts')])
   const { night, act } = islandCutNight(island)
   const found = over.saving?.found
   const begin = found?.ok && found.game.act === 'breach' && found.game.seed === act.seed ? found.game : act
-  let held = false
-  if (begin === act) {
-    await nightCard(island, () => {
-      if (!over.headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
-      held = true
-    })
-  }
+  if (begin === act && ISLAND_CUT.card) await nightCard(island, () => void (held = hold()))
   window.__island?.dispose()
   window.__island = undefined
   let morning: Island | null = null

@@ -8,20 +8,23 @@ import type { SpeciesId } from '../../contract/park.ts'
 import type { Island } from '../../core/island/state.ts'
 import { MORNING_CARD, NIGHT_CARD } from '../move/moveWords.ts'
 
-/** The card's lines for the island's morning: how the night ended, who fell, the animals lost by kind. */
+/**
+ * The card's lines for the island's morning: what ended the day before (R185: said now, not at the cut), how the night
+ * ended, who fell, the animals lost by kind.
+ */
 export function morningLines(island: Island): string[] {
   const m = island.morning
-  if (!m) throw new Error('morningLines: the island has had no night')
+  if (!m || !island.cut) throw new Error('morningLines: the island has had no night')
   const heads = new Map<SpeciesId, number>()
   for (const l of m.lost) heads.set(l.species, (heads.get(l.species) ?? 0) + l.heads)
   const lots = [...heads].map(([s, n]) => `${SPECIES[s].name} ${n}`)
-  return [m.ending === 'town' ? MORNING_CARD.town(m.stripOpens) : MORNING_CARD.plane, MORNING_CARD.fallen(m.fallen), MORNING_CARD.lost(lots)]
+  return [MORNING_CARD.ended(island.cut.by), m.ending === 'town' ? MORNING_CARD.town(m.stripOpens) : MORNING_CARD.plane, MORNING_CARD.fallen(m.fallen), MORNING_CARD.lost(lots)]
 }
 
 /** Shows the morning's card; resolves when its button is pressed. */
 export const morningCard = (island: Island): Promise<void> => islandCard('morning', MORNING_CARD.title, morningLines(island), MORNING_CARD.go)
 
-/** The lines of the card at the island's cut: what ended the day, and that the night comes now. */
+/** The lines of the card at the island's cut, shown only with ISLAND_CUT.card (R185): what ended the day, and that the night comes now. */
 export function nightLines(island: Island): string[] {
   if (!island.cut) throw new Error('nightLines: the island is not cut')
   return [island.cut.by === 'part' ? NIGHT_CARD.part : NIGHT_CARD.bell, NIGHT_CARD.falls]

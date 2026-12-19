@@ -179,10 +179,12 @@ try {
     const [{ openIsland }, { landingZoo }] = await Promise.all([import('./island/islandScreen.ts'), import('./island/islandStart.ts')])
     const islandSeed = Number(params.get('seed') ?? 1)
     // Round twenty-four, step 1: past its cut, the island day's night and morning (app/islandDay.ts), saved nowhere.
+    // `&nonight=1` (the checks' own, tools/island-screen-check.ts): no onCut, so the day stops on its last frame and the
+    // island stays readable at the cut.
     ;(window as unknown as { __island?: unknown }).__island = openIsland(stage, {
       seed: islandSeed,
       zoo: landingZoo(islandSeed),
-      onCut: (island) => void import('./app/islandDay.ts').then((day) => day.islandAloneAtItsCut(stage, island, headless)),
+      onCut: params.has('nonight') ? undefined : (island) => void import('./app/islandDay.ts').then((day) => day.islandAloneAtItsCut(stage, island, headless)),
     }, headless)
   } else if (islandDay && params.get('state') === null && params.get('fixture') === null) {
     // The zoo, the move, the island (07 step 10), loaded only with the switch on: nothing of it is on the plain address.
