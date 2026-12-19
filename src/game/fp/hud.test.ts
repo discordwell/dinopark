@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
-import { AGAIN_FILL, BREACH_HUD, EYES, NIGHT_PRINT, STRIKE_MARK } from '../../core/data/look.ts'
+import { AGAIN_FILL, BREACH_HUD, EYES, NIGHT_PRINT, SOCKETS, STRIKE_MARK } from '../../core/data/look.ts'
 import { ammoOf, bearingOf, createMarks, doorPixels, facesRow, inScene, strikeMarks, strikeSvg, tellBearing } from './hud.ts'
 import { guardDown } from '../../core/guardScene.ts'
 import { doorPicture } from './sockets.ts'
@@ -188,11 +188,13 @@ describe('the shelter\'s door shown large', () => {
       // The reference parks: six jobs, four sockets; the cut park: four jobs, two sockets.
       for (const [k, m] of [[4, 6], [2, 4]] as const) {
         const door = doorPicture(k, 0)
-        const big = doorPixels({ ...door, big: true }, px, height)
+        const big = doorPixels({ ...door, big: true }, px, height, (height * 16) / 9)
         expect(big).toBeGreaterThan(px * 1.2)
         // The door's top is 16 px down; the compass's behind half is below the middle (y < 0 in device coordinates).
         expect(16 + door.height * big).toBeLessThan(height / 2)
-        expect(doorPixels(door, px, height)).toBe(px)
+        expect(doorPixels(door, px, height, (height * 16) / 9)).toBe(px)
+        // Look round twenty-two: the kit's sign is wide; shown large it keeps to SOCKETS.bigWidth of the frame.
+        expect(door.width * big).toBeLessThanOrEqual(((height * 16) / 9) * SOCKETS.bigWidth + 1e-9)
       }
     }
   })

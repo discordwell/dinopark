@@ -199,7 +199,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       lastLine = line
       show(el.door, door !== null)
       // Round seventeen (stranger K's first change): large for a while after a socket fills, so the pull is seen to fill it.
-      const doorPx = door ? doorPixels(door, px, root.clientHeight) : px
+      const doorPx = door ? doorPixels(door, px, root.clientHeight, root.clientWidth) : px
       set(el.door, door ? door.svg.replace('<svg ', `<svg width="${Math.round(door.width * doorPx)}" height="${Math.round(door.height * doorPx)}" `) : '')
       // Look round twenty-two (R152): the job's shape flies from where you stand at it to its socket, and fills it there.
       show(el.fly, door?.flying !== undefined)
@@ -266,11 +266,6 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
  * (you.ts), ringed red when no man is left to step in, so the last life reads as one.
  */
 /**
- * Screen pixels to a print pixel of the shelter's door: the print's own (`px`), or while a socket has just filled
- * (`big`) SOCKETS.bigScale times that, but never taller than SOCKETS.bigHeight of the frame (`frameHeight`), so the
- * right edge's lower half, where the lead's arrow runs for a place behind you, is never under it.
- */
-/**
  * Look round twenty-two (SOCKET_FLY): the flying lamp as an svg placed in the frame (`fw` by `fh` page pixels, `px` a
  * print pixel): from the frame's middle, SOCKET_FLY.print print pixels a side, to its lamp on the sign (top right,
  * DOOR_INSET page pixels in, `doorWidth` sign pixels wide at `doorPx` page pixels each), a lamp's size there.
@@ -287,8 +282,13 @@ export function flySvg(flying: NonNullable<DoorPicture['flying']>, doorWidth: nu
 /** The door's inset from the frame's top right corner in page pixels (the .door rule). */
 const DOOR_INSET = 16
 
-export function doorPixels(door: { readonly height: number; readonly big?: boolean }, px: number, frameHeight: number): number {
-  return door.big ? Math.min(px * SOCKETS.bigScale, (frameHeight * SOCKETS.bigHeight) / door.height) : px
+/**
+ * Screen pixels to a print pixel of the shelter's door: the print's own (`px`), or while a socket has just filled
+ * (`big`) SOCKETS.bigScale times that, but never taller than SOCKETS.bigHeight of the frame (`frameHeight`) nor wider
+ * than SOCKETS.bigWidth of it (`frameWidth`), and never smaller than the print's own.
+ */
+export function doorPixels(door: { readonly width: number; readonly height: number; readonly big?: boolean }, px: number, frameHeight: number, frameWidth: number): number {
+  return door.big ? Math.max(px, Math.min(px * SOCKETS.bigScale, (frameHeight * SOCKETS.bigHeight) / door.height, (frameWidth * SOCKETS.bigWidth) / door.width)) : px
 }
 
 /**

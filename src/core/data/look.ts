@@ -485,8 +485,10 @@ export const SOCKETS = {
    * Look round seventeen (stranger K's first change: "When the player lights the first relay, they see the H gate's lamp
    * board with that lamp turning white, so they know in minute one what the six are for"): for BREACH_HUD.boardSeconds
    * after a job lights a lamp the sign is drawn `bigScale` times its size, never taller than `bigHeight` of the frame.
+   * Look round twenty-two (the kit's sign, 84 print pixels wide for four lamps, at 2.5 covered the top right third of the
+   * frame: .audit/r22/fr5/pullA-0.50.png): nor wider than `bigWidth` of it.
    */
-  bigScale: 2.5, bigHeight: 0.46,
+  bigScale: 2.5, bigHeight: 0.46, bigWidth: 0.4,
 } as const
 
 /**

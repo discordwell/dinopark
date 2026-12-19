@@ -189,23 +189,6 @@ export function createMarks(print: NightPrint): Marks {
         }
         if (drawn) count(typeof kind === 'string' ? kind : 'reflector' in kind ? 'reflector' : 'deck' in kind ? 'deck' : 'on' in kind ? 'doorLamp' : 'handLamp')
       }
-      // Look round twenty-two (R152: "the way out is heard and seen before any card"): with the lead home, the helicopter's
-      // lights over the shelter, a steady white and a blinking red, behind whatever stands nearer.
-      if (lead?.kind === 'rescue') {
-        const W8 = WAY_OUT_SIGN
-        view.set(lead.x + W8.aside, W8.height, lead.z).applyMatrix4(camera.matrixWorldInverse)
-        if (view.z < 0) {
-          projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
-          if (Math.abs(projected.x) <= 1 && Math.abs(projected.y) <= 1) {
-            const [u, v] = [(projected.x + 1) / 2, (projected.y + 1) / 2]
-            const [x, y] = [Math.floor(u * w), Math.floor(v * h)]
-            const lens = [u, v, -view.z - FAR_LIGHTS.pull, 0] as const
-            rect(x + 2, y, 1, 1, white, lens)
-            if ((seconds * W8.hz) % 1 < 0.5) rect(x - 2, y, 2, 2, red, lens)
-            count('helicopter')
-          }
-        }
-      }
       if (lead) {
         const mark = leadMark(lead, camera as T.PerspectiveCamera, seconds, w, h)
         if (mark) {
