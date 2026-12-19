@@ -35,8 +35,10 @@ export interface MapFace {
    * from a dead station, a line is inked from it to each, there until that relay is on.
    */
   ask(refused: NonNullable<FirstPersonView['refused']>): void
-  /** The face as drawn, before the coarser sheet, for the look tools. */
+  /** The face as drawn, before the coarser sheet, for the look tools; under the map's night the sheet with the pencil on it. */
   readonly canvas: HTMLCanvasElement
+  /** Look round twenty-nine: where a ground point (world metres) lies on the sheet, in its pixels, for the look tools (map-read.ts). */
+  onSheet(x: number, z: number): readonly [number, number]
   /** Round twelve: what the last draw put within the grown circle's radius of you on the paper (`knotOf`), for the look tools. */
   knot(): readonly KnotItem[]
   dispose(): void
@@ -71,6 +73,8 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
   let pic: Picture | null | undefined
   let shown = ''
   let knot: readonly KnotItem[] = []
+  // Look round twenty-nine: the last draw was the map's night's (the pencil is on the sheet, not the face).
+  let pencilled = false
   // R95(d): what a refused press waits for, and when (on the map's raised clock) its pulse began.
   let asked: { cells: readonly { readonly x: number; readonly y: number }[]; from: number | null } | null = null
   // R126 (b): the dead stations asked at, each with the relay that wakes it.
@@ -121,6 +125,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         const key = JSON.stringify(['way', pencilKey(map, night)])
         if (key === shown) return
         shown = key
+        pencilled = true
         knot = []
         ctx.fillStyle = F.paper
         ctx.fillRect(0, 0, W, H)
@@ -220,7 +225,13 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       if (waitingFor.length > 0) asked = { cells: waitingFor, from: null }
       if (station) for (const to of waitingFor) if (!links.some((l) => same(l.from, station) && same(l.to, to))) links.push({ from: station, to })
     },
-    canvas,
+    get canvas() {
+      return pencilled ? sheet : canvas
+    },
+    onSheet: (x, z) => {
+      const [fx, fy] = at(x / metres, z / metres)
+      return [(fx * sheet.width) / W, (fy * sheet.height) / H]
+    },
     knot: () => knot,
     dispose() {
       texture.dispose()
