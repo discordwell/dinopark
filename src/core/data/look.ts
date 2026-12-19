@@ -560,6 +560,15 @@ export const HELI_FLIGHT = { from: 420, up: 70, seconds: 40, near: 49, pad: [1.5
  */
 export const HELI_LIGHTS = { beyond: 30, red: [0, 0.6, 1.2], white: [0.33, 2.6, -5.8] } as const
 
+/**
+ * Look round twenty-three (the coordinator: "art gave no number; choose its near width so it reads from 40 m and does
+ * not fill the frame from 10 m"): the way-out board on the shelter's front (building.strongpoint.ts) is at most
+ * `nearWidth` metres wide. From 10 m it was 10.2 m, 62% of a 1280x800 frame's width (.audit/r23/board/board-0-10.png);
+ * at 6 m it is 111 print pixels, 38%. Past 36 m the kit draws its far board at its least size, 84 print pixels for four
+ * lamps (29%), whatever this width, so it reads from 40 m as before.
+ */
+export const WAY_OUT_BOARD = { nearWidth: 6 } as const
+
 export const WAY_OUT_SIGN = { plate: [26, 20], height: 34, aside: 12, hz: 1.2 } as const
 
 /**
