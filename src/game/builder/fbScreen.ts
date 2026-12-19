@@ -505,6 +505,27 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const join = parent[order[0]!]!
     return (join >= 0 ? [join, ...order] : order).map((c) => ({ ...cellCentre(c), y }))
   }
+  /**
+   * Glides the view (at its zoom) so the middle of `cells` comes to the middle of the window's clear room: right of
+   * the palette and below the strip, not the window's own middle. Stranger R (timeline 08:14, 08:35): picking a card
+   * slid the view to its lit ground, and that ground lay under the left panel; a ghost there hid its price.
+   */
+  const glideClear = (cells: readonly number[]): void => {
+    const xs = cells.map((c) => cellCentre(c))
+    const x = xs.reduce((a, c) => a + c.x, 0) / xs.length, z = xs.reduce((a, c) => a + c.z, 0) / xs.length
+    const left = pal.el.hidden ? 0 : Math.max(0, pal.el.getBoundingClientRect().right)
+    const top = strip.hidden ? 0 : Math.max(0, strip.getBoundingClientRect().bottom)
+    const want = { x: (left + innerWidth) / 2 - innerWidth / 2, y: (top + innerHeight) / 2 - innerHeight / 2 }
+    // The screen's pixels per ground metre at this zoom, read off the view (a metre east and a metre south).
+    const o = scene.toScreen(x, z), e = scene.toScreen(x + 1, z), sth = scene.toScreen(x, z + 1)
+    if (!o || !e || !sth) return scene.glide(x, z, Infinity, FB_VIEW.glideSeconds)
+    const a = e.x - o.x, b = sth.x - o.x, c = e.y - o.y, d = sth.y - o.y
+    const det = a * d - b * c
+    if (Math.abs(det) < 1e-9) return scene.glide(x, z, Infinity, FB_VIEW.glideSeconds)
+    // The view's middle goes this many metres from the spot, so the spot lands `want` pixels from the window's middle.
+    const dx = (d * want.x - b * want.y) / det, dz = (a * want.y - c * want.x) / det
+    scene.glide(x - dx, z - dz, Infinity, FB_VIEW.glideSeconds)
+  }
   /** Whether a screen point lies within `pad` pixels of a panel that is showing (the strip, the cash, the palette, the advisor, a card). */
   const covered = (x: number, y: number, pad: number): boolean => {
     for (const el of [strip, cash.el, pal.el, card.el, overlay.querySelector<HTMLElement>('.dp-advisor')]) {
@@ -1229,8 +1250,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
             return at ? Math.hypot(at.x - innerWidth / 2, at.y - innerHeight / 2) : Infinity
           }
           const spot = f.suggested.length > 0 ? f.suggested : squareCells(stakeAt.reduce((a, c) => (fromMiddle(c) < fromMiddle(a) ? c : a)), side) ?? []
-          const xs = spot.map((c) => cellCentre(c))
-          scene.glide(xs.reduce((a, c) => a + c.x, 0) / xs.length, xs.reduce((a, c) => a + c.z, 0) / xs.length, Infinity, FB_VIEW.glideSeconds)
+          if (spot.length > 0) glideClear(spot)
         }
       }
       if (heldNow !== null && f.suggested.length > 0 && fitsNow(m).length > 0 && !firstSaid.has('lit')) {
@@ -1248,10 +1268,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
           const at = scene.toScreen(w.x, w.z)
           return at !== null && at.x >= margin && at.y >= margin && at.x <= innerWidth - margin && at.y <= innerHeight - margin && !covered(at.x, at.y, 0)
         })
-        if (!seen) {
-          const xs = shut.cells.map((c) => cellCentre(c))
-          scene.glide(xs.reduce((a, c) => a + c.x, 0) / xs.length, xs.reduce((a, c) => a + c.z, 0) / xs.length, Infinity, FB_VIEW.glideSeconds)
-        }
+        if (!seen) glideClear(shut.cells)
       }
       if (shutKey !== null) shutShown = shutKey
       const hand = m.phase.kind === 'build' ? f.hand : null
