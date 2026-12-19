@@ -10,10 +10,12 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { FALLEN, GIVE_WAY, HIT_READ, NOTICE, RISE, SAVE_STUN, WITNESS } from '../../core/data/look.ts'
-import { saveArtOf } from './save.ts'
+import { FALLEN, GIVE_WAY, HIT_READ, NOTICE, RISE, WITNESS } from '../../core/data/look.ts'
+import type { GuardScene } from '../../contract/view.ts'
 import { saveBeats, windUp } from '../../assets/looks/brochure/index.ts'
-import { riseSeconds } from '../../assets/looks/brochure/save.ts'
+import { SAVE } from '../../core/data/breach.ts'
+import { guardSceneOf } from '../../core/guardScene.ts'
+import { memberId } from '../../core/ids.ts'
 import { stunBeats } from '../../assets/looks/brochure/stun.ts'
 import { createActors, fallen, farFlash, spoorStills, stanceOf } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
@@ -448,19 +450,21 @@ describe('the night animals', () => {
     // You at the origin looking along -Z (yaw 0), the frame 41 degrees either side; the rules lay him 3.5 m ahead.
     const inFrame = (p: Vector3) => p.z < 0 && Math.abs(Math.atan2(p.x, -p.z)) < (41 * Math.PI) / 180
     const ends = new Map<string, Vector3>()
-    for (const id of [0, 1, 2, 3, 4, 5]) {
+    const scenes = (['saveSide', 'saveShoulder', 'saveAhead'] as const).flatMap((clip) => [false, true].map((mirror) => ({ kind: 'pack', hunter: 'animal.velociraptor', clip, mirror, fits: true }) as const))
+    for (const [id, scene] of scenes.entries()) {
       const actors = createActors()
-      const save = saveArtOf(`member:${id}`, 'animal.velociraptor')!
-      if (save.art.kind !== 'pack') throw new Error('a raptor is a pack hunter')
-      const { mirror } = save
-      const { clip } = save.art
+      const { clip, mirror } = scene
       const body = (seconds: number, clipName: EntityView['clip'] = 'death') => ({ ...animal(`member:${id}`, 'person.detail', 0, -3.5, 0, clipName), clipTime: seconds })
       const raptorAt = animal('actor:7', 'animal.velociraptor', 0, -1.2, 0, 'death')
       const man = place(actors, body(0))
       const raptor = place(actors, raptorAt)
-      const stage = (seconds: number, yaw = 0, scene = true, clipName: EntityView['clip'] = 'death') => {
+      let begun = false
+      const stage = (seconds: number, yaw = 0, inScene = true, clipName: EntityView['clip'] = 'death') => {
         const entities = [body(seconds, clipName), raptorAt]
-        actors.begin({ ...view([]), entities, camera: { ...view([]).camera, yaw }, ...(scene ? { intercept: { member: `member:${id}`, by: 'actor:7', seconds } } : {}) }, seconds)
+        // The rules' event comes in the scene's first frame only.
+        const started = begun ? {} : { guardSave: { member: `member:${id}`, by: 'actor:7', scene } }
+        begun = true
+        actors.begin({ ...view([]), entities, camera: { ...view([]).camera, yaw }, ...started, ...(inScene ? { intercept: { member: `member:${id}`, by: 'actor:7', seconds } } : {}) }, seconds)
         man.root.position.set(0, 0, -3.5)
         raptor.root.position.set(0, 0, -1.2)
         actors.placed(raptorAt, raptor)
@@ -497,13 +501,15 @@ describe('the night animals', () => {
 
   // Look's ask (asks/actors.md 03:32Z): his muzzle flash (saveFlash) needs his posed instance on the frame of each shot.
   it('hands look the man on the frame his scene crosses each of his shots, once each, and none for a shot past when the page opened', () => {
-    const fired = (asset: AssetName, member: string, from: number, frames: number) => {
+    const fired = (scene: GuardScene, asset: AssetName, member: string, from: number, frames: number) => {
       const actors = createActors()
       const at: number[] = []
       for (let i = 0; i <= frames; i++) {
         const seconds = from + i / 30
         const entities = [{ ...animal(member, 'person.detail', 0, -3.5, 0, 'death'), clipTime: seconds }, animal('actor:7', asset, 0, -1.2, 0, 'idle')]
-        actors.begin({ ...view([]), entities, intercept: { member, by: 'actor:7', seconds } }, seconds)
+        // A page opened inside the scene has no event of it; a scene begun from the rules' event has it in its first frame.
+        const started = i === 0 && from === 0 ? { guardSave: { member, by: 'actor:7', scene } } : {}
+        actors.begin({ ...view([]), entities, ...started, intercept: { member, by: 'actor:7', seconds } }, seconds)
         place(actors, entities[1]!)
         const man = place(actors, entities[0]!)
         const shots = actors.shots()
@@ -520,19 +526,19 @@ describe('the night animals', () => {
         expect(t - beats[i]!).toBeLessThan(1 / 30 + 1e-9)
       })
     }
-    for (const id of [0, 1, 2]) {
-      const { art } = saveArtOf(`member:${id}`, 'animal.velociraptor')!
-      if (art.kind !== 'pack') throw new Error('a raptor is a pack hunter')
-      const again = saveBeats[art.clip].again
-      near(fired('animal.velociraptor', `member:${id}`, 0, 120), again === null ? [windUp] : [windUp, windUp + again])
+    for (const clip of ['saveSide', 'saveShoulder', 'saveAhead'] as const) {
+      const again = saveBeats[clip].again
+      near(fired({ kind: 'pack', hunter: 'animal.velociraptor', clip, mirror: false, fits: true }, 'animal.velociraptor', 'member:0', 0, 120), again === null ? [windUp] : [windUp, windUp + again])
     }
-    near(fired('animal.triceratops', 'member:1', 0, 120), [windUp, windUp + stunBeats.again])
-    // A page opened at 1.2 s into a saveSide scene: both shots are past.
-    expect(fired('animal.velociraptor', 'member:0', 1.2, 60)).toEqual([])
+    near(fired({ kind: 'stun', species: 'animal.triceratops', mirror: true, fits: true, holdSeconds: 16 }, 'animal.triceratops', 'member:1', 0, 120), [windUp, windUp + stunBeats.again])
+    // A page opened at 1.2 s into a saveSide scene: both shots are past (and no scene is drawn without the rules' event).
+    expect(fired({ kind: 'pack', hunter: 'animal.velociraptor', clip: 'saveSide', mirror: false, fits: true }, 'animal.velociraptor', 'member:0', 1.2, 60)).toEqual([])
   })
 
   // The owner's Addendum 15 (2026-12-19): "Larger threats are stunned and damaged but not killed." Astra's art/stun draws it.
-  it('plays the man who saves you from a large animal as the art draws it: it throws or tramples him, falls, breathes through its stun, rises and is its own again', () => {
+  // Sound (asks/actors.md 03:40Z (3)): the rules' stun runs SAVE.stunSeconds and its rise from the hit; the art's fall, hold
+  // and rise ran 3.15 s longer, so the animal was the scene's for 3 s after the rules had it on its feet.
+  it('plays the man who saves you from a large animal as the art draws it: it throws or tramples him, falls, breathes through the rules\' stun, rises and is its own again as the rules\' stun ends', () => {
     const inFrame = (p: Vector3) => p.z < 0 && Math.abs(Math.atan2(p.x, -p.z)) < (41 * Math.PI) / 180
     for (const asset of ['animal.triceratops', 'animal.stegosaurus', 'animal.diplodocus', 'animal.apex'] as const) {
       const actors = createActors()
@@ -543,9 +549,13 @@ describe('the night animals', () => {
       const clips: string[] = []
       const pose = beast.setPose.bind(beast)
       beast.setPose = (clip, t) => (clips.push(clip), pose(clip, t))
-      const stage = (seconds: number, scene = true) => {
+      const scene = guardSceneOf({ member: memberId(1), from: 'left', clear: { left: 20, right: 20, ahead: 20, behind: 20 }, stunSeconds: SAVE.stunSeconds }, asset)!
+      let begun = false
+      const stage = (seconds: number, inScene = true) => {
         const entities = [body(seconds), rules]
-        actors.begin({ ...view([]), entities, ...(scene ? { intercept: { member: 'member:1', by: 'actor:9', seconds } } : {}) }, seconds)
+        const started = begun ? {} : { guardSave: { member: 'member:1', by: 'actor:9', scene } }
+        begun = true
+        actors.begin({ ...view([]), entities, ...started, ...(inScene ? { intercept: { member: 'member:1', by: 'actor:9', seconds } } : {}) }, seconds)
         man.root.position.set(0, 0, -3.5)
         beast.root.position.set(4, 0, -20)
         clips.length = 0
@@ -562,16 +572,19 @@ describe('the night animals', () => {
       // Down: both in front of you; it lies breathing through the stun, the man where the scene left him.
       const down = stage(windUp + stunBeats.down)
       expect(inFrame(down.man) && inFrame(down.beast), asset).toBe(true)
-      const held = stage(windUp + stunBeats.down + SAVE_STUN.holdSeconds / 2, false)
+      const held = stage(SAVE.stunSeconds / 2 + 2, false)
       expect(held.clip).toBe('stunHold')
       expect(held.beast.distanceTo(down.beast)).toBeLessThan(1e-6)
-      expect(stage(windUp + stunBeats.down + SAVE_STUN.holdSeconds + 1, false).clip).toBe('stunRise')
-      // Risen, it is the rules' again; he still lies where the scene left him.
-      const free = stage(windUp + stunBeats.down + SAVE_STUN.holdSeconds + riseSeconds + 0.1, false)
-      const after = stage(windUp + stunBeats.down + SAVE_STUN.holdSeconds + riseSeconds + 1, false)
+      expect(stage(SAVE.stunSeconds + 0.5, false).clip).toBe('stunRise')
+      // Risen as the rules' stun and rise end, it is the rules' again; he still lies where the scene left him.
+      const rising = stage(SAVE.stunSeconds + SAVE.riseSeconds - 0.05, false)
+      expect(rising.clip).toBe('stunRise')
+      expect(rising.beast.distanceTo(down.beast)).toBeLessThan(1e-6)
+      // The frame its rise ends poses its last; from the next it is the rules'.
+      stage(SAVE.stunSeconds + SAVE.riseSeconds + 0.02, false)
+      const after = stage(SAVE.stunSeconds + SAVE.riseSeconds + 0.05, false)
       expect(after.beast.distanceTo(new Vector3(4, 0, -20)), asset).toBeLessThan(1e-9)
       expect(after.man.distanceTo(down.man)).toBeLessThan(1e-6)
-      expect(free.clip).toBe('stunRise')
     }
   })
 

@@ -321,6 +321,15 @@ export interface OpeningView {
   readonly bite?: { readonly large: SpeciesId; readonly mark: Vec3; readonly facing: number; readonly seconds: number }
 }
 
+/**
+ * 05 rule 3, R140, R141: which of Astra's man's scenes plays (src/core/guardScene.ts). A pack hunter's: one of her three
+ * sequences against the raptor or dilophosaurus; a large animal's (and the big one's): its blow and its stun, the animal
+ * lying `holdSeconds` before its rise. `mirror`: he comes from your right. `fits`: the ground the rules measured holds it.
+ */
+export type GuardScene =
+  | { readonly kind: 'pack'; readonly hunter: 'animal.velociraptor' | 'animal.dilophosaurus'; readonly clip: 'saveSide' | 'saveShoulder' | 'saveAhead'; readonly mirror: boolean; readonly fits: boolean }
+  | { readonly kind: 'stun'; readonly species: 'animal.triceratops' | 'animal.stegosaurus' | 'animal.diplodocus' | 'animal.apex'; readonly mirror: boolean; readonly fits: boolean; readonly holdSeconds: number }
+
 export interface FirstPersonView {
   readonly camera: CameraView
   /** Things that move or change: animals, members, relays, gates, flares, effects, the hands. */
@@ -364,6 +373,12 @@ export interface FirstPersonView {
    * `seconds`: how far into R123's scene (WITNESS), which a later hit inside it never restarts.
    */
   readonly intercept?: { readonly member: string; readonly by: string | null; readonly seconds: number }
+  /**
+   * 05 rule 3, R140 (lane/actors round eleven): in the frame the rules' `guardSaves` arrives, the man's scene it began, as
+   * src/core/guardScene.ts chooses Astra's sequence for the event's side and ground: the screen plays it from this frame on.
+   * Absent in every other frame, and on a page opened after it (no scene is drawn then; he lies where the rules laid him).
+   */
+  readonly guardSave?: { readonly member: string; readonly by: string; readonly scene: GuardScene }
   /**
    * R95(d), nothing answers E with nothing: a use press refused in this frame, with the relays it waits
    * for (site cell centres), whose marks the map pulses once the next time it is raised; and the key
