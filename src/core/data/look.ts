@@ -636,8 +636,10 @@ export const MAP_FACE = {
    * Round seventeen: the shelter is its door with its sockets (mapFace.ts shelterDoor), `doorShapes` of a job's shape
    * wide. Round eighteen (round seventeen's finding: about 10 px sockets at playing size, "the first socket filling reads
    * only if you look for it"): 1.3 became 2.2, and a filled socket carries its job's shape `doorShapeFill` of its width.
+   * Round nineteen (stranger M: the larger door "covers the east of the island"): 1.4. The corner's door, large for a
+   * while after each socket fills (SOCKETS.bigScale), is where a filling is seen; the map's says where the door is.
    */
-  doorShapes: 2.2,
+  doorShapes: 1.4,
   doorShapeFill: 0.8,
   /**
    * Round fifteen (05 section 7.8, the big one's call): the station it lights on the map, a gold lamp `refugeCells`
