@@ -286,6 +286,18 @@ describe('a day (04 3.10 and 5)', () => {
     expect(costly.report.breakouts[0]!.rounds).toBe(dear(p, sirensOf(p)[0]!).rounds)
   })
 
+  // Stranger N (core round ten): Stun at $5.0M and Lethal at $4.4M with $4.1M in hand, "Stun worked anyway, I saw
+  // no charge". The answer is charged, at the day's end with the day's takings; the screen shows it there or not at all.
+  it('charges an answer the cash in hand cannot pay, at the day\'s end, netted with the takings', () => {
+    const p = { ...raptorDay(), cashM: 0.1 }
+    const dear = (_: FbPark, s: Siren) => s.answers[s.answers.length - 1]!
+    expect(dear(p, sirensOf(p)[0]!).billM).toBeGreaterThan(p.cashM)
+    const out = runDay(p, dear)
+    const r = out.report
+    expect(r.breakouts[0]!.billM).toBe(dear(p, sirensOf(p)[0]!).billM)
+    expect(out.park.cashM).toBeCloseTo(p.cashM + r.takingsM - r.upkeepM - r.breakouts.reduce((n, b) => n + b.billM, 0))
+  })
+
   it('a missed deadline gives a bridge, and a second moves the game on with less money', () => {
     let p: FbPark = { ...park(0), cashM: 0 }
     const first = runDay(runDay(p).park)
