@@ -165,11 +165,11 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     return scene.inView(z.x, z.y, aspect())
   }
   let view = targetView()
-  scene.look(view, view)
+  scene.look(view)
   /** The view as it stands now, glide and window size included; the camera stands there before anything reads it. */
   const lookNow = (): void => {
     view = viewNow()
-    scene.look(view, targetView())
+    scene.look(view)
   }
   let glide: { from: IslandView; t: number } | null = null
   const viewNow = (): IslandView => {

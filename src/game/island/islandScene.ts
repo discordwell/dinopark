@@ -4,6 +4,13 @@
  * its coast, the 8 by 6 zones' ground, the town, the landing (the airstrip, the plane, the control room, the resorts), the
  * zoo's crates by the plane and the pens opened in our zones. Drawn only: every number it is given is the core's
  * (islandFrame.ts). Zoomed out it frames the whole island in the pieces' map cuts; zoomed in, one zone in their close cuts.
+ *
+ * On w2's software GL a picture costs 100 to 800 ms, so the canvas is drawn again only when the picture changed, a zone
+ * taken changes nothing here (its edge is the page's), and zoomed in art's stencil shadows are left out
+ * (ISLAND_LOOK.closeShadows). Tried and dropped in round two, each measured slower on w2 (tools/island-latency.ts): a
+ * kept picture mended by rectangles in a render target (a new view's first draw 4 to 5 s), per-zone batches made ahead
+ * (4 to 27 s), and a glide answered by the canvas's last picture scaled with CSS while nothing is drawn (the draw at its
+ * end 4 to 5 s, against 0.6 to 1.2 s drawn frame by frame).
  */
 import { Color, Group, Vector3, type Object3D, type OrthographicCamera } from 'three'
 import { batchCopies, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
@@ -34,8 +41,7 @@ export interface IslandView { readonly centre: Vec2; readonly half: number }
 
 export interface IslandScene {
   /** Stands the camera at `view`: what toScreen and groundAt read from then on. */
-  /** Stands the camera at `view` (what toScreen and groundAt read from then on); `settled` is where a glide ends. */
-  look(view: IslandView, settled: IslandView): void
+  look(view: IslandView): void
   /**
    * Draws the frame `seconds` after the last, from where the camera stands; true when the picture was drawn again. While
    * `timed`, a drawn frame is waited out (a pixel read back), so the time after it is when the picture is there.
@@ -294,34 +300,10 @@ export function createIslandScene(stage: Stage): IslandScene {
 
   let clock = 0
   let still = 0
-  let now: IslandView = { centre: { x: 0, z: 0 }, half: 1 }
-  let gliding = false
-  /** The view the canvas last showed; its picture is scaled to where the camera now stands (an orthographic zoom is just that). */
-  let shown: IslandView | null = null
-  const canvas = stage.renderer.domElement
-  const transform = canvas.style.transform
-  const origin = canvas.style.transformOrigin
-  canvas.style.transformOrigin = '0 0'
-  const follow = (): void => {
-    if (!shown || (shown.half === now.half && shown.centre.x === now.centre.x && shown.centre.z === now.centre.z)) {
-      if (canvas.style.transform) canvas.style.transform = ''
-      return
-    }
-    const k = shown.half / now.half
-    const d = isoScreenAt(camera, innerWidth, innerHeight, shown.centre.x, shown.centre.z, 0)
-    canvas.style.transform = `translate(${(d.x - k * (innerWidth / 2)).toFixed(2)}px,${(d.y - k * (innerHeight / 2)).toFixed(2)}px) scale(${k.toFixed(5)})`
-  }
   return {
-    look(v, s) {
-      place(v)
-      now = v
-      gliding = Math.abs(v.half - s.half) > 1e-4 || Math.abs(v.centre.x - s.centre.x) > 1e-3 || Math.abs(v.centre.z - s.centre.z) > 1e-3
-    },
+    look: place,
     frame(f, seconds, timed = false) {
       clock += seconds
-      // While the view glides, the canvas's last picture is scaled along and nothing is drawn: the glide is the answer.
-      follow()
-      if (gliding) return false
       const far = half > ISLAND_LOOK.farHalf
       // Close, only the zones round the one in the view's middle are built (art: "cull whole offscreen zones").
       const mid = isoGroundAt(camera, innerWidth, innerHeight, innerWidth / 2, innerHeight / 2)
@@ -330,7 +312,8 @@ export function createIslandScene(stage: Stage): IslandScene {
       const r = ISLAND_LOOK.closeReach
       const near = (z: ZoneFrame): boolean => Math.abs(z.x - mx) <= r && Math.abs(z.y - my) <= r
       const pens = f.pens.map((p) => `${p.zone}.${p.pen}`).join(',')
-      const key = `${far}:${far ? '' : `${mx},${my}`}:${f.zones.map((z) => (z.land === "town" ? "t" : "") + z.resorts).join("")}:${f.bedsFull}:${pens}:${f.crates.length}`
+      // Which land is ours is not in the key: the edges are the page's, so a zone taken draws nothing again.
+      const key = `${far}:${far ? '' : `${mx},${my}`}:${f.zones.map((z) => (z.land === 'town' ? 't' : '') + z.resorts).join('')}:${f.bedsFull}:${pens}:${f.crates.length}`
       if (key !== worldKey) {
         worldKey = key
         rebuild(piecesOf(f, far, near), far)
@@ -344,8 +327,6 @@ export function createIslandScene(stage: Stage): IslandScene {
       still = 0
       stock.setLights({ sun: [...ISLAND_LOOK.sun], time: clock })
       stage.render()
-      shown = now
-      follow()
       if (timed) waitOut()
       return true
     },
@@ -378,8 +359,6 @@ export function createIslandScene(stage: Stage): IslandScene {
       stage.scene.remove(root)
       stage.scene.background = background
       stage.renderer.shadowMap.enabled = shadows
-      canvas.style.transform = transform
-      canvas.style.transformOrigin = origin
       stage.useCamera(null)
     },
   }
