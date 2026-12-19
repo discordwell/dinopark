@@ -981,7 +981,8 @@ describe('the night animals', () => {
     const gap = Math.hypot(a.root.position.x, a.root.position.z)
     expect(Math.abs(a.root.position.x * stood.z - a.root.position.z * stood.x)).toBeLessThan(1e-6)
     expect(gap).toBeGreaterThanOrEqual(Math.hypot(stood.x, stood.z) - 1e-9)
-    expect(gap).toBeLessThan(Math.hypot(stood.x, stood.z) + 0.1)
+    // A twentieth of a second in it has gone a few centimetres of the head's reach and more back (save.ts reachOf), not a step.
+    expect(gap).toBeLessThan(Math.hypot(stood.x, stood.z) + 0.2)
     // Facing you (Three's yaw turns +Z onto the eye at the origin).
     const toYou = Math.atan2(0 - stood.x, 0 - stood.z)
     expect(Math.abs(Math.atan2(Math.sin(a.root.rotation.y - toYou), Math.cos(a.root.rotation.y - toYou)))).toBeLessThan(1e-6)
