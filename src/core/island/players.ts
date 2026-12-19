@@ -8,7 +8,7 @@ import { ISLAND_SECURE, ISLAND_STYLE, PLAYER_RULES as P, type IslandPlayer, type
 import { BEDS, FIELD, HUNT, LETTERS, PREY, SECURITY, TERRAIN, type IslandTerrain } from '../data/island.ts'
 import { priceOfAct } from './acts.ts'
 import { farDrawOf, drawOf } from './guests.ts'
-import { capOf, forecast, keepOf, redOf, suggestedKeep } from './herd.ts'
+import { capOf, forecast, keepOf, redOf, signMonth, suggestedKeep } from './herd.ts'
 import { ratingOf } from './rating.ts'
 import type { Island, IslandAct, OurZone, WildZone } from './state.ts'
 import { best, oursOf, resortNear, touchesOurs, zoneIndexOf } from './zones.ts'
@@ -98,7 +98,7 @@ function needs(player: IslandPlayer, island: Island, style: IslandStyle): Island
   const o = oursOf(island)
   const F = island.zones[island.landing] as OurZone
   const out: IslandAct[] = []
-  const m = island.month
+  const m = signMonth(island)
   const letter = island.letters.open
   if (island.ice.asked !== null) iceClicks(island, out)
   for (const z of o.filter((x) => x.use.setting !== 'locked' && x.pack)) {
@@ -169,7 +169,7 @@ function needs(player: IslandPlayer, island: Island, style: IslandStyle): Island
 function optimiserExtras(island: Island, list: IslandAct[]): IslandAct[] {
   const o = oursOf(island)
   const out = [...list]
-  const m = island.month
+  const m = signMonth(island)
   const style = ISLAND_STYLE.optimiser
   // Its keep is the most the zone's plants will feed once its fields ripen (C/8, where births peak), not past 12.
   const most = (z: OurZone): number => Math.min(P.optimiserKeepMost, Math.floor((TERRAIN[z.terrain].feeds + FIELD.feeds * z.fields.length) / (z.herd ? PREY[z.herd.kind].weight : 1) / P.optimiserDiv))

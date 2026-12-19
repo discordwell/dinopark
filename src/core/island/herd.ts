@@ -1,17 +1,24 @@
 /**
  * The herd (07 section 6, rule 8): three numbers a zone and the one the player sets. P prey, R meat-eaters, C what the
  * plants feed (the land's feed plus its ripe fields, divided by the prey's weight), and the keep. The month by hand:
- *   born:   if 2 <= P <= C, floor(b x P x (1 - P/C)); hungry: if P > C, half of (P - C) die, rounded up;
- *   eaten:  each raptor one small prey a month, a T. rex one large, never below the land's cover S;
+ *   born:   if 2 <= P <= C, floor(b x P x (1 - P/C)); hungry: if P > C, half of (P - C) die, rounded up (all of them
+ *           when P < 2 or C = 0);
+ *   eaten:  each raptor one small prey a month, a T. rex half a large one, never below the land's cover S;
  *   then:   fed meat-eaters stay, each two fed raptors have one young (a dilophosaurus 0.3 a head, a T. rex none),
  *           half of the unfed die (rounded up); the young count as grown the next month;
  *   last:   a pack above its keep is cut to it (month.ts, rule 8).
  */
 import { FIELD, HUNTER, KEEP, PREY, TERRAIN } from '../data/island.ts'
-import type { Field, OurZone } from './state.ts'
+import type { Field, Island, OurZone } from './state.ts'
 
 /** A field feeds at the end of the month FIELD.months after the month it was planted in. */
 export const fieldRipe = (f: Field, month: number): boolean => month - f.planted >= FIELD.months
+
+/**
+ * The month the sign reads the plants at while the player plays a month (R158, data/island.ts `signFields`): sim.mjs's
+ * sign shows the plants as the last month's end fed them, so a field shows from the month after it first feeds.
+ */
+export const signMonth = (island: Pick<Island, 'month' | 'readings'>): number => (island.readings.signFields === 'sim' ? island.month - 1 : island.month)
 
 /** What the zone's plants feed, in small prey, at the end of `month`. */
 export const plantsOf = (z: Pick<OurZone, 'terrain' | 'fields'>, month: number): number =>
@@ -43,8 +50,11 @@ export function herdStep(z: Pick<OurZone, 'terrain' | 'fields' | 'herd' | 'pack'
   const C = capOf(z, month)
   let born = 0
   let hungry = 0
-  if (z.herd && P >= 2 && P <= C) born = Math.floor(PREY[z.herd.kind].b * P * (1 - P / C))
-  if (P > C) hungry = Math.ceil((P - C) / 2)
+  // With fewer than 2 prey or nothing to eat, every head the plants cannot feed dies (R158: sim.mjs's reading).
+  if (z.herd && P >= 2 && C > 0) {
+    if (P <= C) born = Math.floor(PREY[z.herd.kind].b * P * (1 - P / C))
+    else hungry = Math.ceil((P - C) / 2)
+  } else if (P > C) hungry = P - C
   let eaten = 0
   let fed = 0
   if (z.pack && R > 0 && eats(z)) {
