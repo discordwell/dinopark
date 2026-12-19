@@ -60,7 +60,15 @@ comes after pens.
 5. **Scenes are deleted** to make room (04 section 3 item 6). The one stranger who played all six
    rounds lost a third of their time not knowing what a scene was. The tyrannosaur stays as round
    5's arrival.
-6. **The site grows.** Open ground for packs does not fit on 30 by 20 cells with what is already
+6. **Fourth to first.** The owner: "at some point the game should mention that you're now the top
+   dinosuar-based attraction in the world; the others have either closed because of accidents or
+   fallen behind because they were too boring. you've gone from fourth to first!" There are three
+   rival parks and the player starts fourth. The rank shows on each round's letter. One rival
+   stays a zoo and falls behind (rule 1's letter). The others close after accidents, each a short
+   newspaper cutting, one in round 4 or 5 and the last in round 6. The player is told they are
+   first in the IPO round, before the Ice Age project opens, so the cut comes at the top. A
+   closed rival's animals come up for sale cheap.
+7. **The site grows.** Open ground for packs does not fit on 30 by 20 cells with what is already
    there. Later parcels are larger (size for the round to set).
 
 ## 4. What each part is at night
@@ -108,6 +116,8 @@ follower's park falls short, the rounds are wrong, not the night.
 3. **Scenes go.**
 4. **Tame animals are harmless at night.** That makes taming the careful player's reward.
 5. **The lodge's racks are the night's rounds**, and the lodge may be certified as the armoury.
-6. **Rivals are a letter, an egg price and a pen that draws less.** No rival park is simulated.
+6. **Rivals are a rank, a letter, an egg price and a pen that draws less.** No rival park is
+   simulated. Three rivals, and first place told in the IPO round just before the Ice Age project,
+   are my reading of "at some point".
 7. **The night adds nothing**, even on a park with few animals. Such a night is short and thin, and
    the answer is in the rounds.

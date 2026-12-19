@@ -167,6 +167,11 @@ guard's save kills a large animal as it kills a raptor:
 >
 > we need the hostile dinosaur pool to draw from the pool of dinosaurs in your park. We may need to think about having attractions that have more dinos (e.g. a Raptor Safari where there are large open spaces. Like maybe you start with narrow zoo-like attractions with a few dinosaurs in cages to get the hang of the game but this is going to get old and having people fly out to see a dino zoo is going to get old. They want dinosaur experiences. They want to, like, tame and ride dinos. They want to shoot them (raptors are great for this). You may find yourself wanting to start a breeding operation as dinosaur eggs are expensive and you're not the only dinosuar park around!
 
+And a few minutes later:
+
+> at some point the game should mention that you're now the top dinosuar-based attraction in the world; the others have either closed because of accidents or fallen behind because they were too boring.
+> you've gone from fourth to first!
+
 ---
 
 ## Build instructions
