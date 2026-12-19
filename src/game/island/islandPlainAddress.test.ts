@@ -6,6 +6,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
+import { stripTypeScriptTypes } from 'node:module'
 import { describe, expect, it } from 'vitest'
 
 const root = join(import.meta.dirname, '..', '..', '..')
@@ -28,7 +29,7 @@ function staticGraph(entry: string): Set<string> {
   return new Set([...seen].map((f) => relative(root, f)))
 }
 
-const ISLAND_SCREEN = [/^src\/game\/island\//, /^src\/core\/data\/islandLook\.ts$/, /^src\/core\/island\//, /^src\/core\/data\/island\.ts$/]
+const ISLAND_SCREEN = [/^src\/game\/island\//, /^src\/assets\/looks\/brochure\/island\//, /^src\/core\/data\/islandLook\.ts$/, /^src\/core\/island\//, /^src\/core\/data\/island\.ts$/]
 
 describe("the plain address and the island's screen", () => {
   const graph = staticGraph('src/game/main.ts')
@@ -44,8 +45,11 @@ describe("the plain address and the island's screen", () => {
   })
 
   it("carries none of the island's words in what the plain page loads", () => {
+    // What ships: each file's code with its types and comments erased (art/island's `IslandPiece` names are a type only).
+    const shipped = (f: string): string =>
+      stripTypeScriptTypes(readFileSync(join(root, f), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
     const words = /megazoo|Island council|Airstrip|Drop the crates|dirt cheap|guests in beds/i
-    expect([...graph].filter((f) => words.test(readFileSync(join(root, f), 'utf8')))).toEqual([])
+    expect([...graph].filter((f) => f.endsWith('.ts') && words.test(shipped(f)))).toEqual([])
   })
 
   it('links nothing of the island from the page', () => {
