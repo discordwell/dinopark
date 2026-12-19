@@ -220,6 +220,7 @@ const CSS = `
 /* R138: the mammoths' sign over their ground until their own pen's art lands (Astra's): the staked plot's board, named, with its stars. */
 .fb-lost.herd{background:#fff5d5;color:#123849;border-color:#123849;cursor:default}
 .fb-lost.herd b{color:#ffca28;-webkit-text-stroke:1px #123849;letter-spacing:1px}
+.fb-lost.herd svg.broken{width:1.5em;height:1.5em}
 /* R136: the days until a broken pen's turn to mend, on its board's hammer. */
 .fb-days{position:absolute;min-width:1.3em;height:1.3em;padding:0 .2em;border:2px solid #123849;border-radius:1em;background:#ffb928;color:#123849;font:900 12px Arial,sans-serif;line-height:1.3em;text-align:center;pointer-events:none;transform:translate(-30%,-45%);font-variant-numeric:tabular-nums}
 .fb-days[hidden]{display:none}
@@ -811,6 +812,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   // R137: each building the night named someone at carries the lost's sign over its half-mast flag; a click
   // gives each name with where they stood, the night card's own words (lostLines).
   const lostSigns: HTMLButtonElement[] = []
+  const groundSigns: HTMLDivElement[] = []
   const herdSign = overlay.appendChild(Object.assign(document.createElement('div'), { className: 'fb-lost herd', hidden: true }))
   let lostShown: number | null = null
   const lostCard = createPanel(overlay, 'fb-card', (action) => {
@@ -866,6 +868,28 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       herdSign.style.top = `${herdAt.y}px`
       herdSign.style.fontSize = `${Math.max(FB_VIEW.lostMinPixels, boardHeight * FB_VIEW.lostOfBoard)}px`
     }
+    // Core round nine's open grounds (the test parks'): one board at each gate, its name and head, the hammer while broken.
+    const grounds = shown ? m.park.grounds : []
+    while (groundSigns.length < grounds.length) groundSigns.push(overlay.appendChild(Object.assign(document.createElement('div'), { className: 'fb-lost herd' })))
+    groundSigns.forEach((el, i) => {
+      const g = grounds[i]
+      const inside = g ? [g.front - W, g.front + W, g.front - 1, g.front + 1].find((c) => g.cells.includes(c)) : undefined
+      const top = g && inside !== undefined
+        ? scene.toScreen((xOf(g.front) + xOf(inside) + 1) / 2 * M, (yOf(g.front) + yOf(inside) + 1) / 2 * M, assetSpec('gate.pen').size[1])
+        : null
+      el.hidden = !g || !top
+      if (!g || !top) return
+      const broken = m.park.broken.includes(g.id)
+      const key = `${g.name}:${g.head}:${broken}`
+      if (el.dataset.key !== key) {
+        el.dataset.key = key
+        el.innerHTML = `${broken ? HAMMER_SVG : ''}<span>${esc(g.name)}</span><b>${g.head}</b>`
+        el.setAttribute('aria-label', `${g.name}, ${g.head}${broken ? `, ${BROKEN_LABEL}` : ''}`)
+      }
+      el.style.left = `${top.x}px`
+      el.style.top = `${top.y}px`
+      el.style.fontSize = `${Math.max(FB_VIEW.lostMinPixels, boardHeight * FB_VIEW.lostOfBoard)}px`
+    })
     if (lostShown !== null && (!shown || m.inspecting !== null)) lostShown = null
     lostCard.el.hidden = lostShown === null
     if (lostShown === null) return
@@ -1131,7 +1155,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       canvas.removeEventListener('contextmenu', onContext)
       window.removeEventListener('keydown', onKey)
       overlay.removeEventListener('click', onName)
-      for (const el of [...names, ...lostSigns, ...daysChips, herdSign]) el.remove()
+      for (const el of [...names, ...lostSigns, ...daysChips, ...groundSigns, herdSign]) el.remove()
       lostCard.dispose()
       scene.dispose()
       advisor.dispose()

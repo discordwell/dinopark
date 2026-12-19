@@ -4,11 +4,12 @@ import type { Terrain } from '../../contract/park.ts'
 import { readGate } from '../../assets/looks/brochure/signs.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
-import { N, newFbPark, penEnds, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import { N, W, newFbPark, penEnds, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import { referencePark } from '../../core/testing/referenceParks.ts'
 import { gateSigns } from '../../core/frontback/view.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
 import { STAR_ROUND, readPark } from '../../core/frontback/rules.ts'
-import { fbEntities, fbGuests, fbPenEnds, pathRuns, pathTo, plotEntity, routePriceM, sceneBanners } from './fbScene.ts'
+import { fbEntities, fbGuests, fbPenEnds, groundEntities, pathRuns, pathTo, plotEntity, routePriceM, sceneBanners } from './fbScene.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { fbFrame, FB_IDLE } from '../../core/view/fbView.ts'
 
@@ -222,5 +223,34 @@ describe('the scene banner on the plan', () => {
     drawn[0]!.traverse((o) => (hooked ||= Object.hasOwn(o, 'onBeforeRender')))
     expect(hooked).toBe(true)
     layer.dispose()
+  })
+})
+
+describe('an open ground on a test park (core round nine; coordinator 02:26Z)', () => {
+  const { park } = referencePark('compact')
+  const g = park.grounds[0]!
+  const own = new Set(g.cells)
+
+  it('lays its tiles, its fence on every outer edge, one gate at its front and its head of animals', () => {
+    const drawn = fbEntities(park).filter((e) => e.key.startsWith(`ground:${g.id}:`))
+    expect(drawn.filter((e) => e.asset === 'ground.pen')).toHaveLength(g.cells.length)
+    const edges = g.cells.reduce((n, c) => n + [c - W, c + W, c - 1, c + 1].filter((d) => !own.has(d) || Math.abs(xOf(d) - xOf(c)) > 1).length, 0)
+    // Every outer edge has its fence, the gate's edge in two runs either side of the gate.
+    expect(drawn.filter((e) => e.asset === 'fence.electric')).toHaveLength(edges + 1)
+    const gates = drawn.filter((e) => e.asset === 'gate.pen')
+    expect(gates).toHaveLength(1)
+    const front = centre(g.front)
+    expect(Math.hypot(gates[0]!.at.x - front.x, gates[0]!.at.z - front.z)).toBeCloseTo(M / 2)
+    const animals = drawn.filter((e) => e.key.includes(':animal:'))
+    expect(animals).toHaveLength(g.head)
+    for (const a of animals) expect(own.has(Math.floor(a.at.z / M) * W + Math.floor(a.at.x / M))).toBe(true)
+  })
+
+  it('tears one edge of its fence while it is broken, as a broken pen\'s', () => {
+    const whole = groundEntities(g)
+    const torn = groundEntities(g, true)
+    expect(whole.some((e) => e.asset === 'prop.repair')).toBe(false)
+    expect(torn.filter((e) => e.asset === 'prop.repair')).toHaveLength(1)
+    expect(groundEntities({ ...g, head: g.head - 3 }).filter((e) => e.key.includes(':animal:'))).toHaveLength(g.head - 3)
   })
 })
