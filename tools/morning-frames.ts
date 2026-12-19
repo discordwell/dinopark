@@ -16,8 +16,11 @@ await driveBuild(1200, async (page, url) => {
   for (const name of REFERENCE_PARK_NAMES) {
     await page.goto(url(`index.html?park=${name}&morning=1`))
     await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0, polling: 500 })
-    // A few frames, so the opening glide has settled and every sign is drawn.
-    await page.evaluate(() => new Promise((done) => { let k = 12; const f = () => (--k <= 0 ? done(0) : requestAnimationFrame(f)); requestAnimationFrame(f) }))
+    // A few frames and the glide beside the palette (PLAN_LOOK.reframeSeconds), so the view has settled and every sign is drawn.
+    const settle = () => page.evaluate(() => new Promise((done) => { let k = 12; const f = () => (--k <= 0 ? done(0) : requestAnimationFrame(f)); requestAnimationFrame(f) }))
+    await settle()
+    await page.waitForTimeout(1500)
+    await settle()
     const { broken, pens } = await page.evaluate(() => ({ broken: window.__fb!.park().broken.length, pens: window.__fb!.park().pens.length }))
     const file = join(out, `${name}.png`)
     await page.screenshot({ path: file })

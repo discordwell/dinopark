@@ -44,6 +44,12 @@ export const PLAN_LOOK = {
    * (with the pointer at the window's middle, or the minus key) shows the whole outline again.
    */
   openingNearer: 1,
+  /**
+   * art/morning2's wide plan: from this half-height in metres out, standing wire fence is drawn as its
+   * far variant, and the rigid day surfaces are joined into one batch (batchWays); both measured by
+   * art on the widest damaged frame (905 draw calls to 287).
+   */
+  farPlan: { fromHalfHeight: 135, wireVariant: 81 },
   /** Seconds the view takes to glide from one framing to the next (the first animal picked, a part built, a new day). */
   reframeSeconds: 1,
   /** A pointer this many CSS pixels from the window's edge pans the view, at `edgePanRate` view heights a second. */

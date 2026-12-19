@@ -3,8 +3,9 @@
  * linked from nowhere in the game, like the look pages. `window.__render` renders any of them offline
  * for the sound tool (tools/sound/render.ts).
  */
+import { DAY_SOUNDS } from './day.ts'
 import { NIGHT_SOUNDS } from './night.ts'
-import { nightList } from './nightList.ts'
+import { dayList, nightList } from './nightList.ts'
 import { LISTEN_FIRST, MEASURES, NIGHT_FIRST, PARTS, SAMPLES, SCENES, sampleTimeline } from './scenes.ts'
 import { type Played, playTimeline, renderTimeline, type Timeline } from './timeline.ts'
 
@@ -14,6 +15,8 @@ export interface RenderSpec {
   readonly part?: string
   /** A row of the night's table (night.ts NIGHT_SOUNDS), by its id. */
   readonly night?: string
+  /** Round five: a row of the day's table (day.ts DAY_SOUNDS), by its id. */
+  readonly day?: string
   readonly timeline?: Timeline
   readonly sampleRate: number
   readonly seed: number
@@ -30,8 +33,13 @@ export interface Rendered {
   readonly played: Played
 }
 
-function timelineOf(spec: Pick<RenderSpec, 'sample' | 'scene' | 'part' | 'night' | 'timeline'>): Timeline {
+function timelineOf(spec: Pick<RenderSpec, 'sample' | 'scene' | 'part' | 'night' | 'day' | 'timeline'>): Timeline {
   if (spec.timeline) return spec.timeline
+  if (spec.day) {
+    const row = DAY_SOUNDS.find((r) => r.id === spec.day)
+    if (!row) throw new Error(`no day sound ${spec.day}`)
+    return row.make()
+  }
   if (spec.night) {
     const row = NIGHT_SOUNDS.find((r) => r.id === spec.night)
     if (!row) throw new Error(`no night sound ${spec.night}`)
@@ -134,6 +142,7 @@ for (const item of NIGHT_FIRST) {
   night.append(b)
 }
 document.body.append(night)
+document.body.append(el('h2', 'Every sound of the first half, measured'), ...dayList(play))
 document.body.append(el('h2', 'Every sound of the night, measured'), ...nightList(play))
 document.body.append(el('h2', 'Scenes'))
 const scenes = el('div')

@@ -167,7 +167,13 @@ async function runDay(page: Page, label: string, answers: readonly (readonly [nu
         if (pen) await near(page, `${label}-siren`, pen.corner, sideOf(pen.species))
       }
       const pen = await page.evaluate(() => window.__fb!.waiting())
+      // Stranger I (039 to 041): the strip showed the whole day's count under the siren, then fell back after it.
+      const count = async (): Promise<number> => Number((await page.locator('.fb-strip .guests').innerText()).split('/')[0]!.replace(/\D/g, ''))
+      const under = await count()
       await press(page, 'answer', answers.find(([p]) => p === pen)?.[2] === 'lethal' ? 1 : 0)
+      await step(page, 0)
+      const after = await count()
+      check(after >= under, `${label}: the day's count stands still under the siren (${under}) and goes on from there (${after})`)
       sirens++
     } else await step(page, 0.25)
     if (i === 12) {
@@ -338,6 +344,16 @@ await driveBuild(3600, async (page, url) => {
           // The new date is on the card, in the stamp (not under it).
           const due = `${BY_DAY} ${await page.evaluate(() => window.__fb!.park().deadline)}`
           if (bridge) check(text.includes(due), `${of}: the card's stamp gives the new date (${due})`)
+          // Stranger I (126, 298): A DAY LATE covered the ask's number.
+          const clear = await page.evaluate(() => {
+            const a = document.querySelector('.fb-letter .stamp')?.getBoundingClientRect(), b = document.querySelector('.fb-letter .guests')?.getBoundingClientRect()
+            if (!a || !b) return null
+            const range = document.createRange()
+            range.selectNodeContents(document.querySelector('.fb-letter .guests')!)
+            const t = range.getBoundingClientRect()
+            return a.left >= t.right - 1 || a.bottom <= t.top + 1 || a.top >= t.bottom - 1
+          })
+          check(clear === true, `${of}: the stamp stands clear of the guests line`)
         }
         // Round twelve's frames: the day's line stood over the next party's letter, as if it were theirs.
         if (p === 'letter') check(!/Day \d+:/.test(text), `${of}: the letter opens without the last day's line`)
@@ -422,7 +438,8 @@ await driveBuild(3600, async (page, url) => {
     frames.push({ file: 'r1-cut.png', words: 0, text: '' })
     log(`  saved ${join(out, 'r1-cut.png')}`)
 
-    check(!fetched.some((u) => /testDoor|test-door/.test(u)), `the door's code was never fetched (${fetched.length} requests)`)
+    // The sounds page's entry is named 'soundpage' in vite.config.ts: the game's own cue table is a chunk called sounds, which the builder fetches now that it makes sound.
+    check(!fetched.some((u) => /testDoor|test-door|soundpage|sounds\.html/.test(u)), `the door's code and the sounds page were never fetched (${fetched.length} requests)`)
   }
 
   log('4. Past the cut by the test door: the morning after, to the bell')

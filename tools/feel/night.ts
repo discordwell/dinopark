@@ -41,5 +41,7 @@ export function armedNight(name: ReferenceParkName, rounds: number, opts: { alon
     actors.push({ ...template, id: actors.length as Actor['id'], at: ahead, mode: 'feeding', timer: 1e6 } as Actor)
     attention.push({ state: 'ignoring' } as (typeof attention)[number])
   }
-  return { ...act, breach: { ...b, armed: true, rounds, actors, attention } }
+  // Round two: the map put down (it is up in the hands the moment it is taken), so nothing stands before the gun.
+  const map = b.map === null ? null : { ...b.map, raisedSeconds: 0, heldOnce: true as const }
+  return { ...act, breach: { ...b, armed: true, rounds, actors, attention, map } }
 }

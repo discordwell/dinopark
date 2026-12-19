@@ -4,7 +4,7 @@
  * calls that place the animals), and the room after the claw. Each runs from its start until it is
  * stopped, scheduling a little ahead of the clock.
  */
-import { DAY_BED, DAY_CUES, MIX, NIGHT_BED } from '../../core/data/sound.ts'
+import { DAY_BED, DAY_BED_PARK, DAY_CUES, MIX, NIGHT_BED } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { onScreen, type SoundScene } from './scene.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, pick, type Strike, strike, swell, tremolo } from './synth.ts'
@@ -23,10 +23,10 @@ export interface Bed {
 }
 
 /** A bed's own level, stopped hard or faded, with the endless sources it must stop. */
-function bedBus(ctx: BaseAudioContext, out: AudioNode, at: number) {
+function bedBus(ctx: BaseAudioContext, out: AudioNode, at: number, rise = MIX.bedRise / 3) {
   const level = gain(ctx, 0)
   level.connect(out)
-  level.gain.setTargetAtTime(1, at, MIX.bedRise / 3)
+  level.gain.setTargetAtTime(1, at, rise)
   const sources: AudioScheduledSourceNode[] = []
   return {
     level,
@@ -85,7 +85,7 @@ function gusts(s: Strike, sources: AudioScheduledSourceNode[], into: AudioNode, 
 export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hearing, rng: () => number, at: number): Bed {
   const bus = bedBus(ctx, out, at)
   const s: Strike = { ctx, out: bus.level, t: at, rng }
-  const { parts, solo } = partsOf(ctx, bus.level, ['breeze', 'birds', 'crowd', 'calls', 'events', 'shore'] as const)
+  const { parts, solo } = partsOf(ctx, bus.level, ['breeze', 'birds', 'crowd', 'calls', 'events', 'shore', 'river', 'turnstiles', 'hammers'] as const)
   const gust = gusts(s, bus.sources, parts.breeze, DAY_BED.breeze)
   let nextGust = at
   // Birds: a handful of songs, made once, each a few sweeps; sung from anywhere, near and far.
@@ -228,10 +228,78 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
     }
   }
 
+  // Round five: the river where it runs, a brook's babble placed at its nearest points (dayScene.ts water).
+  const R = DAY_BED_PARK.river
+  const river = gain(ctx, 0)
+  river.connect(parts.river)
+  const riverPan = new StereoPannerNode(ctx, { pan: 0 })
+  riverPan.connect(river)
+  const flow = noise(s, at, 1e6)
+  bus.sources.push(flow)
+  const flowBand = filter(ctx, 'bandpass', (R.lowHz + R.highHz) / 2, R.q)
+  flow.connect(flowBand).connect(gain(ctx, 0.6)).connect(riverPan)
+  let nextBubble = at
+  // The turnstiles as a day's guests come in; hammers where a pen mends on the morning after.
+  const T = DAY_BED_PARK.turnstile
+  let nextTurn = at
+  const K = DAY_BED_PARK.hammer
+  let nextHammer = at + between(rng, K.everySeconds)
+  const ticked = (t: number, out: AudioNode, hz: number, seconds: number, peak: number, q: number): void => {
+    const n = noise(s, t, seconds)
+    const e = envelope(ctx)
+    strike(e.gain, t, peak, 0.0005, seconds)
+    n.connect(filter(ctx, 'bandpass', hz, q)).connect(e).connect(out)
+  }
+
   return {
     update(scene, now, until) {
       if (scene.kind !== 'day') return
       solo(scene.solo, now)
+      // The river: as loud as its nearest point is near the view, from that side.
+      const water = (scene.water ?? []).map((w) => onScreen(scene, w)).sort((a, b) => b.gain - a.gain)[0]
+      river.gain.setTargetAtTime(water ? R.gain * Math.min(1.5, water.gain) : 0, now, MIX.bedRise)
+      if (water) riverPan.pan.setTargetAtTime(water.pan * 0.7, now, MIX.bedRise)
+      while (water && nextBubble < until) {
+        const t = nextBubble
+        const hz = between(rng, R.bubbleHz)
+        const o = osc(s, 'sine', hz, t, R.bubbleSeconds)
+        o.frequency.exponentialRampToValueAtTime(hz * 1.6, t + R.bubbleSeconds)
+        const e = envelope(ctx)
+        strike(e.gain, t, 0.25 + rng() * 0.3, 0.004, R.bubbleSeconds)
+        o.connect(e).connect(riverPan)
+        nextBubble += -Math.log(1 - rng() * 0.95) / R.bubbles
+      }
+      if (!water) nextBubble = until
+      const share = scene.turnstiles ?? 0
+      while (share > 0 && nextTurn < until) {
+        const g = gain(ctx, T.gain * (0.6 + rng() * 0.4))
+        g.connect(new StereoPannerNode(ctx, { pan: rng() * 0.6 - 0.3 })).connect(parts.turnstiles)
+        for (const c of T.clicks) ticked(nextTurn + c, g, T.hz * (0.9 + rng() * 0.2), T.seconds, 1, 6)
+        const o = osc(s, 'sine', T.thunkHz, nextTurn + T.clicks[1]!, 0.05)
+        const oe = envelope(ctx)
+        strike(oe.gain, nextTurn + T.clicks[1]!, 0.5, 0.002, 0.05)
+        o.connect(oe).connect(g)
+        nextTurn += -Math.log(1 - rng() * 0.95) / (T.perSecond * share)
+      }
+      if (share <= 0) nextTurn = until
+      const mending = scene.mending ?? []
+      while (mending.length && nextHammer < until) {
+        const seen = onScreen(scene, pick(rng, mending))
+        const g = gain(ctx, K.gain * seen.gain)
+        g.connect(new StereoPannerNode(ctx, { pan: seen.pan * 0.8 })).connect(parts.hammers)
+        g.connect(gain(ctx, calls.wet)).connect(hearing.reverb)
+        const blows = Math.round(between(rng, K.blows))
+        for (let i = 0; i < blows; i++) {
+          const t = nextHammer + i * K.gapSeconds * (0.85 + rng() * 0.3)
+          ticked(t, g, K.hz * (0.95 + rng() * 0.1), K.seconds, 1, 4)
+          const o = osc(s, 'triangle', K.hz / 4, t, K.seconds * 2)
+          const oe = envelope(ctx)
+          strike(oe.gain, t, 0.5, 0.002, K.seconds * 2)
+          o.connect(oe).connect(g)
+        }
+        nextHammer += between(rng, K.everySeconds) + blows * K.gapSeconds
+      }
+      if (!mending.length) nextHammer = until
       if (scene.coast !== coast) {
         coast = scene.coast
         shore.gain.setTargetAtTime(W.gain * coast, now, MIX.bedRise)
@@ -305,7 +373,8 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
           air.connect(gain(ctx, calls.wet)).connect(hearing.reverb)
           callOf({ ctx, out: g, t: nextCall, rng }, pen.kind)
         }
-        nextCall += between(rng, calls.everySeconds)
+        // More pens, more voices: the calls come more often as the park fills, up to callsMost times.
+        nextCall += between(rng, calls.everySeconds) / Math.min(DAY_BED_PARK.callsMost, Math.max(1, scene.pens.length * DAY_BED_PARK.callsPerPen))
       }
     },
     stop: bus.stop,
@@ -432,9 +501,9 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
 }
 
 export function createRoomBed(ctx: BaseAudioContext, out: AudioNode, rng: () => number, at: number): Bed {
-  const bus = bedBus(ctx, out, at)
-  const s: Strike = { ctx, out: bus.level, t: at, rng }
   const R = NIGHT_BED.room
+  const bus = bedBus(ctx, out, at, R.riseSeconds)
+  const s: Strike = { ctx, out: bus.level, t: at, rng }
   const hum = gain(ctx, R.hum)
   hum.connect(bus.level)
   for (const [k, type] of [[1, 'sine'], [2, 'triangle'], [3, 'sine']] as const) {
@@ -445,7 +514,7 @@ export function createRoomBed(ctx: BaseAudioContext, out: AudioNode, rng: () => 
   const air = noise(s, at, 1e6)
   bus.sources.push(air)
   air.connect(filter(ctx, 'lowpass', R.airHz)).connect(gain(ctx, R.air)).connect(bus.level)
-  let nextSpark = at + 0.3
+  let nextSpark = at + R.quietSeconds
   return {
     update(scene, _now, until) {
       if (scene.kind !== 'room') return
