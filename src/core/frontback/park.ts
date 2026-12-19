@@ -73,6 +73,28 @@ export interface FbPlot {
   readonly day: number
 }
 
+/**
+ * R138 (2): the mammoths, landed on the Ice Age's ground once every part is staked and the letter's
+ * days are up: one pen of a kind no palette offers, its stars by the same rules as any pen's (seen from
+ * its front, kept at its back, unspoilt), its numbers in MAMMOTHS. The ground's cells become a pen's.
+ */
+export interface FbHerd {
+  readonly id: number
+  /** The day at whose end they landed. */
+  readonly day: number
+  /** Every staked part's cells, in the order staked. */
+  readonly cells: readonly number[]
+  /** The viewing spot and the keeper gate: cells outside the ground on its edge, the path and lane laid to them when they landed (-1: none could be laid). */
+  readonly front: number
+  readonly back: number
+}
+
+/** R138 (1): the park's best day, the most guests it drew in one day of the whole run. */
+export interface BestDay {
+  readonly day: number
+  readonly guests: number
+}
+
 /** 04 8.2: what counts as security done well, each one more part the animals wait. */
 export type Security = 'stations' | 'armouries' | 'moats' | 'kept'
 
@@ -150,6 +172,12 @@ export interface FbPark {
   readonly over: boolean
   /** 04 8.1: the Ice Age project has opened (it stays open once it has). */
   readonly project: boolean
+  /** The build day the project opened on, its letter read ("Mammoths land in ten days"); null before it. */
+  readonly letter: number | null
+  /** R138 (2): the mammoths once they have landed; null before. */
+  readonly herd: FbHerd | null
+  /** R138 (1): the best day so far; null before the first day runs. */
+  readonly best: BestDay | null
   readonly plots: readonly FbPlot[]
   /** Null until the cut; then when it came, and after the night how it ended. */
   readonly attack: Attack | null
@@ -326,6 +354,9 @@ export function newFbPark(mapSeed: number, site?: readonly Terrain[]): FbPark {
     breakouts: [],
     over: false,
     project: false,
+    letter: null,
+    herd: null,
+    best: null,
     plots: [],
     attack: null,
     broken: [],

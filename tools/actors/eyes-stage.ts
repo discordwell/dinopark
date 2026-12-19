@@ -1,4 +1,4 @@
-// Usage: node tools/actors/eyes-stage.ts <state.json> <out dir> [--metres 48,36,24] [--packs 2] [--kills 0,1] [--tag name] [--pack id] [--stay] [--loose]
+// Usage: node tools/actors/eyes-stage.ts <state.json> <out dir> [--metres 48,36,24] [--packs 2] [--kills 0,1] [--tag name] [--pack id] [--stay] [--loose] [--others] [--best]
 // Round seven, step 1 (05 rule 4: "eyes show at 48 m"; a pair for each raptor of a pack that faces the player, countable at
 // 48, 36 and 24 m at 320 by 180): moves a whole raptor pack of a played breach state, laid out as the rules laid it, to open
 // ground and stands the player at each distance from its middle with a clear line to every member (sight-blocking colliders,
@@ -57,6 +57,10 @@ const only = flag('--pack')
 const stay = args.includes('--stay')
 /** --loose: as the night stands, with what grows and stands about and other animals near (a pack's own ground, step 2). */
 const loose = args.includes('--loose')
+/** --others (round nine): other animals may stand near, but nothing standing lies near a line to a member. */
+const others = loose || args.includes('--others')
+/** --best (round nine): of 72 bearings with no sight-blocking collider to a member, the one with the fewest behind standing scenery. */
+const bestOf = args.includes('--best')
 const whole = [...packs.entries()].filter(([id, members]) => members.length >= 2 && (only === null || id === Number(only)))
 
 /** Facing as the rules keep it: yaw 0 looks along -Z (src/core/breach), so an actor faces the way (−sin, −cos). */
@@ -69,16 +73,17 @@ const STATES = {
 let written = 0
 let used = 0
 const free = (at: { x: number; z: number }): boolean => raycast(colliders, at, { x: 1, z: 0 }, 0.5) === null && raycast(colliders, at, { x: -1, z: 0 }, 0.5) === null
-const clear = (a: { x: number; z: number }, m: { x: number; z: number }): boolean => {
+const clearOfColliders = (a: { x: number; z: number }, m: { x: number; z: number }): boolean => {
   const gap = Math.hypot(m.x - a.x, m.z - a.z)
-  return raycast(colliders, a, { x: (m.x - a.x) / gap, z: (m.z - a.z) / gap }, gap - 0.5, (c) => c.blocksSight) === null && (loose || !hidden(a, m))
+  return raycast(colliders, a, { x: (m.x - a.x) / gap, z: (m.z - a.z) / gap }, gap - 0.5, (c) => c.blocksSight) === null
 }
+const clear = (a: { x: number; z: number }, m: { x: number; z: number }): boolean => clearOfColliders(a, m) && (loose || !hidden(a, m))
 for (const [pack, members] of whole) {
   if (used >= packsWanted) break
   const middle = { x: members.reduce((s, a) => s + a.at.x, 0) / members.length, z: members.reduce((s, a) => s + a.at.z, 0) / members.length }
   const offsets = members.map((m) => ({ x: m.at.x - middle.x, z: m.at.z - middle.z }))
   const ids = new Set(members.map((m) => m.id))
-  const lonely = (at: { x: number; z: number }): boolean => loose || b.actors.every((o) => ids.has(o.id) || o.mode === 'dead' || Math.hypot(o.at.x - at.x, o.at.z - at.z) >= EYES.showMetres + 12)
+  const lonely = (at: { x: number; z: number }): boolean => others || b.actors.every((o) => ids.has(o.id) || o.mode === 'dead' || Math.hypot(o.at.x - at.x, o.at.z - at.z) >= EYES.showMetres + 12)
   // The pack is moved, as the rules laid it out, to the first open ground (a 4 m grid from the pack's own place outward)
   // with a clear view of every member from `d` metres.
   const spots: { d: number; at: { x: number; z: number }; to: { x: number; z: number } }[] = []
@@ -90,14 +95,28 @@ for (const [pack, members] of whole) {
           const to = { x: middle.x + gx * 4, z: middle.z + gz * 4 }
           const placed = offsets.map((o) => ({ x: to.x + o.x, z: to.z + o.z }))
           if (!placed.every(free) || !lonely(to)) continue
-          for (let i = 0; i < 24; i++) {
-            const turn = (2 * Math.PI * i) / 24
+          let best: { at: { x: number; z: number }; hides: number } | null = null
+          for (let i = 0; i < (bestOf ? 72 : 24); i++) {
+            const turn = (2 * Math.PI * i) / (bestOf ? 72 : 24)
             // The farthest member at `d` (EYES.showMetres is a hard edge: one past it shows no pair).
             const dir = { x: Math.sin(turn), z: Math.cos(turn) }
             const back = Math.max(...offsets.map((o) => -(o.x * dir.x + o.z * dir.z)))
             const at = { x: to.x + dir.x * (d - back), z: to.z + dir.z * (d - back) }
-            if (!free(at) || !lonely(at) || !placed.every((m) => clear(at, m))) continue
+            if (!free(at) || !lonely(at)) continue
+            if (bestOf) {
+              // --best: no sight-blocking collider to any member; of those, the bearing with the fewest members behind standing scenery.
+              if (!placed.every((m) => clearOfColliders(at, m))) continue
+              const hides = placed.filter((m) => hidden(at, m)).length
+              if (best === null || hides < best.hides) best = { at, hides }
+              continue
+            }
+            if (!placed.every((m) => clear(at, m))) continue
             spots.push({ d, at, to })
+            break search
+          }
+          if (best) {
+            console.log(`  at ${d} m: ${best.hides} of ${placed.length} members behind standing scenery`)
+            spots.push({ d, at: best.at, to })
             break search
           }
         }

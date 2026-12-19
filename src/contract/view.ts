@@ -68,6 +68,10 @@ export type SoundName =
   // good or refused ground, each kind of thing built, a star, a letter, the advisor, a breakout's answers, the verdicts.
   | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say'
   | 'build.pen' | 'build.yard' | 'build.station' | 'build.control' | 'build.shelter' | 'build.stake' | 'build.armoury' | 'build.move' | 'build.path'
+  // Round six (sound lane, R136): a broken pen mended, in its turn at a day's end or now for money.
+  | 'build.mend'
+  | 'park.mammoths'
+  | 'ui.lost'
   | 'park.star' | 'park.starLost' | 'park.gasp' | 'day.stun' | 'day.lethal'
   | 'verdict.met' | 'verdict.metLate' | 'verdict.late' | 'verdict.bridge' | 'verdict.missed' | 'verdict.last'
   | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'
@@ -75,7 +79,7 @@ export type SoundName =
   | 'job.horn' | 'job.done' | 'relay.breaker' | 'relay.already' | 'door.open' | 'door.barred' | 'station.save' | 'station.dead' | 'rack.empty' | 'rack.take'
   | 'night.siren' | 'big.call'
   | 'step.walk' | 'step.sprint' | 'step.crouch'
-  | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
+  | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.near' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
   | 'member.shout' | 'member.step' | 'member.die' | 'member.hit' | 'player.die' | 'player.wake' | 'contain.failed' | 'sting.strike' | 'sting.ending'
 
 export interface SoundCue {
@@ -84,11 +88,16 @@ export interface SoundCue {
   readonly at: Vec3 | null
   readonly volume: number
   /**
-   * Round four: how many, where a sound counts: the packs a job's horn calls (one blast each; none is a
-   * horn that calls nothing), the rounds a rack gives (one each). Absent: the engine counts the packs in
-   * the horn's earshot itself, and a rack gives one.
+   * Round four: how many, where a sound counts. Round six: a job's horn is one blast a cue (0: a horn that
+   * calls nothing), the rounds a rack gives (one each), the sockets a job has filled (job.done's bolt).
+   * Absent: one.
    */
   readonly count?: number
+  /**
+   * Round six: seconds after the frame it is started in that it is heard, where the order is the sound's
+   * and not the rules' tick: a horn's blast after the lever's clunk, a called pack's answer after the blast.
+   */
+  readonly after?: number
 }
 
 // ---------------------------------------------------------------- first person: the breach
@@ -776,6 +785,8 @@ export interface ScreenUi {
   readonly rebuilding: boolean
   /** The night's ending is followed by the morning after in the same park (the shell's MorningHook said so). */
   readonly morning: boolean
+  /** R137: the morning's line for each of the lost, where they stood, as its map says them; the night's card says the same. */
+  readonly lost: readonly string[]
 }
 
 /** Which screen to show and its view. `viewOf(state, ui, events)` in src/core/view/screen.ts builds it. */

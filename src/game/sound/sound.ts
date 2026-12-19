@@ -23,9 +23,12 @@ const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const
 /**
  * What a driver reads of the sounds started (tools/proof/hand.ts `op=heard`): when a page sets
  * `window.__heard` to an array, each cue started is pushed to it by name, loudness and side, and each held
- * sound (an animal eating) as it starts and as it stops (`animal.feed:stop`).
+ * sound (an animal eating) as it starts and as it stops (`animal.feed:stop`). Round six (stranger local-2:
+ * "almost every sound in the heard list said 'ahead', even when the thing was plainly beside me"): a cue also
+ * says how far ahead it is (1 ahead, -1 behind) and how many metres off, and `placed` false for one with no place
+ * (your hands, your death, the radio), which is at you and not ahead.
  */
-type HeardLog = { t: number; key: string; pan: number; gain: number }[]
+type HeardLog = { t: number; key: string; pan: number; gain: number; ahead?: number; metres?: number; placed?: boolean }[]
 
 /**
  * The page's one AudioContext and engine, shared by every player on it: the builder's, the night's and the
@@ -56,11 +59,11 @@ export function createSoundPlayer(muted = false): SoundPlayer {
   }
   if (page) page.engine.setMuted(quiet, page.context.currentTime)
   for (const type of GESTURES) window.addEventListener(type, wake, { capture: true })
-  const heardLog = (key: string, heard: { readonly pan: number; readonly gain: number }): void => {
+  const heardLog = (key: string, heard: { readonly pan: number; readonly gain: number; readonly ahead?: number; readonly metres?: number }, placed?: boolean): void => {
     const into = (window as unknown as { __heard?: HeardLog }).__heard
-    if (Array.isArray(into)) into.push({ t: performance.now(), key, pan: heard.pan, gain: heard.gain })
+    if (Array.isArray(into)) into.push({ t: performance.now(), key, pan: heard.pan, gain: heard.gain, ...(placed === undefined ? {} : { ahead: heard.ahead ?? 1, metres: heard.metres ?? 0, placed }) })
   }
-  const log = (cue: SoundCue, heard: Heard): void => heardLog(heard.as ? `${cue.sound}:${heard.as}` : cue.sound, heard)
+  const log = (cue: SoundCue, heard: Heard, placed: boolean): void => heardLog(heard.as ? `${cue.sound}:${heard.as}` : cue.sound, heard, placed)
 
   return {
     play(cues, listener, scene) {
@@ -70,7 +73,7 @@ export function createSoundPlayer(muted = false): SoundPlayer {
       for (const h of engine.update(scene, listener, now)) heardLog(h.key, h)
       for (const cue of cues) {
         const heard = engine.cue(cue, scene, listener, now)
-        if (heard) log(cue, heard)
+        if (heard) log(cue, heard, cue.at !== null && listener !== null)
       }
     },
     get muted() {

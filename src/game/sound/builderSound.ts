@@ -25,6 +25,8 @@ export interface BuilderFrame {
   readonly inspecting: number | null
   /** The advisor's line as the frame shows it. */
   readonly line: string
+  /** R137: one of the lost's cards open (their sign clicked). The screen's to set; absent, none. */
+  readonly lost?: boolean
   /** Where a site cell's middle is on the page, or null off the view (the screen's). */
   readonly screenAt: (cell: number) => { x: number; y: number } | null
 }
@@ -55,7 +57,7 @@ export function createBuilderSound(headless: boolean): BuilderSound | null {
   const later: { cue: SoundCue; due: number }[] = []
   return {
     frame({ flow, screenAt, ...ui }) {
-      const hand: FbHand = { held: keyOf(ui.held), turn: ui.turn, hover: ui.held ? ui.hover : null, ok: ui.held ? ui.ok : null, inspecting: ui.inspecting, line: ui.line }
+      const hand: FbHand = { held: keyOf(ui.held), turn: ui.turn, hover: ui.held ? ui.hover : null, ok: ui.held ? ui.ok : null, inspecting: ui.inspecting, line: ui.line, lost: ui.lost ?? false }
       const now = performance.now() / 1000
       if (now - lookedAt >= FB_SOUND.viewSeconds) {
         framed = framedBy(CELLS, screenAt, window.innerWidth, window.innerHeight) ?? framed
@@ -84,6 +86,9 @@ export function createBuilderSound(headless: boolean): BuilderSound | null {
           later.push({ cue: { sound: 'advisor.say', at: null, volume: 1 }, due: now + DAY_VOICES.advisor.delaySeconds })
         }
       }
+      // Round six (stranger L heard nothing at "To the morning"): the night's card put away is the morning's first sound,
+      // and the park rises after it (FB_SOUND.morningRiseSeconds).
+      if (!last && flow.steps.at(-1)?.kind === 'night') cues.push({ sound: 'ui.card', at: null, volume: 1 })
       if (refusedNow) cues.push({ sound: 'ui.refuse', at: null, volume: 1 })
       refusedNow = false
       while (later.length && later[0]!.due <= now) cues.push(later.shift()!.cue)
@@ -92,7 +97,7 @@ export function createBuilderSound(headless: boolean): BuilderSound | null {
       const scene = fbSceneOf({
         park: parkOnScreen(flow),
         dayShare: b.kind === 'day' ? b.t : b.kind === 'closing' ? 1 : null,
-        card: b.kind === 'letter' || b.kind === 'verdict' || b.kind === 'last',
+        card: b.kind === 'letter' || b.kind === 'verdict' || b.kind === 'last' || b.kind === 'landed',
         morning: flow.steps.at(-1)?.kind === 'night',
         framed,
       })

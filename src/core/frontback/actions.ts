@@ -11,9 +11,8 @@ import {
   KIND, draftOf, endsOf, inParcel, isLane, isSolid, penEnds, ringOf, sideOf, squareCells,
   type Draft, type FbBuilding, type FbPark, type FbPen, type FbPlot, type Turn,
 } from './park.ts'
-import { attackOn, nextPart, nightAhead, onProjectGround, pickUpCuts, projectOpens, touchesZone, waitOf } from './iceAge.ts'
-import { STAR_ROUND } from './rules.ts'
-import { mendOpen } from './morning.ts'
+import { attackOn, nextPart, nightAhead, onProjectGround, pickUpCuts, projectOf, touchesZone, waitOf } from './iceAge.ts'
+import { STAR_ROUND, mendPriceM, mendTurns, readPark } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
 
 export type PlaceableBuilding = Exclude<BuildingKind, 'visitorCenter' | 'lab'>
@@ -33,6 +32,8 @@ export type Action =
    * except on the project round's last day with nothing staked, where it is the cut (04 8.4).
    */
   | { readonly type: 'pickUp' }
+  /** R136 (2): a broken pen mended now, for MEND.share of what its animal and fence cost (rules.ts mendPriceM). */
+  | { readonly type: 'mend'; readonly id: number }
 
 /** Why a click is refused. Every refusal carries one as a value; the screen owns its picture and words (R118 (1)). */
 export type Refusal =
@@ -54,12 +55,16 @@ export type Refusal =
   | { readonly code: 'same' }
   | { readonly code: 'name' }
   | { readonly code: 'over' }
+  /** R136 (2): a mend of a pen that is not broken. */
+  | { readonly code: 'not-broken' }
+  /** R136 (2): a broken pen mends by the same needs as its stars (04 8.5): not seen ('path') or not fed ('bowl'), it shows that need first. */
+  | { readonly code: 'lacks'; readonly lack: 'path' | 'bowl' }
 
 /** Every refusal code, for the screen's test that its table has an entry for each (R118 (1)). */
 const REFUSAL_CODE_SET: Readonly<Record<Refusal['code'], true>> = {
   'not-yet': true, 'off-site': true, 'parcel-closed': true, ground: true, occupied: true, 'touches-pen': true,
   'front-blocked': true, 'back-blocked': true, 'door-blocked': true, 'no-path': true, 'no-lane': true, cash: true,
-  fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true,
+  fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true, 'not-broken': true, lacks: true,
 }
 export const REFUSAL_CODES = Object.keys(REFUSAL_CODE_SET) as Refusal['code'][]
 
@@ -169,9 +174,8 @@ function vacate(draft: Draft, id: number): void {
 function finish(draft: Draft, priceM: number, laid: Laid): Outcome {
   if (priceM > draft.cashM + 1e-9) return refuse({ code: 'cash', priceM, cashM: draft.cashM })
   draft.cashM -= priceM
-  draft.project = projectOpens(draft)
-  // R133: in the open park a broken pen the click has seen and kept mends at once.
-  return { ok: true, park: mendOpen(draft), priceM, laid }
+  Object.assign(draft, projectOf(draft))
+  return { ok: true, park: draft, priceM, laid }
 }
 
 /** Puts a pen down with its ends laid (04 3.2): the path to its front, the lane to its back once lanes exist. */
@@ -342,6 +346,16 @@ export function act(park: FbPark, action: Action): Outcome {
       // 04 8.3: the click that would place the Nth part is the cut, N as the park stands before it.
       if (park.attack === null && draft.plots.length >= waitOf(park)) draft.attack = attackOn(draft, 'part', park.day + 1)
       return finish(draft, ICE_AGE.stakeM, NONE)
+    }
+    case 'mend': {
+      const pen = park.pens.find((p) => p.id === action.id)
+      if (!pen) return refuse({ code: 'unknown', id: action.id })
+      const turn = mendTurns(park, readPark(park)).find((t) => t.pen === pen.id)
+      if (!turn) return refuse({ code: 'not-broken' })
+      if (turn.need) return refuse({ code: 'lacks', lack: turn.need })
+      const draft = draftOf(park)
+      draft.broken = park.broken.filter((id) => id !== pen.id)
+      return finish(draft, mendPriceM(pen), NONE)
     }
     case 'pickUp': {
       if (!pickUpCuts(park)) return { ok: true, park, priceM: 0, laid: NONE }

@@ -30,7 +30,7 @@ import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { CUT_AFTER_ROUND, flowAct, flowReplay, type Flow, type Step } from '../src/core/view/fbFlow.ts'
 import { stakeClick } from '../src/core/frontback/players.ts'
-import { BY_DAY, ICE_AGE_LETTER, LANES_LAID, LAST_CARD, LETTER, MET_LATE, MORNING_LINE, STAMP } from '../src/core/view/fbWords.ts'
+import { BY_DAY, ICE_AGE_LETTER, LANES_LAID, LAST_CARD, LETTER, MORNING_LINE, OPEN_STRIP, STAMP, nearMissNeeds } from '../src/core/view/fbWords.ts'
 import type { Seed } from '../src/contract/ids.ts'
 import { nightOf, nightReportOf } from '../src/core/frontback/night.ts'
 import { advice } from '../src/core/frontback/players.ts'
@@ -339,7 +339,7 @@ await driveBuild(3600, async (page, url) => {
           const party = ROUNDS[bridge ? round : round - 1]!.partyId
           const next = ROUNDS[round]!.partyId
           check(text.includes(LETTER[party].from) && (bridge || !text.includes(LETTER[next].from)), `${of}: the verdict is ${LETTER[party].from}'s, and nothing of the next party shows yet`)
-          if (late) check(text.includes(STAMP.late) && text.includes(MET_LATE.split(',')[0]!), `${of}: a near miss is a card (${STAMP.late}) that says it is met tomorrow, a day late`)
+          if (late) check(text.includes(STAMP.late) && text.includes(`Tomorrow ${nearMissNeeds(ROUNDS[round]!.guests)}`), `${of}: a near miss is a card (${STAMP.late}) that says what meets it tomorrow`)
           else if (bridge) check(text.includes(STAMP.bridge), `${of}: a bridge is a card with its days (${STAMP.bridge})`)
           // The new date is on the card, in the stamp (not under it).
           const due = `${BY_DAY} ${await page.evaluate(() => window.__fb!.park().deadline)}`
@@ -526,9 +526,20 @@ await driveBuild(3600, async (page, url) => {
   check((await phase(page)) === 'last' && lastCard.includes(LAST_CARD.title), `then one last card: ${JSON.stringify(LAST_CARD.title)}`)
   await shot(page, 'r5-last')
   await press(page, 'close')
-  const open = await page.evaluate(() => ({ strip: document.querySelector<HTMLElement>('.fb-strip')?.hidden, run: document.querySelector('button[data-action="run"]') !== null, tiles: document.querySelectorAll('button[data-action="hold"]:not([disabled])').length }))
-  check((await phase(page)) === 'build' && open.strip === true && !open.run, `behind it the park stays open: no party's strip, no day to run, ${open.tiles} part(s) in the palette`)
+  const open = await page.evaluate(() => {
+    const strip = document.querySelector<HTMLElement>('.fb-strip')
+    return { shown: strip !== null && !strip.hidden, text: strip?.innerText ?? '', run: document.querySelector('button[data-action="run"]') !== null, tiles: document.querySelectorAll('button[data-action="hold"]:not([disabled])').length }
+  })
+  // R138 (1) and (2): behind it the park stays open with its days: the strip carries the Ice Age (or, landed, the park's
+  // best day), not a party's ask, and the day button stays (stranger L: "no day button, no income, no guest count and no goal").
+  const stripOpen = open.shown && (open.text.includes(OPEN_STRIP.title) || open.text.includes(OPEN_STRIP.landedTitle)) && !open.text.includes(LETTER.underwriters.from)
+  check((await phase(page)) === 'build' && stripOpen && open.run, `behind it the park stays open: the Ice Age's strip, a day to run, ${open.tiles} part(s) in the palette`)
   await shot(page, 'r5-open')
+  const dayBefore = await page.evaluate(() => window.__fb!.park().day)
+  await runDay(page, 'r5-open-day')
+  const openDay = await page.evaluate(() => ({ day: window.__fb!.park().day, over: window.__fb!.park().over }))
+  check(openDay.day === dayBefore + 1 && openDay.over && ['build', 'landed'].includes(await phase(page)), `an open day runs: day ${openDay.day}, no verdict after it`)
+  await shot(page, 'r5-open-day')
   writeFileSync(join(out, 'frames.json'), JSON.stringify(frames, null, 1))
   log('all checks passed')
 })

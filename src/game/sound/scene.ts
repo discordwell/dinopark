@@ -35,6 +35,8 @@ export interface HeardAnimal {
   readonly stirred?: 'found' | 'roused' | 'lured'
   /** Round three: crouched to leap (FODDER.crouchSeconds), the last moment before it strikes. */
   readonly crouching?: boolean
+  /** Round six (05 rule 6): its pack called by a job's horn (attention by 'relay'), awake or not before it. */
+  readonly called?: boolean
 }
 
 /** The parts of the day's and the night's beds, for the sounds page to hear one alone (`solo`); the game never sets it. */
@@ -83,6 +85,8 @@ export type SoundScene =
       readonly feeding?: readonly Eating[]
       /** Round three, R115: a hold counting (a relay's, or the headline's gate), where its box is and the share held (hold.ts). */
       readonly hold?: { readonly at: Vec2; readonly share: number }
+      /** Round six: the jobs pulled so far, so a hold that stops as one more is pulled is heard pulled home, not let go. */
+      readonly jobs?: number
       readonly solo?: NightPart
     }
   /** The ending card, or nothing to hear; the sounds page's samples name the space and the animal they are heard in. */
@@ -187,6 +191,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     fallen,
     feeding: [...eating.values()].map(({ key, at, kind }) => ({ key, at, kind })),
     ...holdOf(game),
+    jobs: b.relaysOn.filter(Boolean).length,
   }
 }
 
@@ -222,6 +227,7 @@ function actorHeard(a: Actor, attention: ActorAttention | undefined): HeardAnima
     voice: voiceOf(a.pack === null ? 1000 + a.id : a.pack),
     ...(stirred ? { stirred } : {}),
     ...(a.mode === 'crouch' ? { crouching: true } : {}),
+    ...(attention?.by === 'relay' && attention.state !== 'ignoring' ? { called: true } : {}),
   }
 }
 

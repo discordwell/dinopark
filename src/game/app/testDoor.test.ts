@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { stakeCorners } from '../../core/frontback/actions.ts'
 import { nightAhead } from '../../core/frontback/iceAge.ts'
-import { flowAct, flowAt, flowRead } from '../../core/view/fbFlow.ts'
+import { flowAct, flowAnswer, flowAt, flowRead, flowRunDay, flowTick } from '../../core/view/fbFlow.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { REFERENCE_PARK_NAMES } from '../../core/testing/referenceParks.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { nightOf, nightReportOf } from '../../core/frontback/night.ts'
-import { gateSigns } from '../../core/frontback/view.ts'
+import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { referencePark } from '../../core/testing/referenceParks.ts'
 import { IDLE_UI, viewOf } from '../../core/view/screen.ts'
+import { lostLines } from '../../core/view/fbView.ts'
 import { fbEntities } from '../builder/fbScene.ts'
 import { endNight, openTestDoor } from './testDoor.ts'
 
@@ -54,7 +55,8 @@ describe('the test door', () => {
     const living = ended.card.fates.filter((f) => f.fate === 'survived' || f.fate === 'injured').map((f) => f.name)
     expect(lost.length).toBeGreaterThan(0)
     expect(living.length).toBeGreaterThan(0)
-    const view = viewOf(ended, { ...IDLE_UI, morning: true }, [])
+    const morning = door('park=compact&morning=1').morning!.park
+    const view = viewOf(ended, { ...IDLE_UI, morning: true, lost: lostLines(morning) }, [])
     if (view.screen !== 'card' || view.view.card !== 'ending') throw new Error(`got ${view.screen}`)
     const card = view.view
     expect(card.lines).toHaveLength(1)
@@ -63,6 +65,11 @@ describe('the test door', () => {
     expect(text).not.toMatch(/\$|%|sold|save|valu/i)
     for (const name of lost) expect(card.deaths.join(' ')).toContain(name)
     for (const name of living) expect(text).not.toContain(name)
+    // R137 (stranger L: "I do not know what 'the cull' is"; Okafor and Abara never found): the card names each
+    // where they stood, in the words the morning's map gives them.
+    expect(card.deaths).toEqual(lostLines(morning))
+    expect(card.deaths.join(' ')).not.toMatch(/cull/)
+    for (const line of card.deaths) expect(line).toMatch(/ died at the (station|control room|shelter|keeper yard)\.$/)
     // The night with no morning (B before the cut) keeps gameplay's card whole.
     const plain = viewOf(ended, IDLE_UI, [])
     if (plain.screen !== 'card' || plain.view.card !== 'ending') throw new Error(`got ${plain.screen}`)
@@ -85,14 +92,20 @@ describe('the test door', () => {
 
   // R133: a morning cut at the bell opens on the last card and then the open park, where no day runs: its broken
   // pens that are seen and kept mend at once, not boarded for good.
-  it('mends the seen and kept pens of a bell-cut morning when its last card is put away (R133)', () => {
+  // R138 (4): R133 went with the open park's days. A bell-cut morning's broken pens mend in their turns as the
+  // open park's days run (R136 (1)), and the day's line names them.
+  it('mends a bell-cut morning\'s broken pens in their turns as the open park\'s days run (R138)', () => {
     const f = door('park=exposed&morning=1').morning!
     expect(f.beat.kind).toBe('last')
     expect(f.park.broken.length).toBeGreaterThan(0)
     const open = flowRead(f)
     expect(open.beat.kind).toBe('build')
-    const left = reading(open.park).pens.filter((r) => r.broken)
-    expect(left.length).toBeLessThan(f.park.broken.length)
-    for (const r of left) expect(r.seen && r.kept, `${r.pen.name}`).toBe(false)
+    expect(open.park.broken).toEqual(f.park.broken)
+    const first = mendOrder(open.park).filter((r) => r.days === 1).map((r) => r.pen)
+    expect(first.length).toBeGreaterThan(0)
+    let ran = flowRunDay(open)
+    for (let i = 0; i < 1000 && ran.beat.kind === 'day'; i++) ran = ran.beat.waiting ? flowAnswer(ran, ran.beat.waiting.answers[0]!) : flowTick(ran, 0.25)
+    for (const id of first) expect(ran.park.broken).not.toContain(id)
+    expect(ran.said?.text).toMatch(/^Day \d+: \d+ guests\. Mended: /)
   })
 })

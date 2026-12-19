@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import type { SoundName } from '../../contract/view.ts'
-import { PLAYER, newMemo, type PlayerName } from '../frontback/players.ts'
-import { followerMove } from '../testing/fbPlay.ts'
-import { flowAct, flowAnswer, flowRead, flowRunDay, flowStart, flowTick, type Flow } from './fbFlow.ts'
+import type { SoundCue, SoundName } from '../../contract/view.ts'
+import type { Seed } from '../../contract/ids.ts'
+import { ICE_AGE } from '../data/frontBack.ts'
+import { DAY_VOICES } from '../data/sound.ts'
+import { nightOf, nightReportOf } from '../frontback/night.ts'
+import { PLAYER, newMemo, stakeClick, type PlayerName } from '../frontback/players.ts'
+import { followerMove, playFollower } from '../testing/fbPlay.ts'
+import { flowAct, flowAnswer, flowMorning, flowRead, flowRunDay, flowStart, flowTick, type Flow } from './fbFlow.ts'
+import { CELL_WORLD_METRES } from '../data/scale.ts'
+import { xOf, yOf } from '../frontback/park.ts'
 import { fbHandSounds, fbSoundsFor, type FbHand } from './sounds.ts'
 
 /** Every cue the flow sounds from the first letter to the cut, as `player` plays it on `seed`. */
@@ -83,7 +89,79 @@ describe('the hand heard', () => {
     expect(fbHandSounds(holding, idle, false).map((c) => c.sound)).toEqual(['ui.click'])
     expect(fbHandSounds(holding, idle, true)).toEqual([])
   })
+  it('tolls once as one of the lost is opened from their sign, not the click of any other card (R137)', () => {
+    expect(fbHandSounds(idle, { ...idle, lost: true }, false).map((c) => c.sound)).toEqual(['ui.lost'])
+    expect(fbHandSounds({ ...idle, lost: true }, { ...idle, lost: true }, false)).toEqual([])
+    expect(fbHandSounds({ ...idle, lost: true }, idle, false)).toEqual([])
+  })
   it('hears the advisor say something new', () => {
     expect(fbHandSounds(idle, { ...idle, line: 'b' }, false).map((c) => c.sound)).toEqual(['advisor.say'])
+    // Round six's morning tape: after each of your own clicks his next line bloops was a tic; it is read.
+    expect(fbHandSounds(idle, { ...idle, line: 'b' }, true)).toEqual([])
   })
+})
+
+// Round six (R136; stranger L on the morning: "the pens mending" heard nothing): a pen that mends is heard
+// mending, where it stands, at the day's end it mends on, the first few of a day's end each once.
+describe('the morning after heard (round six)', () => {
+  /** The follower's park cut by its parts, its night contained with nobody lost, and the morning after. */
+  const morning = (): Flow => {
+    let cut = playFollower(2, (g) => g.beat.kind === 'build' && g.park.project)
+    for (let i = 0; i < ICE_AGE.parts.length && cut.beat.kind === 'build'; i++) cut = flowAct(cut, stakeClick(cut.park)!)!
+    const night = nightOf(cut.park, cut.seed as Seed)
+    if (night.act.act !== 'breach') throw new Error('no breach')
+    const { level, park } = night.act
+    const report = nightReportOf(cut.park, level, {
+      ending: 'contain', valuationM: 0, sold: false, sharePercent: 0, hits: [], reloads: 0, breachSeconds: 0, causedShare: 1,
+      fates: park.detail.map((m) => ({ member: m.id, name: m.name, fate: 'survived' as const })),
+    })
+    return flowMorning(cut, report)!
+  }
+
+  it('sounds each broken pen as it mends, at its pen', () => {
+    let f = morning()
+    const broken = f.park.broken
+    expect(broken.length).toBeGreaterThan(0)
+    const mended: { pen: number; at: { x: number; z: number } | null }[] = []
+    for (let moves = 0; moves < 20_000 && f.park.broken.length > 0; moves++) {
+      const next = followerMove(f) ?? flowRead(f)
+      for (const c of fbSoundsFor(f, next)) if (c.sound === 'build.mend') mended.push({ pen: -1, at: c.at })
+      for (const id of f.park.broken.filter((id) => !next.park.broken.includes(id))) mended.push({ pen: id, at: null })
+      f = next
+    }
+    const sounds = mended.filter((m) => m.pen === -1)
+    const pens = mended.filter((m) => m.pen !== -1).map((m) => m.pen)
+    expect(pens.sort()).toEqual([...broken].sort())
+    expect(sounds.length).toBeGreaterThanOrEqual(Math.min(broken.length, DAY_VOICES.mendMost))
+    expect(sounds.length).toBeLessThanOrEqual(broken.length)
+    for (const s of sounds) expect(s.at).not.toBeNull()
+  }, 60_000)
+
+  it('sounds the mammoths once, with their card, on their ground (R138)', () => {
+    let f = morning()
+    const heard: { at: SoundCue['at']; beat: string }[] = []
+    let cards = 0
+    for (let moves = 0; moves < 100_000 && !(f.park.herd && f.beat.kind === 'build'); moves++) {
+      // The rest of the Ice Age staked as soon as the build allows, then the open park's days.
+      const click = f.beat.kind === 'build' ? stakeClick(f.park) : null
+      const next = (click && flowAct(f, click)) ?? followerMove(f) ?? flowRunDay(f)
+      if (next === f) break
+      for (const c of fbSoundsFor(f, next)) {
+        if (c.sound === 'park.mammoths') heard.push({ at: c.at, beat: next.beat.kind })
+        if (c.sound === 'ui.card' && f.beat.kind === 'landed') cards++
+      }
+      f = next
+    }
+    const herd = f.park.herd
+    expect(herd).not.toBeNull()
+    expect(heard.map((h) => h.beat)).toEqual(['landed'])
+    expect(cards).toBe(1)
+    const at = heard[0]!.at!
+    const xs = herd!.cells.map(xOf)
+    const zs = herd!.cells.map(yOf)
+    expect(at.x / CELL_WORLD_METRES).toBeGreaterThanOrEqual(Math.min(...xs))
+    expect(at.x / CELL_WORLD_METRES).toBeLessThanOrEqual(Math.max(...xs) + 1)
+    expect(at.z / CELL_WORLD_METRES).toBeGreaterThanOrEqual(Math.min(...zs))
+    expect(at.z / CELL_WORLD_METRES).toBeLessThanOrEqual(Math.max(...zs) + 1)
+  }, 120_000)
 })
