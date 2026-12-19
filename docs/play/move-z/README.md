@@ -189,3 +189,94 @@ Also worth a look:
 - What "on to the next" leads to.
 - Why every price turned "$0M".
 - The pale patches.
+
+## After the verdict: against the owner's passage and 07
+
+This section was written after reading `docs/owner-notes.md` from "Zoo, then island" to the end, and sections 1 to 6 of `docs/design/07-island.md`. Everything above it was written before I read them. Below, **His** means the owner's words in that passage.
+
+### What his passage says happens after the zoo, in his order
+
+| # | His passage | Met? | Order and frame | What I took it to mean at the time |
+|---|---|---|---|---|
+| 1 | Buy two nearby plots in the zoo | Before my start | | |
+| 2 | Forced to pack up and move: the "fourth best to best" line | Yes | 1st (001) | Something good had happened, and "The good news..." warned me bad news was next |
+| 3 | "The good news is that we're now the top-rated dinosaur park in the world!" | Read, word for word | 1st (001) | Same as row 2 |
+| 4 | "The bad news is that this is because DinoTopia is closing up shop after a severe dinosaur-related incident!" | Read, word for word | 2nd (003) | DinoTopia is a rival, and I'm top only because it fell |
+| 5 | "you now have to expand to keep up" | Not said | | I never felt I had to expand on the mainland. Nothing there could be built. |
+| 6 | A regulatory clock: shut down within a year, with an in-game timer | Yes: "The park must shut down within a year." and the calendar with "12 months left" | 3rd (004) | My park dies in 12 months |
+| 7 | The assistant "says he's looking for options" | Yes: "I'm looking for options." | 4th (005) | He'd come back with choices, so I waited before spending |
+| 8 | "You can pay for lobbyists" | Yes: "Lobbyists $10.0M" | 4th (005) | Pay to fight the law. I paid at month 3. |
+| 9 | After a month: "no dice; they're confirmed" | Yes, exactly one month after paying | 6th (017) | The lobbyists failed and $10M was wasted. "they're confirmed": I couldn't tell who "they" were. |
+| 10 | Lobbyists secretly move the lease 3 months earlier | Yes, by the rule: the lease came at month 4, which is rule 11's "4 after the lobbyists" | 7th (022) | I never knew, just as he intends ("you don't get anything explicit"). In the verdict I wrongly wrote that the lobbyists bought nothing. |
+| 11 | "I'm looking into other options but nothing great." | Read, word for word | **5th, before** "no dice" (014) | Wait another month. It came first because I pressed Next month before paying the lobbyists. |
+| 12 | "Great news! I've convinced Tuvalu to grant us a 99-year lease to one of their outlying islands!" | Read, word for word | 7th (022) | Move to an island, beyond the law |
+| 13 | "See... now that you have a remote space ... resorts." | Read, minus "See...", so the card starts with a lowercase "now". Shown on the mainland, before the move. | 8th (023) | The new aim is resorts and upscale guests. I took "unfortuantely" and the lowercase start for bugs. |
+| 14 | "Dedicate land that's more open" | Yes, the squares | island | Each square is a pen I buy |
+| 15 | "allow dinosaurs to breed freely" | Yes: the keep, "off" by default | island month 12 (080) | Raptors breed unless I cap them |
+| 16 | Predators overwhelm prey, then starve | Half: a red head, "Red raptors eat faster than the gallimimus breed.", and the prey arrow turned red. I saw no crash. My lone dilophosaurs died with no word. | island months 12 to 21 | Cap the raptors or lose the gallimimus |
+| 17 | Dinos grow up in a few months | Yes: +7, +17, +45 badges | island | Herds double fast |
+| 18 | A few types of terrain | Yes: grass, forest, scrub, beach, rocks, town | island (050) | At first only looks. The advisor's "on grass" told me terrain matters. |
+| 19 | Introduce plants so prey can eat | Yes: "Plant a field and the land feeds more. Takes two months." with "Field $2M" | island month 5 (057) | More food, so more gallimimus |
+| 20 | Huntable zones | Yes, Hunt on the switch | island (040) | Guests shoot my animals. I never chose it. |
+| 21 | Serve dinosaur in restaurants | Not met | | |
+| 22 | Rich people pay a premium for dino safari | The pay shows: Hunt reached "+$29.2M a month" with raptors. The word "safari" never appears. | island month 12 | Hunt pays well, but I didn't want to shoot my show |
+| 23 | You must have an airstrip and hospitality | Yes: the airstrip from the start; resorts; "Airstrip's full! A runway lands 400 a month." | island month 21 (110 to 113) | The runway was my next buy. Month 21 ended under my click. |
+| 24 | Subdivide, each area with its own facilities and a small themed zoo | Half: later zones raised their own resort ("Builds a track and a resort"). No themed small zoo. | island month 17 | |
+| 25 | A grid; pay as a zone goes from wild to used | Yes: $4M a square, plus a price for each setting | island | |
+| 26 | You start 3/4 of the way across from the town | Yes: I was top-left, the town bottom-right | island (050) | |
+| 27 | Buying people out costs more near town; the town is prohibitive; a cheevo | Half: "Grass $4M" far away, "Beach $19M" near the town, "Town" refused with no price | island | Near-town land is dear. I didn't know why. |
+| 28 | Land far from town is super cheap, to bootstrap | Yes: "Each square's a zone. Far from town it's dirt cheap." | island month 2 (043) | Exactly what I needed to read |
+| 29 | Locked, tours, roam or hunt for each area; toggle individual dinos | Yes, the four settings. No per-dino toggle. | island (040) | What guests may do in the square |
+| 30 | Raptor safaris become a mainstay: prey first, control the pack | Yes: "Prey first! ... Then raptors." The raptors were my best move (53 to 80 guests). | island months 3 to 11 (045, 077) | Follow the advisor. It worked. |
+| 31 | A big-game hunter's quest if you don't offer safaris | Not met (I ran Tours everywhere, so by rule 12 he never comes) | | |
+| 32 | (Corrections) You choose when to move once the site is found; forced when the clock runs out | Yes: "Move to the island" beside "Next month" | mainland month 5 (024) | My choice. Waiting a month paid for the $35M landing I hadn't been told about. |
+| 33 | (Corrections) The advisor gives a 0 to 10 security rating, comfortable between 3 and 7 | Read: "Every zone gets a security rating, 0 to 10. People are most comfortable between 3 and 7." | island month 1 (038) | I knew the band, but not how to change a rating until I clicked a chip at month 8 |
+| 34 | (Corrections) Night plays out; run for the airstrip and repair it | **Not reached.** After "Missed; on to the next." the game froze. | | |
+
+### Sentences meant to be said in his words
+
+| His sentence | Read? | Did it tell me what I needed? |
+|---|---|---|
+| "The good news is that we're now the top-rated dinosaur park in the world!" | Yes | Yes, and its "good news" set up the bad |
+| "The bad news is that this is because DinoTopia is closing up shop after a severe dinosaur-related incident!" | Yes | Yes |
+| "no dice; they're confirmed" | Yes | Half. I learned the lobbyists failed. "they" (the closure orders?) was unclear. |
+| "I'm looking into other options but nothing great." | Yes | Yes: keep pressing Next month |
+| "Great news! I've convinced Tuvalu to grant us a 99-year lease to one of their outlying islands!" | Yes | Yes |
+| "now that you have a remote space, ... resorts." | Yes, without "See..." | Yes on what to aim for. The lowercase start, plus his kept "unfortuantely", read to me as bugs. |
+| "Every zone gets a security rating, 0 to 10. People are most comfortable between 3 and 7." (from his correction) | Yes | It told me the band. It did not tell me how to move a rating. |
+| "Far from town it's dirt cheap." (from his "super cheap") | Yes | Yes |
+
+### Where the rest matched 07 (sections 1 to 6) and where it did not
+
+**Matched:**
+- The arrival letter, "Island council: 0 of 30 guests in beds a month by month 4".
+- "This one's ours. Drop the crates here."
+- The crates carry their zoo names.
+- "Each square's a zone. ..." comes at the first purchase.
+- The switch shows a price and "+$0M a month" for an empty zone.
+- Hovering Tours shows "Builds a track". Later it showed "Builds a track and a resort" with wanted and beds (rule 4).
+- The gallimimus line and the sign of heads with arrows.
+- The security line and its four pieces.
+- "Beds are full! A resort sleeps 40 more." lights the resort.
+- The red head, the keep, and its line.
+- The field, lit on a safari waiting for raptors (R161 lights).
+- "Airstrip's full! A runway lands 400 a month." at 150 (rule 7).
+- The bridge, "2 more months, and $10M." (rule 9).
+- Land at $4M far away, refused unless it touches mine (rule 2).
+- The settings' prices: Tours $4M = $1M change + $3M track; $16M and $13M when a resort comes with it (rule 4).
+- Security falls by 2 with raptors loose (rule 10).
+- The lobbyists give the lease at month 4 (rule 11).
+
+**Did not match:**
+- **The arrival.** 07 has the whole island zoomed out with the town's roofs in view. I arrived zoomed in on the first square, and found the island view by chance with the wheel 5 minutes later.
+- **The resort line.** 07 places it at island minute 0. It came on the mainland, before the move.
+- **Buying land.** 07: "One click takes it". The build asks for a second click ("Click again to buy"). That is fine, but different.
+- **The switch's place.** 07: "beside it, never over another zone". It is a fixed menu in the middle of the screen, over neighbouring zones.
+- **The security build bar.** 07 lights it when the chip first reads 2. Here it showed only after I selected the zone. Two zones sat at 2 for two months before I found it.
+- **No T. rex on the animal bar.** So "Guests on the drive all ask for a T. rex." never came, and the investors' path had no top animal.
+- **No starvation flash.** 07 has "Half the raptors here starved..." I never saw it. My dilophosaurs died silently at security 0.
+- **No stalled-letter idea.** 07 section 7 has "a second safari when beds stand empty". Guests stalled 83 to 92 for three months with beds to spare and no line came.
+- **No Ice Age letter.** Rule 14 asks for it 3 months into the investors' letter once a 6-raptor safari has run 3 months. My raptors ran on Tours from month 10, and the investors' letter opened at month 12. It never came.
+- **No cut at the last letter's bell.** 07 section 9: "The latest the attack can come is the last letter's date, at its bell." At month 21 the advisor said "Missed; on to the next." and the game froze for 9 minutes instead of cutting to the night. The pale patches and the frame rate falling from 60.2 to 7.2 fps (115, 116) may be the night trying to start on this graphics-less machine. From the screen I can't tell.
+- **The council's grant never showed.** Rule 9 pays $12M when the council is met. I saw only the month's money jump by $17.9M and then the next month's +$5.6M, which read as income collapsing.
+- **"by month 11", not 07's "by month 12".** The Tourist Board's date read month 11. That is consistent with counting from the landing one month after the lease, but it differs from 07's table.
