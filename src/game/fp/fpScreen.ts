@@ -239,7 +239,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       // A look tool (tools/look/shot-share.ts) may draw the frame without your hands, rifle and muzzle flash, to count
       // what of an animal they cover; play never sets it.
       const unheld = (window as unknown as { __fpNoHeld?: boolean }).__fpNoHeld === true
-      const entities = flight(heldRelays(unheld ? view.entities.filter((e) => e.asset !== 'fx.muzzle') : view.entities, view.holds), frameSeconds)
+      const entities = flight(heldRelays(unheld ? view.entities.filter((e) => e.asset !== 'fx.muzzle') : view.entities, view.holds), frameSeconds, view.camera)
       for (const e of entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
       eyeGroup.visible = !unheld
       actors.begin(view, time)

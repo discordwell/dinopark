@@ -543,8 +543,10 @@ export const AGAIN_FILL = { from: 0.8, step: 0.45 } as const
  * pulled (src/game/fp/flight.ts): from `from` metres out and `up` metres higher, over `seconds`, slowing as it comes,
  * its far clip until `near` metres from the pad (the kit's proof begins 49 m ahead); it lands at `pad` (shelter
  * metres x, z; the kit's [1.55, 8.01, -1.20], its deck height the view's), facing `yaw` past the shelter.
+ * Look round twenty-three: the line in starts `aside` radians (25 degrees) off the look you had at the last pull, on the
+ * side away from the pad, inside the frame's half width at 4:3 (33 degrees) and wider, so it crosses your view to the pad.
  */
-export const HELI_FLIGHT = { from: 420, up: 70, seconds: 40, near: 49, pad: [1.55, -1.2], yaw: Math.PI / 2 } as const
+export const HELI_FLIGHT = { from: 420, up: 70, seconds: 40, near: 49, pad: [1.55, -1.2], yaw: Math.PI / 2, aside: (25 * Math.PI) / 180 } as const
 
 export const WAY_OUT_SIGN = { plate: [26, 20], height: 34, aside: 12, hz: 1.2 } as const
 
