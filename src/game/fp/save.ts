@@ -43,17 +43,6 @@ export const saveDown = (save: Save): number => guardDown(save.scene)
 /** Seconds from the hit at which he fires. */
 export const shotsOf = (save: Save): readonly number[] => guardShots(save.scene)
 
-/**
- * Look's row (hud.ts inScene) only, until it keeps the scene the view's `guardSave` hands it (asks/look.md, round eleven):
- * the scene by his roster place, as round ten played it, without the rules' side or ground; the screen no longer plays it.
- */
-export function saveArtOf(member: string, asset: string): { readonly scene: GuardScene } | null {
-  const id = Number(member.slice(member.lastIndexOf(':') + 1)) || 0
-  if (Object.hasOwn(GUARD_SCENE.stunClearance, asset)) return { scene: { kind: 'stun', species: asset as Extract<GuardScene, { kind: 'stun' }>['species'], mirror: id % 2 === 1, fits: true, holdSeconds: 0 } }
-  if (asset !== 'animal.velociraptor' && asset !== 'animal.dilophosaurus') return null
-  return { scene: { kind: 'pack', hunter: asset, clip: (['saveSide', 'saveShoulder', 'saveAhead'] as const)[id % 3]!, mirror: Math.floor(id / 3) % 2 === 1, fits: true } }
-}
-
 /** Poses all that `save` has of its own `seconds` after the hit; a large animal, once risen, is left to the rules. */
 export function playSave(save: Save, seconds: number): void {
   const { scene, guard, stain, mark, yaw } = save
