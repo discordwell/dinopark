@@ -26,6 +26,8 @@ export type Cause =
   | { readonly kind: 'feeding'; readonly site: 'lab' | 'crowd' | 'incident'; readonly view: ViewId | null }
   /** A hunting pack drawn by risk (r78). */
   | { readonly kind: 'scatter' }
+  /** 06 rule 2 (core round nine): a pack of the park's own that lives on an open ground (`ParkState.grounds`), out at night. */
+  | { readonly kind: 'ground'; readonly ground: number }
 
 export type CellKind =
   | 'blocked' | 'path' | 'open' | 'forest'

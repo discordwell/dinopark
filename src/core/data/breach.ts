@@ -311,6 +311,12 @@ export const JOB = {
    * ground off the night's firm walk this much dearer (over its slowness, r74), so it keeps to the park's paths. [guess]
    */
   leadOffWalkCost: 2,
+  /**
+   * Stranger O ("the white pointer swings from ahead to behind after every run, so I circle"; look's ask of
+   * 2026-12-19): the lead aims at the farthest point of the way a straight walk reaches, up to this far, not the
+   * scripted player's few metres ahead, which a few seconds' run passes. [look's measure: 25]
+   */
+  leadAimMetres: 25,
 } as const
 
 /** r93: the contain at the headline's gate. */

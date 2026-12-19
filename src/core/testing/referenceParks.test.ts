@@ -46,7 +46,8 @@ describe.each(REFERENCE_PARK_NAMES)('the reference park %s', (name) => {
       }
       for (const l of b.larges) expect(cut.pens.find((p) => p.id === l.pen)?.large).toBe(true)
       if (b.bigOne !== null) expect(cut.pens.find((p) => p.id === b.bigOne)).toBeDefined()
-      expect(b.gapS).toBeNull()
+      // R149 (2026-12-19): they stand along the way as 05's added raptors stood (its pacing, so a gap), each out of a home above.
+      expect(b.gapS).not.toBeNull()
       // Every raptor on its grounds is in the night: under the amount nothing sleeps.
       expect(b.packs.filter((p) => p.ground !== null).reduce((n, p) => n + p.size, 0)).toBe(grounds.reduce((n, g) => n + g.head, 0))
     }
