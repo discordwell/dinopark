@@ -242,6 +242,10 @@ export function createIslandScene(stage: Stage): IslandScene {
   const size = new Vector2()
   const target = new WebGLRenderTarget(1, 1, { samples: 4, depthBuffer: true, stencilBuffer: true })
   target.texture.colorSpace = SRGBColorSpace
+  if (location.search.includes('noresolve')) {
+    target.resolveDepthBuffer = false
+    target.resolveStencilBuffer = false
+  }
   target.texture.minFilter = target.texture.magFilter = NearestFilter
   ;(target as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true
   const copy = new ShaderMaterial({
@@ -604,8 +608,10 @@ export function createIslandScene(stage: Stage): IslandScene {
         while (queue.length > 0 && area(union(r, queue[0]!)) <= budget) r = union(r, queue.shift()!)
         draw(r)
         lap('draw')
+        const tw = performance.now()
         if (timed) waitOut()
         lap('drawWait')
+        ;((P as unknown as { log?: string[] }).log ??= []).push(`${Math.round(area(r) / 1000)}k:${Math.round(performance.now() - tw)}:${[...patches.values()].filter((p) => patchesShown.has(p.id) && meets(rectOf(p.box), r)).length}`)
         P.draws = (P.draws ?? 0) + 1
       } else if (quiet > R.quietFrames && ahead(look)) { quiet = 0; lap('ahead'); P.aheads = (P.aheads ?? 0) + 1 }
       let showed = false

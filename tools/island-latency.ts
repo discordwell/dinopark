@@ -40,7 +40,7 @@ async function timed(page: Page, change: string, act: () => Promise<void>): Prom
   await act()
   await page.waitForTimeout(2500)
   const r = await page.evaluate(() => ({ t0: window.__t0!, draws: window.__island!.timeDraws() }))
-  console.log(change, JSON.stringify(await page.evaluate(() => (window as unknown as { __prof: Record<string, number> }).__prof), (_k, v) => (typeof v === 'number' ? Math.round(v) : v)))
+  console.log(change, JSON.stringify(await page.evaluate(() => (window as unknown as { __prof: Record<string, number> }).__prof), (_k, v) => (typeof v === 'number' ? Math.round(v) : Array.isArray(v) ? v.join(' ') : v)))
   const after = r.draws.filter((d) => d.at >= r.t0)
   if (!Number.isFinite(r.t0) || after.length === 0) throw new Error(`${change}: no event or no frame after it`)
   const drew = after.filter((d) => d.drew)
@@ -61,7 +61,7 @@ await driveBuild(60 * 10, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   const all: Took[] = []
   for (let run = 0; run < runs; run++) {
-    await page.goto(url(`?island=1&seed=${seed}${process.argv.includes('--nofollow') ? '&nofollow=1' : ''}`))
+    await page.goto(url(`?island=1&seed=${seed}${process.argv.includes('--nofollow') ? '&nofollow=1' : ''}${process.argv.includes('--noresolve') ? '&noresolve=1' : ''}`))
     await page.waitForFunction(() => window.__island !== undefined, null, { timeout: 120_000 })
     await page.evaluate(() => {
       window.__island!.timeDraws()
