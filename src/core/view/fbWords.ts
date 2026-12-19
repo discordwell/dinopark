@@ -199,9 +199,10 @@ export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge' | 'late', string
  * then for the fee, with the bridge's columns open for that day.
  */
 export const DAY_LATE = (r: Pick<DayReport, 'day' | 'counted' | 'nearMiss'>, demand: number): string => {
-  // The columns only where the day late opens some (stranger L: the IPO's '2 more columns' never came).
+  // The land only where the day late opens some (stranger L: the IPO's '2 more columns' never came). Said as land,
+  // not columns (stranger R, day 7: "2 more columns are ours for the day", never understood).
   const columns = r.nearMiss?.columns ?? 0
-  return `Day ${r.day}: ${r.counted} of ${demand}, under ${Math.round(NEAR_MISS.share * 100)}% short. Tomorrow ${nearMissNeeds(demand)} will do, for $${NEAR_MISS.feeM}M${columns > 0 ? `; ${columns} more columns are ours for the day` : ''}.`
+  return `Day ${r.day}: ${r.counted} of ${demand}, under ${Math.round(NEAR_MISS.share * 100)}% short. Tomorrow ${nearMissNeeds(demand)} will do, for $${NEAR_MISS.feeM}M${columns > 0 ? '; more land is ours for that day' : ''}.`
 }
 
 /** Under a bridge's or a near miss's stamp, before the round's new date. */
