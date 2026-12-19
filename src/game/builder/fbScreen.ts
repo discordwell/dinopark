@@ -31,8 +31,8 @@ import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
-import { fitsKept, lostLines, ownerMoment, shownGain, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { fitsKept, lostLines, ownerMoment, shownGain, shutOf, stationSpots, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, SHORT_BY, SHUT_LINE, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -125,6 +125,7 @@ const CSS = `
 .fb-strip .seal svg{width:100%;height:100%;display:block}
 .fb-strip strong{left:60px;top:6px;font:700 16px Georgia,serif}
 .fb-strip .says{left:60px;top:27px;font-size:15px}
+.fb-strip .says.shut{color:#b3261e;font-weight:700;font-size:14px;max-width:285px;white-space:normal;line-height:1.05}
 .fb-strip .guests{left:351px;top:12px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:21px;font-variant-numeric:tabular-nums}
 .fb-strip .guests svg{width:24px;height:22px}
 .fb-strip .guests span{font-size:75%;color:#45616a;font-weight:600}
@@ -169,6 +170,8 @@ const CSS = `
 /* The landing's line is longer than the card (the seventeenth play: "other." stood off its right edge): it wraps in two. */
 .fb-letter .says.wrap{width:300px;white-space:normal;font-size:16px;line-height:1.1;top:70px}
 .fb-letter .note{left:27px;top:98px;font:600 13px Arial,sans-serif;color:#45616a;background:${cream};padding-right:4px}
+.fb-letter .note.why{display:flex;align-items:center;gap:4px;top:95px;font-size:12px;color:#b3261e}
+.fb-letter .note.why svg{width:24px;height:18px;flex:none}
 .fb-letter .guests{left:27px;top:114px;display:flex;align-items:center;gap:7px;font-weight:800;font-size:30px;font-variant-numeric:tabular-nums}
 .fb-letter .guests em{font:600 15px Arial,sans-serif;color:#45616a;font-style:normal}
 .fb-letter .guests span{font-size:60%;color:#45616a;font-weight:600}
@@ -280,17 +283,23 @@ function coverageOf(park: FbPark): { cell: SiteCell; covered: boolean }[] {
   return out
 }
 
-/** The cells on the edge of the Act's 500 m round each building of `kind`: a station's reach, the control room's no-nearer ring (s.14). */
-function stationRings(park: FbPark, kind: 'station' | 'control' = 'station'): number[] {
+/** The cells on the edge of the Act's 500 m round a building whose corner is `corner`. */
+function ringOf(corner: number): number[] {
   const r = ACT.radiusCells, out: number[] = []
-  for (const b of buildingsOf(park, kind)) {
-    const cx = xOf(b.corner) + 1, cy = yOf(b.corner) + 1
-    for (let c = 0; c < W * H; c++) {
-      const d = Math.hypot(xOf(c) + 0.5 - cx, yOf(c) + 0.5 - cy)
-      if (d > r - 0.5 && d <= r + 0.5) out.push(c)
-    }
+  const cx = xOf(corner) + 1, cy = yOf(corner) + 1
+  for (let c = 0; c < W * H; c++) {
+    const d = Math.hypot(xOf(c) + 0.5 - cx, yOf(c) + 0.5 - cy)
+    if (d > r - 0.5 && d <= r + 0.5) out.push(c)
   }
   return out
+}
+/** The cells on the edge of the Act's 500 m round each building of `kind`: a station's reach, the control room's no-nearer ring (s.14). */
+const stationRings = (park: FbPark, kind: 'station' | 'control' = 'station'): number[] => buildingsOf(park, kind).flatMap((b) => ringOf(b.corner))
+
+/** R146 (2): the strip's line for what shuts the park. */
+function shutLine(park: FbPark, shut: Shut): string {
+  const pen = shut.pen === null ? null : penById(park, shut.pen)?.name ?? null
+  return SHUT_LINE[shut.section](pen, { short: Math.max(0, weaponsNeeded(park) - weaponsHeld(park)), shelter: buildingsOf(park, 'shelter').length > 0 })
 }
 
 /** The sections of the Act that come into force with the park's round: the Ministry's letter's notices. */
@@ -558,14 +567,17 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     // A siren stops the count where the day stood (stranger I, 039 to 041: 504 under the siren, then 277 after the stun).
     const counted = phase.kind === 'day' || phase.kind === 'siren' ? Math.round(f.bar.counted * Math.min(1, phase.t)) : f.bar.counted
     const forecast = phase.kind === 'build'
-    const key = `${f.party}:${f.bar.guests}:${counted}:${f.bar.demand}:${f.bar.deadline}:${forecast}`
+    // R146 (2): while a section shuts the park its sentence gives way to what shuts it, in the Ministry's red.
+    const shut = shutOf(park)
+    const says = shut ? shutLine(park, shut) : L.says
+    const key = `${f.party}:${f.bar.guests}:${counted}:${f.bar.demand}:${f.bar.deadline}:${forecast}:${says}`
     if (key === stripKey) return
     stripKey = key
     // Guests today against the number asked: what counts, which is none while the Act is breached.
-    strip.innerHTML = `${stationery(f.party, true)}<div class="seal">${seal(f.party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>` +
+    strip.innerHTML = `${stationery(f.party, true)}<div class="seal">${seal(f.party)}</div><strong>${esc(L.from)}</strong><div class="says${shut ? ' shut' : ''}">${esc(says)}</div>` +
       `<div class="guests">${guestsMark}${counted} <span>/ ${f.bar.demand}</span><i>${esc(forecast ? `${PER_DAY}, ${FORECAST}` : PER_DAY)}</i></div>` +
       `<div class="date">${dater(f.party)}<b>BY DAY</b><span>${f.bar.deadline}</span></div>`
-    strip.setAttribute('aria-label', `${L.from}: ${L.says} Guests today ${f.bar.counted} of ${f.bar.demand}, by day ${f.bar.deadline}.`)
+    strip.setAttribute('aria-label', `${L.from}: ${says} Guests today ${f.bar.counted} of ${f.bar.demand}, by day ${f.bar.deadline}.`)
   }
 
   const drawLetter = (m: FbModel) => {
@@ -583,6 +595,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const moved = p.kind === 'verdict' && (p.stamp === 'bridge' || p.stamp === 'late')
     const under = p.kind !== 'verdict' ? '' : moved ? `${BY_DAY} ${p.byDay}` : p.late && p.nearMiss ? MET_LATE(p.nearMiss) : ''
     const stamp = p.kind === 'verdict' ? `<div class="stamp ${p.stamp}">${STAMP[p.stamp]}${under ? `<small>${esc(under)}</small>` : ''}</div>` : ''
+    // R146 (2): a miss or a bridge says what was missing: what shut the park, with its section's stamp, or
+    // the guests short (stranger N: "+2 DAYS", "MISSED" said nothing about what).
+    const shut = p.kind === 'verdict' && p.stamp !== 'met' ? shutOf(m.park) : null
+    const missing = p.kind !== 'verdict' || p.stamp === 'met' || p.stamp === 'late' ? ''
+      : shut ? `<div class="note why">${sectionStamp(shut.section)}<span>${esc(shutLine(m.park, shut))}</span></div>`
+      : p.counted < p.demand ? `<div class="note why"><span>${esc(SHORT_BY(p.demand - p.counted))}</span></div>` : ''
     const byDay = p.kind === 'verdict' ? null : m.frame.letter.byDay
     const day = byDay === null ? '' : `<div class="date">${dater(party)}<b>BY DAY</b><span>${byDay}</span></div>`
     // The Ministry's letter carries the Act's sections that come in with it, each stamped (04 6: "notices arrive
@@ -591,7 +609,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     letter.el.classList.toggle('act', sections.length > 0)
     const act = sections.map((id) => `<div class="sec">${sectionStamp(id)}<span>${esc(SECTIONS[id].text)}</span></div>`).join('')
     const go = `<button class="go" data-action="${p.kind === 'verdict' ? 'verdict' : 'close'}">${esc(BUTTON.letter)} &#9656;</button>`
-    letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>${p.kind === 'letter' && LETTER_NOTE[party] ? `<div class="note">${esc(LETTER_NOTE[party]!)}</div>` : ''}` +
+    letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>${p.kind === 'letter' && LETTER_NOTE[party] ? `<div class="note">${esc(LETTER_NOTE[party]!)}</div>` : ''}${missing}` +
       `<div class="guests">${guestsMark}${guests}</div>${day}${stamp}` +
       // With the Act's sections the button goes under them, where the reading ends (round thirteen's r3-letter: it sat on s.4).
       (act ? `<div class="secs">${act}${go}</div>` : go))
@@ -916,6 +934,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let lineShown = ''
   let phaseShown = ''
   let lastHeld: string | null = null
+  /** The place of the last shut park the view was taken to (R146 (2)). */
+  let shutShown: string | null = null
   /** The parcel's east edge at the last frame, and the columns that became ours since the last day ran. */
   let lastParcel: number | null = null
   let freshColumns: { from: number; to: number } | null = null
@@ -974,6 +994,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // The advisor's one line in the build, the first that applies: the owner's line where R118 (5) puts it;
       // the held part fitting nowhere on our land, with the way out; a lack's first time on a sign, named with
       // its pennant and what mends it, until the next part goes down; else the one need.
+      // R146 (2): what shuts the park, and with a station in hand the spots that would reach the red path.
+      const shut = m.phase.kind === 'build' || m.phase.kind === 'day' || m.phase.kind === 'siren' ? shutOf(m.park) : null
+      const spots = m.phase.kind === 'build' && m.held !== null && shut?.section === 's7' ? stationSpots(m.park, m.held, m.turn) : []
       const moment = ownerMoment(m.park, ownerPark)
       ownerPark = m.park
       if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, from: clock }
@@ -993,6 +1016,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // for a tyrannosaurus" stood while a spot fitted, turned).
       const nowhere = m.phase.kind === 'build' && m.held !== null && fitsNow(m).length === 0
         ? (fitsTurned(m) ? FITS_TURNED(heldName(m.park, m.held)) : FITS_NOWHERE(heldName(m.park, m.held)))
+        // R146 (2): a station in hand that fits, but nowhere it would reach the red path.
+        : shut?.section === 's7' && spots.length === 0 && heldId(m.held) === 'building.station' ? NO_STATION_SPOT
         : null
       const needPic = f.need.kind === 'bowl' || f.need.kind === 'eye' || f.need.kind === 'path' ? LACK_SVG[f.need.kind] : f.need.kind === 'section' ? sectionStamp(f.need.section) : f.need.kind === 'mend' ? HAMMER_SVG : ''
       // R128 (3): a broken pen no keeper or no guest reaches is his first need on the morning after, said as a broken pen.
@@ -1050,6 +1075,22 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         }
       }
       lastHeld = heldNow
+      // R146 (2): when a section first shuts the park, the view goes to the place when none of it is in view
+      // (stranger N read "0" through three letters and found where only by accident).
+      const shutKey = shut && shut.cells.length > 0 && m.phase.kind === 'build' && m.held === null ? `${shut.section}:${shut.cells.join()}` : null
+      if (shutKey !== null && shutKey !== shutShown && shut) {
+        const margin = FB_VIEW.spotMarginPixels
+        const seen = shut.cells.some((c) => {
+          const w = cellCentre(c)
+          const at = scene.toScreen(w.x, w.z)
+          return at !== null && at.x >= margin && at.y >= margin && at.x <= innerWidth - margin && at.y <= innerHeight - margin && !covered(at.x, at.y, 0)
+        })
+        if (!seen) {
+          const xs = shut.cells.map((c) => cellCentre(c))
+          scene.glide(xs.reduce((a, c) => a + c.x, 0) / xs.length, xs.reduce((a, c) => a + c.z, 0) / xs.length, Infinity, FB_VIEW.glideSeconds)
+        }
+      }
+      if (shutKey !== null) shutShown = shutKey
       const hand = m.phase.kind === 'build' ? f.hand : null
       const skip = hand?.held.kind === 'moving' ? hand.held.id : -1
       const base = m.phase.kind === 'siren' ? loose(entitiesOf(m.park, skip, lanes), m.park, m.phase.siren.pen) : entitiesOf(m.park, skip, lanes)
@@ -1094,15 +1135,24 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         if (pen) for (const c of squareCells(pen.corner, sideOf(pen.species)) ?? []) marks.push({ cell: c as never, colour: '#ffb928', opacity: 0.22 })
       }
       const room = occupiedGlow(m.park)
-      // s.7's reach (the owner's 500 m, ten cells on the plan's paper): while a station is in hand or s.7 is
-      // the need, every path cell lit by whether a station stands within it, and each station's ring.
-      const showReach = m.phase.kind === 'build' && m.park.round >= SECTIONS.s7.round && (heldId(m.held) === 'building.station' || (f.need.kind === 'section' && f.need.section === 's7'))
+      // R146 (2): the place that shuts the park, washed red (s.7's path is lit by the reach below).
+      if (shut && shut.section !== 's7') for (const c of shut.cells) marks.push({ cell: c as never, colour: '#ed4034', opacity: 0.45 })
+      // With a station in hand, the land where it would reach the red path, gold, before a spot is valid.
+      const side = hand?.side ?? 2
+      for (const corner of spots) for (const c of squareCells(corner, side) ?? []) marks.push({ cell: c as never, colour: '#ffb928', opacity: 0.4 })
+      // s.7's reach (the owner's 500 m, ten cells on the plan's paper): while a station is in hand, s.7 is the
+      // need, or s.7 shuts the park, every path cell lit by whether a station stands within it, and each
+      // station's ring.
+      const showReach = (m.phase.kind === 'build' || shut?.section === 's7') && m.park.round >= SECTIONS.s7.round && (heldId(m.held) === 'building.station' || shut?.section === 's7' || (f.need.kind === 'section' && f.need.section === 's7'))
       const reachPark = showReach && hand?.preview.ok && heldId(m.held) === 'building.station' ? hand.preview.after : m.park
       const coverage = showReach ? coverageOf(reachPark) : null
       // The kit's chips are small at the plan's zoom: each path cell is washed too, blue within a station's
       // reach and red outside it (round thirteen's r3 frames: the cover could not be told from the guests).
       if (coverage) for (const c of coverage) marks.push({ cell: c.cell as never, colour: c.covered ? '#1f7ab8' : '#ed4034', opacity: c.covered ? 0.4 : 0.5 })
       if (showReach) for (const c of stationRings(reachPark)) marks.push({ cell: c as never, colour: '#0b3a6e', opacity: 0.45 })
+      // The held station's own reach, round the ghost wherever it stands, valid or not (stranger N, 137: "the
+      // ghost shows no reach circle" until a spot is valid).
+      if (showReach && hand && !hand.preview.ok && heldId(m.held) === 'building.station') for (const c of ringOf(hand.corner)) marks.push({ cell: c as never, colour: '#0b3a6e', opacity: 0.3 })
       // s.14: a shelter no nearer than 500 m to the control room: its ring, while a shelter is in hand or s.14 is
       // the need (stranger I, 151: "the shelter's 500 m from the control room never shows at all").
       const shelterRing = m.phase.kind === 'build' && m.park.round >= SECTIONS.s14.round && (heldId(m.held) === 'building.shelter' || (f.need.kind === 'section' && f.need.section === 's14'))

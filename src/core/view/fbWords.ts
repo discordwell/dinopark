@@ -122,6 +122,23 @@ export const STAR_EARNED: Readonly<Record<1 | 2 | 3, (penName: string) => string
   3: (name) => `${name}’s view is clear ★★★`,
 }
 
+/**
+ * R146 (2): the strip's line while a section in force shuts the park, in place of the party's sentence: what
+ * shuts it, by the pen nearest the place where there is one (stranger N: "Shut: the path by Juniper is
+ * unguarded", rather than 0 through three letters). `pen`: that pen's name; `short`: s.11's weapons wanted.
+ */
+export const SHUT_LINE: Readonly<Record<SectionId, (pen: string | null, park: { readonly short: number; readonly shelter: boolean }) => string>> = {
+  s4: () => 'Shut: no control room.',
+  s7: (pen) => (pen ? `Shut: path by ${pen} unguarded.` : 'Shut: red path unguarded.'),
+  s9: (pen) => (pen ? `Shut: ${pen} is behind wire.` : 'Shut: a large predator behind wire.'),
+  s11: (_, p) => `Shut: armoury ${p.short} weapon${p.short === 1 ? '' : 's'} short.`,
+  s14: (_, p) => (p.shelter ? 'Shut: shelter too near control room.' : 'Shut: no staff shelter.'),
+}
+/** A missed or bridged card's word for what was missing when nothing shut the park: the guests short. */
+export const SHORT_BY = (n: number): string => `${n} guests a day short.`
+/** The advisor's line with a station in hand when no spot on our land would reach the red path. */
+export const NO_STATION_SPOT = 'No spot on our land reaches the red path yet.'
+
 /** The advisor's line while the held part fits nowhere on our land, and the way out. */
 export const FITS_NOWHERE = (partName: string): string => `No room for a ${partName.toLowerCase()} on our land. Click a pen to move it.`
 /** The held part fits nowhere this way round, but does turned (stranger I, 227 to 266). */

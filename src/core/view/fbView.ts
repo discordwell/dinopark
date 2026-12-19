@@ -8,10 +8,10 @@ import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
 import { preview as previewOf, reading, type Preview } from '../frontback/hand.ts'
 import { nextPart } from '../frontback/iceAge.ts'
-import { H, TURNS, W, buildingById, cellOf, maxXOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
+import { H, TURNS, W, buildingById, buildingsOf, cellOf, maxXOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
-import { STAR_ROUND } from '../frontback/rules.ts'
+import { STAR_ROUND, breachesOf, largePens, uncoveredPath } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
 import { LETTER, LOST_LINE, NEED_LINE, PART_NAME, animalName } from './fbWords.ts'
 
@@ -314,6 +314,66 @@ export function lostLines(park: FbPark): string[] {
 /** The day's sirens in the order they sound, and where each stops the day (a share of the day's run). */
 export function sirenTimes(sirens: readonly Siren[]): { readonly siren: Siren; readonly at: number }[] {
   return sirens.map((siren, i) => ({ siren, at: (i + 1) / (sirens.length + 1) }))
+}
+
+/**
+ * R146 (2): what shuts the park, at the place. The first section in force the park breaches, the cells it
+ * is about (s.7: the path no station reaches; s.9: the pens of large predators behind wire; s.11: the
+ * stations, where an armoury is certified; s.14: the shelter too near the control room; s.4 and a missing
+ * shelter have no place yet), and the pen it is said by: the one nearest those cells.
+ */
+export interface Shut {
+  readonly section: SectionId
+  readonly cells: readonly number[]
+  readonly pen: number | null
+}
+
+export function shutOf(park: FbPark): Shut | null {
+  const section = breachesOf(park)[0]
+  if (section === undefined) return null
+  const squares = (corner: number, side: number): readonly number[] => squareCells(corner, side) ?? []
+  const cells: readonly number[] =
+    section === 's7' ? uncoveredPath(park)
+    : section === 's9' ? largePens(park).filter((p) => p.fence === 'wire').flatMap((p) => squares(p.corner, sideOf(p.species)))
+    : section === 's11' ? buildingsOf(park, 'station').flatMap((b) => squares(b.corner, BUILDING_SIDE))
+    : section === 's14' ? buildingsOf(park, 'shelter').flatMap((b) => squares(b.corner, BUILDING_SIDE))
+    : []
+  let pen: number | null = null, best = Infinity
+  for (const p of park.pens) for (const c of squares(p.corner, sideOf(p.species))) for (const d of cells) {
+    const gap = Math.hypot(xOf(c) - xOf(d), yOf(c) - yOf(d))
+    if (gap < best) { best = gap; pen = p.id }
+  }
+  return { section, cells, pen }
+}
+
+const reaching = new WeakMap<FbPark, Map<string, readonly number[]>>()
+/**
+ * R146 (2): with a station in hand, the corners where it fits and would reach some of the path no station
+ * reaches now: the land that would take it, before a spot is valid (stranger N found the reach "by accident
+ * ... ~6 min after the letter"). Empty when the park is not shut by s.7, or when no such corner is ours.
+ */
+export function stationSpots(park: FbPark, held: Held, turn: Turn): readonly number[] {
+  if (held.kind === 'stake') return []
+  const kind = held.kind === 'part' ? (held.part.type === 'building' ? held.part.kind : null) : buildingById(park, held.id)?.kind ?? null
+  if (kind !== 'station') return []
+  let byKey = reaching.get(park)
+  if (!byKey) reaching.set(park, (byKey = new Map()))
+  const key = `${JSON.stringify(held)}:${turn}`
+  let out = byKey.get(key)
+  if (!out) {
+    const open = uncoveredPath(park)
+    const found: number[] = []
+    if (open.length > 0) {
+      for (const corner of fitCorners(park, held, turn)) {
+        const after = act(park, heldAction(held, corner, turn))
+        if (!after.ok) continue
+        const still = new Set(uncoveredPath(after.park))
+        if (open.some((c) => !still.has(c))) found.push(corner)
+      }
+    }
+    byKey.set(key, (out = found))
+  }
+  return out
 }
 
 /** The round the keeper yards and lanes come in: Series A (04 5). */

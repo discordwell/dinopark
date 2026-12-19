@@ -2,13 +2,13 @@ import { ARMOURY_WHERE, NEED_LINE } from './fbWords.ts'
 import { describe, expect, it } from 'vitest'
 import { FB_SPECIES, ICE_AGE, SECTIONS } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
-import { H, KIND, W, newFbPark, penEnds, squareCells, xOf, yOf } from '../frontback/park.ts'
+import { H, KIND, W, newFbPark, penEnds, sideOf, squareCells, xOf, yOf } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
-import { readPark } from '../frontback/rules.ts'
-import { LETTER, LETTER_NOTE, MEND_PATH } from './fbWords.ts'
+import { readPark, uncoveredPath } from '../frontback/rules.ts'
+import { LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE } from './fbWords.ts'
 import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, shownGain, shownPalette } from './fbView.ts'
+import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, shownGain, shownPalette, shutOf, stationSpots } from './fbView.ts'
 import { nextPart } from '../frontback/iceAge.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { referencePark } from '../testing/referenceParks.ts'
@@ -189,5 +189,51 @@ describe('a part in hand near a place it fits', () => {
     }
     expect(near).toBeGreaterThan(0)
     expect(far).toBeGreaterThan(0)
+  })
+})
+
+// R146 (2), stranger N (229, 250): the park stood shut at 0 for three letters with nothing at the place to say
+// why, and the station's reach showed only once a spot was valid.
+describe('a shut park, at the place', () => {
+  const shutByPath = () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const built = { ...parkAtRound(seed, 'follower', 5), cashM: 1000 }
+      const park = { ...built, buildings: built.buildings.filter((b) => b.kind !== 'station') }
+      if (shutOf(built) === null && uncoveredPath(park).length > 0) return park
+    }
+    throw new Error('no follower park to take its stations from')
+  }
+
+  it('names the first section it breaches, the cells it is about and the pen nearest them', () => {
+    const park = shutByPath()
+    const shut = shutOf(park)!
+    expect(shut.section).toBe('s7')
+    expect([...shut.cells].sort()).toEqual([...uncoveredPath(park)].sort())
+    const gap = (p: (typeof park.pens)[number]) => Math.min(...(squareCells(p.corner, sideOf(p.species)) ?? []).flatMap((c) => shut.cells.map((d) => Math.hypot(xOf(c) - xOf(d), yOf(c) - yOf(d)))))
+    const nearest = park.pens.reduce((a, b) => (gap(b) < gap(a) ? b : a))
+    expect(gap(park.pens.find((p) => p.id === shut.pen)!)).toBe(gap(nearest))
+    expect(SHUT_LINE.s7(nearest.name, { short: 0, shelter: true })).toContain(nearest.name)
+  })
+
+  it('is not shut when no section in force is breached', () => {
+    expect(shutOf(newFbPark(4))).toBeNull()
+  })
+
+  it('with a station in hand, lights every corner where it fits and would reach some of the red path, and no other', () => {
+    const park = shutByPath()
+    const held = { kind: 'part' as const, part: { type: 'building' as const, kind: 'station' as const } }
+    const spots = stationSpots(park, held, 'south')
+    const open = uncoveredPath(park)
+    expect(spots.length).toBeGreaterThan(0)
+    for (const corner of fitCorners(park, held, 'south')) {
+      const out = act(park, { type: 'building', kind: 'station', corner, turn: 'south' })
+      const reaches = out.ok && open.some((c) => !uncoveredPath(out.park).includes(c))
+      expect(spots.includes(corner)).toBe(reaches)
+    }
+  })
+
+  it('lights nothing for any other part in hand', () => {
+    const park = shutByPath()
+    expect(stationSpots(park, { kind: 'part', part: { type: 'building', kind: 'shelter' } }, 'south')).toEqual([])
   })
 })
