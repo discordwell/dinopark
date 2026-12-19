@@ -10,7 +10,7 @@ import { playFollower } from '../testing/fbPlay.ts'
 import { advice } from '../frontback/players.ts'
 import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, armouryOutOfReachM, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, viewsSpoiled } from './fbView.ts'
+import { FB_IDLE, armouryOutOfReachM, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, viewsSpoiled } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -148,6 +148,33 @@ describe('the letter that opens the towers', () => {
       }
     }
     expect(opened).toBe(1)
+  })
+  // Round twenty-one (the builder's own round twenty finding): nothing on the map lit the spots that open a tower, and
+  // the advisor named another animal elsewhere while the letter asked for one (seed 9: velociraptors).
+  it('marks every spot where the held pen opens a tower, and the advisor names a pen that opens one while none stands', () => {
+    let named = 0
+    for (const seed of [7, 9, 13, 14]) {
+      const park = playFollower(seed, (f) => f.park.round === TOWER.round && f.beat.kind === 'build').park
+      for (const species of ['gallimimus', 'stegosaurus'] as const) {
+        const part = { type: 'pen', species, fence: fenceShown(park, species) } as const
+        for (const turn of TURNS) {
+          // The same corners as trying the hand at every corner the pen fits.
+          const every = fitCorners(park, { kind: 'part', part }, turn).filter((c) => {
+            const pr = preview(park, placing(part, c, turn))
+            return pr.ok && towersOpened(park, pr).length > 0
+          })
+          expect(towerSpots(park, { kind: 'part', part }, turn).map((t) => t.corner)).toEqual(every)
+        }
+      }
+      const f = fbFrame(park, FB_IDLE)
+      if (f.need.kind === 'animal' && f.need.scene) {
+        named++
+        const tile = { kind: 'part', part: { type: 'pen', species: f.need.species, fence: fenceShown(park, f.need.species) } } as const
+        expect(TURNS.some((t) => towerSpots(park, tile, t).length > 0)).toBe(true)
+        expect(f.line).toMatch(/themed tower/)
+      }
+    }
+    expect(named).toBe(4)
   })
 })
 

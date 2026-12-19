@@ -327,6 +327,10 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   // The island draws on the page's own frames.
   await page.evaluate(() => void (window.requestAnimationFrame = (window as unknown as { __frames: typeof requestAnimationFrame }).__frames))
   await page.locator('button[data-act="island"]').click()
+  for (let i = 0; i < 30 && !(await page.evaluate(() => window.__island !== undefined)); i++) {
+    log(`  waiting for the island: ${JSON.stringify(await page.evaluate(() => ({ mv: document.querySelector('.mv') !== null, il: document.querySelector('.il') !== null, move: window.__move !== undefined, status: document.getElementById('status')?.textContent ?? null })))}`)
+    await page.waitForTimeout(2000)
+  }
   await page.waitForFunction(() => window.__island !== undefined, undefined, { timeout: 60_000 })
   const at = await page.evaluate(() => ({
     same: (window as unknown as { __sameDocument?: boolean }).__sameDocument === true,
