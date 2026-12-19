@@ -108,6 +108,7 @@ export function createIslandScene(stage: Stage): IslandScene {
   camera.far = 20000
   stage.useCamera(camera)
   const stock = lookStock('builder')
+  if (location.search.includes('origin')) stage.renderer.domElement.style.transformOrigin = '0 0'
 
   // The camera's offset from the point it looks at: the iso rig's own angle, pulled back past the sea's rim.
   const probe = isoPictureCamera({ min: { x: 0, z: 0 }, max: { x: 2, z: 2 } }, 1)
