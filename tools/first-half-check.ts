@@ -343,12 +343,13 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
     const top = await page.locator('.mv .top').innerText()
     const earned = await page.evaluate(() => window.__move!.state())
     check([MOVE_WORDS.closureFrom, MOVE_WORDS.closureSays, MOVE_WORDS.closureGoal, MOVE_WORDS.lobbyDoes].every((w) => top.includes(w)) && /The zoo (earns|costs) \$[\d.]+M a month\./.test(top), `the closure year's bar says its goal and what each button does: ${JSON.stringify(top.replace(/\s+/g, ' '))}`)
+    // The page's pen may have been renamed by the clicks above (Rex), so its kind is what is checked.
     const pen = run.park.pens[0]!
     const at = await page.evaluate((c) => window.__move!.screenAt(c), cellOf(xOf(pen.corner) + (sideOf(pen.species) >> 1), yOf(pen.corner) + (sideOf(pen.species) >> 1)))
     if (at) await page.mouse.click(at.x, at.y)
     await step(page, 0.1)
     const said = await page.locator('.mv .pensaid').allInnerTexts()
-    check(at !== null && said.length === 1 && said[0]!.startsWith(`${pen.name}, the `), `a pen clicked in the closure year answers (${JSON.stringify(said)}, month ${earned.month})`)
+    check(at !== null && said.length === 1 && said[0]!.includes(`, the ${pen.species}, is still yours`), `a pen clicked in the closure year answers (${JSON.stringify(said)}, month ${earned.month})`)
     await shot(page, 'm-pen-answers')
   }
   for (let i = 0; i < 12 && (await page.locator('button[data-act="move"]').count()) === 0; i++) {
