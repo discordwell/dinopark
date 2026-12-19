@@ -51,9 +51,12 @@ export const FODDER = {
    * you, `showDegrees` to the left of your line of look (the rifle fills the frame's bottom middle and right; inside
    * the frame's 26 degrees either side); out of your view it circles at its speed, `circleDegrees` of arc at a time
    * and no farther out than `circleMetres`, and overtakes you if you walk away; inside it, at `showSpeed` more than
-   * your own pace, a walk. The rest of the pack close to `closeMetres` round you, wherever they are, and wait their
-   * turn. Undo of R154's part: `showDegrees` 25, `viewDegrees` 35, the pack fanned from the spot, and the flank (once one
-   * had leapt the rest leapt from anywhere), as at bd493c72.
+   * your own pace, a walk. Farther than `circleMetres` it does not come at you across your frame: it keeps to its edge
+   * (`edgeDegrees`), as do the others. The rest of the pack close to `closeMetres` round you, wherever they are, and wait their
+   * turn; once one has leapt, the rest come in company, each to its own place in your frame (fanned
+   * `COMPANION.fanDegrees` apart, `frameMarginDegrees` inside its edge), and crouch as soon as they stand in your view. Undo of R154's part:
+   * `showDegrees` 25, `viewDegrees` 35, the pack fanned from the spot, and the flank (once one had leapt the rest leapt
+   * from anywhere), as at bd493c72.
    */
   /** 05 rule 2, section 7: the striker's window is this much longer (was 2, R125's own). */
   showSeconds: 1.5,
@@ -63,6 +66,10 @@ export const FODDER = {
   circleMetres: 14,
   showSpeed: 3.5,
   closeMetres: 9,
+  /** R154: farther than `circleMetres`, a hunter keeps at least this far off your look (outside the frame's 26 degrees, at the screen's edge). */
+  edgeDegrees: 45,
+  /** R154: a striker's place in front of you keeps this far inside the frame's edge (R139's frame: `NIGHT_PRINT.fovDegrees` / 2). */
+  frameMarginDegrees: 4,
   /** What the tools (night-rows, sound's unseen.ts) count as in view, degrees either side of your look; no rule reads it since R154. */
   viewDegrees: 35,
 } as const
@@ -147,6 +154,11 @@ export const BIG_ONE = {
   hearMetres: 200,
   searchSeconds: 45,
   hitsToTurn: 3,
+  /**
+   * R154: charging and come up on you out of your frame, it runs on to this far ahead of you along your look and comes
+   * from there, rather than stand at your back until you turn. Undo: 0 (it stood over you roaring, as at bd493c72).
+   */
+  cutInMetres: 4,
   restSeconds: 60,
   doorWaitSeconds: 50,
   sirenWokenSeconds: 300,

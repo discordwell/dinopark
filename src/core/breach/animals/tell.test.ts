@@ -1,10 +1,12 @@
 // R139: no hit comes with nothing before it. Round sixteen (the owner's since 2026-12-19, "if the player doesn't see it
 // it doesn't matter"; the coordinator's (c)): a hit lands only if its striker stood in your frame the whole of the last
-// second. One out of your frame tells where it is, and holds until you have seen it.
+// second. R154 (round seventeen): one out of your frame tells where it is and does not wait behind you: it comes round
+// into your frame and strikes from there.
 import { describe, expect, it } from 'vitest'
 import type { AnimalTickInput, AnimalTickResult, Framed } from '../../../contract/breach.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import { STRIKE_WARNING } from '../../data/animals.ts'
+import { NIGHT_PRINT } from '../../data/look.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { tickOf } from '../../ids.ts'
 import { HOSTILE } from '../../../testing/attention.ts'
@@ -32,26 +34,43 @@ function night(yaw: number, seconds: number, crouched: boolean, from = 0, framed
 
 const firstTick = (rs: readonly AnimalTickResult[], f: (r: AnimalTickResult) => boolean): number => rs.findIndex(f)
 
+/** Raptor 0's bearing off your look, degrees, in each tick's result; you stand at `at` facing `yaw`. */
+const offLook = (r: AnimalTickResult, yaw: number): number => {
+  const a = r.actors[0]!
+  const toward = Math.atan2(-(a.at.x - at.x), -(a.at.z - at.z))
+  return (Math.abs(Math.atan2(Math.sin(toward - yaw), Math.cos(toward - yaw))) * 180) / Math.PI
+}
+
+/** Every tick of the second before the first hit had raptor 0 inside the frame's half width of your look. */
+function hitSeen(rs: readonly AnimalTickResult[], yaw: number): boolean {
+  const hit = firstTick(rs, (r) => r.hits.length > 0)
+  if (hit < TICK_HZ) return false
+  return rs.slice(hit - TICK_HZ, hit).every((r) => offLook(r, yaw) <= NIGHT_PRINT.fovDegrees / 2 + 1e-6)
+}
+
 describe('R139: a warning before every hit', () => {
   // Facing east is yaw -pi/2 (forward(yaw) runs along atan2(-x, -z)).
-  it('a raptor behind you tells where it is, and holds: no hit lands while you never see it', () => {
-    const rs = night(Math.PI / 2, 8, true)
+  it('a raptor crouched behind you tells where it is, comes round into your frame, and lands only after a second there', () => {
+    // Round sixteen it held at your back for as long as you never turned (60 scripted nights: nobody hurt).
+    const rs = night(Math.PI / 2, 12, true)
     const tell = firstTick(rs, (r) => r.events.some((e) => e.kind === 'tell' && e.by === 0))
     expect(tell).toBeGreaterThanOrEqual(0)
     expect(rs[tell]?.events).toContainEqual({ kind: 'tell', by: 0, at: expect.any(Object), inSeconds: STRIKE_WARNING.tellSeconds })
-    expect(rs.some((r) => r.hits.length > 0)).toBe(false)
+    expect(firstTick(rs, (r) => r.hits.length > 0)).toBeGreaterThan(tell)
+    expect(hitSeen(rs, Math.PI / 2)).toBe(true)
   })
 
-  it('three seconds in your frame two and a half seconds ago is not a second just now: it tells and holds', () => {
+  it('three seconds in your frame two and a half seconds ago is not a second just now: it comes round again first', () => {
     // A frame clock that ran down at half the pace kept 1.75 s here, and the hit landed bare (sprawling, the first-timer).
-    const rs = night(Math.PI / 2, 4, true, 75, { seconds: 3, at: tickOf(0) })
+    const rs = night(Math.PI / 2, 12, true, 75, { seconds: 3, at: tickOf(0) })
     expect(firstTick(rs, (r) => r.events.some((e) => e.kind === 'tell' && e.by === 0))).toBeGreaterThanOrEqual(0)
-    expect(rs.some((r) => r.hits.length > 0)).toBe(false)
+    expect(hitSeen(rs.map((r) => r), Math.PI / 2)).toBe(true)
   })
 
-  it('a raptor that left your frame a moment ago, after a second in it, holds until it is back in it a whole second', () => {
-    const rs = night(Math.PI / 2, 4, true, 3, { seconds: 1.5, at: tickOf(0) })
-    expect(rs.some((r) => r.hits.length > 0)).toBe(false)
+  it('a raptor that left your frame a moment ago, after a second in it, lands only once it is back in it a whole second', () => {
+    const rs = night(Math.PI / 2, 12, true, 3, { seconds: 1.5, at: tickOf(0) })
+    expect(rs.slice(0, TICK_HZ).some((r) => r.hits.length > 0)).toBe(false)
+    expect(hitSeen(rs, Math.PI / 2)).toBe(true)
   })
 
   it('a raptor stalking in front of you gives no tell; you saw it come', () => {

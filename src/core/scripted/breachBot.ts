@@ -10,7 +10,7 @@ import type { PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { BIG_ONE, HUNTER_SIGHT, REACH, RELAY_SEARCH, SMALL, TRUCE } from '../data/animals.ts'
+import { BIG_ONE, HUNTER_SIGHT, REACH, RELAY_SEARCH, SMALL, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { huntsBySight, litAt } from '../breach/sight.ts'
 import { SPECIES } from '../data/species.ts'
 import { BOT, BREACH_PROFILES, SCREEN_PLAYER, SCREEN_PROFILES, type BreachProfile } from '../data/bot.ts'
@@ -132,9 +132,11 @@ export interface BotMind {
   readonly hissed: boolean
   /** Round eight: the screen-only player's eye (screenEye.ts); the other profiles leave it fresh. */
   readonly eye: ScreenEye
+  /** R154: the tick it last fired, or -1 (a profile with `settleSeconds` fires no sooner again). */
+  readonly firedAt: number
 }
 
-export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false, gawked: [], hissed: false, eye: FRESH_EYE }
+export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false, gawked: [], hissed: false, eye: FRESH_EYE, firedAt: -1 }
 /**
  * The mind of a caller that keeps none (`nextBreachInput`): underground it goes on the way it faces.
  * Found by the save test on economy's twist-aware park (seed 20261217): taking the cell it stood in as
@@ -293,23 +295,38 @@ function tourGoal(level: BreachLevel, b: BreachState, stranded: boolean): Goal {
   return relay ? { at: relay.box, why: 'relay', cell: relay.cell } : strongpoint
 }
 
+/** Which animals the player knows of (R154: a profile that does not see behind it, `noticed`). */
+type Knows = (a: Actor) => boolean
+const ALL: Knows = () => true
+
+/**
+ * R154: a profile that does not see behind it knows of an animal only once it stands on the screen (`BOT.screenHalfDegrees`
+ * either side of its look), comes within `BOT.hearMetres`, or has told where it is in the last `STRIKE_WARNING.tellSeconds`
+ * (R139's tell, a sound placed where it is).
+ */
+function noticed(b: BreachState, a: Actor): boolean {
+  const off = Math.abs(turn(b.player.yaw, yawTo(b.player.at, a.at)))
+  if (off <= (BOT.screenHalfDegrees * Math.PI) / 180 || distance(a.at, b.player.at) <= BOT.hearMetres) return true
+  return a.toldAt !== undefined && (b.tick as number) - (a.toldAt as number) <= STRIKE_WARNING.tellSeconds * TICK_HZ
+}
+
 /** Fodder coming at you within the rifle's reach (r81). */
-function hostileNear(level: BreachLevel, b: BreachState): boolean {
+function hostileNear(level: BreachLevel, b: BreachState, knows: Knows = ALL): boolean {
   const range = AMMO.rangeCells * level.cellWorldMetres
-  return b.actors.some((a) => comes(b, a) && a.rounds > 0 && distance(a.at, b.player.at) <= range)
+  return b.actors.some((a) => comes(b, a) && a.rounds > 0 && distance(a.at, b.player.at) <= range && knows(a))
 }
 
 /** Rounds it would take to drop the fodder coming at you within the rifle's reach (r81). */
-function hostileRounds(level: BreachLevel, b: BreachState): number {
+function hostileRounds(level: BreachLevel, b: BreachState, knows: Knows = ALL): number {
   const range = AMMO.rangeCells * level.cellWorldMetres
-  return b.actors.filter((a) => comes(b, a) && a.rounds > 0 && distance(a.at, b.player.at) <= range).reduce((sum, a) => sum + a.rounds, 0)
+  return b.actors.filter((a) => comes(b, a) && a.rounds > 0 && distance(a.at, b.player.at) <= range && knows(a)).reduce((sum, a) => sum + a.rounds, 0)
 }
 
 /**
  * The fodder to shoot now, most urgent first: leaping, crouching, stalking, alert, then (when the
  * profile shoots first) feeding in reach.
  */
-function target(level: BreachLevel, b: BreachState, feeding: boolean): Actor | null {
+function target(level: BreachLevel, b: BreachState, feeding: boolean, knows: Knows = ALL): Actor | null {
   const range = AMMO.rangeCells * level.cellWorldMetres
   const reach = BOT.shootFeedingCells * level.cellWorldMetres
   const colliders = levelColliders(level)
@@ -321,7 +338,7 @@ function target(level: BreachLevel, b: BreachState, feeding: boolean): Actor | n
     const hostile = comes(b, actor)
     if (d > (hostile ? range : reach)) continue
     if (!hostile && !(feeding && actor.mode === 'feeding')) continue
-    if (!lineOfSight(colliders, b.player.at, actor.at)) continue
+    if (!lineOfSight(colliders, b.player.at, actor.at) || !knows(actor)) continue
     const r = rank(actor)
     if (best === null || r < best.rank || (r === best.rank && d < best.d)) best = { actor, rank: r, d }
   }
@@ -492,11 +509,12 @@ export function nextBreachStep(
   const { level, breach: b } = act
   const p = learned(profile, b.reloads)
   const tick = b.tick as number
+  const knows: Knows = p.seesBehind ? ALL : (a) => noticed(b, a)
 
   // What it sees this tick, against what it saw last tick.
   const striking = b.headline.phase === 'striking' && b.player.inside === null && b.player.underground === null
   const large = nearLarge(level, b)
-  const threat = striking || large !== null || chargeAtYou(b) !== null || hostileNear(level, b)
+  const threat = striking || large !== null || chargeAtYou(b) !== null || hostileNear(level, b, knows)
   const relaysOn = b.relaysOn.filter(Boolean).length
   const arrived = relaysOn > mind.relaysOn || (b.player.inside !== null && b.player.inside !== mind.inside)
   const fightOver = mind.fought && !threat
@@ -512,8 +530,14 @@ export function nextBreachStep(
   // Round eight: the screen-only player takes its goal from what the screen shows (screenEye.ts).
   const screen = SCREEN_PROFILES.includes(profile) && b.opening === null && b.phase === 'crossing'
   const seen = screen ? look(act, mind.eye) : null
-  const next: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye }
-  const out = (input: FirstPersonInput) => ({ input, mind: input.fire && threat && !next.fought ? { ...next, fought: true } : next })
+  const next: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt }
+  // R154: a person settles the sights again after each shot (`settleSeconds`); the trigger waits for it.
+  const settled = (input: FirstPersonInput): FirstPersonInput => (input.fire && mind.firedAt >= 0 && tick - mind.firedAt < ticksOf(p.settleSeconds) ? { ...input, fire: false } : input)
+  const out = (given: FirstPersonInput) => {
+    const input = settled(given)
+    const fired = input.fire ? { ...next, firedAt: tick } : next
+    return { input, mind: input.fire && threat && !next.fought ? { ...fired, fought: true } : fired }
+  }
   // R27: a first-timer answers a threat only some time after it first sees it.
   const reacting = threat && tick - threatSince >= ticksOf(p.reactionSeconds)
 
@@ -557,14 +581,14 @@ export function nextBreachStep(
       const toTurn = BIG_ONE.hitsToTurn - (b.headline.hits ?? 0)
       const inLine = lineOfSight(levelColliders(level), b.player.at, b.headline.at)
       if (level.bigOne !== undefined && b.rounds >= toTurn && inLine && b.headline.lure === null) {
-        const nearer = b.rounds > toTurn ? target(level, b, false) : null
+        const nearer = b.rounds > toTurn ? target(level, b, false, knows) : null
         return out(nearer && distance(nearer.at, b.player.at) < distance(b.headline.at, b.player.at) ? shoot(act, nearer, skill, p) : shoot(act, bigOneBody(level.bigOne, b.headline), skill, p))
       }
       if (b.flares > 0 && b.headline.lure === null) return out({ ...IDLE_INPUT, flare: true })
       // While the flare holds the headline, or whenever fodder coming at you is nearer than the
       // headline, the fodder is the nearer death: running past a stalking pack to a refuge feeds it
       // its leap (twist-aware seeds 16 and 42 died at one dilophosaurus pack 120 times running).
-      const coming = b.rounds > 0 ? target(level, b, false) : null
+      const coming = b.rounds > 0 ? target(level, b, false, knows) : null
       if (coming && (b.headline.lure !== null || distance(coming.at, b.player.at) < distance(b.headline.at, b.player.at))) return out(shoot(act, coming, skill, p))
       const refuge = nearestRefuge(level, b, stations, p, true, b.headline.at)
       if (refuge) return out(walkTo(level, b, refuge, true, p))
@@ -594,17 +618,17 @@ export function nextBreachStep(
 
   // Outnumbered (more rounds coming than it expects to land) with a station close: run inside first.
   // A first-timer learns this by dying (R27).
-  if (reacting && b.reloads >= p.retreatAfterDeaths && b.player.inside === null && hostileRounds(level, b) > b.rounds * p.hitShare) {
+  if (reacting && b.reloads >= p.retreatAfterDeaths && b.player.inside === null && hostileRounds(level, b, knows) > b.rounds * p.hitShare) {
     const station = nearestRefuge(level, b, stations, p, false)
     if (station && distance(b.player.at, station.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, b, station, true, p))
   }
 
   // Fodder: shoot what comes at you once it has reacted, and (shooting first) packs feeding within reach (r81).
-  const prey = b.rounds > 0 ? target(level, b, p.shootsFeeding) : null
+  const prey = b.rounds > 0 ? target(level, b, p.shootsFeeding, knows) : null
   if (prey && (reacting || !comes(b, prey))) return out(shoot(act, prey, skill, p))
   // R27: a first-timer pulls the trigger on an empty rifle a moment before it runs for rounds.
   if (b.rounds === 0 && reacting && tick - emptySince < ticksOf(p.drySeconds)) {
-    const coming = target(level, b, false)
+    const coming = target(level, b, false, knows)
     if (coming) return out(shoot(act, coming, skill, p))
   }
 
@@ -648,7 +672,7 @@ export function nextBreachStep(
   // Caution: refill before a relay whose packs need more rounds than you carry.
   const need = goal.why === 'relay' ? roundsAt(level, b, goal.cell) : 0
   const want = Math.min(AMMO.doorRifle.holds, Math.ceil(need * (1 + (1 - skill))))
-  const coming = hostileNear(level, b) || b.actors.some((a) => comes(b, a))
+  const coming = hostileNear(level, b, knows) || b.actors.some((a) => comes(b, a) && knows(a))
   // Not with the shelter open and the night's end its goal: home is the nearer refuge, and a rack away from it only led
   // the pack that came after it there and back (round fifteen, the pull at 0.5: the thrill-seeker's seed 59 first-timer,
   // dry, ran from one raptor toward a rack, turned home when it gave up, and met it again, for six hours).

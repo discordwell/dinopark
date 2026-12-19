@@ -75,10 +75,10 @@ describe('R108: you do not see the detail', () => {
     let k = 0
     const actors = b.actors.map((x) => (x.kind === 'compy' ? { ...x, at: { x: p.x + 4 * Math.cos(2.1 * k), z: p.z + 4 * Math.sin(2.1 * k++) }, mode: 'crouch' as const, timer: 0.1 } : x))
     const attention = b.attention.map((x, id) => (b.actors[id]?.kind === 'compy' ? { ...x, state: 'hostile' as const, seconds: 30, by: 'shot' as const } : x))
-    // R139: they crouch behind you unseen, so they tell, and leap a tell's time later. 05 rule 3 (Addendum 15): you are
-    // hurt already, so the landing is a man's.
-    const r = play({ ...act, breach: { ...b, actors, attention, hurt: { at: b.tick, by: 'headline' } } }, 1 + STRIKE_WARNING.tellSeconds)
-    expect(r.events.filter((e) => e.kind === 'leap').length).toBeGreaterThanOrEqual(3)
+    // R139, R154: crouched round you, the ones out of your frame tell and come round into it; what leaps has stood there a
+    // second. 05 rule 3 (Addendum 15): you are hurt already, so the landing is a man's.
+    const r = play({ ...act, breach: { ...b, actors, attention, hurt: { at: b.tick, by: 'headline' } } }, 4 + STRIKE_WARNING.tellSeconds)
+    expect(r.events.filter((e) => e.kind === 'leap').length).toBeGreaterThanOrEqual(1)
     expect(r.act.breach.hits).toHaveLength(1)
     expect(r.act.breach.hits[0]?.takenBy).toBe(memberId(0))
     expect(r.events.some((e) => e.kind === 'reloaded')).toBe(false)

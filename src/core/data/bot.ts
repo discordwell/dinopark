@@ -43,6 +43,12 @@ export const BOT = {
   backOffMetres: 4,
   /** R62: a gawker stops to look at small ones feeding once they are this near, world metres, well inside a hunter's dark sight (18 m). */
   gawkMetres: 12,
+  /**
+   * R154: what a profile that does not see behind it (`seesBehind` false) sees: this many degrees either side of its
+   * look, the screen's half width (the frame's 52 degrees high at 16:9 is 82 wide); and it hears an animal this near.
+   */
+  screenHalfDegrees: 41,
+  hearMetres: 5,
 } as const
 
 /**
@@ -88,6 +94,10 @@ export const BREACH_PROFILES = {
     mendWithinSeconds: 40,
     /** R154: it turns to face what comes at it (to shoot it, back off from it or step off its line). */
     facesAnimals: true,
+    /** R154: it knows where every animal is, behind it too; without, only what is on its screen, near enough to hear, or has told where it is (breachBot `noticed`). */
+    seesBehind: true,
+    /** R154: seconds from one of its shots to the next at the soonest, settling the sights again (0: as fast as the rifle fires, AMMO.fireSeconds). */
+    settleSeconds: 0,
   },
   firstTimer: {
     reactionSeconds: 1.2,
@@ -107,6 +117,8 @@ export const BREACH_PROFILES = {
     sprintsEverywhere: false,
     mendWithinSeconds: 15,
     facesAnimals: true,
+    seesBehind: false,
+    settleSeconds: 0.8,
   },
   /**
    * Round eight (the two strangers of 2026-12-18 and the coordinator's 06:59Z ask): a first-timer who
@@ -133,6 +145,8 @@ export const BREACH_PROFILES = {
     sprintsEverywhere: false,
     mendWithinSeconds: 0,
     facesAnimals: true,
+    seesBehind: true,
+    settleSeconds: 0,
   },
   /**
    * Round eleven (R129 (5), the coordinator's measure from stranger H): the screen player, frightened. It
@@ -156,6 +170,8 @@ export const BREACH_PROFILES = {
     sprintsEverywhere: true,
     mendWithinSeconds: 0,
     facesAnimals: true,
+    seesBehind: true,
+    settleSeconds: 0,
   },
   /**
    * R154 (round seventeen's measure): a player who never turns to face an animal. It walks the lead (the screen's next
@@ -181,6 +197,8 @@ export const BREACH_PROFILES = {
     sprintsEverywhere: false,
     mendWithinSeconds: 0,
     facesAnimals: false,
+    seesBehind: true,
+    settleSeconds: 0,
   },
 } as const
 
