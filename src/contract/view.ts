@@ -59,6 +59,8 @@ export interface LampView {
    * relay toward the station it wakes, that station's own lamp last of those, then the rest outward.
    */
   readonly lead?: number
+  /** Look round twenty-four (R157 (2)): a lamp on the lit way to the lead, burning brighter (NIGHT_PRINT.power.wayLamp). */
+  readonly way?: true
 }
 
 /** Sounds to start this frame. Built from the events of the last advance. */

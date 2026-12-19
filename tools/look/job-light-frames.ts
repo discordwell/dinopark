@@ -3,9 +3,9 @@
 // park's door with the map taken (outside.ts), and from a walk lamp's foot about --metres from the next job, turns the
 // eye (window.__fpEye; the rules' player stays at the door) through 36 headings, 10 degrees apart, level, and for each
 // frame (960x540) says whether the next job's light is in the frame (its middle projected inside it), and whether it is
-// seen: the light's own teal shows in its square on the screenshot (so nothing the frame draws stands in front of it:
-// the scenery, the hands or the rifle) and its square is clear of the corner's sign and the faces (the HUD's .door and
-// .faces). Prints per park and spot the headings in frame, seen, and seen when facing it (the heading nearest its
+// seen: in its square, 60 page pixels or more are tealer than the same frame drawn without the jobs' lights
+// (window.__fpNoJobLights), so nothing the frame draws stands in front of it (the scenery, the hands or the rifle), and
+// its square is clear of the corner's sign and the faces (the HUD's .door and .faces). Prints per park and spot the headings in frame, seen, and seen when facing it (the heading nearest its
 // bearing); saves the facing frame (or every frame with --save all).
 import * as T from 'three'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -105,29 +105,41 @@ await driveBuild(3600, async (page, url) => {
         let underHud = false
         const png = await page.screenshot()
         if (inside) {
-          const half = (JOB_LIGHT.pixels * (H / NIGHT_PRINT.rows)) / 2
+          const half = (JOB_LIGHT.pixels * (H / NIGHT_PRINT.rows)) / 2 + 3
           const box = { left: at.x - half, top: at.y - half, right: at.x + half, bottom: at.y + half }
           underHud = await page.evaluate((b) => [...document.querySelectorAll('.fp-hud .door, .fp-hud .faces')].some((el) => {
             const r = el.getBoundingClientRect()
             return !(el as HTMLElement).hidden && r.width > 0 && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top
           }), box)
-          teal = await page.evaluate(async ({ data, b }) => {
-            const image = new Image()
-            image.src = data
-            await image.decode()
-            const canvas = new OffscreenCanvas(image.width, image.height)
-            const ctx = canvas.getContext('2d')!
-            ctx.drawImage(image, 0, 0)
-            const [x0, y0] = [Math.max(0, Math.floor(b.left)), Math.max(0, Math.floor(b.top))]
-            const [x1, y1] = [Math.min(image.width, Math.ceil(b.right)), Math.min(image.height, Math.ceil(b.bottom))]
-            if (x1 <= x0 || y1 <= y0) return 0
-            const px = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data
+          // The same frame without the jobs' lights: the light is what differs, teal-ward, in its square.
+          await page.evaluate(() => {
+            ;(window as unknown as { __fpNoJobLights?: boolean }).__fpNoJobLights = true
+            window.__dino!.step(0)
+          })
+          const bare = await page.screenshot()
+          await page.evaluate(() => {
+            delete (window as unknown as { __fpNoJobLights?: boolean }).__fpNoJobLights
+            window.__dino!.step(0)
+          })
+          teal = await page.evaluate(async ({ with_, without, b }) => {
+            const read = async (data: string) => {
+              const image = new Image()
+              image.src = data
+              await image.decode()
+              const canvas = new OffscreenCanvas(image.width, image.height)
+              const ctx = canvas.getContext('2d')!
+              ctx.drawImage(image, 0, 0)
+              const [x0, y0] = [Math.max(0, Math.floor(b.left)), Math.max(0, Math.floor(b.top))]
+              const [x1, y1] = [Math.min(image.width, Math.ceil(b.right)), Math.min(image.height, Math.ceil(b.bottom))]
+              return x1 <= x0 || y1 <= y0 ? new Uint8ClampedArray(0) : ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data
+            }
+            const [a, z] = [await read(with_), await read(without)]
             let n = 0
-            for (let i = 0; i < px.length; i += 4) if (px[i + 1]! > px[i]! + 30 && px[i + 2]! > px[i]! + 30) n++
+            for (let i = 0; i < a.length; i += 4) if (a[i + 1]! - z[i + 1]! > 12 && a[i + 2]! - z[i + 2]! > 12) n++
             return n
-          }, { data: `data:image/png;base64,${png.toString('base64')}`, b: box })
+          }, { with_: `data:image/png;base64,${png.toString('base64')}`, without: `data:image/png;base64,${bare.toString('base64')}`, b: box })
         }
-        const shown = inside && teal >= 40 && !underHud
+        const shown = inside && teal >= 60 && !underHud
         inFrame += inside ? 1 : 0
         seen += shown ? 1 : 0
         if (k === facing) seenFacing = shown

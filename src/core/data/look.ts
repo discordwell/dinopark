@@ -21,6 +21,14 @@
  */
 export const LAWN_SHEEN = { strength: 0.4, grazing: 2.5, from: 3, by: 10 } as const
 
+/**
+ * Look round twenty-four (R157 (2): "the park's own path lamps burn along the route to the next job and are dark
+ * elsewhere"): the path lamps the lead's way passes (gameplay's Lead.lamps) burn at `power` (a walk lamp's is 11), so
+ * their pools reach one to the next; every other path lamp is dark, whatever its relay. Where the way leaves the lit
+ * paths (Lead.marks) a lamp post stands for the night `aside` metres to the right of the way, lit as they are.
+ */
+export const WAY_LAMPS = { power: 16, aside: 1.6 } as const
+
 export const NIGHT_PRINT = {
   /** The frame is drawn this many rows high, its width following the window, and scaled up with hard pixels. The look keeps 180 (320 x 180); the panel's other candidate was 270. */
   rows: 180,
@@ -36,7 +44,7 @@ export const NIGHT_PRINT = {
   /** Where a park lamp's light sits above its base, metres: the walk lantern's diffuser. */
   lampHeight: 6.07,
   /** Lamp powers by what lights. */
-  power: { walkLamp: 11, stationLamp: 6 },
+  power: { walkLamp: 11, stationLamp: 6, wayLamp: WAY_LAMPS.power },
   /** Grime: a surface's grey value is scaled by base + dirt times the look's wall wear, laid every `every` metres. */
   wear: { base: 0.18, dirt: 1.05, every: 4 },
   /** Vertices farther than this many metres snap to 1 / perPixel of a frame pixel. */
@@ -580,13 +588,13 @@ export const WAY_OUT_SIGN = { plate: [26, 20], height: 34, aside: 12, hz: 1.2 } 
 /**
  * Look round twenty-four (R157 (1): "Each job not yet done stands under a light of its own, high enough to be seen over
  * fences and sheds from anywhere outside; the next one in the night's order is the one that pulses"): over each job's
- * lever, `height` metres up (over the trees' 7.5 m, the beacon's 11.2 m mast and the sheds), the sign's own job lamp
+ * lever, `height` metres up (on the beacon's 11.2 m mast top, over the fences' 4.7 m, the sheds' 5 m and the trees' 7.5 m), the sign's own job lamp
  * (art/wayout's bezel and bolt, JOB_LAMP_INK) `pixels` print pixels square at any distance, drawn over the print like the
  * helicopter's lights and hidden only by what the frame draws in front of its middle, so it shows past the 34 m far
  * plane. The next job's pulses between `next` of full at `hz`; the others not done burn at `todo`; a pulled job's is
  * amber at `done`, as its socket; with the shelter's door open the jobs left go dark.
  */
-export const JOB_LIGHT = { height: 15, pixels: 12, hz: 1, next: [0.5, 1], todo: 0.38, done: 0.4 } as const
+export const JOB_LIGHT = { height: 12, pixels: 12, hz: 1, next: [0.5, 1], todo: 0.38, done: 0.4 } as const
 
 /**
  * R119 (2026-12-18, the coordinator's ruling for the owner): through the red beat, and only then, one line of

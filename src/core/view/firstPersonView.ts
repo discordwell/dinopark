@@ -15,7 +15,7 @@ import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WAY, WITNESS, GROUND_BREAK } from '../data/look.ts'
+import { WAY_LAMPS, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WAY, WITNESS, GROUND_BREAK } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -33,7 +33,7 @@ import { createRng } from '../rng.ts'
 import { meadowOf, parkEntities, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
-import { leadOf } from '../breach/lead.ts'
+import { leadOf, litWayOf } from '../breach/lead.ts'
 import { seenDown } from '../breach/hits.ts'
 import { relayBoxGap } from '../../level/pads.ts'
 import { groundFences } from './groundFence.ts'
@@ -299,6 +299,39 @@ function withLeads(level: BreachLevel, lamps: readonly WalkLamp[]): readonly Wal
     }
   }
   return lamps.map((l) => ({ ...l, lead: lead.get(l.key) ?? level.grid.length }))
+}
+
+/**
+ * Look round twenty-four (R157 (2)): with the rules' lit way (gameplay's Lead.lamps and .marks, under LEAD_WORLD) the
+ * path lamps on the way to the lead burn, brighter, in its order nearest you first (LampView.lead, so the wave lights
+ * them outward from you when the way changes), and every other path lamp is dark, whatever its relay; a station's own
+ * lamp is as before. Where the way leaves the lit paths a lamp stands, WAY_LAMPS.aside to the right of the way. Only the
+ * marks past the first path lamp are drawn: the rules count a mark from where you stand, so one in your own stretch
+ * off the path would walk with you. Changes `lamps` in place.
+ */
+function litWayLamps(level: BreachLevel, b: BreachState, lamps: LampView[]): void {
+  const lead = leadOf(level, b)
+  if (!lead?.lamps) return
+  const way = new Map(lead.lamps.map((cell, i) => [`lamp:${cell}`, i]))
+  for (const [i, l] of lamps.entries()) {
+    if (l.key.startsWith('lamp:station:')) continue
+    const at = way.get(l.key)
+    lamps[i] = at === undefined ? { ...l, on: false } : { ...l, on: true, lead: at, way: true }
+  }
+  // In the order walked (litWayOf: a path lamp's cell middle or a mark), the marks after the first path lamp.
+  const key = (p: Vec2) => `${p.x},${p.z}`
+  const centres = new Set(lead.lamps.map((cell) => key(cellCentreWorld(cell, level.cellWorldMetres))))
+  const order = litWayOf(level, b)
+  const first = order.findIndex((p) => centres.has(key(p)))
+  const marks = first < 0 ? [] : order.slice(first).filter((p) => !centres.has(key(p)))
+  const top = assetSpec('prop.lamp').size[1]
+  marks.forEach((mk, i) => {
+    const ahead = marks[i + 1] ?? lead.at
+    const [dx, dz] = [ahead.x - mk.x, ahead.z - mk.z]
+    const d = Math.hypot(dx, dz) || 1
+    const at = v3(mk.x - (dz / d) * WAY_LAMPS.aside, top, mk.z + (dx / d) * WAY_LAMPS.aside)
+    lamps.push({ key: `lamp:way:${Math.round(mk.x)},${Math.round(mk.z)}`, at, colour: LOOK.lampColour, on: true, lead: lead.lamps!.length + i, way: true })
+  })
 }
 
 /**
@@ -1494,6 +1527,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const lamps: LampView[] = walkLamps(level, park)
     .filter((l) => l.station === undefined || stationLit(level, b, l.station))
     .map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false), lead: l.lead }))
+  litWayLamps(level, b, lamps)
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
   // Round ten (gameplay's 09:10Z, R114): the jobs are the errands the way out needs (`errands`); the silent lead is none of them.
   const intercept = interceptOf(b)

@@ -264,10 +264,12 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         })
         // A look tool may draw the frame without its marks, to find them by difference (tools/look/errand-marks.ts); play never sets it.
         const unmarked = (window as unknown as { __fpNoMarks?: boolean }).__fpNoMarks === true
+        // A look tool may draw the frame without the jobs' lights, to find them by difference (tools/look/job-light-frames.ts); play never sets it.
+        const noJobLights = (window as unknown as { __fpNoJobLights?: boolean }).__fpNoJobLights === true
         // Look round twenty-two: while the map is up its own chevron is the lead; the arrow stands over nothing of it.
         const led = lead(view)
         const mapUp = (view.hud.map?.raisedSeconds ?? 0) > 0
-        marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led, jobLights: view.jobLights ?? [] })
+        marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led, jobLights: noJobLights ? [] : (view.jobLights ?? []) })
         points?.set(heliPoints(entities, camera.position), time)
         eyes?.set(actors.pairs())
       }
