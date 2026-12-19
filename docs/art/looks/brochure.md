@@ -17,6 +17,37 @@ Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat.
 
 ## What the game must supply
 
+### Gate portraits and the lit way
+
+[Compare both passes](../../../look-gate-signs.html) · [Photographs and review](brochure/gate-signs/review.md) · [Portraits](../../../src/assets/looks/brochure/gate-portraits.ts) · [Post](../../../src/assets/looks/brochure/assets/prop.waypost.ts)
+
+#### Day boards
+
+Keep [the board placement and clips](#signs-and-the-hand), `gateSign`, `brokenSign` and full numeric variants. The nine new prints are inside the existing `prop.sign.gate` mesh. The paper plaque and night cloth still use their original art. Only the named day boards take a coat.
+
+In `fbScreen.ts` add the sign key in `coatsShown` at the same brush halfway point as the animal. This lets the existing `topDownScene.ts` movers' `placed` callback apply `setCoat(instance, coats.get(e.key) ?? null)` to each sign, including after a repair, rename, award or restore.
+
+```ts
+if (worn) {
+  out.set(`pen:${p.id}:animal`, worn)
+  out.set(`pen:${p.id}:sign`, worn)
+}
+```
+
+For another builder call `setCoat(board, coat)` on the original instance. Pass null to restore the species colours. The kit records only the vertex range for the hide, leaving outlines, features, lettering, status and flash alone. Keep the individual roots for `spaceSigns`. No change to the animal or the save.
+
+#### Night posts
+
+Use `prop.waypost` variant 0 for the temporary posts at `Lead.marks` and the added `WAY_LAMPS.fill` positions. Only `Lead.marks` is present at `96c74d22`. Keep actual path and station lamps as `prop.lamp`, including path lamps with `way: true`. Distinguish temporary posts by key or an explicit set when laying the route. Keep their keys, order, verge offsets and on/off timing. No relay, collision, banner or map icon. The day request returns an invisible pivot.
+
+1. In `firstPersonView.ts` retain the outgoing direction at each mark in `litWayLamps`. Use the next distinct point of the ordered way, including a return to a path, then the destination, falling back to the incoming heading at the end. For the outgoing displacement (dx,dz) set the entity yaw to `Math.atan2(-dx, -dz)`. Local +Z faces arrivals. Two chevrons mean straight ahead and both side arrows point along local −Z. Set the base at grade, scale 1, null length, tint none. The envelope is 1.8 × 2.65 × 1.08 m. Use Y = grade + 1.52 m for the visible face in `litAheadOf` and omit a post viewed squarely from its blank rear so it cannot silence the lead arrow.
+2. In the lamp entity loop give just these keys the new name and yaw. Pose `on` or `dead` at time 0 and include both post names in `scene/wave.ts` so the arrows and spill stay dark until their turn. Keep the original moving mesh and its draw range. Use the normal 34 m cutoff.
+3. Exclude those same keys from the high `LampView` spill in `scene/night.ts`. Add `prop.waypost` to `MOVING_LIGHTS` so `entityLights` transforms its one local fixture `[0, .41, .52, 1.2, undefined, 'torch']` once. Keep the six fields and existing nearest-light budget. Dead yields no light. There is no white far point. Surface 75 preserves the amber arrows through the last fog bank, with the normal depth test and fade to zero at 34 m.
+
+#### Gate and post costs
+
+The day board trades its back, edges and screw heads for the larger portrait. Twelve-sided repair discs and square nail heads pay for the smaller print beside the empty stars. Eight 8s across all nine kinds peak at 443 triangles in one call, 467 in two during the award (previously 478). The repair board peaks at 471 in one (previously 474). On foot the board still peaks at 644 in one. The post draws 88 triangles lit or 72 dead in one call, saving 250 and one call per lit lamp replaced. No extra light slots, stencil triangles, materials or texture bytes. Check with `LOOK_COSTS=1 pnpm vitest run src/assets/looks/brochure/{signs,waypost}.test.ts --silent=false`. Run `node src/lookspage/gate-signs/shots.ts test` for fresh sequential prints in `shots/gate-signs`. Use `final` to publish, or `control` for the three park lamps. Day controls were taken before the change at `dfcaecb6`.
+
 ### The zoo and the move
 
 [Proof](../../../look-zoo.html) · [Two passes and costs](brochure/zoo/review.md) · [Builder example](../../../src/lookspage/zoo/photo.ts) · [Print layout](../../../src/lookspage/zoo/paper.ts) · [Checks](../../../src/assets/looks/brochure/zoo.test.ts)
@@ -1458,11 +1489,13 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `prop.repair` 0–5 | 550 | 550 | 1/1 | 6 |
 | `prop.rifle` | 200 | 200 | 1/1 | 0 |
 | `prop.sign.exhibit` | 218 | 208 | 1/1 | 6 |
-| `prop.sign.gate` broken | 474 | 644 | 1/1 | 0 |
+| `prop.sign.gate` with award | 467 | 644 | 2/1 | 0 |
+| `prop.sign.gate` broken | 471 | 644 | 1/1 | 0 |
 | `prop.sign.pip` | 134 | 134 | 1/1 | 6 |
 | `prop.sign.regulation` | 290 | 296 | 1/1 | 6 |
 | `prop.spoor` | 464 | 464 | 1/1 | 0 |
 | `prop.trample` | 127 | 127 | 1/1 | 0 |
+| `prop.waypost` | 0 | 88 | 0/1 | 0 |
 | `prop.welcome` | 176 | 176 | 1/1 | 8 |
 | `prop.wreath` | 769 | 769 | 1/1 | 26 |
 | `relay.box` | 336 | 270 | 2/2 | 14 |
@@ -1480,7 +1513,7 @@ The [landing survey](brochure/mammoth/review.md) at 1280 × 800 and 273 m half-h
 
 The [twelve-pen survey](brochure/morning2/review.md) at 1280 × 800, 273 m half-height, includes ten broken pens, three crews, one loss, the guests and both stencil passes. The same frame goes from **465,142 triangles in 905 calls** to **391,704 in 287** with distant wire, joined strips and revised art. Whole, the revised park uses **402,278 in 288**. The separate palette-adjusted framing takes **392,320 in 288**. The limits are 420,000 triangles and 313 calls. The breach column for day props measures catalogue requests only.
 
-The [earlier six-pen morning survey](brochure/morning/review.md) at 273 m takes **335,830 triangles in 309 calls** before the attack and **336,247 in 312** with two repairs and one wreath. The variant tests include eight painted 8s on the card. The gate still peaks at 478 day triangles with the award and 644 on foot. The new stakes fit under the five-cell plot's 2,017 day and 2,147 night triangles. Each later day plot saves the board's draw.
+The [earlier six-pen morning survey](brochure/morning/review.md) at 273 m takes **335,830 triangles in 309 calls** before the attack and **336,247 in 312** with two repairs and one wreath. The variant tests include eight painted 8s on the card. The [revised gate](#gate-portraits-and-the-lit-way) peaks at 467 day triangles with the award and 644 on foot. The new stakes fit under the five-cell plot's 2,017 day and 2,147 night triangles. Each later day plot saves the board's draw.
 
 The exhibit row covers all 252 seeds of all eight unreserved surveys. Run `node src/lookspage/day-pens/surveys.ts` to repeat it. The former high mark was 9,008 faces and 420 stencil triangles. Include `src/assets/looks/brochure/exhibits.test.ts` for the six placements per resident and `src/assets/looks/brochure/day-pen.test.ts` for both menus, pennants, clearance and variant 81. The busiest painted 88 with its pennant costs 538 triangles, three calls and 60 stencil triangles. The two day counters cost 2,219 and 2,131 triangles with 132 stencil triangles each. The native animal rows above remain the maxima. At 135 m half-height or beyond, a single builder resident costs at most 900 faces, one call and 128 stencil triangles.
 
