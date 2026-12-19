@@ -192,6 +192,20 @@ export const VOICES = {
   hiss: { level: 0.27, seconds: 0.9, riseShare: 0.82, bandHz: 3400, smallHz: 2400, sweepHz: 1300, bandQ: 1.6, air: 0.55, airHz: 7500, throatHz: 900, throatQ: 4, rattleHz: 31, throat: 0.45, cutSeconds: 0.03 },
   /** R81: a pack that has turned: fast dry clicks and squeals, a few animals at once, not one tone. */
   chitter: { level: 0.6, seconds: 0.9, voices: 3, clicksPerSecond: [14, 22], clickSeconds: 0.012, clickHz: 2600, clickQ: 4, squeals: 2, squealHz: 1900, squealSeconds: 0.08 },
+  /**
+   * R139, round six: a striker you have not seen telling you it is close, 1.5 s or more before its hit: a
+   * snort and a second shorter one (`snorts`: [at, seconds, gain]), a foot set down and scraped (`scrape`),
+   * the first of a growl in its throat (`growl`, pitched by its size). Near, not far: the nose's hiss band and
+   * the claws' high scrape are the detail a far roar has lost, and it is short and dry where the roar is long.
+   */
+  near: {
+    level: 1,
+    snorts: [[0, 0.16, 1.6], [0.21, 0.1, 1]],
+    snortHz: 1700,
+    snortQ: 1.8,
+    scrape: { at: 0.36, seconds: 0.22, hz: 4300, q: 1.2, gain: 1.1, foot: 0.5 },
+    growl: { at: 0.5, seconds: 0.95, hz: 64, toHz: 80, cutHz: 900, rattleHz: 27, rattle: 0.6, gain: 0.6 },
+  },
   /** A big animal's charge: a rising rumble of feet coming fast, with the breath on top. */
   charge: { level: 0.9, seconds: 1.1, beats: 7, hzStart: 50, hzEnd: 70, rumbleHz: 220, breathHz: 1400 },
   roarLevel: 1.5,
@@ -199,21 +213,23 @@ export const VOICES = {
   hurt: { level: 1 },
   die: { level: 1 },
   /**
-   * R87, 05 rule 6 (round four): the job's horn on its box, Astra's motor horn spinning up to two rough
-   * tones a sour interval apart. It calls the packs in earshot one at a time: one blast a pack
-   * (`blastSeconds` each, `gapSeconds` apart, at most `most`), each pack's blast a little louder than the
-   * last (`louder` dB more a pack), so three packs are three blasts and loud. A horn that calls nothing
-   * is `none`: the motor spins up, coughs and dies, `noneDb` under one blast, short: nothing coming.
-   * (Stranger J: the relay's horn at 2.5 was the loudest sound of the night on the first instant of every
-   * hold, and by the fourth only meant "here comes death".)
+   * R87, 05 rule 6: the job's horn on its lever, Astra's motor horn spinning up to two rough tones a sour
+   * interval apart. Round six (gameplay thirteen): the rules sound it one blast at a time, one blast for each
+   * pack it calls, `JOB.callGapSeconds` (4 s) apart, so a player with eyes shut counts the packs coming. Each
+   * blast starts `afterSeconds` after its tick, so the first is heard after the lever's clunk home (job.done),
+   * and the pack it called answers `answerSeconds` after its blast begins, from where it is, once the blast
+   * has stopped. A horn that calls nothing is `none`: the motor spins up, coughs and dies, `noneDb` under a
+   * blast, short: nothing coming. (Stranger J: the relay's horn at 2.5 was the loudest sound of the night on
+   * the first instant of every hold, and by the fourth only meant "here comes death".)
    */
-  jobHorn: { level: 0.32, blastSeconds: 0.95, gapSeconds: 0.42, most: 5, louder: 1.5, spinSeconds: 0.3, hz: [233, 277], fromHz: 120, formantHz: 1100, formantQ: 1.4, drive: 3, tailSeconds: 0.18, none: { seconds: 0.45, peakHz: 150, noneDb: -14, cough: 0.06 } },
+  jobHorn: { level: 0.32, blastSeconds: 0.95, afterSeconds: 0.45, answerSeconds: 1.15, spinSeconds: 0.3, hz: [233, 277], fromHz: 120, formantHz: 1100, formantQ: 1.4, drive: 3, tailSeconds: 0.18, none: { seconds: 0.45, peakHz: 150, noneDb: -14, cough: 0.06 } },
   /**
    * 05 rule 6, round four: a job done, its socket filled: the lever's ratchet going over (`ratchets`),
    * home with a heavy clunk, and far off (unplaced, mostly room) a great iron bolt dropping into a socket
-   * on the shelter's door, a low ring that says the door counted it.
+   * on the shelter's door, a low ring that says the door counted it. Round six: each socket's bolt rings
+   * `boltStepCents` higher than the last (`jobPulled.done`), so the door is heard filling.
    */
-  jobDone: { level: 0.2, ratchets: [0, 0.07, 0.13, 0.18], ratchetHz: 2100, clunkAt: 0.24, clunkHz: 110, toHz: 55, clunkSeconds: 0.25, clunk: 1, bodyHz: 420, body: 6, boltAt: 0.75, boltHz: [196, 294, 466], boltSeconds: 2.2, bolt: 0.5, boltWet: 3 },
+  jobDone: { level: 0.2, boltStepCents: 200, ratchets: [0, 0.07, 0.13, 0.18], ratchetHz: 2100, clunkAt: 0.24, clunkHz: 110, toHz: 55, clunkSeconds: 0.25, clunk: 1, bodyHz: 420, body: 6, boltAt: 0.75, boltHz: [196, 294, 466], boltSeconds: 2.2, bolt: 0.5, boltWet: 3 },
   /**
    * 05 rule 8, round four: the big one's call, in its own voice, says how far it is (`BIG_CALL` the law).
    * It calls twice: its call, then `again` (`afterSeconds` scaled by its size), a fourth lower and softer,
@@ -225,9 +241,11 @@ export const VOICES = {
    * 05 rule 11, round four: the siren at the last socket: the park's rotor siren on the shelter's roof
    * winding up from `fromHz` to `hz` over `upSeconds`, holding, winding down, `cycles` times. It sits
    * high (nothing of it under `highPassHz`) and steps down `duckDb` under the big one's call, so the
-   * call is heard through it.
+   * call is heard through it. Round six (`lastSocket`): it sounds from the shelter by its own `law`, whole
+   * within `nearMetres` and falling as distance to the `power`, gently, so it is heard across the park and
+   * from the side home is; `level` set so that 60 m off it is no louder than your death (docs/proof/sound/jobs.md).
    */
-  siren: { level: 0.32, cycles: 2, upSeconds: 2.2, holdSeconds: 1.4, downSeconds: 2.6, fromHz: 180, hz: 780, harmonics: [1, 2, 3], highPassHz: 520, lowPassHz: 3200, wobbleHz: 0.7, wobbleCents: 25, duck: { to: 0.25, downSeconds: 0.08, holdSeconds: 2.4, backSeconds: 1.2 } },
+  siren: { level: 0.14, law: { nearMetres: 40, power: 0.5 }, cycles: 2, upSeconds: 2.2, holdSeconds: 1.4, downSeconds: 2.6, fromHz: 180, hz: 780, harmonics: [1, 2, 3], highPassHz: 520, lowPassHz: 3200, wobbleHz: 0.7, wobbleCents: 25, duck: { to: 0.25, downSeconds: 0.08, holdSeconds: 2.4, backSeconds: 1.2 } },
   /**
    * 05 rules 10 and 1, round four: rounds taken from a rack, heard counted into the rifle: one brass
    * round pressed home a click and a ping (`hz`) each, `everySeconds` apart, as many as taken up to
@@ -282,6 +300,13 @@ export const VOICES = {
    * in the radio's band, no voice in it) until it clicks off. Round four: the shout was his cry too, and a
    * person could take one for the other (docs/proof/sound/night.md).
    */
+  /**
+   * Round six (actors' round nine, step 5): an animal a man took down (actorDown by 'member') dies to his shot,
+   * as yours die to yours: his rifle where it fell (he stands within its leap), a little under yours, and its
+   * death `dieAfterSeconds` after. Without it the published rules' kill 2 s after a hit he lived came from
+   * nothing, where you may not be looking.
+   */
+  memberShot: { volume: 0.8, dieAfterSeconds: 0.12 },
   memberDie: { level: 0.3, seconds: 0.9, breathHz: [520, 1100], breathQ: 3, carrierAt: 0.5, carrierSeconds: 1.8, carrierHz: 1700, carrierQ: 1.2, carrier: 0.18, clickHz: 2500 },
   /**
    * Round four, R108, R123: a man of the detail steps in front of you, in view: his boots skidding in
@@ -422,22 +447,28 @@ export const DAY_BED = {
  * What it does is a run of acts drawn by `weights`, never on a beat: a tear, a run of chews, a bone,
  * a shift of its weight, a breath through the nose, a pause. A bigger animal is slower and lower
  * (KINDS size: pace times 0.7 + size 0.6, pitch times 1.3 - size 0.5).
+ * Round six (stranger K: "animal.feed plays through the quiet stretches and did not read as an animal"): now
+ * and then the eater's own call, low and short (`voice`, at `voice.level` of its call), so the eating is an
+ * animal's; and heard no farther than `metres`, 05's 48 m (eyes show, earshot), so it is near enough to place.
+ * `level` 1.6 to 1.1: a draw of chews 3 dB louder than round four's put its loudest 400 ms 5.2 LU over a man
+ * dying (docs/proof/sound/night.md of 2c050175, -19.7 at 34 m); it deserves less, being always there.
  */
 export const FEED = {
   nearMetres: 5,
   power: 1.25,
-  metres: 90,
+  metres: 48,
   voices: 3,
-  level: 1.6,
+  level: 1.1,
   inSeconds: 0.5,
   cutSeconds: 0.03,
-  weights: { tear: 3, chew: 4, bone: 1, shift: 1, breath: 1.2, pause: 2.4 },
+  weights: { tear: 3, chew: 4, bone: 1, shift: 1, breath: 1.2, pause: 2.4, voice: 0.9 },
   tear: { seconds: [0.25, 0.9], hz: 1300, q: 2.5, ripHz: [22, 60], level: [0.6, 1], give: 0.5, giveHz: 140 },
   chew: { count: [2, 8], every: [0.24, 0.55], seconds: 0.12, hz: 420, q: 1.5, level: [0.45, 1] },
   bone: { cracks: [1, 3], hz: 2800, gapSeconds: [0.04, 0.2], grindSeconds: 0.2, grindHz: 650, grind: 0.6 },
   shift: { hz: 62, seconds: 0.4, thud: 0.9, scuffHz: 1700, scuffSeconds: 0.25, scuff: 0.35 },
   breath: { seconds: [0.45, 1.1], hz: 520, q: 2, level: 0.35 },
   pause: { seconds: [0.35, 2.6] },
+  voice: { level: 0.16, seconds: 1.3 },
 } as const
 
 /**
@@ -462,6 +493,11 @@ export const PACK_VOICE = {
   clack: { count: [2, 4], gapSeconds: [0.055, 0.13], hz: 1900, q: 7, seconds: 0.02, level: 0.8 },
   rattle: { seconds: [0.45, 0.85], hz: 27, bandHz: 760, q: 3, level: 1.6 },
   alarm: { yelps: [3, 5], gapSeconds: [0.07, 0.17], forgetSeconds: 20, level: 0.45, cents: 700 },
+  /**
+   * Round six (05 rule 6): a pack a job's horn calls answers it with its alarm, from its animal nearest you, at a
+   * hiss's `volume`, once the blast that called it has stopped (VOICES.jobHorn.answerSeconds): one answer a blast.
+   */
+  answer: { volume: 2 },
   /** Round four: a pack a flare draws (scene.ts `lured`) calls, at this share of a warning's level, instead of warning you. */
   lured: 0.35,
   tell: { seed: 7, seconds: 0.8, intakeSeconds: 0.16, intakeHz: [900, 2600], fromHz: 7, toHz: 34, clickHz: 1500, clickQ: 5, click: [0.3, 0.7], snapHz: 3200, snap: 0.6, level: 1 },
@@ -473,6 +509,10 @@ export const PACK_VOICE = {
  * from 0 to 1, a ratchet catching `fromClicks` to `toClicks` times a second, and the box's mains hum
  * (`humHz` and its harmonics) rising from `hum[0]` to `hum[1]`. The moment it stops counting the
  * ratchet stops, and the motor runs down to `downShare` of its pitch over `downSeconds` and is gone.
+ * Round six (05 rule 6, a job is a 3 s pull): let go early, the lever's pawl drops into its rack (`letGo`:
+ * one dry click and the lever's slack thudding back, a low knock falling to `slackFall` of its pitch over
+ * `slackSeconds`) as the motor runs down, so the pull is heard kept and stopped. Pulled home, the motor
+ * stops dead in `caughtSeconds` and job.done's ratchet and clunk say it.
  */
 export const HOLD = {
   level: 0.55,
@@ -490,6 +530,8 @@ export const HOLD = {
   downSeconds: 0.45,
   downShare: 0.35,
   inSeconds: 0.08,
+  caughtSeconds: 0.03,
+  letGo: { pawlHz: 900, pawlQ: 4, pawl: 0.9, slackHz: 140, slackFall: 0.5, slackSeconds: 0.22, slack: 0.7 },
 } as const
 
 export const NIGHT_BED = {
@@ -646,6 +688,8 @@ export const NIGHT_PROOF = {
   /** The siren is measured from the shelter this far off; the big one's call starts under it this many seconds in, its third second of winding up. */
   sirenMetres: 60,
   callUnderSirenSeconds: 2,
+  /** Round six: where the packs a job's horn calls stand round you in its rows, metres (x right, z ahead negative): ahead left, behind right, behind. */
+  jobPacks: [[-26, -14], [22, 16], [4, 38]],
   /** Step 4: a pack's warnings measured `marginMetres` off over the night's bed, starting `marginAfterSeconds` in (the bed settled). */
   marginMetres: 24,
   marginAfterSeconds: 12,
@@ -685,6 +729,62 @@ export const DAY_VOICES = {
   setDown: { hz: 120, toHz: 70, seconds: 0.2, gain: 0.8 },
   /** A pen: its fence posts knocked in, its wire drawn tight; then its animal's voice from inside, softly. */
   pen: { level: 0.3, posts: [0, 0.11, 0.2], postHz: [430, 390, 460], postSeconds: 0.09, wireAt: 0.28, wireHz: 2600, wireSeconds: 0.26, wireTremHz: 32, callAt: 0.55, call: 0.55 },
+  /**
+   * Round six (R136): a broken pen mended, the first half's best small sound. The last nails driven home
+   * (`blows`, each quicker and higher, a knock and its tick), the pen's gate swung to (`creak`, a sweep of
+   * wood) and its latch dropping (`latch`), then a warm wooden-and-bell climb (`notes`, a major arpeggio to
+   * the octave, rung longer than a star's) and its animal's voice from inside, glad (`callAt`, `call`).
+   * Best by its shape, not its loudness: about a pen built's level (at 0.26 its loudest 400 ms was -15.1,
+   * over the round's own verdict.met, docs/proof/sound/day.md of 42ef2aa4).
+   */
+  /**
+   * Round six: pens mended together (a day's end) are heard one after another, `mendGapSeconds` apart, the first
+   * `mendMost` of them; the rest mend quietly (their hammers stop). Nine at once were 6 s at -12 LUFS, a run.
+   */
+  mendGapSeconds: 0.7,
+  mendMost: 3,
+  mend: {
+    level: 0.15,
+    blows: [[0, 520], [0.19, 560], [0.33, 610]],
+    blowSeconds: 0.08,
+    creak: { at: 0.47, seconds: 0.32, fromHz: 380, toHz: 900, q: 9, gain: 0.35 },
+    latch: { at: 0.8, hz: 1500, seconds: 0.03, gain: 0.8, thudHz: 150, thud: 0.6 },
+    notes: [[0.92, 392], [1.02, 493.88], [1.12, 587.33], [1.24, 783.99]],
+    noteSeconds: 1.3,
+    bell: 0.35,
+    callAt: 1.5,
+    call: 1,
+  },
+  /**
+   * R137, round six: one of the lost's cards opened from their sign: a low bell tolled once, long, quiet;
+   * not a click (which every other card opens with) and nothing that rises.
+   */
+  lost: { level: 0.2, hz: 174.61, partials: [[0.5, 0.55, 3.4], [1, 1, 2.8], [1.19, 0.4, 1.9], [1.56, 0.28, 1.5], [2, 0.3, 1.2], [2.66, 0.15, 0.8], [4.2, 0.3, 0.5], [5.4, 0.18, 0.35]], peak: 0.6 },
+  /**
+   * R138 (2), round six: the mammoths land on the Ice Age's ground at a day's end. Heavy feet coming in,
+   * four, each lower than a pen set down; then the trumpet, rising and breaking, and a second one farther
+   * off answering it (through a lowpass). The arc of the whole run ends on it, so it is the builder's
+   * biggest sound: as loud as a verdict, and the only one with a voice this low and this long.
+   */
+  mammoths: {
+    level: 0.4,
+    falls: [0, 0.5, 0.95, 1.35],
+    fallHz: 72,
+    fallToHz: 36,
+    fallSeconds: 0.4,
+    fall: 1,
+    dustHz: 300,
+    dust: 0.35,
+    trumpets: [
+      { at: 1.75, fromHz: 300, peakHz: 540, endHz: 400, seconds: 1.5, gain: 1, farHz: 0 },
+      { at: 3.05, fromHz: 260, peakHz: 450, endHz: 330, seconds: 1.15, gain: 0.5, farHz: 1400 },
+    ],
+    formants: [850, 1700, 2600],
+    q: 5,
+    drive: 2.5,
+    vibratoHz: 6.5,
+    cents: 28,
+  },
   /** A keeper yard: two feed sacks dropped and a pail's clank. */
   yard: { level: 0.3, sacks: [0, 0.16], sackHz: 380, sackSeconds: 0.16, pailAt: 0.3, pailHz: 1240, pailPartials: [1, 1.48, 2.31, 3.12], pailSeconds: 0.5 },
   /** A security station: set down, and its two-tone bleep coming on. */

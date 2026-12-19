@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ROUNDS } from '../data/frontBack.ts'
 import { LACKS, NEED_KINDS, REFUSAL_CODES } from '../frontback/view.ts'
 import { KIND, newFbPark } from '../frontback/park.ts'
-import { DAY_END, LACK_FIRST, LACK_LABEL, LETTER, NEED_LINE, REFUSAL_TICKET, TAKEN_BY, APART_TICKET, ticketOf } from './fbWords.ts'
+import { DAY_END, DAY_LATE, LACK_FIRST, LACK_LABEL, LETTER, NEED_LINE, REFUSAL_TICKET, TAKEN_BY, APART_TICKET, ticketOf } from './fbWords.ts'
 
 describe('the words table (R118 (1))', () => {
   it('has a ticket for every refusal, a line for every need, a label for every lack, a letter for every party', () => {
@@ -42,7 +42,7 @@ describe('the words table (R118 (1))', () => {
   })
 
   it("says why a day's guests counted for nothing while the Act is breached", () => {
-    const day = { day: 6, guests: 1232, counted: 0, takingsM: 1, upkeepM: 1, breakouts: [], verdict: 'running', late: false } as const
+    const day = { day: 6, guests: 1232, counted: 0, takingsM: 1, upkeepM: 1, breakouts: [], verdict: 'running', late: false, mended: [], landed: false, nearMiss: null } as const
     expect(DAY_END.running(day, 1100)).toContain('1232 guests came')
     expect(DAY_END.running(day, 1100)).toContain('the Act')
     expect(DAY_END.running({ ...day, counted: 1232 }, 1100)).toBe('Day 6: 1232 guests of 1100.')
@@ -52,5 +52,14 @@ describe('the words table (R118 (1))', () => {
     const need = { kind: 'animal', species: 'velociraptor', scene: { tag: 'hunter', have: 2, need: 3 } } as const
     expect(NEED_LINE.animal(need, () => '')).toContain('scene of hunters')
     expect(NEED_LINE.animal({ kind: 'animal', species: 'velociraptor' }, () => '')).toContain('pull them in')
+  })
+})
+
+describe('the day late (R127 (1))', () => {
+  it('promises columns only where the day late opens some (stranger L: the IPO’s 2 more columns never came)', () => {
+    const ipo = DAY_LATE({ day: 9, counted: 1484, nearMiss: { counted: 1484, demand: 1500, feeM: 3, columns: 0 } }, 1500)
+    expect(ipo).not.toMatch(/column/)
+    expect(ipo).toMatch(/^Day 9: 1484 of 1500, .*\$3M\.$/)
+    expect(DAY_LATE({ day: 5, counted: 700, nearMiss: { counted: 700, demand: 760, feeM: 3, columns: 2 } }, 760)).toContain('2 more columns are ours')
   })
 })

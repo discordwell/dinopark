@@ -324,8 +324,13 @@ describe('a near miss (R127 (1): a day late for the fee, with the bridge\'s earl
       expect(due.report).toMatchObject({ verdict: 'running', late: true })
       expect(due.park).toMatchObject({ round: 0, late: true, bridged: false, deadline: due.report.day + 1 })
       expect(maxXOf(due.park)).toBe(ROUNDS[0]!.maxX + BRIDGE.columns)
+      // Stranger L: "MET a day late, $3M" on 1484 of 1500 with no word of why. It passes by rule; both
+      // stamps carry what was counted against what was asked, the fee, and the columns the day opens.
+      expect(due.report.nearMiss).toEqual({ counted: 96, demand: 100, feeM: NEAR_MISS.feeM, columns: BRIDGE.columns })
       const next = runDay(due.park)
       expect(next.report.verdict).toBe('met')
+      expect(next.report.nearMiss).toEqual({ counted: 96, demand: 100, feeM: NEAR_MISS.feeM, columns: BRIDGE.columns })
+      expect(runDay(p).report.nearMiss).toBeNull()
       expect(next.park.round).toBe(1)
       expect(next.park.record[0]).toMatchObject({ round: 0, met: true, firstDeadline: false, bridged: false, late: true })
       const free = withShare(0.1, () => { Object.assign(NEAR_MISS, { feeM: 0 }); return runDay(due.park) })

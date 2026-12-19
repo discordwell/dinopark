@@ -7,7 +7,6 @@
 import { ICE_AGE } from '../data/frontBack.ts'
 import { draftOf, occupiedRoom, type FbPark } from './park.ts'
 import { nightAhead } from './iceAge.ts'
-import { stillBroken } from './rules.ts'
 
 /** What the night reports back to the builder (agreed with gameplay in asks/gameplay.md). */
 export interface NightReport {
@@ -40,15 +39,8 @@ export function morningAfter(park: FbPark, night: NightReport): FbPark {
   return draft
 }
 
-/** The open park: the bell has rung and the night's ending is behind it; the player may stay and build (builder, round fourteen). */
-export const parkOpen = (park: FbPark): boolean => park.over && !!park.attack?.ending
-
 /**
- * R133: in the open park no day runs to end, so a broken pen mends the moment it is seen and kept.
- * `act` mends after every click it accepts there; the screen mends once when the last card is put away.
+ * The open park: the bell has rung and the night's ending is behind it; the player may stay and build
+ * (builder, round fourteen), and its days still run with no number to meet (R138 (1)).
  */
-export function mendOpen(park: FbPark): FbPark {
-  if (!parkOpen(park)) return park
-  const broken = stillBroken(park)
-  return broken.length === park.broken.length ? park : { ...park, broken }
-}
+export const parkOpen = (park: FbPark): boolean => park.over && !!park.attack?.ending
