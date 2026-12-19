@@ -41,6 +41,8 @@ export const FB_VIEW = {
   spotMarginPixels: 160,
   /** CSS pixels round a hand's ticket that must stay clear of the panels and the window's edge (round sixteen, frame 18: 'NEED…' cut off under the cash; seventeen: 'NEEDS CLE' at the window's edge). */
   ticketClearPixels: 70,
+  /** A shut ticket (the hand's click would shut the park) stands at least this many cells from the ghost's own ticket, on the shut's place. [builder's guess] */
+  shutTicketCells: 4,
   /** A held part goes to the nearest corner where it fits within this many cells of the pointer's (Chebyshev). */
   snapCells: 2,
   /** The camera half-height (m) the landed herd's fence and animals are posed for, art/mammoth's `halfHeight` (the plan's camera is not known where the park is laid). [guess] */
@@ -57,8 +59,10 @@ export const FB_VIEW = {
   nameMinPixels: 18,
   /** R148: seconds the land just bought keeps art/zoo's BOUGHT board, and a refused click's ticket stays on the sale sign. [guess] */
   boughtSeconds: 3,
-  /** A letter's note longer than this many characters is a slip under the card, not a line over its date. */
+  /** A letter's note longer than this many characters is printed under its number on a taller sheet, not a line over its date. */
   letterNoteChars: 34,
+  /** The taller sheet's height in pixels before the letter's scale: its note in three lines under the number. [builder's guess] */
+  tallLetterPixels: 232,
   saleTicketSeconds: 2,
   /** Columns of land that just became ours are washed gold this strongly until the next day runs (stranger I, 298). */
   freshLandOpacity: 0.28,
@@ -72,4 +76,23 @@ export const FB_VIEW = {
   lostMinPixels: 11,
   /** R136: the days chip sits on a broken board's hammer, this many board heights in from its left edge. */
   daysAlong: 0.45,
+  /** R150, round twenty: seconds a coat takes to be painted on, head to tail. [builder's guess] */
+  paintSeconds: 1.4,
+  /** The share of the animal's length the brush's wet edge spans as it goes. [builder's guess] */
+  coatBrush: 0.35,
+  /** A painted hide keeps its pattern as light and dark of the coat: each part's lightness against the hide's mean, held within these. [builder's guess] */
+  coatShade: [0.65, 1.35],
 } as const
+
+/**
+ * R150, round twenty: the coats the pen's card offers (core's names, FB_PLAYERS.coats) and the colour each is drawn
+ * in, from the kit's palette (src/assets/kit/palette.ts: cream, giltjaw's flank, foliage, steel, ochre, foot).
+ */
+export const COAT_COLOUR: Readonly<Record<string, string>> = {
+  sand: '#e5d6af',
+  rust: '#e65236',
+  moss: '#448e49',
+  slate: '#254d50',
+  ochre: '#ffb63b',
+  ash: '#adac93',
+}

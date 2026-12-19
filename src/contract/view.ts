@@ -403,6 +403,12 @@ export interface FirstPersonView {
    */
   readonly guardSave?: { readonly member: string; readonly by: string; readonly scene: GuardScene }
   /**
+   * Lane/actors round thirteen (stranger S, breach-s compact 633: a triceratops shot "showed nothing"): the animals your rounds
+   * hit in the events of this frame, by entity key (the big one `headline`), so the screen answers the hit on the animal it
+   * landed on. Absent: none hit.
+   */
+  readonly struck?: readonly string[]
+  /**
    * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."): you are hurt, and the
    * next hit that lands brings a man's scene or ends the night; `seconds` since the hit that hurt you. The HUD rims the
    * frame in blood (hurt.ts). Absent: well.

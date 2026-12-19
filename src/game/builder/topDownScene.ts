@@ -30,6 +30,7 @@ import { dayPlanner } from './dayPlan.ts'
 import { dressPens, onDecks } from './dayPens.ts'
 import { WALK_LIFE_INSTANCED } from './walkLife.ts'
 import { hallOf } from './wayIn.ts'
+import { paintCoat, type CoatShown } from './coats.ts'
 
 export interface CellMark {
   readonly cell: SiteCell
@@ -100,6 +101,8 @@ export interface PlanFrame {
    * seconds behind the pointer on a software GPU (stranger N, 139, 175 to 177).
    */
   readonly ghost?: readonly EntityView[]
+  /** R150, round twenty: the painted coats, by the animal's entity key (coats.ts). */
+  readonly coats?: ReadonlyMap<string, CoatShown>
 }
 
 export interface TopDownScene {
@@ -183,7 +186,9 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   const islandRoot = new Group()
   root.add(islandRoot)
   const island = createEntityLayer(islandRoot, { shareStill: true, instanced: ISLAND_INSTANCED, patchMetres: PLAN_LOOK.meadowPatchMetres })
-  const movers = createEntityLayer(movingRoot)
+  // R150: an animal's painted coat is laid on it as it is placed (coats.ts).
+  let coats: ReadonlyMap<string, CoatShown> = new Map()
+  const movers = createEntityLayer(movingRoot, { placed: (e, instance) => paintCoat(instance.root, coats.get(e.key) ?? null) })
   // The part in hand: its own layer, casting no shadow, so moving it lays nothing else again.
   const ghostRoot = new Group()
   root.add(ghostRoot)
@@ -472,7 +477,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [] }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted }) {
       const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
       if (extra !== extraShown) {
         extraShown?.removeFromParent()
@@ -514,6 +519,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       }
       layer.sync(day.park)
       island.sync(day.island)
+      coats = painted ?? new Map()
       movers.sync(moving)
       ghostLayer.sync(ghost)
       const flagsChanged = flutter.draw(day.flags, time)
