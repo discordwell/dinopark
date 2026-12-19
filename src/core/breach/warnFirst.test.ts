@@ -27,12 +27,10 @@ function play(lvl: BreachLevel, over: Partial<AnimalTickInput>, seconds: number,
     player,
     shotFrom: null,
     shotHit: null,
-    flareThrown: null,
     noises: [],
     actors,
     attention: actors.map(() => IGNORING),
     headline: startHeadline(lvl),
-    activeFlares: [],
     walkedCells: 0,
     doorGrace: false,
     lit: false,
@@ -42,7 +40,7 @@ function play(lvl: BreachLevel, over: Partial<AnimalTickInput>, seconds: number,
   for (let t = 0; t < seconds * TICK_HZ; t++) {
     const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...(t === 0 ? {} : { shotHit: null, shotFrom: null, noises: [] }), ...each(t) })
     out.push(r)
-    i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline, activeFlares: r.activeFlares }
+    i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline }
   }
   return out
 }

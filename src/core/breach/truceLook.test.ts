@@ -28,15 +28,15 @@ function stand(level: BreachLevel, seconds: number): AnimalTickResult[] {
   const at: PlayerState = { ...start, at: { x: cellCentreWorld(cell(8, 10), m).x + 12, z: cellCentreWorld(cell(8, 10), m).z } }
   const actors = spawnActors(level)
   let i: AnimalTickInput = {
-    tick: tickOf(0), player: at, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors,
-    attention: actors.map(() => IGNORING), headline: startHeadline(level), activeFlares: [], walkedCells: 0,
+    tick: tickOf(0), player: at, shotFrom: null, shotHit: null, noises: [], actors,
+    attention: actors.map(() => IGNORING), headline: startHeadline(level), walkedCells: 0,
     doorGrace: false, lit: false,
   }
   const out: AnimalTickResult[] = []
   for (let t = 0; t < seconds * TICK_HZ; t++) {
     const r = stepAnimals(level, { ...i, tick: tickOf(t) })
     out.push(r)
-    i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline, activeFlares: r.activeFlares }
+    i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline }
   }
   return out
 }

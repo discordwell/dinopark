@@ -33,4 +33,3 @@ export type RelayId = Brand<number, 'RelayId'>
 export type PackId = Brand<number, 'PackId'>
 /** An animal of the breach: an exhibited animal, the headline, or one member of a pack. */
 export type ActorId = Brand<number, 'ActorId'>
-export type FlareId = Brand<number, 'FlareId'>

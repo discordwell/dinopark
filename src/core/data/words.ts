@@ -585,15 +585,6 @@ export const COINED: readonly Coined[] = [
     introduced: null,
     round: NIGHT,
   },
-  {
-    id: 'flare',
-    name: 'the flare: in the left hand, its red light, its diamonds beside the brass',
-    half: 'night',
-    shown: { picture: ['asset:fp.flare', 'flare.count'] },
-    means: 'Thrown into a pen, it draws the animal home for the contain. R153 deletes it.',
-    introduced: { moment: 'The F keycap in the frame.', by: ['keycap:F'] },
-    round: NIGHT,
-  },
   // ---------------------------------------------------------------- the night: the world (rows 30 to 42)
   {
     id: 'relay-beacon',

@@ -29,11 +29,9 @@ export interface HeardAnimal {
   readonly voice?: number
   /**
    * Round three: what has stirred it against you, while it warns or comes: `found` you by its own
-   * sight (R59), or `roused` by a loud act (a shot, a horn, a sprint: R61, R73). Round four (stranger J:
-   * "I could not tell whether a flare draws animals, scares them or neither"): `lured` by a flare (r82),
-   * which draws it to the flare and not at you, so it does not warn you; it calls as it goes.
+   * sight (R59), or `roused` by a loud act (a shot, a horn, a sprint: R61, R73). R153: a flare's `lured` went with flares.
    */
-  readonly stirred?: 'found' | 'roused' | 'lured'
+  readonly stirred?: 'found' | 'roused'
   /** Round three: crouched to leap (FODDER.crouchSeconds), the last moment before it strikes. */
   readonly crouching?: boolean
   /** Round six (05 rule 6): its pack called by a job's horn (attention by 'relay'), awake or not before it. */
@@ -227,10 +225,10 @@ export const voiceOf = (n: number): number => (Math.imul(n + 1, 0x9e3779b1) >>> 
 
 const ROUSED: ReadonlySet<ActorAttention['by']> = new Set(['shot', 'sprint', 'relay'])
 
-/** What has stirred an animal against you, if anything (HeardAnimal.stirred): a flare draws it, it is not roused at you. */
+/** What has stirred an animal against you, if anything (HeardAnimal.stirred). */
 export function stirredBy(attention: ActorAttention | undefined): HeardAnimal['stirred'] {
   if (!attention || attention.state === 'ignoring') return undefined
-  return attention.by === 'flare' ? 'lured' : ROUSED.has(attention.by) ? 'roused' : 'found'
+  return ROUSED.has(attention.by) ? 'roused' : 'found'
 }
 
 /** An actor as the night hears it: its voice (its pack's), what stirred it, whether it crouches to leap. */

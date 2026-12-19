@@ -43,7 +43,7 @@ export interface RunResult {
   readonly log: readonly string[]
   /** Inputs the act refused (each replaced by a legal one); a scripted player should send none. */
   readonly refusals: number
-  /** How often each event fired, by kind and, where it has one, its sub-kind (`hit:scatter`, `strikeEnd:flare`). */
+  /** How often each event fired, by kind and, where it has one, its sub-kind (`hit:scatter`, `strikeEnd:turned`). */
   readonly counts: Readonly<Record<string, number>>
 }
 
@@ -322,9 +322,6 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
         tally('underground')
         tally(state.breach.headline.phase === 'striking' ? 'underground:strike' : 'underground:quiet')
       }
-      // R17: a flare thrown in a strike draws the headline for 20 seconds.
-      if (next.state.breach.headline.lure !== null && state.breach.headline.lure === null) tally('strikeLured')
-      if (next.state.breach.flaredStations.length > state.breach.flaredStations.length) tally('stationFlare')
       // R27: the crossing's length, the night's ticks to the first arrival at the strongpoint.
       if (next.state.breach.phase === 'atStrongpoint' && counts.arrivedTick === undefined) counts.arrivedTick = ticks.breach
     }

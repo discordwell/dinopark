@@ -61,7 +61,7 @@ await driveBuild(40 * 60, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   for (const lit of [false, true]) {
     const armed = armedNight(park, 24)
-    const act: BreachAct = lit ? { ...armed, breach: { ...armed.breach, relaysOn: armed.breach.relaysOn.map(() => true), flares: 1 } } : { ...armed, breach: { ...armed.breach, flares: 1 } }
+    const act: BreachAct = lit ? { ...armed, breach: { ...armed.breach, relaysOn: armed.breach.relaysOn.map(() => true) } } : armed
     const file = `feel-mark-${lit ? 'lit' : 'dark'}.json`
     await writeFile(join(root, 'dist', file), JSON.stringify(act))
     await page.goto(url(`index.html?state=${file}`))

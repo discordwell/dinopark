@@ -30,7 +30,7 @@ const inStation = at(10, 10, { inside: cell(10, 10) })
 const door = cellCentreWorld(level.strongpointStep, level.cellWorldMetres)
 
 function input(over: Partial<AnimalTickInput>): AnimalTickInput {
-  return { tick: tickOf(0), player: you, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors: [], attention: [], headline: home, activeFlares: [], walkedCells: 0, doorGrace: false, lit: false, ...over }
+  return { tick: tickOf(0), player: you, shotFrom: null, shotHit: null, noises: [], actors: [], attention: [], headline: home, walkedCells: 0, doorGrace: false, lit: false, ...over }
 }
 
 /** Steps `ticks` ticks from tick `from`, threading the headline; `each` adds to one tick's input. */
