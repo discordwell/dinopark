@@ -2,7 +2,7 @@
 // Lane/actors round sixteen, step 1 (the second fight, `&fight=wound`, docs/design/round-6/pack.md; pack's own cold read of
 // its frames: "nothing says it was hurt rather than missed"): the moment before a wounding round, as a breach state the built
 // game opens. Plays each park's night under the second fight with the scripted player and keeps, for each of `metres`, the
-// first tick a whole pair hunter (a raptor or dilophosaurus of a pair, not turned, not hurt) is awake to you (stalking,
+// first tick a whole pair hunter (a raptor or dilophosaurus of a pair, its mate living, not turned, not hurt) is awake to you (stalking,
 // alert or crouched, or its attention not ignoring) within a metre of that distance with a clear line: the player is turned
 // on it, the sight on its middle, the rifle armed with a round. tools/actors/rise-frames.ts then fires where you look
 // (`--script fire:3`) and photographs the round landing, the stagger and the pair going. Writes wound-<park>-<seed>-<m>m.json,
@@ -51,6 +51,8 @@ for (const park of parks) {
       for (const a of b.actors) {
         if (a.mode === 'dead' || !pairHunter(a) || a.turned !== undefined || a.damaged === true || a.busy !== undefined) continue
         if (!AWAKE.has(a.mode) && (b.attention[a.id]?.state ?? 'ignoring') === 'ignoring') continue
+        // A pair: its mate alive and whole beside it, to run with it.
+        if (!b.actors.some((m) => m.id !== a.id && m.pack === a.pack && m.mode !== 'dead' && m.turned === undefined)) continue
         const metres = distance(a.at, b.player.at)
         const at = [...left].find((m) => Math.abs(metres - m) <= 1)
         if (at === undefined || !lineOfSight(colliders, b.player.at, a.at)) continue
