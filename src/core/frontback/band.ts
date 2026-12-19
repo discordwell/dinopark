@@ -245,20 +245,17 @@ export function bandOf(site: BandSite, seed: number): Band {
   if (!pool.length) throw new Error('band: the park has no place for a job')
 
   // Jobs: the place nearest the door first, then the place farthest from every job chosen (R99).
-  /** The walk from the door through the k nearest jobs in turn to the way out; `toK` is how many of its cells reach the k-th job. */
-  const tourOf = (jobs: readonly { node: number }[], k: number): { metres: number; cells: number[]; toK: number } => {
+  const tourOf = (jobs: readonly { node: number }[], k: number): { metres: number; cells: number[] } => {
     let at = start
     const cells = [start]
-    let toK = 1
     const left = new Set(jobs.map((j) => j.node))
     for (let i = 0; i <= k; i++) {
       const to = i < k ? [...left].reduce((a, b) => (seconds(at, a) <= seconds(at, b) ? a : b)) : exit
       cells.push(...walk(paths(at), to)!.slice(1))
-      if (i === k - 1) toK = cells.length
       left.delete(to)
       at = to
     }
-    return { metres: (cells.length - 1) * B.cellM, cells, toK }
+    return { metres: (cells.length - 1) * B.cellM, cells }
   }
   const sorted = [...pool].sort((a, b) => seconds(start, a.node) - seconds(start, b.node))
   const order = [sorted[0]!]
@@ -267,13 +264,13 @@ export function bandOf(site: BandSite, seed: number): Band {
     const rest = pool.filter((c) => !order.includes(c))
     order.push(rest.reduce((a, b) => (farness(a) >= farness(b) ? a : b)))
   }
-  let best: { jobs: typeof order; k: number; tour: number; miss: number; cells: number[]; toK: number } | null = null
+  let best: { jobs: typeof order; k: number; tour: number; miss: number; cells: number[] } | null = null
   for (let m = Math.min(B.jobs[0], order.length); m <= order.length; m++) {
     const jobs = order.slice(0, m)
     const k = Math.max(1, m - B.jobsLeft)
-    const { metres: tour, cells, toK } = tourOf(jobs, k)
+    const { metres: tour, cells } = tourOf(jobs, k)
     const miss = tour < B.walkM[0] ? B.walkM[0] - tour : tour > B.walkM[1] ? tour - B.walkM[1] : 0
-    if (!best || miss < best.miss) best = { jobs, k, tour, miss, cells, toK }
+    if (!best || miss < best.miss) best = { jobs, k, tour, miss, cells }
     if (miss === 0) break
   }
   const chosen = best!
@@ -372,19 +369,11 @@ export function bandOf(site: BandSite, seed: number): Band {
     }
     for (const p of packs) if (p.kind === 'guard') p.size = 1
     const counted = (): number => packs.reduce((s, p) => s + (p.kind === 'door' || p.held ? 0 : p.size), 0)
-    // Pacing: a raptor beside every stretch of the walk from the door to its K-th job, the way the night is played
-    // (core round eleven, Addendum 20); the spacing widens if that is more than the band wants. On a park that owns its
-    // night, what that walk cannot hold, two to a pack, sleeps at home (R149). 05's added raptors, which must all be
-    // placed, pace on where it cannot: the tour's way out, then every likely walk between jobs, stations and the way
-    // out (as before round eleven).
-    const covered = (n: number): boolean => packs.some((p) => cheb(p.node, n) <= 1) || larges.some((l) => cheb(l.node, n) <= 1)
+    // Pacing: a raptor beside every stretch of a likely walk; the spacing widens if that is more than the band wants.
     const ends = [start, ...jobs.map((j) => j.node), ...stations.map((s) => s.node), exit]
-    const between: (number[] | null)[] = []
-    for (const a of ends) for (const b of ends) if (a < b) between.push(walk(paths(a), b))
-    const tiers: (number[] | null)[][] = ownsItsNight(site)
-      ? [[chosen.cells.slice(0, chosen.toK)]]
-      : [[chosen.cells.slice(0, chosen.toK)], [chosen.cells.slice(chosen.toK - 1)], between]
-    const walks: (number[] | null)[] = []
+    const covered = (n: number): boolean => packs.some((p) => cheb(p.node, n) <= 1) || larges.some((l) => cheb(l.node, n) <= 1)
+    const walks: (number[] | null)[] = [chosen.cells]
+    for (const a of ends) for (const b of ends) if (a < b) walks.push(walk(paths(a), b))
     const before = packs.length
     const pace = (gap: number): void => {
       packs.length = before
@@ -403,14 +392,8 @@ export function bandOf(site: BandSite, seed: number): Band {
         }
       }
     }
-    // What the packs placed could hold, each grown to its most.
-    const room = (): number => counted() + packs.reduce((n, p) => n + (p.kind === 'guard' || p.kind === 'walk' ? B.packMost - p.size : 0), 0)
     let gap: number = B.gapS
-    for (const tier of tiers) {
-      walks.push(...tier)
-      pace(gap)
-      if (room() >= target) break
-    }
+    pace(gap)
     while (counted() > target && gap < B.gapMostS) pace((gap += B.gapStep))
     gapS = gap
     let count = counted()

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { BAND_05 } from '../data/frontBack.ts'
 import { bandOf, ownsItsNight, siteOf } from './band.ts'
 import { cutOf } from './cut.ts'
-import { referencePark } from '../testing/referenceParks.ts'
 import { freeGrounds, groundSize, layGround } from './grounds.ts'
 import { playGame } from './play.ts'
 
@@ -158,24 +157,5 @@ describe('05 rule 12, the band, over the park at the cut', () => {
       else spread++
     }
     expect(spread).toBeGreaterThan(0)
-  })
-})
-
-// Core round eleven (Addendum 20): on a park that owns its night the band paces only the walk from the door to its
-// K-th job, the way the night is played; what that walk cannot hold sleeps at home.
-describe('the pacing on a park that owns its night', () => {
-  it.each(['compact', 'sprawling', 'exposed'] as const)('stands every pacing pack of %s beside the walk from the door to its K-th job', (name) => {
-    const site = siteOf(cutOf(referencePark(name).park))
-    expect(ownsItsNight(site)).toBe(true)
-    for (const seed of [1, 2, 3]) {
-      const b = bandOf(site, seed)
-      const jobNodes = new Set(b.jobs.map((j) => j.node))
-      let last = 0
-      b.tour.forEach((c, i) => { if (jobNodes.has(c)) last = i })
-      const toK = b.tour.slice(0, last + 1)
-      const walkPacks = b.packs.filter((p) => p.kind === 'walk')
-      expect(walkPacks.length).toBeGreaterThan(0)
-      for (const p of walkPacks) expect(toK.some((c) => cheb(c, p.node) <= 1), `${name} ${seed} pack at ${p.node}`).toBe(true)
-    }
   })
 })
