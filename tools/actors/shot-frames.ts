@@ -68,7 +68,7 @@ await driveBuild(8 * 3600, async (page, url) => {
     const name = basename(file, '.json')
     const text = await readFile(file, 'utf8')
     // The actor the shot hit, as the rules' ray met it when the scripted player fired (in the file's name).
-    const id = /-a(\d+)-\d+$/.exec(name)?.[1]
+    const id = /-a(\d+)--?\d+$/.exec(name)?.[1]
     if (id === undefined) throw new Error(`${name}: no actor in the name`)
     const key = `actor:${id}`
     const rounds = (JSON.parse(text) as Extract<GameState, { act: 'breach' }>).breach.actors[Number(id)]?.rounds ?? 0
