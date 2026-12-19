@@ -193,12 +193,16 @@ export function warningDisplay(parts: T.Mesh[], head?: T.Mesh, quills = false, n
     // A packed draw reads only the first animal's geometry. Keep the
     // state on each source as well for the instance colour channel.
     mesh.userData.flushed = false
-    return (warn: boolean) => {
+    return (warn: boolean, fan: number) => {
       mesh.userData.flushed = warn
       for (const { i, x, y, flare, rise, color } of marks) {
         paint.setW(i, warn ? tile.flushed : tile.display)
         if (crown) {
-          pos.setXY(i, warn ? x + flare : x, warn ? y + rise : y)
+          // At the peak of the call and the rise, open the sails at the
+          // brow and lift the quills from their roots behind the eye.
+          const out = flare * (1 + (quills ? .08 : 2.9) * fan)
+          const up = rise + fan * (quills ? Math.abs(flare) * .64 : rise * .23)
+          pos.setXY(i, warn ? x + out : x, warn ? y + up : y)
           if (quills) {
             if (warn) paint.setXYZ(i, 1, 0.91, 0.72)
             else paint.setXYZ(i, ...color)
@@ -215,10 +219,11 @@ export function warningDisplay(parts: T.Mesh[], head?: T.Mesh, quills = false, n
   }
   const patches = parts.map(part => patch(part, false))
   if (head) patches.push(patch(head, true))
-  let raised = false
-  return (warn: boolean) => {
-    if (warn === raised) return
+  let raised = false, lastFan = 0
+  return (warn: boolean, fan = 0) => {
+    if (warn === raised && fan === lastFan) return
     raised = warn
-    for (const apply of patches) apply?.(warn)
+    lastFan = fan
+    for (const apply of patches) apply?.(warn, fan)
   }
 }

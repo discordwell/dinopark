@@ -185,7 +185,11 @@ export function markdown(rows: readonly Row[], half: 'night' | 'day' = 'night'):
 if (import.meta.main) {
   const half = process.argv[2] === 'day' ? 'day' : 'night'
   const match = half === 'day' ? process.argv[3] : process.argv[2]
-  const pictures = join(root, `docs/proof/sound/${half}`)
+  // Sound twelve, step 3: STRUCK=meant measures the table with struck sounds as meant (synth.ts struckAs) into
+  // docs/proof/sound/struck/<half>.json and .md, with the pairs that become confusable or stop being so against the
+  // table as now (docs/proof/sound/<half>.json, which must be this head's); no pictures.
+  const struck = process.env.STRUCK === 'meant' ? ('meant' as const) : ('now' as const)
+  const pictures = join(root, struck === 'meant' ? '.audit/struck-pictures' : `docs/proof/sound/${half}`)
   const wavs = join(root, half === 'day' ? '.audit/s5/table' : '.audit/s4/table')
   mkdirSync(pictures, { recursive: true })
   mkdirSync(wavs, { recursive: true })
@@ -193,7 +197,7 @@ if (import.meta.main) {
   const rows: Row[] = await withRenderer(async (render) => {
     const out: Row[] = []
     for (const { make, ...row } of chosen) {
-      const { ints, floats } = await render({ ...(half === 'day' ? { day: row.id } : { night: row.id }), sampleRate: RATE, seed: 1 })
+      const { ints, floats } = await render({ ...(half === 'day' ? { day: row.id } : { night: row.id }), sampleRate: RATE, seed: 1, struck })
       const reading = readingOf(floats, RATE)
       const mono = Float32Array.from(floats[0]!, (x, i) => (x + floats[1]![i]!) / 2)
       writeFileSync(join(pictures, `${fileOf(row.id)}.png`), png(spectrogram(mono, RATE)))
@@ -204,7 +208,42 @@ if (import.meta.main) {
     }
     return out
   })
-  if (!match) {
+  if (!match && struck === 'meant') {
+    const dir = join(root, 'docs/proof/sound/struck')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, `${half}.json`), `${JSON.stringify(rows.map((r) => ({ ...r, reading: { ...r.reading, lufs: Number.isFinite(r.reading.lufs) ? r.reading.lufs : null } })), null, 1)}\n`)
+    const now = JSON.parse(readFileSync(join(root, `docs/proof/sound/${half}.json`), 'utf8')) as Row[]
+    const key = (p: { a: string; b: string }) => [p.a, p.b].sort().join(' / ')
+    const before = new Map(confusedPairs(now).map((p) => [key(p), p]))
+    const after = new Map(confusedPairs(rows).map((p) => [key(p), p]))
+    const line = (p: { band: number; shape: number }) => `colour ${f(p.band)} + shape ${f(p.shape)}`
+    const pairOf = (rs: readonly Row[], k: string) => {
+      const [a, b] = k.split(' / ').map((id) => rs.find((r) => r.id === id)!)
+      return { band: bandDistance(a!.reading, b!.reading), shape: shapeDistance(a!.reading, b!.reading) }
+    }
+    const became = [...after.keys()].filter((k) => !before.has(k))
+    const stopped = [...before.keys()].filter((k) => !after.has(k) && rows.some((r) => r.id === k.split(' / ')[0]) && rows.some((r) => r.id === k.split(' / ')[1]))
+    const changes = [
+      `## ${half}: struck sounds as meant against as now`,
+      '',
+      `Confusable now: ${before.size}; as meant: ${after.size}.`,
+      '',
+      `### Become confusable as meant (${became.length})`,
+      '',
+      ...(became.length ? became.map((k) => `- ${k}: now ${line(pairOf(now, k))}, as meant ${line(after.get(k)!)}`) : ['- none']),
+      '',
+      `### Stop being confusable as meant (${stopped.length})`,
+      '',
+      ...(stopped.length ? stopped.map((k) => `- ${k}: now ${line(before.get(k)!)}, as meant ${line(pairOf(rows, k))}`) : ['- none']),
+      '',
+      `### Confusable either way (${[...after.keys()].filter((k) => before.has(k)).length})`,
+      '',
+      ...[...after.keys()].filter((k) => before.has(k)).map((k) => `- ${k}: now ${line(before.get(k)!)}, as meant ${line(after.get(k)!)}`),
+      '',
+    ].join('\n')
+    writeFileSync(join(dir, `${half}.md`), `# The ${half}'s sounds, struck as meant\n\n${changes}\n${markdown(rows, half)}`)
+    console.log(changes)
+  } else if (!match) {
     const kept = new Set(rows.map((r) => `${fileOf(r.id)}.png`))
     for (const name of readdirSync(pictures)) if (!kept.has(name)) rmSync(join(pictures, name))
     writeFileSync(join(root, `docs/proof/sound/${half}.json`), `${JSON.stringify(rows.map((r) => ({ ...r, reading: { ...r.reading, lufs: Number.isFinite(r.reading.lufs) ? r.reading.lufs : null } })), null, 1)}\n`)
@@ -212,9 +251,9 @@ if (import.meta.main) {
     // The day's table is a section of docs/proof/sound/day.md, between its markers, under the prose written by hand.
     else writeFileSync(join(root, '.audit/s5/day-table.md'), markdown(rows, 'day'))
   }
-  if (!match || match === 'cues') console.log(markdown(rows, half).split('### ').slice(1).map((s) => `### ${s}`).join('\n'))
+  if ((!match && struck === 'now') || match === 'cues') console.log(markdown(rows, half).split('### ').slice(1).map((s) => `### ${s}`).join('\n'))
   // Sound nine: the rows matched, each against the others and against the measured table's rows (its .json), nearest first.
-  else {
+  else if (match) {
     const table = (JSON.parse(readFileSync(join(root, `docs/proof/sound/${half}.json`), 'utf8')) as Row[]).filter((r) => !rows.some((m) => m.id === r.id))
     for (const r of rows) {
       const n = nearest([...rows, ...table], r)
