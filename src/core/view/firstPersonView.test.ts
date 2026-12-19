@@ -700,6 +700,19 @@ describe('the truce on screen', () => {
     expect(warned).toEqual([{ key: 'actor:0', kind: 'marked' }])
   })
 
+  test('R162 (2): a turned pair keeping you in view watches you: pale eyes while it keeps, red once it rises, none running or turned away', () => {
+    const b = act.breach
+    // You are to its -x; facing 0 walks abreast of you, -pi/2 walks straight away (as the test above reads them).
+    const raptor = { id: actorId(0), kind: 'velociraptor' as const, at: { x: b.player.at.x + 20, z: b.player.at.z }, facing: 0, mode: 'wander' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
+    const glints = (phase: 'run' | 'keep' | 'rise' | 'in', facing = 0) =>
+      breachView(withBreach({ actors: [{ ...raptor, facing, turned: { phase, since: b.tick } }], attention: [{ state: 'ignoring', seconds: 0, by: null, noticed: 0 }] }), []).glints
+    expect(glints('keep')).toEqual([{ key: 'actor:0', kind: 'look' }])
+    expect(glints('rise')).toEqual([{ key: 'actor:0', kind: 'marked' }])
+    expect(glints('in')).toEqual([{ key: 'actor:0', kind: 'marked' }])
+    expect(glints('run')).toEqual([])
+    expect(glints('keep', -Math.PI / 2)).toEqual([])
+  })
+
   // The sound lane's finding (2026-12-17): a pack shadowing you hissed about four times a second, each animal on its own clock.
   test('R55, R59: a warned pack hisses again and again while it shadows you, as one, its animals in turn; a hiss is listed once per occurrence', () => {
     const b = act.breach

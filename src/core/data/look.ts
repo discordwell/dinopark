@@ -1162,6 +1162,13 @@ export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.
 export const CUT_BODIES = { acrossMetres: 1.6, backMetres: 1.5, spreadMetres: 1.2 } as const
 
 /**
+ * Look round twenty-six, step 3 (R162 (2); pack's 13:19Z, the follower at 24 m "a black shape beside a lit sign, with no
+ * eyes"): a turned pair keeping you in view (Actor.turned 'keep', 'rise', 'in') shows its eyes while you stand within
+ * `facingDegrees` of its heading: it walks abreast of you with its head on you, and its eyes close once it turns away.
+ */
+export const WATCHING = { facingDegrees: 120 } as const
+
+/**
  * R54, R55, R59: where an animal's eyes are, metres in its own frame (+Z its front) at scale 1, with its
  * head up watching you (`watch`, the idle clip) and as it moves (`moving`): height, ahead of its
  * centre, and half the gap between them (`half`). Measured from the look's heads (the head mesh's box

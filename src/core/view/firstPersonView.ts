@@ -16,7 +16,7 @@ import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { WAY_LAMPS, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WAY, WITNESS, GROUND_BREAK } from '../data/look.ts'
+import { WAY_LAMPS, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WITNESS, GROUND_BREAK } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -677,12 +677,23 @@ function footfalls(entities: readonly EntityView[], player: Vec2, seconds: numbe
  * you. Feeding with its head down or dead, it shows none. The renderer reads the pair from the
  * animal's own posed head (docs/art/looks/brochure.md, Night life), so the view names only whose.
  */
-function eyesOf(e: EntityView, kind: Glint['kind'], player: Vec2): Glint[] {
+function eyesOf(e: EntityView, kind: Glint['kind'], player: Vec2, degrees: number = EYES.facingDegrees): Glint[] {
   if (!(e.asset in EYES.assets) || e.clip === 'eat' || e.clip === 'death') return []
   const to = { x: player.x - e.at.x, z: player.z - e.at.z }
   const gap = Math.hypot(to.x, to.z)
-  if (gap > 1e-6 && (Math.sin(e.facing) * to.x + Math.cos(e.facing) * to.z) / gap < Math.cos((EYES.facingDegrees * Math.PI) / 180)) return []
+  if (gap > 1e-6 && (Math.sin(e.facing) * to.x + Math.cos(e.facing) * to.z) / gap < Math.cos((degrees * Math.PI) / 180)) return []
   return [{ key: e.key, kind }]
+}
+
+/**
+ * Look round twenty-six, step 3 (R162 (2), the second fight; pack's 13:19Z: "a follower at 24 m in the dark is a black shape
+ * beside a lit sign, with no eyes"): a pair that has turned from you and keeps you in view watches you, so its eyes are on you
+ * whatever its sight clock says: pale while it keeps its distance, red once it rises or comes in. It walks abreast of you with
+ * its head turned on you (lane/actors), so its eyes show within WATCHING.facingDegrees of its heading, and close past that.
+ */
+function turnedEyeKind(a: Actor): Glint['kind'] | null {
+  if (a.turned === undefined || a.turned.phase === 'run') return null
+  return a.turned.phase === 'keep' ? 'look' : 'marked'
 }
 
 /** What an actor's attention shows in its eyes: none while it ignores you with its sight clock at rest. */
@@ -1363,8 +1374,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   for (const a of b.actors) {
     const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds)
     entities.push(e)
-    const kind = a.mode === 'dead' ? null : eyeKind(b.attention[a.id])
-    if (kind) glints.push(...eyesOf(e, kind, b.player.at))
+    const watching = a.mode === 'dead' ? null : turnedEyeKind(a)
+    const kind = a.mode === 'dead' ? null : (watching ?? eyeKind(b.attention[a.id]))
+    if (kind) glints.push(...eyesOf(e, kind, b.player.at, watching ? WATCHING.facingDegrees : EYES.facingDegrees))
   }
 
   const hl = b.headline
