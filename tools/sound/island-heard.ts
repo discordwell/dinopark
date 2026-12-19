@@ -50,7 +50,7 @@ try {
     await page.getByRole('button', { name: 'Continue' }).click()
     await page.waitForFunction(() => (window as unknown as Win).__move !== undefined, undefined, { polling: 200 })
     await page.waitForTimeout(1500)
-    await say('Continue', `the move's first card: ${JSON.stringify((await page.locator('.mv .card p').first().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 60))}`)
+    await say('Continue', `the move's first card: ${JSON.stringify((await page.evaluate(() => document.querySelector<HTMLElement>('.mv .card p')?.innerText ?? '')).replace(/\s+/g, ' ').slice(0, 60))}`)
   }
   const count = (what: string) => page.locator(`button[data-act="${what}"]`).count()
   const click = async (what: string) => {
@@ -59,7 +59,7 @@ try {
     const took = await page.locator(`button[data-act="${what}"]`).first().click({ timeout: 10_000 }).then(() => true, () => false)
     if (!took) console.log(`          (the ${what} button did not take a click within 10 s)`)
     await page.waitForTimeout(1200)
-    const card = (await page.locator('.mv .card p').first().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 60)
+    const card = (await page.evaluate(() => document.querySelector<HTMLElement>('.mv .card p')?.innerText ?? '')).replace(/\s+/g, ' ').slice(0, 60)
     const month = await page.evaluate(() => (window as unknown as Win).__move?.state().month ?? null)
     await say(`move: ${what}`, `month ${before}->${month}, card now ${JSON.stringify(card)}`)
   }
