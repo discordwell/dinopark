@@ -3,7 +3,7 @@
  * on the hand-built corridor level. Pending until the unit lands: flip LIVE.
  */
 import { describe, expect } from 'vitest'
-import { GUARD_SCENE_LONGEST } from '../guardScene.ts'
+import { GUARD_SCENE_LONGEST, guardDown, guardSceneOf } from '../guardScene.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView, Vec3 } from '../../contract/view.ts'
@@ -347,6 +347,22 @@ describe('the breach world', () => {
     const hurt = breachView(withBreach({ tick, actors: [raptor], hurt: { at: tick, by: actorId(0) } }), [{ kind: 'hurt', by: actorId(0), at: at(12, 10) }])
     expect(hurt.guardSave).toBeUndefined()
     expect(hurt.intercept).toBeUndefined()
+  })
+
+  // Sound's ask (asks/actors.md 08:15Z): the ear chose a man's scene as for a raptor, whatever struck, so a dilophosaurus's
+  // save, whose swept ground differs, could have him die on another clock than the screen's.
+  test('the ear hears a man go down when the eye shows it, whatever struck', () => {
+    const dilo: Actor = { id: actorId(0), kind: 'dilophosaurus', at: at(12, 10), facing: 0, mode: 'dead', timer: 0, rounds: 0, pack: packId(0), pen: null, cause: null }
+    const tick = tickOf(90)
+    const hit = { tick, cause: { kind: 'scatter' as const }, takenBy: memberId(0), died: true, by: actorId(0) }
+    const state = withBreach({ tick, hits: [hit], actors: [dilo] })
+    // Room enough on your left for the raptor's saveSide from your right, not the dilophosaurus's (its sail sweeps 5.9 m there).
+    const save = { kind: 'guardSaves' as const, member: memberId(0), by: actorId(0), at: at(12, 10), from: 'right' as const, shotFrom: at(16, 10), clear: { left: 5.6, right: 20, ahead: 20, behind: 20 }, downInSeconds: 2.2, sceneSeconds: 3.25 }
+    const struck: GameEvent = { kind: 'hit', hit, by: actorId(0), at: at(12, 10), you: { at: at(10, 10), yaw: 0 } }
+    const v = breachView(state, [struck, save])
+    const down = v.sounds.find((c) => c.sound === 'member.die')?.after
+    expect(guardDown(guardSceneOf(save, 'animal.dilophosaurus')!)).not.toBeCloseTo(guardDown(guardSceneOf(save, 'animal.velociraptor')!), 2)
+    expect(down).toBeCloseTo(guardDown(v.guardSave!.scene), 6)
   })
 
   // Look round twenty (05 rule 3: nothing of your own hit while his scene plays): the hit he takes for you draws no blood

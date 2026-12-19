@@ -9,7 +9,7 @@ import type { ClipName } from '../../contract/asset-names.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { Actor, ActorAttention, ActorMode, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
-import type { MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
+import type { ActorId, MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
@@ -1171,10 +1171,13 @@ const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel
   if (events.length === 0) return []
   const near = (actors: readonly Actor[]): Vec2 | null =>
     actors.reduce<Actor | null>((best, a) => (best === null || Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) < Math.hypot(best.at.x - b.player.at.x, best.at.z - b.player.at.z) ? a : best), null)?.at ?? null
+  // Edited by the actors lane, round thirteen (sound's ask, asks/actors.md 08:15Z): the striker's asset, so the ear chooses a
+  // man's scene as the eye does (guardSceneOf), a dilophosaurus's included.
+  const assetOf = (by: ActorId | 'headline'): string | undefined => (by === 'headline' ? SPECIES[level.headline.species].asset : b.actors[by] && actorAsset(b.actors[by]))
   return soundsFor(events, { actorAt: (id) => b.actors[id]?.at ?? null, packAt: (pack) => near(b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')), armed: b.armed, relayAt: (id) => {
     const r = level.relays.find((x) => x.id === id)
     return r ? r.box : null
-  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }) })
+  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }), assetOf })
 }
 
 /**
