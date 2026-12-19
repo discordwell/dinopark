@@ -1,4 +1,4 @@
-// Usage: node tools/look/door-cpu.ts <dist dir> [--parks compact,sprawling,exposed] [--rounds 3] [--seconds 4]
+// Usage: node tools/look/door-cpu.ts <dist dir> [--parks compact,sprawling,exposed] [--rounds 3] [--seconds 4] [--parts whole,no canvas]
 // Look round twenty-five, step 7: what each part of the night's frame costs at each test park's door, counted so that a
 // busy machine does not move the count. As tools/look/door-parts.ts (the page's own requestAnimationFrame, standing
 // after the click, one part taken out at a time by the look tools' switches), but instead of frames a second it reads
@@ -6,7 +6,9 @@
 // one, by Chromium's --type: the page's renderer, the GPU process that draws in software, the rest) and divides it by
 // the frames drawn in that time. Look r27 step 7: two more parts ask whether the window's own pixels bound the frame,
 // not the 320 x 180 print: 'half window' (the page at 640 x 400, the print unchanged) and 'no canvas' (the print
-// still drawn, its canvas hidden so the window composites none of it). Time spent waiting for a processor does not count, so another job on the machine slows
+// still drawn, its canvas hidden so the window composites none of it). Measured on w4 at 67c2f8ff: once the canvas has
+// been hidden and shown again, the software GL draws at 0.3 frames a second for minutes (7 to 28 cpu seconds a frame),
+// so every part after it is spoiled: 'no canvas' is left out of the default parts; name it last, with --rounds 1. Time spent waiting for a processor does not count, so another job on the machine slows
 // the frames but leaves the count. Parts in turn, --rounds times; prints each part's median ms a frame per process.
 import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -61,7 +63,9 @@ function spent(): Map<string, number> {
   return out
 }
 
-const PARTS = ['whole', 'no marks', 'no hands', 'no animals', 'no rain', 'no HUD', 'half window', 'no canvas'] as const
+const ALL_PARTS = ['whole', 'no marks', 'no hands', 'no animals', 'no rain', 'no HUD', 'half window', 'no canvas'] as const
+// --parts whole,no canvas: only these, in this order (the first is the one the others are measured against).
+const PARTS = flag('--parts', ALL_PARTS.filter((p) => p !== 'no canvas').join(',')).split(',').filter((p): p is (typeof ALL_PARTS)[number] => (ALL_PARTS as readonly string[]).includes(p))
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 for (const park of parks) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
@@ -111,12 +115,12 @@ for (const park of parks) {
     }
   }
   const median = (xs: readonly number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!
-  const whole = median(got.get('whole')!.get('all')!)
+  const whole = median(got.get(PARTS[0]!)!.get('all')!)
   for (const part of PARTS) {
     const per = got.get(part)!
     const all = median(per.get('all')!)
     const by = [...per].filter(([k]) => k !== 'all' && k !== 'fps').map(([k, xs]) => `${k} ${median(xs).toFixed(1)}`).join(', ')
-    console.log(`${park}\t${part}\t${all.toFixed(1)} cpu ms a frame\t${part === 'whole' ? '' : `saves ${(whole - all).toFixed(1)}`}\t(${by}; rounds ${per.get('all')!.map((x) => x.toFixed(1)).join(' ')}; fps ${median(per.get('fps')!).toFixed(1)})`)
+    console.log(`${park}\t${part}\t${all.toFixed(1)} cpu ms a frame\t${part === PARTS[0] ? '' : `saves ${(whole - all).toFixed(1)}`}\t(${by}; rounds ${per.get('all')!.map((x) => x.toFixed(1)).join(' ')}; fps ${median(per.get('fps')!).toFixed(1)})`)
   }
   await page.close()
 }
