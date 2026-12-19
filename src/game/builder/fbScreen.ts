@@ -30,7 +30,7 @@ import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
-import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
+import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
 import { fitsKept, lostLines, openFirst, ownerMoment, shownGain, shutOf, stationSpots, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
 import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
@@ -455,10 +455,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (h.held.kind === 'part') {
       const part = h.held.part
       if (part.type === 'pen') {
-        // The scenes the spot would count toward, as banners at their count (04 3.6: "Hunters 2 of 3").
-        const forming = h.preview.ok ? h.preview.scenes.filter((x) => x.have >= 2).map((x) => ({ tag: x.tag, count: Math.min(3, x.have) as 2 | 3 })) : []
         const pen = { id: park.nextId, corner: h.corner, species: part.species, turn: h.turn, fence: part.fence }
-        return ghostly([...penEntities(pen, tint), ...sceneBanners(pen, forming)])
+        return ghostly(penEntities(pen, tint))
       }
       return ghostly(buildingEntities({ id: park.nextId, kind: part.kind, corner: h.corner, turn: h.turn, armoury: false }, tint))
     }

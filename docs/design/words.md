@@ -1,12 +1,12 @@
 # Words and pictures nothing explains
 
-Addendum 16 (5), R144 (3). The table is `src/core/data/words.ts`: 36 first-half rows (16 words, 20 pictures) and 8 night rows. The check is `tools/words.test.ts`. Nine scripted walks (3 players, seeds 1 to 3) play the six rounds, the Ice Age, the night as the test door ends it, the morning, the bell and the open park. The eye (`src/core/view/shown.ts`) reads each frame. The test door's three parks add one frame each, read for their words only. Today 18 first-half rows fail: 6 words, 12 pictures. 14 pass. 4 never appear in a walk. 283 other words are judged plain.
+Addendum 16 (5), R144 (3). The table is `src/core/data/words.ts`: 37 first-half rows (16 words, 21 pictures) and 8 night rows. The check is `tools/words.test.ts`. Nine scripted walks (3 players, seeds 1 to 3) play the six rounds, the Ice Age, the night as the test door ends it, the morning, the bell and the open park. The eye (`src/core/view/shown.ts`) reads each frame. The test door's three parks add one frame each, read for their words only. Today 17 first-half rows fail: 6 words, 11 pictures. 16 pass. 4 never appear in a walk. 283 other words are judged plain.
 
 **How I judged.** A word is coined when a stranger could not say what it means here. A picture counts when it stands for a rule. Left out: *keeper yard* (plain, and its line says what it does), *front* (a pen's front, used plainly; the Turn picture shows it), *Stun / Lethal* (plain; the siren's card is counted instead). Every other word on screen is judged plain in `WORDS_JUDGED`, so a new word fails until someone judges it.
 
 ## Fails, worst first
 
-1. **scene's banner and its kinds** (the headline: letter, note, banner). The word "scene" is on no screen now (round eighteen); the banner still stands with nothing to introduce it, and the kinds (GENTLE where the letter says "grazer") too. *Mend:* the banner becomes the tower; name the kind plainly: "three meat-eaters".
+1. **the marks** (the advisor's tower line, the letter's note). The word "scene" is on no screen (round eighteen), and its banner is gone (round nineteen): the tower stands in its pen's platform's place with its mark's badge on the roof, introduced by the advisor's line naming the mark ("guests see three hunters"; row `tower-badge`, passing).
    The marks (Addendum 17), judged where they show: *hunter* plain; *grazer* half (say "plant-eaters"); *colossal* plain; *large* half (the cut-off is the game's); *Jurassic* and *Cretaceous* no, because no screen gives an animal's period.
    **the themed viewing tower** (the advisor's need line, the pen's card, the Tourist Board's letter). Its introduction is the owner's line, said at the first pen placed near another where towers are open (the core's park.nearSpot, round nineteen); on walks whose player never places one near another, the letter or the advisor's tower line names the tower first.
 2. **the hand's red line and cross** (Series B). Never labelled. Stranger I saw seven on one frame (094) and lost about 15 min. N read them as "lane crosses" until Rook lost a star. *Mend, first red line:* "Red line: those works would spoil the view."
@@ -64,4 +64,5 @@ All plain. None needs a row.
 
 ## Round nineteen's words (judged 2026-12-19)
 
+- **The tower's badge** (`tower-badge`, art/zoo): a picture row, introduced by the advisor's tower line or the owner's. Passes on all nine walks.
 - **The owner's tower line**, said at last: every word of it judged plain as he wrote it, his spellings too ("diplodicus", "dinosuars", "preem").

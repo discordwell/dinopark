@@ -14,8 +14,8 @@ import { lanePieces, penEnds as artEnds, yardPieces } from '../../assets/looks/b
 import { brokenSign, gateSign, type Stars } from '../../assets/looks/brochure/signs.ts'
 import { steppeFence, steppeHerd, steppePieces } from '../../assets/looks/brochure/mammoth.ts'
 import { brokenRun, memorialPieces } from '../../assets/looks/brochure/morning.ts'
-import { sceneBanner, type SceneTag } from '../../assets/looks/brochure/scene.ts'
-import { BUILDING_SIDE, type BuildingKind, type FenceKind, type Tag } from '../../core/data/frontBack.ts'
+import { towerVariant } from '../../assets/looks/brochure/tower.ts'
+import { BUILDING_SIDE, FB_SPECIES, type BuildingKind, type FenceKind, type Tag } from '../../core/data/frontBack.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { SPECIES } from '../../core/data/species.ts'
@@ -128,26 +128,18 @@ export function plotEntity(p: Pick<FbPlot, 'id' | 'corner' | 'side' | 'part'>): 
   return entity(`plot:${p.id}`, 'prop.plot', v3((xOf(p.corner) + p.side / 2) * M, 0, (yOf(p.corner) + p.side / 2) * M), { clip: 'idle', variant })
 }
 
-/** The core's scene marks (R120 (8)) as art/signs' banner tags. */
-export const SCENE_TAG: Readonly<Record<Tag, SceneTag>> = { hunter: 'hunters', grazer: 'gentle', large: 'giants', colossal: 'giants', jurassic: 'jurassic', cretaceous: 'cretaceous' }
+/** R148: a pen's platform as a themed tower (the core's TowerReading): its mark, tier, and whether it shares its bonus. */
+export interface TowerLook {
+  /** The mark its pack shares; null when no pack is in its view (it is drawn with its own animal's first mark, earning less). */
+  readonly tag: Tag | null
+  readonly tier: 3 | 5
+  readonly shared: boolean
+}
 
-/**
- * art/signs' scene banner (`prop.sign.scene`) over a pen's viewing spot, one per scene the pen stands in, at
- * `count` of three (three: the scene's name unfurled), stepped back from the gate so two stand apart (04 3.6).
- */
-export function sceneBanners(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'>, tags: readonly { readonly tag: Tag; readonly count: 1 | 2 | 3 }[], key = `pen:${p.id}`): EntityView[] {
-  const front = centre(penEnds({ ...p, fence: 'wire', name: '' }).front)
-  const mid = { x: (xOf(p.corner) + sideOf(p.species) / 2) * M, z: (yOf(p.corner) + sideOf(p.species) / 2) * M }
-  const len = Math.hypot(front.x - mid.x, front.z - mid.z) || 1
-  const out = { x: (front.x - mid.x) / len, z: (front.z - mid.z) / len }
-  const across = { x: -out.z, z: out.x }
-  return tags.map(({ tag, count }, i) => {
-    const side = (i - (tags.length - 1) / 2) * FB_VIEW.bannerApartMetres
-    const at = v3(front.x + out.x * FB_VIEW.bannerOutMetres + across.x * side, 0, front.z + out.z * FB_VIEW.bannerOutMetres + across.z * side)
-    // A clip makes it a live instance of its own: a still one is a clone of a shared template, which keeps
-    // neither the banner's growth with the view nor its place in spaceSigns (stranger I never saw a scene).
-    return entity(`${key}:scene:${tag}`, 'prop.sign.scene', at, { facing: Math.atan2(out.x, out.z), clip: 'idle', variant: sceneBanner(SCENE_TAG[tag], count) })
-  })
+/** art/zoo's tower variant for a pen's tower: its mark, its tier, the coin and falling arrow where it earns less. */
+export function towerLook(species: SpeciesId, t: TowerLook): number {
+  const mark = t.tag ?? FB_SPECIES[species].tags[0]!
+  return towerVariant(mark, t.tier, t.shared || t.tag === null)
 }
 
 /**
@@ -155,7 +147,7 @@ export function sceneBanners(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'
  * and at the middle of the front and back sides art/back's gates in place of one bay each, the viewing
  * deck outside the front; the animal at its middle.
  */
-export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'fence'>, tint: EntityView['tint'] = 'none', broken = false, mending = false): EntityView[] {
+export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'fence'>, tint: EntityView['tint'] = 'none', broken = false, mending = false, tower: TowerLook | null = null): EntityView[] {
   const side = sideOf(p.species)
   const { x: x0, z: z0, span } = penSquare(p)
   const fence = FENCE_ASSET[p.fence]
@@ -194,6 +186,12 @@ export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' 
     run(':b', (gateBay + 1) * bay, span)
   }
   for (const piece of ends.pieces) {
+    // art/zoo: an upgraded platform is replaced by the tower, keeping its key, place, scale and yaw; its clip makes it
+    // a live instance, so spaceSigns can turn its roof badge to the camera.
+    if (piece.asset === 'platform.viewing' && tower) {
+      out.push({ ...piece, asset: 'platform.tower', tint, variant: towerLook(p.species, tower), clip: 'idle', clipTime: 0 })
+      continue
+    }
     // art/signs: on the plan the front gate is the bare lintel; the gate sign stands over it.
     const variant = piece.asset === 'gate.pen' ? FB_VIEW.bareLintel + fbPenNumber(p.id) : piece.variant
     out.push({ ...piece, tint, variant })
@@ -446,12 +444,12 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
   })
 
   const read = new Map(reading(park).pens.map((r) => [r.pen.id, r]))
+  const towers = new Map(reading(park).towers.map((t) => [t.pen, t]))
   for (const p of park.pens) {
     if (p.id === skip) continue
     const r = read.get(p.id)!
-    out.push(...penEntities(p, 'none', r.broken, r.seen && r.kept))
+    out.push(...penEntities(p, 'none', r.broken, r.seen && r.kept, towers.get(p.id) ?? null))
     out.push(gateSignEntity(p, r.stars, r.lack, r.broken))
-    out.push(...sceneBanners(p, r.scenes.map((tag) => ({ tag, count: 3 as const }))))
   }
   if (park.herd) {
     const h = reading(park).herd!

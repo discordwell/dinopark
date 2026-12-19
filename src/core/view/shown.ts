@@ -107,7 +107,8 @@ function signs(sheet: Sheet, frame: FbFrame): void {
     if (s.stars > 0) sheet.draw('sign', 'stars')
     if (s.stars < 3) sheet.draw('sign', 'sockets')
     if (s.lack) sheet.draw('sign', `pennant.${s.lack}`)
-    for (const _tag of s.scenes) sheet.draw('sign', 'asset:prop.sign.scene')
+    // R148: a tower stands in place of the pen's platform, its roof badge the mark (art/zoo); no scene banner.
+    if (s.tower !== null) sheet.draw('plan', 'asset:platform.tower')
   }
 }
 

@@ -265,6 +265,15 @@ export const COINED: readonly Coined[] = [
     round: TOWER.round,
   },
   {
+    id: 'tower-badge',
+    name: 'a themed tower and its roof badge (fangs, leaf, prints, ammonite, flower)',
+    half: 'day',
+    shown: { picture: ['asset:platform.tower'] },
+    means: 'A platform the player upgraded; its badge is the mark its three (or five) animals share.',
+    introduced: { moment: 'The advisor names the tower and its mark before it can be built: "From Bramble’s platform guests see three hunters. Upgrade it to a themed tower."', by: ['advisor:NEED_LINE.tower', 'advisor:OWNER_LINES.tower'] },
+    round: TOWER.round,
+  },
+  {
     id: 'bell-card',
     name: 'the siren’s card (the bell, the animal, Stun and Lethal)',
     half: 'day',
