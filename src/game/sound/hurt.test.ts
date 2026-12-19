@@ -16,7 +16,9 @@ import { TICK_HZ } from '../../core/data/scale.ts'
 import { HURT, SAVE_SOUND, STUN_SOUND } from '../../core/data/sound.ts'
 import { actorId, memberId, seedOf, tickOf } from '../../core/ids.ts'
 import { breachView } from '../../core/view/firstPersonView.ts'
-import { saveBeatsOf, soundsFor } from '../../core/view/sounds.ts'
+import { saveSceneOf, soundsFor } from '../../core/view/sounds.ts'
+import { guardDown } from '../../core/guardScene.ts'
+import { GUARD_SCENE } from '../../core/data/look.ts'
 import { corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { playOpening } from '../../testing/opening.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
@@ -77,7 +79,7 @@ describe('sound seven: hurt, a man\'s scene and well again, through the rules', 
     const scene = cues.filter((c) => c.after !== undefined)
     const first = [...scene].sort((a, b) => a.after! - b.after!)[0]!
     expect(first.sound).toBe('member.rifle')
-    expect(first.after).toBe(SAVE_SOUND.windUp)
+    expect(first.after).toBe(GUARD_SCENE.windUp)
     expect(first.at).toEqual({ x: save.shotFrom.x, y: 0, z: save.shotFrom.z })
     // From a side or behind you, as you stood when the hit landed: never ahead, where you look.
     const you = before.breach.player
@@ -87,11 +89,15 @@ describe('sound seven: hurt, a man\'s scene and well again, through the rules', 
     expect(names(cues)).not.toContain('rifle.shot')
     expect(names(cues)).not.toContain('player.die')
     expect(names(cues)).not.toContain('player.hurt')
-    // It fits the scene drawn: everything of it by both down, and you well just after.
-    const beats = saveBeatsOf(save)
-    expect(Math.max(...scene.map((c) => c.after!))).toBeCloseTo(SAVE_SOUND.windUp + beats.down + SAVE_SOUND.wellAfter, 5)
-    expect(scene.find((c) => c.sound === 'player.mend.quiet')?.after).toBeCloseTo(SAVE_SOUND.windUp + beats.down + SAVE_SOUND.wellAfter, 5)
-    expect(scene.filter((c) => c.sound === 'animal.die' || c.sound === 'member.die').map((c) => c.after)).toEqual([SAVE_SOUND.windUp + beats.down, SAVE_SOUND.windUp + beats.down])
+    // It fits the scene drawn: everything of it by both down, and you well just after. Sound eight (actors' ask of 07:05Z:
+    // member.die landed 0.6 s after the drawn fall or 0.75 s before it in 18 of 18 saves, the ear choosing its sequence by
+    // roster place): the ear's both-down is the screen's, the scene the view draws for this very save.
+    const drawn = breachView(ticks[saveAt]!.state, events).guardSave?.scene
+    if (!drawn) throw new Error('the view draws no scene for the save')
+    const down = guardDown(drawn)
+    expect(Math.max(...scene.map((c) => c.after!))).toBeCloseTo(down + SAVE_SOUND.wellAfter, 5)
+    expect(scene.find((c) => c.sound === 'player.mend.quiet')?.after).toBeCloseTo(down + SAVE_SOUND.wellAfter, 5)
+    expect(scene.filter((c) => c.sound === 'animal.die' || c.sound === 'member.die').map((c) => c.after)).toEqual([down, down])
   })
 
   // Round six played a man's kill as his rifle and the death when the rules dropped the animal (actorDown by 'member');
@@ -115,16 +121,21 @@ describe('sound seven: the events, one at a time', () => {
     expect(one({ kind: 'tell', by: 3, at: { x: 4, z: -2 }, inSeconds: 1.5 })).toEqual([{ sound: 'animal.near', at: { x: 4, y: 0, z: -2 }, volume: 1 }])
   })
 
-  it('plays each of the three pack scenes and the large animals\' on its own clock', () => {
-    expect(saveBeatsOf({ member: memberId(0) })).toBe(SAVE_SOUND.pack.saveSide)
-    expect(saveBeatsOf({ member: memberId(1) })).toBe(SAVE_SOUND.pack.saveShoulder)
-    expect(saveBeatsOf({ member: memberId(5) })).toBe(SAVE_SOUND.pack.saveAhead)
-    expect(saveBeatsOf({ member: memberId(1), stunSeconds: 20 })).toBe(SAVE_SOUND.large)
+  it('plays each of the three pack scenes and the large animals\' on its own clock, as the view chooses them', () => {
+    const open = { left: 9, right: 9, ahead: 9, behind: 9 }
+    const clip = (member: number, from: 'left' | 'right' | 'behind') => {
+      const s = saveSceneOf({ member: memberId(member), from, clear: open })
+      return s.kind === 'pack' ? s.clip : s.kind
+    }
+    expect(clip(0, 'left')).toBe('saveSide')
+    expect(clip(1, 'left')).toBe('saveAhead')
+    expect(clip(0, 'behind')).toBe('saveShoulder')
+    expect(saveSceneOf({ member: memberId(1), from: 'left', clear: open, stunSeconds: 20 }).kind).toBe('stun')
     // A large animal falls stunned at its down beat; it does not die.
     const cues = soundsFor([{ kind: 'guardSaves', member: memberId(0), by: actorId(2), at: { x: 0, z: -4 }, from: 'left', shotFrom: { x: -9, z: 0 }, clear: { left: 9, right: 9, ahead: 9, behind: 9 }, downInSeconds: 2.65, sceneSeconds: 3.25, stunSeconds: 20 }] as GameEvent[])
     expect(names(cues)).toContain('animal.fall')
     expect(names(cues)).not.toContain('animal.die')
-    expect(cues.find((c) => c.sound === 'animal.fall')?.after).toBe(SAVE_SOUND.windUp + SAVE_SOUND.large.down)
+    expect(cues.find((c) => c.sound === 'animal.fall')?.after).toBe(GUARD_SCENE.windUp + GUARD_SCENE.beats.saveApex.down)
   })
 
   it('the breath eases only in the last stretch before a quiet mend, and a stunned animal stirs only in its last seconds', () => {
@@ -155,17 +166,3 @@ describe('sound seven: a large animal stunned is heard where it lies, on the rul
   })
 })
 
-// Sound seven: the scene's sounds sit on Astra's clock, kept in src/core/data (core may not read the art's files). Should
-// the art's beats move, this says so before a shot lands on nothing.
-describe("sound seven: the man's scene by ear keeps Astra's clock", () => {
-  it('has the art\'s wind-up and each pack scene\'s second shot, leap, meeting and both down; the large animals\' meeting and down', async () => {
-    const { saveBeats, windUp } = await import('../../assets/looks/brochure/save.ts')
-    const { stunBeats } = await import('../../assets/looks/brochure/stun.ts')
-    expect(SAVE_SOUND.windUp).toBe(windUp)
-    for (const clip of SAVE_SOUND.order) {
-      const art = saveBeats[clip]
-      expect(SAVE_SOUND.pack[clip], clip).toMatchObject({ again: art.again, leap: art.leap, meet: art.meet, down: art.down })
-    }
-    expect(SAVE_SOUND.large).toMatchObject({ again: stunBeats.again, meet: stunBeats.meet, down: stunBeats.down })
-  })
-})

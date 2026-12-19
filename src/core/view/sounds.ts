@@ -1,8 +1,10 @@
 /** Unit `shell`. Which sounds the events of one advance start. */
 import type { GameEvent } from '../../contract/game.ts'
 import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
-import type { SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
-import { WARNING } from '../data/look.ts'
+import type { GuardScene, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
+import { GUARD_SCENE, WARNING } from '../data/look.ts'
+import { guardDown, guardSceneOf } from '../guardScene.ts'
+import { right } from '../geom/vec2.ts'
 import { BUMP, DAY_VOICES, HURT, SAVE_SOUND, VOICES } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import type { Vec2 } from '../geom/vec2.ts'
@@ -31,6 +33,8 @@ export interface BreachHearing {
    * there"): the strongpoint while its door is barred. A save on its step (R90) opens no door and is no station.
    */
   readonly barredStep?: SiteCell
+  /** Sound eight: the striker's asset (`animal.<species>`), so a man's scene is chosen as the view's is (asked of the view). */
+  readonly assetOf?: (by: ActorId | 'headline') => string | undefined
 }
 
 /**
@@ -249,7 +253,7 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
     // Sound seven: a man's scene hears its animal where it struck from (its hit's `at`), not where the two go down.
     if (e.kind === 'guardSaves') {
       const hit = events.find((h): h is Extract<GameEvent, { kind: 'hit' }> => h.kind === 'hit' && h.hit.takenBy === e.member)
-      return saveCues(e, hit?.at ?? e.at)
+      return saveCues(e, hit?.at ?? e.at, hit?.you, hearing?.assetOf?.(e.by))
     }
     return cuesOf(e, hearing)
   })
@@ -257,45 +261,59 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
 
 type GuardSaves = Extract<GameEvent, { kind: 'guardSaves' }>
 
-/** Which of Astra's scenes a man plays (actors' save.ts saveArtOf, until the rules choose by the ground), and its beats. */
-export function saveBeatsOf(e: Pick<GuardSaves, 'member' | 'stunSeconds'>): (typeof SAVE_SOUND.pack)[keyof typeof SAVE_SOUND.pack] | typeof SAVE_SOUND.large {
-  if (e.stunSeconds !== undefined) return SAVE_SOUND.large
-  return SAVE_SOUND.pack[SAVE_SOUND.order[Number(e.member) % SAVE_SOUND.order.length]!]
+/**
+ * Sound eight (actors' ask of 07:05Z: "member.die lands 0.6 s after the drawn fall ... in 18 of 18 saves"): the scene the
+ * screen plays, chosen as the view chooses it (src/core/guardScene.ts guardSceneOf, against the striker's asset), and its
+ * beats from the same data (GUARD_SCENE). Without the asset (the hearing has none), a pack hunter's is the raptor's and a
+ * large animal's the triceratops's: the clips differ by ground only, and the large animals share one clock.
+ */
+export function saveSceneOf(e: Pick<GuardSaves, 'member' | 'from' | 'clear' | 'stunSeconds'>, asset?: string): GuardScene {
+  return guardSceneOf(e, asset ?? (e.stunSeconds !== undefined ? 'animal.triceratops' : 'animal.velociraptor')) ?? guardSceneOf(e, 'animal.velociraptor')!
 }
 
 /**
  * Sound seven, 05 rule 3 (the owner, 2026-12-19: "there's a sudden gunshot and the guard runs in. The dinosaur turns and
- * jumps on him instead. Both die"): a man's scene by ear, on Astra's clock (SAVE_SOUND), every cue at its beat after the
- * hit. His rifle from where he fires (`shotFrom`, out of the frame: the ear places him, R143), his boots along his run to
+ * jumps on him instead. Both die"): a man's scene by ear, on the scene's clock (GUARD_SCENE, as the screen plays it), every
+ * cue at its beat after the hit. His rifle from where he fires (`shotFrom`, out of the frame: the ear places him, R143),
+ * on the side the scene shows him coming from (`you`: where you stood and looked at the hit), his boots along his run to
  * where the two go down, his second shot from where he is by then, the animal (`striker`, where it struck from) turning
  * on him, the contact, and both down: a pack hunter dies with him, a large animal falls stunned. Then your breath, well.
  * Nothing of your own death in it (no bite, no ring, nothing ducked).
  */
-export function saveCues(e: GuardSaves, striker: Vec2): SoundCue[] {
+export function saveCues(e: GuardSaves, striker: Vec2, you?: { readonly at: Vec2; readonly yaw: number }, asset?: string): SoundCue[] {
   const S = SAVE_SOUND
-  const b = saveBeatsOf(e)
-  const shot = S.windUp
+  const scene = saveSceneOf(e, asset)
+  const b = GUARD_SCENE.beats[scene.kind === 'pack' ? scene.clip : 'saveApex']
+  const shot = GUARD_SCENE.windUp
+  const down = guardDown(scene) - shot
+  // He fires from the side the screen shows him (scene.mirror: from your right); a shot the rules placed on the other is mirrored across your look.
+  const from = ((): Vec2 => {
+    if (!you) return e.shotFrom
+    const r = right(you.yaw)
+    const side = (e.shotFrom.x - you.at.x) * r.x + (e.shotFrom.z - you.at.z) * r.z
+    if (side > 0 === scene.mirror || Math.abs(side) < 1e-6) return e.shotFrom
+    return { x: e.shotFrom.x - 2 * side * r.x, z: e.shotFrom.z - 2 * side * r.z }
+  })()
   // Where he is `t` seconds after his shot: along his run from where he fired to where the two go down, there at contact.
   const along = (t: number): Vec3 => {
     const k = Math.max(0, Math.min(1, t / b.meet))
-    return ground({ x: e.shotFrom.x + (e.at.x - e.shotFrom.x) * k, z: e.shotFrom.z + (e.at.z - e.shotFrom.z) * k })
+    return ground({ x: from.x + (e.at.x - from.x) * k, z: from.z + (e.at.z - from.z) * k })
   }
   const at = (sound: SoundName, place: Vec3 | null, seconds: number, volume = 1): SoundCue => ({ ...cue(sound, place, volume), after: seconds })
   const boots = Array.from({ length: S.steps }, (_, i) => {
-    const t = b.enters + ((b.leap - b.enters) * i) / Math.max(1, S.steps - 1)
+    const t = S.bootsFrom + ((b.leap - S.bootsFrom) * i) / Math.max(1, S.steps - 1)
     return at('member.boot', along(t), shot + t)
   })
-  const large = 'lands' in b
   return [
-    at('member.rifle', ground(e.shotFrom), shot, S.rifle.volume),
+    at('member.rifle', ground(from), shot, S.rifle.volume),
     ...boots,
     ...(b.again === null ? [] : [at('member.rifle', along(b.again), shot + b.again, S.rifle.volume)]),
     at('animal.turn', ground(striker), shot + S.turnAt, S.turn.volume),
     at('member.hit', ground(e.at), shot + b.meet),
-    ...(large
-      ? [at('member.die', ground(e.at), shot + b.lands), at('animal.fall', ground(striker), shot + b.down)]
-      : [at('member.die', ground(e.at), shot + b.down), at('animal.die', ground(striker), shot + b.down)]),
-    at('player.mend.quiet', null, shot + b.down + S.wellAfter),
+    ...(scene.kind === 'stun'
+      ? [at('member.die', ground(e.at), shot + down - S.landsBefore), at('animal.fall', ground(striker), shot + down)]
+      : [at('member.die', ground(e.at), shot + down), at('animal.die', ground(striker), shot + down)]),
+    at('player.mend.quiet', null, shot + down + S.wellAfter),
   ]
 }
 

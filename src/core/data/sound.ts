@@ -438,20 +438,15 @@ export const HURT = {
  * boots, the listed second shot where applicable, contact at the meeting and the fall."
  */
 export const SAVE_SOUND = {
-  windUp: 0.5,
   /**
-   * The pack hunters' three scenes (`enters`: his head in the frame; `again`: his second shot, or none; `leap`: it
-   * leaps on him; `meet`: contact; `down`: both down). Which one plays is actors' (save.ts saveArtOf): until the rules
-   * choose by the ground, the man's roster place, `order[member % 3]`.
+   * Sound eight (actors' ask of 07:05Z; the brief's one clock): the scene's clock is the actors' (GUARD_SCENE in look.ts:
+   * its wind-up, each sequence's second shot, leap, meeting and both down), as src/core/guardScene.ts chooses it; this
+   * kept a copy, chosen by roster place, and the death landed 0.6 s after the drawn fall or 0.75 s before it in 18 of 18
+   * saves. What the ear needs that the drawing has not: his boots start `bootsFrom` seconds after his shot, and under a
+   * large animal he lands `landsBefore` seconds before it is down.
    */
-  pack: {
-    saveSide: { enters: 0.25, again: 0.53, leap: 0.68, meet: 1.06, down: 2.25 },
-    saveShoulder: { enters: 0.28, again: null, leap: 0.61, meet: 0.92, down: 2.1 },
-    saveAhead: { enters: 0.28, again: 1.02, leap: 1.23, meet: 1.62, down: 2.85 },
-  },
-  order: ['saveSide', 'saveShoulder', 'saveAhead'],
-  /** The four large animals' one clock (stun.ts `stunBeats`): `lands`, the man thrown or trampled to the ground; `down`, the animal down. */
-  large: { enters: 0.33, again: 0.8, leap: 1.03, meet: 1.36, lands: 2.0, down: 2.65 },
+  bootsFrom: 0.25,
+  landsBefore: 0.65,
   /** His boots coming in, `steps` of them from his shot to the leap, along his run from where he fired. */
   steps: 4,
   /**

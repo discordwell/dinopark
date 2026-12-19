@@ -7,7 +7,7 @@
 import type { SoundCue, SoundName, Vec3 } from '../contract/view.ts'
 import { HUNTER_SIGHT, TRUCE } from '../core/data/animals.ts'
 import { AMMO, JOB, SAVE, YOU_HURT } from '../core/data/breach.ts'
-import { WARNING } from '../core/data/look.ts'
+import { GUARD_SCENE, WARNING } from '../core/data/look.ts'
 import { CELL_WORLD_METRES } from '../core/data/scale.ts'
 import { BIG_CALL, NIGHT_PROOF, SAVE_SOUND, VOICES } from '../core/data/sound.ts'
 import type { ActorId, MemberId } from '../contract/ids.ts'
@@ -198,16 +198,23 @@ const jobRows: readonly NightSound[] = [
   })),
 ]
 
+/** The pack hunters' three sequences, one a row (GUARD_SCENE's). */
+const SAVE_CLIPS = ['saveSide', 'saveShoulder', 'saveAhead'] as const
+
 /**
  * Sound seven (05 rule 3): a man's scene as the view plays it (sounds.ts saveCues) for member `member`, a raptor or a
  * triceratops `animalMetres` ahead of you, his shot from the left. With `hurt`, your breath from 2 s before.
  */
-export function saveScene(member: number, kind: 'velociraptor' | 'triceratops'): Timeline {
+export function saveScene(clip: (typeof SAVE_CLIPS)[number], kind: 'velociraptor' | 'triceratops'): Timeline {
   const at = { x: 0, z: -NIGHT_PROOF.saveAheadMetres }
   const striker = { x: 0.4, z: -NIGHT_PROOF.saveAheadMetres + 1.2 }
   const hit = 2
+  // Sound eight: the scene is chosen as the view chooses it (guardSceneOf): from behind his shoulder sequence; from your
+  // left, with open ground all round, the side one for an even roster place and the one ahead for an odd.
+  const behind = clip === 'saveShoulder'
   const e = {
-    kind: 'guardSaves' as const, member: member as MemberId, by: 0 as ActorId, at, from: 'left' as const, shotFrom: { x: -NIGHT_PROOF.manMetres, z: 1 },
+    kind: 'guardSaves' as const, member: (clip === 'saveAhead' ? 1 : 0) as MemberId, by: 0 as ActorId, at, from: behind ? ('behind' as const) : ('left' as const),
+    shotFrom: behind ? { x: -1, z: NIGHT_PROOF.manMetres } : { x: -NIGHT_PROOF.manMetres, z: 1 },
     clear: { left: 9, right: 9, ahead: 9, behind: 9 }, downInSeconds: 2.2, sceneSeconds: 3.25, ...(kind === 'triceratops' ? { stunSeconds: 20 } : {}),
   }
   const animal = beast(striker.x, striker.z, kind, { key: 'actor:0', voice: 0.5 })
@@ -215,20 +222,20 @@ export function saveScene(member: number, kind: 'velociraptor' | 'triceratops'):
   return {
     seconds: hit + 5,
     slices: [{ t: 0, scene: night(10), listener: EAR }, { t: hit, scene: night(), listener: EAR }],
-    cues: saveCues(e, striker).map((cue) => ({ t: hit, cue })),
+    cues: saveCues(e, striker, { at: { x: 0, z: 0 }, yaw: 0 }, `animal.${kind}`).map((cue) => ({ t: hit, cue })),
   }
 }
 
 /** Sound seven: a stunned animal `metres` behind you, from the hit to on its feet, the rules' clock running down. */
 export function stunned(metres: number, kind: AnimalKind = 'triceratops'): Timeline {
-  const total = SAVE.stunSeconds + SAVE.riseSeconds
+  const total = SAVE.stunSeconds + GUARD_SCENE.riseSeconds
   const slices: Timeline['slices'][number][] = []
   for (let t = 0; t <= total + 2; t += 0.25) {
     const left = total - t
     const animals = [beast(0, metres, kind, { key: 'actor:0', voice: 0.5, ...(left > 0 ? { stunned: left } : {}) })]
     slices.push({ t, scene: { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals, hunterMetres: metres, visitorCenter: null, solo: 'feeding' }, listener: EAR })
   }
-  return { seconds: total + 3, slices, cues: [{ t: 0, cue: { sound: 'animal.fall', at: v3(0, metres), volume: 1, after: SAVE_SOUND.windUp + SAVE_SOUND.large.down } }] }
+  return { seconds: total + 3, slices, cues: [{ t: 0, cue: { sound: 'animal.fall', at: v3(0, metres), volume: 1, after: GUARD_SCENE.windUp + GUARD_SCENE.beats.saveApex.down } }] }
 }
 
 /** Sound seven: your breath while hurt, `seconds` in, alone (the night's bed is its own row). */
@@ -243,9 +250,9 @@ function hurtBreath(from: number, seconds: number): Timeline {
 const heldRows: readonly NightSound[] = [
   // Held under the night on purpose (HURT.breath: the blow says it first, at 1); every animal's cue is to be heard over it.
   { id: 'player.hurt:breath', sound: 'held', tells: 'You are hurt, still: the next one kills', event: 'the scene: hurt (BreachState.hurt)', reach: 'you, until you mend', deserves: 4, metres: 0, make: () => hurtBreath(5, NIGHT_PROOF.hurtSeconds) },
-  ...(([[0, 'velociraptor'], [1, 'velociraptor'], [2, 'velociraptor'], [0, 'triceratops']] as const).map(([member, kind]): NightSound => ({
-    id: `save:${kind === 'triceratops' ? 'large' : SAVE_SOUND.order[member]}:${kind}`, sound: 'held', tells: kind === 'triceratops' ? 'One of yours saved you; it is down, not dead' : 'One of yours saved you, and died with it',
-    event: 'guardSaves', reach: 'in front of you', deserves: 1, metres: NIGHT_PROOF.saveAheadMetres, make: () => saveScene(member, kind),
+  ...(([['saveSide', 'velociraptor'], ['saveShoulder', 'velociraptor'], ['saveAhead', 'velociraptor'], ['saveSide', 'triceratops']] as const).map(([clip, kind]): NightSound => ({
+    id: `save:${kind === 'triceratops' ? 'large' : clip}:${kind}`, sound: 'held', tells: kind === 'triceratops' ? 'One of yours saved you; it is down, not dead' : 'One of yours saved you, and died with it',
+    event: 'guardSaves', reach: 'in front of you', deserves: 1, metres: NIGHT_PROOF.saveAheadMetres, make: () => saveScene(clip, kind),
   }))),
   ...NIGHT_PROOF.stunBehindMetres.map((metres): NightSound => ({
     id: `stun:triceratops@${metres}m`, sound: 'held', tells: 'It is down, breathing; then getting up', event: 'the scene: a stunned animal (Actor.mode stunned, its timer)', reach: `${metres} m behind you`, deserves: 2, metres, make: () => stunned(metres),
