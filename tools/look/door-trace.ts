@@ -19,6 +19,8 @@ const park = flag('--park', 'sprawling')
 const seconds = Number(flag('--seconds', '4'))
 const top = Number(flag('--top', '30'))
 const profile = args.includes('--profile')
+// --size 640x400: the window's size (the print's frame is NIGHT_PRINT.rows high whatever it is; only the page's upscale changes).
+const [width, height] = flag('--size', '1280x800').split('x').map(Number) as [number, number]
 const types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' }
 const server = createServer((req, res) => {
   let file = join(dist, decodeURIComponent((req.url ?? '/').split('?')[0]!))
@@ -32,12 +34,12 @@ const port = (server.address() as { port: number }).port
 
 interface Ev { name: string; ph: string; ts: number; dur?: number; tdur?: number; pid: number; tid: number; args?: { name?: string } }
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+const page = await browser.newPage({ viewport: { width, height } })
 page.setDefaultTimeout(600_000)
 await page.goto(`http://127.0.0.1:${port}/?park=${park}&attack=door`)
 await page.waitForFunction(() => (window as unknown as { __dino?: { ready?: boolean } }).__dino?.ready === true, undefined, { timeout: 0 })
 await page.waitForTimeout(3000)
-await page.mouse.click(640, 300)
+await page.mouse.click(width / 2, height * 0.375)
 await page.waitForTimeout(3000)
 const cdp = profile ? await page.context().newCDPSession(page) : null
 if (cdp) {
