@@ -531,8 +531,10 @@ export function nextBreachStep(
   const screen = SCREEN_PROFILES.includes(profile) && b.opening === null && b.phase === 'crossing'
   const seen = screen ? look(act, mind.eye) : null
   const next: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt }
-  // R154: a person settles the sights again after each shot (`settleSeconds`); the trigger waits for it.
-  const settled = (input: FirstPersonInput): FirstPersonInput => (input.fire && mind.firedAt >= 0 && tick - mind.firedAt < ticksOf(p.settleSeconds) ? { ...input, fire: false } : input)
+  // R154: a person turns and settles the sights before a shot (`settleSeconds`): after the last shot, and after first
+  // answering the threat; the trigger waits for it.
+  const sightsOn = Math.max(mind.firedAt, threatSince < 0 ? -1 : threatSince + ticksOf(p.reactionSeconds))
+  const settled = (input: FirstPersonInput): FirstPersonInput => (input.fire && sightsOn >= 0 && tick - sightsOn < ticksOf(p.settleSeconds) ? { ...input, fire: false } : input)
   const out = (given: FirstPersonInput) => {
     const input = settled(given)
     const fired = input.fire ? { ...next, firedAt: tick } : next
