@@ -97,21 +97,14 @@ describe('the dressed level', () => {
   })
 })
 
-// Round nineteen (stranger M, exposed p2-365: ran in place into the lake 30 s with no sign of being blocked): water
-// blocks its whole cell, so a rail stands on the bank at the cell's edge wherever open ground meets it.
+// Round nineteen (stranger M, exposed p2-365: ran in place into the lake 30 s with no sign of being blocked): the bank's
+// rail now comes from the water's colliders (railCaps.test.ts, bankRails), so the dressing lays none of its own on it.
 describe('the water\'s bank', () => {
-  test('a rail stands on open ground along each edge it shares with water, where the water stops you', () => {
+  test('the dressing lays no guest rail on a bank', () => {
     const lake = cell(3, 3)
     const terrain = park.terrain.map((t, i) => (i === lake ? 'water' : t))
     const ground = level.grid.map((k, i) => (i === lake ? 'blocked' : i === cell(4, 3) ? 'open' : k))
-    const rails = dressLevel({ ...level, grid: ground }, { ...park, terrain }).filter((e) => e.key.startsWith(`bankRail:${lake}:`))
-    const east = rails.find((e) => e.key === `bankRail:${lake}:east`)
-    expect(east?.asset).toBe(SITE_EDGE.asset)
-    // On the land side of the water's edge, a hand's breadth off it, along the edge.
-    expect(east!.at.x - 4 * m).toBeGreaterThan(0)
-    expect(east!.at.x - 4 * m).toBeLessThan(0.5)
-    expect(east!.at.z).toBeCloseTo(3.5 * m)
-    expect(east!.length).toBe(m)
+    expect(dressLevel({ ...level, grid: ground }, { ...park, terrain }).filter((e) => e.key.startsWith('bankRail:'))).toEqual([])
   })
 })
 

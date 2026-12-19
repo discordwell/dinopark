@@ -27,7 +27,12 @@ export const LAWN_SHEEN = { strength: 0.4, grazing: 2.5, from: 3, by: 10 } as co
  * their pools reach one to the next; every other path lamp is dark, whatever its relay. Where the way leaves the lit
  * paths (Lead.marks) a lamp post stands for the night `aside` metres to the right of the way, lit as they are.
  */
-export const WAY_LAMPS = { power: 16, aside: 1.6 } as const
+// Look round twenty-eight, step 1 (tools/look/way-gaps.ts: a walker that goes by the frame alone had nothing of the way in
+// its frame for 21 s on exposed's walk to the shelter and 14 s on compact's, where the lit path ran on past cells without a
+// lamp; a lamp past NIGHT_PRINT.far is a white point like every lit station's): where the way runs on more than `fill`
+// metres past the pool of its last burning lamp (`pool` metres round its foot), path or not, a lamp stands for the night
+// there too, as at a mark.
+export const WAY_LAMPS = { power: 16, aside: 1.6, fill: 22, pool: 8 } as const
 
 export const NIGHT_PRINT = {
   /** The frame is drawn this many rows high, its width following the window, and scaled up with hard pixels. The look keeps 180 (320 x 180); the panel's other candidate was 270. */
@@ -300,6 +305,7 @@ export const RAIL_CAP = {
   by: 8,
   // Look round twenty-seven, step 6 (look r26's own frame rail-exposed-03: "a flat grey line floating along the horizon"):
   // at a bank, where nothing else stands, the cap sits on a post every `waterPosts` metres, until art draws a bank rail.
+  // Round twenty-eight: art drew it (BANK_RAIL); only the night-bodies print's "old" side still lays this cap.
   waterPosts: 2,
 } as const
 
@@ -324,6 +330,13 @@ export const NIGHT_LIGHTS = {
   alarm: { power: -5, hz: 0.6 },
   /** A dead relay's lantern lights the top of its beacon red within `within` metres, on for `onShare` of every `blinkSeconds` with the upper lens of its mark (the kit's `fault` rhythm, signals.ts). */
   relayLantern: { power: -7, within: 40, blinkSeconds: 1.25, onShare: 0.5 },
+  /**
+   * Look round twenty-eight (actors' 17:25Z; stranger W at sprawling's claw, f256 to f261: "nothing draws you round to the
+   * EXIT behind you"): in the dome, from `after` seconds past the grab until you are in the tunnel, the EXIT's red spills
+   * from behind you over the floor and the console ahead, from between the dome's two lamps `up` metres high, beating
+   * between `low` and full at `hz`.
+   */
+  exitSpill: { power: -9, up: 2.6, after: 0.6, hz: 1.4, low: 0.25 },
 } as const
 
 /**
@@ -507,7 +520,8 @@ export const JOB_PLACE = { nearCells: 1.5 } as const
  * with a bar under it; one with no place in the world stands `above` print rows over the frame's bottom; one out of
  * the frame stands at its edge, `edge` print pixels in, on the side it lies.
  */
-export const KEYCAP_AT = { tunnel: 1.6, map: 1.0, lever: 1.5, gate: 1.4 } as const
+// Look round twenty-eight: `rack`, E on a station's rack (station.ammo's locker) where it gives rounds.
+export const KEYCAP_AT = { tunnel: 1.6, map: 1.0, lever: 1.5, gate: 1.4, rack: 1.3 } as const
 
 /**
  * The bunker door's wheel, where its E stands, as src/assets/looks/brochure/assets/opening.door.ts builds it, in the
@@ -651,7 +665,8 @@ export const JOB_LIGHT = { height: 12, pixels: 12, hz: 1, next: [0.5, 1], todo: 
  * `out` metres in front of its wall, pulsing as the next job's light, with its mast dotted down to the stair's foot. At
  * 14 m it stands clear of the roof's 8.7 m parapet from 40 m behind the shelter (tools/look/way-out.ts measures where).
  */
-export const WAY_LIGHT = { height: 14, out: 1 } as const
+// Look round twenty-eight, step 2: it stands over the stair's foot inside the door (gameplay's stairFootOf), not `out` in front.
+export const WAY_LIGHT = { height: 14 } as const
 
 /**
  * Look round twenty-seven, step 1 (round nineteen's FirstPersonView.boarding, HELI_BOARD's four seconds; stranger W: "the
@@ -967,6 +982,14 @@ export const MARK_REACH = { fenceMetres: 30 } as const
 export const SITE_EDGE = { asset: 'fence.light', gap: 0.05 } as const
 
 /**
+ * Look round twenty-eight, step 5 (art/night-bodies, docs/art/looks/brochure.md "Look lane · water"): the water's bank at
+ * night is the timber bank rail `asset` at grade on the dry side of every blocking water box (railCaps.ts bankRails), its
+ * centreline `out` metres from the box's face, bays `bay` along each run, a `end` sleeve on an open end and a `turn`
+ * sleeve on a right angle, in place of round twenty-seven's cap on posts and the guest rail dressing laid on the bank.
+ */
+export const BANK_RAIL = { asset: 'prop.rail.bank', out: 0.4, bay: 0, end: 1, turn: 2 } as const
+
+/**
  * Round nine, stranger B through the test door: "the red diamond is the only guide on the night and it
  * vanishes between switches for minutes; keep a marker for the next switch on screen at any distance".
  * R126 (a): the lead (lead.ts) is one chevron of `arm` squares of `pixels` frame pixels a side, `step` apart:
@@ -1031,13 +1054,6 @@ export const LEAD_RACK = { gap: 2 } as const
  * (`prop.spoor` variant `spoor`, the kit's raptor drag) `spoorOut` metres beyond the fence line.
  */
 export const GROUND_BREAK = { variant: 0, spoor: 1, spoorOut: 0.5 } as const
-
-/**
- * Look round twenty-six (actors' 14:51Z, from pack's frame wounded-008: the lead home's sign "floats over [the fleeing
- * wounded raptor] and nothing says it was hurt"): the V over a place stands `pixels` print pixels above the frame box of a
- * living animal nearer than the place that covers its point (marks.ts clearOfAnimals), never on it.
- */
-export const LEAD_CLEAR = { pixels: 2 } as const
 
 // Look round twenty-six: `behindDim` 0, the arrow behind you blinks out and back rather than turning grey (stranger U).
 export const LEAD_POINTER = { headPixels: 10, headHalf: 7, shaftPixels: 10, shaftHalf: 2, pixels: 2, step: 2, edgeY: 0.5, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0 } as const
@@ -1183,6 +1199,14 @@ export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.
  * `facingDegrees` of its heading: it walks abreast of you with its head on you, and its eyes close once it turns away.
  */
 export const WATCHING = { facingDegrees: 120 } as const
+
+/**
+ * Look round twenty-eight (pack's 16:39Z and 17:38Z, a wound at 60 m: "a faint hurt sound, a small square icon over the rifle,
+ * two specks; nothing that tells a wound from a miss or that the pair ran"; actors: the one thing at that distance is the
+ * eyes): a pair that turns and runs (Actor.turned 'run') keeps its eyes on the screen for `holdSeconds` of the run, as it
+ * turns away and makes off, so the points are seen to move off and go out after the shot's flash rather than in it.
+ */
+export const RUN_EYES = { holdSeconds: 1.2 } as const
 
 /**
  * R54, R55, R59: where an animal's eyes are, metres in its own frame (+Z its front) at scale 1, with its

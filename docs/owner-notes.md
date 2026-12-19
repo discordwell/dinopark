@@ -321,6 +321,52 @@ Sent a few minutes after the passage above ("A bit more for a design."). Whole a
 >
 > Once you're inside you can then go to any pen. You can open the door. You might want to try a few doors. If the dinosaurs see you go inside, they're going to be watching the exit so you'll have to pretty much exit some different way, another way than you came in.
 
+## Jeeps, tamed mounts, blood and the growl, 2026-12-19
+
+Sent about 22:15Z, after reading the write-up of the two passages above. Whole and as written.
+
+> So we are effectively forcing, oh, and then traveling. If it's like a safari area, you can catch a jeep. It's a bit of a drive. Driving is generally going to be a fast way to travel although it might be fairly noticeable. The dinosaurs will certainly be attracted to it so you're going to want to beat a hasty. You're going to want to hide fairly quickly once you get out. Basically once you get out of your car, you're going to have to hide. You're going to have to book it and you're going to have to stay undetected and you're going to have to hide.
+>
+> A tamed dinosaur: you can ride them. You can hop on one. you can pick up Dino treats in the stables. Depending on when you get to them, stables can be a bit of a mess. Generally the order in which you get to different zones will determine how well defended and how messed up they are. if you have one remote to hit, then the dinosaurs will have had plenty of time to take control of the island. You can base it a little bit on playtime but vehicles will be smashed and rideable dinosaurs will be eaten, most of them at least.
+>
+> You can find a vehicle. Maybe you have to fix it because there's one that they didn't do. They will smash some of them up, kind of in the same way that if you're in a creepy eldritch temple and you killed all the cultists, maybe you just go around all the creepy-looking statues and you take a baseball bat to them. They are the works of the enemy. There are a lot of Jeeps and They aren't necessarily going to get around to all of them. If you're coming in near the beginning, it'll be very easy generally to find one because they haven't really given a shit.
+>
+> Red rim should look like blood when you're hurt. It should be like Call of Duty, sort of little blood, like bloodshot eyes, all around the screen. Maybe like a heartbeat sound. Look up how that game does it. You can make it very clear that it's a health indicator. I think audio cues are fine instead of a danger glow. Let's not have a danger glow but you can hear directionally where they're prowling around. You will hear that before they're going to attack: you hear them growl.
+>
+> This is something for even the new players. At some point I will want to playtest it and then I'm going to provide direction. Because agents think in terms of text, this is something where, even for the stranger agents, you may need to provide basic game mechanic indications. There are certain things that humans find easy to figure out because humans are very visual creatures.
+
+## The way out is the town, 2026-12-19
+
+Sent about 22:45Z, in answer to the question "Once the helicopters are gone, where do you finally get out? I assumed the gate to town; you said earlier that most players would head for the airstrip." Whole and as written.
+
+> I want you to correct this because I did in fact change my mind. It first points you towards the town and the airstrip. You find out very quickly that your ride out has gotten fucked up. You can try to radio and then they'll be like, "Oh we had to turn back," or "The storm is just too nasty." You're going to want to figure out another way.
+>
+> Then your player character will comment that, sort of, there is a way out to the town but the gates are completely locked down as an emergency measure (that the town insisted on when the park was being built). In order to do that you're going to have to get to the sensors that are holding the lockdown and jimmy with them.
+
+## Flares, 2026-12-19
+
+Sent about 23:00Z, after being told that flares were deleted at 10:39Z and asked whether he wanted them back.
+
+> Flares are fine, by the way
+
+Read by his side as: flares belong in the game. (Earlier the same evening: "Flares do, in fact, glow red.")
+
+## The rooms hold, flares, the rifle, 2026-12-19
+
+Sent about 23:10Z, in answer to three open points.
+
+> Yeah the underground keeper access rooms are never broken into. Flares are totally fine. rifle: I think that you have to find a rifle at a weapon station. You get a pistol along with a map because there's a little guard post outside and in the cutscene you pick both of them up.
+
+## The all-clear when every guest lives, 2026-12-19
+
+Sent about 23:25Z, in answer to the question whether signalling the all-clear with no guests in the park still forces the sale. Whole and as written.
+
+> All clear with no guests in the park. You're in practice, probably going to have guests, but if you really prepare then you just don't get that ending. You could even get, "Well okay."
+>
+> If all the guests are able to survive, even with the all clear, if you're just weird like that, if you build a super janked foreknowledge park, you get to continue playing. It'll basically say it'll be the same screen as though you had survived and you'll get an achievement. It'll say, "The failure of the evacuation alarm was concerning, but your other security measures were successful.
+
+A minute later, as dictated: "No, for sale. It's like a one-line that is different from the main good ending." Read by his side as "No forced sale": the screen is the main good ending with that one line different.
+
 ## Build instructions
 
 From 2026-12-16:

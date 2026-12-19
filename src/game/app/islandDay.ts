@@ -14,7 +14,10 @@ import type { Island } from '../../core/island/state.ts'
 import { atTheMove, flowReplay, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
 import { whereBuilt } from '../../core/view/fbWords.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import type { IslandHooks } from '../island/islandScreen.ts'
+import type { IslandHooks, IslandStart } from '../island/islandScreen.ts'
+import type { IslandView } from '../../core/island/view.ts'
+import type { App } from './hooks.ts'
+import { ISLAND_KEY, ISLAND_NIGHT_KEY, openSaving } from './saving.ts'
 import { openMove, type MoveHooks } from '../move/moveScreen.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import { firstBuilderScreen, firstScreen } from './continue.ts'
@@ -30,8 +33,6 @@ export interface IslandDayStart {
   readonly tellNoSave: () => void
 }
 
-/** The island day's island, beside the zoo's run (fbSaving's ZOO_KEY). */
-export const ISLAND_KEY = 'dinopark.island'
 
 /** Writes the island under ISLAND_KEY; false once the browser refuses (and says so once). */
 function islandKeeper(tellNoSave: () => void): (island: Island) => void {
@@ -58,8 +59,16 @@ function savedIsland(): Island | null {
   }
 }
 
+/**
+ * The island lane's two ends after the island's day (its round three, asks/builder.md 16:21Z, on lane/island 1e63b786):
+ * called once at the rules' cut, and the morning the screen opens on. Not on main yet: passed through IslandStart's
+ * type until they are; the screen ignores them until then. Round twenty-three: delete this type once IslandStart has both.
+ */
+type IslandStartPast = IslandStart & { readonly onCut?: (island: Island) => void; readonly morning?: IslandView['morning'] }
+
 declare global {
   interface Window {
+    __dino?: App['hooks']
     __move?: MoveHooks
     __island?: IslandHooks
   }
@@ -68,6 +77,10 @@ declare global {
 export async function playIslandDay(stage: Stage, start: IslandDayStart): Promise<void> {
   const saving = start.save ? openFbSaving(start.tellNoSave, ZOO_KEY) : null
   const keep = saving?.works ? islandKeeper(start.tellNoSave) : null
+  const nightSaving = start.save ? openSaving(start.tellNoSave, ISLAND_NIGHT_KEY) : null
+  /** The night on the page, saved as the page goes (as main.ts saves the six rounds' night). */
+  let nightOn: App | null = null
+  if (!start.headless) window.addEventListener('pagehide', () => nightOn && nightSaving?.save(nightOn.hooks.state().game))
   let game: FbGame | null = null
   if (!start.headless) {
     // A run that cannot be saved is lost on a reload, so the browser asks first once something is built.
@@ -92,14 +105,62 @@ export async function playIslandDay(stage: Stage, start: IslandDayStart): Promis
         // Saved as it lands: a reload before the first click opens the landing, not the move.
         keep?.(island.state())
       },
+      onCut: (island) => void toNight(island),
     })
   }
-  /** A reload on the island: the island the save holds, on the same seed, its landing line not said again. */
+  /**
+   * The island on the page: a new one from the move, or one the save holds (its landing line not said again), or the
+   * island the night has just left, on its morning (round twenty-three, step 3). Its cut (the Ice Age's part N or the
+   * last letter's bell: IslandStart.onCut, the island lane's) goes to the night over it.
+   */
   const toSavedIsland = async (seed: number, island: Island): Promise<void> => {
-    const { openIsland } = await import('../island/islandScreen.ts')
+    if (island.cut && !island.morning) return toNight(island)
+    const [{ openIsland }, { islandView }] = await Promise.all([import('../island/islandScreen.ts'), import('../../core/island/view.ts')])
     // openIsland reads `zoo` only when it is not given an island: the island's own crates and lease stand in for it.
     const zoo = { cashM: island.cashM, crates: island.crates, ...island.lease }
-    window.__island = openIsland(stage, { seed, zoo, island, onSave: keep ?? undefined }, start.headless)
+    const opened: IslandStartPast = { seed, zoo, island, onSave: keep ?? undefined, onCut: toNight, ...(island.morning ? { morning: islandView(island).morning } : {}) }
+    window.__island = openIsland(stage, opened as IslandStart, start.headless)
+  }
+  /**
+   * The cut on the island: the night over it (islandNightOf.ts, with its stand-ins), saved apart from the island
+   * (ISLAND_NIGHT_KEY) so a reload in the night opens the night; its ending card's button opens the island's morning.
+   */
+  const toNight = async (island: Island): Promise<void> => {
+    keep?.(island)
+    window.__island?.dispose()
+    window.__island = undefined
+    const [{ islandCutNight, islandMorningOf }, { createApp }] = await Promise.all([import('./islandNightOf.ts'), import('./hooks.ts')])
+    const { night, act } = islandCutNight(island)
+    const found = nightSaving?.found
+    const begin = found?.ok && found.game.act === 'breach' && found.game.seed === act.seed ? found.game : act
+    let morning: Island | null = null
+    const app = createApp(stage, {
+      headless: start.headless,
+      start: begin,
+      saving: nightSaving ?? undefined,
+      cutByClick: false,
+      morning: {
+        ended(level, card) {
+          const after = islandMorningOf(island, night, level, card)
+          morning = after.island
+          // The morning is saved as the night ends, so a reload on its card opens the morning, not the night again.
+          keep?.(after.island)
+          nightSaving?.clear()
+          return after.lost
+        },
+        go() {
+          if (!morning) return
+          app.dispose()
+          nightOn = null
+          window.__dino = undefined
+          void toSavedIsland(island.seed, morning)
+        },
+      },
+    })
+    nightOn = app
+    window.__dino = app.hooks
+    app.hooks.step(0)
+    app.hooks.ready = true
   }
 
   const found = saving?.found
@@ -114,6 +175,7 @@ export async function playIslandDay(stage: Stage, start: IslandDayStart): Promis
   if (!run && saving) {
     try {
       window.localStorage.removeItem(ISLAND_KEY)
+      nightSaving?.clear()
     } catch {
       // The zoo's save already said it cannot keep one.
     }

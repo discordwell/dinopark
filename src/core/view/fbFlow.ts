@@ -143,7 +143,7 @@ export function flowAct(f: Flow, action: Action): Flow | null {
   // A pen mended now gets its stars back at once: it is mended, not fed or seen afresh (stranger U).
   const said = earned && earned.stars > 0
     ? action.type === 'mend' && action.id === earned.pen.id ? MENDED_NOW(earned.pen.name, earned.stars) : STAR_EARNED[earned.stars as 1 | 2 | 3](earned.pen.name)
-    : first ? FIRST_STAR(first.pen.name) : null
+    : first ? FIRST_STAR(first.pen.name, out.park.round) : null
   return recorded(f, { kind: 'act', action }, { park: out.park, said: said ? { text: said, seconds: FB_VIEW.reactSeconds } : null })
 }
 
