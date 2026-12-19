@@ -28,7 +28,7 @@ function staticGraph(entry: string): Set<string> {
   return new Set([...seen].map((f) => relative(root, f)))
 }
 
-const ISLAND = [/^src\/core\/island\//, /^src\/core\/data\/island(Players)?\.ts$/]
+const ISLAND = [/^src\/core\/island\//, /^src\/core\/testing\/islands?\w*\.ts$/, /^src\/core\/data\/island(Players)?\.ts$/]
 
 it("reaches none of the island's rules or numbers from the plain page's entry", () => {
   const graph = staticGraph('src/game/main.ts')
