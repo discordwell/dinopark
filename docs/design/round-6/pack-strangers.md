@@ -30,7 +30,10 @@ cut (`?islandcut=rich&attack=door`): measured at main a792922c, its racks at the
 today's fight and none under the second (R164's 0.75 a fight over its holders), so under the second fight a person has
 the rifle's six and nothing else for the night; the bots' first-timer stood empty there for 20 of its 25 minutes. That
 compares the racks of an island, not the two fights (`node tools/pack-racks.ts`: thin 0 and 0, rich 4 and 0, fenced
-7 and 2; the parks 16 to 18 and 8 to 9). The islands are the island's lane's; nothing here moves a round.
+7 and 2; the parks 16 to 18 and 8 to 9). The islands are the island's lane's; nothing here moves a round. Gameplay's
+round twenty-one sizes the racks from the fights the walk meets (19:34Z, not yet on main); when it lands, run
+`node tools/pack-racks.ts` again before the strangers play: if the rich island's second-fight racks are no longer
+empty, its night can come back as the fourth.
 
 A night runs from the door to its ending, or to 30 minutes of night if it has not ended: the number after `night` in
 `op=clock`'s answer (`<page seconds> breach night <night seconds>`; it stands still while the page is paused), so stop
