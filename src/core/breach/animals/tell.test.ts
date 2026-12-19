@@ -97,3 +97,21 @@ describe('R139: a warning before every hit', () => {
     expect(rs.some((r) => r.events.some((e) => e.kind === 'tell' && e.by === 0))).toBe(false)
   })
 })
+
+// Round twenty (stranger W, docs/play/breach-w n612: "a guard died for a raptor my shot killed in the same instant"): a
+// man steps in only for a hit that lands, and a raptor your round drops lands none in the tick it drops. W's sounds put
+// the man's scene first and the round after it (W's round reached a raptor the man had already killed).
+describe('no hit, and so no man stepping in, from a raptor your round drops', () => {
+  it('the tick its hit would land, a round that drops it lands nothing', () => {
+    const yaw = -Math.PI / 2
+    const rs = night(yaw, 12, true)
+    const hit = firstTick(rs, (r) => r.hits.length > 0)
+    const by = rs[hit]?.hits[0]?.by
+    if (hit < 1 || typeof by !== 'number') throw new Error('no hit to stop')
+    const was = rs[hit - 1]!
+    const you = { ...corridorBreachState(raptors).player, at, yaw }
+    const shot = stepAnimals(raptors, { tick: tickOf(hit), player: you, shotFrom: at, shotHit: by, noises: [], actors: was.actors, attention: was.attention, headline: was.headline, walkedCells: 0, doorGrace: false, lit: false })
+    expect(shot.hits).toEqual([])
+    expect(shot.actors[by]?.mode).toBe('dead')
+  })
+})
