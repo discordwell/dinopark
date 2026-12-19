@@ -33,6 +33,7 @@ import { memberId, penId, viewId } from '../ids.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
 import { BUILDING_SIDE, type FenceKind } from '../data/frontBack.ts'
+import { leaderOf } from './attention.ts'
 import { groundsAtCut } from './grounds.ts'
 import { reading } from './hand.ts'
 import type { NightReport } from './morning.ts'
@@ -150,6 +151,7 @@ function dryWays(park: FbPark): Terrain[] {
 
 /** The FbPark as the old core's ParkState, before the cut supplies anything. */
 export function parkStateOf(park: FbPark): ParkState {
+  const leader = leaderOf(park)
   const vc = buildingsOf(park, 'visitorCenter')[0]!
   const lab = buildingsOf(park, 'lab')[0]!
   const controls = buildingsOf(park, 'control')
@@ -195,6 +197,7 @@ export function parkStateOf(park: FbPark): ParkState {
     operations: null,
     ipo: null,
     nextId,
+    leader: leader === null ? null : penId(leader),
   }
 }
 

@@ -148,6 +148,12 @@ export interface ParkState {
    * the band to read; absent on a park that has none to give (the old core's parks).
    */
   readonly grounds?: readonly ParkGround[]
+  /**
+   * R150 (core round eleven): the exhibit animal the player gave most attention by day (named, painted, moved,
+   * looked at, a tower built on it; core's `leaderOf`), for the night to make its big one; null when the player did
+   * nothing with any, absent on a park that keeps no count (the old core's).
+   */
+  readonly leader?: PenId | null
 }
 
 /** An open ground at the cut (core's `CutGround`, what the night reads of it). */

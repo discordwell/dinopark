@@ -6,7 +6,7 @@
  * are part of that value: nothing outside this folder writes to them.
  */
 import type { SpeciesId, Terrain } from '../../contract/park.ts'
-import { BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, ROUNDS, START, type BuildingKind, type FenceKind, type GroundUse } from '../data/frontBack.ts'
+import { BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, ROUNDS, START, type AttentionAct, type BuildingKind, type FenceKind, type GroundUse } from '../data/frontBack.ts'
 import { generateTerrain } from '../park/site.ts'
 
 export const W = FB_SITE.width
@@ -36,7 +36,12 @@ export interface FbPen {
   readonly named?: true
   /** R148: its viewing platform (the front) is a themed tower of the first tier (3) or the second (5); absent: a plain platform. It moves with the pen and goes when the pen is sold. */
   readonly tower?: 3 | 5
+  /** R150: the coat the player painted it (act 'paint'; the screen's to draw); absent: as it came. */
+  readonly coat?: string
 }
+
+/** R150: how many times the player did each thing with one exhibit animal (attention.ts reads it; no rule does). */
+export type Attention = Readonly<Record<AttentionAct, number>>
 
 export interface FbBuilding {
   readonly id: number
@@ -207,6 +212,11 @@ export interface FbPark {
   readonly nearSpot: number | null
   /** R148: how many of LAND.plots the player has bought, in order (the first is bought before the second). */
   readonly bought: number
+  /**
+   * R150: attention by day, per exhibit animal by its pen's id: what the player did with it and how often, written by
+   * the acts (rename, paint, move, tower, look). A record only: no rule of the day reads it; sold animals keep their row.
+   */
+  readonly attention: Readonly<Record<number, Attention>>
   /** 06 rule 2: the park's open grounds and what lives on them (the test parks' only, core round nine). */
   readonly grounds: readonly FbGround[]
   /** R138 (1): the best day so far; null before the first day runs. */
@@ -413,6 +423,7 @@ export function newFbPark(mapSeed: number, site?: readonly Terrain[]): FbPark {
     herd: null,
     nearSpot: null,
     bought: 0,
+    attention: {},
     grounds: [],
     best: null,
     plots: [],

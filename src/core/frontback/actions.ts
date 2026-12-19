@@ -4,7 +4,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, LAND, MOVE, NAME_MAX, TOWER,
+  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, type AttentionAct, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, LAND, MOVE, NAME_MAX, TOWER,
   type BuildingKind, type FenceKind,
 } from '../data/frontBack.ts'
 import {
@@ -41,6 +41,10 @@ export type Action =
   | { readonly type: 'tower'; readonly id: number }
   /** R148: the next of LAND.plots bought, for its price, once its round has opened and while the zoo lasts: its columns are the park's from then on. */
   | { readonly type: 'land' }
+  /** R150: an exhibit animal painted a coat (the screen's to name and draw). Free; it changes no rule, only the animal's attention. */
+  | { readonly type: 'paint'; readonly id: number; readonly coat: string }
+  /** R150: the screen opened an exhibit animal's card. Free; it changes nothing but the animal's attention. */
+  | { readonly type: 'look'; readonly id: number }
 
 /** Why a click is refused. Every refusal carries one as a value; the screen owns its picture and words (R118 (1)). */
 export type Refusal =
@@ -220,8 +224,22 @@ export function lifted(park: FbPark, id: number): FbPark {
   return out
 }
 
-/** Applies one action. Never throws for a click a player could make; refuses with a reason instead. */
+/** R150: the acts that count as attention to the exhibit animal they name, and what each counts as. */
+const ATTENDED: Partial<Readonly<Record<Action['type'], AttentionAct>>> = { rename: 'named', paint: 'painted', move: 'moved', look: 'looked', tower: 'tower' }
+
+/**
+ * Applies one action. Never throws for a click a player could make; refuses with a reason instead. A done act
+ * with an exhibit animal is counted in its attention (R150).
+ */
 export function act(park: FbPark, action: Action): Outcome {
+  const out = rule(park, action)
+  const did = ATTENDED[action.type]
+  if (!out.ok || !did || !('id' in action) || !park.pens.some((p) => p.id === action.id)) return out
+  const was = out.park.attention[action.id] ?? { named: 0, painted: 0, moved: 0, looked: 0, tower: 0 }
+  return { ...out, park: { ...out.park, attention: { ...out.park.attention, [action.id]: { ...was, [did]: was[did] + 1 } } } }
+}
+
+function rule(park: FbPark, action: Action): Outcome {
   // The build waits while the night is ahead (04 8.3), and is over at a bell no night has followed;
   // after the night's ending the park stays open to build in, the last card included (builder, round fourteen).
   if (nightAhead(park) || (park.over && !park.attack?.ending)) return refuse({ code: 'over' })
@@ -354,6 +372,19 @@ export function act(park: FbPark, action: Action): Outcome {
       const t = readPark(draft).towers.find((x) => x.pen === pen.id)!
       if (t.tag === null || (tier === 5 && !t.five)) return refuse({ code: 'no-view', want: tier })
       return finish(draft, TOWER.priceM[tier === 3 ? 0 : 1], NONE)
+    }
+    case 'paint': {
+      const pen = park.pens.find((p) => p.id === action.id)
+      if (!pen) return refuse({ code: 'unknown', id: action.id })
+      const coat = action.coat.trim()
+      if (!coat || coat === pen.coat) return refuse({ code: 'same' })
+      const draft = draftOf(park)
+      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, coat } : p))
+      return finish(draft, 0, NONE)
+    }
+    case 'look': {
+      if (!park.pens.some((p) => p.id === action.id)) return refuse({ code: 'unknown', id: action.id })
+      return { ok: true, park, priceM: 0, laid: NONE }
     }
     case 'land': {
       const plot = LAND.plots[park.bought]
