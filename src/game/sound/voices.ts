@@ -1123,13 +1123,30 @@ const mendQuiet: Voice = (s) => {
   breathe(later(s, v.outAt), false, v.outSeconds, v.breath * v.fallShare, v.formants, v.q)
 }
 
-/** Sound seven, 05 rule 3: a large animal stunned, going down: its body on the ground, hard, and a groan as it settles. */
+/**
+ * Sound seven, 05 rule 3: a large animal stunned, going down: to its knees and then its body (`knees`), the ground
+ * shaking under it, a groan as it settles and a long breath out: down, and alive.
+ */
 const animalFall: Voice = (s, kind) => {
   const k = kind ?? 'triceratops'
   const v = STUN_SOUND.fall
-  footfallOf(into(s, v.thud), k)
-  footfallOf(into(later(s, 0.09), v.thud * 0.7), k)
+  v.knees.forEach((at, i) => footfallOf(into(later(s, at), v.thud * (i === 0 ? 0.7 : 1)), k))
+  const t = s.t + v.knees[1]
+  const shake = noise(s, t, v.shakeSeconds)
+  const se = envelope(s.ctx)
+  swell(se.gain, t, v.shake, 0.02, v.shakeSeconds, v.shakeSeconds * 0.8)
+  shake.connect(filter(s.ctx, 'lowpass', v.shakeHz, 0.7)).connect(se).connect(s.out)
   hurt(into(later(s, v.groanAt), 1), k)
+  const size = KINDS[k].size
+  breathe(later(s, v.outAt), false, v.outSeconds, v.out, STUN_SOUND.breath.formants.map((f) => f * (1.4 - size * 0.6)), STUN_SOUND.breath.q)
+}
+
+/** Sound seven, 05 rule 3: the animal turning from you onto him: its feet wheeling under it, its angry call bent up as it goes. */
+const animalTurn: Voice = (s, kind) => {
+  const k = kind ?? 'velociraptor'
+  const v = SAVE_SOUND.turn
+  v.feet.forEach((at) => footfallOf(into(later(s, at), v.foot), k))
+  callOf(bent(s, v.cents[0], v.cents[1], v.seconds), k, ANGRY)
 }
 
 /**
@@ -1141,7 +1158,13 @@ const animalRise: Voice = (s, kind) => {
   const v = STUN_SOUND.rise
   for (const at of v.groans) callOf(bent(into(later(s, at), 0.8), v.groanCents[0], v.groanCents[1], v.groanSeconds), k, { angry: false, long: 1.4 })
   v.feet.forEach((at, i) => footfallOf(into(later(s, at), v.foot * (0.8 + i * 0.15)), k))
-  callOf(into(later(s, v.callAt), 1), k, ANGRY)
+  // It shakes itself, standing.
+  const t = s.t + v.shakeAt
+  const shake = noise(s, t, 0.5)
+  const se = envelope(s.ctx)
+  swell(se.gain, t, v.shake, 0.05, 0.5, 0.3)
+  shake.connect(filter(s.ctx, 'bandpass', 900, 0.8)).connect(tremolo({ ...s, t }, 13, 0.8, 0.5)).connect(se).connect(s.out)
+  callOf(into(later(s, v.callAt), v.call), k, ANGRY)
 }
 
 export const tick = (s: Strike, hz: number, seconds: number, peak = 1, Q = 5): void => {
@@ -1411,7 +1434,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'player.mend.quiet': (s) => mendQuiet(into(s, HURT.quiet.level), null),
   'member.rifle': (s) => memberRifle(into(s, SAVE_SOUND.rifle.level), null),
   'member.boot': (s) => memberBoot(into(s, SAVE_SOUND.boot.level), null),
-  'animal.turn': (s, kind) => callOf(s, kind ?? 'velociraptor', ANGRY),
+  'animal.turn': animalTurn,
   'animal.fall': (s, kind) => animalFall(into(s, STUN_SOUND.fall.level), kind),
   'animal.rise': (s, kind) => animalRise(into(s, STUN_SOUND.rise.level), kind),
   // Round five: the builder's acts (dayVoices.ts); a pen is its fence going up, then its animal's voice from inside.

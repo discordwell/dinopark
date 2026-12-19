@@ -227,17 +227,18 @@ export function stunned(metres: number, kind: AnimalKind = 'triceratops'): Timel
   return { seconds: total + 3, slices, cues: [{ t: 0, cue: { sound: 'animal.fall', at: v3(0, metres), volume: 1, after: SAVE_SOUND.windUp + SAVE_SOUND.large.down } }] }
 }
 
-/** Sound seven: your breath while hurt, `seconds` in, over the night's bed. */
+/** Sound seven: your breath while hurt, `seconds` in, alone (the night's bed is its own row). */
 function hurtBreath(from: number, seconds: number): Timeline {
   const t = bed(null, seconds)
-  const scene = { ...t.slices[0]!.scene, hurt: from } as SoundScene
+  const scene = { ...t.slices[0]!.scene, solo: 'feeding', hurt: from } as SoundScene
   const slices = Array.from({ length: Math.ceil(seconds / 0.5) }, (_, i) => ({ t: i * 0.5, scene: { ...scene, hurt: from + i * 0.5 } as SoundScene, listener: EAR }))
   return { ...t, slices }
 }
 
 /** Sounds the engine hears from the scene, not a cue: held while the scene holds them; and a pack's warnings, a run of them. */
 const heldRows: readonly NightSound[] = [
-  { id: 'player.hurt:breath', sound: 'held', tells: 'You are hurt, still', event: 'the scene: hurt (BreachState.hurt)', reach: 'you, until you mend', deserves: 2, metres: 0, make: () => hurtBreath(5, NIGHT_PROOF.hurtSeconds) },
+  // Held under the night on purpose (HURT.breath: the blow says it first, at 1); every animal's cue is to be heard over it.
+  { id: 'player.hurt:breath', sound: 'held', tells: 'You are hurt, still: the next one kills', event: 'the scene: hurt (BreachState.hurt)', reach: 'you, until you mend', deserves: 4, metres: 0, make: () => hurtBreath(5, NIGHT_PROOF.hurtSeconds) },
   ...(([[0, 'velociraptor'], [1, 'velociraptor'], [2, 'velociraptor'], [0, 'triceratops']] as const).map(([member, kind]): NightSound => ({
     id: `save:${kind === 'triceratops' ? 'large' : SAVE_SOUND.order[member]}:${kind}`, sound: 'held', tells: kind === 'triceratops' ? 'One of yours saved you; it is down, not dead' : 'One of yours saved you, and died with it',
     event: 'guardSaves', reach: 'in front of you', deserves: 1, metres: NIGHT_PROOF.saveAheadMetres, make: () => saveScene(member, kind),

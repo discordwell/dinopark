@@ -400,7 +400,7 @@ export const HURT = {
    * stretch (`quiet`, and after a man's scene): the eased breath ends in one long breath in, held, and a slow
    * easy one out. Both begin with a breath in, as nothing dying does (VOICES.memberDie is a breath out).
    */
-  station: { level: 0.32, inSeconds: 0.38, outAt: 0.48, outSeconds: 0.62, formants: [420, 900, 1600], q: 2.6, breath: 1.2, humHz: [98, 147, 196], humSeconds: 1.6, hum: 0.5, humLowpassHz: 900 },
+  station: { level: 0.32, inSeconds: 0.38, outAt: 0.48, outSeconds: 0.62, formants: [420, 900, 1600], q: 2.6, breath: 1.6, humHz: [98, 147, 196], humSeconds: 1.6, hum: 0.22, humLowpassHz: 900 },
   /** The animal that hurt you calls from where it struck, as it springs back (YOU_HURT.recoilMetres) to come again. */
   callVolume: 0.9,
   quiet: { level: 0.3, inSeconds: 0.7, outAt: 0.95, outSeconds: 1.9, formants: [380, 820, 1400], q: 2.4, breath: 1.1, fallShare: 0.7 },
@@ -446,8 +446,12 @@ export const SAVE_SOUND = {
   },
   /** One boot coming in fast on the night's ground: a heel's thud and the gravel, and his kit rattling on him. */
   boot: { level: 0.42, thudHz: 95, thudSeconds: 0.08, thud: 1, gritHz: 1800, gritQ: 1.4, gritSeconds: 0.07, grit: 0.8, kitHz: 2900, kit: 0.3 },
-  /** The animal turning from you onto him (its body turns from his shot, .16 s on): its own angry call, from where it stands. */
-  turn: { volume: 1.2 },
+  /**
+   * The animal turning from you onto him (its body turns from his shot, .16 s on): its feet wheeling under it
+   * (`feet`, seconds after) and its own angry call bent up as it goes (`cents`), from where it stands: not its call
+   * at you (animal.call), which keeps its pitch.
+   */
+  turn: { volume: 1.2, cents: [0, 500], seconds: 0.5, feet: [0, 0.12, 0.22], foot: 0.9 },
   turnAt: 0.16,
   /** You are well again as both are down: your breath (HURT.quiet) this long after. */
   wellAfter: 0.35,
@@ -467,10 +471,10 @@ export const STUN_SOUND = {
   inSeconds: 0.4,
   /** Its first breath down comes this long after its fall. */
   afterFallSeconds: 0.9,
-  fall: { level: 1, thud: 1.6, groanAt: 0.15 },
+  fall: { level: 1, thud: 1.6, knees: [0, 0.32], shakeSeconds: 0.9, shakeHz: 160, shake: 0.9, groanAt: 0.5, outAt: 0.9, outSeconds: 1.4, out: 1.2 },
   breath: { level: 0.55, cycleSeconds: 2.5, inShare: 0.4, formants: [180, 420], q: 2, rumbleHz: 42, rumble: 0.5 },
   stir: { seconds: 7, fastest: 0.5, louder: 2.2, snorts: 3, snortHz: 900, snortQ: 2, snort: 1.4, drag: 0.8 },
-  rise: { seconds: 3.8, level: 3.2, groans: [0, 1.5], groanSeconds: 1.2, groanCents: [-300, 200], feet: [1.1, 2.4, 3.2], foot: 1.2, callAt: 3.3 },
+  rise: { seconds: 3.8, level: 1.8, groans: [0, 1.5], groanSeconds: 1.2, groanCents: [-300, 200], feet: [1.1, 2.4, 3.2], foot: 1.8, shakeAt: 2.8, shake: 1.2, callAt: 3.3, call: 0.6 },
 } as const
 
 /**
