@@ -4,7 +4,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ACT, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, MAMMOTHS, MEND, NOVELTY, SCENE_BONUS, SECTIONS, STARS, STAR_SHARE,
+  ACT, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, MAMMOTHS, MEND, NOVELTY, SCENE_BONUS, SECTIONS, STARS, STAR_SHARE,
   type SectionId, type Tag,
 } from '../data/frontBack.ts'
 import { H, KIND, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, xOf, yOf, type FbBuilding, type FbPark, type FbPen } from './park.ts'
@@ -219,7 +219,9 @@ function readHerd(park: FbPark, steps: Int16Array | null, seenSet: Int16Array, w
   const unspoilt = kept && works !== null && spoiledBy.length === 0
   const stars = (!seen ? 0 : !kept ? 1 : !unspoilt ? 2 : 3) as 0 | 1 | 2 | 3
   const lack: Lack = !seen ? 'path' : !kept ? 'bowl' : !unspoilt ? 'eye' : null
-  return { stars, seen, kept, unspoilt, spoiledBy, guests: Math.round(MAMMOTHS.crowd * STAR_SHARE[stars]), lack }
+  // R142 (2): one mammoth a part staked, so a herd closed short draws its share of the whole herd's crowd.
+  const share = park.plots.length / ICE_AGE.parts.length
+  return { stars, seen, kept, unspoilt, spoiledBy, guests: Math.round(MAMMOTHS.crowd * share * STAR_SHARE[stars]), lack }
 }
 
 /**

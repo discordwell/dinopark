@@ -4,14 +4,14 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_GROUND, FB_FENCE, FB_SPECIES, ICE_AGE, MOVE, NAME_MAX,
+  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, MOVE, NAME_MAX,
   type BuildingKind, type FenceKind,
 } from '../data/frontBack.ts'
 import {
-  KIND, draftOf, endsOf, inParcel, isLane, isSolid, penEnds, ringOf, sideOf, squareCells,
+  KIND, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, penEnds, ringOf, sideOf, squareCells,
   type Draft, type FbBuilding, type FbPark, type FbPen, type FbPlot, type Turn,
 } from './park.ts'
-import { attackOn, nextPart, nightAhead, onProjectGround, pickUpCuts, projectOf, touchesZone, waitOf } from './iceAge.ts'
+import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
 
@@ -59,12 +59,14 @@ export type Refusal =
   | { readonly code: 'not-broken' }
   /** R136 (2): a broken pen mends by the same needs as its stars (04 8.5): not seen ('path') or not fed ('bowl'), it shows that need first. */
   | { readonly code: 'lacks'; readonly lack: 'path' | 'bowl' }
+  /** R142 (1): an Ice Age part that would leave no place beside the ground for the part after it. */
+  | { readonly code: 'walls-in' }
 
 /** Every refusal code, for the screen's test that its table has an entry for each (R118 (1)). */
 const REFUSAL_CODE_SET: Readonly<Record<Refusal['code'], true>> = {
   'not-yet': true, 'off-site': true, 'parcel-closed': true, ground: true, occupied: true, 'touches-pen': true,
   'front-blocked': true, 'back-blocked': true, 'door-blocked': true, 'no-path': true, 'no-lane': true, cash: true,
-  fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true, 'not-broken': true, lacks: true,
+  fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true, 'not-broken': true, lacks: true, 'walls-in': true,
 }
 export const REFUSAL_CODES = Object.keys(REFUSAL_CODE_SET) as Refusal['code'][]
 
@@ -95,9 +97,6 @@ export function cachedField(park: FbPark, mode: Mode): Field {
   return (f[mode] ??= fieldOf(park, mode))
 }
 
-/** A pen stands on open ground or forest (the trees stay inside its fence); a building on open ground only. */
-export const groundTakes = (t: string, isPen: boolean): boolean => t === 'open' || (isPen && t === 'forest' && FB_GROUND.penOnForest)
-
 /** The cells a footprint covers, or the first reason it cannot stand there. */
 function footprint(park: FbPark, corner: number, side: number, isPen: boolean, ignore: number): number[] | Refusal {
   if (corner < 0) return { code: 'off-site' }
@@ -112,33 +111,6 @@ function footprint(park: FbPark, corner: number, side: number, isPen: boolean, i
     for (const c of ringOf(corner, side)) if (park.kind[c] === KIND.pen && !(ignore >= 0 && park.owner[c] === ignore)) return { code: 'touches-pen', cell: c }
   }
   return cells
-}
-
-/**
- * Why the project's next part (of `side`) cannot be staked at `corner`, or null when it can, money
- * aside: on the project's ground, open or forest, free, and (R128 (1), one zone) after the first part
- * sharing an edge with a part already staked. A part apart from the zone is refused as off the site:
- * the zone is the mammoths' site (the builder words 'off-site' already; no new code).
- */
-export function stakeFault(park: FbPark, corner: number, side: number): Refusal | null {
-  const cells = corner < 0 ? null : squareCells(corner, side)
-  if (!cells) return { code: 'off-site' }
-  for (const c of cells) {
-    if (!onProjectGround(park, c)) return { code: 'parcel-closed', cell: c }
-    if (!groundTakes(park.terrain[c]!, true)) return { code: 'ground', cell: c }
-    if (park.kind[c] !== KIND.free) return { code: 'occupied', cell: c }
-  }
-  if (ICE_AGE.oneZone && park.plots.length && !touchesZone(park, corner, side)) return { code: 'off-site' }
-  return null
-}
-
-/** The corners where the project's next part may be staked, money aside: what the hand shows before the click (R128 (1)). */
-export function stakeCorners(park: FbPark): number[] {
-  const side = nextPart(park)
-  if (!park.project || side === null) return []
-  const out: number[] = []
-  for (let c = 0; c < park.kind.length; c++) if (stakeFault(park, c, side) === null) out.push(c)
-  return out
 }
 
 /** An end cell may take a route: on the site, in the parcel, not a ridge, a pen or a building. */

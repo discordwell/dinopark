@@ -5,9 +5,8 @@
  * night, so no copy of one can go stale.
  */
 import { LATE_PARK } from '../data/frontBack.ts'
-import { stakeCorners } from '../frontback/actions.ts'
 import { freeGrounds, groundSize, layGround } from '../frontback/grounds.ts'
-import { nextPart } from '../frontback/iceAge.ts'
+import { nextPart, stakeCorners } from '../frontback/iceAge.ts'
 import { W, type FbPark } from '../frontback/park.ts'
 import { parkAtRound } from '../frontback/play.ts'
 import type { PlayerName } from '../frontback/players.ts'

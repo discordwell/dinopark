@@ -14,7 +14,7 @@ import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { HELD_05 } from '../data/held.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { BRASS, BREACH_HUD, EYES, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
+import { BRASS, BREACH_HUD, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -94,6 +94,18 @@ const keyed = (v: { entities: readonly EntityView[] }, key: string) => v.entitie
 const at3 = corridorPoint(3, 10)
 
 describe('the breach HUD', () => {
+  // Look round nineteen (05 rule 3, staged on lane/gameplay 424d5efe's BreachState.hurt): hurt shows from the hit's tick
+  // until the rules mend you, with the seconds since the hit; well, nothing.
+  test('05 rule 3: hurt is carried from the rules\' hurt, with the seconds since the hit, and gone once mended', () => {
+    const tick = act.breach.tick
+    const hurt = { hurt: { at: tick - 3 * TICK_HZ, by: 0 } } as unknown as Partial<BreachAct['breach']>
+    expect(breachView(withBreach(hurt), []).hurt?.seconds).toBeCloseTo(3)
+    expect(breachView(withBreach({}), []).hurt).toBeUndefined()
+    // art/stun: hurt, the hands and the rifle wear the kit's blood; well, their own.
+    const held = (v: ReturnType<typeof breachView>) => v.entities.filter((e) => e.key === 'held:hands' || e.key === 'held:rifle')
+    expect(held(breachView(withBreach({ ...hurt, armed: true }), [])).map((e) => e.variant)).toEqual([HURT_HELD.variant, HURT_HELD.variant])
+    expect(held(breachView(withBreach({ armed: true }), [])).every((e) => e.variant !== HURT_HELD.variant)).toBe(true)
+  })
   test('05 rule 3: a man the cut cut off waits in the row while he waits at his station, and is with you once he joins', () => {
     const station = act.level.stations[0]!.cell
     const state = (b: Partial<BreachAct['breach']>) => breachView(withBreach(b), []).hud.detail.find((d) => d.member === memberId(2))?.state
@@ -220,18 +232,10 @@ describe('the breach HUD', () => {
     expect(breachView(withBreach({ flaredStations: [station] }), []).hud.map?.markers.find((m) => m.kind === 'station')?.flare).toBe(false)
   })
 
-  test('R19: the map shows the progress held so far on a relay; the walk is drawn as a way and pens are named as their gates are', () => {
+  test('R19: the map shows the progress held so far on a relay; the walk is drawn as a way', () => {
     const map = breachView(withBreach({ relayProgress: [HOLDS.relaySeconds / 2] }), []).hud.map
     expect(map?.markers.find((m) => m.kind === 'relay')?.progress).toBe(0.5)
     expect(map?.ground.filter((g) => g === 'walk').length).toBeGreaterThan(5)
-    // Round fourteen (stranger J could not tell the pens apart at night): the name on the map is the number on the gate.
-    expect(map?.pens.map((p) => p.name).sort()).toEqual(park.pens.map((p) => String(penNumber(p.id)).padStart(2, '0')).sort())
-    // Written just inside its gate: the gate's night entity stands on that cell's edge.
-    const scenery = breachScenery(level, park).entities
-    for (const [i, p] of (map?.pens ?? []).entries()) {
-      const gate = scenery.find((e) => e.key === `pen:${park.pens[i]!.id}:gate`)!
-      expect(Math.hypot(gate.at.x / level.cellWorldMetres - p.gate.x, gate.at.z / level.cellWorldMetres - p.gate.y)).toBeCloseTo(0.5, 5)
-    }
   })
 })
 

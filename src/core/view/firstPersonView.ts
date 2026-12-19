@@ -15,7 +15,7 @@ import { gateInside, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HANDS, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WAY, WITNESS } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WAY, WITNESS } from '../data/look.ts'
 import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -27,7 +27,7 @@ import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
-import { meadowOf, parkEntities, penLabel, penNumber } from './parkPlan.ts'
+import { meadowOf, parkEntities, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { leadOf } from '../breach/lead.ts'
@@ -809,9 +809,7 @@ function mapOf(act: BreachAct): MapView | null {
   markers.push({ kind: 'player', x: b.player.at.x / m, y: b.player.at.z / m, label: 'You' })
   const pens = park.pens.map((pen) => {
     const animal = level.animals.find((a) => a.pen === pen.id)
-    // Round fourteen: a pen is named on the map as its gate names it at night (PEN_GATE: its number), just inside the gate.
-    const gate = gateInside(park, pen).inside
-    return { x: cellX(pen.corner), y: cellY(pen.corner), side: penSide(pen), name: penLabel(pen.id), gate: { x: cellX(gate) + 0.5, y: cellY(gate) + 0.5 }, loose: animal !== undefined && animal.state !== 'held' }
+    return { x: cellX(pen.corner), y: cellY(pen.corner), side: penSide(pen), loose: animal !== undefined && animal.state !== 'held' }
   })
   const { circle, notes, raisedSeconds } = b.map
   const refuge = calledRefugeOf(act)
@@ -1448,9 +1446,11 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
 
   // Round sixteen (R132 (2), actors' 20:53Z: "the only shake a player ever feels is a member's: it says 'I was hit'"): the
   // camera shakes for a hit you take, never for one a man takes for you.
+  const hurt = hurtOf(b)
   return {
     camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch, fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null },
-    entities,
+    // Round nineteen (05 rule 3, art/stun): hurt, the hands and the rifle wear the kit's blood (HURT_HELD.variant).
+    entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: HURT_HELD.variant } : e)) : entities,
     lamps,
     lighting: 'breachNight',
     rain: true,
@@ -1466,8 +1466,20 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     }),
     keycaps: keycapsOf(act),
     ...(intercept === null ? {} : { intercept }),
+    ...hurt,
     ...refusedOf(act, happened),
   }
+}
+
+/**
+ * Look round nineteen (05 rule 3, Addendum 15: two states and no bar, his side's reading): how long you have been hurt.
+ * Staged: the rules' `BreachState.hurt` ({ at: Tick, by }) is lane/gameplay 424d5efe's, not yet on main, so it is read
+ * by that shape until it lands. Gone when the rules mend you (their `mended` event): in a lit station at once, or after
+ * their quiet stretch.
+ */
+function hurtOf(b: BreachState): Pick<FirstPersonView, 'hurt'> {
+  const hurt = (b as BreachState & { readonly hurt?: { readonly at: number } }).hurt
+  return hurt === undefined ? {} : { hurt: { seconds: Math.max(0, (b.tick - hurt.at) / TICK_HZ) } }
 }
 
 /**
