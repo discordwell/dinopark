@@ -27,7 +27,8 @@
 import type { BreachLevel, BuildAct, EndingCard, GameState } from '../../contract/game.ts'
 import type { Cause } from '../../contract/level.ts'
 import type { Seed, SiteCell } from '../../contract/ids.ts'
-import type { FenceTier, ParkState, PenState, Terrain, ViewState } from '../../contract/park.ts'
+import type { FenceTier, PackSpecies, ParkState, PenState, SpeciesId, Terrain, ViewState } from '../../contract/park.ts'
+import { PACKS } from '../data/species.ts'
 import { ROSTER } from '../data/risk.ts'
 import { RULES_VERSION } from '../data/rules.ts'
 import { cellCentreWorld, memberId, penId, viewId } from '../ids.ts'
@@ -200,9 +201,11 @@ export function parkStateOf(park: FbPark): ParkState {
     nextId,
     leader: leader === null ? null : penId(leader),
     // 06 rule 2: the park's open grounds as the cut gives them, for the night to walk and the band to read (gameplay's ask, 04:40Z).
-    grounds: groundsAtCut(park).map((g) => ({ id: g.id, name: g.name, cells: g.cells.map(cell), front: cell(g.front), back: g.back >= 0 ? cell(g.back) : null, head: g.head, hunter: g.hunter, out: g.out === 'out' })),
+    grounds: groundsAtCut(park).map((g) => ({ id: g.id, name: g.name, cells: g.cells.map(cell), front: cell(g.front), back: g.back >= 0 ? cell(g.back) : null, head: g.head, hunter: g.hunter, ...(g.hunter && isPackSpecies(g.species) ? { species: g.species } : {}), out: g.out === 'out' })),
   }
 }
+
+const isPackSpecies = (s: SpeciesId | 'mammoth'): s is PackSpecies & SpeciesId => s in PACKS
 
 /**
  * The night on this park, cut now: the old core's `cutAt` on the park written as a ParkState, with

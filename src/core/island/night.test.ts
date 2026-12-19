@@ -134,6 +134,14 @@ describe('an island at the cut as the night', () => {
     const { cut } = at(seed)
     for (const profile of ['skilled', 'firstTimer'] as const) expect(playNight(cut.act, profile).ending, profile).not.toBeNull()
   }, 300_000)
+
+  it("the open zones' packs come two to a pair (07 rule 17; gameplay's BAND_05.pairs, was gap (8)): one single at most a night", () => {
+    for (const seed of SEEDS) {
+      const { cut } = at(seed)
+      const ground = cut.act.level.packs.filter((p) => p.cause.kind === 'ground')
+      expect(ground.filter((p) => p.count === 1).length, `island ${seed}`).toBeLessThanOrEqual(1)
+    }
+  }, 120_000)
 })
 
 describe("what the night cannot take yet (asks/gameplay.md, 2026-12-19T10:38Z from core, round twelve)", () => {
@@ -192,13 +200,6 @@ describe("what the night cannot take yet (asks/gameplay.md, 2026-12-19T10:38Z fr
     }
   }, 120_000)
 
-  gap("(8) the open zones' packs come two to a pair (07 rule 17): band.ts paces one raptor a stretch of the walk and grows them to pairs only up to the amount, so on an island's night 206 of 210 ground packs are one (core round thirteen)", () => {
-    for (const seed of SEEDS) {
-      const { cut } = at(seed)
-      const ground = cut.act.level.packs.filter((p) => p.cause.kind === 'ground')
-      expect(ground.filter((p) => p.count === 1).length, `island ${seed}`).toBeLessThanOrEqual(1)
-    }
-  }, 120_000)
 
   gap(`(7) island ${NO_PACK_NEAR}: with no pack of hunters in the block the band adds 05's raptors, none the island's`, () => {
     expect(unowned(at(NO_PACK_NEAR).cut)).toEqual([])
