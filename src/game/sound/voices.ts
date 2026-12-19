@@ -1251,17 +1251,24 @@ function radioVoice(s: Strike, seconds: number): void {
 
 const radio: Voice = (s) => radioVoice(s, VOICES.radio.seconds * (0.7 + s.rng() * 0.6))
 
-/** A burst of the radio's band: noise through it at `hz`, struck and gone in `seconds`. */
-function squelch(s: Strike, hz: number, q: number, seconds: number, peak: number): void {
-  const n = noise(s, s.t, seconds)
-  const e = envelope(s.ctx)
-  swell(e.gain, s.t, peak, 0.004, seconds, seconds * 0.3)
-  n.connect(filter(s.ctx, 'bandpass', hz, q)).connect(filter(s.ctx, 'highpass', VOICES.radio.bandLowHz)).connect(e).connect(s.out)
+/** Sound eight: one key of a man's radio: the click, a breath of squelch, and his radio's own short tone. */
+function keyed(s: Strike, toneHz: number): void {
+  const k = VOICES.rollCall.key
+  tick(s, k.clickHz, 0.008, k.click, 2)
+  const n = noise(s, s.t, k.seconds)
+  const ne = envelope(s.ctx)
+  swell(ne.gain, s.t, k.gain, 0.004, k.seconds, k.seconds * 0.4)
+  n.connect(filter(s.ctx, 'bandpass', k.hz, k.q)).connect(ne).connect(s.out)
+  const t = s.t + k.seconds * 0.6
+  const o = osc(s, 'square', toneHz, t, k.toneSeconds)
+  const oe = envelope(s.ctx)
+  swell(oe.gain, t, k.tone, 0.004, k.toneSeconds, 0.01)
+  o.connect(filter(s.ctx, 'lowpass', VOICES.radio.bandHighHz)).connect(oe).connect(s.out)
 }
 
 /**
- * Sound eight: the roll call without words: the call tone, then each man with you (`count`) keying his radio twice at his
- * own pitch, one after another. `count` 0: no answer, the channel left open with nothing in it.
+ * Sound eight: the roll call without words: the call tone, then each man with you (`count`) keying his radio twice, his
+ * own tone, one after another. `count` 0: no answer, the channel left open with nothing in it.
  */
 const rollCall: Voice = (s) => {
   const v = VOICES.rollCall
@@ -1273,17 +1280,16 @@ const rollCall: Voice = (s) => {
   if (answers === 0) {
     const o = later(s, v.open.at)
     tick(o, v.key.clickHz, 0.01, v.key.click, 2)
-    squelch(o, v.open.hz, v.open.q, v.open.seconds, v.open.gain)
+    const n = noise(o, o.t, v.open.seconds)
+    const ne = envelope(s.ctx)
+    swell(ne.gain, o.t, v.open.gain, 0.01, v.open.seconds, 0.05)
+    const flutter = tremolo(o, v.open.flutterHz, 0.6, v.open.seconds)
+    n.connect(filter(s.ctx, 'highpass', v.open.lowHz)).connect(filter(s.ctx, 'lowpass', v.open.highHz)).connect(flutter).connect(ne).connect(s.out)
     tick(later(o, v.open.seconds), v.key.clickHz, 0.01, v.key.click, 2)
     return
   }
   for (let i = 0; i < answers; i++) {
-    const hz = v.key.hz[i % v.key.hz.length]!
-    for (let k = 0; k < 2; k++) {
-      const t = later(s, v.firstAnswer + i * v.answerGap + k * v.key.gap)
-      tick(t, v.key.clickHz, 0.008, v.key.click, 2)
-      squelch(t, hz, v.key.q, v.key.seconds, v.key.gain)
-    }
+    for (let k = 0; k < 2; k++) keyed(later(s, v.firstAnswer + i * v.answerGap + k * v.key.gap), v.key.toneHz[i % v.key.toneHz.length]!)
   }
 }
 

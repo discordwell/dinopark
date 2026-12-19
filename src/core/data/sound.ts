@@ -238,7 +238,7 @@ export const VOICES = {
   jobDone: {
     level: 0.2, boltStepCents: 200, ratchets: [0, 0.07, 0.13, 0.18], ratchetHz: 2100, clunkAt: 0.24, clunkHz: 110, toHz: 55, clunkSeconds: 0.25, clunk: 1, bodyHz: 420, body: 6,
     latch: { at: 0.62, hz: 2600, q: 2.5, seconds: 0.03, gain: 1.4 },
-    ring: { at: [0.66, 0.9], hz: [587, 880], partials: [1, 2.76, 5.4], partialGain: [1, 0.4, 0.15], seconds: 1.6, gain: 0.6, lowPassHz: 5000 },
+    ring: { at: [0.66, 0.9], hz: [587, 880], partials: [1, 2.76, 5.4], partialGain: [1, 0.4, 0.15], seconds: 1.6, gain: 0.45, lowPassHz: 5000 },
   },
   /**
    * 05 rule 8, round four: the big one's call, in its own voice, says how far it is (`BIG_CALL` the law).
@@ -360,14 +360,16 @@ export const VOICES = {
   /**
    * Sound eight (stranger P: "radio.rollCall at the door carried no words I could hear"; the night has no voice that
    * explains): the roll call without words. The base's call tone (`beep`), then each man with you keys his radio twice
-   * (`key`: a squelch burst at his own pitch, `gap` apart), `answerGap` after the last, so the answers count the men
-   * the portraits show. Where any does not answer (`count` 0): the call tone again `silenceAfter` later and the
-   * channel left open (`open`), hiss and nothing in it, until it clicks off.
+   * (`key`: a click, a breath of squelch and his radio's own short tone, `toneHz`, `gap` apart), `answerGap` after the
+   * last, so the answers count the men the portraits show. A burst of squelch alone was 1.3 dB in colour from a raptor
+   * crouched to leap (tools/sound/relay.ts): each key ends on a tone, which no animal has. Where any does not answer
+   * (`count` 0): the call tone again `silenceAfter` later and the channel left open (`open`), its hiss fluttering in
+   * the radio's band with nothing in it, until it clicks off.
    */
   rollCall: {
     beepHz: 1750, beepSeconds: 0.09, beep: 0.4, firstAnswer: 0.5, answerGap: 0.45, silenceAfter: 0.5,
-    key: { hz: [2300, 1800, 2700, 1550, 2050, 2500, 1650], q: 1.8, seconds: 0.1, gap: 0.15, gain: 0.9, click: 0.5, clickHz: 3400 },
-    open: { at: 0.25, seconds: 1.5, hz: 1600, q: 0.9, gain: 0.3 },
+    key: { toneHz: [1320, 990, 1480, 880, 1170, 1560, 1050], toneSeconds: 0.07, tone: 0.3, hz: 1900, q: 1.2, seconds: 0.05, gap: 0.16, gain: 0.5, click: 0.5, clickHz: 3400 },
+    open: { at: 0.25, seconds: 1.5, lowHz: 450, highHz: 2400, flutterHz: 9, gain: 0.25 },
   },
   /** The headline's strike begins: a low swell of sour tones and a hit under it. */
   strike: { level: 0.54, seconds: 2.2, hz: [55, 58.3, 82.4, 87.3], swellSeconds: 0.25, hitHz: 40 },
