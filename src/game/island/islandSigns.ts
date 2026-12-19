@@ -138,7 +138,9 @@ export function zoneGroup(z: ZoneView, cx: number, cy: number, w: number, mode: 
     const pay = s.lit ? '' : `<span class="pay">${esc(switchPay(s.payM))}</span>`
     const short = !s.lit && !s.offer.ok ? ' short' : ''
     return `<button class="set${s.lit ? ' lit' : ''}${short}" data-set="${s.setting}" style="left:${x}px;top:${y}px">` +
-      `<span class="ic">${settingIcon(s.setting, s.lit)}</span><span class="tx"><span class="nm">${esc(SETTING_WORD[s.setting])}${price ? ' ' : ''}${price}</span>${pay}</span></button>`
+      `<span class="ic">${settingIcon(s.setting, s.lit)}</span><span class="tx"><span class="nm">${esc(SETTING_WORD[s.setting])}${price ? ' ' : ''}${price}</span>${pay}</span>` +
+      // Close up the pin is not drawn, so riding's mark stands on the Roam button it comes with.
+      (s.setting === 'roam' && o.riding ? `<span class="ic ride">${buildIcon('stable')}</span>` : '') + '</button>'
   }).join('')
   return `<div class="zg sel" data-zone="${z.zone}" aria-label="${label}" style="left:${cx.toFixed(1)}px;top:${cy.toFixed(1)}px;transform:scale(${k.toFixed(3)})">` +
     signHtml(z, 1.7, -151, -85, preview) + keepHtml + buttons + '</div>'
