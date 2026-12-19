@@ -1,0 +1,49 @@
+/**
+ * The island's words (07 section 15, the brief: "add none without a row in docs/design/words.md"): every string the
+ * island's first screen can show is made of judged words, the owner's line is his to the letter, and "scene" is shown
+ * nowhere. The browser check (tools/island-screen-check.ts) reads the live page's words against the same lists.
+ */
+import { describe, expect, it } from 'vitest'
+import { ISLAND_WORDS_JUDGED, WORDS_JUDGED } from '../../core/data/words.ts'
+import { ASSISTANT, BUILD_WORD, HOVER, ISLAND_LINES, LAND_WORD, LETTER_SHORT, REFUSAL, islandMoney, letterLine, monthWord } from './islandWords.ts'
+import { THREAT_NAME } from '../../core/view/fbWords.ts'
+
+/** words.test.ts's tokens: lower case, possessives and numbers off. */
+export const islandTokens = (text: string): string[] =>
+  text.toLowerCase().replace(/[’‘]/g, "'").replace(/'s\b/g, '').split(/[^a-z']+/).map((t) => t.replace(/^'+|'+$/g, '')).filter((t) => t.length > 0)
+
+const SHOWN = [
+  ...Object.values(ISLAND_LINES),
+  LETTER_SHORT.bridge(4, 22, 30),
+  LETTER_SHORT.missed(6, 22, 30),
+  letterLine('council', 0, 30, 4),
+  letterLine('tourism', 34, 100, 12),
+  monthWord(3),
+  ...Object.keys(LAND_WORD).map((t) => HOVER.wild(t as keyof typeof LAND_WORD, 4)),
+  HOVER.ours, HOVER.town, HOVER.airstrip,
+  REFUSAL({ code: 'not-next-to-ours' })!, REFUSAL({ code: 'not-ours' })!, REFUSAL({ code: 'cash', priceM: 604, cashM: 50 })!,
+  BUILD_WORD.resort, ASSISTANT, THREAT_NAME,
+]
+
+describe("the island screen's words", () => {
+  it('are each judged (src/core/data/words.ts WORDS_JUDGED or ISLAND_WORDS_JUDGED)', () => {
+    const judged = new Set([...WORDS_JUDGED, ...ISLAND_WORDS_JUDGED])
+    const unjudged = [...new Set(SHOWN.flatMap(islandTokens))].filter((w) => !judged.has(w))
+    expect(unjudged.map((w) => `"${w}" is not judged: add it to ISLAND_WORDS_JUDGED (src/core/data/words.ts) with its line in docs/design/words.md, or take it off the island's screen`)).toEqual([])
+  })
+
+  it('never show the word "scene"', () => {
+    expect(SHOWN.filter((t) => /\bscenes?\b/i.test(t))).toEqual([])
+  })
+
+  it("keep the owner's line as he wrote it (owner, 2026-12-19)", () => {
+    expect(ISLAND_LINES.landing).toBe("now that you have a remote space, you can expand to the dinosaur megazoo of your dreams--unfortuantely, it simply isn't going to draw in the same crowd. So you're going to need to go upscale. And that means... resorts.")
+  })
+
+  it("say the letter in 07's thirteen words and the money as 07 prints it", () => {
+    expect(letterLine('council', 0, 30, 4)).toBe('Island council: 0 of 30 guests in beds a month by month 4')
+    expect(letterLine('council', 0, 30, 4).split(' ')).toHaveLength(13)
+    expect([islandMoney(4), islandMoney(604), islandMoney(52.34), islandMoney(-4)]).toEqual(['$4M', '$604M', '$52.3M', '−$4M'])
+    expect(HOVER.wild('grass', 4)).toBe('Grass $4M')
+  })
+})
