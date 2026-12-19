@@ -11,7 +11,7 @@ import { TURNS, penEnds, type FbPark, type Turn } from '../../core/frontback/par
 import { placing } from '../../core/frontback/view.ts'
 import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import { atTheMove, flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, parkOpen, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
-import { FB_IDLE, cornerAt, fbFrame, heldAction, shownGain, sideOfHeld, viewsSpoiled, type HandGain, type Held } from '../../core/view/fbView.ts'
+import { FB_IDLE, cornerAt, fbFrame, heldAction, shownGain, sideOfHeld, towerTurn, viewsSpoiled, type HandGain, type Held } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
 import { mountFbScreen, type FbPhase } from '../builder/fbScreen.ts'
@@ -186,6 +186,8 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       const same = held?.kind === 'part' && JSON.stringify(held.part) === JSON.stringify(tile.part)
       if (!same && lift()) return
       held = same ? null : { kind: 'part', part: tile.part }
+      // A pen that opens a tower only turned comes turned, its spots marked (round twenty-one, step 4).
+      if (held && flow.beat.kind === 'build') turn = towerTurn(flow.park, held, turn)
     },
     stake() {
       inspecting = null

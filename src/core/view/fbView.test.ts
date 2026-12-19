@@ -10,7 +10,7 @@ import { playFollower } from '../testing/fbPlay.ts'
 import { advice } from '../frontback/players.ts'
 import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, armouryOutOfReachM, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, viewsSpoiled } from './fbView.ts'
+import { FB_IDLE, armouryOutOfReachM, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, viewsSpoiled } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -177,6 +177,27 @@ describe('the letter that opens the towers', () => {
       }
     }
     expect(named).toBe(4)
+  })
+  // Round twenty-one, measured on the page (.audit/r21/towerSeen.ts): on seeds 7, 11 and 12 of 20 the pen the advisor
+  // wants opens a tower only turned, and taken in hand as the last pen was turned (south) it marked no spot at all.
+  it('turns a pen taken in hand to where it opens a tower when it opens none as it is', () => {
+    let turned = 0
+    for (const seed of [7, 9, 11, 12, 13, 14, 16, 17]) {
+      const park = playFollower(seed, (f) => f.park.round === TOWER.round && f.beat.kind === 'build').park
+      const f = fbFrame(park, FB_IDLE)
+      if (f.need.kind !== 'animal') continue
+      const held = { kind: 'part', part: { type: 'pen', species: f.need.species, fence: fenceShown(park, f.need.species) } } as const
+      for (const turn of TURNS) {
+        const t = towerTurn(park, held, turn)
+        const most = Math.max(...TURNS.map((x) => towerSpots(park, held, x).length))
+        if (towerSpots(park, held, turn).length > 0) expect(t).toBe(turn)
+        else {
+          expect(towerSpots(park, held, t).length).toBe(most)
+          if (most > 0) turned++
+        }
+      }
+    }
+    expect(turned).toBeGreaterThan(0)
   })
 })
 

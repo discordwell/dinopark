@@ -565,6 +565,21 @@ export function towerSpots(park: FbPark, held: Held, turn: Turn): readonly Tower
 }
 
 /**
+ * Round twenty-one: the turn a pen taken in hand is held at. A pen that opens a tower only turned (seeds 7, 11 and 12
+ * of 20 at Series B's first build, .audit/r21/towerSeen.ts) is turned to where it opens the most, so its spots are
+ * marked at once; otherwise the hand keeps its turn.
+ */
+export function towerTurn(park: FbPark, held: Held, turn: Turn): Turn {
+  if (towerSpots(park, held, turn).length > 0) return turn
+  let best = turn, most = 0
+  for (const t of TURNS) {
+    const n = t === turn ? 0 : towerSpots(park, held, t).length
+    if (n > most) [best, most] = [t, n]
+  }
+  return best
+}
+
+/**
  * Round twenty-one (step 4): while the investors' letter asks for a tower and none stands, the advisor names a pen that
  * opens one (the cheapest the cash pays for), not another animal elsewhere (round twenty's seed 9: "Velociraptors to
  * scare the kids" while the player hunted a tower). The core's own need stands otherwise, and whenever it already
