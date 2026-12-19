@@ -155,6 +155,22 @@ follower's, lobbied on odd seeds); the top bar as it reads after the month's end
   What would give them something: the large plant-eaters' lots as something to spend on, a resort lit before the beds
   are full when the hover's "wanted" passes them, and the town's neighbours, which 07 keeps for after the morning.
 
+**The idle months measured (core sixteen).** An idle month is one in which nothing a sensible player could buy or set
+would raise guests or pay: no new zone on Tours with a dozen gallimimus or on Roam with four triceratops, no lot of the
+animal bar loose or penned, no resort or runway, no security piece in a zone rated under 7, no field, no other setting
+and no keep at the suggestion raises the guests in beds at this month's end or the two after it, or the pay at the
+third (`tools/islandIdle.ts`; `node tools/island-idle.ts`, `node tools/island-first-hour.ts --idle`). By that test
+the rules are idle only where the money is short: the six scripted players on twenty seeds have no idle month but the
+first-timer's 18 in its first four months on seven lobbied seeds. Every "nothing to do" month in the two tables above
+had a new zone on Tours that would raise the guests: the idle months are what the screen lights and the assistant
+says, not the rules. Two lights (core sixteen, `ISLAND_LIGHTS`, each with its undo; the coordinator rules on them):
+the field is lit on a safari whose prey wait for their first raptors, and the letter says it is stalled
+(`LetterView.stalled`, the assistant's next idea, section 7) after two month's ends with no rise, short, with beds and
+seats to spare, not three. With them the person on seeds 2 and 3 has 2 and 2 months with nothing to do (was 4 and 6;
+seed 3's first is short of money), meets the Tourist Board at month 6 and 8 (was 11, and 14 in the bridge), is cut at
+month 12 and 14 (was 17 and 19) at island minute 38.4 and 39.0, and holds $187M and $175M at the cut (was $390M and
+$338M). The tables above are R161's, without the lights.
+
 Against section 2's table above: with the council's grant the first safari is bought in month 1 on both seeds (the
 sim's first-timer took it at month 3), and the cut comes at island minute 39 to 40 against 45.9; on these two seeds the
 day has four and six months with nothing to do but end the month.
@@ -388,8 +404,9 @@ waits to month 12 and lands with $131M, then misses the Tourist Board's first da
 follower moves at 7 with $60M and meets it on 12 (sim). Waiting buys a richer start and costs the letters' slack.
 **Refusing safaris** costs the same date: the player who never runs one misses the Tourist Board's first date on 20 of
 20 seeds and always needs the bridge, and earns $28M a month at month 12 against the follower's $40M (sim). **A player
-who is behind** gets the bridge once, and the assistant's next idea when a letter stalls three months (open some land,
-a second safari when beds stand empty, a runway when the airstrip is full).
+who is behind** gets the bridge once, and the assistant's next idea when a letter stalls (open some land, a second
+safari when beds stand empty, a runway when the airstrip is full): stalled is no rise over two month's ends, short of
+the ask, with beds and seats to spare (core sixteen, `ISLAND_LIGHTS.stallFlatMonths`; sim.mjs's three months its undo).
 
 ## 8. The hunter's quest
 
