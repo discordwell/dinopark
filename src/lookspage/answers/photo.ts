@@ -5,7 +5,8 @@ import { lookStock, worldLights } from '../../assets/looks/brochure/index.ts'
 import { NIGHT_PRINT as P } from '../../core/data/look.ts'
 import { farShapes } from '../../game/fp/actors.ts'
 import { createNightPrint } from '../../game/scene/print.ts'
-import { studies, fractions } from './views.ts'
+import { studies, fractions, type Model } from './views.ts'
+import { sampleCoats, sampleLetters } from './samples.ts'
 
 const renderer = new T.WebGLRenderer({ preserveDrawingBuffer: true, stencil: true })
 const print = createNightPrint(renderer)
@@ -91,18 +92,16 @@ function strip(index: number, metres: number) {
   return page.toDataURL()
 }
 
-declare global {
-  interface Window { answersStrip: typeof strip }
+if (location.search.includes('shoot')) {
+  window.answersStrip = strip
+  window.answersCoats = beast => sampleCoats(renderer, print, beast)
+  window.answersLetters = sampleLetters
 }
-window.answersStrip = strip
 
-import { sampleCoats, sampleLetters } from './samples.ts'
-import type { Model } from './views.ts'
 declare global {
   interface Window {
+    answersStrip: typeof strip
     answersCoats: (beast: Model) => string
     answersLetters: typeof sampleLetters
   }
 }
-window.answersCoats = beast => sampleCoats(renderer, print, beast)
-window.answersLetters = sampleLetters
