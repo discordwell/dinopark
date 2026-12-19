@@ -348,6 +348,33 @@ describe('the breach world', () => {
     expect(eyes(100 - Math.ceil(RUN_EYES.holdSeconds * TICK_HZ))).toEqual([])
   })
 
+  // Lane/actors round nineteen (R167 (1); lane/pack's 18:32Z "its attention at rest ... today's 'look' glints show"): one that has
+  // given you up stands with its eyes on you pale, not red as one coming in; turned to go, it has none even facing you.
+  test('gives a pair that has given you up pale eyes standing and none once it goes', () => {
+    const p = act.breach.player
+    // The rules' yaw toward you from 6 m east (as pack.ts yawTo).
+    const facingYou = Math.atan2(6, 0)
+    const raptor = (id: number, phase: 'quit' | 'gone'): Actor => ({ id: actorId(id), kind: 'velociraptor', at: { x: p.at.x + 6, z: p.at.z }, facing: facingYou, mode: 'wander', timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null, turned: { phase, since: tickOf(100) } })
+    const glints = (phase: 'quit' | 'gone') => breachView(withBreach({ tick: tickOf(100), actors: [raptor(1, phase)] }), []).glints
+    expect(glints('quit')).toEqual([{ key: 'actor:1', kind: 'look' }])
+    expect(glints('gone')).toEqual([])
+  })
+
+  // Look round twenty-eight (R167 (1), lane/pack round four): a pair that gives you up stands facing you with its eyes on
+  // you, pale, for it is not coming ('quit'; it was drawn red, as a pair rising), then turns and goes with its eyes out
+  // ('gone': at rest, noticed 0); run eyes are not lent to either.
+  test('r167: a pair that gives you up keeps its eyes while it stands, and they go out as it goes', () => {
+    const p = act.breach.player
+    const pair = (phase: 'quit' | 'gone'): Actor => ({ id: actorId(0), kind: 'velociraptor', at: { x: p.at.x + 12, z: p.at.z }, facing: phase === 'quit' ? Math.PI / 2 : -Math.PI / 2, mode: 'wander', timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null, turned: { phase, since: tickOf(100) } })
+    const rest = (noticed: number) => ({ state: 'ignoring' as const, seconds: 0, by: null, noticed })
+    const eyes = (phase: 'quit' | 'gone', noticed: number) => breachView(withBreach({ tick: tickOf(101), actors: [pair(phase)], attention: [rest(noticed)] }), []).glints.map((g) => `${g.key} ${g.kind}`)
+    expect(eyes('quit', 1)).toEqual(['actor:0 look'])
+    expect(eyes('gone', 0)).toEqual([])
+    // Gone, its eyes are out even where its head is still on you.
+    const turned = (facing: number): Actor => ({ ...pair('gone'), facing })
+    expect(breachView(withBreach({ tick: tickOf(101), actors: [turned(Math.PI / 2)], attention: [rest(0)] }), []).glints).toEqual([])
+  })
+
   // Look round twenty (R139, gameplay's `tell`): a striker that has told is in the HUD's strike tells, where it stands, with
   // the seconds its hit must still wait; one that has not told, or is dead, is not.
   test('r139: the view carries each striker that has told until its hit, where it stands now', () => {

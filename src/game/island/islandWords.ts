@@ -22,7 +22,8 @@ export const islandMoney = (m: number): string => {
 /** The assistant's lines (07 section 2). Every one but `landing` is ours. */
 export const ISLAND_LINES = {
   // (owner, 2026-12-19) His line, word for word with his typo: the assistant's first line on the island, at the landing.
-  landing: "now that you have a remote space, you can expand to the dinosaur megazoo of your dreams--unfortuantely, it simply isn't going to draw in the same crowd. So you're going to need to go upscale. And that means... resorts.",
+  // (owner, 2026-12-19, R168) Shown from his own first word, "See...": the sentence runs on from it.
+  landing: "See... now that you have a remote space, you can expand to the dinosaur megazoo of your dreams--unfortuantely, it simply isn't going to draw in the same crowd. So you're going to need to go upscale. And that means... resorts.",
   /** With the first crate taken in hand (07 section 2, island minute 0.3). */
   crates: "This one's ours. Drop the crates here.",
   /** With the first zone taken (the brief of round two: "the zone line comes when the first zone is taken, not on the first hover"). */
@@ -113,7 +114,10 @@ export const BUY_AGAIN = 'Click again to buy'
 export const guestsAgainstBeds = (wanted: number, beds: number): string => `${wanted} wanted, ${beds} beds`
 /** What a wild zone adds, beside its price (ZoneView.take.adds): the mark for the small prey its plants feed, and its view's draw. */
 export const FEEDS_TITLE = 'Small prey its plants feed'
-export const viewWord = (view: number): string => `View ×${view}`
+/** The land's cover on its hover, the mark's title (round four, step 3: take.adds.cover, prey the meat-eaters cannot reach). */
+export const COVER_TITLE = "Small prey the raptors can't reach"
+/** The view's scale's accessible label (round four, step 2: the eye and its bars replace the words "View ×0.32" on the screen). */
+export const VIEW_LABEL = 'View'
 
 /** The refusals, as the hand's tickets say them (07 section 15: built). A click the rules simply ignore says nothing. */
 export const REFUSAL = (r: IslandRefusal): string | null =>
@@ -142,6 +146,12 @@ export const builds = (what: readonly ('track' | 'resort')[]): string | null => 
 
 /** A lot on the animal bar before its price: "Gallimimus 12" of "Gallimimus 12 $12M" (frame 3), the animal by the zoo's name for it. */
 export const lotName = (kind: SpeciesId, heads: number): string => `${SPECIES[kind].name} ${heads}`
+
+/**
+ * A pen's name on its tag: the zoo's name for a crate's animal; a pen bought on the island, its kind by the zoo's name
+ * for it (round four: the rules name a bought pen by its species id, so the T. rex's tag read "tyrannosaurus").
+ */
+export const penName = (p: { readonly name: string; readonly species: SpeciesId; readonly fromZoo: boolean }): string => (p.fromZoo ? p.name : SPECIES[p.species].name)
 
 /** The assistant's face, as the move names it on hover. */
 export const ASSISTANT = 'Your assistant'
