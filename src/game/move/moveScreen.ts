@@ -18,6 +18,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import type { IslandHooks } from '../island/islandScreen.ts'
 import { MOVE_AT_ROUND } from '../../core/view/fbFlow.ts'
 import { startFbGame } from '../app/fbGame.ts'
+import { createMoveSound } from '../sound/moveSound.ts'
 import { esc, money } from '../builder/panels.ts'
 import { movePanel, shownLines, zooLeft, type ChatPrint, type MoveCard, type MoveChat } from './moveView.ts'
 import { MOVE_WORDS as T } from './moveWords.ts'
@@ -115,6 +116,8 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
   const behind = startFbGame(stage, seed, { at: { seed, park: zoo }, watch: true })
   let state = moveStart(zooLeft(zoo))
   let island: IslandHooks | null = null
+  // Sound nine (asks/builder.md 10:10Z): the move heard, fed every frame so the zoo's bed under it keeps going.
+  const sound = createMoveSound(start.headless ?? false)
   const first = shownLines(state.said)
   const cards: MoveCard[] = [...first.cards]
   const chat: MoveChat[] = []
@@ -182,6 +185,7 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
 
   /** The move's screen and the zoo behind it taken off the page. */
   const dispose = (): void => {
+    sound?.dispose()
     behind.dispose()
     el.remove()
     style.remove()
@@ -208,9 +212,12 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
   }
   let last = performance.now()
   const tick = (now: number) => {
+    // The move taken off the page (the island opened): no frame after it, and no sound fed to a player disposed.
+    if (!el.isConnected) return
+    sound?.frame({ state, front: cards[0]?.id ?? null, refused: ticket !== null })
     seconds(Math.min(0.25, (now - last) / 1000))
     last = now
-    if (el.isConnected) requestAnimationFrame(tick)
+    requestAnimationFrame(tick)
   }
   requestAnimationFrame(tick)
   draw()
