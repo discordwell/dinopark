@@ -60,13 +60,13 @@ export const COINED: readonly Coined[] = [
   },
   {
     id: 'shared-mark',
-    name: 'a scene’s kind (the Jurassic, the Cretaceous, giants, small ones, hunters, grazers)',
+    name: 'a scene’s kind (the Jurassic, the Cretaceous, giants, colossal, small ones, hunters, grazers, gentle)',
     half: 'day',
-    shown: { words: /\b(the Jurassic|the Cretaceous|small ones|giants|grazers?)\b|\bhunter or grazer\b/i },
+    shown: { words: /\b(the Jurassic|the Cretaceous|small ones|giants|colossal|grazers?|gentle)\b|\bhunter or grazer\b/i },
     means: 'The tag three species share to make a scene: a period, a size or a temper.',
     introduced: null,
     round: 4,
-    vocabulary: ['jurassic', 'cretaceous', 'giants', 'ones', 'grazer', 'grazers', 'hunter', 'hunters', 'kinds'],
+    vocabulary: ['jurassic', 'cretaceous', 'giants', 'colossal', 'ones', 'grazer', 'grazers', 'hunter', 'hunters', 'kinds', 'gentle'],
   },
   {
     id: 'unspoilt',
