@@ -380,7 +380,7 @@ export const HURT = {
    * after the blow, under it, and comes up over `inSeconds`.
    */
   breath: {
-    level: 0.3, startSeconds: 0.9, inSeconds: 1.2,
+    level: 0.22, startSeconds: 0.9, inSeconds: 1.2,
     cycle: [1.15, 1.6], inShare: 0.42, restSeconds: [0.15, 0.45],
     formants: [300, 620, 950], formantQ: 2.4, lowpassHz: 1000, lowpasses: 2, inLift: 1.12,
     hitch: { chance: 0.35, hz: 118, seconds: 0.11, formants: [400, 750], q: 5, gain: 0.9 },
