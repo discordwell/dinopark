@@ -20,7 +20,8 @@ import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BreachSt
 import type { BreachAct } from '../../../contract/game.ts'
 import type { ActorId, PackId } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
-import { HUNTER_SIGHT, SMALL, STRIKE_WARNING, TRUCE, WOUND } from '../../data/animals.ts'
+import { FODDER, HUNTER_SIGHT, SMALL, STRIKE_WARNING, TRUCE, WOUND } from '../../data/animals.ts'
+import { NIGHT_PRINT } from '../../data/look.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { lineOfSight } from '../../geom/ray.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
@@ -190,10 +191,11 @@ function stepPair(level: BreachLevel, input: AnimalTickInput, _pack: PackId, pai
     return members.map((a) => (done ? [keepStep(level, input, keeping(a, tick), members), WATCHING] : [{ ...away(level, input, a), timer: a.timer - TICK_SECONDS }, WATCHING]))
   }
   if (phase === 'cry') {
-    // R162 (1), R154, R139: it cries once it has stood a second in your frame; until then it comes round into it and stands.
+    // R162 (1), R154, R139: it cries once it has stood a second in your frame; until then it comes round into it and stands
+    // there, well inside it (R154's margin): one that stood where it came in, at the edge, was left out of it by a walk.
     const framedNow = (a: Actor): boolean => a.framed !== undefined && a.framed.at === tick
     if (members.every((a) => framedNow(a) && (a.framed?.seconds ?? 0) >= STRIKE_WARNING.framedSeconds - 1e-9)) return members.map(rising)
-    return members.map((a) => [framedNow(a) ? { ...a, mode: 'wander', timer: 0, facing: facing(a) } : keepStep(level, input, a, members), WATCHING])
+    return members.map((a) => [framedNow(a) && wellInFrame(input.player, a.at) ? { ...a, mode: 'wander', timer: 0, facing: facing(a) } : keepStep(level, input, a, members), WATCHING])
   }
   if (phase === 'rise') {
     // Easy no longer (a round in the rifle again, or the hit's moment past): it settles and keeps its distance. One that
@@ -244,9 +246,18 @@ function keepStep(level: BreachLevel, input: AnimalTickInput, a: Actor, members:
   if (distance(a.at, spot) <= 0.25) return { ...kept, facing: yawTo(a.at, p.at) }
   // Found playing through the hand (R162, 2026-12-19): one that stood 20 degrees off your look stepped back there as you
   // turned to it, so no sight could be put on a follower. Already in your frame (this tick) at about its distance, it stands.
-  if (a.framed?.at === input.tick && Math.abs(distance(a.at, p.at) - metres) <= WOUND.keepSlackMetres) return { ...kept, facing: yawTo(a.at, p.at) }
+  if (a.framed?.at === input.tick && wellInFrame(p, a.at) && Math.abs(distance(a.at, p.at) - metres) <= WOUND.keepSlackMetres) return { ...kept, facing: yawTo(a.at, p.at) }
   const w = walkPointOn(level, a.at, spot, paceOf(a))
   return w === null ? { ...kept, facing: yawTo(a.at, p.at) } : { ...kept, ...w }
+}
+
+/**
+ * Inside your frame by R154's margin (`FODDER.frameMarginDegrees` within half `NIGHT_PRINT.fovDegrees`): where one that stands
+ * to be seen or aimed at stops. Found in R162's table: a mate that stopped on the frame's edge as it came in was out of the
+ * frame again at your next step, and waited up to 457 s to cry.
+ */
+function wellInFrame(p: AnimalTickInput['player'], at: Vec2): boolean {
+  return Math.abs(turnFrom(p.yaw, yawTo(p.at, at))) <= ((NIGHT_PRINT.fovDegrees / 2 - FODDER.frameMarginDegrees) * Math.PI) / 180
 }
 
 /** The world yaw that faces from `a` to `b` (as step.ts's). */

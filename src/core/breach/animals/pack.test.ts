@@ -267,6 +267,28 @@ describe('a kill costs (R162 (1))', () => {
     expect((cried! - t0) / TICK_HZ).toBeGreaterThan(STRIKE_WARNING.framedSeconds)
   })
 
+  // Found in R162's table (the finisher's cry waited up to 457 s, then 33 s on exposed 9): a mate that came into the frame
+  // at its edge stood there, the walking player left it behind out of the frame, and it came back to the edge, never a
+  // second in. It stands only well inside the frame (R154's margin), so it comes round as a follower does and cries.
+  it('it cries within seconds of the kill while you walk on, not stood at the frame\'s edge', () => {
+    const level = pairsLevel()
+    const { kept, p, t0 } = following(level)
+    const shot = stepPackAnimals(level, inputOf(level, kept.actors, kept.attention, p, t0, kept.actors[0]!.id), 'wound', NOT_EASY)
+    // The player turns its back on the mate and walks away west, looking west, at a walk (3 m/s).
+    const walk = (t: number): PlayerState => player({ x: p.at.x - (t - t0) * TICK_SECONDS * 3, z: p.at.z }, EAST + Math.PI)
+    let cried: number | null = null
+    play(level, { actors: [...shot.actors], attention: [...shot.attention] }, 30, walk, () => NOT_EASY, (r, t, me) => {
+      const a = r.actors[1]!
+      if (cried === null && a.turned?.phase === 'rise') {
+        cried = t
+        expect(inFrameOf(me, a.at)).toBe(true)
+      }
+    }, t0 + 1)
+    // Before: it never cried in the 30 s. Now 8.5 s: half a circle round you at a raptor's pace less your walk, and a second.
+    expect(cried).not.toBeNull()
+    expect((cried! - t0) / TICK_HZ).toBeLessThan(10)
+  })
+
   it('the mate hit before its leap is wounded like any other and follows alone', () => {
     const level = pairsLevel()
     const { kept, p, t0 } = following(level)
