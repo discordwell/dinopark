@@ -133,12 +133,15 @@ function drawsFor(ctx: ParkRead, seed: Seed): LevelDraws {
     cull[i] = cull[j] as MemberId
     cull[j] = a
   }
-  const strikeRng = root.fork('strikes')
-  const span = HEADLINE.strikeCells.max - HEADLINE.strikeCells.min + 1
-  const strikeDistances = Array.from({ length: HEADLINE.strikeDraws }, () => HEADLINE.strikeCells.min + strikeRng.int(span))
   const memberRng = root.fork('members')
   const memberRolls = Array.from({ length: LEVEL.memberRollDraws }, () => memberRng.next())
-  return { ties, cull, strikeDistances, memberRolls }
+  return { ties, cull, memberRolls }
+}
+
+/** 05 rule 8: the band's big one (`Band.bigOne`), the pen and the animal that is out of it. */
+function bigOneOf(band: Band, animals: readonly LevelAnimal[]): Pick<BreachLevel, 'bigOne'> {
+  const animal = band.bigOne === null ? undefined : animals.find((a) => a.pen === band.bigOne)
+  return animal === undefined ? {} : { bigOne: { pen: animal.pen, species: animal.species } }
 }
 
 // ---------------------------------------------------------------- the cell graph (steps 3 and 4)
@@ -688,13 +691,13 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     ...(supplied.length === 0 ? {} : { supplied: supplied.map((cell) => ({ kind: 'refuge' as const, cell })) }),
     lab: park.lab,
     headline: { pen: headline.pen, species: headline.species, alpha, strength: headlineSpec.strength },
+    ...bigOneOf(band, animals),
     animals,
     territories,
     tunnels: site.tunnels,
     relays: litRelays,
     tour: { waypoints, cells: walked },
     packs,
-    strikeDistances: [...draws.strikeDistances],
     memberRolls: [...draws.memberRolls],
     stations: racked,
     closedCenters: park.otherCenters.map((corner) => {

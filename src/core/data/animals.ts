@@ -113,21 +113,28 @@ export const REACH = {
   largeMetres: 2.5,
 } as const
 
-/** r88 to r91 */
 export const HEADLINE = {
-  /** R18: from 10 to 18 cells walked (was 20 to 36). */
-  strikeCells: { min: 10, max: 18 },
-  /** How many strike distances the generator draws. */
-  strikeDraws: 12,
-  callCells: 3,
+  /** r91: a charge ends when you have been out of its sight this long. */
   loseSightSeconds: 5,
-  /**
-   * Section 5: a strike begins at the nearest walkable cell this many cells away. R125 (2026-12-18): from
-   * where turning shows it: a cell you can see within `strikeConeDegrees` of your line of look first, then
-   * any you can see, and only when there is none one you cannot (section 5 had it start unseen).
-   */
-  strikeStartCells: { min: 4, max: 6 },
-  strikeConeDegrees: 60,
+} as const
+
+/**
+ * 05 rule 8: the big one. From the `hearsFromSocket`-th socket on it hears a pulled job's horn `hearMetres` off and
+ * comes, calling; it searches where the horn was for `searchSeconds`, then goes home. If it sees you (05 rule 4's
+ * sight) it charges: `hitsToTurn` hits turn it home to rest `restSeconds`; otherwise a man steps in and it feeds on
+ * him `feedSeconds`. Rule 11: at the siren it goes to the shelter's door and waits `doorWaitSeconds` there, then
+ * wanders home; the sleeping packs near your way home wake (BAND_05.sirenWakes at most) and wait beside it
+ * `sirenWokenSeconds`. [sim] docs/design/round-3/synthesis/sim.mjs RULE.big, but `sirenWokenSeconds` [guess].
+ */
+export const BIG_ONE = {
+  hearsFromSocket: 2,
+  hearMetres: 200,
+  searchSeconds: 45,
+  hitsToTurn: 3,
+  restSeconds: 60,
+  feedSeconds: 30,
+  doorWaitSeconds: 50,
+  sirenWokenSeconds: 300,
 } as const
 
 /**

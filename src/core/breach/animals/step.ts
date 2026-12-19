@@ -1,22 +1,23 @@
 /**
  * Unit `breach-animals`. One tick of every actor and the headline (r68 to r73, r81, r82, r88 to
  * r91, table 3.7): fodder notices, crouches and leaps; large animals hold territory, swing, charge
- * and rest; the headline walks the strike schedule, calls, hunts and gives up; flares lure.
+ * and rest; the big one hears horns, comes, searches, charges and goes home (05 rules 8 and 11); flares lure.
  * Nothing attacks underground or inside a station or the strongpoint. Nothing here draws: every
  * difference between two ticks comes from the level and the input.
  */
 import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BreachEvent, Flare, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
-import { FLARE, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
+import { BIG_ONE, FLARE, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
-import { COMPANION, HOLDS } from '../../data/breach.ts'
+import { COMPANION, HOLDS, JOB } from '../../data/breach.ts'
+import { BAND_05 } from '../../data/frontBack.ts'
 import { SPECIES } from '../../data/species.ts'
 import { lineOfSight, raycast } from '../../geom/ray.ts'
 import { moveCircle } from '../../geom/move.ts'
 import { distance, forward, scale, sub, type Vec2 } from '../../geom/vec2.ts'
-import { cellCentreWorld, cellOfWorld } from '../../ids.ts'
+import { cellCentreWorld, cellOfWorld, tickOf } from '../../ids.ts'
 import { levelColliders } from '../../../level/geometry.ts'
 import { feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
@@ -812,61 +813,188 @@ function land(t: Tick, a: Actor, large: boolean): boolean {
   return true
 }
 
-// ---------------------------------------------------------------- the headline (r88 to r91, R13)
+// ---------------------------------------------------------------- the big one (05 rules 8 and 11) and the contain walk (r93)
 
+/** A tick count from seconds, as the big one keeps its clocks. */
+type TickNo = AnimalTickInput['tick']
+const ticksAfter = (t: Tick, seconds: number): TickNo => tickOf((t.input.tick as number) + Math.round(seconds * TICK_HZ))
+
+/**
+ * 05 rule 8: the big one at home, going home, feeding or resting (`away`), coming to a horn or the shelter's
+ * door and searching there (`called`), or charging (`striking`). A level with none keeps it at home.
+ */
 function stepHeadline(t: Tick, h: HeadlineState): HeadlineState {
-  if (h.phase === 'striking') return stepStrike(t, h)
   if (h.phase === 'contain') return stepContain(t, h)
-  const target = newestFlare(t)?.at ?? penCentre(t.level, t.level.headline.pen)
-  const moved = { ...h, ...walkPoint(t, h.at, target, headlineSpeed(t)) }
-  // r89: only walking above ground outside stations counts; R74 (a reading): and only once you have
-  // the rifle: the walk to the first rifle is the sneaking, under the truce.
-  const walkedCells = h.walkedCells + (t.safe || t.input.unarmed === true ? 0 : t.input.walkedCells)
-  const due = strikeDistance(t.level, h.strikeIndex)
-  let phase = h.phase
-  if (phase === 'away' && walkedCells >= due - HEADLINE.callCells - EPSILON) {
-    // r90: the call, from its direction, when 3 cells remain.
-    t.events.push({ kind: 'headlineCall', from: moved.at })
-    phase = 'called'
+  const big = t.level.bigOne
+  if (big === undefined) return h
+  if (h.phase === 'striking') return stepCharge(t, h)
+  // The rifle kills nothing larger (05 rule 2): a round that hits it brings it on.
+  if (t.input.shotBigOne === true) return startCharge(t, h, 1)
+  const tick = t.input.tick as number
+  const speed = headlineSpeed(t)
+  if (h.phase === 'away') {
+    if (h.until !== undefined && tick < h.until) return h
+    const { until: _done, ...home } = h
+    return { ...home, ...walkPoint(t, h.at, penCentre(t.level, big.pen), speed) }
   }
-  if (walkedCells >= due - EPSILON) {
-    const at = strikeStart(t)
-    t.events.push({ kind: 'strikeStart', from: at })
-    return { ...moved, walkedCells, phase: 'striking', at, facing: yawTo(at, t.player.at), unseenFor: 0, lure: null }
+  // 'called': it charges when it sees you (05 rule 4's sight: farther in the light, nearer crouched); a station is safe.
+  if (seesYou(t, h.at)) return startCharge(t, h, 0)
+  const goal = h.goal ?? penCentre(t.level, big.pen)
+  if (h.until === undefined) {
+    const moved = { ...h, ...walkPoint(t, h.at, goal, speed) }
+    if (distance(moved.at, goal) > REACH.largeMetres + EPSILON) return moved
+    return { ...moved, until: ticksAfter(t, h.siren === true ? BIG_ONE.doorWaitSeconds : BIG_ONE.searchSeconds) }
   }
-  return { ...moved, walkedCells, phase }
+  if (tick < h.until) return h
+  return goHome(h, null)
 }
 
-function stepStrike(t: Tick, h: HeadlineState): HeadlineState {
+/** It goes home, or with `until` feeds or rests first where it stands; after the siren it stays deaf to horns. */
+function goHome(h: HeadlineState, until: TickNo | null): HeadlineState {
+  const { goal: _g, until: _u, hits: _h, ...rest } = h
+  return { ...rest, phase: 'away', unseenFor: 0, lure: null, ...(until !== null ? { until } : {}) }
+}
+
+function startCharge(t: Tick, h: HeadlineState, hits: number): HeadlineState {
+  t.events.push({ kind: 'strikeStart', from: h.at })
+  const { until: _u, ...rest } = h
+  return { ...rest, phase: 'striking', hits, facing: yawTo(h.at, t.player.at), unseenFor: 0, lure: null }
+}
+
+/**
+ * 05 rule 8: the charge. Three hits turn it home to rest; reaching you, a man steps in and it feeds on him (or,
+ * with none left, the night is lost). r91: going underground or into a station ends it at once, and it searches
+ * where it lost you (after the siren, at the shelter's door again).
+ */
+function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   const p = t.player
-  // r91: going underground or into a station ends a strike at once.
-  if (p.underground !== null) return endStrike(t, h, 'underground')
-  if (p.inside !== null) return endStrike(t, h, 'station')
+  const hits = (h.hits ?? 0) + (t.input.shotBigOne === true ? 1 : 0)
+  if (hits >= BIG_ONE.hitsToTurn) {
+    t.events.push({ kind: 'strikeEnd', why: 'turned' })
+    return goHome(h, ticksAfter(t, BIG_ONE.restSeconds))
+  }
+  if (p.underground !== null) return lostYou(t, h, 'underground')
+  if (p.inside !== null) return lostYou(t, h, 'station')
   const seen = sees(t, h.at)
   const unseenFor = seen ? 0 : h.unseenFor + TICK_SECONDS
   const speed = headlineSpeed(t)
-  // R17: a flare draws it to where it landed for 20 seconds. When they are up, the strike ends if you
+  // R17: a flare draws it to where it landed for 20 seconds. When they are up, the charge ends if you
   // have been out of its sight for 5 seconds; otherwise it hunts you again.
   const thrown = t.input.flareThrown
   if (thrown) {
-    return { ...h, ...walkPoint(t, h.at, thrown.at, speed), unseenFor, lure: { at: thrown.at, secondsLeft: FLARE.lureSeconds } }
+    return { ...h, hits, ...walkPoint(t, h.at, thrown.at, speed), unseenFor, lure: { at: thrown.at, secondsLeft: FLARE.lureSeconds } }
   }
   if (h.lure) {
-    const moved = { ...h, ...walkPoint(t, h.at, h.lure.at, speed), unseenFor }
+    const moved = { ...h, hits, ...walkPoint(t, h.at, h.lure.at, speed), unseenFor }
     const secondsLeft = h.lure.secondsLeft - TICK_SECONDS
     if (secondsLeft > EPSILON) return { ...moved, lure: { ...h.lure, secondsLeft } }
-    if (unseenFor >= HEADLINE.loseSightSeconds - EPSILON) return endStrike(t, moved, 'lostSight')
+    if (unseenFor >= HEADLINE.loseSightSeconds - EPSILON) return lostYou(t, moved, 'lostSight')
     return { ...moved, lure: null }
   }
-  if (unseenFor >= HEADLINE.loseSightSeconds - EPSILON) return endStrike(t, h, 'lostSight')
+  if (unseenFor >= HEADLINE.loseSightSeconds - EPSILON) return lostYou(t, h, 'lostSight')
   // It runs at you while it sees you, and on along its line to where it last saw you when not.
   const moved: HeadlineState = seen
-    ? { ...h, ...walkPoint(t, h.at, p.at, speed), unseenFor }
-    : { ...h, at: ahead(t, h.at, h.facing, speed), unseenFor }
+    ? { ...h, hits, ...walkPoint(t, h.at, p.at, speed), unseenFor }
+    : { ...h, hits, at: ahead(t, h.at, h.facing, speed), unseenFor }
   if (distance(moved.at, p.at) > REACH.largeMetres + EPSILON || !open(t)) return moved
   t.hits.push({ by: 'headline', at: moved.at, cause: { kind: 'headline' }, large: true })
-  // r84, r91: a member stops it, or you die and reload the save, which restores the headline too.
-  return endStrike(t, moved, 'member')
+  t.events.push({ kind: 'strikeEnd', why: 'member' })
+  return goHome(moved, ticksAfter(t, BIG_ONE.feedSeconds))
+}
+
+/** r91: the charge lost you; it searches where it was (after the siren, it goes back to the shelter's door). */
+function lostYou(t: Tick, h: HeadlineState, why: 'lostSight' | 'underground' | 'station'): HeadlineState {
+  t.events.push({ kind: 'strikeEnd', why })
+  const { until: _u, hits: _h, ...rest } = h
+  const goal = h.siren === true ? cellCentreWorld(t.level.strongpointStep, t.level.cellWorldMetres) : h.at
+  return { ...rest, phase: 'called', goal, unseenFor: 0, lure: null }
+}
+
+/** 05 rule 4's sight, for the big one: in reach of its eyes (less in the dark, less crouched) and in line; never in a refuge. */
+function seesYou(t: Tick, at: Vec2): boolean {
+  return !t.safe && distance(at, t.player.at) <= sightMetres(t.player, t.input.lit) + EPSILON && sees(t, at)
+}
+
+/**
+ * 05 rules 8 and 11, as breach-core asks once a job is pulled (`jobPulled`): from the second socket on the big one
+ * hears its horn within `BIG_ONE.hearMetres` and comes, calling; the last socket's siren sends it to the shelter's
+ * door whatever it was doing but charging. Feeding or resting, it hears no horn.
+ */
+export function bigOneHears(level: BreachLevel, h: HeadlineState, tick: TickNo, job: Vec2, sockets: number, siren: boolean): { readonly headline: HeadlineState; readonly events: readonly BreachEvent[] } {
+  const none = { headline: h, events: [] }
+  if (level.bigOne === undefined || h.phase === 'contain') return none
+  if (siren) {
+    if (h.phase === 'striking') return { headline: { ...h, siren: true }, events: [] }
+    const { until: _u, hits: _h, ...rest } = h
+    const door = cellCentreWorld(level.strongpointStep, level.cellWorldMetres)
+    return { headline: { ...rest, phase: 'called', goal: door, siren: true, unseenFor: 0, lure: null }, events: [{ kind: 'bigOneCalls', from: h.at }] }
+  }
+  if (h.siren === true || h.phase === 'striking' || sockets < BIG_ONE.hearsFromSocket) return none
+  if (h.phase === 'away' && h.until !== undefined && tick < h.until) return none
+  if (distance(h.at, job) > BIG_ONE.hearMetres + EPSILON) return none
+  const { until: _u, ...rest } = h
+  return { headline: { ...rest, phase: 'called', goal: job, unseenFor: 0, lure: null }, events: [{ kind: 'bigOneCalls', from: h.at }] }
+}
+
+/**
+ * 05 rule 11: the siren wakes the sleeping packs near your way home, nearest the way first, `BAND_05.sirenWakes` at
+ * most: each comes to the way's cell nearest it and waits there, woken (rule 5), `BIG_ONE.sirenWokenSeconds`.
+ * A pack sleeps when none of it is dead, searching or other than ignoring you.
+ */
+export function sirenWakes(level: BreachLevel, actors: readonly Actor[], attention: readonly ActorAttention[], from: Vec2): { readonly actors: readonly Actor[]; readonly attention: readonly ActorAttention[] } {
+  const m = level.cellWorldMetres
+  const way = wayCells(level, from, cellCentreWorld(level.strongpointStep, m)).map((c) => cellCentreWorld(c, m))
+  if (way.length === 0) return { actors, attention }
+  const packs = new Map<PackId, Actor[]>()
+  for (const a of actors) if (a.pack !== null && huntsBySight(a.kind)) packs.set(a.pack, [...(packs.get(a.pack) ?? []), a])
+  const nearest = (at: Vec2): { at: Vec2; d: number } => way.reduce((best, w) => (distance(w, at) < best.d ? { at: w, d: distance(w, at) } : best), { at: way[0] as Vec2, d: Infinity })
+  const asleep = [...packs].filter(([, members]) => members.every((a) => a.mode !== 'dead' && a.mode !== 'search' && (attention[a.id]?.state ?? 'ignoring') === 'ignoring'))
+    .map(([pack, members]) => ({ pack, near: members.map((a) => nearest(a.at)).sort((x, y) => x.d - y.d)[0] as { at: Vec2; d: number } }))
+    .filter((p) => p.near.d <= JOB.earshotMetres + EPSILON)
+    .sort((x, y) => x.near.d - y.near.d || x.pack - y.pack)
+    .slice(0, BAND_05.sirenWakes)
+  if (asleep.length === 0) return { actors, attention }
+  const woke = new Map(asleep.map((p) => [p.pack, p.near.at]))
+  const nextActors = actors.map((a) => {
+    const at = a.pack === null ? undefined : woke.get(a.pack)
+    return at === undefined ? a : { ...a, mode: 'search' as const, timer: BIG_ONE.sirenWokenSeconds, searchAt: at, facing: yawTo(a.at, at) }
+  })
+  const nextAttention = attention.map((att, id) => {
+    const a = actors[id]
+    return a !== undefined && a.pack !== null && woke.has(a.pack) ? { ...att, state: 'warning' as const, seconds: 0, by: 'shot' as const } : att
+  })
+  return { actors: nextActors, attention: nextAttention }
+}
+
+/** The cells of the shortest open way from `from`'s cell to `to`'s, both ends included; empty when there is none. */
+function wayCells(level: BreachLevel, from: Vec2, to: Vec2): SiteCell[] {
+  const m = level.cellWorldMetres
+  const start = cellOfWorld(from, m)
+  const goal = cellOfWorld(to, m)
+  if (start === null || goal === null) return []
+  const steps = new Int32Array(level.grid.length).fill(-1)
+  steps[goal] = 0
+  const queue: number[] = [goal]
+  for (let head = 0; head < queue.length && steps[start] === -1; head++) {
+    const c = queue[head] as number
+    for (const n of siteNeighbours(c)) {
+      if (steps[n] !== -1) continue
+      const kind = level.grid[n]
+      if (n !== start && (kind === undefined || CLOSED.includes(kind))) continue
+      steps[n] = (steps[c] as number) + 1
+      queue.push(n)
+    }
+  }
+  if (steps[start] === -1) return []
+  const out: SiteCell[] = [start]
+  let at: number = start
+  while (at !== goal) {
+    const next = siteNeighbours(at).filter((n) => (steps[n] as number) >= 0 && (steps[n] as number) < (steps[at] as number)).sort((x, y) => (steps[x] as number) - (steps[y] as number) || x - y)[0]
+    if (next === undefined) break
+    out.push(next as SiteCell)
+    at = next
+  }
+  return out
 }
 
 /**
@@ -875,7 +1003,7 @@ function stepStrike(t: Tick, h: HeadlineState): HeadlineState {
  * sends it back into its pen.
  */
 function stepContain(t: Tick, h: HeadlineState): HeadlineState {
-  const speed = headlineSpeed(t)
+  const speed = SPECIES[t.level.headline.species].breach.speedWorld
   const flare = newestFlare(t)
   if (flare) return { ...h, ...walkPoint(t, h.at, flare.at, speed) }
   const home = penCentre(t.level, t.level.headline.pen)
@@ -888,52 +1016,13 @@ function stepContain(t: Tick, h: HeadlineState): HeadlineState {
   return { ...moved, at: home }
 }
 
-function endStrike(t: Tick, h: HeadlineState, why: Extract<BreachEvent, { kind: 'strikeEnd' }>['why']): HeadlineState {
-  t.events.push({ kind: 'strikeEnd', why })
-  return { ...h, phase: 'away', strikeIndex: h.strikeIndex + 1, walkedCells: 0, unseenFor: 0, lure: null }
-}
-
-/** The level draws a fixed list; past its end the runtime starts it again. */
-function strikeDistance(level: BreachLevel, index: number): number {
-  const list = level.strikeDistances
-  return list.length === 0 ? HEADLINE.strikeCells.max : (list[index % list.length] as number)
-}
-
+/** The big one's own pace (05 rule 8); in contain, the headline's. */
 function headlineSpeed(t: Tick): number {
-  return SPECIES[t.level.headline.species].breach.speedWorld
+  return SPECIES[t.level.bigOne?.species ?? t.level.headline.species].breach.speedWorld
 }
 
 function newestFlare(t: Tick): Flare | null {
   return t.flares.at(-1) ?? null
-}
-
-const OPEN_GROUND: readonly CellKind[] = ['path', 'open', 'forest', 'emptyPen']
-
-/**
- * Section 5, R125: the nearest walkable cell 4 to 6 cells from you that you can see within
- * `HEADLINE.strikeConeDegrees` of your line of look; failing that the nearest you can see; failing that
- * the nearest; ties go to the lower cell index.
- */
-function strikeStart(t: Tick): Vec2 {
-  const { level, player } = t
-  const m = level.cellWorldMetres
-  const { min, max } = HEADLINE.strikeStartCells
-  const cone = (HEADLINE.strikeConeDegrees * Math.PI) / 180 + EPSILON
-  const ring: { at: Vec2; d: number; seen: boolean; ahead: boolean }[] = []
-  level.grid.forEach((kind, c) => {
-    if (!OPEN_GROUND.includes(kind)) return
-    const at = cellCentreWorld(c as SiteCell, m)
-    const d = distance(at, player.at) / m
-    if (d < min - EPSILON || d > max + EPSILON) return
-    const seen = lineOfSight(levelColliders(level), at, player.at)
-    ring.push({ at, d, seen, ahead: seen && Math.abs(turnFrom(player.yaw, yawTo(player.at, at))) <= cone })
-  })
-  const ahead = ring.filter((r) => r.ahead)
-  const seen = ring.filter((r) => r.seen)
-  const pool = ahead.length > 0 ? ahead : seen.length > 0 ? seen : ring
-  let best = pool[0]
-  for (const r of pool) if (best && r.d < best.d - EPSILON) best = r
-  return best?.at ?? penCentre(level, level.headline.pen)
 }
 
 // ---------------------------------------------------------------- movement and sight

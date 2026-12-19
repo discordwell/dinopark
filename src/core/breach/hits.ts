@@ -136,7 +136,8 @@ export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState 
     save: { at: 'door', snapshot: cut },
     phase: 'crossing',
     holding: null,
-    headline: { ...cut.headline, phase: 'away', walkedCells: 0, unseenFor: 0, lure: null, strikeIndex: b.headline.strikeIndex },
+    // 05 rule 8: the big one is home again; after the siren it stays deaf to horns there.
+    headline: b.headline.siren === true ? { ...cut.headline, siren: true } : cut.headline,
     party: [],
     trail: [],
     map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null },

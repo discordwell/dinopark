@@ -1,5 +1,5 @@
 /**
- * Unit `breach-animals`: the headline's strike schedule (r88 to r91), flares (r82), fodder packs
+ * Unit `breach-animals`: the big one's charge (r91, 05 rule 8; bigOne.test.ts has the rest), flares (r82), fodder packs
  * (r81, table 3.7) and safe places (r73, r83), through `stepAnimals` on the hand-built corridor
  * level. Pending until the unit lands: flip LIVE.
  */
@@ -31,6 +31,9 @@ const test = pending('breach-animals', LIVE)
 
 const level = corridorLevel()
 const player = corridorBreachState(level).player
+/** 05 rule 8: the corridor with its T. rex the big one, and the big one charging from `at`. */
+const bigLevel: BreachLevel = { ...level, bigOne: { pen: level.headline.pen, species: 'tyrannosaurus' } }
+const charging = (at: HeadlineState['at']): HeadlineState => ({ phase: 'striking', hits: 0, at, facing: 0, unseenFor: 0, lure: null })
 
 function input(over: Partial<AnimalTickInput>): AnimalTickInput {
   return {
@@ -75,54 +78,7 @@ describe('spawning (r70, r81, R14)', () => {
     if (!pack) throw new Error('fixture changed')
     expect(actors.filter((a) => a.pack === pack.id)).toHaveLength(pack.count)
     for (const a of actors) expect(a.cause).toEqual(pack.cause)
-    expect(startHeadline(level)).toMatchObject({ strikeIndex: 0, walkedCells: 0, phase: 'away' })
-  })
-})
-
-describe("the headline's schedule (r89 to r91)", () => {
-  test('the call comes 3 cells before the first distance, the strike at it', () => {
-    const first = level.strikeDistances[0] ?? 0
-    const perTick = 0.25
-    const { results } = walk(startHeadline(level), [], Math.ceil(first / perTick) + 2, perTick)
-    const tickOfEvent = (kind: string) => results.findIndex((r) => r.events.some((e) => e.kind === kind))
-    const called = tickOfEvent('headlineCall')
-    const struck = tickOfEvent('strikeStart')
-    expect(called).toBe(Math.ceil((first - HEADLINE.callCells) / perTick) - 1)
-    expect(struck).toBe(Math.ceil(first / perTick) - 1)
-  })
-
-  test('walking inside a station or underground does not count', () => {
-    const inside = { ...player, inside: cell(10, 10) }
-    const { last } = walk(startHeadline(level), [], 200, 0.25, { player: inside })
-    expect(last.headline.walkedCells).toBe(0)
-    expect(last.headline.phase).toBe('away')
-  })
-
-  test('a strike ends when you enter a station, and the next distance starts', () => {
-    const first = level.strikeDistances[0] ?? 0
-    const striking = walk(startHeadline(level), [], Math.ceil(first / 0.25) + 1, 0.25).last.headline
-    expect(striking.phase).toBe('striking')
-    const safe = stepAnimals(level, input({ headline: striking, player: { ...player, inside: cell(10, 10) } }))
-    expect(safe.events).toContainEqual({ kind: 'strikeEnd', why: 'station' })
-    expect(safe.headline).toMatchObject({ phase: 'away', strikeIndex: 1, walkedCells: 0 })
-    expect(safe.hits).toEqual([])
-  })
-
-  test('R17: a thrown flare draws a strike to it rather than ending it', () => {
-    const first = level.strikeDistances[0] ?? 0
-    const striking = walk(startHeadline(level), [], Math.ceil(first / 0.25) + 1, 0.25).last.headline
-    const flare = { id: flareId(0), at: corridorPoint(10, 6), secondsLeft: 15 }
-    const lured = stepAnimals(level, input({ headline: striking, flareThrown: flare, activeFlares: [flare] }))
-    expect(lured.events.some((e) => e.kind === 'strikeEnd')).toBe(false)
-    expect(lured.headline).toMatchObject({ phase: 'striking', lure: { at: flare.at } })
-  })
-
-  test('a striking headline that reaches you lands a lethal hit caused by the headline', () => {
-    const first = level.strikeDistances[0] ?? 0
-    const striking = walk(startHeadline(level), [], Math.ceil(first / 0.25) + 1, 0.25).last.headline
-    const { results } = walk({ ...striking, at: corridorPoint(8, 10) }, [], 30 * TICK_HZ, 0)
-    const hit = results.flatMap((r) => r.hits)[0]
-    expect(hit).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
+    expect(startHeadline(level)).toMatchObject({ phase: 'away' })
   })
 })
 
@@ -255,76 +211,34 @@ describe('safe places (r73, r83, r89, r91)', () => {
     expect(r.events.some((e) => e.kind === 'leap')).toBe(false)
   })
 
-  it('r89, r91: walking underground does not count, and going underground ends a strike', () => {
+  it('r91: going underground ends a charge', () => {
     const under = { ...player, underground: penId(0) }
-    expect(walk(startHeadline(level), [], 200, 0.25, { player: under }).last.headline.walkedCells).toBe(0)
-    const first = level.strikeDistances[0] ?? 0
-    const striking = walk(startHeadline(level), [], Math.ceil(first / 0.25) + 1, 0.25).last.headline
-    const r = stepAnimals(level, input({ headline: striking, player: under }))
+    const r = stepAnimals(bigLevel, input({ headline: charging(corridorPoint(8, 6)), player: under }))
     expect(r.events).toContainEqual({ kind: 'strikeEnd', why: 'underground' })
-    expect(r.headline).toMatchObject({ phase: 'away', strikeIndex: 1, walkedCells: 0 })
+    expect(r.headline).toMatchObject({ phase: 'called' })
   })
 })
 
-describe("the headline's strikes (r88 to r91)", () => {
-  const first = level.strikeDistances[0] ?? 0
-  const strikingFrom = (lvl: BreachLevel, p: PlayerState) => run(lvl, { player: p }, Math.ceil(first / 0.25), () => ({ walkedCells: 0.25 }))
-
-  it('r91: breaking its line of sight for 5 seconds ends a strike', () => {
-    // Walls on every side hide you from every cell and block the way (R125: where one cell can see
-    // you the strike begins there, so only a closed room keeps it unseen).
+describe("the big one's charge (r91, 05 rule 8)", () => {
+  it('r91: breaking its line of sight for 5 seconds ends a charge, and it searches where it lost you', () => {
+    // Walls on every side hide you from every cell and block the way.
     const p = at(corridorPoint(8, 10).x, corridorPoint(8, 10).z)
     const wall: Collider = { id: 'w', shape: { kind: 'box', min: { x: p.at.x + 1, z: 0 }, max: { x: p.at.x + 2, z: 20 * m } }, blocksMove: true, blocksSight: true }
     const west: Collider = { id: 'v', shape: { kind: 'box', min: { x: p.at.x - 2, z: 0 }, max: { x: p.at.x - 1, z: 20 * m } }, blocksMove: true, blocksSight: true }
     const north: Collider = { id: 'n', shape: { kind: 'box', min: { x: p.at.x - 2, z: p.at.z - 2 }, max: { x: p.at.x + 2, z: p.at.z - 1 } }, blocksMove: true, blocksSight: true }
     const south: Collider = { id: 's', shape: { kind: 'box', min: { x: p.at.x - 2, z: p.at.z + 1 }, max: { x: p.at.x + 2, z: p.at.z + 2 } }, blocksMove: true, blocksSight: true }
-    const lvl: BreachLevel = { ...level, geometry: { ...level.geometry, colliders: [wall, west, north, south] } }
-    const s = strikingFrom(lvl, p)
-    expect(s.headline.phase).toBe('striking')
-    const r = run(lvl, { player: p, headline: s.headline }, HEADLINE.loseSightSeconds * TICK_HZ + 1)
+    const lvl: BreachLevel = { ...bigLevel, geometry: { ...bigLevel.geometry, colliders: [wall, west, north, south] } }
+    const r = run(lvl, { player: p, headline: charging(corridorPoint(8, 6)) }, HEADLINE.loseSightSeconds * TICK_HZ + 1)
     expect(r.events).toContainEqual({ kind: 'strikeEnd', why: 'lostSight' })
-    expect(r.headline).toMatchObject({ phase: 'away', strikeIndex: 1 })
+    expect(r.headline).toMatchObject({ phase: 'called' })
+    expect(r.hits).toEqual([])
   })
 
-  it('r89, section 5, R125: a strike begins 4 to 6 cells from you, where turning shows it: a cell you can see ahead of you first', () => {
-    const cone = (HEADLINE.strikeConeDegrees * Math.PI) / 180
-    const bearing = (p: PlayerState, from: { x: number; z: number }) => {
-      const yaw = Math.atan2(-(from.x - p.at.x), -(from.z - p.at.z))
-      return Math.abs(Math.atan2(Math.sin(yaw - p.yaw), Math.cos(yaw - p.yaw)))
-    }
-    for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
-      const p = { ...at(corridorPoint(8, 10).x, corridorPoint(8, 10).z), yaw }
-      const open = strikingFrom(level, p)
-      const start = open.events.find((e) => e.kind === 'strikeStart')
-      if (start?.kind !== 'strikeStart') throw new Error('no strike')
-      const cells = Math.hypot(start.from.x - p.at.x, start.from.z - p.at.z) / m
-      expect(cells).toBeGreaterThanOrEqual(HEADLINE.strikeStartCells.min)
-      expect(cells).toBeLessThanOrEqual(HEADLINE.strikeStartCells.max)
-      // Section 5 began it at a cell you could not see, so it came from behind you (actors' measure: all 7 large strikes from 120 to 180 degrees behind).
-      expect(bearing(p, start.from)).toBeLessThanOrEqual(cone + 1e-9)
-      expect(lineOfSight(levelColliders(level), start.from, p.at)).toBe(true)
-    }
-    // A hedge hides every cell west of you, where you look: it begins at a cell you can see, behind the hedge's end or behind you.
-    const p = { ...at(corridorPoint(8, 10).x, corridorPoint(8, 10).z), yaw: Math.PI / 2 }
-    const hedge: Collider = { id: 'h', shape: { kind: 'box', min: { x: p.at.x - 2 * m, z: 0 }, max: { x: p.at.x - 2 * m + 1, z: 20 * m } }, blocksMove: false, blocksSight: true }
-    const lvl = { ...level, geometry: { ...level.geometry, colliders: [hedge] } }
-    const hidden = strikingFrom(lvl, p)
-    const hiddenStart = hidden.events.find((e) => e.kind === 'strikeStart')
-    if (hiddenStart?.kind !== 'strikeStart') throw new Error('no strike')
-    expect(hiddenStart.from.x).toBeGreaterThan(p.at.x - 2 * m)
-    expect(lineOfSight(levelColliders(lvl), hiddenStart.from, p.at)).toBe(true)
-  })
-
-  it('r88: rifle fire does nothing to the headline, and its next strike uses the next distance', () => {
-    const p = at(corridorPoint(8, 10).x, corridorPoint(8, 10).z)
-    const s = strikingFrom(level, p)
-    const r = run(level, { player: p, headline: s.headline }, 30 * TICK_HZ)
-    expect(r.hits[0]).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
-    expect(r.events).toContainEqual({ kind: 'strikeEnd', why: 'member' })
-    const second = level.strikeDistances[1] ?? 0
-    const next = run(level, { player: p, headline: r.headline }, Math.ceil(second / 0.25), () => ({ walkedCells: 0.25 }))
-    expect(next.events.filter((e) => e.kind === 'strikeStart')).toHaveLength(1)
-    expect(next.results.at(-1)?.events.some((e) => e.kind === 'strikeStart')).toBe(true)
+  it('R17: a thrown flare draws a charge to it rather than ending it', () => {
+    const flare = { id: flareId(0), at: corridorPoint(10, 6), secondsLeft: 15 }
+    const lured = stepAnimals(bigLevel, input({ headline: charging(corridorPoint(8, 6)), flareThrown: flare, activeFlares: [flare] }))
+    expect(lured.events.some((e) => e.kind === 'strikeEnd')).toBe(false)
+    expect(lured.headline).toMatchObject({ phase: 'striking', lure: { at: flare.at } })
   })
 })
 
@@ -484,8 +398,8 @@ describe('hunting round a fence (r91)', () => {
     const grid = [...level.grid]
     for (let y = 8; y <= 12; y++) grid[cell(7, y)] = 'blocked'
     const fence: Collider = { id: 'f', shape: { kind: 'box', min: { x: 7 * m, z: 8 * m }, max: { x: 8 * m, z: 13 * m } }, blocksMove: true, blocksSight: false }
-    const lvl: BreachLevel = { ...level, grid, geometry: { ...level.geometry, colliders: [fence] } }
-    const striking: HeadlineState = { strikeIndex: 0, walkedCells: 0, phase: 'striking', at: corridorPoint(9, 10), facing: 0, unseenFor: 0, lure: null }
+    const lvl: BreachLevel = { ...bigLevel, grid, geometry: { ...level.geometry, colliders: [fence] } }
+    const striking: HeadlineState = charging(corridorPoint(9, 10))
     const r = run(lvl, { headline: striking }, 60 * TICK_HZ)
     expect(r.hits[0]).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
   })

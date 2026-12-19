@@ -10,6 +10,7 @@ import { nightOf } from '../core/frontback/night.ts'
 import { parkAtRound } from '../core/frontback/play.ts'
 import { generateWithBand } from './generate.ts'
 import { runToBreach } from '../core/scripted/run.ts'
+import { spawnActors } from '../core/breach/animals/spawn.ts'
 
 describe('05 rule 12: the band in the night', () => {
   it('six-round parks: every animal stronger than its fence is out, and the raptors in play are the band\'s count', () => {
@@ -33,5 +34,19 @@ describe('05 rule 12: the band in the night', () => {
     const mouths = s.level.tunnels.filter((t) => t.open).flatMap((t) => [t.labDoor, t.hatch])
     expect(mouths.length).toBeGreaterThan(0)
     for (const r of s.level.relays) expect(mouths, `relay ${r.id}`).not.toContain(r.cell)
+  }, 120_000)
+
+  // 05 rule 8 (step 7): the big one is the band's: the headline when it is a large animal no moat holds, else the
+  // strongest large animal out; it has no actor, the night's headline state is it.
+  it('the big one is the band\'s, and no actor stands for it', () => {
+    for (const seed of [1, 3, 30]) {
+      const act = nightOf(parkAtRound(seed, 'follower', 6), seedOf(seed)).act as BreachAct
+      const { level, band } = generateWithBand(act.park, act.risk, act.seed)
+      expect(level.bigOne?.pen ?? null, `follower ${seed}`).toBe(band.bigOne)
+      if (level.bigOne === undefined) continue
+      expect(SPECIES[level.bigOne.species].breach.role.kind).toBe('large')
+      expect(level.animals.find((a) => a.pen === level.bigOne?.pen)?.state).not.toBe('held')
+      expect(spawnActors(level).some((a) => a.pen === level.bigOne?.pen)).toBe(false)
+    }
   }, 120_000)
 })

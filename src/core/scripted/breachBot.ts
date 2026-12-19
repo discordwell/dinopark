@@ -11,7 +11,7 @@ import type { PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { HUNTER_SIGHT, REACH, RELAY_SEARCH, SMALL, TRUCE } from '../data/animals.ts'
+import { BIG_ONE, HUNTER_SIGHT, REACH, RELAY_SEARCH, SMALL, TRUCE } from '../data/animals.ts'
 import { huntsBySight, litAt } from '../breach/sight.ts'
 import { SPECIES } from '../data/species.ts'
 import { BOT, BREACH_PROFILES, SCREEN_PLAYER, SCREEN_PROFILES, type BreachProfile } from '../data/bot.ts'
@@ -327,12 +327,16 @@ function target(level: BreachLevel, b: BreachState, feeding: boolean): Actor | n
  * that hits with only some of its rounds sends the rest wide (R27), drawn from the level's seed.
  */
 function shoot(act: BreachAct, actor: Actor, skill: number, p: Profile = BREACH_PROFILES.skilled): FirstPersonInput {
+  return shootAt(act, actor.at, skill, p)
+}
+
+function shootAt(act: BreachAct, at: Vec2, skill: number, p: Profile): FirstPersonInput {
   const b = act.breach
   const rng = createRng(act.level.seed)
   const error = (rng.fork(`aim:${b.tick}`).next() * 2 - 1) * BOT.aimErrorRadians * (1 - skill)
   const roll = rng.fork(`miss:${b.tick}`).next()
   const wide = roll < p.hitShare ? 0 : (roll < (1 + p.hitShare) / 2 ? 1 : -1) * p.missRadians
-  const yaw = yawTo(b.player.at, actor.at) + error + wide
+  const yaw = yawTo(b.player.at, at) + error + wide
   return { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yaw), fire: b.player.cooldown === 0 }
 }
 
@@ -543,6 +547,13 @@ export function nextBreachStep(
   if (reacting) {
     // The headline's strike (r91): a flare buys 20 seconds (R17); run for a station or a tunnel.
     if (striking) {
+      // 05 rule 8: three hits turn the big one home; with the rounds for them, it stands and shoots.
+      const toTurn = BIG_ONE.hitsToTurn - (b.headline.hits ?? 0)
+      const inLine = lineOfSight(levelColliders(level), b.player.at, b.headline.at)
+      if (level.bigOne !== undefined && b.rounds >= toTurn && inLine && b.headline.lure === null) {
+        const nearer = b.rounds > toTurn ? target(level, b, false) : null
+        return out(nearer && distance(nearer.at, b.player.at) < distance(b.headline.at, b.player.at) ? shoot(act, nearer, skill, p) : shootAt(act, b.headline.at, skill, p))
+      }
       if (b.flares > 0 && b.headline.lure === null) return out({ ...IDLE_INPUT, flare: true })
       // While the flare holds the headline, or whenever fodder coming at you is nearer than the
       // headline, the fodder is the nearer death: running past a stalking pack to a refuge feeds it
@@ -603,7 +614,11 @@ export function nextBreachStep(
   // the warning ran down, and did so for 100 minutes).
   const warner = sneaking ? warnedBy(b) : null
   const atRelay = goal.why === 'relay' && b.rounds > 0 && warner !== null && (guardsJob(level, warner, goal.cell) || distance(b.player.at, goal.at) <= BOT.standAtRelayMetres)
-  if (warner && !atRelay) return out(backOff(level, b, warner.at))
+  // Round fourteen (sprawling night 1, the skilled player): 05 rule 4's "back off and it settles" turned that into a
+  // dance, a step back settling a raptor feeding by its way and the step on raising it, for 49 minutes. Armed, a
+  // player that opens fire meets one in reach with the rifle instead.
+  const meets = warner !== null && b.rounds > 0 && b.reloads >= p.openFireAfterDeaths && distance(warner.at, b.player.at) <= BOT.openFireCells * level.cellWorldMetres && lineOfSight(levelColliders(level), b.player.at, warner.at)
+  if (warner && !atRelay) return out(meets ? shoot(act, warner, skill, p) : backOff(level, b, warner.at))
 
   // R27: a first-timer stops to read the map at every waypoint and after every fight; it holds the
   // map up to do it (R42), and the circle finds it after a few seconds.

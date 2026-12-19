@@ -77,7 +77,6 @@ function levelNavNear(level: BreachLevel, p: Vec2): Vec2 {
  * Section 9's beats as a script on the real rules: the document prints what this script gives,
  * with R18's strike distances injected as [12, 15, 17, 11, ...].
  */
-const SECTION_NINE_STRIKES = [12, 15, 17, 11, 16, 14, 10, 18, 13, 15, 10, 18]
 
 function sectionNine() {
   const park = buildPark(PLANS.THRILL_SEEKER)
@@ -85,7 +84,6 @@ function sectionNine() {
   const seed = seedOf(941131843)
   const level = generateWithDraws(park, risk, seed, {
     cull: [memberId(3), memberId(4), memberId(5)],
-    strikeDistances: SECTION_NINE_STRIKES,
     memberRolls: [0.81, 0.12],
   })
   const act = { version: 1, seed, act: 'breach', park, risk, level, breach: startBreach(park, risk, level) } as const

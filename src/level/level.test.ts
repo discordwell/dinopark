@@ -114,11 +114,9 @@ describe('the level is playable', () => {
     // Five fixture parks (the twist-aware one joined for the scripted players) at about 1 s each.
   }, 30_000)
 
-  test('R18: strike distances from 10 to 18; member rolls in [0, 1)', () => {
+  test('member rolls in [0, 1) (05 step 7: the strike distances are gone)', () => {
     each((_, park, risk) => {
       const level = generateBreachLevel(park, risk, seeds[2] ?? seedOf(3))
-      expect(level.strikeDistances).toHaveLength(HEADLINE.strikeDraws)
-      for (const d of level.strikeDistances) expect(d >= 10 && d <= 18 && Number.isInteger(d)).toBe(true)
       for (const r of level.memberRolls) expect(r >= 0 && r < 1).toBe(true)
     })
   })
@@ -167,7 +165,6 @@ describe("section 9's level", () => {
   const injected = {
     ties: [],
     cull: [memberId(3), memberId(4), memberId(5)],
-    strikeDistances: [12, 15, 17, 11, 16, 14, 10, 18, 13, 15, 10, 18],
     memberRolls: [0.81, 0.12],
   }
   const level = (): BreachLevel => generateWithDraws(thrill, risk, seedOf(941131843), injected)
@@ -231,7 +228,7 @@ const sprawlingRisk = riskOf(PLANS.SPRAWLING)
 const thrillPark = buildPark(PLANS.THRILL_SEEKER)
 const thrillRisk = riskOf(PLANS.THRILL_SEEKER)
 const seed = seedOf(941131843)
-const section9 = { ties: [], cull: [memberId(3), memberId(4), memberId(5)], strikeDistances: [12, 15, 17, 11], memberRolls: [0.81, 0.12] }
+const section9 = { ties: [], cull: [memberId(3), memberId(4), memberId(5)], memberRolls: [0.81, 0.12] }
 
 const withTier = (park: PublicPark, pen: number, tier: FenceTier): PublicPark => ({
   ...park,
@@ -583,7 +580,7 @@ describe('R39: the command centers you did not sit in (the builder lane\'s ask o
  */
 describe('R129 (6): the row of faces starts whole', () => {
   it("names each culled member once: the room's at the grab, the rest one at a time in the outside beat", () => {
-    const level = generateWithDraws(buildPark(PLANS.THRILL_SEEKER), riskOf(PLANS.THRILL_SEEKER), seedOf(941131843), { ties: [], cull: [memberId(3), memberId(4), memberId(5)], strikeDistances: [12], memberRolls: [0.5] })
+    const level = generateWithDraws(buildPark(PLANS.THRILL_SEEKER), riskOf(PLANS.THRILL_SEEKER), seedOf(941131843), { ties: [], cull: [memberId(3), memberId(4), memberId(5)], memberRolls: [0.5] })
     const cuts = level.detail.cuts ?? []
     expect(cuts.map((c) => c.member).sort()).toEqual([...level.detail.culled].sort())
     expect(cuts.filter((c) => c.beat === 'grab')).toEqual(level.detail.inRoom === null ? [] : [{ member: level.detail.inRoom, beat: 'grab', seconds: 0 }])

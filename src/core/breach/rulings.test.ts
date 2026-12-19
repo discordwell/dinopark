@@ -4,7 +4,7 @@
  * `resolveHits`, `reload`, `movePlayer` and `advanceBreach`.
  */
 import { describe, expect, it } from 'vitest'
-import { IDLE_INPUT, type Actor, type ActorAttention, type AnimalTickInput, type AnimalTickResult, type BreachState, type FirstPersonInput, type PlayerState } from '../../contract/breach.ts'
+import { IDLE_INPUT, type Actor, type ActorAttention, type AnimalTickInput, type AnimalTickResult, type BreachState, type FirstPersonInput, type HeadlineState, type PlayerState } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { Collider } from '../geom/shapes.ts'
@@ -63,52 +63,52 @@ function run(lvl: BreachLevel, start: Partial<AnimalTickInput>, ticks: number, e
   return { results, actors: i.actors, headline: i.headline, events: results.flatMap((r) => r.events), hits: results.flatMap((r) => r.hits) }
 }
 
-/** The headline striking from the corridor's first distance, the player at `p`. */
-function strikingAt(lvl: BreachLevel, p: PlayerState) {
-  const first = lvl.strikeDistances[0] ?? 0
-  const s = run(lvl, { player: p }, Math.ceil(first / 0.25), () => ({ walkedCells: 0.25 }))
-  expect(s.headline.phase).toBe('striking')
-  return s.headline
+/** 05 rule 8: the corridor with its T. rex the big one. */
+const bigLevel: BreachLevel = { ...level, bigOne: { pen: level.headline.pen, species: 'tyrannosaurus' } }
+
+/** The big one charging from four cells north of `p` (05 rule 8). */
+function strikingAt(_lvl: BreachLevel, p: PlayerState): HeadlineState {
+  return { phase: 'striking', hits: 0, at: { x: p.at.x, z: p.at.z - 4 * m }, facing: 0, unseenFor: 0, lure: null }
 }
 
 describe('R17: the flare buys time; it does not end a strike', () => {
   const p = at(8, 10)
 
   it('a flare thrown in a strike draws the headline to it for 20 seconds, and then it hunts you again', () => {
-    const striking = strikingAt(level, p)
+    const striking = strikingAt(bigLevel, p)
     const flare = { id: flareId(0), at: corridorPoint(14, 10), secondsLeft: FLARE.burnSeconds }
-    const lured = run(level, { player: p, headline: striking, flareThrown: flare, activeFlares: [] }, FLARE.lureSeconds * TICK_HZ - 1)
+    const lured = run(bigLevel, { player: p, headline: striking, flareThrown: flare, activeFlares: [] }, FLARE.lureSeconds * TICK_HZ - 1)
     expect(lured.events.some((e) => e.kind === 'strikeEnd')).toBe(false)
     expect(lured.hits).toEqual([])
     expect(lured.headline.phase).toBe('striking')
     expect(lured.headline.lure?.secondsLeft).toBeGreaterThan(0)
     // In the open you never break its sight, so when the 20 seconds are up the hunt resumes.
-    const after = run(level, { player: p, headline: lured.headline }, 30 * TICK_HZ)
+    const after = run(bigLevel, { player: p, headline: lured.headline }, 30 * TICK_HZ)
     expect(after.events.find((e) => e.kind === 'strikeEnd')).toEqual({ kind: 'strikeEnd', why: 'member' })
     expect(after.hits[0]).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
   })
 
   it('out of its sight for 5 seconds when the 20 seconds are up, the strike ends then, not before', () => {
-    // Walls on every side hide you and keep the headline out (R125: a cell that can see you is where it begins).
+    // Walls on every side hide you and keep the big one out.
     const wall: Collider = { id: 'w', shape: { kind: 'box', min: { x: p.at.x + 1, z: 0 }, max: { x: p.at.x + 2, z: 20 * m } }, blocksMove: true, blocksSight: true }
     const west: Collider = { id: 'v', shape: { kind: 'box', min: { x: p.at.x - 2, z: 0 }, max: { x: p.at.x - 1, z: 20 * m } }, blocksMove: true, blocksSight: true }
     const north: Collider = { id: 'n', shape: { kind: 'box', min: { x: p.at.x - 2, z: p.at.z - 2 }, max: { x: p.at.x + 2, z: p.at.z - 1 } }, blocksMove: true, blocksSight: true }
     const south: Collider = { id: 's', shape: { kind: 'box', min: { x: p.at.x - 2, z: p.at.z + 1 }, max: { x: p.at.x + 2, z: p.at.z + 2 } }, blocksMove: true, blocksSight: true }
-    const lvl: BreachLevel = { ...level, geometry: { ...level.geometry, colliders: [wall, west, north, south] } }
+    const lvl: BreachLevel = { ...bigLevel, geometry: { ...bigLevel.geometry, colliders: [wall, west, north, south] } }
     const striking = strikingAt(lvl, p)
     const flare = { id: flareId(0), at: corridorPoint(14, 10), secondsLeft: FLARE.burnSeconds }
     const r = run(lvl, { player: p, headline: striking, flareThrown: flare }, FLARE.lureSeconds * TICK_HZ + 2)
     const ended = r.results.findIndex((x) => x.events.some((e) => e.kind === 'strikeEnd'))
     expect(r.results[ended]?.events).toContainEqual({ kind: 'strikeEnd', why: 'lostSight' })
     expect(ended).toBeGreaterThanOrEqual(FLARE.lureSeconds * TICK_HZ - 2)
-    expect(r.headline).toMatchObject({ phase: 'away', strikeIndex: 1, lure: null })
+    expect(r.headline).toMatchObject({ phase: 'called', lure: null })
   })
 
   it('a station still ends a lured strike at once (r91)', () => {
-    const striking = strikingAt(level, p)
+    const striking = strikingAt(bigLevel, p)
     const flare = { id: flareId(0), at: corridorPoint(14, 10), secondsLeft: FLARE.burnSeconds }
-    const lured = run(level, { player: p, headline: striking, flareThrown: flare }, 2 * TICK_HZ)
-    const safe = stepAnimals(level, input({ headline: lured.headline, player: { ...p, inside: cell(10, 10) } }))
+    const lured = run(bigLevel, { player: p, headline: striking, flareThrown: flare }, 2 * TICK_HZ)
+    const safe = stepAnimals(bigLevel, input({ headline: lured.headline, player: { ...p, inside: cell(10, 10) } }))
     expect(safe.events).toContainEqual({ kind: 'strikeEnd', why: 'station' })
   })
 
@@ -163,20 +163,6 @@ describe('R17: the flare buys time; it does not end a strike', () => {
     const carrying = enter(quiet())
     expect(carrying.flares).toBe(1)
     expect(enter({ ...carrying, flares: 0 }).flares).toBe(1)
-  })
-})
-
-describe('R18 and R25: strikes come every 10 to 18 cells, and the list repeats from its start', () => {
-  it('the table draws from 10 to 18', () => {
-    expect(HEADLINE.strikeCells).toEqual({ min: 10, max: 18 })
-  })
-
-  it('after the twelfth strike the next distance is the first again', () => {
-    const first = level.strikeDistances[0] ?? 0
-    const twelfth = { ...startHeadline(level), strikeIndex: level.strikeDistances.length }
-    const r = run(level, { headline: twelfth, player: at(8, 10) }, Math.ceil(first / 0.25), () => ({ walkedCells: 0.25 }))
-    expect(r.results.at(-1)?.events.some((e) => e.kind === 'strikeStart')).toBe(true)
-    expect(r.events.filter((e) => e.kind === 'strikeStart')).toHaveLength(1)
   })
 })
 
@@ -315,14 +301,14 @@ describe('R21: at night you keep to the path', () => {
 })
 
 describe('R129 (2): a lost night', () => {
-  // Found by play (careful seed 59, relays at 90 s): alone and out of flares, the bot died to the same
-  // strike 1 cell from the station on every reload, because the reload rewound the list of strike
-  // distances to the save's place in it. The strike that killed you is spent; the list runs on, through
-  // a lost night as it did through a reload.
-  it('a lost night does not rewind the strike list: the next strike is the next draw, not the one that took you', () => {
-    const base = corridorBreachState(level)
-    const dead: BreachState = { ...base, headline: { ...base.headline, strikeIndex: 4 }, hits: [{ tick: tickOf(5), cause: { kind: 'headline' }, takenBy: 'player', died: true }] }
-    expect(nightLost(dead, level).headline.strikeIndex).toBe(4)
+  // 05 rule 8 (step 7, over the strike list of careful seed 59): a lost night sends the big one home as the night
+  // began; after the siren it stays deaf to horns there, as the sockets stay filled.
+  it('a lost night sends the big one home; after the siren it hears no horn there', () => {
+    const base = corridorBreachState(bigLevel)
+    const died = (headline: HeadlineState): BreachState => ({ ...base, headline, hits: [{ tick: tickOf(5), cause: { kind: 'headline' }, takenBy: 'player', died: true }] })
+    const charging = strikingAt(bigLevel, at(8, 10))
+    expect(nightLost(died(charging), bigLevel).headline).toEqual(base.save.snapshot.headline)
+    expect(nightLost(died({ ...charging, siren: true }), bigLevel).headline).toEqual({ ...base.save.snapshot.headline, siren: true })
   })
 })
 
