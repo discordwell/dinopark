@@ -23,7 +23,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import type { BreachAct, GameState } from '../../src/contract/game.ts'
 import type { EntityView, FirstPersonView, LampView } from '../../src/contract/view.ts'
 import { assetSpec } from '../../src/contract/asset-names.ts'
-import { EYES, FAR_SHAPES, NIGHT_PRINT, WITNESS } from '../../src/core/data/look.ts'
+import { EYES, FAR_SHAPES, NIGHT_PRINT } from '../../src/core/data/look.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { advanceGame } from '../../src/core/game.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
@@ -33,7 +33,6 @@ import { breachView } from '../../src/core/view/firstPersonView.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripted/breachBot.ts'
 import type { BreachProfile } from '../../src/core/data/bot.ts'
 import { buildReferencePark } from '../test-door/parks.ts'
-import { witnessed } from '../../src/game/fp/witness.ts'
 
 // The measure's own thresholds (a tool's, not the game's).
 const W = 320
@@ -366,6 +365,8 @@ function closeShot(s: Shot): void {
 // (before round five), and with the aim turned to him then (round five's createWitness).
 const measureMembers = args.includes('--members')
 const MEMBER_AFTER = 4
+/** The height on him a player turning to him would put in the frame's middle (round eight's WITNESS.aimHeight, deleted by the owner's 2026-12-19 ruling). */
+const HIS_MIDDLE = 0.35
 interface Watch { park: string; profile: string; t: number; tick: number; member: string; by: string | null; died: boolean; from: number | null; to: number | null; pitchFrom: number; pitchTo: number; during: number; samples: number; after: { him: number; it: number; himTurned: number; itTurned: number; n: number } }
 const watching: Watch[] = []
 const watched: Watch[] = []
@@ -392,12 +393,13 @@ function followMembers(state: BreachAct, park: string, profile: string): void {
       w.from = view.camera.yaw
       w.to = Math.atan2(-(him.at.x - p.x), -(him.at.z - p.z))
       w.pitchFrom = view.camera.pitch
-      const face = him.at.y + assetSpec(him.asset).size[1] * him.scale * WITNESS.aimHeight
+      const face = him.at.y + assetSpec(him.asset).size[1] * him.scale * HIS_MIDDLE
       w.pitchTo = Math.atan2(face - p.y, Math.max(0.3, Math.hypot(him.at.x - p.x, him.at.z - p.z)))
     }
     if (s <= 2) {
       w.samples++
-      if (seen(witnessed(view, w.from === null ? undefined : { yaw: w.from, pitch: w.pitchFrom }), w.member)) w.during++
+      // The owner, 2026-12-19: nothing turns the eye to him; the view is where the player looks.
+      if (seen(w.from === null ? view : { ...view, camera: { ...view.camera, yaw: w.from, pitch: w.pitchFrom } }, w.member)) w.during++
     } else if (s > 2 + 0.45 && s <= 2 + 0.45 + MEMBER_AFTER) {
       // A player who does not turn: the eye given back where they looked when the scene began (main), or facing him
       // (the aim followed the eye). The scripted players steer to absolute headings, so their own turns are left out.

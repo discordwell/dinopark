@@ -975,8 +975,8 @@ export const WAKE_TURN = { holdSeconds: 0.5, turnSeconds: 0.5, againSeconds: 1.2
  * Lane/actors round seven, step 3 (05 rule 3: "When a window closes, a man steps in, in view, and dies taking the raptor
  * with him"; src/game/fp/actors.ts `stepIn`): the member spent for you is not found standing where he falls. For the first
  * `runSeconds` of his scene he runs in from beside you (`sideMetres` to the side his place is on, `backMetres` behind where
- * you stood when it began) to the rules' place, while a turn of your look to him (WITNESS) runs, and only then takes it and
- * goes down, his fall played over the rest of the scene.
+ * you stood when it began) to the rules' place, and only then takes it and goes down, his fall played over the rest of the
+ * scene. (The turn of your look to him that ran with it is gone: the owner, 2026-12-19.)
  */
 export const STEP_IN = { runSeconds: 0.35, sideMetres: 0.8, backMetres: 0.3 } as const
 
@@ -986,23 +986,13 @@ export const STEP_IN = { runSeconds: 0.35, sideMetres: 0.8, backMetres: 0.3 } as
  * and `outSeconds` after it, his face in the row drawn living until `holdUntilSeconds` (hud.ts). His death clip
  * is played to `fall`, [scene seconds, share of the clip] in order: he steps in and the blow lands, he
  * stands under it with the animal on him, then goes down by `holdUntilSeconds`.
- * Round eight (R132 (2): the view stays the player's own): nothing draws the eye for him. When he falls more than
- * `inViewDegrees` to the side of where you look (outside the middle half of the print, 82 degrees wide at 16:9) or
- * more than `inViewPitchDegrees` above or below it, your own look is turned to put `aimHeight` of his height (his
- * middle: standing, his head is above the middle, and as he goes down 3.5 m off he stays clear of the hands, which
- * hang low for him, HANDS) in the middle of the frame, at
- * `turnDegreesPerSecond` and in no less than `turnMinSeconds`: a half turn in 0.4 s, as a shout at your shoulder
- * turns a person, quick enough that he is in view before he is down (the fall reaches the ground at 2 s) and
- * slow enough that ten frames at 24 a second show it as a turn, not a cut. The mouse is yours throughout.
+ * The owner, 2026-12-19 (Addendum 14: "Game should not cut to each guard"): round eight's turn of your look to him
+ * (`inViewDegrees`, `inViewPitchDegrees`, `turnDegreesPerSecond`, `turnMinSeconds`, `aimHeight`) is deleted; the view
+ * is never turned to a man.
  */
 export const WITNESS = {
-  inViewDegrees: 20,
-  inViewPitchDegrees: 8,
-  turnDegreesPerSecond: 450,
-  turnMinSeconds: 0.2,
   holdUntilSeconds: 2,
   outSeconds: 0.45,
-  aimHeight: 0.35,
   fall: [[0, 0], [0.45, 0.3], [1.25, 0.37], [2, 1]],
 } as const
 

@@ -27,7 +27,6 @@ import { createFarPoints, flarePoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
 import { createActors, fallen, spoorStills } from './actors.ts'
 import { createFigures } from './figures.ts'
-import { createWitness } from './witness.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
 import { createLead } from '../scene/lead.ts'
@@ -190,7 +189,6 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // R95(c): the next stop of the man's route leads with a larger mark (lead.ts).
   const lead = createLead(scenery.plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
 
-  const witness = createWitness((yawDelta, pitchDelta) => host.hold({ yawDelta, pitchDelta }))
   let lighting: { preset: LightingPreset; scene: SceneLighting | NightAir } | null = null
   let time = 0
   let lastHitAgo: number | null = null
@@ -199,8 +197,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     draw(live, frameSeconds) {
       time += frameSeconds
       const dying = death.frame(blink(wave(live, time), time), frameSeconds)
-      // A member falling for you is turned to for the moment he falls, and your aim with the eye (witness.ts).
-      const view = witness(dying.view)
+      // The owner, 2026-12-19 (Addendum 14, "Game should not cut to each guard"): nothing turns your look to a man who
+      // falls for you; the view is the rules' eye and the mouse's alone.
+      const view = dying.view
       if (lighting?.preset !== view.lighting) {
         lighting?.scene.dispose()
         lighting = { preset: view.lighting, scene: printer ? createNightAir(scene) : builderDay(scene) }
