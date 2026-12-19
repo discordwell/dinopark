@@ -64,6 +64,17 @@ export interface LevelAnimal {
   readonly cells: readonly SiteCell[]
   /** R150: the coat its pen's animal was painted by day (PenState.coat); absent: as it came. */
   readonly coat?: string
+  /**
+   * Round twenty (07 rule 17, build step 4): on an island's night, the pen's state as its rules read it
+   * (ParkState.penNights): `held` (state 'held'), `out` (state 'loose': its animal ranges), `den` (state 'loose': its
+   * animal lies dead in it, and a pair of the nearest pack feeds over it, busy and passable). Absent: the zoo's night.
+   */
+  readonly night?: 'held' | 'den' | 'out'
+  /**
+   * Round twenty (07 section 12: "the other two patrol between their pens and the jobs"): a leader's beat, its pen's
+   * middle then the jobs nearest it, walked in turn (LEADER_PATROL). Absent: it wanders its ground.
+   */
+  readonly patrol?: readonly Vec2[]
 }
 
 export interface LevelPack {
@@ -84,6 +95,11 @@ export interface LevelPack {
   readonly truce?: true
   /** 05 rule 1 (the door's pair): where in its cell the pack feeds, when not at the cell's centre. Absent: the centre. */
   readonly at?: Vec2
+  /**
+   * Round twenty (07 rule 17's den): the pen it feeds in, over that pen's dead animal, busy (`truce`) and passable. Absent:
+   * it feeds where the band put it.
+   */
+  readonly den?: PenId
 }
 
 export interface LevelRelay {
@@ -176,6 +192,13 @@ export interface BreachLevel {
    * the night has none.
    */
   readonly bigOne?: { readonly pen: PenId; readonly species: SpeciesId }
+  /**
+   * Round twenty (07 section 11, build step 4): on an island's night the way out is the plane at the airstrip's far end,
+   * the shelter (`strongpoint`) its door: `sockets` its missing parts (K, the jobs the door opens at, 05's sockets),
+   * `at` where it stands, and `overrun` the first zone's pairs that wait round it, the night's last fights. Absent: the
+   * zoo's night (the helicopter's pad).
+   */
+  readonly plane?: { readonly at: Vec2; readonly sockets: number; readonly overrun: readonly PackId[] }
   readonly animals: readonly LevelAnimal[]
   /** r70: every walkable cell within 5 cells of a loose large animal's pen. */
   readonly territories: readonly { readonly pen: PenId; readonly cells: readonly SiteCell[] }[]

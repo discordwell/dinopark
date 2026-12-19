@@ -156,7 +156,7 @@ Players reading sounds through `tools/proof/hand.ts` see the cue names the page 
 - Words painted in the art: CALDERA, SECURITY, STAFF, KEEP OUT, FEED, BREACH, the pen numbers. The eye names the thing they are painted on (`asset:prop.sign.exhibit`, `asset:bunker.console`).
 - A part of an asset: the red lamps on the pens' posts (row 32) are `asset:fence.light`, judged plain as a fence.
 - The pause sign ("Paused. Click the view to go on.", "Click the view to look around.") and its look speed slider (`src/game/app/hooks.ts`, `lookSpeed.ts`), the card's "To the morning" button (`src/game/app/cards.ts`), and the test door's own line.
-- The night's rows the scripted nights never reach (`NIGHT_UNSEEN`): the tunnel's catch (`caught`), the contain's card (`headline-home`). A night lost (`nobody-left`) left this list in gameplay round nineteen: with a hurt that lasts until the hunters let you be, the first-timer now loses a night on one test park.
+- The night's rows the scripted nights never reach (`NIGHT_UNSEEN`): the tunnel's catch (`caught`), the contain's card (`headline-home`), a night lost (`nobody-left`). The last left this list in gameplay round nineteen (with a hurt that lasts until the hunters let you be, the first-timer lost a night on one test park) and came back in round twenty: with a man's scene holding the striker's pack off and racks keeping what the rifle has no room for, the words check's first-timer loses no night on the test parks.
 - Sounds are not read (rows 47 to 52).
 
 ## For a lane that adds text

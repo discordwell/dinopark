@@ -202,6 +202,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // the same latch from the same place, and then no brass. It was heard from the station's middle, metres off.
     case 'rackEmpty':
       return [cue('rack.empty')]
+    // Edited by gameplay, round twenty (R95(d)): the rifle full at a rack that holds rounds is a refusal.
+    case 'rifleFull':
+      return [cue('ui.refuse', atCell(event.station))]
     case 'animalLooks':
       // R89: the route's truce pack looks at you, and nothing is heard, as the pair's look (gameplay lane).
       return []

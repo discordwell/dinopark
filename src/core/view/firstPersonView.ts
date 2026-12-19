@@ -880,9 +880,15 @@ export function promptOf(act: BreachAct): Prompt | null {
   const relay = relayInReach(level, b)
   if (relay) return { text: 'Hold use to restore the relay', key: 'interact', options: [] }
   if (b.phase === 'contain' && near(level.ending.headlineGate)) return { text: 'Hold use to drop the gate', key: 'interact', options: [] }
-  // Round nineteen (RACK): a rack gives its rounds when you ask at it, once.
+  // Edited by gameplay, round twenty (the brief's step 2, "the rack, said without a sentence"): at a rack that holds
+  // rounds, what the rifle would take from it (`Prompt.rack`; 0 with the rifle full, and E is then refused). What it
+  // has no room for stays in the rack.
   const rack = rackInReach(level, b)
-  if (rack !== null && rackAt(level, b, rack) > 0) return { text: 'Use to take the rounds', key: 'interact', options: [] }
+  const holds = rack === null ? 0 : rackAt(level, b, rack)
+  if (holds > 0) {
+    const takes = Math.min(holds, AMMO.doorRifle.holds - b.rounds)
+    return { text: `+${takes}`, key: 'interact', options: [], rack: { holds, takes } }
+  }
   // R116: no detail waits at a station's door to be called out ('Wait here', 'Come with me' went with it).
   return null
 }
@@ -1240,7 +1246,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true,
   noise: true, steppedIn: true, scatter: true, memberWaits: true, reloaded: true, animalLooks: true, pairLooks: true,
   saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
-  doorBarred: true, stationDead: true, relayAlreadyOn: true, rackEmpty: true, armed: true, rollCall: true, headlineCall: true,
+  doorBarred: true, stationDead: true, relayAlreadyOn: true, rackEmpty: true, rifleFull: true, armed: true, rollCall: true, headlineCall: true,
   bigOneCalls: true, tell: true, hurt: true, mended: true, guardSaves: true, strikeStart: true, strikeEnd: true,
   footstep: true, ended: true, containFailed: true, blocked: true,
   // lane/pack, 2026-12-19 (actors' yes 13:36Z): the second fight's four.
@@ -1632,7 +1638,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     if (!lit) continue
     // Edited by gameplay, round nineteen (RACK): the locker where the rules have it, where use takes its rounds.
     const locker = rackPoint(level, st.cell)
-    entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(locker.x, 0, locker.z), { clip: rackAt(level, b, st.cell) > 0 ? 'open' : 'closed' }))
+    // Round twenty: `variant`, the rounds it holds, for the locker to show that many (asks/look.md).
+    const holds = rackAt(level, b, st.cell)
+    entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(locker.x, 0, locker.z), { clip: holds > 0 ? 'open' : 'closed', variant: holds }))
   }
 
   const lamps: LampView[] = walkLamps(level, park)

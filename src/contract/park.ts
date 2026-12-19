@@ -156,6 +156,24 @@ export interface ParkState {
    * nothing with any, absent on a park that keeps no count (the old core's).
    */
   readonly leader?: PenId | null
+  /**
+   * Round twenty, gameplay (07 rule 17, build step 4): an island's pens at night as its rules read them (cut.ts
+   * cutReading): `held` (the animal inside), `den` (breached from outside: its animal dead, a pair of the pack near it
+   * feeding inside), `out` (breached from inside: its animal loose). The night takes each as given. Absent: the zoo's
+   * night, where the fence decides.
+   */
+  readonly penNights?: readonly { readonly pen: PenId; readonly state: 'held' | 'den' | 'out' }[]
+  /**
+   * Round twenty, gameplay (07 rule 17, section 12: "the other two patrol between their pens and the jobs"): an island's
+   * leaders after the first whose pens the night placed. Absent: none patrol.
+   */
+  readonly patrollers?: readonly PenId[]
+  /**
+   * Round twenty, gameplay (07 section 11: "the plane at the strip's far end, wrecked, with the rest of the first zone's
+   * pairs round it: the airstrip overrun"): an island's first-zone pairs that wait round the plane (cut.ts nightPairs'
+   * `first.plane`). Absent: no plane (the zoo's night).
+   */
+  readonly overrunPairs?: number
 }
 
 /** An open ground at the cut (core's `CutGround`, what the night reads of it). */
