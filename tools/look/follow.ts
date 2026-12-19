@@ -7,7 +7,7 @@
 //   under   times it stood under the V (within 1.5 m of where it hangs, or stopped by something while walking at
 //           it) with no prompt and no door: the place promised and nothing happened. The target is zero.
 //   stuck   times its walk stopped (under 0.3 m in 2 s) while following the edge arrow
-//   flips   ticks on which the edge arrow jumped across the frame's middle with the same place named
+//   flips   ticks on which the lead's arrow (marks.ts createLeadMark) jumped across straight on by more than 45 degrees
 //   far     the largest distance from the V's place to where something happened there, metres
 //   near    round fourteen (stranger J at compact's relay 2: "it went left, right, left as I worked round the
 //           barriers"): while the walker is within NEAR_METRES of the place, the times the lead (the V or the edge
@@ -25,7 +25,9 @@ import { advanceGame } from '../../src/core/game.ts'
 import { breachView } from '../../src/core/view/firstPersonView.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { createLead } from '../../src/game/scene/lead.ts'
-import { compassPointer } from '../../src/game/scene/marks.ts'
+import { createLeadMark } from '../../src/game/scene/marks.ts'
+import { NIGHT_PRINT } from '../../src/core/data/look.ts'
+import * as T from 'three'
 import { nightOf } from '../../src/core/frontback/night.ts'
 import { parkAtRound } from '../../src/core/frontback/play.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
@@ -98,7 +100,8 @@ export async function follow(name: string): Promise<Followed> {
   let flips = 0
   let far = 0
   let lastX: number | null = null
-  let side: -1 | 1 = 1
+  const markOf = createLeadMark()
+  const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, 320 / 180, NIGHT_PRINT.near, NIGHT_PRINT.far)
   let lastPlace = ''
   let path: { x: number; z: number }[] | null = null
   // Round fourteen: the lead's side while within NEAR_METRES of its place, and the ticks it changed sides.
@@ -165,13 +168,15 @@ export async function follow(name: string): Promise<Followed> {
           saved.add(shown)
           writeFileSync(join(statesDir, `${name}-${String(saved.size).padStart(2, '0')}-${v ? 'v' : 'arrow'}-${l.kind}.json`), JSON.stringify(s))
         }
-        if (!v) {
-          const at = compassPointer(bearing, side)
-          side = at.side
-          const x = at.x
-          if (lastX !== null && Math.sign(x) !== Math.sign(lastX) && Math.abs(x - lastX) > 0.5 && Math.abs(bearing) < Math.PI - 0.2) {
+        // Look round twenty-two: the arrow as the frame draws it (marks.ts createLeadMark), the way it points.
+        camera.position.set(view.camera.at.x, view.camera.at.y, view.camera.at.z)
+        camera.rotation.set(view.camera.pitch, view.camera.yaw, 0, 'YXZ')
+        const mark = markOf(l, camera, t / TICK_HZ, 320, 180)
+        if (mark && mark.form === 'arrow') {
+          const x = Math.atan2(mark.ux, mark.uy)
+          if (lastX !== null && Math.sign(x) !== Math.sign(lastX) && Math.abs(x - lastX) > Math.PI / 4 && Math.abs(x) < Math.PI - 0.2) {
             flips++
-            if (process.env.FLIPS) console.log(`  flip t=${clock()} x ${lastX.toFixed(2)} -> ${x.toFixed(2)} bearing ${((bearing * 180) / Math.PI).toFixed(0)} toward ${aim.x.toFixed(0)},${aim.z.toFixed(0)} at ${eye.x.toFixed(0)},${eye.z.toFixed(0)} ${place}`)
+            if (process.env.FLIPS) console.log(`  flip t=${clock()} ${((lastX * 180) / Math.PI).toFixed(0)} -> ${((x * 180) / Math.PI).toFixed(0)} degrees, bearing ${((bearing * 180) / Math.PI).toFixed(0)} toward ${aim.x.toFixed(0)},${aim.z.toFixed(0)} at ${eye.x.toFixed(0)},${eye.z.toFixed(0)} ${place}`)
           }
           lastX = x
         } else lastX = null

@@ -27,8 +27,8 @@ export interface Picture {
 export interface MapFace {
   /** Puts the map's picture on the `face` mesh of an `fp.map` instance. */
   attach(root: T.Object3D): void
-  /** Draws `map` on the face; cheap when nothing shown has changed. */
-  draw(map: MapView): void
+  /** Draws `map` on the face; cheap when nothing shown has changed. `pair`: the job on the board pulsing with its socket (sockets.ts createPairing). */
+  draw(map: MapView, pair?: { readonly board: number; readonly k: number } | null): void
   /**
    * R95(d): the places a refused press waits for (site cells) pulse once, the next time the map is up. R126 (b):
    * from a dead station, a line is inked from it to each, there until that relay is on.
@@ -108,7 +108,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         o.material = material
       })
     },
-    draw(map) {
+    draw(map, pair = null) {
       if (pic === undefined) {
         pic = picture()
         if (pic) crop = fitted(pic, map, metres, (W - 2 * margin) / (H - 2 * margin))
@@ -119,7 +119,10 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       if (asked && map.raisedSeconds > 0 && (asked.from === null || map.raisedSeconds < asked.from)) asked.from = map.raisedSeconds
       const beat = asked?.from != null ? (map.raisedSeconds - asked.from) / F.pulseSeconds : null
       if (beat !== null && beat >= 1) asked = null
-      const pulsing = asked && beat !== null && beat < 1 ? { cells: asked.cells, k: beat } : null
+      // Look round twenty-two (SOCKET_PAIR): a job pulses with its socket in the corner.
+      const paired = pair ? map.markers.filter((m) => m.board === pair.board).map((m) => ({ x: m.x, y: m.y })) : []
+      // In the red the corner's socket is ringed with, so the two read as one.
+      const pulsing = paired.length > 0 ? { cells: paired, k: pair!.k, colour: SOCKETS.fresh } : asked && beat !== null && beat < 1 ? { cells: asked.cells, k: beat } : null
       const dead = map.markers.filter((m) => m.kind === 'relay')
       const inked = links.filter((l) => dead.some((m) => same(m, l.to)))
       const lead = leadCell(map, metres)
@@ -225,14 +228,14 @@ export function inkLayers(
   s: number,
   note: number,
   inked: Parameters<typeof line>[1],
-  pulsing: { readonly cells: Parameters<typeof pulse>[1]; readonly k: number } | null,
+  pulsing: { readonly cells: Parameters<typeof pulse>[1]; readonly k: number; readonly colour?: string } | null,
   you: ((part: 'under' | 'over') => void) | null,
   lead: { readonly x: number; readonly y: number } | null = null,
   me: { readonly x: number; readonly y: number } | null = null,
 ): void {
   plan(ctx, map, at, s, note)
   line(ctx, inked, at, s, note)
-  if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, s, note)
+  if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, s, note, pulsing.colour)
   const mark = lead && at(lead.x, lead.y)
   if (map.shelter) {
     // Look round twenty (stranger O: the H card "sits on the map and covers the place I stand and the line I was meant
@@ -392,10 +395,10 @@ function line(ctx: CanvasRenderingContext2D, links: readonly { readonly from: { 
   ctx.restore()
 }
 
-function pulse(ctx: CanvasRenderingContext2D, cells: readonly { readonly x: number; readonly y: number }[], k: number, at: (x: number, y: number) => readonly [number, number], s: number, note: number): void {
+function pulse(ctx: CanvasRenderingContext2D, cells: readonly { readonly x: number; readonly y: number }[], k: number, at: (x: number, y: number) => readonly [number, number], s: number, note: number, colour: string = F.blue): void {
   ctx.save()
-  ctx.strokeStyle = F.blue
-  ctx.lineWidth = note * F.routeLine
+  ctx.strokeStyle = colour
+  ctx.lineWidth = note * F.routeLine * (colour === F.blue ? 1 : 2)
   ctx.globalAlpha = 1 - k
   ctx.beginPath()
   for (const c of cells) {
