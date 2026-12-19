@@ -7,7 +7,7 @@ import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { stride } from '../../core/breach/player.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
-import { circleOf, circleZoom, doorAside, doorOverCircle, dotToBlot, leadCell, fitted, inkLayers, inkedNotes, shelterDoor, onFace, paperHeading, rimErrands, rimStops, stepAside, type Picture, youArrow } from './mapFace.ts'
+import { circleOf, circleZoom, doorAside, doorOverCircle, dotToBlot, leadCell, fitted, inkLayers, shelterDoor, onFace, paperHeading, rimErrands, stepAside, type Picture, youArrow } from './mapFace.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 
 // A picture that frames the whole site straight down, a pixel a metre, as a stand-in for the builder's iso camera.
@@ -60,19 +60,6 @@ describe('the circle says how far (round eight)', () => {
     expect(gap(PLAYER.useRangeMetres).gap).toBeLessThanOrEqual(0)
   })
 
-  // Found playing seed 2's thrill park in round eight: past the circle's edge the relay already woken
-  // stood on the rim as the same solid blot as one still to wake, and I walked from the station back to it.
-  it('puts on the rim only the stops still to reach', () => {
-    const at = (x: number, y: number) => [x * 10, y * 10] as const
-    const you = { x: 10.5, y: 10.5 }
-    // A circle in the face's corner: the stops 4 cells off are under it on the paper but past its zoomed reach.
-    const c = { ...circleOf(at, you, 1, CELL_WORLD_METRES), cx: 105, cy: 105 }
-    const stop = (kind: 'relay' | 'station', done: boolean, x: number) => ({ kind, x, y: 10.5, via: [], shuns: [], done })
-    const route = [stop('relay', true, 14.5), stop('station', false, 6.5)]
-    expect(rimStops(route, at, c).map((m) => m.kind)).toEqual(['station'])
-    expect(rimStops([{ ...route[0]!, done: false }], at, c).map((m) => m.kind)).toEqual(['relay'])
-  })
-
   // Found by stranger H (docs/play/breach-h, finding 13, e-103 against e-162): "the map's zoom circle had covered the
   // 3 and 4 marks, so I believed it had" counted. An errand still to do under the circle and past its zoomed reach
   // stands on the rim with its number; one done, or one the circle shows inside it, does not.
@@ -86,27 +73,6 @@ describe('the circle says how far (round eight)', () => {
     expect(rimErrands(markers, at, c)[0]).toMatchObject({ ux: 1, uy: 0 })
   })
 
-  // Round eleven's report: "the map round the player is a knot". At the door each errand's relay was its blot and
-  // number and again its faint "still off" note.
-  it('writes no "still off" note on a relay the plan already marks', () => {
-    const notes = [{ kind: 'relayDead', x: 3.5, y: 3.5 }, { kind: 'relayDead', x: 8.5, y: 3.5 }, { kind: 'relayDead', x: 12.5, y: 3.5 }, { kind: 'fenceDown', x: 3.5, y: 3.5 }] as const
-    const markers = [{ kind: 'relay', x: 3.4, y: 3.8, label: '2', board: 2 }, { kind: 'relay', x: 12.6, y: 3.3, label: '' }] as const
-    const route = [{ kind: 'relay', x: 8.5, y: 3.5, done: true, via: [], shuns: [] }, { kind: 'goal', x: 12.5, y: 3.5, done: false, via: [], shuns: [] }] as const
-    const m = { ...map([]), notes, markers, route } as unknown as MapView
-    expect(inkedNotes(m).map((n) => `${n.kind}@${n.x}`)).toEqual(['relayDead@8.5', 'relayDead@12.5', 'fenceDown@3.5'])
-  })
-
-  // Found by both strangers through the test door (round nine): the rim marks read as places to walk
-  // to. Each now points out of the circle the way its stop lies: the station west of you, an arrow west.
-  it('points each rim mark out of the circle towards its stop', () => {
-    const at = (x: number, y: number) => [x * 10, y * 10] as const
-    const you = { x: 10.5, y: 10.5 }
-    const c = { ...circleOf(at, you, 1, CELL_WORLD_METRES), cx: 105, cy: 105 }
-    const [west] = rimStops([{ kind: 'station', x: 6.5, y: 10.5, via: [], shuns: [], done: false }], at, c)
-    expect(west!.ux).toBeCloseTo(-1)
-    expect(west!.uy).toBeCloseTo(0)
-    expect(west!.x).toBeLessThan(c.cx)
-  })
 })
 
 describe('you on the map (the second stranger\'s night)', () => {
@@ -276,6 +242,27 @@ describe('you over the ink', () => {
     inkLayers(ctx, m, at, 10, 1, [], null, you)
     expect(fills.length).toBeGreaterThan(1)
     expect(fills.at(-1)?.style).toBe(MAP_FACE.red)
+  })
+
+  // Look round twenty-one, stranger P (docs/play/breach-p, "every mark nothing explained"): the thick blue line, the
+  // circle-with-flag mark and the other blue ink were never learned in two nights. Only what is the picture of a thing
+  // the night shows is inked: the jobs, the shelter's door, the lead's chevron and you.
+  it('inks no route, no ring where you wake, no hut and no note', () => {
+    const at = (x: number, y: number) => [x * 10, y * 10] as const
+    let marks = 0
+    const ctx = new Proxy({} as Record<string | symbol, unknown>, {
+      get: (t, k) => (['moveTo', 'lineTo', 'arc', 'rect', 'fill', 'fillRect', 'strokeRect', 'quadraticCurveTo'].includes(String(k)) ? () => void marks++ : k in t ? t[k] : () => undefined),
+      set: (t, k, v) => ((t[k] = v), true),
+    }) as unknown as CanvasRenderingContext2D
+    const m: MapView = {
+      ...map([]),
+      route: [{ kind: 'relay', x: 3, y: 3, via: [{ x: 4, y: 4 }], shuns: [{ x: 4, y: 3 }], done: false }, { kind: 'station', x: 6, y: 6, via: [], shuns: [], done: true }, { kind: 'goal', x: 9, y: 9, via: [], shuns: [], done: false }],
+      notes: [{ kind: 'fenceDown', x: 2, y: 2 }, { kind: 'body', x: 5, y: 2 }, { kind: 'brokenIn', x: 7, y: 2 }],
+      wake: { x: 6, y: 6 },
+      supplied: [{ x: 8, y: 8 }],
+    }
+    inkLayers(ctx, m, at, 10, 1, [], null, null)
+    expect(marks).toBe(0)
   })
 })
 

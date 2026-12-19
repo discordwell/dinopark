@@ -15,7 +15,17 @@ import { TICK_HZ } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
 import { openingKeycaps } from './opening.ts'
 
-export function keycapsOf(act: BreachAct): Keycap[] {
+/**
+ * `flareUp`: the flare is up in the left hand (the view's: carried, the hands at the ready with something near, nothing
+ * held). Look round twenty-one (stranger P: "a red tube with a drawn face appears in the left hand after the first rack,
+ * rises by itself near animals, and nothing says F throws it"): while it is, F's cap stands by the hand.
+ */
+export function keycapsOf(act: BreachAct, flareUp = false): Keycap[] {
+  const caps = keysOf(act)
+  return flareUp && act.breach.phase === 'crossing' ? [...caps, { keys: ['F'], at: null, byHand: true }] : caps
+}
+
+function keysOf(act: BreachAct): Keycap[] {
   const { breach: b, level } = act
   const m = level.cellWorldMetres
   switch (b.phase) {

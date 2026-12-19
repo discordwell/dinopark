@@ -7,7 +7,6 @@
  * with no plan) the ground is drawn cell by cell in the same inks.
  */
 import * as T from 'three'
-import type { MapNoteKind } from '../../contract/breach.ts'
 import type { FirstPersonView, JobsView, MapGround, MapView, PlaceShape } from '../../contract/view.ts'
 import { PLACE_HEIGHT, PLACE_WIDTH, placeRuns } from '../../assets/firstperson/places.ts'
 import { jobInk, jobShapes, type JobShape } from '../../assets/looks/brochure/jobs.ts'
@@ -140,7 +139,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       // Before the circle, you on the whole map from the first frame it is up: the wedge's fill under the
       // route, its outline and the dot over it, so the route's first stop is never hidden in the wedge.
       const open = me && !(map.circle && grow > 0) ? (part: 'under' | 'over') => you(ctx, part, ...at(me.x, me.y), (yaw) => paperHeading(at, me, yaw), map.facing, F.wedgeOpenPixels, F.wedgeLine) : null
-      inkLayers(ctx, map, at, ink, F.noteLine, inked, pulsing, open, undefined, lead, me ?? null)
+      inkLayers(ctx, map, at, ink, F.noteLine, inked, pulsing, open, lead, me ?? null)
       if (map.refuge) refugeLamp(ctx, ...at(map.refuge.x, map.refuge.y), ink * F.refugeCells, F.noteLine)
       if (map.circle && grow > 0) {
         const c = map.circle
@@ -160,7 +159,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         // You, and the way you face through the paper's own projection (paperHeading): the relay you
         // are walking to lies in front of you, inside the see-through wedge.
         const held = (part: 'under' | 'over') => you(ctx, part, px0, py0, (yaw) => paperHeading(at, c, yaw), map.facing, (r * F.wedgeShare) / near, F.wedgeLine / near)
-        inkLayers(ctx, map, at, ink / near, F.noteLine / near, inked, pulsing, held, blot / near, lead, me ?? null)
+        inkLayers(ctx, map, at, ink / near, F.noteLine / near, inked, pulsing, held, lead, me ?? null)
         if (map.refuge) refugeLamp(ctx, ...at(map.refuge.x, map.refuge.y), (ink * F.refugeCells) / near, F.noteLine / near)
         ctx.restore()
         ctx.lineWidth = 3
@@ -168,9 +167,6 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         ctx.beginPath()
         ctx.arc(cx, cy, r, 0, Math.PI * 2)
         ctx.stroke()
-        // R88: a stop of the man's route that the circle covers on the paper but cannot show (it hid the
-        // first leg, round five's replay) shows on the circle's rim in its direction, as its own mark.
-        for (const m of rimStops(map.route, at, { r, near, px0, py0, cx, cy })) rimMark(ctx, m.kind, m.x, m.y, m.ux, m.uy, ink * F.rimShare, F.noteLine)
         // Round twelve (stranger H, finding 13: "the map's zoom circle had covered the 3 and 4 marks, so I believed it
         // had" counted): an errand still to do that the circle covers on the paper, and cannot show inside it, is its
         // blot and its number on the rim the way it lies, so no numbered mark is ever hidden.
@@ -217,11 +213,10 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
 }
 
 /**
- * The man's ink on the paper and you over it: the notes faint and first, the man's plan, the inked links, a pulse, then
- * you whole on top (`you`, null before you are on the map). Look round seventeen (stranger K, x-027 and x-089: "the red
+ * The ink on the paper and you over it: the jobs, the inked links, a pulse, then you whole on top (`you`, null before you are on the map). Look round seventeen (stranger K, x-027 and x-089: "the red
  * arrowhead for me showed in two zooms of four"; a dark-blue claw where it should be): your red fill was drawn under the
  * plan, so wherever the plan's rings and blots met you (by the door, a station, a job) only your outline showed. Now
- * the fill and the outline are drawn last, the fill see-through (MAP_FACE.wedgeAlpha) so the route still shows in it.
+ * the fill and the outline are drawn last, the fill see-through (MAP_FACE.wedgeAlpha) so a job still shows in it.
  */
 export function inkLayers(
   ctx: CanvasRenderingContext2D,
@@ -232,12 +227,10 @@ export function inkLayers(
   inked: Parameters<typeof line>[1],
   pulsing: { readonly cells: Parameters<typeof pulse>[1]; readonly k: number } | null,
   you: ((part: 'under' | 'over') => void) | null,
-  blot?: number,
   lead: { readonly x: number; readonly y: number } | null = null,
   me: { readonly x: number; readonly y: number } | null = null,
 ): void {
-  notes(ctx, map, at, s, note)
-  plan(ctx, map, at, s, note, blot)
+  plan(ctx, map, at, s, note)
   line(ctx, inked, at, s, note)
   if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, s, note)
   const mark = lead && at(lead.x, lead.y)
@@ -376,15 +369,7 @@ export function knotOf(map: MapView, at: (x: number, y: number) => readonly [num
     const d = Math.hypot(x - mx, y - my)
     if (d <= r) out.push({ what, pixels: Math.round(d) })
   }
-  for (const n of inkedNotes(map)) put(`note:${n.kind}`, n)
-  for (const stop of map.route) {
-    put(`route:${stop.kind}${stop.done ? ':done' : ''}`, stop)
-    for (const v of stop.via) put(`route:bend`, v)
-    for (const p of stop.shuns) put('route:claws', p)
-  }
   for (const m of map.markers) if (m.board !== undefined) put(`errand:${m.board}${m.kind === 'relayOn' ? ':done' : ''}`, m)
-  if (map.wake) put('wake', map.wake)
-  for (const p of map.supplied) put('supplied', p)
   return out.sort((a, b) => a.pixels - b.pixels)
 }
 
@@ -528,27 +513,21 @@ function cells(ctx: CanvasRenderingContext2D, map: MapView, f: { readonly px: nu
 }
 
 /**
- * R79, R88: the man's plan, drawn on the map before you pick it up, in the same blue ink and with no
- * word: his route. A blot at the relay to throw first, a line from it to the station it wakes, a ring
- * round that station, and the line on to a double ring round the strongpoint, where you are going.
- * Each line stops at the marks it joins, so the rings stay whole.
+ * The jobs on the paper (05 section 2): each job inked with its place's shape, the same shape its socket takes on the
+ * shelter's door, crossed once pulled. Look round twenty-one (stranger P: "the thick blue line", "the circle-with-flag
+ * mark" and the other blue ink "never learned"): a mark stays on the paper only if it is the picture of a thing the
+ * night shows; the man's route (R79, R88), its rings and claws, where you will wake, what the night supplied and the
+ * notes are no longer inked.
  */
-function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: number) => readonly [number, number], s: number, note: number, blot = s * F.relayMark): void {
+function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: number) => readonly [number, number], s: number, note: number): void {
   const line = note * F.routeLine
   const halo = line * (1 + 2 * F.routeHalo)
-  const reach = (kind: MapView['route'][number]['kind']) => (kind === 'relay' ? blot : s * (kind === 'station' ? F.stationRing : F.goalRing + F.ringGap))
-  const stops = map.route.map((stop) => ({ kind: stop.kind, done: stop.done, at: at(stop.x, stop.y), via: stop.via.map((p) => at(p.x, p.y)) }))
-  // R114, round ten: every errand (a relay the board numbers), its blot hollow once thrown, and its number.
-  // Round fifteen (05 section 2): each job inked with its place's shape, no number; crossed once pulled.
   const jobs = map.markers.flatMap((m) => (m.board === undefined ? [] : [{ board: m.board, done: m.kind === 'relayOn', where: at(m.x, m.y), shape: m.shape ?? 'lever' }]))
   // Shapes that would lie on one another step aside (the coordinator's look at candidate 9a5c0cb8: five round the lab
   // in one heap could not be counted), each on a short blue lead from where its job is.
   const apart = stepAside(jobs.map((j) => j.where), s * F.shapeCells * F.shapeApart)
   const errands = jobs.map((j, i) => ({ ...j, at: apart[i]! }))
   const errand = (s * F.shapeCells) / 2
-  // Round ten: where you will wake, a station's ring and tick, when the route does not ring it already.
-  const wake = map.wake && !map.route.some((stop) => stop.kind === 'station' && stop.done) ? at(map.wake.x, map.wake.y) : null
-  // The shapes, filled, grown by `grow` all round (the paper halo under them).
   // Round sixteen: a shape the kit inks (jobInk: its own pale outline, its blue, its cross once pulled) is the kit's;
   // only one it has not (a bare lever) is my own grid on the paper halo, crossed below.
   const shapes = (grow: number): void => {
@@ -557,107 +536,13 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
       else if (grow === 0) jobInk(ctx, e.shape, e.at[0], e.at[1], s * F.shapeCells, e.done)
     }
   }
-  // The lines and rings as one path; the relay's blot filled apart.
-  const path = (): void => {
-    ctx.beginPath()
-    stops.forEach((stop, i) => {
-      const [x, y] = stop.at
-      const rings = stop.kind === 'goal' ? [F.goalRing, F.goalRing + F.ringGap] : stop.kind === 'station' ? [F.stationRing] : []
-      for (const r of rings) {
-        ctx.moveTo(x + s * r, y)
-        ctx.arc(x, y, s * r, 0, Math.PI * 2)
-      }
-      // Round eleven (stranger F: "draw where the night ends on the map so the errands lead somewhere"): the way out
-      // is the strongpoint's H, the letter on its pad, inside its double ring.
-      if (stop.kind === 'goal') {
-        const [hw, hh] = [s * F.goalRing * F.goalH * DIGIT_WIDTH, s * F.goalRing * F.goalH]
-        ctx.moveTo(x - hw / 2, y - hh / 2)
-        ctx.lineTo(x - hw / 2, y + hh / 2)
-        ctx.moveTo(x + hw / 2, y - hh / 2)
-        ctx.lineTo(x + hw / 2, y + hh / 2)
-        ctx.moveTo(x - hw / 2, y)
-        ctx.lineTo(x + hw / 2, y)
-      }
-      // A relay already woken is its blot's ring, hollow: in round eight's play its solid blot read as one still to wake.
-      if (stop.kind === 'relay' && stop.done) {
-        ctx.moveTo(x + reach('relay'), y)
-        ctx.arc(x, y, reach('relay'), 0, Math.PI * 2)
-      }
-      const next = stops[i + 1]
-      if (next) leg(ctx, [stop.at, ...next.via, next.at], reach(stop.kind), reach(next.kind))
-    })
-  }
-  // Round eight: why the line bends (claw marks at each pack it bends round) and what is done (a tick at the stop).
-  const packs = (): void => {
-    ctx.beginPath()
-    for (const stop of map.route) for (const p of stop.shuns) claws(ctx, ...at(p.x, p.y), s * F.clawCells)
-  }
-  const ticked = (x: number, y: number, kind: MapView['route'][number]['kind']) => {
-    const d = reach(kind) * Math.SQRT1_2 + s * F.tickGap
-    tick(ctx, x + d, y - d, s * F.tickCells)
-  }
-  const asides = (): void => {
-    ctx.beginPath()
-    for (const stop of map.route) if (stop.done) ticked(...at(stop.x, stop.y), stop.kind)
-
-  }
-  // Round eleven (04 section 7): what the night supplied, which the player did not build, a hut in the same ink:
-  // a square under a roof.
-  const supplied = (): void => {
-    ctx.beginPath()
-    const h = s * F.suppliedCells
-    for (const p of map.supplied) {
-      const [x, y] = at(p.x, p.y)
-      ctx.rect(x - h / 2, y - h / 4, h, (h * 3) / 4)
-      ctx.moveTo(x - (h * 2) / 3, y - h / 4)
-      ctx.lineTo(x, y - (h * 3) / 4)
-      ctx.lineTo(x + (h * 2) / 3, y - h / 4)
-    }
-  }
-  // Over the blots, so a station beside an errand still shows its ring and tick.
-  const woken = (): void => {
-    ctx.beginPath()
-    if (!wake) return
-    const r = reach('station')
-    ctx.moveTo(wake[0] + r, wake[1])
-    ctx.arc(wake[0], wake[1], r, 0, Math.PI * 2)
-    ticked(...wake, 'station')
-  }
-  const blots = (grow: number): void => {
-    ctx.beginPath()
-    const dark = stops.filter((stop) => stop.kind === 'relay' && !stop.done).map((stop) => [stop.at, reach('relay')] as const)
-    for (const [[x, y], r] of dark) {
-      ctx.moveTo(x + r + grow, y)
-      ctx.arc(x, y, r + grow, 0, Math.PI * 2)
-    }
-    ctx.fill()
-  }
   ctx.save()
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
-  // A paper halo under all of it, so the route reads over a red roof, a dark wood and the notes.
-  ctx.strokeStyle = F.paper
   ctx.fillStyle = F.paper
-  ctx.lineWidth = halo
-  path()
-  ctx.stroke()
-  asides()
-  ctx.stroke()
   shapes((halo - line) / 2)
-  ctx.lineWidth = halo
-  blots((halo - line) / 2)
-  woken()
-  ctx.stroke()
-  ctx.lineWidth = line * F.clawLine + (halo - line)
-  packs()
-  ctx.stroke()
   ctx.strokeStyle = F.blue
   ctx.fillStyle = F.blue
-  ctx.lineWidth = line
-  path()
-  ctx.stroke()
-  asides()
-  ctx.stroke()
   ctx.beginPath()
   for (const e of errands) {
     if (Math.hypot(e.at[0] - e.where[0], e.at[1] - e.where[1]) <= errand) continue
@@ -668,11 +553,7 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   ctx.stroke()
   ctx.lineWidth = line
   shapes(0)
-  blots(0)
-  woken()
-  ctx.stroke()
   // The cross over a pulled job's shape, on top of it.
-  ctx.lineWidth = line
   ctx.beginPath()
   for (const e of errands.filter((x) => x.done && !kitShape(x.shape))) {
     const d = errand * F.crossOut
@@ -688,107 +569,7 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   ctx.strokeStyle = F.blue
   ctx.lineWidth = line
   ctx.stroke()
-  ctx.lineWidth = line * F.clawLine
-  packs()
-  ctx.stroke()
-  ctx.lineWidth = line
-  supplied()
-  ctx.stroke()
   ctx.restore()
-}
-
-/** A pack the man's line keeps clear of: three claw strokes `s` tall, slanting, about `x, y` (added to the open path). */
-function claws(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
-  for (const k of [-1, 0, 1]) {
-    const ox = x + k * s * 0.42
-    ctx.moveTo(ox - s * 0.22, y + s * 0.5)
-    ctx.quadraticCurveTo(ox - s * 0.02, y, ox + s * 0.22, y - s * 0.5)
-  }
-}
-
-/** A digit's width, a share of its height. */
-const DIGIT_WIDTH = 0.6
-
-/** Done: a tick `s` wide with its corner at `x, y` (added to the open path). */
-function tick(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
-  ctx.moveTo(x - s * 0.45, y - s * 0.05)
-  ctx.lineTo(x - s * 0.1, y + s * 0.3)
-  ctx.lineTo(x + s * 0.5, y - s * 0.4)
-}
-
-/**
- * A leg of the route through `points` (paper pixels), starting `from` pixels after the first point and
- * ending `to` pixels before the last, so the line stops at the marks it joins and their rings stay whole.
- */
-function leg(ctx: CanvasRenderingContext2D, points: readonly (readonly [number, number])[], from: number, to: number): void {
-  const lengths = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i]![0], p[1] - points[i]![1]))
-  const total = lengths.reduce((a, b) => a + b, 0)
-  if (total <= from + to) return
-  /** The point `d` pixels along the leg. */
-  const along = (d: number): readonly [number, number] => {
-    let left = d
-    for (let i = 0; i < lengths.length; i++) {
-      const l = lengths[i]!
-      if (left <= l || i === lengths.length - 1) {
-        const k = l > 0 ? Math.min(1, left / l) : 0
-        const [ax, ay] = points[i]!
-        const [bx, by] = points[i + 1]!
-        return [ax + (bx - ax) * k, ay + (by - ay) * k]
-      }
-      left -= l
-    }
-    return points.at(-1)!
-  }
-  ctx.moveTo(...along(from))
-  let run = 0
-  for (let i = 0; i < lengths.length - 1; i++) {
-    run += lengths[i]!
-    if (run > from && run < total - to) ctx.lineTo(...points[i + 1]!)
-  }
-  ctx.lineTo(...along(total - to))
-}
-
-/** The notes, thin and faint under the plan (`MAP_FACE.noteThin`, `noteAlpha`): his jottings, not his route. */
-function notes(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: number) => readonly [number, number], s: number, line: number): void {
-  ctx.save()
-  ctx.globalAlpha = F.noteAlpha
-  for (const n of inkedNotes(map)) note(ctx, n.kind, ...at(n.x, n.y), s, line * F.noteThin)
-  ctx.restore()
-}
-
-/**
- * Round twelve (round eleven's report: "the map round the player is a knot"): the notes the map draws. A relay's
- * "still off" note is not drawn where the plan already puts a blot on that relay (an errand by number, or a stop of
- * the route still to do): the same relay said twice, the second time fainter, at the door where everything is.
- */
-export function inkedNotes(map: MapView): MapView['notes'] {
-  const blots = [...map.markers.filter((m) => m.board !== undefined), ...map.route.filter((s) => s.kind === 'relay' && !s.done)]
-  return map.notes.filter((n) => n.kind !== 'relayDead' || !blots.some((b) => Math.hypot(b.x - n.x, b.y - n.y) < 1))
-}
-
-/**
- * R88: the stops of the man's route that the circle covers on the paper but cannot show, each with its
- * place on the rim in its direction and that direction (`ux`, `uy`, out of the circle). A stop already done is not among them: its rim mark was the same
- * solid blot as a relay still to wake, and in round eight's thrill play it sent me back from the
- * station to the relay I had already woken.
- */
-export function rimStops(
-  route: MapView['route'],
-  at: (x: number, y: number) => readonly [number, number],
-  c: Pick<ReturnType<typeof circleOf>, 'r' | 'near' | 'px0' | 'py0' | 'cx' | 'cy'>,
-): { kind: MapView['route'][number]['kind']; x: number; y: number; ux: number; uy: number }[] {
-  const out: { kind: MapView['route'][number]['kind']; x: number; y: number; ux: number; uy: number }[] = []
-  for (const stop of route) {
-    if (stop.done) continue
-    const [sx, sy] = at(stop.x, stop.y)
-    const dx = (sx - c.px0) * c.near
-    const dy = (sy - c.py0) * c.near
-    const d = Math.hypot(dx, dy)
-    const covered = Math.hypot(sx - c.cx, sy - c.cy) <= c.r
-    if (d <= c.r || !covered) continue
-    out.push({ kind: stop.kind, x: c.cx + (dx / d) * c.r, y: c.cy + (dy / d) * c.r, ux: dx / d, uy: dy / d })
-  }
-  return out
 }
 
 /** A place (site cells) the circle covers on the paper but cannot show inside it: its point on the rim and the way out to it; else null. */
@@ -823,7 +604,7 @@ export function doorOverCircle(
 
 /**
  * Round twelve: the errands still to do (a relay the board numbers) that the circle covers on the paper but cannot
- * show inside it, each with its number, its place on the rim in its direction and that direction, as `rimStops`.
+ * show inside it, each with its number, its place on the rim in its direction and that direction.
  */
 export function rimErrands(
   markers: MapView['markers'],
@@ -841,102 +622,6 @@ export function rimErrands(
     out.push({ board: m.board, shape: m.shape ?? 'lever', x: c.cx + (dx / d) * c.r, y: c.cy + (dy / d) * c.r, ux: dx / d, uy: dy / d })
   }
   return out
-}
-
-/**
- * A stop of the man's route as a small copy of its own mark on the circle's rim, on paper so it reads
- * over the line, behind an ink arrowhead on the rim pointing out of the circle (`ux`, `uy`) the way the
- * stop lies: round nine's strangers read the bare rim mark as a place to walk to.
- */
-function rimMark(ctx: CanvasRenderingContext2D, kind: MapView['route'][number]['kind'], x: number, y: number, ux: number, uy: number, s: number, line: number): void {
-  const rings = kind === 'goal' ? [F.goalRing, F.goalRing + F.ringGap] : kind === 'station' ? [F.stationRing] : []
-  const outer = s * (rings.at(-1) ?? F.relayMark)
-  // The mark just inside the rim, the arrowhead's base on the rim and its point beyond it.
-  const head = outer * F.rimArrow
-  const [mx, my] = [x - ux * (outer + line), y - uy * (outer + line)]
-  const arrow = () => {
-    ctx.beginPath()
-    ctx.moveTo(x + ux * head, y + uy * head)
-    ctx.lineTo(x - uy * outer, y + ux * outer)
-    ctx.lineTo(x + uy * outer, y - ux * outer)
-    ctx.closePath()
-  }
-  ctx.fillStyle = F.paper
-  ctx.strokeStyle = F.paper
-  ctx.lineWidth = line * 1.1
-  ctx.lineJoin = 'round'
-  ctx.beginPath()
-  ctx.arc(mx, my, outer + line, 0, Math.PI * 2)
-  ctx.fill()
-  arrow()
-  ctx.fill()
-  ctx.stroke()
-  ctx.fillStyle = F.blue
-  arrow()
-  ctx.fill()
-  x = mx
-  y = my
-  ctx.strokeStyle = F.blue
-  ctx.fillStyle = F.blue
-  ctx.lineWidth = line
-  ctx.beginPath()
-  if (kind === 'relay') {
-    ctx.arc(x, y, s * F.relayMark, 0, Math.PI * 2)
-    ctx.fill()
-    return
-  }
-  for (const r of rings) {
-    ctx.moveTo(x + s * r, y)
-    ctx.arc(x, y, s * r, 0, Math.PI * 2)
-  }
-  ctx.stroke()
-}
-
-/** One note in blue ink, `s` across, its strokes `line` wide: bold enough to survive the night's print of the map in your hands. */
-function note(ctx: CanvasRenderingContext2D, kind: MapNoteKind, x: number, y: number, s: number, line: number): void {
-  ctx.strokeStyle = F.blue
-  ctx.lineWidth = line
-  ctx.lineCap = 'round'
-  ctx.beginPath()
-  switch (kind) {
-    case 'fenceDown':
-      // A zigzag across the broken fence.
-      ctx.moveTo(x - s, y - s * 0.3)
-      for (let k = 1; k <= 4; k++) ctx.lineTo(x - s + (k * s) / 2, y + (k % 2 ? s * 0.3 : -s * 0.3))
-      break
-    case 'relayDead':
-      ctx.arc(x, y, s * 0.6, 0, Math.PI * 2)
-      break
-    case 'relayRestored':
-      ctx.arc(x, y, s * 0.6, 0, Math.PI * 2)
-      ctx.moveTo(x - s * 0.3, y)
-      ctx.lineTo(x - s * 0.05, y + s * 0.3)
-      ctx.lineTo(x + s * 0.35, y - s * 0.3)
-      break
-    case 'body':
-      ctx.moveTo(x - s * 0.5, y - s * 0.5)
-      ctx.lineTo(x + s * 0.5, y + s * 0.5)
-      ctx.moveTo(x + s * 0.5, y - s * 0.5)
-      ctx.lineTo(x - s * 0.5, y + s * 0.5)
-      break
-    case 'brokenIn':
-      // Ringed and hatched over the building: the ring reads on the grass round a building drawn in blue.
-      ctx.moveTo(x + s, y)
-      ctx.arc(x, y, s, 0, Math.PI * 2)
-      for (let k = -1; k <= 1; k++) {
-        ctx.moveTo(x - s * 0.6 + k * s * 0.5, y + s * 0.6)
-        ctx.lineTo(x + s * 0.6 + k * s * 0.5, y - s * 0.6)
-      }
-      break
-    case 'wreck':
-      for (let k = 0; k < 4; k++) {
-        const a = (k * Math.PI) / 4
-        ctx.moveTo(x - Math.cos(a) * s * 0.6, y - Math.sin(a) * s * 0.6)
-        ctx.lineTo(x + Math.cos(a) * s * 0.6, y + Math.sin(a) * s * 0.6)
-      }
-      break
-  }
-  ctx.stroke()
 }
 
 /**
