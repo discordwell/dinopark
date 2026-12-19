@@ -7,15 +7,18 @@ import { FUNDING } from '../data/economy.ts'
 import { SPECIES } from '../data/species.ts'
 import { missWhy } from '../ratings/funding.ts'
 
-/** `morning`: a morning after follows this night (the shell's ScreenUi.morning), and its card says only how the night ended. */
-export function cardView(act: DemoDayAct | IpoAct | EndingAct, morning = false): CardView {
+/**
+ * `morning`: a morning after follows this night (the shell's ScreenUi.morning), and its card says only how the
+ * night ended, with `lost`, the morning's line for each of the dead as its map says them (R137).
+ */
+export function cardView(act: DemoDayAct | IpoAct | EndingAct, morning = false, lost: readonly string[] = []): CardView {
   switch (act.act) {
     case 'demoDay':
       return demoDayCard(act)
     case 'ipo':
       return ipoCard(act)
     case 'ending':
-      return morning ? nightCard(act) : endingCard(act)
+      return morning ? nightCard(act, lost) : endingCard(act)
   }
 }
 
@@ -86,8 +89,10 @@ const endedLine = (card: EndingCard): string =>
  * yet (the bell is still ahead), so it says how the night ended in one line and names the dead; no
  * valuation, share, count of saves or line for each survivor.
  */
-function nightCard({ card, park }: EndingAct): CardView {
-  return { card: 'ending', ending: card.ending, title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], deaths: deathLines(card, park), score: null }
+function nightCard({ card }: EndingAct, lost: readonly string[]): CardView {
+  // R137: the dead in the morning's words, where each stood, as the map's sign for them says it ("the cull" was
+  // the notes' word: stranger L "do not know what the cull is", and never found the two it named on the map).
+  return { card: 'ending', ending: card.ending, title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], deaths: lost, score: null }
 }
 
 function deathLines(card: EndingCard, park: ParkState): string[] {

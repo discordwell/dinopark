@@ -18,6 +18,7 @@ import { nightOf } from '../core/frontback/night.ts'
 import type { FbPark } from '../core/frontback/park.ts'
 import { nightReportOf } from '../core/frontback/night.ts'
 import { flowMorning, flowReplay, type FbRun, type Flow } from '../core/view/fbFlow.ts'
+import { lostLines } from '../core/view/fbView.ts'
 import { whereBuilt } from '../core/view/fbWords.ts'
 import { firstBuilderScreen, firstScreen } from './app/continue.ts'
 import type { FbGame, FbHooks, FbOptions } from './app/fbGame.ts'
@@ -200,7 +201,7 @@ try {
         ended(level, card) {
           morning = flowMorning(cut, nightReportOf(cut.park, level, card))
           if (morning && save) builderSaving?.save({ seed: morning.seed, steps: morning.steps })
-          return morning !== null
+          return morning && lostLines(morning.park)
         },
         go() {
           if (!morning) return
