@@ -663,7 +663,8 @@ export const JOB_LIGHT = { height: 12, pixels: 12, hz: 1, next: [0.5, 1], todo: 
  * `out` metres in front of its wall, pulsing as the next job's light, with its mast dotted down to the stair's foot. At
  * 14 m it stands clear of the roof's 8.7 m parapet from 40 m behind the shelter (tools/look/way-out.ts measures where).
  */
-export const WAY_LIGHT = { height: 14, out: 1 } as const
+// Look round twenty-eight, step 2: it stands over the stair's foot inside the door (gameplay's stairFootOf), not `out` in front.
+export const WAY_LIGHT = { height: 14 } as const
 
 /**
  * Look round twenty-seven, step 1 (round nineteen's FirstPersonView.boarding, HELI_BOARD's four seconds; stranger W: "the
