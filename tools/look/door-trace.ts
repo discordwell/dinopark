@@ -68,6 +68,7 @@ for (const e of trace.traceEvents) if (e.ph === 'M' && e.name === 'thread_name')
 const byThread = new Map<string, Ev[]>()
 for (const e of trace.traceEvents) if (e.ph === 'X' && e.dur !== undefined) byThread.set(`${e.pid}:${e.tid}`, [...(byThread.get(`${e.pid}:${e.tid}`) ?? []), e])
 const own = new Map<string, number>()
+const count = new Map<string, number>()
 const threadTotal = new Map<string, number>()
 for (const [key, evs] of byThread) {
   evs.sort((a, b) => a.ts - b.ts || (b.dur ?? 0) - (a.dur ?? 0))
@@ -77,6 +78,7 @@ for (const [key, evs] of byThread) {
       const done = stack.pop()!
       const k = `${threads.get(key) ?? key}\t${done.name}`
       own.set(k, (own.get(k) ?? 0) + done.self)
+      count.set(k, (count.get(k) ?? 0) + 1)
     }
   }
   for (const e of evs) {
@@ -92,7 +94,7 @@ console.log(`${park}: ${frames} frames in ${seconds} s (${(frames / seconds).toF
 const cpu = new Map<string, number>()
 for (const e of trace.traceEvents) if (e.ph === 'X' && e.tdur !== undefined) cpu.set(threads.get(`${e.pid}:${e.tid}`) ?? '?', (cpu.get(threads.get(`${e.pid}:${e.tid}`) ?? '?') ?? 0) + e.tdur)
 for (const [t, us] of [...threadTotal].sort((a, b) => b[1] - a[1]).slice(0, 8)) console.log(`thread\t${t}\t${(us / 1000 / frames).toFixed(1)} ms a frame (cpu, nested sum ${((cpu.get(t) ?? 0) / 1000 / frames).toFixed(1)})`)
-for (const [k, us] of [...own].sort((a, b) => b[1] - a[1]).slice(0, top)) console.log(`own\t${k}\t${(us / 1000 / frames).toFixed(2)} ms a frame`)
+for (const [k, us] of [...own].sort((a, b) => b[1] - a[1]).slice(0, top)) console.log(`own\t${k}\t${(us / 1000 / frames).toFixed(2)} ms a frame\t${((count.get(k) ?? 0) / frames).toFixed(1)} a frame`)
 if (sampled) {
   const self = new Map<string, number>()
   const byId = new Map(sampled.nodes.map((n) => [n.id, n]))
