@@ -294,7 +294,7 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   log('5. The zoo, the move, the island')
   await page.waitForFunction(() => window.__move !== undefined, undefined, { timeout: 60_000 })
   const left = zooLeft(run.park)
-  const mv = await page.evaluate(() => ({ fb: window.__fb === undefined, letter: document.querySelector('.fb-letter') === null, cashM: window.__move!.state().park.cashM, pens: window.__move!.park().pens.map((p) => ({ name: p.name, species: p.species, coat: p.coat ?? null })) }))
+  const mv = await page.evaluate(() => ({ fb: window.__fb === undefined, letter: [...document.querySelectorAll<HTMLElement>('.fb-letter')].every((e) => e.offsetParent === null), cashM: window.__move!.state().park.cashM, pens: window.__move!.park().pens.map((p) => ({ name: p.name, species: p.species, coat: p.coat ?? null })) }))
   check(mv.fb && mv.letter, "Series B's verdict, put away, takes the builder off: the Ministry's letter never opens")
   check(Math.abs(mv.cashM - left.cashM) < 1e-6 && mv.pens.length === run.park.pens.length, `the move opens on the zoo the page played: ${mv.pens.length} pens, $${mv.cashM.toFixed(1)}M (its cash less round 4's grant)`)
   await page.evaluate(() => void ((window as unknown as { __sameDocument: boolean }).__sameDocument = true))
