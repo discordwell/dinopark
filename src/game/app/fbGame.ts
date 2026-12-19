@@ -5,13 +5,13 @@
  */
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { ROUNDS } from '../../core/data/frontBack.ts'
-import { act, type Action, type PlaceableBuilding } from '../../core/frontback/actions.ts'
+import { act, type Action } from '../../core/frontback/actions.ts'
 import type { Answer } from '../../core/frontback/day.ts'
 import { TURNS, penEnds, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { placing } from '../../core/frontback/view.ts'
 import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import { atTheMove, flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, parkOpen, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
-import { FB_IDLE, cornerAt, fbFrame, heldAction, shownGain, sideOfHeld, towerTurn, viewsSpoiled, type HandGain, type Held } from '../../core/view/fbView.ts'
+import { FB_IDLE, cornerAt, fbFrame, heldAction, keptInHand, penClickedThrough, screenAdvice, shownGain, sideOfHeld, towerTurn, viewsSpoiled, type HandGain, type Held } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
 import { mountFbScreen, type FbPhase } from '../builder/fbScreen.ts'
@@ -19,9 +19,6 @@ import { ESC_PUTS_DOWN } from '../../core/view/fbWords.ts'
 import { createBuilderSound } from '../sound/builderSound.ts'
 
 export type { FbRun } from '../../core/view/fbFlow.ts'
-
-/** The buildings the Act asks one of: once built they leave the hand (stranger R). */
-const ONE_OFF: ReadonlySet<PlaceableBuilding> = new Set(['control', 'shelter'])
 
 export interface FbGame {
   /** The run as it stands, for a save. */
@@ -83,6 +80,8 @@ export interface FbOptions {
    * cards, R156): the page over it takes every click and hides the builder's panels.
    */
   readonly watch?: boolean
+  /** While watched: the pixels at the window's left the page over it keeps (the move's chat); the zoo is framed beside them. */
+  readonly watchRoom?: () => number
 }
 
 /** A ghost as a frame draws it: what is in hand turned as it is (handKey), and the corner it stands on. */
@@ -145,7 +144,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   document.body.append(overlay)
   // Round five (sound lane): the builder heard, every frame, through the page's one engine.
   const sound = options.watch ? null : createBuilderSound(options.headless ?? false)
-  const screen = mountFbScreen({ stage, overlay }, {
+  const screen = mountFbScreen({ stage, overlay, room: options.watch ? options.watchRoom : undefined }, {
     pick(cell) {
       if (flow.beat.kind !== 'build' || options.watch) return
       if (!held) {
@@ -164,15 +163,23 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       // behind the pointer: the click builds on the ghost's corner, or is refused when no ghost of what is in
       // hand, turned as it is, was on screen.
       const drawn = shown
-      if (drawn === null || drawn.hand !== handKey(held, turn)) {
+      const ghost = drawn !== null && drawn.hand === handKey(held, turn) ? drawn : null
+      const action = ghost ? heldAction(held, ghost.corner, turn) : null
+      // A refused click on a pen opens the pen, as the advisor's "Click a pen to move it." says (stranger Y).
+      const through = penClickedThrough(flow.park, held, action, cell)
+      if (through !== null) {
+        held = null
+        inspecting = through
+        naming = null
+        look(through)
+        return
+      }
+      if (action === null) {
         sound?.refused()
         return
       }
-      const action = heldAction(held, drawn.corner, turn)
       if (!doAct(action)) return
-      // A one-off building (the control room, the shelter: the Act asks for one) leaves the hand once built;
-      // stranger R's next click on a sign placed a second ghost or was refused ("PEN HERE").
-      if (action.type === 'move' || action.type === 'pen' || action.type === 'stake' || (action.type === 'building' && ONE_OFF.has(action.kind))) held = null
+      if (!keptInHand(flow.park, held, action)) held = null
       // A yard or a station stays in hand for the next, with no ghost over the one just built until the pointer
       // leaves its cell (round seventeen: "BUILDING HERE" stood over the station just placed). The first time,
       // once its own line has had its time, the advisor says Esc puts it down (stranger R: Esc was never taught).
@@ -222,6 +229,9 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       held = { kind: 'moving', id }
       const placed = flow.park.pens.find((p) => p.id === id) ?? flow.park.buildings.find((b) => b.id === id)
       if (placed) turn = placed.turn
+      // Round twenty-three: the pen the advisor says to move for a tower comes turned as he says.
+      const named = flow.beat.kind === 'build' ? screenAdvice(flow.park).click : null
+      if (named?.type === 'move' && named.id === id) turn = named.turn
     },
     sell(id) {
       inspecting = null

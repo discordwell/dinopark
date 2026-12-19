@@ -24,6 +24,7 @@ import { IDLE_INPUT, type FirstPersonInput } from '../../src/contract/breach.ts'
 import { assetSpec } from '../../src/contract/asset-names.ts'
 import { doorOpen } from '../../src/core/breach/power.ts'
 import { clearLine } from '../../src/core/breach/way.ts'
+import { stairFootOf } from '../../src/core/breach/lead.ts'
 import { PLAYER } from '../../src/core/data/breach.ts'
 import { WAY_LIGHT } from '../../src/core/data/look.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
@@ -80,7 +81,7 @@ function shelterOf(act: BreachAct): Shelter {
   return {
     centre, out, half, facing,
     foot: { x: centre.x + out.x * (half - 3), z: centre.z + out.z * (half - 3) },
-    light: { x: centre.x + out.x * (half + WAY_LIGHT.out), y: WAY_LIGHT.height, z: centre.z + out.z * (half + WAY_LIGHT.out) },
+    light: { ...stairFootOf(level), y: WAY_LIGHT.height },
   }
 }
 

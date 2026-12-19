@@ -115,6 +115,8 @@ export interface MovePanel {
   readonly paid: boolean
   /** True once the island is named: the move is the player's to take (R150). */
   readonly move: boolean
+  /** What the next month adds to the cash (the zoo's takings less its upkeep); null once moved. */
+  readonly monthM: number | null
   /** The end: moved, the island not built. */
   readonly over: { readonly forced: boolean; readonly cashM: number; readonly animals: number; readonly month: number } | null
 }
@@ -130,8 +132,15 @@ export function movePanel(s: MoveState): MovePanel {
     lobby: lobbyOpen ? { priceM: MOVE_CLOCK.lobbyM, refused: lobbyOut.ok ? null : MOVE_TICKET(lobbyOut.refusal) } : null,
     paid: s.paid !== null,
     move: stage === 'located',
+    monthM: monthEarned(s),
     over: s.moved ? { forced: s.moved.forced, cashM: s.moved.cashM, animals: s.moved.animals.length, month: s.moved.month } : null,
   }
+}
+
+/** What the next month adds to the zoo's cash, as the month's step makes it; null when no month can pass. */
+function monthEarned(s: MoveState): number | null {
+  const next = stepMove(s, { type: 'month' })
+  return next.ok ? next.state.park.cashM - s.park.cashM : null
 }
 
 /**
