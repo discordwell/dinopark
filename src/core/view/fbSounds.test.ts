@@ -99,9 +99,12 @@ describe("the zoo's tower and land heard", () => {
   }
 
   it('rings a themed tower where its pen stands, three bells for the first tier', () => {
-    const tower = heardCues(1).filter((c) => c.sound === 'build.tower')
-    expect(tower.map((c) => c.count)).toEqual([3])
-    expect(tower[0]!.at).not.toBeNull()
+    // The coordinator, 2026-12-19: the follower's parks changed with core thirteen (the advisor names a plot, and the
+    // follower buys it), so the first seed whose follower raises a tower is looked for and not assumed to be seed 1.
+    const tower = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => heardCues(seed).filter((c) => c.sound === 'build.tower')).find((cues) => cues.length > 0)
+    expect(tower, 'no follower on seeds 1 to 8 raised a tower').toBeDefined()
+    expect(tower![0]!.count).toBe(3)
+    expect(tower![0]!.at).not.toBeNull()
   })
 
   it('stamps a plot of land bought, once a plot', () => {

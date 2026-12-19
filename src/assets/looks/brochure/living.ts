@@ -1,5 +1,6 @@
 import { Mesh, type Object3D } from 'three'
 import { lampSlots } from './illumination.ts'
+import { nightDye } from './coats.ts'
 import { tile } from './ink.ts'
 
 // These cuts have no labels. Leave the surface id intact (moving jaws, paired
@@ -40,6 +41,8 @@ export function proneInk(root: Object3D, release = false) {
 // glow, vignette, scales and the radial fog come from the common press.
 export const coatGLSL = `
   int coat=int(printUV.x+.5);
+  bool dyed=${nightDye};
+  if(dyed) coat=${tile.pelt};
   if(coat>=${tile.pelt} && coat<=${tile.spoor}) {
     bool cloth=coat==${tile.uniform} || coat==${tile.scotchlite};
     float grain=cloth ? .72+.34*dirt : .89+.16*texture2D(scales,(local.zy+local.x*.43)/1.65).r;
@@ -81,6 +84,13 @@ export const coatGLSL = `
     if(coat==${tile.scotchlite}) key+=(printUV.y<-.5?.14:.48)*smoothstep(0.,.07,pool);
     if(coat==${tile.talon}) key*=.85;
     vec3 skin=mix(base,vec3(luma(base)),cloth?.17:.22)*vec3(.89,.92,.84);
+    // A flatter ground under paint. Lift the diffuse return across a
+    // lamp pool, retaining the black floor, the fog and the red display.
+    if(dyed && !flush && kind!=${tile.pin} && kind!=${tile.tooth}) {
+      skin=base*vec3(.97,1.,.94);
+      grain=mix(grain,1.,.63);
+      key*=1.15+.83*smoothstep(9.,20.,distanceToEye);
+    }
     if(flush) skin=signal*(.82+.45*luma(base));
     if(kind==${tile.pin}) skin=vec3(1.3,1.29,.96);
     if(kind==${tile.tooth}) skin*=1.16;

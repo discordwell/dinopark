@@ -9,6 +9,12 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 
+/**
+ * The island rules' edition: bump it when a rule's code (not a number here) changes what a saved island plays, so a
+ * save made under the old rules is refused (src/core/island/save.ts; the stamp also covers every table here).
+ */
+export const ISLAND_RULES_EDITION = 1
+
 /** The plant-eaters a zone's herd can be, and the meat-eaters its pack can be (07 rule 4: one herd and one pack a zone). */
 export type PreyKind = 'gallimimus' | 'stegosaurus' | 'triceratops' | 'diplodocus'
 export type HunterKind = 'velociraptor' | 'dilophosaurus' | 'tyrannosaurus'
@@ -117,6 +123,28 @@ export const ZONE_UPKEEP_M = 0.3
 /** Changing a zone's setting (07 rule 4). [guess] */
 export const SET_M = 1
 
+/**
+ * The animal bar (07 section 21, frame 3: "Gallimimus 12 $12M", "Velociraptor 6 $12M"): what one lot of each kind
+ * holds, the plant-eaters by the dozen where they are small and the meat-eaters by the crate. A lot dropped on a zone of
+ * ours joins its herd or pack, or opens into a pen. [gallimimus 12 and velociraptor 6: 07; the rest guess, the large
+ * plant-eaters at FEES.rideHeads so that one lot lets guests ride]
+ */
+export const ANIMAL_BAR: readonly { readonly kind: PreyKind | HunterKind; readonly heads: number }[] = [
+  { kind: 'gallimimus', heads: 12 },
+  { kind: 'stegosaurus', heads: 4 },
+  { kind: 'triceratops', heads: 4 },
+  { kind: 'diplodocus', heads: 4 },
+  { kind: 'velociraptor', heads: 6 },
+  { kind: 'dilophosaurus', heads: 6 },
+  { kind: 'tyrannosaurus', heads: 1 },
+]
+
+/** The animals a hunt zone's card can tick "Can be hunted" one at a time (07 rule 13, section 8: the hunter's singles, and the large plant-eaters). [owner] "can toggle individual dinos on/off" */
+export const SINGLE_KINDS: readonly SpeciesId[] = ['dilophosaurus', 'stegosaurus', 'triceratops', 'diplodocus', 'tyrannosaurus']
+
+/** The sign (07 section 6): heads in rows, at most `rows` rows of `perRow`, then "+N". [guess: perRow; rows 07's] */
+export const SIGN = { perRow: 12, rows: 4 } as const
+
 /** 07 rule 7: beds and seats. [guess] */
 export const BEDS = { resort: 40, airstripSeats: 150, runwaySeats: 400 } as const
 
@@ -189,6 +217,9 @@ export const FEES = {
  */
 export const SECURITY = {
   base: { locked: 4, tours: 2, roam: 1, hunt: 1 } as Readonly<Record<Setting, number>>,
+  /** [owner] "people will be most comfortable between 3 and 7": under `bandLow` the build bar lights the security pieces (07 section 2, minute 10.5). */
+  bandLow: 3,
+  bandHigh: 7,
   /** Meat-eaters loose, and 1 more over `bigPackOver`. */
   loose: -2,
   bigPack: -1,

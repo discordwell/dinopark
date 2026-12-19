@@ -18,6 +18,7 @@ import { zoneIndexOf } from '../src/core/island/zones.ts'
 import { playIsland, type IslandGame, type ZooSource } from '../src/core/island/play.ts'
 import type { OurZone, Zone } from '../src/core/island/state.ts'
 import { zooPlayerOf, zooSourceLive } from '../src/core/island/zoo.ts'
+import { zooSourceResearch } from './islandResearchZoo.ts'
 
 const arg = (name: string, d: string): string => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1]! : d }
 const [s0, s1] = arg('--seeds', '1-20').split('-').map(Number) as [number, number]
@@ -112,19 +113,6 @@ console.log(herdOk ? 'section 6: as 07 prints, line for line' : 'section 6: NOT 
 if (process.argv.includes('--herd')) process.exit(herdOk ? 0 : 1)
 
 // ------------------------------------------------------------------ section 20: the scripted players
-interface ResearchPen { species: string; heads: number; name: string; stars: number }
-interface ResearchPark { end3: { cashM: number; takingsM: number; upkeepM: number; pens: ResearchPen[] } }
-function zooSourceResearch(player: IslandPlayer, seed: number): ZooSource {
-  const name = ['firstTimer', 'neglect', 'noSafari', 'painter', 'idle'].includes(player) ? `follower-${seed}` : `${player}-${seed}`
-  const park = JSON.parse(readFileSync(new URL(`../docs/design/round-5/research/parks/${name}.json`, import.meta.url), 'utf8')) as ResearchPark
-  const e3 = park.end3
-  return (movedMonth, lobbied) => ({
-    cashM: e3.cashM + movedMonth * (e3.takingsM - e3.upkeepM) - (lobbied ? 10 : 0),
-    crates: e3.pens.map((p) => ({ species: p.species as never, heads: p.heads, name: p.name, stars: p.stars, attention: p.stars * 0.7 })),
-    leaseMonth: lobbied ? 4 : 7,
-    movedMonth,
-  })
-}
 const median = (xs: number[]): number => { const s = [...xs].sort((a, b) => a - b); return s.length ? (s[(s.length - 1) >> 1]! + s[s.length >> 1]!) / 2 : NaN }
 const ZOO = arg('--zoo', 'research')
 

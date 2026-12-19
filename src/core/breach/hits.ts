@@ -78,6 +78,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     downInSeconds,
     sceneSeconds: guardSceneSeconds(scene),
     ...stun,
+    striker: { at: landing.at, bearingDegrees: bearingOff(b.player.at, b.player.yaw, landing.at) },
   }
   const lies = scene?.kind === 'stun' ? liesAt(level, b, scene) : null
   const { hurt: _well, spell: _spent, ...well } = b
@@ -159,6 +160,15 @@ function liesAt(level: BreachLevel, b: BreachState, scene: Extract<GuardScene, {
   const down = stunDownAt(b.player.at, b.player.yaw, scene.species, scene.mirror)
   const at = moveCircle(levelColliders(level), b.player.at, sub(down.at, b.player.at), level.geometry.agentRadius).position
   return { at, facing: down.facing }
+}
+
+/** Degrees of `at` off the look from `eye` along `yaw` (Three's camera: yaw 0 looks along -Z), negative to the left. */
+function bearingOff(eye: Vec2, yaw: number, at: Vec2): number {
+  const dx = at.x - eye.x
+  const dz = at.z - eye.z
+  const ahead = -Math.sin(yaw) * dx - Math.cos(yaw) * dz
+  const right = Math.cos(yaw) * dx - Math.sin(yaw) * dz
+  return (Math.atan2(right, ahead) * 180) / Math.PI
 }
 
 /** Right of a heading on the ground (Three's camera: yaw 0 looks along -Z, +X on the right). */

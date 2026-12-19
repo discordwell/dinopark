@@ -320,6 +320,19 @@ describe('large animals (r70, r71)', () => {
     expect(r.actors[0]?.mode).toBe('rest')
   })
 
+  // Round eighteen (stranger S, compact 633, frame 120: "shot it: no cry, nothing seen"; "I could not tell whether to fight
+  // it or run"): every round that strikes a large animal is seen to, though the rifle does not stop it.
+  it('a large animal struck by a round flinches (flinch), each hit, and is not stopped', () => {
+    const lvl = withAnimal('triceratops', 'loose')
+    const from = at(penMiddle.x, penMiddle.z - 3 * m)
+    const tri = spawnActors(lvl)[0]!
+    const r = run(lvl, { actors: [tri], player: from }, 3, (t) => (t === 1 ? {} : { shotHit: tri.id, shotFrom: from.at }))
+    const flinches = r.events.filter((e) => e.kind === 'flinch')
+    expect(flinches).toHaveLength(2)
+    expect(flinches[0]).toEqual({ kind: 'flinch', actor: tri.id, at: expect.any(Object), from: from.at })
+    expect(r.actors[0]?.mode).not.toBe('dead')
+  })
+
   it.each([
     ['triceratops', 3, 'charge'],
     ['stegosaurus', 0.5, 'swing'],

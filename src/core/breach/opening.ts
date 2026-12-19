@@ -260,7 +260,11 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
 
   // ---- the raptor (beat 3)
   let raptor = o.raptor
-  if (raptor === null && sinceCut >= raptorAt(o.deaths) - EPSILON) {
+  // Round eighteen (stranger S, the coordinator: "four catches of the same scene before the fifth try lets them out is
+  // too many: two at most"): after OPENING.catchesMost catches, the raptor drops only once you are at the door, comes no
+  // nearer than stillHoldMetres and does not catch: you shut the door on it, as on the night's best moment (S, 139-140).
+  const spared = o.deaths >= OPENING.catchesMost
+  if (raptor === null && sinceCut >= raptorAt(o.deaths) - EPSILON && (!spared || doorAt !== undefined)) {
     const hole = openingPoint(level, OPENING_PLAN.hole)
     raptor = { kind: 'velociraptor', at: hole, facing: yawTo(hole, at), clip: 'run', clipSeconds: 0 }
     events.push({ kind: 'raptorDrop', at: hole })
@@ -268,7 +272,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
     // Stranger G (OPENING.stillSeconds): until you first move, or stand still that long, it comes no nearer than stillHoldMetres.
     // The feel lane (strangers local-3, -4: "CAUGHT. BACK AT THE EXIT SIGN" "before I had pressed a key"): that long
     // counts from your first key, not from the grab, so one who clicks in and reads is never caught.
-    const still = movedAt === undefined && (keyAt === undefined || sinceCut < Math.max(GRAB_AT, keyAt) + OPENING.stillSeconds - EPSILON)
+    const still = spared || (movedAt === undefined && (keyAt === undefined || sinceCut < Math.max(GRAB_AT, keyAt) + OPENING.stillSeconds - EPSILON))
     raptor = stepRaptor(level, raptor, at, s.yaw, o.raptorFramed !== undefined, doorAt === undefined ? 0 : doorAt + OPENING.doorGraceSeconds - sinceCut, still)
   }
 
@@ -304,7 +308,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   const shown = o.raptor
   const framedNow = shown !== null && Math.abs(wrapAngle(Math.atan2(-(shown.at.x - b.player.at.x), -(shown.at.z - b.player.at.z)) - b.player.yaw)) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360
   const raptorFramed = framedNow ? (o.raptorFramed ?? 0) + dt : undefined
-  if (raptor !== null && !shutting && distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON && (raptorFramed ?? 0) >= STRIKE_WARNING.framedSeconds - EPSILON) {
+  if (raptor !== null && !shutting && !spared && distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON && (raptorFramed ?? 0) >= STRIKE_WARNING.framedSeconds - EPSILON) {
     // R51: caught. The opening starts again at the grab; no member, no reload, nothing on the card.
     const again = restartAtGrab(level, o)
     return { state: { ...b, player: restartPlayer(level), opening: again }, done: false, events }

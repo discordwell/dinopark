@@ -107,6 +107,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // out of reach: sound nine hears it settle and turn away where it stands (VOICES.settle), the end of its warning.
     case 'backedOff':
       return [cue('animal.settle', ground(event.at))]
+    // Gameplay, round eighteen (2026-12-19), for exhaustiveness: a large animal struck; sound's cry on `shot` with a hit plays it.
+    case 'flinch':
+      return []
     // Round three (sound lane): your death is one sound, the same every time; a member of the detail taking the
     // blow for you (R108, R116) is theirs: their body hit, their cry cut short, their radio dead, so you hear someone paid.
     // Sound seven (05 rule 3): a man taking the hit is his scene's, heard on its clock (`guardSaves`).
