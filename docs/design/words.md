@@ -167,3 +167,16 @@ Players reading sounds through `tools/proof/hand.ts` see the cue names the page 
 - **The threat meter** (R148): the dial's name *Threat* and the advisor's line on its first move ("Threat needle moved. Hunters and big ones push it; keepers calm it."): *threat*, *needle*, *moved*, *push*, *calm*, *big* judged plain. The dial is named on its face, so no picture row.
 - **Mammoth ground and the staked plot** (core round eleven's row 15): mended. While nothing is staked, the project's palette tile waits for its sentence ("The Ice Age. Mammoths land in ten days. Mark out their ground."), on the screen and in the eye. `ice-age` and `plot` pass and are off the known list.
 - **The land for sale** (R148): art/zoo's hay field and SALE board on the map, its price over the board, and the advisor's first-offer line ("The land next door is for sale. Click its sign to buy it."). *Sale* and *buy* judged plain; the board is its own explanation, so no picture row. A refused click puts the cash ticket on the board ("NEED $6.0M"), the words the hand already uses.
+
+## The island's first screen (judged 2026-12-19)
+
+07's build order step 7, behind the test door only (`?island=1&seed=N`): the words the screen shows are 07 section 15's and no others, in `src/game/island/islandWords.ts`. Those the first half's list lacked are judged plain in `ISLAND_WORDS_JUDGED` (`src/core/data/words.ts`); `src/game/island/islandWords.test.ts` fails on any other, and `pnpm check:island` reads the live page's words against the same lists.
+
+- **The owner's line** at the landing, every word as he wrote it, "unfortuantely" and "megazoo" too.
+- **zone**: "Each square's a zone. Far from town it's dirt cheap.", said at the first hover of wild land, before the first take. The only word here a stranger might not place, and its line says it.
+- **Island council**, **guests in beds a month**, **by month 4**: the letter on the top bar, 13 words. The Tourist Board's letter in the same shape; nothing after it in this round.
+- **Grass, Forest, Scrub, Beach, High land** with the price (the hover on wild land); **Ours**, **Town**, **Airstrip** (the hover).
+- **Resort** with its price, on the build bar from the first month the beds are full, with "Beds are full! A resort sleeps 40 more."
+- The refusals **NOT NEXT TO OURS**, **NOT OURS YET**, **NEED $604M**: the zoo's built tickets.
+- **Month N** over the month's bar; the bridge's and a miss's lines are the zoo's day lines with months for days ("Month 4: 22 of 30. 2 more months, and $10M.").
+- Pictures: the threat meter (its name cast on it, as the zoo's), the council's wax (a placeholder until art/island), the crates and pens of the kit. None stands for a rule a player must learn on this screen.

@@ -7,10 +7,11 @@
  *   the night adds 05's raptors), then the leader's zone, then the most zones the player built, then the most attention.
  * - The landing's zone holds the visitor center and the lab (the airstrip), the control room (the room the night
  *   starts from) and the staff shelter (the strongpoint, the way out).
- * - Each pen of a zone in the block stands in its zone, or in the nearest of ours in the block with room, then the
- *   nearest wild zone in the block. Its fence is a moat where rule 17 holds it and wire where it is out or a den
+ * - Each pen of a zone in the block stands in its zone, or in the nearest of ours in the block with room; one none
+ *   of ours can seat is left and counted. Its fence is a moat where rule 17 holds it and wire where it is out or a den
  *   (asks/gameplay.md: the night has no den).
- * - Each zone's herd and pack is a ground in its zone with the island's heads, a moat round a locked zone's and
+ * - Each zone's herd and pack is a ground in its zone with the island's heads, thinned to what the zone's room left
+ *   holds (the rest counted as left), a moat round a locked zone's and
  *   electric (out) round an open zone's; each station a station.
  * - The leader is the island's (rule 17): a pen's animal; a herd's or a pack's eldest cannot lead yet (asks/gameplay.md).
  *
@@ -172,11 +173,11 @@ export function islandNight(island: Island): IslandNight {
   park = building(park, 'control', [home], () => door)
   park = building(park, 'shelter', [home], () => door)
   const ours = zones.map((i) => island.zones[i]!).filter(isOurs) as OurZone[]
-  // A pen with no room at home: the nearest zone of ours in the block, then the nearest of the block's wild zones
-  // (a landing zone holds up to eleven of the zoo's pens on 150 cells, which the builder's spacing cannot seat).
-  const inside = zones.map((i) => island.zones[i]!)
+  // A pen with no room at home: the nearest zone of ours in the block with room, never land the player did not buy
+  // (core round thirteen); a pen no zone of ours can seat is left at home and counted (a landing zone holds up to
+  // eleven of the zoo's pens on 150 cells, which the builder's spacing cannot seat).
   const near = (z: OurZone): { x0: number; y0: number }[] =>
-    [...inside].sort((a, b) => Number(isOurs(b)) - Number(isOurs(a)) || Math.hypot(a.x - z.x, a.y - z.y) - Math.hypot(b.x - z.x, b.y - z.y) || zoneIndexOf(a) - zoneIndexOf(b)).map((q) => originOf(w, q))
+    [...ours].sort((a, b) => Math.hypot(a.x - z.x, a.y - z.y) - Math.hypot(b.x - z.x, b.y - z.y) || zoneIndexOf(a) - zoneIndexOf(b)).map((q) => originOf(w, q))
   const anchor = (o: { x0: number; y0: number }): number => (o.x0 === home.x0 && o.y0 === home.y0 ? door : centreOf(o))
   // Pens, in the day's count (cut.ts), each in its zone or the nearest of ours in the block with room.
   const penOf = new Map<string, number>()
@@ -193,23 +194,26 @@ export function islandNight(island: Island): IslandNight {
     return true
   }
   // A herd or a pack as a ground in its zone: the island's heads, on the most room the zone has left.
-  const placeGround = (i: ZoneIndex, from: 'herd' | 'pack'): boolean => {
+  // Where the zone has no room for them all, as many as the room left holds (thinned); the rest are counted as left.
+  const placeGround = (i: ZoneIndex, from: 'herd' | 'pack'): number => {
     const z = island.zones[i] as OurZone
     const a = (from === 'herd' ? z.herd : z.pack)!
     const zoneCells = new Set(cellsOf(originOf(w, z)))
     const avoid = new Set(Array.from({ length: N }, (_, c) => c).filter((c) => !zoneCells.has(c)))
     let laid: FbPark | null = null
-    for (let size = groundSize(a.n); !laid && size >= Math.ceil(a.n * NIGHT_GROUND_FIT.leastCellsPerHead); size = Math.min(size - 1, Math.floor(size * NIGHT_GROUND_FIT.shrink))) {
-      const cells = freeGrounds(park, size, avoid)[0]
-      if (cells) laid = layGround(park, { use: z.use.setting === 'hunt' ? 'hunt' : 'safari', species: a.kind, head: a.n, cells })
+    let heads = 0
+    for (let size = groundSize(a.n); !laid && size >= 1; size = Math.min(size - 1, Math.floor(size * NIGHT_GROUND_FIT.shrink))) {
+      heads = Math.min(a.n, Math.floor(size / NIGHT_GROUND_FIT.leastCellsPerHead))
+      const cells = heads > 0 ? freeGrounds(park, size, avoid)[0] : undefined
+      if (cells) laid = layGround(park, { use: z.use.setting === 'hunt' ? 'hunt' : 'safari', species: a.kind, head: heads, cells })
     }
-    if (!laid) return false
+    if (!laid) return 0
     const g = laid.grounds[laid.grounds.length - 1]!
     // A locked zone holds its animals all night; an open zone's are out (OPEN_GROUND's fence).
     const fence: FenceKind = z.use.setting === 'locked' ? 'moat' : OPEN_GROUND.fence
     park = { ...laid, grounds: laid.grounds.map((x) => (x.id === g.id ? { ...x, fence } : x)) }
-    placed.push({ zone: i, species: a.kind, heads: a.n, from, id: g.id })
-    return true
+    placed.push({ zone: i, species: a.kind, heads, from, id: g.id })
+    return heads
   }
   const outside: LeftAnimal[] = []
   for (const { exhibit } of reading.pens) {
@@ -226,12 +230,17 @@ export function islandNight(island: Island): IslandNight {
   const homeless = reading.pens.filter((p) => zones.includes(p.exhibit.zone) && !placePen(p.exhibit, p.state, [originOf(w, island.zones[p.exhibit.zone]!)]))
   for (const z of ours) for (let s = 0; s < z.buildings.stations; s++) park = building(park, 'station', [originOf(w, z)], anchor)
   const noRoom: LeftAnimal[] = []
-  for (const z of ours) if (z.pack && !placeGround(zoneIndexOf(z), 'pack')) noRoom.push({ zone: zoneIndexOf(z), species: z.pack.kind, heads: z.pack.n, from: 'pack', why: 'no-room' })
+  const ground = (z: OurZone, from: 'herd' | 'pack'): void => {
+    const a = (from === 'herd' ? z.herd : z.pack)!
+    const short = a.n - placeGround(zoneIndexOf(z), from)
+    if (short > 0) noRoom.push({ zone: zoneIndexOf(z), species: a.kind, heads: short, from, why: 'no-room' })
+  }
+  for (const z of ours) if (z.pack) ground(z, 'pack')
   for (const p of homeless) {
     const pen = (island.zones[p.exhibit.zone] as OurZone).pens[p.exhibit.pen!]!
     if (!placePen(p.exhibit, p.state, near(island.zones[p.exhibit.zone] as OurZone))) noRoom.push({ zone: p.exhibit.zone, species: pen.species, heads: pen.heads, from: 'pen', why: 'no-room' })
   }
-  for (const z of ours) if (z.herd && !placeGround(zoneIndexOf(z), 'herd')) noRoom.push({ zone: zoneIndexOf(z), species: z.herd.kind, heads: z.herd.n, from: 'herd', why: 'no-room' })
+  for (const z of ours) if (z.herd) ground(z, 'herd')
   const left = [...noRoom, ...outside]
   park = { ...park, cashM: Math.max(0, island.cashM) }
   const leader = reading.leaders[0] ?? null

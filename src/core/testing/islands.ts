@@ -23,7 +23,7 @@ export const TWENTY_ISLANDS: readonly { readonly seed: number; readonly player: 
  */
 export const REFERENCE_ISLANDS = {
   thin: "The neglecter's island on seed 10, cut in month 15: $108M, five zones built, 11 wild raptors in two packs and the zoo's six in a pen; the least money of the twenty.",
-  rich: "The follower's island on seed 7, cut in month 19: $412M, six zones built, 30 wild raptors in three packs among four herds, nine pens; the most raptors of the twenty.",
+  rich: "The follower's island on seed 7, cut in month 14: $121M, five zones built of seven taken, 29 wild raptors in three packs among four herds, eight pens; the most raptors of the twenty.",
   fenced: "The careful player's island on seed 3, cut in month 15: its eight pens, the zoo's raptors among them, inside the landing zone's fence, its pack of 11 in a fenced tours zone rated 7; five of its pens hold at night.",
 } as const
 

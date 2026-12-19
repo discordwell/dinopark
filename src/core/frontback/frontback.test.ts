@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Terrain } from '../../contract/park.ts'
-import { BRIDGE, DAY, FB_FENCE, FB_SPECIES, LAND, LAY, MOVE, NEAR_MISS, ROUNDS, SECTIONS, TOWER } from '../data/frontBack.ts'
+import { ADVISOR, BRIDGE, DAY, FB_FENCE, FB_SPECIES, LAND, LAY, MOVE, NEAR_MISS, ROUNDS, SECTIONS, TOWER } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { REGULATION } from '../data/regulation.ts'
 import { act, type Action, type Refusal } from './actions.ts'
 import { runDay, sirensOf, type Siren } from './day.ts'
 import { preview } from './hand.ts'
-import { KIND, N, cellOf, doorOf, isLane, isPath, maxXOf, newFbPark, penEnds, plotOnOffer, xOf, type FbPark, type FbPen } from './park.ts'
+import { KIND, N, W, cellOf, doorOf, isLane, isPath, landNamed, maxXOf, newFbPark, parcelFull, penEnds, plotOnOffer, xOf, type FbPark, type FbPen } from './park.ts'
 import { parkAtRound, playGame } from './play.ts'
 import { advice, landPlan } from './players.ts'
 import { readPark, towersOf } from './rules.ts'
@@ -214,12 +214,12 @@ describe('moves and sales (04 3.9)', () => {
   })
 
   it('says what each route of a click cost, the price the core charged (stranger I, findings 11 and 13: the hand summed the cells on the park before a move)', () => {
-    // builder, 20:50Z: pen 3 of the follower's round-three park on seed 1, one cell east and turned north, laid its ways for 4.3; since core round eleven (R148's towers) that park's lay for 1.3.
+    // builder, 20:50Z: pen 3 of the follower's round-three park on seed 1, one cell east and turned north, laid its ways for 4.3; since core round eleven (R148's towers) that park's lay for 1.3; since core round thirteen (the plot named at two thirds full) for 2.4.
     const p = { ...parkAtRound(1, 'follower', 3), cashM: 1000 }
     const pen = p.pens.find((x) => x.id === 3)!
     const moved = act(p, { type: 'move', id: 3, corner: pen.corner + 1, turn: 'north' })
     if (!moved.ok) throw new Error('refused')
-    expect(moved.laid.pathM + moved.laid.laneM).toBeCloseTo(1.3)
+    expect(moved.laid.pathM + moved.laid.laneM).toBeCloseTo(2.4)
     // Every click that lays routes: what it charged is its own price and its routes' prices, and nothing else.
     let checked = 0
     for (const x of [...p.pens, ...p.buildings.filter((b) => b.kind !== 'visitorCenter' && b.kind !== 'lab')]) {
@@ -247,6 +247,28 @@ describe('moves and sales (04 3.9)', () => {
 
 describe('the two plots (R148: "two nearby plots of land to expand onto")', () => {
   const pen = (x: number): Action => ({ type: 'pen', species: 'gallimimus', corner: cellOf(x, 10), turn: 'south', fence: 'wire' })
+
+  it('the advisor names the plot once: in the first round the parcel stands two thirds full and the cash pays for it (core round thirteen)', () => {
+    // Fill the round-1 parcel's ground with pen cells from the west until two thirds of it has no 3 by 3 free square.
+    const fill = (p: FbPark, upToX: number): FbPark => ({ ...p, kind: p.kind.map((k, c) => (k === KIND.free && xOf(c) <= upToX && Math.floor(c / W) < 15 ? KIND.pen : k)) as unknown as FbPark['kind'] })
+    const empty = park(1)
+    expect(parcelFull(empty)).toBeLessThan(ADVISOR.landFull)
+    expect(landNamed(empty)).toBeNull()
+    const full = fill(empty, Math.ceil(maxXOf(empty) * 0.8))
+    expect(parcelFull(full)).toBeGreaterThanOrEqual(ADVISOR.landFull)
+    expect(advice(full).need).toEqual({ kind: 'land', plot: 0 })
+    // Not with the cash short of the plot.
+    expect(landNamed({ ...full, cashM: LAND.plots[0]!.priceM - 1 })).toBeNull()
+    // An act marks the round it was named in; the next round does not name it again, however full.
+    const after = ok(full, { type: 'pen', species: 'gallimimus', corner: cellOf(maxXOf(full) - 3, 16), turn: 'north', fence: 'wire' })
+    expect(after.landNamed).toBe(1)
+    const next = { ...after, round: 2 }
+    expect(parcelFull(fill(next, maxXOf(next)))).toBeGreaterThanOrEqual(ADVISOR.landFull)
+    expect(landNamed(fill(next, maxXOf(next)))).toBeNull()
+    // Bought, the next plot may be named once in its own first full round.
+    const bought = ok(after, { type: 'land' })
+    expect(bought.landNamed).toBeNull()
+  })
 
   it('sells the first plot from its round, beside the land, and the second after it; none past the zoo', () => {
     const before = act(park(0), { type: 'land' })
@@ -492,7 +514,8 @@ describe('the scripted players', () => {
 
   it('the advisor names the pen to sell when nothing fits, and the follower places the animal on its ground for more guests (step 5)', () => {
     const named: { before: FbPark; after?: FbPark }[] = []
-    playGame(2, 'follower', (before, a, after) => {
+    // Seed 9 (seed 2 until core round thirteen, whose follower now buys the plot and never runs out of room).
+    playGame(9, 'follower', (before, a, after) => {
       const last = named.at(-1)
       if (last && !last.after) { expect(a).toEqual(advice(last.before).then); last.after = after }
       const need = advice(before).need

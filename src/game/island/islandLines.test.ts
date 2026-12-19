@@ -1,0 +1,39 @@
+/** The assistant on the island (07 section 2): one line at a time, each said once, none lost, none cut short. */
+import { describe, expect, it } from 'vitest'
+import { away, due, linesAfter, monthEnd, noLines } from './islandLines.ts'
+
+const long = { id: 'landing', text: Array.from({ length: 39 }, () => 'word').join(' ') }
+const short = { id: 'crates', text: "This one's ours. Drop the crates here." }
+
+describe('the island\'s lines', () => {
+  it('say a line once, ever', () => {
+    let s = due(noLines, short)
+    s = away(s)
+    s = due(s, short)
+    expect(s.up).toBeNull()
+  })
+
+  it('hold a line due while another is up until the first has been read, then show it', () => {
+    let s = due(noLines, long)
+    s = due(s, short)
+    expect(s.up?.line.id).toBe('landing')
+    s = linesAfter(s, 5)
+    expect(s.up?.line.id).toBe('landing')
+    s = linesAfter(s, 10)
+    expect(s.up?.line.id).toBe('crates')
+  })
+
+  it('put a line away on a click on it, and bring the next at once', () => {
+    let s = due(due(noLines, long), short)
+    s = away(s)
+    expect(s.up?.line.id).toBe('crates')
+  })
+
+  it("keep a line come just before the month's end, and let a read one go", () => {
+    let s = linesAfter(due(noLines, short), 1)
+    s = monthEnd(s)
+    expect(s.up?.line.id).toBe('crates')
+    s = monthEnd(linesAfter(s, 10))
+    expect(s.up).toBeNull()
+  })
+})
