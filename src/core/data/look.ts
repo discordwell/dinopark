@@ -1227,3 +1227,10 @@ export const WAY = { nearMetres: 15 } as const
  * its mark (fx.blood) is drawn too.
  */
 export const SHOT_READ = { groundMetres: 0.05, sparkScale: 0.6, flashScale: 0.55, bodyShare: [0.35, 0.85] } as const
+
+/**
+ * Look round twenty (the coordinator, 04:55Z: "leave a test or a tool row that fails when the door's frame costs half
+ * again as much"): the compact park's door three seconds into the night, as tools/look/door-gpu.ts --budget opens it,
+ * measured at main ead705ab: the renderer's draw calls and triangles. The tool fails when either is `over` times these.
+ */
+export const DOOR_FRAME = { calls: 104, triangles: 37841, over: 1.5 } as const

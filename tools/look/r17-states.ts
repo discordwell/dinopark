@@ -7,6 +7,8 @@
 //   pull      3 s before the first job's pull completes (relayOn or jobPulled, whichever the rules send);
 //   after     5 s after the first job's pull completes (the corner's door large, the map's door filled);
 //   home      3 s before the last socket (lastSocket), and `home-after` 4 s after it;
+//   hurt, save  3 s before the first hit that hurts you, and before the first man's scene (round twenty);
+//   tell      the first tick a striker has told (R139's mark);
 //   armed     the first tick the rifle is held (the brass row; one row of 12 with --held 05's rifle at the door);
 //   made-last, made-again  made, not played: 20 s after the first tick armed with a job pulled, every man spent, and
 //             that state's night begun again by the rules' own nightLost (src/core/breach/hits.ts), for a player who
@@ -85,6 +87,10 @@ for (const name of parks) {
       for (const e of next.events) {
         const kind = e.kind as string
         if (kind === 'memberJoined') keep('join', ring[0]!)
+        // Look round twenty: 3 s before the first hit that hurts you, before the first man's scene, and the tick of the first tell.
+        if (kind === 'hurt') keep('hurt', ring[0]!)
+        if (kind === 'guardSaves') keep('save', ring[0]!)
+        if (kind === 'tell') keep('tell', next.state as BreachAct)
         if (kind === 'relayOn' || kind === 'jobPulled') {
           keep('pull', ring[0]!)
           afterAt ??= b.tick + 5 * TICK_HZ

@@ -1,4 +1,4 @@
-// Usage: node tools/look/door-gpu.ts <dist dir>... [--query '?park=compact&attack=door'] [--frames 24] [--rounds 3]
+// Usage: node tools/look/door-gpu.ts <dist dir>... [--query '?park=compact&attack=door'] [--frames 24] [--rounds 3] [--budget]
 // Look round twenty (the coordinator, 04:55Z: the night's frame rate halved between stranger M's build and O's): on a
 // busy machine a frame rate cannot be trusted, so this times the frame itself. Each built page (any commit's dist,
 // served here) opens at the compact park's door with the clock stepped by hand (?headless=1), as the strangers' hand
@@ -6,11 +6,13 @@
 // (gl.finish), the median of --frames, with parts of the frame taken out one at a time by the look tools' own
 // switches: the animals (__fpBare 'animals'), the marks (__fpNoMarks), the hands (__fpNoHeld), the HUD. The pages
 // are measured in turn, --rounds times, so a load that comes and goes falls on each alike. Prints ms a frame and the
-// renderer's draw calls and triangles.
+// renderer's draw calls and triangles. With --budget it exits 1 when a page's whole frame draws more than DOOR_FRAME.over
+// times DOOR_FRAME's calls or triangles (src/core/data/look.ts), the row that fails when the door costs half again as much.
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { basename, extname, join, resolve } from 'node:path'
 import { chromium, type Page } from 'playwright'
+import { DOOR_FRAME } from '../../src/core/data/look.ts'
 
 const args = process.argv.slice(2)
 const flag = (name: string, or: string): string => {
@@ -78,6 +80,7 @@ for (const dist of dists) {
 }
 const results = new Map<string, number[]>()
 const counts = new Map<string, string>()
+const whole = new Map<string, { calls: number; triangles: number }>()
 for (let r = 0; r < rounds; r++) {
   for (const part of PARTS) {
     for (const { name, page } of pages) {
@@ -85,12 +88,21 @@ for (let r = 0; r < rounds; r++) {
       const key = `${name}\t${part}`
       results.set(key, [...(results.get(key) ?? []), ms])
       counts.set(key, `calls ${calls}, triangles ${triangles}`)
+      if (part === 'whole') whole.set(name, { calls, triangles })
     }
   }
 }
+const budget = args.includes('--budget')
 for (const [key, ms] of results) {
   const best = Math.min(...ms)
   console.log(`${key}\t${best.toFixed(1)} ms (rounds ${ms.map((m) => m.toFixed(0)).join(' ')})\t${counts.get(key)}`)
+}
+if (budget) {
+  for (const [key, cost] of whole) {
+    const over = cost.calls > DOOR_FRAME.calls * DOOR_FRAME.over || cost.triangles > DOOR_FRAME.triangles * DOOR_FRAME.over
+    console.log(`${over ? 'OVER' : 'ok'}\t${key}: calls ${cost.calls} of ${DOOR_FRAME.calls * DOOR_FRAME.over}, triangles ${cost.triangles} of ${DOOR_FRAME.triangles * DOOR_FRAME.over}`)
+    if (over) process.exitCode = 1
+  }
 }
 await browser.close()
 for (const { server } of pages) server.close()
