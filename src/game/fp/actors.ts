@@ -12,14 +12,14 @@
  * `lights` the staged lamps' for the night's light.
  */
 import { Color, Euler, MeshBasicMaterial, Quaternion, ShaderMaterial, type Material, type Mesh, type Object3D } from 'three'
-import { animalGaze, approachFace, breachChart, coatInk, fallenPieces, riseAdvance, setCoat, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Coat, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
+import { animalGaze, approachFace, breachChart, coatInk, fallenPieces, riseAdvance, setCoat, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, watcherGaze, worldLights, type Coat, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { breakdown } from '../../assets/looks/brochure/answers.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, TurnedView, Vec3 } from '../../contract/view.ts'
 import { LARGE } from '../../core/data/animals.ts'
 import { AMMO, SAVE } from '../../core/data/breach.ts'
-import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, TURNED_READ, WATCH, WITNESS } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, TURNED_READ, WATCH, WATCHER, WITNESS } from '../../core/data/look.ts'
 import { PACKS, SPECIES } from '../../core/data/species.ts'
 import { eyeTone, facesYou } from './eyes.ts'
 import { placeOf, playSave, shotsOf, type Save, type Struck } from './save.ts'
@@ -250,6 +250,14 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       else hits.flash(e, instance, now)
       // The eyes on you go out as it turns to him, and a dead or stunned one has none.
+      // Round seventeen, step 3 (R162 (2): "the pairs that follow are seen: two lit points ... so that a player can count who is
+      // waiting"; art/second-fight's handoff): a follower watching or pacing carries Astra's watcher's eyes (watcherGaze, its
+      // blink on its own clock), in place of its ordinary pair, whether or not it gives one this frame.
+      if (turn?.phase === 'keep' && (e.clip === 'watch' || e.clip === 'pace') && (e.asset === 'animal.velociraptor' || e.asset === 'animal.dilophosaurus')) {
+        const gaze = watcherGaze(e.asset, instance.root, eye, now + (seedOf(e.key) % WATCHER.blinkSeconds))
+        if (gaze) pairs.push(gaze)
+        return
+      }
       const tone = on || turnedToHim ? null : eyeTone(e, looking.get(e.key), facing, gap)
       if (tone) pairs.push({ ...animalGaze(e.asset, instance.root, tone === 'coming'), ...(tone === 'still' ? { still: true } : {}) })
     },

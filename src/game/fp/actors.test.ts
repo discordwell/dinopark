@@ -712,6 +712,8 @@ describe('the night animals', () => {
     actors.begin({ ...view([]), entities: [walker(0.3)], turned: keep }, 1.1)
     const pacer = place(actors, walker(0.3))
     expect(pacer.root.userData).toMatchObject({ packFocus: true, packSide: expect.any(Number) })
+    // Round seventeen (R162 (2), art/second-fight's watcherGaze): it carries the watcher's eyes, not the ordinary pair.
+    expect(actors.pairs().map((p) => p.watcher === true)).toEqual([true])
     // Running from you (its body to -Z), the whole one looks back over its shoulder; the hurt one does not.
     const runner = { ...animal('actor:6', 'animal.velociraptor', 0.5, -9, Math.PI, 'run'), clipTime: 0 }
     actors.begin({ ...view([]), entities: [runner], turned: { 'actor:6': { phase: 'run', seconds: 1, hurt: false } } }, 4)

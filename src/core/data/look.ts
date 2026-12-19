@@ -1408,6 +1408,9 @@ export const TELL = { seconds: 1.5, inSeconds: 0.25, coil: 0.55, head: 0.22, tai
  */
 export const CLAW_WAIT = { warnSeconds: 1.3, coilSeconds: 1.1 } as const
 
+/** Lane/actors round seventeen, step 3: art/second-fight's watcher blink comes every `blinkSeconds` (watcherGaze); each watcher's clock is offset by its key within it. */
+export const WATCHER = { blinkSeconds: 5.3 } as const
+
 /**
  * Lane/actors round four, step 3 (R123: "the animal that struck is busy with him: time to shoot it, or run"): a
  * raptor or dilophosaur eating within `metres` of a fallen member mantles over him, its wings and crest spread
