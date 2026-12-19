@@ -1152,7 +1152,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (showReach) for (const c of stationRings(reachPark)) marks.push({ cell: c as never, colour: '#0b3a6e', opacity: 0.45 })
       // The held station's own reach, round the ghost wherever it stands, valid or not (stranger N, 137: "the
       // ghost shows no reach circle" until a spot is valid).
-      if (showReach && hand && !hand.preview.ok && heldId(m.held) === 'building.station') for (const c of ringOf(hand.corner)) marks.push({ cell: c as never, colour: '#0b3a6e', opacity: 0.3 })
+      if (showReach && hand && !hand.preview.ok && heldId(m.held) === 'building.station') for (const c of ringOf(hand.corner)) marks.push({ cell: c as never, colour: '#0b3a6e', opacity: 0.45 })
       // s.14: a shelter no nearer than 500 m to the control room: its ring, while a shelter is in hand or s.14 is
       // the need (stranger I, 151: "the shelter's 500 m from the control room never shows at all").
       const shelterRing = m.phase.kind === 'build' && m.park.round >= SECTIONS.s14.round && (heldId(m.held) === 'building.shelter' || (f.need.kind === 'section' && f.need.section === 's14'))
