@@ -1400,7 +1400,7 @@ export const GUARD_SCENE = {
    * read as the next hit): from the hit it steps back until its head stands `standMetres` from your eye over `backSeconds` and turns its head
    * to him, as far as `headDegrees` off its body, over `turnSeconds` (src/game/fp/save.ts fromStruck) [guess].
    */
-  struck: { fromShot: 0, standMetres: 2.4, backSeconds: 0.35, headDegrees: 110, turnSeconds: 0.25 },
+  struck: { fromShot: 0, standMetres: 2.4, backSeconds: 0.35, headDegrees: 0, turnSeconds: 0.25 },
 } as const
 
 /**
