@@ -15,7 +15,7 @@ import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
-import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
+import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER } from '../data/breach.ts'
 import { WAY_LAMPS, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WITNESS, GROUND_BREAK } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
@@ -23,7 +23,7 @@ import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { keycapsOf } from './keycaps.ts'
-import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
+import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { heldHome, penCentre } from '../breach/animals/spawn.ts'
 import { shadowSpot } from '../breach/animals/step.ts'
@@ -42,7 +42,8 @@ import { railCaps } from './railCaps.ts'
 import { clearLine, fieldTo, nextPoint } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
 import { actorAsset, GUARD_SCENE_LONGEST, guardSceneOf, stunPose } from '../guardScene.ts'
-import { nightFacts } from '../breach/ending.ts'
+import { cutYet, cutsOf } from './cuts.ts'
+import { cutOff, nightFacts } from '../breach/ending.ts'
 import { containStakes } from '../ratings/stakes.ts'
 
 /** Presentation numbers: how things look, never what the rules decide. */
@@ -821,22 +822,29 @@ function detailRows(act: BreachAct): HudView['detail'] {
   const { breach: b, level, park } = act
   // R116: every living member is with you from the door, a life; nobody waits anywhere to be found. Before
   // the door the rules still keep those not in the dome apart, but they are as alive.
-  // R160 (stranger T: "Six faces, two red-crossed" on the first frame; three crossed in compact's opening, none seen to
-  // fall): the row holds the men who start the night alive. The cut's cull is the day's price, shown as fewer men: a man
-  // the cull takes is never in the row, crossed or lit. Undo: R129 (6)'s row, the cull crossed one at a time through
-  // the opening (cuts.ts cutYet).
-  return park.detail.filter((d) => !level.detail.culled.includes(d.id)).map((d) => ({
-    member: d.id,
-    name: d.name,
-    // Round sixteen (stranger P: the cross came seconds before or after the picture): crossed once both are down.
-    state: b.dead.includes(d.id) && seenDown(b, d.id) ? 'dead'
-      // 05 rule 3 (gameplay twelve): a man the cut cut off waits undrawn at his station; his face waits greyed in the row
-      // and lights as he joins (memberJoined, as you come in).
-      // In the opening the rules keep those not yet in the dome waiting too, as alive (round ten): not drawn waiting.
-      : b.opening === null && !b.withYou.includes(d.id) && b.waiting.some((w) => w.members.includes(d.id)) ? 'waiting'
-      : level.detail.injured.includes(d.id) ? 'injured'
-      : 'withYou',
-  }))
+  // R160 (2026-12-19): the row holds the men alive at the night's first frame. The cut's cull is fewer men, never crossed
+  // faces: those it took out of your frame are not in it, and the claw's man leaves it uncrossed once it has him unseen.
+  // Seen, he is alive in the row until the claw has him (cuts.ts), then crossed.
+  const cut = new Set(cutOff(level, b))
+  const taken = new Set(cutsOf(level).filter((c) => cutYet(b.opening, c)).map((c) => c.member))
+  const room = level.detail.inRoom
+  const roomGone = room !== null && level.detail.culled.includes(room) && (taken.has(room) || b.opening === null)
+  const unseenYet = (id: MemberId) => id === room && b.grabSeen === undefined && !roomGone
+  return park.detail
+    .filter((d) => !cut.has(d.id) || unseenYet(d.id))
+    .map((d) => ({
+      member: d.id,
+      name: d.name,
+      // Round sixteen (stranger P: the cross came seconds before or after the picture): crossed once both are down.
+      state: b.dead.includes(d.id) && seenDown(b, d.id) ? 'dead'
+        : d.id === room && roomGone ? 'culled'
+        // 05 rule 3 (gameplay twelve): a man the cut cut off waits undrawn at his station; his face waits greyed in the row
+        // and lights as he joins (memberJoined, as you come in).
+        // In the opening the rules keep those not yet in the dome waiting too, as alive (round ten): not drawn waiting.
+        : b.opening === null && !b.withYou.includes(d.id) && b.waiting.some((w) => w.members.includes(d.id)) ? 'waiting'
+        : level.detail.injured.includes(d.id) ? 'injured'
+        : 'withYou',
+    }))
 }
 
 /** How long the hold in hand takes in all: its relay's hold, or the headline gate's. */
@@ -852,6 +860,8 @@ export function promptOf(act: BreachAct): Prompt | null {
     const c = centreOf(cell, m)
     return Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres
   }
+  // Round nineteen, step 5: boarding asks nothing (input is ignored while you climb to the helicopter).
+  if (b.boarding !== undefined) return null
   if (b.phase === 'atStrongpoint') {
     const options = level.ending.containOffered ? (['contain', 'escape'] as const) : (['escape'] as const)
     const text = level.ending.containOffered ? 'Contain the park, or escape by helicopter' : 'Escape by helicopter'
@@ -870,6 +880,9 @@ export function promptOf(act: BreachAct): Prompt | null {
   const relay = relayInReach(level, b)
   if (relay) return { text: 'Hold use to restore the relay', key: 'interact', options: [] }
   if (b.phase === 'contain' && near(level.ending.headlineGate)) return { text: 'Hold use to drop the gate', key: 'interact', options: [] }
+  // Round nineteen (RACK): a rack gives its rounds when you ask at it, once.
+  const rack = rackInReach(level, b)
+  if (rack !== null && rackAt(level, b, rack) > 0) return { text: 'Use to take the rounds', key: 'interact', options: [] }
   // R116: no detail waits at a station's door to be called out ('Wait here', 'Come with me' went with it).
   return null
 }
@@ -1572,7 +1585,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const atDoor = b.player.inside === st.cell || Math.hypot(door.x - b.player.at.x, door.z - b.player.at.z) <= STATION_ROOM.openMetres
     entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell), atDoor)))
     if (!lit) continue
-    entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(c.x - w / 2 - LOOK.lockerBeside, 0, c.z), { clip: rackAt(level, b, st.cell) > 0 ? 'open' : 'closed' }))
+    // Edited by gameplay, round nineteen (RACK): the locker where the rules have it, where use takes its rounds.
+    const locker = rackPoint(level, st.cell)
+    entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(locker.x, 0, locker.z), { clip: rackAt(level, b, st.cell) > 0 ? 'open' : 'closed' }))
   }
 
   const lamps: LampView[] = walkLamps(level, park)
@@ -1607,6 +1622,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // camera shakes for a hit you take, never for one a man takes for you.
   const hurt = hurtOf(b)
   return {
+    ...(b.boarding === undefined ? {} : { boarding: { seconds: (b.tick - b.boarding) / TICK_HZ, of: HELI_BOARD.seconds } }),
     camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch, fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null },
     // Round nineteen (05 rule 3, art/stun): hurt, the hands and the rifle wear the kit's blood (HURT_HELD.variant).
     entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: HURT_HELD.variant } : e)) : entities,

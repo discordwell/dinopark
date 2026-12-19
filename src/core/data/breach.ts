@@ -44,6 +44,22 @@ export const AMMO = {
   rangeCells: 3,
 } as const
 
+/**
+ * Round nineteen, step 5 (stranger T: "the night ended while I ran at the stairs, with no helicopter on screen"; look's
+ * 12:45Z ask, option 1): from the moment you reach the helicopter's pad (the strongpoint, its door open) with the escape
+ * chosen, your input is ignored for `seconds` while the view shows the climb and the helicopter; then the night ends. Undo: 0.
+ */
+export const HELI_BOARD = { seconds: 4 } as const
+
+/**
+ * Round nineteen (the coordinator after stranger T: "a station handed back four rounds each time T walked past it, five
+ * times, with nothing seen or heard"): a rack gives its rounds when you ask at it (use), once, and not as you walk in. You
+ * ask within PLAYER.useRangeMetres of its locker, which stands `besideMetres` out from the station's left side (look's
+ * LOOK.lockerBeside), or from inside the station. What the rifle has no room for is left behind: the rack is spent.
+ * Undo: `onEntering` true (a rack's rounds come as you enter, R121, as before round nineteen).
+ */
+export const RACK = { besideMetres: 0.9, onEntering: false } as const
+
 /** [contract J] How wide a target the rifle's ray meets, world metres, by what the actor is. */
 export const SHOT_RADIUS: Readonly<Record<SpeciesId | PackSpecies, number>> = {
   compy: 0.4,
@@ -114,6 +130,13 @@ export const YOU_HURT = {
   spellSeconds: 2,
   /** His side's guess: hurt mends after this long with nothing landing (and at once in a lit station). [guess] */
   mendQuietSeconds: 60,
+  /**
+   * Round nineteen, step 4 (stranger T: "the blood ring mended in about 55 s. Being hurt cost me nothing lasting"; hurt at
+   * 29 to 38 s and again at 734 s, a fight about every minute between): the quiet that mends counts from the last moment
+   * an animal minded you (came at you, or was awake to you), not from the hurt, so a hurt is carried through the fights
+   * of the walk into the next one, and only a quiet stretch (or a lit station) mends it. Undo: false (from the hurt).
+   */
+  mendQuietFromMinded: true,
   /** A pack hunter that hurt you springs back this far and comes again (stalk, a new window). [guess] */
   recoilMetres: 4,
 } as const
@@ -137,6 +160,13 @@ export const SAVE = {
   /** Where he falls: a pack hunter's scene `stepInMetres` toward it; a large animal's `large.ahead` ahead of you and `large.aside` to the side he came from (actors 02:00Z). */
   stepInMetres: 3.5,
   large: { ahead: 4.2, aside: 3.2 },
+  /**
+   * R160 (2026-12-19, "a face crosses only for a man who died in the frame"): where he falls is turned in toward your look
+   * until it is at most this many degrees off it, inside the narrowest frame a window shows (NIGHT_PRINT.fovDegrees / 2 is
+   * 26). A large animal's man fell 37 degrees off (4.2 ahead, 3.2 aside): 2 of the slow player's 22 men fell out of frame
+   * (tools/night-strikes.ts --who slow, seeds 1-10, 794f13b8). Undo: 180.
+   */
+  fallInFrameDegrees: 20,
   /** The raptor's body: `beyond` past where he falls, along the line from you, `aside` to the side he came from (actors 02:20Z). */
   raptorBody: { beyond: 0.9, aside: 0.35 },
   /** Actors 02:20Z: from the left or right when a run of `runMetres` to that side of where he falls, `nearerMetres` nearer you, is open. */

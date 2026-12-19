@@ -364,6 +364,12 @@ export type GuardScene =
 
 export interface FirstPersonView {
   readonly camera: CameraView
+  /**
+   * Round nineteen, step 5 (BreachState.boarding): seconds since you reached the helicopter's pad, of `of`
+   * (HELI_BOARD.seconds), while your input is ignored before the night ends; the view draws the climb and the
+   * helicopter's door. Absent: not boarding.
+   */
+  readonly boarding?: { readonly seconds: number; readonly of: number }
   /** Things that move or change: animals, members, relays, gates, effects, the hands. */
   readonly entities: readonly EntityView[]
   readonly lamps: readonly LampView[]

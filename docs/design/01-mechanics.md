@@ -170,7 +170,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 ### 2.10 The breach: the park as a level
 
 68. An animal is loose if its strength, plus one if hungry, beats its fence tier; on a tie the seed decides, except that a velociraptor always gets out.
-69. A loose animal's pen has no fence and is open ground, a held animal's fence stands, and you enter a held pen only by its gate, a glass tunnel or a keeper hatch.
+69. A loose animal's pen has no fence and is open ground, a held animal's fence stands, and you enter a held pen only by a glass tunnel or a keeper hatch. (Amended 2026-12-19, gameplay round nineteen, stranger U's "inside a paddock with no gate": its gate is shut at night, as the night draws it; it was a 6 m gap behind a closed gate.)
 70. A loose large animal holds every walkable cell within 5 cells of its pen, and a held animal stays home and attacks anyone who enters its pen outside the glass. **(R54: a loose large animal attacks in its ground only while hostile, rule 95, or when you come within 6 m of it; otherwise it lets you pass.)**
 71. A loose gallimimus flock is harmless.
 72. An animal stunned in operations is loose whatever its fence.
