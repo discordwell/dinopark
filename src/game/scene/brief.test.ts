@@ -29,13 +29,15 @@ describe('brief lights', () => {
   test("in the dome, once the claw has its man, the EXIT's red beats from behind you, between the dome's lamps; not before, not in the tunnel", () => {
     const lamp = (key: string, x: number, z: number) => ({ key, at: { x, y: 0, z }, colour: 0xffffff, on: true })
     const dome = (beat: string) => ({ entities: [], lamps: [lamp('lamp:opening:dome:0', -3, 30), lamp('lamp:opening:dome:1', 3, 30), lamp('lamp:opening:tunnel:0', 0, 22)], opening: { beat } }) as unknown as FirstPersonView
-    expect(exitSpill(dome('dome'), GRAB_AT)).toBeNull()
-    const lit = exitSpill(dome('dome'), GRAB_AT + NIGHT_LIGHTS.exitSpill.after + 0.01)!
+    const eye = new Vector3(0, 1.65, 35)
+    expect(exitSpill(dome('dome'), eye, GRAB_AT)).toBeNull()
+    const lit = exitSpill(dome('dome'), eye, GRAB_AT + NIGHT_LIGHTS.exitSpill.after + 0.01)!
     expect(lit.power).toBeLessThan(0)
-    expect([lit.at.x, lit.at.y, lit.at.z]).toEqual([0, NIGHT_LIGHTS.exitSpill.up, 30])
-    expect(exitSpill(dome('tunnel'), 10)).toBeNull()
+    // Behind the eye (facing the console, +z), toward the lamps between it and the tunnel.
+    expect([lit.at.x, lit.at.y, lit.at.z]).toEqual([0, NIGHT_LIGHTS.exitSpill.up, 35 - NIGHT_LIGHTS.exitSpill.behind])
+    expect(exitSpill(dome('tunnel'), eye, 10)).toBeNull()
     // It beats: half a beat later it is at its low.
-    const low = exitSpill(dome('dome'), GRAB_AT + NIGHT_LIGHTS.exitSpill.after + 0.5 / NIGHT_LIGHTS.exitSpill.hz)!
+    const low = exitSpill(dome('dome'), eye, GRAB_AT + NIGHT_LIGHTS.exitSpill.after + 0.5 / NIGHT_LIGHTS.exitSpill.hz)!
     expect(low.power / lit.power).toBeCloseTo(NIGHT_LIGHTS.exitSpill.low, 2)
   })
 })

@@ -37,10 +37,11 @@ for (let t = 0; t < 120 * 30 && act.breach.opening !== null && act.breach.openin
 }
 if (act.breach.opening?.beat !== 'dome') throw new Error(`${park}: no dome beat`)
 const served = join(root, 'dist', 'look-states')
-await mkdir(served, { recursive: true })
-await writeFile(join(served, 'claw.json'), JSON.stringify(act))
 
 await driveBuild(3600, async (page, url) => {
+  // Written after driveBuild's build, which empties dist/.
+  await mkdir(served, { recursive: true })
+  await writeFile(join(served, 'claw.json'), JSON.stringify(act))
   await page.setViewportSize({ width: w, height: h })
   await page.goto(url('index.html?headless=1&seed=1&state=look-states/claw.json'))
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
