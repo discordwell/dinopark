@@ -5,7 +5,7 @@
  */
 import type { SoundCue } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
-import { BIG_CALL, FB_SOUND, HURT, KINDS, LIMP_GAIT, MIX, PACK_FOLLOW, PACK_VOICE, PLACE, SPACES, VOICES } from '../../core/data/sound.ts'
+import { BIG_CALL, FB_SOUND, HURT, KINDS, LIMP_GAIT, MIX, PACK_FOLLOW, PACK_VOICE, PLACE, SPACES, STRUCK_MEANT, VOICES } from '../../core/data/sound.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
 import { createFeeding, type Feeding, type HeldStart } from './feeding.ts'
@@ -18,7 +18,7 @@ import { createComing, type Coming } from './coming.ts'
 import { createFollow, type Follow } from './follow.ts'
 import { createGait, type Gait } from './gait.ts'
 import { animalAt, onScreen, type HeardAnimal, type SoundScene } from './scene.ts'
-import { gain, seeded, type Strike } from './synth.ts'
+import { gain, seeded, struckNow, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
 import { alarmOf, breathOf, callOf, limpStepOf, stepOn, tellOf, VOICE, warningOf } from './voices.ts'
 
@@ -525,7 +525,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       }
       return started
     },
-    cue(cue, scene, heardBy, now) {
+    cue(given, scene, heardBy, now) {
+      // Sound twelve: struck sounds as meant (the sounds page's switch) at their made-up levels (STRUCK_MEANT).
+      const cue = struckNow() === 'meant' ? { ...given, volume: given.volume * 10 ** ((STRUCK_MEANT.makeupDb[given.sound as keyof typeof STRUCK_MEANT.makeupDb] ?? 0) / 20) } : given
       listener = heardBy ?? listener
       // The same sound from the same place is not started twice at once (your footsteps arrive every
       // tick); four animals hissing at once from four places are four hisses.

@@ -274,6 +274,29 @@ export const PACK_FLEE = { level: 0.5, squeals: [[0, 0.18], [0.14, 0.24]], fromH
 export const PACK_CRY = { level: 0.9, hz: 430, formants: [1000, 2400], q: 5, riseCents: 700, riseSeconds: 0.55, holdSeconds: 0.35, breakCents: -900, breakSeconds: 0.4, rasp: 31, raspDepth: 0.6, cry: 2.2, barksAt: 1.45 } as const
 
 /**
+ * Sound twelve, step 3 (sound eleven's question 8, the owner's to choose by ear): with struck sounds as meant (the sounds
+ * page's switch, synth.ts `struckAs`), each cue's level made up by `makeupDb`, so that its loudest moment through a laptop
+ * is what it is now (tools/sound/struck.ts measures and proposes these). The game plays struck sounds as now.
+ */
+export const STRUCK_MEANT: {
+  readonly makeupDb: Readonly<Record<string, number>>
+  /** The eight the switch replays, one after another: the cue, its count, metres ahead (0: at your hand) and its volume as the game sends it, then a gap. */
+  readonly eight: readonly { readonly sound: string; readonly count?: number; readonly metres: number; readonly volume: number; readonly gapSeconds: number }[]
+} = {
+  makeupDb: {},
+  eight: [
+    { sound: 'rifle.shot', metres: 0, volume: 1, gapSeconds: 1.8 },
+    { sound: 'door.open', metres: 0, volume: 1, gapSeconds: 1.6 },
+    { sound: 'step.walk', metres: 0, volume: 0.4, gapSeconds: 1 },
+    { sound: 'rifle.dry', metres: 0, volume: 1, gapSeconds: 1.2 },
+    { sound: 'rack.take', count: 1, metres: 0, volume: 1, gapSeconds: 1.8 },
+    { sound: 'job.done', count: 1, metres: 1.5, volume: 1, gapSeconds: 2.4 },
+    { sound: 'island.coin', metres: 0, volume: 1, gapSeconds: 1.4 },
+    { sound: 'ui.click', metres: 0, volume: 1, gapSeconds: 1 },
+  ],
+}
+
+/**
  * Sound twelve, the second fight's events heard (src/core/view/sounds.ts), on the drawn beats (actors 15:18Z, lane/actors
  * 94c55e99 TURNED_READ; copied until it reaches main): a wounded pack hunter flashes `woundCryAfter` and its cry lands on the
  * buckle; the mate's keen starts `cryAfter` after packCries, as it rears from the body. The hiss of a rise's warning
