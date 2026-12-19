@@ -19,7 +19,7 @@ const SEEDS = arg('--seeds', '2,3').split(',').map(Number)
 const MINUTES = Number(arg('--minutes', '46'))
 const MD = process.argv.includes('--md')
 
-type Line = 'crates' | 'zone' | 'tours' | 'prey' | 'chip' | 'beds' | 'raptors' | 'keep' | 'stable' | 'hunt' | 'trex' | 'field' | 'runway' | 'stall'
+type Line = 'crates' | 'zone' | 'tours' | 'prey' | 'chip' | 'beds' | 'raptors' | 'keep' | 'stable' | 'hunt' | 'trex' | 'field' | 'runway' | 'stall' | 'ice'
 /** What each line asks, in section 2's words, short. */
 const SAYS: Record<Line, string> = {
   crates: '"Drop the crates here."',
@@ -36,6 +36,7 @@ const SAYS: Record<Line, string> = {
   trex: '"Guests on the drive all ask for a T. rex."',
   field: '"Plant a field and the land feeds more."',
   runway: '"Airstrip\'s full! A runway lands 400 a month."',
+  ice: '"Mammoths land in six months. Mark out their ground on the high land."',
 }
 
 function firstHour(seed: number): string[] {
@@ -160,6 +161,17 @@ function firstHour(seed: number): string[] {
       say('trex')
       const lot = v().animals.find((a) => a.kind === 'tyrannosaurus')!.drop.find((d) => d.zone === safari)!
       press(lot.pen, `a T. rex penned on ${safari} ($31M)`)
+    }
+    // The Ice Age's letter: the high zone marked, then its parts staked as the month allows; the Nth part is the cut.
+    const ice = v().ice
+    if (ice) {
+      say('ice')
+      if (ice.zone === null) {
+        const m = ice.mark.filter((x) => x.offer.ok).sort((a, b) => (a.offer.ok ? a.offer.priceM : 0) - (b.offer.ok ? b.offer.priceM : 0))[0]
+        if (m) click({ do: 'ice', zone: m.zone }, `marks the high zone ${m.zone} (part 1 of ${ice.of})`)
+      }
+      while (!island.cut && v().ice!.zone !== null && v().ice!.stake.offer.ok) click({ do: 'stake' }, `stakes part ${v().ice!.parts + 1}`)
+      if (island.cut) { hand.push(`the cut at part ${island.ice.asked !== null ? island.ice.parts : '?'}`); rows.push(MD ? `| ${minute.toFixed(1)} | ${island.month} | ${hand.join('; ')} | ${lines.map((l) => SAYS[l]).join(' ')} | the night |` : [minute.toFixed(1), island.month, hand.join('; ')].join('\t')); minute += clicks * PACE.clickMin + news * PACE.newKindMin + lost; break }
     }
     // The field after a crash or a falling herd; the runway when the seats are full.
     for (const z of v().zones.filter((x) => x.open?.plantLit)) { say('field'); press({ click: { do: 'plant', zone: z.zone }, offer: z.open!.plant }, `a field on ${z.zone}`) }

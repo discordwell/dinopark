@@ -85,11 +85,11 @@ screen, once: the crates; the council met, then the first zone, Tours and a doze
 and its lit pieces; beds full and a resort; the prey doubled and six raptors; a red head and the keep; the Tourist
 Board's letter with raptors in, then a second zone on Roam with four triceratops and the stable; a pack cut to its
 keep, then a forest zone on Hunt; the investors' letter and a T. rex penned; and section 7's next idea when a letter
-stalls three months short with beds empty, a safari more. On the first-timer's zoo (the follower's, lobbied on odd
-seeds); the top bar as it reads after the month's end. The Ice Age is not on the screen at this step, so the day ends
-at the investors' bell.
+stalls three months short with beds empty, a safari more; and the Ice Age's letter, then the high zone marked and its
+parts staked as the month allows (three stakes a month), to the cut at part N. On the first-timer's zoo (the
+follower's, lobbied on odd seeds); the top bar as it reads after the month's end.
 
-**Seed 2 (the first-timer's zoo).** The cut by the bell at month 22, island minute 40.0.
+**Seed 2 (the first-timer's zoo).** The cut by the part at month 17, island minute 39.7.
 
 | Island min | Month | What the hand does | The line | The top bar at the month's end |
 |---|---|---|---|---|
@@ -109,15 +109,10 @@ at the investors' bell.
 | 30.7 | 13 | keep 8 on 34; fence on 24 (+2, $4M); station on 34 (+1, $8M) |  | $271.4M; 145 in beds of 145 wanting, 160 beds; investors 145 of 200 by month 20 |
 | 33.3 | 14 | **nothing to do**: ends the month |  | $327.3M; 145 in beds of 145 wanting, 160 beds; investors 145 of 200 by month 20 |
 | 33.6 | 15 | **nothing to do**: ends the month |  | $383.2M; 145 in beds of 145 wanting, 160 beds; investors 145 of 200 by month 20 |
-| 33.9 | 16 | takes zone 27 (grass, $4M); Tours on 27 ($16M; hover: +$0.0M a month, 145 in beds of 145 wanting, 200 beds); a dozen gallimimus on 27 ($12M) |  | $409.0M; 150 in beds of 153 wanting, 200 beds; investors 150 of 200 by month 20 |
-| 35.2 | 17 | station on 27 (+3, $8M); the runway ($20M) | "Airstrip's full! A runway lands 400 a month." | $440.7M; 155 in beds of 155 wanting, 200 beds; investors 155 of 200 by month 20 |
-| 37.4 | 18 | **nothing to do**: ends the month |  | $500.5M; 155 in beds of 155 wanting, 200 beds; investors 155 of 200 by month 20 |
-| 37.7 | 19 | six raptors on 27 ($12M): sign 6 raptors, 0 red |  | $566.3M; 193 in beds of 193 wanting, 200 beds; investors 193 of 200 by month 20 |
-| 38.4 | 20 | **nothing to do**: ends the month |  | $654.6M; 197 in beds of 197 wanting, 200 beds; investors 197 of 200 by month 22 |
-| 38.7 | 21 | keep 8 on 27; station on 27 (+1, $8M) |  | $734.2M; 191 in beds of 191 wanting, 200 beds; investors 191 of 200 by month 22 |
-| 39.7 | 22 | **nothing to do**: ends the month |  | $814.9M; 191 in beds of 191 wanting, 200 beds; no letter |
+| 33.9 | 16 | takes zone 27 (grass, $4M); Tours on 27 ($16M; hover: +$0.0M a month, 145 in beds of 145 wanting, 200 beds); a dozen gallimimus on 27 ($12M); marks the high zone 4 (part 1 of 7); stakes part 2; stakes part 3; stakes part 4 | "Mammoths land in six months. Mark out their ground on the high land." | $399.0M; 150 in beds of 153 wanting, 200 beds; investors 150 of 200 by month 20 |
+| 39.0 | 17 | station on 27 (+3, $8M); stakes part 5; the cut at part 5 |  | the night |
 
-**Seed 3 (the first-timer's zoo, lobbied).** The cut by the bell at month 22, island minute 37.0.
+**Seed 3 (the first-timer's zoo, lobbied).** The cut by the part at month 19, island minute 39.0.
 
 | Island min | Month | What the hand does | The line | The top bar at the month's end |
 |---|---|---|---|---|
@@ -140,10 +135,7 @@ at the investors' bell.
 | 31.7 | 16 | fence on 9 (+2, $4M) |  | $297.7M; 118 in beds of 118 wanting, 120 beds; investors 118 of 200 by month 20 |
 | 33.5 | 17 | **nothing to do**: ends the month |  | $338.2M; 118 in beds of 118 wanting, 120 beds; investors 118 of 200 by month 20 |
 | 33.8 | 18 | **nothing to do**: ends the month |  | $378.7M; 118 in beds of 118 wanting, 120 beds; investors 118 of 200 by month 20 |
-| 34.1 | 19 | takes zone 10 (scrub, $4M); Tours on 10 ($4M; hover: +$0.0M a month, 118 in beds of 118 wanting, 120 beds); a dozen gallimimus on 10 ($12M) |  | $400.2M; 120 in beds of 123 wanting, 120 beds; investors 120 of 200 by month 20 |
-| 35.5 | 20 | station on 10 (+3, $8M); a resort on 9 ($12M) |  | $432.5M; 124 in beds of 124 wanting, 160 beds; investors 124 of 200 by month 22 |
-| 36.5 | 21 | **nothing to do**: ends the month |  | $474.9M; 124 in beds of 124 wanting, 160 beds; investors 124 of 200 by month 22 |
-| 36.8 | 22 | **nothing to do**: ends the month |  | $517.2M; 124 in beds of 124 wanting, 160 beds; no letter |
+| 34.1 | 19 | takes zone 10 (scrub, $4M); Tours on 10 ($4M; hover: +$0.0M a month, 118 in beds of 118 wanting, 120 beds); a dozen gallimimus on 10 ($12M); marks the high zone 29 (part 1 of 7); stakes part 2; stakes part 3; stakes part 4; the cut at part 4 | "Mammoths land in six months. Mark out their ground on the high land." | the night |
 
 **Where a player has nothing to do for a month, and what would give them something** (R161).
 - **Waiting for the prey to double** (seed 2 month 3). With the grant, the first safari is bought in the month the
@@ -151,17 +143,21 @@ at the investors' bell.
   the only thing moving. What would give them something: the too-soon number on the raptors' lot before the drop (the
   sign's `starvesIn`, shown at the drop), or a field to plant on the safari (a field is lit only after a crash or a
   falling herd).
-- **The Tourist Board stalls short with beds standing empty** (seed 2 months 10, 14 and 15; seed 3 months 8, 9, 12 and
-  13). Guests in beds sit at 88 to 98 of 100 with 120 to 160 beds; the top bar now says why (as many come as want to:
-  the beds are not the limit), but the next idea comes only after three months of no rise, and money piles up at $30M
+- **The Tourist Board stalls short with beds standing empty** (seed 2 month 10; seed 3 months 8, 9, 12 and 13).
+  Guests in beds sit at 88 to 98 of 100 with 120 to 160 beds; the top bar now says why (as many come as want to: the
+  beds are not the limit), but the next idea comes only after three months of no rise, and money piles up at $30M
   to $40M a month with nothing lit on the bar. What would give them something: the stall's line after one month, not
   three, naming the next safari; or the hover's "wanted" on a zone not yet stocked, so the player sees which lot adds
   guests.
-- **The investors' letter, rich and idle** (seed 2 months 18, 20 and 22; seed 3 months 17, 18, 21 and 22). The island
-  holds $300M to $800M with nothing to buy that adds guests faster than the beds; the investors are short at the bell
-  on both seeds (191 and 124 of 200). What would give them something: the Ice Age's zone on the screen (step 10; the
-  scripted players' cut comes by part at month 13 to 19, inside these months), the large plant-eaters' lots as
-  something to spend on, and the town's neighbours, which 07 keeps for after the morning.
+- **The investors' letter, rich and idle** (seed 2 months 14 and 15; seed 3 months 17 and 18). The island holds
+  $300M to $380M with nothing lit that adds guests faster than the beds, until the Ice Age's letter comes three months
+  into the investors' (rule 14) and the day ends within a month or two of it (part 5 at month 17, part 4 at month 19).
+  What would give them something: the large plant-eaters' lots as something to spend on, a resort lit before the beds
+  are full when the hover's "wanted" passes them, and the town's neighbours, which 07 keeps for after the morning.
+
+Against section 2's table above: with the council's grant the first safari is bought in month 1 on both seeds (the
+sim's first-timer took it at month 3), and the cut comes at island minute 39 to 40 against 45.9; on these two seeds the
+day has four and six months with nothing to do but end the month.
 
 ## 3. Numbered rules
 
