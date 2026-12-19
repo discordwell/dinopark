@@ -81,7 +81,8 @@ export const HOVER = {
 /** Wild land held by a first click (R163 (1): "the second on the same square buys"). */
 export const BUY_AGAIN = 'Click again to buy'
 /** The guests who wanted to come against the beds there are (R161 (3)): why the count stopped where it did. */
-export const guestsAgainstBeds = (wanted: number, beds: number): string => `${wanted} wanted, ${beds} beds`
+/** Guests are people: the rules' wanted can carry a fraction (39.501), shown whole. */
+export const guestsAgainstBeds = (wanted: number, beds: number): string => `${Math.round(wanted)} wanted, ${beds} beds`
 
 /** The refusals, as the hand's tickets say them (07 section 15: built). A click the rules simply ignore says nothing. */
 export const REFUSAL = (r: IslandRefusal): string | null =>

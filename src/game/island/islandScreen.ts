@@ -474,17 +474,24 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   addEventListener('pointerdown', onDown, { capture: true })
   addEventListener('pointermove', onDrag, { capture: true })
   addEventListener('pointerup', onUp, { capture: true })
-  el.addEventListener('pointermove', (e) => {
-    pointerAt.x = e.clientX
-    pointerAt.y = e.clientY
-    const t = e.target as Element
+  /** What lies under the pointer: on a move, and again when the map moves under a pointer that stays (a stale tip named the
+   *  zone that was there before the view zoomed out, round two's frame 08). */
+  let pointerIn = false
+  const hoverOn = (t: Element): void => {
     hoverStrip = t === stripPoly
     hover = hoverStrip ? board.landing.zone : zoneOf(t)
     const set = t.closest<HTMLElement>('[data-set]')
     hoverSet = set && hover === selected ? (set.dataset.set as Setting) : null
+  }
+  el.addEventListener('pointermove', (e) => {
+    pointerAt.x = e.clientX
+    pointerAt.y = e.clientY
+    pointerIn = true
+    hoverOn(e.target as Element)
     drawHover()
   })
   el.addEventListener('pointerleave', () => {
+    pointerIn = false
     hover = null
     hoverSet = null
     drawHover()
@@ -610,13 +617,15 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     lines = monthEnd(lines)
     const L = report.letter
     const open = before.letter
+    // The month just ended by the number the corner showed through it, the one the letter's "by month N" counts in.
+    const ended = report.month
     if (L && open && LETTERS_SHOWN.includes(open.id)) {
       if (L.how === 'first' || L.how === 'bridge') {
         // Met: the seal stamped with the zoo's line for it, a moment, then the next letter (the brief, step 3).
-        moment = { text: LETTER_SHORT.met(report.month, report.filled, open.ask), id: open.id, left: ISLAND_LOOK.metSeconds }
+        moment = { text: LETTER_SHORT.met(ended, report.filled, open.ask), id: open.id, left: ISLAND_LOOK.metSeconds }
         play(L.how === 'first' ? 'verdict.met' : 'verdict.metLate')
-      } else if (L.how === 'bridged') lines = due(lines, { id: `bridge:${L.id}`, text: LETTER_SHORT.bridge(report.month, report.filled, open.ask) })
-      else if (L.how === 'missed') lines = due(lines, { id: `missed:${L.id}`, text: LETTER_SHORT.missed(report.month, report.filled, open.ask) })
+      } else if (L.how === 'bridged') lines = due(lines, { id: `bridge:${L.id}`, text: LETTER_SHORT.bridge(ended, report.filled, open.ask) })
+      else if (L.how === 'missed') lines = due(lines, { id: `missed:${L.id}`, text: LETTER_SHORT.missed(ended, report.filled, open.ask) })
     }
     if (report.grantM > 0) {
       const r = cashEl.getBoundingClientRect()
@@ -805,6 +814,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const ours = board.zones.filter((z) => z.land === 'ours').map((z) => edgeAt(z.zone, 'ours', z.zone === selected ? 'selected' : undefined))
     edgesEl.innerHTML = wild.join('') + ours.join('')
     focusKey = 'redraw'
+    const under = pointerIn ? document.elementFromPoint(pointerAt.x, pointerAt.y) : null
+    if (under) hoverOn(under)
   }
   let focusKey = ''
   /** The hovered zone edged white, the refused one red with its cross, a crashed one flashing (art's focus), over every other edge. */

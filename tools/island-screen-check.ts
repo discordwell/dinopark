@@ -245,6 +245,22 @@ async function hand(page: Page, url: (file: string) => string): Promise<void> {
   const picked = await page.evaluate(() => window.getSelection()?.toString() ?? '')
   if (picked.trim() !== '') fail(`A double click on the top bar selected "${picked.trim()}": R163 (2) wants no words selected by a double click.`)
   console.log(`  a drag moved the map ${Math.hypot(moved.x - before.x, moved.y - before.y).toFixed(0)} px and bought nothing; a double click selected "${picked.trim()}"`)
+  // The map moving under a pointer that stays: the tip names what is under it now (round two's frame 08 said "Ours" over
+  // grass after the view zoomed out).
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await glided(page)
+  await clickZone(page, L.zone)
+  await glided(page)
+  const home = await zoneAt(page, L.zone)
+  await page.mouse.move(home.x, home.y)
+  await page.keyboard.press('Escape')
+  await glided(page)
+  const stayed = await tipNow(page)
+  await page.mouse.move(home.x + 1, home.y)
+  const nudged = await tipNow(page)
+  if (stayed !== nudged) fail(`After the view zoomed out under a pointer that stayed, the tip said "${stayed}" and a 1 px move made it "${nudged}": the tip should name what is under the pointer once the map moves.`)
+  console.log(`  the tip after the map moved under the pointer: "${stayed}"`)
 }
 
 // ------------------------------------------------------------------------------------------------- 1. the follower
