@@ -1,10 +1,11 @@
-// Usage: node tools/actors/save-stage.ts <out dir> <played breach state files...>
+// Usage: node tools/actors/save-stage.ts <out dir> <played breach state files...> [--kind triceratops]
 // Round ten, R140 (the guard who saves you; src/game/fp/save.ts): writes, per state, the moment the raptor on you would
 // have killed and a man died for you instead, once per sequence (from the left, the right and behind: a man with you whose
 // roster place gives it, save.ts saveFromOf): the player turned to the bearing with the most open ground (no sight-blocking
 // collider within 7 m ahead or on either side of the spot 3.5 m ahead, COMPANION.stepInMetres), a raptor of the night
 // dead on that line 1.2 m ahead (the rules lay a striker dead where it landed), the man dead with his Hit (fell 3.5 m
 // ahead, facing you, `by` the raptor) on this tick. tools/actors/rise-frames.ts --script stand:3.3 --fps 24 draws it.
+// --kind <large kind> (Addendum 15): a large animal of the night on you instead, alive, its length beyond its head.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import type { Hit } from '../../src/contract/breach.ts'
@@ -14,7 +15,10 @@ import { raycast } from '../../src/core/geom/ray.ts'
 import { levelColliders } from '../../src/level/geometry.ts'
 import { SAVE_FROMS, saveFromOf } from '../../src/game/fp/save.ts'
 
-const [outDir, ...files] = process.argv.slice(2)
+const args = process.argv.slice(2)
+const kindAt = args.indexOf('--kind')
+const kind = kindAt < 0 ? 'velociraptor' : args.splice(kindAt, 2)[1]!
+const [outDir, ...files] = args
 if (!outDir || files.length === 0) throw new Error('usage: node tools/actors/save-stage.ts <out dir> <played breach state files...>')
 mkdirSync(outDir, { recursive: true })
 for (const file of files) {
@@ -38,16 +42,17 @@ for (const file of files) {
     continue
   }
   const ahead = { x: -Math.sin(yaw), z: -Math.cos(yaw) }
-  const raptor = b.actors.find((a) => a.kind === 'velociraptor' && a.mode !== 'dead')
-  if (!raptor) throw new Error(`${file}: no living raptor`)
+  const raptor = b.actors.find((a) => a.kind === kind && a.mode !== 'dead')
+  if (!raptor) throw new Error(`${file}: no living ${kind}`)
+  const large = kind !== 'velociraptor'
   // One man for each sequence: the first with you whose roster place gives it.
   const men = SAVE_FROMS.flatMap((from) => b.withYou.filter((m) => saveFromOf(`member:${m}`) === from).slice(0, 1))
   for (const member of men) {
     const fell = { at: { x: p.x + ahead.x * COMPANION.stepInMetres, z: p.z + ahead.z * COMPANION.stepInMetres }, yaw: yaw + Math.PI }
     const hit: Hit = { tick: b.tick, cause: { kind: 'scatter' }, takenBy: member, died: true, fell, by: raptor.id }
-    const actors = b.actors.map((a) => (a.id === raptor.id ? { ...a, mode: 'dead' as const, timer: 0, rounds: 0, at: { ...a.at, x: p.x + ahead.x * 1.2, z: p.z + ahead.z * 1.2 } } : a))
+    const actors = b.actors.map((a) => (a.id === raptor.id ? (large ? { ...a, at: { ...a.at, x: p.x + ahead.x * 6, z: p.z + ahead.z * 6 } } : { ...a, mode: 'dead' as const, timer: 0, rounds: 0, at: { ...a.at, x: p.x + ahead.x * 1.2, z: p.z + ahead.z * 1.2 } }) : a))
     const staged = { ...state, breach: { ...b, actors, hits: [...b.hits, hit], dead: [...b.dead, member], withYou: b.withYou.filter((m) => m !== member), holding: null, map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null, knocked: false }, player: { ...b.player, yaw, pitch: 0 } } }
-    const name = `save-${basename(file, '.json')}-${saveFromOf(`member:${member}`)}.json`
+    const name = `save-${basename(file, '.json')}${large ? `-${kind}` : ''}-${saveFromOf(`member:${member}`)}.json`
     writeFileSync(join(outDir, name), JSON.stringify(staged))
     console.log(`${name}: member ${member}, raptor a${raptor.id}, yaw ${((yaw * 180) / Math.PI).toFixed(0)}`)
   }

@@ -20,6 +20,8 @@ export const SAVE_FROMS: readonly SaveFrom[] = ['left', 'right', 'behind']
 /** The scene's places, fixed when it begins: you, the raptor on you, where both go down, where the man sets off and fires from. */
 export interface SavePlaces {
   readonly from: SaveFrom
+  /** A large animal's length (Addendum 15), or null for a pack hunter. */
+  readonly large: number | null
   /** Where you stood, on the ground. */
   readonly you: Vec3
   /** The raptor on you: in the frame, about to kill. */
@@ -37,20 +39,26 @@ export interface SavePlaces {
 type V2 = { readonly x: number; readonly z: number }
 const at = (o: V2, d: V2, k: number, side: V2 = { x: 0, z: 0 }, s = 0, y = 0): Vec3 => ({ x: o.x + d.x * k + side.x * s, y, z: o.z + d.z * k + side.z * s })
 
-/** The places of a scene: the line runs from you to where the rules lay him; left and right are as you look along it. */
-export function savePlaces(you: Vec3, down: Vec3, from: SaveFrom): SavePlaces {
+/**
+ * The places of a scene: the line runs from you to where the rules lay him; left and right are as you look along it.
+ * `large`: the length of a large animal on you (Addendum 15), whose body stands beyond its head and who meets him to the
+ * side, where he goes down instead of on the line.
+ */
+export function savePlaces(you: Vec3, fell: Vec3, from: SaveFrom, large: number | null = null): SavePlaces {
   const S = SAVE_SCENE
-  const gap = Math.hypot(down.x - you.x, down.z - you.z) || 1
-  const ahead = { x: (down.x - you.x) / gap, z: (down.z - you.z) / gap }
+  const gap = Math.hypot(fell.x - you.x, fell.z - you.z) || 1
+  const ahead = { x: (fell.x - you.x) / gap, z: (fell.z - you.z) / gap }
   // Three's camera: yaw 0 looks along -Z with +X on the right; right of `ahead` is (−ahead.z, ahead.x).
   const right = { x: -ahead.z, z: ahead.x }
   const side = from === 'left' ? -1 : from === 'right' ? 1 : -S.behind.side
   const ground = { x: you.x, z: you.z }
+  const down = large === null ? { ...fell } : at(ground, ahead, S.large.downAhead, right, (from === 'right' ? 1 : -1) * S.large.downAside, fell.y)
   return {
     from,
+    large,
     you: { x: you.x, y: down.y, z: you.z },
-    onYou: at(ground, ahead, S.onYouMetres, right, 0, down.y),
-    down: { ...down },
+    onYou: at(ground, ahead, large === null ? S.onYouMetres : S.large.headMetres + large / 2, right, 0, down.y),
+    down,
     raptorDown: at(down, ahead, S.raptorBeyondMetres, right, side * S.raptorAsideMetres, down.y),
     start: from === 'behind' ? at(ground, ahead, -S.behind.back, right, side, down.y) : at(down, ahead, -S.enterBackMetres, right, side * S.enterMetres, down.y),
     pass: from === 'behind' ? at(ground, ahead, S.behind.pass, right, side, down.y) : null,
@@ -140,4 +148,38 @@ export function stageRaptor(raptor: AssetInstance, p: SavePlaces, seconds: numbe
   const k = smooth(after / S.raptorFallSeconds)
   // The rules' clock runs the death clip as time remaining: its length is standing, 0 is down.
   put(lerp(p.down, p.raptorDown, k), toHim, 'death', raptor.clipLength('death') * (1 - k))
+}
+
+/**
+ * Addendum 15 (R141): a large animal, `seconds` into the scene: on you, its head lowered at you (its warning); at the shot
+ * it turns, slowly, to him; it charges him at the pack's leap (its charge clip, or its run), its head carried just past
+ * him; his second shot as it meets him stuns it, and it stands sunk and swaying where it stopped (the kit's stunned clip:
+ * a stun's fall to the ground and its getting up again are not in the kit yet). The rules keep it down from there.
+ */
+export function stageLarge(animal: AssetInstance, p: SavePlaces, seconds: number): void {
+  const S = SAVE_SCENE
+  const L = S.large
+  const { root } = animal
+  const charge0 = S.leapAt[p.from]
+  const contact = contactSeconds(p.from)
+  const toYou = yawTo(p.onYou, p.you)
+  const toHim = yawTo(p.onYou, p.down)
+  const reach = Math.hypot(p.down.x - p.onYou.x, p.down.z - p.onYou.z)
+  // Where it stops: its middle so far short of him that its head is `headPast` beyond.
+  const stop = lerp(p.onYou, p.down, Math.max(0, reach - (p.large ?? 0) / 2 + L.headPast) / (reach || 1))
+  const put = (where: Vec3, yaw: number, clip: string, t: number) => {
+    root.position.set(where.x, where.y, where.z)
+    root.rotation.set(0, yaw, 0)
+    if (animal.clips.includes(clip)) animal.setPose(clip, t)
+  }
+  const run = animal.clips.includes('charge') ? 'charge' : 'run'
+  if (seconds < charge0) {
+    const k = smooth((seconds - S.shotSeconds) / L.turnSeconds)
+    return put(p.onYou, toYou + Math.atan2(Math.sin(toHim - toYou), Math.cos(toHim - toYou)) * k, 'warn', seconds)
+  }
+  if (seconds < contact) {
+    const k = (seconds - charge0) / S.leapSeconds
+    return put(lerp(p.onYou, stop, smooth(k)), toHim, run, animal.clipLength(run) * (1 - k))
+  }
+  put(stop, toHim, 'stunned', seconds - contact)
 }

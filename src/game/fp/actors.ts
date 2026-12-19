@@ -19,7 +19,7 @@ import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3
 import { AMMO } from '../../core/data/breach.ts'
 import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GIVE_WAY, HIT_READ, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
 import { eyeTone, facesYou } from './eyes.ts'
-import { downSeconds, saveFromOf, savePlaces, stageMan, stageRaptor, type SavePlaces } from './save.ts'
+import { downSeconds, saveFromOf, savePlaces, stageLarge, stageMan, stageRaptor, type SavePlaces } from './save.ts'
 
 type Species = keyof typeof EYES.assets
 
@@ -93,7 +93,12 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       camera = view.camera
       const man = intercept && view.entities.find((x) => x.key === intercept!.member)
       if (!intercept || !man) scene = null
-      else if (scene?.member !== man.key) scene = { member: man.key, by: intercept.by, places: savePlaces(view.camera.at, man.at, saveFromOf(man.key)) }
+      else if (scene?.member !== man.key) {
+        // Addendum 15: a large animal on you stands its length beyond and meets him to the side (save.ts).
+        const by = view.entities.find((x) => x.key === intercept!.by)
+        const large = by && isAnimal(by.asset) && !PACK.has(by.asset) ? assetSpec(by.asset).size[2] : null
+        scene = { member: man.key, by: intercept.by, places: savePlaces(view.camera.at, man.at, saveFromOf(man.key), large) }
+      }
       way = intercept && man ? { man: man.at, by: intercept.by, share: wayShare(intercept.seconds) } : null
       hits.begin(view, seconds)
       animals.clear()
@@ -155,7 +160,10 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       }
       watchYou(e, instance, you)
       hits.place(e, instance, now)
-      if (intercept && scene && e.key === scene.by && PACK.has(e.asset)) stageRaptor(instance, scene.places, intercept.seconds, e.clip === 'death')
+      if (intercept && scene && e.key === scene.by) {
+        if (PACK.has(e.asset)) stageRaptor(instance, scene.places, intercept.seconds, e.clip === 'death')
+        else if (scene.places.large !== null) stageLarge(instance, scene.places, intercept.seconds)
+      }
       shapes.place(e, instance, eye, reads(e, looking.has(e.key)))
       // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))

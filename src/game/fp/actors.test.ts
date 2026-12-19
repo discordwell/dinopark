@@ -488,6 +488,45 @@ describe('the night animals', () => {
     expect(fallen([{ ...animal('member:2', 'person.detail', 0, -3.5, 0, 'death'), clipTime: 3 }], { member: 'member:2', by: 'actor:7', seconds: WITNESS.holdUntilSeconds }).length).toBeGreaterThan(1)
   })
 
+  // The owner's Addendum 15 (2026-12-19): "Larger threats are stunned and damaged but not killed." The man's scene against one.
+  it('plays the man who saves you from a large animal: it stands its length beyond you, turns to him to the side, charges and is stunned where it meets him, both in front of you', () => {
+    const inFrame = (p: Vector3) => p.z < 0 && Math.abs(Math.atan2(p.x, -p.z)) < (41 * Math.PI) / 180
+    const [width, , length] = assetSpec('animal.triceratops').size
+    for (const id of [0, 1, 2]) {
+      const actors = createActors()
+      const from = saveFromOf(`member:${id}`)
+      const man = place(actors, animal(`member:${id}`, 'person.detail', 0, -3.5, 0, 'death'))
+      const beast = place(actors, animal('actor:9', 'animal.triceratops', 0, -3, 0, 'warn'))
+      const clips: string[] = []
+      const pose = beast.setPose.bind(beast)
+      beast.setPose = (clip, t) => (clips.push(clip), pose(clip, t))
+      const stage = (seconds: number) => {
+        const entities = [{ ...animal(`member:${id}`, 'person.detail', 0, -3.5, 0, 'death'), clipTime: seconds }, animal('actor:9', 'animal.triceratops', 0, -3, 0, 'warn')]
+        actors.begin({ ...view([]), entities, intercept: { member: `member:${id}`, by: 'actor:9', seconds } }, seconds)
+        actors.placed(entities[1]!, beast)
+        actors.placed(entities[0]!, man)
+        beast.root.updateMatrixWorld(true)
+        const you = beast.root.worldToLocal(new Vector3(0, 0, 0))
+        return { man: man.root.position.clone(), beast: beast.root.position.clone(), yaw: beast.root.rotation.y, outside: Math.abs(you.x) > width / 2 || Math.abs(you.z) > length / 2, clip: clips.at(-1) }
+      }
+      // On you: its head close, its body beyond, facing you, in the frame, the eye outside it.
+      const first = stage(0.1)
+      expect(first.outside).toBe(true)
+      expect(inFrame(first.beast)).toBe(true)
+      expect(Math.cos(first.yaw)).toBeGreaterThan(0.9)
+      expect(Math.hypot(first.beast.x, first.beast.z) - length / 2).toBeLessThan(2)
+      // It meets him to the side, its head at him, and stands there stunned, alive; both in front of you, the eye never inside it.
+      for (let s = 0; s < WITNESS.holdUntilSeconds; s += 1 / 24) expect(stage(s).outside, `${from} ${s}`).toBe(true)
+      const end = stage(WITNESS.holdUntilSeconds)
+      expect(end.clip).toBe('stunned')
+      expect(inFrame(end.man) && inFrame(end.beast)).toBe(true)
+      expect(Math.abs(end.man.x)).toBeGreaterThan(2)
+      const head = Math.hypot(end.man.x - end.beast.x, end.man.z - end.beast.z)
+      expect(head).toBeLessThan(length / 2)
+      expect(head).toBeGreaterThan(length / 2 - 1)
+    }
+  })
+
   // Round three, step 5: a large one you walk near turns its head to follow you, so going round it is a decision.
   it('turns a large plant-eater\'s head to follow you when you come near, and not when it charges or is far off', () => {
     const offYou = (x: number, z: number, facing: number, clip: EntityView['clip'], asset: AssetName = 'animal.triceratops') => {
