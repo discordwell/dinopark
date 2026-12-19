@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { proneInk } from './living.ts'
 import { drop as landing } from './detail.ts'
 import type { AssetInstance } from '../../../contract/assets.ts'
 import type { Vec3 } from '../../../contract/view.ts'
@@ -100,6 +101,8 @@ export function staff(press: Press, kit: Staff) {
   kit.hat(face)
   face.shadowShape((m) => m.box(ink, 0, 0.027, 0, 0.27, 0.323, 0.285))
   const head = face.finish()
+  head.name = 'head'
+  if (rifle) rifle.name = 'detail rifle'
   body.add(head)
   head.position.set(0, 0.639, 0.039)
   const thigh = new Cut(press),
@@ -215,10 +218,10 @@ export function staff(press: Press, kit: Staff) {
     const height = 0.855 - 0.048 * bob * bob - 0.065 * stepIn - 0.17 * buckle
     figure.position.x = figure.rotation.y = 0
     pelvis.position.set(0, height, 0)
-    pelvis.rotation.x = (block ? 1 : -1) * fold * PI / 2
+    pelvis.rotation.x = (block ? 1 : -1) * fold * (PI / 2 - (block ? 0.015 : 0.116))
     body.rotation.set(
-      (0.13 + 0.18 * run - 0.17 * high) * (1 - fold) - 0.51 * shove + 0.23 * buckle,
-      (-0.22 + 0.11 * bob) * (1 - fold) + (stand ? -0.66 : 0.08) * fold,
+      (0.13 + 0.18 * run - 0.17 * high) * (1 - fold) - 0.36 * shove + 0.23 * buckle + (block ? 0.07 : -0.11) * fold,
+      (-0.22 + 0.11 * bob) * (1 - fold) + (stand ? 0.72 : 0.08) * fold,
       0.074 * bob + (block ? 0.41 : -0.23) * shove - 0.18 * buckle,
     )
     head.position.z = 0.039 - (block ? 0.092 : 0) * fold
@@ -230,15 +233,15 @@ export function staff(press: Press, kit: Staff) {
       hip.position.set(s * 0.108, 0, 0)
       knee(hip, knot, ankle, 0.446, 0.405, 0.36 * forward * run + s * 0.28 * (1 - run),
         height - 0.09 - 0.27 * lift * run, lift * run * (0.84 - swing))
-      hip.rotation.x = hip.rotation.x * (1 - fold) - (s > 0 ? 0.24 : 0.06) * fold
-      knot.rotation.x = knot.rotation.x * (1 - fold) + (s > 0 ? 0.45 : 0.13) * fold
+      hip.rotation.x = hip.rotation.x * (1 - fold) - (s > 0 ? 0.41 : 0.1) * fold
+      knot.rotation.x = knot.rotation.x * (1 - fold) + (s > 0 ? 0.89 : 0.23) * fold
       hip.rotation.z = s * (0.07 + 0.12 * stepIn + (stand ? 0.27 : 0.1) * buckle)
       ankle.rotation.x = ankle.rotation.x * (1 - fold) - (block ? 1.24 : 0.33) * fold
     })
     if (rifle) {
       rifle.visible = true
       rifle.position.set(0.043, 0.155 + 0.205 * high + 0.026 * bob, 0.265 - 0.074 * kick)
-      rifle.rotation.set(-body.rotation.x - 0.11 - 0.28 * kick - 0.76 * shove, 0.22, 0.05, 'YXZ')
+      rifle.rotation.set(-body.rotation.x - 0.11 - 0.28 * kick - 0.18 * shove, 0.22, 0.05, 'YXZ')
       rifle.updateMatrix()
     }
     arms((s, chain) => {
@@ -246,19 +249,18 @@ export function staff(press: Press, kit: Staff) {
       upper.position.set(s * 0.211, 0.392, 0)
       if (rifle) wrist.set(0, -0.061, s > 0 ? 0 : 0.19).applyMatrix4(rifle.matrix)
       else wrist.set(s * 0.22, 0.12, 0.28)
-      if (s < 0) wrist.lerp(target.set(-0.38, 0.72, 0.4), guard)
-      wrist.lerp(target.set(s * 0.69, 0.46 + s * 0.21, 0.16), Math.sin(PI * release))
-      wrist.lerp(target.set(s > 0 ? 0.54 : -0.41, s > 0 ? -0.052 : 0.86, block ? -0.061 : 0.04), fold)
+      if (s < 0) wrist.lerp(target.set(-0.38, 0.54, 0.44), guard)
+      wrist.lerp(target.set(s * 0.69, 0.41 + s * 0.25, 0.16), Math.sin(PI * release))
+      wrist.lerp(target.set(s > 0 ? 0.65 : -0.6, s > 0 ? 0.13 : 0.78, stand ? s * 0.39 : block ? 0.04 : -0.08), fold)
       bendArm(upper, lower, s, fold)
     })
     // Measure the body without letting the barrel prop up a shoulder.
-    if (rifle && release) rifle.position.lerp(target.set(0, 0.21, 0), release)
-    restOnFloor(pelvis)
+    restOnFloor(pelvis, rifle)
     if (rifle && release) {
       pelvis.updateMatrix()
       body.updateMatrix()
       gunFrame.copy(pelvis.matrix).multiply(body.matrix).invert()
-      target.set(block ? 0.62 : -0.64, 0.046 + 0.31 * (1 - release), stand ? 0.31 : -0.17)
+      target.set(block ? 0.56 : -0.73, 0.044 + 0.7 * (1 - release), stand ? 0.14 : block ? -0.27 : 0.22)
       rifle.position.lerp(target.applyMatrix4(gunFrame), release)
       inverse.copy(pelvis.quaternion).multiply(body.quaternion).invert()
       inverse.multiply(groundAim.setFromEuler(angles.set(0, block ? -0.28 : 0.47, PI / 2, 'YXZ')))
@@ -267,7 +269,9 @@ export function staff(press: Press, kit: Staff) {
   }
   const gunFrame = new T.Matrix4(), angles = new T.Euler(), groundAim = new T.Quaternion()
   let floorAtRest: number | undefined
+  const prone = press.night && !keeper ? proneInk(figure, kit.release) : null
   const model = instance(root, lengths, (clip, t) => {
+    prone?.(isSave(clip) && t >= lengths[clip]! - 0.28)
     if (!keeper && isSave(clip)) return save(clip, Math.max(0, t) - windUp)
     const u = t / (lengths[clip] ?? 1)
     const running = clip === 'run',

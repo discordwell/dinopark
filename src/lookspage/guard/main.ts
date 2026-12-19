@@ -14,9 +14,9 @@ function review() {
   const view = () => views[choose.value as keyof typeof views]
   const last = () => frames(view()).at(-1)!
   let first = false, slow = false, playing = false, time = 0, then = 0
-  function show(t: number, d = 0) {
+  function show(t: number, d = 0, previous?: number) {
     time = Math.max(-0.5, Math.min(last(), t))
-    draw(view(), time, d)
+    draw(view(), time, d, previous)
     slider.valueAsNumber = time
     el('output').textContent = time.toFixed(3) + ' s'
     for (const [id, distance] of [['#near', 3], ['#far', 20]] as const)
@@ -35,7 +35,7 @@ function review() {
   }
   function tick(now: number) {
     if (!playing) return
-    show(time + (now - then) / (slow ? 4000 : 1000))
+    show(time + (now - then) / (slow ? 4000 : 1000), 0, time)
     then = now
     if (time >= last()) stop()
     else requestAnimationFrame(tick)

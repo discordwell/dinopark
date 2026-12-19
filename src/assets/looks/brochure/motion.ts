@@ -121,10 +121,11 @@ export function twins(press: Press, parent: T.Object3D, plates: Cut[]) {
 
 // During a fall the lowest point moves from boot to knee to chest.
 // Take that support in rig space, independent of the game root and scale.
-export function restOnFloor(rig: T.Group) {
+export function restOnFloor(rig: T.Group, released?: T.Object3D) {
   const matrix = new T.Matrix4()
   let floor = Infinity
   function visit(node: T.Object3D, parent: T.Matrix4) {
+    if (node === released) return
     node.updateMatrix()
     const local = parent.clone().multiply(node.matrix)
     if (node instanceof T.Mesh) {

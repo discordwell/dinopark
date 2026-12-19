@@ -1,8 +1,8 @@
 import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import { getAsset } from '../../assets/registry.ts'
-import { lookStock, stageSave, eyePairs, animalGaze, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
-import { HANDS, NIGHT_PRINT as P } from '../../core/data/look.ts'
+import { lookStock, saveFlash, saveBeats, stageSave, eyePairs, animalGaze, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
+import { NIGHT_PRINT as P } from '../../core/data/look.ts'
 import { createNightPrint } from '../../game/scene/print.ts'
 import { createHeldOverWorld } from '../../game/fp/held.ts'
 import { createMarks, tagged } from '../../game/scene/marks.ts'
@@ -46,6 +46,9 @@ const held = new T.Group()
 camera.add(held)
 for (const name of ['fp.hands', 'fp.rifle'] as const) held.add(put(name, 0, 0, 'walk').root)
 createHeldOverWorld().over(held)
+const flash = getAsset('fx.muzzle', assetSpec('fx.muzzle').size, 0, 'breach')
+scene.add(flash.root)
+const stain = put('prop.fall')
 const mark = new T.Vector3()
 export const canvas = renderer.domElement
 const guards = Array.from({ length: 6 }, (_, i) => put('person.detail', 0, 0, '', 12 + i))
@@ -55,23 +58,26 @@ const hunters = {
 }
 const actors = [...guards, ...Object.values(hunters)]
 
-export function draw(view: View, seconds: number, distance = 0) {
+export function draw(view: View, seconds: number, distance = 0, previous = seconds - 0.0001) {
   const { member, hunter, clip, mirror } = view
   const guard = guards[member]!, animal = hunters[hunter]
   for (const a of actors) a.root.visible = a === guard || a === animal
-  stageSave(guard, animal, hunter, clip, mark, 0, seconds, mirror)
+  stageSave(guard, animal, hunter, clip, mark, 0, seconds, mirror, stain)
+  const { again } = saveBeats[clip]
+  const crossed = (beat: number) => previous < beat && seconds >= beat
+  const spill = saveFlash(guard, flash, crossed(0) || (again !== null && crossed(again)))
   const centre = guard.root.position.clone().lerp(animal.root.position, 0.5)
   camera.position.set(0, 1.65, 0)
-  camera.rotation.x = -0.174
+  camera.rotation.x = -0.205
   if (distance) {
-    camera.position.set(centre.x, 1.65, centre.z + distance)
+    camera.position.set(centre.x - (hunter === 'animal.dilophosaurus' && distance === 3 ? 0.52 : 0), 1.65, centre.z + distance)
     camera.rotation.x = -Math.atan2(1.46, distance)
   }
-  held.position.y = -HANDS.drop * (1 - Math.exp(-3 * Math.max(0, seconds) / HANDS.seconds))
+
   eyes.set(seconds <= 0 ? [animalGaze(hunter, animal.root)] : [])
   const time = 8 + seconds
   marks.set(lamps.filter(tagged), camera, time)
-  stock.setLights({ lamps, time, viewport: [print.viewport.x, print.viewport.y], ...P.lighting })
+  stock.setLights({ lamps: [...spill, ...lamps], time, viewport: [print.viewport.x, print.viewport.y], ...P.lighting })
   print.render(scene, camera)
 }
 

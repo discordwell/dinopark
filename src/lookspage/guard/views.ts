@@ -18,6 +18,6 @@ export const views = {
 
 export function frames({ clip }: View) {
   const { meet, leap, down } = saveBeats[clip]
-  return [-0.5, 0, 0.16, clip === 'saveShoulder' ? 0.42 : clip === 'saveAhead' ? 1.02 : 0.53,
-    (leap + meet) / 2, meet + 0.07, meet + 0.55, down]
+  return [-0.5, 0, 0.245, clip === 'saveShoulder' ? 0.42 : clip === 'saveAhead' ? 1.02 : 0.53,
+    leap + (meet - leap) * 0.41, meet + 0.07, meet + 0.55, down]
 }

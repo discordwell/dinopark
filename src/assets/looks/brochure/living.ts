@@ -19,6 +19,23 @@ export function nightCoat(root: Object3D, coat: number, fallen = false) {
   })
 }
 
+// Only the save tracks use the second glancing finish. UV.y on these
+// unlabelled cuts is zero, or -1 on a release uniform. Change once on
+// landing, and restore it even if a seek goes straight back to a walk.
+export function proneInk(root: Object3D, release = false) {
+  let down = false
+  return (fallen: boolean) => {
+    if (down === fallen) return
+    down = fallen
+    root.traverse((part) => {
+      if (!(part instanceof Mesh)) return
+      const uv = part.geometry.getAttribute('uv')
+      for (let i = 0; i < uv.count; i++) uv.setY(i, down ? -2 : release ? -1 : 0)
+      uv.needsUpdate = true
+    })
+  }
+}
+
 // Keep this small and local to the living inks. Light, bounce, lamp
 // glow, vignette, scales and the radial fog come from the common press.
 export const coatGLSL = `
@@ -70,6 +87,13 @@ export const coatGLSL = `
     // Pale exposed teeth and rubbed hems catch an oblique light. No
     // self-lit body when the lamp goes out. A flare colours the dim side.
     paint=skin*grain*(key+fill+rim*key*.33)*(1.-mud);
+    // At twenty metres the prone jacket is four print rows high.
+    // Carry the lamp return across adjacent facets before the fog pass.
+    if(printUV.y < -1.5) {
+      float glint=smoothstep(8.,19.,distanceToEye)*smoothstep(.001,.03,pool);
+      paint+=skin*glint*(cloth?1.57:.49);
+      if(kind==${tile.pin}) paint=vec3(.04)*key;
+    }
     bounce*=.56+.44*base;
     stock=.14+.86*luma(base);
     if(coat==${tile.talon} && kind==${tile.lit}) paint=vec3(.96,.94,.71);

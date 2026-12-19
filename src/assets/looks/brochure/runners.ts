@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { proneInk } from './living.ts'
 import { Cut, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
 import { LEAP_READ, LIFE, MANTLE, STANCE } from '../../../core/data/look.ts'
 import { isSave, saveBeats, saveLengths, windUp, type SaveClip } from './save.ts'
@@ -433,30 +434,30 @@ export function runner(press: Press, d: Runner) {
     const hook = spring * (1 - ease((t - meet) / 0.4))
     const fall = ease((t - meet - 0.16) / (down - meet - 0.31))
     const limp = ease((t - down + 0.47) / 0.47)
-    const roll = (close ? -1 : 1) * (PI * 0.5 * fall + 0.16 * wrestle + 0.12 * Math.sin(PI * limp))
-    const y = d.hip + 0.073 * rear * (1 - turn) - 0.16 * coil - 0.19 * hook - 0.24 * fall
+    const roll = (close ? -1 : 1) * (1.37 * fall + 0.16 * wrestle + 0.28 * Math.sin(PI * limp))
+    const y = d.hip + 0.073 * rear * (1 - turn) - 0.16 * coil - (sail ? 0.11 : 0.19) * hook - 0.24 * fall
       + 0.052 * Math.sin(2 * tau * stride) * sprint
-    const pitch = (sail ? 0.115 + 0.11 * rear : -0.09 - 0.34 * rear) * (1 - turn)
-      + (sail ? 0.22 : 0.05) * turn + 0.23 * coil - (sail ? 0.02 : 0.21) * hook
-      + 0.25 * wrestle - (sail ? 0.22 : 0.05) * fall
+    const pitch = (sail ? 0.21 + 0.09 * rear : -0.07 - 0.29 * rear) * (1 - turn)
+      + (sail ? 0.265 : 0.05) * turn + 0.23 * coil - (sail ? 0.087 : 0.21) * hook
+      + (sail ? 0.06 : 0.08) * wrestle - (sail ? 0.265 : 0.05) * fall
     balance.rotation.z = roll
-    balance.position.x = Math.sin(roll) * y
+    balance.position.set(Math.sin(roll) * y, 0, 0)
     trunk.position.set(0, y, 0)
-    trunk.rotation.set(pitch, 0, 0)
+    trunk.rotation.set(pitch, (close ? 0.21 : -0.21) * fall, 0)
     tail.rotation.set(
       -pitch + 0.21 * coil - 0.24 * hook + 0.05 * fall,
       -0.18 * (1 - turn) + 0.66 * Math.sin(PI * turn) - 0.3 * hook
-        + 0.14 * Math.sin(tau * stride) * sprint + (close ? -0.13 : 0.09) * limp, 0,
+        + 0.14 * Math.sin(tau * stride) * sprint + (sail ? (close ? -0.85 : 0.59) : (close ? -0.57 : 0.75)) * limp, 0,
     )
     const yaw = -(wheel ? 1.48 : 1.21) * snap * (1 - turn) + (close ? 0.18 : -0.12) * wrestle
-    const aim = (sail ? -0.01 : -0.33) + 0.23 * turn + 0.17 * bite - 0.27 * limp
+    const aim = (sail ? -0.05 : -0.255) + (sail ? 0.1 : 0.19) * turn + 0.15 * bite - 0.27 * limp
     head.position.set(0, ...d.neck)
     head.quaternion.copy(trunk.quaternion).invert()
     head.quaternion.multiply(direction.setFromEuler(look.set(aim, yaw, 0.18 * (snap - turn) + 0.11 * wrestle, 'YXZ')))
-    head.rotation.y += (close ? -0.17 : 0.17) * fall
-    jaw.rotation.x = 0.44 + 0.66 * rear - 0.51 * snap + 0.42 * spring - 0.89 * bite + 0.26 * limp
+    head.rotation.y += (close ? 0.43 : -0.43) * fall
+    jaw.rotation.x = 0.58 + 0.45 * rear - 0.51 * snap + 0.42 * spring - 0.89 * bite + 0.26 * limp
     display(t < meet + 0.1)
-    flap(0.36 + 0.69 * rear - 0.7 * turn + 0.88 * hook - 0.3 * fall, 0.18 * Math.sin(PI * turn), false)
+    flap(0.36 + 0.69 * rear - 0.7 * turn + 0.6 * hook - 1.02 * fall, 0.18 * Math.sin(PI * turn), false)
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
       const foot = step(stride + (s > 0 ? 0.5 : 0), 0.37)
@@ -472,7 +473,9 @@ export function runner(press: Press, d: Runner) {
   }
   const direction = new T.Quaternion()
   if (!d.tiny) Object.assign(lengths, saveLengths)
+  const prone = press.night && !d.tiny ? proneInk(rig) : null
   const model = animalRig(root, lengths, (clip, t, shadow) => {
+    prone?.(isSave(clip) && t >= lengths[clip]! - 0.28)
     if (!d.tiny && isSave(clip)) return intercept(clip, Math.max(0, t) - windUp)
     balance.position.x = 0
     const warn = clip === 'warn'
