@@ -23,7 +23,7 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
-import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, KEYCAP_HAND, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
+import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
 import { PLACE_HEIGHT, PLACE_WIDTH, placeSvg } from '../../assets/firstperson/places.ts'
 import type { DoorPicture } from './sockets.ts'
 import { brassRow } from './brass.ts'
@@ -31,7 +31,7 @@ import { armRise } from './held.ts'
 import { hurtSvg } from './hurt.ts'
 import { guardDown } from '../../core/guardScene.ts'
 import { createSockets } from './sockets.ts'
-import { keycapSvg, onFrame } from './keycaps.ts'
+import { keycapAt, keycapSvg } from './keycaps.ts'
 import { sightSvg } from './sight.ts'
 import { youFace } from './you.ts'
 import { detail, detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
@@ -213,20 +213,15 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
 
       // Round fifteen (05 section 6): each key prompt a keycap where its thing stands in the frame.
       set(el.keys, (view.keycaps ?? []).filter((cap) => !cap.onObject).map((cap) => {
-        const pic = keycapSvg(cap)
+        // Look round twenty-two: a held key shows its hold on its face, the door's shutting or the job's pull.
+        const pic = keycapSvg(cap, cap.hold ? (view.opening?.doorShut ?? hud.hold ?? 0) : null)
         const w = root.clientWidth
         const h = root.clientHeight
         const edge = KEYCAP.edge * px
         const [halfW, halfH] = [(pic.width * px) / 2 + edge, (pic.height * px) / 2 + edge]
-        let [x, y] = cap.byHand ? [KEYCAP_HAND.u * w, KEYCAP_HAND.v * h] : [w / 2, h - KEYCAP.above * px]
-        if (cap.at) {
-          const f = onFrame(view.camera, cap.at, w / Math.max(1, h))
-          // Look round twenty: an empty cap (KEYCAP_NEAR) is drawn on its thing or not at all; at the edge it would say nothing.
-          if (cap.near && !(f.ahead && f.u >= 0 && f.u <= 1 && f.v >= 0 && f.v <= 1)) return ''
-          // Out of the frame (or behind): at the edge on its side.
-          x = f.ahead ? Math.min(w - halfW, Math.max(halfW, f.u * w)) : f.u >= 0.5 ? w - halfW : halfW
-          y = f.ahead ? Math.min(h - halfH, Math.max(halfH, f.v * h)) : h / 2
-        }
+        const place = keycapAt(cap, view.camera, w, h, halfW, halfH, KEYCAP.above * px)
+        if (place === null) return ''
+        const [x, y] = place
         return pic.svg.replace('<svg ', `<svg width="${Math.round(pic.width * px)}" height="${Math.round(pic.height * px)}" style="left:${Math.round(x)}px;top:${Math.round(y)}px" `)
       }).join(''))
       const { brass, flares } = ammoOf(hud, now.dry)

@@ -452,7 +452,11 @@ export const KEYCAP_AT = { tunnel: 1.6, map: 1.0, lever: 1.5, gate: 1.4 } as con
  * is held (the clip's smoothstep). The round's first frames had the E floating in the empty doorway.
  */
 export const DOOR_WHEEL = { onLeaf: { x: -0.676, y: 1.181, z: 0.098 }, hinge: { x: 1.2, z: 0.32 }, openDegrees: 100 } as const
-export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0.85, rim: 1 } as const
+/**
+ * Look round twenty-two (local-7: "I tapped E, but E has to be held"): a key to be held carries a `track` line at its foot,
+ * and its face lights from the bottom in `fill` as the hold goes on.
+ */
+export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0.85, rim: 1, track: '#5d6a67', fill: '#6f8f86' } as const
 
 /**
  * Look round twenty (stranger O: "E does nothing one step from the relay, and nothing says why"; eleven presses for
