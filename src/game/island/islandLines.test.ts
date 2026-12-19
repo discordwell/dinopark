@@ -1,6 +1,6 @@
 /** The assistant on the island (07 section 2): one line at a time, each said once, none lost, none cut short. */
 import { describe, expect, it } from 'vitest'
-import { away, due, heard, linesAfter, monthEnd, noLines } from './islandLines.ts'
+import { atTheCut, away, due, heard, linesAfter, monthEnd, noLines } from './islandLines.ts'
 
 const long = { id: 'landing', text: Array.from({ length: 39 }, () => 'word').join(' ') }
 const short = { id: 'crates', text: "This one's ours. Drop the crates here." }
@@ -45,5 +45,16 @@ describe('the island\'s lines', () => {
     expect(s.up).toBeNull()
     s = due(s, { id: 'restaurant', text: 'Dinosaur on the menu!' })
     expect(s.up?.line.id).toBe('restaurant')
+  })
+
+  // R185: where the night takes the screen the cut adds no line; on the test page its one line stays.
+  it('at the cut: nothing waits, and only a page where nothing follows puts a line up', () => {
+    const s = due(due(noLines, long), short)
+    const handed = atTheCut(s, null)
+    expect(handed.waiting).toEqual([])
+    expect(handed.up?.line.id).toBe('landing')
+    expect(linesAfter(handed, 60).up?.line.id).toBe('landing')
+    const alone = atTheCut(s, { id: 'dayOver', text: 'The day is over.' })
+    expect(linesAfter(alone, 600).up?.line.id).toBe('dayOver')
   })
 })

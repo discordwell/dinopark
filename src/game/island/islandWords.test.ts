@@ -11,6 +11,7 @@ import { islandGameAtTheCut } from '../../core/testing/islands.ts'
 import { islandView } from '../../core/island/view.ts'
 import { ASSISTANT, BUILD_WORD, BUY_AGAIN, HOVER, guestsAgainstBeds, ISLAND_LINES, LAND_WORD, LETTER_SHORT, REFUSAL, SETTING_WORD, builds, islandMoney, letterLine, lotName, monthWord, pieceName, switchPay, switchPrice } from './islandWords.ts'
 import { THREAT_NAME } from '../../core/view/fbWords.ts'
+import * as islandWordsModule from './islandWords.ts'
 
 /** words.test.ts's tokens: lower case, possessives and numbers off. */
 export const islandTokens = (text: string): string[] =>
@@ -45,6 +46,15 @@ describe("the island screen's words", () => {
     const judged = new Set([...WORDS_JUDGED, ...ISLAND_WORDS_JUDGED])
     const unjudged = [...new Set(SHOWN.flatMap(islandTokens))].filter((w) => !judged.has(w))
     expect(unjudged.map((w) => `"${w}" is not judged: add it to ISLAND_WORDS_JUDGED (src/core/data/words.ts) with its line in docs/design/words.md, or take it off the island's screen`)).toEqual([])
+  })
+
+  // R185 and the owner's older rule: nothing by day may say what the game becomes. Every string above, and every string
+  // islandWords.ts holds (a line added later is caught without being listed here), is read for the night.
+  it('never name the night, nor say what follows the day (R185)', () => {
+    const held = (x: unknown): string[] => (typeof x === 'string' ? [x] : x && typeof x === 'object' ? Object.values(x).flatMap(held) : [])
+    const all = [...SHOWN, ...held(Object.values(islandWordsModule))]
+    expect(all.length).toBeGreaterThan(SHOWN.length)
+    expect(all.filter((t) => /\bnights?\b|\bdark(ness)?\b|\bnext\b.*\bcomes?\b/i.test(t))).toEqual([])
   })
 
   it('never show the word "scene"', () => {

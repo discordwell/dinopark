@@ -55,3 +55,12 @@ export function linesAfter(s: Lines, seconds: number): Lines {
 export function heard(s: Lines): Lines {
   return { ...noLines, said: s.said, time: s.time }
 }
+
+/**
+ * The rules' cut: nothing waits any more. Where the night takes the screen (`last` null) the line up stays as it was and
+ * none is added, so nothing on the day's screen says a night follows (R185); on a page where nothing follows, `last` is
+ * put up and stays (a click no longer puts it away: the screen's say handler is shut by the cut).
+ */
+export function atTheCut(s: Lines, last: Line | null): Lines {
+  return { ...s, waiting: [], up: last ? { line: last, since: s.time } : s.up }
+}

@@ -62,6 +62,8 @@ async function readWords(page: Page, where: string, names: Set<string>): Promise
   for (const line of text.split('\n')) {
     if (names.has(line.trim().toLowerCase())) continue
     for (const w of tokens(line)) if (!judged.has(w) && !names.has(w) && !unjudged.has(w)) unjudged.set(w, `${where}: "${line.trim()}"`)
+    // R185: nothing by day says what the game becomes.
+    if (tokens(line).some((w) => w === 'night' || w === 'nights')) fail(`The island's day shows "${line.trim()}" (${where}): nothing by day may name the night (R185).`)
   }
 }
 
@@ -553,6 +555,7 @@ async function dayOver(page: Page, url: (file: string) => string): Promise<void>
     if (found) break
   }
   if (!found) return fail(`No scripted player on island ${DAY_OVER_SEED} reaches a click that cuts the day (core's players.ts): the day's end is not checked.`)
+  await handedOver(page, url, found)
   await page.goto(url(`?island=1&seed=${DAY_OVER_SEED}&headless=1`))
   await ready(page)
   await page.evaluate((t) => window.__island!.load(t), encodeIsland(found.before, 0))
@@ -582,6 +585,39 @@ async function dayOver(page: Page, url: (file: string) => string): Promise<void>
   const still = await lineNow(page)
   if (still !== ISLAND_LINES.dayOver) fail(`A click on the day-over line put it away ("${still ?? 'nothing'}"): it stays till the night takes the screen.`)
   console.log(`  ${found.who}: cut by ${v.cut.by}; the line "${said}", the month bar at ${bar} of ${ISLAND_LOOK.monthSeconds} s, ${buttons.length} buttons on the bottom bar, a click on ours and wild land opened nothing`)
+}
+
+/**
+ * R185: where the night takes the screen at the cut (IslandStart.onCut: `?day=island`, and the plain address after the
+ * flip), the day sets no line and none flashes for a frame: nothing by day says a night follows. The same act as the
+ * test page's, with the check standing in for the shell's onCut; every text the assistant's bubble takes from the act on
+ * is kept by an observer, so a line set and taken off within one frame is caught too.
+ */
+async function handedOver(page: Page, url: (file: string) => string, found: { before: Island; act: IslandAct; who: string }): Promise<void> {
+  await page.goto(url(`?island=1&seed=${DAY_OVER_SEED}&headless=1`))
+  await ready(page)
+  await page.evaluate((t) => window.__island!.load(t, false, true), encodeIsland(found.before, 0))
+  await glided(page)
+  const before = await lineNow(page)
+  await page.evaluate(() => {
+    const said: string[] = []
+    ;(window as unknown as { __said: string[] }).__said = said
+    const say = document.querySelector<HTMLElement>('.il .dp-advisor .say')!
+    new MutationObserver(() => void said.push(say.hidden ? '' : (say.textContent ?? ''))).observe(say, { childList: true, characterData: true, subtree: true, attributes: true })
+  })
+  const took = await page.evaluate((c) => {
+    const ok = window.__island!.act(c as never)
+    return { ok, line: window.__island!.line() }
+  }, found.act)
+  if (!took.ok) return fail(`With a hand-over the screen refused the act that cuts the day (${found.who}).`)
+  await clockOn(page, 5)
+  const handed = await page.evaluate(() => window.__island!.handedOver())
+  const said = await page.evaluate(() => (window as unknown as { __said: string[] }).__said.filter((t) => t !== ''))
+  const after = await lineNow(page)
+  if (handed !== 1) fail(`At the cut (${found.who}) the screen handed the island over ${handed} times: once, to the night.`)
+  const set = [took.line, after, ...said].filter((t): t is string => t !== null && t !== before)
+  if (set.length) fail(`Where the night takes the screen the cut set the line "${set[0]}" (${found.who}): at the cut no line is set, nothing by day says what follows (R185).`)
+  console.log(`  with the night to follow (${found.who}): handed over ${handed} time(s), the line before "${before ?? 'none'}" and after "${after ?? 'none'}", ${said.length} text(s) through the bubble`)
 }
 
 type Case = { readonly name: string; readonly at: (month: number) => readonly ('gallimimus' | 'velociraptor')[]; readonly keepAtRed: boolean }

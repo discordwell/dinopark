@@ -35,7 +35,7 @@ import { esc } from '../builder/panels.ts'
 import { mountMute, rememberedMute } from '../sound/mute.ts'
 import { createSoundPlayer, type SoundPlayer } from '../sound/sound.ts'
 import { runClock } from './islandClock.ts'
-import { away, due, heard, linesAfter, monthEnd, noLines, type Line, type Lines } from './islandLines.ts'
+import { atTheCut, away, due, heard, linesAfter, monthEnd, noLines, type Line, type Lines } from './islandLines.ts'
 import { createIslandScene, inZone, landingPlaces, penPlace, zoneBounds, type IslandView } from './islandScene.ts'
 import { zoneGroup, type Preview, type ZoneMode } from './islandSigns.ts'
 import {
@@ -94,7 +94,9 @@ export interface IslandHooks {
    * encodeIsland) put on the screen as a reload would open it, and a click the screen offers no button for made through
    * the screen's own click path, as a press would make it. True when the rules took it.
    */
-  load(text: string, asMorning?: boolean): boolean
+  load(text: string, asMorning?: boolean, handOver?: boolean): boolean
+  /** Checks only: how often the screen handed the island over since a `load` that stood in for the shell's onCut. */
+  handedOver(): number
   act(c: Exclude<IslandClick, { do: 'endMonth' }>): boolean
   dispose(): void
 }
@@ -464,24 +466,30 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   /** The day is cut and its night not yet played (the rules' cut with no morning): nothing more is done on the island. */
   const dayOver = (): boolean => board.cut !== null && board.morning === null
   /**
-   * The rules' cut: the screen's last frame stands, its bars put away, and the island is handed over once (step 4). Till
-   * the night takes the screen, nothing that no longer works stays: no zone opens or is held, no tip, and the assistant's
-   * one line says the day is over (two cold players took the stop for a freeze, the coordinator's 20:18Z).
+   * The rules' cut: the island is handed over once (step 4) and nothing that no longer works stays: no zone opens or is
+   * held, no tip, no bar. Where the night takes the screen (`onCut`), that is all: the view and the open switch stay as
+   * the player left them and no line is set, so the day says nothing of what follows (R185: "suddenly they're forced
+   * into first-person").
+   * On the test page, where nothing follows, the view goes out to the island and one line says the day is over (two
+   * cold players took the stop for a freeze, the coordinator's 20:18Z).
    */
   let cutHanded = false
+  /** Who takes the screen at the cut (IslandStart.onCut; a check may stand in for the shell through `load`). */
+  let handOver = start.onCut
   const dayEnded = (): void => {
     held = null
     pending = null
+    if (handOver) return void (lines = atTheCut(lines, null))
     select(null)
     zoomTo(null)
-    lines = { ...lines, waiting: [], up: { line: { id: 'dayOver', text: ISLAND_LINES.dayOver }, since: lines.time } }
+    lines = atTheCut(lines, { id: 'dayOver', text: ISLAND_LINES.dayOver })
   }
   const save = (): void => {
     start.onSave?.(island)
     if (dayOver() && !cutHanded) {
       cutHanded = true
       dayEnded()
-      start.onCut?.(island)
+      handOver?.(island)
     }
   }
   const answer = (): void => {
@@ -831,7 +839,6 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
         moment = { text: LETTER_SHORT.bridge(ended, report.filled, open.ask), id: open.id, left: ISLAND_LOOK.metSeconds, how: 'bridged' }
         const r = cashEl.getBoundingClientRect()
         effect('drop gain', `+${islandMoney(ISLAND_BRIDGE.loanM)}`, { x: r.left + r.width / 2, y: r.bottom + 16 }, ISLAND_LOOK.dropSeconds * 1.5, true)
-        play('ui.cash', 0.7)
       } else if (L.how === 'missed') moment = { text: LETTER_SHORT.missed(ended, report.filled, open.ask), id: open.id, left: ISLAND_LOOK.metSeconds, how: 'missed' }
     }
     if (report.grantM > 0) {
@@ -861,7 +868,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       const r = questEl.getBoundingClientRect()
       gain(report.questPaidM, { x: r.left + r.width / 2, y: r.bottom + 16 })
     }
-    if (report.grantM + report.questPaidM + report.kitchenM > 0) play('ui.cash', 0.7)
+    // Money in is heard as the month's island.takings and a bridge as its verdict.bridge (islandSound.ts); the zoo's till
+    // on top was heard as a second, unexplained coin (sound's 20:42Z and 22:17Z).
     // The zone that moved the top bar's guests shows its change over its sign a moment (frame 7: "−12").
     for (const z of board.zones) {
       // Guests are people: the rules' change can carry a fraction (round three: "+7.680000000000015" over a sign).
@@ -1388,6 +1396,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   }
   requestAnimationFrame(tick)
 
+  let handed = 0
   const hooks: IslandHooks = {
     state: () => island,
     view: () => board,
@@ -1404,9 +1413,11 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     inMonth: () => inMonth,
     timeDraws: () => (draws ??= []),
     cost: (n, without) => scene.cost(n, without),
-    load(text, asMorning = false) {
+    load(text, asMorning = false, standIn = false) {
       const d = decodeIsland(text)
       if (!d.ok) return false
+      handed = 0
+      if (standIn) handOver = () => void handed++
       island = d.island
       board = islandView(island)
       morning = asMorning ? board.morning : null
@@ -1427,6 +1438,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       draw()
       return true
     },
+    handedOver: () => handed,
     act(c) {
       const ok = click(c)
       answer()
