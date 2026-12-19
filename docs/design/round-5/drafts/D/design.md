@@ -59,8 +59,8 @@ thing, in this order. Seed 1's first-timer did one thing out of order: raptors b
    (research: night/README).
 2. **People.** Households by steps from the town (a corner counts as one step): 400 in the town,
    then 30, 16, 8, 4, 2, 0, 0 (guess).
-3. **Buying.** A zone costs its clearing plus $1M a household (guess). You may buy a zone that
-   shares an edge with one you own. The town's grid costs $400M; buying it is the cheevo.
+3. **Buying.** The landing's zone is yours on arrival. A zone costs its clearing plus $1M a
+   household (guess). You may buy a zone that shares an edge with one you own. The town's grid costs $400M; buying it is the cheevo.
 4. **Terrain.** Five kinds, seeded per map, with at least three hills in columns 3 and 4 (guess):
 
    | kind | clearing | plants | cover | sight on tours |
