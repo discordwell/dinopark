@@ -7,7 +7,7 @@ import { describe, expect, test } from 'vitest'
 import { IDLE_INPUT, type ActorAttention, type AnimalTickInput, type BreachState, type Noise, type PlayerState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { TRUCE } from '../data/animals.ts'
+import { HUNTER_SIGHT, TRUCE } from '../data/animals.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { JOB } from '../data/breach.ts'
 import { packId, seedOf, tickOf } from '../ids.ts'
@@ -269,5 +269,28 @@ describe('R54: large animals under the truce', () => {
     const r = run(lvl, { player: p, noises: [{ kind: 'shot', at: p.at, cells: TRUCE.noise.shot.cells }] }, 15 * TICK_HZ)
     expect(r.events.some((e) => e.kind === 'charge')).toBe(false)
     expect(statesOf(r.attention).every((s) => s === 'ignoring')).toBe(true)
+  })
+})
+
+// Regression (the oracle's 00:34Z, compact night 1, skilled): a pack rose and lay down every tick for 25 s, its sight
+// clock crossing the warning mark on the ticks you stepped nearer and back under it on the ticks you stepped away.
+describe('05 rule 4: a risen pack settles only when its clock has run back to nothing', () => {
+  test('walking past a raptor pack at the edge of its rise, it rises once and stays risen until you are gone', () => {
+    // Standing 10 m off in its sight, its clock passes the warning mark; then each tick you step nearer, then away.
+    const near = { ...player, at: { x: corridorPoint(12, 10).x - 10, z: corridorPoint(12, 10).z } }
+    const rise = run(raptors, { player: near }, Math.round(HUNTER_SIGHT.warnSeconds * TICK_HZ))
+    expect(new Set(statesOf(rise.attention))).toEqual(new Set(['warning']))
+    const back = { ...near, at: { x: near.at.x - 0.1, z: near.at.z } }
+    let dance = { actors: rise.actors, attention: rise.attention }
+    const seen = new Set<string>()
+    for (let t = 0; t < 30; t++) {
+      dance = run(raptors, { player: t % 2 === 0 ? back : near, from: t % 2 === 0 ? near.at : back.at, actors: dance.actors, attention: dance.attention }, 1)
+      for (const s of statesOf(dance.attention)) seen.add(s)
+    }
+    expect(seen).toEqual(new Set(['warning']))
+    // Backing away all the way, its clock runs back to nothing and it settles.
+    const gone = at(6, 10)
+    const settle = run(raptors, { player: gone, from: near.at, actors: dance.actors, attention: dance.attention }, Math.ceil((HUNTER_SIGHT.hostileSeconds / HUNTER_SIGHT.backRate) * TICK_HZ) + 2, () => ({ from: near.at }))
+    expect(new Set(statesOf(settle.attention))).toEqual(new Set(['ignoring']))
   })
 })

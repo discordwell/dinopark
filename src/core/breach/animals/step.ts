@@ -195,7 +195,10 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
       if (was.by === 'shot' && a.searchAt !== undefined && distance(input.player.at, a.searchAt) > TRUCE.standMetres + EPSILON) return { state: 'warning', seconds: 0, by: 'shot', noticed }
       return { state: 'hostile', seconds: hostileFor(was.by), by: was.by, noticed }
     }
-    if (noticed >= HUNTER_SIGHT.warnSeconds - EPSILON) return { state: 'warning', seconds: 0, by: 'sight', noticed }
+    // 05 rule 4: risen, it settles only once its clock has run back to nothing (the oracle's 00:34Z: compact night 1's
+    // pack 6 rose and lay down every tick for 25 s, its clock crossing the mark up and back as you walked past it).
+    const risen = was.state === 'warning' && was.by === 'sight' && noticed > EPSILON
+    if (noticed >= HUNTER_SIGHT.warnSeconds - EPSILON || risen) return { state: 'warning', seconds: 0, by: 'sight', noticed }
     // R87, 05 rules 5 and 6: called by a horn, or come to where a shot was, it stays warned while it searches,
     // until it finds you or gives up.
     if (a.mode === 'search') return { state: 'warning', seconds: 0, by: was.by === 'shot' ? 'shot' : 'relay', noticed }
