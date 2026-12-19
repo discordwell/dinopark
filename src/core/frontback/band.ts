@@ -501,7 +501,9 @@ export function bandOf(site: BandSite, seed: number): Band {
       racks.set(s.node, Math.min(n, left))
       left -= racks.get(s.node)!
     }
-    if (left > 0 && holders.length) racks.set(holders[0]!.node, racks.get(holders[0]!.node)! + left)
+    // What rounding leaves goes to the largest share (an armoury's), the first along on a tie.
+    const most = holders.reduce<BandStation | undefined>((a, b) => (a === undefined || shareOf(b) > shareOf(a) ? b : a), undefined)
+    if (left > 0 && most !== undefined) racks.set(most.node, racks.get(most.node)! + left)
     // No rack gives more than the rifle holds (section 9 item 14): what is over goes on to the next rack
     // along the walk (after the last, the first), then to the stations by the door; past those it is not placed.
     let over = 0
