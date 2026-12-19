@@ -1736,7 +1736,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     headlineNear: hl.phase === 'called' || hl.phase === 'striking',
     // Look round twenty (05 rule 3): during a man's scene nothing of your own hit shows, its warning included.
     strikeTells: intercept === null ? strikeTellsOf(b) : [],
-    crosshair: b.armed && b.phase !== 'ended',
+    // Look round twenty-nine (08 section 2.2): under the map's night the gun is lowered with the map up, and no sight stands over the paper.
+    crosshair: b.armed && b.phase !== 'ended' && !(level.way !== undefined && raised !== null),
     map: mapOf(act),
     caption: captionOf(act, happened),
     reloads: b.reloads,

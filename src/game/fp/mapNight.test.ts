@@ -89,3 +89,13 @@ describe('the one prompt: the folded map', () => {
     expect(breachView(step(up, IDLE_INPUT), []).way?.prompt).toBe(false)
   })
 })
+
+describe('with the map up the gun is lowered', () => {
+  it('and no sight stands over the paper', () => {
+    const map = outOfTheTunnel('compact', 'map')
+    const armed = { ...map, breach: { ...map.breach, armed: true } }
+    expect(breachView(armed, []).hud.crosshair).toBe(true)
+    const up = step(step(armed, { ...IDLE_INPUT, map: true }), { ...IDLE_INPUT, map: true })
+    expect(breachView(up, []).hud.crosshair).toBe(false)
+  })
+})
