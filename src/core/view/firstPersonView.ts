@@ -743,8 +743,11 @@ function eyesOf(e: EntityView, kind: Glint['kind'], player: Vec2, degrees: numbe
  * its head turned on you (lane/actors), so its eyes show within WATCHING.facingDegrees of its heading, and close past that.
  */
 function turnedEyeKind(a: Actor): Glint['kind'] | null {
-  if (a.turned === undefined || a.turned.phase === 'run') return null
-  return a.turned.phase === 'keep' ? 'look' : 'marked'
+  // Look round twenty-eight and actors round nineteen, the same mend made twice (R167 (1), lane/pack's 18:32Z): one that
+  // has given you up stands with its eyes pale on you ('quit'), then goes with them out ('gone', its attention at rest):
+  // neither is coming, so neither is red.
+  if (a.turned === undefined || a.turned.phase === 'run' || a.turned.phase === 'gone') return null
+  return a.turned.phase === 'keep' || a.turned.phase === 'quit' ? 'look' : 'marked'
 }
 
 /** What an actor's attention shows in its eyes: none while it ignores you with its sight clock at rest. */
