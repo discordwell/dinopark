@@ -15,8 +15,11 @@ export const DINOTOPIA = 'DinoTopia'
 export type MoveLineId = 'goodNews' | 'badNews' | 'clock' | 'noDice' | 'nothingGreat' | 'lease' | 'resorts'
 /** Who says a line: the news of the day, or the player's assistant. [core's guess] */
 export type MoveVoice = 'news' | 'assistant'
-/** How the screen shows it: a card the player reads and closes, or a line in the assistant's chat. [core's guess] */
-export type MoveShow = 'card' | 'chat'
+/**
+ * How the screen shows it: a card the player reads and closes, a line in the assistant's chat [core's guess], or
+ * 'note': his description of what the game does, kept here as he wrote it and never shown (R156).
+ */
+export type MoveShow = 'card' | 'chat' | 'note'
 
 export interface MoveLine {
   readonly text: string
@@ -29,11 +32,13 @@ export const MOVE_LINES: Readonly<Record<MoveLineId, MoveLine>> = {
   goodNews: { text: "we're now the top-rated dinosaur park in the world!", voice: 'news', show: 'card' },
   // (the owner, 2026-12-19) "The bad news is that this is because DinoTopia is closing up shop after a severe dinosaur-related incident!"
   badNews: { text: `${DINOTOPIA} is closing up shop after a severe dinosaur-related incident!`, voice: 'news', show: 'card' },
-  // (the owner, 2026-12-19) the regulatory clock, his sentence whole
+  // (the owner, 2026-12-19) the regulatory clock, his sentence whole. It is his note to us, not a line (R156): kept
+  // as the description it is and never shown. The screen shows what it describes: the notice, the calendar and the
+  // assistant's chat line (src/game/move/moveWords.ts). Edited by the builder lane, 2026-12-19 (was show: 'card').
   clock: {
     text: "you now have to expand to keep up, and the game will give you a regulatory clock. You're told that you have to shut down within a year, you get an in-game timer, and your assistant says he's looking for options.",
     voice: 'news',
-    show: 'card',
+    show: 'note',
   },
   // (the owner, 2026-12-19) a month after the lobbyists are paid: "no dice; they're confirmed"
   noDice: { text: "no dice; they're confirmed", voice: 'assistant', show: 'chat' },
