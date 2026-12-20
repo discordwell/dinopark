@@ -13,7 +13,7 @@
 //      with no click; and from the first month from --from with the money, five resorts built on the landing, then no
 //      click until the sale or the cut.
 //   5. Below zero three months brings the bridge once and then the forced sale: seen in 4's hotels (Island.debt).
-import { BUILD, ISLAND_COSTS, SECURITY_BUDGETS } from '../src/core/data/island.ts'
+import { BUILD, ISLAND_COSTS, ISLAND_LEASE, SECURITY_BUDGETS } from '../src/core/data/island.ts'
 import { PLAYER_RULES, ISLAND_STYLE, READER, SEVEN_PLAYERS, type IslandPlayer } from '../src/core/data/islandPlayers.ts'
 import { islandAct } from '../src/core/island/acts.ts'
 import { holdsOf } from '../src/core/island/holds.ts'
@@ -51,6 +51,10 @@ for (const kv of process.argv.includes('--set') ? arg('--set', '').split(',') : 
 }
 // --comfort 0.35,0.55,...: the comfort curve with costs on (ISLAND_COSTS.comfort), eleven shares for ratings 0 to 10.
 if (process.argv.includes('--comfort')) Object.assign(ISLAND_COSTS as { comfort: readonly number[] | null }, { comfort: arg('--comfort', '').split(',').map(Number) })
+// --lease flat|rising: the lease flat (leaseM, leasePerZoneM) or by the years held (ISLAND_LEASE, ADDENDUM 33).
+if (process.argv.includes('--lease')) Object.assign(ISLAND_COSTS as { leaseRises: boolean }, { leaseRises: arg('--lease', 'flat') === 'rising' })
+// --leaseYears 0.25:0.25,1:2,2:3: the rising lease's rows, a year each (the lease and its share a zone).
+if (process.argv.includes('--leaseYears')) Object.assign(ISLAND_LEASE as { years: unknown }, { years: arg('--leaseYears', '').split(',').map((y) => { const [leaseM, perZoneM] = y.split(':').map(Number); return { leaseM: leaseM!, perZoneM: perZoneM! } }) })
 // --reserve 1: the bill reader's reserve in months of running costs (READER.reserveMonths).
 if (process.argv.includes('--reserve')) Object.assign(READER as { reserveMonths: number }, { reserveMonths: Number(arg('--reserve', '2')) })
 // --security 1.5: every security budget (SECURITY_BUDGETS) times this.
@@ -157,7 +161,7 @@ function idle(island: Island, n: number): Island[] {
   return out
 }
 
-console.log(`R187 running costs, ISLAND_COSTS on (comfort ${ISLAND_COSTS.comfort ? ISLAND_COSTS.comfort.join(',') : 'SECURITY.comfort'}; lease $${ISLAND_COSTS.leaseM}M + $${ISLAND_COSTS.leasePerZoneM}M a zone; budgets ${JSON.stringify(ISLAND_COSTS.budgetM)}; food $${ISLAND_COSTS.foodSmallM}M/$${ISLAND_COSTS.foodLargeM}M a small/large head; half ${ISLAND_COSTS.half})`)
+console.log(`R187 running costs, ISLAND_COSTS on (comfort ${ISLAND_COSTS.comfort ? ISLAND_COSTS.comfort.join(',') : 'SECURITY.comfort'}; lease ${ISLAND_COSTS.leaseRises ? `by the year held ${ISLAND_LEASE.years.map((y) => `$${y.leaseM}M + $${y.perZoneM}M`).join(', ')} a zone` : `$${ISLAND_COSTS.leaseM}M + $${ISLAND_COSTS.leasePerZoneM}M a zone`}; budgets ${JSON.stringify(ISLAND_COSTS.budgetM)}; food $${ISLAND_COSTS.foodSmallM}M/$${ISLAND_COSTS.foodLargeM}M a small/large head; half ${ISLAND_COSTS.half})`)
 console.log(`seeds ${s0}-${s1}, zoo ${ZOO}, --from ${FROM}; median over the seeds [least-most]`)
 for (const player of PLAYERS) {
   const T: Record<string, number[]> = {}
@@ -183,6 +187,11 @@ for (const player of PLAYERS) {
     put('left', median(lefts))
     put('inBand', lefts.filter((x) => x >= 0.1 && x <= 0.2).length / Math.max(1, lefts.length))
     put('negMonths', lefts.filter((x) => x < 0).length)
+    // ADDENDUM 33: what is left over in the first year held and after it (the lease that rises with the years).
+    const leftIn = (from: number, to: number): number => median(r.months.filter((m) => m.month >= from && m.month < to && tookOf(m) > 0).map((m) => m.netM / tookOf(m)))
+    put('left0', leftIn(0, ISLAND_LEASE.monthsAYear))
+    put('left1', leftIn(ISLAND_LEASE.monthsAYear, Infinity))
+    put('neg0', r.months.filter((m) => m.month < ISLAND_LEASE.monthsAYear && m.netM < 0).length)
     put('secShare', median(r.months.map((m) => m.costs!.securityM / m.costs!.totalM)))
     put('costs', median(r.months.map((m) => m.costs!.totalM)))
     put('took', median(r.months.map(tookOf)))
@@ -223,6 +232,8 @@ for (const player of PLAYERS) {
       put('saved1', gains[0] ?? NaN)
       put('saved3', gains[2] ?? NaN)
       put('freedBy3', gains.some((g) => g >= priceM) ? 1 : 0)
+      // ADDENDUM 33's target 3: a trim inside his band comes out ahead (the three months' nets, added up, above).
+      if (Number.isFinite(gains[2]!)) put('aheadBy3', gains[2]! > 0 ? 1 : 0)
       if (process.argv.includes('--perSeed')) console.log(`  ${player} seed ${seed} month ${keep.month}: ratings ${oursOf(keep).map((z) => ratingOf(keep, z)).join(',')} -> ${oursOf(cut).map((z) => ratingOf(cut, z)).join(',')}; security ${f(endMonth(keep).report.costs!.securityM, 1)} -> ${f(endMonth(cut).report.costs!.securityM, 1)}; gains ${gains.map((g) => f(g, 1)).join(',')} against ${f(priceM, 1)}${lift?.offer.ok ? ` (${lift.click.do}${'what' in lift.click ? ' ' + lift.click.what : ''})` : ' (a resort)'}`)
       const monthsTo = gains.findIndex((g) => g >= priceM)
       put('monthsToBuy', monthsTo >= 0 ? monthsTo + 1 : NaN)
@@ -254,6 +265,15 @@ for (const player of PLAYERS) {
       const net = (x: Run): number => median(x.months.filter((m) => m.month >= FROM && m.month < FROM + 12).map((m) => m.netM))
       put('demandNet', net(r))
       put('overNet', net(over))
+      // ADDENDUM 33's target 4: five empty resorts lose money on their cards, for every player, slowly. A card is one
+      // resort: the landing's card over its resorts. Its months in the year, and whether it lost in most of them.
+      const card = (x: Run): number[] => x.months.flatMap((m, k) => {
+        const i = x.before[k]!, c = m.costs?.resorts.find((q) => q.zone === i.landing), n = (i.zones[i.landing] as OurZone).buildings.resorts
+        return m.month > FROM && m.month <= FROM + 12 && c && n ? [(c.tookM - c.costM) / n] : []
+      })
+      const co = card(over), cd = card(r)
+      if (co.length) { put('overCard', median(co)); put('overCardLoses', co.filter((x) => x < 0).length > co.length / 2 ? 1 : 0) }
+      if (cd.length) { put('demandCard', median(cd)); put('demandCardLoses', cd.filter((x) => x < 0).length > cd.length / 2 ? 1 : 0) }
     }
     // Five hotels nobody sleeps in: built in a month whose beds already hold everyone who wants to come.
     const rich = r.before.find((i, k) => i.month >= FROM && i.cashM >= 5 * BUILD.resort.priceM && r.months[k]!.filled >= r.months[k]!.wanted)
@@ -281,13 +301,15 @@ for (const player of PLAYERS) {
   console.log(`  off: cash at the cut ${L('offCash')}, cut ${L('offCut')}, letters met ${L('offMet')}`)
   console.log(`  on:  cash at the end ${L('cash')}, cut ${L('cut')}, letters met ${L('met')}, best guests ${L('guests')}; rescued ${n('rescued')}/${SEEDS.length}, sold ${n('sold')}/${SEEDS.length}`)
   console.log(`  1. left over a month ${mrPct(T.left ?? [])}; months in 10-20% ${mrPct(T.inBand ?? [])}; months below zero ${L('negMonths')}; takings ${L('took', 1)}, costs ${L('costs', 1)} $M a month`)
+  console.log(`     left over in the first year held ${mrPct(T.left0 ?? [])} (months below zero ${L('neg0')}), after it ${mrPct(T.left1 ?? [])}`)
   console.log(`     security's share as played ${mrPct(T.secShare ?? [])}`)
   console.log(`  2. every zone at 5: security's share ${mrPct(T.sec5 ?? [])} (months with all at 5 ${L('at5Months')})`)
-  console.log(`  3. cut 5 to ${CUT_TO} (rating after ${L('ratingAfterCut', 1)}): saved after 1 month ${L('saved1', 1)}, after 3 ${L('saved3', 1)}; the buy ${L('buyPrice', 1)}; freed by 3 months on ${n('freedBy3')}/${(T.saved3 ?? []).length} (months ${L('monthsToBuy')})`)
+  console.log(`  3. cut 5 to ${CUT_TO} (rating after ${L('ratingAfterCut', 1)}): saved after 1 month ${L('saved1', 1)}, after 3 ${L('saved3', 1)}; the buy ${L('buyPrice', 1)}; freed by 3 months on ${n('freedBy3')}/${(T.saved3 ?? []).length} (months ${L('monthsToBuy')}); ahead after 3 months on ${n('aheadBy3')}/${(T.aheadBy3 ?? []).length}`)
   console.log(`     over the 3 months: budgets saved ${L('budget3', 1)}, takings lost ${L('lost3', 1)}, breakout bill added ${L('bill3', 1)}`)
   console.log(`     security's share the month before the cut ${mrPct(T.secAt5 ?? [])}; posts at half ${L('postsHalf')}, posts shut ${L('postsShut')}`)
   console.log(`  4. six idle months from ${FROM}: least cash ${L('idleMin', 1)}, below zero on ${n('idleBroke')}/${(T.idleMin ?? []).length}`)
   console.log(`     five hotels: a month's net after ${L('hotelNet', 1)}, the landing's resorts took ${L('hotelTook', 1)} cost ${L('hotelCost', 1)}; below zero after ${L('hotelBelow')} months; on ${(T.hotelTook ?? []).length} seeds`)
   console.log(`     five more than demand from ${FROM} (built ${L('overBuilt')}): below zero within a year on ${n('overYearBelow')}/${(T.overYearBelow ?? []).length} (sold ${n('overYearSold')}); to demand ${n('demandYearBelow')}/${(T.demandYearBelow ?? []).length}; net a month ${L('overNet', 1)} against ${L('demandNet', 1)}`)
+  console.log(`     a resort's card in that year (took less cost): ${L('overCard', 2)}, losing in most months on ${n('overCardLoses')}/${(T.overCardLoses ?? []).length}; to demand ${L('demandCard', 2)}, losing on ${n('demandCardLoses')}/${(T.demandCardLoses ?? []).length}`)
   console.log(`  5. the hotels' bridge after ${L('hotelRescued')} months, the sale after ${L('hotelSold')} (sold on ${n('hotelSoldSeeds')}, cut first on ${n('hotelCutFirst')})`)
 }

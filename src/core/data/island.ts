@@ -395,6 +395,7 @@ export const ISLAND_BRIDGE = { months: 2, loanM: 10, grantShare: 0.8 } as const
  *     [his side's settings, R187; the share a guess]
  *   comfort: the sightseers who come by rating 0 to 10 with costs on, in place of SECURITY.comfort; null keeps it.
  *     [guess; undo: null]
+ *   leaseRises: the lease by the years held (ISLAND_LEASE) in place of leaseM and leasePerZoneM. [guess; undo: false]
  *   Core twenty (docs/design/round-8/costs-2.md, the lane's recommendation, his side's to take or leave): every
  *   security budget 2.5 times the first table's (station 1.5, fence 0.6, moat 1.2, armoury 1.5, shelter 0.4, escape
  *   0.6), so cutting security from 5 to 3 frees the named buy within three months for most players; the lease a zone
@@ -422,6 +423,23 @@ export const ISLAND_COSTS = {
   belowMonths: 3,
   rescueM: ISLAND_BRIDGE.loanM,
   comfort: null as readonly number[] | null,
+  leaseRises: false as boolean,
+} as const
+
+/**
+ * ADDENDUM 33 part 2 (core twenty): the lease rises with the years held. His side's words: "the lease rises with the
+ * years", "small at the landing and stepping up each year held, so costs follow the island's takings instead of
+ * sitting on its first five months". With `ISLAND_COSTS.leaseRises` on, `years[y]` replaces `ISLAND_COSTS.leaseM` and
+ * `leasePerZoneM` in the island's year y from the landing (months `monthsAYear * y` on); the last row holds after it.
+ * Each number [guess]; undo: `ISLAND_COSTS.leaseRises` false (the flat lease).
+ */
+export const ISLAND_LEASE = {
+  monthsAYear: 12,
+  years: [
+    { leaseM: 0.25, perZoneM: 0.25 },
+    { leaseM: 1, perZoneM: 2 },
+    { leaseM: 2, perZoneM: 3 },
+  ] as readonly { readonly leaseM: number; readonly perZoneM: number }[],
 } as const
 /** The budgets that buy security and earn nothing (06 section 10's table: "Stations, fences, the armoury, guards"). */
 export const SECURITY_BUDGETS: readonly BudgetKind[] = ['station', 'fence', 'moat', 'armoury', 'guestShelter', 'guestEscape']

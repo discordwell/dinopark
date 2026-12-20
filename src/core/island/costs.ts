@@ -4,7 +4,7 @@
  * animal eats food bought in unless its zone's fields grow it; the lease is owed every month. Off, every share is 1 and
  * nothing here is billed (07 section 7's upkeep stands).
  */
-import { BEDS, BUILD, FIELD, ISLAND_COSTS, KEEP, SECURITY_BUDGETS, ZONE_UPKEEP_M, isLargeKind, type BudgetKind } from '../data/island.ts'
+import { BEDS, BUILD, FIELD, ISLAND_COSTS, ISLAND_LEASE, KEEP, SECURITY_BUDGETS, ZONE_UPKEEP_M, isLargeKind, type BudgetKind } from '../data/island.ts'
 import type { CostStatement, Island, OurZone, StatementLead } from './state.ts'
 import { oursOf } from './zones.ts'
 
@@ -61,6 +61,14 @@ export function upkeep07(island: Pick<Island, 'zones'>, startM = 0): number {
   return upkeepM
 }
 
+/** The month's lease with `zones` zones held, `month` months from the landing: flat, or by the year held (ISLAND_LEASE). */
+export function leaseOf(month: number, zones: number): number {
+  if (!ISLAND_COSTS.leaseRises) return ISLAND_COSTS.leaseM + ISLAND_COSTS.leasePerZoneM * zones
+  const Y = ISLAND_LEASE.years
+  const y = Y[Math.min(Math.floor(month / ISLAND_LEASE.monthsAYear), Y.length - 1)]!
+  return y.leaseM + y.perZoneM * zones
+}
+
 /** The month's running costs as they stand now: the lease, every budget at its setting, the food. */
 export function runningCosts(island: Pick<Island, 'zones' | 'runway' | 'month'>): Omit<CostStatement, 'tookM' | 'resorts'> {
   const C = ISLAND_COSTS
@@ -75,7 +83,7 @@ export function runningCosts(island: Pick<Island, 'zones' | 'runway' | 'month'>)
     for (const k of Object.keys(n) as BudgetKind[]) budgetM[k] += n[k] * C.budgetM[k] * budgetShare(z, k)
     foodM += foodOf(z, island.month)
   }
-  const leaseM = C.leaseM + C.leasePerZoneM * ours.length
+  const leaseM = leaseOf(island.month, ours.length)
   const securityM = SECURITY_BUDGETS.reduce((s, k) => s + budgetM[k], 0)
   const totalM = leaseM + foodM + Object.values(budgetM).reduce((s, m) => s + m, 0)
   return { leaseM, budgetM, foodM, securityM, totalM }

@@ -5,7 +5,7 @@
  * cash below zero three months running brings the investors' bridge once and then the forced sale.
  */
 import { afterEach, describe, expect, it } from 'vitest'
-import { BEDS, FIELD, ISLAND_COSTS, SECURITY } from '../data/island.ts'
+import { BEDS, FIELD, ISLAND_COSTS, ISLAND_LEASE, SECURITY } from '../data/island.ts'
 import { islandAct } from './acts.ts'
 import { bedsOf, foodOf } from './costs.ts'
 import { cutReading } from './cut.ts'
@@ -26,7 +26,9 @@ const ZOO: ZooAtTheMove = {
   movedMonth: 7,
 }
 const costs = (on: boolean): void => void Object.assign(ISLAND_COSTS as { on: boolean }, { on })
-afterEach(() => costs(false))
+const rises = (leaseRises: boolean): void => void Object.assign(ISLAND_COSTS as { leaseRises: boolean }, { leaseRises })
+const RISES = ISLAND_COSTS.leaseRises
+afterEach(() => (costs(false), rises(RISES)))
 
 function ok(island: Island, a: IslandAct): Island {
   const r = islandAct(island, a)
@@ -49,6 +51,7 @@ describe('running costs off (every page and every check until his side reads the
 describe('running costs on (R187)', () => {
   it("open the month's statement with the lease, and take exactly the lease, the budgets, the food and the breakouts off the takings", () => {
     costs(true)
+    rises(false)
     const island = islandStart(2, ZOO)
     const e = endMonth(island)
     const c = e.report.costs!
@@ -100,6 +103,21 @@ describe('running costs on (R187)', () => {
     expect(foodOf(fed, 10)).toBeCloseTo(Math.max(0, bill - ISLAND_COSTS.fieldHeads * ISLAND_COSTS.foodSmallM), 9)
     // A field planted this month grows nothing yet.
     expect(foodOf({ ...herd, fields: [{ planted: 10 }] }, 10)).toBeCloseTo(bill, 9)
+  })
+
+  it('raise the lease with the years held when it rises: each year its own row, the last row after (ADDENDUM 33)', () => {
+    costs(true)
+    rises(true)
+    const island = islandStart(2, ZOO)
+    const Y = ISLAND_LEASE.years
+    const leaseAt = (month: number): number => endMonth({ ...island, month }).report.costs!.leaseM
+    expect(leaseAt(0)).toBeCloseTo(Y[0]!.leaseM + Y[0]!.perZoneM, 9)
+    expect(leaseAt(ISLAND_LEASE.monthsAYear - 1)).toBeCloseTo(Y[0]!.leaseM + Y[0]!.perZoneM, 9)
+    expect(leaseAt(ISLAND_LEASE.monthsAYear)).toBeCloseTo(Y[1]!.leaseM + Y[1]!.perZoneM, 9)
+    expect(leaseAt(ISLAND_LEASE.monthsAYear * (Y.length + 3))).toBeCloseTo(Y.at(-1)!.leaseM + Y.at(-1)!.perZoneM, 9)
+    expect(leaseAt(ISLAND_LEASE.monthsAYear)).toBeGreaterThan(leaseAt(0))
+    rises(false)
+    expect(leaseAt(ISLAND_LEASE.monthsAYear)).toBeCloseTo(ISLAND_COSTS.leaseM + ISLAND_COSTS.leasePerZoneM, 9)
   })
 
   it('show a hotel nobody sleeps in at a loss on its card', () => {
