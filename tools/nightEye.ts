@@ -22,7 +22,6 @@ import { NIGHT_PLAYERS } from '../src/core/testing/night.ts'
 import { referencePark, type ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { cardView } from '../src/core/view/cardView.ts'
 import { flowAtCut, flowMorning } from '../src/core/view/fbFlow.ts'
-import { lostLines } from '../src/core/view/fbView.ts'
 import { breachScenery, breachView } from '../src/core/view/firstPersonView.ts'
 import { NIGHT_OVER } from '../src/core/view/help.ts'
 import type { ShownMark, ShownText } from '../src/core/view/shown.ts'
@@ -126,7 +125,7 @@ export function watchNight(name: ReferenceParkName, profile: BreachProfile, ever
   }
   if (state.act !== 'ending') return { park: name, frames, ended: false }
   const morning = flowMorning(flowAtCut(seed, park), nightReportOf(park, start.level, state.card))
-  const card = cardView(state, morning !== null, morning ? lostLines(morning.park) : [])
+  const card = cardView(state, morning !== null)
   if (card.card !== 'ending') throw new Error('the night ended on another card')
   const texts: ShownText[] = [
     { id: 'card:title', text: card.title },
