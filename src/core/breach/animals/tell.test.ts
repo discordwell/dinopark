@@ -136,25 +136,93 @@ describe('R182: the growl before every bite', () => {
     expect(hitTick(rs)).toBe(-1)
   })
 
+})
+
+/**
+ * R190 (1), the doorway: a raptor crouched 4 m east of you, its growl given in your view at tick 0 (or none, `growled`
+ * false); you are inside the station on the ticks `inside` says. Each tick's result, and whether you were inside it.
+ * The bites feed the next tick's `lastBite`, as the breach does.
+ */
+function doorway(seconds: number, inside: (tick: number) => boolean, growled = true, crouched = true): { rs: AnimalTickResult[]; ins: boolean[] } {
+  const you = { ...corridorBreachState(raptors).player, at, yaw: -Math.PI / 2 }
+  const actors = spawnActors(raptors).map((x, k) => ({ ...x, at: { x: at.x + 4 + k * 40, z: at.z }, mode: crouched ? ('crouch' as const) : ('stalk' as const), timer: crouched ? 0.1 : 0, ...(k === 0 && growled ? { toldAt: tickOf(0), toldSeen: true as const } : {}) }))
+  let i: AnimalTickInput = { tick: tickOf(0), player: you, shotFrom: null, shotHit: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: startHeadline(raptors), walkedCells: 0, doorGrace: false, lit: false }
+  const rs: AnimalTickResult[] = []
+  const ins: boolean[] = []
+  for (let t = 1; t < seconds * TICK_HZ; t++) {
+    const inn = inside(t)
+    const r = stepAnimals(raptors, { ...i, tick: tickOf(t), player: { ...you, inside: inn ? (base.stations[0]?.cell ?? null) : null } })
+    rs.push(r)
+    ins.push(inn)
+    i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline, ...(r.hits.length > 0 ? { lastBite: tickOf(t) } : {}) }
+  }
+  return { rs, ins }
+}
+
+/** Ticks you stood outside in `rs` from index `from` (exclusive) to `to` (exclusive). */
+const outdoors = (ins: readonly boolean[], from: number, to: number): number => ins.slice(from + 1, to).filter((x) => !x).length
+
+/** Every bite in `rs`: its tick, and its growl's tick and the seconds it asked (-1, 0 for the growl given at tick 0 before `rs`). */
+function bites(rs: readonly AnimalTickResult[]): { hit: number; growl: number; asks: number }[] {
+  return rs.flatMap((r, k) => {
+    if (r.hits.length === 0) return []
+    const by = r.hits[0]!.by
+    const last = rs.slice(0, k).findLastIndex((x) => x.events.some((e) => e.kind === 'tell' && e.by === by))
+    const growl = last < 0 ? undefined : rs[last]!.events.find((e) => e.kind === 'tell' && e.by === by)
+    return [{ hit: k, growl: last, asks: growl?.kind === 'tell' ? growl.inSeconds : ANIMAL_UNSEEN.growlSeenSeconds }]
+  })
+}
+
+describe('R190 (1): a growl is kept through a short step indoors', () => {
   // Round twenty-three (gameplay lane, pack-fight's stranded night at a station door, compact 5): a dilophosaur crouched
   // on a player who had stepped into the station, aged its growl there and leapt as the player stepped out: 57 one-tick
-  // hurts in a night where the old rule gave 7.
-  it('a growl you heard before you stepped into a station does not count once you step out: it growls again and waits its seconds', () => {
-    const you = { ...corridorBreachState(raptors).player, at, yaw: -Math.PI / 2 }
-    const actors = spawnActors(raptors).map((x, k) => ({ ...x, at: { x: at.x + 4 + k * 40, z: at.z }, mode: 'crouch' as const, timer: 0.1, ...(k === 0 ? { toldAt: tickOf(0), toldSeen: true as const } : {}) }))
+  // hurts in a night where the old rule gave 7. R190 (1) keeps the growl through a short step in, its clock standing still.
+  it('a growl you heard before you stepped into a station waits its seconds heard outdoors once you step out; it does not leap as you step out', () => {
     const out = Math.round(1.5 * TICK_HZ)
-    let i: AnimalTickInput = { tick: tickOf(0), player: you, shotFrom: null, shotHit: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: startHeadline(raptors), walkedCells: 0, doorGrace: false, lit: false }
-    const rs: AnimalTickResult[] = []
-    for (let t = 1; t < 6 * TICK_HZ; t++) {
-      const r = stepAnimals(raptors, { ...i, tick: tickOf(t), player: { ...you, inside: t < out ? (base.stations[0]?.cell ?? null) : null } })
-      rs.push(r)
-      i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline }
-    }
-    const hit = hitTick(rs)
+    const { rs, ins } = doorway(6, (t) => t < out)
+    const hit = rs.findIndex((r) => r.hits.length > 0)
+    expect(hit).toBeGreaterThanOrEqual(0)
+    // Kept: no growl again for a step in shorter than growlHoldsSeconds.
+    expect(rs.slice(0, hit).some((r) => r.events.some((e) => e.kind === 'tell'))).toBe(false)
+    expect(outdoors(ins, -1, hit) / TICK_HZ).toBeGreaterThanOrEqual(ANIMAL_UNSEEN.growlSeenSeconds - 2 / TICK_HZ)
+  })
+
+  it('in longer than its growlHoldsSeconds, the growl is gone: it growls again when you come out and waits its full seconds', () => {
+    const out = Math.round((ANIMAL_UNSEEN.growlHoldsSeconds + 1) * TICK_HZ)
+    const { rs, ins } = doorway(out / TICK_HZ + 6, (t) => t < out)
+    const hit = rs.findIndex((r) => r.hits.length > 0)
     expect(hit).toBeGreaterThanOrEqual(0)
     const growl = rs.slice(0, hit).findLastIndex((r) => r.events.some((e) => e.kind === 'tell' && e.by === 0))
     expect(growl + 1).toBeGreaterThanOrEqual(out)
-    expect((hit - growl) / TICK_HZ).toBeGreaterThanOrEqual(ANIMAL_UNSEEN.growlSeenSeconds - 1e-9)
+    expect(outdoors(ins, growl, hit) / TICK_HZ).toBeGreaterThanOrEqual(ANIMAL_UNSEEN.growlSeenSeconds - 1e-9)
+  })
+
+  it('a player jittering on the threshold for a minute hears no animal growl twice inside four seconds, and is never bitten without the full growl heard outdoors', () => {
+    // In and out on a fixed pseudo-random beat: stints of 0.1 to 6 s, so some outlast the growl's hold.
+    let seed = 7
+    const beat: boolean[] = []
+    let inn = false
+    while (beat.length < 61 * TICK_HZ) {
+      seed = (seed * 1103515245 + 12345) % 2147483648
+      const stint = 3 + (seed % (6 * TICK_HZ))
+      for (let k = 0; k < stint; k++) beat.push(inn)
+      inn = !inn
+    }
+    for (const crouched of [true, false]) {
+      const { rs, ins } = doorway(60, (t) => beat[t]!, false, crouched)
+      const growls = rs.flatMap((r, k) => r.events.filter((e) => e.kind === 'tell').map((e) => ({ k, by: e.kind === 'tell' ? e.by : null })))
+      expect(growls.length).toBeGreaterThan(1)
+      for (const [j, g] of growls.entries()) {
+        const next = growls.slice(j + 1).find((x) => x.by === g.by)
+        if (next) expect((next.k - g.k) / TICK_HZ).toBeGreaterThanOrEqual(ANIMAL_UNSEEN.growlHoldsSeconds - 1e-9)
+      }
+      const all = bites(rs)
+      expect(all.length).toBeGreaterThan(0)
+      for (const b of all) {
+        expect(b.growl).toBeGreaterThanOrEqual(0)
+        expect(outdoors(ins, b.growl, b.hit) / TICK_HZ).toBeGreaterThanOrEqual(b.asks - 1e-9)
+      }
+    }
   })
 })
 

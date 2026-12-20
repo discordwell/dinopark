@@ -114,7 +114,7 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
       t.events.push({ kind: 'animalLooks', pack: a.pack, at: a.at, toward: player.at, seconds: TRUCE.lookSeconds })
     }
   }
-  const actors = input.actors.map((a) => unframed(t, stepActor(t, framing(t, a), alerted)))
+  const actors = input.actors.map((a) => unframed(t, stepActor(t, framing(t, held(t, a)), alerted)))
   const headline = stepHeadline(t, input.headline)
   return { actors, attention, headline, hits: t.hits, events: t.events }
 }
@@ -591,7 +591,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       if (striker && seen && inReach && free && (flank ? shown > EPSILON : shown >= FODDER.showSeconds - EPSILON)) return crouched(t, { ...sensed, shown })
       // R182 (1): come up on you out of your view, it does not walk round into it: it turns to you and growls from where it is.
       if (t.growls && striker && seen && inReach && free && !viewed) return crouched(t, { ...sensed, shown })
-      if (t.packSafe) return { ...unheard(t, sensed), shown, timer: unseen }
+      if (t.packSafe) return { ...sensed, shown, timer: unseen }
       if (t.growls && !seen && sensed.sensedAt !== undefined) {
         // Out of its senses it goes to where it last had you and stands there, looking, until it forgets (forgetSeconds).
         const there = distance(a.at, sensed.sensedAt) <= ARRIVED ? sensed : walkTo(t, sensed, sensed.sensedAt, speedOf(a.kind))
@@ -608,8 +608,9 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       return { ...moved, facing: yawTo(moved.at, t.player.at), shown, timer: unseen }
     }
     case 'crouch': {
-      // R182 (1), rule 2: you went in a station or below (or the door's grace): it has lost you, and its growl with you.
-      if (t.growls && t.packSafe) return { ...unheard(t, a), mode: 'stalk', timer: 0 }
+      // R190 (1): you went in a station or below (or the door's grace): it holds its crouch, its growl's clock standing
+      // still (`held`); the growl gone (you in longer than `growlHoldsSeconds`), it has lost you.
+      if (t.growls && t.packSafe) return a.toldAt === undefined ? { ...a, mode: 'stalk', timer: 0 } : { ...a, facing: yawTo(a.at, t.player.at) }
       if (a.timer - dt > EPSILON) {
         // R154: you walk on while it crouches: it creeps to keep its place in your frame rather than let you pass it.
         // R182 (1): nothing moves into your view; it crouches where it growled.
@@ -1043,20 +1044,34 @@ function framing(t: Tick, a: Actor): Actor {
   return minding(t, a) ? withFramed(a, framedNext(t, a.framed, a.at)) : a
 }
 
-/** Out of an attack and asleep to you, the frame clock and the tell are forgotten. */
 /**
- * R182 (1), rule 2: under the growl's rule, a growl you heard before you went where it cannot have you does not count
- * once you come out: it growls again and waits its seconds.
+ * R190 (1): a growl's clock stands still while you are where this animal cannot have you (for a pack, a station, below or
+ * the door's grace; for a large animal, a station or below), and runs on when you step out within `growlHoldsSeconds`.
+ * In longer, the growl is gone: it growls again when it has you, and waits its full seconds.
  */
-function unheard(t: Tick, a: Actor): Actor {
-  if (!t.growls || (a.toldAt === undefined && a.toldSeen === undefined)) return a
-  const { toldAt: _t, toldSeen: _s, ...rest } = a
+function held(t: Tick, a: Actor): Actor {
+  if (!t.growls) return a
+  const refuge = a.pack !== null ? t.packSafe : t.safe
+  if (!refuge || !fresh(t, a)) return withoutHeld(a)
+  const tick = t.input.tick as number
+  const since = a.heldSince ?? t.input.tick
+  if ((tick - (since as number)) / TICK_HZ > ANIMAL_UNSEEN.growlHoldsSeconds + EPSILON) {
+    const { toldAt: _t, toldSeen: _s, heldSince: _h, ...rest } = a
+    return rest
+  }
+  return { ...a, toldAt: tickOf((a.toldAt as number) + 1), heldSince: since }
+}
+
+function withoutHeld(a: Actor): Actor {
+  if (a.heldSince === undefined) return a
+  const { heldSince: _h, ...rest } = a
   return rest
 }
 
+/** Out of an attack and asleep to you, the frame clock and the tell are forgotten. */
 function unframed(t: Tick, a: Actor): Actor {
-  if (minding(t, a) || (a.framed === undefined && a.toldAt === undefined && a.toldSeen === undefined && a.sensedAt === undefined)) return a
-  const { framed: _f, toldAt: _t, toldSeen: _s, sensedAt: _a, ...rest } = a
+  if (minding(t, a) || (a.framed === undefined && a.toldAt === undefined && a.toldSeen === undefined && a.sensedAt === undefined && a.heldSince === undefined)) return a
+  const { framed: _f, toldAt: _t, toldSeen: _s, sensedAt: _a, heldSince: _h, ...rest } = a
   return rest
 }
 

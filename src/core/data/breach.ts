@@ -146,6 +146,11 @@ export const YOU_HURT = {
   mendQuietFromMinded: true,
   /** A pack hunter that hurt you springs back this far and comes again (stalk, a new window). [guess] */
   recoilMetres: 4,
+  /**
+   * Round twenty-four (R190's doorway): a hurt lasts at least this long, a lit station included, so a hurt taken at a
+   * station's door and carried in the next tick is on the screen (BreachState.hurt) for a moment, not one frame. Mine. Undo: 0.
+   */
+  leastSeconds: 3,
 } as const
 
 /**

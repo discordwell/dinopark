@@ -139,10 +139,18 @@ export interface Actor {
    * not minding you.
    */
   readonly framed?: Framed
-  /** R139: the tick it gave its tell (`tell`) in this attack. Absent: it has not. */
+  /**
+   * R139: the tick it gave its tell (`tell`) in this attack. R190 (1): under the growl's rule, the tick its growl's clock
+   * counts from: each tick you spend in a refuge moves it on one, so the clock stands still there. Absent: it has not.
+   */
   readonly toldAt?: Tick
   /** R182: its growl (`toldAt`) was given in your view, so its bite may come `ANIMAL_UNSEEN.growlSeenSeconds` after. Absent: out of view, or no growl. */
   readonly toldSeen?: true
+  /**
+   * R190 (1): the tick you went into a refuge (a station, below, the door's grace) while its growl stood. In longer than
+   * `ANIMAL_UNSEEN.growlHoldsSeconds`, the growl is gone. Absent: you are out, or it has no growl.
+   */
+  readonly heldSince?: Tick
   /**
    * R182 (1), 08 section 10.1 rule 1: where it last saw or heard you while it stalks you; out of its senses it goes there and
    * searches, not to where you are. Absent: not stalking you, or the rule before R182 (`ANIMAL_UNSEEN.walksIntoView`).

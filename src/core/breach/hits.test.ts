@@ -356,9 +356,14 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     expect(mend({ ...b, tick: tickOf(last + ticks(YOU_HURT.mendQuietSeconds)) }, false)).toMatchObject({ events: [{ kind: 'mended', why: 'quiet' }] })
   })
 
-  it('hurt mends in a lit station at once, or after YOU_HURT.mendQuietSeconds with nothing landing', () => {
+  // Round twenty-four (R190's doorway): a hurt taken at a station's door and carried in the next tick mended there and
+  // then, so the hurt screen could show for one frame.
+  it('hurt mends in a lit station, no sooner than YOU_HURT.leastSeconds after it, or after YOU_HURT.mendQuietSeconds with nothing landing', () => {
     const base = corridorBreachState(level)
-    const hurt: BreachState = { ...base, tick: tickOf(100), hurt: { at: tickOf(100), by: actorId(0) } }
+    const atDoor: BreachState = { ...base, tick: tickOf(101), hurt: { at: tickOf(100), by: actorId(0) } }
+    expect(mend(atDoor, true).events).toEqual([])
+    expect(mend({ ...atDoor, tick: tickOf(100 + ticks(YOU_HURT.leastSeconds) - 1) }, true).state.hurt).toBeDefined()
+    const hurt: BreachState = { ...base, tick: tickOf(100 + ticks(YOU_HURT.leastSeconds)), hurt: { at: tickOf(100), by: actorId(0) } }
     expect(mend(hurt, false).events).toEqual([])
     expect(mend(hurt, true)).toMatchObject({ events: [{ kind: 'mended', why: 'station' }] })
     expect(mend(hurt, true).state.hurt).toBeUndefined()

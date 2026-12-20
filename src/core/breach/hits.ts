@@ -125,7 +125,7 @@ export function followScene(b: BreachState): BreachState {
 }
 
 /**
- * 05 rule 3, Addendum 15: hurt mends in a lit station at once, or after YOU_HURT.mendQuietSeconds with nothing landing (a
+ * 05 rule 3, Addendum 15: hurt mends in a lit station (no sooner than YOU_HURT.leastSeconds after it), or after YOU_HURT.mendQuietSeconds with nothing landing (a
  * hit landing on you hurt is a man's scene or the night's end, so nothing has landed since `hurt.at`). `inLitStation`:
  * you stand in a station that is lit. Round nineteen (YOU_HURT.mendQuietFromMinded): `minded`, an animal minds you this
  * tick; the quiet counts from the last such tick.
@@ -134,7 +134,8 @@ export function mend(b: BreachState, inLitStation: boolean, minded = false): { r
   if (b.hurt === undefined) return { state: b, events: [] }
   const hurt = minded && YOU_HURT.mendQuietFromMinded ? { ...b.hurt, mindedAt: b.tick } : b.hurt
   const quietFrom = hurt.mindedAt ?? hurt.at
-  const why = inLitStation ? 'station' : b.tick - quietFrom >= ticks(YOU_HURT.mendQuietSeconds) ? 'quiet' : null
+  // Round twenty-four: no sooner than YOU_HURT.leastSeconds after the hurt, so the screen shows it.
+  const why = b.tick - hurt.at < ticks(YOU_HURT.leastSeconds) ? null : inLitStation ? 'station' : b.tick - quietFrom >= ticks(YOU_HURT.mendQuietSeconds) ? 'quiet' : null
   if (why === null) return { state: hurt === b.hurt ? b : { ...b, hurt }, events: [] }
   const { hurt: _mended, ...well } = b
   return { state: well, events: [{ kind: 'mended', why }] }

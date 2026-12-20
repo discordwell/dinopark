@@ -163,7 +163,10 @@ export const ANIMAL_UNSEEN = {
   walksIntoView: false,
   growlUnseenSeconds: 2,
   growlSeenSeconds: 1,
-  /** A growl holds this long past the seconds it asks; older (the bite held off, you in a refuge), the animal growls again before it bites. Mine. */
+  /**
+   * A growl holds this long past the seconds it asks; older (the bite held off), the animal growls again before it bites.
+   * Mine. R190 (1): its clock stands still while you are in a refuge; in longer than this, it growls again when you come out.
+   */
   growlHoldsSeconds: 4,
   restSeconds: 3,
 } as const
