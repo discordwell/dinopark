@@ -11,6 +11,7 @@ import { referenceWayPark } from '../testing/wayParks.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { burningAt, darkWalkPoints } from './wayLamps.ts'
+import { placesWithNothingTall } from '../testing/wayTall.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
@@ -38,6 +39,8 @@ describe("R182 (5): a burning lamp in view from every point of the walk under th
       const on = new Set(breachView(p.today, []).lamps.filter((l) => l.on).map((l) => l.key))
       for (const c of lamps) expect(on.has(`lamp:${c}`)).toBe(false)
       expect(p.today.level.way).toBeUndefined()
+      // And every ringed place and weapon station has something tall beside it, on the map and the skyline.
+      expect(placesWithNothingTall(p.act)).toEqual([])
     }, 120_000)
   }
 

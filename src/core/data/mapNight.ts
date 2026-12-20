@@ -286,3 +286,10 @@ export const WAY_APPROACH = {
   /** [guess] The cut's mend (mendApproaches) looks again this many times at most after leaving bays down. Undo: 0 (no mend). */
   mendPasses: 3,
 } as const
+
+/**
+ * R182 (5) (Addendum 29): every ringed place and weapon station stands within `nearMetres` of something `metres` high or
+ * more that the map's picture draws and the skyline shows (a building or tower of the scenery; no tree, lamp or fence).
+ * Look's numbers (tools/look/landmarks.ts TALL, its [mine]), held over parks by src/core/testing/wayTall.ts. Undo: look's.
+ */
+export const WAY_TALL = { metres: 5, nearMetres: 24 } as const
