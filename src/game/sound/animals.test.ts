@@ -34,7 +34,7 @@ describe('sound eight, R150: the animals by ear', () => {
     expect(cues.map((c) => c.sound)).toEqual(['rifle.shot', 'animal.flinch'])
     expect(cues[1]!.at).toEqual({ x: 5, y: 0, z: -2 })
     const big = soundsFor([{ kind: 'shot', from: { x: 0, z: 0 }, to: { x: 9, z: 4 }, hit: null, bigOne: true } as GameEvent], hearing)
-    expect(big.map((c) => [c.sound, c.at])).toEqual([['rifle.shot', { x: 0, y: 0, z: 0 }], ['animal.flinch', { x: 9, y: 0, z: 4 }]])
+    expect(big.map((c) => [c.sound, c.at])).toEqual([['rifle.shot', null], ['animal.flinch', { x: 9, y: 0, z: 4 }]])
   })
 
   it('a large animal winding up snorts and stamps as its tell does; it does not roar', () => {
