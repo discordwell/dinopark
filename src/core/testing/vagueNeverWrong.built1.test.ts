@@ -22,7 +22,7 @@ describe("the map's night is vague, never wrong, on the built parks (1 of 2)", (
     expect(parks.length).toBe(WAY_PARKS.built / 2)
     expect(lies).toEqual([])
     const mended = parks.filter((p) => (p.act.level.way?.opened?.length ?? 0) > 0)
-    console.log(`the cut left a ground's fence down on ${mended.length} of ${parks.length} built parks: ${mended.map((p) => p.name).join(', ')}`)
+    console.log(`the cut built a gate in a ground's fence on ${mended.length} of ${parks.length} built parks: ${mended.map((p) => p.name).join(', ')}`)
     expect(mended.length).toBeLessThanOrEqual(parks.length / 5)
   }, 600_000)
 })

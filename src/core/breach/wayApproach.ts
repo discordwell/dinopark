@@ -11,9 +11,10 @@
  * the rest from there, and the approach is hidden when that rest is longer than WAY_APPROACH.mostRatio times the straight
  * metres left (and WAY_APPROACH.leastMetres longer): the place is in sight and reached only round the back.
  *
- * The mend (`mendApproaches`, under the map's night only): where a ground's fence stands across a hidden approach's last
- * metres, the cut leaves that bay of it down, as the night leaves a ground's fence broken where its packs came out
- * (R149): a second way in (WayLevel.opened, drawn on the paper by MapNightView.ways).
+ * The mend (`mendApproaches`, under the map's night only): where a bay of a ground's fence stands across a hidden
+ * approach's last metres, the cut builds a gate in it, as a ground's front and back gates stand (`groundFence:<ground>:
+ * gate:<outside cell>:a|b`, LEVEL_WORLD.gateWidth apart): a second way in, part of the park as built, so the pristine
+ * paper may draw it (08 section 2.4: "no broken fences") (WayLevel.opened; MapNightView.ways).
  */
 import type { BreachLevel } from '../../contract/level.ts'
 import type { WayLevel } from '../../contract/way.ts'
@@ -25,7 +26,8 @@ import { distance, sub, type Vec2 } from '../geom/vec2.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { cellOf } from '../geom/grid.ts'
 import { collidersIn } from '../geom/colliders.ts'
-import { rayHit } from '../geom/shapes.ts'
+import { rayHit, type Collider } from '../geom/shapes.ts'
+import { LEVEL_WORLD } from '../data/level.ts'
 
 export interface WayPlace {
   readonly kind: 'airfield' | 'town' | 'job' | 'station' | 'checkpoint'
@@ -121,24 +123,39 @@ function groundBaysAcross(level: BreachLevel, a: Vec2, b: Vec2): readonly string
     .map((c) => c.id)
 }
 
+/** A ground's fence bay as a gate: its two leaves either side of a LEVEL_WORLD.gateWidth gap, named as the cut names a ground's gates. */
+function gateIn(c: Collider): Collider[] {
+  const parts = /^groundFence:(\d+):(\d+):(\d+)$/.exec(c.id)
+  if (parts === null || c.shape.kind !== 'wall') return [c]
+  const { a, b } = c.shape
+  const len = Math.hypot(b.x - a.x, b.z - a.z)
+  const t = Math.max(0, (len - LEVEL_WORLD.gateWidth) / 2 / len)
+  const id = `groundFence:${parts[1]}:gate:${parts[3]}`
+  return [
+    { ...c, id: `${id}:a`, shape: { ...c.shape, a, b: { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t } } },
+    { ...c, id: `${id}:b`, shape: { ...c.shape, a: { x: b.x - (b.x - a.x) * t, z: b.z - (b.z - a.z) * t }, b } },
+  ]
+}
+
 /**
- * Under the map's night: the level with a ground's fence left down in each bay that stands across a hidden approach's
- * last metres (from where the walker came near to the place), until no approach is hidden that such a bay closes, at
- * most WAY_APPROACH.mendPasses times over. Returns the level as it was when nothing is hidden.
+ * Under the map's night: the level with a gate built in each bay of a ground's fence that stands across a hidden
+ * approach's last metres (from where the walker came near to the place), until no approach is hidden that such a bay
+ * closes, at most WAY_APPROACH.mendPasses times over. Returns the level as it was when nothing is hidden.
  */
 export function mendApproaches(level: BreachLevel & { readonly way: WayLevel }): BreachLevel & { readonly way: WayLevel } {
   let out = level
   for (let pass = 0; pass < WAY_APPROACH.mendPasses; pass++) {
     const bays = new Set<string>()
     for (const a of approaches(out)) if (hidden(a)) for (const id of groundBaysAcross(out, a.near!, a.to.at)) bays.add(id)
-    if (bays.size === 0) break
     const colliders = out.geometry.colliders
-    const opened = colliders.filter((c) => bays.has(c.id)).map((c) => {
-      const s = c.shape
-      const at = s.kind === 'wall' ? { x: (s.a.x + s.b.x) / 2, z: (s.a.z + s.b.z) / 2 } : { x: 0, z: 0 }
-      return { id: c.id, at }
+    const gated = colliders.filter((c) => bays.has(c.id) && c.shape.kind === 'wall' && gateIn(c).length === 2)
+    if (gated.length === 0) break
+    const opened = gated.map((c) => {
+      const w = c.shape as Extract<Collider['shape'], { kind: 'wall' }>
+      return { id: c.id, at: { x: (w.a.x + w.b.x) / 2, z: (w.a.z + w.b.z) / 2 } }
     })
-    out = { ...out, geometry: { ...out.geometry, colliders: colliders.filter((c) => !bays.has(c.id)) }, way: { ...out.way, opened: [...(out.way.opened ?? []), ...opened] } }
+    const ids = new Set(gated.map((c) => c.id))
+    out = { ...out, geometry: { ...out.geometry, colliders: colliders.flatMap((c) => (ids.has(c.id) ? gateIn(c) : [c])) }, way: { ...out.way, opened: [...(out.way.opened ?? []), ...opened] } }
   }
   return out
 }

@@ -52,9 +52,10 @@ export interface WayLevel {
    */
   readonly named: readonly { readonly kind: 'station' | 'penGate' | 'checkpoint' | 'airfield' | 'town'; readonly at: Vec2 }[]
   /**
-   * Addendum 30 (2) (src/core/breach/wayApproach.ts `mendApproaches`): the bays of a ground's fence the cut left down so
-   * that no place the night sends you to is reached only round the back from the side the map's straight line brings you:
-   * each its collider's id (gone from `geometry.colliders`) and its middle (world metres). Absent: none needed.
+   * Addendum 30 (2) (src/core/breach/wayApproach.ts `mendApproaches`): the bays of a ground's fence in which the cut built
+   * a gate so that no place the night sends you to is reached only round the back from the side the map's straight line
+   * brings you: each the bay's collider id as it stood (now `groundFence:<ground>:gate:<outside cell>:a|b`, the gate's two
+   * leaves in `geometry.colliders`) and the gate's middle (world metres). Absent: none needed.
    */
   readonly opened?: readonly { readonly id: string; readonly at: Vec2 }[]
 }
@@ -166,7 +167,7 @@ export interface MapNightView {
   readonly points: readonly { readonly kind: 'rack'; readonly x: number; readonly y: number; readonly emptied: boolean }[] | null
   /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise. */
   readonly lesson: boolean
-  /** Addendum 30 (2): each second way in the cut made (WayLevel.opened, a ground's fence left down), at its middle in site cells: drawn on the paper as a gap. */
+  /** Addendum 30 (2): each gate the cut built in a ground's fence (WayLevel.opened), at its middle in site cells: part of the park as built, drawn on the paper as a gate. */
   readonly ways: readonly { readonly x: number; readonly y: number }[]
 }
 

@@ -4,7 +4,7 @@
  * station) is reached from the side the map's straight line brings you, with no approach that only a way round the back
  * opens (wayApproach.ts). Here: the reference parks, and the three built parks of the first 60 that had one at 07ec025e
  * (optimiser 1, 41 and 69: each a ringed job or a station just outside a ground's fence, the walker come in through the
- * ground's break), where the cut leaves that bay down under the map's night and today's night keeps the fence. The other
+ * ground's break), where the cut builds a gate in that bay under the map's night and today's night keeps the fence. The other
  * built parks: vagueNeverWrong.built1/2.test.ts.
  */
 import { describe, expect, it } from 'vitest'
@@ -21,7 +21,7 @@ describe("Addendum 30 (2): no place of the map's night is reached only round the
   }, 120_000)
 
   for (const seed of [1, 41, 69]) {
-    it(`built park ${seed}: the cut leaves the ground's fence down where it hid a place, under the map's night only`, () => {
+    it(`built park ${seed}: the cut builds a gate in the ground's fence where it hid a place, under the map's night only`, () => {
       const p = builtWayPark(seed)!
       expect(left(p.name, p.act.level)).toEqual([])
       const opened = p.act.level.way?.opened ?? []
@@ -30,7 +30,10 @@ describe("Addendum 30 (2): no place of the map's night is reached only round the
       const fence = p.today.level.geometry.colliders.filter((c) => ids.has(c.id))
       expect(fence.length).toBe(ids.size)
       expect(fence.every((c) => c.id.startsWith('groundFence:'))).toBe(true)
-      const unmended = { ...p.act.level, geometry: { ...p.act.level.geometry, colliders: [...p.act.level.geometry.colliders, ...fence] } }
+      // In its place the gate's two leaves, as the cut names a ground's gates (look draws them as a gate, not broken).
+      const leaves = p.act.level.geometry.colliders.filter((c) => /^groundFence:\d+:gate:\d+:[ab]$/.test(c.id) && !p.today.level.geometry.colliders.some((t) => t.id === c.id))
+      expect(leaves.length).toBe(2 * ids.size)
+      const unmended = { ...p.act.level, geometry: { ...p.act.level.geometry, colliders: [...p.act.level.geometry.colliders.filter((c) => !leaves.includes(c)), ...fence] } }
       expect(left(p.name, unmended).length).toBeGreaterThan(0)
     }, 120_000)
   }
