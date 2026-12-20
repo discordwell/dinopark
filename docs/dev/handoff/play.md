@@ -37,8 +37,9 @@ Everything before `9857eba5` is on main.
 - **Sounds in plain words**: step mode prints `+0.27s animal.hiss (a hiss) loud 0.512 behind near` from
   `src/core/data/heardWords.ts`, which the sound lane owns; play seeded it. `docs/play/HOW.md` is held under 700
   words by `tools/play/guide.test.ts`.
-- **Whole suite** on a worker before the last steps: 2,684 passed, 2 failed, both time limits under a load near 30
-  (`look.test.ts`'s strike night, `night.test.ts`'s CPU budget for a night of waits); each passes alone there.
+- **Whole suite** on a worker at `2687045c` (main merged): 2,809 passed, 7 skipped; `pnpm build`,
+  `node tools/save-check.ts` and `pnpm check:opening` green. Earlier runs at a load near 30 failed two time limits
+  (`look.test.ts`'s strike night, `night.test.ts`'s CPU budget for a night of waits); each passed alone there.
 
 ## What is half done
 
