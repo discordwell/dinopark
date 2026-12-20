@@ -244,6 +244,8 @@ export interface Answers {
   readonly longestSilent: number
   readonly ownerless: Map<string, number>
   readonly unread: Set<string>
+  /** Seconds of growled leads the striker's own was not the loudest by EARS.aboveDb, by what was loudest instead ('bed': nothing over the bed). */
+  readonly rivals: Map<string, number>
   readonly minutes: number
 }
 
@@ -254,13 +256,15 @@ export function answer(n: Night): Answers {
   const sounded: number[] = []
   const above: number[] = []
   const aboveWorld: number[] = []
+  /** What was within EARS.aboveDb of the striker's own, or over it, in growled leads: seconds by the loudest other sound. */
+  const rivals = new Map<string, number>()
   let growled = 0
   const bare: number[] = []
   /**
    * For the window [from, to): the share of it a sound of `who`'s own sounded, the share it was the loudest by EARS.aboveDb,
    * and the share it was the loudest of the world (all but your own sounds) by as much.
    */
-  const window = (who: string, from: number, to: number): [number, number, number] => {
+  const window = (who: string, from: number, to: number, rivals?: Map<string, number>): [number, number, number] => {
     let [own, top, world, steps] = [0, 0, 0, 0]
     for (let t = from + 1e-6; t < to; t += STEP) {
       steps++
@@ -271,6 +275,11 @@ export function answer(n: Night): Answers {
       const restWorld = others.filter((s) => !yours(s)).reduce((m, s) => Math.max(m, s.db), bed(t))
       if (mine > -Infinity) own++
       if (mine >= rest + EARS.aboveDb) top++
+      else if (rivals) {
+        const loudest = others.reduce<Span | null>((m, s) => (m === null || s.db > m.db ? s : m), null)
+        const name = loudest === null || loudest.db < bed(t) ? 'bed' : loudest.ear.key
+        rivals.set(name, (rivals.get(name) ?? 0) + STEP)
+      }
       if (mine >= restWorld + EARS.aboveDb) world++
     }
     return steps ? [own / steps, top / steps, world / steps] : [0, 0, 0]
@@ -284,7 +293,7 @@ export function answer(n: Night): Answers {
     }
     growled++
     leads.push(b.t - g.t)
-    const [own, top, world] = window(b.by, g.t, b.t)
+    const [own, top, world] = window(b.by, g.t, b.t, rivals)
     sounded.push(own)
     above.push(top)
     aboveWorld.push(world)
@@ -323,7 +332,7 @@ export function answer(n: Night): Answers {
   }
   const ownerless = new Map<string, number>()
   for (const e of n.heard) if ((e.key.startsWith('animal.') || e.key.startsWith('pack.')) && e.placed && !e.animal && !e.key.endsWith(':stop')) ownerless.set(e.key, (ownerless.get(e.key) ?? 0) + 1)
-  return { bites: n.bites.length, growled, leads, sounded, above, aboveWorld, bare, sides, pans, behindDull, prowlSeconds: prowlTicks / TICK_HZ, silentSeconds: silentTicks / TICK_HZ, longestSilent, ownerless, unread, minutes: n.seconds / 60 }
+  return { bites: n.bites.length, growled, leads, sounded, above, aboveWorld, bare, sides, pans, behindDull, prowlSeconds: prowlTicks / TICK_HZ, silentSeconds: silentTicks / TICK_HZ, longestSilent, ownerless, unread, rivals, minutes: n.seconds / 60 }
 }
 
 // ---------------------------------------------------------------- the list a player hears, second by second
@@ -357,7 +366,7 @@ const range = (s: string): number[] => {
 
 if (import.meta.main && args[0] === '--sum') {
   // Nights heard by several runs at once (`--out`), answered together.
-  summarize(args.slice(1).flatMap((file) => (JSON.parse(readFileSync(file, 'utf8')) as (Omit<Answers, 'ownerless' | 'unread'> & { ownerless: [string, number][]; unread: string[] })[]).map((a) => ({ ...a, ownerless: new Map(a.ownerless), unread: new Set(a.unread) }))))
+  summarize(args.slice(1).flatMap((file) => (JSON.parse(readFileSync(file, 'utf8')) as (Omit<Answers, 'ownerless' | 'unread' | 'rivals'> & { ownerless: [string, number][]; unread: string[]; rivals?: [string, number][] })[]).map((a) => ({ ...a, ownerless: new Map(a.ownerless), unread: new Set(a.unread), rivals: new Map(a.rivals ?? []) }))))
 } else if (import.meta.main) {
   const who = (flag('--who') ?? 'firstTimer,skilled').split(',') as BreachProfile[]
   const nights: { name: string; start: () => ReturnType<typeof doorNight>; who: BreachProfile; seed: number }[] = []
@@ -387,7 +396,7 @@ if (import.meta.main && args[0] === '--sum') {
     }
   }
   const out = flag('--out')
-  if (out) writeFileSync(out, JSON.stringify(all.map((a) => ({ ...a, ownerless: [...a.ownerless], unread: [...a.unread] }))))
+  if (out) writeFileSync(out, JSON.stringify(all.map((a) => ({ ...a, ownerless: [...a.ownerless], unread: [...a.unread], rivals: [...a.rivals] }))))
   summarize(all)
 }
 
@@ -416,6 +425,9 @@ function summarize(all: readonly Answers[]): void {
   console.log(`side:  ${sides.length} growls heard: ahead ${count('ahead')}, left ${count('left')}, right ${count('right')}, behind ${count('behind')}; |pan| median ${f(median(pans))}, under 0.38 (within 22 degrees of the middle, front or back) ${share(pans, (x) => x < 0.38)}`)
   console.log(`       behind on two speakers: told from the same place ahead only by its dullness, low-pass median ${f(median(dull), 0)} Hz against ${PLACE.openHz} Hz ahead`)
   console.log(`prowl: ${f(sum((a) => a.prowlSeconds), 0)} animal-seconds awake to you within ${EARS.nearMetres} m; no sound of its own over the bed in ${f(sum((a) => a.silentSeconds), 0)} of them (${f((100 * sum((a) => a.silentSeconds)) / Math.max(1e-9, sum((a) => a.prowlSeconds)), 0)}%); longest silent stretch ${f(Math.max(0, ...all.map((a) => a.longestSilent)), 1)} s`)
+  const rivals = new Map<string, number>()
+  for (const a of all) for (const [k, v] of a.rivals) rivals.set(k, (rivals.get(k) ?? 0) + v)
+  console.log(`growl leads where the striker was not the loudest by ${EARS.aboveDb} dB, the loudest other sound, seconds: ${[...rivals].sort((x, y) => y[1] - x[1]).slice(0, 10).map(([k, v]) => `${k} ${f(v, 1)}`).join(', ') || 'none'}`)
   const ownerless = new Map<string, number>()
   for (const a of all) for (const [k, v] of a.ownerless) ownerless.set(k, (ownerless.get(k) ?? 0) + v)
   console.log(`no animal behind it (an animal's sound with no animal within ${4} m of where it played): ${[...ownerless].map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}`)
