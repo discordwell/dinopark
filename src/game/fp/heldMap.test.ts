@@ -18,7 +18,7 @@ import type { Seed } from '../../contract/ids.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
 import { advanceBreach } from '../../core/acts/breach.ts'
-import { withWay } from '../../core/breach/mapNight.ts'
+import { wayLevelOf, withWay } from '../../core/breach/mapNight.ts'
 import { nightOf } from '../../core/frontback/night.ts'
 import { nextOpeningInput } from '../../core/scripted/breachBot.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
@@ -65,7 +65,8 @@ describe('the held map', () => {
 
 // Look round twenty-nine (08 section 2.2: "The map fills the lower two thirds of the view. The top third still shows the world").
 describe('the held map under the map night', () => {
-  const night: BreachAct = { ...act, level: { ...level, way: {} as NonNullable<BreachAct['level']['way']> } }
+  // lane/way, 2026-12-20: the corridor's own way (wayLevelOf), not an empty stand-in, now that the view reads its radio.
+  const night: BreachAct = { ...act, level: { ...level, way: wayLevelOf(act) } }
   for (const aspect of [16 / 9, 16 / 10])
     it(`raised, it fills the lower two thirds and leaves the top third to the world (aspect ${aspect.toFixed(2)})`, () => {
       const [top, bottom] = faceSpan({ raisedSeconds: 2, circle: null, notes: [] }, aspect, night)
