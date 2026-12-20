@@ -18,8 +18,8 @@ import { ease } from '../../assets/looks/brochure/motion.ts'
 import { stageStun } from '../../assets/looks/brochure/stun.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { GuardScene, Vec3 } from '../../contract/view.ts'
-import { GUARD_SCENE } from '../../core/data/look.ts'
-import { guardDown, guardShots, sceneMark } from '../../core/guardScene.ts'
+import { GUARD_SCENE, STRUGGLE } from '../../core/data/look.ts'
+import { guardDown, guardMeets, guardShots, sceneMark } from '../../core/guardScene.ts'
 
 /** One man's scene, kept for the night: who, which, where it began, and the instances it poses. */
 export interface Save {
@@ -45,6 +45,8 @@ export interface Save {
   readonly stood?: Struck
   /** Round nineteen (GUARD_SCENE.struck.standMetres): your eye when the scene began; the animal on you stands back from it. */
   readonly eye?: Vec3
+  /** Round twenty-one (STRUGGLE): the seconds he has been held fighting, unseen, latched as he is first seen; unset otherwise. */
+  struggle?: number
 }
 
 /** An animal's drawn place: Three's root position and its yaw about +Y. */
@@ -64,6 +66,19 @@ export function placeOf(scene: GuardScene, at: { readonly x: number; readonly z:
 /** Seconds from the hit at which the man is down and his mark lies with him. */
 export const saveDown = (save: Save): number => guardDown(save.scene)
 
+/**
+ * Round twenty-one, step 2 (STRUGGLE; art/post-scene): what `save.struggle` is at frame clock `now`, the view holding his scene
+ * at `held` seconds from the hit (FirstPersonView.falls; undefined when it does not hold it). Held at the meet (unseen), the
+ * seconds since the meet on his scene's own clock; played on from there (seen), the seconds latched as he was first seen,
+ * until STRUGGLE.latchSeconds past the meet; otherwise none.
+ */
+export function struggleOf(save: Save, held: number | undefined, now: number): number | undefined {
+  if (held === undefined || save.scene.kind !== 'pack') return undefined
+  const meet = guardMeets(save.scene)
+  if (held <= meet) return Math.max(0, now - save.start - meet)
+  return held - meet < STRUGGLE.latchSeconds ? save.struggle : undefined
+}
+
 /** Seconds from the hit at which he fires. */
 export const shotsOf = (save: Save): readonly number[] => guardShots(save.scene)
 
@@ -77,6 +92,11 @@ export function playSave(save: Save, seconds: number, eye: Vec3 | undefined = sa
   // Without its animal (not drawn, or risen and its own again) the scene poses a stand-in, so he lies as it left him.
   const animal = save.animal && !save.free ? save.animal : ghost
   const t = seconds - GUARD_SCENE.windUp
+  // Round twenty-one (art/post-scene): both rigs read the held seconds off their roots (the kit's struggle loop), or none.
+  for (const r of [guard.root, animal.root]) {
+    if (save.struggle === undefined) delete r.userData.struggleSeconds
+    else r.userData.struggleSeconds = save.struggle
+  }
   if (scene.kind === 'pack') {
     stageSave(guard, animal, scene.hunter, scene.clip, mark, yaw, t, scene.mirror, stain)
     // A stunned raptor big one is the rules' again once they stand it up (it is not drawn lying where it fell when it strikes again).

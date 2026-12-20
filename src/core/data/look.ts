@@ -484,8 +484,11 @@ export const PISTOL_HELD = { hands: 4, slideBack: 1 } as const
  * `mapIdleFrom`: the kit's hand-over, "Frame 45 hands off to map idle(.50)": the held paper's idle clock as the scene
  * ends, so the map in the hands goes on up rather than dropping out of the frame to lift again.
  * [mine] Undo: approachSeconds 0 and returnSeconds 0 (the eye jumps to the counter and back); mapIdleFrom 0.
+ * Actors round twenty-one, step 2 (art/post-scene, "Actors · from the door to the map"): through the walk before the pistol's
+ * grip the empty hands play the kit's `approach` (`handsApproach`, its length, 2.00 s once), timed to end on its last frame
+ * as `takePistol` begins, so the hands swing and reach into the pickup in place of standing in its first pose.
  */
-export const CHECKPOINT_EYE = { approachSeconds: 0.5, returnSeconds: 0.8, standOff: 1.8, mapIdleFrom: 0.5 } as const
+export const CHECKPOINT_EYE = { approachSeconds: 0.5, returnSeconds: 0.8, standOff: 1.8, mapIdleFrom: 0.5, handsApproach: 2 } as const
 
 /**
  * Look round twenty-nine (08 sections 2.3 and 2.4; art/checkpoint's pencil marks, src/assets/looks/brochure/pencil.ts):
@@ -1582,6 +1585,14 @@ export const GROWL_BODY = { coilSeconds: 0.25 } as const
  * carries a light of `power` (NIGHT_PRINT.power's scale: a walk lamp is 11) `height` metres over his feet. [mine] Undo: power 0.
  */
 export const SAVE_LIGHT = { power: 5, height: 1.4 } as const
+
+/**
+ * Actors round twenty-one, step 2 (art/post-scene, "Actors · when the guard is first seen"): a man whose fall you have not
+ * seen (FirstPersonView.falls held at the meet) is drawn fighting, both rigs in the kit's struggle loop for the seconds held;
+ * on the first frame his scene plays on (his body stood in your frame) the held seconds stay latched for `latchSeconds` while
+ * the kit eases the rest of the effort into his fall, then are cleared. The packet's ".15 s (4½ frames)".
+ */
+export const STRUGGLE = { latchSeconds: 0.15 } as const
 
 /**
  * Lane/actors round seventeen, step 2 (stranger W, sprawling's claw opening, f256: it "stands at your face and never bites or

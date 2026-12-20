@@ -8,10 +8,10 @@ import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { stageStun, stunTracks, type LargeAnimal } from '../../assets/looks/brochure/stun.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
-import { GUARD_SCENE } from '../../core/data/look.ts'
-import { saveDownAt, stunDownAt } from '../../core/guardScene.ts'
+import { GUARD_SCENE, STRUGGLE } from '../../core/data/look.ts'
+import { guardMeets, saveDownAt, stunDownAt } from '../../core/guardScene.ts'
 import type { GuardScene } from '../../contract/view.ts'
-import { placeOf, playSave } from './save.ts'
+import { placeOf, playSave, struggleOf, type Save } from './save.ts'
 
 const rig = (): AssetInstance => ({ root: new Object3D(), clips: [], setPose: () => {}, clipLength: () => 0, dispose: () => {} })
 
@@ -212,4 +212,57 @@ describe('the scene lays the man and the animal where core says', () => {
             }
           }
       })
+})
+
+// Round twenty-one, step 2 (art/post-scene, "when the guard is first seen"; round twenty drew a man held unseen frozen at the
+// meet): held, he and the animal fight in the kit's loop; seen, they go on from where the fight stood into his fall.
+describe('a man held unseen fights on and is found fighting', () => {
+  for (const clip of ['saveSide', 'saveShoulder', 'saveAhead'] as const)
+    it(`loops the struggle while held and eases it into his fall once seen (${clip})`, () => {
+      const scene = { kind: 'pack', hunter: 'animal.velociraptor', clip, mirror: false, fits: true } as const
+      const make = (name: 'person.detail' | 'animal.velociraptor', variant: number) => getAsset(name, assetSpec(name).size, variant, 'breach')
+      const save: Save = { member: 'member:1', by: 'actor:4', scene, ...placeOf(scene, { x: 2, z: -40 }, 0, 0.3), start: 10, guard: make('person.detail', 13), animal: make('animal.velociraptor', 0), struck: null }
+      const meet = guardMeets(scene)
+      // Both bodies' every bone, in the world.
+      const pose = (held: number | undefined, now: number): number[] => {
+        save.struggle = struggleOf(save, held, now)
+        playSave(save, held ?? now - save.start)
+        const out: number[] = []
+        for (const r of [save.guard!.root, save.animal!.root]) {
+          r.updateMatrixWorld(true)
+          r.traverse((o) => out.push(...o.matrixWorld.elements))
+        }
+        return out
+      }
+      const differ = (a: number[], b: number[]) => a.some((x, i) => Math.abs(x - b[i]!) > 1e-4)
+      // At the meet the loop stands as the scene left it; held 0.3 s and 0.6 s on, they move; a loop later, as before.
+      const atMeet = pose(undefined, save.start + meet)
+      expect(differ(pose(meet, save.start + meet), atMeet)).toBe(false)
+      const a = pose(meet, save.start + meet + 0.3)
+      expect(differ(a, atMeet)).toBe(true)
+      expect(differ(pose(meet, save.start + meet + 0.6), a)).toBe(true)
+      expect(differ(pose(meet, save.start + meet + 0.3 + 1.2), a)).toBe(false)
+      // Seen 0.35 s into the fight (40 s after the meet): the frame after, he is still in it, the effort easing out...
+      pose(meet, save.start + meet + 40.35)
+      const seen = pose(meet + 0.02, save.start + meet + 40.37)
+      const unheld = (since: number) => {
+        const kept = save.struggle
+        save.struggle = undefined
+        playSave(save, meet + since)
+        const out: number[] = []
+        for (const r of [save.guard!.root, save.animal!.root]) {
+          r.updateMatrixWorld(true)
+          r.traverse((o) => out.push(...o.matrixWorld.elements))
+        }
+        save.struggle = kept
+        return out
+      }
+      expect(save.struggle).toBeCloseTo(40.35, 9)
+      expect(differ(seen, unheld(0.02))).toBe(true)
+      // ...and past STRUGGLE.latchSeconds he falls as a fall seen as it came.
+      expect(differ(pose(meet + STRUGGLE.latchSeconds + 0.01, save.start + meet + 40.6), unheld(STRUGGLE.latchSeconds + 0.01))).toBe(false)
+      expect(save.struggle).toBeUndefined()
+      save.guard!.dispose()
+      save.animal!.dispose()
+    })
 })

@@ -87,10 +87,15 @@ export function onTheBooth(way: WayView, c: number): EntityView[] {
   return out
 }
 
-/** What is in your hands `c` seconds into the clips: the hands, the pistol from its grip, the map from its own, one clip. */
+/**
+ * What is in your hands `c` seconds into the clips: the hands, the pistol from its grip, the map from its own, one clip.
+ * Round twenty-one (art/post-scene): before the clips, on the walk to the counter, the empty hands' `approach`, ending as
+ * `takePistol` begins (CHECKPOINT_EYE.handsApproach).
+ */
 export function inTheHands(c: number): EntityView[] {
-  const { clip, t } = sceneClip(c)
   const eye = { x: 0, y: 0, z: 0 }
+  if (c < 0) return [item('held:hands', 'fp.hands', eye, 'approach', Math.max(0, CHECKPOINT_EYE.handsApproach + c), 0, PISTOL_HELD.hands)]
+  const { clip, t } = sceneClip(c)
   const out = [item('held:hands', 'fp.hands', eye, clip, t, 0, PISTOL_HELD.hands)]
   if (c >= pistolGrip) out.push(item('held:pistol', 'fp.pistol', eye, clip, t))
   if (clip === 'takeMap' && t >= paperGrip) out.push(item('held:map', 'fp.map', eye, clip, t, 0, MAP_FACE.way.variant))

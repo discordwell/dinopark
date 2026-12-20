@@ -10,7 +10,7 @@ import type { Seed } from '../../contract/ids.ts'
 import type { CameraView } from '../../contract/view.ts'
 import { advanceBreach } from '../../core/acts/breach.ts'
 import { withWay } from '../../core/breach/mapNight.ts'
-import { CHECKPOINT_EYE } from '../../core/data/look.ts'
+import { CHECKPOINT_EYE, PISTOL_HELD } from '../../core/data/look.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
 import { nightOf } from '../../core/frontback/night.ts'
 import { nextOpeningInput } from '../../core/scripted/breachBot.ts'
@@ -18,7 +18,8 @@ import { atTheDoor } from '../../core/testing/cut.ts'
 import { referencePark } from '../../core/testing/referenceParks.ts'
 import { breachView } from '../../core/view/firstPersonView.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
-import { createCheckpoint } from './checkpoint.ts'
+import { getAsset } from '../../assets/registry.ts'
+import { createCheckpoint, inTheHands } from './checkpoint.ts'
 
 type Frame = { readonly act: BreachAct; readonly camera: CameraView; readonly held: readonly string[]; readonly shelf: readonly string[]; readonly scene: number | null }
 
@@ -95,4 +96,30 @@ describe('the checkpoint\'s scene, staged (R179 (2))', () => {
     expect(shot.held).toContain('fp.pistol')
     expect(shot.held).not.toContain('fp.map')
   })
+
+  // Round twenty-one, step 2 (art/post-scene, "from the door to the map"): round twenty's hands stood in the pickup's first
+  // pose the whole walk to the counter.
+  it('on the walk to the counter the empty hands play the kit\'s approach, and it ends in the pickup\'s first pose', () => {
+    const hands = getAsset('fp.hands', assetSpec('fp.hands').size, PISTOL_HELD.hands, 'breach')
+    expect(hands.clipLength('approach')).toBeCloseTo(CHECKPOINT_EYE.handsApproach, 9)
+    const walk = inTheHands(-1.2)
+    expect(walk.map((e) => [e.asset, e.clip, e.variant])).toEqual([['fp.hands', 'approach', PISTOL_HELD.hands]])
+    expect(walk[0]!.clipTime).toBeCloseTo(CHECKPOINT_EYE.handsApproach - 1.2, 9)
+    const bones = (clip: string, t: number) => {
+      hands.setPose(clip, t)
+      hands.root.updateMatrixWorld(true)
+      const out: number[] = []
+      // What is drawn: a hidden arm may stand anywhere.
+      hands.root.traverseVisible((o) => out.push(...o.matrixWorld.elements))
+      return out
+    }
+    const [end, start] = [inTheHands(-1e-6)[0]!, inTheHands(0)[0]!]
+    expect(start.clip).toBe('takePistol')
+    const [a, b] = [bones(end.clip!, end.clipTime), bones(start.clip!, start.clipTime)]
+    expect(a.length).toBe(b.length)
+    expect(Math.max(...a.map((x, i) => Math.abs(x - b[i]!)))).toBeLessThan(1e-3)
+    expect(bones('approach', 0.3)).not.toEqual(bones('approach', 0.9))
+    hands.dispose()
+  })
 })
+
