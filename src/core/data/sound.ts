@@ -1783,7 +1783,7 @@ export const DESK_SOUND = {
  */
 export const RAIN = {
   on: false,
-  level: 0.06,
+  level: 0.04,
   inSeconds: 4,
   hiss: { lowHz: 600, highHz: 7000, gain: 0.9 },
   body: { hz: 900, gain: 0.6, patterHz: 9, patter: 0.35 },
