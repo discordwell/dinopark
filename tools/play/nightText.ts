@@ -2,6 +2,7 @@
  * The night's ops as plain text an agent reads in a few seconds: `lookText` (what is in sight, heard and on the screen),
  * `mapText` (the held map's face, as the view draws it), and `truthOf` (the whole state, for an analyst).
  */
+import { heardWords } from '../../src/core/data/heardWords.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { MapGround, MapView } from '../../src/contract/view.ts'
 import { NATIVE_LOOK } from '../../src/core/data/bot.ts'
@@ -169,23 +170,8 @@ export function lookText(d: LookData, reactionTicks: number): string {
   return lines.join('\n') + '\n'
 }
 
-/** Sounds in plain words; one not listed is said by its cue name. */
-const SOUND_WORDS: Readonly<Record<string, string>> = {
-  'animal.hiss': 'a hiss', 'pack.chitter': 'chittering', 'animal.roar': 'a roar', 'animal.call': 'a call', 'big.call': 'a huge call',
-  'animal.step': 'heavy footfalls', 'animal.feed': 'feeding', 'animal.near': 'something close', 'animal.charge': 'a charge',
-  'animal.hurt': 'an animal hurt', 'animal.die': 'an animal dying', 'animal.flinch': 'a round landing in an animal', 'animal.settle': 'an animal settling',
-  'animal.turn': 'an animal turning', 'animal.fall': 'a heavy fall', 'animal.rise': 'something heavy getting up', 'pack.follow': 'a low chuckle',
-  'pack.rise': 'a pack rising', 'pack.flee': 'something running off', 'pack.cry': 'a cry over a body', 'pack.wound': 'a wounded cry and yelps',
-  'rifle.shot': 'your rifle', 'rifle.dry': 'a dry click', 'rifle.reload': 'the rifle loaded', 'job.horn': 'a horn', 'job.done': 'a bolt going home',
-  'relay.breaker': 'a breaker thrown', 'relay.already': 'a lever already down', 'door.open': 'a heavy door opening', 'door.barred': 'a barred door',
-  'station.save': 'a station door', 'station.dead': 'a dead click', 'rack.empty': 'an empty rack', 'rack.take': 'rounds taken from a rack',
-  'night.siren': 'a siren', 'member.shout': 'a man shouting', 'member.step': 'boots', 'member.die': 'a man dying', 'member.hit': 'a man hit',
-  'member.rifle': "a man's rifle", 'member.boot': 'boots running', 'player.die': 'your death', 'player.wake': 'waking', 'player.hurt': 'you are hit',
-  'player.mend.station': 'your wound dressed', 'player.mend.quiet': 'your breath steadying', 'step.bump': 'you bump into something',
-  'step.bump.water': 'a splash: the water stops you at its edge', 'sting.strike': 'a sting', 'sting.ending': 'the ending', 'radio.rollCall': 'the radio roll call',
-  'radio.chatter': 'radio chatter', 'contain.failed': 'the contain failed',
-}
-export const soundWords = (sound: string): string => SOUND_WORDS[sound] ?? sound.replace('.', ' ')
+/** Sounds in the plain words of the one table step mode prints too (src/core/data/heardWords.ts); one not listed is said by its name. */
+export const soundWords = (sound: string): string => heardWords(sound) ?? sound
 
 const GROUND: Readonly<Record<MapGround, string>> = { meadow: '.', walk: '=', road: '-', forest: '^', water: '~', pen: ',', building: '#' }
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']

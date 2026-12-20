@@ -13,8 +13,9 @@
 //                                                         step mode: runs the game 15 ticks (a tick is 1/30 s; ms=500
 //                                                         is the same, rounded to whole ticks) and prints the ticks run,
 //                                                         the screenshot's path, op=clock's line and each sound started
-//                                                         since the last read: `+0.27s animal.hiss loud 0.512 behind near`,
-//                                                         its time into the step, its loudness (1 is a sound at its full
+//                                                         since the last read: `+0.27s animal.hiss (a hiss) loud 0.512 behind near`,
+//                                                         its time into the step, its name and the plain words of
+//                                                         src/core/data/heardWords.ts, its loudness (1 is a sound at its full
 //                                                         strength, as near as it gets; a few are louder by design, a
 //                                                         raptor's tell is 2), its side of the way the player faces (ahead,
 //                                                         left, right, behind, each a quarter, so ahead is within 45
@@ -82,6 +83,7 @@ import { appendFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { TICK_HZ, TICK_SECONDS } from '../../src/core/data/scale.ts'
+import { heardWords } from '../../src/core/data/heardWords.ts'
 import { PLACE } from '../../src/core/data/sound.ts'
 import type {} from '../../src/contract/hooks.ts'
 import { playedScript } from '../pack-played.ts'
@@ -176,7 +178,8 @@ function whereHeard({ pan, ahead, metres, placed }: Heard): string {
 
 /** One line of op=heard or op=step; `from` is the time the line counts from, `sign` marks a time into a step. */
 function heardLine(heard: Heard, from: number, sign: '' | '+'): string {
-  return `${sign}${((heard.t - from) / 1000).toFixed(2)}s ${heard.key} loud ${heard.gain.toFixed(3)} ${whereHeard(heard)}`
+  const words = heardWords(heard.key)
+  return `${sign}${((heard.t - from) / 1000).toFixed(2)}s ${heard.key}${words === null ? '' : ` (${words})`} loud ${heard.gain.toFixed(3)} ${whereHeard(heard)}`
 }
 
 const takeHeard = (): Promise<Heard[]> => page.evaluate(() => (window as unknown as { __heard: Heard[] }).__heard.splice(0))
