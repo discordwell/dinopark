@@ -10,12 +10,12 @@ import type { Actor, ActorAttention, BreachSnapshot, BreachState, FirstPersonInp
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
 import { levelColliders } from '../../level/geometry.ts'
-import { bigOneHears, sirenWakes } from '../breach/animals/step.ts'
+import { bigOneHears, jobWakes, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { endingCard } from '../breach/ending.ts'
 import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
-import { doorOpen, holdSecondsOf, packsInEarshot, rackAt, rackInReach, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
+import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rackInReach, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
 import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
@@ -251,6 +251,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     events.push(...heard.events)
     b = { ...b, headline: heard.headline }
     if (siren) b = { ...b, ...sirenWakes(level, b.actors, b.attention, b.player.at) }
+    // 09 rule 10, step 1: every job done short of the last the night needs wakes the pairs nearest the jobs left.
+    else if (e.done < e.needed) b = { ...b, actors: jobWakes(level, b.actors, b.attention, jobsLeft(level, b.relaysOn), b.player.at, wayOut(level), JOB.wakes[level.way === undefined ? 'today' : 'map']) }
   }
 
   // ---- R42, R56: the map up or down, and the blue ink

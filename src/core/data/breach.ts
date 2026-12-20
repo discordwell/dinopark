@@ -340,6 +340,24 @@ export const DOOR = {
 } as const
 
 /**
+ * lane/pack, 2026-12-20 (09 section 14 step 1): how tools/night-thirds.ts counts a night's fights by third. A group of
+ * hunters (a pack, or a loose hunter alone) that turns hostile again within `fightGapSeconds` of last being hostile is
+ * still in the same fight (hostility runs out and comes back while a hunter loses and finds the player). [guess]
+ */
+export const NIGHT_THIRDS = {
+  fightGapSeconds: 20,
+  /** A pair a job woke is at its new place within this many metres of it (FODDER.feedSpreadMetres and some). [guess] */
+  atPlaceMetres: 8,
+  /**
+   * tools/wound-stays.ts (the coordinator's 04:47Z ask, after cold player B): a wounded animal that stands within
+   * `woundNearMetres` of the player for more than `woundNearSeconds` of the `woundWatchSeconds` after its wound stayed. [the ask's]
+   */
+  woundNearMetres: 30,
+  woundNearSeconds: 10,
+  woundWatchSeconds: 60,
+} as const
+
+/**
  * R89 (2026-12-17, the owner's ruling): "within any minute of walking on the plan's route a player
  * sees or hears something alive". The scripted runs measure it: once a second outside stations, a
  * living animal within `seeMetres` in line of sight, or one that warns, calls or strikes, is a sighting.
@@ -364,6 +382,28 @@ export const JOB = {
   earshotMetres: 48,
   /** 05 rule 6: "the horn calls them, one at a time": a blast calls one pack, the next this many seconds later. [guess] */
   callGapSeconds: 4,
+  /**
+   * 09 section 14 step 1 and rule 10, "the island worsens", on today's night (lane/pack, 2026-12-20; R188 (1)): each job
+   * done but the last the night needs wakes this many of the sleeping pairs nearest the jobs not yet done, all but the
+   * one nearest you (the one you are likely making for: what worsens lies ahead, later in the night, and nothing moves
+   * toward where you are about to look, R182), of the pairs not already within `earshotMetres` of one, nearest first; each walks to the job left nearest it and feeds there,
+   * `wokenFeedMetres` short of its lever on the side it came from, asleep to you as before (the truce, R182's growl and
+   * the second fight hold as for any pair). So the jobs left gain hunters as the night goes on, and their red lamps count
+   * them. It adds no animal (Addendum 15): the pairs are the night's own. A pair that has turned (following, sent home,
+   * gone for good) is not asleep and is never woken, and one that turns later goes to its own home. Under the map's night
+   * a job done is the same: a ringed sensor pulled (`MAP_LIE`), since 08 section 4's way out waits on those and nothing
+   * else that night asks is done at a place. One number per night, today's and the map's (`BreachState.way`).
+   * [tuned, docs/design/round-8/worsens.md] Undo: both 0 (no job wakes any pair).
+   */
+  wakes: { today: 0, map: 1 },
+  /** Where a pair a job woke feeds: this many metres from the job's lever, toward where it came from. [guess: past a crouching player's sight of 18 m under a lamp] */
+  wokenFeedMetres: 20,
+  /**
+   * The pairs this near the way out (the shelter's step; under the map's night the town's gate) are never woken by a job:
+   * they are what the night's end meets (05 rule 11: the siren wakes them; measured, docs/design/round-8/worsens.md: the
+   * siren's pairs stood 18 to 62 m from the step on the islands, and moved away the last third emptied). [guess]
+   */
+  wakeSparesOutMetres: 96,
   /**
    * 05 rule 6: the lead turns to the nearest rack with rounds once the rifle holds this many or fewer. Round sixteen
    * (stranger P: "the arrow took me to a rack when I was low, so maybe it points at whatever I need most, not at the

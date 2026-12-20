@@ -18,10 +18,10 @@ import { SPECIES } from '../../data/species.ts'
 import { lineOfSight, raycast } from '../../geom/ray.ts'
 import { covered } from '../cover.ts'
 import { moveCircle } from '../../geom/move.ts'
-import { distance, forward, scale, sub, type Vec2 } from '../../geom/vec2.ts'
+import { add, distance, forward, scale, sub, type Vec2 } from '../../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld, tickOf } from '../../ids.ts'
 import { levelColliders } from '../../../level/geometry.ts'
-import { feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
+import { feedingNow, feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
 import { localNextPoint } from '../way.ts'
 import * as exact from '../../geom/exactMath.ts'
@@ -539,7 +539,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   const a: Actor = standoff === 0 && given.standoff === undefined ? given : { ...given, standoff }
   if (standoff < 0) {
     const pack = t.level.packs.find((p) => p.id === a.pack)
-    return pack ? { ...walkTo(t, a, feedingSpot(t.level, pack, indexInPack(t.level, a), t.input.tick), speedOf(a.kind)), mode: 'feeding', timer: 0 } : { ...a, mode: 'feeding', timer: 0 }
+    return pack ? { ...walkTo(t, a, feedingNow(t.level, pack, a, t.input.tick), speedOf(a.kind)), mode: 'feeding', timer: 0 } : { ...a, mode: 'feeding', timer: 0 }
   }
   const noise = t.scatter.get(a.id)
   if (noise !== undefined) return scatterFrom(t, a, noise)
@@ -571,7 +571,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       if (attentionOf(t, a).noticed > EPSILON) return { ...a, facing: yawTo(a.at, t.player.at) }
       const pack = t.level.packs.find((p) => p.id === a.pack)
       if (!pack) return a
-      const spot = feedingSpot(t.level, pack, indexInPack(t.level, a), t.input.tick)
+      const spot = feedingNow(t.level, pack, a, t.input.tick)
       return walkTo(t, a, spot, speedOf(a.kind))
     }
     case 'alert':
@@ -1291,6 +1291,38 @@ export function sirenWakes(level: BreachLevel, actors: readonly Actor[], attenti
     return a !== undefined && a.pack !== null && woke.has(a.pack) ? { ...att, state: 'warning' as const, seconds: 0, by: 'shot' as const } : att
   })
   return { actors: nextActors, attention: nextAttention }
+}
+
+/**
+ * 09 rule 10, step 1 ("the island worsens", `JOB.wakes`): a job done wakes the sleeping packs nearest the `jobs` left
+ * (their levers) but the one nearest `you`, `most` at most, nearest first, of those not already within
+ * `JOB.earshotMetres` of one; each takes as its feeding place (`Actor.feedsAt`) the point `JOB.wokenFeedMetres` from the
+ * job nearest it, on the side it comes from, and walks there feeding, asleep to you. The pairs by the way `out` (within
+ * `JOB.wakeSparesOutMetres`) are spared: they are the night's end (05 rule 11's siren wakes them on today's night). Asleep: every member feeding, ignoring you and not turned (the second
+ * fight's pairs are their own).
+ */
+export function jobWakes(level: Pick<BreachLevel, 'room'>, actors: readonly Actor[], attention: readonly ActorAttention[], jobs: readonly Vec2[], you: Vec2, out: Vec2, most: number): readonly Actor[] {
+  // The job left nearest you is the one you are likely making for: none comes to it, so what worsens lies ahead of you,
+  // later in the night, and nothing is moved toward where you are about to look (R182).
+  const next = [...jobs].sort((x, y) => distance(x, you) - distance(y, you))[0]
+  const left = jobs.length > 1 ? jobs.filter((j) => j !== next) : jobs
+  if (most <= 0 || left.length === 0) return actors
+  const packs = new Map<PackId, Actor[]>()
+  for (const a of actors) if (a.pack !== null && huntsBySight(a.kind)) packs.set(a.pack, [...(packs.get(a.pack) ?? []), a])
+  const nearest = (at: Vec2): { job: Vec2; from: Vec2; d: number } =>
+    left.reduce((best, j) => (distance(j, at) < best.d ? { job: j, from: at, d: distance(j, at) } : best), { job: left[0] as Vec2, from: at, d: Infinity })
+  // A held pen's pair keeps its round (09 rule 3, lane/room): it is the room's, and its pen is not to empty.
+  const woken = [...packs].filter(([pack, members]) => holderOf(level, pack) === undefined && members.every((a) => a.mode === 'feeding' && a.turned === undefined && (attention[a.id]?.state ?? 'ignoring') === 'ignoring'))
+    .map(([pack, members]) => ({ pack, near: members.map((a) => nearest(a.at)).sort((x, y) => x.d - y.d)[0] as { job: Vec2; from: Vec2; d: number } }))
+    .filter(({ pack }) => (packs.get(pack) ?? []).every((a) => jobs.every((j) => distance(a.at, j) > JOB.earshotMetres + EPSILON) && distance(a.at, out) > JOB.wakeSparesOutMetres + EPSILON))
+    .sort((x, y) => x.near.d - y.near.d || x.pack - y.pack)
+    .slice(0, most)
+  if (woken.length === 0) return actors
+  const feeds = new Map(woken.map(({ pack, near }) => [pack, add(near.job, scale(sub(near.from, near.job), JOB.wokenFeedMetres / near.d))]))
+  return actors.map((a) => {
+    const at = a.pack === null ? undefined : feeds.get(a.pack)
+    return at === undefined ? a : { ...a, feedsAt: at }
+  })
 }
 
 /** The cells of the shortest open way from `from`'s cell to `to`'s, both ends included; empty when there is none. */

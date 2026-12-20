@@ -110,6 +110,11 @@ export interface Actor {
   /** R87: in mode `search`, the relay it searches round. */
   readonly searchAt?: Vec2
   /**
+   * 09 rule 10, step 1 (`JOB.wakes`): a pair a job done woke feeds here, beside the job left it came to, and not at its
+   * pack's cell; absent, at its pack's cell. A pair that turns (the second fight) drops it and goes to its own home.
+   */
+  readonly feedsAt?: Vec2
+  /**
    * Round nine (the standoff): seconds a fodder animal has hunted you without reaching you, counting up;
    * past FODDER.standoffSeconds it gives up and goes back to its food, and the count runs from minus
    * FODDER.standoffCooldownSeconds back to 0, while it lets you be. Absent: 0.
