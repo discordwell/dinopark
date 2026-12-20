@@ -3,7 +3,7 @@ import { withHold } from '../power.ts'
 import { eventPower, relayLens } from '../fixtures.ts'
 import { define, Cut, arc, blue, gold, ink, switchPose, paper, red, sea, stripe, tile } from '../kit.ts'
 
-export default define('marker.relay', (press) => {
+export default define('marker.relay', (press, variant) => {
   const m = new Cut(press)
   // Leave the whole face of relay.box clear, including its lamp at 2.2 m.
   // Twin enamel forks sit behind the cabinet. A lead has pulled free.
@@ -38,7 +38,9 @@ export default define('marker.relay', (press) => {
     m.beam(ink, [.82, .085, .32], [1.2, .085, .32], .14)
     m.beam(paper, [.98, .085, .32], [1.07, .085, .32], .16)
   }
-  if (m.night) return semaphore(m)
+  // Edited by look (round thirty-one, R191 (1), R182 (5)): from variant 1024 the night's mast stands without the
+  // relay's badge (BEACON_PLAIN in src/core/data/look.ts), its lamp and pilot kept: the job's own built light.
+  if (m.night) return semaphore(m, (variant ?? 0) < 1024)
   m.post(sea, 0, 5.89, 0, 0.3, 4.6, 0.19, 6)
   m.post(gold, 0, 3.7, 0, 0.46, 0.33, 0.42, 8)
   m.post(paper, 0, 7.98, 0, 0.25, 0.62, 0.31, 8)
@@ -124,7 +126,7 @@ export default define('marker.relay', (press) => {
 
 // A swivel just above the cabinet puts the circuit on the sightline
 // even at eight metres. The old optic is now just a red or white pilot.
-function semaphore(m: Cut) {
+function semaphore(m: Cut, badge = true) {
   m.surface = tile.leaflet
   m.beam(ink, [0,3.5,0], [0,4.05,0], .14)
   m.beam(ink, [0,6.37,0], [0,9.76,0], .14)
@@ -132,7 +134,7 @@ function semaphore(m: Cut) {
   const root = m.finish(false)
   const asset = switchPose('dead', 'on', on => {
     const a = new Cut(m.press)
-    relayPanel(a, on, 5.22)
+    if (badge) relayPanel(a, on, 5.22)
     a.surface = on ? tile.lit : tile.stop
     a.box(paper, 0, 9.76, 0, .34, .32, .34)
     a.surface = tile.lens

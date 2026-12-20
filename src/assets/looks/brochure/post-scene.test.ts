@@ -110,7 +110,8 @@ it('takes the sockets off the panel, door and distant board in both shelter pose
             boards.push(Math.round(paint.getX(i) * 255))
         }
       })
-      expect(boards.filter((_, i) => i % 6 === 0)).toEqual(variant === mapShelter ? [0, 0] : clip === 'closed' ? [2, 0, 2] : [2, 2])
+      // Look round thirty-one, step 5 (way's hand: the shelter's helicopter sign under the map's night): the map shelter has no board.
+      expect(boards.filter((_, i) => i % 6 === 0)).toEqual(variant === mapShelter ? [] : clip === 'closed' ? [2, 0, 2] : [2, 2])
       expect(sockets).toBe(variant === mapShelter ? 0 : 36)
     }
     shelter.dispose()

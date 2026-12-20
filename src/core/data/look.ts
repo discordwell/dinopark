@@ -714,6 +714,13 @@ export const HELI_LIGHTS = { beyond: 30, red: [0, 0.6, 1.2], white: [0.33, 2.6, 
 export const SHELTER_PLAIN = 1025
 
 /**
+ * Look round thirty-one (R191 (1) and (3), R182 (5); the gate's wayLamps.test at 89d62181: a job with nothing tall beside
+ * it once round thirty took the beacon away): under the map's night each job keeps its beacon's mast and lamp, without the
+ * relay's lightning badge: marker.relay's variant from this (the kit's semaphore without relayPanel). Undo: no beacon.
+ */
+export const BEACON_PLAIN = 1024
+
+/**
  * Look round twenty-three (the coordinator: "art gave no number; choose its near width so it reads from 40 m and does
  * not fill the frame from 10 m"): the way-out board on the shelter's front (building.strongpoint.ts) is at most
  * `nearWidth` metres wide. From 10 m it was 10.2 m, 62% of a 1280x800 frame's width (.audit/r23/board/board-0-10.png);
