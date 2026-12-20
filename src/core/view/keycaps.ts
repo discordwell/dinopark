@@ -14,6 +14,7 @@ import { RADIO } from '../data/mapNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
 import { openingKeycaps } from './opening.ts'
+import { roomKeycaps } from './roomView.ts'
 
 export function keycapsOf(act: BreachAct): Keycap[] {
   const { breach: b, level } = act
@@ -22,6 +23,9 @@ export function keycapsOf(act: BreachAct): Keycap[] {
     case 'bunker':
       return openingKeycaps(act)
     case 'crossing': {
+      // lane/room: E at the hatch's wheel and at the room's lever (roomView.ts roomKeycaps); none without &room=1.
+      const room = roomKeycaps(level, b)
+      if (room !== null) return room
       const target = b.holding?.target
       const held = target && 'relay' in target ? level.relays.find((r) => r.id === target.relay) : undefined
       const relay = held ?? relayInReach(level, b)
