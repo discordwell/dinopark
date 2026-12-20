@@ -886,11 +886,11 @@ Its table, as printed:
   income %: tours/roam/locked/hunt/kitchen/sales/quest                       tours largest, 35-70%                   56/2/23/11/0/4/0 | 44/9/25/21/0/2/0 | 52/0/27/18/0/3/0 | 63/14/23/0/0/0/0 | 60/0/30/0/0/0/0 | 0/39/20/28/0/0/13
   rating of zones with animals at the cut [10th-90th]                        the aim: 3 (careful 7) (core seventeen)  3..4 [1..2-5] | 3..4 [2..3-5] | 7 [2..3-7] | 4 [1..4-5] | 3 [0..1-4] | 4 [3-5]
   one safari: ratings with most guests; most $ less build                    inside 3-7                              guests 4-6; money 4-6; at 0: 35% of the guests
-  letters met by the date: council-Board-investors (open at the cut counts)  follower 12-16 of 20 each (core seventeen)  16..20-12..16-20 | 20-14..17-20 | 19..20-0-18..20 | 16..20-17..20-11..16 | 15..20-10..13-20 | 20-13..20-20
+  letters met by the date: council-Board-investors (open at the cut counts)  follower 12-16 of 20 each (core seventeen)  16..20-12..16-20 | 20-14..17-20 | 19..20-0-18..20 | 16..20-17..20-11..16 | 15..20-10..13-19..20 | 17..20-0..2-20
   hunter: seeds he came; his steps paid                                      the no-safari player meets him (core seventeen)  0; 0 | 0; 0 | 0; 0 | 0; 0 | 0; 0 | 20; 4
-  cut: month [range]; by part/bell                                           months 12-24; by part (core seventeen)  16..17 [13..15-18..20] 20/0 | 13..14 [11..12-14..16] 18..20/0..2 | 15 [14-15..17] 18..20/0..2 | 13..17 [12-22] 11..16/4..9 | 16..18.5 [13-19..20] 20/0 | 15..15.5 [10..11-15..19] 20/0
+  cut: month [range]; by part/bell                                           months 12-24; by part (core seventeen)  16..17 [13..15-18..20] 19..20/0..1 | 13..14 [11..12-14..16] 18..20/0..2 | 15 [14-15..17] 18..20/0..2 | 13..17 [12-22] 11..16/4..9 | 16..19 [13-19..22] 19..20/0..1 | 19 [15..19-19] 20/0
   -- the night as a tour
-  zones built; K of M; seeds a part fewer; % attention route/wake            repairs where the time went (core seventeen)  4..5; 2..3/3..4; 9; 59/20 | 5; 3/4; 4; 63/20 | 3; 2/2; 1; 63/22 | 5; 3/4; 8; 49/25 | 4; 2/3; 3; 57/24 | 3..4; 2/2..3; 17; 51/19
+  zones built; K of M; seeds a part fewer; % attention route/wake            repairs where the time went (core seventeen)  4..5; 2..3/3..4; 9; 59/20 | 5; 3/4; 4; 63/20 | 3; 2/2; 1; 63/22 | 5; 3/4; 8; 49/25 | 4; 2/3; 3; 57/24 | 3; 2/2; 17; 51/19
   leader's zone on both routes (forced by rule 16); top zone on sk route     20/20; most                             20/20; 20/20 | 20/20; 19/20 | 20/20; 19/20 | 20/20; 18/20 | 20/20; 17/20 | 20/20; 20/20
   settings of the sk route's repairs, commonest                              follows the time spent                  th:5 | thr:5 | th:9 | tth:4 | th:7 | hr:16
   night minutes, skilled [10th-90th]                                         15-25                                   20.4 [15.3-23.6] | 20.9 [18.2-24.2] | 18 [14.2-22.4] | 21.1 [17.9-24.7] | 17 [14.5-22.8] | 18.4 [15.6-23.9]
@@ -898,10 +898,10 @@ Its table, as printed:
     first-timer, island.mjs's own low-high (medians); worst seed's high      report                                  17.3-24.5; 32.8 | 17.2-24.7; 30.2 | 14.9-20.9; 28.1 | 18.2-26.1; 33.7 | 15.2-21.2; 31.1 | 15.3-21.4; 28.9
   pairs in reach of the sk route: before > after the pull [10th-90th]        10-17 (need.md)                         12 > 12 [11-13] | 10 > 11 [11-12] | 7 > 7 [5-8] | 9 > 9 [9-11] | 9 > 10 [8-12] | 6 > 7 [7-10]
   -- the animals at the cut
-  raptors wild + penned                                                      20-34 (core seventeen)                  19..25+6 | 18+6 | 14..17+6 | 11+6 | 19..22+6 | 8+12
-  seeds with 20-34 raptors                                                   18/20 (neglect: say) (core seventeen)   16..19/20 | 18..20/20 | 11..17/20 | 1..6/20 | 11..15/20 | 10..18/20
-  leader: commonest (seeds); a zoo animal; an eldest                         the most-tended lead (core seventeen)   veloc 19..20; 0..20; 0..20 | veloc 14..20; 19..20; 0..1 | veloc 19..20; 19..20; 0..1 | veloc 10..20; 17..20; 0..3 | veloc 14..20; 5..20; 0..15 | veloc 13..19; 3..16; 3..17
-  pens at night held/den/out                                                 all three seen (core seventeen)         0/2/5..6 | 0/1..2/6 | 4/0/2..3 | 0/2/5..6 | 0/2..3/4..6 | 0/1..2/6..7
+  raptors wild + penned                                                      20-34 (core seventeen)                  19..25+6 | 18+6 | 14..17+6 | 11+6 | 19..22+6 | 8+6
+  seeds with 20-34 raptors                                                   18/20 (neglect: say) (core seventeen)   16..19/20 | 18..20/20 | 11..16/20 | 1..6/20 | 10..15/20 | 0..2/20
+  leader: commonest (seeds); a zoo animal; an eldest                         the most-tended lead (core seventeen)   veloc 19..20; 0..20; 0..20 | veloc 14..20; 19..20; 0..1 | veloc 19..20; 20; 0 | veloc 10..20; 17..20; 0..3 | veloc 14..20; 5..20; 0..15 | veloc 17..20; 0..1; 19..20
+  pens at night held/den/out                                                 all three seen (core seventeen)         0/2/5..6 | 0/1..2/6 | 4/0/2..3 | 0/2/5..6 | 0/2..3/4..6 | 0/2/4..5
   -- the two fights: ft rounds left/men/lost of 100; sk rounds left/men
   05: one hit one raptor, racks 1.6 a raptor                                 ft 0-3 left, 1-2 men, 20; sk 4-, 0-1    0/3.1/24; 6.4/0 | 0/3.5/29; 6.4/0 | 2.1/0.3/0; 8.3/0 | 0.8/0.4/1; 8.3/0 | 0/1.8/9; 6.9/0 | 0/0.4/1; 10.1/0
   rule 18: a wound turns the pack, racks 1.6                                 same                                    2.7/2.4/15; 8.2/0 | 2.7/2.5/16; 8.2/0 | 5.6/0.5/1; 9.4/0 | 5.1/1.2/4; 9.3/0 | 4.6/1.8/9; 8.5/0 | 5.3/0.6/1; 10.4/0
@@ -919,7 +919,7 @@ Its table, as printed:
   the morning after: strip shut, $M                                          more than a month                       142 | 152 | 107 | 93 | 62 | 106
   -- the day's length
   first-timer's minutes to the cut [range]                                   60-100                                  72 [67-77] | 78 [72-79] | 73 [71-75] | 70 [64-75] | 70 [62-74] | 72 [71-73]
-  seeds with 3+ months and no click (longest)                                none over 3 (core seventeen)            0 (0) | 0 (0) | 0 (0) | 4..8 (6..8) | 0 (0) | 0 (0)
+  seeds with 3+ months and no click (longest)                                none over 3 (core seventeen)            0 (0) | 0 (0) | 0 (0) | 4..8 (6..8) | 0 (0) | 16..19 (5)
   night level in today's 600-cell sites                                      report                                  6.3 | 5.3 | 5.5 | 5.9 | 5.4 | 7
   Route letters: t tours, r roam, h hunt, l locked. The sk minutes are the shortest round holding the leader's zone.
   A follower who paints a zoo plant-eater every month: it leads on 20 of 20 seeds (diplodocus on 20), with a posse on 20.
