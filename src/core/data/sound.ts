@@ -1769,3 +1769,23 @@ export const DESK_SOUND = {
   rotor: { level: 0.5, seconds: 4.5, slapHz: 5.5, bladeHz: 700, bladeQ: 2, whineHz: 2200, whine: 0.08 },
   gates: { level: 0.55, rollSeconds: 2.4, motorHz: [140, 112], motorBandHz: 700, motor: 0.3, rollHz: 260, roll: 0.5, clangHz: 620, clangQ: 14, clangSeconds: 1.2, clang: 0.9, thudHz: 95, thudSeconds: 0.25, thud: 0.8, chainHz: 3000, chainSeconds: 0.4, chain: 0.3, latchHz: 1500, latch: 0.8, stopHz: 200, stop: 0.4 },
 } as const
+
+/**
+ * Sound sixteen (09 section 6, 08 section 6.2: the storm night; "rain covers footsteps and far prowls; the growl and the
+ * call carry through it"): the rain, a layer of the night's bed while the scene says it rains (scene `rain`). `on` is the
+ * named switch: off until the storm night exists, so no night rains today and nothing sets the scene's `rain`. The hiss on
+ * leaves and ground (`hiss`, a band from `lowHz` to `highHz`), its patter lower down (`body`), and drips off leaves, `drips`
+ * a second, each a tick in `dripHz`. It comes in over `inSeconds`. Mine, 2026-12-20; the table's growl-in-rain rows measure
+ * the growl over it by EARS.aboveDb, as sound fifteen's instrument does.
+ */
+export const RAIN = {
+  on: false,
+  level: 0.5,
+  inSeconds: 4,
+  hiss: { lowHz: 600, highHz: 7000, gain: 0.9 },
+  body: { hz: 900, gain: 0.6, patterHz: 9, patter: 0.35 },
+  drips: 9,
+  dripHz: [1800, 5200],
+  dripSeconds: 0.012,
+  drip: 0.4,
+} as const

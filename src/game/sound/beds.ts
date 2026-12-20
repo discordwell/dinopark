@@ -4,11 +4,11 @@
  * calls that place the animals), and the room after the claw. Each runs from its start until it is
  * stopped, scheduling a little ahead of the clock.
  */
-import { DAY_BED, DAY_BED_PARK, DAY_CUES, DAY_VOICES, FB_SOUND, ISLAND_BED, MIX, NIGHT_BED } from '../../core/data/sound.ts'
+import { DAY_BED, DAY_BED_PARK, DAY_CUES, DAY_VOICES, FB_SOUND, ISLAND_BED, MIX, NIGHT_BED, RAIN } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { herdsHeard, onScreen, pensHeard, type SoundScene } from './scene.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, pick, type Strike, strike, swell, tremolo } from './synth.ts'
-import { callOf, chimeOf } from './voices.ts'
+import { callOf, chimeOf, tick } from './voices.ts'
 import type { HeldStart } from './feeding.ts'
 
 /** How a bed reaches the engine: `place` gives the node to play into for a sound at `at` (null: everywhere) at `volume`; `reverb` is the space's reverb. */
@@ -424,11 +424,39 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
   let nextCall = at + between(rng, N.calls.everySeconds) / 2
   let tannoyHeard = false
   let turnstileHeard = false
+  // Sound sixteen (RAIN): the storm night's rain, made the first time the scene rains and faded in and out with it.
+  let rain: { readonly level: GainNode; readonly drips: GainNode; next: number; on: boolean } | null = null
+  const makeRain = (now: number): NonNullable<typeof rain> => {
+    const R = RAIN
+    const level = gain(ctx, 0)
+    level.connect(bus.level)
+    const hiss = noise(s, now, 1e6)
+    bus.sources.push(hiss)
+    hiss.connect(filter(ctx, 'highpass', R.hiss.lowHz, 0.6)).connect(filter(ctx, 'lowpass', R.hiss.highHz, 0.6)).connect(gain(ctx, R.hiss.gain * R.level * 4)).connect(level)
+    const body = noise(s, now, 1e6)
+    bus.sources.push(body)
+    body.connect(filter(ctx, 'lowpass', R.body.hz, 0.8)).connect(tremolo({ ...s, t: now }, R.body.patterHz, R.body.patter, 1e6)).connect(gain(ctx, R.body.gain * R.level * 4)).connect(level)
+    const drips = gain(ctx, R.drip * R.level)
+    drips.connect(level)
+    return { level, drips, next: now, on: false }
+  }
 
   return {
     update(scene, now, until) {
       if (scene.kind !== 'night') return
       solo(scene.solo, now)
+      if (scene.rain && !rain) rain = makeRain(now)
+      if (rain && rain.on !== (scene.rain === true)) {
+        rain.on = scene.rain === true
+        rain.level.gain.setTargetAtTime(rain.on ? 1 : 0, now, RAIN.inSeconds / 3)
+      }
+      if (rain?.on) {
+        for (; rain.next < until; rain.next += (rng() * 2) / RAIN.drips) {
+          const p = new StereoPannerNode(ctx, { pan: rng() * 2 - 1 })
+          p.connect(rain.drips)
+          tick({ ctx, out: p, t: rain.next, rng }, between(rng, RAIN.dripHz), RAIN.dripSeconds, 0.4 + rng() * 0.6, 4)
+        }
+      } else if (rain) rain.next = until
       // The sounds placed in the world (the park's things, far calls) are heard alone or with everything.
       const placed = !scene.solo || scene.solo === 'calls'
       if (nextGust < until) {

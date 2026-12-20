@@ -14,7 +14,7 @@ import { distance, type Vec2 } from '../../core/geom/vec2.ts'
 import { OPENING, OPENING_PLAN } from '../../core/data/opening.ts'
 import { openingPoint } from '../../core/breach/opening.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
-import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, ISLAND_BED, WALLED } from '../../core/data/sound.ts'
+import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, ISLAND_BED, RAIN, WALLED } from '../../core/data/sound.ts'
 import { lineOfSight } from '../../core/geom/ray.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
@@ -141,6 +141,8 @@ export type SoundScene =
       readonly tick?: number
       /** Sound sixteen (ROOM_SOUND, below.ts): below ground under prototype 1's room: in the room or a tunnel, and the hatches. */
       readonly below?: Below
+      /** Sound sixteen (RAIN): it rains (the storm night); set only while RAIN.on. */
+      readonly rain?: boolean
       readonly player: Vec2
       readonly surface: 'paving' | 'grass'
       readonly animals: readonly HeardAnimal[]
@@ -291,6 +293,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   return {
     kind: 'night',
     tick: b.tick as number,
+    ...(RAIN.on ? { rain: true } : {}),
     player: p,
     surface: cell !== null && PAVED.has(level.grid[cell] ?? 'open') ? 'paving' : 'grass',
     animals,

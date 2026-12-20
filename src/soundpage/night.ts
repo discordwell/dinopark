@@ -322,6 +322,24 @@ export function growlScene(kind: AnimalKind, x: number, z: number, lead: number)
   return { seconds: t0 + lead + 1, slices, cues: [{ t: t0, cue: { sound: 'animal.growl', at: { x, y: 0, z }, volume: 1, lead } }] }
 }
 
+/**
+ * Sound sixteen (RAIN): the night's whole bed in the storm's rain, and over it at `x, z` a growl with its lead, or a call;
+ * against `bed:rain`, the growl and the call must carry through it (09 section 6) by EARS.aboveDb.
+ */
+export function inRain(what: 'growl' | 'call' | null, x: number, z: number, kind: AnimalKind = 'velociraptor'): Timeline {
+  const t0 = NIGHT_PROOF.startSeconds
+  const far = NIGHT_PROOF.farAnimals.map(([fx, fz, k]) => beast(fx, fz, k))
+  const animal = beast(x, z, kind, { key: 'actor:0', voice: 0.5, stirred: 'found' })
+  const scene = (here: HeardAnimal[]): SoundScene => ({ kind: 'night', rain: true, player: { x: 0, z: 0 }, surface: 'grass', animals: [...far, ...here], hunterMetres: here.length ? Math.hypot(x, z) : Infinity, visitorCenter: null })
+  if (what === null) return { seconds: NIGHT_PROOF.bedSeconds, slices: [{ t: 0, scene: scene([]), listener: EAR }], cues: [] }
+  const lead = 2
+  const slices: Timeline['slices'][number][] = []
+  for (let t = 0; t < t0 + lead; t += 0.05) slices.push({ t, scene: scene([animal]), listener: EAR })
+  slices.push({ t: t0 + lead, scene: scene([]), listener: EAR })
+  const cue: SoundCue = what === 'growl' ? { sound: 'animal.growl', at: v3(x, z), volume: 1, lead } : { sound: 'animal.call', at: v3(x, z), volume: 1 }
+  return { seconds: t0 + lead + 1, slices, cues: [{ t: t0, cue }] }
+}
+
 /** Sound fifteen (PROWL): an animal awake to you `metres` to your left for `seconds`, heard prowling (its first after PROWL.quietSeconds). */
 export function prowlScene(kind: AnimalKind, metres: number, seconds: number): Timeline {
   const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [beast(-metres, 0, kind, { key: 'actor:0', voice: 0.5, stirred: 'found' })], hunterMetres: metres, visitorCenter: null, solo: 'feeding' }
@@ -486,6 +504,11 @@ const together: readonly NightSound[] = [
 /** The night's own bed, the floor every sound is heard over. */
 const bedRows: readonly NightSound[] = [
   { id: 'bed:night', sound: 'bed', tells: 'The night, nothing happening', event: 'outside at night', reach: 'everywhere', deserves: 5, metres: 0, make: () => bed(null, NIGHT_PROOF.bedSeconds) },
+  // Sound sixteen (RAIN, behind its switch until the storm night exists): the rain, and the growl and the call through it.
+  { id: 'bed:rain', sound: 'bed', tells: 'The night, raining', event: 'the storm night (RAIN.on; none yet)', reach: 'everywhere', deserves: 5, metres: 0, make: () => inRain(null, 0, 0) },
+  { id: 'rain:animal.growl:velociraptor@9m-behind', sound: 'mask', tells: 'It is behind you, through the rain', event: "the rules' growl in the storm's rain", reach: 'from where it stands, to its bite', deserves: 1, metres: -9, make: () => inRain('growl', 0, 9) },
+  { id: 'rain:animal.growl:velociraptor@9m-ahead', sound: 'mask', tells: 'It is in front of you, through the rain', event: "the rules' growl in the storm's rain", reach: 'from where it stands, to its bite', deserves: 1, metres: 9, make: () => inRain('growl', 0, -9) },
+  { id: 'rain:animal.call:velociraptor@30m', sound: 'mask', tells: 'One calls out there, through the rain', event: 'a call in the storm (08: the call carries)', reach: 'far', deserves: 3, metres: 30, make: () => inRain('call', -30, -5) },
   ...(['floor', 'wind', 'insects', 'calls'] as const).map((part): NightSound => ({ id: `bed:${part}`, sound: 'bed', tells: `The night's ${part}`, event: 'outside at night', reach: 'everywhere', deserves: 5, metres: 0, make: () => bed(part, NIGHT_PROOF.bedSeconds) })),
 ]
 
