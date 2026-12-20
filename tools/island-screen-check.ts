@@ -276,6 +276,17 @@ async function hand(page: Page, url: (file: string) => string): Promise<void> {
   await clickZone(page, L.zone)
   await glided(page)
   const home = await zoneAt(page, L.zone)
+  // Inside the zone the view is in, no "Ours" stands over a pen's board (builder's hand play: it sat on Moss's board).
+  const board = await page.evaluate(() => {
+    const r = document.querySelector('.il .tag')?.getBoundingClientRect()
+    return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
+  })
+  if (board) {
+    await page.mouse.move(board.x, board.y)
+    const onBoard = await tipNow(page)
+    if (onBoard !== '') fail(`Close in on the landing, the pointer on a pen's board showed the tip "${onBoard}" over it: inside the zone the view is in, nothing should stand over its boards.`)
+    console.log(`  the pointer on a pen's board close in: tip "${onBoard}"`)
+  } else fail('Close in on the landing, no pen showed its board.')
   await page.mouse.move(home.x, home.y)
   await page.keyboard.press('Escape')
   await glided(page)

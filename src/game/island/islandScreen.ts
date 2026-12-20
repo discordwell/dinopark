@@ -1388,12 +1388,14 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     }
     const counts = (s: SignView | null): (string | null)[] => (s ? [s.prey, s.pack].map((c) => c && `<span class="hd">${headIcon(c.kind)}</span>${c.n} → ${c.next}`) : [])
     const mark = held?.kind === 'ice' && z ? board.ice?.mark.find((m) => m.zone === z.zone) : undefined
+    // "Ours" names land seen from outside it; inside the zone the view is in, the switch and the build bar say so, and the
+    // word stood over the pens' boards and the switch (builder's hand play, 00:11Z; frames 07, 09 and 11 of round five).
     const html = dayOver() ? null : mark ? lines(`<span class="hd">${mammothIcon}</span>${esc(islandMoney(priceOf(mark.offer)))}`) :
       q ? lines(esc(HOVER.wild(q.terrain, q.priceM)), addsHtml(q.zone), esc(BUY_AGAIN)) :
       p ? lines(...[builds(p.builds), guestsAgainstBeds(p.wanted, p.beds)].map((x) => x && esc(x)), p.setting === 'locked' ? pensOf(selected) : null, ...counts(settingSign())) :
       kp ? lines(...counts(kp)) :
       overLetter ? lines(esc(guestsAgainstBeds(board.wanted, board.beds))) :
-      !z ? null : hoverStrip ? lines(esc(HOVER.airstrip)) : z.land === 'ours' ? lines(esc(HOVER.ours)) : z.land === 'town' ? lines(esc(HOVER.town)) :
+      !z ? null : hoverStrip ? lines(esc(HOVER.airstrip)) : z.land === 'ours' ? (z.zone === zoomed ? null : lines(esc(HOVER.ours))) : z.land === 'town' ? lines(esc(HOVER.town)) :
       lines(esc(HOVER.wild(z.terrain, z.priceM)), addsHtml(z.zone))
     tip.hidden = html === null
     tip.classList.toggle('pinned', q !== null)
