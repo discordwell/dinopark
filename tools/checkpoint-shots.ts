@@ -1,7 +1,7 @@
 // Usage: node tools/checkpoint-shots.ts [out dir, default shots/checkpoint]
 // Round twenty-five, step 3 (R179, 08 section 3.1): frames of the three test parks by day with the guard post at the
 // control room's tunnel, each wheeled in over the post until three cells about it fill a fifth of the window, and one of
-// the road out with the containment barrier standing open. Each frame's post is checked to be in the picture.
+// the road out with the containment barrier standing open.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from 'playwright'
