@@ -195,7 +195,7 @@ export function createFeeding(ctx: BaseAudioContext, into: AudioNode, reverb: Au
         if (!v) {
           v = { sound: held(ctx, into, reverb, law, FEED.level, now, FEED.inSeconds), kind: e.kind, size: KINDS[e.kind].size, next: now + rng() * 0.3, last: null }
           voices.set(e.key, v)
-          started.push(heldAt('animal.feed', heldHeard(law, e.at, ear)))
+          started.push({ ...heldAt('animal.feed', heldHeard(law, e.at, ear)), who: e.key })
         }
         v.sound.move(e.at, ear, now)
         while (v.next < until) {

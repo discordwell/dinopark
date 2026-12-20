@@ -5,7 +5,7 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
-import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
+import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -583,6 +583,29 @@ const near: Voice = (s, kind) => {
   const ge = envelope(s.ctx)
   swell(ge.gain, t, gr.gain, gr.seconds * 0.7, gr.seconds, gr.seconds * 0.25)
   o.connect(filter(s.ctx, 'lowpass', gr.cutHz, 1)).connect(rattle).connect(ge).connect(s.out)
+}
+
+/**
+ * Sound fifteen (PROWL): an animal awake to you, prowling near: a low breath rasped through its teeth, a little higher for a
+ * smaller animal, and one claw set down on the ground. Never a thump: the heartbeat is hurt's alone.
+ */
+const prowl: Voice = (s, kind) => {
+  const v = PROWL
+  const low = 1.3 - sizeOf(kind) * 0.5
+  const b = v.breath
+  const breath = noise(s, s.t, b.seconds)
+  const voiced = osc(s, 'sawtooth', b.hz * low, s.t, b.seconds)
+  const rasp = tremolo(s, b.rasp, 0.7, b.seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 1, b.seconds * 0.35, b.seconds, b.seconds * 0.45)
+  for (const hz of b.formants) breath.connect(filter(s.ctx, 'bandpass', hz * low, b.q)).connect(rasp)
+  voiced.connect(filter(s.ctx, 'lowpass', 700, 0.8)).connect(gain(s.ctx, b.voiced)).connect(rasp)
+  rasp.connect(e).connect(s.out)
+  const c = v.claw
+  const n = noise(s, s.t + c.at, c.seconds)
+  const ce = envelope(s.ctx)
+  strike(ce.gain, s.t + c.at, c.gain, 0.002, c.seconds)
+  n.connect(filter(s.ctx, 'bandpass', c.hz, c.q)).connect(ce).connect(s.out)
 }
 
 const roar: Voice = (s, kind) => {
@@ -1243,6 +1266,81 @@ function rifleOf(s: Strike, v: Rifle): void {
 
 const shot: Voice = (s) => rifleOf(s, VOICES.shot)
 
+/** Sound fifteen: the map lifted (`up`) or folded down: a rustle of stiff paper with its crackles, and down, the slap. */
+function paper(s: Strike, v: typeof VOICES.map.up | typeof VOICES.map.down): void {
+  const n = noise(s, s.t, v.seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 1, v.seconds * 0.4, v.seconds, v.seconds * 0.5)
+  n.connect(filter(s.ctx, 'bandpass', v.hz, v.q)).connect(e).connect(s.out)
+  for (let i = 0; i < v.crackles; i++) tick(later(s, s.rng() * v.seconds), v.crackleHz * (0.8 + s.rng() * 0.4), 0.008, v.crackle * (0.5 + s.rng() * 0.5), 4)
+  if ('slap' in v) {
+    const slap = noise(s, s.t + v.seconds, 0.05)
+    const se = envelope(s.ctx)
+    strike(se.gain, s.t + v.seconds, v.slap, 0.002, 0.05)
+    slap.connect(filter(s.ctx, 'lowpass', v.slapHz)).connect(se).connect(s.out)
+  }
+}
+
+/** Sound fifteen: the pencil's strokes on the map (VOICES.map.pencil). */
+function pencil(s: Strike): void {
+  const v = VOICES.map.pencil
+  for (const at of v.strokes) {
+    const n = noise(s, s.t + at, v.seconds)
+    const e = envelope(s.ctx)
+    swell(e.gain, s.t + at, 1, v.seconds * 0.3, v.seconds, v.seconds * 0.4)
+    n.connect(filter(s.ctx, 'bandpass', v.hz * (0.9 + s.rng() * 0.2), v.q)).connect(e).connect(s.out)
+  }
+}
+
+/** Sound fifteen: the pistol off the shelf and its slide checked (VOICES.map.take). */
+function pistolTake(s: Strike): void {
+  const v = VOICES.map.take
+  tick(s, v.grip.hz, v.grip.seconds, v.grip.gain, v.grip.q)
+  v.check.at.forEach((at, i) => tick(later(s, at), v.check.hz[i] ?? v.check.hz[0], v.check.seconds, v.check.gain, v.check.q))
+}
+
+/** Sound fifteen: the other gun drawn (VOICES.map.draw): out of its strap, and its safety off. */
+function gunDraw(s: Strike): void {
+  const v = VOICES.map.draw
+  const n = noise(s, s.t, v.leather.seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, v.leather.gain, v.leather.seconds * 0.3, v.leather.seconds, v.leather.seconds * 0.5)
+  n.connect(filter(s.ctx, 'bandpass', v.leather.hz, v.leather.q)).connect(e).connect(s.out)
+  tick(later(s, v.click.at), v.click.hz, v.click.seconds, v.click.gain, v.click.q)
+}
+
+/** Sound fifteen: a wreck found, the wind in its torn metal (VOICES.map.wreck), from where it lies. */
+function wreck(s: Strike): void {
+  const v = VOICES.map.wreck
+  const creak = osc(s, 'sawtooth', v.fromHz, s.t, v.seconds)
+  creak.frequency.exponentialRampToValueAtTime(v.toHz, s.t + v.seconds)
+  const grain = gain(s.ctx, 0.5)
+  osc(s, 'square', v.grainHz, s.t, v.seconds).connect(gain(s.ctx, 0.5)).connect(grain.gain)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 0.6, v.seconds * 0.3, v.seconds, v.seconds * 0.4)
+  creak.connect(filter(s.ctx, 'lowpass', v.lowpassHz)).connect(grain).connect(e).connect(s.out)
+  const ring = osc(later(s, v.ringAt), 'sine', v.ringHz, s.t + v.ringAt, v.ringSeconds)
+  const re = envelope(s.ctx)
+  strike(re.gain, s.t + v.ringAt, v.ring, 0.004, v.ringSeconds)
+  ring.connect(filter(s.ctx, 'bandpass', v.ringHz, v.ringQ / 10)).connect(re).connect(s.out)
+}
+
+/** Sound fifteen: the pistol (VOICES.pistol): its shot, its slide cycling after it, and on the last round its slide locked back. */
+function pistolOf(s: Strike, last: boolean): void {
+  const v = VOICES.pistol
+  rifleOf(s, v)
+  if (!last) {
+    v.slide.at.forEach((at, i) => tick(later(s, at), v.slide.hz[i] ?? v.slide.hz[0], v.slide.seconds, v.slide.gain, v.slide.q))
+    return
+  }
+  const lock = later(s, v.lock.at)
+  tick(lock, v.lock.hz, v.lock.seconds, v.lock.gain, v.lock.q)
+  const ring = osc(lock, 'sine', v.lock.ringHz, lock.t, v.lock.ringSeconds)
+  const re = envelope(s.ctx)
+  strike(re.gain, lock.t, v.lock.ring, 0.002, v.lock.ringSeconds)
+  ring.connect(filter(s.ctx, 'bandpass', v.lock.ringHz, v.lock.ringQ / 10)).connect(re).connect(s.out)
+}
+
 /** Sound seven, 05 rule 3: a man's rifle, not yours: heavier and rounder, and his lever worked after it. */
 const memberRifle: Voice = (s) => {
   const v = SAVE_SOUND.rifle
@@ -1717,6 +1815,14 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'rifle.shot': (s) => shot(into(s, VOICES.shot.level), null),
   'rifle.dry': (s) => dry(into(s, VOICES.dry.level), null),
   'rifle.reload': (s) => reload(into(s, VOICES.reload.level), null),
+  'pistol.shot': (s) => pistolOf(into(s, VOICES.pistol.level), false),
+  'map.up': (s) => paper(into(s, VOICES.map.up.level), VOICES.map.up),
+  'map.down': (s) => paper(into(s, VOICES.map.down.level), VOICES.map.down),
+  'map.pencil': (s) => pencil(into(s, VOICES.map.pencil.level)),
+  'pistol.take': (s) => pistolTake(into(s, VOICES.map.take.level)),
+  'gun.draw': (s) => gunDraw(into(s, VOICES.map.draw.level)),
+  'wreck.creak': (s) => wreck(into(s, VOICES.map.wreck.level)),
+  'pistol.lock': (s) => pistolOf(into(s, VOICES.pistol.level), true),
   'job.horn': (s) => jobHorn(into(s, VOICES.jobHorn.level), null),
   'job.done': (s) => jobDone(into(s, VOICES.jobDone.level), null),
   'big.call': bigCall,
@@ -1746,6 +1852,9 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.die': (s, kind) => die(into(s, VOICES.die.level), kind),
   'animal.charge': (s, kind) => charge(into(s, VOICES.charge.level), kind),
   'animal.near': (s, kind) => near(into(s, VOICES.near.level), kind),
+  // Sound fifteen: the growl's onset is the near voice's snort and growl (the held growl under it is the engine's, GROWL).
+  'animal.growl': (s, kind) => near(into(s, VOICES.near.level), kind),
+  'animal.prowl': (s, kind) => prowl(into(s, PROWL.level), kind),
   'animal.settle': (s, kind) => settle(into(s, VOICES.settle.level), kind),
   'animal.hiss': (s, kind) => {
     warningOf(s, kind)
