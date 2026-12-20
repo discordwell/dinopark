@@ -470,12 +470,18 @@ export const PISTOL_HELD = { hands: 4, slideBack: 1, lowerFrom: 0.1, lowerSecond
 
 /**
  * Look round twenty-nine (08 sections 2.3 and 2.4; art/checkpoint's pencil marks, src/assets/looks/brochure/pencil.ts):
- * on the final paper (MAP_FACE.sheet, its pixels) the circle is drawn no smaller than `leastPixels` in radius (the
- * coordinator, accepting the art: "the tightest circle is thinner than a pencil stroke at whole-park scale: give it a
- * least width"; larger, it still holds the truth), and a rack's mark is `rackPixels` across (the packet's 21). The
- * lesson's two drawings (src/game/fp/lesson.ts) use `graphite` on `paper`. [mine] Undo: leastPixels 0.
+ * on the final paper (MAP_FACE.sheet, its pixels) a rack's mark is `rackPixels` across (the packet's 21). Look round
+ * thirty, step 4 (art/post-scene's packet: "I used .55 s per mark"): a ring or a cross goes on over `drawSeconds`. The
+ * least circle is now the kit's own (4 sheet pixels each way). [art's] Undo: drawSeconds 0 draws each mark whole.
  */
-export const PENCIL = { leastPixels: 4, rackPixels: 21, graphite: '#514a62', paper: '#fffbed' } as const
+export const PENCIL = { rackPixels: 21, drawSeconds: 0.55 } as const
+
+/**
+ * Look round thirty (art/post-scene's handoff, "Lesson"): the lesson's two wordless margin drawings (the kit's
+ * pencilMargin), `size` print pixels square, their tops at print row `top`, the circle's left edge at `circle` and the
+ * fan's at `fan` print pixels from the screen's middle; the two labels stand between them. [art's] Undo: any numbers.
+ */
+export const LESSON_MARGIN = { size: 22, top: 50, circle: -80, fan: 58 } as const
 
 /**
  * Look round twenty-nine (08 section 2.1; the owner, 2026-12-19: "It should indicate that you need to look at the map."):
@@ -504,7 +510,7 @@ export const SOUND_MARKS = { holdSeconds: 1.2, least: 6, most: 12, farMetres: 40
  * Look round twenty-nine, R181 (3) (`hurtToldSeconds`, the first-hurt line's seconds on the screen from the rules'
  * `hurtTold`, [guess]: long enough to read eleven words twice). The line itself is HURT_TOLD.
  */
-export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3, lessonDrawing: 9, hurtToldSeconds: 6 } as const
+export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3, hurtToldSeconds: 6 } as const
 
 /**
  * Round fifteen (05 sections 1 and 10, "the brass row"): the rifle's rounds as a row of cartridges under the sight

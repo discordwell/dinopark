@@ -69,11 +69,12 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .heard{position:absolute;inset:0}
 .fp-hud .heard svg{position:absolute;display:block}
 /* Look round twenty-nine (08 section 2.5): the lesson, once, in the top third over the raised map, his words as he wrote them (lesson.ts). */
-.fp-hud .lesson{position:absolute;left:50%;top:3vh;transform:translateX(-50%);width:min(760px,calc(100% - 32px));text-align:center;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:8px 14px;border-radius:2px;text-transform:none;letter-spacing:.02em;font-weight:400;font-size:16px}
-.fp-hud .lesson p{margin:0 0 6px}
-.fp-hud .lesson .margin{display:flex;justify-content:center;gap:28px}
+.fp-hud .lesson{position:absolute;inset:0;pointer-events:none;text-transform:none;letter-spacing:.02em;font-weight:400;font-size:16px}
+.fp-hud .lesson p{position:absolute;left:50%;top:3vh;transform:translateX(-50%);width:min(760px,calc(100% - 32px));margin:0;text-align:center;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:8px 14px;border-radius:2px;box-sizing:border-box}
+/* Look round thirty (art/post-scene): the kit's two margin scraps at their print places (lesson.ts), the labels between. */
+.fp-hud .lesson .margin{position:absolute;display:flex;justify-content:space-between;align-items:flex-start}
 .fp-hud .lesson .margin span{display:flex;align-items:center;gap:8px}
-.fp-hud .lesson .margin b{font-weight:400;font-style:italic}
+.fp-hud .lesson .margin b{font-weight:400;font-style:italic;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:2px 6px;border-radius:2px}
 .fp-hud .lesson svg{display:block}
 /* Look round twenty-nine, R181 (3): the first hurt's line, once, low in the middle, clear of the lesson and the sight. */
 .fp-hud .told{position:absolute;left:50%;bottom:24vh;transform:translateX(-50%);width:min(620px,calc(100% - 32px));text-align:center;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:8px 14px;border-radius:2px;text-transform:none;letter-spacing:.02em;font-weight:400;font-size:16px}
@@ -276,7 +277,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       // Look round twenty-nine (08 section 2.5): the lesson, on the raise the rules name (MapNightView.lesson).
       const lesson = hud.map?.way?.lesson === true
       show(el.lesson, lesson)
-      set(el.lesson, lesson ? lessonHtml(Math.round(BREACH_HUD.lessonDrawing * px)) : '')
+      set(el.lesson, lesson ? lessonHtml(px) : '')
       // R181 (3): the first hurt of the save, told once for BREACH_HUD.hurtToldSeconds (the rules' hurtTold).
       const told = hurtToldOf(view)
       show(el.told, told !== null)

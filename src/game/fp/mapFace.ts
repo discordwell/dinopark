@@ -702,13 +702,21 @@ export function stepAside(points: readonly (readonly [number, number])[], gap: n
   return out
 }
 
-/** Look round twenty-nine: what the pencil draws, as the face's cache key: a change in any of it redraws the paper. */
+/** Look round thirty, step 4 (art/post-scene's handoff): how far a ring's pencil has gone on, 0 to 1, from its `since`. */
+function drawnOf(since: number): number {
+  return Math.min(1, Math.max(0, since / PENCIL.drawSeconds))
+}
+
+/**
+ * Look round twenty-nine: what the pencil draws, as the face's cache key: a change in any of it redraws the paper. A ring's
+ * bounded progress is in it, so the face redraws while a stroke goes on and stops when it is down.
+ */
 function pencilKey(map: MapView, night: MapNightView): unknown {
   const r2 = (n: number) => Math.round(n * 100) / 100
   return [
     map.circle && [r2(map.circle.x), r2(map.circle.y), r2(map.circle.radius)],
     [r2(night.fan.x), r2(night.fan.y), r2(night.fan.yaw), r2(night.fan.halfAngle)],
-    night.rings.map((r) => [r.kind, r2(r.x), r2(r.y), r.crossed]),
+    night.rings.map((r) => [r.kind, r2(r.x), r2(r.y), r.crossed, r2(drawnOf(r.since))]),
     night.points?.map((p) => [r2(p.x), r2(p.y), p.emptied]) ?? null,
   ]
 }
@@ -716,26 +724,28 @@ function pencilKey(map: MapView, night: MapNightView): unknown {
 /**
  * Look round twenty-nine (08 sections 2.3 and 2.4, R174, R179 (3)): the pencil on the final paper with the artist's marks
  * (art/checkpoint, brochure pencil.ts), through `at` (world metres to its pixels): the rings round the places to go, a
- * cross through each one done, the racks while asked for (one drawn dry crossed), and over them the circle and the fan
- * where the rules put them (MapView.circle, MapNightView.fan), as they lie on the ground. The circle is drawn no smaller
- * than PENCIL.leastPixels in radius on the paper (the coordinator, accepting art/checkpoint: "the tightest circle is
- * thinner than a pencil stroke at whole-park scale: give it a least width"): larger, it still holds the truth.
+ * cross through each one done, the racks while asked for (one drawn dry crossed), and under them the circle and the fan
+ * where the rules put them (MapView.circle, MapNightView.fan), as they lie on the ground.
+ *
+ * Look round thirty, step 4 (art/post-scene 60e157ba, accepted 2026-12-20 01:44Z): the circle and the fan go to the kit at
+ * their true size, as the kit gives the tight circle its own least opening and reads the hand's pressure from the true
+ * estimates (loose: two faint broken strokes; sure: one firm line). Each ring goes on over PENCIL.drawSeconds from its
+ * `since`; a new cross is drawn over the whole ring until the cross is down.
  */
 export function drawPencil(c: CanvasRenderingContext2D, at: Projection, map: MapView, night: MapNightView, metres: number): void {
   // Look round twenty-nine, step 3 (the blind pass, .audit/r29/guesses-after.json): the bearing goes down first and the
   // places over it, as a loose fan drawn over the airstrip's ring hid it whole (compact 04 and 05, exposed 12: the reader
   // took the town for the nearest ring, 63 to 77 degrees off).
   if (map.circle) {
-    const [x, z] = [night.fan.x * metres, night.fan.y * metres]
-    const [u, v] = at(x, z)
-    const [e, f] = at(x + 1, z)
-    const [g, h] = at(x, z + 1)
-    // Sheet pixels a metre, the smaller of the ground's two ways (the paper's vertical squash): the least radius is met in both.
-    const perMetre = Math.min(Math.hypot(e - u, f - v), Math.hypot(g - u, h - v))
-    const radius = Math.max(map.circle.radius * metres, PENCIL.leastPixels / perMetre)
-    pencilBearing(c, at, { x, z, yaw: night.fan.yaw, radius, halfAngle: (night.fan.halfAngle * 180) / Math.PI })
+    const halfAngle = (night.fan.halfAngle * 180) / Math.PI
+    pencilBearing(c, at, { x: night.fan.x * metres, z: night.fan.y * metres, yaw: night.fan.yaw, radius: map.circle.radius * metres, halfAngle })
   }
-  for (const r of night.rings) pencilPlace(c, ...at(r.x * metres, r.y * metres), r.crossed ? 'done' : 'go')
+  for (const r of night.rings) {
+    const [x, y] = at(r.x * metres, r.y * metres)
+    const drawn = drawnOf(r.since)
+    if (r.crossed && drawn < 1) pencilPlace(c, x, y, 'go')
+    pencilPlace(c, x, y, r.crossed ? 'done' : 'go', 16, drawn)
+  }
   for (const p of night.points ?? []) {
     const [x, y] = at(p.x * metres, p.y * metres)
     pencilPlace(c, x, y, 'ammo', PENCIL.rackPixels)
