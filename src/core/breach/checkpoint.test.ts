@@ -147,6 +147,10 @@ describe('08 section 3.3, R179: the rifle at a weapon station', () => {
     const drew = step(step(dry, IDLE_INPUT).act, { ...IDLE_INPUT, fire: true })
     expect(drew.events.filter((e) => e.kind === 'drawn' || e.kind === 'shot' || e.kind === 'dryFire')).toEqual([{ kind: 'drawn', gun: 'pistol', rounds: 5 }])
     expect([drew.act.breach.mapNight?.gun, drew.act.breach.rounds, drew.act.breach.mapNight?.holstered]).toEqual(['pistol', 5, { gun: 'rifle', rounds: 0 }])
+    // Sound's ask (2026-12-20 00:11Z): a shot carries the rounds left after it, so the last plays the slide locking.
+    const last = { ...asked.act, breach: { ...asked.act.breach, rounds: 1 } }
+    const fired = step(step(last, IDLE_INPUT).act, { ...IDLE_INPUT, fire: true })
+    expect(fired.events.find((e) => e.kind === 'shot')).toMatchObject({ gun: 'rifle', rounds: 0 })
     // A night lost and begun again: the door's pistol again, nothing holstered (R131 (3)).
     const again = nightLost(asked.act.breach, asked.act.level)
     expect([again.mapNight?.gun, again.rounds, again.mapNight?.holstered]).toEqual(['pistol', PISTOL.rounds, undefined])

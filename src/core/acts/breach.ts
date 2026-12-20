@@ -101,7 +101,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
       shotFrom = player.at
       shotHit = shot.hit
       shotBigOne = shot.bigOne
-      events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit, ...(shot.bigOne ? { bigOne: true as const } : {}), ...(b.mapNight === undefined ? {} : { gun: b.mapNight.gun }) })
+      events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit, ...(shot.bigOne ? { bigOne: true as const } : {}), ...(b.mapNight === undefined ? {} : { gun: b.mapNight.gun, rounds }) })
     } else {
       // lane/way (R179 (1)): under the map's night a dry gun's press draws the holstered one, if it holds rounds.
       const other = drawOther({ ...b, player, rounds }, events)
