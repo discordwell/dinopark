@@ -15,6 +15,8 @@ export const DESK_LOOK = {
   ringSeconds: 1.5,
   /** A dead animal's fall plays this long and then holds. */
   fallSeconds: 1.2,
+  /** Seconds an animal shows a dart or a round that hit it. */
+  struckSeconds: 0.6,
   /** The helicopter's stand-in is drawn this many pixels across. */
   heliPx: 46,
 } as const

@@ -328,6 +328,8 @@ export const openDesk: DeskOpen = (host, park, pen, answer) => {
   const diedAt = new Map<number, number>()
   const hurtAt: number[] = []
   const parked = new Map<number, { at: Spot; face: number }>()
+  /** When each animal last took a dart or a round: it shows the hit a moment (the stunned tint). */
+  const struck = new Map<number, number>()
   const entity = (key: string, asset: AssetName, at: Spot, face: number, clip: EntityView['clip'], extra: Partial<EntityView> = {}): EntityView => {
     const w = worldOf(at)
     return { key, asset, at: { x: w.x, y: 0, z: w.z }, facing: face, clip, clipTime: clock, scale: 1, length: null, tint: 'none', ...extra }
@@ -336,7 +338,7 @@ export const openDesk: DeskOpen = (host, park, pen, answer) => {
     if (a.end === 'dead') return 'death'
     if (a.end === 'asleep') return 'stunned'
     if (secondsOf(state) < a.stunUntil) return 'stunned'
-    if (a.end === 'slowed' || a.state === 'led') return 'walk'
+    if (a.end === 'slowed' || a.state === 'led') return 'hurtWalk'
     return a.state === 'charge' || a.state === 'toSound' || a.state === 'flee' || a.state === 'shy' || a.state === 'wounded' ? 'run' : 'walk'
   }
   const drawBreakout = (): void => {
@@ -350,7 +352,10 @@ export const openDesk: DeskOpen = (host, park, pen, answer) => {
       faced.set(key, face)
       if (a.end === 'dead' && !diedAt.has(a.id)) diedAt.set(a.id, clock)
       const clipTime = a.end === 'dead' ? Math.min(DESK_LOOK.fallSeconds, clock - diedAt.get(a.id)!) : clock
-      views.push(entity(key, SPECIES[a.species].asset, at, face, animalClip(a), { clipTime }))
+      const was = prev.animals[a.id]!
+      if (a.darts > was.darts || a.hits > was.hits) struck.set(a.id, clock)
+      const hit = clock - (struck.get(a.id) ?? -Infinity) < DESK_LOOK.struckSeconds
+      views.push(entity(key, SPECIES[a.species].asset, at, face, animalClip(a), { clipTime, tint: hit ? 'stunned' : 'none' }))
     }
     // The crowd round its spot; on Evacuate most of it walks to the visitor center's door and is gone, the stragglers stay.
     const c = state.crowd
