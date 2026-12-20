@@ -89,7 +89,7 @@ export function feedingNow(level: BreachLevel, pack: LevelPack, a: Actor, tick: 
   const i = indexInPack(level, a)
   if (a.feedsAt === undefined) return feedingSpot(level, pack, i, tick)
   const angle = (2 * Math.PI * i) / Math.max(1, pack.count)
-  return { x: a.feedsAt.x + Math.cos(angle) * FODDER.feedSpreadMetres, z: a.feedsAt.z + Math.sin(angle) * FODDER.feedSpreadMetres }
+  return { x: a.feedsAt.x + exact.cos(angle) * FODDER.feedSpreadMetres, z: a.feedsAt.z + exact.sin(angle) * FODDER.feedSpreadMetres }
 }
 
 /** A pack animal's place in its pack (ids run in spawn order, a pack's together); 0 for any other. */
