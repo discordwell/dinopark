@@ -189,6 +189,10 @@ export const LESSON = {
   // The owner, 2026-12-19 (docs/owner-notes.md, "The map, the air, and the coward's way out"; R175 (1): shown once, word
   // for word): his line, kept as he wrote it.
   line: "You built this park... you do remember how to find your way around, don't you? If you ever get lost, you can look at the map for a bit to get your bearings.",
+  // R186 (1), Addendum 31 (the owner, 2026-12-20: "Map tutorial should say to press M to bring up the map."): on its own
+  // line under his, this wording, his side's (08 section 2.5); the instruction to say it is his. M raises and lowers the
+  // map (src/game/tech/input.ts MAP_KEYS); Tab stays a second key that no screen names.
+  key: 'Press M to bring up the map.',
   /** [his side's start] 08 section 2.5: the margin's two drawings, two words each: by the circle, and by the fan. */
   margin: { circle: 'about here', fan: 'facing about so' },
   /** [guess] The line stays while that first raise lasts, at most this long. Undo: any number. */

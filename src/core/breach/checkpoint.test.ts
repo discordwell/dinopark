@@ -117,6 +117,8 @@ describe('08 section 2.5: the lesson', () => {
   // The owner, 2026-12-19: his line, word for word (R175 (1)).
   it('is his line, word for word', () => {
     expect(LESSON.line).toBe("You built this park... you do remember how to find your way around, don't you? If you ever get lost, you can look at the map for a bit to get your bearings.")
+    // R186 (1): then, on its own line, his side's wording of his instruction.
+    expect(LESSON.key).toBe('Press M to bring up the map.')
   })
 
   it('shows on the first raise after the checkpoint, and never again', () => {
