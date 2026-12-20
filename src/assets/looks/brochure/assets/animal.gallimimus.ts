@@ -25,8 +25,9 @@ export default define('animal.gallimimus', (press) => {
   loft(
     tail,
     [
-      [-2.19, 0.19, 0.024, 0.028],
-      [-1.57, 0.065, 0.098, 0.089],
+      // Fan the last two rings into a broad, upturned brush.
+      [-2.19, 0.19, press.night ? .165 : .024, press.night ? .061 : .028],
+      [-1.57, 0.065, press.night ? .345 : .098, press.night ? .215 : .089],
       [-1.22, -0.005, 0.121, 0.116],
       [-0.87, -0.024, 0.163, 0.149],
       [0.08, 0, 0.246, 0.278],
@@ -131,6 +132,17 @@ export default define('animal.gallimimus', (press) => {
         (0.41 + 0.19 * wave) * (1 - alert) * (1 - dash) - 0.46 * hit,
         0.1 * wave + 0.17 * alert,
       )
+      if (press.night && (clip === 'idle' || clip === 'walk')) {
+        // Peck with the beak, lifting the tail like a feeding bird.
+        trunk.rotation.x = .35 + .02 * pulse
+        neck.rotation.x = 1.53 + .22 * (eat - .85) + .027 * wave
+        head.rotation.x = -1.29 + .065 * pulse
+        head.rotation.y = .24 * wave
+        // Counter the feeding sweep. Seen end-on, a vertical brush
+        // directly above the beak looks like a second, raised head.
+        tail.rotation.set(.235 + .11 * pulse, .64 * wave, .24 * wave)
+        return
+      }
       if (press.night && run) {
         // One look over the shoulder when the flock breaks away.
         const turn = 1 - Math.min(1, Math.max(0, (time - 0.45) / 0.36))
