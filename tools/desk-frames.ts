@@ -8,7 +8,7 @@
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { sirensOf } from '../src/core/frontback/day.ts'
-import { CHAIR } from '../src/core/data/chair.ts'
+import { transferSeconds } from '../src/assets/looks/brochure/response/transfer.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { feedRun } from './fb-drive.ts'
 
@@ -37,11 +37,13 @@ try {
     console.log(path)
   }
   const step = (s: number) => page.evaluate((x) => window.__fb!.step(x), s)
-  const dt = CHAIR.pushEnd / frames
+  // Twelve frames span the move's two seconds, its first and its last frame among them.
+  const dt = transferSeconds / (frames - 1)
   for (let i = 0; i < frames; i++) {
     await shot(`there-${((i * dt) as number).toFixed(2)}s`)
     await step(dt)
   }
+  for (let i = 0; i < 40 && (await page.evaluate(() => (window as unknown as { __desk: Desk }).__desk.phase())) === 'there'; i++) await step(0.05)
   await shot('response')
   void desk
   await page.evaluate(() => {
@@ -53,13 +55,21 @@ try {
   for (let i = 0; i < 600; i++) {
     const phase = await page.evaluate(() => (window as unknown as { __desk: Desk }).__desk.phase())
     if (phase === 'back') break
+    if (phase === 'money') {
+      await shot('money')
+      await step(0.35)
+      continue
+    }
     await step(0.5)
     if (i % 20 === 0) await shot(`${phase}-${i / 2}s`)
   }
+  // The first frame of the move back draws the builder with the answer given; its still is taken after that frame.
+  await step(0.0001)
   for (let i = 0; i < frames; i++) {
     await shot(`back-${((i * dt) as number).toFixed(2)}s`)
     await step(dt)
   }
+  await step(0.05)
   await shot('builder')
 } finally {
   await browser.close()

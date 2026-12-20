@@ -90,14 +90,16 @@ export interface FbOptions {
 
 /**
  * The response screen (the test page's `?desk=1`; src/game/desk/deskScreen.ts, loaded by main.ts behind that switch):
- * opened at a siren in place of its card, drawn after the builder's frame each frame, and closed by its answer.
+ * opened at a siren in place of its card and moved on first in each frame. It answers the siren as the move back begins;
+ * the builder's own clock is held while it `holds()`, so the builder's picture at the end of the move is the one carried
+ * in it, and it is closed when its frame says so. `rendered()` follows each frame's render (the move's stills).
  */
 export type DeskOpen = (
   host: { readonly stage: Stage; readonly overlay: HTMLElement; screenAt(cell: number): { x: number; y: number } | null },
   park: FbPark,
   pen: number,
   answer: (response: Response) => void,
-) => { frame(seconds: number): void; dispose(): void }
+) => { frame(seconds: number): 'open' | 'closed'; holds(): boolean; rendered(): void; dispose(): void }
 
 /** A ghost as a frame draws it: what is in hand turned as it is (handKey), and the corner it stands on. */
 interface Ghost {
@@ -312,7 +314,12 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   let lastHand: ReturnType<FbHooks['hand']> = { hover: null, corner: null, drawn: null, ok: null, refusal: null, turn, spoils: 0, gain: null }
   const draw = (seconds: number): void => {
     // First, so a response answered on this frame is drawn in the builder already: not its siren's card for a frame.
-    desk?.frame(seconds)
+    if (desk && desk.frame(seconds) === 'closed') {
+      desk.dispose()
+      desk = null
+    }
+    // The builder's own seconds: none while the response screen holds it.
+    const own = desk?.holds() ? 0 : seconds
     const building = flow.beat.kind === 'build'
     const pointer = screen.hover()
     if (pointer !== builtUnder) builtUnder = null
@@ -322,16 +329,17 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     const ghost: Ghost | null = building && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
     const hand = (): ReturnType<FbHooks['hand']> => ({ hover, corner: frame.hand?.corner ?? null, drawn: shown?.corner ?? null, ok: frame.hand ? frame.hand.preview.ok : null, refusal: frame.hand && !frame.hand.preview.ok ? JSON.stringify(frame.hand.preview.refusal) : null, turn, spoils: frame.hand?.preview.ok ? frame.hand.preview.spoiledBy.length + viewsSpoiled(park, frame.hand.preview, held?.kind === 'moving' ? held.id : null).length : 0, gain: frame.hand?.preview.ok ? shownGain(park, frame.hand.preview) : null })
     lastHand = hand()
-    watched += seconds
+    watched += own
     const t = options.watch ? (watched / FB_VIEW.daySeconds) % 1 : flow.beat.kind === 'day' ? flow.beat.t : flow.beat.kind === 'closing' ? 1 : 0
     const guests = options.watch || flow.beat.kind === 'day' || flow.beat.kind === 'closing' ? fbGuests(park, t * FB_VIEW.daySeconds) : []
     const phase: FbPhase = options.watch ? { kind: 'day', t } : phaseOf(flow.beat)
-    screen.draw({ park, frame, phase, inspecting, guests, held: building ? held : null, turn, naming: inspecting === null ? null : naming, morning: flow.steps.at(-1)?.kind === 'night' }, seconds)
+    screen.draw({ park, frame, phase, inspecting, guests, held: building ? held : null, turn, naming: inspecting === null ? null : naming, morning: flow.steps.at(-1)?.kind === 'night' }, own)
     sound?.frame({ flow, held: building ? held : null, turn, hover, ok: lastHand.ok, inspecting, line: frame.line, screenAt: screen.screenAt, lost: screen.lostOpen() })
     if (gpuBehind()) return
     // The frame sent last is finished: it is the picture on screen now.
     shown = sent
     stage.render()
+    desk?.rendered()
     sent = ghost
     if (gl instanceof WebGL2RenderingContext) {
       drawing = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
@@ -345,14 +353,10 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   /** The clock moves `seconds` on: the flow, then the screen, by the same step (the page's frames and the hooks' step alike). */
   const advance = (seconds: number): void => {
     clock += seconds
-    take(flowTick(flow, seconds))
+    take(flowTick(flow, desk?.holds() ? 0 : seconds))
     // A siren on the test page's `?desk=1`: the response screen takes it in place of its card.
     if (options.desk && !desk && flow.beat.kind === 'day' && flow.beat.waiting) {
-      desk = options.desk({ stage, overlay, screenAt: (c) => screen.screenAt(c) }, flow.park, flow.beat.waiting.pen, (response) => {
-        desk?.dispose()
-        desk = null
-        take(flowAnswer(flow, response))
-      })
+      desk = options.desk({ stage, overlay, screenAt: (c) => screen.screenAt(c) }, flow.park, flow.beat.waiting.pen, (response) => take(flowAnswer(flow, response)))
     }
     draw(seconds)
     // Said after the frame, so a long step (a check's) does not spend the line's seconds before it is seen.

@@ -354,9 +354,16 @@ function moveUnits(park: FbPark, s: BreakoutState, t: number, dt: number): void 
         u.state = 'back'
       }
     } else if (u.state === 'back') {
-      if (driveTo(park, u, u.post, 0, dt)) u.state = 'post'
+      // Out of the pen they led an animal into by its gate, not through its fence.
+      if (driveTo(park, u, u.post, 0, dt, penAt(park, u.at))) u.state = 'post'
     }
   }
+}
+
+/** The pen whose ground `s` is on, or -1. */
+export function penAt(park: FbPark, s: Spot): number {
+  const c = Math.min(H - 1, Math.max(0, Math.floor(s.y / M))) * W + Math.min(W - 1, Math.max(0, Math.floor(s.x / M)))
+  return park.kind[c] === KIND.pen ? park.owner[c]! : -1
 }
 
 /** Drives `u` toward `to` round what stands, stopping `stop` short; true on arrival. `own`: a pen it may drive into. */

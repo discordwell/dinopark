@@ -9,7 +9,8 @@ import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.t
 import { giveOrder, outcomeOf, playBreakout, startBreakout, stepBreakout, type BreakoutOutcome } from './breakout.ts'
 import { scripted, type Player, type Variant } from './script.ts'
 import { FB_SITE } from '../data/frontBack.ts'
-import { W, isSolid, type FbPark } from '../frontback/park.ts'
+import { KIND, W, isSolid, type FbPark } from '../frontback/park.ts'
+import { alongRoute, routeOver } from './ground.ts'
 import { firstSiren } from '../testing/firstSiren.ts'
 
 const SEEDS = [1, 2, 3, 4, 5, 6]
@@ -52,6 +53,20 @@ describe('where a breakout starts', () => {
         const c = startBreakout(park, pen.id).crowd.at
         const cell = Math.floor(c.y / FB_SITE.cellPaperMetres) * W + Math.floor(c.x / FB_SITE.cellPaperMetres)
         expect(isSolid(park.kind[cell]!), `${pen.name} at ${JSON.stringify(c)}`).toBe(false)
+      }
+    }
+  })
+  it('their way out on Evacuate goes round the pens (frames3/014: they walked across one)', () => {
+    const parks = [...REFERENCE_PARK_NAMES.map((n) => referencePark(n).park), firstSiren().park]
+    for (const park of parks) {
+      for (const pen of park.pens) {
+        const { crowd } = startBreakout(park, pen.id)
+        const route = routeOver(park, crowd.at, crowd.exit)
+        for (let i = 0; i <= 200; i++) {
+          const p = alongRoute(route, i / 200)
+          const cell = Math.floor(p.y / FB_SITE.cellPaperMetres) * W + Math.floor(p.x / FB_SITE.cellPaperMetres)
+          expect(park.kind[cell], `${pen.name}: ${JSON.stringify(p)}`).not.toBe(KIND.pen)
+        }
       }
     }
   })

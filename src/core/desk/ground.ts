@@ -93,3 +93,30 @@ export function walkOver(park: FbPark, from: Spot, to: Spot, metres: number, own
   }
   return at
 }
+
+/** The way from `from` to `to` round what stands, as the points it turns at (both ends among them). */
+export function routeOver(park: FbPark, from: Spot, to: Spot, own = -1): Spot[] {
+  const out = [from]
+  let at = from
+  for (let i = 0; i < 4 * (W + H) && dist(at, to) > 1e-6; i++) {
+    const next = stepOver(park, at, to, Infinity, own)
+    if (dist(at, next) < 1e-9) break
+    out.push(next)
+    at = next
+  }
+  if (dist(at, to) > 1e-6) out.push(to)
+  return out
+}
+
+/** The point `share` (0 to 1) of the way along a route. */
+export function alongRoute(route: readonly Spot[], share: number): Spot {
+  let total = 0
+  for (let i = 1; i < route.length; i++) total += dist(route[i - 1]!, route[i]!)
+  let left = Math.max(0, Math.min(1, share)) * total
+  for (let i = 1; i < route.length; i++) {
+    const d = dist(route[i - 1]!, route[i]!)
+    if (left <= d) return toward(route[i - 1]!, route[i]!, left)
+    left -= d
+  }
+  return route[route.length - 1]!
+}
