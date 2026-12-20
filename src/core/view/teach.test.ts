@@ -1,0 +1,66 @@
+/**
+ * Look round thirty, step 1 (stranger A, docs/play/nights-a: "Nothing is said in words: I found e for ammo, hold E for a
+ * bolt, pressing right into the box ... all by guessing"; the owner: "tutorials should only be as intrusive as
+ * necessary"): each thing done with a key shows its key at the thing the first time it can be done, and never once it
+ * has been done (docs/design/words.md, "The night's verbs").
+ */
+import { describe, expect, test } from 'vitest'
+import type { BreachState } from '../../contract/breach.ts'
+import type { BreachAct } from '../../contract/game.ts'
+import type { Tick } from '../../contract/ids.ts'
+import { withWay } from '../breach/mapNight.ts'
+import { rackAt, rackPoint, refugeDark } from '../breach/power.ts'
+import { AMMO, PLAYER } from '../data/breach.ts'
+import { atTheDoor, cutAt } from '../testing/cut.ts'
+import { buildReferencePark } from '../../../tools/test-door/parks.ts'
+import { REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
+import { foldedMapOf, keycapLine, keycapsOf } from './keycaps.ts'
+
+const door = (name: (typeof REFERENCE_PARK_NAMES)[number]): BreachAct => atTheDoor(cutAt(buildReferencePark(name)).act)
+const out = (act: BreachAct, b: Partial<BreachState>): BreachAct => ({ ...act, breach: { ...act.breach, phase: 'crossing', opening: null, ...b, player: { ...act.breach.player, walkedMetres: 100, inside: null, underground: null, ...b.player } } })
+const standing = (act: BreachAct, at: { x: number; z: number }, b: Partial<BreachState> = {}): BreachAct => out(act, { ...b, player: { ...act.breach.player, at } })
+
+describe.each(REFERENCE_PARK_NAMES)('on %s, a key shows at its thing the first time and never once done', (name) => {
+  const start = door(name)
+  const { level } = start
+
+  test('a job: E HOLD at the first lever from within reach, nothing from beyond it; after one is pulled, none at the next', () => {
+    const [first, second] = level.relays
+    const near = (r: typeof first) => ({ x: r!.box.x, z: r!.box.z })
+    expect(keycapsOf(standing(start, near(first)))).toEqual([{ keys: ['E'], at: expect.objectContaining({ x: first!.box.x, z: first!.box.z }), hold: true }])
+    expect(keycapLine(standing(start, { x: first!.box.x + PLAYER.relayReachMetres + 3, z: first!.box.z }))).toBe('')
+    const pulled = start.breach.relaysOn.map((_, i) => i === first!.id)
+    expect(keycapsOf(standing(start, near(second), { relaysOn: pulled }))).toEqual([])
+    // A lost night keeps what was pulled (R131), and so keeps the lesson.
+    expect(keycapsOf(standing(start, near(first), { relaysOn: start.breach.relaysOn.map((_, i) => i === second!.id) }))).toEqual([])
+  })
+
+  test('a rack: E +N at its locker the first time, none once a rack has been taken from', () => {
+    const station = level.stations.find((s) => s.cell !== level.strongpoint && !refugeDark(level, start.breach.relaysOn, s.cell) && rackAt(level, start.breach, s.cell) > 0)
+    if (station === undefined) return
+    const p = rackPoint(level, station.cell)
+    const at = { x: p.x - 1, z: p.z }
+    const rounds = AMMO.doorRifle.holds - 1
+    expect(keycapLine(standing(start, at, { rounds }))).toBe('Press E')
+    expect(keycapsOf(standing(start, at, { rounds, racksLeft: [{ station: station.cell, rounds: 1 }] }))).toEqual([])
+    expect(keycapsOf(standing(start, at, { rounds, racksTaken: [station.cell] }))).toEqual([])
+  })
+
+  test('the map: the folded map with its key from the opening\'s end until it is first raised', () => {
+    const map = start.breach.map!
+    expect(foldedMapOf(out(start, { map: { ...map, heldOnce: undefined } as BreachState['map'] }))).toBe(true)
+    expect(foldedMapOf(out(start, { map: { ...map, heldOnce: true } }))).toBe(false)
+    // Not in the opening, where the map comes to hand with no key (R151).
+    expect(foldedMapOf(start)).toBe(false)
+  })
+
+  test('under the map\'s night, the radio: E at it within reach until it has answered once', () => {
+    const way = withWay(start, 'map')
+    const radio = way.level.way!.airfield.radio
+    const at = { x: radio.x + 1, z: radio.z }
+    expect(keycapLine(standing(way, at))).toBe('Press E')
+    expect(keycapLine(standing(way, { x: radio.x + PLAYER.useRangeMetres + 1, z: radio.z }))).toBe('')
+    const answered = { ...way.breach.mapNight!, radioAt: 1 as Tick }
+    expect(keycapsOf(standing(way, at, { mapNight: answered }))).toEqual([])
+  })
+})

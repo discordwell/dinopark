@@ -23,7 +23,7 @@ import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
-import { keycapsOf } from './keycaps.ts'
+import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
@@ -1456,19 +1456,6 @@ export function strongpointDoor(on: readonly boolean[]): number {
 }
 
 /**
- * Round sixteen (the kit's night core, "Grip and keys"): the lever's E, the kit's lit keycap (variant 0, E) on the
- * handle's face, `LEVER.keyY` up and `LEVER.keyZ` out in the case's frame turned by its facing, sliding down with the
- * hold's `share` as the handle does.
- */
-function leverKey(box: Vec3, facing: number, share: number, relay: RelayId, eye: Vec2): EntityView {
-  const out = LEVER.keyZ
-  // Look round seventeen (05 rule 6, a pull from any side; stranger K: "HOLD E only from one side"): on the face of
-  // the two toward you, so a player behind the lever sees the key on its back.
-  const toward = Math.sin(facing) * (eye.x - box.x) + Math.cos(facing) * (eye.z - box.z) >= 0 ? facing : facing + Math.PI
-  return entity(`keycap:relay:${relay}`, 'prop.keycap', v3(box.x + Math.sin(toward) * out, box.y + LEVER.keyY - LEVER.travel * share, box.z + Math.cos(toward) * out), { facing: toward, variant: 0 })
-}
-
-/**
  * R79, art/left: how a station's shell reads. Lit: its room, no one on watch (R108, R116: nobody of the detail is drawn
  * waiting), and (round sixteen, the kit's night core, "Window") its rack's rounds as brass inside the window,
  * `STATION_ROOM.brass` + n for n up to `STATION_ROOM.brassMost`, the lower eight first; a rack drawn to nothing shows
@@ -1603,11 +1590,6 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
 
   const rigs = relayRigs(level, park)
   const errands = doorRelaysOf(level)
-  // Round sixteen: the relay whose E the keycaps show stands on its lever's face (keycapsOf: onObject).
-  const keyOn = (() => {
-    const cap = keycapsOf(act).find((k) => k.onObject && k.at !== null)
-    return cap?.at ? level.relays.find((r) => r.box.x === cap.at!.x && r.box.z === cap.at!.z)?.id : undefined
-  })()
   level.relays.forEach((r, i) => {
     const lit = b.relaysOn[i] ?? false
     const at = on(r.box)
@@ -1619,7 +1601,6 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // Round seventeen: the rules' count (leverLenses), and a pulled lever keeps the lenses its horn called.
     const packs = !errands.includes(r.id) ? 0 : leverLenses(b, r)
     entities.push(entity(`relay:${r.id}`, 'relay.box', at, { clip: lit ? 'on' : 'dead', facing, variant: LEVER.variant + packs }))
-    if (keyOn === r.id) entities.push(leverKey(at, facing, Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r)), r.id, b.player.at))
     entities.push(entity(`beacon:${r.id}`, 'marker.relay', at, { clip: lit ? 'on' : 'dead', tint: lit ? 'highlight' : 'none', facing, variant }))
   })
   // An electric pen fence is dead until a relay of its pen is on (the scenery holds the other fences).
@@ -1668,6 +1649,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(entity('way:checkpoint', 'station.checkpoint', on(way.checkpoint.at), { facing: facingOfYaw(way.checkpoint.facing) }))
     way.wrecks.forEach((w, i) => entities.push(entity(`way:wreck:${i}`, 'vehicle.helicopter-wreck', on(w.at), { facing: facingOfYaw(w.facing), variant: i % 2 })))
     entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: way.gate.open >= 1 ? 'open' : 'closed' }))
+    // Look round thirty: the radio a press of E answers (R178) is drawn where the rules hear it, out from the shelter's step,
+    // so its key has a thing to stand on (keycaps.ts).
+    entities.push(entity('way:radio', 'prop.radio', on(way.radio)))
   }
 
   const { guardSave: save } = guardSaveOf(act, happened)
@@ -1816,6 +1800,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(r.box, assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]
     }),
     keycaps: keycapsOf(act),
+    ...(foldedMapOf(act) ? { foldedMap: true as const } : {}),
     ...(errands.length > 0 && level.way === undefined ? { jobLights: jobLightsOf(act), litAhead: litAheadOf(level, eye, lamps, jobLightsOf(act)) } : {}),
     ...(mends.length > 0 ? { mends } : {}),
     ...(intercept === null ? {} : { intercept }),

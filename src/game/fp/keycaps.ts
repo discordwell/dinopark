@@ -28,17 +28,40 @@ const FIGURES: Readonly<Record<string, readonly string[]>> = {
   '7': ['#####', '....#', '...#.', '..#..', '.#...', '.#...', '.#...'],
   '8': ['.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.'],
   '9': ['.###.', '#...#', '#...#', '.####', '....#', '....#', '.###.'],
+  // Look round thirty: the word on a held key's plate (HOLD_WORD).
+  H: ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+  O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  L: ['#....', '#....', '#....', '#....', '#....', '#....', '#####'],
+  D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
+}
+
+/**
+ * Look round thirty, step 1 (stranger A: "Hold E with a ring when you are close enough"; words.md, "Hold"): a key to be
+ * held says so in a word on a plate beside it, and the plate fills from the left as the hold goes on.
+ */
+export const HOLD_WORD = 'HOLD'
+
+/** A plate of the keys' own dark after them at `px`, ringed as they are, carrying `text` in the keys' pixel hand; `fill` of it lit from the left. */
+function plate(parts: string[], px: number, text: string, fill: number | null): number {
+  const h = KEYCAP.key
+  const width = text.length * 6 + 3
+  parts.push(`<rect x="${px - KEYCAP.rim}" y="${-KEYCAP.rim}" width="${width + 2 * KEYCAP.rim}" height="${h + 2 * KEYCAP.rim}" fill="${SIGHT.rimInk}"/>`, `<rect x="${px}" y="0" width="${width}" height="${h}" fill="rgba(6,10,10,${KEYCAP.plate})"/>`)
+  const lit = fill === null ? 0 : Math.round(width * Math.min(1, Math.max(0, fill)))
+  if (lit > 0) parts.push(`<rect x="${px}" y="0" width="${lit}" height="${h}" fill="${KEYCAP.fill}"/>`)
+  const gy = Math.floor((h - 1 - 7) / 2)
+  ;[...text].forEach((ch, i) => FIGURES[ch]!.forEach((row, r) => {
+    for (let c = 0; c < row.length; c++) if (row[c] === '#') parts.push(`<rect x="${px + 2 + i * 6 + c}" y="${gy + r}" width="1" height="1" fill="#dce4e2"/>`)
+  }))
+  return px + width
 }
 
 /**
  * One keycap's picture in print pixels: its keys side by side. Round sixteen (the four strangers: the E keycap was lost
  * on bright ground, its light rim on the lit station's front and the flare's red): each key sits in a dark rim
  * (SIGHT.rimInk) `KEYCAP.rim` pixel wide outside its light one, as the sight does, so it holds on any ground.
- */
-/**
- * Look round twenty-two (local-7: "I tapped E, but E has to be held, so I was caught"): a key to be held shows its hold
- * on its face, `fill` (0 to 1) of it lit from the bottom (KEYCAP.fill), as a job's hold fills; an empty track at its
- * foot before it is pressed says it is held, not tapped.
+ * Look round twenty-two (local-7: "I tapped E, but E has to be held, so I was caught"), round thirty (stranger A, at a
+ * machine from 1.5 m: "nothing happens and nothing says so"): a key to be held carries HOLD on a plate after it, `fill`
+ * (0 to 1) of the plate lit from the left as the hold goes on. Look round twenty-eight (Keycap.count): a rack's "+N".
  */
 export function keycapSvg(cap: Keycap, fill: number | null = null): { svg: string; width: number; height: number } {
   const h = KEYCAP.key
@@ -49,12 +72,6 @@ export function keycapSvg(cap: Keycap, fill: number | null = null): { svg: strin
   cap.keys.forEach((k, i) => {
     const w = widths[i]!
     parts.push(`<rect x="${x - KEYCAP.rim}" y="${-KEYCAP.rim}" width="${w + 2 * KEYCAP.rim}" height="${h + 2 * KEYCAP.rim}" fill="${SIGHT.rimInk}"/>`, `<rect x="${x}" y="0" width="${w}" height="${h}" fill="#dce4e2"/>`, `<rect x="${x + 1}" y="1" width="${w - 2}" height="${h - 3}" fill="rgba(6,10,10,${KEYCAP.plate})"/>`)
-    if (cap.hold && fill !== null) {
-      const inner = h - 3
-      const lit = Math.round(inner * Math.min(1, Math.max(0, fill)))
-      parts.push(`<rect x="${x + 1}" y="${h - 3}" width="${w - 2}" height="1" fill="${KEYCAP.track}"/>`)
-      if (lit > 0) parts.push(`<rect x="${x + 1}" y="${1 + inner - lit}" width="${w - 2}" height="${lit}" fill="${KEYCAP.fill}"/>`)
-    }
     const glyph = GLYPHS[k]
     const gx = x + Math.floor((w - glyph[0]!.length) / 2)
     const gy = Math.floor((h - 1 - glyph.length) / 2)
@@ -63,19 +80,9 @@ export function keycapSvg(cap: Keycap, fill: number | null = null): { svg: strin
     })
     x += w + KEYCAP.gap
   })
-  // Look round twenty-eight (Keycap.count): "+N" after the keys on a plate of the keys' own dark, ringed as they are.
   let total = width
-  if (cap.count !== undefined) {
-    const text = `+${cap.count}`
-    const plate = text.length * 6 + 3
-    const px = width + KEYCAP.gap
-    parts.push(`<rect x="${px - KEYCAP.rim}" y="${-KEYCAP.rim}" width="${plate + 2 * KEYCAP.rim}" height="${h + 2 * KEYCAP.rim}" fill="${SIGHT.rimInk}"/>`, `<rect x="${px}" y="0" width="${plate}" height="${h}" fill="rgba(6,10,10,${KEYCAP.plate})"/>`)
-    const gy = Math.floor((h - 1 - 7) / 2)
-    ;[...text].forEach((ch, i) => FIGURES[ch]!.forEach((row, r) => {
-      for (let c = 0; c < row.length; c++) if (row[c] === '#') parts.push(`<rect x="${px + 2 + i * 6 + c}" y="${gy + r}" width="1" height="1" fill="#dce4e2"/>`)
-    }))
-    total = px + plate
-  }
+  if (cap.hold) total = plate(parts, total + KEYCAP.gap, HOLD_WORD, fill)
+  if (cap.count !== undefined) total = plate(parts, total + KEYCAP.gap, `+${cap.count}`, null)
   const r = KEYCAP.rim
   return { svg: `<svg viewBox="${-r} ${-r} ${total + 2 * r} ${h + 2 * r}" shape-rendering="crispEdges">${parts.join('')}</svg>`, width: total + 2 * r, height: h + 2 * r }
 }

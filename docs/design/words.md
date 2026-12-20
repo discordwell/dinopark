@@ -160,6 +160,30 @@ Players reading sounds through `tools/proof/hand.ts` see the cue names the page 
 - The night's rows the scripted nights never reach (`NIGHT_UNSEEN`): the tunnel's catch (`caught`), the contain's card (`headline-home`), a night lost (`nobody-left`). The last left this list in gameplay round nineteen (with a hurt that lasts until the hunters let you be, the first-timer lost a night on one test park) and came back in round twenty: with a man's scene holding the striker's pack off and racks keeping what the rifle has no room for, the words check's first-timer loses no night on the test parks.
 - Sounds are not read (rows 47 to 52).
 
+## The night's verbs (look round thirty)
+
+A cold player's three nights (stranger A, `docs/play/nights-a` on lane/proofpa, 2026-12-19): "I found e for ammo, hold E for a bolt, pressing right into the box, Space to jump and settling before firing all by guessing", and "From 1.5 m nothing happens and nothing says so". The owner: "tutorials should only be as intrusive as necessary". So each thing a player does with a key shows its key at the thing the first time it can be done, small, in the world, and never again once it has been done (`taught` in `src/core/view/keycaps.ts`; `src/core/view/teach.test.ts`). A held key carries the word **Hold** on a plate after it, which fills from the left as the hold goes on (`src/game/fp/keycaps.ts`), from the distance at which the hold works and nothing from farther.
+
+**Hold** (judged plain, in the `keycaps` row's vocabulary): the one word a key needs. A key's letter cannot say whether it is tapped or held, the empty track under round twenty-two's held key went unread, and two players let go of E at a machine thinking it broken. One word on the key's plate says it; its fill says how far.
+
+| Verb | Key | Night | Where it is taught | Once done |
+|---|---|---|---|---|
+| Run | Shift W | both | The opening's tunnel: ⇧ W HOLD at the tunnel's mouth while the claw chases and you are not running (`openingKeycaps`) | Gone while you run; the tunnel is met once |
+| Shut the door | Hold E | both | The opening's door: E HOLD on its wheel, filling as it swings shut | The door is shut once |
+| Walk | W A S D | both | W with Shift in the tunnel; A, S, D are not shown (every player found them; nothing on the night asks for them alone) | - |
+| Look | the mouse | both | The pause sign, "Click the view to look around." | - |
+| Raise the map | M or Tab, held | today's | The artist's folded map with its M in the top right corner, under the shelter's door, from the opening's end until the map is first raised (`foldedMapOf`); was M under the sight from two minutes in for ten seconds | Never again (MapState.heldOnce) |
+| Raise the map | M or Tab, held | the map's | The same folded map, while the paper has news (way's prompt; 08 section 2.1) | Until the next news |
+| Pull a job | Hold E | today's | E HOLD over the lever within `PLAYER.relayReachMetres`, from every side (the kit's key on the lever's face was edge-on from the side: stranger A's 1.5 m, local-8's "only from one side"); the plate fills with the pull | After the first job, no key: the bar under the sight fills while E is held within reach, and nothing shows from farther |
+| Take rounds at a rack | E | both | E +N at the rack's locker within `PLAYER.useRangeMetres` where the rifle has room (round twenty-eight); under the map's night the same press draws the rifle | Never again (a rack taken from: `racksTaken`, `racksLeft`); after a lost night the racks begin again, and so may the key, once |
+| Try the radio | E | the map's | E over the radio at the airstrip, now drawn there (`prop.radio`), within reach | Never again (MapNight.radioAt) |
+| Fire | the left button | both | Not shown. Every account fired at once; a shot is its own lesson | - |
+| Wait for the sight to close | none | both | Not a key: the sight's opening (`sightOpening`) shows it, unread by stranger A ("nothing teaches that") | - |
+| Show the racks on the paper | the left button with the map up | the map's | Not shown yet (way's rule, `pointsShown`); asked of way for a kept "clicked once" | - |
+| Crouch | C | both | Not shown. Halves how far a hunter sees you in the dark (`HUNTER_SIGHT.crouchShare`); no account found it. Left for the owner: teach it or drop it | - |
+| Go down a keeper tunnel | Hold E in the hatch's cell | both | Not shown; only on a park that built one (none of the test parks) | - |
+| Jump | Space | - | No such verb: Space does nothing at night (`src/game/tech/input.ts` takes it only so the page does not scroll); what stranger A crossed "with Space" was crossed by walking | - |
+
 ## For a lane that adds text
 
 1. Put the words in a word table (`fbWords.ts`, `advisor.ts`). Have the eye (`src/core/view/shown.ts`) say them where the screen draws them. The check sees only what the eye says.

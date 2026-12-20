@@ -500,12 +500,14 @@ export const COINED: readonly Coined[] = [
   },
   {
     id: 'keycaps',
-    name: 'the keycaps (⇧ W, E, M, F), on the thing they work or in the frame',
+    name: 'the keycaps (⇧ W, E, M), on the thing they work, HOLD after a held one; the folded map with its M in the corner',
     half: 'night',
-    shown: { picture: ['keycap:E', 'keycap:M', 'keycap:F', 'keycap:W', 'keycap:Shift', 'asset:prop.keycap'] },
-    means: 'The key that works the thing it stands on.',
+    shown: { picture: ['keycap:E', 'keycap:M', 'keycap:F', 'keycap:W', 'keycap:Shift', 'asset:prop.keycap', 'fold'] },
+    means: 'The key that works the thing it stands on, shown there the first time it can be used and not after; HOLD fills as it is held.',
     introduced: { moment: 'A key on what it works; pressing it does it.', by: [ITSELF] },
     round: NIGHT,
+    // Look round thirty, step 1: "Hold", on a held key's plate (docs/design/words.md, "The night's verbs").
+    vocabulary: ['hold'],
   },
   {
     id: 'hold-bar',

@@ -257,10 +257,13 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       show(el.fly, door?.flying !== undefined)
       set(el.fly, door?.flying ? flySvg(door.flying, door.width, doorPx, px, fw, fh) : '')
       // Look round twenty-nine (08 section 2.1): the map's night's one prompt, while an objective is new and the map not raised since.
-      show(el.fold, view.way?.prompt === true)
+      // Look round thirty: on both nights (FirstPersonView.foldedMap): today's from the opening's end until the map is first raised.
+      show(el.fold, view.foldedMap === true)
       const [foldW, foldH] = FOLDED_MAP.size
-      const foldAt = [`${Math.round(FOLDED_MAP.inset * px)}px`, `${Math.round(foldW * px)}px`, `${Math.round(foldH * px)}px`]
-      if (el.fold.style.top !== foldAt[0]) Object.assign(el.fold.style, { top: foldAt[0], right: foldAt[0], width: foldAt[1], height: foldAt[2] })
+      // On today's night the shelter's door holds the corner: the fold stands under it, its right edge with the door's.
+      const foldTop = door ? DOOR_INSET + Math.round(door.height * doorPx + FOLDED_MAP.inset * px) : Math.round(FOLDED_MAP.inset * px)
+      const foldAt = [`${foldTop}px`, `${door ? DOOR_INSET : Math.round(FOLDED_MAP.inset * px)}px`, `${Math.round(foldW * px)}px`, `${Math.round(foldH * px)}px`]
+      if (el.fold.style.top !== foldAt[0] || el.fold.style.right !== foldAt[1] || el.fold.style.width !== foldAt[2]) Object.assign(el.fold.style, { top: foldAt[0], right: foldAt[1], width: foldAt[2], height: foldAt[3] })
       // Look round twenty-nine (R182 (3)): with the setting on, each animal's sound a pale mark at the edge on its side.
       const heard = heardMarks(view, frameSeconds, fw / Math.max(1, fh))
       set(el.heard, soundMarksOn() ? heard.map((m) => {
@@ -287,7 +290,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       set(el.faces, facesRow(now.held.size > 0 ? seen.map((d) => (now.held.has(d.member as number) ? ({ ...d, state: now.held.get(d.member as number) } as typeof d) : d)) : seen, now.calling.size > 0 ? new Set([...now.changed, ...now.calling]) : now.changed))
 
       // Round fifteen (05 section 6): each key prompt a keycap where its thing stands in the frame.
-      set(el.keys, (view.keycaps ?? []).filter((cap) => !cap.onObject).flatMap((cap) => {
+      set(el.keys, (view.keycaps ?? []).flatMap((cap) => {
         // Look round twenty-two: a held key shows its hold on its face, the door's shutting or the job's pull.
         const pic = keycapSvg(cap, cap.hold ? (view.opening?.doorShut ?? hud.hold ?? 0) : null)
         const w = root.clientWidth
@@ -312,7 +315,9 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       if (el.ammo.style.left !== left) el.ammo.style.left = left
       set(el.rounds, brass ? brass.svg.replace('<svg ', `<svg width="${Math.round(brass.width * px)}" height="${Math.round(brass.height * px)}" `) : '')
 
-      show(el.hold, hud.hold !== null)
+      // Look round thirty: while a held key is drawn, its HOLD plate fills as the hold goes; the bar under the sight is for a
+      // hold whose key has been taught (keycaps.ts taught).
+      show(el.hold, hud.hold !== null && !(view.keycaps ?? []).some((cap) => cap.hold))
       const width = `${Math.round((hud.hold ?? 0) * 100)}%`
       if (el.holdBar.style.width !== width) el.holdBar.style.width = width
 
