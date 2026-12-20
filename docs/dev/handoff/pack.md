@@ -15,8 +15,8 @@ afraid again, only lost and bored."), quoted in `docs/design/09-zones-and-screen
 
 ## Branch and head
 
-`lane/pack` at the commit that adds this page's last lines; the checks below ran at `299fbc2c` (`main` at `85a14158`
-merged, with lane/room's rooms; only this page and `worsens.md` changed after). State: **neither** when this was
+`lane/pack` at the commit that adds this page's last lines; the checks below ran at `e0b00924` (`main` at `a3210b92`
+merged; only this page changed after). State: **neither** when this was
 written (gate asked); `fff508b9`, the second fight's last round, is on `main`.
 
 ## What is done, and how you know
@@ -32,8 +32,8 @@ written (gate asked); `fff508b9`, the second fight's last round, is on `main`.
   `docs/design/round-8/worsens.md`. The map's night at 1, on `main` 5d24a513: last-third fights +0.68 (first-timer)
   and +0.97 (skilled), the night +2% and +5% longer, the first-timer's men 2.73 to 3.62 a night.
   Today's night does not meet the brief's check at any value tried (+0.40 and +0.43 at 2), so it stays off.
-- **Whole suite** at `299fbc2c` on the gate's worker (`npx vitest run --maxWorkers=4`): 348 files, 2,793 passed,
-  7 skipped, none failed. `pnpm build`, `node tools/save-check.ts`, `pnpm check:opening` green; `pnpm check:growls`:
+- **Whole suite** at `e0b00924` on the gate's worker (`npx vitest run --maxWorkers=4`): 350 files, 2,809 passed,
+  1 expected fail, 7 skipped, none failed. `pnpm build`, `node tools/save-check.ts`, `pnpm check:opening` green; `pnpm check:growls`:
   "every bite growled the full time before it". Under a loaded worker one test of `src/game/app/testDoor.test.ts`
   (the map's night with `&way=map`) once ran past its 30 s at an earlier head; it passes alone.
 
