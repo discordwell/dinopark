@@ -1010,6 +1010,14 @@ export const MAP_FACE = {
   /** The arrow's fill lets this much of its red over the paper; its outline is `wedgeLine` pixels of the face. */
   wedgeAlpha: 0.85,
   wedgeLine: 3,
+  /**
+   * Look round thirty-one, step 5 (way's hand on exposed, .audit/w2/hand2 frames 012, 014, 017: the straight line to a ring
+   * ran into water three times; "the paper draws that water, but small, beside the circle"): under the map's night every
+   * edge between water, which stops you (src/level/geometry.ts), and land is printed on the sheet in `shore`, `shoreWidth`
+   * sheet pixels wide, as a printed map draws a shoreline. [mine] Undo: shoreWidth 0.
+   */
+  shore: '#0d4d6e',
+  shoreWidth: 1.25,
   paper: '#f4e9c8',
   line: '#123849',
   gold: '#ffb928',

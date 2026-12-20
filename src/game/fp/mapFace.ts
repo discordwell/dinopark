@@ -136,6 +136,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
           const [fx, fy] = at(x / metres, z / metres)
           return [fx * kx, fy * ky]
         }
+        shoreline(sheetCtx, onSheet, map.ground, metres)
         drawPencil(sheetCtx, onSheet, map, night, metres)
         texture.needsUpdate = true
         return
@@ -700,6 +701,35 @@ export function stepAside(points: readonly (readonly [number, number])[], gap: n
     if (!moved) break
   }
   return out
+}
+
+/**
+ * Look round thirty-one, step 5 (MAP_FACE.shore): each edge between a water cell and a land cell, printed on the sheet
+ * through `at` (world metres to its pixels), so the water that stops you reads at the paper's size.
+ */
+export function shoreline(c: CanvasRenderingContext2D, at: Projection, ground: readonly MapGround[], metres: number): void {
+  if (F.shoreWidth <= 0) return
+  const wet = (x: number, y: number) => x >= 0 && y >= 0 && x < SITE.width && y < SITE.height && ground[y * SITE.width + x] === 'water'
+  const path = new Path2D()
+  const edge = (x0: number, y0: number, x1: number, y1: number) => {
+    path.moveTo(...at(x0 * metres, y0 * metres))
+    path.lineTo(...at(x1 * metres, y1 * metres))
+  }
+  ground.forEach((g, i) => {
+    if (g !== 'water') return
+    const x = i % SITE.width
+    const y = Math.floor(i / SITE.width)
+    if (y > 0 && !wet(x, y - 1)) edge(x, y, x + 1, y)
+    if (y < SITE.height - 1 && !wet(x, y + 1)) edge(x, y + 1, x + 1, y + 1)
+    if (x > 0 && !wet(x - 1, y)) edge(x, y, x, y + 1)
+    if (x < SITE.width - 1 && !wet(x + 1, y)) edge(x + 1, y, x + 1, y + 1)
+  })
+  c.save()
+  c.strokeStyle = F.shore
+  c.lineWidth = F.shoreWidth
+  c.lineCap = 'round'
+  c.stroke(path)
+  c.restore()
 }
 
 /** Look round thirty, step 4 (art/post-scene's handoff): how far a ring's pencil has gone on, 0 to 1, from its `since`. */
