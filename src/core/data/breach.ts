@@ -394,8 +394,13 @@ export const JOB = {
    * a job done is the same: a ringed sensor pulled (`MAP_LIE`), since 08 section 4's way out waits on those and nothing
    * else that night asks is done at a place. One number per night, today's and the map's (`BreachState.way`).
    * [tuned, docs/design/round-8/worsens.md] Undo: both 0 (no job wakes any pair).
+   *
+   * R193 (the coordinator, 2026-12-20): the map's night lands at 0 too. The lane measured it at 1 (last-third fights
+   * +0.68 for a first-timer, +0.97 for a skilled player), and with it a first-timer's men lost went from 2.73 to 3.62 a
+   * night, where the owner's target is one or two and his side's three players lost a man at every hurt (Addendum 33
+   * item 4). It goes on when men lost is inside the target without it. Undo: `map: 1`.
    */
-  wakes: { today: 0, map: 1 },
+  wakes: { today: 0, map: 0 },
   /** Where a pair a job woke feeds: this many metres from the job's lever, toward where it came from. [guess: past a crouching player's sight of 18 m under a lamp] */
   wokenFeedMetres: 20,
   /**
