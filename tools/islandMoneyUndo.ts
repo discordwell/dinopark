@@ -11,7 +11,7 @@ if (process.argv.includes('--undo-eggs')) Object.assign(ISLAND_EGGS as { -readon
 // Core nineteen: `--undo-miss` plays ISLAND_MISS at its undo (a miss repays nothing), `--undo-lift` the players who
 // read IslandView.holds' lift (PLAYER_RULES.readsLift) at theirs.
 if (process.argv.includes('--undo-miss')) Object.assign(ISLAND_MISS as { -readonly [K in keyof typeof ISLAND_MISS]: unknown }, { missRepaysM: 0 })
-if (process.argv.includes('--undo-lift')) Object.assign(PLAYER_RULES as { -readonly [K in keyof typeof PLAYER_RULES]: unknown }, { readsLift: false })
+if (process.argv.includes('--undo-lift')) Object.assign(PLAYER_RULES as { -readonly [K in keyof typeof PLAYER_RULES]: unknown }, { readsLift: [] })
 export const MONEY_NOTE = [
   process.argv.includes('--undo') ? "without core eighteen's step 2 mend (ISLAND_TOWN at its undo)" : "with core eighteen's step 2 mend (ISLAND_TOWN)",
   process.argv.includes('--undo-eggs') ? "without core seventeen's ISLAND_EGGS" : 'with ISLAND_EGGS',

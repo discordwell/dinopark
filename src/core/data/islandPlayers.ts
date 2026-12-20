@@ -118,10 +118,11 @@ export const PLAYER_RULES = {
    */
   townSpareEarlyM: 90,
   /**
-   * Core nineteen, step 2: the shown player takes the buy IslandView.holds names (the lift) while its letter is short,
-   * and the no-safari player in a month it has nothing else to click. [core's choice; undo: false]
+   * Core nineteen, step 2: the players who take the buy IslandView.holds names (the lift) while their letter is short:
+   * the shown player each month (it reads the screen), the no-safari player only in a month it has nothing else to
+   * click. [core's choice; undo: []]
    */
-  readsLift: true,
+  readsLift: ['shown', 'noSafari'] as readonly IslandPlayer[],
 } as const
 
 /**

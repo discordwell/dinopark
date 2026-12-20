@@ -315,7 +315,7 @@ function shownPlan(island: Island): IslandAct[] {
  */
 function liftShown(island: Island, player: IslandPlayer): IslandAct | null {
   const L = LETTERS[island.letters.open]
-  if (!P.readsLift || !L || filledOf(island) >= L.ask) return null
+  if (!P.readsLift.includes(player) || !L || filledOf(island) >= L.ask) return null
   const lift = holdsOf(island).lift
   if (!lift || !lift.offer.ok || island.cashM < lift.offer.priceM + P.shownSpareM) return null
   if (player === 'noSafari' && lift.click.do === 'set' && lift.click.to === 'tours') return null
