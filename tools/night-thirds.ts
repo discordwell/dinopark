@@ -42,7 +42,7 @@ export interface ThirdsRow {
   readonly fired: number
   readonly hurts: number
   readonly jobsAt: readonly number[]
-  /** Packs a job done woke (mode to 'search' on a tick a job was pulled, beyond the horn's one). */
+  /** Pairs a job done woke (09 rule 10, `JOB.wakes`: given a new feeding place). */
   readonly woke: number
 }
 
@@ -90,10 +90,7 @@ export function thirdsNight(way: NightWay, park: ReferenceParkName, seed: number
       if (e.kind === 'hit') (e.hit.takenBy === 'player' ? deaths++ : men++)
       if (e.kind === 'jobPulled') jobsAt.push(Math.round((tick - first) / TICK_HZ))
     }
-    if (t.events.some((e) => e.kind === 'jobPulled')) {
-      const now = new Set(a.actors.filter((x) => x.mode === 'search' && b.actors[x.id]?.mode !== 'search' && x.pack !== null).map(groupOf))
-      woke += now.size
-    }
+    woke += new Set(a.actors.filter((x) => x.feedsAt !== undefined && b.actors[x.id]?.feedsAt !== x.feedsAt && x.pack !== null).map(groupOf)).size
     const hostileNow = new Set(a.actors.filter((x) => x.mode !== 'dead' && a.attention[x.id]?.state === 'hostile').map(groupOf))
     // A pair the player shoots is in a fight with him, hostile or not (a careful player fires on a pair still asleep to him).
     for (const e of t.events) {
