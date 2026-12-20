@@ -18,7 +18,7 @@ import { Vector3 } from 'three'
 import { pencilBearing, type Projection } from '../../assets/looks/brochure/index.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
 import { LESSON_MARGIN, SAID_BY } from '../../core/data/look.ts'
-import type { WayView } from '../../contract/way.ts'
+import type { Said } from '../../core/view/said.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
 
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -100,27 +100,6 @@ export function drawMarks(root: ParentNode): void {
     canvas.dataset.drawn = '1'
     marginMark(c, canvas.dataset.mark === 'fan' ? 'fan' : 'circle', canvas.width, canvas.height, Number(canvas.dataset.sure ?? 1))
   }
-}
-
-/**
- * Look round thirty-one (Addendum 33 item 2, R191 (2): "Two players stood at the radio ... and did not press"; "the rings
- * changed with no sound or word"): what is said on the map's night, in the lesson's plate, word for word as the rules give
- * it: the radio's answer while it plays (WayView.answer, his line) and the lockdown's line (WayView.lockdown.line, the
- * coordinating session's draft until he gives his, null when off). Empty: nothing is said.
- *
- * Look round thirty-two (R196, ruling C: "shown as coming from the radio, so a player who never touched the radio still
- * knows who spoke"; night-step-23: "The storm is just too nasty." came with no speaker): each line with who says it
- * (`by`, the rules'), which the plate writes before it (SAID_BY).
- */
-export function saidOf(way: WayView | undefined): Said[] {
-  const lines = [way?.answer, way?.lockdown]
-  return lines.flatMap((s) => (s !== undefined && typeof s.line === 'string' && s.line.length > 0 ? [{ line: s.line, by: s.by }] : []))
-}
-
-/** A line said on the map's night and who says it. */
-export interface Said {
-  readonly line: string
-  readonly by: 'radio' | 'you'
 }
 
 /** The said lines, one a line, each after its speaker (SAID_BY), the line itself as given. */

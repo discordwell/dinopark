@@ -741,6 +741,22 @@ export const ISLAND_WORDS_JUDGED: readonly string[] = `
 `.split(/\s+/).filter((w) => w.length > 0)
 
 /**
+ * The map's night (the test door's `&way=map`; docs/design/words.md, "The map's night's words"): the words it shows that
+ * WORDS_JUDGED lacks, judged plain, read off the night by tools/nightEye.ts as src/game/fp writes them. His lesson line
+ * and its key line ("Press M to bring up the map."), word for word; the margin's "about here" and "facing about so"; his
+ * two radio lines; who says a said line ("Radio:", "You:"); the two names the paper prints and the places carry
+ * ("Airfield", "Town gate"); the coordinating session's DRAFT of the character's lockdown line (R197, not his words); the
+ * morning's card ("You got out through the town's gate."). tools/words.test.ts reads it with WORDS_JUDGED.
+ */
+export const MAP_NIGHT_WORDS_JUDGED: readonly string[] = `
+  built this remember how find around don't ever look map bit bearings press about facing
+  radio storm just too nasty had
+  airfield town
+  road locked insisted sensors zone
+  got through
+`.split(/\s+/).filter((w) => w.length > 0)
+
+/**
  * Every other picture the night shows today, judged to stand for no rule a player must learn: what it is, it looks
  * like (an animal, a tree, the hands, a shot), or it is not drawn on the screen's face (the map's packs and the
  * ground they hold). The check fails on a picture in neither this list nor a night row's `shown`, naming it: judge

@@ -21,7 +21,7 @@ import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { ANIMAL_NAMES } from '../src/core/data/frontBack.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
-import { COINED, ITSELF, NIGHT, PICTURES_JUDGED, WORDS_JUDGED, type Coined } from '../src/core/data/words.ts'
+import { COINED, ITSELF, MAP_NIGHT_WORDS_JUDGED, NIGHT, PICTURES_JUDGED, WORDS_JUDGED, type Coined } from '../src/core/data/words.ts'
 import { nightOf, nightReportOf } from '../src/core/frontback/night.ts'
 import type { PlayerName } from '../src/core/frontback/players.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../src/core/testing/referenceParks.ts'
@@ -123,6 +123,11 @@ let walks: Watched[] = []
 let seen: Seen[] = []
 /** The night on each of the test door's parks (`?park=<name>&attack=1`), played to its ending by the scripted first-timer. */
 let nights: WatchedNight[] = []
+/**
+ * Look round thirty-two: the map's night on each test park (`?park=<name>&attack=door&way=map`), played to its ending by
+ * the scripted first-timer: its words only (its pictures and rows are the map's night's own, not yet in this check).
+ */
+let mapNights: WatchedNight[] = []
 /** A frame every half second of night, and every tick something happened. */
 const NIGHT_EVERY_TICKS = 15
 beforeAll(() => {
@@ -136,6 +141,9 @@ beforeAll(() => {
     }),
   ]
 }, 480_000)
+beforeAll(() => {
+  mapNights = REFERENCE_PARK_NAMES.map((name) => watchNight(name, 'firstTimer', NIGHT_EVERY_TICKS, 'map'))
+}, 240_000)
 
 const dayRow = (id: string): boolean => COINED.find((r) => r.id === id)?.half === 'day'
 
@@ -297,6 +305,31 @@ describe('the words check', () => {
       if (unseen && shown.has(row.id)) problems.push(`${row.id} is on the night's screen now: take it out of NIGHT_UNSEEN (tools/words.test.ts) and out of words.md's holes`)
     }
     expect(problems).toEqual([])
+  })
+
+  // Look round thirty-two (R194 to R197): the map's night's words: his lesson and his radio lines word for word, who says
+  // each said line, the places' names on the paper and at the places, the character's draft line, the morning's card.
+  it("shows the map's night no word nobody has judged", () => {
+    const judged = new Set([...WORDS_JUDGED, ...MAP_NIGHT_WORDS_JUDGED, ...COINED.flatMap((r) => r.vocabulary ?? [])])
+    const unjudged = new Map<string, string>()
+    for (const n of mapNights) {
+      for (const g of n.frames) {
+        for (const t of g.texts) {
+          for (const word of tokens(t.text)) {
+            if (judged.has(word) || NAMES.has(word) || unjudged.has(word)) continue
+            unjudged.set(word, `${n.park}, ${g.at.toFixed(0)} s, ${t.id}: ${JSON.stringify(t.text)}`)
+          }
+        }
+      }
+    }
+    expect([...unjudged].map(([word, where]) =>
+      `${JSON.stringify(word)} is not judged (the map's night on the test door's ${where}). If a first-timer knows what it means there, add it to MAP_NIGHT_WORDS_JUDGED (src/core/data/words.ts) and its line to docs/design/words.md`)).toEqual([])
+  })
+
+  it("shows the map's night's said lines, names and lesson, so the check above reads them", () => {
+    const ids = new Set(mapNights.flatMap((n) => n.frames.flatMap((g) => g.texts.map((t) => t.id))))
+    expect(['lesson', 'lesson:key', 'said:radio', 'said:you', 'map:name', 'place:name'].filter((id) => !ids.has(id))).toEqual([])
+    expect(mapNights.map((n) => `${n.park}: ${n.ended ? 'ended' : 'no ending'}`)).toEqual(REFERENCE_PARK_NAMES.map((name) => `${name}: ended`))
   })
 
   it('plays each test park’s night to its ending', () => {

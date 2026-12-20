@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest'
 import { LESSON, RADIO } from '../../core/data/mapNight.ts'
 import { SAID_BY } from '../../core/data/look.ts'
 import type { WayView } from '../../contract/way.ts'
-import { lessonHtml, saidHtml, saidOf } from './lesson.ts'
+import { lessonHtml, saidHtml } from './lesson.ts'
+import { saidOf } from '../../core/view/said.ts'
 
 describe('the lesson', () => {
   it("is his line, then the key's line on its own line under it", () => {

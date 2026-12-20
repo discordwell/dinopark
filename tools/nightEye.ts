@@ -26,6 +26,11 @@ import { breachScenery, breachView } from '../src/core/view/firstPersonView.ts'
 import { NIGHT_OVER } from '../src/core/view/help.ts'
 import type { ShownMark, ShownText } from '../src/core/view/shown.ts'
 import { createDeathBeat } from '../src/game/fp/death.ts'
+import type { Way } from '../src/contract/way.ts'
+import { withWay } from '../src/core/breach/mapNight.ts'
+import { LESSON } from '../src/core/data/mapNight.ts'
+import { SAID_BY } from '../src/core/data/look.ts'
+import { saidOf } from '../src/core/view/said.ts'
 
 /** One frame of the night as a player sees it. */
 export interface NightGlimpse {
@@ -87,6 +92,16 @@ export function nightGlimpse(view: FirstPersonView, at: number, line: string | n
     if (map.circle) mark('map.circle')
     if (map.refuge) mark('map.refuge')
   }
+  // Look round thirty-two: the map's night's own words, as src/game/fp writes them: the lesson's on the raise the rules
+  // name (lesson.ts), each said line after its speaker (saidOf, SAID_BY), the names the paper prints by the first rings
+  // (mapFace.ts printName) and the names at the places (WayView.signs, on the airfield's board and the town's gate).
+  const way = view.way
+  if (way) {
+    if (raised && hud.map?.way?.lesson) texts.push({ id: 'lesson', text: LESSON.line }, { id: 'lesson:key', text: LESSON.key }, { id: 'lesson:margin', text: LESSON.margin.circle }, { id: 'lesson:margin', text: LESSON.margin.fan })
+    for (const s of saidOf(way)) texts.push({ id: `said:${s.by}`, text: `${SAID_BY[s.by]} ${s.line}` })
+    if (raised) for (const r of hud.map?.way?.rings ?? []) if (r.name !== undefined) texts.push({ id: 'map:name', text: r.name })
+    for (const s of way.signs) texts.push({ id: 'place:name', text: s.name })
+  }
   return { at, texts, marks }
 }
 
@@ -95,9 +110,10 @@ export function nightGlimpse(view: FirstPersonView, at: number, line: string | n
  * `profile`: the world's still things in the first frame, then a frame every `every` ticks and every tick something
  * happened, and the ending card as the night's card with the morning's names (the cut's own card, src/game/main.ts).
  */
-export function watchNight(name: ReferenceParkName, profile: BreachProfile, every: number): WatchedNight {
+export function watchNight(name: ReferenceParkName, profile: BreachProfile, every: number, way?: Way): WatchedNight {
   const { seed, park } = referencePark(name)
-  const start = nightOf(park, seed as Seed).act
+  // Look round thirty-two: `way` 'map', the test door's map's night (`&way=map`), laid at the cut as the door lays it.
+  const start = withWay(nightOf(park, seed as Seed).act, way)
   const frames: NightGlimpse[] = []
   const scenery: ShownMark[] = breachScenery(start.level, start.park, start.risk).entities.map((e) => ({ id: `asset:${e.asset}`, mark: `asset:${e.asset}` }))
   frames.push({ at: 0, texts: [], marks: [...new Map(scenery.map((m) => [m.id, m])).values()] })

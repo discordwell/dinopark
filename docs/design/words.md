@@ -200,6 +200,16 @@ A cold player's three nights (stranger A, `docs/play/nights-a` on lane/proofpa, 
 - **Mammoth ground and the staked plot** (core round eleven's row 15): mended. While nothing is staked, the project's palette tile waits for its sentence ("The Ice Age. Mammoths land in ten days. Mark out their ground."), on the screen and in the eye. `ice-age` and `plot` pass and are off the known list.
 - **The land for sale** (R148): art/zoo's hay field and SALE board on the map, its price over the board, and the advisor's first-offer line ("The land next door is for sale. Click its sign to buy it."). *Sale* and *buy* judged plain; the board is its own explanation, so no picture row. A refused click puts the cash ticket on the board ("NEED $6.0M"), the words the hand already uses.
 
+## The map's night's words (judged 2026-12-20)
+
+Look round thirty-two (rulings R194 to R197). The words check now plays the map's night (`&way=map`) on each test park to its ending with the scripted first-timer (`watchNight(..., 'map')` in `tools/nightEye.ts`) and judges every word it shows against `WORDS_JUDGED` and `MAP_NIGHT_WORDS_JUDGED` (`src/core/data/words.ts`). Its pictures and rows are not in the check yet.
+
+- **His lesson line** and its key line, "Press M to bring up the map.", word for word (`LESSON`); the margin's "about here" and "facing about so".
+- **His two radio lines**, word for word (`RADIO`), each after **Radio:**, so a player who never touched the radio knows who spoke (R196).
+- **The character's lockdown line** after **You:** (R197). Its words are the coordinating session's DRAFT, not the owner's (`LOCKDOWN.draftLine`): "The road to town. Locked down: the town insisted on it. The sensors hold it shut, one in each zone. I can reach those." *road*, *locked*, *insisted*, *sensors* and *zone* are judged plain.
+- **The two places' names**, **Airfield** and **Town gate** (R194, `PLACE_SIGNS.names`): printed by the two first rings on the paper, on the airfield's lit board and on the town's gate (in capitals there).
+- **The morning's card**, "You got out through the town's gate." (the way lane's).
+
 ## The island's first screen (judged 2026-12-19)
 
 07's build order step 7, behind the test door only (`?island=1&seed=N`): the words the screen shows are 07 section 15's and no others, in `src/game/island/islandWords.ts`. Those the first half's list lacked are judged plain in `ISLAND_WORDS_JUDGED` (`src/core/data/words.ts`); `src/game/island/islandWords.test.ts` fails on any other, and `pnpm check:island` reads the live page's words against the same lists.
