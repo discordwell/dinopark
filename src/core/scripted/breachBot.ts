@@ -604,7 +604,10 @@ export function nextBreachStep(
     }
     if (goal === null && !threat) return out({ ...IDLE_INPUT, map: true })
   }
-  const nb = b.mapNight === undefined || goal === null || sees(level, b, goal, profile) ? b : believed(b, next.way)
+  // lane/way: an animal at it, it moves by what it sees, as it faces and fights: by its belief it turned between the two
+  // frames every tick (exposed 1 and 3, the first-timer: dry, a raptor crouched 5 m off was never a second in its frame,
+  // and it spun on the spot for 38 minutes).
+  const nb = b.mapNight === undefined || goal === null || urgent || sees(level, b, goal, profile) ? b : believed(b, next.way)
   // Round nineteen (RACK): at a rack with rounds, nothing on it, it asks (use) when the rifle has room for them all or is low.
   const rack = rackInReach(level, b)
   const inRack = rack === null ? 0 : rackAt(level, b, rack)

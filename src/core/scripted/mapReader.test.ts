@@ -15,7 +15,8 @@ import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { referencePark } from '../testing/referenceParks.ts'
-import { nextOpeningInput } from './breachBot.ts'
+import { FRESH_MIND, nextBreachStep, nextOpeningInput } from './breachBot.ts'
+import { NIGHT_PLAYERS } from '../testing/night.ts'
 import { freshWayMind, mapReading } from './mapReader.ts'
 
 function armed(): BreachAct {
@@ -90,5 +91,15 @@ describe('the map reader', () => {
     // A growl from beyond earshot is not heard.
     const far = { ...near, breach: { ...near.breach, headline: { ...near.breach.headline, at: { x: p.x + 200, z: p.z } } } }
     expect(mapReading(later(far, 0.1), 'skilled', due, false, 0).input?.map).toBe(true)
+  })
+
+  it('with an animal at it, moves by what it sees, not by its belief (exposed 1 and 3, the first-timer spun 38 minutes beside a crouched raptor)', () => {
+    const p = start.breach.player
+    const raptor = { ...start.breach.actors[0]!, at: { x: p.at.x + 5, z: p.at.z }, mode: 'crouch' as const, rounds: 1 }
+    const near = { ...start, breach: { ...start.breach, rounds: 0, actors: [raptor, ...start.breach.actors.slice(1)] } }
+    const read = { ...freshWayMind(near.breach), readAt: near.breach.tick as number }
+    const sure = nextBreachStep(near, NIGHT_PLAYERS.firstTimer, 'escape', 'firstTimer', { ...FRESH_MIND, way: read })
+    const lost = nextBreachStep(near, NIGHT_PLAYERS.firstTimer, 'escape', 'firstTimer', { ...FRESH_MIND, way: { ...read, offset: { x: 40, z: -30 }, yawOff: 1.2 } })
+    expect(lost.input).toEqual(sure.input)
   })
 })
