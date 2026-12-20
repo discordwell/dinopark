@@ -117,9 +117,15 @@ export interface MapNight {
    */
   readonly holstered?: { readonly gun: Gun; readonly rounds: number }
   readonly rings: readonly Ring[]
-  /** Found on coming in sight of each (MAP_LIE.findMetres, nothing walled between): the tick. Absent: not yet. */
+  /**
+   * The first objective turned at each (R195, ruling B, MAP_LIE.seen): a wreck seen or the radio reached; the town's gate
+   * seen or reached. The tick. Absent: not yet.
+   */
   readonly wrecksFound?: Tick
   readonly gateFound?: Tick
+  /** R195: the tick from which a wreck, and the town's gate, has stood in view without a break (MAP_LIE.seen); absent while it does not. */
+  readonly wreckInViewSince?: Tick
+  readonly gateInViewSince?: Tick
   /** R178 (1): the tick the radio last answered a press. Absent: never pressed. */
   readonly radioAt?: Tick
   /**

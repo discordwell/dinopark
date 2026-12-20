@@ -140,6 +140,18 @@ export const MAP_LIE = {
    */
   findMetres: 30,
   /**
+   * The coordinating session's ruling B (2026-12-20, R195): passing near without seeing is not finding. The airstrip's
+   * first objective turns when a wreck has been seen, or when you have reached the radio (within PLAYER.useRangeMetres);
+   * the town's gate is found the same way, seen or reached (MAP_LIE.gateReachMetres). Seen: some point of it (each wall
+   * end of its body, WAY_BODIES, and its middle) inside the frame (half NIGHT_PRINT.fovDegrees either side of your look,
+   * the narrowest frame a window shows), no farther than `metres` (the fog's reach: NIGHT_PRINT.far is 34 m and the fog
+   * is black by about 30), nothing but itself walled between, for `holdSeconds` together. A step-mode player on
+   * sprawling (night-step-22) passed within 30 m of the pad walking past it and the objective turned with no wreck seen.
+   * [guess] both numbers. Undo: null (found on coming within `findMetres` of the pad's middle or the gate's, nothing
+   * walled between, as before 2026-12-20).
+   */
+  seen: { metres: 30, holdSeconds: 0.5 } as { readonly metres: number; readonly holdSeconds: number } | null,
+  /**
    * [guess] Addendum 33 item 1, R191 (1) (b): each job the gate waits for keeps the walk lamp nearest its box burning all
    * night (wayLamps.ts jobLamps), as the cut's walk lamps burn, so the ring's job shows past the fog. Undo: false.
    */
