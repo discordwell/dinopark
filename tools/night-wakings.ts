@@ -29,6 +29,8 @@ export interface Waking {
   readonly near: boolean
   /** A hunter within NEAR_METRES stood in the player's frame (NIGHT_PRINT's field) at some tick of those seconds. */
   readonly inView: boolean
+  /** A hunter within NEAR_METRES was awake to the player (warning or hostile) or coming at them in those seconds: a fight, not a pack feeding. */
+  readonly minding: boolean
 }
 
 const hunts = (kind: string): boolean => {
@@ -36,8 +38,11 @@ const hunts = (kind: string): boolean => {
   return role !== undefined && (role.kind === 'fodder' || (role.kind === 'large' && role.attack === 'hunt'))
 }
 
-function hunters(b: BreachState): { at: { x: number; z: number } }[] {
-  return [...b.actors.filter((a) => a.mode !== 'dead' && (a.pack !== null || hunts(a.kind))), ...(b.headline.phase === 'contain' ? [] : [b.headline])]
+const COMING = ['stalk', 'crouch', 'leap', 'alert', 'charge', 'swing']
+
+function hunters(b: BreachState): { at: { x: number; z: number }; minding: boolean }[] {
+  const actors = b.actors.filter((a) => a.mode !== 'dead' && (a.pack !== null || hunts(a.kind))).map((a) => ({ at: a.at, minding: COMING.includes(a.mode) || (b.attention[a.id]?.state ?? 'ignoring') !== 'ignoring' }))
+  return [...actors, ...(b.headline.phase === 'contain' ? [] : [{ at: b.headline.at, minding: b.headline.phase === 'striking' }])]
 }
 
 function inFrame(b: BreachState, at: { x: number; z: number }): boolean {
@@ -50,21 +55,22 @@ function inFrame(b: BreachState, at: { x: number; z: number }): boolean {
 export function nightWakings(place: ReferenceParkName, who: BreachProfile, seed: number, wound = false): Waking[] {
   const out: Waking[] = []
   const wake = Math.round((WAKE.holdSeconds + WAKE.redSeconds) * TICK_HZ)
-  let watching: { from: number; nearest: number | null; inView: boolean } | null = null
+  let watching: { from: number; nearest: number | null; inView: boolean; minding: boolean } | null = null
   playNight(wound ? withFight(doorNight(place, seed), 'wound') : doorNight(place, seed), who, (k) => {
     if (k.after.act !== 'breach') return
     const b = k.after.breach
     const tick = b.tick as number
-    if (b.wokeAt !== undefined && tick === (b.wokeAt as number) + wake + 1) watching = { from: tick, nearest: null, inView: false }
+    if (b.wokeAt !== undefined && tick === (b.wokeAt as number) + wake + 1) watching = { from: tick, nearest: null, inView: false, minding: false }
     if (watching === null) return
     for (const h of hunters(b)) {
       const d = distance(h.at, b.player.at)
       watching.nearest = watching.nearest === null ? d : Math.min(watching.nearest, d)
       if (d <= NEAR_METRES && inFrame(b, h.at)) watching.inView = true
+      if (d <= NEAR_METRES && h.minding) watching.minding = true
     }
     if (tick - watching.from >= FIRST_SECONDS * TICK_HZ) {
       const nearest = watching.nearest === null ? null : Math.round(watching.nearest * 10) / 10
-      out.push({ place, who, seed, t: Math.round(tick / TICK_HZ), nearest, near: nearest !== null && nearest <= NEAR_METRES, inView: watching.inView })
+      out.push({ place, who, seed, t: Math.round(tick / TICK_HZ), nearest, near: nearest !== null && nearest <= NEAR_METRES, inView: watching.inView, minding: watching.minding })
       watching = null
     }
   })
@@ -87,5 +93,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       console.log(JSON.stringify(w))
     }
   }
-  console.log(`wakings ${all.length}  a hunter within ${NEAR_METRES} m in the first ${FIRST_SECONDS} s ${all.filter((w) => w.near).length}  in view ${all.filter((w) => w.inView).length}`)
+  console.log(`wakings ${all.length}  a hunter within ${NEAR_METRES} m in the first ${FIRST_SECONDS} s ${all.filter((w) => w.near).length}  in view ${all.filter((w) => w.inView).length}  awake to you or coming ${all.filter((w) => w.minding).length}`)
 }
