@@ -33,6 +33,8 @@ export const FB_VIEW = {
   ownerBeatSeconds: 2,
   /** Seconds a lack's first line stands before the owner's line that came with it (the words lane's item 3: the eye named first; the owner's line then follows, not lost). */
   introBeatSeconds: 5,
+  /** Round twenty-four: the owner's line stands this long before the advisor's tower move takes the chat after it. [builder's guess] */
+  ownerThenMoveSeconds: 8,
   /**
    * The move (round twenty-two): seconds a chat line stands alone before a card said after it opens, so the lease
    * ("Great news! ...") is read, with its print, before the resorts card. [builder's guess]
@@ -43,8 +45,12 @@ export const FB_VIEW = {
    * framed in the room beside it, so the lease's bubble stands over no pen's sign. [builder's guess]
    */
   moveChatRoomPixels: 392,
+  /** Round twenty-four: the gap kept under the move's bar and its buttons' captions before the zoo behind begins. [builder's guess] */
+  moveTopGapPixels: 8,
   /** Round twenty-three (stranger Y): a click this near a pen's middle, on the move's screen, is a click on the pen. [builder's guess] */
   movePenPickPixels: 70,
+  /** Round twenty-four: a pen's answer stands this far over its sign, and this far inside the window. [builder's guess] */
+  movePenSaidGapPixels: 10,
   /** How strongly the cells a held part fits on are lit. */
   fitsOpacity: 0.35,
   /**
