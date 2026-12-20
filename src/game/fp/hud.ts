@@ -74,6 +74,7 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .lesson{position:absolute;inset:0;pointer-events:none;text-transform:none;letter-spacing:.02em;font-weight:400;font-size:16px}
 .fp-hud .lesson p{position:absolute;left:50%;top:calc(28px + var(--face, 0px));transform:translateX(-50%);width:min(760px,calc(100% - 32px));margin:0;text-align:center;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:8px 14px;border-radius:2px;box-sizing:border-box}
 /* Look round thirty (art/post-scene): the kit's two margin scraps at their print places (lesson.ts), the labels between. */
+.fp-hud .lesson p .key{display:block;margin-top:6px;font-weight:700}
 .fp-hud .lesson .margin{position:absolute;display:flex;justify-content:space-between;align-items:flex-start}
 .fp-hud .lesson .margin span{display:flex;align-items:center;gap:8px}
 .fp-hud .lesson .margin b{font-weight:400;font-style:italic;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:2px 6px;border-radius:2px}

@@ -6,6 +6,8 @@
  *
  * Look round thirty (art/post-scene 60e157ba's handoff): the two drawings are the kit's wordless margin scraps
  * (pencilMargin), placed on the print by LESSON_MARGIN, the two labels between them.
+ *
+ * Look round thirty-one, step 2 (R186 (1)): "Press M to bring up the map." (LESSON.key) on its own line under his.
  */
 import { pencilMargin } from '../../assets/looks/brochure/index.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
@@ -18,5 +20,7 @@ export function lessonHtml(px: number): string {
   const left = LESSON_MARGIN.circle * px
   const width = (LESSON_MARGIN.fan + LESSON_MARGIN.size - LESSON_MARGIN.circle) * px
   const margin = `top:${Math.round(LESSON_MARGIN.top * px)}px;left:calc(50% + ${Math.round(left)}px);width:${Math.round(width)}px`
-  return `<p>${esc(LESSON.line)}</p><div class="margin" style="${margin}"><span>${pencilMargin('circle', size)}<b>${esc(LESSON.margin.circle)}</b></span><span><b>${esc(LESSON.margin.fan)}</b>${pencilMargin('fan', size)}</span></div>`
+  // R186 (1), the owner 2026-12-20 (Addendum 31: "Map tutorial should say to press M to bring up the map."): under his line,
+  // on its own line, LESSON.key, his side's wording (08 section 2.5), as the data table holds it.
+  return `<p>${esc(LESSON.line)}<span class="key">${esc(LESSON.key)}</span></p><div class="margin" style="${margin}"><span>${pencilMargin('circle', size)}<b>${esc(LESSON.margin.circle)}</b></span><span><b>${esc(LESSON.margin.fan)}</b>${pencilMargin('fan', size)}</span></div>`
 }
