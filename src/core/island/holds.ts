@@ -122,12 +122,15 @@ export function holdsOf(island: Island, first = endMonth(island)): Holds {
       if (!p.ok) continue
       const r = islandAct({ ...island, cashM: Math.max(island.cashM, p.priceM) }, click)
       if (!r.ok) continue
-      const now = twoEnds(r.island)
-      const guests = now[0]!
+      const end = endMonth(r.island)
+      const guests = end.report.filled
       if (guests <= base.filled) continue
-      const kept = Math.min(...now.map((g, k) => g - was[k]!))
       const paid = p.priceM <= island.cashM
-      // Paid for first, then the most guests kept, then the most this month, then the cheapest.
+      // Paid for first, then the most guests kept, then the most this month, then the cheapest. What is kept is no
+      // more than this month's rise, so a click that cannot rank over the best so far is not played a second month.
+      const most = (paid ? 1e12 : 0) + (guests - base.filled) * 1e7 + guests * 1e3 - p.priceM
+      if (most <= rank) continue
+      const kept = Math.min(...twoEnds(r.island, end).map((g, k) => g - was[k]!))
       const score = (paid ? 1e12 : 0) + kept * 1e7 + guests * 1e3 - p.priceM
       if (score <= rank) continue
       rank = score
