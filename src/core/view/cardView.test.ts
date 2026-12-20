@@ -219,8 +219,10 @@ describe('sounds (r80)', () => {
     expect(soundsFor([{ kind: 'scatter', actor: actorId(2), at: { x: 1, z: 1 }, from: { x: 0, z: 0 }, noise: 'shot' }]).map((c) => c.sound)).not.toContain('pack.chitter')
   })
 
-  test('a shot is placed where it was fired, on the ground', () => {
+  // Sound sixteen (Addendum 32 (4)): your own shot is at you, as your steps are; it was placed where you stood, and the
+  // step tool printed it `ahead near`.
+  test('a shot of your own is heard at you, with no place', () => {
     const [shot] = soundsFor([{ kind: 'shot', from: { x: 12, z: 30 }, to: { x: 20, z: 30 }, hit: null }])
-    expect(shot?.at).toEqual({ x: 12, y: 0, z: 30 })
+    expect(shot?.at).toBeNull()
   })
 })
