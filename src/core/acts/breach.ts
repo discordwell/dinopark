@@ -20,6 +20,7 @@ import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/play
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
+import { armUnderMap, drawOther, heldMapInput, mapUpNow, outAtTheGate, rifleAtRack, stepMapNight } from '../breach/mapNight.ts'
 import { litAt } from '../breach/sight.ts'
 import { postsOf } from '../breach/posts.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
@@ -52,6 +53,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt <= Math.round((WAKE.holdSeconds + WAKE.redSeconds) * TICK_HZ)
   // Round nineteen, step 5 (HELI_BOARD): boarding the helicopter, likewise.
   if (waking || b.boarding !== undefined) input = IDLE_INPUT
+  // lane/way (08 section 2.2): under the map's night, with the map up you walk and cannot run.
+  input = heldMapInput(b, input)
 
   // ---- walking (r74, r80), and the strongpoint's door shut until every relay is on (r75; R90: every relay the way out needs)
   const before = b.player
@@ -84,7 +87,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // The feel lane (stranger local-3 put four rounds into a relay's box, "my own hands on the relay looked like a
   // raptor's claws"): while use is held at a relay both hands are on its handle and the rifle is lowered: no press counts.
   const atJob = input.use && !shielded(b) && relayInReach(level, { ...b, player }) !== null
-  const pressed = !atJob && (input.fire || (!waking && before.fireHeld === true))
+  // lane/way (08 section 2.2): under the map's night, with the map up the gun is lowered and does not fire; a click shows the points of interest.
+  const lowered = b.mapNight !== undefined && mapUpNow(b, input)
+  const clicked = lowered && input.fire
+  const pressed = !atJob && !lowered && (input.fire || (!waking && before.fireHeld === true))
   if (pressed && b.armed && player.cooldown > 0) player = { ...player, fireHeld: true }
   // R53: unarmed, the fire key does nothing.
   if (pressed && b.armed && player.cooldown === 0) {
@@ -95,9 +101,15 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
       shotFrom = player.at
       shotHit = shot.hit
       shotBigOne = shot.bigOne
-      events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit, ...(shot.bigOne ? { bigOne: true as const } : {}) })
+      events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit, ...(shot.bigOne ? { bigOne: true as const } : {}), ...(b.mapNight === undefined ? {} : { gun: b.mapNight.gun }) })
     } else {
-      events.push({ kind: 'dryFire' })
+      // lane/way (R179 (1)): under the map's night a dry gun's press draws the holstered one, if it holds rounds.
+      const other = drawOther({ ...b, player, rounds }, events)
+      if (other === null) events.push({ kind: 'dryFire' })
+      else {
+        b = other
+        rounds = other.rounds
+      }
     }
   }
 
@@ -128,7 +140,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // ---- R95(d): nothing answers use with nothing (R116: no detail waits at a station's door to be called)
   if (input.use && !b.useHeld) b = answerUse(level, b, events)
   // ---- R90: use pressed at the strongpoint's barred door sounds a locked door (05 step 4: its step no longer saves)
-  if (barred && player.inside === null && player.underground === null) {
+  // lane/way: under the map's night the shelter is the airstrip's, shut all night; use there is the radio's (stepMapNight).
+  if (barred && level.way === undefined && player.inside === null && player.underground === null) {
     const step = (p: PlayerState): boolean => distance(nearestOfRefuge(level, level.strongpoint, p.at), p.at) <= PLAYER.useRangeMetres
     if (input.use && !b.useHeld && step(player)) events.push({ kind: 'doorBarred' })
   }
@@ -229,6 +242,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // ---- R42, R56: the map up or down, and the blue ink
   const restored = level.relays.filter((r) => b.relaysOn[r.id] && !onBefore[r.id]).map((r) => r.cell)
   b = { ...b, map: stepMap(level, b, input.map === true, restored, bodies, warnedNear) }
+  // lane/way: the map's night's bearings, the map up and down, the points of interest (absent on today's night).
+  b = stepMapNight(level, act.breach, b, clicked, events, input.use && !act.breach.useHeld)
+  // lane/way (R178 (4)): under the map's night the night ends at the town's gate, open.
+  if (outAtTheGate(level, b)) return end(act, b, 'escape', events)
 
   // ---- the strongpoint (r92) and contain (r93)
   if (b.phase === 'atStrongpoint') {
@@ -254,7 +271,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
 
   // ---- round sixteen: the lead holds the place it names and the way it chose round an obstacle (leadOf)
-  const lead = leadOf(level, b)
+  // lane/way (08 section 2.1): under the map's night nothing points the way: no lead.
+  const lead = level.way === undefined ? leadOf(level, b) : null
   if (lead !== null) b = { ...b, leadHeld: { place: leadPlaceOf(lead), via: lead.toward } }
 
   return { ok: true, state: { ...act, breach: b }, events }
@@ -314,12 +332,19 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
 function takeRack(level: BreachLevel, b: BreachState, station: SiteCell, events: GameEvent[]): BreachState {
   const rack = rackAt(level, b, station)
   if (rack === 0) return events.push({ kind: 'rackEmpty', station }), b
-  const taken = Math.min(rack, AMMO.doorRifle.holds - b.rounds)
+  // lane/way (R179 (1)): under the map's night a rack's rounds are the rifle's: the hands draw it first (rifleAtRack).
+  const firstRifle = b.mapNight !== undefined && b.mapNight.gun === 'pistol' && b.mapNight.holstered === undefined
+  const drawn: GameEvent[] = []
+  const rifle = rifleAtRack(b, drawn)
+  const at = rifle === null ? b : rifle.state
+  const taken = Math.min(rack, rifle === null ? AMMO.doorRifle.holds - b.rounds : rifle.room)
   if (taken === 0) return events.push({ kind: 'rifleFull', station }), b
+  events.push(...drawn)
   const left = rack - taken
   const racksLeft = [...b.racksLeft.filter((r) => r.station !== station), ...(left > 0 ? [{ station, rounds: left }] : [])]
-  const next: BreachState = { ...b, armed: true, rounds: b.rounds + taken, racksTaken: left === 0 ? [...b.racksTaken, station] : b.racksTaken, racksLeft }
+  const next: BreachState = { ...at, armed: true, rounds: at.rounds + taken, racksTaken: left === 0 ? [...b.racksTaken, station] : b.racksTaken, racksLeft }
   events.push({ kind: 'refilled', rounds: next.rounds, taken })
+  if (firstRifle && next.mapNight?.gun === 'rifle') events.push({ kind: 'rifleTaken', rounds: next.rounds })
   return next
 }
 
@@ -356,7 +381,9 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
     ...detailAtDoor(level, b.waiting),
   }
   // R129 (2): where a lost night begins again (doorSnapshot rebuilds the rest from the level).
-  return { ...sneak, save: { at: 'door', snapshot: snapshotOf(sneak) }, cut: { player, tick: b.tick } }
+  // lane/way (R175 (1), (3)): under the map's night the pistol and the map came at the checkpoint, and the two rings are drawn.
+  const armedSneak = armUnderMap(level, sneak, events)
+  return { ...armedSneak, save: { at: 'door', snapshot: snapshotOf(armedSneak) }, cut: { player, tick: b.tick } }
 }
 
 /**

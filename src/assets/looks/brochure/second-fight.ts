@@ -43,18 +43,18 @@ export function riseAdvance(name: 'animal.velociraptor' | 'animal.dilophosaurus'
 
 export function rise(d: Runner, frame: number, hurt: number): PackPose {
   const at = (a: number, b: number) => ease((frame - a) / (b - a))
-  const gather = at(0, 3) - at(3, 7)
+  const gather = (at(0, 3) - at(3, 7)) * (hurt ? .32 : 1)
   const rear = at(3, 10)
   const spread = at(4, 9)
   const limp = hurt * (1 - rear)
-  const pitch = -.17 + .26 * gather - .99 * rear + .42 * Math.abs(limp)
+  const pitch = -.17 + .26 * gather - .99 * rear + .68 * Math.abs(limp)
   const travel = riseTravel(frame)
   return {
-    centre: [0, d.hip - .12 * gather + .122 * rear - .08 * Math.abs(limp), -.102],
+    centre: [0, d.hip - .12 * gather + .122 * rear - .135 * Math.abs(limp), -.102],
     chest: [pitch, 0, 0],
     skull: [-pitch - .05 - .12 * rear, 0, -.56 * limp],
-    tail: [-pitch + .13 * Math.sin(-.6) - .09 * rear, .5 * Math.sin(-.4) + (d.sickle ? 1.53 : -1.1) * rear, 0],
-    gap: .21 + .72 * spread,
+    tail: [-pitch + .13 * Math.sin(-.6) - .09 * rear - .79 * Math.abs(limp), .5 * Math.sin(-.4) + (d.sickle ? 1.53 : -1.1) * rear, 0],
+    gap: .21 + .72 * spread + .14 * Math.abs(limp),
     spread: .18 + spread, beat: 0, open: spread, show: at(5, 9),
     settle: at(16, 24),
     foot(s) {
@@ -122,13 +122,13 @@ export function struck(d: Runner, frame: number, side: number): PackPose {
 export function pace(d: Runner, seconds: number, period: number, side: number, hurt: number): PackPose {
   const u = seconds / period, a = u * tau
   const shift = Math.sin(a)
-  const pitch = -.16 + .032 * Math.cos(2 * a) + .42 * Math.abs(hurt)
+  const pitch = -.16 + .032 * Math.cos(2 * a) + .62 * Math.abs(hurt)
   const cant = side * (.41 + .044 * shift)
   return {
     centre: [side * .054 + .052 * shift, d.hip - .042 - .08 * Math.abs(hurt) + .033 * Math.sin(2 * a), -.102],
     chest: [pitch, cant, -.075 * shift],
     skull: [-.05, side * 1.61, -.56 * hurt - .035 * shift], level: true,
-    tail: [-pitch - .24, -cant - side * .33 + .18 * shift, 0],
+    tail: [-pitch - .24 - .57 * Math.abs(hurt), -cant - side * .33 + .18 * shift, 0],
     gap: .08, spread: .43, beat: .42 * shift,
     foot(s) {
       const { forward, lift, swing } = step(u + (s > 0 ? .5 : 0), .6)
@@ -142,14 +142,14 @@ export function limp(d: Runner, u: number, fast: boolean, duration: number, side
   const species = d.sickle ? SPECIES.velociraptor : SPECIES.dilophosaurus
   const speed = fast ? species.breach.speedWorld * SAVE.damagedPace : LARGE.wanderSpeed
   const stride = speed * duration / d.scale[2]
-  const y = d.hip - .067 - .136 * buckle + .043 * hitch
-  const pitch = .31 + .14 * buckle - .158 * hitch + (fast ? .064 : 0)
+  const y = d.hip - .127 - .117 * buckle + .068 * hitch
+  const pitch = .51 + .082 * buckle - .11 * hitch + (fast ? .025 : 0)
   return {
     centre: [side * (.055 * buckle - .107 * hitch), y, -.102],
     chest: [pitch, side * .105 * sway, side * (.183 * hitch - .236 * buckle)],
-    skull: [-pitch + .11 + .142 * buckle, -side * .095 * sway, side * .13 * hitch],
-    gap: .18 + .14 * buckle,
-    tail: [-pitch - .48 + .42 * buckle, -side * (.09 + .88 * hitch), side * .14 * sway],
+    skull: [-pitch - .09 + .065 * buckle, -side * .095 * sway, -side * (.39 + .23 * hitch)],
+    gap: .31 + .09 * hitch,
+    tail: [-pitch - .86 + .09 * buckle, -side * (.18 + .31 * hitch), side * .14 * sway],
     spread: .31 + .53 * buckle, beat: side * .51 * hitch,
     foot(s) {
       const { weak, reach, lift } = limpFoot(u, -side * s, stride, fast)

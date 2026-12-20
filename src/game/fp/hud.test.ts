@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
-import { AGAIN_FILL, BREACH_HUD, EYES, NIGHT_PRINT, SOCKETS, STRIKE_MARK } from '../../core/data/look.ts'
+import { AGAIN_FILL, BREACH_HUD, EYES, NIGHT_PRINT, RED_WASH, SOCKETS, STRIKE_MARK } from '../../core/data/look.ts'
 import { VOICES } from '../../core/data/sound.ts'
 import { ammoOf, bearingOf, createMarks, doorPixels, facesRow, inScene, strikeMarks, strikeSvg, tellBearings } from './hud.ts'
 import { guardDown } from '../../core/guardScene.ts'
@@ -329,5 +329,20 @@ describe('the face of the man who saves you', () => {
   })
   it('goes dark at once where no scene is drawn for him', () => {
     expect(state(0.2, new Map())).toBe('dead')
+  })
+})
+
+// Look round twenty-nine (R177 (3), 08 section 10: "Red means blood"): under the map's night no red is laid at the screen's
+// edge for an animal out of the frame, neither the wash nor the claw; today's night keeps both while RED_WASH.today holds.
+describe('red is blood under the map night', () => {
+  const raptor: EntityView = { ...headline(15, 0), key: 'actor:4', asset: 'animal.velociraptor' }
+  const way = { way: { prompt: false } as unknown as NonNullable<FirstPersonView['way']> }
+  it('draws no wash and no claw for an unseen animal under the map night', () => {
+    const wash = (more: Partial<FirstPersonView>) => tellBearings(view([], { entities: [raptor], glints: [{ key: 'actor:4', kind: 'marked' }], ...more }, { headlineNear: false }), 16 / 10)
+    expect(wash({})).toHaveLength(RED_WASH.today ? 1 : 0)
+    expect(wash(way)).toEqual([])
+    const claw = (more: Partial<FirstPersonView>) => strikeMarks(view([], more, { strikeTells: [{ at: { x: 0, z: 6 }, inSeconds: 1.5 }] }), 16 / 9, 0)
+    expect(claw({})).toHaveLength(RED_WASH.today ? 1 : 0)
+    expect(claw(way)).toEqual([])
   })
 })

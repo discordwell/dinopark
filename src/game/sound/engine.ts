@@ -7,7 +7,7 @@ import type { SoundCue } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
 import { BIG_CALL, FB_SOUND, KINDS, LIMP_GAIT, MIX, NIGHT_ORDER, PACK_FOLLOW, PACK_VOICE, PACK_WOUND, PLACE, SPACES, STRUCK_MEANT, VOICES, WAY_OUT_SOUND } from '../../core/data/sound.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
-import { type Bed, createDayBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
+import { type Bed, createDayBed, createIslandBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
 import { createFeeding, type Feeding, type HeldStart } from './feeding.ts'
 import { createWayOut, type WayOut } from './wayOut.ts'
 import { createHold, type Hold } from './hold.ts'
@@ -148,7 +148,7 @@ function impulse(ctx: BaseAudioContext, space: (typeof SPACES)[keyof typeof SPAC
   return buffer
 }
 
-type Mode = 'none' | 'day' | 'room' | 'night' | 'quiet'
+type Mode = 'none' | 'day' | 'island' | 'room' | 'night' | 'quiet'
 
 export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed: number): Engine {
   const rng = seeded(seed)
@@ -256,6 +256,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   let lastNight: Extract<SoundScene, { kind: 'night' }> | null = null
   let tune: Tune | null = null
   let day: Bed | null = null
+  /** Sound fourteen: the island's bed while it is the day's, for what it starts (op=heard). */
+  let island: ReturnType<typeof createIslandBed> | null = null
   let night: Bed | null = null
   let room: Bed | null = null
   let feeding: Feeding | null = null
@@ -328,7 +330,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     day?.stop(now, true)
     tune = null
     day = null
-    if (mode === 'day') {
+    island = null
+    if (mode === 'day' || mode === 'island') {
       // The park's own echo goes with it: a cut, not a tail.
       returns.day.gain.cancelScheduledValues(now)
       returns.day.gain.setValueAtTime(returns.day.gain.value, now)
@@ -371,6 +374,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
         case 'day':
           if (mode !== 'day') {
             started.push(...stopHeld(now))
+            // Sound fourteen: from the island's bed (its own, in `day`), cut as the day is.
+            if (mode === 'island') cutDay(now)
             night?.stop(now, false)
             room?.stop(now, false)
             ;[night, room] = [null, null]
@@ -394,6 +399,27 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           tuneOn = tuneHeard
           // Round five: no tune before the first pen, nor on the morning after until the player acts.
           if (scene.tune !== false) tune?.play(scene.growth, until)
+          break
+        // Sound fourteen: the island by day, its own bed and no tune (beds.ts createIslandBed), through the day's bus and echo.
+        case 'island':
+          if (mode !== 'island') {
+            started.push(...stopHeld(now))
+            // From the move's zoo the zoo's bed fades as the island's sea comes in; what was said on the move rings out.
+            tune?.stop(now)
+            day?.stop(now, false)
+            night?.stop(now, false)
+            room?.stop(now, false)
+            ;[tune, night, room] = [null, null, null]
+            island = day = createIslandBed(ctx, buses.day, hearing, rng, now)
+            space('day', now)
+            returns.day.gain.cancelScheduledValues(now)
+            returns.day.gain.setValueAtTime(SPACES.day.gain, now)
+            buses.day.gain.cancelScheduledValues(now)
+            buses.day.gain.setValueAtTime(MIX.buses.day, now)
+            mode = 'island'
+          }
+          day?.update(scene, now, until)
+          started.push(...(island?.drain() ?? []))
           break
         // Round five: the frame the night begins, the day stops as a thing cut off (the dome's first second is the room's).
         case 'hold':
@@ -487,7 +513,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           // Sound eleven: a hurt animal's limp, on the drawn cycle, where it goes (gait.ts).
           gait ??= createGait()
           // Sound thirteen: and the pair your round turned, running from you, heard far (PACK_WOUND.flight).
-          for (const f of gait.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.limping || a.fleeing) : [], scene.player, now, until)) {
+          for (const f of gait.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.limping || a.fleeing || a.homeward) : [], scene.player, now, until)) {
             const volume = f.fade * (f.fleeing ? PACK_WOUND.flight.volume : KINDS[f.animal.kind].size >= KINDS.stegosaurus.size ? LIMP_GAIT.volume.large : LIMP_GAIT.volume.small)
             const { node, heard } = place({ sound: 'animal.step', at: { x: f.animal.at.x, y: 0, z: f.animal.at.z }, volume }, cues, f.fleeing ? PACK_WOUND.flight.law : undefined)
             limpStepOf({ ...animalStrike({ ctx, out: node, t: f.t, rng }, f.animal), limp: false }, f.animal.kind, f.weak, f.cycle)
@@ -600,8 +626,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       // Round six: a cue that says so is heard a moment after its frame (a horn's blast, a called pack's answer).
       const at = AT_THE_BEAT.has(cue.sound) && now - diedAt < WAKE.holdSeconds ? diedAt + WAKE.holdSeconds : now + (cue.after ?? 0)
       // Round five: by day a cue is heard from where it is on the screen (scene.ts onScreen), through the day's cues.
-      const seen = scene.kind === 'day' && cue.at ? onScreen(scene, cue.at) : null
-      const dayInto = scene.kind === 'day' ? (seen ? new StereoPannerNode(ctx, { pan: seen.pan * 0.8 }) : dayCues) : null
+      const byDay = scene.kind === 'day' || scene.kind === 'island'
+      const seen = byDay && cue.at ? onScreen(scene, cue.at) : null
+      const dayInto = byDay ? (seen ? new StereoPannerNode(ctx, { pan: seen.pan * 0.8 }) : dayCues) : null
       if (dayInto && dayInto !== dayCues) dayInto.connect(dayCues)
       const { node, heard } = place(seen ? { ...cue, at: null, volume: cue.volume * Math.min(FB_SOUND.cueMost, seen.gain) } : cue, dayInto ?? intoOf(cue.sound))
       if (cue.sound === 'player.die') {

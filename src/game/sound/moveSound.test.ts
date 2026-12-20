@@ -110,6 +110,15 @@ describe('the move heard (sound nine)', () => {
     expect(s.input({ type: 'lobby' })).toEqual(['ui.refuse'])
   })
 
+  // Sound fourteen (stranger Y, whole-y: the closure year's dead click on a pen "makes no sound at all").
+  it('answers each click that lands on nothing with the refusal, and only those', () => {
+    const start = moveStart(parkAtRound(1, 'follower', 3))
+    const frame = (dead: number): MoveFrame => ({ state: start, front: null, refused: false, dead })
+    expect(moveSoundsFor(frame(0), frame(1)).map((c) => c.sound)).toEqual(['ui.refuse'])
+    expect(moveSoundsFor(frame(1), frame(1))).toEqual([])
+    expect(moveSoundsFor(frame(1), frame(2)).map((c) => c.sound)).toEqual(['ui.refuse'])
+  })
+
   it('plays only sounds measured in the day table', () => {
     const rows = new Set(DAY_SOUNDS.map((r) => r.sound))
     const s = screen()

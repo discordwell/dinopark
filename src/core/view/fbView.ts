@@ -9,7 +9,7 @@ import type { Siren } from '../frontback/day.ts'
 import { preview as previewOf, reading, spotOf, type Preview } from '../frontback/hand.ts'
 import { nextPart } from '../frontback/iceAge.ts'
 import { threatOf } from '../frontback/threat.ts'
-import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
+import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, endsOf, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
 import { advice, type Advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { STAR_ROUND, breachesOf, largePens, sceneCount, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
@@ -749,6 +749,8 @@ export interface TowerMovePicture {
   readonly turnOnly: boolean
   /** The pen's square, in cells: its corner's column and row and its side, where it stands and where the move puts it. */
   readonly square: { readonly side: number; readonly from: { readonly x: number; readonly y: number }; readonly to: { readonly x: number; readonly y: number } }
+  /** Round twenty-four: the cell outside the pen's gate where it stands, and where the move turns it to (a turn's picture runs round the pen from one to the other). */
+  readonly gates: { readonly from: number; readonly to: number }
 }
 
 export function towerMovePicture(park: FbPark, click: Extract<Action, { type: 'move' }>, tag: Tag): TowerMovePicture | null {
@@ -772,7 +774,34 @@ export function towerMovePicture(park: FbPark, click: Extract<Action, { type: 'm
     tag,
     turnOnly: click.corner === pen.corner,
     square: { side, from: { x: xOf(pen.corner), y: yOf(pen.corner) }, to: { x: xOf(click.corner), y: yOf(click.corner) } },
+    gates: { from: penEnds(pen).front, to: endsOf(click.corner, side, click.turn).front },
   }
+}
+
+/**
+ * Round twenty-four: the way round a pen's fence, the short way, from the gate's side as it stands to the side a turn
+ * puts it on, in cells (the square at `corner` of `side`; `from` and `to` the cells outside each gate). The points are
+ * the two gates on the fence and the corners between them.
+ */
+export function gateRound(corner: { readonly x: number; readonly y: number }, side: number, from: number, to: number): { x: number; y: number }[] {
+  const x0 = corner.x, y0 = corner.y, x1 = x0 + side, y1 = y0 + side
+  // A gate's point on the fence: the middle of the cell outside it, brought onto the square's edge.
+  const onFence = (cell: number) => ({ x: Math.min(x1, Math.max(x0, xOf(cell) + 0.5)), y: Math.min(y1, Math.max(y0, yOf(cell) + 0.5)) })
+  // Its distance along the fence, clockwise from the corner (x0, y0): top, right, bottom, left.
+  const along = (p: { x: number; y: number }) => (p.y === y0 ? p.x - x0 : p.x === x1 ? side + (p.y - y0) : p.y === y1 ? 2 * side + (x1 - p.x) : 3 * side + (y1 - p.y))
+  const at = (t: number) => {
+    const u = ((t % (4 * side)) + 4 * side) % (4 * side)
+    return u <= side ? { x: x0 + u, y: y0 } : u <= 2 * side ? { x: x1, y: y0 + u - side } : u <= 3 * side ? { x: x1 - (u - 2 * side), y: y1 } : { x: x0, y: y1 - (u - 3 * side) }
+  }
+  const a = along(onFence(from)), b = along(onFence(to))
+  const ahead = (((b - a) % (4 * side)) + 4 * side) % (4 * side)
+  const dir = ahead <= 2 * side ? 1 : -1
+  const run = dir === 1 ? ahead : 4 * side - ahead
+  const points = [at(a)]
+  // The corners passed on the way, then the gate it ends at.
+  for (let t = side * (dir === 1 ? Math.floor(a / side) + 1 : Math.ceil(a / side) - 1); dir * (t - a) < run; t += dir * side) points.push(at(t))
+  points.push(at(a + dir * run))
+  return points
 }
 
 /** The advice the builder's screen gives: the core's, with the investors' tower (investorsAdvice). The screen's follower reads it. */

@@ -5,31 +5,26 @@
  */
 import { describe, expect, it } from 'vitest'
 import { Object3D } from 'three'
-import { flinchHeld, flinchSeconds, hurtVariant } from '../../assets/looks/brochure/index.ts'
+import { bloodMend, createBlood, flinchHeld, flinchSeconds, hurtVariant } from '../../assets/looks/brochure/index.ts'
 import { HURT_EDGE, HURT_HELD, NIGHT_PRINT } from '../../core/data/look.ts'
-import { createRim, hurtSvg, rimDepth } from './hurt.ts'
+import { createRim } from './hurt.ts'
 import type { SoundCue } from '../../contract/view.ts'
 
 const [W, H] = [320, NIGHT_PRINT.rows]
 
-describe('hurt, the frame rimmed in blood', () => {
-  it('stands on all four edges all along them, deepest in the corners, and leaves the middle of the frame clear', () => {
-    for (const [edge, length] of [['top', W], ['right', H], ['bottom', W], ['left', H]] as const) {
-      const depths = Array.from({ length }, (_, p) => rimDepth(edge, p, length))
-      expect(Math.min(...depths), edge).toBeGreaterThanOrEqual(HURT_EDGE.base - HURT_EDGE.ripple)
-      expect(rimDepth(edge, 0, length)).toBeGreaterThan(rimDepth(edge, length / 2, length))
-      // Never into the middle half of the frame.
-      expect(Math.max(...depths), edge).toBeLessThan(0.25 * Math.min(W, H))
-    }
-    const svg = hurtSvg(W, H, 5)
-    expect(svg.match(/<polygon /g)).toHaveLength(4 * HURT_EDGE.layers.length)
-    expect(svg).not.toMatch(/gradient|animate/i)
-  })
-
-  it('is wet at the hit and still once dry: the same picture at 3 s and 30 s', () => {
-    expect(hurtSvg(W, H, 0)).toContain(HURT_EDGE.wet)
-    expect(hurtSvg(W, H, HURT_EDGE.wetSeconds)).not.toContain(HURT_EDGE.wet)
-    expect(hurtSvg(W, H, 3)).toEqual(hurtSvg(W, H, 30))
+// Look round twenty-nine (R181 (1)): the blood is the artist's (art/blood createBlood) at the print's own size.
+describe('hurt, the frame bloodied', () => {
+  it('stands in from all four edges at the hit and leaves the middle of the frame clear', () => {
+    const blood = createBlood(W, H)
+    expect(blood.step({ seconds: 0 })).toBe(true)
+    const alpha = (x: number, y: number) => blood.rgba[4 * (y * W + x) + 3]!
+    const edge = (xs: number[], ys: number[]) => xs.some((x) => ys.some((y) => alpha(x, y) > 0))
+    const span = (n: number) => Array.from({ length: n }, (_, i) => i)
+    expect(edge(span(W), [0, 1, 2])).toBe(true)
+    expect(edge(span(W), [H - 1, H - 2, H - 3])).toBe(true)
+    expect(edge([0, 1, 2], span(H))).toBe(true)
+    expect(edge([W - 1, W - 2, W - 3], span(H))).toBe(true)
+    for (let y = H / 2 - 20; y < H / 2 + 20; y++) for (let x = W / 2 - 40; x < W / 2 + 40; x++) expect(alpha(x, y)).toBe(0)
   })
 })
 
@@ -58,16 +53,22 @@ describe('the rim heard and seen together', () => {
     for (let t = 0; t < seconds; t += 0.1) out.push(rim({ sounds: [] }, 0.1, held)?.opacity ?? null)
     return out
   }
-  it('stands for a hurt mended in the tick it lands, then leaves fading', () => {
+  it('stands for a hurt mended in the tick it lands, then withdraws over the kit\'s bloodMend', () => {
     const rim = createRim()
     expect(rim({ sounds: heard }, 0.1, false)).toEqual({ seconds: 0, opacity: 1 })
-    const after = frames(rim, 3)
-    const full = after.filter((o) => o === 1).length
+    const after: ({ mend?: number } | null)[] = []
+    for (let t = 0; t < 3; t += 0.1) after.push(rim({ sounds: [] }, 0.1, false))
+    const full = after.filter((f) => f !== null && f.mend === undefined).length
     expect(full * 0.1).toBeGreaterThanOrEqual(HURT_EDGE.leastSeconds - 0.15)
-    const fading = after.filter((o) => o !== null && o < 1)
-    expect(fading.length).toBeGreaterThan(2)
-    expect(fading).toEqual([...fading].sort((a, b) => b! - a!))
+    const mending = after.filter((f) => f !== null && f.mend !== undefined).map((f) => f!.mend!)
+    expect(mending.length * 0.1).toBeCloseTo(bloodMend, 0)
+    expect(mending).toEqual([...mending].sort((a, b) => a - b))
     expect(after.at(-1)).toBeNull()
+    // A fresh hit cancels the withdrawal.
+    const again = createRim()
+    again({ sounds: heard }, 0.1, false)
+    for (let t = 0; t < HURT_EDGE.leastSeconds + 0.3; t += 0.1) again({ sounds: [] }, 0.1, false)
+    expect(again({ hurt: { seconds: 0 }, sounds: heard }, 0.1, false)).toEqual({ seconds: 0, opacity: 1 })
   })
   it('stays through a man\'s scene for you, faint after its first moment so the scene is not framed in blood, and leaves once he is down', () => {
     const rim = createRim()

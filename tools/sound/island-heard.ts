@@ -26,7 +26,7 @@ const address = server.httpServer?.address()
 if (!address || typeof address === 'string') throw new Error('the server has no port')
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 type Heard = { key: string }
-type Win = Window & { __heard: Heard[]; __move?: { state(): { month: number; said: readonly string[]; moved: unknown } }; __island?: { state(): { month: number; cashM: number; zones: readonly { land: string }[]; landing: number; letters: { decided: readonly { id: string; month: number; how: string }[] } }; seconds(s: number): void; zoneAt(z: number): { x: number; y: number }; selected(): number | null; line(): string | null } }
+type Win = Window & { __heard: Heard[]; __move?: { state(): { month: number; said: readonly string[]; moved: unknown } }; __island?: { state(): { month: number; cashM: number; zones: readonly { land: string }[]; landing: number; letters: { decided: readonly { id: string; month: number; how: string }[] } }; seconds(s: number): void; zoneAt(z: number): { x: number; y: number }; selected(): number | null; zoomed(): number | null; line(): string | null } }
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
   page.setDefaultTimeout(300_000)
@@ -63,20 +63,15 @@ try {
     const month = await page.evaluate(() => (window as unknown as Win).__move?.state().month ?? null)
     await say(`move: ${what}`, `month ${before}->${month}, card now ${JSON.stringify(card)}`)
   }
-  const readAll = async () => {
-    for (let i = 0; i < 20 && (await count('read')) > 0; i++) await click('read')
+  // Sound fourteen: the move by whatever button it shows next (on a loaded machine a card can come a second late), read
+  // first, then the move, then a month, until the island's button stands.
+  let lobbied = false
+  for (let i = 0; i < 60 && (await count('island')) === 0; i++) {
+    const next: string | null = (await count('read')) > 0 ? 'read' : !lobbied && (await count('lobby')) > 0 ? 'lobby' : (await count('move')) > 0 ? 'move' : (await count('month')) > 0 ? 'month' : null
+    lobbied ||= next === 'lobby'
+    if (next) await click(next)
+    else await page.waitForTimeout(1000)
   }
-  await readAll()
-  if ((await count('lobby')) > 0) {
-    await click('lobby')
-    await readAll()
-  }
-  for (let i = 0; i < 14 && (await count('move')) === 0 && (await count('month')) > 0; i++) {
-    await click('month')
-    await readAll()
-  }
-  if ((await count('move')) > 0) await click('move')
-  await readAll()
   await page.locator('button[data-act="island"]').click()
   await page.waitForFunction(() => (window as unknown as Win).__island !== undefined, undefined, { polling: 200 })
   await page.waitForTimeout(2000)
@@ -130,15 +125,60 @@ try {
     await page.waitForTimeout(800)
     await say(`setting: ${name}`, `line ${JSON.stringify(await page.evaluate(() => (window as unknown as Win).__island!.line()))}`)
   } else await say('setting', 'no setting button on screen')
+  // Sound fourteen: the island as it is for a while by the wall's clock, close on the landing and then zoomed out by the
+  // wheel, with what its bed started (op=heard's bed.* keys).
+  const wall = async (what: string, seconds: number) => {
+    for (let t = 0; t < seconds; t += 10) {
+      await page.waitForTimeout(10_000)
+      console.log(`${at()} s  ${what.padEnd(22)} heard: ${(await heard()).join(', ') || 'NOTHING'}`)
+    }
+  }
+  const wheelOut = async () => {
+    const c = await page.evaluate(() => ({ x: innerWidth / 2, y: innerHeight / 2 }))
+    await page.mouse.move(c.x, c.y)
+    for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 600)
+    await page.waitForTimeout(1500)
+    console.log(`${at()} s  zoomed out             zoomed ${await page.evaluate(() => (window as unknown as Win).__island!.zoomed())}`)
+  }
+  await wall('close on the landing', 30)
+  await wheelOut()
+  await wall('the whole island', 30)
   // Ten minutes of the island's own clock (ten months at ISLAND_LOOK.monthSeconds), a quarter month at a time.
-  for (let q = 0; q < (600 / ISLAND_LOOK.monthSeconds) * 4; q++) {
-    const before = await isle()
-    await page.evaluate((s) => (window as unknown as Win).__island!.seconds(s), ISLAND_LOOK.monthSeconds / 4)
-    await page.waitForTimeout(400)
-    const after = await isle()
-    const letters = after.letters.slice(before.letters.length)
-    if (after.month !== before.month || letters.length) await say(`clock: month ${after.month}`, `cash ${after.cashM}${letters.length ? `, letters ${letters.join('; ')}` : ''}`)
-    else await heard().then((h) => h.length && console.log(`          (within the month) heard: ${h.join(', ')}`))
+  const run = async (months: number) => {
+    for (let q = 0; q < months * 4; q++) {
+      const before = await isle()
+      await page.evaluate((s) => (window as unknown as Win).__island!.seconds(s), ISLAND_LOOK.monthSeconds / 4)
+      await page.waitForTimeout(400)
+      const after = await isle()
+      const letters = after.letters.slice(before.letters.length)
+      if (after.month !== before.month || letters.length) await say(`clock: month ${after.month}`, `cash ${after.cashM}${letters.length ? `, letters ${letters.join('; ')}` : ''}`)
+      else await heard().then((h) => h.length && console.log(`          (within the month) heard: ${h.join(', ')}`))
+    }
+  }
+  await run(10)
+  // Sound fourteen: with the money the months brought, a dozen gallimimus let loose on the zone bought and a station built
+  // there (the animal bar and the build bar, as a person does), the view close on it a while, then four months more.
+  const bought = (await page.evaluate(() => (window as unknown as Win).__island!.state().zones.map((z, i) => [i, z.land] as const))).filter(([i, land]) => land === 'ours' && i !== first.landing).map(([i]) => i)[0]
+  if (bought !== undefined) {
+    for (let i = 0; i < 2 && (await page.evaluate(() => (window as unknown as Win).__island!.selected())) !== bought; i++) await clickZone(bought)
+    await heard()
+    const lot = page.locator('.il [data-lot="gallimimus"]').first()
+    if (await lot.count()) {
+      await lot.click({ timeout: 10_000 })
+      await page.waitForTimeout(400)
+      await clickZone(bought)
+      await say(`gallimimus onto zone ${bought}`, `herd ${await page.evaluate((z) => JSON.stringify(((window as unknown as Win).__island!.state().zones[z] as unknown as { herd: unknown }).herd), bought)}`)
+    } else await say('the animal bar', 'no gallimimus lot on screen')
+    for (let i = 0; i < 2 && (await page.evaluate(() => (window as unknown as Win).__island!.selected())) !== bought; i++) await clickZone(bought)
+    await heard()
+    const station = page.locator('.il [data-piece="station"]').first()
+    if (await station.count()) {
+      await station.click({ timeout: 10_000 })
+      await page.waitForTimeout(1200)
+      await say(`station on zone ${bought}`, `stations ${await page.evaluate((z) => JSON.stringify(((window as unknown as Win).__island!.state().zones[z] as unknown as { buildings: { stations: number } }).buildings.stations), bought)}`)
+    } else await say('the build bar', 'no station on screen')
+    await wall(`close on zone ${bought}`, 30)
+    await run(4)
   }
 } finally {
   await browser.close()

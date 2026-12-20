@@ -15,7 +15,7 @@ import type { CameraView, EntityView, FirstPersonView, HudView, Keycap, LampView
 import { GRAB_AT, mapReadyAt, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { cutsOf } from './cuts.ts'
-import { BITE_STAGE, CLAW_WAIT, DOOR_WHEEL, FALLEN, HANDS, KEYCAP_AT, MAP_FACE, TELL } from '../data/look.ts'
+import { BITE_STAGE, CHECKPOINT_EYE, CLAW_WAIT, DOOR_WHEEL, FALLEN, HANDS, KEYCAP_AT, MAP_FACE, TELL } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -176,6 +176,10 @@ export function openingScenery(level: BreachLevel): EntityView[] {
 /** Seconds since the map was picked up, while it is still held up; null otherwise. The door's grace (R30) starts at that tick and the door save is made at it. */
 function mapRaisedFor(b: BreachState): number | null {
   if (b.phase !== 'crossing' || b.save.at !== 'door' || b.reloads > 0 || b.doorSince == null || b.doorSince !== b.save.snapshot.tick) return null
+  // Actors round twenty (found in .audit/r20/p0: a shot fired with the paper drawn up in both hands): under the map's
+  // night the gun is in your hands from the checkpoint's last frame, so a press of fire takes the paper down at once
+  // and the frame shows the pistol fire, as the rules fire it; the paper is up for the rules only while you hold M.
+  if (b.mapNight !== undefined && (b.player.cooldown > 0 || b.rounds !== b.save.snapshot.rounds)) return null
   const seconds = (b.tick - b.save.snapshot.tick) / TICK_HZ
   return seconds >= 0 && seconds < SET.mapRaisedSeconds ? seconds : null
 }
@@ -307,7 +311,8 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
     out.push(sceneAnimal('opening:large', { ...pair.large, facing: 0 }), sceneAnimal('opening:small', { ...pair.small, facing: 0 }))
     out.push(bitePost(pair.bite))
   }
-  if (!held) out.push(entity('opening:map', 'opening.map', at(level, OPENING_PLAN.map), { facing: facing + 0.4 }))
+  // lane/way (R175 (1)): under the map's night no map lies at your feet; it hangs at the checkpoint (FirstPersonView.way).
+  if (!held && level.way === undefined) out.push(entity('opening:map', 'opening.map', at(level, OPENING_PLAN.map), { facing: facing + 0.4 }))
   return out
 }
 
@@ -377,7 +382,12 @@ export const biting = (o: OpeningState): boolean => o.beat === 'outside' || (o.b
 const staged = (o: OpeningState | null): boolean => o !== null && ((o.beat === 'dome' && o.raptor === null) || biting(o))
 
 /** Hands only: the breach starts unarmed (R53). They work the door while it is being shut, and hold the map up once it is picked up. */
-function heldParts(base: readonly EntityView[], o: OpeningState | null, raisedFor: number | null): EntityView[] {
+function heldParts(base: readonly EntityView[], o: OpeningState | null, raisedFor: number | null, way: boolean): EntityView[] {
+  // Look round twenty-nine (art/checkpoint): under the map's night the map held up out of the door is the night sheet
+  // where the view holds it raised (MAP_FACE.way), its grips its own, the pistol and its hand put down while it is up.
+  // Actors round twenty: there the checkpoint's scene hands it over already up (art/checkpoint: takeMap's last frame is
+  // the paper's idle at CHECKPOINT_EYE.mapIdleFrom), so its clock runs on from there and it does not drop to lift again.
+  if (way && raisedFor !== null) return [...base.filter((e) => !e.key.startsWith('held:')), entity('held:map', 'fp.map', v3(0, MAP_FACE.way.lift, MAP_FACE.way.toward), { clip: 'idle', clipTime: raisedFor + CHECKPOINT_EYE.mapIdleFrom, variant: MAP_FACE.way.variant })]
   const kept = base.filter((e) => e.key !== 'held:rifle' && (raisedFor === null || e.key !== 'held:map'))
   return kept.flatMap((e) => {
     if (e.key !== 'held:hands') return [e]
@@ -431,7 +441,7 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
     moments: o ? momentsOf(level, o) : [],
     ...(pair ? { bite: pair.bite } : {}),
   }
-  const entities = [...heldParts(world, o, raisedFor), ...set]
+  const entities = [...heldParts(world, o, raisedFor, level.way !== undefined), ...set]
   // No rain under the dome or in the tunnel.
   const rain = base.rain && (o === null || o.beat === 'outside' || o.beat === 'map')
   // Look round twenty-four (R157 (1)): the jobs' lights are the night's, out of doors.

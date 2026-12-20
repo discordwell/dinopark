@@ -21,7 +21,7 @@ import { headIcon } from '../../assets/looks/brochure/island/sign.ts'
 import { animalHead, hunterFace, landIcon, rexWish, wheelZoom } from '../../assets/looks/brochure/island/index.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { SoundCue, SoundName } from '../../contract/view.ts'
-import type { SoundScene } from '../sound/scene.ts'
+import { createIslandHearing, islandSceneOf } from '../sound/islandSound.ts'
 import { ISLAND_BRIDGE, isHunterKind, type HunterKind, type LetterId, type PreyKind, type Setting } from '../../core/data/island.ts'
 import { ISLAND_LOOK } from '../../core/data/islandLook.ts'
 import { decodeIsland } from '../../core/island/save.ts'
@@ -301,8 +301,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   const player: SoundPlayer | null = headless ? null : createSoundPlayer(rememberedMute())
   const mute = player ? mountMute(player) : null
   const cues: SoundCue[] = []
-  /** The animal a crate just opened into, heard from inside it this frame (sound's 11:43Z: island.crate wants the animal there). */
-  let heardCrate: { at: { x: number; z: number }; kind: SpeciesId } | null = null
+  // Edited by sound (round fourteen): what the island's state says between frames, and its bed (src/game/sound/islandSound.ts).
+  const hearing = createIslandHearing()
 
   let island = start.island ?? islandStart(start.seed, start.zoo)
   let board = islandView(island)
@@ -465,8 +465,10 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   const dayOver = (): boolean => board.cut !== null && board.morning === null
   /**
    * The rules' cut: the screen's last frame stands, its bars put away, and the island is handed over once (step 4). Till
-   * the night takes the screen, nothing that no longer works stays: no zone opens or is held, no tip, and the assistant's
-   * one line says the day is over (two cold players took the stop for a freeze, the coordinator's 20:18Z).
+   * the night takes the screen, nothing that no longer works stays: no zone opens or is held, no tip. A screen with no
+   * `onCut` (a check's) stops here for good, and the assistant's one line says the day is over (two cold players took
+   * the stop for a freeze, the coordinator's 20:18Z). Edited by the builder lane, 2026-12-19 (R185, the coordinator's
+   * 23:03Z): where `onCut` takes the screen no line is set, so nothing by day names the night that follows.
    */
   let cutHanded = false
   const dayEnded = (): void => {
@@ -474,7 +476,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     pending = null
     select(null)
     zoomTo(null)
-    lines = { ...lines, waiting: [], up: { line: { id: 'dayOver', text: ISLAND_LINES.dayOver }, since: lines.time } }
+    lines = { ...lines, waiting: [], up: start.onCut ? null : { line: { id: 'dayOver', text: ISLAND_LINES.dayOver }, since: lines.time } }
   }
   const save = (): void => {
     start.onSave?.(island)
@@ -513,7 +515,6 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       const p = z.pens[z.pens.length - 1]
       if (p) {
         const w = penPlace(z, c.zone === board.landing.zone, z.pens.length - 1)
-        heardCrate = { at: w, kind: p.species }
         play('island.crate', 1, w)
         newPen = { key: `${c.zone}:${z.pens.length - 1}`, left: ISLAND_LOOK.newPenNameSeconds }
       }
@@ -1354,7 +1355,6 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   let draws: { at: number; ms: number; drew: boolean; buildMs: number }[] | null = null
   let last = performance.now()
   let alive = true
-  const quiet = (): SoundScene => ({ kind: 'quiet', space: 'day', animals: heardCrate ? [{ at: heardCrate.at, kind: heardCrate.kind, hunts: false }] : [] })
   const tick = (now: number): void => {
     if (!alive) return
     const wall = Math.min(ISLAND_LOOK.stepMostSeconds, (now - last) / 1000)
@@ -1377,8 +1377,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const drew = scene.frame(board, s, draws !== null)
     if (drew) pictureMs = performance.now() - t0
     draws?.push({ at: performance.now(), ms: performance.now() - t0, drew, buildMs: scene.buildMs() })
-    player?.play(cues.splice(0), null, quiet())
-    heardCrate = null
+    const heard = [...cues.splice(0), ...hearing.heard(island)]
+    player?.play(heard, null, islandSceneOf(island, view))
     requestAnimationFrame(tick)
   }
   // Opened at the cut (a reload before the night): the day stands over, as it did when it ended.
