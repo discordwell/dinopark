@@ -726,7 +726,9 @@ async function herdCase(page: Page, url: (file: string) => string, c: Case): Pro
   return `${c.name.padEnd(34)} ${row.join(' ')}${crashed ? ' (crashed)' : ''}`
 }
 
-await driveBuild(60 * 40, async (page, url) => {
+// An hour: round five added the steady part and the night's first frame after the cut (the builder's), and at a worker's
+// load of 33 to 36 the whole check ran past forty minutes in the players' part, every part before it passing (gate 4).
+await driveBuild(60 * 60, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   const only = process.argv.find((a) => a.startsWith('--only='))?.split('=')[1]
   if (!only || only === 'hand') {
