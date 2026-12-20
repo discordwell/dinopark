@@ -1,4 +1,4 @@
-import { WAY_OUT_BOARD } from '../../../../core/data/look.ts'
+import { SHELTER_PLAIN, WAY_OUT_BOARD } from '../../../../core/data/look.ts'
 import { wayOutPanel } from '../wayout.ts'
 import { socketIds, socketPanel } from '../jobs.ts'
 import { Mesh } from 'three'
@@ -163,7 +163,7 @@ function vault(m: Cut, open: boolean, lamps: number[]) {
 // The same aircraft and gold arrows on all faces. In local +X the entrance
 // is to the left, in -X to the right; the back's point one way round.
 // Each flat return faces out so a far wall never shows through the near one.
-function wayIn(m: Cut, ids: number[]) {
+function wayIn(m: Cut, ids: number[], plain = false) {
   m.surface = tile.runwaySign
   // Slit windows in the cab and the end lamps on the landing deck
   // carry the sweep down to the roof even before the tower can draw.
@@ -192,7 +192,7 @@ function wayIn(m: Cut, ids: number[]) {
     }
     if (front) {
       // Look round twenty-three (WAY_OUT_BOARD): the board on the front no wider than nearWidth (it was 10.2 m).
-      wayOutPanel(m, ids, 6.04, 9.998, Math.min(WAY_OUT_BOARD.nearWidth, (28+14*ids.length)*.132))
+      if (!plain) wayOutPanel(m, ids, 6.04, 9.998, Math.min(WAY_OUT_BOARD.nearWidth, (28+14*ids.length)*.132))
       return
     }
     const y = 3.66
@@ -224,11 +224,14 @@ export default define('building.strongpoint', (press, variant) => {
     if (m.night) {
       flightDeck(m)
       padEnd = m.vertexCount
+      // Edited by look (round thirty, 2026-12-20, step 3; art asked 2026-12-19 23:10Z): SHELTER_PLAIN draws the shelter of the
+      // map's night, where no helicopter comes and no job is counted: no sockets, no lit board on the walls or the door.
+      const plain = variant === SHELTER_PLAIN
       const ids = socketIds(variant)
-      const n = variant >= 64 ? Math.min(6, Math.floor(variant / 64)) : 2
+      const n = plain ? 0 : variant >= 64 ? Math.min(6, Math.floor(variant / 64)) : 2
       lamps = ids.length ? ids : Array.from({length: n}, (_, i) => open ? 1 : variant & (1 << i))
-      wayIn(m, lamps)
-      if (!open) wayOutPanel(m, [], 3.11, 9.18, 2.68)
+      wayIn(m, lamps, plain)
+      if (!open && !plain) wayOutPanel(m, [], 3.11, 9.18, 2.68)
       m.surface = tile.enamel
       course(m, ink, 6.72, 0.64, 19.7, 19.7, 3.21)
       course(m, concrete, 7.36, 0.38, 20, 20, 3.31)
@@ -267,7 +270,7 @@ export default define('building.strongpoint', (press, variant) => {
     if (m.night) {
       fronts.push(m.vertexCount)
       shelterFronts(m)
-      wayOutPanel(m, lamps, 6.04, 9.998, 10.2, true)
+      if (variant !== SHELTER_PLAIN) wayOutPanel(m, lamps, 6.04, 9.998, 10.2, true)
     }
     return m
   }, { seconds: 3.2 })

@@ -17,6 +17,7 @@ import { nextOpeningInput } from '../../core/scripted/breachBot.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
 import { referencePark } from '../../core/testing/referenceParks.ts'
 import { breachView } from '../../core/view/firstPersonView.ts'
+import { SHELTER_PLAIN } from '../../core/data/look.ts'
 import { createLead } from '../scene/lead.ts'
 
 /** The night at the door with the opening over, `way` chosen or not. */
@@ -51,12 +52,15 @@ function wayFinders(view: FirstPersonView): string[] {
   if (view.hud.map?.shelter !== undefined) found.push('shelter sockets on the paper')
   if (view.hud.jobs !== undefined) found.push('corner sign')
   if (view.jobLights !== undefined) found.push(view.jobLights.some((j) => j.state === 'way') ? 'way-out light' : 'job marks')
+  // Look round thirty, step 3 (r29's compact-wrecks-30, a cyan lightning ring on a post by the airfield): a job's beacon.
+  if (view.entities.some((e) => e.asset === 'marker.relay')) found.push('job beacons')
   if (view.litAhead !== undefined) found.push('lit ahead')
   if (view.lamps.some((l) => l.way === true)) found.push('lit way lamps')
   if (view.entities.some((e) => e.asset === 'vehicle.helicopter')) found.push('helicopter')
   if (view.boarding !== undefined) found.push('board')
   const door = view.entities.find((e) => e.asset === 'building.strongpoint')
-  if (door !== undefined && (door.variant ?? 0) !== 0) found.push('sockets on the shelter')
+  // Look round thirty, step 3: under the map's night the shelter is drawn plain (SHELTER_PLAIN: no sockets, no lit board).
+  if (door !== undefined && (door.variant ?? 0) !== 0 && door.variant !== SHELTER_PLAIN) found.push('sockets on the shelter')
   return found
 }
 
@@ -71,7 +75,7 @@ describe('the map night draws nothing that points the way', () => {
       expect(breachView(up, []).hud.map?.way).toBeDefined()
       // Today's night, the same moments, carries them.
       const today = outOfTheTunnel(park, undefined)
-      expect(wayFinders(breachView(today, []))).toEqual(expect.arrayContaining(['corner sign', 'job marks', 'sockets on the shelter']))
+      expect(wayFinders(breachView(today, []))).toEqual(expect.arrayContaining(['corner sign', 'job marks', 'job beacons', 'sockets on the shelter']))
       expect(wayFinders(breachView(allOn(today), []))).toEqual(expect.arrayContaining(['helicopter', 'way-out light']))
     })
   }
@@ -137,7 +141,11 @@ describe("the map night's pistol in the hands (art/checkpoint)", () => {
     expect(carry[0]![1]).toBe(carry[1]![1])
     const dry = { ...armed, breach: { ...armed.breach, rounds: 0 } }
     expect(held(dry)).toEqual([['fp.hands', 'empty', 4], ['fp.pistol', 'empty', 1]])
-    const up = step(step(armed, { ...IDLE_INPUT, map: true }), { ...IDLE_INPUT, map: true })
+    // Look round thirty, step 3 (the packet's `lower`): raised with the pistol in hand, the pistol and its hand play `lower`
+    // beside the rising paper, and are gone once it is up.
+    let up = step(step(armed, { ...IDLE_INPUT, map: true }), { ...IDLE_INPUT, map: true })
+    expect(held(up)).toEqual([['fp.map', 'idle', 1], ['fp.hands', 'lower', 4], ['fp.pistol', 'lower', 0]])
+    for (let i = 0; i < 15; i++) up = step(up, { ...IDLE_INPUT, map: true })
     expect(held(up)).toEqual([['fp.map', 'idle', 1]])
     // Today's night as it was: out of the door its map in the hands; then the rifle.
     let today = outOfTheTunnel('compact', undefined)
@@ -165,4 +173,20 @@ describe('the first hurt of a save is told once (R181 (3))', () => {
     // The rules have not said: no line.
     expect(hurtToldOf(breachView(hurtAt(at, undefined), []))).toBeNull()
   })
+})
+
+// Look round thirty, step 3 (round twenty-nine's own frames: "the map raised out of the door carries no pencil circle in the
+// first frames: the opening's tail holds the paper before the rules give a circle").
+describe('the paper held up out of the door carries its circle from its first frame', () => {
+  for (const park of ['compact', 'sprawling', 'exposed'] as const) {
+    it(park, () => {
+      const out = outOfTheTunnel(park, 'map')
+      expect(out.breach.map?.circle ?? null).toBeNull()
+      const map = breachView(out, []).hud.map!
+      expect(map.circle).not.toBeNull()
+      expect(map.circle!.radius * out.level.cellWorldMetres).toBeCloseTo(out.breach.mapNight!.bearings.circleMetres)
+      expect(map.way).toBeDefined()
+      expect(Math.hypot(map.circle!.x - map.way!.fan.x, map.circle!.y - map.way!.fan.y)).toBeLessThan(1e-9)
+    })
+  }
 })

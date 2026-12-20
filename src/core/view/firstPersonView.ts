@@ -17,7 +17,7 @@ import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { WAY_LAMPS, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
+import { SHELTER_PLAIN, WAY_LAMPS, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -36,7 +36,7 @@ import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { meadowOf, parkEntities, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
-import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
+import { mapRaisedFor, openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { leadOf, litWayOf, type Lead } from '../breach/lead.ts'
 import { mindedNow, seenDown } from '../breach/hits.ts'
 import { relayBoxGap } from '../../level/pads.ts'
@@ -1053,7 +1053,10 @@ function pristineMapOf(act: BreachAct): MapView | null {
     markers: level.tunnels.map((t) => ({ kind: 'tunnel' as const, ...at(t.hatch), label: 'Hatch' })),
     facing: fanYawOf(act),
     raisedSeconds,
-    circle: circle && { x: circle.at.x / m, y: circle.at.z / m, radius: circle.radiusMetres / m },
+    // Look round thirty, step 3 (r29: "the map raised out of the door carries no pencil circle in the first frames"): the
+    // paper still held up from the checkpoint's pickup (the opening's tail, before the rules raise it) carries the bearings'
+    // circle about the fan's middle, as the first raise will.
+    circle: circle ? { x: circle.at.x / m, y: circle.at.z / m, radius: circle.radiusMetres / m } : b.mapNight !== undefined && mapRaisedFor(b) !== null ? { x: night.fan.x, y: night.fan.y, radius: b.mapNight.bearings.circleMetres / m } : null,
     notes: [],
     route: [],
     wake: null,
@@ -1601,7 +1604,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // Round seventeen: the rules' count (leverLenses), and a pulled lever keeps the lenses its horn called.
     const packs = !errands.includes(r.id) ? 0 : leverLenses(b, r)
     entities.push(entity(`relay:${r.id}`, 'relay.box', at, { clip: lit ? 'on' : 'dead', facing, variant: LEVER.variant + packs }))
-    entities.push(entity(`beacon:${r.id}`, 'marker.relay', at, { clip: lit ? 'on' : 'dead', tint: lit ? 'highlight' : 'none', facing, variant }))
+    // Look round thirty, step 3 (r29's compact-wrecks-30: "a cyan lightning ring on a lamp post near the airfield"): the job's
+    // beacon on its mast is a lead; under the map's night a job is found by its ring on the paper alone (08 section 2.4).
+    if (level.way === undefined) entities.push(entity(`beacon:${r.id}`, 'marker.relay', at, { clip: lit ? 'on' : 'dead', tint: lit ? 'highlight' : 'none', facing, variant }))
   })
   // An electric pen fence is dead until a relay of its pen is on (the scenery holds the other fences).
   for (const pen of park.pens) {
@@ -1632,7 +1637,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     clip: allOn ? 'open' : 'closed',
     // Round sixteen: the kit's sockets on the door (shelterVariant); its lamps only where a job's shape is not the kit's.
     // Look round twenty-nine (08 section 2.1): under the map's night the door counts nothing (its sockets are the corner sign's count): a plain door.
-    variant: level.way !== undefined ? strongpointDoor([]) : shelterVariant(jobsOf(act)) ?? strongpointDoor(doorRelaysOf(level).map((id) => b.relaysOn[id] ?? false)),
+    variant: level.way !== undefined ? SHELTER_PLAIN : shelterVariant(jobsOf(act)) ?? strongpointDoor(doorRelaysOf(level).map((id) => b.relaysOn[id] ?? false)),
     facing: spDoor.x === sp.x && spDoor.z === sp.z ? 0 : facingToward({ x: spDoor.x - sp.x, z: spDoor.z - sp.z }),
   }))
   // On the strongpoint's flight deck, not inside its walls: at night it waits on the lit pad once every
@@ -1695,7 +1700,15 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // Look round twenty-nine (08 section 2.2): under the map's night the paper fills the lower two thirds and the top third
     // shows the world (MAP_FACE.way): the art's night sheet, its grips its own; today's night holds it where it was.
     if (level.way === undefined) entities.push(entity('held:hands', 'fp.hands', v3(0, 0, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', v3(0, MAP_FACE.lift, 0), { clip: 'idle', clipTime: raised }))
-    else entities.push(entity('held:map', 'fp.map', v3(0, MAP_FACE.way.lift, MAP_FACE.way.toward), { clip: 'idle', clipTime: raised, variant: MAP_FACE.way.variant }))
+    else {
+      entities.push(entity('held:map', 'fp.map', v3(0, MAP_FACE.way.lift, MAP_FACE.way.toward), { clip: 'idle', clipTime: raised, variant: MAP_FACE.way.variant }))
+      // Look round thirty, step 3 (the packet's `lower`): raised with the pistol in hand, the pistol and its hand go down out of
+      // the frame beside the rising paper, and are gone once lowered.
+      if (b.armed && way?.gun === 'pistol' && raised < PISTOL_HELD.lowerGone) {
+        const lower = { clip: 'lower' as ClipName, clipTime: Math.min(PISTOL_HELD.lowerSeconds, Math.max(0, raised - PISTOL_HELD.lowerFrom)) }
+        entities.push(entity('held:hands', 'fp.hands', v3(0, 0, 0), { ...lower, variant: PISTOL_HELD.hands }), entity('held:pistol', 'fp.pistol', v3(0, 0, 0), { ...lower, variant: b.rounds === 0 ? PISTOL_HELD.slideBack : 0 }))
+      }
+    }
   } else if (level.way !== undefined && b.map?.knocked === true) {
     // R81 under the map's night: the night sheet hangs at the bottom of the frame, in its own grips.
     entities.push(entity('held:map', 'fp.map', v3(0, MAP_FACE.way.lift - MAP_FACE.knockedDrop, MAP_FACE.way.toward), { clip: 'idle', clipTime: MAP_FACE.upClipSeconds, variant: MAP_FACE.way.variant }))

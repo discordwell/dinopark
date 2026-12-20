@@ -461,9 +461,12 @@ export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
 /**
  * Look round twenty-nine (art/checkpoint, "Placement and ownership"): the map's night's pistol in the hands. `hands`: fp.hands'
  * variant holding it (hurt, HURT_HELD.variant on from it: 6); `slideBack`: fp.pistol's variant with the slide held back,
- * from the last shot until refilled (0 otherwise).
+ * from the last shot until refilled (0 otherwise). Look round thirty, step 3 (the packet's `lower`, ".30 once ... On subsequent
+ * opens start paper immediately and play lower(clamp(t − .10, 0, .30)) in parallel. Retire the pair after .40 s"): the map
+ * raised with the pistol in hand, the pistol and its hand play `lower` from `lowerFrom` seconds into the raise for
+ * `lowerSeconds`, and are gone from `lowerGone`.
  */
-export const PISTOL_HELD = { hands: 4, slideBack: 1 } as const
+export const PISTOL_HELD = { hands: 4, slideBack: 1, lowerFrom: 0.1, lowerSeconds: 0.3, lowerGone: 0.4 } as const
 
 /**
  * Look round twenty-nine (08 sections 2.3 and 2.4; art/checkpoint's pencil marks, src/assets/looks/brochure/pencil.ts):
@@ -653,6 +656,13 @@ export const HELI_FLIGHT = { from: 420, up: 70, seconds: 40, near: 49, pad: [1.5
  * red under the hull and a white strobe on its tail, in the helicopter's own metres (+z its nose).
  */
 export const HELI_LIGHTS = { beyond: 30, red: [0, 0.6, 1.2], white: [0.33, 2.6, -5.8] } as const
+
+/**
+ * Look round thirty, step 3 (way's 23:02Z (c), frames 010-011: "the shelter's world sign still shows the five job sockets"):
+ * building.strongpoint's variant under the map's night: no sockets and no lit board (edited into the kit, marked; art was
+ * asked for its own on 2026-12-19 23:10Z). [mine] Undo: strongpointDoor([]) under way.
+ */
+export const SHELTER_PLAIN = -1
 
 /**
  * Look round twenty-three (the coordinator: "art gave no number; choose its near width so it reads from 40 m and does
