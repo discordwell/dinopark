@@ -487,6 +487,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
    * into first-person").
    * On the test page, where nothing follows, the view goes out to the island and one line says the day is over (two
    * cold players took the stop for a freeze, the coordinator's 20:18Z).
+   * Edited by the builder lane, 2026-12-19 (R185, the coordinator's 23:03Z): where `onCut` takes the screen no line is set,
+   * so nothing by day names the night that follows (the island lane made the same change; both kept).
    */
   let cutHanded = false
   /** Who takes the screen at the cut (IslandStart.onCut; a check may stand in for the shell through `load`). */

@@ -62,6 +62,8 @@ export const ISLAND_LINES = {
    * The rules' cut on the island's own test page (`?island=1`), where nothing follows: two cold players took the stop for
    * a freeze (the coordinator's 20:18Z: "one plain line says the day is over"). It says only that the page ends here:
    * nothing by day may say what the game becomes (R185), and where the night takes the screen no line is set at all.
+   * Edited by the builder lane, 2026-12-19 (R185, the coordinator's 23:03Z): shortened from "The day is over. Night comes
+   * next.", since nothing by day names the night.
    */
   dayOver: 'The day is over.',
 } as const

@@ -14,7 +14,7 @@ import { atTheMove, flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDa
 import { FB_IDLE, cornerAt, fbFrame, heldAction, keptInHand, penClickedThrough, screenAdvice, shownGain, sideOfHeld, towerTurn, viewsSpoiled, type HandGain, type Held } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
-import { mountFbScreen, type FbPhase } from '../builder/fbScreen.ts'
+import { mountFbScreen, type FbPhase, type PenSign, type WatchRoom } from '../builder/fbScreen.ts'
 import { ESC_PUTS_DOWN } from '../../core/view/fbWords.ts'
 import { createBuilderSound } from '../sound/builderSound.ts'
 
@@ -45,6 +45,8 @@ export interface FbHooks {
   answer(rounds: Answer['rounds']): void
   /** Where a site cell's middle is on the page, for a check's real click. */
   screenAt(cell: number): { x: number; y: number } | null
+  /** Round twenty-four: each pen's gate board as the last frame drew it (fbScreen's signs). */
+  signs(): readonly PenSign[]
   /** The pen whose breakout stops the day for an answer, or null. */
   waiting(): number | null
   /** Moves the clock on, for a headless check. */
@@ -80,8 +82,8 @@ export interface FbOptions {
    * cards, R156): the page over it takes every click and hides the builder's panels.
    */
   readonly watch?: boolean
-  /** While watched: the pixels at the window's left the page over it keeps (the move's chat); the zoo is framed beside them. */
-  readonly watchRoom?: () => number
+  /** While watched: the pixels at the window's left and top the page over it keeps (the move's chat; its bar and captions); the zoo is framed beside and below them. */
+  readonly watchRoom?: () => WatchRoom
 }
 
 /** A ghost as a frame draws it: what is in hand turned as it is (handKey), and the corner it stands on. */
@@ -363,6 +365,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       if (a) take(flowAnswer(flow, a))
     },
     screenAt: (cell) => screen.screenAt(cell),
+    signs: () => screen.signs(),
     waiting: () => (flow.beat.kind === 'day' && flow.beat.waiting ? flow.beat.waiting.pen : null),
     step: advance,
     hand: () => lastHand,

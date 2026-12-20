@@ -140,7 +140,8 @@ async function playOn(page: Page): Promise<void> {
 await driveBuild(60 * 15, async (page, url) => {
   if (played) {
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto(url(`?island=1&seed=${seed}`))
+    // Played to its cut and past it: with no onCut (&nonight=1) the island stays on the page, so its frames after the cut are its own.
+    await page.goto(url(`?island=1&nonight=1&seed=${seed}`))
     await page.waitForFunction(() => window.__island !== undefined, null, { timeout: 120_000 })
     return playOn(page)
   }
