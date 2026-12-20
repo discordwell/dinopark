@@ -78,7 +78,7 @@ export function createComing(ctx: BaseAudioContext, into: AudioNode, reverb: Aud
           // The growl under it, lower for a larger animal.
           const low = 2 ** ((C.sizeCents * size) / 1200)
           const growl = osc(s, 'sawtooth', C.growlHz[0] * low, now, FOREVER)
-          growl.connect(filter(ctx, 'lowpass', C.growlLowpassHz)).connect(gain(ctx, C.growl)).connect(beat)
+          growl.connect(filter(ctx, 'lowpass', C.growlLowpassHz)).connect(gain(ctx, C.growl * (1 + C.sizeGrowl * size))).connect(beat)
           // Sound fifteen: in biting reach, its breath and snarl open over the growl (GROWL.close).
           const G = GROWL.close
           const close = gain(ctx, 0)

@@ -1837,7 +1837,9 @@ export function rumbleOf(s: Strike, kind: AnimalKind, seconds: number): AudioSch
   swell(e.gain, s.t, 1, v.inSeconds, seconds, v.outSeconds)
   low.connect(e).connect(s.out)
   const breath = noise(s, s.t, seconds)
-  breath.connect(tremolo(s, v.breathHz * (1.4 - size * 0.6), 0.85, seconds)).connect(gain(s.ctx, v.breath)).connect(low)
+  const breathing = tremolo(s, v.breathHz * (1.4 - size * 0.6), 0.85, seconds)
+  breath.connect(breathing).connect(gain(s.ctx, v.breath)).connect(low)
+  breathing.connect(filter(s.ctx, 'bandpass', v.throatHz * (1.3 - size * 0.5), v.throatQ)).connect(gain(s.ctx, v.throat)).connect(e)
   const sources: AudioScheduledSourceNode[] = [breath]
   for (let t = s.t + between(s.rng, v.shiftEverySeconds) * 0.5; t < s.t + seconds - v.shiftSeconds; t += between(s.rng, v.shiftEverySeconds)) {
     const o = osc(s, 'sine', v.shiftHz * (1.2 - size * 0.4), t, v.shiftSeconds)

@@ -887,7 +887,9 @@ export const COMING_SOUND = {
    * rattle beats slower by `sizeRattle` of its rate an unit. Mine.
    */
   sizeBandCents: -1400,
-  sizeRattle: -0.9,
+  sizeRattle: -1.4,
+  /** And its chest louder under the throat: the growl's own level times 1 + `sizeGrowl` an unit of size. */
+  sizeGrowl: 2,
   /** A larger animal's is louder: its level times 1 + `sizeGain` an unit of size over a raptor's (KINDS). */
   sizeGain: 3,
   /** The glide to each frame's share (seconds, a time constant). */
@@ -1732,23 +1734,25 @@ export const BEHIND = {
  * - `overhead`: from below, an animal walking within `metres` overhead, its feet through the ground (`lowpassHz`), at most one
  *   step each `stepSeconds` for one that has moved `movedMetres` since its last.
  * - `rumble`: from below, at a hatch (`hatchMetres`), an animal standing within `animalMetres` of it heard through the steel:
- *   its breath and its weight shifting, under `lowpassHz`; with none there, nothing.
+ *   its breath and its weight shifting, under `lowpassHz`, and its breath's throat (`throatHz`) faintly, so a laptop plays it;
+ *   with none there, nothing. Levels set by the table: the first render had the gate, the lever, the rumble and the feet
+ *   overhead under the night's bed on a laptop's speakers.
  */
 export const ROOM_SOUND = {
-  gate: { level: 0.5, squealHz: [1800, 2500], squealSeconds: 0.22, squeal: 0.18, latchAt: 0.24, latchHz: [2600, 1400], latch: 0.9, rattleHz: 3400, rattleSeconds: 0.3, rattle: 0.35, rattleRateHz: 24, postHz: 110, postSeconds: 0.14, post: 0.6 },
-  ratchet: { level: 0.4, everySeconds: 0.14, pawlHz: 2300, pawlRise: 0.3, bodyHz: 620, bodySeconds: 0.05, body: 0.7, ringHz: 1900, ringSeconds: 0.08, ring: 0.12, groanFrom: 0.7, groanHz: 85, groanSeconds: 0.16, groan: 0.35 },
+  gate: { level: 0.5, squealHz: [1800, 2500], squealSeconds: 0.22, squeal: 0.3, latchAt: 0.24, latchHz: [2600, 1400], latch: 1.6, rattleHz: 3400, rattleSeconds: 0.3, rattle: 0.6, rattleRateHz: 24, postHz: 110, postSeconds: 0.14, post: 0.25 },
+  ratchet: { level: 1.4, everySeconds: 0.14, pawlHz: 2300, pawlRise: 0.3, bodyHz: 620, bodySeconds: 0.05, body: 0.7, ringHz: 1900, ringSeconds: 0.08, ring: 0.12, groanFrom: 0.7, groanHz: 85, groanSeconds: 0.16, groan: 0.35 },
   ajar: { level: 0.55, suckHz: 3000, suckSeconds: 0.16, suck: 0.35, groanHz: 70, groanBandHz: 420, groanSeconds: 0.55, groan: 0.7, stayAt: 0.6, stayHz: 320, staySeconds: 0.2, stay: 0.8 },
   open: { level: 0.6, groanHz: [90, 62], groanBandHz: 380, groanSeconds: 0.95, groan: 0.75, clangAt: 1.0, clangHz: 880, clangSeconds: 0.8, clang: 0.7, thudHz: 170, thudSeconds: 0.18, thud: 0.9 },
-  ladder: { level: 0.45, rungs: 6, everySeconds: 0.42, bootHz: 1100, rungHz: 460, rungSeconds: 0.16, rung: 0.8, handAt: 0.18, handHz: 2200, hand: 0.25 },
+  ladder: { level: 1, rungs: 6, everySeconds: 0.42, bootHz: 1100, rungHz: 460, rungSeconds: 0.16, rung: 0.8, handAt: 0.18, handHz: 2200, hand: 0.25 },
   hum: { level: 0.12, hz: 60, harmonics: [1, 2, 3, 5], airHz: 500, air: 0.5, inSeconds: 0.8, outSeconds: 0.5, rowSeconds: 6, heldSeconds: 600 },
-  lever: { level: 0.65, creakHz: 1200, creakSeconds: 0.2, creak: 0.3, clunkHz: 95, clunkToHz: 60, clunkSeconds: 0.22, clunk: 1, bodyHz: 230, bodySeconds: 0.16, body: 0.7, snapAt: 0.03, snapHz: 3200, snap: 0.5 },
+  lever: { level: 0.65, creakHz: 1200, creakSeconds: 0.2, creak: 0.5, clunkHz: 95, clunkToHz: 60, clunkSeconds: 0.22, clunk: 0.5, bodyHz: 420, bodySeconds: 0.16, body: 1.4, snapAt: 0.03, snapHz: 3200, snap: 1 },
   alarmDies: { level: 0.35, at: 0.15, hz: [120, 180, 240], buzzHz: 2400, buzz: 0.25, seconds: 2.6, sag: 0.7 },
-  dart: { level: 0.6, popHz: 1700, popSeconds: 0.03, pop: 1, hissHz: 4200, hissSeconds: 0.28, hiss: 0.3, ringHz: 2600, ringSeconds: 0.06, ring: 0.15, reloadSeconds: 2.6, breechHz: 2000, breech: 0.7, slideSeconds: 0.22, slideHz: 1400, slide: 0.25, seatAt: 0.7, seatSeconds: 0.45, seatHz: 1500, seat: 0.3, shutAt: 1.35, shutHz: 1800, shut: 0.9, chargeAt: 1.7, chargeSeconds: 0.7, chargeHz: 5000, charge: 0.25 },
+  dart: { level: 0.6, reloadLevel: 0.3, popHz: 1700, popSeconds: 0.03, pop: 1, hissHz: 4200, hissSeconds: 0.28, hiss: 0.3, ringHz: 2600, ringSeconds: 0.06, ring: 0.15, reloadSeconds: 2.6, breechHz: 2000, breech: 0.7, slideSeconds: 0.22, slideHz: 1400, slide: 0.25, seatAt: 0.7, seatSeconds: 0.45, seatHz: 1500, seat: 0.3, shutAt: 1.35, shutHz: 1800, shut: 0.9, chargeAt: 1.7, chargeSeconds: 0.7, chargeHz: 5000, charge: 0.25 },
   /** A darted animal (3.1): its feet going from under it, `feet` apart, the last dragged, and its own call slowed `long` times, sagging `cents`. */
-  stumble: { level: 0.9, feet: [0, 0.17, 0.52], dragAt: 0.6, dragSeconds: 0.45, dragHz: 380, drag: 0.5 },
+  stumble: { level: 1.4, feet: [0, 0.17, 0.52], dragAt: 0.6, dragSeconds: 0.45, dragHz: 380, drag: 0.5 },
   slur: { level: 0.9, long: 1.9, cents: [-80, -700] },
-  overhead: { metres: 14, lowpassHz: 260, volume: 0.8, stepSeconds: 0.55, movedMetres: 0.6 },
-  rumble: { level: 0.5, rowSeconds: 5, heldSeconds: 30, hatchMetres: 3, animalMetres: 4, lowpassHz: 170, breathHz: 0.35, breath: 0.8, shiftEverySeconds: [2, 4.5], shiftHz: 48, shiftSeconds: 0.35, shift: 0.6, inSeconds: 0.6, outSeconds: 0.4 },
+  overhead: { metres: 14, lowpassHz: 450, volume: 1.2, stepSeconds: 0.55, movedMetres: 0.6 },
+  rumble: { level: 0.9, rowSeconds: 5, heldSeconds: 30, hatchMetres: 3, animalMetres: 4, lowpassHz: 170, breathHz: 0.35, breath: 0.8, throatHz: 380, throatQ: 1.2, throat: 0.5, shiftEverySeconds: [2, 4.5], shiftHz: 48, shiftSeconds: 0.35, shift: 0.6, inSeconds: 0.6, outSeconds: 0.4 },
 } as const
 
 /**
@@ -1763,10 +1767,10 @@ export const ROOM_SOUND = {
  *   open with the latch's clank first and a soft stop.
  */
 export const DESK_SOUND = {
-  chair: { level: 0.5, rollSeconds: 0.6, rollHz: 340, rollQ: 1.4, rumbleHz: 18, roll: 0.8, creakHz: 260, creakBandHz: 1100, creakQ: 12, creakSeconds: 0.24, creak: 0.35 },
+  chair: { level: 1, rollSeconds: 0.6, rollHz: 340, rollQ: 1.4, rumbleHz: 18, roll: 0.8, creakHz: 260, creakBandHz: 1100, creakQ: 12, creakSeconds: 0.24, creak: 0.35 },
   truck: { level: 0.5, seconds: 3.4, firingHz: [42, 26], lowpassHz: 320, tyreHz: 900, tyre: 0.3, brakeAt: 2.6, brakeHz: 5200, brakeSeconds: 0.5, brake: 0.25 },
   rotor: { level: 0.5, seconds: 4.5, slapHz: 5.5, bladeHz: 700, bladeQ: 2, whineHz: 2200, whine: 0.08 },
-  gates: { level: 0.55, rollSeconds: 2.4, motorHz: [140, 112], motorBandHz: 700, motor: 0.3, rollHz: 260, roll: 0.5, clangHz: 620, clangQ: 14, clangSeconds: 1.2, clang: 0.9, thudHz: 95, thudSeconds: 0.25, thud: 0.8, chainHz: 3000, chainSeconds: 0.4, chain: 0.3, latchHz: 1500, latch: 0.8, stopHz: 200, stop: 0.4 },
+  gates: { level: 0.55, rollSeconds: 2.4, motorHz: [140, 112], motorBandHz: 700, motor: 0.6, rollHz: 260, roll: 1, clangHz: 620, clangQ: 14, clangSeconds: 1.2, clang: 1.2, thudHz: 95, thudSeconds: 0.25, thud: 0.4, chainHz: 3000, chainSeconds: 0.4, chain: 0.3, latchHz: 1500, latch: 0.8, stopHz: 200, stop: 0.4 },
 } as const
 
 /**
@@ -1779,7 +1783,7 @@ export const DESK_SOUND = {
  */
 export const RAIN = {
   on: false,
-  level: 0.5,
+  level: 0.06,
   inSeconds: 4,
   hiss: { lowHz: 600, highHz: 7000, gain: 0.9 },
   body: { hz: 900, gain: 0.6, patterHz: 9, patter: 0.35 },

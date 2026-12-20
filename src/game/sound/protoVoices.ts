@@ -275,7 +275,7 @@ export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
   'lever.clunk': (s) => lever(into(s, R.lever.level)),
   'alarm.dies': (s) => alarmDies(into(s, R.alarmDies.level)),
   'dart.pop': (s) => dartPop(into(s, R.dart.level)),
-  'dart.reload': (s) => dartReload(into(s, R.dart.level)),
+  'dart.reload': (s) => dartReload(into(s, R.dart.reloadLevel)),
   'chair.roll': (s) => chairRoll(into(s, D.chair.level)),
   'truck.arrive': (s) => truck(into(s, D.truck.level)),
   'rotor.pass': (s) => rotor(into(s, D.rotor.level)),
