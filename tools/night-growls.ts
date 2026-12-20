@@ -1,5 +1,5 @@
 // Usage: node tools/night-growls.ts [--places compact,sprawling,exposed,thin,rich,fenced] [--who firstTimer,skilled]
-//          [--seeds 1-10] [--batch 1-8] [--rows] [--check] [--flare off|draw|hold]
+//          [--seeds 1-10] [--batch 1-8] [--rows] [--check] [--flare off|draw|hold] [--way map]
 // R177 (2), R182 (1), 08 section 10.1 (rules 2, 5, 6 and 7): every bite of a night (a hit that lands on the player or on
 // a man: a hurt, a man's scene, a death), and for each: did its striker growl first (the rules' `tell` event, the growl
 // R177 hangs its sound on), how long before, was the striker in the player's view at the growl, did it walk round into
@@ -21,6 +21,7 @@ import { PLAYERS } from '../src/core/frontback/players.ts'
 import { lineOfSight } from '../src/core/geom/ray.ts'
 import { distance, type Vec2 } from '../src/core/geom/vec2.ts'
 import { seedOf } from '../src/core/ids.ts'
+import { withWay } from '../src/core/breach/mapNight.ts'
 import { levelColliders } from '../src/level/geometry.ts'
 import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { parkAtTheCut } from '../src/core/testing/referenceParks.ts'
@@ -284,7 +285,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     all.push(n)
     if (rows) console.log(JSON.stringify(n))
   }
-  for (const who of whos) for (const place of places) for (let seed = s0; seed <= (s1 ?? s0); seed++) out(nightBites(doorNight(place, seed), place, who, seed))
+  // R177 ("in both nights"): `--way map` plays the test places' nights as the map's night (the test door's &way=map).
+  const way = flag('--way', null) === 'map' ? 'map' : undefined
+  for (const who of whos) for (const place of places) for (let seed = s0; seed <= (s1 ?? s0); seed++) out(nightBites(withWay(doorNight(place, seed), way), place, who, seed))
   if (batch !== null) {
     const [b0, b1] = batch.split('-').map(Number) as [number, number]
     for (const player of PLAYERS) for (let seed = b0; seed <= (b1 ?? b0); seed++) out(nightBites(nightOf(parkAtTheCut(seed, player), seedOf(seed)).act, `batch:${player}`, 'skilled', seed))
