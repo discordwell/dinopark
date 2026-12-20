@@ -348,6 +348,13 @@ export const NIGHT_THIRDS = {
   fightGapSeconds: 20,
   /** A pair a job woke is at its new place within this many metres of it (FODDER.feedSpreadMetres and some). [guess] */
   atPlaceMetres: 8,
+  /**
+   * tools/wound-stays.ts (the coordinator's 04:47Z ask, after cold player B): a wounded animal that stands within
+   * `woundNearMetres` of the player for more than `woundNearSeconds` of the `woundWatchSeconds` after its wound stayed. [the ask's]
+   */
+  woundNearMetres: 30,
+  woundNearSeconds: 10,
+  woundWatchSeconds: 60,
 } as const
 
 /**
