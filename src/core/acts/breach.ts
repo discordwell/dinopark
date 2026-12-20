@@ -238,7 +238,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     b = { ...b, headline: heard.headline }
     if (siren) b = { ...b, ...sirenWakes(level, b.actors, b.attention, b.player.at) }
     // 09 rule 10, step 1: every job done short of the last the night needs wakes the pairs nearest the jobs left.
-    else if (e.done < e.needed) b = { ...b, actors: jobWakes(b.actors, b.attention, jobsLeft(level, b.relaysOn), b.player.at, wayOut(level)) }
+    else if (e.done < e.needed) b = { ...b, actors: jobWakes(b.actors, b.attention, jobsLeft(level, b.relaysOn), b.player.at, wayOut(level), JOB.wakes[level.way === undefined ? 'today' : 'map']) }
   }
 
   // ---- R42, R56: the map up or down, and the blue ink

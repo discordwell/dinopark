@@ -385,9 +385,10 @@ export const JOB = {
    * them. It adds no animal (Addendum 15): the pairs are the night's own. A pair that has turned (following, sent home,
    * gone for good) is not asleep and is never woken, and one that turns later goes to its own home. Under the map's night
    * a job done is the same: a ringed sensor pulled (`MAP_LIE`), since 08 section 4's way out waits on those and nothing
-   * else that night asks is done at a place. [tuned, docs/design/round-8/worsens.md] Undo: 0 (no job wakes any pair).
+   * else that night asks is done at a place. One number per night, today's and the map's (`BreachState.way`).
+   * [tuned, docs/design/round-8/worsens.md] Undo: both 0 (no job wakes any pair).
    */
-  wakes: 0,
+  wakes: { today: 0, map: 0 },
   /** Where a pair a job woke feeds: this many metres from the job's lever, toward where it came from. [guess: past a crouching player's sight of 18 m under a lamp] */
   wokenFeedMetres: 20,
   /**

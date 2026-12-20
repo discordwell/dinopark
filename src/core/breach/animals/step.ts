@@ -1181,7 +1181,7 @@ export function sirenWakes(level: BreachLevel, actors: readonly Actor[], attenti
  * `JOB.wakeSparesOutMetres`) are spared: they are the night's end (05 rule 11's siren wakes them on today's night). Asleep: every member feeding, ignoring you and not turned (the second
  * fight's pairs are their own).
  */
-export function jobWakes(actors: readonly Actor[], attention: readonly ActorAttention[], jobs: readonly Vec2[], you: Vec2, out: Vec2, most: number = JOB.wakes): readonly Actor[] {
+export function jobWakes(actors: readonly Actor[], attention: readonly ActorAttention[], jobs: readonly Vec2[], you: Vec2, out: Vec2, most: number): readonly Actor[] {
   // The job left nearest you is the one you are likely making for: none comes to it, so what worsens lies ahead of you,
   // later in the night, and nothing is moved toward where you are about to look (R182).
   const next = [...jobs].sort((x, y) => distance(x, you) - distance(y, you))[0]
