@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 import type { BreachAct } from '../../contract/game.ts'
 import type { ActorId, Seed } from '../../contract/ids.ts'
 import { TRUCE } from '../data/animals.ts'
+import { PLAYER } from '../data/breach.ts'
 import { HOLDER, KEEPER_GATE, ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
@@ -18,8 +19,8 @@ import { atTheDoor } from '../testing/cut.ts'
 import { referencePark } from '../testing/referenceParks.ts'
 import { withWay } from './mapNight.ts'
 import { costFrom, fieldTo } from './way.ts'
-import { watched, withRoom } from './room.ts'
-import { clearBelow, penSquare } from './roomPlace.ts'
+import { atLever, watched, withRoom } from './room.ts'
+import { clearBelow, panelBox, penSquare } from './roomPlace.ts'
 
 const found = referencePark('compact')
 const door = (): BreachAct => atTheDoor(nightOf(found.park, found.seed as Seed).act)
@@ -231,6 +232,19 @@ describe('step 3: the hatch, the wheel, the room, the lever', () => {
     expect(p.act.breach.room!.thrownAt).toBeDefined()
     expect(p.act.breach.attention.every((a) => a.state === 'ignoring')).toBe(true)
     expect(eventsOf(p, 'hit')).toEqual([])
+  })
+
+  // The step-mode walk, 2026-12-20 (frame 271): a hand walked past the lever's place into its panel and saw only grey.
+  it('the lever\'s panel stands in the way: walked at, you stop before its face, still at the lever', () => {
+    const toWall = { x: -Math.sin(room.lever.facing), z: -Math.cos(room.lever.facing) }
+    const wall = { x: room.lever.at.x + toWall.x * ROOM.leverOffWallMetres, z: room.lever.at.z + toWall.z * ROOM.leverOffWallMetres }
+    const panel = panelBox(room)
+    let p = placed(night(() => false), room.lever.at, out)
+    p = walkTo(p, wall, { straight: true, within: 0.05, seconds: 5 })
+    const at = p.act.breach.player.at
+    expect(at.x < panel.min.x - PLAYER.radius + 1e-9 || at.x > panel.max.x + PLAYER.radius - 1e-9 || at.z < panel.min.z - PLAYER.radius + 1e-9 || at.z > panel.max.z + PLAYER.radius - 1e-9).toBe(true)
+    expect(distance(at, wall)).toBeGreaterThanOrEqual(ROOM.panel.deepMetres + PLAYER.radius - 1e-9)
+    expect(atLever(room, p.act.breach.player)).toBe(true)
   })
 
   it('from below, a hatch\'s glass shows whether an animal stands at it', () => {

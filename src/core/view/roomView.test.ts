@@ -11,6 +11,7 @@ import type { Seed } from '../../contract/ids.ts'
 import { withWay } from '../breach/mapNight.ts'
 import { withRoom } from '../breach/room.ts'
 import { ROOM, ROOM_LOOK } from '../data/room.ts'
+import { NIGHT_PRINT } from '../data/look.ts'
 import { PLAYER } from '../data/breach.ts'
 import { nightOf } from '../frontback/night.ts'
 import { distance } from '../geom/vec2.ts'
@@ -95,6 +96,15 @@ describe('the room in the frame', () => {
     expect(keycapsOf(p.act).filter((k) => k.at !== null && distance({ x: k.at.x, z: k.at.z }, h.at) < 1)).toEqual([])
     p = placed(p, room.lever.at, true)
     expect(keycapsOf(p.act)).toEqual([expect.objectContaining({ keys: ['E'], hold: true })])
+    // The step-mode walk, 2026-12-20 (frame 271): walked up to the panel, its E went over the frame's top. From against
+    // the panel's face, looking level, the cap stands inside the frame's height.
+    const toWall = { x: -Math.sin(room.lever.facing), z: -Math.cos(room.lever.facing) }
+    const close = ROOM.leverOffWallMetres - ROOM.panel.deepMetres - PLAYER.radius
+    const near = placed(p, { x: room.lever.at.x + toWall.x * close, z: room.lever.at.z + toWall.z * close }, true)
+    const cap = keycapsOf(near.act)[0]!.at!
+    const eye = breachView(near.act, []).camera.at
+    const up = Math.atan2(Math.abs(cap.y - eye.y), Math.hypot(cap.x - eye.x, cap.z - eye.z))
+    expect(up).toBeLessThan(((NIGHT_PRINT.fovDegrees / 2) * Math.PI) / 180 * 0.8)
     p = hold(p, ROOM.leverSeconds + 0.1, { use: true })
     expect(p.act.breach.room!.thrownAt).toBeDefined()
     expect(keycapsOf(p.act)).toEqual([])

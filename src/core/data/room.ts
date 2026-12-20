@@ -52,6 +52,12 @@ export const ROOM = {
    */
   leverOffWallMetres: 2.2,
   /**
+   * [art] The lever's panel (zone.panel, 3 x 4 x 1.84; its stand-in 1.4 deep), against the wall, across and out from it:
+   * nobody walks into it (the step-mode walk, 2026-12-20, frame 271: a hand walked 1.4 m into it and saw only grey).
+   * Undo: none while the panel is drawn.
+   */
+  panel: { acrossMetres: 3, deepMetres: 1.4 },
+  /**
    * [guess] 09 rule 7's window: from below, a living animal within this many metres of a hatch is at its window (the
    * head, breath on the glass); none, grass and rain. Undo: 0 (the window always shows grass).
    */
@@ -93,9 +99,11 @@ export const ROOM_LOOK = {
   pastLadderMetres: 1.5,
   /** [art] The keeper's gate's whole span (gate.wicket, 8 m): the drawn fence stops either side of it. */
   wicketSpanMetres: 8,
-  /** [guess] The panel stands this far before the wall it is against, the lever's E this high above the floor. */
-  panelOffWallMetres: 0.7,
-  leverKeyMetres: 2.4,
+  /**
+   * [art] The lever's E this high above the floor: at the grip (zone.panel's grip pivot, Y 1.41), so it stays in the frame
+   * of a player who walks up to the panel (at 2.4 m it went over the frame's top, the step-mode walk, frame 271).
+   */
+  leverKeyMetres: 1.41,
   /** [guess] The wheel's E this high above the pen's ground (the stand-in's wheel is at 0.8 m). */
   wheelKeyMetres: 1.1,
   /**

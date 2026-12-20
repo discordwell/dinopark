@@ -10,7 +10,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomView } from '../../contract/room.ts'
 import type { EntityView, Keycap, LampView, Vec3 } from '../../contract/view.ts'
 import { atLever, hatchInReach, watched } from '../breach/room.ts'
-import { inTheRoom } from '../breach/roomPlace.ts'
+import { inTheRoom, panelBox } from '../breach/roomPlace.ts'
 import { KEEPER_GATE, ROOM, ROOM_LOOK } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
@@ -136,8 +136,8 @@ export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
     if (belowRoom(level, b)) out.push(entity(`room:glass:${i}`, STAND_IN.glass, at3(h.at, FLOOR_Y + ROOM_LOOK.tunnelHeightMetres - 0.03), { variant: watched(level, b, i) ? 1 : 0 }))
   })
   const toWall = forward(room.lever.facing)
-  const off = ROOM.leverOffWallMetres - ROOM_LOOK.panelOffWallMetres
-  const panelAt = { x: room.lever.at.x + toWall.x * off, z: room.lever.at.z + toWall.z * off }
+  const panel = panelBox(room)
+  const panelAt = { x: (panel.min.x + panel.max.x) / 2, z: (panel.min.z + panel.max.z) / 2 }
   const share = Math.min(1, night.lever / ROOM.leverSeconds)
   const clip = night.thrownAt !== undefined ? { clip: 'dead' as const, clipTime: 0 } : share > 0 ? { clip: 'hold' as const, clipTime: share } : { clip: 'on' as const, clipTime: 0 }
   out.push(entity('room:panel', STAND_IN.panel, at3(panelAt, FLOOR_Y), { facing: facingAlong({ x: -toWall.x, z: -toWall.z }), ...clip }))

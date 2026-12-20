@@ -11,7 +11,7 @@ import type { RoomHatch, RoomLevel } from '../../contract/room.ts'
 import { HOLDER, ROOM } from '../data/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
-import { add, distance, dot, length, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, dot, forward, length, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 
 /** The pen of the room's zone `pack` holds, if it holds one. */
 export function holderOf(level: Pick<BreachLevel, 'room'>, pack: PackId | null): RoomHatch | undefined {
@@ -74,9 +74,17 @@ const toSegment = (p: Vec2, a: Vec2, b: Vec2): number => distance(p, nearestOnSe
 export function clearBelow(room: RoomLevel, p: Vec2): boolean {
   const r = PLAYER.radius
   const box = { min: sub(room.room.at, room.room.half), max: add(room.room.at, room.room.half) }
-  if (within(p, shrink(box, r))) return true
+  if (within(p, shrink(box, r))) return !within(p, grow(panelBox(room), r))
   const half = ROOM.tunnelWidthMetres / 2 - r
   return room.hatches.some((h) => toSegment(p, h.mouth, h.at) <= half)
+}
+
+/** The floor the lever's panel stands on: against its wall, ROOM.panel across and out from it. */
+export function panelBox(room: RoomLevel): Bounds {
+  const toWall = forward(room.lever.facing)
+  const middle = add(room.lever.at, scale(toWall, ROOM.leverOffWallMetres - ROOM.panel.deepMetres / 2))
+  const half = Math.abs(toWall.x) > 0.5 ? { x: ROOM.panel.deepMetres / 2, z: ROOM.panel.acrossMetres / 2 } : { x: ROOM.panel.acrossMetres / 2, z: ROOM.panel.deepMetres / 2 }
+  return { min: sub(middle, half), max: add(middle, half) }
 }
 
 /** Whether `p` is in the room itself (not a tunnel). */
@@ -96,6 +104,7 @@ export function walkBelow(room: RoomLevel, from: Vec2, delta: Vec2): Vec2 {
 
 export const within = (p: Vec2, b: Bounds): boolean => p.x >= b.min.x && p.x <= b.max.x && p.z >= b.min.z && p.z <= b.max.z
 const shrink = (b: Bounds, by: number): Bounds => ({ min: { x: b.min.x + by, z: b.min.z + by }, max: { x: b.max.x - by, z: b.max.z - by } })
+const grow = (b: Bounds, by: number): Bounds => shrink(b, -by)
 
 /** The square of the pen a held pen's pair walks, if `pack` holds one. */
 export function holderPen(level: BreachLevel, pack: PackId | null): Bounds | null {
