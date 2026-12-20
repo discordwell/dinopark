@@ -22,9 +22,9 @@ passing to the night) is on main.
 
 ## What is done, and how you know
 
-Checks at `500210fd` (main `0945e234` merged; this page is the only commit after it), on a worker:
-`pnpm typecheck`, `npx vitest run`, `pnpm build`, `node tools/save-check.ts`, `pnpm check:first-half`,
-`pnpm check:island`. Results are in the ready list's last builder line.
+Checks at `ef36fa25` (main `5d24a513` merged; the only commit after it is this page's last edit), on a
+worker: `pnpm typecheck`, `npx vitest run`, `pnpm build`, `node tools/save-check.ts`, `pnpm check:first-half`,
+`pnpm check:island`. Results are in the coordinator's ready list, the last builder line.
 
 - **The checkpoint by day** (R179): every control room has `station.checkpoint` at its tunnel exit, free, with no
   button and no tooltip, moved, turned and sold with its room (`src/core/frontback/checkpoint.ts`; drawn in
