@@ -56,7 +56,8 @@ design is `docs/design/08-finding-your-way-out.md`. The rulings are R173 to R191
 
 ## What is half done or not done
 
-- **Item 10, the oval and the fan.** Cause found, not changed: `drawnBearings` draws a fresh error each time the
+- **Item 10, the oval and the fan.** Ruled and done on 2026-12-20 (R198, the coordinating session's): the error is
+  carried from raise to raise (`Bearings.off`, `turn`; `BEARINGS.wander`). What this item said before that: `drawnBearings` draws a fresh error each time the
   bearings loosen (it is seeded by `bearings.grewAt`), so each raise of the map after walking shows a new oval and
   a fan that may lie on the other side. At the loosest fan (90 degrees each side) the middle line can swing by up
   to 144 degrees with no turn. Turns 25 to 45 degrees off a narrowed fan are the design (the truth lies 0.25 to
@@ -67,8 +68,7 @@ design is `docs/design/08-finding-your-way-out.md`. The rulings are R173 to R191
   post to a first ring meet water, 8 within 30 m.
 - **Item 13, the picnic table in the helicopter** is the walk's dressing: `walkNight` never sees the way's
   frame entities (booth, wrecks, gate). On sprawling a parasol stands 1.1 m from wreck 0's middle. Look's code.
-- **The way's things have no colliders**: you walk through the booth, the wrecks and the gate. Laying them in
-  `withWay` needs each body's footprint from the art.
+- **The way's things have no colliders**: done on 2026-12-20 (R199): `WAY_BODIES`, `src/core/breach/wayBodies.ts`.
 - **The opening door from `ParkState.bunkerDoor`** and **`AnimalTickInput.helpless`**: neither was on main in
   round three.
 - **On sprawling the town's gate stands among a viewing platform's legs** (the cell outside the visitor centre's
