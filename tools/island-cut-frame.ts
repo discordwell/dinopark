@@ -108,6 +108,15 @@ try {
   const total = [...byFile.values()].reduce((a, b) => a + b, 0)
   console.log(`profile: ${total.toFixed(0)} ms sampled; self time by file, most first:`)
   for (const [f, ms] of [...byFile].sort((x, y) => y[1] - x[1]).slice(0, 18)) console.log(`  ${ms.toFixed(0).padStart(7)} ms  ${f}`)
+  // The same by folder, so the island screen's share is one number (src/game/island is the island lane's).
+  const byFolder = new Map<string, number>()
+  for (const [f, ms] of byFile) {
+    const folder = f.startsWith('/src/') ? f.split('/').slice(0, f.startsWith('/src/game/') || f.startsWith('/src/core/') ? 4 : 3).join('/') : f.startsWith('/node_modules/') ? 'node_modules' : f
+    byFolder.set(folder, (byFolder.get(folder) ?? 0) + ms)
+  }
+  console.log('self time by folder:')
+  for (const [f, ms] of [...byFolder].sort((x, y) => y[1] - x[1]).slice(0, 14)) console.log(`  ${ms.toFixed(0).padStart(7)} ms  ${f}`)
+  console.log(`  the island screen's own (src/game/island): ${(byFolder.get('/src/game/island') ?? 0).toFixed(0)} ms`)
 } finally {
   await browser.close()
   await server.close()
