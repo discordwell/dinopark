@@ -17,6 +17,7 @@ import { PLAYER } from '../src/core/data/breach.ts'
 import { BEARINGS, WAY_MEASURE } from '../src/core/data/mapNight.ts'
 import { withWay } from '../src/core/breach/mapNight.ts'
 import { costFrom, fieldTo } from '../src/core/breach/way.ts'
+import { rackAt } from '../src/core/breach/power.ts'
 import { collidersIn } from '../src/core/geom/colliders.ts'
 import { signedDistance } from '../src/core/geom/shapes.ts'
 import { distance, type Vec2 } from '../src/core/geom/vec2.ts'
@@ -59,7 +60,7 @@ export interface WayRow {
   /**
    * Round three, step 2: the night's seconds from the checkpoint's end, split (WAY_MEASURE's rules, first that holds):
    * fighting, waiting at a thing held (a job's lever, the radio's hold), standing with the map up (walking with it up
-   * too), walking toward a ring left, walking away from every ring left, walking sideways, and the rest (standing with the
+   * too), walking toward a ring left, toward a rack and no ring, away from every ring left, sideways, and the rest (standing with the
    * map down, inside, the moments that hold you).
    */
   readonly split: Split
@@ -67,7 +68,7 @@ export interface WayRow {
   readonly radius: readonly number[]
 }
 
-export const SPLIT_KEYS = ['toward', 'wrong', 'sideways', 'map', 'fight', 'held', 'rest'] as const
+export const SPLIT_KEYS = ['toward', 'rack', 'wrong', 'sideways', 'map', 'fight', 'held', 'rest'] as const
 export type Split = Record<(typeof SPLIT_KEYS)[number], number>
 const FIGHT_EVENTS: ReadonlySet<string> = new Set(['shot', 'dryFire', 'hurt', 'hit', 'grab', 'tell', 'windup', 'leap', 'charge'])
 
@@ -90,7 +91,7 @@ export function wayNight(park: ReferenceParkName, seed: number, who: BreachProfi
   // The places it went, in order: where the night was armed, then each place the map's night marked (a ring found or
   // crossed, the gate found shut, the radio, the gate opened, the way out); the shortest way is the sum of the walks between.
   const went: Vec2[] = []
-  const split: Split = { toward: 0, wrong: 0, sideways: 0, map: 0, fight: 0, held: 0, rest: 0 }
+  const split: Split = { toward: 0, rack: 0, wrong: 0, sideways: 0, map: 0, fight: 0, held: 0, rest: 0 }
   let fightUntil = -Infinity
   // Walking ticks wait for the second's end, when the walks to the rings left are compared with the second before.
   let walking = 0
@@ -100,6 +101,13 @@ export function wayNight(park: ReferenceParkName, seed: number, who: BreachProfi
     const out = new Map<number, number>()
     for (const r of night.rings) if (!r.crossed) out.set(r.cell, costFrom(level, fieldTo(level, cellCentreWorld(r.cell, level.cellWorldMetres), 1), at))
     return out
+  }
+  // The walk to the nearest rack with rounds (a station's), and where it was a second ago.
+  let lastRack = Infinity
+  const rackCost = (b: BreachState, at: Vec2): number => {
+    let best = Infinity
+    for (const s of level.stations) if (s.rounds > 0 && rackAt(level, b, s.cell) > 0) best = Math.min(best, costFrom(level, fieldTo(level, cellCentreWorld(s.cell, level.cellWorldMetres), 1), at))
+    return best
   }
   const { final, ticks } = playNight(start, who, (t) => {
     states?.push(t.after)
@@ -131,19 +139,22 @@ export function wayNight(park: ReferenceParkName, seed: number, who: BreachProfi
     } else split.rest++
     if ((a.tick as number) % TICK_HZ === 0) {
       const costs = ringCosts(night, a.player.at)
+      const rack = rackCost(a, a.player.at)
       if (walking > 0) {
-        let kind: 'toward' | 'wrong' | 'sideways' | 'rest' = 'rest'
+        let kind: 'toward' | 'rack' | 'wrong' | 'sideways' | 'rest' = 'rest'
         if (walkedThisSecond >= WAY_MEASURE.walkingMetres && lastCosts !== null) {
           const deltas = [...costs].flatMap(([cell, c]) => {
             const was = lastCosts!.get(cell)
             return was === undefined || !Number.isFinite(was) || !Number.isFinite(c) ? [] : [c - was]
           })
           const by = WAY_MEASURE.towardShare * walkedThisSecond
-          kind = deltas.length === 0 ? 'sideways' : deltas.some((d) => d <= -by) ? 'toward' : deltas.every((d) => d >= by) ? 'wrong' : 'sideways'
+          const toRack = Number.isFinite(rack) && Number.isFinite(lastRack) && rack - lastRack <= -by
+          kind = deltas.some((d) => d <= -by) ? 'toward' : toRack ? 'rack' : deltas.length > 0 && deltas.every((d) => d >= by) ? 'wrong' : 'sideways'
         }
         split[kind] += walking
       }
       lastCosts = costs
+      lastRack = rack
       walking = 0
       walkedThisSecond = 0
     }

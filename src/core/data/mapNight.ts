@@ -283,8 +283,8 @@ export const WAY_MEASURE = {
    * tools/way-nights.ts's split of a night's minutes (round three, step 2): a second counts as fighting within
    * `fightSeconds` of a shot, a dry press, a hurt, a man's or the player's hit, a grab, a growl (`tell`), a windup, a leap
    * or a charge; a walking second (map down, at least `walkingMetres` walked) is toward a ring when the walk to some
-   * ring left shortened by `towardShare` of the metres walked, wrong when the walk to every ring left grew by as much,
-   * else sideways.
+   * ring left shortened by `towardShare` of the metres walked, else toward a rack when the walk to the nearest rack with
+   * rounds shortened by as much, wrong when the walk to every ring left grew by as much, else sideways.
    */
   fightSeconds: 3,
   walkingMetres: 0.5,
