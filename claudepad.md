@@ -1,6 +1,12 @@
 # claudepad (coordinator session; git-ignored)
 
 ## Session Summaries
+### 2026-12-20T11:10Z
+- **IDLE: nothing to build.** STATUS.md's first line and the first line of ~/coordinator/notes.md say so. Addendum 35 is carried out: every lane ended, everything pushed, all four workers released (w3 06:17Z, w2 09:26Z, w4 10:31Z, w1 11:07Z), handoff in `docs/dev/handoff/` (README + twelve lane pages).
+- Live: `b347d6e8`, published 11:03Z (candidate 79 = 0bec924a, gate w1gate79: 2911 tests, ten stages). Main's head is docs after it. Eleven lanes' last heads on main; `lane/core` ae951872 red on 13 other-lane tests, not landed.
+- Last candidates failed the gate four times on joins, each mended by me: first-half check (card names no place; island reads atomic; a line already up may stay), play harness's map press vs look's handsTheMapUp, batch.test's stale dry pin, three purity moves to exactMath, the radio key built twice (look's stands). R193: pack's worsening lands off (JOB.wakes.map 0). Next free ruling R194.
+- Found and mended today: the trunk's node_modules links pointed into lane-pack's tree (relinked to the trunk's own store, no install); save-state.sh's sed filter had written empty files to coordinator/state since before 02:39Z (now awk; verified whole on origin; one commit b1e93e32 holds three lines with a released worker's address, not force-pushed away).
+- If a new addendum arrives: act on it; no lane may be launched (Addendum 35) unless it says otherwise; no worker exists, so a gate would run on this machine (worker-gate-run.sh's local mode). Cron still runs disk-guard (10 min) and keep-heads + save-state (hourly at :23).
 ### 2026-12-20T08:44Z
 - Addendum 35 rules now: finish on the rented machines, start nothing new; work moves to home sessions. Deadline 2026-12-21T18:00Z: every lane ended with a page in `docs/dev/handoff/`, everything pushed, every worker released, STATUS first line `IDLE: nothing to build`. R192 holds it (lanes' last gate ask 02:00Z on the 21st, report 04:00Z). Addenda 33 (three step-mode nights, all "Not yet"; fix items 1 to 4 first; R191) and 34 (disk guard in cron, `~/coordinator/bin/disk-guard.sh`, `keep-heads.sh` hourly) acted on. 35 addenda read.
 - Live: `91c2b460` (08:17Z; gate w1gate70 on d8331edc, 2786 tests, ten stages incl. check:growls): unseen animal's growl (06:44Z), desk prototype `?desk=1`, room prototype `&room=1`.
@@ -156,14 +162,6 @@
 - In flight at 21:10Z: w4gate6 on 03be0b30 (actors seven + sound four), w1gate5 on e9ebaa8d (the builder's card before the morning). Combined candidate 258f3d5b waits for w4. Actors eight e09cea1c wants a gate.
 - Running: stranger K (w3, on 73f2ef5e), gameplay twelve, core six, oracle one, builder fifteen, feel one, look sixteen, sound five. No Codex job.
 - Rules learned: gates only on w1 or w4; `pkill -f "[j]ob-<name>"` over ssh; lanes run the purity test before `gate wanted`; look's 05ac7a3e is red on `tools/look/follow.test.ts`.
-
-### 2026-12-18T19:22Z
-- Addenda 8, 9, 10 acted on: the owner is travelling; four workers (`dinopark-w1..w4`, stop 2026-12-19T15:02Z) run gates (w1), lanes' heavy checks (w2), a stranger's browser alone (w3), gameplay's batches and Astra art (w4). Every lane branch and the notes are pushed (`save-state.sh`, branch `coordinator/state`).
-- Live: `80d13720` (17:41Z): all six rounds to the cut inside the Ice Age. Main `bac6c226` adds stranger J's account and the night's design round (05, `docs/design/05-night-core.md`, "eyes against brass").
-- Stranger J (eighth) on cf729681: a partial yes on compact, not on sprawling. I ruled that is not the yes that stops the redesign: 05 is being built.
-- In gates at 19:20Z: `a1bcba70` on w2 (morning after + gameplay eleven + look fourteen + actors six), `0098d2df` on w3 (morning after alone), `bc9f0eb6` w4, `bc0ccacd` w1, `6a7eb16b` local. Publish the widest green one; first half goes first.
-- Running, one run each: stranger I (six rounds cold), gameplay twelve (05 steps 3-5), core five (the bridge), oracle one (measure first), sound four, look fifteen, actors seven; Astra job `art/night-core` on w4. Next: night stranger K on w3 (`lane-proof14k-brief.md`) after the night bundle is published; a short stranger on the morning after; builder fifteen from I's verdict.
-- Mistake to remember: a six-hour-old `vite preview` held port 48981, so my local looks saw the published build. Check the listener's cwd; open the live URL after publishing.
 
 ## Key Findings
 
