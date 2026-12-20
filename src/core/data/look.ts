@@ -99,6 +99,13 @@ export const relayLens = [0, 9.76, 0] as const
  * `nearFrom` to `nearBy` metres the point fades out, where the lamp's own glass carries it. A point
  * is drawn `pull` metres toward the eye, so its own glass does not hide it.
  */
+/**
+ * Where the walk's lamps stand (moved here from firstPersonView's LOOK, unchanged, so the map's night's cut can stand its
+ * all-night lamps where the view draws them, src/core/breach/wayLamps.ts): a station's own lamp `offsetShare` of a cell off
+ * its centre; on a service road every `every`-th cell (by x + y parity) carries one, on the guest walk every cell.
+ */
+export const WALK_LAMP = { offsetShare: 0.3, every: 2 } as const
+
 export const FAR_LIGHTS = {
   reach: 120,
   full: 45,

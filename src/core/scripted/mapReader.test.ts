@@ -15,7 +15,8 @@ import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { referencePark } from '../testing/referenceParks.ts'
-import { nextOpeningInput } from './breachBot.ts'
+import { FRESH_MIND, nextBreachStep, nextOpeningInput } from './breachBot.ts'
+import { NIGHT_PLAYERS } from '../testing/night.ts'
 import { freshWayMind, mapReading } from './mapReader.ts'
 
 function armed(): BreachAct {
@@ -53,5 +54,52 @@ describe('the map reader', () => {
     const clear = { ...start, breach: { ...start.breach, map: { ...start.breach.map!, knocked: undefined } } }
     expect(mapReading(later(clear, r.knockedWaitSeconds - 0.5), 'slow', let_go.mind, false).input).toBeNull()
     expect(mapReading(later(clear, r.knockedWaitSeconds), 'slow', let_go.mind, false).input).toEqual({ ...IDLE_INPUT, map: true })
+  })
+
+  it('does not walk on a circle looser than lostMetres, however long it has read (a first-timer was lost for good at R183s numbers)', () => {
+    const r = MAP_READERS.firstTimer
+    const reading = { ...freshWayMind(start.breach), readingSince: start.breach.tick as number }
+    const at = (radiusMetres: number) => later({ ...start, breach: { ...start.breach, map: { ...start.breach.map!, raisedSeconds: r.readMostSeconds + 1, circle: { at: start.breach.player.at, radiusMetres } } } }, r.readMostSeconds + 1)
+    expect(mapReading(at(r.lostMetres + 1), 'firstTimer', reading, false).input?.map).toBe(true)
+    expect(mapReading(at(r.lostMetres), 'firstTimer', reading, false).mind.readingSince).toBe(-1)
+  })
+
+  it("R183 (1): lets go of the map its own reaction time after a growl, and does not raise it into one just heard", () => {
+    const reading = { ...freshWayMind(start.breach), readingSince: start.breach.tick as number }
+    const up = { ...start, breach: { ...start.breach, map: { ...start.breach.map!, raisedSeconds: 1, circle: { at: start.breach.player.at, radiusMetres: 40 } } } }
+    const growled = { ...up, breach: { ...up.breach, actors: up.breach.actors.map((a, i) => (i === 0 ? { ...a, toldAt: up.breach.tick, at: { x: up.breach.player.at.x + 10, z: up.breach.player.at.z } } : a)) } }
+    const reaction = 1.2
+    expect(mapReading(later(growled, reaction - 0.1), 'firstTimer', reading, false, reaction).input?.map).toBe(true)
+    const let_go = mapReading(later(growled, reaction), 'firstTimer', reading, false, reaction)
+    expect(let_go.input).toBeNull()
+    expect(let_go.mind.readingSince).toBe(-1)
+    const due = { ...freshWayMind(start.breach), readAt: -1 }
+    expect(mapReading(later(growled, 1), 'firstTimer', due, false, reaction).input).toBeNull()
+    expect(mapReading(later(up, 10), 'firstTimer', due, false, reaction).input?.map).toBe(true)
+  })
+
+  it('reads through a growl that stands (compact 3, skilled: the big one stood on it striking for 40 minutes, unable to land, and it never read again)', () => {
+    const r = MAP_READERS.skilled
+    const due = { ...freshWayMind(start.breach), readAt: -1 }
+    const p = start.breach.player.at
+    const near = { ...start, breach: { ...start.breach, headline: { ...start.breach.headline, at: { x: p.x + 1, z: p.z }, toldAt: start.breach.tick } } }
+    expect(mapReading(later(near, r.knockedWaitSeconds / 2), 'skilled', due, false, 0).input).toBeNull()
+    const reading = mapReading(later(near, r.knockedWaitSeconds), 'skilled', due, false, 0)
+    expect(reading.input?.map).toBe(true)
+    // ...and does not let go for that old growl.
+    expect(mapReading(later(near, r.knockedWaitSeconds + 1), 'skilled', reading.mind, false, 0).input?.map).toBe(true)
+    // A growl from beyond earshot is not heard.
+    const far = { ...near, breach: { ...near.breach, headline: { ...near.breach.headline, at: { x: p.x + 200, z: p.z } } } }
+    expect(mapReading(later(far, 0.1), 'skilled', due, false, 0).input?.map).toBe(true)
+  })
+
+  it('with an animal at it, moves by what it sees, not by its belief (exposed 1 and 3, the first-timer spun 38 minutes beside a crouched raptor)', () => {
+    const p = start.breach.player
+    const raptor = { ...start.breach.actors[0]!, at: { x: p.at.x + 5, z: p.at.z }, mode: 'crouch' as const, rounds: 1 }
+    const near = { ...start, breach: { ...start.breach, rounds: 0, actors: [raptor, ...start.breach.actors.slice(1)] } }
+    const read = { ...freshWayMind(near.breach), readAt: near.breach.tick as number }
+    const sure = nextBreachStep(near, NIGHT_PLAYERS.firstTimer, 'escape', 'firstTimer', { ...FRESH_MIND, way: read })
+    const lost = nextBreachStep(near, NIGHT_PLAYERS.firstTimer, 'escape', 'firstTimer', { ...FRESH_MIND, way: { ...read, offset: { x: 40, z: -30 }, yawOff: 1.2 } })
+    expect(lost.input).toEqual(sure.input)
   })
 })
