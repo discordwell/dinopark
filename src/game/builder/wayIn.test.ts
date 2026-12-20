@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { H, W } from '../../core/frontback/park.ts'
 import { referencePark } from '../../core/testing/referenceParks.ts'
 import { fbEntities } from './fbScene.ts'
@@ -23,6 +24,15 @@ describe('the way in', () => {
     expect(gate.at.z).toBeGreaterThan(D)
     expect(pieces.some((e) => e.asset === 'vehicle.shuttle')).toBe(true)
     expect(splitStill(pieces).moving).toEqual([])
+  })
+
+  // Round twenty-five (R179, 08 section 3.1): the barrier the map's night shuts stands open by day on the road out.
+  it('stands the containment barrier open across the road out, beyond the site\'s gate, facing the park', () => {
+    const gate = wayIn(view.site, hallOf(view.entities)!).find((e) => e.asset === 'gate.site')!
+    const barrier = view.entities.filter((e) => e.asset === 'gate.containment')
+    expect(barrier).toHaveLength(1)
+    expect(barrier[0]).toMatchObject({ clip: 'open', clipTime: 0, facing: Math.PI, at: { x: gate.at.x } })
+    expect(barrier[0]!.at.z - gate.at.z).toBeCloseTo(FB_VIEW.containmentOutMetres, 9)
   })
 
   it('draws only the verge and the suburb round a site with no hall', () => {

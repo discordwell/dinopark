@@ -16,6 +16,7 @@ import { steppeFence, steppeHerd, steppePieces } from '../../assets/looks/brochu
 import { brokenRun, memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { towerVariant } from '../../assets/looks/brochure/tower.ts'
 import { salePieces } from '../../assets/looks/brochure/parcels.ts'
+import { siteGateZ } from '../../assets/looks/brochure/arrival.ts'
 import { BUILDING_SIDE, FB_SPECIES, type BuildingKind, type FenceKind, type Tag } from '../../core/data/frontBack.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
@@ -27,6 +28,7 @@ import { H, W, KIND, TURNS, cellOf, plotOnOffer, occupiedRoom, doorOf, endsOf, i
 import { createRng } from '../../core/rng.ts'
 import { enterCost } from '../../core/frontback/ways.ts'
 import { mendTurns, type Lack } from '../../core/frontback/rules.ts'
+import { checkpointOf } from '../../core/frontback/checkpoint.ts'
 
 const M = CELL_WORLD_METRES
 
@@ -325,6 +327,34 @@ export function buildingEntities(b: Pick<FbBuilding, 'id' | 'kind' | 'corner' | 
   return [entity(key, asset, v3(mid.x, 0, mid.z), { clip, tint, facing, scale: fill(asset, BUILDING_SIDE), variant })]
 }
 
+/**
+ * R179, 08 section 3.1 (round twenty-five, step 3): a control room's guard post at its tunnel's exit, where the map's
+ * night stands its booth (core's checkpointOf), drawn with the room wherever the room is drawn: placed, held or ghosted.
+ * It is no part a player buys: no price, no button, no tooltip; art's `station.checkpoint`, its open front along the
+ * tunnel's way out.
+ */
+export function checkpointEntity(b: Pick<FbBuilding, 'id' | 'kind' | 'corner' | 'turn'>, tint: EntityView['tint'] = 'none'): EntityView | null {
+  if (b.kind !== 'control') return null
+  const post = checkpointOf(b)
+  // An entity's facing turns its +Z front to (sin, cos); a yaw looks along (-sin, -cos): the front out is the yaw turned half round.
+  return entity(`checkpoint:${b.id}`, 'station.checkpoint', v3(post.at.x, 0, post.at.z), { facing: post.outward + Math.PI, tint, variant: FB_VIEW.checkpointVariant })
+}
+
+/**
+ * Round twenty-five (R179, 08 section 3.1): the containment barrier across the road out past the site's gate (wayIn's
+ * arrival, on the hall's line), standing open by day: art's day proof puts the gate FB_VIEW.containmentOutMetres inboard
+ * of it, its +Z face into the park. It holds its clip's first frame, so it is drawn with the moving things.
+ */
+export function containmentEntity(hall: EntityView): EntityView {
+  return entity('containment', 'gate.containment', v3(hall.at.x, 0, H * M + siteGateZ + FB_VIEW.containmentOutMetres), { facing: Math.PI, clip: 'open' })
+}
+
+/** A building as placed, held or ghosted: itself, and a control room's guard post with it. */
+export function builtEntities(b: Pick<FbBuilding, 'id' | 'kind' | 'corner' | 'turn' | 'armoury'>, tint: EntityView['tint'] = 'none'): EntityView[] {
+  const post = checkpointEntity(b, tint)
+  return post ? [...buildingEntities(b, tint), post] : buildingEntities(b, tint)
+}
+
 // ---------------------------------------------------------------- terrain and the two networks
 
 const MASK = { north: 1, east: 2, south: 4, west: 8 } as const
@@ -482,11 +512,15 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
     if (b.id === skip) continue
     const drawn = buildingEntities(b)
     out.push(...drawn)
+    const post = checkpointEntity(b)
+    if (post) out.push(post)
     // The lost are named at the building they waited in (04 8.5): art/morning's wreath, one a name, by its door;
     const names = park.fallen.filter((f) => f.building === b.id).map((f) => f.name)
     // art/morning2: the wreaths and one flag at half mast over the building.
     if (names.length && drawn.length === 1) out.push(...memorialPieces(drawn[0]!, names))
   }
+  const hall = out.find((e) => e.key === 'building:visitorCenter')
+  if (hall) out.push(containmentEntity(hall))
   return out
 }
 

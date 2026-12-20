@@ -32,7 +32,7 @@ export const raptorAt = (deaths: number): number => RAPTOR_AT + deaths * OPENING
 const EPSILON = 1e-9
 
 /** The world point of a plan point. */
-export function openingPoint(level: Pick<BreachLevel, 'opening'>, p: PlanPoint): Vec2 {
+export function openingPoint(level: { readonly opening: Pick<BreachLevel['opening'], 'door' | 'outward'> }, p: PlanPoint): Vec2 {
   const inward = scale(forward(level.opening.outward), -1)
   const side = right(level.opening.outward + Math.PI)
   return add(level.opening.door, add(scale(inward, p.v), scale(side, p.u)))
