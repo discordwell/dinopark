@@ -54,7 +54,7 @@ describe('the HUD says where and only what was lost', () => {
   it('the red edge shows a raptor coming for you from out of the frame, on its side, and not one ahead or only looking', () => {
     const raptor = (x: number, z: number): EntityView => ({ ...headline(x, z), key: 'actor:4', asset: 'animal.velociraptor' })
     const tell = (x: number, z: number, kind: 'marked' | 'look' = 'marked') =>
-      tellBearings(view([], { entities: [raptor(x, z)], glints: [{ key: 'actor:4', kind }] }, { headlineNear: false }), 16 / 10)[0] ?? null
+      tellBearings(view([], { entities: [raptor(x, z)], glints: [{ key: 'actor:4', kind }] }, { headlineNear: false }), 16 / 10, true)[0] ?? null
     expect(tell(15, 0)).toBeCloseTo(90)
     expect(tell(0, 15)).toBeCloseTo(180)
     // Ahead you see its eyes; only looking, it is no tell; too far, none.
@@ -74,21 +74,21 @@ describe('the HUD says where and only what was lost', () => {
     const right = raptor('actor:2', 18 * Math.sin(100 * deg), -18 * Math.cos(100 * deg))
     const seen = (yaw: number) => {
       const v = view([], { entities: [left, right], glints: [{ key: 'actor:1', kind: 'marked' }, { key: 'actor:2', kind: 'marked' }] }, { headlineNear: false })
-      return tellBearings({ ...v, camera: { ...v.camera, yaw } }, 16 / 10).map((b) => Math.round(b))
+      return tellBearings({ ...v, camera: { ...v.camera, yaw } }, 16 / 10, true).map((b) => Math.round(b))
     }
     expect(seen(0)).toEqual([300, 100])
     // Turned 60 degrees left (yaw +60): the left one is ahead, in the frame and edgeless; the right one is now 160 degrees right.
     expect(seen(60 * deg)).toEqual([160])
     // Inside the frame's half width at 16:10 (38 degrees), no edge: one at 35 degrees right.
     const inFrame = raptor('actor:3', 10 * Math.sin(35 * deg), -10 * Math.cos(35 * deg))
-    expect(tellBearings(view([], { entities: [inFrame], glints: [{ key: 'actor:3', kind: 'marked' }] }, { headlineNear: false }), 16 / 10)).toEqual([])
+    expect(tellBearings(view([], { entities: [inFrame], glints: [{ key: 'actor:3', kind: 'marked' }] }, { headlineNear: false }), 16 / 10, true)).toEqual([])
   })
 
   // Look round seventeen, step 4 (05 rule 4; actors' strikes.ts with 05's switches on: two of three pack hits that
   // landed began their attack 32.2 and 34.7 m off, where round seven's 30 m edge showed nothing).
   it('the red edge shows a pack coming from as far as its eyes are drawn', () => {
     const raptor = (x: number, z: number): EntityView => ({ ...headline(x, z), key: 'actor:4', asset: 'animal.velociraptor' })
-    const tell = (x: number, z: number) => tellBearings(view([], { entities: [raptor(x, z)], glints: [{ key: 'actor:4', kind: 'marked' }] }, { headlineNear: false }), 16 / 10)[0] ?? null
+    const tell = (x: number, z: number) => tellBearings(view([], { entities: [raptor(x, z)], glints: [{ key: 'actor:4', kind: 'marked' }] }, { headlineNear: false }), 16 / 10, true)[0] ?? null
     expect(tell(32.2, 0)).toBeCloseTo(90)
     expect(tell(-34.7, 0)).toBeCloseTo(270)
     expect(tell(0, 47)).toBeCloseTo(180)
@@ -264,33 +264,35 @@ describe('the shelter\'s door shown large', () => {
 
 // R139 (no hit comes with nothing before it): a hit whose striker told out of the frame is marked at that edge for the
 // second and a half before it (the view carries the rules' tells, firstPersonView strikeTellsOf).
+// Look round thirty-one, step 3: the wash and the claw are off today's night too (RED_WASH.today false); these tests hold how
+// they stand when drawn (`wash` true, its undo), and 'red is blood' below holds both absent while the setting is off.
 describe('the mark of a hit on its way from out of the frame', () => {
   const told = (x: number, z: number, inSeconds: number) => view([], {}, { strikeTells: [{ at: { x, z }, inSeconds }] })
   it('stands at the edge on the striker\'s side, pointing out to it: behind at the bottom, right at the right, ahead at the top', () => {
-    const [behind] = strikeMarks(told(0, 6, 1.5), 16 / 9, 0)
+    const [behind] = strikeMarks(told(0, 6, 1.5), 16 / 9, 0, true)
     expect(behind!.x).toBeCloseTo(0.5)
     expect(behind!.y).toBeCloseTo(1)
     expect(Math.abs(behind!.turn)).toBeCloseTo(180)
-    const [right] = strikeMarks(told(6, 0, 1.5), 16 / 9, 0)
+    const [right] = strikeMarks(told(6, 0, 1.5), 16 / 9, 0, true)
     expect(right!.x).toBeCloseTo(1)
     expect(right!.y).toBeCloseTo(0.5)
     expect(right!.turn).toBeCloseTo(90)
   })
   it('is not drawn for a striker inside the frame, which is its own warning, and is drawn once it is past the frame\'s side', () => {
-    expect(strikeMarks(told(0, -6, 1.5), 16 / 9, 0)).toHaveLength(0)
-    expect(strikeMarks(told(4, -6, 1.5), 16 / 9, 0)).toHaveLength(0)
-    const [past] = strikeMarks(told(6, -3, 1.5), 16 / 9, 0)
+    expect(strikeMarks(told(0, -6, 1.5), 16 / 9, 0, true)).toHaveLength(0)
+    expect(strikeMarks(told(4, -6, 1.5), 16 / 9, 0, true)).toHaveLength(0)
+    const [past] = strikeMarks(told(6, -3, 1.5), 16 / 9, 0, true)
     expect(past!.x).toBeCloseTo(1)
   })
   it('gains a slash as the hit nears and blinks faster, one at the tell and all at the hit', () => {
-    expect(strikeMarks(told(0, 6, STRIKE_MARK.leadSeconds), 1, 0)[0]!.slashes).toBe(1)
-    expect(strikeMarks(told(0, 6, STRIKE_MARK.leadSeconds / 2), 1, 0)[0]!.slashes).toBe(2)
-    expect(strikeMarks(told(0, 6, 0.05), 1, 0)[0]!.slashes).toBe(STRIKE_MARK.slashes)
+    expect(strikeMarks(told(0, 6, STRIKE_MARK.leadSeconds), 1, 0, true)[0]!.slashes).toBe(1)
+    expect(strikeMarks(told(0, 6, STRIKE_MARK.leadSeconds / 2), 1, 0, true)[0]!.slashes).toBe(2)
+    expect(strikeMarks(told(0, 6, 0.05), 1, 0, true)[0]!.slashes).toBe(STRIKE_MARK.slashes)
     const blinks = (inSeconds: number) => {
       let n = 0
       let was = false
       for (let t = 0; t < 2; t += 0.005) {
-        const lit = strikeMarks(told(0, 6, inSeconds), 1, t)[0]!.lit
+        const lit = strikeMarks(told(0, 6, inSeconds), 1, t, true)[0]!.lit
         if (lit && !was) n++
         was = lit
       }

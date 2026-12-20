@@ -531,8 +531,10 @@ export const FOLDED_MAP = { size: [37, 20], inset: 5 } as const
  * Look round twenty-nine (R177 (3), Addendum 23: the red wash at the screen's edge for an animal out of the frame leaves
  * both nights once gameplay's check of the growl is green on main). Under the map's night it is never drawn; on today's
  * night it is drawn while `today` is true. The one constant that takes it off today's night: false.
+ * Look round thirty-one, step 3: off today's night too, in the publish after gameplay's unseen-animal rules with the
+ * sound lane's growl (frames .audit/r31/red-before and red-after). Undo: true.
  */
-export const RED_WASH = { today: true } as const
+export const RED_WASH = { today: false } as const
 
 /**
  * Look round twenty-nine (R182 (3)): the setting, off by default, that marks each animal's sound at the frame's edge on its

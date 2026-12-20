@@ -16,10 +16,10 @@ import { BREACH_HUD, EYES, HURT_TOLD, NIGHT_PRINT, RED_WASH, STRIKE_MARK } from 
  * animal coming for you that stands out of the frame (wider than the frame's half width at `aspect`, NIGHT_PRINT's
  * field) shows on its side, at most BREACH_HUD.tellMost; one in the frame shows none, as its eyes are there.
  */
-export function tellBearings(view: FirstPersonView, aspect: number): number[] {
+export function tellBearings(view: FirstPersonView, aspect: number, wash: boolean = RED_WASH.today): number[] {
   // Look round twenty-nine (R177 (3), 08 section 10: "Red means blood"): no wash under the map's night; on today's night
-  // while RED_WASH.today holds.
-  if (view.way !== undefined || !RED_WASH.today) return []
+  // while `wash` (RED_WASH.today) holds.
+  if (view.way !== undefined || !wash) return []
   const within = (key: string, metres: number): boolean => {
     const e = view.entities.find((x) => x.key === key)
     return e !== undefined && Math.hypot(e.at.x - view.camera.at.x, e.at.z - view.camera.at.z) <= metres
@@ -60,9 +60,9 @@ export function bearingOf(view: FirstPersonView, key: string): number | null {
  * tall), `turn` degrees clockwise from pointing up (out to the striker), how many slashes show, and whether it is lit
  * this instant, `seconds` on the screen's clock.
  */
-export function strikeMarks(view: FirstPersonView, aspect: number, seconds: number): { x: number; y: number; turn: number; slashes: number; lit: boolean }[] {
+export function strikeMarks(view: FirstPersonView, aspect: number, seconds: number, wash: boolean = RED_WASH.today): { x: number; y: number; turn: number; slashes: number; lit: boolean }[] {
   // Look round twenty-nine (R177 (3)): the claw at the edge is red for an unseen animal too; it leaves with the wash.
-  if (view.way !== undefined || !RED_WASH.today) return []
+  if (view.way !== undefined || !wash) return []
   const M = STRIKE_MARK
   const { at, yaw, fovDegrees } = view.camera
   // Look round twenty: a striker standing inside the frame is its own warning (R139: "in the frame for a second").
