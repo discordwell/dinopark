@@ -24,6 +24,8 @@ import { root } from './drive.ts'
 
 const arg = (name: string, fallback: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback
 const seed = Number(arg('seed', '6'))
+/** --alone: the test page with nothing after the cut (`?island=1&nonight=1`), the island loaded by its hook; the window is the act and 10 s after it. */
+const alone = process.argv.includes('--alone')
 
 /** The follower's island one act before its cut, and that act. */
 function beforeTheCut(): { island: Island; act: IslandAct } {
@@ -70,11 +72,17 @@ try {
     }
     requestAnimationFrame(tick)
   }, [ZOO_KEY, zoo, ISLAND_KEY, encodeIsland(island, Date.now())])
-  await page.goto(`http://127.0.0.1:${address.port}/?day=island&seed=${seed}`)
-  await page.getByRole('button', { name: 'Continue' }).click()
-  await page.waitForFunction(() => (window as unknown as Win).__island !== undefined, undefined, { polling: 200 })
-  // The night's modules fetched (and compiled by vite) before the act, as a built page holds them in its chunks.
-  await page.evaluate(() => Promise.all([import('/src/game/app/islandNightOf.ts' as string), import('/src/game/app/hooks.ts' as string)]))
+  if (alone) {
+    await page.goto(`http://127.0.0.1:${address.port}/?island=1&nonight=1&seed=${seed}`)
+    await page.waitForFunction(() => (window as unknown as Win).__island !== undefined, undefined, { polling: 200 })
+    await page.evaluate((t) => (window as unknown as { __island: { load(t: string): void } }).__island.load(t), encodeIsland(island, 0))
+  } else {
+    await page.goto(`http://127.0.0.1:${address.port}/?day=island&seed=${seed}`)
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.waitForFunction(() => (window as unknown as Win).__island !== undefined, undefined, { polling: 200 })
+    // The night's modules fetched (and compiled by vite) before the act, as a built page holds them in its chunks.
+    await page.evaluate(() => Promise.all([import('/src/game/app/islandNightOf.ts' as string), import('/src/game/app/hooks.ts' as string)]))
+  }
   await page.waitForTimeout(5000)
   console.log(`seed ${seed}: the follower's island at month ${island.month + 1}, the cutting act ${JSON.stringify(act)}`)
   const cdp = await page.context().newCDPSession(page)
@@ -86,14 +94,15 @@ try {
     ;(window as unknown as Win).__island!.act(a)
     return at
   }, act)
-  await page.waitForFunction(() => (window as unknown as Win).__dino?.ready === true, undefined, { polling: 100 })
+  if (alone) await page.waitForTimeout(2000)
+  else await page.waitForFunction(() => (window as unknown as Win).__dino?.ready === true, undefined, { polling: 100 })
   const ready = await page.evaluate(() => performance.now())
   await page.waitForTimeout(8000)
   const { profile } = await cdp.send('Profiler.stop')
   const frames = await page.evaluate((from) => (window as unknown as Win).__frames.filter((t) => t >= from), t0)
   const firstAfterReady = frames.find((t) => t >= ready)
   const gaps = frames.map((t, i) => ({ at: (i === 0 ? t0 : frames[i - 1]!) - t0, ms: t - (i === 0 ? t0 : frames[i - 1]!) })).sort((x, y) => y.ms - x.ms).slice(0, 3)
-  console.log(`the act to the night ready: ${(ready - t0).toFixed(0)} ms; to the first frame after it: ${firstAfterReady === undefined ? 'none' : (firstAfterReady - t0).toFixed(0)} ms`)
+  console.log(`the act to ${alone ? '2 s on (nothing follows)' : 'the night ready'}: ${(ready - t0).toFixed(0)} ms; to the first frame after it: ${firstAfterReady === undefined ? 'none' : (firstAfterReady - t0).toFixed(0)} ms`)
   console.log(`longest gaps between frames in the window: ${gaps.map((g) => `${g.ms.toFixed(0)} ms (from ${g.at.toFixed(0)} ms)`).join(', ')}`)
   // Self time by source file: each sample's leaf frame, times the sampling interval.
   const byId = new Map(profile.nodes.map((n) => [n.id, n]))
