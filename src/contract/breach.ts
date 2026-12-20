@@ -32,6 +32,14 @@ export interface FirstPersonInput {
   readonly choose: 'contain' | 'escape' | null
   /** Held: the map up in your hand (R42, R56). Absent is down. */
   readonly map?: boolean
+  /** Round twenty-four (Addendum 25): pressed since the previous tick, throw a flare (FLARE). Absent: not pressed. */
+  readonly flare?: boolean
+}
+
+/** Round twenty-four (Addendum 25, flares come back, red): a thrown flare burning where it lies until `until`. */
+export interface Flare {
+  readonly at: Vec2
+  readonly until: Tick
 }
 
 export const IDLE_INPUT: FirstPersonInput = {
@@ -530,6 +538,10 @@ export interface BreachState extends BreachSnapshot {
   readonly hurtTold?: Tick
   /** lane/pack, 2026-12-19: the night's fight, read in one place (src/core/breach/animals/pack.ts). Absent: today's, one hit one raptor. */
   readonly fight?: Fight
+  /** Round twenty-four (Addendum 25, FLARE): the flares you carry. Absent: none. */
+  readonly flares?: number
+  /** Round twenty-four: the flare you threw last, while it burns (one at a time: a new one is the one that burns). Absent: none. */
+  readonly flare?: Flare
   /**
    * lane/way, 2026-12-19 (R173 (1)): the night's way of finding the way out, read in one place (src/core/breach/mapNight.ts),
    * set only by the test door's `&way=map` (`withWay`). Absent: today's night, the lead and its marks, to the hash.
@@ -792,6 +804,10 @@ export type BreachEvent =
   | { readonly kind: 'strikeStart'; readonly from: Vec2 }
   /** 05 rule 8: `turned`, three hits turned the big one home; `member`, a man stepped in and his shot stunned it; `hurt`, its hit hurt you and it goes home. */
   | { readonly kind: 'strikeEnd'; readonly why: 'lostSight' | 'underground' | 'station' | 'member' | 'turned' | 'hurt' }
+  /** Round twenty-four (Addendum 25): you threw a flare; it lands at `at` and burns `seconds` (red: look draws it, sound lights it). */
+  | { readonly kind: 'flareThrown'; readonly at: Vec2; readonly seconds: number }
+  /** Round twenty-four: a rack gave you flares (`count`, now `carried`). */
+  | { readonly kind: 'flaresTaken'; readonly count: number; readonly carried: number }
   /**
    * Round twenty-four (sound's 00:11Z): a growl (`tell` with the same `by`) ended with no bite of its own: gone stale, spent
    * by another's bite, gone while you were in a refuge longer than `ANIMAL_UNSEEN.growlHoldsSeconds`, or the animal gave you
@@ -875,6 +891,8 @@ export interface AnimalTickInput {
    * (null for a large animal or the big one). That pack and any hunter near you give way (SCENE_HOLD). Absent: none.
    */
   readonly scene?: { readonly man: Vec2; readonly pack: PackId | null }
+  /** Round twenty-four (Addendum 25): a flare burning (BreachState.flare). Absent: none. */
+  readonly flare?: Flare
   /**
    * R182 (1), 08 section 10.1 rule 7: the tick the last bite landed (a hurt, or a hit on a man or on you). For
    * `ANIMAL_UNSEEN.restSeconds` after it nothing starts in, and a growl from before it is spent. Absent: none yet.

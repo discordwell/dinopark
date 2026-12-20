@@ -11,7 +11,8 @@ import type { BreachLevel, CellKind } from '../../../contract/level.ts'
 import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
-import { COMPANION, HOLDS, JOB, SAVE, SCENE_HOLD } from '../../data/breach.ts'
+import { COMPANION, FLARE, HOLDS, JOB, SAVE, SCENE_HOLD } from '../../data/breach.ts'
+import { seesFlare } from '../flare.ts'
 import { NIGHT_PRINT } from '../../data/look.ts'
 import { BAND_05 } from '../../data/frontBack.ts'
 import { SPECIES } from '../../data/species.ts'
@@ -508,7 +509,9 @@ const HUNTING_MODES: readonly Actor['mode'][] = ['alert', 'stalk', 'crouch', 'le
 
 function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   // Round twenty-four: a waiting other's `waits` is set each tick it waits (stalk's last return) and dropped otherwise.
-  let next = givingWay(t, fodderStep(t, withWaits(given, undefined), alerted))
+  // A flare it sees burning draws it, or holds it off (FLARE.effect), before anything else it would do.
+  const flared = flaring(t, withWaits(given, undefined))
+  let next = givingWay(t, flared ?? fodderStep(t, withWaits(given, undefined), alerted))
   const hunting = HUNTING_MODES.includes(next.mode)
   if (!hunting && next.shown !== undefined) {
     const { shown: _gone, ...rest } = next
@@ -758,6 +761,24 @@ function edgeSpot(t: Tick, a: Actor, metres: number, peek = false): Vec2 {
   return { x: p.at.x - Math.sin(yaw) * metres, z: p.at.z - Math.cos(yaw) * metres }
 }
 
+/**
+ * Round twenty-four (Addendum 25, FLARE): a pack hunter minding you (or searching) that sees a flare burning. Under
+ * 'draw' it goes to the flare and searches round it for the burn and `searchAfterSeconds` more, its growl given up
+ * (09 section 8: "an animal that sees one burning searches there"); under 'hold' it stands where it is, facing you, and
+ * starts no strike. Not once its leap is in the air. Null: no flare does anything to it this tick.
+ */
+function flaring(t: Tick, a: Actor): Actor | null {
+  const f = t.input.flare
+  if (!FLARE.on || a.mode === 'dead' || a.mode === 'leap' || a.mode === 'flee' || !(minding(t, a) || a.mode === 'search') || !seesFlare(t.level, f, a.at)) return null
+  const { toldAt: _t, toldSeen: _s, heldSince: _h, sensedAt: _a, ...calm } = a
+  if (FLARE.effect === 'hold') return { ...calm, mode: 'stalk', timer: 0, facing: yawTo(a.at, t.player.at) }
+  const left = ((f.until as number) - (t.input.tick as number)) / TICK_HZ + FLARE.searchAfterSeconds
+  return { ...searchRound(t, calm, f.at), mode: 'search', searchAt: f.at, timer: left }
+}
+
+/** Round twenty-four: a large animal or the big one that sees a flare burning starts no strike (both FLARE.effect). */
+const flareHolds = (t: Tick, at: Vec2): boolean => FLARE.on && seesFlare(t.level, t.input.flare, at)
+
 /** Which side of your look `at` is on. */
 function sideOf(t: Tick, at: Vec2): 'left' | 'right' {
   const ahead = forward(t.player.yaw)
@@ -845,7 +866,7 @@ function stepLarge(t: Tick, a: Actor): Actor {
       if (role.kind !== 'large') return a
       // R182 (1), rule 7: nothing starts in during a rest after a bite; it stands facing you. Rule 6 (round twenty-four,
       // for every hunter): nor while another is in its strike; it starts when that one is done.
-      if (t.growls && (t.resting || committedElse(t, a.id))) return { ...a, facing: yawTo(a.at, t.player.at) }
+      if ((t.growls && (t.resting || committedElse(t, a.id))) || flareHolds(t, a.at)) return { ...a, facing: yawTo(a.at, t.player.at) }
       if (t.growls) t.began.id = a.id
       if (role.attack === 'tailSwing') {
         if (cells > LARGE.tailSwingCells + EPSILON) return a
@@ -1224,7 +1245,13 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
   // 'called': it charges when it sees you (05 rule 4's sight: farther in the light, nearer crouched); a station is safe.
   // R182 (1), rule 7: not in a rest after a bite.
   // Rule 6 (round twenty-four): nor while another animal is in its strike.
-  if (seesYou(t, h.at) && !(t.growls && (t.resting || committedElse(t, 'headline')))) return startCharge(t, h, 0)
+  if (seesYou(t, h.at) && !(t.growls && (t.resting || committedElse(t, 'headline'))) && !flareHolds(t, h.at)) return startCharge(t, h, 0)
+  // Round twenty-four (FLARE.effect 'draw'): called, it goes to a flare it sees burning, and searches there.
+  const drawn = FLARE.on && FLARE.effect === 'draw' && seesFlare(t.level, t.input.flare, h.at) ? t.input.flare : undefined
+  if (drawn !== undefined && (h.goal === undefined || distance(h.goal, drawn.at) > EPSILON)) {
+    const { until: _u, ...going } = h
+    return { ...going, goal: drawn.at }
+  }
   const goal = h.goal ?? penCentre(t.level, big.pen)
   if (h.until === undefined) {
     const moved = { ...h, ...walkPoint(t, h.at, goal, speed) }

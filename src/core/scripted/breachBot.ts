@@ -9,7 +9,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
-import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
+import { AMMO, COMPANION, FLARE, HOLDS, JOB, PLAYER } from '../data/breach.ts'
 import { BIG_ONE, HUNTER_SIGHT, REACH, RELAY_SEARCH, SMALL, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { huntsBySight, litAt } from '../breach/sight.ts'
 import { SPECIES } from '../data/species.ts'
@@ -537,6 +537,17 @@ export function towardCell(act: BreachAct, cell: SiteCell, why: 'relay' | 'stati
  * `atStrongpoint` is the choice it makes there when contain is offered (r92). The `skilled`
  * profile remembers only which tunnel end it went down at.
  */
+/**
+ * Round twenty-four (FLARE, behind FLARE.on): an animal growled at it this tick or the last, it has a flare and none
+ * burns: it throws one where it looks, as it is. A person's aim is not drawn here (R189: no reaction or aiming from play).
+ */
+function flaring(b: BreachState, input: FirstPersonInput): FirstPersonInput {
+  if (!FLARE.on || (b.flares ?? 0) === 0 || b.flare !== undefined || b.player.inside !== null || b.player.underground !== null) return input
+  const tick = b.tick as number
+  const growled = b.actors.some((a) => a.mode !== 'dead' && a.toldAt !== undefined && tick - (a.toldAt as number) <= 1) || (b.headline.toldAt !== undefined && tick - (b.headline.toldAt as number) <= 1)
+  return growled ? { ...input, flare: true } : input
+}
+
 export function nextBreachStep(
   act: BreachAct,
   skill: number,
@@ -581,7 +592,7 @@ export function nextBreachStep(
   const sightsOn = Math.max(mind.firedAt, threatSince < 0 ? -1 : threatSince + ticksOf(p.reactionSeconds))
   const settled = (input: FirstPersonInput): FirstPersonInput => (input.fire && sightsOn >= 0 && tick - sightsOn < ticksOf(p.settleSeconds) ? { ...input, fire: false } : input)
   const out = (given: FirstPersonInput) => {
-    const input = settled(given)
+    const input = flaring(b, settled(given))
     const fired = input.fire ? { ...next, firedAt: tick } : next
     return { input, mind: input.fire && threat && !next.fought ? { ...fired, fought: true } : fired }
   }

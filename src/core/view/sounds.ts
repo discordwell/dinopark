@@ -290,8 +290,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('animal.roar', ground(event.from))]
     case 'strikeEnd':
       return []
-    // Edited by the gameplay lane, 2026-12-20 (round twenty-four): the rules' strikeOff, sound's 00:11Z ask; sound maps it.
+    // Edited by the gameplay lane, 2026-12-20 (round twenty-four): the rules' strikeOff (sound's 00:11Z ask) and the flare's
+    // two events (behind FLARE.on, off); sound maps them.
     case 'strikeOff':
+    case 'flareThrown':
+    case 'flaresTaken':
       return []
     // Round four: your feet say how you go: a sprint loud, a crouch barely (VOICES.steps).
     case 'footstep':

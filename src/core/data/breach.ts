@@ -67,6 +67,28 @@ export const SHELTER_STAIR = { footMetres: 7.6 } as const
  */
 export const RACK = { besideMetres: 0.9, onEntering: false } as const
 
+/**
+ * Round twenty-four (Addendum 25: the owner, "Flares are fine, by the way" and "Flares are totally fine."; R153's removal
+ * at b31e6480 is not reverted, the rules are built anew and small). `on`: the named switch, off until the look lane draws
+ * a flare (the HUD, the key and its red light are look's, the sound is sound's). A rack gives `atRack` the first time you
+ * take from it (09 section 8: two flares in a room), up to `carryMost`; F throws one `throwMetres` ahead where you look
+ * (or to the first wall), and it burns `burnSeconds` (r82's 15, the old contract's). A hunter that sees it burning within
+ * `seesMetres` (its line to the flare open): under `effect` 'draw' it goes there and searches until the burn ends and
+ * `searchAfterSeconds` more (09: "an animal that sees one burning searches there"); under 'hold' it starts no strike and
+ * comes no nearer you while it burns. Mine, all of it [guess], measured with the scripted players (round twenty-four's
+ * report); undo: `on: false`.
+ */
+export const FLARE = {
+  on: false,
+  atRack: 2,
+  carryMost: 2,
+  throwMetres: 12,
+  burnSeconds: 15,
+  seesMetres: 30,
+  effect: 'draw' as 'draw' | 'hold',
+  searchAfterSeconds: 5,
+}
+
 /** [contract J] How wide a target the rifle's ray meets, world metres, by what the actor is. */
 export const SHOT_RADIUS: Readonly<Record<SpeciesId | PackSpecies, number>> = {
   compy: 0.4,
