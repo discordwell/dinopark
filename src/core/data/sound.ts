@@ -886,10 +886,10 @@ export const COMING_SOUND = {
    * NIGHT_PROOF.confuse): a larger animal's throat band is lower by `sizeBandCents` an unit of size over a raptor's, and its
    * rattle beats slower by `sizeRattle` of its rate an unit. Mine.
    */
-  sizeBandCents: -1400,
+  sizeBandCents: -2200,
   sizeRattle: -1.4,
   /** And its chest louder under the throat: the growl's own level times 1 + `sizeGrowl` an unit of size. */
-  sizeGrowl: 2,
+  sizeGrowl: 3,
   /** A larger animal's is louder: its level times 1 + `sizeGain` an unit of size over a raptor's (KINDS). */
   sizeGain: 3,
   /** The glide to each frame's share (seconds, a time constant). */
