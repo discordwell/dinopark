@@ -18,10 +18,10 @@ import { SPECIES } from '../../data/species.ts'
 import { lineOfSight, raycast } from '../../geom/ray.ts'
 import { covered } from '../cover.ts'
 import { moveCircle } from '../../geom/move.ts'
-import { distance, forward, scale, sub, type Vec2 } from '../../geom/vec2.ts'
+import { add, distance, forward, scale, sub, type Vec2 } from '../../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld, tickOf } from '../../ids.ts'
 import { levelColliders } from '../../../level/geometry.ts'
-import { feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
+import { feedingNow, feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
 import { localNextPoint } from '../way.ts'
 
@@ -516,7 +516,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   const a: Actor = standoff === 0 && given.standoff === undefined ? given : { ...given, standoff }
   if (standoff < 0) {
     const pack = t.level.packs.find((p) => p.id === a.pack)
-    return pack ? { ...walkTo(t, a, feedingSpot(t.level, pack, indexInPack(t.level, a)), speedOf(a.kind)), mode: 'feeding', timer: 0 } : { ...a, mode: 'feeding', timer: 0 }
+    return pack ? { ...walkTo(t, a, feedingNow(t.level, pack, a), speedOf(a.kind)), mode: 'feeding', timer: 0 } : { ...a, mode: 'feeding', timer: 0 }
   }
   const noise = t.scatter.get(a.id)
   if (noise !== undefined) return scatterFrom(t, a, noise)
@@ -548,7 +548,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       if (attentionOf(t, a).noticed > EPSILON) return { ...a, facing: yawTo(a.at, t.player.at) }
       const pack = t.level.packs.find((p) => p.id === a.pack)
       if (!pack) return a
-      const spot = feedingSpot(t.level, pack, indexInPack(t.level, a))
+      const spot = feedingNow(t.level, pack, a)
       return walkTo(t, a, spot, speedOf(a.kind))
     }
     case 'alert':
@@ -1175,30 +1175,28 @@ export function sirenWakes(level: BreachLevel, actors: readonly Actor[], attenti
 
 /**
  * 09 rule 10, step 1 ("the island worsens", `JOB.wakes`): a job done wakes the sleeping packs nearest the jobs `left`
- * (their levers), `JOB.wakes` at most, nearest first; each comes to the job left nearest it and searches round it,
- * woken, `JOB.wokenSeconds`. Asleep as the siren reads it, and no member turned (the second fight's pairs are their own).
+ * (their levers), `most` at most, nearest first, of those not already within `JOB.earshotMetres` of one; each takes as
+ * its feeding place (`Actor.feedsAt`) the point `JOB.wokenFeedMetres` from the job left nearest it, on the side it comes
+ * from, and walks there feeding, asleep to you. Asleep: every member feeding, ignoring you and not turned (the second
+ * fight's pairs are their own).
  */
-export function jobWakes(actors: readonly Actor[], attention: readonly ActorAttention[], left: readonly Vec2[], most: number = JOB.wakes): { readonly actors: readonly Actor[]; readonly attention: readonly ActorAttention[] } {
-  if (most <= 0 || left.length === 0) return { actors, attention }
+export function jobWakes(actors: readonly Actor[], attention: readonly ActorAttention[], left: readonly Vec2[], most: number = JOB.wakes): readonly Actor[] {
+  if (most <= 0 || left.length === 0) return actors
   const packs = new Map<PackId, Actor[]>()
   for (const a of actors) if (a.pack !== null && huntsBySight(a.kind)) packs.set(a.pack, [...(packs.get(a.pack) ?? []), a])
-  const nearest = (at: Vec2): { at: Vec2; d: number } => left.reduce((best, j) => (distance(j, at) < best.d ? { at: j, d: distance(j, at) } : best), { at: left[0] as Vec2, d: Infinity })
-  const asleep = [...packs].filter(([, members]) => members.every((a) => a.mode !== 'dead' && a.mode !== 'search' && a.turned === undefined && (attention[a.id]?.state ?? 'ignoring') === 'ignoring'))
-    .map(([pack, members]) => ({ pack, near: members.map((a) => nearest(a.at)).sort((x, y) => x.d - y.d)[0] as { at: Vec2; d: number } }))
+  const nearest = (at: Vec2): { job: Vec2; from: Vec2; d: number } =>
+    left.reduce((best, j) => (distance(j, at) < best.d ? { job: j, from: at, d: distance(j, at) } : best), { job: left[0] as Vec2, from: at, d: Infinity })
+  const woken = [...packs].filter(([, members]) => members.every((a) => a.mode === 'feeding' && a.turned === undefined && (attention[a.id]?.state ?? 'ignoring') === 'ignoring'))
+    .map(([pack, members]) => ({ pack, near: members.map((a) => nearest(a.at)).sort((x, y) => x.d - y.d)[0] as { job: Vec2; from: Vec2; d: number } }))
+    .filter((p) => p.near.d > JOB.earshotMetres + EPSILON)
     .sort((x, y) => x.near.d - y.near.d || x.pack - y.pack)
     .slice(0, most)
-  if (asleep.length === 0) return { actors, attention }
-  const woke = new Map(asleep.map((p) => [p.pack, p.near.at]))
-  return {
-    actors: actors.map((a) => {
-      const at = a.pack === null ? undefined : woke.get(a.pack)
-      return at === undefined ? a : { ...a, mode: 'search' as const, timer: JOB.wokenSeconds, searchAt: at, facing: yawTo(a.at, at) }
-    }),
-    attention: attention.map((att, id) => {
-      const a = actors[id]
-      return a !== undefined && a.pack !== null && woke.has(a.pack) ? { ...att, state: 'warning' as const, seconds: 0, by: 'relay' as const } : att
-    }),
-  }
+  if (woken.length === 0) return actors
+  const feeds = new Map(woken.map(({ pack, near }) => [pack, add(near.job, scale(sub(near.from, near.job), JOB.wokenFeedMetres / near.d))]))
+  return actors.map((a) => {
+    const at = a.pack === null ? undefined : feeds.get(a.pack)
+    return at === undefined ? a : { ...a, feedsAt: at }
+  })
 }
 
 /** The cells of the shortest open way from `from`'s cell to `to`'s, both ends included; empty when there is none. */

@@ -375,17 +375,18 @@ export const JOB = {
   callGapSeconds: 4,
   /**
    * 09 section 14 step 1 and rule 10, "the island worsens", on today's night (lane/pack, 2026-12-20; R188 (1)): each job
-   * done but the last the night needs wakes this many of the sleeping pairs nearest the jobs not yet done, nearest
-   * first; each comes to the job left nearest it and searches round it for `wokenSeconds` or until it finds you, then
-   * goes back to its food. It adds no animal (Addendum 15): the pairs are the night's own, asleep at their food. A pair
-   * that has turned (the second fight: following, sent home, gone for good) is not asleep and is never woken. Under the
-   * map's night a job done is the same: a ringed sensor pulled (`MAP_LIE`), since 08 section 4's way out waits on those
-   * and nothing else the night asks is done at a place. [tuned, docs/design/round-8/worsens.md] Undo: 0 (no job wakes
-   * any pair; the horn's one call stays).
+   * done but the last the night needs wakes this many of the sleeping pairs nearest the jobs not yet done (of those not
+   * already within `earshotMetres` of one), nearest first; each walks to the job left nearest it and feeds there,
+   * `wokenFeedMetres` short of its lever on the side it came from, asleep to you as before (the truce, R182's growl and
+   * the second fight hold as for any pair). So the jobs left gain hunters as the night goes on, and their red lamps count
+   * them. It adds no animal (Addendum 15): the pairs are the night's own. A pair that has turned (following, sent home,
+   * gone for good) is not asleep and is never woken, and one that turns later goes to its own home. Under the map's night
+   * a job done is the same: a ringed sensor pulled (`MAP_LIE`), since 08 section 4's way out waits on those and nothing
+   * else that night asks is done at a place. [tuned, docs/design/round-8/worsens.md] Undo: 0 (no job wakes any pair).
    */
   wakes: 0,
-  /** How long a pair a job woke searches round the job left before it goes back to its food. [guess, as BIG_ONE.sirenWokenSeconds] */
-  wokenSeconds: 300,
+  /** Where a pair a job woke feeds: this many metres from the job's lever, toward where it came from. [guess: past a crouching player's sight of 18 m under a lamp] */
+  wokenFeedMetres: 20,
   /**
    * 05 rule 6: the lead turns to the nearest rack with rounds once the rifle holds this many or fewer. Round sixteen
    * (stranger P: "the arrow took me to a rack when I was low, so maybe it points at whatever I need most, not at the
