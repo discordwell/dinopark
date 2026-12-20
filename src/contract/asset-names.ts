@@ -23,6 +23,7 @@ export type Pivot = 'base' | 'span' | 'tile' | 'eye' | 'centre'
 
 /** Every clip name any asset offers. An asset offers the subset in its `clips`. */
 export type ClipName =
+  | 'dartFall' | 'sleep' | 'stumble' | 'listen' | 'sniff' | 'guardHatch'
   | 'turn' | 'bent' | 'raise'
   | 'turnCall' | 'circleCall' | 'backAway'
   | 'watch' | 'limp' | 'limpRun' | 'mourn' | 'struck' | 'pace' | 'knockdown' | 'feint' | 'giveUp' | 'lookBack'
@@ -45,6 +46,7 @@ export interface AssetSpec {
   readonly what: string
 }
 
+const KEEPER_CLIPS = ['listen', 'sniff', 'guardHatch'] as const
 const ANIMAL_CLIPS = ['idle', 'walk', 'run', 'attack', 'roar', 'death'] as const
 const STUN_CLIPS = ['stunFall', 'stunHold', 'stunRise', 'hurtWalk', 'hurtRun'] as const
 const PACK_CLIPS = ['idle', 'walk', 'run', 'attack', 'leap', 'eat', 'stunned', 'death'] as const
@@ -55,15 +57,15 @@ const CELL = 24 // the default CELL_WORLD_METRES, so tiles cover one cell
 export const ASSETS = [
   // Animals: one per species in src/core/data/species.ts, plus the lab's compys.
   // Day pen variant 81 is the single-mesh distant pose. All night actors keep their native rigs.
-  { name: 'animal.apex', size: [2.8, 5.9, 12.6], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'warn', 'seize', 'stunned', 'saveApex', 'struggleApex', 'rise', ...STUN_CLIPS, 'flinch', 'limp', 'turnCall', 'wait', 'circleCall'], what: 'Tyrannosaurus, the Giltjaw apex: its pen in the builder, the bunker breaker and the hunting headline in the breach.' },
+  { name: 'animal.apex', size: [2.8, 5.9, 12.6], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'warn', 'seize', 'stunned', 'saveApex', 'struggleApex', 'rise', ...STUN_CLIPS, 'flinch', 'limp', 'turnCall', 'wait', 'circleCall', ...KEEPER_CLIPS, 'stumble'], what: 'Tyrannosaurus, the Giltjaw apex: its pen in the builder, the bunker breaker and the hunting headline in the breach.' },
   { name: 'animal.gallimimus', size: [1.05, 3.27, 5.06], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned', 'warn'], what: 'Gallimimus, a starter herbivore: a harmless flock in its pen and, loose, scattering across the walk.' },
-  { name: 'animal.stegosaurus', size: [2.25, 4.15, 8.15], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned', 'warn', ...STUN_CLIPS, 'flinch', 'limp'], what: 'Stegosaurus, the armoured starter herbivore: a slow large animal holding its territory in the breach.' },
-  { name: 'animal.triceratops', size: [2.45, 3.85, 8.05], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned', 'warn', ...STUN_CLIPS, 'flinch', 'limp'], what: 'Triceratops, the frilled herbivore: a large animal that charges in the breach.' },
-  { name: 'animal.diplodocus', size: [3.7, 9.6, 24], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned', 'warn', ...STUN_CLIPS, 'flinch', 'limp'], what: 'Diplodocus, a long-necked herbivore that reaches over the fence to feed from visiting hands and strides over the walk in the breach.' },
+  { name: 'animal.stegosaurus', size: [2.25, 4.15, 8.15], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned', 'warn', ...STUN_CLIPS, 'flinch', 'limp', 'stumble'], what: 'Stegosaurus, the armoured starter herbivore: a slow large animal holding its territory in the breach.' },
+  { name: 'animal.triceratops', size: [2.45, 3.85, 8.05], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned', 'warn', ...STUN_CLIPS, 'flinch', 'limp', 'stumble'], what: 'Triceratops, the frilled herbivore: a large animal that charges in the breach.' },
+  { name: 'animal.diplodocus', size: [3.7, 9.6, 24], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned', 'warn', ...STUN_CLIPS, 'flinch', 'limp', 'stumble'], what: 'Diplodocus, a long-necked herbivore that reaches over the fence to feed from visiting hands and strides over the walk in the breach.' },
   // Day 0 adult, 1 calf. Add 81 for the distant plan.
   { name: 'animal.mammoth', size: [2.4, 3.7, 6.4], pivot: 'base', clips: ['idle', 'walk', 'eat'], what: 'Woolly mammoth, 3.2 m at the shoulder. Builder only, on the staked ground after landing. The night is over and it never appears there.' },
-  { name: 'animal.dilophosaurus', size: [1.22, 2.92, 6.04], pivot: 'base', clips: [...PACK_CLIPS, 'warn', ...SAVE_CLIPS, 'watch', 'limp', 'limpRun', 'mourn', 'struck', 'rise', 'pace', 'knockdown', 'giveUp', 'lookBack', 'turnCall', 'wait', 'circleCall', 'backAway'], what: 'Dilophosaurus, a starter predator: one fodder pack in the breach.' },
-  { name: 'animal.velociraptor', size: [0.78, 1.52, 3.05], pivot: 'base', clips: [...PACK_CLIPS, 'warn', ...SAVE_CLIPS, ...STUN_CLIPS, 'watch', 'limp', 'limpRun', 'mourn', 'struck', 'rise', 'pace', 'knockdown', 'feint', 'giveUp', 'lookBack', 'turnCall', 'wait', 'circleCall', 'backAway'], what: 'Velociraptor in a pack or as the large threat with its own stun and recovery.' },
+  { name: 'animal.dilophosaurus', size: [1.22, 2.92, 6.04], pivot: 'base', clips: [...PACK_CLIPS, 'warn', ...SAVE_CLIPS, 'watch', 'limp', 'limpRun', 'mourn', 'struck', 'rise', 'pace', 'knockdown', 'giveUp', 'lookBack', 'turnCall', 'wait', 'circleCall', 'backAway', ...KEEPER_CLIPS, 'dartFall', 'sleep'], what: 'Dilophosaurus, a starter predator: one fodder pack in the breach.' },
+  { name: 'animal.velociraptor', size: [0.78, 1.52, 3.05], pivot: 'base', clips: [...PACK_CLIPS, 'warn', ...SAVE_CLIPS, ...STUN_CLIPS, 'watch', 'limp', 'limpRun', 'mourn', 'struck', 'rise', 'pace', 'knockdown', 'feint', 'giveUp', 'lookBack', 'turnCall', 'wait', 'circleCall', 'backAway', ...KEEPER_CLIPS, 'dartFall', 'sleep'], what: 'Velociraptor in a pack or as the large threat with its own stun and recovery.' },
   { name: 'animal.compy', size: [0.2, 0.49, 1.02], pivot: 'base', clips: [...PACK_CLIPS, 'warn'], what: 'Compsognathus from the lab hatchery: never exhibited; packs feed at relays and where guests were hurt.' },
 
   // People.
@@ -187,7 +189,7 @@ export const ASSETS = [
   { name: 'gate.wicket', size: [8, 3.5, 6], pivot: 'span', clips: ['closed', 'open', 'bent'], what: 'Pedestrian pen span, either latch, positive Z outside. Pen portrait 200–206.' },
   { name: 'zone.floor', size: [24, 5, 20], pivot: 'base', clips: [], what: 'Concrete crossing and its lid with nine fluorescent fittings.' },
   { name: 'zone.wall', size: [4, 5, .4], pivot: 'span', clips: [], what: 'Four metres of tiled skirting and concrete facing the crossing.' },
-  { name: 'zone.panel', size: [3, 4, 1.4], pivot: 'base', clips: ['on', 'hold', 'dead'], what: 'Sensor cabinet with one alarm and a long throw handle.' },
+  { name: 'zone.panel', size: [3, 4, 1.84], pivot: 'base', clips: ['on', 'hold', 'dead'], what: 'Sensor cabinet with one alarm and a long throw handle.' },
   { name: 'zone.rack', size: [3, 2.8, 1], pivot: 'base', clips: [], what: 'Dart gun, six darts and two flares in a recessed enamel rack.' },
   { name: 'zone.bay', size: [12, 5, 6], pivot: 'base', clips: ['idle'], what: 'Glass treatment bay with a resting triceratops, fluids and keeper table.' },
   { name: 'zone.mouth', size: [4, 5, 6], pivot: 'base', clips: [], what: 'Short passage from the crossing to a ladder. Portrait 200–206 matches the wicket.' },

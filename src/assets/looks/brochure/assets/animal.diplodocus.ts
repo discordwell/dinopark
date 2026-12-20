@@ -188,7 +188,7 @@ export default define('animal.diplodocus', (press) => {
     warn: 4.2,
     stamp: press.night,
     pose({ stun, clip, time, cycle, trunk, neck, tail, head, wave, phase, hit, alert, dazed, run, fall, eat }) {
-      if (clip === 'limp') {
+      if (clip === 'limp' || clip === 'stumble') {
         // Sag out in front, with the last joints trailing the slump.
         // Keep the long tail low and hooked around the good side.
         const { hitch, buckle } = breakdown(cycle)

@@ -254,7 +254,7 @@ export default define('fp.hands', (press,variant) => {
           const reach = supportDart(palm.position,clip,t,last)
           palm.position.applyQuaternion(gun.quaternion).add(gun.position)
           palm.quaternion.copy(gun.quaternion)
-          palm.rotateZ(.52+reach*.89)
+          palm.rotateZ(.52-reach*.93)
         } else if (heavy) {
           supportHeavy(palm.position,t,clip === 'reload').applyQuaternion(gun.quaternion).add(gun.position)
           palm.quaternion.copy(gun.quaternion)

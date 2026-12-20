@@ -124,6 +124,13 @@ function printShop(night: boolean) {
           // square before projection. Clipping the huge triangles in NDC
           // can otherwise put the turf on top of raised paving at eye height.
           if(paint.w==${tile.lawn}.) world.xz=clamp(world.xz,cameraPosition.xz-40.,cameraPosition.xz+40.);
+          // Keep one printed pixel of shaft below the opal at 200 m.
+          if(paint.w==${tile.mast}. && position.y<25.) {
+            vec2 offset=world.xz-transform[3].xz;
+            float size=max(.001,length(offset));
+            float radius=.0038*length(cameraPosition-world);
+            world.xz+=offset*max(0.,radius/size-1.);
+          }
           // Walkable undergrowth folds under the approaching player. Work
           // per vertex in world metres so a leaf can bend while its stem
           // stays put, including on instanced or scaled clumps.
@@ -340,18 +347,22 @@ function printShop(night: boolean) {
           if(kind>=${tile.wicket} && kind<=${tile.beaconWhite}) {
             bool gate=kind==${tile.wicket};
             float fade=gate?smoothstep(43.,56.,distanceToEye):smoothstep(215.,245.,distanceToEye);
+            if(fade>=1.) discard;
             float sunward=.68+.32*max(0.,dot(n,normalize(dp.toward)));
-            float sky=gate?.67:mix(.58,.29,smoothstep(15.,100.,distanceToEye));
+            float sky=gate?.87:mix(.66,.47,smoothstep(15.,100.,distanceToEye));
             vec3 coat=kind==${tile.beaconWhite}?base:base*sunward*sky;
             outputInk(mix(coat,haze,fade),1.,fade);
             return;
           }
           if(kind==${tile.breath}) {
-            // Frost beads on the inside face. The edge retreats between breaths.
-            float mist=length(printUV-.5)+.085*texture2D(patina,printUV).r;
-            float density=.58+.12*sin(time*2.513);
-            if(mist>density || mod(gl_FragCoord.x+gl_FragCoord.y*2.,4.)>1.) discard;
-            outputInk(base,1.,0.);
+            // Modulate the portrait itself so mist cannot leak over the steel.
+            vec2 pane=vec2(-local.x,.6-local.z)/.34;
+            float grain=texture2D(patina,pane*.41).r;
+            float plume=length((pane-vec2(.63,-.28))*vec2(.89,1.26));
+            float fogged=1.-smoothstep(.19,.66,plume+.16*grain-.13*sin(time*2.513));
+            float rim=smoothstep(.65,1.,length(pane));
+            vec3 skin=base*(.93+.15*grain-.38*rim);
+            outputInk(mix(skin,vec3(.79,.87,.82),fogged*(.52+.26*grain)),1.,0.);
             return;
           }
           ${flightFragment}

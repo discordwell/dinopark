@@ -223,7 +223,7 @@ export function animal(press: Press, spec: Animal) {
     stunned: 2.6,
     warn: spec.warn,
     ...extra,
-    ...(species && { flinch: recoilSeconds, limp: walk * .8 }),
+    ...(species && { flinch: recoilSeconds, limp: walk * .8, stumble: walk * 1.2 }),
   }
   const hip = new T.Vector3(),
     ankle = new T.Vector3(),
@@ -289,7 +289,7 @@ export function animal(press: Press, spec: Animal) {
     head.rotation.copy(rest.head)
     const stun = species && extra && Object.hasOwn(extra, clip) ? kneel(species, clip, time, clip === 'hurtRun' ? extra.hurtRun : extra.hurtWalk) : undefined
     if (stun) stun.pose(h, trunk, neck, head, tail)
-    const leaving = clip === 'limp'
+    const leaving = clip === 'limp' || clip === 'stumble'
     if (species && leaving) limpHerd(species, cycle, h, trunk, neck, head, tail)
     if ((!stun && !leaving) || species === 'animal.diplodocus') spec.pose({
       stun,
@@ -337,6 +337,12 @@ export function animal(press: Press, spec: Animal) {
       }
     }
     if (species && clip === 'flinch') recoilHerd(species, time, h, trunk, neck, head, tail)
+    if (clip === 'stumble') {
+      // Let the weight spill to the other side on the recovery step.
+      trunk.rotation.z += .12 * wave
+      trunk.position.y -= .065 * h * (1 - pulse)
+      head.rotation.z += .22 * wave
+    }
     trunk.updateMatrix()
 
     limbs.forEach(({ leg, sign, front }, i) => {
@@ -406,7 +412,7 @@ export function animal(press: Press, spec: Animal) {
       parts[2]!.setMatrixAt(i, matrix.compose(ankle, rotation, size.set(w, sole, w)))
     })
     parts.forEach(refresh)
-    if (fall || stun) restOnFloor(stance)
+    if (fall || stun || clip === 'stumble') restOnFloor(stance)
   })
   model.setPose('idle', 0)
   return model

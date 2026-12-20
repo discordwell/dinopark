@@ -1,3 +1,4 @@
+import { keeperLengths, keeperPose, drugged } from './keeper-poses.ts'
 import { calling, callLengths, callPose, circlePose, retreat, waitPose } from './night-reads.ts'
 import { glance, leave, turnFoot } from './night-turns.ts'
 import { feint, knockdown } from './night-bodies.ts'
@@ -611,7 +612,7 @@ export function runner(press: Press, d: Runner) {
     : { watch: 5.6, limp: .96, limpRun: .52 }, fightLengths, { pace: d.sickle ? 1.2 : 1.6, knockdown: 14 / 30 })
 
   if (d.sickle) lengths.feint = 15 / 30
-  if (!d.tiny) Object.assign(lengths, { giveUp: .8, lookBack: 1 }, callLengths, { backAway: 1.8 })
+  if (!d.tiny) Object.assign(lengths, { giveUp: .8, lookBack: 1 }, callLengths, { backAway: 1.8, ...keeperLengths, dartFall: 4, sleep: 2.5 })
 
   // Hear something off to one side, follow it, decide against going in.
   // Only the leading foot makes the false start. Plant it before the
@@ -786,6 +787,14 @@ export function runner(press: Press, d: Runner) {
           for (let i = 0; i < uv.count; i++) uv.setY(i, row)
           uv.needsUpdate = true
         }
+      }
+      if (clip === 'listen' || clip === 'sniff' || clip === 'guardHatch') {
+        perform(keeperPose(d, clip, t))
+        return restOnFloor(balance)
+      }
+      if (clip === 'dartFall' || clip === 'sleep') {
+        perform(drugged(d, t, clip === 'sleep', root.userData.dartSide === 1 ? 1 : -1))
+        return restOnFloor(balance)
       }
       if (clip === 'turnCall') {
         const c = calling(t, root.userData.callYaw)

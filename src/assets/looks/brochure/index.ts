@@ -53,3 +53,5 @@ export { foldedMap, pencilPlace, pencilBearing, pencilMargin, type Projection, t
 export { createBlood, bloodMend, bloodPeriod, type BloodFrame } from './blood.ts'
 export { backAwayMetres } from './night-reads.ts'
 export { keyRing } from './key-ring.ts'
+export { flankDarts, dartAdvance } from './keeper-poses.ts'
+export { hatchSight } from './porthole.ts'
