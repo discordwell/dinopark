@@ -23,7 +23,7 @@ import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_R
 import { PACKS, SPECIES } from '../../core/data/species.ts'
 import { guardSceneSeconds } from '../../core/guardScene.ts'
 import { eyeTone, facesYou } from './eyes.ts'
-import { placeOf, playSave, shotsOf, type Save, type Struck } from './save.ts'
+import { placeOf, playSave, shotsOf, struggleOf, type Save, type Struck } from './save.ts'
 
 type Species = keyof typeof EYES.assets
 
@@ -144,6 +144,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // Round twelve: until his first shot a pack hunter's scene keeps to where you stand and look (GUARD_SCENE.followSeconds),
       // so he comes in where you look then, turning or running. A large animal's stays where the rules lay it (stunDownAt).
       for (const save of saves.values()) if (save.scene.kind === 'pack' && sceneSeconds(save) < GUARD_SCENE.followSeconds) Object.assign(save, placeOf(save.scene, view.camera.at, save.mark.y, view.camera.yaw))
+      // Round twenty-one, step 2 (art/post-scene): a man held unseen at the meet fights on in the kit's struggle loop, latched as he is first seen.
+      for (const save of saves.values()) save.struggle = struggleOf(save, falls[save.member], seconds)
       const falling = intercept && view.entities.find((x) => x.key === intercept!.member)
       // Round sixteen, step 4: he is where his scene draws him (last frame's), not where the rules lay him, when it draws him.
       const drawnMan = intercept && saves.get(intercept.member)?.guard?.root.position

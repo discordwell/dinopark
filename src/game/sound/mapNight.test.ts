@@ -17,6 +17,15 @@ describe("the map's night by ear", () => {
     expect(heard(shot, 0)).toEqual(['rifle.shot'])
   })
 
+  // Addendum 32 (4): a cold player in step mode heard their own rifle `ahead near`, not `at you`.
+  it('fires your own gun at you, with no place', () => {
+    const shot = { kind: 'shot', from: { x: 30, z: -8 }, to: { x: 30, z: -28 }, hit: null }
+    for (const gun of ['pistol', 'rifle', undefined]) for (const rounds of [0, 3]) {
+      const cues = soundsFor([{ ...shot, ...(gun ? { gun } : {}) }] as unknown as GameEvent[], hearing(rounds))
+      expect(cues.map((c) => c.at)).toEqual([null])
+    }
+  })
+
   it('hears the paper, the pencil, your hands and what you find, each from where it is', () => {
     expect(heard({ kind: 'mapUp' })).toEqual(['map.up'])
     expect(heard({ kind: 'mapDown' })).toEqual(['map.down'])
