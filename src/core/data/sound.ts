@@ -610,21 +610,28 @@ export const VOICES = {
    * it (`leather`), then its safety off (`click`); the take and the draw are over the night's bed (the first table had them
    * 5 dB under it), and the paper under what it is quieter than in meaning (it was 4.9 LU over a settling animal). `wreck`: a wrecked helicopter found, the wind in its torn metal, a creak and the thin skin ringing once,
    * from where it lies (higher than first built, which read as a station's save: colour 1.7 dB, shape 3.3 dB).
+   * Sound sixteen: the map going down over the night's bed (round fifteen's table: -29.3 against the bed's -27.8), since under
+   * the map's night a player lowers it on a growl and should hear it lowered.
    */
   map: {
     up: { level: 0.17, seconds: 0.5, hz: 2600, q: 0.7, crackles: 7, crackleHz: 4200, crackle: 0.5 },
-    down: { level: 0.17, seconds: 0.3, hz: 2200, q: 0.7, crackles: 3, crackleHz: 3800, crackle: 0.4, slapHz: 700, slap: 0.8 },
+    down: { level: 0.27, seconds: 0.3, hz: 2200, q: 0.7, crackles: 3, crackleHz: 3800, crackle: 0.4, slapHz: 700, slap: 0.8 },
     pencil: { level: 0.22, strokes: [0, 0.16, 0.3], seconds: 0.11, hz: 5200, q: 1.6 },
     take: { level: 0.75, grip: { hz: 1500, q: 3, seconds: 0.04, gain: 0.8 }, check: { at: [0.3, 0.42], hz: [3000, 2200], seconds: 0.02, gain: 1.2, q: 6 } },
     draw: { level: 0.9, leather: { hz: 900, q: 0.9, seconds: 0.22, gain: 0.6 }, click: { at: 0.26, hz: 2800, seconds: 0.015, gain: 1.1, q: 6 } },
     wreck: { level: 0.34, fromHz: 330, toHz: 210, seconds: 1.6, grainHz: 23, lowpassHz: 2400, ringHz: 1450, ringQ: 25, ringAt: 0.9, ringSeconds: 1.2, ring: 0.6 },
   },
+  /**
+   * Sound sixteen (round fifteen's table: the last round 1.3 dB over a shot, so it might read as a bigger shot): the last
+   * round is the same shot with no slide coming home (`slide`), and the slide caught open after the bang's body (`lock.at`),
+   * a dry catch and a thin hollow ring, quieter, so it is heard as empty and not as louder.
+   */
   pistol: {
     level: 0.5,
     crackSeconds: 0.01, crackHz: 4200, bodyHz: 210, toHz: 90, bodySeconds: 0.1, body: 0.5, boomHz: 1200,
     echoes: [[0.18, 0.2, 2600], [0.42, 0.1, 1400]], rollSeconds: 0.9, rollHz: 220, roll: 0.12,
     slide: { at: [0.03, 0.075], hz: [3200, 2100], seconds: 0.02, gain: 1.1, q: 6 },
-    lock: { at: 0.07, hz: 1600, seconds: 0.04, gain: 0.5, q: 4, ringHz: 3400, ringQ: 30, ringSeconds: 0.25, ring: 0.25 },
+    lock: { at: 0.15, hz: 1600, seconds: 0.04, gain: 0.35, q: 4, ringHz: 3400, ringQ: 30, ringSeconds: 0.35, ring: 0.1 },
   },
   /** R80: a station that saves: the bolt thrown behind you, and a low warm hum of safety. */
   save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4, humLowpassHz: 900 },
@@ -874,6 +881,13 @@ export const COMING_SOUND = {
   growlLowpassHz: 900,
   growl: 0.25,
   sizeCents: -1800,
+  /**
+   * Sound sixteen (round fifteen's table: the big one's growl and a raptor's 3.1 dB apart in colour and 3.5 in shape, under
+   * NIGHT_PROOF.confuse): a larger animal's throat band is lower by `sizeBandCents` an unit of size over a raptor's, and its
+   * rattle beats slower by `sizeRattle` of its rate an unit. Mine.
+   */
+  sizeBandCents: -1400,
+  sizeRattle: -0.9,
   /** A larger animal's is louder: its level times 1 + `sizeGain` an unit of size over a raptor's (KINDS). */
   sizeGain: 3,
   /** The glide to each frame's share (seconds, a time constant). */

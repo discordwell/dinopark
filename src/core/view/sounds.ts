@@ -37,6 +37,8 @@ export interface BreachHearing {
   readonly assetOf?: (by: ActorId | 'headline') => string | undefined
   /** Sound fifteen: the rounds left in the gun in hand after this tick (BreachState.rounds), so the pistol's last is heard. */
   readonly rounds?: number
+  /** Sound sixteen: where the big one stands (BreachState.headline), so a round in it is heard from it, not from where the round ended. */
+  readonly headlineAt?: Vec2
 }
 
 /**
@@ -84,11 +86,13 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('ui.cash', null, 0.8)]
     // the breach
     // Sound eleven: a round in the big one, which the rifle does not stop (05 rule 8), lands where the round ended, and it cries.
+    // Sound sixteen (round fifteen: a round's end landed 5.9 m from the big one's middle, and its cry came from no animal):
+    // the cry comes from the big one where it stands.
     // Sound fifteen: under the map's night the pistol's own shot (its `gun`), its last round with the slide locked back.
     // Sound sixteen (Addendum 32 (4): a cold player in step mode heard their own rifle `ahead near`): the gun is in your
     // hands, so its shot is at you, as your steps and your reload are, not placed where you stand.
     case 'shot':
-      return [cue(event.gun === 'pistol' ? (hearing?.rounds === 0 ? 'pistol.lock' : 'pistol.shot') : 'rifle.shot', null), ...(event.bigOne ? [cue('animal.flinch', ground(event.to))] : [])]
+      return [cue(event.gun === 'pistol' ? (hearing?.rounds === 0 ? 'pistol.lock' : 'pistol.shot') : 'rifle.shot', null), ...(event.bigOne ? [cue('animal.flinch', ground(hearing?.headlineAt ?? event.to))] : [])]
     case 'dryFire':
       return [cue('rifle.dry')]
     // An animal down, heard where it fell, so it dies in its own voice (sound lane). Sound seven: one a man took down
