@@ -157,6 +157,19 @@ function impulse(ctx: BaseAudioContext, space: (typeof SPACES)[keyof typeof SPAC
 
 type Mode = 'none' | 'day' | 'island' | 'room' | 'night' | 'quiet'
 
+/**
+ * Sound sixteen (Addendum 32 (3)): dice for one event's voice from its own numbers: the sound, the rules' tick, its animal
+ * and where it stands. The same night replayed names the same voices whatever the page's own dice (sound.ts seeds them
+ * afresh on each page); a scene with no tick (the sounds page) has the page's dice.
+ */
+export function eventDice(cue: SoundCue, scene: SoundScene, who: HeardAnimal | null, fallback: () => number): () => number {
+  if (scene.kind !== 'night' || scene.tick === undefined) return fallback
+  const text = `${cue.sound}|${scene.tick}|${who?.key ?? ''}|${Math.round((cue.at?.x ?? 0) * 10)}|${Math.round((cue.at?.z ?? 0) * 10)}`
+  let h = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193)
+  return seeded(h >>> 0)
+}
+
 export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed: number): Engine {
   const rng = seeded(seed)
   /** Round three: each pack's own dice (by its voice and the night's seed), so two packs, or two nights, never warn alike. */
@@ -721,9 +734,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           return { ...heard, as: 'alarm' }
         }
         if (voice !== undefined && who?.stirred === 'roused') roused.set(voice, now)
-        const as = warningOf(s, kind)
+        // Sound sixteen (Addendum 32 (3): two replays gave `animal.hiss:yip` and `animal.hiss:clack` at the same time and
+        // place): which warning, and whether one of the pack answers, come from the event's own numbers, not the page's dice.
+        const dice = eventDice(cue, scene, who, s.rng)
+        const as = warningOf({ ...s, rng: dice }, kind)
         // Now and then another of the pack answers; an animal alone (sound eight, R150) has no pack to answer it.
-        const dice = s.rng
         // Sound fifteen (R182 (2): "every animal sound comes from an animal"): the one that answers is another of the pack,
         // heard where it stands; with none of its pack in the night, none answers. It answered from a made-up place 3 m off.
         const mate = who?.alone || who?.voice === undefined || scene.kind !== 'night' ? undefined : scene.animals.filter((a) => a.voice === who.voice && a.key !== who.key).sort((a, b) => Math.hypot(a.at.x - who.at.x, a.at.z - who.at.z) - Math.hypot(b.at.x - who.at.x, b.at.z - who.at.z))[0]

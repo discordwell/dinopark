@@ -133,6 +133,11 @@ export type SoundScene =
   /** Outside at night. */
   | {
       readonly kind: 'night'
+      /**
+       * Sound sixteen (Addendum 32 (3)): the rules' tick, so a voice picked for an event is picked from the event's own
+       * numbers (engine.ts eventDice) and two replays of a night name the same voices. Absent off the rules (the sounds page).
+       */
+      readonly tick?: number
       readonly player: Vec2
       readonly surface: 'paving' | 'grass'
       readonly animals: readonly HeardAnimal[]
@@ -282,6 +287,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   })
   return {
     kind: 'night',
+    tick: b.tick as number,
     player: p,
     surface: cell !== null && PAVED.has(level.grid[cell] ?? 'open') ? 'paving' : 'grass',
     animals,
