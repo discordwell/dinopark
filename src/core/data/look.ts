@@ -464,9 +464,12 @@ export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
  * from the last shot until refilled (0 otherwise). Look round thirty, step 3 (the packet's `lower`, ".30 once ... On subsequent
  * opens start paper immediately and play lower(clamp(t − .10, 0, .30)) in parallel. Retire the pair after .40 s"): the map
  * raised with the pistol in hand, the pistol and its hand play `lower` from `lowerFrom` seconds into the raise for
- * `lowerSeconds`, and are gone from `lowerGone`.
+ * `lowerSeconds`, and are gone from `lowerGone`. Look round thirty, step 5 (the brief: "bright silver filling the lower right
+ * quarter in the dark. Tone and place it so the eye goes to the dark first"; .audit/r30/pistol-before): the pistol and its
+ * hand hang `at` (eye metres: +x right, +y up) from the kit's carry, lower and further right, and the pistol takes `tone`
+ * of the light it would (LOOK_HELD_TONE in the kit's press, a marked edit). [mine] Undo: at 0, 0, 0 and tone 1.
  */
-export const PISTOL_HELD = { hands: 4, slideBack: 1, lowerFrom: 0.1, lowerSeconds: 0.3, lowerGone: 0.4 } as const
+export const PISTOL_HELD = { hands: 4, slideBack: 1, lowerFrom: 0.1, lowerSeconds: 0.3, lowerGone: 0.4, at: { x: 0.035, y: -0.04, z: 0 }, tone: 0.45 } as const
 
 /**
  * Look round twenty-nine (08 sections 2.3 and 2.4; art/checkpoint's pencil marks, src/assets/looks/brochure/pencil.ts):

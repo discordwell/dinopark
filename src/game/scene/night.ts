@@ -21,7 +21,7 @@ import { lookStock, worldLights, lampSlots, lightGLSL, fogGLSL, nightDefaults, t
 import { assetLights } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LampView } from '../../contract/view.ts'
-import { CLOSED_CENTER, DRESSING, HAND_LAMP, HELD_LIGHT, MUZZLE_FLASH, NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
+import { CLOSED_CENTER, DRESSING, HAND_LAMP, HELD_LIGHT, MUZZLE_FLASH, NIGHT_PRINT, PISTOL_HELD, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
 import { rainfall } from '../../gfx/lighting.ts'
 import type { BriefLight } from './brief.ts'
 import type { HandLamp } from './marks.ts'
@@ -95,7 +95,13 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
   heldStock.uniforms = shop.stock.uniforms
   heldStock.defines = { ...shop.stock.defines, LOOK_HELD: HELD_LIGHT.lamps }
   clones.add(heldStock)
+  // Look round thirty, step 5: the pistol in hand toned down (PISTOL_HELD.tone), so the eye goes to the dark first.
+  const heldTone = shop.stock.clone()
+  heldTone.uniforms = shop.stock.uniforms
+  heldTone.defines = { ...heldStock.defines, LOOK_HELD_TONE: PISTOL_HELD.tone.toFixed(3) }
+  clones.add(heldTone)
   const patch = (material: T.Material, asset: string): T.Material => {
+    if (material === shop.stock && asset === 'fp.pistol' && HELD_LIGHT.lamps < lampSlots) return heldTone
     if (material === shop.stock && asset.startsWith('fp.') && HELD_LIGHT.lamps < lampSlots) return heldStock
     if (ownStock.has(material)) return material
     // A stand-in's glow in the air or pool on the ground, drawn by adding light: the look's lamp model

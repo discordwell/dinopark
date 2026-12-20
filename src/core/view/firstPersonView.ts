@@ -1383,7 +1383,9 @@ function heldEntities(walked: number, sprinting: boolean, holding: number | null
     // refilled. Through a hold the free left hand works the lever and the pistol keeps its carry.
     const pistol = fire ?? (rounds === 0 ? { clip: 'empty' as ClipName, clipTime: 0 } : gait)
     const slide = rounds === 0 ? PISTOL_HELD.slideBack : 0
-    return [entity('held:hands', 'fp.hands', at, { ...(pull ?? pistol), variant: PISTOL_HELD.hands }), entity('held:pistol', 'fp.pistol', at, { ...pistol, variant: slide })]
+    // Look round thirty, step 5: lower and further right than the kit's carry (PISTOL_HELD.at), so the eye goes to the dark first.
+    const hung = v3(PISTOL_HELD.at.x, PISTOL_HELD.at.y - drop, PISTOL_HELD.at.z)
+    return [entity('held:hands', 'fp.hands', hung, { ...(pull ?? pistol), variant: PISTOL_HELD.hands }), entity('held:pistol', 'fp.pistol', hung, { ...pistol, variant: slide })]
   }
   const out = [entity('held:hands', 'fp.hands', at, pull ?? fire ?? gait)]
   if (gun === 'rifle') out.push(entity('held:rifle', 'fp.rifle', at, pull ?? fire ?? gait))
@@ -1706,7 +1708,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       // the frame beside the rising paper, and are gone once lowered.
       if (b.armed && way?.gun === 'pistol' && raised < PISTOL_HELD.lowerGone) {
         const lower = { clip: 'lower' as ClipName, clipTime: Math.min(PISTOL_HELD.lowerSeconds, Math.max(0, raised - PISTOL_HELD.lowerFrom)) }
-        entities.push(entity('held:hands', 'fp.hands', v3(0, 0, 0), { ...lower, variant: PISTOL_HELD.hands }), entity('held:pistol', 'fp.pistol', v3(0, 0, 0), { ...lower, variant: b.rounds === 0 ? PISTOL_HELD.slideBack : 0 }))
+        const hung = v3(PISTOL_HELD.at.x, PISTOL_HELD.at.y, PISTOL_HELD.at.z)
+        entities.push(entity('held:hands', 'fp.hands', hung, { ...lower, variant: PISTOL_HELD.hands }), entity('held:pistol', 'fp.pistol', hung, { ...lower, variant: b.rounds === 0 ? PISTOL_HELD.slideBack : 0 }))
       }
     }
   } else if (level.way !== undefined && b.map?.knocked === true) {
