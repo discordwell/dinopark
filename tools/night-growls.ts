@@ -227,7 +227,9 @@ export function nightBites(start: BreachAct, place: string, who: BreachProfile, 
       if (a === undefined || a < p.t) empties.push(`${p.key}@${Math.round(p.t * 10) / 10}`)
     }
   })
+  // Round twenty-four: a growl whose LOOK_BACK the night's end cut short (an escape seconds after it) is not judged.
   for (const p of pending) {
+    if (ticks / TICK_HZ - p.t <= LOOK_BACK) continue
     const a = attacks.get(p.key)
     if (a === undefined || a < p.t) empties.push(`${p.key}@${Math.round(p.t * 10) / 10}`)
   }
