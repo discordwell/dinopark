@@ -22,12 +22,14 @@ export const BEARINGS = {
   /**
    * Loosest to tightest, standing, with the map up, under a working lamp; walking it closes as fast, to the walking tightest.
    * R183 (2), the owner's side's ruling on the first measured nights: 10 s, not 08's 5 (in the dark, by `darkRate`, twice
-   * that). Tuned toward R183 (4) by tools/way-reads.ts (the readings forked from the loosest circle near a pack that end
-   * before they are done, in the open / with a fence at the back, all three readers on the three parks): 10 s 12% / 5%,
-   * 15 s 18% / 6%, 20 s 19% / 6%. The open share stops near a fifth whatever the time: most packs within 60 m never come
-   * during a reading. 15 s is where the gain stops; the way lane's, R183's 10 is its undo.
+   * that). Tuned toward R183 (4) by tools/way-reads.ts over 6 seeds (the readings forked from the loosest circle with a
+   * hunter within 60 m that end before they are done, in the open / with a fence at the back, all three readers on the
+   * three parks): 10 s 10% / 3% (1854 and 205 forks), 15 s 14% / 12% (1849, 209). Longer readings bring the open share up
+   * slowly and the fence's past one in ten; within 30 m of the hunter the open share is 39% at 10 s. Kept at R183's 10:
+   * the fence half holds, and no time reaches the open half (most hunters within 60 m never come during a reading).
+   * Undo: 5.
    */
-  tightenSeconds: 15,
+  tightenSeconds: 10,
   /**
    * R182 (4), 08 section 2.6 (his side's research, "inferred there"): in the dark the circle and the fan close at this
    * share of the speed under a working lamp (a lit walk cell, `litAt`). Undo: 1 (as fast everywhere).
