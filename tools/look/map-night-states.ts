@@ -1,0 +1,108 @@
+// Usage: node tools/look/map-night-states.ts [--parks compact,sprawling,exposed] [--calm]
+// The map's night's picture, round thirty-two (rulings R194 to R199): saved states for tools/proof/hand.ts in step mode to
+// open with `op=goto&u=?state=look-states/<name>.json` on a built dist/ served by `vite preview`, so each moment the round
+// changed is seen on the real screen: out of the tunnel (the paper's names and the margin's mark), at the airfield's sign
+// and at the town's gate from 30, 20 and 10 m (both faces of the airfield's sign), on the apron facing the wrecks (a wreck
+// seen, the radio calling by itself, the rings and the character's line), at the radio within reach, and facing the
+// nearest deep water from its bank. The player is set there by hand, as the rules would have them stand; everything after
+// is played in the page. `--calm`: every animal dead, as src/core/breach/signs.test.ts has them, so a long moment is not cut
+// short by a fight. Writes dist/look-states/map-night-<park>-<moment>.json and prints each name with where it stands.
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { IDLE_INPUT } from '../../src/contract/breach.ts'
+import type { BreachAct, GameState } from '../../src/contract/game.ts'
+import { TICK_HZ } from '../../src/core/data/scale.ts'
+import { withWay } from '../../src/core/breach/mapNight.ts'
+import { advanceGame } from '../../src/core/game.ts'
+import { nextOpeningInput } from '../../src/core/scripted/breachBot.ts'
+import { atTheDoor, cutAt } from '../../src/core/testing/cut.ts'
+import { wayViewOf } from '../../src/core/view/wayView.ts'
+import { buildReferencePark } from '../test-door/parks.ts'
+import { root } from '../drive.ts'
+
+const args = process.argv.slice(2)
+const opt = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
+const parks = (opt('--parks') ?? 'compact,sprawling,exposed').split(',')
+const calm = args.includes('--calm')
+
+type V = { readonly x: number; readonly z: number }
+/** PlayerState.yaw from `from` looking at `to` (0 faces -z). */
+const yawTo = (from: V, to: V): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
+/** `d` metres from `at` the way `yaw` looks. */
+const out = (at: V, yaw: number, d: number): V => ({ x: at.x - Math.sin(yaw) * d, z: at.z - Math.cos(yaw) * d })
+
+function outOfTheTunnel(name: string): BreachAct {
+  let state: GameState = withWay(atTheDoor(cutAt(buildReferencePark(name as never)).act), 'map')
+  for (let i = 0; state.act === 'breach' && state.breach.opening !== null; i++) {
+    if (i > 3000) throw new Error(`${name}: the opening did not end`)
+    const next = advanceGame(state, { act: 'breach', input: nextOpeningInput(state) })
+    if (!next.ok) throw new Error(`${name}: ${JSON.stringify(next.refusal)}`)
+    state = next.state
+  }
+  if (state.act !== 'breach') throw new Error(`${name}: the night ended at the door`)
+  // As out of the door: the paper the scene handed up is the rules' first raise (handsTheMapUp, the lesson's), held two
+  // seconds, then lowered by a press, two seconds on.
+  for (let i = 0; i < 4 * TICK_HZ; i++) {
+    const next = advanceGame(state, { act: 'breach', input: { ...IDLE_INPUT, map: i < 2 * TICK_HZ } })
+    if (!next.ok || next.state.act !== 'breach') throw new Error(`${name}: the night ended out of the door`)
+    state = next.state
+  }
+  return calm ? { ...state, breach: { ...state.breach, actors: state.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) } } : state
+}
+
+/** The act with the player at `at` looking at `look`, a little down, the map lowered. */
+function standing(act: BreachAct, at: V, look: V, pitch = -0.05): BreachAct {
+  const player = { ...act.breach.player, at: { x: at.x, z: at.z }, yaw: yawTo(at, look), pitch, inside: null, underground: null }
+  return { ...act, breach: { ...act.breach, player, map: act.breach.map && { ...act.breach.map, raisedSeconds: 0 } } }
+}
+
+/** The nearest point of deep water's edge (a blocking water box) to `from`, and a point on the bank 2 m back from it. */
+function bank(act: BreachAct, from: V): { edge: V; at: V } | null {
+  let best: { edge: V; at: V; d: number } | null = null
+  for (const c of act.level.geometry.colliders) {
+    if (!c.blocksMove || !c.id.startsWith('water:') || c.shape.kind !== 'box') continue
+    const s = c.shape
+    const edge = { x: Math.min(s.max.x, Math.max(s.min.x, from.x)), z: Math.min(s.max.z, Math.max(s.min.z, from.z)) }
+    const d = Math.hypot(edge.x - from.x, edge.z - from.z)
+    if (d < 1 || (best && best.d <= d)) continue
+    const at = { x: edge.x + ((from.x - edge.x) / d) * 2, z: edge.z + ((from.z - edge.z) / d) * 2 }
+    best = { edge, at, d }
+  }
+  return best && { edge: best.edge, at: best.at }
+}
+
+const states: [string, BreachAct][] = []
+for (const park of parks) {
+  const door = outOfTheTunnel(park)
+  const way = wayViewOf(door)!
+  states.push([`${park}-out`, door])
+  const sign = way.signs.find((s) => s.place === 'airfield')
+  const gate = way.signs.find((s) => s.place === 'town')
+  for (const d of [30, 20, 10]) {
+    if (sign) {
+      states.push([`${park}-sign-${d}`, standing(door, out(sign.at, sign.facing, d), sign.at)])
+      states.push([`${park}-sign-back-${d}`, standing(door, out(sign.at, sign.facing + Math.PI, d), sign.at)])
+    }
+    if (gate) states.push([`${park}-gate-${d}`, standing(door, out(gate.at, gate.facing, d), gate.at)])
+  }
+  if (sign) {
+    // On the apron's line 20 m out, facing the wrecks: a wreck comes into view and the night's first turn plays from there.
+    const [w0, w1] = way.wrecks
+    const pair = { x: (w0!.at.x + w1!.at.x) / 2, z: (w0!.at.z + w1!.at.z) / 2 }
+    states.push([`${park}-apron`, standing(door, out(sign.at, sign.facing, 20), pair)])
+  }
+  // At the radio, within reach, looking at it.
+  const from = way.signs.find((s) => s.place === 'airfield')?.at ?? way.checkpoint.at
+  const d = Math.hypot(from.x - way.radio.x, from.z - way.radio.z) || 1
+  states.push([`${park}-radio`, standing(door, { x: way.radio.x + ((from.x - way.radio.x) / d) * 1.4, z: way.radio.z + ((from.z - way.radio.z) / d) * 1.4 }, way.radio, -0.3)])
+  const water = bank(door, door.breach.player.at)
+  if (water) states.push([`${park}-water`, standing(door, water.at, water.edge, -0.25)])
+}
+
+const served = join(root, 'dist', 'look-states')
+await mkdir(served, { recursive: true })
+for (const [name, state] of states) {
+  await writeFile(join(served, `map-night-${name}.json`), JSON.stringify(state))
+  const { at, yaw } = state.breach.player
+  console.log(`map-night-${name}: eye (${at.x.toFixed(1)}, ${at.z.toFixed(1)}) yaw ${yaw.toFixed(2)}`)
+}

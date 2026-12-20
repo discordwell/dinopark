@@ -519,6 +519,17 @@ export const PENCIL = {
    * the pencilSign call in mapFace.ts drawPencil.
    */
   sign: { pixels: 11, above: 13 },
+  /**
+   * Look round thirty-two (R194, ruling A: "the map prints the names of the two places it rings at the start, as a park's
+   * own map would"; three step-mode players read `sign`'s aeroplane as first aid and its house as a padlock,
+   * docs/play/night-step-21 to -23): a ring that carries its place's name (MapNightView.rings[].name) has the name printed
+   * over it, in the map's own ink on a paper plate `height` sheet pixels tall with `pad` pixels each side of the words, in
+   * `font` (the HUD's face), where `sign`'s drawing stood (or under, left or right of its ring, whichever covers least of
+   * the other rings, each taken as a square `ringHalf` sheet pixels each side of its middle), which it replaces. Printed,
+   * not pencilled: it is on the paper from the first raise, as the park printed it. [mine] Undo: PLACE_SIGNS.names null
+   * (no names; the drawings come back).
+   */
+  name: { font: 'bold 9px "DejaVu Sans", Verdana, sans-serif', height: 11, pad: 2, ringHalf: 9 },
 } as const
 
 /**
@@ -526,7 +537,36 @@ export const PENCIL = {
  * pencilMargin), `size` print pixels square, their tops at print row `top`, the circle's left edge at `circle` and the
  * fan's at `fan` print pixels from the screen's middle; the two labels stand between them. [art's] Undo: any numbers.
  */
-export const LESSON_MARGIN = { size: 22, top: 50, circle: -80, fan: 58 } as const
+export const LESSON_MARGIN = {
+  size: 22,
+  top: 50,
+  circle: -80,
+  fan: 58,
+  /**
+   * Look round thirty-two (night-step-21: "The 'about here' sticker shows a plain circle, but no plain circle was drawn on
+   * the map"; the paper's mark is the pencil's ring with its fan, near black with a pale halo, the sticker's a blue
+   * loop): each drawing is the paper's own mark (the kit's pencilBearing, at the paper's projection and pressure), the
+   * ring alone by "about here" and the ring with its fan by "facing about so", the fan's drawing `fanSize` print pixels
+   * (wide, tall), the ring `ringPixels` print pixels across its half width, its fan `fanDegrees` each side and running
+   * `fanReach` print pixels past the ring (the paper's runs 26, which no drawing this size holds).
+   * `printed`: the pencil's lead and its halo as the held paper prints them (measured on look-shots/base 016, the paper's
+   * mark at the night's print: lead #334f86 prints #081134, the chalk halo #fffbed prints #f8f8dd), so the margin, which
+   * the print does not pass through, shows the same inks. [mine] Undo: the kit's pencilMargin scraps (lesson.ts).
+   */
+  fanSize: [32, 26],
+  ringPixels: 6,
+  fanDegrees: 25,
+  fanReach: 13,
+  printed: { lead: '#081134', chalk: '#f8f8dd' },
+} as const
+
+/**
+ * Look round thirty-two (R196, ruling C: his radio lines "are shown as coming from the radio, so a player who never touched
+ * the radio still knows who spoke"; R197, ruling D: the rings come with the character's own line; night-step-23: "The
+ * storm is just too nasty." appeared "with no speaker"): what the lesson's plate writes before a said line, by who says
+ * it (WayView.answer.by, WayView.lockdown.by): the radio, or you, the character. [mine] Undo: empty strings.
+ */
+export const SAID_BY = { radio: 'Radio:', you: 'You:' } as const
 
 /**
  * Look round twenty-nine (08 section 2.1; the owner, 2026-12-19: "It should indicate that you need to look at the map."):

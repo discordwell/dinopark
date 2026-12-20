@@ -9,6 +9,7 @@ export type Bearing = {
   radius: number // metres
   halfAngle: number // degrees
   sure?: number // 0 searching, 1 settled. Omit to read pressure from the estimates.
+  reach?: number // paper pixels the fan runs past the ring; omit for the paper's 26
 }
 
 // sRGB inks for the map face. The night print takes its linear samples
@@ -17,9 +18,11 @@ const graphite = '#514a62',
   lead = '#334f86',
   chalk = '#fffbed'
 type Pen = CanvasRenderingContext2D
-function trace(c: Pen, p: Path2D, colour: string, width: number, border = 1) {
+/** The pencil's two inks: its lead and the paper halo round each stroke. */
+export type Inks = { readonly lead: string; readonly chalk: string }
+function trace(c: Pen, p: Path2D, colour: string, width: number, border = 1, halo = chalk) {
   c.lineJoin = c.lineCap = 'round'
-  c.strokeStyle = chalk
+  c.strokeStyle = halo
   c.lineWidth = width + 2 * border
   c.stroke(p)
   c.lineWidth = width
@@ -35,7 +38,7 @@ export function bearingLines(at: Projection, b: Bearing) {
   const scale = Math.hypot(e - u, g - u)
   // Extend the sector by the same distance in every direction on the
   // ground. No centre tick, no spoke along the true or estimated heading.
-  const outer = radius + 26 / scale
+  const outer = radius + (b.reach ?? 26) / scale
   const point = (r: number, a: number) => at(x - r * Math.sin(a), z - r * Math.cos(a))
   const arc = (r: number, angle: number, n: number) => {
     const alpha = (angle * Math.PI) / 180
@@ -53,9 +56,12 @@ export function bearingLines(at: Projection, b: Bearing) {
 
 const unit = (x: number) => Math.max(0, Math.min(1, x))
 
+/** How sure the hand is, 0 searching to 1 settled, from the circle's radius (metres) and the fan's half angle (degrees). */
+export const bearingSure = (radius: number, halfAngle: number): number => unit(1 - Math.max((radius - 3) / 57, (halfAngle - 8) / 82))
+
 // Both passes follow the same ground trace. Keep the skips in the lead
 // fixed on a still sheet. A new random wobble each frame looks like static.
-function sketch(c: Pen, line: Pair[], sure: number, closed = false) {
+function sketch(c: Pen, line: Pair[], sure: number, closed = false, inks: Inks = { lead, chalk }) {
   const loose = 1 - sure
   c.save()
   for (const second of [true, false]) {
@@ -70,29 +76,32 @@ function sketch(c: Pen, line: Pair[], sure: number, closed = false) {
     if (closed) path.closePath()
     c.globalAlpha = pressure
     c.setLineDash(second ? [5, 7, 10, 10] : loose ? [14, 4.2 * loose, 9, 3.6 * loose] : [])
-    trace(c, path, lead, second ? .93 : 1.52 + .56 * sure, second ? .3 : 1.27)
+    trace(c, path, inks.lead, second ? .93 : 1.52 + .56 * sure, second ? .3 : 1.27, inks.chalk)
   }
   c.restore()
 }
 
-export function pencilBearing(c: Pen, at: Projection, b: Bearing) {
-  const sure = unit(b.sure ?? 1 - Math.max((b.radius - 3) / 57, (b.halfAngle - 8) / 82))
+// Edited by look (round thirty-two, R194's round: a step-mode player's "the 'about here' sticker shows a plain circle,
+// but no plain circle was drawn on the map"): `fan` false draws the ring alone, and `inks` the strokes' two inks, so the
+// lesson's margin draws the paper's own mark (src/game/fp/lesson.ts).
+export function pencilBearing(c: Pen, at: Projection, b: Bearing, fan = true, inks: Inks = { lead, chalk }) {
+  const sure = unit(b.sure ?? bearingSure(b.radius, b.halfAngle))
   const { x, z } = b
   const [u, v] = at(x, z)
   const [e, f] = at(x + 1, z), [g, h] = at(x, z + 1)
   const scale = Math.min(Math.hypot(e - u, g - u), Math.hypot(f - v, h - v))
   // Widen the whole inner boundary before tracing either stroke. A second
   // tiny ellipse inside it would locate a centre the player doesn't know.
-  const { ring, fan, foot } = bearingLines(at, { ...b, radius: Math.max(b.radius, 4 / scale) })
+  const { ring, fan: wedge, foot } = bearingLines(at, { ...b, radius: Math.max(b.radius, 4 / scale) })
   // Lift the pencil at the rim. No radius through the open ring, even
   // when the two edges are only a couple of print pixels apart.
   const start = (i: number): Pair => {
-    const [a, b] = foot.at(i)!, [x, y] = fan.at(i)!
+    const [a, b] = foot.at(i)!, [x, y] = wedge.at(i)!
     const t = Math.min(.3, 3.4 / Math.hypot(x - a, y - b))
     return [a + (x - a) * t, b + (y - b) * t]
   }
-  sketch(c, [start(0), ...fan, start(-1)], sure)
-  sketch(c, ring, sure, true)
+  if (fan) sketch(c, [start(0), ...wedge, start(-1)], sure, false, inks)
+  sketch(c, ring, sure, true, inks)
 }
 
 // Draw from the upper right, crossing the first stroke on the way

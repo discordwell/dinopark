@@ -34,8 +34,9 @@ import { hurtToldOf, strikeMarks, tellBearings } from '../../core/view/screenMar
 import { VOICES } from '../../core/data/sound.ts'
 import { createSockets, lampSvg } from './sockets.ts'
 import { keycapAt, keycapSvg } from './keycaps.ts'
-import { foldedMap } from '../../assets/looks/brochure/index.ts'
-import { lessonHtml, saidHtml, saidOf } from './lesson.ts'
+import { bearingSure, foldedMap } from '../../assets/looks/brochure/index.ts'
+import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { drawMarks, lessonHtml, saidHtml, saidOf } from './lesson.ts'
 import { createSoundMarks, soundMarkSvg, soundMarksOn } from './soundMarks.ts'
 import { sightOpening, sightSvg } from './sight.ts'
 import { youFace } from './you.ts'
@@ -78,7 +79,10 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .lesson .margin{position:absolute;display:flex;justify-content:space-between;align-items:flex-start}
 .fp-hud .lesson .margin span{display:flex;align-items:center;gap:8px}
 .fp-hud .lesson .margin b{font-weight:400;font-style:italic;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:2px 6px;border-radius:2px}
-.fp-hud .lesson svg{display:block}
+.fp-hud .lesson svg,.fp-hud .lesson canvas{display:block;image-rendering:pixelated}
+/* Look round thirty-two (R196, R197): who says a said line, before it, in the HUD's own label case (SAID_BY). */
+.fp-hud .lesson .by{font-weight:700;text-transform:uppercase;letter-spacing:.12em}
+.fp-hud .lesson p .said{display:block;margin-top:6px}
 /* Look round twenty-nine, R181 (3): the first hurt's line, once, low in the middle, clear of the lesson and the sight. */
 .fp-hud .told{position:absolute;left:50%;bottom:24vh;transform:translateX(-50%);width:min(620px,calc(100% - 32px));text-align:center;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:8px 14px;border-radius:2px;text-transform:none;letter-spacing:.02em;font-weight:400;font-size:16px}
 .fp-hud .fly{position:absolute;left:0;top:0}
@@ -279,10 +283,15 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       }).join('') : '')
       // Look round twenty-nine (08 section 2.5): the lesson, on the raise the rules name (MapNightView.lesson).
       const lesson = hud.map?.way?.lesson === true
-      // Look round thirty-one (Addendum 33 item 2): else what is said, the radio's answer and the lockdown's line (saidOf).
-      const said = lesson ? [] : saidOf(view.way)
+      // Look round thirty-one (Addendum 33 item 2): what is said, the radio's answer and the lockdown's line (saidOf); look
+      // round thirty-two: under the lesson's lines while it shows (a first raise as the radio spoke hid the radio's words).
+      const said = saidOf(view.way)
       show(el.lesson, lesson || said.length > 0)
-      set(el.lesson, lesson ? lessonHtml(px) : said.length > 0 ? saidHtml(said) : '')
+      // Look round thirty-two: the margin's drawings at the pressure of the paper's mark now, as mapFace.ts draws it.
+      const fan = hud.map?.way?.fan
+      const sure = fan && hud.map?.circle ? bearingSure(hud.map.circle.radius * CELL_WORLD_METRES, (fan.halfAngle * 180) / Math.PI) : 1
+      set(el.lesson, lesson ? lessonHtml(px, sure, said) : said.length > 0 ? saidHtml(said) : '')
+      if (lesson) drawMarks(el.lesson)
       // R181 (3): the first hurt of the save, told once for BREACH_HUD.hurtToldSeconds (the rules' hurtTold).
       const told = hurtToldOf(view)
       show(el.told, told !== null)

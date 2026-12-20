@@ -732,6 +732,42 @@ export function shoreline(c: CanvasRenderingContext2D, at: Projection, ground: r
   c.restore()
 }
 
+/**
+ * Look round thirty-two (R194, PENCIL.name): a place's name as the park's map prints it by its ring at (`x`, `y`) on the
+ * sheet: over it, under it, left or right of it, the first of those that covers none of the other rings at `others`
+ * (else the one that covers least), kept inside the sheet; the words in the map's line ink on a paper plate edged in the
+ * same ink, on whole pixels.
+ */
+export function printName(c: CanvasRenderingContext2D, x: number, y: number, text: string, others: readonly (readonly [number, number])[] = []): void {
+  const N = PENCIL.name
+  c.save()
+  c.font = N.font
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  const w = Math.ceil(c.measureText(text).width) + 2 * N.pad
+  const h = N.height
+  const { width: W, height: H } = c.canvas
+  const box = ([cx, cy]: readonly [number, number]) => {
+    const left = Math.min(W - w - 1, Math.max(1, Math.round(cx - w / 2)))
+    const top = Math.min(H - h - 1, Math.max(1, Math.round(cy - h / 2)))
+    return { left, top }
+  }
+  const ring = N.ringHalf
+  const covered = ({ left, top }: { left: number; top: number }) =>
+    others.reduce((sum, [ox, oy]) => sum + Math.max(0, Math.min(left + w, ox + ring) - Math.max(left, ox - ring)) * Math.max(0, Math.min(top + h, oy + ring) - Math.max(top, oy - ring)), 0)
+  const step = PENCIL.sign.above
+  const places = [[x, y - step], [x, y + step], [x - w / 2 - ring - 2, y], [x + w / 2 + ring + 2, y]].map(([px, py]) => box([px!, py!]))
+  const { left, top } = places.reduce((best, p) => (covered(p) < covered(best) ? p : best))
+  c.fillStyle = F.paper
+  c.fillRect(left, top, w, h)
+  c.strokeStyle = F.line
+  c.lineWidth = 1
+  c.strokeRect(left + 0.5, top + 0.5, w - 1, h - 1)
+  c.fillStyle = F.line
+  c.fillText(text, left + w / 2, top + h / 2 + 0.5)
+  c.restore()
+}
+
 /** Look round thirty, step 4 (art/post-scene's handoff): how far a ring's pencil has gone on, 0 to 1, from its `since`. */
 function drawnOf(since: number): number {
   return Math.min(1, Math.max(0, since / PENCIL.drawSeconds))
@@ -746,7 +782,7 @@ function pencilKey(map: MapView, night: MapNightView): unknown {
   return [
     map.circle && [r2(map.circle.x), r2(map.circle.y), r2(map.circle.radius)],
     [r2(night.fan.x), r2(night.fan.y), r2(night.fan.yaw), r2(night.fan.halfAngle)],
-    night.rings.map((r) => [r.kind, r2(r.x), r2(r.y), r.crossed, r2(drawnOf(r.since))]),
+    night.rings.map((r) => [r.kind, r2(r.x), r2(r.y), r.crossed, r2(drawnOf(r.since)), r.name ?? null]),
     night.points?.map((p) => [r2(p.x), r2(p.y), p.emptied]) ?? null,
   ]
 }
@@ -770,13 +806,23 @@ export function drawPencil(c: CanvasRenderingContext2D, at: Projection, map: Map
     const halfAngle = (night.fan.halfAngle * 180) / Math.PI
     pencilBearing(c, at, { x: night.fan.x * metres, z: night.fan.y * metres, yaw: night.fan.yaw, radius: map.circle.radius * metres, halfAngle })
   }
-  for (const r of night.rings) {
-    const [x, y] = at(r.x * metres, r.y * metres)
-    const drawn = drawnOf(r.since)
-    if (r.crossed && drawn < 1) pencilPlace(c, x, y, 'go')
-    pencilPlace(c, x, y, r.crossed ? 'done' : 'go', 16, drawn)
-    // Look round thirty-one, step 5: the airfield's ring and the town's read apart at the paper's size (PENCIL.sign).
-    if (r.kind !== 'job') pencilSign(c, x, y < PENCIL.sign.above + 2 ? y + PENCIL.sign.above : y - PENCIL.sign.above, r.kind === 'airfield' ? 'air' : 'town', PENCIL.sign.pixels, drawn)
+  const rings = night.rings.map((r) => ({ r, at: at(r.x * metres, r.y * metres), drawn: drawnOf(r.since) }))
+  // Look round thirty-two (the lockdown's frame, look-shots r1/065: a job's ring drawn after the airfield's cross covered
+  // it, and the airfield read as ringed again): the rings first, then each cross over them all.
+  for (const { r, at: [x, y], drawn } of rings) {
+    if (!r.crossed) pencilPlace(c, x, y, 'go', 16, drawn)
+    else if (drawn < 1) pencilPlace(c, x, y, 'go')
+  }
+  for (const { r, at: [x, y], drawn } of rings) if (r.crossed) pencilPlace(c, x, y, 'done', 16, drawn)
+  // Look round thirty-one, step 5: the airfield's ring and the town's read apart at the paper's size (PENCIL.sign).
+  // Look round thirty-two (R194): by their printed names where the rules give them (PENCIL.name), else by the drawings; a
+  // name stands clear of the other rings and of your circle (printName), over the pencil, so a ring drawn beside it never
+  // hides a letter and it never hides where you are.
+  const you = map.circle ? [at(night.fan.x * metres, night.fan.y * metres)] : []
+  for (const { r, at: [x, y], drawn } of rings) {
+    if (r.kind === 'job') continue
+    if (r.name !== undefined) printName(c, x, y, r.name, [...rings.filter((o) => o.r !== r).map((o) => o.at), ...you])
+    else pencilSign(c, x, y < PENCIL.sign.above + 2 ? y + PENCIL.sign.above : y - PENCIL.sign.above, r.kind === 'airfield' ? 'air' : 'town', PENCIL.sign.pixels, drawn)
   }
   for (const p of night.points ?? []) {
     const [x, y] = at(p.x * metres, p.y * metres)

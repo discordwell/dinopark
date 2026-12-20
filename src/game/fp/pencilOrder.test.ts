@@ -40,7 +40,7 @@ describe('the pencil on the held map', () => {
       lesson: false,
     } as unknown as MapNightView
     drawPencil({} as CanvasRenderingContext2D, (x, z) => [x, z], map, night, 24)
-    expect(drawn).toEqual(['bearing', 'go', 'sign:air', 'done', 'sign:town', 'ammo'])
+    expect(drawn).toEqual(['bearing', 'go', 'done', 'sign:air', 'sign:town', 'ammo'])
   })
 })
 
@@ -68,8 +68,8 @@ describe('the pencil goes on as the rules draw it', () => {
     expect(marks).toEqual([
       { kind: 'go', drawn: 0.5 },
       { kind: 'go', drawn: 1 },
-      { kind: 'done', drawn: 0.25 },
       { kind: 'go', drawn: 1 },
+      { kind: 'done', drawn: 0.25 },
     ])
   })
 })
@@ -88,6 +88,89 @@ describe('the rings read apart', () => {
       lesson: false,
     } as unknown as MapNightView
     drawPencil({} as CanvasRenderingContext2D, (x, z) => [x, z], map, night, 24)
-    expect(drawn).toEqual(['go', 'go', 'sign:town', 'go', 'sign:air'])
+    expect(drawn).toEqual(['go', 'go', 'go', 'sign:town', 'sign:air'])
+  })
+})
+
+/**
+ * Look round thirty-two (R194, ruling A; night-step-21 to -23: three players read the aeroplane as first aid, and the house
+ * as a padlock or "Security"): the two places the map rings at the start carry their names, printed over the ring as a
+ * park's map prints them, in place of the drawings; a job's ring carries none, and with no names the drawings stand.
+ */
+describe('the first places carry their names', () => {
+  const printed: string[] = []
+  const paper = {
+    canvas: { width: 192, height: 122 },
+    save() {},
+    restore() {},
+    measureText: (t: string) => ({ width: t.length * 5 }),
+    fillRect() {},
+    strokeRect() {},
+    fillText: (t: string) => void printed.push(t),
+  } as unknown as CanvasRenderingContext2D
+  const night = (named: boolean) => ({
+    fan: { x: 10, y: 10, yaw: 0, halfAngle: 1 },
+    rings: [
+      { kind: 'job', x: 20, y: 20, crossed: false, since: 60 },
+      { kind: 'town', x: 30, y: 30, crossed: false, since: 60, ...(named ? { name: 'Town gate' } : {}) },
+      { kind: 'airfield', x: 10, y: 6, crossed: true, since: 60, ...(named ? { name: 'Airfield' } : {}) },
+    ],
+    lesson: false,
+  }) as unknown as MapNightView
+  it('prints each name by its ring in place of its drawing, crossed or not, and nothing by a job', () => {
+    drawn.length = printed.length = 0
+    drawPencil(paper, (x, z) => [x, z], { circle: null } as unknown as MapView, night(true), 24)
+    expect(printed).toEqual(['Town gate', 'Airfield'])
+    expect(drawn).toEqual(['go', 'go', 'done'])
+  })
+  it('draws the aeroplane and the house where the rules give no names (PLACE_SIGNS.names null)', () => {
+    drawn.length = printed.length = 0
+    drawPencil(paper, (x, z) => [x, z], { circle: null } as unknown as MapView, night(false), 24)
+    expect(printed).toEqual([])
+    expect(drawn).toEqual(['go', 'go', 'done', 'sign:town', 'sign:air'])
+  })
+})
+
+/**
+ * Regression (look round thirty-two, the lockdown on compact, look-shots r1/065): a job's ring drawn at the lockdown beside
+ * the airfield's cross covered the cross, and the airfield read as ringed again. Every cross goes over every ring.
+ */
+describe('a place struck out stays struck out', () => {
+  it('draws each cross after every ring, whenever the ring was drawn', () => {
+    drawn.length = 0
+    const night = {
+      fan: { x: 10, y: 10, yaw: 0, halfAngle: 1 },
+      rings: [{ kind: 'airfield', x: 10, y: 6, crossed: true, since: 60 }, { kind: 'job', x: 10, y: 6.2, crossed: false, since: 1 }],
+      lesson: false,
+    } as unknown as MapNightView
+    drawPencil({} as CanvasRenderingContext2D, (x, z) => [x, z], { circle: null } as unknown as MapView, night, 24)
+    expect(drawn).toEqual(['go', 'done', 'sign:air'])
+  })
+})
+
+/** Look round thirty-two (look-shots r1/065: a job's ring drawn over "Town gate" hid two letters): a name stands clear of the other rings. */
+describe('a place\'s name stands clear of the other rings', () => {
+  it('goes over its ring, or under it when a ring stands over it, or aside when both are taken', async () => {
+    const { printName } = await import('./mapFace.ts')
+    const { PENCIL } = await import('../../core/data/look.ts')
+    const plates: [number, number][] = []
+    const paper = {
+      canvas: { width: 192, height: 122 },
+      save() {},
+      restore() {},
+      measureText: (t: string) => ({ width: t.length * 5 }),
+      fillRect: (x: number, y: number) => void plates.push([x, y]),
+      strokeRect() {},
+      fillText() {},
+    } as unknown as CanvasRenderingContext2D
+    const step = PENCIL.sign.above
+    const h = PENCIL.name.height
+    printName(paper, 96, 60, 'Town gate')
+    printName(paper, 96, 60, 'Town gate', [[96, 60 - step]])
+    printName(paper, 96, 60, 'Town gate', [[96, 60 - step], [96, 60 + step]])
+    const [over, under, aside] = plates
+    expect(over![1]).toBe(Math.round(60 - step - h / 2))
+    expect(under![1]).toBe(Math.round(60 + step - h / 2))
+    expect(aside![1]).toBe(Math.round(60 - h / 2))
   })
 })
