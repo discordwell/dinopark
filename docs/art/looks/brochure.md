@@ -1,6 +1,6 @@
 # Caldera Reserve · Wish you were here
 
-[Game handoff](#what-the-game-must-supply) · [Checkpoint](#the-checkpoint-and-the-fixed-map) · [Night reads](#night-reads) · [Night turns](#night-turns) · [Night bodies](#night-bodies) · [Island by day](#the-island) · [Island at night](#the-island-in-the-dark) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
+[Game handoff](#what-the-game-must-supply) · [At the post](#the-post-and-the-struggle) · [Checkpoint](#the-checkpoint-and-the-fixed-map) · [Night reads](#night-reads) · [Night turns](#night-turns) · [Night bodies](#night-bodies) · [Island by day](#the-island) · [Island at night](#the-island-in-the-dark) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
 
 [The cut](brochure/pair.png) · [Map](brochure/builder.png) · [Entrance](brochure/builder-near.png) · [Field](brochure/builder-far.png) · [Park](brochure/builder-park.png) · [Gate](brochure/breach-gate.png) · [Hall](brochure/breach-center.png) · [Walk](brochure/breach-path.png)
 
@@ -16,6 +16,46 @@ The 52 walkers in the close park wear twelve outfits across four combinations of
 Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat. At night let a lamp pull the same ochre bars and chipped teeth out of the dark. Give the warning mouth a flush of signal red so a change of state reads across the pack. Keep the body's bulk behind the hanging leaf. The lit brow, quiet jaw texture, uneven teeth and one eye pin carry the threat. A red cap barely catches light at the right edge of the walk, about 24 m away. The dropped maps turn, fold and overlap at different sizes.
 
 ## What the game must supply
+
+### The post and the struggle
+
+[Both passes and review](brochure/post-scene/review.md) · [Photographs and playback](../../../look-post-scene.html) · [Staging from the eye](../../../src/lookspage/post-scene/photo.ts) · [Projection and lesson](../../../src/lookspage/post-scene/paper.ts) · [Checks](../../../src/assets/looks/brochure/post-scene.test.ts)
+
+These additions take precedence for a held `meet` and for the map night's post, shelter, paper and island gates. Five new clip names, no new assets. The photographs stage the requested clocks. At `4c75190b` the game has the three-second pickup clock and no `Hit.seenAt` handoff in `playSave`. The actors and look lanes own that integration.
+
+#### Actors · when the guard is first seen
+
+Use `person.detail` variant **12 + roster index** (0–5) with the same hunter, ground mark, yaw, mirror, scale and stain throughout. The first three rows work on both `animal.velociraptor` and `animal.dilophosaurus`. The last pairs with `animal.apex`. Use only on these paired saves. Leave `stageStun`, thrown or trampled men and their recovery clocks alone.
+
+| Original clip into and out of contact | Both rigs while held | Meet / down in seconds from shot | Original frames from hit at 30 Hz |
+|---|---|---|---|
+| `saveSide` | `struggleSide` | 1.06 / 2.25 | 46.8 / 82.5 |
+| `saveShoulder` | `struggleShoulder` | .92 / 2.10 | 42.6 / 78 |
+| `saveAhead` | `struggleAhead` | 1.62 / 2.85 | 63.6 / 100.5 |
+| `saveApex` | `struggleApex` | 1.36 / 2.65 | 55.8 / 94.5 |
+
+All four loop for **1.20 s with zero root motion**. Zero-based frames **0 and 36** are the original meet pose. The jaw sets at 4. Knees give at 5 and 22, the free arm pushes at 10 and 27, the man heaves at 13 and 30. The second effort is weaker. The tail follows the twist. Nobody steps toward the witness. Keep sight tracking and gaze marks off the pair. Keep `farShapes().place(..., true)` on the hunter so the 9 m material still reads.
+
+* `stageSave` takes seconds from the **shot**. From a hit clock subtract `GUARD_SCENE.windUp` (.50 s) once. At `saveBeats[clip].meet` stop this clock only if unseen. Preserve the lifted feet and the mirrored roots. Keep the stain hidden. The loop has no shot or audio trigger.
+* For a single pose call per actor set **both** `root.userData.struggleSeconds` to elapsed seconds held, ≥0, before the ordinary `stageSave(..., clip, mark, yaw, meet, mirror, stain)`. It wraps internally. Absent or zero gives the original pose. The field drives both bodies, limbs, gun, head, jaw and tail. For a clip player the equivalent is to stage the meet once, then `setPose(loopName, elapsedHeldSeconds)` on each rig at those roots. Use one method.
+* On the first sight of the man latch elapsed held time on **both** roots. Immediately play the same save at `meet + secondsSinceSeen`. Keep the latched fields unchanged for .15 s (4½ frames) while the kit eases the remaining effort into the fall. Clear them after that, on reuse or on seeking before contact. Reconstruct from the same held interval on restore. A visible meet needs no fields. Keep the original down, stain and any rise cues on resumed scene time.
+
+#### Actors · from the door to the map
+
+Play `fp.hands` **4** at identity under the eye on `approach`, **2.00 s once, zero root motion**, before the existing three seconds of `CHECKPOINT`. The eye owns the roughly 4 m walk and half turn. The hands are empty. Leave the pistol on the shelf and map on its pins at the [pickup roots](#one-eye-through-both-pickups). Alternate wrists around frames 4, 18, 32 and a fading 46. Begin to crouch around 41. Open the grip below the frame at 46, clear the left cuff by 53 and finish the right reach at **60**, exactly `takePistol(0)`. Finish the eye at [.26, .845, 1.38] relative to the booth with zero local yaw and pitch.
+
+From the start of the walk, run `takePistol` from 2 to 3.50 s (issue at 2.50, clip frame 15) then `takeMap` to 5 s (grip at 4.10, frame 18). Reparent each prop once, resetting its eye transform. The pistol and hand already play `lower` within `takeMap` at 3.73–4.03 s. Alternatively seek `lower` on both directly for those .30 s, once, frames 0–9, as in the strip. Retire them when clear. These eye clips have no root travel. Reveal ink from 4.68 and hand the paper to `idle(.50)` at 5. Keep the two grant offsets relative to the pickup clock if the approach already runs during the opening.
+
+#### Look · map night
+
+* **Shelter.** Pass `mapShelter` (**1025**) from the [kit](../../../src/assets/looks/brochure/index.ts) as the breach `building.strongpoint` variant whenever `way` selects the map night, including on restore. It encodes the leading 1 and zero place digits above the 1024 bias, outside the legacy lamp masks. This also skips the old `doorLamps` overlay. Keep the +Z entrance, `closed` or `open`, frontage hooks and reach. One helicopter identifies the airfield at either distance. No jamb plate or sockets. Zero remains the two-lamp fallback for other nights.
+* **Pencil.** In `mapFace.ts` keep the bearing under the rings. Pass the actual radius and angle to the kit. It now sizes its own minimum opening. Include bounded ring progress in `pencilKey` so the face redraws only until the stroke finishes. See [pressure, progress and units](#pencil-on-the-day-picture).
+* **Lesson.** Replace the drawings in `lesson.ts` with `pencilMargin('circle', size)` and `pencilMargin('fan', size)`, wordless inline SVG. For the held pose use **22 × 22** at top left **(80,50)** and **(218,50)** on the 320 × 180 print. In the HUD scale size and offsets by client height / 180, with X measured from screen centre at −80 and +58. They sit on the top edge, clear of the park below row 72. Keep the existing two labels between them and the owner's line above. The sheet carries no type.
+* **Pens.** Pass `islandNight('pen', {species, pen: state, job, gate})` or `pen(species, state, job, gate)` and use `gateOf(species, gate)` for the matching local [X,0,h]. Transform the level gap into pen space first. `gate` is its X in metres along the +Z front, increasing toward +X. For half-side h = 36, 48 or 60 use **−h + 4 + 8k**, integer k from 0 to h/4 − 1. Omit for 0, −4, 0 respectively. Off-bay values throw beyond rotation round-off (absolute error must be below 0.000001 m). The wire gap, hinges, break, tracks and lights follow. The job sits 5.71 m left of the gate, flipped right if outside. The deck centre is at X + 18, Z = h + 5, yaw π. Use X − 18 when its 7.95 m half-width would run off the front. Rotate the assembly with the pen. Keep collision and passage in the level.
+
+#### Added cost
+
+Over `4c75190b`, the guard and hunters (`save`, `staff`, `runners`, `animal.apex`) add **3,214 source bytes / 1,055 gzip**, `fp.hands` **1,120 / 346**. Distant wet cloth in `press` adds **576 / 191**. Far animal geometry and code are unchanged. Together these five rig files and the press add **4,910 / 1,598**. All changed runtime files including contract, pencil, variants and exports add **7,607 / 2,729**. For each group concatenate in path order before subtracting sizes, Python gzip level 9 with mtime 0. No stored tracks, new rig geometry, texture bytes, lamps or higher rig draw maxima. Two visible walking hands can use 1,618 triangles in four calls against 809 in two for one. The closed map shelter saves 28 triangles near, 26 open. Distant cost is unchanged. [Full frame counts](brochure/post-scene/review.md) include scenery and print.
 
 ### The checkpoint and the fixed map
 
@@ -71,14 +111,19 @@ const at: Projection = (x, z) => {
     (12 + (v * 602 - sy) * 301 / ch) * 122 / 325,
   ]
 }
-pencilPlace(ctx, ...at(placeX, placeZ), done ? 'done' : 'go')
-if (showRacks) pencilPlace(ctx, ...at(rackX, rackZ), 'ammo', 21)
 pencilBearing(ctx, at, { x, z, yaw, radius, halfAngle })
+const drawn = Math.min(1, ring.since / .55)
+pencilPlace(ctx, ...at(placeX, placeZ), ring.crossed ? 'done' : 'go', 16, drawn)
+if (showRacks) pencilPlace(ctx, ...at(rackX, rackZ), 'ammo', 21)
 ```
 
 `go` and `done` use a 16 px nominal mark centred on the place. Leave 10 px to a fold, 11 for the paired cartridges. Start with two rings around the airfield and the road gate. At either reveal, ring all jobs at once and cross each off individually. Show actual racks only on request. Check overlaps on dense parks at layout time. The symbols carry no route or sorting.
 
-Supply **estimates** in XZ and radians (zero along −Z, forward = [−sin yaw, −cos yaw]). The game's seed and last growth event determine where truth falls inside both estimates. Never recalculate the error per frame. `radius` is ground metres, `halfAngle` degrees on either side. The 08 starting pairs are 60/90, 12/30 walking, 3/8 standing. The game owns interpolation, five-second settling, sign fixes and subsequent drift. The kit projects every point of the circle and both edges of the sector through `at`. The hatched fan extends another 26 sheet pixels of ground at horizontal scale. A pale edge and blue lead separate it from graphite places. A minimum nib keeps an opening visible below 3.25 px projected vertical radius. At that size read the estimate qualitatively. The true distances and angles remain available in [bearingLines](../../../src/assets/looks/brochure/pencil.ts).
+Supply **estimates** in XZ and radians (zero along −Z, forward = [−sin yaw, −cos yaw]). Use the seeded estimates from the game throughout. Multiply site coordinates and map.circle.radius by metres per cell, and convert night.fan.halfAngle from radians to degrees. Keep the raw ground radius for pressure. The rules own settling (5 s under a lamp, 10 s in the dark), sign fixes and drift. The starting pairs in 08 are 60/90, 12/30 walking and 3/8 standing.
+
+`pencilBearing(ctx, at, {x,z,yaw,radius,halfAngle,sure?})` clamps optional `sure` to 0–1. It defaults to `1 − max((radius − 3)/57, (halfAngle − 8)/82)` clamped to the same range. The less certain estimate controls pressure. If the view still enlarges the radius, pass explicit pressure from the original estimates and include it in `pencilKey`. Two faint broken strokes give way to one firm line. Both fan sides stop about 3.4 sheet pixels short of the rim. No fill, centre dot or heading spoke. The arc extends 26 more sheet pixels at horizontal ground scale. The displayed circle has at least 4 px radius on each sheet axis so the paper shows through. At that scale the opening is qualitative. [bearingLines](../../../src/assets/looks/brochure/pencil.ts) returns the raw projection.
+
+`pencilPlace(ctx, x, y, mark, size = 16, drawn = 1)` clamps progress to 0–1. Zero leaves the paper untouched. `go` traces a full lap with a short overrun, `done` two crossing strokes and `ammo` appears whole. I used .55 s per mark to make the stroke legible in one glance. For a new cross over an existing ring, draw the complete ring first until the cross finishes. Use the same clamped progress in the ring's cache entry alongside `crossed`.
 
 **Cost.** The matching rifle frame uses 6,453 triangles in 24 calls. The pistol at rest uses 5,398 in 22, firing 5,422 in 23. The held map uses 4,435 in 20 on that same walk. Gun alone 626 in two, flash adds 24 in one. One pistol hand up to 809 in two. The two paper grips share the border draw, so paper remains 472 in two. Pencil, prompt and brass add no WebGL calls or texture storage. The desk adds one steady spill and the shot one transient. At 135 m and beyond the two structures together add at most 310 triangles including stencil, two opaque calls into existing patches. See [component counts](#measured-limits) and [the full ledger](brochure/checkpoint/costs.csv).
 
@@ -340,7 +385,7 @@ Give the player the rifle, six rounds and map at control with the [door handoff]
 
 #### A pen from the walk
 
-Use `pen` at the enclosure centre. Pass the day `species` (default `gallimimus`). The four wire runs, species floor, portraits, gate at G = `gateOf(species)` and platform at G + [18,0,5], yaw π, come with it. The +Z walk is outside. Leave 11 m clear beyond the gate, including the trail. Width and depth below include the walk for `held` and `den`. Add 0.52 m to depth for `out`. A job lifts the minimum height to 9.92.
+For a level with a known gate use the [local bay offset](#look--map-night). The table gives the defaults. Use `pen` at the enclosure centre. Pass the day `species` (default `gallimimus`). The four wire runs, species floor, portraits, gate at G = `gateOf(species)` and platform at G + [18,0,5], yaw π, come with it. The +Z walk is outside. Leave 11 m clear beyond the gate, including the trail. Width and depth below include the walk for `held` and `den`. Add 0.52 m to depth for `out`. A job lifts the minimum height to 9.92.
 
 | Side | X × Z | Species and Y | G |
 |---|---|---|---|

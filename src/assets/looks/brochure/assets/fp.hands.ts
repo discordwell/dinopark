@@ -183,7 +183,15 @@ export default define('fp.hands', (press,variant) => {
     rig.add(arm, palm)
     return { s, arm, palm, curled, extended, holding }
   })
-  return equipment(rig, { ...fpLengths, ...issue }, (clip, t) => {
+  return equipment(rig, { ...fpLengths, ...issue, approach: 2 }, (clip, t) => {
+    // Work backwards from the actual first pickup pose. The left cuff
+    // disappears below the print before its hidden pose is restored.
+    const walking = clip === 'approach'
+    const step = walking ? MathUtils.clamp(t, 0, 2) : 2
+    if (walking) {
+      clip = 'takePistol'
+      t = 0
+    }
     if (pistol) wield(gun, clip, t)
     else if (heavy) carryHeavy(gun,clip,t)
     else carry(gun, clip, t)
@@ -260,6 +268,21 @@ export default define('fp.hands', (press,variant) => {
         if (shown >= 0) curled.visible = false
       }
       arm.position.set(s * 0.321, -0.316, -0.212)
+      if (pistol && step < 2) {
+        const swing = s * Math.cos(2 * PI * (step - .12) / .94)
+        const walk = 1 - MathUtils.smoothstep(step, 1.29, 1.75)
+        const reach = MathUtils.smoothstep(step, 1.51, 2)
+        const stride = swing * walk
+        arm.visible = palm.visible = s > 0 || step < 1.75
+        release.set(s * (.295 - .052 * stride), -.303 + .075 * stride, -.38 - .13 * stride)
+        grip.rotation.set(-.57 + .27 * stride, s * .45, -s * 1.05)
+        palm.position.lerp(release, s < 0 ? 1 : 1 - reach)
+        palm.quaternion.slerp(grip.quaternion, s < 0 ? 1 : 1 - reach)
+        arm.position.z -= .055 * stride
+        // Relax the fist below the frame before reaching into the shelf.
+        extended!.visible = step >= 1.52
+        curled.visible = !extended!.visible
+      }
       if (s < 0 && clip === 'interact') arm.position.y -= action * 0.118
       if (s < 0 && clip === 'throw') arm.position.y += action * 0.163
       delta.set(0, -0.017, 0.045).applyQuaternion(palm.quaternion).add(palm.position).sub(arm.position)

@@ -659,10 +659,10 @@ export const HELI_LIGHTS = { beyond: 30, red: [0, 0.6, 1.2], white: [0.33, 2.6, 
 
 /**
  * Look round thirty, step 3 (way's 23:02Z (c), frames 010-011: "the shelter's world sign still shows the five job sockets"):
- * building.strongpoint's variant under the map's night: no sockets and no lit board (edited into the kit, marked; art was
- * asked for its own on 2026-12-19 23:10Z). [mine] Undo: strongpointDoor([]) under way.
+ * building.strongpoint's variant under the map's night: no sockets and no lit board. It is the kit's own `mapShelter`
+ * (art/post-scene 60e157ba, accepted 2026-12-20 01:44Z: 1024 + 1, outside the door masks). Undo: strongpointDoor([]) under way.
  */
-export const SHELTER_PLAIN = -1
+export const SHELTER_PLAIN = 1025
 
 /**
  * Look round twenty-three (the coordinator: "art gave no number; choose its near width so it reads from 40 m and does

@@ -7,7 +7,7 @@ import * as T from 'three'
 import { proneInk } from './living.ts'
 import { Cut, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
 import { CLAW_WAIT, LEAP_READ, LIFE, MANTLE, STANCE, TELL } from '../../../core/data/look.ts'
-import { riseSeconds, isSave, saveBeats, packLengths, windUp, type SaveClip } from './save.ts'
+import { riseSeconds, isSave, resistance, struggleOf, saveBeats, packLengths, windUp, type SaveClip } from './save.ts'
 import { restOnFloor, clamp, ease, sides, step, twins, knee, warningDisplay, animalRig, shadowStep, life, type Fold } from './motion.ts'
 
 export const dark = '#231e37'
@@ -486,8 +486,10 @@ export function runner(press: Press, d: Runner) {
   // In the half-second before the shot the jaw rises into the sightline.
   // Turn the skull in the hip frame so the twist leads the planted feet.
   const look = new T.Euler()
-  function intercept(clip: SaveClip, t: number) {
+  function intercept(clip: SaveClip, t: number, phase?: number) {
     const { leap, meet, down } = saveBeats[clip]
+    const { sink, push, lash, lock } = resistance(phase, t - meet)
+    const dip = (.21 * sink - .032 * push) / d.scale[1]
     const sail = !d.sickle, wheel = clip === 'saveAhead', close = clip === 'saveShoulder'
     const rear = ease((t + windUp) / windUp)
     const snap = ease(t / 0.14), turn = ease((t - 0.16) / (wheel ? 0.59 : 0.35))
@@ -508,10 +510,10 @@ export function runner(press: Press, d: Runner) {
     balance.rotation.z = roll
     balance.position.set(Math.sin(roll) * y, 0, 0)
     trunk.position.set(0, y, 0)
-    trunk.rotation.set(pitch, (close ? 0.21 : -0.21) * fall, 0)
+    trunk.rotation.set(pitch + dip, (close ? 0.21 : -0.21) * fall, 0)
     tail.rotation.set(
-      -pitch + 0.21 * coil - 0.24 * hook + 0.05 * fall,
-      (sail && clip === 'saveSide' ? -.79 : -.18) * (1 - turn) + 0.66 * Math.sin(PI * turn) - 0.3 * hook
+      -pitch + .23 * lash + 0.21 * coil - 0.24 * hook + 0.05 * fall,
+      (sail && clip === 'saveSide' ? -.79 : -.18) * (1 - turn) + 0.66 * Math.sin(PI * turn) - 0.3 * hook + .24 * lash
         + 0.14 * Math.sin(tau * stride) * sprint + (sail ? (close ? -0.85 : 0.59) : (close ? -0.57 : 0.75)) * limp, 0,
     )
     const yaw = -(wheel ? 1.48 : 1.21) * snap * (1 - turn) + (close ? 0.18 : -0.12) * wrestle
@@ -521,18 +523,18 @@ export function runner(press: Press, d: Runner) {
     if (clip === 'saveSide') head.scale.setScalar(1)
     head.position.set(0, ...d.neck)
     head.quaternion.copy(trunk.quaternion).invert()
-    head.quaternion.multiply(direction.setFromEuler(look.set(aim, yaw, 0.18 * (snap - turn) + 0.11 * wrestle, 'YXZ')))
+    head.quaternion.multiply(direction.setFromEuler(look.set(aim + .1 * dip, yaw, .2 * lash + 0.18 * (snap - turn) + 0.11 * wrestle, 'YXZ')))
     head.rotation.y += (close ? 0.43 : -0.43) * fall
-    jaw.rotation.x = 0.58 + 0.45 * rear - 0.51 * snap + 0.42 * spring - 0.89 * bite + 0.26 * limp
+    jaw.rotation.x = 0.58 - .46 * lock + .10 * push + 0.45 * rear - 0.51 * snap + 0.42 * spring - 0.89 * bite + 0.26 * limp
     // The pack save has 2.1 m of headroom. Lay the tips back for the bite.
-    const collar = clip === 'saveSide' ? .23 * (1 - snap) : 1
+    const collar = clip === 'saveSide' ? .23 * (1 - snap) : 1 - .59 * lock
     display(t < meet + 0.1, d.sickle ? .33 : collar)
-    flap(0.36 + 0.69 * rear - 0.7 * turn + 0.6 * hook - 1.02 * fall, 0.18 * Math.sin(PI * turn), false)
+    flap(0.36 + .34 * push - .22 * sink + 0.69 * rear - 0.7 * turn + 0.6 * hook - 1.02 * fall, 0.18 * Math.sin(PI * turn), false)
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
       const foot = step(stride + (s > 0 ? 0.5 : 0), 0.37)
       const pivot = Math.sin(PI * ease((turn - (s > 0 ? 0.4 : 0)) / 0.6))
-      const reach = s * 0.16 + (foot.forward * 0.38 - s * 0.16) * sprint + 0.24 * pivot
+      const reach = .065 * s * lash + s * 0.16 + (foot.forward * 0.38 - s * 0.16) * sprint + 0.24 * pivot
         + (0.33 + 0.06 * s) * hook - (0.36 + s * 0.22) * fall
       hip.position.set(s * 0.183, y, 0)
       knee(hip, knot, ankle, 0.47, 0.413, reach,
@@ -817,7 +819,9 @@ export function runner(press: Press, d: Runner) {
     if (d.sickle && (clip === 'stunFall' || clip === 'stunHold' || clip === 'stunRise' ||
       clip === 'hurtWalk' || clip === 'hurtRun'))
       return alpha(clip, Math.max(0,t))
-    if (!d.tiny && isSave(clip) && clip !== 'saveApex') return intercept(clip, Math.max(0, t) - windUp)
+    const loop = struggleOf(clip)
+    if (!d.tiny && loop && loop !== 'saveApex') return intercept(loop, saveBeats[loop].meet, t)
+    if (!d.tiny && isSave(clip) && clip !== 'saveApex') return intercept(clip, Math.max(0, t) - windUp, root.userData.struggleSeconds)
     balance.position.x = 0
     const warn = clip === 'warn'
     const period = lengths[clip] ?? 1,

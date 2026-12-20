@@ -18,6 +18,7 @@ import { atTheDoor } from '../../core/testing/cut.ts'
 import { referencePark } from '../../core/testing/referenceParks.ts'
 import { breachView } from '../../core/view/firstPersonView.ts'
 import { SHELTER_PLAIN } from '../../core/data/look.ts'
+import { mapShelter } from '../../assets/looks/brochure/index.ts'
 import { createLead } from '../scene/lead.ts'
 
 /** The night at the door with the opening over, `way` chosen or not. */
@@ -79,6 +80,12 @@ describe('the map night draws nothing that points the way', () => {
       expect(wayFinders(breachView(allOn(today), []))).toEqual(expect.arrayContaining(['helicopter', 'way-out light']))
     })
   }
+})
+
+describe("the map night's shelter is the kit's plain shelter", () => {
+  it('SHELTER_PLAIN is the variant the kit draws with no sockets and no lit board (mapShelter)', () => {
+    expect(SHELTER_PLAIN).toBe(mapShelter)
+  })
 })
 
 describe('the one prompt: the folded map', () => {
