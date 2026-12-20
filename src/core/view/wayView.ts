@@ -13,6 +13,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
 import { armedAt } from '../breach/opening.ts'
 import { OPENING } from '../data/opening.ts'
+import { paperBlocks } from './paperBlocks.ts'
 
 const secondsSince = (now: number, tick: number): number => (now - tick) / TICK_HZ
 
@@ -49,6 +50,7 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
     lesson,
     pointsAsked: night.pointsAsked === true,
     ways: (level.way.opened ?? []).map((o) => ({ x: o.at.x / m, y: o.at.z / m })),
+    blocks: paperBlocks(level, act.park),
   }
 }
 

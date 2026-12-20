@@ -203,6 +203,12 @@ export interface MapNightView {
   readonly pointsAsked: boolean
   /** Addendum 30 (2): each gate the cut built in a ground's fence (WayLevel.opened), at its middle in site cells: part of the park as built, drawn on the paper as a gate. */
   readonly ways: readonly { readonly x: number; readonly y: number }[]
+  /**
+   * Look round thirty-two (R199, ruling F's drawing half): the lines that stop a walk as the park was built, each end in
+   * site cells (src/core/view/paperBlocks.ts): fences with their gates, glass, buildings' walls, the site's edge, the
+   * checkpoint's booth, the town's gate. Pristine: whole as built, whatever the night broke; never the wrecks.
+   */
+  readonly blocks: readonly { readonly a: { readonly x: number; readonly y: number }; readonly b: { readonly x: number; readonly y: number } }[]
 }
 
 /**

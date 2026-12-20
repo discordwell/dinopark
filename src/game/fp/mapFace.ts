@@ -137,6 +137,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
           return [fx * kx, fy * ky]
         }
         shoreline(sheetCtx, onSheet, map.ground, metres)
+        blockLines(sheetCtx, onSheet, night.blocks, metres)
         drawPencil(sheetCtx, onSheet, map, night, metres)
         texture.needsUpdate = true
         return
@@ -765,6 +766,25 @@ export function printName(c: CanvasRenderingContext2D, x: number, y: number, tex
   c.strokeRect(left + 0.5, top + 0.5, w - 1, h - 1)
   c.fillStyle = F.line
   c.fillText(text, left + w / 2, top + h / 2 + 0.5)
+  c.restore()
+}
+
+/**
+ * Look round thirty-two (R199, MAP_FACE.block): each line that stops a walk as the park was built (MapNightView.blocks,
+ * site cells), printed on the sheet through `at` (world metres to its pixels) in the map's fence ink.
+ */
+export function blockLines(c: CanvasRenderingContext2D, at: Projection, blocks: MapNightView['blocks'], metres: number): void {
+  if (F.blockWidth <= 0 || blocks.length === 0) return
+  const path = new Path2D()
+  for (const { a, b } of blocks) {
+    path.moveTo(...at(a.x * metres, a.y * metres))
+    path.lineTo(...at(b.x * metres, b.y * metres))
+  }
+  c.save()
+  c.strokeStyle = F.block
+  c.lineWidth = F.blockWidth
+  c.lineCap = 'round'
+  c.stroke(path)
   c.restore()
 }
 

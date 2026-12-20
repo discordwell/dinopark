@@ -11,6 +11,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { IDLE_INPUT } from '../../src/contract/breach.ts'
 import type { BreachAct, GameState } from '../../src/contract/game.ts'
+import { PLAYER } from '../../src/core/data/breach.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { withWay } from '../../src/core/breach/mapNight.ts'
 import { advanceGame } from '../../src/core/game.ts'
@@ -116,7 +117,17 @@ for (const park of parks) {
   const d = Math.hypot(from.x - way.radio.x, from.z - way.radio.z) || 1
   states.push([`${park}-radio`, standing(door, { x: way.radio.x + ((from.x - way.radio.x) / d) * 1.4, z: way.radio.z + ((from.z - way.radio.z) / d) * 1.4 }, way.radio, -0.3)])
   const water = bank(door, door.breach.player.at)
-  if (water) states.push([`${park}-water`, standing(door, water.at, water.edge, -0.25)])
+  if (water) {
+    states.push([`${park}-water`, standing(door, water.at, water.edge, -0.25)])
+    // A metre out and as close as a walk is stopped (PLAYER.radius), looking at the water as a walker does and down at it.
+    const toward = (d: number): V => {
+      const n = Math.hypot(water.at.x - water.edge.x, water.at.z - water.edge.z) || 1
+      return { x: water.edge.x + ((water.at.x - water.edge.x) / n) * d, z: water.edge.z + ((water.at.z - water.edge.z) / n) * d }
+    }
+    states.push([`${park}-water-1`, standing(door, toward(1), water.edge, 0)])
+    states.push([`${park}-water-stopped`, standing(door, toward(PLAYER.radius + 0.01), water.edge, 0)])
+    states.push([`${park}-water-stopped-down`, standing(door, toward(PLAYER.radius + 0.01), water.edge, -0.6)])
+  }
 }
 
 const served = join(root, 'dist', 'look-states')

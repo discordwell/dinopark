@@ -1089,6 +1089,15 @@ export const MAP_FACE = {
    */
   shore: '#0d4d6e',
   shoreWidth: 1.25,
+  /**
+   * Look round thirty-two (R199, ruling F: "What blocks walking ... is drawn on the paper"; night-step-22: "caught on walls
+   * among the buildings by the start", "did not know which way the railing ran"): under the map's night every line that
+   * stops a walk as the park was built (MapNightView.blocks: fences and their gates, glass, buildings' walls, the site's
+   * edge, the booth, the town's gate) is printed on the sheet in `block`, `blockWidth` sheet pixels wide, as a printed map
+   * draws a fence. [mine] Undo: blockWidth 0.
+   */
+  block: '#1d2a33',
+  blockWidth: 1,
   paper: '#f4e9c8',
   line: '#123849',
   gold: '#ffb928',
@@ -1159,8 +1168,13 @@ export const SITE_EDGE = { asset: 'fence.light', gap: 0.05 } as const
  * night is the timber bank rail `asset` at grade on the dry side of every blocking water box (railCaps.ts bankRails), its
  * centreline `out` metres from the box's face, bays `bay` along each run, a `end` sleeve on an open end and a `turn`
  * sleeve on a right angle, in place of round twenty-seven's cap on posts and the guest rail dressing laid on the bank.
+ * Look round thirty-two (R199, ruling F: "Water you cannot enter has an edge you can see"; night-step-21 frame 061, "Water
+ * you can't enter. Your feet keep stepping ... Nothing says it's a wall"): at 0.4 the rail's middle stood where a walker
+ * stops (PLAYER.radius 0.35 out from the water), so the player stood in the rail and saw open water; at 0.16 its water face
+ * is the water's edge and the walk stops at its near face (look-shots r1: before, base/028; after, the frames of water-*).
+ * Undo: 0.4.
  */
-export const BANK_RAIL = { asset: 'prop.rail.bank', out: 0.4, bay: 0, end: 1, turn: 2 } as const
+export const BANK_RAIL = { asset: 'prop.rail.bank', out: 0.16, bay: 0, end: 1, turn: 2 } as const
 
 /**
  * Round nine, stranger B through the test door: "the red diamond is the only guide on the night and it
