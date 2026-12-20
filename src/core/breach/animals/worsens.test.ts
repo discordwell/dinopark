@@ -1,12 +1,17 @@
 // 09 rule 10, section 14 step 1 (lane/pack, 2026-12-20): a job done wakes the sleeping pairs nearest the jobs left, and
 // each comes to feed beside the job left nearest it.
 import { describe, expect, it } from 'vitest'
-import type { Actor, ActorAttention } from '../../../contract/breach.ts'
+import type { Actor, ActorAttention, AnimalTickInput } from '../../../contract/breach.ts'
 import { JOB } from '../../data/breach.ts'
 import { actorId, packId, tickOf } from '../../ids.ts'
 import { distance } from '../../geom/vec2.ts'
+import type { BreachLevel } from '../../../contract/level.ts'
+import { FODDER } from '../../data/animals.ts'
+import { TICK_HZ } from '../../data/scale.ts'
 import { HOSTILE } from '../../../testing/attention.ts'
-import { jobWakes } from './step.ts'
+import { corridorBreachState, corridorLevel, corridorPoint } from '../../../testing/levels.ts'
+import { spawnActors, startHeadline } from './spawn.ts'
+import { jobWakes, stepAnimals } from './step.ts'
 
 const ASLEEP: ActorAttention = { state: 'ignoring', seconds: 0, by: null, noticed: 0 }
 
@@ -41,5 +46,30 @@ describe('a job done wakes the sleeping pairs nearest the jobs left', () => {
   it('off, or with no job left, wakes nobody', () => {
     expect(jobWakes(actors, attention, left, 0)).toBe(actors)
     expect(jobWakes(actors, attention, [], 2)).toBe(actors)
+  })
+})
+
+describe('a woken pair feeds at its new place', () => {
+  const base = corridorLevel()
+  const level: BreachLevel = { ...base, packs: base.packs.map((p) => ({ ...p, species: 'velociraptor' as const, count: 2 })) }
+  const there = corridorPoint(12, 14)
+
+  it('walks there asleep to you and stays; without it, it stays at its own food', () => {
+    const run = (feedsAt?: typeof there) => {
+      const actors = spawnActors(level).map((a) => (a.pack !== null && feedsAt !== undefined ? { ...a, feedsAt } : a))
+      const player = { ...corridorBreachState(level).player, at: corridorPoint(2, 2) }
+      let i: AnimalTickInput = { tick: tickOf(0), player, shotFrom: null, shotHit: null, noises: [], actors, attention: actors.map(() => ASLEEP), headline: startHeadline(level), walkedCells: 0, doorGrace: false, lit: false }
+      for (let t = 0; t < 30 * TICK_HZ; t++) {
+        const r = stepAnimals(level, { ...i, tick: tickOf(t) })
+        i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline }
+      }
+      return i
+    }
+    const woke = run(there)
+    const pack = woke.actors.filter((a) => a.pack !== null)
+    expect(pack.map((a) => a.mode)).toEqual(['feeding', 'feeding'])
+    for (const a of pack) expect(distance(a.at, there)).toBeLessThan(FODDER.feedSpreadMetres + 0.5)
+    expect(woke.attention.every((x) => x.state === 'ignoring')).toBe(true)
+    for (const a of run().actors.filter((x) => x.pack !== null)) expect(distance(a.at, there)).toBeGreaterThan(50)
   })
 })
