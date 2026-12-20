@@ -1,6 +1,6 @@
 # The day as built, for the response screen and the big break
 
-Research for design round 7 (brief: `/home/user/coordinator/jobs/zones/brief.md`). Written 2026-12-19. It describes the worktree `/home/user/trees/zones` at 9d1d0f7f. `git diff --stat 4e38c30e 9d1d0f7f -- src tools` is empty, so the numbers below hold for both commits. It proposes no design.
+Research for design round 7 (from the coordinator's brief for the round). Written 2026-12-19. It describes the worktree of the round at 9d1d0f7f. `git diff --stat 4e38c30e 9d1d0f7f -- src tools` is empty, so the numbers below hold for both commits. It proposes no design.
 
 **Labels.**
 - `[code: f NAME]` is read from file f, constant or function NAME.
