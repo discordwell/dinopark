@@ -18,7 +18,7 @@ import { FB_VIEW } from '../data/fbLook.ts'
 import { worldToPaper } from '../data/scale.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { createRng, type Rng } from '../rng.ts'
-import { stepOver } from './ground.ts'
+import { stepOver, walkOver } from './ground.ts'
 import { H, KIND, W, buildingsOf, doorOf, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 
 export type Rounds = 'stun' | 'lethal'
@@ -182,9 +182,9 @@ export function startBreakout(park: FbPark, penId: number, seed = breakoutSeed(p
   if (!pen) throw new Error(`no pen ${penId} to break out of`)
   const at = breakSpot(park, penId)
   // The guests stand on the nearest path when it is near (09 7.1: "sixteen guests 50 m off"), else on the way to it,
-  // DESK.guestsOffM out: in view of the breaking pen either way.
+  // DESK.guestsOffM out along the ground (never across a pen: frames2/014 had them stand in one): in view either way.
   const path = nearestCell(park, at, (c) => park.kind[c] === KIND.path)
-  const crowdAt = path >= 0 && dist(cellSpot(path), at) <= DESK.guestsNearM ? cellSpot(path) : toward(at, path >= 0 ? cellSpot(path) : cellSpot(penEnds(pen).front), DESK.guestsOffM)
+  const crowdAt = path >= 0 && dist(cellSpot(path), at) <= DESK.guestsNearM ? cellSpot(path) : walkOver(park, at, path >= 0 ? cellSpot(path) : cellSpot(penEnds(pen).front), DESK.guestsOffM)
   const vc = park.buildings.find((b) => b.kind === 'visitorCenter')
   const crowd: Crowd = { at: crowdAt, exit: vc ? cellSpot(doorOf(vc)) : { x: crowdAt.x, y: H * M }, n: DESK.guests, hurt: 0, evacuatedAt: null }
   const home = mean((squareCells(pen.corner, sideOf(pen.species)) ?? [pen.corner]).map(cellSpot))

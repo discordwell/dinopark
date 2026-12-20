@@ -9,7 +9,7 @@ import { ICE_AGE, ROUNDS } from '../data/frontBack.ts'
 import { nightAhead } from '../frontback/iceAge.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import { runDay, sirensOf, type Answer, type NearMiss, type Response, type Siren } from '../frontback/day.ts'
-import type { TimedOrder } from '../desk/breakout.ts'
+import { breakoutSeed, outcomeOf, playBreakout, type TimedOrder } from '../desk/breakout.ts'
 import { reading } from '../frontback/hand.ts'
 import { morningAfter, parkOpen, type NightReport } from '../frontback/morning.ts'
 import { newFbPark, type FbPark } from '../frontback/park.ts'
@@ -174,8 +174,26 @@ export function flowMorning(f: Flow, report: NightReport): Flow | null {
   return recorded(f, { kind: 'night', report }, { park, beat: park.over ? { kind: 'last' } : { kind: 'build' } })
 }
 
-/** The park the screen draws: between a day's end and its card put away, the day's own (see Verdict). */
-export const parkOnScreen = (f: Flow): FbPark => (f.beat.kind === 'closing' || f.beat.kind === 'verdict' ? f.beat.shown : f.park)
+/** The park the screen draws by a day's answers: kept per answers, so a frame draws the same park object as the last. */
+const answeredPark = new WeakMap<ReadonlyMap<number, Answer | Response>, { readonly of: FbPark; readonly shown: FbPark }>()
+
+/**
+ * The park the screen draws: between a day's end and its card put away, the day's own (see Verdict). During a day, a
+ * siren answered on the response screen has had its bill rise into the cash there (09 7.1), so the cash drawn after it
+ * has that bill off already; a card's bill is paid at the day's end, as before.
+ */
+export function parkOnScreen(f: Flow): FbPark {
+  const b = f.beat
+  if (b.kind === 'closing' || b.kind === 'verdict') return b.shown
+  if (b.kind !== 'day') return f.park
+  const kept = answeredPark.get(b.answers)
+  if (kept && kept.of === f.park) return kept.shown
+  let billM = 0
+  for (const [pen, a] of b.answers) if ('kind' in a) billM += outcomeOf(playBreakout(f.park, pen, breakoutSeed(f.park, pen), a.orders)).billM
+  const shown = billM === 0 ? f.park : { ...f.park, cashM: f.park.cashM - billM }
+  answeredPark.set(b.answers, { of: f.park, shown })
+  return shown
+}
 
 export function flowRunDay(f: Flow): Flow {
   // R138 (1): after the last card the days run on, with no number to meet.

@@ -8,7 +8,9 @@ import { DESK, DESK_SPECIES } from '../data/desk.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
 import { giveOrder, outcomeOf, playBreakout, startBreakout, stepBreakout, type BreakoutOutcome } from './breakout.ts'
 import { scripted, type Player, type Variant } from './script.ts'
-import type { FbPark } from '../frontback/park.ts'
+import { FB_SITE } from '../data/frontBack.ts'
+import { W, isSolid, type FbPark } from '../frontback/park.ts'
+import { firstSiren } from '../testing/firstSiren.ts'
 
 const SEEDS = [1, 2, 3, 4, 5, 6]
 /** 09 section 7.3: an order changes the screen when it moves one of these by at least this much, on average. */
@@ -41,6 +43,19 @@ const PAIRS: readonly { readonly name: string; readonly pens: (sp: FbPark['pens'
   { name: 'the helicopter, or the nearest station', pens: any, a: { unit: 'helicopter' }, b: { unit: 'station' } },
   { name: 'a station, or the keepers', pens: any, a: { unit: 'station' }, b: { unit: 'keepers' } },
 ]
+
+describe('where a breakout starts', () => {
+  it('the guests stand on open ground, never in a pen or a building (frames2/014: they stood in the breaking pen)', () => {
+    const parks = [...REFERENCE_PARK_NAMES.map((n) => referencePark(n).park), firstSiren().park]
+    for (const park of parks) {
+      for (const pen of park.pens) {
+        const c = startBreakout(park, pen.id).crowd.at
+        const cell = Math.floor(c.y / FB_SITE.cellPaperMetres) * W + Math.floor(c.x / FB_SITE.cellPaperMetres)
+        expect(isSolid(park.kind[cell]!), `${pen.name} at ${JSON.stringify(c)}`).toBe(false)
+      }
+    }
+  })
+})
 
 describe('one small breakout on each test park', () => {
   for (const name of REFERENCE_PARK_NAMES) {

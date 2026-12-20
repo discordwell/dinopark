@@ -79,3 +79,17 @@ export function stepOver(park: FbPark, from: Spot, to: Spot, metres: number, own
   for (const n of neighbours(park, a, own)) if (f[n]! < f[next]!) next = n
   return next === a ? toward(from, to, metres) : toward(from, middle(next), metres)
 }
+
+/** `metres` along the ground from `from` toward `to`: stepOver again and again, until walked or there. */
+export function walkOver(park: FbPark, from: Spot, to: Spot, metres: number, own = -1): Spot {
+  let at = from
+  let left = metres
+  for (let i = 0; i < 4 * (W + H) && left > 1e-9; i++) {
+    const next = stepOver(park, at, to, left, own)
+    const d = dist(at, next)
+    if (d < 1e-9) break
+    left -= d
+    at = next
+  }
+  return at
+}

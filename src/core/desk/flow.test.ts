@@ -3,36 +3,10 @@
  * given, its bill comes off the day's money, and a reload (the run replayed) gives the same park.
  */
 import { describe, expect, it } from 'vitest'
-import { advice } from '../frontback/players.ts'
-import { flowAct, flowAnswer, flowRead, flowReplay, flowRunDay, flowStart, flowTick, type Flow } from '../view/fbFlow.ts'
+import { flowAnswer, flowReplay, flowTick, parkOnScreen, type Flow } from '../view/fbFlow.ts'
+import { firstSiren } from '../testing/firstSiren.ts'
 import { breakoutSeed, outcomeOf, playBreakout } from './breakout.ts'
 import { scripted } from './script.ts'
-
-function buildToOpen(f: Flow): Flow {
-  for (let i = 0; i < 40; i++) {
-    const a = advice(f.park).click
-    const next = a && flowAct(f, a)
-    if (!next) return f
-    f = next
-  }
-  return f
-}
-
-/** Seed 16 as the follower builds, to its first siren (the flow's own test finds one on Series A's second day). */
-function firstSiren(): Flow {
-  let f = flowRead(flowStart(16))
-  for (let day = 0; day < 8 && f.beat.kind !== 'end'; day++) {
-    f = flowRunDay(buildToOpen(f))
-    for (let i = 0; i < 1000 && f.beat.kind === 'day'; i++) {
-      if (f.beat.waiting) return f
-      f = flowTick(f, 0.25)
-    }
-    while (f.beat.kind === 'closing') f = flowTick(f, 0.5)
-    if (f.beat.kind === 'verdict') f = flowRead(f)
-    if (f.beat.kind === 'letter') f = flowRead(f)
-  }
-  throw new Error('no siren')
-}
 
 const dayOver = (f: Flow): Flow => {
   for (let i = 0; i < 1000 && f.beat.kind === 'day' && !f.beat.waiting; i++) f = flowTick(f, 0.25)
@@ -57,6 +31,12 @@ describe('a siren answered on the response screen', () => {
     // The same day answered with the siren's card's cheapest answer costs what the card says, not the response's bill.
     const carded = dayOver(flowAnswer(sirened, waiting!.answers[0]!))
     expect(answered.park.cashM - carded.park.cashM).toBeCloseTo(waiting!.answers[0]!.billM - outcomeOf(played).billM, 9)
+    // Back from the response screen the builder's cash has the bill off already, as the response screen's cash had;
+    // a card's bill waits for the day's end (frames2/041: the cash went back up on the way back).
+    const back = flowAnswer(sirened, { kind: 'response', orders: played.orders })
+    expect(parkOnScreen(back).cashM).toBeCloseTo(park.cashM - outcomeOf(played).billM, 9)
+    expect(parkOnScreen(back)).toBe(parkOnScreen(back))
+    expect(parkOnScreen(flowAnswer(sirened, waiting!.answers[0]!)).cashM).toBe(park.cashM)
     const again = flowReplay({ seed: answered.seed, steps: answered.steps })
     expect(again.park.cashM).toBe(answered.park.cashM)
     expect(again.park.breakouts).toEqual(answered.park.breakouts)

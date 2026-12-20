@@ -311,6 +311,8 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   let escAt: number | null = null
   let lastHand: ReturnType<FbHooks['hand']> = { hover: null, corner: null, drawn: null, ok: null, refusal: null, turn, spoils: 0, gain: null }
   const draw = (seconds: number): void => {
+    // First, so a response answered on this frame is drawn in the builder already: not its siren's card for a frame.
+    desk?.frame(seconds)
     const building = flow.beat.kind === 'build'
     const pointer = screen.hover()
     if (pointer !== builtUnder) builtUnder = null
@@ -326,7 +328,6 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     const phase: FbPhase = options.watch ? { kind: 'day', t } : phaseOf(flow.beat)
     screen.draw({ park, frame, phase, inspecting, guests, held: building ? held : null, turn, naming: inspecting === null ? null : naming, morning: flow.steps.at(-1)?.kind === 'night' }, seconds)
     sound?.frame({ flow, held: building ? held : null, turn, hover, ok: lastHand.ok, inspecting, line: frame.line, screenAt: screen.screenAt, lost: screen.lostOpen() })
-    desk?.frame(seconds)
     if (gpuBehind()) return
     // The frame sent last is finished: it is the picture on screen now.
     shown = sent
