@@ -12,11 +12,12 @@ import { ISLAND_MAP, ISLAND_NIGHT, isHunterKind } from '../data/island.ts'
 import { SPECIES } from '../data/species.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
-import { REFERENCE_ISLAND_NAMES, REFERENCE_ISLAND_PLAYERS, TWENTY_ISLANDS, islandGameAtTheCut } from '../testing/islands.ts'
+import { REFERENCE_ISLAND_NAMES, TWENTY_ISLANDS, islandGameAtTheCut, referenceIsland } from '../testing/islands.ts'
+import { xOf, yOf } from '../frontback/park.ts'
 import { playNight } from '../testing/night.ts'
 import { penCentre } from '../breach/animals/spawn.ts'
 import { cutReading } from './cut.ts'
-import { ZONE_CELLS, islandNight, type IslandNight } from './night.ts'
+import { ZONE_CELLS, dayStationCell, islandNight, type IslandNight, type StationSpot } from './night.ts'
 import { ratingOf } from './rating.ts'
 import type { Island, OurZone } from './state.ts'
 
@@ -131,8 +132,9 @@ describe('an island at the cut as the night', () => {
   }, 120_000)
 
   it.each(REFERENCE_ISLAND_NAMES)('the reference island %s: both scripted night players reach an ending', (name) => {
-    const { seed } = REFERENCE_ISLAND_PLAYERS[name]
-    const { cut } = at(seed)
+    // The island as saved (core twenty, 09 section 14 step 2).
+    const night = islandNight(referenceIsland(name).island)
+    const cut = cutAt({ version: 1, act: 'build', seed: referenceIsland(name).seed as Seed, park: night.state, risk: newRisk(), round: 'seriesA' } as BuildAct)
     for (const profile of ['skilled', 'firstTimer'] as const) expect(playNight(cut.act, profile).ending, profile).not.toBeNull()
   }, 300_000)
 
@@ -255,4 +257,63 @@ describe("the island's leaders at night", () => {
     }
     expect(named).toBeGreaterThan(0)
   }, 120_000)
+})
+
+// Core twenty, step 3 (the builder's ask of 2026-12-20T00:11Z): the island's own stations stand on its night where its
+// day draws them (ISLAND_LOOK.open.stations), and a block with none built gets R179 (2)'s one station on the landing.
+describe("the island's own stations in its night (core twenty, step 3)", () => {
+  const zoneOrigin = (night: IslandNight, island: Island, zone: number) => ({ x0: (island.zones[zone]!.x - night.block.x) * ZONE_CELLS.w, y0: (island.zones[zone]!.y - night.block.y) * ZONE_CELLS.h })
+  /** How the night placed stations before core twenty: the nearest spot to the zone's anchor (its centre, the door's on the landing). */
+  const atTheAnchor: StationSpot = (_o, _s, anchor) => anchor
+  const levelOf = (n: IslandNight, seed: number) => cutAt({ version: 1, act: 'build', seed: seed as Seed, park: n.state, risk: newRisk(), round: 'seriesA' } as BuildAct).act.level
+
+  it.each(REFERENCE_ISLAND_NAMES)("%s: each station the island built stands where its day draws it, manned as its budget says", (name) => {
+    const { island } = referenceIsland(name)
+    const night = islandNight(island)
+    const built = night.zones.reduce((s, i) => s + ((island.zones[i] as OurZone).buildings?.stations ?? 0), 0)
+    expect(built).toBeGreaterThan(0)
+    expect(night.stations.length).toBe(built)
+    for (const st of night.stations) {
+      expect(st.supplied).toBe(false)
+      expect(st.manning).toBe(cutReading(island).stations.find((c) => c.zone === st.zone && c.station === st.station)!.manning)
+      const b = night.park.buildings.find((x) => x.id === st.id)!
+      expect(b.kind).toBe('station')
+      // Its square's corner within a cell of the day's place (the nearest spot the builder's rules allow).
+      const day = dayStationCell(zoneOrigin(night, island, st.zone), st.station)
+      expect(Math.max(Math.abs(xOf(b.corner) - xOf(day)), Math.abs(yOf(b.corner) - yOf(day))), `${name} station ${st.zone}:${st.station}`).toBeLessThanOrEqual(1)
+    }
+  }, 60_000)
+
+  // What moving the stations changed, against the same night with them at the anchor as before: the island's animals
+  // are all still on the night or counted as left, the pens keep their night states, the leader is the same, and the
+  // level holds the same pens and the same packs. A station set where a herd's ground stood takes that room, so a
+  // herd may stand elsewhere and fewer or more of its heads fit (rich: 12 gallimimus more; fenced: the pen left out
+  // for want of room is another, and 9 gallimimus more); nothing else differs.
+  it.each(REFERENCE_ISLAND_NAMES)("%s: the night differs from the one with stations at the anchor only by where the stations stand and the room they take", (name) => {
+    const { island, seed } = referenceIsland(name)
+    const now = islandNight(island), before = islandNight(island, atTheAnchor)
+    const owned = (n: IslandNight) => [...n.placed, ...n.left].reduce((m, a) => m.set(`${a.zone}:${a.species}:${a.from}`, (m.get(`${a.zone}:${a.species}:${a.from}`) ?? 0) + a.heads), new Map<string, number>())
+    expect(owned(now)).toEqual(owned(before))
+    expect(now.leader).toEqual(before.leader)
+    expect(now.stations.map((s) => [s.zone, s.station, s.manning])).toEqual(before.stations.map((s) => [s.zone, s.station, s.manning]))
+    expect(now.pens.map((p) => p.state).sort()).toEqual(before.pens.map((p) => p.state).sort())
+    const a = levelOf(now, seed), b = levelOf(before, seed)
+    expect(a.packs.map((p) => `${p.species}:${p.count}`).sort()).toEqual(b.packs.map((p) => `${p.species}:${p.count}`).sort())
+    expect(a.headline.species).toBe(b.headline.species)
+    // Every station moved: none of the island's own stands where the anchor put it.
+    const cells = (n: IslandNight) => n.stations.map((s) => n.park.buildings.find((x) => x.id === s.id)!.corner)
+    for (const c of cells(now)) expect(cells(before)).not.toContain(c)
+  }, 60_000)
+
+  it("R179 (2): a block with no station built gets one, manned, in the landing's zone", () => {
+    const { island } = referenceIsland('thin')
+    const bare: Island = { ...island, zones: island.zones.map((z) => (z.land === 'ours' ? { ...z, buildings: { ...z.buildings, stations: 0 } } : z)) as Island['zones'] }
+    const night = islandNight(bare)
+    expect(night.stations).toEqual([{ id: night.stations[0]!.id, zone: bare.landing, station: 0, manning: 'manned', supplied: true }])
+    // In the landing's zone, at the nearest spot to its first station place that the landing's pens left.
+    const b = night.park.buildings.find((x) => x.id === night.stations[0]!.id)!
+    const o = zoneOrigin(night, bare, bare.landing)
+    expect([xOf(b.corner) >= o.x0 && xOf(b.corner) < o.x0 + ZONE_CELLS.w, yOf(b.corner) >= o.y0 && yOf(b.corner) < o.y0 + ZONE_CELLS.h]).toEqual([true, true])
+    expect(night.park.buildings.filter((x) => x.kind === 'station').length).toBe(1)
+  }, 60_000)
 })

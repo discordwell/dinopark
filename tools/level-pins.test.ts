@@ -16,6 +16,10 @@
  * Re-pinned by core nineteen at its merge of main 17462c2d, all six: lane/pack's woundRoundsPerFight 1.3 (above) on top
  * of core eighteen's islands, and the council's ask 27 and grant $18M (data/island.ts LETTERS) moving each island's
  * months; core eighteen's pins held on lane/core before the merge.
+ * Re-pinned by core twenty, the three islands (09 section 14, step 2 froze them as data, which moved no level): each
+ * island's stations now stand on its night where its day draws them (ISLAND_LOOK.open.stations; night.ts
+ * dayStationCell) and not at the zone's anchor, so the regulation's stations the cut supplies round them move too; at
+ * the anchor (islandNight's `spot` (_o, _s, anchor) => anchor) the old pins 60243e5564, a6bf0cd883, 7d5c7ebd3f hold.
  */
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
@@ -25,9 +29,9 @@ const PINNED = {
   compact: '36e2b5abef',
   sprawling: 'd51c149c0f',
   exposed: 'eb5881c427',
-  thin: '60243e5564',
-  rich: 'a6bf0cd883',
-  fenced: '7d5c7ebd3f',
+  thin: 'f9d469d626',
+  rich: '12b6c9c13e',
+  fenced: '8c1f2f9df6',
 } as const
 
 describe('the six places generate the same level (round twenty-one, step 5)', () => {

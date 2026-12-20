@@ -12,7 +12,9 @@
  *   (asks/gameplay.md: the night has no den).
  * - Each zone's herd and pack is a ground in its zone with the island's heads, thinned to what the zone's room left
  *   holds (the rest counted as left), a moat round a locked zone's and
- *   electric (out) round an open zone's; each station a station.
+ *   electric (out) round an open zone's; each station a station where the island's day draws it (core twenty, step 3:
+ *   ISLAND_LOOK.open.stations, at the nearest spot the builder's rules allow); a block with none built gets one station
+ *   at the landing's first station place, R179 (2)'s supplied weapon station.
  * - The leader is the island's (rule 17): a pen's animal; a herd's or a pack's eldest cannot lead yet (asks/gameplay.md).
  *
  * Every animal placed is one the island owns; what does not fit, or lives outside the block, is listed as left.
@@ -20,6 +22,8 @@
 import type { ParkState, SpeciesId } from '../../contract/park.ts'
 import { BUILDING_SIDE, OPEN_GROUND, ROUNDS, START, type FenceKind } from '../data/frontBack.ts'
 import { ISLAND_MAP, ISLAND_NIGHT, NIGHT_GROUND, NIGHT_GROUND_FIT, isHunterKind } from '../data/island.ts'
+import { ISLAND_LOOK } from '../data/islandLook.ts'
+import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { act, type Action, type PlaceableBuilding } from '../frontback/actions.ts'
 import { freeGrounds, groundSize, layGround } from '../frontback/grounds.ts'
 import { parkStateOf } from '../frontback/night.ts'
@@ -28,7 +32,7 @@ import { penId } from '../ids.ts'
 import { SPECIES } from '../data/species.ts'
 import { newRisk } from '../park/newPark.ts'
 import { ratePark } from '../ratings/rate.ts'
-import { cutReading, nightPairs, type Exhibit, type PenNight } from './cut.ts'
+import { cutReading, nightPairs, stationsAtTheCut, type Exhibit, type Manning, type PenNight } from './cut.ts'
 import type { Island, OurZone, ZoneIndex } from './state.ts'
 import { isOurs, zoneIndexOf } from './zones.ts'
 
@@ -62,8 +66,32 @@ export interface IslandNight {
   /** The island's leader (rule 17), and its pen on the site when it is a placed pen's animal. */
   readonly leader: Exhibit | null
   readonly leaderPen: number | null
+  /**
+   * Core twenty, step 3: each station on the site, by the zone it stands for and its place among that zone's stations,
+   * with its manning at the cut (cutReading's, step 4); `supplied` is R179 (2)'s station for a block with none built.
+   */
+  readonly stations: readonly NightStation[]
   /** Edited by gameplay, round twenty (07 step 4): each placed pen's id on the site, its exhibit and its rule-17 state (cutReading's). */
   readonly pens: readonly { readonly id: number; readonly exhibit: Exhibit; readonly state: PenNight }[]
+}
+
+export interface NightStation {
+  readonly id: number
+  readonly zone: ZoneIndex
+  readonly station: number
+  readonly manning: Manning
+  readonly supplied: boolean
+}
+
+/**
+ * Where a zone's station `s` stands by day, as a cell of the zone on the night's site: the island's screen draws it at
+ * ISLAND_LOOK.open.stations[s], local metres from the zone's middle, and a night zone is the island's zone at
+ * CELL_WORLD_METRES a cell (360 by 240 m).
+ */
+export function dayStationCell(o: { x0: number; y0: number }, s: number): number {
+  const [lx, lz] = ISLAND_LOOK.open.stations[Math.min(s, ISLAND_LOOK.open.stations.length - 1)]!
+  const at = (local: number, cells: number): number => Math.max(0, Math.min(cells - 1, Math.floor(((cells * CELL_WORLD_METRES) / 2 + local) / CELL_WORLD_METRES)))
+  return cellOf(o.x0 + at(lx, ZONE_CELLS.w), o.y0 + at(lz, ZONE_CELLS.h))
 }
 
 const inBlock = (w: { x: number; y: number }, z: { x: number; y: number }): boolean =>
@@ -167,7 +195,11 @@ function standIn(park: FbPark, zones: readonly { x0: number; y0: number }[], sid
 
 const centreOf = (o: { x0: number; y0: number }): number => cellOf(o.x0 + Math.floor(ZONE_CELLS.w / 2), o.y0 + Math.floor(ZONE_CELLS.h / 2))
 
-export function islandNight(island: Island): IslandNight {
+/** Where a zone's station is put on the night's site (core twenty: where the day draws it; the night before put it nearest the zone's anchor). */
+export type StationSpot = (o: { x0: number; y0: number }, station: number, anchor: number) => number
+const onTheDay: StationSpot = (o, s) => dayStationCell(o, s)
+
+export function islandNight(island: Island, spot: StationSpot = onTheDay): IslandNight {
   const w = nightBlock(island)
   const zones = island.zones.map((z, i) => ({ z, i })).filter(({ z }) => inBlock(w, z)).map(({ i }) => i).sort((a, b) => a - b)
   const reading = cutReading(island)
@@ -242,7 +274,18 @@ export function islandNight(island: Island): IslandNight {
   // The order the night needs them: each pen in its own zone, the stations, the packs (the night's raptors), the
   // pens that found no room at home in the nearest zone that has it, then the herds.
   const homeless = reading.pens.filter((p) => zones.includes(p.exhibit.zone) && !placePen(p.exhibit, p.state, [originOf(w, island.zones[p.exhibit.zone]!)]))
-  for (const z of ours) for (let s = 0; s < z.buildings.stations; s++) park = building(park, 'station', [originOf(w, z)], anchor)
+  // Core twenty, step 3: each station where the island's day draws it (before: the nearest spot to the zone's anchor).
+  const stations: NightStation[] = []
+  const station = (o: { x0: number; y0: number }, zone: ZoneIndex, s: number, manning: Manning, supplied: boolean): void => {
+    const id = park.nextId
+    const next = building(park, 'station', [o], () => spot(o, s, anchor(o)))
+    if (next === park) return
+    park = next
+    stations.push({ id, zone, station: s, manning, supplied })
+  }
+  for (const z of ours) for (const st of stationsAtTheCut(z)) station(originOf(w, z), st.zone, st.station, st.manning, false)
+  // R179 (2): a night with no station the player built has the one the regulation asks, so it has a rifle to find.
+  if (!stations.length) station(home, island.landing, 0, 'manned', true)
   const noRoom: LeftAnimal[] = []
   const ground = (z: OurZone, from: 'herd' | 'pack'): void => {
     const a = (from === 'herd' ? z.herd : z.pack)!
@@ -264,7 +307,7 @@ export function islandNight(island: Island): IslandNight {
   // The night's headline (the ratings' most menacing pen seen) is the headline's body, not a patroller.
   const headline = ratePark(base, newRisk()).headline?.pen ?? null
   const state: ParkState = { ...base, patrollers: patrollersOf(reading.leaders.slice(1), penOf, pens).filter((id) => id !== headline) }
-  return { block: w, zones, park, state, placed, left, leader, leaderPen, pens }
+  return { block: w, zones, park, state, placed, left, leader, leaderPen, stations, pens }
 }
 
 /**
