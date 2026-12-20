@@ -67,6 +67,16 @@ await driveBuild(3600, async (page, url) => {
     if (Object.keys(hold).length) await page.evaluate((h) => window.__dino!.act({ hold: h }), hold)
     for (let i = 0; i < Math.round(seconds / 0.1); i++) await page.evaluate(() => window.__dino!.step(0.1))
     await writeFile(join(out, `${name}.png`), await page.screenshot())
+    // Look round thirty-one, step 6: the same frame without the held pieces (window.__fpNoHeld), so tools/look/luma.ts
+    // --diff counts the pistol and the hand alone.
+    await page.evaluate(() => {
+      ;(globalThis as { __fpNoHeld?: boolean }).__fpNoHeld = true
+      window.__dino!.step(0)
+    })
+    await writeFile(join(out, `${name}-noheld.png`), await page.screenshot())
+    await page.evaluate(() => {
+      ;(globalThis as { __fpNoHeld?: boolean }).__fpNoHeld = false
+    })
     lines.push(`${name}: ${JSON.stringify(hold)} for ${seconds} s`)
     console.log(lines.at(-1))
   }
