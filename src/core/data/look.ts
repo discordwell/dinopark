@@ -447,7 +447,8 @@ export const HURT_EDGE = {
   leastSeconds: 0.7,
   /**
    * Look round twenty-six (actors' round fifteen: "The hurt-player red border frames every man's scene, so the scene's own
-   * colours compete with it"): through a man's scene for you, after its first `leastSeconds`, the rim stands at this opacity.
+   * colours compete with it"): through a man's scene for you the rim stands at this opacity; look round thirty-one (actors'
+   * round twenty-one): from the scene's first frame, where it stood whole for its first `leastSeconds`. Undo: hurt.ts `whole`.
    */
   inScene: 0.35,
 } as const

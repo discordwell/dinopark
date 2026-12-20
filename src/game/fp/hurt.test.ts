@@ -70,13 +70,16 @@ describe('the rim heard and seen together', () => {
     for (let t = 0; t < HURT_EDGE.leastSeconds + 0.3; t += 0.1) again({ sounds: [] }, 0.1, false)
     expect(again({ hurt: { seconds: 0 }, sounds: heard }, 0.1, false)).toEqual({ seconds: 0, opacity: 1 })
   })
-  it('stays through a man\'s scene for you, faint after its first moment so the scene is not framed in blood, and leaves once he is down', () => {
+  // Look round thirty-one (actors' round twenty-one, exposed's save: veins at full through the scene's first second read as
+  // "I am being hurt" over a man taking the hit for you): faint from the scene's first frame.
+  it('stays through a man\'s scene for you, faint from its first frame so the scene is not framed in blood, and leaves once he is down', () => {
     const rim = createRim()
     rim({ hurt: { seconds: 0 }, sounds: heard }, 0.1, false)
     const scene = frames(rim, 4, true)
     expect(scene.every((o) => o !== null)).toBe(true)
-    expect(scene.slice(0, Math.floor(HURT_EDGE.leastSeconds / 0.1) - 1).every((o) => o === 1)).toBe(true)
-    expect(scene.at(-1)).toBe(HURT_EDGE.inScene)
+    expect(scene.every((o) => o === HURT_EDGE.inScene)).toBe(true)
+    // A hurt heard on the scene's own frame: faint too.
+    expect(createRim()({ sounds: heard }, 0.1, true)?.opacity).toBe(HURT_EDGE.inScene)
     expect(frames(rim, 3).at(-1)).toBeNull()
     // Kept hurt by the rules through his scene, the same.
     const kept = createRim()
