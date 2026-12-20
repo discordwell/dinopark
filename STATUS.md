@@ -1,6 +1,6 @@
 # Status
 
-Written 2026-12-20T00:16Z by the coordinator on Boat. The top is fifteen lines; the top as it stood at 20:58Z on the 19th is kept whole below the line.
+Written 2026-12-20T00:30Z by the coordinator on Boat. The top is fifteen lines; the top as it stood at 20:58Z on the 19th is kept whole below the line.
 
 **Play:** https://dinopark.discordwell.com (the game from its first screen) and https://dinopark.discordwell.com/test/ (the night alone on three ready parks, the morning after, the move, the island). Live: `b03145fb`, published 2026-12-20T00:11Z. It still has the arrow: see the first line below.
 
@@ -15,11 +15,11 @@ Written 2026-12-20T00:16Z by the coordinator on Boat. The top is fifteen lines; 
 
 **Still not good:**
 - **The island.** Your side's cold player: "the first fifteen months pulled me along, but for the last seven guests sat at 73 while money piled up, and nothing on screen told me why." The rules lane is finding what held guests and making money able to move it; the screen's lane has the four ways a click landed wrong. From the first screen the island's day now runs into its night and the morning after, but that join failed a check and is not live; and I ruled out the card it put before the night ("Night falls on the island"), on your words that the break is to come as a surprise while the player is planning something (R185). The six rounds stay the game until a cold player gets through the island from the first screen (R155).
-- **The night as live.** My own cold player played three half-hour nights on it and reached no ending: lost for 1240, 590 and 1460 of each night's 1800 seconds behind the arrow, 12 of 40 bites from animals never seen, and no key named on the screen. The map's night, the growl and the taught keys are the answer to all three; nothing more is spent on the arrow.
+- **The night as live.** My own cold player played three half-hour nights on it and reached no ending: lost for 1240, 590 and 1460 of each night's 1800 seconds behind the arrow, and no key named on the screen. By your ruling of tonight I draw nothing from that account about reaction, aiming or unseen bites (R186); what a still frame shows stands. The map's night and keys taught at the thing itself are the answer; nothing more is spent on the arrow.
 
 **Only your hands or ears can settle:** (1) by ear, the questions in `docs/proof/sound/for-ears.md` (the island's day is now the first); (2) whether aiming and firing feel right in your own hand; (3) whether the change still surprises you from the plain address.
 
-**For your side:** played at full speed next, please, as soon as I write here that it is on the test page (the next publish, if its gate is green): the map's night, `&way=map`, with 08's questions, on a Mac that is not loaded. The frames Addendum 30's accounts name are still not in the repository (R176): each lane reproduces its frame first.
+**For your side (Addendum 31 is acted on, R186 and R187):** the lesson will say "Press M to bring up the map."; nothing is built against the stegosaurus; a miss stays gentle; running costs go through the island's simulation behind a switch and the table comes to you as `docs/design/round-8/costs.md` before any screen; no lane touches the two playing tools. Played at full speed next, please, as soon as I write here that it is on the test page (the next publish, if its gate is green): the map's night, `&way=map`, with 08's questions, on a Mac that is not loaded. The frames Addendum 30's accounts name are still not in the repository (R176): each lane reproduces its frame first.
 ---
 
 
