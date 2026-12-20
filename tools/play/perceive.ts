@@ -203,6 +203,9 @@ function heightOf(c: Collider): number {
   if (isAssetName(name)) return assetSpec(name).size[1]
   const kind = blockerKindOf(c)?.kind
   if (kind === 'trunk') return assetSpec('plant.sea-almond').size[1]
+  if (kind === 'booth') return assetSpec('station.checkpoint').size[1]
+  if (kind === 'wreck') return assetSpec('vehicle.helicopter-wreck').size[1]
+  if (kind === 'townGate') return assetSpec('gate.containment').size[1]
   if (kind !== 'building') return Infinity
   if (c.id.startsWith('bunker:tunnel')) return assetSpec('opening.tunnel').size[1]
   if (c.id.startsWith('bunker') || c.id.startsWith('center:')) return assetSpec('building.bunker').size[1]
@@ -234,6 +237,9 @@ function blockerWords(act: BreachAct, c: Collider): { readonly key: string; read
     case 'platform': return { key: `view:${second}`, what: "a viewing platform's legs and stairs" }
     case 'trunk': return { key: c.id, what: 'a tree trunk' }
     case 'relayCase': return { key: `relay:${second}`, what: "a relay's case" }
+    case 'booth': return { key: 'way:booth', what: "the guard post's booth" }
+    case 'wreck': return { key: `way:wreck:${c.id.split(':')[2]}`, what: 'a wrecked helicopter' }
+    case 'townGate': return { key: 'way:gate', what: "the town's gate" }
     case 'building': {
       const building = head === 'strongpoint' ? 'the staff shelter' : head === 'center' ? 'a command center' : head === 'bunker' ? 'the command center you left' : head === 'lab' ? 'the lab' : 'the visitor center'
       return { key: `building:${head}:${head === 'center' ? second : ''}`, what: `the wall of ${building}` }

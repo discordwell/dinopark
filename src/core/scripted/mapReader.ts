@@ -85,7 +85,7 @@ export function wayGoal(level: BreachLevel, b: BreachState, mind: WayMind | unde
   const way = level.way
   if (night === undefined || way === undefined) return null
   const from = believed(b, mind).player.at
-  if (night.gateOpens !== undefined) return { at: way.town.gate.at, cell: way.town.cell, why: 'gate' }
+  if (night.gateOpens !== undefined) return { at: way.town.at, cell: way.town.cell, why: 'gate' }
   if (night.lockdown !== undefined) {
     let best: { goal: WayGoal; cost: number } | null = null
     for (const r of night.rings) {
@@ -96,12 +96,12 @@ export function wayGoal(level: BreachLevel, b: BreachState, mind: WayMind | unde
       const cost = relay.cell === mind?.aim ? -1 : costTo(level, from, relay.box)
       if (best === null || cost < best.cost) best = { goal: { at: relay.box, cell: relay.cell, why: 'relay' }, cost }
     }
-    return best?.goal ?? { at: way.town.gate.at, cell: way.town.cell, why: 'gate' }
+    return best?.goal ?? { at: way.town.at, cell: way.town.cell, why: 'gate' }
   }
   const airfield = night.rings.find((r) => r.kind === 'airfield')
   const options: WayGoal[] = [
     ...(airfield !== undefined && !airfield.crossed ? [{ at: way.airfield.radio, cell: level.strongpointStep, why: 'look' as const }] : []),
-    ...(night.gateFound === undefined ? [{ at: way.town.gate.at, cell: way.town.cell, why: 'gate' as const }] : []),
+    ...(night.gateFound === undefined ? [{ at: way.town.at, cell: way.town.cell, why: 'gate' as const }] : []),
   ]
   if (options.length === 0) return null
   return options.reduce((a, g) => (costTo(level, from, g.at) < costTo(level, from, a.at) ? g : a))

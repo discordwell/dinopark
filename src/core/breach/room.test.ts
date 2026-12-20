@@ -95,7 +95,7 @@ describe('step 1: the place, on compact', () => {
     p = placed(p, room.hatches[out]!.at)
     p = walkTo(p, room.hatches[out]!.gate.inside, { straight: true })
     p = walkTo(p, room.hatches[out]!.gate.outside, { straight: true })
-    p = walkTo(p, roomed.level.way!.town.gate.at, { within: 1, seconds: 300 })
+    p = walkTo(p, roomed.level.way!.town.at, { within: 1, seconds: 300 })
     expect(p.ended).toBe('ended')
   })
 })

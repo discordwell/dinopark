@@ -9,7 +9,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { RelayId, Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Bearings, Gun, MapNight, Way, WayLevel } from '../../contract/way.ts'
-import { BEARINGS, CHECKPOINT, MAP_LIE, PISTOL, RADIO } from '../data/mapNight.ts'
+import { BEARINGS, CHECKPOINT, MAP_LIE, PISTOL, RADIO, WAY_BODIES } from '../data/mapNight.ts'
 import { AMMO, PLAYER } from '../data/breach.ts'
 import { add, distance, forward, right, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -17,13 +17,14 @@ import { TICK_SECONDS } from '../data/scale.ts'
 import { wrapAngle } from './player.ts'
 import { buildingDoor, gateInside, levelColliders } from '../../level/geometry.ts'
 import { stairFootOf } from './lead.ts'
-import { doorRelaysOf, socketsDone, socketsOf } from './power.ts'
+import { doorRelaysOf, rackPoint, socketsDone, socketsOf } from './power.ts'
 import { lineOfSight } from '../geom/ray.ts'
 import { moveCircle } from '../geom/move.ts'
 import { costFrom, fieldTo } from './way.ts'
 import { openingPoint } from './opening.ts'
 import { mendApproaches } from './wayApproach.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
+import { wayColliders } from './wayBodies.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** Whether the level is laid for the map's night (`withWay`): the one question every rule asks of it. */
@@ -51,11 +52,13 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
   const apron = add(step, scale(forward(yawTo(pad, step)), MAP_LIE.apronOutMetres))
   const wrecks = MAP_LIE.wrecks.map((w) => ({ at: add(add(apron, scale(forward(along), w.z)), scale(right(along), -w.x)), yaw: along + w.yaw }))
   const radio = add(step, scale(forward(yawTo(step, pad)), -MAP_LIE.radioOutMetres))
-  // The town: the guests' way in, outside the visitor center's door; its gate across the road, facing the park.
+  // The town: the guests' way in, outside the visitor center's door; its gate across the road, facing the park. R199 (F):
+  // the gate has a body, so where you stand at it is out on the park's side of its leaves.
   const door = buildingDoor(park, 'visitorCenter', park.visitorCenter)
   const inside = cellCentreWorld(door.inside, m)
   const townAt = cellCentreWorld(door.outside, m)
-  const town = { cell: door.outside, at: townAt, gate: { at: townAt, yaw: yawTo(inside, townAt) } }
+  const gate = { at: townAt, yaw: yawTo(inside, townAt) }
+  const town = { cell: door.outside, at: add(townAt, scale(forward(gate.yaw), WAY_BODIES.gateFrontMetres)), gate }
   const named: WayLevel['named'][number][] = [
     { kind: 'checkpoint', at: desk },
     { kind: 'airfield', at: pad },
@@ -86,7 +89,11 @@ export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   if (way === undefined) return act
   // 08 section 3.3: the night starts with the pistol's rounds (level.start, read where the door's load is: startSneak, doorSnapshot).
   // Addendum 30 (2): no place the night sends you to is reached only round the back (wayApproach.ts).
-  const laid = { ...act.level, way: wayLevelOf(act), start: { ...act.level.start, rounds: PISTOL.rounds } }
+  // R199 (F): the booth, the wrecks and the town's gate stop a walk, laid before anything below walks the level.
+  const things = wayLevelOf(act)
+  const reach = [...act.level.relays.map((r) => r.box), ...act.level.stations.map((s) => rackPoint(act.level, s.cell)), things.airfield.radio]
+  const geometry = { ...act.level.geometry, colliders: [...act.level.geometry.colliders, ...wayColliders(things, reach)] }
+  const laid = { ...act.level, way: things, geometry, start: { ...act.level.start, rounds: PISTOL.rounds } }
   // Round three, step 3: the sensors the gate waits for, MAP_LIE.jobsRung of the jobs (`jobsRung`).
   const mended = mendApproaches({ ...laid, doorRelays: jobsRung(laid) })
   // R182 (5): from every point of the walk a burning lamp in view as the night starts (wayLamps.ts).
@@ -160,7 +167,7 @@ export function jobsRung(level: BreachLevel & { readonly way: WayLevel }): reado
   const rung = MAP_LIE.rung
   if (rung === null) return all
   const { radio } = level.way.airfield
-  const gate = level.way.town.gate.at
+  const gate = level.way.town.at
   const box = (id: RelayId): Vec2 => level.relays.find((r) => r.id === id)!.box
   const walk = (from: Vec2, to: Vec2): number => costFrom(level, fieldTo(level, to, 1), from)
   const out = new Map(all.map((id) => [id, walk(radio, box(id)) + walk(box(id), gate)] as const))
@@ -375,7 +382,7 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
     n = { ...n, radioAt: tick }
   }
   // The town's gate, locked, on coming in sight of it (not once it has begun to open).
-  const gateFoundNow = n.gateFound === undefined && n.gateOpens === undefined && found(level, b, way.town.gate.at, [way.town.gate.at])
+  const gateFoundNow = n.gateFound === undefined && n.gateOpens === undefined && found(level, b, way.town.gate.at, [way.town.at])
   if (gateFoundNow) {
     events.push({ kind: 'gateShut', at: way.town.gate.at })
     n = { ...n, gateFound: tick }

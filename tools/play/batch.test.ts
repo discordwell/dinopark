@@ -1,4 +1,5 @@
 // The batch runner (tools/play/batch.ts): many nights through the native tool, one row each, the same rows every time.
+import { PISTOL } from '../../src/core/data/mapNight.ts'
 import { describe, expect, it } from 'vitest'
 import { playNight } from '../night-measure.ts'
 import { batchTable, byLooks, parseSeeds, playOne, policyNamed, type BatchOptions } from './batch.ts'
@@ -40,7 +41,9 @@ describe('the batch runner', () => {
     // more than 5. Gameplay's R191 (4) (a pack that hurt you goes back to its food) took that to none on this night, so
     // the count is held the other way: empty racks leave him dry longer than full ones (the coordinator, candidate 78).
     expect(empty.dryMinutes).toBeGreaterThan(full.dryMinutes)
-    expect(empty.rounds.fired).toBeLessThan(full.rounds.fired)
+    // R199 (F, 2026-12-20): with the booth, the wrecks and the town's gate standing in the walk, this night's first-timer
+    // with full racks fires the pistol's 7 and never runs dry; with empty racks he can fire no more than the pistol's.
+    expect(empty.rounds.fired).toBeLessThanOrEqual(Math.min(full.rounds.fired, PISTOL.rounds))
     expect(empty.longestDryMinutes).toBeGreaterThan(1)
     expect(empty.jobsDone).toBeGreaterThan(0)
     expect(batchTable(firstTimer, [{ place: 'compact', seed: 1, summary: empty }], o)).toContain('every rack empty')

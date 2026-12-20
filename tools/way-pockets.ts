@@ -49,7 +49,7 @@ export function pockets(act: BreachAct, step = STEP): { reached: number; pocket:
   }
   // Back from each ring: the nodes from which every ring is reached.
   const way = level.way!
-  const rings = [way.airfield.radio, way.town.gate.at, ...doorRelaysOf(level).map((id) => level.relays.find((r) => r.id === id)!.box)]
+  const rings = [way.airfield.radio, way.town.at, ...doorRelaysOf(level).map((id) => level.relays.find((r) => r.id === id)!.box)]
   const into = new Map<string, string[]>()
   for (const [from, outs] of edges) for (const to of outs) (into.get(to) ?? into.set(to, []).get(to)!).push(from)
   const reach: Set<string>[] = []

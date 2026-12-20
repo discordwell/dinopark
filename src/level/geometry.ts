@@ -498,6 +498,10 @@ export const BLOCKERS: readonly { readonly id: RegExp; readonly kind: BlockerKin
   { id: /^trunk:/, kind: 'trunk', reads: 'solid' },
   { id: /^relay:\d+:case:/, kind: 'relayCase', reads: 'solid' },
   { id: /^(visitorCenter|lab|bunker|strongpoint|center:\d+)[:]/, kind: 'building', reads: 'solid' },
+  // R199 (F), under the map's night only (src/core/breach/wayBodies.ts): the checkpoint's booth, a wrecked helicopter, the town's gate.
+  { id: /^way:booth:/, kind: 'booth', reads: 'solid' },
+  { id: /^way:wreck:/, kind: 'wreck', reads: 'solid' },
+  { id: /^way:gate:/, kind: 'townGate', reads: 'line' },
 ]
 
 export function blockerKindOf(collider: Pick<Collider, 'id' | 'blocksMove'>): (typeof BLOCKERS)[number] | null {

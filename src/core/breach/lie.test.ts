@@ -91,7 +91,7 @@ describe.each(REFERENCE_PARK_NAMES)('the lie on %s', (name) => {
 
   // R191 (2), 2026-12-20: the town first now brings the radio's call too, from the airstrip (it was silent there).
   it('at the town first: the gate is found locked and the moment comes there, and the radio calls from the airstrip', () => {
-    const there = play(at(start, way.town.gate.at), 1)
+    const there = play(at(start, way.town.at), 1)
     expect(kinds(there.events)).toEqual(expect.arrayContaining(['gateShut', 'lockdown']))
     expect(there.events.find((e) => e.kind === 'lockdown')).toEqual({ kind: 'lockdown', at: 'town' })
     expect(there.events.filter((e) => e.kind === 'radio')).toEqual([{ kind: 'radio', at: way.airfield.radio, why: 'storm' }])
@@ -123,7 +123,7 @@ describe.each(REFERENCE_PARK_NAMES)('the lie on %s', (name) => {
   })
 
   it('a job pulled is crossed; the last opens the town\'s gate; the night ends there, and no helicopter comes', () => {
-    const locked = play(at(start, way.town.gate.at), 1).act
+    const locked = play(at(start, way.town.at), 1).act
     const one = jobs[0]!
     const pulledOne = play({ ...locked, breach: { ...locked.breach, relaysOn: locked.breach.relaysOn.map((on, id) => on || id === one) } }, 1)
     expect(pulledOne.act.breach.mapNight!.rings.find((r) => r.job === one)?.crossed).toBe(true)

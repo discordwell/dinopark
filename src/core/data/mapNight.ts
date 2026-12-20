@@ -191,6 +191,65 @@ export const MAP_LIE = {
   radioOutMetres: 2,
 } as const
 
+/** A wall of a thing's body in its own frame: the segment `a`-`b` (`[x, z]` metres from its base centre, +Z its front or nose, +X as the art's) grown by half `thickness` on every side. */
+export type BodyWall = { readonly a: readonly [number, number]; readonly b: readonly [number, number]; readonly thickness: number }
+
+/** The four walls of a body that stands on the rectangle `x0..x1` by `z0..z1`, `thickness` thick, their outer faces on its edges. */
+const outline = (x0: number, x1: number, z0: number, z1: number, thickness: number): readonly BodyWall[] => {
+  const h = thickness / 2
+  const [l, r, n, f] = [x0 + h, x1 - h, z0 + h, z1 - h]
+  return [
+    { a: [l, n], b: [r, n], thickness },
+    { a: [r, n], b: [r, f], thickness },
+    { a: [r, f], b: [l, f], thickness },
+    { a: [l, f], b: [l, n], thickness },
+  ]
+}
+
+/**
+ * The coordinating session's ruling F (2026-12-20, R199): what stands in the map's night's way has a body, as every
+ * built thing does (src/level/geometry.ts): the checkpoint's booth, each wrecked helicopter and the town's gate stop a
+ * walk and the animals, and the booth, the wrecks and the gate's shut leaves stop sight (src/core/breach/wayBodies.ts).
+ * Each footprint is read from the accepted art's own geometry, in that asset's frame, as walls; what stands below the
+ * knee (the booth's 17 cm kerb, a blade flat on the ground, the pad's paint) or above the head (the booth's roof, the
+ * gate's lintel) is left out.
+ * - `booth`: `station.checkpoint`'s body to its counter's front (X 1.8 each side, Z -0.99 to 1.06); the counter stays
+ *   reachable at the scene's last eye (CHECKPOINT.back).
+ * - `wrecks`: `vehicle.helicopter-wreck` variant 0 (rolled) and 1 (nose down), as MAP_LIE.wrecks lays them: the cabin
+ *   (airframe stations -2.33 to 3.69 with the skids and the roll), the torn boom to its fin (`brokenTail`), and each
+ *   blade that stands between knee and head (`hull`'s `blade`).
+ * - `gate`: `gate.containment`: the two shut leaves across the carriageway (|X| under 5.25), the piers (X 6.25 each
+ *   side, 2 m wide, Z 1.8 each way), the steel at the bays' backs (Z -1.18) and the end walls (X 11.61).
+ * Undo: every list empty (nothing of the night's own stops a walk, as before 2026-12-20).
+ */
+export const WAY_BODIES = {
+  booth: outline(-1.8, 1.8, -0.99, 1.06, 0.3),
+  wrecks: [
+    [
+      ...outline(-2.1, 2.1, -2.4, 3.7, 0.3),
+      { a: [-1.94, -2.3], b: [-2.89, -6.04], thickness: 0.8 },
+      { a: [-2.3, 1.4], b: [-3.3, 3.7], thickness: 0.4 },
+      { a: [-2.25, -1.1], b: [-2.0, -4.0], thickness: 0.4 },
+    ],
+    [
+      ...outline(-1.6, 1.6, -2.4, 3.8, 0.3),
+      { a: [1.45, -2.3], b: [2.13, -6.1], thickness: 0.8 },
+      { a: [0.3, -2.5], b: [0.3, -4.2], thickness: 0.4 },
+      { a: [0.9, 3.0], b: [1.6, 4.9], thickness: 0.4 },
+    ],
+  ] as readonly (readonly BodyWall[])[],
+  gate: [
+    { a: [-5.25, 0], b: [5.25, 0], thickness: 0.75 },
+    ...[-1, 1].flatMap((s): BodyWall[] => [
+      { a: [s * 6.25, -0.85], b: [s * 6.25, 0.85], thickness: 2 },
+      { a: [s * 6.9, -1.18], b: [s * 11.4, -1.18], thickness: 0.55 },
+      { a: [s * 11.61, -1.12], b: [s * 11.61, 1.12], thickness: 0.78 },
+    ]),
+  ] as readonly BodyWall[],
+  /** Where you stand at the town's gate (WayLevel.town.at): this far out from its middle on the park's side, past its leaves and piers. */
+  gateFrontMetres: 2.6,
+} as const
+
 /**
  * R178 (1): the radio at the airstrip answers a press with one of his two lines: with an aviary, the first; on a storm
  * night, the second. No park has an aviary yet, so every night built now is a storm night.

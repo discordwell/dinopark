@@ -52,7 +52,7 @@ export function wayPlaces(level: BreachLevel): readonly WayPlace[] {
   const m = level.cellWorldMetres
   const jobs = doorRelaysOf(level).flatMap((id) => level.relays.filter((r) => r.id === id).map((r) => ({ kind: 'job' as const, at: r.box })))
   const stations = level.stations.filter((s) => s.cell !== level.strongpoint && s.rounds > 0).map((s) => ({ kind: 'station' as const, at: cellCentreWorld(s.cell, m) }))
-  return [{ kind: 'airfield', at: way.airfield.radio }, { kind: 'town', at: way.town.gate.at }, ...jobs, ...stations]
+  return [{ kind: 'airfield', at: way.airfield.radio }, { kind: 'town', at: way.town.at }, ...jobs, ...stations]
 }
 
 function walkable(level: BreachLevel, p: Vec2): boolean {
@@ -183,7 +183,7 @@ export function leavings(level: BreachLevel): readonly Leaving[] {
   if (way === undefined) return []
   const from = way.checkpoint.back?.at ?? way.checkpoint.desk
   const set = levelColliders(level)
-  const firsts: readonly WayPlace[] = [{ kind: 'airfield', at: way.airfield.radio }, { kind: 'town', at: way.town.gate.at }]
+  const firsts: readonly WayPlace[] = [{ kind: 'airfield', at: way.airfield.radio }, { kind: 'town', at: way.town.at }]
   return firsts.map((to) => {
     const straight = distance(from, to.at)
     const ray = sub(to.at, from)
