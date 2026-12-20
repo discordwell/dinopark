@@ -10,7 +10,7 @@ import { AMMO, JOB, SAVE, YOU_HURT } from '../core/data/breach.ts'
 import { SPECIES } from '../core/data/species.ts'
 import { GUARD_SCENE, WARNING } from '../core/data/look.ts'
 import { CELL_WORLD_METRES } from '../core/data/scale.ts'
-import { BIG_CALL, COMING_SOUND, NIGHT_PROOF, SAVE_SOUND, VOICES, WINDUP } from '../core/data/sound.ts'
+import { BIG_CALL, COMING_SOUND, NIGHT_PROOF, ROOM_SOUND, SAVE_SOUND, VOICES, WINDUP } from '../core/data/sound.ts'
 import type { ActorId, MemberId } from '../contract/ids.ts'
 import { saveCues, saveSceneOf } from '../core/view/sounds.ts'
 import type { HeardAnimal, SoundScene } from '../game/sound/scene.ts'
@@ -160,6 +160,24 @@ const cueRows: readonly Row[] = [
   { id: 'radio.rollCall:0', sound: 'radio.rollCall', cue: { ...mine('radio.rollCall'), count: 0 }, tells: 'One of yours not answering', event: 'rollCall (a man taken or not answering)', reach: 'your radio', deserves: 4 },
   { id: 'contain.failed', sound: 'contain.failed', cue: mine('contain.failed'), seconds: 5, tells: 'The contain has failed', event: 'containFailed', reach: 'you', deserves: 2 },
   { id: 'sting.ending', sound: 'sting.ending', cue: mine('sting.ending'), seconds: 5, tells: 'It is over', event: 'ended', reach: 'you', deserves: 3 },
+  // Sound sixteen (R188 (2), 09 section 12): prototype 1's room (the room lane's events, src/contract/room.ts on lane/room).
+  { id: 'gate.clack', sound: 'gate.clack', cue: ahead('gate.clack', 1, LEVER_METRES), tells: 'A gate, through it', event: 'keeperGate', reach: 'at your hand', deserves: 4 },
+  { id: 'hatch.ratchet:0', sound: 'hatch.ratchet', cue: { ...ahead('hatch.ratchet', 1, 1), share: 0 }, tells: 'The wheel turns', event: 'wheel (one pawl; the engine lets one in each ROOM_SOUND.ratchet.everySeconds)', reach: 'at your hand', deserves: 4 },
+  { id: 'hatch.ratchet:1', sound: 'hatch.ratchet', cue: { ...ahead('hatch.ratchet', 1, 1), share: 1 }, tells: 'The wheel is nearly round', event: 'wheel, share 1', reach: 'at your hand', deserves: 4 },
+  { id: 'hatch.ajar', sound: 'hatch.ajar', cue: ahead('hatch.ajar', 1, 1), tells: 'It is open a crack', event: 'hatchAjar', reach: 'at your hand', deserves: 3 },
+  { id: 'hatch.open', sound: 'hatch.open', cue: ahead('hatch.open', 1, 1), seconds: 3, tells: 'It is open: a way down', event: 'hatchDown, hatchUp (before the ladder)', reach: 'at your hand', deserves: 3 },
+  { id: 'ladder.climb', sound: 'ladder.climb', cue: mine('ladder.climb'), seconds: 4, tells: 'Climbing', event: 'hatchDown, hatchUp (after the lid, ROOM_SOUND.open.clangAt)', reach: 'you', deserves: 5 },
+  { id: 'room.hum', sound: 'room.hum', cue: mine('room.hum'), seconds: 7, tells: 'Inside, with power', event: "the scene: below.inRoom (held; this row is six seconds of it)", reach: 'the room', deserves: 5 },
+  { id: 'lever.clunk', sound: 'lever.clunk', cue: ahead('lever.clunk', 1, LEVER_METRES), tells: 'Thrown', event: 'leverThrown', reach: 'at your hand', deserves: 3 },
+  { id: 'alarm.dies', sound: 'alarm.dies', cue: ahead('alarm.dies', 1, 4), seconds: 4, tells: 'The alarm is off', event: 'leverThrown (after the clunk)', reach: 'the room', deserves: 3 },
+  { id: 'dart.pop', sound: 'dart.pop', cue: mine('dart.pop'), tells: 'A dart away', event: 'the dart gun fired (rule 5; not in the room lane yet)', reach: 'quieter than a shot', deserves: 2 },
+  { id: 'dart.reload', sound: 'dart.reload', cue: mine('dart.reload'), seconds: 4, tells: 'Loading, slowly', event: 'the dart gun reloaded (rule 5; not in the room lane yet)', reach: 'at your hand', deserves: 4 },
+  ...(['velociraptor', 'triceratops'] as const).flatMap((kind): Row[] => [
+    { id: `animal.stumble:${kind}`, sound: 'animal.stumble', cue: ahead('animal.stumble', 1, 15), kind, tells: 'The dart took it: it is going down', event: 'a darted animal (rule 5; not in the room lane yet)', reach: 'where it stands', deserves: 3 },
+    { id: `animal.slur:${kind}`, sound: 'animal.slur', cue: ahead('animal.slur', 1, 15), kind, seconds: 5, tells: 'It is drugged', event: 'a darted animal (rule 5; not in the room lane yet)', reach: 'where it stands', deserves: 3 },
+    { id: `animal.overhead:${kind}`, sound: 'animal.overhead', cue: ahead('animal.overhead', ROOM_SOUND.overhead.volume, 8), kind, tells: 'Something walks up there, over you', event: 'the scene: below, an animal moving within ROOM_SOUND.overhead.metres', reach: `within ${ROOM_SOUND.overhead.metres} m`, deserves: 4 },
+    { id: `hatch.rumble:${kind}`, sound: 'hatch.rumble', cue: ahead('hatch.rumble', 1, 2), kind, seconds: 6, tells: 'Something is waiting on the other side', event: 'the scene: below at a hatch, an animal standing over it (held; this row is five seconds of it)', reach: `within ${ROOM_SOUND.rumble.animalMetres} m of the hatch`, deserves: 2 },
+  ]),
 ]
 
 /**
