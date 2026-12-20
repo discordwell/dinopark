@@ -47,20 +47,25 @@ describe('the night harness', () => {
     }
   }, 120_000)
 
-  it('steps a twenty-minute night of waits in under ten seconds', () => {
+  it('steps a twenty-minute night of waits in under ten seconds of its own time', () => {
     const { act, seed } = nightAtTheDoor('exposed')
     const night = createNightPlay({ start: act, park: 'exposed', seed, out: null })
-    const started = performance.now()
+    // The step's own time is the CPU this thread spends on it. The wall clock also counts the time a busy machine keeps
+    // the thread waiting: a check's full parallel suite, at a load of 15 to 74 on 16 cores, took 15 s of wall for what
+    // took 5.7 s alone.
+    const before = process.threadCpuUsage()
     night.act([], 20 * 60 * TICK_HZ)
-    const ms = performance.now() - started
+    const used = process.threadCpuUsage(before)
     expect(night.tick).toBe(night.over ? night.tick : 20 * 60 * TICK_HZ)
-    expect(ms).toBeLessThan(10_000)
-  }, 60_000)
+    expect((used.user + used.system) / 1000).toBeLessThan(10_000)
+  }, 120_000)
 
   it('turns words into actions that take effect a reaction after the look', () => {
     const { actions, ticks } = parseAct(new URLSearchParams('do=turn,fire&deg=90&ms=500'))
     expect(ticks).toBe(15)
     expect(actions).toEqual([{ kind: 'turn', radians: -Math.PI / 2 }, { kind: 'fire' }])
+    // ms=-5 rounded to no time and was taken as an act (a check, 2026-12-20).
+    expect(() => parseAct(new URLSearchParams('do=wait&ms=-5'))).toThrow(/negative/)
     const { act, seed } = nightAtTheDoor('compact')
     const night = createNightPlay({ start: act, park: 'compact', seed, out: null })
     expect(night.reactionTicks).toBe(8)
