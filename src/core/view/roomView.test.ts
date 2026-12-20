@@ -44,7 +44,7 @@ describe('the room in the frame', () => {
   it('with it: the mast, the room, a tunnel, cap and ladder a hatch; the fences of its pens stop either side of each keeper\'s gate', () => {
     const scenery = breachScenery(roomed.act.level, roomed.act.park).entities
     const count = (asset: string) => scenery.filter((e) => e.asset === asset).length
-    expect([count('standin.room.mast'), count('standin.room.floor'), count('standin.room.tunnel'), count('standin.room.cap'), count('standin.room.ladder')]).toEqual([1, 1, 3, 3, 3])
+    expect([count('standin.room.mast'), count('standin.room.floor'), count('standin.room.tunnel'), count('standin.room.cap'), count('standin.room.ladder')]).toEqual([1, 1, 3, 6, 3]) // a cap at each tunnel's end and a lintel over each mouth
     expect(count('standin.room.wall')).toBeGreaterThanOrEqual(4)
     // The hand's walk, 2026-12-20 (frame 079): over each mouth a lintel closes the room's wall from the tunnel's ceiling up
     // past the room's, so nothing above ground shows through the gap.
