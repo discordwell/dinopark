@@ -9,6 +9,7 @@
 //     --places: any of compact, sprawling, exposed, thin, rich, fenced (default all); --seeds: 1-10, 1,4,9 or - for
 //               each place's own (default -); --fight=wound, --way=map: as night.ts takes them; --reaction-ms: a
 //               module's or stand's (default 250); a scripted player keeps its own and the tool adds none
+//     --racks=empty: every rack holds nothing all night, so a player runs dry on the rounds it starts with and walks on
 //     --minutes: a night not ended by then is ended (default 45); --out=dir: each night's transcript under dir; --json
 import { spawn } from 'node:child_process'
 import { availableParallelism } from 'node:os'
@@ -88,6 +89,8 @@ export async function policyNamed(name: string): Promise<NightPolicy> {
 export interface BatchOptions {
   readonly reactionMs: number
   readonly switches: DoorSwitches
+  /** R191 (4), (6): every rack empty from the door, so the night is played on the rounds the player starts with. */
+  readonly racks: 'full' | 'empty'
   readonly minutes: number
   /** A folder for each night's transcript (`<out>/<place>-<seed>`); null writes nothing. */
   readonly out: string | null
@@ -101,7 +104,9 @@ export interface Row {
 
 /** One night: the place at the door, the policy playing it, ended at `minutes` if it has not ended. */
 export function playOne(policy: NightPolicy, place: string, seedArg: number | undefined, o: BatchOptions): Row {
-  const { act, seed } = nightAtTheDoor(place, seedArg, o.switches)
+  const door = nightAtTheDoor(place, seedArg, o.switches)
+  const { seed } = door
+  const act: BreachAct = o.racks === 'full' ? door.act : { ...door.act, breach: { ...door.act.breach, racksTaken: door.act.level.stations.map((s) => s.cell) } }
   const night = createNightPlay({ start: act, park: place, seed, reactionMs: policy.reactionMs ?? o.reactionMs, out: o.out === null ? null : join(o.out, `${place}-${seed}`) })
   policy.play(night, Math.round(o.minutes * 60 * TICK_HZ))
   return { place, seed, summary: night.end() }
@@ -121,24 +126,24 @@ const pad = (cells: readonly string[], widths: readonly number[]): string => cel
 
 /** The table: a row a night, in place and seed order, then each place's totals. */
 export function batchTable(policy: NightPolicy, rows: readonly Row[], o: BatchOptions): string {
-  const head = ['place', 'seed', 'ending', 'minutes', 'rounds fired', 'hits', 'men lost', 'blows landed', 'deaths']
+  const head = ['place', 'seed', 'ending', 'minutes', 'rounds fired', 'hits', 'men lost', 'blows landed', 'deaths', 'dry min', 'longest dry', 'jobs']
   const cells = (r: Row): string[] => {
     const s = r.summary
-    return [r.place, String(r.seed), s.ended ?? `none (${s.endedBy === 'op=end' ? `stopped at ${o.minutes} min` : 'gave up'})`, s.minutes.toFixed(2), String(s.rounds.fired), String(s.rounds.hits), String(s.menLost.length), String(s.hurts.length), String(s.deaths)]
+    return [r.place, String(r.seed), s.ended ?? `none (${s.endedBy === 'op=end' ? `stopped at ${o.minutes} min` : 'gave up'})`, s.minutes.toFixed(2), String(s.rounds.fired), String(s.rounds.hits), String(s.menLost.length), String(s.hurts.length), String(s.deaths), s.dryMinutes.toFixed(2), s.longestDryMinutes.toFixed(2), String(s.jobsDone)]
   }
   const body = rows.map(cells)
   const totals = [...new Set(rows.map((r) => r.place))].map((place) => {
     const mine = rows.filter((r) => r.place === place).map((r) => r.summary)
     const sum = (f: (s: Summary) => number): number => mine.reduce((t, s) => t + f(s), 0)
     const ends = ['escape', 'contain', null].map((e) => mine.filter((s) => s.ended === e).length)
-    return [place, `${mine.length} nights`, `${ends[0]} esc, ${ends[1]} con, ${ends[2]} none`, (sum((s) => s.minutes) / mine.length).toFixed(2), String(sum((s) => s.rounds.fired)), String(sum((s) => s.rounds.hits)), String(sum((s) => s.menLost.length)), String(sum((s) => s.hurts.length)), String(sum((s) => s.deaths))]
+    return [place, `${mine.length} nights`, `${ends[0]} esc, ${ends[1]} con, ${ends[2]} none`, (sum((s) => s.minutes) / mine.length).toFixed(2), String(sum((s) => s.rounds.fired)), String(sum((s) => s.rounds.hits)), String(sum((s) => s.menLost.length)), String(sum((s) => s.hurts.length)), String(sum((s) => s.deaths)), (sum((s) => s.dryMinutes) / mine.length).toFixed(2), Math.max(...mine.map((s) => s.longestDryMinutes)).toFixed(2), (sum((s) => s.jobsDone) / mine.length).toFixed(1)]
   })
   const widths = head.map((h, i) => Math.max(h.length, ...[...body, ...totals].map((c) => c[i]!.length)))
   return [
-    `Policy ${policy.name} (it sees ${policy.sees}${policy.sees === 'the whole state' ? ': no row is what a person would do' : ''}), ${policy.reactionMs === null ? `reaction ${o.reactionMs} ms` : 'its own reaction, none added'}${o.switches.fight ? ', fight=wound' : ''}${o.switches.way ? ', way=map' : ''}; a night still on at ${o.minutes} minutes is stopped.`,
+    `Policy ${policy.name} (it sees ${policy.sees}${policy.sees === 'the whole state' ? ': no row is what a person would do' : ''}), ${policy.reactionMs === null ? `reaction ${o.reactionMs} ms` : 'its own reaction, none added'}${o.switches.fight ? ', fight=wound' : ''}${o.switches.way ? ', way=map' : ''}${o.racks === 'empty' ? ', every rack empty' : ''}; dry: no round in either gun, from the first held; a night still on at ${o.minutes} minutes is stopped.`,
     pad(head, widths),
     ...body.map((c) => pad(c, widths)),
-    'Totals by place (minutes: the mean):',
+    'Totals by place (minutes, dry minutes and jobs: the mean; longest dry: the longest):',
     ...totals.map((c) => pad(c, widths)),
   ].join('\n') + '\n'
 }
@@ -171,6 +176,7 @@ async function main(): Promise<void> {
   const o: BatchOptions = {
     reactionMs: flags.has('reaction-ms') ? Number(flags.get('reaction-ms')) : REACTION_MS,
     switches: { ...(flags.get('fight') === 'wound' ? { fight: 'wound' as const } : {}), ...(flags.get('way') === 'map' ? { way: 'map' as const } : {}) },
+    racks: flags.get('racks') === 'empty' ? 'empty' : 'full',
     // The tool's choice (2026-12-20): 45 minutes, the night tests' own longest night (tools/play/night.test.ts).
     minutes: flags.has('minutes') ? Number(flags.get('minutes')) : 45,
     out: flags.has('out') ? resolve(flags.get('out')!) : null,

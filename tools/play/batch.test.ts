@@ -4,7 +4,7 @@ import { playNight } from '../night-measure.ts'
 import { batchTable, byLooks, parseSeeds, playOne, policyNamed, type BatchOptions } from './batch.ts'
 import { nightAtTheDoor } from './night.ts'
 
-const OPTIONS: BatchOptions = { reactionMs: 250, switches: {}, minutes: 45, out: null }
+const OPTIONS: BatchOptions = { reactionMs: 250, switches: {}, racks: 'full', minutes: 45, out: null }
 
 describe('the batch runner', () => {
   it("plays a scripted player's night as it plays driving the core, and the table counts it", async () => {
@@ -28,6 +28,21 @@ describe('the batch runner', () => {
     expect(playOne(turner, 'thin', 7, o)).toEqual(first)
     expect(batchTable(turner, [first], o)).toContain('none (stopped at 2 min)')
   }, 120_000)
+
+  // R191 (4), (6): a player who runs dry and walks on, on the map's night, can be asked for.
+  it('plays a night with every rack empty on the rounds the player starts with, and counts the minutes dry', async () => {
+    const firstTimer = await policyNamed('firstTimer')
+    const o: BatchOptions = { ...OPTIONS, switches: { way: 'map' }, racks: 'empty' }
+    const empty = playOne(firstTimer, 'exposed', 1, o).summary
+    const full = playOne(firstTimer, 'exposed', 1, { ...o, racks: 'full' }).summary
+    expect(empty.ended).not.toBeNull()
+    // With the racks full this first-timer was dry 14.85 minutes, as long as his side's players (Addendum 33, item 5).
+    expect(full.dryMinutes).toBeGreaterThan(5)
+    expect(empty.rounds.fired).toBeLessThan(full.rounds.fired)
+    expect(empty.longestDryMinutes).toBeGreaterThan(1)
+    expect(empty.jobsDone).toBeGreaterThan(0)
+    expect(batchTable(firstTimer, [{ place: 'exposed', seed: 1, summary: empty }], o)).toContain('every rack empty')
+  }, 240_000)
 
   it('reads seeds as ranges and lists', () => {
     expect(parseSeeds('1-3,9')).toEqual([1, 2, 3, 9])

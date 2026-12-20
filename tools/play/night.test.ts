@@ -168,4 +168,14 @@ describe('the scripted night player through the harness', () => {
       expect(through.summary.ended).toBe(direct.act === 'ending' ? direct.card.ending : null)
     }, 240_000)
   }
+
+  // Found by the batch runner (2026-12-20): under the map's night a held map stays up until M is pressed, and the
+  // harness held it, so the first-timer stood with the map raised all night and fired nothing; driving the core it escapes.
+  it("plays the same night on the map's night as it does driving the core", () => {
+    const { act, seed } = nightAtTheDoor('compact', 1, { way: 'map' })
+    const direct = botDirect(act, 'firstTimer')
+    const through = botThroughHarness(act, 'compact', seed, 'firstTimer')
+    expect(direct.act).toBe('ending')
+    expect(through.state).toEqual(direct)
+  }, 240_000)
 })

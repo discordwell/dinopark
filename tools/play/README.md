@@ -73,7 +73,7 @@ An act takes effect a reaction after the look it answers; until then what you he
 Each session writes `transcript.jsonl`, a line for each look and act, and at the end `summary.json` and
 `summary.txt`: the ending and minutes; rounds, hits and dry clicks; each blow that landed (you hurt, you died, or a
 man took it) with what was seen and heard in the two seconds before; each man lost and whether he was in view; the
-longest stretch with no animal within 40 m; minutes with the map up. The same acts on the same park and seed give
+longest stretch with no animal within 40 m; minutes with the map up; minutes with no round in either gun; jobs done. The same acts on the same park and seed give
 the same summary.
 
 ## Many nights at once
@@ -83,7 +83,9 @@ node tools/play/batch.ts --policy=firstTimer --places=compact,exposed --seeds=1-
 ```
 
 One policy across places and seeds, a night to a process, four at once by default, then a table: a row a night
-(ending, minutes, rounds fired, hits, men lost, blows landed, deaths) and each place's totals. `--policy` is a
+(ending, minutes, rounds fired, hits, men lost, blows landed, deaths, minutes with no round in either gun and the
+longest such stretch, jobs done) and each place's totals. `--way=map` plays the map's night; `--racks=empty` empties
+every rack from the door, so the player runs dry on the rounds it starts with and walks on unarmed. `--policy` is a
 scripted night player (`skilled`, `firstTimer`, `screen`, `frightened`, `backTurner`, `slow`, `finisher`,
 `holder`), which keeps its own reaction; `stand`, which waits; or a module path whose default export takes each
 look (`LookData` and its `text`) and returns an act's words (`do=walk&dir=12&ms=2000`) or null to end: that one

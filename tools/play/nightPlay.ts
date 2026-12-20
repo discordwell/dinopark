@@ -116,6 +116,11 @@ export interface Summary {
   readonly menLost: readonly ManLost[]
   readonly longestQuietMinutes: number
   readonly mapUpMinutes: number
+  /** Minutes with no round in either gun, counted from the first time you held one; and the longest such stretch. */
+  readonly dryMinutes: number
+  readonly longestDryMinutes: number
+  /** Jobs done (relays on) when the night ended or was stopped. */
+  readonly jobsDone: number
   readonly acts: number
   readonly looks: number
 }
@@ -195,16 +200,37 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
   let quiet = 0
   let longestQuiet = 0
   let mapUp = 0
+  let armed = false
+  let dry = 0
+  let dryRun = 0
+  let longestDry = 0
+  let jobsDone = 0
   let ending: Summary['ended'] = null
   let endedBy: Summary['endedBy'] | null = null
   let summed: Summary | null = null
 
   const apply = (a: Action): void => {
     switch (a.kind) {
-      case 'hold':
+      case 'hold': {
         held = { ...held, ...a.hold }
+        const game = session.game
+        // Under the map's night M is a press that raises or lowers the map, and a held map only holds it up
+        // (src/game/tech/input.ts breachInput): asking for the map down while held left it up for good, so the scripted
+        // first-timer stood with the map raised and never fired in 45 minutes where it escapes driving the core. A
+        // change of the map is the page's press of M.
+        if (a.hold.map !== undefined && game.act === 'breach' && game.breach.mapNight !== undefined) {
+          const { map, ...rest } = a.hold
+          const up = game.breach.map !== null && game.breach.map.raisedSeconds > 0
+          if (map !== up) {
+            session.input.press('KeyM', false)
+            session.input.release('KeyM')
+          }
+          session.input.act(rest)
+          return
+        }
         session.input.act(a.hold)
         return
+      }
       case 'turn': session.input.act({ yawDelta: a.radians }); return
       case 'tilt': session.input.act({ pitchDelta: a.radians }); return
       case 'fire': session.input.act({ fire: true }); return
@@ -264,6 +290,12 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
     quiet = nearest <= MEASURE.quietMetres ? 0 : quiet + 1
     longestQuiet = Math.max(longestQuiet, quiet)
     if ((b.map?.raisedSeconds ?? 0) > 0) mapUp++
+    const inHand = b.rounds + (b.mapNight?.holstered?.rounds ?? 0)
+    armed ||= inHand > 0
+    dryRun = armed && inHand === 0 ? dryRun + 1 : 0
+    if (dryRun > 0) dry++
+    longestDry = Math.max(longestDry, dryRun)
+    jobsDone = b.relaysOn.filter(Boolean).length
     const view = events.length > 0 || tick % MOMENT_EVERY === 0 ? breachView(state, events) : null
     if (view) hearView(view, tick)
     for (const e of events as readonly BreachEvent[]) {
@@ -322,6 +354,9 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
       menLost: [...menLost],
       longestQuietMinutes: minuteOf(longestQuiet),
       mapUpMinutes: minuteOf(mapUp),
+      dryMinutes: minuteOf(dry),
+      longestDryMinutes: minuteOf(longestDry),
+      jobsDone,
       acts,
       looks,
     }
@@ -404,6 +439,7 @@ export function summaryText(s: Summary): string {
     ...s.menLost.map((m) => `  minute ${m.minute.toFixed(2)}: ${m.name}, ${m.how}, ${m.inView ? 'in view' : 'not in view'}.`),
     `Longest stretch with no animal within ${MEASURE.quietMetres} m: ${s.longestQuietMinutes.toFixed(2)} minutes.`,
     `Map up: ${s.mapUpMinutes.toFixed(2)} minutes.`,
+    `No round in either gun: ${s.dryMinutes.toFixed(2)} minutes, the longest stretch ${s.longestDryMinutes.toFixed(2)}. Jobs done: ${s.jobsDone}.`,
     `Acts ${s.acts}, looks ${s.looks}.`,
   ]
   return lines.join('\n') + '\n'
