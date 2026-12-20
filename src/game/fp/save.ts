@@ -182,7 +182,10 @@ function fromStruck(animal: AssetInstance, struck: Struck, t: number, leap: numb
   const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
   const most = (S.headDegrees * Math.PI) / 180
   const want = r.rotation.y + Math.max(-most, Math.min(most, wrap(Math.atan2(him.x - r.position.x, him.z - r.position.z) - r.rotation.y)))
-  const angle = wrap(want - Math.atan2(ahead.x, ahead.z)) * ease(since / S.turnSeconds) * left
+  // Round twenty-one (Addendum 33 item 4: "I saw a staff member with a rifle standing there, the raptor gone or turning on him";
+  // the owner's order: "a sudden gunshot and the guard runs in. The dinosaur turns and jumps on him"): it turns at his shot,
+  // `turnAfterShot` seconds on, not from the hit before anyone has fired.
+  const angle = wrap(want - Math.atan2(ahead.x, ahead.z)) * ease((t - S.turnAfterShot) / S.turnSeconds) * left
   // In matrices, about the head's own place, so a mirrored scene (her right-hand runs, scaled -1) turns it the same way.
   const at2 = new Vector3().setFromMatrixPosition(world)
   const turned = new Matrix4().makeTranslation(at2.x, at2.y, at2.z).multiply(new Matrix4().makeRotationY(angle)).multiply(new Matrix4().makeTranslation(-at2.x, -at2.y, -at2.z)).multiply(world)

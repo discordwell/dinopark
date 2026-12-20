@@ -1482,8 +1482,11 @@ export const GUARD_SCENE = {
    * not step back off your eye (it is not in your frame); its way curves out round your side, the side he is on, through a
    * point `asideBehind` metres beside your eye (5 left a dilophosaurus' frill 0.6 m from the lens 1.9 m ahead of you; 8 keeps
    * all of it 1.4 m off). [mine] Undo: fromShotBehind 0, steadyBehind 0.4, asideBehind 0.
+   * Addendum 33 item 4 (three step-mode nights: nobody saw the man come; "the raptor gone or turning on him, then his body"):
+   * its head comes round to him from `turnAfterShot` seconds after his shot, not from the hit, so the order on the screen is
+   * the owner's: the gunshot, the man, the turn. [mine] Undo: turnAfterShot -0.5 (from the hit, round nineteen's).
    */
-  struck: { fromShot: 0, fromShotBehind: -0.5, steady: 0.4, steadyBehind: 1, asideBehind: 8, standMetres: 2.4, backSeconds: 0.35, headDegrees: 110, turnSeconds: 0.25 },
+  struck: { fromShot: 0, fromShotBehind: -0.5, steady: 0.4, steadyBehind: 1, asideBehind: 8, standMetres: 2.4, backSeconds: 0.35, headDegrees: 110, turnAfterShot: 0, turnSeconds: 0.25 },
 } as const
 
 /**

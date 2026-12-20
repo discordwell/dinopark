@@ -88,8 +88,12 @@ describe('the animal of a man\'s scene begins where it struck', () => {
       // Its head, not only its feet, stands back off your eye.
       const settled = drawn(GUARD_SCENE.struck.backSeconds)
       expect(settled.gap).toBeGreaterThan(GUARD_SCENE.struck.standMetres - 0.05)
-      // Its head is off you, toward him, before his shot.
-      const shot = drawn(GUARD_SCENE.windUp)
+      // Round twenty-one (Addendum 33 item 4; the owner's order: "a sudden gunshot and the guard runs in. The dinosaur turns and
+      // jumps on him"): until his shot its head is on you; turnSeconds after it, off you, toward him. (Round nineteen turned it
+      // from the hit, before anyone had fired: "the raptor gone or turning on him, then his body".)
+      const before = drawn(GUARD_SCENE.windUp - 0.05)
+      expect(before.toYou).toBeGreaterThan(before.toHim)
+      const shot = drawn(GUARD_SCENE.windUp + GUARD_SCENE.struck.turnAfterShot + GUARD_SCENE.struck.turnSeconds)
       expect(shot.toHim).toBeGreaterThan(shot.toYou)
       expect(shot.toYou).toBeLessThan(Math.cos((60 * Math.PI) / 180))
     })
