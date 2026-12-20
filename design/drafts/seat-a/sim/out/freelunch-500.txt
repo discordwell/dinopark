@@ -1,0 +1,3 @@
+maps 40
+free survival gain, mean 2.6 points, median 2.5, p90 9.5
+valuation kept, mean 98.9%
