@@ -88,7 +88,8 @@ describe('the T. rex and the investors (07 section 8)', () => {
     expect(islandView(island).letter!.id).toBe('investors')
     expect(islandView(island).rexAsked).toBe(true)
     const lot = islandView(island).animals.find((a) => a.kind === 'tyrannosaurus')!
-    expect([lot.heads, lot.priceM]).toEqual([1, 30])
+    // The lot reads what its pen charges (island round four: it read $30M and charged $31M, the pen's $1M on top).
+    expect([lot.heads, lot.priceM]).toEqual([1, 31])
     const pen = lot.drop.find((d) => d.zone === GRASS)!.pen
     expect(pen.offer).toEqual({ ok: true, priceM: 31 })
     island = play(island, pen.click)
