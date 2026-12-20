@@ -45,7 +45,7 @@
   "The baseline and after tables are committed with their rows JSON (about 420 KB each), so --against works without a worker."
  ],
  "asks": [
-  "Coordinator: dinopark-w2's host key changed at about 22:50Z (~/.ssh/known_hosts_workers line 2, [84.32.103.22]:19044). If the machine was replaced on purpose, the key needs updating; I did not touch it.",
+[a line withheld: it names something private]
   "Gameplay: the skilled player with the rifle at the door still walks to a station's rack before its first job (compact night 1: lead relay at 341 s). That makes its first shot 243 to 463 s on 4 of 6 parks. Please check breachBot's lead to the first rifle when rifleAtDoor is set.",
   "Gameplay: as published, the step was meant to leave the night as it was, but the first-timer got easier: men lost 0 to 1, dry in 2 to 14 of 20 nights, first nights lost 1 of 20. Please confirm that this is intended.",
   "Gameplay: tell me the commit if any of these are renamed or deleted: lostNights, the 'reloaded' event's nightLost, doorRelaysOf, rackAt, sightMetres, litAt, refugeDark. My columns read them.",

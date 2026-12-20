@@ -27,7 +27,7 @@
    "Sameness of player.die across seeds 1 and 2: 10 ms envelopes within 0.79 dB at most (mean 0.17). For player.wake the mean is 1.34 dB, the maximum 10.8 in quiet breath frames, because the noise buffer comes from the seed (python3 -I comparison of the .audit/r3/s4 renders).",
    "Scripted death (`render.ts scene death --step 0.2`): the bite at -17 to -14 LUFS at 9.0 s, the ringing under the duck at -31, the waking at 10.1 to 11.2 s at -25 to -19.",
    "The table, 10 m / 40 m, full / laptop, for example: warning hiss -12.1/-13.7 and -21.1/-21.8; tell -19.5/-19.9 and -25.4/-25.7; horn -11.4/-11.7 and -16.4/-16.7; hold -24.3/-29.5 and -35.4/-40.7; eating -23.9/-24.3 and -37.2/-37.4 (`render.ts scene table:*`; all rows are in the README).",
-   "Played night, window.__heard (`node tools/proof/hand.ts 'http://127.0.0.1:5199/?park=exposed&attack=door'` on vite): animal.feed starts at gains of 0.027 to 0.153 with feed:stop at 137.5, 151.9 and 177.0 s. At 164.5 s, station.dead 0.616 + door.open 0.308 + station.save 0.616, with no door.barred."
+[a line withheld: it names something private]
   ],
   "not_done": [
    "Gaps between a pack's warnings are still look's fixed beat (WARNING.packHissEverySeconds 1.2 s and the per-id stagger in firstPersonView.ts truceMoments). I vary the voice, the kind and the replies, but the beat itself needs look (asked).",
