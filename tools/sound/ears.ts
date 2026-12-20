@@ -18,10 +18,11 @@
 // and every animal sound that had no animal behind it.
 //
 //   node tools/sound/ears.ts [--places compact,sprawling,exposed] [--seeds 1-3] [--who firstTimer,skilled] [--batch 1-8]
-//                            [--list <n>] [--from <s>] [--to <s>] [--rows] [--out <answers.json>]
+//                            [--list <n>] [--from <s>] [--to <s>] [--rows] [--strays] [--out <answers.json>]
 //   node tools/sound/ears.ts --sum <answers.json>...     the answers of several runs together
 //   --batch: the gate's 24 batch nights (follower, optimiser and careful at the cut, those seeds), played by each --who.
 //   --list n: the n-th night's seconds, each sound heard in each with its side, near or far and loudness against the bed.
+//   --strays: each animal sound with no animal behind it, with the rules' events that tick and the nearest animal.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { GameEvent } from '../../src/contract/game.ts'
@@ -69,6 +70,8 @@ export interface Night {
   readonly growls: readonly { readonly t: number; readonly by: string; readonly inSeconds: number; readonly seen?: boolean }[]
   /** Each tick an animal awake to you stood within EARS.nearMetres: the tick's time and its key. */
   readonly prowl: readonly { readonly t: number; readonly who: string }[]
+  /** Each animal sound with no animal within reach of where it played: the rules' events that tick and the nearest animal then. */
+  readonly strays: readonly { readonly t: number; readonly key: string; readonly events: string; readonly nearest: number }[]
 }
 
 const keyOf = (by: number | 'headline'): string => (by === 'headline' ? 'headline' : `actor:${by}`)
@@ -83,6 +86,7 @@ export function hearNight(name: string, start: ReturnType<typeof doorNight>, who
   const bites: Night['bites'][number][] = []
   const growls: Night['growls'][number][] = []
   const prowl: Night['prowl'][number][] = []
+  const strays: Night['strays'][number][] = []
   let last = 0
   playNight(start, who, ({ tick, after, events }) => {
     const t = tick / TICK_HZ
@@ -103,6 +107,11 @@ export function hearNight(name: string, start: ReturnType<typeof doorNight>, who
       const placed = cue.at !== null && listener !== null
       const near = cue.at ? animalAt(scene, cue.at) : null
       heard.push({ t: t + (cue.after ?? 0), key: h.as ? `${cue.sound}:${h.as}` : cue.sound, gain: h.gain, pan: h.pan, ahead: h.ahead, metres: h.metres, placed, who: near?.key ?? null, animal: near !== null })
+      if (placed && near === null && (cue.sound.startsWith('animal.') || cue.sound.startsWith('pack.'))) {
+        const all = [...('animals' in scene ? (scene.animals ?? []) : []), ...('fallen' in scene ? (scene.fallen ?? []) : [])]
+        const nearest = Math.min(Infinity, ...all.map((a) => Math.hypot(a.at.x - cue.at!.x, a.at.z - cue.at!.z)))
+        strays.push({ t, key: cue.sound, events: (events as readonly GameEvent[]).map((e) => e.kind).join(' '), nearest })
+      }
     }
     for (const e of events as readonly GameEvent[]) {
       if (e.kind === 'hurt') bites.push({ t, kind: 'hurt', by: keyOf(e.by) })
@@ -118,7 +127,7 @@ export function hearNight(name: string, start: ReturnType<typeof doorNight>, who
       if (Math.hypot(a.at.x - p.x, a.at.z - p.z) <= EARS.nearMetres) prowl.push({ t, who: `actor:${id}` })
     })
   })
-  return { name, seconds: last, heard: heard.sort((a, b) => a.t - b.t), bites, growls, prowl }
+  return { name, seconds: last, heard: heard.sort((a, b) => a.t - b.t), bites, growls, prowl, strays }
 }
 
 // ---------------------------------------------------------------- how loud, from the night table
@@ -370,6 +379,7 @@ if (import.meta.main && args[0] === '--sum') {
       console.log(`# ${n.name}: ${f(night.seconds, 0)} s; dB against the night's bed (${f(BED_DB, 1)} LUFS, its loudest 400 ms)`)
       for (const line of listOf(night, Number(flag('--from') ?? 0), Number(flag('--to') ?? Infinity))) console.log(line)
     }
+    if (args.includes('--strays')) for (const s of night.strays) console.log(`stray ${n.name} ${f(s.t, 1)} s ${s.key}: nearest animal ${f(s.nearest, 1)} m; events ${s.events}`)
     const a = answer(night)
     all.push(a)
     if (args.includes('--rows') || list !== undefined) {
