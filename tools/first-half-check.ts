@@ -566,8 +566,11 @@ async function afterTheBell(page: Page): Promise<void> {
   await step(page, 0.1)
   const ending = await page.evaluate(() => document.body.innerText)
   const { night: block } = islandCutNight(cut!)
-  const placeWords = /(control room|plane|airstrip|station on the|keepers' yard on the)\./
-  check(!/Shelter\b/.test(ending) && ending.split('\n').some((l) => / died at the | was lost at the /.test(l) && placeWords.test(l)), `the night's card names where each man fell by the island's places: ${JSON.stringify(ending.split('\n').filter((l) => / died | lost /.test(l)))}`)
+  // Look round thirty, step 6 (Addendum 30 (4): the card named men at places the player never stood): the night's card
+  // names only a man whose fall the player saw, and no place; where each stood is the morning's to say (R137). Until
+  // candidate 73 this asked the card for each man's place, which that step took off it.
+  const fell = ending.split('\n').filter((l) => / died| lost /.test(l))
+  check(!/Shelter\b/.test(ending) && !fell.some((l) => / died at the | was lost at the /.test(l)), `the night's card names no place a man fell (the morning says where): ${JSON.stringify(fell)}`)
   await shot(page, 'n-ending')
   await page.getByRole('button', { name: TO_THE_MORNING }).click()
   await page.waitForFunction(() => document.querySelector('.morning-card') !== null && window.__island !== undefined, undefined, { timeout: 300_000, polling: 200 })
