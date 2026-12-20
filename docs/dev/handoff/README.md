@@ -14,22 +14,44 @@ A lane is one agent with one branch, `lane/<name>`, in a worktree of its own. It
 the gate, and its head goes into a numbered candidate. "On main" below means the head named is an ancestor of
 `main`; "gated" means a candidate holding it passed every stage; "neither" means its own suite's word only.
 
-This table is rewritten as each lane ends. The state today is in the last column of each row.
+Every lane has ended. Eleven of the twelve have their last head on `main`, gated and live at `b347d6e8`
+(published 2026-12-20T11:03Z, gate on candidate 79: 2,911 tests, ten stages); the twelfth, core, is on its branch.
+Each lane's page says "in the gate" or "gate asked" where it was written before this; this table is the last word.
 
-| Lane | What it owns | Branch | State on 2026-12-20T08:54Z |
-| --- | --- | --- | --- |
-| way | the map's night's rules: the held map's circle and fan, rings, the lie, the town's gate | `lane/way` | last run; a05b14fb on main |
-| look | the first-person picture: the paper map, hands, HUD, lamps, key pictures, the red wash | `lane/look` | **ended**; e6d35df3 on main; f1a34f58 in the gate |
-| gameplay | the night's rules: animals, growls, guards, rounds, flares | `lane/gameplay` | last run; d54505eb on main |
-| sound | every sound, the hearing log, the sound pages | `lane/sound` | **ended**; cf734654 on main, gated, live; its last head ace6cccd in the gate |
-| actors | bodies and scenes: the guard's save, the opening, the guard post | `lane/actors` | **ended**; db06ca15 on main, gated, live |
-| pack | how packs fight and how the island worsens through a night | `lane/pack` | last run; fff508b9 on main |
-| builder | the zoo's screen, the move, the test page | `lane/builder` | **ended**; e1d42a17 on main; 7d31da94 in the gate |
-| island | the island's day screen | `lane/island` | last run; ac7b5c7d on main |
-| core | the island's rules: money, costs, letters, the cut to the night | `lane/core` | **ended red**; ae951872, neither on main nor gated: three rounds of rules wait behind 13 tests (its page says which and why) |
-| room | prototype 1: one zone's room behind the map's night (`&room=1`) | `lane/room` | **ended**; ddad32ec on main, gated, live on the test door |
-| desk | prototype 2: the chair's move and the response screen (`?desk=1`) | `lane/desk` | **ended**; db938195 on main, gated, live on the test door |
-| play | the two tools agent playtesters use (`tools/proof/hand.ts --step`, `tools/play/`) | `lane/play` | last run; the tools themselves are on main |
+| Lane | What it owns | Branch | Last head | State on 2026-12-20T11:06Z |
+| --- | --- | --- | --- | --- |
+| way | the map's night's rules: the held map's circle and fan, rings, the lie, the town's gate | `lane/way` | 4dec52bb | on main, gated, live |
+| look | the first-person picture: the paper map, hands, HUD, lamps, key pictures, the red wash | `lane/look` | f1a34f58 | on main, gated, live |
+| gameplay | the night's rules: animals, growls, guards, rounds, flares | `lane/gameplay` | 95f1dcc2 | on main, gated, live |
+| sound | every sound, the hearing log, the sound pages | `lane/sound` | ace6cccd | on main, gated, live |
+| actors | bodies and scenes: the guard's save, the opening, the guard post | `lane/actors` | db06ca15 | on main, gated, live |
+| pack | how packs fight and how the island worsens through a night | `lane/pack` | b3e993ca | on main, gated, live; its worsening switched off (R193) |
+| builder | the zoo's screen, the move, the test page | `lane/builder` | 7d31da94 | on main, gated, live |
+| island | the island's day screen | `lane/island` | 162a8592 | on main, gated, live |
+| core | the island's rules: money, costs, letters, the cut to the night | `lane/core` | ae951872 | **neither on main nor gated**: three rounds of rules wait behind 13 tests of other lanes (its page says which and why) |
+| room | prototype 1: one zone's room behind the map's night (`&room=1`) | `lane/room` | ddad32ec | on main, gated, live on the test door |
+| desk | prototype 2: the chair's move and the response screen (`?desk=1`) | `lane/desk` | db938195 | on main, gated, live on the test door |
+| play | the two tools agent playtesters use (`tools/proof/hand.ts --step`, `tools/play/`) | `lane/play` | 6d837ceb | on main, gated, live |
+
+**Joins the coordinator made when the last candidates were built.** Each lane's page was written before these, so
+where a page and this list differ, this list is what `main` holds:
+
+- **The radio's key** was built by both the way and the look lanes. The look's stands: `KEYCAP_AT.radio`, shown
+  until the radio has answered once. The way's `RADIO.keyAtMetres` is left unused, and its test in
+  `src/core/breach/lie.test.ts` reads the look's height.
+- **The island's worsening is off** on both nights (`JOB.wakes` `{ today: 0, map: 0 }`, R193). The pack lane's page
+  says `map: 1`; it measured that value, and at it a first-timer lost more men. The gameplay lane's mend since
+  then brought men lost inside the owner's target, so the first thing to measure is both together.
+- **The play tool's map press** uses the input layer's own "up" (`handsTheMapUp`, the look's rule that the paper
+  handed up at the guard post counts as raised), in `tools/play/nightPlay.ts`. Without it a night through the tool
+  differed from the same night through the rules.
+- **`tools/play/batch.test.ts`** no longer asks for a first-timer dry more than 5 minutes with full racks (the
+  gameplay lane's mend took that to none on that night); it asks that empty racks leave him dry longer than full.
+- **`tools/first-half-check.ts`**: the island night's card names no place a man fell (the look's step, on a cold
+  player's finding); the island's reads are one call each, so the check cannot read an island already handed to the
+  night; a line already up before the cutting click may stay up while the island is still on the page.
+- **Three calls moved onto `src/core/geom/exactMath.ts`** in other lanes' new rules code, as the play lane's purity
+  rule asks: `frontback/checkpoint.ts` (atan2), `breach/animals/spawn.ts` (sin, cos), `breach/wayLamps.ts` (hypot).
 
 Ended earlier, their work on main: mapfix (the M key as a press), design rounds 1 to 7 (`docs/design/round-*`),
 the cold players (`lane/proof*`, accounts in `docs/play/`).
@@ -117,10 +139,10 @@ Never: a forced push of `main`; a publish of a build a scripted player cannot fi
 ## Numbers
 
 - **Candidates** are numbered in order, with the gate that ran them (`w1gate66` ran candidate 65's successor;
-  the number is only a name). The last used here is 69. A candidate lives on a local branch `cand/<n>` and is
+  the number is only a name). The last used here is 79 (`cand/79`, merged to `main` as `b347d6e8`). A candidate lives on a local branch `cand/<n>` and is
   pushed as `keep/...` if it was never merged.
-- **Rulings** are R1 to R192 in `docs/design/03-rulings-from-the-owner.md`, each dated, labelled the owner's or
-  the coordinator's, with its undo. The next free number is **R193**. A ruling is inserted before the line that
+- **Rulings** are R1 to R193 in `docs/design/03-rulings-from-the-owner.md`, each dated, labelled the owner's or
+  the coordinator's, with its undo. The next free number is **R194**. A ruling is inserted before the line that
   starts "**The held map stays the owner's picture.**".
 - **Addenda** from the owner's side are numbered 1 to 35. They are not in the repository; each one's effect is
   in a ruling and in `STATUS.md`.
@@ -139,12 +161,15 @@ Never: a forced push of `main`; a publish of a build a scripted player cannot fi
   level is made must re-pin on purpose.
 - **Words the owner gave** are marked in the code with a dated comment and are never reworded. `grep -rn "The
   owner, 20" src` lists them.
-- **Six tests are red on the owner's machine on main and green on the rented ones**: `tools/level-pins.test.ts`
-  (seed 1 on compact, sprawling, exposed, rich and fenced) and `tools/proof/run.test.ts` (r2). The working
-  explanation, the play lane's and not yet confirmed there: a `Math` function returns a last bit that differs
-  between the two machines' builds of Node, and a level's hash follows it. `node tools/same-bits.ts` on
-  `lane/play` counts those differences and replays the two tests; run it on the owner's machine first. Until
-  it is settled, a pin that is red only there is this fault and not a changed level.
+- **Six tests were red on the owner's machine and green on the rented ones**: `tools/level-pins.test.ts` (seed 1
+  on compact, sprawling, exposed, rich and fenced) and `tools/proof/run.test.ts` (r2). The play lane found why:
+  the rules called `Math.sin`, `cos`, `tan`, `atan`, `atan2`, `asin`, `hypot` and `**`, whose last bit the language
+  leaves to the engine, and a level's hash followed it. Every such call in `src/core` and `src/level` now goes
+  through `src/core/geom/exactMath.ts` (only `+ - * /` and `sqrt`), `src/purity.test.ts` fails on a new one, and
+  the pins did not move. **Not yet confirmed on the owner's machine**: run `node tools/same-bits.ts` there (exit 0
+  means the same bits), then `npx vitest run tools/level-pins.test.ts tools/proof/run.test.ts
+  tools/same-bits.test.ts`. `src/game/sound/engine.ts` still uses `Math.hypot` (what is heard at the edge of
+  hearing could differ by a bit between machines).
 
 ## How agents play the game
 
@@ -209,3 +234,11 @@ Each of these cost real hours here.
 - **Fewer, larger design rounds.** Rounds 2 to 7 each ended in a document the next round partly overturned. The
   owner's corrections arrived faster than a round finished; a one-page design played the same day would have
   met them sooner.
+- **Run the checks a lane did not run before believing its "green".** The last day's candidates failed the gate
+  four times, never on a lane's own work: each time one lane had changed what another lane's check or tool
+  assumed (a card's wording, when the map counts as up, a pinned measurement of a fault since mended). A lane's
+  whole suite on its own head says nothing about the join. Budget one gate per join, and run the joined head's
+  browser check locally before queuing it.
+- **Never let a lane install, and check the trunk's `node_modules` before removing a lane's tree.** One install in
+  a lane's tree re-pointed the trunk's seven package links into that tree; removing the tree a day later left the
+  trunk unable to typecheck or build until the links were pointed back at the trunk's own store.
