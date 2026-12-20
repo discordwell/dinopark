@@ -133,4 +133,16 @@ describe('running costs on (R187)', () => {
     expect(endMonth(island).island.debt!.sold).not.toBeNull()
     expect(() => holdsOf(island)).not.toThrow()
   })
+
+  // Found by tools/island-costs.ts (core twenty: the follower in debt at month 6 could not cut its security): a free
+  // act was refused for cash whenever the cash stood below zero, so a player in debt could not set a budget down.
+  it('let a player below zero cut a budget, set a keep, or do anything else that costs nothing', () => {
+    costs(true)
+    let island = islandStart(2, ZOO)
+    island = { ...ok(island, { do: 'build', zone: island.landing, what: 'station' }), cashM: -5 }
+    const cut = ok(island, { do: 'budget', zone: island.landing, what: 'station', to: 'shut' })
+    expect(landingOf(cut).budget).toEqual({ station: 'shut' })
+    expect(cut.cashM).toBe(-5)
+    expect(islandAct(island, { do: 'build', zone: island.landing, what: 'fence' })).toMatchObject({ ok: false, refusal: { code: 'cash' } })
+  })
 })

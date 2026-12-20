@@ -135,7 +135,8 @@ export type ActOutcome = { readonly ok: true; readonly island: Island; readonly 
 export function islandAct(island: Island, a: IslandAct): ActOutcome {
   const p = priceOfAct(island, a)
   if (!p.ok) return p
-  if (p.priceM > island.cashM) return { ok: false, refusal: { code: 'cash', priceM: p.priceM, cashM: island.cashM } }
+  // A free act is never refused for cash (core twenty: a player below zero must be able to cut a budget).
+  if (p.priceM > 0 && p.priceM > island.cashM) return { ok: false, refusal: { code: 'cash', priceM: p.priceM, cashM: island.cashM } }
   const d = draftOf(island)
   const where = a.do === 'runway' ? d.landing : a.do === 'stake' ? d.ice.asked !== null ? d.ice.zone! : d.landing : a.zone
   const zd = d.zones[where]!

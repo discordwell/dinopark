@@ -4,7 +4,7 @@
  * people will be most comfortable between 3 and 7 (this is accurate and has gameplay consequences)."
  * The setting's base, less what runs loose, plus what is built; the card shows each term (`ratingParts`).
  */
-import { SECURITY, type BudgetKind } from '../data/island.ts'
+import { ISLAND_COSTS, SECURITY, type BudgetKind } from '../data/island.ts'
 import { budgetShare } from './costs.ts'
 import { cheb, indexOf } from './map.ts'
 import type { Island, OurZone } from './state.ts'
@@ -44,7 +44,7 @@ export function ratingOf(island: Pick<Island, 'zones' | 'landing'>, z: OurZone):
 }
 
 /** The share of the draw that comes, by rating (07 section 18, decision 6: the band of 3 to 7 is this curve). */
-export const comfortOf = (rating: number): number => SECURITY.comfort[rating]!
+export const comfortOf = (rating: number): number => ((ISLAND_COSTS.on && ISLAND_COSTS.comfort) || SECURITY.comfort)[rating]!
 
 /** The breakout bill a month where meat-eaters run loose, halved with a guest shelter; 0 elsewhere. */
 export function billOf(z: OurZone, rating: number): number {

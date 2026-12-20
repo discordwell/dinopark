@@ -14,13 +14,14 @@
 //      click until the sale or the cut.
 //   5. Below zero three months brings the bridge once and then the forced sale: seen in 4's hotels (Island.debt).
 import { BUILD, ISLAND_COSTS, SECURITY_BUDGETS } from '../src/core/data/island.ts'
-import { PLAYER_RULES, ISLAND_STYLE, SEVEN_PLAYERS, type IslandPlayer } from '../src/core/data/islandPlayers.ts'
+import { PLAYER_RULES, ISLAND_STYLE, READER, SEVEN_PLAYERS, type IslandPlayer } from '../src/core/data/islandPlayers.ts'
 import { islandAct } from '../src/core/island/acts.ts'
 import { holdsOf } from '../src/core/island/holds.ts'
 import { endMonth } from '../src/core/island/month.ts'
 import { playIsland } from '../src/core/island/play.ts'
 import { planMonth } from '../src/core/island/players.ts'
 import { ratingOf } from '../src/core/island/rating.ts'
+import { readerMonth } from '../src/core/island/reader.ts'
 import { islandStart } from '../src/core/island/start.ts'
 import type { Island, IslandAct, MonthReport, OurZone, ZooAtTheMove } from '../src/core/island/state.ts'
 import { islandClick } from '../src/core/island/view.ts'
@@ -34,7 +35,11 @@ const SEEDS = Array.from({ length: s1 - s0 + 1 }, (_, i) => s0 + i)
 const ZOO = arg('--zoo', 'live')
 const FROM = Number(arg('--from', '6'))
 const TRACE = Number(arg('--trace', '0'))
-const PLAYERS = (process.argv.includes('--players') ? arg('--players', '').split(',') : SEVEN_PLAYERS) as IslandPlayer[]
+const CUT_TO = Number(arg('--cutTo', '2'))
+// 'reader' is the follower who reads the bill (core twenty, src/core/island/reader.ts), played on the follower's zoo.
+type Who = IslandPlayer | 'reader'
+const PLAYERS = (process.argv.includes('--players') ? arg('--players', '').split(',') : [...SEVEN_PLAYERS, 'reader']) as Who[]
+const playerOf = (w: Who): IslandPlayer => (w === 'reader' ? 'follower' : w)
 const source = (p: IslandPlayer, seed: number) => (ZOO === 'live' ? zooSourceLive(p, seed) : zooSourceResearch(p, seed))
 const costs = (on: boolean): void => void Object.assign(ISLAND_COSTS as { on: boolean }, { on })
 // --set leaseM=2,budgetM.resort=3: try other numbers without editing the table (tuning).
@@ -43,6 +48,16 @@ for (const kv of process.argv.includes('--set') ? arg('--set', '').split(',') : 
   const keys = path.split('.')
   const box = keys.slice(0, -1).reduce((o: Record<string, unknown>, k) => o[k] as Record<string, unknown>, ISLAND_COSTS as unknown as Record<string, unknown>)
   box[keys.at(-1)!] = typeof box[keys.at(-1)!] === 'boolean' ? v === '1' || v === 'true' : Number(v)
+}
+// --comfort 0.35,0.55,...: the comfort curve with costs on (ISLAND_COSTS.comfort), eleven shares for ratings 0 to 10.
+if (process.argv.includes('--comfort')) Object.assign(ISLAND_COSTS as { comfort: readonly number[] | null }, { comfort: arg('--comfort', '').split(',').map(Number) })
+// --reserve 1: the bill reader's reserve in months of running costs (READER.reserveMonths).
+if (process.argv.includes('--reserve')) Object.assign(READER as { reserveMonths: number }, { reserveMonths: Number(arg('--reserve', '2')) })
+// --security 1.5: every security budget (SECURITY_BUDGETS) times this.
+if (process.argv.includes('--security')) {
+  const k = Number(arg('--security', '1'))
+  const b = ISLAND_COSTS.budgetM as Record<string, number>
+  for (const what of SECURITY_BUDGETS) b[what] = +(b[what]! * k).toFixed(3)
 }
 
 const median = (xs: readonly number[]): number => { const s = [...xs].sort((a, b) => a - b); return s.length ? (s[(s.length - 1) >> 1]! + s[s.length >> 1]!) / 2 : NaN }
@@ -56,12 +71,15 @@ const ended = (i: Island): boolean => !!i.cut || i.debt?.sold != null
 
 interface Run { readonly before: Island[]; readonly months: MonthReport[]; readonly end: Island }
 /** One player's day as playIsland plays it (planMonth through islandClick), keeping the island before each month's end; `after` adds clicks of its own. */
-function play(player: IslandPlayer, seed: number, zoo: ZooAtTheMove, after?: (i: Island) => Island): Run {
+function play(who: Who, seed: number, zoo: ZooAtTheMove, after?: (i: Island) => Island): Run {
+  const player = playerOf(who)
+  const reader = who === 'reader'
   let island = islandStart(seed, zoo)
   const before: Island[] = []
   const months: MonthReport[] = []
   while (!ended(island) && island.month < PLAYER_RULES.monthsMost) {
-    for (const a of planMonth(player, island)) {
+    if (reader) island = readerMonth(island, months)
+    else for (const a of planMonth(player, island)) {
       if (island.cut) break
       const r = islandClick(island, a)
       if (!r.ok) { if (ISLAND_STYLE[player].waits && r.refusal.code === 'cash') break; continue }
@@ -99,8 +117,8 @@ function topUp(island: Island): Island {
 
 const allAt = (i: Island, r: number): boolean => oursOf(i).every((z) => ratingOf(i, z) >= r)
 
-/** Security budgets half or shut, zone by zone, until each stands at 2 (none pushed below 2 that stood at 2 or more). */
-function cutTo2(island: Island): Island {
+/** Security budgets half or shut, zone by zone, until each stands at `floor` (none pushed below `floor` that stood at `to` or more). */
+function cutTo(island: Island, floor: number): Island {
   let i = island
   for (let changed = true; changed;) {
     changed = false
@@ -108,12 +126,12 @@ function cutTo2(island: Island): Island {
       const at = zoneIndexOf(z)
       for (const to of ['shut', 'half'] as const) {
         for (const what of SECURITY_BUDGETS) {
-          if (ratingOf(i, i.zones[at] as OurZone) <= 2) break
+          if (ratingOf(i, i.zones[at] as OurZone) <= floor) break
           // Only ever down: full to shut or half (a shut piece set to half would rise again).
           if ((i.zones[at] as OurZone).budget?.[what]) continue
           const next = act(i, { do: 'budget', zone: at, what, to })
           if (next === i) continue
-          if (oursOf(next).every((o) => ratingOf(next, o) >= Math.min(2, ratingOf(i, i.zones[zoneIndexOf(o)] as OurZone)))) { i = next; changed = true }
+          if (oursOf(next).every((o) => ratingOf(next, o) >= Math.min(floor, ratingOf(i, i.zones[zoneIndexOf(o)] as OurZone)))) { i = next; changed = true }
         }
       }
     }
@@ -137,14 +155,14 @@ function idle(island: Island, n: number): Island[] {
   return out
 }
 
-console.log(`R187 running costs, ISLAND_COSTS on (lease $${ISLAND_COSTS.leaseM}M + $${ISLAND_COSTS.leasePerZoneM}M a zone; budgets ${JSON.stringify(ISLAND_COSTS.budgetM)}; food $${ISLAND_COSTS.foodSmallM}M/$${ISLAND_COSTS.foodLargeM}M a small/large head; half ${ISLAND_COSTS.half})`)
+console.log(`R187 running costs, ISLAND_COSTS on (comfort ${ISLAND_COSTS.comfort ? ISLAND_COSTS.comfort.join(',') : 'SECURITY.comfort'}; lease $${ISLAND_COSTS.leaseM}M + $${ISLAND_COSTS.leasePerZoneM}M a zone; budgets ${JSON.stringify(ISLAND_COSTS.budgetM)}; food $${ISLAND_COSTS.foodSmallM}M/$${ISLAND_COSTS.foodLargeM}M a small/large head; half ${ISLAND_COSTS.half})`)
 console.log(`seeds ${s0}-${s1}, zoo ${ZOO}, --from ${FROM}; median over the seeds [least-most]`)
 for (const player of PLAYERS) {
   const T: Record<string, number[]> = {}
   const put = (k: string, x: number): void => { if (Number.isFinite(x)) (T[k] ??= []).push(x) }
   for (const seed of SEEDS) {
     costs(false)
-    const off = playIsland(player, seed, source(player, seed))
+    const off = playIsland(playerOf(player), seed, source(playerOf(player), seed))
     put('offCash', off.island.cashM)
     put('offCut', off.island.cut?.month ?? NaN)
     put('offMet', off.island.letters.decided.filter((d) => d.how === 'first' || d.how === 'bridge').length)
@@ -180,8 +198,12 @@ for (const player of PLAYERS) {
     const k5 = r5.before.findIndex((i) => i.month >= FROM && allAt(i, 5))
     if (k5 >= 0) {
       const keep = r5.before[k5]!
-      const cut = cutTo2(keep)
+      const cut = cutTo(keep, CUT_TO)
       put('ratingAfterCut', median(oursOf(cut).map((z) => ratingOf(cut, z))))
+      // The night's side of the cut: posts with fewer men (stations at half) and with nobody (shut).
+      put('postsHalf', oursOf(cut).filter((z) => z.buildings.stations && z.budget?.station === 'half').reduce((s, z) => s + z.buildings.stations, 0))
+      put('postsShut', oursOf(cut).filter((z) => z.buildings.stations && z.budget?.station === 'shut').reduce((s, z) => s + z.buildings.stations, 0))
+      put('secAt5', keep.month >= 0 ? (() => { const c = endMonth(keep).report.costs!; return c.securityM / c.totalM })() : NaN)
       const lift = holdsOf(keep).lift
       const priceM = lift?.offer.ok ? lift.offer.priceM : BUILD.resort.priceM
       put('buyPrice', priceM)
@@ -199,6 +221,7 @@ for (const player of PLAYERS) {
       put('saved1', gains[0] ?? NaN)
       put('saved3', gains[2] ?? NaN)
       put('freedBy3', gains.some((g) => g >= priceM) ? 1 : 0)
+      if (process.argv.includes('--perSeed')) console.log(`  ${player} seed ${seed} month ${keep.month}: ratings ${oursOf(keep).map((z) => ratingOf(keep, z)).join(',')} -> ${oursOf(cut).map((z) => ratingOf(cut, z)).join(',')}; security ${f(endMonth(keep).report.costs!.securityM, 1)} -> ${f(endMonth(cut).report.costs!.securityM, 1)}; gains ${gains.map((g) => f(g, 1)).join(',')} against ${f(priceM, 1)}${lift?.offer.ok ? ` (${lift.click.do}${'what' in lift.click ? ' ' + lift.click.what : ''})` : ' (a resort)'}`)
       const monthsTo = gains.findIndex((g) => g >= priceM)
       put('monthsToBuy', monthsTo >= 0 ? monthsTo + 1 : NaN)
     }
@@ -238,8 +261,9 @@ for (const player of PLAYERS) {
   console.log(`  1. left over a month ${mrPct(T.left ?? [])}; months in 10-20% ${mrPct(T.inBand ?? [])}; months below zero ${L('negMonths')}; takings ${L('took', 1)}, costs ${L('costs', 1)} $M a month`)
   console.log(`     security's share as played ${mrPct(T.secShare ?? [])}`)
   console.log(`  2. every zone at 5: security's share ${mrPct(T.sec5 ?? [])} (months with all at 5 ${L('at5Months')})`)
-  console.log(`  3. cut 5 to 2 (rating after ${L('ratingAfterCut', 1)}): saved after 1 month ${L('saved1', 1)}, after 3 ${L('saved3', 1)}; the buy ${L('buyPrice', 1)}; freed by 3 months on ${n('freedBy3')}/${(T.saved3 ?? []).length} (months ${L('monthsToBuy')})`)
+  console.log(`  3. cut 5 to ${CUT_TO} (rating after ${L('ratingAfterCut', 1)}): saved after 1 month ${L('saved1', 1)}, after 3 ${L('saved3', 1)}; the buy ${L('buyPrice', 1)}; freed by 3 months on ${n('freedBy3')}/${(T.saved3 ?? []).length} (months ${L('monthsToBuy')})`)
   console.log(`     over the 3 months: budgets saved ${L('budget3', 1)}, takings lost ${L('lost3', 1)}, breakout bill added ${L('bill3', 1)}`)
+  console.log(`     security's share the month before the cut ${mrPct(T.secAt5 ?? [])}; posts at half ${L('postsHalf')}, posts shut ${L('postsShut')}`)
   console.log(`  4. six idle months from ${FROM}: least cash ${L('idleMin', 1)}, below zero on ${n('idleBroke')}/${(T.idleMin ?? []).length}`)
   console.log(`     five hotels: a month's net after ${L('hotelNet', 1)}, the landing's resorts took ${L('hotelTook', 1)} cost ${L('hotelCost', 1)}; below zero after ${L('hotelBelow')} months; on ${(T.hotelTook ?? []).length} seeds`)
   console.log(`  5. the hotels' bridge after ${L('hotelRescued')} months, the sale after ${L('hotelSold')} (sold on ${n('hotelSoldSeeds')}, cut first on ${n('hotelCutFirst')})`)

@@ -133,3 +133,15 @@ export const PLAYER_RULES = {
  * station, a crash seen). [sim: sim.mjs's TIME for the first-timer; research day.md section 6]
  */
 export const FIRST_HOUR_PACE = { monthMin: 0.3, clickMin: 0.35, newKindMin: 1.2, lost: { keep: 2, station: 1.5, crash: 3 } } as const
+
+/**
+ * Core twenty, step 1 (a): the bill reader, a follower who reads the month's statement (R187, ISLAND_COSTS on), so
+ * that 06 section 10's "left over" is measured on a player who does not spend to zero by habit. From the first month
+ * its island made money, it clicks nothing paid that would leave less than `reserveMonths` months of its running costs
+ * (kept from the landing, the reserve stalls it: the island loses money until its safari runs); it sets on every zone a pack runs in the keep
+ * the sign suggests, at once (the island has no keep on a plant-eater herd: the pack is what holds one down); and
+ * where a zone's resorts' card showed a loss last month, it sets their budget a step down (full to half, half to shut),
+ * and back to full when more wanted to come last month than the island's beds now hold. [core's; a scripted player,
+ * not a rule]
+ */
+export const READER = { reserveMonths: 2 } as const

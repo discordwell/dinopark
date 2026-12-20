@@ -393,6 +393,8 @@ export const ISLAND_BRIDGE = { months: 2, loanM: 10, grantShare: 0.8 } as const
  *   half: a budget at half pays this share and does this share of its work (half a station's men: half its rating
  *     points, the rating rounded down; half a resort's desks: half its beds); shut pays nothing and does nothing.
  *     [his side's settings, R187; the share a guess]
+ *   comfort: the sightseers who come by rating 0 to 10 with costs on, in place of SECURITY.comfort; null keeps it.
+ *     [guess; undo: null]
  *   belowMonths, rescueM: cash below zero at this many month's ends in a row brings the investors' bridge once (the
  *     debt paid and rescueM more); the next time, the forced sale (06 section 10, target 5). [guess]
  */
@@ -414,6 +416,7 @@ export const ISLAND_COSTS = {
   half: 0.5,
   belowMonths: 3,
   rescueM: ISLAND_BRIDGE.loanM,
+  comfort: null as readonly number[] | null,
 } as const
 /** The budgets that buy security and earn nothing (06 section 10's table: "Stations, fences, the armoury, guards"). */
 export const SECURITY_BUDGETS: readonly BudgetKind[] = ['station', 'fence', 'moat', 'armoury', 'guestShelter', 'guestEscape']
