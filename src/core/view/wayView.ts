@@ -8,7 +8,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { MapNight, MapNightView, WayLevel, WayView } from '../../contract/way.ts'
 import { drawnBearings, radioWhy } from '../breach/mapNight.ts'
 import { rackAt } from '../breach/power.ts'
-import { CHECKPOINT, LESSON, LOCKDOWN, MAP_LIE, RADIO } from '../data/mapNight.ts'
+import { CHECKPOINT, LESSON, LOCKDOWN, lockdownLine, MAP_LIE, RADIO } from '../data/mapNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
 import { armedAt } from '../breach/opening.ts'
@@ -70,11 +70,15 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
   const opens = night.gateOpens
   const open = opens === undefined ? 0 : MAP_LIE.gateOpenSeconds <= 0 ? 1 : Math.min(1, secondsSince(b.tick, opens) / MAP_LIE.gateOpenSeconds)
   const prompt = b.opening === null && night.armedAt !== undefined && (night.readAt === undefined || night.readAt < night.newAt)
-  const lockdown = night.lockdown !== undefined && secondsSince(b.tick, night.lockdown.tick) <= MAP_LIE.lockdownSeconds
-    ? { lockdown: { at: night.lockdown.at, seconds: secondsSince(b.tick, night.lockdown.tick), line: LOCKDOWN.line } }
+  // R197 (D): the character's line stands with the moment, as long as it takes to read.
+  const line = lockdownLine()
+  const lasts = line === null ? MAP_LIE.lockdownSeconds : Math.max(MAP_LIE.lockdownSeconds, LOCKDOWN.lineSeconds)
+  const lockdown = night.lockdown !== undefined && secondsSince(b.tick, night.lockdown.tick) <= lasts
+    ? { lockdown: { at: night.lockdown.at, seconds: secondsSince(b.tick, night.lockdown.tick), of: lasts, line, by: 'you' as const } }
     : {}
+  // R196 (C): his words come from the radio, where it stands, pressed or calling by itself.
   const answer = night.radioAt !== undefined && secondsSince(b.tick, night.radioAt) <= RADIO.answerSeconds
-    ? { answer: { line: RADIO[radioWhy()], seconds: secondsSince(b.tick, night.radioAt) } }
+    ? { answer: { line: RADIO[radioWhy()], seconds: secondsSince(b.tick, night.radioAt), of: RADIO.answerSeconds, by: 'radio' as const, from: xz(way.airfield.radio) } }
     : {}
   return {
     checkpoint: { at: xz(way.checkpoint.desk), facing: way.checkpoint.facing },

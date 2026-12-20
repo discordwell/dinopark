@@ -380,12 +380,13 @@ function withSince(n: MapNight, key: 'wreckInViewSince' | 'gateInViewSince', tic
 }
 
 /**
- * One tick of the lie. The wrecks found on coming in sight of the pad cross the airstrip's ring; the radio there answers a
- * press with his line; the town's gate is found locked. The lockdown's moment comes once: at the town's gate on finding
- * it, or at the airstrip when the radio's answer ends, or MAP_LIE.lockdownAfterSeconds after the wrecks if the radio is
- * not tried; it rings every job, all at once (crossed where pulled already), and an untried radio calls then by itself
- * (R191 (2)). Each job pulled crosses its ring. When all
- * but MAP_LIE.leftOver are pulled the town's gate begins to open. Every change of the rings is new to the map's prompt.
+ * One tick of the lie. The first objective turns at the airstrip on a wreck seen or the radio reached, at the town on its
+ * gate seen or reached (R195). The radio answers a press with his line; untried, it calls by itself
+ * MAP_LIE.lockdownAfterSeconds after the wrecks, or at once when the town's gate is found shut (R191 (2)). Its first
+ * answer crosses the airstrip's ring, so the cross comes with his words (R196). The lockdown's moment comes once, as that
+ * answer ends: it rings every job, all at once (crossed where pulled already), and the character's line stands with it
+ * (R197, LOCKDOWN). Each job pulled crosses its ring. When all but MAP_LIE.leftOver are pulled the town's gate begins to
+ * open. Every change of the rings is new to the map's prompt.
  */
 function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNight, pressedUse: boolean, events: GameEvent[]): MapNight {
   const tick = b.tick
@@ -398,9 +399,8 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
     const t = turnsNow(level, way, b, 'wreck', n.wreckInViewSince, distance(b.player.at, way.airfield.radio) <= PLAYER.useRangeMetres)
     n = withSince(n, 'wreckInViewSince', t.since)
     if (t.now) {
-      events.push({ kind: 'wrecksFound', at: way.airfield.at }, { kind: 'rings', why: 'crossed' })
-      n = { ...n, wrecksFound: tick, rings: n.rings.map((r) => (r.kind === 'airfield' ? { ...r, crossed: true, since: tick } : r)) }
-      changed()
+      events.push({ kind: 'wrecksFound', at: way.airfield.at })
+      n = { ...n, wrecksFound: tick }
     }
   }
   // The radio answers a press, one answer at a time.
@@ -420,20 +420,27 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
     events.push({ kind: 'gateShut', at: way.town.gate.at })
     n = { ...n, gateFound: tick }
   }
-  // The lockdown's moment, once. lane/room: under the room the room is the one objective, ringed from the checkpoint (startRings).
-  if (n.lockdown === undefined && level.room === undefined) {
-    const atAirfield = n.wrecksFound !== undefined && (n.radioAt !== undefined ? tick - n.radioAt >= ticksOf(RADIO.answerSeconds) : tick - n.wrecksFound >= ticksOf(MAP_LIE.lockdownAfterSeconds))
-    const at = gateFoundNow ? 'town' : atAirfield ? 'airfield' : null
-    if (at !== null) {
+  // lane/room: under the room the room is the one objective, ringed from the checkpoint (startRings): no call, no lockdown.
+  if (level.room === undefined) {
+    // R191 (2): the lie turns with a sound and his words. Untried, the radio calls on its own, heard from where it stands.
+    const calls = n.radioAt === undefined && (gateFoundNow || (n.wrecksFound !== undefined && tick - n.wrecksFound >= ticksOf(MAP_LIE.lockdownAfterSeconds)))
+    if (calls) {
+      events.push({ kind: 'radio', at: way.airfield.radio, why: radioWhy() })
+      n = { ...n, radioAt: tick }
+    }
+    // R196 (C): his words cross the airstrip's ring: the ride out is gone.
+    if (n.radioAt === tick && n.rings.some((r) => r.kind === 'airfield' && !r.crossed)) {
+      events.push({ kind: 'rings', why: 'crossed' })
+      n = { ...n, rings: n.rings.map((r) => (r.kind === 'airfield' ? { ...r, crossed: true, since: tick } : r)) }
+      changed()
+    }
+    // The lockdown's moment, once, as the radio's answer ends (R196): where the first objective turned first.
+    const turned = n.wrecksFound !== undefined || n.gateFound !== undefined
+    if (n.lockdown === undefined && turned && n.radioAt !== undefined && tick - n.radioAt >= ticksOf(RADIO.answerSeconds)) {
+      const at = n.gateFound !== undefined && (n.wrecksFound === undefined || n.gateFound <= n.wrecksFound) ? 'town' : 'airfield'
       const jobs = doorRelaysOf(level).map((job) => ({ kind: 'job' as const, cell: level.relays.find((r) => r.id === job)!.cell, job, crossed: b.relaysOn[job] === true, since: tick }))
       events.push({ kind: 'lockdown', at }, { kind: 'rings', why: 'lockdown' })
       n = { ...n, lockdown: { tick, at }, rings: [...n.rings, ...jobs] }
-      // R191 (2): the lie turns with a sound and his words. Untried, the radio calls on its own as the jobs are ringed,
-      // heard from where it stands, and his line shows as at a press; tried, its answer has just ended and brought this.
-      if (n.radioAt === undefined) {
-        events.push({ kind: 'radio', at: way.airfield.radio, why: radioWhy() })
-        n = { ...n, radioAt: tick }
-      }
       changed()
     }
   }

@@ -157,8 +157,10 @@ export const MAP_LIE = {
    */
   jobLamps: true as boolean,
   /**
-   * [guess] R178 (2): the lockdown's moment at the airstrip comes this long after the wrecks are found, if the radio has
-   * not been tried; tried, it comes as the radio's answer ends. Undo: 0 (at once, with the wrecks).
+   * [guess] R178 (2), R196 (the coordinating session's ruling C, 2026-12-20): an untried radio calls by itself this long
+   * after the wrecks are found (on finding the town's gate shut, at once), and its answer, his line, crosses the
+   * airstrip's ring. The lockdown's moment comes as the radio's answer ends, pressed or not, so his words and the
+   * character's never stand on the screen together. Undo: 0 (the radio calls with the wrecks).
    */
   lockdownAfterSeconds: 8,
   /** [guess] The lockdown's moment holds the screen's attention this long (the hands ring the sensors). Undo: any number. */
@@ -277,11 +279,22 @@ export const RADIO = {
 } as const
 
 /**
- * R178 (2): the character's words about the town's locked gate are not the owner's yet; the moment is wordless until he
- * has approved a line. This is the one marked place for it. The draft sent to his side, NOT to be shown: "The road to
- * town. Locked down: the town insisted on it. The sensors hold it shut, one in each zone. I can reach those."
+ * R178 (2) and the coordinating session's ruling D (2026-12-20, R197): when the sensors are ringed, the character says
+ * the line that explains them. The owner has not given its words. `draftLine` is a DRAFT, NOT THE OWNER'S WORDS: the
+ * coordinating session's, the one sent to his side, shown only under the map's night (reached only from the test door,
+ * `&way=map`). This is the one switch: `draft` false takes the line off (the moment wordless, as before 2026-12-20); his
+ * words, when he gives them, replace `draftLine` here and nowhere else.
  */
-export const LOCKDOWN = { line: null as string | null } as const
+export const LOCKDOWN = {
+  draft: true as boolean,
+  // DRAFT, not the owner's words: the coordinating session's of 2026-12-20 (ruling D). Replace with his when he gives them.
+  draftLine: 'The road to town. Locked down: the town insisted on it. The sensors hold it shut, one in each zone. I can reach those.',
+  /** [guess] The line stands this long from the lockdown's moment (22 words). Undo: MAP_LIE.lockdownSeconds. */
+  lineSeconds: 8,
+} as const
+
+/** The character's line at the lockdown's moment (LOCKDOWN), or null: the moment wordless. */
+export const lockdownLine = (): string | null => (LOCKDOWN.draft ? LOCKDOWN.draftLine : null)
 
 /**
  * R175 (1), 08 section 2.5: the lesson, shown once, the first time the map is up after the checkpoint.

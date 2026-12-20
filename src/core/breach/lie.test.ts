@@ -9,7 +9,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { advanceBreach } from '../acts/breach.ts'
-import { MAP_LIE, RADIO } from '../data/mapNight.ts'
+import { LOCKDOWN, MAP_LIE, RADIO } from '../data/mapNight.ts'
 import { KEYCAP_AT } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
@@ -51,6 +51,8 @@ function play(act: BreachAct, ticks: number, input: FirstPersonInput = IDLE_INPU
 }
 
 const kinds = (events: readonly GameEvent[]) => events.map((e) => e.kind)
+const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
+const airfieldCrossed = (act: BreachAct): boolean | undefined => act.breach.mapNight!.rings.find((r) => r.kind === 'airfield')?.crossed
 
 describe.each(REFERENCE_PARK_NAMES)('the lie on %s', (name) => {
   const start = armed(name)
@@ -66,46 +68,66 @@ describe.each(REFERENCE_PARK_NAMES)('the lie on %s', (name) => {
     expect(frame.way?.prompt).toBe(true)
   })
 
-  it('at the airstrip: the wrecks, then the lockdown\'s moment rings every job at once', () => {
+  // R196, R197 (rulings C and D, 2026-12-20): his words come first, from the radio, and cross the airstrip's ring; as they
+  // end the jobs are ringed and the character's line stands with them. Never both lines at once.
+  it('at the airstrip: the wrecks; the radio calls and its words cross the ring; as they end, every job is ringed with the character\'s line', () => {
     const there = play(at(start, step), 1)
     expect(kinds(there.events)).toContain('wrecksFound')
-    expect(there.act.breach.mapNight!.rings.find((r) => r.kind === 'airfield')?.crossed).toBe(true)
+    expect(airfieldCrossed(there.act)).toBe(false)
     expect(there.act.breach.mapNight!.rings.some((r) => r.kind === 'job')).toBe(false)
-    const waited = play(there.act, Math.round(MAP_LIE.lockdownAfterSeconds * TICK_HZ) + 1)
+    const called = play(there.act, ticks(MAP_LIE.lockdownAfterSeconds) + 1)
+    expect(called.events.filter((e) => e.kind === 'radio')).toEqual([{ kind: 'radio', at: way.airfield.radio, why: 'storm' }])
+    expect(airfieldCrossed(called.act)).toBe(true)
+    expect(kinds(called.events)).not.toContain('lockdown')
+    const saying = breachView(called.act, []).way
+    expect(saying?.answer).toMatchObject({ line: RADIO.storm, by: 'radio', from: { x: way.airfield.radio.x, z: way.airfield.radio.z } })
+    expect(saying?.lockdown).toBeUndefined()
+    const waited = play(called.act, ticks(RADIO.answerSeconds) + 1)
     expect(waited.events.filter((e) => e.kind === 'lockdown')).toEqual([{ kind: 'lockdown', at: 'airfield' }])
     const rings = waited.act.breach.mapNight!.rings.filter((r) => r.kind === 'job')
     expect(rings.map((r) => r.job).sort()).toEqual([...jobs].sort())
     expect(new Set(rings.map((r) => r.since)).size).toBe(1)
-    expect(breachView(waited.act, []).way?.lockdown).toMatchObject({ at: 'airfield', line: null })
+    const said = breachView(waited.act, []).way
+    expect(said?.lockdown).toMatchObject({ at: 'airfield', line: LOCKDOWN.draftLine, by: 'you' })
+    expect(said?.answer).toBeUndefined()
+    // The line stands as long as it takes to read, then goes.
+    expect(breachView(play(waited.act, ticks(LOCKDOWN.lineSeconds) - 2).act, []).way?.lockdown?.line).toBe(LOCKDOWN.draftLine)
+    expect(breachView(play(waited.act, ticks(LOCKDOWN.lineSeconds) + 2).act, []).way?.lockdown).toBeUndefined()
   })
 
   it('the radio answers a press with his storm line, and the moment comes as the answer ends', () => {
     const there = play(at(start, way.airfield.radio), 2, IDLE_INPUT, { ...IDLE_INPUT, use: true })
     expect(there.events.filter((e) => e.kind === 'radio')).toEqual([{ kind: 'radio', at: way.airfield.radio, why: 'storm' }])
     expect(breachView(there.act, []).way?.answer?.line).toBe(RADIO.storm)
+    expect(airfieldCrossed(there.act)).toBe(true)
     const answered = play(there.act, Math.round(RADIO.answerSeconds * TICK_HZ))
     expect(kinds(answered.events)).toContain('lockdown')
     expect(RADIO.storm).toBe('The storm is just too nasty.')
     expect(RADIO.aviary).toBe('Oh we had to turn back')
   })
 
-  // R191 (2), 2026-12-20: the town first now brings the radio's call too, from the airstrip (it was silent there).
-  it('at the town first: the gate is found locked and the moment comes there, and the radio calls from the airstrip', () => {
+  // R191 (2), 2026-12-20: the town first now brings the radio's call too, from the airstrip (it was silent there). R196: its
+  // words cross the airstrip's ring there too, and the moment comes as they end.
+  it('at the town first: the gate is found locked, the radio calls from the airstrip, and the moment comes there as it ends', () => {
     const there = play(at(start, way.town.at), 1)
-    expect(kinds(there.events)).toEqual(expect.arrayContaining(['gateShut', 'lockdown']))
-    expect(there.events.find((e) => e.kind === 'lockdown')).toEqual({ kind: 'lockdown', at: 'town' })
+    expect(kinds(there.events)).toContain('gateShut')
     expect(there.events.filter((e) => e.kind === 'radio')).toEqual([{ kind: 'radio', at: way.airfield.radio, why: 'storm' }])
-    expect(breachView(there.act, []).way?.answer?.line).toBe(RADIO.storm)
-    expect(there.act.breach.mapNight!.rings.find((r) => r.kind === 'airfield')?.crossed).toBe(false)
+    expect(breachView(there.act, []).way?.answer).toMatchObject({ line: RADIO.storm, by: 'radio' })
+    expect(airfieldCrossed(there.act)).toBe(true)
+    expect(kinds(there.events)).not.toContain('lockdown')
+    const moment = play(there.act, ticks(RADIO.answerSeconds) + 1)
+    expect(moment.events.filter((e) => e.kind === 'lockdown')).toEqual([{ kind: 'lockdown', at: 'town' }])
+    expect(breachView(moment.act, []).way?.lockdown).toMatchObject({ at: 'town', line: LOCKDOWN.draftLine, by: 'you' })
   })
 
-  it('R191 (2): the lie turns with a sound and his words: untried, the radio calls as the jobs are ringed; tried, it does not call again', () => {
+  it('R191 (2): the lie turns with a sound and his words: untried, the radio calls before the jobs are ringed; tried, it does not call again', () => {
     const there = play(at(start, step), 1)
-    const waited = play(there.act, Math.round(MAP_LIE.lockdownAfterSeconds * TICK_HZ) + 1)
+    const waited = play(there.act, ticks(MAP_LIE.lockdownAfterSeconds + RADIO.answerSeconds) + 2)
     const lockdownAt = waited.events.findIndex((e) => e.kind === 'lockdown')
-    expect(lockdownAt).toBeGreaterThanOrEqual(0)
+    const radioAt = waited.events.findIndex((e) => e.kind === 'radio')
+    expect(radioAt).toBeGreaterThanOrEqual(0)
+    expect(lockdownAt).toBeGreaterThan(radioAt)
     expect(waited.events.filter((e) => e.kind === 'radio')).toEqual([{ kind: 'radio', at: way.airfield.radio, why: 'storm' }])
-    expect(breachView(waited.act, []).way?.answer?.line).toBe(RADIO.storm)
     const pressed = play(at(start, way.airfield.radio), 2, IDLE_INPUT, { ...IDLE_INPUT, use: true })
     const answered = play(pressed.act, Math.round(RADIO.answerSeconds * TICK_HZ) + 2)
     expect(kinds(answered.events)).toContain('lockdown')
@@ -123,7 +145,7 @@ describe.each(REFERENCE_PARK_NAMES)('the lie on %s', (name) => {
   })
 
   it('a job pulled is crossed; the last opens the town\'s gate; the night ends there, and no helicopter comes', () => {
-    const locked = play(at(start, way.town.at), 1).act
+    const locked = play(at(start, way.town.at), ticks(RADIO.answerSeconds) + 2).act
     const one = jobs[0]!
     const pulledOne = play({ ...locked, breach: { ...locked.breach, relaysOn: locked.breach.relaysOn.map((on, id) => on || id === one) } }, 1)
     expect(pulledOne.act.breach.mapNight!.rings.find((r) => r.job === one)?.crossed).toBe(true)

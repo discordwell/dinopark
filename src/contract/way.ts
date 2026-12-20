@@ -130,9 +130,9 @@ export interface MapNight {
   readonly radioAt?: Tick
   /**
    * R178 (2), (3): the lockdown's moment, once a night: the character takes in that the way out is the town and that its
-   * gate is locked down, and rings the sensors. At the airstrip it comes when the radio's answer ends, or
-   * MAP_LIE.lockdownAfterSeconds after the wrecks are found if the radio is not tried; at the town's gate, on finding it
-   * shut. `at`: where. Absent: not yet.
+   * gate is locked down, and rings the sensors. It comes as the radio's first answer ends (R196): pressed, or the call an
+   * untried radio makes MAP_LIE.lockdownAfterSeconds after the wrecks, or on finding the town's gate shut. `at`: where the
+   * first objective turned first. Absent: not yet.
    */
   readonly lockdown?: { readonly tick: Tick; readonly at: 'airfield' | 'town' }
   /** The tick the last job was pulled and the gate began to open; open from MAP_LIE.gateOpenSeconds after it. */
@@ -204,13 +204,19 @@ export interface WayView {
   /** The town's gate across the road: `open` 0 locked to 1 open (it opens over MAP_LIE.gateOpenSeconds). */
   readonly gate: { readonly at: { readonly x: number; readonly z: number }; readonly facing: number; readonly open: number }
   /**
-   * R178 (2): the lockdown's moment, for the screen, from its tick for MAP_LIE.lockdownSeconds: where it came, and its
-   * line, which is null until the owner has approved one (LOCKDOWN.line). Wordless until then: the hands ring the sensors
-   * on the map and the folded map's picture shows. Absent otherwise.
+   * R178 (2), R197 (ruling D): the lockdown's moment, for the screen, from its tick for `of` seconds (MAP_LIE.lockdownSeconds,
+   * or LOCKDOWN.lineSeconds while there is a line): where it came; the line the character says (`by` 'you': the player's
+   * own character, no one else), the coordinating session's DRAFT under the map's night until the owner gives his
+   * (LOCKDOWN), or null: wordless, the hands ring the sensors and the folded map's picture shows. It comes as the radio's
+   * answer ends, so it never stands beside `answer`. Absent otherwise.
    */
-  readonly lockdown?: { readonly at: 'airfield' | 'town'; readonly seconds: number; readonly line: string | null }
-  /** R178 (1): the radio's answer while it plays (RADIO.answerSeconds): his line, word for word. Absent otherwise. */
-  readonly answer?: { readonly line: string; readonly seconds: number }
+  readonly lockdown?: { readonly at: 'airfield' | 'town'; readonly seconds: number; readonly of: number; readonly line: string | null; readonly by: 'you' }
+  /**
+   * R178 (1), R196 (ruling C): the radio's answer while it plays, `seconds` of `of` (RADIO.answerSeconds): his line, word
+   * for word, never reworded; `by` 'radio', heard from the radio at `from` (world metres) whether you pressed it or it
+   * called by itself, so a player who never touched it still knows who spoke. Absent otherwise.
+   */
+  readonly answer?: { readonly line: string; readonly seconds: number; readonly of: number; readonly by: 'radio'; readonly from: { readonly x: number; readonly z: number } }
   /** 08 section 2.1: the folded map and its key, small, while an objective is new and the map has not been raised since. */
   readonly prompt: boolean
   /** 08 section 2.2 (actors): the map is up: the gun is lowered and does not fire, and you walk and cannot run. */
@@ -253,7 +259,7 @@ export type WayEvent =
   | { readonly kind: 'gateShut'; readonly at: Vec2 }
   /** R178 (1): use at the radio: it answers with his line (`why`: 'storm' on a storm night, 'aviary' with an aviary). */
   | { readonly kind: 'radio'; readonly at: Vec2; readonly why: 'storm' | 'aviary' }
-  /** R178 (2), (3): the lockdown's moment (MapNight.lockdown), wordless for now. */
+  /** R178 (2), (3): the lockdown's moment (MapNight.lockdown); the character's line is the view's (WayView.lockdown). */
   | { readonly kind: 'lockdown'; readonly at: 'airfield' | 'town' }
   /** The last job is pulled: the town's gate starts to open, far off at `at`. */
   | { readonly kind: 'gateOpens'; readonly at: Vec2 }
