@@ -463,11 +463,6 @@ function printShop(night: boolean) {
           vec2 spot;
           float reflective=timber ? .68 : kerb ? .95 : kind==${tile.track} ? .34 : .16*guide;
           illuminate(world,n,eye,distanceToEye,wet>.01?wet:0.,kind,reflective,light,bounce,shine,glow,spot);
-          // Edited by look (round thirty, 2026-12-20, step 5: "bright silver filling the lower right quarter in the dark"):
-          // a held piece drawn with LOOK_HELD_TONE (night.ts, PISTOL_HELD.tone) takes that share of its light.
-          #ifdef LOOK_HELD_TONE
-          light*=LOOK_HELD_TONE; bounce*=LOOK_HELD_TONE; shine*=LOOK_HELD_TONE;
-          #endif
           // Baked pool from the emergency strips, shared across the seam
           // at dome Z +8 / tunnel Z -12. No extra far light or lamp slot.
           if(kind==${tile.threshold}||kind==${tile.tunnelFloor}) {
@@ -531,6 +526,13 @@ function printShop(night: boolean) {
           // enamel occur both in the hand and further out in the scene.
           float colour=dp.interior?0.:(kind==15||kind==11?smoothstep(.59,.91,distanceToEye):1.);
           if(kind==15) light+=mix(.41,.20,colour);
+          // Edited by look (round thirty, 2026-12-20, step 5: "bright silver filling the lower right quarter in the dark"):
+          // a held piece drawn with LOOK_HELD_TONE (night.ts, PISTOL_HELD.tone) takes that share of its light. Round
+          // thirty-one, step 6: taken after the held kit's paper lift just above (+.41 on the leaflet tile the pistol and
+          // the glove are cut in), which the tone left whole and which lit them.
+          #ifdef LOOK_HELD_TONE
+          light*=LOOK_HELD_TONE; bounce*=LOOK_HELD_TONE; shine*=LOOK_HELD_TONE;
+          #endif
           if(kind==9) light+=2.06;
           // Galvanised faces hold a sky reflection across the fog bank.
           // The ordinary radial cut still takes the last three metres.
