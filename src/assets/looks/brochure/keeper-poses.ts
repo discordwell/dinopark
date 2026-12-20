@@ -56,7 +56,7 @@ export function flankDarts(a: AssetInstance, name: Carrier, count: number, side:
   quiver.boundingBox = quiver.boundingSphere = null
 }
 
-// Six strides. The final two shorten as the legs stop taking weight.
+// Six strides. The last one slows as the legs stop taking weight.
 // Integrate the same linear speed ramp for the actor and gait phase.
 function runningTime(t: number) {
   const fade = Math.min(1, Math.max(0, t - 2.5))

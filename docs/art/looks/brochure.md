@@ -1,6 +1,6 @@
 # Caldera Reserve · Wish you were here
 
-[Game handoff](#what-the-game-must-supply) · [At the post](#the-post-and-the-struggle) · [Checkpoint](#the-checkpoint-and-the-fixed-map) · [Night reads](#night-reads) · [Night turns](#night-turns) · [Night bodies](#night-bodies) · [Island by day](#the-island) · [Island at night](#the-island-in-the-dark) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
+[Game handoff](#what-the-game-must-supply) · [Rooms and hatches](#rooms-and-hatches) · [At the post](#the-post-and-the-struggle) · [Checkpoint](#the-checkpoint-and-the-fixed-map) · [Night reads](#night-reads) · [Night turns](#night-turns) · [Night bodies](#night-bodies) · [Island by day](#the-island) · [Island at night](#the-island-in-the-dark) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
 
 [The cut](brochure/pair.png) · [Map](brochure/builder.png) · [Entrance](brochure/builder-near.png) · [Field](brochure/builder-far.png) · [Park](brochure/builder-park.png) · [Gate](brochure/breach-gate.png) · [Hall](brochure/breach-center.png) · [Walk](brochure/breach-path.png)
 
@@ -16,6 +16,104 @@ The 52 walkers in the close park wear twelve outfits across four combinations of
 Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat. At night let a lamp pull the same ochre bars and chipped teeth out of the dark. Give the warning mouth a flush of signal red so a change of state reads across the pack. Keep the body's bulk behind the hanging leaf. The lit brow, quiet jaw texture, uneven teeth and one eye pin carry the threat. A red cap barely catches light at the right edge of the walk, about 24 m away. The dropped maps turn, fold and overlap at different sizes.
 
 ## What the game must supply
+
+### Rooms and hatches
+
+[Compare both prints](../../../look-rooms.html) · [Review](brochure/rooms/review.md) · [Exact staging](../../../src/lookspage/rooms/photo.ts) · [Kit](../../../src/assets/looks/brochure/index.ts) · [Cost and motion checks](../../../src/assets/looks/brochure/rooms.test.ts)
+
+For [09, one zone at night](../../design/09-zones-and-screens.md). This batch leaves the playable night unchanged. The lane owns collision, clocks, inventory, the map, lighting selection, sound and the cut from one space to the other. The room is safe even during a watch. Keep the front door locked and pen gates usable from inside.
+
+#### Placement
+
+Use the registry in breach, metres, scale 1, Y up. Sizes below are X × Y × Z allowances including movement. A base is at grade under the centre of the piece unless specified. A span runs along X from its midpoint. Local +Z faces the player. Rotate the given offsets with their parent. Static pieces have no clip. Unlisted variants are 0. Use the same pen identity on the way in and out.
+
+| Name | Size and origin | Variants and clearances |
+|---|---|---|
+| `zone.hatch` | 4 × 3.6 × 3.6, base under the wheel assembly on the shaft axis | 0 outside includes the low concrete block, the illuminated look down and the well. Put the block towards −Z, face +Z into the pen. Centre the 2 m lid at [0,.8,0]. Reserve its upswing. From below use 1 grass and rain, 2 velociraptor, 3 dilophosaurus, 4 tyrannosaurus. |
+| `gate.wicket` | 8 × 3.5 × 6, span, +Z **out** of the pen | Replace one whole 8 m fence bay. Clear opening about 1.65 × 2.4. Both push bars are at Y 1.21. Keep the raised step and 3 m of worn ground clear on each side. The painted double posts, striped heads and portrait sit below a big gate's lintel. Use `penPlateVariant(species)` here and on the mouth. |
+| `zone.floor` | 24 × 5 × 20, base at crossing centre | One pour and ceiling, nine fittings. At PLAYER.walk = 3 m/s the two axes take 8 and 6.67 s before clearances. |
+| `zone.wall` | 4 × 5 × .4, span | Face the skirting towards the room. Butt to the next span on 4 m centres. |
+| `zone.panel` | 3 × 4 × 1.84, base below cabinet centreline | Back at Z −.70. Grip pivot [0,1.41,.095], grip .716 forward of that before rotation. Leave through Z +.92 free. |
+| `zone.rack` | 3 × 2.8 × 1, base | 0 full. For changed stock use `1 + darts + 8*gunTaken + 16*leftFlareTaken + 32*rightFlareTaken`, 0–6 darts, flags 0/1. Rebuild on pickup. Meet the gun near [−.68,1.97,.16]. |
+| `zone.bay` | 12 × 5 × 6, base in treatment area | Glass at +3 replaces three walls. Block it. Includes the table, saline stands and one .83 scale triceratops resting on its hip. Keep the patient out of the actors list. |
+| `zone.mouth` | 4 × 5 × 6, base in passage | +3 flush with the room edge. Passage clear between X ±1.34. 200 gallimimus, 201 stegosaurus, 202 triceratops, 203 diplodocus, 204 dilophosaurus, 205 velociraptor, 206 tyrannosaurus. These are the gate portraits. |
+| `zone.ladder` | 1.3 × 5 × .5, base between rails | Add at [0,0,−2.56] in each mouth, same yaw. Rungs every .316 m, first Y .29. Approach from +Z. |
+| `prop.mast` | 4 × 28 × 4, base under shaft | 0 on foot or detailed day. For builder half-height ≥135 m and island close use 81. For island half-height >500 m use 82. Keep the white head at Y 26.67 in the night model. Place once over every room and at every weapon station, including day and paper, clear of the roof edge. |
+| `fp.dart` | .23 × .32 × .82, eye facing −Z | 0 usual, 1 last discharge. No muzzle flare. |
+| `fp.hands` | .80 × .40 × 1.15, eye | 8 with gun 0, 9 with gun 1. Both roots identity on the same held parent. Use the ordinary held depth pass and match clip and time. |
+
+The [photographed room](brochure/rooms/final/room.png) has the floor at zero. Place the following in its XZ plane, with yaw in radians and Y zero. It takes sixteen wall spans.
+
+| Edge | Placement |
+|---|---|
+| −Z | Six walls at Z −10, X −10 through 10 by 4, yaw 0. Panel [1,−9.18], rack [−4,−9.32], yaw 0. |
+| +Z | At X −10, −2, 6 put walls at Z 10. At X −6, 2, 10 put mouths at Z 13, ladders at Z 15.56. All yaw π. Replace an unused mouth with a wall. |
+| −X | Five walls at X −12, Z −8 through 8 by 4, yaw π/2. |
+| +X | Bay [15,0], walls [12,±8], yaw −π/2. |
+
+I used separate spaces linked by pen ID. That keeps the floor safe under any park layout and leaves the existing ground tiles intact. Each six-metre passage suggests the connection. The well, glass pictures and look down at the rack are shallow, drawn views. Do the transfer at the ladder, without looking through the ground or simulating a projectile through the slot. For the view up, replace the crossing with the chosen underside variant of the hatch, closed. Omit the terrain, sky rain, hands, other pen meshes and eye-pair submission. Use **the actual watched state** to select the picture even when the watcher is off camera. Grass means no watcher, never unknown. Do not infer safety from an unloaded model. Keep the watcher's rumble at the correct exit.
+
+```ts
+// For a hatch rooted at identity, or in a parent matching its pose.
+camera.position.set(...hatchSight.eye)
+camera.up.set(...hatchSight.up)
+camera.lookAt(...hatchSight.target)
+hatch.setPose('turn', 0)
+```
+
+The lens is .84 m below the glass along its normal. Restore world up on leaving. Keep the normal 52° FOV, 320 × 180, .09–34 m planes. Both sides share the physical steel rim. Rain streaks are printed in the port. The mist on an occupied port swells on the stock seconds clock every 2.5 s, thickest near frame 19 of 75. The eye has a dark iris surround and no emitted light. The sloping lid gives the window height from 30 m. Keep the last stretch of sightline free of shrubs.
+
+#### Clocks and first use
+
+Use `setPose(clip, value)` after placement. Zero-based frames below use 30 Hz. Elapsed seconds unless marked **share**, in which case clipLength is 1 and value is 0–1. All single actions clamp and all held poses are non-looping. Seek from saved state. The kit never accumulates hold progress.
+
+| Piece and clips | Time and beat |
+|---|---|
+| Hatch `turn` | Share, once over 3 s of E. Start at 0, ratchet while moving, wheel half and audible reaction at frame 45 if heard, unlocked at 90. Persist the fraction on release, including when looking away. The pale spinner travels 270° so start, half and end all differ. |
+| Hatch `open` | Share, once. Wheel stays at its stop. For a listen, go to `hatchSight.listen` (.03, about 11.4 cm at the edge) by frame 6 and hold. On commitment go to 1 over 18 frames. From below skip the ratchet, allow an immediate opening or the same pause to listen. Switch to the outside view as the lid clears. Reverse to close. The two travel times are staging choices. |
+| Wicket `closed`, `bent` | 1 s each, hold frame 0. Bent always projects outside, with prints heading out. Leave a route through, slightly right of centre at local X +.3. The gate and flanking fence stay present. |
+| Wicket `open` | .6 s once. Set `root.userData.swing` before posing, +1 default for a push from inside to +Z, −1 for a push from outside. Latch that side until closed. Clack at 0, fully clear by 18. Reverse for closing, checking occupancy. |
+| Panel `on`, `dead`, `hold` | Hold the 1 s static poses at 0 for up and lit or down and dark. Drive hold by share once over 3 s. Grip level at 45. Cut the alarm hum, clunk, kill the lamp and cross the map at 90. Switch to dead on the same tick. Re-read fixtures when the state changes. |
+| Bay `idle` | 2.5 s loop in place. Inhale peaks about 30, rest at 75. Keep machine noise steady here. |
+| Dart pair `idle`, `raise` | 3.4 s carry loop, centred at 0. Raise .5 s once from low to idle at 15. Grant the gun and its supply on pickup. |
+| Dart pair `fire` | 2 s once. Quiet air pop, debit and launch at 0, kick peaks at 2. Roll tray open by 19. Left hand lifts one dart to the top at 30, lowers to trough at 42, seats at 50, ready again at 60. With the last round select 1/9 **before** firing. Keep that tray empty and skip the refill hand. |
+| Dart pair `empty` | 1 s, hold frame 0 until refilled. Go back to 0/8 on refill. |
+
+For the first use only draw `keyRing(ctx, x, y, 'E', share)` at integer **centre** coordinates on the native plate, 29 × 29 pixels. Place beside the wheel, gun or grip within reach, following the projected object. A tap pickup can go straight to full. Persist three independent lesson flags. Use `'M'` with the existing map lesson, once, at [width − 25,24]. Gold runs clockwise from noon. The two glyphs use the folded paper's stroke and dropped edge. Add no label to the room or gate.
+
+#### Hunters and darts
+
+[Five bodies](brochure/rooms/final/holders.png) · [Dart beside death](brochure/rooms/final/sleep.png) · [Large stumble](brochure/rooms/final/stumble.png)
+
+The five observations are unaware, curious, coming, lost and watching the exit. Held, out and den describe a pen, independently. Keep `walk` on the fence and `eat` over a den kill. Use the existing corner call, `turnCall` (2 s once, vowel 11, feet 12), pursuit and `wait` / `circleCall` for the other hunter as in [Night reads](#night-reads). The old `watch` can feint, so the quiet inspection needs its own pose. Use the following on velociraptor, dilophosaurus and apex. All three new observations have fixed roots, +Z towards the sound, last sensed point or closed hatch. Bypass tracking, shadow stride, gait substitution and extra aim on these clips. Keep the usual positional calls and the turn before pursuit.
+
+| Clip | Clock and sound |
+|---|---|
+| `listen` | 1.4 s once. Head and chuff at 11, settle by 42. Continue the round if no sighting. |
+| `sniff` | 2 s loop. Low sweep left and right, extremes 15 and 45. Sniff there, walk to the next search sample, call low on leaving. Use the actual last observation. |
+| `guardHatch` | 2.5 s loop. Low on the breast from 0, small shift at 19, back at 75. Place beside the steel, keep the mate outside too. Use the corresponding port picture below. |
+| Pack `dartFall` | 4 s once from impact. Continue the approach, first sway at 51, slow from 75, slurred call around 90, fold at 95, stopped at 105, asleep at 120. `dartAdvance(name,t)` returns cumulative metres at scale 1 for a clear run, 21 / 18 m total. Use deltas on the actual path, respect obstructions and keep the rules in charge of attacks. |
+| Pack `sleep` | 2.5 s loop, frame 0 matches the fall end. Chin tucked, inhalation around 30, down at 75. Keep for the rule's sleep interval, about 180 s. Suppress eye pairs and the blood effect. Existing pack `death` holds at countdown zero. |
+| Large `stumble` | On the third dose move along +Z at 1.5 m/s after the charge. Stegosaurus / triceratops / diplodocus / apex loop 1.764 / 1.716 / 2.82 / 1.98 s. Buckle around 12%, hitch around 57%, frames 6 and 30 / 6 and 29 / 10 and 48 / 7 and 34. Slur at the first buckle. Keep moving for the slow interval, about a minute. |
+
+On hit call `flankDarts(instance, name, count, side)` before pose and material selection. Use the full animal key and 0–3 embedded darts. Capture the first shooter's local X sign, −1 or +1, and keep it through the dose. This sets `root.userData.dartSide` for the sleeping roll, default −1. Pass count 0 to clear on recovery or reassignment. The needles ride the ribs and the exaggerated yellow tails keep a few pixels at 12 m. Rebuild any pack batch on a count change, separating darted members by topology. Use `farShapes().place(..., true)` with these moving bodies. Suppress gaze on a tucked sleeper. No lamp, red wound or eye marker carries sedation.
+
+#### Submission and cost
+
+Collect `worldLights` from posed sources once. Use `interior:true` for the crossing and port. Switch outdoor lamps and rain out completely. The full room takes all sixteen slots including the alarm. Back outside keep the ordinary night print. Allow the individual wicket roots through 56 m and mast roots through 245 m before the usual scenery cull. Keep their kit frustum flags or disable frustum culling on the corresponding batches. The stock retains perspective, tests nearer depth and fades the paint at 43–56 m, mast at 215–245 m. Both have **zero** signal marks and spill lamps. The mast has one physical white diffuser, with a minimum shaft width at distance. Do not flash or double it with a far point. Retain matching day masts on the fixed park picture.
+
+These are added opaque submissions before frustum savings, excluding existing scenery, rain, postprocess and HUD. No texture bytes. Reproduce with `LOOK_COSTS=1 pnpm vitest run src/assets/looks/brochure/rooms.test.ts --silent=false`.
+
+| Contents | Triangles | Draws | Lamp slots |
+|---|---:|---:|---:|
+| Crossing, 16 walls, three distinct mouths and ladders, live panel, full rack, occupied bay | 8,730 | 35 or 18 batching walls and ladders with `batchCopies` | 16 |
+| Same, alarm off | 8,716 | 34 or 17 | 15 |
+| Exterior hatch, one wicket including either leaf, one mast | 1,504 + 511 + 284 = 2,299 | 3 + 2 + 1 = 6 | 1 |
+| Ladder picture alone, variants 1–4 | 1,779 / 1,781 / 1,788 / 1,760 | 3 | 1 |
+| Loaded gun and both hands in place of the previous weapon | 429 + 1,618 = 2,047 | 2 + 4 = 6 | 0 |
+| Embedded darts per animal | 56 each | 1 total for 1–3 | 0 |
+
+The crossing costs 1,344 for the floor, 108 per wall, 266 per mouth, 324 per ladder, 406 for the live panel, 1,109 for the rack and 2,373 for the bay including patient. A day mast costs 284 triangles close, 12 for 81 or 82 and two extra stencil triangles in every case. Group survey masts by variant into the existing patches. The earlier 419,600-triangle builder example has room for 28 survey masts at 14 triangles each before its 420,000 ceiling. I measured these additions in isolation. Recheck the full park when its population is known.
 
 ### The post and the struggle
 

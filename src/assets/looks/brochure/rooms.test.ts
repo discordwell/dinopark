@@ -45,7 +45,12 @@ it('keeps the crossing and the exterior within separate budgets', () => {
     const cost = count(a.root)
     if (name === 'gate.wicket') {
       a.setPose('closed', 0)
+      expect(count(a.root)).toEqual(cost)
       if (process.env.LOOK_COSTS) console.log('gate closed', count(a.root))
+    }
+    if (name === 'zone.panel') {
+      a.setPose('dead', 0)
+      expect(count(a.root)).toEqual([392, 2, 0])
     }
     const total = totals[i < 7 ? 0 : i < 10 ? 1 : 2]!
     cost.forEach((v, j) => (total[j] = total[j]! + n * v))
@@ -55,6 +60,7 @@ it('keeps the crossing and the exterior within separate budgets', () => {
   if (process.env.LOOK_COSTS) console.log('crossing, pen and held', totals)
   for (let v = 1; v <= 4; v++) {
     const port = make('zone.hatch', v)
+    expect(count(port.root)).toEqual([[1779, 1781, 1788, 1760][v - 1], 3, 1])
     if (process.env.LOOK_COSTS) console.log('glass', v, count(port.root))
     port.dispose()
   }
@@ -77,6 +83,26 @@ it('keeps the crossing and the exterior within separate budgets', () => {
     expect(count(mast.root)[0]).toBeLessThanOrEqual(v ? 12 : 350)
     pass.dispose()
     mast.dispose()
+  }
+})
+
+it('keeps the six cartridges, the gun and both flares independent on a partially emptied rack', () => {
+  function stock(variant: number) {
+    const a = make('zone.rack', variant)
+    const [triangles, calls, lamps] = count(a.root)
+    expect([calls, lamps]).toEqual([1, 1])
+    a.dispose()
+    return triangles
+  }
+  const full = stock(0)
+  expect(stock(1 + 6)).toBe(full)
+  const flare = full - stock(1 + 6 + 16)
+  expect(flare).toBeGreaterThan(0)
+  for (let n = 0; n <= 6; n++) {
+    const left = full - (6 - n) * 56
+    expect(stock(1 + n)).toBe(left)
+    expect(stock(1 + n + 32)).toBe(left - flare)
+    expect(stock(1 + n + 8 + 16 + 32)).toBe(left - (429 - 56) - 2 * flare)
   }
 })
 
@@ -133,6 +159,7 @@ for (const name of [
     const cost = count(a.root)
     if (process.env.LOOK_COSTS) console.log(name, cost)
     expect(cost[1] - before[1]).toBe(1)
+    expect(cost[0] - before[0]).toBe((small ? 1 : 3) * 56)
     const clip = small ? 'sleep' : 'stumble'
     const point = new Vector3()
     let low = Infinity,
