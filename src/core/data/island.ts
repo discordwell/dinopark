@@ -395,12 +395,12 @@ export const ISLAND_BRIDGE = { months: 2, loanM: 10, grantShare: 0.8 } as const
  *     [his side's settings, R187; the share a guess]
  *   comfort: the sightseers who come by rating 0 to 10 with costs on, in place of SECURITY.comfort; null keeps it.
  *     [guess; undo: null]
- *   leaseRises: the lease by the years held (ISLAND_LEASE) in place of leaseM and leasePerZoneM. [guess; undo: false]
- *   Core twenty (docs/design/round-8/costs-2.md, the lane's recommendation, his side's to take or leave): every
- *   security budget 2.5 times the first table's (station 1.5, fence 0.6, moat 1.2, armoury 1.5, shelter 0.4, escape
- *   0.6), so cutting security from 5 to 3 frees the named buy within three months for most players; the lease a zone
- *   0.25 (was 1) to pay for it. A resort stays 2: at 2.5 five resorts more than demand sink a first-timer within a
- *   year, but the neglecter is sold on 8 seeds of 20 (1 at 2). Undo: the first table's numbers, in parentheses.
+ *   leaseRises: the lease by the years held (ISLAND_LEASE) in place of leaseM and leasePerZoneM, which stay as the
+ *     flat lease's numbers. [guess; undo: false]
+ *   Core twenty (docs/design/round-8/costs-2.md, the lane's recommendation after ADDENDUM 33, his side's to take or
+ *   leave): the lease rises with the years held (leaseRises, ISLAND_LEASE), and a resort's budget is 2.5 (was 2), so
+ *   five resorts more than demand show a loss on their cards for most players. Security stays the first table's.
+ *   Undo: leaseRises false, resort 2.
  *   belowMonths, rescueM: cash below zero at this many month's ends in a row brings the investors' bridge once (the
  *     debt paid and rescueM more); the next time, the forced sale (06 section 10, target 5). [guess]
  */
@@ -409,11 +409,11 @@ export type BudgetSetting = 'full' | 'half' | 'shut'
 export const ISLAND_COSTS = {
   on: false as boolean,
   leaseM: 0.5,
-  leasePerZoneM: 0.25,
+  leasePerZoneM: 1,
   budgetM: {
     airstrip: 0.6, runway: 2, control: 0.2,
-    resort: 2, restaurant: 1, pen: 0.4, track: 0.5, stable: 0.8,
-    station: 3.75, fence: 1.5, moat: 3, armoury: 3.75, guestShelter: 1, guestEscape: 1.5,
+    resort: 2.5, restaurant: 1, pen: 0.4, track: 0.5, stable: 0.8,
+    station: 1.5, fence: 0.6, moat: 1.2, armoury: 1.5, guestShelter: 0.4, guestEscape: 0.6,
   } as Readonly<Record<BudgetKind | 'airstrip' | 'runway' | 'control', number>>,
   foodSmallM: 0.03,
   foodLargeM: 0.12,
@@ -423,7 +423,7 @@ export const ISLAND_COSTS = {
   belowMonths: 3,
   rescueM: ISLAND_BRIDGE.loanM,
   comfort: null as readonly number[] | null,
-  leaseRises: false as boolean,
+  leaseRises: true as boolean,
 } as const
 
 /**
@@ -437,8 +437,8 @@ export const ISLAND_LEASE = {
   monthsAYear: 12,
   years: [
     { leaseM: 0.25, perZoneM: 0.25 },
-    { leaseM: 1, perZoneM: 2 },
-    { leaseM: 2, perZoneM: 3 },
+    { leaseM: 1, perZoneM: 1.5 },
+    { leaseM: 2, perZoneM: 2.5 },
   ] as readonly { readonly leaseM: number; readonly perZoneM: number }[],
 } as const
 /** The budgets that buy security and earn nothing (06 section 10's table: "Stations, fences, the armoury, guards"). */
