@@ -59,10 +59,12 @@ export const ISLAND_LINES = {
   /** The Ice Age's letter, when the rules first ask it (07 section 2, island minute 38). */
   ice: 'Mammoths land in six months. Mark out their ground on the high land.',
   /**
-   * The rules' cut (07 rule 14 and the last letter's bell), standing until the night takes the screen: two cold players
-   * took the stop for a freeze (the coordinator's 20:18Z: "one plain line says the day is over").
+   * The rules' cut (07 rule 14 and the last letter's bell) on a screen with no `onCut`, where nothing takes the screen:
+   * two cold players took the stop for a freeze (the coordinator's 20:18Z: "one plain line says the day is over").
+   * Edited by the builder lane, 2026-12-19 (R185, the coordinator's 23:03Z): shortened from "The day is over. Night comes
+   * next.", since nothing by day names the night; where the night takes the screen no line is set (islandScreen dayEnded).
    */
-  dayOver: 'The day is over. Night comes next.',
+  dayOver: 'The day is over.',
 } as const
 
 /**
