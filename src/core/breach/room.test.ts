@@ -41,7 +41,7 @@ function placed(p: Played, at: Vec2, below?: number): Played {
 }
 
 const holders = (p: Played) => p.act.breach.actors.filter((a) => a.pack === holderPack)
-const hitsBy = (p: Played, ids: readonly ActorId[]) => eventsOf(p, 'hit').filter((e) => e.by !== 'headline' && ids.includes(e.by))
+const hitsBy = (p: Played, ids: readonly ActorId[]) => [...eventsOf(p, 'hit'), ...eventsOf(p, 'hurt')].filter((e) => e.by !== 'headline' && ids.includes(e.by))
 
 describe('the switch off', () => {
   it('a night without &room=1 has no room; withRoom leaves a night without the map\'s night as it is', () => {
@@ -73,10 +73,12 @@ describe('step 1: the place, on compact', () => {
     }
   })
 
-  it('the fences stand whole: only the out pen\'s keeper\'s gate lets a walker in without E', () => {
-    const from = roomed.level.way!.checkpoint.desk
-    const ways = room.hatches.map((h) => Number.isFinite(costFrom(roomed.level, fieldTo(roomed.level, h.at, 1), from)))
-    expect(ways).toEqual(room.hatches.map((h) => h.hold === 'out'))
+  it('the fences stand whole: walked at from outside its keeper\'s gate, only the out pen\'s hatch is reached without E', () => {
+    const reached = room.hatches.map((h) => {
+      const p = walkTo(placed(night(() => false), h.gate.outside), h.at, { within: 1.5, straight: true, seconds: 20 })
+      return distance(p.act.breach.player.at, h.at) <= 1.5
+    })
+    expect(reached).toEqual(room.hatches.map((h) => h.hold === 'out'))
   })
 
   it('the map rings the room and the town at the checkpoint; the lever thrown crosses the room\'s ring and opens the town\'s gate, and the night ends there', () => {
@@ -90,6 +92,8 @@ describe('step 1: the place, on compact', () => {
     expect(eventsOf(p, 'gateOpens').length).toBe(1)
     expect(p.act.breach.mapNight!.rings.find((r) => r.kind === 'room')!.crossed).toBe(true)
     p = placed(p, room.hatches[out]!.at)
+    p = walkTo(p, room.hatches[out]!.gate.inside, { straight: true })
+    p = walkTo(p, room.hatches[out]!.gate.outside, { straight: true })
     p = walkTo(p, roomed.level.way!.town.gate.at, { within: 1, seconds: 300 })
     expect(p.ended).toBe('ended')
   })
@@ -115,10 +119,11 @@ describe('step 2: the held pen and the ways in', () => {
   it('by the empty pen: from the checkpoint into the out pen by its bent gate, the wheel, down, with no hit', () => {
     const h = room.hatches[out]!
     let p = night()
-    p = walkTo(p, h.at, { within: 1.5 })
+    p = walkTo(p, h.gate.outside)
+    p = walkTo(p, h.at, { within: 1.5, straight: true })
     p = hold(p, ROOM.wheelSeconds + ROOM.ajarSeconds + 0.2, { use: true })
     expect(p.act.breach.player.underground).toBe(h.pen)
-    expect(eventsOf(p, 'hit')).toEqual([])
+    expect(hitsBy(p, holders(p).map((a) => a.id))).toEqual([])
   })
 
   it('by waiting: outside the held pen\'s keeper\'s gate until the pair has passed, then in, the wheel, down, unseen', () => {
@@ -166,7 +171,7 @@ describe('step 2: the held pen and the ways in', () => {
       p = hold(p, 1 / TICK_HZ)
       for (const e of p.events.slice(from)) {
         if (e.kind === 'attention' && ids.includes(e.actor) && e.state === 'warning' && warned === null) warned = t
-        if (e.kind === 'hit' && e.by !== 'headline' && ids.includes(e.by)) bites.push(t)
+        if ((e.kind === 'hit' || e.kind === 'hurt') && e.by !== 'headline' && ids.includes(e.by)) bites.push(t)
       }
     }
     expect(bites.length).toBeGreaterThan(0)

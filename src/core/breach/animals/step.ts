@@ -24,7 +24,7 @@ import { levelColliders } from '../../../level/geometry.ts'
 import { feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
 import { localNextPoint } from '../way.ts'
-import { holderOf, inHeldPen } from '../roomPlace.ts'
+import { holderHome, holderOf, inHeldPen } from '../roomPlace.ts'
 
 type Hit = AnimalTickResult['hits'][number]
 
@@ -376,7 +376,7 @@ export function shadowSpot(level: BreachLevel, a: Actor, attention: ActorAttenti
   const c = Math.cos(fan)
   const s = Math.sin(fan)
   let spot = { x: player.x + along.x * c - along.z * s, z: player.z + along.x * s + along.z * c }
-  const home = (attention.by === 'sight' || isNoise(attention.by)) && pack !== undefined ? cellCentreWorld(pack.cell, level.cellWorldMetres) : null
+  const home = (attention.by === 'sight' || isNoise(attention.by)) && pack !== undefined ? (holderHome(level, pack.id, player) ?? cellCentreWorld(pack.cell, level.cellWorldMetres)) : null
   if (home !== null && pack !== undefined) {
     const off = distance(home, spot)
     const toHome = distance(player, home)

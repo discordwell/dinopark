@@ -46,15 +46,29 @@ export function holderSpot(level: Pick<BreachLevel, 'room'>, pack: PackId, i: nu
   return alongRing(h.ring, tick * TICK_SECONDS * speed - i * HOLDER.gapMetres)
 }
 
+/**
+ * 09 rule 3, a hunter's sight (HUNTER_SIGHT.tetherMetres): a held pen's ground is its round, so the place a warned holder
+ * holds to is the point of its round nearest you, not its pen's corner cell. Null for any other pack.
+ */
+export function holderHome(level: Pick<BreachLevel, 'room'>, pack: PackId, player: Vec2): Vec2 | null {
+  const ring = holderOf(level, pack)?.holder?.ring
+  if (ring === undefined) return null
+  const near = ring.map((a, i) => nearestOnSegment(player, a, ring[(i + 1) % ring.length]!))
+  return near.reduce((best, q) => (distance(q, player) < distance(best, player) ? q : best))
+}
+
 // ---------------------------------------------------------------- below ground
 
-/** The distance from `p` to the segment a-b. */
-function toSegment(p: Vec2, a: Vec2, b: Vec2): number {
+/** The point of the segment a-b nearest `p`. */
+function nearestOnSegment(p: Vec2, a: Vec2, b: Vec2): Vec2 {
   const ab = sub(b, a)
   const l2 = dot(ab, ab)
   const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, dot(sub(p, a), ab) / l2))
-  return distance(p, add(a, scale(ab, t)))
+  return add(a, scale(ab, t))
 }
+
+/** The distance from `p` to the segment a-b. */
+const toSegment = (p: Vec2, a: Vec2, b: Vec2): number => distance(p, nearestOnSegment(p, a, b))
 
 /** Whether a body of PLAYER.radius stands clear below ground at `p`: in the room, or in a tunnel from its mouth to its ladder. */
 export function clearBelow(room: RoomLevel, p: Vec2): boolean {

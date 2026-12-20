@@ -330,10 +330,10 @@ export function stepRoom(level: BreachLevel, before: Pick<BreachState, 'player' 
       n = { ...n, hatches: n.hatches.map((x, k) => (k === i ? { state, since: tick } : x)) }
     }
     if (!below && wheel < ROOM.wheelSeconds) {
-      const turned = Math.min(ROOM.wheelSeconds, wheel + TICK_SECONDS)
+      const turned = upTo(ROOM.wheelSeconds, wheel)
       n = { ...n, wheels: n.wheels.map((w, k) => (k === i ? turned : w)) }
       events.push({ kind: 'wheel', hatch: i, share: turned / ROOM.wheelSeconds, at: h.at })
-      if (turned >= ROOM.wheelSeconds - 1e-9) {
+      if (turned === ROOM.wheelSeconds) {
         set('ajar')
         events.push({ kind: 'hatchAjar', hatch: i, at: h.at })
       }
@@ -369,13 +369,16 @@ export function stepRoom(level: BreachLevel, before: Pick<BreachState, 'player' 
     events.push(...mended.events)
   }
   if (held && n.thrownAt === undefined && atLever(room, player)) {
-    const lever = Math.min(ROOM.leverSeconds, n.lever + TICK_SECONDS)
-    const thrown = lever >= ROOM.leverSeconds - 1e-9
+    const lever = upTo(ROOM.leverSeconds, n.lever)
+    const thrown = lever === ROOM.leverSeconds
     s = { ...s, room: { ...s.room!, lever, ...(thrown ? { thrownAt: tick } : {}) } }
     events.push(thrown ? { kind: 'leverThrown', at: room.lever.at } : { kind: 'leverHold', share: lever / ROOM.leverSeconds })
   }
   return s
 }
+
+/** One tick more of a hold toward `full` seconds, landing on `full` exactly (ticks of 1/30 s do not sum to it in floats). */
+const upTo = (full: number, now: number): number => (now + TICK_SECONDS >= full - TICK_SECONDS / 2 ? full : now + TICK_SECONDS)
 
 const wrapYaw = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 
