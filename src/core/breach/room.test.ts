@@ -194,6 +194,7 @@ describe('step 3: the hatch, the wheel, the room, the lever', () => {
     p = hold(p, ROOM.ajarSeconds, { use: true })
     expect(p.act.breach.player.underground).toBe(h.pen)
     expect(p.act.breach.room!.hatches[out]!.state).toBe('shut')
+    p = hold(p, 0.2)
     p = press(p)
     expect(p.act.breach.room!.hatches[out]!.state).toBe('ajar')
     expect(p.act.breach.player.underground).toBe(h.pen)
