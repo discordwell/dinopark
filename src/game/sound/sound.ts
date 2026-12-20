@@ -62,8 +62,12 @@ function wake(): void {
 }
 /** Whether the newest player on the page is muted (the page's sound starts so). */
 let muting = false
-/** Sound fifteen: speakers or headphones, the page's (remembered, or the address's `?ears=`). */
-let earsNow: EarsMode = typeof window !== 'undefined' ? rememberedEars() : 'speakers'
+/**
+ * Sound fifteen: speakers or headphones, the page's (remembered, or the address's `?ears=`), read with the first player as
+ * the mute is, never on loading: a headless run touches no storage while it plays (tools/save-check.ts).
+ */
+let earsNow: EarsMode = 'speakers'
+let earsRead = false
 if (typeof window !== 'undefined') for (const type of GESTURES) window.addEventListener(type, wake, { capture: true })
 
 /**
@@ -77,6 +81,11 @@ export function createSoundPlayer(muted = false): SoundPlayer {
   live++
   muting = quiet
   if (page) page.engine.setMuted(quiet, page.context.currentTime)
+  if (!earsRead) {
+    earsRead = true
+    earsNow = rememberedEars()
+    if (page) page.engine.setEars(earsNow)
+  }
   const heardLog = (key: string, heard: { readonly pan: number; readonly gain: number; readonly ahead?: number; readonly metres?: number }, placed?: boolean): void => {
     const into = (window as unknown as { __heard?: HeardLog }).__heard
     if (Array.isArray(into)) into.push({ t: performance.now(), key, pan: heard.pan, gain: heard.gain, ...(placed === undefined ? {} : { ahead: heard.ahead ?? 1, metres: heard.metres ?? 0, placed }) })
