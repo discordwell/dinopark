@@ -105,8 +105,17 @@ async function playOn(page: Page): Promise<void> {
         if (ISLAND_STYLE[player].waits && r.refusal.code === 'cash') break
         continue
       }
+      const n0 = await page.evaluate(() => window.__island!.timeDraws().length)
       await page.evaluate((c) => window.__island!.act(c as never), a)
       isl = r.island
+      if (isl.cut) {
+        // Round five, step 5: what the frames right after the cut cost (round four saw one of 14.9 s on w2), and whose.
+        for (let i = 0; i < 10; i++) await page.evaluate(() => window.__island!.seconds(0.5))
+        await page.waitForTimeout(8000)
+        const after = await page.evaluate((n) => window.__island!.timeDraws().slice(n), n0)
+        const worst = [...after].sort((x, y) => y.ms - x.ms).slice(0, 3)
+        console.log(`the cut (${a.do} at month ${isl.month + 1}, ${await page.evaluate(() => window.__island!.zoomed() === null ? 'the whole island' : 'a zone close')}): ${after.length} frames in the 8 s after it, ${after.filter((d) => d.drew).length} drew the island; longest ${worst.map((d) => `${d.ms.toFixed(0)} ms (making the pieces ${d.buildMs.toFixed(0)} ms)`).join(', ')}`)
+      }
     }
     if (isl.cut) break
     // The month runs out on the page's clock in steps a frame might take, the screen drawing between them.
