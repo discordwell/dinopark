@@ -12,7 +12,7 @@ import { islandView } from '../../core/island/view.ts'
 import { ASSISTANT, BUILD_WORD, BUY_AGAIN, HOVER, guestsAgainstBeds, ISLAND_LINES, LAND_WORD, LETTER_SHORT, REFUSAL, SETTING_WORD, builds, islandMoney, letterLine, lotName, monthWord, pieceName, switchPay, switchPrice } from './islandWords.ts'
 import { THREAT_NAME } from '../../core/view/fbWords.ts'
 import * as islandWordsModule from './islandWords.ts'
-import { UNREACHED } from './islandWords.ts'
+import { BROKEN, HOLD_WORD, TIP_WORD, UNREACHED } from './islandWords.ts'
 import type { IslandRefusal } from '../../core/island/state.ts'
 
 /** words.test.ts's tokens: lower case, possessives and numbers off. */
@@ -40,6 +40,8 @@ const SHOWN = [
   // Art's own words in its prints: the chip's and the keep's (src/assets/looks/brochure/island/sign.ts).
   'Security 4', 'Keep off',
   // Round three, step 10's arrivals.
+  // Round five: what holds the guests under the letter, the tip's scale names, a broken pen's tag.
+  `73 ${HOLD_WORD.wanted}, 200 ${HOLD_WORD.beds}, 150 ${HOLD_WORD.seats}`, ...Object.values(TIP_WORD), BROKEN(16),
   HUNTER_LINE, `${CAN_BE_HUNTED} ${islandMoney(5)}`, FEEDS_TITLE, COVER_TITLE, VIEW_LABEL, MORNING_BAR.mammoths(9, 3, 7), MORNING_BAR.town(120), `${ICE_WORD} ${iceParts(2, 7)} ${islandMoney(0.5)}`,
 ]
 

@@ -37,6 +37,13 @@ export const ISLAND_LOOK = {
   /** Seconds the view takes to glide in to a zone and back out. */
   glideSeconds: 0.35,
   /**
+   * A new island opens on the whole of it, as 07 section 2 has it, and eases in to the landing after this many seconds
+   * unless the player has pressed, scrolled or keyed first (round five, step 4; the coordinator's 20:32Z (5): the third
+   * cold player found the whole island by chance at minute ten and called it the best moment; R163 (5)'s landing close up
+   * is where it ends).
+   */
+  openFarSeconds: 2.5,
+  /**
    * A picture slower than this (ms) and the view moves at once instead of gliding: on w2's software GL a glide's frames
    * between the map and a zone cost 1 to 2 s each (tools/island-latency.ts), so a glide there is two stills a second apart.
    */

@@ -741,6 +741,7 @@ export const ISLAND_WORDS_JUDGED: readonly string[] = `
   man sure lot mount these ol heads my lodge
   can't reach
   only coast
+  seats cover broken
 `.split(/\s+/).filter((w) => w.length > 0)
 
 /**

@@ -199,7 +199,7 @@ function ruled(v: IslandView, zone: number): Shown {
   for (const x of o.switch) {
     sw[x.setting] = {
       price: x.lit ? '' : switchPrice(x.offer.ok ? x.offer.priceM : x.offer.refusal.code === 'cash' ? x.offer.refusal.priceM : 0),
-      pay: x.lit ? '' : switchPay(x.payM),
+      pay: switchPay(x.payM),
       lit: x.lit,
     }
   }

@@ -78,7 +78,8 @@ export const HUNTER_LINE = "man, I sure would pay a lot of money to mount one of
  * (07 rule 9: "built: BRIDGE, days read as months"), the bridge's money said as the island pays it.
  */
 export const LETTER_SHORT = {
-  bridge: (month: number, count: number, ask: number): string => `${monthWord(month)}: ${count} of ${ask}. ${ISLAND_BRIDGE.months} more months, and ${islandMoney(ISLAND_BRIDGE.loanM)}.`,
+  // Round five, step 4: the $10M is paid in, not owed (the rules add it to the cash and never take it back).
+  bridge: (month: number, count: number, ask: number): string => `${monthWord(month)}: ${count} of ${ask}. ${ISLAND_BRIDGE.months} more months, and ${islandMoney(ISLAND_BRIDGE.loanM)} paid in.`,
   missed: (month: number, count: number, ask: number): string => `${monthWord(month)}: ${count} of ${ask}. Missed; on to the next.`,
   /** A letter met: the zoo's built day line for it (fbWords DAY_END.met), shown with the seal stamped before the next letter. */
   met: (month: number, count: number, ask: number): string => `${monthWord(month)}: ${count} of ${ask}. Done.`,
@@ -112,6 +113,16 @@ export const HOVER = {
   town: 'Town',
   airstrip: 'Airstrip',
 } as const
+
+/**
+ * Under the letter, what holds the guests (round five, step 2b): "73 wanted, 200 beds", and the seats the strip lands
+ * where they are fewer than the beds.
+ */
+export const HOLD_WORD = { wanted: 'wanted', beds: 'beds', seats: 'seats' } as const
+/** Each scale on a wild zone's tip says its name beside its mark (round five, step 4). */
+export const TIP_WORD = { feeds: 'Feeds', view: 'View', cover: 'Cover' } as const
+/** A pen the night broke, on its tag: what happened and the month it mends (round five, step 4; "night" is never said by day). */
+export const BROKEN = (mendsAt: number): string => `Broken until ${monthWord(mendsAt)}`
 
 /** Wild land held by a first click (R163 (1): "the second on the same square buys"). */
 export const BUY_AGAIN = 'Click again to buy'
