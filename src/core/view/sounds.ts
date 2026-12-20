@@ -247,6 +247,15 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'rifleTaken':
     case 'drawn':
     case 'points':
+    // lane/room, 2026-12-20 (src/contract/room.ts, asked of sound in asks/sound.md): the room's events; nothing heard until sound gives them cues.
+    case 'wheel':
+    case 'hatchAjar':
+    case 'hatchDown':
+    case 'hatchUp':
+    case 'keeperGate':
+    case 'roomEntered':
+    case 'leverHold':
+    case 'leverThrown':
       return []
     // R151 (gameplay, told sound): the rifle in your hands at the door; nothing of its own is heard yet (sound's to give it one).
     case 'armed':

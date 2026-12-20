@@ -9,6 +9,7 @@ import type { Cause } from './level.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
 import type { ClipName } from './asset-names.ts'
 import type { Gun, MapNight, Way, WayEvent } from './way.ts'
+import type { RoomEvent, RoomNight } from './room.ts'
 
 /** One tick of first-person input, in the breach. */
 export interface FirstPersonInput {
@@ -501,6 +502,8 @@ export interface BreachState extends BreachSnapshot {
   readonly way?: Way
   /** lane/way (src/contract/way.ts): the map's night's own state, present exactly when `way` is 'map'. */
   readonly mapNight?: MapNight
+  /** lane/room, 2026-12-20 (src/contract/room.ts): the room's own state, present exactly when `BreachLevel.room` is. */
+  readonly room?: RoomNight
 }
 
 /**
@@ -754,6 +757,7 @@ export type BreachEvent =
   | PackEvent
   /** lane/way, 2026-12-19: the map's night's events (src/contract/way.ts), sent only under it. */
   | WayEvent
+  | RoomEvent
 
 // ---------------------------------------------------------------- the seam between breach-core and breach-animals
 
