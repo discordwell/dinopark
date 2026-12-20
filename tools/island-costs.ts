@@ -13,7 +13,7 @@
 //      with no click; and from the first month from --from with the money, five resorts built on the landing, then no
 //      click until the sale or the cut.
 //   5. Below zero three months brings the bridge once and then the forced sale: seen in 4's hotels (Island.debt).
-import { BUILD, ISLAND_COSTS, ISLAND_LEASE, SECURITY_BUDGETS } from '../src/core/data/island.ts'
+import { BUILD, ISLAND_COSTS, ISLAND_LEASE, SECURITY, SECURITY_BUDGETS } from '../src/core/data/island.ts'
 import { PLAYER_RULES, ISLAND_STYLE, READER, SEVEN_PLAYERS, type IslandPlayer } from '../src/core/data/islandPlayers.ts'
 import { islandAct } from '../src/core/island/acts.ts'
 import { holdsOf } from '../src/core/island/holds.ts'
@@ -55,6 +55,8 @@ if (process.argv.includes('--comfort')) Object.assign(ISLAND_COSTS as { comfort:
 if (process.argv.includes('--lease')) Object.assign(ISLAND_COSTS as { leaseRises: boolean }, { leaseRises: arg('--lease', 'flat') === 'rising' })
 // --leaseYears 0.25:0.25,1:2,2:3: the rising lease's rows, a year each (the lease and its share a zone).
 if (process.argv.includes('--leaseYears')) Object.assign(ISLAND_LEASE as { years: unknown }, { years: arg('--leaseYears', '').split(',').map((y) => { const [leaseM, perZoneM] = y.split(':').map(Number); return { leaseM: leaseM!, perZoneM: perZoneM! } }) })
+// --bill 4,3,2,0.5,...: the breakout bill by rating 0 to 10 (SECURITY.bill), to try one without editing 07's table.
+if (process.argv.includes('--bill')) Object.assign(SECURITY as { bill: readonly number[] }, { bill: arg('--bill', '').split(',').map(Number) })
 // --reserve 1: the bill reader's reserve in months of running costs (READER.reserveMonths).
 if (process.argv.includes('--reserve')) Object.assign(READER as { reserveMonths: number }, { reserveMonths: Number(arg('--reserve', '2')) })
 // --security 1.5: every security budget (SECURITY_BUDGETS) times this.
@@ -161,7 +163,7 @@ function idle(island: Island, n: number): Island[] {
   return out
 }
 
-console.log(`R187 running costs, ISLAND_COSTS on (comfort ${ISLAND_COSTS.comfort ? ISLAND_COSTS.comfort.join(',') : 'SECURITY.comfort'}; lease ${ISLAND_COSTS.leaseRises ? `by the year held ${ISLAND_LEASE.years.map((y) => `$${y.leaseM}M + $${y.perZoneM}M`).join(', ')} a zone` : `$${ISLAND_COSTS.leaseM}M + $${ISLAND_COSTS.leasePerZoneM}M a zone`}; budgets ${JSON.stringify(ISLAND_COSTS.budgetM)}; food $${ISLAND_COSTS.foodSmallM}M/$${ISLAND_COSTS.foodLargeM}M a small/large head; half ${ISLAND_COSTS.half})`)
+console.log(`R187 running costs, ISLAND_COSTS on (comfort ${ISLAND_COSTS.comfort ? ISLAND_COSTS.comfort.join(',') : 'SECURITY.comfort'}; lease ${ISLAND_COSTS.leaseRises ? `by the year held ${ISLAND_LEASE.years.map((y) => `$${y.leaseM}M + $${y.perZoneM}M`).join(', ')} a zone` : `$${ISLAND_COSTS.leaseM}M + $${ISLAND_COSTS.leasePerZoneM}M a zone`}; budgets ${JSON.stringify(ISLAND_COSTS.budgetM)}; food $${ISLAND_COSTS.foodSmallM}M/$${ISLAND_COSTS.foodLargeM}M a small/large head; half ${ISLAND_COSTS.half}; breakout bill ${SECURITY.bill.join(',')})`)
 console.log(`seeds ${s0}-${s1}, zoo ${ZOO}, --from ${FROM}; median over the seeds [least-most]`)
 for (const player of PLAYERS) {
   const T: Record<string, number[]> = {}
