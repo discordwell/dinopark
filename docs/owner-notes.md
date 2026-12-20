@@ -367,6 +367,23 @@ Sent about 23:25Z, in answer to the question whether signalling the all-clear wi
 
 A minute later, as dictated: "No, for sale. It's like a one-line that is different from the main good ending." Read by his side as "No forced sale": the screen is the main good ending with that one line different.
 
+## How agents play, the map key, running costs, 2026-12-20
+
+Sent about 01:20Z, after the report of two agent playtesters' nights and one's island, played on an overloaded machine at 5 to 31 frames a second. Whole and as written. The line beginning "- A stegosaurus" is his quote of the report.
+
+> yeah we should not force the agents to do reaction time; when you're doing that you need to have them working on a FPS basis if that makes sense. This should just be part of the harness so future agents don't need to relitigate it.
+>
+> Like it's also totally fine, and something you probably should do to tweak gameplay, is to build a harness so that the agent can play the game without forcing it through the UI. We want to have both; we want to make it use the UI in order to test the UI and we want to have it where it's just playing the game natively so we can test game balance!
+>
+> - A stegosaurus was shot for a raptor in the dark, wasting two of the last rounds.
+> great emergent gameplay here :)
+>
+> Map tutorial should say to press M to bring up the map.
+>
+> Missed target seems... fine? Like it's a citybuilder; you can lose a citybuilder but it's kinda hard if you want to play badly or at a leisurely pace the game will let you. This one should be a bit more aggressive because security is expensive and it should feel like something that you, the player, want to cut.
+>
+> we'll also need to add a budget for operations, e.g. each dinosaur pen takes maintenance, you have to have dinosaur keepers and dudes to man the registers and hotels. If you're importing food (and unless you're really trying to farm with minimal dinos you will be) then you have to pay for that. And then there's the base lease for the island--you didn't think it was free, did you? So you can think of it as simply buildings having budgets; you don't just build a hotel and it makes money.
+
 ## Build instructions
 
 From 2026-12-16:

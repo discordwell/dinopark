@@ -48,11 +48,14 @@ const C = {
   guestHurtEvery: { raptor: 4, large: 8, rex: 3, flyer: 20 }, // s per guest hurt while an animal is at unsheltered guests: guess
   straggle: { none: 0.3, shelter: 0.15 }, // share of guests still out after Evacuate while an animal is loose: guess
   flyerHit: { heli: 0.08, lethal: 0.22, stun: 0.1 }, // a flyer falls to a shot: guess; "killed easily by men on the ground" (his) against the door gunner
-  lethalHits: { large: 4, rex: 6, raptor: 1 }, // Lethal: the station's heavy rifles kill a large animal in four hits: guess
+  // Lethal: a round kills a raptor (built); a large animal is stunned and wounded, never killed, by day as at night
+  // (answers to the reviews, 2026-12-20: the day must not unteach the night). Wounded after this many hits, it retreats
+  // to its pen by itself (his: "Wounding them and not killing is a strat ... They’ll retreat quickly."): guess
+  woundHits: { large: 2, rex: 3 },
   capS: 180, // a breakout nobody answers ends at 3 min: the keepers coax it home at dusk (D): guess
   intoRoomS: 15, // the keepers walk the last animal home and into the zone's room; then the main gate opens: guess
-  gatePerMin: 0.3, // $M a minute the main gate stands shut (the town's day visitors turned back): guess
-  bill: { heli: 0.3, team: 0.1, keepers: 0.05, guest: 0.4, man: 0.3, heliLost: 12, animal: { raptor: 2, large: 6, rex: 25, flyer: 1.5 } }, // $M: guess
+  gatePerMin: 0.3, // $M a minute the main gates stand shut, from Evacuate until the zone is clear (the town's day visitors turned back): guess
+  bill: { heli: 0.3, team: 0.1, keepers: 0.05, guest: 0.4, man: 0.3, heliLost: 12, animal: { raptor: 2, large: 6, rex: 25, flyer: 1.5 }, vet: { large: 1, rex: 4 } }, // $M: guess
   // ---------- how often ----------
   billByRating: [4, 3, 2, 1, 0.75, 0.5, 0.25, 0, 0, 0, 0], // $M a month by rating 0..10: built (SECURITY.bill)
   billToChance: 1 / 4, // a zone-month's breakout chance is its bill over $4M (draft C's reading): guess
@@ -93,6 +96,11 @@ const C = {
   emptyLookS: 35, // a pen looked at round the hub, walking to the next: guess (C)
   nearS: 30, // a way within this of the best is a real choice: guess
   jeep: { speed: 10, start: 15, shortM: 100, trot: 5, react: 3, fixS: 20, storm: 0.5 }, // guess; trot is the animals' own pace to an engine
+  // a drive ends with the circle loose (08 2.3: driving loosens it), so the map is read there: R183's 10 s from loosest
+  // to tightest standing under a working lamp, 20 s in the dark (lamps out). The first-timer reads at the stop; the
+  // skilled hand walks into cover first. (Answers to the reviews: jeep legs were never lost.)
+  driveReadS: { lit: 10, dark: 20 },
+  gatePairsAllClear: 4, // the all-clear's walk to the gate: active pairs near it, the island at its worst: guess (as before)
   mount: { speed: 6, bolt: { skilled: 0.35, first: 0.55 } }, // guess; a bolting mount throws its rider unhurt (C)
   men0: 4, // the detail: six less the cut's two: built (05)
   restartS: 90, // a lost night begins again in the last room reached: guess
@@ -129,19 +137,19 @@ function breakout(dp, kind, weather, who, rnd, v = {}) {
   const guests = { ...toward(pen.at, dp.room, 50), n: C.guests, safeAt: Infinity, hurt: 0 }
   const shelterS = dp.shelter ? C.shelterS.shelter : C.shelterS.none
   const animals = []
-  const add = (id, k, at, goal, spd) => animals.push({ id, kind: k, at: { ...at }, goal, spd, state: 'loose', darts: 0, dropAt: Infinity, down: false, dead: false, stunUntil: 0, seenBy: new Set(), collected: false, hits: 0 })
+  const add = (id, k, at, goal, spd) => animals.push({ id, kind: k, at: { ...at }, home: { ...at }, goal, spd, state: 'loose', darts: 0, dropAt: Infinity, down: false, dead: false, stunUntil: 0, seenBy: new Set(), collected: false, hits: 0, wounded: false })
   if (kind === 'raptor') { add('A', 'raptor', pen.at, guests, 5); add('B', 'raptor', pen.at, toward(pen.at, dp.room, -130), 5) }
   else if (kind === 'large') add('A', 'large', pen.at, guests, 2)
   else if (kind === 'rex') add('A', 'rex', pen.at, guests, 4)
   else for (let i = 0; i < 3; i++) add('F' + i, 'flyer', pen.at, i === 0 ? guests : toward(guests, pen.at, -60 - 70 * i), 9)
   const units = [{ id: 'keepers', kind: 'keepers', at: { ...dp.room }, state: 'post' }]
-  // the zoo has no station yet: its second unit is the lab's keepers, with darts (09 rule R2)
+  // the zoo has no station yet: its second unit is the lab's keepers, with darts (09 section 7.3)
   if (v.zoo) units.push({ id: 'lab', kind: 'team', lab: true, at: toward(dp.room, pen.at, -60), state: 'post' })
   // a station's budget (06 section 10, his side's): at half, half its men; shut, no team at all
   if (!v.zoo && v.posts !== 'shut') [...dp.stations].sort((a, b) => dist(a, pen.at) - dist(b, pen.at)).slice(0, 2).forEach((s, i) => units.push({ id: 'team' + i, kind: 'team', at: { ...s }, state: 'post', half: v.posts === 'half' }))
   if (!v.zoo && (dp.kind === 'island' || v.heli)) units.push({ id: 'heli', kind: 'heli', at: { ...dp.pad }, state: weather === 'storm' ? 'grounded' : 'post' })
   const heli = units.find((u) => u.kind === 'heli')
-  const r = { orders: 0, menHurt: 0, heliLost: 0, killed: 0, bill: 0, sec: 0, firstDown: Infinity, gateMin: 0, events: [] }
+  const r = { orders: 0, menHurt: 0, heliLost: 0, killed: 0, wounded: 0, bill: 0, sec: 0, firstDown: Infinity, gateMin: 0, events: [] }
   const ev = (s) => { if (v.trace) r.events.push(`${f0(t + C.chairS).padStart(4)} s  ${s}`) }
   let t = 0, evac = false
   const alive = () => animals.filter((a) => !a.down && !a.dead)
@@ -160,8 +168,9 @@ function breakout(dp, kind, weather, who, rnd, v = {}) {
   let toggled = false
   function script() {
     if (who === 'idle' || t < C.orient[who]) return
-    if (!evac && ((who === 'skilled' && !v.evacLate) || guests.hurt > 0)) { evac = true; r.orders++; guests.from = t; guests.safeAt = t + shelterS; ev(`order ${r.orders}: Evacuate; the guests walk to ${dp.shelter ? 'the shelter' : 'the edge'}`) }
-    if (mode0 === 'lethal' && !toggled) { toggled = true; r.orders++; ev(`order ${r.orders}: the toggle on the plate to Lethal`) }
+    // Evacuate is the evacuation alarm in small: on the island it also shuts the main gates until the zone is clear
+    if (!evac && !v.noEvac && ((who === 'skilled' && !v.evacLate) || guests.hurt > 0)) { evac = true; r.orders++; guests.from = t; guests.safeAt = t + shelterS; ev(`order ${r.orders}: Evacuate; the guests walk to ${dp.shelter ? 'the shelter' : 'the edge'}${dp.kind === 'island' ? '; the main gates shut' : ''}`) }
+    if (mode0 === 'lethal' && !toggled) { toggled = true; r.orders++; ev(`order ${r.orders}: the toggle to Lethal`) }
     for (const a of alive()) {
       if (units.some((u) => u.target === a || u.next === a)) continue
       const free = units.filter((u) => usable(u) && !busy(u) && !u.next && !u.collecting && u.kind !== 'keepers')
@@ -224,7 +233,7 @@ function breakout(dp, kind, weather, who, rnd, v = {}) {
       if (!['walk', 'hold', 'fly'].includes(u.state) || u.collecting) continue
       const mode = u.how?.mode ?? 'stun'
       const reach = u.kind === 'heli' ? C.heli.range + 5 : mode === 'lethal' ? C.men.rifleRange : C.men.dartRange
-      const targets = alive().filter((a) => dist(u.at, a.at) <= reach && t >= a.stunUntil && !(u.kind === 'heli' && a.inTrees))
+      const targets = alive().filter((a) => dist(u.at, a.at) <= reach && t >= a.stunUntil && !a.wounded && !(u.kind === 'heli' && a.inTrees))
       const a = targets.find((x) => x === u.target) ?? (u.state === 'hold' || u.target?.kind === 'flyer' ? targets[0] : null)
       if (!a) continue
       if (a.kind === 'flyer') {
@@ -237,8 +246,9 @@ function breakout(dp, kind, weather, who, rnd, v = {}) {
       a.seenBy.add(u)
       if (mode === 'lethal') {
         a.hits++
-        if (a.kind === 'raptor' || a.hits >= C.lethalHits[a.kind]) { a.dead = true; r.killed++; r.bill += C.bill.animal[a.kind]; r.firstDown = Math.min(r.firstDown, t); ev(`${a.id} shot dead`) }
-        else { a.stunUntil = t + C.stunS * 0.5; a.spd = Math.max(1, a.spd * 0.8); ev(`${a.id} hit; it staggers and comes on`) }
+        if (a.kind === 'raptor') { a.dead = true; r.killed++; r.bill += C.bill.animal[a.kind]; r.firstDown = Math.min(r.firstDown, t); ev(`${a.id} shot dead`) }
+        else if (a.hits >= C.woundHits[a.kind]) { a.wounded = true; a.state = 'home'; a.goal = { ...a.home }; r.wounded++; r.bill += C.bill.vet[a.kind]; r.firstDown = Math.min(r.firstDown, t); ev(`${a.id} hit again: wounded, it turns and makes for its pen`) }
+        else { a.stunUntil = t + C.stunS * 0.5; ev(`${a.id} hit; it staggers, stunned`) }
       } else {
         a.darts++
         if (a.darts >= (a.kind === 'raptor' ? 1 : C.dartsLarge) && a.dropAt === Infinity) { a.dropAt = t + C.dropS; ev(`${a.id} darted${a.kind === 'raptor' ? '' : ' a third time'}; it stumbles`) }
@@ -248,6 +258,12 @@ function breakout(dp, kind, weather, who, rnd, v = {}) {
     for (const a of alive()) {
       if (t >= a.dropAt) { a.down = true; r.firstDown = Math.min(r.firstDown, t); ev(a.kind === 'raptor' ? `${a.id} lies down asleep` : `${a.id} slows to a walk, head low`); continue }
       if (t < a.stunUntil) continue
+      // a wounded large animal retreats to its pen at a run and is shut in there (answers to the reviews)
+      if (a.wounded) {
+        a.at = toward(a.at, a.goal, Math.min(dist(a.at, a.goal), 6 * dt))
+        if (dist(a.at, a.goal) < 2) { a.down = true; a.collected = true; ev(`${a.id} is back in its pen; the keepers shut it in`) }
+        continue
+      }
       if (a.kind === 'flyer') {
         if (heli && heli.state === 'fly' && dist(heli.at, a.at) < 300) {
           a.at = toward(a.at, heli.at, Math.min(dist(a.at, heli.at), 12 * dt))
@@ -285,7 +301,7 @@ function breakout(dp, kind, weather, who, rnd, v = {}) {
     }
     // guests
     if (((t * 2) | 0) % 2 === 0) for (const a of alive()) {
-      if (t < a.stunUntil || dist(a.at, guests) > 12 || guests.hurt >= guests.n) continue
+      if (t < a.stunUntil || a.wounded || dist(a.at, guests) > 12 || guests.hurt >= guests.n) continue
       const every = C.guestHurtEvery[a.kind] * (t > 45 ? 2 : 1)
       // Evacuate takes the crowd by the pen indoors; stragglers and the next path's guests stay out until the animal is stopped
       const floor = dp.shelter ? C.straggle.shelter : C.straggle.none
@@ -298,12 +314,13 @@ function breakout(dp, kind, weather, who, rnd, v = {}) {
       const asleep = animals.find((a) => a.down && !a.collected && !units.some((u) => u.target === a))
       if (asleep) { k.collecting = true; k.target = asleep; k.how = { drive: true }; if (k.state === 'post') { k.state = 'launch'; k.until = t + C.truck.mount; r.bill += C.bill.keepers } else k.state = 'drive' }
     }
-    if (!alive().length && animals.every((a) => a.dead || a.collected)) { r.sec = t + C.intoRoomS; ev(`the keepers walk into the zone's room; the main gate opens`); break }
+    if (!alive().length && animals.every((a) => a.dead || a.collected)) { r.sec = t + C.intoRoomS; ev(`the keepers walk into the zone's room${dp.kind === 'island' && evac ? '; the main gates open' : ''}`); break }
     if (who === 'idle' && t >= C.capS) { r.sec = C.capS; break }
     r.sec = t
   }
   r.guestsHurt = guests.hurt
-  if (dp.kind === 'island') { r.gateMin = r.sec / 60; r.bill += r.gateMin * C.gatePerMin }
+  // the main gates stand shut from Evacuate until the zone is clear (island only: a park has no town road)
+  if (dp.kind === 'island' && guests.from !== undefined) { r.gateMin = (r.sec - guests.from) / 60; r.bill += r.gateMin * C.gatePerMin }
   r.minutes = (r.sec + 2 * C.chairS) / 60
   return r
 }
@@ -327,17 +344,19 @@ function breakoutTable() {
 
 // The decision: the same breakout and seeds, one order given otherwise, and what the screen shows.
 function decisions() {
+  // the last element says whether the pair is an order the player gives on the screen; weather and budgets are not
   const cases = [
-    ['raptor, clear: the helicopter at the one in the open', 'raptor', 'clear', { heli: true }, 'or the nearest station team', { unit: 'team', heli: true }],
-    ['raptor: a clear day', 'raptor', 'clear', { heli: true }, 'or a storm, the helicopter grounded', { heli: true }, 'storm'],
-    ['raptor, storm: a team set down short and walked in', 'raptor', 'storm', {}, 'or driven straight in', { straight: true }],
-    ['large, clear: Stun', 'large', 'clear', { heli: true }, 'or Lethal', { heli: true, mode: 'lethal' }],
-    ['flyers: a team on the ground', 'flyer', 'clear', { unit: 'team', heli: true }, 'or the helicopter sent', { unit: 'heli', heli: true }],
-    ['raptor, storm: Evacuate at once', 'raptor', 'storm', {}, 'or when a guest is hurt', { evacLate: true }],
-    ['raptor, storm: every station at full budget', 'raptor', 'storm', {}, 'or every station cut to half', { posts: 'half' }],
-    ['raptor, storm: every station at full budget', 'raptor', 'storm', {}, 'or every station shut', { posts: 'shut' }],
+    ['raptor, clear: the helicopter at the one in the open', 'raptor', 'clear', { heli: true }, 'or the nearest station team', { unit: 'team', heli: true }, null, true],
+    ['raptor: a clear day', 'raptor', 'clear', { heli: true }, 'or a storm, the helicopter grounded', { heli: true }, 'storm', false],
+    ['raptor, storm: a team set down short and walked in', 'raptor', 'storm', {}, 'or driven straight in', { straight: true }, null, true],
+    ['large, clear: Stun', 'large', 'clear', { heli: true }, 'or Lethal', { heli: true, mode: 'lethal' }, null, true],
+    ['flyers: a team on the ground', 'flyer', 'clear', { unit: 'team', heli: true }, 'or the helicopter sent', { unit: 'heli', heli: true }, null, true],
+    ['raptor, storm: Evacuate at once', 'raptor', 'storm', {}, 'or when a guest is hurt', { evacLate: true }, null, true],
+    ['raptor, storm: Evacuate at once (the main gates shut on rich)', 'raptor', 'storm', {}, 'or never: the gates stay open', { noEvac: true }, null, true],
+    ['raptor, storm: every station at full budget', 'raptor', 'storm', {}, 'or every station cut to half', { posts: 'half' }, null, false],
+    ['raptor, storm: every station at full budget', 'raptor', 'storm', {}, 'or every station shut', { posts: 'shut' }, null, false],
   ]
-  return cases.map(([a, kind, weather, va, b, vb, weatherB]) => {
+  return cases.map(([a, kind, weather, va, b, vb, weatherB, isOrder]) => {
     const A = [], B = []
     for (const name of ['compact', 'exposed', 'rich']) {
       const dp = dayPlace(name)
@@ -347,7 +366,7 @@ function decisions() {
         if (x && y) { A.push(x); B.push(y) }
       }
     }
-    return { a, b, A, B }
+    return { a, b, A, B, isOrder }
   })
 }
 
@@ -373,27 +392,30 @@ const sideOf = (sp) => (sp === 'diplodocus' || sp === 'tyrannosaurus' ? 120 : LA
 
 // A zone's pens by its kind: what "comes with the area" (his). The first pen is the leader's, which always holds
 // (09 rule 3); the sim takes the zone's most dangerous animal for it, since the day's count of attention is not in the data.
+// Answers to the reviews (2026-12-20): no pen is made up empty. The synthesis wrote an unstocked pen into every zone
+// that is not a zoo and padded a zoo of one pen with two, which made "two ways in everywhere" true by construction.
+// A safari's pens are its night yards, one for each kind on its ground (09 section 4); a zoo has the pens it was built with.
 function pensFor(kind, z) {
   const pack = z.pack?.n ?? 0, herd = z.herd?.n ?? 0, herdKind = z.herd?.kind ?? 'gallimimus'
   const prey = (n) => ({ species: herdKind, heads: n, prey: !LARGE.has(herdKind), side: sideOf(herdKind) })
   const raptors = { species: 'velociraptor', heads: 2, side: 72 }
-  const empty = { species: 'gallimimus', heads: 0, side: 72 }
   if (kind === 'zoo') {
     const ps = (z.pens ?? []).map((q) => ({ species: q.species, heads: Math.min(q.heads, SMALL.has(q.species) ? 3 : 1), side: sideOf(q.species), prey: q.species === 'gallimimus' }))
     ps.sort((a, b) => DANGER.indexOf(a.species) - DANGER.indexOf(b.species))
-    return ps.length >= 2 ? ps.slice(0, 6) : [...ps, empty, empty].slice(0, 3)
+    return ps.slice(0, 6)
   }
-  if (kind === 'safari') return [pack ? raptors : prey(3), herd ? prey(4) : raptors, empty, ...(z.rex ? [{ species: 'tyrannosaurus', heads: 1, side: 120 }] : [])]
-  if (kind === 'hunting') return [pack ? raptors : prey(3), prey(3), empty]
-  if (kind === 'stable') return [{ species: 'triceratops', heads: 1, side: 96, tame: true }, { species: 'triceratops', heads: 2, side: 96, tame: true }, empty]
-  if (kind === 'aviary') return [{ species: 'pteranodon', heads: 4, side: 96, flyer: true }, { species: 'pteranodon', heads: 2, side: 72, flyer: true }, empty]
-  if (kind === 'breeding') return [{ species: 'velociraptor', heads: 4, side: 72, young: true }, { species: 'triceratops', heads: 1, side: 96 }, empty]
-  return [empty, empty]
+  if (kind === 'safari') return [...(pack ? [raptors] : []), ...(herd ? [prey(4)] : []), ...(z.rex ? [{ species: 'tyrannosaurus', heads: 1, side: 120 }] : [])]
+  if (kind === 'hunting') return [...(pack ? [raptors] : []), prey(3)]
+  if (kind === 'stable') return [{ species: 'triceratops', heads: 1, side: 96, tame: true }, { species: 'triceratops', heads: 2, side: 96, tame: true }]
+  if (kind === 'aviary') return [{ species: 'pteranodon', heads: 4, side: 96, flyer: true }, { species: 'pteranodon', heads: 2, side: 72, flyer: true }]
+  if (kind === 'breeding') return [{ species: 'velociraptor', heads: 4, side: 72, young: true }, { species: 'triceratops', heads: 1, side: 96 }]
+  return []
 }
 const kindOf = (z) => (z.aviary ? 'aviary' : z.breeding ? 'breeding' : z.buildings?.stable ? 'stable' : z.setting === 'tours' ? 'safari' : z.setting === 'hunt' ? 'hunting' : z.setting === 'roam' ? 'safari' : 'zoo')
 
 // The zones of a place on the island's grid of 360 by 240 m; a park is read as its site's four quarters.
-// Jeeps (09 rule 9): one at every weapon station, three at a safari's shed, none at a room. Racks: one at every weapon station.
+// Jeeps (09 rule 9): one at every weapon station, three at a safari's shed, one at every resort, none at a room.
+// Racks: one at every weapon station. A zone with no pen has no room and is not on the night's list.
 function nightPlace(name) {
   const p = load(name), n = p.nights[0]
   let zones = [], checkpoint, airstrip, gateSide
@@ -409,9 +431,10 @@ function nightPlace(name) {
       const zz = { ...z, rex: (z.pens ?? []).some((q) => q.species === 'tyrannosaurus') }
       return { id: `${name}:${z.index}`, kind: kindOf(z), x: (z.x + 0.5) * C.zoneW, y: (z.y + 0.5) * C.zoneH, rating: z.rating,
         pens: pensFor(kindOf(z), zz), pairs: Math.ceil((z.pack?.n ?? 0) / 4) + ((z.pens ?? []).some((q) => SMALL.has(q.species) && q.heads > 2) ? 1 : 0),
-        jeeps: st + (z.setting === 'tours' ? 3 : 0), mounts: z.buildings?.stable ? 4 : 0, stations: st, rackRounds: st * C.rackRounds + (z.buildings?.armoury ? C.armouryRounds - C.rackRounds : 0), landing: z === land }
+        jeeps: st + (z.setting === 'tours' ? 3 : 0) + (z.buildings?.resorts ?? 0), mounts: z.buildings?.stable ? 4 : 0, stations: st, rackRounds: st * C.rackRounds + (z.buildings?.armoury ? C.armouryRounds - C.rackRounds : 0), landing: z === land }
     })
     const lz = zones.find((z) => z.landing)
+    zones = zones.filter((z) => z.pens.length)
     checkpoint = { x: lz.x - 100, y: lz.y }
     airstrip = { x: checkpoint.x + 74, y: checkpoint.y }
     gateSide = { x: (townX + 0.5) * C.zoneW, y: (townY + 0.5) * C.zoneH }
@@ -428,6 +451,7 @@ function nightPlace(name) {
         pairs: n.packs.filter((x) => q(x.start.x, x.start.z) === k).length, jeeps: st + (kind === 'safari' ? 3 : 0), mounts: 0, stations: st,
         rackRounds: st * C.rackRounds, landing: k === q(n.tunnelMouth.x, n.tunnelMouth.z) })
     }
+    zones = zones.filter((z) => z.pens.length)
     checkpoint = { x: n.tunnelMouth.x, y: n.tunnelMouth.z }
     airstrip = { x: n.wayOut.x, y: n.wayOut.z } // the old pad stands in for the airstrip
     const wo = { x: n.wayOut.x, y: n.wayOut.z }
@@ -459,11 +483,16 @@ function withZones(np, Z) {
   return { ...np, zs, gate, aviary: zs.some((z) => z.aviary) }
 }
 
-// 09 rule 11: lateness, fixed when the player first comes within sight of the zone.
+// 09 rule 10: lateness. Every zone not yet entered takes its state while the player is in a room, underground, where
+// nothing above is in view (R182); the zone he enters next keeps the state it had when he left the last room.
 const lateness = (k, Z, tMin) => Math.min(1, C.late.order * (Z > 1 ? k / (Z - 1) : 0) + C.late.clock * Math.min(1, tMin / C.late.full))
 
-// 09 rule 11: what lateness does. Later zones are better held (his "how well defended and how messed up they are").
-function stateOnEntry(z, L, rnd) {
+// 09 rule 10: what lateness does. Later zones are better held (his "how well defended and how messed up they are").
+// The night adds no animal (fixed point 7): a zone's active pairs are its own, a quarter of them about at lateness 0
+// (his: early "they haven't really given a shit") and all at 1, plus half the pairs of the zones already done times L,
+// shared among the zones left (drawn): guesses. Answers to the reviews: the synthesis scaled pairs by (0.5 + 1.5 L)
+// here and again in meetsOn, so meetings went as that squared and a zone could hold twice its own pairs.
+function stateOnEntry(z, L, rnd, drawn = 0) {
   const pens = z.pens.map((q, i) => {
     let st = q.heads === 0 ? 'empty' : i === 0 ? 'held' : rnd() < (0.35 + 0.6 * L) * ((z.rating ?? 4) >= 7 ? 1.3 : 1) ? 'held' : 'out'
     if (i > 0 && st !== 'empty' && (q.prey || q.tame) && rnd() < 0.45 * L) st = 'den' // a pair feeding on a kill: busy, passable
@@ -474,10 +503,10 @@ function stateOnEntry(z, L, rnd) {
   const fixable = jeeps === 0 && z.jeeps > 0 && rnd() < 1 - 0.6 * L
   let mounts = 0
   for (let j = 0; j < z.mounts; j++) if (rnd() > L) mounts++
-  return { pens, jeeps, fixable, mounts, man: L < 0.35 && z.stations > 0 ? 1 : 0, pairs: z.pairs * (0.5 + 1.5 * L), lampsOut: L > 0.5, L }
+  return { pens, jeeps, fixable, mounts, man: L < 0.35 && z.stations > 0 ? 1 : 0, pairs: z.pairs * (0.25 + 0.75 * L) + drawn, lampsOut: L > 0.5, L }
 }
 
-// 09 rule 5: the four ways into a room through one pen, each priced as its time plus its risks in seconds.
+// 09 rule 4: the four ways into a room through one pen, each priced as its time plus its risks in seconds.
 const shotSeen = (pairs) => Math.min(0.8, 0.1 + 0.3 * pairs) // the chance the shot's listeners reach the hatch: guess
 function waysIn(pen, me, who, pairs) {
   const across = pen.side * 0.35 // the hatch stands about a third of the pen's side in from its keeper's gate
@@ -485,8 +514,8 @@ function waysIn(pen, me, who, pairs) {
   const encS = C.encS[who], hurtS = C.hurtS[who], hit = C.hit[who]
   const roundS = me.rounds <= 4 ? 30 : me.rifle ? 10 : 20 // a round is worth more the fewer are left: guess
   const noise = Math.min(0.9, 0.1 + 0.25 * pairs) // a shot brings the zone's hunters to where it was fired
-  const watched = shotSeen(pairs) * 40 // ... and they watch that hatch: the way out costs about 40 s more (rule 6)
-  const price = (o) => ({ ...o, cost: o.t + o.pEnc * encS + o.pHurt * hurtS + (o.rounds ?? 0) * roundS + (o.darts ?? 0) * 3 + (o.way === 'bullet' ? watched : 0) })
+  const watched = shotSeen(pairs) * 40 // ... and they watch that hatch: the way out costs about 40 s more (rule 7)
+  const price = (o) => ({ ...o, roundS, cost: o.t + o.pEnc * encS + o.pHurt * hurtS + (o.rounds ?? 0) * roundS + (o.darts ?? 0) * 3 + (o.way === 'bullet' ? watched : 0) })
   if (pen.st !== 'held') {
     const [pEnc, pHurt] = { empty: [0.03, 0], out: [0.2, 0], den: [0.1, 0.08] }[pen.st]
     return [price({ way: 'empty', t: walkIn + (pen.st === 'den' ? 8 : 0), pEnc, pHurt })]
@@ -498,7 +527,7 @@ function waysIn(pen, me, who, pairs) {
   const gap = cycle * (large ? 0.5 : 0.36) * (1 - 0.3 * (pen.L ?? 0)) * Math.min(1, 2 / Math.max(1, heads) ** 0.6) * (pen.tame ? 1.6 : 1) * (pen.flyer ? 0.7 : 1) * (pen.prey ? 1.4 : 1) * (pen.young ? 0.6 : 1)
   const pw = Math.max(0.05, Math.min(0.95, (gap - walkIn) / gap + (who === 'skilled' ? 0.5 : 0.3)))
   out.push(price({ way: 'wait', t: cycle / 2 + walkIn + ((1 - pw) / pw) * cycle, pEnc: (1 - pw) * 0.3, pHurt: (1 - pw) * (who === 'skilled' ? 0.2 : 0.45) }))
-  // bullet: one round a small animal; three stun a large one for seconds; loud
+  // bullet: one round a small animal; one that hits stuns a large one for stunS (rule 5); loud
   if ((SMALL.has(pen.species) || pen.prey) && !pen.young) {
     const shots = Math.ceil(heads / hit)
     if (me.rounds >= shots) out.push(price({ way: 'bullet', t: 2 + 1.2 * shots + runIn, pEnc: noise, pHurt: 1 - (1 - (1 - hit) * 0.3) ** heads, rounds: shots }))
@@ -532,6 +561,7 @@ function night(np, Z, who, seed, orderRule, opt = {}) {
   const ev = (s) => { if (opt.trace) log.events.push(`${(me.t / 60).toFixed(1).padStart(5)} min  ${s}`) }
   ev(`the checkpoint: pistol (${C.pistol}) and map; two rings, the airstrip and the gate to town`)
   const pace = C.pace[who]
+  const lat = (k, Z, tMin) => (opt.flat ? 0 : lateness(k, Z, tMin)) // opt.flat: the island never worsens (a control)
   let lostF = C.lost[who], mapRead = C.mapRead[who]
   const air = P.aviary ? 1.25 : 1 // flyers circle a player in the open and the ground animals search under the circle
   const pass = C.pass[who] + (storm ? C.stormPass : 0)
@@ -555,7 +585,7 @@ function night(np, Z, who, seed, orderRule, opt = {}) {
     const extra = hits < targets ? 0.35 : 0
     if (rnd() < C.fightHurt[who] + extra) { hurtMe(); if (rnd() < C.mateBite[who]) hurtMe() }
   }
-  const meetsOn = (m, pairs, L) => (m / 100) * C.encPer100 * (pairs / 3) * (0.5 + 1.5 * L) * air
+  const meetsOn = (m, pairs) => (m / 100) * C.encPer100 * (pairs / 3) * air
   const walk = (to, pairs, L, what) => {
     const m = dist(me.at, to) * C.legFactor
     if (me.mount) {
@@ -573,7 +603,7 @@ function night(np, Z, who, seed, orderRule, opt = {}) {
     if (what) ev(what)
   }
   // a jeep: fast and heard across the zone; each animal that heard it comes to where it stopped at its own pace (09 rule 9)
-  const drive = (to, pairs, L, what) => {
+  const drive = (to, pairs, L, what, read = false) => {
     const m = dist(me.at, to) * 1.2
     const short = who === 'skilled' ? C.jeep.shortM : 20
     me.t += C.jeep.start + Math.max(0, m - short) / C.jeep.speed
@@ -581,8 +611,11 @@ function night(np, Z, who, seed, orderRule, opt = {}) {
     let first = Infinity
     for (let i = 0; i < hearing; i++) first = Math.min(first, C.jeep.react + (60 + 200 * rnd()) / C.jeep.trot)
     if (Number.isFinite(first)) log.arrivals.push(first)
-    // the first-timer stops at the pen and has until the first arrival to be across and at the wheel; the skilled walks the last stretch away from the stop
-    const needed = who === 'skilled' ? 0 : 30
+    // the circle is loose at the end of a drive, so the map is read there (R183's seconds)
+    const readS = read ? (L > 0.5 ? C.driveReadS.dark : C.driveReadS.lit) : 0
+    me.t += readS
+    // the first-timer reads at the stop, then has until the first arrival to be across and at the wheel; the skilled walks the last stretch away from the stop first
+    const needed = who === 'skilled' ? 0 : 30 + readS
     me.t += (short * lostF) / pace
     if (Number.isFinite(first) && (who === 'skilled' ? rnd() < 0.08 * hearing : first < needed + 15 * rnd())) fight()
     me.at = { ...to }
@@ -607,16 +640,17 @@ function night(np, Z, who, seed, orderRule, opt = {}) {
     // the skilled plan: every order priced by its legs (driven where a jeep is likely), the zones' lateness, and the last leg
     let best = Infinity
     for (const o of perms(P.zs)) {
-      let at = P.airstrip, c = 0, jeep = 1
+      let at = P.airstrip, c = 0, jeep = 1, done = 0
       o.forEach((z, k) => {
-        const L = lateness(k, Z, c / 60), leg = dist(at, z) * C.legFactor
-        c += jeep > 0.5 && leg > 200 ? C.jeep.start + leg / C.jeep.speed + 40 * (z.pairs / 2) : leg / pace + meetsOn(leg, z.pairs * (0.5 + 1.5 * L), L) * C.encS.skilled
+        const L = lat(k, Z, c / 60), leg = dist(at, z) * C.legFactor
+        const active = z.pairs * (0.25 + 0.75 * L) + (done * 0.5 * L) / (o.length - k)
+        c += jeep > 0.5 && leg > 200 ? C.jeep.start + leg / C.jeep.speed + 40 * (active / 2) : leg / pace + meetsOn(leg, active) * C.encS.skilled
         jeep = z.jeeps * (1 - 0.95 * L)
         c += 90 + 120 * L * (0.5 + z.pairs / 2)
-        at = z
+        at = z; done += z.pairs
       })
       const gl = dist(at, P.gate) * C.legFactor
-      c += jeep > 0.5 && gl > 200 ? C.jeep.start + gl / C.jeep.speed : gl / pace + meetsOn(gl, 2, 1) * C.encS.skilled
+      c += jeep > 0.5 && gl > 200 ? C.jeep.start + gl / C.jeep.speed : gl / pace + meetsOn(gl, 2) * C.encS.skilled
       if (c < best) { best = c; order = o }
     }
   }
@@ -628,22 +662,22 @@ function night(np, Z, who, seed, orderRule, opt = {}) {
     ev(`the airstrip: the helicopters wrecked; the radio: ${storm ? '"The storm is just too nasty."' : '"Oh we had to turn back"'}; every room ringed`)
   }
   part('the opening and the lie')
-  let k = 0, fixable = false
+  let k = 0, fixable = false, donePairs = 0, lastActive = 1
   for (const z of order) {
-    const L = lateness(k, Z, me.t / 60)
-    const st = stateOnEntry(z, L, rnd)
+    const L = lat(k, Z, me.t / 60)
+    const st = stateOnEntry(z, L, rnd, (donePairs * 0.5 * L) / (order.length - k))
     if (opt.posts === 'shut') st.man = 0 // 06 section 10: at night a shut post has nobody at it; its rack and jeep stay
     const leg = dist(me.at, z) * C.legFactor
     const walkCost = (leg * lostF) / pace + meetsOn(leg, st.pairs, L) * (1 - pass) * C.encS[who]
     const canJeep = jeeps > 0 || fixable
-    const jeepCost = canJeep ? (jeeps > 0 ? 0 : C.jeep.fixS) + C.jeep.start + (leg * 1.2) / C.jeep.speed + (C.jeep.shortM * lostF) / pace + 0.08 * st.pairs * C.encS[who] : Infinity
+    const jeepCost = canJeep ? (jeeps > 0 ? 0 : C.jeep.fixS) + C.jeep.start + (leg * 1.2) / C.jeep.speed + (L > 0.5 ? C.driveReadS.dark : C.driveReadS.lit) + (C.jeep.shortM * lostF) / pace + 0.08 * st.pairs * C.encS[who] : Infinity
     const mountCost = me.mount ? leg / C.mount.speed + meetsOn(leg, st.pairs, L) * C.mount.bolt[who] * 60 : Infinity
     let mode
     if (who === 'skilled') { const b = Math.min(walkCost, jeepCost, mountCost); mode = b === jeepCost ? 'jeep' : b === mountCost ? 'mount' : 'walk' }
     else mode = me.mount ? 'mount' : canJeep && leg > 200 ? 'jeep' : 'walk'
     log.legs.push({ zone: z.id, leg, walkCost, jeepCost, mountCost, mode })
     const arrive = `${z.kind} ${z.id.split(':')[1]} (lateness ${f2(L)}): ${st.pens.map((q) => `${q.species} ${q.st}`).join(', ')}; ${st.jeeps} jeep${st.jeeps === 1 ? '' : 's'} run${st.fixable ? ', one to fix' : ''}${st.lampsOut ? '; lamps out' : ''}`
-    if (mode === 'jeep') { if (jeeps === 0) me.t += C.jeep.fixS; drive(z, st.pairs, L, `by jeep to ${arrive}`) }
+    if (mode === 'jeep') { if (jeeps === 0) me.t += C.jeep.fixS; drive(z, st.pairs, L, `by jeep to ${arrive}`, true) }
     else walk(z, st.pairs, L, `${mode === 'mount' ? 'riding' : 'on foot'} to ${arrive}`)
     part('between zones')
     me.t += mapRead * (st.lampsOut ? 1.5 : 1)
@@ -666,7 +700,9 @@ function night(np, Z, who, seed, orderRule, opt = {}) {
     }
     const byWay = {}
     for (const o of options) byWay[o.way] = Math.min(byWay[o.way] ?? Infinity, o.cost)
-    log.ways.push({ zone: z.id, place: P.name, kind: z.kind, k, first: k === 0, available: [...available], near: [...near], chosen: choice.way, byWay })
+    // every option with what its price is made of, so the ranking can be read again under other prices (table F)
+    const opts = options.map((o) => ({ way: o.way, cost: o.cost, rounds: o.rounds ?? 0, roundS: o.roundS, look: o.way === 'empty' ? o.i * C.emptyLookS : 0, species: o.pen.species, st: o.pen.st }))
+    log.ways.push({ zone: z.id, place: P.name, kind: z.kind, k, first: k === 0, available: [...available], near: [...near], chosen: choice.way, byWay, opts })
     me.t += choice.t
     if (choice.rounds) { me.rounds -= choice.rounds; me.fired += choice.rounds; me.firedIn += choice.rounds }
     if (choice.darts) { me.darts -= choice.darts; me.dartsUsed += choice.darts }
@@ -690,10 +726,11 @@ function night(np, Z, who, seed, orderRule, opt = {}) {
     } else { me.t += 10; ev('the sensor shut; out by the way in') }
     part('the room and out')
     jeeps = st.jeeps; fixable = st.fixable
+    donePairs += z.pairs; lastActive = st.pairs
     k++
   }
   // to the gate: its barrier opens when the last sensor is shut; the island at its worst
-  const lastPairs = opt.allClear ? 2 : (order.length ? order[order.length - 1].pairs : 1) + 1
+  const lastPairs = opt.allClear ? C.gatePairsAllClear : lastActive + 1
   const gl = dist(me.at, P.gate) * C.legFactor
   if ((jeeps > 0 || fixable) && gl > 200) { if (!jeeps) me.t += C.jeep.fixS; drive(P.gate, lastPairs, 1, 'by jeep to the gate to town') }
   else walk(P.gate, lastPairs, 1, 'on foot to the gate to town')
@@ -737,25 +774,28 @@ const idleGuests = mean(br.flatMap((r) => r.res.idle.map((x) => x.guestsHurt))),
 say(`  answered: ${(inBand * 100).toFixed(0)}% take 1 to 3 minutes (median ${f1(median(allMin))}, 10th ${f1(pct(allMin, 0.1))}, 90th ${f1(pct(allMin, 0.9))}); 2 to 5 orders on ${(ordOk * 100).toFixed(0)}% (median ${f0(median(allOrd))})`)
 say(`  nobody answers: ${f1(idleGuests)} guests hurt a breakout against ${f1(playedGuests)} answered`)
 verdict('a small breakout takes 1 to 3 minutes', `${(inBand * 100).toFixed(0)}% of answered runs; median ${f1(median(allMin))}`, '1 to 3 min', inBand >= 0.85)
-verdict('a small breakout is 2 to 5 orders', `${(ordOk * 100).toFixed(0)}% of runs; median ${f0(median(allOrd))}`, '2 to 5', ordOk >= 0.85)
-verdict('doing nothing loses something', `${f1(idleGuests)} guests hurt against ${f1(playedGuests)}`, 'visibly more', idleGuests > 3 * playedGuests)
+verdict('a small breakout is 2 to 5 orders (by the script)', `${(ordOk * 100).toFixed(0)}% of runs; median ${f0(median(allOrd))}: Evacuate and one drag an animal, as the scripts give them`, '2 to 5', ordOk >= 0.85)
+verdict('doing nothing loses something', `${f1(idleGuests)} guests hurt against ${f1(playedGuests)}; an idle breakout runs to its 3-minute cap (by the script)`, 'visibly more', idleGuests > 3 * playedGuests)
 say()
 // ---------- B. the decision
-say('B. AN ORDER GIVEN OTHERWISE (skilled hand, compact, exposed and rich; same seeds): min, first down s, guests hurt, animals lost, men hurt, helicopters lost, $M')
+say('B. AN ORDER GIVEN OTHERWISE (skilled hand, compact, exposed and rich; same seeds): min, first down s, guests hurt, animals lost, wounded, men hurt, helicopters lost, $M')
 const dec = decisions()
-const row = (xs) => `${f1(median(xs.map((x) => x.minutes))).padStart(4)} ${f0(median(xs.map((x) => x.firstDown))).padStart(5)} ${f1(mean(xs.map((x) => x.guestsHurt))).padStart(6)} ${f1(mean(xs.map((x) => x.killed))).padStart(5)} ${f1(mean(xs.map((x) => x.menHurt))).padStart(5)} ${f1(mean(xs.map((x) => x.heliLost))).padStart(5)} ${f1(mean(xs.map((x) => x.bill))).padStart(6)}`
-for (const d of dec) { say(`${d.a.padEnd(56)} | ${row(d.A)}`); say(`${('   ' + d.b).padEnd(56)} | ${row(d.B)}`) }
+const row = (xs) => `${f1(median(xs.map((x) => x.minutes))).padStart(4)} ${f0(median(xs.map((x) => x.firstDown))).padStart(5)} ${f1(mean(xs.map((x) => x.guestsHurt))).padStart(6)} ${f1(mean(xs.map((x) => x.killed))).padStart(5)} ${f1(mean(xs.map((x) => x.wounded))).padStart(5)} ${f1(mean(xs.map((x) => x.menHurt))).padStart(5)} ${f1(mean(xs.map((x) => x.heliLost))).padStart(5)} ${f1(mean(xs.map((x) => x.bill))).padStart(6)}`
+for (const d of dec) { say(`${(d.a + (d.isOrder ? '' : ' [not an order]')).padEnd(72)} | ${row(d.A)}`); say(`${('   ' + d.b).padEnd(72)} | ${row(d.B)}`) }
 const g = (d, k) => mean(d[k].map((x) => x.guestsHurt))
+const mins = (xs) => median(xs.map((x) => x.minutes))
 const heliBetter = g(dec[0], 'B') - g(dec[0], 'A'), stormCost = g(dec[1], 'B') - g(dec[1], 'A')
-const differs = dec.filter((d) => Math.abs(g(d, 'A') - g(d, 'B')) >= 0.5 || Math.abs(mean(d.A.map((x) => x.killed)) - mean(d.B.map((x) => x.killed))) >= 0.3 || Math.abs(mean(d.A.map((x) => x.bill)) - mean(d.B.map((x) => x.bill))) >= 1).length
-verdict('an order that could go otherwise changes the screen', `${differs} of ${dec.length} pairs differ (guests, animals or $M)`, 'at least one', differs >= 1)
+const orders = dec.filter((d) => d.isOrder)
+const md = (d, k) => Math.abs(mean(d.A.map((x) => x[k])) - mean(d.B.map((x) => x[k])))
+const differs = orders.filter((d) => md(d, 'guestsHurt') >= 0.5 || md(d, 'killed') >= 0.3 || md(d, 'wounded') >= 0.3 || md(d, 'bill') >= 1 || Math.abs(mins(d.A) - mins(d.B)) >= 0.5).length
+verdict('an order that could go otherwise changes the screen', `${differs} of ${orders.length} orders differ (by 0.5 guests, 0.3 animals lost or wounded, $1M or half a minute); weather and budgets not counted`, 'at least one', differs >= 1)
 verdict('the helicopter beats a team on a clear day', `${f1(heliBetter)} fewer guests hurt; ${f0(median(dec[0].A.map((x) => x.firstDown)))} s against ${f0(median(dec[0].B.map((x) => x.firstDown)))} s to the first down`, 'clearly better', heliBetter >= 1)
 verdict('a storm costs what the helicopter saved', `${f1(stormCost)} more guests hurt with the helicopter grounded`, 'visibly more', stormCost >= 1)
 // 06 section 10: a station's budget cut to half or shut; the rating it was worth falls too (section C's "3 lower")
-const mins = (xs) => median(xs.map((x) => x.minutes))
-const budgetLine = `storm, raptors: guests hurt ${f1(g(dec[6], 'A'))} full, ${f1(g(dec[6], 'B'))} half, ${f1(g(dec[7], 'B'))} shut; ${f1(mins(dec[6].A))}, ${f1(mins(dec[6].B))} and ${f1(mins(dec[7].B))} min`
+const dHalf = dec.find((d) => d.b.includes('half')), dShut = dec.find((d) => d.b.includes('shut'))
+const budgetLine = `storm, raptors: guests hurt ${f1(g(dHalf, 'A'))} full, ${f1(g(dHalf, 'B'))} half, ${f1(g(dShut, 'B'))} shut; ${f1(mins(dHalf.A))}, ${f1(mins(dHalf.B))} and ${f1(mins(dShut.B))} min`
 say('  a station\'s budget (06 section 10): ' + budgetLine)
-verdict('a cut station budget is felt by day, breakout by breakout', budgetLine, 'more guests hurt or longer', g(dec[6], 'B') - g(dec[6], 'A') >= 0.5 && g(dec[7], 'B') - g(dec[7], 'A') >= 0.5)
+verdict('a cut station budget is felt by day, breakout by breakout', budgetLine, 'more guests hurt or longer', g(dHalf, 'B') - g(dHalf, 'A') >= 0.5 && g(dShut, 'B') - g(dShut, 'A') >= 0.5)
 say()
 // ---------- C. how often
 say('C. HOW OFTEN (a game: the zoo\'s rounds 1 to 3 as built, then the island\'s zone-months read as bill / $4M; research day.md\'s zone-months)')
@@ -798,43 +838,63 @@ for (const Z of [1, 4, 6]) for (const who of ['skilled', 'first']) {
 }
 say()
 // ---------- E. the night by thirds
-say('E. THE LAST THIRD (fights a night, not hidden from, by third of the night; Z = 4, all six places, mean)')
+say('E. THE LAST THIRD (fights a night, not hidden from, by third of the night; Z = 4, all six places, mean; "never worsens" is the same nights with lateness held at 0)')
+const thirds = (rows) => { const th = [0, 0, 0]; for (const r of rows) for (const t of r.fights) th[Math.min(2, Math.floor((3 * t) / (r.minutes * 60)))]++; return th.map((x) => x / Math.max(1, rows.length)) }
 for (const who of ['skilled', 'first']) {
-  const th = [0, 0, 0]; let n = 0
-  for (const b of band.filter((x) => x.Z === 4)) for (const r of b.row[who]) { n++; for (const t of r.fights) th[Math.min(2, Math.floor((3 * t) / (r.minutes * 60)))]++ }
-  say(`  ${who === 'first' ? 'first-timer' : 'skilled    '} first ${f2(th[0] / n)}, middle ${f2(th[1] / n)}, last ${f2(th[2] / n)}`)
-  if (who === 'first') verdict('the last third of a night is not empty', `first-timer fights by third ${f2(th[0] / n)}, ${f2(th[1] / n)}, ${f2(th[2] / n)}`, 'last third the most', th[2] >= th[1] && th[2] > th[0])
+  const th = thirds(band.filter((x) => x.Z === 4).flatMap((b) => b.row[who]))
+  const flat = thirds(PLACES.flatMap((name) => { const rs = []; for (let s = 1; s <= SEEDS; s++) rs.push(night(NP[name], 4, who, s, who === 'skilled' ? 'plan' : 'nearest', { flat: true })); return rs }))
+  say(`  ${who === 'first' ? 'first-timer' : 'skilled    '} first ${f2(th[0])}, middle ${f2(th[1])}, last ${f2(th[2])} | never worsens: ${f2(flat[0])}, ${f2(flat[1])}, ${f2(flat[2])}`)
+  if (who === 'first') verdict('the last third of a night is not empty, by the worsening', `first-timer fights by third ${f2(th[0])}, ${f2(th[1])}, ${f2(th[2])}; never worsening ${f2(flat[0])}, ${f2(flat[1])}, ${f2(flat[2])}`, 'last third the most, and above the never-worsening night', th[2] >= th[1] && th[2] > th[0] && th[2] > flat[2] + 0.2)
 }
 say()
 // ---------- F. ways in
-say('F. WAYS INTO A ROOM (Z = 4 and 6, both players, every entry): ways open (fewest; share of entries with two or more); best way for the skilled hand')
+say('F. WAYS INTO A ROOM (Z = 4 and 6, both players, every entry). Open: ways the rules leave open (waiting is always open at a held pen, a bullet while rounds last).')
+say('   Real choices: ways within ' + C.nearS + ' s of the cheapest, as priced below; that number can fail. Best: the skilled hand\'s cheapest way.')
 const wayRows = {}
 const legRows = []
 const arrivals = []
+const skilledEntries = []
 for (const name of PLACES) for (const Z of [4, 6]) for (const who of ['skilled', 'first']) for (let s = 1; s <= SEEDS; s++) {
   const r = night(NP[name], Z, who, s, who === 'skilled' ? 'plan' : 'nearest')
   arrivals.push(...r.log.arrivals)
   for (const w of r.log.ways) {
-    const st = (wayRows[name] ??= { avail: [], chosen: { empty: 0, wait: 0, bullet: 0, dart: 0 }, n: 0, best: { empty: [], wait: [], bullet: [], dart: [] }, firstAvail: [] })
-    st.avail.push(w.available.length); st.chosen[w.chosen]++; st.n++
-    if (w.first) st.firstAvail.push(w.available.length)
-    if (who === 'skilled') { const ranked = Object.entries(w.byWay).sort((a, b) => a[1] - b[1]); st.best[ranked[0][0]].push(ranked[1] ? ranked[1][1] - ranked[0][1] : NaN) }
+    const st = (wayRows[name] ??= { avail: [], near: [], firstNear: [], chosen: { empty: 0, wait: 0, bullet: 0, dart: 0 }, n: 0, best: { empty: [], wait: [], bullet: [], dart: [] }, firstAvail: [] })
+    st.avail.push(w.available.length); st.near.push(w.near.length); st.chosen[w.chosen]++; st.n++
+    if (w.first) { st.firstAvail.push(w.available.length); st.firstNear.push(w.near.length) }
+    if (who === 'skilled') { skilledEntries.push(w); const ranked = Object.entries(w.byWay).sort((a, b) => a[1] - b[1]); st.best[ranked[0][0]].push(ranked[1] ? ranked[1][1] - ranked[0][1] : NaN) }
   }
   if (who === 'skilled') for (const l of r.log.legs) legRows.push({ name, ...l })
 }
-say('place      | open: fewest  2+ share  first zone fewest | best (skilled): empty  wait  bullet  dart | taken (both): empty  wait  bullet  dart')
+say('place      | open: fewest 2+ share | real choices: 2+ share  at the first zone | best (skilled): empty  wait  bullet  dart | taken (both): empty  wait  bullet  dart')
 const bestWhere = { empty: new Set(), wait: new Set(), bullet: new Set(), dart: new Set() }, bestMargin = { empty: [], wait: [], bullet: [], dart: [] }
-let entries = 0, underTwo = 0
+let entries = 0, underTwo = 0, nearTwo = 0, firstN = 0, firstNearTwo = 0
+const share = (xs) => (100 * xs.filter((x) => x >= 2).length) / Math.max(1, xs.length)
 for (const [name, st] of Object.entries(wayRows)) {
-  entries += st.n; underTwo += st.avail.filter((x) => x < 2).length
+  entries += st.n; underTwo += st.avail.filter((x) => x < 2).length; nearTwo += st.near.filter((x) => x >= 2).length
+  firstN += st.firstNear.length; firstNearTwo += st.firstNear.filter((x) => x >= 2).length
   for (const k of Object.keys(bestWhere)) { if (st.best[k].length) bestWhere[k].add(name); bestMargin[k].push(...st.best[k].filter(Number.isFinite)) }
   const sh = (k) => `${Math.round((100 * st.chosen[k]) / st.n)}%`.padStart(5)
-  say(`${name.padEnd(10)} | ${String(Math.min(...st.avail)).padStart(12)} ${f0((100 * st.avail.filter((x) => x >= 2).length) / st.avail.length).padStart(8)}% ${String(Math.min(...st.firstAvail)).padStart(18)} | ${String(st.best.empty.length).padStart(20)} ${String(st.best.wait.length).padStart(5)} ${String(st.best.bullet.length).padStart(7)} ${String(st.best.dart.length).padStart(5)} | ${sh('empty')} ${sh('wait')} ${sh('bullet')} ${sh('dart')}`)
+  say(`${name.padEnd(10)} | ${String(Math.min(...st.avail)).padStart(11)} ${f0(share(st.avail)).padStart(7)}% | ${f0(share(st.near)).padStart(20)}% ${f0(share(st.firstNear)).padStart(17)}% | ${String(st.best.empty.length).padStart(20)} ${String(st.best.wait.length).padStart(5)} ${String(st.best.bullet.length).padStart(7)} ${String(st.best.dart.length).padStart(5)} | ${sh('empty')} ${sh('wait')} ${sh('bullet')} ${sh('dart')}`)
 }
+say(`  real choices: two or more on ${nearTwo} of ${entries} entries (${f0((100 * nearTwo) / entries)}%), at the first zone ${firstNearTwo} of ${firstN} (${f0((100 * firstNearTwo) / firstN)}%)`)
 for (const k of Object.keys(bestWhere)) say(`  ${k.padEnd(6)} best on ${bestWhere[k].size} of 6 places (${[...bestWhere[k]].join(', ') || 'none'}), by a median ${f0(median(bestMargin[k]))} s over the next way`)
+// where the bullet is best, and the same entries ranked again under other prices (the nights are not replayed)
+const bestOf = (w, f) => w.opts.reduce((a, o) => (f(o) < f(a) ? o : a))
+const asPriced = (o) => o.cost
+const bulletAt = {}
+for (const w of skilledEntries) { const b = bestOf(w, asPriced); if (b.way === 'bullet') { const k = `${w.zone.replace(/'\d+$/, '')} (${w.kind}, ${b.species})`; bulletAt[k] = (bulletAt[k] ?? 0) + 1 } }
+say(`  the bullet is best at: ${Object.entries(bulletAt).map(([k, n]) => `${k} ${n}`).join('; ') || 'nowhere'}`)
+const rifle17 = (o) => o.cost + (o.roundS === 10 ? 7 * o.rounds : 0)
+const look = (sec) => (o) => o.cost + (o.way === 'empty' ? (o.look * (sec - C.emptyLookS)) / C.emptyLookS : 0)
+const countBest = (f) => { const c = { empty: 0, wait: 0, bullet: 0, dart: 0 }; for (const w of skilledEntries) c[bestOf(w, f).way]++; return c }
+const fmt = (c) => `empty ${c.empty}, wait ${c.wait}, bullet ${c.bullet}, dart ${c.dart}`
+say(`  ranked again, ${skilledEntries.length} skilled entries: as priced ${fmt(countBest(asPriced))}`)
+say(`    a rifle round priced 17 s, not 10: ${fmt(countBest(rifle17))}`)
+say(`    a pen looked at in 15 s, not ${C.emptyLookS}: ${fmt(countBest(look(15)))}; in 60 s: ${fmt(countBest(look(60)))}`)
 const parkUnder = ['compact', 'sprawling', 'exposed'].reduce((a, n) => a + wayRows[n].avail.filter((x) => x < 2).length, 0)
-verdict('a held pen offers two of the four ways in every zone', `${entries - underTwo} of ${entries} entries had two or more; ${parkUnder} under two on the parks`, 'every zone of the test parks', parkUnder === 0 && underTwo / entries < 0.01)
-verdict('each of empty, wait, bullet and dart is the best way into some room', Object.entries(bestWhere).map(([k, s]) => `${k} ${s.size}/6`).join(', '), 'each somewhere', Object.values(bestWhere).every((s) => s.size >= 1))
+verdict('a held pen leaves two of the four ways open (by the rules)', `${entries - underTwo} of ${entries} entries; ${parkUnder} under two on the parks`, 'every zone of the test parks', parkUnder === 0 && underTwo / entries < 0.01)
+verdict('...and two or more are real choices (within 30 s of the best)', `${nearTwo} of ${entries} entries (${f0((100 * nearTwo) / entries)}%); first zone ${f0((100 * firstNearTwo) / firstN)}%`, 'every zone', nearTwo / entries >= 0.99)
+verdict('each of empty, wait, bullet and dart is the best way into some room (as priced)', Object.entries(bestWhere).map(([k, s]) => `${k} ${s.size}/6`).join(', '), 'each somewhere', Object.values(bestWhere).every((s) => s.size >= 1))
 say()
 // ---------- G. tools between zones
 say('G. BETWEEN ZONES (skilled hand, Z = 4 and 6, every leg): which of walking, a jeep and a mount was cheapest, and by how much')
@@ -849,21 +909,29 @@ verdict('each of walking, a jeep and a mount is the best way to some zone', `wal
 say(`  the engine: first animal at the stop ${f0(median(arrivals))} s after it (10th ${f0(pct(arrivals, 0.1))}, 90th ${f0(pct(arrivals, 0.9))}), each from where it heard, at its own pace (08's start was 20 to 40 s)`)
 say()
 // ---------- H. the order
-say('H. THE ORDER (Z = 4: the far zone first against the far zone last, the rest nearest-first; minutes median, men lost mean; cost = min + 2 a man + 5 a lost night)')
-let ffWins = 0, flWins = 0
-const score = (xs) => median(xs.map((r) => r.minutes)) + 2 * mean(xs.map((r) => r.menLost)) + 5 * mean(xs.map((r) => (r.lost ? 1 : 0)))
+say('H. THE ORDER (Z = 4: the far zone first against the far zone last, the rest in their shortest walk; seed by seed, cost = minutes + 2 a man lost + 5 a lost night)')
+say('   far first minus far last: mean and its standard error over the seeds; "decided" when the mean is beyond two standard errors; "never worsens" holds lateness at 0')
+const orderWins = { first: [], last: [] }, orderByWorsening = []
+const cost1 = (r) => r.minutes + 2 * r.menLost + 5 * (r.lost ? 1 : 0)
+const paired = (name, who, flat) => {
+  const ds = []
+  for (let s = 1; s <= SEEDS; s++) ds.push(cost1(night(NP[name], 4, who, s, 'far-first', { flat })) - cost1(night(NP[name], 4, who, s, 'far-last', { flat })))
+  const m = mean(ds), se = Math.sqrt(mean(ds.map((d) => (d - m) ** 2)) * ds.length / Math.max(1, ds.length - 1)) / Math.sqrt(ds.length)
+  return { m, se, call: Math.abs(m) <= 2 * se ? 'no difference' : m < 0 ? 'far first' : 'far last' }
+}
 for (const name of PLACES) {
   const cells = []
   for (const who of ['skilled', 'first']) {
-    const run = (rule) => { const xs = []; for (let s = 1; s <= SEEDS; s++) xs.push(night(NP[name], 4, who, s, rule)); return xs }
-    const ff = run('far-first'), fl = run('far-last')
-    const a = score(ff), b = score(fl)
-    if (a < b) ffWins++; else flWins++
-    cells.push(`${who === 'first' ? 'first-timer' : 'skilled'} ${f1(median(ff.map((r) => r.minutes)))} / ${f1(median(fl.map((r) => r.minutes)))} min, ${f2(mean(ff.map((r) => r.menLost)))} / ${f2(mean(fl.map((r) => r.menLost)))} men -> ${a < b ? 'far first' : 'far last'} by ${f1(Math.abs(a - b))}`)
+    const a = paired(name, who, false), b = paired(name, who, true)
+    if (a.call === 'far first') orderWins.first.push(`${name} ${who}`)
+    if (a.call === 'far last') orderWins.last.push(`${name} ${who}`)
+    if (a.call !== 'no difference' && b.call !== a.call) orderByWorsening.push(`${name} ${who}`)
+    cells.push(`${(who === 'first' ? 'first-timer' : 'skilled').padEnd(11)} ${(a.m >= 0 ? '+' : '') + f1(a.m)} ± ${f1(a.se)} ${a.call.padEnd(13)} never worsens ${(b.m >= 0 ? '+' : '') + f1(b.m)} ± ${f1(b.se)} ${b.call}`)
   }
   say(`${name.padEnd(10)} ${cells.join(' | ')}`)
 }
-verdict('the order is a decision', `far first better on ${ffWins} of 12 place-players, far last on ${flWins}`, 'each better somewhere', ffWins >= 1 && flWins >= 1)
+say(`  decided far first: ${orderWins.first.join(', ') || 'none'}; far last: ${orderWins.last.join(', ') || 'none'}; decided by the worsening (gone when the island never worsens): ${orderByWorsening.join(', ') || 'none'}`)
+verdict('the order is a decision', `far first on ${orderWins.first.length} of 12, far last on ${orderWins.last.length}, no difference on ${12 - orderWins.first.length - orderWins.last.length}; by the worsening on ${orderByWorsening.length}`, 'each better somewhere, by the worsening', orderWins.first.length >= 1 && orderWins.last.length >= 1 && orderByWorsening.length >= 1)
 say()
 // ---------- I. against the targets
 say('I. THE BAND AGAINST ITS TARGETS (medians by row)')
@@ -873,10 +941,17 @@ const menOf = (rs) => mean(rs.map((r) => r.menLost)), minOf = (rs) => median(rs.
 const sp = (x) => `${f1(x[0])} to ${f1(x[1])} (mean ${f1(x[2])})`
 const mf = span(rowsOf([4, 6]), 'first', menOf), ms = span(rowsOf([4, 6]), 'skilled', menOf)
 say(`  men lost a night, Z 4 and 6: first-timer ${sp(mf)} (target 1 to 2); skilled ${sp(ms)} (target 0 to 1)`)
+// the target is per place: each park at four zones and each island at its own count, row by row
+const ownRows = [['compact', 4], ['sprawling', 4], ['exposed', 4], ['thin', 5], ['rich', 4], ['fenced', 4]].map(([n, Z]) => band.find((b) => b.name === n && b.Z === Z))
+const menRows = ownRows.map((b) => `${b.name} ${b.Z} ${f2(menOf(b.row.first))}`)
+const menIn = ownRows.filter((b) => menOf(b.row.first) >= 1 && menOf(b.row.first) <= 2).length
+say(`  men lost, first-timer, each park at four zones and each island at its own count: ${menRows.join(', ')}; ${menIn} of 6 in 1 to 2`)
 const lostF = Math.max(...rowsOf([2, 4, 6]).map((b) => lostOf(b.row.first))), lostS = Math.max(...rowsOf([2, 4, 6]).map((b) => lostOf(b.row.skilled)))
 say(`  lost nights per 100, Z 2 to 6, worst row: first-timer ${f0(lostF)}; skilled ${f0(lostS)} (target: rare)`)
 const ff46 = span(rowsOf([4, 6]), 'first', firedOf), fs46 = span(rowsOf([4, 6]), 'skilled', firedOf)
 say(`  rounds fired, Z 4 and 6: first-timer ${sp(ff46)}; skilled ${sp(fs46)} (bullets stay few)`)
+say(`  rounds fired, first-timer, Z 6 by place: ${rowsOf([6]).map((b) => `${b.name} ${f1(firedOf(b.row.first))}`).join(', ')}`)
+say(`  minutes, first-timer, Z 6, 90th percentile by place: ${rowsOf([6]).map((b) => `${b.name} ${f1(pct(b.row.first.map((r) => r.minutes), 0.9))}`).join(', ')}`)
 const inWays = span(rowsOf([4, 6]), 'first', (rs) => mean(rs.map((r) => r.firedIn)))
 say(`    of which into pens as a way in: first-timer ${sp(inWays)}; the rest in fights`)
 const inBandRows = { skilled: 0, first: 0 }, rowsN = rowsOf([2, 4, 6]).length
@@ -890,11 +965,13 @@ for (const b of rowsOf([2, 4, 6])) for (const who of ['skilled', 'first']) { con
 say(`  rows in 15 to 25 at Z 2, 4 and 6: skilled ${inBandRows.skilled} of ${rowsN}, first-timer ${inBandRows.first} of ${rowsN}`)
 const ac = band.flatMap((b) => b.ac)
 say(`  the all-clear's short night (checkpoint to gate, first-timer): ${f1(median(ac))} min (10th ${f1(pct(ac, 0.1))}, 90th ${f1(pct(ac, 0.9))})`)
-verdict('a first-timer loses one or two men on a first night', `${sp(mf)} a night at Z 4 and 6`, '1 to 2', mf[2] >= 1 && mf[2] <= 2)
+verdict('a first-timer loses one or two men on a first night, place by place', `${menIn} of 6 places in 1 to 2 (${menRows.join(', ')})`, '1 to 2 on each', menIn === 6)
 verdict('a skilled player loses none or one', `${sp(ms)}`, '0 to 1', ms[1] <= 1)
 verdict('a lost night is rare', `worst row: first-timer ${f0(lostF)} in 100, skilled ${f0(lostS)}`, 'rare (under 10 in 100)', lostF < 10 && lostS < 5)
 const ff4 = span(rowsOf([4]), 'first', firedOf), fs4 = span(rowsOf([4]), 'skilled', firedOf)
-verdict('bullets stay few (four zones)', `first-timer ${sp(ff4)} a night, skilled ${sp(fs4)}; today's cold players fired 13 to 27 (research)`, 'first-timer about 10 or fewer', ff4[2] <= 10)
+verdict('bullets stay few (four zones)', `first-timer ${sp(ff4)} a night, skilled ${sp(fs4)}; today's cold players fired 13 to 27 (research)`, 'first-timer about 10 or fewer on each', ff4[1] <= 10.5)
+const ff6 = span(rowsOf([6]), 'first', firedOf)
+verdict('...and at six zones', `first-timer ${sp(ff6)}`, 'about 10 or fewer on each', ff6[1] <= 10.5)
 const storm6 = rowsOf([6]).filter((b) => b.name !== 'rich'), avi6 = rowsOf([6]).filter((b) => b.name === 'rich')
 const z4 = span(rowsOf([4]), 'first', minOf), z4s = span(rowsOf([4]), 'skilled', minOf), z6 = span(storm6, 'first', minOf), z6s = span(storm6, 'skilled', minOf), z12 = span(rowsOf([1, 2]), 'skilled', minOf)
 const a6 = span(avi6, 'first', minOf), a6s = span(avi6, 'skilled', minOf)
@@ -918,7 +995,7 @@ say('L. ONE SMALL BREAKOUT: a skilled hand on rich, a raptor pair on a clear day
 const tb = breakout(dayPlace('rich'), 'raptor', 'clear', 'skilled', rng(5 * 97 + 6), { heli: true, trace: true })
 say(`     0 s  the alert; the chair's move (2 s)`)
 for (const e of tb.events) say('  ' + e)
-say(`  ${f0(tb.sec + 2 * C.chairS)} s  the chair's move back; orders ${tb.orders}, guests hurt ${tb.guestsHurt}, the main gate shut ${f1(tb.gateMin)} min, $${f1(tb.bill)}M`)
+say(`  ${f0(tb.sec + 2 * C.chairS)} s  the chair's move back; orders ${tb.orders}, guests hurt ${tb.guestsHurt}, the main gates shut ${f1(tb.gateMin)} min, $${f1(tb.bill)}M`)
 say()
 say(`ran in ${((Date.now() - t0) / 1000).toFixed(1)} s`)
 console.log(lines.join('\n'))
