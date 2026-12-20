@@ -271,6 +271,16 @@ export const WAY_MEASURE = {
   pairNearMetres: 60,
   /** Past the darkest reading's length (BEARINGS.tightenSeconds / BEARINGS.darkRate), so a fork that is not cut short finishes. */
   forkSeconds: BEARINGS.tightenSeconds / BEARINGS.darkRate + 5,
+  /**
+   * tools/way-nights.ts's split of a night's minutes (round three, step 2): a second counts as fighting within
+   * `fightSeconds` of a shot, a dry press, a hurt, a man's or the player's hit, a grab, a growl (`tell`), a windup, a leap
+   * or a charge; a walking second (map down, at least `walkingMetres` walked) is toward a ring when the walk to some
+   * ring left shortened by `towardShare` of the metres walked, wrong when the walk to every ring left grew by as much,
+   * else sideways.
+   */
+  fightSeconds: 3,
+  walkingMetres: 0.5,
+  towardShare: 0.3,
 } as const
 
 /**

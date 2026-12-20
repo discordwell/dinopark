@@ -1,4 +1,5 @@
 // Usage: node tools/way-nights.ts [--who firstTimer,slow,skilled] [--parks compact,sprawling,exposed] [--seeds 1,2,3] [--rows] [--check]
+// After the table, where the minutes go (WayRow.split), a line a profile and park.
 // lane/way, 2026-12-19 (the brief's step 5; R173, R182 (4)): the map's night played to its end by the scripted players that
 // read the map as a person must (src/core/scripted/mapReader.ts: stand, wait for the circle, walk a leg, read again), with
 // no lead. One line a profile and park (the seeds' sum or mean), or with --rows one JSON row a night: the night's minutes,
@@ -8,8 +9,11 @@
 import type { BreachProfile } from '../src/core/data/bot.ts'
 import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import type { GameState } from '../src/contract/game.ts'
+import type { BreachState } from '../src/contract/breach.ts'
+import { cellCentreWorld } from '../src/core/ids.ts'
 import type { BreachLevel } from '../src/contract/level.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
+import { PLAYER } from '../src/core/data/breach.ts'
 import { BEARINGS, WAY_MEASURE } from '../src/core/data/mapNight.ts'
 import { withWay } from '../src/core/breach/mapNight.ts'
 import { costFrom, fieldTo } from '../src/core/breach/way.ts'
@@ -52,9 +56,20 @@ export interface WayRow {
   readonly hurtsLog: readonly WayHurt[]
   /** R179: each rifle taken at a rack, with the rounds the gun in hand held then (0: forced by an empty gun; more: chosen). */
   readonly racks: readonly { readonly t: number; readonly heldRounds: number }[]
+  /**
+   * Round three, step 2: the night's seconds from the checkpoint's end, split (WAY_MEASURE's rules, first that holds):
+   * fighting, waiting at a thing held (a job's lever, the radio's hold), standing with the map up (walking with it up
+   * too), walking toward a ring left, walking away from every ring left, walking sideways, and the rest (standing with the
+   * map down, inside, the moments that hold you).
+   */
+  readonly split: Split
   /** The circle's radius each second (the night's record's "radius over time"). */
   readonly radius: readonly number[]
 }
+
+export const SPLIT_KEYS = ['toward', 'wrong', 'sideways', 'map', 'fight', 'held', 'rest'] as const
+export type Split = Record<(typeof SPLIT_KEYS)[number], number>
+const FIGHT_EVENTS: ReadonlySet<string> = new Set(['shot', 'dryFire', 'hurt', 'hit', 'grab', 'tell', 'windup', 'leap', 'charge'])
 
 export function wayNight(park: ReferenceParkName, seed: number, who: BreachProfile, states?: GameState[]): WayRow {
   const start = withWay(doorNight(park, seed), 'map')
@@ -75,6 +90,17 @@ export function wayNight(park: ReferenceParkName, seed: number, who: BreachProfi
   // The places it went, in order: where the night was armed, then each place the map's night marked (a ring found or
   // crossed, the gate found shut, the radio, the gate opened, the way out); the shortest way is the sum of the walks between.
   const went: Vec2[] = []
+  const split: Split = { toward: 0, wrong: 0, sideways: 0, map: 0, fight: 0, held: 0, rest: 0 }
+  let fightUntil = -Infinity
+  // Walking ticks wait for the second's end, when the walks to the rings left are compared with the second before.
+  let walking = 0
+  let walkedThisSecond = 0
+  let lastCosts: Map<number, number> | null = null
+  const ringCosts = (night: NonNullable<BreachState['mapNight']>, at: Vec2): Map<number, number> => {
+    const out = new Map<number, number>()
+    for (const r of night.rings) if (!r.crossed) out.set(r.cell, costFrom(level, fieldTo(level, cellCentreWorld(r.cell, level.cellWorldMetres), 1), at))
+    return out
+  }
   const { final, ticks } = playNight(start, who, (t) => {
     states?.push(t.after)
     if (t.before.act !== 'breach' || t.after.act !== 'breach') return
@@ -93,6 +119,34 @@ export function wayNight(park: ReferenceParkName, seed: number, who: BreachProfi
     if (isLoose && !wasLoose) looseTimes++
     wasLoose = isLoose
     if ((a.tick as number) % TICK_HZ === 0) radius.push(Math.round(r * 10) / 10)
+    const now = (a.tick as number) / TICK_HZ
+    if (t.events.some((e) => FIGHT_EVENTS.has(e.kind))) fightUntil = now + WAY_MEASURE.fightSeconds
+    const step = distance(b.player.at, a.player.at)
+    if (now <= fightUntil) split.fight++
+    else if (t.events.some((e) => e.kind === 'holdProgress')) split.held++
+    else if (up) split.map++
+    else if (step > 1e-3 && a.player.underground === null) {
+      walking++
+      walkedThisSecond += step
+    } else split.rest++
+    if ((a.tick as number) % TICK_HZ === 0) {
+      const costs = ringCosts(night, a.player.at)
+      if (walking > 0) {
+        let kind: 'toward' | 'wrong' | 'sideways' | 'rest' = 'rest'
+        if (walkedThisSecond >= WAY_MEASURE.walkingMetres && lastCosts !== null) {
+          const deltas = [...costs].flatMap(([cell, c]) => {
+            const was = lastCosts!.get(cell)
+            return was === undefined || !Number.isFinite(was) || !Number.isFinite(c) ? [] : [c - was]
+          })
+          const by = WAY_MEASURE.towardShare * walkedThisSecond
+          kind = deltas.length === 0 ? 'sideways' : deltas.some((d) => d <= -by) ? 'toward' : deltas.every((d) => d >= by) ? 'wrong' : 'sideways'
+        }
+        split[kind] += walking
+      }
+      lastCosts = costs
+      walking = 0
+      walkedThisSecond = 0
+    }
     for (const e of t.events) {
       if (e.kind === 'wrecksFound' || e.kind === 'gateShut' || e.kind === 'radio' || e.kind === 'gateOpens') went.push(e.at)
       if (e.kind === 'rings' && e.why === 'crossed') went.push(a.player.at)
@@ -125,6 +179,7 @@ export function wayNight(park: ReferenceParkName, seed: number, who: BreachProfi
     walked: Math.round(walked),
     shortest: Math.round(shortest),
     hurts, men, deaths, hurtsLog, racks, radius,
+    split: Object.fromEntries(SPLIT_KEYS.map((k) => [k, Math.round(split[k] / TICK_HZ)])) as Split,
   }
 }
 
@@ -139,6 +194,7 @@ const main = (): void => {
   const seeds = flag('--seeds', WAY_MEASURE.seeds.join(',')).split(',').map(Number)
   const check = args.includes('--check')
   const bad: string[] = []
+  const splits: { who: BreachProfile; park: ReferenceParkName; rows: WayRow[] }[] = []
   console.log('who        park       nights ended  min  mapUp_s reads loosest(n,s) walked/shortest_m hurts(up:open/fence) men deaths racks(forced/chosen)')
   for (const who of whos) {
     for (const park of parks) {
@@ -162,7 +218,14 @@ const main = (): void => {
         String(sum((r) => r.deaths)).padStart(6),
         `${sum((r) => r.racks.filter((k) => k.heldRounds === 0).length)}/${sum((r) => r.racks.filter((k) => k.heldRounds > 0).length)}`.padStart(17),
       ].join(' '))
+      splits.push({ who, park, rows })
     }
+  }
+  // Round three, step 2: where the minutes go, mean minutes a night (WayRow.split), and the shortest way's minutes at a walk.
+  console.log('\nwho        park       ' + SPLIT_KEYS.map((k) => k.padStart(8)).join('') + '   shortest@walk')
+  for (const { who, park, rows } of splits) {
+    const mean = (f: (r: WayRow) => number): string => (rows.reduce((n, r) => n + f(r), 0) / rows.length / 60).toFixed(1).padStart(8)
+    console.log(who.padEnd(10) + ' ' + park.padEnd(10) + ' ' + SPLIT_KEYS.map((k) => mean((r) => r.split[k])).join('') + mean((r) => r.shortest / PLAYER.walk).padStart(16))
   }
   for (const b of bad) console.error(b)
   if (check && bad.length > 0) process.exit(1)
