@@ -25,9 +25,29 @@ export interface HeldStart {
   readonly at?: number
   /** Sound twelve: how far off, metres, when placed. */
   readonly metres?: number
+  /**
+   * In the night, as a cue is logged (sound.ts): how far ahead (1) or behind (-1) it is heard, with `metres`, and `placed`
+   * false for one at you (your breath). A stop is heard where its sound last was. Absent on a day screen, which has no
+   * facing: heard by its side alone. 2026-12-20 (check-step-r1 (d): `animal.feed loud 0.122 left` had no near or far).
+   */
+  readonly ahead?: number
+  readonly placed?: boolean
   /** Sound twelve: whose (HeardAnimal.key), for a step or a chuckle. */
   readonly who?: string
 }
+
+/** A held sound's start or stop in the night, heard from where `h` says (held.ts heldHeard, engine.ts hearCue). */
+export const heldAt = (key: string, h: { readonly gain: number; readonly pan: number; readonly ahead: number; readonly metres: number }): HeldStart => ({
+  key,
+  gain: h.gain,
+  pan: h.pan,
+  ahead: h.ahead,
+  metres: h.metres,
+  placed: true,
+})
+
+/** A held sound's start or stop at you, with no place: your breath, your boots. */
+export const heldAtYou = (key: string, gain: number): HeldStart => ({ key, gain, pan: 0, placed: false })
 
 type Act = keyof typeof FEED.weights
 const ACTS = Object.keys(FEED.weights) as Act[]
@@ -168,15 +188,14 @@ export function createFeeding(ctx: BaseAudioContext, into: AudioNode, reverb: Au
         // Its head is up (or it is gone): the eating stops dead.
         v.sound.stop(now, FEED.cutSeconds)
         voices.delete(key)
-        started.push({ key: 'animal.feed:stop', gain: 0, pan: 0 })
+        started.push(heldAt('animal.feed:stop', v.sound.heard))
       }
       for (const { e } of heard) {
         let v = voices.get(e.key)
         if (!v) {
           v = { sound: held(ctx, into, reverb, law, FEED.level, now, FEED.inSeconds), kind: e.kind, size: KINDS[e.kind].size, next: now + rng() * 0.3, last: null }
           voices.set(e.key, v)
-          const h = heldHeard(law, e.at, ear)
-          started.push({ key: 'animal.feed', gain: h.gain, pan: h.pan })
+          started.push(heldAt('animal.feed', heldHeard(law, e.at, ear)))
         }
         v.sound.move(e.at, ear, now)
         while (v.next < until) {
@@ -190,7 +209,7 @@ export function createFeeding(ctx: BaseAudioContext, into: AudioNode, reverb: Au
     stop(now) {
       const stopped = [...voices.values()].map((v): HeldStart => {
         v.sound.stop(now, FEED.cutSeconds)
-        return { key: 'animal.feed:stop', gain: 0, pan: 0 }
+        return heldAt('animal.feed:stop', v.sound.heard)
       })
       voices.clear()
       return stopped

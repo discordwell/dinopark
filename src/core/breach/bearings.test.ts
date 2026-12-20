@@ -66,9 +66,9 @@ describe('08 section 2.3: the circle and the fan', () => {
     expect(ran.fanDegrees - TIGHT.fanDegrees).toBeCloseTo(BEARINGS.shakenRate * (walk.fanDegrees - TIGHT.fanDegrees), 9)
     const hit = stepBearings(TIGHT, still(10, false, { struck: true }), TICK_SECONDS)
     expect(hit.shakenUntil).toBe(10 + Math.round(BEARINGS.shakenSeconds * TICK_HZ))
-    const after = stepBearings(hit, still(11, false, { metres: 8 }), TICK_SECONDS)
+    const after = stepBearings(hit, still(11, false, { metres: BEARINGS.metresWalked }), TICK_SECONDS)
     expect(after.circleMetres - TIGHT.circleMetres).toBeCloseTo(BEARINGS.shakenRate * BEARINGS.circleGrowsMetres, 9)
-    const later = stepBearings(hit, still(10 + Math.round(BEARINGS.shakenSeconds * TICK_HZ), false, { metres: 8 }), TICK_SECONDS)
+    const later = stepBearings(hit, still(10 + Math.round(BEARINGS.shakenSeconds * TICK_HZ), false, { metres: BEARINGS.metresWalked }), TICK_SECONDS)
     expect(later.circleMetres - TIGHT.circleMetres).toBeCloseTo(BEARINGS.circleGrowsMetres, 9)
     expect(later.shakenUntil).toBeUndefined()
   })
@@ -138,12 +138,16 @@ describe('08 section 2.2: holding the map, in the night', () => {
   it('with the map up the gun is lowered and does not fire; a click shows the points of interest, and another hides them', () => {
     const armed = { ...start, breach: { ...start.breach, armed: true, rounds: 5 } }
     let s = step(armed, up).act
+    expect(s.breach.mapNight?.pointsAsked).toBeUndefined()
     const click = step(s, { ...up, fire: true })
     expect(click.events.map((e) => e.kind)).not.toContain('shot')
     expect(click.events.filter((e) => e.kind === 'points')).toEqual([{ kind: 'points', shown: true }])
     expect([click.act.breach.rounds, click.act.breach.mapNight?.pointsShown]).toEqual([5, true])
+    // Look's ask (01:59Z): the click is kept as used for the night, hidden again or not.
+    expect(click.act.breach.mapNight?.pointsAsked).toBe(true)
     s = step(click.act, up).act
     expect(step(s, { ...up, fire: true }).act.breach.mapNight?.pointsShown).toBeUndefined()
+    expect(step(s, { ...up, fire: true }).act.breach.mapNight?.pointsAsked).toBe(true)
     // Down, the same press fires.
     const down = step(step(armed, IDLE_INPUT).act, { ...IDLE_INPUT, fire: true })
     expect(down.events.map((e) => e.kind)).toContain('shot')
