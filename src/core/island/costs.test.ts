@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { BEDS, FIELD, ISLAND_COSTS, SECURITY } from '../data/island.ts'
 import { islandAct } from './acts.ts'
 import { bedsOf, foodOf } from './costs.ts'
+import { holdsOf } from './holds.ts'
 import { endMonth } from './month.ts'
 import { ratingOf } from './rating.ts'
 import { islandStart } from './start.ts'
@@ -120,5 +121,16 @@ describe('running costs on (R187)', () => {
     expect(island.debt!.sold).toBe(island.month - 1)
     expect(island.cashM).toBeLessThan(0)
     expect(() => endMonth(island)).toThrow(/sold/)
+  })
+
+  // Found by tools/island-costs.ts (the shown player on a seed whose next month's end was the sale): holdsOf played a
+  // second month's end on the sold island and threw.
+  it('let the screen read what holds guests in the month the sale comes', () => {
+    costs(true)
+    let island: Island = { ...islandStart(2, ZOO), cashM: -100 }
+    for (let k = 0; k < ISLAND_COSTS.belowMonths; k++) island = endMonth(island).island
+    island = { ...island, cashM: -100, debt: { below: ISLAND_COSTS.belowMonths - 1, rescued: 0, sold: null } }
+    expect(endMonth(island).island.debt!.sold).not.toBeNull()
+    expect(() => holdsOf(island)).not.toThrow()
   })
 })

@@ -96,9 +96,9 @@ function candidates(island: Island): IslandAct[] {
   return out
 }
 
-/** Guests in beds at this month's end and the next (one only where the day is cut at this one). */
+/** Guests in beds at this month's end and the next (one only where the day ends at this one: cut, or sold under R187's costs). */
 function twoEnds(island: Island, first = endMonth(island)): number[] {
-  return first.island.cut ? [first.report.filled] : [first.report.filled, endMonth(first.island).report.filled]
+  return first.island.cut || first.island.debt?.sold != null ? [first.report.filled] : [first.report.filled, endMonth(first.island).report.filled]
 }
 
 /**
