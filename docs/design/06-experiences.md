@@ -360,3 +360,16 @@ is read as: tighter money than a city builder usually has **[mine: the reading]*
 5. Cash below zero for three months brings the investors' bridge once, and after that a forced sale. Losing is
    possible and hard, as he says.
 
+
+**After the first table (2026-12-20, [`round-8/costs.md`](round-8/costs.md)).** The rules lane built the costs behind
+a switch and ran seven scripted players over twenty seeds. Targets 2 and 5 are met. Two of mine were wrong and are
+changed **[mine]**:
+
+- **Target 3 is now a cut from 5 to 3.** His band is 3 to 7. At a rating of 2 the island already loses a fifth of its
+  sightseers, so a cut to 2 loses more in takings than it saves, and that is right: below his band it should cost.
+  Inside the band a trim should pay.
+- **Target 1 is dropped as a number.** Costs high enough to leave a late month 15% sink the first five months, when
+  takings are $2M to $14M. What stands is its aim: money tight enough that the security line gets looked at. To be
+  tried: a lease that starts small and steps up each year held **[mine]**, so costs follow takings.
+
+A second table (`round-8/costs-2.md`) comes before any screen.
