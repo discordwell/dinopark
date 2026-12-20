@@ -1142,8 +1142,7 @@ describe('the night animals', () => {
   })
 
   // Round three, step 5: a large one you walk near turns its head to follow you, so going round it is a decision.
-  // Round twenty (art/night-reads): only one warning you; a browsing one is never taken for a hunter with its eyes on you.
-  it('turns a warning plant-eater\'s head to follow you when you come near, and not when it browses, charges or is far off', () => {
+  it('turns a large plant-eater\'s head to follow you when you come near, and not when it charges or is far off', () => {
     const offYou = (x: number, z: number, facing: number, clip: EntityView['clip'], asset: AssetName = 'animal.triceratops') => {
       const actors = createActors()
       actors.begin(view([]), 0)
@@ -1155,23 +1154,12 @@ describe('the night animals', () => {
       const d = Math.atan2(head.x - withers.x, head.z - withers.z) - Math.atan2(-withers.x, -withers.z)
       return Math.abs((Math.atan2(Math.sin(d), Math.cos(d)) * 180) / Math.PI)
     }
-    /** Which way its neck carries its head, in the world, wherever you stand. */
-    const carried = (x: number, clip: EntityView['clip']) => {
-      const actors = createActors()
-      actors.begin(view([]), 0)
-      const a = place(actors, animal('actor:3', 'animal.triceratops', x, 0, 0, clip))
-      a.root.updateMatrixWorld(true)
-      const withers = a.root.getObjectByName('neck')!.getWorldPosition(new Vector3())
-      const head = a.root.getObjectByName('head')!.getWorldPosition(new Vector3())
-      return Math.atan2(head.x - withers.x, head.z - withers.z)
-    }
     // Side on to you 12 m off, its body facing +Z, its neck carried 90 degrees or more off you: it comes
     // round toward you (WATCH.maxDegrees between neck and head; the neck carries a part of it).
-    expect(offYou(12, 0, 0, 'warn')).toBeLessThan(offYou(45, 0, 0, 'warn') - 30)
-    for (const asset of ['animal.stegosaurus', 'animal.diplodocus'] as const) expect(offYou(-12, 0, 0, 'warn', asset)).toBeLessThan(offYou(-45, 0, 0, 'warn', asset) - 30)
-    // Browsing or walking, far off, or charging, it keeps its own heading.
-    for (const clip of ['idle', 'walk'] as const) expect(carried(12, clip)).toBeCloseTo(carried(20, clip), 6)
-    expect(offYou(45, 0, 0, 'warn')).toBeGreaterThan(80)
+    for (const clip of ['idle', 'walk', 'warn'] as const) expect(offYou(12, 0, 0, clip)).toBeLessThan(offYou(45, 0, 0, clip) - 30)
+    for (const asset of ['animal.stegosaurus', 'animal.diplodocus'] as const) expect(offYou(-12, 0, 0, 'idle', asset)).toBeLessThan(offYou(-45, 0, 0, 'idle', asset) - 30)
+    // Far off, or charging, it keeps its own heading.
+    expect(offYou(45, 0, 0, 'idle')).toBeGreaterThan(80)
     expect(offYou(12, 0, 0, 'charge')).toBeGreaterThan(80)
   })
 

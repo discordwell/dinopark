@@ -1484,9 +1484,8 @@ export const WITNESS = {
  * you"): a large plant-eater standing, walking or warning within `metres` of you turns its neck and
  * head to you, `neckShare` of the turn at the withers and the rest at the poll, at most `maxDegrees`
  * either side of its body. The turn comes in over the last `fadeMetres` as you close, so it never snaps.
- * Actors round twenty (art/night-reads: "Skip `headOn`, player tracking and the paired eye submission on browsing
- * animals"; the batch's ask: a plant-eater that cannot be taken for a hunter in the dark): only one warning you turns to you;
- * one browsing or walking keeps its head on its food. Undo: clips ['idle', 'walk', 'warn'].
+ * Actors round twenty-one (R186 (2): nothing marks an animal as dangerous or harmless; the night browse is now drawn only
+ * when asked for, and the game never asks): one standing, walking or warning turns to you again, as round three had it.
  */
 export const WATCH = {
   metres: 30,
@@ -1494,7 +1493,7 @@ export const WATCH = {
   neckShare: 0.7,
   maxDegrees: 70,
   assets: ['animal.triceratops', 'animal.stegosaurus', 'animal.diplodocus'],
-  clips: ['warn'],
+  clips: ['idle', 'walk', 'warn'],
 } as const
 
 /**
