@@ -58,6 +58,11 @@ export interface WayLevel {
    * leaves in `geometry.colliders`) and the gate's middle (world metres). Absent: none needed.
    */
   readonly opened?: readonly { readonly id: string; readonly at: Vec2 }[]
+  /**
+   * R182 (5), the brief's step 3: walk cells whose lamp the cut leaves burning all night on no job's power, so that from
+   * every point of the walk a burning lamp is in view as the night starts (src/core/breach/wayLamps.ts). Absent: none needed.
+   */
+  readonly lamps?: readonly SiteCell[]
 }
 
 // ---------------------------------------------------------------- the rules' state (BreachState.mapNight)

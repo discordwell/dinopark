@@ -15,13 +15,13 @@ import { add, distance, forward, right, scale, type Vec2 } from '../geom/vec2.ts
 import { cellCentreWorld } from '../ids.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { wrapAngle } from './player.ts'
-import { litAt } from './sight.ts'
 import { buildingDoor, gateInside, levelColliders } from '../../level/geometry.ts'
 import { stairFootOf } from './lead.ts'
 import { doorRelaysOf, socketsDone, socketsOf } from './power.ts'
 import { lineOfSight } from '../geom/ray.ts'
 import { openingPoint } from './opening.ts'
 import { mendApproaches } from './wayApproach.ts'
+import { allNightLamps, burningAt } from './wayLamps.ts'
 
 /** Whether the level is laid for the map's night (`withWay`): the one question every rule asks of it. */
 export const mapNightOn = (level: Pick<BreachLevel, 'way'>): level is BreachLevel & { readonly way: WayLevel } => level.way !== undefined
@@ -83,7 +83,10 @@ export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   if (way === undefined) return act
   // 08 section 3.3: the night starts with the pistol's rounds (level.start, read where the door's load is: startSneak, doorSnapshot).
   // Addendum 30 (2): no place the night sends you to is reached only round the back (wayApproach.ts).
-  const level: BreachLevel = mendApproaches({ ...act.level, way: wayLevelOf(act), start: { ...act.level.start, rounds: PISTOL.rounds } })
+  const mended: BreachLevel = mendApproaches({ ...act.level, way: wayLevelOf(act), start: { ...act.level.start, rounds: PISTOL.rounds } })
+  // R182 (5): from every point of the walk a burning lamp in view as the night starts (wayLamps.ts).
+  const lamps = allNightLamps(mended, act.park)
+  const level: BreachLevel = lamps.length === 0 ? mended : { ...mended, way: { ...mended.way!, lamps } }
   const breach: BreachState = { ...act.breach, way, mapNight: startMapNight(act.breach.tick) }
   return { ...act, level, breach }
 }
@@ -111,7 +114,7 @@ export interface BearingsTick {
   readonly struck: boolean
   /** A named thing is within BEARINGS.signMetres. */
   readonly nearSign: boolean
-  /** R182 (4): you stand under a working lamp (`litAt`); in the dark they close at BEARINGS.darkRate. Absent: lit. */
+  /** R182 (3): you stand under a lamp that burns (`burningAt`); in the dark they close at BEARINGS.darkRate. Absent: lit. */
   readonly lit?: boolean
 }
 
@@ -213,7 +216,7 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
     running: b.player.stance === 'sprint',
     struck,
     nearSign: b.player.underground === null && signNear(way, b.player.at) !== null,
-    lit: b.player.underground !== null || b.player.inside !== null || litAt(level, b.player.at),
+    lit: b.player.underground !== null || b.player.inside !== null || burningAt(level, b.relaysOn, b.player.at),
   }, TICK_SECONDS)
   // R182 (6): each hurt is kept with whether the map was up as it landed.
   if (wasUp) events.forEach((e, i) => {
