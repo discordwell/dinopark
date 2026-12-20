@@ -12,9 +12,11 @@ import type { BreachAct, GameEvent, GameState } from '../../src/contract/game.ts
 import type { FirstPersonView } from '../../src/contract/view.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { SPECIES } from '../../src/core/data/species.ts'
-import { WARNING } from '../../src/core/data/look.ts'
+import { WAKE_LINES, WARNING } from '../../src/core/data/look.ts'
 import { breachView } from '../../src/core/view/firstPersonView.ts'
+import { hurtToldOf } from '../../src/core/view/screenMarks.ts'
 import { createSession, type Session } from '../../src/game/app/session.ts'
+import { wakeLine } from '../../src/game/fp/death.ts'
 import { hearCue } from '../../src/game/sound/engine.ts'
 import { lookText, soundWords } from './nightText.ts'
 import { perceive, type Perceived } from './perceive.ts'
@@ -135,8 +137,11 @@ export interface LookData {
   readonly held: Held
   readonly pending: readonly { readonly inTicks: number; readonly actions: readonly Action[] }[]
   readonly heard: readonly HeardSound[]
+  /** The page's passing lines since the last look: where you wake after a death, and the first hurt's line. */
   readonly shown: readonly { readonly tick: number; readonly text: string }[]
   readonly sinceTicks: number
+  /** How far the eye went since the last look, and in how long; null at the first look. */
+  readonly moved: { readonly metres: number; readonly seconds: number } | null
 }
 
 export interface NightPlay {
@@ -177,6 +182,9 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
   /** The last two seconds of frames: the state after each tick and its events. */
   const recent: { tick: number; state: BreachAct; events: readonly GameEvent[] }[] = []
   let lastLook = 0
+  let lastAt: { x: number; z: number } | null = null
+  let caught = 0
+  let told = false
   let looks = 0
   let acts = 0
   const rounds = { fired: 0, hits: 0, dryFires: 0 }
@@ -216,7 +224,13 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
       const side = !placed ? 'at you' : Math.abs(h.pan) >= HEARING.sidePan ? (h.pan > 0 ? 'right' : 'left') : h.ahead >= 0 ? 'ahead' : 'behind'
       heard.push({ tick: at, sound: cue.sound, side, metres: Math.round(h.metres), near: !placed || h.metres <= HEARING.nearMetres })
     }
-    if (view.hud.caption) shown.push({ tick: at, text: view.hud.caption })
+    // The page's passing lines (src/game/fp/death.ts, hud.ts): the tunnel's catch, and the first hurt's line as it comes.
+    const nowCaught = view.opening?.caught ?? 0
+    if (nowCaught > 0 && caught === 0) shown.push({ tick: at, text: WAKE_LINES.caught })
+    caught = nowCaught
+    const nowTold = hurtToldOf(view) !== null
+    if (nowTold && !told) shown.push({ tick: at, text: hurtToldOf(view)! })
+    told = nowTold
   }
 
   const byName = (act: BreachAct, by: string | number): string => {
@@ -272,6 +286,8 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
         }
         case 'reloaded':
           deaths++
+          // The line the page stands over the waking (src/game/fp/death.ts), read from this frame as the page reads it.
+          if (view) shown.push({ tick, text: view.again === true ? WAKE_LINES.again : wakeLine(view.hud.caption) })
           if (e.lost !== undefined) {
             const seen = perceive(state, view ?? breachView(state, events)).people.some((p) => p.key === `member:${e.lost}`)
             menLost.push({ minute: minuteOf(tick), name: nameOf(state, e.lost), how: 'lost when you died', inView: seen })
@@ -339,6 +355,7 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
       looks++
       const state = session.game
       const view = state.act === 'breach' ? breachView(state, []) : null
+      const at = view ? { x: view.camera.at.x, z: view.camera.at.z } : null
       const data: LookData = {
         tick,
         state,
@@ -349,9 +366,11 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
         heard: heard.filter((h) => h.tick > lastLook),
         shown: shown.filter((s) => s.tick > lastLook),
         sinceTicks: tick - lastLook,
+        moved: at && lastAt ? { metres: Math.hypot(at.x - lastAt.x, at.z - lastAt.z), seconds: (tick - lastLook) / TICK_HZ } : null,
       }
       lastLook = tick
-      const text = lookText(data, reactionMs)
+      lastAt = at
+      const text = lookText(data, reactionTicks)
       write({ kind: 'look', tick, text })
       return { ...data, text }
     },
@@ -359,8 +378,8 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
       if (over()) return
       acts++
       const at = tick + reactionTicks
-      // Kept in time order: a later act's actions never come before an earlier act's.
-      queue.push({ at, actions })
+      // Kept in time order: a later act's actions never come before an earlier act's. A wait has none to keep.
+      if (actions.length > 0) queue.push({ at, actions })
       write({ kind: 'act', tick, takesEffect: at, ticks, actions, ...(words === undefined ? {} : { do: words }) })
       for (let i = 0; i < ticks && session.game.act === 'breach'; i++) step()
       if (session.game.act !== 'breach') finish('the night')
@@ -378,7 +397,7 @@ export function summaryText(s: Summary): string {
     `Night on ${s.park}, seed ${s.seed}, reaction ${s.reactionMs} ms.`,
     `Ended: ${s.ended ?? 'not ended'} (${s.endedBy}), after ${s.minutes.toFixed(2)} minutes.`,
     `Rounds fired ${s.rounds.fired}, hits ${s.rounds.hits}, dry clicks ${s.rounds.dryFires}.`,
-    `Deaths ${s.deaths}. Hurt ${s.hurts.length} times:`,
+    `Deaths ${s.deaths}. Blows that landed ${s.hurts.length}: you hurt ${s.hurts.filter((h) => h.what === 'hurt').length}, you died ${s.hurts.filter((h) => h.what === 'died').length}, a man took it ${s.hurts.filter((h) => h.what === 'a man took it').length}:`,
     ...s.hurts.map((h) => `  minute ${h.minute.toFixed(2)}: ${h.what}, by ${h.by}. In view before: ${h.inView.join('; ') || 'nothing'}. Heard before: ${h.heard.join('; ') || 'nothing'}.`),
     `Men lost ${s.menLost.length}:`,
     ...s.menLost.map((m) => `  minute ${m.minute.toFixed(2)}: ${m.name}, ${m.how}, ${m.inView ? 'in view' : 'not in view'}.`),
