@@ -1,0 +1,90 @@
+# Handoff: way (the map's night's rules)
+
+Written by the way lane at the end of its third round, 2026-12-20. The lane owns the rules of the map's night
+(`&way=map` on the test door): the held map's circle and fan, the rings, the lie (the airstrip's wrecks and radio,
+the lockdown, the town's locked gate), the jobs the gate waits for, the lamps that burn all night, and the scripted
+map readers that measure it.
+
+## Goal
+
+The owner's night: you come out of the tunnel at a checkpoint with a pistol and a paper map that does not show where
+you are. The map rings the airstrip and the town. The ride out is wrecked and the radio says why. The town's gate is
+locked down. The sensors (today's jobs stand in for them) are ringed. Pull them and leave by the town's gate. His
+words are in `docs/owner-notes.md` ("The way out is the town", "Jeeps, tamed mounts, blood and the growl"). The
+design is `docs/design/08-finding-your-way-out.md`. The rulings are R173 to R191 in
+`docs/design/03-rulings-from-the-owner.md`.
+
+## Branch and head
+
+`lane/way`, head named in the lane's last line of `asks/ready.md` on `coordinator/state`. Everything on main up to
+`a05b14fb` is published. Round three's commits (listed below) were asked for the gate at the end of the round.
+
+## Where the code is
+
+- `src/core/breach/mapNight.ts`: `withWay` lays the level (`wayLevelOf`, `jobsRung`, `mendApproaches`, the lamps,
+  `backAtTheCheckpoint`), `stepLie` runs the lie, `stepBearings` and `drawnBearings` are the circle and the fan.
+- `src/core/data/mapNight.ts`: every number, each with its undo (`BEARINGS`, `MAP_LIE`, `CHECKPOINT`, `RADIO`,
+  `LOCKDOWN`, `WAY_MEASURE`).
+- `src/core/breach/wayLamps.ts`: the walk lamps that burn all night, and the lamp at each ringed job.
+- `src/core/breach/wayApproach.ts`: no place reached only round the back (`approaches`, `mendApproaches`),
+  and `leavings` (what stops a straight walk from the post).
+- `src/core/scripted/mapReader.ts` (what a reader believes and walks to) and `breachBot.ts` (`BotMind.way`).
+- `src/core/view/wayView.ts`: what the rules hand the picture (`WayView`, `MapNightView`).
+
+## What is done, and how you know
+
+- **Control comes back facing out** past the booth's front, wide of the night's animals (`CHECKPOINT.face`).
+  `tools/way-facing.test.ts`; `node tools/way-leave.ts` says 0 of 63 parks face something.
+- **The night's length.** `MAP_LIE.rung`: the lockdown rings only the jobs least out of the way while the tour from
+  the radio through them to the gate stays within 1300 m (never fewer than 2). Measured by
+  `node tools/way-nights.ts --seeds 1,2,3,4,5,6 --check` (scripted readers, 54 nights): first-timer 16.6 min,
+  skilled 20.5, slow 24.4 (before: 29.5, 34.0, 34.8). Where the minutes go is in
+  `docs/design/round-8/map-minutes.md`. These numbers predate the job lamps and main's rack changes: run it again.
+- **No pocket.** `tools/way-pockets.ts` and its test: every place walked to from the post walks back to every
+  ring, on 63 parks.
+- **The lie turns with a sound and his words (R191 (2)).** An untried radio calls by itself at the lockdown's
+  moment: a `radio` event from its place and his line in `WayView.answer`. The radio in reach shows E.
+  `src/core/breach/lie.test.ts`.
+- **A ring's job can be seen from its ring (Addendum 33 item 1, R191 (1), choice (b)).** Each job the gate waits
+  for keeps the walk lamp nearest its box burning all night (`MAP_LIE.jobLamps`). From at least 95% of the open
+  ground within 50 m of the box (the ring as the paper draws it), a lamp within 30 m of the box is in sight.
+  `src/core/breach/jobLamps.test.ts`. Choice (a), a ring no wider than sight (30 m), was not made: the ring is
+  the picture's (`pencilPlace`, 16 sheet pixels at about 6 m a pixel), and the rings were already centred on the
+  job's box.
+- **The morning's card** under the map's night says "You got out through the town's gate." (mine, not his).
+
+## What is half done or not done
+
+- **Item 10, the oval and the fan.** Cause found, not changed: `drawnBearings` draws a fresh error each time the
+  bearings loosen (it is seeded by `bearings.grewAt`), so each raise of the map after walking shows a new oval and
+  a fan that may lie on the other side. At the loosest fan (90 degrees each side) the middle line can swing by up
+  to 144 degrees with no turn. Turns 25 to 45 degrees off a narrowed fan are the design (the truth lies 0.25 to
+  0.8 of the half angle off the middle line, R174). A fix keeps the error's side and angle across small loosenings.
+  That changes R174's picture, so it waits for a ruling.
+- **Item 8, the fan across deep water.** The fan is the way you face, never a route. The paper leaves out rails,
+  barriers and walls (look's paper, now no lane's). `node tools/way-leave.ts`: 18 of 126 straight lines from the
+  post to a first ring meet water, 8 within 30 m.
+- **Item 13, the picnic table in the helicopter** is the walk's dressing: `walkNight` never sees the way's
+  frame entities (booth, wrecks, gate). On sprawling a parasol stands 1.1 m from wreck 0's middle. Look's code.
+- **The way's things have no colliders**: you walk through the booth, the wrecks and the gate. Laying them in
+  `withWay` needs each body's footprint from the art.
+- **The opening door from `ParkState.bunkerDoor`** and **`AnimalTickInput.helpless`**: neither was on main in
+  round three.
+- **On sprawling the town's gate stands among a viewing platform's legs** (the cell outside the visitor centre's
+  door holds view 39).
+
+## The next three steps
+
+1. Replay the three step-mode nights (`docs/play/night-step-11` to `-13`, their `steps.txt`) on the head with the
+   job lamps and the radio's call, then let his side play them again (R191's order).
+2. A ruling on the fan's re-drawn error (item 10), then keep its side across loosenings.
+3. Colliders for the booth, the wrecks and the gate, and the walk's dressing kept clear of them.
+
+## Learned, and written nowhere else
+
+- The scripted night numbers move with the bot. A fix to `breachBot.ts` `nextMind` (it dropped `BotMind.way`)
+  changed every reader's walk. Measure before and after any change there.
+- The whole suite on the rented workers fails on time limits at load 20 and above. Run it under the shared lock on
+  the coordinating machine.
+- `fieldTo` keys its memo on the goal to the centimetre. The play lane measured the first-timer several times
+  slower since fields are warmed between calls (its guess, not measured, is a goal that moves each tick).
