@@ -398,8 +398,8 @@ export const ISLAND_BRIDGE = { months: 2, loanM: 10, grantShare: 0.8 } as const
  *   Core twenty (docs/design/round-8/costs-2.md, the lane's recommendation, his side's to take or leave): every
  *   security budget 2.5 times the first table's (station 1.5, fence 0.6, moat 1.2, armoury 1.5, shelter 0.4, escape
  *   0.6), so cutting security from 5 to 3 frees the named buy within three months for most players; the lease a zone
- *   0.25 (was 1) to pay for it; a resort 2.5 (was 2), so five resorts more than demand sink a first-timer within a
- *   year. Undo: the first table's numbers above, in parentheses.
+ *   0.25 (was 1) to pay for it. A resort stays 2: at 2.5 five resorts more than demand sink a first-timer within a
+ *   year, but the neglecter is sold on 8 seeds of 20 (1 at 2). Undo: the first table's numbers, in parentheses.
  *   belowMonths, rescueM: cash below zero at this many month's ends in a row brings the investors' bridge once (the
  *     debt paid and rescueM more); the next time, the forced sale (06 section 10, target 5). [guess]
  */
@@ -411,7 +411,7 @@ export const ISLAND_COSTS = {
   leasePerZoneM: 0.25,
   budgetM: {
     airstrip: 0.6, runway: 2, control: 0.2,
-    resort: 2.5, restaurant: 1, pen: 0.4, track: 0.5, stable: 0.8,
+    resort: 2, restaurant: 1, pen: 0.4, track: 0.5, stable: 0.8,
     station: 3.75, fence: 1.5, moat: 3, armoury: 3.75, guestShelter: 1, guestEscape: 1.5,
   } as Readonly<Record<BudgetKind | 'airstrip' | 'runway' | 'control', number>>,
   foodSmallM: 0.03,
