@@ -13,6 +13,21 @@ describe('the island harness', () => {
     expect(parseIslandAct(new URLSearchParams('do=month'))).toEqual({ do: 'endMonth' })
     expect(() => parseIslandAct(new URLSearchParams('do=set&zone=3'))).toThrow(/to=/)
     expect(() => parseIslandAct(new URLSearchParams('do=fly'))).toThrow(/unknown/)
+    // A missing number was read as zone 0 (a check, 2026-12-20); it is refused with the command's fields.
+    expect(() => parseIslandAct(new URLSearchParams('do=take'))).toThrow(/do=take&zone=<n>/)
+  })
+
+  it("sends every button the look shows by the fields its line names", () => {
+    const island = islandStart(1, zooOf('follower', 1, zooSourceLive('follower', 1)))
+    const view = islandView(island)
+    const query = (click: object): URLSearchParams => new URLSearchParams(Object.entries(click).map(([k, v]) => [k, String(v)]))
+    const lots = view.animals.flatMap((a) => a.drop.flatMap((d) => [d.loose.click, d.pen.click]))
+    expect(lots.length).toBeGreaterThan(0)
+    for (const click of lots) expect(parseIslandAct(query(click))).toEqual(click)
+    for (const z of view.zones.filter((z) => z.open !== null)) {
+      for (const s of z.open!.switch) expect(parseIslandAct(query({ do: 'set', zone: z.zone, to: s.setting }))).toEqual({ do: 'set', zone: z.zone, to: s.setting })
+      for (const b of z.open!.build) expect(parseIslandAct(query({ do: 'build', zone: z.zone, what: b.what }))).toEqual({ do: 'build', zone: z.zone, what: b.what })
+    }
   })
 
   it("reads a month's money back after the month ends", () => {

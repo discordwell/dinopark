@@ -109,9 +109,9 @@ export function parseAct(q: URLSearchParams): { readonly actions: Action[]; read
       default: throw new Error(`unknown do=${verb}; verbs: walk run sneak stop use turn tilt fire raise lower choose wait`)
     }
   }
-  const ticks = q.has('ticks') ? Math.round(num('ticks')) : Math.round(((q.has('ms') ? num('ms') : DEFAULT_ACT_MS) * TICK_HZ) / 1000)
-  if (ticks < 0) throw new Error('a count of time must not be negative')
-  return { actions, ticks }
+  const amount = q.has('ticks') ? num('ticks') : ((q.has('ms') ? num('ms') : DEFAULT_ACT_MS) * TICK_HZ) / 1000
+  if (amount < 0) throw new Error('a count of time must not be negative')
+  return { actions, ticks: Math.round(amount) }
 }
 
 const HELP = `ops: look | act&do=<verbs>&ms=<n>|ticks=<n> | map | state | end | close

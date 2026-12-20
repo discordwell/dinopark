@@ -37,22 +37,36 @@ const COMMANDS: Readonly<Record<string, { readonly numbers: readonly string[]; r
   stake: { numbers: [], words: [] },
 }
 
+/** Where the look shows the words a command's word fields take. */
+const WORDS_FROM: Readonly<Record<string, string>> = {
+  to: 'a setting on the zone\'s switch', what: 'a name on the zone\'s build line', species: 'an animal as the look names it', kind: 'an animal as the look names it',
+}
+
+/** One command's fields as a query, for the help: `do=buyPen&zone=<n>&heads=<n>&species=<an animal as the look names it>`. */
+export function commandUsage(name: string): string {
+  const spec = COMMANDS[name]!
+  const fields = [...spec.numbers.map((f) => `${f}=<n>`), ...spec.words.map((f) => `${f}=<${WORDS_FROM[f] ?? 'a word'}>`), ...(spec.optional ?? []).map((f) => `[${f}=<n>]`)]
+  return [`do=${name}`, ...fields].join('&')
+}
+
+const USAGE = [...Object.keys(COMMANDS).map(commandUsage), 'do=month'].join('\n  ')
+
 /** An act's words to the core's click: `do=month` is the month's end. Unknown names and missing fields are refused here. */
 export function parseIslandAct(q: URLSearchParams): IslandClick {
   const name = q.get('do') ?? ''
   if (name === 'month') return { do: 'endMonth' }
   const spec = COMMANDS[name]
-  if (!spec) throw new Error(`unknown do=${name}; commands: ${[...Object.keys(COMMANDS), 'month'].join(', ')}`)
+  if (!spec) throw new Error(`unknown do=${name}; the commands:\n  ${USAGE}`)
   const out: Record<string, unknown> = { do: name }
   const number = (field: string): number => {
     const v = Number(q.get(field))
-    if (!Number.isInteger(v)) throw new Error(`do=${name} needs ${field}= as a whole number`)
+    if (!q.has(field) || !Number.isInteger(v)) throw new Error(`do=${name} needs ${field}= as a whole number: ${commandUsage(name)}`)
     return v
   }
   for (const f of spec.numbers) out[f] = number(f)
   for (const f of spec.words) {
     const v = q.get(f)
-    if (!v) throw new Error(`do=${name} needs ${f}=`)
+    if (!v) throw new Error(`do=${name} needs ${f}=: ${commandUsage(name)}`)
     out[f] = v
   }
   // keep: a number, or off (n absent or n=off).
@@ -88,8 +102,8 @@ function zoneLines(z: ZoneView): string[] {
     const count = (c: NonNullable<typeof s.prey>): string => `${c.kind} ${c.n} (next ${c.next}, ${c.arrow})`
     lines.push(`    sign: ${[s.prey ? `herd ${count(s.prey)}` : null, s.pack ? `pack ${count(s.pack)}, red ${s.pack.red}${s.pack.starvesIn !== null ? `, starves in ${s.pack.starvesIn} months` : ''}` : null, s.keep ? `keep ${s.keep.n ?? 'off'} (suggested ${s.keep.suggested})` : null].filter(Boolean).join('; ')}`)
   }
-  lines.push(`    switch: ${o.switch.map((s) => `${s.setting}${s.lit ? ' (now)' : ` ${offer(s.offer)}${s.builds.length ? ` builds ${s.builds.join(' and ')}` : ''}${s.stable ? ' and a stable' : ''}`} pays ${m(s.payM)}/month, guests ${Math.round(s.guests)} (wanted ${Math.round(s.wanted)}, beds ${s.beds}), rating ${s.rating}`).join(' | ')}`)
-  lines.push(`    build: ${o.build.map((p) => `${p.what} ${offer(p.offer)}${p.adds ? ` (+${p.adds} security)` : ''}${p.lit ? ' (lit)' : ''}`).join(', ')}; plant ${offer(o.plant)}${o.plantLit ? ' (lit)' : ''}${o.fields.length ? `; fields ${o.fields.map((f) => `${f.planted}${f.ripe ? ' ripe' : ''}`).join(', ')}` : ''}`)
+  lines.push(`    switch (do=set&zone=${z.zone}&to=<setting>): ${o.switch.map((s) => `${s.setting}${s.lit ? ' (now)' : ` ${offer(s.offer)}${s.builds.length ? ` builds ${s.builds.join(' and ')}` : ''}${s.stable ? ' and a stable' : ''}`} pays ${m(s.payM)}/month, guests ${Math.round(s.guests)} (wanted ${Math.round(s.wanted)}, beds ${s.beds}), rating ${s.rating}`).join(' | ')}`)
+  lines.push(`    build (do=build&zone=${z.zone}&what=<name>; plant is do=plant): ${o.build.map((p) => `${p.what} ${offer(p.offer)}${p.adds ? ` (+${p.adds} security)` : ''}${p.lit ? ' (lit)' : ''}`).join(', ')}; plant ${offer(o.plant)}${o.plantLit ? ' (lit)' : ''}${o.fields.length ? `; fields ${o.fields.map((f) => `${f.planted}${f.ripe ? ' ripe' : ''}`).join(', ')}` : ''}`)
   if (o.hunt) lines.push(`    hunt: up to ${o.hunt.most} shot a month at ${m(o.hunt.killM)} each; last month ${o.hunt.shot} shot for ${m(o.hunt.killsM)}`)
   if (o.tick.length) lines.push(`    can be hunted: ${o.tick.map((t) => `${t.species} ${offer(t.offer)}`).join(', ')}`)
   return lines
@@ -116,11 +130,11 @@ export function islandText(island: Island, view: IslandView, last: MonthReport |
   lines.push('Zones of ours:')
   for (const z of view.zones.filter((z) => z.land === 'ours')) lines.push(...zoneLines(z).map((x) => `  ${x}`))
   const near = view.zones.filter((z) => z.land !== 'ours' && (z.take.ok || z.take.refusal.code === 'cash'))
-  lines.push(`Zones you can take now or for more money (${near.length}):`)
+  lines.push(`Zones you can take now or for more money (${near.length}; do=take&zone=<n>):`)
   for (const z of near) lines.push(...zoneLines(z).map((x) => `  ${x}`))
   lines.push(`Other zones: ${view.zones.length - near.length - view.zones.filter((z) => z.land === 'ours').length} (not next to ours, or the town, zone ${view.town}).`)
-  if (view.crates.length) lines.push(`Crates by the plane: ${view.crates.map((c) => `crate ${c.crate}: ${c.species} x${c.heads} "${c.name}" (${c.stars} stars), drop ${c.drop.map((d) => `zone ${d.zone} ${offer(d.offer)}`).join(', ')}`).join('; ')}.`)
-  if (view.animals.length) lines.push(`Animal bar (a lot each): ${view.animals.map((a) => `${a.kind} ${a.heads} heads, ${a.drop.map((d) => `zone ${d.zone} loose ${offer(d.loose.offer)} or penned ${offer(d.pen.offer)}`).join(', ')}`).join('; ')}.`)
+  if (view.crates.length) lines.push(`Crates by the plane (do=pen&zone=<n>&crate=<n>): ${view.crates.map((c) => `crate ${c.crate}: ${c.species} x${c.heads} "${c.name}" (${c.stars} stars), drop ${c.drop.map((d) => `zone ${d.zone} ${offer(d.offer)}`).join(', ')}`).join('; ')}.`)
+  if (view.animals.length) lines.push(`Animal bar (a lot each; loose is do=herd&zone=<n>&kind=<animal>&n=<heads> for a plant-eater, do=pack for a meat-eater; penned is do=buyPen&zone=<n>&species=<animal>&heads=<heads>): ${view.animals.map((a) => `${a.kind} ${a.heads} heads, ${a.drop.map((d) => `zone ${d.zone} loose ${offer(d.loose.offer)} or penned ${offer(d.pen.offer)}`).join(', ')}`).join('; ')}.`)
   return lines.join('\n') + '\n'
 }
 
@@ -178,7 +192,7 @@ function main(): void {
         summary()
         setTimeout(() => process.exit(0), 50)
         return 'closing\n'
-      default: return 'ops: look | act&do=<command>&<fields> | act&do=month | state | end | close\n'
+      default: return `ops: look | act&<command> | state | end | close\ncommands:\n  ${USAGE}\n`
     }
   }
   createServer((request, response) => {
