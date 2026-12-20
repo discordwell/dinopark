@@ -503,18 +503,22 @@ async function afterTheBell(page: Page): Promise<void> {
   const nightUp = (): Promise<boolean> => page.evaluate(() => window.__dino?.ready === true)
   let clicks = 0
   let byButton: string | null = null
+  // What the island was saying before the last click: the cut may leave that line up for the moment the island is still
+  // on the page, and must set none of its own (R185).
+  let lineBefore: string | null = null
   // The island is taken off the page at its cut, some seconds before the night is ready: a cut at a month's roll left
   // this loop reading an island that was gone (candidate 75's gate). Gone means cut: stop and wait for the night.
-  const gone = (): Promise<boolean> => page.evaluate(() => window.__island === undefined)
+  // Each read is one call, so the island cannot go between asking whether it is there and reading it.
+  const islandNow = (): Promise<Island | null> => page.evaluate(() => window.__island?.state() ?? null)
   for (let months = 0; months < PLAYER_RULES.monthsMost && !(await nightUp()); months++) {
-    if (await gone()) break
-    const now = await island()
-    if (now.cut) break
+    const now = await islandNow()
+    if (now === null || now.cut) break
     for (const a of planMonth('follower', now)) {
-      if (await gone()) break
-      const at = await island()
+      const at = await islandNow()
+      if (at === null) break
       const r = islandClick(at, a)
       if (!r.ok) continue
+      lineBefore = await page.evaluate(() => window.__island?.line() ?? null)
       if (r.island.cut && a.do === 'stake' && (await page.locator('.il .build [data-ice="stake"]').count()) > 0) {
         await page.locator('.il .build [data-ice="stake"]').first().click()
         byButton = 'stake'
@@ -522,8 +526,10 @@ async function afterTheBell(page: Page): Promise<void> {
       clicks++
       if (r.island.cut) break
     }
-    if ((await gone()) || (await island()).cut) break
-    const inMonth = await page.evaluate(() => window.__island!.inMonth())
+    const after = await islandNow()
+    if (after === null || after.cut) break
+    const inMonth = await page.evaluate(() => window.__island?.inMonth() ?? null)
+    if (inMonth === null) break
     await step(page, ISLAND_LOOK.monthSeconds - inMonth + 0.05)
   }
   // R185: the island's day is cut, not closed. The screen passes to the night with no card and no line, as the zoo's
@@ -537,7 +543,7 @@ async function afterTheBell(page: Page): Promise<void> {
     await nightCard.click()
   } else {
     const between = await page.evaluate(() => ({ card: document.querySelector('.night-card') !== null, said: window.__island?.line() ?? null }))
-    check(!between.card && between.said === null, `the island's cut passes to the night with no card and no line (R185): ${JSON.stringify(between)}`)
+    check(!between.card && (between.said === null || between.said === lineBefore), `the island's cut passes to the night with no card and no line of its own (R185): ${JSON.stringify({ ...between, before: lineBefore })}`)
   }
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 300_000, polling: 200 })
   const text = await page.evaluate((k) => window.localStorage.getItem(k), ISLAND_KEY)
