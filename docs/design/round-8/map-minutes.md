@@ -31,21 +31,24 @@ the radio, the gate), at a walk (3 m/s). That is the night's length if nothing e
 | before, reader mended | first-timer | 9 | 32.7 | 19.3 | - | 1.9 | 3.9 | 4.7 | 1.7 | 0.2 | 0.5 | 13.0 |
 | before, reader mended | skilled | 9 | 35.5 | 24.4 | - | 1.1 | 2.9 | 5.3 | 0.7 | 0.3 | 0.4 | 13.3 |
 | before, reader mended | slow | 9 | 36.7 | 23.6 | - | 1.5 | 1.7 | 7.1 | 1.7 | 0.3 | 0.4 | 13.2 |
-| **after** | first-timer | 18 | **17.2** | 10.8 | 0.6 | 0.3 | 1.5 | 2.4 | 0.9 | 0.2 | 0.3 | 8.5 |
-| **after** | skilled | 18 | **20.9** | 13.1 | 1.5 | 0.8 | 1.2 | 3.2 | 0.4 | 0.2 | 0.1 | 8.3 |
-| **after** | slow | 18 | **23.1** | 13.6 | 1.7 | 0.4 | 0.9 | 4.5 | 1.3 | 0.2 | 0.2 | 8.2 |
+| **after** | first-timer | 18 | **16.6** | 10.4 | 0.4 | 0.3 | 1.6 | 2.3 | 0.9 | 0.2 | 0.3 | 8.5 |
+| **after** | skilled | 18 | **20.5** | 12.8 | 1.4 | 0.7 | 1.4 | 3.1 | 0.5 | 0.2 | 0.1 | 8.4 |
+| **after** | slow | 18 | **24.4** | 14.1 | 1.9 | 0.5 | 1.0 | 4.8 | 1.2 | 0.2 | 0.3 | 8.2 |
 
 The before runs use seeds 1 to 3. They had no rack column yet, so rack trips are inside toward, wrong and sideways
-there. The after run uses seeds 1 to 6, and all 54 of its nights end (`--check`).
+there. The after run is at 81703ae8 (control comes back facing wide of the pair, round three's step 1) with seeds 1 to 6,
+and all 54 of its nights end (`--check`). Lost nights a night after: first-timer 0.28, skilled 0, slow 0.33; men lost a
+night: 2.22, 0.06, 2.11.
 
 "Reader mended" is e067b773. The scripted reader dropped its belief and its chosen job on every step that answered
 before its map reading. It then knew where it stood without reading, and turned for another job. On exposed seed 4,
 the skilled reader walked 631 m toward a job 208 m away. The mend makes the scripted nights a little longer and more
 honest. It changes nothing in the game.
 
-Per park after (night minutes, mean of 6): first-timer 15.6 / 17.6 / 18.4, skilled 21.1 / 19.9 / 21.6, slow 24.0 /
-27.1 / 18.3 (compact / sprawling / exposed). Per night: the first-timer is inside 15 to 25 minutes on 11 of 18 nights
-(6 under, 1 over); the skilled player on 14 of 18 (2 under, 2 over); the slow player on 11 of 18 (6 over).
+Per park after (night minutes, mean of 6): first-timer 13.8 / 17.6 / 18.4, skilled 24.4 / 19.9 / 17.2, slow 24.0 /
+27.1 / 21.9 (compact / sprawling / exposed). Per night: the first-timer is inside 15 to 25 minutes on 12 of 18 nights
+(6 under, none over); the skilled player on 14 of 18 (2 under, 2 over); the slow player on 9 of 18 (8 over). The
+first-timer on compact is under the band, at 13.8.
 
 ## What is the map's cost and what is distance
 
@@ -53,9 +56,9 @@ Per park after (night minutes, mean of 6): first-timer 15.6 / 17.6 / 18.4, skill
   over half the 15-to-25 band before anything else was counted. The night rang every job (5 or 6), and walking toward
   a ring took 17.9 to 24.8 minutes.
 - **The map's own cost is the smaller part.** With the map up: 4.2 to 6.5 minutes before (12 to 19% of the night) and
-  2.4 to 4.5 after (14 to 19%). This is the reading in the dark (8.8 s per 100 m walked; 20 s after a run). It scales
+  2.3 to 4.8 after (14 to 20%). This is the reading in the dark (8.8 s per 100 m walked; 20 s after a run). It scales
   with the metres walked, so it fell with the distance and kept its share. Wrong and sideways walking is also partly
-  the map's cost, because the player walks on a circle, not a dot. It was 2.8 to 5.8 minutes before and 1.5 to 2.0
+  the map's cost, because the player walks on a circle, not a dot. It was 2.8 to 5.8 minutes before and 1.5 to 2.1
   after.
 - **The rest is the scripted players, not the map.** Toward is still about 1.3 to 1.6 times the shortest walk. The
   causes are the night's slower ground, the restarts after a lost night (the first-timer and slow player lose 0.2 to
@@ -71,7 +74,7 @@ Per park after (night minutes, mean of 6): first-timer 15.6 / 17.6 / 18.4, skill
 
 What it gives on today's parks: 3 jobs on compact and exposed, 4 on sprawling. Over 63 parks: 2 jobs on 5, 3 on 36,
 4 on 21, 5 on 1. The shortest walk fell from 13.0 to 15.6 minutes to 8.2 to 8.5. The night fell from 29.5 to 34.8
-minutes (32.7 to 36.7 with the mended reader) to 17.2 to 23.1. The jobs that are not rung still stand as levers, but
+minutes (32.7 to 36.7 with the mended reader) to 16.6 to 24.4. The jobs that are not rung still stand as levers, but
 they open nothing (`level.doorRelays` under the map's night).
 
 A fixed count was tried first, with the mended reader and 6 seeds. Three jobs put the first-timer at 15.0 minutes
@@ -87,4 +90,18 @@ reading shares, which this round must keep.
 `node tools/way-reads.ts --who <w> --seeds 1,2,3,4,5,6` at the gate's head. These are the forked readings from the
 loosest circle with a hunter within 60 m that end before they are done (hurt, let go on a growl, or knocked down):
 
-(The run is in progress at this commit. The way lane fills this in when it ends.)
+Measured at 81703ae8.
+
+| Readings | Open: ended early | Fence at the back: ended early |
+|---|---|---|
+| first-timer, hunter within 60 m | 13% (26 of 196) | 2% (1 of 52) |
+| slow, within 60 m | 11% (91 of 828) | 2% (1 of 60) |
+| skilled, within 60 m | 4% (14 of 343) | 3% (1 of 29) |
+| all three, within 60 m | 10% (131 of 1367) | 2% (3 of 141) |
+| all three, the pair within 30 m | 32% (97 of 300) | 7% (2 of 29) |
+
+Round two (all jobs, at 527d2f6a) had 16% and 7% within 60 m, and 47% and 27% within 30 m. The bearings did not
+change, and the readings are the same decision as before. With the pair within 30 m, R183 (4)'s targets hold: at least
+one in four in the open, and under one in ten with a fence at the back. Over every reading within 60 m, the open share
+is below one in four, as it was in round two. That share fell from 16% because the rung jobs lie on the way from the
+airstrip to the gate, so fewer readings start with a pack close by. There are 1367 open forks now against 1764 before.
