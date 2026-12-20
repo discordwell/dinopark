@@ -13,7 +13,7 @@
  * bodies lie where it put them.
  */
 import { Matrix4, Object3D, Vector3, type Mesh } from 'three'
-import { stageSave } from '../../assets/looks/brochure/save.ts'
+import { clearSaveSide, stageSave } from '../../assets/looks/brochure/save.ts'
 import { ease } from '../../assets/looks/brochure/motion.ts'
 import { stageStun } from '../../assets/looks/brochure/stun.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -67,8 +67,11 @@ export const saveDown = (save: Save): number => guardDown(save.scene)
 /** Seconds from the hit at which he fires. */
 export const shotsOf = (save: Save): readonly number[] => guardShots(save.scene)
 
-/** Poses all that `save` has of its own `seconds` after the hit; a large animal, once risen, is left to the rules. */
-export function playSave(save: Save, seconds: number): void {
+/**
+ * Poses all that `save` has of its own `seconds` after the hit, seen from `eye` (the scene's first eye unless given); a
+ * large animal, once risen, is left to the rules.
+ */
+export function playSave(save: Save, seconds: number, eye: Vec3 | undefined = save.eye): void {
   const { scene, guard, stain, mark, yaw } = save
   if (!guard) return
   // Without its animal (not drawn, or risen and its own again) the scene poses a stand-in, so he lies as it left him.
@@ -82,6 +85,10 @@ export function playSave(save: Save, seconds: number): void {
   // A large animal's own track begins 8 to 10 m off (Astra's stun); brought from where it struck, it would back away faster
   // than it charges, so it keeps her start until its stun is measured on a save of the rules' (round thirteen's not_done).
   if (save.struck && animal !== ghost && scene.kind === 'pack') fromStruck(animal, save.struck, t, leapOf(scene), save.eye, guard.root.position)
+  // Round twenty (art/night-reads, "Side rescue": "call clearSaveSide(animal, save.eye, save.yaw) last ... from the very first
+  // sample through takeoff"): the side rescue's animal, as placed, stands its nearest point 2.05 m ahead of your eye until it
+  // leaves the ground for him, so its turn and the folding frill never cross the lens.
+  if (scene.kind === 'pack' && scene.clip === 'saveSide' && animal !== ghost && eye && t <= leapOf(scene)) clearSaveSide(animal, eye, yaw)
 }
 
 /** Seconds from his shot at which the animal of a pack hunter's `scene` leaves the ground for him (GUARD_SCENE.beats). */
@@ -98,7 +105,8 @@ const leapOf = (scene: Extract<GuardScene, { kind: 'pack' }>): number => GUARD_S
 function fromStruck(animal: AssetInstance, struck: Struck, t: number, leap: number, eye: Vec3 | undefined, him: Vec3): void {
   const S = GUARD_SCENE.struck
   const from = S.fromShot
-  const left = 1 - ease((t - from) / (leap - from))
+  const u = Math.min(1, Math.max(0, (t - from) / (leap - from)))
+  const left = 1 - (S.steady * u + (1 - S.steady) * ease(u))
   if (left <= 0) return
   const r = animal.root
   const since = t + GUARD_SCENE.windUp

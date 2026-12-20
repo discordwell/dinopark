@@ -14,10 +14,10 @@ import type { ActorId, MemberId, RelayId, SiteCell } from '../../contract/ids.ts
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
-import type { EntityView, FirstPersonView, Glint, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { WAY_LAMPS, WALK_LAMP, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
+import { GROWL_BODY, WAY_LAMPS, WALK_LAMP, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -44,7 +44,7 @@ import { groundFences } from './groundFence.ts'
 import { bankRails, railCaps } from './railCaps.ts'
 import { clearLine, fieldTo, navCellCentre, nextPoint, wayCells } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
-import { actorAsset, headlineAsset, GUARD_SCENE_LONGEST, guardSceneOf, stunPose } from '../guardScene.ts'
+import { actorAsset, headlineAsset, GUARD_SCENE_LONGEST, guardMeets, guardSceneOf, guardSceneSeconds, stunPose } from '../guardScene.ts'
 import { cutYet, cutsOf } from './cuts.ts'
 import { cutOff, nightFacts } from '../breach/ending.ts'
 import { containStakes } from '../ratings/stakes.ts'
@@ -694,13 +694,24 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   const stun = a.mode === 'stunned' ? stunPose(a.timer) : null
   if (stun && clipOf(asset, stun.clip)) [clip, clipTime] = [stun.clip, stun.clipTime]
   if (a.mode === 'swing' && gentle(a)) clipTime = STAMP.clipSeconds * (1 - Math.max(0, a.timer) / LARGE.stampSeconds)
+  // Actors round twenty (R182 (1), 08 section 10.1; the owner: "You will hear that before they're going to attack: you hear
+  // them growl"): a hunter crouched on its growl (the rules' `toldAt`) turns to you and calls where it stands, in
+  // art/night-reads' `turnCall` (the head round by its frame 8, the call open at 11, held breathing) from the growl's tick,
+  // facing you, and only in the last GROWL_BODY.coilSeconds sinks into the end of the tell's coil (TELL's clip at its own
+  // speed), so the call is what a player turning round finds. One without the clip calls in its warning.
+  const call = a.mode === 'crouch' && a.toldAt !== undefined && clip === clipOf(asset, 'attack') ? (clipOf(asset, 'turnCall') ?? warn) : null
+  if (call && a.toldAt !== undefined) {
+    const left = Math.abs(a.timer)
+    if (left > GROWL_BODY.coilSeconds) [clip, clipTime] = [call, Math.max(0, seconds - a.toldAt / TICK_HZ)]
+    else clipTime = left
+  }
   // art/night-life: a hunter charging without a charge of its own (the tyrant, whose timer stays 0) runs on a moving clock.
   if (a.mode === 'charge' && clip === 'run') clipTime = seconds + a.id * 0.37
   // R54, R59: an animal that has noticed you keeps its eyes on you as it shadows you. One feeding
   // with its sight clock at rest keeps the heading it settled to its food with (the rules' own).
   const toYou = facingToward({ x: player.at.x - a.at.x, z: player.at.z - a.at.z })
   const side = ((a.id % 2 === 0 ? 1 : -1) * WARY.sideDegrees * Math.PI) / 180
-  const facing = wary ? toYou + side : warning || looking ? toYou : facingOfYaw(a.facing)
+  const facing = wary ? toYou + side : warning || looking || call ? toYou : facingOfYaw(a.facing)
   return entity(`actor:${a.id}`, asset, on(a.at), { facing, clip, clipTime })
 }
 
@@ -870,6 +881,23 @@ function interceptOf(b: BreachState): FirstPersonView['intercept'] | null {
   const { hit, seconds } = scene
   const by = hit.by === undefined ? null : hit.by === 'headline' ? 'headline' : `actor:${hit.by}`
   return { member: `member:${hit.takenBy}`, by, seconds }
+}
+
+/**
+ * Actors round twenty (R160, `Hit.seenAt`): FirstPersonView.falls. A man's scene whose body has not stood in your frame
+ * since he went down (the rules' `downAt`) is held where its animal meets him (guardMeets); once seen, it plays on from
+ * there, so his going down is what you turn to find. One seen as he went down (seenAt is downAt) plays as it came.
+ */
+function fallsOf(b: BreachState): FirstPersonView['falls'] {
+  const out: Record<string, number> = {}
+  for (const h of tonight(b)) {
+    if (h.takenBy === 'player' || !h.died || h.downAt === undefined || h.fell === undefined || h.scene === undefined) continue
+    if (b.tick < h.downAt || h.seenAt === h.downAt) continue
+    const scene: GuardScene = { kind: 'pack', fits: true, ...h.scene }
+    const seconds = guardMeets(scene) + (h.seenAt === undefined ? 0 : (b.tick - h.seenAt) / TICK_HZ)
+    if (seconds < guardSceneSeconds(scene)) out[`member:${h.takenBy}`] = seconds
+  }
+  return Object.keys(out).length === 0 ? undefined : out
 }
 
 const nameOf = (park: ParkState, id: MemberId): string => park.detail.find((d) => d.id === id)?.name ?? `Member ${id}`
@@ -1362,7 +1390,7 @@ const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel
   return soundsFor(events, { actorAt: (id) => b.actors[id]?.at ?? null, packAt: (pack) => near(b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')), armed: b.armed, relayAt: (id) => {
     const r = level.relays.find((x) => x.id === id)
     return r ? r.box : null
-  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }), assetOf })
+  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }), assetOf, rounds: b.rounds })
 }
 
 /**
@@ -1777,6 +1805,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
   // Round ten (gameplay's 09:10Z, R114): the jobs are the errands the way out needs (`errands`); the silent lead is none of them.
   const intercept = interceptOf(b)
+  const falls = fallsOf(b)
   const hud: HudView = {
     // R53: no rifle and no count of rounds until the first station gives it.
     rounds: b.armed ? b.rounds : 0,
@@ -1826,6 +1855,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...(errands.length > 0 && level.way === undefined ? { jobLights: jobLightsOf(act), litAhead: litAheadOf(level, eye, lamps, jobLightsOf(act)) } : {}),
     ...(mends.length > 0 ? { mends } : {}),
     ...(intercept === null ? {} : { intercept }),
+    ...(falls === undefined ? {} : { falls }),
     ...(save === undefined ? {} : { guardSave: save }),
     ...struckOf(happened),
     ...coatsOf(act),

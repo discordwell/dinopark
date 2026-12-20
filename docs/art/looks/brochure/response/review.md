@@ -1,0 +1,25 @@
+# Caldera · Response
+
+[Proof page](../../../../../look-response.html) · [Integration and measurements](../../brochure.md#the-second-screen) · [First frames](first/) · [Final frames](final/) · [Costs](final/cost.csv)
+
+I read the photographs without captions, then compared the same instants across the two passes. My first guess from the ordinary sequence is a park builder with a security screen. **No ordinary move frame makes me think of a person in a room.** I can identify the two screens from the lip and the sideways change of colour. Someone who already knows the ending could recognise the pair. This is my inspection. No cold player took part.
+
+| Item | What changed after the first photographs | What still needs watching |
+|---|---|---|
+| 1 · [Out](final/out-strip.jpg) and [back](final/back-strip.jpg) | [First crossing](first/out-strip.jpg) kept too much legible green in both pictures. I softened the middle, separated the amber and blue light and replaced the restored crowd with the actual settled picture. | The return resolves through the original interference. The castor sound will affect what people infer. |
+| 2 · [Grade](final/grade.jpg), [names](final/targets.jpg) and [rescue](final/zoo-21.jpg) | A tree swallowed [Rook](first/zoo-17.jpg). I opened a sightline along the canopy, enlarged the prints and bent the leaves farther. The crescent stays in colour when the animal lies down. A loss gets grey and a cross. | The guest is easiest to pick out when the white van arrives. A static fallen figure on grass can look like a dropped bag. |
+| 3 · [Units](final/units.jpg) and [orders](final/orders.jpg) | The [first crate](first/units.jpg) hid a keeper. I separated the pair, lowered the loaded rail, fitted the animal into it, added a lead, spread the team, separated rows and replaced the rectangular aircraft shadow. Pale edging separates three crossing orders. | The 2D truck impression now shows all four caps. The far pair can overlap at some world headings. The aircraft door mount is only a few pixels. |
+| 4 · [Controls](final/controls.jpg) and [walk](final/zoo-17.jpg) | Recut the cap positions on the cards. The grip and selected colour move together. A simple tap leaves the toggle alone. The pressed gold button sinks, goes slate and gains a tick. I moved the departing line clear of the restaurant. | The protected throw needs testing with a mouse. The warning slot is deliberately empty on ordinary calls. |
+| 5 · [Builder](final/road.jpg), [zone](final/gates.jpg), [map](final/survey.jpg), ground [30 m](final/far.jpg) and [8 m](final/near.jpg) | Moved the three words off the right pier and added the isolated map comparison. Checked the existing checkpoint open at [30 m](final/farOpen.jpg) and [8 m](final/nearOpen.jpg) too. | The hinges differ from the sliding ground mechanism. At island scale the label carries most of the closure. |
+| 6 · [Last eight](final/end-strip.jpg) | [First pull](first/end-61.693.jpg) let the reverse zoom grow over the hole. I stopped the inward zoom, kept both screens low, lifted the framing and let fragments stay in view. The last pose goes to [scene-tear](../opening/scene-tear.png) at 1.393 s. | The cut changes the framing slightly. The live opening must resume mid-sweep to avoid a second impact. |
+| 7 · [Sites](final/gates.jpg), [island](final/island.jpg) and [net](final/net.jpg) | The [first net](first/net.jpg) vanished into the fog. I reduced the ground cage to .47 of the plan size and let a band of diamond mesh hang from two broken bays. | The hatchery eggs merge into one pale crest on the map. |
+
+## Reading the sheets
+
+[Zoo](final/zoo-strip.jpg) · [Safari](final/safari-strip.jpg) · [Hunt](final/hunt-strip.jpg) · [Stable](final/stable-strip.jpg) · [Aviary](final/aviary-strip.jpg) · [Breeding](final/breeding-strip.jpg)
+
+Each strip uses 0, 2, 5.6, 17, 21, 46, 106 and 160 s. I kept the raptor pair and the nearby town constant to compare six backgrounds. This stages the rich example with the full bar, including in the island zoo. The suburban teaching round has only keepers. Extra cuts show [the stop](final/zoo-10.jpg), [the keepers coming out](final/zoo-45.jpg), [Rook coming home](final/carry.jpg) and [reopening](final/zoo-143.6.jpg). The signed cost is caught on its way up. Proof positions and routes are illustrative.
+
+On the unit sheet read across the keepers from idle to walk, dart, carry and lead. The next two rows show four then two, riding, parked, on foot, walking, darting and shooting. The aircraft goes from parked through flight, hover, grounded and two stages of the fall. The last row shows the guest walking, falling and down, then the van and the ruined bay.
+
+Open the page through Vite. Use the selector or click a strip below the full-size picture. Play runs the transfer, reversed on a back frame. The [first](first/cost.csv) and [final](final/cost.csv) lists give the full-size filenames in order. Reproduce the final pass with `node --experimental-strip-types src/lookspage/response/shots.ts final` using Chromium and ImageMagick. One page draws one photograph at a time. The first folder preserves the earlier drawings.

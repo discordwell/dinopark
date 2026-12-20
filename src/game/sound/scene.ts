@@ -10,9 +10,12 @@ import { FODDER, HUNTER_SIGHT, REACH, STRIKE_WARNING } from '../../core/data/ani
 import { SPECIES } from '../../core/data/species.ts'
 import { penCentre, speedOf } from '../../core/breach/animals/spawn.ts'
 import { distance, type Vec2 } from '../../core/geom/vec2.ts'
-import { OPENING } from '../../core/data/opening.ts'
+import { OPENING, OPENING_PLAN } from '../../core/data/opening.ts'
+import { openingPoint } from '../../core/breach/opening.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
-import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, ISLAND_BED } from '../../core/data/sound.ts'
+import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, ISLAND_BED, WALLED } from '../../core/data/sound.ts'
+import { lineOfSight } from '../../core/geom/ray.ts'
+import { levelColliders } from '../../level/geometry.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
 import { doorOpen, holdSecondsOf } from '../../core/breach/power.ts'
 import { HOLDS, SAVE } from '../../core/data/breach.ts'
@@ -72,6 +75,8 @@ export interface HeardAnimal {
   readonly homeward?: true
   /** Sound fourteen: loose in a zone of the island, a herd or pack of this many; absent for a pen's animal. */
   readonly herd?: number
+  /** Sound fifteen (WALLED): something that blocks sight stands between it and you, within WALLED.metres: heard round it, duller and quieter. */
+  readonly walled?: true
 }
 
 /** The parts of the day's and the night's beds, for the sounds page to hear one alone (`solo`); the game never sets it. */
@@ -118,8 +123,11 @@ export type SoundScene =
       readonly guests: readonly { readonly at: Vec2; readonly n: number }[]
       readonly solo?: IslandPart
     }
-  /** The cut's first second: the dome before the claw. Whatever was playing goes on (the tune, mid-phrase). */
-  | { readonly kind: 'hold' }
+  /**
+   * The cut's first second: the dome before the claw. Whatever was playing goes on (the tune, mid-phrase). Sound fifteen
+   * (R182 (2)): `animals`, the claw's animal at the dome where it will tear through, so its blow on the dome is its own.
+   */
+  | { readonly kind: 'hold'; readonly animals?: readonly HeardAnimal[] }
   /** The dome and the tunnel after the claw: the claw's animal and the raptor, where they are. */
   | { readonly kind: 'room'; readonly animals: readonly HeardAnimal[] }
   /** Outside at night. */
@@ -222,7 +230,10 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   }
   const { breach: b, level } = game
   const o = b.opening
-  if (o && o.beat === 'dome' && o.sinceCut < OPENING.clawSeconds) return { kind: 'hold' }
+  // Sound fifteen (R182 (2)): before its claw is in, the claw's animal is at the dome where it tears through (the thump
+  // and the tear are its own), not at its place in the rules' park; ears.ts --strays heard both from no animal.
+  const tear = o ? openingPoint(level, OPENING_PLAN.hole) : null
+  if (o && tear && o.beat === 'dome' && o.sinceCut < OPENING.clawSeconds) return { kind: 'hold', animals: [animal(tear, level.headline.species)] }
   if (o && (o.beat === 'dome' || o.beat === 'tunnel' || o.beat === 'door')) {
     const inside = [animal(o.claw?.at ?? b.headline.at, level.headline.species)]
     // Sound nine: the opening's raptor catches you only after a second in your frame (R139); that second is heard.
@@ -246,8 +257,19 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   else if (level.bigOne && hl.until === undefined && distance(hl.at, penCentre(level, level.bigOne.pen)) > HOMEWARD.homeMetres) {
     animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, hunts: false, homeward: true })
   }
-  if (o?.pair) animals.push(animal(o.pair.large.at, o.pair.large.kind), animal(o.pair.small.at, o.pair.small.kind))
+  // Sound fifteen: the pair heard where the view stages them (both at the bite's mark), so the lunge and the bite are
+  // voiced as theirs; at the rules' places they stood 7 to 8 m off and the cry fell to the default animal's voice.
+  const bite = view?.screen === 'firstPerson' ? view.view.opening?.bite : undefined
+  if (o?.pair) animals.push(animal(bite?.mark ?? o.pair.large.at, o.pair.large.kind), animal(bite?.mark ?? o.pair.small.at, o.pair.small.kind))
+  // Sound fifteen (R182 (2)): the door shut on it, the opening's raptor is still there, hitting the door behind you; its
+  // blow on the door is its own (ears.ts --strays heard it from no animal, the nearest 17 m off). It can reach no one.
+  if (o?.raptor && o.beat !== 'dome' && o.beat !== 'tunnel' && o.beat !== 'door') animals.push({ ...animal(o.raptor.at, o.raptor.kind), key: 'opening:raptor', hunts: false })
   const p = b.player.at
+  // Sound fifteen (WALLED): each animal near enough to matter with something that blocks sight between it and you.
+  const colliders = levelColliders(level)
+  for (const [i, a] of animals.entries()) {
+    if (Math.hypot(a.at.x - p.x, a.at.z - p.z) <= WALLED.metres && !lineOfSight(colliders, p, a.at)) animals[i] = { ...a, walled: true }
+  }
   const cell = cellOfWorld(p, level.cellWorldMetres)
   const hunterMetres = animals.reduce((near, a) => (a.hunts ? Math.min(near, Math.hypot(a.at.x - p.x, a.at.z - p.z)) : near), Infinity)
   const eating = new Map<string, Eating & { readonly metres: number }>()
@@ -382,13 +404,14 @@ export function kindAt(scene: SoundScene, at: { readonly x: number; readonly z: 
   return animalAt(scene, at)?.kind ?? null
 }
 
-/** The nearest animal heard within a few metres of `at`, with its voice and what stirred it. */
-export function animalAt(scene: SoundScene, at: { readonly x: number; readonly z: number } | null): HeardAnimal | null {
+/** The nearest animal heard within a few metres of `at`, with its voice and what stirred it; given `kind`, the nearest of that kind. */
+export function animalAt(scene: SoundScene, at: { readonly x: number; readonly z: number } | null, kind?: string): HeardAnimal | null {
   const animals = [...('animals' in scene ? (scene.animals ?? []) : []), ...('fallen' in scene ? (scene.fallen ?? []) : []), ...(scene.kind === 'day' ? scene.pens : [])]
   if (!at) return null
   let best: HeardAnimal | null = null
   let bestMetres: number = GROWTH.voiceMetres
   for (const a of animals) {
+    if (kind !== undefined && a.kind !== kind) continue
     const d = Math.hypot(a.at.x - at.x, a.at.z - at.z)
     if (d < bestMetres) [best, bestMetres] = [a, d]
   }
