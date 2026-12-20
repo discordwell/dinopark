@@ -20,6 +20,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { createRng, type Rng } from '../rng.ts'
 import { stepOver, walkOver } from './ground.ts'
 import { H, KIND, W, buildingsOf, doorOf, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
+import * as exact from '../geom/exactMath.ts'
 
 export type Rounds = 'stun' | 'lethal'
 
@@ -126,7 +127,7 @@ export interface BreakoutState {
 
 export const secondsOf = (s: BreakoutState): number => s.tick * DESK.tickSeconds
 
-const dist = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y)
+const dist = (a: Spot, b: Spot): number => exact.hypot2(a.x - b.x, a.y - b.y)
 const toward = (a: Spot, b: Spot, m: number): Spot => {
   const d = dist(a, b) || 1
   return { x: a.x + ((b.x - a.x) / d) * m, y: a.y + ((b.y - a.y) / d) * m }
@@ -174,7 +175,7 @@ export function unitsFor(park: FbPark, penId: number): Unit[] {
 }
 
 /** A breakout's seed: from the park's map seed, the day and the pen, so every player meets the same dice. */
-export const breakoutSeed = (park: FbPark, penId: number): number => createRng(park.mapSeed).fork(`desk:day:${park.day + 1}:pen:${penId}`).int(2 ** 31)
+export const breakoutSeed = (park: FbPark, penId: number): number => createRng(park.mapSeed).fork(`desk:day:${park.day + 1}:pen:${penId}`).int(2147483648) // 2^31
 
 /** The breakout as it stands at its first tick: the animal outside its gate, the guests on the nearest path, every unit at its post. */
 export function startBreakout(park: FbPark, penId: number, seed = breakoutSeed(park, penId)): BreakoutState {
@@ -390,7 +391,7 @@ function fire(park: FbPark, s: BreakoutState, t: number, rng: Rng): void {
     const aimed = aimedAnimal(s, u)
     const a = targets.find((x) => x === aimed) ?? (u.state === 'hold' || u.aim === null || 'ground' in u.aim ? targets[0] : undefined)
     if (!a) continue
-    const hit = u.kind === 'helicopter' ? DESK.heli.hit : u.kind === 'keepers' ? 1 - Math.pow(1 - DESK.men.hit, DESK.keepersVolleyShare) : DESK.men.hit
+    const hit = u.kind === 'helicopter' ? DESK.heli.hit : u.kind === 'keepers' ? 1 - exact.powDyadic(1 - DESK.men.hit, DESK.keepersVolleyShare) : DESK.men.hit
     if (rng.next() > hit) continue
     if (!a.seen.includes(u.id)) a.seen.push(u.id)
     const sp = DESK_SPECIES[a.species]

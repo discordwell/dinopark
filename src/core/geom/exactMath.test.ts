@@ -75,4 +75,14 @@ describe('exact math (R189 (4): the same park from the same seed on every machin
     expect(exact.powInt(0.5, 3)).toBe(0.125)
     expect(exact.powInt(7, 0)).toBe(1)
   })
+
+  it('takes powers in 1024ths by square roots, and refuses any other', () => {
+    for (const x of [0, 0.3, 0.75, 2, 1e6]) {
+      expect(exact.powDyadic(x, 0.5)).toBe(Math.sqrt(x))
+      expect(exact.powDyadic(x, 2.25)).toBe(x * x * Math.sqrt(Math.sqrt(x)))
+      expect(exact.powDyadic(x, 1.75)).toBeCloseTo(Math.pow(x, 1.75), 8 - Math.log10(Math.max(1, x ** 1.75)))
+    }
+    expect(() => exact.powDyadic(2, 0.3)).toThrow(/1024ths/)
+    expect(() => exact.powDyadic(-1, 0.5)).toThrow(/negative/)
+  })
 })

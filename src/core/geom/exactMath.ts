@@ -529,3 +529,23 @@ export function powInt(x: number, n: number): number {
   for (let i = 0; i < n; i++) r *= x
   return r
 }
+
+/** The finest fraction of a power `powDyadic` takes: 1/1024. */
+const DYADIC_BITS = 10
+
+/**
+ * x >= 0 to a power y >= 0 that is a whole number of 1024ths (0.5, 0.25, 1.75): the whole part by `powInt`, each half,
+ * quarter and so on by square roots taken in turn, which IEEE fixes to the bit. Another y throws: say it in 1024ths in
+ * the data. It may differ from Math.pow in the last bit.
+ */
+export function powDyadic(x: number, y: number): number {
+  const scaled = y * (1 << DYADIC_BITS)
+  if (!(x >= 0) || !(y >= 0) || !Number.isInteger(scaled)) throw new Error(`powDyadic(${x}, ${y}): x and y must not be negative and y must be a whole number of 1024ths`)
+  let r = powInt(x, Math.floor(y))
+  let root = x
+  for (let bit = DYADIC_BITS - 1; bit >= 0; bit--) {
+    root = Math.sqrt(root)
+    if (scaled & (1 << bit)) r *= root
+  }
+  return r
+}

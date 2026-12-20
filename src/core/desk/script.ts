@@ -7,6 +7,7 @@
 import { DESK } from '../data/desk.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { secondsOf, type Animal, type BreakoutState, type Order, type OrderPolicy, type Rounds, type Spot, type Unit } from './breakout.ts'
+import * as exact from '../geom/exactMath.ts'
 
 export type Player = 'idle' | 'first' | 'skilled'
 
@@ -24,7 +25,7 @@ export interface Variant {
 /** Seconds before the first order: a skilled player reads the screen in 3, a first-timer in 6. [sim] */
 const ORIENT: Readonly<Record<Exclude<Player, 'idle'>, number>> = { first: 6, skilled: 3 }
 
-const dist = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y)
+const dist = (a: Spot, b: Spot): number => exact.hypot2(a.x - b.x, a.y - b.y)
 const toward = (a: Spot, b: Spot, m: number): Spot => {
   const d = dist(a, b) || 1
   return { x: a.x + ((b.x - a.x) / d) * m, y: a.y + ((b.y - a.y) / d) * m }
