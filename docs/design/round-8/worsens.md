@@ -67,3 +67,43 @@ of his last third is the siren's pairs at the way home (fenced and thin: every l
 The longest quiet stretch is three to seven and a half minutes; the skilled player on thin and fenced walks nine to ten
 minutes of the map's night with nothing minding him. The map's night already loses the first-timer 2.7 men, past the
 owner's one or two (Addendum 14).
+
+## The rule as built
+
+`JOB.wakes` (`src/core/data/breach.ts`), with `jobWakes` in `src/core/breach/animals/step.ts`, called from the act where
+a job's pull is handled (`src/core/acts/breach.ts`). Undo: `JOB.wakes: 0`; then no job wakes any pair and every night
+plays as before (the base above ran with it at 0, and level hashes do not read it).
+
+Each job done but the last the night needs wakes up to `JOB.wakes` sleeping pairs: every member feeding, ignoring the
+player, not turned by the second fight. Of those, the ones not already within `JOB.earshotMetres` (48 m) of a job left
+and not within `JOB.wakeSparesOutMetres` (96 m) of the way out, nearest a job left first. Each takes as its feeding place
+the point `JOB.wokenFeedMetres` (20 m) short of the lever of the job left nearest it, on the side it comes from, and walks
+there feeding (`Actor.feedsAt`). The job left nearest the player is no pair's goal: it is the one he is likely making for,
+so what worsens lies ahead of him, later in the night.
+
+What stands, unchanged: a woken pair is asleep to the player as any feeding pair is (the truce; it turns by its own sight
+or a loud act); it attacks only by the rules of today's fight or the second fight, so R182's growl before every bite and
+R184's numbers hold; it adds no animal (Addendum 15), it is one of the night's own. A pair that has turned (following,
+sent home, gone for good) is never woken, and one that turns after it was woken drops its new place (`plain` in
+`pack.ts`), so a pair sent home goes to its own home and stays there.
+
+**A job done under the map's night** is the same event: a ringed job pulled (a sensor dealt with), `jobPulled`. 08
+section 4's way out waits on those sensors and nothing else (`MAP_LIE.leftOver` 0: all of them), and they are the only
+things that night asks to be done at a place; the wrecks, the radio and the locked gate are found, not done. Its way out,
+for the spared pairs, is the town's gate (`wayOut` in `src/core/breach/power.ts`). With every sensor needed, the last
+one wakes nobody.
+
+## How it came to this (scripted nights, each a reason the rule is what it is)
+
+1. **Searching guards stall the scripted players.** First built, a woken pair searched round the job left (mode
+   `search`, as a horn calls). Every scripted profile leaves on a horn's search (R87, `breachBot.ts` `searchedNear`) and
+   waits it out: compact seed 1, skilled, went from 19 to 33 minutes with 900 s searches. A woken pair now feeds there,
+   asleep, as the night's other pairs do; nothing in the bot reads it differently.
+2. **To the job nearest the pair, every job left** (240 nights, `JOB.wakes` 1): the middle third filled (first-timer
+   1.72 to 2.32, skilled 1.37 to 2.12) and the last emptied (1.52 to 1.40, 1.30 to 1.08); thin's night grew half again
+   (the rifle spent on pairs met early, then walks to racks). The pairs went to the next job, and the ones moved were the
+   pairs the siren wakes at the way home (05 rule 11): on the islands those stood 18 to 62 m from the shelter's step,
+   and they are the skilled player's whole last third there.
+3. Hence the two exclusions above: the job left nearest the player is no goal, and the pairs by the way out stay.
+   Waking only from the night's middle on, or sending every pair to the job left farthest from the player, did worse
+   on the same nights (18 a player, seeds 1 to 3).
