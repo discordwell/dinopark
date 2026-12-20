@@ -16,6 +16,7 @@ import { resolve } from 'node:path'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { Seed } from '../../src/contract/ids.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
+import * as exact from '../../src/core/geom/exactMath.ts'
 import { nightOf } from '../../src/core/frontback/night.ts'
 import { islandNight } from '../../src/core/island/night.ts'
 import { newRisk } from '../../src/core/park/newPark.ts'
@@ -62,9 +63,9 @@ const DIRS: Readonly<Record<string, number>> = { forward: 12, ahead: 12, right: 
 function heading(dir: string | null): { moveX: number; moveZ: number } {
   const hour = dir === null ? 12 : (DIRS[dir] ?? Number(dir))
   if (!Number.isFinite(hour)) throw new Error(`dir=${dir} is not a clock hour (1 to 12) or forward, back, left, right`)
-  const exact: Readonly<Record<number, { moveX: number; moveZ: number }>> = { 12: { moveX: 0, moveZ: 1 }, 0: { moveX: 0, moveZ: 1 }, 3: { moveX: 1, moveZ: 0 }, 6: { moveX: 0, moveZ: -1 }, 9: { moveX: -1, moveZ: 0 } }
+  const cardinal: Readonly<Record<number, { moveX: number; moveZ: number }>> = { 12: { moveX: 0, moveZ: 1 }, 0: { moveX: 0, moveZ: 1 }, 3: { moveX: 1, moveZ: 0 }, 6: { moveX: 0, moveZ: -1 }, 9: { moveX: -1, moveZ: 0 } }
   const a = (hour * Math.PI) / 6
-  return exact[hour] ?? { moveX: Math.sin(a), moveZ: Math.cos(a) }
+  return cardinal[hour] ?? { moveX: exact.sin(a), moveZ: exact.cos(a) }
 }
 
 const STOP: Partial<Held> = { moveX: 0, moveZ: 0, sprint: false, crouch: false, use: false }
@@ -162,14 +163,20 @@ function main(): void {
       default: return HELP
     }
   }
-  createServer((request, response) => {
+  const server = createServer((request, response) => {
     const q = new URL(request.url ?? '/', 'http://localhost').searchParams
     try {
       response.end(run(q.get('op') ?? 'help', q))
     } catch (error) {
       response.writeHead(400).end(`${error instanceof Error ? error.message : String(error)}\n`)
     }
-  }).listen(Number(portArg), '127.0.0.1', () => console.log(`night on ${park} (seed ${seed}${switches.fight ? ', fight=wound' : ''}${switches.way ? ', way=map' : ''}) at port ${portArg}, reaction ${reactionMs} ms; transcript in ${out}`))
+  })
+  // Port 0 takes a free port; the line names the one it took.
+  server.listen(Number(portArg), '127.0.0.1', () => {
+    const address = server.address()
+    const port = typeof address === 'object' && address !== null ? address.port : portArg
+    console.log(`night on ${park} (seed ${seed}${switches.fight ? ', fight=wound' : ''}${switches.way ? ', way=map' : ''}) at port ${port}, reaction ${reactionMs} ms; transcript in ${out}`)
+  })
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) main()

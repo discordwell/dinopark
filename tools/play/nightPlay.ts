@@ -11,6 +11,7 @@ import type { BreachEvent, FirstPersonInput } from '../../src/contract/breach.ts
 import type { BreachAct, GameEvent, GameState } from '../../src/contract/game.ts'
 import type { FirstPersonView } from '../../src/contract/view.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
+import * as exact from '../../src/core/geom/exactMath.ts'
 import { SPECIES } from '../../src/core/data/species.ts'
 import { WAKE_LINES, WARNING } from '../../src/core/data/look.ts'
 import { breachView } from '../../src/core/view/firstPersonView.ts'
@@ -258,8 +259,8 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
     while (recent.length > 0 && recent[0]!.tick < tick - MEASURE.beforeSeconds * TICK_HZ) recent.shift()
     const b = state.breach
     const me = b.player.at
-    let nearest = Math.hypot(b.headline.at.x - me.x, b.headline.at.z - me.z)
-    for (const a of b.actors) if (a.mode !== 'dead') nearest = Math.min(nearest, Math.hypot(a.at.x - me.x, a.at.z - me.z))
+    let nearest = exact.hypot2(b.headline.at.x - me.x, b.headline.at.z - me.z)
+    for (const a of b.actors) if (a.mode !== 'dead') nearest = Math.min(nearest, exact.hypot2(a.at.x - me.x, a.at.z - me.z))
     quiet = nearest <= MEASURE.quietMetres ? 0 : quiet + 1
     longestQuiet = Math.max(longestQuiet, quiet)
     if ((b.map?.raisedSeconds ?? 0) > 0) mapUp++
@@ -366,7 +367,7 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
         heard: heard.filter((h) => h.tick > lastLook),
         shown: shown.filter((s) => s.tick > lastLook),
         sinceTicks: tick - lastLook,
-        moved: at && lastAt ? { metres: Math.hypot(at.x - lastAt.x, at.z - lastAt.z), seconds: (tick - lastLook) / TICK_HZ } : null,
+        moved: at && lastAt ? { metres: exact.hypot2(at.x - lastAt.x, at.z - lastAt.z), seconds: (tick - lastLook) / TICK_HZ } : null,
       }
       lastLook = tick
       lastAt = at
