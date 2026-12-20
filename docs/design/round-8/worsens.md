@@ -199,6 +199,30 @@ At 1:
 | map | skilled | sprawling | 10 | 3.10 / 2.70 / 3.60 | 469; 407 | 36.0 | 2.10 | 0.30 | 14.8 | 2.50 | 5.50 | 10 |
 | map | skilled | thin | 10 | 2.40 / 1.60 / 0.10 | 575; 556 | 25.6 | 0.00 | 0.00 | 8.4 | 0.40 | 1.00 | 10 |
 
+### The map's night on main 5d24a513, and the racks (Addendum 33 item 5)
+
+Main moved again (gameplay's unseen animal and growl, R182 and R190, and the actors' and sound lanes' heads). The map's
+night, base (`JOB.wakes.map` 0) and at 1, run again at 3797d054, 120 nights each:
+`node tools/night-thirds-table.ts <at 1> --vs <base>`.
+
+| night | player | fights first / middle / last: base -> 1 | last third | minutes | men lost | rounds fired | nights lost |
+|---|---|---|---|---|---|---|---|
+| the map's | first-timer | 3.38 / 2.43 / 1.90 -> 3.68 / 3.00 / 2.58 | +0.68 | 26.0 -> 26.6 (+2%) | 2.73 -> 3.62 | 16.0 -> 17.5 | 0.33 -> 0.57 |
+| the map's | skilled | 2.80 / 2.15 / 1.43 -> 3.40 / 3.08 / 2.40 | +0.97 | 26.8 -> 28.1 (+5%) | 0.10 -> 0.17 | 12.3 -> 15.0 | 0.00 -> 0.00 |
+
+The check still holds (both over half a fight, length under 20%). The longest quiet stretch: first-timer 332 to 318 s,
+skilled 514 to 486 s. One base night did not end (compact, seed 6, skilled: every job pulled by 1534 s, then no way out
+to the hour's cap; asked of gameplay); with the worsening on, all 120 ended.
+
+**Does the worsening add last-third fights the racks do not feed?** For the first-timer, partly. A fight "begun dry" is
+one that starts with no round in either gun (the holstered one counted). His last third's dry fights go from 0.73 to 1.03
+a night: of the 0.68 fights the worsening adds there, about 0.30 meet him with nothing to fire. He is dry 7.5 minutes a
+night in the base (3.1 of them in the last third) and 8.3 (3.3) with it. The skilled player is never dry (0.1 minutes)
+and meets no fight dry either way. So the racks feed the skilled player's added fights and not the first-timer's; the
+cost shows as his men (2.73 to 3.62) and lost nights (0.33 to 0.57). The racks themselves are gameplay's (R172,
+`BAND_05`); nothing here changes them. The scripted first-timer goes to a rack when dry, which a person did not (R184),
+so a person is dry longer than this.
+
 ## What this does not measure
 
 Scripted nights only. Whether a person finds the last third worse, or only longer, is a cold player's to say: a pair
