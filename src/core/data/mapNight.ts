@@ -157,7 +157,7 @@ export const MAP_LIE = {
    * night; the others stand as levers that open nothing): those least out of the way from the airstrip's radio to the
    * town's gate (walk metres). [guess] Undo: null (every job, as R178 (4) began).
    */
-  jobsRung: 3 as number | null,
+  jobsRung: 4 as number | null,
   /** [guess] The town's gate opens over this many seconds from the last job's pull. Undo: 0 (at once). */
   gateOpenSeconds: 6,
   /** [guess] The night ends when you come this near the open gate's middle. Undo: PLAYER.useRangeMetres. */
