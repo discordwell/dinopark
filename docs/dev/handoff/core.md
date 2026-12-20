@@ -24,22 +24,28 @@ for one gate. Only the two costs tables (`docs/design/round-8/costs.md`, `costs-
 
 ## Half done or red
 
-The whole suite at e5b030da (main merged; this page adds no code): 334 files, 2711 tests passed, 2 failed, 7 skipped
-(`npx vitest run --maxWorkers=3`). Both failures are main's newer tests meeting this branch's re-saved test parks
-(R171's tower reach, `TOWER.view` [5, 7], saved again in round eighteen), and both pass on main:
+The whole suite at a233d494 (main c7a378d7 merged; this page adds no code): 347 files, 2806 tests passed, 4 failed,
+7 skipped (`npx vitest run --maxWorkers=6`). Each failure is another lane's test meeting this branch's unpublished
+rounds, and each passes on main. Three meet the test parks saved again for R171's tower reach (`TOWER.view` [5, 7],
+round eighteen); one meets this round's island stations:
 
-- `pnpm check:first-half` fails on the move screen's framing (pen 6's sign under the caption). It is the builder's
-  to mend and is not touched here.
-- `src/core/testing/vagueNeverWrong.built2.test.ts` (the way lane's) fails on this branch and passes on main: "careful
-  14: job at 605,332 reached only round the back". This branch carries R171's tower reach (`TOWER.view` [5, 7]), which
-  changes the careful player's zoo on seed 14; the cut's mend does not open that job. Asked of the way lane.
-- `tools/play/look.test.ts`, "sees a station over the jeep parked beside it": on this branch's exposed park, station
-  211 is not seen from 50 m along its jeep's side. Something else stands on that line in the re-saved layout; whether
-  the test's 50 m assumes main's layout or the sight rule misses is not settled. The tool is his side's.
+- `src/core/testing/vagueNeverWrong.built2.test.ts` (the way lane's): "careful 14: job at 605,332 reached only round
+  the back"; the tower reach changes the careful player's zoo on seed 14, and the cut's mend does not open that job.
+- `tools/play/look.test.ts` (his side's tool): station 211 on this branch's exposed park is not seen from 50 m along
+  its jeep's side; something else stands on that line in the re-saved layout.
+- `tools/night-growls.test.ts` (the gameplay lane's): sprawling at seed 1, the first-timer meets no bite.
+- `src/core/frontback/band.test.ts` (the gameplay lane's R172 floor): the thin island's walk is 1176 m against the
+  1200 m floor. With its stations at the zone's anchor it walked 1656 m; the band picks the tour that misses its window
+  least, here one cell short.
+- `pnpm check:first-half` fails on the move screen's framing (pen 6's sign under the caption): the builder's to mend.
+
+Each is asked of its lane. A green head without them means undoing R171's tower reach (`TOWER.view` [3, 5], then
+`node tools/reference-parks-save.ts`) and step 3's station spots (`islandNight`'s spot back to the anchor, then the
+three island pins), which is the owner's call, not this lane's.
 
 ## The next three steps
 
-1. Land this branch on main once the two red checks above are mended: merge main, run the whole suite,
+1. Land this branch on main once the red checks above are mended: merge main, run the whole suite,
    `pnpm build`, `node tools/save-check.ts`, `pnpm check:island` and `pnpm check:first-half`.
 2. His side chooses from `costs-2.md`. Then `ISLAND_COSTS.on` can be turned on with the island lane, which draws the
    cards and the statement (`IslandView.statement` is ready; a resort's card is in each month's `report.costs.resorts`).
