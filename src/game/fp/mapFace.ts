@@ -9,7 +9,7 @@
 import * as T from 'three'
 import type { FirstPersonView, JobsView, MapGround, MapView, PlaceShape } from '../../contract/view.ts'
 import type { MapNightView } from '../../contract/way.ts'
-import { pencilBearing, pencilPlace, relayInk, wayOutInk, type Projection } from '../../assets/looks/brochure/index.ts'
+import { pencilBearing, pencilPlace, pencilSign, relayInk, wayOutInk, type Projection } from '../../assets/looks/brochure/index.ts'
 import { MAP } from '../../core/data/breach.ts'
 import { MAP_FACE, ONE_LEAD, PENCIL, SOCKETS } from '../../core/data/look.ts'
 import { SITE } from '../../core/data/scale.ts'
@@ -745,6 +745,8 @@ export function drawPencil(c: CanvasRenderingContext2D, at: Projection, map: Map
     const drawn = drawnOf(r.since)
     if (r.crossed && drawn < 1) pencilPlace(c, x, y, 'go')
     pencilPlace(c, x, y, r.crossed ? 'done' : 'go', 16, drawn)
+    // Look round thirty-one, step 5: the airfield's ring and the town's read apart at the paper's size (PENCIL.sign).
+    if (r.kind !== 'job') pencilSign(c, x, y < PENCIL.sign.above + 2 ? y + PENCIL.sign.above : y - PENCIL.sign.above, r.kind === 'airfield' ? 'air' : 'town', PENCIL.sign.pixels, drawn)
   }
   for (const p of night.points ?? []) {
     const [x, y] = at(p.x * metres, p.y * metres)

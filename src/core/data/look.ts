@@ -492,7 +492,17 @@ export const CHECKPOINT_EYE = { approachSeconds: 0.5, returnSeconds: 0.8, standO
  * thirty, step 4 (art/post-scene's packet: "I used .55 s per mark"): a ring or a cross goes on over `drawSeconds`. The
  * least circle is now the kit's own (4 sheet pixels each way). [art's] Undo: drawSeconds 0 draws each mark whole.
  */
-export const PENCIL = { rackPixels: 21, drawSeconds: 0.55 } as const
+export const PENCIL = {
+  rackPixels: 21,
+  drawSeconds: 0.55,
+  /**
+   * Look round thirty-one, step 5 (way's hand, frames 003 and 006: the two rings told apart only by the paper's tiny
+   * drawing inside each): beside the airfield's ring a pencil aeroplane and beside the town's a pencil house, `pixels`
+   * sheet pixels across, `above` sheet pixels over the ring's middle (under it near the paper's top). [mine] Undo: drop
+   * the pencilSign call in mapFace.ts drawPencil.
+   */
+  sign: { pixels: 11, above: 13 },
+} as const
 
 /**
  * Look round thirty (art/post-scene's handoff, "Lesson"): the lesson's two wordless margin drawings (the kit's

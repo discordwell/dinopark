@@ -22,6 +22,9 @@ vi.mock('../../assets/looks/brochure/index.ts', async (load) => {
       drawn.push(kind)
       marks.push({ kind, drawn: progress })
     },
+    pencilSign: (_c: unknown, _x: number, _y: number, kind: string) => {
+      drawn.push(`sign:${kind}`)
+    },
   }
 })
 
@@ -37,7 +40,7 @@ describe('the pencil on the held map', () => {
       lesson: false,
     } as unknown as MapNightView
     drawPencil({} as CanvasRenderingContext2D, (x, z) => [x, z], map, night, 24)
-    expect(drawn).toEqual(['bearing', 'go', 'done', 'ammo'])
+    expect(drawn).toEqual(['bearing', 'go', 'sign:air', 'done', 'sign:town', 'ammo'])
   })
 })
 
@@ -68,5 +71,23 @@ describe('the pencil goes on as the rules draw it', () => {
       { kind: 'done', drawn: 0.25 },
       { kind: 'go', drawn: 1 },
     ])
+  })
+})
+
+/**
+ * Look round thirty-one, step 5 (way's hand, .audit/w2/hand2 frames 003 and 006): the airfield's ring and the town's were
+ * told apart only by the paper's tiny drawing inside each. Each carries its own pencil sign; a job's ring carries none.
+ */
+describe('the rings read apart', () => {
+  it('an aeroplane by the airfield, a house by the town, nothing by a job', () => {
+    drawn.length = 0
+    const map = { circle: null } as unknown as MapView
+    const night = {
+      fan: { x: 10, y: 10, yaw: 0, halfAngle: 1 },
+      rings: [{ kind: 'job', x: 20, y: 20, crossed: false, since: 60 }, { kind: 'town', x: 30, y: 30, crossed: false, since: 60 }, { kind: 'airfield', x: 10, y: 6, crossed: false, since: 60 }],
+      lesson: false,
+    } as unknown as MapNightView
+    drawPencil({} as CanvasRenderingContext2D, (x, z) => [x, z], map, night, 24)
+    expect(drawn).toEqual(['go', 'go', 'sign:town', 'go', 'sign:air'])
   })
 })
