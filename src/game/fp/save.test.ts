@@ -8,10 +8,11 @@ import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { stageStun, stunTracks, type LargeAnimal } from '../../assets/looks/brochure/stun.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
-import { GUARD_SCENE } from '../../core/data/look.ts'
-import { saveDownAt, stunDownAt } from '../../core/guardScene.ts'
+import { GUARD_SCENE, STRUGGLE } from '../../core/data/look.ts'
+import { guardMeets, saveDownAt, stunDownAt } from '../../core/guardScene.ts'
 import type { GuardScene } from '../../contract/view.ts'
-import { placeOf, playSave } from './save.ts'
+import { nearestSurface } from '../../assets/looks/brochure/save-distance.ts'
+import { placeOf, playSave, struggleOf, type Save } from './save.ts'
 
 const rig = (): AssetInstance => ({ root: new Object3D(), clips: [], setPose: () => {}, clipLength: () => 0, dispose: () => {} })
 
@@ -87,10 +88,54 @@ describe('the animal of a man\'s scene begins where it struck', () => {
       // Its head, not only its feet, stands back off your eye.
       const settled = drawn(GUARD_SCENE.struck.backSeconds)
       expect(settled.gap).toBeGreaterThan(GUARD_SCENE.struck.standMetres - 0.05)
-      // Its head is off you, toward him, before his shot.
-      const shot = drawn(GUARD_SCENE.windUp)
+      // Round twenty-one (Addendum 33 item 4; the owner's order: "a sudden gunshot and the guard runs in. The dinosaur turns and
+      // jumps on him"): until his shot its head is on you; turnSeconds after it, off you, toward him. (Round nineteen turned it
+      // from the hit, before anyone had fired: "the raptor gone or turning on him, then his body".)
+      const before = drawn(GUARD_SCENE.windUp - 0.05)
+      expect(before.toYou).toBeGreaterThan(before.toHim)
+      const shot = drawn(GUARD_SCENE.windUp + GUARD_SCENE.struck.turnAfterShot + GUARD_SCENE.struck.turnSeconds)
       expect(shot.toHim).toBeGreaterThan(shot.toYou)
       expect(shot.toYou).toBeLessThan(Math.cos((60 * Math.PI) / 180))
+    })
+})
+
+// Round twenty-one, step 3 (.audit/r21 exposed-0, frames 012 to 017: a dilophosaurus that struck from behind you was thrown
+// through your eye by the side rescue's push and stood side-on 2 m ahead from the hit's frame, filling it; brought straight
+// from behind onto her track instead, it came through the lens, ex0-after.png 013 to 018).
+describe('an animal that struck from behind you is not thrown in front of you', () => {
+  for (const hunter of ['animal.dilophosaurus', 'animal.velociraptor'] as const)
+    it(`stays out of the frame where it struck, then comes onto the side rescue's track without a jump (${hunter})`, () => {
+      const scene = { kind: 'pack', hunter, clip: 'saveSide', mirror: false, fits: true } as const
+      const eye = { x: 2, y: 1.65, z: -40 }
+      const yaw = 0.3
+      const placed = placeOf(scene, eye, 0, yaw)
+      // 1.3 m behind you, facing your back (Three's yaw: +Z its front).
+      const behind = { x: eye.x + Math.sin(yaw) * 1.3, y: 0, z: eye.z + Math.cos(yaw) * 1.3, yaw: yaw + Math.PI }
+      const guard = rig()
+      const animal = getAsset(hunter, assetSpec(hunter).size, 0, 'breach')
+      const drawn = (seconds: number) => {
+        playSave({ member: 'member:1', by: 'actor:4', scene, ...placed, start: 0, guard, animal, struck: behind, eye }, seconds, eye)
+        const r = animal.root.position
+        animal.root.updateMatrixWorld(true)
+        return { x: r.x, z: r.z, ahead: -Math.sin(yaw) * (r.x - eye.x) - Math.cos(yaw) * (r.z - eye.z), near: nearestSurface(animal.root, new Vector3(eye.x, eye.y, eye.z)) }
+      }
+      const atHit = drawn(0)
+      expect(atHit.ahead).toBeLessThan(0)
+      expect(Math.hypot(atHit.x - behind.x, atHit.z - behind.z)).toBeLessThan(0.5)
+      let seen = 0
+      const leap = GUARD_SCENE.windUp + GUARD_SCENE.beats.saveSide.leap
+      for (let t = 0; t < leap + 0.2; t += 1 / 30) {
+        const [a, b] = [drawn(t), drawn(t + 1 / 30)]
+        // Where you could see it (ahead of your eye): no faster than a raptor's leap (12 m/s at 30 a second).
+        if (a.ahead > 0 || b.ahead > 0) seen++
+        // Round by your side, not through your eye (.audit/r21/ex0-after.png 013 to 018: its body filled the frame).
+        if (a.ahead > 0) expect(a.near, `${t.toFixed(2)} s`).toBeGreaterThan(1.2)
+        if (a.ahead > 0 || b.ahead > 0) expect(Math.hypot(b.x - a.x, b.z - a.z), `${t.toFixed(2)} s`).toBeLessThan(12 / 30)
+      }
+      // It does come round in front of you, onto her track, before it leaps.
+      expect(seen).toBeGreaterThan(3)
+      expect(drawn(leap).ahead).toBeGreaterThan(2)
+      animal.dispose()
     })
 })
 
@@ -212,4 +257,57 @@ describe('the scene lays the man and the animal where core says', () => {
             }
           }
       })
+})
+
+// Round twenty-one, step 2 (art/post-scene, "when the guard is first seen"; round twenty drew a man held unseen frozen at the
+// meet): held, he and the animal fight in the kit's loop; seen, they go on from where the fight stood into his fall.
+describe('a man held unseen fights on and is found fighting', () => {
+  for (const clip of ['saveSide', 'saveShoulder', 'saveAhead'] as const)
+    it(`loops the struggle while held and eases it into his fall once seen (${clip})`, () => {
+      const scene = { kind: 'pack', hunter: 'animal.velociraptor', clip, mirror: false, fits: true } as const
+      const make = (name: 'person.detail' | 'animal.velociraptor', variant: number) => getAsset(name, assetSpec(name).size, variant, 'breach')
+      const save: Save = { member: 'member:1', by: 'actor:4', scene, ...placeOf(scene, { x: 2, z: -40 }, 0, 0.3), start: 10, guard: make('person.detail', 13), animal: make('animal.velociraptor', 0), struck: null }
+      const meet = guardMeets(scene)
+      // Both bodies' every bone, in the world.
+      const pose = (held: number | undefined, now: number): number[] => {
+        save.struggle = struggleOf(save, held, now)
+        playSave(save, held ?? now - save.start)
+        const out: number[] = []
+        for (const r of [save.guard!.root, save.animal!.root]) {
+          r.updateMatrixWorld(true)
+          r.traverse((o) => out.push(...o.matrixWorld.elements))
+        }
+        return out
+      }
+      const differ = (a: number[], b: number[]) => a.some((x, i) => Math.abs(x - b[i]!) > 1e-4)
+      // At the meet the loop stands as the scene left it; held 0.3 s and 0.6 s on, they move; a loop later, as before.
+      const atMeet = pose(undefined, save.start + meet)
+      expect(differ(pose(meet, save.start + meet), atMeet)).toBe(false)
+      const a = pose(meet, save.start + meet + 0.3)
+      expect(differ(a, atMeet)).toBe(true)
+      expect(differ(pose(meet, save.start + meet + 0.6), a)).toBe(true)
+      expect(differ(pose(meet, save.start + meet + 0.3 + 1.2), a)).toBe(false)
+      // Seen 0.35 s into the fight (40 s after the meet): the frame after, he is still in it, the effort easing out...
+      pose(meet, save.start + meet + 40.35)
+      const seen = pose(meet + 0.02, save.start + meet + 40.37)
+      const unheld = (since: number) => {
+        const kept = save.struggle
+        save.struggle = undefined
+        playSave(save, meet + since)
+        const out: number[] = []
+        for (const r of [save.guard!.root, save.animal!.root]) {
+          r.updateMatrixWorld(true)
+          r.traverse((o) => out.push(...o.matrixWorld.elements))
+        }
+        save.struggle = kept
+        return out
+      }
+      expect(save.struggle).toBeCloseTo(40.35, 9)
+      expect(differ(seen, unheld(0.02))).toBe(true)
+      // ...and past STRUGGLE.latchSeconds he falls as a fall seen as it came.
+      expect(differ(pose(meet + STRUGGLE.latchSeconds + 0.01, save.start + meet + 40.6), unheld(STRUGGLE.latchSeconds + 0.01))).toBe(false)
+      expect(save.struggle).toBeUndefined()
+      save.guard!.dispose()
+      save.animal!.dispose()
+    })
 })
