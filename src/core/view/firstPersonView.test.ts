@@ -15,7 +15,7 @@ import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { HELD_05 } from '../data/held.ts'
 import { HUNTER_SIGHT, LARGE, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
-import { BRASS, BREACH_HUD, GROWL_BODY, TELL, GUARD_SCENE, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, MEND_SIGN, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS, RUN_EYES } from '../data/look.ts'
+import { BRASS, BREACH_HUD, GROWL_BODY, GUARD_SCENE, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, MEND_SIGN, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS, RUN_EYES } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -411,15 +411,17 @@ describe('the breach world', () => {
 
   // Actors round twenty (R182 (1): it turns to you and growls from where it is, then bites): crouched on its growl, a
   // hunter is drawn calling (its warning) until its last GROWL_BODY.coilSeconds, which play the tell's whole coil.
-  test('r182: a hunter crouched on its growl calls until its coil, and the coil is the tell\'s whole', () => {
+  test('r182: a hunter crouched on its growl turns to you and calls until its coil, and the coil ends the tell', () => {
     const p = act.breach.player
     const crouched = (left: number): EntityView => {
       const a: Actor = { id: actorId(1), kind: 'velociraptor', at: { x: p.at.x + 6, z: p.at.z }, facing: 0, mode: 'crouch', timer: left, rounds: 1, pack: packId(0), pen: null, cause: null, toldAt: tickOf(85) }
       return keyed(breachView(withBreach({ tick: tickOf(100), actors: [a] }), []), 'actor:1')!
     }
-    expect(crouched(1.5)).toMatchObject({ clip: 'warn', clipTime: expect.closeTo(15 / TICK_HZ, 6) })
-    expect(crouched(GROWL_BODY.coilSeconds + 0.05).clip).toBe('warn')
-    expect(crouched(GROWL_BODY.coilSeconds)).toMatchObject({ clip: 'attack', clipTime: expect.closeTo(TELL.seconds, 6) })
+    expect(crouched(1.5)).toMatchObject({ clip: 'turnCall', clipTime: expect.closeTo(15 / TICK_HZ, 6) })
+    // Its rules' facing (0, away along +z) gives way to you, 6 m along -x from it.
+    expect(Math.sin(crouched(1.5).facing)).toBeCloseTo(-1)
+    expect(crouched(GROWL_BODY.coilSeconds + 0.05).clip).toBe('turnCall')
+    expect(crouched(GROWL_BODY.coilSeconds)).toMatchObject({ clip: 'attack', clipTime: expect.closeTo(GROWL_BODY.coilSeconds, 6) })
     expect(crouched(0)).toMatchObject({ clip: 'attack', clipTime: 0 })
   })
 

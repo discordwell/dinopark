@@ -969,7 +969,8 @@ describe('the night animals', () => {
   // stands"): one not drawn the frame before begins where the rules say it stood, facing you, not on Astra's mark.
   it('begins the scene on its striker where the rules say it stood when it was not drawn the frame before', () => {
     const actors = createActors()
-    const scene = { kind: 'pack', hunter: 'animal.velociraptor', clip: 'saveSide', mirror: false, fits: true } as const
+    // Round twenty: saveAhead, as the side rescue is also stood clear of the lens along its scene's look (clearSaveSide).
+    const scene = { kind: 'pack', hunter: 'animal.velociraptor', clip: 'saveAhead', mirror: false, fits: true } as const
     const stood = { x: 0.9, y: 0, z: -1.6 }
     const man = { ...animal('member:1', 'person.detail', 0, -3.5, 0, 'death'), clipTime: 0.05 }
     // The rules have it dead elsewhere already (diesWith), and it was never drawn before this frame.
@@ -1016,7 +1017,8 @@ describe('the night animals', () => {
           // he is in the frame you now look along before it turns, on his side. Round nineteen: stepped back off you on its line
           // until its head stands GUARD_SCENE.struck.standMetres from your eye.
           const stepped = stage(0.45, turn).raptor
-          expect(Math.abs(stepped.x * atHit.z - stepped.z * atHit.x), `${clip} ${mirror} ${turn}`).toBeLessThan(1e-6)
+          // Round twenty (art/night-reads): the side rescue's is also stood clear of the lens along its scene's look (clearSaveSide).
+          if (clip !== 'saveSide') expect(Math.abs(stepped.x * atHit.z - stepped.z * atHit.x), `${clip} ${mirror} ${turn}`).toBeLessThan(1e-6)
           expect(Math.hypot(stepped.x, stepped.z), `${clip} ${mirror} ${turn}`).toBeGreaterThan(Math.hypot(atHit.x, atHit.z) + 0.5)
           const arriving = stage(windUp + 0.2, turn).man.applyAxisAngle(new Vector3(0, 1, 0), -turn)
           expect(inFrame(arriving, 0), `${clip} ${mirror} ${turn}`).toBe(true)
@@ -1140,7 +1142,8 @@ describe('the night animals', () => {
   })
 
   // Round three, step 5: a large one you walk near turns its head to follow you, so going round it is a decision.
-  it('turns a large plant-eater\'s head to follow you when you come near, and not when it charges or is far off', () => {
+  // Round twenty (art/night-reads): only one warning you; a browsing one is never taken for a hunter with its eyes on you.
+  it('turns a warning plant-eater\'s head to follow you when you come near, and not when it browses, charges or is far off', () => {
     const offYou = (x: number, z: number, facing: number, clip: EntityView['clip'], asset: AssetName = 'animal.triceratops') => {
       const actors = createActors()
       actors.begin(view([]), 0)
@@ -1152,12 +1155,23 @@ describe('the night animals', () => {
       const d = Math.atan2(head.x - withers.x, head.z - withers.z) - Math.atan2(-withers.x, -withers.z)
       return Math.abs((Math.atan2(Math.sin(d), Math.cos(d)) * 180) / Math.PI)
     }
+    /** Which way its neck carries its head, in the world, wherever you stand. */
+    const carried = (x: number, clip: EntityView['clip']) => {
+      const actors = createActors()
+      actors.begin(view([]), 0)
+      const a = place(actors, animal('actor:3', 'animal.triceratops', x, 0, 0, clip))
+      a.root.updateMatrixWorld(true)
+      const withers = a.root.getObjectByName('neck')!.getWorldPosition(new Vector3())
+      const head = a.root.getObjectByName('head')!.getWorldPosition(new Vector3())
+      return Math.atan2(head.x - withers.x, head.z - withers.z)
+    }
     // Side on to you 12 m off, its body facing +Z, its neck carried 90 degrees or more off you: it comes
     // round toward you (WATCH.maxDegrees between neck and head; the neck carries a part of it).
-    for (const clip of ['idle', 'walk', 'warn'] as const) expect(offYou(12, 0, 0, clip)).toBeLessThan(offYou(45, 0, 0, clip) - 30)
-    for (const asset of ['animal.stegosaurus', 'animal.diplodocus'] as const) expect(offYou(-12, 0, 0, 'idle', asset)).toBeLessThan(offYou(-45, 0, 0, 'idle', asset) - 30)
-    // Far off, or charging, it keeps its own heading.
-    expect(offYou(45, 0, 0, 'idle')).toBeGreaterThan(80)
+    expect(offYou(12, 0, 0, 'warn')).toBeLessThan(offYou(45, 0, 0, 'warn') - 30)
+    for (const asset of ['animal.stegosaurus', 'animal.diplodocus'] as const) expect(offYou(-12, 0, 0, 'warn', asset)).toBeLessThan(offYou(-45, 0, 0, 'warn', asset) - 30)
+    // Browsing or walking, far off, or charging, it keeps its own heading.
+    for (const clip of ['idle', 'walk'] as const) expect(carried(12, clip)).toBeCloseTo(carried(20, clip), 6)
+    expect(offYou(45, 0, 0, 'warn')).toBeGreaterThan(80)
     expect(offYou(12, 0, 0, 'charge')).toBeGreaterThan(80)
   })
 

@@ -17,7 +17,7 @@ import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { GROWL_BODY, TELL, WAY_LAMPS, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
+import { GROWL_BODY, WAY_LAMPS, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -695,13 +695,15 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   if (stun && clipOf(asset, stun.clip)) [clip, clipTime] = [stun.clip, stun.clipTime]
   if (a.mode === 'swing' && gentle(a)) clipTime = STAMP.clipSeconds * (1 - Math.max(0, a.timer) / LARGE.stampSeconds)
   // Actors round twenty (R182 (1), 08 section 10.1; the owner: "You will hear that before they're going to attack: you hear
-  // them growl"): a hunter crouched on its growl (the rules' `toldAt`) turns to you and calls where it stands, in its
-  // warning (reared, jaws open, eyes on you), for the growl's seconds, and only in the last GROWL_BODY.coilSeconds sinks
-  // into the tell's coil (TELL, played over the coil's own seconds), so the call is what a player turning round finds.
-  if (a.mode === 'crouch' && a.toldAt !== undefined && warn && clip === clipOf(asset, 'attack')) {
+  // them growl"): a hunter crouched on its growl (the rules' `toldAt`) turns to you and calls where it stands, in
+  // art/night-reads' `turnCall` (the head round by its frame 8, the call open at 11, held breathing) from the growl's tick,
+  // facing you, and only in the last GROWL_BODY.coilSeconds sinks into the end of the tell's coil (TELL's clip at its own
+  // speed), so the call is what a player turning round finds. One without the clip calls in its warning.
+  const call = a.mode === 'crouch' && a.toldAt !== undefined && clip === clipOf(asset, 'attack') ? (clipOf(asset, 'turnCall') ?? warn) : null
+  if (call && a.toldAt !== undefined) {
     const left = Math.abs(a.timer)
-    if (left > GROWL_BODY.coilSeconds) [clip, clipTime] = [warn, Math.max(0, seconds - a.toldAt / TICK_HZ)]
-    else clipTime = (left * TELL.seconds) / GROWL_BODY.coilSeconds
+    if (left > GROWL_BODY.coilSeconds) [clip, clipTime] = [call, Math.max(0, seconds - a.toldAt / TICK_HZ)]
+    else clipTime = left
   }
   // art/night-life: a hunter charging without a charge of its own (the tyrant, whose timer stays 0) runs on a moving clock.
   if (a.mode === 'charge' && clip === 'run') clipTime = seconds + a.id * 0.37
@@ -709,7 +711,7 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   // with its sight clock at rest keeps the heading it settled to its food with (the rules' own).
   const toYou = facingToward({ x: player.at.x - a.at.x, z: player.at.z - a.at.z })
   const side = ((a.id % 2 === 0 ? 1 : -1) * WARY.sideDegrees * Math.PI) / 180
-  const facing = wary ? toYou + side : warning || looking ? toYou : facingOfYaw(a.facing)
+  const facing = wary ? toYou + side : warning || looking || call ? toYou : facingOfYaw(a.facing)
   return entity(`actor:${a.id}`, asset, on(a.at), { facing, clip, clipTime })
 }
 

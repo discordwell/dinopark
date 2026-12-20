@@ -106,6 +106,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let laid = new Map<string, Vec3>()
   /** Each wounded pack hunter's wounded side (art/second-fight's woundSide), fixed on the frame it was hit, for the night. */
   const wounds = new Map<string, -1 | 1>()
+  /** Each caller's turn onto you, latched on the first frame of its `turnCall` (art/night-reads' `callYaw`). */
+  const calls = new Map<string, number>()
   let gazed: string[] = []
   return {
     begin(view, seconds) {
@@ -189,13 +191,13 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       const save = saves.get(e.key)
       if (save && e.clip === 'death') {
         save.guard = instance
-        playSave(save, sceneSeconds(save))
+        playSave(save, sceneSeconds(save), eye)
       }
       // His mark grows under him in the art's scene, which drops his rifle inside his own clip.
       const marked = saves.get(e.key.slice(0, e.key.lastIndexOf(':')))
       if (marked && e.key.endsWith(':fall')) {
         marked.stain = instance
-        playSave(marked, sceneSeconds(marked))
+        playSave(marked, sceneSeconds(marked), eye)
       }
       if (marked && e.key.endsWith(':rifle')) instance.root.visible = false
       if (e.key.startsWith('opening:') || !isAnimal(e.asset)) return
@@ -213,6 +215,17 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // watcher's focus from its root before it is posed (docs/art/looks/brochure.md, "The second fight").
       const turn = turned[e.key]
       secondFight(e, instance, turn, you, drawnBefore.get(e.key), turn?.mourns === undefined ? undefined : laid.get(turn.mourns), wounds)
+      // Round twenty (art/night-reads, "Turn from the last bearing"): the view stands a caller facing you from its growl's
+      // first frame; it carries the turn from its last drawn heading (`callYaw`, latched), so its rig leads with the head and
+      // brings the feet round under it in place of a snap.
+      if (e.clip === 'turnCall') {
+        let turned = calls.get(e.key)
+        if (turned === undefined) {
+          const was = drawnBefore.get(e.key)
+          calls.set(e.key, (turned = was ? Math.atan2(Math.sin(e.facing - was.yaw), Math.cos(e.facing - was.yaw)) : 0))
+        }
+        instance.root.userData.callYaw = turned
+      } else if (calls.delete(e.key)) delete instance.root.userData.callYaw
       // GAIT: one the view draws walking steps as far as it goes, and stands when it stands.
       // Art/night-turns: the hurt one of a pair never paces; it limps with its head on you (`travelYaw`).
       e = gaits.place(e, instance, now, turn?.phase === 'keep' && !turn.hurt && across(e, you))
@@ -254,7 +267,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         // Round fifteen: not drawn the frame before, where the rules say it stood (gameplay's `guardSaves.striker`), facing you.
         if (on.animal === undefined) on.struck = drawnBefore.get(e.key) ?? on.stood ?? null
         on.animal = instance
-        playSave(on, sceneSeconds(on))
+        playSave(on, sceneSeconds(on), eye)
       }
       const r = instance.root
       drawn.set(e.key, { x: r.position.x, y: r.position.y, z: r.position.z, yaw: r.rotation.y })
