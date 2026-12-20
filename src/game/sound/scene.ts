@@ -261,6 +261,9 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   // voiced as theirs; at the rules' places they stood 7 to 8 m off and the cry fell to the default animal's voice.
   const bite = view?.screen === 'firstPerson' ? view.view.opening?.bite : undefined
   if (o?.pair) animals.push(animal(bite?.mark ?? o.pair.large.at, o.pair.large.kind), animal(bite?.mark ?? o.pair.small.at, o.pair.small.kind))
+  // Sound fifteen (R182 (2)): the door shut on it, the opening's raptor is still there, hitting the door behind you; its
+  // blow on the door is its own (ears.ts --strays heard it from no animal, the nearest 17 m off). It can reach no one.
+  if (o?.raptor && o.beat !== 'dome' && o.beat !== 'tunnel' && o.beat !== 'door') animals.push({ ...animal(o.raptor.at, o.raptor.kind), key: 'opening:raptor', hunts: false })
   const p = b.player.at
   // Sound fifteen (WALLED): each animal near enough to matter with something that blocks sight between it and you.
   const colliders = levelColliders(level)

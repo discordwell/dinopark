@@ -87,27 +87,21 @@ describe('a strike heard coming (sound nine)', () => {
     expect(ticks).toBeGreaterThan(5 * TICK_HZ)
   })
 
-  // Found playing (sound fifteen, tools/sound/ears.ts --strays): the raptor's run at the shutting door was played at the
-  // door while the raptor was 17 m off (R182 (2): every animal sound comes from an animal).
-  it("hears the raptor's run at the shutting door from where the raptor is", () => {
+  // Found playing (sound fifteen, tools/sound/ears.ts --strays): the raptor hitting the door as it shuts was heard from no
+  // animal: the sound's scene let the raptor go as the door shut, though the rules keep it there (R182 (2)).
+  it('hears the raptor hit the shut door as the raptor, where it is', () => {
     let s: GameState = doorNight('compact', 1)
-    const runs: { at: { x: number; z: number }; raptor: { x: number; z: number } | null }[] = []
-    const seen = new Set<string>()
+    const blows: (string | null)[] = []
     for (let tick = 0; tick < 60 * TICK_HZ && s.act === 'breach' && s.breach.opening !== null; tick++) {
       const next = advanceGame(s, { act: 'breach', input: nextOpeningInput(s) })
       if (!next.ok) throw new Error(JSON.stringify(next.refusal))
       s = next.state
-      if (s.act !== 'breach' || s.breach.opening === null) break
+      if (s.act !== 'breach' || !next.events.some((e) => e.kind === 'doorSlam')) continue
       const view = breachView(s, next.events)
-      const cues = [...view.sounds, ...(view.opening?.moments ?? []).filter((m) => !seen.has(m.key) && seen.add(m.key)).map((m) => m.cue)]
-      const r = s.breach.opening.raptor
-      for (const c of cues) if (c.sound === 'animal.charge' && c.at && s.breach.opening.doorShut > 0) runs.push({ at: c.at, raptor: r ? r.at : null })
+      const scene = sceneOf(s, { screen: 'firstPerson', view } as never)
+      for (const c of view.sounds) if (c.sound === 'animal.charge') blows.push(animalAt(scene, c.at)?.key ?? null)
     }
-    expect(runs.length).toBe(1)
-    for (const run of runs) {
-      expect(run.raptor).not.toBeNull()
-      expect(Math.hypot(run.at.x - run.raptor!.x, run.at.z - run.raptor!.z)).toBeLessThan(1)
-    }
+    expect(blows).toEqual(['opening:raptor'])
   })
 
   // Found playing (sound fifteen, tools/sound/ears.ts --strays): the opening's blow on the dome and its tear had no animal
