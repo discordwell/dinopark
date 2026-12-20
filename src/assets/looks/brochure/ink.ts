@@ -98,6 +98,10 @@ export const tile = {
   bankRail: 75,
   armour: 76,
   interlock: 77,
+  wicket: 78,
+  mast: 79,
+  beaconWhite: 80,
+  breath: 81,
 }
 export interface Press {
   night: boolean

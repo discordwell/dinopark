@@ -22,11 +22,42 @@ export type SaveHunter = keyof typeof saveClearance
 export function isSave(clip: string): clip is SaveClip {
   return Object.hasOwn(saveBeats, clip)
 }
-export const packLengths = Object.fromEntries(
-  Object.entries(pack).map(([clip, beat]) => [clip, windUp + beat.down]),
-)
+export const struggleSeconds = 1.2
+const loops = {
+  struggleSide: 'saveSide', struggleShoulder: 'saveShoulder',
+  struggleAhead: 'saveAhead', struggleApex: 'saveApex',
+} as const
+export function struggleOf(clip: string) {
+  return Object.hasOwn(loops, clip) ? loops[clip as keyof typeof loops] : undefined
+}
 
-export const saveLengths = { ...packLengths, saveApex: windUp + saveBeats.saveApex.down }
+// Shared effort at the collar, in frames. A sharp wrench down, then
+// the man heaves up twice, the second push shorter and weaker. Keep
+// his wrist ahead of his knees and the hunter's tail behind its head.
+const still = { lock: 0, sink: 0, push: 0, arm: 0, lash: 0 }
+export function resistance(seconds = 0, after = 0) {
+  if (!(seconds > 0) || after < -1e-8 || after >= .15) return still
+  const f = (Math.max(0, seconds) % struggleSeconds) * 30
+  const weight = 1 - ease(after / .15)
+  const beat = (a: number, b: number, c: number) =>
+    weight * (ease((f - a) / (b - a)) - ease((f - b) / (c - b)))
+  return {
+    lock: beat(0, 4, 36) + .56 * beat(17, 26, 36),
+    sink: beat(0, 5, 14) + .82 * beat(15, 22, 31),
+    push: beat(5, 13, 22) + .62 * beat(22, 30, 36),
+    arm: beat(1, 10, 19) + .83 * beat(18, 27, 36),
+    lash: beat(3, 9, 21) - .72 * beat(18, 26, 36),
+  }
+}
+
+export const packLengths = {
+  ...Object.fromEntries(
+    Object.entries(pack).map(([clip, beat]) => [clip, windUp + beat.down]),
+  ),
+  struggleSide: struggleSeconds, struggleShoulder: struggleSeconds, struggleAhead: struggleSeconds,
+}
+
+export const saveLengths = { ...packLengths, saveApex: windUp + saveBeats.saveApex.down, struggleApex: struggleSeconds }
 
 // A running entry, a plant and the last collision.
 // Keys are [seconds, right, ahead, yaw]. At yaw zero a model faces the
