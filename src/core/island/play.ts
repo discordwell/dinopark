@@ -26,6 +26,9 @@ export interface IslandGame {
   readonly clicks: readonly (readonly IslandAct[])[]
 }
 
+/** A test island as saved (09 section 14, step 2; src/core/data/islands): its player, seed and island at the cut. */
+export type SavedIsland = Pick<IslandGame, 'player' | 'seed' | 'island'>
+
 /** The month of the clock each player moves on: the careful player waits for the clock's end; the rest go at the lease. */
 export function movesAt(player: IslandPlayer, lease: number): number {
   return PLAYER_RULES.movesAtClockEnd.includes(player) ? MOVE_CLOCK.months : lease

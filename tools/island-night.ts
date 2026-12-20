@@ -11,16 +11,18 @@ import type { Island } from '../src/core/island/state.ts'
 import { isOurs } from '../src/core/island/zones.ts'
 import { newRisk } from '../src/core/park/newPark.ts'
 import { cutAt } from '../src/core/testing/cut.ts'
-import { REFERENCE_ISLAND_NAMES, REFERENCE_ISLAND_PLAYERS, TWENTY_ISLANDS, islandGameAtTheCut } from '../src/core/testing/islands.ts'
+import { REFERENCE_ISLAND_NAMES, REFERENCE_ISLAND_PLAYERS, TWENTY_ISLANDS, islandGameAtTheCut, referenceIsland, type ReferenceIslandName } from '../src/core/testing/islands.ts'
+import type { IslandPlayer } from '../src/core/data/islandPlayers.ts'
 
-const runs = process.argv.includes('--twenty')
+const runs: { name: string; seed: number; player: IslandPlayer; ref?: ReferenceIslandName }[] = process.argv.includes('--twenty')
   ? TWENTY_ISLANDS.map((t) => ({ name: `${t.player} ${t.seed}`, ...t }))
-  : REFERENCE_ISLAND_NAMES.map((name) => ({ name: `${name} (${REFERENCE_ISLAND_PLAYERS[name].player} ${REFERENCE_ISLAND_PLAYERS[name].seed})`, ...REFERENCE_ISLAND_PLAYERS[name] }))
+  : REFERENCE_ISLAND_NAMES.map((name) => ({ name: `${name} (${REFERENCE_ISLAND_PLAYERS[name].player} ${REFERENCE_ISLAND_PLAYERS[name].seed})`, ref: name, ...REFERENCE_ISLAND_PLAYERS[name] }))
 
 type Row = { own: number; block: number; site: number; built: number }
 const all = new Map<string, Row>()
 for (const r of runs) {
-  const island: Island = islandGameAtTheCut(r.seed, r.player).island
+  // A reference island as saved (core twenty, 09 section 14 step 2); one of the twenty as the rules build it.
+  const island: Island = r.ref ? referenceIsland(r.ref).island : islandGameAtTheCut(r.seed, r.player).island
   const night = islandNight(island)
   const built = new Set(cutReading(island).built)
   const rows = new Map<string, Row>()

@@ -1,11 +1,16 @@
 /**
  * Islands at the cut (07 section 20's players on today's zoo), built where they are used from a seed and a player, as
- * `parkAtTheCut` builds the test parks, so no copy can go stale: the twenty the night's tests and tools read, and the
- * three reference islands chosen from them. Nothing here reaches the plain address (src/core/island/plainAddress.test.ts).
+ * `parkAtTheCut` builds the test parks: the twenty the night's tests and tools read, and the three reference islands
+ * chosen from them, read as saved since core twenty (09 section 14, step 2). Nothing here reaches the plain address (src/core/island/plainAddress.test.ts).
  */
 import { ISLAND_PLAYERS, type IslandPlayer } from '../data/islandPlayers.ts'
-import { playIsland, type IslandGame } from '../island/play.ts'
+import { playIsland, type IslandGame, type SavedIsland } from '../island/play.ts'
 import { zooSourceLive } from '../island/zoo.ts'
+import { FENCED_ISLAND } from '../data/islands/fenced.ts'
+import { RICH_ISLAND } from '../data/islands/rich.ts'
+import { THIN_ISLAND } from '../data/islands/thin.ts'
+
+export type { SavedIsland }
 
 /** One scripted player's island on a seed, from the landing to the cut, landed with today's zoo for that player and seed. */
 export const islandGameAtTheCut = (seed: number, player: IslandPlayer): IslandGame => playIsland(player, seed, zooSourceLive(player, seed))
@@ -37,7 +42,12 @@ export const REFERENCE_ISLAND_PLAYERS: Readonly<Record<ReferenceIslandName, { re
   fenced: { seed: 15, player: 'careful' },
 }
 
-export function referenceIsland(name: ReferenceIslandName): IslandGame {
-  const { seed, player } = REFERENCE_ISLAND_PLAYERS[name]
-  return islandGameAtTheCut(seed, player)
-}
+const SAVED: Readonly<Record<ReferenceIslandName, SavedIsland>> = { thin: THIN_ISLAND, rich: RICH_ISLAND, fenced: FENCED_ISLAND }
+
+/**
+ * The reference island at its cut as saved (09 section 14, step 2, core twenty: src/core/data/islands, written by
+ * `node tools/reference-islands-save.ts`), so that the day's money (R187) and what follows it do not move the night's
+ * test islands. islands.test.ts holds each one's hash; `islandGameAtTheCut` of its REFERENCE_ISLAND_PLAYERS is the
+ * island the rules build today.
+ */
+export const referenceIsland = (name: ReferenceIslandName): SavedIsland => SAVED[name]
