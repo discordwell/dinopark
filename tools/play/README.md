@@ -73,8 +73,9 @@ An act takes effect a reaction after the look it answers; until then what you he
 Each session writes `transcript.jsonl`, a line for each look and act, and at the end `summary.json` and
 `summary.txt`: the ending and minutes; rounds, hits and dry clicks; each blow that landed (you hurt, you died, or a
 man took it) with what was seen and heard in the two seconds before; each man lost and whether he was in view; the
-longest stretch with no animal within 40 m; minutes with the map up; minutes with no round in either gun; jobs done. The same acts on the same park and seed give
-the same summary.
+longest stretch with no animal within 40 m; minutes with the map up; minutes with no round in either gun; jobs done; and under
+`--way=map` the minute the first objective turned (the airfield's wrecks found or the town's gate found shut) and the minute
+of the lockdown's moment (`lie` in the JSON). The same acts on the same park and seed give the same summary.
 
 ## Many nights at once
 
@@ -91,6 +92,17 @@ scripted night player (`skilled`, `firstTimer`, `screen`, `frightened`, `backTur
 look (`LookData` and its `text`) and returns an act's words (`do=walk&dir=12&ms=2000`) or null to end: that one
 sees only what you would. A night still on at `--minutes` (45) is stopped and its row says so. `--out` keeps
 each night's transcript under `<dir>/<place>-<seed>`.
+
+## The held map's circle and fan
+
+```sh
+node tools/play/bearings.ts --places=compact,sprawling,exposed --seeds=1-4 [--policy=firstTimer]
+```
+
+A scripted player's map's nights, read at every raise of the map from the frame's own map (`hud.map`): how far the
+circle's middle and the fan's middle line moved against the truth since the last frame of the raise before (by the metres
+walked between), and, from each raise, a fork that holds the map up standing for 30 s: how far the circle's middle is from
+the true place after 3, 10 and 30 s, and the radius then. Medians, 90th percentiles and the largest.
 
 ## The island's day
 

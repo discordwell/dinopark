@@ -122,6 +122,12 @@ export interface Summary {
   readonly longestDryMinutes: number
   /** Jobs done (relays on) when the night ended or was stopped. */
   readonly jobsDone: number
+  /**
+   * Under the map's night (way=map): the minute the first objective turned (the airstrip's wrecks found, or the town's
+   * gate found shut) and where, and the minute of the lockdown's moment (the jobs ringed); null for either not yet, and
+   * the whole field null on today's night. Added 2026-12-20 to measure how soon a first-timer learns the first plan failed.
+   */
+  readonly lie: { readonly turned: { readonly minute: number; readonly at: 'airfield' | 'town' } | null; readonly lockdown: { readonly minute: number; readonly at: 'airfield' | 'town' } | null } | null
   readonly acts: number
   readonly looks: number
 }
@@ -176,6 +182,8 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
   const reactionMs = o.reactionMs ?? REACTION_MS
   const reactionTicks = Math.round((reactionMs * TICK_HZ) / 1000)
   const session: Session = createSession(o.start)
+  /** The rules' tick at the door: the summary's minutes count from it, as the tool's own ticks do. */
+  const startTick = o.start.breach.tick as number
   if (o.out) mkdirSync(o.out, { recursive: true })
   const write = (line: Record<string, unknown>): void => {
     if (o.out) appendFileSync(join(o.out, 'transcript.jsonl'), JSON.stringify(line) + '\n')
@@ -206,6 +214,7 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
   let dryRun = 0
   let longestDry = 0
   let jobsDone = 0
+  let lie: Summary['lie'] = null
   let ending: Summary['ended'] = null
   let endedBy: Summary['endedBy'] | null = null
   let summed: Summary | null = null
@@ -299,6 +308,15 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
     if (dryRun > 0) dry++
     longestDry = Math.max(longestDry, dryRun)
     jobsDone = b.relaysOn.filter(Boolean).length
+    const night = b.mapNight
+    if (night !== undefined) {
+      const found = [night.wrecksFound === undefined ? null : { tick: night.wrecksFound, at: 'airfield' as const }, night.gateFound === undefined ? null : { tick: night.gateFound, at: 'town' as const }].filter((f) => f !== null)
+      const first = found.reduce<(typeof found)[number] | null>((a, f) => (a === null || f.tick < a.tick ? f : a), null)
+      lie = {
+        turned: lie?.turned ?? (first === null ? null : { minute: minuteOf(first.tick - startTick), at: first.at }),
+        lockdown: lie?.lockdown ?? (night.lockdown === undefined ? null : { minute: minuteOf(night.lockdown.tick - startTick), at: night.lockdown.at }),
+      }
+    }
     const view = events.length > 0 || tick % MOMENT_EVERY === 0 ? breachView(state, events) : null
     if (view) hearView(view, tick)
     for (const e of events as readonly BreachEvent[]) {
@@ -360,6 +378,7 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
       dryMinutes: minuteOf(dry),
       longestDryMinutes: minuteOf(longestDry),
       jobsDone,
+      lie,
       acts,
       looks,
     }
@@ -443,6 +462,7 @@ export function summaryText(s: Summary): string {
     `Longest stretch with no animal within ${MEASURE.quietMetres} m: ${s.longestQuietMinutes.toFixed(2)} minutes.`,
     `Map up: ${s.mapUpMinutes.toFixed(2)} minutes.`,
     `No round in either gun: ${s.dryMinutes.toFixed(2)} minutes, the longest stretch ${s.longestDryMinutes.toFixed(2)}. Jobs done: ${s.jobsDone}.`,
+    ...(s.lie === null ? [] : [`The first objective turned: ${s.lie.turned === null ? 'never' : `minute ${s.lie.turned.minute.toFixed(2)}, at the ${s.lie.turned.at === 'town' ? "town's gate" : 'airfield'}`}; the lockdown's moment: ${s.lie.lockdown === null ? 'never' : `minute ${s.lie.lockdown.minute.toFixed(2)}`}.`]),
     `Acts ${s.acts}, looks ${s.looks}.`,
   ]
   return lines.join('\n') + '\n'
