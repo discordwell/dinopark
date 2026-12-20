@@ -25,6 +25,8 @@ export type NightVariant = {
   runway?: boolean
   species?: SpeciesId
   pen?: PenState
+  /** Bay centre in local metres along the +Z front, increasing towards +X. */
+  gate?: number
   job?: Job
   rounds?: number
   shelf?: 'gun' | 'shell' | 'empty'
@@ -44,7 +46,7 @@ export function islandNight(name: IslandNightPiece, v: NightVariant = {}): Asset
     case 'airstrip':
       return strip(name === 'runway')
     case 'pen':
-      return pen(v.species ?? 'gallimimus', v.pen ?? 'held', v.job)
+      return pen(v.species ?? 'gallimimus', v.pen ?? 'held', v.job, v.gate)
     case 'shed':
     case 'fuel':
     case 'stable':

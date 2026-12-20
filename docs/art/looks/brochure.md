@@ -1,6 +1,6 @@
 # Caldera Reserve · Wish you were here
 
-[Game handoff](#what-the-game-must-supply) · [Checkpoint](#the-checkpoint-and-the-fixed-map) · [Night turns](#night-turns) · [Night bodies](#night-bodies) · [Island by day](#the-island) · [Island at night](#the-island-in-the-dark) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
+[Game handoff](#what-the-game-must-supply) · [Rooms and hatches](#rooms-and-hatches) · [The second screen](#the-second-screen) · [At the post](#the-post-and-the-struggle) · [Checkpoint](#the-checkpoint-and-the-fixed-map) · [Night reads](#night-reads) · [Night turns](#night-turns) · [Night bodies](#night-bodies) · [Island by day](#the-island) · [Island at night](#the-island-in-the-dark) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
 
 [The cut](brochure/pair.png) · [Map](brochure/builder.png) · [Entrance](brochure/builder-near.png) · [Field](brochure/builder-far.png) · [Park](brochure/builder-park.png) · [Gate](brochure/breach-gate.png) · [Hall](brochure/breach-center.png) · [Walk](brochure/breach-path.png)
 
@@ -16,6 +16,230 @@ The 52 walkers in the close park wear twelve outfits across four combinations of
 Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat. At night let a lamp pull the same ochre bars and chipped teeth out of the dark. Give the warning mouth a flush of signal red so a change of state reads across the pack. Keep the body's bulk behind the hanging leaf. The lit brow, quiet jaw texture, uneven teeth and one eye pin carry the threat. A red cap barely catches light at the right edge of the walk, about 24 m away. The dropped maps turn, fold and overlap at different sizes.
 
 ## What the game must supply
+
+### Rooms and hatches
+
+[Compare both prints](../../../look-rooms.html) · [Review](brochure/rooms/review.md) · [Exact staging](../../../src/lookspage/rooms/photo.ts) · [Kit](../../../src/assets/looks/brochure/index.ts) · [Cost and motion checks](../../../src/assets/looks/brochure/rooms.test.ts)
+
+For [09, one zone at night](../../design/09-zones-and-screens.md). This batch leaves the playable night unchanged. The lane owns collision, clocks, inventory, the map, lighting selection, sound and the cut from one space to the other. The room is safe even during a watch. Keep the front door locked and pen gates usable from inside.
+
+#### Placement
+
+Use the registry in breach, metres, scale 1, Y up. Sizes below are X × Y × Z allowances including movement. A base is at grade under the centre of the piece unless specified. A span runs along X from its midpoint. Local +Z faces the player. Rotate the given offsets with their parent. Static pieces have no clip. Unlisted variants are 0. Use the same pen identity on the way in and out.
+
+| Name | Size and origin | Variants and clearances |
+|---|---|---|
+| `zone.hatch` | 4 × 3.6 × 3.6, base under the wheel assembly on the shaft axis | 0 outside includes the low concrete block, the illuminated look down and the well. Put the block towards −Z, face +Z into the pen. Centre the 2 m lid at [0,.8,0]. Reserve its upswing. From below use 1 grass and rain, 2 velociraptor, 3 dilophosaurus, 4 tyrannosaurus. |
+| `gate.wicket` | 8 × 3.5 × 6, span, +Z **out** of the pen | Replace one whole 8 m fence bay. Clear opening about 1.65 × 2.4. Both push bars are at Y 1.21. Keep the raised step and 3 m of worn ground clear on each side. The painted double posts, striped heads and portrait sit below a big gate's lintel. Use `penPlateVariant(species)` here and on the mouth. |
+| `zone.floor` | 24 × 5 × 20, base at crossing centre | One pour and ceiling, nine fittings. At PLAYER.walk = 3 m/s the two axes take 8 and 6.67 s before clearances. |
+| `zone.wall` | 4 × 5 × .4, span | Face the skirting towards the room. Butt to the next span on 4 m centres. |
+| `zone.panel` | 3 × 4 × 1.84, base below cabinet centreline | Back at Z −.70. Grip pivot [0,1.41,.095], grip .716 forward of that before rotation. Leave through Z +.92 free. |
+| `zone.rack` | 3 × 2.8 × 1, base | 0 full. For changed stock use `1 + darts + 8*gunTaken + 16*leftFlareTaken + 32*rightFlareTaken`, 0–6 darts, flags 0/1. Rebuild on pickup. Meet the gun near [−.68,1.97,.16]. |
+| `zone.bay` | 12 × 5 × 6, base in treatment area | Glass at +3 replaces three walls. Block it. Includes the table, saline stands and one .83 scale triceratops resting on its hip. Keep the patient out of the actors list. |
+| `zone.mouth` | 4 × 5 × 6, base in passage | +3 flush with the room edge. Passage clear between X ±1.34. 200 gallimimus, 201 stegosaurus, 202 triceratops, 203 diplodocus, 204 dilophosaurus, 205 velociraptor, 206 tyrannosaurus. These are the gate portraits. |
+| `zone.ladder` | 1.3 × 5 × .5, base between rails | Add at [0,0,−2.56] in each mouth, same yaw. Rungs every .316 m, first Y .29. Approach from +Z. |
+| `prop.mast` | 4 × 28 × 4, base under shaft | 0 on foot or detailed day. For builder half-height ≥135 m and island close use 81. For island half-height >500 m use 82. Keep the white head at Y 26.67 in the night model. Place once over every room and at every weapon station, including day and paper, clear of the roof edge. |
+| `fp.dart` | .23 × .32 × .82, eye facing −Z | 0 usual, 1 last discharge. No muzzle flare. |
+| `fp.hands` | .80 × .40 × 1.15, eye | 8 with gun 0, 9 with gun 1. Both roots identity on the same held parent. Use the ordinary held depth pass and match clip and time. |
+
+The [photographed room](brochure/rooms/final/room.png) has the floor at zero. Place the following in its XZ plane, with yaw in radians and Y zero. It takes sixteen wall spans.
+
+| Edge | Placement |
+|---|---|
+| −Z | Six walls at Z −10, X −10 through 10 by 4, yaw 0. Panel [1,−9.18], rack [−4,−9.32], yaw 0. |
+| +Z | At X −10, −2, 6 put walls at Z 10. At X −6, 2, 10 put mouths at Z 13, ladders at Z 15.56. All yaw π. Replace an unused mouth with a wall. |
+| −X | Five walls at X −12, Z −8 through 8 by 4, yaw π/2. |
+| +X | Bay [15,0], walls [12,±8], yaw −π/2. |
+
+I used separate spaces linked by pen ID. That keeps the floor safe under any park layout and leaves the existing ground tiles intact. Each six-metre passage suggests the connection. The well, glass pictures and look down at the rack are shallow, drawn views. Do the transfer at the ladder, without looking through the ground or simulating a projectile through the slot. For the view up, replace the crossing with the chosen underside variant of the hatch, closed. Omit the terrain, sky rain, hands, other pen meshes and eye-pair submission. Use **the actual watched state** to select the picture even when the watcher is off camera. Grass means no watcher, never unknown. Do not infer safety from an unloaded model. Keep the watcher's rumble at the correct exit.
+
+```ts
+// For a hatch rooted at identity, or in a parent matching its pose.
+camera.position.set(...hatchSight.eye)
+camera.up.set(...hatchSight.up)
+camera.lookAt(...hatchSight.target)
+hatch.setPose('turn', 0)
+```
+
+The lens is .84 m below the glass along its normal. Restore world up on leaving. Keep the normal 52° FOV, 320 × 180, .09–34 m planes. Both sides share the physical steel rim. Rain streaks are printed in the port. The mist on an occupied port swells on the stock seconds clock every 2.5 s, thickest near frame 19 of 75. The eye has a dark iris surround and no emitted light. The sloping lid gives the window height from 30 m. Keep the last stretch of sightline free of shrubs.
+
+#### Clocks and first use
+
+Use `setPose(clip, value)` after placement. Zero-based frames below use 30 Hz. Elapsed seconds unless marked **share**, in which case clipLength is 1 and value is 0–1. All single actions clamp and all held poses are non-looping. Seek from saved state. The kit never accumulates hold progress.
+
+| Piece and clips | Time and beat |
+|---|---|
+| Hatch `turn` | Share, once over 3 s of E. Start at 0, ratchet while moving, wheel half and audible reaction at frame 45 if heard, unlocked at 90. Persist the fraction on release, including when looking away. The pale spinner travels 270° so start, half and end all differ. |
+| Hatch `open` | Share, once. Wheel stays at its stop. For a listen, go to `hatchSight.listen` (.03, about 11.4 cm at the edge) by frame 6 and hold. On commitment go to 1 over 18 frames. From below skip the ratchet, allow an immediate opening or the same pause to listen. Switch to the outside view as the lid clears. Reverse to close. The two travel times are staging choices. |
+| Wicket `closed`, `bent` | 1 s each, hold frame 0. Bent always projects outside, with prints heading out. Leave a route through, slightly right of centre at local X +.3. The gate and flanking fence stay present. |
+| Wicket `open` | .6 s once. Set `root.userData.swing` before posing, +1 default for a push from inside to +Z, −1 for a push from outside. Latch that side until closed. Clack at 0, fully clear by 18. Reverse for closing, checking occupancy. |
+| Panel `on`, `dead`, `hold` | Hold the 1 s static poses at 0 for up and lit or down and dark. Drive hold by share once over 3 s. Grip level at 45. Cut the alarm hum, clunk, kill the lamp and cross the map at 90. Switch to dead on the same tick. Re-read fixtures when the state changes. |
+| Bay `idle` | 2.5 s loop in place. Inhale peaks about 30, rest at 75. Keep machine noise steady here. |
+| Dart pair `idle`, `raise` | 3.4 s carry loop, centred at 0. Raise .5 s once from low to idle at 15. Grant the gun and its supply on pickup. |
+| Dart pair `fire` | 2 s once. Quiet air pop, debit and launch at 0, kick peaks at 2. Roll tray open by 19. Left hand lifts one dart to the top at 30, lowers to trough at 42, seats at 50, ready again at 60. With the last round select 1/9 **before** firing. Keep that tray empty and skip the refill hand. |
+| Dart pair `empty` | 1 s, hold frame 0 until refilled. Go back to 0/8 on refill. |
+
+For the first use only draw `keyRing(ctx, x, y, 'E', share)` at integer **centre** coordinates on the native plate, 29 × 29 pixels. Place beside the wheel, gun or grip within reach, following the projected object. A tap pickup can go straight to full. Persist three independent lesson flags. Use `'M'` with the existing map lesson, once, at [width − 25,24]. Gold runs clockwise from noon. The two glyphs use the folded paper's stroke and dropped edge. Add no label to the room or gate.
+
+#### Hunters and darts
+
+[Five bodies](brochure/rooms/final/holders.png) · [Dart beside death](brochure/rooms/final/sleep.png) · [Large stumble](brochure/rooms/final/stumble.png)
+
+The five observations are unaware, curious, coming, lost and watching the exit. Held, out and den describe a pen, independently. Keep `walk` on the fence and `eat` over a den kill. Use the existing corner call, `turnCall` (2 s once, vowel 11, feet 12), pursuit and `wait` / `circleCall` for the other hunter as in [Night reads](#night-reads). The old `watch` can feint, so the quiet inspection needs its own pose. Use the following on velociraptor, dilophosaurus and apex. All three new observations have fixed roots, +Z towards the sound, last sensed point or closed hatch. Bypass tracking, shadow stride, gait substitution and extra aim on these clips. Keep the usual positional calls and the turn before pursuit.
+
+| Clip | Clock and sound |
+|---|---|
+| `listen` | 1.4 s once. Head and chuff at 11, settle by 42. Continue the round if no sighting. |
+| `sniff` | 2 s loop. Low sweep left and right, extremes 15 and 45. Sniff there, walk to the next search sample, call low on leaving. Use the actual last observation. |
+| `guardHatch` | 2.5 s loop. Low on the breast from 0, small shift at 19, back at 75. Place beside the steel, keep the mate outside too. Use the corresponding port picture below. |
+| Pack `dartFall` | 4 s once from impact. Continue the approach, first sway at 51, slow from 75, slurred call around 90, fold at 95, stopped at 105, asleep at 120. `dartAdvance(name,t)` returns cumulative metres at scale 1 for a clear run, 21 / 18 m total. Use deltas on the actual path, respect obstructions and keep the rules in charge of attacks. |
+| Pack `sleep` | 2.5 s loop, frame 0 matches the fall end. Chin tucked, inhalation around 30, down at 75. Keep for the rule's sleep interval, about 180 s. Suppress eye pairs and the blood effect. Existing pack `death` holds at countdown zero. |
+| Large `stumble` | On the third dose move along +Z at 1.5 m/s after the charge. Stegosaurus / triceratops / diplodocus / apex loop 1.764 / 1.716 / 2.82 / 1.98 s. Buckle around 12%, hitch around 57%, frames 6 and 30 / 6 and 29 / 10 and 48 / 7 and 34. Slur at the first buckle. Keep moving for the slow interval, about a minute. |
+
+On hit call `flankDarts(instance, name, count, side)` before pose and material selection. Use the full animal key and 0–3 embedded darts. Capture the first shooter's local X sign, −1 or +1, and keep it through the dose. This sets `root.userData.dartSide` for the sleeping roll, default −1. Pass count 0 to clear on recovery or reassignment. The needles ride the ribs and the exaggerated yellow tails keep a few pixels at 12 m. Rebuild any pack batch on a count change, separating darted members by topology. Use `farShapes().place(..., true)` with these moving bodies. Suppress gaze on a tucked sleeper. No lamp, red wound or eye marker carries sedation.
+
+#### Submission and cost
+
+Collect `worldLights` from posed sources once. Use `interior:true` for the crossing and port. Switch outdoor lamps and rain out completely. The full room takes all sixteen slots including the alarm. Back outside keep the ordinary night print. Allow the individual wicket roots through 56 m and mast roots through 245 m before the usual scenery cull. Keep their kit frustum flags or disable frustum culling on the corresponding batches. The stock retains perspective, tests nearer depth and fades the paint at 43–56 m, mast at 215–245 m. Both have **zero** signal marks and spill lamps. The mast has one physical white diffuser, with a minimum shaft width at distance. Do not flash or double it with a far point. Retain matching day masts on the fixed park picture.
+
+These are added opaque submissions before frustum savings, excluding existing scenery, rain, postprocess and HUD. No texture bytes. Reproduce with `LOOK_COSTS=1 pnpm vitest run src/assets/looks/brochure/rooms.test.ts --silent=false`.
+
+| Contents | Triangles | Draws | Lamp slots |
+|---|---:|---:|---:|
+| Crossing, 16 walls, three distinct mouths and ladders, live panel, full rack, occupied bay | 8,730 | 35 or 18 batching walls and ladders with `batchCopies` | 16 |
+| Same, alarm off | 8,716 | 34 or 17 | 15 |
+| Exterior hatch, one wicket including either leaf, one mast | 1,504 + 511 + 284 = 2,299 | 3 + 2 + 1 = 6 | 1 |
+| Ladder picture alone, variants 1–4 | 1,779 / 1,781 / 1,788 / 1,760 | 3 | 1 |
+| Loaded gun and both hands in place of the previous weapon | 429 + 1,618 = 2,047 | 2 + 4 = 6 | 0 |
+| Embedded darts per animal | 56 each | 1 total for 1–3 | 0 |
+
+The crossing costs 1,344 for the floor, 108 per wall, 266 per mouth, 324 per ladder, 406 for the live panel, 1,109 for the rack and 2,373 for the bay including patient. A day mast costs 284 triangles close, 12 for 81 or 82 and two extra stencil triangles in every case. Group survey masts by variant into the existing patches. The earlier 419,600-triangle builder example has room for 28 survey masts at 14 triangles each before its 420,000 ceiling. I measured these additions in isolation. Recheck the full park when its population is known.
+
+### The second screen
+
+[Proof page](../../../look-response.html) · [Two passes](brochure/response/review.md) · [Screen placement](../../../src/lookspage/response/zone.ts) · [Controls](../../../src/lookspage/response/dress.ts) · [Frame costs](brochure/response/final/cost.csv) · [Checks](../../../src/assets/looks/brochure/response.test.ts)
+
+For [09 §7](../../design/09-zones-and-screens.md#7-the-response-screen). Import the files below directly from `src/assets/looks/brochure/response/`. Only `ResponsePiece` was added to the contract, erased at runtime like `IslandPiece`. Keep the kit outside the registry, viewer and barrel. The founding gate and placeable buildings can load with the island. Keep the last pull separate. All times below are seconds. The proof stages the same two raptors at six different sites to check the ground colours. The rules supply real actors, costs, permissions, route points, gates and times.
+
+#### Two pictures
+
+Use [transfer.ts](../../../src/assets/looks/brochure/response/transfer.ts). At the alarm, freeze the builder exactly where it stands. Prepare a second, equally sized picture including the bar and plates. A full-viewport absolutely positioned wrapper containing a still canvas and its inert UI works. Copy a WebGL canvas immediately after drawing if the next render reuses its buffer. No per-frame capture. The proof uses a detached 2D canvas for each still.
+
+```ts
+const pair = transferPair(dayStill, responseStill)
+overlay.append(pair.root)
+pair.seek(Math.min(1, elapsed / transferSeconds), back)
+```
+
+Construct once per change. The two arguments are HTMLElements in left-to-right order, even on return. The helper **reparents** both. Give the overlay a positioned, clipped viewport. Keep game input off the pictures, which are decorative. At completion remove the root, restore the live destination and discard the stills. For the way back capture the settled response and **updated** day with the returned animals, settled guests and cash. No replay of the alarm. Use the same 0–1 clock with `back=true`, which reflects time, leaving type upright.
+
+`transferSeconds = 2`. At 0–.3 hold the plan, roll scan lines and lose sharpness. At .3–.8 pull down to 46% inside the dark lip. At .8–1.4 traverse 1.18 picture widths at that scale. Place the castor sound and creak here. At 1.4–2 fill the viewport. The two pools take their amber and cyan from the pictures. Their edges disappear into a flat dark surround. The change in colour survives when neither picture can be read. Keep this flat and centred, with no horizon, extra shape, voice or camera motion. The return uses the same beats in reverse at 0, .6, 1.2, 1.7 and 2.
+
+For another compositor `transferPose(progress, back=false)` returns `size` .46–1, `centre` 0–1 from left centre to right, `y` 0 percent of height, `defocus`, `glass` and `fuzz` 0–1, and `roll` 0–9758 CSS px of repeating interference. Translate pane i horizontally by (i − centre) × 118 × size percent, then scale around its centre. Both panes blur up to 51 local px. Fuzz affects just the builder. `pair.paint(pose, brightness=1)` applies all channels, with brightness .42–1 for the last cut.
+
+#### Above the park
+
+Keep yaw 45°, pitch 30°, the plan stock, sun [−.49,.55,.71] and existing projection. Put CSS `filter: hue-rotate(18deg) saturate(.83) brightness(.98)` (`coolGrade`) on the world canvas only. [Same crop twice](brochure/response/final/grade.jpg). Hue rotation cools greens while keeping guest shirts distinct. Keep the paper inks unfiltered. At 1280 × 800, fit the 360 × 240 m zone with `isoPictureCamera` margin .30, about 2.32 px/m. The 2880 × 1440 map at .16 gives .361 px/m. For the suburban site keep the builder camera, using a comparable half-height for deployment. Project overlays again after pan, zoom and resize. Supply ground metres to the simulation regardless of display size.
+
+[World kit](../../../src/assets/looks/brochure/response/index.ts) · [Crews](../../../src/assets/looks/brochure/response/crews.ts) · [Places](../../../src/assets/looks/brochure/response/places.ts)
+
+`responsePiece(name, variant = {})` returns an `AssetInstance`. Preserve the supplied root scale. Place the centre of its base at local ground, +Z forward, yaw in radians towards +X. Use .24 m lift on the plan for road actors, .34 m on pens, pad height + .1 for parked aircraft. Use one instance per group. No internal travel along the ground. Call `setPose(clip, absoluteClipSeconds)`, wrapping loops at their length and holding or removing one-shots as indicated. Leave static pieces alone. Flags default false. `count` is 2 or 4, default 4. `outfit` is an integer 0–11, default 0. `far` selects simplified buildings above 500 m half-height. `torn` overrides far on the cage. No other variant inputs.
+
+Dimensions are sampled maximum visible X × Y × Z spans in metres at native display scale, including moving equipment, rounded up to .1. They describe the drawing. Use the rules' footprints for picks. Costs are peak source triangles / visible meshes / additional stencil triangles before batching, sampled at 25 points per clip. [Unit sheet](brochure/response/final/units.jpg).
+
+| Name | Metres | Clips and beats | Cost |
+|---|---|---|---|
+| `keepers` | 23.2 × 10.5 × 60.1 | Two out of the local building. Pole and empty crate on castors. Static `idle` 1, loop `walk`, `carry` or `lead` .92, `dart` .72 once. For occupied returns use the assembly below | 960 / 12 / 936 |
+| `truck` | 17.7 × 15.5 × 27.7 | `ride` shows count helmets, `parked` removes them. Both static 1. At the stop switch to parked and start `team` alongside | 964 or 708 / 2 / 12 |
+| `team` | 18.9 × 10.5 × 54.3 full, 18.9 × 10.3 × 40.3 half | Same count. Static `idle` 1, `walk` .92 loop, `dart` .72 or `shoot` .54 once facing target | 1136 / 24 / 1136 or 568 / 12 / 568 |
+| `helicopter` | 67.2 × 48.9 × 69.4 with attackers | Static `parked` 1. Loop `fly` 1.2 with forward pitch or `hover` 2.4, 42 m above root ±1.8. The open door and short mount face +X. `fall` 1.6 once, wings cross until 1.184, machine rolls and shrinks to .44 by 1.312, drops with elapsed time squared and vanishes at 1.6 | 548 / 4 / 34 |
+| `helicopter` with `storm:true` | 41.3 × 16.8 × 58.7 | Grey and still on the pad throughout, use parked and disable its card | 468 / 3 / 34 |
+| `guest` | 9.1 × 8.4 × 11.1 | Match outfit. Loop `walk` .92. On Evacuate keep phase, face along the exit route and walk to the edge. `fall` .7 pitches forward, arms spread, display scale 4.5 to 6.6. Hold .7 until picked up | 250–268 / 5 / 32 |
+| `van` | 17.7 × 13.4 × 27.7 | Static, white body and broad red roof cross. Drive beside the fallen guest, clear the guest on collection and drive away | 464 / 1 / 12 |
+| `tracks` | 15.5 × 6.9 × 38 | Static, replaces an 8 m gate. Two twisted leaves and seven prints along +Z. Keep 31 m clear beyond the exit. Use at the actual gate on a builder pen | 207 / 1 / 0 |
+| `gates` | 24 × 8 × 7.3 | Hold `open` or `shut` at 0, length 1. `close` and `reopen` each 1.2 once, 45° at .6 | 396 / 4 / 384 |
+| `helipad` | 52 × 3 × 52, far 1.4 high | Static, landing surface 1.38 m high. Keep the gold perimeter clear | 582 or 134 / 1 / 0 |
+| `aviary` | 79.4 × 43 × 63.7 | Static, front vestibule on +Z, high perches and bright roof net | 2041 or 837 / 1 / 12 |
+| `hatchery` | 60 × 27 × 40 | Static. Warm lamp strip and three eggs high enough to read above the low roof | 708 or 300 / 1 / 12 |
+| `aviary` with `torn:true` | 37.4 × 20.1 × 28.8 | Static, ground stock, built-in .47 scale. Hang the two ripped bays on +Z. Proof at [1.5,1.65,2] looking at [0,10,11] with ordinary illumination | 3192 / 1 / 0 |
+
+Order a walk from the room or station along the actual route. A stride takes .92, with opposite strides .46 apart, phases offset within each team. Each firing sequence staggers members by .055 × zero-based index. Recoil .10–.28, cyan dart .10–.40 out to 34.5 m or yellow flash .10–.22. These are short local effects. The game owns aim, hits, ammunition and the delay to sleep. No directional reaction mark. In the proof the truck stops first, Sorrel turns, the team fires at 17, she falls by 21, and the van approaches the guest.
+
+Use `openPen(species, terrain, coat?)` instead of the close island pen while open. Same transform as the pen it replaces. It keeps its rail, arcade and ground. It includes `tracks` once. The grass raptor example measures 72.4 × 11.8 × 102.5, 9237 / 5 / 474. Use any of the seven `SpeciesId` values and the five island terrains. Use the individual's coat string or null, with the same six tins and fallback as `islandPiece`. For the wide island use the existing far pen with a head above it. At the original .42 island slot scale the prints are tiny. For this exercise I laid out a larger .88 home pen with clear approaches and used full-size loose animals. Keep the original pen position and size consistent on both screens. Reserve space before enlarging any pen.
+
+For the running raptors use the close `islandPiece('animal', {species,coat})` in profile. Seek their existing `death` pose from .84 down to 0 as they fold. Hold at .09 for sleep with the coloured crescent plate, 0 with the grey crossed plate for a confirmed kill. A slowed large animal stays upright. At pickup replace both keepers and resident with one `homeward(species, 'carry' | 'lead', coat?)`. Set the matching clip on its .92 s loop. The sleeping runner is fitted once into the crate on the 4.36 m deck. A slowed animal follows the slack line behind the pair at .74 of its usual display size. The loaded raptor measures 23.2 × 10.5 × 45.4 and costs 3160 / 19 / 1872. The led triceratops measures 23.2 × 16 × 66.2 and costs 2410 / 19 / 1448. Release the assembly at the gate, restore the resident once inside and walk the empty pair back to the building.
+
+Keep the game clock and poses on the original instances. Use `batchCopies` for repeated items with identical geometry and visibility. Include species, coat, count, variants and pose visibility in the key. Use `person.guest` for the guest copies. After posing call `batch.update()` then the moving `shadowPass.update()`. Direct roots are simpler for one-off effects such as the staggered darts, flash and fall. Rebuild any dependent batch and stencil on visibility changes. Dispose the batch, stencil and sources on replacement. Keep the shared stock.
+
+#### Paper and input
+
+[Paper](../../../src/assets/looks/brochure/response/paper.ts) · [Both settings](brochure/response/final/controls.jpg) · [Three orders](brochure/response/final/orders.jpg) · [Outcomes](brochure/response/final/targets.jpg)
+
+All calls return decorative inline SVG strings except the input helper. Give the SVG its entire slot. Put text in the game's own labelled controls as text nodes. The [layout sample](../../../src/lookspage/response/dress.ts) supplies CSS pixels and ink. Proof panel at (22,664), 1236 × 124, navy, 22 px corners. At the blow use y=652 to leave movement room.
+
+* At (14 + 202i,15) put `unitCard(unit,count=4,down=false,disabled=false)` at 196 × 68. The order is `keepers`, `station`, `helicopter`. Overlay Keepers, Station or Helicopter, bold 19 at x=72 in 118 × 65, 4 px lower while held. Each `unitPicture(unit,count)` alone is 72 × 56. For an unavailable unit use the grey card, grey type and disable dragging. A cut station with two has two helmets. A shut one cannot receive an order.
+* At (649,15) put `switchPlate('stun'|'lethal')` at 246 × 68. Start on Stun. Overlay both 19 px labels in 100 × 64 slots at x=20 and 124. Selected Stun is dark on mint, selected Lethal white on red. The grip moves sides. Capture a dedicated pointer. Pass local down and up points to `switchRelease(mode,start,end)` in these unscaled pixels. The grip half must be the origin and the far detent the release, at least 64 px apart. A tap, a cancelled drag or a unit dropped here leaves the setting alone. For keyboard use an explicit left or right choice while focused. Sample the mode on the next unit drag.
+* At (950,15) put `evacuation(pressed=false)` at 248 × 68 with Evacuate at x=62 in 142 × 65, bold 22. One press. Drop the text 5 px and change to white while latched. Keep 330 × 34 clear at (906,84) for the owner's nine words on two lines at 15 px from 12 s of the break only. On the ordinary screen leave that space empty. The proof adds the all-clear choice and its line only at the 45 s cue.
+* `orders(width,height,list)` fills the viewport. Pass positive CSS dimensions and up to three `{unit,from:{x,y},to:{x,y}}` projected points, one order per active unit. Draw below the plates, pointer events off. Use the moving origin and the actual ground drop or animal edge. Update only as the projected points change. Lines under 12 px disappear. Fixed opposing bends, three matching trims, a pale outer stroke at crossings and a terminal arrow separate the routes. Clear on arrival or cancellation.
+* `plate(width,state)` is 74–224 × 38, width clamped. Use `loose`, `asleep` or `dead`. Centre the tip over the animal, 32 px above its projected feet for a running raptor, 22 px for a sleeper, 35 px over the trolley. Use the projected top for larger animals. Leave a 21 px left inset and 5 right. Fit the player's name or fallback kind in 16 px bold, preserve the full accessible value, and raise colliding plates. Keep the crescent with the sleeping animal while carried. Lose the plates when home, and on the whole-island pull at 6 s. There use one `penHead(species, coat?)`, 44 × 51, per breaking pen, lower tip at the pen. Keep each new mark with its pen as the view moves. No general legend or summary.
+
+#### Main road and last pull
+
+[Day](brochure/response/final/road.jpg) · [Zone](brochure/response/final/gates.jpg) · [Island](brochure/response/final/survey.jpg) · [30 m](brochure/response/final/far.jpg) · [8 m](brochure/response/final/near.jpg)
+
+Place the main gates at founding at the intersection of the town road and perimeter. +Z points back into the park. For the east road in the proof that means local (180,0) at yaw −π/2. Use scale 1 on the builder, 1.76 on the zone road, 3.8 on the map so the lintel survives. The display scale does not alter the barrier. Leave 5.6 local metres townward for the leaves. Reserve a 154 × 32 paper slip beside the projection for Main gates shut once closed. Remove it on reopening. On the sample close at 5, reopen at 143, then rise the signed cost from the zone to cash over the island's 1.4 s price beat before the return. Draw the cost once. At the break close once on the press or at 40 if still open.
+
+This is the **same crossing** as [the checkpoint](#the-checkpoint-and-the-fixed-map). Keep `gate.containment` variant 0, native 24 × 8 × 4, on the ground, including its open and closed static clips. Its steel slides into the piers. The plan cut hinges through 90° so the player sees motion at a distance. It shares the twin braces, stripe, lintel and piers. Change collision with game state, independently of the drawing.
+
+Apply `pictureShake(t - 40)` from transfer.ts as the CSS transform of the entire clipped picture including paper. The .6 s kick damps quadratically with up to 1.25% horizontal and 1.6% vertical movement and 3.5% overscan. Outside the clip it returns `none`. Keep orders live.
+
+Only at 60 freeze the island views and load [last.ts](../../../src/assets/looks/brochure/response/last.ts). Follow [the example](../../../src/lookspage/response/main.ts) and [ground rendering](../../../src/lookspage/response/world.ts). Use `p = lastPose(progress)`, progress 0–1 over `lastSeconds = 1.693`. Put the wall canvas first inside a fresh pair root, absolute inset 0, full size. Apply `pair.paint(p.pair,p.dim)`. Set canvas opacity from `p.opacity` 0–1 and CSS blur from `p.blur` 18–0 px. The pull starts like the return. At .60 it keeps going past the inward turn, settling between the pictures. The pair finishes at .318 scale, centre .5, 41% below centre. Wall fades in .75–1.08, focus .77–1.18. No wall in either ordinary move.
+
+Use one `lastWall(aspect = 1.6)` with positive viewport ratio. Add its root at identity to an isolated scene with the stock atmosphere and its returned lamps. Use its camera, the normal 180-row print and `setPose('pull', progress * lastSeconds)`. The assembly spans 16 × 8.2 × 17.6 m in opening coordinates. At 1.30 the shutter gives, fragments tumble, and the three hooks sweep through. At **61.693 s** hand to [opening scene-tear](brochure/opening/scene-tear.png), opening elapsed **1.393 s**, sweep .3275. Continue the existing cubic reach and claw animation from that point. Skip the already shown blow and intact wall. The proof aims .234 m higher at the wall to separate the tips from the bezels. Let the live camera take over at the cut. Remove both stills, the extra scene and its instance. The proof ends before the opening brings anyone into view.
+
+#### Response cost
+
+A settled starter comparison with the same gate, two residents and sixteen guests is [167,755 triangles / 82 calls](brochure/response/final/baseline.jpg). The [zoo rescue](brochure/response/final/zoo-21.jpg) is **171,808 / 110**, adding **4,053 / 28**. The loaded return peaks at 115 calls, 33 above baseline. The heaviest zone is 172,176 triangles. The staged island with 21 occupied zones is 272,742 / 104, including the gates. Both clear 420,000 / 313. These figures include the shared day stencil. The last wall reaches 5,615 / 25 before the print pass. No extra stock texture or world light. For the crossing the two prepared pictures need no further WebGL submission. Two 1280 × 800 RGBA8 snapshots take 7.81 MiB before browser layers, filters and UI. CSS/SVG paint and input latency need checking on the live screen. Run `RESPONSE_MEASURE=1 pnpm vitest run src/assets/looks/brochure/response.test.ts --silent=false` to repeat piece measurements.
+
+### The post and the struggle
+
+[Both passes and review](brochure/post-scene/review.md) · [Photographs and playback](../../../look-post-scene.html) · [Staging from the eye](../../../src/lookspage/post-scene/photo.ts) · [Projection and lesson](../../../src/lookspage/post-scene/paper.ts) · [Checks](../../../src/assets/looks/brochure/post-scene.test.ts)
+
+These additions take precedence for a held `meet` and for the map night's post, shelter, paper and island gates. Five new clip names, no new assets. The photographs stage the requested clocks. At `4c75190b` the game has the three-second pickup clock and no `Hit.seenAt` handoff in `playSave`. The actors and look lanes own that integration.
+
+#### Actors · when the guard is first seen
+
+Use `person.detail` variant **12 + roster index** (0–5) with the same hunter, ground mark, yaw, mirror, scale and stain throughout. The first three rows work on both `animal.velociraptor` and `animal.dilophosaurus`. The last pairs with `animal.apex`. Use only on these paired saves. Leave `stageStun`, thrown or trampled men and their recovery clocks alone.
+
+| Original clip into and out of contact | Both rigs while held | Meet / down in seconds from shot | Original frames from hit at 30 Hz |
+|---|---|---|---|
+| `saveSide` | `struggleSide` | 1.06 / 2.25 | 46.8 / 82.5 |
+| `saveShoulder` | `struggleShoulder` | .92 / 2.10 | 42.6 / 78 |
+| `saveAhead` | `struggleAhead` | 1.62 / 2.85 | 63.6 / 100.5 |
+| `saveApex` | `struggleApex` | 1.36 / 2.65 | 55.8 / 94.5 |
+
+All four loop for **1.20 s with zero root motion**. Zero-based frames **0 and 36** are the original meet pose. The jaw sets at 4. Knees give at 5 and 22, the free arm pushes at 10 and 27, the man heaves at 13 and 30. The second effort is weaker. The tail follows the twist. Nobody steps toward the witness. Keep sight tracking and gaze marks off the pair. Keep `farShapes().place(..., true)` on the hunter so the 9 m material still reads.
+
+* `stageSave` takes seconds from the **shot**. From a hit clock subtract `GUARD_SCENE.windUp` (.50 s) once. At `saveBeats[clip].meet` stop this clock only if unseen. Preserve the lifted feet and the mirrored roots. Keep the stain hidden. The loop has no shot or audio trigger.
+* For a single pose call per actor set **both** `root.userData.struggleSeconds` to elapsed seconds held, ≥0, before the ordinary `stageSave(..., clip, mark, yaw, meet, mirror, stain)`. It wraps internally. Absent or zero gives the original pose. The field drives both bodies, limbs, gun, head, jaw and tail. For a clip player the equivalent is to stage the meet once, then `setPose(loopName, elapsedHeldSeconds)` on each rig at those roots. Use one method.
+* On the first sight of the man latch elapsed held time on **both** roots. Immediately play the same save at `meet + secondsSinceSeen`. Keep the latched fields unchanged for .15 s (4½ frames) while the kit eases the remaining effort into the fall. Clear them after that, on reuse or on seeking before contact. Reconstruct from the same held interval on restore. A visible meet needs no fields. Keep the original down, stain and any rise cues on resumed scene time.
+
+#### Actors · from the door to the map
+
+Play `fp.hands` **4** at identity under the eye on `approach`, **2.00 s once, zero root motion**, before the existing three seconds of `CHECKPOINT`. The eye owns the roughly 4 m walk and half turn. The hands are empty. Leave the pistol on the shelf and map on its pins at the [pickup roots](#one-eye-through-both-pickups). Alternate wrists around frames 4, 18, 32 and a fading 46. Begin to crouch around 41. Open the grip below the frame at 46, clear the left cuff by 53 and finish the right reach at **60**, exactly `takePistol(0)`. Finish the eye at [.26, .845, 1.38] relative to the booth with zero local yaw and pitch.
+
+From the start of the walk, run `takePistol` from 2 to 3.50 s (issue at 2.50, clip frame 15) then `takeMap` to 5 s (grip at 4.10, frame 18). Reparent each prop once, resetting its eye transform. The pistol and hand already play `lower` within `takeMap` at 3.73–4.03 s. Alternatively seek `lower` on both directly for those .30 s, once, frames 0–9, as in the strip. Retire them when clear. These eye clips have no root travel. Reveal ink from 4.68 and hand the paper to `idle(.50)` at 5. Keep the two grant offsets relative to the pickup clock if the approach already runs during the opening.
+
+#### Look · map night
+
+* **Shelter.** Pass `mapShelter` (**1025**) from the [kit](../../../src/assets/looks/brochure/index.ts) as the breach `building.strongpoint` variant whenever `way` selects the map night, including on restore. It encodes the leading 1 and zero place digits above the 1024 bias, outside the legacy lamp masks. This also skips the old `doorLamps` overlay. Keep the +Z entrance, `closed` or `open`, frontage hooks and reach. One helicopter identifies the airfield at either distance. No jamb plate or sockets. Zero remains the two-lamp fallback for other nights.
+* **Pencil.** In `mapFace.ts` keep the bearing under the rings. Pass the actual radius and angle to the kit. It now sizes its own minimum opening. Include bounded ring progress in `pencilKey` so the face redraws only until the stroke finishes. See [pressure, progress and units](#pencil-on-the-day-picture).
+* **Lesson.** Replace the drawings in `lesson.ts` with `pencilMargin('circle', size)` and `pencilMargin('fan', size)`, wordless inline SVG. For the held pose use **22 × 22** at top left **(80,50)** and **(218,50)** on the 320 × 180 print. In the HUD scale size and offsets by client height / 180, with X measured from screen centre at −80 and +58. They sit on the top edge, clear of the park below row 72. Keep the existing two labels between them and the owner's line above. The sheet carries no type.
+* **Pens.** Pass `islandNight('pen', {species, pen: state, job, gate})` or `pen(species, state, job, gate)` and use `gateOf(species, gate)` for the matching local [X,0,h]. Transform the level gap into pen space first. `gate` is its X in metres along the +Z front, increasing toward +X. For half-side h = 36, 48 or 60 use **−h + 4 + 8k**, integer k from 0 to h/4 − 1. Omit for 0, −4, 0 respectively. Off-bay values throw beyond rotation round-off (absolute error must be below 0.000001 m). The wire gap, hinges, break, tracks and lights follow. The job sits 5.71 m left of the gate, flipped right if outside. The deck centre is at X + 18, Z = h + 5, yaw π. Use X − 18 when its 7.95 m half-width would run off the front. Rotate the assembly with the pen. Keep collision and passage in the level.
+
+#### Added cost
+
+Over `4c75190b`, the guard and hunters (`save`, `staff`, `runners`, `animal.apex`) add **3,214 source bytes / 1,055 gzip**, `fp.hands` **1,120 / 346**. Distant wet cloth in `press` adds **576 / 191**. Far animal geometry and code are unchanged. Together these five rig files and the press add **4,910 / 1,598**. All changed runtime files including contract, pencil, variants and exports add **7,607 / 2,729**. For each group concatenate in path order before subtracting sizes, Python gzip level 9 with mtime 0. No stored tracks, new rig geometry, texture bytes, lamps or higher rig draw maxima. Two visible walking hands can use 1,618 triangles in four calls against 809 in two for one. The closed map shelter saves 28 triangles near, 26 open. Distant cost is unchanged. [Full frame counts](brochure/post-scene/review.md) include scenery and print.
 
 ### The checkpoint and the fixed map
 
@@ -71,14 +295,19 @@ const at: Projection = (x, z) => {
     (12 + (v * 602 - sy) * 301 / ch) * 122 / 325,
   ]
 }
-pencilPlace(ctx, ...at(placeX, placeZ), done ? 'done' : 'go')
-if (showRacks) pencilPlace(ctx, ...at(rackX, rackZ), 'ammo', 21)
 pencilBearing(ctx, at, { x, z, yaw, radius, halfAngle })
+const drawn = Math.min(1, ring.since / .55)
+pencilPlace(ctx, ...at(placeX, placeZ), ring.crossed ? 'done' : 'go', 16, drawn)
+if (showRacks) pencilPlace(ctx, ...at(rackX, rackZ), 'ammo', 21)
 ```
 
 `go` and `done` use a 16 px nominal mark centred on the place. Leave 10 px to a fold, 11 for the paired cartridges. Start with two rings around the airfield and the road gate. At either reveal, ring all jobs at once and cross each off individually. Show actual racks only on request. Check overlaps on dense parks at layout time. The symbols carry no route or sorting.
 
-Supply **estimates** in XZ and radians (zero along −Z, forward = [−sin yaw, −cos yaw]). The game's seed and last growth event determine where truth falls inside both estimates. Never recalculate the error per frame. `radius` is ground metres, `halfAngle` degrees on either side. The 08 starting pairs are 60/90, 12/30 walking, 3/8 standing. The game owns interpolation, five-second settling, sign fixes and subsequent drift. The kit projects every point of the circle and both edges of the sector through `at`. The hatched fan extends another 26 sheet pixels of ground at horizontal scale. A pale edge and blue lead separate it from graphite places. A minimum nib keeps an opening visible below 3.25 px projected vertical radius. At that size read the estimate qualitatively. The true distances and angles remain available in [bearingLines](../../../src/assets/looks/brochure/pencil.ts).
+Supply **estimates** in XZ and radians (zero along −Z, forward = [−sin yaw, −cos yaw]). Use the seeded estimates from the game throughout. Multiply site coordinates and map.circle.radius by metres per cell, and convert night.fan.halfAngle from radians to degrees. Keep the raw ground radius for pressure. The rules own settling (5 s under a lamp, 10 s in the dark), sign fixes and drift. The starting pairs in 08 are 60/90, 12/30 walking and 3/8 standing.
+
+`pencilBearing(ctx, at, {x,z,yaw,radius,halfAngle,sure?})` clamps optional `sure` to 0–1. It defaults to `1 − max((radius − 3)/57, (halfAngle − 8)/82)` clamped to the same range. The less certain estimate controls pressure. If the view still enlarges the radius, pass explicit pressure from the original estimates and include it in `pencilKey`. Two faint broken strokes give way to one firm line. Both fan sides stop about 3.4 sheet pixels short of the rim. No fill, centre dot or heading spoke. The arc extends 26 more sheet pixels at horizontal ground scale. The displayed circle has at least 4 px radius on each sheet axis so the paper shows through. At that scale the opening is qualitative. [bearingLines](../../../src/assets/looks/brochure/pencil.ts) returns the raw projection.
+
+`pencilPlace(ctx, x, y, mark, size = 16, drawn = 1)` clamps progress to 0–1. Zero leaves the paper untouched. `go` traces a full lap with a short overrun, `done` two crossing strokes and `ammo` appears whole. I used .55 s per mark to make the stroke legible in one glance. For a new cross over an existing ring, draw the complete ring first until the cross finishes. Use the same clamped progress in the ring's cache entry alongside `crossed`.
 
 **Cost.** The matching rifle frame uses 6,453 triangles in 24 calls. The pistol at rest uses 5,398 in 22, firing 5,422 in 23. The held map uses 4,435 in 20 on that same walk. Gun alone 626 in two, flash adds 24 in one. One pistol hand up to 809 in two. The two paper grips share the border draw, so paper remains 472 in two. Pencil, prompt and brass add no WebGL calls or texture storage. The desk adds one steady spill and the shot one transient. At 135 m and beyond the two structures together add at most 310 triangles including stencil, two opaque calls into existing patches. See [component counts](#measured-limits) and [the full ledger](brochure/checkpoint/costs.csv).
 
@@ -340,7 +569,7 @@ Give the player the rifle, six rounds and map at control with the [door handoff]
 
 #### A pen from the walk
 
-Use `pen` at the enclosure centre. Pass the day `species` (default `gallimimus`). The four wire runs, species floor, portraits, gate at G = `gateOf(species)` and platform at G + [18,0,5], yaw π, come with it. The +Z walk is outside. Leave 11 m clear beyond the gate, including the trail. Width and depth below include the walk for `held` and `den`. Add 0.52 m to depth for `out`. A job lifts the minimum height to 9.92.
+For a level with a known gate use the [local bay offset](#look--map-night). The table gives the defaults. Use `pen` at the enclosure centre. Pass the day `species` (default `gallimimus`). The four wire runs, species floor, portraits, gate at G = `gateOf(species)` and platform at G + [18,0,5], yaw π, come with it. The +Z walk is outside. Leave 11 m clear beyond the gate, including the trail. Width and depth below include the walk for `held` and `den`. Add 0.52 m to depth for `out`. A job lifts the minimum height to 9.92.
 
 | Side | X × Z | Species and Y | G |
 |---|---|---|---|
@@ -471,6 +700,58 @@ Hide the slot when clear and keep its pixels. The cache assumes the canvas survi
 **Level.** `parkBanners(seed, ownedSpeciesIds)` gives an order-independent, seeded permutation of the park's distinct species variants. Cycle it along the opening walk on `prop.lamp` and `prop.flags`. The hall accepts one of those variants too. For an empty collection the deal is empty and the ordinary park mascot remains the fallback. Use `penPlateVariant(species)` on `gate.pen` and `fence.broken` even when a pen is loose. Keep the old transforms. The cloth and square plate sample the same [portrait](../../../src/assets/looks/brochure/wildlife.ts). Values 200–205 are gallimimus, stegosaurus, triceratops, diplodocus, dilophosaurus and velociraptor. 206 reuses Pip for an owned tyrannosaurus so a seventh species never has to wear another animal.
 
 **Actors.** Use `stageStun` with `animal.velociraptor` only for the large threat. Ordinary pack saves keep `stageSave`. The extra track is `raptorStun`, separate from the four core keys in `stunTracks`. Copy its clearance [7.3, 3.4, 7, 0, 2.9] and final [right .63, ahead 5.84, yaw −1.45] to the simulation. Swap sides and negate yaw when mirrored. Use the same shot clock as the apex with `thrown` and `stunFall` for 3.15 s from −.50, shots at 0 and .80, collar contact at 1.36 and rest at 2.65. Fit `stunHold` (2.50 s) to the stun duration, then `stunRise` (3.80 s). Hand back at `hurtWalk` (1.053 s, .90 m/s) or `hurtRun` (.6006 s, 4.20 m/s). For mirrored triceratops use the helper's new throw and stain at 3.81 right, 7.96 ahead. This clears the rear sight inside the old swept box. The animal's own final mark is unchanged.
+
+### Night reads
+
+[Covered prints](../../../look-night-reads.html) · [Two passes and remaining misses](brochure/night-reads/review.md) · [Staging](../../../src/lookspage/night-reads/photo.ts) · [Clocks and root travel](../../../src/assets/looks/brochure/night-reads.ts) · [Checks](../../../src/assets/looks/brochure/night-reads.test.ts)
+
+These instructions take precedence over **Night turns**, **The second fight** and **The guard who saves you** for the cases below. They assume the actors work at `9d93b2e3`. The kit adds `turnCall`, `circleCall` and `backAway` to `ClipName`, reuses `wait` on hunters and adds no asset keys. Tyrannosaurus is `animal.apex`. The pack rigs are velociraptor / dilophosaurus, in that order throughout. The kit changes no rules, actor state or audio.
+
+#### Actors · clocks and placement
+
+Call `instance.setPose(clip, seconds)` after writing the fields below. Use elapsed seconds and frames from zero at 30 Hz. +Z is forward. The actor advances the external root at grade except when `stageSave` places both actors. All listed distances and speeds assume scale 1. For a distance clock divide cumulative ground metres by uniform scale and then the listed speed. Use a clock per actor and event, including off camera. Seek directly on restore.
+
+| Body and clip | Length, repetition and root movement | Beat and handoff |
+|---|---|---|
+| Four plant-eaters, breach `idle` | 4.6 s loop, fixed, with existing individual life motion | Browse from frame 0. Shift weight across the feet at 35 and 104. Go to `walk` as travel starts. |
+| Stegosaurus / triceratops / gallimimus / diplodocus `walk` | 1.47 / 1.43 / .932 / 2.35 s loops, +Z at 1.5 m/s | Rear −X plant at 0, +X at about 22 / 21 / 14 / 35. Lift the snout a little and go on feeding. Stop into `idle`. Keep the species' existing flee, defence and encounter clips on their own clocks. |
+| Pack `knockdown` | 14/30 s once from the hit at ≥10 m, fixed point facing the shot | Lash at 1, on the flank by 3, kick at 5, pushing up at 11. Hold the bearing through 14, join `limp(0)` or start `limpRun` at phase zero if already running. Closer hits still use `struck` into `limpRun`. |
+| Pack `limp` / `limpRun` | Slow .76 / .96 s loops at 1.5 m/s. Fast .36 / .52 s loops at 5.25 / 4.5 m/s. Both along +Z. | Weak foot lands at 0. Buckle at 12%, hitch at 57% (slow frames 3 and 13 / 3 and 16, fast 1 and 6 / 2 and 9). Keep phase between speeds and use hurt `watch` on stopping. The tail trails through both beats. |
+| All three hunters `turnCall` | 2 s once, clamped. Stand at the detection point with the external yaw already facing the player. | Head arrives at 8, open call at **11**, feet round by **12**. Hold the open, breathing pose through **30** in view or up to **60** unseen. Then hand to `run` or the normal `attack` windup when the rules allow it. |
+| All three `wait` | 2.4 s loop, fixed and square to the player | Already back on both legs at 0. Chest rises at 18 and settles at 54. Stay visible. Go to `circleCall` to move wide or `turnCall` when selected to pursue. |
+| All three `circleCall` | 1.2 s loop. Face +Z tangent to the wide route. Advance 2 m/s along it, 2.4 m per cycle. | Call open at 0 and 36, narrowest at 18 with the opposite foot down. The head keeps looking inward. Stop into `wait` in view or start `turnCall` before pursuit. |
+| Pack `backAway` | 1.8 s once at ≤6 m. Cumulative travel along captured **−Z** via `backAwayMetres`. | Back step 0–10, head down by 10, plants at 16, 22, 28 and 34. Tail faces the player by 32. Walk straight out 34–54. Transfer to `walk` or `limp` at **54** as below. Beyond 6 m use the original `giveUp`. |
+| Pack and man `saveSide` | 2.75 s once. Use `stageSave` and its full mirrored root tracks, including the jump. | First shot at frame 15, snap and fold by 19.2, second shot 30.9, leap 35.4, contact 46.8 and down 82.5. Hold the final paired pose and stain. Use the exact seconds below to cross cues. |
+
+**Before the shot.** Let the low head cross the patch under the plates, shield, lifted tail brush or folded neck. Four species can browse in the breach. The mammoth is builder only. Leave `lifeSeed` in place. Skip `headOn`, player tracking and the paired eye submission on browsing animals. Their small side eye facets only catch local light. Keep the independent scripted `eat`, opening grip and real defensive reactions. A territorial plant-eater can still injure someone.
+
+**Which one was hit.** Set `root.userData.woundSide` to the shooter's side along local X before turning at impact (−1 or +1, tie −1, whole 0 or absent). Hold through the full three seconds and until recovery or removal. It selects the weak leg, shoulder, opposite swing and dropped tail. Let death interrupt. Keep the .12 s maximum hit flash. Bypass the `pace` substitution in `gait().place` for the wounded mover. The proof suppresses the flash and includes the 1.50 s sample. Keep `travelYaw` for a moving pack hunter watching the player, signed radians from travel toward the target, limited to ±5π/6, positive toward +X. The shoulders, neck and skull turn while the hips, gait and trailing tail follow the route. Absence leaves the gait alone. Use `packFocus = true` for a focused `watch` so the sound mate does not cock its head like the injured one.
+
+**Turn from the last bearing.** Store `root.userData.callYaw = atan2(sin(target - old), cos(target - old))` in radians on entry. Here `target = atan2(player.x - root.x, player.z - root.z)` and `old` is the last drawn yaw. Values clamp to [−π, π], default 0. Latch the delta. The rig counters the new root heading at frame 0, leads with neck and skull and pivots the feet under the body. Keep the point fixed. Bypass extra turn blends, `headOn`, `riseAndSettle`, `poseShadow` and alternate gait selection during these beats. Do not restart when the camera finds the caller. Start a positional growl at 0 with its open vowel at 11. One animal may commit. The other waits in plain view or moves wide with a call from its own position at the open beat. For the arc set `root.userData.packSide` toward the player in the tangent frame (−1 or +1, default +1). The chest leans inward and the head turns about 90° toward that side while the feet stride along the tangent. The apex can play all three poses without requiring a mate.
+
+**Close refusal.** In the actors' door placement capture the mark and yaw facing the player at the end of `quit`. Latch the close test from horizontal range there. Start on the first `gone` tick. Choose `packSide` toward a clear turn and keep it through the pivot. Clear `travelYaw` and `watchYaw`. Hold that **initial yaw** and apply the [kit](../../../src/assets/looks/brochure/index.ts) helper from the mark on every sample. The helper returns positive unscaled metres, clamped to the clip. Move the collision root on this same track and reserve the full 1.8 s in place of the .8 s turn. If simulation already supplies this displacement, draw it once.
+
+```ts
+const distance = scale * backAwayMetres(name, seconds)
+root.position.x = mark.x - Math.sin(yaw) * distance
+root.position.z = mark.z - Math.cos(yaw) * distance
+root.rotation.y = yaw
+instance.setPose('backAway', seconds)
+```
+
+The step takes .66 / 1.33122 m, then the pivot holds position. The last 20 frames travel one more metre at 1.5 m/s. At 54 keep the endpoint, set the root to `yaw + packSide * Math.PI` once and start `walk` at **1/7 or 1/6 s**, or hurt `limp` at **1/1.5 s**. These match the last feet, hands and tail exactly. Keep straight until outside 6 m, then ease onto the return path. Count the usual 3 / 5.6 m before `lookBack` from this handoff and suppress that glance inside 6 m. Preserve the wound by key. Clear `callYaw` after the turn and clear the other temporary fields on reassignment as in [Night turns](#night-turns).
+
+**Side rescue.** Start `stageSave` at −.50 s from the first shot, then snap 0–.14, fire again .53, take off .68, meet 1.06 and settle 2.25. The sails start 23% raised and fold to the skull through the snap. The [track table](#the-guard-who-saves-you) has the new start and shot positions. Same guard, contact, reservation and end marks. The bare ground mark directly under a stationary eye gives minimum surface distances **2.489 / 2.256 m** sampled at 120 Hz in both mirrors. The 2.5 m forward offset in `GUARD_SCENE.frame.saveSide` can stay.
+
+The actors' `fromStruck` overwrites both placement and head after staging. On a live pack `saveSide` call **`clearSaveSide(animal, save.eye, save.yaw)` last**, after that blend and before submission, from the very first sample through takeoff, both mirrors. Pass the actual eye in world space, never the forward-offset mark. It returns the extra metres moved along the scene's forward direction. It projects every drawn vertex including each instanced foot and moves the root only enough to put the nearest plane 2.05 m ahead of the eye. All triangle interiors then clear too. Derive the pose afresh every frame. For a moving witness use the current eye on each sample requiring clearance. A late correction to the animal alone can separate the bite from the guard, so keep their shared mark clear during the jump. The photos measure the unblended authored track. The tests also force an inward displacement and a skull turn.
+
+#### Look · holding the silhouette
+
+1. Pose at the actual root and scale after applying `setCoat`. Force `reads = true` in `farShapes().place` for browsing `idle` and `walk`, the whole active pair including both hit clips and the new gestures. Keep the existing `NIGHT_BODY` material above 9 m and the 3D switch to `farAnimal(asset)` above 24 m through 110 m. A 24 m horizontal mark already uses the far material at this eye height.
+2. Keep the native moving meshes for all seven, including unpainted animals. While far, save and disable each mesh's `frustumCulled` flag and restore with its material. Drop the painted-large-only gate in `9d93b2e3`. Keep the fade, flash, coat, 33 m scaling about the eye and 34 m plane. Depth compresses past 32 m toward 33.95 m for all seven, with approximate ordering there. Preserve normals, `paint`, UVs and the instanced limbs. The sky-facing facets, dark underside, pale bone, wet rolled flank (V=−1), wounded shoulder (3) and trailing tail (5) carry the movement. U keeps the coat, V=2 and 4 still identify the frill and horns. No extra pass, light, overlay or marker.
+3. After placement use the existing `watcherGaze` and blink clock for the pack, including the three calls or holds and `backAway`. Accept null when looking away. Keep the single dim wound point, suppress through the roll, and keep the apex's ordinary facing test and `animalGaze`. No floating pair beyond a missing animal. No plant-eater eye batch while browsing.
+
+**Cost over `3ef4635d`** (the imported night-turns kit). The five species files plus `herbivores`, `runners`, `second-fight`, `night-turns`, `night-reads` and `save` add **13,166 source bytes / 4,147 gzip**. Near and far material code in `press` and `far-animal` adds **865 / 239**. All changed runtime files including kit exports and the contract together add **14,265 / 4,395**. Concatenate each group in path order before subtracting old sizes, Python gzip level 9, mtime 0. The triangle distance sampler is proof and test code only. The optional blend correction visits the existing vertices once per corrected sample. No extra geometry, stored animation tracks, textures, lamp slots, day stencil triangles or draws. Seven draws per complete breach rig, **1,938 / 1,843 / 836 / 1,970** triangles in the herd order above, **2,189 / 2,243 / 2,348** on the hunters. Distant limbs previously culled can now reach those maxima.
 
 ### Night turns
 
@@ -654,7 +935,7 @@ For these saves this replaces the witness turn, `stageHit`, `fallShare` and the 
 
 **One event.** Pick an open approach as the hunter closes. Bring its normal rush to the first animal mark in view, then use one clock for the rest. This solves the case where the attacker used to land behind the player. Never transplant a visible hunter from another position on the shot tick. Record the attacker key and species, roster id, clip, mirror, start tick, ground point under the eye and Three camera yaw at the start. Keep these through restore. The crossing, bite and fall play at scale 1 even if the player walks on. Use unbatched breach instances of `person.detail` **12 + roster index** and the actual attacking animal. For pack saves both take the **same clip name**. Keep one instance per key. Suppress ordinary approach offsets, tracking, stance, interpolation between placements and the old follow-up feeding pose while staged.
 
-**Clock.** All times below are seconds from the first shot. Start both clips **0.50 s earlier**. The old `attack` retracts into its coil and `leap` closes its jaws on landing. Instead each save opens on its own half-second threat. The runner comes in with both eyes on the player, brings the open mouth to roughly a metre and snaps the skull sideways before the feet turn. At the shot end the player's threat, turn off the incoming eye pair and direct the attack at the guard. Sound the shot offscreen at the guard's muzzle, then the moving boots, the listed second shot where applicable, contact at the meeting and the fall. Reserve the member once. Mark the loss on contact. The two pack species die with the member. The apex takes damage and stays alive.
+**Clock.** All times below are seconds from the first shot. Start both clips **0.50 s earlier**. The old `attack` retracts into its coil and `leap` closes its jaws on landing. Instead each save opens on its own half-second threat. The runner comes in with both eyes on the player, opens its mouth and snaps the skull sideways before the feet turn. For the [revised side rescue](#night-reads) even the closest surface stays over two metres from the saved eye. At the shot end the player's threat, turn off the incoming eye pair and direct the attack at the guard. Sound the shot offscreen at the guard's muzzle, then the moving boots, the listed second shot where applicable, contact at the meeting and the fall. Reserve the member once. Mark the loss on contact. The two pack species die with the member. The apex takes damage and stays alive.
 
 | Shared clip | Shot | Head snap | Guard enters | Body turns | Fires again | Leap or lunge | Meeting | Both down | Full clip |
 |---|---:|---|---:|---|---:|---:|---:|---:|---:|
@@ -669,7 +950,7 @@ Entry is the first sample with the centre of the guard's head inside the proof l
 
 | Clip | Guard | Velociraptor | Dilophosaurus |
 |---|---|---|---|
-| `saveSide` | (−5.50,2.42) → (−3.28,2.68) → (−1.02,4.38) | (.22,2.68) → (.17,2.04) → (1.03,4.86) | (.20,4.80) → (.15,3.92) → (1.97,5.13) |
+| `saveSide` | (−5.50,2.42) → (−3.28,2.68) → (−1.02,4.38) | (.22,4.05) → (.17,3.72) → (1.03,4.86) | (.20,5.32) → (.15,5.21) → (1.97,5.13) |
 | `saveShoulder` | (−.85,−2.40) → (−.73,−.64) → (−.96,4.25) | (.27,2.68) → (.19,2.04) → (1.16,4.49) | (.23,4.80) → (.19,3.92) → (2.25,4.94) |
 | `saveAhead` | (−8.36,6.53) → (−6.43,6.22) → (−1.64,7.20) | (−.18,2.68) → (−.14,2.04) → (.76,6.44) | (−.16,4.80) → (−.12,3.92) → (1.86,6.17) |
 | `saveApex` | (−6.85,3.63) → (−4.52,3.74) → (−1.23,4.34) | **Tyrannosaurus** (0,8.84) → (0,7.50) → (3.32,9.28) | — |
