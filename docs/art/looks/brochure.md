@@ -1,6 +1,6 @@
 # Caldera Reserve · Wish you were here
 
-[Game handoff](#what-the-game-must-supply) · [Rooms and hatches](#rooms-and-hatches) · [At the post](#the-post-and-the-struggle) · [Checkpoint](#the-checkpoint-and-the-fixed-map) · [Night reads](#night-reads) · [Night turns](#night-turns) · [Night bodies](#night-bodies) · [Island by day](#the-island) · [Island at night](#the-island-in-the-dark) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
+[Game handoff](#what-the-game-must-supply) · [Rooms and hatches](#rooms-and-hatches) · [The second screen](#the-second-screen) · [At the post](#the-post-and-the-struggle) · [Checkpoint](#the-checkpoint-and-the-fixed-map) · [Night reads](#night-reads) · [Night turns](#night-turns) · [Night bodies](#night-bodies) · [Island by day](#the-island) · [Island at night](#the-island-in-the-dark) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
 
 [The cut](brochure/pair.png) · [Map](brochure/builder.png) · [Entrance](brochure/builder-near.png) · [Field](brochure/builder-far.png) · [Park](brochure/builder-park.png) · [Gate](brochure/breach-gate.png) · [Hall](brochure/breach-center.png) · [Walk](brochure/breach-path.png)
 
@@ -114,6 +114,92 @@ These are added opaque submissions before frustum savings, excluding existing sc
 | Embedded darts per animal | 56 each | 1 total for 1–3 | 0 |
 
 The crossing costs 1,344 for the floor, 108 per wall, 266 per mouth, 324 per ladder, 406 for the live panel, 1,109 for the rack and 2,373 for the bay including patient. A day mast costs 284 triangles close, 12 for 81 or 82 and two extra stencil triangles in every case. Group survey masts by variant into the existing patches. The earlier 419,600-triangle builder example has room for 28 survey masts at 14 triangles each before its 420,000 ceiling. I measured these additions in isolation. Recheck the full park when its population is known.
+
+### The second screen
+
+[Proof page](../../../look-response.html) · [Two passes](brochure/response/review.md) · [Screen placement](../../../src/lookspage/response/zone.ts) · [Controls](../../../src/lookspage/response/dress.ts) · [Frame costs](brochure/response/final/cost.csv) · [Checks](../../../src/assets/looks/brochure/response.test.ts)
+
+For [09 §7](../../design/09-zones-and-screens.md#7-the-response-screen). Import the files below directly from `src/assets/looks/brochure/response/`. Only `ResponsePiece` was added to the contract, erased at runtime like `IslandPiece`. Keep the kit outside the registry, viewer and barrel. The founding gate and placeable buildings can load with the island. Keep the last pull separate. All times below are seconds. The proof stages the same two raptors at six different sites to check the ground colours. The rules supply real actors, costs, permissions, route points, gates and times.
+
+#### Two pictures
+
+Use [transfer.ts](../../../src/assets/looks/brochure/response/transfer.ts). At the alarm, freeze the builder exactly where it stands. Prepare a second, equally sized picture including the bar and plates. A full-viewport absolutely positioned wrapper containing a still canvas and its inert UI works. Copy a WebGL canvas immediately after drawing if the next render reuses its buffer. No per-frame capture. The proof uses a detached 2D canvas for each still.
+
+```ts
+const pair = transferPair(dayStill, responseStill)
+overlay.append(pair.root)
+pair.seek(Math.min(1, elapsed / transferSeconds), back)
+```
+
+Construct once per change. The two arguments are HTMLElements in left-to-right order, even on return. The helper **reparents** both. Give the overlay a positioned, clipped viewport. Keep game input off the pictures, which are decorative. At completion remove the root, restore the live destination and discard the stills. For the way back capture the settled response and **updated** day with the returned animals, settled guests and cash. No replay of the alarm. Use the same 0–1 clock with `back=true`, which reflects time, leaving type upright.
+
+`transferSeconds = 2`. At 0–.3 hold the plan, roll scan lines and lose sharpness. At .3–.8 pull down to 46% inside the dark lip. At .8–1.4 traverse 1.18 picture widths at that scale. Place the castor sound and creak here. At 1.4–2 fill the viewport. The two pools take their amber and cyan from the pictures. Their edges disappear into a flat dark surround. The change in colour survives when neither picture can be read. Keep this flat and centred, with no horizon, extra shape, voice or camera motion. The return uses the same beats in reverse at 0, .6, 1.2, 1.7 and 2.
+
+For another compositor `transferPose(progress, back=false)` returns `size` .46–1, `centre` 0–1 from left centre to right, `y` 0 percent of height, `defocus`, `glass` and `fuzz` 0–1, and `roll` 0–9758 CSS px of repeating interference. Translate pane i horizontally by (i − centre) × 118 × size percent, then scale around its centre. Both panes blur up to 51 local px. Fuzz affects just the builder. `pair.paint(pose, brightness=1)` applies all channels, with brightness .42–1 for the last cut.
+
+#### Above the park
+
+Keep yaw 45°, pitch 30°, the plan stock, sun [−.49,.55,.71] and existing projection. Put CSS `filter: hue-rotate(18deg) saturate(.83) brightness(.98)` (`coolGrade`) on the world canvas only. [Same crop twice](brochure/response/final/grade.jpg). Hue rotation cools greens while keeping guest shirts distinct. Keep the paper inks unfiltered. At 1280 × 800, fit the 360 × 240 m zone with `isoPictureCamera` margin .30, about 2.32 px/m. The 2880 × 1440 map at .16 gives .361 px/m. For the suburban site keep the builder camera, using a comparable half-height for deployment. Project overlays again after pan, zoom and resize. Supply ground metres to the simulation regardless of display size.
+
+[World kit](../../../src/assets/looks/brochure/response/index.ts) · [Crews](../../../src/assets/looks/brochure/response/crews.ts) · [Places](../../../src/assets/looks/brochure/response/places.ts)
+
+`responsePiece(name, variant = {})` returns an `AssetInstance`. Preserve the supplied root scale. Place the centre of its base at local ground, +Z forward, yaw in radians towards +X. Use .24 m lift on the plan for road actors, .34 m on pens, pad height + .1 for parked aircraft. Use one instance per group. No internal travel along the ground. Call `setPose(clip, absoluteClipSeconds)`, wrapping loops at their length and holding or removing one-shots as indicated. Leave static pieces alone. Flags default false. `count` is 2 or 4, default 4. `outfit` is an integer 0–11, default 0. `far` selects simplified buildings above 500 m half-height. `torn` overrides far on the cage. No other variant inputs.
+
+Dimensions are sampled maximum visible X × Y × Z spans in metres at native display scale, including moving equipment, rounded up to .1. They describe the drawing. Use the rules' footprints for picks. Costs are peak source triangles / visible meshes / additional stencil triangles before batching, sampled at 25 points per clip. [Unit sheet](brochure/response/final/units.jpg).
+
+| Name | Metres | Clips and beats | Cost |
+|---|---|---|---|
+| `keepers` | 23.2 × 10.5 × 60.1 | Two out of the local building. Pole and empty crate on castors. Static `idle` 1, loop `walk`, `carry` or `lead` .92, `dart` .72 once. For occupied returns use the assembly below | 960 / 12 / 936 |
+| `truck` | 17.7 × 15.5 × 27.7 | `ride` shows count helmets, `parked` removes them. Both static 1. At the stop switch to parked and start `team` alongside | 964 or 708 / 2 / 12 |
+| `team` | 18.9 × 10.5 × 54.3 full, 18.9 × 10.3 × 40.3 half | Same count. Static `idle` 1, `walk` .92 loop, `dart` .72 or `shoot` .54 once facing target | 1136 / 24 / 1136 or 568 / 12 / 568 |
+| `helicopter` | 67.2 × 48.9 × 69.4 with attackers | Static `parked` 1. Loop `fly` 1.2 with forward pitch or `hover` 2.4, 42 m above root ±1.8. The open door and short mount face +X. `fall` 1.6 once, wings cross until 1.184, machine rolls and shrinks to .44 by 1.312, drops with elapsed time squared and vanishes at 1.6 | 548 / 4 / 34 |
+| `helicopter` with `storm:true` | 41.3 × 16.8 × 58.7 | Grey and still on the pad throughout, use parked and disable its card | 468 / 3 / 34 |
+| `guest` | 9.1 × 8.4 × 11.1 | Match outfit. Loop `walk` .92. On Evacuate keep phase, face along the exit route and walk to the edge. `fall` .7 pitches forward, arms spread, display scale 4.5 to 6.6. Hold .7 until picked up | 250–268 / 5 / 32 |
+| `van` | 17.7 × 13.4 × 27.7 | Static, white body and broad red roof cross. Drive beside the fallen guest, clear the guest on collection and drive away | 464 / 1 / 12 |
+| `tracks` | 15.5 × 6.9 × 38 | Static, replaces an 8 m gate. Two twisted leaves and seven prints along +Z. Keep 31 m clear beyond the exit. Use at the actual gate on a builder pen | 207 / 1 / 0 |
+| `gates` | 24 × 8 × 7.3 | Hold `open` or `shut` at 0, length 1. `close` and `reopen` each 1.2 once, 45° at .6 | 396 / 4 / 384 |
+| `helipad` | 52 × 3 × 52, far 1.4 high | Static, landing surface 1.38 m high. Keep the gold perimeter clear | 582 or 134 / 1 / 0 |
+| `aviary` | 79.4 × 43 × 63.7 | Static, front vestibule on +Z, high perches and bright roof net | 2041 or 837 / 1 / 12 |
+| `hatchery` | 60 × 27 × 40 | Static. Warm lamp strip and three eggs high enough to read above the low roof | 708 or 300 / 1 / 12 |
+| `aviary` with `torn:true` | 37.4 × 20.1 × 28.8 | Static, ground stock, built-in .47 scale. Hang the two ripped bays on +Z. Proof at [1.5,1.65,2] looking at [0,10,11] with ordinary illumination | 3192 / 1 / 0 |
+
+Order a walk from the room or station along the actual route. A stride takes .92, with opposite strides .46 apart, phases offset within each team. Each firing sequence staggers members by .055 × zero-based index. Recoil .10–.28, cyan dart .10–.40 out to 34.5 m or yellow flash .10–.22. These are short local effects. The game owns aim, hits, ammunition and the delay to sleep. No directional reaction mark. In the proof the truck stops first, Sorrel turns, the team fires at 17, she falls by 21, and the van approaches the guest.
+
+Use `openPen(species, terrain, coat?)` instead of the close island pen while open. Same transform as the pen it replaces. It keeps its rail, arcade and ground. It includes `tracks` once. The grass raptor example measures 72.4 × 11.8 × 102.5, 9237 / 5 / 474. Use any of the seven `SpeciesId` values and the five island terrains. Use the individual's coat string or null, with the same six tins and fallback as `islandPiece`. For the wide island use the existing far pen with a head above it. At the original .42 island slot scale the prints are tiny. For this exercise I laid out a larger .88 home pen with clear approaches and used full-size loose animals. Keep the original pen position and size consistent on both screens. Reserve space before enlarging any pen.
+
+For the running raptors use the close `islandPiece('animal', {species,coat})` in profile. Seek their existing `death` pose from .84 down to 0 as they fold. Hold at .09 for sleep with the coloured crescent plate, 0 with the grey crossed plate for a confirmed kill. A slowed large animal stays upright. At pickup replace both keepers and resident with one `homeward(species, 'carry' | 'lead', coat?)`. Set the matching clip on its .92 s loop. The sleeping runner is fitted once into the crate on the 4.36 m deck. A slowed animal follows the slack line behind the pair at .74 of its usual display size. The loaded raptor measures 23.2 × 10.5 × 45.4 and costs 3160 / 19 / 1872. The led triceratops measures 23.2 × 16 × 66.2 and costs 2410 / 19 / 1448. Release the assembly at the gate, restore the resident once inside and walk the empty pair back to the building.
+
+Keep the game clock and poses on the original instances. Use `batchCopies` for repeated items with identical geometry and visibility. Include species, coat, count, variants and pose visibility in the key. Use `person.guest` for the guest copies. After posing call `batch.update()` then the moving `shadowPass.update()`. Direct roots are simpler for one-off effects such as the staggered darts, flash and fall. Rebuild any dependent batch and stencil on visibility changes. Dispose the batch, stencil and sources on replacement. Keep the shared stock.
+
+#### Paper and input
+
+[Paper](../../../src/assets/looks/brochure/response/paper.ts) · [Both settings](brochure/response/final/controls.jpg) · [Three orders](brochure/response/final/orders.jpg) · [Outcomes](brochure/response/final/targets.jpg)
+
+All calls return decorative inline SVG strings except the input helper. Give the SVG its entire slot. Put text in the game's own labelled controls as text nodes. The [layout sample](../../../src/lookspage/response/dress.ts) supplies CSS pixels and ink. Proof panel at (22,664), 1236 × 124, navy, 22 px corners. At the blow use y=652 to leave movement room.
+
+* At (14 + 202i,15) put `unitCard(unit,count=4,down=false,disabled=false)` at 196 × 68. The order is `keepers`, `station`, `helicopter`. Overlay Keepers, Station or Helicopter, bold 19 at x=72 in 118 × 65, 4 px lower while held. Each `unitPicture(unit,count)` alone is 72 × 56. For an unavailable unit use the grey card, grey type and disable dragging. A cut station with two has two helmets. A shut one cannot receive an order.
+* At (649,15) put `switchPlate('stun'|'lethal')` at 246 × 68. Start on Stun. Overlay both 19 px labels in 100 × 64 slots at x=20 and 124. Selected Stun is dark on mint, selected Lethal white on red. The grip moves sides. Capture a dedicated pointer. Pass local down and up points to `switchRelease(mode,start,end)` in these unscaled pixels. The grip half must be the origin and the far detent the release, at least 64 px apart. A tap, a cancelled drag or a unit dropped here leaves the setting alone. For keyboard use an explicit left or right choice while focused. Sample the mode on the next unit drag.
+* At (950,15) put `evacuation(pressed=false)` at 248 × 68 with Evacuate at x=62 in 142 × 65, bold 22. One press. Drop the text 5 px and change to white while latched. Keep 330 × 34 clear at (906,84) for the owner's nine words on two lines at 15 px from 12 s of the break only. On the ordinary screen leave that space empty. The proof adds the all-clear choice and its line only at the 45 s cue.
+* `orders(width,height,list)` fills the viewport. Pass positive CSS dimensions and up to three `{unit,from:{x,y},to:{x,y}}` projected points, one order per active unit. Draw below the plates, pointer events off. Use the moving origin and the actual ground drop or animal edge. Update only as the projected points change. Lines under 12 px disappear. Fixed opposing bends, three matching trims, a pale outer stroke at crossings and a terminal arrow separate the routes. Clear on arrival or cancellation.
+* `plate(width,state)` is 74–224 × 38, width clamped. Use `loose`, `asleep` or `dead`. Centre the tip over the animal, 32 px above its projected feet for a running raptor, 22 px for a sleeper, 35 px over the trolley. Use the projected top for larger animals. Leave a 21 px left inset and 5 right. Fit the player's name or fallback kind in 16 px bold, preserve the full accessible value, and raise colliding plates. Keep the crescent with the sleeping animal while carried. Lose the plates when home, and on the whole-island pull at 6 s. There use one `penHead(species, coat?)`, 44 × 51, per breaking pen, lower tip at the pen. Keep each new mark with its pen as the view moves. No general legend or summary.
+
+#### Main road and last pull
+
+[Day](brochure/response/final/road.jpg) · [Zone](brochure/response/final/gates.jpg) · [Island](brochure/response/final/survey.jpg) · [30 m](brochure/response/final/far.jpg) · [8 m](brochure/response/final/near.jpg)
+
+Place the main gates at founding at the intersection of the town road and perimeter. +Z points back into the park. For the east road in the proof that means local (180,0) at yaw −π/2. Use scale 1 on the builder, 1.76 on the zone road, 3.8 on the map so the lintel survives. The display scale does not alter the barrier. Leave 5.6 local metres townward for the leaves. Reserve a 154 × 32 paper slip beside the projection for Main gates shut once closed. Remove it on reopening. On the sample close at 5, reopen at 143, then rise the signed cost from the zone to cash over the island's 1.4 s price beat before the return. Draw the cost once. At the break close once on the press or at 40 if still open.
+
+This is the **same crossing** as [the checkpoint](#the-checkpoint-and-the-fixed-map). Keep `gate.containment` variant 0, native 24 × 8 × 4, on the ground, including its open and closed static clips. Its steel slides into the piers. The plan cut hinges through 90° so the player sees motion at a distance. It shares the twin braces, stripe, lintel and piers. Change collision with game state, independently of the drawing.
+
+Apply `pictureShake(t - 40)` from transfer.ts as the CSS transform of the entire clipped picture including paper. The .6 s kick damps quadratically with up to 1.25% horizontal and 1.6% vertical movement and 3.5% overscan. Outside the clip it returns `none`. Keep orders live.
+
+Only at 60 freeze the island views and load [last.ts](../../../src/assets/looks/brochure/response/last.ts). Follow [the example](../../../src/lookspage/response/main.ts) and [ground rendering](../../../src/lookspage/response/world.ts). Use `p = lastPose(progress)`, progress 0–1 over `lastSeconds = 1.693`. Put the wall canvas first inside a fresh pair root, absolute inset 0, full size. Apply `pair.paint(p.pair,p.dim)`. Set canvas opacity from `p.opacity` 0–1 and CSS blur from `p.blur` 18–0 px. The pull starts like the return. At .60 it keeps going past the inward turn, settling between the pictures. The pair finishes at .318 scale, centre .5, 41% below centre. Wall fades in .75–1.08, focus .77–1.18. No wall in either ordinary move.
+
+Use one `lastWall(aspect = 1.6)` with positive viewport ratio. Add its root at identity to an isolated scene with the stock atmosphere and its returned lamps. Use its camera, the normal 180-row print and `setPose('pull', progress * lastSeconds)`. The assembly spans 16 × 8.2 × 17.6 m in opening coordinates. At 1.30 the shutter gives, fragments tumble, and the three hooks sweep through. At **61.693 s** hand to [opening scene-tear](brochure/opening/scene-tear.png), opening elapsed **1.393 s**, sweep .3275. Continue the existing cubic reach and claw animation from that point. Skip the already shown blow and intact wall. The proof aims .234 m higher at the wall to separate the tips from the bezels. Let the live camera take over at the cut. Remove both stills, the extra scene and its instance. The proof ends before the opening brings anyone into view.
+
+#### Response cost
+
+A settled starter comparison with the same gate, two residents and sixteen guests is [167,755 triangles / 82 calls](brochure/response/final/baseline.jpg). The [zoo rescue](brochure/response/final/zoo-21.jpg) is **171,808 / 110**, adding **4,053 / 28**. The loaded return peaks at 115 calls, 33 above baseline. The heaviest zone is 172,176 triangles. The staged island with 21 occupied zones is 272,742 / 104, including the gates. Both clear 420,000 / 313. These figures include the shared day stencil. The last wall reaches 5,615 / 25 before the print pass. No extra stock texture or world light. For the crossing the two prepared pictures need no further WebGL submission. Two 1280 × 800 RGBA8 snapshots take 7.81 MiB before browser layers, filters and UI. CSS/SVG paint and input latency need checking on the live screen. Run `RESPONSE_MEASURE=1 pnpm vitest run src/assets/looks/brochure/response.test.ts --silent=false` to repeat piece measurements.
 
 ### The post and the struggle
 
