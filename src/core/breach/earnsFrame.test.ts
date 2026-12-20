@@ -5,7 +5,8 @@
  * nights nobody was hurt, and a player who never looked back was never caught, because what came up behind waited there.
  */
 import { describe, expect, it } from 'vitest'
-import { IDLE_INPUT, type Actor, type AnimalTickInput, type HeadlineState, type PlayerState } from '../../contract/breach.ts'
+import { IDLE_INPUT, type Actor, type AnimalTickInput, type AnimalTickResult, type BreachEvent, type HeadlineState, type PlayerState } from '../../contract/breach.ts'
+import { ANIMAL_UNSEEN } from '../data/animals.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { generateBreachLevel } from '../../level/generate.ts'
@@ -23,6 +24,8 @@ import { spawnActors, startHeadline } from './animals/spawn.ts'
 import { stepAnimals } from './animals/step.ts'
 import { GRAB_AT, openingPoint, planPoint } from './opening.ts'
 import { startBreach } from './start.ts'
+
+type Hit = AnimalTickResult['hits'][number]
 
 const EAST = -Math.PI / 2
 /** Half the width of the frame on a 16:9 screen, degrees: NIGHT_PRINT.fovDegrees is its height. */
@@ -49,6 +52,7 @@ function walkAway(level: BreachLevel, actors: readonly Actor[], headline: Headli
   let player: PlayerState = { ...corridorBreachState(level).player, at: corridorPoint(6, 14), yaw: EAST }
   let i: AnimalTickInput = { tick: tickOf(0), player, shotFrom: null, shotHit: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline, walkedCells: 0, doorGrace: false, lit: false }
   const seen = new Map<string, Seen[]>()
+  const events: { t: number; e: BreachEvent }[] = []
   for (let t = 0; t < seconds * TICK_HZ; t++) {
     const from = player.at
     player = { ...player, at: add(player.at, scale(forward(EAST), PLAYER.walk * TICK_SECONDS)) }
@@ -56,33 +60,50 @@ function walkAway(level: BreachLevel, actors: readonly Actor[], headline: Headli
     // What the frame showed as this tick ends (the hit's own tick too): where the player stands and where each animal is.
     for (const a of r.actors) seen.set(`a${a.id}`, [...(seen.get(`a${a.id}`) ?? []), { eye: player.at, yaw: player.yaw, at: a.at }].slice(-TICK_HZ))
     seen.set('headline', [...(seen.get('headline') ?? []), { eye: player.at, yaw: player.yaw, at: r.headline.at }].slice(-TICK_HZ))
-    if (r.hits.length > 0) return { hit: r.hits[0]!, seen }
+    for (const e of r.events) events.push({ t, e })
+    if (r.hits.length > 0) return { hit: r.hits[0]!, seen, at: t, events }
     i = { ...i, actors: r.actors, attention: r.attention.map(() => HOSTILE), headline: r.headline }
   }
-  return { hit: null, seen }
+  return { hit: null, seen, at: -1, events }
 }
 
-describe('R154: a turned back is not safety, and nothing strikes from behind it', () => {
-  it('a raptor pack hunting a player who walks away and never turns overtakes, comes into the frame, and strikes from there', () => {
+// R182 (1), 08 section 10.1 rule 2 (the owner: "If you are running out in the open and something sees you and you're not
+// doing anything to break line of sight ... It's running behind you. You kind of deserve that death."): a turned back is
+// still not safety, but what has run you down no longer goes round into your frame first: it growls from behind you and
+// bites its growl's unseen seconds later. (R154's version, ANIMAL_UNSEEN.walksIntoView true, came round into the frame.)
+describe('R182: a turned back is not safety; what runs you down growls from behind first', () => {
+  /** The last growl of `by` in the walk's events before its bite, and its seconds before the bite. */
+  const growled = (events: readonly { t: number; e: BreachEvent }[], by: Hit['by'], at: number): { seen: boolean | undefined; before: number } | null => {
+    const g = events.filter((x) => x.e.kind === 'tell' && x.e.by === by && x.t <= at).at(-1)
+    return g === undefined || g.e.kind !== 'tell' ? null : { seen: g.e.seen, before: (at - g.t) / TICK_HZ }
+  }
+
+  it('a raptor pack hunting a player who walks away and never turns overtakes and bites, its growl its full seconds before', () => {
     const base = corridorLevel()
     const level: BreachLevel = { ...base, packs: base.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
     const start = corridorPoint(6, 14)
     const actors = spawnActors(level).map((a, k) => ({ ...a, at: { x: start.x - 12, z: start.z + (k - 1) * 1.5 }, mode: 'stalk' as const, timer: 0 }))
-    const { hit, seen } = walkAway(level, actors, startHeadline(level), 30)
+    const { hit, at, events } = walkAway(level, actors, startHeadline(level), 30)
     if (hit === null) throw new Error('no hit in 30 s: the pack waited behind a player who never turned')
     expect(hit.by).not.toBe('headline')
-    expect(framedLastSecond(seen.get(`a${hit.by as number}`) ?? [])).toBe(true)
+    // Rule 6: the one of the pack in your view goes first, so this growl may be in view (its waiting others stand inside
+    // your frame's edge); either way the bite waits the growl's own seconds.
+    const g = growled(events, hit.by, at)
+    if (g === null) throw new Error('a bite with no growl before it')
+    expect(g.before).toBeGreaterThanOrEqual((g.seen === true ? ANIMAL_UNSEEN.growlSeenSeconds : ANIMAL_UNSEEN.growlUnseenSeconds) - 1e-9)
   })
 
-  it('the big one charging a player who walks away and never turns runs past into the frame and lands from there', () => {
+  it('the big one charging a player who walks away and never turns bites from behind, its growl out of view the unseen seconds before', () => {
     const plain = corridorLevel()
     const level: BreachLevel = { ...plain, bigOne: { pen: plain.headline.pen, species: 'tyrannosaurus' } }
     const start = corridorPoint(6, 14)
     const charging: HeadlineState = { ...startHeadline(level), phase: 'striking', at: { x: start.x - 8, z: start.z }, facing: EAST, hits: 0, unseenFor: 0 }
-    const { hit, seen } = walkAway(level, [], charging, 30)
+    const { hit, at, events } = walkAway(level, [], charging, 30)
     if (hit === null) throw new Error('no hit in 30 s: the big one stood at the back of a player who never turned')
     expect(hit.by).toBe('headline')
-    expect(framedLastSecond(seen.get('headline') ?? [])).toBe(true)
+    const g = growled(events, 'headline', at)
+    expect(g?.seen).toBe(false)
+    expect(g?.before).toBeGreaterThanOrEqual(ANIMAL_UNSEEN.growlUnseenSeconds - 1e-9)
   })
 })
 
