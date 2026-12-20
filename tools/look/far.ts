@@ -1,4 +1,4 @@
-// Usage: node tools/look/far.ts [out dir, default .audit/r18/far] [--parks compact,sprawling,exposed] [--metres 15,25,40]
+// Usage: node tools/look/far.ts [out dir, default .audit/r18/far] [--parks compact,sprawling,exposed] [--metres 15,25,40] [--turn 90]
 // Look round eighteen, step 2 (feel: "a raptor hit at 18 m in the dark is almost invisible"; R135 (1): a round must pass
 // the body, so a player has to see where the body is, up and down): one raptor stalking at you, `metres` straight
 // ahead, on each reference park from two stands: `lit` (you in a lamp's light, litAt) and `dark` (you and every place
@@ -10,6 +10,8 @@
 // (window.__fpNoFlash: the shot as it was drawn before round eighteen); each as it is (`<name>-<still|flash>.png`), with the
 // animals at no size (`-ground.png`, the ground behind) and with every animal flat magenta (`-mask.png`). Also `empty`,
 // the stand with nothing ahead. 1280 x 800. far-contrast.ts reads them. Run it on a worker (on-worker.sh).
+// Look round thirty-one, step 3: `--turn` degrees, the player turned that far right after the stand is found, so the
+// raptor stalks from out of the frame (RED_WASH: today's red edge), the `still` frames alone.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { ActorAttention } from '../../src/contract/breach.ts'
@@ -35,6 +37,7 @@ const flag = (name: string): string | null => {
 const out = join(root, args[0] && !args[0].startsWith('--') ? args[0] : '.audit/r18/far')
 const parks = (flag('--parks') ?? 'compact,sprawling,exposed').split(',') as ReferenceParkName[]
 const distances = (flag('--metres') ?? '15,25,40').split(',').map(Number)
+const turn = (Number(flag('--turn') ?? '0') * Math.PI) / 180
 await mkdir(out, { recursive: true })
 const IGNORING: ActorAttention = { state: 'ignoring', seconds: 0, by: null, noticed: 0 }
 const CLEAR = 42
@@ -101,19 +104,19 @@ await driveBuild(60 * 60, async (page, url) => {
         const at = { x: stand.at.x - Math.sin(stand.yaw) * metres, z: stand.at.z - Math.cos(stand.yaw) * metres }
         const pitch = metres === 0 ? 0 : Math.atan2(MIDDLE - PLAYER.eyeHeight, metres)
         // `unlit`: the shot's instant as it was before round eighteen, without the flash's light (window.__fpNoFlash).
-        for (const shot of ['still', 'unlit', 'flash'] as const) {
+        for (const shot of turn === 0 ? (['still', 'unlit', 'flash'] as const) : (['still'] as const)) {
           const act: BreachAct = {
             ...base,
             breach: {
               ...base.breach,
-              player: { ...base.breach.player, at: stand.at, yaw: stand.yaw, pitch, cooldown: shot !== 'still' ? Math.round(AMMO.fireSeconds * TICK_HZ) : 0 },
+              player: { ...base.breach.player, at: stand.at, yaw: stand.yaw - turn, pitch, cooldown: shot !== 'still' ? Math.round(AMMO.fireSeconds * TICK_HZ) : 0 },
               actors: metres === 0 ? [] : [{ ...raptor, at, facing: stand.yaw + Math.PI, mode: 'stalk', timer: 0 }],
               attention: metres === 0 ? [] : [IGNORING],
               // Past the door's map beat (the map up in both hands, the rifle put away, SET.mapRaisedSeconds).
               tick: tickOf(base.breach.tick + (SET.mapRaisedSeconds + 1) * TICK_HZ),
             },
           }
-          const name = `${park}-${light}-${metres === 0 ? 'empty' : `${metres}m`}-${shot}`
+          const name = `${park}-${light}-${metres === 0 ? 'empty' : `${metres}m`}-${shot}${turn === 0 ? '' : `-turned`}`
           await writeFile(join(served, `${name}.json`), JSON.stringify(act))
           await page.goto(url(`index.html?headless=1&seed=1&state=look-far/${name}.json`))
           await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 200 })
