@@ -17,7 +17,7 @@ import { createStun, type Stun } from './stun.ts'
 import { createComing, type Coming } from './coming.ts'
 import { createFollow, type Follow } from './follow.ts'
 import { createGait, type Gait } from './gait.ts'
-import { headPanner, type EarsMode } from './out.ts'
+import { behindOf, headPanner, type EarsMode } from './out.ts'
 import { createProwl, prowling } from './prowl.ts'
 import { type Gives, type Holder, holdOf, stepAside } from './order.ts'
 import { animalAt, onScreen, type HeardAnimal, type SoundScene } from './scene.ts'
@@ -235,26 +235,30 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     const wet = cue.at && listener ? PLACE.wetNear + (PLACE.wetFar - PLACE.wetNear) * Math.min(1, heard.metres / PLACE.wetMetres) : PLACE.wetUnplaced
     // The space holds up with distance as the voice falls away: the reverb falls as the square root of the voice.
     const share = cue.volume > 0 ? heard.gain / cue.volume : 1
-    input.connect(gain(ctx, wet / Math.sqrt(Math.max(share, 1e-4)))).connect(reverb)
+    const send = (k: number): void => void input.connect(gain(ctx, (wet * k) / Math.sqrt(Math.max(share, 1e-4)))).connect(reverb)
     if (!cue.at || !listener) {
+      send(1)
       input.connect(into)
       return { node: input, heard }
     }
     const air = heard.metres > PLACE.airMetres ? Math.max(PLACE.minAirHz, (PLACE.airHz * PLACE.airMetres) / heard.metres) : PLACE.openHz
-    const dull = heard.ahead < 0 && ears === 'speakers' ? PLACE.openHz + (PLACE.behindHz - PLACE.openHz) * -heard.ahead : PLACE.openHz
-    const tone = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: Math.min(air, dull, walled ? WALLED.hz : PLACE.openHz), Q: 0.5 })
+    const tone = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: Math.min(air, walled ? WALLED.hz : PLACE.openHz), Q: 0.5 })
     input.connect(tone)
     if (ears === 'headphones') {
+      send(1)
       tone.connect(headPanner(ctx, heard.pan, heard.ahead, (cue.at.y ?? 0) - listener.y, heard.metres)).connect(into)
       return { node: input, heard }
     }
+    // Sound fifteen, step 3: on speakers a sound behind you is told by BEHIND.way (out.ts behindOf).
+    const toEars = gain(ctx, 1)
+    send(behindOf(ctx, tone, toEars, Math.max(0, -heard.ahead)).wet)
     // Two ears: an equal-power pan, and the far ear later, quieter and shadowed.
     const merger = new ChannelMergerNode(ctx, { numberOfInputs: 2 })
     const side = Math.abs(heard.pan)
     const angle = ((heard.pan + 1) * Math.PI) / 4
     for (const [ear, level, far] of [[0, Math.cos(angle), heard.pan > 0], [1, Math.sin(angle), heard.pan < 0]] as const) {
       const g = gain(ctx, level * (far ? 1 - PLACE.shadowGain * side : 1))
-      let node: AudioNode = tone.connect(g)
+      let node: AudioNode = toEars.connect(g)
       if (far) {
         node = node.connect(new DelayNode(ctx, { delayTime: PLACE.itdSeconds * side, maxDelayTime: PLACE.itdSeconds * 2 }))
         node = node.connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: PLACE.openHz + (PLACE.shadowHz - PLACE.openHz) * side, Q: 0.5 }))

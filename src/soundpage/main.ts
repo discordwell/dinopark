@@ -9,6 +9,8 @@ import { dayList, nightList } from './nightList.ts'
 import { eightStruck, LISTEN_FIRST, MEASURES, NIGHT_FIRST, PARTS, SAMPLES, SCENES, sampleTimeline } from './scenes.ts'
 import { type Played, playTimeline, renderTimeline, type Timeline } from './timeline.ts'
 import { struckAs, type Struck } from '../game/sound/synth.ts'
+import { behindAs, type BehindWay, type EarsMode } from '../game/sound/out.ts'
+import { BEHIND } from '../core/data/sound.ts'
 
 export interface RenderSpec {
   readonly sample?: string
@@ -23,6 +25,9 @@ export interface RenderSpec {
   readonly seed: number
   /** Sound twelve: struck sounds as now (the game's) or as meant (synth.ts struckAs). Absent: now. */
   readonly struck?: Struck
+  /** Sound fifteen: heard on speakers or headphones (EARS_OUT), and on speakers behind told which way (BEHIND.way). Absent: the game's. */
+  readonly ears?: EarsMode
+  readonly behind?: BehindWay
 }
 
 export interface Rendered {
@@ -80,7 +85,11 @@ function pcm16(data: Float32Array): { readonly base64: string; readonly clipped:
 async function render(spec: RenderSpec): Promise<Rendered> {
   const timeline = timelineOf(spec)
   struckAs(spec.struck ?? 'now')
-  const { channels, played } = await renderTimeline(timeline, spec.sampleRate, spec.seed).finally(() => struckAs(switched))
+  behindAs(spec.behind ?? BEHIND.way)
+  const { channels, played } = await renderTimeline(timeline, spec.sampleRate, spec.seed, spec.ears).finally(() => {
+    struckAs(switched)
+    behindAs(BEHIND.way)
+  })
   const encoded = channels.map(pcm16)
   return { seconds: timeline.seconds, sampleRate: spec.sampleRate, channels: encoded.map((e) => e.base64), clipped: encoded.reduce((n, e) => n + e.clipped, 0), played }
 }

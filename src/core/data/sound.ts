@@ -1645,3 +1645,27 @@ export const WALLED = { hz: 650, db: -9, metres: 60 } as const
  * remembered in the browser; `?ears=headphones` in the address sets it for a tool. Mine.
  */
 export const EARS_OUT = { defaultMode: 'speakers', modes: ['speakers', 'headphones'], headHeightMetres: 1.7 } as const
+
+/**
+ * Sound fifteen, step 3 (R181 (4): "how 'behind' is told on two plain speakers ... found by play"; the research: "The sources
+ * give front and back only through HRTF"): what a sound behind you carries on speakers, besides its side, by `way`:
+ * - `dull`: duller as it comes round behind (PLACE.behindHz), the engine's since round one;
+ * - `pinna`: dull, and the band the outer ear lifts for a sound in front (`pinnaHz`, a dip of `pinnaDb` at `pinnaQ`) taken
+ *   out and its loudness given back (`pinnaMakeupDb`), and closer-miked: its share of the space's echo times `dryShare` (a thing at your back is heard close, not across
+ *   the park);
+ * - `echo`: dull, and a short echo `echoSeconds` after it at `echoGain`, as off something in front of you, darker (`echoHz`).
+ * Each scales with how far behind (-ahead). Headphones need none: the head-related panner places it. Kept: see
+ * docs/proof/sound/for-ears.md, the first question. Mine.
+ */
+export const BEHIND = {
+  way: 'pinna' as 'dull' | 'pinna' | 'echo',
+  pinnaHz: 2000,
+  pinnaDb: -15,
+  pinnaQ: 0.55,
+  /** What the dip takes from a growl's loudness, given back, so a sound behind is not heard as farther off. */
+  pinnaMakeupDb: 5.5,
+  dryShare: 0.4,
+  echoSeconds: 0.016,
+  echoGain: 0.45,
+  echoHz: 2400,
+} as const

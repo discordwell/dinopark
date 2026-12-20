@@ -4,7 +4,7 @@
  * every frame, so walking away from it is heard as you walk.
  */
 import { EARS_OUT, MIX, PLACE, WALLED } from '../../core/data/sound.ts'
-import { headPanner, moveHead, type EarsMode } from './out.ts'
+import { behindOf, headPanner, moveBehind, moveHead, type EarsMode } from './out.ts'
 import { forward, right, type Vec2 } from '../../core/geom/vec2.ts'
 import { filter, gain } from './synth.ts'
 
@@ -55,7 +55,11 @@ export function held(ctx: BaseAudioContext, into: AudioNode, reverb: AudioNode, 
   const head = mode === 'headphones' ? headPanner(ctx, 0, 1, -EARS_OUT.headHeightMetres, 1) : null
   const pan = head ?? new StereoPannerNode(ctx, { pan: 0 })
   const wet = gain(ctx, 0)
-  input.connect(fade).connect(distance).connect(tone).connect(pan).connect(into)
+  input.connect(fade).connect(distance).connect(tone)
+  // Sound fifteen, step 3: on speakers a sound behind you is told by BEHIND.way (out.ts); on headphones the panner places it.
+  const back = head ? null : behindOf(ctx, tone, pan, 0)
+  if (head) tone.connect(pan)
+  pan.connect(into)
   fade.connect(wet).connect(reverb)
   const glide = 0.03
   return {
@@ -63,15 +67,15 @@ export function held(ctx: BaseAudioContext, into: AudioNode, reverb: AudioNode, 
     move(at, ear, at0, walled = false) {
       const h = heldHeard(law, at, ear)
       const air = h.metres > PLACE.airMetres ? Math.max(PLACE.minAirHz, (PLACE.airHz * PLACE.airMetres) / h.metres) : PLACE.openHz
-      // On headphones the head-related panner tells behind from ahead; on speakers a sound behind is duller.
-      const dull = h.ahead < 0 && !head ? PLACE.openHz + (PLACE.behindHz - PLACE.openHz) * -h.ahead : PLACE.openHz
       distance.gain.setTargetAtTime(h.gain * (walled ? 10 ** (WALLED.db / 20) : 1), at0, glide)
-      tone.frequency.setTargetAtTime(Math.min(air, dull, walled ? WALLED.hz : PLACE.openHz), at0, glide)
+      tone.frequency.setTargetAtTime(Math.min(air, walled ? WALLED.hz : PLACE.openHz), at0, glide)
+      // On headphones the head-related panner tells behind from ahead; on speakers BEHIND.way does (out.ts).
+      const dry = back ? moveBehind(back, Math.max(0, -h.ahead), at0, glide) : 1
       if (head) moveHead(head, h.pan, h.ahead, -EARS_OUT.headHeightMetres, h.metres, at0, glide)
       else (pan as StereoPannerNode).pan.setTargetAtTime(h.pan * (1 - PLACE.shadowGain / 2), at0, glide)
       // The night's space falls away half as fast as the voice: far off it is more space than voice,
       // and still fainter (a cue's space holds up with distance, and a held sound 60 m off was then all space).
-      wet.gain.setTargetAtTime(PLACE.wetNear * Math.sqrt(h.gain), at0, glide)
+      wet.gain.setTargetAtTime(PLACE.wetNear * Math.sqrt(h.gain) * dry, at0, glide)
       return h
     },
     stop(at0, seconds) {

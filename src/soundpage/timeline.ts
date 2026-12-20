@@ -5,6 +5,7 @@
  */
 import type { SoundCue } from '../contract/view.ts'
 import { createEngine, type Engine, type Listener } from '../game/sound/engine.ts'
+import type { EarsMode } from '../game/sound/out.ts'
 import type { SoundScene } from '../game/sound/scene.ts'
 
 export interface Timeline {
@@ -41,8 +42,9 @@ export type Played = {
   readonly who?: string
 }[]
 
-function stepper(ctx: BaseAudioContext, timeline: Timeline, seed: number, start: number): { step: (t: number) => void; engine: Engine; played: Played } {
+function stepper(ctx: BaseAudioContext, timeline: Timeline, seed: number, start: number, ears?: EarsMode): { step: (t: number) => void; engine: Engine; played: Played } {
   const engine = createEngine(ctx, ctx.destination, seed)
+  if (ears) engine.setEars(ears)
   const played: Played = []
   let next = 0
   const step = (t: number): void => {
@@ -60,9 +62,9 @@ function stepper(ctx: BaseAudioContext, timeline: Timeline, seed: number, start:
 }
 
 /** Renders `timeline` offline at `sampleRate`: the left and right channels, and what was played. */
-export async function renderTimeline(timeline: Timeline, sampleRate: number, seed: number): Promise<{ readonly channels: Float32Array[]; readonly played: Played }> {
+export async function renderTimeline(timeline: Timeline, sampleRate: number, seed: number, ears?: EarsMode): Promise<{ readonly channels: Float32Array[]; readonly played: Played }> {
   const ctx = new OfflineAudioContext({ numberOfChannels: 2, length: Math.ceil(timeline.seconds * sampleRate), sampleRate })
-  const { step, played } = stepper(ctx, timeline, seed, 0)
+  const { step, played } = stepper(ctx, timeline, seed, 0, ears)
   step(0)
   // The offline clock stops at each slice (on a render quantum) so the engine schedules as it does live.
   const quantum = 128 / sampleRate
