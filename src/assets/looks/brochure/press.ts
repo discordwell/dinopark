@@ -186,6 +186,11 @@ function printShop(night: boolean) {
           // z/w increases with range so nearer walls still hide farther ones.
           if(paint.w==${tile.frontage}. || paint.w==${tile.apron}.)
             gl_Position.z=min(gl_Position.z,gl_Position.w-.0075);
+          if(paint.w>=${tile.wicket}. && paint.w<=${tile.beaconWhite}.) {
+            // Keep perspective and depth tests against nearer walls. Compress
+            // only the last metre and beyond, preserving order within the mast.
+            gl_Position.z=min(gl_Position.z,gl_Position.w-.005);
+          }
           ${counterSnap}
           ${signVertex}
           ${flightVertex}
@@ -332,6 +337,23 @@ function printShop(night: boolean) {
           // A narrow bank above the ground, with the zenith kept completely black.
           vec3 haze=dp.fog.colour;
           if(kind==16 || distanceToEye>dp.fog.near) haze+=horizon(eye,time);
+          if(kind>=${tile.wicket} && kind<=${tile.beaconWhite}) {
+            bool gate=kind==${tile.wicket};
+            float fade=gate?smoothstep(43.,56.,distanceToEye):smoothstep(215.,245.,distanceToEye);
+            float sunward=.68+.32*max(0.,dot(n,normalize(dp.toward)));
+            float sky=gate?.67:mix(.58,.29,smoothstep(15.,100.,distanceToEye));
+            vec3 coat=kind==${tile.beaconWhite}?base:base*sunward*sky;
+            outputInk(mix(coat,haze,fade),1.,fade);
+            return;
+          }
+          if(kind==${tile.breath}) {
+            // Frost beads on the inside face. The edge retreats between breaths.
+            float mist=length(printUV-.5)+.085*texture2D(patina,printUV).r;
+            float density=.58+.12*sin(time*2.513);
+            if(mist>density || mod(gl_FragCoord.x+gl_FragCoord.y*2.,4.)>1.) discard;
+            outputInk(base,1.,0.);
+            return;
+          }
           ${flightFragment}
           if(kind==${tile.wayOut}) {
             if(!gl_FrontFacing) discard;

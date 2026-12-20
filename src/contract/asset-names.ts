@@ -23,6 +23,7 @@ export type Pivot = 'base' | 'span' | 'tile' | 'eye' | 'centre'
 
 /** Every clip name any asset offers. An asset offers the subset in its `clips`. */
 export type ClipName =
+  | 'turn' | 'bent' | 'raise'
   | 'turnCall' | 'circleCall' | 'backAway'
   | 'watch' | 'limp' | 'limpRun' | 'mourn' | 'struck' | 'pace' | 'knockdown' | 'feint' | 'giveUp' | 'lookBack'
   | 'approach' | 'takePistol' | 'takeMap' | 'lower'
@@ -180,6 +181,19 @@ export const ASSETS = [
   { name: 'building.yard', size: [24, 12, 24], pivot: 'base', clips: [], what: 'Fenced feed store, truck and loading dock. One cell with a lane gate on +Z.' },
   { name: 'building.lab', size: [30, 9, 24], pivot: 'base', clips: [], what: 'The research lab: vet care in the builder, the compy hatchery and keeper tunnel root in the breach.' },
   { name: 'building.visitor-center', size: [36, 12, 30], pivot: 'base', clips: [], what: 'The visitor center: start and end of the guest walk, where the level spine begins.' },
+
+  // Zone control. Keep the feed gate and the old tunnel cage separate.
+  { name: 'zone.hatch', size: [4, 3.6, 3.6], pivot: 'base', clips: ['turn', 'open'], what: 'Sloping wheel hatch. Outside 0, ladder side 1 clear, 2 raptor, 3 dilo, 4 apex.' },
+  { name: 'gate.wicket', size: [8, 3.5, 6], pivot: 'span', clips: ['closed', 'open', 'bent'], what: 'Pedestrian pen span, either latch, positive Z outside. Pen portrait 200–206.' },
+  { name: 'zone.floor', size: [24, 5, 20], pivot: 'base', clips: [], what: 'Concrete crossing and its lid with nine fluorescent fittings.' },
+  { name: 'zone.wall', size: [4, 5, .4], pivot: 'span', clips: [], what: 'Four metres of tiled skirting and concrete facing the crossing.' },
+  { name: 'zone.panel', size: [3, 4, 1.4], pivot: 'base', clips: ['on', 'hold', 'dead'], what: 'Sensor cabinet with one alarm and a long throw handle.' },
+  { name: 'zone.rack', size: [3, 2.8, 1], pivot: 'base', clips: [], what: 'Dart gun, six darts and two flares in a recessed enamel rack.' },
+  { name: 'zone.bay', size: [12, 5, 6], pivot: 'base', clips: ['idle'], what: 'Glass treatment bay with a resting triceratops, fluids and keeper table.' },
+  { name: 'zone.mouth', size: [4, 5, 6], pivot: 'base', clips: [], what: 'Short passage from the crossing to a ladder. Portrait 200–206 matches the wicket.' },
+  { name: 'zone.ladder', size: [1.3, 5, .5], pivot: 'base', clips: [], what: 'Twin rails from the passage floor to the hatch.' },
+  { name: 'prop.mast', size: [4, 28, 4], pivot: 'base', clips: [], what: 'Steady white lamp above stations and zone control. Survey variants 81 and 82.' },
+  { name: 'fp.dart', size: [.2, .32, .82], pivot: 'eye', clips: ['idle', 'raise', 'fire', 'empty'], what: 'Single dart air gun carried with hands variant 8.' },
 
   // Relays and lights in the breach.
   // Breach 10 + packs (0–4). dead up, hold by share, on down.
