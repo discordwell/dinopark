@@ -340,6 +340,15 @@ export const DOOR = {
 } as const
 
 /**
+ * lane/pack, 2026-12-20 (09 section 14 step 1): how tools/night-thirds.ts counts a night's fights by third. A group of
+ * hunters (a pack, or a loose hunter alone) that turns hostile again within `fightGapSeconds` of last being hostile is
+ * still in the same fight (hostility runs out and comes back while a hunter loses and finds the player). [guess]
+ */
+export const NIGHT_THIRDS = {
+  fightGapSeconds: 20,
+} as const
+
+/**
  * R89 (2026-12-17, the owner's ruling): "within any minute of walking on the plan's route a player
  * sees or hears something alive". The scripted runs measure it: once a second outside stations, a
  * living animal within `seeMetres` in line of sight, or one that warns, calls or strikes, is a sighting.
