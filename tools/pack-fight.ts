@@ -3,13 +3,14 @@
 // by a scripted player: hurts, men lost, deaths, rounds fired and the lowest the rifle held, kills and wounds, minutes, whether
 // the night ended, and under the second fight how often the followers rose and came in and what brought them.
 // `--check` (07 section 19, step 3): every rise happened on easy prey (the rifle empty or the player hurt), and every hit a
-// turned pair landed came after its rise's warning (R81: 3 s) and a second in the frame (R139), and (R167 (2)) the night
+// turned pair landed came after its rise's warning (R81: 3 s) and a second in the frame (R139; under R182 (1), its growl
+// the seconds it asks before), and (R167 (2)) the night
 // ended before the cap; exits 1 on any that did not.
 import type { BreachProfile } from '../src/core/data/bot.ts'
 import type { BreachState, Fight } from '../src/contract/breach.ts'
 import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
-import { STRIKE_WARNING, TRUCE } from '../src/core/data/animals.ts'
+import { ANIMAL_UNSEEN, STRIKE_WARNING, TRUCE } from '../src/core/data/animals.ts'
 import { seenTurning, withFight } from '../src/core/breach/animals/pack.ts'
 import { rackAt } from '../src/core/breach/power.ts'
 import type { GameState } from '../src/contract/game.ts'
@@ -77,7 +78,8 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
     const b = t.before.breach
     states?.push(t.after)
     if (b.opening === null) lowest = Math.min(lowest, b.rounds)
-    if (b.opening === null && b.armed && b.rounds === 0) emptyTicks++
+    // A tick counts once the night goes on past it, as pack-played.ts counts from row to row (a page never sees the night's last tick end).
+    if (b.opening === null && b.armed && b.rounds === 0 && t.after.act === 'breach') emptyTicks++
     emptySince = b.armed && b.rounds === 0 ? (emptySince ?? (b.tick as number)) : null
     const sec = (b.tick as number) / TICK_HZ
     for (const e of t.events) {
@@ -111,8 +113,11 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
           if (a.turned.avenges !== undefined) avengerLanded++
           const at = rose.get(a.id)
           const warned = at !== undefined && ((b.tick as number) - at) / TICK_HZ >= TRUCE.warnBeforeAttackSeconds - 1 / TICK_HZ
-          const framed = a.framed !== undefined && a.framed.seconds >= STRIKE_WARNING.framedSeconds - 1e-9
-          if (!warned || !framed) bad.push(`${park} ${seed} ${who} t=${sec.toFixed(1)}: actor ${a.id} landed (rose ${at === undefined ? 'never' : ((at as number) / TICK_HZ).toFixed(1)}, framed ${a.framed?.seconds ?? 0})`)
+          // R182 (1): under the growl's rule its growl came the seconds it asks before (in your view or not); else R139's second in the frame.
+          const framed = ANIMAL_UNSEEN.walksIntoView
+            ? a.framed !== undefined && a.framed.seconds >= STRIKE_WARNING.framedSeconds - 1e-9
+            : a.toldAt !== undefined && ((b.tick as number) - (a.toldAt as number)) / TICK_HZ >= (a.toldSeen === true ? ANIMAL_UNSEEN.growlSeenSeconds : ANIMAL_UNSEEN.growlUnseenSeconds) - 1 / TICK_HZ
+          if (!warned || !framed) bad.push(`${park} ${seed} ${who} t=${sec.toFixed(1)}: actor ${a.id} landed (rose ${at === undefined ? 'never' : ((at as number) / TICK_HZ).toFixed(1)}, framed ${a.framed?.seconds ?? 0}, growled ${a.toldAt === undefined ? 'never' : ((a.toldAt as number) / TICK_HZ).toFixed(1)})`)
         }
       }
     }

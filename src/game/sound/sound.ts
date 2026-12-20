@@ -7,6 +7,7 @@ import type { SoundCue } from '../../contract/view.ts'
 import type { Heard, Listener } from './engine.ts'
 import { createEngine, type Engine } from './engine.ts'
 import { createFlightClock } from './wayOut.ts'
+import { rememberedEars, type EarsMode } from './out.ts'
 import type { SoundScene } from './scene.ts'
 
 export { placeCue, type Listener } from './engine.ts'
@@ -15,6 +16,9 @@ export interface SoundPlayer {
   play(cues: readonly SoundCue[], listener: Listener | null, scene: SoundScene): void
   readonly muted: boolean
   setMuted(muted: boolean): void
+  /** Sound fifteen (EARS_OUT): speakers or headphones, for the whole page. */
+  readonly ears: EarsMode
+  setEars(mode: EarsMode): void
   dispose(): void
 }
 
@@ -52,11 +56,18 @@ function wake(): void {
     const context = new AudioContext({ latencyHint: 'playback' })
     page = { context, engine: createEngine(context, context.destination, Math.floor(Math.random() * 2 ** 31)) }
     page.engine.setMuted(muting, context.currentTime)
+    page.engine.setEars(earsNow)
   }
   if (page.context.state === 'suspended') void page.context.resume().catch(() => {})
 }
 /** Whether the newest player on the page is muted (the page's sound starts so). */
 let muting = false
+/**
+ * Sound fifteen: speakers or headphones, the page's (remembered, or the address's `?ears=`), read with the first player as
+ * the mute is, never on loading: a headless run touches no storage while it plays (tools/save-check.ts).
+ */
+let earsNow: EarsMode = 'speakers'
+let earsRead = false
 if (typeof window !== 'undefined') for (const type of GESTURES) window.addEventListener(type, wake, { capture: true })
 
 /**
@@ -70,6 +81,11 @@ export function createSoundPlayer(muted = false): SoundPlayer {
   live++
   muting = quiet
   if (page) page.engine.setMuted(quiet, page.context.currentTime)
+  if (!earsRead) {
+    earsRead = true
+    earsNow = rememberedEars()
+    if (page) page.engine.setEars(earsNow)
+  }
   const heardLog = (key: string, heard: { readonly pan: number; readonly gain: number; readonly ahead?: number; readonly metres?: number }, placed?: boolean): void => {
     const into = (window as unknown as { __heard?: HeardLog }).__heard
     if (Array.isArray(into)) into.push({ t: performance.now(), key, pan: heard.pan, gain: heard.gain, ...(placed === undefined ? {} : { ahead: heard.ahead ?? 1, metres: heard.metres ?? 0, placed }) })
@@ -93,6 +109,13 @@ export function createSoundPlayer(muted = false): SoundPlayer {
     },
     get muted() {
       return quiet
+    },
+    get ears() {
+      return earsNow
+    },
+    setEars(next) {
+      earsNow = next
+      page?.engine.setEars(next)
     },
     setMuted(next) {
       quiet = next

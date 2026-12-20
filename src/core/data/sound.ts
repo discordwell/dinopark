@@ -593,6 +593,39 @@ export const VOICES = {
   /* Sound eleven (the second fight: the empty click now brings the followers in): 0.2 to 0.34, so the cue is heard as one. */
   dry: { level: 0.34, triggerHz: 4200, trigger: 0.5, snapAt: 0.045, snapHz: 1350, snapQ: 3, snap: 1.4, knockHz: 520, knock: 0.6, ringHz: 2750, ringQ: 40, ringSeconds: 0.35, ring: 0.35 },
   reload: { level: 0.7, clicks: [0, 0.16, 0.34], hz: [1700, 2500, 1300], seconds: 0.03, slideHz: 3000, slideSeconds: 0.12 },
+  /**
+   * Sound fifteen, the map's night (08 section 3, art/checkpoint's fp.pistol): the pistol from the checkpoint's shelf. Not
+   * the rifle: a small sharp crack and a short high body (`crackHz`, `bodyHz` up, `bodySeconds` short) at your hand, the
+   * park answering it less (lighter `echoes`, a short `roll`), and its slide cycling straight after (`slide`: two quick
+   * clacks, `at` seconds after the shot), which the rifle never does. On the last round the slide stays back (`lock`): one
+   * harder, lower clack and the frame ringing, so you hear it is empty as you fire it, before any dry press; no louder than
+   * your death (at gain 1.6 it was 3.8 LU over it).
+   */
+  /**
+   * Sound fifteen, the map's night (08 sections 2 and 3; the way lane's events): the paper and what your hands do.
+   * `mapUp`: the stiff map lifted and opened, a rustle rising (`hz` band) with the paper's crackles in it; `mapDown`: folded
+   * down, shorter, ending on a soft slap of paper on paper. `pencil`: the pencil's strokes on it (a ring drawn or crossed).
+   * `take`: the pistol lifted off the checkpoint's shelf (`grip`) and its slide checked (`check`, two clacks), smaller and
+   * higher than the rifle's lever. `draw`: the other gun drawn when the one in hand is dry: the strap and the gun leaving
+   * it (`leather`), then its safety off (`click`); the take and the draw are over the night's bed (the first table had them
+   * 5 dB under it), and the paper under what it is quieter than in meaning (it was 4.9 LU over a settling animal). `wreck`: a wrecked helicopter found, the wind in its torn metal, a creak and the thin skin ringing once,
+   * from where it lies (higher than first built, which read as a station's save: colour 1.7 dB, shape 3.3 dB).
+   */
+  map: {
+    up: { level: 0.17, seconds: 0.5, hz: 2600, q: 0.7, crackles: 7, crackleHz: 4200, crackle: 0.5 },
+    down: { level: 0.17, seconds: 0.3, hz: 2200, q: 0.7, crackles: 3, crackleHz: 3800, crackle: 0.4, slapHz: 700, slap: 0.8 },
+    pencil: { level: 0.22, strokes: [0, 0.16, 0.3], seconds: 0.11, hz: 5200, q: 1.6 },
+    take: { level: 0.75, grip: { hz: 1500, q: 3, seconds: 0.04, gain: 0.8 }, check: { at: [0.3, 0.42], hz: [3000, 2200], seconds: 0.02, gain: 1.2, q: 6 } },
+    draw: { level: 0.9, leather: { hz: 900, q: 0.9, seconds: 0.22, gain: 0.6 }, click: { at: 0.26, hz: 2800, seconds: 0.015, gain: 1.1, q: 6 } },
+    wreck: { level: 0.34, fromHz: 330, toHz: 210, seconds: 1.6, grainHz: 23, lowpassHz: 2400, ringHz: 1450, ringQ: 25, ringAt: 0.9, ringSeconds: 1.2, ring: 0.6 },
+  },
+  pistol: {
+    level: 0.5,
+    crackSeconds: 0.01, crackHz: 4200, bodyHz: 210, toHz: 90, bodySeconds: 0.1, body: 0.5, boomHz: 1200,
+    echoes: [[0.18, 0.2, 2600], [0.42, 0.1, 1400]], rollSeconds: 0.9, rollHz: 220, roll: 0.12,
+    slide: { at: [0.03, 0.075], hz: [3200, 2100], seconds: 0.02, gain: 1.1, q: 6 },
+    lock: { at: 0.07, hz: 1600, seconds: 0.04, gain: 0.5, q: 4, ringHz: 3400, ringQ: 30, ringSeconds: 0.25, ring: 0.25 },
+  },
   /** R80: a station that saves: the bolt thrown behind you, and a low warm hum of safety. */
   save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4, humLowpassHz: 900 },
   /** The radio: a squelch, then a voice too garbled to make out. */
@@ -669,16 +702,20 @@ export const HURT = {
   station: { level: 0.32, inSeconds: 0.38, outAt: 0.48, outSeconds: 0.62, formants: [420, 900, 1600], q: 2.6, breath: 1.6, humHz: [98, 147, 196], humSeconds: 1.6, hum: 0.22, humLowpassHz: 900, beat: [0.62, 0.7] },
   /** The animal that hurt you calls from where it struck, as it springs back (YOU_HURT.recoilMetres) to come again. */
   callVolume: 0.9,
-  quiet: { level: 0.45, inSeconds: 0.7, outAt: 0.95, outSeconds: 1.9, formants: [380, 820, 1400], q: 2.4, breath: 1.1, fallShare: 0.7, beats: [[1.3, 0.8], [2.35, 0.5]] },
+  // Sound fifteen (R181 (2): "one exhale as it mends"; the blood withdraws over one second, art/blood's bloodMend): a catch
+  // of breath and the one long exhale over that second, the heart's last beat inside it, one beat on (60 / HURT.heart.bpm).
+  quiet: { level: 0.45, inSeconds: 0.18, outAt: 0.16, outSeconds: 1.05, formants: [380, 820, 1400], q: 2.4, breath: 1.1, fallShare: 0.7, beats: [[0.58, 0.6]] },
   /**
    * Sound eleven (the brief: "a heartbeat that has a cause this time"; stranger T heard step.bump as one with none): your
    * heart while you are hurt, under the breath, a lub and a softer dub (`dubAfter` on, `dub` of it), each a thump falling
-   * from `hz` to `toHz` with its body at `bodyHz` so a laptop plays it. It starts with the blow (`startSeconds` after it),
-   * racing at `bpm.blow`, settles over `settleSeconds` to `bpm.steady`, and over the quiet stretch's ease
-   * (HURT.ease) slows toward `bpm.mended` and softens; the quiet mend's out-breath carries its last two beats
-   * (HURT.quiet.beats: [seconds, gain]) at that pace, and then it is gone; a lit station's mend has one (HURT.station.beat).
+   * from `hz` to `toHz` with its body at `bodyHz` so a laptop plays it. Sound fifteen (R181 (2); the coordinator's 22:04Z
+   * line, art/blood 9313c287): it beats with the blood's held pulse, its first lub `startSeconds` after the blow and then
+   * `bpm` steady for as long as you are hurt, so each swell of the blood (bloodPeriod, 120 / 104 s: a swell takes two
+   * beats, its first at 0.35 s) comes on a lub. It raced at 132 from the blow and slowed toward 66 by the mend, which no
+   * held pulse can follow. Over the quiet stretch's ease (HURT.ease) it softens; the quiet mend's exhale carries its last
+   * beat (HURT.quiet.beats: [seconds, gain]), and then it is gone; a lit station's mend has one (HURT.station.beat).
    */
-  heart: { level: 0.3, startSeconds: 0.35, bpm: { blow: 132, steady: 104, mended: 66 }, settleSeconds: 8, dubAfter: 0.14, dub: 0.6, hz: 64, toHz: 40, seconds: 0.17, bodyHz: 165, bodyQ: 1.3, body: 1.8, beat: 0.9, click: 2.5, clickHz: 1100, clickQ: 2.5, clickSeconds: 0.02 },
+  heart: { level: 0.3, startSeconds: 0.35, bpm: 104, dubAfter: 0.14, dub: 0.6, hz: 64, toHz: 40, seconds: 0.17, bodyHz: 165, bodyQ: 1.3, body: 1.8, beat: 0.9, click: 2.5, clickHz: 1100, clickQ: 2.5, clickSeconds: 0.02 },
 } as const
 
 /**
@@ -1567,4 +1604,99 @@ export const ISLAND_VOICES = {
     hunt: { at: 0.14, notes: [[0, 392, 0.22], [0.26, 587.33, 0.5]], lowpassHz: 1800, gain: 1.2 },
   },
   loose: { level: 0.4, gateHz: 420, gateSeconds: 0.25, stepsAt: 0.3, steps: 9, stepGap: 0.07, stepHz: 260, callAt: 0.7, call: 0.7 },
+} as const
+
+/**
+ * Sound fifteen (R177 (4), R182; Addendum 30): how near an animal awake to you must be to be heard prowling (PROWL) and to
+ * step the night's bed down: the distance a hunter sees you in the dark (HUNTER_SIGHT.darkMetres, 05's), so inside the
+ * reach of its eyes. The play tool's near or far is PLACE.nearMetres (src/game/sound/ears.ts, the step tool's wording).
+ * Mine.
+ */
+export const EARS = {
+  nearMetres: 18,
+  /** A sound stands out of the rest when its loudest 400 ms is this many dB over everything else heard with it. Mine. */
+  aboveDb: 3,
+} as const
+
+/**
+ * Sound fifteen, step 2 (R177 (1), R182 (2); the research's rules 4 and 5): the growl, from where the animal stands, for its
+ * whole lead to the bite. The rules' growl (`tell`, gameplay's R182 (1): `inSeconds` 2 out of view, 1 in it) starts the
+ * near voice's snort and the first of its growl (VOICES.near), and under it a held growl (coming.ts, COMING_SOUND's voice)
+ * that rises over the lead (`lead`, or `leadSeconds` when the rules give none) and holds risen `holdSeconds` past it, moved
+ * with the animal every frame, until its bite lands, it dies or it leaves the night. Within `reachMetres` (FODDER.stalkMetres,
+ * where a raptor crouches to leap: biting reach) it is close-miked: its breath and snarl open over the growl (`close`, a
+ * band at `closeHz` and the rattle quicker by `closeRattle`), so an animal that can bite you sounds different from one
+ * farther off. `holdSeconds` is gameplay's ANIMAL_UNSEEN.growlHoldsSeconds; mine until it is on main.
+ */
+export const GROWL = {
+  leadSeconds: 2,
+  /** Its held growl begins this far risen (the coming's begins at COMING_SOUND.startShare), so it is clear from its first moment. */
+  startShare: 0.7,
+  holdSeconds: 4,
+  reachMetres: 8,
+  close: { hz: 2600, q: 1.4, gain: 0.55, inSeconds: 0.12 },
+  closeRattle: 1.35,
+} as const
+
+/**
+ * Sound fifteen, step 2 (R177 (1): "you can hear directionally where they're prowling around"; the research's rules 4 and
+ * 6): an animal awake to you (warning or hostile, scene.ts `stirred`) that hunts, within EARS.nearMetres and not growling,
+ * is heard prowling where it is: a low rasping breath through its teeth (`breath`, two formants) and a claw set down
+ * (`claw`), each time `quietSeconds` have gone without any sound of its own (a hiss, a chitter, a step), then every
+ * `everySeconds` (never even, so it is no pulse: the heartbeat is hurt's alone). `level` at `law`'s reach.
+ * While one prowls near, the night's bed (wind, sea, insects, far calls) steps down by `duckDb` over `duckSeconds`, and
+ * comes back over `backSeconds` once none is (the research's rule 6). Mine.
+ */
+export const PROWL = {
+  level: 0.9,
+  law: { nearMetres: 6, power: 0.8 },
+  quietSeconds: 1.6,
+  everySeconds: [1.3, 2.4],
+  breath: { seconds: 0.55, formants: [520, 1150], q: 3.2, hz: 92, voiced: 0.35, rasp: 31 },
+  claw: { at: 0.4, seconds: 0.05, hz: 3900, q: 2.2, gain: 0.6 },
+  duckDb: -7,
+  duckSeconds: 0.6,
+  backSeconds: 2.5,
+} as const
+
+/**
+ * Sound fifteen, step 2 (R181 (2), the research's rule 5: "Walls and distance make sounds duller and quieter"): a sound from
+ * an animal with a wall, a building or cover between you (anything that blocks sight, src/core/geom/ray.ts lineOfSight) is
+ * heard round it: through a low-pass at `hz` and `db` quieter. Walls are looked for within `metres`. Mine.
+ */
+export const WALLED = { hz: 650, db: -9, metres: 60 } as const
+
+/**
+ * Sound fifteen, step 2 (R181 (2), the research's rule 5: "Pan on speakers; use HRTF on headphones for front, back and
+ * height"): how a placed sound is put round you. `speakers`: the engine's own two ears (PLACE: level, time and shadow).
+ * `headphones`: Web Audio's head-related panner (PannerNode, panningModel 'HRTF') at the sound's place round your head, its
+ * own fall with distance off (the engine's law keeps it). The default is speakers: the head-related placement is made for
+ * two ears in two cups and colours a sound strangely played into a room, and the page cannot tell which is plugged in;
+ * plain panning reads left from right on both. The setting is the small headphones button beside the speaker (mute.ts),
+ * remembered in the browser; `?ears=headphones` in the address sets it for a tool. Mine.
+ */
+export const EARS_OUT = { defaultMode: 'speakers', modes: ['speakers', 'headphones'], headHeightMetres: 1.7 } as const
+
+/**
+ * Sound fifteen, step 3 (R181 (4): "how 'behind' is told on two plain speakers ... found by play"; the research: "The sources
+ * give front and back only through HRTF"): what a sound behind you carries on speakers, besides its side, by `way`:
+ * - `dull`: duller as it comes round behind (PLACE.behindHz), the engine's since round one;
+ * - `pinna`: dull, and the band the outer ear lifts for a sound in front (`pinnaHz`, a dip of `pinnaDb` at `pinnaQ`) taken
+ *   out and its loudness given back (`pinnaMakeupDb`), and closer-miked: its share of the space's echo times `dryShare` (a thing at your back is heard close, not across
+ *   the park);
+ * - `echo`: dull, and a short echo `echoSeconds` after it at `echoGain`, as off something in front of you, darker (`echoHz`).
+ * Each scales with how far behind (-ahead). Headphones need none: the head-related panner places it. Kept: see
+ * docs/proof/sound/for-ears.md, the first question. Mine.
+ */
+export const BEHIND = {
+  way: 'pinna' as 'dull' | 'pinna' | 'echo',
+  pinnaHz: 2000,
+  pinnaDb: -15,
+  pinnaQ: 0.55,
+  /** What the dip takes from a growl's loudness, given back, so a sound behind is not heard as farther off. */
+  pinnaMakeupDb: 5.5,
+  dryShare: 0.4,
+  echoSeconds: 0.016,
+  echoGain: 0.45,
+  echoHz: 2400,
 } as const
