@@ -264,6 +264,15 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('radio.chatter', ground(event.at))]
     // R178 (2), (3): the character's wordless moment; nothing in the night makes a sound for it.
     case 'lockdown':
+    // lane/room, 2026-12-20 (src/contract/room.ts, asked of sound in asks/sound.md): the room's events; nothing heard until sound gives them cues.
+    case 'wheel':
+    case 'hatchAjar':
+    case 'hatchDown':
+    case 'hatchUp':
+    case 'keeperGate':
+    case 'roomEntered':
+    case 'leverHold':
+    case 'leverThrown':
       return []
     // The last job pulled: the town's gate starts to open, far off, where it is.
     case 'gateOpens':

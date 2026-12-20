@@ -36,6 +36,7 @@ export type ClipName =
   | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'seize' | 'warn' | 'charge' | 'leap'
   | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'tackle' | 'wait' | 'wave' | 'panic' | 'flutter' | 'flee'
   | 'open' | 'closed' | 'dead' | 'on' | 'hold' | 'breached' | 'takeoff' | 'burn' | 'wreck'
+  | 'turn' | 'bent'
 
 export interface AssetSpec {
   readonly name: string
@@ -177,6 +178,20 @@ export const ASSETS = [
   { name: 'opening.door', size: [3.2, 3.2, 0.6], pivot: 'base', clips: ['open', 'closed'], what: "The heavy door at the tunnel's end in its frame: standing open, then swung shut (closed at time 0 to 1 is how far), shaking as the raptor hits it." },
   { name: 'opening.claw', size: [1.8, 2.4, 6], pivot: 'base', clips: ['attack'], what: "The claw that tears through the dome and takes a member: the talons' grip at the origin, the arm behind along -Z; attack at time 0 to 1 opens the talons, closes them at half, holds." },
   { name: 'opening.map', size: [0.42, 0.06, 0.3], pivot: 'base', clips: [], what: 'The folded park map for the opening set. Omit on automatic issue at the door (R151).' },
+
+  // lane/room, 2026-12-20: STAND-INS for prototype 1's zone room (src/contract/room.ts, src/assets/room/standins.ts), grey,
+  // sized as Astra's art/rooms pieces so the swap is a change of name: zone.hatch, gate.wicket, zone.floor, zone.wall,
+  // zone.panel, zone.ladder, prop.mast. The tunnel, its cap and the hatch's glass have no art yet.
+  { name: 'standin.room.hatch', size: [4, 3.6, 3.6], pivot: 'base', clips: ['closed', 'turn', 'open'], what: "STAND-IN for zone.hatch: a keeper's hatch in a pen's ground, its wheel on top; turn 0 to 1 the wheel's turn, open 0 to 1 a hand's width." },
+  { name: 'standin.room.wicket', size: [8, 3.5, 6], pivot: 'base', clips: ['closed', 'open', 'bent'], what: "STAND-IN for gate.wicket: the keeper's gate in a pen's fence with a short fence either side, its front out of the pen; bent, forced outward where the animals left." },
+  { name: 'standin.room.floor', size: [24, 5, 20], pivot: 'base', clips: [], what: "STAND-IN for zone.floor: the zone room's floor, ceiling and ceiling lights, origin at the floor's middle, under the ground." },
+  { name: 'standin.room.wall', size: [4, 5, 0.3], pivot: 'span', clips: [], what: "STAND-IN for zone.wall: one 4 m bay of the zone room's wall, laid along x with gaps where the tunnels come in." },
+  { name: 'standin.room.tunnel', size: [4, 3, 3.2], pivot: 'span', clips: [], what: 'STAND-IN: one 4 m bay of a tunnel from a hatch to the room, floor, walls and ceiling and no ends, laid along x.' },
+  { name: 'standin.room.cap', size: [3.2, 3, 0.3], pivot: 'base', clips: [], what: "STAND-IN: the blind end of a tunnel past its hatch's ladder." },
+  { name: 'standin.room.ladder', size: [1.3, 5, 0.5], pivot: 'base', clips: [], what: "STAND-IN for zone.ladder: the ladder from a tunnel's floor up to its hatch." },
+  { name: 'standin.room.panel', size: [3, 4, 1.4], pivot: 'base', clips: ['on', 'hold', 'dead'], what: "STAND-IN for zone.panel: the room's lever on its panel with the zone's alarm light; hold 0 to 1 the lever's travel, dead thrown." },
+  { name: 'standin.room.mast', size: [4, 28, 4], pivot: 'base', clips: [], what: "STAND-IN for prop.mast: the zone's mast over its room, a lamp at its top seen across the zone." },
+  { name: 'standin.room.glass', size: [1.2, 0.1, 1.2], pivot: 'base', clips: [], what: "STAND-IN: the hatch's glass seen from below; variant 1, an animal stands over it." },
   { name: 'vehicle.helicopter-wreck', size: [14, 5.6, 14], pivot: 'base', clips: [], what: 'Destroyed rescue helicopter on its marked pad. 0 rolled, 1 nose down. Night only.' },
   // Breach helicopter nose +Z, open starboard side -X. The three heli clips loop in place for four seconds.
   { name: 'vehicle.helicopter', size: [11.7, 4, 13], pivot: 'base', clips: ['idle', 'takeoff', 'heliFar', 'heliNear', 'heliWait'], what: 'The escape helicopter on the strongpoint pad in the escape ending.' },
