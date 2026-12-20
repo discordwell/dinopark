@@ -1700,3 +1700,58 @@ export const BEHIND = {
   echoGain: 0.45,
   echoHz: 2400,
 } as const
+
+/**
+ * Sound sixteen (R188 (2); 09 sections 2, 3.1 and 12): the sounds of prototype 1, the zone's room behind the map's night,
+ * each heard as the room lane's event says (src/contract/room.ts on lane/room). Every number mine, 2026-12-20, to be heard
+ * by its cold players.
+ * - `gate`: the keeper's gate swung (keeperGate): a short hinge squeal, the latch's clack, the mesh's rattle, the post's knock.
+ * - `ratchet`: the hatch's wheel, one pawl a click every `everySeconds` while the wheel turns (one `wheel` event a tick; the
+ *   engine lets one in each), none once let go: the click's pitch, its body and the seal's groan rise with the share turned.
+ * - `ajar`: the seal giving and the lid lifted a hand's width onto its stay (hatchAjar); `open`: the lid swung right back
+ *   and laid down on its stop (the whole of it, as you go through: hatchDown, hatchUp).
+ * - `ladder`: a boot on each steel rung and a hand on the rail, `rungs` of them `everySeconds` apart (after `open`).
+ * - `hum`: the room's lights and air, held while you are in it (scene `below.inRoom`).
+ * - `lever`: the lever thrown home (leverThrown): the spring's creak, its clunk, the contacts' snap; `alarmDies`: the alarm's
+ *   hum after it, sagging `sag` in pitch and gone over `seconds`.
+ * - `dart`: the dart gun's pop (pneumatic: no low report, as a pistol has) and its slow reload, `reloadSeconds` long.
+ * - `stumble`, `slur`: a darted animal (3.1): its feet going from under it and its call slowed and sagging.
+ * - `overhead`: from below, an animal walking within `metres` overhead, its feet through the ground (`lowpassHz`), at most one
+ *   step each `stepSeconds` for one that has moved `movedMetres` since its last.
+ * - `rumble`: from below, at a hatch (`hatchMetres`), an animal standing within `animalMetres` of it heard through the steel:
+ *   its breath and its weight shifting, under `lowpassHz`; with none there, nothing.
+ */
+export const ROOM_SOUND = {
+  gate: { level: 0.5, squealHz: [1800, 2500], squealSeconds: 0.22, squeal: 0.18, latchAt: 0.24, latchHz: [2600, 1400], latch: 0.9, rattleHz: 3400, rattleSeconds: 0.3, rattle: 0.35, rattleRateHz: 24, postHz: 110, postSeconds: 0.14, post: 0.6 },
+  ratchet: { level: 0.4, everySeconds: 0.14, pawlHz: 2300, pawlRise: 0.3, bodyHz: 620, bodySeconds: 0.05, body: 0.7, ringHz: 1900, ringSeconds: 0.08, ring: 0.12, groanFrom: 0.7, groanHz: 85, groanSeconds: 0.16, groan: 0.35 },
+  ajar: { level: 0.55, suckHz: 3000, suckSeconds: 0.16, suck: 0.35, groanHz: 70, groanBandHz: 420, groanSeconds: 0.55, groan: 0.7, stayAt: 0.6, stayHz: 320, staySeconds: 0.2, stay: 0.8 },
+  open: { level: 0.6, groanHz: [90, 62], groanBandHz: 380, groanSeconds: 0.95, groan: 0.75, clangAt: 1.0, clangHz: 880, clangSeconds: 0.8, clang: 0.7, thudHz: 170, thudSeconds: 0.18, thud: 0.9 },
+  ladder: { level: 0.45, rungs: 6, everySeconds: 0.42, bootHz: 1100, rungHz: 460, rungSeconds: 0.16, rung: 0.8, handAt: 0.18, handHz: 2200, hand: 0.25 },
+  hum: { level: 0.12, hz: 60, harmonics: [1, 2, 3, 5], airHz: 500, air: 0.5, inSeconds: 0.8, outSeconds: 0.5, rowSeconds: 6, heldSeconds: 600 },
+  lever: { level: 0.65, creakHz: 1200, creakSeconds: 0.2, creak: 0.3, clunkHz: 95, clunkToHz: 60, clunkSeconds: 0.22, clunk: 1, bodyHz: 230, bodySeconds: 0.16, body: 0.7, snapAt: 0.03, snapHz: 3200, snap: 0.5 },
+  alarmDies: { level: 0.35, at: 0.15, hz: [120, 180, 240], buzzHz: 2400, buzz: 0.25, seconds: 2.6, sag: 0.7 },
+  dart: { level: 0.6, popHz: 1700, popSeconds: 0.03, pop: 1, hissHz: 4200, hissSeconds: 0.28, hiss: 0.3, ringHz: 2600, ringSeconds: 0.06, ring: 0.15, reloadSeconds: 2.6, breechHz: 2000, breech: 0.7, slideSeconds: 0.22, slideHz: 1400, slide: 0.25, seatAt: 0.7, seatSeconds: 0.45, seatHz: 1500, seat: 0.3, shutAt: 1.35, shutHz: 1800, shut: 0.9, chargeAt: 1.7, chargeSeconds: 0.7, chargeHz: 5000, charge: 0.25 },
+  /** A darted animal (3.1): its feet going from under it, `feet` apart, the last dragged, and its own call slowed `long` times, sagging `cents`. */
+  stumble: { level: 0.9, feet: [0, 0.17, 0.52], dragAt: 0.6, dragSeconds: 0.45, dragHz: 380, drag: 0.5 },
+  slur: { level: 0.9, long: 1.9, cents: [-80, -700] },
+  overhead: { metres: 14, lowpassHz: 260, volume: 0.8, stepSeconds: 0.55, movedMetres: 0.6 },
+  rumble: { level: 0.5, rowSeconds: 5, heldSeconds: 30, hatchMetres: 3, animalMetres: 4, lowpassHz: 170, breathHz: 0.35, breath: 0.8, shiftEverySeconds: [2, 4.5], shiftHz: 48, shiftSeconds: 0.35, shift: 0.6, inSeconds: 0.6, outSeconds: 0.4 },
+} as const
+
+/**
+ * Sound sixteen (R188 (2); 09 sections 7.1, 7.4, 8 and 12): the sounds of prototype 2, the second screen, as its lane's
+ * moments say. Every number mine, 2026-12-20. The day's alarm is the park's klaxon already built (`park.siren`); the
+ * radio is the night's wordless one (`radio.chatter`).
+ * - `chair`: the chair's move one way (7.4: 0.8 to 1.4 s of the two): a castor's roll and a creak; no breath, step, hand or
+ *   voice, so nothing in it says a person is in the room.
+ * - `truck`: the station's truck arriving and stopping: its diesel's firing, `rpm` falling, its tyres, a brake's sigh.
+ * - `rotor`: the helicopter passing over: the blades' slap at `slapHz`, the turbine's whine, rising and falling over `seconds`.
+ * - `gates`: the main gates on the town road: the motor and the rollers for `rollSeconds`, shut with a clang and a chain,
+ *   open with the latch's clank first and a soft stop.
+ */
+export const DESK_SOUND = {
+  chair: { level: 0.5, rollSeconds: 0.6, rollHz: 340, rollQ: 1.4, rumbleHz: 18, roll: 0.8, creakHz: 260, creakBandHz: 1100, creakQ: 12, creakSeconds: 0.24, creak: 0.35 },
+  truck: { level: 0.5, seconds: 3.4, firingHz: [42, 26], lowpassHz: 320, tyreHz: 900, tyre: 0.3, brakeAt: 2.6, brakeHz: 5200, brakeSeconds: 0.5, brake: 0.25 },
+  rotor: { level: 0.5, seconds: 4.5, slapHz: 5.5, bladeHz: 700, bladeQ: 2, whineHz: 2200, whine: 0.08 },
+  gates: { level: 0.55, rollSeconds: 2.4, motorHz: [140, 112], motorBandHz: 700, motor: 0.3, rollHz: 260, roll: 0.5, clangHz: 620, clangQ: 14, clangSeconds: 1.2, clang: 0.9, thudHz: 95, thudSeconds: 0.25, thud: 0.8, chainHz: 3000, chainSeconds: 0.4, chain: 0.3, latchHz: 1500, latch: 0.8, stopHz: 200, stop: 0.4 },
+} as const

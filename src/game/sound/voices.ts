@@ -5,7 +5,8 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
-import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
+import { PROTO_VOICE } from './protoVoices.ts'
+import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, ROOM_SOUND, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -1800,6 +1801,54 @@ export function chimeOf(s: Strike, broken: { readonly sag: number; readonly slow
 
 const chime: Voice = (s) => chimeOf(into(s, DAY_CUES.chime.level), null)
 
+// ---------------------------------------------------------------- sound sixteen: the room's animals (ROOM_SOUND)
+
+/** A darted animal (09 section 3.1): its feet going from under it, the last dragged. */
+const stumble: Voice = (s, kind) => {
+  const k = kind ?? 'velociraptor'
+  const v = ROOM_SOUND.stumble
+  v.feet.forEach((at, i) => footfallOf({ ...later(s, at), limp: i === v.feet.length - 1 }, k))
+  const t = s.t + v.dragAt
+  const n = noise(s, t, v.dragSeconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, t, v.drag, v.dragSeconds * 0.2, v.dragSeconds, v.dragSeconds * 0.5)
+  n.connect(filter(s.ctx, 'lowpass', v.dragHz * (1.4 - sizeOf(k) * 0.6), 1)).connect(e).connect(s.out)
+}
+
+/** A darted animal's call: its own, slowed and sagging, as the dart takes it. */
+const slur: Voice = (s, kind) => {
+  const v = ROOM_SOUND.slur
+  callOf(bent(s, v.cents[0], v.cents[1], v.long), kind ?? 'velociraptor', { angry: false, long: v.long })
+}
+
+/** From below: an animal's foot on the ground overhead, its weight through the earth and nothing of its claws. */
+export function overheadOf(s: Strike, kind: AnimalKind): void {
+  const low = filter(s.ctx, 'lowpass', ROOM_SOUND.overhead.lowpassHz, 0.9)
+  low.connect(s.out)
+  footfallOf({ ...s, out: low }, kind)
+}
+
+/** From below, at a hatch: an animal standing over it heard through the steel, for `seconds`: breath and weight, under all. Its sources. */
+export function rumbleOf(s: Strike, kind: AnimalKind, seconds: number): AudioScheduledSourceNode[] {
+  const v = ROOM_SOUND.rumble
+  const size = sizeOf(kind)
+  const low = filter(s.ctx, 'lowpass', v.lowpassHz * (1.3 - size * 0.5), 1)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 1, v.inSeconds, seconds, v.outSeconds)
+  low.connect(e).connect(s.out)
+  const breath = noise(s, s.t, seconds)
+  breath.connect(tremolo(s, v.breathHz * (1.4 - size * 0.6), 0.85, seconds)).connect(gain(s.ctx, v.breath)).connect(low)
+  const sources: AudioScheduledSourceNode[] = [breath]
+  for (let t = s.t + between(s.rng, v.shiftEverySeconds) * 0.5; t < s.t + seconds - v.shiftSeconds; t += between(s.rng, v.shiftEverySeconds)) {
+    const o = osc(s, 'sine', v.shiftHz * (1.2 - size * 0.4), t, v.shiftSeconds)
+    const se = envelope(s.ctx)
+    strike(se.gain, t, v.shift, 0.03, v.shiftSeconds)
+    o.connect(se).connect(low)
+    sources.push(o)
+  }
+  return sources
+}
+
 /** Every cue's voice. The animal ones read the kind; the rest ignore it. */
 export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'ui.click': (s) => click(into(s, DAY_CUES.click.level), null),
@@ -1885,6 +1934,11 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.rise': (s, kind) => animalRise(into(s, STUN_SOUND.rise.level), kind),
   // Round five: the builder's acts (dayVoices.ts); a pen is its fence going up, then its animal's voice from inside.
   ...DAY_VOICE,
+  ...PROTO_VOICE,
+  'animal.stumble': (s, kind) => stumble(into(s, ROOM_SOUND.stumble.level), kind),
+  'animal.slur': (s, kind) => slur(into(s, ROOM_SOUND.slur.level), kind),
+  'animal.overhead': (s, kind) => overheadOf(into(s, ROOM_SOUND.overhead.volume), kind ?? 'triceratops'),
+  'hatch.rumble': (s, kind) => void rumbleOf(into(s, ROOM_SOUND.rumble.level), kind ?? 'velociraptor', ROOM_SOUND.rumble.rowSeconds),
   'build.pen': (s, kind) => {
     DAY_VOICE['build.pen'](s)
     if (kind) callOf(into({ ...s, t: s.t + DAY_VOICES.pen.callAt }, DAY_VOICES.pen.call * DAY_VOICES.pen.level), kind)

@@ -3,6 +3,7 @@
  * frame's view: which half you are in, how grown the park is, how many guests are on the walk, which
  * animals are where and what you are standing on. Pure: the same state hears the same scene.
  */
+import type { Below } from './below.ts'
 import type { Actor, ActorAttention, Framed } from '../../contract/breach.ts'
 import type { BreachAct, GameState } from '../../contract/game.ts'
 import type { GroundBox, GroundOutline, ScreenView } from '../../contract/view.ts'
@@ -138,6 +139,8 @@ export type SoundScene =
        * numbers (engine.ts eventDice) and two replays of a night name the same voices. Absent off the rules (the sounds page).
        */
       readonly tick?: number
+      /** Sound sixteen (ROOM_SOUND, below.ts): below ground under prototype 1's room: in the room or a tunnel, and the hatches. */
+      readonly below?: Below
       readonly player: Vec2
       readonly surface: 'paving' | 'grass'
       readonly animals: readonly HeardAnimal[]
