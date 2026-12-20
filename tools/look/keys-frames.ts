@@ -109,6 +109,8 @@ for (const park of parks) {
     const at = { x: radio.x + (dx / n) * 2, z: radio.z + (dz / n) * 2 }
     shots.push([`${park}-radio`, standAt(outside, at, radio, -0.3), {}, 0.2])
     shots.push([`${park}-radio-answered`, standAt({ ...outside, breach: { ...outside.breach, mapNight: { ...outside.breach.mapNight!, radioAt: 0 as never } } }, at, radio, -0.3), {}, 0.2])
+    // Round thirty-one (Addendum 33 item 2): the radio answering, a second into his line (the lesson's plate writes it).
+    shots.push([`${park}-radio-saying`, standAt({ ...outside, breach: { ...outside.breach, mapNight: { ...outside.breach.mapNight!, radioAt: (outside.breach.tick - TICK_HZ) as never } } }, at, radio, -0.3), {}, 0.2])
     // Look round thirty-one, step 5: the radio from 6 m, and the shelter (the strongpoint) from 30 m in front of its door.
     shots.push([`${park}-radio-6`, standAt(outside, { x: radio.x + (dx / n) * 6, z: radio.z + (dz / n) * 6 }, radio, -0.1), {}, 0.2])
     const sp = cellCentreWorld(level.strongpoint, level.cellWorldMetres)
