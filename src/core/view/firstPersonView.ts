@@ -1661,7 +1661,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: way.gate.open >= 1 ? 'open' : 'closed' }))
     // Look round thirty: the radio a press of E answers (R178) is drawn where the rules hear it, out from the shelter's step,
     // so its key has a thing to stand on (keycaps.ts).
-    entities.push(entity('way:radio', 'prop.radio', on(way.radio), { scale: WAY_RADIO.scale }))
+    // Look round thirty-one, step 5: on a crate (WAY_RADIO.crate), so it reads as a set on a box and not a gun held up.
+    const crate = assetSpec('prop.crate').size[1] * WAY_RADIO.crate
+    entities.push(entity('way:radio:crate', 'prop.crate', on(way.radio), { scale: WAY_RADIO.crate }), entity('way:radio', 'prop.radio', on(way.radio, crate), { scale: WAY_RADIO.scale }))
   }
 
   const { guardSave: save } = guardSaveOf(act, happened)
