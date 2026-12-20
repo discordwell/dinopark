@@ -17,7 +17,7 @@ design is `docs/design/09-zones-and-screens.md` sections 3 to 6; what the protot
 ## Branch and head
 
 `lane/room` at `ddad32ec` (the checks ran at `679f6dd6`; the commits after it are `main`'s documents). State:
-**in the gate** in candidate 70 when this was written; the README's table says where it ended up.
+**on main and live on the test door** since 2026-12-20T08:17Z (candidate 70 passed every stage of the gate with 2,786 tests).
 
 ## What is done, and how you know
 

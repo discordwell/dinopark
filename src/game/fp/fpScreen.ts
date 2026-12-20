@@ -326,7 +326,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         const carriedNow = [...movingLights(entities), ...actors.lights(), ...manFlash.frame(actors.shots(), time)]
         // R102: the opening's room and tunnel keep their paper print.
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow, {
-          interior: view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel',
+          // lane/room: under the zone's room, its tunnels and room keep the paper print as the opening's do.
+          interior: view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel' || view.room?.below === true,
           // A look tool may draw the shot without its light, to show what it adds (tools/look/far.ts); play never sets it.
           flash: (window as unknown as { __fpNoFlash?: boolean }).__fpNoFlash === true ? 0 : flash(view.entities),
         })
