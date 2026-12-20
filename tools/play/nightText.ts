@@ -39,14 +39,20 @@ export function lookText(d: LookData, reactionMs: number): string {
   const hud = view.hud
   lines.push(`Night clock ${clockOf(d.tick)} from the door (${(d.sinceTicks / TICK_HZ).toFixed(1)} s since your last look). Your acts take effect ${reactionMs} ms after this look.`)
   lines.push(`You: ${heldWords(d.held)}.${d.pending.length ? ` Not yet done: ${d.pending.length} act(s), the next in ${((d.pending[0]!.inTicks) / TICK_HZ).toFixed(2)} s.` : ''}`)
-  const hands = hud.crosshair ? `rifle, ${hud.rounds} of ${hud.roundsMax} rounds` : hud.roundsMax > 0 ? `rifle, ${hud.rounds} rounds` : 'no rifle'
-  const map = hud.map === null ? 'no map yet' : hud.map.raisedSeconds > 0 ? `map raised (${hud.map.raisedSeconds.toFixed(1)} s)` : 'map in hand, down'
+  const gun = view.way?.gun ?? 'rifle'
+  const hands = hud.crosshair ? `${gun}, ${hud.rounds} of ${hud.roundsMax} rounds` : hud.roundsMax > 0 ? `${gun}, ${hud.rounds} rounds` : 'no gun'
+  const map = hud.map === null ? 'no map yet' : hud.map.raisedSeconds > 0 ? `map raised (${hud.map.raisedSeconds.toFixed(1)} s)` : `map in hand, down${d.held.map ? ' though M is held (let go of it to raise it again)' : ''}`
   lines.push(`Hands: ${hands}; ${map}.${hud.hold !== null ? ` Holding: ${Math.round(hud.hold * 100)}% done.` : ''}`)
   lines.push(view.hurt ? `You are hurt (${view.hurt.seconds.toFixed(1)} s ago). Another hit will bring a man in or end you.` : 'You are well.')
   if (hud.detail.length) lines.push(`Detail: ${hud.detail.map((m) => `${m.name} ${m.state === 'withYou' ? 'with you' : m.state}`).join(', ')}.`)
   if (hud.jobs) lines.push(`Shelter door: ${hud.jobs.jobs.filter((j) => j.done).length} of ${hud.jobs.sockets} sockets filled (${hud.jobs.jobs.length} jobs marked).`)
   if (view.opening) lines.push(`The opening: ${view.opening.beat}${view.opening.mapRaised ? ', the map held up' : ''}.`)
   if (view.boarding) lines.push(`Boarding the helicopter: ${view.boarding.seconds.toFixed(1)} of ${view.boarding.of} s.`)
+  const way = view.way
+  if (way) {
+    lines.push(`Gun: ${way.gun}${way.lowered ? ', lowered while the map is up (it does not fire, and you cannot run)' : ''}${way.holstered ? `; holstered: ${way.holstered.gun}, ${way.holstered.rounds} rounds` : ''}.`)
+    if (way.scene) lines.push(`The checkpoint: ${way.scene.seconds.toFixed(1)} of ${way.scene.of} s; the hands take the pistol at ${way.scene.pistolAt} s and the map at ${way.scene.mapAt} s.`)
+  }
 
   const words: string[] = []
   if (hud.caption) words.push(`"${hud.caption}"`)
@@ -63,6 +69,9 @@ export function lookText(d: LookData, reactionMs: number): string {
     words.push(`a mark at the ${b.degrees < 0 ? 'left' : 'right'} edge of the screen: something may strike in ${t.inSeconds.toFixed(1)} s`)
   }
   if (hud.headlineNear) words.push('the big one has called and is coming')
+  if (way?.prompt) words.push('the folded map and its key M, small in a corner')
+  if (way?.lockdown) words.push(`the lockdown at the ${way.lockdown.at}${way.lockdown.line ? `: "${way.lockdown.line}"` : ''}`)
+  if (way?.answer) words.push(`the radio: "${way.answer.line}"`)
   lines.push(words.length ? `On screen: ${words.join('; ')}.` : 'On screen: nothing written.')
 
   // The tool's choice (2026-12-20), to keep a look short: every animal and person, the ten nearest built things, the six
@@ -145,6 +154,14 @@ export function mapText(act: BreachAct, map: MapView | null): string {
   if (map.route.length) lines.push(`The man's route in blue: ${map.route.map((r) => `${r.kind} (${r.x.toFixed(1)}, ${r.y.toFixed(1)})${r.done ? ' done' : ''}`).join(' then ')}.`)
   if (map.wake) lines.push(`Ticked: you would wake at the station at (${map.wake.x.toFixed(1)}, ${map.wake.y.toFixed(1)}).`)
   if (map.refuge) lines.push(`Lit: the nearest lit station at (${map.refuge.x.toFixed(1)}, ${map.refuge.y.toFixed(1)}).`)
+  if (map.way) {
+    const w = map.way
+    const toward = COMPASS[Math.round(((-w.fan.yaw / (Math.PI / 4)) % 8 + 8) % 8) % 8]
+    lines.push(`A fan from (${w.fan.x.toFixed(1)}, ${w.fan.y.toFixed(1)}) toward the ${toward}, ${Math.round((w.fan.halfAngle * 360) / Math.PI)} degrees wide.`)
+    if (w.rings.length) lines.push(`Pencil rings: ${w.rings.map((r) => `${r.kind} at (${r.x.toFixed(1)}, ${r.y.toFixed(1)})${r.crossed ? ' crossed through' : ''}`).join('; ')}.`)
+    if (w.points) lines.push(`Weapon stations: ${w.points.map((p) => `(${p.x.toFixed(1)}, ${p.y.toFixed(1)})${p.emptied ? ' emptied' : ''}`).join('; ') || 'none'}.`)
+    if (w.lesson) lines.push("The margin's lesson shows on this raise.")
+  }
   if (map.shelter) lines.push(`The shelter at (${map.shelter.x.toFixed(1)}, ${map.shelter.y.toFixed(1)}), ${map.shelter.jobs.jobs.filter((j) => j.done).length} of ${map.shelter.jobs.sockets} sockets filled; jobs: ${map.shelter.jobs.jobs.map((j) => `${j.shape}${j.done ? ' done' : ''}`).join(', ')}.`)
   return lines.join('\n') + '\n'
 }

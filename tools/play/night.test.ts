@@ -7,7 +7,7 @@ import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { advanceGame } from '../../src/core/game.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripted/breachBot.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
-import { nightAtTheDoor, parseAct } from './night.ts'
+import { nightAtTheDoor, parseAct, type DoorSwitches } from './night.ts'
 import { actionsOf, createNightPlay, type Summary } from './nightPlay.ts'
 
 /** A night stopped here has not ended. */
@@ -27,8 +27,8 @@ const ACTS = [
   'do=wait&ticks=90',
 ]
 
-function playActs(park: string): Summary {
-  const { act, seed } = nightAtTheDoor(park)
+function playActs(park: string, switches: DoorSwitches = {}): Summary {
+  const { act, seed } = nightAtTheDoor(park, undefined, switches)
   const night = createNightPlay({ start: act, park, seed, out: null })
   for (const words of ACTS) {
     night.look()
@@ -40,10 +40,10 @@ function playActs(park: string): Summary {
 
 describe('the night harness', () => {
   it('gives the same summary for the same acts on the same park and seed', () => {
-    for (const park of ['compact', 'thin']) {
-      const first = playActs(park)
+    for (const [park, switches] of [['compact', {}], ['thin', {}], ['exposed', { way: 'map' }]] as const) {
+      const first = playActs(park, switches)
       expect(first.minutes).toBeGreaterThan(0.6)
-      expect(playActs(park)).toEqual(first)
+      expect(playActs(park, switches)).toEqual(first)
     }
   }, 120_000)
 

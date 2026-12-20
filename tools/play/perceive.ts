@@ -185,6 +185,20 @@ export function perceive(act: BreachAct, view: FirstPersonView): Perceived {
     const b = l.on ? sees(flat(l.at), SIGHT.lampMetres) : null
     return b ? [{ ...b, way: l.way === true }] : []
   })
+  // The map's night (lane/way): its things the view names in `way`, as the screen draws them.
+  const way = view.way
+  if (way) {
+    const things: [string, string, { readonly x: number; readonly z: number }, string | null][] = [
+      ['way:checkpoint', 'checkpoint booth', way.checkpoint.at, null],
+      ['way:radio', 'radio', way.radio, null],
+      ['way:gate', "the town's gate", way.gate.at, way.gate.open >= 1 ? 'open' : way.gate.open > 0 ? 'opening' : 'locked'],
+      ...way.wrecks.map((w, i): [string, string, { readonly x: number; readonly z: number }, string | null] => [`way:wreck:${i}`, 'a wrecked helicopter', w.at, null]),
+    ]
+    for (const [key, what, at, state] of things) {
+      const b = sees(at, SIGHT.builtMetres, 2)
+      if (b) built.push({ key, what, bearing: b, state })
+    }
+  }
   const jobLights = (view.jobLights ?? []).flatMap((j) => {
     const b = sees(j.at, SIGHT.lampMetres)
     return b ? [{ ...b, state: j.state }] : []

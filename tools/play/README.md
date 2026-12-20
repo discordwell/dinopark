@@ -13,8 +13,8 @@ have it where it's just playing the game natively so we can test game balance!"
 node tools/play/night.ts compact [seed] [port] [--reaction-ms=250] [--out=dir]   # or sprawling, exposed, thin, rich, fenced
 ```
 
-The night starts at the door, as the test door's `attack=door` starts it. The game's clock moves only when you act,
-so take as long as you like to think.
+The night starts at the door, as the test door's `attack=door` starts it; `--fight=wound` and `--way=map` lay on it the
+test door's switches of those names. The game's clock moves only when you act, so take as long as you like.
 
 | Op | Returns |
 | --- | --- |
@@ -24,8 +24,8 @@ so take as long as you like to think.
 | `op=state` | The whole truth as JSON, for an analyst. A playtester never reads it. |
 | `op=end`, `op=close` | Ends the night with its summary; `close` also stops the server. |
 
-The look names only what the screen would show. An animal in a lamp's light or close by is named by kind; farther
-off in the dark it is "a large dark shape" or "a smaller dark shape", or only its eyes. Directions are clock hours
+The look names only what the screen would show. An animal lit or close is named by kind; farther off in the dark it
+is "a large dark shape" or "a smaller dark shape", or only its eyes. Directions are clock hours
 (12 ahead, 3 to your right) with metres. Sounds give a side (left, right, ahead, behind, at you) and near or far.
 
 Verbs, joined with commas to do them at once (`do=stop,fire`):
@@ -44,7 +44,7 @@ number is the tool's choice (`REACTION_MS` in `nightPlay.ts`); `--reaction-ms` c
 
 ### What it writes
 
-Each session writes `transcript.jsonl`, a line for each look and act. When the night ends, or on `op=end`, it writes
+Each session writes `transcript.jsonl`, a line for each look and act, and at the night's end (or `op=end`)
 `summary.json` and `summary.txt`:
 
 - how the night ended and its minutes
