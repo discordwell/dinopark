@@ -474,7 +474,11 @@ export interface FirstPersonView {
    * next hit that lands brings a man's scene or ends the night; `seconds` since the hit that hurt you. The HUD rims the
    * frame in blood (hurt.ts). Absent: well.
    */
-  readonly hurt?: { readonly seconds: number }
+  readonly hurt?: {
+    readonly seconds: number
+    /** Look round twenty-nine, R181 (3): seconds since the save's first hurt (gameplay's BreachState.hurtTold), while it is the one now. Absent: none, or another. */
+    readonly toldSeconds?: number
+  }
   /**
    * R95(d), nothing answers E with nothing: a use press refused in this frame, with the relays it waits
    * for (site cell centres), whose marks the map pulses once the next time it is raised; and the key

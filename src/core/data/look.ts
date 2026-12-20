@@ -435,34 +435,16 @@ export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as 
 export const STRIKE_MARK = { slashes: 3, length: 17, width: 3, apart: 6, lean: 5, bow: 0.8, stagger: 3, inset: 14, rim: 1, leadSeconds: 1.5, hzFrom: 3, hzTo: 9, red: '#ff1506', onYouMetres: 1.5 } as const
 
 /**
- * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."; his side: "blood at the
- * screen's edge and on your hands, your breath heard"): while you are hurt the frame is rimmed in blood, in the print's
- * own pixels (hurt.ts), so "the next one kills" reads in one glance and is never the haze of an animal that has seen you
- * (soft, bright, one side, pulsing) nor R139's strike mark (hard slashes, one side, blinking): all four edges, still,
- * darkest at the border and dark red inward. The rim is `base` print pixels deep, `ripple` more or less along it (two
- * waves `waves` print pixels long), `corner` more in each corner fading over `cornerReach`, and `drips` hanging from the
- * top edge (share of the width, print pixels long), stepped `step` pixels. Its `layers` are drawn outermost first, each
- * `share` of the depth, opaque: a bright lip on the inside, blood, and dark at the border; for `wetSeconds` after the hit
- * the lip is `wet`, drying to its own colour.
+ * Look round nineteen (05 rule 3): while you are hurt the frame is bloodied; look round twenty-nine (R181 (1)): with the
+ * artist's blood (art/blood, src/game/fp/hurt.ts), drawn on a canvas of the print's own pixels.
  */
 export const HURT_EDGE = {
-  base: 7,
-  ripple: 3,
-  waves: [23, 9],
-  corner: 34,
-  cornerReach: 64,
-  drips: [[0.18, 16], [0.23, 8], [0.71, 20], [0.86, 10]],
-  step: 2,
-  layers: [{ share: 1, colour: '#b0130b' }, { share: 0.85, colour: '#760a05' }, { share: 0.32, colour: '#330302' }],
-  wet: '#e0241a',
-  wetSeconds: 1.2,
   /**
    * Look round twenty-three (stranger Q's finding 12: "twice I heard player.hurt with no red frame"; the rules hurt you and
-   * mend you in one tick in a lit station, and a man's save can follow a tick after the hurt): the rim stands at least
-   * `leastSeconds` from the hurt, through a man's scene until he is down, and then leaves over `leaveSeconds`, fading.
+   * mend you in one tick in a lit station, and a man's save can follow a tick after the hurt): the blood stands at least
+   * `leastSeconds` from the hurt, through a man's scene until he is down, and then withdraws over the kit's bloodMend.
    */
   leastSeconds: 0.7,
-  leaveSeconds: 0.8,
   /**
    * Look round twenty-six (actors' round fifteen: "The hurt-player red border frames every man's scene, so the scene's own
    * colours compete with it"): through a man's scene for you, after its first `leastSeconds`, the rim stands at this opacity.
@@ -475,9 +457,58 @@ export const HURT_EDGE = {
  * hurt variant (`variant`, the kit's hurtVariant: blood on the moving fingers, cuffs and the receiver's near side), and
  * for `flinchSeconds` after the hit the held pieces flinch (the kit's flinchHeld on the group under the eye).
  */
+/**
+ * R181 (3), the coordinator's words of 2026-12-19 (dated 2026-12-19; keep as worded until he changes them; they change
+ * when the zone's room replaces the station): the line the first time a player is hurt, once in a save and in play.
+ */
+export const HURT_TOLD = 'You are hurt. One more hit kills you. A lit station mends you.'
+
 export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
 
-export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3 } as const
+/**
+ * Look round twenty-nine (art/checkpoint, "Placement and ownership"): the map's night's pistol in the hands. `hands`: fp.hands'
+ * variant holding it (hurt, HURT_HELD.variant on from it: 6); `slideBack`: fp.pistol's variant with the slide held back,
+ * from the last shot until refilled (0 otherwise).
+ */
+export const PISTOL_HELD = { hands: 4, slideBack: 1 } as const
+
+/**
+ * Look round twenty-nine (08 sections 2.3 and 2.4; art/checkpoint's pencil marks, src/assets/looks/brochure/pencil.ts):
+ * on the final paper (MAP_FACE.sheet, its pixels) the circle is drawn no smaller than `leastPixels` in radius (the
+ * coordinator, accepting the art: "the tightest circle is thinner than a pencil stroke at whole-park scale: give it a
+ * least width"; larger, it still holds the truth), and a rack's mark is `rackPixels` across (the packet's 21). The
+ * lesson's two drawings (src/game/fp/lesson.ts) use `graphite` on `paper`. [mine] Undo: leastPixels 0.
+ */
+export const PENCIL = { leastPixels: 4, rackPixels: 21, graphite: '#514a62', paper: '#fffbed' } as const
+
+/**
+ * Look round twenty-nine (08 section 2.1; the owner, 2026-12-19: "It should indicate that you need to look at the map."):
+ * under the map's night the one prompt is the artist's folded map and its M key (art/checkpoint `foldedMap`, `size`
+ * print pixels, drawn at native size), `inset` print pixels from the top and right (the packet's "width − 42, 5"),
+ * while an objective is new and the map not raised since (WayView.prompt). Undo: no picture.
+ */
+export const FOLDED_MAP = { size: [37, 20], inset: 5 } as const
+
+/**
+ * Look round twenty-nine (R177 (3), Addendum 23: the red wash at the screen's edge for an animal out of the frame leaves
+ * both nights once gameplay's check of the growl is green on main). Under the map's night it is never drawn; on today's
+ * night it is drawn while `today` is true. The one constant that takes it off today's night: false.
+ */
+export const RED_WASH = { today: true } as const
+
+/**
+ * Look round twenty-nine (R182 (3)): the setting, off by default, that marks each animal's sound at the frame's edge on its
+ * side (src/game/fp/soundMarks.ts): a mark stays `holdSeconds`, `least` print pixels at `farMetres` and beyond, `most`
+ * close by, `inset` print pixels in from the border, in the paper's `ink` on a dark `rim`; never red. [mine] Undo: the
+ * box never shown (the setting stays off).
+ */
+export const SOUND_MARKS = { holdSeconds: 1.2, least: 6, most: 12, farMetres: 40, inset: 9, ink: '#dce4e2', rim: '#050808' } as const
+
+/**
+ * Look round twenty-nine, R181 (3) (`hurtToldSeconds`, the first-hurt line's seconds on the screen from the rules'
+ * `hurtTold`, [guess]: long enough to read eleven words twice). The line itself is HURT_TOLD.
+ */
+export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3, lessonDrawing: 9, hurtToldSeconds: 6 } as const
 
 /**
  * Round fifteen (05 sections 1 and 10, "the brass row"): the rifle's rounds as a row of cartridges under the sight
@@ -817,6 +848,14 @@ export const MAP_FACE = {
   upClipSeconds: 0.5,
   /** Metres the held map is lifted above the sheet's own pose, so the whole park is in the frame. */
   lift: 0.1,
+  /**
+   * Look round twenty-nine (08 section 2.2: "The map fills the lower two thirds of the view. The top third still shows the
+   * world"): under the map's night the raised map is art/checkpoint's night sheet (fp.map variant 1, its two grips part of
+   * the sheet, no fp.hands), at the eye lifted `lift` and brought `toward` metres nearer than the art's own pose, so its
+   * face spans 33.3% to 99.2% of the frame's height at 16:9 (heldMap.test.ts). Undo: lift 0, toward 0 (the art's pose:
+   * 40.8% to 96.5%).
+   */
+  way: { variant: 1, lift: 0.027, toward: 0.085 },
   pixels: [512, 325],
   /**
    * R102: the face is drawn at `pixels` and copied once, with no smoothing, to this coarser sheet, the
