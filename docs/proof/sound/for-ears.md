@@ -9,3 +9,9 @@ Open the sounds page behind the test door (`test/sounds.html`). Every row named 
 5. **In biting reach.** Play `animal.growl:velociraptor@9m-ahead`, then `animal.growl:velociraptor@6m`. Is the second different, a snarl in your face and not only a louder growl? The rules say an animal in biting reach sounds different (R182 (2)).
 
 What changed since sound fourteen: every bite now comes after a growl from where its animal stands, held until the bite and placed on its side. An animal awake to you within 18 m is heard prowling. The night's bed steps down while one is near. A sound round a wall is duller. The headphones button places sounds with the browser's head model. The heartbeat while hurt keeps the blood's pulse, and you breathe out once as you mend. Question 1 comes first because it is the one the numbers cannot settle.
+
+## Three more (sound sixteen)
+
+6. **The big one is not a raptor.** Play `animal.growl:velociraptor@9m-behind`, then `animal.growl:tyrannosaurus@12m-behind`. Without the names, would you say the second is a much bigger animal, and not the same raptor nearer? Measured they now stand 4.0 dB apart in colour and 5.1 in shape, just past the line (4 and 5) where the table calls two sounds confusable, against 3.1 and 3.5 before (COMING_SOUND sizeBandCents, sizeRattle, sizeGrowl: a trial). The numbers cannot say whether that reads as "bigger" or only "lower".
+7. **Something waits behind the hatch.** Play `hatch.rumble:velociraptor`, then `room.hum`. Does the first say "an animal is right on the other side of that hatch", and not only "the room's machinery"? On a laptop it is quiet (-31 dB against the hum's -33); say if you had to lean in.
+8. **A growl in the rain.** Play `rain`, then `rain:animal.growl:velociraptor@9m-behind`. Does the growl still stand out at once from the rain? Rain is off in the game (RAIN.on false) until a person says it does.
