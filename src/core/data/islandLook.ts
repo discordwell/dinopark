@@ -100,11 +100,13 @@ export const ISLAND_LOOK = {
   penScale: 0.42,
   /**
    * The pens' places in a zone, local metres from its middle (+z toward the viewer's lower left), in order. The landing uses
-   * the first ten (its north is the strip's); another zone all.
+   * the first ten (its north is the strip's); another zone all. Round five, step 4: the places the selected zone's switch
+   * stands over (the middle and right of the zone's middle row) come last, so the first pens of a zone are seen with its
+   * switch open (the third cold player's switch stood over its own zone's pens).
    */
   penSlots: [
-    [-25, 36], [35, 36], [95, 36], [150, 36],
-    [-150, 92], [-90, 92], [-30, 92], [30, 92], [90, 92], [150, 92],
+    [-150, 92], [-90, 92], [-30, 92], [150, 36], [90, 92], [150, 92],
+    [-25, 36], [35, 36], [95, 36], [30, 92],
     [-60, -40], [0, -40], [60, -40], [120, -40],
   ] as readonly (readonly [number, number])[],
   landingPenSlots: 10,
