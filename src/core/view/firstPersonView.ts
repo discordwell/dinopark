@@ -1717,8 +1717,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
         entities.push(entity('held:hands', 'fp.hands', hung, { ...lower, variant: PISTOL_HELD.hands }), entity('held:pistol', 'fp.pistol', hung, { ...lower, variant: b.rounds === 0 ? PISTOL_HELD.slideBack : 0 }))
       }
     }
-  } else if (level.way !== undefined && b.map?.knocked === true) {
-    // R81 under the map's night: the night sheet hangs at the bottom of the frame, in its own grips.
+  } else if (level.way !== undefined && (b.map?.knocked === true || raised !== null)) {
+    // Under the map's night the night sheet hangs at the bottom of the frame, in its own grips: knocked down (R183 (1): by a
+    // hurt; a warning no longer knocks it) or, look round thirty-one, step 2 (mapfix's .audit/hand2/004-tap2-down.jpg),
+    // held up through a man's scene (R123), where it fell to today's branch below and hung today's sheet in the hands.
     entities.push(entity('held:map', 'fp.map', v3(0, MAP_FACE.way.lift - MAP_FACE.way.knockedDrop, MAP_FACE.way.toward), { clip: 'idle', clipTime: MAP_FACE.upClipSeconds, variant: MAP_FACE.way.variant }))
   } else if (b.map?.knocked === true || raised !== null) {
     // R81: a warning near you knocked it down; it hangs at the bottom of the frame, in your hands, until you let go of the key.

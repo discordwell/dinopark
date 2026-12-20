@@ -8,8 +8,8 @@ import * as T from 'three'
 import { describe, expect, it } from 'vitest'
 import type { BreachAct } from '../../contract/game.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
-import { NIGHT_PRINT } from '../../core/data/look.ts'
-import { seedOf } from '../../core/ids.ts'
+import { MAP_FACE, NIGHT_PRINT } from '../../core/data/look.ts'
+import { memberId, seedOf } from '../../core/ids.ts'
 import { breachView } from '../../core/view/firstPersonView.ts'
 import { withWay } from '../../core/breach/mapNight.ts'
 import { getAsset } from '../../assets/registry.ts'
@@ -104,4 +104,15 @@ describe('the held map under the map night, knocked down', () => {
       expect(knocked).toBeGreaterThan(0.1)
       expect(knocked).toBeLessThan(up)
     })
+
+  // Regression (look round thirty-one, step 2; mapfix's .audit/hand2/004-tap2-down.jpg): with the map up through a man's
+  // scene (R123) under the map's night, the view fell to today's branch and hung today's sheet in fp.hands.
+  it('held up through a man\'s scene, the night sheet hangs in its own grips, not today\'s sheet in the hands', () => {
+    const b = { ...played.breach, hits: [...played.breach.hits, { tick: played.breach.tick, cause: { kind: 'headline' as const }, takenBy: memberId(0), died: true }], map: { raisedSeconds: 2, circle: null, notes } }
+    const held = breachView({ ...played, breach: b as typeof played.breach }, []).entities.filter((e) => e.key.startsWith('held:'))
+    expect(held.map((e) => e.key)).toEqual(['held:map'])
+    expect(held[0]!.variant).toBe(MAP_FACE.way.variant)
+    const [top] = faceSpan({ raisedSeconds: 2, circle: null, notes }, 16 / 9, { ...played, breach: b as typeof played.breach })
+    expect(top).toBeGreaterThan(0.8)
+  })
 })
