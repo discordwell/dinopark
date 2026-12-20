@@ -37,7 +37,7 @@ try {
       const img = await load(src as string)
       const p = pixels(img)
       const k = m ? pixels(await load(m as string)) : null
-      const [x0, y0, x1, y1] = b as number[]
+      const [x0, y0, x1, y1] = b as readonly number[]
       const ls: number[] = []
       for (let i = 0; i < p.length; i += 4) {
         const x = (i / 4) % img.width, y = Math.floor(i / 4 / img.width)
@@ -47,7 +47,7 @@ try {
       }
       ls.sort((a, c) => a - c)
       const at = (q: number) => (ls.length ? ls[Math.min(ls.length - 1, Math.floor(q * ls.length))]! : NaN)
-      return { n: ls.length, p50: at(0.5), p95: at(0.95), p99: at(0.99), max: ls.at(-1) ?? NaN, above: ls.filter((l) => l > (b as number[])[4]!).length }
+      return { n: ls.length, p50: at(0.5), p95: at(0.95), p99: at(0.99), max: ls.at(-1) ?? NaN, above: ls.filter((l) => l > (b as readonly number[])[4]!).length }
     }, [await url(file), maskUrl, [...box, over]] as const)
     console.log(`${file}: ${r.n} px; luma median ${r.p50.toFixed(0)}, p95 ${r.p95.toFixed(0)}, p99 ${r.p99.toFixed(0)}, max ${r.max.toFixed(0)}; ${r.above} over ${over}`)
   }
