@@ -91,7 +91,16 @@ export function pencilBearing(c: Pen, at: Projection, b: Bearing) {
     const t = Math.min(.3, 3.4 / Math.hypot(x - a, y - b))
     return [a + (x - a) * t, b + (y - b) * t]
   }
-  sketch(c, [start(0), ...fan, start(-1)], sure)
+  // TRIAL (look round thirty-one, step 4): the fan open, never one closed outline: its two edges, and short ticks
+  // pointing outward along its far arc, so a ring inside it is not wrapped into a loop.
+  const along = (p: Pair, q: Pair, n = 8): Pair[] => Array.from({ length: n + 1 }, (_, i) => [p[0] + ((q[0] - p[0]) * i) / n, p[1] + ((q[1] - p[1]) * i) / n] as Pair)
+  sketch(c, along(start(0), fan[0]!), sure)
+  sketch(c, along(start(-1), fan.at(-1)!), sure)
+  for (let i = 4; i < fan.length - 4; i += 6) {
+    const [x, y] = fan[i]!, [a, b] = foot[i]!
+    const d = Math.hypot(x - a, y - b) || 1
+    sketch(c, along([x - ((x - a) / d) * 4, y - ((y - b) / d) * 4], [x, y], 3), sure)
+  }
   sketch(c, ring, sure, true)
 }
 

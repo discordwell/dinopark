@@ -737,6 +737,24 @@ export function drawPencil(c: CanvasRenderingContext2D, at: Projection, map: Map
   // places over it, as a loose fan drawn over the airstrip's ring hid it whole (compact 04 and 05, exposed 12: the reader
   // took the town for the nearest ring, 63 to 77 degrees off).
   if (map.circle) {
+    // TRIAL (look round thirty-one, step 4): what tells distance on the squashed paper: two faint dotted rings round the
+    // circle's middle at 100 m and 200 m on the ground, drawn as the paper squashes them.
+    c.save()
+    c.globalAlpha = 0.75
+    c.strokeStyle = '#514a62'
+    c.lineWidth = 1
+    c.setLineDash([2, 3])
+    for (const r of [100, 200]) {
+      c.beginPath()
+      for (let i = 0; i <= 96; i++) {
+        const a = (i / 96) * Math.PI * 2
+        const [x, y] = at(night.fan.x * metres + r * Math.cos(a), night.fan.y * metres + r * Math.sin(a))
+        if (i === 0) c.moveTo(x, y)
+        else c.lineTo(x, y)
+      }
+      c.stroke()
+    }
+    c.restore()
     const halfAngle = (night.fan.halfAngle * 180) / Math.PI
     pencilBearing(c, at, { x: night.fan.x * metres, z: night.fan.y * metres, yaw: night.fan.yaw, radius: map.circle.radius * metres, halfAngle })
   }
