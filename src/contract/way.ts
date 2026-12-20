@@ -51,6 +51,12 @@ export interface WayLevel {
    * the checkpoint, the airstrip and the town's gate.
    */
   readonly named: readonly { readonly kind: 'station' | 'penGate' | 'checkpoint' | 'airfield' | 'town'; readonly at: Vec2 }[]
+  /**
+   * Addendum 30 (2) (src/core/breach/wayApproach.ts `mendApproaches`): the bays of a ground's fence the cut left down so
+   * that no place the night sends you to is reached only round the back from the side the map's straight line brings you:
+   * each its collider's id (gone from `geometry.colliders`) and its middle (world metres). Absent: none needed.
+   */
+  readonly opened?: readonly { readonly id: string; readonly at: Vec2 }[]
 }
 
 // ---------------------------------------------------------------- the rules' state (BreachState.mapNight)
@@ -160,6 +166,8 @@ export interface MapNightView {
   readonly points: readonly { readonly kind: 'rack'; readonly x: number; readonly y: number; readonly emptied: boolean }[] | null
   /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise. */
   readonly lesson: boolean
+  /** Addendum 30 (2): each second way in the cut made (WayLevel.opened, a ground's fence left down), at its middle in site cells: drawn on the paper as a gap. */
+  readonly ways: readonly { readonly x: number; readonly y: number }[]
 }
 
 /**

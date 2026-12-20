@@ -266,6 +266,14 @@ export const WAY_PARKS = { built: 60, readSeconds: 60 } as const
  * [guess] tools/way-approach.ts and the check over parks (src/core/testing/wayApproach.ts; Addendum 30 (2)): a walker on
  * the map's straight line to a place is near at `nearMetres` (MAP_LIE.findMetres, where the fog lets it see the place);
  * its approach is hidden when the walk from there is more than `mostRatio` times the straight metres and more than
- * `leastMetres` longer. Undo: any; the instrument's.
+ * `leastMetres` longer. Undo: any; the instrument's and the cut's mend's (src/core/breach/wayApproach.ts).
  */
-export const WAY_APPROACH = { nearMetres: 30, mostRatio: 2, leastMetres: 20 } as const
+export const WAY_APPROACH = {
+  nearMetres: 30,
+  mostRatio: 2,
+  leastMetres: 20,
+  /** Within this many metres of the place, a straight line on open ground has reached it (a lever's reach, PLAYER.relayReachMetres, and a station's door). */
+  reachMetres: 5,
+  /** [guess] The cut's mend (mendApproaches) looks again this many times at most after leaving bays down. Undo: 0 (no mend). */
+  mendPasses: 3,
+} as const

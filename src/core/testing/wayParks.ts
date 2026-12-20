@@ -17,6 +17,8 @@ export interface WayPark {
   readonly name: string
   /** The night at its cut, laid for the map's night. */
   readonly act: BreachAct
+  /** The same night at its cut as today's night has it (no `withWay`). */
+  readonly today: BreachAct
 }
 
 const memo = new Map<string, WayPark | null>()
@@ -26,7 +28,8 @@ export function referenceWayPark(name: (typeof REFERENCE_PARK_NAMES)[number]): W
   const hit = memo.get(name)
   if (hit) return hit
   const { seed, park } = referencePark(name)
-  const out = { name, act: withWay(nightOf(park, seed as Seed).act, 'map') }
+  const today = nightOf(park, seed as Seed).act
+  const out = { name, act: withWay(today, 'map'), today }
   memo.set(name, out)
   return out
 }
@@ -44,7 +47,8 @@ export function builtWayPark(seed: number): WayPark | null {
     if (!(e instanceof Error) || !e.message.startsWith('latePark:')) throw e
     late = null
   }
-  const out = late === null ? null : { name, act: withWay(nightOf(late, seed as Seed).act, 'map') }
+  const today = late === null ? null : nightOf(late, seed as Seed).act
+  const out = today === null ? null : { name, act: withWay(today, 'map'), today }
   memo.set(name, out)
   return out
 }

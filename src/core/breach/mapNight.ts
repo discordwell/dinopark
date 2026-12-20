@@ -21,6 +21,7 @@ import { stairFootOf } from './lead.ts'
 import { doorRelaysOf, socketsDone, socketsOf } from './power.ts'
 import { lineOfSight } from '../geom/ray.ts'
 import { openingPoint } from './opening.ts'
+import { mendApproaches } from './wayApproach.ts'
 
 /** Whether the level is laid for the map's night (`withWay`): the one question every rule asks of it. */
 export const mapNightOn = (level: Pick<BreachLevel, 'way'>): level is BreachLevel & { readonly way: WayLevel } => level.way !== undefined
@@ -81,7 +82,8 @@ export function startMapNight(tick: Tick): MapNight {
 export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   if (way === undefined) return act
   // 08 section 3.3: the night starts with the pistol's rounds (level.start, read where the door's load is: startSneak, doorSnapshot).
-  const level: BreachLevel = { ...act.level, way: wayLevelOf(act), start: { ...act.level.start, rounds: PISTOL.rounds } }
+  // Addendum 30 (2): no place the night sends you to is reached only round the back (wayApproach.ts).
+  const level: BreachLevel = mendApproaches({ ...act.level, way: wayLevelOf(act), start: { ...act.level.start, rounds: PISTOL.rounds } })
   const breach: BreachState = { ...act.breach, way, mapNight: startMapNight(act.breach.tick) }
   return { ...act, level, breach }
 }
