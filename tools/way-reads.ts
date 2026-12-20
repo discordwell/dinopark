@@ -40,7 +40,7 @@ function fork(from: GameState, who: BreachProfile): { outcome: Outcome; seconds:
     s = next.state
     if (s.act !== 'breach') return { outcome: 'neither', seconds: i / TICK_HZ }
     if (s.breach.map?.knocked === true) return { outcome: 'knocked', seconds: i / TICK_HZ }
-    if (letsGoOnGrowl(s.breach, learned(who, s.breach.reloads).reactionSeconds)) return { outcome: 'letGo', seconds: i / TICK_HZ }
+    if (letsGoOnGrowl(s.breach, learned(who, s.breach.reloads).reactionSeconds, from.breach.tick as number)) return { outcome: 'letGo', seconds: i / TICK_HZ }
     if ((s.breach.mapNight?.bearings.circleMetres ?? Infinity) <= BEARINGS.tightestStanding.circleMetres + 1e-9) return { outcome: 'finished', seconds: i / TICK_HZ }
   }
   return { outcome: 'neither', seconds: WAY_MEASURE.forkSeconds }
