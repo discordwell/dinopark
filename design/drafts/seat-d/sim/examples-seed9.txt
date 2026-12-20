@@ -1,0 +1,247 @@
+Seed 9. Legend: ~ water, . open, " forest, ^ rock, # route, * viewing point, digits pens, V visitor center, L lab, S station, B bunker, H strongpoint.
+Level maps add: lower-case letters breakages, p fodder pack, x risk pack, M station with waiting members.
+
+## Careful first-timer: rex/mixed/linear, layout line
+
+```
+   ABCDEFGHIJKLMNOPQRST
+ 0 ~~~~~~~~~~~~~~~~~~~~
+ 1 ~......~~~..~444.~.~
+ 2 ~............44455.~
+ 3 ~~.......S...44455~~
+ 4 ~~........##**#*...~
+ 5 ~.........#2223333"~
+ 6 ~........L*2223333"~
+ 7 ~~........#2223333~~
+ 8 ~......11.#"S*^*"""~
+ 9 ~....."11"#""###."~~
+10 ~.....""***###B"..~~
+11 ~~....""""#...""...~
+12 ~.....H~~"#V.....~.~
+13 ~~~~~~~~~~~~~~~~~~~~
+```
+
+| Pen | Species | Fence | Size | Home | Tunnel | Views (gap, fear) | Thrill | Escape/day | Response s | Risk acts |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Velociraptor | electric | 2x2 | yes | 3 tiles | 0, 4.2; 0, 4.2 | 33.7 | 3% | 70 | inspect |
+| 2 | Triceratops | electric | 3x3 (big) | yes | - | 0, 2.8; 0, 2.8 | 20.9 | 1% | 40 | inspect |
+| 3 | Tyrannosaurus | wall | 4x3 (big) | no | - | 0, 4.0; 0, 4.0 | 56.7 | 8% | 40 | inspect |
+| 4 | Diplodocus | wire | 3x3 | yes | 7 tiles | 0, 3.0; 0, 3.0 | 27.7 | 3% | 80 | inspect |
+| 5 | Velociraptor | wall | 2x2 | no | 10 tiles | 0, 2.4; 2, 1.0 | 10.9 | 2% | 80 | inspect |
+
+Thrill 149.9, safety rating 6.9, capacity 7200 guests/day (route 24 tiles), demand 8994, guests 7200, revenue $0.540M/day, upkeep $0.136M/day, multiple 10.
+Stations 2 (regulation minimum 1). Bunker O10 (middle). Strongpoint G12. Lab J6. Visitor center L12. Risk 5. Console stun.
+Money: spend $122.8M of $127M (seed exhibit thrill 33.7 -> Series A $107M).
+Operations over 40 seeded plays: valuation mean $942M, IPO 100%, incidents 3.0, guests hurt 36.1 (drill 12.0), animals shot 0.0.
+
+### Level from Careful first-timer
+
+```
+   ABCDEFGHIJKLMNOPQRST
+ 0 ~~~~~~~~~~~~~~~~~~~~
+ 1 ~......~~~..~444.~.~
+ 2 ~............4d455.~
+ 3 ~~.......M...44455~~
+ 4 ~~........##**#e...~
+ 5 ~.........#2223333"~
+ 6 ~........Lx2b23c33"~
+ 7 ~~....p...#2223333~~
+ 8 ~......a1.x"Mg^i"""~
+ 9 ~....."11"#p"###."~~
+10 ~.....""h*f###B"..~~
+11 ~~....""""#...""...~
+12 ~.....H~~"#V.....~.~
+13 ~~~~~~~~~~~~~~~~~~~~
+```
+Breaker: Tyrannosaurus from pen 3; returns every 8.0 min. Detail 6, cull 4, survivors 2, scattered 2, with you at the start 0.
+Loose: 1 raptor, 2 trike, 4 diplo. Held by walls: 5 raptor.
+Breakages: a=pen 1 pen H8; b=pen 2 pen M6; c=pen 3 pen P6; d=pen 4 pen O2; e=pen 5 view P4; f=pad pad K10; g=pad pad N8; h=pad pad I10; i=pad pad P8.
+Packs: raptor@K8, raptor@G7, raptor@L9, raptor@K6(risk), raptor@K8(risk). Wanderers: trike (pen 2), diplo (pen 4). Usable tunnels: pen 1, pen 4.
+Stations: M8 (1 waiting), J3 (1 waiting). Par 24.9 min.
+Scripted player, 400 plays of this level: clean 32%, finish 74%, minutes 45.1, fights 16.0, rescues 3.3, rescuers lost 2.4, deaths 1.4; lethal hits by source: stalker 1.5, pack 1.4, wanderer 0.9, wave 0.9, contain 0.0.
+Nearest-first order: bunker O10 -> g -> i -> c -> e -> d -> b -> f -> h -> a -> strongpoint G12.
+
+Played IPO check (run.js stream): $973M, public.
+
+## Thrill-seeker: rex/mixed/sprawling, layout ring
+
+```
+   ABCDEFGHIJKLMNOPQRST
+ 0 ~~~~~~~~~~~~~~~~~~~~
+ 1 ~......~~~..~....~.~
+ 2 ~........333.......~
+ 3 ~~.222..*333......~~
+ 4 ~~.222..#333.......~
+ 5 ~..22211*........."~
+ 6 ~..22211#LB..^^^44"~
+ 7 ~~...*11#S...^^^44~~
+ 8 ~....#.**.S555^^"""~
+ 9 ~....#*##""555*"."~~
+10 ~.....""#""555#"..~~
+11 ~~....""*######"...~
+12 ~......~~"*V....H~.~
+13 ~~~~~~~~~~~~~~~~~~~~
+```
+
+| Pen | Species | Fence | Size | Home | Tunnel | Views (gap, fear) | Thrill | Escape/day | Response s | Risk acts |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Triceratops | wire | 2x3 | yes | 2 tiles | 0, 4.0; 0, 4.0 | 38.6 | 8% | 0 | post, platform |
+| 2 | Diplodocus | wall | 3x4 (big) | yes | 4 tiles | 0, 1.2; 1, 0.8 | 7.0 | 1% | 0 | post |
+| 3 | Tyrannosaurus | wall | 3x3 | no | 2 tiles | 0, 4.0; 0, 4.0 | 45.4 | 6% | 0 | inspect, post, platform |
+| 4 | Velociraptor | electric | 2x2 | yes | - | 1, 2.9 | 11.8 | 6% | 0 | post |
+| 5 | Diplodocus | wire | 3x3 | no | - | 0, 3.0; 1, 2.1 | 21.1 | 12% | 0 | post |
+
+Thrill 123.9, safety rating 7.1, capacity 7200 guests/day (route 24 tiles), demand 7435, guests 7200, revenue $0.540M/day, upkeep $0.140M/day, multiple 10.
+Stations 2 (regulation minimum 2). Bunker K6 (forward). Strongpoint Q12. Lab J6. Visitor center L12. Risk 8. Console smart.
+Money: spend $120.4M of $137M (seed exhibit thrill 38.6 -> Series A $117M).
+Operations over 40 seeded plays: valuation mean $1258M, IPO 100%, incidents 3.3, guests hurt 13.8 (drill 10.0), animals shot 0.0.
+
+### Level from Thrill-seeker
+
+```
+   ABCDEFGHIJKLMNOPQRST
+ 0 ~~~~~~~~~~~~~~~~~~~~
+ 1 ~......~~~..~....~.~
+ 2 ~........333.......~
+ 3 ~~.222..*3c3......~~
+ 4 ~~.222..x333.......~
+ 5 ~..22211*......p.."~
+ 6 ~..2221a#LB..^^pd4"~
+ 7 ~~...b11#M...^^^44~~
+ 8 ~....#.**.M55p^^"""~
+ 9 ~....x*##""5e5*"."~~
+10 ~.....""#""555#"..~~
+11 ~~....""f###x##"...~
+12 ~......~~"*V....H~.~
+13 ~~~~~~~~~~~~~~~~~~~~
+```
+Breaker: Tyrannosaurus from pen 3; returns every 8.0 min. Detail 6, cull 4, survivors 2, scattered 2, with you at the start 0.
+Loose: 1 trike, 4 raptor, 5 diplo. Held by walls: 2 diplo.
+Breakages: a=pen 1 pen H6; b=pen 2 view F7; c=pen 3 pen K3; d=pen 4 pen Q6; e=pen 5 pen M9; f=pad pad I11.
+Packs: raptor@P6, raptor@P5, raptor@N8, raptor@M11(risk), raptor@F7(risk), raptor@F9(risk), raptor@I4(risk). Wanderers: trike (pen 1), diplo (pen 5). Usable tunnels: pen 1, pen 3.
+Stations: K8 (1 waiting), J7 (1 waiting). Par 27.1 min.
+Scripted player, 400 plays of this level: clean 21%, finish 80%, minutes 45.9, fights 16.7, rescues 3.6, rescuers lost 2.8, deaths 1.5; lethal hits by source: stalker 1.6, pack 1.4, wanderer 0.7, wave 0.6, contain 0.8.
+Nearest-first order: bunker K6 -> a -> b -> f -> e -> c -> d -> strongpoint Q12.
+
+Played IPO check (run.js stream): $1270M, public.
+
+## Twist-knower: rex/mixed/sprawling, layout ring
+
+```
+   ABCDEFGHIJKLMNOPQRST
+ 0 ~~~~~~~~~~~~~~~~~~~~
+ 1 ~......~~~..~....~.~
+ 2 ~......222.........~
+ 3 ~~.....222........~~
+ 4 ~~.....222.........~
+ 5 ~.....11*#*......."~
+ 6 ~.....11#LB..^^^"""~
+ 7 ~~....11#..H.^^^33~~
+ 8 ~......"*."""^^^33"~
+ 9 ~.....*##S""""""."~~
+10 ~.....""#"""""""..~~
+11 ~~....""###..*""...~
+12 ~......~~"#V##...~.~
+13 ~~~~~~~~~~~~~~~~~~~~
+```
+
+| Pen | Species | Fence | Size | Home | Tunnel | Views (gap, fear) | Thrill | Escape/day | Response s | Risk acts |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Triceratops | wire | 2x3 | yes | 2 tiles | 0, 4.0; 0, 4.0 | 32.2 | 8% | 40 | - |
+| 2 | Tyrannosaurus | wall | 3x3 | no | 2 tiles | 0, 4.0; 0, 4.0 | 45.4 | 6% | 30 | platform |
+| 3 | Velociraptor | wall | 2x2 | yes | - | 2, 1.0 | 2.5 | 2% | 70 | - |
+
+Thrill 80.0, safety rating 6.6, capacity 5100 guests/day (route 17 tiles), demand 4801, guests 4801, revenue $0.360M/day, upkeep $0.079M/day, multiple 10.
+Stations 1 (regulation minimum 1). Bunker K6 (forward). Strongpoint L7. Lab J6. Visitor center L12. Risk 1. Console smart.
+Money: spend $76.8M of $124M (seed exhibit thrill 32.2 -> Series A $104M).
+Operations over 40 seeded plays: valuation mean $839M, IPO 57%, incidents 3.0, guests hurt 18.2 (drill 10.0), animals shot 2.6.
+
+### Level from Twist-knower
+
+```
+   ABCDEFGHIJKLMNOPQRST
+ 0 ~~~~~~~~~~~~~~~~~~~~
+ 1 ~......~~~..~....~.~
+ 2 ~......222.........~
+ 3 ~~.....2b2........~~
+ 4 ~~.....222.........~
+ 5 ~.....11f#g......."~
+ 6 ~.....1a#LB..^^^"""~
+ 7 ~~....11#..H.^^^33~~
+ 8 ~......"e."""^^^33"~
+ 9 ~.....d##M""""""."~~
+10 ~.....""#"""""""..~~
+11 ~~....""###..c""...~
+12 ~......~~"#V##...~.~
+13 ~~~~~~~~~~~~~~~~~~~~
+```
+Breaker: Tyrannosaurus from pen 2; returns every 8.0 min. Detail 6, cull 4, survivors 2, scattered 1, with you at the start 1.
+Loose: 1 trike. Held by walls: 3 raptor.
+Breakages: a=pen 1 pen H6; b=pen 2 pen I3; c=pen 3 view N11; d=pad pad G9; e=pad pad I8; f=pad pad I5; g=pad pad K5.
+Packs: none. Wanderers: trike (pen 1). Usable tunnels: pen 1, pen 2.
+Stations: J9 (1 waiting). Par 20.3 min.
+Scripted player, 400 plays of this level: clean 96%, finish 100%, minutes 24.7, fights 2.7, rescues 1.1, rescuers lost 1.1, deaths 0.0; lethal hits by source: stalker 1.0, pack 0.0, wanderer 0.1, wave 0.0, contain 0.0.
+Nearest-first order: bunker K6 -> g -> f -> a -> e -> d -> b -> c -> strongpoint L7.
+
+Played IPO check (run.js stream): $831M, missed.
+Bridge round: rebuilt as rex/mixed/sprawling, pens trike/wire, rex/wall, raptor/wall, risk 1; valuation $821M (missed); breach clean 100%, finish 100%, 23.9 min.
+Series A restart: played valuation $879M (public).
+
+## Twist-knower, after the restart: rex/mixed/sprawling, layout ring
+
+```
+   ABCDEFGHIJKLMNOPQRST
+ 0 ~~~~~~~~~~~~~~~~~~~~
+ 1 ~......~~~..~....~.~
+ 2 ~.......111........~
+ 3 ~~...222111.......~~
+ 4 ~~...222111..333...~
+ 5 ~....222**##*333.."~
+ 6 ~.......#L.B#333"""~
+ 7 ~~......*..**^^^""~~
+ 8 ~......"SH"#4444"""~
+ 9 ~....."""""#4444."~~
+10 ~....."""*"#4444..~~
+11 ~~...."""###..""...~
+12 ~......~~"*V.....~.~
+13 ~~~~~~~~~~~~~~~~~~~~
+```
+
+| Pen | Species | Fence | Size | Home | Tunnel | Views (gap, fear) | Thrill | Escape/day | Response s | Risk acts |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Diplodocus | wire | 3x3 | yes | 2 tiles | 0, 3.0; 0, 3.0 | 27.7 | 3% | 0 | post |
+| 2 | Diplodocus | wall | 3x3 | yes | - | 0, 1.2; 1, 0.8 | 7.8 | 2% | 0 | post |
+| 3 | Tyrannosaurus | wall | 3x3 | no | 4 tiles | 0, 4.0; 0, 4.0 | 37.8 | 6% | 0 | post |
+| 4 | Diplodocus | wire | 4x3 (big) | no | 5 tiles | 0, 3.0; 0, 3.0 | 22.7 | 4% | 0 | post |
+
+Thrill 96.0, safety rating 7.2, capacity 5400 guests/day (route 18 tiles), demand 5760, guests 5400, revenue $0.405M/day, upkeep $0.100M/day, multiple 10.
+Stations 1 (regulation minimum 1). Bunker L6 (forward). Strongpoint J8. Lab J6. Visitor center L12. Risk 4. Console smart.
+Money: spend $107.1M of $115M (seed exhibit thrill 27.7 -> Series A $95M).
+Operations over 40 seeded plays: valuation mean $914M, IPO 100%, incidents 3.0, guests hurt 17.9 (drill 10.0), animals shot 0.0.
+
+### Level from Twist-knower, after the restart
+
+```
+   ABCDEFGHIJKLMNOPQRST
+ 0 ~~~~~~~~~~~~~~~~~~~~
+ 1 ~......~~~..~....~.~
+ 2 ~.......111........~
+ 3 ~~...2221a1.......~~
+ 4 ~~...222111..333...~
+ 5 ~....222b*##*3c3.."~
+ 6 ~.......#L.B#333"""~
+ 7 ~~......g..xh^^^""~~
+ 8 ~......"MH"#4444"""~
+ 9 ~....."""""#4d44."~~
+10 ~....."""f"x4444..~~
+11 ~~...."""###..""...~
+12 ~......~~"eV.....~.~
+13 ~~~~~~~~~~~~~~~~~~~~
+```
+Breaker: Tyrannosaurus from pen 3; returns every 8.0 min. Detail 6, cull 4, survivors 2, scattered 2, with you at the start 0.
+Loose: 1 diplo, 4 diplo. Held by walls: 2 diplo.
+Breakages: a=pen 1 pen J3; b=pen 2 view I5; c=pen 3 pen O5; d=pen 4 pen N9; e=pad pad K12; f=pad pad J10; g=pad pad I7; h=pad pad M7.
+Packs: compy@L10(risk), compy@L7(risk). Wanderers: diplo (pen 1), diplo (pen 4). Usable tunnels: pen 1, pen 3, pen 4.
+Stations: I8 (2 waiting). Par 21.7 min.
+Scripted player, 400 plays of this level: clean 86%, finish 100%, minutes 29.2, fights 5.9, rescues 1.3, rescuers lost 1.3, deaths 0.2; lethal hits by source: stalker 0.8, pack 0.1, wanderer 0.5, wave 0.0, contain 0.0.
+Nearest-first order: bunker L6 -> h -> d -> e -> f -> g -> b -> a -> c -> strongpoint J8.
