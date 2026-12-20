@@ -607,16 +607,16 @@ export const VOICES = {
    * `take`: the pistol lifted off the checkpoint's shelf (`grip`) and its slide checked (`check`, two clacks), smaller and
    * higher than the rifle's lever. `draw`: the other gun drawn when the one in hand is dry: the strap and the gun leaving
    * it (`leather`), then its safety off (`click`); the take and the draw are over the night's bed (the first table had them
-   * 5 dB under it). `wreck`: a wrecked helicopter found, the wind in its torn metal, a creak and the thin skin ringing once,
+   * 5 dB under it), and the paper under what it is quieter than in meaning (it was 4.9 LU over a settling animal). `wreck`: a wrecked helicopter found, the wind in its torn metal, a creak and the thin skin ringing once,
    * from where it lies (higher than first built, which read as a station's save: colour 1.7 dB, shape 3.3 dB).
    */
   map: {
-    up: { level: 0.32, seconds: 0.5, hz: 2600, q: 0.7, crackles: 7, crackleHz: 4200, crackle: 0.5 },
-    down: { level: 0.28, seconds: 0.3, hz: 2200, q: 0.7, crackles: 3, crackleHz: 3800, crackle: 0.4, slapHz: 700, slap: 0.8 },
+    up: { level: 0.17, seconds: 0.5, hz: 2600, q: 0.7, crackles: 7, crackleHz: 4200, crackle: 0.5 },
+    down: { level: 0.17, seconds: 0.3, hz: 2200, q: 0.7, crackles: 3, crackleHz: 3800, crackle: 0.4, slapHz: 700, slap: 0.8 },
     pencil: { level: 0.22, strokes: [0, 0.16, 0.3], seconds: 0.11, hz: 5200, q: 1.6 },
     take: { level: 0.75, grip: { hz: 1500, q: 3, seconds: 0.04, gain: 0.8 }, check: { at: [0.3, 0.42], hz: [3000, 2200], seconds: 0.02, gain: 1.2, q: 6 } },
     draw: { level: 0.9, leather: { hz: 900, q: 0.9, seconds: 0.22, gain: 0.6 }, click: { at: 0.26, hz: 2800, seconds: 0.015, gain: 1.1, q: 6 } },
-    wreck: { level: 0.5, fromHz: 330, toHz: 210, seconds: 1.6, grainHz: 23, lowpassHz: 2400, ringHz: 1450, ringQ: 25, ringAt: 0.9, ringSeconds: 1.2, ring: 0.6 },
+    wreck: { level: 0.34, fromHz: 330, toHz: 210, seconds: 1.6, grainHz: 23, lowpassHz: 2400, ringHz: 1450, ringQ: 25, ringAt: 0.9, ringSeconds: 1.2, ring: 0.6 },
   },
   pistol: {
     level: 0.5,
