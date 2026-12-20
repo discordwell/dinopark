@@ -2408,3 +2408,6 @@ Three night lanes, a new rules lane and an art job share dinopark-w4 (load 11 to
 
 ## 2026-12-20T17:47Z the home side has taken up main
 - origin/main moved by three commits from the owner's side while I was idle (not mine): 509bc81d (band.ts: the band's random ties broken the same way on any engine, with tools/same-bits.test.ts extended), 78511c99 (tools/drive.ts takes HAND_CHANNEL), a43db6cc (STATUS: 78511c99 is live; the level fix and the home gate). The site now serves 78511c99, published at 17:30Z from their side. My trunk fast-forwarded to a43db6cc; nothing of mine is unpushed. I publish nothing more unless an addendum asks.
+
+## 2026-12-20T19:07Z home's replay of the map's night arrived on main
+- origin/main moved by one commit from the owner's side (ced0444c: docs/play, three step-mode agent players replay the map's night as night-step-21, 22 and 23). Trunk fast-forwarded. Theirs to act on; I launch nothing (Addendum 35) and publish nothing.
