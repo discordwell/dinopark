@@ -3,6 +3,13 @@
  * None is a rule; each is a judgment about a plausible player, so a person can tune them here.
  */
 export const BOT = {
+  /**
+   * Round twenty-two (R172 (3)): with rounds in hand, short of what a job asks, a scripted player goes for a rack only
+   * when the way through it is no more than this many metres (weighted as its way is) longer than its way to the job:
+   * the rack is on its way, as a person who reads the racks' marks sees it. Dry, it goes to the nearest. [guess] Undo:
+   * Infinity (the nearest rack, wherever it is).
+   */
+  rackDetourMetres: 120,
   /** Round nineteen (RACK): at a rack, the scripted players ask for its rounds when the rifle has room for all of them, or holds this many or fewer. [guess] */
   rackTakeAtMost: 3,
   /** Round nineteen, step 6: a scripted player stays on the animal it aims at unless another as pressing is this much nearer. [guess] */

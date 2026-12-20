@@ -197,6 +197,28 @@ describe('R51 tunnel and door: the raptor', () => {
     for (let k = 1; k < gaps.length; k++) expect(gaps[k]!).toBeLessThan(gaps[k - 1]!)
   })
 
+  // Round twenty-two (sound's 17:12Z; stranger W, sprawling f266-f268: caught facing the tunnel's wall after a second of
+  // "coming" with nothing to see): the raptor stands in your frame only where it is drawn, the plan's walls whole.
+  test('a raptor in the dome behind the tunnel\'s wall is not in your frame; the same raptor in the tunnel ahead is', () => {
+    const framedAt = (you: { u: number; v: number }, it: { u: number; v: number }): number | undefined => {
+      const act = fresh()
+      const o = act.breach.opening!
+      const at = openingPoint(level, you)
+      const raptorAt = openingPoint(level, it)
+      const breach: BreachState = {
+        ...act.breach,
+        player: { ...act.breach.player, at, yaw: yawTo(at, raptorAt) },
+        opening: { ...o, beat: 'tunnel', sinceCut: RAPTOR_AT + 1, movedAt: GRAB_AT, keyAt: GRAB_AT, raptor: { kind: 'velociraptor', at: raptorAt, facing: 0, clip: 'run', clipSeconds: 0 } },
+      }
+      return step({ ...act, breach }, IDLE_INPUT).act.breach.opening?.raptorFramed
+    }
+    // Near the tunnel's right wall at its mouth, looking through that wall at the dome beyond it.
+    expect(framedAt({ u: 1, v: 20 }, { u: 6, v: 27 })).toBeUndefined()
+    // In the tunnel's air, ahead and in the dome through the mouth, it is framed.
+    expect(framedAt({ u: 0, v: 10 }, { u: 0, v: 16 })).toBeGreaterThan(0)
+    expect(framedAt({ u: 0, v: 18 }, { u: 0, v: 30 })).toBeGreaterThan(0)
+  })
+
   test('R64: walking the tunnel never makes the door', () => {
     expect(playTunnel(0, false).breach.opening?.deaths).toBe(1)
   })

@@ -23,7 +23,7 @@ import { corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { playOpening } from '../../testing/opening.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { hearCue } from './engine.ts'
-import { easeOf, heartPaceOf } from './hurt.ts'
+import { easeOf } from './hurt.ts'
 import { sceneOf } from './scene.ts'
 import { stirOf } from './stun.ts'
 
@@ -116,6 +116,18 @@ describe('sound seven: hurt, a man\'s scene and well again, through the rules', 
     expect(scene.filter((c) => c.sound === 'animal.die' || c.sound === 'member.die').map((c) => c.after)).toEqual([down, down])
   })
 
+  // Found playing (sound fifteen, tools/sound/ears.ts): the raptor died where it struck from, with no animal there, while
+  // the rules and the screen lay it where the scene leaves it (saveDownAt).
+  it("the raptor that dies with him is heard dying where the rules lay it (R182 (2): every animal sound comes from an animal)", () => {
+    const { cues, state, events } = ticks[saveAt]!
+    const save = events.find((e): e is Extract<GameEvent, { kind: 'guardSaves' }> => e.kind === 'guardSaves')!
+    if (save.by === 'headline') throw new Error('the corridor has no big one')
+    const lies = state.breach.actors[save.by]!.at
+    const died = cues.find((c) => c.sound === 'animal.die')
+    expect(died?.at).toBeDefined()
+    expect(Math.hypot(died!.at!.x - lies.x, died!.at!.z - lies.z)).toBeLessThan(0.01)
+  })
+
   // Round six played a man's kill as his rifle and the death when the rules dropped the animal (actorDown by 'member');
   // in his scene that comes as the scene ends, after both are down, and would be a third shot from nowhere.
   it('the raptor that died with him is not heard dying a second time when the rules drop it', () => {
@@ -133,8 +145,8 @@ describe('sound seven: the events, one at a time', () => {
     expect(names(one({ kind: 'mended', why: 'quiet' }))).toEqual(['player.mend.quiet'])
   })
 
-  it("R139: a striker's tell is heard from where it is, as it is close", () => {
-    expect(one({ kind: 'tell', by: 3, at: { x: 4, z: -2 }, inSeconds: 1.5 })).toEqual([{ sound: 'animal.near', at: { x: 4, y: 0, z: -2 }, volume: 1 }])
+  it("R139, R177 (1): a striker's growl is heard from where it is, rising over its seconds to the bite", () => {
+    expect(one({ kind: 'tell', by: 3, at: { x: 4, z: -2 }, inSeconds: 1.5 })).toEqual([{ sound: 'animal.growl', at: { x: 4, y: 0, z: -2 }, volume: 1, lead: 1.5 }])
   })
 
   it('plays each of the three pack scenes and the large animals\' on its own clock, as the view chooses them', () => {
@@ -166,17 +178,17 @@ describe('sound seven: the events, one at a time', () => {
     expect(stirOf(GUARD_SCENE.riseSeconds)).toBe(1)
   })
 
-  it('sound eleven: while hurt the heart races from the blow, settles, and slows toward the mend, which carries its last beats', () => {
-    const B = HURT.heart.bpm
-    expect(heartPaceOf(0)).toBe(B.blow)
-    expect(heartPaceOf(HURT.heart.settleSeconds)).toBe(B.steady)
-    expect(heartPaceOf(YOU_HURT.mendQuietSeconds - HURT.ease.seconds)).toBe(B.steady)
-    expect(heartPaceOf(YOU_HURT.mendQuietSeconds)).toBe(B.mended)
-    for (let t = 0; t < YOU_HURT.mendQuietSeconds; t += 0.5) expect(heartPaceOf(t + 0.5)).toBeLessThanOrEqual(heartPaceOf(t))
-    // The quiet mend's two beats are slower than the eased heart, so the heart is heard settling, then not at all.
-    const [a, b] = HURT.quiet.beats
-    expect(60 / (b![0] - a![0])).toBeLessThan(B.mended)
-    expect(b![1]).toBeLessThan(a![1])
+  it("sound fifteen (R181 (2)): while hurt the heart beats on the blood's held pulse, and the mend's one exhale carries its last beat", () => {
+    // art/blood 9313c287: bloodPeriod = 120 / 104 s, a swell takes two beats, the first at 0.35 s with no beat clock.
+    const bloodPeriod = 120 / 104
+    expect((2 * 60) / HURT.heart.bpm).toBeCloseTo(bloodPeriod, 6)
+    expect(HURT.heart.startSeconds).toBe(0.35)
+    // The exhale fills the blood's one-second withdrawal, and the last beat is one beat on, inside it.
+    const q = HURT.quiet
+    expect(q.outAt + q.outSeconds).toBeGreaterThanOrEqual(1)
+    expect(q.outAt + q.outSeconds).toBeLessThan(1.5)
+    expect(q.beats).toEqual([[60 / HURT.heart.bpm, expect.any(Number)]].map(([t, g]) => [expect.closeTo(t as number, 2), g]))
+    expect(easeOf(YOU_HURT.mendQuietSeconds)).toBe(1)
   })
 })
 

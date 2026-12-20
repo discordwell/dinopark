@@ -3,7 +3,8 @@
  * hold. Unlike a cue, whose distance and side are fixed the moment it starts, a held sound is moved
  * every frame, so walking away from it is heard as you walk.
  */
-import { MIX, PLACE } from '../../core/data/sound.ts'
+import { EARS_OUT, MIX, PLACE, WALLED } from '../../core/data/sound.ts'
+import { behindOf, headPanner, moveBehind, moveHead, type EarsMode } from './out.ts'
 import { forward, right, type Vec2 } from '../../core/geom/vec2.ts'
 import { filter, gain } from './synth.ts'
 
@@ -37,25 +38,30 @@ export function heldHeard(law: Law, at: Vec2, ear: Ear | null): { readonly gain:
 export interface Held {
   /** Where the sound's parts play into: they pass its distance, side and space. */
   readonly input: AudioNode
-  /** Heard from `at` by `ear` from `now`: the level, side and dullness glide there within a frame. */
-  move(at: Vec2, ear: Ear | null, now: number): ReturnType<typeof heldHeard>
+  /** Heard from `at` by `ear` from `now`: the level, side and dullness glide there within a frame; `walled`, round a wall (WALLED). */
+  move(at: Vec2, ear: Ear | null, now: number, walled?: boolean): ReturnType<typeof heldHeard>
   /** Where it was heard from at its last move (before one, at you, silent): its stop is logged there (feeding.ts heldAt). */
   readonly heard: ReturnType<typeof heldHeard>
   /** Down to silence over `seconds` from `now`, and let go after. */
   stop(now: number, seconds: number): void
 }
 
-/** A held sound into `into` (and the space's `reverb`), coming in over `inSeconds`. */
-export function held(ctx: BaseAudioContext, into: AudioNode, reverb: AudioNode, law: Law, level: number, now: number, inSeconds: number): Held {
+/** A held sound into `into` (and the space's `reverb`), coming in over `inSeconds`; on headphones placed by the head-related panner (out.ts). */
+export function held(ctx: BaseAudioContext, into: AudioNode, reverb: AudioNode, law: Law, level: number, now: number, inSeconds: number, mode: EarsMode = 'speakers'): Held {
   const input = gain(ctx, 1)
   const fade = gain(ctx, 0)
   fade.gain.setValueAtTime(0, now)
   fade.gain.linearRampToValueAtTime(level, now + Math.max(MIX.declick, inSeconds))
   const distance = gain(ctx, 0)
   const tone = filter(ctx, 'lowpass', PLACE.openHz, 0.5)
-  const pan = new StereoPannerNode(ctx, { pan: 0 })
+  const head = mode === 'headphones' ? headPanner(ctx, 0, 1, -EARS_OUT.headHeightMetres, 1) : null
+  const pan = head ?? new StereoPannerNode(ctx, { pan: 0 })
   const wet = gain(ctx, 0)
-  input.connect(fade).connect(distance).connect(tone).connect(pan).connect(into)
+  input.connect(fade).connect(distance).connect(tone)
+  // Sound fifteen, step 3: on speakers a sound behind you is told by BEHIND.way (out.ts); on headphones the panner places it.
+  const back = head ? null : behindOf(ctx, tone, pan, 0)
+  if (head) tone.connect(pan)
+  pan.connect(into)
   fade.connect(wet).connect(reverb)
   const glide = 0.03
   let heard: ReturnType<typeof heldHeard> = { gain: 0, pan: 0, ahead: 1, metres: 0 }
@@ -64,17 +70,19 @@ export function held(ctx: BaseAudioContext, into: AudioNode, reverb: AudioNode, 
     get heard() {
       return heard
     },
-    move(at, ear, at0) {
+    move(at, ear, at0, walled = false) {
       const h = heldHeard(law, at, ear)
       heard = h
       const air = h.metres > PLACE.airMetres ? Math.max(PLACE.minAirHz, (PLACE.airHz * PLACE.airMetres) / h.metres) : PLACE.openHz
-      const dull = h.ahead < 0 ? PLACE.openHz + (PLACE.behindHz - PLACE.openHz) * -h.ahead : PLACE.openHz
-      distance.gain.setTargetAtTime(h.gain, at0, glide)
-      tone.frequency.setTargetAtTime(Math.min(air, dull), at0, glide)
-      pan.pan.setTargetAtTime(h.pan * (1 - PLACE.shadowGain / 2), at0, glide)
+      distance.gain.setTargetAtTime(h.gain * (walled ? 10 ** (WALLED.db / 20) : 1), at0, glide)
+      tone.frequency.setTargetAtTime(Math.min(air, walled ? WALLED.hz : PLACE.openHz), at0, glide)
+      // On headphones the head-related panner tells behind from ahead; on speakers BEHIND.way does (out.ts).
+      const dry = back ? moveBehind(back, Math.max(0, -h.ahead), at0, glide) : 1
+      if (head) moveHead(head, h.pan, h.ahead, -EARS_OUT.headHeightMetres, h.metres, at0, glide)
+      else (pan as StereoPannerNode).pan.setTargetAtTime(h.pan * (1 - PLACE.shadowGain / 2), at0, glide)
       // The night's space falls away half as fast as the voice: far off it is more space than voice,
       // and still fainter (a cue's space holds up with distance, and a held sound 60 m off was then all space).
-      wet.gain.setTargetAtTime(PLACE.wetNear * Math.sqrt(h.gain), at0, glide)
+      wet.gain.setTargetAtTime(PLACE.wetNear * Math.sqrt(h.gain) * dry, at0, glide)
       return h
     },
     stop(at0, seconds) {

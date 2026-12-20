@@ -2,7 +2,9 @@
 // blocked cell, and the bot that aimed down it turned back and forth on the spot for 57 minutes).
 import { describe, expect, it } from 'vitest'
 import type { NavGrid } from '../geom/nav.ts'
-import { clearLine } from './way.ts'
+import { corridorLevel } from '../../testing/levels.ts'
+import { cellCentreWorld } from '../ids.ts'
+import { clearLine, fieldTo, warmField } from './way.ts'
 
 /** A 10 by 10 grid of 1 m cells with the cells given blocked. */
 function grid(blocked: readonly [number, number][]): NavGrid {
@@ -35,5 +37,23 @@ describe('clearLine', () => {
 
   it('off the grid is not clear', () => {
     expect(clearLine(grid([]), { x: 1.5, z: 1.5 }, { x: -2, z: 1.5 })).toBe(false)
+  })
+})
+
+// Round twenty-two (the hitch): the lead's fields are built a little a tick ahead of time (warmField); the field so
+// built is the one fieldTo builds whole, to the bit, so nothing the lead decides changes.
+describe('warmField', () => {
+  it('a field built a few hundred cells at a time is the field built whole', () => {
+    const level = corridorLevel()
+    const whole = fieldTo(structuredClone(level), level.relays[0]!.box, 2, [], { metres: 4, cost: 6 })
+    let calls = 0
+    while (warmField(level, level.relays[0]!.box, 2, { metres: 4, cost: 6 }, 997) === 0) calls++
+    expect(calls).toBeGreaterThan(10)
+    expect(fieldTo(level, level.relays[0]!.box, 2, [], { metres: 4, cost: 6 })).toEqual(whole)
+    // A second field shares the cells' weights and is the same as built whole too.
+    const other = cellCentreWorld(level.door, level.cellWorldMetres)
+    while (warmField(level, other, 2, { metres: 4, cost: 6 }, 997) === 0);
+    expect(fieldTo(level, other, 2, [], { metres: 4, cost: 6 }).some((d) => Number.isFinite(d) && d > 10)).toBe(true)
+    expect(fieldTo(level, other, 2, [], { metres: 4, cost: 6 })).toEqual(fieldTo(structuredClone(level), other, 2, [], { metres: 4, cost: 6 }))
   })
 })

@@ -32,7 +32,7 @@ export interface Sample {
 
 const ANIMAL_CUES: readonly SoundName[] = ['animal.call', 'animal.roar', 'animal.hiss', 'pack.chitter', 'animal.step', 'animal.charge', 'animal.hurt', 'animal.die', 'animal.feed']
 const OTHER_CUES: readonly SoundName[] = [
-  'job.horn', 'job.done', 'big.call', 'night.siren', 'rack.take', 'member.step', 'relay.breaker', 'relay.already', 'station.dead', 'rack.empty', 'player.die', 'player.wake', 'member.hit', 'contain.failed', 'member.shout', 'member.die', 'door.open', 'door.barred', 'step.walk', 'step.sprint', 'rifle.shot', 'rifle.dry', 'rifle.reload',
+  'job.horn', 'job.done', 'big.call', 'night.siren', 'rack.take', 'member.step', 'relay.breaker', 'relay.already', 'station.dead', 'rack.empty', 'player.die', 'player.wake', 'member.hit', 'contain.failed', 'member.shout', 'member.die', 'door.open', 'door.barred', 'step.walk', 'step.sprint', 'rifle.shot', 'rifle.dry', 'rifle.reload', 'pistol.shot', 'pistol.lock', 'pistol.take', 'gun.draw', 'map.up', 'map.down', 'map.pencil', 'wreck.creak',
   'station.save', 'radio.chatter', 'radio.rollCall', 'sting.strike', 'sting.ending',
   'ui.click', 'ui.place', 'ui.refuse', 'ui.cash', 'ui.card', 'park.chime', 'park.crowd', 'park.siren', 'park.ambience',
 ]
@@ -44,6 +44,9 @@ export const SAMPLES: readonly Sample[] = [
   { name: 'animal.hiss:right-4m', cue: cue('animal.hiss', v3(4, 0), 2), kind: 'velociraptor', seconds: 3 },
   { name: 'animal.hiss:behind-8m', cue: cue('animal.hiss', v3(0, 8), 2), kind: 'velociraptor', seconds: 3 },
   { name: 'animal.hiss:right-30m', cue: cue('animal.hiss', v3(30, -5), 2), kind: 'velociraptor', seconds: 3 },
+  // Sound fifteen: an animal awake to you prowling near, and the growl's onset (the held growl under it is the scene's).
+  { name: 'animal.prowl:velociraptor', cue: cue('animal.prowl', v3(0, -6)), kind: 'velociraptor', seconds: 3 },
+  { name: 'animal.prowl:tyrannosaurus', cue: cue('animal.prowl', v3(0, -6)), kind: 'tyrannosaurus', seconds: 3 },
   { name: 'job.horn:at-8m', cue: { ...cue('job.horn', v3(3, -7)), count: 2 }, kind: null, seconds: 5 },
   ...(['paving', 'grass'] as const).flatMap((surface) => (['step.walk', 'step.sprint'] as const).map((sound) => ({ name: `${sound}:${surface}`, cue: cue(sound, null, 0.4), kind: null, seconds: 1.5, surface }))),
   ...OTHER_CUES.map((sound) => ({ name: sound, cue: cue(sound), kind: null, seconds: sound === 'night.siren' ? 13 : sound.startsWith('flare') || sound === 'job.horn' || sound === 'sting.ending' ? 5 : 3 })),

@@ -84,6 +84,8 @@ export function guardShots(scene: GuardScene): readonly number[] {
 
 /** Seconds from the hit until he and the animal are down. */
 export const guardDown = (scene: GuardScene): number => GUARD_SCENE.windUp + GUARD_SCENE.beats[scene.kind === 'pack' ? scene.clip : 'saveApex'].down
+/** Actors round twenty (R160): the seconds from the hit at which the scene's animal meets him, where his going down begins. */
+export const guardMeets = (scene: GuardScene): number => GUARD_SCENE.windUp + GUARD_SCENE.beats[scene.kind === 'pack' ? scene.clip : 'saveApex'].meet
 
 /**
  * Round twelve, step 3 (one clock): the seconds a scene holds from the hit, both down and the screen's hold after
