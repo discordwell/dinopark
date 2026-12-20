@@ -87,6 +87,29 @@ describe('a strike heard coming (sound nine)', () => {
     expect(ticks).toBeGreaterThan(5 * TICK_HZ)
   })
 
+  // Found playing (sound fifteen, tools/sound/ears.ts --strays): the raptor's run at the shutting door was played at the
+  // door while the raptor was 17 m off (R182 (2): every animal sound comes from an animal).
+  it("hears the raptor's run at the shutting door from where the raptor is", () => {
+    let s: GameState = doorNight('compact', 1)
+    const runs: { at: { x: number; z: number }; raptor: { x: number; z: number } | null }[] = []
+    const seen = new Set<string>()
+    for (let tick = 0; tick < 60 * TICK_HZ && s.act === 'breach' && s.breach.opening !== null; tick++) {
+      const next = advanceGame(s, { act: 'breach', input: nextOpeningInput(s) })
+      if (!next.ok) throw new Error(JSON.stringify(next.refusal))
+      s = next.state
+      if (s.act !== 'breach' || s.breach.opening === null) break
+      const view = breachView(s, next.events)
+      const cues = [...view.sounds, ...(view.opening?.moments ?? []).filter((m) => !seen.has(m.key) && seen.add(m.key)).map((m) => m.cue)]
+      const r = s.breach.opening.raptor
+      for (const c of cues) if (c.sound === 'animal.charge' && c.at && s.breach.opening.doorShut > 0) runs.push({ at: c.at, raptor: r ? r.at : null })
+    }
+    expect(runs.length).toBe(1)
+    for (const run of runs) {
+      expect(run.raptor).not.toBeNull()
+      expect(Math.hypot(run.at.x - run.raptor!.x, run.at.z - run.raptor!.z)).toBeLessThan(1)
+    }
+  })
+
   it("holds back the chitter of an animal coming, and no other's", () => {
     const scene = { kind: 'quiet', space: 'night', animals: [{ at: { x: 0, z: -3 }, kind: 'velociraptor', hunts: true, key: 'actor:1', coming: 0.4 }, { at: { x: 9, z: -3 }, kind: 'velociraptor', hunts: true, key: 'actor:2' }] } as const
     expect(chitterHeld(scene, { x: 0, z: -3 })).toBe(true)

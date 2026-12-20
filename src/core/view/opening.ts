@@ -352,6 +352,9 @@ function momentsOf(level: BreachLevel, o: OpeningState): OpeningMoment[] {
     }
   }
   if (o.doorShut > 0 && o.beat === 'door') push('door', o.sinceCut - o.doorShut * OPENING.doorShutSeconds, [cue('door.open', at(level, { u: 0, v: 0 }, 1), 0.7)])
+  // Sound fifteen (R182 (2): every animal sound comes from an animal): as the door starts to shut, the raptor's run at it is
+  // heard from where the raptor is. The rules' doorSlam played it at the door, 17 m from the raptor (tools/sound/ears.ts --strays).
+  if (o.raptor && o.doorShut > 0) push('slam', o.sinceCut - o.doorShut * OPENING.doorShutSeconds, [cue('animal.charge', on(o.raptor.at), 1)])
   const outside = pairSeconds(o)
   const pair = stagedPair(level, o)
   const after = (name: string, then: number, cues: readonly SoundCue[]) => {
