@@ -1,6 +1,6 @@
 // Usage: node tools/checkpoint-shots.ts [out dir, default shots/checkpoint]
 // Round twenty-five, step 3 (R179, 08 section 3.1): frames of the three test parks by day with the guard post at the
-// control room's tunnel, each wheeled in over the post until a few cells about it fill a third of the window, and one of
+// control room's tunnel, each wheeled in over the post until three cells about it fill a fifth of the window, and one of
 // the road out with the containment barrier standing open. Each frame's post is checked to be in the picture.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -25,7 +25,7 @@ async function wheelIn(page: Page, cell: number, reach: number, name: string): P
   }, [cell, far])
   for (let i = 0; i < 12; i++) {
     const s = await span()
-    if (!s || s.w >= 0.33 * 1280) break
+    if (!s || s.w >= 0.22 * 1280) break
     await page.mouse.move(s.at.x, s.at.y)
     await page.mouse.wheel(0, -120)
     await step(page, 0.3)
@@ -46,7 +46,7 @@ await driveBuild(60 * 20, async (page, url) => {
     await step(page, 1)
     const post = posts[0]
     if (!post) continue
-    await wheelIn(page, cellAt(post.at.x, post.at.z), 2, `post-${name}`)
+    await wheelIn(page, cellAt(post.at.x, post.at.z), 3, `post-${name}`)
   }
   // The road out past the site's gate: the barrier, open, on the compact park.
   await page.goto(url('?park=compact&headless=1'))
