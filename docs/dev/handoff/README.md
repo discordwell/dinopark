@@ -53,22 +53,23 @@ a clean checkout of the candidate:
 
 ```sh
 pnpm install --frozen-lockfile        # pnpm 10, Node 24; Playwright's Chromium must be installed once
-pnpm typecheck                        # 1 min
-pnpm -s test                          # the whole of vitest: about 12 min on 8 threads (2,700 tests)
-pnpm -s build                         # under 1 min
-pnpm -s play:node batch all 1 8 4 skilled   # 24 scripted nights in Node; 3 min; no browser
-pnpm -s proof:shapes 1                # browser; 2 min; then: git checkout -q -- docs/proof
-pnpm -s check:first-half              # browser; 6 min: the zoo, the move, the island, the tower view
+pnpm typecheck                        # 3 s
+pnpm -s test                          # the whole of vitest: 12 min on 8 threads (2,800 tests)
+pnpm -s build                         # 7 s
+pnpm -s play:node batch all 1 8 4 skilled   # 24 scripted nights in Node; 1 min 40 s; no browser
+pnpm -s proof:shapes 1                # browser; 42 s; then: git checkout -q -- docs/proof
+pnpm -s check:first-half              # browser; 5 min: the zoo, the move, the island, the tower view
 pnpm -s check:opening                 # browser; 2 min
-pnpm -s check:island                  # browser; 8 min (budget one hour on a loaded machine)
-pnpm -s check:growls                  # Node; 2 min: every bite comes after its animal's growl
+pnpm -s check:island                  # browser; 11 min 30 s (budget one hour on a loaded machine)
+pnpm -s check:growls                  # Node, one thread; 15 min 30 s: every bite comes after its animal's growl
 git checkout -q -- docs/proof
 node tools/save-check.ts              # browser; 2 min; needs the build; prints "all checks passed"
 ```
 
 Green means: every command exits 0; the batch prints 24 lines matching `skilled: (escape|contain)`; the last
-line of the save check is `all checks passed`. The whole gate took 30 to 35 minutes on a rented 8-thread
-machine with no GPU (software WebGL). The browser stages are `proof:shapes`, `check:first-half`,
+line of the save check is `all checks passed`. The times are measured on one gate of 2026-12-20 (candidate 70) on a rented 8-thread machine with no GPU
+(software WebGL). Run in a row they sum to 50 minutes; the gate's script starts `check:growls` beside the other
+stages right after the install and collects it before the save check, which brings the whole to about 35. The browser stages are `proof:shapes`, `check:first-half`,
 `check:opening`, `check:island` and the save check; some vitest files also open a browser
 (`src/game/app/testDoor.test.ts` is the slow one: it times out under heavy load and passes alone).
 
