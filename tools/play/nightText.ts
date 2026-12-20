@@ -112,7 +112,12 @@ export function lookText(d: LookData, reactionTicks: number): string {
   // The page's own marks at the frame's edge, read from the view as the page reads it (src/core/view/screenMarks.ts).
   const claws = strikeMarks(view, FRAME_ASPECT, 0)
   for (const c of claws) words.push(`a red claw mark on the ${borderWords(c.x, c.y)}, ${c.slashes} of 3 slashes, blinking`)
-  if (claws.length === 0) for (const b of tellBearings(view, FRAME_ASPECT)) words.push(`a red glow at the ${washWords(b)}`)
+  if (claws.length === 0) {
+    // Two animals coming from one side are two washes on one edge, a deeper red there.
+    const glows = new Map<string, number>()
+    for (const b of tellBearings(view, FRAME_ASPECT)) glows.set(washWords(b), (glows.get(washWords(b)) ?? 0) + 1)
+    for (const [edge, n] of glows) words.push(`a red glow at the ${edge}${n > 1 ? `, ${n} deep` : ''}`)
+  }
   if (way?.prompt) words.push('the folded map and its key M, small in a corner')
   if (way?.lockdown) words.push(`the lockdown at the ${way.lockdown.at}${way.lockdown.line ? `: "${way.lockdown.line}"` : ''}`)
   if (way?.answer) words.push(`the radio: "${way.answer.line}"`)
@@ -132,17 +137,18 @@ export function lookText(d: LookData, reactionTicks: number): string {
 
   const secondsAgo = (t: number): string => ((d.tick - t) / TICK_HZ).toFixed(1)
   const ago = (t: number): string => `${secondsAgo(t)} s ago`
-  // The same sound from the same side, heard again and again with nothing else between (your own wading, a man's boots),
-  // is one line with its count and its span.
-  const heard: { what: string; from: number; to: number; n: number }[] = []
+  // The same sound from the same side and distance, heard again and again (your own wading, an animal's footfalls), is
+  // one line with its count and its span, in the order last heard.
+  const byWhat = new Map<string, { what: string; from: number; to: number; n: number }>()
   for (const h of d.heard) {
     const what = `${soundWords(h.sound)}, ${h.side}, ${h.near ? 'near' : 'far'}`
-    const last = heard.at(-1)
-    if (last?.what === what) {
-      last.n++
-      last.to = h.tick
-    } else heard.push({ what, from: h.tick, to: h.tick, n: 1 })
+    const seen = byWhat.get(what)
+    if (seen) {
+      seen.n++
+      seen.to = h.tick
+    } else byWhat.set(what, { what, from: h.tick, to: h.tick, n: 1 })
   }
+  const heard = [...byWhat.values()].sort((a, b) => a.to - b.to)
   lines.push(heard.length ? 'Heard since your last look:' : 'Heard since your last look: nothing.')
   for (const h of heard.slice(-12)) {
     const when = h.from === h.to ? ago(h.from) : `${secondsAgo(h.from)} to ${ago(h.to)}`
