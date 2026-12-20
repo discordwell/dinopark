@@ -89,3 +89,12 @@ design is `docs/design/08-finding-your-way-out.md`. The rulings are R173 to R191
   the coordinating machine.
 - `fieldTo` keys its memo on the goal to the centimetre. The play lane measured the first-timer several times
   slower since fields are warmed between calls (its guess, not measured, is a goal that moves each tick).
+
+## The picture's half of R194 to R199 (look round thirty-two, 2026-12-20)
+
+What the rules hand the picture is now drawn (`docs/dev/handoff/look.md`, round thirty-two): the names by the two first
+rings and at the places (the airfield's board on the rules' posts, the town's on its gate), "Radio:" and "You:" before
+the said lines, the paper's fences from the park as built (`MapNightView.blocks`, a new field the view computes in
+`src/core/view/paperBlocks.ts`; the wrecks never drawn), and the bank rail on the water's edge. The rules were not
+changed. `tools/words.test.ts` plays the map's night on each test park (`watchNight(..., 'map')`), about 30 s.
+

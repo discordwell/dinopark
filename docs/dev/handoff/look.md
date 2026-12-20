@@ -70,3 +70,41 @@ shield's cross), gameplay (the rules' frame half-width: 4:3, 33 degrees).
 - The blind pass: `map-read.ts` per sheet, then shuffle the sheets' pictures together and read them without the
   truth; the player is the centre of the pencil's circle, not the fan's narrow end.
 - A full suite on a loaded worker takes about 50 minutes; `testDoor.test.ts` can time out there and pass alone.
+
+## Round thirty-two: the map's night's picture (2026-12-20, branch `home/map-night`)
+
+The picture's half of rulings R194 to R199 (the coordinating session's), after three step-mode players
+(`docs/play/night-step-21` to `-23`) found no goal on the map's night. Each item was seen on the real screen in step
+mode (`hand.ts --step`, frames kept with the session that ran the round, not in the repository).
+
+- **Names on the paper (R194).** A ring with `MapNightView.rings[].name` has the name printed by it on a paper plate in
+  the map's ink (`PENCIL.name`, `printName` in `mapFace.ts`), over, under or beside its ring, whichever covers none of the
+  other rings and not your circle; the aeroplane and house drawings come back only when `PLACE_SIGNS.names` is null.
+  Every cross is drawn over every ring (a job's ring at the lockdown hid the airfield's cross).
+- **Names at the places (R194).** `prop.sign.place`, a board on the rules' two posts with the name on both faces, and two
+  boards on the town gate's lintel (`gate.containment`), the name carried as the entity's variant
+  (`src/core/view/placeName.ts`). Letters are the lintel's metal masters (`lettering`, now with a stroke in metres), lit
+  and held through the fog by `tile.interlock`. Read from 30 m head on (exposed), 20 m both faces, 10 m.
+  `tile.counterSign` letters went grey at 30 m, and letters 2 mm off the board sank into it at 20 m.
+- **Who speaks (R196, R197).** The plate writes `SAID_BY` ("Radio:", "You:") before each said line (`saidOf` is now
+  `src/core/view/said.ts`). A said line during the lesson goes under the lesson: a first raise while the radio spoke hid
+  his words.
+- **The margin's mark.** "about here" and "facing about so" draw the paper's own mark with the kit's `pencilBearing`
+  (ring alone; ring and fan), at the paper's projection and pressure, in the inks as the held paper prints them
+  (`LESSON_MARGIN`). The kit's `pencilMargin` scraps are unused.
+- **What stops a walk on the paper (R199).** `MapNightView.blocks` (`src/core/view/paperBlocks.ts`): fences with their
+  gates, glass, buildings' walls, the site's edge, the booth, the town's gate, from the park as built (every pen held,
+  every ground shut), printed in `MAP_FACE.block`. Never the wrecks: the owner's map is "the park in a pristine state".
+- **The water's edge (R199).** `BANK_RAIL.out` 0.4 to 0.16: the rail's water face is the edge, so a walk stops at the
+  rail, not inside it. A rail at the stop line is under the eye and out of the frame; it is seen on the way in (2 m).
+- **Words.** `tools/words.test.ts` now plays the map's night on each test park and judges its words
+  (`MAP_NIGHT_WORDS_JUDGED`); its pictures and rows are not in the check yet.
+- **Frames again.** Build, `node tools/look/map-night-states.ts --calm` (the build empties `dist/look-states`), serve
+  `dist/` with `vite preview`, then in `hand.ts --step`: `op=goto&u=?state=look-states/map-night-<park>-<moment>.json`, a
+  click, a step. Moments: `out`, `sign-30|20|10`, `sign-back-*`, `gate-*`, `apron` (walk 2 s, wait 8 s: the radio, the
+  cross, then the line and the rings), `radio`, `water*`.
+
+Not done: no cold player has seen this; the 30 m reading is head on, and from a steep angle or behind a lamp post the
+airfield's name does not read; the town's name from inside the gate's 10 m is above the frame; the map's night's
+pictures are not judged by the words check; the names on the paper move when a ring is drawn beside them.
+
