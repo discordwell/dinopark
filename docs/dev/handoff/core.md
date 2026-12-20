@@ -5,7 +5,7 @@ the scripted players and tools that measure them, so that every other lane draws
 serves the owner's notes "Zoo, then island", "Corrections to 06, and the animals' minds", "Zone control and the keeper
 tunnels" and "How agents play, the map key, running costs".
 
-**Branch and head.** `lane/core`, its last commit is this page (main merged at a6900bcb). Neither on main nor gated. Not on main: rounds eighteen, nineteen and twenty of the rules wait
+**Branch and head.** `lane/core`, its last commit is this page (main merged at 85a14158, in e50b7c38). Neither on main nor gated. Not on main: rounds eighteen, nineteen and twenty of the rules wait
 for one gate. Only the two costs tables (`docs/design/round-8/costs.md`, `costs-2.md`) are on main.
 
 ## Done, and how you know
@@ -24,10 +24,14 @@ for one gate. Only the two costs tables (`docs/design/round-8/costs.md`, `costs-
 
 ## Half done or red
 
-The whole suite at a233d494 (main c7a378d7 merged; this page adds no code): 347 files, 2806 tests passed, 4 failed,
-7 skipped (`npx vitest run --maxWorkers=6`). Each failure is another lane's test meeting this branch's unpublished
-rounds, and each passes on main. Three meet the test parks saved again for R171's tower reach (`TOWER.view` [5, 7],
-round eighteen); one meets this round's island stations:
+The whole suite at e50b7c38 (main 85a14158 merged; this page adds no code): 350 files, 2817 tests passed, 13 failed,
+7 skipped (`npx vitest run --maxWorkers=6`). `pnpm build`, `node tools/save-check.ts` and `pnpm check:island` pass.
+Each failure is another lane's test meeting this branch's unpublished rounds, and each passes on main. All but one meet
+the test parks saved again for R171's tower reach (`TOWER.view` [5, 7], round eighteen); one meets this round's island
+stations:
+
+- `src/core/breach/room.test.ts` (7) and `src/core/view/roomView.test.ts` (2), the room lane's: the room's zone on
+  compact finds other pens in the south-west quarter of the re-saved park.
 
 - `src/core/testing/vagueNeverWrong.built2.test.ts` (the way lane's): "careful 14: job at 605,332 reached only round
   the back"; the tower reach changes the careful player's zoo on seed 14, and the cut's mend does not open that job.
