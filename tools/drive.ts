@@ -32,7 +32,10 @@ export async function driveBuild(
     process.exit(1)
   }, timeoutSeconds * 1000)
   let server: Server | undefined
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+  // HAND_CHANNEL=chromium runs the full browser in its new headless mode, as tools/proof/hand.ts does. On macOS the
+  // default headless shell will not hold the pointer, so a check that clicks into the night fails there without it.
+  const channel = process.env.HAND_CHANNEL || undefined
+  const browser = await chromium.launch({ channel, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
   try {
     // DRIVE_NO_BUILD=1 serves the dist/ already built (a check run again on the same build).
     if (process.env.DRIVE_NO_BUILD !== '1') await build({ root, logLevel: 'warn' })
