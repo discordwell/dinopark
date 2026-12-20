@@ -91,9 +91,12 @@ export function keycapsOf(act: BreachAct): Keycap[] {
  */
 export function foldedMapOf(act: BreachAct): boolean {
   const { breach: b } = act
+  // Never while the paper is up, on either night: raised (raisedSeconds), or still held up from the opening's pickup
+  // (mapRaisedFor). Look round thirty's frames (pistol-before/compact-aim.png): under the map's night the fold sat in the
+  // corner over the raised paper while way's prompt held.
+  if (b.map === null || b.map.raisedSeconds > 0 || mapRaisedFor(b) !== null) return false
   if (act.level.way !== undefined) return wayViewOf(act)?.prompt === true
-  // Not while the paper is up: raised (raisedSeconds), or still held up from the opening's pickup (mapRaisedFor).
-  return b.phase === 'crossing' && b.opening === null && b.map !== null && b.map.heldOnce !== true && b.map.raisedSeconds === 0 && mapRaisedFor(b) === null
+  return b.phase === 'crossing' && b.opening === null && b.map.heldOnce !== true
 }
 
 /** The keycaps as a reader says them ("Hold E", "Press E", "Hold Shift W"), for tests and the word count; '' for none. */

@@ -67,6 +67,22 @@ describe.each(REFERENCE_PARK_NAMES)('on %s, a key shows at its thing the first t
     expect(foldedMapOf(start)).toBe(false)
   })
 
+  test("under the map's night, the folded map while the paper has news, and never over the raised paper", () => {
+    // Look round thirty's frames (pistol-before/compact-aim.png): the fold sat in the corner over the raised paper.
+    let picked: BreachAct = withWay(start, 'map')
+    while (picked.breach.opening !== null) {
+      const next = advanceGame(picked, { act: 'breach', input: nextOpeningInput(picked) })
+      if (!next.ok || next.state.act !== 'breach') throw new Error('the opening did not end in the breach')
+      picked = next.state
+    }
+    const map = picked.breach.map!
+    const down: BreachAct = { ...picked, breach: { ...picked.breach, map: { ...map, raisedSeconds: 0 } } }
+    const lowered = down.breach.tick + 10 * TICK_HZ
+    const news = { ...down, breach: { ...down.breach, tick: lowered as Tick } }
+    expect(foldedMapOf(news)).toBe(true)
+    expect(foldedMapOf({ ...news, breach: { ...news.breach, map: { ...map, raisedSeconds: 0.5 } } })).toBe(false)
+  })
+
   test('under the map\'s night, the radio: E at it within reach until it has answered once', () => {
     const way = withWay(start, 'map')
     const radio = way.level.way!.airfield.radio

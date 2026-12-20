@@ -68,7 +68,7 @@ for (const park of parks) {
   shots.push([`${park}-door`, door, {}, 0.2], [`${park}-door-held`, door, { use: true }, 0.8])
   let outside = opening(park, (a) => a.breach.opening === null)
   for (let i = 0; i < 2 * TICK_HZ; i++) outside = step(outside)
-  outside = { ...outside, breach: { ...outside.breach, armed: true, rounds: 3 } }
+  outside = { ...outside, breach: { ...outside.breach, armed: true, rounds: 3, map: outside.breach.map && { ...outside.breach.map, raisedSeconds: 0 } } }
   shots.push([`${park}-out`, outside, {}, 0.2])
   // The same, the map raised once (MapState.heldOnce): the folded map's key is gone.
   shots.push([`${park}-out-held-once`, { ...outside, breach: { ...outside.breach, map: outside.breach.map && { ...outside.breach.map, heldOnce: true } } }, {}, 0.2])

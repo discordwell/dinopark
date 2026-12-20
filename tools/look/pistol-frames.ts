@@ -45,7 +45,8 @@ function outside(name: string): BreachAct {
 const shots: [string, BreachAct, Partial<FirstPersonInput>, number][] = []
 for (const park of parks) {
   const base = outside(park)
-  const armed = { ...base, breach: { ...base.breach, armed: true, rounds: 7, player: { ...base.breach.player, pitch: 0 } } }
+  // The paper down (the opening hands it up): the pistol alone in the hands.
+  const armed = { ...base, breach: { ...base.breach, armed: true, rounds: 7, map: base.breach.map && { ...base.breach.map, raisedSeconds: 0 }, player: { ...base.breach.player, pitch: 0 } } }
   shots.push([`${park}-aim`, armed, {}, 0.5])
   shots.push([`${park}-walk`, armed, { moveZ: 1 }, 1.2])
   shots.push([`${park}-fire`, armed, { fire: true }, 0.1])
