@@ -140,7 +140,7 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     const b0 = corridorBreachState(level)
     const b: BreachState = { ...b0, actors: pack(b0), hurt: { at: tickOf(0), by: actorId(0) }, withYou: [memberId(0), memberId(2)] }
     const r = resolveHits(b, mapNightLevel, [raptorHit(b)])
-    expect(r.events.some((e) => e.kind === 'guardSaves')).toBe(true)
+    expect(r.events.map((e) => (e.kind === 'strikeOff' ? `${e.kind}:${e.by}` : e.kind))).toEqual(['hit', 'guardSaves', 'strikeOff:1', 'strikeOff:2'])
     for (const id of [1, 2]) fed(r.state.actors[id]!, SAVE.packLetsBeSeconds)
     expect(r.state.actors[3]).toEqual(b.actors[3])
     // Today's night is as it was.
@@ -151,7 +151,8 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     const b0 = corridorBreachState(level)
     const b: BreachState = { ...b0, actors: pack(b0), withYou: [memberId(0), memberId(2)] }
     const r = resolveHits(b, mapNightLevel, [raptorHit(b)])
-    expect(r.events.map((e) => e.kind)).toEqual(['hurt'])
+    // Its others' growls end with no bite of their own (sound's strikeOff).
+    expect(r.events.map((e) => (e.kind === 'strikeOff' ? `${e.kind}:${e.by}` : e.kind))).toEqual(['hurt', 'strikeOff:1', 'strikeOff:2'])
     for (const id of [0, 1, 2]) fed(r.state.actors[id]!, YOU_HURT.packLetsBeSeconds)
     expect(r.state.actors[3]).toEqual(b.actors[3])
     expect(landingNow(r.state)).toBe('saves')

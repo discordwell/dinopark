@@ -17,7 +17,7 @@
  */
 import type { Actor, AnimalTickInput, AnimalTickResult, BreachEvent, BreachState, HeadlineState, Hit } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { MemberId } from '../../contract/ids.ts'
+import type { ActorId, MemberId } from '../../contract/ids.ts'
 import type { GuardScene } from '../../contract/view.ts'
 import { YOU_HURT, PLAYER, SAVE } from '../data/breach.ts'
 import { GUARD_SCENE, NIGHT_PRINT, WITNESS } from '../data/look.ts'
@@ -55,7 +55,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     const first = b.hurtTold === undefined
     const mapUp = b.mapNight === undefined && (b.map?.raisedSeconds ?? 0) > 0
     const hurt: BreachEvent = { kind: 'hurt', by: landing.by, at: landing.at, ...(first ? { first: true as const } : {}), ...(mapUp ? { mapUp: true as const } : {}) }
-    return { state: { ...b, actors, hurt: { at: b.tick, by: landing.by }, spell, ...(first ? { hurtTold: b.tick } : {}) }, events: [hurt] }
+    return { state: { ...b, actors, hurt: { at: b.tick, by: landing.by }, spell, ...(first ? { hurtTold: b.tick } : {}) }, events: [hurt, ...givenUp(b.actors, actors, landing.by)] }
   }
   const member = b.withYou[0]
   if (member === undefined) {
@@ -96,10 +96,11 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   }
   const lies = scene?.kind === 'stun' ? liesAt(level, b, scene) : null
   const { hurt: _well, spell: _spent, ...well } = b
+  const actors = striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a, lies) : diesWith(level, b, a, fell.at, from, guardSceneSeconds(scene), laid?.animal ?? null)) : striker.pack !== null && a.pack === striker.pack && level.way !== undefined ? letsBe(a, SAVE.packLetsBeSeconds) : a))
   return {
     state: {
       ...well,
-      actors: striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a, lies) : diesWith(level, b, a, fell.at, from, guardSceneSeconds(scene), laid?.animal ?? null)) : striker.pack !== null && a.pack === striker.pack && level.way !== undefined ? letsBe(a, SAVE.packLetsBeSeconds) : a)),
+      actors,
       headline: landing.by === 'headline' ? stunnedHeadline(b.headline, b.tick, lies) : b.headline,
       hits: [...b.hits, hit],
       withYou: b.withYou.filter((m) => m !== member),
@@ -107,8 +108,13 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
       // 05 rule 3: the next raptor gives longer.
       longerWindow: true,
     },
-    events: [{ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: b.player.at, yaw: b.player.yaw } }, save],
+    events: [{ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: b.player.at, yaw: b.player.yaw } }, save, ...givenUp(b.actors, actors, landing.by)],
   }
+}
+
+/** A growl standing on one that now gives you up (`letsBe`) ends with no bite of its own: `strikeOff` (sound's 00:11Z). */
+function givenUp(was: readonly Actor[], now: readonly Actor[], by: ActorId | 'headline'): BreachEvent[] {
+  return now.flatMap((a, i) => (a.id !== by && was[i]?.toldAt !== undefined && a.toldAt === undefined && a.mode === 'feeding' && a.standoff !== undefined && a.standoff < 0 ? [{ kind: 'strikeOff' as const, by: a.id, at: a.at }] : []))
 }
 
 /**

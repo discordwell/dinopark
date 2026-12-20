@@ -183,6 +183,8 @@ export function nightBites(start: BreachAct, place: string, who: BreachProfile, 
       if (e.kind === 'attention' && e.state !== 'ignoring') heard(keyOf(e.actor as number), t)
       // Killed, it answers its growl as an attack would: the player stopped it.
       if (e.kind === 'actorDown') attacks.set(keyOf(e.actor as number), t)
+      // Round twenty-four (R191 (4)): a growl its pack gives up as another's bite lands (strikeOff that tick) was answered by that bite.
+      if (e.kind === 'strikeOff' && typeof e.by === 'number' && k.events.some((x) => x.kind === 'hurt' || x.kind === 'hit')) attacks.set(keyOf(e.by), t)
       // Round twenty-four (FLARE): a flare thrown answers every growl standing then, as the player's refuge does.
       if (e.kind === 'flareThrown') for (const p of pending) attacks.set(p.key, Math.max(attacks.get(p.key) ?? -1, t))
       const attack = attackOf(e)
