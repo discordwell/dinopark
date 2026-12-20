@@ -96,6 +96,12 @@ export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   return { ...act, level, breach }
 }
 
+/** Whether a walk of CHECKPOINT.face.clearSeconds at PLAYER.walk from `at` facing `yaw` meets nothing that stops you. */
+export function clearAhead(level: BreachLevel, at: Vec2, yaw: number): boolean {
+  const seconds = CHECKPOINT.face?.clearSeconds ?? 0
+  return !moveCircle(levelColliders(level), at, scale(forward(yaw), PLAYER.walk * seconds), PLAYER.radius).touched
+}
+
 /**
  * Where control comes back when the checkpoint's scene has played (CHECKPOINT.back, at the counter) and the way you face
  * (CHECKPOINT.face): open ground toward the nearer ring, the booth beside or behind. Null when CHECKPOINT.back is.

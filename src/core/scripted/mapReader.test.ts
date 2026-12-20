@@ -102,4 +102,13 @@ describe('the map reader', () => {
     const lost = nextBreachStep(near, NIGHT_PLAYERS.firstTimer, 'escape', 'firstTimer', { ...FRESH_MIND, way: { ...read, offset: { x: 40, z: -30 }, yawOff: 1.2 } })
     expect(lost.input).toEqual(sure.input)
   })
+
+  // Round three, step 2 (tools/way-nights.ts, exposed 4, skilled): every step that answered before the map's reading (there
+  // underground; here the shelter's choice, the simplest to stage) dropped its sense of place: the job it chose and its
+  // belief went, so it turned for another job and knew where it stood without reading: 631 m walked toward a job 208 m off.
+  it('keeps the job it chose and its belief through a step that answers before the reading', () => {
+    const elsewhere = { ...start, breach: { ...start.breach, phase: 'atStrongpoint' as const } }
+    const way = { ...freshWayMind(elsewhere.breach), offset: { x: 12, z: -7 }, aim: start.level.relays[0]!.cell }
+    expect(nextBreachStep(elsewhere, NIGHT_PLAYERS.skilled, 'escape', 'skilled', { ...FRESH_MIND, way }).mind.way).toEqual(way)
+  })
 })
