@@ -61,7 +61,7 @@ function seen(level: BreachLevel, from: PlayerState, cells: readonly SiteCell[])
  * One tick of the map: how long it has been up, the circle, and the notes for places first in
  * sight, for relays turned on this tick and for members who died this tick where you stand.
  */
-export function stepMap(level: BreachLevel, b: BreachState, held: boolean, restored: readonly SiteCell[], bodies: number, warned = false): MapState | null {
+export function stepMap(level: BreachLevel, b: BreachState, held: boolean, restored: readonly SiteCell[], bodies: number, knocks = false): MapState | null {
   const map = b.map
   if (map === null) return null
   const notes: MapNote[] = [...map.notes]
@@ -75,8 +75,8 @@ export function stepMap(level: BreachLevel, b: BreachState, held: boolean, resto
   for (const at of restored) if (!noted('relayRestored', at)) notes.push({ kind: 'relayRestored', at, tick: b.tick })
   const here = cellOfWorld(b.player.at, level.cellWorldMetres)
   if (here !== null) for (let i = 0; i < bodies; i++) notes.push({ kind: 'body', at: here, tick: b.tick })
-  // R81: a warning near you knocks it down until you let go of the key.
-  const knocked = held && (warned || map.knocked === true)
+  // R81: a warning near you knocks it down until you let go of the key (under the map's night a hurt does: knocksMap).
+  const knocked = held && (knocks || map.knocked === true)
   const raised = held && !knocked
   const raisedSeconds = raised ? map.raisedSeconds + TICK_SECONDS : 0
   const showing = raisedSeconds - MAP.circleAfterSeconds

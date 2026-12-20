@@ -8,7 +8,7 @@ import { WAKE } from '../../core/data/breach.ts'
 import { BIG_CALL, FB_SOUND, KINDS, LIMP_GAIT, MIX, NIGHT_ORDER, PACK_FOLLOW, PACK_VOICE, PACK_WOUND, PLACE, SPACES, STRUCK_MEANT, VOICES, WAY_OUT_SOUND } from '../../core/data/sound.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createIslandBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
-import { createFeeding, type Feeding, type HeldStart } from './feeding.ts'
+import { createFeeding, type Feeding, heldAt, heldAtYou, type HeldStart } from './feeding.ts'
 import { createWayOut, type WayOut } from './wayOut.ts'
 import { createHold, type Hold } from './hold.ts'
 import { chitterHeld, closenessOf, createChitterRest, createHissRest, keyAt } from './rests.ts'
@@ -468,7 +468,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
               const { node, heard } = place(cue, cues)
               tellOf(animalStrike({ ctx, out: node, t: now, rng }, a), a.kind)
               holdFor('animal.tell', now, heard.metres, now)
-              started.push({ key: 'animal.tell', gain: heard.gain, pan: heard.pan })
+              started.push(heldAt('animal.tell', heard))
             }
             crouched = now2
           }
@@ -489,7 +489,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
               alarmOf(animalStrike({ ctx, out: node, t, rng }, a), a.kind)
               holdFor('animal.hiss', t, heard.metres, now)
               roused.set(voice, t)
-              started.push({ key: 'pack.answer', gain: heard.gain, pan: heard.pan })
+              started.push(heldAt('pack.answer', heard))
             }
             called = new Set(nearest.keys())
           }
@@ -517,7 +517,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             const volume = f.fade * (f.fleeing ? PACK_WOUND.flight.volume : KINDS[f.animal.kind].size >= KINDS.stegosaurus.size ? LIMP_GAIT.volume.large : LIMP_GAIT.volume.small)
             const { node, heard } = place({ sound: 'animal.step', at: { x: f.animal.at.x, y: 0, z: f.animal.at.z }, volume }, cues, f.fleeing ? PACK_WOUND.flight.law : undefined)
             limpStepOf({ ...animalStrike({ ctx, out: node, t: f.t, rng }, f.animal), limp: false }, f.animal.kind, f.weak, f.cycle)
-            started.push({ key: f.even ? 'animal.flee:step' : f.weak ? 'animal.limp:weak' : 'animal.limp', gain: heard.gain, pan: heard.pan, at: f.t, metres: heard.metres, ...(f.animal.key ? { who: f.animal.key } : {}) })
+            started.push({ ...heldAt(f.even ? 'animal.flee:step' : f.weak ? 'animal.limp:weak' : 'animal.limp', heard), at: f.t, ...(f.animal.key ? { who: f.animal.key } : {}) })
           }
           // Sound eleven, the second fight: each follower's chuckle where it keeps its distance (follow.ts).
           follow ??= createFollow()
@@ -540,9 +540,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
                 e.gain.linearRampToValueAtTime(0, t + S.seconds)
                 n.connect(filter(ctx, 'bandpass', S.hz, S.q)).connect(e).connect(feet.node)
               }
-              started.push({ key: 'pack.follow:feet', gain: feet.heard.gain, pan: feet.heard.pan, at: c.feet, metres: feet.heard.metres, ...(c.animal.key ? { who: c.animal.key } : {}) })
+              started.push({ ...heldAt('pack.follow:feet', feet.heard), at: c.feet, ...(c.animal.key ? { who: c.animal.key } : {}) })
             }
-            started.push({ key: 'pack.follow', gain: heard.gain, pan: heard.pan, at: c.t, metres: heard.metres, ...(c.animal.key ? { who: c.animal.key } : {}) })
+            started.push({ ...heldAt('pack.follow', heard), at: c.t, ...(c.animal.key ? { who: c.animal.key } : {}) })
           }
           // Sound eight, R152: the way out over the shelter once the door is open.
           wayOut ??= createWayOut(ctx, cues, reverb, rng)
@@ -556,7 +556,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             const t0 = now - boarding
             for (const at of B.climb) if (t0 + at >= now) VOICE['member.boot']({ ctx, out: place({ sound: 'member.boot', at: null, volume: 1 }).node, t: t0 + at, rng }, null)
             if (t0 + B.doorAt >= now) VOICE['door.open']({ ctx, out: place({ sound: 'door.open', at: null, volume: B.door }).node, t: t0 + B.doorAt, rng }, null)
-            started.push({ key: 'way.out:board', gain: 1, pan: 0 })
+            started.push(heldAtYou('way.out:board', 1))
           }
           break
         case 'quiet':

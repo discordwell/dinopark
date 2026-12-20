@@ -16,6 +16,7 @@ import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { playOpening } from '../../testing/opening.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { startBreach } from './start.ts'
+import { withWay } from './mapNight.ts'
 import { nightLost } from './hits.ts'
 import { spawnActors } from './animals/spawn.ts'
 import { IGNORING } from './animals/step.ts'
@@ -97,6 +98,31 @@ describe('R42, R56: the map', () => {
     const again = play(play(a, 1), 2, raised)
     expect(again.breach.map?.raisedSeconds).toBeGreaterThan(0)
     expect(again.breach.map?.knocked).toBeUndefined()
+  })
+
+  test("R183 (1): under the map's night the warning no longer knocks the map down; the hurt does", () => {
+    const level = corridorLevel()
+    const raptors: BreachLevel = { ...level, packs: level.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
+    const b = corridorBreachState(raptors)
+    const actors = spawnActors(raptors)
+    const pack = actors[0]!
+    const act = withWay({ ...actAt(raptors, 7, 10), breach: { ...b, actors, attention: actors.map(() => IGNORING), player: { ...b.player, at: { x: pack.at.x, z: pack.at.z + 8 } } } }, 'map')
+    let a = act
+    let warnedAt = -1
+    let hurtAt = -1
+    for (let i = 0; i < 30 * TICK_HZ && hurtAt < 0; i++) {
+      const r = advanceBreach(a, raised)
+      if (!r.ok || r.state.act !== 'breach') throw new Error('the breach stopped')
+      if (warnedAt < 0 && r.state.breach.attention.some((x) => x.state === 'warning')) warnedAt = i
+      if (r.events.some((e) => e.kind === 'hurt' || e.kind === 'hit')) hurtAt = i
+      // Until it lands, the map stays up through the warning.
+      if (hurtAt < 0) expect(r.state.breach.map?.knocked).toBeUndefined()
+      a = r.state
+    }
+    expect(warnedAt).toBeGreaterThan(0)
+    expect(hurtAt).toBeGreaterThan(warnedAt)
+    expect(a.breach.map?.raisedSeconds).toBe(0)
+    expect(a.breach.map?.knocked).toBe(true)
   })
 
   test('a dead relay is noted when you first come within sight of it, not from farther', () => {
