@@ -5,6 +5,7 @@
  */
 import type { SoundCue } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
+import { ANIMAL_UNSEEN } from '../../core/data/animals.ts'
 import { BIG_CALL, EARS, EARS_OUT, FB_SOUND, GROWL, KINDS, LIMP_GAIT, MIX, NIGHT_ORDER, PACK_FOLLOW, PACK_VOICE, PACK_WOUND, PLACE, PROWL, ROOM_SOUND, SPACES, STRUCK_MEANT, VOICES, WALLED, WAY_OUT_SOUND } from '../../core/data/sound.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createIslandBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
@@ -601,7 +602,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           {
             // Sound fifteen (GROWL): and each animal growling, its growl rising over its lead, one voice with its coming.
             const live = new Set(scene.animals.map((a) => a.key))
-            for (const [key, g] of growling) if (!live.has(key) || now > g.from + g.lead + GROWL.holdSeconds) growling.delete(key)
+            for (const [key, g] of growling) if (!live.has(key) || now > g.from + g.lead + ANIMAL_UNSEEN.growlHoldsSeconds) growling.delete(key)
             const now3 = (!scene.solo || scene.solo === 'feeding' ? scene.animals : [])
               .filter((a) => a.coming !== undefined || (a.key !== undefined && growling.has(a.key)))
               .map((a) => {

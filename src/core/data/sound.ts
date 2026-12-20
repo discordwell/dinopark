@@ -1636,17 +1636,16 @@ export const EARS = {
  * Sound fifteen, step 2 (R177 (1), R182 (2); the research's rules 4 and 5): the growl, from where the animal stands, for its
  * whole lead to the bite. The rules' growl (`tell`, gameplay's R182 (1): `inSeconds` 2 out of view, 1 in it) starts the
  * near voice's snort and the first of its growl (VOICES.near), and under it a held growl (coming.ts, COMING_SOUND's voice)
- * that rises over the lead (`lead`, or `leadSeconds` when the rules give none) and holds risen `holdSeconds` past it, moved
+ * that rises over the lead (`lead`, or `leadSeconds` when the rules give none) and holds risen ANIMAL_UNSEEN.growlHoldsSeconds past it (the rules' own), moved
  * with the animal every frame, until its bite lands, it dies or it leaves the night. Within `reachMetres` (FODDER.stalkMetres,
  * where a raptor crouches to leap: biting reach) it is close-miked: its breath and snarl open over the growl (`close`, a
  * band at `closeHz` and the rattle quicker by `closeRattle`), so an animal that can bite you sounds different from one
- * farther off. `holdSeconds` is gameplay's ANIMAL_UNSEEN.growlHoldsSeconds; mine until it is on main.
+ * farther off.
  */
 export const GROWL = {
   leadSeconds: 2,
   /** Its held growl begins this far risen (the coming's begins at COMING_SOUND.startShare), so it is clear from its first moment. */
   startShare: 0.7,
-  holdSeconds: 4,
   reachMetres: 8,
   close: { hz: 2600, q: 1.4, gain: 0.55, inSeconds: 0.12 },
   closeRattle: 1.35,
