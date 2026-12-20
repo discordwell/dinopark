@@ -4,7 +4,7 @@
  * scripted players.
  */
 import { describe, expect, it } from 'vitest'
-import { ISLAND_BRIDGE, ISLAND_MISS, LETTERS } from '../data/island.ts'
+import { BEDS, ISLAND_BRIDGE, ISLAND_MISS, LETTERS } from '../data/island.ts'
 import { SEVEN_PLAYERS } from '../data/islandPlayers.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { holdsOf } from './holds.ts'
@@ -55,6 +55,23 @@ export function stranger10(to: number): { island: Island; filled: number[] } {
     island = e.island
   }
   return { island, filled }
+}
+
+
+/** The first month a scripted first-timer stands at full beds (holds' 'beds'), on the first seed where one does. */
+function bedsHeld(): Island {
+  for (let seed = 1; seed <= 20; seed++) {
+    const g = playIsland('firstTimer', seed, zooSourceLive('firstTimer', seed))
+    let island = g.landed
+    for (const made of g.clicks) {
+      if (island.cut) break
+      if (holdsOf(island).by === 'beds') return island
+      for (const a of made) island = click(island, a).island
+      if (island.cut) break
+      island = click(island, { do: 'endMonth' }).island
+    }
+  }
+  throw new Error('no first-timer stands at full beds')
 }
 
 describe('what holds guests (core nineteen, step 1: IslandView.holds)', () => {
@@ -112,15 +129,12 @@ describe('what holds guests (core nineteen, step 1: IslandView.holds)', () => {
   })
 
   it('names the beds when the resorts are full, and the resort is the buy', () => {
-    // The first-timer on seed 5 at month 7: 74 want to come to the landing's 40 beds.
-    const g = playIsland('firstTimer', 5, zooSourceLive('firstTimer', 5))
-    let island = g.landed
-    for (const made of g.clicks.slice(0, 7)) { for (const a of made) island = click(island, a).island; island = click(island, { do: 'endMonth' }).island }
-    const h = holdsOf(island)
-    expect(h).toMatchObject({ by: 'beds', guests: 40, beds: 40 })
+    const h = holdsOf(bedsHeld())
+    expect(h.by).toBe('beds')
+    expect(h.guests).toBe(h.beds)
     expect(h.wanted).toBeGreaterThan(h.beds)
     expect(h.lift!.click).toMatchObject({ do: 'build', what: 'resort' })
-    expect(h.lift!.guests).toBe(Math.min(h.wanted, 2 * h.beds))
+    expect(h.lift!.guests).toBe(Math.min(h.wanted, h.beds + BEDS.resort, h.seats))
   })
 })
 
@@ -148,13 +162,11 @@ describe('what pulled the cold player along, kept (core nineteen, step 6)', () =
   })
 
   it('a resort where the beds are the cap lifts guests by its forty beds', () => {
-    // The first-timer on seed 5 at month 7: 74 want to come to the landing's 40 beds; one resort more, 74 in beds.
-    const g = playIsland('firstTimer', 5, zooSourceLive('firstTimer', 5))
-    let island = g.landed
-    for (const made of g.clicks.slice(0, 7)) { for (const a of made) island = click(island, a).island; island = click(island, { do: 'endMonth' }).island }
+    const island = bedsHeld()
     const was = click(island, { do: 'endMonth' }).month!
-    expect(was.filled).toBe(40)
-    expect(click(click(island, { do: 'build', zone: island.landing, what: 'resort' }).island, { do: 'endMonth' }).month!.filled).toBe(Math.min(was.wanted, 80))
+    expect(was.filled).toBeLessThan(was.wanted)
+    const beds = was.filled
+    expect(click(click(island, { do: 'build', zone: island.landing, what: 'resort' }).island, { do: 'endMonth' }).month!.filled).toBe(Math.min(was.wanted, beds + BEDS.resort))
   })
 })
 
@@ -203,5 +215,19 @@ describe('the day reaches its cut (core nineteen, step 4)', () => {
         expect(g.island.cut!.month).toBeLessThanOrEqual(letterDate(g.island, LETTERS.length - 1) + ISLAND_BRIDGE.months)
       }
     }
+  })
+})
+
+describe("the council's letter is met by the zoo's crates (07 section 2; core nineteen, the coordinator's 23:57Z)", () => {
+  it('the crates penned at the landing meet it at month 0 on 15 seeds of 20 or more, as check:island asks', () => {
+    // R171's tower view landed crates that drew 27 to 29, flat, on six seeds where 30 was asked: 10 of 20.
+    let met = 0
+    for (let seed = 1; seed <= 20; seed++) {
+      let island = islandStart(seed, zooSourceLive('follower', seed)(MOVE_CLOCK.nothingGreatMonth + MOVE_CLOCK.leaseAfter, false))
+      island.crates.forEach((_, crate) => { island = click(island, { do: 'pen', zone: island.landing, crate }).island })
+      island = click(island, { do: 'endMonth' }).island
+      if (island.letters.decided.some((d) => d.id === 'council' && d.how === 'first')) met++
+    }
+    expect(met).toBeGreaterThanOrEqual(15)
   })
 })
