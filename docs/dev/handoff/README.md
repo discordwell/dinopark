@@ -28,7 +28,7 @@ This table is rewritten as each lane ends. The state today is in the last column
 | island | the island's day screen | `lane/island` | last run; ac7b5c7d on main |
 | core | the island's rules: money, costs, letters, the cut to the night | `lane/core` | last run; costs behind a switch, not on main |
 | room | prototype 1: one zone's room behind the map's night (`&room=1`) | `lane/room` | last run; not gated |
-| desk | prototype 2: the chair's move and the response screen (`?desk=1`) | `lane/desk` | ended; db938195 in the gate |
+| desk | prototype 2: the chair's move and the response screen (`?desk=1`) | `lane/desk` | **ended**; db938195 on main, gated, live on the test door |
 | play | the two tools agent playtesters use (`tools/proof/hand.ts --step`, `tools/play/`) | `lane/play` | last run; the tools themselves are on main |
 
 Ended earlier, their work on main: mapfix (the M key as a press), design rounds 1 to 7 (`docs/design/round-*`),
