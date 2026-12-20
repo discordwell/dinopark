@@ -19,6 +19,7 @@ import { BITE_STAGE, CHECKPOINT_EYE, CLAW_WAIT, DOOR_WHEEL, FALLEN, HANDS, KEYCA
 import { TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** How the set stands and moves on the plan, and how the scene is staged. Presentation only, never a rule. */
 export const SET = {
@@ -91,13 +92,13 @@ const SHAKE = { yaw: 0.035, pitch: 0.028, lift: 0.05 } as const
 
 const v3 = (x: number, y: number, z: number): Vec3 => ({ x, y, z })
 const on = (p: Vec2, y = 0): Vec3 => ({ x: p.x, y, z: p.z })
-const facingToward = (dir: Vec2): number => Math.atan2(dir.x, dir.z)
+const facingToward = (dir: Vec2): number => exact.atan2(dir.x, dir.z)
 const facingOfYaw = (yaw: number): number => facingToward(forward(yaw))
 const entity = (key: string, asset: AssetName, at: Vec3, more: Partial<Omit<EntityView, 'key' | 'asset' | 'at'>> = {}): EntityView => ({
   key, asset, at, facing: 0, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', ...more,
 })
 const clamp01 = (x: number): number => Math.max(0, Math.min(1, x))
-const smooth01 = (x: number): number => clamp01(x) ** 2 * (3 - 2 * clamp01(x))
+const smooth01 = (x: number): number => exact.square(clamp01(x)) * (3 - 2 * clamp01(x))
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t
 
 /** The set's facing: every piece's front looks out through the door. */
@@ -116,7 +117,7 @@ function onTheSet(p: PlanPoint): boolean {
   const margin = 0.6
   const tunnel = Math.abs(p.u) <= assetSpec('opening.tunnel').size[0] / 2 + margin && p.v >= -margin && p.v <= SET.domeCentre
   const r = assetSpec('opening.dome').size[0] / 2 + margin
-  return tunnel || p.u * p.u + (p.v - SET.domeCentre) ** 2 <= r * r
+  return tunnel || p.u * p.u + exact.square(p.v - SET.domeCentre) <= r * r
 }
 
 /** Points over an entity's footprint, every 2 m, in world metres. Flat ground (a tile) has none: the set stands on it. */
@@ -127,8 +128,8 @@ function footprint(e: EntityView): Vec2[] {
   const deep = spec.size[2] * e.scale
   const xs = Math.max(1, Math.ceil(across / 2))
   const zs = Math.max(1, Math.ceil(deep / 2))
-  const c = Math.cos(e.facing)
-  const s = Math.sin(e.facing)
+  const c = exact.cos(e.facing)
+  const s = exact.sin(e.facing)
   const out: Vec2[] = []
   for (let i = 0; i <= xs; i++) {
     for (let j = 0; j <= zs; j++) {
@@ -187,7 +188,7 @@ function mapRaisedFor(b: BreachState): number | null {
 /** The plan point the member in the room is drawn at: the rules' when the cut's view shows it, else `memberStage`. */
 function memberPlan(): PlanPoint {
   const p = OPENING_PLAN.inRoom
-  const off = Math.atan2(p.u, p.v - OPENING_PLAN.spawn.v)
+  const off = exact.atan2(p.u, p.v - OPENING_PLAN.spawn.v)
   return Math.abs(off) <= SET.inViewRadians ? p : SET.memberStage
 }
 
@@ -207,7 +208,7 @@ function gripOf(level: BreachLevel, claw: Vec2): Vec3 {
   const reach = reachOf(level, claw)
   const hole = openingPoint(level, OPENING_PLAN.hole)
   const member = openingPoint(level, memberPlan())
-  return on(add(hole, scale(sub(member, hole), reach)), lerp(SET.tearHeight, SET.gripHeight, reach ** 3))
+  return on(add(hole, scale(sub(member, hole), reach)), lerp(SET.tearHeight, SET.gripHeight, reach * reach * reach))
 }
 
 /** Seconds into the pair's scene: the `outside` beat's own clock, carried on through `map`. */
@@ -238,8 +239,8 @@ function stagedPair(level: BreachLevel, o: OpeningState): { large: SceneAnimal; 
 
 /** The one walk lamp that lights the bite: `postAcross` to the mark's right of the door's line, `postBack` toward the door, its arm over the mark. */
 function bitePost(bite: NonNullable<OpeningView['bite']>): EntityView {
-  const f = { x: Math.sin(bite.facing), z: Math.cos(bite.facing) }
-  const r = { x: Math.cos(bite.facing), z: -Math.sin(bite.facing) }
+  const f = { x: exact.sin(bite.facing), z: exact.cos(bite.facing) }
+  const r = { x: exact.cos(bite.facing), z: -exact.sin(bite.facing) }
   const at = v3(bite.mark.x - BITE_STAGE.postAcross * r.x - BITE_STAGE.postBack * f.x, 0, bite.mark.z - BITE_STAGE.postAcross * r.z - BITE_STAGE.postBack * f.z)
   return entity('opening:post', 'prop.lamp', at, { facing: bite.facing + Math.PI / 2, clip: 'on' })
 }
@@ -328,7 +329,7 @@ function sceneLamps(level: BreachLevel): LampView[] {
 
 /** How hard the camera shakes now, 0 to about 1. */
 function shakeOf(o: OpeningState): number {
-  const pulse = (s: { at: number; strength: number; seconds: number }, t: number): number => (t >= s.at && t < s.at + s.seconds ? s.strength * (1 - (t - s.at) / s.seconds) ** 2 : 0)
+  const pulse = (s: { at: number; strength: number; seconds: number }, t: number): number => (t >= s.at && t < s.at + s.seconds ? s.strength * exact.square(1 - (t - s.at) / s.seconds) : 0)
   if (o.beat === 'outside') return pulse(SHAKES.slam, o.beatSeconds)
   if (o.beat === 'map') return 0
   const restart = o.deaths > 0 ? pulse({ at: GRAB_AT, strength: 1, seconds: SET.caughtSeconds }, o.sinceCut) : 0
@@ -424,7 +425,7 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
 
   const shake = o ? shakeOf(o) : 0
   const tick = b.tick
-  const jitter = (hz: number, phase: number) => Math.sin(tick * hz + phase)
+  const jitter = (hz: number, phase: number) => exact.sin(tick * hz + phase)
   const eye = o?.beat === 'door' ? doorEye(level, o, base.camera) : base.camera
   const camera = {
     ...base.camera,
@@ -467,7 +468,7 @@ function tunnelFrom(level: BreachLevel, b: BreachState): string {
   const mouth = openingPoint(level, { u: 0, v: OPENING_PLAN.tunnel.lengthMetres })
   const d = sub(mouth, b.player.at)
   const look = forward(b.player.yaw)
-  const ahead = (d.x * look.x + d.z * look.z) / Math.max(1e-6, Math.hypot(d.x, d.z))
+  const ahead = (d.x * look.x + d.z * look.z) / Math.max(1e-6, exact.hypot2(d.x, d.z))
   if (ahead < -0.5) return 'The tunnel is behind you'
   if (ahead > 0.7) return 'The tunnel is ahead'
   const side = d.x * -look.z + d.z * look.x
@@ -505,8 +506,8 @@ export function doorWheel(level: BreachLevel, shut: number): Vec3 {
   const t = Math.min(1, Math.max(0, shut))
   const angle = ((1 - t * t * (3 - 2 * t)) * DOOR_WHEEL.openDegrees * Math.PI) / 180
   const { onLeaf: w, hinge } = DOOR_WHEEL
-  const x = hinge.x + w.x * Math.cos(angle) + w.z * Math.sin(angle)
-  const z = hinge.z - w.x * Math.sin(angle) + w.z * Math.cos(angle)
+  const x = hinge.x + w.x * exact.cos(angle) + w.z * exact.sin(angle)
+  const z = hinge.z - w.x * exact.sin(angle) + w.z * exact.cos(angle)
   return at(level, { u: x, v: -z }, w.y)
 }
 

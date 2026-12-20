@@ -48,6 +48,7 @@ import { actorAsset, headlineAsset, GUARD_SCENE_LONGEST, guardMeets, guardSceneO
 import { cutYet, cutsOf } from './cuts.ts'
 import { cutOff, nightFacts } from '../breach/ending.ts'
 import { containStakes } from '../ratings/stakes.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** Presentation numbers: how things look, never what the rules decide. */
 export const LOOK = {
@@ -97,7 +98,7 @@ function entity(key: string, asset: AssetName, at: Vec3, more: Partial<Omit<Enti
 }
 
 /** Entity facing (0 leaves the front at +Z) that turns an asset's front toward `dir`. */
-const facingToward = (dir: Vec2): number => Math.atan2(dir.x, dir.z)
+const facingToward = (dir: Vec2): number => exact.atan2(dir.x, dir.z)
 /** Entity facing for a heading given as a yaw (0 faces -z, as `forward`). */
 const facingOfYaw = (yaw: number): number => facingToward(forward(yaw))
 
@@ -226,8 +227,8 @@ function viewEntities(park: ParkState, m: number, near: (c: SiteCell) => boolean
     const facing = facingToward({ x: penCentre.x - at.x, z: penCentre.z - at.z })
     out.push(entity(`view:${view.id}`, view.kind === 'deck' ? 'platform.deck' : 'platform.viewing', on(at), { facing }))
     const sign = assetSpec('platform.viewing').size[0] / 2
-    out.push(entity(`view:${view.id}:bench`, 'prop.bench', v3(at.x - Math.cos(facing) * (sign + 1.2), 0, at.z + Math.sin(facing) * (sign + 1.2)), { facing }))
-    out.push(entity(`view:${view.id}:sign`, 'prop.sign.exhibit', v3(at.x + Math.cos(facing) * sign, 0, at.z - Math.sin(facing) * sign), { facing }))
+    out.push(entity(`view:${view.id}:bench`, 'prop.bench', v3(at.x - exact.cos(facing) * (sign + 1.2), 0, at.z + exact.sin(facing) * (sign + 1.2)), { facing }))
+    out.push(entity(`view:${view.id}:sign`, 'prop.sign.exhibit', v3(at.x + exact.cos(facing) * sign, 0, at.z - exact.sin(facing) * sign), { facing }))
   }
   return out
 }
@@ -333,7 +334,7 @@ function litWayLamps(level: BreachLevel, b: BreachState, lamps: LampView[]): voi
   marks.forEach((mk, i) => {
     const ahead = marks[i + 1] ?? lead.at
     const [dx, dz] = [ahead.x - mk.x, ahead.z - mk.z]
-    const d = Math.hypot(dx, dz) || 1
+    const d = exact.hypot2(dx, dz) || 1
     const at = v3(mk.x - (dz / d) * WAY_LAMPS.aside, top, mk.z + (dx / d) * WAY_LAMPS.aside)
     lamps.push({ key: `lamp:way:${Math.round(mk.x)},${Math.round(mk.z)}`, at, colour: LOOK.lampColour, on: true, lead: lead.lamps!.length + i, way: true })
   })
@@ -350,7 +351,7 @@ export function wayFill(level: BreachLevel, lead: Pick<Lead, 'at' | 'lamps'>, fr
   if (!lead.lamps) return []
   const field = fieldTo(level, lead.at, JOB.leadOffWalkCost, [], JOB.leadNarrow)
   const points = wayCells(level, field, from).map((k) => navCellCentre(level, k))
-  return fillAlong(points, (p) => burning.some((l) => Math.hypot(l.x - p.x, l.z - p.z) <= WAY_LAMPS.pool))
+  return fillAlong(points, (p) => burning.some((l) => exact.hypot2(l.x - p.x, l.z - p.z) <= WAY_LAMPS.pool))
 }
 
 /**
@@ -380,7 +381,7 @@ export function fillAlong(points: readonly Vec2[], lit: (p: Vec2) => boolean): V
       const ahead = points[Math.min(k + 1, points.length - 1)]!
       const behind = points[Math.max(k - 1, 0)]!
       const [dx, dz] = [ahead.x - behind.x, ahead.z - behind.z]
-      const d = Math.hypot(dx, dz) || 1
+      const d = exact.hypot2(dx, dz) || 1
       out.push({ x: p.x - (dz / d) * WAY_LAMPS.aside, z: p.z + (dx / d) * WAY_LAMPS.aside })
     }
   }
@@ -395,7 +396,7 @@ export function fillAlong(points: readonly Vec2[], lit: (p: Vec2) => boolean): V
 function litAheadOf(level: BreachLevel, eye: Vec3, lamps: readonly LampView[], jobs: readonly JobLight[]): Vec3[] {
   const nav = levelNav(level)
   const top = assetSpec('prop.lamp').size[1]
-  const ways = lamps.filter((l) => l.way === true && l.on && Math.hypot(l.at.x - eye.x, l.at.z - eye.z) <= NIGHT_PRINT.far).map((l) => v3(l.at.x, top, l.at.z))
+  const ways = lamps.filter((l) => l.way === true && l.on && exact.hypot2(l.at.x - eye.x, l.at.z - eye.z) <= NIGHT_PRINT.far).map((l) => v3(l.at.x, top, l.at.z))
   const next = jobs.filter((j) => (j.state === 'next' || j.state === 'way') && j.near !== true).map((j) => v3(j.at.x, j.state === 'way' ? WAY_LIGHT.height : JOB_LIGHT.height, j.at.z))
   return [...ways, ...next].filter((p) => clearLine(nav, eye, p))
 }
@@ -421,16 +422,16 @@ function relayRigs(level: BreachLevel, park: ParkState): readonly RelayRig[] {
     const first = lamps.find((l) => l.key === `lamp:${r.lamps[0]}`) ?? lamps.find((l) => l.relay === r.id)
     // Gameplay's round eleven (look's ask of 14:27Z): the level turns the case as it collides (LevelRelay.facing); the box stands so.
     if (!first) return { facing: r.facing ?? 0, cable: null }
-    const facing = r.facing ?? Math.atan2(first.at.x - box.x, first.at.z - box.z)
+    const facing = r.facing ?? exact.atan2(first.at.x - box.x, first.at.z - box.z)
     // The box's frame into the world: three.js turns local +Z toward +X by `facing`.
     const [sx, sy, sz] = CABLE.shoe
-    const c = Math.cos(facing)
-    const sn = Math.sin(facing)
+    const c = exact.cos(facing)
+    const sn = exact.sin(facing)
     const shoe = { x: box.x + sx * c + sz * sn, z: box.z - sx * sn + sz * c }
     // Out along the box's front, then across to the lamp's foot.
     const ahead = (first.at.x - shoe.x) * sn + (first.at.z - shoe.z) * c
     const bend = { x: shoe.x + sn * ahead, z: shoe.z + c * ahead }
-    const left = Math.hypot(first.at.x - bend.x, first.at.z - bend.z)
+    const left = exact.hypot2(first.at.x - bend.x, first.at.z - bend.z)
     const end = left > CABLE.short ? { x: first.at.x + ((bend.x - first.at.x) * CABLE.short) / left, z: first.at.z + ((bend.z - first.at.z) * CABLE.short) / left } : bend
     return { facing, cable: [v3(shoe.x, sy, shoe.z), v3(bend.x, sy, bend.z), v3(end.x, sy, end.z)] }
   })
@@ -572,8 +573,8 @@ export function tornRails(entities: readonly EntityView[], level: BreachLevel, p
     let best: EntityView | null = null
     for (const e of entities) {
       if (e.asset !== 'fence.light' || torn.has(e.key)) continue
-      const d = Math.hypot(e.at.x - gate.x, e.at.z - gate.z)
-      if (d <= NIGHT_RAIL.nearGateCells * m && (!best || d < Math.hypot(best.at.x - gate.x, best.at.z - gate.z))) best = e
+      const d = exact.hypot2(e.at.x - gate.x, e.at.z - gate.z)
+      if (d <= NIGHT_RAIL.nearGateCells * m && (!best || d < exact.hypot2(best.at.x - gate.x, best.at.z - gate.z))) best = e
     }
     if (best) torn.add(best.key)
   }
@@ -651,9 +652,9 @@ function homeward(level: BreachLevel, a: Actor): boolean {
 function underTheGun(a: Actor, player: BreachState['player'], armed: boolean): boolean {
   if (!armed) return false
   const to = { x: a.at.x - player.at.x, z: a.at.z - player.at.z }
-  const gap = Math.hypot(to.x, to.z)
+  const gap = exact.hypot2(to.x, to.z)
   const look = forward(player.yaw)
-  return gap > 1e-6 && (look.x * to.x + look.z * to.z) / gap >= Math.cos((WARY.aimDegrees * Math.PI) / 180)
+  return gap > 1e-6 && (look.x * to.x + look.z * to.z) / gap >= exact.cos((WARY.aimDegrees * Math.PI) / 180)
 }
 
 /**
@@ -729,7 +730,7 @@ function footfalls(entities: readonly EntityView[], player: Vec2, seconds: numbe
   for (const e of entities) {
     const steps = (FOOTFALLS as Readonly<Record<string, { everySeconds: number; metres: number; volume: number }>>)[e.asset]
     if (!steps || e.clip !== 'walk' || !e.key.startsWith('actor:')) continue
-    if (Math.hypot(e.at.x - player.x, e.at.z - player.z) > steps.metres) continue
+    if (exact.hypot2(e.at.x - player.x, e.at.z - player.z) > steps.metres) continue
     const k = Math.floor(seconds / steps.everySeconds)
     if (seconds - k * steps.everySeconds < WARNING.momentWindow) out.push({ key: `step:${e.key}:${k}`, cue: { sound: 'animal.step', at: e.at, volume: steps.volume } })
   }
@@ -745,8 +746,8 @@ function footfalls(entities: readonly EntityView[], player: Vec2, seconds: numbe
 function eyesOf(e: EntityView, kind: Glint['kind'], player: Vec2, degrees: number = EYES.facingDegrees): Glint[] {
   if (!(e.asset in EYES.assets) || e.clip === 'eat' || e.clip === 'death') return []
   const to = { x: player.x - e.at.x, z: player.z - e.at.z }
-  const gap = Math.hypot(to.x, to.z)
-  if (gap > 1e-6 && (Math.sin(e.facing) * to.x + Math.cos(e.facing) * to.z) / gap < Math.cos((degrees * Math.PI) / 180)) return []
+  const gap = exact.hypot2(to.x, to.z)
+  if (gap > 1e-6 && (exact.sin(e.facing) * to.x + exact.cos(e.facing) * to.z) / gap < exact.cos((degrees * Math.PI) / 180)) return []
   return [{ key: e.key, kind }]
 }
 
@@ -808,7 +809,7 @@ function truceMoments(b: BreachState): OpeningMoment[] {
   const turned = b.actors
     .map((a, id) => ({ a, id, att: b.attention[id] }))
     .filter(({ a, att }) => a.mode !== 'dead' && att?.state === 'hostile' && att.by === 'companion' && COMPANION.hostileSeconds - att.seconds < WARNING.callsAtMost * WARNING.callStagger + WARNING.momentWindow)
-    .sort((p, q) => Math.hypot(...diff(p.a.at, b.player.at)) - Math.hypot(...diff(q.a.at, b.player.at)))
+    .sort((p, q) => exact.hypot(...diff(p.a.at, b.player.at)) - exact.hypot(...diff(q.a.at, b.player.at)))
     .slice(0, WARNING.callsAtMost)
   const since = (att: ActorAttention) => COMPANION.hostileSeconds - att.seconds
   turned.forEach(({ a, id, att }, i) => {
@@ -866,7 +867,7 @@ function sceneOf(b: BreachState): { readonly hit: Hit; readonly seconds: number 
 function strikeTellsOf(b: BreachState): NonNullable<HudView['strikeTells']> {
   const left = (toldAt: number): number => Math.max(0, STRIKE_WARNING.tellSeconds - (b.tick - toldAt) / TICK_HZ)
   // A striker on you (its leap ends where you stand, and it is drawn eased out in front of your eye) has no edge.
-  const away = (at: Vec2): boolean => Math.hypot(at.x - b.player.at.x, at.z - b.player.at.z) > STRIKE_MARK.onYouMetres
+  const away = (at: Vec2): boolean => exact.hypot2(at.x - b.player.at.x, at.z - b.player.at.z) > STRIKE_MARK.onYouMetres
   const tells = b.actors.filter((a) => a.toldAt !== undefined && a.mode !== 'dead' && away(a.at)).map((a) => ({ at: a.at, inSeconds: left(a.toldAt!) }))
   return b.headline.toldAt === undefined || !away(b.headline.at) ? tells : [...tells, { at: b.headline.at, inSeconds: left(b.headline.toldAt) }]
 }
@@ -942,7 +943,7 @@ export function promptOf(act: BreachAct): Prompt | null {
   const m = level.cellWorldMetres
   const near = (cell: SiteCell) => {
     const c = centreOf(cell, m)
-    return Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres
+    return exact.hypot2(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres
   }
   // Round nineteen, step 5: boarding asks nothing (input is ignored while you climb to the helicopter).
   if (b.boarding !== undefined) return null
@@ -1109,7 +1110,7 @@ function siteEdge(level: BreachLevel, park: ParkState): EntityView[] {
   for (const c of level.geometry.colliders) {
     if (!c.id.startsWith('site:') || c.shape.kind !== 'wall') continue
     const { a, b, thickness } = c.shape
-    const length = Math.hypot(b.x - a.x, b.z - a.z)
+    const length = exact.hypot2(b.x - a.x, b.z - a.z)
     const [ux, uz] = [(b.x - a.x) / length, (b.z - a.z) / length]
     // The normal into the site, and how far in the rail's middle stands.
     const toward = Math.sign((centre.x - a.x) * -uz + (centre.z - a.z) * ux) || 1
@@ -1144,10 +1145,10 @@ function leadsOf(act: BreachAct): readonly LeadPlace[] {
   // showed): the rules' straight walk ends at the last open nav cell before a lever, a step or three off the box itself,
   // so it never equalled the place. The place is a straight walk away when that walk ends within the lever's reach.
   const job = lead.kind === 'job' ? level.relays.find((r) => r.id === lead.job) : undefined
-  const walked = job ? relayBoxGap(job, lead.toward) <= PLAYER.relayReachMetres : Math.hypot(lead.toward.x - lead.at.x, lead.toward.z - lead.at.z) < 1e-6
+  const walked = job ? relayBoxGap(job, lead.toward) <= PLAYER.relayReachMetres : exact.hypot2(lead.toward.x - lead.at.x, lead.toward.z - lead.at.z) < 1e-6
   // Look round twenty-four (gameplay's ask of 10:50Z; S: "the mark was across a barrier", "a post behind a barrier under
   // the mark"): near the place the V stands over it only with nothing solid between.
-  const clear = walked || (Math.hypot(eye.x - lead.at.x, eye.z - lead.at.z) <= WAY.nearMetres && clearLine(levelNav(level), eye, lead.at))
+  const clear = walked || (exact.hypot2(eye.x - lead.at.x, eye.z - lead.at.z) <= WAY.nearMetres && clearLine(levelNav(level), eye, lead.at))
   if (lead.kind === 'job') {
     const here = relayInReach(level, b)?.id === lead.job
     return [{ kind: 'relay', why: 'route', at: lead.at, here, toward: lead.toward, clear, ...(lead.job === undefined ? {} : { relay: lead.job }) }]
@@ -1160,7 +1161,7 @@ function leadsOf(act: BreachAct): readonly LeadPlace[] {
   const half = (assetSpec('building.strongpoint').size[0] as number) / 2
   const dir = { x: Math.sign(step.x - sp.x), z: Math.sign(step.z - sp.z) }
   const door = { x: sp.x + dir.x * half, z: sp.z + dir.z * half }
-  const here = b.player.inside === level.strongpoint || Math.hypot(eye.x - door.x, eye.z - door.z) <= PLAYER.useRangeMetres
+  const here = b.player.inside === level.strongpoint || exact.hypot2(eye.x - door.x, eye.z - door.z) <= PLAYER.useRangeMetres
   return [{ kind: 'goal', why: 'route', at: door, here, toward: clear ? door : lead.toward, clear }]
 }
 
@@ -1300,7 +1301,7 @@ export function routeWay(level: BreachLevel, park: ParkState, from: SiteCell, to
     for (let c: number = to; c >= 0; c = back[c]!) cells.unshift(c)
     return cells
   }
-  const length = (cells: readonly number[]): number => cells.slice(1).reduce((sum, c, i) => sum + Math.hypot((c % width) - (cells[i]! % width), Math.floor(c / width) - Math.floor(cells[i]! / width)), 0)
+  const length = (cells: readonly number[]): number => cells.slice(1).reduce((sum, c, i) => sum + exact.hypot2((c % width) - (cells[i]! % width), Math.floor(c / width) - Math.floor(cells[i]! / width)), 0)
   const plain = cheapest(false)
   if (!plain) return { cells: [from, to], shuns: [] }
   const round = cheapest(true)
@@ -1326,7 +1327,7 @@ export function routeWay(level: BreachLevel, park: ParkState, from: SiteCell, to
  * first rifle's station it woke are deleted; the rifle is in the hands from the door.)
  */
 export function manRoute(level: BreachLevel): readonly { readonly kind: 'relay' | 'station' | 'goal'; readonly cell: SiteCell }[] {
-  const apart = (a: SiteCell, b: SiteCell) => Math.hypot(cellX(a) - cellX(b), cellY(a) - cellY(b))
+  const apart = (a: SiteCell, b: SiteCell) => exact.hypot2(cellX(a) - cellX(b), cellY(a) - cellY(b))
   const goal = { kind: 'goal' as const, cell: level.strongpoint }
   const legs = level.stations
     .filter((s) => !s.dark && s.waiting.length > 0)
@@ -1383,7 +1384,7 @@ const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(BREACH_EVENT
 const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel): SoundCue[] => {
   if (events.length === 0) return []
   const near = (actors: readonly Actor[]): Vec2 | null =>
-    actors.reduce<Actor | null>((best, a) => (best === null || Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) < Math.hypot(best.at.x - b.player.at.x, best.at.z - b.player.at.z) ? a : best), null)?.at ?? null
+    actors.reduce<Actor | null>((best, a) => (best === null || exact.hypot2(a.at.x - b.player.at.x, a.at.z - b.player.at.z) < exact.hypot2(best.at.x - b.player.at.x, best.at.z - b.player.at.z) ? a : best), null)?.at ?? null
   // Edited by the actors lane, round thirteen (sound's ask, asks/actors.md 08:15Z): the striker's asset, so the ear chooses a
   // man's scene as the eye does (guardSceneOf), a dilophosaurus's included.
   const assetOf = (by: ActorId | 'headline'): string | undefined => (by === 'headline' ? headlineAsset(level) : b.actors[by] && actorAsset(b.actors[by]))
@@ -1433,9 +1434,9 @@ function heldEntities(walked: number, sprinting: boolean, holding: number | null
 export function shotLine(eye: Vec3, pitch: number, shot: { readonly from: Vec2; readonly to: Vec2; readonly hit: unknown }, range: number, body?: number): { end: Vec3; struck: boolean } {
   const dx = shot.to.x - shot.from.x
   const dz = shot.to.z - shot.from.z
-  const along = Math.hypot(dx, dz)
+  const along = exact.hypot2(dx, dz)
   if (along === 0) return { end: eye, struck: false }
-  const slope = Math.tan(pitch)
+  const slope = exact.tan(pitch)
   if (shot.hit !== null && body !== undefined) {
     const [low, high] = SHOT_READ.bodyShare
     const y = Math.min(body * high, Math.max(body * low, eye.y + slope * along))
@@ -1457,10 +1458,10 @@ export function shotLine(eye: Vec3, pitch: number, shot: { readonly from: Vec2; 
  */
 export function tracerFrom(muzzle: Vec3, end: Vec3): { at: Vec3; facing: number; tilt: number; metres: number } | null {
   const [dx, dy, dz] = [end.x - muzzle.x, end.y - muzzle.y, end.z - muzzle.z]
-  const level = Math.hypot(dx, dz)
-  const metres = Math.hypot(level, dy)
+  const level = exact.hypot2(dx, dz)
+  const metres = exact.hypot2(level, dy)
   if (metres === 0) return null
-  return { at: v3((muzzle.x + end.x) / 2, (muzzle.y + end.y) / 2, (muzzle.z + end.z) / 2), facing: facingToward({ x: dx, z: dz }), tilt: Math.atan2(dy, level), metres }
+  return { at: v3((muzzle.x + end.x) / 2, (muzzle.y + end.y) / 2, (muzzle.z + end.z) / 2), facing: facingToward({ x: dx, z: dz }), tilt: exact.atan2(dy, level), metres }
 }
 
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
@@ -1497,8 +1498,8 @@ function leverKey(box: Vec3, facing: number, share: number, relay: RelayId, eye:
   const out = LEVER.keyZ
   // Look round seventeen (05 rule 6, a pull from any side; stranger K: "HOLD E only from one side"): on the face of
   // the two toward you, so a player behind the lever sees the key on its back.
-  const toward = Math.sin(facing) * (eye.x - box.x) + Math.cos(facing) * (eye.z - box.z) >= 0 ? facing : facing + Math.PI
-  return entity(`keycap:relay:${relay}`, 'prop.keycap', v3(box.x + Math.sin(toward) * out, box.y + LEVER.keyY - LEVER.travel * share, box.z + Math.cos(toward) * out), { facing: toward, variant: 0 })
+  const toward = exact.sin(facing) * (eye.x - box.x) + exact.cos(facing) * (eye.z - box.z) >= 0 ? facing : facing + Math.PI
+  return entity(`keycap:relay:${relay}`, 'prop.keycap', v3(box.x + exact.sin(toward) * out, box.y + LEVER.keyY - LEVER.travel * share, box.z + exact.cos(toward) * out), { facing: toward, variant: 0 })
 }
 
 /**
@@ -1523,7 +1524,7 @@ export function boardingEye(level: BreachLevel, b: BreachState): { at: Vec3; yaw
   const sp = centreOf(level.strongpoint, m)
   const door = centreOf(doorwayOf(level, 'strongpoint', level.strongpoint), m)
   const facing = door.x === sp.x && door.z === sp.z ? 0 : facingToward({ x: door.x - sp.x, z: door.z - sp.z })
-  const [c, n] = [Math.cos(facing), Math.sin(facing)]
+  const [c, n] = [exact.cos(facing), exact.sin(facing)]
   // As three turns an object by `facing` about Y; into the shelter (its -Z) is the rules' yaw `facing`.
   const world = (x: number, y: number, z: number): Vec3 => v3(sp.x + x * c + z * n, y, sp.z - x * n + z * c)
   const k = Math.max(0, Math.min(1, ((b.tick - (b.boarding ?? b.tick)) / TICK_HZ) / HELI_BOARD.seconds))
@@ -1534,7 +1535,7 @@ export function boardingEye(level: BreachLevel, b: BreachState): { at: Vec3; yaw
   if (k < walk) {
     const t = ease(k / walk)
     const from = b.player.at
-    return { at: v3(from.x + (foot.x - from.x) * t, PLAYER.eyeHeight + (foot.y - PLAYER.eyeHeight) * t, from.z + (foot.z - from.z) * t), yaw: b.player.yaw + Math.atan2(Math.sin(facing - b.player.yaw), Math.cos(facing - b.player.yaw)) * t, pitch: b.player.pitch + (B.pitch - b.player.pitch) * t }
+    return { at: v3(from.x + (foot.x - from.x) * t, PLAYER.eyeHeight + (foot.y - PLAYER.eyeHeight) * t, from.z + (foot.z - from.z) * t), yaw: b.player.yaw + exact.atan2(exact.sin(facing - b.player.yaw), exact.cos(facing - b.player.yaw)) * t, pitch: b.player.pitch + (B.pitch - b.player.pitch) * t }
   }
   if (k < climb) {
     const t = (k - walk) / (climb - walk)
@@ -1622,12 +1623,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   if (hit && ago !== null && hit.takenBy !== 'player' && !entities.some((e) => e.key === `member:${hit.takenBy}`)) {
     const large = hit.cause.kind === 'headline' || hit.cause.kind === 'fence' || hit.cause.kind === 'stun'
     const struck = hit.by === 'headline' ? hl.at : hit.by === undefined ? null : (b.actors[hit.by]?.at ?? null)
-    const gap = struck === null ? 0 : Math.hypot(struck.x - b.player.at.x, struck.z - b.player.at.z)
+    const gap = struck === null ? 0 : exact.hypot2(struck.x - b.player.at.x, struck.z - b.player.at.z)
     const toward = (metres: number): Vec3 =>
       struck === null || gap < 1e-6 ? ahead(metres, 0) : v3(b.player.at.x + ((struck.x - b.player.at.x) * metres) / gap, 0, b.player.at.z + ((struck.z - b.player.at.z) * metres) / gap)
     const stood = hit.died ? ahead(COMPANION.stepInMetres, 0) : hit.fell ? on(hit.fell.at) : toward(Math.min(LOOK.memberAhead, gap / 2))
     entities.push(entity(`member:${hit.takenBy}`, 'person.detail', stood, {
-      facing: !hit.died && struck !== null && Math.hypot(struck.x - stood.x, struck.z - stood.z) > 1e-6 ? facingToward({ x: struck.x - stood.x, z: struck.z - stood.z }) : facingOfYaw(b.player.yaw + Math.PI),
+      facing: !hit.died && struck !== null && exact.hypot2(struck.x - stood.x, struck.z - stood.z) > 1e-6 ? facingToward({ x: struck.x - stood.x, z: struck.z - stood.z }) : facingOfYaw(b.player.yaw + Math.PI),
       clip: hit.died ? 'death' : large ? 'tackle' : 'fire',
       clipTime: ago,
       variant: hit.takenBy,
@@ -1672,8 +1673,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const doorCell = centreOf(c.door, m)
     const gap = { x: (doorCell.x + door.x) / 2, z: (doorCell.z + door.z) / 2 }
     const inside = b.player.inside !== null && cells.includes(b.player.inside)
-    const atDoor = Math.hypot(b.player.at.x - gap.x, b.player.at.z - gap.z) <= SPARE_CENTER.openMetres
-    entities.push(entity(`building:closed:${c.corner}`, 'building.bunker', on(centre), { clip: inside || atDoor ? 'open' : 'closed', facing: Math.atan2(door.x - centre.x, door.z - centre.z) }))
+    const atDoor = exact.hypot2(b.player.at.x - gap.x, b.player.at.z - gap.z) <= SPARE_CENTER.openMetres
+    entities.push(entity(`building:closed:${c.corner}`, 'building.bunker', on(centre), { clip: inside || atDoor ? 'open' : 'closed', facing: exact.atan2(door.x - centre.x, door.z - centre.z) }))
   }
   // R90 (gameplay): the door opens when the relays the way out needs are on; a lamp for each of them,
   // red to white, and its bar, facing its doorway.
@@ -1709,8 +1710,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     if (e.kind === 'shot') {
       // The muzzle as the fire pose holds it, turned with the eye's pitch (round fourteen: it stood level ahead, so a
       // shot looking down at a compy flashed above the rifle).
-      const cos = Math.cos(b.player.pitch)
-      const sin = Math.sin(b.player.pitch)
+      const cos = exact.cos(b.player.pitch)
+      const sin = exact.sin(b.player.pitch)
       const out = LOOK.muzzleAhead * cos + LOOK.muzzleBelow * sin
       const at = v3(eye.x + look.x * out - look.z * LOOK.muzzleRight, eye.y + LOOK.muzzleAhead * sin - LOOK.muzzleBelow * cos, eye.z + look.z * out + look.x * LOOK.muzzleRight)
       // Look round twenty-nine (art/checkpoint): the pistol's flash and eye spill are its own fire clip's; no fx.muzzle with it.
@@ -1754,7 +1755,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(entity('held:hands', 'fp.hands', v3(0, -MAP_FACE.knockedDrop, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', down, { clip: 'idle', clipTime: MAP_FACE.upClipSeconds }))
   } else {
     // Round eight: lowered on the long walk, so the frame is the park; up the moment something is near or you act.
-    const near = (a: Actor) => a.mode !== 'dead' && !gentle(a) && Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) <= HANDS.nearMetres
+    const near = (a: Actor) => a.mode !== 'dead' && !gentle(a) && exact.hypot2(a.at.x - b.player.at.x, a.at.z - b.player.at.z) <= HANDS.nearMetres
     const ready = firing !== null || b.holding !== null || hl.phase === 'called' || hl.phase === 'striking' || b.attention.some((a) => a.state !== 'ignoring') || b.actors.some(near)
     // The owner, 2026-12-19 (Addendum 14, "the guard who saves you": the scene plays with your hands in the frame; art/guard
     // 952d9935: "Keep the player's normal ready carry ... bypass the defended HANDS.drop"): a man taking a hit for you no
@@ -1775,7 +1776,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const quiet = hurtOf(b).hurt !== undefined && !mindedNow(b)
   const nearestLit = quiet ? level.stations.filter((st) => stationLit(level, b, st.cell)).map((st) => st.cell).sort((x, y) => {
     const [a, c] = [centreOf(x, m), centreOf(y, m)]
-    return Math.hypot(a.x - b.player.at.x, a.z - b.player.at.z) - Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z)
+    return exact.hypot2(a.x - b.player.at.x, a.z - b.player.at.z) - exact.hypot2(c.x - b.player.at.x, c.z - b.player.at.z)
   })[0] : undefined
   for (const st of level.stations) {
     const c = centreOf(st.cell, m)
@@ -1785,7 +1786,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const door = { x: c.x - w / 4, z: c.z + l / 2 }
     // Look round twenty-four (MEND_SIGN): hurt, a lit station's first-aid sign over its doorway.
     if (st.cell === nearestLit) mends.push(v3(door.x, tall + MEND_SIGN.above, door.z))
-    const atDoor = b.player.inside === st.cell || Math.hypot(door.x - b.player.at.x, door.z - b.player.at.z) <= STATION_ROOM.openMetres
+    const atDoor = b.player.inside === st.cell || exact.hypot2(door.x - b.player.at.x, door.z - b.player.at.z) <= STATION_ROOM.openMetres
     entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell), atDoor)))
     if (!lit) continue
     // Edited by gameplay, round nineteen (RACK): the locker where the rules have it, where use takes its rounds.

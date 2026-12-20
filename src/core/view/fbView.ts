@@ -15,6 +15,7 @@ import { FB_VIEW } from '../data/fbLook.ts'
 import { STAR_ROUND, breachesOf, largePens, sceneCount, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
 import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, LOST_AT_CUT, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, SAVE_LAST, TOWER_MOVE, TOWER_SEES, TOWER_TURN, TOWER_SHORT, WEAPONS_TICKET, animalName, nearMissNeeds, ticketOf } from './fbWords.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
@@ -293,7 +294,7 @@ export function fitCorners(park: FbPark, held: Held, turn: Turn): readonly numbe
 export function nearestOf(corners: readonly number[], to: number): number | null {
   let best: number | null = null, bestD = Infinity
   for (const c of corners) {
-    const d = Math.hypot(xOf(c) - xOf(to), yOf(c) - yOf(to))
+    const d = exact.hypot2(xOf(c) - xOf(to), yOf(c) - yOf(to))
     if (d < bestD) { bestD = d; best = c }
   }
   return best
@@ -435,7 +436,7 @@ export function shutOf(park: FbPark): Shut | null {
     : []
   let pen: number | null = null, best = Infinity
   for (const p of park.pens) for (const c of squares(p.corner, sideOf(p.species))) for (const d of cells) {
-    const gap = Math.hypot(xOf(c) - xOf(d), yOf(c) - yOf(d))
+    const gap = exact.hypot2(xOf(c) - xOf(d), yOf(c) - yOf(d))
     if (gap < best) { best = gap; pen = p.id }
   }
   return { section, cells, pen }

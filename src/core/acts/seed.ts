@@ -16,7 +16,7 @@ import { newPark, newRisk } from '../park/newPark.ts'
 
 /** The map seed's label under the run seed. */
 const MAP_SEED_LABEL = 'map'
-const SEED_SPACE = 2 ** 32
+const SEED_SPACE = 4294967296 // 2^32
 
 /** A new run: `newPark(mapSeed)` with the map seed drawn from the run seed, an empty risk record. */
 export function startSeedAct(seed: Seed): SeedAct {

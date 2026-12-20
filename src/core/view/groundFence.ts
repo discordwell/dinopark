@@ -15,6 +15,7 @@ import { GROUND_BREAK } from '../data/look.ts'
 import { SITE } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
 import { entity, v3 } from './parkPlan.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** A side of a cell: the neighbour's step, the outward facing (0 leaves the front at +Z), the edge's middle as a share of a cell. */
 const SIDES = [
@@ -36,7 +37,7 @@ export function groundFences(level: BreachLevel, park: Pick<ParkState, 'grounds'
       if (c.shape.kind !== 'wall') continue
       const { a, b } = c.shape
       const alongX = Math.abs(b.x - a.x) >= Math.abs(b.z - a.z)
-      out.push(entity(`ground:${g.id}:wall:${c.id.slice(own.length)}`, 'fence.wire', v3((a.x + b.x) / 2, 0, (a.z + b.z) / 2), { facing: alongX ? 0 : Math.PI / 2, length: Math.hypot(b.x - a.x, b.z - a.z) }))
+      out.push(entity(`ground:${g.id}:wall:${c.id.slice(own.length)}`, 'fence.wire', v3((a.x + b.x) / 2, 0, (a.z + b.z) / 2), { facing: alongX ? 0 : Math.PI / 2, length: exact.hypot2(b.x - a.x, b.z - a.z) }))
     }
     const inside = new Set<number>(g.cells)
     const walled = new Set(walls.map((c) => c.id.slice(own.length)))
@@ -56,8 +57,8 @@ export function groundFences(level: BreachLevel, park: Pick<ParkState, 'grounds'
     // The drag leading out of the break, from its middle bay, facing out.
     const middle = broken[Math.floor(broken.length / 2)]
     if (middle && walls.length > 0) {
-      const ox = Math.sin(middle.facing)
-      const oz = Math.cos(middle.facing)
+      const ox = exact.sin(middle.facing)
+      const oz = exact.cos(middle.facing)
       out.push(entity(`ground:${g.id}:spoor`, 'prop.spoor', v3(middle.at.x + ox * GROUND_BREAK.spoorOut, 0, middle.at.z + oz * GROUND_BREAK.spoorOut), { facing: middle.facing, variant: GROUND_BREAK.spoor }))
     }
   }

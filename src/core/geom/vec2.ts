@@ -1,3 +1,5 @@
+import * as exact from './exactMath.ts'
+
 /** A point or direction on the ground plane, in metres. x is east, z is south, as in three.js. */
 export interface Vec2 {
   readonly x: number
@@ -15,8 +17,8 @@ export const add = (a: Vec2, b: Vec2): Vec2 => ({ x: a.x + b.x, z: a.z + b.z })
 export const sub = (a: Vec2, b: Vec2): Vec2 => ({ x: a.x - b.x, z: a.z - b.z })
 export const scale = (a: Vec2, k: number): Vec2 => ({ x: a.x * k, z: a.z * k })
 export const dot = (a: Vec2, b: Vec2): number => a.x * b.x + a.z * b.z
-export const length = (a: Vec2): number => Math.hypot(a.x, a.z)
-export const distance = (a: Vec2, b: Vec2): number => Math.hypot(a.x - b.x, a.z - b.z)
+export const length = (a: Vec2): number => exact.hypot2(a.x, a.z)
+export const distance = (a: Vec2, b: Vec2): number => exact.hypot2(a.x - b.x, a.z - b.z)
 export const lerp = (a: Vec2, b: Vec2, t: number): Vec2 => ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t })
 
 /** `a` scaled to length 1, or the zero vector when `a` is zero. */
@@ -29,6 +31,6 @@ export function normalize(a: Vec2): Vec2 {
  * The way a viewer with this yaw faces. Yaw is the three.js rotation about +Y: 0 faces -z and a
  * positive yaw turns left (counter-clockwise seen from above).
  */
-export const forward = (yaw: number): Vec2 => ({ x: -Math.sin(yaw), z: -Math.cos(yaw) })
+export const forward = (yaw: number): Vec2 => ({ x: -exact.sin(yaw), z: -exact.cos(yaw) })
 /** The viewer's right hand for this yaw. */
-export const right = (yaw: number): Vec2 => ({ x: Math.cos(yaw), z: -Math.sin(yaw) })
+export const right = (yaw: number): Vec2 => ({ x: exact.cos(yaw), z: -exact.sin(yaw) })

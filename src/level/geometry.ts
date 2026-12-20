@@ -21,6 +21,7 @@ import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../core/ids.ts'
 import { gapBetween, networkCells, occupancy, penFacts } from '../core/park/facts.ts'
 import { buildingCells, neighbours, penCells } from '../core/park/footprint.ts'
+import * as exact from '../core/geom/exactMath.ts'
 
 // ---------------------------------------------------------------- cell facts shared with the generator
 
@@ -146,7 +147,7 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
   }
   /** An edge with a centred gap of `gap` metres, as two walls. */
   const wallWithGap = (id: string, [a, b]: readonly [Vec2, Vec2], gap: number, thickness: number, blocksSight: boolean): void => {
-    const len = Math.hypot(b.x - a.x, b.z - a.z)
+    const len = exact.hypot2(b.x - a.x, b.z - a.z)
     const t = Math.max(0, (len - gap) / 2 / len)
     wall(`${id}:a`, a, { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }, thickness, blocksSight)
     wall(`${id}:b`, { x: b.x - (b.x - a.x) * t, z: b.z - (b.z - a.z) * t }, b, thickness, blocksSight)
@@ -194,11 +195,11 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
   const domeWalls = (kind: string, door: Door, r: number): void => {
     const c = cellCentreWorld(door.inside, m)
     const out = outward(door)
-    const toDoor = Math.atan2(out.z, out.x)
-    const gap = Math.asin(Math.min(1, W.centerDoorHalfWidth / r))
+    const toDoor = exact.atan2(out.z, out.x)
+    const gap = exact.asin(Math.min(1, W.centerDoorHalfWidth / r))
     const n = W.domeSegments
     const span = (2 * Math.PI - 2 * gap) / n
-    const point = (a: number): Vec2 => ({ x: c.x + r * Math.cos(a), z: c.z + r * Math.sin(a) })
+    const point = (a: number): Vec2 => ({ x: c.x + r * exact.cos(a), z: c.z + r * exact.sin(a) })
     for (let k = 0; k < n; k++) wall(`${kind}:dome:${k}`, point(toDoor + gap + k * span), point(toDoor + gap + (k + 1) * span), W.wallThickness, true)
   }
   /** A square of half side `h` at the middle of the door cell, its doorway toward the door; each side keyed by the cell beyond it. */
@@ -318,7 +319,7 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
       for (const s of [-1, 1]) {
         const side = s < 0 ? 'a' : 'b'
         wall(`gate:${pen.id}:${side}:pier`, p(s * g.hingeAlong, 0), p(s * half, 0), g.pierThickness, false)
-        const tip = p(s * (g.hingeAlong - g.leafMetres * Math.cos(g.swingRadians)), g.hingeOut + g.leafMetres * Math.sin(g.swingRadians))
+        const tip = p(s * (g.hingeAlong - g.leafMetres * exact.cos(g.swingRadians)), g.hingeOut + g.leafMetres * exact.sin(g.swingRadians))
         wall(`gate:${pen.id}:${side}:leaf`, p(s * g.hingeAlong, g.hingeOut), tip, g.leafThickness, false)
       }
       continue
@@ -335,7 +336,7 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
         if (c === gate.inside && n === gate.outside) {
           wallWithGap(`fence:${pen.id}:gate`, e, W.gateWidth, W.fenceThickness, false)
           const mid = { x: (e[0].x + e[1].x) / 2, z: (e[0].z + e[1].z) / 2 }
-          const len = Math.hypot(e[1].x - e[0].x, e[1].z - e[0].z)
+          const len = exact.hypot2(e[1].x - e[0].x, e[1].z - e[0].z)
           const u = { x: (e[1].x - e[0].x) / len, z: (e[1].z - e[0].z) / len }
           const h = W.gateWidth / 2
           wall(`gate:${pen.id}:shut`, { x: mid.x - u.x * h, z: mid.z - u.z * h }, { x: mid.x + u.x * h, z: mid.z + u.z * h }, W.fenceThickness, false)
@@ -374,9 +375,9 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
     const xs = pc.map(cellX)
     const ys = pc.map(cellY)
     const towards = { x: ((Math.min(...xs) + Math.max(...xs) + 1) / 2) * m - at.x, z: ((Math.min(...ys) + Math.max(...ys) + 1) / 2) * m - at.z }
-    const f = Math.atan2(towards.x, towards.z)
+    const f = exact.atan2(towards.x, towards.z)
     // The view's frame: local +Z turned toward +X by the facing.
-    const world = (lx: number, lz: number): Vec2 => ({ x: at.x + lx * Math.cos(f) + lz * Math.sin(f), z: at.z - lx * Math.sin(f) + lz * Math.cos(f) })
+    const world = (lx: number, lz: number): Vec2 => ({ x: at.x + lx * exact.cos(f) + lz * exact.sin(f), z: at.z - lx * exact.sin(f) + lz * exact.cos(f) })
     const p = view.kind === 'deck' ? W.platforms.deck : W.platforms.viewing
     for (const s of [-1, 1])
       for (const x of p.legXs)
@@ -440,7 +441,7 @@ export function spawnOf(door: Door, cellWorldMetres: number): BreachLevel['spawn
   const at = cellCentreWorld(door.inside, cellWorldMetres)
   const out = cellCentreWorld(door.outside, cellWorldMetres)
   // `+ 0` turns atan2's -0 (a door straight north) into 0, which a save keeps.
-  return { at, yaw: Math.atan2(-(out.x - at.x), -(out.z - at.z)) + 0 }
+  return { at, yaw: exact.atan2(-(out.x - at.x), -(out.z - at.z)) + 0 }
 }
 
 // ---------------------------------------------------------------- indexes

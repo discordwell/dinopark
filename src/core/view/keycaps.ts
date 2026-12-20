@@ -13,6 +13,7 @@ import { BREACH_HUD, KEYCAP_AT } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
 import { openingKeycaps } from './opening.ts'
+import * as exact from '../geom/exactMath.ts'
 
 export function keycapsOf(act: BreachAct): Keycap[] {
   const { breach: b, level } = act
@@ -41,7 +42,7 @@ export function keycapsOf(act: BreachAct): Keycap[] {
     case 'contain': {
       const gate = level.ending.headlineGate
       const c = { x: (cellX(gate) + 0.5) * m, z: (cellY(gate) + 0.5) * m }
-      const gap = Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z)
+      const gap = exact.hypot2(c.x - b.player.at.x, c.z - b.player.at.z)
       if (gap <= PLAYER.useRangeMetres) return [{ keys: ['E'], at: { x: c.x, y: KEYCAP_AT.gate, z: c.z }, hold: true }]
       return []
     }

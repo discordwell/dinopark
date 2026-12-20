@@ -8,6 +8,7 @@ import type { ParkState, PenState } from '../../contract/park.ts'
 import { BUILDING_PART, PARTS } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** The cells of a w x h block from its top-left corner, row by row; cells off the site are left out. */
 export function blockCells(corner: SiteCell, w: number, h: number): SiteCell[] {
@@ -45,7 +46,7 @@ export function neighbours(cell: SiteCell): SiteCell[] {
 }
 
 /** Straight-line distance in cells between cell centres (r40's "in a straight line"). */
-export const straightCells = (a: SiteCell, b: SiteCell): number => Math.hypot(cellX(a) - cellX(b), cellY(a) - cellY(b))
+export const straightCells = (a: SiteCell, b: SiteCell): number => exact.hypot2(cellX(a) - cellX(b), cellY(a) - cellY(b))
 
 /**
  * r73: a keeper tunnel's hatch, the pen cell nearest the lab outside any glass tunnel. The glass is
