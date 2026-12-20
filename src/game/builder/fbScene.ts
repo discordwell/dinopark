@@ -585,6 +585,15 @@ export function fbMeadow(park: FbPark): MeadowView {
   }
 }
 
+/** The ground the watched zoo opens on: everything built and nothing round it, as a convex outline. */
+export function fbBuilt(park: FbPark): GroundOutline {
+  // Round twenty-four: the move's zoo is watched, not built on: its open ground is no one's room, and the whole parcel
+  // fitted beside and below the move's page was wider than the view's farthest step (signs stood under the chat).
+  const pts: { x: number; z: number }[] = []
+  for (const c of builtCells(park)) for (const dx of [0, 1]) for (const dz of [0, 1]) pts.push({ x: (xOf(c) + dx) * M, z: (yOf(c) + dz) * M })
+  return hull(pts)
+}
+
 /**
  * The ground the view opens on: everything built, with room round it, and the round's parcel of open
  * ground whole, as a convex outline. (Round twelve, the coordinator's hand play: the view opened closer

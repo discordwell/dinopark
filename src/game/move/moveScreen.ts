@@ -25,6 +25,7 @@ import { MOVE_AT_ROUND } from '../../core/view/fbFlow.ts'
 import { startFbGame } from '../app/fbGame.ts'
 import { createMoveSound } from '../sound/moveSound.ts'
 import { esc, money } from '../builder/panels.ts'
+import type { PenSign } from '../builder/fbScreen.ts'
 import { cardUp, frontOf, hear, landingOf, movePanel, pass, putAway, zooLeft, type ChatPrint, type MoveFront } from './moveView.ts'
 import { MOVE_WORDS as T } from './moveWords.ts'
 
@@ -99,7 +100,7 @@ const CSS = `
 .mv .bar b{display:block;margin-top:2px}
 .mv .act{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
 .mv .does{background:#fff8e0dd;border-radius:6px;padding:1px 6px;font-size:13px;font-weight:600;max-width:220px;text-align:right}
-.mv .pensaid{position:fixed;transform:translate(-50%,calc(-100% - 14px));background:#fff5d5;border:2px solid #123849;border-radius:12px;padding:6px 10px;font-weight:700;max-width:260px;box-shadow:2px 3px 0 #03263355;pointer-events:none}
+.mv .pensaid{position:fixed;background:#fff5d5;border:2px solid #123849;border-radius:12px;padding:6px 10px;font-weight:700;max-width:260px;box-shadow:2px 3px 0 #03263355;pointer-events:none}
 /* Round twenty-three: the beat after the lease line, before the resorts card (FB_VIEW.chatBeforeCardSeconds): Tuvalu's seal
    pressed onto the lease's print, and a plane's shadow crossing the zoo. */
 .mv .stamping{position:relative;display:block;width:160px;max-width:100%;margin-top:6px}
@@ -139,6 +140,8 @@ export interface MoveHooks {
   island(): IslandHooks | null
   /** Where a site cell's middle is on the page (the zoo behind), for a check's real click on a pen. */
   screenAt(cell: number): { x: number; y: number } | null
+  /** Round twenty-four: each pen's gate board on the zoo behind as last drawn (checks: nothing of the move covers one). */
+  signs(): readonly PenSign[]
 }
 
 /**
@@ -163,9 +166,15 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
   root.append(el)
 
   const zoo = start.zoo ?? parkAtRound(seed, 'follower', MOVE_ROUND)
+  // Round twenty-four (the coordinator: "captions never cover a pen's sign"): the zoo is framed below the bar and the
+  // buttons with their captions, as they stand when the year's buttons first show.
+  const topKept = (): number => {
+    const top = el.querySelector('.top')
+    return top ? top.getBoundingClientRect().bottom + FB_VIEW.moveTopGapPixels : 0
+  }
   // The zoo being left, behind the cards and between them: the park as it stood at Series B's end, its days running.
   // Round twenty-two's m-said-first: the lease's bubble stood over Hazel's sign. The zoo is framed beside the chat's column.
-  const behind = startFbGame(stage, seed, { at: { seed, park: zoo }, watch: true, watchRoom: () => FB_VIEW.moveChatRoomPixels })
+  const behind = startFbGame(stage, seed, { at: { seed, park: zoo }, watch: true, watchRoom: () => ({ left: FB_VIEW.moveChatRoomPixels, top: topKept() }) })
   let state = moveStart(zooLeft(zoo))
   let island: IslandHooks | null = null
   // Sound nine (asks/builder.md 10:10Z): the move heard, fed every frame so the zoo's bed under it keeps going.
@@ -215,22 +224,51 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
           <table class="sum"><tr><td>${esc(T.sum.carried(p.over.cashM))}</td><td>${esc(T.sum.carriedIs)}</td></tr><tr><td>${esc(T.sum.landing(landed!.priceM))}</td><td>${esc(T.sum.landingIs)}</td></tr><tr class="is"><td>${esc(T.sum.left(landed!.leftM))}</td><td>${esc(T.sum.leftIs)}</td></tr></table>
           <button class="go" data-act="island">${esc(T.toIsland)}</button></div>`
       : card ? `<div class="card" role="dialog"><div class="print">${movePicture(card.print, p.month)}</div><p>${card.head ? `<b class="head">${esc(card.head)}</b>` : ''}${esc(card.text)}</p><button class="go" data-act="read">${esc(T.goOn)}</button></div>` : ''
-    const penCard = penSaid ? `<div class="pensaid" style="left:${penSaid.x.toFixed(0)}px;top:${penSaid.y.toFixed(0)}px">${esc(penSaid.text)}</div>` : ''
+    const penCard = penSaid ? `<div class="pensaid" data-pen="${penSaid.pen}">${esc(penSaid.text)}</div>` : ''
     el.innerHTML = top + lines + shown + (p.over || card ? '' : penCard)
+    placePenSaid()
   }
   /** Stranger Y: a pen clicked during the year answers that it is still the player's, by its sign. */
-  let penSaid: { readonly text: string; readonly x: number; readonly y: number; until: number } | null = null
-  const penAt = (x: number, y: number): { readonly text: string; readonly x: number; readonly y: number } | null => {
+  let penSaid: { readonly text: string; readonly pen: number; until: number } | null = null
+  /** A pen's sign as the zoo behind drew it last (its gate board), or null where none shows. */
+  const signOf = (pen: number): DOMRect | null => {
+    const b = behind.hooks.signs().find((s) => s.pen === pen)
+    return b ? new DOMRect(b.left, b.top, b.width, b.height) : null
+  }
+  /**
+   * Round twenty-four (round twenty-three's m-pen-answers: Rex's answer stood mid-screen, Rex at the right edge): the
+   * answer stands over the sign of the pen that speaks, as drawn this frame (the zoo behind glides), inside the window,
+   * and under the bar's room; with no room above the sign, under it.
+   */
+  const placePenSaid = (): void => {
+    const box = penSaid ? el.querySelector<HTMLElement>('.pensaid') : null
+    if (!box || !penSaid) return
+    const pen = penById(behind.park(), penSaid.pen)
+    const side = pen ? sideOf(pen.species) : 0
+    const middle = pen ? behind.hooks.screenAt(cellOf(xOf(pen.corner) + (side >> 1), yOf(pen.corner) + (side >> 1))) : null
+    const sign = signOf(penSaid.pen) ?? (middle ? new DOMRect(middle.x, middle.y, 0, 0) : null)
+    if (!sign) return
+    const gap = FB_VIEW.movePenSaidGapPixels
+    const w = box.offsetWidth, h = box.offsetHeight
+    const x = Math.min(Math.max(gap, sign.left + sign.width / 2 - w / 2), window.innerWidth - w - gap)
+    const above = sign.top - gap - h
+    const y = above >= topKept() ? above : Math.min(sign.bottom + gap, window.innerHeight - h - gap)
+    box.style.left = `${x.toFixed(0)}px`
+    box.style.top = `${y.toFixed(0)}px`
+  }
+  const penAt = (x: number, y: number): { readonly text: string; readonly pen: number } | null => {
     const park = behind.park()
-    let best: { text: string; x: number; y: number; d: number } | null = null
+    let best: { text: string; pen: number; d: number } | null = null
     for (const sign of gateSigns(park)) {
       const pen = penById(park, sign.pen)
       if (!pen) continue
       const side = sideOf(pen.species)
       const at = behind.hooks.screenAt(cellOf(xOf(pen.corner) + (side >> 1), yOf(pen.corner) + (side >> 1)))
-      if (!at) continue
-      const d = Math.hypot(at.x - x, at.y - y)
-      if (d <= FB_VIEW.movePenPickPixels && (!best || d < best.d)) best = { text: T.penGoes(sign.name, animalName(sign.species).toLowerCase()), x: at.x, y: at.y, d }
+      const board = signOf(sign.pen)
+      // A click on its sign is a click on the pen, wherever its middle is.
+      const onSign = board !== null && x >= board.left && x <= board.right && y >= board.top && y <= board.bottom
+      const d = onSign ? 0 : at ? Math.hypot(at.x - x, at.y - y) : Infinity
+      if (d <= FB_VIEW.movePenPickPixels && (!best || d < best.d)) best = { text: T.penGoes(sign.name, animalName(sign.species).toLowerCase()), pen: sign.pen, d }
     }
     return best
   }
@@ -274,8 +312,8 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     const [{ openIsland }, { zooFromMove }] = await Promise.all([import('../island/islandScreen.ts'), import('../island/islandStart.ts')])
     if (island) return
     dispose()
-    const opened = { seed, zoo: zooFromMove(moved)!, ownerLineSaid: moved.said.includes('resorts'), onSave: start.onSave, onCut: start.onCut }
-    island = openIsland(stage, opened as IslandStart, start.headless ?? false)
+    const opened: IslandStart = { seed, zoo: zooFromMove(moved)!, ownerLineSaid: moved.said.includes('resorts'), onSave: start.onSave, onCut: start.onCut }
+    island = openIsland(stage, opened, start.headless ?? false)
     start.onIsland?.(island)
   }
 
@@ -284,6 +322,7 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
       penSaid = null
       draw()
     }
+    placePenSaid()
     if (ticket !== null && (ticketFor -= s) <= 0) {
       ticket = null
       draw()
@@ -307,5 +346,10 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
   }
   requestAnimationFrame(tick)
   draw()
-  return { state: () => state, input, seconds, cards: () => front.queue.filter((q) => 'card' in q).length, chat: () => front.chat.map((c) => c.id), park: () => behind.park(), island: () => island, screenAt: (cell) => behind.hooks.screenAt(cell) }
+  // The checks' clock (rAF stands still there) moves the zoo behind as well: its framing glides and its signs move.
+  const checked = (s: number): void => {
+    behind.hooks.step(s)
+    seconds(s)
+  }
+  return { state: () => state, input, seconds: checked, cards: () => front.queue.filter((q) => 'card' in q).length, chat: () => front.chat.map((c) => c.id), park: () => behind.park(), island: () => island, screenAt: (cell) => behind.hooks.screenAt(cell), signs: () => behind.hooks.signs() }
 }
