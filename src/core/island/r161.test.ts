@@ -91,10 +91,11 @@ describe('a letter met pays (R161 (2))', () => {
     }
     expect(short).toEqual([])
     // Core eighteen (R171, TOWER.view [5, 7]): the follower's zoo buys no raptors in Series B on half the seeds, so the
-    // crates alone no longer meet the council in month 0 there (they did on all twenty at [3, 5]). Most of those zoos
-    // bring the cash for a safari; three bring neither the council nor a safari, and wait (core eighteen's step 5).
-    expect(unmet).toEqual([2, 4, 5, 6, 8, 9, 11, 12, 14, 16])
-    expect(stuck).toEqual([5, 9, 11])
+    // crates alone no longer met the council in month 0 there (they did on all twenty at [3, 5]). Core nineteen: the
+    // council asks 27, and the crates meet it in month 0 on all but four; of those only seed 11's brings no safari's cash
+    // (5 and 9 were stuck at 30, and now meet it with the grant).
+    expect(unmet).toEqual([2, 4, 8, 11])
+    expect(stuck).toEqual([11])
   }, 120_000)
 })
 
