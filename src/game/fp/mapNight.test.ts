@@ -17,7 +17,7 @@ import { nextOpeningInput } from '../../core/scripted/breachBot.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
 import { referencePark } from '../../core/testing/referenceParks.ts'
 import { breachView } from '../../core/view/firstPersonView.ts'
-import { SHELTER_PLAIN } from '../../core/data/look.ts'
+import { BEACON_PLAIN, SHELTER_PLAIN } from '../../core/data/look.ts'
 import { mapShelter } from '../../assets/looks/brochure/index.ts'
 import { createLead } from '../scene/lead.ts'
 
@@ -54,7 +54,9 @@ function wayFinders(view: FirstPersonView): string[] {
   if (view.hud.jobs !== undefined) found.push('corner sign')
   if (view.jobLights !== undefined) found.push(view.jobLights.some((j) => j.state === 'way') ? 'way-out light' : 'job marks')
   // Look round thirty, step 3 (r29's compact-wrecks-30, a cyan lightning ring on a post by the airfield): a job's beacon.
-  if (view.entities.some((e) => e.asset === 'marker.relay')) found.push('job beacons')
+  // Look round thirty-one (R191 (1)/(3)): under the map's night each job keeps its beacon's mast and lamp, drawn plain
+  // (BEACON_PLAIN: no lightning badge); only a badged beacon points the way.
+  if (view.entities.some((e) => e.asset === 'marker.relay' && e.variant !== BEACON_PLAIN)) found.push('job beacons')
   if (view.litAhead !== undefined) found.push('lit ahead')
   if (view.lamps.some((l) => l.way === true)) found.push('lit way lamps')
   if (view.entities.some((e) => e.asset === 'vehicle.helicopter')) found.push('helicopter')
