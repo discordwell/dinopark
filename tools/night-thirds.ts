@@ -50,7 +50,12 @@ export interface ThirdsRow {
   /** Seconds outside a station with no round in either gun (Addendum 33 item 5), and of those the ones in the last third. */
   readonly drySeconds: number
   readonly dryLastSeconds: number
+  /** By fight (as `fightsAt`): whether it began with no round in either gun. */
+  readonly fightsDry: readonly boolean[]
 }
+
+/** No round in either gun (the map's night's holstered gun counted). */
+const dry = (b: BreachState): boolean => b.armed && b.rounds === 0 && (b.mapNight?.holstered?.rounds ?? 0) === 0
 
 const ATTACKING: readonly string[] = ['crouch', 'leap', 'charge', 'swing']
 
@@ -85,6 +90,7 @@ export function thirdsNight(way: NightWay, park: ReferenceParkName, seed: number
   let hurts = 0
   let woke = 0
   const dryAt: number[] = []
+  const fightsDry: boolean[] = []
   const { final } = playNight(start, who, (t) => {
     if (t.before.act !== 'breach' || t.after.act !== 'breach') return
     const b = t.before.breach
@@ -109,6 +115,7 @@ export function thirdsNight(way: NightWay, park: ReferenceParkName, seed: number
       const was = lastHostile.get(g)
       if (was === undefined || tick - was > gap) {
         fightsAt.push(Math.round(((tick - first) / TICK_HZ) * 10) / 10)
+        fightsDry.push(dry(b))
         // Whether the pair had been woken by a job (09 rule 10), and whether it had reached the place it was woken to.
         const members = a.actors.filter((x) => groupOf(x) === g && x.feedsAt !== undefined)
         fightsBy.push(members.length === 0 ? 'own' : members.some((x) => distance(x.at, x.feedsAt!) <= NIGHT_THIRDS.atPlaceMetres) ? 'woken, there' : 'woken, on its way')
@@ -116,7 +123,7 @@ export function thirdsNight(way: NightWay, park: ReferenceParkName, seed: number
       lastHostile.set(g, tick)
     }
     if (a.opening !== null) return
-    if (a.armed && a.rounds === 0 && (a.mapNight?.holstered?.rounds ?? 0) === 0 && a.player.inside === null) dryAt.push(tick - first)
+    if (dry(a) && a.player.inside === null) dryAt.push(tick - first)
     if (!minding(a) && a.player.inside === null) quietSince ??= tick
     else if (quietSince !== null) {
       longestQuiet = Math.max(longestQuiet, (tick - quietSince) / TICK_HZ)
@@ -130,7 +137,7 @@ export function thirdsNight(way: NightWay, park: ReferenceParkName, seed: number
   const ended = final.act === 'ending' ? final.card.ending : 'none'
   const drySeconds = Math.round(dryAt.length / TICK_HZ)
   const dryLastSeconds = Math.round(dryAt.filter((k) => (3 * k) / TICK_HZ >= 2 * seconds).length / TICK_HZ)
-  return { way, park, seed, who, ended, minutes: Math.round((seconds / 60) * 10) / 10, fightsAt, fightsBy, thirds, longestQuiet: Math.round(longestQuiet), men, deaths, fired, hurts, jobsAt, woke, drySeconds, dryLastSeconds }
+  return { way, park, seed, who, ended, minutes: Math.round((seconds / 60) * 10) / 10, fightsAt, fightsBy, thirds, longestQuiet: Math.round(longestQuiet), men, deaths, fired, hurts, jobsAt, woke, drySeconds, dryLastSeconds, fightsDry }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

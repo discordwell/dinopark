@@ -3,7 +3,8 @@
 // place, the means a night over its seeds: fights in the first, middle and last third, the longest quiet stretch
 // (seconds; its median), minutes, men lost, nights lost, rounds fired, hurts, the pairs the jobs woke, and nights ended.
 // Then one line per night and player over the six places. With --vs, the same lines for the base and the change in the
-// last third and in minutes beside them.
+// last third and in minutes beside them, and the last third's fights begun with no round and the minutes dry (Addendum 33
+// item 5: rows without the dry fields read as 0).
 import { readFileSync } from 'node:fs'
 import type { ThirdsRow } from './night-thirds.ts'
 
@@ -44,8 +45,8 @@ for (const k of keys(rows, (r) => `${r.way}|${r.who}`)) {
 }
 if (base.length > 0) {
   console.log('\nAgainst the base (the same nights and seeds), over the places:\n')
-  console.log('| night | player | nights | last third: base -> now (change) | minutes: base -> now (change) | men: base -> now | rounds fired: base -> now | nights lost: base -> now |')
-  console.log('|---|---|---|---|---|---|---|---|')
+  console.log('| night | player | nights | last third: base -> now (change) | minutes: base -> now (change) | men: base -> now | rounds fired: base -> now | nights lost: base -> now | last third, fights begun dry: base -> now | dry minutes (last third): base -> now |')
+  console.log('|---|---|---|---|---|---|---|---|---|---|')
   for (const k of keys(rows, (r) => `${r.way}|${r.who}`)) {
     const [way, who] = k.split('|') as [string, string]
     const now = rows.filter((r) => r.way === way && r.who === who)
@@ -54,6 +55,9 @@ if (base.length > 0) {
     const mins = (g: readonly ThirdsRow[]): number => mean(g.map((r) => r.minutes))
     const m = (g: readonly ThirdsRow[], key: 'men' | 'fired' | 'deaths'): number => mean(g.map((r) => r[key]))
     const change = (mins(now) - mins(was)) / mins(was)
-    console.log(`| ${way} | ${who} | ${was.length} / ${now.length} | ${f2(last(was))} -> ${f2(last(now))} (${last(now) - last(was) >= 0 ? '+' : ''}${f2(last(now) - last(was))}) | ${f1(mins(was))} -> ${f1(mins(now))} (${change >= 0 ? '+' : ''}${(100 * change).toFixed(0)}%) | ${f2(m(was, 'men'))} -> ${f2(m(now, 'men'))} | ${f1(m(was, 'fired'))} -> ${f1(m(now, 'fired'))} | ${f2(m(was, 'deaths'))} -> ${f2(m(now, 'deaths'))} |`)
+    // Addendum 33 item 5: fights in the last third begun with no round in either gun, and minutes dry (in the last third).
+    const lastDry = (g: readonly ThirdsRow[]): number => mean(g.map((r) => r.fightsAt.filter((t, i) => 3 * t >= 2 * r.minutes * 60 && r.fightsDry?.[i] === true).length))
+    const dryMin = (g: readonly ThirdsRow[]): string => `${f1(mean(g.map((r) => (r.drySeconds ?? 0) / 60)))} (${f1(mean(g.map((r) => (r.dryLastSeconds ?? 0) / 60)))})`
+    console.log(`| ${way} | ${who} | ${was.length} / ${now.length} | ${f2(last(was))} -> ${f2(last(now))} (${last(now) - last(was) >= 0 ? '+' : ''}${f2(last(now) - last(was))}) | ${f1(mins(was))} -> ${f1(mins(now))} (${change >= 0 ? '+' : ''}${(100 * change).toFixed(0)}%) | ${f2(m(was, 'men'))} -> ${f2(m(now, 'men'))} | ${f1(m(was, 'fired'))} -> ${f1(m(now, 'fired'))} | ${f2(m(was, 'deaths'))} -> ${f2(m(now, 'deaths'))} | ${f2(lastDry(was))} -> ${f2(lastDry(now))} | ${dryMin(was)} -> ${dryMin(now)} |`)
   }
 }
