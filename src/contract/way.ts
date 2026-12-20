@@ -26,9 +26,10 @@ export interface WayLevel {
    * R175 (1): the guard checkpoint where the tunnel comes out (today's door, where the dead guard held the rifle and the
    * map lay at your feet). `desk`: where its booth stands (base centre), world metres, and `facing` the way its +Z looks
    * (as PlayerState.yaw: the tunnel's way out, `level.opening.outward`); the pistol on its shelf, the map on its pinboard.
-   * A named thing (it settles the circle, `named`).
+   * A named thing (it settles the circle, `named`). `back`: where control comes back when the scene has played, and the
+   * way you then face (`backAtTheCheckpoint`); null leaves you where you stood, looking where you looked (CHECKPOINT.back null).
    */
-  readonly checkpoint: { readonly desk: Vec2; readonly facing: number }
+  readonly checkpoint: { readonly desk: Vec2; readonly facing: number; readonly back: { readonly at: Vec2; readonly yaw: number } | null }
   /**
    * R178 (1): the airstrip, one of the two rings: today's helicopter pad (the strongpoint). `at`: the pad's middle;
    * `wrecks`: where each wrecked helicopter lies on it and which way its nose (+Z) points (yaw, as PlayerState.yaw); `radio`: where the radio

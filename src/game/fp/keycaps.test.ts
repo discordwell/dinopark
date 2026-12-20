@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CameraView } from '../../contract/view.ts'
 import { KEYCAP, SIGHT } from '../../core/data/look.ts'
-import { keycapAt, keycapSvg, onFrame } from './keycaps.ts'
+import { HOLD_WORD, keycapAt, keycapSvg, onFrame } from './keycaps.ts'
 
 const camera = (yaw = 0, pitch = 0): CameraView => ({ at: { x: 0, y: 1.6, z: 0 }, yaw, pitch, fovDegrees: 52, walked: 0, hitSecondsAgo: null })
 
@@ -48,15 +48,17 @@ describe('a keycap is never at an edge, and a held one shows its hold', () => {
     for (const at of [{ x: 0, y: 1.6, z: 10 }, { x: 4, y: 1.6, z: 3 }]) expect(keycapAt({ ...shiftW, at }, camera(), w, h, 30, 20, 160)).toBeNull()
     expect(keycapAt({ ...shiftW, at: null }, camera(), w, h, 30, 20, 160)).toEqual([640, 560])
   })
-  it('a key to be held carries a track at its foot and lights from the bottom as the hold goes on', () => {
+  // Look round thirty (stranger A: "from 1.5 m a hold did nothing and nothing said so"): the hold says it is one in a word
+  // before it is pressed, and fills from the left as it goes on; a pressed key carries no word.
+  it('a key to be held carries HOLD on a plate after it, lit from the left as the hold goes on', () => {
     const cap = { keys: ['E'] as const, at: null, hold: true as const }
-    const lit = (svg: string) => (svg.match(new RegExp(`height="(\\d+)" fill="${KEYCAP.fill}"`)) ?? [, '0'])[1]
-    expect(keycapSvg(cap, 0).svg).toContain(`fill="${KEYCAP.track}"`)
-    expect(lit(keycapSvg(cap, 0).svg)).toBe('0')
-    expect(Number(lit(keycapSvg(cap, 0.5).svg))).toBeGreaterThan(0)
-    expect(Number(lit(keycapSvg(cap, 1).svg))).toBeGreaterThan(Number(lit(keycapSvg(cap, 0.5).svg)))
-    // A tapped key has none.
-    expect(keycapSvg({ keys: ['M'], at: null }, null).svg).not.toContain(`fill="${KEYCAP.track}"`)
+    const lit = (svg: string) => Number((svg.match(new RegExp(`width="(\\d+)" height="${KEYCAP.key}" fill="${KEYCAP.fill}"`)) ?? [, '0'])[1])
+    const plain = keycapSvg({ keys: ['E'], at: null })
+    expect(keycapSvg(cap, null).width - plain.width).toBe(KEYCAP.gap + HOLD_WORD.length * 6 + 3)
+    expect(lit(keycapSvg(cap, 0).svg)).toBe(0)
+    expect(lit(keycapSvg(cap, 0.5).svg)).toBeGreaterThan(0)
+    expect(lit(keycapSvg(cap, 1).svg)).toBe(HOLD_WORD.length * 6 + 3)
+    expect(keycapSvg({ keys: ['M'], at: null }, null).width).toBe(plain.width)
   })
 })
 

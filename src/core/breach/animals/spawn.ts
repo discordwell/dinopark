@@ -6,6 +6,7 @@ import { FODDER } from '../../data/animals.ts'
 import { PACKS, SPECIES } from '../../data/species.ts'
 import { actorId, cellCentreWorld } from '../../ids.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
+import * as exact from '../../geom/exactMath.ts'
 import { holderSpot } from '../roomPlace.ts'
 
 /** Large animals hold -1 rounds: rifle fire does not stop them (r81). */
@@ -80,7 +81,15 @@ export function feedingSpot(level: BreachLevel, pack: LevelPack, i: number, tick
   const sharing = level.packs.filter((p) => p.cell === pack.cell)
   const k = Math.max(0, sharing.indexOf(pack))
   const angle = (2 * Math.PI * (i * sharing.length + k)) / Math.max(1, pack.count * sharing.length)
-  return { x: c.x + Math.cos(angle) * FODDER.feedSpreadMetres, z: c.z + Math.sin(angle) * FODDER.feedSpreadMetres }
+  return { x: c.x + exact.cos(angle) * FODDER.feedSpreadMetres, z: c.z + exact.sin(angle) * FODDER.feedSpreadMetres }
+}
+
+/** Where pack animal `a` of `pack` feeds now: on the ring round `Actor.feedsAt` (a pair a job woke, 09 rule 10), else `feedingSpot`. */
+export function feedingNow(level: BreachLevel, pack: LevelPack, a: Actor, tick: number): Vec2 {
+  const i = indexInPack(level, a)
+  if (a.feedsAt === undefined) return feedingSpot(level, pack, i, tick)
+  const angle = (2 * Math.PI * i) / Math.max(1, pack.count)
+  return { x: a.feedsAt.x + exact.cos(angle) * FODDER.feedSpreadMetres, z: a.feedsAt.z + exact.sin(angle) * FODDER.feedSpreadMetres }
 }
 
 /** A pack animal's place in its pack (ids run in spawn order, a pack's together); 0 for any other. */

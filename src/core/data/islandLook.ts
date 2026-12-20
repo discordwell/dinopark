@@ -37,6 +37,13 @@ export const ISLAND_LOOK = {
   /** Seconds the view takes to glide in to a zone and back out. */
   glideSeconds: 0.35,
   /**
+   * A new island opens on the whole of it, as 07 section 2 has it, and eases in to the landing after this many seconds
+   * unless the player has pressed, scrolled or keyed first (round five, step 4; the coordinator's 20:32Z (5): the third
+   * cold player found the whole island by chance at minute ten and called it the best moment; R163 (5)'s landing close up
+   * is where it ends).
+   */
+  openFarSeconds: 2.5,
+  /**
    * A picture slower than this (ms) and the view moves at once instead of gliding: on w2's software GL a glide's frames
    * between the map and a zone cost 1 to 2 s each (tools/island-latency.ts), so a glide there is two stills a second apart.
    */
@@ -93,11 +100,13 @@ export const ISLAND_LOOK = {
   penScale: 0.42,
   /**
    * The pens' places in a zone, local metres from its middle (+z toward the viewer's lower left), in order. The landing uses
-   * the first ten (its north is the strip's); another zone all.
+   * the first ten (its north is the strip's); another zone all. Round five, step 4: the places the selected zone's switch
+   * stands over (the middle and right of the zone's middle row) come last, so the first pens of a zone are seen with its
+   * switch open (the third cold player's switch stood over its own zone's pens).
    */
   penSlots: [
-    [-25, 36], [35, 36], [95, 36], [150, 36],
-    [-150, 92], [-90, 92], [-30, 92], [30, 92], [90, 92], [150, 92],
+    [-150, 92], [-90, 92], [-30, 92], [150, 36], [90, 92], [150, 92],
+    [-25, 36], [35, 36], [95, 36], [30, 92],
     [-60, -40], [0, -40], [60, -40], [120, -40],
   ] as readonly (readonly [number, number])[],
   landingPenSlots: 10,

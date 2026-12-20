@@ -122,6 +122,42 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     expect(once.events.some((e) => e.kind === 'shot' && e.hit === actorId(0))).toBe(true)
   })
 
+  // Gameplay round twenty-four, R191 (4) (Addendum 33 item 4: "a man died every time the player was hurt", four in 80 s; the
+  // owner: "you shouldn't be losing guard very often"): under the map's night a hurt, and a man's scene, end the fight with
+  // that pack, not with the rest.
+  // Under the map's night only (level.way): the corridor stands in for its ground; nothing here reads the way itself.
+  const mapNightLevel: BreachLevel = { ...level, way: {} as NonNullable<BreachLevel['way']> }
+  const pack = (b0: BreachState): Actor[] => {
+    const mate = (id: number, mode: Actor['mode'], of = 0): Actor => ({ ...raptor(b0), id: actorId(id), at: { x: b0.player.at.x + 4 + id, z: b0.player.at.z }, mode, timer: 0, pack: packId(of), toldAt: tickOf(0) })
+    return [raptor(b0), mate(1, 'stalk'), mate(2, 'crouch'), mate(3, 'stalk', 1)]
+  }
+  const fed = (a: Actor, seconds: number): void => {
+    expect(a.mode).toBe('feeding')
+    expect(a.standoff).toBe(-seconds)
+    expect(a.toldAt).toBeUndefined()
+  }
+  it('a man\'s scene sends his killer\'s pack back to its food for SAVE.packLetsBeSeconds, and no other pack', () => {
+    const b0 = corridorBreachState(level)
+    const b: BreachState = { ...b0, actors: pack(b0), hurt: { at: tickOf(0), by: actorId(0) }, withYou: [memberId(0), memberId(2)] }
+    const r = resolveHits(b, mapNightLevel, [raptorHit(b)])
+    expect(r.events.map((e) => (e.kind === 'strikeOff' ? `${e.kind}:${e.by}` : e.kind))).toEqual(['hit', 'guardSaves', 'strikeOff:1', 'strikeOff:2'])
+    for (const id of [1, 2]) fed(r.state.actors[id]!, SAVE.packLetsBeSeconds)
+    expect(r.state.actors[3]).toEqual(b.actors[3])
+    // Today's night is as it was.
+    expect(resolveHits(b, level, [raptorHit(b)]).state.actors[1]).toEqual(b.actors[1])
+  })
+
+  it('a hurt sends the pack that drew it, striker and all, back to its food for YOU_HURT.packLetsBeSeconds', () => {
+    const b0 = corridorBreachState(level)
+    const b: BreachState = { ...b0, actors: pack(b0), withYou: [memberId(0), memberId(2)] }
+    const r = resolveHits(b, mapNightLevel, [raptorHit(b)])
+    // Its others' growls end with no bite of their own (sound's strikeOff).
+    expect(r.events.map((e) => (e.kind === 'strikeOff' ? `${e.kind}:${e.by}` : e.kind))).toEqual(['hurt', 'strikeOff:1', 'strikeOff:2'])
+    for (const id of [0, 1, 2]) fed(r.state.actors[id]!, YOU_HURT.packLetsBeSeconds)
+    expect(r.state.actors[3]).toEqual(b.actors[3])
+    expect(landingNow(r.state)).toBe('saves')
+  })
+
   it('well: a hit hurts you, spends no man, and the raptor springs back and comes again', () => {
     const b = { ...corridorBreachState(level), actors: [raptor(corridorBreachState(level))] }
     const r = resolveHits(b, level, [raptorHit(b)])
@@ -356,9 +392,14 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     expect(mend({ ...b, tick: tickOf(last + ticks(YOU_HURT.mendQuietSeconds)) }, false)).toMatchObject({ events: [{ kind: 'mended', why: 'quiet' }] })
   })
 
-  it('hurt mends in a lit station at once, or after YOU_HURT.mendQuietSeconds with nothing landing', () => {
+  // Round twenty-four (R190's doorway): a hurt taken at a station's door and carried in the next tick mended there and
+  // then, so the hurt screen could show for one frame.
+  it('hurt mends in a lit station, no sooner than YOU_HURT.leastSeconds after it, or after YOU_HURT.mendQuietSeconds with nothing landing', () => {
     const base = corridorBreachState(level)
-    const hurt: BreachState = { ...base, tick: tickOf(100), hurt: { at: tickOf(100), by: actorId(0) } }
+    const atDoor: BreachState = { ...base, tick: tickOf(101), hurt: { at: tickOf(100), by: actorId(0) } }
+    expect(mend(atDoor, true).events).toEqual([])
+    expect(mend({ ...atDoor, tick: tickOf(100 + ticks(YOU_HURT.leastSeconds) - 1) }, true).state.hurt).toBeDefined()
+    const hurt: BreachState = { ...base, tick: tickOf(100 + ticks(YOU_HURT.leastSeconds)), hurt: { at: tickOf(100), by: actorId(0) } }
     expect(mend(hurt, false).events).toEqual([])
     expect(mend(hurt, true)).toMatchObject({ events: [{ kind: 'mended', why: 'station' }] })
     expect(mend(hurt, true).state.hurt).toBeUndefined()

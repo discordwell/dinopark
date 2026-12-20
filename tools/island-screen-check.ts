@@ -1,4 +1,4 @@
-// Usage: pnpm check:island [--seeds=20] [--need=15] [--player-seeds=1] [--shots=<dir>] [--only=hand|follower|stranger|herd|dayover|players]
+// Usage: pnpm check:island [--seeds=20] [--need=15] [--player-seeds=1] [--shots=<dir>] [--only=hand|follower|stranger|herd|dayover|steady|players]
 // 07's checks for its build order steps 7 and 8 (the island screen, locked land and open land), on the built page in a
 // real browser (`?island=1&seed=N&headless=1`, the page's clock moved only by its hooks), every act a real click where
 // the screen draws the thing clicked:
@@ -31,6 +31,7 @@ import { landingZoo } from '../src/game/island/islandStart.ts'
 import { ISLAND_LINES, islandMoney, switchPay, switchPrice } from '../src/game/island/islandWords.ts'
 import { driveBuild, root } from './drive.ts'
 import { ensureDir, playersOnScreen } from './island-players.ts'
+import { steady } from './island-steady.ts'
 
 const arg = (name: string, fallback: number): number => Number(process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback)
 const SEEDS = arg('seeds', 20)
@@ -62,6 +63,8 @@ async function readWords(page: Page, where: string, names: Set<string>): Promise
   for (const line of text.split('\n')) {
     if (names.has(line.trim().toLowerCase())) continue
     for (const w of tokens(line)) if (!judged.has(w) && !names.has(w) && !unjudged.has(w)) unjudged.set(w, `${where}: "${line.trim()}"`)
+    // R185: nothing by day says what the game becomes.
+    if (tokens(line).some((w) => w === 'night' || w === 'nights')) fail(`The island's day shows "${line.trim()}" (${where}): nothing by day may name the night (R185).`)
   }
 }
 
@@ -196,7 +199,7 @@ function ruled(v: IslandView, zone: number): Shown {
   for (const x of o.switch) {
     sw[x.setting] = {
       price: x.lit ? '' : switchPrice(x.offer.ok ? x.offer.priceM : x.offer.refusal.code === 'cash' ? x.offer.refusal.priceM : 0),
-      pay: x.lit ? '' : switchPay(x.payM),
+      pay: switchPay(x.payM),
       lit: x.lit,
     }
   }
@@ -273,6 +276,17 @@ async function hand(page: Page, url: (file: string) => string): Promise<void> {
   await clickZone(page, L.zone)
   await glided(page)
   const home = await zoneAt(page, L.zone)
+  // Inside the zone the view is in, no "Ours" stands over a pen's board (builder's hand play: it sat on Moss's board).
+  const board = await page.evaluate(() => {
+    const r = document.querySelector('.il .tag')?.getBoundingClientRect()
+    return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
+  })
+  if (board) {
+    await page.mouse.move(board.x, board.y)
+    const onBoard = await tipNow(page)
+    if (onBoard !== '') fail(`Close in on the landing, the pointer on a pen's board showed the tip "${onBoard}" over it: inside the zone the view is in, nothing should stand over its boards.`)
+    console.log(`  the pointer on a pen's board close in: tip "${onBoard}"`)
+  } else fail('Close in on the landing, no pen showed its board.')
   await page.mouse.move(home.x, home.y)
   await page.keyboard.press('Escape')
   await glided(page)
@@ -339,8 +353,16 @@ async function noFallThrough(page: Page, m: Mirror): Promise<void> {
     const t = document.elementFromPoint(q.x, q.y)
     return t?.closest<HTMLElement>('button')?.dataset.piece ?? t?.closest('[data-zone]')?.getAttribute('data-zone') ?? 'sea'
   }, rest)
-  if (!buttons.some((b) => b.what === under) || under === rest.what) {
-    return fail(`The bar moved under a still pointer but "${under}" came under it where "${rest.what}" was, not another build button: the check no longer sets up a press that would act (island-screen-check.ts noFallThrough).`)
+  // Round five: the bar holds while the pointer is over it, so the fence's place stays (its button, or empty if it went).
+  if (under === rest.what) {
+    console.log(`  the fence built under a still pointer: "${rest.what}" still under it, nothing moved`)
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await glided(page)
+    return
+  }
+  if (under !== 'sea' && !buttons.some((b) => b.what === under)) {
+    return fail(`The fence was built under a still pointer and "${under}" came under it where "${rest.what}" was, neither a build button nor its empty place (island-screen-check.ts noFallThrough).`)
   }
   const before = await page.evaluate(() => JSON.stringify(window.__island!.view()))
   const cash = await page.evaluate(() => window.__island!.view().cashM)
@@ -559,6 +581,7 @@ async function dayOver(page: Page, url: (file: string) => string): Promise<void>
   const found = cuttingClick()
   if (!found) return fail(`No scripted player on island ${DAY_OVER_SEED} reaches a click that cuts the day (core's players.ts): the day's end is not checked.`)
   await handedOver(page, url, found)
+  await handedOverStandIn(page, url, found)
   await stopsAlone(page, url, found)
 }
 
@@ -623,6 +646,39 @@ async function stopsAlone(page: Page, url: (file: string) => string, found: { be
   const still = await lineNow(page)
   if (still !== ISLAND_LINES.dayOver) fail(`A click on the day-over line put it away ("${still ?? 'nothing'}"): it stays, the day stopped for good.`)
   console.log(`  with no onCut: cut by ${v.cut.by}; the line "${said}", the month bar at ${bar} of ${ISLAND_LOOK.monthSeconds} s, ${buttons.length} buttons on the bottom bar, a click on ours and wild land opened nothing`)
+}
+
+/**
+ * R185: where the night takes the screen at the cut (IslandStart.onCut: `?day=island`, and the plain address after the
+ * flip), the day sets no line and none flashes for a frame: nothing by day says a night follows. The same act as the
+ * test page's, with the check standing in for the shell's onCut; every text the assistant's bubble takes from the act on
+ * is kept by an observer, so a line set and taken off within one frame is caught too.
+ */
+async function handedOverStandIn(page: Page, url: (file: string) => string, found: { before: Island; act: IslandAct; who: string }): Promise<void> {
+  await page.goto(url(`?island=1&nonight=1&seed=${DAY_OVER_SEED}&headless=1`))
+  await ready(page)
+  await page.evaluate((t) => window.__island!.load(t, false, true), encodeIsland(found.before, 0))
+  await glided(page)
+  const before = await lineNow(page)
+  await page.evaluate(() => {
+    const said: string[] = []
+    ;(window as unknown as { __said: string[] }).__said = said
+    const say = document.querySelector<HTMLElement>('.il .dp-advisor .say')!
+    new MutationObserver(() => void said.push(say.hidden ? '' : (say.textContent ?? ''))).observe(say, { childList: true, characterData: true, subtree: true, attributes: true })
+  })
+  const took = await page.evaluate((c) => {
+    const ok = window.__island!.act(c as never)
+    return { ok, line: window.__island!.line() }
+  }, found.act)
+  if (!took.ok) return fail(`With a hand-over the screen refused the act that cuts the day (${found.who}).`)
+  await clockOn(page, 5)
+  const handed = await page.evaluate(() => window.__island!.handedOver())
+  const said = await page.evaluate(() => (window as unknown as { __said: string[] }).__said.filter((t) => t !== ''))
+  const after = await lineNow(page)
+  if (handed !== 1) fail(`At the cut (${found.who}) the screen handed the island over ${handed} times: once, to the night.`)
+  const set = [took.line, after, ...said].filter((t): t is string => t !== null && t !== before)
+  if (set.length) fail(`Where the night takes the screen the cut set the line "${set[0]}" (${found.who}): at the cut no line is set, nothing by day says what follows (R185).`)
+  console.log(`  with the night to follow (${found.who}): handed over ${handed} time(s), the line before "${before ?? 'none'}" and after "${after ?? 'none'}", ${said.length} text(s) through the bubble`)
 }
 
 type Case = { readonly name: string; readonly at: (month: number) => readonly ('gallimimus' | 'velociraptor')[]; readonly keepAtRed: boolean }
@@ -699,6 +755,10 @@ await driveBuild(60 * 40, async (page, url) => {
     for (const c of CASES) console.log(`  ${await herdCase(page, url, c)}`)
   }
 
+  if (!only || only === 'steady') {
+    console.log('6. nothing moves under a resting pointer (round five, step 2)')
+    await steady(page, url, fail)
+  }
   if (!only || only === 'dayover') {
     console.log(`5. the day's end on island ${DAY_OVER_SEED} (the cold player's seed): the click that cuts, and the screen after it`)
     await dayOver(page, url)

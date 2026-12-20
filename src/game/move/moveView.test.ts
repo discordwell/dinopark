@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { MOVE_CLOCK, MOVE_LINES, type MoveLineId } from '../../core/data/theMove.ts'
 import { moveStart, stepMove, type MoveInput, type MoveState } from '../../core/frontback/move.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
-import { cardUp, frontOf, hear, landingOf, movePanel, pass, putAway, shownLines, zooLeft, type MoveFront } from './moveView.ts'
+import { cardUp, chatShown, frontOf, hear, landingOf, movePanel, pass, putAway, shownLines, zooLeft, type MoveFront } from './moveView.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { MOVE_HEAD, MOVE_NOTE, MOVE_WORDS } from './moveWords.ts'
 import { islandStart } from '../../core/island/start.ts'
@@ -185,6 +185,19 @@ describe('the move on the test page (R148 step 4, R150)', () => {
     expect(cardUp(f)?.id).toBe('resorts')
   })
 
+  // Round twenty-four's hand play: "I'm looking for options", "nothing great" and the lease stacked over the zoo and never left.
+  it("shows the chat's newest line only: an older line leaves when a newer one is said", () => {
+    let f = frontOf(moveStart(zoo).said)
+    while (cardUp(f)) f = putAway(f)
+    expect(chatShown(f).map((c) => c.text)).toEqual([MOVE_NOTE.options])
+    f = hear(f, ['nothingGreat'])
+    expect(chatShown(f).map((c) => c.id)).toEqual(['nothingGreat'])
+    f = hear(f, ['lease', 'resorts'])
+    expect(chatShown(f).map((c) => c.id)).toEqual(['lease'])
+    expect(f.chat.map((c) => c.id)).toEqual(['clock', 'nothingGreat', 'lease'])
+    expect(chatShown(f)).toHaveLength(FB_VIEW.moveChatShown)
+  })
+
   // Stranger Y (whole-y, 110): "Next month" said nothing of what a month does; it now says what the zoo earns.
   it('says before the click what the next month adds to the cash, the sum the month then adds', () => {
     let s = moveStart(zooLeft(parkAtRound(4, 'follower', MOVE_ROUND)))
@@ -194,6 +207,7 @@ describe('the move on the test page (R148 step 4, R150)', () => {
       if (!next.ok) break
       expect(said).not.toBeNull()
       expect(next.state.park.cashM - s.park.cashM).toBeCloseTo(said!, 9)
+      expect(MOVE_WORDS.monthEarned(said!)).toMatch(said! >= 0 ? /^\+\$\d+\.\dM$/ : /^\u2212\$\d+\.\dM$/)
       s = next.state
     }
     expect(movePanel(s).monthM).toBeNull()

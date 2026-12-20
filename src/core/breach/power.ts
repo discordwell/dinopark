@@ -43,6 +43,16 @@ export function socketsDone(level: BreachLevel, relaysOn: readonly boolean[]): n
   return doorRelaysOf(level).filter((id) => relaysOn[id] === true).length
 }
 
+/** The levers of the jobs not yet pulled, in the board's order (09 rule 10's "jobs left"). */
+export function jobsLeft(level: BreachLevel, relaysOn: readonly boolean[]): readonly Vec2[] {
+  return doorRelaysOf(level).filter((id) => relaysOn[id] !== true).flatMap((id) => level.relays.find((r) => r.id === id)?.box ?? [])
+}
+
+/** Where the night ends: the shelter's step, or under the map's night the town's gate (R178 (4)). */
+export function wayOut(level: BreachLevel): Vec2 {
+  return level.way === undefined ? cellCentreWorld(level.strongpointStep, level.cellWorldMetres) : level.way.town.at
+}
+
 /** 05 rule 7: the shelter's door is open once K jobs are pulled, any K. */
 export function doorOpen(level: BreachLevel, relaysOn: readonly boolean[]): boolean {
   // lane/way (R178): under the map's night the shelter is the airstrip's, and its door never opens; the way out is the town's gate.

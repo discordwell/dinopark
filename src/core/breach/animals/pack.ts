@@ -35,6 +35,7 @@ import { levelColliders } from '../../../level/geometry.ts'
 import { huntsBySight } from '../sight.ts'
 import { feedingSpot, indexInPack, speedOf } from './spawn.ts'
 import { framedAfter, IGNORING, stepAnimals, walkPointOn } from './step.ts'
+import * as exact from '../../geom/exactMath.ts'
 
 /** What makes you easy prey this tick (pack.md): the rifle holds no round, or you are hurt or were hit a moment ago. */
 export interface Prey {
@@ -181,7 +182,8 @@ function packsOf(actors: readonly Actor[]): Map<PackId, Actor[]> {
 
 /** Without what the hunt keeps while it hunts you (its frame, its tell, its strike, a search, a standoff). */
 function plain(a: Actor): Actor {
-  const { shown: _s, struck: _k, framed: _f, toldAt: _t, searchAt: _a, standoff: _o, ...rest } = a
+  // 09 rule 10: a pair that turns drops the place a job woke it to (`feedsAt`), so one sent home goes to its own home.
+  const { shown: _s, struck: _k, framed: _f, toldAt: _t, searchAt: _a, standoff: _o, feedsAt: _w, ...rest } = a
   return rest
 }
 
@@ -337,8 +339,8 @@ function keepStep(level: BreachLevel, input: AnimalTickInput, a: Actor, members:
   const yaw = p.yaw + (side * WOUND.keepDegrees * Math.PI) / 180
   const metres = a.damaged === true ? WOUND.keepHurtMetres : WOUND.keepMetres
   const slot = members.findIndex((m) => m.id === a.id) - (members.length - 1) / 2
-  const across = { x: -Math.cos(yaw), z: Math.sin(yaw) }
-  const spot = { x: p.at.x - Math.sin(yaw) * metres + across.x * slot * WOUND.fanMetres, z: p.at.z - Math.cos(yaw) * metres + across.z * slot * WOUND.fanMetres }
+  const across = { x: -exact.cos(yaw), z: exact.sin(yaw) }
+  const spot = { x: p.at.x - exact.sin(yaw) * metres + across.x * slot * WOUND.fanMetres, z: p.at.z - exact.cos(yaw) * metres + across.z * slot * WOUND.fanMetres }
   // Its own mode whatever else asked of it (the siren's wake takes sleeping pairs, and a follower is not one).
   const { searchAt: _s, ...own } = a
   const kept: Actor = { ...own, mode: 'wander', timer: 0 }
@@ -372,12 +374,12 @@ export function seenTurning(level: BreachLevel, p: Pick<AnimalTickInput['player'
 function yawTo(a: Vec2, b: Vec2): number {
   const dx = b.x - a.x
   const dz = b.z - a.z
-  return dx === 0 && dz === 0 ? 0 : Math.atan2(-dx, -dz) + 0
+  return dx === 0 && dz === 0 ? 0 : exact.atan2(-dx, -dz) + 0
 }
 
 /** The signed angle from yaw `from` to yaw `to`, in (-pi, pi]. */
 function turnFrom(from: number, to: number): number {
-  return Math.atan2(Math.sin(to - from), Math.cos(to - from))
+  return exact.atan2(exact.sin(to - from), exact.cos(to - from))
 }
 
 /**

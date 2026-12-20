@@ -40,13 +40,14 @@ import { groundsAtCut } from './grounds.ts'
 import { reading } from './hand.ts'
 import type { NightReport } from './morning.ts'
 import { KIND, N, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, squareCells, type FbBuilding, type FbPark } from './park.ts'
+import * as exact from '../geom/exactMath.ts'
 
 const TIER: Readonly<Record<FenceKind, FenceTier>> = { wire: 1, electric: 2, moat: 3 }
 
 const cell = (c: number): SiteCell => c as SiteCell
 
 /** The cell of a building's footprint beside its door: where the night's one-cell station stands. */
-export function doorSide(b: FbBuilding): SiteCell {
+export function doorSide(b: Pick<FbBuilding, 'corner' | 'turn'>): SiteCell {
   const door = doorOf(b)
   const inside = squareCells(b.corner, BUILDING_SIDE)!
   return cell(inside.find((c) => Math.abs((c % W) - (door % W)) + Math.abs(((c / W) | 0) - ((door / W) | 0)) === 1) ?? inside[0]!)
@@ -188,6 +189,8 @@ export function parkStateOf(park: FbPark): ParkState {
     visitorCenter: cell(vc.corner),
     lab: cell(lab.corner),
     bunker,
+    // The tunnel's exit (checkpoint.ts tunnelExit): the room's own door, for the map's night's opening door (lane/way).
+    ...(controls[0] ? { bunkerDoor: cell(doorOf(controls[0])) } : {}),
     otherCenters: controls.slice(1).map(doorSide),
     strongpoint,
     stations: buildingsOf(park, 'station').map(doorSide),
@@ -240,7 +243,7 @@ export function nightReportOf(park: FbPark, level: BreachLevel, card: EndingCard
     for (const b of park.buildings) {
       for (const c of squareCells(b.corner, BUILDING_SIDE) ?? []) {
         const p = cellCentreWorld(c as SiteCell, level.cellWorldMetres)
-        const d = Math.hypot(p.x - at.x, p.z - at.z)
+        const d = exact.hypot2(p.x - at.x, p.z - at.z)
         if (d < best.d) best = { id: b.id, d }
       }
     }

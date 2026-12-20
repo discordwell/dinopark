@@ -9,6 +9,7 @@ import {
 } from '../data/frontBack.ts'
 import { H, KIND, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, xOf, yOf, type FbBuilding, type FbPark, type FbPen } from './park.ts'
 import { stepsFrom } from './ways.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** The round each star and the towers (R148; `scenes` in the code) come into force (04 5). */
 export const STAR_ROUND = { kept: 1, unspoilt: 2, scenes: TOWER.round } as const
@@ -190,7 +191,7 @@ export function uncoveredPath(park: FbPark): number[] {
   for (let c = 0; c < W * H; c++) {
     if (!isPath(park.kind[c]!)) continue
     const x = xOf(c) + 0.5, y = yOf(c) + 0.5
-    if (!stations.some((s) => (s.x - x) ** 2 + (s.y - y) ** 2 <= r2)) out.push(c)
+    if (!stations.some((s) => exact.square(s.x - x) + exact.square(s.y - y) <= r2)) out.push(c)
   }
   return out
 }
@@ -212,7 +213,7 @@ export function breachesOf(park: FbPark): SectionId[] {
     const shelter = buildingsOf(park, 'shelter')[0]
     const far = (a: FbBuilding, b: FbBuilding): boolean => {
       const p = centre(a), q = centre(b)
-      return (p.x - q.x) ** 2 + (p.y - q.y) ** 2 >= ACT.radiusCells * ACT.radiusCells
+      return exact.square(p.x - q.x) + exact.square(p.y - q.y) >= ACT.radiusCells * ACT.radiusCells
     }
     if (!shelter || (control && !far(shelter, control))) out.push('s14')
   }

@@ -503,13 +503,22 @@ async function afterTheBell(page: Page): Promise<void> {
   const nightUp = (): Promise<boolean> => page.evaluate(() => window.__dino?.ready === true)
   let clicks = 0
   let byButton: string | null = null
+  // What the island was saying before the last click: the cut may leave that line up for the moment the island is still
+  // on the page, and must set none of its own (R185).
+  let lineBefore: string | null = null
+  // The island is taken off the page at its cut, some seconds before the night is ready: a cut at a month's roll left
+  // this loop reading an island that was gone (candidate 75's gate). Gone means cut: stop and wait for the night.
+  // Each read is one call, so the island cannot go between asking whether it is there and reading it.
+  const islandNow = (): Promise<Island | null> => page.evaluate(() => window.__island?.state() ?? null)
   for (let months = 0; months < PLAYER_RULES.monthsMost && !(await nightUp()); months++) {
-    const now = await island()
-    if (now.cut) break
+    const now = await islandNow()
+    if (now === null || now.cut) break
     for (const a of planMonth('follower', now)) {
-      const at = await island()
+      const at = await islandNow()
+      if (at === null) break
       const r = islandClick(at, a)
       if (!r.ok) continue
+      lineBefore = await page.evaluate(() => window.__island?.line() ?? null)
       if (r.island.cut && a.do === 'stake' && (await page.locator('.il .build [data-ice="stake"]').count()) > 0) {
         await page.locator('.il .build [data-ice="stake"]').first().click()
         byButton = 'stake'
@@ -517,8 +526,10 @@ async function afterTheBell(page: Page): Promise<void> {
       clicks++
       if (r.island.cut) break
     }
-    if ((await page.evaluate(() => window.__island === undefined)) || (await island()).cut) break
-    const inMonth = await page.evaluate(() => window.__island!.inMonth())
+    const after = await islandNow()
+    if (after === null || after.cut) break
+    const inMonth = await page.evaluate(() => window.__island?.inMonth() ?? null)
+    if (inMonth === null) break
     await step(page, ISLAND_LOOK.monthSeconds - inMonth + 0.05)
   }
   // R185: the island's day is cut, not closed. The screen passes to the night with no card and no line, as the zoo's
@@ -532,7 +543,7 @@ async function afterTheBell(page: Page): Promise<void> {
     await nightCard.click()
   } else {
     const between = await page.evaluate(() => ({ card: document.querySelector('.night-card') !== null, said: window.__island?.line() ?? null }))
-    check(!between.card && between.said === null, `the island's cut passes to the night with no card and no line (R185): ${JSON.stringify(between)}`)
+    check(!between.card && (between.said === null || between.said === lineBefore), `the island's cut passes to the night with no card and no line of its own (R185): ${JSON.stringify({ ...between, before: lineBefore })}`)
   }
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 300_000, polling: 200 })
   const text = await page.evaluate((k) => window.localStorage.getItem(k), ISLAND_KEY)
@@ -566,8 +577,11 @@ async function afterTheBell(page: Page): Promise<void> {
   await step(page, 0.1)
   const ending = await page.evaluate(() => document.body.innerText)
   const { night: block } = islandCutNight(cut!)
-  const placeWords = /(control room|plane|airstrip|station on the|keepers' yard on the)\./
-  check(!/Shelter\b/.test(ending) && ending.split('\n').some((l) => / died at the | was lost at the /.test(l) && placeWords.test(l)), `the night's card names where each man fell by the island's places: ${JSON.stringify(ending.split('\n').filter((l) => / died | lost /.test(l)))}`)
+  // Look round thirty, step 6 (Addendum 30 (4): the card named men at places the player never stood): the night's card
+  // names only a man whose fall the player saw, and no place; where each stood is the morning's to say (R137). Until
+  // candidate 73 this asked the card for each man's place, which that step took off it.
+  const fell = ending.split('\n').filter((l) => / died| lost /.test(l))
+  check(!/Shelter\b/.test(ending) && !fell.some((l) => / died at the | was lost at the /.test(l)), `the night's card names no place a man fell (the morning says where): ${JSON.stringify(fell)}`)
   await shot(page, 'n-ending')
   await page.getByRole('button', { name: TO_THE_MORNING }).click()
   await page.waitForFunction(() => document.querySelector('.morning-card') !== null && window.__island !== undefined, undefined, { timeout: 300_000, polling: 200 })

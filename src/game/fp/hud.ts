@@ -35,7 +35,7 @@ import { VOICES } from '../../core/data/sound.ts'
 import { createSockets, lampSvg } from './sockets.ts'
 import { keycapAt, keycapSvg } from './keycaps.ts'
 import { foldedMap } from '../../assets/looks/brochure/index.ts'
-import { lessonHtml } from './lesson.ts'
+import { lessonHtml, saidHtml, saidOf } from './lesson.ts'
 import { createSoundMarks, soundMarkSvg, soundMarksOn } from './soundMarks.ts'
 import { sightOpening, sightSvg } from './sight.ts'
 import { youFace } from './you.ts'
@@ -70,11 +70,14 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .heard{position:absolute;inset:0}
 .fp-hud .heard svg{position:absolute;display:block}
 /* Look round twenty-nine (08 section 2.5): the lesson, once, in the top third over the raised map, his words as he wrote them (lesson.ts). */
-.fp-hud .lesson{position:absolute;left:50%;top:3vh;transform:translateX(-50%);width:min(760px,calc(100% - 32px));text-align:center;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:8px 14px;border-radius:2px;text-transform:none;letter-spacing:.02em;font-weight:400;font-size:16px}
-.fp-hud .lesson p{margin:0 0 6px}
-.fp-hud .lesson .margin{display:flex;justify-content:center;gap:28px}
+/* Look round thirty-one, step 2 (.audit/r30/step3-montage.png: its plate covered the faces row): its line under the faces row. */
+.fp-hud .lesson{position:absolute;inset:0;pointer-events:none;text-transform:none;letter-spacing:.02em;font-weight:400;font-size:16px}
+.fp-hud .lesson p{position:absolute;left:50%;top:calc(28px + var(--face, 0px));transform:translateX(-50%);width:min(760px,calc(100% - 32px));margin:0;text-align:center;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:8px 14px;border-radius:2px;box-sizing:border-box}
+/* Look round thirty (art/post-scene): the kit's two margin scraps at their print places (lesson.ts), the labels between. */
+.fp-hud .lesson p .key{display:block;margin-top:6px;font-weight:700}
+.fp-hud .lesson .margin{position:absolute;display:flex;justify-content:space-between;align-items:flex-start}
 .fp-hud .lesson .margin span{display:flex;align-items:center;gap:8px}
-.fp-hud .lesson .margin b{font-weight:400;font-style:italic}
+.fp-hud .lesson .margin b{font-weight:400;font-style:italic;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:2px 6px;border-radius:2px}
 .fp-hud .lesson svg{display:block}
 /* Look round twenty-nine, R181 (3): the first hurt's line, once, low in the middle, clear of the lesson and the sight. */
 .fp-hud .told{position:absolute;left:50%;bottom:24vh;transform:translateX(-50%);width:min(620px,calc(100% - 32px));text-align:center;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:8px 14px;border-radius:2px;text-transform:none;letter-spacing:.02em;font-weight:400;font-size:16px}
@@ -258,10 +261,13 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       show(el.fly, door?.flying !== undefined)
       set(el.fly, door?.flying ? flySvg(door.flying, door.width, doorPx, px, fw, fh) : '')
       // Look round twenty-nine (08 section 2.1): the map's night's one prompt, while an objective is new and the map not raised since.
-      show(el.fold, view.way?.prompt === true)
+      // Look round thirty: on both nights (FirstPersonView.foldedMap): today's from the opening's end until the map is first raised.
+      show(el.fold, view.foldedMap === true)
       const [foldW, foldH] = FOLDED_MAP.size
-      const foldAt = [`${Math.round(FOLDED_MAP.inset * px)}px`, `${Math.round(foldW * px)}px`, `${Math.round(foldH * px)}px`]
-      if (el.fold.style.top !== foldAt[0]) Object.assign(el.fold.style, { top: foldAt[0], right: foldAt[0], width: foldAt[1], height: foldAt[2] })
+      // On today's night the shelter's door holds the corner: the fold stands under it, its right edge with the door's.
+      const foldTop = door ? DOOR_INSET + Math.round(door.height * doorPx + FOLDED_MAP.inset * px) : Math.round(FOLDED_MAP.inset * px)
+      const foldAt = [`${foldTop}px`, `${door ? DOOR_INSET : Math.round(FOLDED_MAP.inset * px)}px`, `${Math.round(foldW * px)}px`, `${Math.round(foldH * px)}px`]
+      if (el.fold.style.top !== foldAt[0] || el.fold.style.right !== foldAt[1] || el.fold.style.width !== foldAt[2]) Object.assign(el.fold.style, { top: foldAt[0], right: foldAt[1], width: foldAt[2], height: foldAt[3] })
       // Look round twenty-nine (R182 (3)): with the setting on, each animal's sound a pale mark at the edge on its side.
       const heard = heardMarks(view, frameSeconds, fw / Math.max(1, fh))
       set(el.heard, soundMarksOn() ? heard.map((m) => {
@@ -273,8 +279,10 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       }).join('') : '')
       // Look round twenty-nine (08 section 2.5): the lesson, on the raise the rules name (MapNightView.lesson).
       const lesson = hud.map?.way?.lesson === true
-      show(el.lesson, lesson)
-      set(el.lesson, lesson ? lessonHtml(Math.round(BREACH_HUD.lessonDrawing * px)) : '')
+      // Look round thirty-one (Addendum 33 item 2): else what is said, the radio's answer and the lockdown's line (saidOf).
+      const said = lesson ? [] : saidOf(view.way)
+      show(el.lesson, lesson || said.length > 0)
+      set(el.lesson, lesson ? lessonHtml(px) : said.length > 0 ? saidHtml(said) : '')
       // R181 (3): the first hurt of the save, told once for BREACH_HUD.hurtToldSeconds (the rules' hurtTold).
       const told = hurtToldOf(view)
       show(el.told, told !== null)
@@ -288,7 +296,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       set(el.faces, facesRow(now.held.size > 0 ? seen.map((d) => (now.held.has(d.member as number) ? ({ ...d, state: now.held.get(d.member as number) } as typeof d) : d)) : seen, now.calling.size > 0 ? new Set([...now.changed, ...now.calling]) : now.changed))
 
       // Round fifteen (05 section 6): each key prompt a keycap where its thing stands in the frame.
-      set(el.keys, (view.keycaps ?? []).filter((cap) => !cap.onObject).flatMap((cap) => {
+      set(el.keys, (view.keycaps ?? []).flatMap((cap) => {
         // Look round twenty-two: a held key shows its hold on its face, the door's shutting or the job's pull.
         const pic = keycapSvg(cap, cap.hold ? (view.opening?.doorShut ?? hud.hold ?? 0) : null)
         const w = root.clientWidth
@@ -301,7 +309,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         return pic.svg.replace('<svg ', `<svg width="${Math.round(pic.width * px)}" height="${Math.round(pic.height * px)}" style="left:${Math.round(x)}px;top:${Math.round(y)}px" `)
       }).join(''))
       // Look round twenty-three: a rack's rounds come into the row one by one (BRASS.fillSeconds).
-      const { brass } = ammoOf({ ...hud, rounds: brassFill(hud.rounds, frameSeconds) }, now.dry, view.way?.gun)
+      const { brass } = ammoOf({ ...hud, rounds: brassFill(hud.rounds, frameSeconds, view.way?.gun) }, now.dry, view.way?.gun)
       show(el.ammo, brass !== null)
       // Look round twenty-two (R151): it rises into its corner with the rifle (held.ts armRise), from below the frame.
       brassAgo = brassWas === false && brass !== null ? 0 : brassAgo + frameSeconds
@@ -313,7 +321,9 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       if (el.ammo.style.left !== left) el.ammo.style.left = left
       set(el.rounds, brass ? brass.svg.replace('<svg ', `<svg width="${Math.round(brass.width * px)}" height="${Math.round(brass.height * px)}" `) : '')
 
-      show(el.hold, hud.hold !== null)
+      // Look round thirty: while a held key is drawn, its HOLD plate fills as the hold goes; the bar under the sight is for a
+      // hold whose key has been taught (keycaps.ts taught).
+      show(el.hold, hud.hold !== null && !(view.keycaps ?? []).some((cap) => cap.hold))
       const width = `${Math.round((hud.hold ?? 0) * 100)}%`
       if (el.holdBar.style.width !== width) el.holdBar.style.width = width
 

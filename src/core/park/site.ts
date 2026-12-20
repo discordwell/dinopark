@@ -3,6 +3,7 @@ import type { Terrain } from '../../contract/park.ts'
 import { SITE, TERRAIN } from '../data/scale.ts'
 import { cellAt } from '../ids.ts'
 import { createRng, type Rng } from '../rng.ts'
+import * as exact from '../geom/exactMath.ts'
 
 const between = (rng: Rng, min: number, max: number): number => min + rng.int(max - min + 1)
 
@@ -54,7 +55,7 @@ export function generateTerrain(mapSeed: number): Terrain[] {
     for (let dy = -reach; dy <= reach; dy++) {
       for (let dx = -reach; dx <= reach; dx++) {
         const cell = cellAt(cx + dx, cy + dy)
-        if (cell !== null && Math.hypot(dx, dy) <= radius && terrain[cell] === 'open') terrain[cell] = 'forest'
+        if (cell !== null && exact.hypot2(dx, dy) <= radius && terrain[cell] === 'open') terrain[cell] = 'forest'
       }
     }
   }

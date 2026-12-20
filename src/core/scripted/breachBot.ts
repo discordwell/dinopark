@@ -9,7 +9,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
-import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
+import { AMMO, COMPANION, FLARE, HOLDS, JOB, PLAYER } from '../data/breach.ts'
 import { BIG_ONE, HUNTER_SIGHT, REACH, RELAY_SEARCH, SMALL, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { huntsBySight, litAt } from '../breach/sight.ts'
 import { SPECIES } from '../data/species.ts'
@@ -29,6 +29,7 @@ import { FRESH_EYE, look, type EyeGoal, type ScreenEye } from './screenEye.ts'
 import { clearLine, costFrom, fieldTo, nextPoint } from '../breach/way.ts'
 import { leadOf } from '../breach/lead.ts'
 import { believed, mapReading, radioPress, readerOf, wayGoal, type WayMind } from './mapReader.ts'
+import * as exact from '../geom/exactMath.ts'
 
 // ---------------------------------------------------------------- the way, and what a person walks round
 
@@ -73,7 +74,7 @@ function largeAnimalCells(level: BreachLevel, b: BreachState, ahead: Vec2): Site
 
 // ---------------------------------------------------------------- the bot
 
-const yawTo = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
+const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(to.z - from.z))
 
 /** Close enough to hold use at the relay: well inside the use range, or in the rules' own reach of it (R87: the box in front). */
 function atBox(level: BreachLevel, b: BreachState, cell: SiteCell, box: Vec2): boolean {
@@ -242,8 +243,8 @@ function nearestRefuge(level: BreachLevel, b: BreachState, sites: readonly SiteC
     if (chaser === null || distance(me, chaser) >= distance(me, g.at)) return false
     const to = { x: g.at.x - me.x, z: g.at.z - me.z }
     const it = { x: chaser.x - me.x, z: chaser.z - me.z }
-    const cos = (to.x * it.x + to.z * it.z) / Math.max(1e-9, Math.hypot(to.x, to.z) * Math.hypot(it.x, it.z))
-    return cos > Math.cos(Math.PI / 4)
+    const cos = (to.x * it.x + to.z * it.z) / Math.max(1e-9, exact.hypot2(to.x, to.z) * exact.hypot2(it.x, it.z))
+    return cos > exact.cos(Math.PI / 4)
   }
   const ahead = all.filter((g) => !past(g))
   const goals = ahead.length > 0 ? ahead : all
@@ -420,7 +421,7 @@ function shoot(act: BreachAct, actor: Actor, skill: number, p: Profile = BREACH_
   const yaw = yawTo(b.player.at, actor.at) + error + wide
   // R135 (1): a round meets the body only where the sight is up and down too: the hand puts it on the body's middle.
   const spine = spineOf(actor)
-  const pitch = Math.atan2((spine.low + spine.high) / 2 - PLAYER.eyeHeight, distance(b.player.at, actor.at))
+  const pitch = exact.atan2((spine.low + spine.high) / 2 - PLAYER.eyeHeight, distance(b.player.at, actor.at))
   return { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yaw), pitchDelta: pitch - b.player.pitch, fire: b.player.cooldown === 0 }
 }
 
@@ -537,6 +538,17 @@ export function towardCell(act: BreachAct, cell: SiteCell, why: 'relay' | 'stati
  * `atStrongpoint` is the choice it makes there when contain is offered (r92). The `skilled`
  * profile remembers only which tunnel end it went down at.
  */
+/**
+ * Round twenty-four (FLARE, behind FLARE.on): an animal growled at it this tick or the last, it has a flare and none
+ * burns: it throws one where it looks, as it is. A person's aim is not drawn here (R189: no reaction or aiming from play).
+ */
+function flaring(b: BreachState, input: FirstPersonInput): FirstPersonInput {
+  if (!FLARE.on || (b.flares ?? 0) === 0 || b.flare !== undefined || b.player.inside !== null || b.player.underground !== null) return input
+  const tick = b.tick as number
+  const growled = b.actors.some((a) => a.mode !== 'dead' && a.toldAt !== undefined && tick - (a.toldAt as number) <= 1) || (b.headline.toldAt !== undefined && tick - (b.headline.toldAt as number) <= 1)
+  return growled ? { ...input, flare: true } : input
+}
+
 export function nextBreachStep(
   act: BreachAct,
   skill: number,
@@ -572,7 +584,7 @@ export function nextBreachStep(
   // Round eight: the screen-only player takes its goal from what the screen shows (screenEye.ts).
   const screen = SCREEN_PROFILES.includes(profile) && b.opening === null && b.phase === 'crossing'
   const seen = screen ? look(act, mind.eye) : null
-  const nextMind: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt, ...(looked === undefined ? {} : { seen: looked }) }
+  const nextMind: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt, ...(looked === undefined ? {} : { seen: looked }), ...(mind.way === undefined ? {} : { way: mind.way }) }
   // Round twenty-two: the rack it turned aside for, kept till it is in or the rack is spent.
   const rackFor = mind.rackFor !== undefined && b.player.inside !== mind.rackFor && rackAt(level, b, mind.rackFor) > 0 ? mind.rackFor : undefined
   let next: BotMind = rackFor === undefined ? nextMind : { ...nextMind, rackFor }
@@ -581,7 +593,7 @@ export function nextBreachStep(
   const sightsOn = Math.max(mind.firedAt, threatSince < 0 ? -1 : threatSince + ticksOf(p.reactionSeconds))
   const settled = (input: FirstPersonInput): FirstPersonInput => (input.fire && sightsOn >= 0 && tick - sightsOn < ticksOf(p.settleSeconds) ? { ...input, fire: false } : input)
   const out = (given: FirstPersonInput) => {
-    const input = settled(given)
+    const input = flaring(b, settled(given))
     const fired = input.fire ? { ...next, firedAt: tick } : next
     return { input, mind: input.fire && threat && !next.fought ? { ...fired, fought: true } : fired }
   }

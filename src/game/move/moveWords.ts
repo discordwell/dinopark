@@ -37,6 +37,8 @@ export const MOVE_WORDS = {
   closureGoal: 'Keep the zoo earning while your assistant finds it a new home.',
   closureGoalFound: 'Move when you are ready, before the clock runs out.',
   lobbyDoes: 'They fight the closure for you.',
+  /** Round twenty-five: a month's takings by the cash as the month turns. */
+  monthEarned: (earnedM: number): string => (earnedM >= 0 ? `+$${earnedM.toFixed(1)}M` : `−$${(-earnedM).toFixed(1)}M`),
   monthDoes: (earnedM: number): string => (earnedM >= 0 ? `The zoo earns $${earnedM.toFixed(1)}M a month.` : `The zoo costs $${(-earnedM).toFixed(1)}M a month.`),
   penGoes: (name: string, animal: string): string => `${name}, the ${animal}, is still yours: it goes where the zoo goes.`,
   goOn: 'Go on',

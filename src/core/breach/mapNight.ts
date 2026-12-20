@@ -4,9 +4,9 @@
  * `&way=map` and nothing else), the level's things (`wayLevelOf`), and the night's own state (`MapNight`). The owner,
  * 2026-12-19: "we do not want a guiding arrow. It should indicate that you need to look at the map."
  */
-import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
+import type { Actor, BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
-import type { Tick } from '../../contract/ids.ts'
+import type { RelayId, Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Bearings, Gun, MapNight, Way, WayLevel } from '../../contract/way.ts'
 import { BEARINGS, CHECKPOINT, MAP_LIE, PISTOL, RADIO } from '../data/mapNight.ts'
@@ -19,15 +19,18 @@ import { buildingDoor, gateInside, levelColliders } from '../../level/geometry.t
 import { stairFootOf } from './lead.ts'
 import { doorRelaysOf, socketsDone, socketsOf } from './power.ts'
 import { lineOfSight } from '../geom/ray.ts'
+import { moveCircle } from '../geom/move.ts'
+import { costFrom, fieldTo } from './way.ts'
 import { openingPoint } from './opening.ts'
 import { mendApproaches } from './wayApproach.ts'
-import { allNightLamps, burningAt } from './wayLamps.ts'
+import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** Whether the level is laid for the map's night (`withWay`): the one question every rule asks of it. */
 export const mapNightOn = (level: Pick<BreachLevel, 'way'>): level is BreachLevel & { readonly way: WayLevel } => level.way !== undefined
 
 /** The yaw that looks from `from` toward `to` (PlayerState.yaw: 0 faces north, -z; positive turns left). */
-const yawTo = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
+const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(to.z - from.z))
 
 /**
  * The map's night's things, from the park at the cut: the checkpoint where the tunnel comes out, the pad with its wrecks,
@@ -38,7 +41,7 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
   const m = level.cellWorldMetres
   // The checkpoint: its booth beside the tunnel's door, its +Z the tunnel's way out (the accepted art's placement).
   const desk = openingPoint(level, CHECKPOINT.desk)
-  const checkpoint = { desk, facing: level.opening.outward }
+  const checkpoint = { desk, facing: level.opening.outward, back: null }
   // The airstrip: the helicopter's pad, today's shelter; the wrecks on an apron out past its step, which faces the way you come (its stair's
   // foot); the apron's +X, its left as it faces you, is right(along) reversed. The radio outside the shelter's door.
   const pad = cellCentreWorld(level.strongpoint, m)
@@ -83,12 +86,101 @@ export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   if (way === undefined) return act
   // 08 section 3.3: the night starts with the pistol's rounds (level.start, read where the door's load is: startSneak, doorSnapshot).
   // Addendum 30 (2): no place the night sends you to is reached only round the back (wayApproach.ts).
-  const mended: BreachLevel = mendApproaches({ ...act.level, way: wayLevelOf(act), start: { ...act.level.start, rounds: PISTOL.rounds } })
+  const laid = { ...act.level, way: wayLevelOf(act), start: { ...act.level.start, rounds: PISTOL.rounds } }
+  // Round three, step 3: the sensors the gate waits for, MAP_LIE.jobsRung of the jobs (`jobsRung`).
+  const mended = mendApproaches({ ...laid, doorRelays: jobsRung(laid) })
   // R182 (5): from every point of the walk a burning lamp in view as the night starts (wayLamps.ts).
-  const lamps = allNightLamps(mended, act.park)
-  const level: BreachLevel = lamps.length === 0 ? mended : { ...mended, way: { ...mended.way!, lamps } }
+  // Addendum 33 item 1, R191 (1): and at each job the gate waits for, a lamp of its own burning all night (jobLamps).
+  const atJobs = jobLamps(mended, act.park)
+  const lamps = [...atJobs, ...allNightLamps(mended, act.park, atJobs)]
+  const lit: BreachLevel & { readonly way: WayLevel } = lamps.length === 0 ? mended : { ...mended, way: { ...mended.way, lamps } }
+  const level: BreachLevel = { ...lit, way: { ...lit.way, checkpoint: { ...lit.way.checkpoint, back: backAtTheCheckpoint(lit, act.breach.actors) } } }
   const breach: BreachState = { ...act.breach, way, mapNight: startMapNight(act.breach.tick) }
   return { ...act, level, breach }
+}
+
+/** Whether a walk of CHECKPOINT.face.clearSeconds at PLAYER.walk from `at` facing `yaw` meets nothing that stops you. */
+export function clearAhead(level: BreachLevel, at: Vec2, yaw: number): boolean {
+  const seconds = CHECKPOINT.face?.clearSeconds ?? 0
+  return !moveCircle(levelColliders(level), at, scale(forward(yaw), PLAYER.walk * seconds), PLAYER.radius).touched
+}
+
+/**
+ * Where control comes back when the checkpoint's scene has played (CHECKPOINT.back, at the counter) and the way you face
+ * (CHECKPOINT.face): open ground toward the nearer ring, the booth beside or behind. Null when CHECKPOINT.back is.
+ */
+export function backAtTheCheckpoint(level: BreachLevel & { readonly way: WayLevel }, actors: readonly Pick<Actor, 'at' | 'mode'>[] = []): WayLevel['checkpoint']['back'] {
+  if (CHECKPOINT.back === null) return null
+  const at = openingPoint(level, CHECKPOINT.back)
+  const face = CHECKPOINT.face
+  if (face === null) return { at, yaw: wrapAngle(level.opening.outward + Math.PI) }
+  const rings = [level.way.airfield.at, level.way.town.at]
+  const ring = distance(at, rings[0]!) <= distance(at, rings[1]!) ? rings[0]! : rings[1]!
+  const toRing = yawTo(at, ring)
+  const set = levelColliders(level)
+  const metres = PLAYER.walk * face.clearSeconds
+  const step = (face.stepDegrees * Math.PI) / 180
+  const most = Math.floor(face.mostDegrees / face.stepDegrees + 1e-9)
+  const yaws: number[] = []
+  for (let k = -most; k <= most; k++) yaws.push(wrapAngle(level.opening.outward + k * step))
+  // Nearest the ring first; of two as near, the one nearer the booth's front.
+  yaws.sort((a, b) => Math.abs(wrapAngle(a - toRing)) - Math.abs(wrapAngle(b - toRing)) || Math.abs(wrapAngle(a - level.opening.outward)) - Math.abs(wrapAngle(b - level.opening.outward)))
+  // The night's animals (the feeding pair the scene showed stands 21 to 27 m out past the booth's front): a walk that
+  // passes one nearer than face.pairMetres is taken only when no clear walk passes them all wider.
+  const animals = actors.filter((a) => a.mode !== 'dead').map((a) => a.at)
+  const wide = (yaw: number): boolean => {
+    const ahead = forward(yaw)
+    return animals.every((p) => {
+      const along = Math.max(0, Math.min(metres, (p.x - at.x) * ahead.x + (p.z - at.z) * ahead.z))
+      return distance(p, add(at, scale(ahead, along))) >= face.pairMetres
+    })
+  }
+  let best = { yaw: yaws[0]!, walked: -1 }
+  let clear: number | null = null
+  for (const yaw of yaws) {
+    const went = moveCircle(set, at, scale(forward(yaw), metres), PLAYER.radius)
+    if (!went.touched) {
+      if (wide(yaw)) return { at, yaw }
+      clear ??= yaw
+      continue
+    }
+    const walked = distance(at, went.position)
+    if (walked > best.walked) best = { yaw, walked }
+  }
+  return { at, yaw: clear ?? best.yaw }
+}
+
+/**
+ * The jobs the lockdown rings and the town's gate waits for (MAP_LIE.rung): those least out of the way from the airstrip's
+ * radio to the town's gate, taken one by one while the walk from the radio through them, each next the nearest, to the gate
+ * stays within its tourMetres (never fewer than its least), in the board's order. Every job when MAP_LIE.rung is null.
+ */
+export function jobsRung(level: BreachLevel & { readonly way: WayLevel }): readonly RelayId[] {
+  const all = doorRelaysOf(level)
+  const rung = MAP_LIE.rung
+  if (rung === null) return all
+  const { radio } = level.way.airfield
+  const gate = level.way.town.gate.at
+  const box = (id: RelayId): Vec2 => level.relays.find((r) => r.id === id)!.box
+  const walk = (from: Vec2, to: Vec2): number => costFrom(level, fieldTo(level, to, 1), from)
+  const out = new Map(all.map((id) => [id, walk(radio, box(id)) + walk(box(id), gate)] as const))
+  const order = [...all].sort((a, b) => out.get(a)! - out.get(b)! || a - b)
+  const tour = (jobs: readonly RelayId[]): number => {
+    let left = [...jobs]
+    let at = radio
+    let metres = 0
+    while (left.length > 0) {
+      const next = left.reduce((a, b) => (walk(at, box(b)) < walk(at, box(a)) ? b : a))
+      metres += walk(at, box(next))
+      at = box(next)
+      left = left.filter((id) => id !== next)
+    }
+    return metres + walk(at, gate)
+  }
+  let k = Math.min(all.length, Math.max(1, rung.least))
+  while (k < all.length && tour(order.slice(0, k + 1)) <= rung.tourMetres) k++
+  const kept = new Set(order.slice(0, k))
+  return all.filter((id) => kept.has(id))
 }
 
 /** The named thing nearest `at` within BEARINGS.signMetres, or null. */
@@ -167,7 +259,7 @@ export function drawnBearings(seed: number, bearings: Bearings, at: Vec2, yaw: n
   const span = BEARINGS.truthMost - BEARINGS.truthLeast
   const off = BEARINGS.truthLeast + span * unit(seed, bearings.grewAt, 1)
   const angle = 2 * Math.PI * unit(seed, bearings.grewAt, 2)
-  const centre = { x: at.x - Math.cos(angle) * off * bearings.circleMetres, z: at.z - Math.sin(angle) * off * bearings.circleMetres }
+  const centre = { x: at.x - exact.cos(angle) * off * bearings.circleMetres, z: at.z - exact.sin(angle) * off * bearings.circleMetres }
   const halfAngle = (bearings.fanDegrees * Math.PI) / 180
   const side = unit(seed, bearings.grewAt, 3) < 0.5 ? -1 : 1
   const turn = side * (BEARINGS.truthLeast + span * unit(seed, bearings.grewAt, 4)) * halfAngle
@@ -260,7 +352,8 @@ function found(level: BreachLevel, b: BreachState, to: Vec2, sights: readonly Ve
  * One tick of the lie. The wrecks found on coming in sight of the pad cross the airstrip's ring; the radio there answers a
  * press with his line; the town's gate is found locked. The lockdown's moment comes once: at the town's gate on finding
  * it, or at the airstrip when the radio's answer ends, or MAP_LIE.lockdownAfterSeconds after the wrecks if the radio is
- * not tried; it rings every job, all at once (crossed where pulled already). Each job pulled crosses its ring. When all
+ * not tried; it rings every job, all at once (crossed where pulled already), and an untried radio calls then by itself
+ * (R191 (2)). Each job pulled crosses its ring. When all
  * but MAP_LIE.leftOver are pulled the town's gate begins to open. Every change of the rings is new to the map's prompt.
  */
 function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNight, pressedUse: boolean, events: GameEvent[]): MapNight {
@@ -295,6 +388,12 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
       const jobs = doorRelaysOf(level).map((job) => ({ kind: 'job' as const, cell: level.relays.find((r) => r.id === job)!.cell, job, crossed: b.relaysOn[job] === true, since: tick }))
       events.push({ kind: 'lockdown', at }, { kind: 'rings', why: 'lockdown' })
       n = { ...n, lockdown: { tick, at }, rings: [...n.rings, ...jobs] }
+      // R191 (2): the lie turns with a sound and his words. Untried, the radio calls on its own as the jobs are ringed,
+      // heard from where it stands, and his line shows as at a press; tried, its answer has just ended and brought this.
+      if (n.radioAt === undefined) {
+        events.push({ kind: 'radio', at: way.airfield.radio, why: radioWhy() })
+        n = { ...n, radioAt: tick }
+      }
       changed()
     }
   }

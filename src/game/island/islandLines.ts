@@ -44,6 +44,15 @@ export function monthEnd(s: Lines): Lines {
   return s.up && s.time - s.up.since >= readFor(s.up.line) ? away(s) : s
 }
 
+/**
+ * A line no longer true is withdrawn: put away when up, dropped when still waiting (round five, frame 12: the crates'
+ * line waited behind the landing's long line and came up at month two, after every crate was open).
+ */
+export function withdrawn(s: Lines, id: string): Lines {
+  const waiting = s.waiting.filter((l) => l.id !== id)
+  return s.up?.line.id === id ? away({ ...s, waiting }) : waiting.length === s.waiting.length ? s : { ...s, waiting }
+}
+
 export function linesAfter(s: Lines, seconds: number): Lines {
   return settle({ ...s, time: s.time + seconds })
 }
@@ -54,4 +63,13 @@ export function linesAfter(s: Lines, seconds: number): Lines {
  */
 export function heard(s: Lines): Lines {
   return { ...noLines, said: s.said, time: s.time }
+}
+
+/**
+ * The rules' cut: nothing waits any more. Where the night takes the screen (`last` null) the line up stays as it was and
+ * none is added, so nothing on the day's screen says a night follows (R185); on a page where nothing follows, `last` is
+ * put up and stays (a click no longer puts it away: the screen's say handler is shut by the cut).
+ */
+export function atTheCut(s: Lines, last: Line | null): Lines {
+  return { ...s, waiting: [], up: last ? { line: last, since: s.time } : s.up }
 }

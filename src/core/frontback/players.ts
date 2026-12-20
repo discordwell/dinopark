@@ -20,6 +20,7 @@ import { STAR_ROUND, breachesOf, keeperSteps, mendPriceM, mendTurns, readPark, s
 import { stepsFrom } from './ways.ts'
 import { ICE_AGE_FROM, nextPart, onProjectGround, standFault } from './iceAge.ts'
 import type { SectionId, Tag } from '../data/frontBack.ts'
+import * as exact from '../geom/exactMath.ts'
 
 export type PlayerName = 'follower' | 'optimiser' | 'careful'
 export const PLAYERS: readonly PlayerName[] = ['follower', 'optimiser', 'careful']
@@ -199,7 +200,7 @@ function growZone(park: FbPark, start: readonly number[]): number[] {
           for (const z of [cellOf(x + i, y - 1), cellOf(x + i, y + side), cellOf(x - 1, y + i), cellOf(x + side, y + i)]) if (z >= 0 && taken[z]) touches = true
         }
         if (!touches) continue
-        const d = Math.hypot(x + side / 2 - mx, y + side / 2 - my)
+        const d = exact.hypot2(x + side / 2 - mx, y + side / 2 - my)
         if (d < bestD - 1e-9) { bestD = d; best = c }
       }
     }
@@ -587,7 +588,7 @@ function topOf(choices: readonly (Choice | null)[]): Choice | null {
 /** New pens of the given species, best `limit` by estimated guests per $M. */
 export function penOptions(park: FbPark, species: readonly SpeciesId[], fenceOf: (s: SpeciesId) => FenceKind, limit: number, byPrice = false, keep = true): Action[] {
   const cands: { a: Action; est: number }[] = []
-  const land = (s: SpeciesId): number => sideOf(s) ** 2 * FB_PLAYERS.landM
+  const land = (s: SpeciesId): number => exact.square(sideOf(s)) * FB_PLAYERS.landM
   const bySide = new Map<number, Spot[]>()
   for (const s of species) {
     const side = sideOf(s)
@@ -629,13 +630,13 @@ function buildingOptions(park: FbPark, kind: PlaceableBuilding, rank: (spot: Spo
     .map((o): Action => (ignore >= 0 ? { type: 'move', id: ignore, corner: o.spot.corner, turn: o.spot.turn } : { type: 'building', kind, corner: o.spot.corner, turn: o.spot.turn }))
 }
 
-const centreDist = (corner: number, x: number, y: number): number => Math.hypot(xOf(corner) + 1 - x, yOf(corner) + 1 - y)
+const centreDist = (corner: number, x: number, y: number): number => exact.hypot2(xOf(corner) + 1 - x, yOf(corner) + 1 - y)
 
 /** Path cells a station at `corner` would cover, of those uncovered. */
 function covers(corner: number, uncovered: readonly number[]): number {
-  const cx = xOf(corner) + 1, cy = yOf(corner) + 1, r2 = ACT.radiusCells ** 2
+  const cx = xOf(corner) + 1, cy = yOf(corner) + 1, r2 = exact.square(ACT.radiusCells)
   let n = 0
-  for (const c of uncovered) if ((xOf(c) + 0.5 - cx) ** 2 + (yOf(c) + 0.5 - cy) ** 2 <= r2) n++
+  for (const c of uncovered) if (exact.square(xOf(c) + 0.5 - cx) + exact.square(yOf(c) + 0.5 - cy) <= r2) n++
   return n
 }
 
@@ -850,7 +851,7 @@ function follower(park: FbPark, memo: Memo, pays = true): Action | null {
 
 /** Guests a day per $M, counting the ground a part covers at FB_PLAYERS.landM a cell. */
 const landRatio = (park: FbPark): Score => (gain, priceM, action) => {
-  const cells = action.type === 'pen' ? sideOf(action.species) ** 2 : action.type === 'building' ? BUILDING_SIDE ** 2 : 0
+  const cells = action.type === 'pen' ? exact.square(sideOf(action.species)) : action.type === 'building' ? exact.square(BUILDING_SIDE) : 0
   const cost = priceM + cells * FB_PLAYERS.landM
   return cost <= 0 ? gain * 100 + park.cashM * 0 : gain / cost
 }

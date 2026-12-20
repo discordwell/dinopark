@@ -17,7 +17,7 @@
  */
 import type { Actor, AnimalTickInput, AnimalTickResult, BreachEvent, BreachState, HeadlineState, Hit } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { MemberId } from '../../contract/ids.ts'
+import type { ActorId, MemberId } from '../../contract/ids.ts'
 import type { GuardScene } from '../../contract/view.ts'
 import { YOU_HURT, PLAYER, SAVE } from '../data/breach.ts'
 import { GUARD_SCENE, NIGHT_PRINT, WITNESS } from '../data/look.ts'
@@ -31,6 +31,7 @@ import { tickOf } from '../ids.ts'
 import { doorSnapshot } from './start.ts'
 import { mapNightAtTheDoor } from './mapNight.ts'
 import { clearLine } from './way.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** What a hit that lands now does (AnimalTickInput.landing): hurts you well, brings a man's scene hurt, else ends the night. */
 export const landingNow = (b: Pick<BreachState, 'hurt' | 'withYou'>): 'hurts' | 'saves' | 'kills' =>
@@ -47,13 +48,15 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   // Well: it hurts you, and the striker and its pack hold off a spell.
   if (b.hurt === undefined) {
     const spell = { by: landing.by, pack: striker?.pack ?? null, until: tickOf(b.tick + ticks(YOU_HURT.spellSeconds)) }
-    const actors = striker?.pack != null ? b.actors.map((a) => (a.id === striker.id ? recoil(level, b, a) : a)) : b.actors
+    // R191 (4): under the map's night the pack that hurt you goes back to its food (YOU_HURT.packLetsBeSeconds).
+    const lets = level.way !== undefined && YOU_HURT.packLetsBeSeconds > 0
+    const actors = striker?.pack != null ? b.actors.map((a) => (lets && a.pack === striker.pack ? letsBe(a, YOU_HURT.packLetsBeSeconds) : a.id === striker.id ? recoil(level, b, a) : a)) : b.actors
     // R181 (3): the first hurt of the save is named once; R182 (6): each hurt says whether the map was up (under the map's
     // night lane/way's stepMapNight says it, from the key held).
     const first = b.hurtTold === undefined
     const mapUp = b.mapNight === undefined && (b.map?.raisedSeconds ?? 0) > 0
     const hurt: BreachEvent = { kind: 'hurt', by: landing.by, at: landing.at, ...(first ? { first: true as const } : {}), ...(mapUp ? { mapUp: true as const } : {}) }
-    return { state: { ...b, actors, hurt: { at: b.tick, by: landing.by }, spell, ...(first ? { hurtTold: b.tick } : {}) }, events: [hurt] }
+    return { state: { ...b, actors, hurt: { at: b.tick, by: landing.by }, spell, ...(first ? { hurtTold: b.tick } : {}) }, events: [hurt, ...givenUp(b.actors, actors, landing.by)] }
   }
   const member = b.withYou[0]
   if (member === undefined) {
@@ -94,10 +97,11 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   }
   const lies = scene?.kind === 'stun' ? liesAt(level, b, scene) : null
   const { hurt: _well, spell: _spent, ...well } = b
+  const actors = striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a, lies) : diesWith(level, b, a, fell.at, from, guardSceneSeconds(scene), laid?.animal ?? null)) : striker.pack !== null && a.pack === striker.pack && level.way !== undefined ? letsBe(a, SAVE.packLetsBeSeconds) : a))
   return {
     state: {
       ...well,
-      actors: striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a, lies) : diesWith(level, b, a, fell.at, from, guardSceneSeconds(scene), laid?.animal ?? null)) : a)),
+      actors,
       headline: landing.by === 'headline' ? stunnedHeadline(b.headline, b.tick, lies) : b.headline,
       hits: [...b.hits, hit],
       withYou: b.withYou.filter((m) => m !== member),
@@ -105,8 +109,13 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
       // 05 rule 3: the next raptor gives longer.
       longerWindow: true,
     },
-    events: [{ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: b.player.at, yaw: b.player.yaw } }, save],
+    events: [{ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: b.player.at, yaw: b.player.yaw } }, save, ...givenUp(b.actors, actors, landing.by)],
   }
+}
+
+/** A growl standing on one that now gives you up (`letsBe`) ends with no bite of its own: `strikeOff` (sound's 00:11Z). */
+function givenUp(was: readonly Actor[], now: readonly Actor[], by: ActorId | 'headline'): BreachEvent[] {
+  return now.flatMap((a, i) => (a.id !== by && was[i]?.toldAt !== undefined && a.toldAt === undefined && a.mode === 'feeding' && a.standoff !== undefined && a.standoff < 0 ? [{ kind: 'strikeOff' as const, by: a.id, at: a.at }] : []))
 }
 
 /**
@@ -125,7 +134,7 @@ export function followScene(b: BreachState): BreachState {
 }
 
 /**
- * 05 rule 3, Addendum 15: hurt mends in a lit station at once, or after YOU_HURT.mendQuietSeconds with nothing landing (a
+ * 05 rule 3, Addendum 15: hurt mends in a lit station (no sooner than YOU_HURT.leastSeconds after it), or after YOU_HURT.mendQuietSeconds with nothing landing (a
  * hit landing on you hurt is a man's scene or the night's end, so nothing has landed since `hurt.at`). `inLitStation`:
  * you stand in a station that is lit. Round nineteen (YOU_HURT.mendQuietFromMinded): `minded`, an animal minds you this
  * tick; the quiet counts from the last such tick.
@@ -134,7 +143,8 @@ export function mend(b: BreachState, inLitStation: boolean, minded = false): { r
   if (b.hurt === undefined) return { state: b, events: [] }
   const hurt = minded && YOU_HURT.mendQuietFromMinded ? { ...b.hurt, mindedAt: b.tick } : b.hurt
   const quietFrom = hurt.mindedAt ?? hurt.at
-  const why = inLitStation ? 'station' : b.tick - quietFrom >= ticks(YOU_HURT.mendQuietSeconds) ? 'quiet' : null
+  // Round twenty-four: no sooner than YOU_HURT.leastSeconds after the hurt, so the screen shows it.
+  const why = b.tick - hurt.at < ticks(YOU_HURT.leastSeconds) ? null : inLitStation ? 'station' : b.tick - quietFrom >= ticks(YOU_HURT.mendQuietSeconds) ? 'quiet' : null
   if (why === null) return { state: hurt === b.hurt ? b : { ...b, hurt }, events: [] }
   const { hurt: _mended, ...well } = b
   return { state: well, events: [{ kind: 'mended', why }] }
@@ -156,11 +166,11 @@ export const spellNow = (b: Pick<BreachState, 'spell' | 'tick'>): BreachState['s
 /** A pack hunter that hurt you springs back YOU_HURT.recoilMetres from you and comes again: a new stalk, a new window. */
 function recoil(level: BreachLevel, b: BreachState, a: Actor): Actor {
   const out = sub(a.at, b.player.at)
-  const gap = Math.hypot(out.x, out.z)
+  const gap = exact.hypot2(out.x, out.z)
   const dir = gap > 0 ? scale(out, 1 / gap) : forward(b.player.yaw)
   const at = moveCircle(levelColliders(level), a.at, scale(dir, YOU_HURT.recoilMetres), level.geometry.agentRadius).position
   const { toldAt: _told, ...rest } = a
-  return { ...rest, at, mode: 'stalk', timer: 0, facing: Math.atan2(-(b.player.at.x - at.x), -(b.player.at.z - at.z)), struck: true }
+  return { ...rest, at, mode: 'stalk', timer: 0, facing: exact.atan2(-(b.player.at.x - at.x), -(b.player.at.z - at.z)), struck: true }
 }
 
 /**
@@ -170,13 +180,23 @@ function recoil(level: BreachLevel, b: BreachState, a: Actor): Actor {
 function diesWith(level: BreachLevel, b: BreachState, a: Actor, fell: Vec2, from: 'left' | 'right' | 'behind', sceneSeconds: number, laid: Lies | null): Actor {
   if (laid !== null) return { ...a, at: laid.at, facing: laid.facing, mode: 'feeding', timer: 0, busy: { seconds: sceneSeconds, dies: true } }
   const out = sub(fell, b.player.at)
-  const gap = Math.hypot(out.x, out.z)
+  const gap = exact.hypot2(out.x, out.z)
   const dir = gap > 0 ? scale(out, 1 / gap) : forward(b.player.yaw)
   const side = from === 'right' ? 1 : -1
   const step = add(scale(dir, SAVE.raptorBody.beyond), scale(rightOf(dir), side * SAVE.raptorBody.aside))
   const at = moveCircle(levelColliders(level), fell, step, level.geometry.agentRadius).position
   const back = sub(fell, at)
-  return { ...a, at, facing: Math.atan2(-back.x, -back.z), mode: 'feeding', timer: 0, busy: { seconds: sceneSeconds, dies: true } }
+  return { ...a, at, facing: exact.atan2(-back.x, -back.z), mode: 'feeding', timer: 0, busy: { seconds: sceneSeconds, dies: true } }
+}
+
+/**
+ * YOU_HURT.packLetsBeSeconds, SAVE.packLetsBeSeconds: a pack gives you up as a stand-off run out does (FODDER.standoffSeconds)
+ * and goes back to its food for `seconds`.
+ */
+function letsBe(a: Actor, seconds: number): Actor {
+  if (a.mode === 'dead' || a.busy !== undefined || seconds <= 0) return a
+  const { toldAt: _t, toldSeen: _s, heldSince: _h, waits: _w, shown: _v, ...rest } = a
+  return { ...rest, mode: 'feeding', timer: 0, standoff: -seconds }
 }
 
 /**
@@ -206,9 +226,9 @@ function liesAt(level: BreachLevel, b: BreachState, scene: Extract<GuardScene, {
 function bearingOff(eye: Vec2, yaw: number, at: Vec2): number {
   const dx = at.x - eye.x
   const dz = at.z - eye.z
-  const ahead = -Math.sin(yaw) * dx - Math.cos(yaw) * dz
-  const right = Math.cos(yaw) * dx - Math.sin(yaw) * dz
-  return (Math.atan2(right, ahead) * 180) / Math.PI
+  const ahead = -exact.sin(yaw) * dx - exact.cos(yaw) * dz
+  const right = exact.cos(yaw) * dx - exact.sin(yaw) * dz
+  return (exact.atan2(right, ahead) * 180) / Math.PI
 }
 
 /** Right of a heading on the ground (Three's camera: yaw 0 looks along -Z, +X on the right). */
@@ -263,18 +283,18 @@ function fellAt(level: BreachLevel, b: BreachState, by: Vec2, large: boolean, fr
   const step = large ? add(scale(dir, SAVE.large.ahead), scale(rightOf(dir), (from === 'right' ? 1 : -1) * SAVE.large.aside)) : scale(dir, Math.min(SAVE.stepInMetres, gap))
   const at = moveCircle(levelColliders(level), you, inTheFrame(step, b.player.yaw), PLAYER.radius).position
   const back = sub(you, at)
-  return { at, yaw: Math.atan2(-back.x, -back.z) }
+  return { at, yaw: exact.atan2(-back.x, -back.z) }
 }
 
 /** R160: a step from you turned in toward your look (`yaw`) until it is at most SAVE.fallInFrameDegrees off it. */
 function inTheFrame(step: Vec2, yaw: number): Vec2 {
   const ahead = forward(yaw)
-  const off = Math.atan2(dot(step, rightOf(ahead)), dot(step, ahead))
+  const off = exact.atan2(dot(step, rightOf(ahead)), dot(step, ahead))
   const most = (SAVE.fallInFrameDegrees * Math.PI) / 180
   if (Math.abs(off) <= most) return step
   const turn = Math.sign(off) * most
-  const len = Math.hypot(step.x, step.z)
-  return add(scale(ahead, Math.cos(turn) * len), scale(rightOf(ahead), Math.sin(turn) * len))
+  const len = exact.hypot2(step.x, step.z)
+  return add(scale(ahead, exact.cos(turn) * len), scale(rightOf(ahead), exact.sin(turn) * len))
 }
 
 /**
@@ -298,8 +318,8 @@ export function seeTheFallen(b: BreachState, level: BreachLevel): BreachState {
   const look = forward(p.yaw)
   const inFrame = (at: Vec2): boolean => {
     const to = sub(at, p.at)
-    if (Math.hypot(to.x, to.z) <= 1e-9) return true
-    return Math.abs(Math.atan2(dot(to, rightOf(look)), dot(to, look))) <= half + 1e-9 && lineOfSight(levelColliders(level), p.at, at)
+    if (exact.hypot2(to.x, to.z) <= 1e-9) return true
+    return Math.abs(exact.atan2(dot(to, rightOf(look)), dot(to, look))) <= half + 1e-9 && lineOfSight(levelColliders(level), p.at, at)
   }
   let changed = false
   const hits = b.hits.map((h) => {

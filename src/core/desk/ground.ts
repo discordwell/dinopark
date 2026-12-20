@@ -6,6 +6,7 @@
  */
 import { FB_SITE } from '../data/frontBack.ts'
 import { H, W, isSolid, type FbPark } from '../frontback/park.ts'
+import * as exact from '../geom/exactMath.ts'
 
 export interface Spot {
   readonly x: number
@@ -20,7 +21,7 @@ const cellAt = (s: Spot): number => {
   return y * W + x
 }
 const middle = (c: number): Spot => ({ x: ((c % W) + 0.5) * M, y: (Math.floor(c / W) + 0.5) * M })
-const dist = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y)
+const dist = (a: Spot, b: Spot): number => exact.hypot2(a.x - b.x, a.y - b.y)
 const toward = (a: Spot, b: Spot, m: number): Spot => {
   const d = dist(a, b)
   if (d <= m || d === 0) return { ...b }

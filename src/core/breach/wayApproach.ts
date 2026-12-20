@@ -28,6 +28,7 @@ import { cellOf } from '../geom/grid.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { rayHit, type Collider } from '../geom/shapes.ts'
 import { LEVEL_WORLD } from '../data/level.ts'
+import * as exact from '../geom/exactMath.ts'
 
 export interface WayPlace {
   readonly kind: 'airfield' | 'town' | 'job' | 'station' | 'checkpoint'
@@ -128,7 +129,7 @@ function gateIn(c: Collider): Collider[] {
   const parts = /^groundFence:(\d+):(\d+):(\d+)$/.exec(c.id)
   if (parts === null || c.shape.kind !== 'wall') return [c]
   const { a, b } = c.shape
-  const len = Math.hypot(b.x - a.x, b.z - a.z)
+  const len = exact.hypot2(b.x - a.x, b.z - a.z)
   const t = Math.max(0, (len - LEVEL_WORLD.gateWidth) / 2 / len)
   const id = `groundFence:${parts[1]}:gate:${parts[3]}`
   return [
@@ -158,4 +159,42 @@ export function mendApproaches(level: BreachLevel & { readonly way: WayLevel }):
     out = { ...out, geometry: { ...out.geometry, colliders: colliders.flatMap((c) => (ids.has(c.id) ? gateIn(c) : [c])) }, way: { ...out.way, opened: [...(out.way.opened ?? []), ...opened] } }
   }
   return out
+}
+
+/** How a walker leaving the checkpoint on the straight line toward a first ring fares (round three, step 4). */
+export interface Leaving {
+  readonly to: WayPlace
+  /** Metres along the straight line before something stops it; null where it comes near unstopped. */
+  readonly stoppedAfter: number | null
+  /** What stopped it: water, or anything else (a fence, a wall, a building). */
+  readonly by: 'water' | 'other' | null
+  /** Straight metres from the checkpoint's back to the place, and the walk there. */
+  readonly straight: number
+  readonly walk: number
+}
+
+/**
+ * Round three, step 4 (round two on exposed: the straight line to a ring ran into water three times): from where control
+ * comes back at the checkpoint (WayLevel.checkpoint.back, else the booth), the straight line toward each first ring (the
+ * airstrip's radio, the town's gate): where something stops it first, and whether that is water.
+ */
+export function leavings(level: BreachLevel): readonly Leaving[] {
+  const way = level.way
+  if (way === undefined) return []
+  const from = way.checkpoint.back?.at ?? way.checkpoint.desk
+  const set = levelColliders(level)
+  const firsts: readonly WayPlace[] = [{ kind: 'airfield', at: way.airfield.radio }, { kind: 'town', at: way.town.gate.at }]
+  return firsts.map((to) => {
+    const straight = distance(from, to.at)
+    const ray = sub(to.at, from)
+    const span = { min: { x: Math.min(from.x, to.at.x), z: Math.min(from.z, to.at.z) }, max: { x: Math.max(from.x, to.at.x), z: Math.max(from.z, to.at.z) } }
+    let first: { t: number; id: string } | null = null
+    for (const c of collidersIn(set, span, (c) => c.blocksMove)) {
+      const t = rayHit(c.shape, from, ray, 1)
+      if (t !== null && (first === null || t < first.t)) first = { t, id: c.id }
+    }
+    // Stopped only before it is near (where the fog lets it see the place, as `comesNear`).
+    const stop = first !== null && first.t * straight < straight - WAY_APPROACH.nearMetres ? first : null
+    return { to, stoppedAfter: stop === null ? null : Math.round(stop.t * straight), by: stop === null ? null : stop.id.startsWith('water:') ? 'water' : 'other', straight, walk: costFrom(level, fieldTo(level, to.at, 1), from) }
+  })
 }

@@ -26,7 +26,7 @@ import { startFbGame } from '../app/fbGame.ts'
 import { createMoveSound } from '../sound/moveSound.ts'
 import { esc, money } from '../builder/panels.ts'
 import type { PenSign } from '../builder/fbScreen.ts'
-import { cardUp, frontOf, hear, landingOf, movePanel, pass, putAway, zooLeft, type ChatPrint, type MoveFront } from './moveView.ts'
+import { cardUp, chatShown, frontOf, hear, landingOf, movePanel, pass, putAway, zooLeft, type ChatPrint, type MoveFront } from './moveView.ts'
 import { MOVE_WORDS as T } from './moveWords.ts'
 
 /** The zoo the move starts on: the park at Series B's end, the last round of the zoo (core's entry). */
@@ -111,6 +111,14 @@ const CSS = `
 .mv .shadow svg{display:block;width:100%;height:auto}
 @keyframes mv-press{0%{transform:translate(40%,-170%) scale(1.7) rotate(-24deg);opacity:0}20%{opacity:1}65%{transform:translate(0,-40%) scale(1.3) rotate(-8deg)}80%{transform:none}86%{transform:scale(.92)}100%{transform:none;opacity:1}}
 @keyframes mv-fly{from{transform:translate(-30vw,85vh) rotate(-28deg)}to{transform:translate(110vw,-25vh) rotate(-28deg)}}
+/* Round twenty-five (round twenty-four's hand play: the move came under the Lobbyists' place and a stranger kept on with
+   Next month): the move, once offered, rings until it is taken; a month's takings rise from the cash as it turns. */
+.mv button[data-act="move"]{animation:mv-offer 1.6s ease-in-out infinite}
+@keyframes mv-offer{0%,100%{box-shadow:2px 3px 0 #03263355,0 0 0 0 #ffcb47cc}50%{box-shadow:2px 3px 0 #03263355,0 0 0 9px #ffcb4700}}
+.mv .cashbox{position:relative}
+.mv .earned{position:absolute;right:6px;top:100%;font:800 18px Arial,sans-serif;color:#0b6b3a;text-shadow:0 1px 0 #fff8e0;pointer-events:none;animation:mv-earned var(--for) ease-out both}
+.mv .earned.lost{color:#ed4034}
+@keyframes mv-earned{0%{opacity:0;transform:translateY(6px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
 /* Round twenty-three: the last card's sum, a row at a time, the rule and its answer last. */
 .mv .sum{border-collapse:collapse;font-size:16px;line-height:1.25}
 .mv .sum td{padding:3px 0;vertical-align:baseline}
@@ -186,12 +194,18 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
   /** Seconds into the month; the clock stands while a card is up. */
   let inMonth = 0
 
+  /** The last month's takings, standing by the cash for FB_VIEW.moveEarnedSeconds once the month turns. */
+  let earned: { readonly m: number; left: number } | null = null
   const input = (i: MoveInput): boolean => {
     const out = stepMove(state, i)
     if (!out.ok) return false
+    const before = state.park.cashM
     state = out.state
     front = hear(front, out.heard)
-    if (i.type === 'month') inMonth = 0
+    if (i.type === 'month') {
+      inMonth = 0
+      earned = state.moved ? null : { m: state.park.cashM - before, left: FB_VIEW.moveEarnedSeconds }
+    }
     draw()
     return true
   }
@@ -207,14 +221,15 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     const top = p.over ? '' : `<div class="top">
       <div class="clock" role="img" aria-label="${esc(T.monthsLeft(p.monthsLeft))}">${calendar(p.month)}<b>${esc(T.monthsLeft(p.monthsLeft))}</b></div>
       ${bar}
-      <div class="side"><div class="cash">${money(p.cashM)}</div>${p.lobby ? `<div class="act">${lobby}${does(T.lobbyDoes)}</div>` : lobby}
+      <div class="side"><div class="cashbox"><div class="cash">${money(p.cashM)}</div>${earned ? `<span class="earned${earned.m < 0 ? ' lost' : ''}" style="--for:${FB_VIEW.moveEarnedSeconds}s;animation-delay:-${(FB_VIEW.moveEarnedSeconds - earned.left).toFixed(2)}s">${esc(T.monthEarned(earned.m))}</span>` : ''}</div>${p.lobby ? `<div class="act">${lobby}${does(T.lobbyDoes)}</div>` : lobby}
         ${p.move && front.queue.length === 0 ? `<div class="act"><button data-act="move">${esc(T.move)}</button>${does(T.moveDoes(landingOf(seed, p.cashM).priceM, landingOf(seed, p.cashM).leftM))}</div>` : ''}
         ${front.queue.length === 0 ? `<div class="act"><button data-act="month" class="ghost">${esc(T.nextMonth)}<span class="monthfill" style="animation-duration:${MOVE_CLOCK.secondsAMonth}s;animation-delay:-${inMonth.toFixed(2)}s"></span></button>${p.monthM === null ? '' : does(T.monthDoes(p.monthM))}</div>` : ''}</div></div>`
     // The beat before a card that follows a chat line: the lease is stamped while it lasts, and a plane's shadow crosses.
     const beat = front.beatS > 0 ? front.beatS : 0
     const picture = (c: (typeof front.chat)[number], last: boolean): string =>
       !c.print ? '' : last && beat > 0 && c.print === 'lease' ? `<span class="stamping" style="--beat:${beat}s">${movePicture('lease', p.month)}<span class="press">${seal('tourism')}</span></span>` : chatPicture(c.print, p.month)
-    const lines = p.over ? '' : `<div class="chat">${front.chat.map((c, i) => `<div class="line"><div class="face" title="${esc(T.assistant)}">${advisor.neutral}</div><div class="say${i < front.chat.length - 1 ? ' old' : ''}">${esc(c.text)}${picture(c, i === front.chat.length - 1)}</div></div>`).join('')}</div>` +
+    const chat = chatShown(front)
+    const lines = p.over ? '' : `<div class="chat">${chat.map((c, i) => `<div class="line"><div class="face" title="${esc(T.assistant)}">${advisor.neutral}</div><div class="say${i < chat.length - 1 ? ' old' : ''}">${esc(c.text)}${picture(c, i === chat.length - 1)}</div></div>`).join('')}</div>` +
       (beat > 0 && front.chat.at(-1)?.print === 'lease' ? `<div class="shadow" style="--beat:${beat}s" aria-hidden="true">${PLANE_SHADOW}</div>` : '')
     const card = cardUp(front)
     const landed = p.over ? landingOf(seed, p.over.cashM) : null
@@ -323,6 +338,10 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
       draw()
     }
     placePenSaid()
+    if (earned && (earned.left -= s) <= 0) {
+      earned = null
+      draw()
+    }
     if (ticket !== null && (ticketFor -= s) <= 0) {
       ticket = null
       draw()
@@ -351,5 +370,5 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     behind.hooks.step(s)
     seconds(s)
   }
-  return { state: () => state, input, seconds: checked, cards: () => front.queue.filter((q) => 'card' in q).length, chat: () => front.chat.map((c) => c.id), park: () => behind.park(), island: () => island, screenAt: (cell) => behind.hooks.screenAt(cell), signs: () => behind.hooks.signs() }
+  return { state: () => state, input, seconds: checked, cards: () => front.queue.filter((q) => 'card' in q).length, chat: () => chatShown(front).map((c) => c.id), park: () => behind.park(), island: () => island, screenAt: (cell) => behind.hooks.screenAt(cell), signs: () => behind.hooks.signs() }
 }

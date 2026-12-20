@@ -33,7 +33,7 @@ import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { edgeMark } from './edgeMark.ts'
-import { buildingEntities, routePriceM, cellCentre, fbBuilt, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
+import { buildingEntities, builtEntities, routePriceM, cellCentre, fbBuilt, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
 import { armouryOutOfReachM, gateRound, grantOf, heldPaid, heldPriceM, sectionsOpening, fitsKept, lostLines, openFirst, ownerMoment, repeatKind, saleSign, towerCard, towersOpened, towerSpots, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
 import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, MENDS_IN, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_CASH, GRANT_LINE, SPENT, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, REPEAT_KIND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, FB_PLAYERS, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
@@ -541,13 +541,16 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         const pen = { id: park.nextId, corner: h.corner, species: part.species, turn: h.turn, fence: part.fence }
         return ghostly(penEntities(pen, tint))
       }
-      return ghostly(buildingEntities({ id: park.nextId, kind: part.kind, corner: h.corner, turn: h.turn, armoury: false }, tint))
+      // R179: a control room comes with its guard post at the tunnel's exit; the ghost shows where it will stand.
+      const room = { id: park.nextId, kind: part.kind, corner: h.corner, turn: h.turn, armoury: false }
+      return ghostly(builtEntities(room, tint))
     }
     if (h.held.kind === 'stake') return ghostly([{ ...plotEntity({ id: -1, corner: h.corner, side: h.side, part: park.plots.length }), tint }])
     const pen = penById(park, h.held.id)
     if (pen) return ghostly(penEntities({ ...pen, corner: h.corner, turn: h.turn }, tint))
     const b = buildingById(park, h.held.id)
-    return b ? ghostly(buildingEntities({ ...b, corner: h.corner, turn: h.turn }, tint)) : []
+    const moved = b ? { ...b, corner: h.corner, turn: h.turn } : null
+    return moved ? ghostly(builtEntities(moved, tint)) : []
   }
   /**
    * The ghost's own keys, the same from cell to cell so its layer moves it rather than making it again, and

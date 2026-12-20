@@ -15,6 +15,7 @@ import { levelNav } from '../../level/geometry.ts'
 import { cellX, cellY } from '../ids.ts'
 import { doorOpen, doorRelaysOf, packsInEarshot, socketsOf, stationState } from '../breach/power.ts'
 import { leadOf, stairFootOf } from '../breach/lead.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /**
  * The shape a relay's place is drawn with: the animal's outline at its pen; else the station's sign or the lab's flask
@@ -26,7 +27,7 @@ export function jobShapeOf(level: BreachLevel, relay: RelayId): PlaceShape {
   const animal = r.pen === null ? undefined : level.animals.find((a) => a.pen === r.pen)
   if (animal) return animal.species
   const m = level.cellWorldMetres
-  const near = (cell: SiteCell) => Math.hypot(cellX(cell) + 0.5 - r.box.x / m, cellY(cell) + 0.5 - r.box.z / m) <= JOB_PLACE.nearCells
+  const near = (cell: SiteCell) => exact.hypot2(cellX(cell) + 0.5 - r.box.x / m, cellY(cell) + 0.5 - r.box.z / m) <= JOB_PLACE.nearCells
   if (level.stations.some((s) => near(s.cell))) return 'station'
   if (near(level.lab)) return 'lab'
   return 'lever'
@@ -84,7 +85,7 @@ export function calledRefugeOf(act: BreachAct): SiteCell | null {
   if (b.headline.phase !== 'called' && b.headline.phase !== 'striking') return null
   const m = level.cellWorldMetres
   const lit = level.stations.filter((s) => stationState(level, b.relaysOn, s.cell) === 'staffed')
-  const away = (cell: SiteCell) => Math.hypot((cellX(cell) + 0.5) * m - b.player.at.x, (cellY(cell) + 0.5) * m - b.player.at.z)
+  const away = (cell: SiteCell) => exact.hypot2((cellX(cell) + 0.5) * m - b.player.at.x, (cellY(cell) + 0.5) * m - b.player.at.z)
   return lit.reduce<SiteCell | null>((best, s) => (best === null || away(s.cell) < away(best) ? s.cell : best), null)
 }
 
@@ -120,7 +121,7 @@ export function jobLightsOf(act: BreachAct): readonly JobLight[] {
  * box (the rules' nav), so its own sign is its mark.
  */
 function inPlainSight(level: BreachLevel, eye: { x: number; z: number }, box: { x: number; z: number }): boolean {
-  const d = Math.hypot(box.x - eye.x, box.z - eye.z)
+  const d = exact.hypot2(box.x - eye.x, box.z - eye.z)
   if (d > JOB_LIGHT.nearMetres) return false
   if (d < 1.5) return true
   const short = { x: box.x + ((eye.x - box.x) / d) * 1.5, z: box.z + ((eye.z - box.z) / d) * 1.5 }

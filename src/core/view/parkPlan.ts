@@ -23,6 +23,7 @@ import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { ratePark } from '../ratings/rate.ts'
 import { createRng } from '../rng.ts'
 import { PLAN_LOOK } from '../data/planLook.ts'
+import * as exact from '../geom/exactMath.ts'
 
 export const M = CELL_WORLD_METRES
 
@@ -48,7 +49,7 @@ export function centreOf(cells: readonly SiteCell[], y = 0): Vec3 {
 }
 
 /** Facing that turns an asset's +Z front from `from` toward `to`. */
-export const facingToward = (from: Vec3, to: Vec3): number => Math.atan2(to.x - from.x, to.z - from.z)
+export const facingToward = (from: Vec3, to: Vec3): number => exact.atan2(to.x - from.x, to.z - from.z)
 
 /** Tiles sit just above one another so they never fight for depth. */
 export const LAYER = { terrain: 0.01, pen: 0.02, road: 0.03, path: 0.04 } as const

@@ -16,6 +16,7 @@ import { nextOpeningInput } from '../../core/scripted/breachBot.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
 import { referencePark } from '../../core/testing/referenceParks.ts'
 import { breachView } from '../../core/view/firstPersonView.ts'
+import { openingFrame } from '../../core/view/opening.ts'
 import { createSession, type Session } from './session.ts'
 
 /** The night at the door on compact with the opening over, `way` chosen or not. */
@@ -50,7 +51,9 @@ describe('the map key under the map night', () => {
 
   it('a press raises the map and it stays up after the key is let go; the next press lowers it and the gun comes back', () => {
     const session = createSession(start)
-    // Out of the door the opening holds the map up in the picture for its own three seconds (view/opening.ts SET.mapRaisedSeconds).
+    // Out of the door the checkpoint's scene hands the paper up (handsTheMapUp): a tap lowers it first.
+    ticks(session, 1 / TICK_HZ)
+    tap(session)
     ticks(session, 3.5)
     expect(held(session)).not.toContain('held:map')
     tap(session)
@@ -64,12 +67,26 @@ describe('the map key under the map night', () => {
     expect(held(session).some((k) => k === 'held:pistol' || k === 'held:rifle')).toBe(true)
   })
 
-  // Actors round twenty-one (Addendum 33 item 11: "check that the first press after the scene always does something a
-  // person sees"): it does not yet. For the picture's three seconds of paper after the checkpoint (view/opening.ts
-  // mapRaisedFor) a press raises the rules' map behind the paper already drawn up, so nothing on screen changes, and the
-  // map then stays up. The fix is in breachInput (mapfix's, asks/mapfix.md 2026-12-20 06:30Z); `it.fails` holds the
-  // finding until then and fails the day it is mended, when it becomes `it`.
-  it.fails('the first press after the checkpoint\'s scene, at any moment, is seen to do something', () => {
+  // Regression (look round thirty-one, step 2; mapfix's second not_done): out of the door the view held the paper up for its
+  // own three seconds while the rules had it down, so a tap of M in them, made to lower the paper the player saw, raised it.
+  it('out of the door the handed paper is up until a press, and a tap in its first seconds lowers it', () => {
+    const up = createSession(start)
+    ticks(up, 5)
+    expect(held(up)).toEqual(['held:map'])
+    const lowered = createSession(start)
+    ticks(lowered, 1)
+    expect(held(lowered)).toEqual(['held:map'])
+    tap(lowered)
+    ticks(lowered, 1 / TICK_HZ)
+    expect(breach(lowered).breach.map?.raisedSeconds).toBe(0)
+    expect(openingFrame(breach(lowered), breachView(breach(lowered), [])).entities.some((e) => e.key === 'held:map')).toBe(false)
+    ticks(lowered, 3)
+    expect(held(lowered)).not.toContain('held:map')
+  })
+
+  // Actors round twenty-one (Addendum 33 items 9 and 11, held as an `it.fails` on lane/actors): the first press after the
+  // checkpoint's scene, at any moment, is seen to do something. Mended by handsTheMapUp above, so here it is an `it`.
+  it("the first press after the checkpoint's scene, at any moment, is seen to do something", () => {
     for (const after of [0, 0.5, 1, 2, 2.9, 3.5]) {
       const session = createSession(start)
       ticks(session, after)
@@ -82,6 +99,9 @@ describe('the map key under the map night', () => {
 
   it('a key held down across many ticks, its repeats included, is one press', () => {
     const session = createSession(start)
+    ticks(session, 1 / TICK_HZ)
+    tap(session)
+    ticks(session, 1 / TICK_HZ)
     session.input.press('KeyM', false)
     for (let i = 0; i < TICK_HZ; i++) {
       session.input.press('KeyM', true)

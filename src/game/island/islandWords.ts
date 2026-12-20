@@ -5,7 +5,7 @@
  * The assistant's lines are said once each, when the player first does what makes them matter (islandLines.ts).
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import type { IslandRefusal } from '../../core/island/state.ts'
+import type { IslandAct, IslandRefusal } from '../../core/island/state.ts'
 import type { BuildWhat } from '../../core/island/view.ts'
 import type { IslandTerrain, LetterId, Setting } from '../../core/data/island.ts'
 import { BEDS, ISLAND_BRIDGE } from '../../core/data/island.ts'
@@ -59,10 +59,11 @@ export const ISLAND_LINES = {
   /** The Ice Age's letter, when the rules first ask it (07 section 2, island minute 38). */
   ice: 'Mammoths land in six months. Mark out their ground on the high land.',
   /**
-   * The rules' cut (07 rule 14 and the last letter's bell) on a screen with no `onCut`, where nothing takes the screen:
-   * two cold players took the stop for a freeze (the coordinator's 20:18Z: "one plain line says the day is over").
+   * The rules' cut on the island's own test page (`?island=1`), where nothing follows: two cold players took the stop for
+   * a freeze (the coordinator's 20:18Z: "one plain line says the day is over"). It says only that the page ends here:
+   * nothing by day may say what the game becomes (R185), and where the night takes the screen no line is set at all.
    * Edited by the builder lane, 2026-12-19 (R185, the coordinator's 23:03Z): shortened from "The day is over. Night comes
-   * next.", since nothing by day names the night; where the night takes the screen no line is set (islandScreen dayEnded).
+   * next.", since nothing by day names the night.
    */
   dayOver: 'The day is over.',
 } as const
@@ -79,7 +80,8 @@ export const HUNTER_LINE = "man, I sure would pay a lot of money to mount one of
  * (07 rule 9: "built: BRIDGE, days read as months"), the bridge's money said as the island pays it.
  */
 export const LETTER_SHORT = {
-  bridge: (month: number, count: number, ask: number): string => `${monthWord(month)}: ${count} of ${ask}. ${ISLAND_BRIDGE.months} more months, and ${islandMoney(ISLAND_BRIDGE.loanM)}.`,
+  // Round five, step 4: the $10M is paid in, not owed (the rules add it to the cash and never take it back).
+  bridge: (month: number, count: number, ask: number): string => `${monthWord(month)}: ${count} of ${ask}. ${ISLAND_BRIDGE.months} more months, and ${islandMoney(ISLAND_BRIDGE.loanM)} paid in.`,
   missed: (month: number, count: number, ask: number): string => `${monthWord(month)}: ${count} of ${ask}. Missed; on to the next.`,
   /** A letter met: the zoo's built day line for it (fbWords DAY_END.met), shown with the seal stamped before the next letter. */
   met: (month: number, count: number, ask: number): string => `${monthWord(month)}: ${count} of ${ask}. Done.`,
@@ -114,6 +116,16 @@ export const HOVER = {
   airstrip: 'Airstrip',
 } as const
 
+/**
+ * Under the letter, what holds the guests (round five, step 2b): "73 wanted, 200 beds", and the seats the strip lands
+ * where they are fewer than the beds.
+ */
+export const HOLD_WORD = { wanted: 'wanted', beds: 'beds', seats: 'seats' } as const
+/** Each scale on a wild zone's tip says its name beside its mark (round five, step 4). */
+export const TIP_WORD = { feeds: 'Feeds', view: 'View', cover: 'Cover' } as const
+/** A pen the night broke, on its tag: what happened and the month it mends (round five, step 4; "night" is never said by day). */
+export const BROKEN = (mendsAt: number): string => `Broken until ${monthWord(mendsAt)}`
+
 /** Wild land held by a first click (R163 (1): "the second on the same square buys"). */
 export const BUY_AGAIN = 'Click again to buy'
 /** The guests who wanted to come against the beds there are (R161 (3)): why the count stopped where it did. */
@@ -126,12 +138,42 @@ export const COVER_TITLE = "Small prey the raptors can't reach"
 /** The view's scale's accessible label (round four, step 2: the eye and its bars replace the words "View ×0.32" on the screen). */
 export const VIEW_LABEL = 'View'
 
-/** The refusals, as the hand's tickets say them (07 section 15: built). A click the rules simply ignore says nothing. */
-// A herd dropped where another kind lives says who (core seventeen's `other-kind` carries the kind; the third cold
-// player's stegosaurus and gallimimus were refused with a sound alone).
-export const REFUSAL = (r: IslandRefusal): string | null =>
-  r.code === 'cash' ? `NEED ${islandMoney(r.priceM)}` : r.code === 'not-next-to-ours' ? 'NOT NEXT TO OURS' : r.code === 'not-ours' ? 'NOT OURS YET' :
-  r.code === 'other-kind' ? `${SPECIES[r.kind].name.toUpperCase()} LIVE HERE` : null
+/**
+ * The refusals, as the hand's tickets say them (07 section 15: built), each in the fewest words: every refusal a press on
+ * the screen can meet says why (round five, step 3; the owner's "How the game teaches": "only as intrusive as
+ * necessary"). A herd dropped where another kind lives says who (core seventeen's `other-kind`; the third cold player's
+ * stegosaurus and gallimimus were refused with a sound alone), the Ice Age's part past the month's three says when.
+ * `null` only where no press on the screen reaches it, each with why in UNREACHED; `what` is the click refused.
+ */
+export const REFUSAL = (r: IslandRefusal, what?: IslandAct): string | null => {
+  switch (r.code) {
+    case 'cash': return `NEED ${islandMoney(r.priceM)}`
+    case 'not-next-to-ours': return 'NOT NEXT TO OURS'
+    case 'not-ours': return 'NOT OURS YET'
+    case 'other-kind': return `${SPECIES[r.kind].name.toUpperCase()} LIVE HERE`
+    case 'this-month': return 'NEXT MONTH'
+    case 'most': return what?.do === 'plant' || (what?.do === 'build' && what.what === 'station') ? 'TWO AT MOST' : 'ONE A ZONE'
+    case 'needs-roam': return 'ROAM ONLY'
+    case 'needs-hunt': return 'HUNT ONLY'
+    case 'not-coast': return 'COAST ONLY'
+    case 'not-high': return 'HIGH LAND ONLY'
+    case 'town': return 'NOT FOR SALE'
+    case 'locked': return SETTING_WORD.locked.toUpperCase()
+    default: return null
+  }
+}
+/**
+ * The refusals no press on the island's screen reaches, and why: a code here says nothing (islandWords.test.ts fails on
+ * any other code without words). 'night' would name what follows the day, and nothing can be pressed by then anyway.
+ */
+export const UNREACHED: Readonly<Partial<Record<IslandRefusal['code'], string>>> = {
+  ours: 'a click on land of ours selects it',
+  same: "the lit setting's button takes no click",
+  night: 'after the cut no bar shows and no zone opens',
+  none: 'a crate leaves the hand as it opens, and the bar offers no empty lot',
+  'not-asked': "the Ice Age's button shows only once its letter came",
+  'not-allowed': 'no button makes the clicks it answers (a zone that is not there, a pen that is not there)',
+}
 
 /** The build bar's pieces (07 section 15: each on its button with its "+N" and price). The restaurant and track are not on this round's bar. */
 export const BUILD_WORD: Readonly<Record<Exclude<BuildWhat, 'track'> | 'field' | 'runway', string>> = {

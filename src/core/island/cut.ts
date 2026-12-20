@@ -9,6 +9,7 @@ import { cheb } from './map.ts'
 import { ratingOf } from './rating.ts'
 import type { Island, OurZone, ZoneIndex } from './state.ts'
 import { oursOf, zoneIndexOf } from './zones.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** An exhibit animal (07 section 12): a pen's animal, or the eldest of an open zone's herd or pack. */
 export interface Exhibit {
@@ -93,7 +94,7 @@ export function cutReading(island: Island): CutReading {
   const wild = island.zones
     .map((z, i) => ({ z, i }))
     .filter(({ z }) => z.land === 'wild')
-    .sort((p, q) => cheb(p.z, w) - cheb(q.z, w) || Math.hypot(p.z.x - w.x, p.z.y - w.y) - Math.hypot(q.z.x - w.x, q.z.y - w.y))
+    .sort((p, q) => cheb(p.z, w) - cheb(q.z, w) || exact.hypot2(p.z.x - w.x, p.z.y - w.y) - exact.hypot2(q.z.x - w.x, q.z.y - w.y))
     .slice(0, Math.max(0, 2 - offered.length))
     .map(({ i }) => i)
   const m = offered.length + wild.length

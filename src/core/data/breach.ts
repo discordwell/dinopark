@@ -67,6 +67,28 @@ export const SHELTER_STAIR = { footMetres: 7.6 } as const
  */
 export const RACK = { besideMetres: 0.9, onEntering: false } as const
 
+/**
+ * Round twenty-four (Addendum 25: the owner, "Flares are fine, by the way" and "Flares are totally fine."; R153's removal
+ * at b31e6480 is not reverted, the rules are built anew and small). `on`: the named switch, off until the look lane draws
+ * a flare (the HUD, the key and its red light are look's, the sound is sound's). A rack gives `atRack` the first time you
+ * take from it (09 section 8: two flares in a room), up to `carryMost`; F throws one `throwMetres` ahead where you look
+ * (or to the first wall), and it burns `burnSeconds` (r82's 15, the old contract's). A hunter that sees it burning within
+ * `seesMetres` (its line to the flare open): under `effect` 'draw' it goes there and searches until the burn ends and
+ * `searchAfterSeconds` more (09: "an animal that sees one burning searches there"); under 'hold' it starts no strike and
+ * comes no nearer you while it burns. Mine, all of it [guess], measured with the scripted players (round twenty-four's
+ * report); undo: `on: false`.
+ */
+export const FLARE = {
+  on: false,
+  atRack: 2,
+  carryMost: 2,
+  throwMetres: 12,
+  burnSeconds: 15,
+  seesMetres: 30,
+  effect: 'draw' as 'draw' | 'hold',
+  searchAfterSeconds: 5,
+}
+
 /** [contract J] How wide a target the rifle's ray meets, world metres, by what the actor is. */
 export const SHOT_RADIUS: Readonly<Record<SpeciesId | PackSpecies, number>> = {
   compy: 0.4,
@@ -146,6 +168,20 @@ export const YOU_HURT = {
   mendQuietFromMinded: true,
   /** A pack hunter that hurt you springs back this far and comes again (stalk, a new window). [guess] */
   recoilMetres: 4,
+  /**
+   * Gameplay round twenty-four, R191 (4) (the owner: "you shouldn't be losing guard very often"; Addendum 33 item 4: a man
+   * died 5 to 10 s after each hurt, the hurt's pack coming straight again): under the map's night (level.way; today's night
+   * keeps the spring back, its first-timer at 0.88 men a night already), a pack that hurt you has had its blood and goes
+   * back to its food, leaving you be this long (FODDER's stand-off, given up at once), so one pack's fight costs a hurt and
+   * a man only when a second pack finds you hurt. Mine, by the first-timer's men lost on the map's night (tools/play).
+   * Undo: 0 (it springs back `recoilMetres` and comes again).
+   */
+  packLetsBeSeconds: 45,
+  /**
+   * Round twenty-four (R190's doorway): a hurt lasts at least this long, a lit station included, so a hurt taken at a
+   * station's door and carried in the next tick is on the screen (BreachState.hurt) for a moment, not one frame. Mine. Undo: 0.
+   */
+  leastSeconds: 3,
 } as const
 
 /**
@@ -196,6 +232,14 @@ export const SAVE = {
   /** The ground measured for the staging, each way from where you stand, to this many metres at most (Astra's deepest, the apex's 16.2 ahead). */
   clearCapMetres: 20,
   clearStepMetres: 0.5,
+  /**
+   * Gameplay round twenty-four, R191 (4) (the owner: "you shouldn't be losing guard very often"; Addendum 33 item 4, "a man
+   * died every time the player was hurt", four in 80 seconds on exposed): under the map's night (level.way; today's night as
+   * it was), his shot and his death end the fight with his
+   * killer's pack. Its others go back to their food and let you be this long (FODDER's stand-off, given up at once), so a
+   * pack costs one man at most. Mine, by the first-timer's men lost on the map's night (tools/play). Undo: 0.
+   */
+  packLetsBeSeconds: 90,
 } as const
 
 export const COMPANION = {
@@ -340,6 +384,24 @@ export const DOOR = {
 } as const
 
 /**
+ * lane/pack, 2026-12-20 (09 section 14 step 1): how tools/night-thirds.ts counts a night's fights by third. A group of
+ * hunters (a pack, or a loose hunter alone) that turns hostile again within `fightGapSeconds` of last being hostile is
+ * still in the same fight (hostility runs out and comes back while a hunter loses and finds the player). [guess]
+ */
+export const NIGHT_THIRDS = {
+  fightGapSeconds: 20,
+  /** A pair a job woke is at its new place within this many metres of it (FODDER.feedSpreadMetres and some). [guess] */
+  atPlaceMetres: 8,
+  /**
+   * tools/wound-stays.ts (the coordinator's 04:47Z ask, after cold player B): a wounded animal that stands within
+   * `woundNearMetres` of the player for more than `woundNearSeconds` of the `woundWatchSeconds` after its wound stayed. [the ask's]
+   */
+  woundNearMetres: 30,
+  woundNearSeconds: 10,
+  woundWatchSeconds: 60,
+} as const
+
+/**
  * R89 (2026-12-17, the owner's ruling): "within any minute of walking on the plan's route a player
  * sees or hears something alive". The scripted runs measure it: once a second outside stations, a
  * living animal within `seeMetres` in line of sight, or one that warns, calls or strikes, is a sighting.
@@ -364,6 +426,33 @@ export const JOB = {
   earshotMetres: 48,
   /** 05 rule 6: "the horn calls them, one at a time": a blast calls one pack, the next this many seconds later. [guess] */
   callGapSeconds: 4,
+  /**
+   * 09 section 14 step 1 and rule 10, "the island worsens", on today's night (lane/pack, 2026-12-20; R188 (1)): each job
+   * done but the last the night needs wakes this many of the sleeping pairs nearest the jobs not yet done, all but the
+   * one nearest you (the one you are likely making for: what worsens lies ahead, later in the night, and nothing moves
+   * toward where you are about to look, R182), of the pairs not already within `earshotMetres` of one, nearest first; each walks to the job left nearest it and feeds there,
+   * `wokenFeedMetres` short of its lever on the side it came from, asleep to you as before (the truce, R182's growl and
+   * the second fight hold as for any pair). So the jobs left gain hunters as the night goes on, and their red lamps count
+   * them. It adds no animal (Addendum 15): the pairs are the night's own. A pair that has turned (following, sent home,
+   * gone for good) is not asleep and is never woken, and one that turns later goes to its own home. Under the map's night
+   * a job done is the same: a ringed sensor pulled (`MAP_LIE`), since 08 section 4's way out waits on those and nothing
+   * else that night asks is done at a place. One number per night, today's and the map's (`BreachState.way`).
+   * [tuned, docs/design/round-8/worsens.md] Undo: both 0 (no job wakes any pair).
+   *
+   * R193 (the coordinator, 2026-12-20): the map's night lands at 0 too. The lane measured it at 1 (last-third fights
+   * +0.68 for a first-timer, +0.97 for a skilled player), and with it a first-timer's men lost went from 2.73 to 3.62 a
+   * night, where the owner's target is one or two and his side's three players lost a man at every hurt (Addendum 33
+   * item 4). It goes on when men lost is inside the target without it. Undo: `map: 1`.
+   */
+  wakes: { today: 0, map: 0 },
+  /** Where a pair a job woke feeds: this many metres from the job's lever, toward where it came from. [guess: past a crouching player's sight of 18 m under a lamp] */
+  wokenFeedMetres: 20,
+  /**
+   * The pairs this near the way out (the shelter's step; under the map's night the town's gate) are never woken by a job:
+   * they are what the night's end meets (05 rule 11: the siren wakes them; measured, docs/design/round-8/worsens.md: the
+   * siren's pairs stood 18 to 62 m from the step on the islands, and moved away the last third emptied). [guess]
+   */
+  wakeSparesOutMetres: 96,
   /**
    * 05 rule 6: the lead turns to the nearest rack with rounds once the rifle holds this many or fewer. Round sixteen
    * (stranger P: "the arrow took me to a rack when I was low, so maybe it points at whatever I need most, not at the

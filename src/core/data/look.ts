@@ -210,13 +210,6 @@ export const STATION_ROOM = { open: 48, openMetres: 4, brass: 100, brassMost: 16
 export const LEVER = {
   variant: 10,
   lenses: 4,
-  /**
-   * The E on its lit face (the kit's "Grip and keys": leverGrip(share) plus [0, -.104, .009]): the keycap's base in the
-   * case's frame, `keyY` up and `keyZ` out with the handle up, sliding down `travel` as the hold's share goes 0 to 1.
-   */
-  keyY: 1.416,
-  keyZ: 0.452,
-  travel: 0.78,
 } as const
 
 /**
@@ -456,7 +449,8 @@ export const HURT_EDGE = {
   leastSeconds: 0.7,
   /**
    * Look round twenty-six (actors' round fifteen: "The hurt-player red border frames every man's scene, so the scene's own
-   * colours compete with it"): through a man's scene for you, after its first `leastSeconds`, the rim stands at this opacity.
+   * colours compete with it"): through a man's scene for you the rim stands at this opacity; look round thirty-one (actors'
+   * round twenty-one): from the scene's first frame, where it stood whole for its first `leastSeconds`. Undo: hurt.ts `whole`.
    */
   inScene: 0.35,
 } as const
@@ -477,9 +471,15 @@ export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
 /**
  * Look round twenty-nine (art/checkpoint, "Placement and ownership"): the map's night's pistol in the hands. `hands`: fp.hands'
  * variant holding it (hurt, HURT_HELD.variant on from it: 6); `slideBack`: fp.pistol's variant with the slide held back,
- * from the last shot until refilled (0 otherwise).
+ * from the last shot until refilled (0 otherwise). Look round thirty, step 3 (the packet's `lower`, ".30 once ... On subsequent
+ * opens start paper immediately and play lower(clamp(t − .10, 0, .30)) in parallel. Retire the pair after .40 s"): the map
+ * raised with the pistol in hand, the pistol and its hand play `lower` from `lowerFrom` seconds into the raise for
+ * `lowerSeconds`, and are gone from `lowerGone`. Look round thirty, step 5 (the brief: "bright silver filling the lower right
+ * quarter in the dark. Tone and place it so the eye goes to the dark first"; .audit/r30/pistol-before): the pistol and its
+ * hand hang `at` (eye metres: +x right, +y up) from the kit's carry, lower and further right, and the pistol takes `tone`
+ * of the light it would (LOOK_HELD_TONE in the kit's press, a marked edit). [mine] Undo: at 0, 0, 0 and tone 1.
  */
-export const PISTOL_HELD = { hands: 4, slideBack: 1 } as const
+export const PISTOL_HELD = { hands: 4, slideBack: 1, lowerFrom: 0.1, lowerSeconds: 0.3, lowerGone: 0.4, at: { x: 0.035, y: -0.04, z: 0 }, tone: 0.3 } as const
 
 /**
  * Actors round twenty (R179 (2), 08 section 3.2; art/checkpoint, "One eye through both pickups": "Walk out, turn back
@@ -505,12 +505,28 @@ export const CHECKPOINT_EYE = { approachSeconds: 0.5, returnSeconds: 0.8, standO
 
 /**
  * Look round twenty-nine (08 sections 2.3 and 2.4; art/checkpoint's pencil marks, src/assets/looks/brochure/pencil.ts):
- * on the final paper (MAP_FACE.sheet, its pixels) the circle is drawn no smaller than `leastPixels` in radius (the
- * coordinator, accepting the art: "the tightest circle is thinner than a pencil stroke at whole-park scale: give it a
- * least width"; larger, it still holds the truth), and a rack's mark is `rackPixels` across (the packet's 21). The
- * lesson's two drawings (src/game/fp/lesson.ts) use `graphite` on `paper`. [mine] Undo: leastPixels 0.
+ * on the final paper (MAP_FACE.sheet, its pixels) a rack's mark is `rackPixels` across (the packet's 21). Look round
+ * thirty, step 4 (art/post-scene's packet: "I used .55 s per mark"): a ring or a cross goes on over `drawSeconds`. The
+ * least circle is now the kit's own (4 sheet pixels each way). [art's] Undo: drawSeconds 0 draws each mark whole.
  */
-export const PENCIL = { leastPixels: 4, rackPixels: 21, graphite: '#514a62', paper: '#fffbed' } as const
+export const PENCIL = {
+  rackPixels: 21,
+  drawSeconds: 0.55,
+  /**
+   * Look round thirty-one, step 5 (way's hand, frames 003 and 006: the two rings told apart only by the paper's tiny
+   * drawing inside each): beside the airfield's ring a pencil aeroplane and beside the town's a pencil house, `pixels`
+   * sheet pixels across, `above` sheet pixels over the ring's middle (under it near the paper's top). [mine] Undo: drop
+   * the pencilSign call in mapFace.ts drawPencil.
+   */
+  sign: { pixels: 11, above: 13 },
+} as const
+
+/**
+ * Look round thirty (art/post-scene's handoff, "Lesson"): the lesson's two wordless margin drawings (the kit's
+ * pencilMargin), `size` print pixels square, their tops at print row `top`, the circle's left edge at `circle` and the
+ * fan's at `fan` print pixels from the screen's middle; the two labels stand between them. [art's] Undo: any numbers.
+ */
+export const LESSON_MARGIN = { size: 22, top: 50, circle: -80, fan: 58 } as const
 
 /**
  * Look round twenty-nine (08 section 2.1; the owner, 2026-12-19: "It should indicate that you need to look at the map."):
@@ -524,8 +540,10 @@ export const FOLDED_MAP = { size: [37, 20], inset: 5 } as const
  * Look round twenty-nine (R177 (3), Addendum 23: the red wash at the screen's edge for an animal out of the frame leaves
  * both nights once gameplay's check of the growl is green on main). Under the map's night it is never drawn; on today's
  * night it is drawn while `today` is true. The one constant that takes it off today's night: false.
+ * Look round thirty-one, step 3: off today's night too, in the publish after gameplay's unseen-animal rules with the
+ * sound lane's growl (frames .audit/r31/red-before and red-after). Undo: true.
  */
-export const RED_WASH = { today: true } as const
+export const RED_WASH = { today: false } as const
 
 /**
  * Look round twenty-nine (R182 (3)): the setting, off by default, that marks each animal's sound at the frame's edge on its
@@ -539,7 +557,7 @@ export const SOUND_MARKS = { holdSeconds: 1.2, least: 6, most: 12, farMetres: 40
  * Look round twenty-nine, R181 (3) (`hurtToldSeconds`, the first-hurt line's seconds on the screen from the rules'
  * `hurtTold`, [guess]: long enough to read eleven words twice). The line itself is HURT_TOLD.
  */
-export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3, lessonDrawing: 9, hurtToldSeconds: 6 } as const
+export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3, hurtToldSeconds: 6 } as const
 
 /**
  * Round fifteen (05 sections 1 and 10, "the brass row"): the rifle's rounds as a row of cartridges under the sight
@@ -584,8 +602,22 @@ export const JOB_PLACE = { nearCells: 1.5 } as const
  * with a bar under it; one with no place in the world stands `above` print rows over the frame's bottom; one out of
  * the frame stands at its edge, `edge` print pixels in, on the side it lies.
  */
-// Look round twenty-eight: `rack`, E on a station's rack (station.ammo's locker) where it gives rounds.
-export const KEYCAP_AT = { tunnel: 1.6, map: 1.0, lever: 1.5, gate: 1.4, rack: 1.3 } as const
+/**
+ * Look round thirty: the map's night's radio at the airstrip (R178), the kit's prop.radio (0.3 by 0.4 m, made for the
+ * bunker's door) drawn `scale` times its size on the ground there, a field set a player can find. [mine] Undo: 1.
+ */
+/*
+ * Look round thirty-one, step 5 (.audit/r30/keys-after2-way/compact-radio.png: at 2.5 times on the ground, in reach the
+ * radio rose dark and tall out of the bottom middle of the frame like a gun held up, and its E floated over it): the
+ * radio at `scale` stands on the kit's prop.crate at `crate` times its size (0.9 m), a set on a box at the chest, and
+ * its E (KEYCAP_AT.radio) just over the set (at 1.9 m it stood on the shelter's door behind). [mine] Undo: scale 2.5, crate 0,
+ * KEYCAP_AT.radio 1.3.
+ */
+export const WAY_RADIO = { scale: 1.5, crate: 0.75 } as const
+
+// Look round twenty-eight: `rack`, E on a station's rack (station.ammo's locker) where it gives rounds. Look round thirty:
+// `radio`, E over the map's night's radio at the airstrip (prop.radio on the ground, 1 m tall at WAY_RADIO.scale). [mine] Undo: none.
+export const KEYCAP_AT = { tunnel: 1.6, map: 1.0, lever: 1.5, gate: 1.4, rack: 1.3, radio: 1.65 } as const
 
 /**
  * The bunker door's wheel, where its E stands, as src/assets/looks/brochure/assets/opening.door.ts builds it, in the
@@ -595,10 +627,10 @@ export const KEYCAP_AT = { tunnel: 1.6, map: 1.0, lever: 1.5, gate: 1.4, rack: 1
  */
 export const DOOR_WHEEL = { onLeaf: { x: -0.676, y: 1.181, z: 0.098 }, hinge: { x: 1.2, z: 0.32 }, openDegrees: 100 } as const
 /**
- * Look round twenty-two (local-7: "I tapped E, but E has to be held"): a key to be held carries a `track` line at its foot,
- * and its face lights from the bottom in `fill` as the hold goes on.
+ * Look round twenty-two (local-7: "I tapped E, but E has to be held"), round thirty: a key to be held carries the word HOLD
+ * on a plate after it (src/game/fp/keycaps.ts), the plate lit from the left in `fill` as the hold goes on.
  */
-export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0.85, rim: 1, track: '#5d6a67', fill: '#6f8f86' } as const
+export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0.85, rim: 1, fill: '#6f8f86' } as const
 
 /**
  * Round fifteen (05 sections 3 and 7.6): a pack is in a job's earshot with a living animal within `earshotMetres` (05's
@@ -686,6 +718,20 @@ export const HELI_FLIGHT = { from: 420, up: 70, seconds: 40, near: 49, pad: [1.5
 export const HELI_LIGHTS = { beyond: 30, red: [0, 0.6, 1.2], white: [0.33, 2.6, -5.8] } as const
 
 /**
+ * Look round thirty, step 3 (way's 23:02Z (c), frames 010-011: "the shelter's world sign still shows the five job sockets"):
+ * building.strongpoint's variant under the map's night: no sockets and no lit board. It is the kit's own `mapShelter`
+ * (art/post-scene 60e157ba, accepted 2026-12-20 01:44Z: 1024 + 1, outside the door masks). Undo: strongpointDoor([]) under way.
+ */
+export const SHELTER_PLAIN = 1025
+
+/**
+ * Look round thirty-one (R191 (1) and (3), R182 (5); the gate's wayLamps.test at 89d62181: a job with nothing tall beside
+ * it once round thirty took the beacon away): under the map's night each job keeps its beacon's mast and lamp, without the
+ * relay's lightning badge: marker.relay's variant from this (the kit's semaphore without relayPanel). Undo: no beacon.
+ */
+export const BEACON_PLAIN = 1024
+
+/**
  * Look round twenty-three (the coordinator: "art gave no number; choose its near width so it reads from 40 m and does
  * not fill the frame from 10 m"): the way-out board on the shelter's front (building.strongpoint.ts) is at most
  * `nearWidth` metres wide. From 10 m it was 10.2 m, 62% of a 1280x800 frame's width (.audit/r23/board/board-0-10.png);
@@ -768,8 +814,12 @@ export const MEND_SIGN = { above: 0.8, pixels: 11, cross: 7, arm: 3, green: '#16
  * R119 (2026-12-18, the coordinator's ruling for the owner): through the red beat, and only then, one line of
  * at most six words naming where you wake; the same for the tunnel's catch. The map does not number the
  * stations, so a station is "the station".
+ *
+ * Look round thirty-one (Addendum 33 item 7, R191; step-12 693.jpg, step-13 333.jpg: "NOBODY LEFT" over all four faces back
+ * and starred, "I still don't know if I lost"): `again` names what the row then shows, the night begun again whole, so the
+ * faces filling under it (AGAIN_FILL) agree with the words. Undo: 'Nobody left'.
  */
-export const WAKE_LINES = { door: 'You wake at the door', station: 'You wake at the station', caught: 'Caught. Back at the exit sign', again: 'Nobody left' } as const
+export const WAKE_LINES = { door: 'You wake at the door', station: 'You wake at the station', caught: 'Caught. Back at the exit sign', again: 'Nobody left. The night begins again' } as const
 
 /**
  * Look, round fourteen (stranger J, twice: "back at the bunker door, every relay red, with no word on screen"; the line
@@ -991,6 +1041,14 @@ export const MAP_FACE = {
   /** The arrow's fill lets this much of its red over the paper; its outline is `wedgeLine` pixels of the face. */
   wedgeAlpha: 0.85,
   wedgeLine: 3,
+  /**
+   * Look round thirty-one, step 5 (way's hand on exposed, .audit/w2/hand2 frames 012, 014, 017: the straight line to a ring
+   * ran into water three times; "the paper draws that water, but small, beside the circle"): under the map's night every
+   * edge between water, which stops you (src/level/geometry.ts), and land is printed on the sheet in `shore`, `shoreWidth`
+   * sheet pixels wide, as a printed map draws a shoreline. [mine] Undo: shoreWidth 0.
+   */
+  shore: '#0d4d6e',
+  shoreWidth: 1.25,
   paper: '#f4e9c8',
   line: '#123849',
   gold: '#ffb928',

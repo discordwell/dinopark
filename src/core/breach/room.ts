@@ -19,12 +19,13 @@ import { gateInside, type Door } from '../../level/geometry.ts'
 import { mend } from './hits.ts'
 import { feedingSpot, indexInPack } from './animals/spawn.ts'
 import { inTheRoom, penSquare } from './roomPlace.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** Whether the level is laid for the room (`withRoom`): the one question every rule asks of it. */
 export const roomOn = (level: Pick<BreachLevel, 'room'>): level is BreachLevel & { readonly room: RoomLevel } => level.room !== undefined
 
 /** The yaw that looks from `from` toward `to` (PlayerState.yaw: 0 faces north, -z; positive turns left). */
-const yawTo = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
+const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(to.z - from.z))
 
 const ticks = (seconds: number): number => Math.round(seconds / TICK_SECONDS)
 
@@ -222,7 +223,7 @@ function zoneFences(act: Pick<BreachAct, 'park' | 'level'>, room: RoomLevel): Co
         // The keeper's gate's gap, where its middle lies on this edge.
         const g = h.gate.at
         const onEdge = Math.abs(dot(sub(g, a), { x: -(b.z - a.z), z: b.x - a.x })) / distance(a, b) < 1e-6
-        const t = dot(sub(g, a), sub(b, a)) / (distance(a, b) ** 2)
+        const t = dot(sub(g, a), sub(b, a)) / exact.square(distance(a, b))
         if (onEdge && t > 0 && t < 1) {
           const u = scale(sub(b, a), 1 / distance(a, b))
           const half = KEEPER_GATE.widthMetres / 2
@@ -394,7 +395,7 @@ export function stepRoom(level: BreachLevel, before: Pick<BreachState, 'player' 
 /** One tick more of a hold toward `full` seconds, landing on `full` exactly (ticks of 1/30 s do not sum to it in floats). */
 const upTo = (full: number, now: number): number => (now + TICK_SECONDS >= full - TICK_SECONDS / 2 ? full : now + TICK_SECONDS)
 
-const wrapYaw = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
+const wrapYaw = (a: number): number => exact.atan2(exact.sin(a), exact.cos(a))
 
 /** 09 rule 7's window, from below: whether a living animal stands at hatch `i` (within ROOM.windowMetres of it, above). */
 export function watched(level: BreachLevel, b: Pick<BreachState, 'actors'>, i: number): boolean {

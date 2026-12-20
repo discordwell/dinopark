@@ -9,6 +9,7 @@ import type { Collider } from '../geom/shapes.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import type { EntityView, RailCap } from '../../contract/view.ts'
 import { BANK_RAIL, RAIL_CAP } from '../data/look.ts'
+import * as exact from '../geom/exactMath.ts'
 
 
 type Kind = keyof typeof RAIL_CAP.tops
@@ -43,7 +44,7 @@ export function bankRails(colliders: readonly Collider[]): EntityView[] {
     const corners: Vec2[] = [s.min, { x: s.max.x, z: s.min.z }, s.max, { x: s.min.x, z: s.max.z }]
     corners.forEach((p, i) => {
       const q = corners[(i + 1) % 4]!
-      const length = Math.hypot(q.x - p.x, q.z - p.z)
+      const length = exact.hypot2(q.x - p.x, q.z - p.z)
       const normal = { x: (q.z - p.z) / length, z: -(q.x - p.x) / length }
       const n = Math.max(1, Math.round(length))
       const side = facing.get(`${normal.x},${normal.z}`) ?? { normal, pieces: [] }
@@ -58,7 +59,7 @@ export function bankRails(colliders: readonly Collider[]): EntityView[] {
   }
   const runs = [...facing.values()].flatMap(({ normal, pieces }) => joined(pieces).map(({ a, b }) => ({ a, b, normal })))
   const out = BANK_RAIL.out
-  const near = (p: Vec2, q: Vec2) => Math.hypot(p.x - q.x, p.z - q.z) < 1e-3
+  const near = (p: Vec2, q: Vec2) => exact.hypot2(p.x - q.x, p.z - q.z) < 1e-3
   const sleeves = new Map<string, EntityView>()
   const sleeve = (at: Vec2, variant: number) => {
     const key = `bankRail:${variant}:${at.x.toFixed(2)},${at.z.toFixed(2)}`
@@ -81,8 +82,8 @@ export function bankRails(colliders: readonly Collider[]): EntityView[] {
       sleeve(corner, BANK_RAIL.turn)
       return corner
     }) as [Vec2, Vec2]
-    const length = Math.hypot(q.x - p.x, q.z - p.z)
-    return rail(`bankRail:${i}`, { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 }, Math.atan2(-(q.z - p.z) / length, (q.x - p.x) / length), length, BANK_RAIL.bay)
+    const length = exact.hypot2(q.x - p.x, q.z - p.z)
+    return rail(`bankRail:${i}`, { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 }, exact.atan2(-(q.z - p.z) / length, (q.x - p.x) / length), length, BANK_RAIL.bay)
   })
   return [...bays, ...sleeves.values()]
 }
@@ -96,7 +97,7 @@ function joined(pieces: readonly RailCap[]): RailCap[] {
   const lines = new Map<string, { dir: Vec2; base: Vec2; y: number; across: number; posts?: number; spans: [number, number][] }>()
   const r = (v: number) => Math.round(v * 100) / 100
   for (const p of pieces) {
-    const length = Math.hypot(p.b.x - p.a.x, p.b.z - p.a.z)
+    const length = exact.hypot2(p.b.x - p.a.x, p.b.z - p.a.z)
     if (length < 1e-6) continue
     let dir = { x: (p.b.x - p.a.x) / length, z: (p.b.z - p.a.z) / length }
     if (dir.x < -1e-9 || (Math.abs(dir.x) <= 1e-9 && dir.z < 0)) dir = { x: -dir.x, z: -dir.z }

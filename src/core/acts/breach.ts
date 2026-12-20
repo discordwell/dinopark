@@ -10,12 +10,12 @@ import type { Actor, ActorAttention, BreachSnapshot, BreachState, FirstPersonInp
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
 import { levelColliders } from '../../level/geometry.ts'
-import { bigOneHears, sirenWakes } from '../breach/animals/step.ts'
+import { bigOneHears, jobWakes, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { endingCard } from '../breach/ending.ts'
 import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
-import { doorOpen, holdSecondsOf, packsInEarshot, rackAt, rackInReach, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
+import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rackInReach, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
 import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
@@ -23,6 +23,7 @@ import { pickUpMap, stepMap } from '../breach/map.ts'
 import { roomHolds, stepRoom } from '../breach/room.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapUpNow, outAtTheGate, rifleAtRack, stepMapNight } from '../breach/mapNight.ts'
 import { litAt } from '../breach/sight.ts'
+import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { postsOf } from '../breach/posts.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
 import { AMMO, DOOR, HELI_BOARD, HOLDS, JOB, MAP, PLAYER, RACK, WAKE } from '../data/breach.ts'
@@ -31,6 +32,7 @@ import { SITE, TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, tickOf } from '../ids.ts'
 import { lineOfSight, raycast } from '../geom/ray.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** A hold that has run this long has run its full time; sums of tick lengths fall a hair short. */
 const HOLD_EPSILON = 1e-9
@@ -123,6 +125,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
 
   b = { ...b, player, rounds }
+  // ---- Round twenty-four (Addendum 25, FLARE, behind FLARE.on): F throws a flare where you look; it burns its seconds.
+  b = throwFlare(level, b, input, events)
 
   // ---- 05 rule 6: the job you pull. R132 (1) (2026-12-18, over R123's let-go): "Every 'member.hit' broke the
   // hold". Nothing breaks a pull but letting go or going down: it runs on while use is held, whatever happens.
@@ -184,6 +188,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     cover: () => postsOf(act),
     ...sceneOf(b),
     ...lastBiteOf(b),
+    ...(b.flare === undefined ? {} : { flare: b.flare }),
     // R182 (1), rule 7: what you cannot break off: the waking after a death, boarding.
     ...(waking || b.boarding !== undefined ? { helpless: true } : {}),
   }, b.fight, preyOf(b))
@@ -250,6 +255,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     events.push(...heard.events)
     b = { ...b, headline: heard.headline }
     if (siren) b = { ...b, ...sirenWakes(level, b.actors, b.attention, b.player.at) }
+    // 09 rule 10, step 1: every job done short of the last the night needs wakes the pairs nearest the jobs left.
+    else if (e.done < e.needed) b = { ...b, actors: jobWakes(level, b.actors, b.attention, jobsLeft(level, b.relaysOn), b.player.at, wayOut(level), JOB.wakes[level.way === undefined ? 'today' : 'map']) }
   }
 
   // ---- R42, R56: the map up or down, and the blue ink
@@ -355,7 +362,7 @@ function takeRack(level: BreachLevel, b: BreachState, station: SiteCell, events:
   events.push(...drawn)
   const left = rack - taken
   const racksLeft = [...b.racksLeft.filter((r) => r.station !== station), ...(left > 0 ? [{ station, rounds: left }] : [])]
-  const next: BreachState = { ...at, armed: true, rounds: at.rounds + taken, racksTaken: left === 0 ? [...b.racksTaken, station] : b.racksTaken, racksLeft }
+  const next: BreachState = { ...takeFlares(at, station, events), armed: true, rounds: at.rounds + taken, racksTaken: left === 0 ? [...b.racksTaken, station] : b.racksTaken, racksLeft }
   events.push({ kind: 'refilled', rounds: next.rounds, taken })
   if (firstRifle && next.mapNight?.gun === 'rifle') events.push({ kind: 'rifleTaken', rounds: next.rounds })
   return next
@@ -437,7 +444,7 @@ function fireRay(
     if (passed(a) || a.rounds !== FODDER.roundsToDrop || att === undefined || att.state !== 'ignoring' || att.noticed > 0) return false
     const d = distance(player.at, a.at)
     if (d > range || (best !== null && d >= best.t)) return false
-    const off = Math.abs(Math.atan2(Math.sin(yawOf(player.at, a.at) - player.yaw), Math.cos(yawOf(player.at, a.at) - player.yaw)))
+    const off = Math.abs(exact.atan2(exact.sin(yawOf(player.at, a.at) - player.yaw), exact.cos(yawOf(player.at, a.at) - player.yaw)))
     return off <= (AMMO.sureDegrees * Math.PI) / 180 && sightOnMiddle(player, a, d, AMMO.sureDegrees) && lineOfSight(colliders, player.at, a.at)
   }).sort((x, y) => distance(player.at, x.at) - distance(player.at, y.at))[0]
   // 05 rule 8: the big one is shot as an animal is, its body as wide as its kind's.
@@ -449,7 +456,7 @@ function fireRay(
 }
 
 /** The yaw that faces from `from` to `to` (as `PlayerState.yaw`: 0 faces -z). */
-const yawOf = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
+const yawOf = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(to.z - from.z))
 
 function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, events: GameEvent[]): BreachState {
   // 05 rule 3: a man the cut cut off, waiting here, joins you (his face lights).

@@ -54,6 +54,16 @@ describe('the brass row filling at a rack', () => {
     expect(seen).toEqual([...seen].sort((a, b) => a - b))
     expect(fill(5, 0.05)).toBe(5)
   })
+
+  // Gameplay round twenty-four (R191 (5), step-11 at 11:48): the pistol's row read 3, then 4 after a shot.
+  it('shows a drawn gun\'s rounds at once, so a shot never leaves the row climbing', () => {
+    const fill = createBrassFill()
+    expect(fill(1, 0.05, 'rifle')).toBe(1)
+    expect(fill(5, 0.05, 'pistol')).toBe(5)
+    const after: number[] = []
+    for (let t = 0; t < 1; t += 0.05) after.push(fill(4, 0.05, 'pistol'))
+    expect(new Set(after)).toEqual(new Set([4]))
+  })
 })
 
 

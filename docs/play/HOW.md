@@ -8,7 +8,7 @@ On 2026-12-19: "Because agents think in terms of text, this is something where, 
 
 ## Two tools
 
-- **Through the screen: `tools/proof/hand.ts` in step mode**, for what a person sees and can do: pictures, real keys and mouse.
+- **Through the screen: `tools/proof/hand.ts` in step mode**, for what a person sees and does: pictures, keys and mouse.
 - **Without the screen: `tools/play/`**, for balance. See [tools/play/README.md](../../tools/play/README.md).
 
 Every account names the tool it used, in its first lines.
@@ -23,7 +23,7 @@ HAND_CHANNEL=chromium node tools/proof/hand.ts 'http://127.0.0.1:4173/?park=expo
 
 `HAND_CHANNEL=chromium` lets the view hold the pointer on macOS. `hand on` means the page is ready for a click.
 
-The clock moves only in a step (30 ticks a game second): thinking costs nothing, and neither does a slow machine. A step's input lands a quarter second in, a person's reaction to the last picture (`--reaction-ms` changes it; say so).
+The clock moves only in a step (30 ticks a game second): thinking and a slow machine cost nothing. A step's input lands a quarter second in, a person's reaction to the last picture (`--reaction-ms` changes it; say so).
 
 ## The ops you need
 
@@ -37,15 +37,15 @@ Send each op as `curl 'localhost:47811/?op=...'`.
 | `key&k=Enter` | A key while the pointer is free. |
 | `close` | Ends the session. |
 
-A step without `k` lets go of all keys. While the view holds the pointer, input goes only through `op=step`; `k=Escape` lets it go and pauses, and a click on the view goes on. Nothing gives your place or facing as numbers; `op=played` is a record for the account only.
+A step without `k` lets go of all keys. While the view holds the pointer, input goes only through `op=step`; `k=Escape` frees it and pauses, and a click on the view goes on. Nothing gives your place or facing as numbers; `op=played` is a record for the account only.
 
 ## What a brief gives you
 
 A person takes these in at a glance:
 
 - **The keys.** W A S D walk, Shift runs, C crouches, E uses (hold it), M is the map (below), the mouse looks, the left button fires, 1 and 2 answer a choice on screen. A thing within reach of E shows a picture of the key (sometimes `E +3`), which `op=text` cannot read.
-- **Hurt.** Blood rimming all four edges means you are hurt. Without `way=map`, red at one edge alone is something coming for you out of view on that side (top ahead, bottom behind).
-- **Hearing.** The sounds a step lists are your hearing. `+0.27s animal.hiss loud 0.512 behind near` is the time into the step, the sound, its loudness (1 is full strength; a few go to 2), its side, and near (within 10 m) or far. Each side is a quarter of the way round you, so `ahead` is within 45 degrees of your facing. `at you` is your own feet, hands, breath and radio. A lasting sound, such as eating, is listed as it starts and as it ends (`animal.feed:stop`).
+- **Hurt.** Blood rimming all four edges means you are hurt.
+- **Hearing.** The sounds a step lists are your hearing. `+0.27s animal.hiss (a hiss) loud 0.512 behind near` is the time into the step, the sound's name and what a person would call it, its loudness (1 is full strength; a few go to 2), its side, and near (within 10 m) or far. Each side is a quarter circle round your facing. `at you` is your own feet, hands, breath and radio. A lasting sound, such as eating, is listed as it starts and as it ends (`animal.feed:stop`).
 - **The map.** It shows the park. With `way=map` in the address, M raises it and M lowers it (`k=m` in one step, then not); only a hurt lowers it for you. Otherwise hold M (`k=m` in each step), and a warning close by knocks it down until you let go. A circle shows about where you are, closing in while the map is up.
 
 ## What a brief never gives

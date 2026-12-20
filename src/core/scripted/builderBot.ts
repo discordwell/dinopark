@@ -20,6 +20,7 @@ import { SEAT } from '../data/risk.ts'
 import { buildingCells, neighbours, penCells, penSide, straightCells } from '../park/footprint.ts'
 import type { ParkPlan } from '../../testing/parks.ts'
 import type { PersonaPlan } from './personas.ts'
+import * as exact from '../geom/exactMath.ts'
 
 type XY = readonly [number, number]
 
@@ -112,7 +113,7 @@ function fits(layout: Layout, site: Site): boolean {
   for (const pen of layout.pens) {
     const cells = penCells(pen)
     // Off-site cells drop out of a footprint, so a pen cut by the site's edge comes up short.
-    if (cells.length !== penSide(pen) ** 2) return false
+    if (cells.length !== exact.square(penSide(pen))) return false
     if (![...cells, ...cells.flatMap(neighbours)].every(clear)) return false
   }
   const buildings = [...buildingCells('bunker', layout.bunker), ...buildingCells('strongpoint', layout.strongpoint)]

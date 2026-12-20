@@ -141,7 +141,9 @@ export function zoneGroup(z: ZoneView, cx: number, cy: number, w: number, mode: 
     const x = -73 + (i % 2) * 180
     const y = -20 + Math.floor(i / 2) * 61
     const price = s.lit ? '' : `<span class="pr">${esc(switchPrice(s.offer.ok ? s.offer.priceM : s.offer.refusal.code === 'cash' ? s.offer.refusal.priceM : 0))}</span>`
-    const pay = s.lit ? '' : `<span class="pay">${esc(switchPay(s.payM))}</span>`
+    // The setting the zone is in says what it earns too (round five, step 4: stranger local-10 left Tours for Hunt and only
+    // then saw "Tours +$20.8M a month": "The mode you are in never shows what it earns").
+    const pay = `<span class="pay">${esc(switchPay(s.payM))}</span>`
     const short = !s.lit && !s.offer.ok ? ' short' : ''
     return `<button class="set${s.lit ? ' lit' : ''}${short}" data-set="${s.setting}" style="left:${x}px;top:${y}px">` +
       `<span class="ic">${settingIcon(s.setting, s.lit)}</span><span class="tx"><span class="nm">${esc(SETTING_WORD[s.setting])}${price ? ' ' : ''}${price}</span>${pay}</span>` +
