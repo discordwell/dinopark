@@ -7,7 +7,7 @@ import type { PlayerState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { WayLevel } from '../../contract/way.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
-import { MAP_LIE, WAY_BODIES, type BodyWall } from '../data/mapNight.ts'
+import { MAP_LIE, PLACE_SIGNS, WAY_BODIES, type BodyWall } from '../data/mapNight.ts'
 import { NIGHT_PRINT } from '../data/look.ts'
 import { PLAYER } from '../data/breach.ts'
 import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -28,9 +28,17 @@ const walls = (id: string, at: Vec2, yaw: number, body: readonly BodyWall[], blo
  * the radio) is left out: on one built park in 63 (careful 46) a station stands in the gate's own cell, and its rack is
  * reached through where the leaves would be.
  */
-export function wayColliders(way: Pick<WayLevel, 'checkpoint' | 'airfield' | 'town'>, reach: readonly Vec2[] = []): Collider[] {
+export function wayColliders(way: Pick<WayLevel, 'checkpoint' | 'airfield' | 'town' | 'signs'>, reach: readonly Vec2[] = []): Collider[] {
   const clear = (c: Collider): boolean => reach.every((p) => signedDistance(c.shape, p).distance > PLAYER.radius)
+  // R194 (A): the airfield's sign stands on two posts (the town's name is on its gate).
+  const posts = (way.signs ?? []).filter((s) => s.place === 'airfield').flatMap((s): Collider[] => [-1, 1].map((side) => ({
+    id: `way:sign:${s.place}:${side < 0 ? 'a' : 'b'}`,
+    shape: { kind: 'circle', center: onThing(s.at, s.yaw, [(side * PLACE_SIGNS.postsApart) / 2, 0]), radius: PLACE_SIGNS.postRadius },
+    blocksMove: true,
+    blocksSight: false,
+  })))
   return [
+    ...posts,
     ...walls('way:booth', way.checkpoint.desk, way.checkpoint.facing, WAY_BODIES.booth, true),
     ...way.airfield.wrecks.flatMap((w, i) => walls(`way:wreck:${i}`, w.at, w.yaw, WAY_BODIES.wrecks[i % 2] ?? [], true)),
     ...walls('way:gate', way.town.gate.at, way.town.gate.yaw, WAY_BODIES.gate, true),

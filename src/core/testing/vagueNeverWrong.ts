@@ -10,7 +10,7 @@
 import type { GameState } from '../../contract/game.ts'
 import type { MapNight } from '../../contract/way.ts'
 import { advanceGame } from '../game.ts'
-import { drawnBearings } from '../breach/mapNight.ts'
+import { drawnBearings, placeCell } from '../breach/mapNight.ts'
 import { wrapAngle } from '../breach/player.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
@@ -50,8 +50,7 @@ export function readTheNight(park: WayPark, seconds: number, toTheAirfield: bool
   let armedTicks = 0
   let moved = false
   const trueCell = (r: MapNight['rings'][number]): number => {
-    if (r.kind === 'airfield') return way.airfield.cell
-    if (r.kind === 'town') return way.town.cell
+    if (r.kind === 'airfield' || r.kind === 'town') return placeCell(level, way, r.kind)
     return level.relays.find((x) => x.id === r.job)?.cell ?? -1
   }
   for (let i = 0; state.act === 'breach' && armedTicks < seconds * TICK_HZ; i++) {

@@ -79,7 +79,7 @@ describe.each(REFERENCE_PARK_NAMES)('R199 (F) on %s: the night\'s own things sto
     const mine = act.level.geometry.colliders.filter((c) => c.id.startsWith('way:'))
     expect(mine.length).toBeGreaterThan(10)
     expect(mine.map((c) => blockerKindOf(c)?.kind)).not.toContain(undefined)
-    expect(new Set(mine.map((c) => blockerKindOf(c)!.kind))).toEqual(new Set(['booth', 'wreck', 'townGate']))
+    expect(new Set(mine.map((c) => blockerKindOf(c)!.kind))).toEqual(new Set(['booth', 'wreck', 'townGate', 'sign']))
   })
 
   it('nothing you must reach is walled in: the counter, the radio, the place at the gate, every lever and rack', () => {

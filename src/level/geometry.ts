@@ -502,6 +502,8 @@ export const BLOCKERS: readonly { readonly id: RegExp; readonly kind: BlockerKin
   { id: /^way:booth:/, kind: 'booth', reads: 'solid' },
   { id: /^way:wreck:/, kind: 'wreck', reads: 'solid' },
   { id: /^way:gate:/, kind: 'townGate', reads: 'line' },
+  // R194 (A): the posts of the airfield's sign.
+  { id: /^way:sign:/, kind: 'sign', reads: 'solid' },
 ]
 
 export function blockerKindOf(collider: Pick<Collider, 'id' | 'blocksMove'>): (typeof BLOCKERS)[number] | null {

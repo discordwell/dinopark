@@ -6,13 +6,13 @@
  */
 import type { Actor, BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
-import type { RelayId, Tick } from '../../contract/ids.ts'
+import type { RelayId, SiteCell, Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Bearings, Gun, MapNight, Way, WayLevel } from '../../contract/way.ts'
-import { BEARINGS, CHECKPOINT, MAP_LIE, PISTOL, RADIO, WAY_BODIES } from '../data/mapNight.ts'
+import { BEARINGS, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, WAY_BODIES } from '../data/mapNight.ts'
 import { AMMO, PLAYER } from '../data/breach.ts'
-import { add, distance, forward, right, scale, type Vec2 } from '../geom/vec2.ts'
-import { cellCentreWorld } from '../ids.ts'
+import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { wrapAngle } from './player.ts'
 import { buildingDoor, gateInside, levelColliders } from '../../level/geometry.ts'
@@ -24,7 +24,9 @@ import { costFrom, fieldTo } from './way.ts'
 import { openingPoint } from './opening.ts'
 import { mendApproaches } from './wayApproach.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
-import { inView, wayColliders } from './wayBodies.ts'
+import { inView, onThing, wayColliders } from './wayBodies.ts'
+import { signedDistance } from '../geom/shapes.ts'
+import { createColliderSet } from '../geom/colliders.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** Whether the level is laid for the map's night (`withWay`): the one question every rule asks of it. */
@@ -59,9 +61,22 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
   const townAt = cellCentreWorld(door.outside, m)
   const gate = { at: townAt, yaw: yawTo(inside, townAt) }
   const town = { cell: door.outside, at: add(townAt, scale(forward(gate.yaw), WAY_BODIES.gateFrontMetres)), gate }
+  // R194 (A): the airfield's sign on the apron's middle line, facing the way you come, where nothing stops a walk round
+  // it (the wrecks' bodies counted); the town's name on its gate.
+  const things = { checkpoint, airfield: { cell: level.strongpoint, at: pad, wrecks, radio }, town }
+  const solid = [...level.geometry.colliders.filter((c) => c.blocksMove), ...wayColliders(things)]
+  const solidSet = createColliderSet(solid)
+  // On the site, nothing that stops a walk near it, and walked to straight from the radio (the same open ground).
+  const clear = (p: Vec2): boolean => cellOfWorld(p, m) !== null && solid.every((c) => signedDistance(c.shape, p).distance > PLACE_SIGNS.clearMetres) &&
+    !moveCircle(solidSet, radio, sub(p, radio), PLAYER.radius).touched
+  const out = PLACE_SIGNS.airfieldOut.map((z) => onThing(apron, along, [0, z]))
+  const signs = PLACE_SIGNS.names === null ? undefined : [
+    { place: 'airfield' as const, at: out.find(clear) ?? out[out.length - 1]!, yaw: along },
+    { place: 'town' as const, at: gate.at, yaw: gate.yaw },
+  ]
   const named: WayLevel['named'][number][] = [
     { kind: 'checkpoint', at: desk },
-    { kind: 'airfield', at: pad },
+    { kind: 'airfield', at: signs?.[0]!.at ?? pad },
     { kind: 'town', at: townAt },
     ...level.stations.map((s) => ({ kind: 'station' as const, at: cellCentreWorld(s.cell, m) })),
     ...park.pens.map((pen) => {
@@ -71,7 +86,13 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
       return { kind: 'penGate' as const, at: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 } }
     }),
   ]
-  return { checkpoint, airfield: { cell: level.strongpoint, at: pad, wrecks, radio }, town, named }
+  return { ...things, named, ...(signs === undefined ? {} : { signs }) }
+}
+
+/** R194 (A): where the paper rings a place the map names at the start: at its sign (the pad's or the gate's cell without names). */
+export const placeCell = (level: Pick<BreachLevel, 'cellWorldMetres'>, way: WayLevel, place: 'airfield' | 'town'): SiteCell => {
+  const sign = way.signs?.find((s) => s.place === place)
+  return (sign === undefined ? null : cellOfWorld(sign.at, level.cellWorldMetres)) ?? (place === 'airfield' ? way.airfield.cell : way.town.cell)
 }
 
 /** R174, R198: the night's first bearings, tight (the character knows where the tunnel comes out), with where the truth lies inside them drawn from the night's seed. */
@@ -530,8 +551,8 @@ export function outAtTheGate(level: BreachLevel, b: BreachState): boolean {
 const startRings = (level: BreachLevel, way: WayLevel, tick: Tick): MapNight['rings'] => [
   level.room !== undefined
     ? { kind: 'room', cell: level.room.mast.cell, crossed: false, since: tick }
-    : { kind: 'airfield', cell: way.airfield.cell, crossed: false, since: tick },
-  { kind: 'town', cell: way.town.cell, crossed: false, since: tick },
+    : { kind: 'airfield', cell: placeCell(level, way, 'airfield'), crossed: false, since: tick },
+  { kind: 'town', cell: placeCell(level, way, 'town'), crossed: false, since: tick },
 ]
 
 /**

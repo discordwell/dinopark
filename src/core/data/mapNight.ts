@@ -273,6 +273,32 @@ export const WAY_BODIES = {
 } as const
 
 /**
+ * The coordinating session's ruling A (2026-12-20, R194): the map prints the names of the two places it rings at the
+ * start, as a park's own map would, and the same name stands on a sign at the place, lit, readable from where the map's
+ * circle puts you when you think you have arrived. Three step-mode players read the unnamed cross as first aid and the
+ * padlock as a shelter (night-step-21 to -23). Plain names only.
+ * - `names`: the paper's and the sign's words. [guess] The place is the airfield, the owner's own word ("go straight to
+ *   the airfield or into town"): `Airstrip` is the island's word, kept off what the plain page ships
+ *   (src/game/island/islandPlainAddress.test.ts).
+ * - The airfield's sign stands on the apron's middle line, facing the way you come, at the first of `airfieldOut` metres
+ *   out from the apron's middle that stands on the site, has nothing that stops a walk within `clearMetres` and is walked
+ *   to straight from the radio (else the apron's middle); the paper rings the airfield there. On two posts `postsApart` metres apart, each `postRadius` round. The town's name stands on its gate, facing the park.
+ * - `readMetres`: a sign is read from this far (the fog's reach, MAP_LIE.seen.metres). The circle's middle on a ring puts
+ *   the true place within BEARINGS.truthMost of the radius of it, so a sign is read wherever a reading of 37 m or tighter
+ *   puts you on its ring.
+ * Each sign is a named thing: within BEARINGS.signMetres of it a raise settles the circle (08 section 2.3).
+ * Undo: `names` null (no word on the paper or at the place, the airfield ringed at the pad's middle, as before 2026-12-20).
+ */
+export const PLACE_SIGNS = {
+  names: { airfield: 'Airfield', town: 'Town gate' } as { readonly airfield: string; readonly town: string } | null,
+  airfieldOut: [9, 6, 3, 0],
+  clearMetres: 1.5,
+  postsApart: 1.6,
+  postRadius: 0.1,
+  readMetres: 30,
+} as const
+
+/**
  * R178 (1): the radio at the airstrip answers a press with one of his two lines: with an aviary, the first; on a storm
  * night, the second. No park has an aviary yet, so every night built now is a storm night.
  */

@@ -8,7 +8,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { MapNight, MapNightView, WayLevel, WayView } from '../../contract/way.ts'
 import { drawnBearings, radioWhy } from '../breach/mapNight.ts'
 import { rackAt } from '../breach/power.ts'
-import { CHECKPOINT, LESSON, LOCKDOWN, lockdownLine, MAP_LIE, RADIO } from '../data/mapNight.ts'
+import { CHECKPOINT, LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
 import { armedAt } from '../breach/opening.ts'
@@ -16,11 +16,19 @@ import { OPENING } from '../data/opening.ts'
 
 const secondsSince = (now: number, tick: number): number => (now - tick) / TICK_HZ
 
-/** Where a ring stands on the paper, site cells: a job's at its lever, the others at their cell's middle. */
+/** Where a ring stands on the paper, site cells: a job's at its lever, a named place's at its sign (R194), the others at their cell's middle. */
 function ringAt(level: BreachLevel, ring: MapNight['rings'][number]): { readonly x: number; readonly y: number } {
   const relay = ring.job === undefined ? undefined : level.relays.find((r) => r.id === ring.job)
+  const sign = ring.kind === 'airfield' || ring.kind === 'town' ? level.way?.signs?.find((s) => s.place === ring.kind) : undefined
   const m = level.cellWorldMetres
-  return relay !== undefined ? { x: relay.box.x / m, y: relay.box.z / m } : { x: cellX(ring.cell) + 0.5, y: cellY(ring.cell) + 0.5 }
+  const at = relay?.box ?? sign?.at
+  return at !== undefined ? { x: at.x / m, y: at.z / m } : { x: cellX(ring.cell) + 0.5, y: cellY(ring.cell) + 0.5 }
+}
+
+/** R194 (A): the name the paper prints by a ring of a place the map names at the start (PLACE_SIGNS.names), or nothing. */
+const nameOf = (kind: MapNight['rings'][number]['kind']): { readonly name?: string } => {
+  const names = PLACE_SIGNS.names
+  return names !== null && (kind === 'airfield' || kind === 'town') ? { name: names[kind] } : {}
 }
 
 /** MapView.way: the fan from the circle's centre, the rings, the points of interest while shown, the lesson on this raise. */
@@ -36,7 +44,7 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
     : null
   return {
     fan: { x: drawn.centre.x / m, y: drawn.centre.z / m, yaw: drawn.yaw, halfAngle: drawn.halfAngle },
-    rings: night.rings.map((r) => ({ kind: r.kind, ...ringAt(level, r), crossed: r.crossed, since: secondsSince(b.tick, r.since) })),
+    rings: night.rings.map((r) => ({ kind: r.kind, ...ringAt(level, r), crossed: r.crossed, since: secondsSince(b.tick, r.since), ...nameOf(r.kind) })),
     points,
     lesson,
     pointsAsked: night.pointsAsked === true,
@@ -85,6 +93,7 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
     wrecks: way.airfield.wrecks.map((w) => ({ at: xz(w.at), facing: w.yaw })),
     radio: xz(way.airfield.radio),
     gate: { at: xz(way.town.gate.at), facing: way.town.gate.yaw, open },
+    signs: PLACE_SIGNS.names === null ? [] : (way.signs ?? []).map((s) => ({ place: s.place, name: PLACE_SIGNS.names![s.place], at: xz(s.at), facing: s.yaw, readMetres: PLACE_SIGNS.readMetres })),
     ...lockdown,
     ...answer,
     prompt,

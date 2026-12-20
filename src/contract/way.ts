@@ -53,6 +53,12 @@ export interface WayLevel {
    */
   readonly named: readonly { readonly kind: 'station' | 'penGate' | 'checkpoint' | 'airfield' | 'town'; readonly at: Vec2 }[]
   /**
+   * R194 (ruling A, PLACE_SIGNS): where each place the map names at the start has its name: the airfield's sign on its
+   * apron, facing the way you come (`yaw`, as PlayerState.yaw, the way its face looks); the town's on its gate, facing the
+   * park. The paper rings each place here. Absent: no names (PLACE_SIGNS.names null).
+   */
+  readonly signs?: readonly { readonly place: 'airfield' | 'town'; readonly at: Vec2; readonly yaw: number }[]
+  /**
    * Addendum 30 (2) (src/core/breach/wayApproach.ts `mendApproaches`): the bays of a ground's fence in which the cut built
    * a gate so that no place the night sends you to is reached only round the back from the side the map's straight line
    * brings you: each the bay's collider id as it stood (now `groundFence:<ground>:gate:<outside cell>:a|b`, the gate's two
@@ -179,8 +185,13 @@ export interface MapNight {
 export interface MapNightView {
   /** The fan from the circle's centre (site cells): its middle line as a yaw (0 faces north, -z, as MapView.facing) and its half angle in radians. */
   readonly fan: { readonly x: number; readonly y: number; readonly yaw: number; readonly halfAngle: number }
-  /** The pencil rings at site cell centres, oldest first; `crossed` a cross through it; `since` seconds since drawn or crossed. */
-  readonly rings: readonly { readonly kind: Ring['kind']; readonly x: number; readonly y: number; readonly crossed: boolean; readonly since: number }[]
+  /**
+   * The pencil rings, oldest first, in site cells: a job's at its lever, the airfield's and the town's at their signs
+   * (R194), others at their cell's middle; `crossed` a cross through it; `since` seconds since drawn or crossed. `name`:
+   * R194 (ruling A), the airfield's and the town's ring carry the place's name, printed on the paper beside the mark as
+   * a park's own map prints it (PLACE_SIGNS.names); absent on the others.
+   */
+  readonly rings: readonly { readonly kind: Ring['kind']; readonly x: number; readonly y: number; readonly crossed: boolean; readonly since: number; readonly name?: string }[]
   /**
    * 08 section 2.4, R179 (3): the points of interest while shown, null while hidden: every weapon station (a station with a
    * rack), at its cell's middle; `emptied` once you have drawn its rack dry. Off until asked for.
@@ -209,6 +220,12 @@ export interface WayView {
   readonly radio: { readonly x: number; readonly z: number }
   /** The town's gate across the road: `open` 0 locked to 1 open (it opens over MAP_LIE.gateOpenSeconds). */
   readonly gate: { readonly at: { readonly x: number; readonly z: number }; readonly facing: number; readonly open: number }
+  /**
+   * R194 (ruling A): each place's name where it stands (WayLevel.signs): the airfield's sign on its apron, on two posts
+   * PLACE_SIGNS.postsApart apart (their colliders are the rules'), its face to the way you come (`facing`, a yaw); the
+   * town's name on its gate, facing the park. Lit, and read from `readMetres`. The same words the paper prints by the ring.
+   */
+  readonly signs: readonly { readonly place: 'airfield' | 'town'; readonly name: string; readonly at: { readonly x: number; readonly z: number }; readonly facing: number; readonly readMetres: number }[]
   /**
    * R178 (2), R197 (ruling D): the lockdown's moment, for the screen, from its tick for `of` seconds (MAP_LIE.lockdownSeconds,
    * or LOCKDOWN.lineSeconds while there is a line): where it came; the line the character says (`by` 'you': the player's

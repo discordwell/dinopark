@@ -240,6 +240,7 @@ function blockerWords(act: BreachAct, c: Collider): { readonly key: string; read
     case 'booth': return { key: 'way:booth', what: "the guard post's booth" }
     case 'wreck': return { key: `way:wreck:${c.id.split(':')[2]}`, what: 'a wrecked helicopter' }
     case 'townGate': return { key: 'way:gate', what: "the town's gate" }
+    case 'sign': return { key: 'way:sign', what: "a sign's posts" }
     case 'building': {
       const building = head === 'strongpoint' ? 'the staff shelter' : head === 'center' ? 'a command center' : head === 'bunker' ? 'the command center you left' : head === 'lab' ? 'the lab' : 'the visitor center'
       return { key: `building:${head}:${head === 'center' ? second : ''}`, what: `the wall of ${building}` }
