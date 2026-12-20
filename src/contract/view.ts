@@ -15,6 +15,7 @@ import type { ActName } from './game.ts'
 import type { Rounds } from './park.ts'
 import type { MapNoteKind, OpeningBeat } from './breach.ts'
 import type { BreachLevel } from './level.ts'
+import type { RoomView } from './room.ts'
 import type { DayReport } from './operations.ts'
 import type { MapNightView, WayView } from './way.ts'
 
@@ -62,6 +63,11 @@ export interface LampView {
   readonly lead?: number
   /** Look round twenty-four (R157 (2)): a lamp on the lit way to the lead, burning brighter (NIGHT_PRINT.power.wayLamp). */
   readonly way?: true
+  /**
+   * lane/room, 2026-12-20: the light's own height (world y) for a lamp that hangs where no post stands (the zone room's and
+   * its tunnels', under the ground). Absent: a post's lantern, NIGHT_PRINT.lampHeight over the ground.
+   */
+  readonly lightY?: number
 }
 
 /** Sounds to start this frame. Built from the events of the last advance. */
@@ -402,6 +408,8 @@ export type GuardScene =
 
 export interface FirstPersonView {
   readonly camera: CameraView
+  /** lane/room (src/contract/room.ts): prototype 1's zone room behind `&room=1`. Absent on every other night. */
+  readonly room?: RoomView
   /**
    * Round nineteen, step 5 (BreachState.boarding): seconds since you reached the helicopter's pad, of `of`
    * (HELI_BOARD.seconds), while your input is ignored before the night ends; the view draws the climb and the

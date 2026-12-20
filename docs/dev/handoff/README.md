@@ -16,18 +16,18 @@ the gate, and its head goes into a numbered candidate. "On main" below means the
 
 This table is rewritten as each lane ends. The state today is in the last column of each row.
 
-| Lane | What it owns | Branch | State on 2026-12-20T06:30Z |
+| Lane | What it owns | Branch | State on 2026-12-20T08:20Z |
 | --- | --- | --- | --- |
 | way | the map's night's rules: the held map's circle and fan, rings, the lie, the town's gate | `lane/way` | last run; a05b14fb on main |
-| look | the first-person picture: the paper map, hands, HUD, lamps, key pictures, the red wash | `lane/look` | last run; e6d35df3 on main |
-| gameplay | the night's rules: animals, growls, guards, rounds, flares | `lane/gameplay` | last run; d54505eb in the gate |
-| sound | every sound, the hearing log, the sound pages | `lane/sound` | last run; 7497f728 in the gate |
-| actors | bodies and scenes: the guard's save, the opening, the guard post | `lane/actors` | last run; f00b29c9 in the gate |
+| look | the first-person picture: the paper map, hands, HUD, lamps, key pictures, the red wash | `lane/look` | **ended**; e6d35df3 on main; f1a34f58 in the gate |
+| gameplay | the night's rules: animals, growls, guards, rounds, flares | `lane/gameplay` | last run; d54505eb on main |
+| sound | every sound, the hearing log, the sound pages | `lane/sound` | last run; 7497f728 on main |
+| actors | bodies and scenes: the guard's save, the opening, the guard post | `lane/actors` | **ended**; f00b29c9 on main; db06ca15 in the gate |
 | pack | how packs fight and how the island worsens through a night | `lane/pack` | last run; fff508b9 on main |
 | builder | the zoo's screen, the move, the test page | `lane/builder` | last run; e1d42a17 on main |
 | island | the island's day screen | `lane/island` | last run; ac7b5c7d on main |
 | core | the island's rules: money, costs, letters, the cut to the night | `lane/core` | last run; costs behind a switch, not on main |
-| room | prototype 1: one zone's room behind the map's night (`&room=1`) | `lane/room` | last run; not gated |
+| room | prototype 1: one zone's room behind the map's night (`&room=1`) | `lane/room` | **ended**; ddad32ec on main, gated, live on the test door |
 | desk | prototype 2: the chair's move and the response screen (`?desk=1`) | `lane/desk` | **ended**; db938195 on main, gated, live on the test door |
 | play | the two tools agent playtesters use (`tools/proof/hand.ts --step`, `tools/play/`) | `lane/play` | last run; the tools themselves are on main |
 
