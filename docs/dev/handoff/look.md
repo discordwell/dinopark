@@ -14,8 +14,8 @@ The owner's words it serves, in `docs/owner-notes.md`: "The map, the air, and th
 
 ## Branch and head
 
-`lane/look`, head at the commit that adds this page. Not on main; not gated. The last suite run on the gate's
-worker was at `989c6ec4` (see below). Branch `look/red-off` (`3f83fd5c`) holds step 3, waiting on its publish.
+`lane/look`, head at the commit that adds this page (one commit past `8167565f`, docs only). Not on main; asked for
+the gate, not yet gated. Main is merged in it as of `e13eb966`.
 
 ## Done, and how you know
 
@@ -29,19 +29,25 @@ worker was at `989c6ec4` (see below). Branch `look/red-off` (`3f83fd5c`) holds s
 - Step 6 (`e6001b91`, `46d6f4ca`): the held pistol and glove toned after the kit's paper lift; held p95 under the
   brightest animal's body (113) on aim, dry, fire and walk (`tools/look/luma.ts --diff`).
 - Addendum 33: item 7 (`f69ee356`, the again line), item 2 (`7d9e103f`, the radio's answer in the plate), items 1/3
-  in part (`93c925de`: each job keeps its beacon's mast and lamp, no badge, `BEACON_PLAIN`).
+  in part (`93c925de`: each job keeps its beacon's mast and lamp, no badge, `BEACON_PLAIN`; `mapNight.test.ts`
+  counts a badged beacon only), items 9/11 at the door (`3ba019c9`: the first press of M after the checkpoint's
+  scene, at any moment, changes what is drawn; the actors' `it.fails` turned `it` in `src/game/app/mapKey.test.ts`).
+- Step 3, the red wash off today's night (merged from `look/red-off` once the growl was published):
+  `RED_WASH.today` false, `docs/play/HOW.md` 681 words, `screenMarks.ts` takes a `wash` argument so `hud.test.ts`
+  still proves the wash when on.
 - Step 4, the blind pass (nothing built): 36 places, three sheets, 108 pictures read in one shuffled order by
   `tools/look/map-read.ts` and scored by `map-score.ts`. Metres off, median/worst, ten seconds in: today's sheet
   20/45, today's plus range rings 21/47, the plan view 16/25 (degrees 7/119, 7/119, 3/21). The trial sheets are on
   branches `look/trial-scale` and `look/trial-plan`. The plan view stays out until the owner answers (R174).
-- Suite: at `89d62181` 6 of 2757 failed, all traced and mended in `93c925de` (those files pass locally). At
-  `989c6ec4`: see the last ready line of the lane.
+- The whole suite at `8167565f`: `npx vitest run --maxWorkers=6`: 346 files, 2793 passed, 7 skipped, none failed.
+  At `3ba019c9` (only a test file differs): `pnpm build` ok, `node tools/save-check.ts` all checks passed,
+  `pnpm check:opening` exit 0. Earlier runs on a loaded worker failed `testDoor.test.ts` on its 30 s limit alone.
+- `tools/play/look.test.ts` belongs to the play lane; look edited it so its claw and glow counts follow `RED_WASH`.
 
 ## Half done
 
-- Step 3, the red wash off today's night: `look/red-off` (`RED_WASH.today` false, `docs/play/HOW.md` 681 words,
-  `screenMarks.ts` takes a `wash` argument so `hud.test.ts` still proves the wash when on). Merge it into
-  `lane/look` in the publish after gameplay's unseen-animal rules with the growl.
+- Item 9's presses deep in the night that did nothing (`docs/play/night-step-11/steps.txt` line 552, a 12-tick M
+  while walking near a rail): not replayed; the door's fault above is mended, this one may be another.
 - A stranger's dark-red ball filling the view (`docs/play/nights-b/frames/n3-025` on branch `lane/proofpb`): not
   identified; it needs a saved state at that frame and `tools/look/what-is.ts`.
 
@@ -49,8 +55,7 @@ worker was at `989c6ec4` (see below). Branch `look/red-off` (`3f83fd5c`) holds s
 
 1. R191 (1) whole: the job's lamp seen from anywhere inside its ring as drawn (about 50 m all round, past the
    30 m fog); way adds a check over the built parks once it is on main.
-2. Items 8 and 9: rails, barriers and walls on the paper; replay `docs/play/night-step-11/steps.txt` line 552
-   (the map low after M near a rail) with gameplay.
+2. Item 8: rails, barriers and walls on the paper; then replay item 9's line 552 with gameplay.
 3. R191 (5): both guns on screen, the one not in hand dimmed.
 
 ## Brief, asks, and what is written nowhere else
