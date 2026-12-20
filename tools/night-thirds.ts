@@ -4,8 +4,8 @@
 // night, the longest stretch with no animal minding the player, men lost, deaths, rounds fired, hurts, the jobs done, the
 // pairs the jobs woke, minutes and the ending. Every number it measures by is NIGHT_THIRDS's (src/core/data/breach.ts).
 //
-// A fight: a group of hunters (a pack, or a loose hunter alone) turning hostile to the player, after none of it had been
-// hostile for NIGHT_THIRDS.fightGapSeconds. A third: the share of the night (its first breach tick to its last) the fight
+// A fight: a group of hunters (a pack, or a loose hunter alone) turning hostile to the player or hit by his round, after
+// none of it had been either for NIGHT_THIRDS.fightGapSeconds. A third: the share of the night (its first breach tick to its last) the fight
 // began in, as the sim's `thirds` reads it. Minding: some animal hostile, risen by its own sight, crouched, leaping,
 // charging or swinging, a turned pair walking with the player, or the big one called or striking; a pack only searching
 // where a horn or a job called it is not minding the player (it does not know where he is).
@@ -95,6 +95,11 @@ export function thirdsNight(way: NightWay, park: ReferenceParkName, seed: number
       woke += now.size
     }
     const hostileNow = new Set(a.actors.filter((x) => x.mode !== 'dead' && a.attention[x.id]?.state === 'hostile').map(groupOf))
+    // A pair the player shoots is in a fight with him, hostile or not (a careful player fires on a pair still asleep to him).
+    for (const e of t.events) {
+      const shot = e.kind === 'shot' && e.hit !== null ? b.actors[e.hit] : undefined
+      if (shot !== undefined) hostileNow.add(groupOf(shot))
+    }
     for (const g of hostileNow) {
       const was = lastHostile.get(g)
       if (was === undefined || tick - was > gap) fightsAt.push(Math.round(((tick - first) / TICK_HZ) * 10) / 10)
