@@ -133,21 +133,35 @@ export function backAtTheCheckpoint(level: BreachLevel & { readonly way: WayLeve
 }
 
 /**
- * MAP_LIE.jobsRung of the level's jobs (all of them when it is null or no fewer): those that add least to the walk from the
- * airstrip's radio to the town's gate, in the board's order. What the lockdown rings and the gate waits for.
+ * The jobs the lockdown rings and the town's gate waits for (MAP_LIE.rung): those least out of the way from the airstrip's
+ * radio to the town's gate, taken one by one while the walk from the radio through them, each next the nearest, to the gate
+ * stays within its tourMetres (never fewer than its least), in the board's order. Every job when MAP_LIE.rung is null.
  */
 export function jobsRung(level: BreachLevel & { readonly way: WayLevel }): readonly RelayId[] {
   const all = doorRelaysOf(level)
-  const k = MAP_LIE.jobsRung
-  if (k === null || k >= all.length) return all
+  const rung = MAP_LIE.rung
+  if (rung === null) return all
   const { radio } = level.way.airfield
   const gate = level.way.town.gate.at
-  const toGate = fieldTo(level, gate, 1)
-  const out = new Map(all.map((id) => {
-    const box = level.relays.find((r) => r.id === id)!.box
-    return [id, costFrom(level, fieldTo(level, box, 1), radio) + costFrom(level, toGate, box)] as const
-  }))
-  const kept = new Set([...all].sort((a, b) => out.get(a)! - out.get(b)! || a - b).slice(0, Math.max(1, k)))
+  const box = (id: RelayId): Vec2 => level.relays.find((r) => r.id === id)!.box
+  const walk = (from: Vec2, to: Vec2): number => costFrom(level, fieldTo(level, to, 1), from)
+  const out = new Map(all.map((id) => [id, walk(radio, box(id)) + walk(box(id), gate)] as const))
+  const order = [...all].sort((a, b) => out.get(a)! - out.get(b)! || a - b)
+  const tour = (jobs: readonly RelayId[]): number => {
+    let left = [...jobs]
+    let at = radio
+    let metres = 0
+    while (left.length > 0) {
+      const next = left.reduce((a, b) => (walk(at, box(b)) < walk(at, box(a)) ? b : a))
+      metres += walk(at, box(next))
+      at = box(next)
+      left = left.filter((id) => id !== next)
+    }
+    return metres + walk(at, gate)
+  }
+  let k = Math.min(all.length, Math.max(1, rung.least))
+  while (k < all.length && tour(order.slice(0, k + 1)) <= rung.tourMetres) k++
+  const kept = new Set(order.slice(0, k))
   return all.filter((id) => kept.has(id))
 }
 
