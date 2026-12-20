@@ -248,7 +248,7 @@ describe('the detail as lives (r84 to r87, R12)', () => {
     animals.queued = [[{ by: actorId(4), at: { x: 0, z: 0 }, cause: { kind: 'fence', pen: penId(1) }, large: false }]]
     const r = step(met, IDLE_INPUT)
     const b = breachOf(r.state).breach
-    expect(r.events).toContainEqual({ kind: 'hurt', by: actorId(4), at: { x: 0, z: 0 } })
+    expect(r.events).toContainEqual({ kind: 'hurt', by: actorId(4), at: { x: 0, z: 0 }, first: true })
     expect(b.hits).toEqual([])
     expect(b.hurt).toEqual({ at: tickOf(met.breach.tick + 1), by: actorId(4) })
     expect(b.withYou).toEqual([memberId(0)])

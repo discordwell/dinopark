@@ -443,6 +443,13 @@ export interface FirstPersonView {
    */
   readonly intercept?: { readonly member: string; readonly by: string | null; readonly seconds: number }
   /**
+   * Lane/actors round twenty (R160, gameplay's `Hit.seenAt`; night-local-9: "I never saw it happen. I only saw the red X"):
+   * by member key, the seconds into his scene to draw a man whose fall has not been seen, or was seen late: held where the
+   * animal meets him until his body first stands in your frame, then going down from there, so a player who turns finds
+   * him falling, not fallen. Absent for a man whose fall was seen as it came, and once his scene has played.
+   */
+  readonly falls?: { readonly [member: string]: number }
+  /**
    * 05 rule 3, R140 (lane/actors round eleven): in the frame the rules' `guardSaves` arrives, the man's scene it began, as
    * src/core/guardScene.ts chooses Astra's sequence for the event's side and ground: the screen plays it from this frame on.
    * Absent in every other frame, and on a page opened after it (no scene is drawn then; he lies where the rules laid him).

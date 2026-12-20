@@ -1,11 +1,12 @@
-// R139: no hit comes with nothing before it. Round sixteen (the owner's since 2026-12-19, "if the player doesn't see it
+// R139: no hit comes with nothing before it; since R182 (1), its growl. Round sixteen (the owner's since 2026-12-19, "if the player doesn't see it
 // it doesn't matter"; the coordinator's (c)): a hit lands only if its striker stood in your frame the whole of the last
 // second. R154 (round seventeen): one out of your frame tells where it is and does not wait behind you: it comes round
 // into your frame and strikes from there.
 import { describe, expect, it } from 'vitest'
 import type { AnimalTickInput, AnimalTickResult, Framed } from '../../../contract/breach.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
-import { STRIKE_WARNING } from '../../data/animals.ts'
+import type { Tick } from '../../../contract/ids.ts'
+import { ANIMAL_UNSEEN } from '../../data/animals.ts'
 import { NIGHT_PRINT } from '../../data/look.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { tickOf } from '../../ids.ts'
@@ -19,10 +20,10 @@ const raptors: BreachLevel = { ...base, packs: base.packs.map((p) => ({ ...p, sp
 const at = corridorPoint(9, 10)
 
 /** One raptor east of you, 4 m off crouched to leap or 6 m off stalking; you face `yaw`. Returns each tick's result. */
-function night(yaw: number, seconds: number, crouched: boolean, from = 0, framed?: Framed, cover?: AnimalTickInput['cover']): AnimalTickResult[] {
+function night(yaw: number, seconds: number, crouched: boolean, from = 0, framed?: Framed, cover?: AnimalTickInput['cover'], lastBite?: Tick, toldAt?: Tick, helpless = false): AnimalTickResult[] {
   const you = { ...corridorBreachState(raptors).player, at, yaw }
-  const actors = spawnActors(raptors).map((x, k) => ({ ...x, at: { x: at.x + (crouched ? 4 : 6) + k * 40, z: at.z }, mode: crouched ? ('crouch' as const) : ('stalk' as const), timer: crouched ? 0.1 : 0, ...(k === 0 && framed ? { framed } : {}) }))
-  let i: AnimalTickInput = { tick: tickOf(0), player: you, shotFrom: null, shotHit: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: startHeadline(raptors), walkedCells: 0, doorGrace: false, lit: false, ...(cover ? { cover } : {}) }
+  const actors = spawnActors(raptors).map((x, k) => ({ ...x, at: { x: at.x + (crouched ? 4 : 6) + k * 40, z: at.z }, mode: crouched ? ('crouch' as const) : ('stalk' as const), timer: crouched ? 0.1 : 0, ...(k === 0 && framed ? { framed } : {}), ...(k === 0 && toldAt !== undefined ? { toldAt } : {}) }))
+  let i: AnimalTickInput = { tick: tickOf(0), player: you, shotFrom: null, shotHit: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: startHeadline(raptors), walkedCells: 0, doorGrace: false, lit: false, ...(cover ? { cover } : {}), ...(lastBite !== undefined ? { lastBite } : {}), ...(helpless ? { helpless } : {}) }
   const out: AnimalTickResult[] = []
   for (let t = from; t < from + seconds * TICK_HZ; t++) {
     const r = stepAnimals(raptors, { ...i, tick: tickOf(t) })
@@ -53,30 +54,6 @@ function hitSeen(rs: readonly AnimalTickResult[], yaw: number): boolean {
 }
 
 describe('R139: a warning before every hit', () => {
-  // Facing east is yaw -pi/2 (forward(yaw) runs along atan2(-x, -z)).
-  it('a raptor crouched behind you tells where it is, comes round into your frame, and lands only after a second there', () => {
-    // Round sixteen it held at your back for as long as you never turned (60 scripted nights: nobody hurt).
-    const rs = night(Math.PI / 2, 12, true)
-    const tell = firstTick(rs, (r) => r.events.some((e) => e.kind === 'tell' && e.by === 0))
-    expect(tell).toBeGreaterThanOrEqual(0)
-    expect(rs[tell]?.events).toContainEqual({ kind: 'tell', by: 0, at: expect.any(Object), inSeconds: STRIKE_WARNING.tellSeconds })
-    expect(firstTick(rs, (r) => r.hits.length > 0)).toBeGreaterThan(tell)
-    expect(hitSeen(rs, Math.PI / 2)).toBe(true)
-  })
-
-  it('three seconds in your frame two and a half seconds ago is not a second just now: it comes round again first', () => {
-    // A frame clock that ran down at half the pace kept 1.75 s here, and the hit landed bare (sprawling, the first-timer).
-    const rs = night(Math.PI / 2, 12, true, 75, { seconds: 3, at: tickOf(0) })
-    expect(firstTick(rs, (r) => r.events.some((e) => e.kind === 'tell' && e.by === 0))).toBeGreaterThanOrEqual(0)
-    expect(hitSeen(rs.map((r) => r), Math.PI / 2)).toBe(true)
-  })
-
-  it('a raptor that left your frame a moment ago, after a second in it, lands only once it is back in it a whole second', () => {
-    const rs = night(Math.PI / 2, 12, true, 3, { seconds: 1.5, at: tickOf(0) })
-    expect(rs.slice(0, TICK_HZ).some((r) => r.hits.length > 0)).toBe(false)
-    expect(hitSeen(rs, Math.PI / 2)).toBe(true)
-  })
-
   // Round twenty (look's 14:57Z; stranger U's hurt #1, a dilophosaur half behind a lamp post and no glow): a post between
   // your eye and the animal hides it, so it is not in your frame and its frame clock does not run; one a metre aside of
   // the line is seen.
@@ -89,12 +66,95 @@ describe('R139: a warning before every hit', () => {
     const behind = night(-Math.PI / 2, 0.2, false, 0, undefined, () => [{ x: at.x - 0.5, z: at.z }, { x: at.x + 9, z: at.z }])
     expect(behind.at(-1)!.actors[0]!.framed?.seconds).toBeGreaterThan(0.1)
   })
+})
 
-  it('a raptor stalking in front of you gives no tell; you saw it come', () => {
+// R182 (1), R177, 08 section 10.1 (his side's research): every bite comes after its striker's growl, from where it stands,
+// turned to you: 2 s after a growl out of your view, 1 s after one in it (ANIMAL_UNSEEN). Before R182 (round sixteen, R154)
+// one out of your frame walked round into it and stood a second there first: ANIMAL_UNSEEN.walksIntoView restores that.
+describe('R182: the growl before every bite', () => {
+  const growlTick = (rs: readonly AnimalTickResult[], by = 0): number => firstTick(rs, (r) => r.events.some((e) => e.kind === 'tell' && e.by === by))
+  const hitTick = (rs: readonly AnimalTickResult[]): number => firstTick(rs, (r) => r.hits.length > 0)
+
+  it('a raptor crouched behind you growls from where it is, out of your view, and bites no sooner than its unseen seconds after; it never comes round into your frame', () => {
+    const rs = night(Math.PI / 2, 12, true)
+    const growl = growlTick(rs)
+    expect(growl).toBeGreaterThanOrEqual(0)
+    expect(rs[growl]?.events).toContainEqual({ kind: 'tell', by: 0, at: expect.any(Object), inSeconds: ANIMAL_UNSEEN.growlUnseenSeconds, seen: false })
+    const hit = hitTick(rs)
+    expect(hit).toBeGreaterThan(growl)
+    expect((hit - growl) / TICK_HZ).toBeGreaterThanOrEqual(ANIMAL_UNSEEN.growlUnseenSeconds - 1e-9)
+    // Round sixteen's rule had it walk round into the frame; now it stays where it growled, behind you.
+    expect(rs.slice(0, hit).every((r) => offLook(r, Math.PI / 2) > NIGHT_PRINT.fovDegrees / 2)).toBe(true)
+  })
+
+  it('a raptor stalking in front of you growls in your view and bites no sooner than its seen seconds after', () => {
     const rs = night(-Math.PI / 2, 8, false)
-    expect(rs.some((r) => r.hits.length > 0)).toBe(true)
-    // R154: the rest of its pack come by the edge of your frame and may tell as they cut in; this one gave none.
-    expect(rs.some((r) => r.events.some((e) => e.kind === 'tell' && e.by === 0))).toBe(false)
+    const growl = growlTick(rs)
+    const hit = hitTick(rs)
+    expect(growl).toBeGreaterThanOrEqual(0)
+    expect(rs[growl]?.events).toContainEqual({ kind: 'tell', by: 0, at: expect.any(Object), inSeconds: ANIMAL_UNSEEN.growlSeenSeconds, seen: true })
+    expect(hit).toBeGreaterThan(growl)
+    expect((hit - growl) / TICK_HZ).toBeGreaterThanOrEqual(ANIMAL_UNSEEN.growlSeenSeconds - 1e-9)
+    expect(hitSeen(rs, -Math.PI / 2)).toBe(true)
+  })
+
+  it("every bite in a raptor's twelve seconds behind you comes its growl's seconds after a growl of its own", () => {
+    const rs = night(Math.PI / 2, 12, true)
+    rs.forEach((r, k) => {
+      if (r.hits.length === 0) return
+      const by = r.hits[0]!.by
+      const last = rs.slice(0, k).findLastIndex((x) => x.events.some((e) => e.kind === 'tell' && e.by === by))
+      expect(last).toBeGreaterThanOrEqual(0)
+      const growl = rs[last]!.events.find((e) => e.kind === 'tell' && e.by === by)
+      expect(growl?.kind === 'tell' ? (k - last) / TICK_HZ >= growl.inSeconds - 1e-9 : false).toBe(true)
+    })
+  })
+
+  it('nothing growls or bites in the rest after a bite; after it, it growls afresh before it bites', () => {
+    const rest = Math.round(ANIMAL_UNSEEN.restSeconds * TICK_HZ)
+    // A bite landed at tick 60; a raptor crouched behind you from tick 61 on.
+    const rs = night(Math.PI / 2, 12, true, 61, undefined, undefined, tickOf(60))
+    const growl = growlTick(rs)
+    expect(growl + 61).toBeGreaterThanOrEqual(60 + rest)
+    expect(hitTick(rs) + 61).toBeGreaterThanOrEqual(60 + rest + ANIMAL_UNSEEN.growlUnseenSeconds * TICK_HZ)
+  })
+
+  it('a growl given before the last bite is spent, and one gone stale is given again, before a bite', () => {
+    // Growled at tick 0; a bite landed at tick 10; at tick 200 it is crouched behind you: it growls again.
+    const spent = night(Math.PI / 2, 6, true, 200, undefined, undefined, tickOf(10), tickOf(0))
+    expect(growlTick(spent)).toBeGreaterThanOrEqual(0)
+    expect((hitTick(spent) - growlTick(spent)) / TICK_HZ).toBeGreaterThanOrEqual(ANIMAL_UNSEEN.growlUnseenSeconds - 1e-9)
+    // Growled at tick 0 and nothing since: twenty seconds on it is stale.
+    const stale = night(Math.PI / 2, 6, true, 600, undefined, undefined, undefined, tickOf(0))
+    expect(growlTick(stale)).toBeGreaterThanOrEqual(0)
+    expect((hitTick(stale) - growlTick(stale)) / TICK_HZ).toBeGreaterThanOrEqual(ANIMAL_UNSEEN.growlUnseenSeconds - 1e-9)
+  })
+
+  it('nothing growls or bites while you cannot break off what you do (the waking after a death)', () => {
+    const rs = night(Math.PI / 2, 6, true, 0, undefined, undefined, undefined, undefined, true)
+    expect(growlTick(rs)).toBe(-1)
+    expect(hitTick(rs)).toBe(-1)
+  })
+
+  // Round twenty-three (gameplay lane, pack-fight's stranded night at a station door, compact 5): a dilophosaur crouched
+  // on a player who had stepped into the station, aged its growl there and leapt as the player stepped out: 57 one-tick
+  // hurts in a night where the old rule gave 7.
+  it('a growl you heard before you stepped into a station does not count once you step out: it growls again and waits its seconds', () => {
+    const you = { ...corridorBreachState(raptors).player, at, yaw: -Math.PI / 2 }
+    const actors = spawnActors(raptors).map((x, k) => ({ ...x, at: { x: at.x + 4 + k * 40, z: at.z }, mode: 'crouch' as const, timer: 0.1, ...(k === 0 ? { toldAt: tickOf(0), toldSeen: true as const } : {}) }))
+    const out = Math.round(1.5 * TICK_HZ)
+    let i: AnimalTickInput = { tick: tickOf(0), player: you, shotFrom: null, shotHit: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: startHeadline(raptors), walkedCells: 0, doorGrace: false, lit: false }
+    const rs: AnimalTickResult[] = []
+    for (let t = 1; t < 6 * TICK_HZ; t++) {
+      const r = stepAnimals(raptors, { ...i, tick: tickOf(t), player: { ...you, inside: t < out ? (base.stations[0]?.cell ?? null) : null } })
+      rs.push(r)
+      i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline }
+    }
+    const hit = hitTick(rs)
+    expect(hit).toBeGreaterThanOrEqual(0)
+    const growl = rs.slice(0, hit).findLastIndex((r) => r.events.some((e) => e.kind === 'tell' && e.by === 0))
+    expect(growl + 1).toBeGreaterThanOrEqual(out)
+    expect((hit - growl) / TICK_HZ).toBeGreaterThanOrEqual(ANIMAL_UNSEEN.growlSeenSeconds - 1e-9)
   })
 })
 

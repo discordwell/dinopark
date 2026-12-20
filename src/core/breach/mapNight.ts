@@ -15,12 +15,13 @@ import { add, distance, forward, right, scale, type Vec2 } from '../geom/vec2.ts
 import { cellCentreWorld } from '../ids.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { wrapAngle } from './player.ts'
-import { litAt } from './sight.ts'
 import { buildingDoor, gateInside, levelColliders } from '../../level/geometry.ts'
 import { stairFootOf } from './lead.ts'
 import { doorRelaysOf, socketsDone, socketsOf } from './power.ts'
 import { lineOfSight } from '../geom/ray.ts'
 import { openingPoint } from './opening.ts'
+import { mendApproaches } from './wayApproach.ts'
+import { allNightLamps, burningAt } from './wayLamps.ts'
 
 /** Whether the level is laid for the map's night (`withWay`): the one question every rule asks of it. */
 export const mapNightOn = (level: Pick<BreachLevel, 'way'>): level is BreachLevel & { readonly way: WayLevel } => level.way !== undefined
@@ -81,7 +82,11 @@ export function startMapNight(tick: Tick): MapNight {
 export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   if (way === undefined) return act
   // 08 section 3.3: the night starts with the pistol's rounds (level.start, read where the door's load is: startSneak, doorSnapshot).
-  const level: BreachLevel = { ...act.level, way: wayLevelOf(act), start: { ...act.level.start, rounds: PISTOL.rounds } }
+  // Addendum 30 (2): no place the night sends you to is reached only round the back (wayApproach.ts).
+  const mended: BreachLevel = mendApproaches({ ...act.level, way: wayLevelOf(act), start: { ...act.level.start, rounds: PISTOL.rounds } })
+  // R182 (5): from every point of the walk a burning lamp in view as the night starts (wayLamps.ts).
+  const lamps = allNightLamps(mended, act.park)
+  const level: BreachLevel = lamps.length === 0 ? mended : { ...mended, way: { ...mended.way!, lamps } }
   const breach: BreachState = { ...act.breach, way, mapNight: startMapNight(act.breach.tick) }
   return { ...act, level, breach }
 }
@@ -109,7 +114,7 @@ export interface BearingsTick {
   readonly struck: boolean
   /** A named thing is within BEARINGS.signMetres. */
   readonly nearSign: boolean
-  /** R182 (4): you stand under a working lamp (`litAt`); in the dark they close at BEARINGS.darkRate. Absent: lit. */
+  /** R182 (3): you stand under a lamp that burns (`burningAt`); in the dark they close at BEARINGS.darkRate. Absent: lit. */
   readonly lit?: boolean
 }
 
@@ -171,6 +176,14 @@ export function drawnBearings(seed: number, bearings: Bearings, at: Vec2, yaw: n
 
 // ---------------------------------------------------------------- the held map (08 section 2.2)
 
+/**
+ * R81 and R183 (1): what knocks the map down this tick, until the key is let go. On today's night a warning near you
+ * (`warnedNear`); under the map's night anything that lands on you (`landed`: a hurt, a man's scene), and a warning only
+ * while BEARINGS.warningKnocks.
+ */
+export const knocksMap = (level: Pick<BreachLevel, 'way'>, warnedNear: boolean, landed: boolean): boolean =>
+  level.way === undefined ? warnedNear : landed || (BEARINGS.warningKnocks && warnedNear)
+
 /** 08 section 2.2: whether the map is up this tick under the map's night: the key held, and not knocked down (R81). */
 export const mapUpNow = (b: Pick<BreachState, 'map'>, input: Pick<FirstPersonInput, 'map'>): boolean => input.map === true && b.map !== null && b.map.knocked !== true
 
@@ -203,7 +216,7 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
     running: b.player.stance === 'sprint',
     struck,
     nearSign: b.player.underground === null && signNear(way, b.player.at) !== null,
-    lit: b.player.underground !== null || b.player.inside !== null || litAt(level, b.player.at),
+    lit: b.player.underground !== null || b.player.inside !== null || burningAt(level, b.relaysOn, b.player.at),
   }, TICK_SECONDS)
   // R182 (6): each hurt is kept with whether the map was up as it landed.
   if (wasUp) events.forEach((e, i) => {
@@ -219,6 +232,7 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
     ...rest,
     bearings,
     ...(pointsShown ? { pointsShown: true as const } : {}),
+    ...(clicked ? { pointsAsked: true as const } : {}),
     ...(raisedNow ? { readAt: b.tick } : {}),
     ...(raisedNow && night.lessonAt === undefined && night.armedAt !== undefined ? { lessonAt: b.tick } : {}),
     upSeconds: night.upSeconds + (up ? TICK_SECONDS : 0),

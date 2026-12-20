@@ -15,7 +15,7 @@ import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { HELD_05 } from '../data/held.ts'
 import { HUNTER_SIGHT, LARGE, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
-import { BRASS, BREACH_HUD, GUARD_SCENE, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, MEND_SIGN, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS, RUN_EYES } from '../data/look.ts'
+import { BRASS, BREACH_HUD, GROWL_BODY, GUARD_SCENE, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, MEND_SIGN, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS, RUN_EYES } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -387,6 +387,42 @@ describe('the breach world', () => {
     expect(breachView(withBreach({ tick: tickOf(100), actors: [{ ...raptor(1, 'leap', 85), at: { x: p.at.x + 0.5, z: p.at.z } }] }), []).hud.strikeTells).toEqual([])
     const save = { tick: tickOf(95), cause: { kind: 'headline' as const }, takenBy: memberId(0), died: true, by: actorId(9) }
     expect(breachView(withBreach({ tick: tickOf(100), actors: [raptor(1, 'crouch', 85)], hits: [save] }), []).hud.strikeTells).toEqual([])
+  })
+
+  // Actors round twenty (R160, gameplay's Hit.seenAt; night-local-9: "I never saw it happen. I only saw the red X"): a man
+  // whose body has not stood in your frame since he went down is held where the animal meets him, and goes down from there
+  // once seen; one seen as he went down plays as it came.
+  test('r160: a man\'s fall not yet seen is held at the meeting, and plays on from there once seen', () => {
+    const scene = { clip: 'saveSide' as const, mirror: false, hunter: 'animal.velociraptor' as const }
+    const pack = { kind: 'pack' as const, fits: true, ...scene }
+    const down = 100 + Math.round(guardDown(pack) * TICK_HZ)
+    const hit = (seenAt?: number) => ({ tick: tickOf(100), cause: { kind: 'scatter' as const }, takenBy: memberId(0), died: true, by: actorId(0), fell: { at: act.breach.player.at, yaw: 0 }, downAt: tickOf(down), scene, ...(seenAt === undefined ? {} : { seenAt: tickOf(seenAt) }) })
+    const falls = (tick: number, seenAt?: number) => breachView(withBreach({ tick: tickOf(tick), hits: [hit(seenAt)] }), []).falls
+    // Before he is down the scene plays on its own clock.
+    expect(falls(down - 1)).toBeUndefined()
+    // Down and not seen: held where the animal meets him, however long.
+    expect(falls(down + 5 * TICK_HZ)).toEqual({ 'member:0': GUARD_SCENE.windUp + GUARD_SCENE.beats.saveSide.meet })
+    // Seen a second after he went down, half a second ago: going down from the meeting.
+    expect(falls(down + 45, down + 30)!['member:0']).toBeCloseTo(GUARD_SCENE.windUp + GUARD_SCENE.beats.saveSide.meet + 0.5, 6)
+    // Seen as he went down, and long after it has played: as it came.
+    expect(falls(down + 10, down)).toBeUndefined()
+    expect(falls(down + 30 * TICK_HZ, down + 30)).toBeUndefined()
+  })
+
+  // Actors round twenty (R182 (1): it turns to you and growls from where it is, then bites): crouched on its growl, a
+  // hunter is drawn calling (its warning) until its last GROWL_BODY.coilSeconds, which play the tell's whole coil.
+  test('r182: a hunter crouched on its growl turns to you and calls until its coil, and the coil ends the tell', () => {
+    const p = act.breach.player
+    const crouched = (left: number): EntityView => {
+      const a: Actor = { id: actorId(1), kind: 'velociraptor', at: { x: p.at.x + 6, z: p.at.z }, facing: 0, mode: 'crouch', timer: left, rounds: 1, pack: packId(0), pen: null, cause: null, toldAt: tickOf(85) }
+      return keyed(breachView(withBreach({ tick: tickOf(100), actors: [a] }), []), 'actor:1')!
+    }
+    expect(crouched(1.5)).toMatchObject({ clip: 'turnCall', clipTime: expect.closeTo(15 / TICK_HZ, 6) })
+    // Its rules' facing (0, away along +z) gives way to you, 6 m along -x from it.
+    expect(Math.sin(crouched(1.5).facing)).toBeCloseTo(-1)
+    expect(crouched(GROWL_BODY.coilSeconds + 0.05).clip).toBe('turnCall')
+    expect(crouched(GROWL_BODY.coilSeconds)).toMatchObject({ clip: 'attack', clipTime: expect.closeTo(GROWL_BODY.coilSeconds, 6) })
+    expect(crouched(0)).toMatchObject({ clip: 'attack', clipTime: 0 })
   })
 
   // Round sixteen (R132 (2): "a man's death is never taken for your own"; strangers local-1 to -4 took each man's fall for

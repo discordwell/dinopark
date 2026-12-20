@@ -51,6 +51,18 @@ export interface WayLevel {
    * the checkpoint, the airstrip and the town's gate.
    */
   readonly named: readonly { readonly kind: 'station' | 'penGate' | 'checkpoint' | 'airfield' | 'town'; readonly at: Vec2 }[]
+  /**
+   * Addendum 30 (2) (src/core/breach/wayApproach.ts `mendApproaches`): the bays of a ground's fence in which the cut built
+   * a gate so that no place the night sends you to is reached only round the back from the side the map's straight line
+   * brings you: each the bay's collider id as it stood (now `groundFence:<ground>:gate:<outside cell>:a|b`, the gate's two
+   * leaves in `geometry.colliders`) and the gate's middle (world metres). Absent: none needed.
+   */
+  readonly opened?: readonly { readonly id: string; readonly at: Vec2 }[]
+  /**
+   * R182 (5), the brief's step 3: walk cells whose lamp the cut leaves burning all night on no job's power, so that from
+   * every point of the walk a burning lamp is in view as the night starts (src/core/breach/wayLamps.ts). Absent: none needed.
+   */
+  readonly lamps?: readonly SiteCell[]
 }
 
 // ---------------------------------------------------------------- the rules' state (BreachState.mapNight)
@@ -123,6 +135,8 @@ export interface MapNight {
    * hides the racks with rounds. Kept down and up. Absent: hidden.
    */
   readonly pointsShown?: true
+  /** Look's ask of 2026-12-20 01:59Z (each key taught once): the player has clicked with the map up at least once this night. Absent: never. */
+  readonly pointsAsked?: true
   /**
    * 08 section 2.1: the tick an objective was new or changed (the rings at the checkpoint, the jobs' rings, the
    * town's gate open). The folded map's prompt shows from here until the map is next raised (`readAt`).
@@ -161,6 +175,10 @@ export interface MapNightView {
   readonly points: readonly { readonly kind: 'rack'; readonly x: number; readonly y: number; readonly emptied: boolean }[] | null
   /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise. */
   readonly lesson: boolean
+  /** MapNight.pointsAsked: the click that shows the points of interest has been used; until then look marks it on the paper. */
+  readonly pointsAsked: boolean
+  /** Addendum 30 (2): each gate the cut built in a ground's fence (WayLevel.opened), at its middle in site cells: part of the park as built, drawn on the paper as a gate. */
+  readonly ways: readonly { readonly x: number; readonly y: number }[]
 }
 
 /**

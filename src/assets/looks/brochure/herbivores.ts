@@ -186,6 +186,10 @@ function legs(press: Press, spec: Animal) {
   )
 }
 
+// Edited by actors, R186 (2), 2026-12-20: the night browse is drawn only when asked for.
+// The art's tests and proof pages ask; the played night never does.
+export const nightBrowse = { on: false }
+
 export function animal(press: Press, spec: Animal) {
   const root = new T.Group(),
     stance = new T.Group(),
@@ -257,7 +261,7 @@ export function animal(press: Press, spec: Animal) {
     const alert = clip === 'roar' ? 0.87 - 0.13 * Math.cos(phase) : 0
     // A browsing herd works one patch at a time. Walk lifts the snout
     // just enough for the next plant. Keep the threat and fall clocks free.
-    const browsing = press.night && (clip === 'idle' || clip === 'walk')
+    const browsing = press.night && nightBrowse.on && (clip === 'idle' || clip === 'walk')
     const eat = browsing
       ? (clip === 'idle' ? .88 : .71) + .04 * pulse
       : clip === 'eat' ? ease(Math.min(cycle, 1 - cycle) * 4) : 0

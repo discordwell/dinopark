@@ -99,7 +99,7 @@ const comes = (b: BreachState, a: Actor): boolean => FODDER_HOSTILE.has(a.mode) 
 type Profile = { readonly [K in keyof (typeof BREACH_PROFILES)['skilled']]: (typeof BREACH_PROFILES)['skilled'][K] extends boolean ? boolean : (typeof BREACH_PROFILES)['skilled'][K] extends WoundedShot ? WoundedShot : number }
 
 /** R27: a profile after `deaths` deaths, its reaction and aim that much nearer the skilled profile's. */
-function learned(profile: BreachProfile, deaths: number): Profile {
+export function learned(profile: BreachProfile, deaths: number): Profile {
   const p = BREACH_PROFILES[profile]
   const k = Math.min(1, deaths * p.learnPerDeath)
   if (k === 0) return p
@@ -143,6 +143,12 @@ export interface BotMind {
    * near as any other of the same kind of threat.
    */
   readonly aim?: ActorId
+  /**
+   * Round twenty-two (R172 (3)): the rack it turned aside for on its way (`rackOnTheWay`); it keeps to it till it is in
+   * or the rack is empty, as a person who chose it does (found: careful 5's skilled player, between two racks on its way
+   * whose turn-asides measured 13.1 and 13.5 m by turns as it stepped, turned each tick and stood at one spot for 55 minutes).
+   */
+  readonly rackFor?: SiteCell
   /** lane/way: under the map's night, its sense of place from its last reading of the map (mapReader.ts). Absent otherwise. */
   readonly way?: WayMind
 }
@@ -246,6 +252,23 @@ function nearestRefuge(level: BreachLevel, b: BreachState, sites: readonly SiteC
     if (best === null || cost < best.cost) best = { goal, cost }
   }
   return best?.goal ?? null
+}
+
+/**
+ * Round twenty-two (R172 (3)): of the racks, the one whose way through it to `goal` is shortest, if that way is no more
+ * than `BOT.rackDetourMetres` longer than the way to `goal` alone.
+ */
+function rackOnTheWay(level: BreachLevel, b: BreachState, sites: readonly SiteCell[], goal: Goal, p: Profile): Goal | null {
+  const m = level.cellWorldMetres
+  const toGoal = fieldTo(level, goal.at, p.offWalkCost)
+  const direct = costFrom(level, toGoal, b.player.at)
+  let best: { goal: Goal; cost: number } | null = null
+  for (const cell of sites) {
+    const at = cellCentreWorld(cell, m)
+    const cost = costFrom(level, fieldTo(level, at, p.offWalkCost), b.player.at) + costFrom(level, toGoal, at)
+    if (best === null || cost < best.cost) best = { goal: { at, why: 'station', cell }, cost }
+  }
+  return best !== null && best.cost - direct <= BOT.rackDetourMetres ? best.goal : null
 }
 
 /** R72: a compy or gallimimus, which no loud act turns on you. */
@@ -550,7 +573,9 @@ export function nextBreachStep(
   const screen = SCREEN_PROFILES.includes(profile) && b.opening === null && b.phase === 'crossing'
   const seen = screen ? look(act, mind.eye) : null
   const nextMind: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt, ...(looked === undefined ? {} : { seen: looked }) }
-  let next = nextMind
+  // Round twenty-two: the rack it turned aside for, kept till it is in or the rack is spent.
+  const rackFor = mind.rackFor !== undefined && b.player.inside !== mind.rackFor && rackAt(level, b, mind.rackFor) > 0 ? mind.rackFor : undefined
+  let next: BotMind = rackFor === undefined ? nextMind : { ...nextMind, rackFor }
   // R154: a person turns and settles the sights before a shot (`settleSeconds`): after the last shot, and after first
   // answering the threat; the trigger waits for it.
   const sightsOn = Math.max(mind.firedAt, threatSince < 0 ? -1 : threatSince + ticksOf(p.reactionSeconds))
@@ -595,7 +620,7 @@ export function nextBreachStep(
   // lane/way (R173): under the map's night it knows where it is only by reading the map: it stands and reads, then walks
   // on its belief (`nb`, for walking only), and goes only where the map rings.
   if (b.mapNight !== undefined) {
-    const reading = mapReading(act, profile, mind.way, urgent)
+    const reading = mapReading(act, profile, mind.way, urgent, p.reactionSeconds)
     next = { ...next, way: { ...reading.mind, ...(goal?.why === 'relay' ? { aim: goal.cell } : {}) } }
     if (reading.input !== null) return out(reading.input)
     if (radioPress(level, b, next.way)) {
@@ -604,7 +629,10 @@ export function nextBreachStep(
     }
     if (goal === null && !threat) return out({ ...IDLE_INPUT, map: true })
   }
-  const nb = b.mapNight === undefined || goal === null || sees(level, b, goal, profile) ? b : believed(b, next.way)
+  // lane/way: an animal at it, it moves by what it sees, as it faces and fights: by its belief it turned between the two
+  // frames every tick (exposed 1 and 3, the first-timer: dry, a raptor crouched 5 m off was never a second in its frame,
+  // and it spun on the spot for 38 minutes).
+  const nb = b.mapNight === undefined || goal === null || urgent || sees(level, b, goal, profile) ? b : believed(b, next.way)
   // Round nineteen (RACK): at a rack with rounds, nothing on it, it asks (use) when the rifle has room for them all or is low.
   const rack = rackInReach(level, b)
   const inRack = rack === null ? 0 : rackAt(level, b, rack)
@@ -735,7 +763,12 @@ export function nextBreachStep(
   // the pack that came after it there and back (round fifteen, the pull at 0.5: the thrill-seeker's seed 59 first-timer,
   // dry, ran from one raptor toward a rack, turned home when it gave up, and met it again, for six hours).
   if (!home && ((b.rounds === 0 && coming) || b.rounds < want)) {
-    const station = nearestRefuge(level, b, lockers, p, false)
+    // Round twenty-two (R172 (3): the first-timer walked 3668 m to the skilled player's 1959 m, three trips for 2 rounds
+    // each before its third job): with rounds in hand it takes a rack only on its way, as a person who reads the racks'
+    // marks does; dry, the nearest.
+    const kept = rackFor !== undefined && lockers.includes(rackFor) ? { at: cellCentreWorld(rackFor, level.cellWorldMetres), why: 'station' as const, cell: rackFor } : null
+    const station = b.rounds === 0 ? nearestRefuge(level, b, lockers, p, false) : (kept ?? rackOnTheWay(level, b, lockers, goal, p))
+    if (station !== null && b.rounds > 0) next = { ...next, rackFor: station.cell }
     if (station && b.player.inside !== station.cell) return out(walkTo(level, nb, station, coming && !p.sprintOnlyInStrike, p, ...sneakRound(station)))
   }
 

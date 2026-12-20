@@ -19,8 +19,9 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, TurnedView, Vec3 } from '../../contract/view.ts'
 import { LARGE } from '../../core/data/animals.ts'
 import { AMMO, SAVE, SCENE_HOLD } from '../../core/data/breach.ts'
-import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, TURNED_READ, WATCH, WATCHER, WITNESS } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, SAVE_LIGHT, STANCE, TURNED_READ, WATCH, WATCHER, WITNESS } from '../../core/data/look.ts'
 import { PACKS, SPECIES } from '../../core/data/species.ts'
+import { guardSceneSeconds } from '../../core/guardScene.ts'
 import { eyeTone, facesYou } from './eyes.ts'
 import { placeOf, playSave, shotsOf, type Save, type Struck } from './save.ts'
 
@@ -76,7 +77,9 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   const clocks = new WeakMap<Save, number>()
   let firing: Save[] = []
   /** Seconds since the hit that began `save`: the rules' scene clock while it runs, then the frame clock. */
-  const sceneSeconds = (save: Save): number => (intercept?.member === save.member ? intercept.seconds : now - save.start)
+  // Round twenty (R160, FirstPersonView.falls): a man whose fall you have not seen is drawn where the view's clock holds him.
+  const sceneSeconds = (save: Save): number => falls[save.member] ?? (intercept?.member === save.member ? intercept.seconds : now - save.start)
+  let falls: NonNullable<FirstPersonView['falls']> = {}
   /** While a member's scene runs: where he is, the animal on him, and how far the others have stepped out of the way (GIVE_WAY). */
   let way: { man: Vec3; by: string | null; share: number } | null = null
   const animals = new Map<string, AssetInstance>()
@@ -103,6 +106,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let laid = new Map<string, Vec3>()
   /** Each wounded pack hunter's wounded side (art/second-fight's woundSide), fixed on the frame it was hit, for the night. */
   const wounds = new Map<string, -1 | 1>()
+  /** Each caller's turn onto you, latched on the first frame of its `turnCall` (art/night-reads' `callYaw`). */
+  const calls = new Map<string, number>()
   let gazed: string[] = []
   return {
     begin(view, seconds) {
@@ -123,6 +128,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       large = null
       posted = false
       intercept = view.intercept
+      falls = view.falls ?? {}
       camera = view.camera
       // R140: his scene begins with the rules' event, as it chose it (the view's `guardSave`); a staging tool may hand one
       // to a staged night (tools/actors/save-stage.ts); play never sets it.
@@ -185,13 +191,13 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       const save = saves.get(e.key)
       if (save && e.clip === 'death') {
         save.guard = instance
-        playSave(save, sceneSeconds(save))
+        playSave(save, sceneSeconds(save), eye)
       }
       // His mark grows under him in the art's scene, which drops his rifle inside his own clip.
       const marked = saves.get(e.key.slice(0, e.key.lastIndexOf(':')))
       if (marked && e.key.endsWith(':fall')) {
         marked.stain = instance
-        playSave(marked, sceneSeconds(marked))
+        playSave(marked, sceneSeconds(marked), eye)
       }
       if (marked && e.key.endsWith(':rifle')) instance.root.visible = false
       if (e.key.startsWith('opening:') || !isAnimal(e.asset)) return
@@ -209,6 +215,17 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // watcher's focus from its root before it is posed (docs/art/looks/brochure.md, "The second fight").
       const turn = turned[e.key]
       secondFight(e, instance, turn, you, drawnBefore.get(e.key), turn?.mourns === undefined ? undefined : laid.get(turn.mourns), wounds)
+      // Round twenty (art/night-reads, "Turn from the last bearing"): the view stands a caller facing you from its growl's
+      // first frame; it carries the turn from its last drawn heading (`callYaw`, latched), so its rig leads with the head and
+      // brings the feet round under it in place of a snap.
+      if (e.clip === 'turnCall') {
+        let turned = calls.get(e.key)
+        if (turned === undefined) {
+          const was = drawnBefore.get(e.key)
+          calls.set(e.key, (turned = was ? Math.atan2(Math.sin(e.facing - was.yaw), Math.cos(e.facing - was.yaw)) : 0))
+        }
+        instance.root.userData.callYaw = turned
+      } else if (calls.delete(e.key)) delete instance.root.userData.callYaw
       // GAIT: one the view draws walking steps as far as it goes, and stands when it stands.
       // Art/night-turns: the hurt one of a pair never paces; it limps with its head on you (`travelYaw`).
       e = gaits.place(e, instance, now, turn?.phase === 'keep' && !turn.hurt && across(e, you))
@@ -250,7 +267,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         // Round fifteen: not drawn the frame before, where the rules say it stood (gameplay's `guardSaves.striker`), facing you.
         if (on.animal === undefined) on.struck = drawnBefore.get(e.key) ?? on.stood ?? null
         on.animal = instance
-        playSave(on, sceneSeconds(on))
+        playSave(on, sceneSeconds(on), eye)
       }
       const r = instance.root
       drawn.set(e.key, { x: r.position.x, y: r.position.y, z: r.position.z, yaw: r.rotation.y })
@@ -288,7 +305,12 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
     },
     // Hiding one animal hides its eyes with it (it is not placed); the others keep theirs.
     pairs: () => (bare === undefined || (bare === 'animals' && only !== undefined) ? pairs : []),
-    lights: () => (posted && post ? post.lights : []),
+    // Round twenty, step 4 (the coordinator: "so a stranger sees who the animal turned to"): a man while his scene runs carries
+    // his own light (SAVE_LIGHT), so where he comes in at the frame's edge he stands lit, not in the dark beyond the lamps.
+    lights: () => [...(posted && post ? post.lights : []), ...[...saves.values()].flatMap((save): Light[] => {
+      const at = save.guard?.root.position
+      return at && sceneSeconds(save) < guardSceneSeconds(save.scene) ? [[at.x, at.y + SAVE_LIGHT.height, at.z, SAVE_LIGHT.power]] : []
+    })],
     shots: () => firing.flatMap((save) => (save.guard ? [save.guard] : [])),
   }
 }
