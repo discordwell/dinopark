@@ -233,7 +233,7 @@ function stepGivenUp(level: BreachLevel, input: AnimalTickInput, a: Actor): [Act
   // Actors' ask (20:35Z): it stands while it turns from you, then walks home, at a walk, so it is seen leave.
   if ((tick as number) - (t.since as number) < Math.round(WOUND.goneTurnSeconds * TICK_HZ)) return [a, IGNORING]
   const pack = level.packs.find((k) => k.id === a.pack)
-  const home = pack === undefined ? a.at : feedingSpot(level, pack, indexInPack(level, a))
+  const home = pack === undefined ? a.at : feedingSpot(level, pack, indexInPack(level, a), tick)
   const walk = PLAYER.walk * (a.damaged === true ? WOUND.hurtPace : 1)
   const w = distance(a.at, home) <= 0.25 ? null : walkPointOn(level, a.at, home, walk)
   return [w === null ? a : { ...a, ...w }, IGNORING]
