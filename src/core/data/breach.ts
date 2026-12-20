@@ -169,6 +169,15 @@ export const YOU_HURT = {
   /** A pack hunter that hurt you springs back this far and comes again (stalk, a new window). [guess] */
   recoilMetres: 4,
   /**
+   * Gameplay round twenty-four, R191 (4) (the owner: "you shouldn't be losing guard very often"; Addendum 33 item 4: a man
+   * died 5 to 10 s after each hurt, the hurt's pack coming straight again): under the map's night (level.way; today's night
+   * keeps the spring back, its first-timer at 0.88 men a night already), a pack that hurt you has had its blood and goes
+   * back to its food, leaving you be this long (FODDER's stand-off, given up at once), so one pack's fight costs a hurt and
+   * a man only when a second pack finds you hurt. Mine, by the first-timer's men lost on the map's night (tools/play).
+   * Undo: 0 (it springs back `recoilMetres` and comes again).
+   */
+  packLetsBeSeconds: 45,
+  /**
    * Round twenty-four (R190's doorway): a hurt lasts at least this long, a lit station included, so a hurt taken at a
    * station's door and carried in the next tick is on the screen (BreachState.hurt) for a moment, not one frame. Mine. Undo: 0.
    */
@@ -225,7 +234,8 @@ export const SAVE = {
   clearStepMetres: 0.5,
   /**
    * Gameplay round twenty-four, R191 (4) (the owner: "you shouldn't be losing guard very often"; Addendum 33 item 4, "a man
-   * died every time the player was hurt", four in 80 seconds on exposed): his shot and his death end the fight with his
+   * died every time the player was hurt", four in 80 seconds on exposed): under the map's night (level.way; today's night as
+   * it was), his shot and his death end the fight with his
    * killer's pack. Its others go back to their food and let you be this long (FODDER's stand-off, given up at once), so a
    * pack costs one man at most. Mine, by the first-timer's men lost on the map's night (tools/play). Undo: 0.
    */

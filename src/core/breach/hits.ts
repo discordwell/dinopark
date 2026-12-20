@@ -47,7 +47,9 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   // Well: it hurts you, and the striker and its pack hold off a spell.
   if (b.hurt === undefined) {
     const spell = { by: landing.by, pack: striker?.pack ?? null, until: tickOf(b.tick + ticks(YOU_HURT.spellSeconds)) }
-    const actors = striker?.pack != null ? b.actors.map((a) => (a.id === striker.id ? recoil(level, b, a) : a)) : b.actors
+    // R191 (4): under the map's night the pack that hurt you goes back to its food (YOU_HURT.packLetsBeSeconds).
+    const lets = level.way !== undefined && YOU_HURT.packLetsBeSeconds > 0
+    const actors = striker?.pack != null ? b.actors.map((a) => (lets && a.pack === striker.pack ? letsBe(a, YOU_HURT.packLetsBeSeconds) : a.id === striker.id ? recoil(level, b, a) : a)) : b.actors
     // R181 (3): the first hurt of the save is named once; R182 (6): each hurt says whether the map was up (under the map's
     // night lane/way's stepMapNight says it, from the key held).
     const first = b.hurtTold === undefined
@@ -97,7 +99,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   return {
     state: {
       ...well,
-      actors: striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a, lies) : diesWith(level, b, a, fell.at, from, guardSceneSeconds(scene), laid?.animal ?? null)) : striker.pack !== null && a.pack === striker.pack ? letsBe(a) : a)),
+      actors: striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a, lies) : diesWith(level, b, a, fell.at, from, guardSceneSeconds(scene), laid?.animal ?? null)) : striker.pack !== null && a.pack === striker.pack && level.way !== undefined ? letsBe(a, SAVE.packLetsBeSeconds) : a)),
       headline: landing.by === 'headline' ? stunnedHeadline(b.headline, b.tick, lies) : b.headline,
       hits: [...b.hits, hit],
       withYou: b.withYou.filter((m) => m !== member),
@@ -180,11 +182,14 @@ function diesWith(level: BreachLevel, b: BreachState, a: Actor, fell: Vec2, from
   return { ...a, at, facing: Math.atan2(-back.x, -back.z), mode: 'feeding', timer: 0, busy: { seconds: sceneSeconds, dies: true } }
 }
 
-/** SAVE.packLetsBeSeconds: his killer's pack gives you up, as a stand-off run out does (FODDER.standoffSeconds), and goes back to its food. */
-function letsBe(a: Actor): Actor {
-  if (a.mode === 'dead' || a.busy !== undefined || SAVE.packLetsBeSeconds <= 0) return a
+/**
+ * YOU_HURT.packLetsBeSeconds, SAVE.packLetsBeSeconds: a pack gives you up as a stand-off run out does (FODDER.standoffSeconds)
+ * and goes back to its food for `seconds`.
+ */
+function letsBe(a: Actor, seconds: number): Actor {
+  if (a.mode === 'dead' || a.busy !== undefined || seconds <= 0) return a
   const { toldAt: _t, toldSeen: _s, heldSince: _h, waits: _w, shown: _v, ...rest } = a
-  return { ...rest, mode: 'feeding', timer: 0, standoff: -SAVE.packLetsBeSeconds }
+  return { ...rest, mode: 'feeding', timer: 0, standoff: -seconds }
 }
 
 /**

@@ -123,22 +123,38 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
   })
 
   // Gameplay round twenty-four, R191 (4) (Addendum 33 item 4: "a man died every time the player was hurt", four in 80 s; the
-  // owner: "you shouldn't be losing guard very often"): his scene ends the fight with his killer's pack, not with the rest.
+  // owner: "you shouldn't be losing guard very often"): under the map's night a hurt, and a man's scene, end the fight with
+  // that pack, not with the rest.
+  // Under the map's night only (level.way): the corridor stands in for its ground; nothing here reads the way itself.
+  const mapNightLevel: BreachLevel = { ...level, way: {} as NonNullable<BreachLevel['way']> }
+  const pack = (b0: BreachState): Actor[] => {
+    const mate = (id: number, mode: Actor['mode'], of = 0): Actor => ({ ...raptor(b0), id: actorId(id), at: { x: b0.player.at.x + 4 + id, z: b0.player.at.z }, mode, timer: 0, pack: packId(of), toldAt: tickOf(0) })
+    return [raptor(b0), mate(1, 'stalk'), mate(2, 'crouch'), mate(3, 'stalk', 1)]
+  }
+  const fed = (a: Actor, seconds: number): void => {
+    expect(a.mode).toBe('feeding')
+    expect(a.standoff).toBe(-seconds)
+    expect(a.toldAt).toBeUndefined()
+  }
   it('a man\'s scene sends his killer\'s pack back to its food for SAVE.packLetsBeSeconds, and no other pack', () => {
     const b0 = corridorBreachState(level)
-    const at = (dx: number) => ({ x: b0.player.at.x + dx, z: b0.player.at.z })
-    const mate = (id: number, mode: Actor['mode'], pack = 0): Actor => ({ ...raptor(b0), id: actorId(id), at: at(4 + id), mode, timer: 0, pack: packId(pack), toldAt: tickOf(0) })
-    const b: BreachState = { ...b0, actors: [raptor(b0), mate(1, 'stalk'), mate(2, 'crouch'), mate(3, 'stalk', 1)], hurt: { at: tickOf(0), by: actorId(0) }, withYou: [memberId(0), memberId(2)] }
-    const r = resolveHits(b, level, [raptorHit(b)])
+    const b: BreachState = { ...b0, actors: pack(b0), hurt: { at: tickOf(0), by: actorId(0) }, withYou: [memberId(0), memberId(2)] }
+    const r = resolveHits(b, mapNightLevel, [raptorHit(b)])
     expect(r.events.some((e) => e.kind === 'guardSaves')).toBe(true)
-    for (const id of [1, 2]) {
-      const a = r.state.actors[id]!
-      expect(a.mode).toBe('feeding')
-      expect(a.standoff).toBe(-SAVE.packLetsBeSeconds)
-      expect(a.toldAt).toBeUndefined()
-    }
+    for (const id of [1, 2]) fed(r.state.actors[id]!, SAVE.packLetsBeSeconds)
     expect(r.state.actors[3]).toEqual(b.actors[3])
-    expect(SAVE.packLetsBeSeconds).toBeGreaterThanOrEqual(30)
+    // Today's night is as it was.
+    expect(resolveHits(b, level, [raptorHit(b)]).state.actors[1]).toEqual(b.actors[1])
+  })
+
+  it('a hurt sends the pack that drew it, striker and all, back to its food for YOU_HURT.packLetsBeSeconds', () => {
+    const b0 = corridorBreachState(level)
+    const b: BreachState = { ...b0, actors: pack(b0), withYou: [memberId(0), memberId(2)] }
+    const r = resolveHits(b, mapNightLevel, [raptorHit(b)])
+    expect(r.events.map((e) => e.kind)).toEqual(['hurt'])
+    for (const id of [0, 1, 2]) fed(r.state.actors[id]!, YOU_HURT.packLetsBeSeconds)
+    expect(r.state.actors[3]).toEqual(b.actors[3])
+    expect(landingNow(r.state)).toBe('saves')
   })
 
   it('well: a hit hurts you, spends no man, and the raptor springs back and comes again', () => {
