@@ -18,6 +18,7 @@ import { FB_VIEW } from '../data/fbLook.ts'
 import { worldToPaper } from '../data/scale.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { createRng, type Rng } from '../rng.ts'
+import { stepOver } from './ground.ts'
 import { H, KIND, W, buildingsOf, doorOf, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 
 export type Rounds = 'stun' | 'lethal'
@@ -180,7 +181,9 @@ export function startBreakout(park: FbPark, penId: number, seed = breakoutSeed(p
   const pen = penById(park, penId)
   if (!pen) throw new Error(`no pen ${penId} to break out of`)
   const at = breakSpot(park, penId)
-  const path = nearestCell(park, at, (c) => park.kind[c] === KIND.path)
+  // The guests stand where they watch the animal: on the path at its pen's front (else the nearest path).
+  const front = penEnds(pen).front
+  const path = front >= 0 && park.kind[front] === KIND.path ? front : nearestCell(park, at, (c) => park.kind[c] === KIND.path)
   const crowdAt = path >= 0 ? cellSpot(path) : toward(at, cellSpot(penEnds(pen).front), DESK.guestsOffM)
   const vc = park.buildings.find((b) => b.kind === 'visitorCenter')
   const crowd: Crowd = { at: crowdAt, exit: vc ? cellSpot(doorOf(vc)) : { x: crowdAt.x, y: H * M }, n: DESK.guests, hurt: 0, evacuatedAt: null }
@@ -268,7 +271,7 @@ export function stepBreakout(park: FbPark, s0: BreakoutState): BreakoutState {
   const dt = DESK.tickSeconds
   const t = secondsOf(s)
   const rng = createRng(s.seed).fork(`tick:${s.tick}`)
-  moveUnits(s, t, dt)
+  moveUnits(park, s, t, dt)
   fire(park, s, t, rng)
   moveAnimals(park, s, t, dt, rng)
   hurtGuests(s, t, rng)
@@ -287,7 +290,7 @@ export function stepBreakout(park: FbPark, s0: BreakoutState): BreakoutState {
   return s
 }
 
-function moveUnits(s: BreakoutState, t: number, dt: number): void {
+function moveUnits(park: FbPark, s: BreakoutState, t: number, dt: number): void {
   for (const u of s.units) {
     if (u.state === 'launch' && t >= u.until) u.state = u.kind === 'helicopter' ? 'fly' : 'drive'
     const target = aimedAnimal(s, u)
@@ -304,10 +307,10 @@ function moveUnits(s: BreakoutState, t: number, dt: number): void {
     const to = aimAt(s, u)
     if (u.state === 'drive' && u.collecting !== null) {
       const a = s.animals[u.collecting]!
-      if (driveTo(u, a.at, DESK.collectStopM, dt)) { u.state = 'load'; u.until = t + DESK.collectSeconds[DESK_SPECIES[a.species].size] }
+      if (driveTo(park, u, a.at, DESK.collectStopM, dt, a.pen)) { u.state = 'load'; u.until = t + DESK.collectSeconds[DESK_SPECIES[a.species].size] }
     } else if (u.state === 'drive' && to) {
       const stop = 'ground' in u.aim! ? 0 : DESK.truckStopM
-      if (driveTo(u, to, stop, dt)) {
+      if (driveTo(park, u, to, stop, dt)) {
         u.state = 'dismount'
         u.until = t + DESK.truck.dismount
         // The truck stopping is heard: a hunter comes to it, a plant-eater shies away (09 section 7.2).
@@ -327,7 +330,7 @@ function moveUnits(s: BreakoutState, t: number, dt: number): void {
     else if (u.state === 'walk' && to) {
       const stand = u.covered ? DESK.men.dartRange - 3 : u.rounds === 'lethal' ? DESK.men.rifleRange - 10 : DESK.men.dartRange - 5
       const d = dist(u.at, to)
-      if (d > stand) u.at = toward(u.at, to, Math.min(d - stand, (u.covered ? DESK.men.walk : DESK.men.walk * DESK.men.openWalk) * dt))
+      if (d > stand) u.at = stepOver(park, u.at, to, Math.min(d - stand, (u.covered ? DESK.men.walk : DESK.men.walk * DESK.men.openWalk) * dt))
     } else if (u.state === 'fly' && to) {
       const d = dist(u.at, to)
       if (d > DESK.heli.range) u.at = toward(u.at, to, Math.min(d - DESK.heli.range, DESK.heli.speed * dt))
@@ -340,8 +343,7 @@ function moveUnits(s: BreakoutState, t: number, dt: number): void {
       // A sleeping small animal rides home in the truck; a slowed large one is led at its walk.
       const a = s.animals[u.collecting]!
       const speed = DESK_SPECIES[a.species].size === 'small' ? DESK.truck.speed / DESK.truck.path : DESK_SPECIES[a.species].walk
-      const d = dist(u.at, a.home)
-      u.at = toward(u.at, a.home, Math.min(d, speed * dt))
+      u.at = stepOver(park, u.at, a.home, speed * dt, a.pen)
       a.at = { ...u.at }
       if (dist(u.at, a.home) < 1) {
         a.end = 'home'
@@ -352,17 +354,17 @@ function moveUnits(s: BreakoutState, t: number, dt: number): void {
         u.state = 'back'
       }
     } else if (u.state === 'back') {
-      if (driveTo(u, u.post, 0, dt)) u.state = 'post'
+      if (driveTo(park, u, u.post, 0, dt)) u.state = 'post'
     }
   }
 }
 
-/** Drives `u` toward `to`, stopping `stop` short; true on arrival. */
-function driveTo(u: Unit, to: Spot, stop: number, dt: number): boolean {
+/** Drives `u` toward `to` round what stands, stopping `stop` short; true on arrival. `own`: a pen it may drive into. */
+function driveTo(park: FbPark, u: Unit, to: Spot, stop: number, dt: number, own = -1): boolean {
   const d = dist(u.at, to)
   const step = (DESK.truck.speed / DESK.truck.path) * dt
   if (d - stop > step) {
-    u.at = toward(u.at, to, step)
+    u.at = stepOver(park, u.at, to, step, own)
     return false
   }
   u.at = toward(u.at, to, Math.max(0, d - stop))
@@ -426,7 +428,7 @@ function moveAnimals(park: FbPark, s: BreakoutState, t: number, dt: number, rng:
     }
     if (t < a.stunUntil) continue
     if (a.state === 'wounded') {
-      a.at = toward(a.at, a.home, Math.min(dist(a.at, a.home), sp.run * dt))
+      a.at = stepOver(park, a.at, a.home, sp.run * dt, a.pen)
       if (dist(a.at, a.home) < 2) {
         a.end = 'home'
         a.done = true
@@ -470,7 +472,7 @@ function moveAnimals(park: FbPark, s: BreakoutState, t: number, dt: number, rng:
       a.state = 'loose'
       a.goal = s.crowd.at
     }
-    a.at = toward(a.at, a.goal, Math.min(dist(a.at, a.goal), (fast ? sp.run : sp.walk) * dt))
+    a.at = stepOver(park, a.at, a.goal, (fast ? sp.run : sp.walk) * dt, a.pen)
     a.hidden = underTrees(park, a.at)
   }
 }

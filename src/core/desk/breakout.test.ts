@@ -35,7 +35,8 @@ const any = () => true
 /** 09 section 7.3's orders, each against one given otherwise, by the skilled player. */
 const PAIRS: readonly { readonly name: string; readonly pens: (sp: FbPark['pens'][number]['species']) => boolean; readonly a: Variant; readonly b: Variant }[] = [
   { name: 'Stun on a large animal, or Lethal', pens: large, a: {}, b: { rounds: 'lethal' } },
-  { name: 'Evacuate at once, or never', pens: hunter, a: {}, b: { evacuate: 'never' } },
+  // As in the zoo's first rounds, before any station or pad: the keepers alone (09 section 7.3, "fought here with keepers only").
+  { name: 'Evacuate at once, or never, with the keepers alone', pens: hunter, a: { unit: 'keepers' }, b: { unit: 'keepers', evacuate: 'never' } },
   { name: 'a station set down short and walked in, or driven straight in', pens: hunter, a: { unit: 'station' }, b: { unit: 'station', straight: true } },
   { name: 'the helicopter, or the nearest station', pens: any, a: { unit: 'helicopter' }, b: { unit: 'station' } },
   { name: 'a station, or the keepers', pens: any, a: { unit: 'station' }, b: { unit: 'keepers' } },
