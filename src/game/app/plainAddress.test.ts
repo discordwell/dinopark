@@ -71,6 +71,14 @@ describe('the plain address', () => {
     expect(choosers).toEqual([])
   })
 
+  // lane/desk, 2026-12-20: the response screen and the chair's move (09 section 7) are the test page's `?desk=1` alone.
+  it('reaches none of the response screen or the chair\'s move, and opens it only by its dynamic import behind ?desk=1', () => {
+    expect([...graph].filter((f) => /^src\/game\/desk\/|^src\/assets\/looks\/brochure\/response\/|^src\/core\/data\/deskLook\b|^src\/core\/view\/deskWords\b/.test(f))).toEqual([])
+    const main = readFileSync(join(root, 'src/game/main.ts'), 'utf8')
+    expect(main).toMatch(/^const desk = params\.get\('desk'\) === '1'$/m)
+    expect(main).toMatch(/const deskOpen = desk \? \(await import\('\.\/desk\/deskScreen\.ts'\)\)\.openDesk : undefined/)
+  })
+
   it('links nothing of the move from the page', () => {
     const page = readFileSync(join(root, 'index.html'), 'utf8')
     expect(page).not.toMatch(/move=|day=|\bmove\.ts\b|islandDay|lobby|Tuvalu|DinoTopia|regulat/i)
