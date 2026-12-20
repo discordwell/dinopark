@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { BEDS, FIELD, ISLAND_COSTS, SECURITY } from '../data/island.ts'
 import { islandAct } from './acts.ts'
 import { bedsOf, foodOf } from './costs.ts'
+import { cutReading } from './cut.ts'
 import { holdsOf } from './holds.ts'
 import { endMonth } from './month.ts'
 import { ratingOf } from './rating.ts'
@@ -144,5 +145,22 @@ describe('running costs on (R187)', () => {
     expect(landingOf(cut).budget).toEqual({ station: 'shut' })
     expect(cut.cashM).toBe(-5)
     expect(islandAct(island, { do: 'build', zone: island.landing, what: 'fence' })).toMatchObject({ ok: false, refusal: { code: 'cash' } })
+  })
+
+  // Core twenty, step 4 (06 section 10: "at night it is a post with nobody at it"): the cut carries each station's manning.
+  it("carry each station's manning to the cut: manned at full, half-manned at half, nobody at a shut post", () => {
+    costs(true)
+    let island = islandStart(2, ZOO)
+    const at = island.landing
+    island = ok(ok(island, { do: 'build', zone: at, what: 'station' }), { do: 'build', zone: at, what: 'station' })
+    const manning = (i: Island): string[] => cutReading(i).stations.filter((s) => s.zone === at).map((s) => s.manning)
+    expect(manning(island)).toEqual(['manned', 'manned'])
+    expect(cutReading(island).stations.filter((s) => s.zone === at).map((s) => s.station)).toEqual([0, 1])
+    expect(manning(ok(island, { do: 'budget', zone: at, what: 'station', to: 'half' }))).toEqual(['half', 'half'])
+    const shut = ok(island, { do: 'budget', zone: at, what: 'station', to: 'shut' })
+    expect(manning(shut)).toEqual(['shut', 'shut'])
+    // With the running costs off no budget is read: every post is manned.
+    costs(false)
+    expect(manning(shut)).toEqual(['manned', 'manned'])
   })
 })

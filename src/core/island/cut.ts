@@ -5,6 +5,7 @@
  */
 import { ISLAND_NIGHT, drawOfKind, isHunterKind, type Setting } from '../data/island.ts'
 import type { SpeciesId } from '../../contract/park.ts'
+import { budgetShare } from './costs.ts'
 import { cheb } from './map.ts'
 import { ratingOf } from './rating.ts'
 import type { Island, OurZone, ZoneIndex } from './state.ts'
@@ -24,6 +25,22 @@ export interface Exhibit {
 
 export type PenNight = 'out' | 'den' | 'held'
 
+/** How a station is manned at the cut, read from its zone's station budget (R187's full, half, shut). */
+export type Manning = 'manned' | 'half' | 'shut'
+export interface StationAtTheCut {
+  readonly zone: ZoneIndex
+  /** Its place among the zone's stations (0, then 1). */
+  readonly station: number
+  readonly manning: Manning
+}
+
+/** A zone's stations and their manning (core twenty, step 4): the budget covers every station of the zone alike. */
+export const stationsAtTheCut = (z: OurZone): StationAtTheCut[] => {
+  const share = budgetShare(z, 'station')
+  const manning: Manning = share === 0 ? 'shut' : share < 1 ? 'half' : 'manned'
+  return Array.from({ length: z.buildings.stations }, (_, station) => ({ zone: zoneIndexOf(z), station, manning }))
+}
+
 export interface CutReading {
   /** The three the day counted most: the first leads, the other two patrol (rule 17). */
   readonly leaders: readonly Exhibit[]
@@ -36,6 +53,13 @@ export interface CutReading {
   readonly penRaptors: number
   /** The zones the player built (animals, resorts, stations, a stable, or the landing's own). */
   readonly built: readonly ZoneIndex[]
+  /**
+   * Core twenty, step 4 (06 section 10: "at night it is a post with nobody at it"): each station the player built, by
+   * zone and by its place among the zone's stations, and how it is manned at the cut, as its budget is set (R187): full
+   * is manned, half is half-manned, shut is a post with nobody at it. With running costs off every station is manned.
+   * What the night does with a post so manned is the night's rules (gameplay's).
+   */
+  readonly stations: readonly StationAtTheCut[]
   /** The repairs (rule 16): the zones offered, the leader's first when it lives away from the door, then wild zones for a bare island's spilled cargo; K of them. */
   readonly repairs: { readonly zones: readonly ZoneIndex[]; readonly wild: readonly ZoneIndex[]; readonly k: number; readonly must: ZoneIndex | null }
 }
@@ -98,7 +122,7 @@ export function cutReading(island: Island): CutReading {
     .map(({ i }) => i)
   const m = offered.length + wild.length
   const k = Math.min(m, m >= 5 ? 3 : Math.max(2, m - 1))
-  return { leaders, posse, pens: penStates, wildRaptors, penRaptors, built: built.map(zoneIndexOf), repairs: { zones: offered, wild, k, must } }
+  return { leaders, posse, pens: penStates, wildRaptors, penRaptors, built: built.map(zoneIndexOf), stations: o.flatMap(stationsAtTheCut), repairs: { zones: offered, wild, k, must } }
 }
 
 /** One zone's raptors at night, two to a pair (rule 17). */
