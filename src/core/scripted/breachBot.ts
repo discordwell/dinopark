@@ -29,6 +29,7 @@ import { FRESH_EYE, look, type EyeGoal, type ScreenEye } from './screenEye.ts'
 import { clearLine, costFrom, fieldTo, nextPoint } from '../breach/way.ts'
 import { leadOf } from '../breach/lead.ts'
 import { believed, mapReading, radioPress, readerOf, wayGoal, type WayMind } from './mapReader.ts'
+import * as exact from '../geom/exactMath.ts'
 
 // ---------------------------------------------------------------- the way, and what a person walks round
 
@@ -73,7 +74,7 @@ function largeAnimalCells(level: BreachLevel, b: BreachState, ahead: Vec2): Site
 
 // ---------------------------------------------------------------- the bot
 
-const yawTo = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
+const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(to.z - from.z))
 
 /** Close enough to hold use at the relay: well inside the use range, or in the rules' own reach of it (R87: the box in front). */
 function atBox(level: BreachLevel, b: BreachState, cell: SiteCell, box: Vec2): boolean {
@@ -242,8 +243,8 @@ function nearestRefuge(level: BreachLevel, b: BreachState, sites: readonly SiteC
     if (chaser === null || distance(me, chaser) >= distance(me, g.at)) return false
     const to = { x: g.at.x - me.x, z: g.at.z - me.z }
     const it = { x: chaser.x - me.x, z: chaser.z - me.z }
-    const cos = (to.x * it.x + to.z * it.z) / Math.max(1e-9, Math.hypot(to.x, to.z) * Math.hypot(it.x, it.z))
-    return cos > Math.cos(Math.PI / 4)
+    const cos = (to.x * it.x + to.z * it.z) / Math.max(1e-9, exact.hypot2(to.x, to.z) * exact.hypot2(it.x, it.z))
+    return cos > exact.cos(Math.PI / 4)
   }
   const ahead = all.filter((g) => !past(g))
   const goals = ahead.length > 0 ? ahead : all
@@ -420,7 +421,7 @@ function shoot(act: BreachAct, actor: Actor, skill: number, p: Profile = BREACH_
   const yaw = yawTo(b.player.at, actor.at) + error + wide
   // R135 (1): a round meets the body only where the sight is up and down too: the hand puts it on the body's middle.
   const spine = spineOf(actor)
-  const pitch = Math.atan2((spine.low + spine.high) / 2 - PLAYER.eyeHeight, distance(b.player.at, actor.at))
+  const pitch = exact.atan2((spine.low + spine.high) / 2 - PLAYER.eyeHeight, distance(b.player.at, actor.at))
   return { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yaw), pitchDelta: pitch - b.player.pitch, fire: b.player.cooldown === 0 }
 }
 

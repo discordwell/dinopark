@@ -22,6 +22,7 @@ import { OPENING_PLAN } from '../data/opening.ts'
 import { relayBoxGap } from '../../level/pads.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { createRng, type Rng } from '../rng.ts'
+import * as exact from '../geom/exactMath.ts'
 
 export type Side = 'north' | 'east' | 'south' | 'west'
 export const SIDES: readonly Side[] = ['north', 'east', 'south', 'west']
@@ -111,7 +112,7 @@ function pavingStrips(layout: PavedLayout, m: number): EntityView[] {
     const az = (cellY(from) + 0.5) * m
     const bx = (cellX(to) + 0.5) * m
     const bz = (cellY(to) + 0.5) * m
-    const run = Math.hypot(bx - ax, bz - az) + width
+    const run = exact.hypot2(bx - ax, bz - az) + width
     const asset = assetOf(k)
     // A tile is `length` across (its x) and `scale` of its size along (its z); facing turns z onto x.
     out.push(entity(key, asset, v3((ax + bx) / 2, 0, (az + bz) / 2), { facing: alongX ? Math.PI / 2 : 0, length: width, scale: run / size(asset) }))
@@ -180,7 +181,7 @@ const PEN_KINDS: ReadonlySet<CellKind> = new Set(['heldPen', 'emptyPen', 'gate']
  * the box's faces, as the rules measure it): the lever stands in an opening of the rail.
  */
 function inLeversWay(level: BreachLevel, a: { x: number; z: number }, b: { x: number; z: number }): boolean {
-  const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / DRESSING.railLeverStep))
+  const steps = Math.max(1, Math.ceil(exact.hypot2(b.x - a.x, b.z - a.z) / DRESSING.railLeverStep))
   return level.relays.some((r) =>
     Array.from({ length: steps + 1 }, (_, k) => k / steps).some((t) => relayBoxGap(r, { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }) <= PLAYER.relayReachMetres),
   )
@@ -374,15 +375,15 @@ export function bannerPosts(level: BreachLevel, park: ParkState, pools: readonly
       const [dx, dz] = [to.x - from.x, to.z - from.z]
       const L2 = dx * dx + dz * dz
       const t = L2 === 0 ? 0 : Math.max(0, Math.min(under, ((x - from.x) * dx + (z - from.z) * dz) / L2))
-      return Math.hypot(from.x + t * dx - x, from.z + t * dz - z) < B.clearOfSight
+      return exact.hypot2(from.x + t * dx - x, from.z + t * dz - z) < B.clearOfSight
     }))
   /** Puts a post at (x, z) facing (tx, tz) on the walk, unless it would stand on paving, on the cell's walk lamp, before a gate or station, or in a job light's sight from the door. */
   const post = (cell: SiteCell, x: number, z: number, tx: number, tz: number): boolean => {
     if (inSight(x, z)) return false
     const lamp = lampSpot(layout, cell, m)
     // Nor within `offset` of a post already up (the road's run and the walk's crossing it put two a metre apart).
-    if (paved(x, z) || Math.hypot(x - lamp.x, z - lamp.z) < B.clearOfLamp || pools.some((p) => Math.hypot(x - p.x, z - p.z) < B.clearOfPool) || posts.some((e) => Math.hypot(x - e.at.x, z - e.at.z) < B.offset)) return false
-    posts.push(entity(`banner:${posts.length}`, 'prop.lamp', v3(x, 0, z), { clip: 'dead', facing: Math.atan2(tx - x, tz - z) }))
+    if (paved(x, z) || exact.hypot2(x - lamp.x, z - lamp.z) < B.clearOfLamp || pools.some((p) => exact.hypot2(x - p.x, z - p.z) < B.clearOfPool) || posts.some((e) => exact.hypot2(x - e.at.x, z - e.at.z) < B.offset)) return false
+    posts.push(entity(`banner:${posts.length}`, 'prop.lamp', v3(x, 0, z), { clip: 'dead', facing: exact.atan2(tx - x, tz - z) }))
     lit.push({ x, z })
     return true
   }
@@ -396,7 +397,7 @@ export function bannerPosts(level: BreachLevel, park: ParkState, pools: readonly
     const mouth = SIDES.some((s) => { const n = neighbour(cell, s); return n !== null && level.grid[n] === 'glass' })
     if (straight && !mouth) continue
     const c = centre(cell)
-    if (lit.some((p) => Math.hypot(p.x - c.x, p.z - c.z) <= B.turn)) continue
+    if (lit.some((p) => exact.hypot2(p.x - c.x, p.z - c.z) <= B.turn)) continue
     const [dx, dz] = STEP[SIDES.find((s) => joins.has(s)) ?? 'north']
     // Abeam the centre, else on a corner between the arms (a crossing has no verge abeam).
     const corners = [[1, 1], [1, -1], [-1, -1], [-1, 1]] as const

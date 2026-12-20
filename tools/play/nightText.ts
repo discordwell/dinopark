@@ -2,15 +2,18 @@
  * The night's ops as plain text an agent reads in a few seconds: `lookText` (what is in sight, heard and on the screen),
  * `mapText` (the held map's face, as the view draws it), and `truthOf` (the whole state, for an analyst).
  */
+import { heardWords } from '../../src/core/data/heardWords.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { MapGround, MapView } from '../../src/contract/view.ts'
+import { NATIVE_LOOK } from '../../src/core/data/bot.ts'
 import { PLAYER } from '../../src/core/data/breach.ts'
 import { SITE, TICK_HZ } from '../../src/core/data/scale.ts'
+import * as exact from '../../src/core/geom/exactMath.ts'
 import { helpLine } from '../../src/core/view/help.ts'
 import { IDLE_UI } from '../../src/core/view/screen.ts'
 import { hurtToldOf, strikeMarks, tellBearings } from '../../src/core/view/screenMarks.ts'
 import type { Held, LookData } from './nightPlay.ts'
-import { bearingOf, FRAME_ASPECT, type Bearing } from './perceive.ts'
+import { bearingOf, FRAME_ASPECT, type Bearing, type InTheWay } from './perceive.ts'
 
 const clockOf = (ticks: number): string => {
   const s = ticks / TICK_HZ
@@ -62,7 +65,7 @@ function paceWords(metres: number, seconds: number): string {
 export function heldWords(h: Held): string {
   const parts: string[] = []
   if (h.moveX !== 0 || h.moveZ !== 0) {
-    const deg = (Math.atan2(h.moveX, h.moveZ) * 180) / Math.PI
+    const deg = (exact.atan2(h.moveX, h.moveZ) * 180) / Math.PI
     const hour = Math.round((((deg % 360) + 360) % 360) / 30) % 12
     parts.push(`${h.sprint ? 'run' : h.crouch ? 'sneak' : 'walk'} toward ${hour === 0 ? 12 : hour} o'clock`)
   } else if (h.crouch) parts.push('crouch')
@@ -129,7 +132,14 @@ export function lookText(d: LookData, reactionTicks: number): string {
   for (const a of seen.animals) lines.push(`  ${a.what}, ${aim(a.bearing)}, ${a.doing}${a.how === 'eyes' ? '' : `, facing ${a.facing === 'you' ? 'you' : a.facing === 'away' ? 'away' : 'across'}`}`)
   if (seen.people.length) lines.push('People in sight:', ...seen.people.map((p) => `  ${p.what}, ${aim(p.bearing)}${p.state ? `, ${p.state}` : ''}`))
   lines.push(seen.built.length ? 'Built things in sight:' : 'Built things in sight: none.')
-  for (const t of seen.built.slice(0, 10)) lines.push(`  ${t.what}${t.state ? ` (${t.state})` : ''}, ${aim(t.bearing)}`)
+  for (const t of seen.built.slice(0, 10)) lines.push(`  ${t.what}${t.state ? ` (${t.state})` : ''}${t.door ? `, its door on the ${t.door.compass} side, ${t.door.fromYou}` : ''}, ${aim(t.bearing)}`)
+  // What stops a walk, within reach in the frame (perceive.ts wayAhead): its nearest point and the frame's span of it.
+  const span = (w: InTheWay): string => {
+    const side = (deg: number): string => (Math.round(deg) === 0 ? 'ahead' : `${Math.abs(Math.round(deg))} deg ${deg > 0 ? 'right' : 'left'}`)
+    return Math.round(w.from) === Math.round(w.to) ? '' : `, from ${side(w.from)} to ${side(w.to)}`
+  }
+  lines.push(seen.way.length ? `In your way within ${NATIVE_LOOK.wayMetres} m:` : `In your way within ${NATIVE_LOOK.wayMetres} m: nothing.`)
+  for (const w of seen.way) lines.push(`  ${w.what}, ${aim(w.bearing)}${span(w)}`)
   const lamps = seen.lamps.slice(0, 6).map((l) => `${where(l)}${l.way ? ' (bright)' : ''}`)
   if (lamps.length) lines.push(`Lit lamps in sight (${seen.lamps.length}): ${lamps.join('; ')}.`)
   const jobs = seen.jobLights.map((j) => `${j.state === 'next' ? 'pulsing' : j.state === 'todo' ? 'low' : j.state === 'done' ? 'amber' : j.state === 'way' ? 'over the shelter door' : 'off'} at ${where(j)}`)
@@ -160,23 +170,8 @@ export function lookText(d: LookData, reactionTicks: number): string {
   return lines.join('\n') + '\n'
 }
 
-/** Sounds in plain words; one not listed is said by its cue name. */
-const SOUND_WORDS: Readonly<Record<string, string>> = {
-  'animal.hiss': 'a hiss', 'pack.chitter': 'chittering', 'animal.roar': 'a roar', 'animal.call': 'a call', 'big.call': 'a huge call',
-  'animal.step': 'heavy footfalls', 'animal.feed': 'feeding', 'animal.near': 'something close', 'animal.charge': 'a charge',
-  'animal.hurt': 'an animal hurt', 'animal.die': 'an animal dying', 'animal.flinch': 'a round landing in an animal', 'animal.settle': 'an animal settling',
-  'animal.turn': 'an animal turning', 'animal.fall': 'a heavy fall', 'animal.rise': 'something heavy getting up', 'pack.follow': 'a low chuckle',
-  'pack.rise': 'a pack rising', 'pack.flee': 'something running off', 'pack.cry': 'a cry over a body', 'pack.wound': 'a wounded cry and yelps',
-  'rifle.shot': 'your rifle', 'rifle.dry': 'a dry click', 'rifle.reload': 'the rifle loaded', 'job.horn': 'a horn', 'job.done': 'a bolt going home',
-  'relay.breaker': 'a breaker thrown', 'relay.already': 'a lever already down', 'door.open': 'a heavy door opening', 'door.barred': 'a barred door',
-  'station.save': 'a station door', 'station.dead': 'a dead click', 'rack.empty': 'an empty rack', 'rack.take': 'rounds taken from a rack',
-  'night.siren': 'a siren', 'member.shout': 'a man shouting', 'member.step': 'boots', 'member.die': 'a man dying', 'member.hit': 'a man hit',
-  'member.rifle': "a man's rifle", 'member.boot': 'boots running', 'player.die': 'your death', 'player.wake': 'waking', 'player.hurt': 'you are hit',
-  'player.mend.station': 'your wound dressed', 'player.mend.quiet': 'your breath steadying', 'step.bump': 'you bump into something',
-  'step.bump.water': 'you wade into water', 'sting.strike': 'a sting', 'sting.ending': 'the ending', 'radio.rollCall': 'the radio roll call',
-  'radio.chatter': 'radio chatter', 'contain.failed': 'the contain failed',
-}
-export const soundWords = (sound: string): string => SOUND_WORDS[sound] ?? sound.replace('.', ' ')
+/** Sounds in the plain words of the one table step mode prints too (src/core/data/heardWords.ts); one not listed is said by its name. */
+export const soundWords = (sound: string): string => heardWords(sound) ?? sound
 
 const GROUND: Readonly<Record<MapGround, string>> = { meadow: '.', walk: '=', road: '-', forest: '^', water: '~', pen: ',', building: '#' }
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']
@@ -213,7 +208,7 @@ export function mapText(act: BreachAct, map: MapView | null): string {
   const lines = [`The map, raised ${map.raisedSeconds.toFixed(1)} s. North is up; one character a site cell (${metres} m).`]
   lines.push('   ' + Array.from({ length: SITE.width }, (_, x) => String(x % 10)).join(''))
   rows.forEach((r, y) => lines.push(`${String(y).padStart(2)} ${r.join('')}`))
-  lines.push('Key: . meadow  = walk  - road  ^ forest  ~ water  , pen ground  # building  P pen')
+  lines.push('Key: . meadow  = walk  - road  ^ forest  ~ water (all of it stops you: nobody wades in)  , pen ground  # building  P pen')
   if (!map.way) lines.push('     R a job to do  r a job done  S station  H shelter  V the lead  @ you (a mark hides what lies under it)')
   if (me) lines.push(`You at ${at(me.x, me.y)}, the arrow facing ${COMPASS[Math.round(((-map.facing / (Math.PI / 4)) % 8 + 8) % 8) % 8]}.`)
   if (jobs.length) lines.push(`Jobs, each in its socket's shape: ${jobs.map((m) => `${m.kind === 'relayOn' ? 'done' : 'to do'} at ${at(m.x, m.y)} (${m.shape ?? 'lever'})`).join('; ')}.`)

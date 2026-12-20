@@ -18,6 +18,7 @@ import { lineOfSight } from '../geom/ray.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { breachView } from '../view/firstPersonView.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** What it walks at, and why: the beacon of a dead relay, a lit station, a lit lamp, a bearing off the map, the strongpoint the map marks. */
 export type SeenKind = 'beacon' | 'station' | 'lamp' | 'map' | 'strongpoint'
@@ -72,12 +73,12 @@ function inView(act: BreachAct, view: FirstPersonView, cone: number, visited: re
   const m = level.cellWorldMetres
   const me = b.player.at
   const colliders = levelColliders(level)
-  const facing = { x: -Math.sin(b.player.yaw), z: -Math.cos(b.player.yaw) }
+  const facing = { x: -exact.sin(b.player.yaw), z: -exact.cos(b.player.yaw) }
   const ahead = (at: Vec2): boolean => {
     if (cone >= Math.PI) return true
     const d = { x: at.x - me.x, z: at.z - me.z }
-    const len = Math.hypot(d.x, d.z)
-    return len < 1e-6 || (d.x * facing.x + d.z * facing.z) / len >= Math.cos(cone)
+    const len = exact.hypot2(d.x, d.z)
+    return len < 1e-6 || (d.x * facing.x + d.z * facing.z) / len >= exact.cos(cone)
   }
   const sees = (at: Vec2, reach: number): boolean => distance(me, at) <= reach && ahead(at) && lineOfSight(colliders, me, at)
   const out: Seen[] = []
@@ -117,10 +118,10 @@ function offTheMap(act: BreachAct, view: FirstPersonView, tick: number): Seen | 
   const kind: SeenKind = dark.length > 0 ? 'map' : 'strongpoint'
   const far = distance(me, goal)
   if (kind === 'strongpoint' || far <= SCREEN_PLAYER.mapLegMetres) return { at: goal, kind, key: `map:${tick}`, cell: cellAt(act, goal) }
-  const bearing = Math.atan2(goal.z - me.z, goal.x - me.x) + (spread(tick) * SCREEN_PLAYER.mapErrorDegrees * Math.PI) / 180
+  const bearing = exact.atan2(goal.z - me.z, goal.x - me.x) + (spread(tick) * SCREEN_PLAYER.mapErrorDegrees * Math.PI) / 180
   const [w, h] = [SITE.width * m, (act.level.grid.length / SITE.width) * m]
   const clamp = (v: number, most: number): number => Math.max(m / 2, Math.min(most - m / 2, v))
-  const at = { x: clamp(me.x + Math.cos(bearing) * SCREEN_PLAYER.mapLegMetres, w), z: clamp(me.z + Math.sin(bearing) * SCREEN_PLAYER.mapLegMetres, h) }
+  const at = { x: clamp(me.x + exact.cos(bearing) * SCREEN_PLAYER.mapLegMetres, w), z: clamp(me.z + exact.sin(bearing) * SCREEN_PLAYER.mapLegMetres, h) }
   return { at, kind, key: `map:${tick}`, cell: cellAt(act, at) }
 }
 

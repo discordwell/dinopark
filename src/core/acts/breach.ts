@@ -31,6 +31,7 @@ import { SITE, TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, tickOf } from '../ids.ts'
 import { lineOfSight, raycast } from '../geom/ray.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** A hold that has run this long has run its full time; sums of tick lengths fall a hair short. */
 const HOLD_EPSILON = 1e-9
@@ -434,7 +435,7 @@ function fireRay(
     if (passed(a) || a.rounds !== FODDER.roundsToDrop || att === undefined || att.state !== 'ignoring' || att.noticed > 0) return false
     const d = distance(player.at, a.at)
     if (d > range || (best !== null && d >= best.t)) return false
-    const off = Math.abs(Math.atan2(Math.sin(yawOf(player.at, a.at) - player.yaw), Math.cos(yawOf(player.at, a.at) - player.yaw)))
+    const off = Math.abs(exact.atan2(exact.sin(yawOf(player.at, a.at) - player.yaw), exact.cos(yawOf(player.at, a.at) - player.yaw)))
     return off <= (AMMO.sureDegrees * Math.PI) / 180 && sightOnMiddle(player, a, d, AMMO.sureDegrees) && lineOfSight(colliders, player.at, a.at)
   }).sort((x, y) => distance(player.at, x.at) - distance(player.at, y.at))[0]
   // 05 rule 8: the big one is shot as an animal is, its body as wide as its kind's.
@@ -446,7 +447,7 @@ function fireRay(
 }
 
 /** The yaw that faces from `from` to `to` (as `PlayerState.yaw`: 0 faces -z). */
-const yawOf = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
+const yawOf = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(to.z - from.z))
 
 function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, events: GameEvent[]): BreachState {
   // 05 rule 3: a man the cut cut off, waiting here, joins you (his face lights).

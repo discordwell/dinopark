@@ -22,12 +22,13 @@ import { lineOfSight } from '../geom/ray.ts'
 import { openingPoint } from './opening.ts'
 import { mendApproaches } from './wayApproach.ts'
 import { allNightLamps, burningAt } from './wayLamps.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** Whether the level is laid for the map's night (`withWay`): the one question every rule asks of it. */
 export const mapNightOn = (level: Pick<BreachLevel, 'way'>): level is BreachLevel & { readonly way: WayLevel } => level.way !== undefined
 
 /** The yaw that looks from `from` toward `to` (PlayerState.yaw: 0 faces north, -z; positive turns left). */
-const yawTo = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
+const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(to.z - from.z))
 
 /**
  * The map's night's things, from the park at the cut: the checkpoint where the tunnel comes out, the pad with its wrecks,
@@ -167,7 +168,7 @@ export function drawnBearings(seed: number, bearings: Bearings, at: Vec2, yaw: n
   const span = BEARINGS.truthMost - BEARINGS.truthLeast
   const off = BEARINGS.truthLeast + span * unit(seed, bearings.grewAt, 1)
   const angle = 2 * Math.PI * unit(seed, bearings.grewAt, 2)
-  const centre = { x: at.x - Math.cos(angle) * off * bearings.circleMetres, z: at.z - Math.sin(angle) * off * bearings.circleMetres }
+  const centre = { x: at.x - exact.cos(angle) * off * bearings.circleMetres, z: at.z - exact.sin(angle) * off * bearings.circleMetres }
   const halfAngle = (bearings.fanDegrees * Math.PI) / 180
   const side = unit(seed, bearings.grewAt, 3) < 0.5 ? -1 : 1
   const turn = side * (BEARINGS.truthLeast + span * unit(seed, bearings.grewAt, 4)) * halfAngle

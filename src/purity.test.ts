@@ -55,3 +55,23 @@ it('keeps src/core and src/level free of three, browser modules, the DOM, clocks
   expect(files.length).toBeGreaterThan(0)
   expect(files.flatMap(violations)).toEqual([])
 })
+
+// R189 (4): ECMAScript leaves the last bit of these to the engine, and a Mac's Node answered Math.sin one bit away from
+// a PC's, which moved five pinned levels. The rules take them from src/core/geom/exactMath.ts, made of exact steps; a
+// whole power is a product or exact.powInt. Tests may use Math's: they are not the rules.
+const unspecifiedMath = /\bMath\.(?:sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|tanh|asinh|acosh|atanh|exp|expm1|log|log1p|log2|log10|pow|cbrt|hypot)\b|\*\*/
+
+it('keeps src/core and src/level off the Math functions whose last bit the engine picks', () => {
+  const found = pureDirs
+    .filter((dir) => existsSync(dir))
+    .flatMap((dir) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).map((name) => join(dir, name)))
+    .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
+    .flatMap((file) =>
+      readFileSync(file, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '))
+        .replace(/\/\/.*$/gm, '')
+        .split('\n')
+        .flatMap((line, i) => (unspecifiedMath.test(line) ? [`${relative(src, file)}:${i + 1} ${line.trim()}`] : [])),
+    )
+  expect(found).toEqual([])
+})

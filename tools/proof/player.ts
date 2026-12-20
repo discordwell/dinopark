@@ -29,6 +29,7 @@ import type { Persona } from '../../src/core/scripted/personas.ts'
 import { THRILL_SEEKER, type ParkPlan } from '../../src/testing/parks.ts'
 import { idsOf, seedSteps, seriesASteps } from './plan.ts'
 import { refugeDark } from '../../src/core/breach/power.ts'
+import * as exact from '../../src/core/geom/exactMath.ts'
 
 /** One move: an input through `act`, then `step` seconds of clock (either may be absent). */
 export interface Move {
@@ -72,9 +73,9 @@ export const hold = (input: FirstPersonInput, seconds: number, note: string): Mo
   note,
 })
 
-const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
+const wrapAngle = (a: number): number => exact.atan2(exact.sin(a), exact.cos(a))
 /** The yaw that faces from `a` to `b` (forward(yaw) points at b). */
-const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z))
+const yawTo = (a: Vec2, b: Vec2): number => exact.atan2(-(b.x - a.x), -(b.z - a.z))
 
 export interface Player {
   /** The next move for this state. */

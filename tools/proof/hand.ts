@@ -13,8 +13,9 @@
 //                                                         step mode: runs the game 15 ticks (a tick is 1/30 s; ms=500
 //                                                         is the same, rounded to whole ticks) and prints the ticks run,
 //                                                         the screenshot's path, op=clock's line and each sound started
-//                                                         since the last read: `+0.27s animal.hiss loud 0.512 behind near`,
-//                                                         its time into the step, its loudness (1 is a sound at its full
+//                                                         since the last read: `+0.27s animal.hiss (a hiss) loud 0.512 behind near`,
+//                                                         its time into the step, its name and the plain words of
+//                                                         src/core/data/heardWords.ts, its loudness (1 is a sound at its full
 //                                                         strength, as near as it gets; a few are louder by design, a
 //                                                         raptor's tell is 2), its side of the way the player faces (ahead,
 //                                                         left, right, behind, each a quarter, so ahead is within 45
@@ -85,6 +86,7 @@ import { TICK_HZ, TICK_SECONDS } from '../../src/core/data/scale.ts'
 import type {} from '../../src/contract/hooks.ts'
 import { playedScript } from '../pack-played.ts'
 import { installStepClock } from './stepClock.ts'
+import { heardWords } from '../../src/core/data/heardWords.ts'
 import { type Heard, heardLine } from '../../src/game/sound/ears.ts'
 
 const args = process.argv.slice(2)
@@ -148,6 +150,16 @@ let shots = readdirSync(out).filter((name) => /^\d{3}/.test(name)).length
 const CENTRE = { x: 640, y: 400 }
 // The longest drag that stays on the 1280x800 page from its middle.
 const TURN_DRAG_PX = 320
+
+/**
+ * Addendum 33, for the tool: the sound's line (src/game/sound/ears.ts) with what a person would call it after its name,
+ * from the one table of plain words (src/core/data/heardWords.ts): `+0.27s animal.hiss (a hiss) loud 0.512 behind near`.
+ */
+function spoken(heard: Heard, from: number, sign: '' | '+'): string {
+  const line = heardLine(heard, from, sign)
+  const words = heardWords(heard.key)
+  return words === null ? line : line.replace(` ${heard.key} `, ` ${heard.key} (${words}) `)
+}
 
 const takeHeard = (): Promise<Heard[]> => page.evaluate(() => (window as unknown as { __heard: Heard[] }).__heard.splice(0))
 const locked = (): Promise<boolean> => page.evaluate(() => document.pointerLockElement !== null)
@@ -282,7 +294,7 @@ async function step(q: URLSearchParams): Promise<string> {
     at = next
   }
   drawn = { frames: ticks, ms }
-  const heard = (await takeHeard()).map((h) => heardLine(h, start * TICK_MS, '+'))
+  const heard = (await takeHeard()).map((h) => spoken(h, start * TICK_MS, '+'))
   return [
     `${ticks} ticks = ${(ticks * TICK_SECONDS).toFixed(3)} s (a tick is 1/${TICK_HZ} s); its inputs land ${(REACTION_MS / 1000).toFixed(3)} s in, read from tick ${REACTION_TICK}`,
     await shoot(q.get('name')),
@@ -377,7 +389,7 @@ async function perform(op: string, q: URLSearchParams): Promise<string> {
       // Step mode: the page as it stands, a click or a key since the last frame included, with no game time.
       if (stepMode) await page.evaluate(() => window.__handClock!.redraw())
       return shoot(q.get('name'))
-    case 'heard': return (await takeHeard()).map((h) => heardLine(h, 0, '')).join('\n')
+    case 'heard': return (await takeHeard()).map((h) => spoken(h, 0, '')).join('\n')
     case 'text':
       if (stepMode) await page.evaluate(() => window.__handClock!.redraw())
       return page.evaluate(() => document.body.innerText)

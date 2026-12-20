@@ -28,6 +28,7 @@ import { penId } from '../ids.ts'
 import { cutReading, nightPairs, type Exhibit, type PenNight } from './cut.ts'
 import type { Island, OurZone, ZoneIndex } from './state.ts'
 import { isOurs, zoneIndexOf } from './zones.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** Cells a zone takes on the night's site. */
 export const ZONE_CELLS = { w: W / ISLAND_NIGHT.across, h: H / ISLAND_NIGHT.down } as const
@@ -134,7 +135,7 @@ function spotsIn(o: { x0: number; y0: number }, side: number, near: number): { c
   const out: { corner: number; turn: (typeof TURNS)[number]; d: number }[] = []
   for (let y = o.y0; y <= o.y0 + ZONE_CELLS.h - side; y++) {
     for (let x = o.x0; x <= o.x0 + ZONE_CELLS.w - side; x++) {
-      const d = Math.hypot(x + side / 2 - xOf(near), y + side / 2 - yOf(near))
+      const d = exact.hypot2(x + side / 2 - xOf(near), y + side / 2 - yOf(near))
       for (const turn of TURNS) out.push({ corner: cellOf(x, y), turn, d })
     }
   }
@@ -183,7 +184,7 @@ export function islandNight(island: Island): IslandNight {
   // (core round thirteen); a pen no zone of ours can seat is left at home and counted (a landing zone holds up to
   // eleven of the zoo's pens on 150 cells, which the builder's spacing cannot seat).
   const near = (z: OurZone): { x0: number; y0: number }[] =>
-    [...ours].sort((a, b) => Math.hypot(a.x - z.x, a.y - z.y) - Math.hypot(b.x - z.x, b.y - z.y) || zoneIndexOf(a) - zoneIndexOf(b)).map((q) => originOf(w, q))
+    [...ours].sort((a, b) => exact.hypot2(a.x - z.x, a.y - z.y) - exact.hypot2(b.x - z.x, b.y - z.y) || zoneIndexOf(a) - zoneIndexOf(b)).map((q) => originOf(w, q))
   const anchor = (o: { x0: number; y0: number }): number => (o.x0 === home.x0 && o.y0 === home.y0 ? door : centreOf(o))
   // Pens, in the day's count (cut.ts), each in its zone or the nearest of ours in the block with room.
   const penOf = new Map<string, number>()
