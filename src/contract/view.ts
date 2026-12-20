@@ -78,6 +78,8 @@ export type SoundName =
   | 'verdict.met' | 'verdict.metLate' | 'verdict.late' | 'verdict.bridge' | 'verdict.missed' | 'verdict.last'
   | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'
   | 'rifle.shot' | 'rifle.dry' | 'rifle.reload'
+  /** Sound fifteen: the map's night's pistol, its shot and its last shot with the slide locked back (the way lane's `shot`, gun 'pistol'). */
+  | 'pistol.shot' | 'pistol.lock'
   | 'job.horn' | 'job.done' | 'relay.breaker' | 'relay.already' | 'door.open' | 'door.barred' | 'station.save' | 'station.dead' | 'rack.empty' | 'rack.take'
   // Sound fourteen (gameplay's rifleFull, R95(d)): rounds at a rack and the rifle full: the round will not go in.
   | 'rack.full'

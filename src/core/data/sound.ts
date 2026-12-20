@@ -593,6 +593,20 @@ export const VOICES = {
   /* Sound eleven (the second fight: the empty click now brings the followers in): 0.2 to 0.34, so the cue is heard as one. */
   dry: { level: 0.34, triggerHz: 4200, trigger: 0.5, snapAt: 0.045, snapHz: 1350, snapQ: 3, snap: 1.4, knockHz: 520, knock: 0.6, ringHz: 2750, ringQ: 40, ringSeconds: 0.35, ring: 0.35 },
   reload: { level: 0.7, clicks: [0, 0.16, 0.34], hz: [1700, 2500, 1300], seconds: 0.03, slideHz: 3000, slideSeconds: 0.12 },
+  /**
+   * Sound fifteen, the map's night (08 section 3, art/checkpoint's fp.pistol): the pistol from the checkpoint's shelf. Not
+   * the rifle: a small sharp crack and a short high body (`crackHz`, `bodyHz` up, `bodySeconds` short) at your hand, the
+   * park answering it less (lighter `echoes`, a short `roll`), and its slide cycling straight after (`slide`: two quick
+   * clacks, `at` seconds after the shot), which the rifle never does. On the last round the slide stays back (`lock`): one
+   * harder, lower clack and the frame ringing, so you hear it is empty as you fire it, before any dry press.
+   */
+  pistol: {
+    level: 0.5,
+    crackSeconds: 0.01, crackHz: 4200, bodyHz: 210, toHz: 90, bodySeconds: 0.1, body: 0.5, boomHz: 1200,
+    echoes: [[0.18, 0.2, 2600], [0.42, 0.1, 1400]], rollSeconds: 0.9, rollHz: 220, roll: 0.12,
+    slide: { at: [0.03, 0.075], hz: [3200, 2100], seconds: 0.02, gain: 1.1, q: 6 },
+    lock: { at: 0.07, hz: 1600, seconds: 0.04, gain: 1.6, q: 4, ringHz: 3400, ringQ: 30, ringSeconds: 0.25, ring: 0.4 },
+  },
   /** R80: a station that saves: the bolt thrown behind you, and a low warm hum of safety. */
   save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4, humLowpassHz: 900 },
   /** The radio: a squelch, then a voice too garbled to make out. */

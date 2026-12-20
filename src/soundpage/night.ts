@@ -125,6 +125,9 @@ const cueRows: readonly Row[] = [
   // Your hands and body
   { id: 'rifle.shot', sound: 'rifle.shot', cue: mine('rifle.shot'), tells: 'You fired. Everything heard', event: 'shot', reach: SHOT_REACH, deserves: 1 },
   { id: 'rifle.dry', sound: 'rifle.dry', cue: mine('rifle.dry'), tells: 'Empty (and in the second fight, the followers come in)', event: 'dryFire', reach: 'at your hand', deserves: 2 },
+  // Sound fifteen: the map's night's pistol; its event (the way lane's `shot` with gun 'pistol') is not on main yet.
+  { id: 'pistol.shot', sound: 'pistol.shot', cue: mine('pistol.shot'), tells: 'You fired the pistol', event: "shot, gun 'pistol' (the way lane; waiting)", reach: SHOT_REACH, deserves: 1 },
+  { id: 'pistol.lock', sound: 'pistol.lock', cue: mine('pistol.lock'), tells: 'You fired its last round; it is empty', event: "shot, gun 'pistol', its last round (the way lane; waiting)", reach: SHOT_REACH, deserves: 2 },
   { id: 'rifle.reload', sound: 'rifle.reload', cue: mine('rifle.reload'), tells: 'Rounds into the rifle', event: 'refilled (armed), reloaded (armed)', reach: 'at your hand', deserves: 4 },
   { id: 'rack.take:6', sound: 'rack.take', cue: { ...mine('rack.take'), count: 6 }, tells: 'Six rounds into the rifle', event: 'refilled (05: with the rounds taken)', reach: 'at your hand', deserves: 4 },
   { id: 'step.walk', sound: 'step.walk', cue: mine('step.walk', 0.4), tells: 'You are walking', event: 'footstep (walk)', reach: 'no animal hears a walk', deserves: 5 },

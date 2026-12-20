@@ -1266,6 +1266,22 @@ function rifleOf(s: Strike, v: Rifle): void {
 
 const shot: Voice = (s) => rifleOf(s, VOICES.shot)
 
+/** Sound fifteen: the pistol (VOICES.pistol): its shot, its slide cycling after it, and on the last round its slide locked back. */
+function pistolOf(s: Strike, last: boolean): void {
+  const v = VOICES.pistol
+  rifleOf(s, v)
+  if (!last) {
+    v.slide.at.forEach((at, i) => tick(later(s, at), v.slide.hz[i] ?? v.slide.hz[0], v.slide.seconds, v.slide.gain, v.slide.q))
+    return
+  }
+  const lock = later(s, v.lock.at)
+  tick(lock, v.lock.hz, v.lock.seconds, v.lock.gain, v.lock.q)
+  const ring = osc(lock, 'sine', v.lock.ringHz, lock.t, v.lock.ringSeconds)
+  const re = envelope(s.ctx)
+  strike(re.gain, lock.t, v.lock.ring, 0.002, v.lock.ringSeconds)
+  ring.connect(filter(s.ctx, 'bandpass', v.lock.ringHz, v.lock.ringQ / 10)).connect(re).connect(s.out)
+}
+
 /** Sound seven, 05 rule 3: a man's rifle, not yours: heavier and rounder, and his lever worked after it. */
 const memberRifle: Voice = (s) => {
   const v = SAVE_SOUND.rifle
@@ -1740,6 +1756,8 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'rifle.shot': (s) => shot(into(s, VOICES.shot.level), null),
   'rifle.dry': (s) => dry(into(s, VOICES.dry.level), null),
   'rifle.reload': (s) => reload(into(s, VOICES.reload.level), null),
+  'pistol.shot': (s) => pistolOf(into(s, VOICES.pistol.level), false),
+  'pistol.lock': (s) => pistolOf(into(s, VOICES.pistol.level), true),
   'job.horn': (s) => jobHorn(into(s, VOICES.jobHorn.level), null),
   'job.done': (s) => jobDone(into(s, VOICES.jobDone.level), null),
   'big.call': bigCall,
