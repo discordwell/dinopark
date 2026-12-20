@@ -524,36 +524,75 @@ async function stranger(page: Page, url: (file: string) => string): Promise<void
 
 /** The island the third cold player cut twice by the Ice Age's part N and took for a freeze (docs/play/island-aa). */
 const DAY_OVER_SEED = 6
-/**
- * The coordinator's 20:18Z: the cut by the Ice Age's part N (07 rule 14) showed nothing under `?island=1` and left the day
- * looking frozen: the bars gone, the month bar looping, every zone's switch at "$0M" and refusing. A scripted player on
- * the cold player's seed is played to the act that cuts, that act made through the screen, and after it the screen must
- * say the day is over in one line that stays, its month bar standing full, and open nothing a click no longer works on.
- */
-async function dayOver(page: Page, url: (file: string) => string): Promise<void> {
-  let found: { before: Island; act: IslandAct; who: string } | null = null
+
+/** The click that cuts the day on DAY_OVER_SEED, found by the rules' scripted players: the island before it, and it. */
+function cuttingClick(): { before: Island; act: IslandAct; who: string } | null {
   for (const player of ISLAND_PLAYERS) {
     let isl = islandGameAtTheCut(DAY_OVER_SEED, player).landed
-    while (!found && !isl.cut && isl.month < PLAYER_RULES.monthsMost) {
+    while (!isl.cut && isl.month < PLAYER_RULES.monthsMost) {
       for (const a of planMonth(player, isl)) {
         const r = islandClick(isl, a)
         if (!r.ok) {
           if (ISLAND_STYLE[player].waits && r.refusal.code === 'cash') break
           continue
         }
-        if (r.island.cut) {
-          found = { before: isl, act: a, who: `${player} at month ${isl.month + 1}, ${a.do}` }
-          break
-        }
+        if (r.island.cut) return { before: isl, act: a, who: `${player} at month ${isl.month + 1}, ${a.do}` }
         isl = r.island
       }
-      if (found || isl.cut) break
+      if (isl.cut) break
       isl = endMonth(isl).island
     }
-    if (found) break
   }
+  return null
+}
+
+/**
+ * The day's end, both ways a screen meets it (R185 and the coordinator's 23:03Z):
+ * - with `onCut` (`?island=1` as the test page opens it, and the island day): the screen passes to the night with no
+ *   card and no line, as the zoo's breach does; the night's first frame comes.
+ * - with none (`&nonight=1`, a check's screen): the coordinator's 20:18Z, after the cut by the Ice Age's part N showed
+ *   nothing and left the day looking frozen. The screen says the day is over in one short line that stays and names
+ *   no night, its month bar standing full, and opens nothing a click no longer works on.
+ * Each plays a scripted player on the cold player's seed to the act that cuts, that act made through the screen.
+ */
+async function dayOver(page: Page, url: (file: string) => string): Promise<void> {
+  const found = cuttingClick()
   if (!found) return fail(`No scripted player on island ${DAY_OVER_SEED} reaches a click that cuts the day (core's players.ts): the day's end is not checked.`)
+  await handedOver(page, url, found)
+  await stopsAlone(page, url, found)
+}
+
+async function handedOver(page: Page, url: (file: string) => string, found: { before: Island; act: IslandAct; who: string }): Promise<void> {
   await page.goto(url(`?island=1&seed=${DAY_OVER_SEED}&headless=1`))
+  await ready(page)
+  await page.evaluate((t) => window.__island!.load(t), encodeIsland(found.before, 0))
+  await glided(page)
+  // Everything the page shows from the cut to the night's first frame: any card laid over it, and every line said.
+  await page.evaluate(() => {
+    const seen = { cards: [] as string[], said: [] as string[] }
+    ;(window as unknown as { __cutSeen: typeof seen }).__cutSeen = seen
+    const watch = new MutationObserver(() => {
+      if (window.__dino) return watch.disconnect()
+      for (const c of document.querySelectorAll<HTMLElement>('.overlay .card, .night-card')) if (!seen.cards.includes(c.innerText)) seen.cards.push(c.innerText)
+      const said = window.__island?.line()
+      if (said && !seen.said.includes(said)) seen.said.push(said)
+    })
+    watch.observe(document.body, { subtree: true, childList: true, characterData: true })
+  })
+  const at = await page.evaluate((c) => ({ took: window.__island!.act(c as never), said: window.__island?.line() ?? null }), found.act)
+  if (!at.took) return fail(`The screen refused the act that cuts the day (${found.who}).`)
+  if (at.said !== null) fail(`At the cut (${found.who}), on a screen the night takes, the assistant says "${at.said}": R185 sets no line where the night follows, so nothing by day names it.`)
+  const night = await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 300_000, polling: 200 }).then(() => true, () => false)
+  if (!night) return fail(`After ${found.who} on ?island=1 the night never came (window.__dino not ready in 300 s): the cut must hand the screen to the night (islandDay.ts islandAloneAtItsCut).`)
+  const after = await page.evaluate(() => ({ act: window.__dino!.state().game.act, island: window.__island !== undefined, seen: (window as unknown as { __cutSeen: { cards: string[]; said: string[] } }).__cutSeen }))
+  if (after.act !== 'breach' || after.island) fail(`After the cut the page shows ${after.act}${after.island ? ' with the island still open' : ''}: the night's first frame comes at once.`)
+  if (after.seen.cards.length) fail(`Between the cut and the night a card stood: ${JSON.stringify(after.seen.cards)} (R185: no card, as the zoo's breach; ISLAND_CUT.card in moveWords.ts).`)
+  if (after.seen.said.length) fail(`Between the cut and the night the assistant said ${JSON.stringify(after.seen.said)} (R185: no line where the night follows).`)
+  console.log(`  with onCut: ${found.who}, no card, no line, the night's first frame (${after.act})`)
+}
+
+async function stopsAlone(page: Page, url: (file: string) => string, found: { before: Island; act: IslandAct; who: string }): Promise<void> {
+  await page.goto(url(`?island=1&seed=${DAY_OVER_SEED}&headless=1&nonight=1`))
   await ready(page)
   await page.evaluate((t) => window.__island!.load(t), encodeIsland(found.before, 0))
   await glided(page)
@@ -563,11 +602,13 @@ async function dayOver(page: Page, url: (file: string) => string): Promise<void>
   const v = await page.evaluate(() => window.__island!.view())
   if (!v.cut) return fail(`After ${found.who} the rules' view shows no cut: the check's island is not the one that cuts.`)
   const said = await lineNow(page)
-  if (said !== ISLAND_LINES.dayOver) fail(`At the cut (${found.who}) the assistant says "${said ?? 'nothing'}": the screen must say the day is over (ISLAND_LINES.dayOver), or a player takes the stop for a freeze.`)
+  if (said !== ISLAND_LINES.dayOver) fail(`At the cut (${found.who}) on a screen with no onCut the assistant says "${said ?? 'nothing'}": the screen must say the day is over (ISLAND_LINES.dayOver), or a player takes the stop for a freeze.`)
+  if (/night/i.test(ISLAND_LINES.dayOver)) fail(`The day-over line "${ISLAND_LINES.dayOver}" names the night: nothing by day says what follows (R185).`)
   const bar = await page.evaluate(() => window.__island!.inMonth())
   if (bar !== ISLAND_LOOK.monthSeconds) fail(`A month and a half after the cut the month bar stands at ${bar.toFixed(1)} of ${ISLAND_LOOK.monthSeconds} s: it must stand full, not loop (islandClock.ts runClock).`)
   const buttons = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.il .bar-bottom button')].filter((b) => b.getClientRects().length > 0 && !b.closest('[hidden]')).map((b) => b.textContent?.trim() ?? ''))
   if (buttons.length) fail(`At the cut the bottom bar still shows buttons that do nothing (${buttons.join(', ')}).`)
+  if (await page.evaluate(() => window.__dino !== undefined)) fail('A screen opened with &nonight=1 (no onCut) opened the night at its cut.')
   const ours = v.zones.find((z) => z.land === 'ours')!
   const wild = v.zones.find((z) => z.land === 'wild')
   for (const z of [ours, wild]) {
@@ -580,8 +621,8 @@ async function dayOver(page: Page, url: (file: string) => string): Promise<void>
   }
   await page.click('.il .dp-advisor .say').catch(() => undefined)
   const still = await lineNow(page)
-  if (still !== ISLAND_LINES.dayOver) fail(`A click on the day-over line put it away ("${still ?? 'nothing'}"): it stays till the night takes the screen.`)
-  console.log(`  ${found.who}: cut by ${v.cut.by}; the line "${said}", the month bar at ${bar} of ${ISLAND_LOOK.monthSeconds} s, ${buttons.length} buttons on the bottom bar, a click on ours and wild land opened nothing`)
+  if (still !== ISLAND_LINES.dayOver) fail(`A click on the day-over line put it away ("${still ?? 'nothing'}"): it stays, the day stopped for good.`)
+  console.log(`  with no onCut: cut by ${v.cut.by}; the line "${said}", the month bar at ${bar} of ${ISLAND_LOOK.monthSeconds} s, ${buttons.length} buttons on the bottom bar, a click on ours and wild land opened nothing`)
 }
 
 type Case = { readonly name: string; readonly at: (month: number) => readonly ('gallimimus' | 'velociraptor')[]; readonly keepAtRed: boolean }

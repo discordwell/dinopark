@@ -11,7 +11,7 @@ import { flowRunDay, flowStart } from './fbFlow.ts'
 import { advice } from '../frontback/players.ts'
 import { gateSigns, iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, letterNote, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, keptInHand, grantOf, repeatKind, penClickedThrough } from './fbView.ts'
+import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, letterNote, gateRound, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, keptInHand, grantOf, repeatKind, penClickedThrough } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -304,6 +304,9 @@ describe('the letter that opens the towers', () => {
       const pen = penById(park, f.needPen!)!
       expect(f.towerMove.from).toEqual(squareCells(pen.corner, sideOf(pen.species)))
       expect(f.towerMove.seen.length).toBeGreaterThan(0)
+      // Round twenty-four: the turn's picture runs round the pen's own fence from its gate to the gate the turn makes.
+      expect(f.towerMove.gates.from).toBe(penEnds(pen).front)
+      if (f.towerMove.turnOnly) expect(f.towerMove.gates.to).not.toBe(f.towerMove.gates.from)
       // Following it: the pen lifted, the advisor's ground is lit, and the move there lets a platform be a tower.
       const held = fbFrame(park, { ...FB_IDLE, held: { kind: 'moving', id: pen.id } })
       expect(held.suggested).toEqual(f.towerMove.to)
@@ -661,5 +664,22 @@ describe('a hungry pen no yard can reach', () => {
     expect(frame.line).toBe(BOWL_MOVE(name))
     expect(frame.line).not.toContain('keeper yard')
     expect(frame.palette.find((t) => t.id === 'building.yard')?.hinted ?? false).toBe(false)
+  })
+})
+
+// Round twenty-four: the tower's turn is drawn as the pen's gate going round its fence (round twenty-three's circle read
+// as turning the camera): the short way round, through the corners between the two gates.
+describe("a turned pen's gate, round its fence", () => {
+  const c = { x: 10, y: 10 }
+  const cell = (x: number, y: number) => y * W + x
+  it('goes the short way, by the corners between', () => {
+    // North gate (outside cell above column 11) to east gate (outside cell right of row 12): by the top-right corner.
+    expect(gateRound(c, 4, cell(11, 9), cell(14, 12))).toEqual([{ x: 11.5, y: 10 }, { x: 14, y: 10 }, { x: 14, y: 12.5 }])
+    // North to west: by the top-left corner.
+    expect(gateRound(c, 4, cell(11, 9), cell(9, 12))).toEqual([{ x: 11.5, y: 10 }, { x: 10, y: 10 }, { x: 10, y: 12.5 }])
+    // North to south, the gates level: two corners whichever way, ending on the south fence.
+    const across = gateRound(c, 4, cell(11, 9), cell(11, 14))
+    expect(across).toHaveLength(4)
+    expect(across.at(-1)).toEqual({ x: 11.5, y: 14 })
   })
 })
