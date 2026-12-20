@@ -17,7 +17,7 @@ import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { WAY_LAMPS, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
+import { WAY_LAMPS, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -1651,7 +1651,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: way.gate.open >= 1 ? 'open' : 'closed' }))
     // Look round thirty: the radio a press of E answers (R178) is drawn where the rules hear it, out from the shelter's step,
     // so its key has a thing to stand on (keycaps.ts).
-    entities.push(entity('way:radio', 'prop.radio', on(way.radio)))
+    entities.push(entity('way:radio', 'prop.radio', on(way.radio), { scale: WAY_RADIO.scale }))
   }
 
   const { guardSave: save } = guardSaveOf(act, happened)

@@ -19,7 +19,7 @@ import { AMMO, PLAYER } from '../data/breach.ts'
 import { KEYCAP_AT } from '../data/look.ts'
 import { distance } from '../geom/vec2.ts'
 import { cellX, cellY } from '../ids.ts'
-import { openingKeycaps } from './opening.ts'
+import { mapRaisedFor, openingKeycaps } from './opening.ts'
 import { wayViewOf } from './wayView.ts'
 
 /** The things done with a key after the opening, each taught once at the thing (`keycapsOf`). */
@@ -92,7 +92,8 @@ export function keycapsOf(act: BreachAct): Keycap[] {
 export function foldedMapOf(act: BreachAct): boolean {
   const { breach: b } = act
   if (act.level.way !== undefined) return wayViewOf(act)?.prompt === true
-  return b.phase === 'crossing' && b.opening === null && b.map !== null && b.map.heldOnce !== true
+  // Not while the paper is up: raised (raisedSeconds), or still held up from the opening's pickup (mapRaisedFor).
+  return b.phase === 'crossing' && b.opening === null && b.map !== null && b.map.heldOnce !== true && b.map.raisedSeconds === 0 && mapRaisedFor(b) === null
 }
 
 /** The keycaps as a reader says them ("Hold E", "Press E", "Hold Shift W"), for tests and the word count; '' for none. */

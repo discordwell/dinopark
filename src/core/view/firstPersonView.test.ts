@@ -251,7 +251,7 @@ describe('the breach HUD', () => {
     const tick = (s: number) => tickOf(Math.round(s * 30))
     const map = { raisedSeconds: 0, circle: null, notes: [] }
     const at = (s: number, heldOnce: boolean) => withBreach({ phase: 'crossing', opening: null, tick: tick(s), map: heldOnce ? { ...map, heldOnce: true } : map, relaysOn: act.breach.relaysOn.map(() => false), player: { ...act.breach.player, at: at3, walkedMetres: 40 } })
-    for (const s of [1, BREACH_HUD.mapHintSeconds * 5]) {
+    for (const s of [30, BREACH_HUD.mapHintSeconds * 5]) {
       expect(breachView(at(s, false), []).foldedMap).toBe(true)
       expect(breachView(at(s, true), []).foldedMap).toBeUndefined()
       expect(keycapLine(at(s, false))).toBe('')

@@ -9,8 +9,11 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
 import { withWay } from '../breach/mapNight.ts'
+import { advanceGame } from '../game.ts'
+import { nextOpeningInput } from '../scripted/breachBot.ts'
 import { rackAt, rackPoint, refugeDark } from '../breach/power.ts'
 import { AMMO, PLAYER } from '../data/breach.ts'
+import { TICK_HZ } from '../data/scale.ts'
 import { atTheDoor, cutAt } from '../testing/cut.ts'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
@@ -48,8 +51,18 @@ describe.each(REFERENCE_PARK_NAMES)('on %s, a key shows at its thing the first t
 
   test('the map: the folded map with its key from the opening\'s end until it is first raised', () => {
     const map = start.breach.map!
-    expect(foldedMapOf(out(start, { map: { ...map, heldOnce: undefined } as BreachState['map'] }))).toBe(true)
-    expect(foldedMapOf(out(start, { map: { ...map, heldOnce: true } }))).toBe(false)
+    const later = (start.breach.tick + 30 * TICK_HZ) as Tick
+    expect(foldedMapOf(out(start, { tick: later, map: { ...map, heldOnce: undefined, raisedSeconds: 0 } as BreachState['map'] }))).toBe(true)
+    expect(foldedMapOf(out(start, { tick: later, map: { ...map, heldOnce: true, raisedSeconds: 0 } }))).toBe(false)
+    // Not while the paper is up: just picked up at the opening's end, or raised.
+    let picked: BreachAct = start
+    while (picked.breach.opening !== null) {
+      const next = advanceGame(picked, { act: 'breach', input: nextOpeningInput(picked) })
+      if (!next.ok || next.state.act !== 'breach') throw new Error('the opening did not end in the breach')
+      picked = next.state
+    }
+    expect(foldedMapOf(picked)).toBe(false)
+    expect(foldedMapOf(out(start, { tick: later, map: { ...map, heldOnce: undefined, raisedSeconds: 0.5 } as BreachState['map'] }))).toBe(false)
     // Not in the opening, where the map comes to hand with no key (R151).
     expect(foldedMapOf(start)).toBe(false)
   })

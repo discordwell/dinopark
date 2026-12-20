@@ -174,7 +174,7 @@ export function openingScenery(level: BreachLevel): EntityView[] {
 // ---------------------------------------------------------------- the frame
 
 /** Seconds since the map was picked up, while it is still held up; null otherwise. The door's grace (R30) starts at that tick and the door save is made at it. */
-function mapRaisedFor(b: BreachState): number | null {
+export function mapRaisedFor(b: BreachState): number | null {
   if (b.phase !== 'crossing' || b.save.at !== 'door' || b.reloads > 0 || b.doorSince == null || b.doorSince !== b.save.snapshot.tick) return null
   const seconds = (b.tick - b.save.snapshot.tick) / TICK_HZ
   return seconds >= 0 && seconds < SET.mapRaisedSeconds ? seconds : null

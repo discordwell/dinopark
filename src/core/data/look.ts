@@ -546,9 +546,15 @@ export const JOB_PLACE = { nearCells: 1.5 } as const
  * with a bar under it; one with no place in the world stands `above` print rows over the frame's bottom; one out of
  * the frame stands at its edge, `edge` print pixels in, on the side it lies.
  */
+/**
+ * Look round thirty: the map's night's radio at the airstrip (R178), the kit's prop.radio (0.3 by 0.4 m, made for the
+ * bunker's door) drawn `scale` times its size on the ground there, a field set a player can find. [mine] Undo: 1.
+ */
+export const WAY_RADIO = { scale: 2.5 } as const
+
 // Look round twenty-eight: `rack`, E on a station's rack (station.ammo's locker) where it gives rounds. Look round thirty:
-// `radio`, E over the map's night's radio at the airstrip (prop.radio on the ground, 0.4 m tall). [mine] Undo: none.
-export const KEYCAP_AT = { tunnel: 1.6, map: 1.0, lever: 1.5, gate: 1.4, rack: 1.3, radio: 0.9 } as const
+// `radio`, E over the map's night's radio at the airstrip (prop.radio on the ground, 1 m tall at WAY_RADIO.scale). [mine] Undo: none.
+export const KEYCAP_AT = { tunnel: 1.6, map: 1.0, lever: 1.5, gate: 1.4, rack: 1.3, radio: 1.3 } as const
 
 /**
  * The bunker door's wheel, where its E stands, as src/assets/looks/brochure/assets/opening.door.ts builds it, in the
