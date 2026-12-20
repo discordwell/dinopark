@@ -7,7 +7,7 @@
 //      again, topping every zone of ours up to 5 after its own clicks each month (the cheapest piece a point first).
 //   3. Cutting security from 5 to 2 frees a wanted buy within three months: from that player's island at the first
 //      month from --from with every zone at 5, the security budgets set half or shut until each zone stands at 2 (no
-//      lower), then three month's ends with no click on both; the cash between them against the price of the buy the
+//      lower), then three month's ends with no click on both; the months' nets between them, added up, against the price of the buy the
 //      screen names (IslandView.holds' lift; a resort's price when it names none).
 //   4. Six idle months survivable, five empty hotels not: from the island at month --from (as played), six month's ends
 //      with no click; and from the first month from --from with the money, five resorts built on the landing, then no
@@ -69,7 +69,7 @@ const mrPct = (xs: readonly number[]): string => (xs.length ? `${pct(median(xs))
 const tookOf = (r: MonthReport): number => (r.costs ? Object.values(r.costs.tookM).reduce((s, m) => s + m, 0) : 0)
 const ended = (i: Island): boolean => !!i.cut || i.debt?.sold != null
 
-interface Run { readonly before: Island[]; readonly months: MonthReport[]; readonly end: Island }
+interface Run { readonly before: Island[]; readonly months: MonthReport[]; readonly after: Island[]; readonly end: Island }
 /** One player's day as playIsland plays it (planMonth through islandClick), keeping the island before each month's end; `after` adds clicks of its own. */
 function play(who: Who, seed: number, zoo: ZooAtTheMove, after?: (i: Island) => Island): Run {
   const player = playerOf(who)
@@ -77,6 +77,7 @@ function play(who: Who, seed: number, zoo: ZooAtTheMove, after?: (i: Island) => 
   let island = islandStart(seed, zoo)
   const before: Island[] = []
   const months: MonthReport[] = []
+  const afterEnds: Island[] = []
   while (!ended(island) && island.month < PLAYER_RULES.monthsMost) {
     if (reader) island = readerMonth(island, months)
     else for (const a of planMonth(player, island)) {
@@ -91,8 +92,9 @@ function play(who: Who, seed: number, zoo: ZooAtTheMove, after?: (i: Island) => 
     const e = endMonth(island)
     island = e.island
     months.push(e.report)
+    afterEnds.push(island)
   }
-  return { before, months, end: island }
+  return { before, months, after: afterEnds, end: island }
 }
 
 const act = (i: Island, a: IslandAct): Island => { const r = islandAct(i, a); return r.ok ? r.island : i }
@@ -207,11 +209,11 @@ for (const player of PLAYERS) {
       const lift = holdsOf(keep).lift
       const priceM = lift?.offer.ok ? lift.offer.priceM : BUILD.resort.priceM
       put('buyPrice', priceM)
-      const a = idle(keep, 3), b = idle(cut, 3)
-      const gains = a.map((x, k) => (b[k] ? b[k]!.cashM - cut.cashM - (x.cashM - keep.cashM) : NaN))
-      // Where the three months' difference came from: the budgets saved, the takings lost (fewer guests at a lower
-      // rating), the breakout bill added.
       const ra = idleReports(keep, 3), rb = idleReports(cut, 3)
+      // What the cut frees by each month's end: the months' nets between them, added up (takings less running costs
+      // and the breakout bill; a letter's grant and the investors' bridge are apart, so a bridge on one side does not
+      // count as money the cut freed).
+      const gains = ra.map((_, k) => (rb[k] ? rb.slice(0, k + 1).reduce((s, m) => s + m.netM, 0) - ra.slice(0, k + 1).reduce((s, m) => s + m.netM, 0) : NaN))
       const sum = (rs: MonthReport[], g: (m: MonthReport) => number): number => rs.reduce((s, m) => s + g(m), 0)
       if (rb.length === 3 && ra.length === 3) {
         put('budget3', sum(ra, (m) => m.costs!.totalM) - sum(rb, (m) => m.costs!.totalM))
@@ -232,6 +234,26 @@ for (const player of PLAYERS) {
       put('idleMin', Math.min(from.cashM, ...six.map((i) => i.cashM)))
       put('idleBroke', six.some((i) => i.cashM < 0) ? 1 : 0)
       put('idleDone', six.length)
+    }
+    // Core twenty: five resorts more than demand, against building to demand. The same player, and from month --from a
+    // resort more on the landing each month the cash pays for one, until five more stand; below zero at a month's end
+    // within the twelve months from --from (or before the cut), with them and without them.
+    let extra = 0
+    const over = play(player, seed, zoo, (i) => {
+      if (i.month < FROM || extra >= 5 || i.cashM < BUILD.resort.priceM) return i
+      const j = act(i, { do: 'build', zone: i.landing, what: 'resort' })
+      if (j !== i) extra++
+      return j
+    })
+    const year = (x: Run): Island[] => x.after.filter((i) => i.month > FROM && i.month <= FROM + 12)
+    if (year(r).length) {
+      put('demandYearBelow', year(r).some((i) => i.cashM < 0) ? 1 : 0)
+      put('overYearBelow', year(over).some((i) => i.cashM < 0) ? 1 : 0)
+      put('overBuilt', extra)
+      put('overYearSold', year(over).some((i) => i.debt?.sold != null) ? 1 : 0)
+      const net = (x: Run): number => median(x.months.filter((m) => m.month >= FROM && m.month < FROM + 12).map((m) => m.netM))
+      put('demandNet', net(r))
+      put('overNet', net(over))
     }
     // Five hotels nobody sleeps in: built in a month whose beds already hold everyone who wants to come.
     const rich = r.before.find((i, k) => i.month >= FROM && i.cashM >= 5 * BUILD.resort.priceM && r.months[k]!.filled >= r.months[k]!.wanted)
@@ -266,5 +288,6 @@ for (const player of PLAYERS) {
   console.log(`     security's share the month before the cut ${mrPct(T.secAt5 ?? [])}; posts at half ${L('postsHalf')}, posts shut ${L('postsShut')}`)
   console.log(`  4. six idle months from ${FROM}: least cash ${L('idleMin', 1)}, below zero on ${n('idleBroke')}/${(T.idleMin ?? []).length}`)
   console.log(`     five hotels: a month's net after ${L('hotelNet', 1)}, the landing's resorts took ${L('hotelTook', 1)} cost ${L('hotelCost', 1)}; below zero after ${L('hotelBelow')} months; on ${(T.hotelTook ?? []).length} seeds`)
+  console.log(`     five more than demand from ${FROM} (built ${L('overBuilt')}): below zero within a year on ${n('overYearBelow')}/${(T.overYearBelow ?? []).length} (sold ${n('overYearSold')}); to demand ${n('demandYearBelow')}/${(T.demandYearBelow ?? []).length}; net a month ${L('overNet', 1)} against ${L('demandNet', 1)}`)
   console.log(`  5. the hotels' bridge after ${L('hotelRescued')} months, the sale after ${L('hotelSold')} (sold on ${n('hotelSoldSeeds')}, cut first on ${n('hotelCutFirst')})`)
 }
