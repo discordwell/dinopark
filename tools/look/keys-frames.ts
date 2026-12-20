@@ -10,7 +10,7 @@ import { isAbsolute, join } from 'node:path'
 import { IDLE_INPUT } from '../../src/contract/breach.ts'
 import type { BreachAct, GameState } from '../../src/contract/game.ts'
 import { withWay } from '../../src/core/breach/mapNight.ts'
-import { rackPoint } from '../../src/core/breach/power.ts'
+import { rackAt, rackPoint } from '../../src/core/breach/power.ts'
 import { stationLit } from '../../src/core/view/firstPersonView.ts'
 import { keycapLine } from '../../src/core/view/keycaps.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
@@ -70,8 +70,10 @@ for (const park of parks) {
   for (let i = 0; i < 2 * TICK_HZ; i++) outside = step(outside)
   outside = { ...outside, breach: { ...outside.breach, armed: true, rounds: 3 } }
   shots.push([`${park}-out`, outside, {}, 0.2])
+  // The same, the map raised once (MapState.heldOnce): the folded map's key is gone.
+  shots.push([`${park}-out-held-once`, { ...outside, breach: { ...outside.breach, map: outside.breach.map && { ...outside.breach.map, heldOnce: true } } }, {}, 0.2])
   const { level } = outside
-  const lit = level.stations.find((s) => s.cell !== level.strongpoint && stationLit(level, outside.breach, s.cell))
+  const lit = level.stations.find((s) => s.cell !== level.strongpoint && stationLit(level, outside.breach, s.cell) && rackAt(level, outside.breach, s.cell) > 0)
   if (lit) {
     const c = cellCentreWorld(lit.cell, level.cellWorldMetres)
     const p = rackPoint(level, lit.cell)
@@ -104,7 +106,9 @@ for (const park of parks) {
     const dx = radio.x - pad.x
     const dz = radio.z - pad.z
     const n = Math.hypot(dx, dz) || 1
-    shots.push([`${park}-radio`, standAt(outside, { x: radio.x + (dx / n) * 2, z: radio.z + (dz / n) * 2 }, radio, -0.15), {}, 0.2])
+    const at = { x: radio.x + (dx / n) * 2, z: radio.z + (dz / n) * 2 }
+    shots.push([`${park}-radio`, standAt(outside, at, radio, -0.3), {}, 0.2])
+    shots.push([`${park}-radio-answered`, standAt({ ...outside, breach: { ...outside.breach, mapNight: { ...outside.breach.mapNight!, radioAt: 0 as never } } }, at, radio, -0.3), {}, 0.2])
   }
 }
 
