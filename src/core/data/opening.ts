@@ -72,6 +72,8 @@ export const OPENING = {
   raptorSpeed: 5,
   /** The raptor's jaws reach this far, world metres. */
   raptorReachMetres: 1.2,
+  /** Round twenty-two (sound's 17:12Z): metres between the points at which the line from you to it is tested against the plan's walls. */
+  sightStepMetres: 0.1,
   /** R51 `door`: you shut it by holding use within this many metres of it, for this long. */
   doorReachMetres: 1.5,
   doorShutSeconds: 1.5,

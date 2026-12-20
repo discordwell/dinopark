@@ -20,18 +20,25 @@
  * island's stations now stand on its night where its day draws them (ISLAND_LOOK.open.stations; night.ts
  * dayStationCell) and not at the zone's anchor, so the regulation's stations the cut supplies round them move too; at
  * the anchor (islandNight's `spot` (_o, _s, anchor) => anchor) the old pins 60243e5564, a6bf0cd883, 7d5c7ebd3f hold.
+ * Re-pinned by core twenty at its merge of main c7a378d7, all six: the gameplay lane's R172 racks and walk (main's
+ * pins 03779478e8, 0a60b5a6bf, abc161b88b, 0ccfc28eed, 22cd45b7ff, de31dec793) on top of core's parks and islands;
+ * lane/core's pins before the merge were 36e2b5abef, d51c149c0f, eb5881c427, f9d469d626, 12b6c9c13e, 8c1f2f9df6.
  */
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { doorNight } from './night-lead.ts'
 
 const PINNED = {
-  compact: '36e2b5abef',
-  sprawling: 'd51c149c0f',
-  exposed: 'eb5881c427',
-  thin: 'f9d469d626',
-  rich: '12b6c9c13e',
-  fenced: '8c1f2f9df6',
+  // Re-pinned by lane/gameplay at its merge of main b7ecd13b (2026-12-20, round twenty-three), on the coordinator's
+  // pins for pack's and core's merged parks: five, because round twenty-two's R172 (2) racks (BAND_05.closeRoundsPerRaptor,
+  // roundsMost) and R172 (1)'s walk as long as its fights change them; rich holds (the walk leaves it as it was). With
+  // those undone main's pins (e0d5da7650, a05ab3e6b8, 73f8d9abf9, 67ef52ab80, a8f315cdde) hold.
+  compact: 'b6d7917ffd',
+  sprawling: 'd5b5ccd857',
+  exposed: '1501325be3',
+  thin: '5a53ea6e27',
+  rich: '59075a5246',
+  fenced: '9e43c31972',
 } as const
 
 describe('the six places generate the same level (round twenty-one, step 5)', () => {

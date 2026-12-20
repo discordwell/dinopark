@@ -8,12 +8,13 @@ export type Bearing = {
   yaw: number // estimated heading, radians in the game's +Y convention
   radius: number // metres
   halfAngle: number // degrees
+  sure?: number // 0 searching, 1 settled. Omit to read pressure from the estimates.
 }
 
 // sRGB inks for the map face. The night print takes its linear samples
 // straight to RGB555, so a dark navy on this canvas would print black.
 const graphite = '#514a62',
-  lead = '#4368b3',
+  lead = '#334f86',
   chalk = '#fffbed'
 type Pen = CanvasRenderingContext2D
 function trace(c: Pen, p: Path2D, colour: string, width: number, border = 1) {
@@ -50,57 +51,64 @@ export function bearingLines(at: Projection, b: Bearing) {
   }
 }
 
-export function pencilBearing(c: Pen, at: Projection, b: Bearing) {
-  const { ring, fan, foot, centre, width, height } = bearingLines(at, b)
+const unit = (x: number) => Math.max(0, Math.min(1, x))
+
+// Both passes follow the same ground trace. Keep the skips in the lead
+// fixed on a still sheet. A new random wobble each frame looks like static.
+function sketch(c: Pen, line: Pair[], sure: number, closed = false) {
+  const loose = 1 - sure
   c.save()
-  const shade = new Path2D()
-  for (const p of [...foot, ...fan.slice().reverse()]) shade.lineTo(...p)
-  shade.closePath()
-  c.fillStyle = '#5972a45c'
-  c.fill(shade)
-  c.save()
-  c.clip(shade)
-  // One run of short diagonal pencil strokes, stationary on the paper.
-  c.beginPath()
-  for (let i = -128; i < 192; i += 3) {
-    c.moveTo(i, 122)
-    c.lineTo(i + 88, 0)
-  }
-  c.lineWidth = 1.45
-  c.strokeStyle = '#455c95aa'
-  c.stroke()
-  c.restore()
-  const rays = new Path2D()
-  rays.moveTo(...foot[0]!)
-  for (const p of fan) rays.lineTo(...p)
-  rays.lineTo(...foot.at(-1)!)
-  trace(c, rays, lead, 1.9, 1.35)
-  // A scuffed return stroke on the curved edge, as on the place rings.
-  c.beginPath()
-  for (const [x, y] of fan.slice(6, 39)) c.lineTo(x + 0.5, y + 0.7)
-  c.strokeStyle = '#514a6297'
-  c.lineWidth = 1
-  c.stroke()
-  const here = new Path2D()
-  for (const p of ring) here.lineTo(...p)
-  here.closePath()
-  c.fillStyle = '#fff6d654'
-  c.fill(here)
-  trace(c, here, lead, 1.95, 1.2)
-  if (height < 3.25) {
-    // Keep the centre open under a blunt nib. Feather the allowance
-    // down to zero where the actual projected ellipse is wide enough.
-    const nib = new Path2D()
-    const allowance = 1 - height / 3.25
-    nib.ellipse(...centre, width + 3.4 * allowance, height + 1.94 * allowance, 0, 0, 2 * Math.PI)
-    c.fillStyle = chalk
-    c.fill(nib)
-    trace(c, nib, lead, 2.18, 1.23)
+  for (const second of [true, false]) {
+    if (second && !loose) continue
+    const path = new Path2D()
+    const pressure = second ? .57 * loose : .87 + .13 * sure
+    const drift = second ? 1.68 : .39 * loose
+    for (const [i, [x, y]] of line.entries()) {
+      const a = i * Math.PI * 2 / (line.length - 1)
+      path.lineTo(x + drift * Math.sin(3 * a + .4), y + drift * Math.cos(2 * a + .9))
+    }
+    if (closed) path.closePath()
+    c.globalAlpha = pressure
+    c.setLineDash(second ? [5, 7, 10, 10] : loose ? [14, 4.2 * loose, 9, 3.6 * loose] : [])
+    trace(c, path, lead, second ? .93 : 1.52 + .56 * sure, second ? .3 : 1.27)
   }
   c.restore()
 }
 
-export function pencilPlace(c: Pen, x: number, y: number, mark: 'go' | 'done' | 'ammo', size = 16) {
+export function pencilBearing(c: Pen, at: Projection, b: Bearing) {
+  const sure = unit(b.sure ?? 1 - Math.max((b.radius - 3) / 57, (b.halfAngle - 8) / 82))
+  const { x, z } = b
+  const [u, v] = at(x, z)
+  const [e, f] = at(x + 1, z), [g, h] = at(x, z + 1)
+  const scale = Math.min(Math.hypot(e - u, g - u), Math.hypot(f - v, h - v))
+  // Widen the whole inner boundary before tracing either stroke. A second
+  // tiny ellipse inside it would locate a centre the player doesn't know.
+  const { ring, fan, foot } = bearingLines(at, { ...b, radius: Math.max(b.radius, 4 / scale) })
+  // Lift the pencil at the rim. No radius through the open ring, even
+  // when the two edges are only a couple of print pixels apart.
+  const start = (i: number): Pair => {
+    const [a, b] = foot.at(i)!, [x, y] = fan.at(i)!
+    const t = Math.min(.3, 3.4 / Math.hypot(x - a, y - b))
+    return [a + (x - a) * t, b + (y - b) * t]
+  }
+  sketch(c, [start(0), ...fan, start(-1)], sure)
+  sketch(c, ring, sure, true)
+}
+
+// Draw from the upper right, crossing the first stroke on the way
+// back. Seek a partial lap directly, keeping the finished ink still.
+function lap(path: Path2D, drawn: number) {
+  const end = 64 * drawn
+  for (let i = 0; i <= Math.ceil(end); i++) {
+    const a = -.82 - 7.68 * Math.min(i, end) / 64
+    const x = 7.34 * Math.cos(a) + .38 * Math.sin(2.8 * a)
+    path.lineTo(x, 6.68 * Math.sin(a) - .21 * x + .82 * Math.sin(a * .57))
+  }
+}
+
+export function pencilPlace(c: Pen, x: number, y: number, mark: 'go' | 'done' | 'ammo', size = 16, drawn = 1) {
+  const t = unit(drawn)
+  if (!t) return
   c.save()
   c.translate(x, y)
   c.scale(size / 16, size / 16)
@@ -124,18 +132,32 @@ export function pencilPlace(c: Pen, x: number, y: number, mark: 'go' | 'done' | 
     trace(c, path, graphite, 1.36, 1.4)
   } else if (mark === 'done') {
     path.moveTo(-6, -5)
-    path.quadraticCurveTo(1.2, -0.5, 6, 6.5)
-    path.moveTo(6.1, -6.5)
-    path.lineTo(-6.5, 5.5)
+    const down = unit(2 * t), across = unit(2 * t - 1)
+    path.lineTo(-6 + 12 * down, -5 + 11.5 * down)
+    if (across) {
+      path.moveTo(6.1, -6.5)
+      path.lineTo(6.1 - 12.6 * across, -6.5 + 12 * across)
+    }
     trace(c, path, graphite, 2.35, 1.35)
   } else {
-    path.moveTo(4.7, -6.3)
-    path.bezierCurveTo(-4, -10, -11, -1, -6.4, 5)
-    path.bezierCurveTo(-2, 10, 9, 5.4, 7, -2.5)
-    path.quadraticCurveTo(4, -10, -4.4, -6.8)
+    lap(path, t)
     trace(c, path, graphite, 2.1, 1.3)
   }
   c.restore()
+}
+
+/** Wordless margin scraps for the lesson HUD, side in display pixels. */
+export function pencilMargin(kind: 'circle' | 'fan', size = 22) {
+  const marks = kind === 'circle'
+    ? 'M15 5 C10 2 2 6 2 11 S15 17 17 11 Q20 4 10 5'
+    : 'M7 9 Q9 6 11 2 Q17 3 18 10 L12 12 M8 13 C4 11 1 13 2 16 S10 18 10 15 Q10 13 6 13'
+  const twice = kind === 'circle' ? 'M3 14 Q6 18 13 15 M8 4 Q16 1 18 8' : 'M9 8 L12 2 M14 3 Q19 5 18 10'
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 20 20">
+    <path fill="${chalk}" d="M0 1 L19 0 L20 19 L1 20 Z"/>
+    <g fill="none" stroke="${lead}" stroke-linecap="round" stroke-linejoin="round">
+      <path d="${twice}" opacity=".55" stroke-width=".85"/>
+      <path d="${marks}" stroke-width="1.6"/>
+    </g></svg>`
 }
 
 /** Folded leaflet and M key. Native pixels, top left, 37 × 20. */

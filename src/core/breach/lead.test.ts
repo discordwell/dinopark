@@ -132,6 +132,39 @@ describe('the lead walks the way a person can walk', () => {
   }
 })
 
+// Round twenty-two (look's 16:59Z, stranger W f173: "the pointer flips as you near a turn"; on compact the walker at
+// 425,311 was given 426,311, a metre off, and the arrow swung 78 degrees): wherever you stand along the way, a little off
+// its line as a person walks, the lead aims no nearer than a stride while the way goes on past that point.
+describe('the lead aims at least a stride off while the way goes on', () => {
+  for (const { name, level, b } of nights) {
+    it(name, () => {
+      let at = b.player.at
+      let relaysOn = b.relaysOn
+      let tried = 0, near = 0
+      for (let steps = 0; steps < 20000; steps++) {
+        const lead = leadOf(level, { ...b, player: { ...b.player, at }, relaysOn })!
+        if (distance(at, lead.at) <= PLAYER.relayReachMetres) {
+          if (lead.kind === 'home') break
+          relaysOn = relaysOn.map((on, id) => on || id === lead.job)
+          continue
+        }
+        for (const [x, z] of [[0.37, 0.11], [-0.29, 0.41], [0.13, -0.33], [-0.45, -0.2]] as const) {
+          const there = { x: at.x + x, z: at.z + z }
+          const off = leadOf(level, { ...b, player: { ...b.player, at: there }, relaysOn })
+          if (off === null || distance(there, off.at) <= JOB.leadNearestMetres) continue
+          tried += 1
+          if (distance(there, off.toward) < JOB.leadNearestMetres) near += 1
+        }
+        const d = distance(at, lead.toward)
+        at = d <= 0.7 ? lead.toward : { x: at.x + (0.7 * (lead.toward.x - at.x)) / d, z: at.z + (0.7 * (lead.toward.z - at.z)) / d }
+      }
+      // Before: 31 to 83 of about 8000 (1%); a few are left where no stretch past the turn is a straight walk.
+      expect(tried, name).toBeGreaterThan(1000)
+      expect(near / tried, `${name}: ${near} of ${tried} within a stride`).toBeLessThanOrEqual(0.001)
+    }, 120_000)
+  }
+})
+
 // Stranger O (docs/play/breach-o; look's ask of 2026-12-19, asks/gameplay.md): "the white pointer swings from ahead to
 // behind after every run, so I circle." A person glances at the lead, then runs five seconds without looking: where he
 // stops, the lead still points on along the way he ran, not back past where it aimed.
