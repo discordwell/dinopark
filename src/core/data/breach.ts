@@ -223,6 +223,13 @@ export const SAVE = {
   /** The ground measured for the staging, each way from where you stand, to this many metres at most (Astra's deepest, the apex's 16.2 ahead). */
   clearCapMetres: 20,
   clearStepMetres: 0.5,
+  /**
+   * Gameplay round twenty-four, R191 (4) (the owner: "you shouldn't be losing guard very often"; Addendum 33 item 4, "a man
+   * died every time the player was hurt", four in 80 seconds on exposed): his shot and his death end the fight with his
+   * killer's pack. Its others go back to their food and let you be this long (FODDER's stand-off, given up at once), so a
+   * pack costs one man at most. Mine, by the first-timer's men lost on the map's night (tools/play). Undo: 0.
+   */
+  packLetsBeSeconds: 90,
 } as const
 
 export const COMPANION = {

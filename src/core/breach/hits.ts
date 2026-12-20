@@ -97,7 +97,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   return {
     state: {
       ...well,
-      actors: striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a, lies) : diesWith(level, b, a, fell.at, from, guardSceneSeconds(scene), laid?.animal ?? null)) : a)),
+      actors: striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a, lies) : diesWith(level, b, a, fell.at, from, guardSceneSeconds(scene), laid?.animal ?? null)) : striker.pack !== null && a.pack === striker.pack ? letsBe(a) : a)),
       headline: landing.by === 'headline' ? stunnedHeadline(b.headline, b.tick, lies) : b.headline,
       hits: [...b.hits, hit],
       withYou: b.withYou.filter((m) => m !== member),
@@ -178,6 +178,13 @@ function diesWith(level: BreachLevel, b: BreachState, a: Actor, fell: Vec2, from
   const at = moveCircle(levelColliders(level), fell, step, level.geometry.agentRadius).position
   const back = sub(fell, at)
   return { ...a, at, facing: Math.atan2(-back.x, -back.z), mode: 'feeding', timer: 0, busy: { seconds: sceneSeconds, dies: true } }
+}
+
+/** SAVE.packLetsBeSeconds: his killer's pack gives you up, as a stand-off run out does (FODDER.standoffSeconds), and goes back to its food. */
+function letsBe(a: Actor): Actor {
+  if (a.mode === 'dead' || a.busy !== undefined || SAVE.packLetsBeSeconds <= 0) return a
+  const { toldAt: _t, toldSeen: _s, heldSince: _h, waits: _w, shown: _v, ...rest } = a
+  return { ...rest, mode: 'feeding', timer: 0, standoff: -SAVE.packLetsBeSeconds }
 }
 
 /**
