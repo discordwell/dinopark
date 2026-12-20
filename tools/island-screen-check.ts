@@ -565,7 +565,7 @@ async function dayOver(page: Page, url: (file: string) => string): Promise<void>
   }
   if (!found) return fail(`No scripted player on island ${DAY_OVER_SEED} reaches a click that cuts the day (core's players.ts): the day's end is not checked.`)
   await handedOver(page, url, found)
-  await page.goto(url(`?island=1&seed=${DAY_OVER_SEED}&headless=1`))
+  await page.goto(url(`?island=1&nonight=1&seed=${DAY_OVER_SEED}&headless=1`))
   await ready(page)
   await page.evaluate((t) => window.__island!.load(t), encodeIsland(found.before, 0))
   await glided(page)
@@ -603,7 +603,7 @@ async function dayOver(page: Page, url: (file: string) => string): Promise<void>
  * is kept by an observer, so a line set and taken off within one frame is caught too.
  */
 async function handedOver(page: Page, url: (file: string) => string, found: { before: Island; act: IslandAct; who: string }): Promise<void> {
-  await page.goto(url(`?island=1&seed=${DAY_OVER_SEED}&headless=1`))
+  await page.goto(url(`?island=1&nonight=1&seed=${DAY_OVER_SEED}&headless=1`))
   await ready(page)
   await page.evaluate((t) => window.__island!.load(t, false, true), encodeIsland(found.before, 0))
   await glided(page)

@@ -168,7 +168,7 @@ export async function playersOnScreen(page: Page, url: (file: string) => string,
   for (const player of ISLAND_PLAYERS) {
     for (let seed = 1; seed <= seeds; seed++) {
       const g = playIsland(player, seed, zooSourceLive(player, seed))
-      await page.goto(url(`?island=1&seed=${seed}&headless=1`))
+      await page.goto(url(`?island=1&nonight=1&seed=${seed}&headless=1`))
       await page.waitForFunction(() => window.__island !== undefined, null, { timeout: 120_000 })
       if (!(await page.evaluate((t) => window.__island!.load(t), encodeIsland(g.landed, 0)))) {
         fail(`${player}, seed ${seed}: the screen would not open the player's landing from its save (hooks.load).`)
