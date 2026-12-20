@@ -31,6 +31,9 @@ import { SPENT } from '../../core/view/fbWords.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { esc, money } from '../builder/panels.ts'
 import { createEntityLayer } from '../render/entities.ts'
+import { guestScale } from '../../assets/looks/brochure/index.ts'
+import { FB_VIEW } from '../../core/data/fbLook.ts'
+import { halfHeight } from '../../gfx/rigs/iso.ts'
 
 /** What the builder lends the response screen while it is open. */
 export interface DeskHost {
@@ -66,6 +69,8 @@ type Beat = 'there' | 'response' | 'money' | 'back'
 /** Paper metres on the plan to the builder's world metres. */
 const WORLD = CELL_WORLD_METRES / FB_SITE.cellPaperMetres
 const worldOf = (s: Spot): { x: number; z: number } => ({ x: s.x * WORLD, z: s.y * WORLD })
+/** People and trucks at the builder's own size for its siren view (its guests grow as the view draws back). */
+const PEOPLE = guestScale(halfHeight(FB_VIEW.sirenStep))
 
 // STAND-IN pictures from above, in the kit's palette (navy #123849, cream #fff5d5, teal #2ec4c7), no face or hand.
 const PICTURE: Readonly<Record<Unit['kind'], string>> = {
@@ -362,7 +367,7 @@ export const openDesk: DeskOpen = (host, park, pen, answer) => {
       if (share >= 1) continue
       const at = leaving ? lerp(home, c.exit, share) : home
       const face = leaving ? facing(home, c.exit, 0) : ang
-      views.push(entity(`desk:guest:${i}`, 'person.guest', at, face, hurt ? 'death' : leaving ? 'run' : 'idle', { variant: i % 6, clipTime: hurt ? Math.min(DESK_LOOK.fallSeconds, clock - hurtAt[i]!) : clock + i * 0.37 }))
+      views.push(entity(`desk:guest:${i}`, 'person.guest', at, face, hurt ? 'death' : leaving ? 'run' : 'idle', { variant: i % 6, scale: PEOPLE, clipTime: hurt ? Math.min(DESK_LOOK.fallSeconds, clock - hurtAt[i]!) : clock + i * 0.37 }))
     }
     for (const u of state.units) {
       if (u.kind === 'helicopter') continue
@@ -375,13 +380,13 @@ export const openDesk: DeskOpen = (host, park, pen, answer) => {
       // The truck stays where the men got down from it.
       if (inTruck) parked.set(u.id, { at, face })
       const truck = parked.get(u.id) ?? { at, face }
-      views.push(entity(`${key}:truck`, 'vehicle.car', truck.at, truck.face, null, { variant: u.kind === 'keepers' ? 0 : 1 }))
+      views.push(entity(`${key}:truck`, 'vehicle.car', truck.at, truck.face, null, { variant: u.kind === 'keepers' ? 0 : 1, scale: PEOPLE }))
       if (inTruck) continue
       const men = u.kind === 'keepers' ? 2 : 4
       for (let i = 0; i < men; i++) {
-        const side = (i - (men - 1) / 2) * 1.6
+        const side = (i - (men - 1) / 2) * 1.6 * PEOPLE
         const off = { x: at.x + Math.cos(face) * side / WORLD, y: at.y - Math.sin(face) * side / WORLD }
-        views.push(entity(`${key}:man:${i}`, 'person.keeper', off, face, u.state === 'walk' || u.state === 'lead' ? 'walk' : 'idle'))
+        views.push(entity(`${key}:man:${i}`, 'person.keeper', off, face, u.state === 'walk' || u.state === 'lead' ? 'walk' : 'idle', { scale: PEOPLE }))
       }
     }
     layer.sync(views, 0)

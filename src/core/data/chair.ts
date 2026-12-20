@@ -21,7 +21,7 @@ export const CHAIR = {
   /** The bezel's darkness at its most, and the room's. [desk] */
   room: 1,
   /** The cooler grade on the response screen's picture (09 7.1, "cooler"): saturation, hue turn in degrees, brightness. [desk] */
-  cool: { saturate: 0.72, hueDeg: -14, brightness: 0.94 },
+  cool: { saturate: 0.6, hueDeg: -20, brightness: 0.92 },
   /** The glows' colours: the builder's warm sky, the response screen's cooler blue. [desk] */
   glow: { builder: '#a9c8e8', response: '#7fb4cf' },
 } as const
