@@ -116,6 +116,10 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
   }
   const actors = input.actors.map((a) => unframed(t, stepActor(t, framing(t, held(t, a)), alerted)))
   const headline = stepHeadline(t, input.headline)
+  if (t.growls) {
+    actors.forEach((a, k) => strikeOff(t, a.id, input.actors[k]!, a))
+    strikeOff(t, 'headline', input.headline, headline)
+  }
   return { actors, attention, headline, hits: t.hits, events: t.events }
 }
 
@@ -503,7 +507,8 @@ function givingWay(t: Tick, a: Actor): Actor {
 const HUNTING_MODES: readonly Actor['mode'][] = ['alert', 'stalk', 'crouch', 'leap']
 
 function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
-  let next = givingWay(t, fodderStep(t, given, alerted))
+  // Round twenty-four: a waiting other's `waits` is set each tick it waits (stalk's last return) and dropped otherwise.
+  let next = givingWay(t, fodderStep(t, withWaits(given, undefined), alerted))
   const hunting = HUNTING_MODES.includes(next.mode)
   if (!hunting && next.shown !== undefined) {
     const { shown: _gone, ...rest } = next
@@ -604,8 +609,10 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const straight = t.growls && striker && !far && !viewed
       const { spot, inSight } = straight ? { spot: t.player.at, inSight: false } : striker && !far ? showSpot(t, a) : { spot: edgeSpot(t, a, striker ? FODDER.circleMetres : FODDER.closeMetres, !striker && (t.growls || peeking(t, a))), inSight: false }
       // In your frame it keeps its walk on top of yours, so a player walking away is still overtaken at a walk.
-      const moved = distance(a.at, spot) <= ARRIVED ? sensed : walkTo(t, sensed, spot, inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind))
-      return { ...moved, facing: yawTo(moved.at, t.player.at), shown, timer: unseen }
+      const there = distance(a.at, spot) <= ARRIVED
+      const moved = there ? sensed : walkTo(t, sensed, spot, inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind))
+      const waits = t.growls && !striker && !far ? { how: there ? ('edge' as const) : ('circle' as const), side: sideOf(t, spot) } : undefined
+      return withWaits({ ...moved, facing: yawTo(moved.at, t.player.at), shown, timer: unseen }, waits)
     }
     case 'crouch': {
       // R190 (1): you went in a station or below (or the door's grace): it holds its crouch, its growl's clock standing
@@ -745,6 +752,21 @@ function edgeSpot(t: Tick, a: Actor, metres: number, peek = false): Vec2 {
   }
   const yaw = p.yaw + (Math.abs(now) >= edge ? now : (now < 0 ? -1 : 1) * edge)
   return { x: p.at.x - Math.sin(yaw) * metres, z: p.at.z - Math.cos(yaw) * metres }
+}
+
+/** Which side of your look `at` is on. */
+function sideOf(t: Tick, at: Vec2): 'left' | 'right' {
+  const ahead = forward(t.player.yaw)
+  const off = sub(at, t.player.at)
+  // Right of `ahead` is (-ahead.z, ahead.x): the view's +x when you face -z.
+  return off.x * -ahead.z + off.z * ahead.x >= 0 ? 'right' : 'left'
+}
+
+function withWaits(a: Actor, waits: Actor['waits']): Actor {
+  if (waits !== undefined) return { ...a, waits }
+  if (a.waits === undefined) return a
+  const { waits: _w, ...rest } = a
+  return rest
 }
 
 /** Round eighteen: a pack's waiting other is showing itself now: `FODDER.peek.forSeconds` of every `everySeconds`, each at its own time. */
@@ -1060,6 +1082,40 @@ function held(t: Tick, a: Actor): Actor {
     return rest
   }
   return { ...a, toldAt: tickOf((a.toldAt as number) + 1), heldSince: since }
+}
+
+/** The modes in which a growl, once its attack is begun, holds however long the attack runs (`fresh`'s `under`). */
+function under(x: Actor | HeadlineState): boolean {
+  if (!('mode' in x)) return false
+  if (x.mode === 'leap' || x.mode === 'swing') return true
+  if (x.mode !== 'charge' || !(x.kind in SPECIES)) return false
+  const role = SPECIES[x.kind as keyof typeof SPECIES].breach.role
+  return role.kind === 'large' && role.attack === 'charge'
+}
+
+/** Its growl stands at tick `tick`: given, not spent by a bite before `bite`, not gone stale (unless its attack is under way). */
+function growling(x: Actor | HeadlineState, tick: number, bite: number | undefined): boolean {
+  if (x.toldAt === undefined || ('mode' in x && x.mode === 'dead')) return false
+  if (bite !== undefined && (x.toldAt as number) <= bite) return false
+  return under(x) || (tick - (x.toldAt as number)) / TICK_HZ <= growlAsks(x.toldSeen === true) + ANIMAL_UNSEEN.growlHoldsSeconds + EPSILON
+}
+
+/**
+ * Round twenty-four (sound's 00:11Z): a growl that stood at the last tick and does not now, with no bite of its own this
+ * tick and the animal alive, was given up: `strikeOff`, placed before any new growl of the same animal this tick. A bite
+ * landing this tick spends every other standing growl.
+ */
+function strikeOff(t: Tick, by: ActorId | 'headline', was: Actor | HeadlineState, now: Actor | HeadlineState): void {
+  const tick = t.input.tick as number
+  if (!growling(was, tick - 1, t.input.lastBite as number | undefined)) return
+  if ('mode' in now && now.mode === 'dead') return
+  if (t.hits.some((h) => h.by === by)) return
+  const again = t.events.findIndex((e) => e.kind === 'tell' && e.by === by)
+  const bitten = t.hits.length > 0 ? tick : (t.input.lastBite as number | undefined)
+  if (again < 0 && growling(now, tick, bitten)) return
+  const off: BreachEvent = { kind: 'strikeOff', by, at: now.at }
+  if (again < 0) t.events.push(off)
+  else t.events.splice(again, 0, off)
 }
 
 function withoutHeld(a: Actor): Actor {

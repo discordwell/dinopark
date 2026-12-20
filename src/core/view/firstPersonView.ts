@@ -1336,6 +1336,8 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
   doorBarred: true, stationDead: true, relayAlreadyOn: true, rackEmpty: true, rifleFull: true, armed: true, rollCall: true, headlineCall: true,
   bigOneCalls: true, tell: true, hurt: true, mended: true, guardSaves: true, strikeStart: true, strikeEnd: true,
+  // Edited by the gameplay lane, 2026-12-20 (round twenty-four): sound's strikeOff.
+  strikeOff: true,
   footstep: true, ended: true, containFailed: true, blocked: true,
   // lane/pack, 2026-12-19 (actors' yes 13:36Z): the second fight's four.
   packWounded: true, packRuns: true, packFollows: true, packRises: true,

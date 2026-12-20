@@ -216,6 +216,18 @@ describe('R190 (1): a growl is kept through a short step indoors', () => {
         const next = growls.slice(j + 1).find((x) => x.by === g.by)
         if (next) expect((next.k - g.k) / TICK_HZ).toBeGreaterThanOrEqual(ANIMAL_UNSEEN.growlHoldsSeconds - 1e-9)
       }
+      // Sound's strikeOff: each growl ends in its own bite or a strikeOff before the same animal growls again.
+      const open = new Set<unknown>()
+      for (const r of rs) {
+        for (const e of r.events) {
+          if (e.kind === 'strikeOff') expect(open.delete(e.by)).toBe(true)
+          if (e.kind === 'tell') {
+            expect(open.has(e.by)).toBe(false)
+            open.add(e.by)
+          }
+        }
+        for (const h of r.hits) open.delete(h.by)
+      }
       const all = bites(rs)
       expect(all.length).toBeGreaterThan(0)
       for (const b of all) {

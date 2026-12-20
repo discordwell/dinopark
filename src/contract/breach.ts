@@ -152,6 +152,13 @@ export interface Actor {
    */
   readonly heldSince?: Tick
   /**
+   * Round twenty-four (actors' 00:34Z; R182 (1) rule 6): a pack's other while one of it strikes. `edge`: it stands at your
+   * frame's edge on your `side` of your look, square to you (actors' `wait`); `circle`: it walks round you, near, to that
+   * edge (actors' `circleCall`). Absent: not a waiting other (the striker, coming from afar, not hunting you, or the rule
+   * before R182).
+   */
+  readonly waits?: { readonly how: 'edge' | 'circle'; readonly side: 'left' | 'right' }
+  /**
    * R182 (1), 08 section 10.1 rule 1: where it last saw or heard you while it stalks you; out of its senses it goes there and
    * searches, not to where you are. Absent: not stalking you, or the rule before R182 (`ANIMAL_UNSEEN.walksIntoView`).
    */
@@ -785,6 +792,13 @@ export type BreachEvent =
   | { readonly kind: 'strikeStart'; readonly from: Vec2 }
   /** 05 rule 8: `turned`, three hits turned the big one home; `member`, a man stepped in and his shot stunned it; `hurt`, its hit hurt you and it goes home. */
   | { readonly kind: 'strikeEnd'; readonly why: 'lostSight' | 'underground' | 'station' | 'member' | 'turned' | 'hurt' }
+  /**
+   * Round twenty-four (sound's 00:11Z): a growl (`tell` with the same `by`) ended with no bite of its own: gone stale, spent
+   * by another's bite, gone while you were in a refuge longer than `ANIMAL_UNSEEN.growlHoldsSeconds`, or the animal gave you
+   * up. Not raised when it dies (`actorDown`). In a tick where the same animal growls again, it comes before that `tell`.
+   * `at`: where it stands.
+   */
+  | { readonly kind: 'strikeOff'; readonly by: ActorId | 'headline'; readonly at: Vec2 }
   | { readonly kind: 'footstep'; readonly stance: Stance }
   /**
    * Sound's ask (2026-12-19T03:40Z; stranger M ran in place at the lake's edge "with no bump or sound"): the input asked to
