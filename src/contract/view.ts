@@ -79,6 +79,10 @@ export type SoundName =
   | 'verdict.met' | 'verdict.metLate' | 'verdict.late' | 'verdict.bridge' | 'verdict.missed' | 'verdict.last'
   | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'
   | 'rifle.shot' | 'rifle.dry' | 'rifle.reload'
+  /** Sound fifteen: the map's night's pistol, its shot and its last shot with the slide locked back (the way lane's `shot`, gun 'pistol'). */
+  | 'pistol.shot' | 'pistol.lock'
+  /** Sound fifteen: the map's night: the map lifted and folded down, the pencil on it, the pistol taken, the other gun drawn, a wreck found. */
+  | 'map.up' | 'map.down' | 'map.pencil' | 'pistol.take' | 'gun.draw' | 'wreck.creak'
   | 'job.horn' | 'job.done' | 'relay.breaker' | 'relay.already' | 'door.open' | 'door.barred' | 'station.save' | 'station.dead' | 'rack.empty' | 'rack.take'
   // Sound fourteen (gameplay's rifleFull, R95(d)): rounds at a rack and the rifle full: the round will not go in.
   | 'rack.full'
@@ -119,6 +123,9 @@ export type SoundName =
   | 'island.arrive' | 'island.takings' | 'island.young' | 'island.build' | 'island.set.locked' | 'island.set.tours' | 'island.set.roam' | 'island.set.hunt' | 'island.loose'
   // Sound ten (the builder, 10:44Z): the Ministry's seal pressed on the notice under the move's noDice line.
   | 'move.seal'
+  // Sound fifteen (R177 (1), R182 (2)): the growl every bite comes after, from where the animal stands (the rules' `tell`),
+  // and an animal awake to you prowling near, heard where it is.
+  | 'animal.growl' | 'animal.prowl'
 
 export interface SoundCue {
   readonly sound: SoundName
@@ -135,6 +142,13 @@ export interface SoundCue {
    * and not the rules' tick: a horn's blast after the lever's clunk, a called pack's answer after the blast.
    */
   readonly after?: number
+  /** Sound fifteen (R182 (1)): a warning's seconds to the bite it warns of (the growl's `inSeconds`): the growl rises over them. */
+  readonly lead?: number
+  /**
+   * Sound fifteen (R182 (2)): which of the animals standing where it plays it is, where two stand at one place (the
+   * opening's pair at its bite: the large one's roar, the small one's death). Absent: the nearest.
+   */
+  readonly by?: SpeciesId | PackSpecies
 }
 
 // ---------------------------------------------------------------- first person: the breach
@@ -434,6 +448,13 @@ export interface FirstPersonView {
    * `seconds`: how far into R123's scene (WITNESS), which a later hit inside it never restarts.
    */
   readonly intercept?: { readonly member: string; readonly by: string | null; readonly seconds: number }
+  /**
+   * Lane/actors round twenty (R160, gameplay's `Hit.seenAt`; night-local-9: "I never saw it happen. I only saw the red X"):
+   * by member key, the seconds into his scene to draw a man whose fall has not been seen, or was seen late: held where the
+   * animal meets him until his body first stands in your frame, then going down from there, so a player who turns finds
+   * him falling, not fallen. Absent for a man whose fall was seen as it came, and once his scene has played.
+   */
+  readonly falls?: { readonly [member: string]: number }
   /**
    * 05 rule 3, R140 (lane/actors round eleven): in the frame the rules' `guardSaves` arrives, the man's scene it began, as
    * src/core/guardScene.ts chooses Astra's sequence for the event's side and ground: the screen plays it from this frame on.

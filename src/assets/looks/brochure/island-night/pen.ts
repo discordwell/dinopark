@@ -11,9 +11,14 @@ import { remains } from './wreck.ts'
 import { job, type Job } from './job.ts'
 
 export type PenState = 'held' | 'out' | 'den'
-export function gateOf(species: SpeciesId): V {
-  const n = penSide(species)
-  return [n % 16 ? 0 : -4, 0, n / 2]
+export function gateOf(species: SpeciesId, gate?: number): V {
+  const h = penSide(species) / 2
+  if (gate === undefined) return [h % 8 ? 0 : -4, 0, h]
+  // Snap only rotation round-off. A missing bay would otherwise leave
+  // wire through the gate and write one matrix past the front run.
+  const x = 4 - h + 8 * Math.round((gate + h - 4) / 8)
+  if (!(Math.abs(x) < h && Math.abs(x - gate) < 1e-6)) throw RangeError('Expected a front bay centre')
+  return [x, 0, h]
 }
 
 function tracks(m: Cut) {
@@ -78,10 +83,10 @@ function twisted(m: Cut, dir: number) {
   }
 }
 
-export function pen(species: SpeciesId, state: PenState, work?: Job): AssetInstance {
+export function pen(species: SpeciesId, state: PenState, work?: Job, gate?: number): AssetInstance {
   const set = new SetPiece(),
     side = penSide(species)
-  const [gx, , h] = gateOf(species)
+  const [gx, , h] = gateOf(species, gate)
   const wire = kit('fence.wire').root as Mesh
   // Split at corners so the back wall is free at the front gate.
   for (const s of [-1, 1])
@@ -102,14 +107,14 @@ export function pen(species: SpeciesId, state: PenState, work?: Job): AssetInsta
     }
   const floor = exhibitPieces(species, { x: -h, z: -h, span: side }, 0)[0]!
   set.add(kit(floor.asset, floor.variant), [0, 0.01, 0]).root.scale.setScalar(floor.scale)
-  set.add(kit('platform.viewing'), [gx + 18, 0, h + 5], PI)
-  const gate = set.add(kit('gate.pen', penPlateVariant(species), 'closed'), [gx, 0, h])
+  set.add(kit('platform.viewing'), [gx + (gx + 18 + 7.95 <= h ? 18 : -18), 0, h + 5], PI)
+  const portal = set.add(kit('gate.pen', penPlateVariant(species), 'closed'), [gx, 0, h])
   const m = cut()
   // Raise the span over the 120 m pen, retaining both portrait posts.
   // Only the continuous header crosses the centre line in this cut.
   const lift = side === 120 ? 5.63 : 0
   if (lift) {
-    const pos = (gate.root as Mesh).geometry.getAttribute('position')
+    const pos = (portal.root as Mesh).geometry.getAttribute('position')
     for (let i = 0; i < pos.count; i += 3) {
       const X = [pos.getX(i), pos.getX(i + 1), pos.getX(i + 2)]
       if (Math.min(...X) < 0 && Math.max(...X) > 0) for (let j = i; j < i + 3; j++) pos.setY(j, pos.getY(j) + lift)
@@ -123,7 +128,7 @@ export function pen(species: SpeciesId, state: PenState, work?: Job): AssetInsta
   }
   flat(m, '#a49786', -gx, 0.023, 5, side, 10)
   const leaves: Mesh[] = []
-  for (const doors of gate.root.children) doors.visible = false
+  for (const doors of portal.root.children) doors.visible = false
   if (state === 'held') {
     // The daytime gate's solid kick plates hid even a tall runner.
     for (const s of [-1, 1]) {
@@ -155,7 +160,7 @@ export function pen(species: SpeciesId, state: PenState, work?: Job): AssetInsta
   set.root.add(detail)
   set.lights.push([gx, 3.87, h - 1.26, 9], [gx - 1, 3.04, h + 3.75, 7])
   if (state === 'out') set.lights.push([gx - 1.22, 2.46, h + 8.4, 4, undefined, 'sodium'])
-  const a = job(set, [gx - 5.71, 0, h + 1.36], work)
+  const a = job(set, [gx + (gx - 5.71 < -h ? 5.71 : -5.71), 0, h + 1.36], work)
   if (state !== 'held') return a
   const pose = a.setPose
   return {

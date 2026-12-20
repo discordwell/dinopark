@@ -4,6 +4,10 @@ import type { AssetInstance } from '../../../contract/assets.ts'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
 import { batchCopies, brochure, lookStock, shadowPass } from './index.ts'
+import { nightBrowse } from './herbivores.ts'
+
+// Edited by actors, R186 (2), 2026-12-20: the art's pose contract holds the night browse, drawn only when asked for.
+nightBrowse.on = true
 
 function cost(root: Object3D) {
   let triangles = 0,

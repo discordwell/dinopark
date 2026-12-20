@@ -82,10 +82,10 @@ import { appendFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { TICK_HZ, TICK_SECONDS } from '../../src/core/data/scale.ts'
-import { PLACE } from '../../src/core/data/sound.ts'
 import type {} from '../../src/contract/hooks.ts'
 import { playedScript } from '../pack-played.ts'
 import { installStepClock } from './stepClock.ts'
+import { type Heard, heardLine } from '../../src/game/sound/ears.ts'
 
 const args = process.argv.slice(2)
 const flags = args.filter((arg) => arg.startsWith('--'))
@@ -148,36 +148,6 @@ let shots = readdirSync(out).filter((name) => /^\d{3}/.test(name)).length
 const CENTRE = { x: 640, y: 400 }
 // The longest drag that stays on the 1280x800 page from its middle.
 const TURN_DRAG_PX = 320
-
-/** A sound as the page records it (src/game/sound/sound.ts HeardLog). */
-interface Heard {
-  readonly t: number
-  readonly key: string
-  readonly pan: number
-  readonly gain: number
-  readonly ahead?: number
-  readonly metres?: number
-  readonly placed?: boolean
-}
-
-/**
- * Where a sound came from as a person hears it. 2026-12-20, the tool's choice: four quarters of 90 degrees round the
- * way the player faces, from the sound's side (pan, -1 left to 1 right) and how far ahead it is (ahead, -1 behind to 1
- * ahead); near is within PLACE.nearMetres. A sound that lasts says the same as it starts and as it ends (where it last
- * was). One on a day screen, which has no facing, carries no `ahead` or distance, so only its stereo side.
- */
-function whereHeard({ pan, ahead, metres, placed }: Heard): string {
-  if (placed === false) return 'at you'
-  if (placed === undefined || ahead === undefined || metres === undefined) return pan < -0.3 ? 'left' : pan > 0.3 ? 'right' : 'middle'
-  const bearing = (Math.atan2(pan, ahead) * 180) / Math.PI
-  const side = Math.abs(bearing) <= 45 ? 'ahead' : Math.abs(bearing) >= 135 ? 'behind' : bearing > 0 ? 'right' : 'left'
-  return `${side} ${metres <= PLACE.nearMetres ? 'near' : 'far'}`
-}
-
-/** One line of op=heard or op=step; `from` is the time the line counts from, `sign` marks a time into a step. */
-function heardLine(heard: Heard, from: number, sign: '' | '+'): string {
-  return `${sign}${((heard.t - from) / 1000).toFixed(2)}s ${heard.key} loud ${heard.gain.toFixed(3)} ${whereHeard(heard)}`
-}
 
 const takeHeard = (): Promise<Heard[]> => page.evaluate(() => (window as unknown as { __heard: Heard[] }).__heard.splice(0))
 const locked = (): Promise<boolean> => page.evaluate(() => document.pointerLockElement !== null)
