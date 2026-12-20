@@ -7,6 +7,7 @@ import { PACKS, SPECIES } from '../../data/species.ts'
 import { actorId, cellCentreWorld } from '../../ids.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import * as exact from '../../geom/exactMath.ts'
+import { holderSpot } from '../roomPlace.ts'
 
 /** Large animals hold -1 rounds: rifle fire does not stop them (r81). */
 export const UNSTOPPABLE = -1
@@ -72,7 +73,10 @@ export function speedOf(kind: Actor['kind']): number {
  * cell share the ring, each turned by its place among them, so no two animals stand on one spot
  * (asked by look and the coordinator, 2026-12-17: the lab's two packs stood on each other).
  */
-export function feedingSpot(level: BreachLevel, pack: LevelPack, i: number): Vec2 {
+export function feedingSpot(level: BreachLevel, pack: LevelPack, i: number, tick = 0): Vec2 {
+  // lane/room (09 rule 3): a held pen's pair has no food; its place is on its round at `tick` (roomRound.ts).
+  const round = holderSpot(level, pack.id, i, tick)
+  if (round !== null) return round
   const c = pack.at ?? cellCentreWorld(pack.cell, level.cellWorldMetres)
   const sharing = level.packs.filter((p) => p.cell === pack.cell)
   const k = Math.max(0, sharing.indexOf(pack))

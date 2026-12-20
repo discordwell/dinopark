@@ -288,8 +288,8 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
     events.push({ kind: 'gateShut', at: way.town.gate.at })
     n = { ...n, gateFound: tick }
   }
-  // The lockdown's moment, once.
-  if (n.lockdown === undefined) {
+  // The lockdown's moment, once. lane/room: under the room the room is the one objective, ringed from the checkpoint (startRings).
+  if (n.lockdown === undefined && level.room === undefined) {
     const atAirfield = n.wrecksFound !== undefined && (n.radioAt !== undefined ? tick - n.radioAt >= ticksOf(RADIO.answerSeconds) : tick - n.wrecksFound >= ticksOf(MAP_LIE.lockdownAfterSeconds))
     const at = gateFoundNow ? 'town' : atAirfield ? 'airfield' : null
     if (at !== null) {
@@ -306,8 +306,15 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
     n = { ...n, rings: n.rings.map((r) => (r.kind === 'job' && !r.crossed && b.relaysOn[r.job!] === true ? { ...r, crossed: true, since: tick } : r)) }
     changed()
   }
-  // The last sensor: the town's gate begins to open.
-  if (n.gateOpens === undefined && socketsDone(level, b.relaysOn) >= socketsOf(level)) {
+  // lane/room: the room's lever thrown crosses its ring.
+  if (level.room !== undefined && b.room?.thrownAt !== undefined && n.rings.some((r) => r.kind === 'room' && !r.crossed)) {
+    events.push({ kind: 'rings', why: 'crossed' })
+    n = { ...n, rings: n.rings.map((r) => (r.kind === 'room' ? { ...r, crossed: true, since: tick } : r)) }
+    changed()
+  }
+  // The last sensor: the town's gate begins to open. lane/room: under the room, its lever is the sensor.
+  const sensorsDone = level.room !== undefined ? b.room?.thrownAt !== undefined : socketsDone(level, b.relaysOn) >= socketsOf(level)
+  if (n.gateOpens === undefined && sensorsDone) {
     events.push({ kind: 'gateOpens', at: way.town.gate.at })
     n = { ...n, gateOpens: tick }
     changed()
@@ -324,9 +331,14 @@ export function outAtTheGate(level: BreachLevel, b: BreachState): boolean {
 
 // ---------------------------------------------------------------- the checkpoint and the pistol (08 section 3)
 
-/** The two rings at the checkpoint (R175 (3), R178 (1)): the airstrip and the town, drawn at `tick`. */
-const startRings = (way: WayLevel, tick: Tick): MapNight['rings'] => [
-  { kind: 'airfield', cell: way.airfield.cell, crossed: false, since: tick },
+/**
+ * The two rings at the checkpoint (R175 (3), R178 (1)): the airstrip and the town, drawn at `tick`. lane/room (prototype 1,
+ * src/contract/room.ts): under the room, the room's ring in the airstrip's place, its one objective; the town's still the way out.
+ */
+const startRings = (level: BreachLevel, way: WayLevel, tick: Tick): MapNight['rings'] => [
+  level.room !== undefined
+    ? { kind: 'room', cell: level.room.mast.cell, crossed: false, since: tick }
+    : { kind: 'airfield', cell: way.airfield.cell, crossed: false, since: tick },
   { kind: 'town', cell: way.town.cell, crossed: false, since: tick },
 ]
 
@@ -340,7 +352,7 @@ export function armUnderMap(level: BreachLevel, b: BreachState, events: GameEven
   if (night === undefined || level.way === undefined) return b
   events.push({ kind: 'checkpoint', beat: 'ends' }, { kind: 'rings', why: 'start' })
   const { circleMetres, fanDegrees } = BEARINGS.tightestStanding
-  return { ...b, mapNight: { ...night, gun: 'pistol', bearings: { circleMetres, fanDegrees, grewAt: b.tick }, rings: startRings(level.way, b.tick), newAt: b.tick, armedAt: b.tick } }
+  return { ...b, mapNight: { ...night, gun: 'pistol', bearings: { circleMetres, fanDegrees, grewAt: b.tick }, rings: startRings(level, level.way, b.tick), newAt: b.tick, armedAt: b.tick } }
 }
 
 /** The rounds the gun in your hands holds: the pistol's under the map's night until a rack gives the rifle; else the rifle's. */

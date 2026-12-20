@@ -20,6 +20,7 @@ import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/play
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
+import { roomHolds, stepRoom } from '../breach/room.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapUpNow, outAtTheGate, rifleAtRack, stepMapNight } from '../breach/mapNight.ts'
 import { litAt } from '../breach/sight.ts'
 import { postsOf } from '../breach/posts.ts'
@@ -79,6 +80,12 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (stop.bump !== null) events.push({ kind: 'blocked', stance: player.stance, against: stop.bump, ...(stop.blocker === undefined ? {} : { blocker: stop.blocker }) })
   const { fireHeld: _held, stoppedMetres: _stopped, ...walked } = player
   player = { ...walked, ...(stop.stoppedMetres === undefined ? {} : { stoppedMetres: stop.stoppedMetres }), cooldown: Math.max(0, before.cooldown - 1) }
+  // lane/room (src/contract/room.ts): the keeper's gates, the hatches, the room and its lever (absent without the room).
+  if (b.room !== undefined) {
+    const roomed = stepRoom(level, act.breach, { ...b, player }, input, events)
+    b = roomed
+    player = roomed.player
+  }
 
   // ---- the rifle (r81): the ray meets the first standing actor within range, short of any wall
   let shotFrom: Vec2 | null = null
@@ -89,7 +96,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // in hand, one and not a queue, and fires the tick the rate allows. Waking drops it with the rest of your input.
   // The feel lane (stranger local-3 put four rounds into a relay's box, "my own hands on the relay looked like a
   // raptor's claws"): while use is held at a relay both hands are on its handle and the rifle is lowered: no press counts.
-  const atJob = input.use && !shielded(b) && relayInReach(level, { ...b, player }) !== null
+  const atJob = (input.use && !shielded(b) && relayInReach(level, { ...b, player }) !== null) || roomHolds(level, { ...b, player }, input.use)
   // lane/way (08 section 2.2): under the map's night, with the map up the gun is lowered and does not fire; a click shows the points of interest.
   const lowered = b.mapNight !== undefined && mapUpNow(b, input)
   const clicked = lowered && input.fire
