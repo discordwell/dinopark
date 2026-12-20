@@ -36,8 +36,10 @@ describe('the batch runner', () => {
     const empty = playOne(firstTimer, 'compact', 1, o).summary
     const full = playOne(firstTimer, 'compact', 1, { ...o, racks: 'full' }).summary
     expect(empty.ended).not.toBeNull()
-    // With the racks full this first-timer was dry 20.4 minutes, longer than his side's players (Addendum 33, item 5).
-    expect(full.dryMinutes).toBeGreaterThan(5)
+    // With the racks full this first-timer was once dry 20.4 minutes (Addendum 33, item 5), and this line asked for
+    // more than 5. Gameplay's R191 (4) (a pack that hurt you goes back to its food) took that to none on this night, so
+    // the count is held the other way: empty racks leave him dry longer than full ones (the coordinator, candidate 78).
+    expect(empty.dryMinutes).toBeGreaterThan(full.dryMinutes)
     expect(empty.rounds.fired).toBeLessThan(full.rounds.fired)
     expect(empty.longestDryMinutes).toBeGreaterThan(1)
     expect(empty.jobsDone).toBeGreaterThan(0)
