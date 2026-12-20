@@ -736,6 +736,8 @@ export const ISLAND_WORDS_JUDGED: readonly string[] = `
   he'll start smaller him drive ask t rex menu serves six ground restaurant hunted plants feed
   man sure lot mount these ol heads my lodge
   can't reach
+  only coast
+  seats cover broken
 `.split(/\s+/).filter((w) => w.length > 0)
 
 /**

@@ -1,4 +1,4 @@
-// Usage: node tools/island-fps.ts [--player=noSafari] [--seed=1] [--months=0,5,10,15,19] [--played]
+// Usage: node tools/island-fps.ts [--player=noSafari] [--seed=1] [--months=0,5,10,15,19] [--played] [--nocut]
 // What a frame of the island costs as it grows (round four; the stranger who started at the move: "The frame rate fell
 // from 60.2 to 7.2 fps" by island month 21): a scripted player's island at each month is put on the screen as a reload
 // opens it, and for the whole island and the landing close up this prints the page's frames a second, a drawn frame's
@@ -12,7 +12,7 @@ import { ISLAND_LOOK } from '../src/core/data/islandLook.ts'
 import { endMonth } from '../src/core/island/month.ts'
 import { planMonth } from '../src/core/island/players.ts'
 import { encodeIsland } from '../src/core/island/save.ts'
-import type { Island } from '../src/core/island/state.ts'
+import type { Island, IslandAct } from '../src/core/island/state.ts'
 import { islandClick } from '../src/core/island/view.ts'
 import { oursOf } from '../src/core/island/zones.ts'
 import { islandGameAtTheCut } from '../src/core/testing/islands.ts'
@@ -35,7 +35,7 @@ function islandsAt(): Map<number, Island> {
   while (isl.month < PLAYER_RULES.monthsMost) {
     if (months.includes(isl.month)) out.set(isl.month, isl)
     if (isl.cut || isl.month >= Math.max(...months)) break
-    for (const a of planMonth(player, isl)) {
+    for (const a of plan(isl)) {
       if (isl.cut) break
       const r = islandClick(isl, a)
       if (!r.ok) {
@@ -63,6 +63,9 @@ const fps = (page: Page) =>
   }))
 
 const played = process.argv.includes('--played')
+/** Round five, step 2b: the player never stakes the Ice Age's ground, so the day runs on to month 22 as stranger local-10's did. */
+const nocut = process.argv.includes('--nocut')
+const plan = (isl: Island): IslandAct[] => planMonth(player, isl).filter((a) => !nocut || (a.do !== 'stake' && a.do !== 'ice'))
 
 /** The page on one session: the player's clicks through the screen's click path, the months on its clock. */
 async function playOn(page: Page): Promise<void> {
@@ -98,15 +101,24 @@ async function playOn(page: Page): Promise<void> {
       await measure(`month ${isl.month + 1} played (${oursOf(isl).length} zones ours), the whole island`)
     }
     if (isl.cut) break
-    for (const a of planMonth(player, isl)) {
+    for (const a of plan(isl)) {
       if (isl.cut) break
       const r = islandClick(isl, a)
       if (!r.ok) {
         if (ISLAND_STYLE[player].waits && r.refusal.code === 'cash') break
         continue
       }
+      const n0 = await page.evaluate(() => window.__island!.timeDraws().length)
       await page.evaluate((c) => window.__island!.act(c as never), a)
       isl = r.island
+      if (isl.cut) {
+        // Round five, step 5: what the frames right after the cut cost (round four saw one of 14.9 s on w2), and whose.
+        for (let i = 0; i < 10; i++) await page.evaluate(() => window.__island!.seconds(0.5))
+        await page.waitForTimeout(8000)
+        const after = await page.evaluate((n) => window.__island!.timeDraws().slice(n), n0)
+        const worst = [...after].sort((x, y) => y.ms - x.ms).slice(0, 3)
+        console.log(`the cut (${a.do} at month ${isl.month + 1}, ${await page.evaluate(() => window.__island!.zoomed() === null ? 'the whole island' : 'a zone close')}): ${after.length} frames in the 8 s after it, ${after.filter((d) => d.drew).length} drew the island; longest ${worst.map((d) => `${d.ms.toFixed(0)} ms (making the pieces ${d.buildMs.toFixed(0)} ms)`).join(', ')}`)
+      }
     }
     if (isl.cut) break
     // The month runs out on the page's clock in steps a frame might take, the screen drawing between them.
@@ -128,7 +140,8 @@ async function playOn(page: Page): Promise<void> {
 await driveBuild(60 * 15, async (page, url) => {
   if (played) {
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto(url(`?island=1&seed=${seed}`))
+    // Played to its cut and past it: with no onCut (&nonight=1) the island stays on the page, so its frames after the cut are its own.
+    await page.goto(url(`?island=1&nonight=1&seed=${seed}`))
     await page.waitForFunction(() => window.__island !== undefined, null, { timeout: 120_000 })
     return playOn(page)
   }
