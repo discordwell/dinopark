@@ -7,12 +7,13 @@ import { WAKE_LINES } from '../../src/core/data/look.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripted/breachBot.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
+import { shapeBounds } from '../../src/core/geom/shapes.ts'
 import { breachView } from '../../src/core/view/firstPersonView.ts'
 import { strikeMarks, tellBearings } from '../../src/core/view/screenMarks.ts'
 import { nightAtTheDoor, parseAct } from './night.ts'
 import { actionsOf, createNightPlay } from './nightPlay.ts'
 import { mapText } from './nightText.ts'
-import { FRAME_ASPECT } from './perceive.ts'
+import { FRAME_ASPECT, perceive } from './perceive.ts'
 
 /** The words of the view's captions (captionOf in src/core/view/firstPersonView.ts), which the page never draws. */
 const CAPTIONS = /died stopping it\.|stopped it\.|"Saved"|Refilled: \d+ rounds|Relay restored|You died\./
@@ -65,5 +66,30 @@ describe('the look says only what the page shows', () => {
     expect(grid.length).toBeGreaterThan(10)
     expect(grid.join('').replace(/[.=\-^~,#PSHRrV@]/g, '')).toBe('')
     expect(text).not.toMatch(/blue ink|route|wake|pack|territory|broken/i)
+  })
+
+  it("sees a station over the jeep parked beside it", () => {
+    // A check, 2026-12-20: a lit station dropped out of sight at 67 m and came back at 6 m. Its own jeep stood on the
+    // line to the middle of its near side and hid all of it, though the station stands more than twice the jeep's height.
+    const { act } = nightAtTheDoor('exposed')
+    const view = breachView(act, [])
+    const jeeps = act.level.geometry.colliders.filter((c) => c.id.startsWith('prop.jeep:'))
+    let tried = 0
+    for (const station of view.entities.filter((e) => e.asset === 'station.security')) {
+      const jeep = jeeps.find((c) => c.id === `prop.jeep:${station.key.split(':')[1]}`)
+      if (!jeep) continue
+      const b = shapeBounds(jeep.shape)
+      const [jx, jz] = [(b.min.x + b.max.x) / 2 - station.at.x, (b.min.z + b.max.z) / 2 - station.at.z]
+      const n = Math.hypot(jx, jz)
+      for (const metres of [20, 50]) {
+        const at = { x: station.at.x + (jx / n) * metres, y: view.camera.at.y, z: station.at.z + (jz / n) * metres }
+        // The rules' yaw: 0 faces north (-z), and the eye looks along (-sin yaw, -cos yaw).
+        const yaw = Math.atan2(at.x - station.at.x, at.z - station.at.z)
+        const seen = perceive(act, { ...view, camera: { ...view.camera, at, yaw } }).built.map((t) => t.key)
+        expect(seen, `${station.key} from its jeep's side at ${metres} m`).toContain(station.key)
+        tried++
+      }
+    }
+    expect(tried).toBeGreaterThan(0)
   })
 })

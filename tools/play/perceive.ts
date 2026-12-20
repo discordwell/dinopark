@@ -4,12 +4,14 @@
  * the eyes it lists, and the HUD. A thing is perceived when it stands in the view's cone, nothing that blocks sight
  * stands between (the level's own colliders), and it is near enough to be drawn at night (SIGHT).
  */
-import { assetSpec, type AssetName } from '../../src/contract/asset-names.ts'
+import { assetSpec, isAssetName, type AssetName } from '../../src/contract/asset-names.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { EntityView, FirstPersonView, SceneryView, Vec3 } from '../../src/contract/view.ts'
 import { EYES, FAR_SHAPES, MOVING_REACH, NIGHT_BODY, NIGHT_PRINT } from '../../src/core/data/look.ts'
+import { PLAYER } from '../../src/core/data/breach.ts'
 import { SCREEN_PLAYER } from '../../src/core/data/bot.ts'
-import { lineOfSight } from '../../src/core/geom/ray.ts'
+import { collidersIn, type ColliderSet } from '../../src/core/geom/colliders.ts'
+import { rayHit } from '../../src/core/geom/shapes.ts'
 import type { Vec2 } from '../../src/core/geom/vec2.ts'
 import { breachScenery } from '../../src/core/view/firstPersonView.ts'
 import { levelColliders } from '../../src/level/geometry.ts'
@@ -116,6 +118,18 @@ const BUILT: Readonly<Partial<Record<AssetName, { readonly name: string; readonl
 }
 
 const flat = (v: Vec3): Vec2 => ({ x: v.x, z: v.z })
+const tall = (asset: AssetName): number => assetSpec(asset).size[1]
+
+/**
+ * The corners of a thing's footprint (its asset's width and length, turned by its facing as three.js turns it), each
+ * stood `CORNER_OUT` metres out from it so its own walls do not hide it. The tool's choice (2026-12-20): half a metre.
+ */
+const CORNER_OUT = 0.5
+function cornersOf(e: EntityView, size: readonly number[]): Vec2[] {
+  const [hx, hz] = [size[0]! / 2 + CORNER_OUT, size[2]! / 2 + CORNER_OUT]
+  const [c, s] = [Math.cos(e.facing), Math.sin(e.facing)]
+  return [[hx, hz], [hx, -hz], [-hx, hz], [-hx, -hz]].map(([x, z]) => ({ x: e.at.x + x! * c + z! * s, z: e.at.z - x! * s + z! * c }))
+}
 
 /** Where `at` is from an eye at `eye` facing `yaw` (the rules' yaw: 0 faces north, positive turns left). */
 export function bearingOf(eye: Vec2, yaw: number, at: Vec2): Bearing {
@@ -139,18 +153,40 @@ export function sceneryOf(act: BreachAct): SceneryView {
   return s
 }
 
+/**
+ * Whether the line from the eye (PLAYER.eyeHeight) to `top` metres up at `to` clears everything that blocks sight on
+ * the way. A collider named for a thing of known height (a jeep, a crate) blocks only where the line passes under its
+ * top; walls, fences, trunks and the rest block whole, as the rules' own line of sight has them.
+ */
+function clearTo(colliders: ColliderSet, eye: Vec2, to: Vec2, top: number): boolean {
+  const d = { x: to.x - eye.x, z: to.z - eye.z }
+  const span = { min: { x: Math.min(eye.x, to.x), z: Math.min(eye.z, to.z) }, max: { x: Math.max(eye.x, to.x), z: Math.max(eye.z, to.z) } }
+  return collidersIn(colliders, span, (c) => c.blocksSight).every((c) => {
+    const t = rayHit(c.shape, eye, d, 1)
+    return t === null || PLAYER.eyeHeight + t * (top - PLAYER.eyeHeight) > heightOf(c.id)
+  })
+}
+
+/** A collider's height, when its id names an asset (`prop.jeep:214`); else it stands taller than any line. */
+const heightOf = (id: string): number => {
+  const name = id.split(':')[0]!
+  return isAssetName(name) ? assetSpec(name).size[1] : Infinity
+}
+
 /** What the frame lets a person see from its camera. */
 export function perceive(act: BreachAct, view: FirstPersonView): Perceived {
   const eye = flat(view.camera.at)
   const yaw = view.camera.yaw
   const colliders = levelColliders(act.level)
   const half = SIGHT.hfovDegrees / 2
-  // A building's middle stands inside its own walls: sight is taken to the near side of its footprint.
-  const sees = (at: Vec2, reach: number, footprint = 0): Bearing | null => {
+  // Sight is taken to a thing's top (`top` metres). A building's middle stands inside its own walls: sight is taken
+  // to the near side of its footprint, or to any of its corners, as any part of it in sight shows it.
+  const sees = (at: Vec2, reach: number, top: number, footprint = 0, corners: readonly Vec2[] = []): Bearing | null => {
     const b = bearingOf(eye, yaw, at)
     if (b.metres > reach || Math.abs(b.degrees) > half) return null
     const k = b.metres <= footprint ? 0 : (b.metres - footprint) / b.metres
-    return lineOfSight(colliders, eye, { x: eye.x + (at.x - eye.x) * k, z: eye.z + (at.z - eye.z) * k }) ? b : null
+    const near = { x: eye.x + (at.x - eye.x) * k, z: eye.z + (at.z - eye.z) * k }
+    return [near, ...corners].some((p) => clearTo(colliders, eye, p, top)) ? b : null
   }
   const pools = view.lamps.filter((l) => l.on).map((l) => flat(l.at))
   const pooled = (at: Vec2): boolean => pools.some((p) => Math.hypot(p.x - at.x, p.z - at.z) <= SIGHT.poolMetres)
@@ -164,28 +200,28 @@ export function perceive(act: BreachAct, view: FirstPersonView): Perceived {
       const seen = animalSeen(e, kind, eye, sees, pooled, glints.get(e.key))
       if (seen) animals.push(seen)
     } else if (e.asset === 'person.detail') {
-      const b = sees(flat(e.at), SIGHT.clearMetres)
+      const b = sees(flat(e.at), SIGHT.clearMetres, tall(e.asset))
       if (b) people.push({ key: e.key, what: `${nameOf(act, e.variant)} of your detail`, bearing: b, state: DOING[e.clip ?? 'idle'] ?? e.clip })
     }
   }
   const built: SeenThing[] = []
   for (const e of [...view.entities, ...sceneryOf(act).entities]) {
     if (e.asset === 'person.keeper') {
-      const b = sees(flat(e.at), SIGHT.clearMetres)
+      const b = sees(flat(e.at), SIGHT.clearMetres, tall(e.asset))
       if (b) people.push({ key: e.key, what: e.clip === 'death' ? "a keeper's body" : 'a keeper', bearing: b, state: null })
       continue
     }
     const kind = BUILT[e.asset]
     if (kind === undefined || (e.asset === 'marker.relay' && e.clip !== 'dead')) continue
     const size = assetSpec(e.asset).size
-    const b = sees(flat(e.at), kind.reach, Math.min(size[0], size[2]) / 2 + 0.5)
+    const b = sees(flat(e.at), kind.reach, size[1], Math.min(size[0], size[2]) / 2 + 0.5, cornersOf(e, size))
     if (!b) continue
     const pen = /^pen:(\d+):gate$/.exec(e.key)
     const species = pen ? act.park.pens.find((p) => String(p.id) === pen[1])?.species : undefined
     built.push({ key: e.key, what: species ? `${kind.name} (sign: ${species})` : kind.name, bearing: b, state: kind.state?.(e.clip) ?? null })
   }
   const lamps = view.lamps.flatMap((l) => {
-    const b = l.on ? sees(flat(l.at), SIGHT.lampMetres) : null
+    const b = l.on ? sees(flat(l.at), SIGHT.lampMetres, tall('prop.lamp')) : null
     return b ? [{ ...b, way: l.way === true }] : []
   })
   // The map's night (lane/way): its things the view names in `way`, as the screen draws them.
@@ -198,12 +234,12 @@ export function perceive(act: BreachAct, view: FirstPersonView): Perceived {
       ...way.wrecks.map((w, i): [string, string, { readonly x: number; readonly z: number }, string | null] => [`way:wreck:${i}`, 'a wrecked helicopter', w.at, null]),
     ]
     for (const [key, what, at, state] of things) {
-      const b = sees(at, SIGHT.builtMetres, 2)
+      const b = sees(at, SIGHT.builtMetres, PLAYER.eyeHeight, 2)
       if (b) built.push({ key, what, bearing: b, state })
     }
   }
   const jobLights = (view.jobLights ?? []).flatMap((j) => {
-    const b = sees(j.at, SIGHT.lampMetres)
+    const b = sees(j.at, SIGHT.lampMetres, tall('prop.lamp'))
     return b ? [{ ...b, state: j.state }] : []
   })
   const near = <T extends { readonly bearing: Bearing }>(xs: T[]): T[] => xs.sort((a, b) => a.bearing.metres - b.bearing.metres)
@@ -214,12 +250,12 @@ function animalSeen(
   e: EntityView,
   kind: string,
   eye: Vec2,
-  sees: (at: Vec2, reach: number) => Bearing | null,
+  sees: (at: Vec2, reach: number, top: number) => Bearing | null,
   pooled: (at: Vec2) => boolean,
   glint: 'look' | 'marked' | undefined,
 ): SeenAnimal | null {
   const at = flat(e.at)
-  const b = sees(at, SIGHT.shapeMetres)
+  const b = sees(at, SIGHT.shapeMetres, tall(e.asset))
   if (!b) return null
   const moving = (NIGHT_BODY.clips as readonly string[]).includes(e.clip ?? '')
   const clear = b.metres <= SIGHT.eyeMetres || (b.metres <= SIGHT.clearMetres && pooled(at)) || (b.metres <= SIGHT.movingClearMetres && moving)
