@@ -586,8 +586,8 @@ export interface CompanionSignal {
 /** Things that happened during one tick, for sound, effects and the HUD. Not stored in state. */
 export type BreachEvent =
   /** `bigOne`: the round hit the big one (05 rule 8); `hit` is then null. */
-  /** `gun` (lane/way): under the map's night, the gun that fired; absent on today's night (the rifle). */
-  | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: ActorId | null; readonly bigOne?: true; readonly gun?: Gun }
+  /** `gun`, `rounds` (lane/way): under the map's night, the gun that fired and the rounds left in it after; absent on today's night (the rifle). */
+  | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: ActorId | null; readonly bigOne?: true; readonly gun?: Gun; readonly rounds?: number }
   | { readonly kind: 'dryFire' }
   /** `by` (asked by sound, 2026-12-18 20:31Z): your shot, or a member who stepped in (R123's scene ending). Absent: yours. */
   | { readonly kind: 'actorDown'; readonly actor: ActorId; readonly by?: 'you' | 'member' }
