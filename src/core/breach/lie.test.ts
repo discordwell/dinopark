@@ -1,0 +1,156 @@
+/**
+ * lane/way, 2026-12-19: the lie (08 section 4, R175 (3), R178) under the map's night: two rings at the start; the
+ * airstrip's wrecks and its radio; the town's gate locked; the lockdown's moment, which rings today's jobs (the stand-ins
+ * for his sensors) all at once; a job crossed when pulled; the last opens the gate; the night ends at it. No helicopter.
+ */
+import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
+import type { BreachAct, GameEvent } from '../../contract/game.ts'
+import type { Seed } from '../../contract/ids.ts'
+import type { Vec2 } from '../geom/vec2.ts'
+import { advanceBreach } from '../acts/breach.ts'
+import { MAP_LIE, RADIO } from '../data/mapNight.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { nightOf } from '../frontback/night.ts'
+import { cellCentreWorld } from '../ids.ts'
+import { nextOpeningInput } from '../scripted/breachBot.ts'
+import { atTheDoor } from '../testing/cut.ts'
+import { referencePark, REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
+import { breachView } from '../view/firstPersonView.ts'
+import { withWay } from './mapNight.ts'
+import { doorOpen, doorRelaysOf } from './power.ts'
+
+function armed(name: (typeof REFERENCE_PARK_NAMES)[number]): BreachAct {
+  const found = referencePark(name)
+  let act = withWay(atTheDoor(nightOf(found.park, found.seed as Seed).act), 'map')
+  while (act.breach.opening !== null) {
+    const next = advanceBreach(act, nextOpeningInput(act))
+    if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+    act = next.state
+  }
+  // Nothing hunts in these tests: the lie's rules, not the animals'.
+  return { ...act, breach: { ...act.breach, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) } }
+}
+
+const at = (act: BreachAct, p: Vec2): BreachAct => ({ ...act, breach: { ...act.breach, player: { ...act.breach.player, at: p, inside: null, underground: null } } })
+
+/** `ticks` ticks of `input` (the first only of `first`), gathering events; stops if the night ends. */
+function play(act: BreachAct, ticks: number, input: FirstPersonInput = IDLE_INPUT, first: FirstPersonInput = input) {
+  let s = act
+  const events: GameEvent[] = []
+  for (let i = 0; i < ticks; i++) {
+    const next = advanceBreach(s, i === 0 ? first : input)
+    if (!next.ok) throw new Error('refused')
+    events.push(...next.events)
+    if (next.state.act !== 'breach') return { act: s, events, ended: next.state }
+    s = next.state
+  }
+  return { act: s, events, ended: null }
+}
+
+const kinds = (events: readonly GameEvent[]) => events.map((e) => e.kind)
+
+describe.each(REFERENCE_PARK_NAMES)('the lie on %s', (name) => {
+  const start = armed(name)
+  const way = start.level.way!
+  const step = cellCentreWorld(start.level.strongpointStep, start.level.cellWorldMetres)
+  const jobs = doorRelaysOf(start.level)
+
+  it('starts with two rings, the airstrip and the town, and nothing pointing the way', () => {
+    expect(start.breach.mapNight!.rings.map((r) => r.kind)).toEqual(['airfield', 'town'])
+    const frame = breachView(start, [])
+    expect([frame.jobLights, frame.litAhead, frame.hud.jobs, frame.hud.map?.leads, frame.hud.map?.route]).toEqual([undefined, undefined, undefined, [], []])
+    expect(frame.hud.map?.markers.some((m) => m.kind === 'player')).toBe(false)
+    expect(frame.way?.prompt).toBe(true)
+  })
+
+  it('at the airstrip: the wrecks, then the lockdown\'s moment rings every job at once', () => {
+    const there = play(at(start, step), 1)
+    expect(kinds(there.events)).toContain('wrecksFound')
+    expect(there.act.breach.mapNight!.rings.find((r) => r.kind === 'airfield')?.crossed).toBe(true)
+    expect(there.act.breach.mapNight!.rings.some((r) => r.kind === 'job')).toBe(false)
+    const waited = play(there.act, Math.round(MAP_LIE.lockdownAfterSeconds * TICK_HZ) + 1)
+    expect(waited.events.filter((e) => e.kind === 'lockdown')).toEqual([{ kind: 'lockdown', at: 'airfield' }])
+    const rings = waited.act.breach.mapNight!.rings.filter((r) => r.kind === 'job')
+    expect(rings.map((r) => r.job).sort()).toEqual([...jobs].sort())
+    expect(new Set(rings.map((r) => r.since)).size).toBe(1)
+    expect(breachView(waited.act, []).way?.lockdown).toMatchObject({ at: 'airfield', line: null })
+  })
+
+  it('the radio answers a press with his storm line, and the moment comes as the answer ends', () => {
+    const there = play(at(start, way.airfield.radio), 2, IDLE_INPUT, { ...IDLE_INPUT, use: true })
+    expect(there.events.filter((e) => e.kind === 'radio')).toEqual([{ kind: 'radio', at: way.airfield.radio, why: 'storm' }])
+    expect(breachView(there.act, []).way?.answer?.line).toBe(RADIO.storm)
+    const answered = play(there.act, Math.round(RADIO.answerSeconds * TICK_HZ))
+    expect(kinds(answered.events)).toContain('lockdown')
+    expect(RADIO.storm).toBe('The storm is just too nasty.')
+    expect(RADIO.aviary).toBe('Oh we had to turn back')
+  })
+
+  it('at the town first: the gate is found locked and the moment comes there, with no radio', () => {
+    const there = play(at(start, way.town.gate.at), 1)
+    expect(kinds(there.events)).toEqual(expect.arrayContaining(['gateShut', 'lockdown']))
+    expect(there.events.find((e) => e.kind === 'lockdown')).toEqual({ kind: 'lockdown', at: 'town' })
+    expect(kinds(there.events)).not.toContain('radio')
+    expect(there.act.breach.mapNight!.rings.find((r) => r.kind === 'airfield')?.crossed).toBe(false)
+  })
+
+  it('a job pulled is crossed; the last opens the town\'s gate; the night ends there, and no helicopter comes', () => {
+    const locked = play(at(start, way.town.gate.at), 1).act
+    const one = jobs[0]!
+    const pulledOne = play({ ...locked, breach: { ...locked.breach, relaysOn: locked.breach.relaysOn.map((on, id) => on || id === one) } }, 1)
+    expect(pulledOne.act.breach.mapNight!.rings.find((r) => r.job === one)?.crossed).toBe(true)
+    expect(pulledOne.act.breach.mapNight!.newAt).toBe(pulledOne.act.breach.tick)
+    // Standing at the locked gate ends nothing.
+    expect(play(pulledOne.act, 3 * TICK_HZ).ended).toBeNull()
+    const all = { ...pulledOne.act, breach: { ...pulledOne.act.breach, relaysOn: pulledOne.act.breach.relaysOn.map((on, id) => on || jobs.includes(id as never)) } }
+    expect(doorOpen(all.level, all.breach.relaysOn)).toBe(false)
+    const opening = play(all, 1)
+    expect(kinds(opening.events)).toContain('gateOpens')
+    expect(kinds(opening.events)).not.toContain('lastSocket')
+    const out = play(opening.act, Math.round(MAP_LIE.gateOpenSeconds * TICK_HZ) + 2)
+    expect(out.ended?.act).toBe('ending')
+    expect(out.events.find((e) => e.kind === 'ended')).toEqual({ kind: 'ended', ending: 'escape' })
+    expect(out.act.breach.boarding).toBeUndefined()
+  })
+
+  it('points of interest show on a click with the map up: the racks with rounds', () => {
+    const up = { ...IDLE_INPUT, map: true }
+    const shown = play(start, 2, up, up)
+    const clicked = play(shown.act, 1, { ...up, fire: true })
+    const points = breachView(clicked.act, []).hud.map?.way?.points
+    expect(points?.length).toBe(start.level.stations.filter((s) => s.cell !== start.level.strongpoint && s.rounds > 0).length)
+    expect(breachView(shown.act, []).hud.map?.way?.points).toBeNull()
+  })
+
+  // Look's ask (asks/way.md, 22:00Z): under the map's night the airstrip's shelter must never take the player in as
+  // today's strongpoint, or with every job on it would board the helicopter and end the night there, not at the town.
+  it('the airstrip\'s shelter, every job on, does not take you in: no boarding, the night ends only at the town', () => {
+    const zone = start.level.geometry.safeZones.find((z) => z.kind === 'strongpoint')!
+    const inside = { x: (zone.bounds.min.x + zone.bounds.max.x) / 2, z: (zone.bounds.min.z + zone.bounds.max.z) / 2 }
+    let s = at({ ...start, breach: { ...start.breach, relaysOn: start.breach.relaysOn.map(() => true) } }, inside)
+    for (let i = 0; i < 20 * TICK_HZ; i++) {
+      const next = advanceBreach(s, IDLE_INPUT)
+      expect(next.state.act).toBe('breach')
+      if (next.state.act !== 'breach') break
+      s = next.state
+      expect(s.breach.player.inside).not.toBe(start.level.strongpoint)
+      expect(s.breach.phase).toBe('crossing')
+      expect(s.breach.boarding).toBeUndefined()
+    }
+  })
+
+  // Found by a hand-played night (a6f2f738, compact): the paper showed every job's and station's mark from the first raise.
+  it('the paper is the park as built: no job, station, pack or ink of the night, before the moment or after', () => {
+    const up = play(start, 2 * TICK_HZ, { ...IDLE_INPUT, map: true }).act
+    const broken = { ...up, breach: { ...up.breach, map: { ...up.breach.map!, notes: [{ kind: 'fenceDown' as const, at: start.level.strongpoint, tick: up.breach.tick }] } } }
+    for (const act of [up, broken]) {
+      const map = breachView(act, []).hud.map!
+      expect(map.markers.every((k) => k.kind === 'tunnel')).toBe(true)
+      expect(map.notes).toEqual([])
+      expect(map.pens.every((p) => !p.loose)).toBe(true)
+      expect([map.wake, map.refuge, map.shelter]).toEqual([null, undefined, undefined])
+      expect(map.way?.rings.map((r) => r.kind)).toEqual(['airfield', 'town'])
+    }
+  })
+})

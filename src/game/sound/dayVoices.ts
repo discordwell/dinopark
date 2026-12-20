@@ -5,8 +5,8 @@
  * success is bright and rises, a refusal low and dull. voices.ts gathers these into VOICE.
  */
 import type { SoundName } from '../../contract/view.ts'
-import { DAY_VOICES as D } from '../../core/data/sound.ts'
-import { between, envelope, filter, formantVoice, gain, noise, osc, shaper, strike, swell, vibrato, type Strike } from './synth.ts'
+import { DAY_BED, DAY_VOICES as D, ISLAND_VOICES as I } from '../../core/data/sound.ts'
+import { between, envelope, filter, formantVoice, gain, noise, osc, shaper, strike, swell, tremolo, vibrato, type Strike } from './synth.ts'
 
 type DayVoice = (s: Strike) => void
 
@@ -483,6 +483,132 @@ const resort: DayVoice = (s) => {
   drum(later(s, v.drumAt), D.moveCards.island.notes.slice(0, v.drumNotes))
 }
 
+/** Sound fourteen: the island arrived at: the sea swelling in under the drum's arpeggio up, a chord, a gull (I.arrive). */
+const arrive: DayVoice = (s) => {
+  const v = I.arrive
+  const n = noise(s, s.t, v.washSeconds)
+  const bp = filter(s.ctx, 'bandpass', v.washHz[0], 0.8)
+  bp.frequency.setValueAtTime(v.washHz[0], s.t)
+  bp.frequency.linearRampToValueAtTime(v.washHz[1], s.t + v.washSeconds * 0.45)
+  bp.frequency.linearRampToValueAtTime(v.washHz[0], s.t + v.washSeconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, v.wash, v.washSeconds * 0.4, v.washSeconds, v.washSeconds * 0.5)
+  n.connect(bp).connect(e).connect(s.out)
+  drum(later(s, v.drumAt), v.notes)
+  const chord = later(s, v.chordAt)
+  for (const hz of v.chord) drum(into(chord, v.chordGain), [hz])
+  gull(later(s, v.gullAt))
+}
+
+/** A gull's cries over the sea (the day bed's gull, DAY_BED.events.gull, as a cue). */
+function gull(s: Strike): void {
+  const G = DAY_BED.events.gull
+  G.calls.forEach((_, i) => {
+    const t0 = s.t + i * G.gapSeconds[1]
+    const { source, level } = formantVoice({ ...s, t: t0 }, G.hz * (i ? 0.95 : 1.05), G.formants, G.formantQ, t0, G.seconds)
+    source.frequency.exponentialRampToValueAtTime(G.toHz, t0 + G.seconds)
+    swell(level.gain, t0, 3, 0.03, G.seconds, G.seconds * 0.5)
+  })
+}
+
+/** Sound fourteen: money coming in at a month's end: coins poured onto the pile, each higher, then the till's bell (I.takings). */
+const takings: DayVoice = (s) => {
+  const v = I.takings
+  const coins = Math.max(1, s.count ?? 1)
+  for (let i = 0; i < coins; i++) {
+    const c = later(s, i * v.gapSeconds)
+    bar(c, v.fromHz * v.step ** i, v.partials, v.peak)
+    tick(c, v.pileHz, 0.03, 0.35, 2)
+  }
+  bar(later(s, (coins - 1) * v.gapSeconds + v.bellAfter), v.bellHz, v.bellPartials, v.bell)
+}
+
+/** Sound fourteen: young born: three peeps rising, then a drum note (I.young). */
+const young: DayVoice = (s) => {
+  const v = I.young
+  for (const [at, from, to] of v.peeps) {
+    const p = later(s, at)
+    const o = osc(p, 'sine', from, p.t, v.peepSeconds)
+    o.frequency.exponentialRampToValueAtTime(to, p.t + v.peepSeconds)
+    const e = envelope(s.ctx)
+    swell(e.gain, p.t, 0.5, 0.01, v.peepSeconds, 0.03)
+    o.connect(e).connect(s.out)
+  }
+  drum(later(s, v.drumAt), [v.drumHz])
+}
+
+/** Sound fourteen: a building going up on the island: hammer blows, a saw's strokes, the drum's two notes (I.build). */
+const islandBuild: DayVoice = (s) => {
+  const v = I.build
+  for (const at of v.blows) {
+    tick(later(s, at), v.blowHz, v.blowSeconds, 0.9, 4)
+    thump(later(s, at), v.blowHz / 4, v.blowHz / 6, v.blowSeconds * 2, 0.5, 'triangle')
+  }
+  for (let i = 0; i < v.saws; i++) {
+    const t0 = s.t + v.sawAt + i * v.sawSeconds
+    const n = noise(s, t0, v.sawSeconds)
+    const bp = filter(s.ctx, 'bandpass', v.sawHz * (i ? 0.85 : 1), 3)
+    const e = envelope(s.ctx)
+    swell(e.gain, t0, 0.35, v.sawSeconds * 0.3, v.sawSeconds, v.sawSeconds * 0.3)
+    n.connect(bp).connect(tremolo({ ...s, t: t0 }, 70, 0.7, v.sawSeconds, 'sawtooth')).connect(e).connect(s.out)
+  }
+  drum(later(s, v.drumAt), v.drumNotes)
+}
+
+/** Sound fourteen: a setting switched: the sign flipped, then the setting's own (I.set). */
+function setting(to: 'locked' | 'tours' | 'roam' | 'hunt'): DayVoice {
+  return (s) => {
+    const v = I.set
+    tick(s, v.clack.hz, v.clack.seconds, v.clack.peak, 3)
+    if (to === 'locked') {
+      const l = v.locked
+      tick(later(s, l.at), l.hz, l.seconds, 0.7, 6)
+      bar(later(s, l.at), l.clankHz, l.clankPartials, l.clank)
+      thump(later(s, l.at), l.thudHz, l.thudHz * 0.7, l.seconds * 2, 0.6)
+    } else if (to === 'tours') {
+      // A jeep's horn: two reeds a third apart, twice.
+      const h = v.tours
+      for (const [at, hz] of h.notes) {
+        const n = later(s, h.at + at)
+        const e = envelope(s.ctx)
+        swell(e.gain, n.t, h.gain, 0.01, h.seconds, 0.03)
+        const lp = filter(s.ctx, 'lowpass', h.lowpassHz, 0.7)
+        lp.connect(e).connect(s.out)
+        for (const f of [hz, hz * h.partner]) osc(n, 'square', f, n.t, h.seconds).connect(lp)
+      }
+    } else if (to === 'roam') {
+      const b = v.roam
+      for (const at of b.hits) bar(later(s, b.at + at), b.hz, b.partials, b.peak)
+    } else {
+      const h = v.hunt
+      for (const [at, hz, seconds] of h.notes) {
+        const n = later(s, h.at + at)
+        const e = envelope(s.ctx)
+        swell(e.gain, n.t, h.gain, 0.04, seconds, Math.min(0.12, seconds / 2))
+        const lp = filter(s.ctx, 'lowpass', h.lowpassHz, 0.8)
+        lp.connect(e).connect(s.out)
+        osc(n, 'sawtooth', hz, n.t, seconds).connect(lp)
+      }
+    }
+  }
+}
+
+/** Sound fourteen: animals let loose into a zone: the crate's gate swung, a run of feet; voices.ts adds their call (I.loose). */
+const loose: DayVoice = (s) => {
+  const v = I.loose
+  const n = noise(s, s.t, v.gateSeconds)
+  const bp = filter(s.ctx, 'bandpass', v.gateHz, 6)
+  bp.frequency.exponentialRampToValueAtTime(v.gateHz * 1.8, s.t + v.gateSeconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 0.5, 0.03, v.gateSeconds, 0.05)
+  n.connect(bp).connect(e).connect(s.out)
+  for (let i = 0; i < v.steps; i++) {
+    const at = v.stepsAt + i * v.stepGap * (0.8 + s.rng() * 0.4)
+    thump(later(s, at), v.stepHz * (0.9 + s.rng() * 0.2), v.stepHz * 0.6, 0.06, 0.5 * (1 - i / (v.steps * 1.4)))
+    tick(later(s, at), 1400, 0.02, 0.2, 1.5)
+  }
+}
+
 /** Sound eight: a card of the move on the verdicts' mallet and reed, with its own touch before the phrase. */
 function moveCard(phrase: Parameters<typeof verdictOf>[0], before: ((s: Strike) => void) | null): DayVoice {
   return (s) => {
@@ -555,4 +681,13 @@ export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
   'island.coin': (s) => coin(into(s, D.coin.level)),
   'island.crate': (s) => crate(into(s, D.crate.level)),
   'build.resort': (s) => resort(into(s, D.resort.level)),
+  'island.arrive': (s) => arrive(into(s, I.arrive.level)),
+  'island.takings': (s) => takings(into(s, I.takings.level)),
+  'island.young': (s) => young(into(s, I.young.level)),
+  'island.build': (s) => islandBuild(into(s, I.build.level)),
+  'island.set.locked': (s) => setting('locked')(into(s, I.set.level)),
+  'island.set.tours': (s) => setting('tours')(into(s, I.set.level)),
+  'island.set.roam': (s) => setting('roam')(into(s, I.set.level)),
+  'island.set.hunt': (s) => setting('hunt')(into(s, I.set.level)),
+  'island.loose': (s) => loose(into(s, I.loose.level)),
 }

@@ -88,12 +88,12 @@ Rendered by `node tools/sound/table.ts day`: each cue alone in the day's space, 
 | `build.armoury` | Certified, locked | a station certified as the armoury | the builder | 3 | 0.49 | -14.1 | -22.4 | -22.6 | -21.5 | -40.1 | 125 | 94 | 5 | `build.shelter` 1.2 + 8.5 | [png](day/build.armoury.png) |
 | `build.move` | Moved | a pen or building moved or turned in place | the builder | 3 | 0.76 | -15.5 | -25.2 | -22.7 | -21.7 | -39.0 | 125 | 95 | 291 | `ui.letter` 2.9 + 5.7 | [png](day/build.move.png) |
 | `park.star:1` | A star | a pen's star gained | the builder | 3 | 1.17 | -17.7 | -27.0 | -23.7 | -22.4 | -22.5 | 1000 | 1190 | 80 | `ui.card` 6.1 + 1.5 | [png](day/park.star_1.png) |
-| `park.star:3` | Stars | three stars gained by one click | the builder | 3 | 1.27 | -13.4 | -24.4 | -20.3 | -18.9 | -19.1 | 2000 | 1466 | 150 | `move.island` 6.1 + 4.2 | [png](day/park.star_3.png) |
+| `park.star:3` | Stars | three stars gained by one click | the builder | 3 | 1.27 | -13.4 | -24.4 | -20.3 | -18.9 | -19.1 | 2000 | 1466 | 150 | `island.takings:6` 6.7 + 3.1 | [png](day/park.star_3.png) |
 | `park.starLost` | A star lost | a pen's star lost | the builder | 3 | 0.64 | -18.5 | -25.7 | -23.5 | -21.6 | -21.6 | 1000 | 718 | 15 | `build.control` 7.7 + 2.7 | [png](day/park.starLost.png) |
 | `ui.letter` | A letter | a new round's letter | the builder | 3 | 0.78 | -15.0 | -26.4 | -25.2 | -22.9 | -35.5 | 125 | 100 | 361 | `build.move` 2.9 + 5.7 | [png](day/ui.letter.png) |
 | `park.chime` | The park opens | a day run | the builder | 3 | 2.13 | -12.8 | -24.5 | -21.7 | -19.7 | -19.7 | 500 | 730 | 331 | `move.bad` 2.8 + 6.2 | [png](day/park.chime.png) |
 | `park.crowd` | They are coming in | a day run | the builder | 4 | 1.69 | -20.6 | -36.1 | -33.1 | -30.2 | -30.3 | 500 | 572 | 496 | `verdict.met` 5.0 + 5.7 | [png](day/park.crowd.png) |
-| `ui.cash` | The day's takings | a day's end | the builder | 3 | 0.97 | -20.7 | -30.1 | -24.7 | -23.1 | -23.5 | 2000 | 2284 | 120 | `park.star:1` 6.4 + 7.6 | [png](day/ui.cash.png) |
+| `ui.cash` | The day's takings | a day's end | the builder | 3 | 0.97 | -20.7 | -30.1 | -24.7 | -23.1 | -23.5 | 2000 | 2284 | 120 | `island.takings:1` 1.4 + 5.2 | [png](day/ui.cash.png) |
 | `park.siren` | Something is out | a breakout stops the day | the builder | 2 | 0.98 | -11.1 | -21.4 | -18.8 | -18.1 | -18.5 | 250 | 448 | 15 | `park.gasp` 4.8 + 9.6 | [png](day/park.siren.png) |
 | `park.gasp` | The crowd saw it | a breakout stops the day | the builder | 2 | 0.80 | -11.4 | -26.0 | -23.2 | -21.1 | -21.1 | 500 | 683 | 70 | `move.island` 1.5 + 10.7 | [png](day/park.gasp.png) |
 | `day.stun` | Darted; they are relieved | a breakout answered with Stun | the builder | 2 | 1.85 | -11.1 | -27.4 | -24.5 | -19.2 | -23.1 | 125 | 256 | 55 | `build.pen:tyrannosaurus` 7.4 + 10.4 | [png](day/day.stun.png) |
@@ -112,15 +112,25 @@ Rendered by `node tools/sound/table.ts day`: each cue alone in the day's space, 
 | `park.month` | A month gone | the calendar's month turns (asked of the builder) | the builder | 4 | 0.42 | -17.8 | -33.5 | -29.4 | -27.5 | -28.0 | 4000 | 3061 | 30 | `island.coin` 4.6 + 6.3 | [png](day/park.month.png) |
 | `move.good` | Good news | the move's good news card | the builder | 2 | 1.57 | -9.6 | -22.9 | -20.0 | -18.1 | -18.3 | 500 | 685 | 386 | `verdict.met` 5.8 + 4.5 | [png](day/move.good.png) |
 | `move.bad` | Bad news (not doom) | the move's bad news card | the builder | 2 | 2.02 | -12.2 | -24.3 | -21.6 | -19.7 | -19.9 | 1000 | 755 | 15 | `park.chime` 2.8 + 6.2 | [png](day/move.bad.png) |
-| `move.clock` | The clock is running | the move's regulatory clock card | the builder | 2 | 2.50 | -8.6 | -24.1 | -18.5 | -18.0 | -18.1 | 1000 | 1457 | 702 | `build.tower:5` 3.6 + 22.4 | [png](day/move.clock.png) |
+| `move.clock` | The clock is running | the move's regulatory clock card | the builder | 2 | 2.50 | -8.6 | -24.1 | -18.5 | -18.0 | -18.1 | 1000 | 1457 | 702 | `island.arrive` 5.2 + 20.6 | [png](day/move.clock.png) |
 | `move.lobby` | Asking around | the move's lobby card | the builder | 3 | 1.24 | -11.6 | -23.5 | -21.6 | -19.9 | -20.0 | 500 | 349 | 150 | `verdict.late` 1.1 + 7.3 | [png](day/move.lobby.png) |
 | `move.lease` | Signed | the move's lease card | the builder | 2 | 2.36 | -12.2 | -24.4 | -22.1 | -18.9 | -19.1 | 500 | 507 | 506 | `verdict.metLate` 2.8 + 7.6 | [png](day/move.lease.png) |
 | `move.island` | Somewhere sunny | the move's card naming the island | the builder | 2 | 1.08 | -10.6 | -23.8 | -20.8 | -18.5 | -18.5 | 1000 | 778 | 256 | `ui.card` 4.5 + 2.5 | [png](day/move.island.png) |
 | `move.seal` | Stamped: no | the move's noDice line, the Ministry's seal on the notice (the builder's picture) | the builder | 3 | 0.39 | -11.4 | -21.3 | -21.2 | -19.9 | -22.4 | 250 | 216 | 5 | `build.armoury` 7.0 + 3.4 | [png](day/move.seal.png) |
 | `island.coin` | Money spent | the island: a zone taken or set, a crate's price (07's "the coin sound") | the builder | 3 | 0.51 | -16.4 | -28.4 | -22.5 | -21.3 | -21.8 | 4000 | 3365 | 70 | `park.month` 4.6 + 6.3 | [png](day/island.coin.png) |
-| `island.crate:triceratops` | A crate opened, its animal out | the island: a crate dropped on our zone opens into a pen | the builder | 3 | 2.10 | -16.4 | -30.0 | -26.9 | -21.7 | -31.2 | 125 | 138 | 551 | `build.pen:tyrannosaurus` 4.4 + 12.4 | [png](day/island.crate_triceratops.png) |
-| `island.crate:velociraptor` | A crate opened, its animal out | the island: a crate dropped on our zone opens into a pen | the builder | 3 | 1.47 | -16.4 | -28.2 | -25.6 | -21.7 | -31.2 | 125 | 138 | 551 | `day.lethal` 5.2 + 14.1 | [png](day/island.crate_velociraptor.png) |
+| `island.crate:triceratops` | A crate opened, its animal out | the island: a crate dropped on our zone opens into a pen | the builder | 3 | 2.10 | -16.4 | -30.0 | -26.9 | -21.7 | -31.2 | 125 | 138 | 551 | `island.loose:gallimimus` 4.3 + 11.5 | [png](day/island.crate_triceratops.png) |
+| `island.crate:velociraptor` | A crate opened, its animal out | the island: a crate dropped on our zone opens into a pen | the builder | 3 | 1.47 | -16.4 | -28.2 | -25.6 | -21.7 | -31.2 | 125 | 138 | 551 | `island.loose:gallimimus` 4.3 + 11.2 | [png](day/island.crate_velociraptor.png) |
 | `build.resort` | A resort built | the island: a resort built (40 beds more) | the builder | 3 | 1.26 | -13.8 | -26.0 | -23.4 | -21.4 | -21.4 | 500 | 404 | 526 | `move.lobby` 5.3 + 3.5 | [png](day/build.resort.png) |
+| `island.arrive` | Arrived somewhere sunny | the island's button: its first frame, nothing yet done | the builder | 2 | 2.56 | -8.0 | -24.2 | -20.8 | -16.4 | -16.5 | 1000 | 918 | 707 | `build.tower:5` 4.2 + 8.0 | [png](day/island.arrive.png) |
+| `island.takings:1` | Money in, a little | a month's end with its net up to $7M | the builder | 3 | 0.91 | -18.3 | -29.5 | -24.3 | -23.1 | -23.4 | 2000 | 2490 | 120 | `ui.cash` 1.4 + 5.2 | [png](day/island.takings_1.png) |
+| `island.takings:6` | Money in, a lot | a month's end with its net $28M or more | the builder | 3 | 1.21 | -15.5 | -28.0 | -22.7 | -19.9 | -20.4 | 4000 | 3008 | 75 | `park.star:3` 6.7 + 3.1 | [png](day/island.takings_6.png) |
+| `island.young:gallimimus` | Young born | a month's end with young born in a zone | the builder | 3 | 1.31 | -19.0 | -28.8 | -24.8 | -22.7 | -22.7 | 1000 | 1079 | 326 | `park.star:1` 2.7 + 6.8 | [png](day/island.young_gallimimus.png) |
+| `island.build` | Something built | a station, fence, shelter, field or the runway goes up | the builder | 3 | 1.82 | -13.0 | -26.6 | -23.6 | -19.1 | -19.2 | 500 | 643 | 1158 | `move.bad` 2.1 + 12.3 | [png](day/island.build.png) |
+| `island.set.locked` | Set to locked | a zone's setting switched to locked | the builder | 3 | 0.56 | -11.8 | -25.2 | -21.2 | -19.9 | -20.7 | 1000 | 853 | 140 | `island.set.tours` 6.2 + 11.8 | [png](day/island.set.locked.png) |
+| `island.set.tours` | Set to tours | a zone's setting switched to tours | the builder | 3 | 0.73 | -16.5 | -27.8 | -24.5 | -22.5 | -22.6 | 500 | 709 | 145 | `park.gasp` 2.8 + 13.2 | [png](day/island.set.tours.png) |
+| `island.set.roam` | Set to roam | a zone's setting switched to roam | the builder | 3 | 0.99 | -13.0 | -24.4 | -21.7 | -19.8 | -19.8 | 500 | 664 | 145 | `island.set.hunt` 3.2 + 7.2 | [png](day/island.set.roam.png) |
+| `island.set.hunt` | Set to hunt | a zone's setting switched to hunt | the builder | 3 | 1.07 | -15.8 | -25.8 | -22.7 | -20.1 | -20.1 | 500 | 726 | 165 | `move.island` 1.7 + 8.5 | [png](day/island.set.hunt.png) |
+| `island.loose:gallimimus` | Animals let loose | a herd or pack bought or moved into a zone | the builder | 3 | 1.22 | -13.8 | -28.2 | -25.4 | -22.7 | -25.7 | 250 | 217 | 421 | `island.crate:velociraptor` 4.3 + 11.2 | [png](day/island.loose_gallimimus.png) |
 | `bed:island` | Before the first pen: wind, sea, birds | the first letter put away | everywhere | 5 | 59.84 | -15.9 | -39.5 | -35.4 | -27.1 | -27.3 | 1000 | 1332 | 13355 |  | [png](day/bed_island.png) |
 | `bed:first-pens` | Two pens, a few guests, the tune begins | the founders' round | everywhere | 5 | 59.84 | -16.6 | -35.2 | -32.4 | -26.6 | -26.7 | 500 | 507 | 14187 |  | [png](day/bed_first-pens.png) |
 | `bed:park` | The park in full voice | the underwriters' round, 1500 a day | everywhere | 5 | 59.81 | -13.6 | -32.6 | -29.7 | -24.7 | -25.1 | 250 | 436 | 13330 |  | [png](day/bed_park.png) |
@@ -133,6 +143,17 @@ Rendered by `node tools/sound/table.ts day`: each cue alone in the day's space, 
 | `bed:river` | The day's river | by day | everywhere | 5 | 59.79 | -24.6 | -48.2 | -44.4 | -36.3 | -36.4 | 2000 | 1102 | 17660 |  | [png](day/bed_river.png) |
 | `bed:turnstiles` | The day's turnstiles | by day | everywhere | 5 | 59.81 | -18.4 | -45.8 | -40.9 | -28.8 | -28.9 | 500 | 498 | 14187 |  | [png](day/bed_turnstiles.png) |
 | `bed:hammers` | The day's hammers | by day | everywhere | 5 | 56.41 | -20.4 | -45.4 | -39.1 | -29.8 | -29.8 | 250 | 371 | 54589 |  | [png](day/bed_hammers.png) |
+| `bed:island-out` | The island from above: sea all round, palms, the town far off | the island zoomed out | everywhere | 5 | 59.88 | -17.0 | -37.8 | -33.1 | -25.3 | -25.6 | 1000 | 1649 | 5407 |  | [png](day/bed_island-out.png) |
+| `bed:island-landing` | Close on the landing: its pens, its guests, the sea | the island zoomed in on the landing | everywhere | 5 | 59.89 | -18.8 | -38.8 | -34.6 | -27.0 | -27.2 | 500 | 1392 | 5152 |  | [png](day/bed_island-landing.png) |
+| `bed:island-herd` | Close on a herd: its calls and feet | the island zoomed in on a zone with a herd | everywhere | 5 | 59.89 | -19.2 | -39.5 | -35.9 | -27.3 | -27.4 | 500 | 1013 | 5031 |  | [png](day/bed_island-herd.png) |
+| `bed:island-town` | Close by the town: its murmur and its band | the island zoomed in by the town | everywhere | 5 | 59.83 | -14.2 | -36.6 | -33.1 | -21.9 | -21.9 | 1000 | 1086 | 5412 |  | [png](day/bed_island-town.png) |
+| `bed:island:sea` | The island's sea | the island by day | everywhere | 5 | 59.84 | -20.3 | -40.0 | -34.3 | -29.6 | -30.6 | 1000 | 2109 | 5563 |  | [png](day/bed_island_sea.png) |
+| `bed:island:palms` | The island's palms | the island by day | everywhere | 5 | 59.91 | -22.4 | -45.3 | -40.9 | -32.1 | -32.3 | 1000 | 1966 | 1559 |  | [png](day/bed_island_palms.png) |
+| `bed:island:town` | The island's town | the island by day | everywhere | 5 | 59.65 | -21.5 | -45.1 | -35.2 | -29.3 | -29.4 | 1000 | 885 | 5613 |  | [png](day/bed_island_town.png) |
+| `bed:island:birds` | The island's birds | the island by day | everywhere | 5 | 59.68 | -23.2 | -46.1 | -39.1 | -31.8 | -31.9 | 500 | 795 | 5056 |  | [png](day/bed_island_birds.png) |
+| `bed:island:pens` | The island's pens | the island by day | everywhere | 5 | 59.60 | -19.3 | -44.0 | -35.2 | -28.1 | -28.2 | 500 | 678 | 5427 |  | [png](day/bed_island_pens.png) |
+| `bed:island:herds` | The island's herds | the island by day | everywhere | 5 | 59.65 | -20.9 | -43.1 | -36.6 | -29.2 | -29.2 | 500 | 618 | 4766 |  | [png](day/bed_island_herds.png) |
+| `bed:island:guests` | The island's guests | the island by day | everywhere | 5 | 59.77 | -18.9 | -42.4 | -38.8 | -28.0 | -28.0 | 500 | 1079 | 40507 |  | [png](day/bed_island_guests.png) |
 
 ### Pairs a person could confuse (0)
 

@@ -171,6 +171,12 @@ describe('a step that goes nowhere, by ear (sound eight)', () => {
     expect(new Set(heard(wall('water:10:5'), 3).map((c) => c.sound))).toEqual(new Set(['step.bump.water']))
     expect(heard(null, 3)).toEqual([])
   })
+  it("against a held pen's shut gate, the gate rattling on its latch, and against its fence still a bump (sound fourteen)", () => {
+    const gate = heard(wall('gate:3:shut'), 3)
+    expect(gate.length).toBeGreaterThan(2)
+    expect(new Set(gate.map((c) => c.sound))).toEqual(new Set(['step.bump.gate']))
+    expect(new Set(heard(wall('fence:3:0'), 3).map((c) => c.sound))).toEqual(new Set(['step.bump']))
+  })
   it('as hard as you went at it: a crouch softer than a walk, a sprint harder', () => {
     const at = (stance: 'crouch' | 'walk' | 'sprint') => soundsFor([{ kind: 'blocked', stance, against: 'solid' }] as GameEvent[])[0]!.volume
     expect(at('crouch')).toBeLessThan(at('walk'))
