@@ -25,7 +25,7 @@ const SHOWN = [
   monthWord(3),
   ...Object.keys(LAND_WORD).map((t) => HOVER.wild(t as keyof typeof LAND_WORD, 4)),
   HOVER.ours, HOVER.town, HOVER.airstrip,
-  REFUSAL({ code: 'not-next-to-ours' })!, REFUSAL({ code: 'not-ours' })!, REFUSAL({ code: 'cash', priceM: 604, cashM: 50 })!,
+  REFUSAL({ code: 'not-next-to-ours' })!, REFUSAL({ code: 'not-ours' })!, REFUSAL({ code: 'cash', priceM: 604, cashM: 50 })!, REFUSAL({ code: 'other-kind', kind: 'stegosaurus' })!,
   ASSISTANT, THREAT_NAME,
   LETTER_SHORT.met(2, 34, 30),
   letterLine('investors', 117, 200, 20),

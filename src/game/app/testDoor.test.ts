@@ -42,6 +42,23 @@ describe('the test door', () => {
     const b = door('park=compact&fight=wound')
     expect(b.cut(b.park!.park, b.park!.seed, true).breach.fight).toBe('wound')
   })
+  // lane/way, 2026-12-19 (R173 (1)): `&way=map` sets the map's night on every night the door makes, with &fight= or without, and nothing else does.
+  it('sets the map\'s night on the nights it opens with &way=map, and only then', () => {
+    for (const address of ['park=compact&attack=door&way=map', 'park=sprawling&attack=1&way=map', 'islandcut=thin&attack=door&way=map']) {
+      const night = door(address).night!
+      expect(night.breach.way, address).toBe('map')
+      expect(night.breach.mapNight, address).toBeDefined()
+      expect(night.level.way, address).toBeDefined()
+    }
+    const both = door('park=exposed&attack=door&way=map&fight=wound').night!
+    expect([both.breach.way, both.breach.fight]).toEqual(['map', 'wound'])
+    for (const address of ['park=compact&attack=door', 'park=compact&attack=door&fight=wound', 'park=compact&attack=door&way=arrow']) {
+      const night = door(address).night!
+      expect([night.breach.way, night.breach.mapNight, night.level.way], address).toEqual([undefined, undefined, undefined])
+    }
+    const b = door('park=compact&way=map')
+    expect(b.cut(b.park!.park, b.park!.seed, true).breach.way).toBe('map')
+  })
 
   // The coordinator on 80d13720: ?park=compact, one more part staked, no cut. The test page promises the
   // next part is the cut on a park that is not over; on one over at its bell, B is the way.

@@ -634,9 +634,13 @@ export const BAND_05 = {
    * &fight=wound), placed as today's by `roundsPerFight`: a first-timer who wounds fires 10.7 rounds a night where today's
    * fight takes 17.6, so 1.2 x 10.7 / 17.6. Added by lane/pack. Undo: 1.2 (one number for both fights). Edited by the
    * gameplay lane, 2026-12-19 (round twenty-one, step 2; told asks/pack.md 19:34Z): moved with `roundsPerFight` by its
-   * ratio, 0.75 x 1.7 / 1.2, for the pack lane to measure again. Undo: 0.75.
+   * ratio, 0.75 x 1.7 / 1.2, for the pack lane to measure again. Undo: 0.75. Edited by lane/pack, 2026-12-19 (R169 (3),
+   * round five, docs/design/round-6/pack-table.md): with R169 (2) built (`WOUND.witnessesTurn` 'seen', `followersMost` 1)
+   * the first-timer still lost 0.20 nights a night at 1.06; over 120 nights it loses 0.11 at 1.2 and 0.06 at 1.3, the
+   * smallest move under R169's 0.10: about two rounds more a test park (compact 5 to 7, sprawling and exposed 6 to 8; the
+   * rifle's 6 at the door and today's racks unmoved). Undo: 1.06.
    */
-  woundRoundsPerFight: 1.06,
+  woundRoundsPerFight: 1.3,
   racksMost: 4,
   rifleStart: 6,
   /** The rifle holds this many, and no rack gives more (05 section 9 item 14). [guess], from A */

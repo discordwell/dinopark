@@ -7,11 +7,11 @@
 // the seconds it asks before), and (R167 (2)) the night
 // ended before the cap; exits 1 on any that did not.
 import type { BreachProfile } from '../src/core/data/bot.ts'
-import type { Fight } from '../src/contract/breach.ts'
+import type { BreachState, Fight } from '../src/contract/breach.ts'
 import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
 import { ANIMAL_UNSEEN, STRIKE_WARNING, TRUCE } from '../src/core/data/animals.ts'
-import { withFight } from '../src/core/breach/animals/pack.ts'
+import { seenTurning, withFight } from '../src/core/breach/animals/pack.ts'
 import { rackAt } from '../src/core/breach/power.ts'
 import type { GameState } from '../src/contract/game.ts'
 import { playNight } from './night-measure.ts'
@@ -40,7 +40,16 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
   let emptyTicks = 0
   // Each night lost: what killed (a turned pair coming in, a mate avenging, or today's hunt), the rifle, the racks left
   // with rounds on them, and how long the rifle had stood empty ('stranded': empty, and no rack left anywhere).
-  const lost: { t: number; by: string; rounds: number; racksLeft: number; emptyFor: number; stranded: boolean }[] = []
+  // R169 (1): `with`, the pairs walking with the player then (turned and not given up), and `seen`, how many of those it
+  // could have seen turn (seenTurning at the shot: the pair the round met always).
+  const lost: { t: number; by: string; rounds: number; racksLeft: number; emptyFor: number; stranded: boolean; with: number; seen: number }[] = []
+  // Each pack's last turning: whether the player could have seen it.
+  const turnSeen = new Map<number, boolean>()
+  // The most pairs that walked with the player at once, and of those how many it could have seen turn.
+  let mostWith = 0
+  let mostSeen = 0
+  let witnessTurns = 0
+  let witnessSeen = 0
   let emptySince: number | null = null
   let dry = 0
   let lowest = Infinity
@@ -93,7 +102,8 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
         const by = e.by === 'headline' ? 'headline' : a?.turned?.avenges !== undefined ? 'avenger' : a?.turned !== undefined ? 'follower' : (a?.kind ?? '?')
         const racksLeft = t.before.level.stations.reduce((n, st) => n + rackAt(t.before.level, b, st.cell), 0)
         const emptyFor = emptySince === null ? 0 : Math.round(((b.tick as number) - emptySince) / TICK_HZ)
-        lost.push({ t: Math.round(sec), by, rounds: b.rounds, racksLeft, emptyFor, stranded: b.rounds === 0 && racksLeft === 0 })
+        const w = walkingWith(b)
+        lost.push({ t: Math.round(sec), by, rounds: b.rounds, racksLeft, emptyFor, stranded: b.rounds === 0 && racksLeft === 0, with: w.length, seen: w.filter((k) => turnSeen.get(k) === true).length })
       }
       if ((e.kind === 'hurt' || e.kind === 'hit') && e.by !== 'headline') {
         const by = e.kind === 'hurt' ? e.by : e.hit.by
@@ -115,7 +125,15 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
     const after = t.after.breach
     for (const e of t.events) {
       if (e.kind === 'packWounded') wounds++
-      if (e.kind === 'packRuns') runs++
+      if (e.kind === 'packRuns') {
+        runs++
+        const seen = e.why !== 'saw' || b.actors.some((a) => a.pack === e.pack && a.mode !== 'dead' && seenTurning(t.before.level, b.player, a.at))
+        if (e.why === 'saw') {
+          witnessTurns++
+          if (seen) witnessSeen++
+        }
+        turnSeen.set(e.pack as number, seen)
+      }
       if (e.kind === 'packComes') comes[e.why] = (comes[e.why] ?? 0) + 1
       if (e.kind === 'packGivesUp') givesUp++
       if (e.kind === 'packCries') {
@@ -132,19 +150,34 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
       }
     }
     for (const a of after.actors) if (a.turned?.phase === 'in' && a.turned.avenges === undefined && b.actors[a.id]?.turned?.phase === 'rise') cameIn++
+    const w = walkingWith(after)
+    if (w.length > mostWith) {
+      mostWith = w.length
+      mostSeen = w.filter((k) => turnSeen.get(k) === true).length
+    }
   })
   const ended = final.act === 'ending' ? final.card.ending : 'none'
   // R167 (2): a night that does not end is the instrument's failure.
   if (ended === 'none') bad.push(`${park} ${seed} ${who}: the night did not end (${Math.round(ticks / TICK_HZ / 60)} minutes)`)
   return {
     fight, park, seed, who,
-    hurts, men, deaths, fired, hits, emptySeconds: Math.round(emptyTicks / TICK_HZ), dry, lowest: lowest === Infinity ? null : lowest, kills, leapKills, finishKills, wounds, runs, rises, cameIn, comes, givesUp, cries, cryAfter, landedByTurned, avengerLanded,
+    hurts, men, deaths, fired, hits, emptySeconds: Math.round(emptyTicks / TICK_HZ), dry, lowest: lowest === Infinity ? null : lowest, kills, leapKills, finishKills, wounds, runs, rises, cameIn, comes, givesUp, cries, cryAfter, landedByTurned, avengerLanded, mostWith, mostSeen, witnessTurns, witnessSeen,
     minutes: Math.round(ticks / TICK_HZ / 6) / 10,
     ended,
     lostNights: final.act === 'breach' ? (final.breach.lostNights?.length ?? 0) : null,
     lost,
     bad,
   }
+}
+
+/** R169 (1): the pairs walking with the player (turned: running, keeping, crying, rising or coming in; not given up), by pack. */
+function walkingWith(b: BreachState): number[] {
+  const packs = new Set<number>()
+  for (const a of b.actors) {
+    const phase = a.turned?.phase
+    if (a.pack !== null && a.mode !== 'dead' && phase !== undefined && phase !== 'quit' && phase !== 'gone') packs.add(a.pack as number)
+  }
+  return [...packs]
 }
 
 /** A night as tools/pack-played.ts reads it (a row a tick) beside this file's own counts of it. */

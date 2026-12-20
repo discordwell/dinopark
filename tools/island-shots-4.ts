@@ -16,7 +16,7 @@ import { islandNight } from '../src/core/island/night.ts'
 import { planMonth } from '../src/core/island/players.ts'
 import { encodeIsland } from '../src/core/island/save.ts'
 import { islandStart } from '../src/core/island/start.ts'
-import type { Island } from '../src/core/island/state.ts'
+import type { Island, IslandAct } from '../src/core/island/state.ts'
 import { islandClick, islandView, type IslandView } from '../src/core/island/view.ts'
 import { zooSourceLive } from '../src/core/island/zoo.ts'
 import { islandGameAtTheCut } from '../src/core/testing/islands.ts'
@@ -297,6 +297,42 @@ await driveBuild(60 * 20, async (page, url) => {
       await page.waitForTimeout(200)
       await writeFile(join(out, `5-${how}-moment.jpg`), await page.screenshot({ type: 'jpeg', quality: 86 }))
       console.log(`5-${how}-moment (${found.who}): [${await page.evaluate(() => document.querySelector('.il .letter')?.textContent?.trim() ?? '')}] drops [${await page.evaluate(() => [...document.querySelectorAll('.il .drop')].map((d) => d.textContent).join(' '))}]`)
+    }
+    // The day's end (rule 14's part N on island 6, which the third cold player took for a freeze): its line, nothing opens.
+    {
+      let cut: { before: Island; act: IslandAct; who: string } | null = null
+      for (const p of ISLAND_PLAYERS) {
+        let isl = islandGameAtTheCut(6, p).landed
+        while (!cut && !isl.cut && isl.month < PLAYER_RULES.monthsMost) {
+          for (const a of planMonth(p, isl)) {
+            const r = islandClick(isl, a)
+            if (!r.ok) {
+              if (ISLAND_STYLE[p].waits && r.refusal.code === 'cash') break
+              continue
+            }
+            if (r.island.cut) {
+              cut = { before: isl, act: a, who: `${p} seed 6 month ${isl.month + 1}` }
+              break
+            }
+            isl = r.island
+          }
+          if (cut || isl.cut) break
+          isl = endMonth(isl).island
+        }
+        if (cut) break
+      }
+      if (cut) {
+        await load(cut.before)
+        await page.keyboard.press('Escape')
+        await settle()
+        await page.evaluate((c) => window.__island!.act(c as never), cut.act)
+        await clockOn(page, ISLAND_LOOK.monthSeconds)
+        const ours = await page.evaluate(() => window.__island!.view().landing.zone)
+        const p = await zoneAt(page, ours)
+        await page.mouse.click(p.x, p.y)
+        await settle()
+        await shot('5-day-over', cut.who)
+      }
     }
     // The restaurant arriving: the month after a pack was cut to its keep, lit on the bar with its line, then built and paying.
     // Loaded the month before, so the screen ends the month that lights it and the assistant says its line then.

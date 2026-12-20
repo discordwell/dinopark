@@ -8,11 +8,11 @@ import type { BreachAct, GameState } from '../../contract/game.ts'
 import type { GroundBox, GroundOutline, ScreenView } from '../../contract/view.ts'
 import { FODDER, HUNTER_SIGHT, REACH, STRIKE_WARNING } from '../../core/data/animals.ts'
 import { SPECIES } from '../../core/data/species.ts'
-import { speedOf } from '../../core/breach/animals/spawn.ts'
+import { penCentre, speedOf } from '../../core/breach/animals/spawn.ts'
 import { distance, type Vec2 } from '../../core/geom/vec2.ts'
 import { OPENING } from '../../core/data/opening.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
-import { COMING_SOUND, DAY_BED, GROWTH } from '../../core/data/sound.ts'
+import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, ISLAND_BED } from '../../core/data/sound.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
 import { doorOpen, holdSecondsOf } from '../../core/breach/power.ts'
 import { HOLDS, SAVE } from '../../core/data/breach.ts'
@@ -65,12 +65,21 @@ export interface HeardAnimal {
    * 'run'): its feet heard far, even, or on its limp when it is the one hurt (gait.ts).
    */
   readonly fleeing?: true
+  /**
+   * Sound fourteen (gameplay's bigOneLeaves, round twenty-one): the big one walking home, having given up its search or
+   * its wait at the shelter's door: heard where it goes, its feet even (gait.ts), hunting no one, until it is home.
+   */
+  readonly homeward?: true
+  /** Sound fourteen: loose in a zone of the island, a herd or pack of this many; absent for a pen's animal. */
+  readonly herd?: number
 }
 
 /** The parts of the day's and the night's beds, for the sounds page to hear one alone (`solo`); the game never sets it. */
 /** `park` is the day's bed whole without the tune. */
 export type DayPart = 'tune' | 'breeze' | 'birds' | 'crowd' | 'calls' | 'events' | 'shore' | 'river' | 'turnstiles' | 'hammers' | 'park'
 export type NightPart = 'floor' | 'wind' | 'insects' | 'calls' | 'feeding'
+/** Sound fourteen: the island's bed's parts; `island` is the bed whole. */
+export type IslandPart = 'sea' | 'palms' | 'town' | 'birds' | 'pens' | 'herds' | 'guests' | 'island'
 
 export type SoundScene =
   /**
@@ -93,6 +102,21 @@ export type SoundScene =
       readonly turnstiles?: number
       readonly mending?: readonly Vec2[]
       readonly morning?: boolean
+    }
+  /**
+   * Sound fourteen: the island by day (islandSound.ts), its own bed (beds.ts createIslandBed). What the screen's camera
+   * frames (`centre`, `span` across); how near that is to the coast, 0 to 1; where the town stands; the animals penned and
+   * loose (a herd or pack carries `herd`, how many); the guests in each zone's resorts.
+   */
+  | {
+      readonly kind: 'island'
+      readonly centre: Vec2
+      readonly span: number
+      readonly coast: number
+      readonly town: Vec2
+      readonly animals: readonly HeardAnimal[]
+      readonly guests: readonly { readonly at: Vec2; readonly n: number }[]
+      readonly solo?: IslandPart
     }
   /** The cut's first second: the dome before the claw. Whatever was playing goes on (the tune, mid-phrase). */
   | { readonly kind: 'hold' }
@@ -218,6 +242,10 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   if (hl.phase !== 'away' || o || hlStunned !== undefined) animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, ...(hlStunned !== undefined ? { stunned: hlStunned } : {}), ...(hlComing !== undefined ? { coming: hlComing } : {}), ...(hl.damaged === true ? { limping: true as const } : {}) })
   // Sound eleven: the big one hurt, going home: its limp is heard (gait.ts), and it hunts no one as it goes.
   else if (hl.damaged === true) animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, hunts: false, limping: true })
+  // Sound fourteen (gameplay's bigOneLeaves): whole and going home, not yet at its pen's middle, it is heard walking there.
+  else if (level.bigOne && hl.until === undefined && distance(hl.at, penCentre(level, level.bigOne.pen)) > HOMEWARD.homeMetres) {
+    animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, hunts: false, homeward: true })
+  }
   if (o?.pair) animals.push(animal(o.pair.large.at, o.pair.large.kind), animal(o.pair.small.at, o.pair.small.kind))
   const p = b.player.at
   const cell = cellOfWorld(p, level.cellWorldMetres)
@@ -371,11 +399,27 @@ export function animalAt(scene: SoundScene, at: { readonly x: number; readonly z
  * How a sound at `at` is heard by day from the screen: its side (-1 left to 1 right) and how loud for
  * where it is in the view (DAY_BED.view): louder the closer the view, fainter off screen.
  */
-export function onScreen(scene: Extract<SoundScene, { kind: 'day' }>, at: Vec2): { readonly pan: number; readonly gain: number; readonly inView: boolean } {
+export function onScreen(scene: Extract<SoundScene, { kind: 'day' | 'island' }>, at: Vec2): { readonly pan: number; readonly gain: number; readonly inView: boolean } {
   const half = scene.span / 2
   const dx = (at.x - scene.centre.x) / half
   const dz = (at.z - scene.centre.z) / half
   const out = Math.max(Math.abs(dx), Math.abs(dz))
-  const close = Math.max(1, Math.min(DAY_BED.view.most, DAY_BED.view.fullSpanMetres / scene.span))
+  // Sound fourteen: the island's view is wider, so as near is a wider span (ISLAND_BED.view).
+  const V = scene.kind === 'island' ? ISLAND_BED.view : DAY_BED.view
+  const close = Math.max(1, Math.min(V.most, V.fullSpanMetres / scene.span))
   return { pan: Math.max(-1, Math.min(1, dx)), gain: out <= 1 ? close : 1 / out, inView: out <= 1 }
+}
+
+/** Where an animal is on the screen (scene.ts onScreen), with it. */
+export type Seen = { readonly a: HeardAnimal; readonly pan: number; readonly gain: number; readonly inView: boolean }
+
+/** The penned animals that may call now: all those in view, and off it only the plant-eaters (no far roar reads as a threat). */
+export function pensHeard(scene: Extract<SoundScene, { kind: 'island' }>): Seen[] {
+  return scene.animals.filter((a) => a.herd === undefined).map((a) => ({ a, ...onScreen(scene, a.at) })).filter((h) => h.inView || !h.a.hunts)
+}
+
+/** The herds and packs loose that may be heard now: only those in view, and only while the view is close (ISLAND_BED.herds). */
+export function herdsHeard(scene: Extract<SoundScene, { kind: 'island' }>): Seen[] {
+  if (scene.span > ISLAND_BED.herds.closeSpanMetres) return []
+  return scene.animals.filter((a) => a.herd !== undefined).map((a) => ({ a, ...onScreen(scene, a.at) })).filter((h) => h.inView)
 }

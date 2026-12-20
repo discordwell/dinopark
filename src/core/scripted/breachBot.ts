@@ -28,6 +28,7 @@ import { GRAB_AT, openingPoint, planPoint } from '../breach/opening.ts'
 import { FRESH_EYE, look, type EyeGoal, type ScreenEye } from './screenEye.ts'
 import { clearLine, costFrom, fieldTo, nextPoint } from '../breach/way.ts'
 import { leadOf } from '../breach/lead.ts'
+import { believed, mapReading, radioPress, readerOf, wayGoal, type WayMind } from './mapReader.ts'
 
 // ---------------------------------------------------------------- the way, and what a person walks round
 
@@ -148,6 +149,8 @@ export interface BotMind {
    * whose turn-asides measured 13.1 and 13.5 m by turns as it stepped, turned each tick and stood at one spot for 55 minutes).
    */
   readonly rackFor?: SiteCell
+  /** lane/way: under the map's night, its sense of place from its last reading of the map (mapReader.ts). Absent otherwise. */
+  readonly way?: WayMind
 }
 
 export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false, gawked: [], hissed: false, eye: FRESH_EYE, firedAt: -1 }
@@ -324,6 +327,17 @@ function tourGoal(level: BreachLevel, b: BreachState, stranded: boolean): Goal {
   const guarded = (cell: SiteCell): boolean => b.actors.some((a) => a.mode === 'feeding' && a.rounds > 0 && !small(a) && guardsJob(level, a, cell))
   const relay = (stranded ? off.find((r) => !guarded(r.cell)) : undefined) ?? off[0]
   return relay ? { at: relay.box, why: 'relay', cell: relay.cell } : strongpoint
+}
+
+/** lane/way: the map's goal as the bot's Goal (null: nothing to walk to now). */
+function mapGoal(level: BreachLevel, b: BreachState, way: WayMind | undefined): Goal | null {
+  const g = wayGoal(level, b, way)
+  return g === null ? null : { at: g.at, why: g.why, cell: g.cell }
+}
+
+/** lane/way: within its reader's seesGoalMetres of the goal with nothing walled between, it walks to it by eye, not by its belief. */
+function sees(level: BreachLevel, b: BreachState, goal: Goal, profile: BreachProfile): boolean {
+  return distance(b.player.at, goal.at) <= readerOf(profile).seesGoalMetres && lineOfSight(levelColliders(level), b.player.at, goal.at)
 }
 
 /** Which animals the player knows of (R154: a profile that does not see behind it, `noticed`). */
@@ -541,6 +555,8 @@ export function nextBreachStep(
   const striking = b.headline.phase === 'striking' && b.player.inside === null && b.player.underground === null
   const large = nearLarge(level, b)
   const threat = striking || large !== null || chargeAtYou(b) !== null || hostileNear(level, b, knows)
+  // lane/way: what stops it reading the map: an animal at it, not the big one's strike far off or a large one beside the way.
+  const urgent = chargeAtYou(b) !== null || hostileNear(level, b, knows)
   const relaysOn = b.relaysOn.filter(Boolean).length
   const arrived = relaysOn > mind.relaysOn || (b.player.inside !== null && b.player.inside !== mind.inside)
   const fightOver = mind.fought && !threat
@@ -584,14 +600,15 @@ export function nextBreachStep(
   // R60: rounds and the rifle are only where the detail waits (the radio names those stations).
   const lit = level.stations.filter((s) => !refugeDark(level, b.relaysOn, s.cell)).map((s) => s.cell)
   // R121: rounds only where a rack is still full (the strongpoint keeps none).
-  const lockers = lit.filter((c) => rackAt(level, b, c) > 0)
+  // lane/way: under the map's night only the racks it has seen or the map has shown it.
+  const lockers = lit.filter((c) => rackAt(level, b, c) > 0 && (b.mapNight === undefined || (mind.way?.racks.includes(c) ?? false)))
   // A dry rifle and no rack left to fill it: nothing it backs off from will be fought later.
   const stranded = b.rounds === 0 && lockers.length === 0
   // R167 (2), lane/pack 2026-12-19: under the second fight, stranded, it runs for its next job or the way out: no stop to
   // read the map, and a sprint whenever its sprint time is whole, held while it lasts (a sprint already begun goes on).
   const runs = b.fight === 'wound' && stranded && b.phase === 'crossing'
   const running = runs && (b.player.stance === 'sprint' ? b.player.sprintLeft > 0 : b.player.sprintLeft >= PLAYER.sprintSeconds)
-  const goal = b.phase === 'contain' ? null : seen !== null ? screenGoal(seen.goal) : tourGoal(level, b, stranded)
+  const goal = b.phase === 'contain' ? null : b.mapNight !== undefined ? mapGoal(level, b, mind.way) : seen !== null ? screenGoal(seen.goal) : tourGoal(level, b, stranded)
   // R59: a player who sneaks walks round the hunters' feeding grounds (keeping the tunnels open to it).
   const sneaking = b.reloads >= p.sneaksAfterDeaths
   const here = cellOfWorld(b.player.at, level.cellWorldMetres)
@@ -600,6 +617,19 @@ export function nextBreachStep(
   // last tick's memory was empty then, so it took the end it faced, the one it had just come down at,
   // and came straight back up: twist-aware seed 15 went down and up at one hatch for 200 minutes).
   if (b.player.underground !== null) return out(underground(level, b, downAt, goal, p))
+  // lane/way (R173): under the map's night it knows where it is only by reading the map: it stands and reads, then walks
+  // on its belief (`nb`, for walking only), and goes only where the map rings.
+  if (b.mapNight !== undefined) {
+    const reading = mapReading(act, profile, mind.way, urgent)
+    next = { ...next, way: { ...reading.mind, ...(goal?.why === 'relay' ? { aim: goal.cell } : {}) } }
+    if (reading.input !== null) return out(reading.input)
+    if (radioPress(level, b, next.way)) {
+      next = { ...next, way: { ...next.way!, radioed: true } }
+      return out(b.useHeld ? IDLE_INPUT : { ...IDLE_INPUT, use: true })
+    }
+    if (goal === null && !threat) return out({ ...IDLE_INPUT, map: true })
+  }
+  const nb = b.mapNight === undefined || goal === null || sees(level, b, goal, profile) ? b : believed(b, next.way)
   // Round nineteen (RACK): at a rack with rounds, nothing on it, it asks (use) when the rifle has room for them all or is low.
   const rack = rackInReach(level, b)
   const inRack = rack === null ? 0 : rackAt(level, b, rack)
@@ -634,7 +664,7 @@ export function nextBreachStep(
       const coming = b.rounds > 0 ? target(level, b, false, knows) : null
       if (coming && distance(coming.at, b.player.at) < distance(b.headline.at, b.player.at)) return out(shoot(act, coming, skill, p))
       const refuge = nearestRefuge(level, b, stations, p, true, b.headline.at)
-      if (refuge) return out(walkTo(level, b, refuge, true, p))
+      if (refuge) return out(walkTo(level, nb, refuge, true, p))
     }
     // A charge coming at you: step off its line.
     const charge = chargeAtYou(b)
@@ -651,7 +681,7 @@ export function nextBreachStep(
   if (search !== null && !standing && !doorOpen(level, b.relaysOn)) {
     if (b.player.inside !== null) return out(IDLE_INPUT)
     const refuge = nearestRefuge(level, b, stations, p, false)
-    if (refuge && distance(b.player.at, refuge.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, b, refuge, false, p))
+    if (refuge && distance(b.player.at, refuge.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, nb, refuge, false, p))
     // Away from the searchers as they come, not from the box: a box on a pad in a corner of its cell
     // leaves the player at it with no way that is away from it (found by relayHorn.test after R95(a)).
     return out(backOff(level, b, searchersAt(b) ?? search))
@@ -662,7 +692,7 @@ export function nextBreachStep(
   // taught it a shut door), and a pair the door refuses twice gives it the time to run on.
   if (reacting && (b.reloads >= p.retreatAfterDeaths || runs) && b.player.inside === null && hostileRounds(level, b, knows) > b.rounds * p.hitShare) {
     const station = nearestRefuge(level, b, stations, p, false)
-    if (station && distance(b.player.at, station.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, b, station, true, p))
+    if (station && distance(b.player.at, station.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, nb, station, true, p))
   }
 
   // Fodder: shoot what comes at you once it has reacted, and (shooting first) packs feeding within reach (r81).
@@ -714,7 +744,7 @@ export function nextBreachStep(
   // when one is very near: it does not yet know a station mends).
   if (b.hurt !== undefined && !threat && p.mendWithinSeconds > 0) {
     const ward = nearestRefuge(level, b, lit.filter((c) => c !== level.strongpoint), p, false)
-    if (ward && b.player.inside !== ward.cell && walkSecondsTo(level, b.player.at, [ward.at]) <= p.mendWithinSeconds) return out(walkTo(level, b, ward, false, p, ...sneakRound(ward)))
+    if (ward && b.player.inside !== ward.cell && walkSecondsTo(level, b.player.at, [ward.at]) <= p.mendWithinSeconds) return out(walkTo(level, nb, ward, false, p, ...sneakRound(ward)))
   }
 
   // Caution: refill before a relay whose packs need more rounds than you carry.
@@ -736,7 +766,7 @@ export function nextBreachStep(
     const kept = rackFor !== undefined && lockers.includes(rackFor) ? { at: cellCentreWorld(rackFor, level.cellWorldMetres), why: 'station' as const, cell: rackFor } : null
     const station = b.rounds === 0 ? nearestRefuge(level, b, lockers, p, false) : (kept ?? rackOnTheWay(level, b, lockers, goal, p))
     if (station !== null && b.rounds > 0) next = { ...next, rackFor: station.cell }
-    if (station && b.player.inside !== station.cell) return out(walkTo(level, b, station, coming && !p.sprintOnlyInStrike, p, ...sneakRound(station)))
+    if (station && b.player.inside !== station.cell) return out(walkTo(level, nb, station, coming && !p.sprintOnlyInStrike, p, ...sneakRound(station)))
   }
 
   // R87: the hold is quiet, but packs feeding at the relay itself see whoever holds it: armed, it
@@ -748,7 +778,7 @@ export function nextBreachStep(
   if (goal.why === 'relay' && atBox(level, b, goal.cell, goal.at)) return out(holdUse(b, goal.at))
   // R59: sneaking, it walks round the hunters' feeding grounds (and may go under, r73, R65). Home with a pack coming, it runs.
   // R167 (2): stranded under the second fight, it runs (above), whatever it keeps its sprint for otherwise.
-  return out(walkTo(level, b, goal, (home && coming && !p.sprintOnlyInStrike) || running, p, ...sneakRound(goal)))
+  return out(walkTo(level, nb, goal, (home && coming && !p.sprintOnlyInStrike) || running, p, ...sneakRound(goal)))
 }
 
 /** R154: one tick of the back-turner: on along the lead, E held where the lead's job is in reach; nothing else. */

@@ -9,6 +9,8 @@ import { IDLE_UI, viewOf } from '../../core/view/screen.ts'
 import { soundsFor } from '../../core/view/sounds.ts'
 import { admitHiss, repeatKey } from './engine.ts'
 import { growthOf, kindAt, onScreen, sceneOf } from './scene.ts'
+import { penCentre } from '../../core/breach/animals/spawn.ts'
+import type { Tick } from '../../contract/ids.ts'
 
 /** A real run's first moment of the breach: the careful player's park, seed 1. */
 let cut: BreachAct
@@ -174,5 +176,30 @@ describe('a pack that has noticed you (round three)', () => {
   it('hears the crouch before the leap', () => {
     expect(heard([raptor(0, 1, { mode: 'crouch' })], [])[0]!.crouching).toBe(true)
     expect(heard([raptor(0, 1)], [])[0]!.crouching).toBeUndefined()
+  })
+})
+
+// Gameplay's ask (round twenty-one, the quiet wait): the big one that gave up passed the player at 10 m in silence, dropped
+// from the scene the moment it went 'away'.
+describe('the big one going home (sound fourteen)', () => {
+  it('is heard walking home, hunting no one, until it is at its pen\'s middle; then the scene lets it go', () => {
+    const b = cut.breach
+    // The careful park's night has no big one; its headline's pen stands for one.
+    const level = { ...cut.level, bigOne: { pen: cut.level.headline.pen, species: cut.level.headline.species } }
+    const home = penCentre(level, level.bigOne.pen)
+    const headlineAt = (at: { x: number; z: number }, until?: Tick) => {
+      const scene = sceneOf({ ...cut, level, breach: { ...b, opening: null, actors: [], headline: { ...b.headline, phase: 'away', at, ...(until === undefined ? {} : { until }) } } }, null)
+      return scene.kind === 'night' ? scene.animals.find((a) => a.key === 'headline') : undefined
+    }
+    const going = headlineAt({ x: home.x + 40, z: home.z })
+    expect(going).toMatchObject({ hunts: false, homeward: true })
+    expect(headlineAt(home)).toBeUndefined()
+    // Feeding or resting where it stands (`until`) is not a walk home.
+    expect(headlineAt({ x: home.x + 40, z: home.z }, (b.tick + 100) as Tick)).toBeUndefined()
+  })
+
+  it('lets you be where it gave up: it settles and turns away, as a large animal backing off', () => {
+    const from = { x: 10, z: 20 }
+    expect(soundsFor([{ kind: 'bigOneLeaves', from, home: { x: 0, z: 0 } }]).map((c) => [c.sound, c.at])).toEqual([['animal.settle', { x: 10, y: 0, z: 20 }]])
   })
 })

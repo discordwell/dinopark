@@ -6,6 +6,7 @@
 import type { BreachEvent, BreachState, FirstPersonInput, OpeningState, PlayerState, SceneAnimal } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
+import { CHECKPOINT } from '../data/mapNight.ts'
 import { PLAYER } from '../data/breach.ts'
 import { STRIKE_WARNING } from '../data/animals.ts'
 import { BITE_STAGE, NIGHT_PRINT } from '../data/look.ts'
@@ -391,11 +392,22 @@ function afterTheDoor(level: BreachLevel, b: BreachState, given: OpeningState, i
     return { state: { ...b, player, opening: { ...o, beatSeconds, sinceCut, view: { ...view, share }, pair, raptor } }, done: false, events }
   }
   // `map`: you have the park back under your feet, and the map at the door.
-  const player = movePlayer(level, b.player, input, dt).player
+  // lane/way (R175 (1), 08 section 3.2): under the map's night you stand at the checkpoint: you may look, not walk, until
+  // R100's scene has played; then its own scene holds you for CHECKPOINT.seconds while the hands take the pistol and the
+  // map. Nobody leaves the tunnel without them.
+  const checkpoint = level.way !== undefined
+  const scene = sceneSeconds - armedAt()
+  const looked = stride(b.player, input, dt)
+  const player = !checkpoint ? movePlayer(level, b.player, input, dt).player : scene < -EPSILON ? { ...b.player, yaw: looked.yaw, pitch: looked.pitch } : b.player
   const opening: OpeningState = { ...o, beatSeconds, sinceCut, pair, raptor }
+  if (checkpoint) {
+    if (crossed(armedAt())) events.push({ kind: 'checkpoint', beat: 'begins' })
+    if (crossed(armedAt() + CHECKPOINT.pistolAt)) events.push({ kind: 'checkpoint', beat: 'pistol' })
+    if (crossed(armedAt() + CHECKPOINT.mapAt)) events.push({ kind: 'checkpoint', beat: 'map' })
+  }
   // R151 (2026-12-19, the coordinator's from the owner's "Agreed with giving you the rifle early" and three nights at full
   // speed: one player walked past the dead man and held the rifle at 11:50): the rifle and the map are in your hands as
-  // soon as R100's scene has played, wherever you stand; no key is asked.
-  if (sceneSeconds >= armedAt() - EPSILON) return { state: { ...b, player, opening }, done: true, events }
+  // soon as R100's scene has played, wherever you stand; no key is asked. Under the map's night, the pistol and the map at the checkpoint's scene's end.
+  if (sceneSeconds >= armedAt() + (checkpoint ? CHECKPOINT.seconds : 0) - EPSILON) return { state: { ...b, player, opening }, done: true, events }
   return { state: { ...b, player, opening }, done: false, events }
 }

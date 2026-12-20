@@ -1,6 +1,6 @@
 # Caldera Reserve · Wish you were here
 
-[Game handoff](#what-the-game-must-supply) · [Night bodies](#night-bodies) · [Island by day](#the-island) · [Island at night](#the-island-in-the-dark) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
+[Game handoff](#what-the-game-must-supply) · [Checkpoint](#the-checkpoint-and-the-fixed-map) · [Night turns](#night-turns) · [Night bodies](#night-bodies) · [Island by day](#the-island) · [Island at night](#the-island-in-the-dark) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
 
 [The cut](brochure/pair.png) · [Map](brochure/builder.png) · [Entrance](brochure/builder-near.png) · [Field](brochure/builder-far.png) · [Park](brochure/builder-park.png) · [Gate](brochure/breach-gate.png) · [Hall](brochure/breach-center.png) · [Walk](brochure/breach-path.png)
 
@@ -16,6 +16,71 @@ The 52 walkers in the close park wear twelve outfits across four combinations of
 Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat. At night let a lamp pull the same ochre bars and chipped teeth out of the dark. Give the warning mouth a flush of signal red so a change of state reads across the pack. Keep the body's bulk behind the hanging leaf. The lit brow, quiet jaw texture, uneven teeth and one eye pin carry the threat. A red cap barely catches light at the right edge of the walk, about 24 m away. The dropped maps turn, fold and overlap at different sizes.
 
 ## What the game must supply
+
+### The checkpoint and the fixed map
+
+[Both prints and review](brochure/checkpoint/review.md) · [Proof page](../../../look-checkpoint.html) · [Frame costs](brochure/checkpoint/costs.csv) · [Kit exports](../../../src/assets/looks/brochure/index.ts) · [Posed examples](../../../src/lookspage/checkpoint/photo.ts)
+
+Use this section for **R173–175, `way=map`**. Keep the live night on its current assets and timing. The new night starts with automatic issue. Leave out the old door rifle, loose pickups, objective lights, floating targets, route, arrow, job counter and incoming helicopter. Keep the world running, including sound and the directional hurt or animal warning, while the player reads. The four new asset names and the three added clip names are in [the catalogue](../../../src/contract/asset-names.ts).
+
+#### Placement and ownership
+
+Metres, width × height × depth, scale 1, Y up. All world pivots are base centres. Rotate the offsets, eye path and heading together with the parent. Attach eye pivots at identity under the camera, looking along −Z, with no extra drop, arming lift or map offset. Use the normal held depth pass there. World props use ordinary depth.
+
+| Asset | Size | Where to put it |
+|---|---|---|
+| `fp.pistol` | .08 × .23 × .35 | Eye. 0 normally. Use 1 from the last shot until replenished to keep the slide open. |
+| `fp.hands` | .80 × .40 × 1.15 | Eye. 4 pistol, 6 hurt pistol. Match gun clip and time. The free left hand can still work a lever. For a hit apply `flinchHeld` to their **common parent**. |
+| `fp.map` | .56 × .40 × .70 | Eye. Use **1** throughout this night. The two grips are part of the sheet. Fit the live material to `face` even on the wall. |
+| `station.checkpoint` | 4.8 × 4.6 × 3.1 | Fixed, no clip. Place automatically at each tunnel door's base centre + [4, 0, 1.5], aligned with its +Z exit. The offset keeps the doorway usable. Leave the counter approach clear. Include the shield roof on paper. |
+| `vehicle.helicopter-wreck` | 14 × 5.6 × 14 each | Fixed, night only, includes the pad and fallen tail. Nose +Z. On a level apron facing the arriving player along +Z, place 0 rolled at [−7.5, 0, 0] yaw +1.09 and 1 nose down at [7.5, 0, 0] yaw −1.19 radians. Reserve 29 × 14 m for the pair. |
+| `gate.containment` | 24 × 8 × 4 | Centre across the road with +Z into the park. Join the perimeter at local X ±12. At the south exit rotate by π. The proof puts the pedestrian `gate.site` 59.5 m inboard. Keep a clear through road. |
+
+The guard lamp, lettering and badge make a single landmark even when the counter disappears. Take the one `staffed` fixture [0, 2.68, 1.24, 4] via `worldLights` once. Keep the normal nearest 16 including brief events. The wrecks share the [original fuselage sections](../../../src/assets/looks/brochure/airframe.ts). Put their opposite lists, torn booms and grounded blades broadside to the approach. No flight hooks, flame, rescue lights or marks on the day picture. Keep a clear **day** view of the airfield and road on the held map.
+
+The barrier has two static clips, `closed` and `open`, 1 s each, no loop. Select and hold frame 0, including on restore. Default closed on foot. Block the full width up to the perimeter until the all-clear. Change collision and pose together. Each leaf withdraws 5.5 m and leaves 10.5 m across by 6.3 m high through the centre. The one park-side glass goes from a wide amber bar to a small turquoise square. Amber repeats the caution bands, turquoise reads as clear, and the change in shape survives poor colour vision. Red stays with danger. No extra pool. Use open by day and on the pristine paper. Rebuild the day stencil when the state changes. Use variant 0 for both structures up close and at night, **81** in the builder at half-height ≥135 m and for the small printed park.
+
+#### One eye through both pickups
+
+The counter contains a shelf and cradle and a bare pinboard. Before the scene, parent **just** the pistol at `takePistol(0)` and the unmarked map at `takeMap(0)` to the booth. Set their roots respectively to `checkpointEye('takePistol', 0)` = [.26, .845, 1.38] and `checkpointEye('takeMap', 0)` = [−.34, 1.65, 1.45]. No separate prop copies. Walk out, turn back towards the counter and crouch to that first eye, local yaw and pitch zero. Ease the player's camera into place before starting the clock. Keep the same camera. Apply the kit's `checkpointEye(clip, seconds)` to that eye throughout. It backs off the shelf and rises only once the gun clears. The second eye equals the first clip's end.
+
+Use absolute seconds, clamp one-shots, zero-based frames at 30 Hz below. Reparent at the start of each clip with the held root reset to identity. Apply the map material before pressing the held group. The actions seek both ways. Save the two grants and scene time so a restore never grants the same item twice.
+
+| Clip | Seconds and repeat | Beat and handoff |
+|---|---|---|
+| `takePistol` | 1.50 once | Pistol and hands together. Leave the paper on the wall. The fingers close at **15** (.50 s, `pistolGrip`), issue seven rounds. The hand draws back by 25. At **45** both match `idle(0)`. |
+| `takeMap` | 1.50 once | Run hands, pistol and paper together. The pistol starts at idle, drops from .23 to .53 s, frames 7–16. Left thumb takes the fold at **18** (.60 s, `paperGrip`), grant map. Right hand joins at 1.05 s, between 31 and 32. Show the two rings and tight bearing from 1.18 s. Frame **45** hands off to map `idle(.50)`, pistol and its hand down. Show the owner's R175 lesson once. |
+| Pistol `idle`, `walk`, `run` | 3.40, 1.08, .66 loop | Carry starts at frame 0 and returns there every cycle. Use elapsed gait time. No discrete event. |
+| `aim` | 1.70 held | Raised on frame 0. Hold until discharge or release to carry. |
+| `fire` | .37 once | Spend a round at **0**. Explicitly draw time zero for exactly one displayed frame, then seek positive elapsed time. Flash and eye spill are built in. Skip `fx.muzzle` and duplicate brief light. The slide is 66 mm back, runs forward from .055 to .135 s, and the gun settles to aim by .32 s. Variant 1 keeps the slide back. Hand off to `aim` or `empty` after .37 s. |
+| `empty` | 1 held | Frame 0 rolls the open chamber into view. Keep until replenished or lowered. Return to 0 variant and ordinary carry on refill. |
+| `lower` | .30 once | Both pistol and hand, from idle to clear at **9**. On subsequent opens start paper immediately and play `lower(clamp(t − .10, 0, .30))` in parallel. Retire the pair after .40 s. |
+| Paper `idle` | 3, no loop | Lift 0–.50 s then hold at frame **15**. The left thumb leads until the right hand is free. On close remove paper and resume the weapon immediately. |
+
+While raised, hide brass, disable fire and running, allow walking. Use `brassPlaces(7)` and `pistolRound(ctx, x, y, i < rounds)` at each integer top left on the ordinary plate when down. Four short brass rounds then three, hollow cases for spent seats, 5 × 13 print pixels each. On new or changed objectives only, draw `foldedMap(ctx, width − 42, 5)` at native print size. This is a 37 × 20 leaflet and M key. Clear on opening. No count, bearing or destination in the prompt.
+
+#### Pencil on the day picture
+
+Use `parkPicture` with the builder's fixed projection. Omit night damage, bodies, animals and loose equipment. Preserve the unlit sRGB face, rounded crop edges, 512 × 325 layout and unsmoothed copy to the 192 × 122 nearest-filtered sheet. On each dirty redraw copy clean paper first, then draw directly on **that sheet** before upload. Keep the crop fixed as the player turns. Use the same crop for placement and ink. Given source origin `sx,sy` and size `cw,ch` in picture pixels, use a function of **world metres** as in the [proof](../../../src/lookspage/checkpoint/photo.ts).
+
+```ts
+const at: Projection = (x, z) => {
+  const {u, v} = picture.toPicture(x, z)
+  return [
+    (12 + (u * 976 - sx) * 488 / cw) * 192 / 512,
+    (12 + (v * 602 - sy) * 301 / ch) * 122 / 325,
+  ]
+}
+pencilPlace(ctx, ...at(placeX, placeZ), done ? 'done' : 'go')
+if (showRacks) pencilPlace(ctx, ...at(rackX, rackZ), 'ammo', 21)
+pencilBearing(ctx, at, { x, z, yaw, radius, halfAngle })
+```
+
+`go` and `done` use a 16 px nominal mark centred on the place. Leave 10 px to a fold, 11 for the paired cartridges. Start with two rings around the airfield and the road gate. At either reveal, ring all jobs at once and cross each off individually. Show actual racks only on request. Check overlaps on dense parks at layout time. The symbols carry no route or sorting.
+
+Supply **estimates** in XZ and radians (zero along −Z, forward = [−sin yaw, −cos yaw]). The game's seed and last growth event determine where truth falls inside both estimates. Never recalculate the error per frame. `radius` is ground metres, `halfAngle` degrees on either side. The 08 starting pairs are 60/90, 12/30 walking, 3/8 standing. The game owns interpolation, five-second settling, sign fixes and subsequent drift. The kit projects every point of the circle and both edges of the sector through `at`. The hatched fan extends another 26 sheet pixels of ground at horizontal scale. A pale edge and blue lead separate it from graphite places. A minimum nib keeps an opening visible below 3.25 px projected vertical radius. At that size read the estimate qualitatively. The true distances and angles remain available in [bearingLines](../../../src/assets/looks/brochure/pencil.ts).
+
+**Cost.** The matching rifle frame uses 6,453 triangles in 24 calls. The pistol at rest uses 5,398 in 22, firing 5,422 in 23. The held map uses 4,435 in 20 on that same walk. Gun alone 626 in two, flash adds 24 in one. One pistol hand up to 809 in two. The two paper grips share the border draw, so paper remains 472 in two. Pencil, prompt and brass add no WebGL calls or texture storage. The desk adds one steady spill and the shot one transient. At 135 m and beyond the two structures together add at most 310 triangles including stencil, two opaque calls into existing patches. See [component counts](#measured-limits) and [the full ledger](brochure/checkpoint/costs.csv).
 
 ### The zoo and the move
 
@@ -352,6 +417,39 @@ Keep near mesh and plot culling by bounds, including large pens. Keep distinct r
 
 [Measured frames](brochure/island-night/final/costs.csv) include the night print. The overrun strip costs **2,532 triangles / 9 calls / 6 lamps** at 150 m, **4,330 / 8 / 12** at 40 m and **4,330 / 8 / 16** at a socket. The built Tours view costs **13,478 / 35 / 14**. These are camera samples without player hands or HUD. Recheck with the moving cast and held items. For dimensions run `ISLAND_MEASURE=1 pnpm vitest run src/assets/looks/brochure/island-night.test.ts --silent=false`.
 
+#### Bloodshot
+
+[Live print](../../../look-blood.html) · [Six comparisons and both passes](brochure/blood/review.md) · [Screen asset](../../../src/assets/looks/brochure/blood.ts) · [Checks](../../../src/assets/looks/brochure/blood.test.ts)
+
+Use `createBlood`, `bloodPeriod`, `bloodMend` and type `BloodFrame` from the brochure index. This is a 2D HUD drawing. Keep `fx.blood` for world hits. No new registry name, clip, light, Three texture, triangle or WebGL call.
+
+**Look.** Replace the SVG in the existing `.hurt` slot with one transparent canvas above the printed world, hands and map, below the sight, faces, brass, sockets, prompts and death layer. Set `display:block;width:100%;height:100%;image-rendering:pixelated;pointer-events:none`. Use the night buffer's actual integer dimensions, independent of device pixel ratio. Today rows are 180 and columns are `max(1, round(rows × clientWidth / max(1, clientHeight)))`. Rebuild on a change of buffer size only. Prepare before play so a first hit never waits on the drawing.
+
+```ts
+canvas.width = columns
+canvas.height = rows
+const blood = createBlood(columns, rows)
+const pixels = new ImageData(blood.rgba, columns, rows)
+const ctx = canvas.getContext('2d')!
+
+function showBlood(frame: BloodFrame | null) {
+  slot.hidden = frame === null
+  if (frame && blood.step(frame)) ctx.putImageData(pixels, 0, 0)
+}
+```
+
+Hide the slot when clear and keep its pixels. The cache assumes the canvas survives between hits. Use normal source-over and full opacity during play. Reserve edge red for injury. Drop the near wash, and if claw warnings remain, keep red off those edges too. Continue the existing hurt hands and flinch. The held print uses RGB555 with no blur. It leaves **77.1%** untouched at 320 × 180. The top takes the runs and the underside clears the paper. The side forks squeeze towards the margins on narrow prints. Tests reserve 208 × 128 centred horizontally from row 40 at 180 rows, scaled by height, from 4:3 through ultrawide. On narrower windows the map itself can reach the edges. The drawing keeps a small side margin there.
+
+| When | What to pass |
+|---|---|
+| Hit | Set `seconds: 0` this frame. All four edges arrive together. Wet glints settle in three steps over .20 s. No directional ramp. Keep the `player.hurt` fallback in `createRim` for a same-tick mend. |
+| Hurt | Use absolute `view.hurt.seconds`, including after restore, uncapped. The shape stays full. For moving colour only, supply `beats` as a continuous count from the heart's first lub. A swell takes two beats. With no beat clock it starts at .35 s and repeats every `bloodPeriod` (120/104 = 1.154 s). No pulse before the first lub. |
+| Reduced motion | Pass `reducedMotion: true` throughout. No glint change or pulse. The mend fades in place. |
+| Mended | Keep the .70 s minimum from impact and existing rescue hold. For a rescued player already mended, keep the .35 scene opacity after .70 s through the withdrawal. Start `mend` at zero on release, in seconds since release. Draw one second (`bloodMend`, 30 steps) of withdrawal with the exhale, then hide. Replace the old .80 s fade. Track release separately from scene opacity. A fresh hit cancels the withdrawal immediately. |
+| Fatal second hit | Use `fatal: true` with the kept hurt view for the first displayed frame of the death hold. It is one still, no extra delay. Then yield to the existing last sight and red beat, suppressing a normal mend. Reset on wake. Skip this for the opening catch. |
+
+**Cost.** The retained typed arrays use `6 × columns × rows + 4 × columns + 40` bytes (346,920 at 320 × 180) plus the browser canvas. Two temporary float fields take 460,800 bytes during construction. An unchanged step checks the clock and returns false. A change writes one word per print pixel and needs one `putImageData` (230,400 bytes), then the browser composites the canvas. No scene readback or per-frame path construction. In two headless Chromium runs [the timing probe](../../../src/lookspage/blood/cost.ts) measured 61.8 and 62.7 ms to prepare. Changing steps took 0.53 and 0.94 ms including the canvas write, excluding display compositing. Each value is the median of nine 120-step batches on this shared machine. A ten-second hold sampled at 60 Hz including impact needed 38 writes, or one with reduced motion.
+
 ### The way out and the rifle at the door
 
 [Live proof](../../../look-wayout.html) · [Both prints, review and costs](brochure/wayout/review.md) · [Public helpers](../../../src/assets/looks/brochure/index.ts) · [Tests](../../../src/assets/looks/brochure/wayout.test.ts)
@@ -373,6 +471,51 @@ Keep near mesh and plot culling by bounds, including large pens. Keep distinct r
 **Level.** `parkBanners(seed, ownedSpeciesIds)` gives an order-independent, seeded permutation of the park's distinct species variants. Cycle it along the opening walk on `prop.lamp` and `prop.flags`. The hall accepts one of those variants too. For an empty collection the deal is empty and the ordinary park mascot remains the fallback. Use `penPlateVariant(species)` on `gate.pen` and `fence.broken` even when a pen is loose. Keep the old transforms. The cloth and square plate sample the same [portrait](../../../src/assets/looks/brochure/wildlife.ts). Values 200–205 are gallimimus, stegosaurus, triceratops, diplodocus, dilophosaurus and velociraptor. 206 reuses Pip for an owned tyrannosaurus so a seventh species never has to wear another animal.
 
 **Actors.** Use `stageStun` with `animal.velociraptor` only for the large threat. Ordinary pack saves keep `stageSave`. The extra track is `raptorStun`, separate from the four core keys in `stunTracks`. Copy its clearance [7.3, 3.4, 7, 0, 2.9] and final [right .63, ahead 5.84, yaw −1.45] to the simulation. Swap sides and negate yaw when mirrored. Use the same shot clock as the apex with `thrown` and `stunFall` for 3.15 s from −.50, shots at 0 and .80, collar contact at 1.36 and rest at 2.65. Fit `stunHold` (2.50 s) to the stun duration, then `stunRise` (3.80 s). Hand back at `hurtWalk` (1.053 s, .90 m/s) or `hurtRun` (.6006 s, 4.20 m/s). For mirrored triceratops use the helper's new throw and stain at 3.81 right, 7.96 ahead. This clears the rear sight inside the old swept box. The animal's own final mark is unchanged.
+
+### Night turns
+
+[Compare the prints](../../../look-night-turns.html) · [Two passes](brochure/night-turns/review.md) · [Clocks and placement](../../../src/lookspage/night-turns/photo.ts) · [Pose checks](../../../src/assets/looks/brochure/night-turns.test.ts)
+
+#### Actors lane · the moving pair and the refused door
+
+These instructions update [the second fight](#the-second-fight) on both pack rigs. The two added clips are `giveUp` and `lookBack`. No new asset keys. The existing `watch` already knows which shoulder was hit, so it carries the wound at rest. Keep `woundSide` (−1 or +1, local X, absent or 0 for whole) from impact through the walk home. Keep its original sign even as the root turns. Use `packFocus = true` for the stand. The dipped breast, hanging tail, partly open mouth and one dull pin stay legible after the fall, including while the other animal looks across.
+
+Call `setPose(clip, seconds)` at grade with +Z forward. Use absolute seconds, zero-based frames at 30 Hz. Where two values appear they refer to velociraptor / dilophosaurus. Every pose leaves the external root alone. All distance clocks divide ground travel by uniform scale and then by the stated speed. The actor owns position, heading and collision.
+
+| Clip | Duration and root | Beat and handoff |
+|---|---|---|
+| `watch` | 4.8 / 5.6 s loop, fixed | Wound visible at frame 0. Short forward check around 63% of the cycle (frames 91 / 106). From the neutral first frame go to `rise(0)` or `giveUp(0)`. On movement start the appropriate gait. |
+| `limp` | .76 / .96 s loop, advance at 1.5 m/s | From `knockdown` frame 14. Bad foot down at 0, buckle at 12% (nearest frames 3 / 3), hitch at 57% (13 / 16). Keep phase on change to `limpRun`, settle to hurt `watch` on stopping. |
+| `limpRun` | .36 / .52 s loop, advance at 5.25 / 4.5 m/s | From `struck` frame 14. Same beats, nearest frames 0, 1 / 2 and 6 / 9. Hand back to `limp` at the same fraction of the loop. |
+| `walk`, `run` | Existing loops. Breach walk .384447 / .904669 s, run .455 / .55 s. Follow the route at the usual 7 / 6 m/s calibration. | −X foot down at 0, +X half a stride later (walk frames 6 / 14, run 7 / 8). Keep the gait clock through a turn of the head. Stop into `watch` while following. |
+| `pace` | 1.2 / 1.6 s loop, 1 m/s | Keep this side-on follower only for the whole animal across the path. The hurt version also carries the low breast and tail, but has even steps. For the hitch use `limp` with `travelYaw`. Stop at 0 or 18 / 24 into `watch`. |
+| `giveUp` | .800 s once, fixed point **and heading** facing the player | From focused `watch(0)`. Feet change support at 6, 12 and 18. Eyes hold through **15**, peel away by 18, hips finish the half-turn at 22. At **24** transfer the heading to the root and start `walk(0)` or, if wounded, `limp(0)`. |
+| `lookBack` | 1.000 s once, continue home on the current walk or limp | Start after a few steps. Face comes round by **8**, stays through 19 and returns by **30**. Resume the same gait at the uninterrupted time. |
+
+**During travel.** Write `root.userData.travelYaw` before posing `walk`, `run`, `limp` or `limpRun`. Use the signed bearing from [Night bodies](#night-bodies), in radians, positive toward local +X. The rig clamps to ±5π/6 (150°). Zero commands straight ahead. Absence or a non-finite value leaves the gait alone. On the long runner it compensates for unequal X and Z scale. About 23% of the corrected turn goes into the shoulders, 42% into the neck rings and spines, and the skull finishes the aim. Hips and feet keep their course, the tail counters the chest. Keep the same shoulder across the ±π seam and ease the angle in and out. Use `watchYaw` only for the standing mate check.
+
+In `actors.ts`, replace the skull-only `headOn` branch for moving turned pairs. Use the final drawn root yaw and target, then pose again at **the existing gait time** if placement has already sampled it. Skip the 120° cap. Let the wounded one bypass the `across` substitution in `gaits.place`. Force `reads = true` for the active pair including the turn beats. Keep the impact clips in charge until frame 14. Death interrupts. Leave the opening, ordinary saves and stun recovery on their existing clocks.
+
+**On refusal.** At `quit` capture the mark and player-facing yaw. Set `packSide` to the turn direction (±1, default +1), clear both aim fields and settle to focused `watch(0)`. Play `giveUp` on the refusal clock. Bypass automatic heading changes and pose blends. At .8 s use captured yaw + `packSide * Math.PI` **once** with the first gait pose. Curve onto the home route during travel. Do not add another turn with the pose still active. If restoring, derive that heading from the original mark. At `gone` keep the homeward gait clock. If the view has dropped the pair, retain the captured wound and side by key and reapply them after `secondFight` clears its fields. Trigger `lookBack` once after 3 / 5.6 m at scale 1 (proof choice, roughly two whole steps). Set `packSide` toward the player in the new local frame, taking the opposite sign to the pivot on a tie. Latch it until the glance finishes. Set `root.userData.walkTime` to the current nonnegative `walk` or `limp` clip seconds on **every** sample while passing elapsed glance seconds to `setPose('lookBack', elapsed)`. Without the field, the gait uses elapsed seconds too. `woundSide` selects the limp under both door clips. The glance contributes zero travel.
+
+Use `watcherGaze` after pose and far placement during the run, follow **and both door clips**, including after `keep` ends. Pass the returned pair unchanged to `eyePairs`, including its optional `woundSide`. A null return suppresses both pins. Keep the per-key blink clock. The sound eye keeps its copper lower edge, widening below 5.5 m of view depth. The hurt one is one dim point. Clear `walkTime`, `travelYaw`, `watchYaw`, `packSide`, `packFocus` and `woundSide` on reassignment or exit. Restore from event and distance clocks on rollback.
+
+#### Submitting the night
+
+Import `farAnimal` from the [kit](../../../src/assets/looks/brochure/index.ts). In `farShapes()` change only the per-instance material factory from `new MeshBasicMaterial(...)` to `farAnimal(e.asset)`. Keep the existing colour, opacity, coat mix, flash and near material restoration. Call `setCoat(instance, coat)` before posing and keep passing that same coat to `shapes.place`. As in the [proof](../../../src/lookspage/night-turns/photo.ts), save each mesh's `frustumCulled` flag beside its original material, set it false for the painted large or colossal animal while far and restore it with the material. A neck or horn can lie entirely past the camera plane even with the root submitted.
+
+Keep `NIGHT_BODY`, the 34 m plane and the existing 3D `FAR_SHAPES` switch above 24 m through 110 m. Reset position and scale from the actor before each placement. Keep scaling about the eye to 33 m. Only distant painted leaders compress vertex depth past 32 m, approaching 33.95 m without changing projected X or Y. Nearer scenery still occludes them. Depth ordering within the final two metres is approximate. The proof swaps the factory result onto the posed meshes after placement to exercise it without changing game code.
+
+The far level uses the **native moving silhouette** and reduces the shading to dark legs and underside, a middle tone and a band of the coat on sky-facing facets. This keeps the gait, real pose and sightline. Unpainted large animals keep the flat material appearance. The pack's far material keeps a copper-red return on existing wounded shoulder facets. No added light or billboard.
+
+| Kit name | What remains at distance |
+|---|---|
+| `animal.triceratops` | Dished frill, dark scalloped rim, two pale brow horns of unequal length and low nose horn. Widen the shield 30%, raise it 24% and splay the tips in the vertex shader. V=2 and 4 on the night head distinguish shield and horns. |
+| `animal.stegosaurus` | Alternating high plates and broken tip above the back band, low head and pale tail spikes. |
+| `animal.diplodocus` | Both complete flexible spines, a narrow bright upper neck, long tail, high shoulder and four dark legs. |
+| `animal.apex` | Heavy brow, open jaw and pale tooth row, two leg columns and the long counterweight. |
+
+**Measured against `b1a0c1f3`.** Shared moving rigs, gaze and near ink (`night-turns.ts`, `runners.ts`, `second-fight.ts`, `gaze.ts`, `press.ts`) add **8,299 source bytes, 2,698 gzip**. The far material, triceratops and kit export add **3,363 / 1,369**. All changed runtime sources including the contract add **11,730 / 3,806** together. For each group concatenate in path order and subtract the old size, Python `gzip.compress` level 9, mtime 0. The two far shader variants reuse existing attributes and replace the plain far draw. No new geometry, animation tracks, maps, point slots, passes or draws per rig. Seven draws each, **2,189 / 2,243** breach triangles on the hunters and **1,843 / 1,938 / 1,970 / 2,348** in the table's order. A previously culled part can now be submitted up to those maxima. Builder and day stencil counts are unchanged.
 
 ### Night bodies
 
@@ -1584,6 +1727,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `fp.heavy` | 0 | 710 | 0/1 | 0 |
 | `fp.heavy` during reload | 0 | 806 | 0/2 | 0 |
 | `fp.map` | 622 | 472 | 2/2 | 0 |
+| `fp.pistol` firing | 650 | 650 | 3/3 | 0 |
 | `fp.rifle` | 872 | 872 | 2/2 | 0 |
 | `fx.blood` | 56 | 56 | 1/1 | 0 |
 | `fx.dust` | 528 | 528 | 2/2 | 0 |
@@ -1592,6 +1736,8 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `fx.spark` | 88 | 88 | 1/1 | 0 |
 | `fx.stun` | 56 | 24 | 1/1 | 0 |
 | `fx.tracer` | 36 | 36 | 1/1 | 0 |
+| `gate.containment` | 976 | 976 | 1/1 | 48 |
+| `gate.containment` 81 closed / open | 176 / 112 | 976 | 1/1 | 48 / 36 |
 | `gate.keeper` | 1060 | 1067 | 2/2 | 42 |
 | `gate.pen` | 538 | 568 | 3/3 | 524 |
 | `gate.site` | 1154 | 1727 | 1/1 | 100 |
@@ -1660,6 +1806,8 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `prop.wreath` | 769 | 769 | 1/1 | 26 |
 | `relay.box` | 336 | 270 | 2/2 | 14 |
 | `station.ammo` | 914 | 914 | 1/1 | 12 |
+| `station.checkpoint` | 676 | 784 | 1/1 | 24 |
+| `station.checkpoint` 81 | 74 | 784 | 1/1 | 12 |
 | `station.security` | 1234 | 849 | 1/1 | 24 |
 | `station.security` certified | 1132 | 945 | 1/1 | 24 |
 | `tunnel.glass` | 518 | 506 | 1/1 | 36 |
@@ -1667,6 +1815,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `tunnel.keeper.hatch` | 1096 | 1096 | 3/3 | 18 |
 | `vehicle.car` | 616 | 642 | 1/1 | 24 |
 | `vehicle.helicopter` | 1536 | 1458 | 3/3 | 88 |
+| `vehicle.helicopter-wreck` 0 or 1 | 0 | 1456 | 0/1 | 0 |
 | `vehicle.shuttle` | 912 | 936 | 1/1 | 12 |
 
 The [landing survey](brochure/mammoth/review.md) at 1280 × 800 and 273 m half-height draws **411,596 triangles in 290 calls** for nine pens and seven stakes, then **418,944 in 306** for ten pens with six adults and a calf. Both frames include guests, the moving and still stencils, distant wire and joined ways. The new surfaces, gate profile and animals add no textures.

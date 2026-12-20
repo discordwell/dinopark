@@ -56,3 +56,15 @@ describe('the brass row filling at a rack', () => {
   })
 })
 
+
+describe("the map night's pistol in brass (art/checkpoint: brassPlaces(7), pistolRound)", () => {
+  it('seven places, four then three, each a short pistol round or a spent case, unlike the rifle row', () => {
+    const pistol = brassRow(5, 7, false, 'pistol')!
+    const rifle = brassRow(5, 7)!
+    expect(pistol.svg).not.toBe(rifle.svg)
+    expect(pistol.width).toBe(rifle.width)
+    const places = brassPlaces(7)
+    expect(places[4]!.x - places[3]!.x).toBeGreaterThan(places[1]!.x - places[0]!.x)
+    expect(count(pistol.svg, SPENT)).toBe(count(rifle.svg, SPENT))
+  })
+})

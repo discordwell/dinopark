@@ -8,9 +8,10 @@
  */
 import * as T from 'three'
 import type { FirstPersonView, JobsView, MapGround, MapView, PlaceShape } from '../../contract/view.ts'
-import { relayInk, wayOutInk } from '../../assets/looks/brochure/index.ts'
+import type { MapNightView } from '../../contract/way.ts'
+import { pencilBearing, pencilPlace, relayInk, wayOutInk, type Projection } from '../../assets/looks/brochure/index.ts'
 import { MAP } from '../../core/data/breach.ts'
-import { MAP_FACE, ONE_LEAD, SOCKETS } from '../../core/data/look.ts'
+import { MAP_FACE, ONE_LEAD, PENCIL, SOCKETS } from '../../core/data/look.ts'
 import { SITE } from '../../core/data/scale.ts'
 import { forward } from '../../core/geom/vec2.ts'
 
@@ -33,8 +34,10 @@ export interface MapFace {
    * from a dead station, a line is inked from it to each, there until that relay is on.
    */
   ask(refused: NonNullable<FirstPersonView['refused']>): void
-  /** The face as drawn, before the coarser sheet, for the look tools. */
+  /** The face as drawn, before the coarser sheet, for the look tools; under the map's night the sheet with the pencil on it. */
   readonly canvas: HTMLCanvasElement
+  /** Look round twenty-nine: where a ground point (world metres) lies on the sheet, in its pixels, for the look tools (map-read.ts). */
+  onSheet(x: number, z: number): readonly [number, number]
   /** Round twelve: what the last draw put within the grown circle's radius of you on the paper (`knotOf`), for the look tools. */
   knot(): readonly KnotItem[]
   dispose(): void
@@ -69,6 +72,8 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
   let pic: Picture | null | undefined
   let shown = ''
   let knot: readonly KnotItem[] = []
+  // Look round twenty-nine: the last draw was the map's night's (the pencil is on the sheet, not the face).
+  let pencilled = false
   // R95(d): what a refused press waits for, and when (on the map's raised clock) its pulse began.
   let asked: { cells: readonly { readonly x: number; readonly y: number }[]; from: number | null } | null = null
   // R126 (b): the dead stations asked at, each with the relay that wakes it.
@@ -111,6 +116,29 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       if (pic === undefined) {
         pic = picture()
         if (pic) crop = fitted(pic, map, metres, (W - 2 * margin) / (H - 2 * margin))
+      }
+      // Look round twenty-nine (08 sections 2.3 to 2.5, R174): under the map's night the paper is the park as built, untouched
+      // by the night, and the character's pencil on it: the bearing, the rings and their crosses, the racks when asked for.
+      if (map.way) {
+        const night = map.way
+        const key = JSON.stringify(['way', pencilKey(map, night)])
+        if (key === shown) return
+        shown = key
+        pencilled = true
+        knot = []
+        ctx.fillStyle = F.paper
+        ctx.fillRect(0, 0, W, H)
+        if (pic) paint()
+        else cells(ctx, map, grid)
+        sheetCtx.drawImage(canvas, 0, 0, sheet.width, sheet.height)
+        const [kx, ky] = [sheet.width / W, sheet.height / H]
+        const onSheet: Projection = (x, z) => {
+          const [fx, fy] = at(x / metres, z / metres)
+          return [fx * kx, fy * ky]
+        }
+        drawPencil(sheetCtx, onSheet, map, night, metres)
+        texture.needsUpdate = true
+        return
       }
       const grow = map.circle ? Math.min(1, Math.max(0, (map.raisedSeconds - MAP.circleAfterSeconds) / F.circleGrowSeconds)) : 0
       const me = map.markers.find((m) => m.kind === 'player')
@@ -196,7 +224,13 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       if (waitingFor.length > 0) asked = { cells: waitingFor, from: null }
       if (station) for (const to of waitingFor) if (!links.some((l) => same(l.from, station) && same(l.to, to))) links.push({ from: station, to })
     },
-    canvas,
+    get canvas() {
+      return pencilled ? sheet : canvas
+    },
+    onSheet: (x, z) => {
+      const [fx, fy] = at(x / metres, z / metres)
+      return [(fx * sheet.width) / W, (fy * sheet.height) / H]
+    },
     knot: () => knot,
     dispose() {
       texture.dispose()
@@ -666,4 +700,45 @@ export function stepAside(points: readonly (readonly [number, number])[], gap: n
     if (!moved) break
   }
   return out
+}
+
+/** Look round twenty-nine: what the pencil draws, as the face's cache key: a change in any of it redraws the paper. */
+function pencilKey(map: MapView, night: MapNightView): unknown {
+  const r2 = (n: number) => Math.round(n * 100) / 100
+  return [
+    map.circle && [r2(map.circle.x), r2(map.circle.y), r2(map.circle.radius)],
+    [r2(night.fan.x), r2(night.fan.y), r2(night.fan.yaw), r2(night.fan.halfAngle)],
+    night.rings.map((r) => [r.kind, r2(r.x), r2(r.y), r.crossed]),
+    night.points?.map((p) => [r2(p.x), r2(p.y), p.emptied]) ?? null,
+  ]
+}
+
+/**
+ * Look round twenty-nine (08 sections 2.3 and 2.4, R174, R179 (3)): the pencil on the final paper with the artist's marks
+ * (art/checkpoint, brochure pencil.ts), through `at` (world metres to its pixels): the rings round the places to go, a
+ * cross through each one done, the racks while asked for (one drawn dry crossed), and over them the circle and the fan
+ * where the rules put them (MapView.circle, MapNightView.fan), as they lie on the ground. The circle is drawn no smaller
+ * than PENCIL.leastPixels in radius on the paper (the coordinator, accepting art/checkpoint: "the tightest circle is
+ * thinner than a pencil stroke at whole-park scale: give it a least width"): larger, it still holds the truth.
+ */
+export function drawPencil(c: CanvasRenderingContext2D, at: Projection, map: MapView, night: MapNightView, metres: number): void {
+  // Look round twenty-nine, step 3 (the blind pass, .audit/r29/guesses-after.json): the bearing goes down first and the
+  // places over it, as a loose fan drawn over the airstrip's ring hid it whole (compact 04 and 05, exposed 12: the reader
+  // took the town for the nearest ring, 63 to 77 degrees off).
+  if (map.circle) {
+    const [x, z] = [night.fan.x * metres, night.fan.y * metres]
+    const [u, v] = at(x, z)
+    const [e, f] = at(x + 1, z)
+    const [g, h] = at(x, z + 1)
+    // Sheet pixels a metre, the smaller of the ground's two ways (the paper's vertical squash): the least radius is met in both.
+    const perMetre = Math.min(Math.hypot(e - u, f - v), Math.hypot(g - u, h - v))
+    const radius = Math.max(map.circle.radius * metres, PENCIL.leastPixels / perMetre)
+    pencilBearing(c, at, { x, z, yaw: night.fan.yaw, radius, halfAngle: (night.fan.halfAngle * 180) / Math.PI })
+  }
+  for (const r of night.rings) pencilPlace(c, ...at(r.x * metres, r.y * metres), r.crossed ? 'done' : 'go')
+  for (const p of night.points ?? []) {
+    const [x, y] = at(p.x * metres, p.y * metres)
+    pencilPlace(c, x, y, 'ammo', PENCIL.rackPixels)
+    if (p.emptied) pencilPlace(c, x, y, 'done')
+  }
 }

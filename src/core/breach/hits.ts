@@ -21,8 +21,7 @@ import type { MemberId } from '../../contract/ids.ts'
 import type { GuardScene } from '../../contract/view.ts'
 import { YOU_HURT, PLAYER, SAVE } from '../data/breach.ts'
 import { GUARD_SCENE, NIGHT_PRINT, WITNESS } from '../data/look.ts'
-import { SPECIES } from '../data/species.ts'
-import { actorAsset, GUARD_SCENE_LONGEST, guardDown, guardSceneOf, guardSceneSeconds, saveDownAt, stunDownAt } from '../guardScene.ts'
+import { actorAsset, headlineAsset, GUARD_SCENE_LONGEST, guardDown, guardSceneOf, guardSceneSeconds, saveDownAt, stunDownAt } from '../guardScene.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, dot, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { moveCircle } from '../geom/move.ts'
@@ -30,6 +29,7 @@ import { lineOfSight } from '../geom/ray.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { tickOf } from '../ids.ts'
 import { doorSnapshot } from './start.ts'
+import { mapNightAtTheDoor } from './mapNight.ts'
 import { clearLine } from './way.ts'
 
 /** What a hit that lands now does (AnimalTickInput.landing): hurts you well, brings a man's scene hurt, else ends the night. */
@@ -48,9 +48,10 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   if (b.hurt === undefined) {
     const spell = { by: landing.by, pack: striker?.pack ?? null, until: tickOf(b.tick + ticks(YOU_HURT.spellSeconds)) }
     const actors = striker?.pack != null ? b.actors.map((a) => (a.id === striker.id ? recoil(level, b, a) : a)) : b.actors
-    // R181 (3): the first hurt of the save is named once; R182 (6): each hurt says whether the map was up.
+    // R181 (3): the first hurt of the save is named once; R182 (6): each hurt says whether the map was up (under the map's
+    // night lane/way's stepMapNight says it, from the key held).
     const first = b.hurtTold === undefined
-    const mapUp = (b.map?.raisedSeconds ?? 0) > 0
+    const mapUp = b.mapNight === undefined && (b.map?.raisedSeconds ?? 0) > 0
     const hurt: BreachEvent = { kind: 'hurt', by: landing.by, at: landing.at, ...(first ? { first: true as const } : {}), ...(mapUp ? { mapUp: true as const } : {}) }
     return { state: { ...b, actors, hurt: { at: b.tick, by: landing.by }, spell, ...(first ? { hurtTold: b.tick } : {}) }, events: [hurt] }
   }
@@ -68,7 +69,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   // Edited by the actors lane, round twelve, step 3 (one clock, one place): the scene this save plays (guardScene.ts, as the
   // view and the ear choose it) gives its seconds until both are down and its length, and where a stunned one lies.
   const stun = large ? { stunSeconds: GUARD_SCENE.stunSeconds } : {}
-  const asset = landing.by === 'headline' ? SPECIES[level.headline.species].asset : striker && actorAsset(striker)
+  const asset = landing.by === 'headline' ? headlineAsset(level) : striker && actorAsset(striker)
   const scene = asset === undefined ? null : guardSceneOf({ member, from, clear: ground, ...stun }, asset)
   const downInSeconds = scene === null ? GUARD_SCENE_LONGEST - WITNESS.outSeconds : guardDown(scene)
   // Round twenty (actors' 13:58Z (1)): a pack hunter's scene lays him and the animal where it leaves them (saveDownAt),
@@ -374,6 +375,8 @@ export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState 
     trail: [],
     map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null },
     doorSince: b.tick,
+    // lane/way: under the map's night, the door's pistol again and tight bearings (absent on today's night).
+    ...(b.mapNight === undefined ? {} : { mapNight: mapNightAtTheDoor(b.mapNight, b.tick) }),
   }
 }
 
