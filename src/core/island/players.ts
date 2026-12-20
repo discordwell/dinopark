@@ -8,6 +8,7 @@ import { ISLAND_SECURE, ISLAND_STYLE, PLAYER_RULES as P, type IslandPlayer, type
 import { ANIMAL_BAR, BEDS, FIELD, HUNT, ISLAND_LIGHTS, ISLAND_PEN_TOURS, LETTERS, PREY, SECURITY, TERRAIN, type IslandTerrain, type Setting } from '../data/island.ts'
 import { eggPriceM, islandAct, priceOfAct } from './acts.ts'
 import { farDrawOf, drawOf } from './guests.ts'
+import { holdsOf } from './holds.ts'
 import { capOf, forecast, keepOf, redOf, signMonth, suggestedKeep } from './herd.ts'
 import { ratingOf } from './rating.ts'
 import type { Island, IslandAct, OurZone, WildZone } from './state.ts'
@@ -285,6 +286,8 @@ function shownPlan(island: Island): IslandAct[] {
     }
   }
   for (const z of o.filter(holds)) secure('shown', island, z, out)
+  const lift = liftShown(island, 'shown')
+  if (lift) out.push(lift)
   // Land while the letter is short: the cheapest zone touching ours (not the town, not high land), stocked from the bar in turn.
   const L = LETTERS[island.letters.open]
   const short = L && !(filledOf(island) >= L.ask)
@@ -306,10 +309,25 @@ function shownPlan(island: Island): IslandAct[] {
   return out
 }
 
+/**
+ * Core nineteen (IslandView.holds): the buy the screen names as lifting the guests most this month, taken while the
+ * open letter is short and PLAYER_RULES.shownSpareM is left after its price. The no-safari player never takes Tours.
+ */
+function liftShown(island: Island, player: IslandPlayer): IslandAct | null {
+  const L = LETTERS[island.letters.open]
+  if (!L || filledOf(island) >= L.ask) return null
+  const lift = holdsOf(island).lift
+  if (!lift || !lift.offer.ok || island.cashM < lift.offer.priceM + P.shownSpareM) return null
+  if (player === 'noSafari' && lift.click.do === 'set' && lift.click.to === 'tours') return null
+  return lift.click
+}
+
 /** The clicks a player makes this month, in order. */
 export function planMonth(player: IslandPlayer, island: Island): IslandAct[] {
   const style = styleOf(player, island)
   let list = player === 'shown' ? shownPlan(island) : needs(player, island, style)
+  // Core nineteen: a no-safari player with nothing else to click this month reads the screen's lift.
+  if (player === 'noSafari' && !list.length) { const lift = liftShown(island, player); if (lift) list = [lift] }
   if (player === 'optimiser') list = optimiserExtras(island, list)
   if (player === 'careful') list = carefulExtras(island, list)
   if (player === 'neglect') list = list.filter((a) => a.do !== 'keep' && a.do !== 'plant')
