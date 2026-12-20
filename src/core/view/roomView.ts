@@ -158,7 +158,7 @@ export function roomLamps(level: BreachLevel, b: Pick<BreachState, 'player'>): L
     const len = distance(h.at, h.mouth)
     for (let s = 0; s < len; s += L.tunnelEveryMetres) {
       const t = len > 0 ? s / len : 0
-      lamps.push({ key: `lamp:tunnel:${i}:${s}`, at: v3(h.at.x + (h.mouth.x - h.at.x) * t, FLOOR_Y, h.at.z + (h.mouth.z - h.at.z) * t), lightY: FLOOR_Y + L.tunnelHeightMetres - 0.2, colour: L.lampColour, on: true })
+      lamps.push({ key: `lamp:room:tunnel:${i}:${s}`, at: v3(h.at.x + (h.mouth.x - h.at.x) * t, FLOOR_Y, h.at.z + (h.mouth.z - h.at.z) * t), lightY: FLOOR_Y + L.tunnelHeightMetres - 0.2, colour: L.lampColour, on: true })
     }
   })
   const gap = (l: LampView): number => Math.hypot(l.at.x - b.player.at.x, l.at.z - b.player.at.z)
