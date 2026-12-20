@@ -26,8 +26,11 @@ import { levelColliders } from '../../src/level/geometry.ts'
  * - built things to NIGHT_PRINT.drawMetres, or MOVING_REACH where it lists them (a lit station's walls carry far); a dead
  *   relay's red beacon to SCREEN_PLAYER.beaconMetres; the shelter and the helicopter as far as a station.
  */
+/** The tool's choice (2026-12-20): the frame a look reads is 16:9 wide, the print's own shape on a common screen. */
+export const FRAME_ASPECT = 16 / 9
+
 export const SIGHT = {
-  hfovDegrees: (2 * Math.atan(Math.tan((NIGHT_PRINT.fovDegrees * Math.PI) / 360) * (16 / 9)) * 180) / Math.PI,
+  hfovDegrees: (2 * Math.atan(Math.tan((NIGHT_PRINT.fovDegrees * Math.PI) / 360) * FRAME_ASPECT) * 180) / Math.PI,
   clearMetres: FAR_SHAPES.fromMetres,
   movingClearMetres: NIGHT_BODY.fullMetres,
   eyeMetres: 8,
