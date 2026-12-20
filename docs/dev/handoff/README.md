@@ -16,19 +16,19 @@ the gate, and its head goes into a numbered candidate. "On main" below means the
 
 This table is rewritten as each lane ends. The state today is in the last column of each row.
 
-| Lane | What it owns | Branch | State on 2026-12-20T06:30Z |
+| Lane | What it owns | Branch | State on 2026-12-20T07:30Z |
 | --- | --- | --- | --- |
 | way | the map's night's rules: the held map's circle and fan, rings, the lie, the town's gate | `lane/way` | last run; a05b14fb on main |
 | look | the first-person picture: the paper map, hands, HUD, lamps, key pictures, the red wash | `lane/look` | last run; e6d35df3 on main |
-| gameplay | the night's rules: animals, growls, guards, rounds, flares | `lane/gameplay` | last run; d54505eb in the gate |
-| sound | every sound, the hearing log, the sound pages | `lane/sound` | last run; 7497f728 in the gate |
-| actors | bodies and scenes: the guard's save, the opening, the guard post | `lane/actors` | last run; f00b29c9 in the gate |
+| gameplay | the night's rules: animals, growls, guards, rounds, flares | `lane/gameplay` | last run; d54505eb on main |
+| sound | every sound, the hearing log, the sound pages | `lane/sound` | last run; 7497f728 on main |
+| actors | bodies and scenes: the guard's save, the opening, the guard post | `lane/actors` | **ended**; f00b29c9 on main; db06ca15 in the gate |
 | pack | how packs fight and how the island worsens through a night | `lane/pack` | last run; fff508b9 on main |
 | builder | the zoo's screen, the move, the test page | `lane/builder` | last run; e1d42a17 on main |
 | island | the island's day screen | `lane/island` | last run; ac7b5c7d on main |
 | core | the island's rules: money, costs, letters, the cut to the night | `lane/core` | last run; costs behind a switch, not on main |
-| room | prototype 1: one zone's room behind the map's night (`&room=1`) | `lane/room` | last run; not gated |
-| desk | prototype 2: the chair's move and the response screen (`?desk=1`) | `lane/desk` | ended; db938195 in the gate |
+| room | prototype 1: one zone's room behind the map's night (`&room=1`) | `lane/room` | **ended**; ddad32ec in the gate |
+| desk | prototype 2: the chair's move and the response screen (`?desk=1`) | `lane/desk` | **ended**; db938195 on main, gated, live on the test door |
 | play | the two tools agent playtesters use (`tools/proof/hand.ts --step`, `tools/play/`) | `lane/play` | last run; the tools themselves are on main |
 
 Ended earlier, their work on main: mapfix (the M key as a press), design rounds 1 to 7 (`docs/design/round-*`),
@@ -176,4 +176,34 @@ Lines that named anything private are withheld there.
 
 ## What I would do differently
 
-To be written at the end.
+Each of these cost real hours here.
+
+- **Put agent players in step mode from the first day.** For two days cold players played in real time on a slow
+  renderer, and their accounts were read for reaction and aiming. None of that could be trusted, and several
+  rounds of night tuning stood on it. The step tool and the rules-only tool came from the owner's side on the
+  last day; they should have been the first thing built.
+- **Look at the frame before believing the finding.** Agent players report with confidence things a person
+  would not have read that way, and miss things a person sees at once. Every finding that became work without
+  somebody opening its picture was a coin toss. The reverse also holds: my own claim that the map did not come
+  up was wrong because I photographed it after letting the key go.
+- **One long-lived lane per owned thing, not a new lane per task.** Lanes that kept their branch and notes across
+  rounds (gameplay, look, sound) got faster. One-off lanes spent their first hour learning what the last one
+  knew.
+- **Gate candidates, not lanes, and only whole-suite-green heads.** Early gates of a lane alone passed and the
+  merge then failed. A candidate of several heads, gated once, was the unit that worked. Queue the next
+  candidate on top of the one in the gate instead of waiting.
+- **Give the plain address nothing unfinished, and give everything unfinished a switch on the test door.** This
+  is what let a publish go out every hour or two without a player ever meeting half a feature. Keep it.
+- **Write the owner's words into the code where they are used, dated, and grep a quotation before attributing
+  it.** Twice a sentence of the coordinator's or of the owner's side was labelled his in a brief.
+- **Briefs say what the first screen shows and nothing more, for a cold player**; and for a lane they say which
+  folder to stand in, which machine to load, never to install, never to kill by pattern, and to clear their own
+  scratch. Each of those lines exists because its absence broke something once.
+- **Watch the disk and push everything hourly from the first day.** A worktree is most of a gigabyte. Eighty of
+  them and a lane's exports filled the coordinator's disk in a night, and unpushed heads sat on a machine with
+  no snapshot.
+- **Measure before designing numbers.** The costs tables, the map's minutes and the racks were all argued on
+  paper first and settled in an hour once a tool printed them over twenty seeds.
+- **Fewer, larger design rounds.** Rounds 2 to 7 each ended in a document the next round partly overturned. The
+  owner's corrections arrived faster than a round finished; a one-page design played the same day would have
+  met them sooner.
