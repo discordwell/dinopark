@@ -133,6 +133,18 @@ describe('open land on the screen (07 step 8, section 21)', () => {
     expect(open(poor, 16).switch[1]!.offer).toEqual({ ok: false, refusal: { code: 'cash', priceM: 16, cashM: 2 } })
   })
 
+  it("prices each lot as the bar charges it wherever it goes, not $0M when the landing holds another kind (island-aa: \"$0M\" then −$16M)", () => {
+    const landing = islandStart(2, RICH).landing
+    const island = play(islandStart(2, RICH), { do: 'herd', zone: landing, kind: 'gallimimus', n: 12 }, { do: 'pack', zone: landing, kind: 'velociraptor', n: 6 }, { do: 'take', zone: GRASS })
+    const v = islandView(island)
+    for (const lot of v.animals) {
+      expect(lot.priceM, lot.kind).toBeGreaterThan(0)
+      const d = lot.drop.find((x) => x.zone === GRASS)!
+      const offer = lot.kind === 'tyrannosaurus' ? d.pen.offer : d.loose.offer
+      expect(offer, lot.kind).toEqual({ ok: true, priceM: lot.priceM })
+    }
+  })
+
   it('stocks from the animal bar by the lot, loose or penned, one herd and one pack a zone', () => {
     const island = play(islandStart(2, RICH), { do: 'take', zone: GRASS }, { do: 'herd', zone: GRASS, kind: 'gallimimus', n: 12 })
     const v = islandView(island)
