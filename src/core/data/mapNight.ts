@@ -96,10 +96,12 @@ export const CHECKPOINT = {
    * the paper shows them): of the yaws `stepDegrees` apart within `mostDegrees` of the booth's front (so the booth is
    * beside or behind, never ahead), the one nearest the ring's bearing from which a walk of `clearSeconds` at
    * PLAYER.walk meets nothing that stops you (no wall, fence, water); none clear, the one that walks farthest. The steps
-   * keep it a way to face, not a bearing: it is within `stepDegrees / 2` of the ring only when that way is open. [guess]
-   * all three. Undo: null (looking in, at the counter, as actors asked at 23:44Z).
+   * keep it a way to face, not a bearing: it is within `stepDegrees / 2` of the ring only when that way is open. And that
+   * walk passes no animal of the night nearer than `pairMetres` where some clear way does (the way lane's step-mode night
+   * on exposed, .audit/w3/hand/005 to 019: facing the nearer ring faced the feeding pair 24 m out, the first walk met it
+   * at 18 s and both came). [guess] all four. Undo: null (looking in, at the counter, as actors asked at 23:44Z); pairMetres 0.
    */
-  face: { mostDegrees: 60, stepDegrees: 15, clearSeconds: 5 } as { readonly mostDegrees: number; readonly stepDegrees: number; readonly clearSeconds: number } | null,
+  face: { mostDegrees: 60, stepDegrees: 15, clearSeconds: 5, pairMetres: 15 } as { readonly mostDegrees: number; readonly stepDegrees: number; readonly clearSeconds: number; readonly pairMetres: number } | null,
   /**
    * Where the checkpoint's booth stands (its base centre) in the opening's plan (src/core/data/opening.ts: `u` metres to
    * the right of a person walking in, `v` metres in from the door, negative outside): the accepted art's "each tunnel

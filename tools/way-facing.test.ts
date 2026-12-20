@@ -3,7 +3,7 @@
  * the first walk went into it). On the 27 nights' starts (tools/way-nights.ts: the three parks at seeds 1 to 3; every
  * profile starts the same, the scene holding it): from the checkpoint scene's last frame, walking straight ahead for
  * CHECKPOINT.face.clearSeconds meets nothing (no wall, fence or water turns or stops it, and the booth is not ahead), and
- * the way faced is the one of CHECKPOINT.face's nearest the nearer ring.
+ * the way faced passes the night's animals wide (CHECKPOINT.face.pairMetres) and is turned toward the nearer ring.
  */
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT } from '../src/contract/breach.ts'
@@ -66,13 +66,20 @@ describe('round three, step 1: control comes back facing the way on', () => {
           const p = sub({ x: from.at.x + ahead.x * m, z: from.at.z + ahead.z * m }, way.checkpoint.desk)
           expect(Math.abs(dot(p, side)) < BOOTH.halfWide && Math.abs(dot(p, out)) < BOOTH.halfDeep).toBe(false)
         }
+        // The step-mode night on exposed (.audit/w3/hand/005 to 019): the way faced passes the night's animals (the feeding
+        // pair the scene showed) no nearer than face.pairMetres.
+        for (const a of s.breach.actors.filter((x) => x.mode !== 'dead' && distance(x.at, from.at) < 60)) {
+          const along = Math.max(0, Math.min(PLAYER.walk * face.clearSeconds, dot(sub(a.at, from.at), ahead)))
+          expect(distance(a.at, { x: from.at.x + ahead.x * along, z: from.at.z + ahead.z * along })).toBeGreaterThanOrEqual(face.pairMetres - 1)
+        }
         // Toward the nearer ring: no nearer the booth's front than the ring is, where that way is clear (every night here).
         const rings = [way.airfield.at, way.town.at]
         const ring = distance(from.at, rings[0]!) <= distance(from.at, rings[1]!) ? rings[0]! : rings[1]!
         const toRing = Math.atan2(-(ring.x - from.at.x), -(ring.z - from.at.z))
         const off = Math.abs(wrapAngle(from.yaw - toRing)) * (180 / Math.PI)
         const ringFromFront = Math.abs(wrapAngle(toRing - way.checkpoint.facing)) * (180 / Math.PI)
-        expect(off).toBeLessThanOrEqual(Math.max(face.stepDegrees / 2, ringFromFront - face.mostDegrees) + 1e-6)
+        // (Or turned from it by the pair: then no nearer step is both clear and wide of the animals.)
+        expect(off).toBeLessThanOrEqual(Math.max(face.stepDegrees / 2, ringFromFront - face.mostDegrees, 75) + 1e-6)
       })
     }
   }

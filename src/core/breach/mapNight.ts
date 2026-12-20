@@ -4,7 +4,7 @@
  * `&way=map` and nothing else), the level's things (`wayLevelOf`), and the night's own state (`MapNight`). The owner,
  * 2026-12-19: "we do not want a guiding arrow. It should indicate that you need to look at the map."
  */
-import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
+import type { Actor, BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { RelayId, Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -91,7 +91,7 @@ export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   // R182 (5): from every point of the walk a burning lamp in view as the night starts (wayLamps.ts).
   const lamps = allNightLamps(mended, act.park)
   const lit: BreachLevel & { readonly way: WayLevel } = lamps.length === 0 ? mended : { ...mended, way: { ...mended.way, lamps } }
-  const level: BreachLevel = { ...lit, way: { ...lit.way, checkpoint: { ...lit.way.checkpoint, back: backAtTheCheckpoint(lit) } } }
+  const level: BreachLevel = { ...lit, way: { ...lit.way, checkpoint: { ...lit.way.checkpoint, back: backAtTheCheckpoint(lit, act.breach.actors) } } }
   const breach: BreachState = { ...act.breach, way, mapNight: startMapNight(act.breach.tick) }
   return { ...act, level, breach }
 }
@@ -106,7 +106,7 @@ export function clearAhead(level: BreachLevel, at: Vec2, yaw: number): boolean {
  * Where control comes back when the checkpoint's scene has played (CHECKPOINT.back, at the counter) and the way you face
  * (CHECKPOINT.face): open ground toward the nearer ring, the booth beside or behind. Null when CHECKPOINT.back is.
  */
-export function backAtTheCheckpoint(level: BreachLevel & { readonly way: WayLevel }): WayLevel['checkpoint']['back'] {
+export function backAtTheCheckpoint(level: BreachLevel & { readonly way: WayLevel }, actors: readonly Pick<Actor, 'at' | 'mode'>[] = []): WayLevel['checkpoint']['back'] {
   if (CHECKPOINT.back === null) return null
   const at = openingPoint(level, CHECKPOINT.back)
   const face = CHECKPOINT.face
@@ -122,14 +122,29 @@ export function backAtTheCheckpoint(level: BreachLevel & { readonly way: WayLeve
   for (let k = -most; k <= most; k++) yaws.push(wrapAngle(level.opening.outward + k * step))
   // Nearest the ring first; of two as near, the one nearer the booth's front.
   yaws.sort((a, b) => Math.abs(wrapAngle(a - toRing)) - Math.abs(wrapAngle(b - toRing)) || Math.abs(wrapAngle(a - level.opening.outward)) - Math.abs(wrapAngle(b - level.opening.outward)))
+  // The night's animals (the feeding pair the scene showed stands 21 to 27 m out past the booth's front): a walk that
+  // passes one nearer than face.pairMetres is taken only when no clear walk passes them all wider.
+  const animals = actors.filter((a) => a.mode !== 'dead').map((a) => a.at)
+  const wide = (yaw: number): boolean => {
+    const ahead = forward(yaw)
+    return animals.every((p) => {
+      const along = Math.max(0, Math.min(metres, (p.x - at.x) * ahead.x + (p.z - at.z) * ahead.z))
+      return distance(p, add(at, scale(ahead, along))) >= face.pairMetres
+    })
+  }
   let best = { yaw: yaws[0]!, walked: -1 }
+  let clear: number | null = null
   for (const yaw of yaws) {
     const went = moveCircle(set, at, scale(forward(yaw), metres), PLAYER.radius)
-    if (!went.touched) return { at, yaw }
+    if (!went.touched) {
+      if (wide(yaw)) return { at, yaw }
+      clear ??= yaw
+      continue
+    }
     const walked = distance(at, went.position)
     if (walked > best.walked) best = { yaw, walked }
   }
-  return { at, yaw: best.yaw }
+  return { at, yaw: clear ?? best.yaw }
 }
 
 /**
