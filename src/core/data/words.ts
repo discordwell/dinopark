@@ -470,15 +470,8 @@ export const COINED: readonly Coined[] = [
     round: NIGHT,
     vocabulary: ['drew', 'contained'],
   },
-  {
-    id: 'cull',
-    name: '"died at the control room", and names met only on the card',
-    half: 'night',
-    shown: { words: /\bat the control room\b/i },
-    means: 'The men the cut took at the control room, as the morning names them.',
-    introduced: null,
-    round: NIGHT,
-  },
+  // Look round thirty, step 6 (Addendum 30 (4)): the row 'cull' ("died at the control room" on the night's card) is gone:
+  // the card says only what the player saw (cardView's nightCard), and the places are the morning map's.
   // ---------------------------------------------------------------- the night: the screen's face (rows 11 to 29)
   {
     id: 'detail',
