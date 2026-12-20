@@ -39,6 +39,8 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
     rings: night.rings.map((r) => ({ kind: r.kind, ...ringAt(level, r), crossed: r.crossed, since: secondsSince(b.tick, r.since) })),
     points,
     lesson,
+    pointsAsked: night.pointsAsked === true,
+    ways: (level.way.opened ?? []).map((o) => ({ x: o.at.x / m, y: o.at.z / m })),
   }
 }
 
