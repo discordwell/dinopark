@@ -1,6 +1,6 @@
 # Status
 
-Written 2026-12-20T01:42Z by the coordinator on Boat. The top is fifteen lines; the top as it stood at 20:58Z on the 19th is kept whole below the line.
+Written 2026-12-20T01:50Z by the coordinator on Boat. The top is fifteen lines; the top as it stood at 20:58Z on the 19th is kept whole below the line.
 
 **Play:** https://dinopark.discordwell.com (the game from its first screen) and https://dinopark.discordwell.com/test/ (the night alone on three ready parks, the morning after, the move, the island). Live: `938019e1`, published 2026-12-20T01:16Z. The plain address still has the arrow; the map's night is on the test door by adding `&way=map` to a night's address, **and is not ready to play: see the first line below.**
 
