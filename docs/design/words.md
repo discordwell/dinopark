@@ -172,13 +172,13 @@ A cold player's three nights (stranger A, `docs/play/nights-a` on lane/proofpa, 
 | Shut the door | Hold E | both | The opening's door: E HOLD on its wheel, filling as it swings shut | The door is shut once |
 | Walk | W A S D | both | W with Shift in the tunnel; A, S, D are not shown (every player found them; nothing on the night asks for them alone) | - |
 | Look | the mouse | both | The pause sign, "Click the view to look around." | - |
-| Raise the map | M or Tab, held | today's | The artist's folded map with its M in the top right corner, under the shelter's door, from the opening's end until the map is first raised (`foldedMapOf`); was M under the sight from two minutes in for ten seconds | Never again (MapState.heldOnce) |
-| Raise the map | M or Tab, held | the map's | The same folded map, while the paper has news (way's prompt; 08 section 2.1) | Until the next news |
+| Raise the map | M, which raises and lowers it (R186; Tab too, named by no screen) | today's | The artist's folded map with its M in the top right corner, under the shelter's door, from the opening's end until the map is first raised (`foldedMapOf`); was M under the sight from two minutes in for ten seconds | Never again (MapState.heldOnce) |
+| Raise the map | M, as above | the map's | The same folded map, while the paper has news (way's prompt; 08 section 2.1); and on the first raise after the checkpoint the lesson's own line under his, "Press M to bring up the map." (Addendum 31 (1); way's `LESSON.key`, drawn once it reaches main) | Until the next news |
 | Pull a job | Hold E | today's | E HOLD over the lever within `PLAYER.relayReachMetres`, from every side (the kit's key on the lever's face was edge-on from the side: stranger A's 1.5 m, local-8's "only from one side"); the plate fills with the pull | After the first job, no key: the bar under the sight fills while E is held within reach, and nothing shows from farther |
 | Take rounds at a rack | E | both | E +N at the rack's locker within `PLAYER.useRangeMetres` where the rifle has room (round twenty-eight); under the map's night the same press draws the rifle | Never again (a rack taken from: `racksTaken`, `racksLeft`); after a lost night the racks begin again, and so may the key, once |
 | Try the radio | E | the map's | E over the radio at the airstrip, now drawn there (`prop.radio`), within reach | Never again (MapNight.radioAt) |
 | Fire | the left button | both | Not shown. Every account fired at once; a shot is its own lesson | - |
-| Wait for the sight to close | none | both | Not a key: the sight's opening (`sightOpening`) shows it, unread by stranger A ("nothing teaches that") | - |
+| Wait for the sight to close | none | both | Not a key and not taught: Addendum 31 (3) drops it (the stranger's finding came from 12 frames a second; R186 (4)) | - |
 | Show the racks on the paper | the left button with the map up | the map's | Not shown yet (way's rule, `pointsShown`); asked of way for a kept "clicked once" | - |
 | Crouch | C | both | Not shown. Halves how far a hunter sees you in the dark (`HUNTER_SIGHT.crouchShare`); no account found it. Left for the owner: teach it or drop it | - |
 | Go down a keeper tunnel | Hold E in the hatch's cell | both | Not shown; only on a park that built one (none of the test parks) | - |
