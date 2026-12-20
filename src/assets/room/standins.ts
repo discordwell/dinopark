@@ -107,7 +107,7 @@ const mast = standIn('standin.room.mast', (root) => {
 const floor = standIn('standin.room.floor', (root) => {
   flat(root, grey(0.5), 24, 20, [0, 0, 0])
   flat(root, grey(0.62), 24, 20, [0, 5, 0])
-  for (const x of [-6, 0, 6]) for (const z of [-5, 5]) flat(root, light(0xf4f8ff), 3, 1, [x, 4.95, z])
+  for (const x of [-8, 0, 8]) for (const z of [-5, 5]) flat(root, light(0xf4f8ff), 3, 1, [x, 4.95, z])
 })
 
 const wall = standIn('standin.room.wall', (root) => {

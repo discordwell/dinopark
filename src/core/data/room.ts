@@ -95,9 +95,16 @@ export const ROOM_LOOK = {
   leverKeyMetres: 2.4,
   /** [guess] The wheel's E this high above the pen's ground (the stand-in's wheel is at 0.8 m). */
   wheelKeyMetres: 1.1,
-  /** [guess] The room's lamps: their height above the floor and colour (the look's lamp model lights the stand-ins by them). */
-  lampMetres: 4.6,
+  /**
+   * [guess] The room's lamps (the look's lamp model lights the stand-ins by them, reach 9 m): a grid `across` by `down`
+   * over its floor, this high above it, and one every `tunnelEveryMetres` along each tunnel from its ladder; at most
+   * `most` of them, the nearest you, for the look's 16 slots. The hand's walk (2026-12-20): two lamps left the room a dim
+   * grey void round the eye's light.
+   */
+  lampMetres: 3.6,
+  lampsAcross: 3,
+  lampsDown: 2,
+  tunnelEveryMetres: 7,
+  most: 12,
   lampColour: 0xf4f8ff,
-  /** [guess] A tunnel's lamp this far along from its ladder toward the room. */
-  tunnelLampMetres: 3,
 } as const

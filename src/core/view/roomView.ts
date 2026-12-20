@@ -141,19 +141,28 @@ export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
   return out
 }
 
-/** The room's lamps and one in each tunnel, lit while you are below (they light the stand-ins by the look's lamp model). */
+/** The room's lamps and its tunnels', lit while you are below (they light the stand-ins by the look's lamp model): the nearest you. */
 export function roomLamps(level: BreachLevel, b: Pick<BreachState, 'player'>): LampView[] {
   const room = level.room
   if (room === undefined || !belowRoom(level, b)) return []
-  const y = FLOOR_Y + ROOM_LOOK.lampMetres
-  const lamps: LampView[] = [-1, 1].map((k) => ({ key: `lamp:room:${k}`, at: v3(room.room.at.x + (k * room.room.half.x) / 2, y, room.room.at.z), colour: ROOM_LOOK.lampColour, on: true }))
+  const L = ROOM_LOOK
+  const { at: c, half } = room.room
+  const lamps: LampView[] = []
+  for (let i = 0; i < L.lampsAcross; i++)
+    for (let k = 0; k < L.lampsDown; k++) {
+      const x = c.x - half.x + ((i + 0.5) * 2 * half.x) / L.lampsAcross
+      const z = c.z - half.z + ((k + 0.5) * 2 * half.z) / L.lampsDown
+      lamps.push({ key: `lamp:room:${i}:${k}`, at: v3(x, FLOOR_Y + L.lampMetres, z), colour: L.lampColour, on: true })
+    }
   room.hatches.forEach((h, i) => {
     const len = distance(h.at, h.mouth)
-    const t = len > 0 ? Math.min(1, ROOM_LOOK.tunnelLampMetres / len) : 0
-    const at = { x: h.at.x + (h.mouth.x - h.at.x) * t, z: h.at.z + (h.mouth.z - h.at.z) * t }
-    lamps.push({ key: `lamp:tunnel:${i}`, at: at3(at, FLOOR_Y + ROOM_LOOK.tunnelHeightMetres - 0.2), colour: ROOM_LOOK.lampColour, on: true })
+    for (let s = 0; s < len; s += L.tunnelEveryMetres) {
+      const t = len > 0 ? s / len : 0
+      lamps.push({ key: `lamp:tunnel:${i}:${s}`, at: v3(h.at.x + (h.mouth.x - h.at.x) * t, FLOOR_Y + L.tunnelHeightMetres - 0.2, h.at.z + (h.mouth.z - h.at.z) * t), colour: L.lampColour, on: true })
+    }
   })
-  return lamps
+  const gap = (l: LampView): number => Math.hypot(l.at.x - b.player.at.x, l.at.z - b.player.at.z)
+  return lamps.sort((p, q) => gap(p) - gap(q)).slice(0, L.most)
 }
 
 /** The frame's `room`: below or not, in the room, each hatch's turn, hand's width and glass, the lever. */

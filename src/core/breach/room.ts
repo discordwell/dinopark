@@ -117,13 +117,27 @@ export function roomLevelOf(act: Pick<BreachAct, 'park' | 'level'>): { readonly 
     const { at: _at, ...rest } = pack
     moved.set(pack.id, { ...rest, cell: to })
   }
-  const room: RoomLevel = { zone: zone.q, room: { at, half: ROOM.half }, mast: { at, cell: mastCell }, lever: leverOf(at), hatches }
+  const room: RoomLevel = { zone: zone.q, room: { at, half: ROOM.half }, mast: { at, cell: mastCell }, lever: leverOf(at, hatches.map((h) => h.mouth)), hatches }
   return { room, packs: level.packs.map((p) => moved.get(p.id) ?? p) }
 }
 
-/** The lever's panel stands against the room's north wall, in its middle; you stand before it. */
-function leverOf(at: Vec2): RoomLevel['lever'] {
-  return { at: { x: at.x, z: at.z - ROOM.half.z + ROOM.leverOffWallMetres }, facing: 0 }
+/**
+ * The lever's panel stands against the middle of one of the room's walls, the one whose middle is farthest from every
+ * tunnel's mouth (the hand's walk, 2026-12-20: against the north wall it stood in the mouth of pen 2's tunnel); you stand
+ * ROOM.leverOffWallMetres before it, facing it. Ties go north, south, west, east.
+ */
+function leverOf(at: Vec2, mouths: readonly Vec2[]): RoomLevel['lever'] {
+  const { x: hx, z: hz } = ROOM.half
+  const off = ROOM.leverOffWallMetres
+  const walls = [
+    { wall: { x: at.x, z: at.z - hz }, at: { x: at.x, z: at.z - hz + off }, facing: 0 },
+    { wall: { x: at.x, z: at.z + hz }, at: { x: at.x, z: at.z + hz - off }, facing: Math.PI },
+    { wall: { x: at.x - hx, z: at.z }, at: { x: at.x - hx + off, z: at.z }, facing: Math.PI / 2 },
+    { wall: { x: at.x + hx, z: at.z }, at: { x: at.x + hx - off, z: at.z }, facing: -Math.PI / 2 },
+  ]
+  const clear = (p: Vec2): number => Math.min(Infinity, ...mouths.map((m) => distance(m, p)))
+  const best = walls.reduce((a, b) => (clear(b.wall) > clear(a.wall) + 1e-9 ? b : a))
+  return { at: best.at, facing: best.facing }
 }
 
 /** The middle of a pen's big gate on its fence line, and the fence's outward direction there. */
