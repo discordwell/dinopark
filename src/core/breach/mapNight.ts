@@ -19,6 +19,7 @@ import { buildingDoor, gateInside, levelColliders } from '../../level/geometry.t
 import { stairFootOf } from './lead.ts'
 import { doorRelaysOf, socketsDone, socketsOf } from './power.ts'
 import { lineOfSight } from '../geom/ray.ts'
+import { moveCircle } from '../geom/move.ts'
 import { openingPoint } from './opening.ts'
 import { mendApproaches } from './wayApproach.ts'
 import { allNightLamps, burningAt } from './wayLamps.ts'
@@ -38,7 +39,7 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
   const m = level.cellWorldMetres
   // The checkpoint: its booth beside the tunnel's door, its +Z the tunnel's way out (the accepted art's placement).
   const desk = openingPoint(level, CHECKPOINT.desk)
-  const checkpoint = { desk, facing: level.opening.outward }
+  const checkpoint = { desk, facing: level.opening.outward, back: null }
   // The airstrip: the helicopter's pad, today's shelter; the wrecks on an apron out past its step, which faces the way you come (its stair's
   // foot); the apron's +X, its left as it faces you, is right(along) reversed. The radio outside the shelter's door.
   const pad = cellCentreWorld(level.strongpoint, m)
@@ -83,12 +84,43 @@ export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   if (way === undefined) return act
   // 08 section 3.3: the night starts with the pistol's rounds (level.start, read where the door's load is: startSneak, doorSnapshot).
   // Addendum 30 (2): no place the night sends you to is reached only round the back (wayApproach.ts).
-  const mended: BreachLevel = mendApproaches({ ...act.level, way: wayLevelOf(act), start: { ...act.level.start, rounds: PISTOL.rounds } })
+  const mended = mendApproaches({ ...act.level, way: wayLevelOf(act), start: { ...act.level.start, rounds: PISTOL.rounds } })
   // R182 (5): from every point of the walk a burning lamp in view as the night starts (wayLamps.ts).
   const lamps = allNightLamps(mended, act.park)
-  const level: BreachLevel = lamps.length === 0 ? mended : { ...mended, way: { ...mended.way!, lamps } }
+  const lit: BreachLevel & { readonly way: WayLevel } = lamps.length === 0 ? mended : { ...mended, way: { ...mended.way, lamps } }
+  const level: BreachLevel = { ...lit, way: { ...lit.way, checkpoint: { ...lit.way.checkpoint, back: backAtTheCheckpoint(lit) } } }
   const breach: BreachState = { ...act.breach, way, mapNight: startMapNight(act.breach.tick) }
   return { ...act, level, breach }
+}
+
+/**
+ * Where control comes back when the checkpoint's scene has played (CHECKPOINT.back, at the counter) and the way you face
+ * (CHECKPOINT.face): open ground toward the nearer ring, the booth beside or behind. Null when CHECKPOINT.back is.
+ */
+export function backAtTheCheckpoint(level: BreachLevel & { readonly way: WayLevel }): WayLevel['checkpoint']['back'] {
+  if (CHECKPOINT.back === null) return null
+  const at = openingPoint(level, CHECKPOINT.back)
+  const face = CHECKPOINT.face
+  if (face === null) return { at, yaw: wrapAngle(level.opening.outward + Math.PI) }
+  const rings = [level.way.airfield.at, level.way.town.at]
+  const ring = distance(at, rings[0]!) <= distance(at, rings[1]!) ? rings[0]! : rings[1]!
+  const toRing = yawTo(at, ring)
+  const set = levelColliders(level)
+  const metres = PLAYER.walk * face.clearSeconds
+  const step = (face.stepDegrees * Math.PI) / 180
+  const most = Math.floor(face.mostDegrees / face.stepDegrees + 1e-9)
+  const yaws: number[] = []
+  for (let k = -most; k <= most; k++) yaws.push(wrapAngle(level.opening.outward + k * step))
+  // Nearest the ring first; of two as near, the one nearer the booth's front.
+  yaws.sort((a, b) => Math.abs(wrapAngle(a - toRing)) - Math.abs(wrapAngle(b - toRing)) || Math.abs(wrapAngle(a - level.opening.outward)) - Math.abs(wrapAngle(b - level.opening.outward)))
+  let best = { yaw: yaws[0]!, walked: -1 }
+  for (const yaw of yaws) {
+    const went = moveCircle(set, at, scale(forward(yaw), metres), PLAYER.radius)
+    if (!went.touched) return { at, yaw }
+    const walked = distance(at, went.position)
+    if (walked > best.walked) best = { yaw, walked }
+  }
+  return { at, yaw: best.yaw }
 }
 
 /** The named thing nearest `at` within BEARINGS.signMetres, or null. */

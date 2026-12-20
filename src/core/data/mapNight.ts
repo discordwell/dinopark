@@ -91,6 +91,16 @@ export const CHECKPOINT = {
    */
   back: { u: 3.66, v: -2.95 } as { readonly u: number; readonly v: number } | null,
   /**
+   * The brief of round three, step 1 (the way lane's frame 005 of round two: control came back facing the booth's back
+   * wall, and the first walk went into it): at `back` you face open ground, toward the nearer ring (straight metres, as
+   * the paper shows them): of the yaws `stepDegrees` apart within `mostDegrees` of the booth's front (so the booth is
+   * beside or behind, never ahead), the one nearest the ring's bearing from which a walk of `clearSeconds` at
+   * PLAYER.walk meets nothing that stops you (no wall, fence, water); none clear, the one that walks farthest. The steps
+   * keep it a way to face, not a bearing: it is within `stepDegrees / 2` of the ring only when that way is open. [guess]
+   * all three. Undo: null (looking in, at the counter, as actors asked at 23:44Z).
+   */
+  face: { mostDegrees: 60, stepDegrees: 15, clearSeconds: 5 } as { readonly mostDegrees: number; readonly stepDegrees: number; readonly clearSeconds: number } | null,
+  /**
    * Where the checkpoint's booth stands (its base centre) in the opening's plan (src/core/data/opening.ts: `u` metres to
    * the right of a person walking in, `v` metres in from the door, negative outside): the accepted art's "each tunnel
    * door's base centre + [4, 0, 1.5], aligned with its +Z exit" (brochure.md "Placement and ownership"), which keeps the

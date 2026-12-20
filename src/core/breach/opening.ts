@@ -389,8 +389,10 @@ function afterTheDoor(level: BreachLevel, b: BreachState, given: OpeningState, i
   // speed: one player walked past the dead man and held the rifle at 11:50): the rifle and the map are in your hands as
   // soon as R100's scene has played, wherever you stand; no key is asked. Under the map's night, the pistol and the map at the checkpoint's scene's end.
   if (sceneSeconds >= armedAt() + (checkpoint ? CHECKPOINT.seconds : 0) - EPSILON) {
-    // Under the map's night control comes back at the booth's counter, looking in, where the scene's eye is (actors' ask).
-    const back = checkpoint && CHECKPOINT.back !== null ? { ...player, at: openingPoint(level, CHECKPOINT.back), yaw: wrapAngle(level.opening.outward + Math.PI), pitch: 0 } : player
+    // Under the map's night control comes back at the booth's counter, where the scene's eye is (actors' ask), facing open
+    // ground (WayLevel.checkpoint.back).
+    const pose = level.way?.checkpoint.back ?? null
+    const back = pose !== null ? { ...player, at: pose.at, yaw: pose.yaw, pitch: 0 } : player
     return { state: { ...b, player: back, opening }, done: true, events }
   }
   return { state: { ...b, player, opening }, done: false, events }

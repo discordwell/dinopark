@@ -70,10 +70,10 @@ describe('R175 (1), 08 section 3.2: the checkpoint and its scene', () => {
     expect(today.events.some(({ e }) => e.kind === 'checkpoint')).toBe(false)
   })
 
-  it("gives control back at the booth's counter, looking in, where the scene's eye is (actors' ask, asks/way.md 23:44Z)", () => {
+  it("gives control back at the booth's counter, where the scene's eye is (actors' ask, asks/way.md 23:44Z), facing out past the booth's front (round three, step 1; tools/way-facing.test.ts)", () => {
     const { level, breach: b } = map.act
     expect(distance(b.player.at, openingPoint(level, CHECKPOINT.back!))).toBeLessThan(1e-9)
-    expect(Math.abs(wrapAngle(b.player.yaw - (level.opening.outward + Math.PI)))).toBeLessThan(1e-9)
+    expect(Math.abs(wrapAngle(b.player.yaw - level.opening.outward))).toBeLessThanOrEqual((CHECKPOINT.face!.mostDegrees * Math.PI) / 180 + 1e-9)
     expect(CHECKPOINT.pistolAt - CHECKPOINT.walkSeconds).toBeCloseTo(0.5, 9)
   })
 
