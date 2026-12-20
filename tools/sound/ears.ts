@@ -28,7 +28,7 @@ import { resolve } from 'node:path'
 import type { GameEvent } from '../../src/contract/game.ts'
 import type { ScreenView, SoundCue } from '../../src/contract/view.ts'
 import type { BreachProfile } from '../../src/core/data/bot.ts'
-import { EARS, PLACE } from '../../src/core/data/sound.ts'
+import { EARS, PLACE, PROWL } from '../../src/core/data/sound.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { nightOf } from '../../src/core/frontback/night.ts'
 import { PLAYERS } from '../../src/core/frontback/players.ts'
@@ -145,23 +145,22 @@ export const BED_DB = ROWS.find((r) => r.id === 'bed:night')!.reading.max
 const HELD = new Set(['animal.coming', 'animal.growl:held', 'animal.feed', 'player.hurt:breath', 'relay.hold', 'way.out', 'animal.stun'])
 
 /**
- * Sound fifteen's sounds read as the table's row of the same voice until the table has rows of their own: the growl's onset
- * is the near voice, its held growl the coming's. The prowl rendered alone (`node tools/sound/render.ts samples animal.prowl`:
- * -25.3 LUFS at 6 m at PROWL.level 0.55, so -21.0 at 0.9) stands in as a row of its own.
+ * Sound fifteen's sounds read as their own rows of the table: the growl's onset is the near voice (VOICE maps it so), its
+ * held growl the row of it held 9 m ahead, in biting reach the row at 6 m; the prowl's row is its own (`animal.prowl:`).
  */
-const ALIAS: Readonly<Record<string, string>> = { 'animal.growl': 'animal.near:velociraptor', 'animal.growl:held': 'animal.coming:velociraptor@2m', 'animal.growl:close': 'animal.coming:velociraptor@2m' }
-const OWN: Readonly<Record<string, { readonly db: number; readonly seconds: number }>> = { 'animal.prowl': { db: -21.0, seconds: 1.5 } }
+const ALIAS: Readonly<Record<string, string>> = { 'animal.growl': 'animal.near:velociraptor', 'animal.growl:held': 'animal.growl:velociraptor@9m-ahead', 'animal.growl:close': 'animal.growl:velociraptor@6m' }
+/** How long one sounds where its row holds many (the prowl's row is eight seconds of them): one breath and its claw. */
+const LENGTH: Readonly<Record<string, number>> = { 'animal.prowl': Math.max(PROWL.breath.seconds, PROWL.claw.at + PROWL.claw.seconds) }
 
 /** A sound's loudest 400 ms at gain 1 (the row's reading, its distance's gain taken out) and how long it sounds. */
 function levelOf(given: string): { readonly db: number; readonly seconds: number } | null {
-  if (OWN[given]) return OWN[given]!
   const key = ALIAS[given] ?? given
   const base = key.split(':')[0]!
   const row = ROWS.find((r) => r.id === key) ?? ROWS.find((r) => r.id.startsWith(`${key}:`) || r.id.startsWith(`${key}@`)) ?? ROWS.find((r) => r.id === base) ?? ROWS.find((r) => r.id.startsWith(`${base}:`) || r.id.startsWith(`${base}@`))
   if (!row) return null
   const metres = Math.abs(row.metres)
   const rowGain = metres > PLACE.nearMetres ? PLACE.nearMetres / metres : 1
-  return { db: row.reading.max - 20 * Math.log10(rowGain), seconds: Math.min(row.reading.length, 3) }
+  return { db: row.reading.max - 20 * Math.log10(rowGain), seconds: LENGTH[given] ?? Math.min(row.reading.length, 3) }
 }
 
 /** Each sound heard as a span of time at a loudness, dB as the night table reads (its gain for distance put in). */
