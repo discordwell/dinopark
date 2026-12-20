@@ -598,7 +598,8 @@ export const VOICES = {
    * the rifle: a small sharp crack and a short high body (`crackHz`, `bodyHz` up, `bodySeconds` short) at your hand, the
    * park answering it less (lighter `echoes`, a short `roll`), and its slide cycling straight after (`slide`: two quick
    * clacks, `at` seconds after the shot), which the rifle never does. On the last round the slide stays back (`lock`): one
-   * harder, lower clack and the frame ringing, so you hear it is empty as you fire it, before any dry press.
+   * harder, lower clack and the frame ringing, so you hear it is empty as you fire it, before any dry press; no louder than
+   * your death (at gain 1.6 it was 3.8 LU over it).
    */
   /**
    * Sound fifteen, the map's night (08 sections 2 and 3; the way lane's events): the paper and what your hands do.
@@ -623,7 +624,7 @@ export const VOICES = {
     crackSeconds: 0.01, crackHz: 4200, bodyHz: 210, toHz: 90, bodySeconds: 0.1, body: 0.5, boomHz: 1200,
     echoes: [[0.18, 0.2, 2600], [0.42, 0.1, 1400]], rollSeconds: 0.9, rollHz: 220, roll: 0.12,
     slide: { at: [0.03, 0.075], hz: [3200, 2100], seconds: 0.02, gain: 1.1, q: 6 },
-    lock: { at: 0.07, hz: 1600, seconds: 0.04, gain: 1.6, q: 4, ringHz: 3400, ringQ: 30, ringSeconds: 0.25, ring: 0.4 },
+    lock: { at: 0.07, hz: 1600, seconds: 0.04, gain: 0.5, q: 4, ringHz: 3400, ringQ: 30, ringSeconds: 0.25, ring: 0.25 },
   },
   /** R80: a station that saves: the bolt thrown behind you, and a low warm hum of safety. */
   save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4, humLowpassHz: 900 },
