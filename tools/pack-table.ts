@@ -11,6 +11,7 @@ interface Row {
   hurts: number; men: number; deaths: number; fired: number; dry: number; lowest: number | null; kills: number; wounds: number
   leapKills?: number; finishKills?: number; cries?: number; comes?: Record<string, number>; avengerLanded?: number
   runs: number; rises: Record<string, number>; cameIn: number; landedByTurned: number; minutes: number; ended: string; bad: string[]
+  lost?: { by: string; with?: number; seen?: number }[]; mostWith?: number; witnessTurns?: number; witnessSeen?: number
 }
 
 const rows: Row[] = process.argv.slice(2).flatMap((f) => readFileSync(f, 'utf8').split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l) as Row))
@@ -40,6 +41,20 @@ console.log(HEAD.replace(/[^|]+/g, '---'))
 for (const key of [...new Set(rows.map((r) => `${r.fight}|${r.who}`))]) {
   const [fight, who] = key.split('|') as [string, string]
   console.log(line(rows.filter((r) => r.fight === fight && r.who === who), fight, who, 'all'))
+}
+// R169 (1): at each night lost, the pairs walking with the player and how many of those it could have seen turn; the
+// most that walked with it at once in a night; the witnesses that turned, and how many of those it could have seen.
+console.log('\nAt each death (R169 (1)):\n')
+console.log('| fight | bot | deaths | by | pairs with the player (seen turn) | most at once (mean; max) | witnesses turned (seen) |')
+console.log('|---|---|---|---|---|---|---|')
+for (const key of [...new Set(rows.map((r) => `${r.fight}|${r.who}`))]) {
+  const [fight, who] = key.split('|') as [string, string]
+  const g = rows.filter((r) => r.fight === fight && r.who === who)
+  const lost = g.flatMap((r) => r.lost ?? [])
+  const by = [...new Set(lost.map((x) => x.by))].map((b) => `${b} ${lost.filter((x) => x.by === b).length}`).join(', ') || '-'
+  const most = g.map((r) => r.mostWith ?? 0)
+  const sum = (k: 'witnessTurns' | 'witnessSeen'): number => g.reduce((n, r) => n + (r[k] ?? 0), 0)
+  console.log(`| ${fight} | ${who} | ${lost.length} | ${by} | ${lost.map((x) => `${x.with ?? '?'} (${x.seen ?? '?'})`).join(', ') || '-'} | ${mean(most)}; ${Math.max(0, ...most)} | ${sum('witnessTurns')} (${sum('witnessSeen')}) |`)
 }
 const bad = rows.flatMap((r) => r.bad)
 console.log(`\n${rows.length} nights; check failures: ${bad.length}`)

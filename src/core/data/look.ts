@@ -1431,8 +1431,12 @@ export const GUARD_SCENE = {
    * Lane/actors round thirteen (R154: the striker stands in your frame when it strikes; the brief: "the scene starts there"):
    * the animal of a scene begins where it was drawn when it struck, not on Astra's mark, and comes to her track between
    * `fromShot` seconds from his shot and the clip's `leap` (it turns from you and goes for him), so it never jumps.
+   * Round nineteen, step 5 (round eighteen's kill frames: the striker a metre from the eye, mouth open, for several frames,
+   * read as the next hit): from the hit it steps back until every drawn point of its head, turned any way, stands `standMetres` from your
+   * eye (its skull bone that much plus the head's own reach) over `backSeconds` and turns its head
+   * to him, as far as `headDegrees` off its body, over `turnSeconds` (src/game/fp/save.ts fromStruck) [guess].
    */
-  struck: { fromShot: 0 },
+  struck: { fromShot: 0, standMetres: 2.4, backSeconds: 0.35, headDegrees: 110, turnSeconds: 0.25 },
 } as const
 
 /**
@@ -1645,30 +1649,33 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
  * Round eighteen (art/night-bodies; round sixteen's own frames: at 15 m the stagger is "a dark smear inside the sight's ticks"
  * and a stranger may still say missed): met `knockFromMetres` or farther off, it plays her `knockdown` in place of struck,
  * flashed no longer, so the fall and the kick are seen (round seventeen's longer far flash is gone with it) [guess].
- * `lookBack`: each of a running pair turns its head back to you, up to `degrees` off its body's line [guess]. Round eighteen
- * (round seventeen's twelve staged wounds: a pair at 24 m was "the flash and then an empty night", and which was hurt read in
- * 0 of 12): both of the pair, the hurt one too, and far enough that one running straight from you has its eyes on you
- * (past 180 less EYES.facingDegrees, for the clip's own turn and the head's pitch), so the eyes that read at the frame's distance are seen from the round on and count two.
+ * Round sixteen to eighteen: each of a running pair turned its skull back to you, to 120 degrees, both of the pair (round
+ * seventeen's twelve staged wounds: which was hurt read in 0 of 12), so the eyes counted two from the round on; round
+ * nineteen turns the whole fore body instead (`travel`).
  * `pace`: a follower walks in Astra's `pace` (her head turned square to its side) only while you stand across its way,
  * `acrossDegrees` or more off its heading either side and as far from its tail; walking at you or from you it walks with
- * its head on you (HOLD, lookBack), so its eyes are on you (round seventeen's frames: followers walking back at you looked
+ * its head on you (`travel`), so its eyes are on you (round seventeen's frames: followers walking back at you looked
  * square aside, no eyes, for more than six seconds) [guess].
  * `mate` (round eighteen, art/night-bodies' watch with watchYaw; "which of a pair is hurt" read in 0 of 12 staged wounds): the
  * whole one of a following pair standing in its watch looks over its shoulder at its hurt mate (within `withinMetres`) for
  * `forSeconds` of every `everySeconds`, eased over `easeSeconds` [guess].
+ * Round nineteen, step 2 (round eighteen's frames: the wounded one drawn pale through its stagger, unexplained): it was the
+ * night body left off (`struck`, `knockdown` and the hurt gaits are not among NIGHT_BODY.clips), so the fog greyed its own
+ * colours pale beside its darkened mate. Removed: art/night-turns asks every turned pair hunter drawn in its night body, and
+ * carries the hurt one's read itself (its dipped breast, hanging tail and one dim eye, `watch`, `limp` and `limpRun`).
  * `rise`: coming in, the riser's drawn step (her riseAdvance) goes back to where the rules stand it over `inSeconds` [guess].
  * `leave` (round nineteen, R167 (1): "The player sees it go: the pair stands in the frame, turns, and its eyes go out";
- * lane/pack's `gone` turns the rules' facing from you in one tick): one that has given you up and goes comes round from you
- * over `turnSeconds`, eased, the way its walk home leans; its head stays on you (as far as `neckDegrees` off its body's
- * line) until `headFromSeconds`, then comes round after the body over `headSeconds`, so its eyes (watcherGaze, the head's
- * own) go out as the head turns away, last. Standing (`quit`) and going it carries the watcher's eyes only where its head
- * is on you [guess].
+ * art/night-turns' `giveUp` and `lookBack`, src/game/fp/actors.ts `doorClips`): one that has given you up turns from you in
+ * Astra's give-up from where it stood, then goes home, and after `lookBackMetres` of the walk (velociraptor, dilophosaurus, at
+ * scale 1: her proof's two whole steps) looks back at you once [guess].
+ * `travel` (art/night-turns' `travelYaw`, replacing round eighteen's skull-only turn): a turned pair hunter on the move with its
+ * head on you comes round to its bearing at up to `degreesPerSecond` [guess].
  */
 export const TURNED_READ = {
-  leave: { turnSeconds: 0.9, headFromSeconds: 0.45, headSeconds: 0.6, neckDegrees: 100 },
+  leave: { lookBackMetres: [3, 5.6] as readonly number[] },
+  travel: { degreesPerSecond: 360 },
   mate: { withinMetres: 20, everySeconds: 3.5, forSeconds: 1.4, easeSeconds: 0.3 },
   hurt: { flashSeconds: 0.12, turnOutSeconds: 10 / 30, knockFromMetres: 10 },
-  lookBack: { degrees: 120 },
   pace: { acrossDegrees: 50 },
   rise: { inSeconds: 0.5 },
 } as const

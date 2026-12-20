@@ -304,3 +304,59 @@ on the island with money, and prebuilt islands at the cut.
 10. **The truce is drawn by people standing together**, not by being seen (section 7a item 7).
 11. **The radio and the operation are not built now.**
 12. **Rivals are text.** No rival park is simulated; egg prices rise by the calendar.
+
+## 10. What the park costs to run (added 2026-12-20)
+
+His words are whole in [`../owner-notes.md`](../owner-notes.md) under "How agents play, the map key, running costs".
+What is marked **[mine]** is his to overturn.
+
+**The problem.** An agent playtester ran an island for 22 months. Cash went from $21M to $164M while guests stood
+still, and they built five resorts looking for something to spend on. Money that cannot run short makes every
+choice free, and above all the choice he cares about: "security is expensive and it should feel like something that
+you, the player, want to cut."
+
+**His rule.** "we'll also need to add a budget for operations, e.g. each dinosaur pen takes maintenance, you have to
+have dinosaur keepers and dudes to man the registers and hotels. If you're importing food (and unless you're really
+trying to farm with minimal dinos you will be) then you have to pay for that. And then there's the base lease for the
+island--you didn't think it was free, did you? So you can think of it as simply buildings having budgets; you don't
+just build a hotel and it makes money."
+
+So every built thing has a budget, paid each month, and earns only against it:
+
+| What | Its budget pays for | What it earns |
+|---|---|---|
+| A pen | Maintenance and its keepers | What guests pay to see it |
+| A hotel, a restaurant, a shop | The people at the desks and registers | Its takings, when staffed and visited |
+| Each animal | Food, imported unless the island's fields grow it | Nothing by itself |
+| Stations, fences, the armoury, guards | Men and upkeep | Nothing, ever |
+| The island | The lease, every month | Nothing |
+
+- **The lease is the first line of every month** and the first thing the player learns about the island's money
+  **[mine]**. It is owed whether or not a guest has come.
+- **Food** is a price a head by size, and a field takes animals off the bill **[mine]**. His "unless you're really
+  trying to farm with minimal dinos you will be" importing.
+- **A building's card shows two numbers, what it took and what it cost** **[mine]**. A hotel with empty beds shows a
+  loss. That is "you don't just build a hotel and it makes money", seen.
+- **The month's statement lists costs by kind**, and security is its own line, the largest that earns nothing
+  **[mine]**. The player who wants money back looks down that list and finds it.
+- **A budget can be cut on the building's card: full, half, shut** **[mine; he said buildings have budgets, not that
+  they can be set]**. Half a station's budget is half its men, and the zone's Security rating falls by what they were
+  worth. Nothing warns that this matters. It is the foot-gun he asked for in the builder, and at night it is a post
+  with nobody at it.
+- 07 section 7 has upkeep as one guessed line of small numbers. This replaces it.
+
+**Missed targets stay gentle.** His: "Missed target seems... fine? Like it's a citybuilder; you can lose a citybuilder
+but it's kinda hard if you want to play badly or at a leisurely pace the game will let you." So a missed date still
+moves on. The pressure comes from the monthly bill, not from the letters. "This one should be a bit more aggressive"
+is read as: tighter money than a city builder usually has **[mine: the reading]**.
+
+**What the island's simulation must show** **[mine, as starting targets]**:
+
+1. A player who follows the advisor ends most months with 10 to 20% of the month's takings left over, not 60%.
+2. Security is 15 to 25% of the month's costs for a player who keeps every zone at a rating of 5.
+3. Cutting security from 5 to 2 across the island frees enough to buy something the player wants within three months.
+4. A player who stops building for six months does not go broke; a player who builds five hotels nobody sleeps in
+   does, slowly, and can see why on each hotel's card.
+5. Cash below zero for three months brings the investors' bridge once, and after that a forced sale. Losing is
+   possible and hard, as he says.
+

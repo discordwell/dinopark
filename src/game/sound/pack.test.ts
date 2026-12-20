@@ -49,6 +49,15 @@ describe('sound twelve: the second fight by ear', () => {
     expect(soundsFor([warn], hearing).map((c) => c.after)).toEqual([undefined])
   })
 
+  // R162 (1), staged on lane/pack 96a41c98: "the only sound that tells a player the kill was what brought it".
+  it("the mate's cry is heard where it stands as it rears, and its warning after the cry, not before it", () => {
+    const cries = { kind: 'packCries', pack: packId(2), actor: actorId(3), at } as GameEvent
+    const warn = { kind: 'attention', actor: actorId(3), at, state: 'warning', by: 'sight' } as GameEvent
+    const cues = soundsFor([cries, warn], hearing)
+    expect(cues.map((c) => [c.sound, c.at, c.after])).toEqual([['pack.cry', placed, PACK_HEARD.cryAfter], ['animal.hiss', placed, PACK_HEARD.cryHissAfter]])
+    expect(soundsFor([{ kind: 'packComes', pack: packId(2), at, why: 'avenge' } as GameEvent], hearing)).toEqual([])
+  })
+
   it('an animal is heard following exactly while its pair keeps its distance', () => {
     const level = { ...corridorWithAnimal('triceratops', 'loose'), packs: corridorLevel().packs }
     const park = buildPark(PLANS.THRILL_SEEKER)

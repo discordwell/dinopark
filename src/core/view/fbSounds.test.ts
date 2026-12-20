@@ -58,6 +58,25 @@ describe('the builder of 04 heard (round five; stranger I: "The builder made no 
     }
   })
 
+  // Sound fourteen (stranger Y, whole-y: "ui.cash plays at a day's end with no money change I could follow").
+  it("rings the till at a day's end only when the money rose, and counts the coin off when it fell", () => {
+    const ends: { net: number; till: boolean; coin: boolean }[] = []
+    for (const seed of [1, 2, 3]) {
+      let f = flowStart(seed)
+      for (let moves = 0; moves < 20_000 && f.beat.kind !== 'end'; moves++) {
+        const next = followerMove(f)
+        if (!next) break
+        if (f.beat.kind === 'day' && next.beat.kind !== 'day') {
+          const sounds = fbSoundsFor(f, next).map((c) => c.sound)
+          ends.push({ net: next.park.cashM - f.park.cashM, till: sounds.includes('ui.cash'), coin: sounds.includes('island.coin') })
+        }
+        f = next
+      }
+    }
+    expect(ends.length).toBeGreaterThan(10)
+    for (const e of ends) expect([e.till, e.coin]).toEqual([e.net > 0, e.net < 0])
+  })
+
   // The follower stakes no part of the Ice Age before its cut; the optimiser and the careful player do.
   it('sounds the Ice Age staked, an armoury certified and a star lost, as the optimiser and the careful player meet them', () => {
     const all = [...heard(1, 'careful').sounds, ...heard(1, 'optimiser').sounds]

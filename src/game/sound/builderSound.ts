@@ -43,6 +43,17 @@ export interface BuilderSound {
 
 const CELLS = latticeCells(FB_SOUND.viewStride)
 
+/**
+ * Sound fourteen (stranger Y, whole-y: "advisor.say plays at every day's end and every letter while the card covers the
+ * advisor's line, so the voice points at nothing on screen"): the advisor's bloop is not heard while a card covers him; a
+ * line said meanwhile is heard as the card is put away. `said`: a line of his this frame; `waiting`: one held from before.
+ */
+export function advisorHeard(said: boolean, card: boolean, waiting: boolean): { readonly now: boolean; readonly waiting: boolean } {
+  return card ? { now: false, waiting: waiting || said } : { now: said || waiting, waiting: false }
+}
+
+const CARDS: ReadonlySet<Flow['beat']['kind']> = new Set(['letter', 'verdict', 'last', 'landed'])
+
 /** The builder's sound on the page; none headless. */
 export function createBuilderSound(headless: boolean): BuilderSound | null {
   if (headless) return null
@@ -54,6 +65,8 @@ export function createBuilderSound(headless: boolean): BuilderSound | null {
   let lookedAt = -Infinity
   let handAt = -Infinity
   let advisorAt = -Infinity
+  /** A line said under a card, to be heard as it is put away. */
+  let lineWaiting = false
   const later: { cue: SoundCue; due: number }[] = []
   return {
     frame({ flow, screenAt, ...ui }) {
@@ -64,6 +77,8 @@ export function createBuilderSound(headless: boolean): BuilderSound | null {
         lookedAt = now
       }
       const cues: SoundCue[] = []
+      const card = CARDS.has(flow.beat.kind)
+      let said = false
       if (last) {
         const acted = flow.steps.length > last.flow.steps.length && flow.steps.slice(last.flow.steps.length).some((s) => s.kind === 'act')
         cues.push(...fbSoundsFor(last.flow, flow))
@@ -74,17 +89,18 @@ export function createBuilderSound(headless: boolean): BuilderSound | null {
           }
           // The advisor speaks a moment after what made him speak, and not over himself.
           if (c.sound === 'advisor.say') {
-            if (now - advisorAt < FB_SOUND.advisorSeconds) continue
-            advisorAt = now
-            later.push({ cue: c, due: now + DAY_VOICES.advisor.delaySeconds })
+            said = true
             continue
           }
           cues.push(c)
         }
-        if (flow.said && flow.said !== last.flow.said && now - advisorAt >= FB_SOUND.advisorSeconds) {
-          advisorAt = now
-          later.push({ cue: { sound: 'advisor.say', at: null, volume: 1 }, due: now + DAY_VOICES.advisor.delaySeconds })
-        }
+        if (flow.said && flow.said !== last.flow.said) said = true
+      }
+      const advisor = advisorHeard(said, card, lineWaiting)
+      lineWaiting = advisor.waiting
+      if (advisor.now && now - advisorAt >= FB_SOUND.advisorSeconds) {
+        advisorAt = now
+        later.push({ cue: { sound: 'advisor.say', at: null, volume: 1 }, due: now + DAY_VOICES.advisor.delaySeconds })
       }
       // Round six (stranger L heard nothing at "To the morning"): the night's card put away is the morning's first sound,
       // and the park rises after it (FB_SOUND.morningRiseSeconds).
@@ -97,7 +113,7 @@ export function createBuilderSound(headless: boolean): BuilderSound | null {
       const scene = fbSceneOf({
         park: parkOnScreen(flow),
         dayShare: b.kind === 'day' ? b.t : b.kind === 'closing' ? 1 : null,
-        card: b.kind === 'letter' || b.kind === 'verdict' || b.kind === 'last' || b.kind === 'landed',
+        card,
         morning: flow.steps.at(-1)?.kind === 'night',
         framed,
       })

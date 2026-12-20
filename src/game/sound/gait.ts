@@ -77,7 +77,7 @@ export function createGait(): Gait {
         // over the last `fadeMetres` before it is out of hearing, not cut there.
         const size = KINDS[a.kind].size >= KINDS.stegosaurus.size ? 'large' : 'small'
         const fleeing = a.fleeing === true
-        const even = fleeing && a.limping !== true
+        const even = (fleeing || a.homeward === true) && a.limping !== true
         const [far, fadeOver] = fleeing ? [PACK_WOUND.flight.metres, PACK_WOUND.flight.fadeMetres] : [G.metres[size], G.fadeMetres[size]]
         const fade = Math.min(1, (far - Math.hypot(a.at.x - player.x, a.at.z - player.z)) / fadeOver)
         if (pace < G.standing || cycle === null || fade <= 0) {
