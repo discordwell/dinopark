@@ -5,7 +5,7 @@
  * today's 24 stand as two rows. Drawn in the night print's pixels (BRASS), so the shapes stay whole at 320 x 180.
  */
 import { BRASS } from '../../core/data/look.ts'
-import { rifleRound } from '../../assets/looks/brochure/brass.ts'
+import { pistolRound, rifleRound } from '../../assets/looks/brochure/brass.ts'
 
 export interface BrassRow {
   /** SVG markup in print pixels, its viewBox `width` by `height`. */
@@ -30,7 +30,12 @@ export function brassPlaces(max: number): { x: number; y: number }[] {
  * the rifle and a hollow spent case for a round gone, recorded from its canvas strokes into the row's SVG; a dry
  * trigger reddens the spent cases' outlines.
  */
-export function brassRow(rounds: number, max: number, dry = false): BrassRow | null {
+/**
+ * Look round twenty-nine (art/checkpoint): with the map's night's pistol (`gun` 'pistol') each place is the kit's
+ * pistolRound, short brass, its spent case the rifle's; the same places (brassPlaces(7): four, then three).
+ */
+export function brassRow(rounds: number, max: number, dry = false, gun: 'rifle' | 'pistol' = 'rifle'): BrassRow | null {
+  const round = gun === 'pistol' ? pistolRound : rifleRound
   if (max <= 0) return null
   const { perRow, width: w, height: h, pad, plate } = BRASS
   const places = brassPlaces(max)
@@ -41,7 +46,7 @@ export function brassRow(rounds: number, max: number, dry = false): BrassRow | n
   const parts = [`<rect width="${width}" height="${height}" fill="rgba(3,7,7,${plate})"/>`]
   places.forEach(({ x, y }, i) => {
     const live = i < rounds
-    parts.push(...strokes((ctx) => rifleRound(ctx, x, y, live)).map((r) => {
+    parts.push(...strokes((ctx) => round(ctx, x, y, live)).map((r) => {
       const fill = !live && dry && r.fill !== BRASS.case ? BRASS.dry : r.fill
       return `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${fill}"/>`
     }))
