@@ -1,4 +1,5 @@
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
+import { handsTheMapUp } from '../../core/view/opening.ts'
 
 /** The tech demo's view of one step: the walk, the look, fire and a press of E. */
 export interface StepInput {
@@ -204,11 +205,12 @@ export function firstPersonOf({ interact: _interact, mapPressed: _pressed, mapIn
  * and not the key's state, so a tap between two slow frames counts once and a long press does not lower it again. Today's
  * night keeps R42's hold. An injected hold holds it up on either night.
  */
-export function breachInput(b: Pick<BreachState, 'map' | 'mapNight'>, tick: TickInput): FirstPersonInput {
+export function breachInput(b: BreachState, tick: TickInput): FirstPersonInput {
   const fp = firstPersonOf(tick)
   if (b.mapNight === undefined) return fp
   const { map: _held, ...rest } = fp
-  const up = b.map !== null && b.map.raisedSeconds > 0
+  // Look round thirty-one, step 2: out of the door the paper the checkpoint's scene hands up counts as up (handsTheMapUp).
+  const up = (b.map !== null && b.map.raisedSeconds > 0) || handsTheMapUp(b)
   return (tick.mapPressed === true ? !up : up) || tick.mapInjected === true ? { ...rest, map: true } : rest
 }
 

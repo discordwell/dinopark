@@ -3,7 +3,7 @@
 // is possible, from the built game at the night's print size: the door's wheel in the opening (and half shut), just out of
 // the tunnel (the map's key), a lit station's rack from its front at 4 m and at its locker at 2 m, the first job's lever from
 // its front, side and back within reach and from 6 m (out of reach), held half way, the second job once the first is pulled
-// (taught: no key), and under the map's night the airstrip's radio. Under the map's night unless --today. The player is
+// (taught: no key), and under the map's night the airstrip's radio (round thirty-one: and from 6 m, and the shelter from 30 m). Under the map's night unless --today. The player is
 // placed by hand (BreachState.player), as the rules would have them stand.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
@@ -109,6 +109,11 @@ for (const park of parks) {
     const at = { x: radio.x + (dx / n) * 2, z: radio.z + (dz / n) * 2 }
     shots.push([`${park}-radio`, standAt(outside, at, radio, -0.3), {}, 0.2])
     shots.push([`${park}-radio-answered`, standAt({ ...outside, breach: { ...outside.breach, mapNight: { ...outside.breach.mapNight!, radioAt: 0 as never } } }, at, radio, -0.3), {}, 0.2])
+    // Look round thirty-one, step 5: the radio from 6 m, and the shelter (the strongpoint) from 30 m in front of its door.
+    shots.push([`${park}-radio-6`, standAt(outside, { x: radio.x + (dx / n) * 6, z: radio.z + (dz / n) * 6 }, radio, -0.1), {}, 0.2])
+    const sp = cellCentreWorld(level.strongpoint, level.cellWorldMetres)
+    const away = (d: number): V => ({ x: sp.x + (radio.x - sp.x) / (Math.hypot(radio.x - sp.x, radio.z - sp.z) || 1) * d, z: sp.z + (radio.z - sp.z) / (Math.hypot(radio.x - sp.x, radio.z - sp.z) || 1) * d })
+    shots.push([`${park}-shelter-30`, standAt(outside, away(30), sp, 0.05), {}, 0.2])
   }
 }
 
