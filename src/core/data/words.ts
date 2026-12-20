@@ -702,6 +702,7 @@ export const WORDS_JUDGED: readonly string[] = `
   a after age all an and animal animals apex are areas at back behind beside biology blindfolded blocked board
   came count meets none until
   help
+  claw
   boss bring brown build building but by can card cells clear click clone come comes control could counts darts
   close cost day days died dilophosaurus dinosaur dinosaurs diplodocus do doing done door down draws each earn eat electric end
   enough every expect expected fed fence feeds fill for founders from front gallimimus gate gates give giving gold guests

@@ -11,6 +11,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { seedOf } from '../../core/ids.ts'
 import { breachView } from '../../core/view/firstPersonView.ts'
+import { withWay } from '../../core/breach/mapNight.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { corridorBreachState, corridorLevel } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
@@ -56,7 +57,8 @@ describe('the held map', () => {
 
 // Look round twenty-nine (08 section 2.2: "The map fills the lower two thirds of the view. The top third still shows the world").
 describe('the held map under the map night', () => {
-  const night: BreachAct = { ...act, level: { ...level, way: {} as NonNullable<BreachAct['level']['way']> } }
+  // The map's night as the rules make it (withWay), not an empty `way`: the view reads its places (look round thirty: the radio).
+  const night: BreachAct = withWay(act, 'map')
   for (const aspect of [16 / 9, 16 / 10])
     it(`raised, it fills the lower two thirds and leaves the top third to the world (aspect ${aspect.toFixed(2)})`, () => {
       const [top, bottom] = faceSpan({ raisedSeconds: 2, circle: null, notes: [] }, aspect, night)
