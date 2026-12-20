@@ -141,6 +141,13 @@ export interface Actor {
   readonly framed?: Framed
   /** R139: the tick it gave its tell (`tell`) in this attack. Absent: it has not. */
   readonly toldAt?: Tick
+  /** R182: its growl (`toldAt`) was given in your view, so its bite may come `ANIMAL_UNSEEN.growlSeenSeconds` after. Absent: out of view, or no growl. */
+  readonly toldSeen?: true
+  /**
+   * R182 (1), 08 section 10.1 rule 1: where it last saw or heard you while it stalks you; out of its senses it goes there and
+   * searches, not to where you are. Absent: not stalking you, or the rule before R182 (`ANIMAL_UNSEEN.walksIntoView`).
+   */
+  readonly sensedAt?: Vec2
   /**
    * R126 (e) (round ten): a large animal that has noticed you (its sight clock running, or warning you
    * off its ground) takes a step or two toward you and plants: the metres it has stepped so far, up to
@@ -211,6 +218,8 @@ export interface HeadlineState {
   readonly framed?: Framed
   /** R139: as `Actor.toldAt`, while it charges. */
   readonly toldAt?: Tick
+  /** R182: as `Actor.toldSeen`. */
+  readonly toldSeen?: true
   /** 05 rule 3, Addendum 15: 'away' and down where a man's shot stunned it, until `until` (the stun and its rise). Absent: not stunned. */
   readonly stunned?: true
   /** 05 rule 3, Addendum 15: stunned once, it is damaged: slower after, and one hit fewer turns it home. Absent: whole. */
@@ -317,6 +326,13 @@ export interface Hit {
    * only from this tick. Absent on a hit that was not a man's scene, and in saves from before it.
    */
   readonly downAt?: Tick
+  /**
+   * R160 ("a face crosses only when its man dies in the player's frame"; night-local-9: "Reyes (red cap) died between night 41
+   * and 47. I never saw it happen. I only saw the red X on his face"): the first tick from `downAt` on that his body (`fell`)
+   * stood in your frame. Until then he is lost to you but not seen dead: his face is not crossed and the card does not
+   * name him. Absent: not seen down yet (or not a man's scene).
+   */
+  readonly seenAt?: Tick
   /**
    * Round twenty (actors' 13:58Z (1)): on a pack hunter's man's scene, the sequence the scene plays (guardScene.ts
    * `guardSceneOf`): the rules lay `fell` and the striker's body where it leaves them (`saveDownAt`), following your eye
@@ -492,6 +508,11 @@ export interface BreachState extends BreachSnapshot {
    * tick `until` (YOU_HURT.spellSeconds), so the hurt is seen before anything else comes. Absent: no spell.
    */
   readonly spell?: { readonly by: ActorId | 'headline'; readonly pack: PackId | null; readonly until: Tick }
+  /**
+   * R181 (3): the tick of the first hurt of this save, when the view was told to show the first hurt's one line (the hurt
+   * event's `first`). Kept through a lost night and a reload, so the line is shown once. Absent: never hurt yet.
+   */
+  readonly hurtTold?: Tick
   /** lane/pack, 2026-12-19: the night's fight, read in one place (src/core/breach/animals/pack.ts). Absent: today's, one hit one raptor. */
   readonly fight?: Fight
   /**
@@ -697,10 +718,31 @@ export type BreachEvent =
    * look's and sound's `inSeconds` (01:10Z, 01:25Z): the least seconds until the hit may land (it lands then or later,
    * or not at all). Who it lands on is chosen as it lands (a man may step in), so the event does not say.
    */
-  | { readonly kind: 'tell'; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly inSeconds: number }
+  | {
+      readonly kind: 'tell'
+      readonly by: ActorId | 'headline'
+      readonly at: Vec2
+      readonly inSeconds: number
+      /**
+       * R177, R182 (1): this is the growl every bite comes after, from where the animal stands, turned to you: `seen`, it was
+       * in your view as it growled, and `inSeconds` is the least its bite waits (ANIMAL_UNSEEN: longer unseen). Absent:
+       * the rule before R182 (`ANIMAL_UNSEEN.walksIntoView`), R139's tell from out of your frame.
+       */
+      readonly seen?: boolean
+    }
   /** 05 rule 3, Addendum 15: a hit landed on you while you were well: you are hurt (BreachState.hurt). `at`: where it struck from. No man is spent. */
-  /** `mapUp` (lane/way, R182 (6)): under the map's night, set when the map was up as it landed. */
-  | { readonly kind: 'hurt'; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly mapUp?: true }
+  | {
+      readonly kind: 'hurt'
+      readonly by: ActorId | 'headline'
+      readonly at: Vec2
+      /**
+       * R181 (3): the first hurt of this save: the view shows its one line now ("You are hurt. One more hit kills you. A lit
+       * station mends you.", the coordinator's words), once (BreachState.hurtTold). Absent: not the first.
+       */
+      readonly first?: true
+      /** R182 (6): the map was up as it landed (lane/way: under the map's night). Absent: down. */
+      readonly mapUp?: true
+    }
   /** 05 rule 3, Addendum 15: you are well again: in a lit station ('station'), or after YOU_HURT.mendQuietSeconds with nothing landing ('quiet'). */
   | { readonly kind: 'mended'; readonly why: 'station' | 'quiet' }
   /**
@@ -811,6 +853,16 @@ export interface AnimalTickInput {
    * (null for a large animal or the big one). That pack and any hunter near you give way (SCENE_HOLD). Absent: none.
    */
   readonly scene?: { readonly man: Vec2; readonly pack: PackId | null }
+  /**
+   * R182 (1), 08 section 10.1 rule 7: the tick the last bite landed (a hurt, or a hit on a man or on you). For
+   * `ANIMAL_UNSEEN.restSeconds` after it nothing starts in, and a growl from before it is spent. Absent: none yet.
+   */
+  readonly lastBite?: Tick
+  /**
+   * R182 (1), rule 7: the player is in something they cannot break off (the waking after a death, boarding the helicopter):
+   * nothing growls or bites. Absent: false.
+   */
+  readonly helpless?: boolean
 }
 
 export interface AnimalTickResult {
