@@ -8,7 +8,7 @@ import { ANIMAL_UNSEEN } from '../../data/animals.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { tickOf } from '../../ids.ts'
 import { HOSTILE } from '../../../testing/attention.ts'
-import { corridorBreachState, corridorLevel, corridorPoint } from '../../../testing/levels.ts'
+import { corridorBreachState, corridorLevel, corridorPoint, corridorWithAnimal } from '../../../testing/levels.ts'
 import { spawnActors, startHeadline } from './spawn.ts'
 import { stepAnimals } from './step.ts'
 
@@ -96,5 +96,30 @@ describe("sound's strikeOff: a growl given up with no bite of its own", () => {
     })
     expect(growls).toBeGreaterThan(2)
     expect(offs).toBeGreaterThan(0)
+  })
+})
+
+// Round twenty-four, step 3: R182 (1) rule 6, "one bites at a time", was wired for a pack's own members only; a large
+// animal and the big one began beside a pack's striker.
+describe('R182 (1) rule 6 for every hunter: one in its strike at a time', () => {
+  const inStrike = (r: AnimalTickResult): number =>
+    r.actors.filter((a) => a.mode === 'crouch' || a.mode === 'leap' || ((a.mode === 'swing' || a.mode === 'alert' || a.mode === 'charge') && a.toldAt !== undefined)).length + (r.headline.phase === 'striking' ? 1 : 0)
+
+  it.each(['stegosaurus', 'triceratops', 'tyrannosaurus'] as const)('a loose %s on its ground and a raptor pair beside you never strike at once, and both strike in turn', (species) => {
+    const withLarge = corridorWithAnimal(species, 'loose')
+    const level: BreachLevel = { ...withLarge, packs: base.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
+    const m = level.cellWorldMetres
+    const you = { ...corridorBreachState(level).player, at: { x: 22 * m, z: 14 * m - 4 }, yaw: Math.PI }
+    const actors = spawnActors(level).map((x) => (x.pack === null ? { ...x, at: { x: 22 * m, z: 14 * m } } : { ...x, mode: 'stalk' as const, timer: 0, at: { x: you.at.x + (x.id % 2 === 0 ? 3 : -3), z: you.at.z - 6 } }))
+    let i: AnimalTickInput = { tick: tickOf(0), player: you, shotFrom: null, shotHit: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: startHeadline(level), walkedCells: 0, doorGrace: false, lit: false }
+    const rs: AnimalTickResult[] = []
+    for (let t = 1; t < 30 * TICK_HZ; t++) {
+      const r = stepAnimals(level, { ...i, tick: tickOf(t) })
+      rs.push(r)
+      i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline, ...(r.hits.length > 0 ? { lastBite: tickOf(t) } : {}) }
+    }
+    expect(rs.every((r) => inStrike(r) <= 1)).toBe(true)
+    const kinds = new Set(rs.flatMap((r) => r.events.filter((e) => e.kind === 'tell').map((e) => (e.kind === 'tell' && typeof e.by === 'number' ? actors[e.by]!.pack === null : 'big'))))
+    expect(kinds).toEqual(new Set([true, false]))
   })
 })

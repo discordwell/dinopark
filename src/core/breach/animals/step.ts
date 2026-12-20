@@ -592,7 +592,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       // R182 (1), rule 1: it goes by what it last saw or heard of you, not by where you are.
       const sensed = !t.growls ? a : seen ? { ...a, sensedAt: t.player.at } : a
       const inReach = distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON
-      const free = !t.growls || (!t.resting && !committedElse(t, a))
+      const free = !t.growls || (!t.resting && !committedElse(t, a.id))
       if (striker && seen && inReach && free && (flank ? shown > EPSILON : shown >= FODDER.showSeconds - EPSILON)) return crouched(t, { ...sensed, shown })
       // R182 (1): come up on you out of your view, it does not walk round into it: it turns to you and growls from where it is.
       if (t.growls && striker && seen && inReach && free && !viewed) return crouched(t, { ...sensed, shown })
@@ -676,10 +676,14 @@ function crouched(t: Tick, a: Actor): Actor {
   return { ...telling, mode: 'crouch', timer, facing: yawTo(a.at, t.player.at) }
 }
 
-/** R182 (1), rule 6: another animal is in its strike now (crouched, in the air, winding up, or charging after its growl). */
-function committedElse(t: Tick, a: Actor): boolean {
-  if (t.began.id !== null && t.began.id !== a.id) return true
-  return t.input.actors.some((x) => x.id !== a.id && x.mode !== 'dead' && x.busy === undefined && (x.mode === 'crouch' || x.mode === 'leap' || ((x.mode === 'swing' || x.mode === 'alert' || x.mode === 'charge') && x.toldAt !== undefined)))
+/**
+ * R182 (1), rule 6: another animal is in its strike now (crouched, in the air, winding up, or charging after its growl),
+ * or the big one charges. Round twenty-four: asked of every hunter, packs, large animals and the big one alike.
+ */
+function committedElse(t: Tick, id: ActorId | 'headline'): boolean {
+  if (t.began.id !== null && t.began.id !== id) return true
+  if (id !== 'headline' && t.input.headline.phase === 'striking') return true
+  return t.input.actors.some((x) => x.id !== id && x.mode !== 'dead' && x.busy === undefined && (x.mode === 'crouch' || x.mode === 'leap' || ((x.mode === 'swing' || x.mode === 'alert' || x.mode === 'charge') && x.toldAt !== undefined)))
 }
 
 /**
@@ -839,8 +843,10 @@ function stepLarge(t: Tick, a: Actor): Actor {
       // R54, R81: it attacks only once hostile, which comes only after its warning.
       if (att.state !== 'hostile') return wander(t, a, territoryOf(t.level, a))
       if (role.kind !== 'large') return a
-      // R182 (1), rule 7: nothing starts in during a rest after a bite; it stands facing you.
-      if (t.growls && t.resting) return { ...a, facing: yawTo(a.at, t.player.at) }
+      // R182 (1), rule 7: nothing starts in during a rest after a bite; it stands facing you. Rule 6 (round twenty-four,
+      // for every hunter): nor while another is in its strike; it starts when that one is done.
+      if (t.growls && (t.resting || committedElse(t, a.id))) return { ...a, facing: yawTo(a.at, t.player.at) }
+      if (t.growls) t.began.id = a.id
       if (role.attack === 'tailSwing') {
         if (cells > LARGE.tailSwingCells + EPSILON) return a
         t.events.push({ kind: 'windup', actor: a.id, at: a.at, attack: 'swing' })
@@ -1217,7 +1223,8 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
   }
   // 'called': it charges when it sees you (05 rule 4's sight: farther in the light, nearer crouched); a station is safe.
   // R182 (1), rule 7: not in a rest after a bite.
-  if (seesYou(t, h.at) && !(t.growls && t.resting)) return startCharge(t, h, 0)
+  // Rule 6 (round twenty-four): nor while another animal is in its strike.
+  if (seesYou(t, h.at) && !(t.growls && (t.resting || committedElse(t, 'headline')))) return startCharge(t, h, 0)
   const goal = h.goal ?? penCentre(t.level, big.pen)
   if (h.until === undefined) {
     const moved = { ...h, ...walkPoint(t, h.at, goal, speed) }
