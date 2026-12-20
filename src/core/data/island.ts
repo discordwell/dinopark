@@ -331,10 +331,18 @@ export const HUNT = {
 /**
  * 07 rule 9: the letters, guests in beds a month. The council counts from the landing, the others from the lease.
  * [guess; the Tourist Board's 100 sim: at 95 the follower met it on 19 seeds of 20] (07 section 18, decision 5)
+ * Core nineteen: the council's 27 (was 30). 07 section 2 has the zoo's crates alone meet it ("Beds fill: 6, then 34 by
+ * month 2. Met."), and pens draw by the zoo's median star share (R158). Since R171's tower view the follower's zoo
+ * lands crates whose median is two stars on more seeds, and a landing of crates drew 27 to 29 a month on six seeds of
+ * 20, flat, where 30 was asked: the crates-only follower of `pnpm check:island` met it on 10 (07 wants 15). 27 is the
+ * least whole ask those crates meet on 16 of 20 (.audit/c19/council.ts). [mine: measured; undo: 30]
+ * Its grant, $18M (was 12), by 07 rule 9's own reckoning at the new ask: the lobbied first-timer on seed 9 now meets
+ * the council at month 0 with $0.5M after the crates, the largest shortfall for the first safari ($15.48M,
+ * tools/island-grant.ts), so the least whole sum that pays for it with $2M to spare. [undo: 12, with the ask's undo]
  */
 export type LetterId = 'council' | 'tourism' | 'investors'
 export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; readonly by: number; readonly fromLanding: boolean; readonly grantM: number }[] = [
-  { id: 'council', ask: 30, by: 4, fromLanding: true, grantM: 12 },
+  { id: 'council', ask: 27, by: 4, fromLanding: true, grantM: 18 },
   { id: 'tourism', ask: 100, by: 12, fromLanding: false, grantM: 0 },
   { id: 'investors', ask: 200, by: 20, fromLanding: false, grantM: 0 },
 ]

@@ -216,7 +216,7 @@ day has four and six months with nothing to do but end the month.
    shows for Hunt is the pay at that keep (R161). At each month's end a
    pack above its keep is cut to it. Those above go to a hunt zone with room, then to a restaurant (6 a month), then
    are sold at half the egg price (built: `MOVE.sellShare` 0.5). Egg prices stay as listed.
-9. **The letters** ask for guests in beds a month: the island council 30 by 4 months after the landing; the Tourist
+9. **The letters** ask for guests in beds a month: the island council 30 by 4 months after the landing (27 since core nineteen, with a grant of $18M: R171's zoo lands crates that drew 27 to 29 on six seeds; `LETTERS` says why); the Tourist
    Board 100 by 12 months after the lease (sim: 95 let the follower meet it on 19 seeds of 20); the investors 200 by 20
    months after the lease (guess). Hunters in resort beds count. Met when the count reaches the ask; the next letter
    shows. A letter met pays, as a party's round does in the zoo: the council's grant is $12M, the least whole sum
