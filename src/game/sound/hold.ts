@@ -7,7 +7,7 @@
  */
 import { HOLD, PLACE } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
-import type { HeldStart } from './feeding.ts'
+import { heldAt, type HeldStart } from './feeding.ts'
 import { type Ear, held, type Held, heldHeard } from './held.ts'
 import { filter, gain, osc } from './synth.ts'
 import { tick } from './voices.ts'
@@ -65,7 +65,7 @@ export function createHold(ctx: BaseAudioContext, into: AudioNode, reverb: Audio
       if (!hold) {
         // Sound eight (stranger P: "relay.hold:caught ... I never heard ... anything that sounded caught"): the hold's end
         // is named for what it is, the lever home, so the heard list reads as the job does.
-        if (on) started.push({ key: pulled ? 'relay.hold:home' : 'relay.hold:letGo', gain: 0, pan: 0 })
+        if (on) started.push(heldAt(pulled ? 'relay.hold:home' : 'relay.hold:letGo', on.sound.heard))
         end(now, pulled ? 'home' : 'letGo')
         return started
       }
@@ -85,8 +85,7 @@ export function createHold(ctx: BaseAudioContext, into: AudioNode, reverb: Audio
         const ratchet = gain(ctx, 1)
         ratchet.connect(sound.input)
         on = { sound, motor, band, hum, ratchet, next: now, ends: [motor, ...hums] }
-        const h = heldHeard(LAW, hold.at, ear)
-        started.push({ key: 'relay.hold', gain: h.gain, pan: h.pan })
+        started.push(heldAt('relay.hold', heldHeard(LAW, hold.at, ear)))
       }
       const share = Math.max(0, Math.min(1, hold.share))
       const hz = HOLD.fromHz + (HOLD.toHz - HOLD.fromHz) * share
@@ -102,9 +101,9 @@ export function createHold(ctx: BaseAudioContext, into: AudioNode, reverb: Audio
       return started
     },
     stop(now) {
-      const was = on !== null
+      const was = on?.sound.heard
       end(now, 'gone')
-      return was ? [{ key: 'relay.hold:stop', gain: 0, pan: 0 }] : []
+      return was ? [heldAt('relay.hold:stop', was)] : []
     },
   }
 }

@@ -19,15 +19,24 @@ export const BEARINGS = {
   loosest: { circleMetres: 60, fanDegrees: 90 },
   tightestWalking: { circleMetres: 12, fanDegrees: 30 },
   tightestStanding: { circleMetres: 3, fanDegrees: 8 },
-  /** Loosest to tightest, standing, with the map up, under a working lamp; walking it closes as fast, to the walking tightest. */
-  tightenSeconds: 5,
+  /**
+   * Loosest to tightest, standing, with the map up, under a working lamp; walking it closes as fast, to the walking tightest.
+   * R183 (2), the owner's side's ruling on the first measured nights: 10 s, not 08's 5 (in the dark, by `darkRate`, twice
+   * that). Tuned toward R183 (4) by tools/way-reads.ts over 6 seeds (the readings forked from the loosest circle with a
+   * hunter within 60 m that end before they are done, in the open / with a fence at the back, all three readers on the
+   * three parks): 10 s 10% / 3% (1854 and 205 forks), 15 s 14% / 12% (1849, 209). Longer readings bring the open share up
+   * slowly and the fence's past one in ten; within 30 m of the hunter the open share is 39% at 10 s. Kept at R183's 10:
+   * the fence half holds, and no time reaches the open half (most hunters within 60 m never come during a reading).
+   * Undo: 5.
+   */
+  tightenSeconds: 10,
   /**
    * R182 (4), 08 section 2.6 (his side's research, "inferred there"): in the dark the circle and the fan close at this
    * share of the speed under a working lamp (a lit walk cell, `litAt`). Undo: 1 (as fast everywhere).
    */
   darkRate: 0.5,
-  /** With the map down: the circle grows 1 m for each `metresWalked` m walked... */
-  metresWalked: 8,
+  /** With the map down: the circle grows 1 m for each `metresWalked` m walked (R183 (3): 4, not 08's 8. Undo: 8)... */
+  metresWalked: 4,
   circleGrowsMetres: 1,
   /** ...and the fan 10 degrees for each quarter turn (90 degrees of yaw turned, either way). */
   quarterTurnDegrees: 90,
@@ -39,6 +48,12 @@ export const BEARINGS = {
    * long after it. 08 gives a rate and no time; a hit is a moment. Undo: 0 (a hit does not loosen).
    */
   shakenSeconds: 10,
+  /**
+   * R183 (1): under the map's night a warning no longer knocks the map down (R81); the growl of R182 is the warning and the
+   * player lets go. Only a hurt (anything that lands on you: a hurt, a man's scene) drops it. Undo: true (R81 as on today's
+   * night, a warning near knocks it down, and a hurt does not).
+   */
+  warningKnocks: false,
   /** "A sign settles it": within this many metres of a named thing (WayLevel.named). */
   signMetres: 5,
   /**
@@ -56,12 +71,25 @@ export const BEARINGS = {
  * the hands take the pistol at `pistolAt` and the map at `mapAt`. From the door's shutting to the scene's end you do not
  * walk: nobody leaves the tunnel without the pistol and the map. The three are the accepted art's clips (art/checkpoint
  * c50660c6, docs/art/looks/brochure.md "One eye through both pickups"): `takePistol` 1.5 s, its grip at 0.5 s; then
- * `takeMap` 1.5 s, its grip 0.6 s in. Undo: `seconds` 0 (the pistol and the map at today's moment, no scene).
+ * `takeMap` 1.5 s, its grip 0.6 s in; after the walk to the counter. Undo: `seconds` 0 (the pistol and the map at today's
+ * moment, no scene).
  */
 export const CHECKPOINT = {
-  seconds: 3,
-  pistolAt: 0.5,
-  mapAt: 2.1,
+  /**
+   * Actors' ask (asks/way.md 23:44Z, lane/actors 6c28835d): the eye walks round the booth's front to its counter before
+   * the first grip, at about a walk's pace, so the clips' times stand after it: `pistolAt` = walk + 0.5, `mapAt` = walk +
+   * 2.1, `seconds` = walk + 3. [guess] actors' 2.0. Undo: 0 (and 3, 0.5, 2.1).
+   */
+  walkSeconds: 2,
+  seconds: 5,
+  pistolAt: 2.5,
+  mapAt: 4.1,
+  /**
+   * Actors' ask (asks/way.md 23:44Z (2)): control comes back where the hands are, at the booth's counter looking in
+   * (`back`, plan metres as `desk`; the yaw `level.opening.outward` + PI), so the view need not ease the eye 4.4 m round the
+   * booth while you already have control. Undo: null (you stay where you stood, looking where you looked).
+   */
+  back: { u: 3.66, v: -2.95 } as { readonly u: number; readonly v: number } | null,
   /**
    * Where the checkpoint's booth stands (its base centre) in the opening's plan (src/core/data/opening.ts: `u` metres to
    * the right of a person walking in, `v` metres in from the door, negative outside): the accepted art's "each tunnel
@@ -161,6 +189,10 @@ export const LESSON = {
   // The owner, 2026-12-19 (docs/owner-notes.md, "The map, the air, and the coward's way out"; R175 (1): shown once, word
   // for word): his line, kept as he wrote it.
   line: "You built this park... you do remember how to find your way around, don't you? If you ever get lost, you can look at the map for a bit to get your bearings.",
+  // R186 (1), Addendum 31 (the owner, 2026-12-20: "Map tutorial should say to press M to bring up the map."): on its own
+  // line under his, this wording, his side's (08 section 2.5); the instruction to say it is his. M raises and lowers the
+  // map (src/game/tech/input.ts MAP_KEYS); Tab stays a second key that no screen names.
+  key: 'Press M to bring up the map.',
   /** [his side's start] 08 section 2.5: the margin's two drawings, two words each: by the circle, and by the fan. */
   margin: { circle: 'about here', fan: 'facing about so' },
   /** [guess] The line stays while that first raise lasts, at most this long. Undo: any number. */
@@ -172,8 +204,15 @@ export interface MapReader {
   readonly legMetres: number
   /** It holds the map up until the circle's radius is this small... */
   readonly readToMetres: number
-  /** ...or for this long, whichever comes first. */
+  /** ...or for this long, whichever comes first... */
   readonly readMostSeconds: number
+  /**
+   * ...but it does not walk on a circle looser than this: it reads on until it is (a person who sees they could be
+   * anywhere waits). Found by tools/way-nights.ts at R183's numbers: a first-timer's 3 s in the dark took a loosest circle
+   * to 51 m, its 80 m legs grew it back, and it was lost for good on three nights of nine (compact 3, sprawling 3,
+   * exposed 1); the slow player's 10 s cap on one (compact 3).
+   */
+  readonly lostMetres: number
   /** It clicks for the points of interest at its first reading (else it knows only the racks it has seen). */
   readonly clicksPoints: boolean
   /** It reads again when it has walked this many metres of asked travel into something without moving. */
@@ -199,9 +238,9 @@ export interface MapReader {
  * the tightest and walks the shortest legs. Undo: any numbers; they describe players, not the game.
  */
 export const MAP_READERS = {
-  skilled: { legMetres: 45, readToMetres: 3.5, readMostSeconds: 8, clicksPoints: true, stuckMetres: 3, readEverySeconds: 25, knockedWaitSeconds: 2, seesGoalMetres: 15 },
-  firstTimer: { legMetres: 80, readToMetres: 15, readMostSeconds: 3, clicksPoints: false, stuckMetres: 6, readEverySeconds: 45, knockedWaitSeconds: 4, seesGoalMetres: 10 },
-  slow: { legMetres: 30, readToMetres: 3.5, readMostSeconds: 10, clicksPoints: true, stuckMetres: 3, readEverySeconds: 20, knockedWaitSeconds: 2, seesGoalMetres: 15 },
+  skilled: { legMetres: 45, readToMetres: 3.5, readMostSeconds: 8, lostMetres: 20, clicksPoints: true, stuckMetres: 3, readEverySeconds: 25, knockedWaitSeconds: 2, seesGoalMetres: 15 },
+  firstTimer: { legMetres: 80, readToMetres: 15, readMostSeconds: 3, lostMetres: 30, clicksPoints: false, stuckMetres: 6, readEverySeconds: 45, knockedWaitSeconds: 4, seesGoalMetres: 10 },
+  slow: { legMetres: 30, readToMetres: 3.5, readMostSeconds: 10, lostMetres: 25, clicksPoints: true, stuckMetres: 3, readEverySeconds: 20, knockedWaitSeconds: 2, seesGoalMetres: 15 },
 } as const satisfies Readonly<Record<string, MapReader>>
 
 /**
@@ -217,8 +256,40 @@ export const WAY_MEASURE = {
   /**
    * tools/way-reads.ts (R182 (4)): at each reading a scripted player began with a hunter pack's animal alive within
    * `pairNearMetres`, the night is forked and the player reads there from the loosest circle, standing, map up, for at
-   * most `forkSeconds`: did it finish (the standing tightest), was the map knocked down by a warning (R81), was it hurt.
+   * most `forkSeconds`: did it finish (the standing tightest), let go on a growl (R183 (1)), was the map knocked down (R81), was it hurt.
    */
   pairNearMetres: 60,
-  forkSeconds: 12,
+  /** Past the darkest reading's length (BEARINGS.tightenSeconds / BEARINGS.darkRate), so a fork that is not cut short finishes. */
+  forkSeconds: BEARINGS.tightenSeconds / BEARINGS.darkRate + 5,
 } as const
+
+/**
+ * [guess] What the map's night's checks over parks run on (src/core/testing/wayParks.ts; Addendum 30, R182 (2), (5)):
+ * `built` built parks beside the three reference parks (the coordinator's "at least 60"); on each built park the check
+ * of vague, never wrong reads `readSeconds` of night (the reference parks, a whole night). Undo: any; the instrument's.
+ */
+export const WAY_PARKS = { built: 60, readSeconds: 60 } as const
+
+
+/**
+ * [guess] tools/way-approach.ts and the check over parks (src/core/testing/wayApproach.ts; Addendum 30 (2)): a walker on
+ * the map's straight line to a place is near at `nearMetres` (MAP_LIE.findMetres, where the fog lets it see the place);
+ * its approach is hidden when the walk from there is more than `mostRatio` times the straight metres and more than
+ * `leastMetres` longer. Undo: any; the instrument's and the cut's mend's (src/core/breach/wayApproach.ts).
+ */
+export const WAY_APPROACH = {
+  nearMetres: 30,
+  mostRatio: 2,
+  leastMetres: 20,
+  /** Within this many metres of the place, a straight line on open ground has reached it (a lever's reach, PLAYER.relayReachMetres, and a station's door). */
+  reachMetres: 5,
+  /** [guess] The cut's mend (mendApproaches) looks again this many times at most after leaving bays down. Undo: 0 (no mend). */
+  mendPasses: 3,
+} as const
+
+/**
+ * R182 (5) (Addendum 29): every ringed place and weapon station stands within `nearMetres` of something `metres` high or
+ * more that the map's picture draws and the skyline shows (a building or tower of the scenery; no tree, lamp or fence).
+ * Look's numbers (tools/look/landmarks.ts TALL, its [mine]), held over parks by src/core/testing/wayTall.ts. Undo: look's.
+ */
+export const WAY_TALL = { metres: 5, nearMetres: 24 } as const
