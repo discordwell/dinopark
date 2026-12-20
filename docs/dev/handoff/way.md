@@ -37,9 +37,10 @@ design is `docs/design/08-finding-your-way-out.md`. The rulings are R173 to R191
   `tools/way-facing.test.ts`; `node tools/way-leave.ts` says 0 of 63 parks face something.
 - **The night's length.** `MAP_LIE.rung`: the lockdown rings only the jobs least out of the way while the tour from
   the radio through them to the gate stays within 1300 m (never fewer than 2). Measured by
-  `node tools/way-nights.ts --seeds 1,2,3,4,5,6 --check` (scripted readers, 54 nights): first-timer 16.6 min,
-  skilled 20.5, slow 24.4 (before: 29.5, 34.0, 34.8). Where the minutes go is in
-  `docs/design/round-8/map-minutes.md`. These numbers predate the job lamps and main's rack changes: run it again.
+  `node tools/way-nights.ts --seeds 1,2,3,4,5,6 --check` (scripted readers, 54 nights, all end): at the lane's
+  last head (job lamps and main's rack changes in) first-timer 15.4 min, skilled 16.3, slow 17.4 (means of the three
+  parks); at `81703ae8`, before those, 16.6, 20.5, 24.4; before the rung 29.5, 34.0, 34.8. Where the minutes go is
+  in `docs/design/round-8/map-minutes.md` (its tables are at `81703ae8`).
 - **No pocket.** `tools/way-pockets.ts` and its test: every place walked to from the post walks back to every
   ring, on 63 parks.
 - **The lie turns with a sound and his words (R191 (2)).** An untried radio calls by itself at the lockdown's
