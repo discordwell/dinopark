@@ -16,22 +16,30 @@
 //    a turn and a click given in a step are first read by the tick 0.25 s in (tick 8), the step before's keys held until
 //    then, and a step shorter than that leaves its inputs to the next; --reaction-ms=0 makes it tick 1; the clock
 //    stands still for 30 s of wall time with no step; twenty steps played twice, the second time with every core busy,
-//    end on the same clock, place and facing; and op=pause, op=hold and op=turn say step mode has no use for them.
+//    end on the same clock, place and facing; and op=pause, op=hold and op=turn say step mode has no use for them. A held
+//    sound and its end are heard by side and nearness like any other; one on a day screen by its stereo side alone. A
+//    step's Escape lets the view's pointer go, as a person's browser does. And on a page that is still being made after its
+//    load event (its part imported late, as the game's night is), a click sent the moment hand.ts is up lands on it.
 // 5. With --game: the game built (vite build; --no-build serves dist/ as it is) and served by vite preview, at
 //    ?park=exposed&attack=door in step mode: each of twenty steps moves the night's clock by its ticks, returns a
-//    screenshot that exists and lists what was heard by side; the clock stands still for 30 s of wall time; and the
-//    twenty steps played again with every core busy end on the same clock, place and facing.
+//    screenshot that exists and lists what was heard, each sound by side and near or far or at you; the clock stands still
+//    for 30 s of wall time; and the twenty steps played again with every core busy end on the same clock, place and facing.
 //
 //   HAND_CHANNEL=chromium node tools/proof/hand.check.ts [--game [--no-build]]
-// HAND_CHECK_PORT (47899) is hand.ts's port, HAND_CHECK_PREVIEW_PORT (47898) the game's with --game.
+// HAND_CHECK_PORT (47899) is hand.ts's port, HAND_CHECK_PREVIEW_PORT (47898) the game's with --game, HAND_CHECK_PAGE_PORT
+// (47897) the late page's.
 import { spawn } from 'node:child_process'
 import { existsSync, mkdtempSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { availableParallelism, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const PORT = Number(process.env.HAND_CHECK_PORT ?? 47899)
 // 2026-12-20, the tool's choice: the port beside hand.ts's.
 const PREVIEW_PORT = Number(process.env.HAND_CHECK_PREVIEW_PORT ?? 47898)
+// 2026-12-20, the tool's choice: the next port down, and the late page's part answered 2 s late.
+const PAGE_PORT = Number(process.env.HAND_CHECK_PAGE_PORT ?? 47897)
+const LATE_MS = 2000
 const page = (html: string): string => `data:text/html,${encodeURIComponent(html)}`
 // The page writes the keys held down as its text, so the check can see they were let go.
 const soundPage = `<script>
@@ -95,8 +103,9 @@ const stepPage = `<canvas id="view" width="1280" height="800" style="position:fi
     5: { key: 's.behind', pan: -0.1, ahead: -0.95, metres: 6, placed: true, gain: 0.8 },
     6: { key: 's.left', pan: -0.8, ahead: 0.3, metres: 40, placed: true, gain: 0.2 },
     7: { key: 's.mine', pan: 0, ahead: 1, metres: 0, placed: false, gain: 0.3 },
-    9: { key: 's.held', pan: 0.6, gain: 0.2 },
-    10: { key: 's.held:stop', pan: 0, gain: 0 },
+    9: { key: 's.held', pan: 0.6, ahead: -0.8, metres: 12, placed: true, gain: 0.2 },
+    10: { key: 's.held:stop', pan: 0.6, ahead: -0.8, metres: 12, placed: true, gain: 0.2 },
+    11: { key: 's.day', pan: 0.1, gain: 0.5 },
   }
   const doTick = () => {
     tick++
@@ -253,7 +262,7 @@ await withHand(page(stepPage), ['--step'], async (op) => {
   check(/^30 ticks = 1\.000 s \(a tick is 1\/30 s\); its inputs land 0\.250 s in, read from tick 8$/.test(unit), `op=step runs the ticks asked and says the unit: "${unit}"`)
   check(shot.endsWith('.jpg') && existsSync(shot), `and returns a screenshot that exists: "${shot}"`)
   check(clock === '1.0 breach night 1.0', `and the night's clock, a second on: "${clock}"`)
-  const sides = ['+0.10s s.ahead loud 0.900 ahead near', '+0.13s s.right loud 0.300 right far', '+0.17s s.behind loud 0.800 behind near', '+0.20s s.left loud 0.200 left far', '+0.23s s.mine loud 0.300 at you', '+0.30s s.held loud 0.200 right', '+0.33s s.held:stop']
+  const sides = ['+0.10s s.ahead loud 0.900 ahead near', '+0.13s s.right loud 0.300 right far', '+0.17s s.behind loud 0.800 behind near', '+0.20s s.left loud 0.200 left far', '+0.23s s.mine loud 0.300 at you', '+0.30s s.held loud 0.200 behind far', '+0.33s s.held:stop loud 0.200 behind far', '+0.37s s.day loud 0.500 middle']
   check(heard.join(' | ') === sides.join(' | '), `and each sound with its time into the step, side and nearness: "${heard.join(' | ')}"`)
   check((await op('op=text')) === 'KeyW@8 turn200@8 fire@8', `a step's key, turn and click are first read by tick 8, 0.25 s in: "${await op('op=text')}"`)
   await op('op=step&ticks=30&k=d')
@@ -266,6 +275,10 @@ await withHand(page(stepPage), ['--step'], async (op) => {
   check(/^step mode has no use for op=hold/.test(await op('op=hold&k=w&ms=500')), 'op=hold says step mode has no use for it')
   check(/goes with op=step/.test(await op('op=turn&dx=100')), 'op=turn says a turn goes with op=step')
   check(/a night is being played/.test(await op('op=key&k=w')), 'op=key while the view holds the pointer says the night takes its keys in op=step')
+  check(/k=Escape/.test(await op('op=pause')), `op=pause names a step's Escape for the pause a person gets: "${await op('op=pause')}"`)
+  await op('op=step&ticks=10&k=Escape')
+  const freed = await op('op=key&k=x')
+  check(freed === 'ok' && (await op('op=text')).includes(' Escape@'), `a step's Escape reaches the page and lets the view's pointer go, so op=key works again: "${freed}"`)
   await stillClock(op, 'the step page')
 })
 await withHand(page(stepPage), ['--step', '--reaction-ms=0'], async (op) => {
@@ -283,6 +296,30 @@ const calm = await twentyOnTheStepPage()
 check(calm.moved.join() === TWENTY_TICKS.join(), `the step page: each of twenty steps moves the night by its ticks: ${calm.moved.join(' ')}`)
 const loaded = await busy(twentyOnTheStepPage)
 check(calm.end === loaded.end && !calm.end.includes('no player'), `the step page: twenty steps end the same with every core busy: ${twice(calm, loaded)}`)
+
+// A page still being made after its load event, as the game's night is (src/game/main.ts imports it after the page has
+// loaded): its part comes LATE_MS late and only then takes clicks. A click sent the moment hand.ts is up lands on it.
+const latePage = createServer((request, response) => {
+  if (request.url === '/late.js') {
+    setTimeout(() => {
+      response.writeHead(200, { 'content-type': 'text/javascript' })
+      response.end("const out = document.getElementById('out'); out.textContent = 'ready'; addEventListener('mousedown', () => { out.textContent = 'clicked' })")
+    }, LATE_MS)
+    return
+  }
+  response.writeHead(200, { 'content-type': 'text/html' })
+  response.end(`<div id="out">loading</div><script type="module">await import('./late.js')</script>`)
+})
+await new Promise<void>((done) => latePage.listen(PAGE_PORT, '127.0.0.1', done))
+try {
+  await withHand(`http://127.0.0.1:${PAGE_PORT}/`, ['--step'], async (op) => {
+    await op('op=click&x=640&y=400')
+    const text = await op('op=text')
+    check(text === 'clicked', `step mode: a click sent the moment hand.ts is up lands on a page whose part came ${LATE_MS} ms after its load: "${text}"`)
+  })
+} finally {
+  latePage.close()
+}
 
 if (process.argv.includes('--game')) {
   const { build, preview } = await import('vite')
@@ -313,8 +350,10 @@ if (process.argv.includes('--game')) {
     const shots = first.replies.map((reply) => reply.split('\n')[1] ?? '')
     check(shots.every((shot) => shot.endsWith('.jpg') && existsSync(shot)), `the game: each step returns a screenshot that exists (the last "${shots.at(-1)}")`)
     const heard = first.replies.flatMap((reply) => reply.split('\n').slice(3)).filter((line) => line !== 'heard nothing')
-    const sided = /^\+\d+\.\d\ds \S+( loud \d\.\d{3} (at you|ahead or behind|left|right|(ahead|left|right|behind) (near|far)))?$/
-    check(heard.length > 0 && heard.every((line) => sided.test(line)), `the game: what was heard, each by side (${heard.length} sounds; "${heard.slice(0, 3).join('", "')}")`)
+    // In the night every sound has a side and is near or far, or is at you; a held one's end too.
+    const sided = /^\+\d+\.\d\ds \S+ loud \d+\.\d{3} (at you|(ahead|left|right|behind) (near|far))$/
+    const unsided = heard.filter((line) => !sided.test(line))
+    check(heard.length > 0 && unsided.length === 0, `the game: what was heard, each by side and near or far, or at you (${heard.length} sounds; "${heard.slice(0, 3).join('", "')}"${unsided.length > 0 ? `; not: "${unsided.slice(0, 3).join('", "')}"` : ''})`)
     const again = await busy(() => twentyAtTheDoor(false))
     check(first.end === again.end && !first.end.includes('no player'), `the game: twenty steps end the same with every core busy: ${twice(first, again)}`)
   } finally {
