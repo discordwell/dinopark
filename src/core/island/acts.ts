@@ -3,7 +3,7 @@
  * before the click (07 section 21), so `priceOfAct` is what the screen reads and `islandAct` what the click does.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { BUILD, FEES, FIELD, ISLAND_EGGS, ISLAND_ICE, ISLAND_MAP, ISLAND_RIDING, PREY, SET_M, eggOfKind, type Setting } from '../data/island.ts'
+import { BUILD, FEES, FIELD, ISLAND_COSTS, ISLAND_EGGS, ISLAND_ICE, ISLAND_MAP, ISLAND_RIDING, PREY, SET_M, eggOfKind, type BudgetKind, type Setting } from '../data/island.ts'
 import { signMonth, suggestedKeep } from './herd.ts'
 import type { Island, IslandAct, IslandRefusal, OurZone, ZoneUse } from './state.ts'
 import { draftOf, frozen, isOurs, resortNear, touchesOurs, type Draft } from './zones.ts'
@@ -93,6 +93,24 @@ export function priceOfAct(island: Island, a: IslandAct): Priced {
       return price(owned ? 0 : eggPriceM(island, a.species))
     }
     case 'paint': return z.pens[a.pen] ? price(0) : no
+    // R187 (ISLAND_COSTS): a budget's setting, free; only with costs on, only where one of the kind stands, and not for the track or the stable (their work has no half).
+    case 'budget': {
+      if (!ISLAND_COSTS.on || a.what === 'track' || a.what === 'stable') return no
+      if (!standsIn(z, a.what)) return why('none')
+      return (z.budget?.[a.what] ?? 'full') === a.to ? why('same') : price(0)
+    }
+  }
+}
+
+/** One of `kind` stands in the zone (a budget can be set on it). */
+const standsIn = (z: OurZone, kind: BudgetKind): boolean => {
+  const b = z.buildings
+  switch (kind) {
+    case 'resort': return b.resorts > 0
+    case 'station': return b.stations > 0
+    case 'pen': return z.pens.length > 0
+    case 'track': return z.use.setting !== 'locked' && z.use.track
+    default: return b[kind]
   }
 }
 
@@ -182,6 +200,13 @@ export function islandAct(island: Island, a: IslandAct): ActOutcome {
     case 'paint': z!.pens[a.pen]!.attention++; break
     case 'ice': if (d.ice.asked !== null) { d.ice.zone = a.zone; d.ice.parts++ } break
     case 'stake': if (d.ice.asked !== null) { d.ice.parts++; d.ice.stakedThisMonth++ } break
+    case 'budget': {
+      const { [a.what]: _was, ...rest } = z!.budget ?? {}
+      const next = a.to === 'full' ? rest : { ...rest, [a.what]: a.to }
+      if (Object.keys(next).length) z!.budget = next
+      else delete z!.budget
+      break
+    }
   }
   for (const o of d.zones) if (isOurs(o)) o.pens = o.pens.filter((pn) => pn.heads > 0)
   d.cashM -= p.priceM

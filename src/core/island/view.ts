@@ -24,6 +24,7 @@ import { holdsOf, type Holds } from './holds.ts'
 import { eggPriceM, islandAct, onCoast, priceOfAct, roamRaisesStable } from './acts.ts'
 import { fieldRipe, forecast, keepOf, redOf, signMonth, starvesIn, suggestedKeep } from './herd.ts'
 import { letterDate, letterStalled, endMonth } from './month.ts'
+import { bedsOf, coversOf } from './costs.ts'
 import { ratingOf, ratingParts, type RatingPart } from './rating.ts'
 import type { Island, IslandAct, IslandCut, IslandMorning, IslandRefusal, LetterOutcome, MonthReport, OurZone, Zone, ZoneBuildings, ZoneIndex, ZoneMonth } from './state.ts'
 import { islandThreat } from './threat.ts'
@@ -463,8 +464,6 @@ function tried(island: Island, a: IslandAct): Island | null {
   return r.ok ? { ...r.island, cashM: r.island.cashM - Math.max(0, p.priceM - island.cashM) } : null
 }
 
-/** Beds in resorts over the island (rule 7: pooled). */
-const bedsOf = (island: Island): number => oursOf(island).reduce((s, z) => s + z.buildings.resorts, 0) * BEDS.resort
 
 export type Next = { readonly payM: number; readonly guests: number; readonly wanted: number; readonly beds: number; readonly hunt: HuntShown | null }
 /** Hunt's numbers off a month's end played on a copy (null when the zone is not in Hunt there). */
@@ -689,7 +688,7 @@ export function islandView(island: Island): IslandView {
     hunter: hunterOf(island),
     kitchen: {
       restaurants: oursOf(island).filter((z) => z.buildings.restaurant).length,
-      covers: KEEP.restaurantCovers * oursOf(island).filter((z) => z.buildings.restaurant).length,
+      covers: coversOf(island),
       served: last?.zones.reduce((s, z) => s + z.served, 0) ?? 0,
       takeM: last?.kitchenM ?? 0,
     },

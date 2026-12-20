@@ -10,6 +10,7 @@ import { eggPriceM, islandAct, priceOfAct } from './acts.ts'
 import { farDrawOf, drawOf } from './guests.ts'
 import { holdsOf } from './holds.ts'
 import { capOf, forecast, keepOf, redOf, signMonth, suggestedKeep } from './herd.ts'
+import { bedsOf } from './costs.ts'
 import { ratingOf } from './rating.ts'
 import type { Island, IslandAct, OurZone, WildZone } from './state.ts'
 import { switchOf } from './view.ts'
@@ -86,7 +87,7 @@ function stockOpen(player: IslandPlayer, island: Island, z: OurZone, out: Island
 /** More beds when the beds are full, the runway when the seats are. */
 function beds(island: Island, out: IslandAct[]): void {
   const o = oursOf(island)
-  const have = o.reduce((s, z) => s + z.buildings.resorts, 0) * BEDS.resort
+  const have = bedsOf(island)
   const seats = island.runway ? BEDS.runwaySeats : BEDS.airstripSeats
   const filled = filledOf(island)
   if (have && (filled >= P.bedsFull * have || wantedOf(island) > have) && have < seats) {
@@ -181,7 +182,7 @@ function needs(player: IslandPlayer, island: Island, style: IslandStyle): Island
     }
   }
   // The beds stand empty: guests want more to see; a second safari, then large plant-eaters to roam.
-  const bedsHave = o.reduce((s, z) => s + z.buildings.resorts, 0) * BEDS.resort
+  const bedsHave = bedsOf(island)
   if (letter >= 1 && safari?.pack && wantedOf(island) < P.bedsEmpty * bedsHave) {
     const tours = o.filter((z) => z !== F && z.use.setting === 'tours')
     if (tours.length < 2) { const z = safariZone(island, style); if (z) out.push({ do: 'take', zone: at(z) }, { do: 'set', zone: at(z), to: 'tours' }) }

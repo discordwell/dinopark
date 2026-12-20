@@ -9,7 +9,7 @@
  * stations; only a hunt zone holds animals ticked "Can be hunted"; a herd or a pack of none is no herd or pack.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import type { HunterKind, IslandReadings, IslandTerrain, LetterId, PreyKind, Setting } from '../data/island.ts'
+import type { BudgetKind, BudgetSetting, HunterKind, IslandReadings, IslandTerrain, LetterId, PreyKind, Setting } from '../data/island.ts'
 
 /** A zone's place on the 8 by 6 grid: index = y * ISLAND_MAP.w + x. */
 export type ZoneIndex = number
@@ -100,6 +100,8 @@ export interface OurZone extends ZonePlace {
   readonly peak: number
   /** How many times its pack starved to half its peak (07 section 6). */
   readonly crashes: number
+  /** R187 (ISLAND_COSTS): a budget cut below full, by the kind of building it pays (all of that kind in the zone); absent: every budget full. */
+  readonly budget?: Readonly<Partial<Record<BudgetKind, Exclude<BudgetSetting, 'full'>>>>
 }
 
 export type Zone = WildZone | TownZone | OurZone
@@ -216,6 +218,11 @@ export interface Island {
   readonly firstCrash: number | null
   /** The morning after the night (morning.ts), once it has come; null before the night. */
   readonly morning: IslandMorning | null
+  /**
+   * R187 (ISLAND_COSTS, 06 section 10 target 5): month's ends in a row with cash below zero, the month the investors'
+   * bridge paid the debt, and the month of the forced sale (the day is over). Absent while costs are off or nothing is owed.
+   */
+  readonly debt?: { readonly below: number; readonly rescued: number | null; readonly sold: number | null }
 }
 
 /**
@@ -258,6 +265,8 @@ export type IslandAct =
   /** The Ice Age's zone marked out, then one part staked. */
   | { readonly do: 'ice'; readonly zone: ZoneIndex }
   | { readonly do: 'stake' }
+  /** R187 (ISLAND_COSTS): a budget set full, half or shut, for every building of the kind in the zone. */
+  | { readonly do: 'budget'; readonly zone: ZoneIndex; readonly what: BudgetKind; readonly to: BudgetSetting }
 
 /** Why an act was refused: the screen's words for these are 07 section 15's (NOT NEXT TO OURS, NOT OURS YET, NEED $N). */
 export type IslandRefusal =
@@ -340,4 +349,27 @@ export interface MonthReport {
   readonly iceAsked: boolean
   /** The first red head showed at this month's end. */
   readonly firstRed: boolean
+  /** R187 (ISLAND_COSTS on): the month's statement, its running costs by kind and its takings by what took them; absent while costs are off. */
+  readonly costs?: CostStatement
+}
+
+/**
+ * R187, 06 section 10: the month's running costs, the lease first, and what each kind of building took against them
+ * ("A building's card shows two numbers, what it took and what it cost"; "The month's statement lists costs by kind,
+ * and security is its own line"). $M.
+ */
+export interface CostStatement {
+  readonly leaseM: number
+  /** Each kind's budget this month, as its settings pay it (0 where none stands). */
+  readonly budgetM: Readonly<Record<BudgetKind | 'airstrip' | 'runway' | 'control', number>>
+  /** Food a head, less what the zones' fields grow. */
+  readonly foodM: number
+  /** Of the budgets, the ones that buy security (SECURITY_BUDGETS). */
+  readonly securityM: number
+  /** Lease, budgets and food: what replaced 07's upkeep (the breakout bill is apart, as before). */
+  readonly totalM: number
+  /** The month's takings by what took them: the resorts' rooms, the pens' fees, the tracks' and the roam's fees, the hunts, the kitchens, what was sold, the day visitors at the gate. */
+  readonly tookM: { readonly rooms: number; readonly pens: number; readonly loose: number; readonly hunt: number; readonly kitchen: number; readonly sales: number; readonly gate: number }
+  /** Each zone's resorts, as their card would show them: what their beds took this month and what they cost. */
+  readonly resorts: readonly { readonly zone: ZoneIndex; readonly tookM: number; readonly costM: number }[]
 }

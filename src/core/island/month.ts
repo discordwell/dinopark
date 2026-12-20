@@ -5,11 +5,12 @@
  * hunt zone with room, then the restaurant, then sold); the hunter's single shot; guests fill the beds by each zone's
  * rating; upkeep and the breakout bill; attention by view; the letter; the hunter; the Ice Age; the last letter's bell.
  */
-import { BEDS, BUILD, FEES, HUNT, HUNTER, ISLAND_ATTENTION, ISLAND_PEN_TOURS, ISLAND_BRIDGE, ISLAND_ICE, ISLAND_LIGHTS, ISLAND_MAMMOTHS, KEEP, LETTERS, PREY, SIGHTSEERS, ZONE_UPKEEP_M, drawOfKind, eggOfKind, isLargeKind, killOfKind } from '../data/island.ts'
+import { BEDS, FEES, HUNT, HUNTER, ISLAND_ATTENTION, ISLAND_COSTS, ISLAND_PEN_TOURS, ISLAND_BRIDGE, ISLAND_ICE, ISLAND_LIGHTS, ISLAND_MAMMOTHS, KEEP, LETTERS, PREY, SIGHTSEERS, drawOfKind, eggOfKind, isLargeKind, killOfKind } from '../data/island.ts'
 import { drawOf, isSmallZoo, ridden } from './guests.ts'
 import { herdStep, keepOf, redOf } from './herd.ts'
 import { billOf, hasLooseHunters, ratingOf } from './rating.ts'
-import type { Island, LetterOutcome, MonthReport, OurZone, ZoneMonth } from './state.ts'
+import { bedsOf, budgetShare, coversOf, resortCostOf, runningCosts, upkeep07 } from './costs.ts'
+import type { CostStatement, Island, LetterOutcome, MonthReport, OurZone, ZoneMonth } from './state.ts'
 import { asksTown, best, besideTown, draftOf, frozen, oursOf, resortNear, zoneIndexOf, type Draft } from './zones.ts'
 
 /** A letter's date in months from the landing: from the lease, less the months the player spent at the zoo after it. */
@@ -40,7 +41,7 @@ export function letterStalled(island: Pick<Island, 'letters' | 'history' | 'zone
   const k = ISLAND_LIGHTS.stallFlatMonths
   if (!L || h.length < k) return false
   const last = h[h.length - 1]!
-  const beds = oursOf(island).reduce((s, z) => s + z.buildings.resorts, 0) * BEDS.resort
+  const beds = bedsOf(island)
   const seats = island.runway ? BEDS.runwaySeats : BEDS.airstripSeats
   return last.filled < L.ask && last.filled <= h[h.length - k]!.filled && last.wanted < Math.min(beds, seats)
 }
@@ -57,6 +58,7 @@ export function bellRung(island: Island): boolean {
 export function endMonth(island: Island): { readonly island: Island; readonly report: MonthReport } {
   // The day ends at the cut; after the morning (morning.ts) the same island runs on (07 section 9, build step 11).
   if (island.cut && island.morning === null) throw new Error('endMonth: the island is cut and its night is ahead')
+  if (island.debt?.sold != null) throw new Error('endMonth: the island was sold (R187)')
   const d = draftOf(island)
   const month = d.month
   type Per = { born: number; hungry: number; eaten: number; young: number; starved: number; moved: number; served: number; sold: number; shot: number; killsM: number; crashed: boolean; takingsM: number; shooters: number }
@@ -91,7 +93,7 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
   // 2. Hunters shoot down to the keep (rule 13); every pack above its keep is cut to it (rule 8).
   const huntZones = open.filter((z) => z.use.setting === 'hunt')
   const most = HUNT.most + HUNT.perStep * d.quest.step
-  let covers = KEEP.restaurantCovers * oursOf(d).filter((z) => z.buildings.restaurant).length
+  let covers = coversOf(d as unknown as Island)
   let huntM = 0
   let questM = 0
   let shooters = 0
@@ -163,7 +165,7 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
   // 4. Guests (rules 6, 7, 10): sightseers from zones with a resort in reach, as the rating makes them comfortable;
   //    hunters book beds first; beds are the resorts' and seats the airstrip's or the runway's.
   const ours = oursOf(d) as unknown as OurZone[]
-  const beds = ours.reduce((s, z) => s + z.buildings.resorts, 0) * BEDS.resort
+  const beds = bedsOf(d as unknown as Island)
   // The morning after a run for the town (rule 19): the strip is shut and lands nobody until it opens again.
   const shut = d.morning !== null && month < d.morning.stripOpens
   const cap = shut ? 0 : Math.min(beds, d.runway ? BEDS.runwaySeats : BEDS.airstripSeats)
@@ -189,6 +191,10 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
   const share = wanted > 0 ? Math.min(1, (cap - hunterBeds) / wanted) : 0
   let filled = hunterBeds
   let moneyM = hunterBeds * FEES.roomM
+  // R187's statement: the month's takings by what took them (rooms, pens, the loose animals' fees).
+  let roomsM = hunterBeds * FEES.roomM
+  let pensM = 0
+  let looseM = 0
   for (const row of rows) {
     // The zone's kills and its cut's money, its hunters' rooms (the beds they took, by the zone they shot in) and its day visitors.
     const p = per.get(zoneIndexOf(row.z)) ?? none()
@@ -204,6 +210,9 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
     // Core eighteen (ISLAND_PEN_TOURS): a Tours zone's pen guests ride its track and pay the tour's fee.
     const penFee = ISLAND_PEN_TOURS.pensPayTour && z.use.setting === 'tours' && z.use.track ? FEES.toursM : FEES.penM
     const m = n * FEES.roomM + loose * fee + (n - loose) * penFee
+    roomsM += n * FEES.roomM
+    looseM += loose * fee
+    pensM += (n - loose) * penFee
     const by = z.use.setting === 'locked' || z.use.setting === 'hunt' || loose < n / 2 ? 'locked' : z.use.setting
     d.ledger[by] += m
     moneyM += m
@@ -211,14 +220,18 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
   }
   moneyM += gate * FEES.gateM
   d.ledger.locked += gate * FEES.gateM
-  let upkeepM = BUILD.airstrip.upkeepM + billM
-  for (const z of ours) {
-    const b = z.buildings
-    upkeepM += ZONE_UPKEEP_M + b.resorts * BUILD.resort.upkeepM + b.stations * BUILD.station.upkeepM + (b.armoury ? BUILD.armoury.upkeepM : 0) +
-      (z.use.setting !== 'locked' && z.use.track ? BUILD.track.upkeepM : 0) + (b.restaurant ? BUILD.restaurant.upkeepM : 0) +
-      (z.pens.length + (z.use.setting === 'hunt' ? z.use.singles.length : 0)) * BUILD.pen.upkeepM + (b.stable ? BUILD.stable.upkeepM : 0) +
-      (b.guestShelter ? BUILD.guestShelter.upkeepM : 0) + (b.guestEscape ? BUILD.guestEscape.upkeepM : 0)
+  // R187 (ISLAND_COSTS on): the lease, the budgets and the food replace 07's upkeep; the breakout bill stays.
+  let costs: CostStatement | undefined
+  if (ISLAND_COSTS.on) {
+    const run = runningCosts(d as unknown as Island)
+    const perBed = beds > 0 ? (Math.min(filled, beds) / beds) * FEES.roomM : 0
+    costs = {
+      ...run,
+      tookM: { rooms: roomsM, pens: pensM, loose: looseM, hunt: huntM, kitchen: kitchenM, sales: salesM, gate: gate * FEES.gateM },
+      resorts: ours.filter((z) => z.buildings.resorts > 0).map((z) => ({ zone: zoneIndexOf(z), tookM: z.buildings.resorts * BEDS.resort * budgetShare(z, 'resort') * perBed, costM: resortCostOf(z) })),
+    }
   }
+  const upkeepM = costs ? costs.totalM + billM : upkeep07(d as unknown as Island, billM)
   const netM = moneyM + huntM + salesM + kitchenM - upkeepM
   d.cashM += netM
   // 5. Attention by view (rule 15): the month's eyes rest on the zone clicked most, the last one clicked breaking a tie;
@@ -316,9 +329,18 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
       }
     }
   }
+  // 8c. R187 (ISLAND_COSTS on, 06 section 10 target 5): cash below zero at ISLAND_COSTS.belowMonths month's ends in a
+  //     row brings the investors' bridge once (the debt paid and rescueM more); the next time, the forced sale.
+  if (ISLAND_COSTS.on) {
+    const was = d.debt ?? { below: 0, rescued: null, sold: null }
+    const below = d.cashM < 0 ? was.below + 1 : 0
+    if (below < ISLAND_COSTS.belowMonths) d.debt = { ...was, below }
+    else if (was.rescued === null) { d.cashM = ISLAND_COSTS.rescueM; d.debt = { below: 0, rescued: month, sold: null } }
+    else d.debt = { ...was, below, sold: month }
+  }
   // 9. The last letter's bell, if the Ice Age's part has not come first.
   const bell = bellRung(d as unknown as Island)
   if (bell && d.cut === null) d.cut = { month, by: 'bell' }
   else d.month = month + 1
-  return { island: frozen(d), report: { month, zones, filled: filledN, wanted: wantedN, netM, letter, grantM, hunterCame, questPaidM: questM, served: zones.reduce((s, z) => s + z.served, 0), kitchenM, iceAsked, firstRed } }
+  return { island: frozen(d), report: { month, zones, filled: filledN, wanted: wantedN, netM, letter, grantM, hunterCame, questPaidM: questM, served: zones.reduce((s, z) => s + z.served, 0), kitchenM, iceAsked, firstRed, ...(costs ? { costs } : {}) } }
 }

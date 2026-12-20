@@ -11,6 +11,7 @@ import { ANIMAL_BAR, BEDS, SIGHTSEERS, isHunterKind, type PreyKind } from '../da
 import { islandAct, priceOfAct } from './acts.ts'
 import { keepOf } from './herd.ts'
 import { endMonth } from './month.ts'
+import { bedsOf } from './costs.ts'
 import { comfortOf, ratingOf } from './rating.ts'
 import type { Island, IslandAct, IslandRefusal, OurZone, ZoneIndex } from './state.ts'
 import { isOurs, resortNear, zoneIndexOf } from './zones.ts'
@@ -47,7 +48,6 @@ export interface Holds {
   readonly lift: Lift | null
 }
 
-const bedsOf = (island: Pick<Island, 'zones'>): number => island.zones.reduce((s, z) => s + (isOurs(z) ? z.buildings.resorts : 0), 0) * BEDS.resort
 const holdsAnimals = (z: OurZone): boolean => !!(z.herd || z.pack || z.pens.length)
 
 function unseenOf(island: Island): Unseen[] {

@@ -45,7 +45,8 @@ function playFrom(player: IslandPlayer, seed: number, zoo: ZooAtTheMove, reading
   const months: MonthReport[] = []
   const clicks: IslandAct[][] = []
   const waits = ISLAND_STYLE[player].waits
-  while (!island.cut && island.month < PLAYER_RULES.monthsMost) {
+  // R187 (ISLAND_COSTS on): a forced sale ends the day with no night (Island.debt.sold).
+  while (!island.cut && island.debt?.sold == null && island.month < PLAYER_RULES.monthsMost) {
     const made: IslandAct[] = []
     for (const a of planMonth(player, island)) {
       if (island.cut) break
@@ -65,7 +66,7 @@ function playFrom(player: IslandPlayer, seed: number, zoo: ZooAtTheMove, reading
     island = end.island
     months.push(end.month!)
   }
-  if (!island.cut) island = { ...island, cut: { month: island.month, by: 'bell' } }
+  if (!island.cut && island.debt?.sold == null) island = { ...island, cut: { month: island.month, by: 'bell' } }
   return { player, seed, zoo, island, landed, months, clicks }
 }
 

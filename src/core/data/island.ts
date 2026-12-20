@@ -372,6 +372,53 @@ export const ISLAND_TOWN = { besideTown: true, from: 1, zones: 3 } as const
 export const ISLAND_BRIDGE = { months: 2, loanM: 10, grantShare: 0.8 } as const
 
 /**
+ * R187, 06 section 10 (core nineteen, ADDENDUM 31 (C)): what the island costs to run. His: "you don't just build a hotel
+ * and it makes money."; "security is expensive and it should feel like something that you, the player, want to cut."
+ * Behind `on`, off on every page and in every check until his side has read docs/design/round-8/costs.md. On, the
+ * month's upkeep (07 section 7's one line: ZONE_UPKEEP_M and BUILD's upkeepM) is replaced by these lines, in the
+ * statement's order (costs.ts): the lease, each built thing's budget, food a head. The breakout bill (SECURITY.bill)
+ * stays as it is. Every number $M a month, a guess tuned against 06's five targets (tools/island-costs.ts); undo of
+ * each: `on: false` (07's upkeep back).
+ *   leaseM, leasePerZoneM: the lease, owed whether or not a guest has come, and its share for each zone held.
+ *     [guess]
+ *   budgetM: each building's budget at full (its people and its upkeep): a pen's keepers, a resort's desks, a
+ *     restaurant's kitchen, a station's men; the airstrip, runway and control room have one setting only. [guess]
+ *   foodSmallM, foodLargeM: food a head by size (PREY large, the T. rex large), bought in. [guess]
+ *   foodLoose: loose heads (herds and packs) are billed too, as 06's table has it ("Each animal: Food, imported
+ *     unless the island's fields grow it"; his "unless you're really trying to farm with minimal dinos you will be").
+ *     Off, only pens and the animals bought singly for the hunt are, since a loose herd grazes its zone's plants and
+ *     a pack eats the herd (07 rules 3 and 5). [his side's; undo: false, tools/island-costs.ts --set foodLoose=0]
+ *   fieldHeads: a field that feeds (FIELD.months after planting) grows food for this many small heads of its own
+ *     zone (a large head eats foodLargeM / foodSmallM of them), taken off its bill. [guess; FIELD.feeds]
+ *   half: a budget at half pays this share and does this share of its work (half a station's men: half its rating
+ *     points, the rating rounded down; half a resort's desks: half its beds); shut pays nothing and does nothing.
+ *     [his side's settings, R187; the share a guess]
+ *   belowMonths, rescueM: cash below zero at this many month's ends in a row brings the investors' bridge once (the
+ *     debt paid and rescueM more); the next time, the forced sale (06 section 10, target 5). [guess]
+ */
+export type BudgetKind = 'resort' | 'restaurant' | 'pen' | 'station' | 'fence' | 'moat' | 'armoury' | 'guestShelter' | 'guestEscape' | 'track' | 'stable'
+export type BudgetSetting = 'full' | 'half' | 'shut'
+export const ISLAND_COSTS = {
+  on: false as boolean,
+  leaseM: 0.5,
+  leasePerZoneM: 1,
+  budgetM: {
+    airstrip: 0.6, runway: 2, control: 0.2,
+    resort: 2, restaurant: 1, pen: 0.4, track: 0.5, stable: 0.8,
+    station: 1.5, fence: 0.6, moat: 1.2, armoury: 1.5, guestShelter: 0.4, guestEscape: 0.6,
+  } as Readonly<Record<BudgetKind | 'airstrip' | 'runway' | 'control', number>>,
+  foodSmallM: 0.03,
+  foodLargeM: 0.12,
+  foodLoose: true as boolean,
+  fieldHeads: FIELD.feeds,
+  half: 0.5,
+  belowMonths: 3,
+  rescueM: ISLAND_BRIDGE.loanM,
+} as const
+/** The budgets that buy security and earn nothing (06 section 10's table: "Stations, fences, the armoury, guards"). */
+export const SECURITY_BUDGETS: readonly BudgetKind[] = ['station', 'fence', 'moat', 'armoury', 'guestShelter', 'guestEscape']
+
+/**
  * 07 rule 14: the Ice Age. Asked `afterLetter` months into the investors' letter once a raptor safari of `safariHeads` or
  * more has run `safariMonths` months, or the hunter has had his raptor (07 section 18, decision 8). Its zone has `parts`
  * parts, at most `partsAMonth` a month; the cut is the click on part N = `wait` + the median rating of the zones with
