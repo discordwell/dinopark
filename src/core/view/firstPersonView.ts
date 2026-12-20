@@ -15,14 +15,17 @@ import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
+import type { WayView } from '../../contract/way.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { WAY_LAMPS, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
+import { WAY_LAMPS, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { keycapsOf } from './keycaps.ts'
+import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
+import { gunHolds } from '../breach/mapNight.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { heldHome, penCentre } from '../breach/animals/spawn.ts'
@@ -41,7 +44,7 @@ import { groundFences } from './groundFence.ts'
 import { bankRails, railCaps } from './railCaps.ts'
 import { clearLine, fieldTo, navCellCentre, nextPoint, wayCells } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
-import { actorAsset, GUARD_SCENE_LONGEST, guardSceneOf, stunPose } from '../guardScene.ts'
+import { actorAsset, headlineAsset, GUARD_SCENE_LONGEST, guardSceneOf, stunPose } from '../guardScene.ts'
 import { cutYet, cutsOf } from './cuts.ts'
 import { cutOff, nightFacts } from '../breach/ending.ts'
 import { containStakes } from '../ratings/stakes.ts'
@@ -987,6 +990,11 @@ function mapOf(act: BreachAct): MapView | null {
   if (b.map === null) return null
   const m = level.cellWorldMetres
   const at = (cell: SiteCell) => ({ x: cellX(cell) + 0.5, y: cellY(cell) + 0.5 })
+  // lane/way (08 section 2.4: "The map is of the park in a pristine state"; R179: points of interest off until asked):
+  // under the map's night the paper shows the park as built and nothing the night did: no territories, packs, ink,
+  // loose pens, wake or refuge; the jobs, the stations and the airstrip come only as `way`'s rings and points.
+  // Found by a hand-played night at a6f2f738: the paper showed every job and station from the first raise.
+  if (level.way !== undefined) return pristineMapOf(act)
   const markers: MapMarker[] = []
   for (const t of level.territories) for (const c of t.cells) markers.push({ kind: 'territory', ...at(c), label: '' })
   for (const t of level.tunnels) markers.push({ kind: 'tunnel', ...at(t.hatch), label: t.open ? 'Hatch' : 'Hatch (shut)' })
@@ -1028,6 +1036,30 @@ function mapOf(act: BreachAct): MapView | null {
     ...(refuge === null ? {} : { refuge: at(refuge) }),
     // Look round seventeen (stranger K: the map's H "read as a helipad"): the shelter is its door with its sockets, as in the corner.
     ...(doorRelaysOf(level).length > 0 ? { shelter: { ...at(level.strongpoint), jobs: jobsOf(act) } } : {}),
+  }
+}
+
+/** lane/way: the map's night's paper (mapOf): the park as built, its hatches, the bearings' circle and fan, and `way`. */
+function pristineMapOf(act: BreachAct): MapView | null {
+  const { breach: b, level, park } = act
+  const night = mapNightViewOf(act)
+  if (b.map === null || night === undefined) return null
+  const m = level.cellWorldMetres
+  const at = (cell: SiteCell) => ({ x: cellX(cell) + 0.5, y: cellY(cell) + 0.5 })
+  const { circle, raisedSeconds } = b.map
+  return {
+    ground: mapGround(level, park),
+    pens: park.pens.map((pen) => ({ x: cellX(pen.corner), y: cellY(pen.corner), side: penSide(pen), loose: false })),
+    markers: level.tunnels.map((t) => ({ kind: 'tunnel' as const, ...at(t.hatch), label: 'Hatch' })),
+    facing: fanYawOf(act),
+    raisedSeconds,
+    circle: circle && { x: circle.at.x / m, y: circle.at.z / m, radius: circle.radiusMetres / m },
+    notes: [],
+    route: [],
+    wake: null,
+    supplied: [],
+    leads: [],
+    way: night,
   }
 }
 
@@ -1310,6 +1342,8 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   packCries: true, packComes: true,
   // lane/pack, 2026-12-19 (R167 (1)): a following pair refused at a station's door twice gives you up.
   packGivesUp: true,
+  // lane/way, 2026-12-19 (src/contract/way.ts): the map's night's events, sent only under it.
+  mapUp: true, mapDown: true, checkpoint: true, rings: true, wrecksFound: true, gateShut: true, radio: true, lockdown: true, gateOpens: true, rifleTaken: true, drawn: true, points: true,
 }
 const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(BREACH_EVENT_KIND))
 
@@ -1319,7 +1353,7 @@ const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel
     actors.reduce<Actor | null>((best, a) => (best === null || Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) < Math.hypot(best.at.x - b.player.at.x, best.at.z - b.player.at.z) ? a : best), null)?.at ?? null
   // Edited by the actors lane, round thirteen (sound's ask, asks/actors.md 08:15Z): the striker's asset, so the ear chooses a
   // man's scene as the eye does (guardSceneOf), a dilophosaurus's included.
-  const assetOf = (by: ActorId | 'headline'): string | undefined => (by === 'headline' ? SPECIES[level.headline.species].asset : b.actors[by] && actorAsset(b.actors[by]))
+  const assetOf = (by: ActorId | 'headline'): string | undefined => (by === 'headline' ? headlineAsset(level) : b.actors[by] && actorAsset(b.actors[by]))
   return soundsFor(events, { actorAt: (id) => b.actors[id]?.at ?? null, packAt: (pack) => near(b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')), armed: b.armed, relayAt: (id) => {
     const r = level.relays.find((x) => x.id === id)
     return r ? r.box : null
@@ -1333,15 +1367,23 @@ const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel
  * hand and the left closed on the handle and down with it. They played the one-shot 'interact' at the hold's seconds,
  * whose reach was over at 1.35 s, so for the rest of a hold an open left hand pawed the air beside a rifle at the ready.
  */
-function heldEntities(walked: number, sprinting: boolean, holding: number | null, firing: number | null, rifle: boolean, drop = 0): EntityView[] {
+function heldEntities(walked: number, sprinting: boolean, holding: number | null, firing: number | null, gun: 'rifle' | 'pistol' | null, rounds: number, drop = 0): EntityView[] {
   const at = v3(0, 0 - drop, 0)
   const pace = sprinting ? PLAYER.sprint : PLAYER.walk
   const gait = { clip: (sprinting ? 'run' : 'walk') as ClipName, clipTime: walked / pace }
   // The hands play the rifle's clip at the same time, so they kick with the gun.
-  const fire = rifle && firing !== null ? { clip: 'fire' as ClipName, clipTime: firing } : null
+  const fire = gun !== null && firing !== null ? { clip: 'fire' as ClipName, clipTime: firing } : null
   const pull = holding !== null ? { clip: 'hold' as ClipName, clipTime: holding } : null
+  if (gun === 'pistol') {
+    // Look round twenty-nine (art/checkpoint, "The checkpoint and the fixed map"): the map's night's pistol in hands variant
+    // 4, the two playing one clip: its carry, its shot, and dry its slide held back (variant 1, the open chamber) until
+    // refilled. Through a hold the free left hand works the lever and the pistol keeps its carry.
+    const pistol = fire ?? (rounds === 0 ? { clip: 'empty' as ClipName, clipTime: 0 } : gait)
+    const slide = rounds === 0 ? PISTOL_HELD.slideBack : 0
+    return [entity('held:hands', 'fp.hands', at, { ...(pull ?? pistol), variant: PISTOL_HELD.hands }), entity('held:pistol', 'fp.pistol', at, { ...pistol, variant: slide })]
+  }
   const out = [entity('held:hands', 'fp.hands', at, pull ?? fire ?? gait)]
-  if (rifle) out.push(entity('held:rifle', 'fp.rifle', at, pull ?? fire ?? gait))
+  if (gun === 'rifle') out.push(entity('held:rifle', 'fp.rifle', at, pull ?? fire ?? gait))
   return out
 }
 
@@ -1512,12 +1554,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // Home, or held where it stands by the rules' rest (`until`), it stands there rather than walking in place.
   const home = limping && (atHome || (hl.until !== undefined && b.tick < hl.until))
   if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker' || over !== null || down || limping) {
-    const asset = SPECIES[level.headline.species].asset
+    const asset = headlineAsset(level)
     // Edited by the actors lane, round thirteen: lying stunned, on the rules' clock (stunPose).
     const stun = down ? stunPose(((hl.until ?? b.tick) - b.tick) / TICK_HZ) : null
     const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : stun ? (clipOf(asset, stun.clip) ?? clipOf(asset, 'stunned', 'idle')) : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home ? clipOf(asset, 'idle') : hl.damaged === true || hl.turnedAt !== undefined ? clipOf(asset, 'limp', 'hurtWalk', 'walk') : clipOf(asset, 'walk')
     const facing = over !== null ? facingToward({ x: over.x - hl.at.x, z: over.z - hl.at.z }) : facingOfYaw(hl.facing)
-    const e = entity('headline', asset, on(hl.at), { facing, clip, clipTime: over !== null ? struck!.seconds : stun && clip === stun.clip ? stun.clipTime : seconds, scale: level.headline.alpha ? LOOK.alphaScale : 1 })
+    const e = entity('headline', asset, on(hl.at), { facing, clip, clipTime: over !== null ? struck!.seconds : stun && clip === stun.clip ? stun.clipTime : seconds, scale: level.headline.alpha && asset === SPECIES[level.headline.species].asset ? LOOK.alphaScale : 1 })
     entities.push(e)
     // Striking, it hunts you: its eyes are on you.
     if (hl.phase === 'striking') glints.push(...eyesOf(e, 'marked', b.player.at))
@@ -1608,13 +1650,24 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   entities.push(entity('building:strongpoint', 'building.strongpoint', on(sp), {
     clip: allOn ? 'open' : 'closed',
     // Round sixteen: the kit's sockets on the door (shelterVariant); its lamps only where a job's shape is not the kit's.
-    variant: shelterVariant(jobsOf(act)) ?? strongpointDoor(doorRelaysOf(level).map((id) => b.relaysOn[id] ?? false)),
+    // Look round twenty-nine (08 section 2.1): under the map's night the door counts nothing (its sockets are the corner sign's count): a plain door.
+    variant: level.way !== undefined ? strongpointDoor([]) : shelterVariant(jobsOf(act)) ?? strongpointDoor(doorRelaysOf(level).map((id) => b.relaysOn[id] ?? false)),
     facing: spDoor.x === sp.x && spDoor.z === sp.z ? 0 : facingToward({ x: spDoor.x - sp.x, z: spDoor.z - sp.z }),
   }))
   // On the strongpoint's flight deck, not inside its walls: at night it waits on the lit pad once every
   // relay is on (art/ingame; by day the pad is empty), and takes off in the escape.
-  if (b.ending?.kind === 'escape' || allOn) {
+  // Look round twenty-nine (08 section 2.1, R175 (3): "No helicopter comes"): under the map's night none stands or flies in.
+  if (level.way === undefined && (b.ending?.kind === 'escape' || allOn)) {
     entities.push(entity('helicopter', 'vehicle.helicopter', on(centreOf(level.strongpoint, m), LOOK.strongpointDeck), b.ending?.kind === 'escape' ? { clip: 'takeoff', clipTime: 0 } : { clip: 'idle', clipTime: seconds }))
+  }
+  // Look round twenty-nine, step 4 (art/checkpoint's placement): the map's night's own places where the level puts them.
+  // The booth at the tunnel's door (its staffed lamp is the asset's own fixture), the two wrecks on the airstrip's
+  // apron (variant 0 rolled, 1 nose down), and the town's gate across the road, its static pose shut until it is open.
+  const way = wayViewOf(act)
+  if (way !== undefined) {
+    entities.push(entity('way:checkpoint', 'station.checkpoint', on(way.checkpoint.at), { facing: facingOfYaw(way.checkpoint.facing) }))
+    way.wrecks.forEach((w, i) => entities.push(entity(`way:wreck:${i}`, 'vehicle.helicopter-wreck', on(w.at), { facing: facingOfYaw(w.facing), variant: i % 2 })))
+    entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: way.gate.open >= 1 ? 'open' : 'closed' }))
   }
 
   const { guardSave: save } = guardSaveOf(act, happened)
@@ -1627,7 +1680,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       const sin = Math.sin(b.player.pitch)
       const out = LOOK.muzzleAhead * cos + LOOK.muzzleBelow * sin
       const at = v3(eye.x + look.x * out - look.z * LOOK.muzzleRight, eye.y + LOOK.muzzleAhead * sin - LOOK.muzzleBelow * cos, eye.z + look.z * out + look.x * LOOK.muzzleRight)
-      entities.push(entity(`${key}:muzzle`, 'fx.muzzle', at, { facing: facingOfYaw(b.player.yaw), clip: 'fire', scale: SHOT_READ.flashScale }))
+      // Look round twenty-nine (art/checkpoint): the pistol's flash and eye spill are its own fire clip's; no fx.muzzle with it.
+      if (way?.gun !== 'pistol') entities.push(entity(`${key}:muzzle`, 'fx.muzzle', at, { facing: facingOfYaw(b.player.yaw), clip: 'fire', scale: SHOT_READ.flashScale }))
       const struck = e.hit === null ? undefined : b.actors[e.hit]
       const line = shotLine(eye, b.player.pitch, e, AMMO.rangeCells * level.cellWorldMetres, struck && assetSpec(actorAsset(struck)).size[1])
       const tracer = tracerFrom(at, line.end)
@@ -1654,7 +1708,13 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const scene = sceneOf(b)
   if (raised !== null && scene === null) {
     // R42, R56: the map up in both hands; the rifle is put away while it is.
-    entities.push(entity('held:hands', 'fp.hands', v3(0, 0, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', v3(0, MAP_FACE.lift, 0), { clip: 'idle', clipTime: raised }))
+    // Look round twenty-nine (08 section 2.2): under the map's night the paper fills the lower two thirds and the top third
+    // shows the world (MAP_FACE.way): the art's night sheet, its grips its own; today's night holds it where it was.
+    if (level.way === undefined) entities.push(entity('held:hands', 'fp.hands', v3(0, 0, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', v3(0, MAP_FACE.lift, 0), { clip: 'idle', clipTime: raised }))
+    else entities.push(entity('held:map', 'fp.map', v3(0, MAP_FACE.way.lift, MAP_FACE.way.toward), { clip: 'idle', clipTime: raised, variant: MAP_FACE.way.variant }))
+  } else if (level.way !== undefined && b.map?.knocked === true) {
+    // R81 under the map's night: the night sheet hangs at the bottom of the frame, in its own grips.
+    entities.push(entity('held:map', 'fp.map', v3(0, MAP_FACE.way.lift - MAP_FACE.knockedDrop, MAP_FACE.way.toward), { clip: 'idle', clipTime: MAP_FACE.upClipSeconds, variant: MAP_FACE.way.variant }))
   } else if (b.map?.knocked === true || raised !== null) {
     // R81: a warning near you knocked it down; it hangs at the bottom of the frame, in your hands, until you let go of the key.
     const down = v3(0, MAP_FACE.lift - MAP_FACE.knockedDrop, 0)
@@ -1666,7 +1726,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // The owner, 2026-12-19 (Addendum 14, "the guard who saves you": the scene plays with your hands in the frame; art/guard
     // 952d9935: "Keep the player's normal ready carry ... bypass the defended HANDS.drop"): a man taking a hit for you no
     // longer lowers your hands; they stay as they are, at the ready with the animal near, and yours to use.
-    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding === null ? null : (holdShare(level, b) ?? 0), firing, b.armed, ready ? 0 : HANDS.drop))
+    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding === null ? null : (holdShare(level, b) ?? 0), firing, b.armed ? (way?.gun ?? 'rifle') : null, b.rounds, ready ? 0 : HANDS.drop))
   }
 
   // R79: a lit station (its panes, its post and its ammunition locker outside) while it has power, else
@@ -1705,7 +1765,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const lamps: LampView[] = walkLamps(level, park)
     .filter((l) => l.station === undefined || stationLit(level, b, l.station))
     .map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false), lead: l.lead }))
-  litWayLamps(level, b, lamps)
+  // lane/way (08 section 2.1): under the map's night no lamp burns brighter to lead the way; every lamp as built.
+  if (level.way === undefined) litWayLamps(level, b, lamps)
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
   // Round ten (gameplay's 09:10Z, R114): the jobs are the errands the way out needs (`errands`); the silent lead is none of them.
   const intercept = interceptOf(b)
@@ -1713,7 +1774,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // R53: no rifle and no count of rounds until the first station gives it.
     rounds: b.armed ? b.rounds : 0,
     // Look round seventeen (gameplay twelve's 21:00Z (6)): what the rifle holds is the rules' (12 with 05's rifle at the door, decision 8).
-    roundsMax: b.armed ? AMMO.doorRifle.holds : 0,
+    // lane/way (08 section 3.3): under the map's night, what the gun in your hands holds (the pistol's, until a rack's rifle).
+    roundsMax: b.armed ? gunHolds(b) : 0,
     detail: detailRows(act),
     prompt: promptOf(act),
     // A hold's share as a bar under the crosshair: the gate's, and (look's ask of 2026-12-18 07:48Z, both
@@ -1722,12 +1784,13 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     headlineNear: hl.phase === 'called' || hl.phase === 'striking',
     // Look round twenty (05 rule 3): during a man's scene nothing of your own hit shows, its warning included.
     strikeTells: intercept === null ? strikeTellsOf(b) : [],
-    crosshair: b.armed && b.phase !== 'ended',
+    // Look round twenty-nine (08 section 2.2): under the map's night the gun is lowered with the map up, and no sight stands over the paper.
+    crosshair: b.armed && b.phase !== 'ended' && !(level.way !== undefined && raised !== null),
     map: mapOf(act),
     caption: captionOf(act, happened),
     reloads: b.reloads,
     // Round fifteen (05 section 2): the shelter's door and its sockets.
-    ...(errands.length > 0 ? { jobs: jobsOf(act) } : {}),
+    ...(errands.length > 0 && level.way === undefined ? { jobs: jobsOf(act) } : {}),
   }
 
   // Round sixteen (R132 (2), actors' 20:53Z: "the only shake a player ever feels is a member's: it says 'I was hit'"): the
@@ -1737,7 +1800,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...(b.boarding === undefined ? {} : { boarding: { seconds: (b.tick - b.boarding) / TICK_HZ, of: HELI_BOARD.seconds } }),
     camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch, fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)) },
     // Round nineteen (05 rule 3, art/stun): hurt, the hands and the rifle wear the kit's blood (HURT_HELD.variant).
-    entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: HURT_HELD.variant } : e)) : entities,
+    // Look round twenty-nine: the pistol's hands hurt are their own variant on from the pistol's (art/checkpoint: 4, hurt 6).
+    entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: (e.variant === PISTOL_HELD.hands ? PISTOL_HELD.hands : 0) + HURT_HELD.variant } : e)) : entities,
     lamps,
     lighting: 'breachNight',
     rain: true,
@@ -1752,13 +1816,15 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(r.box, assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]
     }),
     keycaps: keycapsOf(act),
-    ...(errands.length > 0 ? { jobLights: jobLightsOf(act), litAhead: litAheadOf(level, eye, lamps, jobLightsOf(act)) } : {}),
+    ...(errands.length > 0 && level.way === undefined ? { jobLights: jobLightsOf(act), litAhead: litAheadOf(level, eye, lamps, jobLightsOf(act)) } : {}),
     ...(mends.length > 0 ? { mends } : {}),
     ...(intercept === null ? {} : { intercept }),
     ...(save === undefined ? {} : { guardSave: save }),
     ...struckOf(happened),
     ...coatsOf(act),
     ...turnedOf(b),
+    // lane/way (src/contract/way.ts, WayView): the map's night's things and moments; absent on today's night.
+    ...wayFrameOf(act),
     ...hurt,
     ...refusedOf(act, happened),
   }
@@ -1772,7 +1838,11 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
  */
 function hurtOf(b: BreachState): Pick<FirstPersonView, 'hurt'> {
   const hurt = (b as BreachState & { readonly hurt?: { readonly at: number } }).hurt
-  return hurt === undefined ? {} : { hurt: { seconds: Math.max(0, (b.tick - hurt.at) / TICK_HZ) } }
+  // R181 (3): the rules' tick of the save's first hurt (lane/gameplay 133b5e0f, BreachState.hurtTold), told while that hurt lasts.
+  const told = (b as BreachState & { readonly hurtTold?: number }).hurtTold
+  if (hurt === undefined) return {}
+  const seconds = Math.max(0, (b.tick - hurt.at) / TICK_HZ)
+  return { hurt: told === hurt.at ? { seconds, toldSeconds: seconds } : { seconds } }
 }
 
 /**
@@ -1787,7 +1857,7 @@ function guardSaveOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<Fir
   const save = happened.find((e) => e.kind === 'guardSaves')
   if (save === undefined) return {}
   const striker = save.by === 'headline' ? undefined : act.breach.actors[save.by]
-  const asset = save.by === 'headline' ? SPECIES[act.level.headline.species].asset : striker && actorAsset(striker)
+  const asset = save.by === 'headline' ? headlineAsset(act.level) : striker && actorAsset(striker)
   const scene = asset === undefined ? null : guardSceneOf(save, asset)
   // Round fifteen: and where the striker stood (gameplay's `striker`), for a scene whose animal was not drawn the frame before.
   const stood = save.striker === undefined ? {} : { striker: on(save.striker.at) }
@@ -1850,4 +1920,10 @@ function refusedOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<First
   }
   if (!happened.some((e) => e.kind === 'doorBarred')) return {}
   return { refused: { waitingFor: doorRelaysOf(level).filter((id) => !(b.relaysOn[id] ?? false)).flatMap(boxOf) } }
+}
+
+/** lane/way: FirstPersonView.way under the map's night, as one spread; nothing on today's night. */
+function wayFrameOf(act: BreachAct): { readonly way?: WayView } {
+  const way = wayViewOf(act)
+  return way === undefined ? {} : { way }
 }

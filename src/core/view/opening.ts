@@ -307,7 +307,8 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
     out.push(sceneAnimal('opening:large', { ...pair.large, facing: 0 }), sceneAnimal('opening:small', { ...pair.small, facing: 0 }))
     out.push(bitePost(pair.bite))
   }
-  if (!held) out.push(entity('opening:map', 'opening.map', at(level, OPENING_PLAN.map), { facing: facing + 0.4 }))
+  // lane/way (R175 (1)): under the map's night no map lies at your feet; it hangs at the checkpoint (FirstPersonView.way).
+  if (!held && level.way === undefined) out.push(entity('opening:map', 'opening.map', at(level, OPENING_PLAN.map), { facing: facing + 0.4 }))
   return out
 }
 
@@ -377,7 +378,10 @@ export const biting = (o: OpeningState): boolean => o.beat === 'outside' || (o.b
 const staged = (o: OpeningState | null): boolean => o !== null && ((o.beat === 'dome' && o.raptor === null) || biting(o))
 
 /** Hands only: the breach starts unarmed (R53). They work the door while it is being shut, and hold the map up once it is picked up. */
-function heldParts(base: readonly EntityView[], o: OpeningState | null, raisedFor: number | null): EntityView[] {
+function heldParts(base: readonly EntityView[], o: OpeningState | null, raisedFor: number | null, way: boolean): EntityView[] {
+  // Look round twenty-nine (art/checkpoint): under the map's night the map held up out of the door is the night sheet
+  // where the view holds it raised (MAP_FACE.way), its grips its own, the pistol and its hand put down while it is up.
+  if (way && raisedFor !== null) return [...base.filter((e) => !e.key.startsWith('held:')), entity('held:map', 'fp.map', v3(0, MAP_FACE.way.lift, MAP_FACE.way.toward), { clip: 'idle', clipTime: raisedFor, variant: MAP_FACE.way.variant })]
   const kept = base.filter((e) => e.key !== 'held:rifle' && (raisedFor === null || e.key !== 'held:map'))
   return kept.flatMap((e) => {
     if (e.key !== 'held:hands') return [e]
@@ -431,7 +435,7 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
     moments: o ? momentsOf(level, o) : [],
     ...(pair ? { bite: pair.bite } : {}),
   }
-  const entities = [...heldParts(world, o, raisedFor), ...set]
+  const entities = [...heldParts(world, o, raisedFor, level.way !== undefined), ...set]
   // No rain under the dome or in the tunnel.
   const rain = base.rain && (o === null || o.beat === 'outside' || o.beat === 'map')
   // Look round twenty-four (R157 (1)): the jobs' lights are the night's, out of doors.

@@ -16,6 +16,7 @@ import type { Rounds } from './park.ts'
 import type { MapNoteKind, OpeningBeat } from './breach.ts'
 import type { BreachLevel } from './level.ts'
 import type { DayReport } from './operations.ts'
+import type { MapNightView, WayView } from './way.ts'
 
 export interface Vec3 {
   readonly x: number
@@ -79,6 +80,8 @@ export type SoundName =
   | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'
   | 'rifle.shot' | 'rifle.dry' | 'rifle.reload'
   | 'job.horn' | 'job.done' | 'relay.breaker' | 'relay.already' | 'door.open' | 'door.barred' | 'station.save' | 'station.dead' | 'rack.empty' | 'rack.take'
+  // Sound fourteen (gameplay's rifleFull, R95(d)): rounds at a rack and the rifle full: the round will not go in.
+  | 'rack.full'
   | 'night.siren' | 'big.call'
   | 'step.walk' | 'step.sprint' | 'step.crouch'
   | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.near' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
@@ -89,6 +92,8 @@ export type SoundName =
   // Sound seven (stranger M, breach-m finding 7: "Running into the lake or a barrier runs in place with no bump or sound"):
   // a step that goes nowhere. Sound eight (gameplay's `blocked`, against water or solid): at the water's edge, a wade.
   | 'step.bump' | 'step.bump.water'
+  // Sound fourteen (gameplay's blocked.blocker, a4fe7249): a held pen's shut gate walked into.
+  | 'step.bump.gate'
   // Sound eight (R148, the zoo, then the island; the builder's round nineteen): the zoo's new moments, in the first half's
   // bright manner: a platform made a themed tower (count: its tier, 3 or 5), a plot bought, the calendar's month, and each
   // card of the move. The threat meter never sounds (the builder's brief; the coordinator, 2026-12-19T08:46Z).
@@ -109,6 +114,9 @@ export type SoundName =
   // sound"), a crate opening into a pen (its animal's voice from inside), a resort built. A zone taken is `park.plot`, a
   // refusal `ui.refuse`, a letter met `verdict.met`, the month `park.month`: the day's own.
   | 'island.coin' | 'island.crate' | 'build.resort'
+  // Sound fourteen (the island's day heard, src/game/sound/islandSound.ts): arriving, money coming in at a month's end, young
+  // born, a building going up, a setting switched (each its own), animals let loose into a zone.
+  | 'island.arrive' | 'island.takings' | 'island.young' | 'island.build' | 'island.set.locked' | 'island.set.tours' | 'island.set.roam' | 'island.set.hunt' | 'island.loose'
   // Sound ten (the builder, 10:44Z): the Ministry's seal pressed on the notice under the move's noDice line.
   | 'move.seal'
 
@@ -291,6 +299,8 @@ export interface MapView {
    * corner draws them. Absent on a map drawn without a night, or with no jobs.
    */
   readonly shelter?: { readonly x: number; readonly y: number; readonly jobs: JobsView }
+  /** lane/way, 2026-12-19 (src/contract/way.ts): under the map's night, the fan, the rings and the points of interest; absent on today's night. */
+  readonly way?: MapNightView
 }
 
 /** Round twelve: one place the lead can name (MapView.leads). */
@@ -464,7 +474,11 @@ export interface FirstPersonView {
    * next hit that lands brings a man's scene or ends the night; `seconds` since the hit that hurt you. The HUD rims the
    * frame in blood (hurt.ts). Absent: well.
    */
-  readonly hurt?: { readonly seconds: number }
+  readonly hurt?: {
+    readonly seconds: number
+    /** Look round twenty-nine, R181 (3): seconds since the save's first hurt (gameplay's BreachState.hurtTold), while it is the one now. Absent: none, or another. */
+    readonly toldSeconds?: number
+  }
   /**
    * R95(d), nothing answers E with nothing: a use press refused in this frame, with the relays it waits
    * for (site cell centres), whose marks the map pulses once the next time it is raised; and the key
@@ -489,6 +503,12 @@ export interface FirstPersonView {
    * first-aid sign stands over its doorway (world metres); a lit station mends you at once (05 rule 3). Absent when well.
    */
   readonly mends?: readonly Vec3[]
+  /**
+   * lane/way, 2026-12-19 (src/contract/way.ts): under the map's night, the checkpoint and its scene, the wrecks, the
+   * barrier, the folded map's prompt and the lowered gun; absent on today's night. Under it `jobLights`, `litAhead`,
+   * `boarding` and `hud.jobs` are absent and the arrow is not drawn.
+   */
+  readonly way?: WayView
 }
 
 /**

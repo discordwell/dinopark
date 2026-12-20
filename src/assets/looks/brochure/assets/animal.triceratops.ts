@@ -58,6 +58,7 @@ function shield(m: Cut) {
 function face(m: Cut) {
   const jade = jadeOf(m.night)
   shield(m)
+  const frill = m.vertexCount
   m.surface = tile.hide
   loft(
     m,
@@ -107,6 +108,7 @@ function face(m: Cut) {
   }
   eyes(m, [0.68, 0.007, 0.593], 0.16, 0.85)
   m.endShadow()
+  const horns = m.vertexCount
   // The bridge of the nose and the two heavy brows have different horn profiles.
   m.surface = tile.tooth
   m.lathe(
@@ -133,6 +135,7 @@ function face(m: Cut) {
       8,
     )
   }
+  return { frill, horns }
 }
 
 export default define('animal.triceratops', (press) => {
@@ -186,8 +189,8 @@ export default define('animal.triceratops', (press) => {
     spruce,
     8,
   )
-  face(head)
-  return animal(press, {
+  const { frill, horns } = face(head)
+  const rig = animal(press, {
     stun: 'animal.triceratops',
     trunk,
     neck,
@@ -243,4 +246,12 @@ export default define('animal.triceratops', (press) => {
       )
     },
   })
+  if (press.night) {
+    // Keep the shield's two faces together in the far cut. V is free
+    // on this unlabelled head. U remains available to setCoat.
+    const uv = (rig.root.getObjectByName('head') as import('three').Mesh).geometry.getAttribute('uv')
+    for (let i = 0; i < frill; i++) uv.setY(i, 2)
+    for (let i = horns; i < uv.count; i++) uv.setY(i, 4)
+  }
+  return rig
 })
