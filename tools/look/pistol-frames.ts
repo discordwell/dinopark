@@ -33,7 +33,8 @@ function outside(name: string): BreachAct {
     state = next.state
   }
   if (state.act !== 'breach') throw new Error(`${name}: left the breach`)
-  for (let i = 0; i < 2 * TICK_HZ; i++) {
+  // Five seconds on: the paper the opening hands up (mapRaisedFor) is down by then.
+  for (let i = 0; i < 5 * TICK_HZ; i++) {
     const next = advanceGame(state, { act: 'breach', input: IDLE_INPUT })
     if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
     state = next.state
