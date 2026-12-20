@@ -227,7 +227,7 @@ day has four and six months with nothing to do but end the month.
    the next thing each asks for is already paid for (the T. rex in a pen, $31M, against $39M or more in hand on every
    seed where a scripted player meets the Tourist Board), and the investors' letter is the last before the cut (R161;
    `tools/island-grant.ts`). Short at the date: two more months and $10M once (built: `BRIDGE`, days read as months), once for each letter
-   and only at that letter's own date (corrected to the simulation's reading, R158).
+   and only at that letter's own date (corrected to the simulation's reading, R158). Missed after its bridge, the letter takes the bridge's $10M back (core nineteen, `ISLAND_MISS`).
 10. **The security rating**, 0 to 10 a zone (his). The setting's base (locked 4, tours 2, roam 1, hunt 1), less 2 for
     meat-eaters loose and 1 more over 12, less 2 for a T. rex; plus a station 3 and a second 1, a fence 2, a moat 3, an
     armoury in or touching the zone 1, a guest shelter 1, a guest escape 1, the control room 1 [A, guess]. Guests who
