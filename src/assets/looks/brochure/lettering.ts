@@ -144,8 +144,14 @@ export function lettering(
   w: number,
   h: number,
   col = paper,
+  // Edited by look (round thirty-two, the airfield's sign from 20 m, look-shots r1/084: at the night's 180 rows the cast
+  // strokes fell between pixels, the upright ones thinnest, since a letter is narrower than its cell is tall): `stroke`,
+  // every stroke that many metres thick whichever way it runs; omitted, the cast weight (1.88 of the masters' units).
+  stroke?: number,
 ) {
   const step = w / text.length
+  const [sx, sy] = [step / 10, h / 10]
+  const weight = (dx: number, dy: number) => (stroke === undefined ? 1.88 : stroke / (Math.hypot(dy * sx, dx * sy) / Math.hypot(dx, dy)))
   m.at(
     [x - w / 2 + step / 2, y, z],
     0,
@@ -160,7 +166,7 @@ export function lettering(
             m.at(
               [u + dx / 2, v + dy / 2, 0],
               0,
-              () => m.panel(col, 0, 0, 0, Math.hypot(dx, dy) + 1.38, 1.88),
+              () => m.panel(col, 0, 0, 0, Math.hypot(dx, dy) + weight(dx, dy) * 0.734, weight(dx, dy)),
               1,
               Math.atan2(dy, dx),
             )
@@ -168,6 +174,6 @@ export function lettering(
         }
       }
     },
-    [step / 10, h / 10, 1],
+    [sx, sy, 1],
   )
 }

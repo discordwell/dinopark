@@ -2,7 +2,7 @@
 // The map's night's picture, round thirty-two (rulings R194 to R199): saved states for tools/proof/hand.ts in step mode to
 // open with `op=goto&u=?state=look-states/<name>.json` on a built dist/ served by `vite preview`, so each moment the round
 // changed is seen on the real screen: out of the tunnel (the paper's names and the margin's mark), at the airfield's sign
-// and at the town's gate from 30, 20 and 10 m (both faces of the airfield's sign), on the apron facing the wrecks (a wreck
+// and at the town's gate from 30, 20 and 10 m, on open ground in sight of it (both faces of the airfield's sign), on the apron facing the wrecks (a wreck
 // seen, the radio calling by itself, the rings and the character's line), at the radio within reach, and facing the
 // nearest deep water from its bank. The player is set there by hand, as the rules would have them stand; everything after
 // is played in the page. `--calm`: every animal dead, as src/core/breach/signs.test.ts has them, so a long moment is not cut
@@ -14,6 +14,9 @@ import type { BreachAct, GameState } from '../../src/contract/game.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { withWay } from '../../src/core/breach/mapNight.ts'
 import { advanceGame } from '../../src/core/game.ts'
+import { lineOfSight } from '../../src/core/geom/ray.ts'
+import { cellOfWorld } from '../../src/core/ids.ts'
+import { levelColliders } from '../../src/level/geometry.ts'
 import { nextOpeningInput } from '../../src/core/scripted/breachBot.ts'
 import { atTheDoor, cutAt } from '../../src/core/testing/cut.ts'
 import { wayViewOf } from '../../src/core/view/wayView.ts'
@@ -30,6 +33,23 @@ type V = { readonly x: number; readonly z: number }
 const yawTo = (from: V, to: V): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
 /** `d` metres from `at` the way `yaw` looks. */
 const out = (at: V, yaw: number, d: number): V => ({ x: at.x - Math.sin(yaw) * d, z: at.z - Math.cos(yaw) * d })
+
+/**
+ * `d` metres from `at` the way `yaw` looks, or as near that way as is open ground in sight of `at` (turned by 5 degrees
+ * at a time, either side, up to 60): not in a building's or a station's cell, nothing that stops sight between.
+ */
+function clearOut(act: BreachAct, at: V, yaw: number, d: number): V {
+  const { level } = act
+  for (let k = 0; k <= 12; k++) {
+    for (const side of k === 0 ? [0] : [-1, 1]) {
+      const p = out(at, yaw + (side * k * 5 * Math.PI) / 180, d)
+      const cell = cellOfWorld(p, level.cellWorldMetres)
+      if (cell === null || ['station', 'strongpoint', 'bunker', 'blocked'].includes(level.grid[cell]!)) continue
+      if (lineOfSight(levelColliders(level), p, at)) return p
+    }
+  }
+  return out(at, yaw, d)
+}
 
 function outOfTheTunnel(name: string): BreachAct {
   let state: GameState = withWay(atTheDoor(cutAt(buildReferencePark(name as never)).act), 'map')
@@ -80,10 +100,10 @@ for (const park of parks) {
   const gate = way.signs.find((s) => s.place === 'town')
   for (const d of [30, 20, 10]) {
     if (sign) {
-      states.push([`${park}-sign-${d}`, standing(door, out(sign.at, sign.facing, d), sign.at)])
-      states.push([`${park}-sign-back-${d}`, standing(door, out(sign.at, sign.facing + Math.PI, d), sign.at)])
+      states.push([`${park}-sign-${d}`, standing(door, clearOut(door, sign.at, sign.facing, d), sign.at)])
+      states.push([`${park}-sign-back-${d}`, standing(door, clearOut(door, sign.at, sign.facing + Math.PI, d), sign.at)])
     }
-    if (gate) states.push([`${park}-gate-${d}`, standing(door, out(gate.at, gate.facing, d), gate.at)])
+    if (gate) states.push([`${park}-gate-${d}`, standing(door, clearOut(door, gate.at, gate.facing, d), gate.at)])
   }
   if (sign) {
     // On the apron's line 20 m out, facing the wrecks: a wreck comes into view and the night's first turn plays from there.

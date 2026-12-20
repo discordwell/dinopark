@@ -24,6 +24,7 @@ import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
+import { placeVariant } from './placeName.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomScenery, roomViewOf, zonePen } from './roomView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
@@ -1699,7 +1700,13 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   if (way !== undefined) {
     entities.push(entity('way:checkpoint', 'station.checkpoint', on(way.checkpoint.at), { facing: facingOfYaw(way.checkpoint.facing) }))
     way.wrecks.forEach((w, i) => entities.push(entity(`way:wreck:${i}`, 'vehicle.helicopter-wreck', on(w.at), { facing: facingOfYaw(w.facing), variant: i % 2 })))
-    entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: way.gate.open >= 1 ? 'open' : 'closed' }))
+    // Look round thirty-two (R194, ruling A): the names the paper prints stand at the places, lit: the airfield's on its
+    // board on two posts (prop.sign.place), the town's on its gate's lintel; the name goes to the art as the variant.
+    const named = (place: 'airfield' | 'town') => way.signs.find((s) => s.place === place)
+    const town = named('town')
+    entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: way.gate.open >= 1 ? 'open' : 'closed', ...(town ? { variant: placeVariant(town.name) } : {}) }))
+    const airfield = named('airfield')
+    if (airfield) entities.push(entity('way:sign:airfield', 'prop.sign.place', on(airfield.at), { facing: facingOfYaw(airfield.facing), variant: placeVariant(airfield.name) }))
     // Look round thirty: the radio a press of E answers (R178) is drawn where the rules hear it, out from the shelter's step,
     // so its key has a thing to stand on (keycaps.ts).
     // Look round thirty-one, step 5: on a crate (WAY_RADIO.crate), so it reads as a set on a box and not a gun held up.

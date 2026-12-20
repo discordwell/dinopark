@@ -1,4 +1,5 @@
-import { Cut, define, flat, gold, ink, paper, PI, sea, switchPose, tile } from '../kit.ts'
+import { Cut, define, flat, gold, ink, lettering, paper, PI, sea, switchPose, tile } from '../kit.ts'
+import { placeName } from '../../../../core/view/placeName.ts'
 import { steel, zinc } from '../works.ts'
 
 const black = '#12202a',
@@ -54,6 +55,31 @@ function survey(m: Cut, open: boolean) {
   m.panel(open ? '#56fbd3' : gold, 0, 6.9, 1.35, open ? 1.07 : 2.93, open ? 0.94 : 0.64)
 }
 
+/**
+ * Look round thirty-two (R194, ruling A: the town's name "on the gate's lintel ... lit, readable from where the map's
+ * circle would put you"): the name on two boards on the lintel's park face, a word each side of the signal glass, in the
+ * lintel's own metal letters lit from within and held through the fog as its signal glass is (as prop.sign.place's), `cap` metres to their cap, `step` a letter at most,
+ * every stroke `stroke` thick, each board a box from the lintel (`back`) out past the piers' caps (`front`), reaching
+ * over the piers. [mine] From 30 m a letter stands seven print
+ * rows tall and a stroke more than one (look-shots r1/097: at the cast weight made heavier, GATE read BATE).
+ */
+const NAME = { y: 6.85, tall: 1.5, back: 1.2, front: 2.05, inner: 1.7, outer: 6, cap: 1.1, step: 0.92, stroke: 0.22, glow: '#fff1c6' } as const
+function nameBoards(m: Cut, name: string) {
+  const words = name.split(' ')
+  const halves = words.length > 1 ? [words[0]!, words.slice(1).join(' ')] : [name]
+  const wide = NAME.outer - NAME.inner
+  halves.forEach((word, i) => {
+    const x = (i === 0 ? -1 : 1) * (NAME.inner + wide / 2)
+    // A box from the lintel out past the piers' caps, so nothing of the gate stands in front of a letter.
+    const deep = NAME.front - NAME.back
+    m.box(gold, x, NAME.y, NAME.back + (deep - 0.05) / 2, wide + 0.12, NAME.tall + 0.12, deep - 0.05)
+    m.box(ink, x, NAME.y, NAME.back + deep / 2, wide, NAME.tall, deep)
+    m.surface = tile.interlock
+    lettering(m, word, x, NAME.y, NAME.front + 0.05, Math.min(wide * 0.94, NAME.step * word.length), NAME.cap / 0.8, NAME.glow, NAME.stroke)
+    m.surface = tile.enamel
+  })
+}
+
 export default define('gate.containment', (press, variant) =>
   switchPose('closed', 'open', (open) => {
     const m = new Cut(press)
@@ -98,6 +124,9 @@ export default define('gate.containment', (press, variant) =>
     m.box(black, 0, 6.91, 1.27, 3.23, 1.12, 0.32)
     if (m.night) m.surface = tile.interlock
     m.panel(open ? '#56fbd3' : '#ffb229', 0, 6.9, 1.456, open ? 1.07 : 2.93, open ? 0.94 : 0.64)
+    m.surface = tile.enamel
+    const name = m.night ? placeName(variant) : null
+    if (name !== null) nameBoards(m, name)
     return m
   }),
 )
