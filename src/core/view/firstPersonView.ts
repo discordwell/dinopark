@@ -1717,7 +1717,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     else entities.push(entity('held:map', 'fp.map', v3(0, MAP_FACE.way.lift, MAP_FACE.way.toward), { clip: 'idle', clipTime: raised, variant: MAP_FACE.way.variant }))
   } else if (level.way !== undefined && b.map?.knocked === true) {
     // R81 under the map's night: the night sheet hangs at the bottom of the frame, in its own grips.
-    entities.push(entity('held:map', 'fp.map', v3(0, MAP_FACE.way.lift - MAP_FACE.knockedDrop, MAP_FACE.way.toward), { clip: 'idle', clipTime: MAP_FACE.upClipSeconds, variant: MAP_FACE.way.variant }))
+    entities.push(entity('held:map', 'fp.map', v3(0, MAP_FACE.way.lift - MAP_FACE.way.knockedDrop, MAP_FACE.way.toward), { clip: 'idle', clipTime: MAP_FACE.upClipSeconds, variant: MAP_FACE.way.variant }))
   } else if (b.map?.knocked === true || raised !== null) {
     // R81: a warning near you knocked it down; it hangs at the bottom of the frame, in your hands, until you let go of the key.
     const down = v3(0, MAP_FACE.lift - MAP_FACE.knockedDrop, 0)

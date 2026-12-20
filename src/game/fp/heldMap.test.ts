@@ -14,6 +14,15 @@ import { breachView } from '../../core/view/firstPersonView.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { corridorBreachState, corridorLevel } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
+import type { Seed } from '../../contract/ids.ts'
+import { IDLE_INPUT } from '../../contract/breach.ts'
+import { TICK_HZ } from '../../core/data/scale.ts'
+import { advanceBreach } from '../../core/acts/breach.ts'
+import { withWay } from '../../core/breach/mapNight.ts'
+import { nightOf } from '../../core/frontback/night.ts'
+import { nextOpeningInput } from '../../core/scripted/breachBot.ts'
+import { atTheDoor } from '../../core/testing/cut.ts'
+import { referencePark } from '../../core/testing/referenceParks.ts'
 
 const level = corridorLevel()
 const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park: buildPark(PLANS.THRILL_SEEKER), risk: riskOf(PLANS.THRILL_SEEKER), level, breach: corridorBreachState(level) }
@@ -66,5 +75,32 @@ describe('the held map under the map night', () => {
       expect(bottom).toBeLessThanOrEqual(1)
       // Today's night holds it where it was.
       expect(faceSpan({ raisedSeconds: 2, circle: null, notes: [] }, aspect)[0]).toBeLessThan(0.25)
+    })
+})
+
+// Regression (lane/mapfix, 2026-12-20): knocked down under the map's night the night sheet dropped today's 0.3 m from its
+// own lower pose and its face sank to 98.6% of the frame's height, with no gun in hand: the player saw nothing in their
+// hands. From the map's night played out of the tunnel on compact, the state the rules leave on a knock.
+describe('the held map under the map night, knocked down', () => {
+  const found = referencePark('compact')
+  let played = withWay(atTheDoor(nightOf(found.park, found.seed as Seed).act), 'map')
+  while (played.breach.opening !== null) {
+    const next = advanceBreach(played, nextOpeningInput(played))
+    if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+    played = next.state
+  }
+  // Past the opening's own three seconds of the map held up out of the door (view/opening.ts SET.mapRaisedSeconds).
+  for (let i = 0; i < 4 * TICK_HZ; i++) {
+    const next = advanceBreach(played, IDLE_INPUT)
+    if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+    played = next.state
+  }
+  const notes = played.breach.map?.notes ?? []
+  for (const aspect of [16 / 9, 16 / 10])
+    it(`it hangs in the bottom of the frame, not under it (aspect ${aspect.toFixed(2)})`, () => {
+      const up = faceShare({ raisedSeconds: 2, circle: null, notes }, aspect, played)
+      const knocked = faceShare({ raisedSeconds: 0, circle: null, notes, knocked: true }, aspect, played)
+      expect(knocked).toBeGreaterThan(0.1)
+      expect(knocked).toBeLessThan(up)
     })
 })
