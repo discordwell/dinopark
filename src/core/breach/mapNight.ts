@@ -23,7 +23,7 @@ import { moveCircle } from '../geom/move.ts'
 import { costFrom, fieldTo } from './way.ts'
 import { openingPoint } from './opening.ts'
 import { mendApproaches } from './wayApproach.ts'
-import { allNightLamps, burningAt } from './wayLamps.ts'
+import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
 
 /** Whether the level is laid for the map's night (`withWay`): the one question every rule asks of it. */
 export const mapNightOn = (level: Pick<BreachLevel, 'way'>): level is BreachLevel & { readonly way: WayLevel } => level.way !== undefined
@@ -89,7 +89,9 @@ export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   // Round three, step 3: the sensors the gate waits for, MAP_LIE.jobsRung of the jobs (`jobsRung`).
   const mended = mendApproaches({ ...laid, doorRelays: jobsRung(laid) })
   // R182 (5): from every point of the walk a burning lamp in view as the night starts (wayLamps.ts).
-  const lamps = allNightLamps(mended, act.park)
+  // Addendum 33 item 1, R191 (1): and at each job the gate waits for, a lamp of its own burning all night (jobLamps).
+  const atJobs = jobLamps(mended, act.park)
+  const lamps = [...atJobs, ...allNightLamps(mended, act.park, atJobs)]
   const lit: BreachLevel & { readonly way: WayLevel } = lamps.length === 0 ? mended : { ...mended, way: { ...mended.way, lamps } }
   const level: BreachLevel = { ...lit, way: { ...lit.way, checkpoint: { ...lit.way.checkpoint, back: backAtTheCheckpoint(lit, act.breach.actors) } } }
   const breach: BreachState = { ...act.breach, way, mapNight: startMapNight(act.breach.tick) }

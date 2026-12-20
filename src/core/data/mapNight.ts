@@ -140,6 +140,11 @@ export const MAP_LIE = {
    */
   findMetres: 30,
   /**
+   * [guess] Addendum 33 item 1, R191 (1) (b): each job the gate waits for keeps the walk lamp nearest its box burning all
+   * night (wayLamps.ts jobLamps), as the cut's walk lamps burn, so the ring's job shows past the fog. Undo: false.
+   */
+  jobLamps: true as boolean,
+  /**
    * [guess] R178 (2): the lockdown's moment at the airstrip comes this long after the wrecks are found, if the radio has
    * not been tried; tried, it comes as the radio's answer ends. Undo: 0 (at once, with the wrecks).
    */
