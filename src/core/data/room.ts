@@ -46,6 +46,8 @@ export const ROOM = {
   leverSeconds: 3,
   /** [guess] Where you come up: this far from the hatch, into the pen. Undo: any clear of the hatch. */
   upStepMetres: 1.5,
+  /** [guess] Where you stand to throw the lever: this far before the room's north wall, where its panel stands. Undo: none (a place is needed). */
+  leverOffWallMetres: 1.5,
   /**
    * [guess] 09 rule 7's window: from below, a living animal within this many metres of a hatch is at its window (the
    * head, breath on the glass); none, grass and rain. Undo: 0 (the window always shows grass).
@@ -74,4 +76,28 @@ export const HOLDER = {
   insetMetres: 4,
   /** [guess] The second of the pair walks this far behind the first. Undo: 0 (side by side as they feed). */
   gapMetres: 3,
+} as const
+
+/**
+ * lane/room, 2026-12-20: how prototype 1's grey stand-ins are laid (src/core/view/roomView.ts). Heights are metres above the
+ * room's floor (ROOM.floorDepthMetres under the ground); widths are the stand-ins' own (the asset list's standin.room.*).
+ */
+export const ROOM_LOOK = {
+  /** [art] The tunnel's inside height and width (standin.room.tunnel). */
+  tunnelHeightMetres: 3,
+  tunnelWidthMetres: 3.2,
+  /** [guess] How far a tunnel runs on past its ladder to its blind end. Undo: 0 (the cap at the ladder). */
+  pastLadderMetres: 1.5,
+  /** [art] The keeper's gate's whole span (gate.wicket, 8 m): the drawn fence stops either side of it. */
+  wicketSpanMetres: 8,
+  /** [guess] The panel stands this far before the wall it is against, the lever's E this high above the floor. */
+  panelOffWallMetres: 0.7,
+  leverKeyMetres: 2.4,
+  /** [guess] The wheel's E this high above the pen's ground (the stand-in's wheel is at 0.8 m). */
+  wheelKeyMetres: 1.1,
+  /** [guess] The room's lamps: their height above the floor and colour (the look's lamp model lights the stand-ins by them). */
+  lampMetres: 4.6,
+  lampColour: 0xf4f8ff,
+  /** [guess] A tunnel's lamp this far along from its ladder toward the room. */
+  tunnelLampMetres: 3,
 } as const

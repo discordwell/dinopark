@@ -16,6 +16,7 @@ import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
+import type { RoomView } from '../../contract/room.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER } from '../data/breach.ts'
 import { WAY_LAMPS, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
@@ -24,6 +25,7 @@ import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { keycapsOf } from './keycaps.ts'
+import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomScenery, roomViewOf, zonePen } from './roomView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
@@ -439,6 +441,8 @@ function relayRigs(level: BreachLevel, park: ParkState): readonly RelayRig[] {
 }
 
 const penHold = (level: BreachLevel, pen: PenState): 'held' | 'loose' => {
+  // lane/room: a pen of the zone stands whole, its gate shut (withRoom's colliders), whatever today's night did to it.
+  if (zonePen(level, pen.id)) return 'held'
   const animal = level.animals.find((a) => a.pen === pen.id)
   return animal && animal.state !== 'held' ? 'loose' : 'held'
 }
@@ -489,7 +493,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
 
   for (const pen of park.pens) {
     // An electric fence changes with its relay, so it is drawn with the breach's moving parts.
-    out.push(...penEntities(pen, gateInside(park, pen), penHold(level, pen), m).filter((e) => e.asset !== 'fence.electric'))
+    out.push(...keeperGaps(level, penEntities(pen, gateInside(park, pen), penHold(level, pen), m).filter((e) => e.asset !== 'fence.electric')))
   }
 
   // Look round twenty-one (R149): an open ground's fence, broken open where its packs came out (groundFence.ts).
@@ -526,6 +530,8 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // R51: the command center is the opening's set; nothing of the park stands inside it.
   // Look round twenty-eight, step 5: the water's bank rail (art/night-bodies), from the water's own colliders.
   out.push(...bankRails(level.geometry.colliders))
+  // lane/room (src/contract/room.ts): the zone's mast, and under the ground its room and tunnels; none without &room=1.
+  out.push(...roomScenery(level))
   const kept = [...tornRails(out.filter((e) => !standsOnTheSet(level, e)), level, park).map(lowered), ...openingScenery(level)]
   // R42, R56: the map in your hands is the builder's picture of this park.
   // The builder's meadow (art/land) and walk runs, so the map and the night lay the day's flowers and walk life.
@@ -1525,7 +1531,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const m = level.cellWorldMetres
   const seconds = b.tick / TICK_HZ
   const happened = breachEvents(events)
-  const eye = v3(b.player.at.x, PLAYER.eyeHeight, b.player.at.z)
+  // lane/room: below ground under the zone's room the eye stands on its floor.
+  const eye = v3(b.player.at.x, PLAYER.eyeHeight + eyeDrop(level, b), b.player.at.z)
   const look = forward(b.player.yaw)
   const ahead = (metres: number, y: number): Vec3 => v3(eye.x + look.x * metres, y, eye.z + look.z * metres)
   const entities: EntityView[] = []
@@ -1631,7 +1638,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   for (const pen of park.pens) {
     if (FENCES[pen.tier].asset !== 'fence.electric' || penHold(level, pen) === 'loose') continue
     const live = level.relays.some((r, i) => r.pen === pen.id && (b.relaysOn[i] ?? false))
-    entities.push(...penEntities(pen, gateInside(park, pen), 'held', m, live ? 'on' : 'dead').filter((e) => e.asset === 'fence.electric'))
+    entities.push(...keeperGaps(level, penEntities(pen, gateInside(park, pen), 'held', m, live ? 'on' : 'dead').filter((e) => e.asset === 'fence.electric')))
   }
   // R39, art/doors: a command center you did not sit in stands shut and dark, its front toward its
   // door (a refuge that saves); its doors slide open while you are at them or inside, so the dark room
@@ -1773,6 +1780,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // lane/way (08 section 2.1): under the map's night no lamp burns brighter to lead the way; every lamp as built.
   if (level.way === undefined) litWayLamps(level, b, lamps)
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
+  // lane/room: the zone's hatches, keeper's gates and lever, and below ground the room's own lamps (no lamp post: they hang in its ceiling).
+  entities.push(...roomEntities(level, b))
+  lamps.push(...roomLamps(level, b))
   // Round ten (gameplay's 09:10Z, R114): the jobs are the errands the way out needs (`errands`); the silent lead is none of them.
   const intercept = interceptOf(b)
   const hud: HudView = {
@@ -1785,7 +1795,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     prompt: promptOf(act),
     // A hold's share as a bar under the crosshair: the gate's, and (look's ask of 2026-12-18 07:48Z, both
     // strangers let go thinking it broken) a relay's, its progress kept across holds (R115).
-    hold: holdShare(level, b),
+    hold: holdShare(level, b) ?? roomHoldShare(level, b),
     headlineNear: hl.phase === 'called' || hl.phase === 'striking',
     // Look round twenty (05 rule 3): during a man's scene nothing of your own hit shows, its warning included.
     strikeTells: intercept === null ? strikeTellsOf(b) : [],
@@ -1809,7 +1819,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: (e.variant === PISTOL_HELD.hands ? PISTOL_HELD.hands : 0) + HURT_HELD.variant } : e)) : entities,
     lamps,
     lighting: 'breachNight',
-    rain: true,
+    rain: !belowRoom(level, b),
     hud,
     sounds: sounds(events, b, level),
     moments: [...truceMoments(b), ...footfalls(entities, b.player.at, seconds)],
@@ -1830,6 +1840,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...turnedOf(b),
     // lane/way (src/contract/way.ts, WayView): the map's night's things and moments; absent on today's night.
     ...wayFrameOf(act),
+    ...roomFrameOf(act),
     ...hurt,
     ...refusedOf(act, happened),
   }
@@ -1928,6 +1939,12 @@ function refusedOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<First
 }
 
 /** lane/way: FirstPersonView.way under the map's night, as one spread; nothing on today's night. */
+/** lane/room (src/contract/room.ts, RoomView): the zone's room as the frame carries it; absent without &room=1. */
+function roomFrameOf(act: BreachAct): { readonly room?: RoomView } {
+  const room = roomViewOf(act.level, act.breach)
+  return room === undefined ? {} : { room }
+}
+
 function wayFrameOf(act: BreachAct): { readonly way?: WayView } {
   const way = wayViewOf(act)
   return way === undefined ? {} : { way }

@@ -123,7 +123,7 @@ export function roomLevelOf(act: Pick<BreachAct, 'park' | 'level'>): { readonly 
 
 /** The lever's panel stands against the room's north wall, in its middle; you stand before it. */
 function leverOf(at: Vec2): RoomLevel['lever'] {
-  return { at: { x: at.x, z: at.z - ROOM.half.z + 1.5 }, facing: 0 }
+  return { at: { x: at.x, z: at.z - ROOM.half.z + ROOM.leverOffWallMetres }, facing: 0 }
 }
 
 /** The middle of a pen's big gate on its fence line, and the fence's outward direction there. */
@@ -263,7 +263,7 @@ export function startRoom(room: RoomLevel, tick: Tick): RoomNight {
 // ---------------------------------------------------------------- one tick
 
 /** The hatch whose wheel or ladder you can work from where you stand: above, in its pen within reach; below, at its ladder's foot. */
-function hatchInReach(room: RoomLevel, player: PlayerState): number {
+export function hatchInReach(room: RoomLevel, player: PlayerState): number {
   let best = -1
   room.hatches.forEach((h, i) => {
     if (distance(player.at, h.at) > ROOM.reachMetres) return
@@ -279,7 +279,7 @@ function gateInReach(room: RoomLevel, player: PlayerState): number {
 }
 
 /** Whether you can work the lever from where you stand (in the room, before its panel). */
-const atLever = (room: RoomLevel, player: PlayerState): boolean => player.underground !== null && distance(player.at, room.lever.at) <= ROOM.reachMetres
+export const atLever = (room: RoomLevel, player: PlayerState): boolean => player.underground !== null && distance(player.at, room.lever.at) <= ROOM.reachMetres
 
 /** Whether use held this tick works something of the room (the hands are on it: the gun does not fire). */
 export function roomHolds(level: BreachLevel, b: Pick<BreachState, 'player' | 'room'>, use: boolean): boolean {

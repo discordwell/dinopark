@@ -15,6 +15,7 @@ import type { ActName } from './game.ts'
 import type { Rounds } from './park.ts'
 import type { MapNoteKind, OpeningBeat } from './breach.ts'
 import type { BreachLevel } from './level.ts'
+import type { RoomView } from './room.ts'
 import type { DayReport } from './operations.ts'
 import type { MapNightView, WayView } from './way.ts'
 
@@ -388,6 +389,8 @@ export type GuardScene =
 
 export interface FirstPersonView {
   readonly camera: CameraView
+  /** lane/room (src/contract/room.ts): prototype 1's zone room behind `&room=1`. Absent on every other night. */
+  readonly room?: RoomView
   /**
    * Round nineteen, step 5 (BreachState.boarding): seconds since you reached the helicopter's pad, of `of`
    * (HELI_BOARD.seconds), while your input is ignored before the night ends; the view draws the climb and the
