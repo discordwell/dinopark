@@ -54,7 +54,7 @@ export function createStun(ctx: BaseAudioContext, into: AudioNode, reverb: Audio
         if (!d) {
           d = { sound: held(ctx, into, reverb, STUN_SOUND.law, 1, now, STUN_SOUND.inSeconds), kind: a.kind, next: now + 0.2, inward: true, rose: null }
           down.set(key, d)
-          started.push(heldAt('animal.stun', heldHeard(STUN_SOUND.law, a.at, ear)))
+          started.push({ ...heldAt('animal.stun', heldHeard(STUN_SOUND.law, a.at, ear)), ...(a.key ? { who: a.key } : {}) })
         }
         d.sound.move(a.at, ear, now)
         const size = KINDS[d.kind].size
@@ -63,7 +63,7 @@ export function createStun(ctx: BaseAudioContext, into: AudioNode, reverb: Audio
           const t = now + Math.max(0, seconds - GUARD_SCENE.riseSeconds)
           d.rose = t
           VOICE['animal.rise']({ ctx, out: d.sound.input, t, rng }, d.kind)
-          started.push(heldAt('animal.rise', heldHeard(STUN_SOUND.law, a.at, ear)))
+          started.push({ ...heldAt('animal.rise', heldHeard(STUN_SOUND.law, a.at, ear)), ...(a.key ? { who: a.key } : {}) })
         }
         // Breathing while it is down (from its fall, the man's scene's `down`), quickening and growing through the
         // stir; none over the rise.

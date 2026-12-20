@@ -18,8 +18,8 @@ second screen; the main gates and Evacuate), and "Zone control and the keeper tu
 ## Branch and head
 
 `lane/desk` at `db938195`. It holds `main`, the gameplay and actors lanes' heads of that hour, and the art batch
-`art/round7`. State: **in the gate** in candidate 69 when this was written; the README's table says where it
-ended up.
+`art/round7`. State: **on main and live on the test door** since 2026-12-20T07:20Z (candidate 69
+passed every stage of the gate with 2,766 tests).
 
 ## What is done, and how you know
 

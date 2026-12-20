@@ -383,8 +383,9 @@ function momentsOf(level: BreachLevel, o: OpeningState): OpeningMoment[] {
     if (o.beat !== 'dome' && o.beat !== 'tunnel' && o.beat !== 'door' && recent(outside, then)) cues.forEach((c, i) => out.push({ key: `${name}:${i}`, cue: c }))
   }
   if (pair) {
-    after('lunge', CHOMP.lungeSeconds + PAIR_LAG, [cue('animal.roar', { ...pair.bite.mark, y: 3 })])
-    after('bite', CHOMP.biteSeconds + PAIR_LAG + SET.strikeSeconds, [cue('animal.die', { ...pair.bite.mark, y: 1 })])
+    // Sound fifteen: each in its own voice, the large one's roar and the small one's death (`by`), heard where both stand.
+    after('lunge', CHOMP.lungeSeconds + PAIR_LAG, [{ ...cue('animal.roar', { ...pair.bite.mark, y: 3 }), by: pair.large.kind }])
+    after('bite', CHOMP.biteSeconds + PAIR_LAG + SET.strikeSeconds, [{ ...cue('animal.die', { ...pair.bite.mark, y: 1 }), by: pair.small.kind }])
   }
   return out
 }

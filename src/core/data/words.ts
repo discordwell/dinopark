@@ -698,7 +698,7 @@ export const WORDS_JUDGED: readonly string[] = `
   claw
   boss bring brown build building but by can card cells clear click clone come comes control could counts darts
   close cost day days died dilophosaurus dinosaur dinosaurs diplodocus do doing done door down draws each earn eat electric end
-  enough every expect expected fed fence feeds fill for founders from front gallimimus gate gates give giving gold guests
+  enough evacuate every expect expected fed fence feeds fill for founders from front gallimimus gate gates give giving gold guests
   hammer hands heavy held helicopter here hungry hunting i ice idea in investors is it its keep keeper keepers
   kept kids know lab land lands large late least leaves left less lethal like line located m made make makes mammoth mammoths
   mark met ministry missed moat money more morning move nearer need needed needs next night no not now of off
