@@ -19,6 +19,8 @@ export const DESK_LOOK = {
   struckSeconds: 0.6,
   /** The kit's response guest's own display scale: the kit's pieces are drawn at the builder's guests' size over this. [art] */
   kitGuestScale: 4.5,
+  /** Paper metres the keepers walk ahead of a large animal they lead home on their line. */
+  leadAheadM: 14,
   /** World metres the pieces stand over the plan's ground: on the road and open ground, and in a pen. [art] */
   liftM: { road: 0.24, pen: 0.34 },
   /** The bar in CSS pixels at 1280 wide, and its tiles: the art's layout sample (src/lookspage/response/dress.ts). [art] */

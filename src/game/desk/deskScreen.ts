@@ -10,7 +10,7 @@
  * Drawn in the art's kit for it (docs/art/looks/brochure.md, "The second screen"): the move is its `transferPair` of
  * two stills, the builder frozen where it stood and the response screen; the zone is the builder's own picture from the
  * builder's angle (the builder holds its siren view under this screen) under the kit's `coolGrade`; over it the units,
- * guests and a led animal in the kit's response pieces, the animals in their own; the plates, the order lines, the
+ * guests in the kit's response pieces, the animals in their own at the builder's size for them; the plates, the order lines, the
  * bar's unit cards, switch and Evacuate are the kit's paper with the words as text. Nothing is at eye height, nothing
  * shows a body or speaks to the player (09 7.4).
  *
@@ -24,7 +24,7 @@
 import { Group } from 'three'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView } from '../../contract/view.ts'
-import { homeward, responsePiece } from '../../assets/looks/brochure/response/index.ts'
+import { responsePiece } from '../../assets/looks/brochure/response/index.ts'
 import { evacuation, orders as orderLines, plate, switchPlate, switchRelease, unitCard, unitPicture, units as UNIT_ORDER, type Order as Line, type Status } from '../../assets/looks/brochure/response/paper.ts'
 import { coolGrade, transferPair, transferSeconds } from '../../assets/looks/brochure/response/transfer.ts'
 import { DESK, DESK_SPECIES } from '../../core/data/desk.ts'
@@ -410,8 +410,8 @@ export const openDesk: DeskOpen = (host, park, pen, answer) => {
     posed.clear()
     const views: EntityView[] = []
     for (const a of state.animals) {
-      // Home, or with the keepers (in the truck, or in the kit's led assembly): not drawn on its own.
-      if ((a.done && a.end !== 'dead') || a.state === 'led') continue
+      // Home, or riding home in the keepers' truck: not drawn.
+      if ((a.done && a.end !== 'dead') || (a.state === 'led' && small(a))) continue
       const p0 = prev.animals[a.id]!.at, at = lerp(p0, a.at, k)
       const key = `desk:animal:${a.id}`
       const face = facing(p0, a.at, faced.get(key) ?? 0)
@@ -473,7 +473,10 @@ export const openDesk: DeskOpen = (host, park, pen, answer) => {
       put(`${key}:truck`, () => responsePiece('truck', { count }), truck.at, truck.face, riding ? 'ride' : 'parked', 0, false)
       if (riding) continue
       if (u.state === 'lead' && led) {
-        put(`${key}:led:${led.id}`, () => homeward(led.species, 'lead'), at, move, 'lead', clock, true)
+        // A slowed large animal walks home behind the keepers on their line: the keepers' own 'lead', a step ahead of
+        // it, and the animal at its own size (the kit's homeward assembly draws it at the keepers' scale, far smaller).
+        const ahead = { x: at.x + Math.sin(move) * DESK_LOOK.leadAheadM, y: at.y + Math.cos(move) * DESK_LOOK.leadAheadM }
+        put(`${key}:men`, () => responsePiece('keepers'), ahead, move, 'lead', clock, true)
         continue
       }
       const fired = firedAt.get(u.id)
@@ -584,7 +587,9 @@ export const openDesk: DeskOpen = (host, park, pen, answer) => {
         if (state.over) { beat = 'money'; t = 0; acc = DESK.tickSeconds; prev = state }
       } else if (beat === 'money') {
         // The bill rises from the zone into the cash (09 7.1).
-        const bill = outcomeOf(state).billM
+        // The bill as the cash moves by it, so the float and the builder's change line after it round alike
+        // (frames3: "-$0.5M" rose, "-$0.4M" stood under the builder's cash, from 0.45 and 9.436 - 8.986).
+        const bill = cashAt - (cashAt - outcomeOf(state).billM)
         const from = screenOf(state.crowd.at) ?? { x: innerWidth / 2, y: innerHeight / 2 }
         const r = cash.getBoundingClientRect()
         const k = Math.min(1, t / DESK_LOOK.moneySeconds)
