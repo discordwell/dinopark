@@ -25,8 +25,9 @@ export type Pivot = 'base' | 'span' | 'tile' | 'eye' | 'centre'
 export type ClipName =
   | 'turnCall' | 'circleCall' | 'backAway'
   | 'watch' | 'limp' | 'limpRun' | 'mourn' | 'struck' | 'pace' | 'knockdown' | 'feint' | 'giveUp' | 'lookBack'
-  | 'takePistol' | 'takeMap' | 'lower'
+  | 'approach' | 'takePistol' | 'takeMap' | 'lower'
   | 'armAtDoor' | 'heliFar' | 'heliNear' | 'heliWait'
+  | 'struggleSide' | 'struggleShoulder' | 'struggleAhead' | 'struggleApex'
   | 'saveSide' | 'saveShoulder' | 'saveAhead' | 'saveApex' | 'rise'
   | 'stunFall' | 'stunHold' | 'stunRise' | 'hurtWalk' | 'hurtRun' | 'thrown' | 'trampled' | 'flinch'
   | 'earn' | 'empty' | 'staffed' | 'unpowered'
@@ -46,14 +47,14 @@ export interface AssetSpec {
 const ANIMAL_CLIPS = ['idle', 'walk', 'run', 'attack', 'roar', 'death'] as const
 const STUN_CLIPS = ['stunFall', 'stunHold', 'stunRise', 'hurtWalk', 'hurtRun'] as const
 const PACK_CLIPS = ['idle', 'walk', 'run', 'attack', 'leap', 'eat', 'stunned', 'death'] as const
-const SAVE_CLIPS = ['saveSide', 'saveShoulder', 'saveAhead'] as const
+const SAVE_CLIPS = ['saveSide', 'saveShoulder', 'saveAhead', 'struggleSide', 'struggleShoulder', 'struggleAhead'] as const
 const PERSON_CLIPS = ['idle', 'walk', 'run', 'death'] as const
 const CELL = 24 // the default CELL_WORLD_METRES, so tiles cover one cell
 
 export const ASSETS = [
   // Animals: one per species in src/core/data/species.ts, plus the lab's compys.
   // Day pen variant 81 is the single-mesh distant pose. All night actors keep their native rigs.
-  { name: 'animal.apex', size: [2.8, 5.9, 12.6], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'warn', 'seize', 'stunned', 'saveApex', 'rise', ...STUN_CLIPS, 'flinch', 'limp', 'turnCall', 'wait', 'circleCall'], what: 'Tyrannosaurus, the Giltjaw apex: its pen in the builder, the bunker breaker and the hunting headline in the breach.' },
+  { name: 'animal.apex', size: [2.8, 5.9, 12.6], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'warn', 'seize', 'stunned', 'saveApex', 'struggleApex', 'rise', ...STUN_CLIPS, 'flinch', 'limp', 'turnCall', 'wait', 'circleCall'], what: 'Tyrannosaurus, the Giltjaw apex: its pen in the builder, the bunker breaker and the hunting headline in the breach.' },
   { name: 'animal.gallimimus', size: [1.05, 3.27, 5.06], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned', 'warn'], what: 'Gallimimus, a starter herbivore: a harmless flock in its pen and, loose, scattering across the walk.' },
   { name: 'animal.stegosaurus', size: [2.25, 4.15, 8.15], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned', 'warn', ...STUN_CLIPS, 'flinch', 'limp'], what: 'Stegosaurus, the armoured starter herbivore: a slow large animal holding its territory in the breach.' },
   { name: 'animal.triceratops', size: [2.45, 3.85, 8.05], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned', 'warn', ...STUN_CLIPS, 'flinch', 'limp'], what: 'Triceratops, the frilled herbivore: a large animal that charges in the breach.' },
@@ -68,14 +69,14 @@ export const ASSETS = [
   // Breach hands 1 supports the heavy barrel and loads one shell.
   // Hands 4 (hurt 6) carry the pistol. The paper and its own hands use fp.map 1.
   { name: 'fp.pistol', size: [.08, .23, .35], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'empty', 'lower', 'takePistol', 'takeMap'], what: 'Service pistol stashed under the tunnel checkpoint desk, held in the right hand.' },
-  { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact', 'hold', 'empty', 'lower', 'takePistol', 'takeMap', 'flinch', 'armAtDoor'], what: "The player's gloved hands in first person, in the breach." },
+  { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact', 'hold', 'empty', 'lower', 'takePistol', 'takeMap', 'approach', 'flinch', 'armAtDoor'], what: "The player's gloved hands in first person, in the breach." },
   { name: 'fp.rifle', size: [0.10, 0.32, 1.0], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'hold', 'flinch', 'armAtDoor'], what: "The player's rifle in first person during the breach." },
   { name: 'fp.heavy', size: [.17,.30,1.21], pivot: 'eye', clips: ['idle','walk','run','aim','fire','reload'], what: 'Single-shot heavy gun with the two red barrel bands, issued in the armoury at night.' },
   { name: 'fp.flare', size: [0.05, 0.05, 0.31], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
   { name: 'fp.map', size: [0.56, 0.4, 0.7], pivot: 'eye', clips: ['idle', 'takeMap'], what: 'The park map held open in both hands in first person, as it is picked up (R42).' },
   // Builder variants 6–11 repeat the six staff in order, empty-handed.
   // Breach 12–17 hides the rifle at the end of death. At the starting door, leave only the body and stain.
-  { name: 'person.detail', size: [0.88, 1.8, 0.81], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave', 'panic', ...SAVE_CLIPS, 'saveApex', 'thrown', 'trampled'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
+  { name: 'person.detail', size: [0.88, 1.8, 0.81], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave', 'panic', ...SAVE_CLIPS, 'saveApex', 'struggleApex', 'thrown', 'trampled'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
   // Guest outfits 0–11. Four hat shapes in each of three colourways.
   { name: 'person.guest', size: [0.68, 1.7, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic', 'flee'], what: 'A guest on the walk in the builder and the console, panicking in an incident.' },
   { name: 'person.keeper', size: [0.61, 1.75, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact'], what: 'A keeper at the lab and the pens in the builder; bodies at feeding sites in the breach.' },
