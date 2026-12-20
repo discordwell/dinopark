@@ -7,6 +7,7 @@
  * door), so the booth the player saw by day is where the night begins.
  */
 import type { Vec2 } from '../geom/vec2.ts'
+import * as exact from '../geom/exactMath.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { CHECKPOINT } from '../data/mapNight.ts'
 import { openingPoint } from '../breach/opening.ts'
@@ -24,7 +25,7 @@ export function tunnelExit(b: Pick<FbBuilding, 'corner' | 'turn'>): { readonly d
   const m = CELL_WORLD_METRES
   const dx = (outside % W) - (inside % W)
   const dy = ((outside / W) | 0) - ((inside / W) | 0)
-  return { door: { x: ((inside % W) + 0.5 + dx / 2) * m, z: (((inside / W) | 0) + 0.5 + dy / 2) * m }, outward: Math.atan2(-dx, -dy) + 0 }
+  return { door: { x: ((inside % W) + 0.5 + dx / 2) * m, z: (((inside / W) | 0) + 0.5 + dy / 2) * m }, outward: exact.atan2(-dx, -dy) + 0 }
 }
 
 /** A room's guard post: its booth's base centre and the yaw its open front looks along (the tunnel's way out). */
