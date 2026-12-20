@@ -1,0 +1,185 @@
+# step-23 notes (hand.ts step mode, park=exposed, attack=door, way=map, reaction 250 ms)
+
+- Before start (001.jpg): night, rain. A paved plaza with lamp posts and red banners showing a teal dinosaur face. A blue dinosaur with a red crest stands right beside me, front right. Four round faces top left with gold stars, a fifth blank face. Overlay "Click the view to look around." with a look speed slider and "Show sounds".
+- Clock reads like "0.3 breach night 13.1". I take the first number as seconds of night I have played.
+- 0:00-0:03: click starts. A blue-and-gold dinosaur with open jaws faces me from a metre or two; a small red animal beside it is on the ground a moment later (killed? 003.jpg). S does nothing: I cannot move. Mouse turns. Hand is empty. Frightening, but nothing touches me.
+- 0:03-0:11: the view drifts on its own to a teal booth with a counter: a map poster on the wall, a radio, a pistol under the counter. My hands take the pistol (pistol.take, 0:05.8) and the map (map.up 0:07.4). Radio roll call, four voices. Words: "You built this park... you do remember how to find your way around, don't you? If you ever get lost, you can look at the map for a bit to get your bearings." "Press M to bring up the map." Legend "about here" (circle) and "facing about so" (circle with a line).
+- MAP UP 0:07.4 (by the scene). Pencil marks: me in the middle top near the river, line pointing down-right. A mark to the left with a padlock- or bell-like shape above a circle. A mark to the right with a cross above a circle. Nothing says what they are.
+- MAP DOWN 0:10.9 (I pressed M). About 3.5 s up.
+- 0:11: plaza with lamp posts and banners, fence. Pistol in hand, crosshair. A small gold cross floats in the distance, left of centre. I guess it is the cross mark from the map. Going toward it to find out what it is.
+- 0:12-0:16: walked to the gold cross; a red-black striped barrier blocks the way. Turned round: a "GUARD" booth with a star (where I got the gun), next to it a teal building with a hazard-striped door and a red light. The four faces' stars match the GUARD star: I think they are guards.
+- 0:16-0:20: saw another gold icon (a square on a bar) down a paved path past bunting; walked to it. 0:18 "tearing and chewing" stops, right far. 0:20 two animals prowling and hissing loudly, right far. Turned right: a kiosk, nothing in sight.
+- MAP UP 0:20.6. My circle is in the same place; a cone from it points right on the map, straight at the cross mark. So the hisses came from the cross's side.
+- MAP DOWN 0:23.4 (2.8 s). Two animal calls, ahead far (toward the cross). Ammo row (7 rounds) shows only for a while after I move.
+- Plan: go to the cross mark anyway; it is the nearest. Scared of the calls ahead.
+- 0:25-0:27: walking toward the cross: prowls ahead, then heavy footfalls ahead near, then "a sharp breath in and a clicking in the throat getting faster, then a snap" at strength 2, growls close. A blue dinosaur with orange eyes, right of me, near (030.jpg). FIRST TIME I FIRE: turned and shot it, it flashed white and died with one round (0:26.2). A second one with a red crest was screaming beside it; shot it too, one round, died (0:26.6). 5 rounds left. Very frightening, over in half a second. I chose to walk toward the calls.
+- 0:28-0:37: open grass, lamp posts, fences. A dropped gift bag with a dinosaur on it beside a bench marked "CALDERA" (039.jpg). No E picture: just lying there.
+- MAP UP 0:37.2. My circle has moved only a little right; the cone points right/down-right at the cross. Cross still a good way off. MAP DOWN 0:39.9 (2.7 s).
+- 0:40-0:56: ran (Shift) about 2.2 s before it drops to a walk. A tall post with a red light. Bunting. "tearing and chewing" right far at 0:47. Lit buildings ahead (teal one, gold windows). 0:55 a signpost with three arrow boards (left, right) but the boards carry only blank bars, no words (051.jpg). Cannot tell what they point to.
+- Minute 1 goal: get to the cross mark on the map. I know only that it is marked.
+- MAP UP 0:56.5 (hisses and "yelps answering from further off", right far). My circle is now just left of the cross and below the river; cone points down. MAP DOWN 0:57.9 (1.4 s). Turned left to face the cross.
+- 0:58-1:09: ran/walked along a paved path; litter on the path. Pistol no longer drawn in view after running.
+- MAP UP 1:09.5. Circle now just left of the cross symbol, cone (dashed) pointing up-right. MAP DOWN 1:12.2 (2.7 s). Turned right.
+- 1:12-1:24: the "gold icons" I kept seeing are lit buildings far away. A dropped tourist camera by a bench (068.jpg). The gold building has two roof signs with a cross on a shield: the cross mark on the map. A jeep parked beside it. Chewing ahead far at 1:22.
+- 1:24 "E +4" picture at the building (072.jpg). Held E: "metal lifted off a rack" and I am holding a rifle with a scope, 4 rifle rounds shown and 8 empty slots (074.jpg). The pistol rounds row is gone from the corner. Nothing else happens there.
+- Minute 1.5 thought: the cross was a gun rack. Next maybe the other mark (padlock/bell shape), far to the west.
+- MAP UP 1:27.2 at the cross: circle on the cross, marks unchanged. Only the padlock/bell mark is left, far west. MAP DOWN 1:28.7 (1.5 s). Turned about 150 degrees right to face it.
+- 1:29-1:43: ran and walked west. Hisses ("alarm") and calls behind far. A footbridge, then a raised "FEED" platform lit red with blood and meat below it (085.jpg).
+- MAP UP 1:43.9. My circle has hardly moved from the cross; cone points up-left. The west mark is very far, most of the map's width. Held it 3.5 s waiting for the circle to close; during that: prowls behind far, then heavy footfalls closing behind, then the throat-click "tell" behind near at strength 2, then footfalls on my left near.
+- MAP DOWN 1:47.4 (I pressed M while spinning left). 3.5 s up. A red-crested dinosaur screaming in my face, orange eyes; my hands empty for a moment while the map went away (089.jpg).
+- 1:47.7 RIFLE shot 1: crested one dies. 1:48.0 rifle shot 2: a second one by the picnic shelter, its tell just started, dies. 2 rifle rounds left. Not hurt. The map hid the approach: I only had my ears. Frightening and it felt fair, because the sounds warned me for two seconds.
+- 1:49-1:55: past the FEED platform; a gold cross icon far west (093.jpg). Then a red-white fence with a tall post lit red on top; cables hang loose from it (broken?).
+- MAP UP 1:55.9. Circle still drawn beside the cross. I could not read the facing wedge, so I turned 90 degrees with the map up to see which way the wedge swings: it is a sector (two radii and an arc) opening the way I face. Now facing west, at the padlock mark. MAP DOWN 2:00.4 (4.5 s).
+- 2:00-2:15: walked into the fence line and found myself past it, by the red-lit post with dangling cables, on red ground. Footsteps slower (0.4 s apart) on dark ground. Another red-lit post. Lit buildings far left and right. Quiet. Slow and dull.
+- MAP UP 2:15.1. Circle a little north of where it was; wedge opens west. MAP DOWN 2:17.1 (2 s). The circle hardly moves even after a minute of walking; I begin to doubt it.
+- 2:17-2:28: ran west; another red-lit post with fence panels knocked flat beside it; walked into the post and had to steer round it.
+- MAP UP 2:28.8. Circle has moved west at last (about a sixth of the way to the padlock). Wedge opens west-northwest. MAP DOWN 2:31.3 (2.5 s). Turned a little left.
+- 2:31-2:43: big white fallen planks, then a picnic area with an umbrella and a striped food kiosk, then banners and bunting like the start plaza: I think I am back near where I began. Walking speed back to normal on paving.
+- Minute 2.5 goal: the padlock/bell mark, west. I know it only because it is the one mark left.
+- 2:43-2:57: open dark grass, shrubs; slow ground again; a red glow building to the left; a fence with banners ahead.
+- MAP UP 2:57.9. Circle further west (about a third of the way). Wedge opens west-northwest again; I keep drifting north. MAP DOWN 3:00.0 (2.1 s). Turned left.
+- Minute 3 goal: the padlock/bell mark, west. Same reason.
+- 3:00-3:08: a building with a red neon "COMMAND" sign, windows smashed, shelves inside, red light all over the front (132.jpg). No door I could find, no E picture. A heap of red stuff by the fence. Beyond the fence, water, and the silhouette of a long-necked dinosaur far off (137.jpg). Beautiful and lonely.
+- MAP UP 3:09.1 by COMMAND. Circle about halfway; wedge points south. MAP DOWN 3:11.1 (2 s). Turned right.
+- 3:11-3:22: another building with cross signs, across water. Walked a wooden waterside fence, then a red-white fence, then a plaza with a bench sign "VOLCAN..." (146.jpg).
+- MAP UP 3:23.3. I had drifted north of the river; wedge points north. Turned left with the map up until the wedge pointed at the padlock (150.jpg). MAP DOWN 3:26.6 (3.3 s).
+- 3:27-3:41: ran a long straight by water, then under huge dark trees. Walked into something and stood still for 4 s without seeing why (155.jpg looks like 154.jpg). A long-necked dinosaur walking nearby, silent, orange eyes (155.jpg). Not frightening; it ignored me.
+- MAP UP 3:44.8. Under the trees I had turned round: wedge pointed east. Turned right with the map up until the wedge pointed at the padlock (161.jpg). Circle now about two thirds of the way. MAP DOWN 3:48.4 (3.6 s).
+- Lost minutes so far: about 0.5 min under the trees going the wrong way, plus drifting north earlier.
+- 3:48-4:00: open ground, a raised platform with stairs, a banner, red light and red mess underneath; what I took for a person standing at the stairs was a lamp post (165.jpg). Another fence with a red-lit post.
+- MAP UP 3:59.9. Circle close to the padlock now (about a sixth of the map's width away). Turned left with the map up until the wedge covered the padlock (171.jpg). MAP DOWN 4:03.7 (3.8 s).
+- Minute 4 goal: same padlock/bell mark.
+- 4:04-4:16: red strip of path, teal building, stuck on a lamp post (sidestepped). Chewing left far at 4:10.
+- MAP UP 4:14.3. Circle just east of the padlock; the padlock inside my wedge. MAP DOWN 4:16.4 (2.1 s).
+- 4:16-4:26: a gate between two posts lit red on top, dinosaur-face signs, a barred gate, a red-white bar lying broken on the ground, a bloody bag (182.jpg, 183.jpg). Hisses, a call and yelps answering, all left far: a pack somewhere left. No E picture at the gate.
+- MAP UP 4:26.5 at the gate. Prowl left far, then heavy footfalls coming from the left, far to near, prowl left near, then the throat-click tell left near at 4:28.2. MAP DOWN 4:28.8 (I dropped it while turning left). 2.3 s up.
+- 4:28.8: nothing where I turned; turned right onto a yellow shape and found two animals in my face: a yellow one with orange eyes and a frilled one with a red frill spread wide behind it (187.jpg). The most frightening picture so far.
+- 4:29.0 rifle shot 3: yellow one dies. 4:29.3 tried to fire again; no shot (the rifle was still working the bolt?); the frilled one began its tell. 4:29.6 rifle shot 4 (the round went off at the start of the step): it dies. Rifle EMPTY, all 12 slots hollow (190.jpg).
+- 4:30.1 "gun.draw": the pistol is back in my hand by itself with its 5 rounds (191.jpg). Not hurt yet.
+- MAP UP 4:30.7. Circle beside the padlock; turned right with the map up to put the wedge on it. MAP DOWN 4:34.4 (3.7 s).
+- 4:34-4:42: walked west to a red-white fence, a picnic area, a red-lit post with cables, something teal and white lying by the fence.
+- MAP UP 4:42.9, held 3 s. Circle has not moved since the gate, although I walked 8 s. Wedge west. MAP DOWN 4:46.1 (3.2 s).
+- 4:46: looked all round: fences, banners, umbrellas, a kiosk, a lit building far off. Nothing that looks like the mark. Zoomed my memory of the mark: a little arch on two legs over a circle. The gate I found has two posts and a crossbar. Maybe the gate IS the mark. Going back to it.
+- 4:48-4:52: back at the gate from its west side. Walked into it: still no E picture. A gold cross icon far off east of it (209.jpg).
+- MAP UP 4:52.4. Circle at the gate, east of the padlock; the padlock's circle sits a little south-west. Turned with the map up to aim. MAP DOWN 4:56.6 (4.2 s).
+- 4:57-5:08: slow ground, water on the left, red-lit posts with cables: inside another enclosure. A dome shape that I hoped was the mark: a tree stump (217.jpg). LOST. Tiresome now, not frightening.
+- Minute 5 goal: still the padlock/arch mark, but I no longer believe there is anything there. Next idea: the gold cross icons are gun racks (the first gave me 4 rifle rounds); I am down to 5 pistol rounds; go get ammunition.
+- 5:08-5:44: turned back, walked past the gate toward the gold cross; under bunting; the lit things kept their distance a long time; slow ground; another red-lit "FEED" platform. Then the cross sign got bigger.
+- 5:49: a building marked "SECURITY" under a shield with a cross (229.jpg), a jeep with "CALDERA" on its side and its headlights on, empty shelves in the window, a gold star badge. Beside the jeep a crate marked "AMMO" with a red light (236.jpg). Held E: "a hand on an empty rack" (6:05). Empty. Disappointing after a long walk.
+- Minute 6 goal: I do not know. Both marks are visited or unreachable. Ammunition is what I want: 5 pistol rounds, rifle empty.
+- MAP UP 6:05.7 at the SECURITY building: no new marks. Circle drawn north of the gate. Turned with the map up to point at the arch. MAP DOWN 6:09.7 (4 s).
+- 6:10-6:22: ran south-west, came back to the raised platform with stairs I passed at 3:52; tried to climb the stairs and ended up underneath against a beam and a barrier. Lost again.
+- MAP UP 6:23.5. Circle between the platform and the arch; turned with the map up to aim west. MAP DOWN 6:27.2 (3.7 s).
+- 6:27-6:47: ran and walked west over dark slow ground with bushes, a faint pale shape lying far left. Came out at a picnic umbrella with the gate's red-lit post on my left: back at the gate a third time. Going in circles.
+- MAP UP 6:47.9. My circle sits right on the arch mark. So the gate is the place the mark meant, and nothing happens there. Turned with the map up to face south-east, toward plots I have not seen. MAP DOWN 6:51.5 (3.6 s).
+- New guess at the goal: there is no place to reach; stay alive through the night ("breach night" on the clock) and find ammunition.
+- 6:52-7:01: ran into the underside of the raised platform again. Under it: a pool of blood, bones, a bucket, a striped mat (264.jpg). Someone was eaten here. A teal figure standing in the shadows that never moved. No E picture. Out the far side: a jeep and a lit building, a red-black barrier.
+- MAP UP 7:01.6: circle south-east of the arch, wedge south-east. MAP DOWN 7:03.9 (2.3 s).
+- 7:04-7:52: long run south-east toward a far gold icon. A pond with stumps and a big silhouette with a neck that never moved (a statue? 271.jpg). Jungle, palms, slow ground, footsteps slowing to half a second apart. Something pink lying far right. Chewing right far. Then "a scuff against something" over and over for 5 s: walking into something I cannot see (279.jpg). Tiresome.
+- 7:52-8:29: kept scuffing against something unseen; backed off and went round; footsteps slowed to 0.53 s apart for a while (tired? mud?). Through a gap by a red-lit post with dangling cables, a picnic umbrella. Open dark field, three lit things far off (a cross and two buildings). Another big dark round silhouette in front of them.
+- Minute 8: no goal I believe in. Walking toward lights because they are the only things I can see.
+- 8:29-8:59: round the silhouette, past more red-lit posts with fallen panels, to a lit building with a jeep and a lamp. A dark winged shape far right (a flier?) that never came closer. The building is a security post: wall panels read "SECURITY" over a star shield, with a small PADLOCK picture under the word (298.jpg). So the map's arch-over-a-circle mark was a padlock after all, and a padlock means security. No crate, no rack, no E picture here.
+- MAP UP 8:59.5: my circle is now far south, below the middle of the map. No new marks. MAP DOWN 9:01.9 (2.4 s).
+- 9:02-9:21: plaza, lamps, another gate with red lights, then a lit building... which turned out to be the same security post with the jeep (307.jpg is 296.jpg again). Walked a circle. Lost and bored; nothing has attacked me for five minutes.
+- MAP UP 9:22.2: facing east in the south. MAP DOWN 9:24.5 (2.3 s).
+- 9:24-9:39: east along banners and bunting, palms, another blank arrow signpost. Chewing right far.
+- MAP UP 9:39.9: my circle is on the orange dinosaur-shaped drawing in the south-east, wedge south-east. MAP DOWN next step. Going to look at the park's south-east edge.
+- Minute 10 goal: none given. I am exploring the edge of the park because I have run out of ideas; I half hope for a way out.
+- 9:42-10:27: a picnic umbrella, an open field with rocks and a stump. MAP UP 10:07.5: near the park's south-east edge, wedge south-east. MAP DOWN 10:09.9 (2.4 s). Passed a chain fence, then stopped dead at a red-white barrier with only fog beyond (328.jpg): the edge of the park. No gate.
+- 10:27-10:42: ran along inside the edge: empty fields, bushes. Nothing at all.
+- MAP UP 10:42.5: circle in the east-south, wedge north-east. Turned with the map up toward the middle of the park. MAP DOWN 10:46.2 (3.7 s).
+- 10:46-10:51: a gold cross ahead, north-west: I think it is the first security post (where the rifle was). Going back for anything I missed.
+- 10:51-11:33: octagonal signs on posts in yellow, red and black, no words (340.jpg); under a huge tree; red-lit posts, broken fence, a small grey shape that never moved; a fence with a smashed teal kiosk behind it that I think I saw near the first security post at 1:20. So I am near where I got the rifle.
+- 11:33-11:53: a red-black barrier with a red-lit post: the barrier I walked into at the very start. A picnic plaza. Chewing ahead far (11:38), stopping left far (11:48); then hisses, two calls and prowls, left far (11:49-11:53), "bed.duck" (a sound I cannot name; it comes when animals start toward me).
+- 11:53-11:56: turned left into a teal wall; backed off. Heavy footfalls ahead, far then near, two animals. A lamp pole blocked the middle of my view; sidestepped twice. A blue dinosaur low and close inside the barrier (356.jpg). PISTOL shot 3 at 11:55.6, it dies. A second one behind a post, tell starting (358.jpg). PISTOL shot 4 at 11:56.2, dies. 3 pistol rounds left. Not hurt. Every fight so far: two animals, one round each.
+- 11:57-11:58: looked round: picnic tables, then the river with a footbridge far off.
+- MAP UP 11:58.6: my circle is at the river near the park's east corner, not at the start as I believed. The barrier and red post were a different pair; everything here looks alike. Turned with the map up toward the middle-north where I began. MAP DOWN 12:02.3 (3.7 s).
+- Minute 12 goal: back to the GUARD booth where the night started, because it is the one place I know.
+- 12:02-12:30: ran west-north-west: a lit building behind a tree, a gold cross, then a security post with a cross sign and a crate with a claw-scratch picture (373.jpg). Held E at 12:30: "a hand on an empty rack" again. Probably the rack I took the rifle from.
+- MAP UP 12:31.1 at the empty rack: circle on the cross mark. Turned with the map up toward the start. MAP DOWN 12:33.5 (2.4 s).
+- 12:33-12:58: ran along the river; came to the water's edge with lit buildings across and no way over; went left along the bank; chewing left far (12:56); a wooden fence leading to what looks like a footbridge.
+- 12:58-13:07: ran toward the bridge and splashed through water: "a splash" at strength 1.7, fourteen times in two seconds. At once: chewing stops left far, an alarmed hiss left far, then calls, then "bed.duck", prowls and heavy footfalls coming from the left. My own noise brought them; that felt fair and frightening.
+- 13:07-13:09: turned left, saw two small shapes far off and turned onto them; but the footfalls stayed "left near"; spun left again and found two dark animals with orange eyes at the edge of the picture, tell starting (388.jpg). PISTOL shot 5 at 13:08.4, one dies; the second right beside it, PISTOL shot 6 at 13:08.7, dies (390.jpg). ONE pistol round left. Not hurt.
+- Minute 13: no goal but staying alive. Short of ammunition now; this is the first time I feel properly afraid of the next pair.
+- 13:09-13:45: walking (not running) toward lit buildings over slow ground, hoping for another rack. Something long lying on the ground with spikes along its back (a dead animal?), bushes, a red-lit FEED platform I steered away from, chewing stopping behind far, then a plaza with banners and bunting.
+- 13:45-14:31: walked a paved path; chewing ahead far, then right far, then stopping left far; hisses and yelps answering, left far (14:04). A security post with a cross sign, a jeep with "CALDERA" and a lamp with a banner (407.jpg). Behind the jeep, a crate with hazard stripes beside the building. Held E at 14:31: "gun.draw", "metal lifted off a rack": the RIFLE again, 4 rounds (410.jpg). Big relief. So each security post may hold one rack, and the gold crosses seen far off are the way to find them. I worked that out only now, at minute 14.
+- Minute 14-15 goal: stay alive; collect rounds from security posts (gold crosses).
+- 14:31-14:43: a path with banners, then a dark field. A winged shape gliding low ahead (414.jpg, 415.jpg), silent, drifting. Chewing left far. I keep away from it.
+- 14:43-15:03: walked left of the flier toward a lit building and a teal building; a red patch on the ground. Chewing stops left far, two calls left far, "bed.duck" (15:03).
+- 15:04: turned left: an animal with orange eyes standing at mid distance (420.jpg). RIFLE shot 5 at 15:04.2, dies. Prowls and footfalls ahead: its partner came straight on behind it, tell starting (422.jpg). RIFLE shot 6 at 15:04.9, dies. 2 rifle rounds + 1 pistol round. Not hurt.
+- Minute 15 goal: same: stay alive, find racks. I know where I am only roughly (somewhere north of the river, I think).
+- 15:05-15:30: walked to a lit building with a red-lit post beside it: another SECURITY post with an unreadable notice board in front (428.jpg), a jeep beside it. Held E at the jeep side at 15:30: "a hand on an empty rack". I may have come back to a post I already emptied; I cannot tell them apart.
+- MAP UP 15:30.9: I am beside the cross mark again, the first post. Third time back here. MAP DOWN 15:33.3 (2.4 s). Headed north to see the unexplored north of the park; hit the river after 5 s, no bridge; walking the bank west looking for one, not wading (splashing brought the last pair).
+- 15:48-16:05: along the bank; two dead blue dinosaurs on the ground (439.jpg) - perhaps my first two from 0:26, perhaps not. Two small grey shapes with teal glints far left, not moving much. Chewing ahead far. A gold cross ahead.
+- 16:05-16:25: walking at the gold cross. At 16:11 a pack hissed loudly (strength 1.2) and yelped left far, "bed.duck", prowls getting a little louder for 4 s; then chewing again and "bed.duck" stopped (16:23). They did not come. I kept walking and did not turn toward them. Tense; it felt like choosing not to fight.
+- 16:25-16:40: a striped kiosk with a cone on its roof, a bench, a banner: like the kiosk by the start; the gold cross vanished behind it.
+- MAP UP 16:40.6: circle just south of the river in the middle of the park, close below where I began. Wedge west. Turning north to look for the GUARD booth.
+- MAP DOWN 16:44.3 (3.7 s up, turned north with it up). Walked north: the river fence again, a toppled bench, a lit building over the water and no bridge. Walked the bank west: lamps, bushes, another blank arrow signpost, and a gold cross far left (456.jpg). Going to it.
+- 17:00-17:12: picnic tables, an enclosure gate with two red lights ahead, hisses ahead far; turned left: a kiosk, a grey animal with teal eyes standing far right that did not move (459.jpg); walked left away from it; two calls right far and "bed.duck" (17:11).
+- 17:12: turned right: an animal with orange eyes under a lamp at mid distance (461.jpg). RIFLE shot 7 at 17:12.4, dies (462.jpg). A pair of orange dots far behind a fence that never moved. Holding my last rifle round and my one pistol round. Not hurt.
+- 17:14-17:34: plaza, picnic umbrella, a fence with a red-lit post, two gold crosses far off; walking at the middle one through a broken fence beside a gate. Chewing right far.
+- 17:34-18:04: through the broken fence by a red-lit post and a striped kiosk, across the enclosure, out past a fence with yellow rope and a pavilion with a red light, then the river again with the gold building on the far side (475.jpg). No bridge in sight. Choosing to wade this time, knowing the splashing calls them: I have exactly two rounds, one per animal of a pair.
+- 18:04-18:24: walked into the water at a walk: no splash sounds this time (the splashes before came while running?). Across in 15 s. Grass and dark trees on the far side, a picnic shelter with a light at right.
+- 18:24-18:54: past a red-lit post with dangling cables, through a fence, toward a lit building. At 18:50 a pack hissed and yelped left far, "bed.duck", prowled for 3 s and went back to chewing. Again I kept walking and they did not come.
+- Minute 19 goal: reach that lit building and hope for a rack.
+- 18:54-19:16: a flier gliding at the right edge; a security post with a jeep and a banner lamp, much like the one at 14:31. Went round the jeep and held E at the side crate at 19:16: "metal lifted off a rack", +4: rifle at 5 rounds (491.jpg). Either the racks fill again, or this is a different post that looks the same; I cannot tell which.
+- MAP UP 19:18.0 at that post: circle in the south-middle, by the orange dinosaur drawings. Turned with the map up toward the middle-north. MAP DOWN next step (about 4 s up).
+- 19:22-19:37: walking north; two fliers hovering, one left and one right, silent; chewing ahead far; a fence, a bench, banners.
+- 19:37-19:47 (one 5 s step, my mistake to take it so long): chewing stopped right far; two calls right far (19:42.2); "bed.duck"; prowls right far; heavy footfalls right, far then near; the tell right near at 19:45.2; footfalls ending "ahead near" (504.jpg showed a spiked plant-eater far left and a single orange eye at the right edge).
+- 19:47.3: turned right: an animal coming at me (505.jpg). RIFLE shot 8 at 19:47.6, dies.
+- 19:48.1: "chittering" at strength 1.6 right near, growl close right near. Turned right 70 degrees.
+- HURT at 19:48.7: "you are hit: a thud and your own gasp"; blood all round the edges; a claw slashing across the right of the picture; words: "You are hurt. One more hit kills you. A lit station mends you." (508.jpg). In the 3 s before: tell right near (19:45.2), footfalls right near, then chittering and a close growl right near. I could have avoided it by taking short steps when the calls began; it felt fair.
+- 19:48.7-19:49: RIFLE shot 9, point blank, it dies (509.jpg). 3 rifle rounds + 1 pistol. "A lit station mends you" is new to me: I guess the lit buildings. Going to the nearest lit building.
+- 19:49-20:04: walking hurt (blood stays on the screen edges and on my hands) toward a lit building: over a red-white fence, under bunting, across a dark field. The words went away after a few seconds. Nothing heard. Walking in 3 s steps now.
+- 20:16: a GREEN first-aid cross floats above the lit building ahead (519.jpg) - I never saw it before I was hurt. Walked to it: a security post with a jeep.
+- 20:24.5: on reaching the front: "a bandage pulled tight", "you are hit ... stopping": MENDED, without pressing anything. Blood fading off the edges (522.jpg). Took 36 s from the hit.
+- 20:31: the crate by this post: "a hand on an empty rack". So this is the post I emptied at 19:16. Rifle 3 + pistol 1. With 4.5 minutes left, I decide to stay near this lit post, which mends, and keep watch rather than wander.
+- 20:32-20:52: standing watch by the post, turning slowly; tried E on the jeep ("CALDERA" on the side): it only reached the empty rack. Silence for 20 s.
+- MAP UP 20:52.3: circle in the south-east-middle by the orange dinosaur drawings; no new marks. MAP DOWN next step (about 2.5 s).
+- 20:54-21:09: watch by the post, silence. Bored. A lit building close on the left (538.jpg). Deciding to go to it for rounds and come back here if hurt.
+- 21:09-21:34: walked to the near lit building: a security post with a shield-cross sign and a jeep. Held E by the jeep at 21:34: "a hand on an empty rack". Another one already used, I think (perhaps the very first). Three empty racks in a row; I recognise none of these posts as ones I have seen.
+- Minute 21-25 goal: survive to the end of my 25 minutes. Walking on with 3 rifle + 1 pistol.
+- 21:34-21:55: across a field (two small fliers far off), past banners and a fence; at a red-lit post, dead teal animals lie beyond the fence (551.jpg): one of my earlier fights, I think. Nothing heard for a minute.
+- 21:55-22:11: a big dark long-tailed shape moving near a lit building on the left (553.jpg); went right, away from it, across a dark field toward a gold cross.
+- 22:11-22:35: a long dark field on slow ground toward the light; a red-lit post with cables and a lit building behind it. Silence for three minutes now.
+- 22:35-22:59: out through a broken fence past banners, a bin and lamps, to another small lit post; chewing ahead far (22:57).
+- 22:59-23:11: hisses and yelps ahead far as I came up (23:02), then chewing again. At the post, E twice at two spots: "a hand on an empty rack" both times. Fourth empty rack. Staying by this lit post for the last two minutes and keeping watch.
+- 23:11-25:00: stood watch by the lit post, turning slowly. Nothing heard for the last two minutes. Clock reached 1500.2 ("breach night 1513.0") at 25:00. No ending, no message, no new marks. Stopped. 3 rifle rounds + 1 pistol round left, not hurt.
+
+## Map up and down, from my step record (input lands 0.27 s into each step)
+- up 0:07.4, down 0:10.8, 3.4 s
+- up 0:20.5, down 0:23.3, 2.8 s
+- up 0:37.2, down 0:39.8, 2.7 s
+- up 0:56.2, down 0:57.8, 1.7 s
+- up 1:09.2, down 1:12.2, 3.0 s
+- up 1:26.8, down 1:28.7, 1.8 s
+- up 1:43.5, down 1:47.3, 3.8 s
+- up 1:55.6, down 2:00.4, 4.8 s
+- up 2:14.7, down 2:17.1, 2.3 s
+- up 2:28.4, down 2:31.2, 2.8 s
+- up 2:57.6, down 2:59.9, 2.3 s
+- up 3:08.7, down 3:11.1, 2.3 s
+- up 3:22.9, down 3:26.6, 3.7 s
+- up 3:44.4, down 3:48.4, 4.0 s
+- up 3:59.6, down 4:03.6, 4.0 s
+- up 4:14.0, down 4:16.3, 2.3 s
+- up 4:26.1, down 4:28.5, 2.3 s
+- up 4:30.3, down 4:34.3, 4.0 s
+- up 4:42.7, down 4:46.0, 3.3 s
+- up 4:52.0, down 4:56.5, 4.5 s
+- up 6:05.3, down 6:09.3, 4.0 s
+- up 6:23.2, down 6:27.2, 4.0 s
+- up 6:47.5, down 6:51.5, 4.0 s
+- up 7:01.3, down 7:03.7, 2.3 s
+- up 8:59.2, down 9:01.5, 2.3 s
+- up 9:21.8, down 9:24.2, 2.3 s
+- up 9:39.5, down 9:41.8, 2.3 s
+- up 10:07.2, down 10:09.5, 2.3 s
+- up 10:42.2, down 10:46.2, 4.0 s
+- up 11:58.3, down 12:02.3, 4.0 s
+- up 12:30.8, down 12:33.1, 2.3 s
+- up 15:30.6, down 15:32.9, 2.3 s
+- up 16:40.2, down 16:44.2, 4.0 s
+- up 19:17.9, down 19:21.9, 4.0 s
+- up 20:52.0, down 20:54.3, 2.3 s
+- 35 raises, 109 s up in all.
