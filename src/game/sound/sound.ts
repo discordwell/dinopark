@@ -86,11 +86,25 @@ export function createSoundPlayer(muted = false): SoundPlayer {
     earsNow = rememberedEars()
     if (page) page.engine.setEars(earsNow)
   }
-  const heardLog = (key: string, heard: { readonly pan: number; readonly gain: number; readonly ahead?: number; readonly metres?: number }, placed?: boolean): void => {
+  // Edited by gameplay, round twenty-four (Addendum 33 item 4: "every member.* sound of a save arrived at one timestamp"): a
+  // cue started for later (`after`, a man's scene on its clock) is logged when it is heard, at the time it is heard, not
+  // when it was started; the audio was already scheduled so.
+  let later: HeardLog = []
+  const heardLog = (key: string, heard: { readonly pan: number; readonly gain: number; readonly ahead?: number; readonly metres?: number }, placed?: boolean, after = 0): void => {
     const into = (window as unknown as { __heard?: HeardLog }).__heard
-    if (Array.isArray(into)) into.push({ t: performance.now(), key, pan: heard.pan, gain: heard.gain, ...(placed === undefined ? {} : { ahead: heard.ahead ?? 1, metres: heard.metres ?? 0, placed }) })
+    const entry = { t: performance.now() + Math.max(0, after) * 1000, key, pan: heard.pan, gain: heard.gain, ...(placed === undefined ? {} : { ahead: heard.ahead ?? 1, metres: heard.metres ?? 0, placed }) }
+    if (!Array.isArray(into)) return
+    if (after > 0) later = [...later, entry]
+    else into.push(entry)
   }
-  const log = (cue: SoundCue, heard: Heard, placed: boolean): void => heardLog(heard.as ? `${cue.sound}:${heard.as}` : cue.sound, heard, placed)
+  const heardNow = (): void => {
+    const into = (window as unknown as { __heard?: HeardLog }).__heard
+    if (later.length === 0 || !Array.isArray(into)) return
+    const now = performance.now()
+    into.push(...later.filter((h) => h.t <= now).sort((a, b) => a.t - b.t))
+    later = later.filter((h) => h.t > now)
+  }
+  const log = (cue: SoundCue, heard: Heard, placed: boolean): void => heardLog(heard.as ? `${cue.sound}:${heard.as}` : cue.sound, heard, placed, cue.after ?? 0)
 
   // Sound eleven: the helicopter's flight by the screen's clock, kept from the first frame whether the sound runs yet or not.
   const flown = createFlightClock()
@@ -99,6 +113,7 @@ export function createSoundPlayer(muted = false): SoundPlayer {
       const wayOut = given.kind === 'night' ? flown(given.wayOut, performance.now() / 1000) : undefined
       const scene = given.kind === 'night' && wayOut ? { ...given, wayOut } : given
       if (gone || page?.context.state !== 'running') return
+      heardNow()
       const { context, engine } = page
       const now = context.currentTime
       for (const h of engine.update(scene, listener, now)) heardLog(h.key, h, h.placed)
