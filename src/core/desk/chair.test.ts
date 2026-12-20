@@ -23,7 +23,7 @@ describe('the chair\'s move', () => {
     expect(mid.blurPx).toBe(CHAIR.fuzzPx)
   })
 
-  it('slides right only: the monitors move left across the window, never back', () => {
+  it('slides right only: the monitors move left across the page, never back', () => {
     let last = Infinity
     for (let t = 0; t <= CHAIR.pushEnd; t += 0.05) {
       const x = chairFrame(t, 'there').response.x
