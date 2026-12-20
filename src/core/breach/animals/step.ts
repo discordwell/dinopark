@@ -24,6 +24,7 @@ import { levelColliders } from '../../../level/geometry.ts'
 import { feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
 import { localNextPoint } from '../way.ts'
+import { holderHome, holderOf, inHeldPen } from '../roomPlace.ts'
 
 type Hit = AnimalTickResult['hits'][number]
 
@@ -314,6 +315,15 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
     const shown = was.state === 'warning' ? (input.attention[a.id]?.warned ?? 0) : 0
     attention[a.id] = { state: 'warning', seconds: Math.max(TICK_SECONDS, TRUCE.warnBeforeAttackSeconds - shown), by: 'ground', noticed: was.noticed }
   }
+  // lane/room (09 rule 3, src/contract/room.ts): a held pen's pair minds you only inside its pen; outside its fence it walks its round.
+  if (level.room !== undefined) {
+    for (const a of input.actors) {
+      if (holderOf(level, a.pack) === undefined || inHeldPen(level, a.pack, input.player)) continue
+      attention[a.id] = IGNORING
+      heard.delete(a.id)
+      search.delete(a.id)
+    }
+  }
   // Round nine (FODDER.standoffSeconds): one that gave up hunting you lets you be until its count is back to 0.
   for (const a of input.actors) {
     if ((a.standoff ?? 0) >= 0) continue
@@ -378,7 +388,7 @@ export function shadowSpot(level: BreachLevel, a: Actor, attention: ActorAttenti
   const c = Math.cos(fan)
   const s = Math.sin(fan)
   let spot = { x: player.x + along.x * c - along.z * s, z: player.z + along.x * s + along.z * c }
-  const home = (attention.by === 'sight' || isNoise(attention.by)) && pack !== undefined ? cellCentreWorld(pack.cell, level.cellWorldMetres) : null
+  const home = (attention.by === 'sight' || isNoise(attention.by)) && pack !== undefined ? (holderHome(level, pack.id, player) ?? cellCentreWorld(pack.cell, level.cellWorldMetres)) : null
   if (home !== null && pack !== undefined) {
     const off = distance(home, spot)
     const toHome = distance(player, home)
@@ -528,7 +538,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   const a: Actor = standoff === 0 && given.standoff === undefined ? given : { ...given, standoff }
   if (standoff < 0) {
     const pack = t.level.packs.find((p) => p.id === a.pack)
-    return pack ? { ...walkTo(t, a, feedingSpot(t.level, pack, indexInPack(t.level, a)), speedOf(a.kind)), mode: 'feeding', timer: 0 } : { ...a, mode: 'feeding', timer: 0 }
+    return pack ? { ...walkTo(t, a, feedingSpot(t.level, pack, indexInPack(t.level, a), t.input.tick), speedOf(a.kind)), mode: 'feeding', timer: 0 } : { ...a, mode: 'feeding', timer: 0 }
   }
   const noise = t.scatter.get(a.id)
   if (noise !== undefined) return scatterFrom(t, a, noise)
@@ -560,7 +570,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       if (attentionOf(t, a).noticed > EPSILON) return { ...a, facing: yawTo(a.at, t.player.at) }
       const pack = t.level.packs.find((p) => p.id === a.pack)
       if (!pack) return a
-      const spot = feedingSpot(t.level, pack, indexInPack(t.level, a))
+      const spot = feedingSpot(t.level, pack, indexInPack(t.level, a), t.input.tick)
       return walkTo(t, a, spot, speedOf(a.kind))
     }
     case 'alert':
