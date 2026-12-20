@@ -100,10 +100,11 @@ export const ROOM_LOOK = {
   /** [art] The keeper's gate's whole span (gate.wicket, 8 m): the drawn fence stops either side of it. */
   wicketSpanMetres: 8,
   /**
-   * [art] The lever's E this high above the floor: at the grip (zone.panel's grip pivot, Y 1.41), so it stays in the frame
-   * of a player who walks up to the panel (at 2.4 m it went over the frame's top, the step-mode walk, frame 271).
+   * [guess] The lever's E on the panel's face this high above the floor: just over the grip (zone.panel's grip pivot,
+   * Y 1.41; "beside the wheel, gun or grip", the art's), near the eye, so it stays in the frame of a player against the
+   * panel (at 2.4 m it went over the frame's top, the step-mode walk, frame 271). Undo: any the frame holds.
    */
-  leverKeyMetres: 1.41,
+  leverKeyMetres: 1.55,
   /** [guess] The wheel's E this high above the pen's ground (the stand-in's wheel is at 0.8 m). */
   wheelKeyMetres: 1.1,
   /**

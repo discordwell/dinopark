@@ -13,7 +13,7 @@ import { atLever, hatchInReach, watched } from '../breach/room.ts'
 import { inTheRoom, panelBox } from '../breach/roomPlace.ts'
 import { KEEPER_GATE, ROOM, ROOM_LOOK } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { distance, forward, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
 
 /** STAND-IN names, one per art/rooms piece: the swap to Astra's art is a change here (zone.hatch, gate.wicket, ...). */
@@ -192,9 +192,8 @@ export function roomKeycaps(level: BreachLevel, b: BreachState): Keycap[] | null
   const night = b.room
   if (room === undefined || night === undefined) return null
   if (atLever(room, b.player) && night.thrownAt === undefined) {
-    const p = room.lever.at
-    const w = forward(room.lever.facing)
-    return [{ keys: ['E'], at: v3(p.x + w.x, FLOOR_Y + ROOM_LOOK.leverKeyMetres, p.z + w.z), hold: true }]
+    const face = add(room.lever.at, scale(forward(room.lever.facing), ROOM.leverOffWallMetres - ROOM.panel.deepMetres))
+    return [{ keys: ['E'], at: v3(face.x, FLOOR_Y + ROOM_LOOK.leverKeyMetres, face.z), hold: true }]
   }
   const i = b.player.underground === null ? hatchInReach(room, b.player) : -1
   if (i >= 0 && night.wheels.every((w) => w < ROOM.wheelSeconds)) {
