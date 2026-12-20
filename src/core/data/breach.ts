@@ -391,6 +391,12 @@ export const JOB = {
   /** Where a pair a job woke feeds: this many metres from the job's lever, toward where it came from. [guess: past a crouching player's sight of 18 m under a lamp] */
   wokenFeedMetres: 20,
   /**
+   * The pairs this near the way out (the shelter's step; under the map's night the town's gate) are never woken by a job:
+   * they are what the night's end meets (05 rule 11: the siren wakes them; measured, docs/design/round-8/worsens.md: the
+   * siren's pairs stood 18 to 62 m from the step on the islands, and moved away the last third emptied). [guess]
+   */
+  wakeSparesOutMetres: 96,
+  /**
    * 05 rule 6: the lead turns to the nearest rack with rounds once the rifle holds this many or fewer. Round sixteen
    * (stranger P: "the arrow took me to a rack when I was low, so maybe it points at whatever I need most, not at the
    * job"; at 4, with racks giving 2 or 3, the first-timer was led from rack to rack for 3 to 11 minutes a night):

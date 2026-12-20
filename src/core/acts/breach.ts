@@ -15,7 +15,7 @@ import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { endingCard } from '../breach/ending.ts'
 import { followScene, landingNow, sceneOf, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
-import { doorOpen, holdSecondsOf, jobsLeft, packsInEarshot, rackAt, rackInReach, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
+import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rackInReach, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
 import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
@@ -238,7 +238,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     b = { ...b, headline: heard.headline }
     if (siren) b = { ...b, ...sirenWakes(level, b.actors, b.attention, b.player.at) }
     // 09 rule 10, step 1: every job done short of the last the night needs wakes the pairs nearest the jobs left.
-    else if (e.done < e.needed) b = { ...b, actors: jobWakes(b.actors, b.attention, jobsLeft(level, b.relaysOn), b.player.at) }
+    else if (e.done < e.needed) b = { ...b, actors: jobWakes(b.actors, b.attention, jobsLeft(level, b.relaysOn), b.player.at, wayOut(level)) }
   }
 
   // ---- R42, R56: the map up or down, and the blue ink
