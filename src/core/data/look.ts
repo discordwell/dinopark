@@ -1487,10 +1487,11 @@ export const GUARD_SCENE = {
    * the owner's: the gunshot, the man, the turn. [mine] Undo: turnAfterShot -0.5 (from the hit, round nineteen's).
    * Round twenty-one's frames at 20 fps (.audit/r21/framed-compact-0-s5.png, compact saveSide in front): his shot comes
    * with him still outside the frame's left edge (heard, not seen), his chest enters about 0.2 s later (046), and a turn
-   * from the shot was half done by then; from 0.25 s after it, he is in the frame before the head leaves you. [mine]
+   * from the shot was half done by then. 0.25 still had the head moving two frames before he showed (framed-compact-0-s6.png
+   * 044 to 047); 0.35 starts it as he comes in and ends it before the earliest leap (saveShoulder's 0.61). [mine]
    * Undo: turnAfterShot 0.
    */
-  struck: { fromShot: 0, fromShotBehind: -0.5, steady: 0.4, steadyBehind: 1, asideBehind: 8, standMetres: 2.4, backSeconds: 0.35, headDegrees: 110, turnAfterShot: 0.25, turnSeconds: 0.25 },
+  struck: { fromShot: 0, fromShotBehind: -0.5, steady: 0.4, steadyBehind: 1, asideBehind: 8, standMetres: 2.4, backSeconds: 0.35, headDegrees: 110, turnAfterShot: 0.35, turnSeconds: 0.25 },
 } as const
 
 /**
