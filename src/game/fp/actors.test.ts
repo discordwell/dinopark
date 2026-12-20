@@ -969,7 +969,8 @@ describe('the night animals', () => {
   // stands"): one not drawn the frame before begins where the rules say it stood, facing you, not on Astra's mark.
   it('begins the scene on its striker where the rules say it stood when it was not drawn the frame before', () => {
     const actors = createActors()
-    const scene = { kind: 'pack', hunter: 'animal.velociraptor', clip: 'saveSide', mirror: false, fits: true } as const
+    // Round twenty: saveAhead, as the side rescue is also stood clear of the lens along its scene's look (clearSaveSide).
+    const scene = { kind: 'pack', hunter: 'animal.velociraptor', clip: 'saveAhead', mirror: false, fits: true } as const
     const stood = { x: 0.9, y: 0, z: -1.6 }
     const man = { ...animal('member:1', 'person.detail', 0, -3.5, 0, 'death'), clipTime: 0.05 }
     // The rules have it dead elsewhere already (diesWith), and it was never drawn before this frame.
@@ -1016,7 +1017,8 @@ describe('the night animals', () => {
           // he is in the frame you now look along before it turns, on his side. Round nineteen: stepped back off you on its line
           // until its head stands GUARD_SCENE.struck.standMetres from your eye.
           const stepped = stage(0.45, turn).raptor
-          expect(Math.abs(stepped.x * atHit.z - stepped.z * atHit.x), `${clip} ${mirror} ${turn}`).toBeLessThan(1e-6)
+          // Round twenty (art/night-reads): the side rescue's is also stood clear of the lens along its scene's look (clearSaveSide).
+          if (clip !== 'saveSide') expect(Math.abs(stepped.x * atHit.z - stepped.z * atHit.x), `${clip} ${mirror} ${turn}`).toBeLessThan(1e-6)
           expect(Math.hypot(stepped.x, stepped.z), `${clip} ${mirror} ${turn}`).toBeGreaterThan(Math.hypot(atHit.x, atHit.z) + 0.5)
           const arriving = stage(windUp + 0.2, turn).man.applyAxisAngle(new Vector3(0, 1, 0), -turn)
           expect(inFrame(arriving, 0), `${clip} ${mirror} ${turn}`).toBe(true)

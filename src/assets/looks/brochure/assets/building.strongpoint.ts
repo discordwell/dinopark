@@ -1,6 +1,6 @@
 import { WAY_OUT_BOARD } from '../../../../core/data/look.ts'
 import { wayOutPanel } from '../wayout.ts'
-import { socketIds, socketPanel } from '../jobs.ts'
+import { mapShelter, socketIds, socketPanel } from '../jobs.ts'
 import { Mesh } from 'three'
 import { selectFrontage, shelterFronts } from '../frontage.ts'
 import type { Light } from '../press.ts'
@@ -225,10 +225,10 @@ export default define('building.strongpoint', (press, variant) => {
       flightDeck(m)
       padEnd = m.vertexCount
       const ids = socketIds(variant)
-      const n = variant >= 64 ? Math.min(6, Math.floor(variant / 64)) : 2
+      const n = variant === mapShelter ? 0 : variant >= 64 ? Math.min(6, Math.floor(variant / 64)) : 2
       lamps = ids.length ? ids : Array.from({length: n}, (_, i) => open ? 1 : variant & (1 << i))
       wayIn(m, lamps)
-      if (!open) wayOutPanel(m, [], 3.11, 9.18, 2.68)
+      if (!open && lamps.length) wayOutPanel(m, [], 3.11, 9.18, 2.68)
       m.surface = tile.enamel
       course(m, ink, 6.72, 0.64, 19.7, 19.7, 3.21)
       course(m, concrete, 7.36, 0.38, 20, 20, 3.31)
@@ -267,7 +267,7 @@ export default define('building.strongpoint', (press, variant) => {
     if (m.night) {
       fronts.push(m.vertexCount)
       shelterFronts(m)
-      wayOutPanel(m, lamps, 6.04, 9.998, 10.2, true)
+      wayOutPanel(m, lamps, 6.04, 9.998, lamps.length ? 10.2 : 4.2, true)
     }
     return m
   }, { seconds: 3.2 })
@@ -330,7 +330,7 @@ function interlock(m: Cut, open: boolean, lamps: number[]) {
     for (const dy of [-.111, .11])
       m.at([s * .122, y + dy, 9.81], 0, () => m.panel(open ? paper : red, 0, 0, 0, .37, .107), 1, -s * .67)
   }
-  socketPanel(m, lamps)
+  if (lamps.length) socketPanel(m, lamps)
 }
 
 function stair(m: Cut) {
