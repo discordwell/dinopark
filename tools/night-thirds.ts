@@ -15,6 +15,7 @@ import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { NIGHT_THIRDS } from '../src/core/data/breach.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
 import { withWay } from '../src/core/breach/mapNight.ts'
+import { distance } from '../src/core/geom/vec2.ts'
 import { playNight } from './night-measure.ts'
 import { doorNight } from './night-lead.ts'
 
@@ -35,6 +36,8 @@ export interface ThirdsRow {
   readonly minutes: number
   /** Seconds from the night's first tick at which each fight began. */
   readonly fightsAt: readonly number[]
+  /** For each fight, whether its pair was the night's own ('own') or woken by a job and there or on its way. */
+  readonly fightsBy: readonly string[]
   readonly thirds: readonly [number, number, number]
   readonly longestQuiet: number
   readonly men: number
@@ -68,6 +71,7 @@ export function thirdsNight(way: NightWay, park: ReferenceParkName, seed: number
   const lastHostile = new Map<string, number>()
   const fightsAt: number[] = []
   const jobsAt: number[] = []
+  const fightsBy: string[] = []
   let first: number | null = null
   let last = 0
   let quietSince: number | null = null
@@ -99,7 +103,12 @@ export function thirdsNight(way: NightWay, park: ReferenceParkName, seed: number
     }
     for (const g of hostileNow) {
       const was = lastHostile.get(g)
-      if (was === undefined || tick - was > gap) fightsAt.push(Math.round(((tick - first) / TICK_HZ) * 10) / 10)
+      if (was === undefined || tick - was > gap) {
+        fightsAt.push(Math.round(((tick - first) / TICK_HZ) * 10) / 10)
+        // Whether the pair had been woken by a job (09 rule 10), and whether it had reached the place it was woken to.
+        const members = a.actors.filter((x) => groupOf(x) === g && x.feedsAt !== undefined)
+        fightsBy.push(members.length === 0 ? 'own' : members.some((x) => distance(x.at, x.feedsAt!) <= NIGHT_THIRDS.atPlaceMetres) ? 'woken, there' : 'woken, on its way')
+      }
       lastHostile.set(g, tick)
     }
     if (a.opening !== null) return
@@ -114,7 +123,7 @@ export function thirdsNight(way: NightWay, park: ReferenceParkName, seed: number
   const thirds: [number, number, number] = [0, 0, 0]
   for (const f of fightsAt) thirds[Math.min(2, Math.floor((3 * f) / seconds)) as 0 | 1 | 2]++
   const ended = final.act === 'ending' ? final.card.ending : 'none'
-  return { way, park, seed, who, ended, minutes: Math.round((seconds / 60) * 10) / 10, fightsAt, thirds, longestQuiet: Math.round(longestQuiet), men, deaths, fired, hurts, jobsAt, woke }
+  return { way, park, seed, who, ended, minutes: Math.round((seconds / 60) * 10) / 10, fightsAt, fightsBy, thirds, longestQuiet: Math.round(longestQuiet), men, deaths, fired, hurts, jobsAt, woke }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
