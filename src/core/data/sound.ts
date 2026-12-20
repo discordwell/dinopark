@@ -610,21 +610,28 @@ export const VOICES = {
    * it (`leather`), then its safety off (`click`); the take and the draw are over the night's bed (the first table had them
    * 5 dB under it), and the paper under what it is quieter than in meaning (it was 4.9 LU over a settling animal). `wreck`: a wrecked helicopter found, the wind in its torn metal, a creak and the thin skin ringing once,
    * from where it lies (higher than first built, which read as a station's save: colour 1.7 dB, shape 3.3 dB).
+   * Sound sixteen: the map going down over the night's bed (round fifteen's table: -29.3 against the bed's -27.8), since under
+   * the map's night a player lowers it on a growl and should hear it lowered.
    */
   map: {
     up: { level: 0.17, seconds: 0.5, hz: 2600, q: 0.7, crackles: 7, crackleHz: 4200, crackle: 0.5 },
-    down: { level: 0.17, seconds: 0.3, hz: 2200, q: 0.7, crackles: 3, crackleHz: 3800, crackle: 0.4, slapHz: 700, slap: 0.8 },
+    down: { level: 0.27, seconds: 0.3, hz: 2200, q: 0.7, crackles: 3, crackleHz: 3800, crackle: 0.4, slapHz: 700, slap: 0.8 },
     pencil: { level: 0.22, strokes: [0, 0.16, 0.3], seconds: 0.11, hz: 5200, q: 1.6 },
     take: { level: 0.75, grip: { hz: 1500, q: 3, seconds: 0.04, gain: 0.8 }, check: { at: [0.3, 0.42], hz: [3000, 2200], seconds: 0.02, gain: 1.2, q: 6 } },
     draw: { level: 0.9, leather: { hz: 900, q: 0.9, seconds: 0.22, gain: 0.6 }, click: { at: 0.26, hz: 2800, seconds: 0.015, gain: 1.1, q: 6 } },
     wreck: { level: 0.34, fromHz: 330, toHz: 210, seconds: 1.6, grainHz: 23, lowpassHz: 2400, ringHz: 1450, ringQ: 25, ringAt: 0.9, ringSeconds: 1.2, ring: 0.6 },
   },
+  /**
+   * Sound sixteen (round fifteen's table: the last round 1.3 dB over a shot, so it might read as a bigger shot): the last
+   * round is the same shot with no slide coming home (`slide`), and the slide caught open after the bang's body (`lock.at`),
+   * a dry catch and a thin hollow ring, quieter, so it is heard as empty and not as louder.
+   */
   pistol: {
     level: 0.5,
     crackSeconds: 0.01, crackHz: 4200, bodyHz: 210, toHz: 90, bodySeconds: 0.1, body: 0.5, boomHz: 1200,
     echoes: [[0.18, 0.2, 2600], [0.42, 0.1, 1400]], rollSeconds: 0.9, rollHz: 220, roll: 0.12,
     slide: { at: [0.03, 0.075], hz: [3200, 2100], seconds: 0.02, gain: 1.1, q: 6 },
-    lock: { at: 0.07, hz: 1600, seconds: 0.04, gain: 0.5, q: 4, ringHz: 3400, ringQ: 30, ringSeconds: 0.25, ring: 0.25 },
+    lock: { at: 0.15, hz: 1600, seconds: 0.04, gain: 0.35, q: 4, ringHz: 3400, ringQ: 30, ringSeconds: 0.35, ring: 0.1 },
   },
   /** R80: a station that saves: the bolt thrown behind you, and a low warm hum of safety. */
   save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4, humLowpassHz: 900 },
@@ -874,6 +881,15 @@ export const COMING_SOUND = {
   growlLowpassHz: 900,
   growl: 0.25,
   sizeCents: -1800,
+  /**
+   * Sound sixteen (round fifteen's table: the big one's growl and a raptor's 3.1 dB apart in colour and 3.5 in shape, under
+   * NIGHT_PROOF.confuse): a larger animal's throat band is lower by `sizeBandCents` an unit of size over a raptor's, and its
+   * rattle beats slower by `sizeRattle` of its rate an unit. Mine.
+   */
+  sizeBandCents: -2200,
+  sizeRattle: -1.4,
+  /** And its chest louder under the throat: the growl's own level times 1 + `sizeGrowl` an unit of size. */
+  sizeGrowl: 3,
   /** A larger animal's is louder: its level times 1 + `sizeGain` an unit of size over a raptor's (KINDS). */
   sizeGain: 3,
   /** The glide to each frame's share (seconds, a time constant). */
@@ -1622,17 +1638,16 @@ export const EARS = {
  * Sound fifteen, step 2 (R177 (1), R182 (2); the research's rules 4 and 5): the growl, from where the animal stands, for its
  * whole lead to the bite. The rules' growl (`tell`, gameplay's R182 (1): `inSeconds` 2 out of view, 1 in it) starts the
  * near voice's snort and the first of its growl (VOICES.near), and under it a held growl (coming.ts, COMING_SOUND's voice)
- * that rises over the lead (`lead`, or `leadSeconds` when the rules give none) and holds risen `holdSeconds` past it, moved
+ * that rises over the lead (`lead`, or `leadSeconds` when the rules give none) and holds risen ANIMAL_UNSEEN.growlHoldsSeconds past it (the rules' own), moved
  * with the animal every frame, until its bite lands, it dies or it leaves the night. Within `reachMetres` (FODDER.stalkMetres,
  * where a raptor crouches to leap: biting reach) it is close-miked: its breath and snarl open over the growl (`close`, a
  * band at `closeHz` and the rattle quicker by `closeRattle`), so an animal that can bite you sounds different from one
- * farther off. `holdSeconds` is gameplay's ANIMAL_UNSEEN.growlHoldsSeconds; mine until it is on main.
+ * farther off.
  */
 export const GROWL = {
   leadSeconds: 2,
   /** Its held growl begins this far risen (the coming's begins at COMING_SOUND.startShare), so it is clear from its first moment. */
   startShare: 0.7,
-  holdSeconds: 4,
   reachMetres: 8,
   close: { hz: 2600, q: 1.4, gain: 0.55, inSeconds: 0.12 },
   closeRattle: 1.35,
@@ -1699,4 +1714,81 @@ export const BEHIND = {
   echoSeconds: 0.016,
   echoGain: 0.45,
   echoHz: 2400,
+} as const
+
+/**
+ * Sound sixteen (R188 (2); 09 sections 2, 3.1 and 12): the sounds of prototype 1, the zone's room behind the map's night,
+ * each heard as the room lane's event says (src/contract/room.ts on lane/room). Every number mine, 2026-12-20, to be heard
+ * by its cold players.
+ * - `gate`: the keeper's gate swung (keeperGate): a short hinge squeal, the latch's clack, the mesh's rattle, the post's knock.
+ * - `ratchet`: the hatch's wheel, one pawl a click every `everySeconds` while the wheel turns (one `wheel` event a tick; the
+ *   engine lets one in each), none once let go: the click's pitch, its body and the seal's groan rise with the share turned.
+ * - `ajar`: the seal giving and the lid lifted a hand's width onto its stay (hatchAjar); `open`: the lid swung right back
+ *   and laid down on its stop (the whole of it, as you go through: hatchDown, hatchUp).
+ * - `ladder`: a boot on each steel rung and a hand on the rail, `rungs` of them `everySeconds` apart (after `open`).
+ * - `hum`: the room's lights and air, held while you are in it (scene `below.inRoom`).
+ * - `lever`: the lever thrown home (leverThrown): the spring's creak, its clunk, the contacts' snap; `alarmDies`: the alarm's
+ *   hum after it, sagging `sag` in pitch and gone over `seconds`.
+ * - `dart`: the dart gun's pop (pneumatic: no low report, as a pistol has) and its slow reload, `reloadSeconds` long.
+ * - `stumble`, `slur`: a darted animal (3.1): its feet going from under it and its call slowed and sagging.
+ * - `overhead`: from below, an animal walking within `metres` overhead, its feet through the ground (`lowpassHz`), at most one
+ *   step each `stepSeconds` for one that has moved `movedMetres` since its last.
+ * - `rumble`: from below, at a hatch (`hatchMetres`), an animal standing within `animalMetres` of it heard through the steel:
+ *   its breath and its weight shifting, under `lowpassHz`, and its breath's throat (`throatHz`) faintly, so a laptop plays it;
+ *   with none there, nothing. Levels set by the table: the first render had the gate, the lever, the rumble and the feet
+ *   overhead under the night's bed on a laptop's speakers.
+ */
+export const ROOM_SOUND = {
+  gate: { level: 0.5, squealHz: [1800, 2500], squealSeconds: 0.22, squeal: 0.3, latchAt: 0.24, latchHz: [2600, 1400], latch: 1.6, rattleHz: 3400, rattleSeconds: 0.3, rattle: 0.6, rattleRateHz: 24, postHz: 110, postSeconds: 0.14, post: 0.25 },
+  ratchet: { level: 1.4, everySeconds: 0.14, pawlHz: 2300, pawlRise: 0.3, bodyHz: 620, bodySeconds: 0.05, body: 0.7, ringHz: 1900, ringSeconds: 0.08, ring: 0.12, groanFrom: 0.7, groanHz: 85, groanSeconds: 0.16, groan: 0.35 },
+  ajar: { level: 0.55, suckHz: 3000, suckSeconds: 0.16, suck: 0.35, groanHz: 70, groanBandHz: 420, groanSeconds: 0.55, groan: 0.7, stayAt: 0.6, stayHz: 320, staySeconds: 0.2, stay: 0.8 },
+  open: { level: 0.6, groanHz: [90, 62], groanBandHz: 380, groanSeconds: 0.95, groan: 0.75, clangAt: 1.0, clangHz: 880, clangSeconds: 0.8, clang: 0.7, thudHz: 170, thudSeconds: 0.18, thud: 0.9 },
+  ladder: { level: 1, rungs: 6, everySeconds: 0.42, bootHz: 1100, rungHz: 460, rungSeconds: 0.16, rung: 0.8, handAt: 0.18, handHz: 2200, hand: 0.25 },
+  hum: { level: 0.12, hz: 60, harmonics: [1, 2, 3, 5], airHz: 500, air: 0.5, inSeconds: 0.8, outSeconds: 0.5, rowSeconds: 6, heldSeconds: 600 },
+  lever: { level: 0.65, creakHz: 1200, creakSeconds: 0.2, creak: 0.5, clunkHz: 95, clunkToHz: 60, clunkSeconds: 0.22, clunk: 0.5, bodyHz: 420, bodySeconds: 0.16, body: 1.4, snapAt: 0.03, snapHz: 3200, snap: 1 },
+  alarmDies: { level: 0.35, at: 0.15, hz: [120, 180, 240], buzzHz: 2400, buzz: 0.25, seconds: 2.6, sag: 0.7 },
+  dart: { level: 0.6, reloadLevel: 0.3, popHz: 1700, popSeconds: 0.03, pop: 1, hissHz: 4200, hissSeconds: 0.28, hiss: 0.3, ringHz: 2600, ringSeconds: 0.06, ring: 0.15, reloadSeconds: 2.6, breechHz: 2000, breech: 0.7, slideSeconds: 0.22, slideHz: 1400, slide: 0.25, seatAt: 0.7, seatSeconds: 0.45, seatHz: 1500, seat: 0.3, shutAt: 1.35, shutHz: 1800, shut: 0.9, chargeAt: 1.7, chargeSeconds: 0.7, chargeHz: 5000, charge: 0.25 },
+  /** A darted animal (3.1): its feet going from under it, `feet` apart, the last dragged, and its own call slowed `long` times, sagging `cents`. */
+  stumble: { level: 1.4, feet: [0, 0.17, 0.52], dragAt: 0.6, dragSeconds: 0.45, dragHz: 380, drag: 0.5 },
+  slur: { level: 0.9, long: 1.9, cents: [-80, -700] },
+  overhead: { metres: 14, lowpassHz: 450, volume: 1.2, stepSeconds: 0.55, movedMetres: 0.6 },
+  rumble: { level: 0.9, rowSeconds: 5, heldSeconds: 30, hatchMetres: 3, animalMetres: 4, lowpassHz: 170, breathHz: 0.35, breath: 0.8, throatHz: 380, throatQ: 1.2, throat: 0.5, shiftEverySeconds: [2, 4.5], shiftHz: 48, shiftSeconds: 0.35, shift: 0.6, inSeconds: 0.6, outSeconds: 0.4 },
+} as const
+
+/**
+ * Sound sixteen (R188 (2); 09 sections 7.1, 7.4, 8 and 12): the sounds of prototype 2, the second screen, as its lane's
+ * moments say. Every number mine, 2026-12-20. The day's alarm is the park's klaxon already built (`park.siren`); the
+ * radio is the night's wordless one (`radio.chatter`).
+ * - `chair`: the chair's move one way (7.4: 0.8 to 1.4 s of the two): a castor's roll and a creak; no breath, step, hand or
+ *   voice, so nothing in it says a person is in the room.
+ * - `truck`: the station's truck arriving and stopping: its diesel's firing, `rpm` falling, its tyres, a brake's sigh.
+ * - `rotor`: the helicopter passing over: the blades' slap at `slapHz`, the turbine's whine, rising and falling over `seconds`.
+ * - `gates`: the main gates on the town road: the motor and the rollers for `rollSeconds`, shut with a clang and a chain,
+ *   open with the latch's clank first and a soft stop.
+ */
+export const DESK_SOUND = {
+  chair: { level: 1, rollSeconds: 0.6, rollHz: 340, rollQ: 1.4, rumbleHz: 18, roll: 0.8, creakHz: 260, creakBandHz: 1100, creakQ: 12, creakSeconds: 0.24, creak: 0.35 },
+  truck: { level: 0.5, seconds: 3.4, firingHz: [42, 26], lowpassHz: 320, tyreHz: 900, tyre: 0.3, brakeAt: 2.6, brakeHz: 5200, brakeSeconds: 0.5, brake: 0.25 },
+  rotor: { level: 0.5, seconds: 4.5, slapHz: 5.5, bladeHz: 700, bladeQ: 2, whineHz: 2200, whine: 0.08 },
+  gates: { level: 0.55, rollSeconds: 2.4, motorHz: [140, 112], motorBandHz: 700, motor: 0.6, rollHz: 260, roll: 1, clangHz: 620, clangQ: 14, clangSeconds: 1.2, clang: 1.2, thudHz: 95, thudSeconds: 0.25, thud: 0.4, chainHz: 3000, chainSeconds: 0.4, chain: 0.3, latchHz: 1500, latch: 0.8, stopHz: 200, stop: 0.4 },
+} as const
+
+/**
+ * Sound sixteen (09 section 6, 08 section 6.2: the storm night; "rain covers footsteps and far prowls; the growl and the
+ * call carry through it"): the rain, a layer of the night's bed while the scene says it rains (scene `rain`). `on` is the
+ * named switch: off until the storm night exists, so no night rains today and nothing sets the scene's `rain`. The hiss on
+ * leaves and ground (`hiss`, a band from `lowHz` to `highHz`), its patter lower down (`body`), and drips off leaves, `drips`
+ * a second, each a tick in `dripHz`. It comes in over `inSeconds`. Mine, 2026-12-20; the table's growl-in-rain rows measure
+ * the growl over it by EARS.aboveDb, as sound fifteen's instrument does.
+ */
+export const RAIN = {
+  on: false,
+  level: 0.04,
+  inSeconds: 4,
+  hiss: { lowHz: 600, highHz: 7000, gain: 0.9 },
+  body: { hz: 900, gain: 0.6, patterHz: 9, patter: 0.35 },
+  drips: 9,
+  dripHz: [1800, 5200],
+  dripSeconds: 0.012,
+  drip: 0.4,
 } as const

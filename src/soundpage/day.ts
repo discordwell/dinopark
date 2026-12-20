@@ -83,6 +83,13 @@ const cueRows: readonly Row[] = [
   { id: 'build.tower:5', sound: 'build.tower', cue: one('build.tower', 1, 5), tells: 'Its second tier', event: 'the tower upgraded again (FbPen.tower 5)', deserves: 3 },
   { id: 'park.plot', sound: 'park.plot', cue: one('park.plot'), tells: 'Land bought', event: 'one of the two plots bought (asked of the builder)', deserves: 3 },
   { id: 'park.month', sound: 'park.month', cue: one('park.month'), tells: 'A month gone', event: "the calendar's month turns (asked of the builder)", deserves: 4 },
+  // Sound sixteen (R188 (2); 09 sections 7.1, 7.4 and 8): prototype 2, the second screen. Its alarm is park.siren; its radio radio.chatter.
+  { id: 'chair.roll', sound: 'chair.roll', cue: one('chair.roll'), tells: '(nothing said: the view moved)', event: "the chair's move, each way (7.4: 0.8 to 1.4 s)", deserves: 5 },
+  { id: 'radio.chatter', sound: 'radio.chatter', cue: one('radio.chatter', 0.6), tells: 'Your people, talking', event: 'an order given or answered (wordless)', deserves: 4 },
+  { id: 'truck.arrive', sound: 'truck.arrive', cue: one('truck.arrive'), seconds: 4, tells: 'The station is there', event: 'the station truck stops where it was sent', deserves: 3 },
+  { id: 'rotor.pass', sound: 'rotor.pass', cue: one('rotor.pass'), seconds: 5, tells: 'The helicopter is there', event: 'the helicopter sent', deserves: 3 },
+  { id: 'gates.shut', sound: 'gates.shut', cue: one('gates.shut'), seconds: 4, tells: 'The main gates are shut', event: 'Evacuate (or the first blow): the main gates shut', deserves: 2 },
+  { id: 'gates.open', sound: 'gates.open', cue: one('gates.open'), seconds: 4, tells: 'The main gates are open', event: 'the breakout over: the main gates open', deserves: 3 },
   { id: 'move.good', sound: 'move.good', cue: one('move.good'), tells: 'Good news', event: "the move's good news card", deserves: 2, seconds: 3 },
   { id: 'move.bad', sound: 'move.bad', cue: one('move.bad'), tells: 'Bad news (not doom)', event: "the move's bad news card", deserves: 2, seconds: 3 },
   { id: 'move.clock', sound: 'move.clock', cue: one('move.clock'), tells: 'The clock is running', event: "the move's regulatory clock card", deserves: 2, seconds: 3 },

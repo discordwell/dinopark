@@ -64,6 +64,22 @@ describe('the map key under the map night', () => {
     expect(held(session).some((k) => k === 'held:pistol' || k === 'held:rifle')).toBe(true)
   })
 
+  // Actors round twenty-one (Addendum 33 item 11: "check that the first press after the scene always does something a
+  // person sees"): it does not yet. For the picture's three seconds of paper after the checkpoint (view/opening.ts
+  // mapRaisedFor) a press raises the rules' map behind the paper already drawn up, so nothing on screen changes, and the
+  // map then stays up. The fix is in breachInput (mapfix's, asks/mapfix.md 2026-12-20 06:30Z); `it.fails` holds the
+  // finding until then and fails the day it is mended, when it becomes `it`.
+  it.fails('the first press after the checkpoint\'s scene, at any moment, is seen to do something', () => {
+    for (const after of [0, 0.5, 1, 2, 2.9, 3.5]) {
+      const session = createSession(start)
+      ticks(session, after)
+      const was = held(session).includes('held:map')
+      tap(session)
+      ticks(session, 0.2)
+      expect(held(session).includes('held:map'), `${after} s after the scene`).toBe(!was)
+    }
+  })
+
   it('a key held down across many ticks, its repeats included, is one press', () => {
     const session = createSession(start)
     session.input.press('KeyM', false)
