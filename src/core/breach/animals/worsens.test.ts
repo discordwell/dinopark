@@ -13,6 +13,8 @@ import { corridorBreachState, corridorLevel, corridorPoint } from '../../../test
 import { spawnActors, startHeadline } from './spawn.ts'
 import { jobWakes, stepAnimals } from './step.ts'
 
+/** You stand far off, by a third job left (`left`'s last), the one you are making for. */
+const YOU = { x: 0, z: -5000 }
 const ASLEEP: ActorAttention = { state: 'ignoring', seconds: 0, by: null, noticed: 0 }
 
 /** Pack `p`'s two raptors feeding round (x, 0). */
@@ -23,29 +25,37 @@ describe('a job done wakes the sleeping pairs nearest the jobs left', () => {
   // Pack 0 is already beside the job at 20 (within earshot): not held back. Pack 1 is the nearest of the rest.
   const actors = [...pair(0, 0), ...pair(1, 200), ...pair(2, 300)]
   const attention = actors.map(() => ASLEEP)
-  const left = [{ x: 20, z: 0 }, { x: 500, z: 0 }]
+  const left = [{ x: 20, z: 0 }, { x: 500, z: 0 }, { x: 0, z: -4990 }]
   const feeds = (as: readonly Actor[], p: number) => as.filter((a) => a.pack === packId(p)).map((a) => a.feedsAt)
 
   it('wakes the nearest held back, to feed short of the job left nearest it on its own side, asleep to you', () => {
-    const one = jobWakes(actors, attention, left, 1)
+    const one = jobWakes(actors, attention, left, YOU, 1)
     expect(feeds(one, 1)).toEqual([{ x: 20 + JOB.wokenFeedMetres, z: 0 }, { x: 20 + JOB.wokenFeedMetres, z: 0 }])
     expect(feeds(one, 0)).toEqual([undefined, undefined])
     expect(one.every((a) => a.mode === 'feeding')).toBe(true)
-    const two = jobWakes(actors, attention, left, 2)
+    const two = jobWakes(actors, attention, left, YOU, 2)
     expect(feeds(two, 2)).toEqual([{ x: 500 - JOB.wokenFeedMetres, z: 0 }, { x: 500 - JOB.wokenFeedMetres, z: 0 }])
     expect(distance(two[4]?.feedsAt ?? { x: 0, z: 0 }, left[1]!)).toBeCloseTo(JOB.wokenFeedMetres)
   })
 
   it('wakes none awake to you, searching, dead or turned (a pair sent home stays home)', () => {
     const busy = actors.map((a): Actor => (a.pack === packId(1) ? { ...a, turned: { phase: 'gone', since: tickOf(0) } } : a.pack === packId(2) && a.id === actorId(5) ? { ...a, mode: 'dead' } : a))
-    expect(jobWakes(busy, attention, left, 3)).toBe(busy)
-    expect(jobWakes(actors, attention.map((x, i) => (i === 2 ? HOSTILE : x)), left, 1).filter((a) => a.feedsAt !== undefined).map((a) => a.pack)).toEqual([packId(2), packId(2)])
-    expect(jobWakes(actors.map((a) => (a.pack === packId(1) ? { ...a, mode: 'search' as const } : a)), attention, left, 1).filter((a) => a.feedsAt !== undefined).map((a) => a.pack)).toEqual([packId(2), packId(2)])
+    expect(jobWakes(busy, attention, left, YOU, 3)).toBe(busy)
+    expect(jobWakes(actors, attention.map((x, i) => (i === 2 ? HOSTILE : x)), left, YOU, 1).filter((a) => a.feedsAt !== undefined).map((a) => a.pack)).toEqual([packId(2), packId(2)])
+    expect(jobWakes(actors.map((a) => (a.pack === packId(1) ? { ...a, mode: 'search' as const } : a)), attention, left, YOU, 1).filter((a) => a.feedsAt !== undefined).map((a) => a.pack)).toEqual([packId(2), packId(2)])
+  })
+
+  it('sends none to the job left nearest you, the one you are making for', () => {
+    // You by the job at 20: pack 0 beside it stays; packs 1 and 2 go to the one at 500 (the third is farther).
+    const toward = jobWakes(actors, attention, left, { x: 0, z: 30 }, 3)
+    expect([0, 1, 2].map((p) => feeds(toward, p)[0])).toEqual([undefined, { x: 500 - JOB.wokenFeedMetres, z: 0 }, { x: 500 - JOB.wokenFeedMetres, z: 0 }])
+    // With one job left, it is the one.
+    expect(feeds(jobWakes(actors, attention, [left[0]!], { x: 0, z: 30 }, 1), 1)).toEqual([{ x: 20 + JOB.wokenFeedMetres, z: 0 }, { x: 20 + JOB.wokenFeedMetres, z: 0 }])
   })
 
   it('off, or with no job left, wakes nobody', () => {
-    expect(jobWakes(actors, attention, left, 0)).toBe(actors)
-    expect(jobWakes(actors, attention, [], 2)).toBe(actors)
+    expect(jobWakes(actors, attention, left, YOU, 0)).toBe(actors)
+    expect(jobWakes(actors, attention, [], YOU, 2)).toBe(actors)
   })
 })
 

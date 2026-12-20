@@ -375,8 +375,9 @@ export const JOB = {
   callGapSeconds: 4,
   /**
    * 09 section 14 step 1 and rule 10, "the island worsens", on today's night (lane/pack, 2026-12-20; R188 (1)): each job
-   * done but the last the night needs wakes this many of the sleeping pairs nearest the jobs not yet done (of those not
-   * already within `earshotMetres` of one), nearest first; each walks to the job left nearest it and feeds there,
+   * done but the last the night needs wakes this many of the sleeping pairs nearest the jobs not yet done, all but the
+   * one nearest you (the one you are likely making for: what worsens lies ahead, later in the night, and nothing moves
+   * toward where you are about to look, R182), of the pairs not already within `earshotMetres` of one, nearest first; each walks to the job left nearest it and feeds there,
    * `wokenFeedMetres` short of its lever on the side it came from, asleep to you as before (the truce, R182's growl and
    * the second fight hold as for any pair). So the jobs left gain hunters as the night goes on, and their red lamps count
    * them. It adds no animal (Addendum 15): the pairs are the night's own. A pair that has turned (following, sent home,

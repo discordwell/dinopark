@@ -1174,13 +1174,17 @@ export function sirenWakes(level: BreachLevel, actors: readonly Actor[], attenti
 }
 
 /**
- * 09 rule 10, step 1 ("the island worsens", `JOB.wakes`): a job done wakes the sleeping packs nearest the jobs `left`
- * (their levers), `most` at most, nearest first, of those not already within `JOB.earshotMetres` of one; each takes as
- * its feeding place (`Actor.feedsAt`) the point `JOB.wokenFeedMetres` from the job left nearest it, on the side it comes
- * from, and walks there feeding, asleep to you. Asleep: every member feeding, ignoring you and not turned (the second
+ * 09 rule 10, step 1 ("the island worsens", `JOB.wakes`): a job done wakes the sleeping packs nearest the `jobs` left
+ * (their levers) but the one nearest `you`, `most` at most, nearest first, of those not already within
+ * `JOB.earshotMetres` of one; each takes as its feeding place (`Actor.feedsAt`) the point `JOB.wokenFeedMetres` from the
+ * job nearest it, on the side it comes from, and walks there feeding, asleep to you. Asleep: every member feeding, ignoring you and not turned (the second
  * fight's pairs are their own).
  */
-export function jobWakes(actors: readonly Actor[], attention: readonly ActorAttention[], left: readonly Vec2[], most: number = JOB.wakes): readonly Actor[] {
+export function jobWakes(actors: readonly Actor[], attention: readonly ActorAttention[], jobs: readonly Vec2[], you: Vec2, most: number = JOB.wakes): readonly Actor[] {
+  // The job left nearest you is the one you are likely making for: none comes to it, so what worsens lies ahead of you,
+  // later in the night, and nothing is moved toward where you are about to look (R182).
+  const next = [...jobs].sort((x, y) => distance(x, you) - distance(y, you))[0]
+  const left = jobs.length > 1 ? jobs.filter((j) => j !== next) : jobs
   if (most <= 0 || left.length === 0) return actors
   const packs = new Map<PackId, Actor[]>()
   for (const a of actors) if (a.pack !== null && huntsBySight(a.kind)) packs.set(a.pack, [...(packs.get(a.pack) ?? []), a])
@@ -1188,7 +1192,7 @@ export function jobWakes(actors: readonly Actor[], attention: readonly ActorAtte
     left.reduce((best, j) => (distance(j, at) < best.d ? { job: j, from: at, d: distance(j, at) } : best), { job: left[0] as Vec2, from: at, d: Infinity })
   const woken = [...packs].filter(([, members]) => members.every((a) => a.mode === 'feeding' && a.turned === undefined && (attention[a.id]?.state ?? 'ignoring') === 'ignoring'))
     .map(([pack, members]) => ({ pack, near: members.map((a) => nearest(a.at)).sort((x, y) => x.d - y.d)[0] as { job: Vec2; from: Vec2; d: number } }))
-    .filter((p) => p.near.d > JOB.earshotMetres + EPSILON)
+    .filter(({ pack }) => (packs.get(pack) ?? []).every((a) => jobs.every((j) => distance(a.at, j) > JOB.earshotMetres + EPSILON)))
     .sort((x, y) => x.near.d - y.near.d || x.pack - y.pack)
     .slice(0, most)
   if (woken.length === 0) return actors
