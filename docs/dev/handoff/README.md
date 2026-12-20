@@ -56,18 +56,31 @@ where a page and this list differ, this list is what `main` holds:
 Ended earlier, their work on main: mapfix (the M key as a press), design rounds 1 to 7 (`docs/design/round-*`),
 the cold players (`lane/proof*`, accounts in `docs/play/`).
 
-**Restart order at home.** The first three, because the night is what the owner judges first and his side's
-three step-mode players could not finish it (`docs/play/night-step-11` to `-13`, ruling R191):
+**Restart order at home.** The night is what the owner judges first. His side's three step-mode players could
+not finish the map's night (`docs/play/night-step-11` to `-13`, ruling R191); what they named first is now on the
+test door and has not been replayed by a player. So, first:
 
-1. **way**, with **look** beside it: a ring a person can walk to and a job seen from its ring; the lie's turn
-   given its radio and its words; nothing of the old night's goal drawn under `&way=map`.
-2. **gameplay**: guards who die seldom, and what a player without rounds can do; measured with `tools/play/`.
-3. **sound** and **actors** together: the guard's save heard and seen in the owner's order.
+1. **Replay those three parks in step mode on what is live** (`/?park=compact|sprawling|exposed&attack=door&way=map`),
+   before any lane restarts, and let the accounts choose the order of the rest. Mended since their nights: a lamp
+   burning all night at each job the town's gate waits for, and each job's own beacon; the radio calling at the
+   lockdown with its line and its sound, and E shown at it; a pack that hurt the player goes back to its food, and a
+   man's death ends the fight with his killer's pack (a scripted first-timer's men lost went from 2.94 to 0.94 a
+   night); the save logged sound by sound; a drawn gun showing its rounds at once; the red wash gone; the map taught
+   at the guard post. Not mended: `job.done:1` still sounds under the map's night; the oval and the fan draw a
+   fresh error at each raise (the way page, item 10, wants a ruling); the booth, the wrecks and the town's gate have
+   no colliders; the paper leaves out rails, barriers and walls.
+2. **way** with **look** beside it, for what that replay finds and the four unmended things above; and the way
+   lane's own finding that a map's night in `tools/play/` runs about twenty times slower since its warmed fields
+   (the play page), which makes every balance table slow.
+3. **core**: its branch must first choose between re-pinning the room's, the way's and the night's tests to its
+   re-saved parks and taking the tower's longer reach back out. The costs tables
+   (`docs/design/round-8/costs.md` and `costs-2.md`) wait on the owner's choice.
 
-Then core and island (core's branch must first choose between re-pinning the room's, the way's and the night's
-tests to its re-saved parks and taking the tower's longer reach back out; the costs tables `docs/design/round-8/costs.md` and `costs-2.md` wait on the owner's
-choice), builder, the two prototypes (each still owes a cold player before it leaves the test door, R188),
-pack, play.
+Then gameplay with pack (the worsening and men lost measured together; the racks on the map's night, where a
+first-timer on the exposed park is still without rounds about 8 minutes a night; flares, built and off, wait on the
+owner's choice of what a flare does), sound and actors (the pack backing off must be seen and heard as backing off;
+the room's and desk's cues), island and builder (the wait after the island's cut), the two prototypes (each still
+owes a cold player before it leaves the test door, R188), play.
 
 ## The gate, as commands
 
