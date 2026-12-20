@@ -94,3 +94,32 @@ describe('prowling (R177 (1): "you can hear directionally where they\'re prowlin
     expect(sideOf(prowled!.pan, prowled!.ahead!)).toBe('left')
   })
 })
+
+describe('every animal sound has an animal behind it (R182 (2))', () => {
+  // Found playing (sound fifteen, tools/sound/ears.ts): the pack's answer to a hiss came from a made-up place 3 m off.
+  it("answers a pack's hiss only from another of its pack, where that one stands, listed with whose it is", () => {
+    const { engine } = engineAt()
+    const hisser = raptor(0, -10, { stirred: 'found' })
+    const mate = raptor(-9, 0, { stirred: 'found', key: 'actor:4' })
+    const scene = night([hisser, mate])
+    const answers = Array.from({ length: 40 }, (_, i) => {
+      const t = i * 20
+      engine.update(scene, ear, t)
+      engine.cue({ sound: 'animal.hiss', at: { x: 0, y: 0, z: -10 }, volume: 1 }, scene, ear, t)
+      return engine.update(scene, ear, t + 0.04).filter((h) => h.key === 'pack.answer')
+    }).flat()
+    expect(answers.length).toBeGreaterThan(0)
+    for (const a of answers) {
+      expect(a.who).toBe('actor:4')
+      expect(sideOf(a.pan, a.ahead!)).toBe('left')
+    }
+    const { engine: alone } = engineAt()
+    const lone = night([hisser])
+    const none = Array.from({ length: 40 }, (_, i) => {
+      alone.update(lone, ear, i * 20)
+      alone.cue({ sound: 'animal.hiss', at: { x: 0, y: 0, z: -10 }, volume: 1 }, lone, ear, i * 20)
+      return alone.update(lone, ear, i * 20 + 0.04).filter((h) => h.key === 'pack.answer')
+    }).flat()
+    expect(none).toEqual([])
+  })
+})

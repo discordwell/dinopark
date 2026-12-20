@@ -323,6 +323,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   let diedAt = -Infinity
   /** Round three: each roused pack (by its voice) and when it was last heard, so its alarm is its first warning only. */
   const roused = new Map<number, number>()
+  /** Sound fifteen: a pack mate's answer, scheduled by a cue, reported with the next update's starts (op=heard lists every animal sound). */
+  const answered: HeldStart[] = []
   /** Round three: the animals crouched to leap last frame, so each crouch tells once. */
   let crouched = new Set<string>()
   /** Round six: the packs (by voice) a job's horn had called last frame, so each answers its blast once. */
@@ -393,7 +395,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     update(scene, heardBy, now) {
       listener = heardBy
       const until = now + MIX.aheadSeconds
-      const started: HeldStart[] = []
+      const started: HeldStart[] = answered.splice(0)
       switch (scene.kind) {
         case 'day':
           if (mode !== 'day') {
@@ -730,6 +732,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           const side = place({ ...cue, at: { x: mate.at.x, y: 0, z: mate.at.z }, volume: cue.volume * 0.7 }, pack, undefined, mate.walled === true)
           warningOf(animalStrike({ ctx, out: side.node, t: after, rng }, mate), kind)
           if (mate.key) prowl.heard(mate.key, after)
+          answered.push({ key: 'pack.answer', gain: side.heard.gain, pan: side.heard.pan, ahead: side.heard.ahead, metres: side.heard.metres, at: after, ...(mate.key ? { who: mate.key } : {}) })
         }
         return { ...heard, as }
       }
