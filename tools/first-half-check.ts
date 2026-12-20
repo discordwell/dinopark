@@ -503,10 +503,15 @@ async function afterTheBell(page: Page): Promise<void> {
   const nightUp = (): Promise<boolean> => page.evaluate(() => window.__dino?.ready === true)
   let clicks = 0
   let byButton: string | null = null
+  // The island is taken off the page at its cut, some seconds before the night is ready: a cut at a month's roll left
+  // this loop reading an island that was gone (candidate 75's gate). Gone means cut: stop and wait for the night.
+  const gone = (): Promise<boolean> => page.evaluate(() => window.__island === undefined)
   for (let months = 0; months < PLAYER_RULES.monthsMost && !(await nightUp()); months++) {
+    if (await gone()) break
     const now = await island()
     if (now.cut) break
     for (const a of planMonth('follower', now)) {
+      if (await gone()) break
       const at = await island()
       const r = islandClick(at, a)
       if (!r.ok) continue
@@ -517,7 +522,7 @@ async function afterTheBell(page: Page): Promise<void> {
       clicks++
       if (r.island.cut) break
     }
-    if ((await page.evaluate(() => window.__island === undefined)) || (await island()).cut) break
+    if ((await gone()) || (await island()).cut) break
     const inMonth = await page.evaluate(() => window.__island!.inMonth())
     await step(page, ISLAND_LOOK.monthSeconds - inMonth + 0.05)
   }
