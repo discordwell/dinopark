@@ -388,7 +388,7 @@ export const JOB = {
    * else that night asks is done at a place. One number per night, today's and the map's (`BreachState.way`).
    * [tuned, docs/design/round-8/worsens.md] Undo: both 0 (no job wakes any pair).
    */
-  wakes: { today: 0, map: 0 },
+  wakes: { today: 0, map: 1 },
   /** Where a pair a job woke feeds: this many metres from the job's lever, toward where it came from. [guess: past a crouching player's sight of 18 m under a lamp] */
   wokenFeedMetres: 20,
   /**
