@@ -35,6 +35,8 @@ export interface BreachHearing {
   readonly barredStep?: SiteCell
   /** Sound eight: the striker's asset (`animal.<species>`), so a man's scene is chosen as the view's is (asked of the view). */
   readonly assetOf?: (by: ActorId | 'headline') => string | undefined
+  /** Sound fifteen: the rounds left in the gun in hand after this tick (BreachState.rounds), so the pistol's last is heard. */
+  readonly rounds?: number
 }
 
 /**
@@ -82,8 +84,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('ui.cash', null, 0.8)]
     // the breach
     // Sound eleven: a round in the big one, which the rifle does not stop (05 rule 8), lands where the round ended, and it cries.
+    // Sound fifteen: under the map's night the pistol's own shot (its `gun`), its last round with the slide locked back.
     case 'shot':
-      return [cue('rifle.shot', ground(event.from)), ...(event.bigOne ? [cue('animal.flinch', ground(event.to))] : [])]
+      return [cue(event.gun === 'pistol' ? (hearing?.rounds === 0 ? 'pistol.lock' : 'pistol.shot') : 'rifle.shot', ground(event.from)), ...(event.bigOne ? [cue('animal.flinch', ground(event.to))] : [])]
     case 'dryFire':
       return [cue('rifle.dry')]
     // An animal down, heard where it fell, so it dies in its own voice (sound lane). Sound seven: one a man took down
@@ -235,19 +238,37 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'packGivesUp':
       return []
     // lane/way, 2026-12-19 (src/contract/way.ts, told sound in asks/sound.md): the map's night's events; nothing heard until sound gives them cues.
+    // Sound fifteen, the map's night (the way lane's events, on main 2026-12-20): the paper, the pencil, your hands, and
+    // what you find, each from where it is.
     case 'mapUp':
+      return [cue('map.up')]
     case 'mapDown':
+      return [cue('map.down')]
     case 'checkpoint':
+      return event.beat === 'pistol' ? [cue('pistol.take')] : event.beat === 'map' ? [cue('map.up')] : []
     case 'rings':
+      return [cue('map.pencil')]
     case 'wrecksFound':
+      return [cue('wreck.creak', ground(event.at))]
+    // The town's gate found locked down: its chain against a hand, the locked door's own rattle, from the gate.
     case 'gateShut':
+      return [cue('door.barred', ground(event.at))]
+    // R178 (1): his line from the radio where it stands (its words are the screen's).
     case 'radio':
+      return [cue('radio.chatter', ground(event.at))]
+    // R178 (2), (3): the character's wordless moment; nothing in the night makes a sound for it.
     case 'lockdown':
-    case 'gateOpens':
-    case 'rifleTaken':
-    case 'drawn':
-    case 'points':
       return []
+    // The last job pulled: the town's gate starts to open, far off, where it is.
+    case 'gateOpens':
+      return [cue('door.open', ground(event.at))]
+    case 'rifleTaken':
+      return [{ ...cue('rack.take'), count: event.rounds }]
+    case 'drawn':
+      return [cue('gun.draw')]
+    // A click with the map up shows or hides its points: the page's click.
+    case 'points':
+      return [cue('ui.click')]
     // R151 (gameplay, told sound): the rifle in your hands at the door; nothing of its own is heard yet (sound's to give it one).
     case 'armed':
       return []
@@ -271,9 +292,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'bigOneLeaves':
       return [cue('animal.settle', ground(event.from))]
     // R139 (sound seven): a striker you have not had in your frame tells you it is close, from where it is: a snort,
-    // a foot scraped, the first of a growl (VOICES.near).
+    // a foot scraped, the first of a growl (VOICES.near). Sound fifteen (R177 (1), R182 (1)): the growl every bite comes
+    // after, from where it stands, rising over its seconds to the bite (`lead`) until the bite (engine.ts, GROWL).
     case 'tell':
-      return [cue('animal.near', ground(event.at))]
+      return [{ ...cue('animal.growl', ground(event.at)), lead: event.inSeconds }]
     // Sound seven, 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."): the blow at you, and the
     // animal that struck calling from where it struck; your breath after it is the scene's (`hurt`) until you mend.
     case 'hurt':
@@ -321,7 +343,8 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
     // Sound seven: a man's scene hears its animal where it struck from (its hit's `at`), not where the two go down.
     if (e.kind === 'guardSaves') {
       const hit = events.find((h): h is Extract<GameEvent, { kind: 'hit' }> => h.kind === 'hit' && h.hit.takenBy === e.member)
-      return saveCues(e, hit?.at ?? e.at, hit?.you, hearing?.assetOf?.(e.by))
+      const lies = e.by === 'headline' ? null : (hearing?.actorAt(e.by) ?? null)
+      return saveCues(e, hit?.at ?? e.at, hit?.you, hearing?.assetOf?.(e.by), lies ?? hit?.at ?? e.at)
     }
     // Sound eight, R150 (the owner: "Wounding them and not killing is a strat"): a round that hits and does not drop the
     // animal is heard in its cry where it stands, so a hit that wounds is not heard as a miss.
@@ -357,9 +380,11 @@ export function saveSceneOf(e: Pick<GuardSaves, 'member' | 'from' | 'clear' | 's
  * on the side the scene shows him coming from (`you`: where you stood and looked at the hit), his boots along his run to
  * where the two go down, his second shot from where he is by then, the animal (`striker`, where it struck from) turning
  * on him, the contact, and both down: a pack hunter dies with him, a large animal falls stunned. Then your breath, well.
+ * Sound fifteen (R182 (2): every animal sound comes from an animal): the animal goes down where the rules lay it (`lies`,
+ * the scene's saveDownAt or where it lies stunned), not where it struck from, which it has left by then.
  * Nothing of your own death in it (no bite, no ring, nothing ducked).
  */
-export function saveCues(e: GuardSaves, striker: Vec2, you?: { readonly at: Vec2; readonly yaw: number }, asset?: string): SoundCue[] {
+export function saveCues(e: GuardSaves, striker: Vec2, you?: { readonly at: Vec2; readonly yaw: number }, asset?: string, lies: Vec2 = striker): SoundCue[] {
   const S = SAVE_SOUND
   const scene = saveSceneOf(e, asset)
   const b = GUARD_SCENE.beats[scene.kind === 'pack' ? scene.clip : 'saveApex']
@@ -390,8 +415,8 @@ export function saveCues(e: GuardSaves, striker: Vec2, you?: { readonly at: Vec2
     at('animal.turn', ground(striker), shot + S.turnAt, S.turn.volume),
     at('member.hit', ground(e.at), shot + b.meet),
     ...(scene.kind === 'stun'
-      ? [at('member.die', ground(e.at), shot + down - S.landsBefore), at('animal.fall', ground(striker), shot + down)]
-      : [at('member.die', ground(e.at), shot + down), at('animal.die', ground(striker), shot + down)]),
+      ? [at('member.die', ground(e.at), shot + down - S.landsBefore), at('animal.fall', ground(lies), shot + down)]
+      : [at('member.die', ground(e.at), shot + down), at('animal.die', ground(lies), shot + down)]),
     at('player.mend.quiet', null, shot + down + S.wellAfter),
   ]
 }
@@ -503,7 +528,8 @@ export function fbSoundsFor(before: Flow, after: Flow): SoundCue[] {
   }
   if (b.kind === 'day' && b.waiting && a.kind === 'day' && !a.waiting) {
     const answer = a.answers.get(b.waiting.pen)
-    cues.push(cue(answer?.rounds === 'lethal' ? 'day.lethal' : 'day.stun'))
+    // A siren answered on the response screen (`?desk=1`) was heard there.
+    if (!(answer && 'kind' in answer)) cues.push(cue(answer?.rounds === 'lethal' ? 'day.lethal' : 'day.stun'))
   }
   // Sound fourteen (stranger Y, whole-y: "ui.cash plays at a day's end with no money change I could follow"): the till
   // only when the day's end brought money in; money gone out (a stun's cost over the takings) is the coin counted off.

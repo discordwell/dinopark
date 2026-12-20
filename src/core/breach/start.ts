@@ -3,11 +3,12 @@ import type { BreachSnapshot, BreachState, PlayerState } from '../../contract/br
 import type { Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { PublicPark, RiskRecord } from '../../contract/park.ts'
-import { tickOf } from '../ids.ts'
+import { seedOf, tickOf } from '../ids.ts'
 import { spawnActors, startHeadline } from './animals/spawn.ts'
 import { IGNORING } from './animals/step.ts'
 import { openingPlayer, startOpening } from './opening.ts'
 import { QUIET } from './party.ts'
+import { readyNight } from './ready.ts'
 
 /**
  * R51: at the cut, in the command center's dome (the opening's plan), facing the console, with
@@ -17,9 +18,12 @@ import { QUIET } from './party.ts'
  * The generator has already resolved the cull and the scatter (r62 to r65) into the level; the park
  * and the risk record are read by the ending card, not here.
  */
-export function startBreach(_park: PublicPark, _risk: RiskRecord, level: BreachLevel): BreachState {
+export function startBreach(park: PublicPark, risk: RiskRecord, level: BreachLevel): BreachState {
   const snapshot = startSnapshot(level)
-  return { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'bunker', holding: null, ending: null, nextId: 0, noises: [], opening: startOpening(level), party: [], trail: [], companion: QUIET, useHeld: false, map: null }
+  const breach: BreachState = { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'bunker', holding: null, ending: null, nextId: 0, noises: [], opening: startOpening(level), party: [], trail: [], companion: QUIET, useHeld: false, map: null }
+  // Round twenty-two (the hitch): what the rules build once a level, built here, at the cut, not in a tick.
+  readyNight({ version: 1, act: 'breach', seed: seedOf(level.seed), park, risk, level, breach })
+  return breach
 }
 
 /**

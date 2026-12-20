@@ -4,6 +4,11 @@
  * night is counted against 05's targets, so the rules can change under it and the count stays put.
  */
 export const NIGHT_MEASURE = {
+  /**
+   * Round twenty-two (the hitch): no rules tick takes longer than this, milliseconds, on the gate's machine
+   * (tools/night-hitch.ts; a 60 Hz frame is 16.7). [the coordinator's, round twenty-two]
+   */
+  tickMsMost: 20,
   /** 05 section 8, "at stake": eyes in sight, a hunter pack's animal seen this near. */
   eyesMetres: 48,
   /** 05 section 8: a woken pack (hostile, warning, or searching) this near, seen or not. */

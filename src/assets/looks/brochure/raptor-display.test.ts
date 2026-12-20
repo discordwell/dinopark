@@ -77,14 +77,28 @@ for (const name of ['animal.velociraptor', 'animal.dilophosaurus'] as const) {
     if (quills) {
       for (let i = 0; i < raised.length; i += 3) expect(raised[i]).toBe(folded[i])
     }
-    a.setPose('saveSide', .4)
+    a.setPose('saveShoulder', .4)
     const bite = shape()
     expect(bite).not.toEqual(folded)
+    if (!quills) {
+      expect(bite).toEqual(raised)
+      // Only the side rescue folds the sail against the turning skull.
+      // Check every vertex at the first shot and halfway through the snap.
+      for (const [seconds, share] of [[.5, .23], [.57, .115], [.64, 0], [1.03, 0]] as const) {
+        a.setPose('saveSide', seconds)
+        const now = shape()
+        let error = 0
+        for (let i = 0; i < now.length; i++)
+          error = Math.max(error, Math.abs(now[i]! - (folded[i]! + share * (raised[i]! - folded[i]!))))
+        expect(error).toBeLessThan(1e-6)
+        expect(head.userData.flushed).toBe(share > 0)
+      }
+    }
     const poses: [string, number][] = [
       ['rise', 10/30], ['mourn', 25/30], ['attack', 2], ['attack', 1.375], ['attack', 1], ['attack', 0],
-      ['eat', .8], ['saveSide', .4], ['saveShoulder', .4], ['saveAhead', .4],
+      ['eat', .8], ['saveShoulder', .4], ['saveAhead', .4],
     ]
-    if (quills) poses.push(['stunFall', .4])
+    if (quills) poses.push(['stunFall', .4], ['saveSide', .4])
     for (const [clip, t] of poses) {
       a.root.userData.mantle = clip === 'eat'
       a.setPose(clip, t)
