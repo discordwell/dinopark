@@ -33,15 +33,15 @@ describe('the batch runner', () => {
   it('plays a night with every rack empty on the rounds the player starts with, and counts the minutes dry', async () => {
     const firstTimer = await policyNamed('firstTimer')
     const o: BatchOptions = { ...OPTIONS, switches: { way: 'map' }, racks: 'empty' }
-    const empty = playOne(firstTimer, 'exposed', 1, o).summary
-    const full = playOne(firstTimer, 'exposed', 1, { ...o, racks: 'full' }).summary
+    const empty = playOne(firstTimer, 'compact', 1, o).summary
+    const full = playOne(firstTimer, 'compact', 1, { ...o, racks: 'full' }).summary
     expect(empty.ended).not.toBeNull()
-    // With the racks full this first-timer was dry 14.85 minutes, as long as his side's players (Addendum 33, item 5).
+    // With the racks full this first-timer was dry 20.4 minutes, longer than his side's players (Addendum 33, item 5).
     expect(full.dryMinutes).toBeGreaterThan(5)
     expect(empty.rounds.fired).toBeLessThan(full.rounds.fired)
     expect(empty.longestDryMinutes).toBeGreaterThan(1)
     expect(empty.jobsDone).toBeGreaterThan(0)
-    expect(batchTable(firstTimer, [{ place: 'exposed', seed: 1, summary: empty }], o)).toContain('every rack empty')
+    expect(batchTable(firstTimer, [{ place: 'compact', seed: 1, summary: empty }], o)).toContain('every rack empty')
   }, 240_000)
 
   it('reads seeds as ranges and lists', () => {
