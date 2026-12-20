@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest'
-import { Box3, Group, InstancedMesh, Object3D, Vector3 } from 'three'
+import { Box3, Group, InstancedMesh, Matrix4, Mesh, Object3D, Vector3 } from 'three'
 import { getAsset } from '../../registry.ts'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { bounds } from './measure.ts'
+import { mapShelter, tile } from './index.ts'
+import { gateOf, islandNight } from './island-night/index.ts'
 import { stageSave, saveBeats, saveClearance, type SaveClip, type SaveHunter } from './save.ts'
 
 const make = (name: AssetName, i = 0) => getAsset(name, assetSpec(name).size, i, 'breach')
@@ -89,4 +91,54 @@ it('brings both bare hands into the exact first frame under the counter', () => 
   hands.setPose('approach', 2)
   expect(pose(hands.root)).toEqual(end)
   hands.dispose()
+})
+
+it('takes the sockets off the panel, door and distant board in both shelter poses', () => {
+  for (const variant of [mapShelter, 0]) {
+    const shelter = make('building.strongpoint', variant)
+    for (const clip of ['open', 'closed']) {
+      shelter.setPose(clip, 0)
+      const boards: number[] = []
+      let sockets = 0
+      shelter.root.traverseVisible(o => {
+        if (!(o instanceof Mesh)) return
+        const paint = o.geometry.getAttribute('paint'), uv = o.geometry.getAttribute('uv')
+        for (let i = 0; i < paint.count; i++) {
+          const kind = paint.getW(i)
+          if (kind === tile.socket) sockets++
+          if (kind === tile.wayOut || (kind === tile.frontage && uv.getX(i) < -1))
+            boards.push(Math.round(paint.getX(i) * 255))
+        }
+      })
+      expect(boards.filter((_, i) => i % 6 === 0)).toEqual(variant === mapShelter ? [0, 0] : clip === 'closed' ? [2, 0, 2] : [2, 2])
+      expect(sockets).toBe(variant === mapShelter ? 0 : 36)
+    }
+    shelter.dispose()
+  }
+})
+
+it('aligns both hinges and the missing span with each bay while keeping the platform in bounds', () => {
+  const matrix = new Matrix4()
+  for (const species of ['velociraptor', 'triceratops', 'diplodocus'] as const) {
+    const h = gateOf(species)[2]
+    for (let x = 4 - h; x < h; x += 8) {
+      expect(gateOf(species, x + 1e-12)).toEqual([x, 0, h])
+      const a = islandNight('pen', { species, gate: x })
+      const front: number[] = []
+      for (const o of a.root.children) if (o instanceof InstancedMesh) {
+        for (let i = 0; i < o.count; i++) {
+          o.getMatrixAt(i, matrix)
+          if (matrix.elements[14] === h) front.push(matrix.elements[12])
+        }
+      }
+      expect(front).toEqual(Array.from({ length: h / 4 }, (_, i) => 4 - h + i * 8).filter(u => u !== x))
+      expect(a.root.getObjectByName('left')!.position.x).toBeCloseTo(x - 2.64)
+      expect(a.root.getObjectByName('right')!.position.x).toBeCloseTo(x + 2.64)
+      const platform = a.root.children.find(o => o.position.z === h + 5)!
+      expect(platform.position.x).toBe(x + (x + 26 <= h ? 18 : -18))
+      expect(Math.abs(platform.position.x) + 7.95).toBeLessThanOrEqual(h)
+      a.dispose()
+    }
+    for (const wrong of [h, h + 4, NaN]) expect(() => gateOf(species, wrong)).toThrow(RangeError)
+  }
 })
