@@ -46,7 +46,7 @@ const TIER: Readonly<Record<FenceKind, FenceTier>> = { wire: 1, electric: 2, moa
 const cell = (c: number): SiteCell => c as SiteCell
 
 /** The cell of a building's footprint beside its door: where the night's one-cell station stands. */
-export function doorSide(b: FbBuilding): SiteCell {
+export function doorSide(b: Pick<FbBuilding, 'corner' | 'turn'>): SiteCell {
   const door = doorOf(b)
   const inside = squareCells(b.corner, BUILDING_SIDE)!
   return cell(inside.find((c) => Math.abs((c % W) - (door % W)) + Math.abs(((c / W) | 0) - ((door / W) | 0)) === 1) ?? inside[0]!)
@@ -188,6 +188,8 @@ export function parkStateOf(park: FbPark): ParkState {
     visitorCenter: cell(vc.corner),
     lab: cell(lab.corner),
     bunker,
+    // The tunnel's exit (checkpoint.ts tunnelExit): the room's own door, for the map's night's opening door (lane/way).
+    ...(controls[0] ? { bunkerDoor: cell(doorOf(controls[0])) } : {}),
     otherCenters: controls.slice(1).map(doorSide),
     strongpoint,
     stations: buildingsOf(park, 'station').map(doorSide),

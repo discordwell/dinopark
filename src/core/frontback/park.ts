@@ -281,7 +281,7 @@ export function endsOf(corner: number, side: number, turn: Turn): { front: numbe
 }
 
 export const penEnds = (p: FbPen): { front: number; back: number } => endsOf(p.corner, sideOf(p.species), p.turn)
-export const doorOf = (b: FbBuilding): number => endsOf(b.corner, BUILDING_SIDE, b.turn).front
+export const doorOf = (b: Pick<FbBuilding, 'corner' | 'turn'>): number => endsOf(b.corner, BUILDING_SIDE, b.turn).front
 
 /** The cells around a square, corners included. */
 export function ringOf(corner: number, side: number): number[] {

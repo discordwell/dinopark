@@ -102,6 +102,8 @@ export const cardUp = (f: MoveFront): MoveCard | null => {
 }
 /** The card up put away, and what follows it said; with no card up, nothing changes. */
 export const putAway = (f: MoveFront): MoveFront => (cardUp(f) ? release({ ...f, queue: f.queue.slice(1) }) : f)
+/** The chat's lines on screen: the newest FB_VIEW.moveChatShown; an older line has left (round twenty-five). */
+export const chatShown = (f: MoveFront): readonly MoveChat[] => f.chat.slice(-FB_VIEW.moveChatShown)
 /** Time passing: the beat before a card runs out. */
 export const pass = (f: MoveFront, seconds: number): MoveFront => (f.beatS > 0 ? { ...f, beatS: Math.max(0, f.beatS - seconds) } : f)
 

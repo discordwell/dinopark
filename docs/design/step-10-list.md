@@ -122,10 +122,12 @@ These go with the rounds:
    resorts line. A run in rounds 1 to 3 plays on where it stands. A run at or past the cut is left to the six rounds.
    The test page copies the save; the plain address, once switched, moves it.
 2. **The island's own night and morning.** Joined in round 24: the cut (`IslandStart.onCut`), on `?day=island` and
-   on `?island=1`, first shows a card over the island's last frame that says the day is over and what ended it (the
-   Ice Age's last part, or the investors' date); its button opens the night over the island. The night's card names where each man fell by the
-   island's places. The morning opens on a card that says it is the morning after, how the night ended, who fell and
-   the animals lost, then the island on its morning (`IslandStart.morning`). The stand-ins that remain:
+   on `?island=1`, passes the screen to the night over the island with no card and no line, as the zoo's breach does
+   (R185, round 25; `ISLAND_CUT.card` in moveWords.ts puts round 24's card back). The night's card names where each man
+   fell by the island's places. The morning opens on a card that says what ended the day (the Ice Age's last part, or
+   the investors' date), that it is the morning after, how the night ended, who fell and the animals lost, then the
+   island on its morning (`IslandStart.morning`). `?island=1&nonight=1` (the checks') stops on the day's last frame
+   with "The day is over." The stand-ins that remain (each asked of its lane in round 25, step 5):
    - The level is the 2×2 block round the landing (core's `islandNight`), not 07 section 11's built zones and their
      ring. Waits for gameplay's round twenty-two (the site's size in the level).
    - The way out is 05's helicopter pad at the shelter, and the card says so. The plane is in the level's data only

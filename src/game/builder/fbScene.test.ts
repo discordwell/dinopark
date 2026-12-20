@@ -7,6 +7,7 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { N, W, newFbPark, penEnds, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { referencePark } from '../../core/testing/referenceParks.ts'
+import { checkpointsOf } from '../../core/frontback/checkpoint.ts'
 import { FB_SPECIES, ICE_AGE, LAND } from '../../core/data/frontBack.ts'
 import { runDay } from '../../core/frontback/day.ts'
 import { nextPart, stakeCorners } from '../../core/frontback/iceAge.ts'
@@ -14,7 +15,7 @@ import { morningAfter } from '../../core/frontback/morning.ts'
 import { gateSigns } from '../../core/frontback/view.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
 import { STAR_ROUND, readPark } from '../../core/frontback/rules.ts'
-import { fbEntities, fbGuests, fbMeadow, fbPenEnds, forSale, groundEntities, pathRuns, pathTo, plotEntity, routePriceM, penEntities, towerLook } from './fbScene.ts'
+import { builtEntities, fbEntities, fbGuests, fbMeadow, fbPenEnds, forSale, groundEntities, pathRuns, pathTo, plotEntity, routePriceM, penEntities, towerLook } from './fbScene.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { fbFrame, FB_IDLE } from '../../core/view/fbView.ts'
 
@@ -319,5 +320,20 @@ describe('the mammoths landed, as art/mammoth draws them', () => {
     expect([sign.at.x, sign.at.z]).toEqual([gate.at.x, gate.at.z])
     const front = centre(landed.herd!.front)
     expect(Math.hypot(gate.at.x - front.x, gate.at.z - front.z)).toBeCloseTo(M / 2)
+  })
+})
+
+describe("the guard post by day (R179, 08 section 3.1, round twenty-five)", () => {
+  it('draws one post at each control room, placed, and with the room when it is held or ghosted, and none without one', () => {
+    const { park } = referencePark('compact')
+    const posts = (p: FbPark) => fbEntities(p).filter((e) => e.asset === 'station.checkpoint')
+    const rooms = park.buildings.filter((b) => b.kind === 'control')
+    expect(posts(park).map((e) => e.key)).toEqual(rooms.map((b) => `checkpoint:${b.id}`))
+    expect(posts({ ...park, buildings: park.buildings.filter((b) => b.kind !== 'control') })).toEqual([])
+    // Held, it leaves with its room (fbEntities' skip), and the held room draws it.
+    expect(fbEntities(park, rooms[0]!.id).some((e) => e.asset === 'station.checkpoint')).toBe(false)
+    expect(builtEntities(rooms[0]!).map((e) => e.asset)).toEqual(['building.bunker', 'station.checkpoint'])
+    expect(builtEntities({ ...rooms[0]!, kind: 'station' }).map((e) => e.asset)).toEqual(['station.security'])
+    expect(posts(park)[0]!.at).toMatchObject({ x: checkpointsOf(park)[0]!.at.x, z: checkpointsOf(park)[0]!.at.z })
   })
 })

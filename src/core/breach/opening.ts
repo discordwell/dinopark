@@ -31,8 +31,8 @@ export const RAPTOR_AT = GRAB_AT + OPENING.raptorAfterGrabSeconds
 export const raptorAt = (deaths: number): number => RAPTOR_AT + deaths * OPENING.dropLaterPerCatchSeconds
 const EPSILON = 1e-9
 
-/** The world point of a plan point. */
-export function openingPoint(level: Pick<BreachLevel, 'opening'>, p: PlanPoint): Vec2 {
+/** The world point of a plan point. (Builder lane, 2026-12-20: takes any door and yaw, so the builder stands the guard post by day from a room's tunnel exit, core/frontback/checkpoint.ts.) */
+export function openingPoint(level: { readonly opening: Pick<BreachLevel['opening'], 'door' | 'outward'> }, p: PlanPoint): Vec2 {
   const inward = scale(forward(level.opening.outward), -1)
   const side = right(level.opening.outward + Math.PI)
   return add(level.opening.door, add(scale(inward, p.v), scale(side, p.u)))

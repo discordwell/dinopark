@@ -47,6 +47,24 @@ export const FB_VIEW = {
   moveChatRoomPixels: 392,
   /** Round twenty-four: the gap kept under the move's bar and its buttons' captions before the zoo behind begins. [builder's guess] */
   moveTopGapPixels: 8,
+  /**
+   * Round twenty-five (round twenty-four's hand play: "I'm looking for options", "nothing great" and the lease stacked
+   * over the zoo and never left): the move's chat shows this many of its newest lines; an older line leaves when a newer
+   * one is said. Undo: 3. [builder's guess]
+   */
+  moveChatShown: 1,
+  /**
+   * Round twenty-five (R179, 08 section 3.1): the guard post's look by day, art's `station.checkpoint` variant 0 (the one
+   * the art's own day proof stands at a tunnel door); 81 is its far print. [builder's choice]
+   */
+  checkpointVariant: 0,
+  /**
+   * Round twenty-five: the containment barrier on the road out, this far beyond the site's gate along the drive (art's
+   * day proof, brochure.md "Placement and ownership": the pedestrian gate.site 59.5 m inboard of it). [art's number]
+   */
+  containmentOutMetres: 59.5,
+  /** Round twenty-five: seconds a month's takings stand by the move's cash once the month turns (a Next month that does nothing seen). [builder's guess] */
+  moveEarnedSeconds: 2.5,
   /** Round twenty-three (stranger Y): a click this near a pen's middle, on the move's screen, is a click on the pen. [builder's guess] */
   movePenPickPixels: 70,
   /** Round twenty-four: a pen's answer stands this far over its sign, and this far inside the window. [builder's guess] */
