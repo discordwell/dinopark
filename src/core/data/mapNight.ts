@@ -150,6 +150,14 @@ export const MAP_LIE = {
    * JOB.leftOver (today's K of M).
    */
   leftOver: 0,
+  /**
+   * Round three, step 3 (tools/way-nights.ts at round two's numbers: the shortest walk between the places a night sends
+   * you, in the order the scripted players took them, was 11.5 to 15.7 minutes at a walk on its own, and a night 28 to 38):
+   * the lockdown rings this many of the jobs, the sensors the town's gate waits for (`level.doorRelays` under the map's
+   * night; the others stand as levers that open nothing): those least out of the way from the airstrip's radio to the
+   * town's gate (walk metres). [guess] Undo: null (every job, as R178 (4) began).
+   */
+  jobsRung: 3 as number | null,
   /** [guess] The town's gate opens over this many seconds from the last job's pull. Undo: 0 (at once). */
   gateOpenSeconds: 6,
   /** [guess] The night ends when you come this near the open gate's middle. Undo: PLAYER.useRangeMetres. */

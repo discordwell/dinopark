@@ -6,7 +6,7 @@
  */
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
-import type { Tick } from '../../contract/ids.ts'
+import type { RelayId, Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Bearings, Gun, MapNight, Way, WayLevel } from '../../contract/way.ts'
 import { BEARINGS, CHECKPOINT, MAP_LIE, PISTOL, RADIO } from '../data/mapNight.ts'
@@ -20,6 +20,7 @@ import { stairFootOf } from './lead.ts'
 import { doorRelaysOf, socketsDone, socketsOf } from './power.ts'
 import { lineOfSight } from '../geom/ray.ts'
 import { moveCircle } from '../geom/move.ts'
+import { costFrom, fieldTo } from './way.ts'
 import { openingPoint } from './opening.ts'
 import { mendApproaches } from './wayApproach.ts'
 import { allNightLamps, burningAt } from './wayLamps.ts'
@@ -84,7 +85,9 @@ export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   if (way === undefined) return act
   // 08 section 3.3: the night starts with the pistol's rounds (level.start, read where the door's load is: startSneak, doorSnapshot).
   // Addendum 30 (2): no place the night sends you to is reached only round the back (wayApproach.ts).
-  const mended = mendApproaches({ ...act.level, way: wayLevelOf(act), start: { ...act.level.start, rounds: PISTOL.rounds } })
+  const laid = { ...act.level, way: wayLevelOf(act), start: { ...act.level.start, rounds: PISTOL.rounds } }
+  // Round three, step 3: the sensors the gate waits for, MAP_LIE.jobsRung of the jobs (`jobsRung`).
+  const mended = mendApproaches({ ...laid, doorRelays: jobsRung(laid) })
   // R182 (5): from every point of the walk a burning lamp in view as the night starts (wayLamps.ts).
   const lamps = allNightLamps(mended, act.park)
   const lit: BreachLevel & { readonly way: WayLevel } = lamps.length === 0 ? mended : { ...mended, way: { ...mended.way, lamps } }
@@ -121,6 +124,25 @@ export function backAtTheCheckpoint(level: BreachLevel & { readonly way: WayLeve
     if (walked > best.walked) best = { yaw, walked }
   }
   return { at, yaw: best.yaw }
+}
+
+/**
+ * MAP_LIE.jobsRung of the level's jobs (all of them when it is null or no fewer): those that add least to the walk from the
+ * airstrip's radio to the town's gate, in the board's order. What the lockdown rings and the gate waits for.
+ */
+export function jobsRung(level: BreachLevel & { readonly way: WayLevel }): readonly RelayId[] {
+  const all = doorRelaysOf(level)
+  const k = MAP_LIE.jobsRung
+  if (k === null || k >= all.length) return all
+  const { radio } = level.way.airfield
+  const gate = level.way.town.gate.at
+  const toGate = fieldTo(level, gate, 1)
+  const out = new Map(all.map((id) => {
+    const box = level.relays.find((r) => r.id === id)!.box
+    return [id, costFrom(level, fieldTo(level, box, 1), radio) + costFrom(level, toGate, box)] as const
+  }))
+  const kept = new Set([...all].sort((a, b) => out.get(a)! - out.get(b)! || a - b).slice(0, Math.max(1, k)))
+  return all.filter((id) => kept.has(id))
 }
 
 /** The named thing nearest `at` within BEARINGS.signMetres, or null. */
