@@ -469,7 +469,7 @@ export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
  * hand hang `at` (eye metres: +x right, +y up) from the kit's carry, lower and further right, and the pistol takes `tone`
  * of the light it would (LOOK_HELD_TONE in the kit's press, a marked edit). [mine] Undo: at 0, 0, 0 and tone 1.
  */
-export const PISTOL_HELD = { hands: 4, slideBack: 1, lowerFrom: 0.1, lowerSeconds: 0.3, lowerGone: 0.4, at: { x: 0.035, y: -0.04, z: 0 }, tone: 0.45 } as const
+export const PISTOL_HELD = { hands: 4, slideBack: 1, lowerFrom: 0.1, lowerSeconds: 0.3, lowerGone: 0.4, at: { x: 0.035, y: -0.04, z: 0 }, tone: 0.3 } as const
 
 /**
  * Actors round twenty (R179 (2), 08 section 3.2; art/checkpoint, "One eye through both pickups": "Walk out, turn back
