@@ -67,7 +67,7 @@ export function turnFoot(f: number, pivot: number, side: number, s: number, hip:
   const b = ease((f - (first ? 12 : 18)) / 6)
   const mid = side * (first ? 1.04 : 2.1)
   const step = mid * a + (side * PI - mid) * b
-  const swing = Math.sin(PI * a) + Math.sin(PI * b)
+  const swing = (Math.sin(PI * a) + Math.sin(PI * b)) * Math.min(1, Math.abs(side) * 2)
   const z = (s * .139 - .102) * (1 - a) + (hip.position.z + reach) * b
   const x = s * (.183 + .082 * swing) + (hip.position.x - s * .183) * b
   const angle = step - pivot

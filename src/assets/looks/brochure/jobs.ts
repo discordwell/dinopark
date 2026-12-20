@@ -57,6 +57,8 @@ export function socket(c: Pen, shape: JobShape | null, x: number, y: number, siz
 // every base-11 number. The extra two place silhouettes use a disjoint range.
 const places: PlaceShape[] = [...jobShapes, 'lever', 'compy']
 const extended = 4_000_000
+// Base 11, leading 1 and no place digits. Outside the legacy door masks.
+export const mapShelter = 1024 + 1
 export function socketVariant(slots: readonly (PlaceShape | null)[]) {
   if (slots.length < 1 || slots.length > 6) throw RangeError('Expected 1–6 shelter sockets')
   const extra = slots.some(s => s === 'lever' || s === 'compy')

@@ -23,9 +23,13 @@ export type Pivot = 'base' | 'span' | 'tile' | 'eye' | 'centre'
 
 /** Every clip name any asset offers. An asset offers the subset in its `clips`. */
 export type ClipName =
+  | 'dartFall' | 'sleep' | 'stumble' | 'listen' | 'sniff' | 'guardHatch'
+  | 'turn' | 'bent' | 'raise'
+  | 'turnCall' | 'circleCall' | 'backAway'
   | 'watch' | 'limp' | 'limpRun' | 'mourn' | 'struck' | 'pace' | 'knockdown' | 'feint' | 'giveUp' | 'lookBack'
-  | 'takePistol' | 'takeMap' | 'lower'
+  | 'approach' | 'takePistol' | 'takeMap' | 'lower'
   | 'armAtDoor' | 'heliFar' | 'heliNear' | 'heliWait'
+  | 'struggleSide' | 'struggleShoulder' | 'struggleAhead' | 'struggleApex'
   | 'saveSide' | 'saveShoulder' | 'saveAhead' | 'saveApex' | 'rise'
   | 'stunFall' | 'stunHold' | 'stunRise' | 'hurtWalk' | 'hurtRun' | 'thrown' | 'trampled' | 'flinch'
   | 'earn' | 'empty' | 'staffed' | 'unpowered'
@@ -43,39 +47,40 @@ export interface AssetSpec {
   readonly what: string
 }
 
+const KEEPER_CLIPS = ['listen', 'sniff', 'guardHatch'] as const
 const ANIMAL_CLIPS = ['idle', 'walk', 'run', 'attack', 'roar', 'death'] as const
 const STUN_CLIPS = ['stunFall', 'stunHold', 'stunRise', 'hurtWalk', 'hurtRun'] as const
 const PACK_CLIPS = ['idle', 'walk', 'run', 'attack', 'leap', 'eat', 'stunned', 'death'] as const
-const SAVE_CLIPS = ['saveSide', 'saveShoulder', 'saveAhead'] as const
+const SAVE_CLIPS = ['saveSide', 'saveShoulder', 'saveAhead', 'struggleSide', 'struggleShoulder', 'struggleAhead'] as const
 const PERSON_CLIPS = ['idle', 'walk', 'run', 'death'] as const
 const CELL = 24 // the default CELL_WORLD_METRES, so tiles cover one cell
 
 export const ASSETS = [
   // Animals: one per species in src/core/data/species.ts, plus the lab's compys.
   // Day pen variant 81 is the single-mesh distant pose. All night actors keep their native rigs.
-  { name: 'animal.apex', size: [2.8, 5.9, 12.6], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'warn', 'seize', 'stunned', 'saveApex', 'rise', ...STUN_CLIPS, 'flinch', 'limp'], what: 'Tyrannosaurus, the Giltjaw apex: its pen in the builder, the bunker breaker and the hunting headline in the breach.' },
+  { name: 'animal.apex', size: [2.8, 5.9, 12.6], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'warn', 'seize', 'stunned', 'saveApex', 'struggleApex', 'rise', ...STUN_CLIPS, 'flinch', 'limp', 'turnCall', 'wait', 'circleCall', ...KEEPER_CLIPS, 'stumble'], what: 'Tyrannosaurus, the Giltjaw apex: its pen in the builder, the bunker breaker and the hunting headline in the breach.' },
   { name: 'animal.gallimimus', size: [1.05, 3.27, 5.06], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned', 'warn'], what: 'Gallimimus, a starter herbivore: a harmless flock in its pen and, loose, scattering across the walk.' },
-  { name: 'animal.stegosaurus', size: [2.25, 4.15, 8.15], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned', 'warn', ...STUN_CLIPS, 'flinch', 'limp'], what: 'Stegosaurus, the armoured starter herbivore: a slow large animal holding its territory in the breach.' },
-  { name: 'animal.triceratops', size: [2.45, 3.85, 8.05], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned', 'warn', ...STUN_CLIPS, 'flinch', 'limp'], what: 'Triceratops, the frilled herbivore: a large animal that charges in the breach.' },
-  { name: 'animal.diplodocus', size: [3.7, 9.6, 24], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned', 'warn', ...STUN_CLIPS, 'flinch', 'limp'], what: 'Diplodocus, a long-necked herbivore that reaches over the fence to feed from visiting hands and strides over the walk in the breach.' },
+  { name: 'animal.stegosaurus', size: [2.25, 4.15, 8.15], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned', 'warn', ...STUN_CLIPS, 'flinch', 'limp', 'stumble'], what: 'Stegosaurus, the armoured starter herbivore: a slow large animal holding its territory in the breach.' },
+  { name: 'animal.triceratops', size: [2.45, 3.85, 8.05], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned', 'warn', ...STUN_CLIPS, 'flinch', 'limp', 'stumble'], what: 'Triceratops, the frilled herbivore: a large animal that charges in the breach.' },
+  { name: 'animal.diplodocus', size: [3.7, 9.6, 24], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned', 'warn', ...STUN_CLIPS, 'flinch', 'limp', 'stumble'], what: 'Diplodocus, a long-necked herbivore that reaches over the fence to feed from visiting hands and strides over the walk in the breach.' },
   // Day 0 adult, 1 calf. Add 81 for the distant plan.
   { name: 'animal.mammoth', size: [2.4, 3.7, 6.4], pivot: 'base', clips: ['idle', 'walk', 'eat'], what: 'Woolly mammoth, 3.2 m at the shoulder. Builder only, on the staked ground after landing. The night is over and it never appears there.' },
-  { name: 'animal.dilophosaurus', size: [1.22, 2.92, 6.04], pivot: 'base', clips: [...PACK_CLIPS, 'warn', ...SAVE_CLIPS, 'watch', 'limp', 'limpRun', 'mourn', 'struck', 'rise', 'pace', 'knockdown', 'giveUp', 'lookBack'], what: 'Dilophosaurus, a starter predator: one fodder pack in the breach.' },
-  { name: 'animal.velociraptor', size: [0.78, 1.52, 3.05], pivot: 'base', clips: [...PACK_CLIPS, 'warn', ...SAVE_CLIPS, ...STUN_CLIPS, 'watch', 'limp', 'limpRun', 'mourn', 'struck', 'rise', 'pace', 'knockdown', 'feint', 'giveUp', 'lookBack'], what: 'Velociraptor in a pack or as the large threat with its own stun and recovery.' },
+  { name: 'animal.dilophosaurus', size: [1.22, 2.92, 6.04], pivot: 'base', clips: [...PACK_CLIPS, 'warn', ...SAVE_CLIPS, 'watch', 'limp', 'limpRun', 'mourn', 'struck', 'rise', 'pace', 'knockdown', 'giveUp', 'lookBack', 'turnCall', 'wait', 'circleCall', 'backAway', ...KEEPER_CLIPS, 'dartFall', 'sleep'], what: 'Dilophosaurus, a starter predator: one fodder pack in the breach.' },
+  { name: 'animal.velociraptor', size: [0.78, 1.52, 3.05], pivot: 'base', clips: [...PACK_CLIPS, 'warn', ...SAVE_CLIPS, ...STUN_CLIPS, 'watch', 'limp', 'limpRun', 'mourn', 'struck', 'rise', 'pace', 'knockdown', 'feint', 'giveUp', 'lookBack', 'turnCall', 'wait', 'circleCall', 'backAway', ...KEEPER_CLIPS, 'dartFall', 'sleep'], what: 'Velociraptor in a pack or as the large threat with its own stun and recovery.' },
   { name: 'animal.compy', size: [0.2, 0.49, 1.02], pivot: 'base', clips: [...PACK_CLIPS, 'warn'], what: 'Compsognathus from the lab hatchery: never exhibited; packs feed at relays and where guests were hurt.' },
 
   // People.
   // Breach hands 1 supports the heavy barrel and loads one shell.
   // Hands 4 (hurt 6) carry the pistol. The paper and its own hands use fp.map 1.
   { name: 'fp.pistol', size: [.08, .23, .35], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'empty', 'lower', 'takePistol', 'takeMap'], what: 'Service pistol stashed under the tunnel checkpoint desk, held in the right hand.' },
-  { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact', 'hold', 'empty', 'lower', 'takePistol', 'takeMap', 'flinch', 'armAtDoor'], what: "The player's gloved hands in first person, in the breach." },
+  { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact', 'hold', 'empty', 'lower', 'takePistol', 'takeMap', 'approach', 'raise', 'flinch', 'armAtDoor'], what: "The player's gloved hands in first person, in the breach." },
   { name: 'fp.rifle', size: [0.10, 0.32, 1.0], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'hold', 'flinch', 'armAtDoor'], what: "The player's rifle in first person during the breach." },
   { name: 'fp.heavy', size: [.17,.30,1.21], pivot: 'eye', clips: ['idle','walk','run','aim','fire','reload'], what: 'Single-shot heavy gun with the two red barrel bands, issued in the armoury at night.' },
   { name: 'fp.flare', size: [0.05, 0.05, 0.31], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
   { name: 'fp.map', size: [0.56, 0.4, 0.7], pivot: 'eye', clips: ['idle', 'takeMap'], what: 'The park map held open in both hands in first person, as it is picked up (R42).' },
   // Builder variants 6–11 repeat the six staff in order, empty-handed.
   // Breach 12–17 hides the rifle at the end of death. At the starting door, leave only the body and stain.
-  { name: 'person.detail', size: [0.88, 1.8, 0.81], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave', 'panic', ...SAVE_CLIPS, 'saveApex', 'thrown', 'trampled'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
+  { name: 'person.detail', size: [0.88, 1.8, 0.81], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave', 'panic', ...SAVE_CLIPS, 'saveApex', 'struggleApex', 'thrown', 'trampled'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
   // Guest outfits 0–11. Four hat shapes in each of three colourways.
   { name: 'person.guest', size: [0.68, 1.7, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic', 'flee'], what: 'A guest on the walk in the builder and the console, panicking in an incident.' },
   { name: 'person.keeper', size: [0.61, 1.75, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact'], what: 'A keeper at the lab and the pens in the builder; bodies at feeding sites in the breach.' },
@@ -194,6 +199,19 @@ export const ASSETS = [
   { name: 'building.lab', size: [30, 9, 24], pivot: 'base', clips: [], what: 'The research lab: vet care in the builder, the compy hatchery and keeper tunnel root in the breach.' },
   { name: 'building.visitor-center', size: [36, 12, 30], pivot: 'base', clips: [], what: 'The visitor center: start and end of the guest walk, where the level spine begins.' },
 
+  // Zone control. Keep the feed gate and the old tunnel cage separate.
+  { name: 'zone.hatch', size: [4, 3.6, 3.6], pivot: 'base', clips: ['turn', 'open'], what: 'Sloping wheel hatch. Outside 0, ladder side 1 clear, 2 raptor, 3 dilo, 4 apex.' },
+  { name: 'gate.wicket', size: [8, 3.5, 6], pivot: 'span', clips: ['closed', 'open', 'bent'], what: 'Pedestrian pen span, either latch, positive Z outside. Pen portrait 200–206.' },
+  { name: 'zone.floor', size: [24, 5, 20], pivot: 'base', clips: [], what: 'Concrete crossing and its lid with nine fluorescent fittings.' },
+  { name: 'zone.wall', size: [4, 5, .4], pivot: 'span', clips: [], what: 'Four metres of tiled skirting and concrete facing the crossing.' },
+  { name: 'zone.panel', size: [3, 4, 1.84], pivot: 'base', clips: ['on', 'hold', 'dead'], what: 'Sensor cabinet with one alarm and a long throw handle.' },
+  { name: 'zone.rack', size: [3, 2.8, 1], pivot: 'base', clips: [], what: 'Dart gun, six darts and two flares in a recessed enamel rack.' },
+  { name: 'zone.bay', size: [12, 5, 6], pivot: 'base', clips: ['idle'], what: 'Glass treatment bay with a resting triceratops, fluids and keeper table.' },
+  { name: 'zone.mouth', size: [4, 5, 6], pivot: 'base', clips: [], what: 'Short passage from the crossing to a ladder. Portrait 200–206 matches the wicket.' },
+  { name: 'zone.ladder', size: [1.3, 5, .5], pivot: 'base', clips: [], what: 'Twin rails from the passage floor to the hatch.' },
+  { name: 'prop.mast', size: [4, 28, 4], pivot: 'base', clips: [], what: 'Steady white lamp above stations and zone control. Survey variants 81 and 82.' },
+  { name: 'fp.dart', size: [.23, .32, .82], pivot: 'eye', clips: ['idle', 'raise', 'fire', 'empty'], what: 'Single dart air gun carried with hands variant 8.' },
+
   // Relays and lights in the breach.
   // Breach 10 + packs (0–4). dead up, hold by share, on down.
   { name: 'relay.box', size: [1.4, 2.2, 0.9], pivot: 'base', clips: ['dead', 'on', 'hold'], what: 'A power relay at a viewing point; restored in the breach to open the strongpoint door.' },
@@ -282,3 +300,8 @@ export type IslandMark =
 // Loaded only by the island breach and its isolated proof. No registry entries.
 export type IslandNightPiece = Exclude<IslandPiece, 'walker' | 'animal' | 'sea' | 'crate'>
   | 'cargo' | 'townRoad'
+
+// A separate import for the response view. These names carry no catalogue entries.
+export type ResponsePiece =
+  | 'keepers' | 'truck' | 'team' | 'helicopter' | 'guest' | 'van' | 'tracks'
+  | 'gates' | 'helipad' | 'aviary' | 'hatchery'

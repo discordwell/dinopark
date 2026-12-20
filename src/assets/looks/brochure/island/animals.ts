@@ -80,7 +80,7 @@ export function mark(m: Cut, species: SpeciesId) {
 
 export const penSide = (species: SpeciesId) => FB_SPECIES[species].side * 24
 const paddock = { grass: '#bce958', forest: '#6ebd62', scrub: '#e8b459', beach: '#ffdf99', high: '#bbdbb7' }
-export function enclosure(m: Cut, terrain: Terrain, species: SpeciesId, far: boolean, coat: Coat | null) {
+export function enclosure(m: Cut, terrain: Terrain, species: SpeciesId, far: boolean, coat: Coat | null, replacement?: Group) {
   const root = new Group(),
     span = penSide(species),
     half = span / 2,
@@ -97,14 +97,17 @@ export function enclosure(m: Cut, terrain: Terrain, species: SpeciesId, far: boo
       fence.setMatrixAt(next++, new Matrix4().makeRotationY(PI / 2).setPosition(s * half, 0, d))
     }
   }
-  const gate = kit('gate.pen', 1801)
-  gate.setPose('closed', 0)
-  gate.root.position.set(gateX, 0, half)
+  const gate = replacement ?? (() => {
+    const a = kit('gate.pen', 1801)
+    a.setPose('closed', 0)
+    return a.root
+  })()
+  gate.position.set(gateX, 0, half)
   const platform = kit('platform.viewing')
   platform.root.position.set(gateX + 18, 0, half + 5)
   platform.root.rotation.y = PI
   platform.root.scale.setScalar(1.46)
-  root.add(fence, gate.root, platform.root)
+  root.add(fence, gate, platform.root)
   if (!far) {
     const e = exhibitPieces(species, { x: -half, z: -half, span }, 0)[0]!
     const floor = kit(e.asset, e.variant).root as Mesh

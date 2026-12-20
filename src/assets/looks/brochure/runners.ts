@@ -1,3 +1,5 @@
+import { keeperLengths, keeperPose, drugged } from './keeper-poses.ts'
+import { calling, callLengths, callPose, circlePose, retreat, waitPose } from './night-reads.ts'
 import { glance, leave, turnFoot } from './night-turns.ts'
 import { feint, knockdown } from './night-bodies.ts'
 import { fightLengths, limp, mourn, pace, rise as standUp, struck, type PackPose } from './second-fight.ts'
@@ -6,7 +8,7 @@ import * as T from 'three'
 import { proneInk } from './living.ts'
 import { Cut, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
 import { CLAW_WAIT, LEAP_READ, LIFE, MANTLE, STANCE, TELL } from '../../../core/data/look.ts'
-import { riseSeconds, isSave, saveBeats, packLengths, windUp, type SaveClip } from './save.ts'
+import { riseSeconds, isSave, resistance, struggleOf, saveBeats, packLengths, windUp, type SaveClip } from './save.ts'
 import { restOnFloor, clamp, ease, sides, step, twins, knee, warningDisplay, animalRig, shadowStep, life, type Fold } from './motion.ts'
 
 export const dark = '#231e37'
@@ -485,8 +487,10 @@ export function runner(press: Press, d: Runner) {
   // In the half-second before the shot the jaw rises into the sightline.
   // Turn the skull in the hip frame so the twist leads the planted feet.
   const look = new T.Euler()
-  function intercept(clip: SaveClip, t: number) {
+  function intercept(clip: SaveClip, t: number, phase?: number) {
     const { leap, meet, down } = saveBeats[clip]
+    const { sink, push, lash, lock } = resistance(phase, t - meet)
+    const dip = (.21 * sink - .032 * push) / d.scale[1]
     const sail = !d.sickle, wheel = clip === 'saveAhead', close = clip === 'saveShoulder'
     const rear = ease((t + windUp) / windUp)
     const snap = ease(t / 0.14), turn = ease((t - 0.16) / (wheel ? 0.59 : 0.35))
@@ -507,27 +511,31 @@ export function runner(press: Press, d: Runner) {
     balance.rotation.z = roll
     balance.position.set(Math.sin(roll) * y, 0, 0)
     trunk.position.set(0, y, 0)
-    trunk.rotation.set(pitch, (close ? 0.21 : -0.21) * fall, 0)
+    trunk.rotation.set(pitch + dip, (close ? 0.21 : -0.21) * fall, 0)
     tail.rotation.set(
-      -pitch + 0.21 * coil - 0.24 * hook + 0.05 * fall,
-      -0.18 * (1 - turn) + 0.66 * Math.sin(PI * turn) - 0.3 * hook
+      -pitch + .23 * lash + 0.21 * coil - 0.24 * hook + 0.05 * fall,
+      (sail && clip === 'saveSide' ? -.79 : -.18) * (1 - turn) + 0.66 * Math.sin(PI * turn) - 0.3 * hook + .24 * lash
         + 0.14 * Math.sin(tau * stride) * sprint + (sail ? (close ? -0.85 : 0.59) : (close ? -0.57 : 0.75)) * limp, 0,
     )
     const yaw = -(wheel ? 1.48 : 1.21) * snap * (1 - turn) + (close ? 0.18 : -0.12) * wrestle
     const aim = (sail ? -0.05 : -0.255) + (sail ? 0.1 : 0.19) * turn + 0.15 * bite - 0.27 * limp
+    // Reposing after the actor's world-space skull turn must undo the
+    // scale introduced by decomposing under the longer rig's Z stretch.
+    if (clip === 'saveSide') head.scale.setScalar(1)
     head.position.set(0, ...d.neck)
     head.quaternion.copy(trunk.quaternion).invert()
-    head.quaternion.multiply(direction.setFromEuler(look.set(aim, yaw, 0.18 * (snap - turn) + 0.11 * wrestle, 'YXZ')))
+    head.quaternion.multiply(direction.setFromEuler(look.set(aim + .1 * dip, yaw, .2 * lash + 0.18 * (snap - turn) + 0.11 * wrestle, 'YXZ')))
     head.rotation.y += (close ? 0.43 : -0.43) * fall
-    jaw.rotation.x = 0.58 + 0.45 * rear - 0.51 * snap + 0.42 * spring - 0.89 * bite + 0.26 * limp
+    jaw.rotation.x = 0.58 - .46 * lock + .10 * push + 0.45 * rear - 0.51 * snap + 0.42 * spring - 0.89 * bite + 0.26 * limp
     // The pack save has 2.1 m of headroom. Lay the tips back for the bite.
-    display(t < meet + 0.1, d.sickle ? .33 : 1)
-    flap(0.36 + 0.69 * rear - 0.7 * turn + 0.6 * hook - 1.02 * fall, 0.18 * Math.sin(PI * turn), false)
+    const collar = clip === 'saveSide' ? .23 * (1 - snap) : 1 - .59 * lock
+    display(t < meet + 0.1, d.sickle ? .33 : collar)
+    flap(0.36 + .34 * push - .22 * sink + 0.69 * rear - 0.7 * turn + 0.6 * hook - 1.02 * fall, 0.18 * Math.sin(PI * turn), false)
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
       const foot = step(stride + (s > 0 ? 0.5 : 0), 0.37)
       const pivot = Math.sin(PI * ease((turn - (s > 0 ? 0.4 : 0)) / 0.6))
-      const reach = s * 0.16 + (foot.forward * 0.38 - s * 0.16) * sprint + 0.24 * pivot
+      const reach = .065 * s * lash + s * 0.16 + (foot.forward * 0.38 - s * 0.16) * sprint + 0.24 * pivot
         + (0.33 + 0.06 * s) * hook - (0.36 + s * 0.22) * fall
       hip.position.set(s * 0.183, y, 0)
       knee(hip, knot, ankle, 0.47, 0.413, reach,
@@ -537,6 +545,7 @@ export function runner(press: Press, d: Runner) {
     restOnFloor(balance)
   }
   const direction = new T.Quaternion()
+  const tailBase = new T.Vector3(), tailAim = new T.Quaternion()
   if (!d.tiny) Object.assign(lengths, packLengths)
   if (d.sickle) Object.assign(lengths, stunLengths(.78, run))
   function alpha(clip: string, seconds: number) {
@@ -603,7 +612,7 @@ export function runner(press: Press, d: Runner) {
     : { watch: 5.6, limp: .96, limpRun: .52 }, fightLengths, { pace: d.sickle ? 1.2 : 1.6, knockdown: 14 / 30 })
 
   if (d.sickle) lengths.feint = 15 / 30
-  if (!d.tiny) Object.assign(lengths, { giveUp: .8, lookBack: 1 })
+  if (!d.tiny) Object.assign(lengths, { giveUp: .8, lookBack: 1 }, callLengths, { backAway: 1.8, ...keeperLengths, dartFall: 4, sleep: 2.5 })
 
   // Hear something off to one side, follow it, decide against going in.
   // Only the leading foot makes the false start. Plant it before the
@@ -665,7 +674,7 @@ export function runner(press: Press, d: Runner) {
 
   // Solve both feet after mixing, so the end of a gesture belongs to
   // the same joint chain as the first sample of the destination clip.
-  function perform(p: PackPose, end?: PackPose, turn?: number) {
+  function perform(p: PackPose, end?: PackPose, turn?: number, delta?: number) {
     const k = p.settle ?? 0
     const mix = (a: number, b: number) => a + k * (b - a)
     function blend(a: V, b?: V): V {
@@ -684,6 +693,15 @@ export function runner(press: Press, d: Runner) {
       head.quaternion.multiply(direction.setFromEuler(look.set(...p.skull, 'YXZ')))
     } else head.rotation.set(...blend(p.skull, end?.skull))
     tail.rotation.set(...blend(p.tail, end?.tail))
+    // The tail trails across the ground even as the chest bucks.
+    // Solve from the moving socket to a point a hand above grade.
+    const drag = p.drag ?? end?.drag
+    if (drag !== undefined) {
+      const y = tailBase.copy(tail.position).applyQuaternion(trunk.quaternion).y + trunk.position.y
+      const pitch = -.16 - Math.asin(clamp((y - .125) / 1.12))
+      direction.copy(trunk.quaternion).invert().multiply(tailAim.setFromEuler(look.set(pitch, drag, 0, 'YXZ')))
+      tail.quaternion.slerp(direction, p.drag === undefined ? k : 1)
+    }
     jaw.rotation.x = mix(p.gap, end?.gap ?? 0)
     display(!!p.show, mix(p.show ?? 0, end?.show ?? 0))
     const bracing = !!end?.show
@@ -698,7 +716,8 @@ export function runner(press: Press, d: Runner) {
       hip.position.set(s * (.183 + mix(a.out ?? 0, b.out ?? 0)), trunk.position.y + s * .183 * roll, trunk.position.z)
       const reach = mix(a.reach, b.reach), lift = mix(a.lift, b.lift), pitch = mix(a.pitch, b.pitch)
       if (turn !== undefined) {
-        turnFoot(turn, pivot, root.userData.packSide === -1 ? -1 : 1, s, hip, ankle,
+        const arc = delta === undefined ? root.userData.packSide === -1 ? -1 : 1 : delta / PI
+        turnFoot(turn, pivot + (delta ?? 0), arc, s, hip, ankle,
           b.reach, lift, pitch, (z, drop) => knee(hip, knot, ankle, .47, .413, z, drop, 0))
       } else knee(hip, knot, ankle, .47, .413, reach, hip.position.y - .2 - lift, pitch)
     })
@@ -718,7 +737,8 @@ export function runner(press: Press, d: Runner) {
     const hurt = data.woundSide === -1 || data.woundSide === 1 ? data.woundSide : 0
     const side = data.packSide === -1 ? -1 : 1
     const f = 30 * t
-    const leaving = !d.tiny && clip === 'giveUp'
+    const near = !d.tiny && clip === 'backAway'
+    const leaving = !d.tiny && (clip === 'giveUp' || near)
     const glanceBack = !d.tiny && clip === 'lookBack'
     if (leaving || glanceBack) {
       clip = hurt ? 'limp' : 'walk'
@@ -728,9 +748,20 @@ export function runner(press: Press, d: Runner) {
     const requested = moving && Number.isFinite(data.travelYaw)
     // Restore the neck before any fall measures its support in rig space.
     if (!requested && !leaving && !glanceBack) bend?.(0)
-    pose(clip, t, shadow, side, hurt, leaving ? f : undefined)
+    if (near && f > 34) {
+      // The departing gait continues at 1.5 m/s while the actor still
+      // holds the original heading. Transfer it exactly once at frame 54.
+      bend?.(0)
+      const metres = (Math.min(54, f) - 34) / 20
+      pose(clip, metres / (hurt ? 1.5 : d.sickle ? 7 : 6), undefined, side, hurt)
+      balance.rotation.y = side * PI
+      return
+    }
+    pose(clip, t, shadow, side, hurt, leaving ? f : undefined, near)
     if (!aim) return
-    if (leaving) {
+    if (near) bend?.(0)
+    else if (clip === 'circleCall') aim(side * PI / 2, 1, 0)
+    else if (leaving) {
       const hold = 1 - ease((f - 15) / 7)
       const r = balance.rotation.y
       aim(-Math.atan2(Math.sin(r) * d.scale[0], Math.cos(r) * d.scale[2]), hold * ease(f / 2), hurt)
@@ -739,7 +770,7 @@ export function runner(press: Press, d: Runner) {
       aim(side * 5 * PI / 6, back, hurt)
     } else if (requested) aim(data.travelYaw, 1, hurt)
   })
-  function pose(clip: string, t: number, shadow: { metres: number; lift: number } | undefined, side: number, hurt: number, turn?: number) {
+  function pose(clip: string, t: number, shadow: { metres: number; lift: number } | undefined, side: number, hurt: number, turn?: number, near = false) {
     prone?.(clip === 'knockdown' && t >= 2 / 30 && t < 13 / 30 ? 'wounded'
       : isSave(clip) && t >= lengths[clip]! - 0.28)
     balance.rotation.y = 0
@@ -747,8 +778,34 @@ export function runner(press: Press, d: Runner) {
     let gesture: PackPose | undefined
     if (!d.tiny) {
       mark?.(hurt)
+      // Wet grit along the dragging tail. The prone finish owns
+      // negative V on the ground. Leave U for the selected coat.
+      if (press.night) {
+        const uv = tail.geometry.getAttribute('uv')
+        const row = hurt ? 5 : 1
+        if (uv.getY(0) > 0 && uv.getY(0) !== row) {
+          for (let i = 0; i < uv.count; i++) uv.setY(i, row)
+          uv.needsUpdate = true
+        }
+      }
+      if (clip === 'listen' || clip === 'sniff' || clip === 'guardHatch') {
+        perform(keeperPose(d, clip, t))
+        return restOnFloor(balance)
+      }
+      if (clip === 'dartFall' || clip === 'sleep') {
+        perform(drugged(d, t, clip === 'sleep', root.userData.dartSide === 1 ? 1 : -1))
+        return restOnFloor(balance)
+      }
+      if (clip === 'turnCall') {
+        const c = calling(t, root.userData.callYaw)
+        return perform(callPose(d, c), undefined, c.f * 2, c.delta)
+      }
+      if (clip === 'wait') return perform(waitPose(d, t, hurt))
+      if (clip === 'circleCall') return perform(circlePose(d, t, side))
       if (turn !== undefined) {
-        gesture = leave(d, turn, side, hurt)
+        gesture = near ? retreat(d, turn, side, hurt) : leave(d, turn, side, hurt)
+        if (near && turn < 10) return perform(gesture)
+        if (near) turn -= 10
         if (hurt) return perform(gesture, limp(d, 0, false, lengths.limp!, hurt), turn)
       }
       if (clip === 'watch') return watchPack((t / lengths.watch!) % 1, hurt)
@@ -771,7 +828,9 @@ export function runner(press: Press, d: Runner) {
     if (d.sickle && (clip === 'stunFall' || clip === 'stunHold' || clip === 'stunRise' ||
       clip === 'hurtWalk' || clip === 'hurtRun'))
       return alpha(clip, Math.max(0,t))
-    if (!d.tiny && isSave(clip) && clip !== 'saveApex') return intercept(clip, Math.max(0, t) - windUp)
+    const loop = struggleOf(clip)
+    if (!d.tiny && loop && loop !== 'saveApex') return intercept(loop, saveBeats[loop].meet, t)
+    if (!d.tiny && isSave(clip) && clip !== 'saveApex') return intercept(clip, Math.max(0, t) - windUp, root.userData.struggleSeconds)
     balance.position.x = 0
     const warn = clip === 'warn'
     const period = lengths[clip] ?? 1,

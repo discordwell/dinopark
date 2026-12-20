@@ -15,8 +15,8 @@ export function hide(press: Press, low = false) {
   return m
 }
 
-// A dark orbital patch with a high, off-centre pupil. Only the small catchlight
-// prints white in the dark. The eyes sit to the sides even on the charger.
+// A dark orbital patch with a high, off-centre pupil. Local light can
+// catch it from the side. Browsing never needs the paired eye batch.
 export function eyes(m: Cut, [x, y, z]: V, radius: number, yaw = 1.25) {
   const previous = m.surface
   for (const s of sides) {
@@ -223,7 +223,7 @@ export function animal(press: Press, spec: Animal) {
     stunned: 2.6,
     warn: spec.warn,
     ...extra,
-    ...(species && { flinch: recoilSeconds, limp: walk * .8 }),
+    ...(species && { flinch: recoilSeconds, limp: walk * .8, stumble: walk * 1.2 }),
   }
   const hip = new T.Vector3(),
     ankle = new T.Vector3(),
@@ -255,7 +255,12 @@ export function animal(press: Press, spec: Animal) {
       wave = Math.sin(phase),
       pulse = Math.sin(phase * 2)
     const alert = clip === 'roar' ? 0.87 - 0.13 * Math.cos(phase) : 0
-    const eat = clip === 'eat' ? ease(Math.min(cycle, 1 - cycle) * 4) : 0
+    // A browsing herd works one patch at a time. Walk lifts the snout
+    // just enough for the next plant. Keep the threat and fall clocks free.
+    const browsing = press.night && (clip === 'idle' || clip === 'walk')
+    const eat = browsing
+      ? (clip === 'idle' ? .88 : .71) + .04 * pulse
+      : clip === 'eat' ? ease(Math.min(cycle, 1 - cycle) * 4) : 0
     // Push off after loading the hindquarters, then accelerate all
     // the way to contact. An eased landing reads as a careful step.
     const hit = stamping
@@ -284,7 +289,7 @@ export function animal(press: Press, spec: Animal) {
     head.rotation.copy(rest.head)
     const stun = species && extra && Object.hasOwn(extra, clip) ? kneel(species, clip, time, clip === 'hurtRun' ? extra.hurtRun : extra.hurtWalk) : undefined
     if (stun) stun.pose(h, trunk, neck, head, tail)
-    const leaving = clip === 'limp'
+    const leaving = clip === 'limp' || clip === 'stumble'
     if (species && leaving) limpHerd(species, cycle, h, trunk, neck, head, tail)
     if ((!stun && !leaving) || species === 'animal.diplodocus') spec.pose({
       stun,
@@ -309,8 +314,7 @@ export function animal(press: Press, spec: Animal) {
     })
     if (press.night && (clip === 'idle' || clip === 'eat' || clip === 'warn')) {
       // Lane/actors round four (LIFE): a large one standing shifts its weight, swings its tail and turns
-      // and lifts its head, slower and smaller than a runner; within WATCH's reach the view turns the
-      // neck and head to you over this.
+      // and lifts its head, slower and smaller than a runner. Leave the neck free while browsing.
       const alive = life(time + ((root.userData.lifeSeed as number | undefined) ?? 0), LIFE.largeSlow)
       const k = LIFE.largeShare
       trunk.rotation.z += k * LIFE.shift * alive.shift
@@ -322,7 +326,23 @@ export function animal(press: Press, spec: Animal) {
         neck.rotation.x -= 0.25 * k * LIFE.glance * Math.abs(alive.look)
       }
     }
+    if (browsing) {
+      const shift = clip === 'walk' ? .34 * wave : wave
+      trunk.position.x += .052 * h * shift
+      trunk.rotation.z += .046 * shift
+      // Sweep across the shoots, with no prolonged eye contact.
+      if (species !== 'animal.diplodocus') {
+        neck.rotation.y += .15 * shift
+        head.rotation.y += .24 * shift
+      }
+    }
     if (species && clip === 'flinch') recoilHerd(species, time, h, trunk, neck, head, tail)
+    if (clip === 'stumble') {
+      // Let the weight spill to the other side on the recovery step.
+      trunk.rotation.z += .12 * wave
+      trunk.position.y -= .065 * h * (1 - pulse)
+      head.rotation.z += .22 * wave
+    }
     trunk.updateMatrix()
 
     limbs.forEach(({ leg, sign, front }, i) => {
@@ -392,7 +412,7 @@ export function animal(press: Press, spec: Animal) {
       parts[2]!.setMatrixAt(i, matrix.compose(ankle, rotation, size.set(w, sole, w)))
     })
     parts.forEach(refresh)
-    if (fall || stun) restOnFloor(stance)
+    if (fall || stun || clip === 'stumble') restOnFloor(stance)
   })
   model.setPose('idle', 0)
   return model
