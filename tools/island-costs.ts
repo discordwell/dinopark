@@ -236,7 +236,7 @@ for (const player of PLAYERS) {
       put('freedBy3', gains.some((g) => g >= priceM) ? 1 : 0)
       // ADDENDUM 33's target 3: a trim inside his band comes out ahead (the three months' nets, added up, above).
       if (Number.isFinite(gains[2]!)) put('aheadBy3', gains[2]! > 0 ? 1 : 0)
-      if (process.argv.includes('--perSeed')) console.log(`  ${player} seed ${seed} month ${keep.month}: ratings ${oursOf(keep).map((z) => ratingOf(keep, z)).join(',')} -> ${oursOf(cut).map((z) => ratingOf(cut, z)).join(',')}; security ${f(endMonth(keep).report.costs!.securityM, 1)} -> ${f(endMonth(cut).report.costs!.securityM, 1)}; gains ${gains.map((g) => f(g, 1)).join(',')} against ${f(priceM, 1)}${lift?.offer.ok ? ` (${lift.click.do}${'what' in lift.click ? ' ' + lift.click.what : ''})` : ' (a resort)'}`)
+      if (process.argv.includes('--perSeed')) console.log(`  ${player} seed ${seed} month ${keep.month}: ratings ${oursOf(keep).map((z) => ratingOf(keep, z)).join(',')} -> ${oursOf(cut).map((z) => ratingOf(cut, z)).join(',')}; security ${f(endMonth(keep).report.costs!.securityM, 1)} -> ${f(endMonth(cut).report.costs!.securityM, 1)}; gains ${gains.map((g) => f(g, 1)).join(',')} against ${f(priceM, 1)}; ratings at the months' ends cut ${rb.map((m) => m.zones.map((z) => z.rating).join(',')).join(' ')}, kept ${ra.map((m) => m.zones.map((z) => z.rating).join(',')).join(' ')}${lift?.offer.ok ? ` (${lift.click.do}${'what' in lift.click ? ' ' + lift.click.what : ''})` : ' (a resort)'}`)
       const monthsTo = gains.findIndex((g) => g >= priceM)
       put('monthsToBuy', monthsTo >= 0 ? monthsTo + 1 : NaN)
     }
