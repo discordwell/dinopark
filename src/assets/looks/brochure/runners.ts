@@ -527,7 +527,7 @@ export function runner(press: Press, d: Runner) {
     head.rotation.y += (close ? 0.43 : -0.43) * fall
     jaw.rotation.x = 0.58 - .46 * lock + .10 * push + 0.45 * rear - 0.51 * snap + 0.42 * spring - 0.89 * bite + 0.26 * limp
     // The pack save has 2.1 m of headroom. Lay the tips back for the bite.
-    const collar = clip === 'saveSide' ? .23 * (1 - snap) : 1
+    const collar = clip === 'saveSide' ? .23 * (1 - snap) : 1 - .59 * lock
     display(t < meet + 0.1, d.sickle ? .33 : collar)
     flap(0.36 + .34 * push - .22 * sink + 0.69 * rear - 0.7 * turn + 0.6 * hook - 1.02 * fall, 0.18 * Math.sin(PI * turn), false)
     legs((s, chain) => {

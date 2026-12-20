@@ -3,7 +3,7 @@ import { proneInk } from './living.ts'
 import { drop as landing } from './detail.ts'
 import type { AssetInstance } from '../../../contract/assets.ts'
 import type { Vec3 } from '../../../contract/view.ts'
-import { Cut, cream, gold, ink, instance, PI, tau, type Press, type V } from './ink.ts'
+import { Cut, cream, gold, ink, instance, PI, tau, tile, type Press, type V } from './ink.ts'
 import { isSave, resistance, struggleOf, saveBeats, saveLengths, windUp, type SaveClip } from './save.ts'
 import { clamp, ease, sides, step, twins, knee, solveJoint, restOnFloor } from './motion.ts'
 
@@ -98,6 +98,7 @@ export function staff(press: Press, kit: Staff) {
   }
   face.panel(shadow, 0, -0.078, 0.13, 0.065, press.night ? 0.023 : 0.009)
   if (press.night) face.panel(cream, 0, -0.072, 0.131, 0.049, 0.006)
+  if (kit.release) face.surface = tile.scotchlite
   kit.hat(face)
   face.shadowShape((m) => m.box(ink, 0, 0.027, 0, 0.27, 0.323, 0.285))
   const head = face.finish()
@@ -144,11 +145,12 @@ export function staff(press: Press, kit: Staff) {
   const legs = twins(press, pelvis, [thigh, shin, shoe])
   const sleeve = new Cut(press),
     hand = new Cut(press)
+  if (kit.release) sleeve.surface = tile.scotchlite
   sleeve.lathe(
     (_, j) => [skin, accent, shirt, shirt][j]!,
     [
       [-0.316, 0.052, 0.052],
-      [-0.212, 0.072, 0.072],
+      [kit.release ? -.25 : -.212, 0.072, 0.072],
       [-0.17, 0.086, 0.094],
       [-0.029, 0.097, 0.101],
       [0.042, 0.064, 0.071],
@@ -256,10 +258,10 @@ export function staff(press: Press, kit: Staff) {
       rifle.visible = true
       rifle.position.set(0.043, 0.155 + 0.205 * high + 0.026 * bob, 0.265 - 0.074 * kick)
       rifle.rotation.set(-body.rotation.x - (big ? 0.4 : impact ? 0.19 : 0.11) - 0.28 * kick - 0.18 * shove, 0.22, 0.05, 'YXZ')
-      rifle.position.x += .25 * lock
+      rifle.position.x += (block || big ? .39 : .27) * lock
       rifle.position.y += .12 * push - .09 * sink
       rifle.rotation.x += .63 * sink - .58 * push
-      rifle.rotation.y += .62 * lock
+      rifle.rotation.y += (block || big ? .92 : .62) * lock
       rifle.updateMatrix()
     }
     arms((s, chain) => {
@@ -268,7 +270,7 @@ export function staff(press: Press, kit: Staff) {
       if (rifle) wrist.set(0, -0.061, s > 0 ? 0 : 0.19).applyMatrix4(rifle.matrix)
       else wrist.set(s * 0.22, 0.12, 0.28)
       if (s < 0) wrist.lerp(target.set(-0.38, 0.54, 0.44), guard)
-      if (s < 0) wrist.lerp(target.set(-.46, .88, .19), arm)
+      if (s < 0) wrist.lerp(target.set(block ? -.63 : -.49, block ? .74 : .89, block ? .12 : .1), arm)
       wrist.lerp(target.set(s * 0.69, 0.41 + s * 0.25, 0.16), Math.sin(PI * release))
       wrist.lerp(target.set(s > 0 ? 0.65 : -0.6, s > 0 ? 0.13 : 0.78, stand ? s * 0.39 : prone ? 0.04 : -0.08), fold)
       bendArm(upper, lower, s, fold)

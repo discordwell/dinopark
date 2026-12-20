@@ -650,6 +650,14 @@ function printShop(night: boolean) {
             outInk=max(outInk,vec3(.23,.27,.28)*sky*smoothstep(8.,15.,distanceToEye));
           }
           #endif
+          // The rescuer's wet cap, armbands and pack tape catch the sky
+          // above a black walk. Keep the moving elbows distinct from the
+          // hunter's cold flank. V=-2 retires the key on landing.
+          if((coat==${tile.uniform} || coat==${tile.scotchlite}) && printUV.y<-.5 && printUV.y>-1.5) {
+            float edgeLight=.36+.64*smoothstep(-.53,.64,n.y);
+            float tape=coat==${tile.scotchlite} ? .93 : .42;
+            outInk=max(outInk,base*tape*edgeLight*smoothstep(8.,15.,distanceToEye)*(1.-smoothstep(18.,26.,distanceToEye)));
+          }
           // A wet shoulder catches the same amber sky as the eye.
           if(animal && flush && abs(printUV.y-3.)<.5)
             outInk=max(outInk,vec3(.71,.16,.055)*smoothstep(6.,14.,distanceToEye));

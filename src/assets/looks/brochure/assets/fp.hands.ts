@@ -274,13 +274,14 @@ export default define('fp.hands', (press,variant) => {
         const reach = MathUtils.smoothstep(step, 1.51, 2)
         const stride = swing * walk
         arm.visible = palm.visible = s > 0 || step < 1.75
-        release.set(s * (.285 - .05 * stride), -.295 + .09 * stride, -.38 - .133 * stride)
-        grip.rotation.set(-.45 + .26 * stride, s * .34, -s * .67)
+        release.set(s * (.295 - .052 * stride), -.303 + .075 * stride, -.38 - .13 * stride)
+        grip.rotation.set(-.57 + .27 * stride, s * .45, -s * 1.05)
         palm.position.lerp(release, s < 0 ? 1 : 1 - reach)
         palm.quaternion.slerp(grip.quaternion, s < 0 ? 1 : 1 - reach)
         arm.position.z -= .055 * stride
-        extended!.visible = true
-        curled.visible = false
+        // Relax the fist below the frame before reaching into the shelf.
+        extended!.visible = step >= 1.52
+        curled.visible = !extended!.visible
       }
       if (s < 0 && clip === 'interact') arm.position.y -= action * 0.118
       if (s < 0 && clip === 'throw') arm.position.y += action * 0.163
