@@ -3,6 +3,7 @@
  * frame's view: which half you are in, how grown the park is, how many guests are on the walk, which
  * animals are where and what you are standing on. Pure: the same state hears the same scene.
  */
+import type { Below } from './below.ts'
 import type { Actor, ActorAttention, Framed } from '../../contract/breach.ts'
 import type { BreachAct, GameState } from '../../contract/game.ts'
 import type { GroundBox, GroundOutline, ScreenView } from '../../contract/view.ts'
@@ -13,7 +14,7 @@ import { distance, type Vec2 } from '../../core/geom/vec2.ts'
 import { OPENING, OPENING_PLAN } from '../../core/data/opening.ts'
 import { openingPoint } from '../../core/breach/opening.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
-import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, ISLAND_BED, WALLED } from '../../core/data/sound.ts'
+import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, ISLAND_BED, RAIN, WALLED } from '../../core/data/sound.ts'
 import { lineOfSight } from '../../core/geom/ray.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
@@ -133,6 +134,15 @@ export type SoundScene =
   /** Outside at night. */
   | {
       readonly kind: 'night'
+      /**
+       * Sound sixteen (Addendum 32 (3)): the rules' tick, so a voice picked for an event is picked from the event's own
+       * numbers (engine.ts eventDice) and two replays of a night name the same voices. Absent off the rules (the sounds page).
+       */
+      readonly tick?: number
+      /** Sound sixteen (ROOM_SOUND, below.ts): below ground under prototype 1's room: in the room or a tunnel, and the hatches. */
+      readonly below?: Below
+      /** Sound sixteen (RAIN): it rains (the storm night); set only while RAIN.on. */
+      readonly rain?: boolean
       readonly player: Vec2
       readonly surface: 'paving' | 'grass'
       readonly animals: readonly HeardAnimal[]
@@ -282,6 +292,8 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   })
   return {
     kind: 'night',
+    tick: b.tick as number,
+    ...(RAIN.on ? { rain: true } : {}),
     player: p,
     surface: cell !== null && PAVED.has(level.grid[cell] ?? 'open') ? 'paving' : 'grass',
     animals,

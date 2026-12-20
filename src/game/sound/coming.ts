@@ -32,6 +32,9 @@ interface Voice {
   readonly level: GainNode
   readonly ends: readonly AudioScheduledSourceNode[]
   readonly low: number
+  /** Sound sixteen: its throat's band and its rattle's beat, lower and slower for a larger animal (COMING_SOUND.sizeBandCents, sizeRattle). */
+  readonly bandLow: number
+  readonly rattleLow: number
   /** Sound fifteen: its breath and snarl opened in biting reach (GROWL.close), and whether it is now. */
   readonly close: GainNode
   near: boolean
@@ -75,13 +78,15 @@ export function createComing(ctx: BaseAudioContext, into: AudioNode, reverb: Aud
           // The growl under it, lower for a larger animal.
           const low = 2 ** ((C.sizeCents * size) / 1200)
           const growl = osc(s, 'sawtooth', C.growlHz[0] * low, now, FOREVER)
-          growl.connect(filter(ctx, 'lowpass', C.growlLowpassHz)).connect(gain(ctx, C.growl)).connect(beat)
+          growl.connect(filter(ctx, 'lowpass', C.growlLowpassHz)).connect(gain(ctx, C.growl * (1 + C.sizeGrowl * size))).connect(beat)
           // Sound fifteen: in biting reach, its breath and snarl open over the growl (GROWL.close).
           const G = GROWL.close
           const close = gain(ctx, 0)
           const snarl = noise(s, now, FOREVER)
           snarl.connect(filter(ctx, 'bandpass', G.hz, G.q)).connect(close).connect(beat)
-          v = { sound, band, rattle, growl, level, ends: [air, rattle, growl, snarl], low, close, near: false }
+          const bandLow = 2 ** ((C.sizeBandCents * size) / 1200)
+          const rattleLow = Math.max(0.2, 1 + C.sizeRattle * size)
+          v = { sound, band, rattle, growl, level, ends: [air, rattle, growl, snarl], low, bandLow, rattleLow, close, near: false }
           on.set(key, v)
           const h = heldHeard(C.law, a.at, ear)
           started.push({ ...heldAt(growling.has(key) ? 'animal.growl:held' : 'animal.coming', h), ...(a.key ? { who: a.key } : {}) })
@@ -94,8 +99,8 @@ export function createComing(ctx: BaseAudioContext, into: AudioNode, reverb: Aud
           if (near) started.push({ ...heldAt('animal.growl:close', h), ...(a.key ? { who: a.key } : {}) })
         }
         const to = (range: readonly number[]): number => range[0]! + (range[1]! - range[0]!) * share
-        v.band.frequency.setTargetAtTime(to(C.bandHz), now, C.glideSeconds)
-        v.rattle.frequency.setTargetAtTime(to(C.rattleHz) * (v.near ? GROWL.closeRattle : 1), now, C.glideSeconds)
+        v.band.frequency.setTargetAtTime(to(C.bandHz) * v.bandLow, now, C.glideSeconds)
+        v.rattle.frequency.setTargetAtTime(to(C.rattleHz) * v.rattleLow * (v.near ? GROWL.closeRattle : 1), now, C.glideSeconds)
         v.growl.frequency.setTargetAtTime(to(C.growlHz) * v.low, now, C.glideSeconds)
         v.level.gain.setTargetAtTime(C.startShare + (1 - C.startShare) * share, now, C.glideSeconds)
       }
