@@ -796,8 +796,12 @@ export const MEND_SIGN = { above: 0.8, pixels: 11, cross: 7, arm: 3, green: '#16
  * R119 (2026-12-18, the coordinator's ruling for the owner): through the red beat, and only then, one line of
  * at most six words naming where you wake; the same for the tunnel's catch. The map does not number the
  * stations, so a station is "the station".
+ *
+ * Look round thirty-one (Addendum 33 item 7, R191; step-12 693.jpg, step-13 333.jpg: "NOBODY LEFT" over all four faces back
+ * and starred, "I still don't know if I lost"): `again` names what the row then shows, the night begun again whole, so the
+ * faces filling under it (AGAIN_FILL) agree with the words. Undo: 'Nobody left'.
  */
-export const WAKE_LINES = { door: 'You wake at the door', station: 'You wake at the station', caught: 'Caught. Back at the exit sign', again: 'Nobody left' } as const
+export const WAKE_LINES = { door: 'You wake at the door', station: 'You wake at the station', caught: 'Caught. Back at the exit sign', again: 'Nobody left. The night begins again' } as const
 
 /**
  * Look, round fourteen (stranger J, twice: "back at the bunker door, every relay red, with no word on screen"; the line
