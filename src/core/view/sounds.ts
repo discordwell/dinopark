@@ -35,6 +35,8 @@ export interface BreachHearing {
   readonly barredStep?: SiteCell
   /** Sound eight: the striker's asset (`animal.<species>`), so a man's scene is chosen as the view's is (asked of the view). */
   readonly assetOf?: (by: ActorId | 'headline') => string | undefined
+  /** Sound fifteen: the rounds left in the gun in hand after this tick (BreachState.rounds), so the pistol's last is heard. */
+  readonly rounds?: number
 }
 
 /**
@@ -82,8 +84,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('ui.cash', null, 0.8)]
     // the breach
     // Sound eleven: a round in the big one, which the rifle does not stop (05 rule 8), lands where the round ended, and it cries.
+    // Sound fifteen: under the map's night the pistol's own shot (its `gun`), its last round with the slide locked back.
     case 'shot':
-      return [cue('rifle.shot', ground(event.from)), ...(event.bigOne ? [cue('animal.flinch', ground(event.to))] : [])]
+      return [cue(event.gun === 'pistol' ? (hearing?.rounds === 0 ? 'pistol.lock' : 'pistol.shot') : 'rifle.shot', ground(event.from)), ...(event.bigOne ? [cue('animal.flinch', ground(event.to))] : [])]
     case 'dryFire':
       return [cue('rifle.dry')]
     // An animal down, heard where it fell, so it dies in its own voice (sound lane). Sound seven: one a man took down
@@ -236,19 +239,37 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'packGivesUp':
       return []
     // lane/way, 2026-12-19 (src/contract/way.ts, told sound in asks/sound.md): the map's night's events; nothing heard until sound gives them cues.
+    // Sound fifteen, the map's night (the way lane's events, on main 2026-12-20): the paper, the pencil, your hands, and
+    // what you find, each from where it is.
     case 'mapUp':
+      return [cue('map.up')]
     case 'mapDown':
+      return [cue('map.down')]
     case 'checkpoint':
+      return event.beat === 'pistol' ? [cue('pistol.take')] : event.beat === 'map' ? [cue('map.up')] : []
     case 'rings':
+      return [cue('map.pencil')]
     case 'wrecksFound':
+      return [cue('wreck.creak', ground(event.at))]
+    // The town's gate found locked down: its chain against a hand, the locked door's own rattle, from the gate.
     case 'gateShut':
+      return [cue('door.barred', ground(event.at))]
+    // R178 (1): his line from the radio where it stands (its words are the screen's).
     case 'radio':
+      return [cue('radio.chatter', ground(event.at))]
+    // R178 (2), (3): the character's wordless moment; nothing in the night makes a sound for it.
     case 'lockdown':
-    case 'gateOpens':
-    case 'rifleTaken':
-    case 'drawn':
-    case 'points':
       return []
+    // The last job pulled: the town's gate starts to open, far off, where it is.
+    case 'gateOpens':
+      return [cue('door.open', ground(event.at))]
+    case 'rifleTaken':
+      return [{ ...cue('rack.take'), count: event.rounds }]
+    case 'drawn':
+      return [cue('gun.draw')]
+    // A click with the map up shows or hides its points: the page's click.
+    case 'points':
+      return [cue('ui.click')]
     // R151 (gameplay, told sound): the rifle in your hands at the door; nothing of its own is heard yet (sound's to give it one).
     case 'armed':
       return []

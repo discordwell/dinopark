@@ -81,6 +81,8 @@ export type SoundName =
   | 'rifle.shot' | 'rifle.dry' | 'rifle.reload'
   /** Sound fifteen: the map's night's pistol, its shot and its last shot with the slide locked back (the way lane's `shot`, gun 'pistol'). */
   | 'pistol.shot' | 'pistol.lock'
+  /** Sound fifteen: the map's night: the map lifted and folded down, the pencil on it, the pistol taken, the other gun drawn, a wreck found. */
+  | 'map.up' | 'map.down' | 'map.pencil' | 'pistol.take' | 'gun.draw' | 'wreck.creak'
   | 'job.horn' | 'job.done' | 'relay.breaker' | 'relay.already' | 'door.open' | 'door.barred' | 'station.save' | 'station.dead' | 'rack.empty' | 'rack.take'
   // Sound fourteen (gameplay's rifleFull, R95(d)): rounds at a rack and the rifle full: the round will not go in.
   | 'rack.full'

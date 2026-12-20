@@ -128,6 +128,12 @@ const cueRows: readonly Row[] = [
   // Sound fifteen: the map's night's pistol; its event (the way lane's `shot` with gun 'pistol') is not on main yet.
   { id: 'pistol.shot', sound: 'pistol.shot', cue: mine('pistol.shot'), tells: 'You fired the pistol', event: "shot, gun 'pistol' (the way lane; waiting)", reach: SHOT_REACH, deserves: 1 },
   { id: 'pistol.lock', sound: 'pistol.lock', cue: mine('pistol.lock'), tells: 'You fired its last round; it is empty', event: "shot, gun 'pistol', its last round (the way lane; waiting)", reach: SHOT_REACH, deserves: 2 },
+  { id: 'pistol.take', sound: 'pistol.take', cue: mine('pistol.take'), tells: 'You took the pistol', event: "checkpoint, beat 'pistol' (the map's night)", reach: 'at your hand', deserves: 4 },
+  { id: 'gun.draw', sound: 'gun.draw', cue: mine('gun.draw'), tells: 'That one was dry; you drew the other', event: 'drawn (the map\'s night)', reach: 'at your hand', deserves: 3 },
+  { id: 'map.up', sound: 'map.up', cue: mine('map.up'), tells: 'The map is up', event: "mapUp; checkpoint, beat 'map'", reach: 'at your hand', deserves: 4 },
+  { id: 'map.down', sound: 'map.down', cue: mine('map.down'), tells: 'The map is down', event: 'mapDown', reach: 'at your hand', deserves: 5 },
+  { id: 'map.pencil', sound: 'map.pencil', cue: mine('map.pencil'), tells: 'A ring drawn or crossed on the map', event: 'rings', reach: 'at your hand', deserves: 4 },
+  { id: 'wreck.creak', sound: 'wreck.creak', cue: ahead('wreck.creak', 1, 30), tells: 'Wrecks: nothing flies out of here', event: 'wrecksFound', reach: 'from the wrecks, found in sight of them', deserves: 3 },
   { id: 'rifle.reload', sound: 'rifle.reload', cue: mine('rifle.reload'), tells: 'Rounds into the rifle', event: 'refilled (armed), reloaded (armed)', reach: 'at your hand', deserves: 4 },
   { id: 'rack.take:6', sound: 'rack.take', cue: { ...mine('rack.take'), count: 6 }, tells: 'Six rounds into the rifle', event: 'refilled (05: with the rounds taken)', reach: 'at your hand', deserves: 4 },
   { id: 'step.walk', sound: 'step.walk', cue: mine('step.walk', 0.4), tells: 'You are walking', event: 'footstep (walk)', reach: 'no animal hears a walk', deserves: 5 },

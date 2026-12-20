@@ -1266,6 +1266,65 @@ function rifleOf(s: Strike, v: Rifle): void {
 
 const shot: Voice = (s) => rifleOf(s, VOICES.shot)
 
+/** Sound fifteen: the map lifted (`up`) or folded down: a rustle of stiff paper with its crackles, and down, the slap. */
+function paper(s: Strike, v: typeof VOICES.map.up | typeof VOICES.map.down): void {
+  const n = noise(s, s.t, v.seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 1, v.seconds * 0.4, v.seconds, v.seconds * 0.5)
+  n.connect(filter(s.ctx, 'bandpass', v.hz, v.q)).connect(e).connect(s.out)
+  for (let i = 0; i < v.crackles; i++) tick(later(s, s.rng() * v.seconds), v.crackleHz * (0.8 + s.rng() * 0.4), 0.008, v.crackle * (0.5 + s.rng() * 0.5), 4)
+  if ('slap' in v) {
+    const slap = noise(s, s.t + v.seconds, 0.05)
+    const se = envelope(s.ctx)
+    strike(se.gain, s.t + v.seconds, v.slap, 0.002, 0.05)
+    slap.connect(filter(s.ctx, 'lowpass', v.slapHz)).connect(se).connect(s.out)
+  }
+}
+
+/** Sound fifteen: the pencil's strokes on the map (VOICES.map.pencil). */
+function pencil(s: Strike): void {
+  const v = VOICES.map.pencil
+  for (const at of v.strokes) {
+    const n = noise(s, s.t + at, v.seconds)
+    const e = envelope(s.ctx)
+    swell(e.gain, s.t + at, 1, v.seconds * 0.3, v.seconds, v.seconds * 0.4)
+    n.connect(filter(s.ctx, 'bandpass', v.hz * (0.9 + s.rng() * 0.2), v.q)).connect(e).connect(s.out)
+  }
+}
+
+/** Sound fifteen: the pistol off the shelf and its slide checked (VOICES.map.take). */
+function pistolTake(s: Strike): void {
+  const v = VOICES.map.take
+  tick(s, v.grip.hz, v.grip.seconds, v.grip.gain, v.grip.q)
+  v.check.at.forEach((at, i) => tick(later(s, at), v.check.hz[i] ?? v.check.hz[0], v.check.seconds, v.check.gain, v.check.q))
+}
+
+/** Sound fifteen: the other gun drawn (VOICES.map.draw): out of its strap, and its safety off. */
+function gunDraw(s: Strike): void {
+  const v = VOICES.map.draw
+  const n = noise(s, s.t, v.leather.seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, v.leather.gain, v.leather.seconds * 0.3, v.leather.seconds, v.leather.seconds * 0.5)
+  n.connect(filter(s.ctx, 'bandpass', v.leather.hz, v.leather.q)).connect(e).connect(s.out)
+  tick(later(s, v.click.at), v.click.hz, v.click.seconds, v.click.gain, v.click.q)
+}
+
+/** Sound fifteen: a wreck found, the wind in its torn metal (VOICES.map.wreck), from where it lies. */
+function wreck(s: Strike): void {
+  const v = VOICES.map.wreck
+  const creak = osc(s, 'sawtooth', v.fromHz, s.t, v.seconds)
+  creak.frequency.exponentialRampToValueAtTime(v.toHz, s.t + v.seconds)
+  const grain = gain(s.ctx, 0.5)
+  osc(s, 'square', v.grainHz, s.t, v.seconds).connect(gain(s.ctx, 0.5)).connect(grain.gain)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 0.6, v.seconds * 0.3, v.seconds, v.seconds * 0.4)
+  creak.connect(filter(s.ctx, 'lowpass', v.lowpassHz)).connect(grain).connect(e).connect(s.out)
+  const ring = osc(later(s, v.ringAt), 'sine', v.ringHz, s.t + v.ringAt, v.ringSeconds)
+  const re = envelope(s.ctx)
+  strike(re.gain, s.t + v.ringAt, v.ring, 0.004, v.ringSeconds)
+  ring.connect(filter(s.ctx, 'bandpass', v.ringHz, v.ringQ / 10)).connect(re).connect(s.out)
+}
+
 /** Sound fifteen: the pistol (VOICES.pistol): its shot, its slide cycling after it, and on the last round its slide locked back. */
 function pistolOf(s: Strike, last: boolean): void {
   const v = VOICES.pistol
@@ -1757,6 +1816,12 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'rifle.dry': (s) => dry(into(s, VOICES.dry.level), null),
   'rifle.reload': (s) => reload(into(s, VOICES.reload.level), null),
   'pistol.shot': (s) => pistolOf(into(s, VOICES.pistol.level), false),
+  'map.up': (s) => paper(into(s, VOICES.map.up.level), VOICES.map.up),
+  'map.down': (s) => paper(into(s, VOICES.map.down.level), VOICES.map.down),
+  'map.pencil': (s) => pencil(into(s, VOICES.map.pencil.level)),
+  'pistol.take': (s) => pistolTake(into(s, VOICES.map.take.level)),
+  'gun.draw': (s) => gunDraw(into(s, VOICES.map.draw.level)),
+  'wreck.creak': (s) => wreck(into(s, VOICES.map.wreck.level)),
   'pistol.lock': (s) => pistolOf(into(s, VOICES.pistol.level), true),
   'job.horn': (s) => jobHorn(into(s, VOICES.jobHorn.level), null),
   'job.done': (s) => jobDone(into(s, VOICES.jobDone.level), null),

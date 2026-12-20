@@ -600,6 +600,23 @@ export const VOICES = {
    * clacks, `at` seconds after the shot), which the rifle never does. On the last round the slide stays back (`lock`): one
    * harder, lower clack and the frame ringing, so you hear it is empty as you fire it, before any dry press.
    */
+  /**
+   * Sound fifteen, the map's night (08 sections 2 and 3; the way lane's events): the paper and what your hands do.
+   * `mapUp`: the stiff map lifted and opened, a rustle rising (`hz` band) with the paper's crackles in it; `mapDown`: folded
+   * down, shorter, ending on a soft slap of paper on paper. `pencil`: the pencil's strokes on it (a ring drawn or crossed).
+   * `take`: the pistol lifted off the checkpoint's shelf (`grip`) and its slide checked (`check`, two clacks), smaller and
+   * higher than the rifle's lever. `draw`: the other gun drawn when the one in hand is dry: the strap and the gun leaving
+   * it (`leather`), then its safety off (`click`). `wreck`: a wrecked helicopter found, the wind in its torn metal, a long
+   * low creak and the skin ringing once, from where it lies.
+   */
+  map: {
+    up: { level: 0.32, seconds: 0.5, hz: 2600, q: 0.7, crackles: 7, crackleHz: 4200, crackle: 0.5 },
+    down: { level: 0.28, seconds: 0.3, hz: 2200, q: 0.7, crackles: 3, crackleHz: 3800, crackle: 0.4, slapHz: 700, slap: 0.8 },
+    pencil: { level: 0.22, strokes: [0, 0.16, 0.3], seconds: 0.11, hz: 5200, q: 1.6 },
+    take: { level: 0.35, grip: { hz: 1500, q: 3, seconds: 0.04, gain: 0.8 }, check: { at: [0.3, 0.42], hz: [3000, 2200], seconds: 0.02, gain: 1.2, q: 6 } },
+    draw: { level: 0.35, leather: { hz: 900, q: 0.9, seconds: 0.22, gain: 0.6 }, click: { at: 0.26, hz: 2800, seconds: 0.015, gain: 1.1, q: 6 } },
+    wreck: { level: 0.5, fromHz: 140, toHz: 92, seconds: 1.6, grainHz: 31, lowpassHz: 900, ringHz: 610, ringQ: 25, ringAt: 0.9, ringSeconds: 0.9, ring: 0.35 },
+  },
   pistol: {
     level: 0.5,
     crackSeconds: 0.01, crackHz: 4200, bodyHz: 210, toHz: 90, bodySeconds: 0.1, body: 0.5, boomHz: 1200,
