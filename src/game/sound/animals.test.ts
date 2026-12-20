@@ -34,7 +34,15 @@ describe('sound eight, R150: the animals by ear', () => {
     expect(cues.map((c) => c.sound)).toEqual(['rifle.shot', 'animal.flinch'])
     expect(cues[1]!.at).toEqual({ x: 5, y: 0, z: -2 })
     const big = soundsFor([{ kind: 'shot', from: { x: 0, z: 0 }, to: { x: 9, z: 4 }, hit: null, bigOne: true } as GameEvent], hearing)
-    expect(big.map((c) => [c.sound, c.at])).toEqual([['rifle.shot', { x: 0, y: 0, z: 0 }], ['animal.flinch', { x: 9, y: 0, z: 4 }]])
+    expect(big.map((c) => [c.sound, c.at])).toEqual([['rifle.shot', null], ['animal.flinch', { x: 9, y: 0, z: 4 }]])
+  })
+
+  // Found by sound fifteen's instrument (ears.ts --strays): a round's end landed 5.9 m from the big one's middle, outside the
+  // voice's reach, and its cry came from no animal.
+  it('a round in the big one cries from the big one where it stands, not from where the round ended', () => {
+    const shot = { kind: 'shot', from: { x: 0, z: 0 }, to: { x: 9, z: 4 }, hit: null, bigOne: true } as GameEvent
+    const cues = soundsFor([shot], { ...hearing, headlineAt: { x: 14, z: 6 } })
+    expect(cues.find((c) => c.sound === 'animal.flinch')?.at).toEqual({ x: 14, y: 0, z: 6 })
   })
 
   it('a large animal winding up snorts and stamps as its tell does; it does not roar', () => {

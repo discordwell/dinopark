@@ -132,6 +132,11 @@ export type SoundName =
   // Sound fifteen (R177 (1), R182 (2)): the growl every bite comes after, from where the animal stands (the rules' `tell`),
   // and an animal awake to you prowling near, heard where it is.
   | 'animal.growl' | 'animal.prowl'
+  // Sound sixteen (R188 (2), 09 section 12): prototype 1's room (the room lane's events) and prototype 2's second screen.
+  // From below, an animal's feet overhead and one at a hatch through the steel are the engine's own (scene `below`).
+  | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies'
+  | 'dart.pop' | 'dart.reload' | 'animal.stumble' | 'animal.slur' | 'animal.overhead' | 'hatch.rumble'
+  | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
 
 export interface SoundCue {
   readonly sound: SoundName
@@ -155,6 +160,8 @@ export interface SoundCue {
    * opening's pair at its bite: the large one's roar, the small one's death). Absent: the nearest.
    */
   readonly by?: SpeciesId | PackSpecies
+  /** Sound sixteen: how far a thing is along, 0 to 1, where its sound follows it (the hatch wheel's turn: its ratchet tightens). */
+  readonly share?: number
 }
 
 // ---------------------------------------------------------------- first person: the breach

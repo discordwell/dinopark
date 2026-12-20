@@ -16,17 +16,17 @@ the gate, and its head goes into a numbered candidate. "On main" below means the
 
 This table is rewritten as each lane ends. The state today is in the last column of each row.
 
-| Lane | What it owns | Branch | State on 2026-12-20T08:20Z |
+| Lane | What it owns | Branch | State on 2026-12-20T08:54Z |
 | --- | --- | --- | --- |
 | way | the map's night's rules: the held map's circle and fan, rings, the lie, the town's gate | `lane/way` | last run; a05b14fb on main |
 | look | the first-person picture: the paper map, hands, HUD, lamps, key pictures, the red wash | `lane/look` | **ended**; e6d35df3 on main; f1a34f58 in the gate |
 | gameplay | the night's rules: animals, growls, guards, rounds, flares | `lane/gameplay` | last run; d54505eb on main |
-| sound | every sound, the hearing log, the sound pages | `lane/sound` | last run; 7497f728 on main |
-| actors | bodies and scenes: the guard's save, the opening, the guard post | `lane/actors` | **ended**; f00b29c9 on main; db06ca15 in the gate |
+| sound | every sound, the hearing log, the sound pages | `lane/sound` | **ended**; cf734654 on main, gated, live; its last head ace6cccd in the gate |
+| actors | bodies and scenes: the guard's save, the opening, the guard post | `lane/actors` | **ended**; db06ca15 on main, gated, live |
 | pack | how packs fight and how the island worsens through a night | `lane/pack` | last run; fff508b9 on main |
-| builder | the zoo's screen, the move, the test page | `lane/builder` | last run; e1d42a17 on main |
+| builder | the zoo's screen, the move, the test page | `lane/builder` | **ended**; e1d42a17 on main; 7d31da94 in the gate |
 | island | the island's day screen | `lane/island` | last run; ac7b5c7d on main |
-| core | the island's rules: money, costs, letters, the cut to the night | `lane/core` | last run; costs behind a switch, not on main |
+| core | the island's rules: money, costs, letters, the cut to the night | `lane/core` | **ended red**; ae951872, neither on main nor gated: three rounds of rules wait behind 13 tests (its page says which and why) |
 | room | prototype 1: one zone's room behind the map's night (`&room=1`) | `lane/room` | **ended**; ddad32ec on main, gated, live on the test door |
 | desk | prototype 2: the chair's move and the response screen (`?desk=1`) | `lane/desk` | **ended**; db938195 on main, gated, live on the test door |
 | play | the two tools agent playtesters use (`tools/proof/hand.ts --step`, `tools/play/`) | `lane/play` | last run; the tools themselves are on main |
@@ -42,7 +42,8 @@ three step-mode players could not finish it (`docs/play/night-step-11` to `-13`,
 2. **gameplay**: guards who die seldom, and what a player without rounds can do; measured with `tools/play/`.
 3. **sound** and **actors** together: the guard's save heard and seen in the owner's order.
 
-Then core and island (the costs tables `docs/design/round-8/costs.md` and `costs-2.md` wait on the owner's
+Then core and island (core's branch must first choose between re-pinning the room's, the way's and the night's
+tests to its re-saved parks and taking the tower's longer reach back out; the costs tables `docs/design/round-8/costs.md` and `costs-2.md` wait on the owner's
 choice), builder, the two prototypes (each still owes a cold player before it leaves the test door, R188),
 pack, play.
 
@@ -53,22 +54,23 @@ a clean checkout of the candidate:
 
 ```sh
 pnpm install --frozen-lockfile        # pnpm 10, Node 24; Playwright's Chromium must be installed once
-pnpm typecheck                        # 1 min
-pnpm -s test                          # the whole of vitest: about 12 min on 8 threads (2,700 tests)
-pnpm -s build                         # under 1 min
-pnpm -s play:node batch all 1 8 4 skilled   # 24 scripted nights in Node; 3 min; no browser
-pnpm -s proof:shapes 1                # browser; 2 min; then: git checkout -q -- docs/proof
-pnpm -s check:first-half              # browser; 6 min: the zoo, the move, the island, the tower view
+pnpm typecheck                        # 3 s
+pnpm -s test                          # the whole of vitest: 12 min on 8 threads (2,800 tests)
+pnpm -s build                         # 7 s
+pnpm -s play:node batch all 1 8 4 skilled   # 24 scripted nights in Node; 1 min 40 s; no browser
+pnpm -s proof:shapes 1                # browser; 42 s; then: git checkout -q -- docs/proof
+pnpm -s check:first-half              # browser; 5 min: the zoo, the move, the island, the tower view
 pnpm -s check:opening                 # browser; 2 min
-pnpm -s check:island                  # browser; 8 min (budget one hour on a loaded machine)
-pnpm -s check:growls                  # Node; 2 min: every bite comes after its animal's growl
+pnpm -s check:island                  # browser; 11 min 30 s (budget one hour on a loaded machine)
+pnpm -s check:growls                  # Node, one thread; 15 min 30 s: every bite comes after its animal's growl
 git checkout -q -- docs/proof
 node tools/save-check.ts              # browser; 2 min; needs the build; prints "all checks passed"
 ```
 
 Green means: every command exits 0; the batch prints 24 lines matching `skilled: (escape|contain)`; the last
-line of the save check is `all checks passed`. The whole gate took 30 to 35 minutes on a rented 8-thread
-machine with no GPU (software WebGL). The browser stages are `proof:shapes`, `check:first-half`,
+line of the save check is `all checks passed`. The times are measured on one gate of 2026-12-20 (candidate 70) on a rented 8-thread machine with no GPU
+(software WebGL). Run in a row they sum to 50 minutes; the gate's script starts `check:growls` beside the other
+stages right after the install and collects it before the save check, which brings the whole to about 35. The browser stages are `proof:shapes`, `check:first-half`,
 `check:opening`, `check:island` and the save check; some vitest files also open a browser
 (`src/game/app/testDoor.test.ts` is the slow one: it times out under heavy load and passes alone).
 
