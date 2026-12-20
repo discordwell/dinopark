@@ -1,9 +1,9 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { Box3, Group, InstancedMesh, Matrix4, Mesh, Object3D, Vector3 } from 'three'
 import { getAsset } from '../../registry.ts'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { bounds } from './measure.ts'
-import { mapShelter, tile } from './index.ts'
+import { mapShelter, pencilBearing, pencilMargin, pencilPlace, tile } from './index.ts'
 import { gateOf, islandNight } from './island-night/index.ts'
 import { stageSave, saveBeats, saveClearance, type SaveClip, type SaveHunter } from './save.ts'
 
@@ -140,5 +140,73 @@ it('aligns both hinges and the missing span with each bay while keeping the plat
       a.dispose()
     }
     for (const wrong of [h, h + 4, NaN]) expect(() => gateOf(species, wrong)).toThrow(RangeError)
+  }
+})
+
+it('keeps the same bite across the roster when staged on the opposite shoulder', () => {
+  const origin = new Vector3(13, .35, 27)
+  for (const hunter of Object.keys(clearance) as SaveHunter[]) {
+    const animal = make(hunter)
+    const big = hunter === 'animal.apex'
+    const skull = animal.root.getObjectByName('skull')!
+    for (const clip of Object.keys(clearance[hunter]) as SaveClip[]) {
+      for (let member = 12; member < 18; member++) {
+        const guard = make('person.detail', member)
+        const head = guard.root.getObjectByName('head')!
+        for (const f of [0, 5, 10, 13, 18, 22, 27, 30, 36]) {
+          guard.root.userData.struggleSeconds = animal.root.userData.struggleSeconds = f / 30
+          stageSave(guard, animal, hunter, clip, origin, 1.14, saveBeats[clip].meet, true)
+          const teeth = skull.localToWorld(big ? new Vector3(0, -.55, 2) : new Vector3(0, -.14, .36))
+          const neck = head.localToWorld(new Vector3(0, -.13, 0))
+          expect(teeth.distanceTo(neck), [hunter, member, clip, f].join(' ')).toBeLessThan(big ? .47 : .32)
+        }
+        guard.dispose()
+      }
+    }
+    animal.dispose()
+  }
+})
+
+it('leaves the paper and the estimated centre open as the hand steadies', () => {
+  const strokes: { points: number[][]; width: number; dashed: boolean }[] = []
+  class Path {
+    points: number[][] = []
+    lineTo(...p: number[]) { this.points.push(p) }
+    closePath() {}
+  }
+  let dashed = false
+  const ctx = {
+    save() {}, restore() {}, translate() {}, scale() {},
+    lineWidth: 0,
+    setLineDash(pattern: number[]) { dashed = pattern.length > 0 },
+    stroke(path: Path) { strokes.push({ points: path.points, width: this.lineWidth, dashed }) },
+  }
+  const c = ctx as unknown as CanvasRenderingContext2D
+  vi.stubGlobal('Path2D', Path)
+  try {
+    const at = (x: number, z: number) => [.16 * x, .08 * z] as const
+    const bearing = { x: 0, z: 0, radius: 60, yaw: .05, halfAngle: 108 }
+    pencilBearing(c, at, bearing)
+    expect(strokes).toHaveLength(8)
+    expect(strokes.every(s => s.dashed)).toBe(true)
+    const light = strokes.at(-1)!.width
+    strokes.length = 0
+    pencilBearing(c, at, { ...bearing, radius: 3, halfAngle: 8, sure: 1 })
+    expect(strokes).toHaveLength(4)
+    expect(strokes.every(s => !s.dashed && s.width > light)).toBe(true)
+    for (const { points } of strokes) {
+      expect(points.every(p => Math.hypot(...p) >= 3.99)).toBe(true)
+    }
+    strokes.length = 0
+    pencilPlace(c, 0, 0, 'go', 16, 0)
+    expect(strokes).toHaveLength(0)
+    pencilPlace(c, 0, 0, 'go', 16, .5)
+    pencilPlace(c, 0, 0, 'go')
+    const half = strokes[1]!.points, full = strokes[3]!.points
+    expect(half.length).toBeLessThan(full.length)
+    expect(full.slice(0, half.length)).toEqual(half)
+    for (const mark of ['circle', 'fan'] as const) expect(pencilMargin(mark)).not.toContain('<text')
+  } finally {
+    vi.unstubAllGlobals()
   }
 })

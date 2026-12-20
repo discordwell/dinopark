@@ -58,19 +58,19 @@ const unit = (x: number) => Math.max(0, Math.min(1, x))
 function sketch(c: Pen, line: Pair[], sure: number, closed = false) {
   const loose = 1 - sure
   c.save()
-  for (const second of [false, true]) {
-    if (second && !loose) break
+  for (const second of [true, false]) {
+    if (second && !loose) continue
     const path = new Path2D()
-    const pressure = second ? .52 * loose : .72 + .28 * sure
-    const drift = second ? 1.28 : .34 * loose
+    const pressure = second ? .57 * loose : .87 + .13 * sure
+    const drift = second ? 1.68 : .39 * loose
     for (const [i, [x, y]] of line.entries()) {
       const a = i * Math.PI * 2 / (line.length - 1)
       path.lineTo(x + drift * Math.sin(3 * a + .4), y + drift * Math.cos(2 * a + .9))
     }
     if (closed) path.closePath()
     c.globalAlpha = pressure
-    c.setLineDash(second ? [6, 5, 12, 9] : loose ? [12, 4 * loose, 7, 3 * loose] : [])
-    trace(c, path, lead, second ? .98 : 1.34 + .78 * sure, second ? 0 : .94)
+    c.setLineDash(second ? [5, 7, 10, 10] : loose ? [14, 4.2 * loose, 9, 3.6 * loose] : [])
+    trace(c, path, lead, second ? .93 : 1.52 + .56 * sure, second ? .3 : 1.27)
   }
   c.restore()
 }
@@ -80,11 +80,18 @@ export function pencilBearing(c: Pen, at: Projection, b: Bearing) {
   const { x, z } = b
   const [u, v] = at(x, z)
   const [e, f] = at(x + 1, z), [g, h] = at(x, z + 1)
-  const scale = Math.min(Math.hypot(e - u, f - v), Math.hypot(g - u, h - v))
+  const scale = Math.min(Math.hypot(e - u, g - u), Math.hypot(f - v, h - v))
   // Widen the whole inner boundary before tracing either stroke. A second
   // tiny ellipse inside it would locate a centre the player doesn't know.
   const { ring, fan, foot } = bearingLines(at, { ...b, radius: Math.max(b.radius, 4 / scale) })
-  sketch(c, [foot[0]!, ...fan, foot.at(-1)!], sure)
+  // Lift the pencil at the rim. No radius through the open ring, even
+  // when the two edges are only a couple of print pixels apart.
+  const start = (i: number): Pair => {
+    const [a, b] = foot.at(i)!, [x, y] = fan.at(i)!
+    const t = Math.min(.3, 3.4 / Math.hypot(x - a, y - b))
+    return [a + (x - a) * t, b + (y - b) * t]
+  }
+  sketch(c, [start(0), ...fan, start(-1)], sure)
   sketch(c, ring, sure, true)
 }
 
@@ -93,9 +100,9 @@ export function pencilBearing(c: Pen, at: Projection, b: Bearing) {
 function lap(path: Path2D, drawn: number) {
   const end = 64 * drawn
   for (let i = 0; i <= Math.ceil(end); i++) {
-    const a = -.96 - 7.32 * Math.min(i, end) / 64
-    const x = 7.1 * Math.cos(a) + .23 * Math.sin(3.2 * a)
-    path.lineTo(x, 6.86 * Math.sin(a) - .15 * x + .46 * Math.sin(a * .64))
+    const a = -.82 - 7.68 * Math.min(i, end) / 64
+    const x = 7.34 * Math.cos(a) + .38 * Math.sin(2.8 * a)
+    path.lineTo(x, 6.68 * Math.sin(a) - .21 * x + .82 * Math.sin(a * .57))
   }
 }
 
@@ -140,11 +147,17 @@ export function pencilPlace(c: Pen, x: number, y: number, mark: 'go' | 'done' | 
 }
 
 /** Wordless margin scraps for the lesson HUD, side in display pixels. */
-export function pencilMargin(kind: 'circle' | 'fan', size = 20) {
+export function pencilMargin(kind: 'circle' | 'fan', size = 22) {
   const marks = kind === 'circle'
     ? 'M15 5 C10 2 2 6 2 11 S15 17 17 11 Q20 4 10 5'
-    : 'M8 12 L11 2 Q17 3 18 10 L10 14 M9 13 C6 11 1 13 2 16 S11 18 9 14 L7 13'
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 20 20"><rect width="20" height="20" rx="1" fill="${chalk}"/><path d="${marks}" fill="none" stroke="${lead}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    : 'M7 9 Q9 6 11 2 Q17 3 18 10 L12 12 M8 13 C4 11 1 13 2 16 S10 18 10 15 Q10 13 6 13'
+  const twice = kind === 'circle' ? 'M3 14 Q6 18 13 15 M8 4 Q16 1 18 8' : 'M9 8 L12 2 M14 3 Q19 5 18 10'
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 20 20">
+    <path fill="${chalk}" d="M0 1 L19 0 L20 19 L1 20 Z"/>
+    <g fill="none" stroke="${lead}" stroke-linecap="round" stroke-linejoin="round">
+      <path d="${twice}" opacity=".55" stroke-width=".85"/>
+      <path d="${marks}" stroke-width="1.6"/>
+    </g></svg>`
 }
 
 /** Folded leaflet and M key. Native pixels, top left, 37 × 20. */
