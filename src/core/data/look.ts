@@ -99,6 +99,13 @@ export const relayLens = [0, 9.76, 0] as const
  * `nearFrom` to `nearBy` metres the point fades out, where the lamp's own glass carries it. A point
  * is drawn `pull` metres toward the eye, so its own glass does not hide it.
  */
+/**
+ * Where the walk's lamps stand (moved here from firstPersonView's LOOK, unchanged, so the map's night's cut can stand its
+ * all-night lamps where the view draws them, src/core/breach/wayLamps.ts): a station's own lamp `offsetShare` of a cell off
+ * its centre; on a service road every `every`-th cell (by x + y parity) carries one, on the guest walk every cell.
+ */
+export const WALK_LAMP = { offsetShare: 0.3, every: 2 } as const
+
 export const FAR_LIGHTS = {
   reach: 120,
   full: 45,
@@ -1459,8 +1466,11 @@ export const GUARD_SCENE = {
    * read as the next hit): from the hit it steps back until every drawn point of its head, turned any way, stands `standMetres` from your
    * eye (its skull bone that much plus the head's own reach) over `backSeconds` and turns its head
    * to him, as far as `headDegrees` off its body, over `turnSeconds` (src/game/fp/save.ts fromStruck) [guess].
+   * Actors round twenty (art/night-reads moved saveSide's start): its way onto her track eases in and out with `steady` of it
+   * at an even pace, so it starts at his shot and is no faster at its fastest than the rules' leap (FODDER.leapSpeed 12 m/s;
+   * the eased way alone reached 12.2). [mine] Undo: steady 0.
    */
-  struck: { fromShot: 0, standMetres: 2.4, backSeconds: 0.35, headDegrees: 110, turnSeconds: 0.25 },
+  struck: { fromShot: 0, steady: 0.4, standMetres: 2.4, backSeconds: 0.35, headDegrees: 110, turnSeconds: 0.25 },
 } as const
 
 /**
@@ -1484,6 +1494,8 @@ export const WITNESS = {
  * you"): a large plant-eater standing, walking or warning within `metres` of you turns its neck and
  * head to you, `neckShare` of the turn at the withers and the rest at the poll, at most `maxDegrees`
  * either side of its body. The turn comes in over the last `fadeMetres` as you close, so it never snaps.
+ * Actors round twenty-one (R186 (2): nothing marks an animal as dangerous or harmless; the night browse is now drawn only
+ * when asked for, and the game never asks): one standing, walking or warning turns to you again, as round three had it.
  */
 export const WATCH = {
   metres: 30,
@@ -1564,6 +1576,22 @@ export const LEAP_READ = { rearShare: 0.55, coilShare: 0.2, lift: 0.45 } as cons
  * coiled and lashing is one about to strike. A longer crouch (in a lamp's light) rears first as before (LEAP_READ).
  */
 export const TELL = { seconds: 1.5, inSeconds: 0.25, coil: 0.55, head: 0.22, tail: 0.75, lash: 0.4, lashHz: 2.4 } as const
+
+/**
+ * Actors round twenty (R182 (1); 08 section 10.1: an animal that growls turns to you and growls from where it is, 2 s out of
+ * view, 1 s in view, then bites): a hunter crouched on its growl is drawn calling (art/night-reads' `turnCall`, its call
+ * open 0.37 s in) until its last `coilSeconds`, which play the end of the tell's coil at its own speed, so the call fills
+ * the growl (held 0.38 s even in view) and the coil says the leap is now. [mine] Undo: coilSeconds 0 (the packet's hold
+ * straight into the leap); TELL.seconds (the crouch as round ten drew it).
+ */
+export const GROWL_BODY = { coilSeconds: 0.25 } as const
+
+/**
+ * Actors round twenty, step 4 (the coordinator: the man a raptor turns to at the frame's edge "stands where the frame's light
+ * reaches him", so a stranger sees who the animal turned to): while his scene runs (to both down and WITNESS.outSeconds) a man
+ * carries a light of `power` (NIGHT_PRINT.power's scale: a walk lamp is 11) `height` metres over his feet. [mine] Undo: power 0.
+ */
+export const SAVE_LIGHT = { power: 5, height: 1.4 } as const
 
 /**
  * Lane/actors round seventeen, step 2 (stranger W, sprawling's claw opening, f256: it "stands at your face and never bites or

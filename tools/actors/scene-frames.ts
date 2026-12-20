@@ -7,6 +7,8 @@
 // animals down as they land, and with --sheet writes every frame in a contact sheet (ImageMagick montage).
 // --turn deg turns the player by that many degrees (positive to the left) before the first frame, as a
 // stranger turns at a hiss. --at stands the player at world x, z looking along yaw (degrees), to look at a place.
+// --turn-at s:deg[,s:deg] (round twenty) turns the player by deg (positive to the left) over half a second from s seconds
+// in, with the mouse (a held yawDelta), as a player looking away turns round.
 // --css adds style rules to the page (round eight: a proposal for the HUD drawn on real frames, for the lane that owns it).
 // A state carrying `_coats` (entity key to coat name; tools/actors/coat-stage.ts) has those animals painted.
 import { execFileSync } from 'node:child_process'
@@ -31,6 +33,7 @@ const sheet = flag('--sheet')
 const turn = Number(flag('--turn') ?? 0)
 const standAt = flag('--at')?.split(',').map(Number)
 const css = flag('--css')
+const turnsAt = (flag('--turn-at') ?? '').split(',').filter((x) => x !== '').map((x) => x.split(':').map(Number) as [number, number])
 
 await mkdir(out, { recursive: true })
 await driveBuild(3600, async (page, url) => {
@@ -52,6 +55,12 @@ await driveBuild(3600, async (page, url) => {
   const names: string[] = []
   let seen = 0
   for (let n = 0; n * (1 / fps) <= seconds + 1e-9; n++) {
+    if (turnsAt.length > 0) {
+      const t = n / fps
+      const turning = turnsAt.find(([at]) => t >= at - 1e-9 && t < at + 0.5 - 1e-9)
+      const yawDelta = turning ? (turning[1] * Math.PI) / 180 / 15 : 0
+      await page.evaluate((y) => window.__dino!.act({ hold: { yawDelta: y } }), yawDelta)
+    }
     if (n > 0) await page.evaluate((s) => window.__dino!.step(s), 1 / fps)
     const now = await page.evaluate((from) => {
       const g = window.__dino!.state().game
