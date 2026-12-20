@@ -66,3 +66,11 @@ export function transferPair(left: HTMLElement, right: HTMLElement) {
   }
   return { root, paint, seek: (progress: number, back = false) => paint(transferPose(progress, back)) }
 }
+
+// Apply once to the parent of the entire picture. Overscan hides the edge
+// throughout the kick and rings down with the displacement.
+export function pictureShake(seconds: number) {
+  if (seconds < 0 || seconds >= 0.6) return 'none'
+  const a = (1 - seconds / 0.6) ** 2
+  return `translate(${a * 1.25 * Math.sin(seconds * 82)}%,${a * 1.6 * Math.sin(seconds * 66)}%) scale(${1 + 0.035 * a})`
+}
