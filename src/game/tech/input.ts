@@ -1,4 +1,4 @@
-import type { FirstPersonInput } from '../../contract/breach.ts'
+import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 
 /** The tech demo's view of one step: the walk, the look, fire and a press of E. */
 export interface StepInput {
@@ -17,6 +17,10 @@ export interface StepInput {
  */
 export interface TickInput extends FirstPersonInput {
   readonly interact: boolean
+  /** The map's key went down since the previous tick (a key's repeat is not a press). Absent: it did not. */
+  readonly mapPressed?: true
+  /** The map held up by an injected input (`act({ map: true })`), not by a key. Absent: not. */
+  readonly mapInjected?: true
 }
 
 export interface Input {
@@ -59,7 +63,7 @@ const SPRINT_KEYS = ['ShiftLeft', 'ShiftRight']
 const CROUCH_KEYS = ['KeyC']
 const USE_KEYS = ['KeyE']
 const FIRE_CODES = ['Mouse0']
-// R42, R56: held, the map up in your hand.
+// R42, R56: held, the map up in your hand; under the map's night a press raises it and a press lowers it (breachInput).
 const MAP_KEYS = ['KeyM', 'Tab']
 const CHOOSE_CODES: Record<string, 'contain' | 'escape'> = { Digit1: 'contain', Digit2: 'escape' }
 
@@ -84,12 +88,13 @@ export function createInput(): Input {
   let pitch = 0
   let fire = false
   let interact = false
+  let mapPressed = false
   let choose: FirstPersonInput['choose'] = null
   let lookSpeed: number = LOOK_SPEED.standard
   const anyKey = (codes: readonly string[]) => codes.some((code) => keys.has(code))
   const dropPresses = () => {
     yaw = pitch = 0
-    fire = interact = false
+    fire = interact = mapPressed = false
     choose = null
   }
 
@@ -117,6 +122,8 @@ export function createInput(): Input {
         fire,
         choose,
         interact,
+        ...(mapPressed ? { mapPressed: true } : {}),
+        ...(held.map ? { mapInjected: true } : {}),
       }
       dropPresses()
       return tick
@@ -143,6 +150,7 @@ export function createInput(): Input {
       if (repeat) return
       fire ||= FIRE_CODES.includes(code)
       interact ||= USE_KEYS.includes(code)
+      mapPressed ||= MAP_KEYS.includes(code)
       choose = CHOOSE_CODES[code] ?? choose
     },
     release: (code) => keys.delete(code),
@@ -184,8 +192,24 @@ function parseAct(raw: unknown): Partial<TickInput> {
 }
 
 /** The contract's part of a tick: what goes to advanceGame. */
-export function firstPersonOf({ interact: _interact, ...tick }: TickInput): FirstPersonInput {
+export function firstPersonOf({ interact: _interact, mapPressed: _pressed, mapInjected: _injected, ...tick }: TickInput): FirstPersonInput {
   return tick
+}
+
+/**
+ * The tick the breach is given, from the keys and the night as it stands. 08 section 2.2 and R186 (1) (Addendum 31: "M
+ * raises the map and M lowers it"): under the map's night a press of the map's key raises the map when it is down and
+ * lowers it when it is up, and between presses it stays as the rules left it: up while `raisedSeconds` runs, and down,
+ * once anything has brought it down (a knock, R81 and R183 (1); the waking), until the next press. Counted on the press
+ * and not the key's state, so a tap between two slow frames counts once and a long press does not lower it again. Today's
+ * night keeps R42's hold. An injected hold holds it up on either night.
+ */
+export function breachInput(b: Pick<BreachState, 'map' | 'mapNight'>, tick: TickInput): FirstPersonInput {
+  const fp = firstPersonOf(tick)
+  if (b.mapNight === undefined) return fp
+  const { map: _held, ...rest } = fp
+  const up = b.map !== null && b.map.raisedSeconds > 0
+  return (tick.mapPressed === true ? !up : up) || tick.mapInjected === true ? { ...rest, map: true } : rest
 }
 
 /**
