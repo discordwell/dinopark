@@ -121,6 +121,13 @@ export interface ParkState {
    * through and the door the breach starts from. Required before opening; null until placed.
    */
   readonly bunker: SiteCell | null
+  /**
+   * The builder lane, 2026-12-20 (the coordinator's 01:54Z, R179, 08 section 3.1): the cell outside the control room's
+   * own door, beside `bunker`, set by the front-back conversion (frontback/night.ts parkStateOf). The tunnel comes out
+   * on the edge between the two, where the builder stands the guard post by day (frontback/checkpoint.ts); under the
+   * map's night the opening door is read from it (lane/way). Absent on parks the old builder made or the cut supplied.
+   */
+  readonly bunkerDoor?: SiteCell
   /** R39: the other command centers the player has built, any of which they may move into. */
   readonly otherCenters: readonly SiteCell[]
   readonly strongpoint: SiteCell | null

@@ -3,8 +3,10 @@ import type { Seed } from '../../contract/ids.ts'
 import { wayLevelOf } from '../breach/mapNight.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
 import { checkpointsOf, tunnelExit } from './checkpoint.ts'
-import { nightOf } from './night.ts'
-import { buildingsOf } from './park.ts'
+import { doorSide, nightOf, parkStateOf } from './night.ts'
+import { W, buildingsOf, doorOf } from './park.ts'
+import { playFollower } from '../testing/fbPlay.ts'
+import { CELL_WORLD_METRES } from '../data/scale.ts'
 
 describe("the guard post at the control room's tunnel (R179, 08 section 3.1)", () => {
   // The owner: "the exit of that tunnel, it just pops up. You don't control it." The booth the player saw by day is
@@ -23,6 +25,26 @@ describe("the guard post at the control room's tunnel (R179, 08 section 3.1)", (
       // The tunnel's exit is the night's opening door.
       expect(tunnelExit(rooms[0]!).door).toEqual(act.level.opening.door)
     }
+  })
+
+  // The coordinator's 01:54Z: the night's opening door is the room's own door under the map's night; the conversion
+  // carries it so the map's night can read it (on the follower's seed 1 the level's own rule picks a side door).
+  it("carries the room's own door to the night, on the edge where the post stands", () => {
+    const parks = [...REFERENCE_PARK_NAMES.map((n) => referencePark(n).park), playFollower(1, (f) => f.beat.kind === 'end').park]
+    for (const park of parks) {
+      const room = buildingsOf(park, 'control')[0]!
+      const state = parkStateOf(park)
+      expect(state.bunker).toBe(doorSide(room))
+      expect(state.bunkerDoor).toBe(doorOf(room))
+      const exit = tunnelExit(room)
+      const m = CELL_WORLD_METRES
+      const mid = (c: number) => ({ x: ((c % W) + 0.5) * m, z: (Math.floor(c / W) + 0.5) * m })
+      const a = mid(state.bunker!), b = mid(state.bunkerDoor!)
+      expect(exit.door.x).toBeCloseTo((a.x + b.x) / 2, 9)
+      expect(exit.door.z).toBeCloseTo((a.z + b.z) / 2, 9)
+    }
+    const bare = parks[0]!
+    expect(parkStateOf({ ...bare, buildings: bare.buildings.filter((b) => b.kind !== 'control') }).bunkerDoor).toBeUndefined()
   })
 
   it('comes with each control room and with nothing else, and moves with its room', () => {

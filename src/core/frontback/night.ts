@@ -188,6 +188,8 @@ export function parkStateOf(park: FbPark): ParkState {
     visitorCenter: cell(vc.corner),
     lab: cell(lab.corner),
     bunker,
+    // The tunnel's exit (checkpoint.ts tunnelExit): the room's own door, for the map's night's opening door (lane/way).
+    ...(controls[0] ? { bunkerDoor: cell(doorOf(controls[0])) } : {}),
     otherCenters: controls.slice(1).map(doorSide),
     strongpoint,
     stations: buildingsOf(park, 'station').map(doorSide),
