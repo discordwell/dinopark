@@ -35,7 +35,7 @@ import { VOICES } from '../../core/data/sound.ts'
 import { createSockets, lampSvg } from './sockets.ts'
 import { keycapAt, keycapSvg } from './keycaps.ts'
 import { foldedMap } from '../../assets/looks/brochure/index.ts'
-import { lessonHtml } from './lesson.ts'
+import { lessonHtml, saidHtml, saidOf } from './lesson.ts'
 import { createSoundMarks, soundMarkSvg, soundMarksOn } from './soundMarks.ts'
 import { sightOpening, sightSvg } from './sight.ts'
 import { youFace } from './you.ts'
@@ -279,8 +279,10 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       }).join('') : '')
       // Look round twenty-nine (08 section 2.5): the lesson, on the raise the rules name (MapNightView.lesson).
       const lesson = hud.map?.way?.lesson === true
-      show(el.lesson, lesson)
-      set(el.lesson, lesson ? lessonHtml(px) : '')
+      // Look round thirty-one (Addendum 33 item 2): else what is said, the radio's answer and the lockdown's line (saidOf).
+      const said = lesson ? [] : saidOf(view.way)
+      show(el.lesson, lesson || said.length > 0)
+      set(el.lesson, lesson ? lessonHtml(px) : said.length > 0 ? saidHtml(said) : '')
       // R181 (3): the first hurt of the save, told once for BREACH_HUD.hurtToldSeconds (the rules' hurtTold).
       const told = hurtToldOf(view)
       show(el.told, told !== null)

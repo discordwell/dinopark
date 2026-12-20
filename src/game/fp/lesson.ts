@@ -12,6 +12,7 @@
 import { pencilMargin } from '../../assets/looks/brochure/index.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
 import { LESSON_MARGIN } from '../../core/data/look.ts'
+import type { WayView } from '../../contract/way.ts'
 
 /** The lesson's HTML: his line, then the two drawings each with its two words. `px`: screen pixels a print pixel. */
 export function lessonHtml(px: number): string {
@@ -23,4 +24,20 @@ export function lessonHtml(px: number): string {
   // R186 (1), the owner 2026-12-20 (Addendum 31: "Map tutorial should say to press M to bring up the map."): under his line,
   // on its own line, LESSON.key, his side's wording (08 section 2.5), as the data table holds it.
   return `<p>${esc(LESSON.line)}<span class="key">${esc(LESSON.key)}</span></p><div class="margin" style="${margin}"><span>${pencilMargin('circle', size)}<b>${esc(LESSON.margin.circle)}</b></span><span><b>${esc(LESSON.margin.fan)}</b>${pencilMargin('fan', size)}</span></div>`
+}
+
+/**
+ * Look round thirty-one (Addendum 33 item 2, R191 (2): "Two players stood at the radio ... and did not press"; "the rings
+ * changed with no sound or word"): what is said on the map's night, in the lesson's plate, word for word as the rules give
+ * it: the radio's answer while it plays (WayView.answer, his line) and the lockdown's line once he has approved one
+ * (WayView.lockdown.line, null till then). Empty: nothing is said.
+ */
+export function saidOf(way: WayView | undefined): string[] {
+  return [way?.answer?.line, way?.lockdown?.line].filter((l): l is string => typeof l === 'string' && l.length > 0)
+}
+
+/** The said lines' HTML, one line each, in the lesson's plate. */
+export function saidHtml(lines: readonly string[]): string {
+  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+  return `<p>${lines.map(esc).join('<br>')}</p>`
 }
