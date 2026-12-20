@@ -67,8 +67,8 @@ describe('step 1: the place, on compact', () => {
       expect(inset).toBeGreaterThanOrEqual(ROOM.hatchInsetMetres - 1e-9)
       const onFence = [h.gate.at.x - sq.min.x, sq.max.x - h.gate.at.x, h.gate.at.z - sq.min.z, sq.max.z - h.gate.at.z].some((d) => Math.abs(d) < 1e-9)
       expect(onFence).toBe(true)
-      // Below: from the ladder's foot through the tunnel's mouth into the room and to the lever, never out of it.
-      const legs: [Vec2, Vec2][] = [[h.at, h.mouth], [h.mouth, room.lever.at]]
+      // Below: from the ladder's foot through the tunnel's mouth into the room's middle and to the lever, never out of it.
+      const legs: [Vec2, Vec2][] = [[h.at, h.mouth], [h.mouth, room.room.at], [room.room.at, room.lever.at]]
       for (const [a, b] of legs) for (let t = 0; t <= 1; t += 0.02) expect(clearBelow(room, { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t })).toBe(true)
     }
   })
