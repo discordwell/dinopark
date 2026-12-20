@@ -24,6 +24,7 @@ import { levelColliders } from '../../../level/geometry.ts'
 import { feedingNow, feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
 import { localNextPoint } from '../way.ts'
+import { holderHome, holderOf, inHeldPen } from '../roomPlace.ts'
 
 type Hit = AnimalTickResult['hits'][number]
 
@@ -314,6 +315,15 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
     const shown = was.state === 'warning' ? (input.attention[a.id]?.warned ?? 0) : 0
     attention[a.id] = { state: 'warning', seconds: Math.max(TICK_SECONDS, TRUCE.warnBeforeAttackSeconds - shown), by: 'ground', noticed: was.noticed }
   }
+  // lane/room (09 rule 3, src/contract/room.ts): a held pen's pair minds you only inside its pen; outside its fence it walks its round.
+  if (level.room !== undefined) {
+    for (const a of input.actors) {
+      if (holderOf(level, a.pack) === undefined || inHeldPen(level, a.pack, input.player)) continue
+      attention[a.id] = IGNORING
+      heard.delete(a.id)
+      search.delete(a.id)
+    }
+  }
   // Round nine (FODDER.standoffSeconds): one that gave up hunting you lets you be until its count is back to 0.
   for (const a of input.actors) {
     if ((a.standoff ?? 0) >= 0) continue
@@ -378,7 +388,7 @@ export function shadowSpot(level: BreachLevel, a: Actor, attention: ActorAttenti
   const c = Math.cos(fan)
   const s = Math.sin(fan)
   let spot = { x: player.x + along.x * c - along.z * s, z: player.z + along.x * s + along.z * c }
-  const home = (attention.by === 'sight' || isNoise(attention.by)) && pack !== undefined ? cellCentreWorld(pack.cell, level.cellWorldMetres) : null
+  const home = (attention.by === 'sight' || isNoise(attention.by)) && pack !== undefined ? (holderHome(level, pack.id, player) ?? cellCentreWorld(pack.cell, level.cellWorldMetres)) : null
   if (home !== null && pack !== undefined) {
     const off = distance(home, spot)
     const toHome = distance(player, home)
@@ -528,7 +538,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   const a: Actor = standoff === 0 && given.standoff === undefined ? given : { ...given, standoff }
   if (standoff < 0) {
     const pack = t.level.packs.find((p) => p.id === a.pack)
-    return pack ? { ...walkTo(t, a, feedingNow(t.level, pack, a), speedOf(a.kind)), mode: 'feeding', timer: 0 } : { ...a, mode: 'feeding', timer: 0 }
+    return pack ? { ...walkTo(t, a, feedingNow(t.level, pack, a, t.input.tick), speedOf(a.kind)), mode: 'feeding', timer: 0 } : { ...a, mode: 'feeding', timer: 0 }
   }
   const noise = t.scatter.get(a.id)
   if (noise !== undefined) return scatterFrom(t, a, noise)
@@ -560,7 +570,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       if (attentionOf(t, a).noticed > EPSILON) return { ...a, facing: yawTo(a.at, t.player.at) }
       const pack = t.level.packs.find((p) => p.id === a.pack)
       if (!pack) return a
-      const spot = feedingNow(t.level, pack, a)
+      const spot = feedingNow(t.level, pack, a, t.input.tick)
       return walkTo(t, a, spot, speedOf(a.kind))
     }
     case 'alert':
@@ -1290,7 +1300,7 @@ export function sirenWakes(level: BreachLevel, actors: readonly Actor[], attenti
  * `JOB.wakeSparesOutMetres`) are spared: they are the night's end (05 rule 11's siren wakes them on today's night). Asleep: every member feeding, ignoring you and not turned (the second
  * fight's pairs are their own).
  */
-export function jobWakes(actors: readonly Actor[], attention: readonly ActorAttention[], jobs: readonly Vec2[], you: Vec2, out: Vec2, most: number): readonly Actor[] {
+export function jobWakes(level: Pick<BreachLevel, 'room'>, actors: readonly Actor[], attention: readonly ActorAttention[], jobs: readonly Vec2[], you: Vec2, out: Vec2, most: number): readonly Actor[] {
   // The job left nearest you is the one you are likely making for: none comes to it, so what worsens lies ahead of you,
   // later in the night, and nothing is moved toward where you are about to look (R182).
   const next = [...jobs].sort((x, y) => distance(x, you) - distance(y, you))[0]
@@ -1300,7 +1310,8 @@ export function jobWakes(actors: readonly Actor[], attention: readonly ActorAtte
   for (const a of actors) if (a.pack !== null && huntsBySight(a.kind)) packs.set(a.pack, [...(packs.get(a.pack) ?? []), a])
   const nearest = (at: Vec2): { job: Vec2; from: Vec2; d: number } =>
     left.reduce((best, j) => (distance(j, at) < best.d ? { job: j, from: at, d: distance(j, at) } : best), { job: left[0] as Vec2, from: at, d: Infinity })
-  const woken = [...packs].filter(([, members]) => members.every((a) => a.mode === 'feeding' && a.turned === undefined && (attention[a.id]?.state ?? 'ignoring') === 'ignoring'))
+  // A held pen's pair keeps its round (09 rule 3, lane/room): it is the room's, and its pen is not to empty.
+  const woken = [...packs].filter(([pack, members]) => holderOf(level, pack) === undefined && members.every((a) => a.mode === 'feeding' && a.turned === undefined && (attention[a.id]?.state ?? 'ignoring') === 'ignoring'))
     .map(([pack, members]) => ({ pack, near: members.map((a) => nearest(a.at)).sort((x, y) => x.d - y.d)[0] as { job: Vec2; from: Vec2; d: number } }))
     .filter(({ pack }) => (packs.get(pack) ?? []).every((a) => jobs.every((j) => distance(a.at, j) > JOB.earshotMetres + EPSILON) && distance(a.at, out) > JOB.wakeSparesOutMetres + EPSILON))
     .sort((x, y) => x.near.d - y.near.d || x.pack - y.pack)
