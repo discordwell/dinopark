@@ -1,0 +1,64 @@
+{
+ "commit": "b30deb1f (lane/proofi; step 2 verdict at c6ab51cc). Both are listed in /home/user/coordinator/asks/ready.md. They change docs only.",
+ "typecheck": "`pnpm -s typecheck` exited 0 with no output, at c6ab51cc and again at b30deb1f.",
+ "tests": "`pnpm -s test -- --maxWorkers=4`: Test Files 181 passed (181), Tests 1571 passed (1571), Duration 461.26s",
+ "done": [
+  "I played the published build (f4e069f9) cold from its first screen. I drove headless Chromium at 1280x800 through tools/proof/hand.ts and decided every move from a picture. Play ran 17:59 to 20:26 UTC: 2 h 24 min in the builder, through all six rounds to the cut at the start of day 14, then about 3 min of the first-person night. I stopped there, as the brief says.",
+  "Before the browser opened I checked with ss -ltnp that ports 48972 and 47972 belonged to my own processes (vite 2185427 under npm 2185413, hand 2185481). At the end I closed the browser with op=close and killed all three PIDs. Both ports are free again.",
+  "I kept a timeline in .audit/proofi-notes.md: the ten questions, lost and waiting spells, every refusal and alarm, 19 decisions, and the surprise written before reading anything. It is copied to docs/play/first-half-i/timeline.md.",
+  "Step 2, commit c6ab51cc: docs/play/first-half-i/README.md. It holds the verdict (13 numbered items), the ten answers in full, a short timeline table, frame rates, 26 findings in the order met, and an admission of four things I saw before playing that the brief said not to.",
+  "Step 3, commit b30deb1f: I read docs/owner-notes.md and 04 sections 1 to 8, and added two tables to the README. One goes item by item through 04, marking each did, half, did not or opposite. The other answers each of the owner's sentences on the first half.",
+  "Asks appended: twelve frames under 'proofi' in asks/coordinator.md; 19 lines in builder.md, 7 in core.md, 1 in sound.md, 1 in look.md, 3 in gameplay.md; two lines in ready.md.",
+  "Verdict, short form. Ten answers: the goal was confident and right 9 times, a guess once (Q7, 'a scene'), never confident and wrong.",
+  "The game in one sentence: you build a dinosaur park one pen at a time to reach the guest number each of six backers sets, turning pens so guests don't see the keepers' works; then, with no warning, you are on foot in the dark running from raptors.",
+  "The two kinds of path: pale guest paths run from the gate to each pen's front, brown keeper lanes from the yards to each pen's back gate. I learned this from one advisor line in round 2. The game lays both; I never drew one.",
+  "Pen signs: a bowl means hungry, an eye over stripes means guests can see the works. I acted on both: yards for the bowls, and turning Rook, Juniper and Tansy until they reached three stars.",
+  "Decisions that felt mine: which way each pen faces (one turn took a pen from -8 to +106), stun rather than kill, and waiting for the running man at the door. I was never near failing: a missed round just says 'Missed; on to the next.'",
+  "Time: lost about 48 of 144 minutes (33%), waiting about 13 (9%). I read about 800 words.",
+  "Best moments: Juniper's view fixed (083), one turn changing -8 to +106 (095), the corridor with a man running at the door (302, 305). Worst: the path price '$INFINITYM' (051), a pen previewed at +24 shutting the park to 0 (205), and round 5 with no way to learn what a scene is (198).",
+  "Rounds: 1 to 4 each brought something new (placing, feeding, views, the Ministry's three buildings). Round 5's scene I never found, so in play it was round 1 again. Round 6 had nothing new, as 04 says. The park felt half mine.",
+  "The surprise: yes in the moment, half overall, because of what I saw before playing. For a player who arrives cold, it lands as the owner asked.",
+  "Ten answers in short. Q1: get 100 guests by day 2 (right). Q2: from 68 to 100 with a stegosaurus (right). Q3: wait after 'Done' (right). Q4: move on after MET (right). Q5: 1040, and fix the spoilt views (goal right, but I expected a screening tool and the fix was turning pens). Q6: control room, stations, shelter (right; no 500 m marking appeared). Q7: 'a scene' (a guess; I expected fence, moat and armoury cards that never came). Q8: 1500 for the float (right). Q9: mark out mammoth ground (right; no countdown came). Q10: run the tunnel and shut the door (right, but I was caught)."
+ ],
+ "measured": [
+  "Frame rate, from `curl -s 'localhost:47972/?op=fps'`: 3.93 at the first screen, 4.72 on day 1, 1.16 on day 2, 1.19 on day 3, 1.42 on day 4, 1.99 on day 6, 3.46 on day 7, 2.76 on day 9, 7.05 on day 11, 9.35 in the night.",
+  "`curl -s 'localhost:47972/?op=clock'` at the cut returned '19.2 breach'.",
+  "`curl -s 'localhost:47972/?op=heard'`, called after nearly every click from 17:59 to 20:22, returned nothing; in the night it returned pack.chitter at loudness 0.23 rising to 1.0.",
+  "Play time, from the `date -u` stamps in .audit/proofi-notes.md: first frame 17:59:42, cut 20:23:06, stop 20:26. Lost about 48 min and waiting about 13 min; both are my sums of those stamps and my op=wait durations.",
+  "Round results as shown on screen: 128/100 MET on day 1; 504/440 MET on day 2; 1027/1040 late, then 1075 MET a day late for $3M on day 5; 1111/1100 MET on day 6; 1227/1330 MISSED on day 10; 1395/1500 'A DAY LATE by day 14' when the cut came.",
+  "`du -sh docs/play/first-half-i` = 15M (the copied frames, recompressed with `convert -quality 62/55`).",
+  "`pnpm -s test -- --maxWorkers=4`: 181 files, 1571 tests passed, 461.26 s. `pnpm -s typecheck`: exit 0."
+ ],
+ "not_done": [
+  "I played about 3 minutes of the night, not further: the brief says to stop after two minutes of the new screen. I took 1 minute before writing the surprise and about 2 more after it, and I say so in the timeline.",
+  "I never formed a scene, so I cannot say whether scenes work in this build. I only know none showed on my screen.",
+  "I never tried renaming a dinosaur or selling a pen.",
+  "I found no regression tests to write: my files are docs and .audit only, and every bug I found is filed with the lane that owns it instead of fixed.",
+  "I did not count the words on screen with op=text. The figure of about 800 is an estimate from my quotes."
+ ],
+ "decisions": [
+  "I copied 70-odd frames (15M) into docs/play/first-half-i so every frame the README and the asks cite is in the repo, recompressed to keep the size down. It is a lot to commit; it could be cut to the 12 frames named for the coordinator plus the README's best and worst.",
+  "The full timeline is a separate file (timeline.md) rather than inline in the README. The README has a short table instead.",
+  "I classed the ten answers on the goal part, and counted the 'what will my next click do' part separately (5 right, 2 half, 3 wrong).",
+  "Each time I chose stun over lethal, the cheaper turn of a pen, the control room placed by the lab, and the stations placed out of sight. I took every 'take the game's way on' when a number could not be met, in rounds 3, 5 and 6."
+ ],
+ "asks": [
+  "To the builder lane (asks/builder.md), the most important: show where a pen would make a scene in its preview; warn when a new pen's path would fall outside every station's reach and shut the park; label the red marks in a preview; make 'TOO CLOSE' say to what; fix '$INFINITYM'; stop the view jumping when a palette card is picked; make the advisor's suggested card look different from a selected one; fix 'No room for a tyrannosaurus' showing while a spot fits.",
+  "To the core lane (asks/core.md): explain the money jumps between rounds; say why an animal broke out and show the stun's cost; show how far a feed yard reaches; offer the fence or moat that s.9 asks for; check that the Tourist Board round can be met.",
+  "To the sound lane (asks/sound.md): the builder made no sound for 2 h 24 min.",
+  "To the look lane (asks/look.md): the cut's first frame reads as a broken render.",
+  "To the gameplay lane (asks/gameplay.md): I had never met 'YOUR DETAIL' before the cut, and waiting for the man at the door is punished at once.",
+  "To the coordinator (asks/coordinator.md): twelve frames are under 'proofi'. Before playing, my session context showed recent commit subjects naming 'the cut inside the Ice Age project' and 'the row of faces crossing each man'. Future cold-play lanes should be started without git status in their context."
+ ],
+ "dull_or_broken": [
+  "Dull: rounds 5 and 6 drop back to placing whatever fits wherever it fits. The land is full, each animal adds +2 to +50, and the only interesting round (3, turning pens to hide the works) never comes back.",
+  "Confusing: 'A scene draws 25% more guests' has nothing on screen that shows or explains a scene. I spent about 25 minutes lost and missed the round.",
+  "Confusing: red dashes and crosses in previews have no labels; 'TOO CLOSE' gives no reason; the station's 500 m shows only as paths turning grey; the shelter's 500 m never shows at all.",
+  "Broken-looking: a moving pen's path priced '$INFINITYM' (051); 'No room for a tyrannosaurus' while a spot fits (266); a move priced $1.0M that cost $5.5M (079); clicks on a pen's sign doing nothing (118, 119); the day's counter restarting after a stun (041).",
+  "Alarming without explanation: a pen previewed at +24 or +168 shuts the park to 0 once placed (205, 269); four breakouts, some from fed pens, with no cause given.",
+  "Money means nothing after round 1: it refills between rounds by $20M to $50M with no word.",
+  "The view jumps every time a palette card is picked, and the advisor's suggested card is orange like a selected one. Both happened to me from the first minute to the last round.",
+  "The builder is silent for the whole first half.",
+  "The cut works: it came while I was hunting for land with a raptor in hand. But its first frame reads for a second as a crash, and the six faces at the top belong to people I had never met."
+ ]
+}

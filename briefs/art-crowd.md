@@ -1,0 +1,35 @@
+This message is from the Dinopark coordinator agent, not from the owner. Nobody will answer questions: make every choice yourself and write down why.
+
+# Brief: the people and the walks
+
+Goal: the owner's sentence for Dinopark's first half: "It should feel visually kind of like almost 2D isometric, like a Pharaoh or Zeus, the city builders ... bright ... not quite cartoony but it's visually clean. It looks like a happy fun place to live in with lots of bright colors." Your buildings and animals do this up close. At the zooms a player builds at, the park does not yet look lived in. Frames of the real game: `docs/play/builder/9-way-in/` (open `05-series-a-middle-near-after.jpg`, `03-series-a-middle-mid-after.jpg`, `06-day-two-mid-after.jpg`, `07-day-two-far-after.jpg`, `10-guests-arrive-at-the-gate-after.jpg`).
+
+A person who had never seen the game was shown six frames and only that sentence, and asked what is least like it. Their answer, in short:
+- The first frame's buildings (visitor center, gate, lab: "chunky, flat-shaded, saturated red, cream and teal, with readable signs") and the turquoise ponds and sand "match the owner's sentence exactly" and must not be lost.
+- "About 45% is the dark sage surround, with tiny trees sprinkled evenly like confetti." It is "the dullest colour in the game" and the largest dull area in five of six frames.
+- "About 45% is empty striped lawn with darker cloud blotches that look like dirt." "The built park is ~5% of the frame, a small stamp in an empty field."
+- "The forests have stair-step tile edges and look like pixel blobs." "The river zigzags in tile steps, like a staircase rather than a river." "The two raised ridges are the same slab twice and look copy-pasted."
+- BROKEN: "At far zoom the river water splits into light and dark triangle 'pinwheel' shapes" (04 right end; 07 along its whole length).
+- "Guests are dark specks and the crowd on the top paths looks like ants." "Nothing colourful is big enough to read" at far zoom. "Pens 01 and 05 have only faint dotted outlines next to pen 03's solid wall, so they look unbuilt." The pen's number badge "looks like a debug marker painted on the world".
+- Their three changes: (1) replace the dark surround with something bright and busy; (2) break up the lawn: drop the stripes and blotches, add colour, smooth forest and river edges off the tile grid; (3) colour in the crowd and the paths: "bright clothes, slightly bigger guests, umbrellas, stalls, flags and flowerbeds".
+
+This job is the life of the park: the guests, what lines the walks, and how a pen reads from far off. Another job running beside yours (`art/land`) has the ground, the surround, the river and the forest: leave those to it.
+
+Read first: `docs/owner-notes.md` (a `[...]` marks something set aside: do not design for it), `docs/art/looks/brochure.md` (your packet), and the frames above.
+
+## What to make, most important first
+
+1. **Guests that read as people having a day out** (`person.guest`). At the middle zoom a guest is a dark speck and a crowd is ants. Bright holiday clothes in the park's colours, a silhouette that reads at the middle and the far zoom (a hat, a balloon, a child on shoulders, a parasol: shapes, not detail), more variants than now so a crowd is mixed, and, if the limits allow, a slightly larger drawn size at far zoom the way a map symbol is larger than the thing (say what you did and what it costs: the crowd is the builder's largest moving cost, about 3.5 ms a frame for 122 guests, so no new per-guest work). Their night forms keep the same clothes, drained.
+2. **What lines a walk.** A walk in the frames is a pale path with rails. Make the pieces a happy park's walk has, each small, bright and readable at the middle zoom: flowerbeds, flags and bunting on poles, a parasol table, an ice-cream or souvenir stall with a striped awning, a litter bin, a signpost with Pip. And a helper, as `arrivalPieces` and `leftPieces` are, that dresses a stretch of walk with them at a sensible rhythm, never blocking a viewing point, a gate or a building's door, the same layout every time for the same walk, and aware of `leftPieces`'s benches so the two do not collide. Flags move (a clip); nothing else needs to. Each piece has a night form that is plainly the same thing gone still (a stall with its shutter half down and its light out).
+3. **A pen reads as built from far off.** In frames 06 and 07 pens 01 and 05 "have only faint dotted outlines next to pen 03's solid wall, so they look unbuilt": the lighter fence kinds vanish at the middle and far zoom. Each fence kind must read as a fence at every zoom and still be told from the others (posts and a coloured top rail that stay a pixel or two wide at far zoom, as a map would draw them). And the pen's number: today a cream disc on the ground that "looks like a debug marker painted on the world": make it part of the park (a number on the gate's sign, a painted paddock number in the park's lettering, a pennant): readable at the middle zoom, belonging to the world.
+4. **Colour that is big enough to read from far.** At the widest zoom "nothing colourful is big enough to read". Say which few things carry the park's colour at that zoom (roofs, awnings, flags, flowerbeds) and make sure each viewing point, deck and station has one.
+
+## How to work
+
+- You are in a worktree on your own branch (`art/crowd`); commit as you go, do not push. Change assets and the kit under `src/assets/looks/brochure/` and your proof pages, and clip or variant lists and any new name in `src/contract/asset-names.ts`. Do not edit `src/game/` or `src/core/`: five lanes are working in them. What the game must do goes in your final notes and in `docs/art/looks/brochure.md` under "What the game must supply", precisely enough to implement without asking you.
+- Keep every asset's name, size, pivot and existing clips; keep the limits in the packet. List every comparison frame that changes and why; frames with no guest, fence or walk in them must not change.
+- **Photographs** on a proof page `look-crowd.html`: a dressed walk with forty guests beside three pens of different fence kinds, by day at the near, middle and widest zoom, before and after, at 1440x900; the same walk at night from eye height. Put them in `docs/art/looks/brochure/crowd/` with a short `review.md` (per item: what was there, what you made, what is still wrong). A second pass from your own photographs is required: at the middle zoom, can you tell a guest from a bin, and one fence kind from another? Fix what you cannot before you finish. One browser at a time, no rendering loops; this machine has no GPU and other agents are working.
+- Do not copy any existing game's assets, sprites, characters or look: the owner named two old city builders for the feeling only.
+- `pnpm typecheck` passes, and `pnpm vitest run src/assets src/contract tools` passes, before you finish.
+
+Your final message, at most twelve lines: each item in one clause, the names, variants and clips added, what the game's lanes must now do (one line each), the frame cost before and after, what you are least happy with, and the commit.

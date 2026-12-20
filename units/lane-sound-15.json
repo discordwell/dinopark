@@ -1,0 +1,85 @@
+{
+ "lanes": [
+  {
+   "commit": "42c2b035 on lane/sound. The gate set ran at 6a141fca; the only change since is merging main's R189 rulings line. Nothing pushed, git status empty, ready line appended to /home/user/coordinator/asks/ready.md.",
+   "typecheck": "TYPECHECK 0 (pnpm -s typecheck on dinopark-w2 at 6a141fca; also passed locally at every commit)",
+   "tests": "On dinopark-w2 at 6a141fca (.audit/r15/gate-3.txt): whole vitest `Test Files 324 passed (324)`, `Tests 2645 passed | 7 skipped (2652)` (--maxWorkers=4). BUILD 0. node tools/save-check.ts: 'all checks passed'. pnpm check:opening: exit 0. The run before it, gate-2 at 42640e9a, failed the save-check: 'not one localStorage access while it played (2)'. Cause: sound.ts read the ears setting from storage when the module loaded. Fixed at its source in acc44f68: it is now read when the first sound player is made, the way the mute is.",
+   "done": [
+    "Step 1, the instrument: tools/sound/ears.ts runs whole nights through the game's own sound engine in Node (a null-audio stand-in, tools/sound/nullAudio.ts) and answers the three questions. src/game/sound/ears.ts gives each sound a side (ahead, left, right, behind, at you), near or far (EARS.nearMetres 18) and its animal; op=heard in tools/proof/hand.ts prints that. The instrument also gained --strays (animal sounds with no animal behind them) and a report of what was loudest during growls the striker did not top.",
+    "Step 2: the growl ('animal.growl', from the rules' tell) is heard from where its animal stands, starting already loud (GROWL.startShare 0.7), held until that animal's bite, and close-miked within biting reach (GROWL.reachMetres = FODDER.stalkMetres).",
+    "Step 2: an animal awake to you within 18 m is heard prowling, a breath and a claw tick at uneven gaps (PROWL, prowl.ts).",
+    "Step 2: the night's bed drops 7 dB while an animal is near. Sounds behind a wall are duller and quieter (WALLED).",
+    "Step 2: a headphones button sits beside mute. On headphones each sound is placed with the browser's HRTF panner; speakers are the default (EARS_OUT, out.ts).",
+    "Step 2: the pack's answer now comes only from a real pack mate, where it stands. It used to come from a made-up place 3 m off. It is now also in the heard list, with its side and whose it is.",
+    "Step 2, every animal sound has an animal behind it (R182 (2)). Four sounds came from no animal and are fixed, each with a regression test that fails on the old code. (1) In a man's scene the animal now dies or falls where the rules lay it, not where it struck from. (2) The opening's blow on the dome and its tear come from the clawing animal at the tear; before, the blow was voiced as a triceratops by default. (3) The opening pair's roar and death come from the large and the small animal, using a new SoundCue.by field. (4) The raptor hitting the shut door stays in the sound's picture of the scene behind the door.",
+    "Step 3: three ways of hearing 'behind' on two speakers were built and measured with tools/sound/behind-ways.ts: dull, pinna and echo, each against headphones' HRTF. Pinna was kept (BEHIND.way 'pinna'). The question is first in docs/proof/sound/for-ears.md.",
+    "Step 4: the hurt heartbeat beats steadily at 104 bpm. Each swell is two beats, 1.154 s, starting at 0.35 s, matching art/blood. Mending is one exhale over the blood's one-second withdrawal, with the last beat inside it. The heartbeat plays only for being hurt, being saved, mending and waking, never for 'near'. Test in hurt.test.ts.",
+    "Step 5: the way lane's events reached main while I worked, and all of them are built (src/core/view/sounds.ts, mapNight.test.ts). The pistol has its own shot, and its last round plays with the slide locked back (read from BreachState.rounds). Also built: map up and down, the pencil, the pistol taken at the checkpoint, the other gun drawn, the rifle taken from a rack, and a wreck creaking where it lies. The town's gate rattles locked and opens where it stands, and the radio plays from the radio. The lockdown stays silent: it is the character's wordless moment.",
+    "The night table was measured again on w2 (docs/proof/sound/night.json, night.md, 15 new spectrogram pictures). I raised or lowered the levels of five sounds after reading it. The growl, prowl and pistol rows now feed ears.ts.",
+    "Step 6: docs/proof/sound/for-ears.md has five one-listen questions: behind or ahead on laptop speakers, the growl against the prowl, hurt against near, the pistol, and the growl in biting reach.",
+    "Asks appended to gameplay.md, way.md and look.md.",
+    "Main merged four times. My temporary worktrees (lane-sound-before15, lane-sound-after15) are removed."
+   ],
+   "measured": [
+    "The three questions, before (26459fb4, the same tool) and after (280ad315). Command: `node tools/sound/ears.ts --rows --places <compact|sprawling|exposed> --seeds 1-3 --out <dir>/<place>.json`, then `node tools/sound/ears.ts --sum <dir>/{compact,sprawling,exposed}.json`. 18 door nights, 262 minutes, 33 bites, 23 with a growl in the 8 s before; lead median 2.90 s (least 1.53, most 7.73).",
+    "Growl, the striker's own sound for the whole lead: before 16/23, after 23/23 (share of lead time 0.95 to 1.00).",
+    "Growl loudest by 3 dB for the whole lead: before 3/23 (share 0.42), after 3/23 (share 0.38). Loudest over the world only, leaving out your own sounds: 5/23 both times.",
+    "What topped the growl when it was not loudest, seconds, after: your own rifle.shot 23.0, another animal's animal.coming 8.0, another's animal.growl:close 7.1, animal.tell 3.6, player.hurt 3.2. Same tool, rivals line.",
+    "Side on two speakers, same sum: 52 growls, ahead 49, left 2, right 1, behind 0, both before and after. The rules on main still walk a striker into view before it bites (R139); gameplay's 0b19cb66 removes that and is not on main.",
+    "Behind against ahead on speakers, `node tools/sound/behind-ways.ts` (.audit/r15/behind-ways-3.txt), straight behind / 45 degrees, colour and shape in dB: dull 1.4 and 0.2 / 0.6 and 1.9; pinna 5.4 and 5.3 / 2.8 and 3.9 (laptop -2.8 dB, loudest -0.1 dB, centre 208 against 726 Hz); echo 1.9 and 1.7 / 0.8 and 1.7; headphones HRTF 1.7 and 0.6 / 1.1 and 0.4. The limits are 4 dB colour and 5 dB shape. In the final table, growl behind and growl ahead are not on its list of pairs a person could confuse.",
+    "Prowl, same sum: 910 animal-seconds awake to you within 18 m. No sound of its own over the bed: before 165 s (18%), longest 7.9 s; after 110 s (12%), longest 2.6 s.",
+    "Animal sounds with no animal within 4 m, same sum: before animal.charge 36, roar 30, turn 8, die 20 (94 in all); after animal.turn 8 only.",
+    "Earlier before-batch, `node tools/sound/ears.ts --batch 1-8 --who skilled` with the old tool model (.audit/r15/before/batch.txt): 24 nights, 358 minutes, 0 bites, prowl silent 66%.",
+    "Stray animal sounds by cause, `node tools/sound/ears.ts --places compact,sprawling --seeds 1-2 --who firstTimer --strays` (.audit/r15/strays-1.txt) and `--batch 1-2 --who skilled --strays` (.audit/r15/strays-batch.txt), before the opening fixes. They showed the opening's blow at 0.5 s and tear at 1.0 s with no animal, the door hit 17.5 m from the raptor, the pair's roar and death 7.4 to 7.8 m from both animals, the man's scene's animal.die and turn 7.8 m off, and animal.flinch from the big one 75.2 m and 5.9 m away.",
+    "Night table, `node tools/sound/table.ts` on dinopark-w2 at f315953d, loudest 400 ms in LUFS, against the night's bed at -27.8. Growl 9 m behind -13.6 (centre 208 Hz), 9 m ahead -13.5 (726 Hz), 6 m -12.2; T. rex 12 m behind -13.7; prowl at 10 m -24.4.",
+    "Same table, the map's night: pistol.shot -15.0, pistol.lock -13.7, pistol.take -26.9, gun.draw -24.2, map.up -26.7, map.down -29.3, map.pencil -25.3, wreck.creak -24.5.",
+    "The same table says the T. rex and raptor growls can be confused: T. rex 12 m behind against raptor 9 m behind, colour 3.1 dB, shape 3.5 dB.",
+    "Heartbeat: one swell takes 2x60/104 = 1.154 s, first beat at 0.35 s (HURT.heart.bpm 104), checked in src/game/sound/hurt.test.ts."
+   ],
+   "not_done": [
+    "The growl carrying through rain is untested: there is no rain bed on main. It waits for the storm night (08 section 6.2).",
+    "The growl is the loudest thing by 3 dB for its whole lead in only 3 of 23 bites. I did not chase this further: mostly it is your own rifle, and the tool holds each sound at its loudest for up to 3 s, which overstates the rifle's tail.",
+    "'Behind' never happens on main (0 of 52 growls) until gameplay's 0b19cb66 lands.",
+    "animal.turn in a man's scene (8) still counts as having no animal behind it. It plays where the screen starts the striker, but the rules have already moved the animal.",
+    "animal.flinch on the big one is not fixed. On levels without a bigOne, the sound scene drops the big one the moment it is turned home. A round's end can also land 5.9 m from its middle, outside the 4 m match.",
+    "The opening pair's roar and death at 7.4 to 7.8 m are fixed by SoundCue.by; ears.ts needs that field to count them as owned.",
+    "I did not measure big animals' regular footfalls against the heartbeat's pulse. I only checked in code that nothing else plays the heartbeat voice.",
+    "The pistol's last shot reads hearing.rounds from the state. Way's shot.rounds (7e83f096) is not on main; switch to it when it lands.",
+    "The after numbers come from 280ad315. Everything after it either changed the opening and the map's night (not on door nights after the cut) or changed levels and the table, so those numbers were not run again at the head.",
+    "The before batch at the same tool model was stopped by its PID, following the coordinator's 00:10Z load note. No before/after batch comparison exists.",
+    "member.shout, pack.answer and animal.flee:step have no row in the night table, so the tool cannot read their loudness."
+   ],
+   "decisions": [
+    "Speakers are the default output (EARS_OUT.defaultMode). Most players are not on headphones, and HRTF on speakers blurs left and right. Undo: set it to 'headphones'.",
+    "'Behind' on speakers is the pinna dip with its loudness made back up (BEHIND.way 'pinna'). It was the only way to clear the limits straight behind. Undo: BEHIND.way 'dull' or 'echo'.",
+    "A growl with no bite stops on a 4 s timer (GROWL.holdSeconds), because the rules send no 'given up' event. Undo: change GROWL.holdSeconds, or use the strikeOff event I asked gameplay for.",
+    "The growl starts at 70% of its rise (GROWL.startShare 0.7), so even a 1 s seen lead is heard at once. Undo: 0.",
+    "The prowl comes at uneven 1.3 to 2.4 s gaps, at level 0.9 with a 6 m law, so it is never a steady pulse and never reads like a heartbeat. Undo: the PROWL values.",
+    "While an animal is near, the bed drops 7 dB (PROWL.duckDb), as R181 (3) asks. Undo: 0.",
+    "The hurt heart beats steadily at 104 instead of racing at 132 and settling to 66, to match the blood's held pulse. Undo: restore HURT.heart's three-pace table and heartPaceOf.",
+    "The pistol's last shot plays the shot plus the locked slide, and no louder than your death (lock gain 0.5). Undo: VOICES.pistol.lock.",
+    "Several map's-night events reuse existing sounds: the locked gate uses door.barred, the gate opening door.open, the radio radio.chatter, rifleTaken rack.take with its rounds, points ui.click. The lockdown is silent. Undo: those cases in src/core/view/sounds.ts.",
+    "The map's paper and the wreck sit under the animals in loudness (the table's ladder); map.down is quieter than the bed. Undo: VOICES.map levels.",
+    "New SoundCue.by names which of two animals at one place a cue belongs to. Undo: drop the field; then the pair's cries fall back to default voices.",
+    "The headphones button sits in the corner beside mute as plain text until look draws it. Undo: remove it from mountMute."
+   ],
+   "asks": [
+    "gameplay (asks/gameplay.md): when 0b19cb66 meets lane/sound, the 'tell' case in src/core/view/sounds.ts is mine. Please keep by, at and inSeconds on tell, and by on hurt and hit. Please add an event when a growled attack is given up without a bite (e.g. strikeOff { by }), so the growl stops when the animal gives up, not on a timer.",
+    "way (asks/way.md): 'pistol.shot' and 'pistol.lock' are ready. I asked shot to carry rounds, and way's 01:43Z reply says 7e83f096 does. I switch to it when it is on main.",
+    "look (asks/look.md): please draw the headphones button beside mute (src/game/sound/mute.ts). For R182 (3)'s side marks, window.__heard and op=heard give each sound's side, near or far, and its animal; the held growl and the prowl are new keys.",
+    "coordinator: op=heard in tools/proof/hand.ts took heardLine at 26459fb4, before Addendum 31. His side's step-mode tool may replace it; nothing of mine depends on it."
+   ],
+   "dull_or_broken": [
+    "On main a growl is almost never behind you (0 of 52; 49 ahead), so the HRTF and pinna work for 'behind' changes almost nothing until gameplay's change lands.",
+    "During a growl's lead your own rifle is usually the loudest thing (23 s of the after nights), and another raptor coming or growling close tops the striker for 15 s more. In a fight with two or more raptors the growl that matters is not the one you hear first.",
+    "The T. rex's growl and a raptor's growl can be confused by the table's measure (colour 3.1 dB, shape 3.5 dB). By ear alone a player may not know which animal is about to strike.",
+    "The prowl is still silent 12% of the time an animal is awake within 18 m, up to 2.6 s at a stretch, by design. A player can lose track of where it is between breaths.",
+    "When the big one is turned home on a level without bigOne, it drops out of the sound's picture at once; its flinch and its walk home come from nothing.",
+    "The map going down (-29.3 LUFS) is under the night's bed (-27.8). The player may not hear the map lowered.",
+    "The pistol's last round is 1.3 dB louder than an ordinary pistol shot. That may read as 'a bigger shot', not 'empty'; question 4 in for-ears.md asks exactly this.",
+    "The headphones button is a plain text button with no picture.",
+    "The skilled batch players almost never get bitten (0 bites in 24 nights), so batch nights say little about the growl."
+   ]
+  }
+ ]
+}

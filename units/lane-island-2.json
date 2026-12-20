@@ -1,0 +1,68 @@
+{
+ "commit": "4cb23911 on lane/island. main 3fada9b1 was merged at a0c99566. The gate is asked for in asks/ready.md at 15:55Z.",
+ "typecheck": "pnpm typecheck: OK at 4cb23911 on dinopark-w2 (printed \"TYPECHECK OK\"). It also passed locally after the merge.",
+ "tests": "At 4cb23911 on w2:\n- `npx vitest run --maxWorkers=4`: Test Files 272 passed (272); Tests 2232 passed | 8 skipped (2240).\n- `node tools/save-check.ts`: \"all checks passed\".\n- `pnpm check:opening`: ok.\n- `pnpm check:island` (full, 20 seeds) at 7ab8311b, the commit before the main merge: \"island screen check passed\". The follower met the council on 20 of 20 seeds.\n- `pnpm check:island --seeds=4 --need=3` at 4cb23911: passed.\n\nRegression tests added this round:\n- `islandClock.test.ts`: the met moment was skipped.\n- check:island `noStaleEdge`: a stale hover edge stayed after a take.\n- check:island `hand`: a drag bought land, and a double click selected words. Both are R163 (2).\n- check:island `hand`: the tip still named the old zone after the map moved under a still pointer. On w2 this check fails without the fix (\"the tip said \"Ours\" and a 1 px move made it \"Grass $4M\"\") and passes with it.\n- `islandWords.test.ts`: guests are counted whole (39.501 was shown as is).",
+ "done": [
+  "Step 1 (0fceff85, 084c75eb, 5d0d4635, 1125e89f): every click, wheel or key is answered on the page in the same frame (1 to 16 ms). Shadows are off when zoomed in (ISLAND_LOOK.closeShadows false). The glide snaps when a picture takes longer than ISLAND_LOOK.glideMostFrameMs. The sea already moved. The canvas's own picture is not under 150 ms on w2: see not_done.",
+  "Step 2 (0fceff85): islandFrame.ts and its test are deleted. The screen draws core's islandView and sends only islandClick; buildings are the one stand-in left (lookOf, see asks). Sound's names are used: island.coin, island.crate at the pen (heard in the quiet scene), build.resort, verdict.met and verdict.metLate, park.plot, ui.refuse, park.month.",
+  "Step 3, round one's findings: a crate opening is seen (frame 00a-crate-opening). Ours is washed warm (01-the-map, 07b). A letter met is stamped with verdict.met and its line for 3 s, then the next letter shows (08-letter-met, 08b-next-letter). The zone line comes at the first take (03-stocking). The bottom bar always holds the animal bar at least. Frames retaken and read: see step 6.",
+  "Step 4, open land (07 step 8, section 21): the 2x2 switch with prices and pay a month; the sign with heads in sixes, red heads, arrows and '+N' past four rows; the keep (off, suggestion, minus, plus); the chip with its dashed preview; the build bar with '+N' and prices (station, fence, armoury, shelter, escape, resort, stable, field, runway); the animal bar; the herd scattered and walking; the Tourist Board's letter; the bridge line. A click on a sign or switch selects its zone and never reaches the ground. At far zoom the sign is compact and opens when its zone is hovered or selected (07c-far-signs).",
+  "R163: (1) land is bought in two clicks, with the price pinned where the first click was (02a-land-held). (2) A drag moves the map and never buys; a double click selects nothing; both have regression tests. (3) The month's clock starts at the first click that does something. (4) A met letter is stamped before the next one shows; a missed or bridged letter gets its line, and the next letter follows. (5) The first picture is at the landing, with the hotel, plane and named pens, and the wheel is shown once (00-first-picture). (6) The pens' animals walk.",
+  "From stranger V: hovering the letter or a setting now shows 'N wanted, M beds', which explains why guests stop at the beds.",
+  "Step 5: pnpm check:island runs in a real browser on w2. The hand covers R163 (2). The follower meets the council on 20 of 20 seeds. The scripted stranger takes zone 9 in two clicks, stocks 12 gallimimus, sets Tours, drops 6 raptors too soon and sets the keep at the suggestion. At every step it reads the DOM's sign (heads, red, +N), chip, keep and switch price and pay, and compares them with a node copy of the same clicks through islandClick. Section 6's three herd cases are read through the screen: prey first holds at 46/8; raptors first ends at 72/1; left alone it crashes. No unjudged word appears on screen.",
+  "Step 6: 23 frames plus a README in docs/play/island-screen-2/, from tools/island-zone-shots.ts on w2 at seed 6. Section 21 by number: 01-the-map, 01b-not-next-to-ours, 01c-the-town; 02a-land-held, 02-taking-it; 03-stocking; 04-switch-hover, 04b-tours-set, 04c-month-end-chip; 05a-raptors-dropped, 05-raptors-too-soon, 05b-keep-set; 06-hunt-hover, 06b-hunt-set; 07-two-zones, 07b-two-zones-far, 07c-far-signs; 08c-tourist-board-date. Also 00-first-picture, 00a-crate-opening, 08-letter-met and 08b-next-letter. The README answers the four questions as a stranger reading the frames.",
+  "Fixes found by reading the retaken frames: the tip named the old zone after the view moved under a still pointer (7e9bcdf2, with its check); the guests wanted showed as 39.501 (98fb9b5c, with its test); a setting's tip covered its own price (131cc2cf); three crates' −$1M costs printed on top of each other (7ab8311b).",
+  "Builder's ask is done: IslandStart.island (a reload opens the saved island) and IslandStart.onSave.",
+  "Asks are appended to core.md, builder.md and sound.md. The gate line is appended to ready.md. Notes are in .audit/r2/notes.md."
+ ],
+ "measured": [
+  "The page answers each click in 1 to 16 ms (worst of 2 runs). Command: `node tools/island-latency.ts --runs=2` on dinopark-w2 at 7ab8311b, load 3.45 to 4.80. Per change (answered / canvas first picture / last picture of the glide): crate dropped 12 / 251 / 2415 ms; zoom out 10 / 552 / 2741 ms; land held 13 / 876 / 2889 ms; zone taken 16 / 502 / 2234 ms; switch to Tours 2 / 352 / 2555 ms; gallimimus dropped 7 / 241 / 2511 ms; zoom out again 9 / 583 / 2859 ms; zoom in by wheel 5 / 1152 / 2318 ms.",
+  "Before this round, same command, w2, load about 0.3, at ae6e5637 (first / settled picture, ms): take 203/203; crate dropped 1093/1821; zoom in 1218/2623; crate dropped while zoomed in 390/916; zoom out 157/1358. In that build the page did not answer before the canvas.",
+  "`node tools/island-cost.ts` at 5495a8c9 (before): zoomed out 105.4 ms per picture (171698 triangles, 73 calls), 100.8 ms without shadows; zoomed in 364.1 ms (125952 triangles, 38 calls), 98.8 ms without shadows. This is why shadows are off when zoomed in.",
+  "`pnpm check:island` (20 seeds) on w2 at 7ab8311b: the follower met the council by month 4 on 20 of 20 seeds (07 wants 15). The stranger's sign and the rules agreed at all 9 steps; for example, after the raptors dropped too soon: 15+6 heads, 3 red, chip 0, keep off. Herd cases (prey/raptors), months 1 to 13: prey first with the keep, 12/0 to 46/8; raptors first, 0/6(6 red) to 72/1; left alone, crashed at 7/11(8 red).",
+  "Hand: a 96 px drag moved the map 101 px and bought nothing. A double click selected \"\". Source: check:island part 0 on w2.",
+  "Words this round put on screen, counted the way section 21 counts its 52 on the take, set and stock path. 07's 52 are all kept word for word. Added on that path: 'Click again to buy' (+4, R163 (1)); 'N wanted, M beds' on the setting's hover (+4, R161 (3) / R163); the keep's suggested '3' (+1); the four other lots on the animal bar, Stegosaurus 4 $16M, Triceratops 4 $20M, Diplodocus 4 $32M, Dilophosaurus 6 $15M (+12); the build bar's other pieces, Fence +2 $4M, Guest shelter +1 $3M, Resort $12M, Field $2M (+11). That is 84 against 52. Crate names are left out, as 07 leaves them out. Outside that path: 'Month N: c of a. Done.' (5), the bridge and missed lines, and the grant '+$12M'. New judged words in src/core/data/words.ts: locked tours roam hunt builds track armoury runway field stable guest escape, the assistant lines' words (prey first dozen grass'll double few raptors gets rating most comfortable between red faster breed set i'll sell any above lets ride ones four hunters pay shoot sleep half starved ate bred plant takes adds point too many guns), and wanted done again. The assistant lines are verbatim from 07."
+ ],
+ "not_done": [
+  "Step 1's 150 ms bar for the canvas picture is not met on w2. The page answers in 1 to 16 ms, but w2's software renderer (SwiftShader, no GPU) takes 171 to 1152 ms for the first picture after a change, even at load 3.5 to 4.8. V measured 60 fps on w3. I did not reach a drawing that is cheap enough on software rendering.",
+  "What the land adds is not shown when it is held (R163 (1) says 'price and what it adds'). The rules' take offer gives only the price; asked of core.",
+  "Buildings still come from island.zones[].buildings (lookOf, marked STAND-IN), not from the view; asked of core.",
+  "After the third (investors') letter there is no next letter in LETTERS, so the top bar would hide. The investors' letter also wears the council's seal. Investors are not mine this round; the first is asked of core.",
+  "The crate bar does not re-centre under the pointer after each crate (V's note). An opened crate keeps its place, marked gone, so the next crate does not move under the pointer. It is not centred under the pointer.",
+  "Builder's coats on the island's pens (setCoat), and the landing's −$35M shown once, are not done.",
+  "The restaurant, the racetrack piece and the T. rex lot are not on the bar this round (not mine)."
+ ],
+ "decisions": [
+  "I merged lane/core 65878523 before it reached main, so the screen could read islandView. Undo: revert merge 2c548975, but the screen then has no view to draw.",
+  "On a machine whose pictures take longer than ISLAND_LOOK.glideMostFrameMs (100 ms), the view jumps instead of gliding. Undo: raise glideMostFrameMs.",
+  "There are no stencil shadows when zoomed in (ISLAND_LOOK.closeShadows false), because they cost 3.7x per picture. Undo: set closeShadows true.",
+  "The assistant sits top left under the threat meter, and the bottom bar is in rows (build, crates, animals), because the advisor covered the bar's buttons. Undo: move the .dp-advisor CSS back.",
+  "The sign folds heads as art draws them, 6 a row and 4 rows, then '+N', not core's SIGN.perRow 12; the brief says 'heads in sixes'. Undo: delete islandSignFold.ts and read core's rows.",
+  "The investors' letter is shown (LETTERS_SHOWN), so that the top bar is never empty after the Tourist Board (R163 (4)), even though investors are not mine. Undo: take 'investors' out of LETTERS_SHOWN.",
+  "The T. rex lot is hidden from the animal bar (the T. rex is not mine). Undo: drop the filter on 'tyrannosaurus' in drawLots.",
+  "Land held by a first click pins 'Grass $4M / Click again to buy' at the click, with a selected edge. Undo: BUY_AGAIN in islandWords.ts.",
+  "The wheel is shown as a mouse glyph with no words until it is first used (R163 (5), with no new words). Undo: wheelShown in islandScreen.ts.",
+  "The pens' animals walk a loop stepped every 0.5 s (ISLAND_LOOK.walkStepSeconds), so walking costs about two extra pictures a second, not sixty. Undo: set penWalk to 0.",
+  "A setting's hover tip stands over its button, not at the pointer, so it never covers the price. Undo: the `button` anchor in drawHover.",
+  "Costs landing on one spot stack 22 px apart (ISLAND_LOOK.costLine). Undo: set costLine to 0.",
+  "The guests wanted are rounded for display (guestsAgainstBeds), and core is asked to give whole guests. Undo: remove Math.round.",
+  "The letter's met, bridge and missed lines use the month as the corner showed it through that month (0-based), so they agree with the corner and with 'by month N' (core's deadline is month index <= by). Undo: `ended` in islandScreen.ts."
+ ],
+ "asks": [
+  "core (asks/core.md 15:35Z): (1) a ZoneView field for what is built in each zone, to retire the lookOf stand-in; (2) SIGN.perRow 12 against art's 6 and the brief's 'heads in sixes'; (3) what a zone adds, for R163 (1)'s held land; (4) whole guests in wanted (39.501 seen); (5) what the top bar says after the third letter, since LETTERS has no fourth.",
+  "builder (asks/builder.md 15:35Z): IslandStart.island and onSave have landed on lane/island; coats and the landing's −$35M are not done this round.",
+  "sound (asks/sound.md 15:35Z): the 13:59Z names are in.",
+  "coordinator (asks/ready.md 15:55Z): gate 4cb23911."
+ ],
+ "dull_or_broken": [
+  "On w2 every change takes 0.2 to 1.2 s to show on the canvas, though the page's own answer (tip, bar, cost) is instant. Glides arrive in 3 to 5 jumps.",
+  "The first month is called 'Month 0' in the corner, and the met line reads 'Month 0: 34 of 30. Done.' That is consistent with 'by month 4', but a stranger may read 0 as 'not started'.",
+  "Nothing says what a wild zone is good for before it is bought; a stranger picks land by price and by neighbour only.",
+  "Hunt's pay jumps to '+$26.2M a month' with 6 raptors and 15 gallimimus while the keep is off. Next to Tours' $2.7M it invites Hunt as the obvious money (the rules' numbers, shown as given).",
+  "'Security 0' or '2' means nothing without the assistant's '3 and 7' line; once that line is gone, a bare number from 0 to 10 does not say which way is good.",
+  "THREAT in the top left is still unexplained on the island.",
+  "At far zoom the compact signs are tiny (07c, 08c): the pack row is a few pixels until hovered.",
+  "The three crates dropped at once each cost −$1M; they now stack, but they still sit over the pen labels for a moment (00a).",
+  "The beach zone set to Roam shows its triceratops walking through the resort (07)."
+ ]
+}

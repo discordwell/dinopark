@@ -1,0 +1,57 @@
+{
+ "commit": "4d71bd4c",
+ "typecheck": "`pnpm typecheck` in /home/user/trees/lane-proofr printed \"> tsc\" and exited 0, at 4d71bd4c.",
+ "tests": "Not run. This lane changed only docs/play/first-half-r/** (git-ignored .audit/ aside) and no code, so the suite would only re-measure main.",
+ "done": [
+  "Played main 2984b896 through the remote hand on dinopark-w3, 08:03 to 09:12 UTC, from the first screen: six letters, 14 park days, the cut, and 249 s of the night (N 94 to 343). The hand is stopped.",
+  "Step 2 stop written at 09:01:40, when the night's first-person screen turned the view with the pointer and ignored the click; the notes were committed (cc21b9a4) before I opened proofr-after.md.",
+  "A (the surprise), written before reading on: HALF. Nothing in the game hinted at it. The look, first person, jaws at arm's length and mouse-look were a full surprise. But the session context showed me commit subjects naming 'the night' and 'the man who saves you' before my first click, and the hand file's op=hold&k=w hints at walking. One click before, I would have said the ending was more letters and the mammoths landing around day 22. The owner's 'complete surprise' holds for the game, but only half for me, for reasons outside it.",
+  "B: the night. 7 catches, none heard first. A coloured corridor showing the teal-and-gold dinosaur charging came about 3 s before 4 of them; the other 3 were never seen. No defence was ever held. fps 22.8, then 12.6, then 11.2.",
+  "C: the verdict, the ten answers, every catch, the list of the unexplained, sound, and round-by-round notes are in /home/user/trees/lane-proofr/docs/play/first-half-r/README.md. The full timeline is timeline.md, with 27 frames f001 to f307.jpg alongside.",
+  "D: README's last section compares 04 sections 1 to 9 and the owner's first-half sentences against the play. 12 frames are under 'proofr' in /home/user/coordinator/asks/coordinator.md. One line per finding went to asks/builder.md, core.md, sound.md, gameplay.md and look.md. Two lines went to ready.md (cc21b9a4 step 1, 4d71bd4c steps A to D).",
+  "Verdict, ten lines (short): (1) 8 of 10 answers confident and right, 0 confident and wrong, 2 guesses. (2) In one sentence: build a dino zoo for one client after another, turning each pen so guests see the animal and never the keepers' lanes, until the rules and a T. rex crowd it out, then the lights go out and you're on foot. (3) Pale paths are for guests and brown lanes for keepers, learned from the scientist on day 2 and the ghost's red lines on day 3; the paths were not confusing. (4) A pen's sign shows its stars and one badge, and I acted on it every round. (5) My decisions: Stun or Lethal, turn or move, selling Marrow, which station spoils which view. I came in a day late for the Ministry and missed the Tourist Board. (6) Builder L about 25 to 30 of 57 minutes in six episodes (inflated by the hand's 10 to 20 s per look). Builder W about 2 minutes. Night L 183 of 249 s. (7) About 700 words to read; I could do without the clone joke, the 'Personally I recommend...' line, and '2 more columns are ours for the day'. (8) Best: R turning Bramble to 3 stars, the first escape, 'Shut: no control room', the night's first frame. Worst: the tower I never saw, Saffron sending the park backwards, the hidden armoury, the unseen catches. (9) The five changes below. (10) I would play again, and the park felt like mine.",
+  "The ten answers, short. Q1: 100 a day by day 2, right. Q2: 32 more, buy a stegosaurus, right. Q3: MET, right. Q4: expected a new party, right. Q5: clear views for 1040, right. Q6: control room, stations, shelter, right. Q7: build a themed viewing tower, wrong, never found. Q8: 1500 with new land, right. Q9: mark the mammoth ground, right. Q10: get away from the jaws and walk with W, half right (the EXIT corridor).",
+  "Every catch, with whether it was seen first. #1 N\u2248160 in the corridor: not seen; only the chitter, which played throughout. #2 to #5, N\u2248216 to 287: seen about 3 s ahead as the dinosaur charging down the coloured corridor, while I tapped E, held E, turned toward the STAFF door, or backed away; nothing heard. #6 N\u2248305, standing still in the corridor: not seen, not heard. #7 N\u2248340, in the hall itself under a red tint: not seen, not heard.",
+  "The unexplained (full list in the README). Builder: ~$33 to 40M arriving with each letter; the checker under a station ghost; '500m' never shown; '-994' (it means the park shuts); '2 more columns are ours for the day'; 'Three kinds of hunter or grazer, their viewing platforms close'; 'themed viewing tower'; the 'Mammoth g...' card name cut off; Ember's skull badge; a stun I couldn't afford going through. Night: the six portraits with the first crossed out; the blank person icon; the dino-face panel; the red floor triangle; KEEP OUT, SAFETY and a red rocket poster; the switch to colour with gloved hands; STAF...; the red valve marked E; the torch circle."
+ ],
+ "measured": [
+  "fps 60.0 on the title and 10.7 in the park on day 1: `remote-hand.sh proofr 'op=fps'` (008 and 023 calls). 60.2 on day 12 in the same way.",
+  "Night fps 22.8 at N=94.5, 12.6 at N=105.6, 11.2 at N=125.1: `remote-hand.sh proofr 'op=pause' 'op=clock' 'op=fps'`. The clock printed '94.5 breach night 94.5', '144.0 breach night 105.6' and '184.6 breach night 125.1'.",
+  "Night span N=94.5 to 343.4: `op=clock`, first '94.5 breach night 94.5', last '706.9 breach night 343.4'.",
+  "Guest numbers and verdicts read off the screen (shots in timeline.md). Day 1: 128/100 MET. Day 2: 504/440 MET. Day 3: 1150/1040 MET. Day 6: 1006/1100, A DAY LATE. Day 7: 1006, MET, 'needed 990, paid $3M'. Day 9: 1151/1330, +2 DAYS. Day 11: 1184/1330, MISSED. Day 14: 1604/1500, MET.",
+  "Saffron with its station took the park from 994 to 958 expected (screen, shots 146 and 150).",
+  "Text quoted with `remote-hand.sh proofr 'op=text'` once, for the Tourist Board's letter and rules card (shot 187).",
+  "Sounds come from `op=heard`, e.g. verdict.met, verdict.late, verdict.bridge, verdict.missed, verdict.metLate, park.siren, park.gasp, build.armoury, build.stake. The night's opening was animal.charge, animal.roar, door.open, member.shout (right), then pack.chitter about once a second."
+ ],
+ "not_done": [
+  "I stopped the night at N=343 (5.7 of the 30 minutes allowed) to keep room for the write-up. I never reached the night's end, the morning after, or the ?park=compact&morning=1 door; that door was for after thirty minutes of N, so I did not open it.",
+  "I never found the Tourist Board's themed viewing tower or any scene banner.",
+  "No fence or moat (s.9) was ever offered.",
+  "The test suite was not run: the change is docs only."
+ ],
+ "decisions": [
+  "I stopped the night at about 6 minutes of N, not 30. Each move through the hand costs 10 to 20 s and a picture, and I kept room for steps C and D. The owner may want a longer night run from a fresh proofer.",
+  "I counted builder L from my notes' clock, which ran a few minutes fast before 08:44. The README gives L as a range (25 to 30 of 57 min) and says the hand inflates it.",
+  "I described the coloured STAFF-door corridor as possibly the replay of each catch rather than a place I reached, because I could not tell which.",
+  "I named the breaches in the README and in coordinator.md: the session context showed commit subjects about 'the night' before play, and I read 3 lines of ready.md (not my asks file) after the switch, while appending my step line."
+ ],
+ "asks": [
+  "builder: show the Tourist Board's themed viewing tower or scene banners on screen (f187, f188). The letter's second line sits under the calendar and the first runs off the card. The ghost's number should be the net change, with -994 explained (f146). 'Shut: armoury 3 weapons short' should point to a station (f251, f256). s.9 never comes up. Marrow's yard advice can't be followed. Picking a card slides the camera under the left panel. The tool stays in hand after placing. The underwriters give no stamp on the first day their number is met. Two clicks for Move and Sell but one for Armoury.",
+  "core: the $33 to 40M grant with each letter goes unnamed. An unaffordable stun went through for free. After the Ministry no pen near a station can reach 3 stars. The T. rex fits nowhere on round 5's land. +0 yards are still offered.",
+  "sound: keep the four verdict stamps. ui.cash plays with no number on screen. In the night, nothing is heard before any of the 7 catches, and the chitter never changes.",
+  "gameplay: 7 catches in 249 s, none heard first and 3 never seen. Every response at the coloured corridor (tap E, hold E, turn, back away) ended in a catch. No defence was found. The first night click only turns the view. Steering overshoots at fps 11 to 13.",
+  "look: the night's first frame is the strongest image. None of the night's rooms read as my park. The station ghost's checker is unreadable.",
+  "coordinator: 12 frames are under 'proofr' in asks/coordinator.md. The hand worked throughout."
+ ],
+ "dull_or_broken": [
+  "The Tourist Board's whole ask, a themed viewing tower, has nothing on screen to build it with. I spent about 10 minutes looking and missed the round.",
+  "Spending $16M on Saffron and a station made the park worse (994 to 958) while the ghost said +0 and -994. Nothing showed the two views its lane would spoil.",
+  "'Shut: armoury 3 weapons short' leaves you stuck until you happen to click a station. The armoury isn't in the card list.",
+  "Days 12 and 13 of the underwriters were empty: I had already passed 1500 but got no stamp until day 14. Days 10 to 11 were also just pressing Run with nothing to place ('No room left here').",
+  "After the Ministry's stations, views couldn't be won back by turning. Rounds 5 and 6 felt like squeezing into whatever lit ground was left.",
+  "Escapes repeat: the same Marrow breakout on days 6 and 7 felt like a chore by the second time.",
+  "Night: caught seven times in under six minutes, never once seeing or hearing what did it, with no weapon, no words, and only a W hint. It read as unfair, not frightening, after the second catch.",
+  "Night at 11 to 13 fps: mouse steering overshoots, and I walked into walls twice.",
+  "Small: the 'Mammoth g...' and 'Dilophosau...' card names are cut off; hovering some badges does nothing while others explain; '2 more columns are ours for the day' means nothing to a player; money arrives with each letter without a word."
+ ]
+}

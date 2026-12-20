@@ -1,0 +1,60 @@
+{
+ "commit": "e949147a on lane/proofh (worktree /home/user/trees/lane-proofh). Four commits on top of main ffb56824, all docs only: 7cd60b58 (sprawling night), 4bee6183 (exposed night and verdict), 51b68236 (E/F and R121-R126 section), e949147a (the frames that section cites). Not pushed. Worktree clean.",
+ "typecheck": "`pnpm -s typecheck` exited 0 twice in /home/user/trees/lane-proofh: after the step-1 commit and after the step-4 commit.",
+ "tests": "`npx vitest run --maxWorkers=4` passed: 165 of 165 test files and 1443 of 1443 tests, exit 0 (log in /home/user/trees/lane-proofh/.audit/h-test.log). The first try ran in the foreground, hit my 590 s timeout on the loaded machine and exited 143; the rerun in the background passed. The changes are docs only.",
+ "done": [
+  "Step 1: played sprawling 'From the cut' cold from /test/ in headless Chromium through tools/proof/hand.ts, cut at game t=1228. Timeline and counts are in /home/user/trees/lane-proofh/docs/play/breach-h/park1-sprawling.md.",
+  "Step 2: played exposed 'At the door', cut at t=1192. Timeline and counts are in docs/play/breach-h/park2-exposed.md, and the README compares the two parks: they played like the same night twice. Exposed had 4 jobs to sprawling's 3.",
+  "Step 3: wrote the ten-line verdict at the top of /home/user/trees/lane-proofh/docs/play/breach-h/README.md, then how I played, how the nights differed, 16 findings and the minute answers. Committed 52 frames (s-*.jpg, e-*.jpg) under docs/play/breach-h/.",
+  "Step 3: listed 12 frames in /home/user/coordinator/asks/coordinator.md and filed one line per finding to asks/look.md, actors.md, gameplay.md, sound.md and builder.md.",
+  "Step 4: read the breach-e and breach-f READMEs and rulings R121-R127 (worktree and main e983fa16), then added a final section to README.md.",
+  "Appended a ready line to /home/user/coordinator/asks/ready.md after each step (4 lines).",
+  "Verdict ten lines: (1) Not yet a good survival horror shooter: two nights, forty game minutes, six deaths, one job of seven done, no ending. (2) Survival: short of a weapon, never of rounds; death cost nothing I could see. (3) Horror: A 5 and 6, from hisses and the silent raptor trio; every death came about 1.3 s after animal.tell, unseen, with no word on screen. (4) Shooter: 12 shots, no kill heard, targets vanished, shots drew more hissing. (5) B 0% both nights; L about 34% sprawling and 31% exposed. (6) Best: e-092 chomp, s-029 map zoom, s-037/e-107 raptor trio. (7) Worst: wordless death s-026/e-135; relay that answers on one face only, e-133 against e-155; a whole night with no rifle, s-081. (8-10) The five changes.",
+  "Five changes: 1) Put the rifle in my hands, or point at its station, in the first minute, and say so on screen. 2) Let a relay show HOLD E from any side within reach. 3) Make the raptor attack something I see coming and can shoot, with hits that show (flinch, yelp, fall). 4) Say on screen that I went down and where I woke, and make going down cost something visible. 5) Tick jobs off on screen when they are done, keep the numbered marks drawn over the map's zoom circle, and remove the unnumbered look-alike relay by the door.",
+  "Counts. Sprawling: B 0, L ~420 s of 1228 (34%), A 5; 3 deaths (t~351, 610, 938); 2 relays; no weapon all night. Exposed: B 0, L ~360 s of 1173 (31%), A 6; 3 deaths (713, ~770, ~812); 1 of 4 jobs done (relay 1 at ~1121); rifle and flare at ~390; 12 shots.",
+  "Closed everything I started: the hand.ts browser and vite preview (PIDs 1944019, 1943953, 1943968, 1943969, killed by PID). Ports 47991 and 48991 are closed."
+ ],
+ "measured": [
+  "Game times (door shut ~71, map 86.9 and 45.1, relays ~171/~922/~1121, rifle ~390, deaths, cuts at 1228/1192): hand.ts op=clock read at each event, logged in .audit/proofh-notes.md",
+  "fps 1-8 during play: hand.ts op=fps",
+  "Machine load average ~38 on 8 threads: uptime",
+  "Death about 1.3 s after the animal.tell cue: hand.ts op=heard timestamps against op=clock at the death frame",
+  "12 shots in exposed: my click count from .audit/reflex.sh plus manual op=click, checked against op=heard shot events",
+  "L 420 s / 1228 and 360 s / 1173: sum of lost intervals in .audit/proofh-notes.md divided by op=clock at the cut (1173 is exposed minus the reading gaps)",
+  "Tests 1443/1443 in 165 files: npx vitest run --maxWorkers=4 (.audit/h-test.log)",
+  "Typecheck exit 0: pnpm -s typecheck"
+ ],
+ "not_done": [
+  "Reached no ending on either night: sprawling 0 jobs ticked of 3, exposed 1 of 4.",
+  "Never had a weapon on sprawling: the stations I found were dead, E did nothing, and left click and F did nothing, so I could not judge the shooter there.",
+  "Could not pause in a headless browser (Escape needs pointer lock). Reading time ran on the game's clock, and one exposed death (~770) came while I was reading. The coordinator's answer that main's hand.ts has op=pause (12:46Z) came when park 2 was far along, so I finished as I was. The answer allowed that.",
+  "Did not notice R121, R123 or R126(f) in play. My reading gaps could hide them. I heard rack.empty once.",
+  "Did not copy all 166 shots into the docs: 52 frames are committed and the rest are in .audit/hand-h/ (git-ignored)."
+ ],
+ "decisions": [
+  "Played exposed to the end without op=pause after the coordinator's answer came, so the two parks stay comparable under the same driver. The README marks the reading-time losses.",
+  "Used a scripted reflex (.audit/reflex.sh: run until a hiss or tell, turn toward it, fire 6 clicks) in exposed, because at fps 1-8 a single hand.ts round trip took longer than the 1.3 s between tell and death. It is a stand-in for a player's reflex, not a tool change.",
+  "Counted L as time I could not say where to go or what to do next. Time spent reading the screen counted as L only when the reading came from confusion.",
+  "Did not count the unnumbered relay by the exposed start (~165) as a job, because the HUD did not tick.",
+  "Cut each park near 20 game minutes (1228 and 1192) rather than at an event, as the brief asked."
+ ],
+ "asks": [
+  "coordinator: Escape does not pause in headless Chromium, so reading time runs on the game clock. Answered: op=pause is on main. Later strangers should use it from the start.",
+  "coordinator: the 12 frames to look at are listed in /home/user/coordinator/asks/coordinator.md.",
+  "gameplay: R126(d) (hold prompt from every side, marked built) met the opposite in exposed: HOLD E showed only from the lever face, e-133 against e-155, after ~10 tries.",
+  "gameplay: sprawling gave no rifle all night; the stations I reached were dead.",
+  "actors: the raptor kills unseen about 1.3 s after animal.tell; no lunge or hit shows, and no animal died from 12 shots.",
+  "look: no on-screen word for death or for where I woke, and numbered job marks vanish under the map's zoom circle.",
+  "builder: an unnumbered relay that looks like a job stands next to the exposed door."
+ ],
+ "dull_or_broken": [
+  "Death is wordless and free: the screen jumps to the start or a station with full ammo, and nothing says I died (s-026, e-135).",
+  "The relay answers only from its lever face, so I circled it ~10 times before HOLD E appeared (e-133 against e-155), contrary to R126(d).",
+  "No weapon in the whole sprawling night: E at the station did nothing (s-081).",
+  "Shooting looks pointless: targets vanish from the next frame, no hit shows, shots draw more hissing, and I heard no kill in 12 shots.",
+  "Jobs do not tick off visibly on screen, so I could not tell whether a relay counted. The unnumbered look-alike relay by the exposed door made this worse.",
+  "The chevron and the station icon stood together at e-113, and I read them as one goal (R122 misread).",
+  "Lost time was about a third of each night (34% and 31%), mostly from not knowing which way the next job lay once the map's zoom circle covered the marks.",
+  "Not dull: B was 0% on both nights. The hiss ladder and the silent raptor trio under the waypoint (s-037, e-107) worked as horror."
+ ]
+}

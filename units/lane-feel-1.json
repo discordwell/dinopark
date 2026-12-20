@@ -1,0 +1,66 @@
+{
+ "commit": "f6be89ad (lane/feel). Gate asked in ready.md as \"gate wanted: f6be89ad\". The full test run was taken at 767edf46. The two commits after it add one CSS line and frames.",
+ "typecheck": "`pnpm -s typecheck` was clean on w4 at 767edf46 (\"TYPECHECK-OK\") and clean locally at 8f431193 and f6be89ad (no output).",
+ "tests": "At 767edf46 on w4: `npx vitest run --maxWorkers=4` gave \"Test Files 196 passed (196)\" and \"Tests 1663 passed (1663)\". `npx vitest run src/purity.test.ts` gave \"Tests 1 passed (1)\". Locally before main was merged, at 880180fb: \"Test Files 195 passed (195), Tests 1654 passed (1654)\". At 8f431193: `npx vitest run src/game/fp/hud.test.ts` gave \"Tests 8 passed (8)\". `pnpm -s check:opening` passed on w4 at 0db21756, which has the same opening code: \"ok: twenty seconds read without a key, not caught \u2026 ok: caught after standing still, back at the grab with the same screen and the mouse held\".",
+ "done": [
+  "Step 1 (presses). Cause: the rules took fire as a press since the last tick and dropped any press made during the rifle's 0.3 s cooldown. Fix: `PlayerState.fireHeld?: true` keeps one press in hand (not a queue), which fires on the tick the rate allows; waking from a death drops it. Regression test: src/core/acts/firePress.test.ts. It fails without the fix. Commit 1d748169.",
+  "Step 2 (aim). The shot is true: a raptor dead centre at 5, 10, 20 and 40 m is hit every time. The ray starts at the eye, nothing kicks the aim before the shot, and it ignores pitch. The tracer is the fault: it is drawn level at the eye line's height, not from the muzzle. Figures and the smallest fix (a tilt on the entity, or end it where the blood is drawn on a hit) are in asks/look.md. I changed no drawing code. Tool: tools/feel/aim.ts.",
+  "Step 3 (mark). Frames at 1280x800 over nine grounds, the game's mark and three candidates: docs/proof/feel/mark/sheet.png. Look did not answer, so I changed `.fp-hud .cross` in hud.ts to a 9 px ring with a black edge, as the brief allows (8f431193). docs/proof/feel/mark/after.png shows it on eight grounds as the game now draws it.",
+  "Step 4 (leading at 20 m). Figures went to gameplay; I changed nothing in the animals. Tools: tools/feel/standoff.ts and tools/feel/lead.ts.",
+  "Step 5 (relay box). While E is held at a relay in reach, the rifle is lowered: a press does not fire and is not kept for later. Test in firePress.test.ts. Told gameplay, and asked look to draw the rifle out of the frame during the hold. Commit d25f7bc5.",
+  "Step 6 (opening). Cause: the opening's 5 s grace counted from the claw's grab, so a player who clicked in and pressed nothing was caught about 7 s after the click. Fix: it counts from the first key (`OpeningState.keyAt`); turning the mouse is not a key. opening.test.ts gains the reader who presses nothing for 20 s and is not caught, and tools/opening-check.ts gains the same case. Tests that waited still to be caught now hold C. Commit c59be742.",
+  "Step 7 (snags). Cause: a step into a post was pushed straight back out, so a run slightly off a post's middle crawled round it. Fix: a step into a round collider no wider than `PLAYER.postMetres` (0.6) turns along its edge at full length. Test: src/core/breach/snag.test.ts. Tool: tools/feel/snag.ts. Commit 1a923938.",
+  "Step 8 (mouse-look). Checked with tools/feel/look.ts. Each pixel of mouse movement turns the view by the same amount whatever the frame rate. The click that takes the mouse did not turn the view, and the first move after it turned exactly what the look speed says. Nothing changed.",
+  "Tools in tools/feel/: night.ts (an armed night state after the map), presses.ts, aim.ts, lead.ts, standoff.ts, snag.ts, mark.ts, look.ts.",
+  "Merged main twice (7970037e at the start, then dfdf1783 at 0cfa0957). A line for each step and the gate ask are in ready.md. Asks are in look.md and gameplay.md. Notes are in .audit/f1/notes.md."
+ ],
+ "measured": [
+  "Step 1, before (`node tools/feel/presses.ts compact --n 12` at 20c35b07 on w4, 20:4xZ): at 3 presses a second, 11 of 12 fired at 15.2 fps; at 5 a second, 6 of 12 at 21.1 fps; at 8 a second, 4 of 12 at 21.2 fps.",
+  "Step 1, before again at about the same load as the after run (ssh w4, checkout 20c35b07, same command, 21:27Z): 10/12 at 8.5 fps, 7/12 at 6.6 fps, 5/12 at 7.8 fps.",
+  "Step 1, after (`on-worker.sh dinopark-w4 feel 'node tools/feel/presses.ts compact --n 12'`, about 21:26Z): 12/12 at 11.7 fps, 9/12 at 12.4 fps, 6/12 at 14.5 fps. The 0.3 s rate allows exactly 12, 9 and 6.",
+  "Step 2 (`node tools/feel/aim.ts compact`, run in Node): HIT at 5, 10, 20 and 40 m, both with the eye level and with it on the raptor's middle. Eye level with a raptor at 20 m: the tracer is drawn from (767,400) to (640,400) at 1.65 m up; the raptor's middle is at (640,438) and the muzzle at (767,493). Eye on its middle (-2.5 deg): drawn from (764,923) to (640,400). A miss with the eye 2 deg up: drawn 4.16 m up, from (758,-1133).",
+  "Step 4 (`node tools/feel/standoff.ts compact` and `sprawling`): a raptor pack roused 20 m off stood still once per animal for 1.5 to 2.9 s, never 3 s, then came in. Across the line of sight they move at 0.9 m/s median and 2.8 to 3.5 m/s at the 90th percentile, so in a person's press (0.25 s plus a tick) one moves 0.8 to 1.0 m against a 0.7 m shot radius: a lead of 2.3 to 2.8 deg at 20 m. Sprawling packs 4 and 6, which the shot did not rouse, stood for the whole 20 s.",
+  "Step 4 (`node tools/feel/lead.ts all skilled|firstTimer --minutes 20`): scripted players met raptors 15 to 25 m off and watching them for only 13 to 44 s a night. Across-line speed was 0.9 to 1.5 m/s median and 1.1 to 4.4 m/s at the 90th percentile. The longest stand was 4.0 s; 0 to 6 stands a night lasted 1.5 s or more, and 0 to 4 lasted 3 s or more.",
+  "Step 7, worst time lost to one glancing sprint past each kind of prop, in place (`node tools/feel/snag.ts all --near 200`). Before: platform leg 0.53 s (compact), 0.33 s (sprawling), 3.97 s (exposed); forest trunk 0.47 s. After: platform leg 0.17 s, 0.13 s, and 3.97 s on exposed, where a run pushed past a leg ends dead against a relay case's corner. Forest trunk 0.20 s. Gate piers 0.23 s and fence ends 0.13 s, measured alone, are unchanged (they are walls). Exposed fence end in place: 3.97 s, a pen fence's inside corner.",
+  "Step 7: no lamp has a collider. 99 of compact's 415 drawn guest rails (fence.light) stand on a fence collider; the rest are walked through. Forest trunk colliders sit exactly on the drawn trees (median distance 0.00 m). Found with Node scripts I deleted afterwards.",
+  "Step 3 (`node tools/feel/mark.ts compact` on w4): 9 grounds by 4 marks, at 2.9 to 22.3 fps for the first set and 8.7 to 17.7 fps for the second. The ring as the game draws it: 5.8 to 16 fps.",
+  "Step 8 (`node tools/feel/look.ts compact` on w4): the click turned the view 0.0000 rad; the first 10 px turned -0.0250 rad (expected -0.0250); 200 px turned -0.5000 rad at 10.0, 10.6 and 11.2 fps with the CPU slowed 1x, 2x and 4x (expected -0.5000)."
+ ],
+ "not_done": [
+  "No judgement of feel was made at 20 fps or more, apart from the first before-run of step 1 at 21 fps. w4 drew the page at 3 to 22 fps all round, with a gate and gameplay's tests on it. The step 1 counts are counts through the page, not a judgement of how firing feels at speed.",
+  "Step 2: the tracer is not fixed. It is look's; the measurement and the smallest fix are in asks/look.md.",
+  "Step 5: on screen the rifle still shows during a hold. That is look's to draw (asked).",
+  "Step 7: a runner pushed past a post can still stop dead against the corner of a box made of walls (a relay case) or a pen fence's inside corner. Gate piers and fence ends are walls and slide as before. Lamps and the rails without colliders are walked through. I did not check that every fence collider matches a drawn fence: a first look found wall colliders with no drawn fence within 1.5 m, but my reading of how a fence span is oriented was not verified.",
+  "Step 8: CPU throttling did not change the frame rate, so 30 against 60 fps was not measured. Frame-rate independence is shown by the code and by exact turns at about 10 fps. A real Chrome's first-move spike after it takes the mouse cannot be seen in headless Chromium.",
+  "There is no test for step 8 and none for the ring mark beyond hud.test.ts passing.",
+  "check:opening was run at 0db21756, not at the final head. The opening code is the same at both."
+ ],
+ "decisions": [
+  "A press made during the cooldown is held as one press in hand and fires when the rate allows. The rate (AMMO.fireSeconds 0.3) is unchanged. Undo: drop `fireHeld` from acts/breach.ts.",
+  "A press made while E is held at a relay is dropped, not kept for when E is let go, and makes no sound: the lowered rifle is meant to be the answer. Undo: drop `atJob` from `pressed`.",
+  "The step 5 rule covers relays only, not the contain gate or 05's future jobs. Undo or widen: change the `atJob` condition.",
+  "Any key counts as the opening's first key (move, sprint, crouch, E, fire, flare, map, choose); turning the mouse does not. A key pressed before the grab starts the grace at the grab. Undo: restore `still` in opening.ts to count from GRAB_AT.",
+  "Tests that need a still player caught in the opening now hold C (crouch). Undo: give them IDLE_INPUT again, which now never gets caught.",
+  "A post is a round collider with a radius of 0.6 m or less (PLAYER.postMetres): platform legs (0.32 and 0.39 m) and forest trunks (0.5 m). Walls and boxes keep the old slide. Undo: set postMetres to 0.",
+  "I did not shrink the 0.5 m trunk colliders to match the thinner drawn palm trunks. That is gameplay's data. Undo: none needed.",
+  "Centre mark: a 9 px ring with a 2 px light stroke and a black edge inside and out, drawn at full opacity. Undo: restore the 3 px dot line in hud.ts.",
+  "I put the night's frames in docs/proof/feel/mark (2.7 MB of crops and jpgs). Undo: delete the folder."
+ ],
+ "asks": [
+  "To look (asks/look.md): draw the tracer from the muzzle to where the shot went, ending on the animal for a hit. The measurement and a smallest fix (a `tilt` on EntityView, YXZ rotation in entities.ts) are in the ask.",
+  "To look: while E is held at a relay, take the rifle out of the frame.",
+  "To look: the ring mark is my stand-in. Replace it with your own whenever you like; sheet.png shows which marks are lost on which ground.",
+  "To gameplay (asks/gameplay.md): keep `fireHeld` and `atJob` in acts/breach.ts when the rifle is rebuilt for 05, and widen `atJob` to every 05 job. Also keep `PLAYER.postMetres` with `roundPosts` in player.ts, and `keyAt` in opening.ts.",
+  "To gameplay: the step 4 figures for 05 rule 2. A raptor roused at 20 m today stands about 1.5 to 2.9 s once, so roughly 05's dark time; it rarely gives the 3 s of lit time.",
+  "To the coordinator: gate f6be89ad. A quieter w4, or any machine that draws this page at 20 fps or more, is needed before anyone judges firing and running at speed."
+ ],
+ "dull_or_broken": [
+  "The tracer sits on the eye line, not the gun. Held level, a hit's tracer is a flat line through the middle of the screen above the raptor's back, and a miss runs 72 m along the horizon into the dark. That is exactly what both strangers read as aiming high.",
+  "The old mark was a 3 px grey speck. It vanishes on the map's paper and on a lit station's mint window (docs/proof/feel/mark/compact-lit-station-front-game.jpg).",
+  "The shot ignores pitch: a shot at the sky above a raptor still hits it. That is forgiving, but a player who aims carefully learns nothing from it.",
+  "At 20 m a roused raptor gives about 1.5 to 2.9 s standing, then comes in moving 3 m/s or more across the line. One press needs a lead of about 2.5 deg, roughly 40 px, and nothing on screen says so.",
+  "Without steering, a runner pushed past a platform leg can still stop dead against a relay case's corner. A pen fence's inside corner also stops a run held straight at it. Both read as invisible snags.",
+  "Lamp posts and most guest rails have no collider: you run through them. That reads as odd, not as a snag.",
+  "On w4 the night draws at 3 to 22 fps. Every picture I took there is a slide show, not the game at speed."
+ ]
+}

@@ -1,0 +1,71 @@
+{
+ "commit": "4a2b2474 on lane/core, with main ea1957f0 merged. 3da1d4e2 is steps 1 to 4 and is the one the full suite ran on. 4a2b2474 adds the actors' coat ask on top. The steps' own commits: 87bc66b5 step 1, 7c7a9aee step 2's tool, ab4d758d step 3, ca1b87fb step 4. Gate asked for in ready.md after step 1 (87bc66b5) and at the end (3da1d4e2, plus a line for 4a2b2474).",
+ "typecheck": "`pnpm -s typecheck` printed nothing and exited 0 at every commit, 4a2b2474 included.",
+ "tests": "Full suite at 3da1d4e2 on my machine (w2's load was too high), `npx vitest run --maxWorkers=3`: \"Test Files 256 passed (256) / Tests 2103 passed | 8 skipped (2111) / Duration 850.68s\". At 4a2b2474 I ran only the affected folders (core breach, frontback, scripted, view, island, referenceParks.test, save.test; level; game app, builder, sound/job; tools/words.test): \"Test Files 118 passed (118) / Tests 1046 passed | 8 skipped (1054)\". At 87bc66b5, `src/core/island src/core/testing` printed 12 files, 95 passed, 8 skipped, 439 s. The 30 files that use the reference parks printed 30 passed, 245 tests, after step 3.",
+ "done": [
+  "The goal: open land for the island's screen, a ruling on the council letter at month 0, the night's test parks saved so that rounds 4 to 6 can go, and the island in a save.",
+  "Step 1, open land (07 step 8), done (87bc66b5). `islandView` now gives each zone of ours an `open` field. It holds the switch: four settings, each with its offer (price or refusal id), what it builds (track or resort), its pay a month, next month's guests and the chip in that setting. All of these are known before the click, even when the cash is short.",
+  "`open` also holds the sign: heads in rows sharing four rows, '+N', next month's count with its arrow, red heads, and the keep with its suggestion and its minus, plus, suggest and off buttons. The keep shows from the first red head or the first Hunt.",
+  "The rest of `open`: fields with ripe and feedsFrom; the chip with its band and card, shown from the first month's end with animals; the build bar, each piece with price, the '+N' it adds now and lit; riding; the 'Can be hunted' ticks and singles; the zone's last month (born, eaten, young, starved, cut, takings, prey, hunters, red); and the guests change for the '-12'.",
+  "The view also gained the animal bar (a lot of each kind, loose or penned, on each zone of ours), the top bar's guests, and landing.seatsFull and buildRunway. IslandClick is now every act but the Ice Age's. Refusals are ids: same, most, other-kind, needs-roam, needs-hunt, not-coast, locked, none.",
+  "Every preview comes from the rules themselves: the click is made on a copy and the month's end is played on it. To make this possible, endMonth now records per zone takingsM, prey, hunters and red in MonthReport, and history[].sent is replaced by history[].zones. draftOf no longer deep-copies the history, which is only ever added to.",
+  "07 step 8's check now runs over the screen's acts alone: section 6's three herd cases and the sweep, played through islandClick and read back from islandView's signs (src/core/testing/islandHerdScreen.ts; src/core/island/herdScreen.test.ts; `node tools/island-screen.ts --herd`). Unit tests for the switch, the lots, the sign, the chip and pieces, the fields, the stable, riding and the ticks are in view.test.ts.",
+  "The names and a fifteen-line example (seed 2: take a zone, stock it, set Tours, raptors too soon, set a keep) are in asks/island.md.",
+  "Step 2, the council at month 0, done. tools/island-council.ts (7c7a9aee) prints the table. The table, the reason and my recommendation are in asks/coordinator.md in ten lines. I did not change the letter.",
+  "Step 3, the three test parks saved (07 step 9), done (ab4d758d). They are in src/core/data/parks/{compact,sprawling,exposed}.ts, written by `node tools/reference-parks-save.ts`. The tool keeps the cell grids as typed arrays; typecheck caught that plain JSON lost them. `--check` compares the saved parks with the parks the rounds build today.",
+  "savedCut(name) reads the saved park, and referencePark lays the late park and the attention on it. So the test door and every test and tool that uses referencePark stand on the saved parks. iceAge.test.ts and core-facts.ts now read savedCut. referenceParks.test.ts checks each saved park against the one built today, field by field.",
+  "Step 4, the island in a save, done (ca1b87fb). src/core/island/save.ts has encodeIsland(island, savedAt) and decodeIsland(text), which never throws. The text is stamped with ISLAND_SAVE_FORMAT and the island rules' stamp (data/island.ts's tables plus a new ISLAND_RULES_EDITION), and a save under another stamp is refused whole.",
+  "save.test.ts opens the follower's, first-timer's and noSafari player's islands at every month and in the middle of one, gets the same island back, and plays it on to the same cut. The test fails if the save drops a field. The two calls are told to asks/island.md and asks/builder.md.",
+  "The actors' 12:13Z ask, which the coordinator put in this round at 12:30Z, done (4a2b2474). PenState.coat is copied in parkStateOf, and LevelAnimal.coat in generate.ts. Each test park's cared-for animal is painted, and a test checks that every test night has exactly that painted animal. Told to asks/actors.md and asks/gameplay.md (generate.ts is gameplay's file)."
+ ],
+ "measured": [
+  "`node tools/island-screen.ts --herd` printed 'section 6 through the screen: as 07 prints, line for line'. With gallimimus b set to 0.45 it printed 'NOT as 07 prints'. The herd cases took 287 ms and the sweep 9.4 s (`node .audit/c14/herd-screen.ts`).",
+  "`node .audit/c14/bench-view.ts`, milliseconds per islandView on the reference islands one month before the cut: thin (5 zones of ours) 3.03, rich (7) 4.77, fenced (4) 2.01.",
+  "`node .audit/c14/fifteen.ts` (seed 2, first-timer's zoo): a dozen gallimimus on grass shows Tours paying $3.24M a month, and the next month's end paid that zone exactly $3.24M. Roam showed $1.41M. Every hover's guests read 40 because the beds are full.",
+  "`node .audit/c14/try-view.ts`: Hunt with six raptors and the keep off previews $25.2M a month, because the hunters shoot the whole pack.",
+  "`node tools/island-council.ts`, today's zoo: median 7 crates and 15.5 heads; the pens want 39.0 guests at month 0 (32 to 48). With every crate opened at once the council is met at month 0 on 20 of 20 seeds. Opening three crates a month meets it at month 1 (median), and so does the scripted first-timer.",
+  "`node tools/island-council.ts`, sim.mjs's zoo: median 8 crates and 17.5 heads; the pens want 35.2 guests (29 to 46). Every crate at once meets it at month 0 on 19 of 20. Three a month and the scripted player both meet it at month 2.",
+  "`node tools/island-council.ts`, by ask, crates alone at month 0: ask 32 meets 20/20, 35 meets 15/20, 40 meets 8/20, 41 meets 0/20. A second resort reaches ask 41 at month 1 on 3/20. On the lobbied (odd) seeds the cash left after the crates is $3.5M to $11M.",
+  "`node .audit/c14/afford.ts`, crates only: odd seeds take 2 to 3 months of $4.8M to $6.6M a month to reach the $20M for a zone, a dozen gallimimus and Tours. Even seeds land with $40M to $72M.",
+  "`node tools/reference-parks-save.ts --check`: all three saved parks equal the ones built today. With compact's cashM edited it printed 'compact: DIFFERS' and exited 1; the vitest equality test failed the same way. Each saved park is about 41 KB; building one by play took 182 to 430 ms (`node .audit/c14/park-size.ts`).",
+  "`npx vitest run src/core/island/save.test.ts`: 4 passed. With the save made to drop `clicks`, 3 failed.",
+  "The full-suite and partial test numbers are in the tests field."
+ ],
+ "not_done": [
+  "Step 5 (R146, a sale without churn) is not started. It needs lane/core-r146's advisor sale put back onto players.ts as it stands now, plus a new FbPark field remembering the day's sale, a save change and a stamp change. All of that is for rounds 4 to 6, which 07 step 10 removes, so I spent the time on the coordinator's coat ask instead.",
+  "Left on the builder's play of rounds 4 to 6, not the saved parks, because they read more than the three test parks: src/level/drawn.test.ts and src/core/view/fbView.test.ts (parkAtTheCut(1, 'follower')); tools/play-node.ts and tools/core-attention.ts (parkAtTheCut on any seed); core-facts.ts's six-round parks (playGame).",
+  "Also left on rounds 4 to 6: the night tests built from parkAtRound(seed, 'follower', 6) or playGame (scripted/lead, largeAhead, level/piles, level/band, frontback/night, cut, iceAge, frontback.test); tools/night-starts, night-band, core-cut, core-morning and core-trace; and the lookspage mammoth and morning2 photos.",
+  "proxy.mjs's CORE and island.mjs's NIGHTS are tables of measured rows, not code that builds parks, so 07 step 9's 'point them at' has nothing to change.",
+  "What in 07 still cannot be built as written: rule 4's 'pay a month as it stands' cannot be shown honestly while the beds are pooled. One resort's 40 beds are full from the crates at month 0, so a new zone's guests take beds from the pens rather than add to the top bar, and every setting's hover shows 40 guests.",
+  "Also cannot be built as written: 07 section 21 frame 5 ('prey arrow down at once, red heads') happens only if the raptors land in the same month as the prey. A month later the prey have grown to 17, the arrow is flat and the first red head comes a month after the drop.",
+  "Also cannot be built as written: section 2's first hour (beds 6, then 34 by month 2) comes from sim.mjs's three clicks a month, not from the rules. 07's two cold strangers for step 8 are not mine.",
+  "The island screen lane still has to swap islandFrame.ts for these calls. The builder has to choose where the island's save is kept."
+ ],
+ "decisions": [
+  "A setting's pay and its hover guests are the click played on a copy and the next month's end played on it, so the herd's step and the hunts are included. 07 says 'as it stands'. Undo: in view.ts nextMonth, read the guests without the month's step.",
+  "The animal bar's lots (ANIMAL_BAR in data/island.ts): gallimimus 12 and velociraptor 6 come from 07. My guesses: stegosaurus, triceratops and diplodocus 4 each (4 is the riding minimum), dilophosaurus 6, T. rex 1. Undo: edit ANIMAL_BAR.",
+  "The sign is 12 heads a row, at most 4 rows, shared between the kinds; while the rows do not fit, the kind with more rows gives one up, so the raptors never vanish behind 50 gallimimus. SIGN.perRow is a guess. Undo: SIGN, or rowsOf in view.ts.",
+  "The build bar lights station, fence, guest shelter and guest escape under the band (rating under SECURITY.bandLow 3, a new data entry) once the chip shows, following 07 section 2's four pieces. Moat and armoury are never lit. Undo: LIT_UNDER_BAND in view.ts.",
+  "The keep's minus and plus, while the keep is off, start from the suggestion (suggestion - 1 and + 1). A separate suggest button sets the suggestion itself. Undo: KeepView in view.ts.",
+  "The refusal 'not-allowed' is split into ids (same, most, other-kind, needs-roam, needs-hunt, not-coast, locked, none). Nothing else read 'not-allowed'. Undo: the why() calls in acts.ts.",
+  "The saved parks are the raw parks at the cut, before the late park and the attention, so LATE_PARK and REFERENCE_ATTENTION stay live tuning knobs. They are typed .ts files in src/core/data/parks rather than JSON, so a shape change fails typecheck. Undo: referencePark back to parkAtTheCut, and delete the folder.",
+  "The island's save holds the state itself, not a replay of clicks as the builder's run does. It is refused whole under another format or rules stamp. Undo: save.ts.",
+  "The step 2 recommendation: count a pen's guests from the month after its crate opens. I did not change the letter. Undo: none needed.",
+  "The test parks' coats are my guesses: compact moss, sprawling rust, exposed ochre. Putting them in REFERENCE_ATTENTION changes FB_RULES_STAMP, so builder runs saved before 4a2b2474 are refused. Undo: drop REFERENCE_ATTENTION.coat."
+ ],
+ "asks": [
+  "Coordinator: run the gate on lane/core 3da1d4e2, or 4a2b2474 with the coat (ready.md). Also rule on the council at month 0 (asks/coordinator.md, step 2).",
+  "Island screen lane (asks/island.md): swap the stand-in for islandView and islandClick, using the names and the fifteen-line example there. history[].sent is now history[].zones. Use encodeIsland and decodeIsland for the save.",
+  "Builder (asks/builder.md): choose where the island's save is kept. Reword three comments that say no copy of a test park is kept: src/game/app/testDoor.ts, tools/test-door/parks.ts and tools/reference-parks.ts.",
+  "Gameplay (asks/gameplay.md): confirm or redo my two-line coat change in your generate.ts.",
+  "Actors (asks/actors.md): the coat is on LevelAnimal; say if you want other coats for the three test parks."
+ ],
+ "dull_or_broken": [
+  "The council letter has no tension. Opened together, the zoo's crates meet it at the first month's end on 20 of 20 seeds.",
+  "A new zone does not add guests while the beds are full. The crates already fill the landing's one resort (40 beds), so Tours on a fresh zone pays only by taking beds from the pens. Every setting's hover reads the same 40 guests, and a player sees the switch change nothing at the top bar.",
+  "Hunt with the keep off looks like the best money. It previews $25M a month for six raptors because the hunters shoot the whole pack, and the next month the zone is empty. A first-timer reading the pay would pick it.",
+  "On the lobbied odd seeds, a player who opens the crates has $3.5M to $11M left and waits 2 to 3 months before a zone, a dozen gallimimus and Tours ($20M) are affordable. Those months have nothing to click but the month's end.",
+  "Raptors dropped a month after the prey show no red head and a flat prey arrow until the next month's end. 'Too soon' is invisible at the moment of the mistake.",
+  "The larger plant-eaters cost $16M to $32M a lot against an early island's $5M to $7M a month. Early on, only gallimimus and raptors are really on the bar."
+ ]
+}

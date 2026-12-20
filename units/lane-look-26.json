@@ -1,0 +1,62 @@
+{
+ "commit": "9203066f on lane/look (code head ebcd1e2a; 9203066f only adds four staged state files under .audit). main da426c94 is merged at cb7f6905. Gate asked for in /home/user/coordinator/asks/ready.md.",
+ "typecheck": "`pnpm typecheck` passed at every commit, including ebcd1e2a and 9203066f.",
+ "tests": "Whole vitest at ebcd1e2a (`pnpm -s vitest run --maxWorkers 4`, log .audit/r26-vitest-3.log): 273 test files passed; 2242 tests passed, 8 skipped (2250). It ran earlier at 95e03e6a too: 271 files, 2229 passed, 8 skipped. `pnpm check:opening` on w4 at 9203066f: all ok, cut to map in 16.6 s, 0 deaths. `node tools/save-check.ts` on w4 at 9203066f: \"all checks passed\". The first save-check run stopped moving for 50 min at \"1. Series A, reload, Continue\" with 0 CPU while actors' save-check ran beside it on w4. I killed only my own run, by PID, and the retry passed.",
+ "done": [
+  "Step 1, a rail reads as a rail (efaf6f01, 3dbb7037, 787f8fda): every blocking pen fence, ground fence, gate pier, glass, site edge and dry water bank gets a thin, dim top line with a post at each end. A gap shows as dark ground between two lit posts. The line fades out from 3 to 8 m away. Files: src/core/view/railCaps.ts (with railCaps.test.ts) and src/game/scene/railCap.ts; the numbers are in RAIL_CAP in src/core/data/look.ts. It adds 1 draw (one merged mesh). The measure tool is tools/look/rails.ts. Frame: /home/user/trees/lane-look/.audit/r26/rails-b/rail-exposed-03.png against rail-exposed-03-bare.png.",
+  "Step 2, near and far (787f8fda, 79094b89): each job light and first-aid sign now has a dotted mast down to a short dash at its foot on the ground, hidden by whatever stands in front of it. A near mast's foot sits low in the frame, a far one's on the horizon. The mast is drawn only under a light the frame shows. My first version also ran a dotted line through a near relay's own sign up into the sky; my frames caught that and it is fixed. A finished job's light now goes out (JOB_LIGHT.done 0). The grey arrow behind you blinks out instead of dimming. The green crosses are told at the thing. Rows 53-57 added to docs/design/words.md. It adds 0 draws (it uses the existing lit layer). Frame: /home/user/trees/lane-look/.audit/r26/far-frames/compact-1-fault-30.png.",
+  "Step 3, who is watching (ebcd1e2a, after pack reached main): an animal whose pair has turned (keep, rise or in) shows its eyes on you whatever its sight clock says. They are pale while it keeps its distance and red once it rises; they show while you stand within WATCHING.facingDegrees 120 of its heading and close past that. A running one shows none. It is one glint per animal, so Astra's rig hook can draw it in place of the points. Regression test added in firstPersonView.test.ts. Frames: .audit/r26/pack-frames2/following-f0-002.png (two followers at 18-19 m, two teal points each; pack's frame showed none before) and .audit/r26/pack-frames/rise-002.png (the risen pair at 24 m).",
+  "Step 6, actors' ship-like prop: tools/look/what-is.ts (df10f1ca), which now casts through the drawn camera and counts animals, places the eye 0.35 m from the ground.exhibit mesh, with no surface found in the dark slab itself. I read it as a habitat crag (habitat.ts crag, a six-sided rock) seen from inside: that fits the evidence but is not proven. A crag has no collider. Answered in asks/actors.md.",
+  "Step 6, the sight's ticks: they part round a living animal under them within 40 m, up to 18 print px out (07b31a26, sight.ts sightOpening, with a test).",
+  "Step 6, the dilophosaur behind a lamp post (frame 297): the glow was never raised, so the post did not hide it. inFrame checks line of sight against colliders, and lamp posts have none. Answered the coordinator; asked gameplay (14:57Z) for a thin post collider or for inFrame to treat posts as cover.",
+  "Step 6, the hurt rim during a man's scene: it drops to faint (HURT_EDGE.inScene 0.35) after its first 0.7 s (2845a6b9, hurt.ts, test updated).",
+  "Also: the V over a place steps up clear of a living animal standing nearer than the place, LEAD_CLEAR 2 px (95e03e6a, actors' and pack's wounded-008 frame, with a test).",
+  "Asks and ready lines written: ready.md (steps 1-2, step 3, gate ask), actors.md (two lines), graphics.md (a bank rail at water), pack.md (eyes to 25 m), coordinator.md (lamp post)."
+ ],
+ "measured": [
+  "Rail share, level look. Command: `node tools/look/rails.ts .audit/r26/rails-b --minutes 8 --per 12` on w4 at 787f8fda, output in .audit/r26-run-b.txt. Blind walker on compact, exposed, sprawling, cut and cut2; 12 frames sampled per park over the metres within 1 m of something that blocks; a hit means the blocker is drawn at least 16 grey levels brighter than the ground on 9 or more print px. Result: blocker drawn brighter in 41/55 (75%) without caps and 55/55 (100%) with caps. Water banks: 11/25 (44%) to 25/25. Exposed: 2/12 to 12/12 (its lagoon bank water:3:19 draws nothing at all bare). Cut water: 0/4 to 4/4. Fences 10/10, gates 4/4, relays 7/7, strongpoint 6/6 and view legs 3/3 already passed bare.",
+  "Rail share, turned 35 degrees (the frame's edge): same command with `--turn 35`. Result: 44/55 (80%) without caps and 54/55 (98%) with caps. The one miss is a lookout platform's leg (view), which counts as solid, not a rail.",
+  "Metres within 1 m of a blocker in an 8-minute walk (same command): compact 67 of 1124 m; exposed 735 of 1119 m, of which water 733; sprawling 7 of 1093 m; cut 71 of 1063 m; cut2 37 of 772 m.",
+  "Mast frames: `node tools/look/handover.ts compact exposed --states .audit/r26/far-states --at 60,40,30 --face` (local), then `node tools/look/handover-frames.ts .audit/r26/far-frames .audit/r26/far-pick --turn 0` on w4 at 8cf0de19. The mast was drawn in 5 of 6 frames (counts in .audit/r26-run-c.txt); the rescue frame has no job light.",
+  "Ship prop: `node tools/look/what-is.ts .audit/r26/states/ship.json .audit/r26/ship3.png 400,200 700,200 600,240 250,250 750,280 600,120 480,270` on w4 at df10f1ca. Points 750,280 and 600,120 hit ground.exhibit at 0.35 m and 5.98 m; 600,240 hits fence.broken at 23.6 m; the four slab and centre points hit nothing within 80 m.",
+  "Followers: `node tools/pack-stage.ts .audit/r26/pack --park sprawling` printed 'following: 3 kept (22 hurt 17.3 m, 35 16.0 m, 36 16.0 m)' and 'rise: pack 13 (empty), rounds 0'. Then `node tools/actors/rise-frames.ts .audit/r26/pack-frames2 <following-f0/f20/fm20.json> --fps 2 --script stand:1.5` on w4 at 9203066f: the followers stood 17.8 to 22.2 m away.",
+  "Draws added: +1 (the rail caps, one merged mesh). The masts, the clear V and the sight parting add 0.",
+  "Vitest: 273 files, 2242 passed, 8 skipped (`pnpm -s vitest run --maxWorkers 4` at ebcd1e2a)."
+ ],
+ "not_done": [
+  "Step 3, partly open: my frames show the followers looking straight at you (about 15 degrees off the look). I have no clean frame of them 20 degrees off at the frame's edge: at +20 they went behind a tree and bush, and in the -20 frame I could not find them or their eyes. The lower, uneven eyes of the wounded one and the rise standing out from the rail are actors' part (TURNED_READ on lane/actors 94c55e99, not on main), so I did not check them. A frame at the exact print size from the live `?park=sprawling&attack=door&fight=wound` page was not taken; mine come from pack-stage states of a sprawling night with that fight.",
+  "Step 4, the ending (the helicopter seen once, its place seen from 40 m behind the shelter): waits for gameplay's 42a3fd57 (boarding) to reach main. It has not.",
+  "Step 5, a rack seen giving: waits for racks on E to reach main. It has not.",
+  "Step 1: railCaps and rails.ts still pick blockers by collider id prefix. They should switch to gameplay's blockerKindOf/BLOCKERS once 6e089df4 is on main; a held pen's shut gate `gate:<pen>:shut` will already be capped by the 'gate' prefix.",
+  "The measure samples 12 frames per park spread over the blocking metres. It does not score every metre."
+ ],
+ "decisions": [
+  "The rail cap is a dim grey line (RAIL_CAP.value 0.12, 0.04 m thick, 0.1 m deep) at 1.27 m on fences and 1.5 m on site edges and water, with a post at each end of each joined run. It fades out from 3 m to 8 m. Brighter or thicker versions (0.5, 0.25) read as a white bar. Undo: change RAIL_CAP in src/core/data/look.ts, or drop createRailCap in fpScreen.ts.",
+  "Water banks get a cap 1 m at a time only where the ground beyond is dry, set out onto the bank rail's line. On exposed it is the only thing drawn at the bank. Undo: remove `water` from RAIL_CAP.tops.",
+  "A finished job's light goes out entirely (JOB_LIGHT.done 0.4 to 0). Undo: set it back to 0.4.",
+  "The arrow behind you blinks out instead of showing a dim grey (LEAD_POINTER.behindDim 0.25 to 0). Undo: set it back to 0.25.",
+  "The job's mast is drawn only under a light the frame shows. A near relay, whose light is above the frame's top, shows only itself. Undo: the `under` filter and the `continue` in marks.ts.",
+  "The three marker kinds: job lights are made one kind with the mast; the green crosses are told at the thing; the arrow is now a blink. Rows 53-57 in docs/design/words.md. Undo: remove those rows.",
+  "Followers' eyes: keep is pale ('look'), rise and in are red ('marked'), and they show within 120 degrees of the heading (WATCHING.facingDegrees) instead of EYES' 70, because a follower walks abreast of you with its head turned. Undo: WATCHING in look.ts, or turnedEyeKind in firstPersonView.ts.",
+  "The hurt rim during a man's scene is faint (0.35) after 0.7 s instead of full. Undo: HURT_EDGE.inScene 1.",
+  "The sight's ticks part round an animal within 40 m, up to 18 px. Undo: SIGHT.partMetres 0.",
+  "The V steps up 2 px above a nearer animal's box instead of being hidden by it. Undo: LEAD_CLEAR / clearOfAnimals in marks.ts."
+ ],
+ "asks": [
+  "gameplay: give lamp posts a thin sight collider, or have inFrame treat a post as cover, so a striker behind one raises R139's edge glow (frame 297). Asked 14:57Z.",
+  "gameplay: land 6e089df4 (blockerKindOf) on main so the caps and the measure use the rules' own list of what blocks.",
+  "graphics: water banks on exposed (water:3:19) and cut (water:4:1) block the walk but draw nothing. A real low bank rail or posts would read better than my floating line. Asked in asks/graphics.md.",
+  "actors, or whoever owns exhibits: a habitat crag in ground.exhibit has no collider, so a player in a pen they can enter could stand inside one (the 'ship'). Asked actors whether to take it further.",
+  "pack: keep WOUND.seenMetres at 25. The eyes now read at 16-24 m in my frames.",
+  "coordinator: when 42a3fd57 (boarding) and racks on E are on main, steps 4 and 5 can start."
+ ],
+ "dull_or_broken": [
+  "The water-bank cap reads as a flat grey line floating along the horizon with no posts between its ends (rail-exposed-03.png). It is better than an invisible wall, but it does not look like a built rail.",
+  "When you are hurt, the green first-aid crosses (three or four in a frame) and the job-light rings pile up over the followers' heads and the risen pair (following-f0-002.png, rise-002.png). The two eye points sit just under a lit green square, so the marker noise competes with the watching eyes.",
+  "Near a relay, two copies of the same bolt sign appear: the relay's own sign on its mast, and the job light 12 m up (compact-1-fault-30.png).",
+  "At 60 m the mast is faint and its foot is barely seen (exposed-1-fault-60.png). It tells distance mainly at 30-40 m.",
+  "The risen pair's eyes are not clearly red at 24 m. One shows teal-white points under the torch (rise-002.png), so a rise may not stand out from keeping by eye colour alone. Actors' rear pose is meant to carry it.",
+  "In check:opening the verdict's text runs together ('The underwritersFill the park for the float.1573 / 1500 a dayMETTo work'). That is the page's text with no line breaks. It is not from my change, and I did not check whether it reads that way on screen.",
+  "Two save-checks running at once on w4 stopped moving at 'Series A, reload, Continue'. This looks like contention between them, not a code fault, but it costs a 50-minute wait."
+ ]
+}

@@ -1,0 +1,73 @@
+{
+ "lanes": [
+  {
+   "commit": "f8381ae2 (lane/sound; main a792922c merged cleanly). A gate ask for this commit was appended to /home/user/coordinator/asks/ready.md at 18:50Z. The earlier gate ask was for ae0b8071 (steps 1 to 3).",
+   "typecheck": "pnpm -s typecheck: exit 0 at f8381ae2, both locally and on dinopark-w2 (.audit/r13/gate-run.txt).",
+   "tests": "At f8381ae2 on w2: the whole of vitest ran 285 files, 2347 passed and 7 skipped, exit 0. `pnpm build` exited 0, then `node tools/save-check.ts` printed \"all checks passed\". `pnpm check:opening` exited 0. `pnpm check:first-half` printed \"all checks passed\", including its island run. At 6bbc4bc3, before the last main merge, the same set gave 285 files, 2341 passed and 7 skipped, all green (.audit/r13/final-run.txt). Locally at f8381ae2, vitest on src/game/sound and src/core/view ran 38 files, 345 passed.",
+   "done": [
+    "Step 1: the roll call is now each man answering in his own radio voice, one after another, where it was a click and a tone each (VOICES.rollCall.say, wider gaps). rack.empty is now heard at your hand, where rack.take is, not at the booth cell. Regression test in sound.test.ts.",
+    "Step 1: the tunnel's one second of animal.coming with nothing to see is not fixed. opening.ts's framedNow checks only which way you face (no walls, no light), so I asked gameplay to make it need sight. Faces lighting up with the roll-call answers: asked look.",
+    "Step 2: the night's voices now have one order, in one data table that the engine reads (NIGHT_ORDER in src/core/data/sound.ts, src/game/sound/order.ts). Followers' chuckles and feet give way to a mate's cry, a rise and every warning. The horn, siren and hurt sounds give way to the cry, rise and wound. order.test.ts shows a cry or rise never sounds over a chuckle with 1, 2, 4 or 6 followers.",
+    "Step 2: order.test.ts with 6 followers caught a real hang. follow.ts's clash loop never ended on a floating-point tie. Fixed with an epsilon at the comparison; that test is the regression.",
+    "Step 2, recording: on main no scripted player meets a rise or a cry any more (0 rises in 27+ nights scanned). So I recorded the moments on a staging branch instead: stage/sound-cry f719ed3e = lane/pack 2e64fedb + lane/sound, sprawling seed 2, finisher. It has 3 cries and 3 rises, and every chuckle near them is cut as it begins or never heard (.audit/r13/stage-heard-finisher-2.txt).",
+    "Step 3: a new pack.wound sound for a far wound: a pain cry, then three high yelps. It falls off more slowly with distance (PACK_WOUND.law), so at 60 m it is different, not just louder. pack.flee uses the same falloff.",
+    "Step 3: the pair running away is heard as two animals: the hurt one limping, its mate on even feet, out to 80 m (gait.ts flight).",
+    "Step 3: feet now carry a 5.5 kHz scrape at level 0.7, so a follower behind you and one ahead are no longer confusable.",
+    "Step 3: pack's cries (packCries, packComes) are not brought over, because lane/pack is not on main yet.",
+    "Step 4: boarding the helicopter is heard: three men climbing in, the door, and the rotor's blades, whine and lift rising over the boarding seconds (WAY_OUT_SOUND.board). The rest of step 4 is not done (see not_done).",
+    "Step 5: tools/sound/island-heard.ts opens ?day=island on the zoo's run saved at the move. By its own clicks it plays the move's cards, the crates, a zone of land bought and a setting switched, then ten island months. The record is docs/proof/sound/island-heard.txt, with a list of what is silent.",
+    "Bug found by playing (step 5): on ?day=island with a saved run, the Continue click started no sound, so the move's band (move.good) was never heard. Fixed in sound.ts (f16b10f1): the sound now wakes on the page's first click. Regression test wake.test.ts, checked to fail on the old code.",
+    "The night table was rendered again on w2 at 6bbc4bc3 and committed (5453e4a3): confusable pairs 5 -> 3, louder than deserved 18 -> 9. The 3 confusable pairs left are older save: rows.",
+    "Step 6: docs/proof/sound/for-ears.md has five questions: the far wound, the struck sounds, the roll call, behind you, the mate. asks/coordinator.md names the far wound (pack.wound@60m) as the one that matters most.",
+    "Housekeeping: merged main 074a7907, 12bbc8b5 and a792922c. Removed the extra worktrees lane-sound-r13before and lane-sound-stage; the stage/sound-cry branch stays. Notes are in .audit/r13/notes.md."
+   ],
+   "measured": [
+    "Roll call (node tools/sound/relay.ts, round-start tree vs head): rollCall:3's main octave 1000 -> 500 Hz. Its 250 Hz band over the night bed 0 -> 12 dB. Loudest 400 ms -25.7 -> -24.2 LUFS. At 6bbc4bc3: rollCall:0 at -26.7 LUFS; its nearest other sound is pack.rise:2, 4.3 + 8.7 dB (colour + shape) apart.",
+    "Behind you (node tools/sound/behind.ts): feet vs chuckle +5.8/+6.1 dB -> +1.4/+1.5 dB. Behind vs ahead colour 4.4 + shape 2.5 dB (was 3.1 + 2.6 and confusable, at level 1 with no scrape). Night table: pack.follow@16m behind/ahead 3.1 + 2.6 -> 4.4 + 2.5.",
+    "Far wound (node tools/sound/far-wound.ts, laptop loudest; .audit/r13/final-run.txt): animal.hurt -22.0 at 10 m and -27.8 at 60 m. pack.wound -20.9 at 10 m and -24.3 at 60 m, with most over the bed 26.9 and 21.4 dB.",
+    "Pair running from 60 m (node tools/sound/far-wound.ts): -29.9 laptop, 10.9 dB over the bed. The hurt one: 6 limp steps, the last at 70.9 m. Its mate: 22 even steps, the last at 79.6 m.",
+    "Night table (node tools/sound/table.ts on w2 at 6bbc4bc3, docs/proof/sound/night.md): confusable pairs 5 -> 3, louder than deserved 18 -> 9. pack.wound's nearest is animal.hurt:velociraptor, 2.4 + 6.5 dB. pack.wound@60m's nearest is job.horn, 6.4 + 3.4 dB.",
+    "Island (node tools/sound/island-heard.ts 1, .audit/r13/island-heard-6.txt): Continue -> move.good. The island's button -> NOTHING. 7 crates, each giving ui.pick then island.crate. Second click on a zone -> park.plot (cash 10.7 -> 6.7). Setting 'tours' -> island.coin. Months 1-10 -> park.month only (month 1 also verdict.met and advisor.say). Nothing within any month over 40 quarter months. Cash 20.3 -> 70.6 with no sound for money coming in.",
+    "Gate set at f8381ae2 (~/coordinator/bin/on-worker.sh dinopark-w2 sound13c 'bash ~/sound13-gate.sh'): vitest 285 files, 2347 passed, 7 skipped; save-check, check:opening and check:first-half all green."
+   ],
+   "not_done": [
+    "rifleFull's own voice: gameplay wired it to ui.refuse in its round twenty (75a61626, 17:50Z). That is not on main yet, so there is nothing to change on lane/sound.",
+    "The held pen's gate rattle: gameplay says blocked.blocker (blockerKindOf) comes next round.",
+    "R154's cut-in: asked gameplay again for an event name; no answer.",
+    "packCries and packComes, and the staged night recorded again on lane/sound: lane/pack a21076f9 is at the gate (c6efb7f3), not yet a PUBLISHED line on main. The staged record at f719ed3e stands in for now.",
+    "The tunnel's animal.coming with nothing to see: waits on gameplay making framedNow need sight.",
+    "Faces lighting with the roll-call answers: waits on look.",
+    "The island's silences (no sound on arrival, penned animals silent after their crate, no sound for money coming in) are recorded, not given sounds. They are not in this round's brief.",
+    "New proofy whole-y findings in asks/sound.md, not acted on this round: advisor.say plays under a card that covers the advisor; ui.cash plays at day's end with no money change shown; a dead pen click in the closure year makes no sound. Kept as is, per the stranger: park.siren with park.gasp, and hand.no/hand.ok."
+   ],
+   "decisions": [
+    "Roll call is spoken answers: each man's radio word, falling in pitch, with key.gap 0.36 and answerGap 0.6. Undo: remove VOICES.rollCall.say and set key.gap back to 0.16 and answerGap to 0.45.",
+    "rack.empty is placed at your hand, like rack.take. Undo: map rackEmpty back to atCell in src/core/view/sounds.ts.",
+    "NIGHT_ORDER replaces the separate ducks (MIX.hornDuck, VOICES.siren.duck, HURT.duck). The horn and hurt sounds now give way for up to 1.4 s (2.4 s for big.call). Undo: shorten those rows' seconds in NIGHT_ORDER.holds.",
+    "The hurt sound gives way to every night cue it is listed under, plus 1 s of rest after anything outside restNot. Undo: take 'hurt' out of those gives.",
+    "Feet are level 0.7 with a 5.5 kHz scrape. Undo: PACK_FOLLOW.feet.level back to 1 and remove scrape (they become confusable again: 3.1 + 2.6).",
+    "A far wound is its own sound, pack.wound, with falloff power 0.7 and three yelps at gain 0.2. Undo: map packWounded back to animal.hurt.",
+    "pack.flee uses the same slower falloff (PACK_WOUND.law). Undo: drop the pack.flee case in hearCue.",
+    "The running pair is heard out to 80 m at volume 0.8 (PACK_WOUND.flight). Undo: shrink flight.metres, or remove fleeing feet from the gait loop.",
+    "Boarding sounds: men climbing, the door, the rotor rising. Undo: remove WAY_OUT_SOUND.board and the boarding branch in engine.ts.",
+    "Sound wakes on the page's first click, however many players there are; mute is taken from the newest player. Undo: put back per-player listeners, which brings back the silent band on ?day=island.",
+    "for-ears.md puts the far wound first. Undo: reorder the five questions."
+   ],
+   "asks": [
+    "gameplay: (1) make the tunnel's framedNow need sight (walls, light), not just facing; (2) R154's cut-in event name (asked again); (4) blocked.blocker for the pen gate, promised next round. rifleFull is wired to ui.refuse in its 75a61626; I will give it its own voice once that is on main.",
+    "look: light the men's faces as each answers the roll call.",
+    "pack: far wound done as pack.wound, in op=heard. Stage f719ed3e shows the night's order holding with your cries. I will bring packCries and packComes over when they are on main.",
+    "coordinator: of the five for-ears questions, the one that matters most is question 1, whether pack.wound@60m reads as a far wound."
+   ],
+   "dull_or_broken": [
+    "The island arrives in silence: clicking the island's button plays nothing, and the island stays in a 'quiet' scene with no bed.",
+    "After a crate opens, its animal is heard once, from inside, and never again. Ten months of 7 penned animals are silent.",
+    "Money coming in (5.6M a month) has no sound; only money going out does (island.coin). Every island month sounds the same: park.month and nothing else.",
+    "On the island, the first click on a wild zone plays ui.click, yet selected() still reads null; the second click buys it. Whether the first click should visibly select is for the rules lane.",
+    "In headless software rendering, a crate's ui.pick sometimes reaches the engine more than 1.2 s late, because of the zoom frame. This is probably the test browser only, but no one has checked it on a real screen.",
+    "The second fight's rise and cry are never reached by any scripted player on main now, so the night's order can only be heard on the staged branch.",
+    "From proofy's whole-y: advisor.say plays under a card that covers the advisor, ui.cash plays at day's end with no money change shown, and a dead pen click in the closure year is silent."
+   ]
+  }
+ ]
+}

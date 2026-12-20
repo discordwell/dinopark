@@ -1,0 +1,62 @@
+{
+ "commit": "800a59c0 on lane/core. main 8bd7641d was merged at 7cca6079. The full gate ran at 8101fa4c; 800a59c0 adds only the round-eight section of docs/design/core-account.md.",
+ "typecheck": "`pnpm -s typecheck` printed nothing (clean) locally before every commit. On dinopark-w3 at 8101fa4c it printed \"TYPECHECK-OK\".",
+ "tests": "On dinopark-w3 at 8101fa4c, `npx vitest run --maxWorkers=3` printed \"Test Files 200 passed (200) / Tests 1712 passed (1712) / Duration 728.15s\". Locally, `npx vitest run src/core/frontback src/core/view src/game/builder src/game/app` printed \"45 passed (45) / 398 passed (398)\", and `src/purity.test.ts` passed alongside src/core/frontback and src/core/view (30 files, 322 tests). The new tests are in iceAge.test.ts: turns, a pen not seen, mend now, the advisor's mend, the open park's days, the mammoths landing, and sprawling's near miss and day 9. frontback.test.ts gains the nearMiss checks. The turns test asserts that the first day's end mends only some pens. Under the old rule every seen and fed pen mended that night, so the test fails on the old code.",
+ "done": [
+  "Step 1, R136 (2aca0178). At a day's end each keeper yard (the lab counts as the first) mends one broken pen that is seen and that its own keepers reach. The nearest pair goes first by lane steps, and each yard and each pen is taken once a day (`mendTurns` in rules.ts). `DayReport.mended` lists the pens mended. `mendOrder(park)` in view.ts gives one row per broken pen: `{ pen, days | null, priceM, need: 'path' | 'bowl' | null }`. `act` takes `{ type: 'mend', id }` at `MEND.share` 0.18 of what the animal and fence cost. It refuses with `unknown`, `not-broken`, `lacks` (with the need) or `cash`. A new need, `{ kind: 'mend', pen }`: the advisor names it when the bell's day would fall short counting only the pens whose turn comes before the bell, and he names the late pen that draws most first (`mendClick`, `ADVISOR.namesMend`). `thriftyFollower` is the follower who pays for no mend. `sensibleClick` now counts a mend as a sensible click. `NEED_KINDS` is now built from a record; it had been missing 'path'. FB_RULES_EDITION goes from 2 to 3. tools/core-mend.ts measures the targets. Ready line and builder line written.",
+  "Step 2, R138 (b9a66df5). `runDay` runs on the open park: guests, takings, upkeep, sirens and mends by turns, with verdict always 'running' and nothing recorded. `park.best` is `{ day, guests }`, also carried in `topBar.best`. `park.letter` is the build day the project opened. Staking goes on after the cut through the same act, and no second cut can come. `landsOn` in iceAge.ts is the later of today and letter + ICE_AGE.landDays (10) - 1, once every part is staked. `land()` turns the 63 staked cells into one pen, `park.herd` = { id, day, cells, front, back }, and lays its path and lane at their price. `readPark().herd` reads its stars and draw by a pen's rules (`MAMMOTHS`: crowd 500, reach 14, 7 animals). It is never in the palette or in `park.pens`. `DayReport.landed` and `iceAge(park).landsOn/landed` are added. `prune` keeps the herd's routes. R133, `mendOpen` and `stillBroken` are removed in this same commit. Ready line and builder line written. The art line is in asks/coordinator.md.",
+  "Step 3(a) (d434a185). The near miss passes by rule (R127 (1)), not by a bug. `DayReport.nearMiss` = `{ counted, demand, feeM, columns } | null` is set on the deadline that runs a day late and on the day late's end when the round is met for the fee. `columns` is what the day late really opens, and it is 0 in the IPO. The regression test reproduces the stranger's 1484 of 1500 on sprawling exactly.",
+  "Step 3(b) (8101fa4c). Sprawling's day 9 is not stuck: 309 placements within the cash gain guests, and nothing was mended. A test now asserts that sensibleClick finds a gain there.",
+  "Step 3(c): what a night costs, with numbers below and in core-account.md round eight.",
+  "docs/design/core-account.md round eight (800a59c0). Lines in asks/builder.md for each step, and 'gate wanted: 800a59c0' in ready.md."
+ ],
+ "measured": [
+  "Before (the old rule), `node tools/morning-bell.ts 1 10`: 13 mornings, 11 before the bell. Every morning mended in 1 day, and the follower met 10 of 11. Broken at dawn: 6/10 8/12 9/13 10/13 8/14 7/11 9/15 6/12 5/9 4/8 7/11.",
+  "After, `node tools/core-mend.ts` (seeds: reference parks compact 4, sprawling 33, exposed 16, and the follower's own park on seeds 1-10; ICE_AGE.morningDays 2, MEND.share 0.18):",
+  "(a) The paying follower met by the bell on 9 of 11 mornings (1 after a bridge, 1 missed on seed 3, which also misses with nothing broken). Target 8 or more: met.",
+  "(b) The follower who pays for none met on time on 2 of 11, a day late on 2, after a bridge on 4, and missed 3, with 1 stuck day. Every pen mends by turns on 12 of 13 mornings; on seed 2 one pen is hungry and shows 'bowl'.",
+  "(c) Mending every broken pen now costs a median 1.02 days of the park's income (0.73 to 1.21).",
+  "(d) Days to mend by turns alone: median 3 (2 4 4 3 - 2 2 2 3 3 1 2 4).",
+  "`FB_PATCH='{\"ICE_AGE\":{\"morningDays\":3}}' node tools/core-mend.ts`: the payer meets 10 of 11 and the non-payer 5 of 11. At morningDays 1 the results equal those at 2. morningDays stays 2.",
+  "Before the probe, the median whole-park income was about $15M a day and the median sum of animal+fence prices of the broken pens was about $87M (`node .audit/c8/probe.ts`). That ratio gave the 0.18 share.",
+  "The night's cost, from the core-mend night lines. For the paying follower it is a median $13.9M (21.2 20.2 18 16.3 10.7 18.1 13.1 10.1 11.6 9.9 13.9), which is 0.94 days of income; its pens are whole in a median 1 day. The follower who pays for none loses a median $18.2M. The round ended later than on the same morning with nothing broken only on sprawling (2 days, a bridge). Before R136 the cost was the first day's takings, a median $11.8M (computed from .audit/c8/before.txt).",
+  "Near miss on sprawling, as the stranger met it (iceAge.test.ts): counted 1484 against a demand of 1500, fee $3M, and 0 columns opened.",
+  "Sprawling's day 9 (`node .audit/c8/stuck.ts --mend-all`): cash $17.6M, 510 placements fit and 309 of them gain within the cash. Gallimimus gains +12 to +30 and dilophosaurus +19 on the land by Sprout (24-27, 14-17). Stegosaurus +75, diplodocus +140. Only x=24 loses (-14, -7), because the new pen's lane spoils Sprout's third star.",
+  "Mammoths (`node .audit/c8/herd.ts`, optimiser seeds 1-5 played past the bell): the letter came on day 6 or 7 and they landed on day 15 or 16. Stars by seed: 2, 3, 3, 2, 1 (eye, none, none, eye, bowl). Park guests after landing: 1683 to 2317.",
+  "Reference parks' mornings (`node .audit/c8/spr.ts`): exposed has 2 of 7 parts staked and 0 corners where the next part fits; compact's zone can grow to 6 of 7 parts on today's ground."
+ ],
+ "not_done": [
+  "The advisor does not name the mammoths' needs: a lane beyond reach, or a spoiled view. Their pen shows its lack only through `readPark().herd.lack`.",
+  "On exposed after the bell, no part fits beside the staked zone, so the mammoths there cannot land until the player frees ground beside it. The rule was left as it is; the builder lane was asked to say so on screen.",
+  "If no edge cell of the mammoths' ground can take a route at landing, that end is -1 and can never be fixed, because the herd cannot be moved. This did not happen on the five seeds tried.",
+  "No browser play this round, so the builder's screen was not checked against the new values (the builder lane draws them).",
+  "The band was not touched, as the brief says."
+ ],
+ "decisions": [
+  "The lab counts as a keeper yard for mending, as it does for feeding (04 3.4). Undo: filter `kind === 'yard'` in `mendTurns`.",
+  "A yard mends only pens its own keepers reach. The order is global, nearest pair first, one per yard and one per pen a day. Undo: a per-yard queue in `mendTurns`.",
+  "The mend price is MEND.share (0.18) of the animal's and fence's price, not of the pen's draw, so guests per dollar differs between pens and paying is a choice. Undo: price by guests times ticket.",
+  "A pen that is not seen or not fed cannot be mended for money: it is refused with 'lacks', keeping 04 8.5's 'by the same needs'. `priceM` is still given on every row. Undo: drop the need check in act's 'mend'.",
+  "The advisor names a mend only when the bell's day would fall short without it, never in the open park. Undo: ADVISOR.namesMend off, or a looser test in `mendClick`.",
+  "ICE_AGE.morningDays stays 2. Both (a) and (d) hold there, and paying matters more than at 3 (non-payer 2 of 11 against 5 of 11). Undo: set it to 3.",
+  "The open-park day reports verdict 'running', not a new 'open', so the builder's Stamp type and DAY_END table need no change. Undo: add 'open' to the union.",
+  "park.best covers every day of the run, counting guests drawn, not counted guests and not only days since the last card. Undo: reset it at the last card in `morningAfter`.",
+  "Day breakouts and their bills still run in the open park, since they are part of the day's rules. Undo: skip `sirensOf` when `parkOpen`.",
+  "The mammoths are a separate `park.herd`, not a SpeciesId, so the night, SPECIES and art tables keep their keys and the ground can be any shape. Undo: add 'mammoth' to SpeciesId with irregular-pen geometry.",
+  "MAMMOTHS: crowd 500 (a third of the IPO's number), reach 14 like any plant-eater, 7 animals (one per part), never breaks out, no scenes or novelty. These are guesses. Undo: edit the table.",
+  "They land at the end of day letter + 9, so the letter's own day counts as the first of ten. Undo: ICE_AGE.landDays 11.",
+  "The herd's path and lane are laid and paid at landing, the back kept more than 2 cells from the front where it can be. Undo: lay them free, or leave them for the player.",
+  "The minimal stand-in words in the builder's fbWords.ts ('NOT BROKEN', 'NO WAY THERE'/'NOT FED', the mend line) and the `mended`/`landed`/`nearMiss` fields in its test fixture were added so typecheck holds, as round five did. They are the builder's to reword."
+ ],
+ "asks": [
+  "builder (asks/builder.md): call `mendOrder`, `act {type:'mend'}`, `DayReport.mended`, the need 'mend', `runDay` on the open park, `park.best`/`topBar.best`, `iceAge().landsOn/landed`, `park.herd` with `readPark().herd`, `DayReport.landed` and `DayReport.nearMiss`. Delete fbFlow's mendOpen and parkOpen stand-ins, since the core's act and runDay now take the open park. Say 'no room beside the staked ground' when `next !== null && corners.length === 0`. Do not say '2 more columns' when `nearMiss.columns` is 0. Name the spoiled pen by the hand's minus (preview.spoils).",
+  "coordinator (asks/coordinator.md), for Astra: the kind is 'mammoths' (MAMMOTHS, park.herd). The ground is 63 cells, seven 3-by-3 parts in one zone joined edge to edge in any shape, with 7 animals, one front and one back."
+ ],
+ "dull_or_broken": [
+  "Seen in the measurements, not in a browser: on a morning with no cash (sprawling has $0.8M) the 'mend now' button cannot be used on the first day, so the first day is still a wait. After that it is a real choice.",
+  "The paying follower usually needs only 0 to 3 paid mends to meet the bell. On a rich park the choice is light, because the cash covers it easily.",
+  "On exposed the mammoths can never land without selling or moving pens beside the zone. Until the screen says so, a player will see a goal that is stuck.",
+  "The mammoths' pen can land with one or two stars (a lane out of reach, works near its front), and the advisor says nothing about it. The player must read the sign.",
+  "The night's money is still takings that never come, not a drop in cash. Unless the morning card prices it, a player will still feel the night as free."
+ ]
+}

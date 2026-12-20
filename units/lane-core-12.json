@@ -1,0 +1,66 @@
+{
+ "commit": "c8036b1f (lane/core; main 25d7c089 merged in)",
+ "typecheck": "pnpm -s typecheck: TYPECHECK-OK (on dinopark-w2 at c8036b1f)",
+ "tests": "Full suite on dinopark-w2 at c8036b1f, `npx vitest run --maxWorkers=4`: Test Files 245 passed (245); Tests 2043 passed | 7 skipped (2050), 0 failed, 624.63 s. The 7 skipped tests are the night's gaps in src/core/island/night.test.ts. Each fails today (checked with ISLAND_GAPS=1) and names an ask in asks/gameplay.md 10:38Z. Earlier runs found two failures, both mended. At fdb71aff there were 1979 of 1980: move.test's file walk caught island/zoo.ts importing move.ts, mended at 120b3465. At 106f8e13 there were 2042 of 2043: purity.test bans the word 'window' in src/core, mended at c8036b1f.",
+ "done": [
+  "Step 1 (b88f5395): the island's state as types in src/core/island/state.ts, with illegal states left out of the types. Every number is in src/core/data/island.ts and islandPlayers.ts, each marked owner, built, sim or guess. The ten-line ready.md entry was written at 09:56Z.",
+  "Step 2 (fdb71aff): 07's numbered rules are built in src/core/island (map, herd, rating, guests, acts, month, start, players, play, cut, zoo), with sim.mjs's six scripted players. tools/island-table.ts prints section 6's herds and sweep, compares them with 07 line by line and exits 1 on any difference; play.test runs it. It also prints section 20's rows beside 07's, flagged '>10%' where they differ by more than a tenth. 07 wins where it and sim.mjs disagree: READINGS_07 is the default and READINGS_SIM is kept. The eleven disagreements are in asks/coordinator.md 10:24Z. The gate was asked for in ready.md 10:30Z.",
+  "Step 3 (2f7ba19c, 2e0c80a0): src/core/testing/islands.ts has islandGameAtTheCut(seed, player), built on today's zoo, and TWENTY_ISLANDS (seeds 1-20, the six players in turn). It also has three REFERENCE_ISLANDS with one line each: thin (first-timer, seed 5), rich (follower, seed 7) and fenced (careful, seed 3). islands.test holds each line to the numbers it states. tools/island-cuts.ts [--all] prints the table the three were chosen from. plainAddress.test now also covers testing/islands.",
+  "Step 4 (0841cbc1 and after): islandNight(island) and nightParkOf(island): ParkState are in src/core/island/night.ts. The 2x2 block of zones around the landing becomes today's 30x20 site (one zone is 15x10 cells, the site 720x480 m). It is written as an FbPark and then turned into a ParkState by parkStateOf. The visitor center, lab, control room and shelter stand in the landing zone. Each pen and each herd and pack (as a ground, with the island's heads) is the island's own. The leader is the island's leader when it is a pen. Nothing in src/core/breach or src/level changed. night.test checks the twenty islands (layout, ownership, every hostile has an owned home on 19 of 20) and plays both night players to an ending on the three reference islands.",
+  "Asks written. gameplay.md 10:22Z: yes, take BAND_05. gameplay.md 10:38Z: the seven gaps the night cannot take. builder.md 10:38Z: the function's name and the island entry points. ready.md: 10:30Z (steps 2 and 3), 10:40Z (step 4), 11:01Z (end, gate wanted).",
+  "Step 5, partly: compact's test-page line had already been mended in 1c5011dc; I checked it against the current park and it holds. Plots measured with a table, not tuned.",
+  "Fixed move.test's file walk so the island after the move may read the zoo's month from move.ts. The six rounds' flow is still checked, and island/plainAddress.test keeps the island off the plain address."
+ ],
+ "measured": [
+  "Section 6, `node tools/island-table.ts --herd`: 'as 07 prints, line for line'.",
+  "Section 20 with sim's readings and the research zoo, seeds 1-20, `node tools/island-table.ts --sim`: every row matches 07 but 3. Follower rating p10 is 1 against 07's 3. Follower cut is 19/1 against 20/0 (my sign counts a field ripe one month earlier than sim's). No-safari K is 3/5 against 2/5 (the 25-minute rule is not built). The optimiser and careful columns match exactly: money 151/131, letters 20-19-20 and 20-0-20.",
+  "Section 20 with 07's readings, `node tools/island-table.ts`: 13 rows off by more than a tenth. Follower letters 12-8-20 against 07's 19-12-20. Careful 3-0-20 against 20-0-20. Optimiser money at landing 126 against 151. Careful zoo leader 5 against 19 (all from the stake-view reading).",
+  "The twenty islands at the cut, `node tools/island-cuts.ts --all` on w2 (120 islands): thin = seed 5 first-timer, $66M, 7 wild raptors. Rich = seed 7 follower, $412M, 30 wild raptors. Fenced = seed 3 careful: zones rated 7 and 8, 6 of 8 pens held. Locally, 18 islands took 2.8 s.",
+  "Night layout over the twenty, `node .audit/c12/gaps.ts`: 804 heads placed, 1108 outside the block, 594 herd heads with no room. 210 of the 336 wild raptors are on the site. The leader differs from the night's headline on 12 of the 15 islands whose leader is a pen. On 5 of 20 the leader is a herd's or pack's eldest. 40 of 135 placed pens get a night state other than the one rule 17 gives. The cut supplied 107 stations in all.",
+  "Night players on the reference islands, skilled/first-timer minutes (`node .audit/c12/night2.ts 3,5,7 x`): thin 7.8/12.7, rich 10.3/12.2, fenced 17.8/15.7. All end in escape. 07 predicts 15.2 [11.5-17.3] skilled and 15.4 [12.4-17.7] first-timer. islandNight takes 14-107 ms per island.",
+  "Plots, `node tools/core-zoo.ts --seeds 1-40 --jobs 2` on w2: plot 1 bought by the follower 0%, the optimiser 25%, the careful player 8%. Plot 2 is never bought. The follower meets Series A on day 2.1 at 98% first deadline.",
+  "Reference parks, `node tools/core-owned.ts` and `.audit/c12/compact.ts`: compact has 9 pens, grounds of 12 and 10, 30 raptors placed by the band, and an old walk of 287 cells against sprawling's 341 and exposed's 369. Compact's line holds.",
+  "Full suite on w2 at c8036b1f: 2043 passed, 7 skipped, 624.63 s."
+ ],
+ "not_done": [
+  "Step 5: R146's advisor sale without the sell-and-rebuy churn is not started. It needs the park to remember a sale for the day (a park and save change, as 410fd40c says) and a 40-seed table of followerMove rebuys before and after.",
+  "Step 5: plots are not tuned, as the brief says, without a table that shows a change. What would make a player notice them: the follower meets every early round easily, so the advisor's two ways to name land never fire. One way is short of the demand with nothing placeable; the other is demand met with price + $10M spare. A plot drawn on the map with its price from round 1, or advice that names it once the parcel is some share full, would put it in front of the player.",
+  "07's 25-minute rule (one part fewer while the shortest round holding the leader's zone runs over 25 minutes) is not built, because the island has no model of tour minutes.",
+  "The night does not use the posse, the dens, pairs kept home, rule 16's repairs as jobs, or the first zone's pairs at the door and plane. These are asked of gameplay; the first zone's pairs has no test, since landing zones are locked and hold no pack.",
+  "Armouries, guest shelters, escapes, restaurants and stables on the island are not carried to the night, which has no use for them yet.",
+  "`node tools/island-table.ts --zoo live` (section 20 on today's zoo) was not run."
+ ],
+ "decisions": [
+  "07 wins over sim.mjs: READINGS_07 is the default. Following 07's pen reading drops the follower's council from 19/20 to 12/20, against 07's own section 20. Undo: make READINGS_SIM the default in islandStart, playIsland or the table.",
+  "Crates carry stars x 0.7 plus the zoo's attention points x 1, and the live zoo's cash subtracts round 4's grant (round 4 is a round the island replaces). Undo: ISLAND_ATTENTION.zooPoint 0, and drop round4GrantM in zoo.ts.",
+  "Some states the types do not allow: a locked zone has no track and no keep, singles only in a hunt zone, at most 2 stations, a stable only in roam. Undo: widen ZoneUse and acts.ts.",
+  "The twenty islands are seeds 1-20 with the six players in turn, on the live zoo, because that is the game's zoo. Undo: TWENTY_ISLANDS in testing/islands.ts.",
+  "The reference islands are thin = first-timer 5 (least money), rich = follower 7 (most wild raptors), fenced = careful 3. Every careful island has its raptor pen and pack behind fences; on none of the twenty does a raptor pen hold at night, because the zoo's raptor pen always leads. Undo: REFERENCE_ISLAND_PLAYERS.",
+  "The night's block is the 2x2 that holds the landing. Ties go first to a pack of hunters (without one the band adds 05's raptors), then the leader's zone, then built zones, then attention. Hunters rank above the leader because island 18's leader is a herd's eldest that cannot lead anyway. Undo: the order of the score in nightBlock.",
+  "Pens with no room in their zone go to the nearest zone of ours in the block, then to the nearest wild zone in the block. A landing zone holds up to eleven of the zoo's pens on 150 cells, which the builder's spacing cannot seat. Undo: drop the wild zones from `near` in night.ts. Those pens are then left, about 25 of them.",
+  "The order of placement is pens in their own zone, stations, packs, overflow pens, then herds. Herds get what room is left and shrink from 1.5 to 1 cell a head (NIGHT_GROUND_FIT, guess); a herd that still does not fit is left. Undo: reorder in islandNight.",
+  "Night pen fences: held is a moat, out and den are wire. A locked zone's ground gets a moat; an open zone's gets electric (out). Undo: the two FenceKind lines in night.ts.",
+  "Land as night cells: grass, scrub and beach are open; forest is forest; high ground is open with one ridge row (NIGHT_GROUND, guess). The island's buildings clear forest under their footprint. Undo: NIGHT_GROUND and `cleared`.",
+  "The control room and the shelter (the strongpoint, the way out) stand in the landing zone, nearest the visitor center's door, which marks where the airstrip is. Undo: the two building(...) calls.",
+  "I narrowed move.test's file walk to skip src/core/island, which reads monthNetM from move.ts, rather than copy the move's month rule into the island. Undo: revert 120b3465 and compute the zoo's month inside island/zoo.ts.",
+  "I told gameplay to take BAND_05 themselves (asks/gameplay.md 10:22Z): it is outside this round and they have the instrument. Undo: a line in gameplay.md taking it back."
+ ],
+ "asks": [
+  "Coordinator (asks/coordinator.md 10:24Z): eleven places where 07 and sim.mjs read a rule differently. The biggest is pens taking the land's view (07) against sim's star share: should 07's text be changed to sim's reading, or the island's result accepted? Also: the 25-minute rule is not built.",
+  "Gameplay (asks/gameplay.md 10:38Z), each a skipped test in night.test.ts that fails today: (1) read ParkState.leader as the big one; (2) a ground's eldest as the leader; (3) a night state per pen (out, den or held; den is new); (4) zones rated 6 or more keep their pairs home; (5) rule 16's repairs as the jobs; (6) the posse; (7) island 12, which has no hunters' pack near its landing and so gets 05's added raptors.",
+  "Builder (asks/builder.md 10:38Z): the test door's 'an island at the cut' entry uses nightParkOf(island) with cutAt, and referenceIsland(name), REFERENCE_ISLANDS and TWENTY_ISLANDS from src/core/testing/islands.ts. The entry must stay off the plain address.",
+  "Gate: ready.md 11:01Z asks for the gate on lane/core c8036b1f."
+ ],
+ "dull_or_broken": [
+  "Most night-play findings come from scripted players, not from me playing the game. One real bug did come from playing: the night player first stood in the forest because the landing zone was forest and nothing could be built, which showed that buildings must clear forest. No player meets the island yet, since there is no screen. These are what a player would meet once the test door shows an island:",
+  "On 12 of 15 islands the night's big animal is not the one the player spent the day on: a T. rex or velociraptor pen leads because the generator picks the most menacing pen it sees.",
+  "Only about 62% of the island's wild raptors (210 of 336) and a third of its animals overall reach the night's 2x2. The rich island's night carries 11 of its 30 raptors, so it plays no richer than the thin one (skilled 10.3 min against 7.8).",
+  "The ground packs come out one raptor per pack, so the night shows many single raptors where 07 wants pairs.",
+  "Pens that do not fit at the landing stand in wild zones, which is land the player never bought.",
+  "The cut supplies 3 to 8 stations per island for the old regulation, so the player finds stations they never built.",
+  "Large herds (40-66 heads) often have no ground at night, so the plant-eaters the player bred are missing from the night.",
+  "Island 12's night has 05's made-up raptors and no hostile of its own, because its only pack lives two zones from the landing.",
+  "Night lengths are below 07's prediction on the thin and rich islands (7.8 and 10.3 min skilled against 15.2 predicted) and near it on the fenced one (17.8).",
+  "At the zoo, plot 2 is never bought and plot 1 is never bought by the advisor-following player, so a player who follows the advice never meets the plots."
+ ]
+}

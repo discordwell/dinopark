@@ -1,0 +1,57 @@
+{
+ "commit": "f664496a on lane/actors (worktree /home/user/trees/lane-actors, which carries main 568a020b). Ready lines were written for 3b1e08a, 904a650e and f664496a.",
+ "typecheck": "pnpm typecheck passes at every commit and at f664496a (local, and in the remote gate on dinopark-w3).",
+ "tests": "The whole gate passed on f664496a on dinopark-w3 (~/coordinator/bin/remote-gate.sh dinopark-w3 actors; log at /tmp/rgate-actors/gate.log). Every stage exited 0: typecheck, test (1247 passed), build, play:node batch all 1 8 4 skilled (40 nights), proof:shapes 1, check:first-half, check:opening and save-check. The local gate also passed on 3b1e08a (1206 tests) and on 904a650e (1222 tests). In both, check:opening rewrote the nine tracked frames of docs/proof/opening/ in the snapshot only; I did not commit them. Added tests: src/game/fp/actors.test.ts now has 6, including the leaper-on-the-lens regression, the leaper held at the shoulder, spoor placement and R108. The tests in firstPersonView.test.ts and opening.test.ts were extended.",
+ "done": [
+  "Step 1, eyes and animals: each animal looking at you shows the kit's level pair read from its own posed head (eyePairs and animalGaze; Glint is now {key, kind}). An animal warning or charging you is eased back off the lens (approachFace). The stamp plays whole, and the tyrant runs on a moving clock.",
+  "Step 2, the bite: both animals stand at scale 1 on a fixed mark (BITE_STAGE in src/core/data/look.ts) under one opening:post lamp. stageBite plays the bite, and the large animal then looks up with a level pale pair. Seed 1 shows the tyrannosaurus taking the gallimimus; seed 2 shows the velociraptor taking a compy.",
+  "Step 3, the detail: the guard steps COMPANION.stepInMetres in front of you and takes the leaper on the shoulder (stageHit, fed by a new FirstPersonView.intercept). The HUD row reads YOUR DETAIL n/6 ALIVE from detailStatus, with a dated comment.",
+  "Step 4: the dome monitor charts the real breach (breachChart from SceneryView.animals), and the claw hooks and lifts the guard (stageGrab). check:opening passes.",
+  "Step 5, spoor: spoorStills in src/game/fp/actors.ts places spoorPieces once at a clear broken side bay of each loose pen, never on the gate's edge. The triceratops' pushed-out grille replaces that bay's wreck. It is photographed in a real night.",
+  "R108, from the coordinator's addendum in asks/actors.md: the screen no longer draws members walking your trail (followsYou). A member waiting, taking a hit or fallen is still drawn. Shown in frame 17.",
+  "A bug found by playing is fixed, with a regression test: a leaper shot dead on you was drawn 1.2 m away with the eye inside its head.",
+  "Merged main twice: 86ce773, then 568a020. The level's animals were renamed on SceneryView to `animals` so they no longer collide with the look lane's `pens`.",
+  "Proof frames 01 to 17, each beside the packet's photograph, with a README covering every step, are in /home/user/trees/lane-actors/docs/proof/actors/.",
+  "Each shared-file change is reported in /home/user/coordinator/asks/look.md, and the field asks and answers are in asks/gameplay.md."
+ ],
+ "measured": [
+  "Tests on f664496a: 1247 passed; all 8 gate stages exited 0 (remote-gate.sh dinopark-w3 actors, /tmp/rgate-actors/gate.log).",
+  "The batch on f664496a played 40 nights: 7 ended in contain and 33 in escape (same remote gate).",
+  "Tests on 904a650e: 144 files, 1222 passed (.audit/gate.sh 904a650e, .audit/gate-904a650e.log).",
+  "Tests on 3b1e08a: 142 files, 1206 passed (.audit/gate.sh 3b1e08a).",
+  "After the merge with main: 32 files, 216 tests passed (npx vitest run src/game/fp src/core/view src/game/scene --maxWorkers=2).",
+  "actors.test.ts: 6 passed (npx vitest run src/game/fp/actors.test.ts).",
+  "The walk to the spoor at the triceratops grille (216, 228) in seed 2's thrill park was 89.9 m on a bearing of l13 (.audit/aimxy.ts r8-p-t13.json 216 228). Walking it took 26 s of game clock (node tools/look/walk.ts r8-p-t13.json, then sp1.json).",
+  "Draw calls per frame along the spoor walk were 19 to 41 (walk.ts output, __fpCost).",
+  "With R108, four party members stood 1.8 to 10.2 m behind the camera and none was drawn (node tools/look/walk.ts st1.json 'w2 l180 look', frame 17)."
+ ],
+ "not_done": [
+  "Fallen members do not stay where they fell after the 1.6 s hit window. Gameplay has added Hit.fell {at, yaw} on lane/gameplay, but it is not on main, and I merge only main. The view should draw the fallen member from hit.fell once it lands.",
+  "Only the triceratops spoor was photographed. In seed 2's careful park the stegosaurus spoor sits on the far side of its exhibit and I could not reach it. The heavy tracks are not visible at night.",
+  "The spoor's clear() checks only the breach stills. It does not check pickups, which are not stills; the map pickup lies far from the pens."
+ ],
+ "decisions": [
+  "I renamed my SceneryView field from `pens` to `animals` (BreachLevel['animals']) so it can sit beside the look lane's round-eight `pens` exhibit records.",
+  "R108 is applied in the renderer as a filter on `member:*` entities with clip walk or idle. These are the party's clips; waiting and hit clips differ. The filter goes once gameplay stops sending the party.",
+  "approachFace also eases dead animals that face you within 10 m, because that is where the eye-inside-the-head bug came from. A corpse drifts slightly as you approach.",
+  "The bite's lamp post stands only while the bite plays, in the outside and map beats.",
+  "interceptOf takes the nearest dead pack animal as the attacker, because Hit.by is not on main yet.",
+  "Spoor goes at the first clear broken side bay of each pen and never on the gate's edge. Clearance uses circle footprints of the stills, and the radius is 3 for variant 0 and 3.6 for the other variants, per the packet's table.",
+  "The proof frames use lane-look's round-8 seed-2 states and the IPO-card states; the older scratch-opening state crashes on the current level format."
+ ],
+ "asks": [
+  "Coordinator: land gameplay's Hit.fell {at, yaw} (lane/gameplay, src/contract/breach.ts) on main, so the actors lane can keep the fallen member on the ground (R108: seen where he fell).",
+  "Gameplay: stop sending the party's following members in the view (R108). The renderer filter followsYou then goes.",
+  "Gameplay: hits from dilophosaurs are recorded with cause 'fence'. Please check that this is meant."
+ ],
+ "dull_or_broken": [
+  "Members vanish once the 1.6 s hit window ends, because there is no Hit.fell on main yet. The guard who died for you is gone a second later.",
+  "The rifle and flare cover the bottom middle of the frame, where the bite and the hit play.",
+  "The flare's light reddens every eye, so the dilophosaurus' amber warning reads the same as a hunter's red.",
+  "At the grab, the faces row already shows three crosses, because the culled count as lost. The first loss a stranger sees reads as three.",
+  "'PRESS E TO PICK UP THE MAP' sits under the bite's look-up.",
+  "In seed 2 the compy is tiny in the raptor's jaws.",
+  "Most animals in a real night are 50 to 150 m from the route, so the eyes and the spoor are seen rarely, and only after long walks at 2 to 4 m/s on meadow.",
+  "The spoor's heavy tracks are flat and outside the hand lamp's pool: you read the triceratops grille but not the prints. The dilophosaurus pen leaves no spoor, because the kit has none for it."
+ ]
+}

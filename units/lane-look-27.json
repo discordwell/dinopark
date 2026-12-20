@@ -1,0 +1,67 @@
+{
+ "lanes": [
+  {
+   "commit": "08a81f76 on lane/look. Main 9a9d1b49 is merged. Asked for the gate in /home/user/coordinator/asks/ready.md at 19:09Z, replacing my 67c2f8ff line from 17:5xZ.",
+   "typecheck": "pnpm typecheck exits 0 at 08a81f76, run on w4 (.audit/r27/gate4-typecheck.txt) and locally. It also passed at every commit this round.",
+   "tests": "The whole suite ran on w4 at 08a81f76 with `npx vitest run --maxWorkers=4`: 285 files, 2352 passed, 7 skipped. On the same head, `pnpm build` exited 0, `node tools/save-check.ts` passed every check and `pnpm check:opening` exited 0. The tree stayed at 08a81f76 for the whole run. The earlier gate at 67c2f8ff (281 files, 2313 passed) and the one at 22525db3 (286 files, 2353 passed) were also green. New regression tests: hud.test (two raptors, one on each side, each get their own red edge, and an animal inside the frame gets none), firstPersonView.test (one first-aid sign, and none while an animal minds you), and rack.test (each of the 14 rack slots is shot at for each rounds count).",
+   "done": [
+    "Step 1, the way out can be seen. When the door opens, a light with the way-out picture stands over the shelter's stair (JobLight state 'way', 14 m up, WAY_LIGHT in src/core/data/look.ts). Beyond 36 m only the shelter's front shows the doorway and the helicopter board. Before this, the back and sides showed the front's doorway and board too, which is likely stranger W's 'boards in several places'. The 4 s boarding is drawn from FirstPersonView.boarding: walk to the stair foot, climb to the last step, cut to the deck, walk to the cabin door (BOARDING). The helicopter is already landed while you board. Commits b719742c and 9ac6f31a.",
+    "Step 2, fewer marks. Only the nearest lit station shows a first-aid cross, and only while you are hurt and no animal is minding you. A job in plain sight within 30 m shows no light, because its own sign marks it (JOB_LIGHT.nearMetres). docs/design/words.md now has one line for each of the pointer's six forms (rows 34 and 53 to 55) and rows 58 (way-light) and 59 (map-bolts). The relay's E side agrees with the rules: the prompt and the rules both call relayInReach in power.ts, the same 4 m from every face of the box, as gameplay confirmed at 17:09Z. Commit 79f8d1b7.",
+    "Step 3, the red edge that jumped sides. Cause: the old warning showed only the nearest marked animal more than 30 degrees off your look. 30 degrees is less than the frame's 38-degree half-width at 16:10. So with two raptors, one on each side, turning toward one moved the red to the other. Now each animal outside the frame's width gets its own edge, nearest first, at most 3 (BREACH_HUD.tellMost). Commit d0d18ea0, regression test in hud.test.",
+    "Step 4, a take on E can be seen at the rack. With the door open, the rack shows `variant` of its 14 rounds, bottom row first from the left. Gameplay's round twenty sends variant as the rounds held. Until that is on main, an open rack is drawn full. Commit 352ccd57 with rack.test.",
+    "Step 6, the water's edge. A bank's rail cap now stands on a post every 2 m (RAIL_CAP.waterPosts, commit 9a8a011e). The brief for a real bank rail is in asks/graphics.md (17:04Z), and the coordinator has Astra working on it (art/night-bodies, 19:03Z).",
+    "Step 7, what limits a night frame on w4 (no GPU): the GPU process drawing in software, 85 to 90% of the CPU time per frame. It is not the window size, the HUD or MSAA. I tried one cut a GPU player would not see: skip lamps whose light cannot reach the frame. No pixel changed, but it saved nothing measurable, so I removed it again (08a81f76). door-cpu.ts gained --parts and the 'half window' and 'no canvas' measurements (c6dba5ea, 919fe263, 5242380b).",
+    "Merged main four times (f82fffe3, 3ee30f96, 7f81927f, 9a9d1b49), plus gameplay 1fd9c461 as main carried it. Settled the import conflict in firstPersonView.ts.",
+    "Replies posted: gameplay.md (rack drawn, 17:08Z), actors.md (the V over the wounded raptor is mine and is planned for next round). Notes are in /home/user/trees/lane-look/.audit/look27-notes.md."
+   ],
+   "measured": [
+    "Way out, `node tools/look/way-out.ts --parks exposed,compact,sprawling` on w4 (.audit/r27/wo.txt, .audit/r27-wayout-before.txt). Walker heading for the stair (before) against walker heading for the new light (after). From the last relay: compact 170.6 s vs 171.5 s, sprawling 205.2 s vs 205.2 s, exposed 201.2 s vs 201.2 s. In all cases 29 to 35 s of that is inside 40 m.",
+    "Way out, same tool, from 8 points on a 40 m ring round the shelter, mean (worst) seconds, before vs after: compact 19.5 (32) vs 19.7 (32), sprawling 18.4 (30) vs 20.3 (34), exposed 20.3 (32) vs 20.5 (32). Running with `--no-arrows` gives the same numbers. Conclusion: W's 391 s was lost farther out than 40 m, not at the shelter.",
+    "Last relays are 373 to 476 m in a straight line from the stair and 390 to 511 m by the nav paths (way-out.ts).",
+    "Ring frames at 40 m from handover-frames.ts --turn 0 on w4 (.audit/r27/ring-before and ring-after): the 'way' light is drawn in 24 of 24 frames after the change. Before, the back of the shelter at 40 m showed the front's doorway and board; after, it is a plain wall.",
+    "Pointer flips, `FLIPS=1 node tools/look/follow.ts exposed compact sprawling`: 0 flips for a walker following the arrow. With `--glance 3`, compact flipped at t=361 (-68 to 10 degrees) and t=373 (-69 to 18 degrees), at points where the way's next point was 1 m away.",
+    "Gate at 08a81f76 (`bash /tmp/r27-gate4.sh` on w4): vitest 285 files, 2352 passed, 7 skipped. save-check: all checks passed. check:opening exit 0.",
+    "Frame cost, `node tools/look/door-cpu.ts dist-r27h --rounds 3` (.audit/r27/cpu-before.txt, first round only), CPU ms per frame with the gpu-process share, whole frame: compact 272.8, sprawling 365.4, exposed 206.1. With the canvas hidden: 77.9, 128.0, 62.9. GPU process: 270 to 430 of 300 to 500 ms.",
+    "Window size, same run, 'half window' (640x400) against whole: no consistent change (compact 478.8, sprawling 442.7, exposed 293.3 in round 1; medians 339.5, 404.2, 293.3).",
+    "MSAA, `door-cpu.ts <dist> --rounds 3 --parts 'whole,no canvas'` on the head build against a build with antialias:false (.audit/r27/cpu-aa.txt, round 1 'whole'): 320/359/349 and 274/263/300 with MSAA, 294/276/359 and 292/261/316 without. Same within noise.",
+    "Lamp ceiling, `door-cpu.ts <dist> --rounds 3 --parts 'whole,no animals'` (.audit/r27/cpu-lamps.txt), whole frame, compact/sprawling/exposed: 16 lamps 398/398/349, 8 lamps 305/356/326, 0 lamps 266/355/265 CPU ms. Removing all lamps saves 13 to 34%.",
+    "The lamp cut, `node tools/look/held-pairs.ts dist-r27h dist-cull .audit/r27/cull-pairs`: 0 pixels differ in all 6 frames (door and under a lamp, 3 parks). `door-cpu.ts dist --rounds 5 --parts 'whole,all lamps'` at 22525db3, with the cut vs without: 422 vs 356, 397 vs 342, 324 vs 307 CPU ms. At f218f806 over 3 rounds: 329 vs 327, 317 vs 321, 330 vs 320. No gain, so I removed it."
+   ],
+   "not_done": [
+    "Step 5, the island's night pieces under ?islandcut=: not started. They need gameplay 610dc4d5's level fields (LevelAnimal.night, LevelPack.den, BreachLevel.plane), which are not on main, and art/island-night, which is not on main either. My rules let me merge only main.",
+    "Step 7: no cut was kept. The cut that is invisible on a GPU (skip lamps that cannot reach the frame) gave no measurable saving and was removed. The one cost that clearly mattered, all 16 lamps against none, cannot be removed without changing the picture.",
+    "Step 4: no in-game frames at 10 m. Until gameplay's round twenty is on main, the view does not send the rounds count, so in the game an open rack still looks full until it is empty. rack.test checks the drawing instead. Prompt.rack '+N' is not drawn yet because it is not on main.",
+    "Step 2: the map's bolts against the corner's count (4 against 3, 5 against 4) are left as they are. Owner's ruling R159 lets the map show more jobs than the corner has sockets, and that conflicts with the brief. Words row 59 explains it to the player.",
+    "Step 1: the pointer flipping near turns is not fixed. The cause is in gameplay's nextPoint/heldWay, which can aim at a point within one stride; asked in gameplay.md.",
+    "Asks I did not take this round: actors 14:51Z (the V and the way-out sign drawn over an animal; planned in actors.md), sound 17:12Z (light each man's face during his roll-call answer), pack 16:39Z and 17:38Z (a wound read at 60 m through the eyes turning away), builder 18:37Z (the gate sign's portrait), actors 17:25Z (light from behind in the EXIT room)."
+   ],
+   "decisions": [
+    "Open door: a way-out light stands 14 m over the stair, in the job-light batch, so it reads past the fog and walls hide it as they hide job lights. Undo: stop appending the 'way' light in jobLightsOf (src/core/view/jobs.ts).",
+    "Beyond 36 m only the shelter's front shows the doorway and the helicopter board. The other faces are a plain panel, and the far board's shader hides it from behind. I edited the art kit's frontage.ts, wayout.ts and building.strongpoint.ts with markers. Undo: call face() on all four sides in shelterFronts and drop the backface discard in wayout.ts.",
+    "Boarding is drawn as a walk-climb-cut-deck camera from BOARDING, and the helicopter is already landed while you board (createFlight's boarding flag). Undo: drop the boardingEye spread in breachView and pass false to createFlight.",
+    "First-aid crosses: only the nearest lit station's, and none while an animal minds you. Undo: draw all lit stations' crosses whenever hurt (firstPersonView.ts mends).",
+    "A job in plain sight within 30 m shows no light, because its own sign is its mark. Undo: JOB_LIGHT.nearMetres 0.",
+    "Red edge: one per animal outside the frame's real half-width, at most 3, nearest first. Undo: BREACH_HUD.tellMost 1, and restore the 30-degree threshold to get the old single edge back.",
+    "A bank's cap gets a post every 2 m until art draws a real bank rail. Undo: drop RAIL_CAP.waterPosts.",
+    "An open rack with variant 0 is drawn full, so today's view (no count yet) looks the same as before. Undo: take `held` out of station.ammo.ts.",
+    "LAMP_CULL was taken out because it saved nothing measurable. Undo: revert 08a81f76.",
+    "door-cpu.ts leaves 'no canvas' out of its default parts. Hiding and showing the canvas leaves software GL at 0.3 frames a second for minutes and spoils every later part. Undo: add it back to the default list."
+   ],
+   "asks": [
+    "Coordinator: the brief asks that the map's bolts agree with the corner's count. Owner's R159 says the map may show more jobs than the corner has sockets. I kept R159; rule if the brief should win.",
+    "Coordinator: ~/coordinator/bin/on-worker.sh checks out the lane's head on every call. Two of my calls during a w4 gate moved its tree mid-run, so I voided that gate (4b22ac55) and reran at fixed heads. Lanes should not call on-worker while their own gate runs, or the script should refuse while one is running.",
+    "Gameplay (in gameplay.md): the pointer flips near turns because nextPoint/heldWay give an aim within one stride (compact t=361: -68 to 10 degrees). Once stairFootOf and the rack's variant and '+N' prompt are on main, I will draw the light at stairFootOf and the '+N' prompt.",
+    "Graphics/art: the bank rail brief (asks/graphics.md 17:04Z) is with Astra on art/night-bodies. The posts every 2 m stand in until it lands."
+   ],
+   "dull_or_broken": [
+    "The pointer still flips near turns (gameplay's aim within one stride), and it was the strangers' main complaint.",
+    "Getting to the helicopter from the last relay takes 170 to 205 s for a walker that knows the way. At a shelter 400 to 500 m away, what a stranger lacks is the way across the park, not the last 40 m. The new light changed the walker's time by less than 2 s.",
+    "A wounded raptor can still have the lead's V and way-out sign drawn over its head (actors 14:51Z; mine, planned for next round).",
+    "The map counts more bolts than the corner (4 vs 3, 5 vs 4). R159 allows it and words row 59 explains it, but a stranger reads it as a mismatch.",
+    "Until gameplay's round twenty is on main, an open rack looks full until it is empty, so a take on E shows only in the brass row.",
+    "On w4's software GL, once the canvas has been hidden and shown again, the game runs at 0.3 frames a second for minutes. The game itself never hides the canvas, but if a browser does it on a tab switch, a no-GPU player would see this.",
+    "A night frame on a machine without a GPU costs 300 to 400 CPU ms, 85 to 90% of it in software drawing. The 16-lamp loop is 13 to 34% of that, and I found no invisible way to cut it at the doors."
+   ]
+  }
+ ]
+}

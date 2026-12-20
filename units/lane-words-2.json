@@ -1,0 +1,48 @@
+{
+ "commit": "f5e0cd56 on lane/words. It merges main 5032cf99, which changed only docs. Its src and tools match a386261b, the commit that was tested.",
+ "typecheck": "`pnpm -s typecheck` exits 0 with no output, at 42ccf8ec, 3b7856d6, a386261b and f5e0cd56.",
+ "tests": "Full `npx vitest run` on dinopark-w4 at a386261b: \"Test Files 209 passed (209)\", \"Tests 1796 passed (1796)\", \"Duration 318.55s\". `npx vitest run src/purity.test.ts`: \"Tests 1 passed (1)\". `pnpm -s check:first-half` on w4 at a386261b, run with nohup to ~/fh-words2.log: \"all checks passed\", 100 ok lines. `npx vitest run tools/words.test.ts` run locally: \"Tests 5 passed (5)\".",
+ "done": [
+  "Step 1: fixed the eye's verdict stamp. The eye now feeds `beat.nearMiss` to MET_LATE, as fbScreen does with the value fbGame passes it. The comment at src/core/view/shown.ts verdict:under says the eye copies fbScreen's `under` in drawLetter, and says how the two can drift. Commit 42ccf8ec.",
+  "Regression test for the class of bug: tools/words.test.ts now fails on any shown text that holds NaN, undefined, null or [object. With the old call put back it failed on 5 frames, for example seed 1 careful, round 2, verdict:under: \"needed NaN, paid $undefinedM\".",
+  "The eye now draws round seventeen's open park as the screen does. That covers the strip once the project closes short (OPEN_STRIP.closed, and the tile when closed), the run button counting to the landing day, OPEN_RUN_LEFT under the button, and the advisor's OPEN_FIRST line (a new `Eye.openAt`, copying fbScreen's openAt). The eye also reads the mammoths' gate sign (stars, sockets, pennant) and core's ground boards (name, head, hammer while broken). Commit 3b7856d6.",
+  "The vocabulary check and the NaN check now also read one frame of each test-door park (compact, sprawling, exposed), opened as the builder opens them. That puts THE RAPTOR SAFARI and the hunting ground's board under the check. The introduction-order check still reads only the player walks.",
+  "Step 2: judged every new word as plain: leaves (LEAVES NO ROOM), come (\"No room for more: N mammoths come.\"), part (OPEN_FIRST and OPEN_RUN_LEFT with 1), raptor, safari and hunting. The open park's lines, the run button and the mammoths' sign need no new row; \"mammoths\u2019/their ground\" falls under the existing ice-age row.",
+  "docs/design/words.md (a386261b): a section on round seventeen's words with each judgement, the new counts, the eye's copies of fbScreen's choices listed among the holes, the open park's lines listed as unreached, and the test-door frame noted.",
+  "Step 3: every failure message now says what to do and in which file: WORDS_JUDGED or COINED in src/core/data/words.ts, KNOWN_UNEXPLAINED or KNOWN_HOLES in tools/words.test.ts, and docs/design/words.md. Added the three lines \"For a lane that adds text\" to words.md.",
+  "Step 4: added the gate wanted line for f5e0cd56 to /home/user/coordinator/asks/ready.md, and an ask to /home/user/coordinator/asks/builder.md."
+ ],
+ "measured": [
+  "Counts: 35 first-half rows (15 words, 20 pictures), 8 night rows, WORDS_JUDGED 238 (232 before, 6 added). Command: `npx tsx /tmp/counts.ts`.",
+  "21 first-half rows fail (8 words, 13 pictures), 10 pass, 4 never shown in a walk (tame, kept, round-names, closed-eye). The 21 come from KNOWN_UNEXPLAINED, which the passing `npx vitest run tools/words.test.ts` holds; the never-shown list is from `npx tsx /tmp/counts.ts`.",
+  "Nine walks over seeds 1-3 for 3 players: between 94 and 198 frames each, and all reach rounds 0 to 5, the cut and the bell. The dump lists 248 distinct shown strings and pictures. Command: `npx tsx tools/words-dump.ts 1,2,3` (saved to /tmp/words-dump-r2.txt).",
+  "Test-door frames take about 1.0 s for all three parks. Command: `npx tsx /tmp/doorframes.ts`.",
+  "Full suite on w4: 209 files, 1796 tests, 318.55 s. Command: `~/coordinator/bin/on-worker.sh dinopark-w4 words 'npx vitest run'`.",
+  "check:first-half on w4: 100 ok lines, \"all checks passed\". Command: `nohup pnpm -s check:first-half > ~/fh-words2.log`, then `grep -c ' ok'`.",
+  "The NaN test fails with the old MET_LATE(b.demand) call: 5 distinct verdict:under lines. Command: `npx vitest run tools/words.test.ts -t NaN`, with the old call put back temporarily."
+ ],
+ "not_done": [
+  "No walk reaches the open park with parts still to mark, because every scripted player stakes or closes the ground before the bell. The eye's OPEN_FIRST and OPEN_RUN_LEFT reading is therefore never exercised by the check, and words.md lists it as a hole.",
+  "The eye still copies two screen choices (the stamp's under-line and openFirst) rather than calling the screen's own code. Removing the copies needs the builder to lift them into fbWords/fbView (ask filed).",
+  "The test-door parks are read at the builder's opening frame only. A ground's broken board and hammer, and the parks' morning, are not read.",
+[a line withheld: it names something private]
+  "pnpm install --offline was not rerun. node_modules is still the symlink to /home/user/dinopark/node_modules noted in round one, and it was left untouched."
+ ],
+ "decisions": [
+  "Judged LEAVES NO ROOM as plain even though it never says room for what. words.md suggests \"NO ROOM FOR THE NEXT\", and I changed no player text.",
+  "Did not make the number on a ground's board (THE RAPTOR SAFARI 12) a coined row, because only the test parks show grounds. words.md says to write \"12 raptors\" if grounds ever reach a player's park.",
+  "Read the test-door parks for words and values only, not for introduction order: one opening frame with a fresh eye says nothing about what the player was told before.",
+  "Added 'part', from the singular OPEN_FIRST and OPEN_RUN_LEFT, to WORDS_JUDGED although no walk shows it, because it was judged plain.",
+  "For the mammoths' sign the eye draws `pennant.${herd.lack}`, the same as a pen's sign. The art picks the pennant by star count, which matches the lack for pens."
+ ],
+ "asks": [
+  "builder (filed in asks/builder.md): lift fbScreen's verdict `under` choice and the `openFirst` condition into pure functions in fbWords.ts or fbView.ts, so the words eye calls them instead of copying them."
+ ],
+ "dull_or_broken": [
+  "On the test door's exposed park, opened in the builder, the run button reads \"Run the day 10 of 9\", counting past its own date (the stake is already past on that park). Seen in the eye's frame from /tmp/doorframes.ts.",
+  "\"No room for more: 6 mammoths come.\" says \"come\" where every other line says \"land\". It also sits beside a LANDS DAY tile, so a player sees two ways of saying the same thing.",
+  "LEAVES NO ROOM appears on a mammoth part that visibly fits, with no word that the room it means is for the next part. A first-timer will read it as a wrong refusal.",
+  "Each ground board shows a bare number (THE HUNTING GROUND 10) with no unit; it could be read as a score or a count of days.",
+  "On all three test parks, a fresh load's first advisor line is LACK_FIRST.eye (\"guests see the works\"), not anything about the raptor grounds the page shows off."
+ ]
+}

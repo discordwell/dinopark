@@ -1,0 +1,79 @@
+{
+ "type": "result",
+ "key": "v2:96a9a515ca0d5342728e5242311e256cd2b30597b79f77d989a8daa7946d6d85",
+ "agentId": "adc6b19f94b9bc9f1",
+ "result": {
+  "commit": "88501f9 on lane/proof2. Round six's commits: 1a6bc5c and 3019c2a (hand.ts), 0faed76, d779120 and 9013387 (fifth night), c7916be and fe5920e (fifth half), 24cebde (proof player), d3c4f92 (proof:shapes), 88501f9 (turn check). Main is merged in at 61f6058 (857a41b).",
+  "typecheck": "`pnpm typecheck` passed at every commit, last at d3c4f92. 88501f9 only adds docs.",
+  "tests": "`npx vitest run --maxWorkers=4` at d3c4f92: 139 files and 1186 tests passed (825 s at load average 41). New tests: r1 in tools/proof/run.test.ts now asserts that no station is entered more than 5 times (it fails on the old player with [[249,19]]). New r2 plays seed 3 to the ending in under 4,000 moves (it fails at the old 2 m reach with 8950). tools/shapes/shapes.test.ts gains a check that both parks walk as their shapes, plus two unit cases for walkNumbers and walkFaults.",
+  "done": [
+   "Step 1, the fifth night: docs/play/second-night/README.md has a new section, 'The fifth night', with 29 frames in docs/play/fifth-night/. Seed 2, thrill and careful parks, 15+ game minutes each. In ten lines, beside the fourth night: in A (thrill) the map was in hand at 1:30 after two catches (fourth: map, nothing used). First relay at 2:20 from the map (fourth: none). Rifle and flare at 4:40 by walking into a station (fourth: none). A member joined by 6:25 (fourth: nobody). One death at 14:40, seen only as a faint shape on the red beat. Strongpoint not reached. In B (careful, now 'The park is sold') the relay came on at 5:20 from the map, about 2 minutes of it spent holding E where the prompt does not show. No rifle: the only station I found was barred, a member behind its bars. Three deaths, none of them seen, each about 6 to 30 s after a hiss. Zero positions printed. Contamination is counted in the write-up.",
+   "Step 2: 15 frames (12 night, 3 day) listed in asks/coordinator.md. One ask line per finding went to look, gameplay, sound, art and economy.",
+   "Step 3: compared against R79 to R98 and the four earlier nights. R95's measure (first relay within 3 min of the map and rifle within 8, in both parks) was NOT met: A met it (2:20 and 4:40); B did not (relay 5:20, no rifle).",
+   "Step 4, the fifth first half on main 857a41b, from a new game to the IPO card (61 min wall, game clock 0 to 549 s): docs/play/fifth-half/README.md with 18 frames, ten lines, counts, the three answers, and gone/better/same/worse against the fourth stranger. In ten lines: (1) past the goal before opening, $389.5M of $355M; (2) never near failing; lowest cash $11.8M, and the one escape was back in 7 s with nobody hurt; (3) the hand (the price card under the pointer) taught the game; (4) the diplodocus is worth the same as the raptor (+$85.9M each) at 8% escape risk against 81%, and the T-rex's platform risk is -$24.8M against -$3.5M for the animal alone; (5) 13 refused hovers, 6 of them for one diplodocus; (6) a viewing platform that took the value past the goal greyed out Open, and the reason showed only on hover; (7) safe against dangerous was asked four times, twice for real; (8) the week was partly mine: Rebuild with Series B money was worth +$131.4M, but days 1 and 3 were only watching; (9) the T-rex escaped at the platform I had just built, and the -$55.7M on the escape card never showed as paid; (10) no hint of a second kind of game: the bell drops straight into the night. The three answers: near failing, no. Safe against dangerous, yes: the command center beside the T-rex ('Risky, boss'), the escape percentages, stun or lethal, and Reyes or Dana. Opening week mine, partly. Against the fourth stranger's items: 8 gone, 4 better, 4 same, 1 changed, 0 worse. New this time: Open greyed with no word, 13 refused hovers against 4, and ui.refuse playing at every day start. Asks went to builder, economy and art, with copies to sound and gameplay.",
+   "Step 5, hand.ts: a big turn is now a series of drags from the page centre. Checked in the browser on seed 2's night: 1256 px turned 180 degrees and 2512 px came back to the same frame (docs/play/fifth-night/turn-check/).",
+   "Step 5, the scripted player's station loop (gameplay's 01:46Z note), fixed where it started: fodder beyond firing range (20 m) sent the player into a station; once inside, the pack lost sight of it, its goal walked it out, and the pack saw it again. Now only more threats than rounds send it in. That fix exposed a second bug, now fixed too: the relay hold began only within 2 m, but the relay's solid case keeps the body exactly 2 m off the box, so on seed 3 the player pushed on the case for 6,700 moves. The hold now starts within the game's use range, PLAYER.useRangeMetres (3 m).",
+   "Step 5, proof:shapes: it now stops before any frame when a park's walk ends a spur at no viewing point, or when the sprawling loop walks no fewer cells twice than the linear park. Its README tables guest walk cells, cells walked again, and dead ends with how many are blind. Seed 1: linear 26 cells walked again, 3 dead ends (0 blind); sprawling 6 and 4 (0 blind).",
+   "Step 5, plan.ts (the economy lane's trimWalk patch) and the gameplay lane's two player.ts lines with their dated comment: kept unchanged, and both are exercised by r1 and r2.",
+   "Every step has a line in asks/ready.md. Both hand browsers and the preview server are closed, each stopped by the PID I started it under."
+  ],
+  "measured": [
+   "Fifth half, 54 clicks, 50 hovers, 4 Esc, 2 wheels: `awk '{print $2}' .audit/half5/log.txt | sort | uniq -c` (467 ops in all).",
+   "Fifth half, 13 refused hovers, 7 moments of not knowing, 6 surprising numbers, 27 advisor lines: read off frames .audit/half5/001-077 and .audit/proof-notes.md.",
+   "Fifth half money, read off frames: $389.5M at opening, Series B $32.6M, $556.8M at day 4, IPO card 'Valued at $557M'. Game clock 549 s at the card from hand.ts `op=clock`.",
+   "Fifth night A: map at clock 115.3, relay at about 255, rifle at about 395, 'E: WAIT HERE' at 502, death at about 990. B: map at about 40, relay at about 360, deaths at about 372, 668 and 888. All from hand.ts `op=clock` (game seconds); recorded in .audit/proof-notes.md.",
+   "Station entries on seed 1: 249 entered 19 times before the fix, once after. `node .audit/tools/stationloop.ts 1 0 100000`, counting inside= changes; the r1 assertion message on the old player was [[249,19]].",
+   "Station entries, old player then new: seed 2 20 -> 1, seed 3 12 -> 2, seed 4 20 -> 5 (of which 4 are walk-throughs of 314), seed 8 20 -> 1. Same tool, using stationloop-head.ts with the HEAD player for the old figures.",
+   "Moves to the ending, old then new: seed 1 1733 -> 2994, seed 2 1693 -> 1549, seed 3 1948 -> 1800, seed 4 2209 -> 1776, seed 6 1993 -> 2458, seed 7 1738 -> 2304, seed 8 1772 -> 1700. Every run ends with 0 reloads. Seed 5 is refused in the seed act by both players: 'A pen may not touch water'. Same tool.",
+   "Seed 3 with the 2 m relay reach: 8950 moves and 2 reloads, the player stuck at 2.00 m from relay 1's box. `node .audit/tools/stuck3.ts 3 1100` and the r2 failure 'expected 8950 to be less than 4000'.",
+   "Shapes walk numbers, seed 1: linear 53 walk cells, 26 walked again, 3 dead ends, 0 blind; sprawling 62, 6, 4, 0. `node .audit/tools/walkshape3.ts 1`.",
+   "First-timer parks at the bell, seed 1: linear 34 cells walked again and 0 loops; sprawling 25 and 1 loop. `pnpm play:node arc firstTimerSprawling,firstTimerLinear 1 1 2 noNight`.",
+   "Turn check: 1256 px = 4 drags = 180 degrees; 2512 px brings back the same frame. hand.ts `op=turn dx=1256` twice, frames .audit/turncheck/006-008.",
+   "Full suite: 139 files and 1186 tests passed in 825.56 s. `npx vitest run --maxWorkers=4`."
+  ],
+  "not_done": [
+   "`pnpm proof:shapes 1` was not re-run in the browser. docs/proof/shapes/README.md and its frames therefore do not yet show the new walk rows. The new check runs in shapes.test.ts and runs first in the tool.",
+   "The economy lane's 18:14Z ask, playing firstTimerLinear and firstTimerSprawling as a second pair inside proof:shapes, is not done. I measured them with play:node instead.",
+   "The 'back off' loop is still there: an unarmed player with no flare backs away from a loose large animal for hundreds of moves (556 such moves on seed 7, 763 on seed 1). It is the same kind of oscillation as the station loop, and it is why seeds 1, 6 and 7 now take more moves.",
+   "In the fifth night neither park reached the strongpoint, and park B never found a rifle or a lit station.",
+   "After the bell I did not play the fifth half's night. I stopped at its first frame, as the brief asked."
+  ],
+  "decisions": [
+   "I read 'proof:shapes should fail on a walked-again route or a dead end' as being about the guest walk, measured with walkedAgain and deadEnds as the economy lane asked. It fails on a dead end with no viewing point on its tip (a spur that leads to nothing), or when the loop park walks no fewer cells twice than the linear one. Platform spurs are dead ends by plan, so a plain 'any dead end fails' would fail the sprawling plan. If 'route' meant the night tour, the check needs another rule.",
+   "For the station loop I removed 'fodder farther than 20 m sends the player into a station'. I did not keep the player inside the station: an earlier attempt that sheltered inside still oscillated (39 changes, 375 shelter moves), because the pack loses interest while the player is inside. Only being outnumbered now sends it in, which matches the file's own comment that it walks past far fodder.",
+   "The relay hold now starts within PLAYER.useRangeMetres, read from the data table, instead of a hard-coded 2. I extended gameplay's R95(b) comment and left their dated R95(a) comment untouched.",
+   "The new regression checks went into the existing r1 run through an afterMove hook (no second seed-1 play), plus one new r2 on seed 3. The r1 bound is 5 entries per station, which leaves room for walk-throughs.",
+   "hand.ts's clock op still reports only time and act. For the turn check I compared frames by eye rather than expose the player's yaw, to keep the stranger rule.",
+   "In the fifth half I answered the escape card with Stun and Reyes, and I rang the bell, which showed the night's first frame. I went no further."
+  ],
+  "asks": [
+   "builder: Open goes grey after the goal is passed and gives no reason (only on hover). 'A pen in the way' paints a 4x4 block red for one touching corner. ui.refuse plays at the open and at each day start. Day 1 rolls into day 2 with no stop. 'Underwriters' drill' reads '1 cells'. Nothing bridges the IPO bell to the night.",
+   "economy: the escape card shows -$55.7M, but cash and value do not move afterwards. The diplodocus equals the raptor in value at a tenth of the risk, and its risk shows as '+'. There is no pressure: the goal is passed before opening. The platform's menu price is $2.0M but its hand price is $5.4M, with the walk included and not said. 'closer'/'farther off' do not say to what.",
+   "art: the '+$131.4M platform' chip covers 'Back to the console'.",
+   "sound (copy): ui.refuse plays on good events. gameplay (copy): nothing bridges the bell to the night.",
+   "Fifth-night asks went to look, gameplay, sound, art and economy, each with its own line: for example, the relay prompt shows only beside the box's right leg; a barred station stays shut after its relay is on, with only door.barred heard; releasing W to hold E in the tunnel gets you caught."
+  ],
+  "dull_or_broken": [
+   "Days 1 and 3 of the opening week are pure watching. The only things to press are Fast and the Numbers peek.",
+   "After the goal is passed, Open goes grey with no word on the button itself. A stranger thinks the game is broken until hovering shows the regulation sentence.",
+   "Placing a large pen is a hunt (6 refusals for one diplodocus). The red block overstates the clash and the ghost hangs down-left of the pointer.",
+   "The safe-or-dangerous choices before opening (the command center beside the T-rex, the escape percentages) never come back in the day, so 'Risky, boss' has no consequence I could see.",
+   "The escape card's -$55.7M is never shown as paid.",
+   "The bell cuts straight to a black-and-white desk with no word: the night arrives cold.",
+   "Night B: the relay prompt appears only from one side, and the pips are out of view. A barred station with a member behind bars stays shut after its relay is on, and E gives only a sound. Deaths come 6 to 30 s after a hiss and are never seen.",
+   "Night A: the companion's death (hisses, shouts, a face filling the frame) was not recognised as such while it happened.",
+   "In the opening scene the view is held, so a turn there does nothing. That is fine, but there is no sign of it."
+  ]
+ },
+ "remoteControlDeviceReport": false,
+ "toolsUsed": [
+  "Read",
+  "Bash",
+  "Write",
+  "Edit",
+  "ToolSearch",
+  "Monitor",
+  "StructuredOutput"
+ ],
+ "sessionId": "1004f81d-f147-4692-854b-363e992a5ec9"
+}

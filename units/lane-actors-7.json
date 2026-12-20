@@ -1,0 +1,56 @@
+{
+ "commit": "a5648990 (lane/actors; main 59181661 merged in; `gate wanted: a5648990` is in ready.md)",
+ "typecheck": "`pnpm -s typecheck` passes at d3b575ea and after merging main 59181661. Every later commit changes docs only.",
+ "tests": "`pnpm vitest run src/game/fp src/assets/looks/brochure --maxWorkers=2`: 41 files, 456 tests passed. `pnpm vitest run src/purity.test.ts src/game/fp --maxWorkers=2`: 65 passed. I did not run the full suite here; that is the gate's job.",
+ "done": [
+  "Step 1, done and measured. Each raptor or dilophosaur facing you within 48 m (EYES.showMetres) shows one pair: dim and still when asleep or feeding, teal when risen or watching, amber when coming. Compies and gallimimus show none (EYES.dressing). Once a pair's half-gap is under 2.5 print px (EYES.smallBelowPixels), each eye is drawn as one pixel at its own place, so neighbouring raptors' pairs stay apart. Red light is capped on every tone, and a teal pair under the torch pales toward EYES.lookLit. Commits 858a9f5a and 2c9b78c6. Tools: tools/actors/eyes-stage.ts and eyes-frames.ts.",
+  "Step 2, done in the drawing. riseAndSettle() in src/game/fp/actors.ts eases every bone into warn over RISE.riseSeconds (0.3 s) and back to idle or eat over settleSeconds (0.8 s). The body turns after the player at 150 deg/s with the head up to 45 deg ahead. When the warn clip's clock runs back, the pack stands down. Commit 4150951a, with a test, and tools/actors/rise-frames.ts. Frames at 24 fps: docs/proof/actors/r7/02. The rules part (backing off settles the pack) is asked of gameplay.",
+  "Step 3, done. The member who steps in runs in from beside you over STEP_IN.runSeconds (0.35 s): where you stood when his scene began, on his place's side. He is lit, reads as the row's face, then takes the leaper and goes down where the rules put him. He is never on the camera. Round six's tests are kept; the old leaper test's held times move by the run. New test added. Commit ba89a3c2. tools/actors/hit-states.ts saves the state 1 s before each member a pack animal kills. Frames at 24 fps (r7/03) and 4 fps (r7/04).",
+  "Step 4, partly done. tools/actors/large-stage.ts stages each lone large animal at 30 m calm, warning and charging (d3b575ea). Measured: calm shows no pair, warning one teal pair, charging one amber pair. That holds for 4 of 4 animals on compact and 3 of 4 on sprawling. Sheet r7/05. The 3 s stamp pose and the 30 s seize over a man are not built.",
+  "Step 5, a likely answer but not an exact reproduction. Compact's relay 2 box (relay.box, at 412.5, 196.5) seen from behind at 9 m reads as a standing figure: teal body, dark hood, red lamp for a face. That matches J's c16 'flat red square head' (sheet r7/06). The station's profile and sentry silhouettes cannot be drawn at night on today's build: the night's security variants are 18, 6, 0 and 48, and only variants under 6 or from 12 to 17 draw them.",
+  "Proof sheets r7/01 to 06 and a Round seven section in docs/proof/actors/README.md (6c4a84d8, a5648990).",
+  "main 59181661 merged. Five lines in ready.md, ending with `gate wanted: a5648990`. Asks appended to gameplay.md (numbered 5 to 7 after the four from 19:52Z) and look.md (1 to 3, after the declaration of my gaze.ts and look.ts edits). Notes are in .audit/r7/notes.md."
+ ],
+ "measured": [
+  "Step 1, pairs / raptors present / raptors in view, 14 pack stagings per cell, compact and sprawling, run on dinopark-w2 at 2c9b78c6 with `node tools/actors/eyes-frames.ts <out> <eyes-stage states> --fps 4` and recounted with python over .audit/r7/w-shots/eyes2-c.json and eyes2-s.json:\n- still: 27/39/36 at 24 m, 27/39/34 at 36 m, 20/39/28 at 48 m\n- risen: 29/39/36, 31/39/36, 18/39/28\n- coming: 31/39/36, 26/39/32, 20/39/28\nNo pair had the wrong tone in any cell.",
+  "Step 1 before smallBelowPixels (858a9f5a, same recount over eyes-c.json and eyes-s.json): still 26/26/20, risen 27/30/18, coming 27/26/20 of 39 each. The whole pack was counted in 2 to 8 of 14 stagings per cell.",
+  "Step 1, the pack in sheet r7/01 (compact pack 5, `node tools/actors/eyes-frames.ts .audit/r7/proof-eyes .audit/r7/eyes-st/eyes-cmp-200-p5-*-k0-*.json --shots`): 2/3 pairs at 24 m in each state. At 36 m: 1/3 still (2 in view), 3/3 risen, 1/3 coming (1 in view). At 48 m: 2/3 in each state (3 in view).",
+  "Step 2 (`node tools/actors/rise-frames.ts .audit/r7/rise-d .audit/r7/rise-st3/eyes-cmp-200-p7-still-19m-k0-n3.json --fps 24 --script stand:2.6,back:3,stand:4.5 --strafe 0.3`, rise.txt):\n- you stand 15.6 m away; the pack rises at 1.54 s\n- backing off brings you to 18.3 m at 4.54 s with the sight clock at 4.07 of 5\n- the pack stands down out of sight by 6.71 s, settles at 7.38 s and eats again at 8.83 s",
+  "Step 2 from 12.6 m (rise-c, script stand:2.6,back:2.5): the truce breaks at 5.04 s at 15.9 m. Truce pack 4 (R89) stops its clock at 1.5 s and only looks.",
+  "Step 4 (`node tools/actors/large-stage.ts`, then eyes-frames over its states; .audit/r7/large-out/eyes.json and large-out2/eyes.json):\n- compact animals 0, 1, 2 and 4 (stegosaurus, diplodocus, triceratops, triceratops): calm 0 pairs, warning 1 teal, charging 1 amber\n- sprawling animals 1, 2 and 6: the same\n- sprawling stegosaurus (animal 3): 0 pairs while warning, out of view while charging",
+  "Tests: 456 passed with `pnpm vitest run src/game/fp src/assets/looks/brochure --maxWorkers=2`; 65 passed with `pnpm vitest run src/purity.test.ts src/game/fp --maxWorkers=2`."
+ ],
+ "not_done": [
+  "Step 4: the stamp pose (head lowered, 3 s to answer) and the big one feeding 30 s over a man ('seize'). The rules send neither, and at 30 m a large animal is drawn as a flat far shape that cannot carry a lowered head. Today warning and charging at 30 m differ by eye tone alone.",
+  "Step 2's rules side: backing off from inside 16 m cannot settle a pack today. The sight clock runs back only out of sight, and a warned pack shadows you. R89's truce packs never rise. Both are asked of gameplay.",
+  "Step 5: J's frame 255 is not reproduced exactly. His build had red barriers around relay 2 that today's compact lacks.",
+  "Step 1 counts fall short of 'every raptor': 18 to 31 of 39. The missing pairs belong to raptors behind a packmate or post, or turned away. Shadowing raptors also stack within 0.5 m (asked of gameplay: fan the spots 1.5 m apart).",
+  "I did not run the full test suite or the 24 nights locally. Those are left to the gate."
+ ],
+ "decisions": [
+  "Eye tones: a warning (risen) pair is now teal, not amber, and only a coming animal shows amber, following 05 and J's 'teal when watching, orange when coming'. hud.ts tellBearing still takes every marked glint, warning or coming.",
+  "Compies and gallimimus show no eyes (EYES.dressing). This replaces round six's lilac feeder tone, because 05 calls them dressing.",
+  "Under 2.5 print px from a pair's middle, each eye is drawn as one pixel at its true place, not a minimum-width almond. Without that, pairs of raptors a metre apart merged at 24 m. The threshold is EYES.smallBelowPixels.",
+  "The stand-down is read from the warn clip's clock running back (warnedFor), so the view settles the moment the rules start to forgive. It does not wait for the clip to change.",
+  "The member's run starts at the point beside you where you stood when his scene began, recorded once per member, so he is never glued to the camera if you turn. It lasts 0.35 s, so at 4 fps the run is about one frame.",
+  "The rise blends every bone, not a named set, so the eat-to-warn change works for any pack rig without a bone list."
+ ],
+ "asks": [
+  "gameplay (19:52Z, already sent): let backing off run the sight clock back while still in sight; let R89 truce packs rise; fan the shadow spots at least 1.5 m apart; keep warnedFor's meaning.",
+  "gameplay (20:20Z): under 05 rule 3 the leaper dies (or stays down) with the man. Today R123 lets it stalk again.",
+  "gameplay (20:20Z): put the member's fell spot on the line between player and leaper and never behind a sight collider. On sprawling 8451 s it fell behind a RESERVE sign.",
+  "gameplay (20:20Z): send the big one's 30 s feed over a man (clip 'eat' or a new 'seize' at the man's place) so I can draw it.",
+  "look (20:20Z): relay 2's box reads as a man from behind (sheet r7/06). Add a back panel or move the lamp off head height.",
+  "look (20:20Z): decide whether far shapes past 24 m should keep the pose, so a large animal's stamp reads by silhouette at 30 m.",
+  "look (20:20Z): the dim still pair may be too dim for a person at 24 m on dark ground."
+ ],
+ "dull_or_broken": [
+  "Backing off from a risen pack inside 16 m never works: the pack shadows you and the truce breaks at 5 s. A player who does what 05 says (back off) gets attacked anyway. This is the rules side of step 2, asked of gameplay.",
+  "A risen pack stacks into one clump within half a metre, so you cannot count it, and its pairs overlap in the middle distance.",
+  "In the step-in scene a second warning raptor screams close in your face and hides the man for most of it (r7/03 frames 28 to 56). On sprawling he fell behind an exhibit sign. Either way a person may not see the man who saved them, which the night-local strangers also reported ('men dying unseen').",
+  "After the tackle, the raptor gets up off the dead man and stalks again (R123). That reads as the sacrifice having done nothing.",
+  "At 30 m a large animal is a black blob. Warning and charging differ only by eye colour, so there is no visible stamp before the charge.",
+  "The still (feeding) pair is very dim. It is counted on the print, but in a frame shown smaller than full size it is easy to miss at 24 m.",
+  "From behind, relay 2's box looks like a hooded man with a red face. A stranger reported it as a figure."
+ ]
+}

@@ -1,0 +1,58 @@
+{
+ "commit": "102e3a54 on lane/proofk (worktree /home/user/trees/lane-proofk). Commits: 5084cb82 exposed night, b74dcabf sprawling night and the two compared, 93e8a393 verdict and findings, 70bdd2dc against J and 05, 102e3a54 one more frame. Only docs/play/breach-k/** changed.",
+ "typecheck": "`pnpm typecheck` printed \"> dinopark@ typecheck /home/user/trees/lane-proofk\" and \"> tsc\" and exited 0 before every commit. The last run was before 102e3a54.",
+ "tests": "Not finished. `timeout 590 pnpm exec vitest run --maxWorkers=4` was killed at 590 s (exit 143, \"Terminated\") before it printed a summary. The branch changes only docs and jpg frames, so no code under test changed. No vitest process was left running.",
+ "done": [
+  "Played the exposed park from the cut for 1145 s of night time (4 nights after 3 restarts), and the sprawling park from the door for 526 s (3 nights after 2 restarts). Timelines, counts and the minute-2/5/10 answers are in /home/user/trees/lane-proofk/docs/play/breach-k/README.md.",
+  "Verdict, ten lines: (1) Survival: yes in shape. The men are the lives, a death wakes you at the station, and 'NOBODY LEFT' restarts the night. In 28 min I never lit more than 2 of 6 relays. (2) Horror: 20 A marks (13 exposed, 7 sprawling), from the hiss that becomes three calls and a pack, and from the big blue/gold animal over a body. The fear drained on repeat walks. (3) Shooter: the rifle cleared packs so a relay hold could go on. Close raptors were fair to hit, far or strafing ones were not. I ran dry once at 918 s, and R did nothing. (4) B and L: exposed B 6.0 of 19.1 min (31%), L 3.4 min (18%); sprawling B 1.7 of 8.8 min (20%), L 2.7 min (31%). (5) Best: the shield-badge man between me and the pack for the whole relay-2 hold (s-319). (6) Best: the big one roaring over a body as I die (s-325), and the cut to Lindqvist (x-147). (7) Best: the fair pack fight at 880-903 s, 6 kills (x-213). (8) Worst: minute 19 before I learned what the relays open, at the H gate's six lamps (x-254). (9) Worst: deaths with nothing on screen, 4 of 6 exposed and 3 of 4 sprawling, one 1.1 s after animal.tell (x-157). (10) Worst: boxes that never answer E: the dead box by the sprawling door, relay 2's one-spot zone, relay 6's 45 s (s-263, s-312).",
+  "Five changes, in order: (1) Lighting the first relay shows the H gate's lamp board with that lamp turning white. (2) Every relay shows HOLD E from any side within reach, and nothing that is not a job wears a relay's red diamond and lightning sign. (3) Whatever kills you is on screen for at least a second first, and a cut to a still never ends in a death you could not answer. (4) After a wake or a restart you are never more than about 20 s from the next unlit relay. (5) A relay hold keeps its progress through a hit on a man and shows its bar where the men cannot hide it.",
+  "Wrote 33 findings (gameplay 15, look 7, actors 4, sound 4, builder 3), plus 2 tool notes. Each finding is one line in /home/user/coordinator/asks/{gameplay,look,actors,sound,builder}.md. Twelve frames with one line each are under 'proofk' in /home/user/coordinator/asks/coordinator.md.",
+  "Step 4, written after the verdict commit: J's 27 findings marked met / not met / opposite. Opposite: J1 (the words are on screen now), J5 (sprawling rifle at 143 s), J6 on exposed (I ran dry), J8 (the men step in, in view), J20 (the tell gives no time). 05's 12 rules: rules 2, 7 and 8 would mend a worst moment; rule 8 also risks best 6; the other nine help none of my worst three. Three findings 05 does not touch: where a relay takes E and the dead box (my 3/4), the lead pointing through fences and water (11), and the speck aim dot (16).",
+  "Appended five ready.md lines, one after each step plus one for 70bdd2dc. Stopped the remote hand with `remote-hand.sh stop proofk` and checked that no proofk processes were left."
+ ],
+ "measured": [
+  "fps 60.59: remote-hand op=fps on the test page (earlier in the session)",
+  "Exposed night time 1145.0 s: sum of the ACTIVE lines from .audit/p.sh (op=clock before the go-on click and after the ops) in .audit/active.txt",
+  "Sprawling night time 526.2 s: same wrapper, total reset to 0 at the sprawling start",
+  "Exposed counts, from the clock totals and op=heard per call (frames x-NNN): CAUGHT at 9 s; door shut ~33 s; map 36 s; first relay 46 s; rifle 134 s; first shot 205 s (3 shots, 2 animal.die); deaths at 299, 343, 564, 622, 939, 1020 s; restarts at 343, 622, 1020 s; H gate understood at 1145 s",
+  "Exposed relay holds, from relay.hold/relay.breaker in op=heard: relay 1 about 10 s (four times), relay 6 about 45 s (three times)",
+  "Exposed rounds: rifle empty at 918 s, about 26 shots for about 8 kills that life (ammo ticks in the frames, rifle.shot/animal.die in op=heard)",
+  "Sprawling counts, same method (frames s-NNN): map 3 s; dead box 23 s of E for nothing; relay 1 lit 91 s; rifle 143 s; first shot 164 s; men 4/6 to 0/6 at 164-185 s; deaths 185, 204, 498, 525 s; relay 2 lit 474 s after about 70 s of E",
+  "B/L shares: my marked stretches against the clock totals. Exposed B 360 s / 1145 (31%), L ~205 s (18%); sprawling B ~103 s / 526 (20%), L ~164 s (31%)",
+  "A marks 13 exposed and 7 sprawling: counted from .audit/proofk-notes.md",
+  "Tool latency, a turn op with 3-4 drags: 6.9 s and 10.9 s of game time (clock before and after in p.sh output)",
+  "Frames committed: 55 jpgs, about 5 MB (du -sh docs/play/breach-k)",
+  "Forbidden reads before step 3: 0 (counted by hand)"
+ ],
+ "not_done": [
+  "The exposed night stopped at 1145 s, 55 s short of 20 min. The rest was a fourth walk to relay 6.",
+  "The sprawling night stopped at 526 s, 11 min short of 20, to leave context for the write-up. Minute 10 on sprawling is not reached and not answered.",
+  "No ending reached in either park: no third relay, no H gate opened, no morning.",
+  "The full test suite did not finish in 590 s with 4 workers.",
+  "The 12 frames and all findings point into the branch. The worker's local /tmp/rhand-proofk copies will be gone."
+ ],
+ "decisions": [
+  "I counted A marks at 13 exposed and 7 sprawling and set B and L stretches by my own reading. Some B stretches hold an L inside them (exposed 622-727 s, sprawling 204-307 s). I kept both marks.",
+  "The second park was not cold: I already knew the relays open the H and that the station gives the rifle. The README says so, and the sprawling counts are what the layout did to a player who knew that.",
+  "I counted 7 'too fast to answer' deaths as one class seen more than three times, not as three tries at a single death.",
+  "The ten verdict lines are survival, horror, shooter, B/L, three best and three worst. The five changes follow as their own numbered list.",
+  "I chose to stop the sprawling night early, for context, rather than shorten the write-up."
+ ],
+ "asks": [
+  "coordinator: remote-hand turns. op=click after op=turn swings the view back (already in asks/coordinator.md). A turn of 3-4 drags also costs 7-11 s of game time; two sprawling deaths came during such turns. The second one I did not file in asks/coordinator.md, and it needs a fix in the hand.",
+  "gameplay: findings 1-15 in asks/gameplay.md. The biggest are what the six relays open (only at the H gate), where relays take E, deaths with nothing on screen, and repeat walks after wakes and restarts.",
+  "look: the speck aim dot, the purple eyes fixed on screen, map zoom ink smear, the H as a ghost outline, the unlit sprawling station (asks/look.md).",
+  "actors, sound, builder: lines in their asks files. Main ones: the men die 4/6 to 0/6 in 20 s, animal.tell comes about 1 s before a death, and the sprawling station is 50 s from relay 1 across an empty field."
+ ],
+ "dull_or_broken": [
+  "A player does not learn what the six relays are for until they pass the face of the H gate, which for me was minute 19.",
+  "A box by the sprawling door wears a relay's red diamond and lightning sign and takes no E. Real relays take E from one spot only, for sprawling relay 2 beside its pole, and facing away the bar crawls.",
+  "Seven of ten deaths came with nothing on screen, one 1.1 s after the tell. The cut to a still of Lindqvist was followed by death 1.5 s later.",
+  "About a third of each night was walking ground already walked, after a wake or a restart. Each 'NOBODY LEFT' undoes every relay, so 16 minutes in I was back at 0 of 6.",
+  "Exposed relay 6 takes 45 s of E every time. A hold breaks for 0.6-2 s each time a man is hit, so it barely moves during a fight.",
+  "The edge-arrow points through fences and water: a 45 s loop back to the same rope, a run into the sea.",
+  "F's flare did nothing visible. R does nothing. Shooting hissers or the purple eyes does nothing visible.",
+  "The aim dot is a one-to-two-pixel grey speck. A palm frond read as a raptor.",
+  "On sprawling the station sits in an empty dark field, and its chevron hardly grows in 28 s of sprinting."
+ ]
+}

@@ -1,0 +1,75 @@
+{
+ "type": "result",
+ "key": "v2:7cc640b2159b199a5083f616a32c0b827b24a7e7e4ac94353a273847bd90579e",
+ "agentId": "a1bff7d193423e7a1",
+ "result": {
+  "commit": "7cca20f (lane/economy; carries main 4b41f53; the whole gate ran at 3fd463e and only docs changed after it)",
+  "typecheck": "`pnpm -s typecheck`: exit 0, no output, at 3fd463e and at every commit after it.",
+  "tests": "`npx vitest run --maxWorkers=4` at 3fd463e: \"Test Files 139 passed (139) / Tests 1185 passed (1185)\", Duration 517.26s. Rest of the gate (.audit/gate.sh, /home/user/trees/lane-economy/.audit/r5-gate.txt), every step exit 0: `pnpm build` ok; `pnpm play:node batch all 1 8 4 skilled` \"ended 40, ended:contain 7, ended:escape 33\" (the per-persona summary fell outside the 80-line tail the gate keeps); `pnpm proof:shapes 1` ok; `pnpm check:first-half` ok; `pnpm check:opening` \"all checks passed\"; `node tools/save-check.ts` ok.",
+  "done": [
+   "Step 1, measuring the choice. New `play-node choice` mode in tools/play-node.ts plays every player and both profiles through the night. At the first arrival at the strongpoint with contain offered, it plays the night on both ways from that same state: the choice made, then the other one. Data: /home/user/trees/lane-economy/.audit/r5-choice-before.json; pricing tool: .audit/tools/price.ts. Finding: today no player is 'always right' to contain. Contain is right on 27 of 77 arrivals with the detail. With one member the contain is finished 3 times in 38 (the headline strikes from 3 cells and a flare carries 12 m, so a member is one strike). With two members it is finished 18 of 33 times, with three or more 6 of 6. Under r94, a contain with two or more paid 2.10 to 2.43 times the escape, so for them the card was a formality.",
+   "Step 2, R97's three numbers, in FOUNDER_SHARE (src/core/data/breach.ts, with R97 comments): escape 45% for certain (was 35%); each death while containing costs twice a death on the way (20 points against 10); a failed contain pays 30% less its deaths, with no floor. Contain stays 100% if finished. The share comes from the night's facts in src/core/ratings/stakes.ts (founderShare, containStakes), and the ending card uses it through nightFacts in src/core/breach/ending.ts. Effect: contain pays 1.26 times the escape with two of the detail and 1.55 with three or more, but 0.25 with one and 0.20 with nobody.",
+   "Step 3, the card. `FirstPersonView.hud.prompt.stakes` (type `ContainStakes` in src/contract/view.ts) holds {escapeM, containM, failM}: three numbers in $M of the founder's share, counted with the deaths so far. It is present only on the choose prompt when contain is offered. The look lane is told the field, its meaning and a worked example (thrill seeker seed 9: {509.25, 1309.5, 291}). Tests: src/core/ratings/stakes.test.ts.",
+   "Step 4, who gets the choice. The contain line stays at $1,000M of IPO valuation (the danger built, less what the week cost). The daring first-timer, who builds past the advisor's taste, is offered it 16 times in 30, about half. The advisor's first-timer, the gentle one, careful and the followers are offered it 0 times in 30. The line was not moved for the advisor's follower.",
+   "Step 5a, sirens. The shortest gap between sirens was 0.0 s, and 41 of 250 gaps were under 3 s. Each siren now comes at least 3 s of running clock after the one before it and after the day's start (OPERATIONS.sirenQuietSeconds). A siren that would fall past the day's end is moved earlier instead of crowding the last one. Regression test in src/core/ops/ops.test.ts; it fails without the fix (a 1.5 s gap).",
+   "Step 5b, the bridge round. The careful plan spent $0 of its bridge round (its whole plan was built in Series A). In the bridge it now follows the advisor's line with its careful taste (src/core/scripted/run.ts). It went from 17 of 30 sold to 0 sold: it goes public after the bridge on 21 of 21, at 1.74 gates after the bridge.",
+   "Step 6: the account's round five section in docs/design/economy-account.md, with the tables; rule 94 and the share table row in docs/design/01-mechanics.md are amended for R97.",
+   "Asks: gameplay \u00d73 (the containFrom fact, now delivered on lane/gameplay but not on main; the five nights that never end; the scripted rule now contains with one member and loses), look \u00d71 (the card field), builder \u00d71 (answered its 03:10Z ask). Ready line appended for 7cca20f.",
+   "Merged main 4b41f53 (gameplay R95, builder exhibits) before the gate."
+  ],
+  "measured": [
+   "Contain before the change (r94 prices) over seeds 1-30, both profiles. With the detail, contain right on 27 of 77 arrivals: mean $394M against $237M for escape (x1.66). By members at arrival: one, 3 of 38 finished, x0.84; two, 18 of 33 finished, x2.10; three or more, 6 of 6 finished, x2.43; nobody, 0 of 60, x1.00. Commands: `node tools/play-node.ts choice all 1 30 4 .audit/r5-choice-before.json`, then `node .audit/tools/price.ts .audit/r5-choice-before.json 35 10 35 1 5 100 5`.",
+   "Contain after the change (R97 prices), same nights: two members x1.26, three or more x1.55, one x0.25, nobody x0.20 (`node .audit/tools/price.ts .audit/r5-choice-before.json 45 10 30 2 5 100 0`). Grid behind the choice of prices (`... grid`): escape 35% gives two-or-more x1.87, 40% x1.56, 45% x1.33, 50% x1.16, 55% x1.02 (that grid uses p 10 and counts two-or-more together).",
+   "Per player, r94 / R97 (`... beforeAfter`, .audit/r5-price-after.txt). Thrill seeker skilled: offered 28 of 29, took contain 21, finished 7; median paid $199M / $162M, the other choice would have paid $313M / $425M; wrong 14 / 14 of 28; a player who contains only with two or more of the detail would be wrong 4 / 4. Twist-aware skilled: offered 25, took 0, median paid $173M / $288M, wrong 5 / 5. Daring first-timer's park, skilled: offered 15 of 29, median paid $255M / $357M, wrong 5 / 5. Careful, gentle, the advisor's first-timer and the followers: offered 0 of 30 each.",
+   "Minutes from the arrival to a finished contain, median: 1.4 to 1.7. Night to the strongpoint, median: 17.6 to 26.0 (python over .audit/r5-choice-before.json).",
+   "The rules' card share against the exact facts: agrees on 246 of 254 ended nights. The 8 that differ are a lone member lost before a walk back, which the card counts once, 10 points too generous. Command: `node tools/play-node.ts choice thrillSeeker,twistAware,firstTimerDaring 1 30 4 .audit/r5-choice-after.json`, then a python comparison.",
+   "Nights that never ended within 90 minutes: thrill seeker seed 27 skilled (a contain-walk death loop, 543 deaths), firstTimerDaring seed 19 (both profiles), firstTimerDaring seed 28 (first-timer), firstTimerLinear seed 19 (skilled). Source: the same choice batch.",
+   "Contain offered, seeds 1-30: thrill seeker 29, twist-aware 25, daring first-timer 16, gentle 0, advisor's first-timer 0, careful 0, followers 0 (`node tools/play-node.ts arc careful,followerLinear,thrillSeeker,twistAware,firstTimerLinear,firstTimerGentle,firstTimerDaring 1 30 4 noNight`, .audit/r5-arc-before-30.txt).",
+   "Siren gaps before the change, same arc run: shortest 0.0 s (thrill seeker, twist-aware, daring first-timer); under 3 s: careful 8 of 40, thrill seeker 5 of 30, twist-aware 4 of 22, follower 2 of 46, advisor's first-timer 11 of 50, gentle 1 of 16, daring 10 of 46. After, careful: shortest 3.0 s (`node tools/play-node.ts arc careful 1 30 4 noNight`, .audit/r5-arc-careful-bridge2.txt).",
+   "Careful bridge round before: 9 public, 4 bridge then public, 17 sold, spent $0 of the bridge. After: 9 public, 21 bridge then public, spent $55M, the bell after the bridge at 1.74 gates (p10 1.55, p90 2.01); first bell unchanged at 0.95 gates. Same two arc files.",
+   "Gate at 3fd463e: 1185 of 1185 tests; batch 40 of 40 nights ended, 7 contain (.audit/r5-gate.txt)."
+  ],
+  "not_done": [
+   "nightFacts still guesses 'contain was tried' from the save at the strongpoint (correct on 246 of 254 nights). The gameplay lane added `BreachState.containFrom` on lane/gameplay (its 02:40Z answer), but it is not on main yet. Switching nightFacts to it is a five-line change once it lands.",
+   "Builder's 03:10Z asks. (1) At Series B the value moves +$31.4M while the board's money is $35.6M, because the incident, kill, drill and seat shares scale the cash too (ipoOf). I diagnosed it and did not fix it, since every IPO number moves. (2) The repeated 'Guests in. Watch the pens.' line and (3) the day's takings shown in dollars instead of $M: not done.",
+   "The gate's batch per-persona breakdown fell outside the 80-line tail the gate script keeps; only the totals were kept (40 of 40 ended, 7 contain).",
+   "Siren gaps were re-measured after the change only for careful, not for all seven players.",
+   "The R97 tables come from the night rules of 86aa560. Main has since taken gameplay's R95 night (merged before the gate), so contain finish rates may have moved; the gate shows 7 contains in the 8-seed batch where round four's had 2.",
+   "The gate's check:opening rewrote tracked frames in docs/proof/opening/*.png in my worktree. They are left uncommitted, because they are the proof lane's files."
+  ],
+  "decisions": [
+   "Escape went from 35% to 45%, which also raises the score of every player who never sees the contain choice. Without it a finished contain pays two to three times the escape, and the card is a formality.",
+   "The failed-contain share is 30%, 15 points under the escape, so the loss shows on the card itself. Almost any value under the escape would have met the ruling. 40% would make failing cheap; the real cost would then be only the doubled deaths, which the card does not show.",
+   "A failed contain has no 5% floor, so it stays under the escape even when the escape sits at its floor.",
+   "The card carries exactly the three numbers the brief names. The cost of each death while containing is not on it, though that cost is what makes a two-member contain risky. Look could be given a fourth number if the owner wants it.",
+   "'The detail alive' in the measured rules means two or more members. One member finishes a contain 3 times in 38, so with one member contain is the wrong choice at any price where failing pays less than escaping.",
+   "The contain line stays at $1,000M of IPO valuation: the daring first-timer is offered it 16 times in 30.",
+   "The careful plan now spends its bridge round, banked Series B included. It no longer sells, but its bell after the bridge (1.74 gates) beats a careful park that just made the first bell (about 1.0). That is an incentive to miss on purpose, coming from banked cash counting at face value while spent cash compounds.",
+   "Sirens: 3 s of quiet on the running clock, so a 10 s day holds three; a fourth on one day comes sooner."
+  ],
+  "asks": [
+   "gameplay (asks/gameplay.md 02:00Z): the containFrom fact and what 'fails' means. Answered 02:40Z; waiting for it to reach main.",
+   "gameplay (asks/gameplay.md, second line): thrill seeker seed 27 skilled never ends. It is a death loop on the contain walk, where stepContain strikes without R91's fed check. Repro: `node tools/play-node.ts choice thrillSeeker 27 1 1`. Same line: at R97 prices the scripted rule (contain with any member and a flare) takes losing contains with one member, so contain with two or more instead. Whether one member should be enough to finish a contain is the gameplay lane's call.",
+   "gameplay (asks/gameplay.md, third line): four first-timer parks whose nights never reach the strongpoint (daring 19 both profiles, daring 28 first-timer, advisor's first-timer 19 skilled). Repro: `node tools/play-node.ts choice firstTimerDaring 19 1 1`.",
+   "look (asks/look.md): draw `prompt.stakes` {escapeM, containM, failM} on the strongpoint's choice, with no sentence. Example in the ask.",
+   "builder (asks/builder.md): answered its 03:10Z ask with the cause of the Series B mismatch; nothing of theirs is waiting on me."
+  ],
+  "dull_or_broken": [
+   "Five nights never end on the economy lane's own parks: a contain-walk death loop (543 deaths in 90 minutes), and four first-timer parks whose night never reaches the strongpoint. `batch all` does not play these parks, so the gate cannot see them.",
+   "Nothing at the choice tells the player that each death while containing costs double. The card shows contain at 'nobody else lost', but a finished contain usually costs one or two members and really pays 60% to 80%.",
+   "With one member, a contain is nearly hopeless (3 of 38): the headline strikes from 3 cells and a flare carries 12 m. Nothing tells a player that, so the first lone-member try ends in a death and a reload.",
+   "The scripted thrill seeker takes contain with one member and loses 14 of 28 times, so the bots demonstrate the wrong choice.",
+   "Twist-aware never contains (its plan says escape), yet it would be right to on 5 of 15 skilled arrivals with the detail.",
+   "A careful player who just misses the first bell and builds with the bridge ends well ahead of one who just makes it (1.74 against about 1.0 gates).",
+   "At Series B the move shown (+$31.4M) is not the board's money ($35.6M): three numbers for one event (builder's 03:10Z find)."
+  ]
+ },
+ "remoteControlDeviceReport": false,
+ "toolsUsed": [
+  "Read",
+  "Bash",
+  "Write",
+  "StructuredOutput"
+ ],
+ "sessionId": "1004f81d-f147-4692-854b-363e992a5ec9"
+}

@@ -1,0 +1,61 @@
+{
+ "commit": "a02fa4a4 on lane/oracle (main 8bd7641d merged). Already on main: 4073df72 (steps 1 to 3) and 989d091e (--held). Gate asked for a02fa4a4.",
+ "typecheck": "`pnpm -s typecheck`: no output, exit 0 (at a02fa4a4).",
+ "tests": "`npx vitest run src/purity.test.ts tools/night-measure.test.ts`: Test Files 2 passed (2), Tests 4 passed (4), at a02fa4a4. The whole gate was not run here: it was asked for 62590b1a, 4073df72, 54b435c0, 989d091e and a02fa4a4. 4073df72 and 989d091e are published.",
+ "done": [
+  "Step 1, a night seed apart from the park's, with parks kept. tools/night-parks.ts builds each park once per process (`parkOf`) and plays it with `nightOn(park, nightSeed) = nightOf(park, nightSeed)`. No rule changed: every die of the night (ties, cull, strikes, member rolls, wander, scripted aim) is drawn from the act's seed. The six-round parks are `six-<player>-<seed>`, the park playGame stops at, the cut.",
+  "tools/night-measure.ts is the instrument. `playNight` is the one loop. `nightReader` only looks at the rules' state each tick, and `measureNight` plays with it. tools/night-measure.test.ts: (a) a measured night equals a bare night tick for tick (a per-tick digest, and the final state deep-equal); (b) 20 compact nights differ in their member rolls and strike distances on one park built once (pens identical, parkOf returns the same object); (c) the undominated-options rule.",
+  "Step 2, 05 section 8's columns read from the rules' state: first shot after the map; kills (a shot whose target died that tick); shots; first night lost (R129's 'reloaded' nightLost, or no ending within an hour); men lost (fates 'died'); rounds in hand on reaching the shelter; ran dry; packs met (eyes within 48 m with line of sight) and passed (never shot and never landed a hit); stake by minute in 05's four terms (eyes 48 m, a woken pack 48 m, a loose large animal within 24 m, the headline within 96 m while called or striking); idle share and longest idle stretch; walk and shots in the dark; the headline's strikes.",
+  "Decisions are read from the rules' state: a moment the rules open with two or more options that no other beats in seconds, rounds and men. The moments are: the map taken, a relay on, a refill or a refuge left (options: each door relay still needed at walk plus hold seconds, its hunters in horn reach as rounds, the shortfall as men; each lit rack as walk seconds; home once the door is open); a hunter pack coming into sight or waking (shoot, back off, walk on, with a man as the cost if it can see you); a large animal noticing you; a strike (refuge or keep on).",
+  "night-trace gained night=<a>-<b> and held=..., and prints the columns as a '(05)' line and 'oracle' in its JSON. Without the new arguments its output is unchanged: compact skilled is still 20.4 min, 2802 m.",
+  "Step 3, tools/night-table.ts: three reference parks and three six-round parks, 20 night seeds a row, both players, each cell measured with met or miss and beside it sim.mjs's cell on 05's parks and on today's. It adds the order and the gap on five parks a builder, two nights, other columns, --against (what moved), --held, --json and --from, and forks a park to one process.",
+  "The parks were dumped again into docs/design/round-3/research/parks-ipo/ (dump.ts gained an out-dir argument; at main 58ad9993 the night held more pens, so the dump was redone). sim.mjs gained only `--parks <dir>`.",
+  "Step 4: docs/design/round-3/baseline.md, ten lines above the table, with baseline-rows.json for --against. The ten lines were posted to asks/gameplay.md, asks/core.md and asks/coordinator.md.",
+  "Step 5, keeping it true: --held 05|published|<switches> (gameplay's holding05) added to night-table and night-trace as gameplay asked. docs/design/round-3/after-verb.md tables gameplay twelve both ways against the baseline (rows in after-verb-rows.json and after-verb-05-rows.json). The moved cells were sent to gameplay, along with the cause of the late skilled first shot, found by tracing. Core was told that none of its steps on main changes the night as played (band.ts is read by nothing the night runs; src/level untouched), so no after-core table was needed.",
+  "Ready lines and gate asks were posted after each step. The w2 host-key change was reported to the coordinator."
+ ],
+ "measured": [
+  "Baseline, main df99d3fd: the core meets 49 of 120 row targets. 720 nights; 58 min on dinopark-w2 at 4 processes under load 15 to 44. Command: `~/coordinator/bin/on-worker.sh dinopark-w2 oracle 'node tools/night-table.ts --jobs 4 --json .audit/baseline-rows.json --out .audit/baseline.md ...'` at 284a5433.",
+  "Baseline, furthest from target: idle minutes 24 to 45% (target 10% or fewer) and longest idle stretch 133 to 216 s (target 90); all 12 rows miss both. Skilled rounds left 5 to 22 (target 4 or fewer). Skilled packs passed 0 to 22% (target 25 to 80%). Decision minutes 39 to 58% on all 12 rows (targets 70% skilled, 60% first-timer). First shot 102 to 217 s, met (120 s or less) on only 2 of 12 rows. Same command.",
+  "Baseline, met: kills 9 to 22; skilled first nights lost 0 of 20 on every park; skilled men lost 0 or 1; first-timer dry in 10 to 20 of 20 nights. Same command.",
+  "Baseline, the order: skilled met (careful 0.52, follower 0.60, optimiser 0.58). First-timer missed (careful 3.12, follower 2.45, optimiser 2.31). The gap is 0.81, met. Same command.",
+  "sim.mjs: 106 of 127 on 05's parks (`node sim.mjs` in synthesis/, 8.9 s). 101 of 127 on the dump at bac6c226, and 95 of 127 on the dump at 58ad9993 (`node sim.mjs --parks ../research/parks-ipo`). On today's parks the sim misses 17 targets it met on 05's, as printed by night-table: the quiet stretch on compact, exposed and optimiser; decisions on exposed and compact; minutes on compact and follower; rounds left on follower and optimiser; the skilled order (careful 0.17 against 0.03 and 0.07); two nights (sprawling and exposed alike).",
+  "After the verb, as published, main 983141ba: 46 of 120 against 49. 720 nights, 35 min on dinopark-w1 at 6 processes. Command: `on-worker.sh dinopark-w1 oracle 'node tools/night-table.ts --jobs 6 --against docs/design/round-3/baseline-rows.json ...'` at 54b7c862. First-timer first nights lost 1 of 20 on every park; first-timer men lost 0 to 1; dry in 2 to 14 of 20 nights; first-timer order still missed (careful 1.40, follower 0.78, optimiser 1.11).",
+  "After the verb, 05's way: 54 of 120. 240 nights, no order, 29 min locally at 4 processes. Command: `node tools/night-table.ts --jobs 4 --no-order --held 05 --against docs/design/round-3/baseline-rows.json`. First-timer first shot 12 to 14 s on 4 parks. Skilled first shot later: compact 147 -> 272 s, exposed 130 -> 463, follower-1 173 -> 366. Sprawling first-timer first nights lost 4 -> 15 of 20.",
+  "The cause of the late skilled first shot: `node tools/night-trace.ts compact skilled 20 night=1 held=05` shows the rifle in hand at 14 s, a walk to the station at (0,8) for a rack (10 rounds at 160 s), the lead relay on at 341 s and the first horn at 419 s.",
+  "Cost: one compact night takes 6 to 20 s locally (`node /tmp/o1-try.ts compact`). The oracle test takes 35 s (`npx vitest run tools/night-measure.test.ts`). The parks dump takes 5 s."
+ ],
+ "not_done": [
+  "No table yet for gameplay thirteen (05 step 5: jobs, sockets, every station lit; litAt loses relaysOn): it was not on main by 00:15Z. When it lands, check the goal moments (doorRelaysOf against K of M through socketsOf and socketsDone) and the dark-walk column (lamps burn all night) before tabling it.",
+  "The after-verb table 05's way has no order rows: it ran locally without the order while dinopark-w2 was unreachable.",
+  "Nothing reads 'rule N not built' automatically. The columns that depend on unbuilt rules are labelled in the table text instead: the headline stands in for rule 8's big one, and the lit path and dark lane of step 2 are not built.",
+  "The tables use 20 night seeds a row, not 05's 100: at 20 seeds a 20% rate is known to about \u00b118 points.",
+  "dinopark-w2's host key changed at about 22:50Z, which killed a 30-minute run. I left the key alone and told the coordinator."
+ ],
+ "decisions": [
+  "A night seed needed no change in the scripted players or the rules: nightOf(park, nightSeed) already draws every die from the act's seed. The night seed also moves the cut's supplied placements, because supplyPark reads the act's seed.",
+  "Decisions are read from the rules' state, not from breachBot. My readings: a rack's rounds count as no cost, not a negative one, as sim.mjs's pickGoal clips them; backing off costs a fixed 10 s; walking on costs a man only when a pack member can see you (sightMetres at your light and stance, with line of sight) or is not ignoring you. This is generous where the rules offer real trade-offs and strict where the nearest errand has the fewest hunters.",
+  "'Packs passed' is printed as measured (packs met and never shot at and never landing a hit), not as n/a. That is the sim's own definition, although rule 3's crouch-by pass is not built.",
+  "'The big one within 96 m' uses today's headline while it is called or striking. The sim's 'big' charges column is replaced by today's strikes and labelled as not rule 8.",
+  "'A large animal beside the way' is a loose large animal within 24 m (one cell), my reading of the sim's next cell.",
+  "Stakes and decisions count over the whole night from the map, lost attempts included; the sim counts only its last attempt. Things seen from inside a station still count.",
+  "A night not ended within an hour counts as a lost first night.",
+  "The reference parks keep 05's reference minute bands (skilled 7 to 15), although they are six-round parks since the cut moved. They miss for that reason, and the baseline says so.",
+  "Five order parks a builder: seeds 1 to 5 (follower), 30 to 34 (optimiser) and 60 to 64 (careful), from the dumps' seeds. They live in src/core/data/measure.ts, with 05 section 8's targets and every number of the measure.",
+  "The baseline and after tables are committed with their rows JSON (about 420 KB each), so --against works without a worker."
+ ],
+ "asks": [
+  "Coordinator: dinopark-w2's host key changed at about 22:50Z (~/.ssh/known_hosts_workers line 2, [84.32.103.22]:19044). If the machine was replaced on purpose, the key needs updating; I did not touch it.",
+  "Gameplay: the skilled player with the rifle at the door still walks to a station's rack before its first job (compact night 1: lead relay at 341 s). That makes its first shot 243 to 463 s on 4 of 6 parks. Please check breachBot's lead to the first rifle when rifleAtDoor is set.",
+  "Gameplay: as published, the step was meant to leave the night as it was, but the first-timer got easier: men lost 0 to 1, dry in 2 to 14 of 20 nights, first nights lost 1 of 20. Please confirm that this is intended.",
+  "Gameplay: tell me the commit if any of these are renamed or deleted: lostNights, the 'reloaded' event's nightLost, doorRelaysOf, rackAt, sightMetres, litAt, refugeDark. My columns read them.",
+  "Core: say in ready.md when the band feeds generate.ts or the bridge reaches nightOf. Until then the table does not move for core's work."
+ ],
+ "dull_or_broken": [
+  "Long empty walks: a quarter to nearly half of every night's minutes have nothing at stake, with stretches of 2 to 4 minutes. That is true in both the baseline and after the verb.",
+  "A skilled player is never short: it reaches the shelter with 5 to 22 rounds and shoots almost every pack it meets. That echoes the strangers' 'I was never short of anything'.",
+  "With the rifle at the door, the skilled player's first minutes are a walk to a rack and back with nothing near (40 to 280 s on compact night 1), so the 'sneaking part' is empty.",
+  "05's way, the first-timer loses 15 of 20 first nights on sprawling and 11 on optimiser-30, and its nights run 28 to 39 min. As published it almost never loses (1 of 20).",
+  "On six-round parks the first-timer can lose the night again and again for an hour (six-follower-1 night 1 before the verb): restarts at the door with relays reset, flares that wake packs, rounds 0 at a hold. That is not a hang, only a very long losing night."
+ ]
+}

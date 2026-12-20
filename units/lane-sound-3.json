@@ -1,0 +1,78 @@
+{
+ "type": "result",
+ "key": "v2:4a6020add7198436e318e97213c0c9c4f5bf4fd58480b5e3075c06fc3f81afe4",
+ "agentId": "a04e455d8f99cfc34",
+ "result": {
+  "commit": "800c5087 on lane/sound (/home/user/trees/lane-sound). It carries main as of about 08:55Z. The round's commits, in order: 2a565561 (step 1), a6c418ae (step 2), b184a178 (step 3), 11011310 and c93beb0c (step 4), 84714654 (step 5), b80a4f27 (the table scenes), c1af06e2 (step 6 docs), 406dde6d, f061097e. There is a ready.md line for each of the six steps and one for the head.",
+  "typecheck": "`pnpm typecheck` passes at 800c5087 and passed at every commit. The gate's typecheck step also exited 0.",
+  "tests": "The whole gate ran on dinopark-w4 at 800c5087 (`/home/user/coordinator/bin/remote-gate.sh dinopark-w4 sound 800c5087`, log in .audit/r3/gate-800c508.txt). Printed: \"== typecheck exit 0 == test exit 0 == build exit 0 == batch exit 0 == shapes exit 0 == firsthalf exit 0 == opening exit 0 == save exit 0\", \"nights ended: 40\" (35 escape, 5 contain), \"Tests 1398 passed (1398)\", \"all checks passed\". Earlier gates also passed: 0edf6972 (1342 tests), a6c418ae (1345) and b80a4f27 (1396). Locally I ran only the test files I touched, with --maxWorkers=2: `pnpm vitest run src/game/sound src/soundpage src/core/view/cardView.test.ts tools/sound` printed 41 passed. One slip: 11011310 was committed with one failing test (cardView.test.ts still expected no sound on a waking unarmed). c93beb0c fixed that test right after, and every gate ran after the fix.",
+  "done": [
+   "Step 1: an animal eating is now a place you hear while it eats. src/game/sound/scene.ts adds `feeding`: actors in mode 'feeding' whose sight clock is at 0, plus R91's fed animals lying still. A pack eats as one voice, heard from its nearest animal. src/game/sound/feeding.ts plays at most the 3 nearest eaters within 90 m as held sounds (src/game/sound/held.ts). Their distance and side are updated every frame, and loudness falls about 7.5 dB per doubling of distance (FEED in src/core/data/sound.ts). What it plays is a random run of tearing, chewing, a bone, a shift of weight, a breath and a pause, never on a beat. It cuts out in 30 ms the moment the head comes up. The fed case in sounds.ts is now silent, and at night the engine drops the view's three-second animal.feed cue (look is asked to delete it).",
+   "Step 2: no two packs warn alike. Each pack has its own voice, up to 260 cents higher or lower with its own rattle rate, and its own dice, so the warnings vary by pack and by seed. Each warning is drawn from hiss, rattle, huff and clack. A pack woken by a horn, shot, flare or sprint also yips, and the first time it is heard it opens with an alarm (a hiss with yelps a fifth above). Sometimes another animal of the pack answers. A raptor crouching to leap plays a tell: an intake of breath, clicks speeding up, then a snap. The tell uses fixed dice so it sounds the same every time and can be learnt, and plays once per pack. Any warning, call, chitter or tell ducks the horn by 16 dB. Gaps between warnings are still look's fixed beat (asked).",
+   "Step 3: a hold now sounds like work while it counts (src/game/sound/hold.ts, HOLD): the box's motor winds up with the share held, a ratchet speeds up and the hum rises. The moment it stops counting the ratchet stops and the motor runs down. The horn now plays on the relay's `noise` event (R115), and relayOn plays a new relay.breaker for every relay, the lead one included. stationDead, relayAlreadyOn and rackEmpty play new station.dead, relay.already and rack.empty sounds; none of them is a door sound. Regression test included.",
+   "Step 4: your death (player.die) uses fixed dice, so it is the same sound every time, with your ears ringing after it. The new player.wake (a gasp in, the heart twice) plays at the red beat, WAKE.holdSeconds after the death, above the ducked world; so do the rifle reload and contain.failed. A member taking the blow plays the new member.hit (their body hit, the cry cut off, their radio bursting once and going dead), plus member.die if it killed them. containFailed plays the new contain.failed: the pen gate swinging off its lock. I dropped sting.strike; strikeStart now plays only the roar. Test included.",
+   "Step 5: the stray ui.refuse was R39's riskTaken, which comes with every day started in a seat that watches a pen. src/core/view/sounds.ts voiced it as ui.refuse. It is now silent. The regression test runs a real thrillSeeker run to a day start that has a riskTaken, and it fails with the old case.",
+   "Step 6: docs/proof/sound/README.md now has 'The night, sound by sound'. It lists every night event that makes a sound, what it tells a player in five words, and its level at 10 m and 40 m on both meters, plus round three's measurements. sounds.html gained a row of the night's five things to hear first.",
+   "Instruments: tools/sound/repeat.ts (how much a render repeats itself), band.ts (octave levels), scene-json.ts (a scene as a timeline file, for rendering on an older build), render.ts --played (what the engine played), record.ts hit (the window around the night's first blow). New measuring scenes are in src/soundpage/scenes.ts as MEASURES. window.__heard now logs held sounds (animal.feed / animal.feed:stop, relay.hold / relay.hold:stop, animal.tell) and each warning's kind (animal.hiss:clack and so on).",
+   "Sound names added to contract/view.ts (none renamed): relay.breaker, relay.already, station.dead, rack.empty, member.hit, player.wake, contain.failed."
+  ],
+  "measured": [
+   "Eating, a T. rex alone, loudest moment / integrated LUFS: 10 m -20.5/-32.2, 20 m -27.5/-39.1, 40 m -34.0/-45.5, 60 m -37.5/-49.2, 80 m -39.8/-51.5 (`node tools/sound/render.ts scene eat:10m eat:20m eat:40m eat:60m eat:80m`). Before, the cue every 3 s: 10 m -26.4/-30.7, 20 m -30.5/-34.7, and nothing at 40 or 80 m (`render.ts scene eat-was:*`). The night bed alone: -36.4 integrated, -27.8 at its loudest moment (`render.ts parts night`).",
+   "Three minutes of eating at 20 m (`node tools/sound/repeat.ts .audit/r3/s1/eat_3min.wav .audit/r3/s1/eat-was_3min.wav`). After: most alike at 41.90 s (r 0.14), so no period; longest exact repeat 0.32 s; 1 s levels -63.6 to -39.7 dB (10th to 90th percentile). Before: r 0.09; longest exact repeat 0.44 s; 1 s levels -42.0 to -38.6 dB, a flat wall.",
+   "Head coming up (`render.ts scene eat:up --step 0.25`, which the meter rounds to 0.3 s steps): -36, -48, -56, -64, -70 dB. The voice itself is cut in 30 ms; what remains is the night reverb's tail.",
+   "Horn masking. The pack's warning against the horn by octave (250 Hz to 8 kHz) in the first second (`python3 -I .audit/r3/smr.py 0.5 1.5`, on renders from `render.ts timeline` of the same scene files in a main worktree and this branch). Before: -30.9 -22.1 -14.1 -4.1 +7.6 +13.3 dB. After: -14.2 -3.1 -1.8 +1.8 +13.3 +16.3. The horn in the mix at 250 Hz went from -18.5 to -27.3.",
+   "Pack variety, real play (`node tools/sound/record.ts hit careful 1 firstTimer`, then `render.ts timeline ... --seed 1|2|3 --played`). First four warnings by seed: huff,hiss,rattle,hiss / huff,rattle,huff,clack / huff,hiss,hiss,hiss; before, every one was a hiss. Two packs on the same seed (`pack:found:1`, `pack:found:2`): hiss,rattle,rattle,clack against hiss,rattle,hiss,hiss.",
+   "Hold, 1.5 m from the box on a 45 s hold (`render.ts scene hold:relay --step 0.5 --played`): -30 LUFS at the start rising to -24 at a share of 0.49. On letting go it falls back to the bed (-36 to -38) within one step. Logged as played: relay.hold 1.15, relay.hold:stop 11.15, relay.hold 14.15, relay.hold:stop 26.05.",
+   "Samples, loudest moment full / laptop (`render.ts samples <name>`): relay.breaker -20.0/-22.4, relay.already -22.1/-25.8, station.dead -24.8/-25.3, rack.empty -22.9/-23.4, door.barred -19.5/-19.8, door.open -19.2/-23.0, player.die -15.9/-19.2, player.wake -19.1/-21.5, member.hit -17.0/-21.1, member.die -19.1/-19.2, contain.failed -20.3/-20.4. Octave profiles are in .audit/r3/s3/bands.txt (`node tools/sound/band.ts 0 1.5 ...`).",
+   "Sameness of player.die across seeds 1 and 2: 10 ms envelopes within 0.79 dB at most (mean 0.17). For player.wake the mean is 1.34 dB, the maximum 10.8 in quiet breath frames, because the noise buffer comes from the seed (python3 -I comparison of the .audit/r3/s4 renders).",
+   "Scripted death (`render.ts scene death --step 0.2`): the bite at -17 to -14 LUFS at 9.0 s, the ringing under the duck at -31, the waking at 10.1 to 11.2 s at -25 to -19.",
+   "The table, 10 m / 40 m, full / laptop, for example: warning hiss -12.1/-13.7 and -21.1/-21.8; tell -19.5/-19.9 and -25.4/-25.7; horn -11.4/-11.7 and -16.4/-16.7; hold -24.3/-29.5 and -35.4/-40.7; eating -23.9/-24.3 and -37.2/-37.4 (`render.ts scene table:*`; all rows are in the README).",
+   "Played night, window.__heard (`node tools/proof/hand.ts 'http://127.0.0.1:5199/?park=exposed&attack=door'` on vite): animal.feed starts at gains of 0.027 to 0.153 with feed:stop at 137.5, 151.9 and 177.0 s. At 164.5 s, station.dead 0.616 + door.open 0.308 + station.save 0.616, with no door.barred."
+  ],
+  "not_done": [
+   "Gaps between a pack's warnings are still look's fixed beat (WARNING.packHissEverySeconds 1.2 s and the per-id stagger in firstPersonView.ts truceMoments). I vary the voice, the kind and the replies, but the beat itself needs look (asked).",
+   "Look's firstPersonView.ts feeding() and look.ts FEEDING still exist. The engine drops their animal.feed cue at night only. Before the night (scene 'room') that cue still plays once.",
+   "In about 3 minutes of blind walking in a played night I reached no relay and no pack. So window.__heard confirms eating and the dead station, but not the hold, the tell or the variety in live play; those are shown in renders and recorded play only.",
+   "R115's horn at the hold's start is not on main yet. On main, the noise event of kind relay still comes on the tick the relay comes on, so the horn and the breaker play together until gameplay's branch lands.",
+   "The large animals' last second before a strike is still their windup roar; only the raptor's crouch got a new tell.",
+   "Only ears can judge these: whether a found pack and a roused pack read as two moods; whether the tell can be learnt and does not sound like a clock; whether the hold sounds like a machine working rather than a fault or an alarm; whether eating at 60 m is too faint to notice or about right; whether the waking's breath and heartbeat read as coming back rather than as a monster; whether member.hit reads as someone else paying; whether the gate groan for contain.failed reads as a gate."
+  ],
+  "decisions": [
+   "At night the engine hears eating animals from the scene rather than from cues, and drops the view's animal.feed cue at night until look deletes it. This is a temporary guard downstream of the real fix in look's file.",
+   "Eating falls off at 7.5 dB per doubling past 5 m (power 1.25), steeper than the 6 dB of other cues, and is not heard past 90 m, at most 3 voices. Its reverb falls at half the rate of the voice. Other cues keep their reverb nearly level with distance, which made eating 60 m off sound all space.",
+   "A pack's voice and dice are fixed by its pack id (a hash), so the same pack sounds the same all night and differs from other packs and other seeds.",
+   "I drew 'woken by a loud act' from the attention's `by` (shot, sprint, flare, relay); sight and everything else counts as having found you.",
+   "The horn ducks to 0.15 (about -16 dB) for 1 s under any warning, call, chitter or tell, and comes back over 0.8 s. The horn's own volume (2.5) is unchanged.",
+   "The tell plays once per pack per 0.8 s and uses fixed dice, so it is the same every time.",
+   "relay.breaker plays for every relay coming on, lead or not. The horn belongs to the hold's start.",
+   "player.die and player.wake use fixed dice. The waking, the rifle reload and contain.failed are held to WAKE.holdSeconds after the death and play above the ducked world.",
+   "I dropped sting.strike entirely rather than tying it to something visible. strikeStart plays only the roar from where the strike comes.",
+   "riskTaken is silent: it is bookkeeping at the start of each day, not something the player did.",
+   "rackEmpty and stationDead play at the station's cell centre, as gameplay placed them."
+  ],
+  "asks": [
+   "asks/look.md 08:25Z: delete firstPersonView.ts feeding() and look.ts FEEDING, now redundant. I took the horn move into the sound cases myself.",
+   "asks/look.md 08:50Z: let each pack's hiss beat differ (packHissEverySeconds times 0.75 to 1.3 chosen by a hash of the pack id, each gap jittered by up to 0.3 s). Also told look the new sound names and __heard keys, and asked to be told if the red beat moves away from WAKE.holdSeconds.",
+   "asks/gameplay.md 08:52Z: gameplay's 01:46Z, 04:35Z and 07:50Z asks are done in sounds.ts. The engine now reads BreachState.holding and actors in mode 'crouch'; asked to be told if holding can stay set on a tick that does not count."
+  ],
+  "dull_or_broken": [
+   "A raptor's hostile call, the 'it is coming' moment, is quiet next to its warning: at 10 m -26.3 LUFS against the hiss's -12.1. The loudest moment of a pack is the warning, not the charge.",
+   "The small animals scattering (step.sprint at 0.3) are -43 LUFS at 10 m, under the night bed: nobody will hear them.",
+   "In the played night on the exposed park, 3 minutes of walking with the map met no animal and no relay. The screen is nearly black apart from a red chevron and 'HOLD M FOR THE MAP'. Eating starting and stopping around me was the only thing that happened.",
+   "A dead station still plays door.open and station.save on entering. It now reads as a door opening onto a dead switch rather than a door that then locks, but it still says 'saved' in a place with no power.",
+   "The breaker and relay.already have similar octave profiles (both low, lever-like). They differ in length and in the clatter, but ears may find them too alike.",
+   "Before the map is in hand, scenes of beat 'door' are heard as the room, so the view's three-second eating cue still plays there once."
+  ]
+ },
+ "remoteControlDeviceReport": false,
+ "toolsUsed": [
+  "Read",
+  "Bash",
+  "Edit",
+  "Write",
+  "ToolSearch",
+  "Monitor",
+  "StructuredOutput"
+ ],
+ "sessionId": "1004f81d-f147-4692-854b-363e992a5ec9"
+}

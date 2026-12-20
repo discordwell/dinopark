@@ -1,0 +1,63 @@
+{
+ "lanes": [
+  {
+   "commit": "cadffd5f (lane/builder; main 44acd1a4 merged; git status --short empty). The gate's checks ran at 0279fef5. The only commit merged since then is a two-line rulings doc (docs/design/03-rulings-from-the-owner.md).",
+   "typecheck": "pnpm typecheck: ok (no errors) at cadffd5f locally, and at 0279fef5 on dinopark-w2 (.audit/r24/gate-3.log).",
+   "tests": "On dinopark-w2 at 0279fef5: vitest \"Test Files 306 passed (306) / Tests 2480 passed | 7 skipped (2487)\". node tools/save-check.ts after pnpm build: \"all checks passed\". pnpm check:first-half: \"all checks passed\" for plain, \"all checks passed\" for --island, and the tower check said \"15 of 20 parks ... none on 1, 3, 8, 15, 19\" and \"tower check: all passed\". Earlier gate runs: gate-2 at 2cbf5fbe green (306 files, 2479 passed, 7 skipped) and gate-1 at 00f317a9 green (300 files, 2443 passed, 7 skipped).",
+   "done": [
+    "Step 1 (gate asked at 00f317a9): IslandStart.onCut and .morning are wired on ?day=island, ?island=1 and ?move=1 (islandAloneAtItsCut) through playIslandNight in src/game/app/islandDay.ts. The cutting click (the Ice Age stake button) leads to the night with no staged save. The night's Continue card says whereNight. The morning opens on morningCard (src/game/app/morningCard.ts): 'The morning after the night', how it ended, who fell, the animals lost; then 'To the island'. A reload offers whereMorning. Frames: n-night, n-ending, i-morning-card, i-morning (shots/fhi on w2; copies in .audit/r24/fhi/).",
+    "Step 1, added after hand play (b7d5e234): the cut now first shows a card over the island's last frame, 'The last day is over', saying what ended it (the Ice Age's last part, or the investors' date), then 'Night falls on the island.' Its button 'Into the night' opens the night and holds the mouse. Unit test in islandNightOf.test.ts; first-half-check checks the card (frame i-night-card).",
+    "Step 1, fixed from hand play (ea5ae5aa): the Continue card on the island and in the night said 'Saved 41 minutes ago', which was the zoo's save at the move. It now uses the latest of the zoo's, the island's and the night's save times. first-half-check sets the zoo's save an hour back and requires 'Saved just now' in the night.",
+    "Step 2: the night's level comes from the island at the cut (islandCutNight). The ending card and the morning name the island's own places, men and animals (islandLostLines, NIGHT_PLACE; frame n-ending says 'Okafor died at the control room.', not 'Shelter'). The stand-ins still in place are listed in docs/design/step-10-list.md, must-move item 2, and in dull_or_broken.",
+    "Step 3 (14ae5a67): a save from rounds 4 to 6 opens at the lease. fromSixRounds.ts builds on core's islandAtTheLease, with 2 tests (fromSixRounds.test.ts). The landing says the owner's resorts line. first-half-check sixRoundsSave covers it (frame i-from-six-rounds). step-10-list must-move item 1 is rewritten as moved.",
+    "Step 4, the pen's answer bubble: it stands by the sign of the pen that speaks (placePenSaid). Checked at every beat: 10 px from its sign. Frame m-pen-answers.",
+    "Step 4, captions over signs (fixed today in 8808db50, 3 more commits and roomIso): no caption, button, bar or chat line covers a pen's sign at any beat. The cause: the watched zoo was fitted on its whole parcel (fbOpening), which is wider than the farthest zoom, and the pointer clamped the shifted view back onto the site. Now the watched zoo fits on what is built (fbBuilt), roomIso in src/gfx/rigs/iso.ts sets a whole park against the room's left and top edges (regression test in iso.test.ts that fails without the fix), and pointer.reach lets a framed whole view stand off the site. signsClear passes at the beat before a card, each card, the clock, a pen answering, each month and the island named. Frames m-said-first, m-clock, m-pen-answers, m-located.",
+    "Step 4, the owner's line and the tower move: 'Personally I recommend giving people what they expect! ...' is kept word for word and shows first. FB_VIEW.ownerThenMoveSeconds (8 s) later the move's line takes over (seed 4: owner at 5 s, the move's line at 13 s). Frames .audit/r24/turn/s4-at-9.jpg and s4-at-25.jpg.",
+    "Step 4, the turn arrow: it now runs along the pen's fence from one gate to the other (gateRound in fbView.ts, tested), with gate marks at both ends, so it reads as turning the pen. Frame .audit/r24/turn/s4-at-25.jpg.",
+    "Step 5 (5d40416f): public/test/index.html has a new top section 'Play the game' with the link 'Play from the first screen' to ../?day=island (dated comment). I played it by hand on dinopark-w2 (remote-hand, 1280x800, frames /tmp/rhand-builder24/001-091): rounds 1 to 3 by clicks, the closure cards, the closure year, the lease line at month 8, the move ($67.1M left), 7 crates dropped, island months 1 to 22, the bell at month 23 into the night. I did not reach the morning by hand (see not_done).",
+    "Ready lines with gate asks were posted to /home/user/coordinator/asks/ready.md at 00f317a9 (after steps 1 and 3) and at cadffd5f (the end). My progress notes are in .audit/r24/notes.md."
+   ],
+   "measured": [
+    "Sign checks: 7 signs; pens covered went from [10] (fhi-4, fhi-5) to [] (fhi-7 and gate-3). Command: node tools/first-half-check.ts shots/fhi 1 --island, on w2 through on-worker.sh.",
+    "Where the built zoo stands on screen at 960x540 with the chat 392 px wide and the bar 178 px high: before the fix x 363 to 816 (signs 414 to 792, pen 10's sign at x 362); after, x 409 to 862, signs 460 to 838 and y 197 to 481, all right of 392 and below 178. Command: node .audit/r24/probe2.ts (and probe-move.ts) on w2.",
+    "Pen answer bubble: 10 px from its own sign at every beat (limit FB_VIEW.movePenSaidGapPixels + 2 = 12). Command: first-half-check --island.",
+    "Island cut: 38 clicks through the screen, the last by the stake button, cut {month 14, by part}. Command: first-half-check --island (gate-3).",
+    "Owner's line, then the move's line (seed 4, investors' round): the owner at 5 s, the move's line at 13 s (8 s = FB_VIEW.ownerThenMoveSeconds). Command: node .audit/r24/turn.ts on w2.",
+    "Tower: 15 of 20 parks (none on 1, 3, 8, 15, 19); LEAST_OF_20 stays at 15. Command: node tools/tower-check.ts inside pnpm check:first-half.",
+    "vitest: 306 files, 2480 passed, 7 skipped at 0279fef5. Command: pnpm vitest run on w2 (gate-3.log).",
+    "Hand play: closure year move offered at month 8 with $102.1M; landing cost $35.0M, leaving $67.1M; island bell and night at month 23; about 25 minutes of real time on the island, 60 s a month (ISLAND_LOOK.monthSeconds). Command: remote-hand.sh, frames 040-079."
+   ],
+   "not_done": [
+    "The tower check is not at 20 of 20. R171's TOWER.view [5, 7] is on lane/core and not yet on main (main still has [3, 5]), so LEAST_OF_20 stays at 15. Raise it to 20 when core's commit lands.",
+    "The morning was not reached by hand. In the night I was caught once ('Caught. Back at the exit sign'). I turned the STAFF door's wheel with E, ended up outside with a progress bar in mid-screen, and W did nothing for 18 s. I stopped there. The night's end and the morning are covered only by first-half-check, through the __islandNight.end hook (as the test door's N does). The night's controls are not mine.",
+    "The night's stand-ins remain: the 2x2 block level (waits for gameplay's round twenty-two site size); 05's helicopter pad as the way out, with the plane in BreachLevel.plane data only (waits for gameplay's blockers and look's art), and no run for the town in the night (waits for gameplay); the zoo's regulation stations supplied by cutAt's supplyPark (waits for gameplay and core); 05's dome standing as the island's control room.",
+    "I did not merge art/checkpoint c50660c6 or place station.checkpoint and gate.containment by day (coordinator 21:54Z). They are outside this round's brief, which is step 1 to 5."
+   ],
+   "decisions": [
+    "The watched zoo behind the move frames only what is built (fbBuilt), not the parcel of open ground. Undo: in fbScreen.ts set opening back to fbOpening(m.park).",
+    "A whole park too wide for the room beside and below the move's page stands from that room's left and top edges, and its view's target may stand off the site (roomIso and pointer.reach). The builder's own opening (not whole) is unchanged. Undo: in roomIso, return `centred` for whole parks too, and drop the pointer.reach call.",
+    "A card between the island's cut and the night: 'The last day is over' / 'The Ice Age's last part is staked. That was the island's last day.' or 'The investors' date has passed. That was the island's last day.' / 'Night falls on the island.' / button 'Into the night'. These are my words in NIGHT_CARD, src/game/move/moveWords.ts. A night resumed from a save skips the card. Undo: remove the nightCard call in playIslandNight and pass cutByClick only for a click-cut.",
+    "The Continue card's 'Saved ...' time is the latest of the zoo's, the island's and the night's saves. Undo: pass found.savedAt alone in islandDay.ts.",
+    "The owner's line gives way to the tower move's line after FB_VIEW.ownerThenMoveSeconds = 8 [builder's guess]. Undo: delete that rule in fbScreen.ts (his line then stands until the next part).",
+    "FB_VIEW.moveTopGapPixels 8 and movePenSaidGapPixels 10 [builder's guess].",
+    "The morning card's ending line reads 'The night is over. The airstrip is open, and guests land again today.' rather than naming the plane or the helicopter, because the night still leaves by 05's helicopter pad. Undo: MORNING_CARD.plane in moveWords.ts."
+   ],
+   "asks": [
+    "Gate, please, for lane/builder cadffd5f (ready line posted 23:34Z). The earlier ask for 00f317a9 is superseded by this one.",
+    "Core/coordinator: when R171 (TOWER.view [5, 7]) reaches main, I will merge and set tools/tower-check.ts to 20 of 20.",
+    "Night lane: in the island's night by hand, after E on the STAFF door's wheel I stood outside with a progress bar in mid-screen and W moved nothing for 18 s (/tmp/rhand-builder24/086-090.jpg). Is that a held state that needs a word, or a stuck player?",
+    "Island lane (asked earlier in asks/island.md and still open): hold the month on the morning until the first click. A first T. rex on the island with the underwhelmed line.",
+    "Gameplay (asks/gameplay.md, open): the ending card's line should name the plane when BreachLevel.plane is set."
+   ],
+   "dull_or_broken": [
+    "Joint, zoo to move: the closure year is three cards and 'Next month' clicks with nothing to do. The lease line came at month 8 and 'Move to the island' sits under the Lobbyists button, so a stranger may keep clicking Next month. The chat stacks three lines ('I'm looking for options' x2, then the lease) that never leave.",
+    "Joint, move to island: fine by clicks. The landing's crates read well and 'This one's ours. Drop the crates here.' tells you what to do. The 'Ours' tag sits over the pens' names.",
+    "Island, months 9 to 22: dead time. I had nothing I understood to do, so I waited about 15 real minutes. The investors' 200 beds stood at 38 the whole time with no hint of how to get there. The gallimimus price rose from $12M to $35M with no word why. The zone menu's bottom bar (+3 $8M, +2 $4M, +3 $10M, +1 $11M, +1 $3M, $12M, $2M, $20M) is icons with no names until you hover one. 'Locked / Tours / Roam / Hunt' is not explained at first sight. (The island's screen and words are the island lane's.)",
+    "Joint, island to night: before today the bell cut straight from the island into the control room with no word. Now a card says the day is over and why. The bell itself (the investors' date plus its bridge months) is still never announced on the island before it rings.",
+    "Night: 'Click the view to look around.' then a first-person control room with no word of where the way out is. 'Caught. Back at the exit sign' came within 4 s of first walking. After E on the STAFF door I was stuck outside with a mid-screen progress bar and W did nothing. A stranger would likely stall here.",
+    "Stand-ins at the night: the 2x2 block level, not the built zones; 05's helicopter pad, not the plane; the zoo's regulation stations supplied into an island block; 05's dome standing as the island's control room in the landing zone.",
+    "Morning (first-half-check only): the card names the fallen and the animals lost and says the airstrip is open, but not who or what the guests should expect next. The island then runs its month clock again at once."
+   ]
+  }
+ ]
+}

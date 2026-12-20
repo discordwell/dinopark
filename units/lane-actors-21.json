@@ -1,0 +1,64 @@
+{
+ "lanes": [
+  {
+   "commit": "db06ca15 (lane/actors; main a6900bcb merged; git status clean)",
+   "typecheck": "tsc --noEmit exit 0 at db06ca15 on dinopark-w4 (.audit/r21/tsc-db06ca15.log)",
+   "tests": "The whole vitest at db06ca15 on w4, --maxWorkers=4: Test Files 1 failed | 337 passed (338); Tests 1 failed | 2741 passed | 1 expected fail | 7 skipped (2750); 1790 s. The one failure was a TestTimeoutError (30000 ms) in tools/night-measure.test.ts under w4 load 25 to 31. That file rerun alone: 3 of 3 passed. The 1 expected fail is the new it.fails for item 11. pnpm build ok; node tools/save-check.ts exit 0, 'all checks passed'; pnpm check:opening exit 0. Logs are vitest-db06ca15.log, rerun-db06ca15.log and checks-db06ca15.log under /home/user/trees/lane-actors/.audit/r21/ (copied on w4 in play-actors/.audit/r21/). GATE asked in ready.md at 07:14Z.",
+   "done": [
+    "Step 1, f00b29c9 (GATE asked at 04:03Z). The night browse is opt-in through herbivores.ts nightBrowse.on, marked R186 (2), 2026-12-20; the art's tests and proof pages set it. WATCH.clips is back to idle/walk/warn and round three's plant-eater test is restored. art/round7 is merged (6202cb0d). The plant-eater test fails with the browse on (41.7 against 33.9) and passes with it off. The saveSide steady test fails at 0 (0.4027) and passes at 0.4.",
+    "Step 2, 318fca68. A held fall plays the struggle clips, latched when the man is first seen (save.ts struggleOf, STRUGGLE.latchSeconds 0.15). Frame: held-strip-sprawling-0.png 065, where you look away, turn back and find man and raptor still fighting. The checkpoint hands play approach on fp.hands variant 4 during the walk; checkpoint.test checks that its end pose equals takePistol(0). lane/way a05b14fb is merged (86bea1b5).",
+    "Step 3, 76feaa08, 38f0e315, b2daab23 and f3da79eb. An animal that struck from behind comes round your side through a waypoint 8 m aside and is never thrown in front of you or through the lens. Frames: ex0-still.png before, the dilophosaurus 2 m in front at the hit (012-017); ex0-after2.png after, nothing in front at 012-016, the man runs in lit at 015-018, the animal enters from the left at 017 and is on him at 022-028. save.test guards it for dilophosaurus and velociraptor: the nearest surface stays above 1.2 m and each step is under 0.4 m. The head now turns to the man after his shot, not at the hit. Asked look about the blood (look.md 04:40Z); look answered that the red is RED_WASH.today, not blood.",
+    "Step 5, b6f4ef3e. On the walk the eye turns toward the booth (CHECKPOINT_EYE.lookLead 0.35, lookSettle 0.7). approach-strip-*.png (before): the booth shows only at 018. approach-after-*.png (after): it is in frame from about 012 and 015 on all three parks. checkpoint.test keeps the booth within the half-FOV per park. Asked art (04:58Z) for a GUARD POST plate and for the map as paper on pins.",
+    "Addendum 33 item 4, the body's half. 20 fps stepped frames of the saves on my head. Exposed-0, struck from behind (framed-exposed-0-s5.png): the man runs in lit at 030-036 with his shot's flash at 033, and the animal crosses to him from the left edge at 039-047, so shot, run-in and animal are all seen. Compact-0, saveSide in front (framed-compact-0-s7.png): the shot is heard but not seen, since he is past the left edge; his torch lights the ground at 042; the art clip's own swing to the left is at 043-045; he shows at 047 and clearly at 049. I moved my head turn from the shot to 0.35 s after it; the clip's own swing remains. Asked art 06:50Z.",
+    "Addendum 33 item 11 (9fb0ff3d). Checked: the first M press 0, 0.5, 1, 2 or 2.9 s after the checkpoint's scene changes nothing drawn (held:map before and after), and the rules' map then stays up (raisedSeconds 4.2 four seconds on); a press at 3.5 s works. Cause: view/opening.ts mapRaisedFor's 3 s paper is out of step with breachInput's toggle from b.map.raisedSeconds. Held as it.fails in src/game/app/mapKey.test.ts and asked of mapfix 06:30Z with a fix that needs no new state. The first man's death is kept.",
+    "The whole suite and the three checks at db06ca15, then GATE asked in ready.md at 07:14Z. Notes are in .audit/r21/notes.md."
+   ],
+   "measured": [
+    "2694 passed, 7 skipped (328 files) at f00b29c9: on-worker.sh dinopark-w4 'npx vitest run --maxWorkers=4' (.audit/r21/vitest-f00b29c9.log)",
+    "2741 passed, 1 expected fail, 7 skipped, 1 timeout (night-measure, 30 s limit, load 25-31) at db06ca15: the same command (vitest-db06ca15.log); rerun alone 3/3 passed: on-worker.sh 'npx vitest run --maxWorkers=4 tools/night-measure.test.ts'",
+    "Plant-eater head test 41.7 with the browse on against 33.9 off: src/game/fp/actors.test.ts with nightBrowse.on toggled, run locally with npx vitest",
+    "saveSide 30 Hz step 0.4027 at steady 0 (fails) and passes at 0.4: src/game/fp/save.test.ts",
+    "Gallimimus idle height 3.31 against a size of 3.27 + 0.005 (night, t=0) when the browse is off without the opt-in: src/assets/looks/brochure/brochure.test.ts (art's geometry, masked by the test opt-in)",
+    "Animal from behind, nearest surface to the eye 0.6 m at asideBehind 5 and 1.41 m (dilophosaurus) / 2.26 m (raptor) at 8: save.test.ts 'an animal that struck from behind you is not thrown in front of you'",
+    "standMetres 3.2 failed the dilophosaurus saveAhead head distance (2.67 against 2.7), so I kept 2.4: save.test.ts",
+    "framed.ts at 16:9: fall seen 17 of 21; the man two thirds or more in frame 21 of 21 (median 84%, least 70%); the animal's median 100%. At 16:10: the man 18 of 21 (median 74%, least 29%). Command: node tools/actors/framed.ts --states on w4",
+    "Strike bearings 148, 179, 129, 177, 150 and 178 degrees (most from behind); without round 13 they jumped 4.6 to 9.3 m: tools/actors/framed.ts",
+    "Item 11 probe: a tap at 0/0.5/1/2/2.9 s leaves held:map drawn before and after, and raisedSeconds is 4.2 four seconds on; a tap at 3.5 s raises it: src/game/app/mapKey.test.ts (vitest --maxWorkers=2)",
+    "Item 4 frame numbers (20 fps): exposed-0 shot flash 033, run-in 030-036, animal across 039-047; compact-0 torch 042, swing 043-045, man 047/049: node tools/actors/scene-frames.ts <state> --fps 20 --seconds 4.4|3.2 on w4 (frames5.sh, final.sh)"
+   ],
+   "not_done": [
+    "Step 4 (others of a pack: wait/circleCall/backAway) is not wired. Gameplay's Actor.waits {how, side} exists on lane/gameplay 469330eb/174e1c81, but it is not gated and has no EntityView field.",
+    "Item 11 is not fixed. The fix is in breachInput (src/game/tech/input.ts, mapfix's) and in the view hold; I asked and did not edit them. The it.fails will fail when it is fixed and must then become it.",
+    "Item 4 on compact's saveSide in front: the shot itself is not seen, because the man is off the left edge when he fires, and the art clip turns the raptor before he enters the frame. Asked art; I did not change frame.saveSide.lean (round fifteen keeps him off your dot).",
+    "Item 4 was replayed with scene-frames (stepped clock) from framed states of plain nights, not with tools/proof/hand.ts --step under way=map.",
+    "Step 3's 'where the eye lands in the first 0.5 s' was judged from frames and the framed.ts shares, not from an eye-landing measure.",
+    "Gallimimus night idle geometry is 0.035 m over its size with the browse off; this is the art's, and the test opt-in hides it."
+   ],
+   "decisions": [
+    "The night browse is opt-in through an exported mutable nightBrowse = { on: false } in herbivores.ts, set by the art's tests and proof pages. Undo: remove the && nightBrowse.on term and the three opt-ins.",
+    "struck.fromShotBehind -0.5, steadyBehind 1, asideBehind 8 bring an animal that struck from behind round your side, starting at the hit. Undo: fromShotBehind 0, steadyBehind 0.4, asideBehind 0.",
+    "struck.turnAfterShot 0.35: the head comes round to the man 0.35 s after his shot (round nineteen's was -0.5, from the hit); it ends before the earliest leap (saveShoulder 0.61). Undo: turnAfterShot -0.5, or 0 for the shot itself.",
+    "CHECKPOINT_EYE.lookLead 0.35, lookSettle 0.7 turn the walk's eye to the booth; handsApproach 2 plays approach on the walk. Undo: lookLead 0 for the old path, and handsApproach with the inTheHands c<0 branch removed for the old hands.",
+    "Item 11 is held as it.fails in mapKey.test.ts, not left unwritten or fixed in mapfix's file. Undo: delete that it.fails block.",
+    "standMetres stays at 2.4, because 3.2 failed the dilophosaurus head-distance test."
+   ],
+   "asks": [
+    "mapfix (asks/mapfix.md 06:30Z): make breachInput count the paper the picture holds after the checkpoint's scene as up, so the first M press lowers it. Proposed with no new state: the rules' map is up from the scene's end while raisedSeconds equals the seconds since save.snapshot.tick, under SET.mapRaisedSeconds. Then change my it.fails to it.",
+    "art (art.md 06:50Z): hold saveSide's raptor and dilophosaurus on you about 0.3 s longer after the shot, and turn them as his chest crosses the frame's edge. Or say whether I should start his run inside the frame (frame.saveSide.lean).",
+    "art (art.md 04:58Z): a GUARD POST / SECURITY word plate on the booth, and the map hung as paper on pins without a frame.",
+    "look (look.md 04:40Z, 04:59Z): blood in a man's scene; answered at 04:48Z (veins from the scene's first frame, the red is RED_WASH.today).",
+    "gameplay: an EntityView field for Actor.waits once it is gated, so that step 4 can be wired.",
+    "Coordinator: GATE db06ca15 (ready.md 07:14Z)."
+   ],
+   "dull_or_broken": [
+    "At the growl, a stranger would now say: 'the plant-eaters stand still at night and the hunters growl'. The night browse no longer moves the herbivores on the played night.",
+    "At a man's fall on compact (struck in front), a stranger would hear a shot, see a light come from the left and the raptor swing that way, and only then see the man run in, about 0.25 s late (framed-compact-0-s7.png 042-049). From behind (exposed), they would see the man run in lit and fire, and the animal cross to him (framed-exposed-0-s5.png 030-047).",
+    "After a man falls, looking away and back now finds him still fighting rather than frozen (held-strip-sprawling-0.png 065).",
+    "At the post, a stranger would now see the booth from about 0.6 s into the walk, where before they saw it only at the end. The hands reach forward as the eye comes to the counter. The booth still has no word telling what it is (approach-after-*.png).",
+    "First M press after the checkpoint: for about 3 s a press does nothing visible, and then the map stays up when the player thinks it is down. That is confusing (mapKey.test.ts it.fails).",
+    "Exposed's red wash covers the whole frame during the save (ex0-after2.png). Look says it is today's RED_WASH and is not drawn under the map's night.",
+    "A second dilophosaurus growls close at the right edge during the sprawling held fall (sv0-held-b.png 067-071) and pulls the eye off the man."
+   ]
+  }
+ ]
+}

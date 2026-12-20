@@ -1,0 +1,65 @@
+{
+ "lanes": [
+  {
+   "commit": "f1cf906e on lane/builder (main e860cd85 merged, git status empty). Gate asked in ready.md at 20:3xZ; it replaces the bababb2a ask. After the ask, main moved to 96c74d22 (57 files of other lanes' code). I have not merged that.",
+   "typecheck": "`pnpm typecheck` passed at every commit. It printed no errors at f1cf906e.",
+   "tests": "The gate set ran on dinopark-w2 at f1cf906e (.audit/r23/gate-9.log):\n- `pnpm vitest run --maxWorkers=4`: 295 files passed; 2413 tests passed, 7 skipped (2420). Duration 716 s.\n- `pnpm build`: ok.\n- `node tools/save-check.ts`: all checks passed.\n- `pnpm check:first-half`: exit 0. The plain run printed \"all checks passed\", and so did `--island`. Tower-check printed \"15 of 20 parks ... (at least 15 wanted; none on 1, 3, 8, 15, 19)\" and \"tower check: all passed\".\n\nEarlier runs:\n- 6e0b22aa: vitest 292 files, 2395 passed, 7 skipped; the rest green.\n- bababb2a: vitest 284 files, 2350 passed; the tower check then failed 5 of 20 by design, so that ask was replaced.\n\nOne flaky test: moveView.test \"carries one sum\" failed once locally, at 31 s under load, then passed on rerun.",
+   "done": [
+    "Step 1 (the investors' tower) is done. 807c6668 adds `towerWay`/`investorsAdvice`/`screenAdvice` in fbView.ts: the advisor names an upgrade, a new pen, or a pen of the park's own to move or turn. The move shows as a picture (`.fb-tower-move` SVG): the pen's square dashed gold, its new square in the tower colour, an arrow (or a turning arrow), rings on the seen platforms and a tower icon. A pen the advisor named comes into the hand already turned. `letterNote` drops the investors' tower note where no tower can be made. tools/tower-check.ts is the last part of check:first-half and passes at the 15 of 20 the rules hold today (6e0b22aa). Frames: .audit/r23/moveat/move-named-2.jpg, move-named-5.jpg, placed-2.jpg, letter-seed1.jpg, letter-seed2.jpg.",
+    "Step 2 is done:\n- The lease beat is a stamp pressing on the print plus a plane's shadow, with no word (74a7bc1c). first-half-check verifies it.\n- The lease bubble covers no pen sign at the lease (watchRoom 392 px), checked.\n- The last card's sum is one table of three rows, and the card fits 960x540 (c341c7d8, checked: card 33..507, button bottom 490).\n- The test-door proof finishes: all checks passed, 54 frames. docs/proof/test-door/README.md is regenerated and committed (175753e5). Its 07-placed.png shows the full compact park painting its first animal.",
+    "Step 3 is done behind the switch (d81eb650). `?day=island` runs the zoo, the move, the island, then the bell, the night over the island (createApp) and the morning after on the island (islandMorningAfter).\n- The save carries each joint: ISLAND_NIGHT_KEY in the night, and the island with its morning afterwards.\n- first-half-check --island stages the bell cut in the save. It checks: a reload in the night opens the night; a reload on the morning opens the island on its morning (ending plane, fallen Okafor/Reyes/Dana); `__dino` is gone.\n- Frames: shots/first-half-island n-night.png, i-morning.png (copies in .audit/r23/gate-6e0b22aa/).\n- The plain address still plays six rounds (plainAddress.test). Stand-ins at each joint are in the step 3 decisions below.",
+    "Step 4 is done (530bb0a3): docs/design/step-10-list.md. It lists:\n- the screens, words, tests and tools of rounds 4 to 6 that go when the switch flips;\n- what stays because the test parks need it;\n- four things that must move to the island first;\n- each owner-dated wording and where it lives after the flip.",
+    "Stranger Y's lines, each with its test:\n- 1, the closure year: the Ministry bar with its goal, captions under Lobbyists and Next month, and pens that answer (0a6d9dbf).\n- 2, money: grant line, spend tag, 'you paid', ONE MORE DAY, SAVE_LAST (fee34e93), and the strip asking 396 on the day late (1be8315b).\n- 3, the yard tool: drops when unpaid and says money (FITS_CASH). A refused click on a pen with a part in hand now opens the pen (727f8366).\n- 4: the gold square is visibly gold (b2bfb28f); the first star promises nothing before its round (36baab77); a second animal of a kind is said to draw 50% (c3d3658c); 'three of a kind, like three hunters' replaces 'mark' (0f3af415). The shared sign icon went to the look lane as an ask.",
+    "Stranger Z's lines and R168:\n- The landing's price is under the Move button (e237e8ac).\n- The month on the last card matches the calendar (7c23ea6a).\n- Next month fills as the month passes by itself (8c5c5fb3).\n- R168: the resorts line starts with 'See...' on the move's card (6e0b22aa).",
+    "Words on screen were counted with `node .audit/r23/count.ts` (whitespace words, sample values):\n- Put on: about 248 words in 28 lines. Of those, 241 are the lines count.ts prints; moveDoes adds 6 and R168's 'See...' adds 1.\n- Taken off: about 73 words. The investors' note was 27 (and is now dropped entirely on 5 of 20 seeds); endCarried 9, the old landing sentence 18, the old first-star line 12, 'A DAY LATE' 3, 'paid $3M' 4."
+   ],
+   "measured": [
+    "Parks that get a tower in the investors' round, at TOWER.view [3,5]: 15 of 20; none on seeds 1, 3, 8, 15, 19. Command: `node tools/tower-check.ts` (also on w2 inside `pnpm check:first-half`, gate-9.log).",
+    "With TOWER.view [5,7] tried in my tree and reverted: 20 of 20, all on day 2 (`node tools/tower-check.ts 20`).",
+    "Moves the advisor names are turns in place on seeds 2, 4, 6, 10, 18 and real moves on 5 and 20; the pen is always Bramble (`node .audit/r23/tm.ts`).",
+    "Grant shares: seed 10, round 4 is 36 = 45 x 0.8; seed 4, round 3 is 20 = 40 x 0.5 (`node .audit/r23/grant.ts`).",
+    "The move's last card at 960x540:\n- Before the fix: the card was 25..515 with a computed max-height of 456 px, and the button reached 532, outside the card.\n- After: card 33..507, button bottom 490.\n- Command: `node .audit/r23/lastcard.ts`, and first-half-check's 'the last card and its button stand inside the window'.",
+    "The move's last card says 'Moved in month 8' with the calendar lit at 8, and 'The landing costs $35.0M, leaving $66.8M.' (`node tools/first-half-check.ts .audit/r23/fh-island 1 --island`).",
+    "Vitest at f1cf906e: 295 files, 2413 passed, 7 skipped, 716 s (on-worker w2 `pnpm vitest run --maxWorkers=4`).",
+    "Test-door proof: all checks passed, 54 frames, 4.0 minutes (on-worker w2 `pnpm build && node tools/test-door-proof.ts`, .audit/r23/door-4.log).",
+    "Words: about 248 put on and about 73 taken off (`node .audit/r23/count.ts`, plus a hand count of the git diff from 35e673b6 to HEAD)."
+   ],
+   "not_done": [
+    "When the switch flips, a save made in the six rounds' run (dinopark.builder) in rounds 4 to 6 does not yet open at the lease. `islandAtTheLease` exists, but islandDay does not read the old key. It is listed in step-10-list.md as must-move-first.",
+    "The island screen on main ignores `IslandStart.onCut` and `IslandStart.morning`, which are only on lane/island 1e63b786. So on main the day reaches the bell only through a staged save, not a click, and the morning shows no morning card: i-morning.png is the island at month 1 with nothing saying it is the morning. I asked the island lane in asks/island.md.",
+    "The island's landing line still starts 'now that you have' (islandWords.ts is the island lane's). I asked in asks/island.md.",
+    "Gallimimus, raptor and dilophosaurus share one sign portrait (art in signs.ts). I asked in asks/look.md.",
+    "Main 96c74d22 (after my gate ask) is not merged. tower-check is not yet tightened to 20; that waits for R171's TOWER.view commit."
+   ],
+   "decisions": [
+    "Step 3 stand-ins:\n- The night over the island is the test door's island-cut night on the 2x2 block.\n- The way out is always the plane, never the town.\n- The night's report is the zoo's `nightReportOf`.\n- The cut in the check is staged in the save.\nUndo: replace them in islandNightOf.ts when the island lane's night and morning land.",
+    "tower-check passes at 15 of 20 (LEAST_OF_20 in tools/tower-check.ts, not in src/core/data, because it is a check threshold, not a game number). Undo: set it to 20 with R171's TOWER.view.",
+    "A refused click on a pen with a part in hand puts the part down and opens that pen's card. Before, nothing happened. This also happens when the ghost overlaps a pen. Undo: drop `penClickedThrough` from fbGame.pick.",
+    "The advisor's good spot is washed gold at 0.75 opacity (FB_VIEW.suggestedOpacity; it was 0.35). Undo: set it to 0.35.",
+    "The first-star line changes by round: rounds before the welfare board say the next two letters bring the fed and clear-view stars. Undo: restore the single sentence in FIRST_STAR.",
+    "A second animal of a kind in hand gets one advisor line, once per screen, giving NOVELTY's share as a percentage. Undo: remove the REPEAT_KIND react in fbScreen.",
+    "On the day late, the strip's demand shows nearMissNeeds (396), not the round's number (440). Undo: use topBar's demand in fbFrame.",
+    "The investors' note reads 'three of a kind, like three hunters', to fit FB_VIEW.tallNoteChars (143). Undo: the old wording with 'mark'.",
+    "The move's last card picture is capped at calc(100vh - 300px) on every move card, so cards fit at 540 px tall. Undo: the CSS line in moveScreen.ts.",
+    "'Moved in month N' counts from 1, like the calendar. Undo: drop the +1 in endMoved.",
+    "The Next month button fills over the 60 s month (CSS animation), with no new words. Undo: remove `.monthfill`.",
+    "The step-10 list is a doc at docs/design/step-10-list.md. Undo: delete the file."
+   ],
+   "asks": [
+    "Coordinator: please gate f1cf906e (ready.md). Main 96c74d22 came after it; I will merge it if you want that first.",
+    "Island lane (asks/island.md): land `IslandStart.onCut` and `IslandStart.morning` on main so the `IslandStartPast` cast can go and the bell is reached by click. Also start `ISLAND_LINES.landing` with 'See...' (R168).",
+    "Look lane (asks/look.md): make the gate-sign portraits of gallimimus, velociraptor and dilophosaurus distinct at map zoom.",
+    "Core: when R171's TOWER.view [5,7] lands, set LEAST_OF_20 to 20 in the same commit, or tell me and I will."
+   ],
+   "dull_or_broken": [
+    "The island's morning (i-morning.png) is the island at month 1 with nothing saying it is the morning after. The night (n-night.png) is the old dome opening on the 2x2 test block, not the player's island.",
+    "In the closure year, the pen's answer bubble (`.pensaid`) is not anchored near the pen. It stands mid-screen over the chat (m-said-first.png, m-pen-answers.png: Rex is at the right edge, the bubble at the left centre).",
+    "The captions under Lobbyists and Next month cover Basil's sign (m-pen-answers.png), and the chat covers Hazel's sign at m-located. Only the moment of the lease line is checked.",
+    "The Continue card in the night still reads 'The island, month 1', not that you are in the night.",
+    "In the investors' round, the owner's 'Personally I recommend...' line pre-empts the advisor's tower move line until a part is placed. Only the picture shows the move until then.",
+    "The tower move's turn arrow can read as 'rotate the camera' rather than 'turn the pen', which still needs a click on the pen.",
+    "Five of 20 follower parks can make no tower in Series B at today's TOWER.view. The letter now stays silent there, but the round has no tower goal at all for them."
+   ]
+  }
+ ]
+}

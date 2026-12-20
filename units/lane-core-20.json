@@ -1,0 +1,68 @@
+{
+ "lanes": [
+  {
+   "commit": "ae951872 on lane/core. Main 85a14158 is merged in e50b7c38, and git status is clean. The head is red, so the last ready line is not a gate ask. The causes are 13 tests owned by other lanes and check:first-half. costs-2.md is on main, copied by the coordinator from 830e731f.",
+   "typecheck": "pnpm typecheck passed at every commit, last at e50b7c38 after the merge with 85a14158. The handoff commits after it change only one doc file.",
+   "tests": "Whole suite at e50b7c38 (flock /home/user/coordinator/.suite.lock npx vitest run --maxWorkers=6): 350 files, 2817 passed, 13 failed, 7 skipped. Each of the 13 is another lane's test meeting core's unpublished rounds, and each passes on main.\n- room.test.ts (7 tests) and roomView.test.ts (2): on compact, the room's south-west quarter finds other pens.\n- vagueNeverWrong.built2: careful 14's job is reached only round the back.\n- tools/play/look.test.ts: station 211 on exposed is not seen from 50 m.\n- tools/night-growls.test.ts: on sprawling at seed 1, the first-timer meets no bite.\n- band.test.ts, R172 floor: thin walks 1176 m against the 1200 m floor.\n\nCauses:\n- The first 12 come from the test parks that core round eighteen saved again for R171 (TOWER.view [5, 7]).\n- The band floor comes from this round's step 3. With stations at the old anchor, thin walks 1656 m.\n\nOther checks on the gate's worker (w2) at e50b7c38:\n- pnpm build: ok.\n- node tools/save-check.ts: all checks passed.\n- pnpm check:island: passed.\n- pnpm check:first-half: FAILED on \"the closure year\", pen 6's sign under the caption. This is the builder's framing failure; I did not touch it.\n\nAt 41940660 the w2 gate showed 3 failed of 2719. One of them, the test page's island station counts, was caused by my step 3 and is fixed in 3e1a311b.",
+   "done": [
+    "Step 1 (changed by ADDENDUM 33 part 2), the second costs table. docs/design/round-8/costs-2.md is written: each number with its command, the printout at the end, the recommendation labelled as the lane's, no machine paths. The coordinator has put it on main. The recommendation is set in src/core/data/island.ts, still behind ISLAND_COSTS.on false: the lease rises with the years held (ISLAND_LEASE, leaseRises true; $0.25M+$0.25M a zone, then $1M+$1.5M, then $2M+$2.5M), a resort costs $2.5M, and security and 07's comfort curve stay as in the first table.",
+    "Step 1 extras: ISLAND_LEASE and leaseOf (src/core/island/costs.ts) with a test. tools/island-costs.ts gained: 'ahead after 3 months', first-year versus later margin, a resort's card for five more than demand, five resorts more than demand against building to demand, net-based cut gains, and the flags --cutTo, --lease, --leaseYears, --security, --bill, --comfort, --reserve, --perSeed. Also the bill reader (src/core/island/reader.ts, READER).",
+    "Real bug fixed with a regression test: a player below zero could not cut a budget or set a keep, because every act was refused for cash, free ones included (src/core/island/acts.ts; test in costs.test.ts).",
+    "Step 2: the three test islands are frozen as data (src/core/data/islands/{thin,rich,fenced}.ts, written by tools/reference-islands-save.ts, which has --check). referenceIsland reads them, and islands.test.ts holds each island's hash. The check can fail: changing one pen's heads failed it. Night tools and round 7's sim print the same output. Level pins did not change. Gameplay, pack and way were told.",
+    "Step 3: the island's own stations stand on its night where its day draws them, with their manning (IslandNight.stations). R179's supplied station, manned, goes in the landing zone when none was built. Tests on the three frozen islands show only stations moved. The three islands are re-pinned. Gameplay, way and pack were told. The test page's island lines are updated (thin 5, rich 6, fenced 4 supplied stations).",
+    "Step 4: cutReading(island).stations carries manned, half or shut from the station budget, with a test. One line in asks/gameplay.md.",
+    "Step 5: IslandView.statement gives the largest cost, the resort that lost most, and above, below or level with last month, with a test. One line in asks/island.md.",
+    "Merged main three times (a6900bcb, c7a378d7, 85a14158). The level pins and packRacks' racks are pinned again on the merged parks, with the old pins named in comments.",
+    "Handoff page docs/dev/handoff/core.md, as R192 asks.",
+    "Ready lines for steps 1 to 5 and a last line in asks/ready.md. Asks to way, gameplay, room and coordinator. The w2 play-core tree, its branch and the c20 files there are removed. Local /tmp folders are removed."
+   ],
+   "measured": [
+    "The trim from 5 to 3 at the recommendation, ahead after 3 months: careful 16/20, firstTimer 17/20, noSafari 18/18, shown 20/20, neglect 12/19, follower 8/20, optimiser 3/20. Command: node tools/island-costs.ts --seeds 1-20 --cutTo 3 at 297385d8.",
+    "Why the follower is behind: on the 8 seeds where it shuts a station, it saves $1.8M a month and is $5.4M ahead. On the 12 seeds where the trim to 3 shuts a fence ($0.6M a month), the zone goes 3 then 2 the next month, while the uncut copy goes 5 then 4 (most likely a growing pack; the per-seed run shows ratings, not pack heads), and the follower is $3.8M to $9.8M behind. Command: node tools/island-costs.ts --seeds 1-20 --players follower --cutTo 3 --perSeed at f7cc7a4b.",
+    "Billing ratings 3 and 4 as 5 does not change the follower: bill added still $3.0M, ahead 8/20. Command: --bill 4,3,2,0.5,0.5,0.5,0.25,0,0,0,0 at 297385d8.",
+    "The cut from 5 to 2 for the follower: $15.0M of takings lost and $6.0M more bill in 3 months. Command: --cutTo 2 at 297385d8.",
+    "Dearer security (x2.5) as one row: the follower's trim is ahead on 14/20, but as played the shown player is sold on 12/20 and the neglecter on 14/20. Command: --security 2.5 at 297385d8.",
+    "Rising lease against flat, at resort 2.5. Command: --players follower,careful,firstTimer,shown,neglect --cutTo 3 --lease flat at 297385d8.\n- follower: first year 14% -> 27%, after 47% -> 43%, sold 3 -> 1.\n- careful: first year -21% -> 5%, after 22% -> 10%.\n- firstTimer: first year 38% -> 46%, after 47% -> 33%.\n- shown: sold 4 -> 1.\n- neglect: rescued 6 -> 10.",
+    "Steeper lease tables (at cae0b5bc with --security 0.4):\n- 1+2, 2+3: careful after the first year 0%, neglect sold 5.\n- 0+0, 1+2.5, 2+4: follower 32%, careful -7%, neglect sold 11.",
+    "Five more resorts than demand at the recommendation: a resort's card loses in most months for careful 15/20, firstTimer 11/20, neglect 11/20, noSafari 8/20, follower 7/20, optimiser 0/20, shown 0/20. Building to demand, cards lose on 0 to 1 seeds. Command: same as above, at 297385d8.",
+    "At resort 2 the follower's card loses on 1/20 and the careful player's on 5/20. At resort 3 the follower's loses on 13/20, but the shown player is sold on 7 and the neglecter on 10. Command: grid7 at cae0b5bc.",
+    "Security's share at rating 5: 17 to 26% across the seven players (careful 26%). Command: at 297385d8.",
+    "Bill reader: reserve 0 leaves 37% against the follower's 41%; reserve 2 leaves -25% at $13.9M a month in takings. Commands: --players reader --reserve 0 and the default run, at 297385d8.",
+    "Step 3 effect on thin's band walk: 1176 m with day spots, 1656 m at the anchor (rich 1752 vs 1800, fenced 1608 vs 1512). Command: node .audit/c20/thinwalk.ts at a233d494.",
+    "Island-night supplied stations: thin 5, rich 6, fenced 4. Command: node .audit/c20/supplied2.ts at 3e1a311b.",
+    "Suite counts, as in tests: e5b030da 334 files / 2 failed (local --maxWorkers=3); a233d494 347 files / 4 failed; e50b7c38 350 files / 13 failed."
+   ],
+   "not_done": [
+    "No green head. The 13 red tests are in other lanes' files (room, way, gameplay, his side's tools/play), and the fix for the 12 that follow from R171 would mean undoing a ruling. I left all of them red and asked the owning lanes. check:first-half is the builder's.",
+[a line withheld: it names something private]
+    "The view field for the losing trim is named here and in the handoff, not built.",
+    "No gate ask was written. A red head cannot be asked for, and the brief's after-step-2 gate ask was never made."
+   ],
+   "decisions": [
+    "Recommended a lease that rises with the years held: 0.25+0.25, then 1+1.5, then 2+2.5. Reason: it eases the follower's and the careful player's first year and tightens later months, without selling the leisurely players that the steeper tables sell. Undo: ISLAND_COSTS.leaseRises false.",
+    "Resort budget 2.5 (was 2). Reason: at 2.5 the extra resorts' cards lose for 4 of 7 players with no player sold more than 2/20 under the rising lease; at 3 the shown and neglect players are sold. Undo: budgetM.resort 2.",
+    "Security stays at the first table's numbers. Reason: the coordinator's change after ADDENDUM 33, and x2.5 sells the shown player on 12/20 and the neglecter on 14/20. Undo: --security 2.5 shows the other choice.",
+    "The trim's target is measured as 'ahead after 3 months' (summed net differences), and 'frees the named buy' is also printed. Reason: his side's new wording, 'come out ahead'.",
+    "'Five more than demand' builds one resort a month from month 6 while cash allows, and the card is (took - cost) per landing resort. Undo: only the tool lines.",
+    "Pinned the level pins and packRacks' today racks again at the c7a378d7 merge from the merged tree, with the old pins in comments. Reason: both sides changed the same levels. Undo: the comments name the previous pins.",
+    "READER.reserveMonths stays 2, as the brief worded it, though it stalls the reader. --reserve 0 shows the useful line."
+   ],
+   "asks": [
+    "way (asks/way.md 06:22Z): vagueNeverWrong.built2, careful 14's job reached only round the back on core's R171 parks.",
+    "gameplay (asks/gameplay.md 07:58Z): band.test.ts R172 floor, where thin's walk is 1176 m against 1200 after step 3's station spots; is the floor hard, or may a tour be one cell short? Also night-growls on sprawling seed 1 with no bite.",
+    "room (asks/room.md 09:00Z): room.test.ts and roomView.test.ts on core's re-saved compact park.",
+    "coordinator (07:59Z and 09:00Z): tools/play/look.test.ts, station 211 on core's exposed park (his side's tool). Also the choice between landing the other lanes' fixes and undoing R171 and step 3 to reach a green core head.",
+[a line withheld: it names something private]
+    "Coordinator's 06:01Z question, what a screen would show before the follower's losing click. As a view field: for each of our zones, for each security budget kind built there, the rating at full, half and shut now (e.g. IslandView zones[z].budgets[kind].ratingAt {full, half, shut}), and next month with the pack as it will stand (ratingNextMonth). The follower's case is 5 to 3 at the click, then 2 the next month (kept copy 5 to 4, most likely the pack's growth)."
+   ],
+   "dull_or_broken": [
+    "A player who trims one fence in a zone with loose meat-eaters loses money: the zone drops to 2 a month later, the bill rises and guests fall, and nothing on the screen warns them before the click.",
+    "Building five resorts too many does not show a loss on the cards for a growing island like the follower's or optimiser's: the island's room takings shared by bed fill the new resorts, so the cards earn.",
+    "A cut station is now carried to the cut as shut, but the night does nothing different at a shut post, so the trim's only regret at night is unbuilt.",
+    "On the island screen the landing zone draws no stations (openPieces runs only for non-landing zones), while the night now places the landing's own stations.",
+    "With the island's stations where its day draws them, thin's night walk is one cell under gameplay's floor (1176 m), and thin's night now supplies 5 regulation stations, up from 3.",
+    "The scripted follower still keeps about 41% of a late month whatever the costs are, because hunts and safaris carry it. Money is tight only in the first year and for the careful and neglectful players."
+   ]
+  }
+ ]
+}

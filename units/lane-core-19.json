@@ -1,0 +1,65 @@
+{
+ "lanes": [
+  {
+   "commit": "d3aa36f1 (lane/core, main 93cfbc1e merged). The round's own commits: 86ed6fdd, e53f2812, 5bb97232, b97a8f87, 12a177dd, b42df168. NOT a gate ask: check:first-half fails (see asks).",
+   "typecheck": "pnpm typecheck passed at d3aa36f1 locally, and at b42df168 and 5bb97232 on dinopark-w2.",
+   "tests": "Whole vitest at b42df168 on w2: 324 files, 2660 passed, 7 skipped. At 5bb97232 on w2: 323 files, 2652 passed; pnpm build ok; node tools/save-check.ts all checks passed; pnpm check:island passed. pnpm check:first-half FAILED at 5bb97232: \"the closure year: no caption, button or chat line stands over a pen's sign (pens covered: [6])\". Pen 6 is Rook, top right of the zoo; its sign sits under the caption \"The zoo earns $12.5M a month.\" Frame is dinopark-w2:play-core/shots/first-half-island/m-clock.png, with a copy at /home/user/trees/lane-core/.audit/c19/fh/m-clock.png. The zoo is the follower's seed-1 park, which core eighteen's tower view (R171, not on main) moved. The overlap is in the screen lane's framing (src/game/builder/fbScreen.ts / src/game/move/moveScreen.ts), so I did not touch it. Added: src/core/island/costs.test.ts (8 tests, one a regression for holdsOf throwing in the month the island is sold). Local reruns passed: c19.test plus costs.test (19 tests) and src/core/island (16 files, 127 passed).",
+   "done": [
+    "The 23:57Z check:island fix (council asks 27 and grants $18M) passes check:island at 5bb97232.",
+    "(A) Step 1 was done before this part of the round: IslandView.holds (by, unseen, lift) in src/core/island/holds.ts, the replay of local-10, and the test that the named buy lifts guests. One change since: the lift is now read by the shown player only.",
+    "(B) Step 3 dropped per ADDENDUM 31: the ISLAND_MISS rule is removed from data, month.ts, state, view, tests, tools and 07 (86ed6fdd).",
+    "Merged main 17462c2d (e53f2812). The test page takes main's map column and keeps the lane's island rows; the parks' station counts were re-read by the testDoor check; all six level pins re-pinned on the merge. Merged main 93cfbc1e as well (d3aa36f1).",
+    "07 section 20's count rows measured again with island-table --ranges (5bb97232).",
+    "(C) R187 (b97a8f87): ISLAND_COSTS.on, off everywhere. With it on: the lease as the month's first line, a budget for every building kind, food for every head less what growing fields cover, full/half/shut settings (a budget act; half a station loses half its points, rounded down; half a resort, half its beds; half the pens, half their draw), and a MonthReport.costs statement with takings by source and each resort's took-against-cost card. Three month-ends below zero bring the investors' bridge once, then the forced sale. Every number is a [guess]; the undo for all is on: false.",
+    "tools/island-costs.ts: the five-target table for the seven players over 20 seeds, plus --set for tuning and --trace.",
+    "Chose the numbers from a 48-point grid (.audit/c19/grid.sh, grid-score.py).",
+    "docs/design/round-8/costs.md (b42df168) is written for his side: plain words, each number with its command, the whole printout included.",
+    "Told the coordinator in ready.md and coordinator.md, the island lane (statement fields, the miss removed) and the builder lane (its 00:11Z ask not done this round).",
+    "(D) Steps 4 to 6 tests from earlier in the round still pass after R187: bell cut, herd growth, a resort at full beds.",
+    "Deleted core's own old /tmp trees (c10before, c11-*, c16-gate, c16-s3, c17-old, c18-gate, c18-head) as the coordinator asked at 02:48Z. The disk went from 72% to 68% used."
+   ],
+   "measured": [
+    "node tools/island-costs.ts --seeds 1-20 at 12a177dd (/home/user/trees/lane-core/.audit/c19/costs-full.txt): takings left over per month, median player-month [range]: follower 46% [-42..52], optimiser 36%, careful 4%, neglect 18%, firstTimer 45%, noSafari 43%, shown 9%. Target 10-20%: not met.",
+    "Same run: security's share of costs with every zone topped up to rating 5: follower 17%, optimiser 20%, careful 23%, neglect 24%, firstTimer 21%, noSafari 24%, shown 16%. Target 15-25%: met.",
+    "Same run: cutting security from 5 to 2 frees the named buy within 3 months on 1/20 seeds (follower), 0/20 (optimiser, careful), 1/19 (neglect), 0/19 (firstTimer, noSafari, shown). Follower over the 3 months: budgets saved $4.5M, takings lost $13.7M, breakout bill up $6.0M.",
+    "Same run: six idle months from month 6 go below zero on 2, 0, 0, 0, 1, 2, 3 seeds of 20 (players in the order above). Five empty hotels sell only the careful player (bridge after 3 months, sale after 6, on 7 of 10 seeds). The follower still nets +$12.6M a month with them.",
+    "Same run: cash at the end, costs off then on: follower $78M to $44M, optimiser $163M to $50M, careful $86M to $18M, neglect $82M to $20M, firstTimer $89M to $36M, noSafari $381M to $67M, shown $64M to $23M. Islands sold with costs on: 1, 0, 0, 1, 1, 1, 1 of 20.",
+    "node tools/island-costs.ts --seeds 1-8 --players follower,careful,neglect --set (every cost x1.3): sold on 4/8, 3/8, 4/8 seeds. At x1.6: sold on 8/8, 6/8, 8/8.",
+    "node tools/island-table.ts --ranges at e53f2812 on w2: no-safari months with no click back to 16..19 seeds; raptors 8+6.",
+    "Before costs, follower seed 1 (node .audit/c19/costs-scale.ts follower 1,4): takings $2-14M a month in months 0-5, $60-100M by the end."
+   ],
+   "not_done": [
+    "No gate ask. check:first-half fails on lane/core because of the move screen's zoo framing (another lane's code). The coordinator has been asked who fixes it.",
+    "Targets 1 and 3 are not met, and costs.md says why. Target 1: the scripted players spend everything early, so costs high enough for a 10-20% margin sell them before their late months. Target 3: lost comfort and a higher breakout bill outweigh the budget saved, so targets 2 and 3 cannot both hold under 07's comfort curve.",
+    "A cut station is still a manned post at night (06's 'a post with nobody at it' belongs to the night's rules).",
+    "No per-zone net figure and no view fields (per ADDENDUM 31: no screen).",
+    "The builder's 00:11Z ask (the island's own stations in islandNight) is not done.",
+    "The full check suite has not run at d3aa36f1. Its last full set was 5bb97232; whole vitest last ran at b42df168. The merge since brought only main's R190 code (input, map key)."
+   ],
+   "decisions": [
+    "readsLift is ['shown'] only (undo: ['shown','noSafari']). If the no-safari player reads the lift, it meets the Tourist Board on 13..20 seeds, and 07 section 7's 'refusing safaris costs the same date' stops being true.",
+    "'Left over' read as takings minus running costs (the statement), not cash left after buying. The other reading measures how the player spends, not what things cost.",
+    "Food for loose animals is billed too (foodLoose true, following 06's table and his words). Undo is false, which bills only penned animals and single animals bought for the hunt. It made little difference at these prices.",
+    "Budgets are set per building kind per zone, not per building. That keeps the state small, and a screen can still show one card per building.",
+    "No half setting for the track or stable: their work has no half, and halving their budget would be free money.",
+    "Ratings are floored to whole points, so half a first station is worth 1 point, not 1.5.",
+    "A forced sale ends the day with no night and no new screen (Island.debt.sold). playIsland stops there.",
+    "No shop was added: the island has none to build.",
+    "The bridge pays off the debt and leaves $10M (ISLAND_BRIDGE.loanM).",
+    "The numbers were chosen by a grid, with x1.3 and x1.6 tried. All are [guess], and the undo for all of them is ISLAND_COSTS.on false.",
+    "Did not fix the first-half framing: it is the screen lane's code, and it is a design call (shrinking the zoo against moving the captions)."
+   ],
+   "asks": [
+    "Coordinator (asks/coordinator.md): who fixes the move screen's framing, so a pen sign on the zoo's top edge is not under the right column's caption? Until then lane/core fails check:first-half.",
+    "His side, on costs.md: choose between targets 2 and 3. Options: a flatter comfort between ratings 2 and 5, security above 25% of costs, or measuring the cut from 5 to 3. And confirm the reading of 'left over'.",
+    "Island lane: per-zone net or SettingView net pay only after his side has read the table."
+   ],
+   "dull_or_broken": [
+    "With costs on, the scripted players never read the bill. They spend to their last dollar early, never set a herd's keep while food is billed for heads past the 12 that draw, and the careful player sits at a 4% margin. A person would see cash pinned near zero for months with no explanation until a statement or card is drawn.",
+    "Cutting security to 2 loses money on most islands: comfort 0.8 and a higher breakout bill cost more than the budget saves. A player who tries the cut the owner wants to feel tempting will find it does not pay.",
+    "Five empty hotels do not hurt most players (follower +$12.6M a month after them), so 'you don't just build a hotel and it makes money' does not show yet.",
+    "On the live screen: the closure year's caption 'The zoo earns $12.5M a month.' covers Rook's sign on the follower's seed-1 zoo."
+   ]
+  }
+ ]
+}

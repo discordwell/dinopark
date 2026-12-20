@@ -1,0 +1,82 @@
+{
+ "commit": "6dd3ed0f (lane/look; main f4efea89 merged at cf148bb5). A ready line and \"gate wanted: 6dd3ed0f\" were appended to /home/user/coordinator/asks/ready.md.",
+ "typecheck": "`pnpm -s typecheck` printed nothing (clean) at 6dd3ed0f, and at every commit before it.",
+ "tests": "Full run, `npx vitest run --maxWorkers=4`, on cf148bb5 (main f4efea89 merged): \"Test Files 198 passed (198) / Tests 1678 passed (1678)\", EXIT 0. At 6dd3ed0f I did not run the full suite again; I ran `npx vitest run src/purity.test.ts tools/look src/core/view src/game/fp src/assets/looks/brochure/regulation.test.ts src/assets/looks/brochure/shelter.test.ts --maxWorkers=4`: \"Test Files 41 passed (41) / Tests 318 passed (318)\". Also at 6dd3ed0f: jobs.test, the sound tests and src/game/sound gave 34 passed. An earlier full run on b6065f6b gave 195 files and 1658 tests passed.",
+ "done": [
+  "Step 1, the sight and the tracer (0be15a14). The tracer now runs from the muzzle to where the shot went, uphill or downhill. Before, it lay level at the shot's end height, so a miss looked like a line climbing into the sky. Fixed with an optional EntityView.tilt, tracerFrom() in firstPersonView.ts, and the renderer's YXZ turn. The regression test covers 5, 20 and 40 m, hits and misses. The sight is now four paper ticks round an open middle, each inside a dark rim, sized in print pixels (src/game/fp/sight.ts, SIGHT). A player sees it on the dark meadow, the lit station front, the flare's red, the sky and the map's paper (.audit/r16/w2s1, .audit/r16/live0). Tools: tools/look/aim.ts and tools/look/live.ts (3aa6307e).",
+  "Step 2, hands not claws (9ed67571). While E is held, the hands and the rifle play the kit's new 'hold' clip at the pull's share. The rifle drops out of the firing pose to the right hip, below 0.75 of the frame's height. The left hand is a fist in its sleeve on the lever handle and moves down with it. Before, they played the one-shot 'interact' clip, an open hand pawing beside a rifle still at the ready. Regression tests: firePose.test 'the pull' and the view test 'through a hold'. In red light (docs/proof/look/night/r16/lever-reach-0.png and -2000.png) the hold progress shows two ways: the bar fills, and the kit's handle and keycap slide down with the share.",
+  "Step 3, a man's marks are not yours (b6065f6b, 20f5a0e0). The camera shakes only for a hit you take, never for a man's (tested). A spent man's outline is the paper colour, not red. '0/6 ALIVE while alive' is solved by the row having no count or words at all, since round fifteen: six faces are the men, and your own life is the hands and the rifle. Frame: nobody-left.png, all six crossed while the player plays. The HUD's header comment now says so.",
+  "Step 4, the kit's objects:",
+  "- The lever (18faf064). relay.box is variant 10 + the packs in a job's earshot, so its red lenses light from the left. The lead and a pulled lever show none (41c926cd fixed my own test, which had counted the lead). My red lamp column (jobLampsOf, jobLampPrint) is deleted.",
+  "- The station (18faf064). station.security is variant 100 + n brass on the rack, up to 16, and none once the rack is taken. My rack ticks (racksOf, rackPrint, RACK_MARKS) are deleted.",
+  "- The shelter door (41c926cd). It uses the kit's socketVariant numbering (SHELTER_SOCKETS). The lead's place is drawn as 'station', the station it wakes, because the kit has no bare lever. The lamp overlay is off wherever the sockets show. shelter.test.ts checks the view's door variant by decoding it with the kit's socketIds.",
+  "- The map (6bc8abbf). The held map inks jobs with jobInk's ten shapes in place of my 11x9 grids, on the paper and on the zoom circle's rim.",
+  "- The brass row (c2d158f1) uses the kit's rifleRound in fours.",
+  "- The lever's E (e06eb056) is the kit's prop.keycap on the handle's face and slides down with the handle. The screen no longer draws its own keycap there (Keycap.onObject).",
+  "- The horn (6dd3ed0f) blasts the same number of times as the lenses show; this was sound's ask at 22:02Z. Frames: kit-before.png and kit-after.png, lever-6-before-after.png, station-8-before-after.png, kit-door-8/-20.png, map-kit-shapes.png, brass-row.png.",
+  "Step 5, the owner's sentence (75c19cc1). Readable at 5 m straight on and at 4 m from either side (sign-after.png). Two changes. The type now fills 0.86 of its paper instead of 0.95; at 0.95 the last letters of each line ran into the frame and were eaten from an angle. The night type is drawn heavier with an outline; before, 'l', 't' and 'i' dropped out of 'public' and 'within' at 5 m, because the half-size, nearest-sampled night sheet left each stem two texels wide. regulation.test.ts fails if any letter leaves the paper's margin or the paper leaves its board; it fails at the old 0.95. The owner's dated comment in regulation.ts is untouched. Day signs and the builder's letter were not changed.",
+  "Step 6, small things. The brass row and the flare count go down while the map is up (d583129a, tested, verified to fail without the fix); map-kit-shapes.png shows the bottom of the map clear. Keycaps sit in a dark rim so E holds on bright ground (184539c6, tested). WISH YOU WERE HERE: art's night-core commit 4202804e already draws the postcard header (CALDERA and WISH YOU WERE HERE) by day only, so at night there are no words on the map, and I kept that.",
+  "Asks answered and other changes:",
+  "- Coordinator's RED: tools/look/follow.test now reads the keycap (ec2811b0).",
+  "- Gameplay (1): the end card now says how many times the night began again, not 'saves' (f3b87e04).",
+  "- feel and actors: answered in their ask files.",
+  "- New asks written to sound, gameplay and art."
+ ],
+ "measured": [
+  "Full suite on cf148bb5: 198 files, 1678 tests passed, 677.96 s (`npx vitest run --maxWorkers=4`, log .audit/r16/vitest-full-3.log). On ~f3b87e04: 198 files, 1673 tests passed (vitest-full-2.log). On b6065f6b: 195 files, 1658 tests passed (vitest-full-1.log).",
+  "Frame rates from `node tools/look/live.ts <out> <states> --settle 2500`, local, this machine loaded (load 7 to 15):",
+  "- sign frames before: 8.9, 8.6, 17.1, 12.0 fps; after: 15.0, 15.7, 15.4, 11.6 fps",
+  "- kit before (kit0): 6.5, 8.1, 5.7, 11.8, 5.7 fps",
+  "- kit1: 4.4, 6.1, 3.1, 7.9, 13.6 fps; kit1 at 20 m: 2.4, 1.5, 2.4 fps",
+  "- kit after (kit2): door-8 4.9, door-20 12.6, lever-6 13.0, station-20s 16.2 fps",
+  "- nobody-left 9.1; brass 5.7 and 6.5; map 8.8; lever-reach 1.7 fps",
+  "Every frame this round is under 20 fps, and the ready line says so. Earlier in the round, dinopark-w2 gave 9 to 14 fps, then 0.1 to 0.5 fps at load 28 to 37.",
+  "Regulation sign geometry (from the constants in prop.sign.regulation.ts and NOTICE_TYPE): the longest line fills 0.86 x 1.91 m = 1.64 m of paper, leaving 0.13 m each side, against a required margin of 0.05 x 1.91 = 0.096 m. At the old 0.95 the margin was 0.048 m, and regulation.test.ts failed (`npx vitest run src/assets/looks/brochure/regulation.test.ts` with measure set to 0.95: 1 failed, 2 passed).",
+  "Packs in earshot by relay in the compact park's state (/tmp/relayface.ts, breachView on .audit/r16/aim/hold-compact.json): relays 2, 3 and 4 each 1, relays 1 and 5 none.",
+  "Horn reach before the fix: the engine counted TRUCE.noise.relay.cells 3 x 24 m = 72 m; the lenses count JOB_LAMPS.earshotMetres 48 m (read from src/core/data/animals.ts and look.ts).",
+  "Brass row, 12 rounds wide: width = 2 + 11 x 6 + 2 x 2 + 5 + 2 = 79 print pixels, within the 80 that brass.test allows (`npx vitest run src/game/fp/brass.test.ts`, passing)."
+ ],
+ "not_done": [
+  "The restart frame (R131: the row whole and the pulled sockets still filled after the night begins again). R131 (1959bb56) is not on main, and on this branch a lost night still clears relaysOn, so I could not take a true frame. I asked gameplay to tell me when it lands.",
+  "Gameplay's jobs in the rules (lane/gameplay ed3ef57b: socketsDone, power.ts packsInEarshot, BreachState.pulls, jobPulled, leadOf) are not on main, so nothing is wired to them yet. Today the view counts packs from where they stand, and the sockets fill in board order, not pull order.",
+  "The HUD corner still uses my own door picture with its place icons (sockets.ts placeSvg). The kit's socket() draws on a canvas, and the corner is an SVG string tested in node, so swapping it needs a small change on the art side (export the shape path data) or a canvas in the HUD.",
+  "A hit's tracer still ends on the eye's line, not where the blood is drawn on the animal (feel's suggestion).",
+  "The white bar on the horizon: not found. local-1's own notes say a far white bar was a tour jeep's lamp, but I have no frame from local-3 and made no change.",
+  "The gold call lamp on the map: not changed. Nothing yet ties it to the big one's call.",
+  "Actors' items: STEP_IN's pink blob at the frame's edge, the still eye pair's brightness at 24 m, and a far large animal's pose past 24 m. No change.",
+  "The builder's cut first frame that reads as a broken render: not judged.",
+  "Proof frames were taken on this machine at 1.7 to 17 fps, not on dinopark-w2 at a real frame rate. w2 went to 0.1 fps under load and I did not go back.",
+  "The regulation sentence by day (builder placements) was not checked against a frame. The night sign and its test are the only checks.",
+  "Gameplay's rifleHolds(level) capacity is not on main. The brass row still holds AMMO.stationRounds = 24, which is two rows."
+ ],
+ "decisions": [
+  "I kept marker.relay, the beacon above each lever, although the kit says to omit it. It carries R114's board number, and src/core/scripted/screenEye.ts navigates by it. Undo: delete the beacon entity line in firstPersonView.ts's relay loop and move screenEye to relay.box.",
+  "I kept the kit's pieces instead of mine at 20 m. At 20 m the kit's lens still shows as a red pixel on the lever top (.audit/r16/kit1/z20a.png). The kit's brass reads better than my ticks from 8 to 20 m (station-8-before-after.png). Two red signals over one lever could read as eyes. Undo: restore jobLampsOf, racksOf, jobLampPrint, rackPrint and RACK_MARKS from 18faf064^.",
+  "An empty socket is not read as the lever's red lamps. A socket is a hollow red bezel on the door or in the corner; a lens is a filled red block in a row of four on top of the lever. I made no change. Undo: none needed.",
+  "The lead's job shape is 'station', the station it wakes, because the kit's ten shapes have no bare lever. This puts the station badge in the first socket of the door and the corner. Undo: the one line `if (r.kind === 'lead') return 'station'` in jobs.ts jobShapeOf. The door then falls back to its lamps.",
+  "The sockets fill in board order, because the rules keep no pull order. Undo: read BreachState.pulls when gameplay's jobs land.",
+  "A pulled lever shows no lit lenses. The kit wants the lenses its pull called, but the state does not save that number. Undo: read pulls[].packs once it lands.",
+  "Sign type: 0.86 of the paper, an outline weight of 2.5 px on the night sheet, and a margin of 0.05 (NOTICE_TYPE in look.ts). The heavier night type is blocky but whole. Undo: set measure back to 0.95 and nightWeight to 0.",
+  "The brass row and the flare count are hidden while the map is up. Undo: the early return in hud.ts ammoOf.",
+  "The brass row now draws the kit's 5x13 rifleRound in fours, a larger plate than my 3x9 in threes. Undo: c2d158f1.",
+  "Keycap rim: 1 print pixel of SIGHT.rimInk. Undo: KEYCAP.rim to 0.",
+  "Horn count: min(LEVER.lenses, packsInEarshot) at 48 m, the same as the lenses. Undo: drop hornCalls in firstPersonView.ts sounds(), and the engine counts from the scene at 72 m.",
+  "I did not take actors' proposed 'YOUR DETAIL: NOBODY LEFT'. The row stays wordless. Undo: put detailStatus's label back in hud.ts."
+ ],
+ "asks": [
+  "sound (asks/sound.md, answered at 22:02Z and done by me in 6dd3ed0f): nothing further.",
+  "gameplay (asks/gameplay.md): (1) save the packs a horn called at the pull, so a thrown lever keeps its lenses; (2) save the order of pulls, which BreachState.pulls in ed3ef57b now offers; tell me when R131 is on main so I can take the restart frame. I will move jobs.ts onto your socketsOf, socketsDone, packsInEarshot and leadOf when ed3ef57b lands.",
+  "art (asks/art.md): I changed your kit in a few places: lettering.ts typeset gained a measure, typeLayout and the heavier night type; prop.sign.regulation exports its board and paper; equipment.ts has the 'hold' carry and leverHand. Please confirm, or tell me what to change. I would like the ten shapes' path data exported, so the HUD corner's SVG can draw socket() without a canvas.",
+  "feel (asks/feel.md): please drop your 8f431193 `.fp-hud .cross` ring when lane/look lands. My sight replaces the dot on the same element, and the two conflict.",
+  "coordinator: gate 6dd3ed0f. The frames are local runs under 20 fps; w2 was at 0.1 to 0.5 fps under load."
+ ],
+ "dull_or_broken": [
+  "The full brass plate (24 rounds, two rows of 5x13 kit rounds) is large now: about 300 x 150 screen pixels in the bottom middle, over the rifle. It needs gameplay's rifleHolds (one row) to shrink.",
+  "The regulation sign is whole up to about 5 m straight on and 4 m from an angle. At 8 m it is grey mush (sign-8.png): no cut-off sentence, but nothing a player can read either. The heavier night letters look blocky.",
+  "The lever's lenses are only one or two red pixels at 20 m, and the lever sits beside the gate decks, so along its approach the decks and the pack hide it at 20 m (lever-20a/-20b).",
+  "The first socket on the shelter door and in the corner shows a station badge for the lead's job. A player may not connect it to the first lever they pulled.",
+  "The sight sits over the held map's paper, so the map can look like something to aim at. The brief listed the map as a ground the sight must show on, so I left it.",
+  "With every man spent, the six red crosses fill the top left while play goes on. That may read as game over for a moment before the hands and rifle say otherwise (nobody-left.png).",
+  "Every frame this round ran at 1.7 to 17 fps on a loaded machine, so motion at a real frame rate (the tracer's flight, the hold's slide) has not been checked here."
+ ]
+}

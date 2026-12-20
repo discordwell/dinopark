@@ -1,0 +1,71 @@
+{
+ "commit": "72305c02 on lane/look. It merges main b5793a04, which carries actors 0600ef65. It is not pushed. I wrote \"gate wanted: 72305c02\" in ready.md.",
+ "typecheck": "On w4 at 72305c02, `bash .audit/r20/gate.sh` printed TYPECHECK OK. pnpm -s typecheck was also clean locally at every commit.",
+ "tests": "On dinopark-w4 at 72305c02 (`bash .audit/r20/gate.sh`): purity 1 passed; vitest --maxWorkers=3 printed 215 files and 1834 tests passed; check:opening was ok (still-1-caught, still-2-restart), exit 0. Locally, the full `npx vitest run --maxWorkers=3` also passed 215/1834, and tools/words.test.ts passed 5/5.",
+ "done": [
+  "Coordinator's frame-rate ask: measured; the halving did not reproduce on w4; the door-gpu --budget tool row is left in place; ready.md line written. Numbers are in 'measured'.",
+  "Step 1 (the man's scene), done. Actors 0600ef65 is on main and merged. (a) The man's rifle flashes from his side at each Actors.shots() (manFlash.ts, f553b5c8). (b) His face now goes out at guardDown of the scene the rules began, kept from view.guardSave, not the roster-place shim. Regression test in hud.test.ts uses saveSide against roster saveAhead (46cbc915). (c) Nothing of the player's own hit: no blood burst lands before the eye in the frame where a man's scene takes the hit (test in firstPersonView.test). No strike mark shows during the scene or for a striker on you. The hurt rim goes at the hit.",
+  "Step 1, three staged deaths on a built page (stepped.ts on w4, 30 fps). Frames are in .audit/r20/fr2: save1.jpg, fall.jpg, faces2.png, save2.jpg, save3.jpg. Death 1, compact 1052 s, saveAhead from the left: the raptor fills the view at 3.1-3.8 s, the man is drawn coming in about 4.3-5.0 s, the raptor is on him at 5.6 s, both are down by 6.0 s, and the face goes out between 6.2 and 6.4 s. Death 2, compact 1087 s, saveSide from the right: raptor in the face at 2.9 s, the man comes in from the right at 3.1 s, the raptor turns on him at 3.4-3.8 s, both are down and the face is out at 5.0 s. Death 3, sprawling tell, idle at 670 s, saveSide from the left: the man comes in firing at 5.4 s, the raptor turns at 5.9 s, both are down by 6.9 s, and the face is out by 7.2 s. In all three a player looking ahead sees the man, the animal and the fall, and both bodies lie afterwards; nobody is left standing.",
+  "Step 1, O's in-view men. Only 117 and 164 of O's frames are in docs/play/breach-o; 038, 098, 137 and 154 are not, so those four are classed from O's README notes alone. 038, 098 and 117 were men who had lived a hit, drawn standing beside you by the view's r84 branch (O: 'he is not crossed out'; 098 frozen with his back to the player); these were men left standing after a hit. 137 and 164 were scenes, with the X before the fall. 154 has no note. On main every member hit has died:true and a `fell`, so the r84 branch can no longer run and no man is left standing after a scene.",
+  "Step 2 (R139's mark), done: wired to `tell` (2774cb36, with fixes in 3a13376a). The mark is drawn only for a striker outside the horizontal field of view, farther than 1.5 m, and not during a scene; the red haze gives way to it. Judged on frames (.audit/r20/fr2/tell.jpg, save1.jpg, save3.jpg): the claw (bright slashes at one edge, blinking) and the hurt rim (dark blood on all four edges with drips, still) can be told apart at a glance. Kept both.",
+  "Step 3 (finding the next job), done on the screen side (23020612, 85d870bb). The lead is aimed along the rules' way up to 25 m (aimAlong). The held map draws the lead chevron and moves the H door picture aside, with a blue line to its place, when it would cover you or the next job (map frames .audit/r20/fr2/map.jpg). Findings (leadcheck): after a pull the lead goes to the nearest job not pulled; after a night begun again, with 4 or fewer rounds, it goes to a rack, which O read as 'led back to the done relay'. Gameplay says the rack lead stays (05 rule 6) and asked for it to be marked as leading to rounds; that is not done (see not_done). Gameplay has also moved the far aim into leadOf (8fc829bb, not on main yet).",
+  "Step 4 (when E will work), done (3a13376a, 72305c02). A dead lever, the map and the contain's gate show an empty, dimmer cap from up to KEYCAP_NEAR.metres (1.6 m) beyond their reach, and show E only where E works. The reach of 2.5 m is unchanged. Frames (.audit/r20/fr2/near.jpg) showed the empty cap standing alone at the frame's edge when its thing was out of view; fixed so it is drawn on its thing or not at all.",
+  "Step 5 (cards and marks): 'NOBODY LEFT. THE NIGHT BEGINS AGAIN' becomes 'Nobody left', read for at most 7 s, with the door shown big and its kept sockets. 'CAUGHT. BACK AT THE EXIT SIGN' is now read like the other lines instead of standing only through the red beat. The two grey spare squares under the H card are gone from the card and the map's door (854472f3). The key and flask on the exposed map stay: they are the gate and lab jobs' place shapes, the same as on the door's sockets. The red ring with a gold star stays: it is the STAFF door's red wheel and the player's own muzzle flash (frame 171), world art. The red ring on the player's own portrait stays: it is the 'last' state, when no man is left to step in.",
+  "Tools: door-fps.ts (new; --variants, --meshes), door-gpu.ts (new; --budget), follow.ts (--glance, --sprint, counts `behind`), r17-states.ts (new moments hurt, save, save-2, save-3, tell, near).",
+  "Housekeeping: ready.md has two lines for 72305c02 (fps, and what a player sees) with 'gate wanted'. asks/actors.md: told actors look no longer reads saveArtOf/saveDown, so their shim can go. The /tmp/look-fps-* worktrees, the w4 fps worktrees and /tmp/lookfps are removed. The remote hand I started earlier was stopped."
+ ],
+ "measured": [
+  "Standing at the compact door, rAF fps per round, w4 under load 12-21 (`node tools/look/door-fps.ts`, .audit/r20/fps-run1.log, fps-run2.log, fps-rounds.log): bc2b5a15 6.4, 15.4, 9.1, 9.3; ced8833c 4.5, 13.3, 5.9, 7.9; main ead705ab + look 4.9, 12.5, 4.5, 7.4, 14.2.",
+  "After 30 s of walking, best round, same tool: bc2b5a15 20.7, ced8833c 24.2, head 27.7 fps.",
+  "Draw calls and triangles at the door, same tool: bc2b5a15 56 / 27466; ced8833c 99 / 34143-36310; head 90-104 / 31272-37841.",
+  "Scene frame timed to gl.finish, best of 3 (`node tools/look/door-gpu.ts`, .audit/r20/gpu-run1.log): bc2b5a15 6.7 ms, ced8833c 7.0 ms, head 8.2 ms.",
+  "With the canvas hidden (`door-fps.ts --variants`): bc2b5a15 53.8 fps, head 58.7 fps. With the HUD hidden: fps unchanged. CPU profile: main thread about 75% idle; GPU process at 370-550% CPU.",
+  "Meshes at the door, head vs bc2b5a15 (`door-fps.ts --meshes`): raptors 140 vs 112; head adds person.detail 14, station.security 7, prop.fall 2 and prop.rifle 2.",
+  "Lost time, glancing sprinter, before (`node tools/look/follow.ts compact exposed sprawling --minutes 20 --glance 5 --sprint`, .audit/r20/follow-glance-before.log): lead behind after a run 39 / 54 / 40 glances; night ended at 758 / 815 / 802 s (compact / exposed / sprawling).",
+  "Lost time, glancing sprinter, after, same command (.audit/r20/follow-glance-after.log): behind 3 / 6 / 2; ended at 521 / 527 / 538 s.",
+  "Continuous walker, `follow.ts --minutes 20` (.audit/r20/follow-before.log, follow-after.log): before 514 / 521 / 614 s, after 512 / 545 / 633 s. Exposed is 24 s slower and sprawling 19 s slower.",
+  "Rules-side experiments, glancing (`.audit/r20/exp.ts`, exp-*.log), behind / ended: lookahead 25 and off-walk cost 2: 4/501, 5/526, 5/619; lookahead 4 and cost 1: 38/623, 26/647, 39/731; lookahead 25 and cost 1: 2/460, 3/508, 5/551.",
+  "Scene timing (`node .audit/r20/facewhen.ts` on st2/compact-firstTimer-save.json): hit at 3.07 s; the rules mark the man dead in the same tick; the row shows his face until 6.33 s, when sceneOf's 3.26 s window ends, just before saveAhead's guardDown of 3.35 s. On the page (g-face frames) the face goes out between 6.2 and 6.4 s; both are drawn down by 6.0 s.",
+  "Which scene the rules chose (`node .audit/r20/savewhich.ts`): compact save: saveAhead from the left, down 3.35 s; compact save-2: saveSide mirrored from the right, down 2.75 s; sprawling tell standing idle: saveSide from the left, hit at 4.60 s.",
+  "Strike marks against what is in view (`node .audit/r20/tellsat.ts` on compact save at 1.0 / 2.0 / 2.9 s): two strikers have told; one at -29 degrees is in the frame and gets no mark, one at 180 degrees gets the bottom mark. Both are correct.",
+  "Gate on w4 (`bash .audit/r20/gate.sh` via on-worker.sh): TYPECHECK OK, purity 1 passed, vitest 215 files / 1834 tests, check:opening ok."
+ ],
+ "not_done": [
+  "Frame-rate halving: not reproduced on w4 and nothing in main was taken back. Load on w4 made rAF fps noise. Needs a run on an idle machine (w3, the strangers' own) at bc2b5a15, ced8833c and main with tools/look/door-fps.ts.",
+  "Rack lead picture: gameplay (05:34Z) asks for the arrow to be marked as leading to rounds when Lead.kind is 'rack'. Not built: a new picture would need a words.ts row and an introduction. The brass row's round is the candidate picture.",
+  "aimAlong should be deleted once gameplay 8fc829bb (leadAimMetres in leadOf) is on main. Until then it stays; it is harmless on top of the farther aim.",
+  "Continuous walker is 19-24 s slower on exposed and sprawling with aimAlong. Not looked into.",
+  "Step 5: the wide red bar in the corridor (frame 011) is not confirmed. I believe it is the door's red lamp in the world.",
+  "Step 6 (a ground by night): blocked on gameplay's R149 step, which is not on main.",
+  "O's frames 038, 098, 137 and 154 are not in the repo; they were classed from O's README notes only.",
+  "The near-cap fix (72305c02) was not re-shot on a built page after the change; the logic is a one-line in-frame test.",
+  "The view's r84 'lived a hit' branch in firstPersonView is now unreachable (every member hit has died:true and a fell). Left in place, not deleted."
+ ],
+ "decisions": [
+  "The man's face goes out when the scene the rules chose ends (guardDown), kept per member from the frame view.guardSave arrives; with no scene drawn it goes dark at once. Undo: revert 46cbc915's hud.ts hunk.",
+  "The blood burst before the eye is skipped only for the member whose scene starts in that frame; a hit with no scene keeps it. Undo: revert 46cbc915's firstPersonView.ts hunk.",
+  "R139's claw mark is drawn only for a striker outside the horizontal field of view and farther than STRIKE_MARK.onYouMetres (1.5 m), and never during a man's scene. Undo: drop the hud.ts field-of-view filter and the onYouMetres / intercept checks in strikeTellsOf.",
+  "Kept both reds (claw and hurt rim) after judging frames. Undo: none needed; if the owner disagrees, change the claw's colour in STRIKE_MARK.",
+  "The lead aim follows the rules' own way up to LEAD_AIM (25 m, 8 steps) while a straight line holds, on the screen side, until gameplay's leadAimMetres lands. Undo: set LEAD_AIM.steps to 0.",
+  "The empty near cap is drawn 1.6 m beyond reach (KEYCAP_NEAR.metres), dimmer (plate 0.45), with no letter, and only on its thing in the frame. Undo: set KEYCAP_NEAR.metres to 0.",
+  "The wake line became 'Nobody left' and is read for at most WAKE_READ.mostSeconds = 7 s. Undo: restore WAKE_LINES.again and drop mostSeconds in src/core/data/look.ts.",
+  "The door's spare grey slots were removed from the H card and the map's door. Undo: revert 854472f3's sockets.ts and mapFace.ts hunks.",
+  "The frame-cost guard is a tool row (door-gpu --budget against DOOR_FRAME, 104 calls, 37841 triangles, 1.5x over), not a vitest test, because counting the door's frame needs a browser. Undo: delete DOOR_FRAME and the --budget flag."
+ ],
+ "asks": [
+  "Coordinator: gate 72305c02 (lane/look). The ready.md line is written.",
+  "Coordinator: re-measure op=fps at the compact door on an idle w3 for bc2b5a15, ced8833c and main before treating the halving as real. On w4 the scene's own frame is 6.7-8.2 ms on all three builds.",
+  "Gameplay: when 8fc829bb is on main, I will delete aimAlong. Please say in asks/look.md when it lands.",
+  "Owner, through the coordinator: should the rack lead get a picture (the brass round beside the arrow)? It needs a words.ts row and an introduction."
+ ],
+ "dull_or_broken": [
+  "A held flare washes the whole frame red through every man's scene. The raptor in your face at the hit is a red blob, and the bodies afterwards are hard to read.",
+  "In each scene the striker fills the view for 0.7-0.9 s before the man comes in; with the flare it reads as being eaten.",
+  "The man's face goes out 0.2-0.3 s after both are drawn down. That is fine, but a player watching the row and not the scene may still read the X as coming late.",
+  "The claw mark (3 slashes) shows at the bottom while a different raptor is visible at the left. A player may take the mark to mean the raptor they can see, not one behind them.",
+  "Relay number plates such as '06' stand large in the frame near a lever. Nothing says what the number is.",
+  "On the held map, the you-arrow and the lead V can sit on top of each other (sprawling after a pull).",
+  "On w4 under load the night ran at 5-15 fps standing at the door; at that rate aiming is guesswork.",
+  "Three things for a stranger at a real frame rate to check: (1) does the claw mark at an edge make them turn before the hit, and do they tell it from the blood rim? (2) Does a man's scene read as 'he died for me', and does the X land as he falls? (3) After a run, does the arrow still point the way they were going, and does the empty cap on a lever make them walk the last two steps instead of pressing E?"
+ ]
+}

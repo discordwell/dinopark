@@ -1,0 +1,59 @@
+{
+ "lanes": [
+  {
+   "commit": "ddad32ec (lane/room; main ed88e5ed merged, git status empty). The gate checks ran at 679f6dd6. ddad32ec adds only main's docs (STATUS.md, rulings, docs/dev/handoff). The GATE line was appended to /home/user/coordinator/asks/ready.md.",
+   "typecheck": "`npx tsc --noEmit -p .` is clean at 679f6dd6 (exit 0, no output) and after every commit before it. ddad32ec changes only docs.",
+   "tests": "Run on dinopark-w1 at 679f6dd6:\n- `npx vitest run --maxWorkers=4`: Test Files 341 passed (341), Tests 2753 passed | 7 skipped (2760), 0 failed. The two art/round7 tests now pass with the mend that reached me through cand/66 and main.\n- `pnpm build`: built in 3.23s, exit 0.\n- `node tools/save-check.ts`: all checks passed.\n- `pnpm check:opening`: exit 0, every ok line printed.\n\nFocused runs:\n- room.test.ts + roomView.test.ts + src/assets/room: 20 passed.\n- The earlier focused run of roomView, room, level-pins, words, purity, src/game/app and the two art tests: 153 passed, 1 failed. That failure was my lintel count (6 caps, not 3); fixed in 71be4a8e and green after.\n- The new wheel test fails against the old wheel sweep: \"0 against 0.5: expected 1.1e-16 to be greater than 0.05\".",
+   "done": [
+    "**What a player can do, and where.** At /?park=compact&attack=door&way=map&room=1 a player can:\n- walk from the checkpoint to compact's south-west zone, which the map rings\n- open a pen's keeper's gate with E\n- turn the hatch's wheel by holding E 3 s; it keeps its turn when let go\n- see the lid open a hand's width, go down the ladder and walk the lit tunnel to the room (the room mends you)\n- throw the lever by holding E 3 s and see the room's ring crossed on the map\n- come back up, out of the pen, and leave by the town's gate the lever opened, which ends the night 'Escaped'.\nWithout &room=1 nothing changes (tools/level-pins.test.ts is green).",
+    "**Step 1 check (the place), src/core/breach/room.test.ts: passes.**\n- The zone is the south-west quarter: pens 2 kept, 6 held, 18 out.\n- Each pen has its hatch, its keeper's gate on its fence, and a tunnel to the room.\n- Walking straight at each pen from outside its keeper's gate reaches only the out pen's hatch without E.\n- The map rings the room and the town; the lever crosses the room's ring and opens the town's gate, and the night ends there.",
+    "**Step 2 check (the held pen and the ways in): passes.**\n- The holder pair walks its fence, four corners within 1.4 rounds of HOLDER.roundSeconds, and minds nobody outside the pen.\n- Three ways in, each with no hit: by the empty pen, by waiting, by a bullet.\n- Not waiting, it bites, and every bite comes at least TRUCE.warnBeforeAttackSeconds after its warning. Today's warning and tell stand in for R182's growl.",
+    "**Step 3 check (hatch, wheel, room, lever): passes.**\n- E held turns the wheel and it keeps its turn; turned, the lid opens ajar, then you go down; from below, E opens it and takes you up.\n- A keeper's gate opens from either side.\n- The room mends a hurt and nothing minds you there; the lever takes E held 3 s.\n- The glass reports whether an animal is at the hatch (the rules know; the frame does not show it, see dull_or_broken).\n- New: the panel stops you before its face.\n- The E key cap shows at a wheel until a wheel is fully turned, and at the lever until it is thrown (roomView.test.ts).",
+    "**Proven on the real page in step mode** (tools/proof/hand.ts --step, reaction 250 ms), from the checkpoint to the lever and back out by the town's gate.\n- 20 frames, plus 2 that show bugs before their fixes, are in docs/proof/room-1/ with one line each.\n- docs/proof/room-1/walk.ts is the scripted hand. It steers by op=played, so it is not a cold player, and no timing, aim or turning claims are made from it (R186, R189).",
+    "**Three real bugs found by playing, each fixed where it starts and given a regression test:**\n- The wheel let go at half its turn looked untouched: four spokes turned 4\u03c0. Fixed with a handle on the rim and a 1.75\u03c0 sweep (src/assets/room/standins.test.ts).\n- You could walk into the lever's panel and see only grey: it had no body below ground. Fixed with ROOM.panel, panelBox and clearBelow (room.test.ts).\n- From against the panel, the lever's E key cap was out of the frame. It now sits on the panel's face at 1.55 m (roomView.test.ts).\n- Earlier, from the real-time runs: an animal showed through the gap over a tunnel's mouth (lintel), the room was dark and then white (LampView.lightY, roomLamp power 2.5), and the panel stood in a tunnel's mouth (leverOf).",
+    "**Merges:** art/round7, then cand/66 (the mend for the two art tests; one import conflict in src/core/acts/breach.ts, resolved by keeping both imports), then main three times (26590b0e, 01b74cd4, ed88e5ed).",
+    "**Asks sent:**\n- Replied to the sound lane's room cues in asks/sound.md.\n- Asked the gate in asks/ready.md.\n- Three questions to the coordinator in asks/coordinator.md: the art swap, the ending card's wording, and the ring against the gates."
+   ],
+   "measured": [
+    "The whole suite: 341 files, 2753 passed, 7 skipped. Command: `~/coordinator/bin/on-worker.sh dinopark-w1 room 'npx vitest run --maxWorkers=4'` at 679f6dd6.",
+    "Keeper's gates from the mast: pen 2 (kept) 12.0 m, pen 6 (held) 56.1 m, pen 18 (out) 60.0 m. Command: `node .audit/scratch/gates.ts` (withRoom on compact).",
+    "Tunnel lengths 9, 45.3 and 55 m (pens 2, 6, 18); lever at (132, 355.8) facing \u03c0; town gate (108, 420). Command: `node .audit/scratch/room.ts`, measured before the panel change, which does not move them.",
+    "Step-mode walk (identical ticks in both runs) at the checkpoint: t=1463 ticks, hits 1, rounds 7. Command: `node docs/proof/room-1/walk.ts all` (as .audit/scratch/stepRun.ts).",
+    "Same walk: at the keeper's gate t=5927; lever thrown t=6713; night ended at the town gate t=8451 with hits 2, lost 0, rounds 2 and one of the detail dead. This is a scripted hand, so these say nothing about a person's pace (R186).",
+    "Step mode ran about 8 times slower than real time on this machine: about 5.5 s of wall time per 0.7 s step at load 20 to 26. Source: .audit/hand-step/log.txt timestamps and `uptime`.",
+    "Up-angle from the eye to the old lever key cap, from against the panel: 0.411 rad. Limit: 0.363 rad (0.8 \u00d7 half of NIGHT_PRINT.fovDegrees 52). Command: the roomView.test failure on w1."
+   ],
+   "not_done": [
+    "Step 4, the darts and the rack: not built. The brief allows them only after steps 1 to 3 are whole and photographed, and I asked for the gate first.",
+    "**Astra's accepted art (art/rooms) is merged but not drawn.** Prototype 1 still uses ten grey stand-ins:\n- standin.room.hatch for zone.hatch\n- .wicket for gate.wicket\n- .floor for zone.floor\n- .wall for zone.wall\n- .tunnel (Astra's room has mouths at its edge, no long tunnels)\n- .cap\n- .ladder for zone.ladder\n- .panel for zone.panel\n- .mast for prop.mast\n- .glass for hatchSight's underside pictures\nThe swap point is STAND_IN in src/core/view/roomView.ts. hatchSight needs its own camera view, and keyRing is drawn on the plate. I asked the coordinator whether to take the swap next.",
+    "Room sounds: the sound lane's ROOM_SOUND and cue names are not on main yet. My marked block in src/core/view/sounds.ts still returns [], and the `below` field in src/game/sound/scene.ts is not added. I will wire both once it is PUBLISHED.",
+    "**Leave-outs from 09's rules** (also in src/contract/room.ts and the README):\n- darts and the rack (rule 5); flares\n- the sick animal behind glass\n- the watched exit (rule 7)\n- hearing a wheel or a gate (rule 3)\n- R182's turn and call (the existing warning and tell stand in for it)\n- a large animal's held pen (the south-west quarter has none)\n- jeeps\n- pen states set while you are below (rule 10)\n- restarting in the last room reached (rule 8: a lost night restarts at the checkpoint)\n- more than one zone; any test park but compact",
+    "No cold player has played it. Only my scripted hand has (step mode)."
+   ],
+   "decisions": [
+    "The zone is the quarter holding the most pens' middles; on compact that is the south-west. The room sits under the zone's middle, with the mast over it.",
+    "Pens are fixed as one held (pen 6), one out (pen 18, its keeper's gate bent open with no collider) and the rest kept. A held pen's warned pair tethers to the nearest point of its round, not its corner cell.",
+    "The keeper's gate has no E key cap. The brief allows key caps only at the wheel and the lever, so the gate is the one use nothing shows.",
+    "The lever's wall is the one whose middle is farthest from every tunnel mouth. You stand 2.2 m from the wall (ROOM.leverOffWallMetres). The panel takes 3 m along the wall and 1.4 m out from it (ROOM.panel). Its E sits on the panel's face 1.55 m up, just over the art's 1.41 m grip, so it stays in frame.",
+    "Below ground is its own walkable space (the room box plus the tunnel capsules), drawn 6 m under the ground with rain off and room lamps at power 2.5. A lintel closes the wall over each tunnel's mouth.",
+    "The wheel stand-in sweeps 1.75\u03c0, not 4\u03c0, so every share of the turn shows. The art packet asks for a 270\u00b0 spinner (1.5\u03c0); when the art comes in, its own turn applies.",
+    "I merged cand/66 before it was PUBLISHED, as the coordinator's 04:40Z line allowed. Main now holds all of it.",
+    "Proof frames come from step mode, not real time. Real-time frames from earlier runs stay only in .audit."
+   ],
+   "asks": [
+    "Coordinator: may I swap the stand-ins for Astra's art/rooms (zone.*, gate.wicket, prop.mast, hatchSight, keyRing) as the next step, before the darts? The layout differs from mine: mouths at the room's edge and no long tunnels.",
+    "Coordinator: whose words are the ending card's? After leaving by the town's gate it says \"You reached the helicopter's pad and it took you out\" (docs/proof/room-1/20-ending.jpg; cardView.ts endedLine). This is the way lane's map-night ending, not mine.",
+    "Coordinator: the room's ring is centred on the mast, but the ways in are keeper's gates 12, 56 and 60 m from it behind pen fences, with no key cap (ADDENDUM 33's item 1 holds here). Should the map, the ring or the gate show the way in?",
+    "Sound lane (in asks/sound.md): is `hatches: at` enough for them to place an animal at a hatch from below, or should I pass which hatch is watched?"
+   ],
+   "dull_or_broken": [
+    "**The keeper's gate** reads as a grey door in a grey fence with no sign it opens (docs/proof/room-1/03-keepers-gate.jpg). A cold player will walk the fence looking for a way in.",
+    "**The hatch's glass from below** is white glare from the torch and the shaft. Nobody can tell from the frame whether an animal waits (16-glass-from-below.jpg), so rule 7's choice cannot be read from below.",
+    "**The lever** is a grey mass up close; only the E key cap says it does anything (11-lever-keycap.jpg, 13-lever-thrown.jpg). The red alarm is the only colour in the room (10-room.jpg). The thrown state shows mainly as the crossed ring on the map (14-map-crossed.jpg).",
+    "**The ending card** says 'helicopter's pad' after a walk out through the town's gate (20-ending.jpg).",
+    "**The way there** runs past raptors (packs 8 and 10) that the scripted hand shot before going on.\n- One of the detail died to the compys before the zone.\n- The zone sits behind pen fences, and the ring sits on the mast, not on any way in.",
+    "**The room has no sound** and is all grey boxes: it reads as a test level, not a place."
+   ]
+  }
+ ]
+}

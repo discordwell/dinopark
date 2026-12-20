@@ -1,0 +1,23 @@
+Goal: the builder's core (`src/core/frontback/**`) hands the night a park it can play and hands the builder lane what it asked for. This is a short round: three asks of the builder's that only you can take into the core, one switch in one place, and three cheap mends to rule 12 that your own round six found. When they are done, stop: the band is not played until the night's lanes reach 05's step 8, and tuning it further against the simulation's players before the real night reads it would be done twice.
+
+Read first: your own report `/home/user/coordinator/jobs/units/lane-core-6.json`; in `/home/user/coordinator/asks/core.md` the builder's lines of 19:59Z, 20:50Z and 21:10Z and everything after the line ROUND SEVEN STARTS HERE; R133 and R134 in `docs/design/03-rulings-from-the-owner.md`; gameplay's report `/home/user/coordinator/jobs/units/lane-gameplay-12.json` ("decisions": where its switches live). Start by merging main (your 93e93602 is in a gate with feel's and gameplay's rounds; `asks/core.md` says PUBLISHED when it is live).
+
+Working here: agents think on this machine; heavy work runs on **dinopark-w2**: from your worktree, on a committed HEAD, `~/coordinator/bin/on-worker.sh dinopark-w2 core '<command>'`. Here: the tests of the files you touched, `npx vitest run src/purity.test.ts` and `pnpm -s typecheck` before every commit. After a green full `npx vitest run` on the worker, write `gate wanted: <commit>` in `/home/user/coordinator/asks/ready.md`. Append progress to `.audit/c7/notes.md` and continue from it if it exists. Yours: `src/core/frontback/**`, `src/core/data/frontBack.ts`, `tools/core-*.ts`, `docs/design/core-account.md`, and 05's sections on rule 12. The builder's screen, flow and checks are the builder lane's; the night's rules gameplay's.
+
+In order, a line in `ready.md` after each:
+
+1. **The builder's three asks.** (a) R133 in the core: in the open park (`park.over && park.attack?.ending`) a broken pen whose reading is seen and kept leaves `park.broken` when a click is accepted; tell builder when it is in, so it deletes its stand-in (`mendOpen` in `src/core/view/fbFlow.ts`). (b) The price of the ways a click lays or re-lays: `act` returns what the routes of that click cost (a move re-lays and prunes, so the builder's sum over `laid` on the park before the click is wrong: its 20:50Z line has the example), so the hand shows the price the core charged. (c) The four old-act tests that still import the old `builderView` (19:59Z): delete or port them, as you said you would. Each with a test; (b) is a bug a stranger met (first-half-i, findings 11 and 13), so its test is a regression test.
+2. **One switch for 05's decision 4.** You made `BAND_05.onlyAdds`; gameplay made `HELD_05.bandOnlyAdds` in `src/core/data/held.ts`. One of them goes: agree with gameplay in `asks/gameplay.md` (its round thirteen is running; `held.ts` is the place unless you have a reason), so that one line turns the decision on. It stays off.
+3. **Three mends to rule 12, each measured with `tools/core-band.ts cost` and `sum` on the 180 parks and written into 05 section 9 as your items 11 and 12 were:**
+   - **R134: the pull.** 05's half was its own number for the owner's "a little bit"; any pull from 0.3 to 0.5 is yours to pick by measure, keeping the order of the builders' medians. Take the setting that loses the fewest parks more than one first night in five.
+   - **No rack holds more than the rifle.** Your report: "Racks can hold more than the rifle's 12, and the extra is spent and lost." The band spreads the rounds so that no rack gives more than the rifle holds; what is over goes to the next rack along the walk.
+   - **The siren does not pile on.** Your report: most first-timer losses come at the siren with the rifle dry, "the siren wakes up to 6 packs along the way home". Give rule 11's waking a count (a number in `BAND_05`), and find the count at which the siren's share of first-night losses is under a half; say what it costs the ending in the way home's raptors met.
+   Print before and after for targets (a) to (e), and the seed 33 follower park where the skilled player lost 65 of 100.
+
+Not yours this round: 05 step 8 itself (the night reading `bandOf`), `cutAt`'s stations (your own figures say keep them), anything on screen.
+
+Your final report: per step, done or not with its numbers; the decisions that were yours, each one sentence with its undo; what the builder and gameplay lanes must now do, one line each; the commit.
+
+This message is from the coordinating agent, not the owner.
+
+Standing rule, added 2026-12-18T22:55Z: never write RELEASE on any worker and never stop, create or delete a machine; only the coordinator does. dinopark-w2 is gone: do not ssh to it.

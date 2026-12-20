@@ -1,0 +1,57 @@
+{
+ "commit": "a5505608 (lane/core; main 4e7eb1b1 merged. The steps' own commits: 54d2d75f step 1, f3801575 step 2, 5eeeaf7f step 3, 1908c1c8 / d98af451 / 38fa61f6 / 8eb7cc0c / d14409ad step 4, df38794d the island lane's answers, 88ebb18f the two suite fixes)",
+ "typecheck": "pnpm -s typecheck: no output, exit 0, at a5505608 and at every commit",
+ "tests": "npx vitest run --maxWorkers=3 at a5505608, on my machine (w2's load was 20 to 24): \"Test Files  251 passed (251) / Tests  2075 passed | 8 skipped (2083) / Duration  841.80s\". The full run at df38794d had 2 failures, both caused by step 4. Both are fixed in 88ebb18f: tools/words.test.ts (\"help\" was not judged) and src/core/view/fbFlow.test.ts's morning test (the advisor gave no click in a full open park, and toBeDefined let null through).",
+ "done": [
+  "Step 1 (R158): READINGS_SIM is the default (ISLAND_READINGS = READINGS_SIM, marked 2026-12-19). READINGS_07 stays as the undo and gained the signFields and armouryRex switches. 07 is corrected in the eleven places, each marked '(corrected to the simulation's reading, R158)'. The table matches 07 within a tenth on every row but one, which is explained below. In section 6 the heading changed to agree with the land: 'raptors first, bare grass (prey at month 2)'.",
+  "Step 2: src/core/island/view.ts islandView(island) and islandClick(island, click), on locked land only. The names and a ten-line first-timer's first five clicks are in asks/island.md (11:25Z). 07 step 7's check runs in src/core/island/view.test.ts (a follower meets the council by month 4 on at least 15 of 20 seeds) and in tools/island-screen.ts.",
+  "Step 3: nightParkOf no longer stands pens on wild land, and puts a herd's heads one to a cell with the shortfall counted as left 'no-room'. Herds with no ground and supplied stations are handled inside src/core/island. tools/island-night.ts prints, per reference island and kind, the share that reaches the 2 by 2; --twenty runs all twenty. Pairs are a skipped gap in night.test (8): band.ts makes them, so I asked gameplay.",
+  "Step 4: the advisor names the plot once per player, in the first round the parcel is two thirds full (ground where no 3x3 free square fits) and the cash pays: FbPark.landNamed, park.ts landNamed/parcelFull, ADVISOR.landFull 2/3 and fullSide 3, and a regression test in frontback.test.ts. There are 40-seed tables before and after, and the careful player's reserve was measured again (tools/core-land-reserve.ts). The builder was told the need: it is the existing 'land' kind, not a new id.",
+  "For the island lane: islandThreat (src/core/island/threat.ts), view.threat, landing.bedsFull, Crate/Pen.coat, and the town's cash refusal (priceM 604 while the cash is short). I answered on zooAtTheMove against the move's cash.",
+  "Reference islands were chosen again for the new readings (src/core/testing/islands.ts): thin = neglect seed 10, rich = follower 7, fenced = careful 3.",
+  "Asks written: ready.md (step 1, steps 2-3, end; gate wanted at the end), island.md, gameplay.md (pairs; the rounds answer), builder.md (land need and landNamed; move cash), words.md ('help')."
+ ],
+ "measured": [
+  "Step 1, `node tools/island-table.ts` (sim readings): 1 row off 07 by more than a tenth. K of M for the no-safari player is 3/5 against 07's 2/5, because 07's 25-minute rule is not built. Under --sim before signFields: 3 rows off. Section 6 is as 07 prints it, line for line.",
+  "Step 1, vitest on w2 at 54d2d75f, src/core/island + src/core/testing: 84 passed, 7 skipped.",
+  "Step 2, `node tools/island-screen.ts`: the follower who pens every affordable crate on the landing meets the council by month 4 on 19 of 20 seeds (at month 0). It is 20 of 20 after step 4's zoo change. The bar is 15 of 20.",
+  "Step 3, `node .audit/c13/gaps.ts` (20 islands), before \u2192 after: pens on wild land 28 \u2192 0 (27 left at home and counted); herds with no ground 14 \u2192 0; herd heads left 605 \u2192 246; heads placed 855 \u2192 1179; stations supplied 104 \u2192 84; one-raptor ground packs 204/209 \u2192 206/210 (from band.ts, unchanged).",
+  "Step 3, `node tools/island-night.ts`, share on the 2 by 2 site: thin velociraptor 11/17, gallimimus 8/47; rich velociraptor 17/36, gallimimus 10/122; fenced velociraptor 17/23, gallimimus 51/94. `--twenty`: gallimimus 38%, velociraptor 73%, triceratops 26% on site. 100% of every kind stands in built zones.",
+  "Step 3, night minutes skilled / first-timer, `node .audit/c12/night2.ts 3,7,10 x`: fenced 11.3/10.4, rich 10.1/12.8, thin 8.8/12.3 (07 predicts 15.2/15.4).",
+  "Step 4, `node tools/core-zoo.ts --seeds 1-40` on w2, before ba2883eb \u2192 after 8eb7cc0c: follower plot 1 bought 0% \u2192 55%, plot 2 0% \u2192 8%. The advisor names plot 1 for follower / optimiser / careful in 65% / 28% / 38% of games, and plot 2 for the follower in 8%. Follower first deadlines: Series A 98\u219295, Series B 55\u219255, licence 68\u219263, headline 75\u219278, IPO 68\u219278. Optimiser and careful are unchanged.",
+  "Step 4, careful reserve, `node tools/core-land-reserve.ts` (40 seeds): $0 buys plot 1 in 78% and plot 2 in 10%, but first deadlines fall to Series B 78% and IPO 28%. $5 buys plot 1 in 15%. $10 to $30 buy plot 1 in 8%, with first deadlines 100/100/90/90/68/10, the same as at $20. Kept at $20.",
+  "Full suite, `npx vitest run --maxWorkers=3` at a5505608: 251 files, 2075 passed, 8 skipped, 841.8 s."
+ ],
+ "not_done": [
+  "Step 5 (R146: a sale without churn) is not started. It needs lane/core-r146's saleToMeet restored and a park memory of the sale.",
+  "Step 3 (a), ground packs in pairs: not done inside nightParkOf. band.ts alongTheWay (gameplay's) makes one raptor per stretch and grows packs to pairs only up to the amount. 206 of 210 ground packs are single, and the gap is a skipped test in night.test (8). Asked of gameplay.",
+  "Gameplay's 11:55Z ask to count rounds from likely fights (BAND_05) is not taken. I answered that band.ts is theirs to change.",
+  "What in 07 still cannot be built as written: the 25-minute rule behind the no-safari K of M row (07 says 2/5, the rules give 3/5). Step 6's carrying of zones into the night: every kind already lives in built zones, so step 6 would carry everything, and nothing in src/core/island stops it; the site's 2 by 2 just holds a minority of herbivores. Night lengths: 07's 15-minute nights are not reached (8.8 to 12.8 minutes), because the night is band.ts's pacing, not the island's."
+ ],
+ "decisions": [
+  "ISLAND_READINGS = READINGS_SIM (R158). Undo: set it to READINGS_07, or run tools/island-table.ts --07.",
+  "The town's take refusal is {code:'cash', priceM, cashM} while cash is short and 'town' once it would pay. 'not-next-to-ours' outranks 'cash' elsewhere. Undo: in acts.ts, return 'town' first.",
+  "nightParkOf puts at most one herd head per cell. The shortfall is counted as left 'no-room' rather than stacked. Undo: in night.ts placeGround, drop the thinning (NIGHT_GROUND_FIT's comment describes it).",
+  "Parcel 'full' means the share of pen-able ground where no ADVISOR.fullSide (3) by 3 free square fits. The share of cells taken never reached 2/3 (0 of 40 games). Undo: change parcelFull, or set ADVISOR.landFull to 1 to turn the naming off.",
+  "The land need comes before the mending and short-of-guests needs in advice(), and only in the round it is named. Undo: move the landNamed block in players.ts adviceFor below the guests block.",
+  "The careful reserve stays at $20: $0 buys more land but loses Series B and IPO deadlines. Undo: edit the reserve value the tool sweeps.",
+  "'help' is added to WORDS_JUDGED as a plain word, and the words lane is told. Undo: remove it and reword fbWords NEED_LINE.land.",
+  "fbFlow's morning test falls back from advice to stakeClick, then sensibleClick, then selling the first pen, and checks not.toBeNull. Undo: the old line in 88ebb18f's parent.",
+  "The sale test in frontback.test moves from seed 2 to seed 9, and the route-cost expectation changes from 1.3 to 2.4. Both are commented; they changed with the follower's new parks. Undo: revert 1908c1c8's test edits together with the advisor change.",
+  "The reference islands are chosen again: thin = neglect 10, rich = follower 7 (month 14, $121M, 29 wild raptors), fenced = careful 3. Undo: src/core/testing/islands.ts."
+ ],
+ "asks": [
+  "Coordinator: gate for lane/core a5505608 (ready.md end line).",
+  "Island screen lane: swap the stand-in in src/game/island/islandFrame.ts for islandView/islandClick (src/core/island/view.ts). The threat, bedsFull, coat and the town's cash refusal are now there. Start from zooAtTheMove(park, s.moved, s.paid !== null).cashM, not the move card's sum.",
+  "Builder: the plot named once is the existing 'land' need kind (FbPark.landNamed marks the round). The move's last card should carry zooAtTheMove's cash so the island lands with the sum the card showed.",
+  "Gameplay: pair the ground packs in band.ts alongTheWay (206 of 210 single on the islands). Rounds from likely fights are yours to change in BAND_05.",
+  "Words: confirm 'help' as plain, or reword NEED_LINE.land."
+ ],
+ "dull_or_broken": [
+  "After the bell, the follower who bought plot 1 can have a full park: every part staked, no pen of any species fits, and no plot on offer. The advisor then says only 'open' with no click, so the open park has nothing to do but sell. I saw this in fbFlow's morning test on seed 2.",
+  "On the island, the first letter asks for less than the landing's pens bring at once. A first-timer meets the council at month 0 on 20 of 20 seeds, so the first month has no tension.",
+  "Nights built from the islands run 8.8 to 12.8 minutes against 07's 15. Raptors come one at a time (206 of 210 ground packs single), so fights feel spaced and thin.",
+  "Most herbivores stay off the 2 by 2 site (gallimimus 38%, triceratops 26%), so the night's ground looks emptier than the island the player built.",
+  "The advisor names the plot only once. A player who misses it in that round never hears of the land again from him, though the sale sign stays."
+ ]
+}

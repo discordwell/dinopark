@@ -1,0 +1,50 @@
+{
+ "commit": "8ed79b9d (lane/look; carries gameplay 530a6048 and main 7eb88543)",
+ "typecheck": "`pnpm -s typecheck`: clean at 8ed79b9d and at every commit before it.",
+ "tests": "Full `npx vitest run --maxWorkers=4` on dinopark-w4 at 8ed79b9d: Test Files 203 passed (203), Tests 1739 passed (1739). `npx vitest run src/purity.test.ts`: 1 passed. Earlier full runs on w4: 52907967 had 201 files and 1717 tests passed; cd9bf99a had 201 and 1716; a2cc5dfb had 201 and 1715. At 659f5832 four tests failed, all in tools/look/follow.test.ts's 'the V stands only where something can be done'; that is fixed in 3f6bcb1b. `gate wanted: 8ed79b9d` is posted in asks/ready.md.",
+ "done": [
+  "Step 1, what round sixteen left (posted ready at f3b42719):\n- holdWaits, waitingHold and BREACH_HUD.holdWaits are deleted (3f29f172).\n- The brass row reads `rifleHolds(level)`: one row of 12 with the switch on, 24 as published.\n- The end card keeps only the valuation line (226f51a8).\n- A hit's tracer ends at its mark on the animal (9a2de626, with a test that fails without the fix).\n- Your own face ends the row and turns red on the last life; a cut-off man waits in the row and lights on memberJoined (f8779951, 2d4c731f).\n- The night begun again (R131) is framed.",
+  "Step 2, K's findings that are mine:\n- On the map, your arrowhead is drawn last, so it shows at every zoom (b6e03f6b, tested). This was K's 'red arrowhead in 2 of 4 zooms'.\n- The lead's V grows from 3 to 7 steps per arm as its place nears (LEAD_GROWS).\n- I added a beam over lit stations, framed it and removed it again (d2082401). Why is under decisions.\n- K's dead box is answered in asks/gameplay.md: it is relay 0's case, and it takes E from all 8 sides at 2.2 m.\n- Asked art about the palm frond, the shelter seen from far, and the station seen from far. Asked actors about the purple eyes; they answered that compies now show no eyes.",
+  "Step 3, the jobs on screen, on gameplay's rules: I merged gameplay 530a6048 into lane/look, as the coordinator asked at 22:59Z.\n- The lead is the rules' own `leadOf`: the next turn of the walkable way. I deleted the view's own way.ts.\n- The corner door shows K sockets plus a grey slot for each job it does not need. It fills in pull order (`BreachState.pulls`).\n- The door shows large for 3.5 s after each pull, but never past the frame's middle (ffe06f80, tested). At 2.5x it had covered the arrow home.\n- The map draws the shelter as the same door, drawn whole over the zoom circle (fc74f540, tested).\n- A lever keeps the lenses its horn called (`leverLenses`). Its E keycap sits on the face toward you, and `jobPulled` sparks it.\n- At the last socket the door's beacon flashes and the lead turns home.\n- Gameplay's 3 failing firstPersonView tests are turned to rules 7 and 10. follow.test's V test now walks every place the rules' lead can name (3f6bcb1b).\n- r17-states now keeps 'after' and 'home-after'.\n- Frames are in docs/proof/look/night/r17 (cd9bf99a).",
+  "Step 4, wake (rule 4): the red edge now shows a marked animal out to EYES.showMetres, 48 m, instead of 30 m (52907967). Its test fails without the change. Actors measured that 2 of 3 pack hits began 32.2 and 34.7 m away, where the old edge showed nothing.",
+  "Merged main 7eb88543 (8ed79b9d). Posted ready lines for steps 2 and 3, and gate wanted at 8ed79b9d."
+ ],
+ "measured": [
+  "Full suite, run on w4 with `~/coordinator/bin/on-worker.sh dinopark-w4 look 'npx vitest run --maxWorkers=4 ...'`:\n- 8ed79b9d: 203 files, 1739 tests passed.\n- 52907967: 201 files, 1717 passed.\n- cd9bf99a: 201 files, 1716 passed.\n- a2cc5dfb (maxWorkers=3): 201 files, 1715 passed.\n- 659f5832: 4 failed of 1704, all in follow.test.",
+  "Places the lead can name, per park (`npx vitest run` of a copy of follow.test.ts that printed them):\n- compact: 6 relays, 9 stations, the goal.\n- exposed: 6, 11, goal.\n- sprawling: 6, 11, goal.\n- cut: 2, 3, goal.",
+  "Frame rates from `node tools/look/live.ts`, run on w4 through on-worker.sh:\n- compact first pull: 7.9 fps (and 11.4 after ffe06f80).\n- sprawling first pull: 9.8.\n- map after the first pull: compact 9.4 (and 4.8 after fc74f540), sprawling 4.8.\n- last socket with --hold e: compact 9.8, sprawling 10.3 (and 13.7 after ffe06f80).\n- home-after: compact 2.8, sprawling 5.8.\n- sprawling station along at 250/150/90/45 m: 6.7 / 8.5 / 10.7 / 11.4.\n- w4's load average during these runs was 5 to 12.4. Other lanes' batches were on w4, and one frame run started at 12.36.",
+  "The lead after the last socket (`node .audit/r17/leadcheck.ts` on the home states, holding E): `lastSocket` arrives 3.0 s in, and the lead turns to the goal.\n- compact: toward is 2.3 m straight ahead.\n- sprawling: toward is behind and to the right.",
+  "Height of the shelter door as a share of the 180-row print (`node .audit/r17/dp.ts`):\n- 4 of 6 sockets: 67 px (0.37).\n- 2 of 4: 52 px (0.29).\n- 6 of 8: 82 px (0.46).",
+  "Parts of the states run (`node tools/look/r17-states.ts .audit/r17s --parks compact,sprawling` on w4):\n- compact: armed 120.2 s, pull 314.6 s, home 804.1 s; the night ends.\n- sprawling: armed 69.6 s, pull 132.6 s, home 488.3 s; the night ends."
+ ],
+ "not_done": [
+  "The rest of step 4: nothing new for the sight or the hands when something is about to land. Actors confirmed the rising frame and the facing test, and the edge haze was the only gap they measured.",
+  "Sound's 23:47Z ask: dropping `hornCalls` in firstPersonView.ts. I left it until lane/sound 42ef2aa4 reaches main, because on my branch sounds.ts still reads it. Their jobs.test hunk can stay as theirs.",
+  "Feel's 23:52Z ask: the brass row covers the rifle and the bottom of the view in shot frames. Not moved.",
+  "No frame shows the V's growth; it is covered by unit tests only. I did not re-frame the map arrowhead at four zooms.",
+  "No frames with 05's switches on (--held 05) for step 3, and none of the exposed or cut parks for step 3.",
+  "The scratch branch look17-jobs still exists, now an ancestor of lane/look. Nothing to bring over."
+ ],
+ "decisions": [
+  "I removed the station beam I built for K's 'the sprawling station sits unlit'. Under rule 10 every station is lit, so the beam stood over all eleven. They read as white spikes hanging in the air, 3 or 4 per frame (R126 (a)). The station's look by night is asked of art. Undo: revert d2082401.",
+  "The big door is capped at SOCKETS.bigHeight 0.46 of the frame, so it ends above the middle. That makes it only about 1.25x the normal door at 4 of 6, not 2.5x. The fresh socket's red ring now does most of the telling. The other choice was a smaller arrow area or the door somewhere else.",
+  "The red edge for a marked animal reaches EYES.showMetres (48 m), taken from actors' measurement. The headline's own edge keeps tellMetres 30. One worry: a horn that calls packs from up to 48 m may now show the edge more often.",
+  "The map door is drawn again over the zoom circle: at its own place when beside the rim, astride the rim when the circle covers it.",
+  "lane/look fast-forwarded to the scratch branch, so it carries gameplay 530a6048 into the gate, as the coordinator directed. I did not rebase.",
+  "In follow.test I replaced 'the view's leads list' with one state per place the rules' lead can name. The view now names only one lead at a time; the check itself is the same."
+ ],
+ "asks": [
+  "art (asks/art.md, 23:47Z): make the station read by night from 100 to 250 m in its own model: a lit sign, light pooled round it, windows larger than a dash. Also the palm frond and the shelter from far (23:08Z).",
+  "actors (asks/actors.md, 00:04Z): a raptor's body by night past about 15 m. Feel's tracer frame shows only a splash at 18 m, and R135 (1) needs the player to see its height.",
+  "gameplay (asks/gameplay.md, 23:06Z): which 'short' column step 4 means. Not answered; step 4 went ahead on actors' numbers.",
+  "coordinator: gate 8ed79b9d, which carries gameplay 530a6048. Actors and sound both said they wait on my turning gameplay's 3 firstPersonView tests, which this commit does."
+ ],
+ "dull_or_broken": [
+  "The map's shelter door is small at playing size, about 10 px sockets. The first socket filling reads only if you look for it.",
+  "The first pull is often made facing away from the lever, since a pull works from any side. The fist then grips at the centre with no lever in view, which reads as holding nothing.",
+  "After the last socket in compact, the lead home is an up arrow at the top centre because its next turn is 2.3 m ahead. It can read as 'look up' rather than 'go forward'.",
+  "The brass row covers the rifle and the bottom middle of the view in every frame (feel's finding).",
+  "Before ffe06f80, the large door covered the right edge top to bottom for 3.5 s after each pull, hiding the lead's arrow. It is fixed now, but the door is less large.",
+  "Far stations are still only a white dash past 60 m with nothing past 120 m (K's s-273), now that the beam is gone. Finding the first rack relies on the lead."
+ ]
+}

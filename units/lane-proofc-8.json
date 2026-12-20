@@ -1,0 +1,69 @@
+{
+ "type": "result",
+ "key": "v2:3ff28e6f81bc843945cd46ea972d499dfbb86ca7653b5aef2d3b51e075e8ee77",
+ "agentId": "a7516f41d88768379",
+ "result": {
+  "commit": "ff653ac0 (lane/proof2; earlier commits this round: f3162ab0 night 1 frames, 7155396a night 2 frames, 8aaf726f verdict)",
+  "typecheck": "`pnpm typecheck` at ff653ac0 printed `> dinopark@ typecheck /home/user/trees/lane-proof` and `> tsc`, with no errors. It also passed at 8aaf726f.",
+  "tests": "Not run. This round changed only docs/play/breach-c/** (a README and 59 jpg frames) and no code, so I found no real bug to write a regression test for. Every finding went to the lane that owns it.",
+  "done": [
+   "Verdict, first ten lines of /home/user/trees/lane-proof/docs/play/breach-c/README.md: (1) **Not yet a good survival horror shooter.** Two nights of 20 game min each, neither one ended. (2) Survival: I was never short of anything and never hurt. The six guards were my health bar, and it emptied off-screen in four one-second bursts (6 to 2 in sprawling, 6 to 0 in compact). After one shot I still had 23 of 24 rounds. (3) Horror: 4 A marks a night, all from sound (a rising hiss, one music sting), never from an animal I could see coming. The dark, the rain and the red light work. (4) Shooter: no rifle in 20 min of sprawling. In compact the rifle came at 5:22, I fired once at a silhouette that ran off, and the rifle was for nothing. (5) B: 20% of sprawling, 24% of compact. (6) L: 21% of sprawling, 27% of compact. (7) Best: looking down after a hiss to find a dead raptor and a dead guard at my feet (n2-113/114); a silent triceratops beside the relay (n1-060); a guard's face filling the screen for one frame as she takes the hit (n2-119). (8) Worst: three guards die in one second while I hold E facing a tree, with nothing on screen (n1-078/080); 20 min of sprawling with no weapon, following an unnamed white funnel mark (n1-026/028); 5 min circling pen fences for a relay box (n2-137/145). (9) Five changes, below. (10) Index to the counts, timelines and frames.",
+   "B / L / A per park. Sprawling from the cut: B about 4.1 min, L about 4.2 min, A 4 (red lights I took for eyes, a silhouette, the triceratops, the pack heard during a hold). Compact at the door: B about 4.7 min, L about 5.3 min, A 4 (hiss with hands up, hiss with rifle up, one wasted shot, the sting and roar). Never died. No ending in either park.",
+   "The five changes, in order, as a player would meet them: (1) when the guards save me, I see the raptors come and a guard step in front of me, and I can shoot back; (2) the station names itself at its door, gives the rifle on E, and the first one is within two minutes of the door; (3) something with teeth shows itself in my flashlight in the first few minutes and comes for me; (4) one line tells me what the night wants (relays left, then where), and each mark is named the first time I see it; (5) a relay's mark stays visible up to its box and the hold is short, unless something hunts me while I hold.",
+   "Step 1: played sprawling from the cut, 20 game min, 33 frames. Step 2: played compact at the door, 20 game min, 26 frames. Step 3: wrote the verdict, the counts per park, the timelines with the 2/5/10-minute answers, and 15 findings in the order met. Step 4: added a section on each of breach-A's and breach-B's findings and five changes (met / not met / opposite), and on R113 to R119.",
+   "Appended a line to asks/ready.md after each step: f3162ab0, 7155396a, 8aaf726f, ff653ac0. Under 'Stranger C' in asks/coordinator.md: twelve frames (six most and six least like the owner's words) plus two tool notes. One line per finding, append-only: 5 in look.md, 2 in actors.md, 5 in gameplay.md, 2 in sound.md, 2 in builder.md.",
+   "Reading order: read only what was allowed before the verdict commit, and nothing forbidden (count of breaches: 0). Kept the timeline in .audit/proofc-notes.md. Closed the browser with `remote-hand.sh stop sc` at 09:08Z, well before 10:45Z."
+  ],
+  "measured": [
+   "fps on the worker: 7.36 paused on the sprawling cut, 8.72 in the tunnel, 17.80 outside at 302 s, 13.19 paused at the compact door (`remote-hand.sh sc 'op=fps'`)",
+   "Sprawling: door shut about 93 s, map in hands about 100 s, relay 1 on about 215 s, relay 2 `relay.on` about 1110 s, detail 5/6 to 2/6 at about 1005 s (`op=clock`, `op=heard`, `op=text`)",
+   "Sprawling, longest stretch with no animal seen or heard: about 100 s to about 750 s, 650 s (`op=clock` plus `op=heard`; I filtered footsteps, so an `animal.step` could have slipped past)",
+   "Compact: map at about 29 s, relay 1 on about 104 s, rifle at 322 s (`station.refill` in `op=heard`), detail 5 to 3 at 256 s, 3 to 1 at 376 s, 1 to 0 at about 1170 s, first shot at about 930 s (`rifle.shot` in `op=heard`), relay 2 on about 865 s, relay 3 on about 1080 s (`op=clock`, `op=heard`, `op=text`)",
+   "Rounds after one shot: 23 white of 24 ticks (`convert /tmp/rhand-sc/157.jpg -crop 180x30+0+762 -scale 600%`, read by eye)",
+   "Relay hold times (real holding with keydown): 3 s, about 17 s (sprawling); 7 s, about 32 s, about 38 s (compact) (`op=keydown&k=e` + `op=wait`, bar read from shots, then `op=clock`)",
+   "`op=hold&k=e` for 15 s at a relay drew no bar; keydown + an 8 s wait at the same relay and facing filled about 70% (`remote-hand.sh sc 'op=hold&k=e&ms=15000...'` vs `'op=keydown&k=e' 'op=wait&ms=8000'`)",
+   "The `op=heard` clock runs ahead of `op=clock`: 150.5 vs 142.9 early, 1336.6 vs 1170.2 at 20 min (both ops, same call)",
+   "Mouse turn per `op=turn` drag varied from about 90 degrees to about 15 degrees for 250 px in one session (read by eye from shots)",
+   "B and L shares are my estimates from the timeline in .audit/proofc-notes.md, not machine-counted"
+  ],
+  "not_done": [
+   "Neither night reached an ending. Per the brief, I stopped both at 20 game minutes (about 1200 s and 1192 s), so I can't say how a night ends or whether the ending reads.",
+   "Never reached or saw the strongpoint. Never threw a flare. Never died, so I can't speak to the waking screen (R119) beyond the tunnel catch.",
+   "B and L minutes are hand estimates from my timeline, not counted by a script.",
+   "Did not run `pnpm test` (no code changed)."
+  ],
+  "decisions": [
+   "Stopped each night at exactly 20 game minutes even though real time was left (it was 09:08Z at the stop). I kept to the brief's rule so the counts compare with strangers A and B. The cost is that I never saw an ending.",
+   "Switched from `op=hold&k=e` to `op=keydown&k=e` after the hold op failed to register. As a result, the first 'E did nothing' at sprawling relay 1 is attributed in the README to the tool, not the game.",
+   "I describe where things were only as I met them ('ten steps from the door', 'by the pen') and print no coordinates, to keep the brief's rule against printing the rules' positions.",
+   "R119 is not in the a44c42a8 build I played, so I marked it 'not in my build', citing the opposite I met in the tunnel."
+  ],
+  "asks": [
+   "coordinator: `op=hold&k=e` in tools/proof/hand.ts does not hold E as the game sees it, while `op=keydown` does. `op=heard` timestamps drift ahead of `op=clock`. Both are noted under Stranger C in asks/coordinator.md, and I did not change the tool.",
+   "gameplay: a station gives its rifle with no prompt and no words, so in sprawling I passed through one and stayed unarmed for 20 min. 'HOLD E' shows while facing away. Compact holds of 30 to 40 s bring nothing. You stick dead on trees and fences. The rifle raises itself with no target.",
+   "actors: no living raptor seen in 40 minutes. Guard deaths happen off-screen in bursts. The rifle by the dead raptors can't be taken.",
+   "look: the white funnel mark is never named. The red chevron sits still when its target is behind you. A relay's mark vanishes up close. The ammo strip shows only after the first shot. The tunnel reset has no explanation.",
+   "sound: big animals are silent until on top of you; the feeder is heard for minutes and never seen.",
+   "builder: the test page promises E 'at a station's door', a prompt I never saw. The page doesn't say what the night wants."
+  ],
+  "dull_or_broken": [
+   "Sprawling: 20 minutes with no weapon. About 11 of them had no animal seen or heard, while I walked through black rain toward a white funnel mark I couldn't name.",
+   "The guards, who are my lives, die three at a time in one second off-screen. The only signs are a counter, one frame of a face, or bodies found afterwards. I never saw them save me.",
+   "The rifle has nothing to do: one shot in 40 minutes, at an animal that ran.",
+   "The station is invisible as a thing to use: I bumped into its walls and heard it save, and the rifle just appeared later.",
+   "Relay boxes hide among pen props and their marks vanish when you get close. In compact I circled one pen's fences for about 5 minutes.",
+   "Relay holds of 30 to 40 s with nothing happening.",
+   "The red edge chevron reads as decoration until its target swings in front of you.",
+   "The tunnel catch is a red flash and you're back at the tunnel mouth, with no explanation.",
+   "Both parks felt like the same night twice: the same opening scene, the same props at the second relay, the same marks. Compact was only busier and deadlier to the detail. I never chose a route; I followed one mark at a time."
+  ]
+ },
+ "remoteControlDeviceReport": false,
+ "toolsUsed": [
+  "Read",
+  "Bash",
+  "Write",
+  "StructuredOutput"
+ ],
+ "sessionId": "1004f81d-f147-4692-854b-363e992a5ec9"
+}

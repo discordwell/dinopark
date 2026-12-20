@@ -1,0 +1,60 @@
+{
+ "commit": "1c414ed8 on lane/core (main 3a28a802 merged at c4c6a503; the commits after it change only docs)",
+ "typecheck": "`pnpm -s typecheck`: clean (no output) locally before every commit. On dinopark-w3 at c4c6a503 it printed \"TYPECHECK-OK\".",
+ "tests": "On dinopark-w3 at c4c6a503, `npx vitest run --maxWorkers=3` printed \"Test Files 200 passed (200) / Tests 1707 passed (1707) / Duration 802.64s\", and `npx vitest run src/purity.test.ts` printed \"Tests 1 passed (1)\". Locally, `npx vitest run src/core/frontback src/purity.test.ts` plus the four ported old-act tests printed \"11 files, 110 passed\"; band.test.ts with held.test.ts printed \"10 passed\". The new tests fail on the old code. R133: \"expected [ 2 ] to not include 2\". Racks: seed 33 racked 20 and 19. Laid: pathM is undefined.",
+ "done": [
+  "Step 1(a), R133 in the core. In the open park (`park.over && park.attack?.ending`), `act` now mends a broken pen that is seen and kept after every accepted click. The rule is `mendOpen(park)` and `parkOpen(park)` in src/core/frontback/morning.ts, for the builder to call when the last card is put away. `morningAfter` mends nothing, so the last card still shows the night's broken pens. `stillBroken` in rules.ts now holds the day's-end mend too. Test in iceAge.test.ts. Builder told (asks/builder.md).",
+  "Step 1(b), route prices. `Laid` now carries `pathM` and `laneM`, what the click actually paid for each route. This is a regression test for stranger I's findings 11 and 13: in frontback.test.ts, the builder's move reads 4.3. On every accepted move, priceM = MOVE.priceM + pathM + laneM.",
+  "Step 1(c): the four old-act tests (seriesB, walkLaysItself, shown, spur) no longer import builderView. Their old-screen lines are dropped and their rule lines kept. Commits ddc7ffa2 and 50d0e507, with a ready line.",
+  "Step 2: 05 decision 4 now has one switch, `HELD_05.bandOnlyAdds` in gameplay's held.ts. `BAND_05.onlyAdds` is deleted. The signature is now `bandOf(site, seed, held = HELD_05)`, and `tools/core-band.ts --held 05` plays the decision on. Test in band.test.ts. Agreed with gameplay in asks/gameplay.md. The switch stays off. Commit a45901da, with a ready line.",
+  "Step 3, item 14: no rack gives more than the rifle holds (`BAND_05.rifleHolds` 12). Rounds over 12 go on to the next rack along the walk (after the last rack, back to the first), then to the stations by the door, and past those they are not placed. Regression test in band.test.ts.",
+  "Step 3, item 15: rule 11 has a count, `BAND_05.sirenWakes` = 2. The siren wakes the sleeping packs nearest the way home first, and the sim's planner reads the same packs.",
+  "Step 3, item 13: the pull is 0.3 (R134).",
+  "sim.mjs's makeNight and night got the same three changes, so `core-band port` and `cut` are still equal on every seed. core-band cost and sum now print the siren's share of losses, the raptors it woke, the raptors shot on the way home, and the follower's seed 33.",
+  "05 is updated to match the code: section 9 items 13 to 15 with a before/after paragraph, rules 11 and 12, the table, 12.1 and 13.4. The section 8 sim count is now 93 of 127. core-account.md has a round-seven section.",
+  "Ready lines for each step, and `gate wanted: 1c414ed8`. gameplay.md got the new numbers."
+ ],
+ "measured": [
+  "Final, `node tools/core-band.ts cost --ref --builders <b> --from 1 --to 60 --nights 100` run locally with 3 processes (w2 was gone), then `sum .audit/c7/runs/final.jsonl`. It is compared with round six's final (.audit/c6/runs/final.jsonl), first-timer:",
+  "(a) Median cost: careful 2.10\u21921.16, optimiser 2.45\u21921.32, follower 2.61\u21921.52. The order holds. Paired by seed, careful beats optimiser 42\u219240 of 60 and optimiser beats follower 33\u219234 of 60, against a target of 48, so not met. Skilled medians went from 0.04, 0.09, 0.09 to 0.01, 0.02, 0.04.",
+  "(b) The span of the medians went from 0.51 to 0.36 (target 2.0 or less: met).",
+  "(c) Parks losing more than 20 of 100 first nights: 39\u21922 of 180 (0, 1, 1). Parks losing fewer than 3: 13\u219272 (32, 21, 19). Reference parks' first nights lost: compact 12\u21926, sprawling 10\u21925, exposed 3\u21921.",
+  "(d) The fewest raptors any park is served went from 17 to 10 (careful). Reference parks went from 24 to 18. Median served is careful 13, optimiser 18, follower 19.",
+  "(e) The longest quiet stretch, median over parks, went from 133/114/120 s to 201/143/146 s.",
+  "The seed 33 follower park: the skilled player loses 65\u21920 first nights of 100, the first-timer 28\u219211.",
+  "The siren's share of first-timer first nights lost is 0.30, and 0.31 of their cost. For the skilled player it is 0.58 of a cost of only 0.01 to 0.04.",
+  "Sweep b (`.audit/c7/sweep.sh`, 50 nights, 180+3 parks on w2). The round-six base reproduced c6 final exactly on the parks compared. Racks alone, first-timer: medians 2.00/2.46/2.50 \u2192 2.00/2.48/2.40, so optimiser and follower swap places in the median order. Parks over 20: 40\u219234. Seed 33 skilled: 66\u21922.",
+  "Sweep d (50 nights), siren count unlimited, 3, 2, 1: raptors woken per night that reaches the siren 3.59, 2.48, 1.85, 1.01. Raptors shot on the way home 2.45, 2.44, 2.47, 2.51. Siren's share of first-timer first nights lost 0.42, 0.36, 0.34, 0.31. Share of first-timer cost 0.35, 0.31, 0.30, 0.28. Share of skilled cost 0.77, 0.64, 0.60, 0.54. Parks over 20: 34, 23, 23, 21.",
+  "Sweep c (50 nights, siren count 2), pull 0.3 / 0.35 / 0.4 / 0.45, and 0.5 from sweep d. Medians: 1.26/1.42/1.50, 1.32/1.50/1.66, 1.64/1.78/1.72 (order broken), 1.64/2.02/2.02 (tie), 1.82/2.32/2.20 (order broken). Parks over 20: 2, 5, 11, 12, 23. Parks under 3: 88, 73, 56, 42, 27.",
+  "`node .audit/c7/racks.ts`, racks over 12 before the mend: follower 61 racks on 45 parks, optimiser 44 on 36, careful 7 on 6 (of 60 parks each). After the mend: 0.",
+  "`node docs/design/round-3/synthesis/sim.mjs --seeds 100` on 05's design parks meets 93 of 127 targets (94 before).",
+  "`node tools/core-band.ts port --seeds 20` and `cut --seeds 10`: bandOf equals the sim on every seed of all six parks."
+ ],
+ "not_done": [
+  "Target (a) paired by seed is not met (40 and 34 of 60, against 48).",
+  "Target (c)'s floor now fails: 72 of 180 parks lose fewer than 3 first nights of 100. Target (e) is worse than before: the median longest quiet stretch is 201/143/146 s, against 05's 90 s.",
+  "For the skilled player, no siren count of 1 or more brings the siren's share under a half. For the first-timer, every count already did, including unlimited (0.42 of lost nights), so the premise from round six (most first-timer losses come at the siren) does not hold when counted. I picked 2 because it keeps 'packs' in the rule's words and gets almost all of the gain.",
+  "The base and the 0.35/0.4 confirmation runs at 100 nights were lost: w2 was released at about 22:50Z, just as sweep e started. The pull comparison stands on 50-night runs; only the chosen setting was run at 100 nights, locally. To run again: `.audit/c7/sweep.sh e - pull=0.35 pull=0.4` on w3, after changing the worker name in the script.",
+  "The night itself still does not read bandOf, sirenWakes or the rack cap (05 step 8 is gameplay's). Every figure comes from sim.mjs's two players."
+ ],
+ "decisions": [
+  "Pull 0.3, by the brief's rule: fewest parks over 20, median order kept. This makes the band much thinner (careful median 13 raptors) and the quiet stretches longer. Undo: set BAND_05.pull and sim.mjs's RULE.band.pull to 0.35. That keeps the order, gives 5 parks over 20 and 73 under 3, and quiet stretches of 176/125/140 s.",
+  "The siren wakes 2 packs at most, nearest the way home, counted across the whole siren (a detour to a rack does not reset the count). Undo: set BAND_05.sirenWakes and sim's RULE.band.sirenWakes to Infinity.",
+  "Rack overflow goes on along the walk and wraps to the first rack, then goes to the stations by the door; rounds past every station's 12 are not placed, and Band.rounds counts only placed rounds. Undo: delete the loop after the share step in bandOf and in sim.mjs's makeNight.",
+  "R133 mends in act's finish and exports mendOpen for the last card's put-away, rather than mending in morningAfter, so the last card still shows what the night broke. Undo: call mendOpen inside morningAfter when the park is open.",
+  "bandOf takes `held` as a third parameter that defaults to HELD_05, instead of reading HELD_05 inside the function, so the night can pass its level's held05. Undo: read HELD_05 directly.",
+  "The four old-act tests lost only their builderView assertions; their rule assertions are kept. Undo: restore them from 50d0e507^ if the old screen comes back.",
+  "I measured the siren's share both as lost nights and as cost (men lost after the siren, plus 4 for a lost night), for both players. Undo: change the siren lines in `sum` (tools/core-band.ts)."
+ ],
+ "asks": [
+  "Builder (asks/builder.md, 22:07Z): use the core's `mendOpen` from frontback/morning.ts at the last card's put-away, and delete fbFlow's own mendOpen and its calls after clicks and in flowReplay. Read `Laid.pathM`/`laneM` in handObject and drop fbScene.routePriceM.",
+  "Gameplay (asks/gameplay.md): at 05 step 8, pass the level's held05 to `bandOf(site, seed, held)`. Build rule 11's waking with BAND_05.sirenWakes (2). Make AMMO.doorRifle.holds and BAND_05.rifleHolds read one source. Update Held05.bandOnlyAdds's comment, which still says it has no effect.",
+  "Coordinator: gate wanted on 1c414ed8. w2's loss is noted in asks/coordinator.md. I did not touch known_hosts."
+ ],
+ "dull_or_broken": [
+  "At pull 0.3 the careful park gets about 13 raptors on a walk of roughly 1.7 km. A first-timer can walk over three minutes with nothing at stake, and 2 of every 5 parks lose fewer than 3 first nights in 100. The night may read as empty rather than tense.",
+  "The siren still wakes packs a player cannot see coming. It now wakes two at most, but a first-timer with a dry rifle still meets them on the way home: 2.1 raptors are shot on the way home on a night that reaches the siren.",
+  "With no rack over 12, a player no longer sees '+10 rounds, 3 left spent'. But the rifle still takes only up to 12 minus what it holds, so picking up a full rack while carrying 5 rounds still spends 5.",
+  "The optimiser's and follower's parks still play alike in what the band reads (paired by seed, 34 of 60), so a player who built more carefully than the follower may not feel the night is any easier."
+ ]
+}

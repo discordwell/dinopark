@@ -1,0 +1,80 @@
+{
+ "commit": "820e7404 on lane/sound in /home/user/trees/lane-sound. It includes main 595abdd1. The gate is asked for in /home/user/coordinator/asks/ready.md at 08:44Z.",
+ "typecheck": "`pnpm -s typecheck` on dinopark-w2 at 820e7404 printed \"TYPECHECK-OK\" with no errors. Local typecheck was also clean after every commit.",
+ "tests": "On dinopark-w2 at 820e7404, `npx vitest run --maxWorkers=4` printed \"Test Files 228 passed (228), Tests 1900 passed (1900)\". `pnpm -s check:first-half` printed \"all checks passed\" and exited 0 (.audit/s8-full-2.txt). The run before the proof tables were regenerated, at 6db4dfb1, had 1 expected failure (soundpage \"has every row measured\"); the regenerated tables fixed it.",
+ "done": [
+  "Step 1, what a relay says (DONE, gated at 3b9de0ea). The hold key relay.hold:caught is renamed relay.hold:home. The horn that calls nothing (job.horn:0) is removed. job.done is re-voiced as an iron latch and a ring. radio.rollCall has no words: the base's beep, then two radio keys with a tone for each man with you, then an open, fluttering channel if any man did not answer. A test on each reference park checks the count.",
+  "Step 2, the step that goes nowhere (DONE, gated). Gameplay's `blocked` event plays step.bump against a solid and step.bump.water (a wade) against water. Its volume follows your stance. Tested through advanceBreach.",
+  "Step 3, a pack closing and the hiss (DONE). The chitter's rate and pitch follow how near the pack is (CHITTER_CLOSE). One animal hisses at most once in 60 s (HISS_REST). Hisses heard per night fell from 1631 to 135 over the 9 nights. rests.test.ts.",
+  "Step 4, the zoo and the move (voices DONE, wiring NOT DONE). New sounds: build.tower (3 and 5), park.plot, park.threat, park.month, and move.good, bad, clock, lobby, lease and island, in DAY_VOICES with day proof rows. None is confusable with another day row or with a night row. The builder (08:05Z) and core (07:28Z, 07:31Z) answered with the state each one is read from: FbPen.tower, park.bought, MoveState.month and stepMove().heard. None of that is on main yet, so fbSoundsFor plays none of them.",
+  "Step 5, the animals by ear (R150) (DONE for what is mine). (a) A round that hits an animal and does not drop it now plays animal.hurt where the animal stands. Before, a wounding hit sounded the same as a miss. (b) A large animal's windup no longer roars a charge; it snorts and stamps like its tell (WINDUP: 0.55 for a charge, 0.4 for a swing or stamp). (c) An animal with no pack, and the big one, are heard alone: no other pack animal answers their warning (HeardAnimal.alone). Tested in src/game/sound/animals.test.ts. Three one-line asks went to gameplay.",
+  "Step 6, one stun clock (DONE). saveCues takes the man's scene from guardSceneOf and its beats from GUARD_SCENE.beats, with both going down at guardDown(scene). His rifle is heard on the side the scene shows him. SAVE_SOUND's copy of the beats and saveBeatsOf are deleted. stun.ts, hurt.test.ts and soundpage/night.ts read GUARD_SCENE.stunSeconds and riseSeconds, so actors can delete SAVE.stunSeconds and riseSeconds.",
+  "Merges of main at bde1e9e8 and 595abdd1. Deleting saveBeatsOf broke the build of actors' tools/actors/arrive.ts; I changed one line there so it compiles (it now reads member.die from saveCues) and told actors. hurt.test now follows actors' round-twelve choice of scene (he comes from a side wherever one is open).",
+  "The proof's three save rows now really play the sequence they are named for. After actors' change, saveAhead had been playing saveSide; the tool now throws if the view would play a different sequence.",
+  "Addendum 21 (1), R152, the way out is heard. When every door relay is on (the same doorOpen test the view uses to put the helicopter on the deck), a rotor plays at the shelter: blade chop over a band of air, plus engine and turbine. It grows as you walk toward it and arrives over 40 s, starting at 0.35 of its loudness and dull. Files: wayOut.ts, WAY_OUT_SOUND, scene.wayOut. wayOut.test.ts checks it against the view's helicopter. Look and gameplay were told: no new event is needed.",
+  "Addendum 21 (2), night-local-7's row about quiet step.sprint as you start to run. That was the `scatter` event, voiced as a man's sprint. It is now the small animals' own feet (animal.step), with a regression test.",
+  "Addendum 21 (3), R153. At 08:25Z, in its own commit c2600272, I deleted flare.throw, flare.burn and the lured pack's call (voices, data, the scene's 'lured', the engine branch, the night rows and the sounds page's). flareThrown now plays nothing until gameplay deletes the event.",
+  "Night table regenerated at 820e7404, and the day table after step 4's final levels. Lines in ready.md after steps 1-2, at 08:13Z, and with gate wanted at 08:44Z. Notes are in .audit/sound8-notes.md.",
+  "Unexplained sounds, local-5. relay.hold:caught is now relay.hold:home. job.done:1 is the latch and ring. radio.rollCall still has no picture (words lane, row 47). job.horn:0 is gone. animal.feed is a real animal eating with its head down, often out of view: no word or picture yet (words row 49). player.mend.station and rack.take mean a station heals you and refills your rounds; only the sound says so (words and look). rack.empty is a rack already emptied, with no picture (look). player.wake is waking at a save after death (R119). animal.turn is the animal turning on the man in his scene. hiss:alarm and the yip, clack, huff and rattle are a roused pack's warning; the hand tool reports them as separate parts. animal.tell is R139's tell; the player found that one out.",
+  "Unexplained sounds, local-6. radio.rollCall at the map is the roll call described above. 'pack.chitter nonstop through the opening' was the opening's raptor (look's opening.ts, chitterSeconds 1.1); step 3's rest cuts its keyed moments to 2 a night. rack.take:3, rack.empty and animal.feed the player found out.",
+  "Unexplained sounds, local-7. pack.chitter in the opening: as for local-6. animal.feed and feed:stop: feeding. The hiss parts: as for local-5, and 'lured' is gone with flares. radio.rollCall: radio keys with no words. member.shout: the claw's man in the opening (words lists it as introduced). relay, job, player.hurt and mend, sting.ending and ui.card the player read correctly. The three quiet step.sprint were the scatter, now fixed as above."
+ ],
+ "measured": [
+  "job.done: loudest -22.3 LUFS, 21.0 dB over the bed through a laptop, nearest animal animal.rise 5.7 colour + 9.6 shape. Before: 11.2 dB over, at 63 Hz, nearest animal.charge 2.3 + 8.4. Command: `node tools/sound/relay.ts` on w2.",
+  "job.horn:0 before removal: -32.1 LUFS, 1.3 dB over the bed through a laptop. Command: `node tools/sound/relay.ts`.",
+  "radio.rollCall:3: -25.7, 21.4 dB over the bed, nearest animal.tell 4.7 + 15.1. radio.rollCall:0: -26.7, 20.6 dB over, 4.3 + 9.1. Command: `node tools/sound/relay.ts`.",
+  "relay.hold: -20.8, 15.1 dB over, nearest the roar at 4.0 + 10.7 (unchanged). Command: `node tools/sound/relay.ts`.",
+  "step.bump through a laptop: -41.3 before, -30.5 after (max -24.1). step.bump.water: -25.2, laptop -25.3, nearest animal.call 4.8 + 9.6. bed:night max -27.8, laptop -28.3. Command: `node tools/sound/table.ts`.",
+  "pack.chitter@4m: centre 3530 Hz, -18.1. pack.chitter@20m: centre 2583 Hz, -25.6. Command: `node tools/sound/table.ts`.",
+  "Hisses heard per night, before and after the 60 s rest (firstTimer / skilled / reader). Compact: 231/133/234 before, 22/8/18 after. Sprawling: 136/21/315 before, 16/6/24 after. Exposed: 174/126/281 before, 16/7/18 after. Total 1631 before, 135 after. Seven of nine nights fell 10x or more. Command: `node tools/sound/night-count.ts [before]` on w2.",
+  "The most hisses from one animal in a night: 146 before, 6 after. A 20 s rest gave only 3 to 8x (.audit/s8-count-3.txt). Command: `node tools/sound/night-count.ts`.",
+  "Day rows, max LUFS: build.tower:3 -21.6, build.tower:5 -19.2, park.plot -20.0, park.threat -27.0, park.month -27.5, move.good -18.1, move.bad -19.7, move.clock -18.0, move.lobby -19.9, move.lease -18.9, move.island -18.5. No day pair is confusable. Command: `node tools/sound/table.ts day`.",
+  "Nearest night rows to the day rows: park.threat to rifle.dry 5.9 + 8.5; move.bad to animal.roar:triceratops 5.1 + 9.7; park.month to animal.tell 1.3 + 11.5 (close in colour, far in shape). Command: `node tools/sound/day-night.ts`.",
+  "Windup snort: animal.near:triceratops at volume 1 was -14.8 max, against -20.3 for the roar it replaced (`node tools/sound/table.ts`). At WINDUP.charge 0.55 it is -20.0 max, laptop -21.0 (.audit/s8-table-night-final.txt).",
+  "animal.hurt:velociraptor -23.2 max, laptop -23.3. animal.hurt:triceratops -24.8, laptop -25.4. Command: `node tools/sound/table.ts`.",
+  "Scatter: step.sprint:scatter@0.3 was -36.4 max. animal.step at 0.3 was -44.3. At 0.8 it is -35.8, laptop -36.2. Command: `node tools/sound/table.ts scatter`.",
+  "Way out, first 15 s of its 40 s arrival. First voice: 120 m -40.0 max, laptop -47.6; 30 m -31.8, laptop -39.8; centre 92 Hz, so under the bed. After tuning: 120 m -36.2, laptop -37.0; 30 m -27.3, laptop -28.1; centre about 450-490 Hz. Commands: `node tools/sound/table.ts` and `node tools/sound/table.ts way.out`.",
+  "Night confusable pairs at 820e7404 are the same as before, plus way.out@120m with way.out@30m (the same sound at two distances, 1.9 + 0.3). The three save sequences are 0.2-1.7 colour and 2.2-3.1 shape apart; they were 0.0 + 0.0 before the proof was fixed. Command: `node tools/sound/table.ts`.",
+  "Proof save downs, from saveCues on guardSceneOf: saveSide 2.75 s, saveShoulder 2.60 s, saveAhead 3.35 s, and every large animal 2.50 s. These match look's 07:09Z figures. Command: `npx tsx -e` over soundpage/night.ts saveScene."
+ ],
+ "not_done": [
+  "Step 4 wiring: fbSoundsFor maps none of the zoo or move moments. FbPen.tower and park.bought (core) and the move (builder, src/game/move/) are not on main. I will map them when they land.",
+  "A wounded animal leaving, heard as it goes: the rules keep a wounded animal coming, so all I play now is its cry. A hurt gait for a stunned large animal walking home is also not done. Both are asked of gameplay.",
+  "The way out does not follow look's flight path yet: HELI_FLIGHT is on lane/look, not main. It sits at the pad and arrives by loudness and brightness alone.",
+  "Hit.downAt: I kept member.die on the clip's own down (GUARD_SCENE), which actors and look asked for, and did not key it to gameplay's downAt.",
+  "The cue for flareThrown stays as an empty case until gameplay deletes the event."
+ ],
+ "decisions": [
+  "The hiss rest is 60 s per animal (HISS_REST.seconds). Undo: set it to 20, which gave 3 to 8x fewer hisses, or remove rests.ts.",
+  "The roll call is a radio's tones and clicks, two keys for each man with you, and an open channel for men taken. Undo: revert the rollCall voice in voices.ts and VOICES.rollCall.",
+  "The horn that calls nothing is deleted rather than made louder. Undo: restore hornNone in jobPulled.",
+  "job.done is an iron latch and a ring. Undo: restore the bolt fields in VOICES.jobDone.",
+  "The windup is a snort and stamp (animal.near) at 0.55 or 0.4, not a roar. Undo: in sounds.ts, return animal.roar at 0.8 or 0.5.",
+  "A wounding hit plays animal.hurt. Undo: remove the shot branch in soundsFor.",
+  "An animal with no pack gets no pack reply. Undo: drop the `!who?.alone` check in engine.ts.",
+  "member.die stays on the clip's own down, not on rules' downAt. Undo: key it to Hit.downAt.",
+  "The way out is heard from doorOpen, with no event, at the shelter's centre, arriving over 40 s. Undo: remove scene.wayOut.",
+  "Scatter is the small animals' feet at 0.8. Undo: step.sprint at 0.3.",
+  "Flares' sounds were deleted at 08:25Z with no word from the owner against it. Undo: revert c2600272.",
+  "park.threat is voiced but not wired, because the builder says the meter never sounds. Undo: delete it, or wire it if the coordinator says so."
+ ],
+ "asks": [
+  "Coordinator (asks/coordinator.md, 08:16Z): my brief asks for a threat-meter sound, but the builder's brief says the meter never sounds and has no steps. Which stands? If the builder's, I delete park.threat.",
+  "Gameplay (08:12Z): (1) a mode or event for a wounded animal retreating, so I can play it limping off; (2) an event for a large animal backing off after its windup; (3) whether a damaged large animal's walk home is readable state. No event is needed for the way out.",
+  "Look (08:12Z): should the rotor sit at the pad or at WAY_OUT_SIGN's lights (12 m east, 34 m up)? Once HELI_FLIGHT reaches main, I will follow its path.",
+  "Actors: delete SAVE.stunSeconds and riseSeconds; my files no longer read them. Look over my one-line compile fix in tools/actors/arrive.ts. Wire assetOf into the view's hearing (ask of 08:15Z).",
+  "Builder and core: tell asks/sound.md when the move module and FbPen.tower reach main.",
+  "Gate: lane/sound 820e7404.",
+  "For gameplay: in the new world the rules must give a wounded animal somewhere to go. For builder: the event names when they land. For actors: the asset of the animal that struck (assetOf), so the ear chooses the same scene as the eye.",
+  "Three things only a person's ears can settle. (1) Does the iron latch and ring read as 'done', and the radio keys as men answering? (2) Does the toy slide whistle on park.threat read as mild and silly, and the move's cards as good news and bad? (3) Does the way-out rotor read as a helicopter coming, and the windup's snort as 'back off' rather than a hunter?"
+ ],
+ "dull_or_broken": [
+  "Nothing on screen yet explains radio.rollCall, rack.empty, animal.feed or player.mend.station (words rows 47 and 49). Without words they stay guesses.",
+  "A wounded animal cries, then keeps coming at you exactly as before, so the cry may read as a hit that did nothing.",
+  "The opening's raptor chitter is look's view moment and still repeats. My rest cuts it to 2 a night; the source (opening.ts chitterSeconds 1.1) belongs to look.",
+  "The three save sequences still sound alike (0.2-1.7 dB colour apart): only the timing of the man's run tells them apart.",
+  "step.walk, step.sprint and step.crouch differ mostly in loudness (1.7 and 3.9 dB colour apart).",
+  "pack.chitter is within 3.7 colour and 4.2 shape of rack.empty, so a rack might be heard as a pack.",
+  "For its first 15 s at 120 m the way out sits about 8 dB under the bed's loudest moments, and it only becomes clear as you near or as it finishes arriving. Whether a player notices it before the card is unproven."
+ ]
+}

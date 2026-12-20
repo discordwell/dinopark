@@ -1,0 +1,64 @@
+{
+ "commit": "50dc8d14 (branch lane/gameplay; main 92fa8b9c merged; gate wanted posted in asks/ready.md). Main already has 8fc829bb (steps 3 and 4: R149, the lead's aim, the blocked event), published by the coordinator as 92fa8b9c.",
+ "typecheck": "TYPECHECK OK (pnpm -s typecheck on dinopark-w4 at 50dc8d14, and locally before every commit)",
+ "tests": "Full vitest on dinopark-w4 at 50dc8d14: 219 files, 1867 tests passed. Earlier runs: 8fc829bb 216/1841, 6a994b18 217/1842, 606b2875 218/1843, all green. The same commit 606b2875 with BAND_05.pull set to 0.5: 1842 of 1843 pass; the only failure is the R60 test in level.test.ts ('the station by the door is lit, its rack bare'). New tests: src/core/scripted/ownedNightEnds.test.ts and src/core/scripted/dryHome.test.ts. Both fail on their parent commit (60.0 minutes and 398 534 breach ticks without an ending) and pass after the fix. The 'R149' test in src/level/ownedNight.test.ts and the 'a glance, then five seconds run blind' test in src/core/breach/lead.test.ts are also new. The first fails on its parent for compact and sprawling, the second fails on its parent at 9/46 and 11/45.",
+ "done": [
+  "Step 1, the rifle at the door: done earlier (e3ec4bda, 5e124b2e, 842c40c1). Published as ced8833c.",
+  "Step 2, the hurt state (well, hurt, a man's scene, the stun): done earlier (1f71b045, 1b5dea57, 8cca219a). Published as 224bb8b6.",
+  "Step 3, the remade parks: the night reads a park's grounds (2ffdbf25), the EndingCard gains `killed` (a05c13b3), and the 'blocked' event (217fa19c). On main through 92fa8b9c.",
+  "Step 4, R149 (ddcb13f2, 9e07db77): on a park that owns its night, core's bandOf stands the park's own raptors along the way, in the places addedRaptors05 used for its added ones (now shared as alongTheWay(target)). It stands want = min(own, pulled) of them. Each pack comes out of the nearest own pen or ground with enough left, and its pen or ground field names it, so its Cause is 'ground' or the pen's. What the band does not take is an 'own' pack, held and asleep at home. Nothing it stands along the way stands on a hunters' ground. In the night, a hunters' ground keeps its fence, and the band's walk graph also reads it as held. The fence is broken open beside the ground cell nearest the packs that left (LEVEL_WORLD.brokenFenceCells 1). band.test and referenceParks.test are mended to R149; ownedNight.test has a new R149 test.",
+  "Look's ask (1), 8fc829bb: leadOf's `toward` now looks down the way up to JOB.leadAimMetres (25 m), as far as a straight walk reaches. nextPoint takes the lookahead as an argument; the scripted player keeps 4 nav cells.",
+  "Merge fix c918213e: the view's per-kind list of breach events now names 'blocked'. Main's actors list and my event met in the merge.",
+  "6a994b18: the scripted player counts the rounds a job needs by where each pack feeds, not where it stands this tick. This ends R149's sprawling night 4, where the first-timer went for rounds and back for 46 minutes.",
+  "606b2875: the core lane's pull-0.5 night that never ended (thrill-seeker 59, first-timer) was the scripted player's loop, not the rules'. When dry with the shelter open, the bot now goes home (running if a pack comes) instead of detouring to a rack. With that, pull 0.5 fails only R60.",
+  "Asks answered and filed in /home/user/coordinator/asks: look.md (the lead's aim done; the rack lead stays under 05 rule 6), core.md (my band.ts change for R149; the pull-0.5 loop fixed; my reading of R60), and ready.md (the R149 table, the exposed reading, the gate requests). I withdrew the gate request for 217fa19c while step 3 was held."
+ ],
+ "measured": [
+  "R149 table, local, `node .audit/r15/tools/owned-rows.ts <park> <seed> <profile>` for seeds 1-10, both profiles, the late test parks with their grounds read (at ddcb13f2; the same numbers again at 6a994b18). First-timer men lost per night (0/1/2/3+): compact 0.60 (6/2/2/0), sprawling 0.80 (5/2/3/0), exposed 0.10 (9/1/0/0). Skilled: 0 everywhere. Hurts per night for the first-timer: 1.0-1.1 / 1.1 / 0.2.",
+  "The same tool: share of the night idle, first-timer / skilled: compact 9%/22%, sprawling 14%/22%, exposed 10%/37%. At step 3 this was 56-84%. Packs the skilled player passed: 51% / 56% / 74%. Rounds left at the shelter, first-timer / skilled: 3.5-4.5 / 3, 4.5-5 / 7, 6 / 8. Men lost by minute 4: 0 / 0.2 / 0. Nights lost: 0.",
+  "Comparison rows for first-timer men from the same tool: with NO_GROUNDS (as main plays now) 0.40 / 0.70 / 0.70. Step 3 (packs on their grounds) 0.10 / 0.30 / 0.00.",
+  "packMost 3 experiment, the same tool with the value reverted afterwards: first-timer men 0.70 / 1.10 / 0.50, skilled 0. It also raised what the parks own (pen.packs \u00d7 packMost), so the result is confounded.",
+  "R149 ends every night: 60 of 60 at 6a994b18 (python3 .audit/r15/tools/sumj.py owned-6a994b18.jsonl). At ddcb13f2 one night stalled: sprawling seed 4 first-timer ran to the 60-minute cap.",
+  "Where the band stands each pack, `node .audit/r15/tools/bandway.ts` (seed 1): on exposed, 9 of 18 packs stand past the tour cell where the door opens (cell 41 of 72). Compact: 3 of 32. Sprawling: 5 of 27.",
+  "The lead's aim, `npx vitest run src/core/breach/lead.test.ts`: the lead pointed behind after a five-second blind run in 9/46 glances (compact) and 11/45 (sprawling) before; after, 3/43, 3/43 and 4/46 (exposed).",
+  "The pull at 0.5: `.audit/r15/at.sh 606b2875 gameplay` with the pull edited by sed before the run. 1 of 1843 tests fail (R60). Before 606b2875, scripted.test R27 also failed: 398 534 breach ticks without an ending."
+ ],
+ "not_done": [
+  "The live test parks do not play R149 yet. core's parkStateOf does not fill ParkState.grounds (asked 04:40Z), so the R149 and step-3 nights appear only when the grounds are supplied, as my tool and the tests do.",
+  "The first-timer still loses fewer than 1 man a night on the owned parks (0.6 / 0.8 / 0.1). On the coordinator's order (05:44Z) I moved no number and made no separate pack size for the way; that waits on stranger P's account.",
+  "Exposed: pacing only the stretch up to the door's K-th job is not done. That is core's alongTheWay; I described it in ready.md.",
+  "R60 against pull 0.5: core's call. My recommendation (retire the rack-bare clause) is in ready.md and core.md.",
+  "Proofp's lines (the arrow pointing at broken numbered posts, and taking the player to racks, a jeep and posts first) are not investigated. Those runs predate 8fc829bb's lead aim.",
+  "From the brief's step 4: the big one seldom hears a horn, the heavy gun, and the memberRolls cleanup. None done.",
+  "Actors' and sound's items stay with them: the stun clock versus downInSeconds, per-species hurt gaits."
+ ],
+ "decisions": [
+  "What the band does not take sleeps at home (held), instead of feeding behind a held fence. This keeps the awake count equal to want, never more than the park owns. Undo: in ownAlongTheWay, push the remainder with held: false; generate.ts then needs back the ground-pack branch removed in ddcb13f2.",
+  "Each pack stood along the way is drawn from the nearest own pack that has enough left. When none has enough, it takes the largest and shrinks to its size, so a pack's cause is always exact. Undo: allow drawing from two homes.",
+  "Nothing along the way stands on a hunters' ground cell (`fenced` in band.ts), and on an owned night nightSiteOf reads a hunters' ground fence as held, so the walk graph matches the fences that stand. Undo: drop `fenced`, and the `owned &&` in groundOpen.",
+  "A broken fence is the ground cell nearest the packs that left plus 1 cell around (LEVEL_WORLD.brokenFenceCells 1, a guess). Undo: set it to 0, or skip the fences map (eaf790b0's behaviour, no fence on an out ground).",
+  "I edited core's src/core/frontback/band.ts for R149 because the coordinator assigned R149 to me. It was identical on lane/core when I edited it, and I told core in core.md. Undo: revert ddcb13f2's band.ts hunk.",
+  "JOB.leadAimMetres is 25, look's measured value, for the lead only. The bot keeps BOT.lookaheadNavCells. Undo: drop the fifth argument in lead.ts.",
+  "Bot change: the rounds a job needs are counted by where each pack feeds (pack.at, else its cell), not where it stands. Undo: distance(a.at, at) in roundsAt.",
+  "Bot change: when the shelter is open and home is the goal, a dry bot does not detour for rounds and runs home if something comes. Undo: drop `!home &&` and the sprint flag in breachBot.ts.",
+  "I kept packMost at 2 and made no separate size for the way, per the coordinator's 05:44Z message."
+ ],
+ "asks": [
+  "core: fill ParkState.grounds in parkStateOf so live nights read grounds (and so R149 plays). Fill NightReport.dead from EndingCard.killed. Merge my band.ts changes (ddcb13f2) rather than redo them. Decide R60 against pull 0.5 (my reading: retire the rack-bare clause, since Addendum 14 took away its reason). Consider pacing only up to the K-th job (exposed).",
+  "coordinator: gate 50dc8d14. It adds the two night-ending bot fixes to what 92fa8b9c published.",
+  "look: delete aimAlong now that leadOf aims 25 m ahead. Mark the arrow when Lead.kind is 'rack'. Draw a ground's broken fence where the colliders are missing (groundFence:<id>:... walls).",
+  "oracle: table the pull on parks that own their night (R149 is on main). The live parks need core's grounds first; until then supply them as .audit/r15/tools/owned-rows.ts does.",
+  "sound: map 'blocked' (water or solid) if not already done.",
+  "actors and sound: settle the stun clock against downInSeconds between yourselves."
+ ],
+ "dull_or_broken": [
+  "The first-timer still loses fewer than 1 man a night on the owned parks: 0.6 / 0.8 / 0.1 against 05's 1 to 2. The skilled player never loses one.",
+  "Exposed is the quiet one: half its raptors stand on the way home past the door's job, and the skilled player passes 74% of the packs it meets.",
+  "Packs along the way are mostly single raptors (pacing fills many spots before anything grows to 2), so a meeting is often one raptor.",
+  "The skilled player ends with only 3 to 8 rounds now (12 at step 3). It is no longer flush, which is better, but compact is close to dry: 3 of 10 skilled nights went dry.",
+  "Proofp (stranger P): the arrow pointed at broken numbered posts and flipped at fences; the sprawling park's first job took 13:50; the arrow led to racks, a jeep and posts first. These runs predate the lead's 25 m aim. The rack lead (05 rule 6) can read as 'go back'.",
+  "Proofp: compact and sprawling look like the same park at the door (same island map, same posts, same banners). Not mine.",
+  "Proofp: the man's hit and death sound, and his portrait cross, come seconds off from the picture of his save. That belongs to actors and sound.",
+  "The big one still never strikes on compact (from earlier rounds)."
+ ]
+}

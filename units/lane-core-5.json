@@ -1,0 +1,72 @@
+{
+ "commit": "356f82e1 (lane/core). \"gate wanted\" lines are in ready.md for 1a848479, 9fa3d460 and 356f82e1. The coordinator has 1a848479 in candidate 64b4f8c8.",
+ "typecheck": "`pnpm -s typecheck` printed nothing, exit 0, at 356f82e1 and at every commit before it.",
+ "tests": "`pnpm -s vitest run src/core/frontback src/core/view/fbWords src/purity --maxWorkers=3` gave \"Test Files 8 passed (8), Tests 96 passed (96)\" at 356f82e1. The whole suite was not run here; the gate does that. One earlier run, with the cutAt change in place, failed src/core/testing/referenceParks.test.ts on exposed (\"expected null not to be null\": the firstTimer night player had no ending in 60 min). That change is NOT committed (see not_done). Without it, the frontback/testing/testDoor run before that was green apart from that one test.",
+ "done": [
+  "Builder's ask (a): `act` refuses 'over' only when `nightAhead(park) || (park.over && !park.attack?.ending)`. After the night's ending the park is open to build in, the last card included. Tested in iceAge.test.ts. Builder told.",
+  "Builder's ask (b): a broken pen with no path to its front is now the advisor's first need, a new Need `{kind:'path', pen}`. Its click is a move that makes the pen seen and kept, or at least seen. Bug found on the way: a broken pen's fallback move never worked, because movePen judged moves by guests and a broken pen draws none. New `mendingMove` fixes it. Tested. To keep typecheck green I added one 'path' line to the builder's NEED_LINE in src/core/view/fbWords.ts, and told the builder.",
+  "Step 1, done. `cutOf(park)` now gives everything gameplay and look can build from: `path` (the lit way, visitor center door first) and `lane` (the dark way) as separate lists, plus `bridges`.",
+  "Step 1, the pens: each pen has id, species, `name`, `named` (true if the player renamed it), `count` (animals), `packs`, `hunter`, `large`, `fence`, `out` ('out' | 'held' | 'tie' by 05's fence row: a moat holds all night, electric is open, wire is tested against strength with +1 if hungry, and a pen broken in an earlier night is out), `breakouts` (that pen's day breakouts and how each was answered, as a record), front, back, cells, stars, seen, kept, hungry, scenes, guests, broken.",
+  "Step 1, the rest of the park: `headline` (pen id; equals the night's headline on all six parks); `spots[]` {cell, pens, hunters}; `yards[]` {building, door, backs[{pen, cell, steps}]}; `scenes[]` {tag, pens}; `stations[]` {building or null for one the cut added, cell, door, armoury, weapons, hidden}; `controlRoom` and `shelter` {building or null, cell, door}. Old fields are kept. FbPen gains an optional `named?: true`, set by a rename, so old saves still load.",
+  "Step 1, tests: one per row of 05 section 5 on a hand-made park (src/core/frontback/cut.test.ts, 13 tests): path, lane, pen, viewing spot, scene, yard and lab, fence, gameplay's 16:55Z question, station and armoury, control room and shelter, JSON-safe, the cut adding stations only when none are built, and names.",
+  "Step 1, the six parks: written to the design round's schema straight from the real cutOf with no night generated (`node tools/core-band.ts cut --out <dir>`). sim.mjs reads and plays these files (its table is under measured).",
+  "Gameplay's 16:55Z question, answered in the types: a pen that broke out by day reaches the night through its fence (`out`), not as a stun. The day's answer is kept on `pens[].breakouts` as a record only, so the band may hold that pen like any other.",
+  "Step 2, done. 05 rule 12 is `bandOf(siteOf(cut), nightSeed)` in src/core/frontback/band.ts, beside cutOf and not yet used by the night. It returns the jobs (with names and pens), K, tour, own, middle, served, packs, rounds, racks, the big one, the gap, the men and where the cut-off men are posted. All its numbers are in `BAND_05` in src/core/data/frontBack.ts. Tests in band.test.ts. The call and its types are written in asks/gameplay.md.",
+  "Step 2, the check against sim.mjs: on the design round's six files it equals sim.mjs's `makeNight` on every one of 600 nights (jobs, K, tour, served, rounds, racks), and the same on all 600 nights of the six parks written from the real cut. The order run on 60 seeds of each scripted builder printed the three distributions.",
+  "Step 3, done: `nightReportOf` now keeps a moated pen out of `broken`.",
+  "Step 3, done: cut-off men after R130. The cull's dead stay named at the control room. A man who waited at a station is named there, so a 05 cut-off man will be named at his station once the night posts him. I had first posted culled men at built stations; R130 overruled that and I withdrew it.",
+  "Step 3, done: `cutOf` adds stations only to a park that built none.",
+  "Step 3, done: job places, lit cells and names from the real hand-over were checked against sim.mjs on the oracle lane's parks-ipo dumps. The step 3 check printed that lit cells, names and built stations are equal; job places match on compact only. The differences are explained in dull_or_broken.",
+  "Step 4, done: a renamed pen's name reaches cutOf, the band's job names and the morning's park. This is shown by a core test and on the built page (`node tools/core-names.ts 1`: a triceratops placed on seed 1 and renamed 'Clever' on the page came through as named everywhere, with jobs \"Clever's front\" and \"Clever's back gate\"). Asks written to gameplay (what cutOf gives, the band's call, the wiring) and builder (named, the test page's coordinates, the report)."
+ ],
+ "measured": [
+  "`node tools/core-band.ts port --seeds 100`: bandOf equal to sim's makeNight on all 100 seeds of each design-round file. Medians: compact 5/7 jobs, 984 m, 13 served, 17 rounds; sprawling 5/7, 936, 12, 15; exposed 4/6, 888, 11, 14; six-follower-1 4/6, 1608, 27, 32; six-optimiser-30 3/5, 1560, 26, 31; six-careful-60 4/6, 1728, 26, 31. These match 05's printed 0->11 to 13, follower 27, optimiser 26, careful 26.",
+  "`node tools/core-band.ts cut --seeds 100 --out .audit/c5/parks`: equal on all 100 seeds of each of the six parks from the real cutOf. compact 5/7, 1776 m, 28 served, 33 rounds; sprawling 5/7, 1992, 27, 32; exposed 3/5, 1464, 25, 30; six-follower-1 4/6, 1608, 26, 31; six-optimiser-30 4/6, 1656, 26, 31; six-careful-60 3/5, 1536, 28, 33.",
+  "sim.mjs's own run on those cut-written files (`node /tmp/core-band-run-*.mjs --seeds 100`): 82 of 127 targets met. Order, skilled: follower 1.12, optimiser 0.49, careful 0.02. Order, first-timer: follower 5.46, optimiser 3.18, careful 1.71. The first-timer gap is 3.75, against a target of 2.0 or less. six-follower-1 first-timer loses 51 of 100 first nights.",
+  "`node tools/core-band.ts order --players 60`, raptors served: follower median 26 (19-32, mean 26.5), optimiser 25 (20-34, mean 25.2), careful 24 (19-33, mean 25.2). Own raptors: follower mean 9.0, optimiser 7.4, careful 0.7.",
+  "Same order run, careful against the others on the same seed: careful is served more than the follower on 20 of 60 seeds (median +4, max +9; 17 of these by a longer walk alone), and beyond the gap between the two parks' own band amounts on 16. It is served more than the optimiser on 25 of 60 (median +3, max +12), beyond that gap on 21.",
+  "`node tools/core-band.ts against --dir ~/trees/lane-oracle/docs/design/round-3/research/parks-ipo --seeds 100`: lit cells differ 0 on all six (73, 92, 93, 71, 75, 88 cells); pen names differ 0; built stations equal; job places and names equal on compact 100/100 and on 0/100 for the other five.",
+  "`node .audit/c5/gdiff.ts`, open edges that differ between the night-as-built graph and the cut graph: 35-58 'fence' edges a park; gate placements; 11-26 speed differences; the start or exit door on sprawling (exit 291 vs 320) and six-follower-1 (start 331 vs 362).",
+  "`node .audit/c5/probe.ts`: cutOf takes 0-4 ms on six-round parks. Its headline equals the night's on all six; control room and shelter cells equal the night's. The generator still adds 2-3 dark refuges on each of the six parks.",
+  "`node .audit/c5/t.ts`: cutOf takes 28-43 ms on a Series-A park with no station, because the cut adds 8 stations by the old Act.",
+  "`node tools/night-trace.ts exposed firstTimer 60` with the uncommitted cutAt patch: no ending at 60 min, relays 3/6, 2 deaths. The skilled player escaped at 23.5 min (referenceParks.test.ts output)."
+ ],
+ "not_done": [
+  "cutAt's matching change is not committed: the old regulation's stations would go only to a park that built none. The patch is in ~/trees/lane-core/.audit/c5/cutAt.patch. With it, referenceParks.test.ts fails on exposed (the old night's firstTimer player has no ending in 60 min). I asked gameplay whether that is the old night's balance before I commit it. So today's night still gets the old supplied stations on top of the player's, while cutOf follows 05.",
+  "The lit path and the dark lane are not yet two ways inside the night. nightOf still writes path and lane as one walk into the old ParkState, and the contract has no lane, name or keeper-gate field. The data is all in cutOf; asks/gameplay.md says what to wire (generate.ts lights only cut.path; PenState gets a name and keeper gate, or the night reads cut.pens).",
+  "The generator's own dark refuges (2-3 a park) are gameplay's to remove under rule 12. Written in the ask.",
+  "The order check fails on served raptors: a careful park is served more than the others on many seeds, often beyond the band's own amounts. That is a property of rule 12 as written (see decisions), not fixed here.",
+  "Step 4's page proof uses `__fb.act` for the rename, which the page records like the player's own clicks. It does not type a name into the pen card, and it does not cut to the night on the page: the night as built cannot show a name until gameplay or look wire PenState.",
+  "docs/design/core-account.md was not updated."
+ ],
+ "decisions": [
+  "A tie between an animal and its wire is carried as 'tie'; siteOf and the band count it as held, so the band never counts an animal the night's dice may keep in. Undo: count 'tie' as loose in siteOf.",
+  "Electric is 'out' at the cut, as 05 section 5 says, though the night as built treats it as tier 2 and holds most animals. Undo: one line in cutOf's `out`.",
+  "A day breakout does not make a pen loose at night; the old core's rule (a stun means loose at night) is dropped. The answer stays on `pens[].breakouts` as a record. Undo: mark a stunned pen 'out' in cutOf.",
+  "A yard serves the back gates its keepers reach within the species' reach, in lane steps (the day's kept rule). I found no 6-cell rule in 05. Undo: the filter in yardsOf.",
+  "When the player built no station, cutOf adds them with the old core's `supplyPark`, so they stand on the cells the night uses today. Undo: a new placement rule in refugesOf.",
+  "In siteOf a refuge is entered only through its own door, where the design round's files let a station's cell open to every side. This is why station doors and job places can differ from the old dumps. Undo: let station cells connect to all their neighbours in siteOf.",
+  "The headline uses rule 34 (menace, then pen size, then the first placed), computed in the core. It equals the night's on all six parks.",
+  "A pen counts as player-named only after a rename (`FbPen.named?: true`); a name the game gave is not. Undo: drop the field.",
+  "The 'path' need's wording in the builder's fbWords.ts is mine as a stand-in: \"Guests cannot reach {name}\u2019s front. Turn or move the pen.\" The builder may change it.",
+  "Under R130 I withdrew my posting of culled men at built stations in the report. Only a man the night itself puts at a station is named there."
+ ],
+ "asks": [
+  "gameplay (asks/gameplay.md): wire cutOf's fields and call `bandOf(siteOf(cutOf(park)), seed)` at 05's step 6.",
+  "gameplay: generate.ts should light only `cut.path`, with the lane walkable but dark.",
+  "gameplay: PenState should get a name and a keeper gate (look's 19:08Z ask), or the night should read cut.pens.",
+  "gameplay: drop the generator's 2-3 dark refuges a park under rule 12.",
+  "gameplay: say whether the firstTimer night player failing exposed without the old supplied stations is the old night's balance, so I can commit the cutAt change.",
+  "builder (asks/builder.md): drop the 'at x,y' coordinates from testDoor.ts's suppliedLine.",
+  "builder: show the new 'path' need (fbView.ts needPen, fbScreen.ts needPic).",
+  "builder: note that `named` exists, and the corrected report (the cull's dead stay at the room; a moated pen is not in `broken`).",
+  "coordinator (ready.md): gate 356f82e1."
+ ],
+ "dull_or_broken": [
+  "Rule 12 does not keep the order on served raptors. A careful park moats its hunters, so it owns almost no raptors (mean 0.7). The pacing still puts raptors along its walk, and the band has none of the park's own packs to put back to sleep, so the night overshoots the amount. Careful is served more than the optimiser on 25 of 60 seeds, by up to 12. A careful player would feel punished for building well, against the owner's 'a little bit harder'.",
+  "On the parks written from the real cut, sim's first-timer loses 51 of 100 first nights on six-follower-1. The first-timer's cost spans 3.75 across the six-round parks, against a target of 2.0. The night would feel unfair on the follower's park.",
+  "Today's night cannot show a pen's name: the look lane's map shows numbers. A player who named a dinosaur by day will not see that name in the dark until the name is wired into the night.",
+  "The test page prints each supplied station's coordinates; a stranger read them as a cheat sheet. That stays until the builder changes testDoor.ts.",
+  "Job places from the hand-over differ from the night as built on five of six parks. This comes from how the two graphs are drawn: ties rolled loose against held, the night's own gate against the keeper gate, ground speeds, and buildings' own doors. A player would meet different jobs once the night reads the cut instead of the old conversion."
+ ]
+}

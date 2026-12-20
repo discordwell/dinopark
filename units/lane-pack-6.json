@@ -1,0 +1,66 @@
+{
+ "lanes": [
+  {
+   "commit": "b3e993ca (lane/pack; last commit = handoff page docs/dev/handoff/pack.md; checks ran at e0b00924 with main a3210b92 merged, only the handoff page changed after). GATE asked in asks/ready.md at 2026-12-20T09:40Z.",
+   "typecheck": "`pnpm typecheck` exit 0 locally at every commit, last at e0b00924 (tc=0).",
+   "tests": "On the gate's worker at e0b00924 (`npx vitest run --maxWorkers=4`): \"Test Files 350 passed (350); Tests 2809 passed | 1 expected fail | 7 skipped (2817)\", vitest=0. `pnpm build` build=0, `node tools/save-check.ts` \"all checks passed\" save=0, `pnpm check:opening` opening=0, `pnpm check:growls` \"check: every bite growled the full time before it, none in a rest, no growl without its attack\". Locally: src/core/breach + src/core/acts 52 files 505 passed; worsens.test.ts 7 passed. The new held-pen test fails with the holderOf filter removed (1 failed | 6 passed). An earlier gate at 3797d054 hit one 30 s timeout under load in src/game/app/testDoor.test.ts. That file passed alone there (16/16) and passed in the later whole-suite runs.",
+   "done": [
+    "Built the island worsening: jobWakes in src/core/breach/animals/step.ts, called on jobPulled in src/core/acts/breach.ts. Each job done but the last wakes up to JOB.wakes sleeping pairs. They are the ones nearest the jobs left, outside earshot of every job and outside JOB.wakeSparesOutMetres 96 of the way out. The job left nearest the player is never a goal. Each woken pair feeds asleep (Actor.feedsAt) JOB.wokenFeedMetres 20 m short of the job, on its own side. It adds no animal. The truce, R182's growl and the second fight are unchanged. A pair that turns drops feedsAt (plain() in pack.ts), so a pair sent home stays home.",
+    "The constant is JOB.wakes in src/core/data/breach.ts = { today: 0, map: 1 }. Undo: { today: 0, map: 0 }. Today's night stays off because its check failed.",
+    "'A job done' under the map's night is a ringed sensor pulled (the jobPulled event). MAP_LIE.leftOver is 0, so every sensor is needed and the last one wakes nobody. The way out for the spared pairs is the town gate (wayOut in power.ts).",
+    "After merging the room lane, a room's held-pen pair is never woken (holderOf; 09 rule 3), with a regression test. feedingNow now passes the room lane's tick through to feedingSpot.",
+    "Tools: tools/night-thirds.ts (one row per night: fights by third and by woken or own pair, longest quiet stretch, men, deaths, rounds fired, hurts, jobsAt, woke, and new drySeconds, dryLastSeconds and fightsDry). tools/night-thirds-table.ts (tables, plus --vs base lines with dry fights). tools/wound-stays.ts (the coordinator's 04:47Z ask).",
+    "docs/design/round-8/worsens.md holds the base, the rule, the failed variants, the results after (today off, map on), a re-measure on main 5d24a513, and the Addendum 33 item 5 dry-fights answer.",
+    "Answered the 04:47Z wound ask in asks/coordinator.md. The cause is the WOUND keep phase at keepHurtMetres 24 m (07 rule 18), working as designed, not a code fault. Not mended (R184). I proposed an option for the owner.",
+    "Answered Addendum 33 item 5 in asks/coordinator.md: about 0.30 of the first-timer's 0.68 added last-third fights begin with no round.",
+    "Merged main four times (last a3210b92). Wrote the handoff page docs/dev/handoff/pack.md as the last commit, with no machine names, home paths or people's names.",
+    "Cleanup: deleted the .audit/p6/at-* exports locally. On the worker: removed the play-pack tree, my logs, the old packg/packt locks and the play-in-pack* branches. Nothing of mine is left in /tmp here."
+   ],
+   "measured": [
+    "Base, today's night (2c204e80, 240 nights; `node tools/night-thirds-table.ts .audit/p6/w0/*.jsonl`), fights first/middle/last:\n- first-timer 2.50/1.72/1.52, quiet 207 s, 16.8 min, men 1.15, lost 0.07, fired 14.5\n- skilled 1.47/1.37/1.30, quiet 303 s, 13.7 min, men 0, fired 8.1",
+    "Today's night at JOB.wakes 2 (b61efb9e, same 240 nights; `night-thirds-table.ts .audit/p6/w2/*.jsonl --vs .audit/p6/w0/*.jsonl`):\n- first-timer last third 1.52->1.92 (+0.40), length -1%, men 1.15->1.52, fired 14.5->15.4, lost 0.07->0.08\n- skilled last third 1.30->1.73 (+0.43), length +5%, men 0->0.07, fired 8.1->10.6\n- Fails the +0.5 check. One skilled night (sprawling s9) did not end.",
+    "Map's night at a0775102 (`.audit/p6/mapruns.sh`, 120 nights each), base -> wakes 1:\n- first-timer 3.62/2.45/1.88 -> 3.82/2.75/2.73 (+0.85), length +1%, men 2.87->3.50, fired 16.3->17.2, lost 0.53->0.65\n- skilled 2.65/2.42/1.73 -> 3.15/2.83/3.00 (+1.27), length +2%, men 0.33->0.80, fired 12.3->13.5, lost 0.02->0.10",
+    "Map's night re-measured on main 5d24a513 (3797d054; `.audit/p6/dryruns.sh`, then `node tools/night-thirds-table.ts .audit/p6/d1/*.jsonl --vs .audit/p6/d0/*.jsonl`), base -> 1:\n- first-timer 3.38/2.43/1.90 -> 3.68/3.00/2.58 (+0.68), 26.0->26.6 min (+2%), men 2.73->3.62, fired 16.0->17.5, lost 0.33->0.57\n- skilled 2.80/2.15/1.43 -> 3.40/3.08/2.40 (+0.97), 26.8->28.1 min (+5%), men 0.10->0.17, fired 12.3->15.0, lost 0->0\n- Longest quiet: first-timer 332->318 s, skilled 514->486 s. All 120 nights ended with it on; one base night did not.",
+    "Addendum 33 item 5 (same command): last-third fights begun with no round in either gun, first-timer 0.73->1.03 a night, skilled 0->0. Minutes dry a night (last third in brackets): first-timer 7.5 (3.1) -> 8.3 (3.3); skilled 0.1.",
+    "Subset variants (6 places x seeds 1-3, today's night, .audit/p6/cmp.py), last third first-timer/skilled:\n- Bs2 1.94/1.67\n- Bs3 1.78/1.39\n- Bs2 feeding at 10 m 2.06/1.67\n- ramp to 3 2.00/1.61",
+    "Wound stays (`node tools/wound-stays.ts --who <w> --parks compact,sprawling,exposed --seeds 1-10`, under fight 'wound'):\n- first-timer: 163 wounds, 160 stayed >10 s within 30 m, median 55 s of 60; seconds by phase keep 7145, run 549, gone 408, quit 110\n- skilled: 115 wounds, 104 stayed, median 51 s; keep 4767, gone 172, run 80, quit 28",
+    "Gate at e0b00924 on the worker: 350 files, 2809 passed, 1 expected fail, 7 skipped; build, save-check, check:opening and check:growls green."
+   ],
+   "not_done": [
+    "Today's night: the check is not met at any value tried. At 2 it gave +0.40 and +0.43, against the +0.5 needed, and its middle third gained as much. JOB.wakes.today stays 0.",
+    "The map's first-timer men: past the owner's one or two before this change (2.73) and 3.62 with it. Lost nights 0.33->0.57.",
+    "The stall with today's wakes at 2 (sprawling s9 skilled, a dry back-off dance) is not fixed. It is gameplay's bot; asked.",
+    "Wounded animals that stay near: not mended. It is the second fight's designed keep at 24 m, and R184 says numbers move only after cold players. Put to the owner as an option.",
+    "A base map's night on main's own rules never ends (compact s6 skilled: all sensors pulled by 1534 s, then no exit). Not investigated; asked of gameplay.",
+    "No racks table was given to gameplay, because gameplay never asked. night-thirds now prints the dry fields for whoever measures it.",
+    "tools/level-pins.test.ts was not re-pinned: JOB is not in a level hash, and the suite is green."
+   ],
+   "decisions": [
+    "One value per night for the wake, JOB.wakes { today, map }, rather than one constant, so the map's night can be on while today's stays off.",
+    "The map's night is set to 1. It is the least that wakes anything and already passes the check (+0.68/+0.97). 2 gave more fights but more men lost.",
+    "Woken pairs feed asleep near the job instead of searching. A search stalled the scripted players, because they wait out searches (R87).",
+    "Pairs feed JOB.wokenFeedMetres 20 m short of the job, beyond a crouching player's 18 m lamp sight. 10 m gave about the same numbers.",
+    "The job left nearest the player is excluded as a goal (design B). Otherwise fights moved into the middle third.",
+    "Pairs within JOB.wakeSparesOutMetres 96 of the way out are spared, because the siren's pairs make up the skilled player's last third on the islands.",
+    "A room's held-pen pair is never woken.",
+    "Measurement definitions: a fight is a group turning hostile, or being shot, after a 20 s gap. 'Minding' excludes a pack that is only searching. A 'stay' is more than 10 s within 30 m in the 60 s after a wound. 'Dry' means no round in either gun, the holstered pistol included.",
+    "The wounded keep at 24 m was not changed (R184). I proposed instead that the wounded one goes home and only its mate keeps its distance."
+   ],
+   "asks": [
+    "gameplay (asks/gameplay.md): the dry back-off dance with a woken pair (sprawling s9 skilled, today's wakes at 2, breachBot.ts R59).",
+    "gameplay (asks/gameplay.md, 07:15Z): on main's own rules, the map's night compact s6 skilled never reaches the town gate after its last sensor (`node tools/night-thirds.ts --way map --who skilled --parks compact --seeds 6-6`).",
+    "coordinator/owner (asks/coordinator.md, 06:58Z): the wounded one stays within 24 m in phase keep (07 rule 18). Should it go home instead, with only its mate keeping its distance?",
+    "coordinator (asks/coordinator.md, 07:20Z): the Addendum 33 item 5 answer. The worsening adds about 0.3 dry last-third fights a night for the first-timer.",
+    "coordinator (asks/ready.md, 09:40Z): GATE please, lane/pack b3e993ca."
+   ],
+   "dull_or_broken": [
+    "Long quiet stretches remain on the map's night: the skilled player goes 5 to 8 minutes with nothing minding him (mean 486 s even with the worsening on), and on thin and fenced 9 to 10 minutes.",
+    "The first-timer's fights still fall third by third on both nights. The worsening narrows the fall on the map's night but does not reverse it.",
+    "A first-timer is dry about 8 minutes of a 27-minute map's night. About a third of the fights the worsening adds meet him with no round, and the cost shows up as men lost (3.6 a night).",
+    "A wounded animal follows at 24 m for about 50 of the 60 s after its wound. A player reads this as circling, not retreating, against the owner's 'They'll retreat quickly.'",
+    "One base map's night (compact s6 skilled) never ends after every sensor is pulled.",
+    "With today's wakes at 2, a dry scripted player can loop backing off from a pair that rises and settles, until the hour's cap."
+   ]
+  }
+ ]
+}

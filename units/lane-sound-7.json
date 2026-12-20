@@ -1,0 +1,59 @@
+{
+ "commit": "4df27870 (lane/sound; main 5032cf99 merged; carries gameplay's ungated 1f71b045). The checks ran on fb50a4e4. Between that and 4df27870, main added only docs (git diff --stat fb50a4e4 HEAD -- src tools is empty).",
+ "typecheck": "At fb50a4e4 on dinopark-w4: \"TYPECHECK OK\" (pnpm -s typecheck clean). Locally at 4df27870: pnpm -s typecheck clean, printed \"TYPECHECK OK\".",
+ "tests": "At fb50a4e4 on dinopark-w4: `npx vitest run src/purity.test.ts` printed \"Tests 1 passed (1)\". `npx vitest run --maxWorkers=3` printed \"Test Files 211 passed (211)\" and \"Tests 1808 passed (1808)\". `pnpm -s check:first-half` (no seed) exited 0 and printed \"all checks passed\". Locally at 37288e39, `npx vitest run src/soundpage src/game/sound src/purity.test.ts` printed \"Test Files 9 passed (9)\" and \"Tests 54 passed (54)\". The dawn test fails on round six's tape: \"expected 1.5 to be less than 1.5\", with 6 s or more under -50 LUFS on the card.",
+ "done": [
+  "Step 1, hurt and mended (dd241e7f..b13c96ae).\n- player.hurt is the blow: a rake, a thud, a gasp.\n- A held breath follows for exactly as long as BreachState.hurt lasts (src/game/sound/hurt.ts). It is dark: two lowpasses at 1 kHz. It slows and softens toward YOU_HURT.mendQuietSeconds. For 1.4 s it ducks under any animal cue within 40 m, under a pack's answer and under a crouch-tell.\n- `mended` ends it: a lit station's hum and a long breath out at once (player.mend.station), or a softer sigh after the quiet stretch (player.mend.quiet).\n- Tests are in src/game/sound/hurt.test.ts, driven through the rules.",
+  "Step 2, the man's shot (dd241e7f..c0a12910).\n- guardSaves plays on Astra's clock, from the hit (sounds.ts saveCues): his carbine (member.rifle, with a ring and a lever) from shotFrom 0.5 s after the hit; four boots; a second shot where the scene has one; animal.turn; member.hit on meet; both down at `down` (a large animal falls rather than dies); player.mend.quiet 0.35 s after.\n- There is no player.die, player.hurt or rifle.shot in the scene, and a later actorDown by a member is silent. Both are tested.\n- A drift test holds SAVE_SOUND to actors' saveBeats, windUp and stunBeats.\n- My round-six ask in actors.md is settled in asks/actors.md (03:40Z).",
+  "Step 3, a large animal stunned (src/game/sound/stun.ts). The sound follows the actor's 'stunned' timer: a fall (knees, ground shake, a hurt groan, a breath out); slow deep breathing; a stir in the last 7 s (faster, louder breaths, snorts, a dragged foot); then a 3.8 s rise (groans, feet, a shake, its call). The stunned headline is heard too.",
+  "Step 4: R139's `tell` plays animal.near where the animal crouches (tested).",
+  "Step 5, the morning silence (4f7864ac, 3cefada3). Round six's 5 s of silence was on the night's ending card after its sting, not in the morning. The night's bed now plays on under the card at 0.45, with no animals, so the insects come back. The morning bed starts at 0.35 and the birds come at once. tools/sound/fb-record.ts hard-coded a bare quiet scene for the card; it now uses the game's card scene. tools/sound/dawn.ts measures from the card to 8 s into the morning, and src/soundpage/dawn.test.ts is the regression test.",
+  "Step 5, the hiss: animal.hiss level 0.27 -> 0.19, 3 dB down.",
+  "Step 5, the blocked step: step.bump is voiced at level 0.15 and asked of gameplay. It has no event yet.",
+  "Measuring tools: new tools/sound/hurt.ts (rows, masking, side, stun, scene onsets) and tools/sound/dawn.ts. The night table, the PNGs and dawn.json were regenerated at 3cefada3 and committed (37288e39).",
+  "Merged main several times (most recently 5032cf99) and lane/gameplay 1f71b045 (which fixed gameplay's 23 failing WIP tests).",
+  "ready.md has a line per step and a `gate wanted` line for 4df27870. The step-2 gate was not asked for separately: all steps went to one gate."
+ ],
+ "measured": [
+  "`node tools/sound/hurt.ts` on w4 at 95c64b53 (.audit/s7/d/hurt.txt), max LUFS: player.die -15.9; rifle.shot -10.1; player.hurt -14.1; member.rifle -14.9; member.hit -11.9; member.die -24.9; mend.station -23.3; mend.quiet -22.9; animal.turn -18.3; animal.fall -15.6; animal.rise -11.7; player.hurt:breath -30.6; bed:night -27.8; save rows -12.1 to -12.8.",
+  "Same run, distance from player.die (colour + shape, dB): player.hurt 5.1 + 12.4; member.rifle 5.6 + 12.9; save rows 3.5-4.7 + 20.4-21.5. member.rifle from rifle.shot: 6.0 + 4.8.",
+  "Same run, masking: the breath adds 6.2 dB over the bed in all bands, 10.1 dB at 500 Hz and 0.0 dB in the 3.5 kHz band (its loudest 400 ms: -32.1 against the bed's -40.6). Under each animal cue it adds -0.3 to +0.3 dB. In the 3.5 kHz band, the cue rises are unchanged well against hurt (hiss@24m 8.2/8.2, call 25.5/25.3, chitter 30.7/36.3, near 38.9/40.1). In all bands, hiss@24m #1's rise drops from 3.3 to -2.0.",
+  "Same run, side: member.rifle (a man 9 m to the left) is 10.3 dB louder in the left ear; rifle.shot 0.0 dB.",
+  "Same run, stunned triceratops 8 m behind, loudest 400 ms: fall -15.1, down -23.7, stir -18.3, rise -14.4 LUFS. At 25 m: -19.7, -32.4, -26.9, -23.8.",
+  "Same run, scene onsets from the hit: the shot at 0.50 in all four scenes. saveSide 0.50 1.04 1.57 2.75 against Astra's meet 1.56 and down 2.75. Large: 0.50 1.31 3.15 against again 1.30 and down 3.15.",
+  "`node tools/sound/table.ts` on w4 at 3cefada3 (docs/proof/sound/night.md): hiss:found max -13.0, 2.9 LU over player.die and no longer flagged (it was -12.0, 3.8 over, in round six; -12.7, 3.2 over, at 0.215). margin:hiss-24m -16.4 against bed:night -27.8, 11.4 LU. step.bump -25.3 (it was -18.0, 6.9 LU over member.die, at 0.35).",
+  "Same table: the confusable pairs are only within the same family (the save rows with each other, stun@8 with stun@25) plus older ones (step.walk with step.sprint and with step.crouch; pack.chitter with rack.empty).",
+  "`node tools/sound/dawn.ts` on the w4 morning tape at 3cefada3 (docs/proof/sound/dawn.json): card at 5 s through 8 s of morning at 13 s, loudest 400 ms every half second: -19.8 -18.8 -22.1 -35.5 -42 -42.9 -44.5 -42.8 -45.8 -44.6 -45.9 -45.2 -44.8 -44.2 -48 -43.9 | -44.2 -45.2 -41.3 -39.8 -37.8 -34.7 -31.6 ...",
+  "The same tool on round six's tape (c0a12910, .audit/s7/morning6.json): -19.8 -18.8 -22.2 -36.9 -47 -56.7 -66.6 -88.5 -107.8, then -inf for 3.5 s | -87.5 -67 -56.8 -48.5 ...",
+  "render.ts loudness every 1 s, seconds 7-13: round six -47 -67 -70 -70 -70 -70 -59; now -42 -43 -43 -44 -43 -44 -42."
+ ],
+ "not_done": [
+  "The blocked step has no event. step.bump is voiced, and the event is asked of gameplay (03:40Z). Look's main has no blocked signal either.",
+  "The hiss's count per night is unchanged; only its level is 3 dB lower. The rate comes from the rules' events.",
+  "Stranger N's pack.chitter 'about once a second, ahead' from start to finish is not addressed. I asked gameplay at 04:40Z how often packAlerted and leap fire.",
+  "Stun clock mismatch: the rules' timer is 23.8 s and the art's 26.95 s. Asked of gameplay and actors.",
+  "Actors mirror the scene by roster place, but sound places the man by shotFrom. Asked.",
+  "Still flagged louder than deserved (not mine this round): animal.hiss:lured is 4.2 LU over member.die, and animal.step:triceratops 4.9.",
+  "No separate gate ask after step 2: every step went to the one gate at 4df27870."
+ ],
+ "decisions": [
+  "The ending card keeps the night's bed under it at 0.45 (FB_SOUND.cardShare). Undo: set cardShare to 0, or drop `card: true` in scene.ts sceneOf.",
+  "The morning bed starts at 0.35 of its level (FB_SOUND.morningFloor), and its birds come 3 times as often while the morning is untouched (dawnChorus). Undo: morningFloor 0 and dawnChorus 1.",
+  "animal.hiss went to 0.19 from 0.27. Undo: VOICES.hiss.level back to 0.27.",
+  "The man's rifle is a carbine with a ring and a lever so it never sounds like yours. Undo: SAVE_SOUND.rifle set to VOICES.shot's values.",
+  "A large animal in a man's scene falls (animal.fall) and does not die, and the scene ends with the quiet mend 0.35 s after `down`. Undo: SAVE_SOUND.wellAfter, and the large branch in saveCues.",
+  "The hurt breath ducks to 0.2 for 1.4 s under any animal cue within 40 m. Undo: HURT.duck.to 1."
+ ],
+ "asks": [
+  "gameplay (03:40Z): a `blocked` event when a step goes nowhere, for step.bump.",
+  "gameplay (04:40Z): how often packAlerted and leap fire while a pack trails you, or the leap's distance on the event (stranger N's constant chitter).",
+  "gameplay and actors (03:40Z): one stun clock (23.8 s in the rules against 26.95 s in the art), and which side the man's scene mirrors to (roster place or shotFrom)."
+ ],
+ "dull_or_broken": [
+  "Running into the lake edge or a wall is still silent until gameplay raises a blocked event.",
+  "pack.chitter is still the one constant sound of a chase (stranger N), with nothing rising as a pack closes, so being caught feels unwarned.",
+  "The three pack save scenes sound alike (colour 0.2-0.7 dB apart): a player hears 'a man died for me', not which way it happened.",
+  "The hiss still plays thousands of times a night, quieter but no rarer.",
+  "Only a person's ears can settle these three things: whether the hurt breath reads as yours and not as an animal near; whether the carbine reads as 'not my gun' from the side; and whether the stir and rise read as 'it is getting up behind me'."
+ ]
+}

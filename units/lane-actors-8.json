@@ -1,0 +1,59 @@
+{
+ "commit": "e09cea1c (lane/actors, with main df99d3fd merged in). The line \"gate wanted: e09cea1c\" is in ready.md.",
+ "typecheck": "pnpm -s typecheck: clean, with no output, at e09cea1c and at every commit before it.",
+ "tests": "Full vitest on dinopark-w4 at e09cea1c: \"Test Files 193 passed (193), Tests 1649 passed (1649)\", 432 s, purity test included. Locally: `npx vitest run src/game/fp src/core/view src/purity.test.ts --maxWorkers=3` gave \"Test Files 35 passed (35), Tests 291 passed (291)\".",
+ "done": [
+  "Step 1, the cut on the published build. I extended tools/actors/hit-states.ts with --case walk|relay|last. With --case relay, each hold the bot starts at a relay is played on with E held and nothing else, the way the strangers played relay 2. That gave five reference states: walking on compact (striker about 20 deg off the look) and on sprawling (180 deg, behind); E held at compact relay 2 with the striker 141 deg behind; and the last man on sprawling (179 deg) and on exposed (176 deg). Frames at 24 fps on main's logic: from the hit, the hands are gone for 2.2 to 2.7 s. The eye whips round in about 5 frames and is drawn back behind the player, the same throw-back the player's own death uses. A second warning raptor roars over the man. His name stays in signal red under the faces and his face is ringed in red. Sheets are in .audit/r8/before and in the top rows of docs/proof/actors/r8/01-05.",
+  "Step 2, the view stays the player's own (witness.ts rewritten, commits 662ca220 and 563d13eb). Nothing draws the eye anywhere your own look is not: no throw-back, no 2 s hold on his face, no turn back. If he falls within 20 deg of where you look, nothing swings; a look that is too high or low is lowered to his middle. If he falls further off, your own aim turns to him at 450 deg/s, minimum 0.2 s. The turn goes through the same input as the mouse, a share each frame, so the frame drawn is always the rules' eye and the mouse works from the first frame. While his scene runs, the hands hang low in the frame (HANDS.drop) instead of sinking out, and they come up as soon as you fire or throw. The turn changes only yaw and pitch, and a relay's reach depends on distance alone, so the turn cannot break a hold.",
+  "Step 3, seen, not hidden (eb23bbce, giveWay with GIVE_WAY in look.ts). During his scene, any other animal standing between your eye and him (nearer than he is, plus 1 m) is swung round the eye at its own distance until it is 12 deg plus its own half width off the line to him. It moves over 0.3 s and goes back over the last 0.45 s of the scene. The animal on him stays where it is.",
+  "Step 4, his marks are not yours. I proposed to look, with a real frame (06-marks-proposal.jpg, drawn by the new scene-frames.ts --css), that his name and the ring round his face be drawn in the paper colour instead of signal red. I also flagged that the hit's camera shake only ever plays for a member's hit, because the player's own hit is always a death, so it reads as 'I was hit'. The drawing for both is in look's files, so I did not change it.",
+  "Step 5 (dab3e02b): a man that one of your deaths cost (R129 (1)) now lies where you went down. Every face the row crosses tonight has a body, a man the row shows alive has none, and a night begun again draws no bodies. My one line on the row is in look.md: with nobody left and you alive, the row stays up with six crossed faces and reads 'YOUR DETAIL: NOBODY LEFT'.",
+  "The after frames for all five states are in .audit/r8/after2 and the bottom rows of docs/proof/actors/r8/01-05, with a README.",
+  "Regression tests: witness.test.ts was rewritten. It covers no swing inside the frame's middle, a lowered look only, a half turn behind given in full and in steps at 8, 24 and 60 fps, the drawn frame always equal to the rules' eye, nothing turned back, and the next man turning again. actors.test.ts covers the other raptor moving out of the line and back while the leaper stays. firstPersonView.test.ts covers the hands staying low in the frame for his scene and a shot raising them, plus the bodies of men a death cost, including after a night begun again."
+ ],
+ "measured": [
+  "Hands missing from the frame after the hit, published logic: about 2.2 s on compact walk (frames 24 to about 76), 2.6 s on sprawling behind (19 to 82), about 2.7 s on the relay (25 to about 90). After: present in every frame, 0 to 96, in all five states. Read by eye from the 24 fps contact sheets made by `node tools/actors/scene-frames.ts <state> --fps 24 --seconds 4 --sheet sheet.png [--hold E]` on dinopark-w4 (.audit/r8/frames.sh), before = 49acc5cf, after = 563d13eb.",
+  "Striker angles of the states: compact walk 20 deg, sprawling walk 180 deg, relay 141 deg (holding, 1 left), last man 179 deg on sprawling and 176 deg on exposed. Printed by `node tools/actors/hit-states.ts .audit/r8/hits --most 14 --case any` and `... .audit/r8/held --most 4 --case relay` on w4.",
+  "Turn time to the man: 180 deg takes 0.40 s, which is 10 frames at 24 fps; 141 deg takes 0.31 s, 7 frames, matching the relay sheet where the hit is at frame 24 and he is centred at about 31. These come from WITNESS.turnDegreesPerSecond 450 and turnMinSeconds 0.2. The unit test checks at least 8 frames at 24 fps for a half turn and an end before holdUntilSeconds/3.",
+  "Play taken away by a man's scene: before, the eye was taken for WITNESS.holdUntilSeconds + outSeconds = 2.45 s, with the mouse ignored during the hold. After, 0 s: the mouse counts from the first frame. The turn takes 0.2 to 0.4 s and you can add to it or work against it.",
+  "The scripted players never had a member hit while they stood holding E: the --case any run found 0 relay cases in 6 nights. The --case relay branch found 1, on compact firstTimer at tick 38941. Command as above.",
+  "Full suite: 193 files and 1649 tests passed, from `on-worker.sh dinopark-w4 actors 'npx vitest run --maxWorkers=4'`."
+ ],
+ "not_done": [
+  "Nothing was checked in a live browser at a real frame rate: no remote-hand session, no op=fps. Worker 4 was in a gate from 20:36Z to about 21:05Z. Every frame here is stepped at 24 fps of game clock, which is the way round seven's scene sheets were made. The turn runs on the rules' clock, and a unit test checks it at 8, 24 and 60 fps. In the real game it goes through the next tick's input, as the mouse does, which I have not seen at a real frame rate. A stranger on a fast machine is still the real check.",
+  "Step 4's drawing (the name and ring colour, the face going dark, the shake) is in look's hud.ts, detail.ts and fpScreen.ts. I only proposed it, with a frame.",
+  "Step 5's label ('NOBODY LEFT' in place of '0/6 ALIVE') is in look's detail.ts. I asked look for it.",
+  "The opening's men (the claw's, the tunnel's, the one bitten at the door) are crossed in the row and have no body in the park. I did not address them.",
+  "A relay hold is still dropped by a member's hit (R132 (1)). That is gameplay's, already in their order; my relay frames show HOLD E coming back while E is held.",
+  "The fell spot behind a sight collider is still gameplay's. On exposed 24386 a low red mass hides the man's legs.",
+  "Step 6 (counting a fanned risen pack, and the still pair at 24 m) is not started. It waits on gameplay's 1.5 m spots."
+ ],
+ "decisions": [
+  "A man who falls off the middle of the frame turns your own aim through the input; the drawn eye is never overridden. Undo: give witnessed() its old camera override back (git revert 662ca220).",
+  "Turn speed is 450 deg/s, minimum 0.2 s, so a half turn takes 0.4 s, and nothing turns back afterwards. Undo: WITNESS.turnDegreesPerSecond and turnMinSeconds.",
+  "A man within 20 deg of the look (the middle half of the frame's width) is not swung to; only a level look is lowered to his middle, beyond 8 deg off. Undo: WITNESS.inViewDegrees and inViewPitchDegrees.",
+  "The aim point is his middle (aimHeight 0.35), not his face (0.62), so he goes down above the hands. Undo: WITNESS.aimHeight.",
+  "During his scene the hands hang at HANDS.drop (low, in the frame) rather than at the ready, because at the ready the rifle covered him as he fell (compact 5502, first after frames). Undo: the `defended && !acting` term in firstPersonView.ts.",
+  "Other animals in the line step aside by being swung round the eye at their own distance. That is a drawing that leaves the rules' place for 2.45 s. Undo: GIVE_WAY.degrees 0, or delete the giveWay call.",
+  "A man a death cost lies exactly where you went down, facing 0, because the rules keep no place for him. Undo: delete the costBodies loop.",
+  "The throw-back of the eye toward a large animal at arm's length (drawnBack, round three) is gone with the rest, because it was the death beat's own mark. Undo: git revert 662ca220."
+ ],
+ "asks": [
+  "look (asks/look.md): draw the spent man's name and his face's ring in the paper colour, not signal red (frame: docs/proof/actors/r8/06-marks-proposal.jpg).",
+  "look: drop or shrink the camera shake (rig.hit) for a member's hit; it is the only shake a player ever feels, so it reads as 'I was hit'.",
+  "look: with nobody left and the player alive, the row should read 'YOUR DETAIL: NOBODY LEFT' with six crossed faces and stay up, in place of '0/6 ALIVE'.",
+  "look: say whether the man's first frame beside the lens in a small turn (a pink blob at the edge, r8/01 after 026) needs him to start wider.",
+  "gameplay (asks/gameplay.md): R132 (1). My relay frames show the hit still dropping the hold. The view's turn changes only the aim, so it breaks nothing once the hold survives the hit.",
+  "gameplay: record the man a death costs on PlayerDeath (`lost?: MemberId`), so the view can stop inferring him in costBodies.",
+  "gameplay, still open from round seven: put the fell spot on the line between player and leaper and never behind a sight collider."
+ ],
+ "dull_or_broken": [
+  "The hold at a relay still breaks when a man is hit: in r8/03 the prompt goes back to HOLD E while E is held. This is gameplay's R132 (1).",
+  "Against a big striped raptor in a flare's red light, the man is a small figure. Lit red, the man, his leaper and the second raptor run together. The red light is from the flare, not the scene.",
+  "On exposed's last man, a low red mass in the foreground hides his legs and the leaper covers him at the end of his fall (r8/05).",
+  "The red name and red ring are still on the published HUD until look takes the proposal. A stranger can still take 'DANA' in red for their own name.",
+  "The row still says '0/6 ALIVE' while you play on, until look changes the label.",
+  "After the tackle the raptor gets up off the dead man and stalks again (R123). It reads as the sacrifice doing nothing. This is held behind 05 rule 3 and decision 6, so not built.",
+  "In a small turn, the man's first frame or two is a big pink shape at the edge of the frame beside the lens."
+ ]
+}

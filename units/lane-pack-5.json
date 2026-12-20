@@ -1,0 +1,69 @@
+{
+ "lanes": [
+  {
+   "commit": "fff508b9 on lane/pack, with main 91b04a32 merged. The gate is asked in /home/user/coordinator/asks/ready.md. Main has since moved to 44acd1a4 by one docs-only commit (R183); git merge-tree shows fff508b9 merges it cleanly, and a second ready line says so.",
+   "typecheck": "`pnpm typecheck` at fff508b9 on dinopark-w4 printed TYPECHECK-OK. It also passed locally at every commit.",
+   "tests": "Whole vitest on dinopark-w4 at fff508b9: \"Test Files 305 passed (305); Tests 2479 passed | 7 skipped (2486)\", 666.98 s. `pnpm build` printed BUILD-OK. `node tools/save-check.ts` printed \"all checks passed\". Log: /home/user/trees/lane-pack/.audit/p5/suite2.log. The run before it, at 7731ddd5 (.audit/p5/suite.log), failed 6 tests in tools/level-pins.test.ts: the level hashes changed because woundRoundsPerFight changes Station.woundRounds. I re-pinned in fff508b9 and checked that the old pins still hold at 1.06. Locally, src/core/breach/animals, packNight, testDoor, pack-played and pack-fight tests: 10 files, 107 passed. The new R169 tests fail when R169 is undone (5 fail with witnessesTurn 'all' / followersMost Infinity). The gone-walk test fails without its change.",
+   "done": [
+    "Merged main (e860cd85, then f322fd18, then 91b04a32) and lane/gameplay ac694906 (the walk-sized racks) with no conflicts.",
+    "Step 1 (R169 (1)), done and not met. tools/pack-fight.ts now records, for each death, the pairs walking with the player (`with`) and how many of those it could have seen turn (`seen`). It also records the most at once and the witness turns, seen or not. `seenTurning` in pack.ts tests: inside half of NIGHT_PRINT.fovDegrees, within NIGHT_PRINT.far, line of sight, at the shot. tools/pack-table.ts prints an 'At each death' table. Ran the five bots by both fights by 30 nights at 9ee47441. The first-timer loses 0.27 nights a night, so step 2 was needed. woundRoundsPerFight stayed at gameplay's 1.06 for step 1. docs/design/round-6/pack-table.md has a new 'Round five' section (64b31b9d). Ready line written (not a gate ask).",
+    "Step 2 (R169 (2)), with tests in pack.test.ts. (a) WOUND.witnessesTurn 'seen': a witness turns only if one of its animals is in the frame, within 34 m and in line of sight at the shot. (b) WOUND.followersMost: when more pairs walk with you than that, the farthest pair that is keeping its distance goes home through 'quit' then 'gone', with Turned.until absent. A pair that is rising, coming in or crying is never called off. (c) A pair sent home stays 'gone' at its food for good, until a round turns it again. I first built it as an ordinary pair again under the hunt's rules, but that cost the first-timer more nights than no cap at all (measured), so I changed it (6ff0028f). (d) followersMost set to 1 (08db458e). Measured each part alone and both together over 60 nights: no setting reaches 0.10.",
+    "Actors' 20:35Z ask: a pair that gives you up now stands for WOUND.goneTurnSeconds (0.9 s), then walks home at PLAYER.walk (3 m/s; a wounded one at hurtPace). Test included (82918d7c).",
+    "Step 3 (R169 (3)): BAND_05.woundRoundsPerFight 1.06 to 1.3 (f0414ba6). This is the smallest move that takes the first-timer under 0.10: 0.06 over 120 nights, against 0.11 at 1.2. The table at f0414ba6: five bots by two fights by 30 nights, check passed on all 300. Today's fight's 150 rows are byte-identical to step 1's. pack-table.md updated with steps 2, 3 and the table (2a0d6a8a, 7731ddd5). Six level pins re-pinned (fff508b9).",
+    "Gate asked at fff508b9 after the whole suite, build and save-check passed.",
+    "Step 4: read played-A-1 (today's fight) and played-A-2 (second fight) with tools/pack-played.ts. Told the coordinator in asks/coordinator.md the four ways my branch differs from the e19e4d1b fight the strangers are playing.",
+    "Asks answered: actors (their 20:35Z, both parts), look (what the view carries), way (their 22:12Z op=played fields: yes, once BreachState.mapNight is on main), gameplay (the level-pins conflict with their 0b19cb66; pack-fight.ts merges clean).",
+    "Removed my scratch tree ~/play-packv and its play-in-packv-* refs on dinopark-w4. No process of mine is left running there."
+   ],
+   "measured": [
+    "Step 1: first-timer, second fight, 30 nights at 9ee47441 (walk-sized racks). Nights lost 0.27 (8), men 1.10, hurts 1.60. Round four on the old racks: 0.17, 0.87, 1.27. Command: `node tools/pack-fight.ts --fights wound --who firstTimer --parks <park> --check` on dinopark-w4 via .audit/p5/bin/job.sh, then `node tools/pack-table.ts .audit/p5/rows/a/*.jsonl`.",
+    "Step 1, today's fight, first-timer, same nights: nights lost 0.10, men 1.47, hurts 2.40 (round four: 0.03, 1.10, 2.00). Over 60 nights (seeds 1-20): 0.12, 1.62, 2.50. Same command with --fights today, plus --seeds 11-20.",
+    "Step 1, other bots, second fight: slow 0.17 lost; skilled 0.07 lost, hurt 0.40 a night (never hurt in round four); finisher 0.83 lost, men 4.50. Same table.",
+    "Step 1, at each first-timer death: pairs walking with the player were 2, 6, 3, 6, 4, 3, 8, 5. Of those 37, 34 had been seen turning. The most at once in a night: mean 5.17, max 10. Witness turns over the 30 nights: 24, of which 9 could have been seen. Wounds a night: 5.13. Most followers are pairs the bot shot itself. Same table, 'At each death'.",
+    "Second-fight racks at the door (`node tools/pack-racks.ts`). At 1.06: compact 5, sprawling 6, exposed 6, thin 1, rich 5, fenced 5. At 1.2: 6/7/7. At 1.3: 7/8/8/3/7/7. At 1.5: 9/11/11. At 1.7: 11/13/13. Today's racks: 11/13/13/6/11/11. Round four's second fight: 9/9/8.",
+    "Step 2, with a pair sent home becoming an ordinary pair again (seeds 1-10, first-timer). No cap 0.27. seen/3 0.37, seen/2 0.33, seen/4 0.30, all/3 0.43, all/2 0.30. Deaths by unturned raptors went from 1 to 4-5. Command: pack-fight at scratch commits made by .audit/p5/bin/variant.sh, summed with .audit/p5/bin/vtable.py.",
+    "Step 2, with a pair sent home gone for good (60 nights, seeds 1-20, woundRoundsPerFight 1.06). Nights lost / men / hurts: seen, no cap 0.37 / 1.43 / 2.05; seen/3 0.32 / 1.33 / 1.95; seen/2 0.28 / 1.32 / 1.87; seen/1 0.20 / 1.10 / 1.68; all/2 0.22 / 0.92 / 1.47; all/1 0.13 / 0.83 / 1.28. Command: pack-fight --seeds 1-10 and 11-20 at variant3.sh scratch commits off 6ff0028f.",
+    "Step 3 (60 nights). Nights lost / men / hurts: seen/3 at 1.2 0.23 / 0.97 / 1.43; at 1.4 0.15 / 0.75; at 1.5 0.13 / 0.62. seen/2 at 1.2 0.18 / 0.97; at 1.3 0.22 / 0.90; at 1.4 0.10 / 0.70; at 1.5 0.13 / 0.62. seen/1 at 1.4 0.08 / 0.58; at 1.5 0.05 / 0.50 / 0.97. all/1 at 1.2 0.10 / 0.75. Same commands.",
+    "Step 3, 120 nights (seeds 1-40), seen/1. At 1.2: lost 0.11 (13), men 0.91, hurts 1.38. At 1.3: lost 0.06 (7), men 0.71, hurts 1.10, followers came in 0.88 a night. Same commands with --seeds 21-30 and 31-40 added.",
+    "Table at f0414ba6, 30 nights each, second fight: first-timer lost 0.07, men 0.47, hurts 0.90; slow 0.07 / 0.60 / 1.67; skilled 0 / 0 / 0 (fired 4.10); finisher 0.77 / 4.33 / 6.07. Most pairs with the player at once: 1.33 (max 2). Today's fight's 150 rows are byte-identical to step 1's (checked with `cmp`). Command: pack-fight via on-worker.sh dinopark-w4 packt at f0414ba6, then `node tools/pack-table.ts .audit/p5/rows/f/*.jsonl`.",
+    "Level pins at seed 1, after the move: compact e0d5da7650, sprawling a05ab3e6b8, exposed 73f8d9abf9, thin 67ef52ab80, rich 22cd45b7ff, fenced a8f315cdde. The old pins come back exactly at 1.06. Command: `node .audit/p5/pins.ts` with and without the change.",
+    "Stranger A, night 1 (today's fight): 29 min 54 s; fired 12, hit 75%, 9 kills; hurt 5, men lost 3, nights lost 0; rifle empty for 1040 s; 5 rack rounds never taken. Command: `node tools/pack-played.ts /home/user/coordinator/jobs/units/pack-strangers/played-A-1.json`, plus a python read of its rows.",
+    "Stranger A, night 2 (second fight, e19e4d1b, seed 33, 6 rack rounds): 29 min 51 s; fired 27, hit 81%, 17 wounds and 5 kills; 8 pairs turned, 100% came back; hurt 15, men lost 12, nights lost 3. Empty at 132 s with 6 rack rounds untaken; hurt 4 times in 36 s while empty; never inside a station when hurt; up to 5 pairs walking with them at once. Command: `node tools/pack-played.ts .../played-A-2.json` plus a python read of its rows."
+   ],
+   "not_done": [
+    "R169's full target is not met. The first-timer is under 0.10 nights lost (0.06) and hurt over once a night (1.10), but men lost is 0.71, not one or two. No setting I measured that has nights lost at or under 0.10 keeps men at one: men fall as nights lost fall, at every cap and rack size. This needs a ruling: accept men under one for the second fight, or move something other than the racks or the cap.",
+    "Only two of the six stranger nights had arrived (A-1, A-2). B's nights and A-3 were not there when I wrote this report.",
+    "Way's ask (mapUp and circle in op=played rows) waits for BreachState.mapNight to reach main.",
+    "lane/gameplay 0b19cb66 and my fff508b9 conflict in tools/level-pins.test.ts. Whichever reaches main second re-pins.",
+    "docs/design/round-6/pack-strangers.md still says the rich island's second-fight racks are empty. At 1.3 they hold 7, so a fourth stranger night there could come back. I did not change the strangers' plan while they are playing.",
+    "Nothing played by hand. Every number comes from bot nights, except the two stranger files."
+   ],
+   "decisions": [
+    "'The night's sight' in R169 (2), I read as NIGHT_PRINT.far, 34 m, where nothing shows past the fog, plus line of sight. I did not use the hunters' sightMetres. Undo: change the distance test in seenTurning.",
+    "The pair the round met always counts as seen turning in the step 1 count. Undo: run seenTurning on it too in tools/pack-fight.ts.",
+    "A pair sent home by the cap stays 'gone' at its food for good, out of the hunt, until a round turns it again. Measured: when it became an ordinary pair again it hunted the player afresh and the cap cost nights (0.37 against 0.27 with no cap). Undo: restore the 'pair of the night again' block in stepGivenUp (in 12b3ffae).",
+    "The cap sends home the farthest pair that is keeping its distance. A pair that is rising, coming in, crying or still running is never called off. Undo: a different sort key or filter in sendHomeOverMost.",
+    "WOUND.followersMost is 1, not R169's starting 3: 0.20 against 0.32 nights lost with racks unmoved, and it is the number a player can count. Undo: 3.",
+    "I kept witnessesTurn 'seen' even though, with a cap, 'all' measured slightly better (all/1 0.13 against seen/1 0.20 over 60 nights, inside noise). R169 asks for it so that every pair walking with you is one you saw turn. Undo: 'all'.",
+    "BAND_05.woundRoundsPerFight is 1.3, about two rounds more per test park. It is the smallest step under 0.10 over 120 nights (1.2 gave 0.11). I edited gameplay's line with an 'Edited by lane/pack' mark. Undo: 1.06.",
+    "A pair that gives you up stands 0.9 s, then walks home at 3 m/s, as actors asked; this changes R167's pace home. Undo: goneTurnSeconds 0 and paceOf.",
+    "I re-pinned all six level pins in tools/level-pins.test.ts for the rack change. Undo: the old pins, with 1.06."
+   ],
+   "asks": [
+    "coordinator (asks/coordinator.md): the strangers' e19e4d1b fight differs from fff508b9 in four ways: witnesses, cap, give-up walk, racks 5/6/6 against 7/8/8. Their accounts should be read against e19e4d1b. Also needs a ruling: men lost under one wherever nights lost reach 0.10.",
+    "actors (asks/actors.md): yes to their ask (1), the gone stand and walk, at 82918d7c. For (2), pairs sent home by the cap go through 'quit' then 'gone' with Turned.until absent.",
+    "look (asks/look.md): nothing asked; told them what the view carries (sent-home pairs as quit/gone; witnesses only ones seen in the frame).",
+    "way (asks/way.md): mapUp/circle will go into pack-played rows once BreachState.mapNight is published.",
+    "gameplay (asks/gameplay.md): level-pins conflict with 0b19cb66, the second to main re-pins; pack-fight.ts merges clean; R169 (2) means fewer pairs reach their 'in' hand-off."
+   ],
+   "dull_or_broken": [
+    "Stranger A's second-fight night was far harder than any bot predicts. They fired 27 rounds at 81% hits, wounded 17 animals (the bot wounds about 5), were hurt 15 times, lost 12 men and died 3 times in 30 minutes. A person shoots more and better than the first-timer bot and so turns far more pairs. On e19e4d1b up to 5 walked with them. On my branch the cap would hold that to 1, but nobody has played it yet.",
+    "A person does not go for racks when empty. A-1 stood empty for 17 minutes with 5 rack rounds left. A-2 was empty at 132 s with 6 rack rounds untaken, then hurt 4 times in 36 s before dying. The bots always go for a rack, so the table flatters the racks.",
+    "A-2 was never inside a station when hurt. R167's door retreat, which the bots use, meant nothing to the one person who has played it.",
+    "The second fight is now kinder than today's on the same ground: first-timer 0.06 nights lost and 0.71 men, against today's 0.12 and 1.62. The skilled player is never hurt in it. Under the second fight, the night's danger now comes mostly from unturned raptors on an empty rifle, not from the followers it is built around.",
+    "With a cap of 1, a pair you wounded earlier quietly drops out of the fight once you wound another. It is shown going (3 s standing, then walking off), but a player who isn't looking just sees fewer animals, and wounding becomes a way to thin the park.",
+    "Today's fight also got harder on gameplay's walk-sized racks (0.03 to 0.10-0.12 nights lost, skilled now hurt under the second fight before step 3). That is gameplay's to know, not mine to move."
+   ]
+  }
+ ]
+}

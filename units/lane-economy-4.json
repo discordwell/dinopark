@@ -1,0 +1,55 @@
+{
+ "commit": "9bc2f75 on lane/economy (/home/user/trees/lane-economy). It carries main 24d23ca and gameplay 98d557a.",
+ "typecheck": "pnpm typecheck: exit 0 at 9bc2f75 (.audit/r4-gate4.txt)",
+ "tests": "npx vitest run --maxWorkers=4 at 9bc2f75: 1098 of 1099 pass in 121 files. The one failure is tools/proof/run.test.ts r1 (\"refused in build ... The guest walk must be joined up: (10, 17) does not touch the cell before it\"). The rest of the whole gate: build ok. `batch all 1 8 4 skilled`: 40 of 40 nights ended (2 contain, 38 escape). proof:shapes 1 ok. check:opening ok. check:first-half and save-check both exit 1 with refused {\"code\":\"walkNotJoined\",\"at\":520}. Those three failures have one cause, in the proof lane's tools/proof/plan.ts. With the patch in .audit/proof-plan-trim.diff applied, all three pass: run.test 4 of 4, first-half all five sections, save-check \"all checks passed\".",
+ "done": [
+  "R93 (fd62709): a quiet day starts and runs by itself (quietDayBegins). There are 4 days of 10 s each; before, there were 6 days of 30 s, each started with a Start day click. The clock stops only for a siren, for Series B (now a moment: ConsoleView.seriesB, 'from the board. Build with it before day 3') and for the bell. Yesterday's report stays on screen while the next day runs. Every change of value in the week comes with its word (ConsoleView.moves: Series B, guests hurt, keeper hurt, animal shot; week.test checks the drift is under 0.01). Nothing jumps at Open the park (this answers builder's 20:19Z).",
+  "R94 (fb375dd): a pen's chance of a breach comes from its red bar: 2% x menace x 1, 0.5 or 0.25 for its fence. There is one forced siren instead of two. New view fields: PenPlan.weekChance and breakoutCostM, GhostView.risk {weekCostM, pen, chance}, and ANIMAL_BARS {awe: 'Draws', menace: 'Escapes'} (src/core/ops/weekRisk.ts, weekRisk.test.ts). Pens are numbered 0..n (nextPenId). The strongpoint's cost now names the drill as its cause, not 'price'. The base running cost is $1M. play-node arc gained the gentle and daring first-timers (NERVES).",
+  "Series A now opens with the demo platform's path already laid (6f0d30b, builder's 22:43Z ask). The out-of-sight term is scaled by the share the investors get (shown.ts).",
+  "Ticket set to $80 for R92 (c7f7f66).",
+  "Fixed what the full suite found after merging gameplay 98d557a and main 24d23ca (f73e05c, 1f162c2): (1) R75: the advisor skipped its two animals because it checked for an empty walk, and the demo path is now laid at the start. The check is now 'before the player's first viewing point'. advisorRepeat.test is green again. (2) R85: a join between the tips of two spurs was refused because the stop order stayed fixed. joinedRoute now tries orders with one stop moved; regression test src/core/park/joinOrder.test.ts replays seed 1. It fails without the fix. (3) The followers treated the 1-cell demo path as a finished walk and packed their pens next to the visitor center, so the sprawling player made loops on 2 of 30 seeds. It is back to 30 of 30. (4) The console made new pen objects every frame; they are now made once per park and week (consoleFrame.test). (5) ratings.test and save.test updated for the $80 ticket and the four days.",
+  "Merged gameplay 98d557a after its 23:37Z ready line, and main 24d23ca (one conflict in consoleView, resolved).",
+  "Updated docs/design/01-mechanics.md: rules 32, 46-48, 110, 121, 122, 126-128 and table 3.1. Updated the round-four section of docs/design/economy-account.md with the final tables.",
+  "Ready line appended to /home/user/coordinator/asks/ready.md at 01:52Z. Asks to proof (23:47Z, 01:51Z), builder (22:39Z) and gameplay (22:39Z)."
+ ],
+ "measured": [
+  "The week, before, at round-three rules (node .audit/tools/week.ts firstTimerLinear 1 3 v): 3.01 min of game time at Play; stops: 6 Start day clicks, 3-4 sirens and the bell; the value moved twice with no cause on screen (Series B's day and incidents).",
+  "The week, after (node tools/play-node.ts arc ... 1 30 4 noNight > .audit/r4-arc-final-30.txt): first-timer console 0.7 min (p10 0.7, p90 0.8) at Play, against 3.0 before; Start day clicks: 0 (one after Series B); sirens 3 (1 to 4). That is about 1.5 min at a person's pace, and about 1.2 for a quiet week (10 s added per stop).",
+  "Three first-timers who differ only in nerve, same arc, gates at the first bell: gentle 1.16 (1.08-1.29), sirens 1, siren cost $0 median (p90 $50M), contain 0 of 30, 19 of 30 weeks with only the forced siren; the advisor's taste 2.23 (1.78-2.60), sirens 3, $91.3M (p90 $193.5M), contain 0 of 30, 7 of 30 such weeks; daring 2.89 (2.34-3.29), sirens 3, $103.6M (p90 $222.6M), contain 16 of 30, 7 of 30 such weeks.",
+  "R92 targets, same arc at $80: careful 0.95 (0.84-1.06), outcomes 9 public, 4 bridge then public, 17 sold; first-timer linear 2.23 (p90 2.60); sprawling 2.23 with loops made 1.0; follower 0.87; thrill seeker 3.76 (contain 29 of 30); twist-aware 3.12 (contain 25 of 30). Both targets are met at the median, so no further ticket change.",
+  "Stranger's raptor (node .audit/tools/stranger.ts): trunk shows '-$13.0M once seen for $14.0M'; here '+$86.4M once seen' (cost $2.4M), with an 81% chance of a breach this week; its platform adds $105.8M and $15.2M of expected breakout cost. Diplodocus 4%, tyrannosaurus 71%. The first station removes $27.0M of risk. Expected cost for the whole week is about $43M on a $642M park. Pens are 00..04 (were 00, 02, 03, 06).",
+  "Deck (node /tmp/econ/deck.ts, seeds 1-5): trunk had a $4.2M deck worth +$173M. Here a deck at an already-seen diplodocus is +$11M for $5M, and the best opening moves are +$25M to +$88M.",
+  "Lone gallimimus (node .audit/tools/stego.ts followerLinear 1): trunk -$10.4M on its first view. Here the demo pen is seen from Series A's first frame ($120.1M, $0 out of sight), so there is no first-view click left to read as a loss.",
+  "Loops (node .audit/tools/joinsnow.ts per seed): 2 of 30 seeds at f73e05c; 30 of 30 at 1f162c2 (arc: loops made 1.0, p10 1.0).",
+  "Full suite at 5a390c0, after the gameplay merge (.audit/r4-test-h.log): 7 failed of 1042 (5 mine, now fixed). At 730fa6b (.audit/r4-test-i.log): 4 failed. At 9bc2f75: 1 failed of 1099 (proof's).",
+  "Gate at 9bc2f75: 26 min wall time (.audit/r4-gate4.txt)."
+ ],
+ "not_done": [
+  "The proof lane's tools/proof/plan.ts still lays its walk on an empty walk. I did not edit it because it is their file. Until they apply .audit/proof-plan-trim.diff, check:first-half, save-check and tools/proof/run.test.ts r1 stay red on my branch.",
+  "Not done this round: gameplay's 00:05Z contain proposals. A skilled player who can contain always should (100% against FOUNDER_SHARE 35%), and the twist park is offered contain 82% of the time but never takes it. Pricing that gamble is still open.",
+  "The careful park is sold after the bridge round on 17 of 30 seeds. It banks Series B and its bridge round adds little.",
+  "Nights were not run in the 30-seed arc (noNight). Only the gate's batch (40 of 40 ended) covers nights."
+ ],
+ "decisions": [
+  "Four days, not six: two days of takings and sirens before Series B, two after it to show what it bought. 10 s a day at Play (OPERATIONS.days and secondsPerDay, with R93 comments).",
+  "A day stops only for a decision. The day after Series B waits for Start day, because Series B is money to build with. A tick that carries a command never starts a day.",
+  "Breach chance is 2% x menace x fence factor (1 / 0.5 / 0.25), with one forced siren (minBreaches 1). This lets the red bar the player chose by predict the week.",
+  "weekChance counts the forced siren against the likeliest pen. breakoutCostM is the cheapest button, or 'too late' when no station is in reach.",
+  "Bar words are 'Draws' and 'Escapes' (ANIMAL_BARS), one word each.",
+  "Ticket $80 (was $88) and operating base $1M (was $4M).",
+  "Series A opens with the demo path laid, so the demo pen counts at once. The advisor and the followers treat that path as not yet the player's walk (views.length <= 1).",
+  "When a join would leave cells off the walk in the current stop order, joinedRoute tries orders with one stop moved and keeps the first that walks every cell. joinedWalk keeps its signature because other lanes may call it."
+ ],
+ "asks": [
+  "Proof lane: apply .audit/proof-plan-trim.diff (PlanIds.walk, and a first Series A step trimWalk of the demo path). It turns check:first-half, save-check and run.test r1 green. Already in asks/proof.md 23:47Z and 01:51Z.",
+  "Builder: draw ConsoleView.seriesB, ConsoleView.moves, PenPlan.weekChance and breakoutCostM, GhostView.risk and ANIMAL_BARS (asks/builder.md 22:39Z, with meanings and examples). The hand should show one number ('+$86.4M once seen') and drop 'for'.",
+  "Coordinator: decide whether contain should carry a price on its card. Gameplay's 00:05Z numbers say a skilled player should always contain."
+ ],
+ "dull_or_broken": [
+  "The advisor's first-timer is never offered contain (0 of 30). Contain needs a daring taste, so the player who does what the advisor says never sees the second half's choice.",
+  "The careful player who just misses the gate usually misses twice and is sold (17 of 30): it holds on to Series B, and its bridge round adds almost nothing.",
+  "The twist-aware park is offered contain on 25 of 30 seeds, and gameplay says it never takes it: the night is too long to make that choice reachable.",
+  "With a 10 s day, a siren arrives a few seconds after the last one. A player reading the hand's new risk numbers may find the week over before they have read them.",
+  "Until the proof lane applies its patch, the proof player stops at Series A on my branch. A person playing by hand is not affected."
+ ]
+}

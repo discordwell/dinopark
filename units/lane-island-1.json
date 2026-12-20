@@ -1,0 +1,60 @@
+{
+ "commit": "5495a8c9 on lane/island (93d11047 plus main ea1957f0, with core 54d2d75f/R158 merged). 93d11047 is at the gate now (w1gate32). Main changes since then: commits 4a50db8a (art swap), 36b221a7 (plain-address test), dad5d6ee, a cost tool commit, the draw-on-change commit, 93d11047 (frames). The art/island merge is 0ce770ea and the main merge is cb3dc1c3.",
+ "typecheck": "TYPECHECK-OK on dinopark-w2 at 93d11047. Local `pnpm typecheck` printed nothing (clean) at 5495a8c9 after the main merge.",
+ "tests": "On dinopark-w2 at 93d11047, `npx vitest run src/game/island src/game/app/plainAddress.test.ts src/core/island src/assets/looks/brochure/island.test.ts tools/words.test.ts src/purity.test.ts` gave \"Test Files 12 passed (12); Tests 88 passed | 7 skipped (95)\". The 7 skips are core's night skips. `pnpm check:opening` printed only ok lines. `pnpm check:island` at 5495a8c9 printed \"the follower met the council by month 4 on 19 of 20 seeds (07 wants 15) / island screen check passed / EXIT=0\". Before R158 was on main, the same check measured 10 of 20 and failed, as it should have. Locally `npx vitest run src/game/island` passed 16 of 16. I did not run the full vitest suite.",
+ "done": [
+  "Step 1, map and landing. The 8x6 zones in the fixed dimetric view, zoomed out. Wild zones are dashed (art's zoneEdge), the town is east, and the landing zone is ours with a solid edge, holding the airstrip, the plane, the control room, a resort and the named crates. Top bar: THREAT gauge on the left, the council's letter in one line in the middle, money and Month N with the month bar on the right. Zoom in and out with the wheel; Escape zooms out. Hovers: Grass $4M (each terrain with its price), Ours, Town, Airstrip. Frames: docs/play/island-screen-1/01-landing.jpg, 02-hover-wild.jpg, 07-zoomed-in.jpg.",
+  "Step 2, crates become named pens. The owner's line shows at the landing, word for word with the typo kept and dated (owner, 2026-12-19). \"This one's ours. Drop the crates here.\" comes with the first crate picked up and goes away once the last crate is open. The crate bar is at the bottom, each crate with its animal's head (art's headIcon). A dropped crate opens with art's hinge animation where its pen now stands. Frames: 03a-crate-in-hand.jpg, 03-first-crate.jpg.",
+  "Step 3, one click takes land. The edge turns solid, the money drops with a rising \u2212$4M, the park.plot sound plays, and the zone line is said once (on the first hover of wild land). Refusals: NOT NEXT TO OURS, NEED $604M on the town, NOT OURS YET for a crate dropped on wild land. There is no switch. Frames: 04-zone-taken.jpg, 05-refusal.jpg, 05b-refusal-town.jpg.",
+  "Step 4, the month. Day bar, beds, the letter's count, and the next letter shown at once when one is met (council, then the Tourist Board). The bridge line (+2 months, $10M). The resort is offered on the bottom bar once the beds are full, with the line \"Beds are full! A resort sleeps 40 more.\" Nothing comes after the Tourist Board's letter. Frames: 06-council-met.jpg, 08-bridge.jpg, 09-beds-full.jpg, 10-resort-built.jpg.",
+  "Step 5, the hand-off. zooFromMove(s) and openIsland(stage, {seed, zoo}) are in src/game/island/islandStart.ts and islandScreen.ts, and the hand-off call is written to asks/builder.md. The builder says wiring it is not in its round.",
+  "Step 6, `pnpm check:island` (tools/island-screen-check.ts, a real browser on w2): 19 of 20 seeds at 5495a8c9 and no unjudged word. The coordinator has added it to the gate as a ninth stage.",
+  "Step 7, partly done. The frames are committed in docs/play/island-screen-1/ (01 to 10, from tools/island-shots.ts --seed=6 --full=6 at 1280x800 on w2), plus first-01-landing-placeholders.jpg and first-07-zoomed-in-placeholders.jpg for comparison. After my own cold read I fixed two things: the crate line now goes away when the last crate is open (it changes 04 and 05, which no longer show it), and the ground is cleared round each pen so trees no longer cover pens (visible in 07). The art swap re-shot every frame.",
+  "Step 8: merged art/island d6518f67 and swapped every placeholder. Pieces: sea and coast, 48 grounds with their clearings, the town, airstrip, plane, control room, hinged crates (name on the plate close up), resorts full or not, and pens with their animals. They are batched with art's stencil shadows. Zoomed out uses the map cuts for the whole island; zoomed in uses the close cuts for zones within 2 of the one in the middle. Also from art: the edge and focus prints, the arrival-frame HUD layout, the council seal and the resort build icon. The kit loads only in the screen's lazy chunk: I checked w2's dist and no entry or preloaded chunk contains it.",
+  "Asked for the gate after step 4 (cb3dc1c3) and again for the whole round (93d11047, then 5495a8c9) in ready.md.",
+  "Regression class: islandPlainAddress.test.ts now reads the shipped code (types erased with node:module stripTypeScriptTypes) and also keeps src/assets/looks/brochure/island off the plain page's static imports. Art's erased IslandPiece type in contract/asset-names.ts had tripped the old check, which read the source text."
+ ],
+ "measured": [
+  "Cost of drawing the island on w2's software GL, from `node tools/island-cost.ts` run through on-worker.sh dinopark-w2 at load about 11: zoomed out 315.3 ms a frame (171698 triangles, 73 calls), 327.4 ms without shadows; zoomed in on the landing 778.6 ms a frame (125952 triangles, 38 calls), 249.2 ms without shadows.",
+  "Page frames a second (the same rAF count as the hand's fps), same tool, with draw-on-change: 60.5 zoomed out, 60.9 zoomed in.",
+  "Before draw-on-change, the hand's `op=fps` read 6.2 and 6.9 zoomed out (remote-hand island at dad5d6ee), and island-cost read 13.1 zoomed out and 16.8 zoomed in.",
+  "Zoo for comparison, the hand's fps earlier this round: opening letter 60.1 and 59.9; builder 60.3 and 60.3.",
+  "check:island (`pnpm -s check:island` on w2): 10 of 20 at 93d11047 on READINGS_07, 19 of 20 at 5495a8c9 on READINGS_SIM. No unjudged word either time.",
+  "Words on screen this round, not counting the assistant's lines (07 section 21 sets those aside). Top bar: money 1, Month 0 is 2, the letter line 13, so 16; plus THREAT on the gauge, 1. Hovers: Grass $4M 2, Ours 1, Town 1, Airstrip 1. Refusals: NEED $604M 2, NOT NEXT TO OURS 4, NOT OURS YET 3. Crate names 9 (seed 6), and the same names as pen tags. The drops \u2212$4M and \u2212$1M, 1 each. Resort $12M 2. The Tourist Board line, 13. To take a zone and open the crates, a stranger reads 16 + 1 + 2 + 1 + 9 + 1 + 1 = 31. Section 21 counts 52 for its fuller take, set and stock path, whose 16-word switch and chips are not in this round.",
+  "Frame sizes: docs/play/island-screen-1 is 2.5 MB, 14 jpgs (`du -sh`)."
+ ],
+ "not_done": [
+  "The stranger's second pass. I may start no agent and w3 belongs to the stranger, so I asked the coordinator for one (asks/coordinator.md) and did my own cold read in its place. The re-shoot after a real stranger has not happened.",
+  "Swapping my islandFrame.ts stand-in for core's islandView/islandClick (src/core/island/view.ts). It is on lane/core and may now be on main through the gate; I have not checked or switched. Of my stand-ins, the town refusal, bedsFull and threat are all answered by core.",
+  "The sound cue switch (island.coin, island.crate with the animal in the quiet scene, build.resort, verdict.met). Those names type-check only once lane/sound is on main, so the stand-ins build.pen and build.control stay for now.",
+  "The sea's waves stand still: the island is drawn only when its picture changes.",
+  "The island-at-the-cut links and the move's hand-off wiring belong to the builder."
+ ],
+ "decisions": [
+  "The island is drawn only when its picture changes (view, pieces, crates, a crate opening), so the sea's waves stand still between draws. Reason: a frame costs 315 to 779 ms on w2's software GL. Undo: set ISLAND_LOOK.seaRedrawSeconds above 0 (src/core/data/islandLook.ts), or delete the dirty check in islandScene.frame.",
+  "Pens and their animals are drawn at 0.42 of art's size (ISLAND_LOOK.penScale) in 14 slots (10 on the landing), so nine crates fit beside the strip and a resort. Art drew three pens at full size. Undo: penScale 1 and fewer penSlots.",
+  "Art's stencil shadows stay on zoomed in, although they cost about 530 ms of the 779 ms frame on w2. Undo: drop shadowPass from islandScene.rebuild.",
+  "Crates sit five to a row by the plane, the second row 22 m nearer the viewer (art showed three in one row). Undo: ISLAND_LOOK.landing.crates.",
+  "A second resort on the landing goes at (\u2212136, \u221228); in another zone the first resort goes there; later ones step 90 m east. Undo: resortsLanding, resortsElsewhere, resortStepX.",
+  "The council seal is copied from art's paper.ts into islandPieces.ts (art does not export it), and I asked art to export it.",
+  "The assistant's bubble moves up to 74 px from the bottom so it sits above the crate bar. Undo: the `.il .dp-advisor{bottom}` rule in islandScreen.ts CSS.",
+  "The crate line is put away once the last crate is open, instead of lingering until it is read and the month ends. Undo: the two lines after newPen in islandScreen's click.",
+  "There is no wash on our zones: following art, ours shows only by the solid cream-on-ink edge. My placeholder pass had a wash. Undo: add a fill to zoneEdge's 'ours' in the screen."
+ ],
+ "asks": [
+  "Coordinator: a stranger on lane/island 5495a8c9 at ?island=1&seed=6, asked which land is mine, what to do next, and what the top line wants and by when. I fix what fails and re-shoot (asks/coordinator.md).",
+  "Art (through the coordinator): export the island council's seal from src/lookspage/island/paper.ts beside the other seals in ui/letters.ts. Note also the island's cost on software GL (315 ms zoomed out, 779 ms zoomed in, 530 ms of it the stencil shadows).",
+  "Core: confirm when view.ts (islandView/islandClick) is on main, so I can replace islandFrame.ts.",
+  "Sound: none new. I switch to island.coin, island.crate (with the animal in the quiet scene), build.resort and verdict.met once lane/sound is on main.",
+  "Builder: wire zooFromMove/openIsland from the move's end when that is in its brief, keeping ?island= before the test door's branch in main.ts."
+ ],
+ "dull_or_broken": [
+  "At map scale, opening a crate is invisible: the pen is a speck, and at the landing the new pen's name tag, the \u2212$1M drop and the Ours tip pile up together (03-first-crate.jpg). The crate's hinge animation can only be seen zoomed in.",
+  "On w2's software GL every change costs a 0.3 to 0.8 s pause before the picture updates: a pen dropped, a zone taken, or a zoom. The 0.35 s zoom glide shows as a jump.",
+  "At map scale, which land is ours shows only by the thin solid cream edge against the dashed edges. There is no fill, so it is easy to miss on the landing's grass.",
+  "Nothing marks the moment the council's letter is met: the top bar simply switches to the Tourist Board's letter. verdict.met is not wired yet.",
+  "The sea stands still, a step back from art's moving water.",
+  "The zone line (\"Each square's a zone. Far from town it's dirt cheap.\") comes on the first hover of wild land, before any land is taken, so 04-zone-taken shows no line.",
+  "The bottom bar is empty after the crates are opened and before the beds are full, so nothing says what to do next except the letter."
+ ]
+}

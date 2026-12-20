@@ -1,0 +1,64 @@
+{
+ "commit": "b8e75f83 on lane/actors (main b32e3373 merged; gate wanted: b8e75f83 written to asks/ready.md. The earlier b05353be is already in gate 212000f0, and everything after it is docs plus the merge.)",
+ "typecheck": "pnpm -s typecheck: clean (no output) at b8e75f83 and at every commit this round",
+ "tests": "pnpm -s vitest run src/game/ src/core/view/ src/assets/looks/brochure/ tools/ --maxWorkers=3 at b8e75f83: Test Files 96 passed (96), Tests 799 passed (799). I did not run the full gate here; I asked the coordinator for it.",
+ "done": [
+  "Step 1, a hit shows (8b36dc70, b8a78afb): HIT_READ in src/core/data/look.ts and hitRead() in src/game/fp/actors.ts. Every hit animal flashes red until 0.16 s after the rifle's fire pose ends, and on the first frame drawn after it. A live raptor staggers in the kit's stunned clip and is knocked back up to 0.4 m. A kill falls over 0.9 s and is thrown 1.2 m along the shot. Before this it lay flat in the next frame, because the rules hold a dead actor's timer at 0 and the runners' clip reads 0 as lying. Tests are in actors.test.ts, including the 4 fps case.",
+  "Where a hit raptor went: nowhere. The rules only change its mode (stalk to crouch 0.1 s later), and nothing was drawn for a non-lethal hit. In the frame after a shot the rifle's fire pose (pose.ts, owned by look) covers it. I asked look about the pose and asked gameplay for a rules stagger and an animal.hurt cue.",
+  "Step 2, the man who takes the hit (b8a78afb, 02e80779): createWitness in src/game/fp/witness.ts, wired in fpScreen.ts through host.hold. On the first frame of a member's scene it turns the aim to his face (yaw and pitch) once, so the eye comes back facing him and whatever is on him. Tests are in witness.test.ts. I told gameplay the view side is done and the bots don't get it.",
+  "Step 2 and art/morning (17e57857): fallen() lays a member who died for you as the prone release cut (person.detail variant 12 + v%6). Once his fall settles (FALLEN.settleSeconds 1.14, the kit's clip length, which a test checks) it adds fallenPieces: prop.fall for the mark and prop.rifle a step off.",
+  "Step 3, the killer seen coming: seen.ts --strikes measures the killer's body and eyes in the 5 s before each death. Frames of the stand, crouch, leap and death at 30 fps (ticks are 30 Hz, so this is full speed) and at 4 fps, plus the death beat, are in docs/proof/actors/r5/54-56.",
+  "Step 4 (bde66034): STANCE. A standing or warning raptor or dilophosaur holds one of three stances (as drawn, hunched low by 0.4 rad, reared tall by 0.42 rad, head kept level). The stance is chosen once from its place hash and id, so a trio differs within itself and from park to park. The lit eyes are kept. There is a test.",
+  "Step 5: the teal man in the ferns (s-009) is the unlit walk lamp with its CALDERA RESERVE banner (prop.lamp, key banner:N, clip 'dead'). Its teal post, gold band and board stand among the verge's rosette ferns by the start. No person stands there; the only one near is keeper:6, lying by a carcass. I asked look to make it read as a post.",
+  "Step 6 (17e57857): spoorStills now lays spoorLamp, a lit prop.handlamp, at each loose pen's tracks. This is asserted in the spoor test.",
+  "Tools: seen.ts gained --shots/--shot-states, --members and --strikes body5/eyes5 with a your-deaths tally. tools/actors/shot-frames.ts (new) draws a saved shot state on the built page at a given fps. For each frame it measures the hit animal's print pixels and how much of it is flash red. It warms up and retries on draw noise.",
+  "Proof: docs/proof/actors/r5/51-56 and a round-five section with the tables in docs/proof/actors/README.md (f19c15c7)."
+ ],
+ "measured": [
+  "node tools/actors/seen.ts --players screen,firstTimer --shots --shot-states .audit/r5/shot-states-main (main 5c7a2638 rules, rules view, crude HANDS box): 188 shots, 116 hits. 35 hits had the body on the print as they landed and 33 had a reaction (death or mode change). 54 kills; the fall was on the print for 23 and 7 stayed 1 s or more. Median hit distance 7.8 m.",
+  "The same with --shots --members --strikes after the R125 merge: 200 shots, 127 hits, 39 with the body on the print, 21 with a reaction (39 now that every hit flinches). 54 kills; 21 falls on the print, 3 stayed. Median 6.6 m.",
+  "DRIVE_NO_BUILD=1 node tools/actors/shot-frames.ts .audit/r5/frames-after4b .audit/r5/pick5 --fps 4 --seconds 2 --shots, 12 screen-player hits on the built page: the flash covers at least 0.9 of the animal's pixels in frames 1-3 in 8 of 12 (main, run from a main tree: 2 of 12, by chance). The 0.25 s frame shows almost none of the hit animal in both builds, because the rifle's fire pose covers it. 6 of the 12 are kills, and the body is on the print going down in 6 of 6 in both builds.",
+  "The same at --fps 30. Kill 17981: hidden by the rifle 0.03-0.30 s, red 0.33-0.47 s, falling and visible 0.5-1.2 s. Non-lethal hit 6191: red 0.03-0.47 s, stagger 0.5-0.8 s, back in its pose at 0.83 s. The flash is not stretched for slow machines: at 4 fps it is kept to the first frame after the fire pose instead.",
+  "node tools/actors/seen.ts --players screen,firstTimer --members: the member's body is on the print during his scene in 20 of 25 member hits on main (80%; every death in view 1 s or more) and in 19 of 23 after R125 (83%).",
+  "Same command, a non-turning player after the scene, R125: with the aim given back where it was, he is seen 31.6 s and the striker 36.0 s (seen at all after 9 hits). With the aim turned to him (yaw and pitch): 39.7 s and 15.0 s (after 11 hits). Not checked on the print.",
+  "node tools/actors/seen.ts --players screen,firstTimer --strikes, deaths of the screen player and the first-timer, killer's body on the print in the 5 s before. Main before R125: 13 deaths; none 4, under 2 s 10, 2 s or more 3; median 0.2 s (body or eyes 0.3 s). After R125: 5 deaths; under 2 s 2, 2 s or more 3; median 2.3 s (body or eyes: all 5 at 2 s or more, median 3.3 s).",
+  "Same, all strikes. Main: 38 strikes, body under 2 s in 28 (74%), median 0.3 s; the crouch is clear in the frame in 19 of 32, and the leap median is 4 draws. R125: 28 strikes, body never seen in 1 (4%), under 2 s in 15 (54%), median 1.5 s; crouch clear in 16 of 19, leap median 6 draws.",
+  "DRIVE_NO_BUILD=1 node tools/actors/scene-frames.ts .audit/r5/strike-states-r125/faced-compact-firstTimer-12396.json --fps 4 --seconds 2 --out .audit/r5/faced4 (and --fps 30 --seconds 1.6 --out .audit/r5/faced30): compact, first-timer, 411.5-413.5 s. The pack stands with lit eyes, one crouches and leaps, and the death comes at 413.23 s. The killer was actor 18 while the faced striker was 20, and the relay box hides the killer on the print (the rules view counts no occlusion).",
+  "pnpm -s vitest run src/game/ src/core/view/ src/assets/looks/brochure/ tools/ --maxWorkers=3: 96 files, 799 tests passed."
+ ],
+ "not_done": [
+  "The heap of dead raptors at the player's feet (step 6, second half) was neither remeasured nor fixed. Round four measured 2 or more within 3 m in 6% of samples.",
+  "The after-scene visibility of the member and the striker with the aim follow was measured only in the rules view, not checked on the print. The striker loses time under the crude HANDS box.",
+  "The aim follow is on the view side only; bots and the rules player don't turn.",
+  "No 60 fps frames: the rules tick at 30 Hz, so 30 fps is full speed.",
+  "Occlusion: seen.ts counts no walls or props, so the strike and death figures overstate what is on the print where a relay box stands between (compact 413.2 s).",
+  "The full gate was not run here; I wrote gate wanted: b8e75f83."
+ ],
+ "decisions": [
+  "The hit read is drawn in actors.ts, not in the rules. A shot is matched by an fx.blood key with a matching :muzzle and the nearest animal within 1.5 m. The rules' stagger and hurt sound are asked of gameplay.",
+  "The flash runs past AMMO.fireSeconds and always shows on the first frame after the fire pose. Otherwise, at 4 fps, the rifle covers the only frame the flash is in.",
+  "A kill's fall is started by the view: the death clip is set to fall over 0.9 s and the body is thrown along the shot. This happens only if the animal was seen standing within 0.6 s, so a body found already dead does not fall again.",
+  "The aim follow turns once, on the scene's first frame, with yaw and pitch, and is then left to the player. With yaw alone the striker sat under the HANDS box.",
+  "A member's fallen pieces wait until his fall has settled (the scene's fall share, otherwise the clip length 1.14 s), so the mark and rifle don't appear under a standing man.",
+  "Stances are chosen once per animal from its place hash plus id over 3 kinds, so a trio under one waypoint is not three alike and the two parks differ. Only at night, and only in warn and idle.",
+  "Step 3 frames are at 30 fps, called full speed, because the rules tick at 30 Hz."
+ ],
+ "asks": [
+  "gameplay (sent): a stagger in the rules on a non-lethal hit (now stalk to crouch at +0.1 s).",
+  "gameplay (sent): cue animal.hurt in sounds.ts on a hit with no actorDown; the voice exists.",
+  "gameplay (sent): the aim follow to the member is done view-side (createWitness); give the bots and the rules player the same turn if wanted.",
+  "gameplay (sent): vary the FODDER.show fan by place.",
+  "look (sent 14:17Z): the rifle's aim/fire pose (pose.ts) covers the line of the shot for 0.3 s. Keep the shot's line clear.",
+  "look (sent now): the unlit CALDERA RESERVE banner lamp reads as a teal man in a hat in the ferns (s-009). Make it read as a post at night, or light it.",
+  "coordinator: gate wanted: b8e75f83."
+ ],
+ "dull_or_broken": [
+  "The frame right after a shot still shows almost none of the animal you hit, because the rifle's fire pose stands over it for 0.3 s. At 4 fps the 0.25 s frame is all rifle. The red flash and the fall come after it.",
+  "A non-lethal hit draws a stagger, but the rules carry on as if nothing happened (crouch 0.1 s later) and no hurt sound plays.",
+  "The killer is often not the animal you faced: in the compact 413 s death, actor 18 killed you while 20 was the one standing in view, and a relay box hid 18.",
+  "After R125 a death has a median 2.3 s of the killer in view, but 2 of 5 deaths still have under 2 s.",
+  "If the man taking the hit is behind you, the one-time aim turn is a sudden swing of the view.",
+  "Dead raptors can heap at the player's feet; this round left it alone.",
+  "The banner lamp in the ferns still reads as a person until look changes it."
+ ]
+}

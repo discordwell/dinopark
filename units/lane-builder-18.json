@@ -1,0 +1,59 @@
+{
+ "commit": "23608f86 on lane/builder, with main ead705ab merged. The gate request (\"gate wanted\") is appended to /home/user/coordinator/asks/ready.md.",
+ "typecheck": "`pnpm -s typecheck` on dinopark-w4 at 23608f86 printed TYPECHECK-OK (no errors). Locally, `pnpm -s typecheck` passed at every commit.",
+ "tests": "All runs below are on dinopark-w4 at 23608f86, logged in /home/user/trees/lane-builder/.audit/r18/gate-23608f86.log.\n- `npx vitest run src/purity.test.ts`: Tests 1 passed (1).\n- `node tools/save-check.ts`: \"all checks passed\".\n- `pnpm -s check:first-half`, no seed: \"all checks passed\". This includes part 0, where clicks landed while the picture lagged, and the new palette-tile check at each letter.\n- Full `npx vitest run`: Test Files 209 passed (209), Tests 1810 passed (1810), 322 s.\n- Locally, `npx vitest run --maxWorkers=3 src/game src/core/view`: 69 files, 483 tests passed.\n\nAn earlier gate at e02d7a4e failed first-half at \"r2: the advisor says the owner's line on the first hunters\". That is fixed in f21e4413.",
+ "done": [
+  "Step 1, a part lands where it was drawn. fbGame.ts now tracks the hand that was sent to the GPU and the hand that was actually shown. A click builds on the corner of the last ghost on screen, or is refused with the refused sound when the hand has changed since. The ghost has its own layer in topDownScene.ts, so the still layer no longer rebuilds while the pointer moves. A building stays in hand after it is built, with no ghost over it while the pointer stays on that cell. heldCorner no longer snaps a part off our land at the right edge. Regression check: part 0 of tools/first-half-check.ts (also run alone with --click-only) clicks with the real frame loop on a 1280x800 page and checks that the built corner equals the drawn corner. It failed on the old pick (built 304, ghost drawn on 278) and passes now. tools/fb-drive.ts gains ghostShown and fails if a ghost stands over a building just built.",
+  "Step 2 (later dropped by Addendum 18; kept, and revert 748ab9d3 undoes it). The strip says what shuts the park, in red (SHUT_LINE for s4, s7, s9, s11, s14). The view glides once to the place and washes those cells red. With a station in hand under s7, stationSpots draws the land that would cover the red path in gold. When there is no such spot, NO_STATION_SPOT says so. The verdict card carries the section stamp with the shut line or SHORT_BY. Tests are in fbView.test.ts ('a shut park, at the place').",
+  "Step 3, 'scene' leaves the screen. The words now say 'themed viewing tower' in SCENE_NAME, the animal line, LETTER.investors and tourism, and LETTER_NOTE. fbWords.test.ts walks every word table and finds no 'scene'. first-half-check read() fails on any line saying 'scene' while the builder is up. The owner's tower line is in advisor.ts (OWNER_LINES.tower, word for word with its typos kept, dated 2026-12-19). It sits behind TOWER_LINE_ON = false, and towerMoment(park, before) in fbView.ts is tested. It will show in the advisor's chat line in the build when a new pen's front lands within STARS.sceneCells of an older pen's front. It pushes aside the eye's first line, the 'no room' lines and the need line, as the other owner moments do. It waits while a part is in hand, and leaves at the next part taken.",
+  "Step 4: core's 6a6f02c6 is merged (R145: large and colossal, no small). The fbScene tag colossal is 'giants' and SCENE_NAME colossal is 'colossal ones'.",
+  "Step 5. A gate sign's name button now has a hover title: its lack's line (LACK_FIRST), or else its name. The first red line in hand says RED_LINE. The first hold with lit ground says LIT_GROUND (it names the gold square). The first pen says FIRST_STAR. The first siren says SIREN_FIRST for twice the reaction time. The bowl line names the gold line. The investors' letter now says what the round tests ('A clear view draws more guests.'). The lab's lane cell before STAR_ROUND.kept is ticketed TAKEN. The eye's first line comes before the owner's raptor line, which follows FB_VIEW.introBeatSeconds (5) later (f21e4413). Words-list items 2-5 and 12-14 are covered.",
+  "Smaller items. The day's line says the money (' The day made/cost $X.XM.'). A pen can be sold from its card with a two-press 'Sell' then 'Sell?'. The wheel zooms in about the pointer and out about the middle. The verdict's under-line (VERDICT_UNDER) and the open park's first line (openFirst) became pure functions, as the words lane asked at 04:44Z.",
+  "Core's 05:05Z bug (23608f86): a gate sign's name button lay over the palette and took the tyrannosaur tile's click. All board-borne controls (name buttons, days chips, lost flags, ground signs) now sit in one .fb-marks layer appended before the panels, so every panel covers them. Regression check: first-half-check asks every visible palette tile, at each letter, for its own click (elementFromPoint at its centre).",
+  "Proof frames and README are in /home/user/trees/lane-builder/docs/proof/builder-r18/. Notes are in /home/user/trees/lane-builder/.audit/r18/notes.md. Asks went to art.md, words.md and core.md, and a step line per step plus the 'gate wanted' line went to ready.md."
+ ],
+ "measured": [
+  "Time from moving the pointer to the first frame showing the ghost at the new spot, median, 1280x800 swiftshader, machine load 15-22: before 3547 and 3707 ms; after the ghost layer 3312 and 2702 ms. Command: `node .audit/r18/lag.ts` (run on dist builds of each commit).",
+  "In the driveBuild round of lag.ts, under load: 3-5 renders per 6 s, while rAF ran 25-50 per second.",
+  "GPU fence latency at load about 4, 1280x800: about 300-600 ms as is, about 150-230 ms with the overlay hidden, and about 200-330 ms at 640x400. Command: `node .audit/r18/fence.ts`.",
+  "Trivial page fence: 17 ms. Command: `node .audit/r18/gpu.ts`.",
+  "Main thread per rAF about 3.6 ms in a Chrome trace, so the GPU (swiftshader) dominates. Command: `node .audit/r18/paint.ts`.",
+  "Seed 1 shuts under s7 with 57 station spots; the strip reads 'Shut: path by Bramble unguarded.' and guests 0/1100. Command: `node .audit/r18/shut.ts`.",
+  "Seed play: in hand 'Lit ground takes it. The gold square is a good spot.'; after the first pen 'Bramble is seen \u2605. Fed and a clear view earn the other two.'; the card shows '$1.0M Sell +$5.0M'. Command: `node .audit/r18/seed.ts`.",
+  "Gate on w4 at 23608f86: typecheck OK, purity 1 passed, save-check all passed, first-half all passed, vitest 209 files / 1810 tests passed in 322.48 s. Command: `~/coordinator/bin/on-worker.sh dinopark-w4 builder '<gate sequence>'`, logged to .audit/r18/gate-23608f86.log.",
+  "Locally, 69 test files and 483 tests passed in 101 s. Command: `npx vitest run --maxWorkers=3 src/game src/core/view`."
+ ],
+ "not_done": [
+  "Most of the ghost lag remains. Under load the software GPU still takes 0.3-2 s per frame, so the ghost trails the pointer by seconds. A click is now always honest (it builds where the ghost was drawn, or is refused), but I made no further cut to frame cost.",
+  "The tower upgrade itself waits for core round eleven. TOWER_LINE_ON stays false and the mechanic is unchanged.",
+  "Core commits 144efbf4 and 4f6bbaf3 are not merged this round.",
+  "Dropped by Addendum 18: step 6's round 4-6 and open-park items (the licence's second card, the headline line under the calendar, ground animals standing still) and words-list items 6-11.",
+  "The coordinator's item 7, the purple glow line, is not done.",
+  "I did not prove that the new palette-tile check fails on the pre-fix code: on-worker.sh runs only the committed HEAD. Core's report shows the same overlap failing first-half at r4 on main (seed 2)."
+ ],
+ "decisions": [
+  "A click whose hand changed since the last shown frame is refused with a sound, instead of being built at the newer, not-yet-drawn spot. Reason: N's 'built where my pointer was, not where the ghost had been drawn'. Undo: in fbGame.ts pick(), build at heldCorner(pointer) again.",
+  "On Series B's opening, the eye's first line stands for 5 s (FB_VIEW.introBeatSeconds), then the owner's raptor line shows. Reason: the words lane's item 3 asks for the eye first, and R118 (5) still wants the owner's line on the first hunters. Undo: set introBeatSeconds to 0 to put the owner's line first.",
+  "A building stays in hand after it is placed, with no ghost while the pointer stays on that cell. Reason: stations and yards are placed in runs, and a ghost over a building just built read as a second part. Undo: clear held after a building, as before.",
+  "Step 2's shut-park work stays in, although Addendum 18 dropped the step. Reason: it was finished and tested before the addendum, and it explains a 0-guest park at the place. Undo: revert 748ab9d3.",
+  "The colossal mark is named 'colossal ones' in words and 'giants' on the scene tag. Reason: core left both for me to reword, and no table says 'small' any more.",
+  "The owner's tower line will push aside the eye intro, the 'no room' lines and the need line, like the other owner moments. Reason: it is his line and comes once. Undo: put it after the intro in fbScreen's said chain.",
+  "Selling takes two presses ('Sell', then 'Sell?') and pays MOVE.sellShare. Reason: an unconfirmed sale of a pen with animals is too easy to do by mistake.",
+  "The wheel zooms out about the window's middle, not about the pointer. Reason: zooming out about a pointer near the edge threw the park off screen."
+ ],
+ "asks": [
+  "Coordinator: please gate lane/builder 23608f86 (the 'gate wanted' line is in ready.md).",
+  "Art (asks/art.md): LARGE and COLOSSAL size banners, and drop the SMALL banner.",
+  "Words (asks/words.md): VERDICT_UNDER and openFirst are now pure functions for shown.ts to call; the list of new words this round (SHUT_LINE, LIT_GROUND, RED_LINE, SIREN_FIRST, FIRST_STAR, DAY_MONEY, NO_STATION_SPOT, Sell/Sell?) is there for judging.",
+  "Core (asks/core.md): told that the 05:05Z name-button bug is mended on 23608f86. 144efbf4 and 4f6bbaf3 still wait for a merge round.",
+  "Graphics or coordinator: the remaining ghost lag is swiftshader frame cost (fence latency 300-600 ms even at low load, more under load). If strangers play on a software GPU, a lower render scale while a part is in hand would cut it; that needs someone to own it."
+ ],
+ "dull_or_broken": [
+  "On a software GPU the ghost still trails the pointer by 1-3 s under load. Clicks are honest now, but a quick player gets refused-clicks and may not know why: the only answer is a sound, with no words.",
+  "Series B's opening now holds two advisor lines in a row (the eye, then the raptor line 5 s later). A player who takes a pen in hand within 5 s never sees the owner's line, because it leaves at the first part taken once said and waits while a part is in hand.",
+  "The shut strip in red competes with the guests count. After the one glide to the place, a player who scrolls away gets no second pointer to it.",
+  "'Sell?' as a confirm is easy to miss at 13 px. Selling the only pen of a party's ask has no warning that the letter will now fail.",
+  "Hover titles on signs are a desktop-only explanation: on touch nothing explains the plates except the advisor's first-time lines.",
+  "The tower line is built but switched off, so the 'themed viewing tower' wording describes a bonus the player cannot yet see become a tower."
+ ]
+}

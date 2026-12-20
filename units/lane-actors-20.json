@@ -1,0 +1,59 @@
+{
+ "lanes": [
+  {
+   "commit": "e40a0fa8 on lane/actors (/home/user/trees/lane-actors). It is the merge of main 6e22b1a3. git status is empty. The ready line was appended to /home/user/coordinator/asks/ready.md.",
+   "typecheck": "TSC-OK at e40a0fa8 on dinopark-w4 (.audit/r20/gate-e40a0fa8.txt). Local `pnpm -s typecheck` also passed at every commit this round.",
+   "tests": "On dinopark-w4 at e40a0fa8 (.audit/r20/gate-e40a0fa8.txt): vitest 'Test Files 325 passed (325)', 'Tests 2667 passed | 7 skipped (2674)'. pnpm build: build-ok. save-check: 'all checks passed'. check:opening: exit 0. Earlier gates this round: at d1cebaef (step 1) it was green, 2606 passed. At cc331a4d 2 tests failed: tools/pack-fight and tools/pack-played, which are gameplay's R182 check. The fix was to merge gameplay's 7c02c3e6, which holds its fix. At 730cea96 1 test failed: testDoor, under load 35 with gameplay's gate running beside it. That file passed 16/16 when rerun alone on w4 and locally.",
+   "done": [
+    "Step 1 (an earlier session, gate d1cebaef green): the guard post's scene under &way=map. src/game/fp/checkpoint.ts walks the eye round the booth's front. The pistol and the map stand on the booth until their grip frames, then move to the hands. The eye eases back to the rules' eye. Two bugs were fixed: the map was black before b.map existed, and a shot could fire while the paper was drawn up. The paper bug has a regression test in src/game/fp/checkpoint.test.ts.",
+    "Step 2 (R182 (1)): a hunter crouched on its growl is drawn in art/night-reads' `turnCall`, facing you, from the growl's tick. Its `callYaw` is latched from its last drawn heading (src/game/fp/actors.ts). It then sinks into the end of the tell's coil for GROWL_BODY.coilSeconds 0.25 and leaps. Test 'r182: a hunter crouched on its growl turns to you and calls\u2026' in src/core/view/firstPersonView.test.ts. The frames .audit/r20/g3-c0.png show the call (stands tall, crest up, jaws open at you), then the coil, then the leap.",
+    "Step 3 (R160, Hit.seenAt): a man's fall you have not seen is held where his animal meets him and plays on from there once his body stands in your frame (FirstPersonView.falls, guardMeets; actors.ts reads it). Test 'r160: a man's fall not yet seen is held\u2026'.",
+    "Step 4: while his scene runs, a man carries his own light (SAVE_LIGHT power 5 at 1.4 m), so you can see whom the animal turned to. art/night-reads' `clearSaveSide` now runs after fromStruck, from the first sample through takeoff, using the current eye. It keeps every drawn point of the side rescue's animal at least 2.05 m ahead of your eye. New regression test in src/game/fp/save.test.ts: 'the side rescue's animal never crosses the lens before it leaves the ground'. With the call disabled it fails 4 of 4.",
+    "Merged art/night-reads 12ae00db (edc75b03), main three times (c4c8ee61, cc331a4d, e40a0fa8) and lane/gameplay 7c02c3e6 (730cea96). Every conflict was resolved by keeping both sides. The contract and rules files (src/contract/breach.ts, src/core/scripted/breachBot.ts) took gameplay's text; the art kit index, the clip-name list and the art doc's link line kept mine.",
+    "The struck blend got GUARD_SCENE.struck.steady 0.4. The new art track had pushed the blend's fastest step to 0.405 m per frame (12.15 m/s), above the rules' 12 m/s leap.",
+    "Step 6 cold read sheet: .audit/r20/cold20.png. Row 1 is the guard post (s1 exposed 005/015/025/040), row 2 a growl and its bite (g3 compact-0 004/010/014/016), row 3 a man's fall (f2 exposed-0 016/018/020/024). Misreads are listed under dull_or_broken.",
+    "Asks: coordinator (Addendum 31's browsing cannot be done from the actors' side), gameplay (a field naming which pack member waits or circles), plus way, look, pack and graphics from earlier in the round. Notes are in .audit/r19/notes.md under '# round 20'."
+   ],
+   "measured": [
+    "Gate at e40a0fa8: 325 test files, 2667 passed, 7 skipped. Command: ~/coordinator/bin/on-worker.sh dinopark-w4 actors 'bash /tmp/actors-gate.sh' (.audit/r20/gate.sh), output in .audit/r20/gate-e40a0fa8.txt.",
+    "Local subset at 3966f523: 109 files, 1058 passed. Command: npx vitest run src/core/view src/game/fp src/assets/looks/brochure --maxWorkers=4.",
+    "Side rescue struck blend, largest step per 1/30 s frame before `steady`: 0.405 m (12.15 m/s); art track alone: 0.137 m. Command: a throwaway vitest file that called playSave at 30 Hz, saved to /tmp/actors-steps.txt.",
+    "Plant-eater head turn toward you at 12 m against 45 m (degrees off the bearing), with the night browse in: idle 43.6/124.7, walk 41.0/77.2, warn 46.4/92.4, stegosaurus 41.7/63.9, diplodocus 64.9/105.1. Command: an instrumented copy of actors.test.ts's 'plant-eater' test. The stegosaurus turns only 22 degrees closer, short of the test's 30.",
+    "Lens clearance test: 4 of 4 cases fail with the clearSaveSide call disabled. Command: npx vitest run src/game/fp/save.test.ts -t lens.",
+    "Gate failures on the way: at cc331a4d, pack-fight reported 'compact 3 finisher t=420.2: actor 16 landed (rose 409.1, framed 0)'. Command: npx vitest run tools/pack-fight.test.ts."
+   ],
+   "not_done": [
+    "Step 5 (the island's painted leaders) was skipped: core's cc07e647 is not on main.",
+    "The art's `wait`, `circleCall` and `backAway` are not wired. The rules give no field saying which pack member is the one waiting at the frame's edge or circling. I asked gameplay for one (Actor.waits). backAway needs the actors' door code (pack's close refusal), which I did not reach this round.",
+    "The browsing pose stays in the night for now. Addendum 31 says to leave plant-eaters' browsing poses out, but the art code turns it on by itself (src/assets/looks/brochure/herbivores.ts:260, `press.night && idle|walk`), and that file belongs to the artist. I asked the coordinator for a switch.",
+    "Step 3 has no frame proof. In the fall runs (.audit/r20/f2, f4) the man is out of frame after the turn back, so no held-then-seen fall shows. Only the unit test covers it.",
+    "The step 6 cold read is my own reading of the stills; no fresh agent looked at them."
+   ],
+   "decisions": [
+    "GROWL_BODY.coilSeconds 0.6 -> 0.25, played at the coil's own speed. In view the growl lasts 1 s and the call opens 0.37 s in, so a 0.6 s coil would have hidden the call. The art guide says to hold the call through 1 s, but without a coil the leap has no 'now'. Undo: coilSeconds 0 (the guide's hold straight into the leap).",
+    "WATCH.clips is now ['warn']: a browsing or walking plant-eater no longer turns its head to you. The merged night browse already masks the turn, and the art guide says to skip player tracking on browsers. The owner has since said to leave browsing out of the night. Once the browse is out, undo with clips ['idle', 'walk', 'warn'] and restore round three's test.",
+    "GUARD_SCENE.struck.steady 0.4: the struck blend is 40% linear, 60% eased, so its fastest step stays under the rules' 12 m/s leap. Undo: steady 0.",
+    "clearSaveSide uses the current eye (playSave's new optional eye argument), not the scene's first eye, as the guide asks for a moving witness. Undo: drop the argument.",
+    "The two actors tests that held the round nineteen step-back line now use saveAhead, or skip that line for saveSide, because clearSaveSide moves the side rescue along the scene's look. Undo: together with clearSaveSide.",
+    "I merged lane/gameplay 7c02c3e6 before gameplay offered it, because my head failed gameplay's pack-fight check without its fix 77665180. The ready line says so. Undo: none short of a revert; the gate can take gameplay first.",
+    "SAVE_LIGHT: the brief said 'a tone lighter', and I made it a light the man carries rather than a change of tone. Undo: power 0."
+   ],
+   "asks": [
+    "Coordinator: the plant-eaters' night browse needs an opt-in from the artist (src/assets/looks/brochure/herbivores.ts:260), or your leave for a one-line change there, so I can follow Addendum 31 (1).",
+    "Gameplay: a rules field naming each pack member that waits at the frame's edge or circles, and the circle's side, so `wait` and `circleCall` can be drawn without copying edgeSpot.",
+    "Way (earlier): CHECKPOINT walkSeconds 2 and the counter end pose are done on lane/way c2213230 but are not on main. checkpoint.ts adapts to them by itself; please land them.",
+    "Gate e40a0fa8 (ready line written)."
+   ],
+   "dull_or_broken": [
+    "Cold read, row 1, frame 1 (s1 exposed 005): the opening's dead raptor lies on the paving, and nothing in the frame says 'guard post'. A stranger may take it for an animal they killed.",
+    "Cold read, row 1, frame 4: with the map in both hands the pistol is out of sight. Only the HUD's small map and M icons hint at what you hold; a stranger may not know they kept the pistol.",
+    "Cold read, row 1, frame 3: the map on the post's wall reads as a framed picture, not as something to take, until the hands reach it.",
+    "Cold read, row 2, frame 2: in the coil the hunter is low and dark, its crest small, so it can read as turning away or eating. The tall call before it and the leap after it read clearly.",
+    "Cold read, row 3: a man's fall does not read. The red hurt veins from your own earlier hit cover the frame, and the dilophosaurus' frill and head fill the right third. In f4 (exposed-0, frames 024 to 028) its head is about 2 m off as the man comes in at the left. It no longer crosses the lens, but at that size it still reads as 'it is about to bite me' (R132).",
+    "Growl turn-round (.audit/r20/g3-te0.png): a world sign, the helicopter board, stands in front of the pair. Of the two, the lit one in the middle catches the eye rather than the dark caller on the left with its frill.",
+    "The scene's approach is still a 0.5 s whip of the eye round the booth until way's 2 s walk reaches main.",
+    "A browsing plant-eater now keeps its head on its food even when you walk right past it; round three's 'going round it is a decision' is lost until the browse is taken out of the night."
+   ]
+  }
+ ]
+}

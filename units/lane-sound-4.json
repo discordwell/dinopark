@@ -1,0 +1,64 @@
+{
+ "commit": "2f7c624c (lane/sound, main 59181661 merged; ready.md says \"gate wanted: 2f7c624c\")",
+ "typecheck": "`pnpm -s typecheck`: clean at every commit and on 2f7c624c, run locally and on dinopark-w2.",
+ "tests": "The full suite on dinopark-w2 at 2f7c624c (`~/coordinator/bin/on-worker.sh dinopark-w2 sound 'pnpm -s typecheck && npx vitest run --maxWorkers=4'`) printed \"Test Files 186 passed (186) / Tests 1608 passed (1608)\", 890.6 s. Locally, `npx vitest run src/soundpage tools/sound src/purity.test.ts src/game/sound` gave 7 files and 39 tests passed. `npx vitest run src/purity.test.ts` passed.",
+ "done": [
+  "Table summary (docs/proof/sound/night.md, 62 rows, each rendered alone in the night's space, a placed sound 10 m ahead). Confusable pairs went from 6 to 4. Two of the four are the same feet at three efforts, kept apart by 8 and 14 LU on purpose. The other two are the chitter against the empty rack, which were in the baseline (colour 3.8 dB apart). Rows louder than they deserve went from 12 to 11, mostly 3 to 4.4 LU over the big one 35 s off or a man's death. The loudest act is now the shot (-10.1 LUFS max), no longer relay.on at 2.5 (-11.4, which was 6.1 LU over the T. rex's call).",
+  "Step 1, done (ff2b72da). tools/sound/table.ts renders every row of src/soundpage/night.ts offline and records:\n- length, peak, RMS, LUFS, max over 400 ms, laptop max, band, centre and attack\n- the nearest other row, a spectrogram PNG and a wav\n- pairs a person could confuse: third-octave colour under 4 dB and 20 ms shape under 5 dB\n- rows louder than they deserve: more than 3 LU over a row that deserves more\nThe baseline is kept in .audit/s4/before-night.md.",
+  "Step 2, done (be0c803a, 08f2b3c0).\n- J21: the job horn blasts once per pack in its earshot (72 m today), each blast 1.5 dB louder. A horn that calls nothing coughs and dies. relay.on at 2.5 is gone.\n- J22: every station sound was checked. The only case with no station in sight was the barred step's save, which look silenced (b12786e4, now on main). I added the regression test the fix lacked.\n- J23: a pack drawn by a flare now calls as it goes instead of warning you. It has a regression test.",
+  "Step 3, done (be0c803a).\n- job.horn 0 to 3, by count\n- big.call by its own distance law, its chest falling with distance and the call given twice, the second lower\n- the ladder kept\n- rifle.shot with the park's echo, rifle.dry (a new empty click), rack.take (one click per round)\n- member.step (skids in), member.hit, member.die (breath and an open radio)\n- night.siren, which ducks under the big call, echo included\n- job.done\nThe mappings are in src/core/view/sounds.ts.",
+  "Step 4, done (08f2b3c0). The night floor sits 20.5 dB (2 kHz) and 32 dB (4 kHz) under a hiss at 24 m. Steps: crouch -50.6, walk -36.7, sprint -28.9 LUFS max.",
+  "Step 5, done (09e73969, 132210d6). The page test/sounds.html is behind the test door. Its section 'Every sound of the night, measured' has 62 rows, each with a button, its measured line from night.json and its spectrogram. A test fails if a row is unmeasured or has no picture. The table run now deletes pictures of rows that are gone. The renderer's Vite server runs without HMR or watch, so writing pictures no longer reloads the page mid-run.",
+  "The README (docs/proof/sound/README.md) has a round-four section: the summary, each sound's numbers, the threshold, masking, margin, and the events gameplay must raise. Every link now points to test/sounds.html.",
+  "Builder's 19:59Z ask, done (3a4ee2c2): record.ts no longer views the builder's acts. Its windows are cut, night, death and hit.",
+  "Main was merged twice. The conflict with look's barredStep in sounds.ts was resolved by keeping both changes."
+ ],
+ "measured": [
+  "Job horn, loudest 400 ms, for 0/1/2/3 packs: -31.5 / -18.8 / -17.3 / -15.8 LUFS. relay.on at 2.5 was -11.4. Commands: `node tools/sound/table.ts` (.audit/s4/table-final.txt) and, for the baseline, .audit/s4/table-before.txt.",
+  "Big call, loudest 400 ms, at 10 / 20 / 35 s off (from `node tools/sound/table.ts`):\n- triceratops: -11.5 / -16.2 / -21.8, so 10.3 LU between 10 s and 35 s (integrated -16.3 vs -27.1)\n- tyrannosaurus: -9.9 / -15.8 / -23.5, so 13.6 LU\n- centre frequency rises with distance: 441 to 537 Hz (triceratops) and 168 to 376 Hz (tyrannosaurus)\nThreshold taken: 10 LU, about half as loud. The sound.test.ts check requires at least 10 dB.",
+  "The rest, loudest 400 ms in LUFS, from `node tools/sound/table.ts`:\n- rifle.shot -10.1 (1.73 s), rifle.dry -21.7, rack.take:6 -23.9\n- member.step -21.3, member.hit -11.9, member.die -24.9\n- night.siren at 60 m -17.6, job.done -19.6 (laptop -26.0)\n- hiss ladders -12.0 (found) and -11.9 (roused), lured -20.7\n- player.die -15.9, pack.chitter -19.6",
+  "Masking, `node tools/sound/band.ts 2.1 4.6`. Octaves 250 Hz to 8 kHz, in dB:\n- siren plus the call: -27.1, -23.2, -28.3, -33.9, -40.9, -48.0\n- the call alone: -27.2, -23.3, -28.8, -34.3, -41.2, -48.4\nSo the call through the siren is within 0.5 dB of the call alone.",
+  "Margin, `node tools/sound/band.ts 12 18.5`: a hiss at 24 m is -32.6 dB at 2 kHz and -27.0 dB at 4 kHz. The bed with the pack silent is -53.1 and -59.0, so the margin is 20.5 dB and 32 dB. By the meter on the same window (/tmp/margin.ts): hiss LUFS -17.4 (max -14.8) against bed -35.5 (max -28.0). The whole bed (bed:night) is -36.4 integrated, max -27.8.",
+  "Steps by stance: crouch -50.6, walk -36.7, sprint -28.9 LUFS max (`node tools/sound/table.ts`).",
+  "Confusable pairs 6 to 4, and louder than deserved 12 to 11: the summary sections of .audit/s4/before-night.md and docs/proof/sound/night.md.",
+  "Table run: 62 rows in 1 min 5 s (`time node tools/sound/table.ts`).",
+  "Page check (Playwright on Vite, /tmp/shot-sounds.ts): 62 rows, 0 unmeasured, no horizontal scroll at 1400 or 400 px.",
+  "Build check (`npx vite build --outDir /tmp/s4dist`): none of the scripts or preloads in index.html name sounds-*.js or a night picture.",
+  "Bug found by recording real play. Commands: `node tools/sound/record.ts death careful 1 firstTimer`, then `node tools/sound/render.ts timeline ... --played`. Result: 502 pack.chitter cues in 24 s, and 1 s loudness flat at -12 LUFS for 20 s. Cause: packAlerted fires every tick from 855.9 s (actor 20, feeding and hostile, 4 m from you).",
+  "Full suite on dinopark-w2: 1608 of 1608 tests passed."
+ ],
+ "not_done": [
+  "The plain address is not yet proven never to fetch the sounds page. That check lives in builder's tools/first-half-check.ts. I asked builder (asks/builder.md 20:14Z) to extend its never-fetched regex to `soundpage|/sounds[-.]` and to link the page from public/test/index.html. I checked one build by hand.",
+  "05's own events are not raised yet: jobPulled {job, at, packs} (horn count and job.done), bigOneCalls (today headlineCall), lastSocket (the siren) and refilled.taken. These were asked of gameplay at 20:00Z. Until then the horn counts hunters within 72 m itself, and the siren and job.done play only on the test page.",
+  "The rifle's 48 m earshot is not used: today's rules hear a shot at 3 cells (72 m). 05's 48 m waits for gameplay.",
+  "The floor gains no new 'dead machinery' layer. The tannoy and turnstile fire once each in the bed.",
+  "The packAlerted-every-tick bug is in gameplay's step.ts. It is asked of them with a repro (asks/gameplay.md 20:12Z). I did not guard it in the engine.",
+  "animal.die heard with nothing seen dying (the strangers' night-local runs) comes from a man killing a raptor in R123 with no shot heard. I asked gameplay for `actorDown.by` (20:31Z) and will map his shot once they have it.",
+  "Flares are not deleted: the coordinator's HOLD covers decision 9, and their sounds stay."
+ ],
+ "decisions": [
+  "Threshold for the big call: 10 LU between 10 s and 35 s off, about half as loud. That is far above the just-noticeable step of about 1 dB, so it can be judged without comparing. Its law: full to 40 m, d^1.8 out to 170 m, 4.8 m a second (data in BIG_CALL).",
+  "The big call is given twice, the second lower, so the table does not confuse it with the same animal's roar.",
+  "Each extra pack adds 1.5 dB to the horn, up to 5 blasts. A horn that calls nothing is a 0.45 s cough on a dead reed, at -31.5.",
+  "A crouched step is heard, barely, at -50.6. r80's test once said a crouch is silent. I renamed it and made it expect step.crouch.",
+  "member.die is the man's breath and his radio left open (a carrier), with no scream.",
+  "The siren is high (180 to 780 Hz, high-passed at 520) and steps aside under the big call to 0.25, echo too, so the call is never masked.",
+  "rack.take counts the rifle's rounds until gameplay gives `taken`.",
+  "The hiss ladder stays 3.8 to 4.0 LU over your death. A round-three test holds it there, and four strangers named it the best warning.",
+  "'Deserves' tiers 1 to 5 in night.ts are my ranking of what each sound announces.",
+  "The test page reads night.json and the PNGs from docs/proof/sound, so it shows the last table run. A test fails when a row is unmeasured."
+ ],
+ "asks": [
+  "To the owner, one listen each on test/sounds.html, 'Every sound of the night, measured':\n- Does job.horn:0's cough read as 'nothing is coming'?\n- Does big.call:tyrannosaurus:10s, with its two calls, read as one animal?\n- Is step.crouch heard just enough, or should a crouch be silent?\n- Does member.die's open radio read as a man dead?\n- Is mask:siren+call:triceratops clear: is the call heard through the siren?\n- Do job.horn:1, :2 and :3 count as one, two and three?",
+  "To gameplay (asks/gameplay.md 20:00Z, 20:12Z, 20:31Z):\n- raise jobPulled {job, at, packs}, bigOneCalls {from}, lastSocket {at} and refilled.taken\n- fix packAlerted firing every tick during a standoff's cooldown\n- add actorDown.by",
+  "To builder (asks/builder.md 20:14Z): link test/sounds.html from public/test/index.html, and add `soundpage|/sounds[-.]` to first-half-check's never-fetched test.",
+  "To look (asks/look.md 20:00Z): RELAY_LOOK.hornVolume (2.5) is no longer read; delete it."
+ ],
+ "dull_or_broken": [
+  "Real play on the published rules can play 20 s of pack chitter at -12 LUFS, about 10 starts a second. The cause is packAlerted firing every tick while a pack is in its standoff cooldown. A player hears a pack turning on them over and over with nothing coming.",
+  "Strangers hear animal.die with no shot and nothing seen: a man of the detail killed it, and nothing says so by ear.",
+  "Until gameplay raises 05's events, the siren, job.done and the big one's distance law are heard only where today's events reach (headlineCall). In the live night most of what is new is not heard yet.",
+  "pack.chitter and rack.empty stay close in colour (3.8 dB) and shape (4.7 dB). They should never coincide, but on a laptop a dry rack could be taken for a pack.",
+  "The page's spectrograms are long and dark for the 40 s beds, and the 62-row table is dense on a phone. It is a tool page, not a player's page."
+ ]
+}

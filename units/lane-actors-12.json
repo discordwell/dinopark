@@ -1,0 +1,64 @@
+{
+ "commit": "9a519950 (lane/actors, main 424b2800 merged)",
+ "typecheck": "pnpm -s typecheck: no output (passes) on 9a519950",
+ "tests": "Full suite on 9a519950: \"Test Files 225 passed (225), Tests 1885 passed (1885)\", EXIT 0 (pnpm -s vitest run --maxWorkers=3, log .audit/r12-tests-9a51.log). Before the merge, 0505287e: 223 files / 1881 tests green. src/purity.test.ts: 1 passed. pnpm check:opening on dinopark-w2 (on-worker.sh): all lines ok (not caught for twenty seconds without a key; caught after standing still and back at the grab).",
+ "done": [
+  "Step 1 (67ce08d7 and later, proof cee5fec5): stageSave now brings the man in where the player looks, from the side of the frame toward its middle. GUARD_SCENE.frame sets per-side lean and ahead; followSeconds keeps a pack scene where you stand until his first shot; guardSceneOf takes the right side first for pack hunters, then the left, then past the shoulder. Seen arriving: 0/18 before, 18/18 after. The mirrored triceratops' thrown man now lands left of the rifle, and the tyrannosaur's jaws no longer fill the frame. Frames: docs/proof/actors/r12/arrive-*.jpg.",
+  "Step 2 (fb3fe3f4, 8a713e9c): P's kneeling guard was a dead keeper (person.keeper, 0.54 m tall, crumpled, gold shirt). The view laid one by every band pack because generate.ts causeOf falls back to the lab cause. There were 21 on compact, 19 on sprawling and 25 on exposed; now 0 (a keeper lies only by compies). No detail man is drawn outside a scene. The '18 booth' figures are pen 17's broken gate (gate.pen variant 118, cream uprights), which is Astra's art and unchanged. Regression test src/core/view/keepers.test.ts. Frame: who-keeper-before-after.jpg.",
+  "Step 3 (03b9a72e, a383d0fb): the rules' downInSeconds, sceneSeconds, shield, stun and rise now come from GUARD_SCENE through the chosen scene (guardDown, guardSceneSeconds, GUARD_SCENE_LONGEST 3.8 s; it was 3.25 s, shorter than saveAhead's 3.35 s). A stunned large animal or big one lies where its scene laid it (stunDownAt) and rises there. Risen, the big one is drawn walking home hurt, not gone. Rules lines changed in hits.ts and breach.ts were sent to gameplay. Tests: stunnedBigOne.test.ts plus updated hits, flow and view tests.",
+  "Step 4 (809551ea, d44e02b6): a warned animal with your rifle on it (armed, within 10 degrees of your aim) that is standing, or has reached its shadowing spot, stands quiet and half turned away (50 degrees). Its eyes stay on you and it no longer stands frills-up at the gun (WARY in core/data/look.ts). Second fix, a real bug found in reading: a large animal in the rules' 'rest' walks home but was drawn in idle, so it glided home upright and Astra's hurt gaits never showed. It is now drawn walking (hurtWalk when stunned) until home. The big one, while the rules hold it in place, stands idle instead of walking on the spot. Tests: wary.test.ts and homeward.test.ts (fails without the fix). Frames: wary-*.jpg and trike-home-top-hurt-bottom-unhurt.jpg. The table per kind is in docs/proof/actors/r12/README.md.",
+  "Step 5: answered 'no'. Nothing is painted by day: PenState has no paint or name, LevelAnimal carries neither, and Astra's animals take no variant (04 section 10: 'Paint and colour genetics wait'). Asked core and art; nothing drawn yet.",
+  "Step 6 (354ad869): saveArtOf shim deleted.",
+  "Ready lines with a gate ask after step 3 (a383d0fb) and at the end (9a519950). Asks sent to gameplay, sound, core and art."
+ ],
+ "measured": [
+  "Seen arriving (chest in frame 0.4 s or more before the animal turns): before 0/18 (ahead 0.07-0.10 s, turning 0, running 0), after 18/18 (0.57-0.80 s). Command: node tools/actors/arrive.ts (docs/proof/actors/r12/arrive-before-610589ea.txt, arrive-after.txt). Re-run after step 3: same counts.",
+  "Fall in frame: before 6/18, after 12/18 (sprinting 0/6: a sprinter is 13 m past the scene by the time both are down). Fall in frame and clear of rifle and fist: 6/18, and 6/6 among standing players with the man from the right. Command: node tools/actors/arrive.ts.",
+  "Sound's member.die against the drawn fall: off in 18/18, 0.6 s late for saveSide and 0.75 s early for saveAhead, because sound picks the clip by roster place. The row's face goes out at the drawn down. Command: node tools/actors/arrive.ts.",
+  "Dead keepers laid along the way by band packs: compact 21, sprawling 19, exposed 25 before; 0 after. Command: keepers.test.ts plus the step-2 count script (.audit/_who.ts).",
+  "GUARD_SCENE_LONGEST 3.8 s against the old WITNESS window of 3.25 s (saveAhead needs 3.35 s). Source: guardScene.ts and the firstPersonView.test windows.",
+  "Warned raptor at 12 m, lit, compact: drawn clip 'idle' armed with your aim on it, 'warn' unarmed; eyes shown in both. Command: node --experimental-strip-types .audit/_wary-view.ts .audit/r12-s4/*.json. Silhouette 253 px armed vs 270 px warning. Command: DRIVE_NO_BUILD=1 node tools/actors/body-frames.ts --shots on w2.",
+  "Played on, the same raptor runs to its tether, 13.5 m to 28.7 m in 2.5 s, and turns hostile at 5.0 s without stopping at its spot. Command: node tools/actors/rise-frames.ts .audit/r12-s4g ... --fps 2 --script stand:6 on w2.",
+  "Triceratops 16 m off in the rules' rest, walking home: clip hurtWalk when stunned, walk when not; idle on main. Command: .audit/_wary-view.ts on .audit/r12-s4/trike-home-*.json; frames from rise-frames.ts --fps 4 --script stand:2 on w2.",
+  "Full suite: 225 files / 1885 tests green. Command: pnpm -s vitest run --maxWorkers=3 on 9a519950."
+ ],
+ "not_done": [
+  "Step 4: a pack that has lost a member still does not hold off in the dark, and eye pairs at 12 m still merge in about 40% of frames. Where the animals stand is decided by the rules (showSpot and shadowSpot spacing), so it is asked of gameplay; nothing was changed in the drawing.",
+  "Step 4: the big one turned by three hits still vanishes. The rules hold it in place for 60 s, undrawn, then walk it home undrawn. Asked gameplay to walk it home at once, marked hurt; the view already draws that case.",
+  "Step 4: the triceratops' 1 s charge wind-up still plays 'roar', a stand-and-scream at the gun. A head-down wind-up clip is asked of art.",
+  "Step 5: no painted animal by night, because there is no paint by day. The test parks have no painted animal, since there is no field to set.",
+  "R153 (flares go at 08:25Z): nothing deleted yet. Several of my tools touch flare state the rules will remove: tools/actors/body-stage.ts, eyes-stage.ts and large-stage.ts set 'flares: 0', figures.ts sets input.flare, and seen.ts reads held:flare. They will need a separate commit once gameplay's deletion reaches main.",
+  "Sound's member.die is still off the drawn fall (sound's saveBeatsOf uses roster order); asked of sound."
+ ],
+ "decisions": [
+  "Pack hunters' man comes from your right first, whatever side the rules heard (PACK_SIDES in guardScene.ts), so both bodies fall left of the rifle. Undo: set PACK_SIDES to follow `from`.",
+  "Per-side lean and extra distance live in GUARD_SCENE.frame (10-24 degrees, 1 m ahead, 2 m for a stun) and are marked [guess]. Undo: zero lean and ahead.",
+  "A pack scene follows where you stand and look until the man's first shot (followSeconds 0.5). Undo: followSeconds 0.",
+  "Dead keepers lie only by compies, so P's 'kneeling guard' leaves the night. Undo: drop the species condition in breachScenery's keepers.",
+  "Step 3: the rules' clocks and the place a stunned animal lies are read from GUARD_SCENE and the chosen scene. SAVE.stunSeconds and riseSeconds remain only as names for sound. Undo: revert 03b9a72e.",
+  "WARY: a warned animal standing with your rifle on it stands quiet, half turned away; the 10 and 50 degrees are [guess]. Shadowing on the move, it keeps its warn display because of the owner's words 'shadowing you and hissing a warning'. Undo: aimDegrees 0.",
+  "A large animal in 'rest' away from home is drawn walking, counting as home within one tick's walk (LARGE.wanderSpeed / TICK_HZ). Undo: remove homeward() from actorEntity.",
+  "A big one that is away and damaged but held by the rules' `until` is drawn standing idle, not walking. Undo: drop the until clause from `home`."
+ ],
+ "asks": [
+  "gameplay: in stepCharge, when the big one is turned by hits, walk it home at once (no 60 s `until` where it turned) and mark it hurt, so it is seen leaving hurt.",
+  "gameplay: a damaged large animal's 'rest' walk home should use paceOf(a), not LARGE.wanderSpeed, to match the hurtWalk cadence.",
+  "gameplay: a pack that has lost a member should keep to the dark at its tether, its fan spread COMPANION.fanSpreadMetres apart across your line at every range (at 12 m members stand 0.4-0.5 m apart, so pairs merge).",
+  "gameplay: name step.ts shadow's literal 0.5 stop distance in COMPANION; the view copies it as WARY.stoppedMetres.",
+  "gameplay (07:05Z / 07:55Z asks): take `from` from guardSceneOf; the exact hits.ts lines changed for step 3 are listed in asks/gameplay.md.",
+  "sound: saveBeatsOf should choose by guardSceneOf, not roster order (member.die is 0.6 s late or 0.75 s early against the drawn fall); read GUARD_SCENE.stunSeconds/riseSeconds and drop the SAVE names.",
+  "core: carry each exhibit animal's paint and name into the night (LevelAnimal.paint, LevelAnimal.name) once the day has them, and give each test park one painted animal.",
+  "art: painted looks per exhibit species (a variant index); a head-down triceratops charge wind-up clip in place of roar; a wary raptor stand (low, side on, frill down); and a check on whether gate.pen 118's cream uprights should read as standing figures at night.",
+  "look: nothing new."
+ ],
+ "dull_or_broken": [
+  "The wary stand rarely shows in play. A raptor warned by sight runs to its tether at about 7 m/s and turns hostile at 5 s before it stops, so mostly the player still sees it moving with its frills up. It needs the rules to let it stand off (asked).",
+  "A raptor you shoot always dies, and a big one you turn disappears, so 'hit and lives, leaves hurt' is visible only for large animals a man stunned.",
+  "Eye pairs of a pack at 12 m still merge in about 40% of frames, so a pack that has lost one cannot be counted from the dark.",
+  "The triceratops' charge wind-up is a roar at the gun: the opposite of an animal that would sooner not fight.",
+  "Words lane row 41: a big orange-brown dinosaur lying on the path and gone a few seconds later is a stunned large animal with nothing to introduce it. It now lies through its stun and walks off hurt, which reads better but is still not explained.",
+  "The man's death sound plays 0.6 s after or 0.75 s before his drawn fall (sound's side).",
+  "When the player sprints, the man's fall is never in the frame (0/6): the scene happens behind a running player.",
+  "Pen 17's broken gate's cream uprights may still read as standing figures in tan."
+ ]
+}

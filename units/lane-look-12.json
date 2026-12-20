@@ -1,0 +1,62 @@
+{
+ "commit": "f47f412a",
+ "typecheck": "pnpm -s typecheck: no output, exit 0 (checked after merging main b32e3373, at f47f412a)",
+ "tests": "npx vitest run --maxWorkers=3 at 6da4ee3b, which has main b32e3373 merged (f47f412a adds only the README): \"Test Files  175 passed (175) / Tests  1523 passed (1523) / Duration 594.44s\"",
+ "done": [
+  "Step 1 (fb08dc66, f4a0e080, 38ad8be1): the V now stands only over the place where E or a door works. That is a relay's box, a station's cell or the strongpoint's doorway, carried in MapView.leads from leadsOf in firstPersonView.ts. The V shows only while that place is a straight walk away and in the frame. On the way there the lead is an arrow on the frame's border, pointing along the rules' nav path (new src/core/view/way.ts). The arrow never jumps sides when you walk straight past a place. Covered by tools/look/follow.ts (walks following only the lead) and tools/look/follow.test.ts (each place answers within 1 m; follower under 0 and stuck 0 on four nights).",
+  "Step 2 (86a1ed14): on H's own build and on mine, a relay shows 'Hold E' from all four faces. The differences from round eleven's check: the words were small and white over white leaflets, the beacon's fork cabinets have no collider, and the circle case slides you round the box. The help line now sits on a dark plate (BREACH_HUD.promptPlate). help.test.ts walks up to each face of a relay and each side of a station. walk.ts prints the words on screen.",
+  "Step 3 (2997444a, 6da4ee3b): the numbered job dots stay up all night and small; a done job gets an X over its dim lamp and number. I fixed the X today: at first it drew a peak instead of a cross. On the held map, an errand still to do that the zoom circle covers is drawn on the rim with its number. The 'still off' notes on relays the plan already marks are gone. New tools/look/knot.ts lists what is drawn round you at the door.",
+  "Step 4 (790af645): the 'red diamonds over relays' were the kit's 'fault' mark on the beacon's mast top plus round ten's mast dots in marks.ts; both are gone at night (ONE_LEAD.unmarked, MARK_MAST removed). The 'white bar over two squares' was round nine's lintel glyph over a staffed station's panes; it is now one lit window where the panes are (oneWindow). Behind you, the lead's arrow runs down its own side of the frame instead of sitting at the bottom's middle like a V, and keeps that side near straight behind. It also stays clear of the HUD's faces and job dots (Hud.corner, compassPointer keepOut). New tools/look/air.ts.",
+  "Step 5 (0046b8a1): new tools/look/wake.ts steps a death and the waking frame by frame at any fps and prints the words on screen. Strips at 60 and 4 fps are in docs/proof/look/night/r12/05-*. follow.ts now prints where each save wakes you and what you face.",
+  "Step 6 (f524b9da): the site's edge is drawn at night as the guest rail (fence.light), one bay per cell wherever the cell inside it is land, with its face 0.05 m inside the wall's face (siteEdge, SITE_EDGE). Regression test: src/core/view/siteEdge.test.ts. The blocks check now also casts rays at 1.3 m, a rail's top bar. I reran tools/look/blocks.ts. WAITING_ON_LOOK (drawn.test's waitingOnLook) is already [] on all four nights.",
+  "Step 7: I tried a fog-band rim at the edge of the hide in living.ts coatGLSL and measured it with tools/actors/edge.ts. It is not in: the gain is small and mixed.",
+  "Merged main twice (cfae347a, b32e3373). Proof README: /home/user/trees/lane-look/docs/proof/look/night/r12/README.md. Ready lines are posted for each step, plus 'gate wanted: f47f412a'. The /tmp/l12-old and /tmp/l12-h worktrees are removed."
+ ],
+ "measured": [
+  "Follower, following only the lead, with animals removed (node tools/look/follow.ts compact exposed sprawling cut --minutes 20). Before, on base 4fcc4b2c via /tmp/l12-old: compact under 0, stuck 0, end 468 s; exposed 0/0, 665 s; sprawling under 4, 773 s; cut under 2, flips 17, 457 s. After: every night under 0, stuck 0; ends at 461, 647, 433 and 313 s; flips 1, 1, 1, 0.",
+  "Relay faces (.audit/r12/person.ts, a walk up to the relay in the rules): 44 of 60 approaches end with the prompt up; the other 16 slide past the circle case. In the browser (tools/look/walk.ts), exposed relay 1 shows 'Hold E' on all four faces, about 1 m out, on both af147f5c and lane/look.",
+  "Items drawn within the circle's radius of you at the door (node tools/look/knot.ts .audit/r12/knot-before, then knot-after): compact 9 -> 7, exposed 14 -> 12, sprawling 14 -> 12.",
+  "Marks in the frame (node tools/look/air.ts): fault marks 2 -> 0 in the outside-compact frame and 2 -> 0 in outside-exposed.",
+  "Waking (node tools/look/wake.ts death-compact.json <out> --fps 60, then --fps 4): the last sight is kept 2.0 s at both rates, the red beat lasts 0.6 s, and 'You wake at the door' is the only text and appears only during the red.",
+  "Wake facing (the follower's wakes: line, node tools/look/follow.ts ... --minutes 20): at the door, the bunker door is at 180 degrees on all four nights. At a station, the lit window is at 9, 19, -48, -21 and -5 degrees, seen 12-17 m out, from the station's back twice on exposed. At the strongpoint's step, the window is at 55 degrees.",
+  "Stand points with nothing drawn within 0.77 m (DRIVE_NO_BUILD=1 node tools/look/blocks.ts .audit/r12/blocks-before, then blocks-after): compact 70.2% -> 13.9%, exposed 60.5% -> 13.0%, sprawling 62.6% -> 13.6%. Site points: 1544, 1524, 1564 -> 0.",
+  "What is left in the blocks check, compact (from .audit/r12/blocks-wait.ts, the same check with 20 m rays): visitor center 136 points, drawn wall a median 8.73 m inside its collider; lab 91 points, 4.85 m; strongpoint walls 74 points, 1.39 m; bunker 23 points, 2.39 m. The crate's 8 misses are box corners, where the ray runs along a face.",
+  "Coat rim (DRIVE_NO_BUILD=1 node tools/actors/edge.ts <out> .audit/r12/large-staged --shots, on 9 states from node tools/actors/alive.ts find --max 9 staged at 16, 22 and 28 m): the outline shows 63% without the rim (1219 of 1932 pixels), 64% at strength 2.2 / power 4, and 66% at strength 6 / power 3.",
+  "Cost of the lead's ways (an audit script on views): the first view of a night takes about 450-1235 ms against 2-21 ms on base, and each later view 0.4-4.9 ms against 0.56-0.78 ms. The machine's load was 20-27 when I measured."
+ ],
+ "not_done": [
+  "Waking facing what you woke at: I did not do it in the view. The yaw you wake with is the rules' save yaw (hits.ts reload, gameplay's file), so I asked gameplay for it. At the door you wake with the door straight behind you.",
+  "The relay case should be a rectangle round the box and its forks; that is gameplay's, and I asked at 14:27Z.",
+  "The visitor center's, lab's, strongpoint's and bunker's colliders stand 1.4-8.7 m outside their drawn walls (they follow the asset spec boxes). Gameplay's or the builder's; I asked.",
+  "The coat rim is not in, because the measured gain is small and mixed.",
+  "tools/look/blocks.ts still counts box-corner stand points whose ray runs along a face as misses (crates, jeeps).",
+  "The first-view cost of the lead's Dijkstra fields (about 0.5-1.2 s under load) is still there.",
+  "I did not test on a real GPU machine. The strips come from headless SwiftShader, with fps set by the step size."
+ ],
+ "decisions": [
+  "At night I removed the dead relay's mast-top diamond and its mast dots entirely rather than move them down onto the box. Red means what hurts you, and the V already names the relay to wake. The beacon's own lamps still light round it. Undo by taking 'fault' and 'holding' out of ONE_LEAD.unmarked.",
+  "A staffed station's two panes now print as one lit window and the lintel is gone. Stranger A read the two panes as eyes; one window cannot be read that way.",
+  "The site's edge uses fence.light, the guest rail, one bay per cell, and none where the inside cell is water. It counts as low and plain, and the torch lights it.",
+  "Added 1.3 m to BLOCKS.heights so a rail's top bar counts as drawn. The three lower rays pass between its posts.",
+  "The compass arrow keeps the side of the frame it last stood on while the place is within LEAD_POINTER.behindKeep (0.6 rad) of straight behind, and keeps hudGap (0.05) clear of the HUD corner. The HUD corner is measured from the DOM once a frame.",
+  "The knot removal is limited to the duplicate 'still off' notes. The brokenIn note and the fenceDown notes stay: one marks the command center, the others the loose animals.",
+  "The coat rim is left out under the brief's rule: in only if the outline reads better. Three points on nine states, mixed state by state, is not proof that it does."
+ ],
+ "asks": [
+  "gameplay (15:05Z): on reload, turn the player to face what they woke at: a station's middle (its front and sign), the bunker door, or the strongpoint's doorway.",
+  "gameplay (15:40Z): delete waitingOnLook and MISPLACED_METRES from drawn.test (empty on all four nights); stop skipping the site: colliders now that the edge is drawn; and fit the visitor center, lab, strongpoint wall and bunker colliders to the drawn walls, which stand 1.4-8.7 m inside them.",
+  "gameplay (14:27Z): make the relay case an oriented rectangle round the box and its forks.",
+  "actors (15:12Z): the coat-rim numbers. I can put the rim back if they want to measure it on their 27 states."
+ ],
+ "dull_or_broken": [
+  "At the door you wake with the bunker door straight behind you (180 degrees). The only thing that says where you are is the 0.6 s line during the red.",
+  "At a station you wake 12-17 m out at the cell's edge, and on exposed twice looking at the station's back.",
+  "In the first four frames after the red at 60 fps (about 70 ms), a pair of empty hands flashes up from the bottom of the frame and drops away.",
+  "The map still carries words: 'WISH YOU WERE HERE' and 'W A S D TO WALK, THE MOUSE TO LOOK' show on the held map at the door.",
+  "The zoom circle at the door is still crowded with route stops, bends, rim marks and the H: 7-12 items within its radius.",
+  "Walking toward the visitor center or the lab, you stop at an invisible wall up to 8.7 m out from the drawn building (4.9 m at the lab).",
+  "A relay's round case still slides you past the box on about a quarter of approaches (16 of 60), so the prompt is not up when you stop.",
+  "The first frame of a night is up to about a second slower with the lead's way fields, which a slow browser will feel.",
+  "The undone job lamps are red, the colour of danger, beside the faces row. They may read as alarms rather than as jobs."
+ ]
+}

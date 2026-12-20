@@ -1,0 +1,59 @@
+{
+ "commit": "903efada (lane/gameplay; a4def793 plus main 21788926 merged). The gate line is in /home/user/coordinator/asks/ready.md.",
+ "typecheck": "pnpm typecheck OK at 903efada (also at a4def793)",
+ "tests": "On dinopark-w4 at 903efada: vitest has 229 files and 1913 tests, all passed (`bash .audit/r16/suite.sh` -> .audit/r16/suite-903efada.txt). At a4def793 it was 229 files and 1907 passed.",
+ "done": [
+  "(a) R151: the opening ends by itself at `armedAt` = mapReadyAt + BITE_STAGE.lookEndsAfterSeconds. The player then has the rifle (6 rounds) and the map without pressing E. mapTakeable, useLetGo, and the map beat's keycap and words are deleted. An `armed {rounds}` event fires on that tick (sounds maps it to [], and look was told). The lead points to the first job from the first frame outside (riflePressed.test). Commits: 3973e4e4, d1c3a56b, 8186bff9.",
+  "(b) The lead (lead.ts): it has four kinds (map, job, rack, home). Jobs come in the night's order, a rack shows only when the player has no rounds (JOB.leadRackAtRounds 0), and the turn is held for leadHoldMetres. Stranger Q's 'no chevron after the second job' was replayed: the rules always have a lead, so the missing chevron is a screen-side issue. Look was told.",
+  "(c) R139 strict: a hit or an opening catch lands only when the striker has been in the frame for the whole last second. The opening also judges the catch against the frame on screen at the start of the tick (d2703248). Tests were adapted for this: warnFirst, animals, tell, answers, leadV, relayHorn, hurt (sound's file, marked), and opening.",
+  "(d) Lost men follow from (c): a man is spent only by a striker that was seen. hits.ts: Hit.downAt and seenDown (the dead pose shows only when the fall was seen), merged with actors' guard scenes.",
+  "(e) E works within 4 m of the box: PLAYER.relayReachMetres went from 2.5 to 4 (ef6b7057, new test stepAway.test).",
+  "(f) Sliding: a step that a wall or box face cuts short slides along that face when the step meets it more than 15 degrees off straight-on (player.ts slideAlong; snag.test, 93dc7e3b). I tried letting the sprint recover while Shift is held and reverted it (1d55d71c) because it broke R27.",
+  "(g) EndingCard.fates[].shown (c46f66a4, ending.test): culled is true only for the man in the room; died is true only when the fall was seen.",
+  "Actors' ask: band raptors with no pen get cause scatter (4c2792fb, bandCause.test; keepers.test updated in e62324a7).",
+  "Two R27 scripted nights never ended. Both are fixed: the bot waits in a station while the big one is called within BOT.bigOneWaitMetres (40), and the sprint change was reverted. New tool tools/scripted-ends.ts.",
+  "Tools: tools/night-lead.ts (records lead-less seconds as 'none'), tools/night-rounds.ts, tools/night-strikes.ts (--opening dawdle|glance), tools/scripted-ends.ts.",
+  "Merged main three times (look 21, actors 12, R153/words, and 21788926)."
+ ],
+ "measured": [
+  "First job reached (follower with the animals), seconds for compact/sprawling/exposed: 87/97-110/41 before, 11/13/40 after. Rack leads per night on compact: 3.4 before, 0.8 after. Command: `node tools/night-lead.ts --who follower --animals`.",
+  "Lead side flips per night (a walker who faces the lead each second), main vs head, compact/sprawling/exposed: 11.2/15.0/9.0 vs 12.0/14.5/9.0. Flips within 5 s: 3.0/3.0/1.0 vs 3.0/3.5/0.0. Command: `node tools/night-lead.ts --glance`.",
+  "Q replay (firstTimer and skilled, exposed and sprawling, seeds 1-5): 0 seconds with no lead, and E works at every job after the second. Command: `node tools/night-lead.ts --who firstTimer|skilled --parks exposed,sprawling --seeds 1-5` (.audit/r16/q-replay-head.jsonl).",
+  "Night strikes over 60 nights, striker in view the second before. Hurts seen: 0/24 at 8745915a, 2/2 at d2703248, no hurts at a4def793. Men seen: 1/14, then 1/1, then none. Gap from hurt to man was 2-57.7 s, then 11.9 s, then none. Command: `bash .audit/r16/st.sh` -> `node tools/night-strikes.ts`.",
+  "Opening catches (5 seeds x 3 parks) for a slow walker who never looks back: 80 caught (0 seen) before, 0 caught and out 5/5 after. For one who glances back: 80 caught (25 seen) before, 75 caught (75 seen) and never out after. Command: `bash .audit/r16/op.sh` -> `node tools/night-strikes.ts --opening dawdle|glance` (.audit/r16/opening-d2703248.jsonl).",
+  "Rounds at 4c2792fb, 10 nights per park. First-timer dry nights: compact 6/10, exposed 5/10, sprawling 4/10. First-timer rounds at the shelter mostly 0-5. Skilled at the shelter: compact 1-8, sprawling 2-12, exposed mostly 9. Men lost 0 everywhere. Mean shots: first-timer 23.5/15.9/17.6, skilled 7.3/3.5/6.6. Command: `bash .audit/r16/rtw.sh` -> `node tools/night-rounds.ts` (.audit/r16/rounds-4c2792fb.jsonl).",
+  "Following the lead into a box stops 1.64-1.77 m off it, inside the 4 m reach. Command: `node .audit/r16/wayend.ts`.",
+  "All six R27 scripted nights end. Command: `node tools/scripted-ends.ts`."
+ ],
+ "not_done": [
+  "(h) R153 flare deletion has not started. It waits on the coordinator's choice for contain's lure (asks/coordinator.md 08:35Z): (A) a rifle round fired into the pen, or (B) contain is not offered until the shell is built.",
+  "Brief step 2 (rounds tuning) is measured but not tuned. Skilled players on exposed end with about 9 rounds against a target of 2-5. First-timers are dry on 4-6 nights in 10 against a target of about 1 in 3.",
+  "Brief steps 3 (the two parks at the door), 4 (who is hurt, timed beyond (d)), 5 (the big one by attention, which waits on core) and 6 (leftovers).",
+  "Sound's 08:12Z R150 asks: the retreat event, backedOff, and the stunned walk-home mode.",
+  "Core's wander seed 4 walker: I will fix it once a9052eed reaches main."
+ ],
+ "decisions": [
+  "PLAYER.relayReachMetres 4 (was 2.5): E now answers about a stride outside where the keycap shows, and a person stops at 2.8-3.2 m. Undo: set it back to 2.5 and delete stepAway.test.",
+  "PLAYER.slideLeanDegrees 15 and slideAlong: a run that meets a wall at a slant keeps moving instead of stopping dead. Undo: drop `?? slideAlong(...)` in walkAboveGround and the snag.test case.",
+  "armedAt = mapReadyAt + BITE_STAGE.lookEndsAfterSeconds: the rifle comes up only after the drawn look has played out. Undo: use mapReadyAt alone.",
+  "R139 strict: the striker must be framed for the whole last second (a tell heard out of frame no longer counts). This is the addendum's reading. As a result, scripted players are no longer hurt. Undo: revert the step.ts frame clock to warned-or-framed.",
+  "The opening catch is judged against the frame on screen at the start of the tick (d2703248). Undo: judge it after the move.",
+  "Band raptors with no pen get cause scatter (actors' ask). Undo: revert causeOf in 4c2792fb.",
+  "BOT.bigOneWaitMetres 40: a scripted player waits in a station while the big one is called nearby. This fixed the R27 seed 13 loop. Undo: delete the branch in breachBot.ts.",
+  "The sprint recovering under a held Shift was reverted: it let the first-timer outrun the big one forever. The rules keep 6 s at 6 m/s with recovery only after Shift is let go.",
+  "JOB.leadRackAtRounds 0: the lead points to a rack only when the player is dry. Undo: 4."
+ ],
+ "asks": [
+  "Coordinator: choose (A) or (B) for contain's lure so (h) can start (asks/coordinator.md 08:35Z).",
+  "Look: stranger Q's missing chevron after the second job. The rules give a job or rack lead every second, so check the screen's chevron. Also: the map/hand pair should leave at `armed`, and the ending names should come from fates.shown (look says this is done on 22d65f21).",
+  "Core: put a9052eed on main so I can fix the wander seed 4 walker.",
+  "Gate: 903efada (the ready.md lines at 08:44Z and 08:54Z)."
+ ],
+ "dull_or_broken": [
+  "With strict R139 the night may have no teeth: in 60 scripted nights nobody was hurt and no man was lost, because a raptor must sit in frame for a full second and a player who looks at it shoots it first.",
+  "A player who glances back during the opening walk is caught again and again (75 of 75) and never gets out. A player who never looks back is never caught. The opening rewards not looking.",
+  "Skilled players on exposed end with about 9 rounds, so the rounds pressure is gone there. First-timers are dry on about half their nights, against a target of one in three.",
+  "The lead still flips sides within 5 s about 3 times a night on compact and sprawling, mostly just after a pull at the box.",
+  "Stranger Q's missing chevron after the second job is still unexplained on the screen side."
+ ]
+}

@@ -1,0 +1,62 @@
+{
+ "commit": "3e0f9e64 on lane/sound (a merge of main 8ff2cbe7 into 1fd02cfd). Round-five commits: 07bd2658 (the builder makes sound), 05a87d23 (fb-heard tool), 3990b556 (the cut), 7818cd02 (R91's fed dropped), 1e0c02b9 (day table, levels, test page), 86d26a5e, 65c284d4, 71815798, fd17ee90 (day.md sections, fb-heard cut marker, stake/armoury test). Both ready.md lines (status and 'gate wanted: 3e0f9e64') were appended at 22:52Z.",
+ "typecheck": "`pnpm -s typecheck` is clean at 3e0f9e64 (printed 'tc-ok'). On w2 at 1fd02cfd it printed 'typecheck-ok'.",
+ "tests": "On w2 at 1fd02cfd (main dfdf1783 merged): `npx vitest run --maxWorkers=4` printed 'Test Files 196 passed (196) / Tests 1667 passed (1667)'. `npx vitest run src/purity.test.ts` printed 'Tests 1 passed (1)'. `pnpm -s check:first-half` with no seed printed 'all checks passed'. The same check at 65c284d4 also printed 'all checks passed'. At 3e0f9e64, locally, `npx vitest run src/game/sound src/soundpage src/core/view src/purity.test.ts` printed 'Tests 261 passed (261)'. New tests: src/core/view/fbSounds.test.ts (8 tests, the regression test for stranger I's silent first half) and src/soundpage/day.test.ts (every day row is measured and has its picture).",
+ "done": [
+  "Step 1: found why it was silent. src/game/app/fbGame.ts never created a sound player; only the night's app/hooks.ts did. The old builder cases in sounds.ts were keyed to GameEvents that the new flow never raises. docs/proof/sound/day.md explains this and lists every moment from stranger I's play with what it now sounds like (all were silent before).",
+  "The builder now makes sound. One AudioContext and one engine per page (src/game/sound/sound.ts) serve the builder, the night and the morning. src/core/view/sounds.ts gained fbSoundsFor(before, after) and fbHandSounds, which read only what the flow already returns. src/game/sound/builderSound.ts plays the builder's frames. Five lines in the builder lane's fbGame.ts call it (asks/builder.md 20:55Z and 21:09Z).",
+  "Step 2, the day's bed (src/game/sound/dayScene.ts, beds.ts): before the first pen only wind, sea and birds. With pens come the tune, guests, faint animal calls (more with more pens), the river near water, turnstiles while a day runs, and hammers at mending pens on the morning after. The morning after rises from quiet with no tune until the player acts.",
+  "Step 3, every act has its own voice (src/game/sound/dayVoices.ts, numbers in DAY_VOICES in src/core/data/sound.ts): pick, turn, letter, the hand's ok/no ticks, advisor, a pen with its animal's call, yard, station, control, shelter, stake, armoury, move, path, star gained, star lost, gasp, klaxon, stun, lethal, and six verdict phrases. Calibrated until the table showed 0 confusable pairs and 0 louder than deserved.",
+  "Step 4, the cut: the day's bus, its cues and its own reverb return go to zero in MIX.declick (4 ms) on the night's first frame. The night's room comes up from a hush (riseSeconds 0.9, first spark at 1.1 s). The cutting click itself makes no sound. The morning after rises over 6 s.",
+  "Step 5: `node tools/sound/table.ts day` renders 53 rows into docs/proof/sound/day.json, day/*.png and day.md. The test page has a new section, 'Every sound of the first half, measured' (dayList in src/soundpage/nightList.ts); checked in a browser: 53 day rows, no page errors. tools/sound/fb-heard.ts played the follower's whole first half on the built page with every cue logged, and every moment the follower meets was heard. tools/sound/fb-record.ts and cut-table.ts measure the cut offline.",
+  "Step 6 checked: jobPulled, bigOneCalls, lastSocket, refilled.taken and actorDown.by are not raised on main, so there was nothing to wire.",
+  "Answered gameplay's 21:00Z ask: scene.ts no longer reads R91's fed; the R91 test is gone. Answered builder's 21:00Z ask (nothing for them to play) and look's 21:54Z ask (they add the job.horn count themselves)."
+ ],
+ "measured": [
+  "Day table, `node tools/sound/table.ts day`: 53 rows, 'Pairs a person could confuse (0)', 'Louder than they deserve (0)'. Before calibration the first render showed 12 pairs (all verdict against verdict) and 24 rows louder than deserved (klaxon at -33.1 max).",
+  "Loudest 400 ms in LUFS, same command: verdicts met -16.8, metLate -17.9, late -17.1, bridge -16.7, missed -17.5, last -16.6; klaxon (park.siren) -18.1, gasp -21.1, stun -19.2, lethal -19.7; three stars -18.9, one star -22.4, star lost -21.6, stake -19.3, ui.card -21.8, hand.ok -37.3, hand.no -44.7, advisor.say -38.7.",
+  "Beds over 60 s, integrated LUFS, same command: island -35.4, first pens -32.4, full park -29.7, day running -29.7, morning after -34.5.",
+  "Ten minutes of the full park's bed between days, no cues, from `node tools/sound/render.ts timeline .audit/s5/play/bed-building-600.json --out .audit/s5/ten --step 10`: -30.4 LUFS, loudest 400 ms -24.8; each 10 s between -31 and -25.",
+  "The follower's whole first half with its cues, at FB_RECORD pace (407 s, 145 cues), from `node tools/sound/fb-record.ts follower 1 ten` then render.ts timeline: -25.6 LUFS integrated, loudest 400 ms -16.4.",
+  "Offline cut, from `node tools/sound/render.ts timeline .audit/s5/play/cut-*-1.json --out .audit/s5/cut --step 1` and `node tools/sound/cut-table.ts .audit/s5/cut .audit/s5/play/cut-*-1.json`, last 400 ms of day then first 400 ms of night in LUFS: follower -33.0 then -40.0 (-7.0 LU), optimiser -34.3 then -40.1 (-5.8 LU), careful -36.3 then -41.7 (-5.4 LU). 1 kHz octave falls 7.4 to 8.5 dB, 4 kHz falls 9.4 to 12.7 dB. Each 10 s of the minute before peaks between -16.5 and -24.0.",
+  "On the built page, from `~/coordinator/bin/on-worker.sh dinopark-w2 sound 'node tools/sound/fb-heard.ts 1 follower'` at 05a87d23: 68 steps, 284 cues from the first screen to the cut, every moment the follower meets heard (advisor.say 54, ui.turn 31, ui.pick 30, build.path 21, ui.cash 19, build.pen 18, park.chime 15, park.crowd 15, ui.click 13, hand.no 12, park.star 10, ui.card 8, verdicts 8, build.yard 6, ui.letter 5, and the rest). The only miss is build.stake, which the follower never meets.",
+  "Page cut, measured on that run's tape with .audit/s5/tape.ts and cutmeter.ts: the night took 23.9 s to build on the loaded worker (load 37 on 8 threads). The engine cut the day at 65.74 s of the tape, 0.70 s after the night app was made: -39 to -65 dB in 5 ms. The 41 s of tape before the cutting click read -28.4 LUFS overall, -31 to -22 per second, then -16 for the verdict.",
+  "Chunks loaded before the cut (fb-heard): none from the test door. The night's chunks were loaded before round five too, because main.ts statically imports createApp from app/hooks.ts (checked with `git show main:src/game/main.ts`).",
+  "`node tools/sound/fb-record.ts careful 1 ten` and `node tools/sound/fb-record.ts optimiser 1 ten`: build.stake 3 each; build.armoury 1 (optimiser); park.starLost 3 (careful) and 1 (optimiser)."
+ ],
+ "not_done": [
+  "fb-heard now marks the cut at the night's first GL draw instead of when the night app is made. I did not re-run it: a run takes about 45 minutes with a browser on w2. The page cut numbers above come from analysing the earlier run's tape, and that run used the levels from before step 5's calibration.",
+  "No person has listened to any of it. The verdicts, refusals and successes are told apart only by the table's measures.",
+  "Stranger K's night findings in asks/sound.md (animal.tell about 1 s before a death, animal.feed not reading as an animal, the relay hum while the bar barely moves) are outside round five.",
+  "The job.horn count from look's jobs.ts was handed to the look lane, because that file is not on main.",
+  "The old builder cases in sounds.ts (placed, dayStarted, dayEnded) and builder's 19:59Z ask about tools/sound/record.ts reaching screen.ts's builder branch are left for later.",
+  "A full gate (all tests plus check:first-half) did not run at 3e0f9e64 itself. It ran at 1fd02cfd; 3e0f9e64 adds only main 8ff2cbe7, which touches no builder or sound file."
+ ],
+ "decisions": [
+  "I edited five lines in the builder lane's fbGame.ts (create builderSound, refused(), frame(...), dispose()) rather than wait for them. Undo: remove those lines, and the builder would then have to call createBuilderSound itself.",
+  "A breakout by day sounds a park klaxon (two sawtooth honks, DAY_VOICES.klaxon) plus a crowd gasp at the pen, not the night's siren. Undo: point 'park.siren' back to the old siren voice in voices.ts.",
+  "Each verdict has its own register and rhythm: met is a quick high mallet climb; late is two knocks; bridge is three low knocks and a step up; metLate is a fifth and then a low reed; missed walks down the major scale slowly; last is a rolled low chord with a bell. Undo: edit DAY_VOICES.verdict.",
+  "park.crowd (guests coming in) is ranked deserves 4, not 3, because it plays under the chime that carries the meaning. Undo: set it back to 3 in src/soundpage/day.ts and raise its level.",
+  "Between days the park is still open to the ear: guests at 0.6 of a running day (FB_SOUND.buildShare, previously 0.3). Undo: set buildShare back to 0.3.",
+  "The day's reverb tail is cut along with the day (a gain per space on the reverb returns), so the cut has no echo. Undo: remove the returns.day ramp in engine.ts cutDay.",
+  "The night's room starts from a hush: it rises over 0.9 s and its first spark comes at 1.1 s (NIGHT_BED.room riseSeconds and quietSeconds). That is why the first 400 ms of night measure 5 to 7 LU under the day. Undo: set both to 0.",
+  "The tune is silent before the first pen and on the morning after until the player acts. Undo: make dayScene.ts always return tune: true.",
+  "The click that cuts to the night makes no sound of its own; the night answers it. Undo: add a cue for the 'end' beat in fbSoundsFor.",
+  "The advisor's bloop plays every time his line changes, 0.45 s after the change and rate-limited. Undo: remove advisor.say from fbHandSounds.",
+  "One AudioContext is shared by the builder, the night and the morning, and it falls quiet only when no player is alive. Undo: give each player its own context, which would bring back the gap at the cut."
+ ],
+ "asks": [
+  "builder: keep the five fbGame.ts lines through your round (sound?.frame(...) after screen.draw, sound?.refused() when flowAct returns null, plus the import, the creation and the dispose), and tell sound if a new beat appears in the flow (asks/builder.md 20:55Z and 21:09Z).",
+  "gameplay: fedAt, FedAnimals and 'fed' can be deleted once lane/sound reaches main; sounds.ts's `case 'fed'` can go with them (asks/gameplay.md 21:09Z).",
+  "look: in src/core/view/sounds.ts `case 'noise'`, give job.horn its count from your jobs.ts packsInEarshot on lane/look. The engine already uses cue.count when a cue carries one (asks/look.md 22:02Z).",
+  "coordinator: gate 3e0f9e64 (ready.md 22:52Z)."
+ ],
+ "dull_or_broken": [
+  "After the click that cuts to the night, the page freezes while the night is built (23.9 s on the loaded worker, probably seconds on a real machine). During that time the day thins to just its wind and sea, because the bed's next notes can't be scheduled while the page is busy. The player hears the park fade to wind before the night arrives.",
+  "The advisor's soft bloop played 54 times in the follower's 68 steps. It is quiet (-38.7 LUFS), but nearly every step has one, and over two hours it may become a tic.",
+  "The hand's 'good ground' tick played once against 12 'refused ground' ticks. Moving onto good ground is mostly silent, so the pair reads as a warning only, not a pair.",
+  "The night's opening peaked at -1.1 dBFS on the page (charge, roar and door about 2 s into the night). That is the night's round-four sound, close to clipping, and I left it alone.",
+  "The verdict phrases are distinct by measurement only. Whether 'missed' reads as 'oh well' and 'late' as 'not yet' needs a person to listen.",
+  "No first-half sound is a night sound, but the night's code was already in the page's static bundle before round five (main.ts imports createApp). Anyone reading the bundle could find it; the first-half check's never-fetched test is about the test door, and it passes."
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "commit": "9f132714 on lane/builder. main aa0cd31c is merged in at d12c2de9. Nothing is pushed. A gate was asked for 9f132714 in asks/ready.md at 15:10Z.",
+ "typecheck": "`pnpm typecheck` was clean at every commit this round, including 9f132714 after the main merge.",
+ "tests": "At 9f132714 on dinopark-w2, the whole of vitest passed: 272 files, 2229 tests, 8 skipped. `node tools/save-check.ts` printed \"all checks passed\". `node tools/first-half-check.ts` (default seed) printed \"all checks passed\", and it now checks the shut ghost at r5 (\"12 of 27 in view\"). `check:first-half --island` (seed 1, at 8b70acba) passed every part up to the reload on the island and failed there, as expected: the island's screen cannot yet open a saved island. That check is not a gate stage.\n\nNew regression tests:\n- moveView.test: one sum for the move's cash; the island day's move starts at the licence's letter.\n- plainAddress.test: the island switch is false, and islandDay.ts is not in the plain address's graph.\n- tools/waits.test.ts: every wait on a page with a stubbed rAF polls.\n- fbView.test: tower spots and the advisor; towerTurn; the investors' note fits three lines; the weapons ticket.\n- fbFlow.test: a pen mended now is said \"mended\". Confirmed failing on the old code (\"Bramble’s view is clear ★★★\").\n- letterNote.test: the note covers the letter's ruled lines. Confirmed failing on the old CSS (\"expected 27 to be ≤ 23\").\n- edgeMark.test: the edge mark stays clear of a panel over a spot.",
+ "done": [
+  "Step 1, done (fafb9b53, bb44af56, a5f6a06f). Behind ?move=1, the move starts on the zoo less round 4's grant, so its cash, its last card and zooFromMove all give the one sum from zooAtTheMove. The move's last button, 'To the island', opens openIsland on the same page with the crates named and painted. The 'not built' card is gone. createMoveSound runs every frame. Nothing reaches the plain address (plainAddress tests). Frames: docs/proof/builder-r21/s1-last-card.jpg, s1-island.jpg.",
+  "Step 2, done except the reload (09e61c6f, abac188d, 0923afff, f49b1838). 'The zoo, the move, the island' is one link on public/test/ (?day=island). It sits behind one switch, `ISLAND_REPLACES_ROUNDS_4_TO_6 = false`, read in one place: src/game/main.ts, the `islandDay` const. Its zoo is saved under 'dinopark.zoo' and the island with encodeIsland under 'dinopark.island'. check:first-half --island ran from the first screen through Series B, the move, the last card ($101.8M once), the island (0.2 s after the click), the crates by the page's names, all 7 crates opened and the council met in month 0. Frames: s2-move-last-card.png, s2-island-crates-opened.png, s2-island-council-met.png.",
+  "Step 3, done (7c735319, b2c89809):\n- The animals wear their coat through art's setCoat. My recolour (coats.ts and its test) is deleted, and the swatches use coatInk.\n- A brush drawn on the page in the coat's ink sweeps the animal for 1.4 s, and the coat changes halfway. It is 30x47 px at the ordinary zoom.\n- The investors' letter is on stationery(party,'tall'), 352x232, with the note at (27,174), 300 px wide, 13/16 bold Arial.\n- Frames: s3-brush-ordinary-zoom.jpg, s3-coat-worn.jpg, s3-letter-tall.jpg.",
+  "Step 4, done (9d68ac82, 324ab543, 1c56f13d, afd31892):\n- The ground where the held pen would open a tower is washed in that tower's mark colour.\n- When no spot is in view, a mark at the window's edge points to it, and it now stands clear of the panels. Before the fix it stood under the investors' bar on seed 7.\n- While none stands, the advisor names a pen that opens a tower.\n- A pen taken in hand that opens a tower only when turned now comes turned.\n- Measured on 20 parks at Series B: 8 show a spot (7 on screen, 1 by the edge mark). Frames: s4-seed11-spots-turned.jpg, s4-seed7-edge-mark.jpg, s4-tower-seen-20-parks.txt.",
+  "Step 5, done, one commit each: the save-check timeout with a sentence (7114cc5b); the first-half check pans to a shutting spot (13eefcfb), proven by the default-seed run at r5; core's 'land' line (2569f485); the three test-park comments (4633ea93); the test door's note on an island night (839b4f07). Also: every waitForFunction on a page with a stubbed rAF now polls (0923afff, tools/waits.test.ts). Playwright's default rAF polling checks only once there, which caused save-check's 50-minute stall and the check hangs.",
+  "Step 6, stranger U (proofu 221bcabc), four fixes, each with a test:\n- A pen mended now is said mended: 'Bramble is mended ★★★', where it used to say 'is fed' or 'view is clear'.\n- A broken pen's card says 'Keepers mend it in 3 days.'\n- The stray '=' before 'The night took' is gone (the note now starts at 23 px).\n- s.11's ticket counts the weapons: 'SHUT. WEAPONS 0 OF 3'.\n- Commits 88b7f07d, 591829e6. Frames: s6-u-float-note.jpg, s6-u-broken-card.jpg, s6-u-mended.jpg.",
+  "Words this round puts on the game's screen, 86 in all:\n- 'To the island' (3)\n- 'The move, with N animals.' (5)\n- 'We need more room. Click the sale sign next door to buy more land.' (14)\n- The investors' note, reworded (28)\n- 'Keepers mend it in N days.' (6)\n- 'NAME is mended ★★' (3)\n- 'SHUT. WEAPONS N OF M' (5)\n- The test door's N note on an island night (22, door only)\nThe move's end-card title and back link were removed. About 200 words were added to the test page, public/test/index.html.",
+  "Answered sound's 13:59Z ask in asks/sound.md: the move's sound is wired in a5f6a06f."
+ ],
+ "measured": [
+  "Tower spots at Series B's first build: 8 of 20 parks show a spot for the held pen, 7 on screen and 1 by the edge mark. The other 12 have no affordable pen that opens a tower at that point. Command: `on-worker.sh dinopark-w2 builder 'node .audit/r21/towerSeen.ts .audit/r21/towerseen3'`. Before towerTurn it was 5 of 20, with 3 parks whose spots showed only on another turn (towerseen run).",
+  "The brush is 30x47 px on screen at the ordinary zoom (`node .audit/r21/coatLetter.ts` on w2: 'brush-25 brushes 30x47@339,286').",
+  "The tall letter is 352x232 with viewBox 0 0 352 232; the note is at (27,174), 300x48, 3 lines (coatLetter.ts). It was 64 px and 4 lines before the reword.",
+  "Note line counts at 300 px, 13 px bold Arial (`node .audit/r21/noteFit.ts <candidates>` on w2): the old 156-character note took 4 lines; the chosen 143-character note takes 3.",
+  "The island opened 0.2 s after the click (`node tools/first-half-check.ts .audit/r21/fh-island --island` on w2, at 8b70acba).",
+  "The move's last card said '$101.8M' once and opened with 7 pens at $10.6M on seed 1 (same command).",
+  "Full vitest at 9f132714: 272 files, 2229 passed, 8 skipped (`on-worker.sh dinopark-w2 builder 'npx vitest run'`).",
+  "save-check at 9f132714: all checks passed (`on-worker.sh dinopark-w2 builder 'node tools/save-check.ts'`).",
+  "Default first-half check: the r5 shut ghost is checked with 12 of 27 spots in view, and all checks passed (`DRIVE_NO_BUILD=1 node tools/first-half-check.ts .audit/r21/fh-plain` on w2 at 9f132714).",
+  "The float card's note box is at 23,98, 296x15 (`node .audit/r21/uFixes.ts` on w2)."
+ ],
+ "not_done": [
+  "Step 2's reload on the island still opens the move again. The island is saved with encodeIsland, but openIsland cannot take a saved island until the island lane adds `IslandStart.island` (asked in asks/island.md at 12:59Z and again at 13:50Z). check:first-half --island now fails there with a sentence instead of a 2-minute timeout.",
+  "Stranger U's test-door notes ('Test door: B starts the attack…', 'N ends the night…') still show at ?park=…&morning=1. They are for testers, and the stranger came in by that door. Left as is.",
+  "Stranger U's 'THE RAPTOR SAFARI 12' / 'THE HUNTING GROUND 10' boards are not explained. They are core's open grounds in the test parks and are reached only by the door. Left as is.",
+  "Gameplay's NightReport.fallen `cut?: true` (13:36Z, lane/gameplay, not on main and not in this brief) is not yet said in the morning.",
+  "No frame was taken of the weapons ticket: the tyrannosaur spot that shuts the park was out of view on seed 1. The ticket is unit-tested."
+ ],
+ "decisions": [
+  "I put the brush on the page (a DOM brush above the animal, sized in pixels) and not on the 3D model, so it can be seen at the ordinary zoom. The coat changes halfway through the stroke. To undo, drop drawBrushes and let coatsShown return the new coat at once.",
+  "I reworded the investors' note so it fits art's three lines: 'or three of one mark, can be a themed viewing tower' in place of 'or three sharing another mark, can become a themed viewing tower'. FB_VIEW.tallNoteChars (143) guards its length. To undo, restore the old text in fbWords.ts LETTER_NOTE.investors; it will then run off the tall sheet.",
+  "A pen taken in hand turns by itself when it opens a tower only on another turn (towerTurn, in fbGame's hold). A player who had set a turn loses it in that case. To undo, remove the one towerTurn line in fbGame.ts's hold().",
+  "s.11's hand ticket is now 'SHUT. WEAPONS held OF needed' for every s.11 shut; 'ARMOURY SHORT' is gone. To undo, put s11 back in SHUT_TICKET and drop WEAPONS_TICKET.",
+  "The mended line is 'NAME is mended ★…' with the pen's stars. To undo, remove the mend branch in fbFlow's flowAct.",
+  "The island switch is a const in main.ts, not a data-table number, because it is a feature flag, not a game number. Step 10 flips it.",
+  "The check's reload failure is kept as a failure, not skipped, so it stays visible until the island lane lands its part."
+ ],
+ "asks": [
+  "Island lane: `IslandStart.island?: Island` (and optionally `onSave`), so a reload on the island opens the saved island. Asked at 12:59Z and 13:50Z in asks/island.md, also for crate coats via setCoat and showing the $35M landing price.",
+  "Coordinator: gate 9f132714 (ready.md, 15:10Z). The whole of vitest and save-check passed at that commit on w2.",
+  "Coordinator: a stranger sent in by a test-door link (?park=…&morning=1) sees the door's notes, which name the night. A cold stranger would need a door without notes, or a brief that knows they are there."
+ ],
+ "dull_or_broken": [
+  "On 12 of 20 parks at Series B, no pen the player can afford opens a tower when the investors' letter arrives. The letter says what makes a tower, and the advisor goes on asking for a velociraptor.",
+  "A reload on the island day's island starts the move over, so the island's progress is lost (waiting on the island lane).",
+  "The tower spot wash in the 'large' and 'grazer' colours is light on green ground. It reads as a patch, but faintly (s4-seed11-spots-turned.jpg).",
+  "The brush is small next to big pens (30x47 px), and it covers part of the animal while it paints.",
+  "The island's opening cash is about $35M less than the move's last card says, because the landing takes it, and no screen shows that cost (asked of the island lane at 13:02Z)."
+ ]
+}

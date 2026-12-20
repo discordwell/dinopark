@@ -1,0 +1,78 @@
+{
+ "type": "result",
+ "key": "v2:474e2157d28093dd742160cf41cf0940a0a8267252b492ca44d579547bbe5854",
+ "agentId": "a6a422b48458f9f1e",
+ "result": {
+  "commit": "780e111a on lane/actors (merge of main 9024cbd6 over 44331cbb). Round-two commits: c655211b, 26097097, 74f1d9e7, 1f885172, 7a502050, 93614c9c, 8ca3139b, f152a9f6, 7246c963, a77d94cf, 33fd4e3e, 54b29c4f, 60df85d9, d513b88d, cdf4ef43, 44331cbb",
+  "typecheck": "`pnpm -s typecheck` exit 0 locally at 780e111a, and \"== typecheck exit 0\" in the remote gate on dinopark-w3 (remote-gate.sh dinopark-w3 actors, log /tmp/rgate-actors/gate.log).",
+  "tests": "Remote gate at 780e111a on dinopark-w3: \"Tests 1338 passed (1338)\", test/build/batch/shapes/firsthalf/opening/save all exit 0, nights ended: 40 (contain 6, escape 34), \"all checks passed\". The gate at d513b88d gave the same: 1338 passed, 40 nights. Locally I ran only changed test files with --maxWorkers=2, as the coordinator asked: src/core/view + src/game/fp, 23 files, 197 passed; src/game/fp, 30 passed after the last change.",
+  "done": [
+   "Step 1, measure: tools/actors/seen.ts plays each reference park's night with skilled and first-timer scripted players. Once a second it sorts every animal as far, out of frame, small, behind the hands, dark or seen, and counts eye pairs (--json, --states for saved states). tools/actors/seen-frames.ts renders those states on the 320x180 print three times (all, without eyes, without animals, through the __fpBare tool hook) and diffs them, so the counts are what the print shows.",
+   "Step 1, raise it in the renderer: FAR_SHAPES (src/core/data/look.ts, src/game/fp/actors.ts farShapes). Past 24 m an animal is drawn as a dark unfogged shape against the fog's band. Past 33 m it is scaled about the eye onto its own line of sight, fading to 0.3 opacity at 110 m. Its materials come back inside 24 m. The rules are untouched, and the rules line is in asks/gameplay.md (07:50Z).",
+   "Step 2: a member who took your hit lies where Hit.fell says for the rest of the night, with the attacker from Hit.by (firstPersonView.ts). The view draws no party (rule 139), so fpScreen's followsYou filter, followsYou itself, LOOK.memberClearMetres and partyStillMetres are deleted. A corpse keeps the ease it had when it fell, so it no longer slides off as you pass it again (step 4's 'dead animal passing again').",
+   "Step 3, hands: they sink out of the frame (HANDS.stagedDrop) during the grab, the bite and a member's hit window.",
+   "Step 3, map words: 'PRESS E TO PICK UP THE MAP' now waits until the bite's drawn look-up ends (opening.ts biting(), BITE_STAGE.lookEndsAfterSeconds). Under the rules, E never does nothing while the words show (0 refusals over 3 parks x 2 starts). The lost E is a tap inside one slow frame that never reaches a tick, in src/game/tech/input.ts take(). That file isn't mine, so the fix is in asks/coordinator.md.",
+   "Step 3, faces row at the grab: it shows the claw's man first, then the rest of the cull one face every 1.5 s (BREACH_HUD.cullTellSeconds), each with its outline changing.",
+   "Step 3, flare: a warning eye pair takes at most 0.3 of the signal red (EYES.markedRedMax, one line in the art kit's gaze.ts, told to art), so a dilophosaurus keeps its amber in flare light.",
+   "Step 3, compy: I tried moving its bite mark to 4.4 m and reverted to 5.6 m, because at 4.4 m the dilophosaurus' head left the frame at the look-up. The compy at 5.6 m is in docs/proof/actors frames 19/20.",
+   "Strangers' findings (breach-a, breach-b): 'saw nobody take a hit, it fell between two frames'. witness.ts now turns the camera to a member as he falls for you (0.3 s in, held to 1.1 s, 0.45 s out); the rules' aim is untouched. Frames 25 to 28.",
+   "Strangers: 'never saw the pack coming'. The red edge (tellBearing) also shows the nearest animal whose eyes are marked, within tellMetres and more than 30 degrees off the middle.",
+   "Strangers: 'the T. rex at the door was gone when the map came down'. That is the rules, so it is in asks/gameplay.md: keep the large one feeding at its mark as an actor.",
+   "Strangers: 'red diamonds read as animals and people'. That is the relay's print mark (signals.ts) seen past an animal or a member; told art (asks/art.md 07:50Z).",
+   "Strangers: 'held E skipped the bite'. On the built page at my head (walk.ts on w3), holding E through the door plays the bite, and the map is not taken until E is released (frames 23/24).",
+   "Proof frames 18 to 28 and a before/after table are in docs/proof/actors/README.md under 'Round two'. Shared-file changes are reported in asks/look.md, including corrections at 07:56Z. ready.md has three lines (07:54Z), one per step, at 780e111a."
+  ],
+  "measured": [
+   "Print measure, the main animal-seen number. Command: node tools/actors/seen.ts --every 5 --states dist/seen-states, then node tools/actors/seen-frames.ts (on dinopark-w3, the same rules states, before = c655211b renderer, after = 44331cbb). Logs: .audit/seen/final/before-print.log and after-print.log. Per night, before -> after:",
+   "  share of the night with an animal or an eye pair on the print: compact firstTimer 11% -> 27%; compact skilled 8% -> 31%; exposed firstTimer 19% -> 25%; exposed skilled 5% -> 18%; sprawling firstTimer 11% -> 22%; sprawling skilled 6% -> 21%.",
+   "  longest stretch with neither, in seconds: compact firstTimer 210 -> 150; compact skilled 265 -> 170; exposed firstTimer 145 -> 125; exposed skilled 165 -> 165; sprawling firstTimer 220 -> 220; sprawling skilled 215 -> 185.",
+   "  share with an animal body only: before 7, 7, 18, 5, 7, 6%; after 27, 31, 24, 18, 22, 20% (same park order as above).",
+   "Per-second proxy from the view, command node tools/actors/seen.ts at bb01cf0b rules (night length s / seen s / eyes s / either s / longest neither s): compact skilled 898/19/9/27/274; compact firstTimer 1031/20/49/55/201; sprawling skilled 780/17/9/18/331; sprawling firstTimer 1201/45/35/61/200; exposed skilled 665/32/4/36/165; exposed firstTimer 725/94/44/136/123.",
+   "What limits it (same command): unseen seconds by cause were far 338-873, out of frame 156-281, dark 15-80, behind the hands 0-28, too small 4-22. Median nearest animal 41-58 m over the night. Eyes from past 34 m: 0-14 s a night. Resident (penned) animals seen: 0, because every pen in the reference parks is loose or the headline.",
+   "Map prompt, command node .audit/map-probe.ts: 0 refusals of E while the words show (3 parks x 2 starts).",
+   "Member hits under the current rules, from the seen.ts runs: one member death in 6 nights (sprawling firstTimer, tick 22702, by the headline).",
+   "Gate, command ~/coordinator/bin/remote-gate.sh dinopark-w3 actors: 1338 tests passed, 40 nights ended (contain 6, escape 34), at both d513b88d and 780e111a.",
+   "seen-frames cost: about 1.7 to 3.7 s per sample render on w3 (swiftshader)."
+  ],
+  "not_done": [
+   "The longest stretch with no animal stays at 125-220 s against R113(b)'s 90 s. The renderer can't fix that: in those seconds the nearest animal was past 34 m (54-76%) or behind you (19-33%). It needs the rules line in asks/gameplay.md 07:50Z.",
+   "Step 4, spoor under a hand lamp: not done in the renderer; asked art (asks/art.md) for a body mark and a dropped hand lamp.",
+   "Resident animals behind fences could not be measured, because the reference parks have none left penned at night.",
+   "I did not re-measure 'after' on main's newest rules (R112-R118). The before/after numbers use the same bb01cf0b rules states with the old and new renderer.",
+   "The E tap lost inside a slow frame (src/game/tech/input.ts) is the coordinator's/shell's file; I reported it and did not fix it, so it has no regression test from me."
+  ],
+  "decisions": [
+   "FAR_SHAPES numbers: dark shape from 24 m, scaled about the eye past 33 m, faded to 0.3 opacity at 110 m, colour 0x040605. An animal far off reads as a silhouette rather than in its colours. A lit pool no longer gives the colours back past 24 m, because the fog ate them there too (44331cbb). Compys are not made into shapes.",
+   "The witness turn moves the drawn camera for about 1.55 s on a member's lethal hit (WITNESS 0.3 / 1.1 / 0.45 s) without moving the rules' aim, so the player sees the hit but briefly doesn't look where the aim is.",
+   "The map's words wait 0.7 s after the drawn look-up (BITE_STAGE.lookEndsAfterSeconds), so the map is takeable a moment before the words show.",
+   "Faces row: the claw's man is told first, then one face per 1.5 s, instead of all at once.",
+   "A warning pair's red is capped at 0.3 (EYES.markedRedMax), so flare light never makes amber read as hunter red.",
+   "HANDS.stagedDrop 0.5 m: the hands leave the frame completely during the staged moments.",
+   "The compy's bite mark stays at the packet's 5.6 m."
+  ],
+  "asks": [
+   "gameplay (asks/gameplay.md 07:50Z), rules to change: put a quiet animal within 30-60 m ahead of the walk at least every 90 s, within 40 degrees of the way to the next errand. Let the hunters' sight clock run at 40-60 m in a lit pool so eyes come before the rush. Keep the opening's large animal feeding at its mark as a real actor after the map comes down.",
+   "coordinator (asks/coordinator.md): src/game/tech/input.ts take() loses an E tap made inside one slow frame. Suggested fix: use = held.use || anyKey(USE_KEYS) || interact.",
+   "art (asks/art.md): the gaze.ts EYES.markedRedMax line is mine; a body mark for fallen members (strangers didn't know the teal figures for theirs); a dropped hand lamp; spoor under a lamp; the relay's red diamond reads as an animal or person when one stands in line (relays drawn as a lightning mark, Change 5).",
+   "look (asks/look.md 07:22Z, 07:52Z, 07:56Z): shared-file changes in fpScreen.ts, hud.ts and look.ts are reported there. The red dashes on the horizon read as eyes."
+  ],
+  "dull_or_broken": [
+   "Even after this round, a night has 2-4 minute stretches with no animal on screen. The sprawling park is the worst: the breach-b stranger saw none in 20 minutes.",
+   "The best frame of the night, the T. rex eating at the door, disappears when the map comes down. That needs a rules change.",
+   "Fallen members are teal figures the player doesn't recognise as their own detail.",
+   "A relay's red diamond riding on an animal or a guard makes the player read relays as creatures or goals.",
+   "Horizon red dashes are read as eyes that never move.",
+   "A quick E tap can be lost in a slow frame, so 'PRESS E' looks broken for a moment.",
+   "Far shapes are flat dark silhouettes: they show something is there but not what it is until 24 m.",
+   "Member hits are rare under the current rules (one death in six scripted nights), so the witness turn will seldom be seen."
+  ]
+ },
+ "remoteControlDeviceReport": false,
+ "toolsUsed": [
+  "Bash",
+  "Write",
+  "Read",
+  "StructuredOutput"
+ ],
+ "sessionId": "1004f81d-f147-4692-854b-363e992a5ec9"
+}

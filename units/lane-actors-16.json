@@ -1,0 +1,58 @@
+{
+ "commit": "d749fc88 (lane/actors). It is main 3ee30f96 plus art/second-fight 7f63587c plus round sixteen. 4581f21d is the clip commit. The gate is asked for in asks/ready.md.",
+ "typecheck": "TSC-OK on w4 at d749fc88 (`pnpm typecheck`). The local `pnpm typecheck` after the merge is also green.",
+ "tests": "On w4 at d749fc88 (`npx vitest run --maxWorkers=3`): Test Files 279 passed (279); Tests 2314 passed, 8 skipped (2322); Duration 650.52s. `pnpm check:opening` exit 0. `node tools/save-check.ts`: \"all checks passed\", exit 0. Log: /home/user/trees/lane-actors/.audit/r16/gate-d749fc88.txt. Locally, actors.test.ts and firstPersonView.test.ts: 105 passed.",
+ "done": [
+  "Step 5 (d3c1b647): a painted animal's hide carries the far tint from 10 m to 15 m. This is PAINTED_NEAR in src/core/data/look.ts, used in press.ts. Before, no band from 16 to 22 m showed the animal black.",
+  "Step 4 (d123341b and the commit after it): during a man's scene, giveWay stands every other animal back to 6 m, keeps it out of the middle 15 degrees plus half its width, and turns its body to the man. The man is the scene's drawn guard. Its eyes are hidden while it is turned.",
+  "Steps 1-3 (94c55e99, then 4581f21d): the view now carries `turned`: phase, seconds, hurt and mourns (src/contract/view.ts TurnedView, firstPersonView turnedOf).",
+  "Step 1: a wounded pack hunter flashes for 0.12 s, then plays Astra's struck where the round met it, on its old heading. It turns out after 0.33 s and reaches the rules' place 0.6 s after struck. woundSide is kept on the rig, and the generic hit reaction is skipped for it.",
+  "Step 1: the whole mate's head looks back at you over 75 degrees while it runs. The hurt one does not look back.",
+  "Step 2: a follower ('keep') plays Astra's pace by ground metres when it moves and watch when it stands. Its head is on you (packFocus).",
+  "Step 3: the riser plays rise and then warn, and steps toward you by riseAdvance. Its 'in' phase eases back to the rules' place over 0.5 s. The mate of a killed one plays mourn, with packSide toward the body, and then warn.",
+  "Merged art/second-fight 7f63587c and main f82fffe3 and 3ee30f96 (one import conflict in firstPersonView.ts, resolved by keeping both).",
+  "Rewrote the two round-sixteen tests in src/game/fp/actors.test.ts for struck, pace and focus, the look-back, rise with riseAdvance, and mourn's packSide.",
+  "16:05Z frill check: the red 'neck frill' that stranger U saw is the velociraptor's own night warning display. In runners.ts:421, warningDisplay quills fan out from the cheek and flush red, 1.83x wider at night. It is not a dilophosaurus and not a wrong body: species.ts maps velociraptor to animal.velociraptor. This is art's drawing, so I reported it in asks/coordinator.md with frame .audit/r16/frames/mourn-compact-crop.png and wrote no test.",
+  "Frames on w4 with the clips: .audit/r16/frames/struck-compact-7m-sheet.png, struck-compact-7m-crop.png, struck-compact-15m-sheet.png, struck-compact-15m-crop.png, mourn-compact-sheet.png, mourn-compact-crop.png and keep-exposed-sheet.png (all under /home/user/trees/lane-actors). Earlier frames: painted-*, save-sprawling-0-before-after.png.",
+  "Asks and answers sent: sound (the mate's call is 0.83 s into mourn and about 0.97 s long, not 0.7 s; TURNED_READ cry keys are gone), look (watcherGaze is not wired; the follower's eyes; the 15 m struck reads as a smear), pack (yes to WOUND.staggerSeconds = 0.47 s; at 60 m only the eyes can carry it), coordinator (the frill).",
+  "Ready lines are written, and the gate is asked for d749fc88. The scratch worktrees lane-actors-wip and lane-actors-wip2 are removed. Notes are in .audit/r16/notes.md."
+ ],
+ "measured": [
+  "Painted animal, share of print pixels in its coat's hue, before: compact moss 2% at 16 m, 0% at 18-22 m, 41% at 14 m, 99% at 24 m; sprawling rust 2% at 16 m, 0% at 18-22 m, 100% at 24 m. After (PAINTED_NEAR 10/15): compact 78% at 12 m, 66% at 14 m, 86% at 16 m; sprawling 69%, 63%, 81%. At 12/17: compact 85-89% and sprawling 79-83% at 18-22 m. Commands: `node tools/actors/painted-stage.ts .audit/r16/coat --metres 10,...,30` then `node tools/actors/coat-read.ts .audit/r16/coat-before .audit/r16/coat --shots` (w4).",
+  "Give-way gap in the unit test before the scene: 3.5 m (approachFace eases it 4.35 m before standOff) (`npx vitest run src/game/fp/actors.test.ts`).",
+  "Wounded raptor at 7 m: white flash in frames 0-2 at 20 fps (0.05-0.15 s), buckle in frames 3-5, turned out by frame 8 (0.45 s), going away by frame 10. Its rules distance goes 8.0 m to 12.1 m over 1 s. At 15 m: 15.8 m to 19.9 m over 1 s; the whole mate goes 15.9 m to 22.7 m. Command: `node tools/actors/rise-frames.ts .audit/r16/wc ws/wound-compact-1-7m.json ws/wound-compact-1-15m.json --fps 20 --script fire:0.1,stand:2.5`, run on w4 from lane/actors + lane/pack 6d578a85.",
+  "Mate's cry, compact seed 1: crier at 6.7 m, body at 4.4 m. The rules' rise/warning runs 1.1-4.1 s, then crouch/in. Exposed seed 3: crier at 10.8 m, body at 2.5 m, comes in at 3.1 s. Command: `rise-frames.ts .audit/r16/mc ts/crywalk-compact-1.json ts/cry-exposed-3.json --fps 8 --script stand:5`.",
+  "Keep pair on exposed seed 4: the whole one at 15.5 m going to 13.1 m, the hurt one at 22.5 m going to 20.0 m while the player walks (`rise-frames.ts .audit/r16/kc ts/keep2-look-exposed-4.json --fps 8 --script stand:2,on:2,stand:2`).",
+  "turned-stage over 3 parks x seeds 1-4 (earlier): 12 of 15 keep moments were a lone hurt animal at 20-24 m. Whole pairs keeping were seen only on exposed.",
+  "Gate at d749fc88: 279 files, 2314 passed, 8 skipped, 650.52 s; opening 0; save-check 0 (the on-worker.sh gate command; log .audit/r16/gate-d749fc88.txt)."
+ ],
+ "not_done": [
+  "Step 6 (bodies laid by saveDownAt / Hit.fell, the turned big one limping home from HeadlineState.turnedAt, the striker's last second): gameplay's 2b7da443 is only on lane/gameplay. Main 3ee30f96 carries only round nineteen (1fd9c461), so there is nothing to merge yet.",
+  "Step 2's silhouette against a rail or wall was not measured with the clips. In the exposed keep frames the pair is a few dark print pixels at 13-22 m, and a lamp post stands in front.",
+  "The stranger sentence ('I hit it and they both ran') was not tested with a cold player. At 15 m the struck animal after the flash is a dark smear inside the sight's ticks, and the whole mate is not distinguishable.",
+  "watcherGaze (Astra's eye hook) is not wired. Eyes as lit points are look's area; I told look where it would be read.",
+  "The steps 1-3 frames ran against lane/pack 6d578a85 (round two plus), not main. On main only round one exists (no 'cry' phase and no avenges), so mourn will not play there until pack round two lands."
+ ],
+ "decisions": [
+  "The wounded one's drawing is held at the hit spot through struck (0.467 s) and then catches the rules' run over 0.6 s, so it slides for about a second. Undo: shorten TURNED_READ.hurt.catchSeconds, or drop the hold once pack adds WOUND.staggerSeconds.",
+  "PAINTED_NEAR starts the far tint at 10 m and reaches full at 15 m (12/17 measured slightly better at 18-22 m and worse at 14-16 m). Undo: change fromMetres and fullMetres in src/core/data/look.ts.",
+  "GIVE_WAY stands the others 6 m off and 15 degrees out of the middle, toward the drawn guard rather than the rules' man position. Undo: standOffMetres and middleDegrees in GIVE_WAY.",
+  "Only the whole running mate looks back (75 degrees); the hurt one runs head-down. Undo: TURNED_READ.lookBack, or the hurt check in headOn.",
+  "The mourning mate faces you throughout mourn, with its side toward the body (packSide), rather than turning its whole body to the body. Undo: the root.rotation set in turnedPose.",
+  "I kept the velociraptor's red display on warn, rise and mourn and reported the frill to the coordinator rather than suppress it. Undo: stop raising it in actors' warn selection, at the cost of the rules' warn read."
+ ],
+ "asks": [
+  "Coordinator: decide whether the velociraptor's night display (red quills fanned behind the head, runners.ts:421, motion.ts:170) should be redrawn by Astra so a raptor does not read as a dilophosaurus.",
+  "Pack: add WOUND.staggerSeconds = 0.47 so the run starts after struck. Tell me the key and I read it.",
+  "Gameplay/coordinator: land 2b7da443 (Hit.fell, HeadlineState.turnedAt, SCENE_HOLD) on main so step 6 can be drawn.",
+  "Look: decide whether watcherGaze should be driven from actors; and the sight's part at 15 m hides the struck buckle.",
+  "Sound: move the mate's cry to 0.83 s after packCries (Astra's mourn frame 25), about 0.97 s long."
+ ],
+ "dull_or_broken": [
+  "At 15 m the wound barely reads: after the 0.12 s flash, the struck raptor is a dark smear inside the sight's ticks, and the mate running whole is not separable. A stranger may still say 'missed'.",
+  "Every velociraptor that warns at night shows a wide red frill. Strangers read it as a dilophosaurus, as U did.",
+  "Followers at 16-24 m on exposed are a few dark print pixels, and the hurt one at 20-24 m is nearly lost. Most keep moments over 3 parks x 4 seeds were a lone hurt animal at 20-24 m, so 'a pair following me' is rarely seen.",
+  "On compact the mourning mate stands 6.7 m off with the body at 4.4 m, at the bottom edge of the frame. The call and the display then fill the frame up close and read as grief or rage, but the body is half cropped.",
+  "The wounded one's catch-up after struck is a visible slide of about 1 m across the ground, because the rules already have it running during struck."
+ ]
+}

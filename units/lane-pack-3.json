@@ -1,0 +1,67 @@
+{
+ "commit": "a21076f9 (lane/pack, with main 074a7907 merged). I asked for the gate in /home/user/coordinator/asks/ready.md. Main has since moved to 12bbc8b5 and I have not merged that.",
+ "typecheck": "`pnpm typecheck` (tsc) at a21076f9: no errors.",
+ "tests": "Whole vitest on dinopark-w4 at a21076f9: \"Test Files 282 passed (282); Tests 2335 passed | 8 skipped (2343)\", duration 745 s. `pnpm build` passed. `node tools/save-check.ts` printed \"all checks passed\". On my own machine I also ran src/core/breach, src/game/fp and src/core/view after the merge: 83 files, 762 tests passed.",
+ "done": [
+  "Step 1, R164: done (753f0df5, marked in 7d8686ab). BAND_05.woundRoundsPerFight is 0.75, beside roundsPerFight 1.2, in src/core/data/frontBack.ts. In bandOf (src/core/frontback/band.ts), the rack placement is now one closure `placed(perFight)` called once for each fight, on the same holders, and Band gains woundRounds and woundRacks. generate.ts gives each station a `woundRounds` field (optional, in contract level.ts). withFight (pack.ts) swaps it in when the night is made, before any rack can be taken. Gameplay agreed to this placement at 17:09Z, after I had built it.",
+  "Step 1 test: src/core/breach/animals/packRacks.test.ts pins today's station rounds on compact, sprawling and exposed (each park's own seed plus seeds 1 and 2) exactly as they stood at 2cbcb2f6. It also checks that the second fight's racks are fewer in total and no single rack is fuller. A separate comparison of every station on 30 door nights (3 parks x seeds 1-10) against 2cbcb2f6 found today's racks unchanged.",
+  "Step 2, the table on main: done (6734b9cf). 300 nights: five bots x two fights x 30 nights, run on dinopark-w4. All 300 passed `--check`. It is written up in docs/design/round-6/pack-table.md under 'Round three': which of round two's lines moved and by how much, and whether nights lost are dying or stranding.",
+  "Nights lost under the second fight are the first-timer stranded, then dying. 7 nights lost in 30 (0.23 a night; round two had 0.33). In all 7 the rifle was empty and no rack held a round anywhere, the rifle had stood empty 18 to 98 s, and a follower came in and killed. pack-fight.ts now records how each night was lost (e0de9327).",
+  "Step 3, a far wound: I told look, actors and sound exactly what each event carries (where, how far, which animal, that the pair ran and which way), and asked each what a person at 60 m needs. Only actors asked for something from the rules: WOUND.staggerSeconds 0.47, so the wounded raptor stands buckled before it runs while its mate runs at once (aa949959, with a test). Sound needed nothing and has since made the far wound heard by itself (lane/sound ae0b8071). Look has not answered; actors says the answer is the eyes turning away, and I passed that to look.",
+  "Step 3, the mate's long wait to cry. Two causes, two fixes, each with a test that fails without it. (1) The mate stopped at the frame's very edge as it came in, so a walking player left it behind; it now stops only well inside the frame, 4 degrees in from the edge, a margin already in the rules (9da3ff6e). (2) A mate left behind round buildings cried 244 s after the kill; if it has not stood in your frame within the 30 s a hunting raptor stays angry (HUNTER_SIGHT.hostileForSeconds), it gives up and follows instead (5c2611ca). The new longest wait is 22.8 s; the median is 3.1 s over 95 cries by the bot that finishes every wounded animal (the finisher).",
+  "Step 4, the instrument: done. tools/pack-played.ts reads a played night out of the page's own state (window.__dino.state(), already exposed), with a recorder added to tools/proof/hand.ts and a new `op=played&name=<n>` that writes the night to a file. Nothing is added to the game or its screen. It prints every number the brief lists: rounds fired, hits, kills, wounds, hits a shot, pairs turned, the share that came back and why, hurts, men lost, the rifle's lowest and time empty, and seconds from each wound to the pair next being in the frame.",
+  "Step 4 proof on a bot night: tools/pack-played.test.ts checks that the tool's counts equal pack-fight.ts's on compact 5 with the finisher, both reading every tick and reading 5 ticks a frame as a slow page does. From the command line, `node tools/pack-played.ts --bot compact 1 firstTimer wound` also matched (fired 9, hits 4, wounds 4, runs 4, lowest 2).",
+  "Step 4 proof through the hand: two nights played on dinopark-w4 at about 8 frames a second; the files are in /home/user/trees/lane-pack/.audit/p3/hand. Under the second fight (played-wound1.json, compact, 3 min 55 s): I wounded a pair, it ran and followed, I emptied the rifle on purpose, it rose, came in and killed me. The tool read fired 6, hits 3, kills 2, wounds 1, pairs turned 1, came back 1 (rifle empty), lowest 0, empty 20 s, wound to frame 25.1 s, 1 night lost. Under today's fight (played-today1.json, 2 min 52 s): fired 6, hits 1, kills 1, lowest 0, empty 23 s.",
+  "Step 4 layout for the strangers: docs/design/round-6/pack-strangers.md (363d7d32). Four nights each on compact, sprawling, exposed and the rich island at its cut. Each place is played once under each fight across the two strangers, and each stranger starts with a different fight. It says how each night is read with op=played and pack-played, and has the page of 13 questions plus a 1-5 mark per night for tension and fairness, worded to name neither fight.",
+  "Merged main three times (3ee30f96, de8d0f20, 074a7907). Conflicts with gameplay's bot code (src/core/scripted/breachBot.ts: target keeps both the aim it holds and the wounded-shot setting) and with sound's file (src/core/view/sounds.ts) were plain and resolved."
+ ],
+ "measured": [
+  "Today's racks unchanged, 30 of 30 door nights equal to 2cbcb2f6: `node .audit/p3/dbg/racks.ts` run in the tree and in a worktree at 2cbcb2f6, then compared.",
+  "Rounds in the night under each fight, today against the second (the rifle's 6 included): compact 1 24 against 15, compact 4 14 against 9, sprawling 1 24 against 15, sprawling 8 26 against 17, exposed 1 22 against 14. Same command. In the page, compact at the door showed 16 rounds on racks under today's fight and 8 under the second (from the played json's `racks`).",
+  "Table, per bot over 30 nights. Commands: `node tools/pack-fight.ts --fights wound|today --who <bot> --check` on w4 (wound rows at 5c2611ca, today's rows at e0de9327), then `node tools/pack-table.ts`.",
+  "First-timer, second fight: hurts 1.33, men lost 0.90, nights lost 0.23, rounds fired 10.40, 9 of 30 nights at 0 rounds, followers came in 1.90 a night, 17.1 min.",
+  "Slow player, second fight: hurts 1.23, men lost 0.33, nights lost 0.10, fired 9.27.",
+  "Skilled player, second fight: hurts 0, men lost 0, fired 4.30.",
+  "Finisher, second fight: hurts 5.77, men lost 4.33, nights lost 0.77, fired 21.97, 30 of 30 nights at 0 rounds.",
+  "Today's fight, first-timer: hurts 2.00, men lost 1.10, nights lost 0.03, fired 16.97. Slow player: hurts 2.70, men lost 1.17. Skilled player: fired 7.80.",
+  "Against round two's final table: the first-timer under the second fight went from hurts 0.70 to 1.33, men 0.33 to 0.90, nights lost 0.10 to 0.23, nights at 0 rounds 3 to 9. Against round two's 0.75-racks reading: hurts 1.93 to 1.33, men 1.30 to 0.90, nights lost 0.33 to 0.23.",
+  "Nights lost: first-timer under the second fight 7 in 30, all 7 empty with no rack left, killed by a follower after 98, 98, 20, 36, 48, 33 and 18 s empty. Slow player 3, each with rounds still on racks (2, 3 and 6). Finisher 23, 15 of them stranded. Command: python over the rows' `lost` field (.audit/p3/rows4).",
+  "Hits a shot: first-timer 0.51, slow 0.54, skilled 0.93, finisher 0.56 (same rows).",
+  "Comings in over runs: first-timer 57 over 182 (0.31; a pair counts each time it comes), slow 13 over 173 (0.08) (same rows).",
+  "Mate's cry wait for the finisher: median 3.1 s, longest 22.8 s, 95 cries, at 5c2611ca. At 9da3ff6e: longest 18 s. At e0de9327: longest 244.5 s. At e864d91a: longest 33.1 s. In round two: 457 s. Commands: `node tools/pack-fight.ts --fights wound --who finisher` and its cryAfter field.",
+  "Nights that ran to the 60-minute cap: skilled sprawling 8, finisher compact 3 and compact 9 (rows4). Traced with `node .audit/p3/dbg/cap.ts sprawling 8 skilled`.",
+  "Regression test for the edge stop: the mate never cried within 30 s before the fix and cried at 8.5 s after it (pack.test.ts, 'it cries within seconds of the kill while you walk on')."
+ ],
+ "not_done": [
+  "Look has not answered the far-wound ask, so nothing for drawing was added to the rules beyond actors' stagger.",
+  "The nights that never end are not fixed: the player is at a station door with an empty rifle and no rack left, and a follower rises and comes each time the bot steps out (1 of 120 careful nights, 2 of 30 finisher nights). Gameplay says this one is mine. It needs a ruling: does the bot run for the exit, or does a pair that keeps coming eventually give up?",
+  "Each fix's effect on the fight is not measured on its own: the edge margin, the 30 s give-up and the stagger.",
+  "Through the hand I did not see a kill followed by its mate's cry. The door pairs were killed by the men during their scenes, and on the second night my own rounds killed them.",
+  "To get around the park through the hand I read animal and relay positions from the recorded state; a person would not have that. The proof is of the tool, not of a person's night.",
+  "I have not merged main 12bbc8b5, published after my suite ran."
+ ],
+ "decisions": [
+  "R164's number lives in BAND_05.woundRoundsPerFight next to roundsPerFight, and withFight swaps in each station's woundRounds. I wrote it before gameplay answered (40 minutes on); gameplay then agreed. Undo: set it to 1.2.",
+  "A crier or follower stands still only when it is at least 4 degrees inside the frame's edge (R154's margin, reused). This also applies to the existing rule that a follower in the frame stands so you can aim at it. Undo: drop the wellInFrame check in pack.ts.",
+  "A mate that has not stood in your frame within 30 s of the kill gives up crying and becomes a plain follower, borrowing the hunt's existing anger time (HUNTER_SIGHT.hostileForSeconds). Undo: remove that line in the cry branch of stepPair.",
+  "WOUND.staggerSeconds is 0.47, the length of the struck animation actors named. Only the wounded raptor stands; its mate runs at once. Undo: 0.",
+  "The night recorder lives in tools/proof/hand.ts, which everyone uses, and starts on every page. It reads only the state the page already exposes and adds nothing to the game, and I told the coordinator. Undo: remove the init script and op=played.",
+  "pack-played measures 'wound to the frame' from the pair's return into view after it has left the frame (0 if it never left), using R139's frame test within the fog's 34 m.",
+  "The strangers' layout uses four places (the three test parks plus the rich island), never the same place twice for one stranger, with each place played under each fight once across the two strangers. I chose this over repeating a park per fight. Undo: rewrite the table in pack-strangers.md."
+ ],
+ "asks": [
+  "coordinator (asks/coordinator.md): I added op=played to hand.ts. The test-door address (`fight=wound`) and /test/'s link text ('with the second fight') both name the fight, so whoever runs the strangers should open each night for them and never send them to /test/.",
+  "look (asks/look.md): the one thing a person at 60 m needs, and what it would take from the rules. Actors' suggestion, passed on: the eye points turn away and go out as the pair runs, the hurt one's dropping lower and falling behind.",
+  "actors (asks/actors.md): answered. WOUND.staggerSeconds has landed; read it in place of clipLength('struck').",
+  "sound (asks/sound.md): asked; they answered that they need nothing from the rules.",
+  "gameplay (asks/gameplay.md): told them R164 is built, as they then agreed."
+ ],
+ "dull_or_broken": [
+  "The stranded ending: once the racks run dry under the second fight's racks (0.75 a fight), a person stands empty with followers outside and no rack left anywhere. Every night the first-timer lost under the second fight ended this way. A person has to run for the exit with the pair behind; the bots just step in and out of a station forever.",
+  "Through the hand at about 8 frames a second, the door's pair killed two men before my first round. Under either fight the opening is decided by the men's scenes, not by the player.",
+  "Telling a wound from a kill at range: on the night I played, the wounded pair came back 25 s later and I could not tell which raptor of it was hurt until it was on me.",
+  "The second fight still gives no reason to kill. The finisher is hurt 5.77 times a night against the first-timer's 1.33, and kills buy nothing.",
+  "Today's fight and the second now cost a first-timer about the same (men lost 1.10 against 0.90). The difference a person will feel is fewer rounds and pairs that walk with them, not more danger.",
+  "Finding raptors by hand on compact is slow. Following the arrow I reached a pair only about 4 minutes into the first night, and on the second I needed the state to steer by. A stranger may spend long stretches meeting nobody."
+ ]
+}

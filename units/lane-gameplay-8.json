@@ -1,0 +1,78 @@
+{
+ "type": "result",
+ "key": "v2:0bdc98d07a36cfcaa924952768cc9ce7e33b9150f3beffc521094bcc24eaf1b0",
+ "agentId": "adf7d80ef69c4f728",
+ "result": {
+  "commit": "ab53998a on lane/gameplay. Its tree is identical to a009f73f, which carries main 9024cbd6 and passed the whole gate. Commits this round: 22db075f (step 1), 856d5375, 246f2654, b1192bd9, a009f73f (merge of main), then 7176f83d and its revert ab53998a.",
+  "typecheck": "`pnpm typecheck` passes at every commit. The gate on a009f73f passed it on dinopark-w3, and the same tree is now HEAD ab53998a.",
+  "tests": "Whole gate on dinopark-w3 at a009f73f (`/home/user/coordinator/bin/remote-gate.sh dinopark-w3 gameplay`): all green. Typecheck; test 1334 passed (1334); build; batch 40/40 ended (35 escape, 5 contain); shapes; first-half; opening; save-check all checks passed. The earlier gate at 246f2654 also passed: 1309 tests, 40/40 nights. Tests I changed for the new rules were amended, never deleted or skipped. One new regression test: opening.test.ts \"holding use at the door is never caught there\". It was shown to fail without the fix.",
+  "done": [
+   "Step 1 (22db075f, ready line 07:40Z): a screen-only night player (BREACH_PROFILES.screen, src/core/scripted/screenEye.ts) and tools/night-trace.ts. Why the strangers missed things, in ten lines: (1) Stranger B met no animal on sprawling. Its 4 packs are 3 compy packs (R72: they scatter and never come) and 1 dilophosaurus pack under the truce. (2) None of the three reference parks held a raptor pack, and the loose stegosaurus and triceratops only wander. (3) B's two relays were r0 and r5, the screen player's first two as well. Its nearest animal stood 65-150 m off for the first 130 s. (4) A horn carries 72 m. Of the screen player's 5 horns on sprawling only one woke anything (3 dilophosaurs); 0 of 5 on compact, 0 of 6 on exposed. (5) Stranger A threw no relay on compact, but the relay was there: the screen player threw it 15 s after the map. (6) A pressed E from the side of the box, which only the round-seven reach rule R95(b) allows (not on the build A played). And 'holding, nothing shows' (B held 40 and 60 s). (7) Screen player on round seven: (a) 88/127/104 s; (b) 100/135/183 s, over 90 on all three parks; 0 shots; unarmed until 830 s on sprawling. (8) Its nights ran 16.0/24.3/21.5 min, because it throws every beacon it sees (6/6/7) while each door needs only 3. (9) Round seven already cured the side reach (R95(b)), the lead relay in front of you (R95, within 30 degrees) and the silent lead (R101). (10) It had not cured the empty park, horns that reach nobody, or relays drawn as errands that the door does not need.",
+   "Step 2: the band (rule 141; BAND in src/core/data/level.ts; BAND_MEASURE in src/core/data/bot.ts; the targets as numbers in 01-mechanics.md). Errands are every relay except the lead. The generator (bandTour in src/level/generate.ts) adds or drops one moment's relay at a time until the walk is the park's own moved 0.8 of the way to 1,500-2,100 m, so the order between parks is kept. A moment left out holds no relay. The truce sentry stands three steps out. R117: a lab raptor pack under the truce stands 1.5-2.5 cells from every errand no hunter hears. R116 (rule 144): every survivor joins withYou as the map is picked up. Stations give the rifle, refills, flare and save. memberJoined, 'Come with me'/'Wait here' and the roll call's 'waiting at' are gone. An unarmed scripted player goes to the tour's first station first.",
+   "Band table (ready.md 08:20Z, full numbers). Reference parks, before (22db075f rules on its saved parks) -> after (this tree, parks built at load):\n- Compact skilled: b 104->92, horns that came 0/3->2/4, walk 1850->1644 m.\n- Compact first-timer: b 136->67, detail dead 0->5, deaths 0->1, walk 2127 m.\n- Sprawling skilled: a 140->68, b 141->87, horns 1/3->4/4, rounds left 21->3.\n- Sprawling first-timer: a 106->76, b 143->95, detail dead 1->5, rounds left 0.\n- Sprawling screen: a 127->49, b 135->322.\n- Exposed skilled: walk 949->1791 m, b 48->85, horns 0/3->4/5.\n- Exposed screen: b 183->114, deaths 0->2, detail dead 0->3.\n- Scripted parks (seeds 1-5): careful first-timer deaths median 1, thrill 3, twist 2, so the careful park stays better off.\n- Over all 69 nights, horns that came: skilled 14/115->74/121, first-timer 13/115->87/145, screen 39/184->93/131.",
+   "Step 3, R115 (rule 142): the horn sounds as the hold begins (a noise event of kind 'relay'). Letting go keeps every second (relayFadePerSecond 0). A relay no hunter hears (LevelRelay.quiet) holds 5 s. Armed bots stand at the relay through the fight. Shots at stands went from 23 of 990 shots to 1,381 of 2,283; holds let go from 4 of 487 to 266 of 692. night-trace prints these per night (shotsAtStands, letGo, holds).",
+   "Step 4: holding E at the tunnel door is never caught (rule 143, regression test); hesitating 4 s is still caught. R114: MapMarker.board, the map label is the board number, marker.relay carries it as its variant. hud.hold now fills for relay holds. The hold prompt counts the relay's kept progress. look was asked to show death and catch (hit.by/at, reloaded.at).",
+   "Step 5: 04 section 7's table not built. asks/core.md 07:50Z names the functions the generator reads the park through.",
+   "What the strangers found that was mine, and what I did: no animal for 20 min -> sentry 3 steps out and lab raptors at every quiet errand; (a) is now 27-96 s medians. Horns reached nobody -> R117; horns that came rose from 66/414 to 254/397. Hold of 40-60 s with nothing showing -> quiet relays hold 5 s, progress is never lost, hud.hold filled. Detail 5/6 alive and nobody took the hit -> R116. Caught at the door while holding E -> rule 143. Lamps on the board stayed red after the lead relay (the lead is not an errand) -> every non-lead relay is an errand, numbered on the map and board (R114). Both parks were the same night, everything in one cluster -> exposed's walk went from 949 to 1791 m. Rifle unseen or very late -> tour bots now arm at 98-215 s medians; the screen player is still late (not fixed). Map taken by the door-shut press -> already cured by R100 (a new press is needed)."
+  ],
+  "measured": [
+   "Band table, 3 reference parks + careful/thrillSeeker/twistAware/followerLinear seeds 1-5, x skilled/firstTimer/screen, before and after. Command: `node tools/night-trace.ts <all|careful:1-5|thrillSeeker:1-5|twistAware:1-5|followerLinear:1-5> all 10 json`. Before: run in /tmp/gp8-before (git archive 22db075f). After: run at a009f73f. Summarized by /tmp/gp8-tab/table.py, outputs in /tmp/gp8-tab/fin.",
+   "Same runs: shots at stands 23/990 -> 1381/2283; holds let go 4/487 -> 266/692.",
+   "Same runs: b <= 90 s on skilled 9/23 -> 10/23, first-timer 13 -> 14, screen 5 -> 3.",
+   "Same runs: (a) <= 120 s on skilled 21 -> 23, first-timer 23 -> 22, screen 17 -> 21.",
+   "Same runs: the refuge gap is <= 90 s on 13/23 skilled nights, unchanged. Followers 101-108 s and thrill 96 s are the parks' own.",
+   "Same runs: rounds in hand at the strongpoint <= 6 on 9/69 nights after.",
+   "Same runs: first-timer detail dead in 3-5 on 10/23 nights; skilled detail dead 1-2 on 5/23 nights; first-timer deaths 1-3 on 12/23 nights.",
+   "Same runs: rifle median after 98-215 s for the tour bots and 299-1954 s for the screen player. Errands done unarmed by the screen player: 0-28 per 5 nights.",
+   "Whole gate a009f73f: 1334 tests, 40/40 nights (remote-gate.sh dinopark-w3 gameplay). Whole gate 246f2654: 1309 tests, 40/40.",
+   "Local runs: `npx vitest run src/core/breach src/level src/core/view/firstPersonView.test.ts --maxWorkers=2` after the R116 amendments, then the changed files re-run green (141 and 49 passing). `npx vitest run src/core/scripted/scripted.test.ts -t 'walked 9'` passes.",
+   "Hold prompt and bar probe: `node .audit/tools/holdprobe.ts` (worktree). compact skilled reads 'Restoring the relay: 1..10 of 45 s', with hud.hold 0.03..0.24 on held ticks."
+  ],
+  "not_done": [
+   "(b) is not met for the screen player: 3/23 nights at or under 90 s, and sprawling has a 322 s stretch between beacons. The tour bots meet it on 10-14 of 23 nights.",
+   "(d) is not met. Skilled nights mostly lose none of the detail (1-2 on 5/23 nights). Rounds are rarely spent: refills at every station keep them near 24, and only 9/69 nights reach the strongpoint with 6 or fewer. A one-night first-timer reached 4 deaths on thrill seed 13 in the R27 test, above the band's 3.",
+   "The R117 rifle-before-the-second-errand rule fails for the screen player. The R60 first rifle is at least 90 s out, and the beacons on the way are taken first. I tried walking into the station and reading the map for stations while unarmed (7176f83d). Two of 23 screen nights then ran out the hour, so I reverted it (ab53998a).",
+   "The refuge gap is not enforced. The followers' parks reach 101-108 s and the thrill park 96 s. Death walk-backs on sprawling were 95-113 s at 856d5375.",
+   "The before/after reference parks are not the identical park: before used 22db075f's saved JSON, after uses the parks main now builds at load.",
+   "Look's 07:58Z ask, map notes in blue ink for what cutAt supplied (a MapNoteKind 'added'), is not done.",
+   "BreachState.waiting and the memberJoined/memberWaits event types remain in the contract. Nothing produces them after the door any more. Readers in look's files need to drop them first.",
+   "No 60-seed batches. The table uses one night per reference park and five seeds per scripted park."
+  ],
+  "decisions": [
+   "R116 joins the detail at the roll call (startSneak, when the tunnel door is shut and the map picked up), not at the cut. The rollCall event stays, with each line now '<name>, with you'. Reason: R116's wording ('from the moment the tunnel door shuts'), and the roll call is the moment the screen already has.",
+   "I kept BreachState.waiting in the contract, emptied at the door, rather than deleting it. Reason: lookspage, tools/look/stage.ts and firstPersonView still read it, and those are other lanes' files.",
+   "R117: raptors at every quiet errand instead of 0.8 of them. Reason: 'a horn must reach something on every errand after the first'.",
+   "Band numbers are starting guesses: pull 0.8, earshotCells 2.5, raptorCells 1.5-2.5, sentrySteps 3, quietSeconds 5. The band's measures live in BAND_MEASURE in bot.ts, outside RULES, so they do not change the save stamp.",
+   "The truce raptor sits 1.5-2.5 cells from the relay, sorted by nearness to the leg into it rather than strictly beside the leg. Reason: on sprawling the strict rule found no spot.",
+   "Opening (rule 143): holding E at the door is never caught, and hesitating 3.5 s now makes the door (4 s does not). Reason: both strangers were caught at the door while shutting it.",
+   "The scripted 'stand' leaves on the horn only when not standing. Unarmed players still leave (R87).",
+   "night-trace's 'rounds left' is now the rounds in hand on entering the strongpoint, before its refill. Reason: otherwise it is always 24.",
+   "Reverted the screen player's unarmed station seeking. Reason: it made 2 of 23 nights run out the hour (1 before), and in one variant it camped a dark refuge's doorway for an hour with a raptor outside.",
+   "Amended tests: section 9's script walks past the sentry at (9,9); R27 now compares first-timer deaths >= skilled and caps skilled at 2 per night; r83, R91/R74, r86, R97, detail, firstRifle, roll call and section 9 pack counts follow R116/R117; three of look's view tests carry dated notes."
+  ],
+  "asks": [
+   "look (asks/look.md 07:50Z, 08:10Z): draw hud.hold for relay holds and show hud.prompt while E is held; move the horn cue from relayOn to the 'relay' noise event at the hold's start; show death (hit.by/at, where you wake from reloaded.at) and the tunnel catch as a catch; show withYou as the lives you have (R116); draw MapMarker.board numbers; drop the readers of BreachState.waiting.",
+   "sound (asks/sound.md 07:50Z): play the horn on the noise event of kind 'relay' (the hold begins). relayOn is now the end of the hold, where a lever or clunk fits.",
+   "core (asks/core.md 07:50Z): the functions the generator reads the park through, so bandTour can be fed from the new park model.",
+   "builder (asks/builder.md 08:00Z): I added a `screen: 0.3` line to NIGHT_PLAYERS in src/core/testing/night.ts because the type required it.",
+   "coordinator: decide whether stations should refill fully. Ammunition is almost never spent (9/69 nights end the crossing with 6 or fewer rounds), and only a refill lever or more fodder fixes (d)'s 'no night ends with its ammunition unspent'. Weapons were left untouched. Also decide whether R60's 90 s minimum walk to the first rifle should give way to R117's 'before the second errand'."
+  ],
+  "dull_or_broken": [
+   "A player who knows only the screen still reaches the rifle late: 299 s on compact, 619 s on exposed, and 1115-1954 s on sprawling and the thrill parks. Beacons seen on the way are taken first, and those errands are done unarmed with raptors called by the horn.",
+   "Long quiet walks remain for a screen player between far beacons: sprawling 312-322 s with nothing within 30 m.",
+   "The ammunition never runs low. Every station refills to 24, so survival does not press on supplies, which is stranger A's 'nothing ran low in 40 minutes'.",
+   "Skilled nights rarely lose a detail member, so the lives (R116) are mostly a first-timer's matter.",
+   "The objective line still counts 'relays on of total' including the silent lead, while the board counts only errands. The map's station label is now empty (no one waits there).",
+   "One scripted variant showed an unarmed player in a dark refuge's doorway with a raptor stalking 3-8 m outside for the rest of the hour. That was a bot behaviour I reverted, but a person could meet the same standoff.",
+   "Holds of 45 s at a loud relay are now real stands (shots at stands 1,381), but whether a person can see the bar and keep the prompt depends on look's renderer."
+  ]
+ },
+ "remoteControlDeviceReport": false,
+ "toolsUsed": [
+  "Read",
+  "Bash",
+  "Write",
+  "StructuredOutput"
+ ],
+ "sessionId": "1004f81d-f147-4692-854b-363e992a5ec9"
+}

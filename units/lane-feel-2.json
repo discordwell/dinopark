@@ -1,0 +1,59 @@
+{
+ "commit": "413b1e05 on lane/feel (main bee542c3 merged at 7444f66d; candidate 8ccfbba9 with look's sight merged at 95ea2fdc). ready.md asks: \"gate wanted: 413b1e05\". It replaces the earlier ask for 8eeb727d.",
+ "typecheck": "`pnpm -s typecheck` printed TYPECHECK-OK on w1 at 7444f66d. Locally at 413b1e05 it printed nothing, which means clean.",
+ "tests": "On w1 at 7444f66d, `npx vitest run --maxWorkers=3` printed \"Test Files 201 passed (201)\" and \"Tests 1734 passed (1734)\". `npx vitest run src/purity.test.ts` printed \"Tests 1 passed (1)\". Everything committed after 7444f66d is under tools/feel and docs/proof/feel. Locally: src/core/breach/shot.test.ts 28 passed (10 failed without the height fix, 3 failed without the trail); src/core/breach/snag.test.ts 6 passed (the box-corner test failed without the fix); src/core/save.test.ts and shot.test.ts 43 passed after the trail was dropped from saves.",
+ "done": [
+  "Step 2, R135 (1), commit 4aba39a1. The shot reads the sight's height. The new file src/core/breach/shot.ts takes the line from the eye along yaw and pitch. It hits an animal only if it passes within SHOT_RADIUS of a vertical spine. The spine covers the drawn animal from its feet to its back (the asset's height) and rises by SHOT_BODY.leapLiftShare (0.31) of that height during a leap. The round also stops at the ground. 05 rule 2's sure first shot now also needs the pitch within AMMO.sureDegrees of the body's middle, as it already needed the yaw. The scripted hand in breachBot.ts now aims its pitch at the body's middle. Two of gameplay's tests now aim down at the body. tools/feel/aim.ts reports the height. The regression tests are in src/core/breach/shot.test.ts.",
+  "Step 3, R135 (2), commits 816064cd and fed8f536. The shot allows for a person's quarter second. BreachState.shotTrail keeps the actors from the start of each of the last round(AMMO.trailSeconds*30) = 8 ticks. A round also hits an animal at any position in that trail. atTheDoorAgain drops the trail, so neither a night begun again nor a save keeps it (save.test's 100 kB limit). I set trailSeconds to 0.25 by measuring with the new tools/feel/late.ts. Regression tests are in shot.test.ts.",
+  "Step 4, commit 048bb955. A run held into an outside corner now slides round it. roundCorner in player.ts takes a step that stopped short against a wall or box face. If the face's end is within PLAYER.cornerMetres (0.6) and the line continues free past that end, the step turns along the face toward it. Inside corners and the joint between two fence spans in one line still stop the runner. snag.ts had two tool bugs: it checked only the x axis of a start, and it treated one span of a continuous fence as a fence end. Both are fixed. Tests are in snag.test.ts.",
+  "Step 1. I measured the frame rate first (new tools/feel/fps.ts) and found w1 cannot reach 20 fps. I counted presses through the page. New tools/feel/tracer.ts takes frames of hit and miss tracers on a paused page clock at 60 frames per game second, with the hand aiming through __dino.act once the map is down; they are in docs/proof/feel/tracer. I ran mark.ts with the game's own sight only (new FEEL_MARKS option) on all nine grounds. tools/feel/night.ts now puts the map down in the armed night.",
+  "Asks written: gameplay.md (each change to their files before its commit), look.md (two items), coordinator.md (w1's frame rate, and the list of what a stranger on the Mac should try). Lines for every step plus the gate ask are in ready.md. Notes are in .audit/f2/notes.md."
+ ],
+ "measured": [
+  "Frame rate on w1, idle beforehand (`on-worker.sh dinopark-w1 feel 'node tools/feel/fps.ts compact'`): 13.5 fps at 1280x800, 10.5 at 960x540, 13.2 at 640x400, 13.2 at 480x300. `remote-hand.sh feel 'op=fps'` gave 9.96 and 10.6. top showed Chromium's GPU process at 800% CPU (swiftshader on all 8 threads).",
+  "Presses (`node tools/feel/presses.ts compact --n 12` on w1 at 95ea2fdc): 12 of 12 fired at 3 a second (8.9 fps), 9 of 12 at 5 a second (12.0 fps), 6 of 12 at 8 a second (8.6 fps). That is every shot the 0.3 s rate allows. These are counts through the page, not a judgement at speed.",
+  "Aim (`node tools/feel/aim.ts compact`, Node), raptor hunting you at 5, 10, 20 and 40 m. Sight level (0 deg): MISS at every range. On its middle (-10.1, -5.1, -2.5, -1.3 deg), its legs at 0.3 m or its back at 1.4 m: HIT. The sky 0.5 m over its back (+4.2, +2.1, +1.1, +0.5 deg): MISS. A raptor that has not seen you gives the same results, except at 40 m, where level and over its back HIT because both are within 2 deg of its middle.",
+  "Late press (`node tools/feel/late.ts`, Node, 100 tries each, aim error up to 0.86 deg, press 0.25 s plus up to one tick late; trail 0 is before, 0.25 is after; at 10/20/30 m): standing 100/100/100 both ways; straight on at 4.4 m/s 100 both ways; crossing at 1 m/s 100,100,96 -> 100,100,100; at 3 m/s 5,19,36 -> 100,100,100; at 4.4 m/s 0,0,0 -> 100,100,100. With a trail of 0.2 s, 4.4 m/s gives 100,95,92.",
+  "Same tool with `--aim 1.72`, trail 0 -> 0.25 at 20 m: standing 98 -> 98; crossing at 4.4 m/s 3 -> 94; at 30 m crossing at 4.4 m/s 12 -> 77 against 61 standing. With `--late 0.3` and trail 0.25: 100 everywhere except 96 for 4.4 m/s at 30 m.",
+  "Nights (`node tools/night-rows.ts ref` on w1), rounds left at the door for skilled/firstTimer, before R135 (95ea2fdc) -> height only (4aba39a1) -> height and trail (816064cd): compact 24/16 -> 24/16 -> 24/23; sprawling 10/6 -> 10/6 -> 10/6; exposed 18/16 -> 18/16 -> 18/17. Shots compact 12/37 -> 12/30. Kills unchanged except sprawling firstTimer 21 -> 18 from the height test. 12 of 12 nights escape in every run.",
+  "Snag (`node tools/feel/snag.ts all --near 200`, rules, with the fixed tool), worst sprint loss before -> after: exposed platform leg, which a relay case's corner stood behind, 3.97 -> 0.13 s; gate pier alone 0.23 -> 0.13 s; fence end alone 0.13 -> 0.10 s (compact and sprawling). Trunks (0.20 s) and legs on compact and sprawling (0.17 and 0.13 s) did not change.",
+  "Tracer through the page at 60 frames per game second on a paused clock (`node tools/feel/tracer.ts compact` on w1, each case 5-7 s of machine time while w1 was loaded by oracle's tables). Raptor at 5.2, 18.5 and 38 m with the sight on its middle: 1 round each, raptor down, sounds rifle.shot and animal.die. Level at 5.2 and 18.5 m, and 0.45 m and 0.85 m over its back at 18.5 and 38 m: 1 round each, no raptor down.",
+  "Sight (`FEEL_MARKS=game node tools/feel/mark.ts compact` on w1, 3.3-12.4 fps for static frames): the four ticks show whole on all nine grounds."
+ ],
+ "not_done": [
+  "No judgement at 20 fps or more. w1 draws 10-13.5 fps at any window size, and the coordinator confirms no machine here has a GPU. The press counts are counts, the tracer frames come from a paused clock (labelled as such), and the sprint and corner results come from the rules. What a stranger on the owner's Mac should try is in coordinator.md.",
+  "I did not rerun the presses on the paused clock. The 8.6-12 fps counts already reach the rate's limit.",
+  "I did not rerun the mouse turn this round. Round one's look.ts result stands: turning is frame-rate free by construction.",
+  "I did not check visually that the 0.5-1 m gap between the blood, drawn on the ray, and a trail hit's death at the animal's current position looks right.",
+  "The trail applies to every species, not only raptors.",
+  "Round one's other open item is unchanged: wall colliders with no drawn fence within 1.5 m (not verified)."
+ ],
+ "decisions": [
+  "The body's vertical extent is a spine from min(r, h/2) to max(h-r, h/2), with r = SHOT_RADIUS and h = the asset height. With the shot's width this covers the drawn animal from ground to top, so the width up and down equals the width across. For a raptor it covers 0 to 1.52 m. Undo: replace shotMeets with rayHit's circle in fireRay.",
+  "The rules read the drawn asset's height through assetSpec, so a redrawn animal changes where it can be hit. The only new number is SHOT_BODY.leapLiftShare 0.31, the share of its height a raptor rises in a leap. Undo: put a height table in data/breach.ts.",
+  "The sure first shot now needs the sight within 2 deg of the body's middle up and down, the same test it applies across. At 40 m this still counts a sight 0.6 m over the back of an unaware raptor. Undo: drop sightOnMiddle from the sure filter.",
+  "Held level, the sight now misses every raptor, because the eye is at 1.65 m and a raptor's back at 1.52 m. That follows R135; a player has to look down a little. Undo: R135's own undo.",
+  "The scripted players now aim their pitch at the body's middle. Without that, every scripted round at a raptor would miss. Undo: drop pitchDelta in breachBot.ts shoot().",
+  "The trail applies to every animal and to every past tick within 0.25 s. Undo: set AMMO.trailSeconds to 0.",
+  "AMMO.trailSeconds stays 0.25, the owner's quarter second. The measurement backs it: 0.2 s left a crossing raptor at 20 m at 95 against 100 standing. Undo: change the number.",
+  "PLAYER.cornerMetres is 0.6, the same as postMetres. A wall end counts as a corner only where the wall's line continues free past it. Undo: set cornerMetres to 0.",
+  "I fixed two bugs in snag.ts: it checked only the x axis of a start, and it treated one span of a continuous fence as a fence end. Round one's '3.97 s at a pen fence's inside corner' was the first bug: a start inside the fence pushed out to its far side. Undo: revert tools/feel/snag.ts.",
+  "The tracer tool aims through __dino.act once the map is down, and keeps the raptor unaware so it stays roughly where it was put. The distances are therefore the actual ones (5.2, 18.5 and 38 m), not exactly 5, 20 and 40.",
+  "I committed 10 tracer frames (about 1.1 MB) to docs/proof/feel/tracer. Undo: delete the folder."
+ ],
+ "asks": [
+  "Look (look.md): the brass row (about x 460-810, y 635-775 at 1280x800) covers the rifle and the bottom of the view in every shot frame (docs/proof/feel/tracer/hit-5m-on-body.jpg).",
+  "Look (look.md): a raptor hit at 18 m in the dark is almost invisible; only a pale splash at the sight shows (hit-20m-on-body.jpg). Under R135 (1) a player must see a far raptor's height to hit it.",
+  "Gameplay (gameplay.md): when you rebuild the rifle and the walk, keep shotMeets/sightOnMiddle, shotTrail with AMMO.trailSeconds, the shotTrail drop in atTheDoorAgain, the bot's pitchDelta, and roundCorner/PLAYER.cornerMetres.",
+  "Coordinator (coordinator.md): have a stranger on the Mac run the five checks listed there (presses at 3, 5 and 8 a second; the sight level and on the body at 5, 20 and 40 m; a crossing raptor at 20 m; sprints past a relay case's corner, a platform leg and a gate pier; a fast 180-degree turn), each with its fps.",
+  "Coordinator: gate 413b1e05."
+ ],
+ "dull_or_broken": [
+  "The game starts with the sight level, and a level sight now misses every raptor. A new player who never moves the mouse up or down will miss raptors until the tracer, now drawn true over the raptor's back, shows them why. Nothing else tells them.",
+  "Far raptors in the dark are nearly black against black. Now that height matters, a player at 20-40 m may not see where the body is (hit-20m-on-body.jpg).",
+  "The brass row sits over the rifle and the muzzle area in every frame of firing.",
+  "A raptor killed through the trail dies where it stands now, but the blood is drawn on the ray up to a metre behind it. That may read as odd when it crosses fast (not checked by eye).",
+  "A runner held straight into a long wall still stops dead. That is correct for a wall, but at a pen's inside corner it can still feel like a snag to someone who does not see the second wall in the dark.",
+  "The page drew 10-14 fps here, so how firing and running feel at full speed is still unseen."
+ ]
+}

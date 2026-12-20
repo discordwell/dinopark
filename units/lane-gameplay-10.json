@@ -1,0 +1,75 @@
+{
+ "commit": "8c80a5f1 (lane/gameplay, merges main cfae347a). The last work commit is ab103a53. 'gate wanted: 8c80a5f1' is posted in asks/ready.md.",
+ "typecheck": "`pnpm -s typecheck` at 8c80a5f1 printed nothing (clean). It also passed at every commit this round.",
+ "tests": "`npx vitest run --maxWorkers=3` at 8c80a5f1: \"Test Files 173 passed (173) / Tests 1506 passed (1506)\". Before the merge, at ab103a53, `--maxWorkers=2` gave \"Test Files 170 passed (170) / Tests 1492 passed (1492)\".",
+ "done": [
+  "Step 1, R125 (2b7542f4). The first raptor of a pack to leap first stands 2 s in your view (FODDER.showSeconds), 6.5 m ahead and 25 degrees left of your look. If you face away, it circles round to get there. Then it crouches. Once one has shown, the rest of its pack may come from any side. The headline's strike starts from a cell you can see within 60 degrees of your look (HEADLINE.strikeConeDegrees). Tests: seenJumping.test.ts, plus updated animals.test (r89, r91), rulings.test (R17) and scripted.test.",
+  "Step 2, R126(c) (9af3bc65). The visitor center and the lab collide on their drawn footprint, not their whole cells. The command center is its drawn tunnel box and dome circle, not walls on its cell edges. An open pen gate is two thin leaves and two piers, placed where gate.pen draws them (LEVEL_WORLD.openGate). Tests: walls.test. New check: src/level/drawn.test.ts walks every collider of the 3 reference nights and of a new-rules night against what is drawn. It now works out by itself which gates are waiting on look, so no hand-kept list goes stale. Look has since merged its fix that draws gates at gateInside.",
+  "Step 3, stranger F's 'sky' (9a51c6e3). Cause: startSneak took the player's pitch from the cut's save snapshot, where it is 0. A player looking down at the map at their feet had the view snap level the moment they took it, and level at night reads as black sky. The take now keeps the pitch. Regression test in opening.test.ts; it fails without the fix (expected 0 to be close to -0.6).",
+  "Step 4(e) (801a6686). A large animal that has noticed you (warning you off its ground, or a large hunter whose sight clock is running) steps 2 m toward you at 2.5 m/s and plants, facing you. New field Actor.planted (LARGE.plantMetres, LARGE.plantSpeed); actors are told. Test in animals.test.",
+  "Step 4(b). Nothing new in the rules: look reads the relay from the stationDead event, as agreed.",
+  "Step 5, the tunnel door (a00b6121). From the moment you reach the door, the raptor needs OPENING.doorGraceSeconds (4) to reach the doorway, and it is seen coming down the tunnel. Reading the prompt and then holding E shuts the door. Tests in opening.test.",
+  "Stranger G and asks (2c792622). After the claw, standing still: the raptor drops when R64 says, comes to 2.5 m (OPENING.stillHoldMetres), and stands facing you until you move or 5 s pass (OPENING.stillSeconds). Turning your head does not count as moving. Also: WAKE.holdSeconds 1.1 to 2 (look asked) and FODDER.leapSpeed 16 to 12 (actors asked). Tests added.",
+  "Step 7, piles (f7f35ee6). No relay feeds more than PACK_SPAWNS.perRelayMax (2) hunter packs. The next goes to the relay with the fewest, the nearest on a tie. If every relay is full, it goes outside its own pen's broken gate, or to the clear walk cell nearest that gate. Regression test src/level/piles.test.ts (follower seeds 30, 34, 60 at round 6).",
+  "Stranger H (a799fa95). While unarmed, a loud act near a pack that is leaving you alone gets a warning you can heed. If you stop, it lapses after TRUCE.wakeWarnSeconds (4). It turns hostile only on another loud act after TRUCE.heedSeconds (3). Test in truce.test.",
+  "The coordinator's check for stranger H (6f5ab3f6), src/core/scripted/lead.test.ts. From the door with the map in hand, the screen's lead (leadOf) goes to the relay that wakes the first rifle's station, then to that station, staffed. It passes on the 3 reference nights and follower seeds 1, 30 and 60 at round 6.",
+  "Step 6 (ab103a53). BAND.ammo.perRoundNeeded back from 1.25 to 1.5. With R125's packs standing in view, the scripted first-timers shot more, and three careful nights ran out of rounds and never ended. All 45 band nights escape now.",
+  "Merged main twice (085bb5dc, 8c80a5f1). Ready lines posted for each commit, plus 'gate wanted: 8c80a5f1'. Answers to the coordinator's 12:55Z list are in asks/coordinator.md. Asks posted to actors, look and core. Progress notes are in .audit/r10/notes.md."
+ ],
+ "measured": [
+  "R125, all strikes, before: 23 strikes; the striker's body was in frame under 2 s for 21 (91%), median 0.0 s. First strike of a pack with body >= 2 s: 1 of 9; nights where every pack's first strike was: 0 of 6. Command: `node tools/actors/seen.ts --players screen,firstTimer --strikes` on the round-nine HEAD copy, read with .audit/r10/tools/firstof.ts.",
+  "R125, all strikes, after 2b7542f4: 18 strikes; body under 2 s for 8 (44%), median 4.0 s. First of a pack: 2 of 3 had body >= 2 s. Same command.",
+  "R125, all strikes, at a799fa95 after the merges and leapSpeed 12: 28 strikes; body none 1, under 2 s 15 (54%), median 1.5 s; body or eyes median 4.6 s. First of a pack: 1 of 6 had body >= 2 s, so the 4-nights-in-5 aim is NOT met. Same command; output in /tmp/gp10-seen-3.txt.",
+  "Relay stands, shooting vs not, within 90 s of a relay horn, 3 parks x skilled/firstTimer/screen (.audit/r10/tools/stands.ts) at 2b7542f4: a player who shoots lost nobody in 17 of 20 stands (6 lives lost in all); one who does not shoot lost nobody in 9 of 39 (63 lives). Round nine: 19 of 20 (3 lives) and 10 of 39 (60 lives).",
+  "R126(c): before, 23 of 116 colliders per night stood where nothing was drawn (visitor center 4, lab 6, bunker 5, gates 8) (.audit/r10/tools/undrawn.ts). After, only gate leaves on pens where the view's gate cell and the rules' gate disagreed. Trap points: 0 on all 3 parks (.audit/r10/tools/traps.ts). drawn.test fails 4 of 4 on the round-nine HEAD copy and passes now.",
+  "Door: the 2 new door tests fail on the round-nine code and pass now (`npx vitest run src/core/breach/opening.test.ts`). Opening plus view-opening: 37 of 37 pass.",
+  "Step 7, core's wide check, before the fix, at 085bb5dc: 105 of 120 nights end (skilled 58/60, firstTimer 47/60). Median minutes: skilled 22.6, firstTimer 33.9. Command: `node tools/core-nights.ts --seeds 1-60 --players follower --cuts 6 --jobs 3`.",
+  "Step 7, after f7f35ee6: 109 of 120 end (skilled 59/60, firstTimer 50/60). Median minutes: skilled 20.4, firstTimer 34.5. Same command. Still never ending: firstTimer seeds 2, 4, 38, 41, 46, 53, 54, 57, 59 and 60; skilled seed 46. Seed 30 skilled now escapes in 18.3 min with 1 of the detail lost (.audit/r10/tools/fbnight.ts follower 30 6 skilled).",
+  "Piles, the most packs on one relay over follower seeds 1-60 at round 6 (.audit/r10/tools/piles.ts). Before: up to 10, with 37 seeds at 3 or more (seed 34 had 9 on its only clear relay). After: at most 5, with no relay holding more than 2 hunter packs.",
+  "Careful first-timer nights at seeds 2, 3 and 5: with perRoundNeeded 1.25 none ended in 60 min. With 1.5: escape in 20.7, 27.6 and 29.7 min. Command: `node tools/night-trace.ts careful:N-N firstTimer 600 quiet`.",
+  "Band table, round nine (s6) vs now (r10c). Command: /tmp/gp10-tab/run.sh, i.e. `node tools/night-trace.ts careful:1-5|thrillSeeker:1-5|twistAware:1-5|followerLinear:1-5|all all 10 quiet json`, printed with /tmp/gp10-tab/table.py. Medians, det = detail dead, rds = rounds left. Skilled det: 0 on every park and persona except exposed (2). The band says 1 to 2. Skilled rds: compact 9, sprawling 12, exposed 10, careful 6, thrillSeeker 12, twistAware 16, followerLinear 12; only careful ends at 8 or fewer. FirstTimer det: compact 0, sprawling 0, exposed 4, careful 2, thrillSeeker 1, twistAware 1, followerLinear 1. The band says 3 to 5. Screen det: 1 to 4. Endings: all 45 nights escape. Skilled median minutes 6.6 to 17.7; firstTimer 8.9 to 31.7.",
+  "Six-round parks: firstTimer median 34.5 min and 10 of 60 do not end in an hour; skilled median 20.4 min (core-nights, above). Walks in the band table: sprawling 825 m skilled / 887 m firstTimer; exposed 1420 m / 4627 m (r10c).",
+  "Full suite: 1506 of 1506 at 8c80a5f1 (`npx vitest run --maxWorkers=3`)."
+ ],
+ "not_done": [
+  "Step 1's aim (body in frame 2 s or more on the first strike of each pack, on 4 nights in 5) is not met: 1 of 6 now. Many first strikes land on members, or happen under the hands at 3 to 4 m.",
+  "Step 3 was not reproduced on the built page with hand.ts. The machine drew 0.64 frames a second under load and the opening never got past the dome. The cause was found in the rules and reproduced in a Node test instead. Stranger F's own input log is not kept, so 'looking down at the map' is the likely path, not a proven one.",
+  "Step 4(e), the crossing animal (an animal crosses the walk ahead, or stands on it and gives way), is not built. The quiet-stretch measure with seen.ts is not built either.",
+  "Step 6: no tuning toward the band's low end. Skilled still loses 0 of the detail and first-timers 0 to 4. The only change was ammo back to 1.5, to stop nights that never ended.",
+  "Step 7: generateFromSite is not built. Two-round parks were not brought into the band's walk. 10 first-timer and 1 skilled nights out of 120 on six-round parks still never end; they are big end-of-game parks and a first-timer wanders them for an hour.",
+  "Stranger H's measure is not run: a screen player that sprints everywhere, armed before its first death on every park and persona. R60's sentry pack still stands on the leg to the first rifle.",
+  "Actors' body-radius ask (the player walks into an animal's head) is not done.",
+  "Actors' R123 ask (turn the player's yaw to the member at the hit) is not done.",
+  "The soft lock is not fixed: a save made with 0 rounds when no rack is left and the last relay is guarded. Ammo 1.5 hides it in the band but does not remove it.",
+  "Stranger G asked for 8 s of calm; I chose 5 s. Look's view test plays only 8 s and needs the catch and its red beat inside that window. I asked look to lengthen the window so it can go to 8."
+ ],
+ "decisions": [
+  "R125: the shown spot is 6.5 m ahead, 25 degrees left of the look, held for 2 s; it walks in view at 3.5 m/s and circles 50 degrees at a time out of view. The left side keeps it clear of the rifle and flare hands.",
+  "R126(c): the buildings, bunker and gates now collide as drawn, instead of the view drawing the old cell boxes. The drawn check finds the gates waiting on look by itself (a drawn gate more than 3 m from its piers) rather than from a hand-kept list.",
+  "Door grace 4 s from reaching the door. The raptor slows so it arrives no sooner than that, and it is always seen coming.",
+  "Stranger G: I kept R64's drop time and its cost for hesitating once you have moved. Standing stock still, the raptor stops 2.5 m away and waits until you move or 5 s pass. So a player who stands 4 s without touching a key and then runs still makes the door with it at their heels; that is a change to R64's 'a second more does not'.",
+  "WAKE.holdSeconds 2 and leapSpeed 12 as asked. I left crouchSeconds at 0.8; actors offered either.",
+  "R126(e): a field on Actor (planted, in metres), not a new mode, so no switch statement elsewhere had to change.",
+  "Step 7: the cap counts hunter packs only, at 2 per relay. Small packs (compies) are not capped, so the r78/r79 pack counts and the reference parks are unchanged. Overflow goes to the pen's own gate, not off the night.",
+  "Stranger H: the heedable warning applies only while unarmed, and not to a relay's horn. heedSeconds is 3, equal to R81's warning before an attack. I kept R60's sentry where it stands.",
+  "Ammo back to 1.5 instead of building a new rule for a save made with 0 rounds.",
+  "Taking the map keeps the pitch. Yaw was already kept."
+ ],
+ "asks": [
+  "Coordinator: rule on a cost for death. Proposed: each death costs one member of the detail, not restored by the reload; at 0/6 the night ends as lost. Answers to your list are in asks/coordinator.md.",
+  "Coordinator: should R60's sentry pack leave the leg between the lead relay and the first rifle? Should the lead relay by exposed's door become a numbered job, or lose its hold?",
+  "Look: lengthen src/core/view/opening.test.ts 'standing still: caught' to about 14 s so OPENING.stillSeconds can be 8. Draw the raptor's new 'idle' clip while it stands off.",
+  "Look: the HUD shows '4/6 ALIVE' from the first frame because level.detail.culled includes the member in the room. Count him until the grab, and show the other culled members where they fell.",
+  "Actors: draw Actor.planted (it rises from 0 to 2 m, then the animal stands planted) and the 12 m/s leap. The body radius and the R123 turn are for my next round.",
+  "Core: NightReport as you built it; 'culled' counts as lost. generateFromSite is still to agree."
+ ],
+ "dull_or_broken": [
+  "Most first strikes still come from under the hands or at a member beside you, so a player rarely sees the raptor that jumps.",
+  "Skilled players lose nobody, and first-timers lose 0 to 4 (median). The night is easier than the band says, and a death costs almost nothing visible.",
+  "On big end-of-game parks a first-timer can wander for an hour. In one case (follower seed 60) a first-timer hid unarmed in a station beside a relay with two raptor packs and a compy pack for the whole hour.",
+  "A save made with no rounds and no rack left in front of a guarded last relay is a soft lock. Ammo 1.5 hides it in the band nights.",
+  "The supplied dark refuges (stations with nothing in them) answer E with nothing a stranger understands. H read four of them as broken stations.",
+  "On a slow machine (0.6 frames a second under load) the opening is unplayable through hand.ts. A stranger on such a machine would read every beat late.",
+  "'4/6 ALIVE' at load reads as two people already lost with no scene."
+ ]
+}

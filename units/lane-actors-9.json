@@ -1,0 +1,62 @@
+{
+ "commit": "c3cfd996 on lane/actors (it contains main 17a45fa6 and lane/gameplay 530a6048)",
+ "typecheck": "`pnpm -s typecheck`: clean at every commit, including c3cfd996.",
+ "tests": "`npx vitest run --maxWorkers=3` at c3cfd996: \"Test Files 1 failed | 201 passed (202); Tests 3 failed | 1706 passed (1709)\". The 3 failures are all in src/core/view/firstPersonView.test.ts: \"a dead station is shut from the path\u2026\", \"R60, R79: a dark station is empty\u2026\" and \"R88: the man's route runs from the relay\u2026\". They come from the merged lane/gameplay 530a6048 rules; firstPersonView.ts and its test are identical to main's. `npx vitest run src/purity.test.ts src/core/view/opening.test.ts src/game/fp/actors.test.ts`: 3 files, 31 passed. The new opening test, \"round nine, step 4: the men the cut takes have bodies\", failed on the old code and passes now. I wrote no `gate wanted` line because the full suite is not green.",
+ "done": [
+  "Step 1 (look's 22:55Z question about eyes fixed in front of the camera): no eye pair can stay fixed. Every pair is drawn at the animal's posed head in world space and depth-tested (gaze.ts). K's purple pair was a compy's lilac EYES.feed pair in 73f2ef5e. Since 858a9f5a, compies and gallimimus show no pair. New tools: tools/actors/stuck.ts and walk-at.ts, plus src/game/fp/eyes.ts (eyeTone and facesYou split out of actors.ts so Node can run them). Answered in asks/look.md at 23:44Z, together with look's three 23:06Z questions (when a pair turns marked, how far the heading strays during crouch or leap, how far off a strike begins). Commit 85770443.",
+  "Step 2: tools/actors/eyes-stage.ts now takes --others and --best, which stage a sleeping pack where it sleeps, on the clearest bearing. rise-frames.ts gained a 'fire' step. I rendered rise sheets for the three parks at 24, 12 and 6 m on dinopark-w4: docs/proof/actors/r9/rise-{compact,sprawling,exposed}.jpg. At 6 m, three raptors rise, face you and come at 5 s, and can be counted. At 12 m two heads overlap. At 24 m the pack never rises in the dark parks and shows only specks in the lit one.",
+  "Step 3: tools/actors/strikes.ts (with --held 05) measures, for each way a hit lands, the seconds before the hit the striker was in the frame, the seconds its pair was drawn, the unbroken run up to the hit, the seconds it could have been seen, where the attack began and how far its heading strayed. Medians under 1 s went to gameplay with figures (asks/gameplay.md 23:50Z). None of those causes is in my code.",
+  "Step 4: tools/actors/fell.ts reports what stands between your eye and each man's fall. The opening's men taken outside the door now lie prone, with mark and rifle, by the big one's kill. They lie on the lamp post's side, nearer the door, from the turn to the kill for the rest of the night (opening.ts cutBodies, CUT_BODIES in src/core/data/look.ts, key `cut:<member>`, and fallen() in actors.ts accepts `cut:`). The claw's man gets no body because the claw lifts him out through the tear. Regression tests are in opening.test.ts and actors.test.ts. Commits f42f1b72 and 493bf4a9. Frames: docs/proof/actors/r9/cut-bodies.jpg.",
+  "Step 5: tools/actors/downs.ts counts each night's downs, who made each one, and whether each was seen. Decided with sound in asks/sound.md at 23:52Z.",
+  "Step 6: only checked. Gameplay's large-animal rule (05 step 7) is not on lane/gameplay (head 67e2754f), so nothing was drawn. The apex's seize clip and the planted step already exist.",
+  "Proof: docs/proof/actors/r9/README.md with the sheets, committed as c3cfd996. ready.md lines at 23:46Z (steps 1 and 4) and 00:12Z (steps 2, 3, 5, 6 and the step 4 placement)."
+ ],
+ "measured": [
+  "Step 1: 0 stretches where a pair stays within 12 print px and within 3 m of its distance while you walk 6 m, on the six reference nights. Same with --all. Same on K's build 73f2ef5e. Command: `node tools/actors/stuck.ts [--all]`.",
+  "Step 1: you start 12 m off and walk at the animal for 6 s, and every kind and cause (sight, horn, shot, break, ground, hostile) closes to 0 to 6.8 m, on main and on 73f2ef5e. Command: `node tools/actors/walk-at.ts --park exposed`.",
+  "Step 2: compact and sprawling at 24 m in the dark never rise. Exposed at 24 m in the light rises, warns at 1.5 s, and the members' least gap across your line is 1.15 m (10 px). At 12 m in all parks the least gap is 0.42 to 0.50 m (8 to 9 px; a pair at 10 m is about 9 px wide). At 6 m it is 0.85 to 1.2 m (37 to 46 px). Every pack that rises warns at 1.5 s and turns hostile at 5.0 s. Command: `node .audit/r9/tools/fan.ts` on states from `tools/actors/eyes-stage.ts --stay --others --best`.",
+  "Step 2: on every park, distance and bearing, 2 or 3 of the pack's 3 members stood behind a fence or post. Command: eyes-stage.ts --best log line 'n of 3 members behind standing scenery'.",
+  "Step 3, published rules: 3 hits, all headline. Median time in the frame 0.00 s, pair drawn 0.00 s, could have been seen 9.33 s, coming from 150 to 175 degrees behind. Command: `node tools/actors/strikes.ts`.",
+  "Step 3, held 05: 4 headline hits, 0.00 s in the frame. 3 held-pack hits: 6.50 s in the frame (median), run up to the hit 0.00 s, could have been seen 10 s, attack began at most 34.7 m out, heading off you at most 26 degrees. At -1 s the striker was 71 to 160 degrees off your look, 3 to 5 m away. Command: `node tools/actors/strikes.ts --held 05`.",
+  "Step 4: published, 3 falls with 0 hidden. Held 05, 7 falls with 1 hidden (plant.rosette, compact 326 s). Headline falls land 1.4 to 1.5 m from you. Command: `node tools/actors/fell.ts [--held 05]`.",
+  "Step 5, published: 12 to 22 downs a night, all by your shot. 0 to 11 a night unseen, all with a shot in the second before, at 45 to 72 m (the far plane is 34 m). 0 by a man. Held 05: 1 by a man on two of six nights (compact first-timer 39.1 s at 4.5 m; exposed first-timer 526.4 s at 10.4 m). Command: `node tools/actors/downs.ts [--held 05]`.",
+  "Suite: 1706 passed, 3 failed (the gameplay 530a6048 dark-station tests). Command: `npx vitest run --maxWorkers=3`."
+ ],
+ "not_done": [
+  "Step 2: no frames of the pack's turn after a horn or a shot. The rise-frames 'fire' step exists but was not rendered.",
+  "Step 2: sprawling's 24 m frame faces a truck and shows no member. The staging checks colliders but not drawn vehicles.",
+  "Step 2: packs still merge at 12 m. The fan holds only at the edge of the pack's ground (gameplay's shadowSpot, asked).",
+  "Step 3: the headline strike is still 0 s in the frame and the held pack's run up to the hit is still 0 s. Both causes are in gameplay's rules (asked 23:50Z).",
+  "Step 4: I could not identify the r8 'low red mass' (exposed 24386) from rule state. The headline-hit man still falls 1.4 to 1.5 m away, at your feet (asked whether that is intended).",
+  "Step 5: the 'a man's kill' sound (rifle.shot from him before animal.die) waits on sound.",
+  "Step 6: no large-animal work, because the rule has not landed.",
+  "No gate wanted line, because of the 3 failing tests that are not mine.",
+  "Nothing was checked at a real frame rate. Every frame is stepped on the game clock."
+ ],
+ "decisions": [
+  "I split eyeTone and facesYou into src/game/fp/eyes.ts (pure of the kit) so Node tools can measure what the screen shows. Same logic. Undo: inline them back into actors.ts.",
+  "The cut's outside men lie by the kill at CUT_BODIES {acrossMetres 1.6, backMetres 1.5, spreadMetres 1.2}: lamp post side, nearer the door, prone and settled, from the outside beat on, keyed `cut:<member>`. Undo: delete cutBodies, CUT_BODIES and the `cut:` case in fallen().",
+  "The claw's man gets no body: the cut shows him lifted out through the tear. Undo: add a grab entry to cutBodies.",
+  "Step 5, agreed with sound: your kills are heard near or far as now; a man's kill in his scene is shown; a kill by a man who lives on is heard as rifle.shot from him, then animal.die. Undo: change the per-kind line in asks/sound.md.",
+  "I advised look to push the eye haze out to 48 m, because strikers begin up to 34.7 m out. Undo: keep 30 m.",
+  "I drew no offset to fan a pack. Members are placed by gameplay's shadowSpot, and drawing them off their rule position would lie about where they are. Undo: a view-only spread in actors.ts."
+ ],
+ "asks": [
+  "gameplay (asks/gameplay.md 23:50Z): (1) apply shadowSpot's fan at every distance; at 12 m the members' gap across your line is 0.42 to 0.50 m and two pairs merge. (2) The headline strike comes from 150 to 175 degrees behind and is 0.00 s in the frame: let it come round into view, or let it not land beyond viewDegrees. (3) Count a crouch's window only while the striker is in view; the held pack's run up to the hit is 0.00 s. (4) Is a headline-hit man meant to fall 1.4 to 1.5 m from you?",
+  "sound (asks/sound.md 23:52Z): play rifle.shot from the man before animal.die when actorDown is by 'member' with no member death.",
+  "look (asks/look.md 23:44Z): extend the haze to 48 m and keep the facing test (heading strays at most 26 degrees during crouch or leap).",
+  "A stranger at a real frame rate should check that the cut's men read as dead men, not dressing. Do this at the door and from the map's first steps.",
+  "A stranger should also check whether three raptors at 12 m can be told apart while they stand (two heads overlap in every frame here).",
+  "A stranger should also check whether the big one's hit from behind feels fair at full speed (the Node numbers say there is 0 s of warning in the frame)."
+ ],
+ "dull_or_broken": [
+  "At 12 m a risen pack reads as two animals, not three: two heads overlap until they come.",
+  "At 24 m in the dark a pack never rises and shows as dots by a fence. In the light it shows as specks, not animals.",
+  "The big one kills from behind with 0 s in the frame: the player dies to something never seen.",
+  "A held pack's crouch falls behind a player who keeps walking, so the leap lands from 71 to 160 degrees off the look.",
+  "Far kills at 45 to 72 m are heard, but nothing past 34 m is drawn: up to 11 a night die unseen.",
+  "Packs sleep behind fences or posts on every bearing, so 2 or 3 of 3 are half-hidden wherever you stand.",
+  "A man hit by the headline falls at your feet, 1.4 to 1.5 m away, which reads as a blob under the hands.",
+  "No rifle 30 s after the map in compact and exposed, so the first rise can only be watched."
+ ]
+}

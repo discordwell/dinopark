@@ -1,0 +1,54 @@
+{
+ "commit": "d4b6678e (lane/actors, main 1610ce41 merged in, art/answers 2fa27498 merged in)",
+ "typecheck": "On w4 at d4b6678e, `pnpm -s typecheck` printed TSC OK. The local `pnpm typecheck` passed at each commit.",
+ "tests": "On w4 at d4b6678e, `npx vitest run --maxWorkers=4` printed Test Files 252 passed (252), Tests 2090 passed, 7 skipped (2097). `pnpm -s check:opening` exited 0 and printed only ok and proof-frame lines. The result is in /home/user/trees/lane-actors/.audit/r14/gate-d4b6678e.txt.",
+ "done": [
+  "Step 1, the flinch (66724206). A large animal or the big one struck by a round now plays Astra's `flinch` clip over its planted feet in place of the stunned sag, then turns its head to you once the clip is over. It reads the hit from FirstPersonView.struck, because gameplay's `flinch` event (0b8b6b46) is not on main. HIT_READ.large, largeFlinchSeconds and largeKnockMetres are deleted. The actors.test case was rewritten to check that the head goes back and up, the feet stay put and the turn comes after the flinch; it fails on the old code. Browser frames from w4 at 20 fps: .audit/r14/shots1/shot-stegosaurus-10m-19800-a1--1-*.png and -30m-*.png. Read cold, the frame says a big spiny animal lit up white, its plates jerked up and out, and it is still standing.",
+  "Step 2, the waiting pack (e5908c04). A pack hunter the view stands in idle now plays Astra's `watch` (actors.ts `holding`). That covers a stalker that has stopped, one quiet under your rifle (WARY) and one looking up from its food. Each id starts at its own place in the loop (HOLD.phaseStep), and `headOn` keeps the head on you as the body shifts. Compys keep idle. No holding flag was needed: the holders are read from what the view already gives. There is a new test. Browser frame: .audit/r14/frames/w-sprawling-firstTimer-0185-warn-24/000-032.png. Read cold: a raptor stands at the rifle's tip with its eyes on you, shifts, throws its head up, then turns and comes.",
+  "Step 3, hurt and leaving (3e8e35b7). In the view, a damaged walk now draws as `limp` and a damaged run as `limpRun`, falling back to hurtWalk and hurtRun. The hurt big one walks home in `limp`. In actors.ts, `gait` steps limp by the ground covered at Astra's calibrated paces, and switches a hunter to limpRun above the midpoint of its two paces, keeping its place in the stride. The big one turned by three hits no longer vanishes: in 'away' and out of its pen it is drawn resting, then walking home. Tests were added and updated in actors.test, stunnedBigOne.test, homeward.test and firstPersonView.test. Browser frames from 30 m behind: .audit/r14/frames/limp-*-big-hurt-30m (it lurches side to side with the tail thrown out over one side) beside -big-turned-30m (walks off evenly and shrinks into the dark).",
+  "Step 4, the actors' half (d4b6678e). A new FirstPersonView.coats field (coat by entity key) dresses the animal through Astra's setCoat, with the name checked against coatInk; an unpainted animal gets its own hide back. A test shows the painted animal differs from an unpainted one of its kind, and that the coat comes off when it is no longer named. New tool tools/actors/coat-stage.ts; scene-frames.ts hands a state's `_coats` to the page. Staged browser frame: .audit/r14/frames/coat-compact-firstTimer-0660-far-3-large-20m/000.png, where the painted animal is clearly rust-red under a lamp beside an unpainted blue-grey stegosaurus.",
+  "New tool tools/actors/limp-stage.ts stages the player 30 m behind a hurt large animal, the hurt big one, and the turned big one.",
+  "Asks written to gameplay, core and sound. ready.md has a line for each step, and a gate ask at d4b6678e."
+ ],
+ "measured": [
+  "Full vitest: 252 files, 2090 passed, 7 skipped, 716.6 s. Command: `~/coordinator/bin/on-worker.sh dinopark-w4 actors 'npx vitest run --maxWorkers=4'` at d4b6678e.",
+  "check:opening exit 0. Command: `pnpm -s check:opening` on w4 at d4b6678e.",
+  "Flash and flinch on the print, stegosaurus shot from behind. At 10 m its pixels go from 1386 before the shot to a peak of 2330 at 0.20 s (r2092 flashed), back to about 1070 by 1.2 s. At 30 m they go from 153 to a peak of 270 at 0.20 s, then 143 to 148. Command: `DRIVE_NO_BUILD=1 node tools/actors/shot-frames.ts .audit/r14/shots1 .audit/r14/shot-states --fps 20 --seconds 1.2 --shots` on w4; states from `node tools/actors/shot-stage.ts ... --metres 10,30 --kind triceratops,stegosaurus,diplodocus --per 1 --aim`.",
+  "The flash covers the whole 0.40 s flinch: it lasts about 0.65 s (fireSeconds plus flashSeconds), read from the same frames.",
+  "Only 1 large-animal state found across three parks (compact-firstTimer-0660-far-3). Command: `node tools/actors/alive.ts find .audit/r14/alive --players firstTimer --max 2` on w4. So the step 1 frames are of one stegosaurus only.",
+  "The new test in actors.test checks that the watch phases of three ids in a row are more than 0.15 of the loop apart and that each head is within 20 degrees of you with the body 40 degrees off. Command: `npx vitest run src/game/fp/actors.test.ts`."
+ ],
+ "not_done": [
+  "Step 5, the man's scene starting at its striker. Gameplay's guardSaves[].striker (5dcb39c1) is not on main. A pack scene already opens on the animal where it was drawn the frame before (round thirteen's GUARD_SCENE.struck), which is the same point that field gives. framed.ts was not run again, so the three falls lost with the look turned left (21 of 24 seen in round thirteen) are unmeasured this round. Look's 11:24Z pose ask (keep the striker's head clear of the rifle in the last second) was not taken: it needs look's strike-frames tool to measure.",
+  "Step 6, the bodies jumping at the cut: not measured and not changed. The picture keeps the scene's lay for the night (playSave holds both at `down`). For nothing to jump, the rules would need to take Hit.fell and diesWith's body place from sceneMark/placeOf. The ask of round thirteen stands in asks/gameplay.md.",
+  "Step 4 in a real night. The day's coat never reaches the night: parkStateOf drops it, and LevelAnimal has no field for it. Asked of core. Once it exists, the view fills FirstPersonView.coats for each actor of that pen and for the headline. Not yet done in the pen, loose or as the leader.",
+  "Step 4's staged raptor frame failed. coat-stage stood the eye behind a large dark ship-like prop that does not block sight in the rules, so the painted raptor is not in the frame.",
+  "Step 7 for step 5: no browser frame, because step 5 was not changed."
+ ],
+ "decisions": [
+  "No knock push with Astra's flinch, though the brief says 'away from where the round came'. Astra's contract says the breast recoils over planted feet, and the head turn shows which way the shot came from. Undo: in hitRead.place, apply HIT_READ.knockMetres along the shot for the recoils branch too.",
+  "The head turn to you starts only after the flinch clip ends (Astra: turn the head as it recovers). Undo: set `looksFrom` to 0 in hitRead.place.",
+  "Every pack hunter the view stands in idle plays watch, not only one 'holding while another goes in'; that includes ones looking up from food and ones quiet under the rifle. Undo: drop the `holding()` call in Actors.placed.",
+  "A watching hunter's head is held on you (HOLD.headDegrees 60, with 0.3 of the clip's own looking round on top) instead of the clip's full search, because the brief says 'the head on the player'. Undo: set HOLD.searchShare to 1 and headDegrees to 0.",
+  "limpRun is chosen by measured ground speed (above the midpoint between the limp and limpRun calibrations), not by the rules' mode. Undo: let the view's clip stand by dropping the speed test in `limping`.",
+  "A big one walking home faster than 1.5 m/s plays limp at a higher cadence (stepped by ground covered, as Astra's text says), because large rigs have no limping run. Undo: clamp the stride rate in `limping`.",
+  "Whole and in 'away', the big one is now drawn out of its pen: after a turn, after a call's search, and after feeding on a man. At home and whole it stays undrawn as before, so it still disappears on reaching its pen centre. Undo: revert the `atHome` and `limping` lines in firstPersonView.ts.",
+  "HUD-free coat staging goes through a global `__fpCoats` read in Actors.begin, like `__fpGuardSave`. Play never sets it."
+ ],
+ "asks": [
+  "Gameplay (asks/gameplay.md): set `damaged: true` on the turned path (step.ts:1024), so the turned big one limps home instead of walking home whole. There is no pack-hunter-hurt-and-sent-away state in the rules today; for 07's wound, setting Actor.damaged on a walking hunter is enough, and the view and actors already draw it. The holding flag is withdrawn. Round thirteen's ask about where the fall is placed (Hit.fell and diesWith versus the scene's lay) stands.",
+  "Core (asks/core.md): add `coat?: string` on PenState (copied in parkStateOf, night.ts:160) and on LevelAnimal (copied in generate.ts step 2), so a painted animal wears its coat at night. Also give each test park's leader pen a coat, so a stranger meets a painted animal; REFERENCE_ATTENTION counts paint but no pen carries a coat.",
+  "Sound (asks/sound.md): the flinch's beats (impact at frame 0, chest back from .08 to .13 s, standing at .40 s, one hurt cry) and the limp's footfalls (weak hind foot at phase 0, hip gives at 12%), with every cycle length and calibration pace.",
+  "Coordinator: gate lane/actors d4b6678e."
+ ],
+ "dull_or_broken": [
+  "The white hit flash lasts about 0.65 s and covers the whole 0.4 s flinch, so the flinch is seen only as a flat white silhouette jerking. At 30 m it is a 12 to 15 px blob whose plates flare by a pixel or two.",
+  "From behind at 30 m in the dark, the hurt stegosaurus is a black blob under a parasol with the sight's white ticks on it. Its limp does not read; only the tail swinging out to one side does.",
+  "The hurt big one and the whole one are told apart only side by side: one lurches and the other walks evenly. Alone, the lurch may read as just a big animal walking.",
+  "A whole big one that reaches its pen centre still vanishes there.",
+  "Painted coats show only under a lamp; in the sprawling pair's dark spot both animals are black silhouettes, and past 24 m any coat is gone (far shapes).",
+  "The aiming sight's white ticks sit on the animal in every staged frame where the animal is dead centre, and in the 20 m limp frames they cover most of the body.",
+  "In compact's coat raptor staging, a large dark ship-like prop filled the frame between the eye and the pack, though the rules count no sight-blocking collider there.",
+  "The 'watch' raptor in sprawling stood at the rifle's tip, partly under the barrel; look's 11:24Z finding of the rifle hiding the striker still applies."
+ ]
+}

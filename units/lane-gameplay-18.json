@@ -1,0 +1,66 @@
+{
+ "commit": "7737562e on lane/gameplay (main 1610ce41 merged at 263d88fe). The gate is asked in ready.md at 12:49Z.",
+ "typecheck": "`pnpm typecheck` (tsc) passes at every commit, including 7737562e.",
+ "tests": "On w4 at 7737562e, `pnpm vitest run` printed \"Test Files 252 passed (252)\" and \"Tests 2082 passed | 7 skipped (2089)\". `pnpm check:opening` and `pnpm check:first-half` printed \"all checks passed\". Before the last fix, at 263d88fe, one test failed: seenJumping, where a waiting raptor came to 7.2 m, inside closeMetres 9. I fixed that at the source in 7737562e and did not weaken the test. Earlier runs: 1bc0c8d2 gave 2062 passed / 7 skipped with checks passed; 5c758094 gave 1997 passed with checks passed.",
+ "done": [
+  "Step 1: new tools/night-blind.ts, a walker with no nav graph. It walks toward the lead, turns along anything solid 2 m ahead the way the lead leans, and presses E only where a keycap shows. Its own fight logic is included. It prints minutes lost, seconds to each job, and seconds the arrow aimed through a solid. Finding: reading the arrow loses no time. S's loss comes from walking straight at a place across barriers.",
+  "Step 2 (R157 (2)): the lead's route keeps to open ground. In way.ts, fieldTo takes a Narrow cost: JOB.leadNarrow is 4 m wide at 6x cost, and paths and gates are exempt. New helpers clearWidths, wayCells and navCellCentre.",
+  "Step 2: Lead carries `lamps` (the path-lamp cells on the way) and `marks` (a post every JOB.leadMarkMetres 15 m off the lit paths), behind LEAD_WORLD. litWayOf is exported. I told look the fields.",
+  "Step 2 (R157 (3)): new capWhereE.test.ts. It checks 16 bearings at 6 distances round every job on 3 parks: the keycap shows exactly where one tick of held E starts the pull, from any side, and the lead names the job's own box. New wayInWorld.test.ts: the blind walker ends every park, lost under 25%, first job under 120 s.",
+  "Step 3: new bot profile `slow`: a look every 3 s and a shot 2 s after deciding (BotMind.seen). It is in NIGHT_PLAYERS. Hurts and men are printed below.",
+  "Step 3: guardSaves carries `striker {at, bearingDegrees}`, so the man's scene can start at the striker. Told actors and sound.",
+  "Step 5: OPENING.catchesMost is 2. After two catches the raptor holds off and drops only at the door. Regression test in opening.test, plus the old drop-later test fixed (it hung). Told look where the way out is and asked it to turn the restart toward the tunnel mouth.",
+  "Step 6: a large animal that is shot emits a `flinch {actor, at, from}` event on every hit. Test in animals.test. Told actors and sound.",
+  "Step 6: FODDER.peek. A pack's waiting others take turns showing themselves 8 deg inside the frame's edge, 1.5 s of every 8, then drop back. They walk round the ring at closeMetres. Tests: earnsFrame (fails with forSeconds 0) and seenJumping.",
+  "Step 7: Lead.marks are now counted from each off-path stretch's far end, so a mark stands still for the night (look's 11:07Z ask). Regression test in lead.test; it fails on the old count (compact leg 1, a mark moved 2.8 m).",
+  "Asks answered: look (marks); actors (damaged on a turned big one: declined this round, reason given).",
+  "ready.md lines: after step 2 at 1bc0c8d2, and at the end at 7737562e with the gate asked."
+ ],
+ "measured": [
+  "Blind walker reading the arrow, seeds 0-4 (`node tools/night-blind.ts --seeds 0-4`): 0% lost. First job: compact 75 s, sprawling 12 s, exposed 40 s.",
+  "Blind walker like S, seeds 0-4 (`node tools/night-blind.ts --animals --look 3 --err 20`): 0-3% lost, first job 13-89 s.",
+  "Lamp walker at 7737562e (`node tools/night-blind.ts --parks compact,sprawling,exposed --seeds 0-1 --world`): 0% lost and every night ended. Compact: first job 79 s, ended 598 s. Sprawling: first job 12 s, ended 567-592 s. Exposed: first job 42 s, ended 593-601 s. Arrow through a solid: 16-38 s a night.",
+  "Lamp walker like S (`node tools/night-blind.ts --world --animals --look 3 --err 20 --seeds 0-1`): 0-1% lost, first job 13-91 s.",
+  "No way shown (`node tools/night-blind.ts --world --nolamps`): compact 66% lost (S: 65%), exposed 88% lost, neither ended.",
+  "Strikes, seeds 1-10 x 3 parks at 7737562e (`node tools/night-strikes.ts --who firstTimer|slow|skilled --seeds 1-10` on w4, summed with `python3 .audit/r17/ssum.py`): firstTimer 0.77 hurts / 0.23 men a night (23/23 and 7/7 seen). slow 3.13 / 0.73 (94/94 and 21/22 seen). skilled 0 / 0. 90/90 ended, 0 deaths.",
+  "Strikes before the peek, same command: firstTimer 0.70 / 0.30, slow 3.07 / 0.73. Levers tried and reverted: mendQuietSeconds 120 gave slow 0.70 men; pounce 2/1.2 gave 0.73.",
+  "Men per night for slow, by park (same strikes command, at 1af7e5dd): compact 0/1/2/3+ men on 7/2/0/1 nights; exposed 5/2/2/1; sprawling 3/5/2/0.",
+  "Opening (`node tools/night-strikes.ts --opening dawdle|hesitant|glance|run --seeds 1-5`): 2/2/2/0 catches, all seen, out 15/15.",
+  "Full suite at 7737562e (`pnpm vitest run` on w4): 252 files, 2082 passed, 7 skipped. `pnpm check:opening` and `pnpm check:first-half`: all checks passed."
+ ],
+ "not_done": [
+  "Step 3 target: the slow first-timer is at 0.73 men a night, not 1-2. Neither the quiet mend nor the pounce windows moved it, so both are back at their old values. My guess is that a second hit while hurt is rare because the striker recoils into the frame and is shot.",
+  "Step 3: the portrait's cross coming on the tick the man falls is not checked.",
+  "Step 4: BAND_05 is not changed. One knob cannot give compact more rounds and exposed fewer together. Core says rounds should come from the fights along the walk and handed band.ts back to me; that is next round. The rack event is named to look (`refilled {rounds, taken}`).",
+  "Step 7, mostly not done: core's pack pairing (want/2 spots), the firstTimer bot's 180-degree spin between two stalkers, stranger T's notes (E did nothing at the first relay, racks refill as you pass, the shelter is never named), sound's chitter storm check.",
+  "Look's view still draws the arrow straight through solids within 15 m (I asked look to drop the 15 m clear rule; its 11:07Z reply covers the V only)."
+ ],
+ "decisions": [
+  "LEAD_WORLD = true: the lead's route keeps to open ground and carries the lamps and marks. Reason: the blind walker heading for the light is never lost, while with no way shown it is lost 66-88%. Undo: LEAD_WORLD = false.",
+  "JOB.leadNarrow {metres 4, cost 6}: a squeeze off the paths costs 6x. Reason: the walker squeezed past fences that the nav grid treats as closed. Undo: cost 1.",
+  "JOB.leadMarkMetres 15, counted from each stretch's far end. Reason: a post in sight 40 m ahead at every point of a gap. Undo: a larger value, or drop the marks in withLamps.",
+  "OPENING.catchesMost 2: after two catches the raptor waits for you at the door. Reason: the brief's 'two catches at most'. Undo: 99.",
+  "FODDER.peek {everySeconds 8, forSeconds 1.5, staggerSeconds 3, insideDegrees 8}. Reason: the others waiting at the edge did nothing visible. Undo: forSeconds 0.",
+  "The `slow` bot profile, with lookSeconds on every profile (0 means it always sees). Reason: this measures S's pace. Undo: delete the profile.",
+  "guardSaves.striker is optional in the contract but always set by the rules. Reason: keeps other lanes' fixtures compiling. Undo: drop the field.",
+  "The `flinch` event goes only to large animals (rounds < 0) that are hit. Reason: one hit already kills a raptor. Undo: remove the push in stepActor.",
+  "I edited look's firstPersonView.ts (BREACH_EVENT_KIND) and sound's sounds.ts (`case 'flinch'`) only so the event kinds stay exhaustive. Both edits are marked.",
+  "I declined actors' `damaged: true` on a turned big one. Reason: by Addendum 15 that flag also slows it and lets one hit fewer turn it for the rest of the night. I offered a view-only field instead."
+ ],
+ "asks": [
+  "Coordinator: gate lane/gameplay 7737562e (asked in ready.md at 12:49Z).",
+  "look (asks/look.md, 10:50Z, 11:42Z, 12:30Z, 12:49Z): draw Lead.lamps and Lead.marks (they now stand still); drop the 15 m `clear` rule that sends the arrow through solids; turn the opening restart and the W prompt toward the tunnel mouth; `refilled {rounds, taken}` is the event to show a rack giving rounds.",
+  "actors (asks/actors.md, 11:40Z, 12:32Z): start the man's scene at guardSaves.striker; play `flinch` on every hit to a large animal; tell me whether you want a view-only 'turned' field.",
+  "sound: voice `flinch`; the striker's place is in guardSaves.",
+  "core (asks/core.md, 11:55Z): rounds from fights, not raptors. Core handed band.ts back to me, so the rounds change is mine next round."
+ ],
+ "dull_or_broken": [
+  "The arrow points straight through walls and fences within 15 m of a place (16-38 s a night in the walker), because look's view treats near as clear.",
+  "With no lit way, walking at the place's light loses 66-88% of the night across barriers; this is what S lived. The lamps fix it only once look draws them.",
+  "Hurts cost a slow player little: 3 hurts a night but only 0.73 men, and the ring mends in about a minute (stranger T: 'never in danger of losing').",
+  "Rounds never run short on compact and racks refill as you walk past (stranger T, S); exposed is the other way round. BAND_05 is not yet fixed.",
+  "The firstTimer bot's look spins about 180 degrees every tick between two stalkers 8-10 m off, giving 7-minute standoffs. It is a bot bug, not a player one, but it skews the bot measures on sprawling.",
+  "Peeking raptors that start behind you take a long walk round the ring, so the peek is seen mostly from those already near the frame's edge.",
+  "S woke facing the console in the compact control room, and W walked into the catch (stranger T says the same). The restart turn toward the way out is asked of look."
+ ]
+}

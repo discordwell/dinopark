@@ -1,0 +1,70 @@
+{
+ "lanes": [
+  {
+   "commit": "d54505eb (lane/gameplay; main 6e22b1a3 merged, git status clean; main's later f712e14b merges clean by git merge-tree)",
+   "typecheck": "pnpm typecheck OK at d54505eb (on dinopark-w4, .audit/r23/gate-d545.log), and at every commit this round",
+   "tests": "Whole vitest on dinopark-w4 at d54505eb: 324 files, 2646 passed, 7 skipped, 0 failed. pnpm build OK. node tools/save-check.ts: all checks passed. pnpm check:opening: ok. pnpm check:first-half: all checks passed, tower check all passed. pnpm check:growls (now a gate check): passed (60 nights, 37 bites, none unfair, 0 empty growls). night-hitch: worst tick 24.2 ms, 2 ticks over 20 ms with w4 at load 17. It was 18.0 ms and 0 over at 7c02c3e6. Two earlier gates: 7c02c3e6 green (322 files, 2628 passed), and 1385b1c5 red (2 failures: tools/pack-fight.test.ts and tools/pack-played.test.ts). Fixed in 77665180. Ready lines are in ready.md for 5ee0efb1 (step 0) and d54505eb (steps 1-4 and 5b(1)).",
+   "done": [
+    "Step 0: pack-played 1137/1138 fixed in tools/pack-fight.ts (5ee0efb1). The night's last tick was counted, but no page row sees it. pack-played.ts was left alone. Pack was told. Gate green and ready line posted.",
+    "Step 1: tools/night-growls.ts is the check. For each bite it records the growl and how long before, seen or unseen at the growl, walked round, inside a rest, rest breaks and empty growls. It also prints men and nights lost. It is now tools/night-growls.test.ts and `pnpm check:growls` (gate). The baseline table is printed.",
+    "Step 2: R182 (1) is one change with R177's growl, behind the switch ANIMAL_UNSEEN.walksIntoView in src/core/data/animals.ts (true restores R154). Out of view: growl from where it stands, bite after 2 s; in view, 1 s. One table: growlUnseenSeconds 2, growlSeenSeconds 1, growlHoldsSeconds 4, restSeconds 3. The animal no longer walks round or creeps into the frame. It searches from where it last sensed the player (Actor.sensedAt). One of a pack begins at a time (the striker, the one longest in view). The others wait inside the frame's edge. 3 s rest after any bite. No bite while waking after a death or boarding (AnimalTickInput.helpless) or during the man's scene.",
+    "Bug found by pack's stranded bot and fixed (77665180): a crouched animal kept the growl it gave before the player stepped into a station, then leapt as the player stepped out. That gave 64 one-tick hurts in one night (7 under the old rule). Now a player in a refuge, underground or in the door's grace takes the growl away: it must growl again and wait its seconds. Regression test in src/core/breach/animals/tell.test.ts, checked to fail without the fix. pack-fight's --check now reads the growl under R182 (pack told).",
+    "Step 3: hurt event gets `first` (R181 (3)). BreachState.hurtTold is set at the first hurt and saved. hurt.mapUp is set on today's night from map.raisedSeconds; under the map's night way's stepMapNight sets it. Look's hud.ts already reads hurtTold.",
+    "Step 4: ready.md says the check holds, so the red wash can go.",
+    "5b (1): the guard who died unseen on sprawling from the door is fixed. Hit.seenAt plus seeTheFallen: a man's face is crossed (seenDown) only once his fall has been in NIGHT_PRINT's frame and in line of sight. Regression test src/core/breach/fallSeen.test.ts fails without it. The cause: followScene lays the man in front at the hit (30.7 s, the fall 9 degrees off the look). He goes down about 4 s later, and by then a player turning at 15 deg/s faced about 57 degrees away. The X was crossed anyway.",
+    "5b (2) and (3): the tables give warning-sound-to-bite seconds and fights by minute (below).",
+    "Addendum 31 answered in ready.md: the view turns during a pull (player.ts stride). The pull can be broken by letting go, so bites may land during it after the full growl. Addendum 32 answered: every in-frame rule of mine uses NIGHT_PRINT.fovDegrees (52), none uses camera.fovDegrees.",
+    "Merged main three times (91b04a32, b7ecd13b, 6e22b1a3). Resolved conflicts in contract hurt, hits.ts imports, breachBot rackFor/way, pack-fight imports. Re-pinned five of tools/level-pins.test.ts for round twenty-two's R172 racks and walk, with the reason written above PINNED.",
+    "Asks posted to pack, look, sound, actors and way. Deleted all my /tmp/gp* folders from earlier rounds (120 entries, about 6 GB) as the coordinator asked. No processes of mine are left running."
+   ],
+   "measured": [
+    "Baseline, old rule (21da5a7b), first-timer, seeds 1-10; `bash .audit/r23/table.sh <tree at 21da5a7b> .audit/r23/base2` then `grep -h -v '^{' .audit/r23/base2-*.jsonl`. Bites with no growl at all: compact 20 of 52, sprawling 17/37, exposed 13/28, thin 7/24, rich 21/40, fenced 10/21. Walked round into view: 39, 36, 24, 13, 29, 19. Rest breaks: 5, 8, 5, 2, 16, 5. Bites inside a rest: sprawling 2, rich 4, fenced 1. Skilled: 0 bites everywhere. Batch: 24 nights, 1 bite, no growl.",
+    "After (dbb71c8d), same command into .audit/r23/after3. First-timer bites: compact 41, sprawling 36, exposed 7, thin 30, rich 26, fenced 25. Each with: no growl 0, short 0, in rest 0, rest breaks 0, empty growls 0. Walked round (tool's flag, now only men's scenes and refuges): 14, 11, 4, 7, 7, 8. Skilled bites: compact 0 (10 before the station fix, at 1385b1c5), rich 1 (15 before the fix), others 0. Batch: 1 bite, growl 2 s before.",
+    "Growl to bite, after (after3): median 2.9 to 3.1 s on every place, min 1.23 s (sprawling, a seen growl; the seen rule asks 1 s).",
+    "5b (2), first warning sound to bite (base2 vs after3): sprawling first-timer median 9.27 / min 2.53 s before, 8.1 / 2.6 s after. Exposed median 9.27 / min 3.03 s before, 8.2 / 5.33 s after. Every place's min is at least 1.27 s, and every bite has a growl at least its seconds before it.",
+    "Men lost per night, first-timer, before -> after: compact 1.80 -> 1.60; sprawling 1.50 -> 1.20; exposed 1.00 -> 0.20; thin 0.60 -> 0.70; rich 1.60 -> 0.50; fenced 0.80 -> 1.00. Nights lost (10 nights each): compact 4 -> 1, sprawling 1 -> 1, rich 1 -> 0, others 0 -> 0. Skilled: 0 men and 0 nights both before and after. Commands: `python3 .audit/r23/sum.py .audit/r23/base2` and `python3 .audit/r23/sum.py .audit/r23/after3`.",
+    "5b (3), fights by minute, same sum.py commands. Exposed first-timer: last-third fights mean 0.7 before, 1.2 after; nights with none in the last third 5 before, 3 after; longest gap median 4.1 -> 3.5 min; nights with a gap over 5 min 3 -> 1. Compact first-timer: last-third mean 2.1 -> 2.5, gap over 5 min on 2 -> 0 nights. Skilled rich: last-third mean 0.1, 9 of 10 nights with none, longest gap median 8.6 min (the same before and after). Skilled fenced: gap median 8.8 min, over 5 min on 9 nights. Batch: gap over 5 min on 11 of 24 nights.",
+    "pnpm check:growls at d54505eb on w4: 60 nights, 37 bites, 192 growls, 0 empty, growl to bite median 2.93 / min 1.27 s, men 0.17/night, lost 0, 'check: every bite growled the full time before it, none in a rest, no growl without its attack'.",
+    "Station-door bug: `node .audit/r23/hurts2.ts` (botPlayed compact 5 finisher wound). Hurts 64, of which a page at 5 ticks a frame saw 29 (before the fix). The same night under the old rule: 7. After the fix: 4, and the night ends at 21270 ticks, not 52446.",
+    "5b (1) repro: `node .audit/r23/reyes.ts` on the old-rule tree. Man hit at 30.7 s with his fall 9 degrees off the look, down at about 34.5 s with the player turned about 57 degrees away. `node tools/night-strikes.ts --who firstTimer --parks sprawling --seeds 0-4` on the old rule: falls in frame at the hit 7/7, at the down only 2/7.",
+    "Hitch: `node tools/night-hitch.ts --check` on w4: 24.2 ms worst, 2 over 20 ms at d54505eb (load 17); 18.0 ms, 0 over at 7c02c3e6; 14.3 ms, 0 over at dbb71c8d."
+   ],
+   "not_done": [
+    "Step 5, flares: not started. b31e6480 removed them across 66 files (rules, HUD, input, touch, sound, bot). step.ts and the contract have changed under it too much for a revert, and the HUD and input files are other lanes'. What is different from why they were removed (R153: two of three players took the flare's red light for the danger glow; stranger P never learned the red tube): the red wash goes now (step 4), so red would mean only blood or a flare. Addendum 26 says 'Flares are totally fine'. What a flare does to animals is not measured.",
+    "Step 6 (R172 band re-measured, site size): not done. Way owns the site and racks under the map's night.",
+    "Large animals and the big one: 'one at a time' is only partial. The rest and the growl apply to them, but the committedElse/began rule is wired for packs only. 'Circles wide and calls' for a waiting other is not built: the others always wait at the frame's edge.",
+    "Sound's ask for a strikeOff event when a growl goes stale is not built (answered). Actors' Actor.waits is not built (answered). Way's big-one deadlock (00:24Z) has not been replayed under R182.",
+    "The opening's raptor is untouched: it has its own rules.",
+    "Nothing placed or moved in view, as of today: followScene still lays the man and the striker in front for 0.5 s, and the recoil moves a hurting striker YOU_HURT.recoilMetres back at once. The R154 walk-round and crouch creep are gone under the switch."
+   ],
+   "decisions": [
+    "ANIMAL_UNSEEN numbers: growlUnseenSeconds 2 and growlSeenSeconds 1 are his side's starts. restSeconds 3 is the coordinator's. growlHoldsSeconds 4 is mine: a growl counts until 4 s past its seconds, so an animal that lost its line does not bite on a growl from long ago, and the sound's GROWL.holdSeconds is also 4. Undo: edit the table. walksIntoView true restores R154 whole.",
+    "An attack under way (leap, swing, line charge) keeps its growl however long it runs (the `under` flag). Without this, a triceratops's long line charge went stale and never landed. Undo: drop `under` in attacked/land.",
+    "The rest also covers the man's scene (shielded). Without it a crouch reset during a man's scene and gave an empty growl (compact 10). Undo: resting = helpless || within restSeconds of lastBite.",
+    "Non-strikers always wait at the peek spot inside the frame's edge (FODDER.peek.insideDegrees), never at the old edge outside it. Rule 6 says 'waits where it can be seen'. Undo: peeking(t, a) in the stalk's edgeSpot call.",
+    "A player who goes into a station, underground or the door's grace takes the animal's growl away (unheard()). Rule 2 says it knows only what it senses. Side effect: at a station door a bot that steps in and out is growled at again each time (compact skilled 321 growls over 10 nights, rich skilled 444). Undo: remove the two unheard() calls in step.ts.",
+    "Hit.seenAt: a man's face is crossed only once his fall has been in NIGHT_PRINT's frame. If the player never looks, the X never comes. The man is still lost and counted. Undo: seenDown back to the tick check alone.",
+    "hurt.mapUp on today's night comes from map.raisedSeconds > 0. Under the map's night only way's stepMapNight sets it, so the two never disagree. Undo: drop the mapNight condition in hits.ts.",
+    "pack-fight's --check reads the growl's seconds under R182 and R139's frame second with the switch back. The tool is pack's; pack was told twice."
+   ],
+   "asks": [
+    "Coordinator: please gate lane/gameplay d54505eb (ready.md line). It holds steps 1-4 and 5b(1) on top of round twenty-two and the step 0 fix.",
+    "Look: the red wash can go (ready.md step 4 line). hurtTold, hurt.first and hurt.mapUp are what you read.",
+    "Sound: tell is the growl, with by, at, inSeconds and seen. strikeOff comes next round.",
+    "Actors: draw the waiting other at the frame's edge. Actor.waits comes next round.",
+    "Way: please replay your compact seed 3 big-one deadlock on a tree with R182. Mark AnimalTickInput.helpless for any unbreakable action of the map's night (you said there is none).",
+    "Coordinator: should an animal growl again every time a player steps out of a station door, or keep a growl through a short step in? Today it growls again (decision 5).",
+    "Coordinator: R189 (4) says level-pins differ on his Mac at seed 1 on five places. I re-pinned those same five here for R172. Whoever looks for the cross-machine cause should start from the pins at d54505eb."
+   ],
+   "dull_or_broken": [
+    "At a station door, an animal growls each time the player steps out (hundreds of growls a night for a bot that jitters on the threshold). A person standing in a doorway would hear growl after growl.",
+    "Skilled players still get long empty stretches: rich and fenced skilled have a longest gap of about 8.6-8.8 min, over 5 min on 9 of 10 nights. Rich skilled has no fight in the last third on 9 of 10 nights. R172's 'no gap over five minutes' is not met for a skilled player.",
+    "Exposed first-timer: 3 of 10 nights still have no fight in the last third (5 before). This is the night-local-8 'after 8:00 nothing came at me' complaint, smaller but not gone.",
+    "Most bites now come from out of view (compact first-timer: 27 of 41 unseen at the bite). That is fair only if the growl is heard and placed. It hangs on sound playing the growl from the animal's place, and on the player knowing a growl means 2 s.",
+    "A hurt taken at a station door mends the next tick when the player steps in. The hurt screen could flash for one frame and be gone.",
+    "The waiting other stands still at the frame's edge in its stalk clip until actors get a wait pose. It reads as an animal that forgot you.",
+    "A man's red X now waits until the player looks at his fall. A player who never turns sees men lost on the card with no moment in the night."
+   ]
+  }
+ ]
+}

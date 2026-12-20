@@ -1,0 +1,80 @@
+{
+ "lanes": [
+  {
+   "commit": "162a8592f",
+   "typecheck": "pnpm typecheck passes at 162a8592f, on the trunk machine and on dinopark-w2 (gate 9). It also passed at every commit in between.",
+   "tests": "Everything was run at 162a8592f, with main 3b4c7bed merged (the last PUBLISHED) and git status empty. Whole vitest suite on the trunk machine under the suite lock (flock /home/user/coordinator/.suite.lock npx vitest run --maxWorkers=6): 349 files, 2808 passed, 1 expected fail, 7 skipped. On dinopark-w2 (~/r5-gate9.log): pnpm build ok; node tools/save-check.ts all checks passed; pnpm check:opening ok; pnpm check:island passed. The island check covers parts 0 to 6: the hand, the follower 20 of 20, the stranger, the herds, steady, the day's end three ways, and the six players to the cut. The GATE ask is in /home/user/coordinator/asks/ready.md. Earlier full runs: gate 2 at 560773e0 all green; gate 6 at 80715661 all green except main's tools/play/look.test.ts, which timed out at 240 s at load 30 and passes alone in 93.5 s; gate 7 at 9b1b0165 all green.",
+   "done": [
+    "Step 1 (R185), 9fe41041: with onCut, the cut sets no line, not for one frame. check:island part 5 confirms it: handed over 1 time, no line before or after, 0 texts through the bubble. On the test page with no onCut the line reads only 'The day is over.' New tests: atTheCut in islandLines.test.ts, and a words test that fails on night, dark or 'next ... comes' in any string the day can show (it failed on the old line). check:island's readWords also fails on the word 'night'. The ready.md line says what the last five seconds show. Frames: docs/play/island-screen-5/16-before-the-cut.jpg and 17-day-over.jpg.",
+    "Step 2, a2572992, c1cb9885 and b2ec069d: while the pointer is over the build bar, crates or lots, nothing moves. A changed button keeps its width ('kept'), a spent one stays blank ('gone'), and arriving buttons wait until the pointer leaves. The switch is hidden while the view glides. New check: check:island --only=steady (tools/island-steady.ts). Frames 06-zone-taken and 10-build-bar-hover.",
+    "Step 2b: all four of local-10's wrong clicks now end. (1) The camera slide: the switch hides mid-glide and is read again where it stops. (2) The row reshuffle: pieces keep a fixed order, and a pen slot under the switch is used last. (3) The row moving at the month roll: the bar holds still. (4) The stale 'Click again to buy': held land is let go when the pointer leaves or the month rolls. check:island fails on each. What holds guests now shows without a hover: 'N wanted, N beds, N seats' under the letter, with the limiting one in red.",
+    "Step 3, c1cb9885: the Ice Age's fourth part in one month has its own refusal code, {code:'this-month'}, shown as 'NEXT MONTH'. This is in core's state.ts, acts.ts and step10.test.ts, and core was told. Every refusal that used to answer with a sound alone now has a few words: TWO AT MOST, ONE A ZONE, ROAM ONLY, HUNT ONLY, COAST ONLY, HIGH LAND ONLY, NOT FOR SALE, LOCKED, and NEED $X. Tests cover the codes that stay silent and that 'NEXT MONTH' differs from the 'most' refusal. Frame 11-stegosaurus-refused.",
+    "Step 4, d44f8da7, b2ec069d and 1a9f3775: the tip's numbers are labelled Feeds and View, and Cover shows only when some zone has a loose pack. The resort-next-door house mark is gone. A bare '+3' now carries its security band. A broken pen says 'Broken until Month N'. The bridge money reads 'paid in' and shows as a green pill. A new island opens on the whole island for 2.5 s, then eases in to the landing (frames 01 and 02). Beds and wanted show under the letter. A zone's first pens no longer stand under its own switch. The airstrip line was correctly never sent, because guests were below the seats (core told). Locked paying more than Tours is right by the rules as written (core answered at 00:21Z). The setting a zone is in now shows its pay.",
+    "Step 5, island-cut-frame.ts in 94a7d471, 863deba4 and 61c93425: the slow first frame after the cut is the night's, not the island's. The island screen's own code takes 49 ms of an 11.8 s wait; the rest is three.js shader linking, look's ink, core's frontback and park code, and the first-person view. Told builder in asks/builder.md. On the test page with nothing after the cut the island takes 46 ms, so there was nothing of the island's to remove.",
+    "Step 6, 9c232729: docs/play/island-screen-5/ holds 15 frames from the landing to the cut on seed 6 and a README of every stall. The pass found a real bug: the crates line came up at month 2 after every crate was open. Fixed in da4d1fbc with withdrawn() and a regression test in islandLines.test.ts.",
+    "Builder's 00:11Z ask is fixed: no 'Ours' tip inside the zone the view is in (it stood over the pens' boards and the switch). check:island's hand part checks it with the pointer on a pen's board: tip empty.",
+    "Sound's ask is done: ui.cash is no longer played at the grant, quest or kitchen line, or at the bridge.",
+    "Merged main at each PUBLISHED. Builder's R185 edits in islandWords and islandScreen are kept beside mine, with their 'Edited by the builder lane' notes. check:island now checks the day's end three ways: the real night on ?island=1, the stand-in hand-over, and the stop with &nonight=1. island-fps --played now uses &nonight=1.",
+    "Answered the coordinator's Addendum 32 question in ready.md: no. A restaurant that earns nothing does not say why. Frame: /home/user/trees/lane-island/.audit/r5/rest-after.jpg.",
+    "Answered Addendum 31 (2) in core.md: what the switch, the build bar's hover, the month's pill and a zone's sign could show of running costs without a new panel.",
+    "Removed my temporary worktrees: /home/user/trees/lane-island-nofix and ~/play-island-nofix on w2. All my processes are closed."
+   ],
+   "measured": [
+    "Rows under a resting pointer, before vs after, via pnpm check:island --only=steady (tools/island-steady.ts, seed 6, w2). Before (old screen, 8ef718c8): 24 moves at month rolls; 6 moves when the T. rex arrived (-99 px); 28 moves in the glide; held land was bought after the pointer left and after the month rolled. After (c1cb9885, and every gate up to 162a8592f): 0, 0 and 0 moves, and held land stays wild both ways. The setting case gave 0 moves both before and after, so it does not tell the two apart.",
+    "Day's end, via check:island --only=dayover at 9fe41041 and at every gate. With onCut: handed over 1 time, no line before or after, 0 texts through the bubble. Without onCut: 'The day is over.', month bar 60 of 60 s, 0 bottom-bar buttons, a click opens nothing. On ?island=1 (162a8592f): no card, no line, the night's first frame (breach).",
+    "First frame after the cut, via node tools/island-cut-frame.ts --seed=6 on w2. At 61c93425 (load 11-19): 11785 ms from the act to the night ready, longest gap between frames 11333 ms. CPU self time: island screen (src/game/island) 49 ms; getProgramInfoLog 3915 ms; three.js 2595 ms; src/assets 1590 ms; src/core/frontback 1138 ms; src/core/park 818 ms. Earlier run at 94a7d471: 6401 ms to the night ready. Round four's figure was 14.9 s.",
+    "Test page with nothing after the cut, via node tools/island-cut-frame.ts --seed=6 --alone at 61c93425: island screen 46 ms; longest gap 1700 ms (its usual software-GL whole-island frames).",
+    "Whole island far out (2b), via DRIVE_NO_BUILD=1 node tools/island-fps.ts --played --nocut --months=0,12,21 at 94a7d471 (noSafari, seed 1). Months 1, 13 and 22: 60.0, 55.4 and 54.5 page frames a second; a drawn frame costs 790, 626 and 589 ms on w2's software GL; 602, 734 and 931 elements. At the bell cut: 48.4 fps, then 53.0 fps 30 s on. No earlier figure at these months this round; round four's stranger saw 7.2 fps by month 21.",
+    "Follower on seed 6, via node tools/island-fps.ts --played --seed=6 --player=follower --months=0,12 at 94a7d471: month 1 at 60.1 fps, month 13 at 59.6 fps. At the cut one island frame took 7960 ms ('making the pieces 0 ms'). The profiled --alone run did not reproduce it.",
+    "Airstrip line, from a scratch script over 6 players and 20 seeds (this round): 24 months had at least 140 in beds and no runway, 11 of them with wanted over 150, so the rules can send the line. AA's 147 to 149 guests were short of the 150 seats, so the line was rightly never sent.",
+    "check:island duration, from gate 4 at 6fa5d9c1 on w2 at load 33-36: the players' part ran past the 2400 s budget. Every part before it passed. Gate 9 at 162a8592f at load about 12: passed inside the budget.",
+    "Main's tools/play/look.test.ts at 80715661: timed out at 240 s in the whole suite (--maxWorkers=4, load 30). Alone, with npx vitest run tools/play/look.test.ts --maxWorkers=1: passed in 93.5 s."
+   ],
+   "not_done": [
+    "IslandView.holds (by, lift, unseen) and IslandView.statement are not drawn. Core's fields are not PUBLISHED; statement is also null while ISLAND_COSTS.on is off. For now, the hold line under the letter shows wanted, beds and seats.",
+    "A restaurant (or any building) that earns nothing still does not say why (Addendum 32). Added to my list after the steps.",
+    "Stalls from the step 6 README are not fixed. (1) Nothing says what makes guests want to come ('0 wanted' on the first frame). (2) The build bar's '+3', '+2', '+1' buttons and the bare $2M sprout have no name until hovered or built. (3) A setting's new 'wanted' shows only at the month's end. (4) 'Mammoth ground' does not say it goes on high land.",
+    "Frames 13 (the hunter) and 15 (the fourth Ice Age part refused) were not taken: the follower on seed 6 meets neither.",
+    "The 7960 ms single island frame right after the cut in the --played run is not explained; the profiled run did not reproduce it.",
+    "On the test page, the zoom-out at the cut is kept: it is not the slow frame, so step 5's 'remove it' did not apply.",
+    "The 'red-ringed resort mark' item: I took it to be the resort-next-door mark (now removed) or the station's house-and-shield '+3' (now banded and named once built). I am not sure which mark the stranger meant.",
+    "/tmp from earlier rounds (coordinator 02:48Z): I removed only /tmp/air.ts and /tmp/r5edit.py, which are provably mine. The other island-named files and folders in /tmp may belong to other agents, so I left them.",
+    "Look's 01:59Z note about ScreenUi.lost is for the night's hooks.ts, which is not my file, so I did not act on it."
+   ],
+   "decisions": [
+    "While the pointer is over the bottom bar, a changed button keeps its width and an arriving button or row waits until the pointer leaves. Undo: make place() in islandScreen.ts always lay the row out anew.",
+    "The switch is hidden while the view glides and shown only where it comes to rest. Undo: drop the 'moving' class toggle in drawGroups and its CSS.",
+    "Build pieces keep a fixed order instead of putting lit pieces first. Undo: restore the lit-first sort in piecesShown.",
+    "The pen slots that fall under a zone's switch are used last. Undo: restore the old penSlots order in src/core/data/islandLook.ts.",
+    "A new island opens far out for 2.5 s and then eases in to the landing (ISLAND_LOOK.openFarSeconds). Undo: start zoomed on the landing and set easeIn to null.",
+    "The Ice Age's part past the month's three gets its own code, 'this-month', in core's rules. Undo: acts.ts back to why('most'), with its step10.test.ts pin.",
+    "The hold line under the letter shows wanted, beds and seats (seats only when they limit), with the lowest in red. Undo: remove the .hold span in the letter's drawing.",
+    "'Cover' shows in the land tip only when some zone of ours has a loose pack, and the resort-next-door mark is gone. Undo: restore both in addsHtml.",
+    "No 'Ours' tip inside the zone the view is in. Undo: the z.zone === zoomed branch in the tip's html.",
+    "A line no longer true is withdrawn from waiting as well as from up (islandLines withdrawn). Undo: the old away-only call at the last crate.",
+    "The bridge money reads '... and $10M paid in' and shows as a green 'paid' pill. Undo: LETTER_SHORT.bridge and the 'paid' class.",
+    "I kept the test page's zoom-out at the cut, since the slow frame is the night's. Undo: drop select(null) and zoomTo(null) in dayEnded.",
+    "I put check:island's budget back to 40 minutes after the coordinator's 07:12Z rule, though round five's parts made it longer. Undo: 60 * 60 in its driveBuild call.",
+    "The Addendum 32 frame is of a restaurant I built myself through islandClick on the follower's seed 1 island, because no scripted player builds one. Undo: none needed; the frame is in .audit and not committed."
+   ],
+   "asks": [
+    "builder (asks/builder.md): the first frame after the island's cut is the night's: island 49 ms of an 11.8 s wait. Two possible fixes: build the night and compile its programs before disposing the island, or keep the island's last frame until the night's first frame is drawn. Also told them their R185 edits are kept beside mine.",
+    "core (asks/core.md): keep {code:'this-month'} when merging; the airstrip line was correctly never sent; the question on Locked out-earning Tours (core answered yes, by the rules). Addendum 31: ideas for showing running costs without a new panel. Core replied that ideas (1) and (4) need a per-zone net that is not built yet.",
+    "sound (asks/sound.md): ui.cash is dropped at the grant, quest and kitchen line and at the bridge, as asked.",
+    "coordinator (asks/coordinator.md): main's tools/play/look.test.ts hits its 240 s limit in the whole suite on a loaded w2 and passes alone in 93.5 s. check:island's budget is back to 40 minutes.",
+    "coordinator (asks/ready.md): GATE please at 162a8592f; the Addendum 32 answer (no, with a frame)."
+   ],
+   "dull_or_broken": [
+    "After the cutting click on ?day=island (and now ?island=1), the player sees no new frame for 6 to 12 s on w2 while the night builds its level and compiles shaders. The island is disposed first. This belongs to the night and the hand-over, not the island.",
+    "'0 wanted' on the first frame: nothing says what makes guests want to come. A player learns it only from the Tours hover ('42 wanted').",
+    "Setting Tours does not change the letter's 'wanted' until the month ends, so a player who looks up may think it did nothing (frame 09).",
+    "The build bar's '+3', '+2', '+1' buttons and the bare $2M sprout are icons with a number and a band; their names appear only on hover or once built (frame 06).",
+    "The 'Mammoth ground' button does not say it goes on high land. The letter's mammoth head is the only link between the goal and the button (frame 14).",
+    "A restaurant that serves no one shows nothing at the month's end, and its bar button is a bare fork-and-knife. Close in, the switch covers the building (.audit/r5/rest-after.jpg).",
+    "Every setting pays $0M on an empty zone, so the switch says nothing until animals are in (frame 06).",
+    "The day ends at the Ice Age's fourth part without saying why. This is by design (R185).",
+    "check:island's players part still lists some buttons as 'unsteady' or 'not drawn'. This has been there since round three; it is not new."
+   ]
+  }
+ ]
+}

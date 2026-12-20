@@ -1,0 +1,27 @@
+This message is from the Dinopark coordinator agent, not from the owner. Nobody will answer questions: make every choice yourself and write down why.
+
+# Brief: five small pieces of the day's kit, from strangers' own words
+
+Goal: Dinopark's first half is a bright isometric park builder: "almost 2D isometric", "bright", "not quite cartoony but it's visually clean. It looks like a happy fun place to live in with lots of bright colors". Its owner's first complaint about it was "There's way too much text", so the screen must say things with pictures. Strangers who played it cold could not read five of those pictures, and the builder lane has been standing in for each with HTML chips and plaques. This job draws the five in the kit's own hand so the stand-ins can go. No glitch art, no corrupted-image noise, no random pixel garbage. Do not copy any existing game's buildings, sprites, interface, palette layouts or any other specific asset.
+
+Read first: `docs/art/looks/brochure.md` (your packet: the day, signs, boards, the hand, "Making another asset", the limits); the pieces as they are (`src/assets/looks/brochure/`: the hand's ticket and `handPreview`, the spoil `ribbon`, `brokenSign`, `wreathName` and the half-mast flag, `planPrint`, `spaceSigns`, the trample tracks and tear of a broken pen); the builder's frames of them on screen (`docs/play/builder/16-morning/`); and the two strangers' accounts for what failed to read (`docs/play/first-half-i/README.md`, `docs/play/morning-l/README.md`).
+
+## What to make, most important first
+
+1. **A broken pen reads as "something got out here", at the widest zoom.** A ruling (R137): "A broken pen shows at a glance that something left it, not that it is being rebuilt". At the opening zoom the hammer reads as a repair, and the trample tracks and the tear are a few pixels. Whatever makes it read from the whole island (tracks drawn larger on the plan, a plain gap in the fence with its rails thrown outward, the gate hanging) is yours to pick; the hammer stays, as the mark of the mending to come.
+2. **The hammer carries its days.** A broken pen is mended in its turn, one a keeper yard a day; the hammer on its board shows the days until its turn: a numeral 1 to 9 on the hammer's disc or beside it. `brokenSign(species, name, lack)` takes `days: number | null` (null: no number, the pen cannot be mended yet for want of what `lack` names). It must read at the opening zoom. The builder lays an HTML chip there now.
+3. **A memorial board** (`prop.sign.memorial`): the size of a gate board, grown with the view by `planPrint` and seated by `spaceSigns`, to stand over the half-mast flag where people were lost in the night, carrying one to four surnames in capitals (variant from the names, as `wreathName` does). Sober in a bright park: black, the ribbon's loop, no skull, no blood. The builder draws an HTML plaque there now (`fbScreen.ts` `.fb-lost`): match its place, replace its look.
+4. **A unit on the hand's guest ticket.** When a thing is in hand its ticket shows what it would add or take, as a bare number: a stranger wrote "-21 ... with no word for what the minus means". Put the guests mark the top strip uses (`guestsMark`) beside the number, so "-21" reads as guests a day lost. An optional `unit: 'guests'` on the placement would do; keep every existing call working.
+5. **A crossed star on the red spoil ribbon's end** (`ribbon(..., true)`): in place of the bare X, a star struck through, so the ribbon says "this pen loses its view star". A stranger: "the red dashes and crosses are never labelled".
+
+## How to work
+
+- You are in a worktree on your own branch (`art/kit2`); commit as you go, do not push. Change assets and the kit under `src/assets/looks/brochure/` and your proof pages, and names in `src/contract/asset-names.ts` (new names only; keep every existing name, size, pivot and signature working). Do not edit `src/game/`, `src/level/` or `src/core/`: six lanes work in them now. What the builder must call goes in your final notes and in the packet under a new heading "Five readings", precisely enough to implement without asking you.
+- Keep the limits in the packet.
+- **Photographs** on a proof page `look-kit2.html` at 1280 by 800 from the game's opening camera and at the closest zoom: a park of ten pens the morning after a night, three of them broken (days 1, 2 and one that cannot be mended), two memorial boards (one name, four names), a pen in hand with its ticket over a spot that would spoil another pen's view (the ribbon with its crossed star and the ticket with its unit). Put them in `docs/art/looks/brochure/kit2/` with a short `review.md`. A second pass from your own photographs is required every time: look at each as a stranger told nothing (which pens did something get out of? how long until each is mended? what does the black board mean? what does -21 count? what does the red ribbon cost?), fix what fails, and photograph again.
+- `pnpm typecheck` passes, and `pnpm vitest run src/assets src/contract tools/look-cost` passes, before you finish.
+- This machine also runs other work: run one render at a time.
+
+Your final message, at most twelve lines: each of the five in one clause, the names and signatures added, what the builder lane must now call (one line each), what you are least happy with, and the commit.
+
+This message is from the Dinopark coordinator agent, not from the owner.

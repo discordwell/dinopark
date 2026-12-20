@@ -1,0 +1,70 @@
+{
+ "lanes": [
+  {
+   "commit": "6d837ceb2 (lane/play head, a docs-only merge of main b4822645 on top of the handoff page 426ff65e; gate ask written in asks/ready.md at 09:40Z)",
+   "typecheck": "pnpm typecheck passes at every commit. The last run, at 7dba7d0b, printed nothing (exit 0).",
+   "tests": "On w4 at 7dba7d0b (main merged; only a docs file changed after that): \"Test Files 354 passed (354) / Tests 2825 passed | 1 expected fail | 7 skipped (2833) / Duration 1000.89s\". pnpm build printed \"built in 7.42s\". node tools/save-check.ts printed \"all checks passed\". pnpm check:opening exited 0. Here at 7dba7d0b: tools/play, heardWords.test and same-bits.test gave \"Test Files 7 passed (7), Tests 30 passed (30)\"; purity and level-pins gave \"2 passed, 8 passed\". Two earlier w4 suites, at aa108e9d and 688382c3, each had 2 failures. Both were time limits hit at w4 load 27 to 32: look.test's strike night (240 s) and night.test's CPU budget for 20 minutes of waiting (22.7 s against 10 s). Both tests passed when run alone on w4.",
+   "done": [
+    "Step 1, aa108e9d. Why the Mac makes different levels: the rules called Math.sin, cos, tan, atan, atan2, asin and hypot, plus **. ECMAScript leaves the last bit of these to the engine, and V8 compiles them per CPU. Moving Math.sin up one ulp changes exactly compact, sprawling, exposed, rich and fenced and leaves thin alone, which is the Mac's pattern. Fix: all 264 such calls in src/core and src/level now use src/core/geom/exactMath.ts. That file ports fdlibm and V8's hypot using only + - * / and sqrt, which IEEE fixes to the bit. src/purity.test.ts fails if a new call appears. tools/same-bits.test.ts spies on Math and finds zero such calls while making the six levels, playing a night and playing proof r2. The pins are unchanged. The command for the Mac: node tools/same-bits.ts.",
+    "Step 2, 2f2ef502. The night look now names what blocks the way within 10 m ahead, which side a door is on, sight by height (a fence hides nothing; a wall or a trunk does), and that map water stops you. Example lines: \"  water (it stops you: nobody wades in), 12 o'clock, 1 deg left, 7 m, from 41 deg left to 39 deg right\"; \"  staff shelter (door shut), its door on the west side, facing you, 11 o'clock, 20 deg left, 207 m\"; map key \"~ water (all of it stops you: nobody wades in)\". tools/play/look.test.ts checks these against the rules' own functions.",
+    "Step 3, 1a3c4316. The island look uses only words the island screen shows. It is 11 lines at month 13 with nothing selected (it was 47) and at most 25 when a zone is selected or hovered (op=look&zone=<n>). A Restaurant, stable or zone that earned nothing says why. The note to the island lane is in asks/island.md.",
+    "Step 4, ffd18239 and 3a9c50b9. The batch command: node tools/play/batch.ts --policy=firstTimer --places=compact,sprawling,exposed --seeds=1-10 [--way=map] [--racks=empty]. It prints a table with ending, minutes, rounds fired, hits, men lost, blows landed, deaths, minutes dry, longest dry stretch and jobs done. night.test.ts now starts two night servers at once, sends each thirty acts, and finds the transcripts and summaries byte-identical.",
+    "Step 5, 688382c3. The README's first screen now says what the tools cannot tell: nothing is heard, nothing is seen, there is no aiming, and the clock does not run between acts. It also says the scripted players read the whole game state.",
+    "Addendum 33 for the tool, 47e5791b. Step mode prints plain words beside each sound, e.g. `+0.27s animal.hiss (a hiss) loud 0.512 behind near`. The words come from one table, src/core/data/heardWords.ts, which the native tool reads too. The sound lane owns the words; I seeded them and told it in asks/sound.md. docs/play/HOW.md is now 698 words, and tools/play/guide.test.ts keeps it under 700.",
+    "A bug the batch found: on the map's night the harness held the map up for good, because M is a press there, not a hold. So the scripted first-timer never fired in 45 minutes, while driving the core directly it escapes at 30.67 minutes. A change of the map is now a press of M. The new test in night.test.ts fails without the fix.",
+    "Merged main four times. Each code merge brought new rules code using Math trig or ** (way, desk, room), which my purity test caught. I moved it onto exactMath and added exact.powDyadic for the desk's keepers' volley share (0.5). The pins are unchanged.",
+    "Told gameplay in asks/gameplay.md how to run the dry-player batch, with the numbers. Told the way lane about the slowdown in asks/way.md. Wrote the Mac command in asks/coordinator.md. Wrote ready lines for every step and the gate ask in asks/ready.md.",
+    "Wrote docs/dev/handoff/play.md. Deleted my /tmp folders here and the play tree and its lock on w4."
+   ],
+   "measured": [
+    "Making the levels, before step 1: 66600 hypot, 109 atan2, 1730 sin and 1730 cos calls. After: 0, from tools/same-bits.test.ts (Math spied).",
+    "exactMath against Math, 100k inputs per range below 2^20\u00b7pi/2: 0 differences for sin, cos, tan, atan, atan2, asin and hypot (.audit/play/compare.ts).",
+    "Level hashes before and after step 1 are identical to the pins: compact e0d5da7650, sprawling a05ab3e6b8, exposed 73f8d9abf9, thin 67ef52ab80, rich 22cd45b7ff, fenced a8f315cdde (node tools/same-bits.ts, here and on w4).",
+    "Island look line counts: 11 with nothing selected (month 13, follower) and 15 with a zone selected; it was 47 (node .audit/play/isle2.ts 12 follower).",
+    "20 minutes of waiting through the harness: 4.7 s of thread CPU at 9857eba5 and 4.2 s at head, idle machine (a /tmp timing script calling createNightPlay with act([], 36000)).",
+    "Strike look test alone: 65 s at head, 77 s at base (npx vitest run tools/play/look.test.ts -t strike).",
+    "First-timer on compact through the batch with the tool's 250 ms reaction added: no ending, 0 rounds in 45 minutes. With no reaction added: escape at 22.19 minutes, 14 rounds (node tools/play/batch.ts --policy=firstTimer --places=compact --reaction-ms=0).",
+    "Six nights through the batch with 4 jobs took 37 s at load 20 (node tools/play/batch.ts --policy=firstTimer --places=compact,exposed --seeds=1-3).",
+    "First-timer on the map's night, seeds 1-6 per park, on rules before the 07:00Z merge: men lost 22, 17 and 26 (compact, sprawling, exposed); dry 8.6, 8.9 and 9.8 minutes a night on the mean; with every rack empty, men lost 21, 26 and 31; skilled player: 3, 5 and 2 men lost, never dry (batch.ts --way=map [--racks=empty]).",
+    "The same first-timer table on the merged rules: men lost 22, 10 and 26 (3.7, 1.7 and 4.3 a night); dry 9.1, 2.4 and 7.2 minutes a night on the mean, 10.7 at the longest; all 18 nights escaped. The table took 41 min 27 s, against 1 min 51 s before the merge (time node tools/play/batch.ts ... --way=map).",
+    "Exposed seed 1, map's night, every rack empty: 260 s for one night in one process, against 24 s with the racks full (a /tmp script calling playOne). A CPU profile of 8 minutes of that night: 50 s in MinHeap.pop (way.ts:313), 39 s in stepField (way.ts:108) (node --cpu-prof).",
+    "HOW.md: 703 words before, 698 now (wc -w docs/play/HOW.md)."
+   ],
+   "not_done": [
+    "I never watched step mode print the sound words in a live browser. The change is spoken() in tools/proof/hand.ts, wrapped around the sound lane's heardLine, and it typechecks.",
+    "Nothing done for 'the growl in place of the red wash'. No ask reached me, and the sound's name is not known yet. When that sound lands it needs a row in heardWords.ts; the look already reads the wash from screenMarks.",
+    "The two time-limited tests (look.test strike night, night.test CPU budget) still fail on a worker under load near 30. I left the limits alone.",
+    "src/game/sound/engine.ts hearCue still uses Math.hypot and **. So what the native tool says it heard, at the edge of hearing, could differ by a bit between machines. That file belongs to the sound lane.",
+    "No look-only batch policy for the map's night beyond `stand` and module policies. So every scripted row reads the whole state, not what a player sees.",
+    "The map's-night slowdown since main took the way lane's warmed fields (about 20x slower in the batch) is not fixed. It is in the way lane's code; I reported it."
+   ],
+   "decisions": [
+    "Exact maths by porting fdlibm and V8's hypot, not by correct rounding. My correctly rounded draft disagreed with V8 on 3.7% of sin inputs; the port matches V8 on x64 to the bit and is deterministic everywhere, so this machine's pins stay as they are.",
+    "exact.powDyadic, which takes powers in 1024ths using square roots, replaces Math.pow for the desk's 0.5 volley share. Any other exponent throws and asks for 1024ths in the data. It may differ from Math.pow by an ulp.",
+    "Scripted policies in the batch run with no added reaction, because their profiles already carry one. Adding the tool's 250 ms on a choice made every tick froze them.",
+    "--racks=empty empties every rack from the door, to answer 'a player who runs dry and walks on' without changing the core's bot. This uses the bot's own stranded branch.",
+    "'Dry' counts from the first moment the player held a round and covers both guns, so the opening before the pistol is handed over does not count.",
+    "I seeded heardWords.ts myself and put it in src/core/data, so step mode could print words today. The sound lane owns the words. Every word describes the sound only; 'claw' and 'red glow' are avoided because look.test ties those words to the screen's marks.",
+    "To fit the sound lane's ears.ts heardLine, the words go into the line by wrapping heardLine in hand.ts. I did not edit the sound lane's file.",
+    "The night server listens on port 0 when asked and names the port it took, so the two-server test can find free ports.",
+    "The batch's empty-rack test plays compact's map's night. Exposed seed 1 takes 260 s since main's way changes.",
+    "Each merge of main put new rules code onto exactMath in the merge commit itself, rather than relaxing the purity test."
+   ],
+   "asks": [
+    "Coordinator: any candidate that holds lane/play will fail src/purity.test.ts if another lane's new rules code uses Math.sin, cos, atan2, hypot, pow or **. The fix: run exact.hypot2, square, powInt or powDyadic from src/core/geom/exactMath.ts on that code, as the handoff page says.",
+    "Coordinator: the Mac's command is `node tools/same-bits.ts` (exit 0 means same bits), then `npx vitest run tools/level-pins.test.ts tools/proof/run.test.ts tools/same-bits.test.ts`.",
+    "Sound lane: correct the words in src/core/data/heardWords.ts (asks/sound.md).",
+    "Way lane or its successor: the map's night is about 20x slower since the warmed fields landed (asks/way.md). My suggestion that fieldTo's memo misses on a goal that moves is a guess, not measured.",
+    "Gameplay: a first-timer loses 3.7, 1.7 and 4.3 men a night on the map's night against Addendum 14's target of one or two, and is dry about 7 to 9 minutes a night on compact and exposed (asks/gameplay.md)."
+   ],
+   "dull_or_broken": [
+    "Before the fix, on the map's night, every run through tools/play/ left the map up for good once it was raised. A word player's do=lower did nothing either. Any earlier map's-night account that used the native tool rests on this.",
+    "With the map raised, the scripted first-timer through the tool fired nothing for 45 minutes; no player would read that as the game.",
+    "The map's night through the batch is slow: 18 nights took 41 minutes, and one night (exposed 2) ran about 30 minutes alone. A balance question over 10 seeds a park is an hour or more.",
+    "Even with the racks as built, the first-timer on the map's night is dry for long stretches, 9 to 20 minutes on some nights (compact 1: 20.4), and loses 3 to 5 men on most nights. This matches his side's 'a man died every time the player was hurt'.",
+    "The old island look listed keep, single, paint, ice and stake with no meaning. There is no paint button at all.",
+    "Nothing in step mode's old sound lines told an agent what animal.tell, animal.near or animal.coming sound like. All three of his players learned those names by being hurt."
+   ]
+  }
+ ]
+}

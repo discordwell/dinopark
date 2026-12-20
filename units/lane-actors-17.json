@@ -1,0 +1,65 @@
+{
+ "lanes": [
+  {
+   "commit": "7a1df32e (lane/actors, main 9a9d1b49 and lane/look 67c2f8ff merged; ready line at 2026-12-19T18:56Z asks for the gate and supersedes b93e6bd8)",
+   "typecheck": "TSC-OK at 7a1df32e on dinopark-w4 (`pnpm -s typecheck && echo TSC-OK`, .audit/r17/gate-7a1df32e.txt). Local `pnpm typecheck` passed at 6b0971f2 and at 7a1df32e.",
+   "tests": "At 7a1df32e on w4: 288 test files passed, 2370 tests passed, 7 skipped (2377). Build OK. check:opening exit 0. save-check printed \"all checks passed\", exit 0. Earlier gates were also green: c373fc00 (281 files, 2322 passed, 8 skipped) and b93e6bd8 (283 files, 2338 passed, 8 skipped). At 6b0971f2, src/game/fp plus src/core/view ran locally: 47 files, 425 passed.",
+   "done": [
+    "Step 1, done (cause found for f281; f138/f139 reconstructed, not reproduced exactly). New tool tools/actors/kill-frames.ts. framed-run.ts now records heldAtCross. New test src/game/fp/framed.test.ts (5470b58c): a face crosses only after the frame has held the dead man for at least 1 s, checked over 3 reference parks, still and with a round 1 tick after the save. Checked that it fails: flipping the scene's yaw fails all 3 parks. The f281 purple body at the STAFF door was mine: round nine's cutBodies laid a man the R160 row no longer holds. Removed in 2ae0602c, with an opening.test that fails on the old code with ['outside','cut:2','cut:3']. W's f138/f139: a round fired 1 to 9 ticks after a save kills the scene's striker through the R135 trail. Page frames .audit/r17/k1 and k2 (kill-exposed-1-six.png, kill-exposed-2-eight.png) show the man drawn and seen in that case. f139 itself looks like the rules' layout with no scene (the man under the left hand), and I could not reproduce that page.",
+    "Step 2, done (c373fc00). The claw no longer stands idle while it waits: it warns for 1.3 s, then sinks into the attack coil for 1.1 s, and repeats (CLAW_WAIT in look.ts). opening.test now checks a player who only turns the view never sees it idle. Frames: .audit/r17/claw-wait-4.png and claw-wait-sheet.png at c373fc00, and .audit/r17/claw2-sheet.png at 6b0971f2. Gameplay will cap the hold at about 15 s from the drop next round. Moving the eye to the exit is asked of look (a light from behind); not done here.",
+    "Step 3, partly done. watcherGaze is wired for watch and pace followers (e62de1cf). The stagger read follows WOUND.staggerSeconds when present (8bb21fe1); that number is on lane/pack aa949959, not on main. The far hurt flash grows from 0.12 s at 10 m to 0.3 s from 18 m (afbbbb31, TURNED_READ.hurt.far). Before and after frames of the twelve staged moments: .audit/r17/fb (8ad51cde), fa (afbbbb31), fc (7a1df32e). Strips are in .audit/r17/strips.",
+    "Step 4, done. Merged art/raptor-display 291528a2 (91697e91). New regression src/game/fp/warning.test.ts (b93e6bd8) covers every species as a pack and as a pen animal, warning at 15 m. Only the velociraptor shows a crest taller than wide, and only the dilophosaurus a frill wider than tall; all 10 cases pass. The old quills fail it ('display 18 x 4 px'). Page frames at 2.5 m (claw2-sheet.png, frames 016-024) show the red quill crest and the split red tail tip in warn.",
+    "Coordinator 18:15Z: merged lane/look 67c2f8ff (6b0971f2), resolving the look.ts conflict (CUT_BODIES stays gone, WATCHING kept). Then merged main 9a9d1b49 (7a1df32e). Full gate green there; ready line written.",
+    "Cleanup: removed the local before-worktree /home/user/trees/lane-actors-before. Stopped two of my own superseded gate runs on w4 (8e0e789b and 6b0971f2) by the PIDs of their process trees. Nothing of mine is still running on w4."
+   ],
+   "measured": [
+    "Flash pixel proxy, my own measure: pixels within 10% of #fff4e0 in a 960x200+0+100 crop, frames 000-009 and 020 (.audit/r17/flash.sh, ImageMagick convert -fuzz 10%). Frame 000 is 0.1 s after the fire script starts. Frame 001 is lit in fb, fa and fc alike. Frame 002 (0.3 s) stands above its moment's baseline in before 1/12 (sprawling-1-24m, which also stays bright later) and in after 12/12, both fa and fc. Example: compact-2-24m frame 002 reads 341 px before and 440 after, against a baseline of 341. sprawling-1-15m frame 002: 389 before, 854 after (fa), 951 (fc).",
+    "Frames 003-059, after against before: every moment differs in 50-57 of 57 frames (`compare -metric AE -fuzz 2%`). The differences are small: sprawling-1-15m frames 010, 030 and 059 differ by 45, 117 and 288 px. So the reads after the flash do not change.",
+    "Q1, was it hit or missed: by eye and by proxy, the white hurt flash shows in 12/12 before and 12/12 after. A flash still lit at 0.3 s: 1/12 before, 12/12 after (proxy above).",
+    "Q2, how many follow (the truth is two): by eye on frame 045 (4.6 s), two shapes are readable in 3/12 before and 3/12 after (compact-2-15m, sprawling-1-15m, exposed-1-15m). At 20 m one small shape shows; at 24 m nothing or one blob. Montages /tmp/m45.png (fa) and /tmp/m45c.png (fc).",
+    "Q3, which one is hurt: 0/12 before and 0/12 after. Past the flash both are black shapes at 17-31 m, and the limp does not show in a still (fa/rise.txt: the hurt one limps at 24-28 m at 4.6-6 s).",
+    "Q4, what it does over the body: not stageable on main, because pack round two (mourn) is not on main. 0/12 staged.",
+    "rise.txt (fa): at 6.0 s every pair is in wander/keep, the follower walking at 17-28 m and the hurt one limping at 24-27 m. None reaches watch or pace within 6 s, so watcherGaze never shows in these frames (`grep -E \" 0(45|59) \" fa/rise.txt`).",
+    "Before frames ran at 10 fps with --script fire:6, 720 frames each set (`node tools/actors/rise-frames.ts .audit/r17/f{a,b,c} <twelve states> --fps 10 --script fire:6` on w4 as actors-a and actors-b).",
+    "Step 1 probe: a round 1-9 ticks after a backTurner save killed the scene's striker in 11/12 (`PARK=exposed node .audit/r17/run-probe.ts .audit/r17/kill-probe.ts`).",
+    "Claw hold before step 2: 'idle' at 2.50 m from 5 s to 30 s with the view turned only (`node .audit/r17/run-probe.ts .audit/r17/claw-state.ts`, sprawling).",
+    "Gate at 7a1df32e: 288 files, 2370 passed, 7 skipped, 1127.74 s; opening-exit 0; save-exit 0 (`~/coordinator/bin/on-worker.sh dinopark-w4 actors '<gate command>'`, .audit/r17/gate-7a1df32e.txt)."
+   ],
+   "not_done": [
+    "Step 3 was not read by a cold stranger. All Q fractions are my own reads and a pixel proxy. The frames end at 6 s, before any follower reaches watch or pace, so the watcher eyes are not measured.",
+    "Step 3's WOUND.staggerSeconds is not on main (lane/pack aa949959). My stagger read is optional and inert on main, and the stagger is not seen in any frame.",
+    "Step 1: I did not reproduce W's exact f139 page (a man lying under the hands with no scene). Gameplay is asked to have fireRay pass an actor that a scene holds.",
+    "Step 2: nothing yet draws the eye to the exit. It is asked of look (a light from behind toward the exit). Gameplay's 15 s cap comes next round.",
+    "Step 5 (men laid by the rules: Hit.fell, diesWith, HeadlineState.turnedAt): blocked. gameplay 2b7da443 is not on main.",
+    "Step 6 (the island's leaders, ?islandcut=): blocked. gameplay 610dc4d5 is not on main.",
+    "No page frame of the R165 display at 15 or 24 m on a night. The wound frames have attention 'ignoring', so no warn. The display is checked in node by warning.test and on the page only at 2.5 m (claw2)."
+   ],
+   "decisions": [
+    "Removed round nine's cutBodies outright, not hiding them per row: R160 says the row does not hold those men. Undo: restore CUT_BODIES and cutBodies() from 2ae0602c^.",
+    "The claw's wait loops warn 1.3 s, then coils 1.1 s (CLAW_WAIT). Undo: set both to 0 in src/core/data/look.ts, or revert c373fc00.",
+    "watcherGaze replaces the generic animalGaze only for a pack follower in phase 'keep' with clip watch or pace. Undo: revert e62de1cf.",
+    "The hurt flash grows from 0.12 s at 10 m to 0.3 s at 18 m (TURNED_READ.hurt.far). Undo: set far.flashSeconds to 0.12.",
+    "With WOUND.staggerSeconds present, the struck read does no catch and no part-way recoil, because the rules hold the stand. Undo: revert 8bb21fe1.",
+    "The framed check needs 1 s held (HELD_SECONDS in framed.test.ts) of at least 12 rows at 16:10 (SEEN_ROWS). Undo: change those constants.",
+    "In the look.ts merge, I kept WATCHING and left CUT_BODIES deleted. Undo: re-add CUT_BODIES (nothing uses it now).",
+    "I stopped my own superseded gate runs (8e0e789b, 6b0971f2) by PID so the one at the newest head finished sooner. Undo: none needed; rerun the gate command at those commits."
+   ],
+   "asks": [
+    "gameplay (written): fireRay should pass an actor that a man's scene holds (busy.dies), so a round right after a save does not kill the striker mid-scene. Also the claw's bite cap; they answered: about 15 s from the drop next round, no circling.",
+    "look (written): a light from behind toward the exit in the opening, and watcherGaze driven from actors.",
+    "graphics (written): a feint clip, a far-wound knockdown that reads past 20 m, and an over-the-shoulder watch.",
+    "pack: put WOUND.staggerSeconds on main so the stagger read becomes live.",
+    "coordinator: gate 7a1df32e (supersedes b93e6bd8). Steps 5 and 6 wait on gameplay 2b7da443 and 610dc4d5 reaching main."
+   ],
+   "dull_or_broken": [
+    "Which one is hurt is unreadable in 12/12 staged frames past the first 0.3 s: two black shapes at 17-31 m, with the limp invisible in a still.",
+    "At 24 m nothing of the pair shows after about 1 s in most moments. A player sees the flash and then an empty night.",
+    "The followers take more than 6 s to reach watch or pace, so for the first 6 s nothing looks back at you.",
+    "In sprawling-2 the pair stand behind the rail and the sign banners, a dark blob under bright posters.",
+    "The opening's claw in coil shows only its red crest toward the eye at 2.5 m. It reads as a red blob, not a head, for about a second of each loop (claw2 frames 004-012).",
+    "A body at night: a man killed while his scene plays can still be shot into a death the scene never shows (W's f138/f139). The striker flashes white and then the man lies under the hands.",
+    "The opening still holds a mouse-only player forever until gameplay's cap lands."
+   ]
+  }
+ ]
+}

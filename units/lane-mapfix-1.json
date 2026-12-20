@@ -1,0 +1,54 @@
+{
+ "lanes": [
+  {
+   "commit": "d18be3e7 (lane/mapfix: f6f5c2bf input fix, 2b360063 view fix, then merges of main a623236c and d18be3e7 with main 0f785d36; main has since gained only docs/design/round-7 and STATUS.md, which I did not merge so the green run still applies to this exact commit). Gate requested in /home/user/coordinator/asks/ready.md.",
+   "typecheck": "`pnpm typecheck` (tsc) exit 0 locally at f6f5c2bf, 2b360063, a623236c and d18be3e7; passed on dinopark-w4 as well.",
+   "tests": "On dinopark-w4 at d18be3e7: \"Test Files 322 passed (322) / Tests 2636 passed | 7 skipped (2643)\", SUITE_EXIT=0; pnpm build BUILD=0; node tools/save-check.ts \"all checks passed\" SAVE_EXIT=0; pnpm check:opening OPENING_EXIT=0. Earlier at a623236c: 320 files, 2618 passed, 7 skipped, and all three checks green. Locally: src/game/app/mapKey.test.ts 3 of 3 pass (2 of 3 fail when session.ts goes back to firstPersonOf); src/game/fp/heldMap.test.ts 6 of 6 pass (the 2 new ones fail at the old 0.3 drop); src/game/tech/input.test.ts plus src/game/app: 8 files, 58 tests pass.",
+   "done": [
+    "Cause, in two sentences: the keys kept the map up only while M was held down (src/game/tech/input.ts, R42's hold), but 08 section 2.2 and R186 (1) say M raises the map and M lowers it. In the coordinator's hand log (/tmp/myhand/log.txt), every picture was taken 0.8 to 1.5 s after the keyup, when the rules had map.raisedSeconds 0 and no knock. So the paper had already gone down with the key, and the 'lowered pistol' in his frames 007 to 011 is round eight's walking carry (HANDS.drop: nothing near), not the map.",
+    "Reproduced on a local build of main 938019e1 with the hand: holding M through the picture draws the whole night sheet (.audit/hand1/006-mheld.jpg); after keyup the pistol is back (007-mup.jpg).",
+    "Hypotheses tested: (a) is false as stated. `knocked` lasts only while the map is held, and the warning knock fires only on an animal's ignoring-to-warning turn within MAP.warningLowersMetres. But the warning knock does fire under the map's night on main: a pair's warning knocked my just-raised map within 2 s (.audit/hand2/002, 003). (b) is false for the raised map: its face spans 33.2% to 99.1% of the frame at 16:9 and 16:10. (c) was the right family: the key was a hold, not an edge.",
+    "Fix 1 (f6f5c2bf): input.ts records a press (mapPressed: M or Tab going down, repeats ignored) and an injected hold (mapInjected). A new breachInput(b, tick), called by session.ts, does this under the map's night: a press raises the map when b.map.raisedSeconds is 0 and lowers it otherwise, and between presses the map stays as the rules left it. Today's night keeps the hold. advanceBreach's input.map still means 'up this tick', so bots, tests and tools are unaffected. Regression test: src/game/app/mapKey.test.ts plays compact under &way=map through createSession with press and release between ticks.",
+    "Second bug (2b360063): knocked down under the map's night, the night sheet was drawn 0.3 m low with no gun. Its face spanned 98.6% to 164.5% of the frame's height, so only 1.4% showed. A player holding M saw the gun drop and nothing come up. I added MAP_FACE.way.knockedDrop 0.25 (src/core/data/look.ts), used it in firstPersonView.ts's knocked-under-way line, and added a heldMap.test.ts describe from a played map night. The face now spans 87.7% to 153.6%, about the same as today's knocked map at 88.9%. With the press, a knock also leaves the map down after one tick, with the gun back in hand.",
+    "After pictures, from a rebuilt local build with the coordinator's own presses (keydown, 400 to 500 ms, keyup, then a picture): .audit/hand2/005-later.jpg and 008-tap4-up-9s.jpg show the map still up 9 s after a 400 ms tap; 006-tap3-lowered.jpg shows a tap lowering it with the pistol back; 004-tap2-down.jpg shows the sheet hung low during a man's scene (R123). Before: .audit/hand1/006-mheld.jpg and 007-mup.jpg. All in /home/user/trees/lane-mapfix.",
+    "Told way (asks/way.md: nothing is needed of them; for a person, 'until you let go' now means 'until the next press'; their warningKnocks false still matters), look (asks/look.md: the one line on what I changed in their files, plus the scene branch below) and the coordinator (asks/coordinator.md). Notes are in /home/user/trees/lane-mapfix/.audit/mapfix-notes.md."
+   ],
+   "measured": [
+    "Raised night sheet face spans 0.332 to 0.991 of frame height at 16:9 and 16:10. Knocked at the old 0.3 drop: 0.986 to 1.645. Knocked at 0.25: 0.877 to 1.536. Today's knocked map: 0.889 to 1.655. Today's raised map: 0.222 to 0.934. All from a scratch vitest using heldMap.test.ts's faceSpan (`npx vitest run src/game/fp/scratchMap.test.ts --maxWorkers=3`; file since deleted).",
+    "While the night sheet rises, the face top is at 1.058, 0.868, 0.630, 0.420 and 0.332 at raisedSeconds 0.1 to 0.5 (same scratch test).",
+    "Local page drew 5.3 frames per second (`curl localhost:48721/?op=fps`) and later 6.4 (`curl localhost:48722/?op=fps`).",
+    "Coordinator's shots came 0.8 to 1.5 s after keyup (timestamps in /tmp/myhand/log.txt, e.g. keyup 01:36:54.161Z, shot 01:37:03.877Z).",
+    "A member took a hit at row t 1367 in the played rows (`curl localhost:48722/?op=played&name=p2`, .audit/hand2/played-p2.json), which put tap2 inside a man's scene.",
+    "w4 suite at d18be3e7: 322 files, 2636 passed, 7 skipped, 1414 s (`~/coordinator/bin/on-worker.sh dinopark-w4 mapfix 'npx vitest run --maxWorkers=4 ...'`). At a623236c: 320 files, 2618 passed, 7 skipped, 2068 s.",
+    "Local disk: 0 MB free at one point and 499 MB at the next check (`df -h /`); 1.8 G free after I removed my own dist (393 M, `du -sh dist`); 36 G free after the coordinator's cleanup."
+   ],
+   "not_done": [
+    "During a man's scene (R123) with the map up under the map's night, the view falls back to today's branch and hangs fp.hands with today's sheet (variant 0) instead of the night sheet. It is visible, not blank. I left it to look, because changing that branch condition sits next to look's round-thirty hunk and would conflict.",
+    "Out of the door, the opening view shows the map raised for its own SET.mapRaisedSeconds (3 s) whatever the rules say. A press of M in those 3 s raises the map in the rules with no visible change, and the map then stays up when the staged hold ends. Not mended.",
+    "Main's warning knock under the map's night (R81, so a pair's warning knocks the map down at once) is still there until the way lane's R183 warningKnocks false lands. Not built a second time, as the brief said.",
+    "I did not run pnpm install --offline: the brief says never install in a lane tree, because node_modules is a link to the trunk's.",
+    "Main's docs-only commits after 0f785d36 are not merged, so that the green run stands on the gated head."
+   ],
+   "decisions": [
+    "The press lives in the shell (input.ts breachInput, called from session.ts), not in advanceBreach. The rules' FirstPersonInput.map keeps meaning 'up this tick', so the way lane's bots, mapReader, tests and tools/way-reads.ts are untouched. The cost is that bots still model a hold, while people now press.",
+    "The press is derived without any state of its own: it flips the up-or-down the rules left (b.map.raisedSeconds > 0). As a result, a knock, a waking or a hurt that lowers the map leaves it down until the next press, and the gun comes back. Nothing has to sync between input and rules.",
+    "Only the map's night presses. Today's night keeps R42's hold, because R81's 'until you let go of the key' and today's tests are written against the hold.",
+    "An injected act({ map: true }) still holds the map up on either night, so look's tools that inject a hold keep working.",
+    "MAP_FACE.way.knockedDrop is 0.25, chosen so the hung night sheet shows about as much as today's knocked map (12% of the frame).",
+    "I deleted my own git-ignored dist (393 M, my two builds) while the machine's disk was full, without asking first. It is rebuilt by pnpm build."
+   ],
+   "asks": [
+    "way (written in /home/user/coordinator/asks/way.md): nothing is needed. For a person, a knock now lasts until the next press, not until the key is let go, so time readings against people with that in mind. Land BEARINGS.warningKnocks false: on main a pair's warning knocked my just-raised map within 2 s.",
+    "look (written in /home/user/coordinator/asks/look.md): note the knockedDrop change in your files. Decide whether a man's scene with the map up under the map's night should hang the night sheet rather than today's hands and sheet.",
+    "coordinator (in /home/user/coordinator/asks/coordinator.md and ready.md): gate lane/mapfix d18be3e7. STATUS.md can say the map now stays up on a tap once it is live."
+   ],
+   "dull_or_broken": [
+    "On the live build a player who taps M sees the gun dip and come back with no paper. The lesson's 'Press M to bring up the map.' promises a press, which is why the coordinator read it as broken. Fixed on this branch.",
+    "On main under &way=map, a raptor pair's warning knocks the map down within a second or two of raising it near them, so near a fight the map barely shows.",
+    "After a fight the pistol drops low at the bottom of the frame when nothing is near (HANDS.drop). The coordinator took that for M lowering the gun, and a player could make the same mistake.",
+    "In the first 3 s out of the door the paper is shown up whatever M does, and a press there changes nothing visible.",
+    "During a man's scene the map hangs as today's sheet with today's hands, a different look from the night sheet held a moment before (.audit/hand2/004-tap2-down.jpg)."
+   ]
+  }
+ ]
+}

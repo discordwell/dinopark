@@ -1,0 +1,69 @@
+{
+ "lanes": [
+  {
+   "commit": "ace6cccd (lane/sound head: eb4ce5f4 with main 91c2b460 merged in cleanly). The gate ask is for eb4ce5f4, the last head where the whole suite was run and passed.",
+   "typecheck": "0 at every commit. 0 at eb4ce5f4 on w2 and at ace6cccd locally.",
+   "tests": "At eb4ce5f4 on w2 (.audit/r16/gate-final2.txt): vitest 346 files, 2773 passed, 7 skipped, 0 failed. build 0. save-check all passed. check:opening 0. check:growls 0 (60 nights, 37 bites, 192 growls, none missing or empty, growl to bite median 2.93 s). At cf734654 it was the same with 343 files and 2755 passed. At ace6cccd only the sound, soundpage and scene tests were run (202 passed); the whole suite was not run there. New tests: src/game/sound/voiceNames.test.ts (fails without the fix), src/game/sound/below.test.ts, 'fires your own gun at you, with no place' in mapNight.test, and 'a round in the big one cries from the big one where it stands' in animals.test.",
+   "done": [
+    "Step 1 (join): merged cand/65 at 865363a8 with nine conflicts. Each side's own logging function was kept, with `who` added. One labeler now lives in src/game/sound/ears.ts and tools/proof/hand.ts imports it. Then lane/gameplay d54505eb (dde1f8af), main f62e0875, cand/66 as joined head 7497f728 (9a9193ba), and main again at 624b7b75, cf734654, eb4ce5f4 and ace6cccd. A GATE line for 7497f728 was posted at 05:54Z.",
+    "Log format (his format, one labeler): `+0.27s animal.hiss loud 0.512 behind near`. The fields are seconds since start, sound name, loudness word, gain, side (ahead / left / right / behind / at you), and near or far (PLACE.nearMetres 10). A day sound with no place prints left, right or middle.",
+    "Step 3a, 346b3185: a hiss's voice and its pack's answer now come from the event itself (engine.ts eventDice: hash of sound, rules tick, animal key and place). Two engines with different seeds log the same names. Regression test voiceNames.test.ts.",
+    "Step 3b, 00344e2e: your own rifle and pistol are heard `at you` (cue place null), not 'ahead near'. Tests in animals, cardView and mapNight.",
+    "Step 3c (one line): `bed.duck` and its stop print `at you` though they mean something prowls within 18 m. Prowl timing and the day bed's choices (`bed.pen:<kind>`) still come from the page's random engine seed, so they differ between replays. A held growl prints one line and does not show its rise.",
+    "Step 2, 5bd0a262 and feac95cd: the prototypes' sounds are built (data in ROOM_SOUND and DESK_SOUND in src/core/data/sound.ts; voices in src/game/sound/protoVoices.ts and voices.ts). Room lane wires: gate.clack, hatch.ratchet (one pawl per ROOM_SOUND.ratchet.everySeconds per wheel turn), hatch.ajar, hatch.open, ladder.climb, lever.clunk, alarm.dies, dart.pop, dart.reload, animal.stumble, animal.slur. The engine itself holds three sounds from the scene's `below` field (src/game/sound/below.ts): room.hum, animal.overhead and hatch.rumble; the room lane only sets that field. Desk lane wires: chair.roll, truck.arrive, rotor.pass, gates.shut, gates.open (radio.chatter already existed). Names and the cue for each moment were sent to room.md and desk.md.",
+    "Step 4, 0c52984d and ba466a0c, with levels in 337670fe and cd0dc1f4: (1) the growl stops when the animal gives up, timed by the rules' own ANIMAL_UNSEEN.growlHoldsSeconds (the sound copy GROWL.holdSeconds was removed); (2) a round in the big one cries from where it stands (BreachHearing.headlineAt set in firstPersonView.ts); (3) map.down moved up from -29.3 to -25.3 dB over the night bed's -27.8; (4) the pistol's last round is no louder than a shot (lufs -19.0 against -17.9), with its slide caught open after the bang; (5) the big one's growl is lower in the throat, slower in its rattle and stronger in the chest. Against the raptor it now measures 4.0 colour and 5.1 shape (3.1 / 3.5 before), so the table no longer calls them confusable.",
+    "Step 5, bfaa1bc1 and 9e27ec315: a rain layer of the night bed (RAIN in src/core/data/sound.ts; scene.rain is set only when RAIN.on, which is false). Table rows: bed:rain, growl through rain ahead and behind, call at 30 m through rain.",
+    "Tables, 3ae31bf5: the night table was rendered on w2 at cd0dc1f4 (docs/proof/sound/night.*). The day table was rendered at 337670fe and spliced into day.md. for-ears.md gains three questions, the most doubtful first: 6, the big one against a raptor; 7, the rumble at the hatch; 8, a growl in rain.",
+    "Final GATE line for eb4ce5f4 posted to ~/coordinator/asks/ready.md at 08:24Z. The cf734654 line was marked superseded."
+   ],
+   "measured": [
+    "Instrument tools/sound/ears.ts, 18 nights (216 min), identical at f62e0875 and 7497f728 (.audit/r16/j/sum.txt, .audit/r16/jj/sum.txt): 13 bites, all 13 growled. The striker's own sound held for its whole lead 13/13, but it was loudest by 3 dB for the whole lead only 6/13 (the rifle.shot was the rival). 79 growls: 50 ahead, 9 left, 10 right, 10 behind. Prowl 881 s, 14% silent, longest gap 2.5 s. Sounds with no animal: animal.turn 4.",
+    "Night table, final render at cd0dc1f4 (`node tools/sound/table.ts` on w2, .audit/r16/table-night-5.txt), loudest 400 ms in dB, laptop speakers in brackets. Bed: bed:night -27.8 [-28.6]. Room: gate.clack -26.1 [-29.0], hatch.ratchet -25.9 / -25.3, hatch.ajar -23.8, hatch.open -15.1 [-27.2], ladder.climb -28.1, room.hum -22.4 [-33.2], lever.clunk -19.8 [-29.2], alarm.dies -25.6, dart.pop -19.3, dart.reload -24.0. Animals: stumble raptor -25.1 / triceratops -16.8. From below: overhead raptor -27.2 [-29.8], hatch.rumble raptor -23.9 [-31.1] / triceratops -23.5 [-32.3].",
+    "Changed rows in the night table: map.down -25.3 (was -29.3). pistol.lock lufs -19.0 against shot -17.9, loudest -14.8 against -15.0 (it was 1.3 dB louder). Big one's growl at 12 m behind: loudest -10.7 (was -11.8). bed:rain -22.0. Growl through rain -13.5 behind / -13.6 ahead, 8.5 dB over the rain. Call at 30 m through rain -23.4, only 1.4 dB under the rain (worse than the -3 dB 'carries' mark).",
+    "Day table (render at 337670fe): chair.roll -26.4, radio.chatter -26.6, truck.arrive -15.3 [-21.9], rotor.pass -22.8, gates.shut -19.6 [-26.7], gates.open -25.3. bed:park -24.7.",
+    "Confusable pairs among the new rows (`node tools/sound/pairs.ts '<new rows>' '.'`; confusable means colour under 4 and shape under 5 dB). Meant to sound alike: ratchet:0 / ratchet:1; pistol.lock / shot 0.3/2.5; growl through rain / plain growl; rumble raptor / triceratops 1.7/4.9. Not meant to: alarm.dies / relay.already 2.5/4.3; alarm.dies / stumble:triceratops 3.7/4.7; overhead:triceratops / step:triceratops 2.3/0.4. Day: gates.open / verdict.last 3.3/3.9 (from day.md's nearest column).",
+    "Big one against raptor: `node tools/sound/pairs.ts 'tyrannosaurus@12m' 'velociraptor@9m-behind$'` gives colour 4.0, shape 5.1 (before: 3.1 / 3.5)."
+   ],
+   "not_done": [
+    "The whole suite was not run at ace6cccd (main 91c2b460 merged after the eb4ce5f4 gate run). Only typecheck and 202 sound, soundpage and scene tests were run there.",
+    "alarm.dies is confusable with relay.already and with a triceratops stumble. The triceratops feet overhead are confusable with its plain step, because the overhead filter does not part them enough in the table. gates.open is confusable with verdict.last. None of these was retuned.",
+    "A call at 30 m does not carry through rain (-1.4 dB against the rain). The rain stays off.",
+    "Below ground, the prowl and other surface sounds are not muffled.",
+    "The darts, room sounds and desk sounds are not wired. That is the room and desk lanes' job; the names have been sent.",
+    "strikeOff with `by` is still not built by gameplay (asked again). Animals' warning state while the player is below ground is asked, not answered.",
+    "The big one's walk home on levels with no bigOne: the rules keep the headline frozen there, so there is no sound for it.",
+    "animal.turn is still heard with no animal (4 times in 18 nights).",
+    "room.hum (-33.2) and the hatch rumble (-31 to -32) are quiet on laptop speakers.",
+    "The ratchet logs about 6 lines a second while the wheel turns.",
+    "hand.check.ts --game was not run in a browser this round."
+   ],
+   "decisions": [
+    "One labeler (src/game/sound/ears.ts) with his semantics: near means within PLACE.nearMetres 10. EARS.nearMetres 18 is now only the prowl's reach. Undo: restore EARS.aheadDegrees and the local labeler in hand.ts from 865363a8^.",
+    "The hiss voice and the pack's answer are hashed from the event (eventDice) instead of the engine's rng. Undo: pass s.rng in the hiss case of engine.ts.",
+    "Your own gun's cue has no place (`at you`). Undo: the 'shot' case in sounds.ts.",
+    "Ratchet admission: a turn sent every tick plays one pawl every ROOM_SOUND.ratchet.everySeconds. Undo: that number.",
+    "room.hum, animal.overhead and hatch.rumble are held by the engine from the scene's `below` field, not cued by the room lane. Undo: drop hearBelow and send the three as cues.",
+    "Rain at RAIN.level 0.04, behind RAIN.on false. Undo: RAIN.on, or the level.",
+    "BreachHearing.headlineAt, set in the shared firstPersonView.ts, so the big one's flinch plays where it stands. Undo: remove the field; the flinch falls back to its old place.",
+    "pistol.lock is later and quieter, { at 0.15, gain 0.35, ring 0.1, ringSeconds 0.35 }. Undo: VOICES.pistol.lock.",
+    "map.down level 0.27 (was 0.17).",
+    "Big one's growl as a trial: COMING_SOUND sizeBandCents -2200, sizeRattle -1.4, sizeGrowl 3. Set all three to 0 to restore the raptor's growl at size.",
+    "for-ears.md questions 6-8 are added after the existing five without renaming its 'Five questions' title.",
+    "Killed by PID on w2: my old f62e0875 gate chain (614836 and its children) and my 11-hour-old idle pack-heard.ts (268646, 268612). The temporary join worktree /home/user/trees/lane-sound-join has been removed."
+   ],
+   "asks": [
+    "Gate: please take eb4ce5f4 (GATE line 08:24Z in ready.md). Or take ace6cccd if you will run the suite there yourself.",
+    "room.md (appended 05:00Z): which game event plays which room cue, and set the scene `below` field ({inRoom, hatches}) so the hum, the feet overhead and the rumble at the hatch play.",
+    "desk.md (appended 05:00Z): which desk cue plays at which moment.",
+    "gameplay.md (appended 05:00Z): strikeOff with `by`; whether animals keep their warning state while the player is below ground.",
+    "A person's ears: for-ears.md questions 6 (is the big one heard as bigger, not just lower), 7 (does the rumble say an animal waits behind the hatch) and 8 (does a growl stand out through rain)."
+   ],
+   "dull_or_broken": [
+    "Three sounds can be taken for others. alarm.dies could pass for relay.already (both 'a machine gives out'). A triceratops walking overhead measures almost the same as its step on the surface, so 'it's above you' may not read. gates.open could pass for the day's verdict.last.",
+    "On laptop speakers the room's hum and the rumble at the hatch sit about 31-33 dB down, so the main sign that something waits behind the hatch may go unheard.",
+    "In rain, a raptor's call at 30 m is drowned. That is why rain stays off.",
+    "A step-mode player reads `bed.duck ... at you` as something at them, when it means something prowls within 18 m. Prowl timing differs between replays because it comes from the page's random seed."
+   ]
+  }
+ ]
+}

@@ -1,0 +1,63 @@
+{
+ "commit": "154eb923 on lane/look (main e1bc8b97 merged at 683ac864)",
+ "typecheck": "pnpm typecheck: passed at every commit, the last at 154eb923 (no errors printed)",
+ "tests": "pnpm vitest run --maxWorkers=4 at 154eb923: Test Files 247 passed (247), Tests 2012 passed (2012). pnpm check:opening on dinopark-w4 at 3426f882 printed only ok lines ('ok: the verdict's click holds the mouse', 'ok: twenty seconds read without a key, not caught', 'ok: caught after standing still, back at the grab'). Its exit code was not captured because the command was piped through tail. The only change after 3426f882 is the arrow flag and its test.",
+ "done": [
+  "Step 1, done (f6eb4a47, 52b3462d and earlier): each job has a light (JOB_LIGHT). It uses the sign's job lamp, now teal (JOB_LAMP_INK). The next job pulses, the others burn low, a pulled job turns amber, and all go dark once the door opens. The lights draw over the print and stay visible past the far plane. Frames: .audit/r24/jl4. The V over a near job stays. fe16687b makes it stand only when nothing solid is in between, with a regression test in src/core/view/leadV.test.ts.",
+  "Step 2, done (45ca10b9): the lamps in Lead.lamps and Lead.marks burn brighter (WAY_LAMPS) and every other path lamp is dark. Marks get a lamp beside the way. The share table is under measured.",
+  "Step 3, partly done (ebb738ea): the held pieces are lit by the 4 lamps nearest the eye (HELD_LIGHT, LOOK_HELD in illumination.ts). The pixel table and three pairs are in .audit/r24/held4. Rain is unchanged. The fps comparison is noise-bound (see measured).",
+  "Step 4, measured and asked: strike-states.ts and strike-frames.ts give the table under measured. The rifle and right hand hide a raptor that coils low and right. That is the actors' part, sent to asks/actors.md at 11:24Z. Look keeps the ready carry.",
+  "Step 5, S's 171 fixed (1722fc70): a knocked map was drawn at the start of its clip, 0.58 m under the eye, so only the open palm showed. It now holds its raised pose and drops with the hands, hanging at the bottom of the frame. Regression test: src/game/fp/heldMap.test.ts (knocked share is 0 without the fix). Frames: .audit/r24/knock2.",
+  "Step 5, the three red slashes: they are R139's strike mark, STRIKE_MARK, for a striker outside the frame (the bottom edge means behind you). They are now drawn as a claw's scratches, tapered and bowed (cf97b694). Picture: .audit/r24/slash/after.png.",
+  "Step 5, '\u2191 W' over the raptor (59511fa9): a keycap whose place is behind the eye is no longer drawn. Before, it rested under the sight and said 'run on' toward whatever stood ahead. It shows again once the tunnel comes into view.",
+  "Step 5, a station that mends (3e5da49e): while you are hurt, each lit station shows a first-aid sign over its doorway (MEND_SIGN, a white cross on green that pulses). It draws like the job lights. Frames: .audit/r24/s5/mend-*.png; seen at 28 m in sprawling.",
+  "Step 5, the arrow: tried hiding it while a lit-way lamp or the next job light is in view (1a5cb89d). It is shipped switched off (154eb923, LEAD_ONE.downWhileLit false), because R157 (4) says 'The arrow stays as it is'. The trial's numbers are under measured.",
+  "Step 5, the map shows 5 bolts and the corner 4 or 3: not changed; I asked the coordinator at asks/coordinator.md 11:27Z. Both counts are the level's by 05's design: the map shows M jobs and the corner shows K = M-2 sockets.",
+  "ready.md has lines for steps 1-5 and fps (11:42Z, 11:59Z), with a gate request. The actors ask is at 11:24Z and the coordinator ask at 11:27Z. Notes are in .audit/look24-notes.md."
+ ],
+ "measured": [
+  "Job lights seen in 36 headings, from `node tools/look/job-light-frames.ts` on w4 (jl4): compact door (179 m) 8/36, compact at 153 m 8/36, exposed door (106 m) 8/36, exposed at 141 m 8/36, sprawling door (32 m) 0/36 (a banner hides it), sprawling at 152 m 8/36. Not re-measured after the opaque-layer change f6eb4a47.",
+  "12-minute walk by the lit way, from `node tools/look/way-seen.ts --minutes 12`. Next lit lamp in frame: compact 86%, sprawling 84%, exposed 81%. Next job light in frame: 38%, 42%, 36%. Jobs pulled at 79/194/444 s, 12/112/218/366 s and 42/212/365 s. All three reached the ending.",
+  "Arrow on trial (would stand down for a lit lamp in view), same command at 1a5cb89d: arrow up 29% (compact), 38% (sprawling), 30% (exposed) of 1800, 1675 and 1760 samples. Also `DRIVE_NO_BUILD=1 node tools/look/step5-frames.ts .audit/r24/s5` on w4: from just outside the door, the arrow is up at 10, 9 and 10 of 12 headings.",
+  "Held lamps, from `node tools/look/held-pairs.ts` (16 lamps vs 4): 0 px differ in all 6 frames. With 3 lamps, sprawling's door had 14.42% of pixels differ (max 58/255). With 0 lamps, compact had 16.5% differ (max 197), which shows the swap takes effect.",
+  "fps, `node tools/look/door-fps.ts <dist> --query '?park=compact&attack=door'` on w4 at load 3.5-13.7 (never under 2). Before (16 lamps): standing 13.6 and 13.1, walking 13.1 and 14.0. After (4 lamps): standing 15.0 and 13.3, walking 11.2 and 14.7. Draw calls and triangles are the same. Sprawling and exposed were not taken.",
+  "Strikes, from `DRIVE_NO_BUILD=1 node tools/look/strike-frames.ts .audit/r24/sf1 .audit/r24/strikes --save` on w4: 34 staged strikes at 1 s and 0.5 s before landing. Striker 12 print px or taller and at least half shown at both instants: 28/34 at 1280x800 and 28/34 at 844x390. One instant only: 2. Neither: 4 (covered 63-87%, by the rifle and right hand).",
+  "Knocked map face share of the frame's height, from `pnpm vitest run src/game/fp/heldMap.test.ts`: 0 before the fix, over 0.1 after (raised: 0.71).",
+  "Nearest lit station from the door, from step5-frames.ts: compact 132 m, sprawling 28 m, exposed 100 m. The mend sign drew in all three (marks count 'mend' 3, 1, 1)."
+ ],
+ "not_done": [
+  "Step 3 fps under load 2: w4 stayed between 3.5 and 20 all session, so the before/after numbers are within noise. dist-before and dist-four are kept in w4 ~/play-look for a rerun.",
+  "Job-light frames were not re-taken after the opaque layer (f6eb4a47).",
+  "No mend for the strike hidden behind the rifle on look's side. It is the actors' (asked); look keeps the ready carry.",
+  "Map and corner counts: waiting on the coordinator or owner (asked).",
+  "No frame taken of the opening's Shift-W keycap behind you; it is covered by a unit test only.",
+  "Step 6 not done: the emptied rack readable from 20-30 m, and the heliNear frames."
+ ],
+ "decisions": [
+  "The V over a near job stays: from about 30 m the job light is about 19\u00b0 up, among the faces row and banners (sprawling door 0/36). Undo: remove the V branch in marks.ts createLeadMark.",
+  "Job-lamp colour is teal, not red, so it does not read as the danger glow (JOB_LAMP_INK in Astra's wayout.ts, marked). Undo: the old hexes #fa3820, #310e15, #ff5136.",
+  "HELD_LIGHT is 4 lamps, not 3: 3 darkened sprawling's door hands. Undo: HELD_LIGHT.lamps = 16, the same as no cap.",
+  "The arrow stays up (LEAD_ONE.downWhileLit false) because R157 (4) says 'The arrow stays as it is'. The trial to hide it while a lit lamp is in view is kept behind that flag. Undo: set it to true.",
+  "The strike slashes are reshaped into claw scratches rather than removed, because R139 forbids a hit with nothing before it. Undo: STRIKE_MARK lean/bow/stagger and the old straight-bar path in hud.ts strikeSvg.",
+  "A keycap whose place is behind you is hidden rather than pinned to an edge (local-6 read an edge cap as 'turn right'). Undo: keycapAt returns rest when !f.ahead.",
+  "The first-aid sign shows only while you are hurt, in green and white, so it is not the danger's red or the jobs' teal. Undo: drop the `hurtOf(b).hurt !== undefined` condition to show it always, or remove MEND_SIGN.",
+  "A knocked map holds its raised pose (MAP_FACE.upClipSeconds) and keeps the 0.3 m drop. Undo: clipTime 0.",
+  "Map 5 bolts vs corner 4 or 3: left as 05 has it (M jobs vs K sockets), and asked rather than changed."
+ ],
+ "asks": [
+  "Coordinator: please gate lane/look 154eb923 (ready.md 11:42Z).",
+  "Coordinator (asks/coordinator.md 11:27Z): choose one count for the map and corner (the map shows only K, or the corner shows M with K to fill). Both change 05.",
+  "Actors (asks/actors.md 11:24Z): in a strike's last second, keep the raptor's head above the rifle's top (about 85 of 180 print rows up) or left of the frame's middle. It is hidden in 4-6 of 34 staged strikes (sprawling-backTurner 66 s and 77 s, exposed-backTurner 314 s).",
+  "Gameplay: where the player wakes in exposed's opening, and the way-out sign in view (S finding 5). Look now hides the Shift-W cap while the tunnel is behind, so it only shows on the way out.",
+  "Sound: mending is still silent (S: 'mending takes 60 to 140 s, silently'). A lit station now shows a first-aid sign while you are hurt; a sound when you mend would tie the two together.",
+  "Builder: the banner at sprawling's door covers the next job's light from 32 m (0 of 36 headings)."
+ ],
+ "dull_or_broken": [
+  "The arrow is still up with the lit way in view; S read it as 'above'. On the trial it would be up only 29-38% of a walk, but R157 (4) keeps it.",
+  "Job lights are in frame only 36-42% of a walk by the lamps, and the light at sprawling's door is hidden by a banner.",
+  "Strikes from low and right under the rifle are hard to see (4 of 34).",
+  "The new claw scratches and the first-aid sign are still unexplained to a cold player. Only the next stranger can say whether they read.",
+  "With the Shift-W cap hidden when the tunnel is behind, a player who never turns away from the raptor in the dome gets no instruction until they turn.",
+  "The map's 5 bolts against the corner's 3 or 4 still mismatch with nothing to explain it."
+ ]
+}

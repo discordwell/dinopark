@@ -1,0 +1,78 @@
+{
+ "type": "result",
+ "key": "v2:532dfa6736b9384bf6baa51a4e36aae97caa3a3148a8a4ac1c2f75f857b4d785",
+ "agentId": "afe95e952c64f9f21",
+ "result": {
+  "commit": "904e7988 on lane/core (005ad657 plus a merge of main). The whole gate is green on dinopark-w2: typecheck, 1390 tests, build, batch 40/40, shapes, first-half, opening, save. d027060a is already on main.",
+  "typecheck": "pnpm typecheck passes at every commit, including 904e7988, both here and in the gate on w2.",
+  "tests": "The new folder's tests (frontback.test.ts, view.test.ts, night.test.ts) are 38 and all pass with --maxWorkers=2. The whole suite on w2 at 904e7988 passed 1390 of 1390. Mid-run I ran the whole suite here once (620 s, green) before I saw the coordinator's 07:42Z order to use the worker only; every later suite and gate ran on w2.",
+  "done": [
+   "Step 1: 04's rules as a pure, seeded model in src/core/frontback/ (park, ways, rules, actions, day, hand). It covers turned pens, Seen/Kept/Unspoilt, a path and lane that lay themselves with the price shown before the click, guests a day with the novelty discount and scenes, the $1M move, sell for half, the bill by the nearest team's steps, six rounds and the bridge, and the Act's sections as day rules (s.7's text is REGULATION.sentence, the owner's wording). Constants are in src/core/data/frontBack.ts, each marked [04], [draft E], [guess] or tuned. Behaviour tests are in frontback.test.ts.",
+   "R118 (2): the day stops at each breakout. sirensOf lists each breakout's answers (team, stun or lethal, steps, bill); runDay(park, policy) settles the day. The scripted players use cheapestAnswer on the same code path.",
+   "Step 2: three scripted players (follower, optimiser, careful) in players.ts and play.ts. `node tools/core-table.ts --seeds 1-200 --jobs 4` plays 200 seeds for all three in about 20 s on w2 and 30 to 90 s here. FB_ROUNDS and FB_BRIDGE patch the round table and the bridge for sweeps. tools/core-trace.ts traces one game.",
+   "Step 3: the section 9 table on seeds 1-200, the held-out seeds 201-400 and the cliff (x0.9 and x1.1). The account is docs/design/core-account.md: method, tables, what limits each number, 14 rules added and what failed.",
+   "Step 4: src/core/frontback/view.ts gives the screen values only, no words (R118 (1)). gateSigns gives stars, the lacking icon as 'path', 'bowl' or 'eye', the name, scenes and guests. palette gives each part with a stable id (pen.<species>.<fence> or building.<kind>), its round and price. hand and handMoving give the price, the path and lane laid, stars, the change in guests, red and gold lines, or a refusal value. topBar gives partyId, demand, guests and counted, day, deadline, the bridge, breaches and the advisor's need. REFUSAL_CODES, NEED_KINDS and LACKS are exported for the screen's test that its word table is complete. Builder lane told 07:41Z.",
+   "Names: 30 defaults, all 8 characters or fewer for art/signs, none from the night's roster. Each new pen takes the first name no standing pen wears; a rename over 8 characters is refused with code 'name'. Party ids: founders, welfare, investors, ministry, tourism, underwriters.",
+   "Step 5: cutOf(park) in cut.ts gives the park as plain JSON (path and lane cells, each pen's front, back, stars and kept, buildings with doors, the two doors), in the shape gameplay asked for at 07:50Z. tools/core-cut.ts writes the players' parks. nightOf(park, seed) in night.ts writes an FbPark as the old ParkState and runs the test door's cutAt. It works after two rounds and after six (night.test.ts). Builder told 08:18Z.",
+   "Step 6: what goes under 04 section 10, by file, with what reads each today, in asks/coordinator.md (08:18Z). Nothing deleted.",
+   "Builder asks handled: an even side's gates moved to its higher middle, where art/back draws them (endsOf m = side >> 1), and Series A's first day always sounds one siren (DAY.firstSirenRound).",
+   "Real bugs found by playing, each with a regression test. (1) The advisor named animals the cash could not place once the path was paid, so the follower sat idle. advice() now carries the click that meets the need, and a new 'save' need covers an animal that fits but is not yet affordable. (2) Converted parks gave nights with no relays: the lane across the river was not walkable at night, and two pens sharing one viewing spot were never reached. night.ts now walks the lane like the path and steps off and back at shared spots."
+  ],
+  "measured": [
+   "The command for each set of numbers below is on w2 through `on-worker.sh dinopark-w2 core`: `node tools/core-table.ts --seeds <set> [--goals g] --jobs 7` (the tool caps it at 4 processes). Stuck percentages are the sum of the 'stuck phases in <round>' rows over all phases.",
+   "Seeds 1-200 at 1428b31e (final), share of games that met each round's first deadline (Seed / A / B / licence / headline / IPO): follower 99/95/65/73/62/76 (target 60-80: met from Series B on), optimiser 99/98/100/97/97/97 (target 85-95: over), careful 99/98/83/77/56/46. All rounds: 78% / 98% / 76%.",
+   "Seeds 1-200, stuck (target at most 5% of build phases): follower 4.9% (106 of 2174), optimiser 4.0% (54 of 1347), careful 1.3% (29 of 2288). Met.",
+   "Seeds 1-200, three-star pens at the end: follower 59%, optimiser 85%, careful 69%, a 26-point gap (target 15). Met.",
+   "Cliff on seeds 1-200, rounds missed at goals x0.9 / x1 / x1.1: follower 0.41/1.32/2.58, optimiser 0.04/0.14/0.69, careful 0.43/1.43/2.73. Only the optimiser stays under 1; follower and careful move +1.26 and +1.30 at +10%.",
+   "Held-out seeds 201-400 at 1428b31e, first deadlines: follower 99/93/64/76/64/81, optimiser 100/99/100/94/92/94, careful 100/99/83/71/55/46. Stuck 4.1% / 3.0% / 0.5%. Three stars 57 / 84 / 70. Cliff: follower 0.34/1.24/2.65, optimiser 0.03/0.23/0.81, careful 0.53/1.48/2.74.",
+   "First and only held-out run at the last tuned commit (cd4b92b1), from .audit/final-tables.txt: all rounds 82%/83% follower, 96%/97% optimiser, 78%/79% careful on 1-200/201-400; stuck follower 5.4%/5.6%. The two later re-runs followed the builder's two rule asks (even-side gates, Series A siren). Nothing was tuned after either.",
+   "Breakouts a game / bill / lethal answers, seeds 1-200: follower 3.0 / $7.8M / 0, optimiser 2.0 / $5.8M / 0, careful 2.2 / $5.2M / 0.",
+   "Refused clicks by the scripted players: 0 / 0 / 0 on both seed sets.",
+   "Conversion to the night (.audit/dbg-relays.ts, 3 players x seeds 1-30, end parks): 90 of 90 give a night with 10 to 19 relays, before gameplay's band rule 141 trims errands. Before the fix, 7 of 90 had 0 relays and 27 had 1.",
+   "Gate at 904e7988 (remote-gate.sh dinopark-w2 core): 1390 tests, batch 40 nights (contain 5, escape 34... see log: contain 5, escape 35), all checks passed."
+  ],
+  "not_done": [
+   "The cliff target is met by the optimiser only; follower and careful move by about 1.3 rounds at +10%. Tried without success: a gentler bridge, three-day rounds, and the bridge opening 2 or 4 columns early (kept at 2 because it lowered stuck).",
+   "The optimiser's 85-95 band is not met: it scores 97-100 from Series B on. Raising the goals would push the follower below 60 in Series B.",
+   "Seed and Series A are met by 93-100% of every player. I left them easy as the onboarding rounds and asked the coordinator whether they should bite.",
+   "The night does not read the lane or the yards directly. The bridge walks the lane like the path and leaves yards and armouries out. cutOf has them for gameplay.",
+   "The old valuation calls most converted parks sold: it scores the walk's order, which no longer means anything. The night comes anyway.",
+   "No reference park for the test door has been built from the new players. nightOf and tools/core-cut.ts are ready; which seed and player to use is the builder's choice.",
+   "No scripted player ever answers lethal: at these guessed bills stun is always cheaper.",
+   "Constants still guesses: ticket $0.012M a guest a day; bill $1M + $0.15M a step, capped at $6M; menace and reach per species; fence risk and the moat's view; the six scene tags; prices and upkeep of yard, station, control room and shelter; the armoury; the bridge (2 days, $10M, 80% of the next grant, 2 columns); stun 1.5x the steps and lethal a quarter of the animal's price. The round table (grants 25/35/35/40/45/45, demands 100/440/1040/1100/1330/1680, days 2/2/2/3/2/3, parcels to columns 13/16/19/21/23/29) was tuned on seeds 1-200, not derived."
+  ],
+  "decisions": [
+   "Rules changed or added against 04, each with its sentence for the rulings in asks/coordinator.md. (1) Pens may stand on forest; without it the seed parcels held two pens on many maps. (2) The gate goes where its door reaches 70% of the seed parcel; a ridge boxed it in on seed 166. (3) A park in breach of the Act still takes money at the gate but cannot meet its round; otherwise a breach is a death spiral. (4) Act sections s.4, s.7 and s.14 come with the licence, s.9 and s.11 with the T. rex's round. (5) Every building joins the keeper lane. (6) A pen's back cell must be free from the first round. (7) Kept is counted in lane steps from the lab's or a yard's door. (8) A scene is three species sharing one of six guessed tags. (9) Stun costs 1.5x the walk; lethal adds a quarter of the animal's price. (10) A bridge opens two columns of the next parcel early. (11) Names are at most 8 characters. (12) An even side's gates are on its higher middle. (13) The advisor names only needs a click can meet now, plus 'save'. (14) The first day of Series A always sounds one siren.",
+   "The ticket was doubled to $0.012M a guest a day: at 0.006 the takings did not matter over 2-3 day rounds. A guess.",
+   "Stuck is measured independently of the player: demand unmet, no click made, and no affordable click (pen, move, or sale plus replacement) would add guests. It is counted per build phase, so one failed round counts once for each of its bridge days.",
+   "Seed and Series A were left as onboarding rather than tuned to bite.",
+   "The bridge to the night goes through the old ParkState and cutAt rather than changing src/level, because the generator belongs to gameplay. The lane is walked like the path there, a reversible choice.",
+   "Even-side gates also apply to 2-cell buildings, so every site's gate door moved one cell east. Done as the builder worded the ask.",
+   "The default names are a plain list (Pebble, Clover, ...), each new pen taking the first one not in use."
+  ],
+  "asks": [
+   "Coordinator: rulings for the 14 rule sentences in asks/coordinator.md (08:18Z and 08:52Z), and whether Seed and Series A should stay easy.",
+   "Coordinator: the cliff and the optimiser's band cannot both be met with these deterministic players, because the follower and the optimiser sit close together. Should a target change, or should 04 add a rule that widens the gap between them?",
+   "Gameplay: read cutOf's lane and yards directly when the generator moves to the new park, so the night stops walking the lane as a guest path.",
+   "Builder: pick the seed and player for a test door reference park from the new core (playGame(seed, player).park, then nightOf)."
+  ],
+  "dull_or_broken": [
+   "A first-timer's first two rounds (follower, seed 1): Seed asks 100 guests by day 2 with $25M. The advisor names the triceratops, placed facing south for $10.2M with its path (+68 guests), then the stegosaurus facing west for $8.8M (+60). 128 of 100, met on day 1. Series A (Animal Welfare Board, 440 by day 3, $35M): the lanes lay themselves; the advisor names a yard for a pen lacking the bowl, $6M, +96 = 224. Then the diplodocus, $20.5M, +196 = 420, and the gallimimus, $10M, +48 = 468. Series A's first-day siren: the new gallimimus, out of keeper reach, breaks out; the lab's team walks 23 steps, stun, $5.9M. 468 of 440, met.",
+   "Dull: Seed and Series A are passed by almost everyone with two or three obvious clicks; the first real decision arrives in Series B.",
+   "Dull: without the forced siren a stranger would almost never see one before the cut (2-3 games in 60 had one in Series A). The forced Series A siren fixes the first meeting only.",
+   "Dull: lethal is never the cheaper answer, so stun versus lethal is not yet a real choice.",
+   "Confusing: late rounds become land-locked. The follower fills the parcel with what the advisor named first and is then stuck in the headline and IPO rounds (75 of its 106 stuck phases), while the 'sell your weakest pen' advice rarely pays.",
+   "Confusing: the optimiser can place a station across the river that meets s.7 to the letter but no team can walk from. That is legal in the rules; the night conversion now walks the lane so the night stays playable.",
+   "Broken and fixed: the advisor named animals the cash could not place once the path was paid, and the follower sat idle with advice nothing could follow (regression test in view.test.ts)."
+  ]
+ },
+ "remoteControlDeviceReport": false,
+ "toolsUsed": [
+  "Bash",
+  "Read",
+  "Write",
+  "Edit",
+  "StructuredOutput"
+ ],
+ "sessionId": "1004f81d-f147-4692-854b-363e992a5ec9"
+}

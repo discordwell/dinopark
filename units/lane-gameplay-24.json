@@ -1,0 +1,71 @@
+{
+ "lanes": [
+  {
+   "commit": "95f1dcc22 (lane/gameplay; its last commit is the handoff page docs/dev/handoff/gameplay.md; the code under it is b50e7e4e3; main 61891c84 merged; git status empty). Gate ask posted in asks/ready.md at 10:22Z. Not on main and not gated yet; d54505eb is on main.",
+   "typecheck": "pnpm typecheck passes at 95f1dcc22, and at each commit along the way.",
+   "tests": "On the gate's worker at b50e7e4e (main e38f7533 merged), every stage passed:\n- whole vitest: 352 files; 2820 passed, 1 expected fail (actors' mapKey it.fails), 7 skipped, 0 failed (JSON reporter: 1011/1011 suites, success true)\n- pnpm build: ok\n- node tools/save-check.ts: all checks passed\n- check:opening: ok\n- check:first-half: all passed; tower: all passed\n- night-hitch: worst tick 9.0 ms, 0 ticks over 20 ms\n- pnpm check:growls: both nights passed (today's 60 nights with 41 bites, and the map's night 6 nights with 12 bites; 8 min 42 s)\nThe earlier gate run at 1eb1bdb2 was also green except that night-hitch read 104.8 ms (6 ticks over 20 ms) at load 20. Run alone it read 9.7 ms with 0 over.\nNew regression tests, each checked to fail without its fix:\n- hits.test.ts: two R191 (4) tests (a hurt's pack, and a killer's pack after a man's scene)\n- brass.test.ts: a drawn gun shows its rounds at once\n- saveHeard.test.ts: a save's sounds are logged when heard",
+   "done": [
+    "Step 1, R190 (1), the doorway (8ddf5b97): a growl's clock stands still in a refuge and is kept through a step in shorter than growlHoldsSeconds. YOU_HURT.leastSeconds 3 means a hurt no longer flashes for one frame. There is a jitter test in tell.test.ts, and it fails on d54505eb.",
+    "Step 2 (469330eb): the strikeOff { by, at } event and Actor.waits (edge or circle, and its side). Tests in waits.test.ts.",
+    "Step 3 (47d30c20): one at a time for every hunter (a large animal and the big one start no strike while another is in one). Replaying way's compact seed 3 big-one deadlock under R182: the big one charged once and was turned in 0.7 s; it never stood on the player.",
+    "Step 4 (ac583c20, 79ab2fe3, 7f53d50c): flares come back, red, behind FLARE.on (off). A rack gives two, F throws one 12 m, it burns 15 s, and effect is 'draw' or 'hold'. Tests in flare.test.ts; night-growls takes --flare.",
+    "Step 5: the skilled player's boredom tables (longest gap without a fight, per place) were posted to pack.",
+    "Addendum 33 item 4, R191 (4) (73d56674, 76fc5686, e25bae57): under the map's night only, a hurt sends the pack that drew it back to its food (YOU_HURT.packLetsBeSeconds 45), and a man's scene sends his killer's pack back (SAVE.packLetsBeSeconds 90). The growls they silence end in strikeOff. A first-timer's men lost a night fell from 2.94 to 0.94.",
+    "Addendum 33 item 4, second half (b50e7e4e): sound.ts logged every cue when it started, ignoring cue.after. The audio was already spread over the scene, but a driver's log showed every member.* sound at one timestamp. Each cue is now logged when it is heard. Test: saveHeard.test.ts.",
+    "Addendum 33 item 6, R191 (5) (90f5de1a): the pistol strip going 3 then 4 was the brass fill counting a rifle-to-pistol draw in round by round; a shot during the count left the row still climbing. A drawn gun now shows its rounds at once. One marked line in hud.ts; look was told. No key was added.",
+    "Addendum 33 item 5: measured dry time and wrote down what a rack does (in measured and the handoff page); asked pack for the racks' numbers.",
+    "Addendum 33 item 9, named, no code: the map coming down by itself was a warning near you knocking it down. That was the rule at the playtest build 6e22b1a3; way's R183 (1), 3fbc6bbe, now on main, knocks it only on a hurt. The map coming back up is the opening's paper against the key's toggle; look's first-press mend is in candidate 73. The step-11 press at 3:13 was M held over two steps, which counts as one press by design.",
+    "Addendum 33 item 14, named, no code: the rules never turn the view. In 1500 straight 5 s walks near colliders the facing changed 0 times, and the eye has no sway. Walks along a box bend more than 30 degrees about one time in nine: the body slides along the fence or kiosk, which over a 5-second step reads as the view swinging. Owner: gameplay's walk (player.ts, moveCircle slide).",
+    "The growl in place of the red wash (R177, both nights): night-growls --way map (f6963f50), and check:growls now plays the map's night too (1eb1bdb2). A growl the night's end cut short is no longer called empty (9c95f738).",
+    "Core's 07:58Z: night-growls.test moves to the next seed when a re-saved place has no bite (fc80f008). Core was told the band floor is theirs to word.",
+    "Handoff page docs/dev/handoff/gameplay.md, as the last commit. Cleanup: removed my scratch trees /tmp/gp24-play, -var, -var2 and -var3, and the worker's ~/play-gameplay and its lock."
+   ],
+   "measured": [
+    "Doorway, skilled growls a night: compact 32.1 before, 0.6 after; rich 44.4 before, 2.0 after. Bites on rich: 1 before, 4 after. Men lost: 0 both. (node tools/night-growls.ts --places compact,rich --seeds 1-10; d54505eb against 79ab2fe3)",
+    "Doorway hurts, compact seed 5, finisher, second fight (fight=wound): base had 3 hurts, the shortest 22.97 s; head had 4 hurts, the shortest 3.00 s; none lasted one tick. (node .audit/r24/hurts2.ts)",
+    "Flares, first-timer, 6 places by seeds 1-10, 60 nights each:\n- off: 2.82 bites, 0.88 men a night, 2 nights lost\n- draw: 2.13 bites, 0.60 men, 1 night lost, 3.67 flares a night\n- hold: 1.88 bites, 0.53 men, 0 nights lost, 3.6 flares a night\nSkilled bites a night: 0.10 off, 0.03 draw. (python3 .audit/r24/flsum.py .audit/r24/fl)",
+    "Map's night, first-timer, men lost a night (tools/play/batch.ts --policy=firstTimer --way=map --minutes=30 --one=place:seed; compact, sprawling and exposed, seeds 1-6):\n- base (4677399f + lane/play, 17 nights; exposed 2 stopped after 35 min): compact 3.33, sprawling 1.50, exposed 4.20, 2.94 overall; 10 of 17 nights ended in the player's death; 9 got out\n- the new rule at 45 s (18 nights): compact 1.50, sprawling 0.50, exposed 0.83, 0.94 overall; 0 deaths; 15 got out\n- save rule only: about 3 a night (partial run)\n- 20 s in place of 45: 1.00 a night\n(python3 .audit/r24/a33/cmp.py and sum.py)",
+    "Map's night, skilled player, rule at 45 s, compact and sprawling seeds 1-6: 0 men in 12 nights. (.audit/r24/a33/skvar2)",
+    "Dry time on the map's night, first-timer: 6.13 minutes a night before the rule (compact 7.8, sprawling 2.4, exposed 8.6; longest 11.7); 4.04 after (compact 0.75, sprawling 3.2, exposed 8.2; longest 13.9). Same runs as above.",
+    "Growls on the map's night at e25bae57: 33 bites, 0 unfair, 0 starts in a rest, 0 empty growls. (node tools/night-growls.ts --places compact,sprawling,exposed --who firstTimer,skilled --seeds 1-2 --way map --check)",
+    "View swing, compact and exposed map's nights: 1500 straight 5 s walks near colliders each; 0 facing changes; walks along a box bend more than 30 degrees in 35 of 325 on compact and 38 of 340 on exposed. (node .audit/r24/swing.ts compact|exposed)",
+    "Hitch at 1eb1bdb2 on the worker: 104.8 ms worst at load 20; 9.7 ms run alone. At b50e7e4e: 9.0 ms, 0 over 20 ms. (node tools/night-hitch.ts)",
+    "Wakings after a lost night (first-timer; compact, sprawling and thin, seeds 1-30): 3 wakings, 2 with a feeding pack within 18 m, 0 with a hunter awake to the player. (node tools/night-wakings.ts)"
+   ],
+   "not_done": [
+    "Rules frame constant at 4:3 (a 33.0 degree half-width, which look agreed to): not made. Dropped under R192 because it moves every growl and bite table; it is step 3 on the handoff page.",
+    "No rule for waking near a hunter after a lost night: 3 wakings in 90 nights, and none of them had a hunter awake to the player.",
+    "Racks' numbers on the map's night are pack's; a first-timer on exposed is still dry about 8 minutes a night.",
+    "The skilled scripted player does not leave by the town's gate on compact's map's night. This is way's mapReader.wayGoal; I told way.",
+    "Men lost not measured on thin, rich and fenced, nor in a step-mode night with a person; first next step on the page.",
+    "Item 9's 'came back up' not replayed in a browser on 6e22b1a3 plus mapfix; it is named from the actors and look record instead.",
+    "Flares stay off; the owner or look has to choose draw or hold."
+   ],
+   "decisions": [
+    "The let-be rules (R191 (4)) apply only under the map's night (level.way), because today's night first-timer is already at 0.88 men a night. Undo: drop the level.way check in hits.ts.",
+    "YOU_HURT.packLetsBeSeconds 45 (a hurt's pack goes back to its food instead of springing back and coming again). This changes Addendum 15's recoil on the map's night. I kept 45 over 20 because both measured about 1 man a night, and the longer value gives a person more room. Undo: 0.",
+    "SAVE.packLetsBeSeconds 90: a man's scene ends the fight with his killer's pack. Undo: 0.",
+    "I edited two of look's and sound's files with marked lines: brass.ts plus hud.ts (one line), and sound.ts (the heard log). Sound's lane had ended and the coordinator asked for the fix. Undo: revert 90f5de1a and b50e7e4e.",
+    "check:growls now also plays 6 map's nights, so the stage takes about 9 minutes instead of 2. Undo: drop the second command in package.json.",
+    "night-growls counts a growl as answered when its pack gives up as another's bite lands, and does not call a growl empty when the night's end cut it short. Undo: revert e25bae57 and 9c95f738 in the tool.",
+    "night-growls.test moves up to two seeds on when a place has no bite. Undo: revert fc80f008."
+   ],
+   "asks": [
+    "Coordinator: please gate 95f1dcc2 (ready.md, 10:22Z).",
+    "Owner, through the coordinator: flares, draw or hold? Today they are built and off.",
+    "Pack: the racks' numbers on the map's night (asks/pack.md, 08:16Z).",
+    "Way: the skilled reader's walk to the town's gate after the last job (asks/way.md).",
+    "Look: take or redo the brass fix (asks/look.md); the flare's picture; the 4:3 frame constant.",
+    "Core: word the thin island's walk floor in band.test.ts (asks/core.md answer).",
+    "Actors: draw Actor.waits. Sound (whoever picks it up): play strikeOff as the growl's end."
+   ],
+   "dull_or_broken": [
+    "A first-timer on exposed's map's night still goes 8 or more minutes a night with no rounds and nothing on screen says racks hold rounds. Even with guards dying seldom now, that stretch is likely dull.",
+    "The skilled scripted player on compact's map's night pulls every job and then never leaves (30 minutes, no ending). A real player may get just as stuck on where the way out is.",
+    "In step mode, a 5-second W step along a fence slides the player sideways out of sight of what they walked at; it reads as the view swinging.",
+    "Under the new rule a pack that has hurt you walks off to feed. A player may read that as the animals giving up, unless sound and actors show it as a pack backing off.",
+    "The pistol strip appearing to refill while held (fixed on the branch) and the rifle hiding the pistol with no word (item 6, no key added) both confused the step-mode players."
+   ]
+  }
+ ]
+}

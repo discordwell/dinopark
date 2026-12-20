@@ -1,0 +1,52 @@
+{
+ "commit": "13068260 on lane/look, with main ee75b01f merged. It is at w1 as w1gate12. Main has since published ced8833c (98fa5eae). Merge it before the next gate wanted.",
+ "typecheck": "`pnpm -s typecheck` passed at 13068260 on dinopark-w4 (TYPECHECK OK, .audit/r19/gate-b.log). It also passed at every commit.",
+ "tests": "Gate b on dinopark-w4 at 13068260 (`bash .audit/r19/gate.sh`): purity passed (1 file, 1 test). The full `npx vitest run --maxWorkers=3` passed: 204 files, 1767 tests. `pnpm -s check:opening` was all ok. Gate a at 1f7f3b27 was also green: 202 files passed, plus purity and check:opening. New regression tests: the guest rail that stood across the lever (dressing.test), the bank rail on the water (dressing.test), the hurt view (firstPersonView.test), the hurt rim (hurt.test, which also checks HURT_HELD against art's kit and flinchHeld at 0.38), the saving man's face during his scene (hud.test), and the corner door first shown at the first fill (sockets.test).",
+ "done": [
+  "Step 1. The red slab was guest rail rail:128:east:south. It was drawn across the lever with no collider, and the lever's lantern lit it red. Fixed: rails now open wherever a lever is in reach (inLeversWay, DRESSING.railLeverStep 0.25), with a regression test. The map's number was round 14's pen gate number (penLabel '05' under the player near a gate). It was useless, so I removed it (697b4b69). Frames, stepped on the game clock: docs/proof/look/night/r19/1-pull-away-no-rail*, 1-pull-facing-lever*, 1-ground-arrow* (7849390d).",
+  "Step 2. Hurt: a stepped blood rim at the screen's edges, deepest at the corners. It has three layers and a wet lip that dries over 1.2 s, and it goes when you are mended (HURT_EDGE in look.ts, src/game/fp/hurt.ts). The hands and rifle take art's hurt variant 2, and the hit flinches the held group for 0.38 s (flinchHeld). Frames: 2-well-hurt-at-the-hit-hurt-3s, 2-the-hit-0.03-0.2-0.4-1.3s, 2-sprawling-lamp-lit-hurt-then-mended (dark and lit ground), 2-flinch-well-then-0.02\u20263s, 2-hurt-hands-at-a-pull (30ea09fb, c0632363, 1f7f3b27, f491df4f). The coordinator has seen 1f7f3b27: the rim reads as hurt at a glance.",
+  "Step 3, part. During the man's scene his face in the row stays lit until he is down in Astra's save (saveDown), then goes dark (inScene in hud.ts). Frame 3-save-ahead-face-lit-until-down-0.03-0.6-1.5-2.4-3.1-3.4s (a8d70554, db0e6fd2).",
+  "Step 6. Stranger M's items. Lake: a bank rail now stands where the water's collider begins (35/36/40 per state), so the lake run no longer looks like a run into open ground (7d628835). H panel: the corner door first appears, large, when the first job fills its first socket, not before the first pull (21dc452e). Map door inset: the door is now 1.4 of a job's shape, down from 2.2 (MAP_FACE.doorShapes). Frame 6-lake-bank-rail-exposed-compact-0-and-1.5s-walking-into-it (fac84d29).",
+  "Tools: tools/look/stepped.ts (stepped frames on the game clock: --hold, --at, --fps, --yaw) and tools/look/hurt-states.ts (well and hurt-N-seconds-ago states)."
+ ],
+ "measured": [
+  "Rails, without lever openings vs with: 316->315 (compact), 385->382 (exposed), 321->318 (sprawling). Command: `node .audit/r19/railcount.ts .audit/r17/states/{compact,exposed,sprawling}-firstTimer-pull.json`",
+  "Bank rails: 35 (compact), 36 (exposed), 40 (sprawling). Command: `node .audit/r19/bank.ts` on the same three states.",
+  "Pull frames: the hold read 2.87 s at t=2.9 s and the pull was done by 3.5 s. Command: `node tools/look/stepped.ts` with --hold, at 60 fps (frames in docs/proof/look/night/r19/1-*)",
+  "Lake walk: the player moved 169.5 -> 168.4 and stopped at the bank. Command: `.audit/r19/run4.sh` (run4.log)",
+  "Save scene: the man's face is lit through 3.1 s and dark at 3.4 s. The scene is 3.25 s long. Command: `node tools/look/stepped.ts` at --at 0.03,0.6,1.5,2.4,3.1,3.4",
+  "Gate: 204 files and 1767 tests passed, purity 1 passed, check:opening ok. Command: `~/coordinator/bin/on-worker.sh dinopark-w4 look 'bash .audit/r19/gate.sh'`"
+ ],
+ "not_done": [
+  "Step 3: saveFlash (the man's muzzle flash) waits on a shots() accessor I asked of actors. His shot is not wired to guardSaves because guardSaves is not on main (lane/gameplay 1f71b045 is not gated). Until then the face timing comes from the view's intercept.",
+  "Step 3: the player's own hit feedback is not yet silenced during his scene. Without guardSaves on main, nothing marks his scene apart from a hit on you.",
+  "Step 4: R139's mark is blocked until gameplay's tell event reaches main.",
+  "Step 5: the ground by night is blocked until gameplay's level reads grounds.",
+  "Stranger N's look lines are not taken up: 17, the corridor grey and red, then colour (f300/f307); 19, the edge arrow he overshot and that swung behind him (f315-332), where he asks for a mark in the world; 18, M with the rifle up only dips it (f325)."
+ ],
+ "decisions": [
+  "A guest rail opens wherever a lever's box is within PLAYER.relayReachMetres. Undo: remove inLeversWay from dressing.ts and DRESSING.railLeverStep.",
+  "Bank rails on water next to open, path or forest land that is not a walk cell (BANK_GROUND, SITE_EDGE asset). Undo: delete the bankRail branch in dressing.ts.",
+  "Map door inset at 1.4 of a job's shape (was 2.2). Undo: MAP_FACE.doorShapes back to 2.2.",
+  "The corner H door stays hidden until the first job fills a socket. The spare slots stay, because art's jobs.ts uses SOCKETS.spare. Undo: in sockets.ts frame(), drop the `filled.length === 0` null.",
+  "Hurt rim colours (#b0130b, #760a05, #330302, wet lip #e0241a) and depth under 0.25 of the short side. The rim is still once dry, with no pulsing. Undo: edit HURT_EDGE in look.ts.",
+  "The view reads gameplay's staged BreachState.hurt through a cast (hurtOf), so it works on main today and lights up when gameplay lands. Undo: drop hurtOf and FirstPersonView.hurt.",
+  "The face timing comes from intercept.seconds against Astra's saveDown, not from guardSaves.downInSeconds. Undo: switch to downInSeconds once guardSaves is on main.",
+  "I did not merge main ced8833c after the coordinator took 13068260 to w1gate12, so the gated commit stays the one I report."
+ ],
+ "asks": [
+  "gameplay: when hurt clears (downInSeconds), whether nightLost clears it, whether guardSaves persists, and later a slide along water and walls (asks/gameplay.md).",
+  "sound: breath while hurt, ended by mended; later, a bump when you are stopped (asks/sound.md).",
+  "actors: a shots() accessor so the look lane can draw saveFlash. My earlier line named 21dc452e; the right commit is a8d70554 (asks/actors.md).",
+  "Stranger to check: (1) Does the rim read as you being hurt and not as a red lamp, on dark ground and on lit ground? (2) When the man saves you, does his face going dark read as him dying? (3) At the lake, does the bank rail stop the run-into-water confusion?"
+ ],
+ "dull_or_broken": [
+  "The kit's hurt-glove red is loud up close, but on the long walk with the hands lowered almost none of it shows.",
+  "The flare stick overlaps the brass plate in the compact home-ahead frames.",
+  "Guest rails elsewhere are still walk-through drawings with no collider.",
+  "The held flare's red light turns nearby rails into a red slab, the same look as the bug fixed at the lever (seen at the lake).",
+  "Once you are stopped at the bank, the rail is under the eye and out of frame. You see it only on the approach.",
+  "For saveAhead the face goes out about 0.1 s before the scene ends, and there is no muzzle flash from the man yet, so his shot has no visible source.",
+  "Stranger N: the edge arrow is hard to follow at night. He overshot every turn and lost 3.5 min to it."
+ ]
+}

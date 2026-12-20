@@ -1,0 +1,61 @@
+{
+ "commit": "a43abe71 (lane/look, main f8745a60 merged)",
+ "typecheck": "pnpm typecheck: clean (tsc, exit 0) at a43abe71, after the merge of main f8745a60",
+ "tests": "Whole vitest at a43abe71 (local, maxWorkers 4): Test Files 265 passed (265), Tests 2183 passed | 8 skipped (2191), exit 0 (.audit/r25-vitest-3.log). pnpm check:opening on w4: all ok, exit 0 (from the cut to the map in 16.6 s, 0 deaths, mouse held). The earlier gate at 268ff143: 259 files / 2122 passed, 8 skipped, and check:opening ok.",
+ "done": [
+  "Step 1 (4d5417ad): Stranger T's 'sky arrow' is the lead: the arrow at top middle and the V over the place. It used to be added to the frame, so a lit wall washed it out and it read as drawn behind the wall (hidden frame .audit/r25/ho-before/sprawling-5-rescue-5.png). It is now drawn over the frame with a dark ring, in its own NoBlending layer at the highest render order. Within LEAD_HANDOVER.metres (6 m) it hands over to the place: the V over the place when it is in frame, an edge mark on its side when it is not. Tests are in marks.test.ts. Frame after: .audit/r25/ho-after/sprawling-5-rescue-5.png.",
+  "Step 2, part (61588101): the shelter's back sign now points one way round (stranger T p1-09; wayIn in building.strongpoint.ts). I asked gameplay where the ending fires and what the card says. It answered on lane/gameplay 42a3fd57: a 4 s boarding beat (FirstPersonView.boarding) and the card line 'You reached the helicopter's pad and it took you out.' Frames of the shelter from 40 m and 25 m, facing it: .audit/r25/px-after/{compact,exposed,sprawling}-*-rescue-40.png.",
+  "Step 3 (305f7abc, R160): the faces row holds the men alive at the start of the night. The cull is never in it, a man lost on the first frame is left out, and a face crosses only on a fall seen in the frame. Sprawling's door: 6 faces with 2 crossed became 4 faces with none crossed. A save with Reyes dead: 3 crossed faces became 3 faces. Frames: .audit/r25/row-before and row-after, {sprawling-door, sprawling-save}.png.",
+  "Step 4 (972e2313, R159): once the last socket is lit, the jobs not done go out on the map, as their lights already do in the world. Test in jobs.test.ts.",
+  "Step 5 (8cd60e0c, b0886c01): no banner post stands in a job light's line of sight from the door. Sprawling's door now shows the next job's light at 5 of 36 headings (was 0); compact and exposed at 8 of 36. There is now one box over the view: it says 'Click/Touch the view to look around.' until the mouse has been held once, and 'Paused' only after that (signSays, tested in hooks.test.ts).",
+  "Step 7: measured, and no cut taken (see measured). New tools: door-trace.ts (Chromium trace by thread and event, with --profile, --callers, --size, --more), door-programs.ts, door-draws.ts (takes each mesh in view out alone and counts the pixels that change), door-cpu.ts, and door-parts.ts with paired rounds. I tried making the scenery's matrices once, not every frame. Pixels were byte-identical over 10 frames, but script time did not move, so I took it back (1c99ac8c).",
+  "Ready lines for steps 1-5, and a gate ask, at 268ff143. A final gate ask at a43abe71 is in /home/user/coordinator/asks/ready.md. Notes are in .audit/look25-notes.md."
+ ],
+ "measured": [
+  "Swing of the arrow's aim, circling a place (node tools/look/handover.ts --handover 0 --ring; .audit/r25-ring-before.txt): share of metres over 20°/m is 42% at 4 m, 28% at 5 m, 4% at 6 m, 3% at 8 m, and 3-7% from 10 to 24 m. This set the hand-over at 6 m.",
+  "Share of the last 20 m with the place in frame or marked (same tool; .audit/r25-handover-ab.txt): 38% before, 41% after (handover 0 vs 6, glance 0). Within 6 m of the place: 57% before, 96% after. With a 2 s glance: 39% to 42%, and 58% to 95% within 6 m.",
+  "Frames 5 m from each place turned away (node tools/look/handover-frames.ts, .audit/r25/ho-forms.txt): the arrow became an edge mark at 13 of 13 places. Facing the place, the V shows at all of them.",
+  "Next job's light at the door, headings out of 36 that show it (node tools/look/job-light-frames.ts .audit/r25/jl on w4): compact 8, exposed 8, sprawling 5 (was 0).",
+  "Faces row (frames from .audit/scratch/r25-row-states.ts): sprawling door 6 faces with 2 crossed became 4 with 0 crossed. Compact outside 3 crossed became 3 faces. Sprawling save 3 crossed became 3 faces.",
+  "Door frame split (node tools/look/door-trace.ts dist-prof --park <p> --seconds 3 --more gpu.service,...; .audit/r25-trace-4.txt): CommandQueue::queueSubmitLocked takes 42.9, 52.4 and 41.5 ms a frame at compact, sprawling and exposed, with 3.1, 4.0 and 3.0 submits a frame. Frame rates were 19.7, 16.0 and 20.7 fps.",
+  "Page script at sprawling's door (door-trace --profile; .audit/r25-trace-2.txt): idle 43.7 ms of about 56 ms a frame. The largest game function is flap (runners.ts) at 1.80 ms a frame.",
+  "Window size (door-trace --size, alternated; .audit/r25-trace-size.txt): 320x200 ran 9.7 and 6.7 fps against 1280x800 at 10.3, 10.0, 8.3 and 6.7 under load 7-13. Window size makes no difference.",
+  "Shader programs linked while standing 4 s at each door (node tools/look/door-programs.ts): 0 at all three parks (15-16 linked before).",
+  "Parts taken out, 5 paired rounds (node tools/look/door-parts.ts dist-prof --rounds 5 --seconds 3; .audit/r25-parts-2.txt, load 2.6 rising to 10.6). Sprawling without the hands saves a median 9.2 ms paired (0.3, 6.8, 9.2, 13.2, 20.0, all positive). Every other part's paired saving straddles zero in every park, for example compact's hands at -3.1 (-5.1 to 6.6).",
+  "Draw counts with and without the hands (.audit/scratch/r25-heldcost.ts): sprawling 84 calls / 31981 triangles, and 80 / 30538 without; compact 77 / 23804, and 71 / 21837 without.",
+  "Scenery frozen: matrices recomposed a frame went 3020 to 809 (compact), 3409 to 873 (sprawling) and 3534 to 945 (exposed) (__fpCost.recomposed). 10 of 10 frames were byte-identical (bash .audit/scratch/r25-freeze-ab.sh; .audit/r25-freeze-ab.txt). Renderer main-thread processor time a frame at sprawling, 4 alternated rounds: before 15.5, 15.2, 16.4, 13.7; after 18.9, 15.7, 15.7, 13.9 (.audit/r25-freeze-cpu.txt). No saving, so it was reverted.",
+  "Meshes in view whose removal alone changes no pixel (node tools/look/door-draws.ts .audit/r25/door-states, out by layers; .audit/r25-draws-2.txt): compact 12 of 86, exposed 16 of 66, sprawling 38 of 98. Most are far station shells with selectFrontage draw range 0 (no draw), the door behind the eye, and animals behind walls."
+ ],
+ "not_done": [
+  "Step 2: the helicopter on screen when the night ends. It needs gameplay's boarding beat (lane/gameplay 42a3fd57), which is not on main yet. The view of the climb, the pad and the helicopter's door is not drawn. The card's words are changed by gameplay in that same commit.",
+  "Step 2: the shelter does not yet read as 'the helicopter comes here' from 40 m in sprawling and exposed. The approach comes from the back, and the helicopter on the roof is not visible there; only the signs read. In compact the helicopter and its running lights show on the roof. No art change was made.",
+  "Step 6: no frames of a rack seen giving (the asking, the giving, how many, empty from 20-30 m). Racks give on E only on lane/gameplay 42a3fd57, not on main. A keycap E on the open locker (keycapsOf) is also for next round.",
+  "Step 7: no cost was taken out. The only part above noise is the held hands at sprawling, which a person would miss. The freeze was pixel-identical but saved no measured time. door-draws' zero-pixel meshes depend on the view or are not drawn.",
+  "No regression test for the step 7 tool hooks (__fpDraws, __fpDrawShown in fpScreen.ts). They are only for look tools.",
+  "Pack's 13:13Z ask (do followers at 16 m and the wounded at 24 m read at night): not checked. I said so in asks/pack.md.",
+  "Actors' 13:58Z questions (the ship-like prop, the sight's ticks over an animal at 20-30 m) and proofu's 13:57Z lines (markers have no distance, rails are invisible walls): read, not acted on this round."
+ ],
+ "decisions": [
+  "The lead hands over at 6 m (LEAD_HANDOVER.metres in src/core/data/look.ts), where circling stopped swinging it past 20°/m. Undo: set metres to 0.",
+  "The lead is drawn opaque with a dark ring (LEAD_HANDOVER.outline) above every other mark, so no lit surface can wash it out. Undo: draw its rects in the additive layer again in marks.ts.",
+  "An edge mark holds its side while the place is behind you, until it is more than keepDegrees (30) from straight behind, so it does not flip as you turn. Undo: set keepDegrees to 0.",
+  "I edited Astra's kit file building.strongpoint.ts so the back's arrows point one way (dir = side === 2 ? 1 : -side). Undo: dir = -side on every face.",
+  "The faces row also drops men lost on the screen's first frame (hud.ts MarksNow.unseen). Gameplay's R160 hud.detail now does the same in the rules, and I will remove mine when that reaches main. Undo: drop the unseen filter in hud.ts.",
+  "Banner posts keep DRESSING.banner.clearOfSight (1.5 m) from the line between the door and each job's light, below the lamp's top. Undo: set clearOfSight to 0.",
+  "The pause box says 'Paused' only after the mouse has been held once; before that it says how to look around (signSays in hooks.ts). Undo: return the paused text whenever away.",
+  "Step 7: I reverted the scenery freeze rather than keep a change that saved no measurable time, so that scenery can still move later. Undo: re-apply the freeze from 98833de0.",
+  "The look-tool hooks __fpDraws/__fpDrawShown stay in fpScreen.ts for door-draws.ts; they hide by layers because frame code resets visible. Undo: delete them and tools/look/door-draws.ts."
+ ],
+ "asks": [
+  "Coordinator: gate a43abe71 (lane/look, main f8745a60 merged). Typecheck is clean, the whole vitest passes 2183 with 8 skipped, and check:opening is ok.",
+  "Gameplay: land 42a3fd57 (boarding, the card line, racks on E) on main, so step 2's boarding view and step 6's rack frames can be built on it. Say whether the boarding trigger stays at the strongpoint's cell.",
+  "Coordinator: a quiet w4 (load under 3) or a GPU timer, to time step 7's candidates. Load went from 2.6 to 18 in this round, and only paired counts held up."
+ ],
+ "dull_or_broken": [
+  "From 40 m behind or beside the shelter (sprawling, exposed), the helicopter is not visible on the roof. Only signs with a helicopter picture say where to go, so 'the helicopter comes here' is told, not shown.",
+  "The night still ends a step inside the shelter's door with no helicopter on screen. This stays until the boarding beat lands on main.",
+  "Racks give silently on main. On lane/gameplay they give on E, but nothing on screen yet shows the asking or the giving.",
+  "At about 16-20 fps under software GL, the frame is bound by the GL's submits, not by script or window size. A low frame rate still makes turning steppy, and the arrow's hand-over at 6 m depends on it being drawn every frame.",
+  "proofu: markers carry no distance (a relay 30 m off looks like one 3 m off), and fences at night act as invisible walls (68% of one 594 s run lost bumping rails)."
+ ]
+}

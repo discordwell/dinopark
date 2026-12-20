@@ -1,0 +1,74 @@
+{
+ "commit": "843d92a1 (lane/gameplay, worktree /home/user/trees/lane-gameplay; main 78839b0c merged; asked for in /home/user/coordinator/asks/ready.md as \"gate wanted: 843d92a1\")",
+ "typecheck": "`pnpm -s typecheck`: exit 0 with no output, on 843d92a1.",
+ "tests": "`npx vitest run --maxWorkers=3` (local, on 9baca78b, which is 843d92a1 without the bot fix): \"Test Files 1 failed | 192 passed (193); Tests 1 failed | 1655 passed (1656)\". The one failure is look's src/core/view/help.test.ts > \"a hold a member stops > keeps its bar and its words while he is in front of you, and goes on when it can\". It tests R123's rule that a hold lets go when a member steps in, and R132 (1) removes that rule. I asked look in asks/look.md to rewrite it; I did not edit or skip it. The same run on worker w4 at 9c298c3c gave 1654 of 1655 with the same single failure. src/purity.test.ts passes. tools/proof/run.test.ts r1 and r2 pass again with the switches off: r1 was red on 1219ca62 with \"[[249,4],[314,8]] expected 8 <= 5\".",
+ "done": [
+  "Brief step 1, 05 rules 1 and 2 (committed before, in 8ae2c4fe and 1219ca62): the rifle at the door with 6 rounds, holding 12; the door's pair; one hit drops a raptor; the time a raptor gives you to shoot (3 s lit, 1.5 s dark, +1.5 s for the first of a pack); the sure first shot. window.test.ts measures that time in the full core. The rifle at the door now sits behind held switch rifleAtDoor (8).",
+  "Brief step 2, 05 rule 3 (200f8a6d): every man hit dies and takes the raptor that struck him once the 2 s scene ends; the next raptor gives +1 s (FODDER.pounce.afterManSeconds). A man the cut cut off (level.detail.scattered) waits, undrawn, at his station and joins when you enter it (memberJoined). With nobody left, the night begins again at the door (nightLost). The men dying behind switch everyHitKillsTheMan (6).",
+  "Deleted in step 2: saves at stations and the strongpoint step, waking in a station, R91's feeding, hits.ts's reload/memberLost/losesTheNight/fedAfter, SECOND_DEATH, DEATH_COST, RELOAD, BreachState.deaths and PlayerDeath, and 'saved'/'reloaded' as save events. Also secondDeath.test.ts, deathCost.test.ts, tools/armed-first.ts and tools/nights-lost.ts. The card's saves line is look's file, so I asked look.",
+  "A browser save of a night under way is written as the night at the door, via atTheDoorAgain in src/core/save.ts. save.test.ts checks this strictly at every save point of three whole persona runs. builder told in asks/builder.md.",
+  "R97 kept as built: dying on the contain walk means the contain failed. You end up back in the strongpoint and can only escape; it is not a lost night.",
+  "Purity: FODDER.window renamed FODDER.pounce (the word 'window' is banned in src/core). Coordinator told to drop fix/gameplay-purity.",
+  "Coordinator's HOLD (8d35e6ed): src/core/data/held.ts holds HELD_05 = { rifleAtDoor, everyHitKillsTheMan, bandOnlyAdds, noFlares }, all false, with the dated comment. BreachLevel.held05 records the switches a level was built with. holding05(state, held) in src/core/breach/held.ts lets a tool set them at the cut. With the switches off, the R129 (5) clearance, the published R53, R122 and R123 behaviour, AMMO.startRounds 0 and a 24-round rifle are back. lead.test.ts, firstWay.test.ts and the published relayHorn.test.ts are restored for the off case; 05's tests run on levels with ALL_05. bandOnlyAdds and noFlares are declared but do nothing yet.",
+  "R132 (1) (012ddbd6): only letting go or dying ends a relay hold; a man stepping in no longer releases it.",
+  "R131 (1) to (3) (1959bb56): when a night begins again, relays already pulled stay on, and a rifle once held stays held with its first load (BreachState.firstLoad). Regression tests are in rulings.test.ts. R131 (4) is measured (see below); the station-restart fallback was not built because every walk back is under 90 s.",
+  "Sound's 20:12Z bug (534b076f): packAlerted fired every tick from a raptor that could not come (busy over a man, or in its standoff cooldown). Regression test in animals.test.ts; I checked it fails without the fix.",
+  "actorDown.by: 'you' | 'member' (f86b1adf), asked for by sound.",
+  "A bot bug I introduced and caught (843d92a1): the scripted player capped the rounds it wants before a relay at 24, but the rifle under 05 holds 12. Under --held 05, 7 of 12 nights ran the full hour going in and out of a station. The cap is now rifleHolds(level).",
+  "tools/night-rows.ts gained `--held 05|published|<list>` and a 'back s' column (R131 (4) walk back).",
+  "Asks appended: oracle (how to set the switches from a tool), coordinator (rename, hold, proof player), builder (no saves), look (card line, save.at, waiting faces, shielded(b, level), rifleHolds, help.test, R131 captions), sound (fedAt and 'fed', 'saved'/'reloaded'), actors (rule 3 under switch 6)."
+ ],
+ "measured": [
+  "Published night (switches off) at 9c298c3c, one night each, skilled/first-timer, from `~/coordinator/bin/on-worker.sh dinopark-w4 gameplay 'node tools/night-rows.ts ref six'`: 12 of 12 escape. Minutes: compact 17.3/17.8, sprawling 12.8/18.8, exposed 13.5/18.0, follower-1 9.8/13.5, optimiser-30 15.8/20.2, careful-60 13.9/18.6. Men lost 0 to 3. Rounds left 4 to 24. Ran dry: first-timer 0 to 2. Nights lost: 1 (optimiser first-timer). First shot 82 to 217 s.",
+  "05 with all switches on at 843d92a1, from `on-worker.sh dinopark-w4 gameplay 'node tools/night-rows.ts ref --held 05 & node tools/night-rows.ts six --held 05'`: 12 of 12 escape. Skilled minutes: compact 21.2, sprawling 20.2, exposed 22.4, follower 19.3, optimiser 25.4, careful 18.0. First-timer: 23.0, 36.9, 26.8, 29.6, 49.6, 24.6. Men lost: skilled 1 to 3, first-timer 1 to 6. Rounds left: skilled 8 to 12, first-timer 4 to 12. Ran dry: skilled 0, first-timer 1 to 2. Nights lost: sprawling first-timer 1, follower first-timer 1. Seconds to first shot: skilled 101 to 499, first-timer 12 to 249. Kills: skilled 14 to 26, first-timer 20 to 37.",
+  "Before the bot fix, the same --held 05 run at 9c298c3c had 7 of 12 nights at 'none', 60.0 min (.audit/r12/rows-9c298c3c.txt). Cause: the bot loop described in done.",
+  "R131 (4), seconds at a sprint (PLAYER.sprint 6 m/s along the nav path) from the door to where a lost night fell, from the night-rows 'back s' column: 43 (optimiser first-timer, published), 40 (sprawling first-timer, 05), 27 (follower first-timer, 05). All under 90 s.",
+  "Proof player under 05 behaviour (step 2 code, before the switches existed), from `node .audit/r12/tools/proofnight.ts`: seed 1 lost 19 nights and seed 3 lost 20 in the 7200 s clock without ending, losing the same way every time.",
+  "Core against sim.mjs, section 8 targets (minutes a night: reference 7 to 15 skilled and 9 to 25 first-timer; six-round 15 to 25 and 18 to 35): under 05 the skilled reference nights run 20.2 to 22.4 min, more than a fifth over sim's range. The core is right about its own rules. The gap is the 45 s relay holds and every relay being needed; sim models 05 step 5's 3 s pull and K = M \u2212 2, which are not built. The optimiser first-timer at 49.6 is over the 35 target for the same reason plus 3 dry spells. Men lost (target skilled 0 to 2, first-timer 2 to 4): skilled compact 3 and first-timer sprawling 6 are over. Lost nights: 2 of 6 first-timer nights, near the 20 per 100 target, but n=6."
+ ],
+ "not_done": [
+  "Brief step 3 (05 step 5: one kind of job, a 3 s pull, red pack lamps, the 48 m horn, the lead, K = M \u2212 2, deleting relays, holds, the power chain, dark stations and 'relayOn'): not started. The coordinator's order put the hold, R131/R132 and the three bugs first. look's src/core/view/jobs.ts plug points are waiting for it.",
+  "Brief step 4 (wake, rules 4 and 5; truce.test, warnFirst.test): not started.",
+  "The coordinator's (e), a flare that kills its thrower: not reproduced, not fixed. In the code, a thrown flare affects only large animals and the headline (step.ts ~606 to 610); a raptor already crouched or leaping lands anyway. The strangers' notes show the leap and the throw on the same tick. Whether a thrown flare should break a raptor's leap is a rule, not an obvious bug, so I left it.",
+  "The coordinator's (c) '0/6 ALIVE' while still playing, and (d) animal.die heard with nothing seen: (d) is explained by actorDown.by='member'; (c) not looked into.",
+  "actors (6) (the fell spot on the line between player and leaper, never behind a sight collider) and (7) (the big one's seize clip): not done.",
+  "actors' 19:52Z rule-4 asks (the sight clock running back while you back away; truce packs rising; fanning the shadow spots): not done. They belong to step 4.",
+  "R131 (4)'s fallback (restart at the last lit station passed when the walk back exceeds 90 s): not built, because the measured walks are 27 to 43 s.",
+  "bandOnlyAdds and noFlares switches exist but do nothing until 05 steps 6 and 7.",
+  "Deleting the 'fed' event, FedAnimals, BreachState.fed and fedAt waits on sound; deleting 'saved' from the event union waits on look."
+ ],
+ "decisions": [
+  "The switches live on the level (BreachLevel.held05, absent means HELD_05), and tools set them per run with holding05() at the cut, so ipo.ts and game.ts are untouched. Undo: read HELD_05 directly in the core and drop holding05.",
+  "AMMO.stationRounds is back to the published 24. 05's rifle is AMMO.doorRifle { rounds: 6, holds: 12 }, read through rifleHolds(level). Undo: put the values back into stationRounds/startRounds once decision 8 is ruled on.",
+  "The things I treated as not held ship with the switches off: one hit one raptor, the time a raptor gives, showSeconds 1.5, the sure shot, the cut-off man at his station (decision 5 is not on the held list), no saves, and the door restart. Undo: add a switch for any of them.",
+  "R97 death on the contain walk: kept as built (contain failed, back in the strongpoint, escape only), not a lost night, because 05 says 'Contain stays as built'. Undo: drop the phase === 'contain' branch in acts/breach.ts.",
+  "The door restart under R131 keeps relaysOn and full progress only on relays that are on. A part-held relay goes back to its door state. Undo: keep relayProgress whole in atTheDoorAgain.",
+  "R131 also applies to a browser reload (atTheDoorAgain is shared): a reloaded night keeps its relays and rifle. Undo: apply R131 in nightLost only.",
+  "With rifleAtDoor off, R131 (3)'s 'first load' is what the first rack gave the rifle (up to 24). Undo: use AMMO.doorRifle.rounds.",
+  "R132 (1): a member stepping in no longer stops a hold; 'shielded' still sets the animals' input for the scene. Undo: restore `&& !shield` in acts/breach.ts.",
+  "shielded(b, level?) takes the level as an optional second argument; without it, it assumes the switches are off, so look's view still compiles. Undo: make it required once look passes it.",
+  "The R132 R23 test and the R30 restart test now set hostile attention again after nightLost, because a whole night brings the truce back.",
+  "The packAlerted fix skips actors that are busy or in their standoff cooldown. Fixed where it goes wrong (the alert count), not in sound's mixer.",
+  "relayHorn.test.ts went back to its published form (10 of 10 leave) under the switches off. The loosened 05 version is gone because step 3 rewrites the relays.",
+  "FODDER.window was renamed to FODDER.pounce, not the coordinator's FODDER.chance.",
+  "The walk back is measured at PLAYER.sprint the whole way, though sprint lasts only 6 s, following 'at a run' in the ruling. Undo: use PLAYER.walk."
+ ],
+ "asks": [
+  "coordinator: gate 843d92a1. The one red test is look's help.test.ts (R123 let-go against R132 (1)). Merge after look's rewrite, or accept it red.",
+  "coordinator: drop fix/gameplay-purity (24fb1503). My rename is FODDER.pounce.",
+  "whoever owns tools/proof/player.ts: with switches on, its breach player never ends a night (19 to 20 lost nights in 2 h, the same each time). It needs to fight 05's raptors, or learn after a lost night, before a switch is turned on.",
+  "look: rewrite help.test's 'a hold a member stops' to R132 (1); reword or delete the card's 'went back to a save' line; pass act.level to shielded() in firstPersonView.ts:789; read rifleHolds(level) for roundsMax; drop 'saved'; draw the cut-off man's waiting face lighting on memberJoined.",
+  "sound: drop fedAt and the R91 scene test so I can delete 'fed'/FedAnimals; map actorDown.by.",
+  "oracle: give tools/night-trace.ts a --held argument using holding05 and ALL_05/HELD_05.",
+  "builder: the save-check part 3 must compare a reloaded breach with atTheDoorAgain(breach, level)."
+ ],
+ "dull_or_broken": [
+  "Under 05 the first-timer's night is long: 23 to 50 minutes, against sim's 14 to 19. This comes from the 45 s holds at every relay, which step 3's 3 s pull and K of M replace. Until then 05 reads as a long grind.",
+  "Under 05 the skilled player's first shot comes 101 to 499 s after the map. It sneaks past the door's pair, so 'the verb is shoot' takes minutes to arrive for a careful player.",
+  "A thrown flare does nothing against a raptor already in its leap. Strangers threw one at the tell and died on the same tick, which reads as the flare killing them. Flares stay while decision 9 is held, so this stays confusing.",
+  "Men lost under 05 can reach 6 (sprawling first-timer): the whole row gone and one lost night. Rule 3's 'a man for a raptor' empties the row fast when a pack of three comes.",
+  "With switches off, the published night now has no saves. A death with nobody left sends you to the door, though R131 keeps your relays and rifle. Players who learned the station saves will be surprised.",
+  "The cut-off man waits undrawn at a station, so until look lights his face on memberJoined he is invisible: a face that appears in the row from nowhere.",
+  "The proof's own player cannot finish a 05 night, so with any switch on the headless proof and the gate's r1 will go red."
+ ]
+}

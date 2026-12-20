@@ -1,0 +1,70 @@
+{
+ "commit": "0098d2df (lane/builder; main bac6c226 merged in, docs only). The last code commit is 0a939274. Commits this round: 4b582189, c5337e0c, 77a49421, 1d3fcd1a, b2d0f7b8, 0a939274, 0098d2df.",
+ "typecheck": "`pnpm -s typecheck` printed nothing (clean) on 0098d2df, and on every commit before it.",
+ "tests": "`npx vitest run --maxWorkers=3 src/core/view src/game/builder src/game/app src/core/testing src/core/frontback` gave \"Test Files 47 passed (47)\" and \"Tests 378 passed (378)\" on f087ea97. After the last code changes, `npx vitest run --maxWorkers=3 src/game/app src/game/builder` gave \"Test Files 16 passed (16)\" and \"Tests 71 passed (71)\" on 0098d2df. `pnpm -s check:first-half` with no seed (seed 2) ended \"all checks passed\" with 85 ok lines on 0a939274 (.audit/r14/fh6.txt). `DRIVE_NO_BUILD=1 node tools/save-check.ts` ended \"all checks passed\" with 35 ok lines on the same build (.audit/r14/save4.txt).",
+ "done": [
+  "Step 1: after a cut, the night's ending card has one button, 'To the morning'. It opens the same park in daylight on the same day's build: flowMorning(cut, nightReportOf(...)), using core's morningAfter. The report is saved as a { kind: 'night' } step in the builder's run (FORMAT 2 unchanged), and the builder's save now lasts through the night. A reload on the morning offers 'IPO, day 14. 14 animals in the park. The morning after.' and Continue opens it. Old saves open as before. createApp has a MorningHook and dispose() (told to gameplay).",
+  "Step 2: on the morning, each broken pen hangs brokenSign and has art's repairPieces across one side. Each lost member has a wreath with their name at the station they waited at (wreathPieces). Staked plots keep their survey variants. The strip keeps the party's ask and the bell date. The advisor's one line on the first morning frame is 'Morning. A broken pen mends at the day's end once it is seen and fed.' After that it names a broken pen's missing keeper (MEND_BOWL). There is no card about the night.",
+  "Step 3: the player can mend, build and run days to the bell. The IPO verdict comes at the bell, and near-miss and bridge cards come as usual. Then one last card appears ('The float is done / The park is yours to build on', guests a day, six party seals with the missed ones faded and struck, 'Back to the park'). After it the park stays open: no strip, no Run the day, and the palette still places things.",
+  "Step 4 (test door only): N ends any door-opened night as contained, with one member lost at a station. The link ?park=<compact|sprawling|exposed>&morning=1 opens a reference park's morning. The stranger's path is ?attack=key, play to the cut (or Continue on a run saved at its cut), press N, then 'To the morning'. These are listed on public/test/index.html. first-half-check has part 4 and a --from-cut flag that goes past the cut this way.",
+  "Step 5: the coordinator's '?park=compact, no cut' does not reproduce. A test now holds the door's promise for all three parks (src/game/app/testDoor.test.ts). A part staked apart is refused with BESIDE A STAKE in place of OFF THE SITE. icons.plot stays a stand-in. The step-2 deletions are listed again in coordinator.md.",
+  "Fixes found by playing: the last card's seals overlapped 'guests a day', so they now have their own row. The help line under a morning-bound ending card said 'Play again'; it now reads 'That was the night: read your fate, then press 'To the morning''. The test door's note gave the coordinates of the stations it added, which proofj finding 25 called a cheat sheet; it no longer does, with a regression test. fb-drive and first-half-check broke after the cut (window.__fb is gone then) and are fixed. The first-half check's expected morning is now made from the run the page saved, which includes the REX rename.",
+  "Frames and readings from the ending card to the open park: docs/play/builder/14-morning/README.md and 8 PNGs.",
+  "What a player meets from the cut's ending to the last card, in order: (1) gameplay's ending card ('Contained... The park sold at $194M... You keep 0%: the park was sold') with the button 'To the morning'; (2) the morning on the same day (day 14 in the check): the same park in daylight, broken boards and repair patches, a wreath named MARSH at a station, the Mammoth-ground plots still staked, the underwriters' strip '1500 by day 16', and the advisor's one line; (3) the player mends, builds and runs days, which can bring breakout cards and an A DAY LATE card; (4) the IPO verdict card at the bell ('MET, a day late, $3M', 'To work'); (5) the last card 'The float is done'; (6) the open park.",
+  "A player who walks away at the morning last sees the morning frame with the advisor's mending line, and a reload offers '...The morning after.' A player who plays to the bell last sees the open park, with no ask and the bell's line under the advisor.",
+  "The step-4 keys and links are written in ready.md, with the gate line 'gate wanted: 0098d2df'."
+ ],
+ "measured": [
+  "Mornings scripted in Node for three players, seeds 1-20: `node .audit/r14/morning.ts 1 20` writes .audit/r14/morning-1-20.jsonl.",
+  "Follower: cut by a part 17 times and at the bell 3 times. All pens mended by the bell in 15/17 mornings. Bell moved in 4/17. IPO met 19/20.",
+  "Optimiser: cut by a part 18, at the bell 2. All mended by the bell 16/18, bell moved 2/18, IPO met 18/20.",
+  "Careful: pickUp 4, cut by a part 14, at the bell 2. All mended 12/18, bell moved 14/18, IPO met 16/20.",
+  "Broken pens per morning: median 10 / 9 / 8 for the three players (range 4-13), from the same file.",
+  "Page check of the morning, `pnpm -s check:first-half` with no seed (seed 2, .audit/r14/fh6.txt): the page's morning equals Node's. Day 14, 12 pens broken, Okafor, Reyes, Dana and Marsh lost, bell on day 16. A keeper yard placed by click; one day mended 12 to 0 broken. A DAY LATE on day 16, IPO verdict on day 17, then the last card, then the open park with 11 parts in the palette.",
+  "`DRIVE_NO_BUILD=1 node tools/first-half-check.ts .audit/r14/fh4 2 --from-cut`: all checks passed, same numbers (.audit/r14/fh4.txt).",
+  "`DRIVE_NO_BUILD=1 node tools/save-check.ts` (.audit/r14/save4.txt), check 3b: a reload on the morning of a bell-cut run (seed 1 follower) offers 'IPO, day 16. 14 animals in the park. After the bell.', opens on the last card, and its park equals Node's (13 pens broken, Marsh lost).",
+  "Step 5, `node .audit/r14/ref3.ts`: on compact, 6 of 6 lit corners give the cut; on sprawling, 4 of 4; still so after 1 and 2 days run. Exposed is over at its bell and has 0 corners.",
+  "Step 5 in a browser, `DRIVE_NO_BUILD=1 node .audit/r14/tools/stake-compact.ts .audit/r14/shots/stake compact`: page at day 6 with 4 plots. The part staked at (26, 15) gave the cut and window.__dino was ready. The same script on a build of 80d13720 (git archive into /tmp/b13, since removed) also gave the night: phase 'end', 5 plots, and Okafor crossed in the row.",
+  "Earlier, Node's nightOf on compact plus one stake took 453 ms (`node .audit/r14/ref2.ts`).",
+  "Load average was 30.47 during fh5 (`uptime`). A full first-half run took about 30-40 minutes."
+ ],
+ "not_done": [
+  "Core rule for the open park: core is resting, so after the bell the builder works around act's refusal with actOn in fbFlow.ts, which acts on {...park, over:false} and puts over back. The ask for core to refuse 'over' only when (park.over && !park.attack?.ending) || nightAhead(park) is in coordinator.md (17:50Z). When it lands, actOn goes.",
+  "The advisor names a broken pen's missing keeper (bowl) but never a missing path. Core's lack for a broken pen gives only the bowl, so R128 (3) 'path or keeper' is half met.",
+  "The step-2 deletions are still held by other lanes' readers: builderView.ts, viewFallbacks.ts, screen.ts's builder branch and the eight old tests.",
+  "icons.plot is still a stand-in (PLOT_SVG) until art delivers.",
+  "A night cut by B (the test door) on a park not at its cut has no morning; its card keeps 'Play again'.",
+  "proofj findings 26 and 27 (the E press at the door, dead raptors after a restart) belong to gameplay and are untouched."
+ ],
+ "decisions": [
+  "The night's report is kept as a 'night' step at the end of the builder's saved run, so a replay rebuilds the morning. Undo: keep it under its own localStorage key.",
+  "The builder's save now lasts through the night, where before the cut cleared it. This is so a reload after the night can reopen the morning. Undo: clear it again in main.ts toNight and save it only at the morning.",
+  "The morning's one advisor line is 'Morning. A broken pen mends at the day's end once it is seen and fed.' (fbWords MORNING_LINE). It tells the one rule a player needs to act, and leaves the picture to show what broke. Undo: change the string.",
+  "The last card reads 'The float is done / The park is yours to build on / Back to the park' with the guests a day and the six seals (fbWords LAST_CARD). Undo: change the strings, or drop the seals row in drawLast.",
+  "The open park after the bell has no strip, no days and no guest count. Nothing asks anything there, so a day would only move numbers. Undo: let phaseOf keep Run the day when parkOpen.",
+  "A park cut at its bell gets no build morning: the morning goes straight to the last card, because core's park is already over. Undo: send it to 'build' with open:true.",
+  "The ending card's button reads 'To the morning', and the help line under it was changed to match ('That was the night: read your fate, then press 'To the morning''). Undo: TO_THE_MORNING and READ_THEN_MORNING in cards.ts.",
+  "The test door's N always ends the night as contained, losing the first member who waited at a player-built station. That way the morning always has a name at a station to show. Undo: endNight in testDoor.ts.",
+  "A part staked apart from the others is refused with BESIDE A STAKE. Undo: APART_TICKET in fbWords.ts.",
+  "On the morning the broken-pen repair stands on the camera side of each pen (the east side for north/south gates, else the south). Undo: penEntities in fbScene.ts."
+ ],
+ "asks": [
+  "coordinator (written 17:50Z): change core's act refusal after the bell to `(park.over && !park.attack?.ending) || nightAhead(park)` so the open park needs no shim.",
+  "coordinator (written today): ?park=compact staking does not reproduce. If it does for you, send the address, the corner staked and how long you waited for the night.",
+  "coordinator/STATUS (written 17:50Z): a night leaves nearly every pen broken (median 8-10), and members killed in the cull are named at the control room. Is that what core means?",
+  "gameplay (written 17:50Z): the ending card before a morning says 'The park sold at $194M ... You keep 0%: the park was sold'. That reads as an end, but the player is about to go on building. Please word it for a night that has a morning. (help line note written today.)",
+  "art: at the default zoom, broken boards and repair patches are a few pixels wide. Could a broken pen read at the widest zoom, for example as a bigger gap or a dark tint on the pen?"
+ ],
+ "dull_or_broken": [
+  "The ending card says 'You keep 0%: the park was sold', and then the next button is 'To the morning' in that same park. The two contradict each other.",
+  "On the test-door N path the ending card says 'The breach took 0:00 and you went back to a save 0 times'. This is test-door only, but it looks broken in a proof.",
+  "At the default zoom the morning barely looks different from any other day. 12 broken pens show only as tiny tipped boards and dirt patches; they read only two notches in. The advisor's line carries the news.",
+  "Nearly every pen is broken after a night (12 of 14 on seed 2), and one day with a keeper yard mends all of them (12 to 0). The damage is wide and gone in one day, so mending is no choice.",
+  "Members killed in the cull are named at the control room, not where they died.",
+  "After the morning the IPO came A DAY LATE on seed 2, so the bell moved one day. Fine, but the player meets three cards in a row (late, verdict, last).",
+  "In the open park the advisor's last line stays 'Day 17: 1399 guests of 1500. Done, a day late, $3M.' for good. It is a stale line in a park with nothing asked.",
+  "The bell's verdict button says 'To work' and leads to a card saying the float is done. 'To work' is odd there.",
+  "Sprawling's morning (?park=sprawling&morning=1) starts with $0.8M, so it can barely mend.",
+  "The first-half check renames a pen to REX by click, so a whole-park comparison with Node fails unless it starts from the saved run. That was the check's bug, now fixed, but anyone writing a later check must remember it."
+ ]
+}

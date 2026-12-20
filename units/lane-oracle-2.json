@@ -1,0 +1,63 @@
+{
+ "commit": "9c55f0a5 on lane/oracle (worktree /home/user/trees/lane-oracle). Merged in: main up to d41559c9, lane/gameplay 2ffdbf25 (it carries core 60f1a92b) and lane/actors c3cfd996. Step 1 a23c9218, step 2 29621fbe, step 3 ac35d4de, step 4 103e598f and bedc7f0c, step 5 c7a30917. After those: 120b10a2 (Addendum 15), e152b95e (--grounds) and 9c55f0a5 (late parks).",
+ "typecheck": "`pnpm -s typecheck`: no output, exit 0 at 9c55f0a5. One exception: the merge commit 679da109 failed typecheck because main had removed Held05.rifleAtDoor. The next commit, bedc7f0c, fixes it.",
+ "tests": "`npx vitest run tools/night-measure.test.ts src/purity.test.ts` at 9c55f0a5 printed \"Test Files 2 passed (2) / Tests 4 passed (4)\". The test that a measured night equals a bare night tick for tick still holds. I did not run the full suite: my changes are tools/night-*, src/core/data/measure.ts and docs only.",
+ "done": [
+  "Step 1, done (a23c9218). The goal moments read K of M: until doorOpen, every job not yet pulled is an option. Each job costs its walk plus JOB.pullSeconds, plus the hunters of the packs its horn calls (packsInEarshot) as rounds. Once the door is open, the options are home and the racks. 'jobPulled' replaces 'relayOn'. JOB.earshotMetres replaces TRUCE.noise.relay. night-trace prints sockets done of K and each job's called packs. The dark-walk column already reads litAt(level, at), the lamps that burn all night, and its label says so.",
+  "Step 2, done (29621fbe; the typed event since 80daa548). R139's column: for every hit on you or a man (and since 120b10a2 every `hurt`), the seconds the striker was in the frame in the 3 s before. It imports tools/actors/frame.ts lookAt, the function strikes.ts uses, so the two tools cannot disagree; that is why lane/actors c3cfd996 is merged. It also gives the tell's lead from gameplay's `tell` event (name agreed in asks/gameplay.md) and counts a hit bare when it had under 1 s in the frame and no tell 1.5 s before. night-table prints R139 hits, bare hits and the median seconds in the frame. tools/night-r139.ts checks it against strikes.ts.",
+  "Step 3, done: docs/design/round-3/after-jobs.md. It tables gameplay 530a6048 both ways, each with the order, against the baseline and the after-verb rows. Rows are kept. Moved cells sent to gameplay.",
+  "Step 4, done: docs/design/round-3/after-band.md. It tables gameplay 01b6f199 (the band) at pull 0.3 and 0.5, each as published and 05's way, with the order. tools/night-pull.ts puts the pulls side by side. night-table gained --pull. The pull line is in asks/coordinator.md, and the coordinator took 0.5.",
+  "Step 5, done: docs/design/round-3/gate-switches.md. tools/night-gate.ts replays the gate's batch (24 skilled nights) with each switch, the owner's ruling, and all on. That is seven tables of 24 cells.",
+  "Since the owner's rulings: published is now the default for --held, following main's Held05; men lost are judged at skilled 0-1 and first-timer 1-2. night-table prints hits on you and hurts mended a night. `night-table --grounds` plays the late test parks with their grounds read. docs/design/round-3/late-parks.md tables them. The coordinator's 02:26Z estimate is answered in ready.md as one table.",
+  "Bugs found: (1) a pack rose and settled every tick, 758 flips in 25 s (tools/night-flicker.ts). I reported it to gameplay, who fixed it at 473cbeb9 with a regression test in truce.test.ts. (2) noFlares is read by no rule; reported to gameplay. (3) My own: a night-table process could exit before its rows reached the parent, and a 40-minute table never ended. Fixed in 69ca6844.",
+  "Notes are kept in .audit/o2/notes.md. A ready line follows each step."
+ ],
+ "measured": [
+  "The two tools agree. `node tools/night-r139.ts --window 10 [--held 05]` and `node tools/actors/strikes.ts [--held 05]` give the same hits: 3 published and 7 at 05's way at 29621fbe, then 2 and 1 at bedc7f0c. Each hit matches on park, player, second, striker, who it landed on, and seconds in the frame (diff in .audit/o2/agree, agree2).",
+  "Every count here is against the owner's men-lost targets. On them the baseline meets 52 of 120, after the verb 47 as published and 56 at 05's way. Command: `node tools/night-table.ts --from docs/design/round-3/<rows>.json --held off --no-sim`.",
+  "After the jobs (530a6048), 720 nights a way, this machine at 4 processes, about 30 min each. As published then (every switch off): 46 of 120. At 05's way: 71 of 120. Order at 05's way: skilled careful 0.90, follower 0.88, optimiser 1.24; first-timer 1.75, 2.64, 2.72, kept. Published: skilled order missed (0.83, 0.79, 0.68). Command: `node tools/night-table.ts --jobs 4 [--held 05] --json ...` at 69ca6844.",
+  "After the jobs, R139: published, 153 of 173 hits are bare, 142 of them the headline's. At 05's way, 267 of 344 are bare. Command: from the after-jobs rows.",
+  "After the band (01b6f199), as published (the default --held at 80daa548), 720 nights. Pull 0.3: 75 of 120, 60 min at 3 processes. Pull 0.5: 73 of 120, 44 min at 6. 05's way was identical row for row at both pulls (python comparison of the rows, 0 of 720 differ). Command: `on-worker.sh dinopark-w1 oracle 'node tools/night-table.ts --jobs N --held published|05 --pull 0.3|0.5 ...'`.",
+  "The pull. `node tools/night-pull.ts`: going from 0.3 to 0.5, mean idle minutes fall from 30% to 23%, row-median longest idle stretch goes from 80-407 s to 81-324 s, and first nights lost go from 4 to 1 of 240. The first-timer order breaks at 0.3 (careful 1.09, follower 0.87, optimiser 1.31) and holds at 0.5 (1.00, 1.35, 1.91). Skilled rounds left rise from 2-7 to 4-9.",
+  "After the band, R139 at pull 0.3: 107 hits, 23 bare, 76 with a tell 1.5 s or more before. The big one's strikeStart was 0 on every row.",
+  "Gate batch: 24 of 24 nights end in escape with each of the 7 settings. Only the rifle at the door changes a night: 16 of 24 shorter, for example careful 7 went from 21.7 to 13.2 min. No hit landed on a man or on you in 168 nights. Command: `node tools/night-gate.ts --jobs 4` at 13f73da1, 7 min locally.",
+  "core-owned with a pull wrapper (.audit/o2/owned-pull.ts): the late parks are the same at 0.3 and 0.5, with 32/26/32 awake, 0 asleep, 0 added, and 51/42/51 rounds. On six-round parks the band adds more raptors at 0.5: follower awake 22 -> 28 and rounds 35 -> 45; careful rounds 21 -> 34.",
+  "Late test parks, grounds read, pull 0.5, 120 late nights, 18 min on w1 at 3 processes. Idle minutes: skilled 54-84%, first-timer 30-70%. Longest quiet stretch 141-860 s. Men lost: mean 0.00-0.15. Hits on you: first-timer 0-0.6 a night. No first night lost. Skilled ends with 11-12 rounds. Command: `node tools/night-table.ts --no-order --grounds --pull 0.5` at e152b95e.",
+  "The flicker: `node tools/night-flicker.ts compact skilled 1`. At 46ab2825, pack 6 made 758 flips from 763.6 to 788.8 s. At gameplay 67e2754f, three runs (pack 8: 120 flips, pack 13: 892, pack 5: 1509). Before the fix, 402 of the 405 skilled eyes moments on that night were the flicker."
+ ],
+ "not_done": [
+  "Table counts use 20 night seeds a row, not 05's 100. There was not enough worker time.",
+  "The after-jobs tables ran on this machine, not dinopark-w1. w1 was taken by publish gates, and a w1 run I started at 00:45 was stopped before it began.",
+  "At 05's way, after the band was not run separately at pull 0.5 on w1. I ran it locally instead, then killed the duplicate remote run by its PIDs.",
+  "On the six-round parks, the pull only adds raptors. On the late parks it changes nothing. Under Addendum 15 (no animal added), the pull's meaning changes, and nothing measures that yet.",
+  "No order rows for the late parks: --grounds affects only the reference parks.",
+  "The gate batch is skilled-only, so it never reaches the guard's scene. No first-timer batch was run.",
+  "The R139 measure does not cover look's edge mark or sound's placement as tells. It reads only the `tell` event."
+ ],
+ "decisions": [
+  "I merged lane/actors c3cfd996 so R139's column imports actors' own lookAt and cannot disagree with strikes.ts. That puts actors' src changes on my branch. Undo: revert the merge 5ea970ee and copy frame.ts instead.",
+  "A hit counts as bare when it had under 1 s in the frame of the 3 before and no tell 1.5 s before. That is the ruling's test, applied to the brief's 'less than a second of either'. The numbers are in NIGHT_MEASURE.r139. Undo: change r139 in src/core/data/measure.ts.",
+  "Men-lost targets apply to every row, the six-round parks included. The owner's side read them as 'a first night on a reference park'. Undo: key NIGHT_TARGETS.menLost by park kind.",
+  "The --held default is now 'published' (PUBLISHED_05 = HELD_05 after main's Held05 change), and 'off' means every switch is off. Undo: heldOfArg in tools/night-parks.ts.",
+  "--pull patches BAND_05.pull in the tool's process at runtime, as core-band's --set does. Undo: delete pullArg in night-table.ts.",
+  "--grounds builds the night as ownedNight.test does, through cutAt with groundsAtCut. It should go once core's parkStateOf carries grounds. Undo: drop the grounds parameter from nightOn.",
+  "I recommended pull 0.5 on the measured order and quiet stretches. That also raises raptors and rounds on the six-round parks by about a third. Undo: BAND_05.pull 0.3.",
+  "A goal-moment job is priced at the alive hunters of the packs packsInEarshot names. Hunters in held pens do not count."
+ ],
+ "asks": [
+  "gameplay: noFlares is read by no rule (asks/gameplay.md).",
+  "gameplay: the big one never charged in 720 band nights. Is that meant?",
+  "gameplay: on the late parks the grounds' raptors never reach the walk. No man is lost and idle runs 30-84%.",
+  "core: carry grounds in parkStateOf so --grounds can go (already asked of core by gameplay at 04:40Z).",
+  "actors: strikes.ts does not read the `hurt` event, so the two tools agree only on `hit` events (asks/actors.md).",
+  "coordinator: on dinopark-w1 at 00:31Z I ran `pkill -f 'play-oracle.*night-table|night-table.ts'`. That was before your 02:49Z rule, and it may have matched more than my own processes. Every kill since has been by PID. My first table also ran on w1 for about 2 min (00:29-00:31) beside the builder's freeze measurement, which I had not seen was reserved. I told builder."
+ ],
+ "dull_or_broken": [
+  "Before 473cbeb9, a pack could rise and lie down 15 times a second for up to 50 s, eyes and hiss included.",
+  "With the rifle at the door, the skilled player shoots the door's pair one tick after taking the map. The 'first shot within 120 s' target is met without any choice being made.",
+  "On the band night, the skilled player is idle 26-65% of minutes and goes up to 407 s with nothing at stake. It passes 42-74% of the packs it meets and walks empty legs between jobs.",
+  "On the late test parks the night is mostly empty: idle runs to 84% and quiet stretches reach 860 s. No man is lost and 11-12 rounds are left at the shelter. The raptors the park owns stay on their grounds.",
+  "At 530a6048, 142 of 153 bare hits were the headline striking from behind with 0 s in the frame. After the band, 23 of 107 hits are still bare.",
+  "The first-timer loses 0 men by median on most rows, below the owner's 1 or 2. The man's scene may rarely be seen."
+ ]
+}

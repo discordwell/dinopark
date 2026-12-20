@@ -1,0 +1,64 @@
+{
+ "commit": "2dd99d08 (lane/actors, main 8ca422b1 merged; worktree clean)",
+ "typecheck": "`pnpm -s typecheck` printed nothing (clean) on 2dd99d08",
+ "tests": "`pnpm -s vitest run src/game/fp/ src/assets/looks/brochure/ src/game/render/ src/core/view/ --maxWorkers=3` printed \"Test Files 56 passed (56) / Tests 607 passed (607)\" on 2dd99d08. I did not run the whole gate here. Per the brief I wrote `gate wanted: 2dd99d08` in asks/ready.md for the coordinator to run.",
+ "done": [
+  "Merged main twice: 0d66b078 merges 485ceca5, and 2dd99d08 merges 8ca422b1.",
+  "Step 1, nothing alive stands like a statue (0b42faee, 5d14c953). At night a raptor, dilophosaur or compy that stands, eats or warns now looks round in quick snaps of the head, shifts its weight and flicks its tail. A warning one cocks its head at you, breathes harder and feints at you every 2.3 s. Large plant-eaters do the same, slower and smaller. All of this is in LIFE in look.ts, life() in motion.ts, and the clips in runners.ts and herbivores.ts. Each animal has its own beat, seeded from its key, so a pack that warns on one shared clock no longer moves as one.",
+  "Step 1, the pack turns to you. A pack standing in its idle clip turns its bodies to you when you come within 10 m: the first at once, each other 0.55 s after the one before (NOTICE, noticeYou in actors.ts). This is drawing only; the rules' heading does not change.",
+  "Step 1, never inside an animal's head. When the eye is inside an animal's box widened by 0.45 m, the drawn animal is moved straight away from the eye (BODY_ROOM, giveGround). It has a regression test that fails without the fix. The real fix, a body size in the rules, is asked of gameplay.",
+  "Step 2, the leap of R125 (be53cabf). At night a raptor's or dilophosaur's crouch starts in its warning pose: reared up, jaws wide, head at 1.9 m and above the rifle, eyes on you, for the first 0.45 s. It coils only in the last 0.35 s. A raptor's leap now tops out at 2.4 m (it was 1.95 m). Numbers are in LEAP_READ, and a test covers it. tools/actors/seen.ts --strikes now also counts how long the crouch is clear in the frame, under the hands, or with its eyes on you, and how many draws the leap gets. It saves the state before each strike and a copy turned to face the striker.",
+  "Step 3, the striker on the man (68646669). The raptor that R123 keeps busy on a fallen guard (eating within 2.2 m of him) now mantles over him: wings and crest spread in its warning's red, tail up (MANTLE). It has a test, and frame 48 shows it on the built page.",
+  "Step 4: I tried an edge for large animals at distance (7e75ee70) and took it back (5d14c953), because it measured worse on the print. The measuring tool stays: tools/actors/edge.ts, which uses a new window.__fpBare = 'mask' mode that draws every animal flat magenta to get its whole outline.",
+  "New tools: tools/actors/alive.ts (a find mode that collects states from the scripted nights, and a frames mode that measures outline change at 8 fps) and tools/actors/edge.ts.",
+  "Proof frames 45 to 50 and a round-four section are in docs/proof/actors/README.md (0c67fda3).",
+  "Lines written to asks/ready.md: one ready line for 2dd99d08 and 'gate wanted: 2dd99d08'.",
+  "Step 6, partly: I checked whether the heap of dead raptors at the player's feet still happens under R123. It does (numbers below). I changed nothing for it."
+ ],
+ "measured": [
+  "Step 1 on the print (four night states, a pack 13 m off, the player turned to it, 10 s at 8 fps; counting only draws where nothing moved in the rules): before, at least 5% of the animals' print pixels changed in 141 of 304 draws (46%); after, 200 of 304 (66%). Commands: before 'DRIVE_NO_BUILD=1 node tools/actors/alive.ts frames .audit/r4/alive-before4 .audit/r4/alive-pick4', run on the build saved before my change; after 'DRIVE_NO_BUILD=1 node tools/actors/alive.ts frames .audit/r4/alive-after4 .audit/r4/alive-pick4 --shots'.",
+  "Step 1, per state, before to after: feeding raptors 39% to 75%, 83% to 95% and 16% to 40%. The warning pack went from 48% to 50%, but its ten seconds end in a leap, so that state is not a clean measure. At the looser bar of 3 print pixels changed, it was 88% before and 91% after. Same commands.",
+  "Step 1 in the clips themselves ('pnpm -s vitest run src/assets/looks/brochure/life.test.ts', with a probe run with LIFE on and off): over ten seconds a raptor's head moved 4 to 10 cm before and 18 to 24 cm after; its tail moved 33 to 37 cm before and 72 to 92 cm after. Compy head: 1.1 cm before, 6.2 cm after. Diplodocus tail: 0.36 m before, 3.28 m after. life.test.ts fails 7 of its 9 cases with LIFE turned off.",
+  "Step 2 on main's rules, 19 pack strikes with a crouch ('node tools/actors/seen.ts --players screen,firstTimer --strikes --strike-states .audit/r4/strike-states-main'): the crouch was clear in the frame for 1.6 s of 42.8 s, under the hands for 3.9 s, and had its eyes on you the whole time. Some of the crouch was clear in the frame before only 5 of 19 strikes. A leap is 3 or 4 draws at 8 fps. 7 of 19 leaps had a draw in the frame.",
+  "Step 2 in the clip (a probe of the skull's world height): during the crouch at 0.8, 0.6 and 0.4 s left, the head is at 1.90, 1.88 and 1.90 m after (1.20, 1.08 and 0.85 m before). At 0.05 s left it is 0.73 m both before and after. The top of the leap is 2.40 m after, 1.95 m before.",
+  "Step 4, share of a large animal's outline that differs from what is behind it, over 27 states (16, 22 and 28 m): main 4082 of 6259 print pixels (65%); with my rim 3865 of 6258 (62%). By distance, main vs rim: 16 m 56% vs 55%, 22 m 70% vs 64%, 28 m 78% vs 71%. The body shows 77% on main and 74% with the rim. Command: 'node tools/actors/edge.ts <out> .audit/r4/edge-states --shots', run once in a scratch tree at main's look plus the mask mode, and once on my build.",
+  "Step 6, the heap of dead raptors ('node .audit/r4/heap.ts', three parks x screen and firstTimer players, a sample every 5 s): up to 3 dead pack animals lie within 3 m of the player, and 2 or more do in 51 of 878 samples (6%).",
+  "Step 3 state on main ('node .audit/r4/busy.ts .audit/r4/hit-states/r3-pre-compact-screen-18408.json'): the busy raptor stays in mode feeding, clip eat, 1.00 m from the fallen guard, from 612.6 s to 618 s."
+ ],
+ "not_done": [
+  "Step 2 re-proof on gameplay's R125 work: it is not on main or lane/gameplay yet. The proof frames use the player turned to the pack by hand.",
+  "Step 4: no improvement landed. My rim measured worse, so it is reverted. The fix is in the shared shader, so I asked the look lane.",
+  "Step 5, measuring R126 (e) and (f) on the frame: neither has landed, and I built no tool for it yet.",
+  "Step 6: stranger D's tiny figure and restaging keeper bodies are not done. The heap of dead raptors I measured but did not fix.",
+  "No frames of a standing pack turning to you on the built page. Only the unit test shows NOTICE.",
+  "The step 1 print measure for a warning pack is not clean: the one warning state ends in its leap. No other warning state was found where the player stands still.",
+  "The whole-suite gate: I asked the coordinator for it, as the brief says."
+ ],
+ "decisions": [
+  "A warning animal cocks its head and feints at you rather than looking away, so its eyes stay on you. Reason: the eyes are the rules' sign that it is looking at you.",
+  "NOTICE turns only animals in their idle clip (resting or alert), not feeding ones. Reason: R59 uses looking up from food as the sign that the sight clock is running, and I did not want to blur that.",
+  "Animals give ground when walked into, rather than snap. Reason: it is a pure drawing fix and keeps the rules' positions. The cost is that walking at a pack pushes the drawn pack along the walk until gameplay gives animals a body size.",
+  "The crouch is drawn reared up for its first 55% and coils over the next 20% (LEAP_READ). This is a stronger warning than before but shortens the visible coil to about 0.35 s.",
+  "MANTLE spreads the busy raptor's warning-red wings over the man, a clear target but also a kill display. It triggers on any pack animal eating within 2.2 m of a fallen guard, because the view gives no busy flag.",
+  "To tell the clips about mantle and each animal's beat, actors.ts sets userData.mantle and userData.lifeSeed on the animal's root, and the clips read them there. It is a hidden channel, but it keeps the contract's clip list unchanged.",
+  "The fpScreen.ts call actors.begin(view) became actors.begin(view, time): one line in a shared file, so NOTICE runs on the screen's clock.",
+  "I took the step 4 rim back instead of keeping a change that measured worse (65% to 62%).",
+  "LIFE runs only at night. Day pens and their tests are unchanged."
+ ],
+ "asks": [
+  "gameplay (asks/gameplay.md): give each animal a body size in the rules so movement stops you at it. I suggested a raptor 0.9 m, a dilophosaurus 1.4 m, a compy none, and large ones half their length. Until then the drawing gives ground.",
+  "gameplay: for R125, make a leap about five draws at 8 fps (leap speed 12, or leap from 10 m) and hold the crouch at least 1.2 s where the player looks.",
+  "gameplay: at a guard's hit, turn the player's own yaw to face him. Otherwise the busy raptor is behind you for its four seconds, which is what happened at compact, screen player, 612 s.",
+  "look (asks/look.md): an edge for large animals in the dark needs a rim in the shared shader (living.ts coatGLSL), lit from the fog band only below the horizon. edge.ts can measure it.",
+  "coordinator (asks/ready.md): gate wanted: 2dd99d08."
+ ],
+ "dull_or_broken": [
+  "At 13 m, the distance packs are usually met at, a raptor is about 20 print pixels long. The new motion is real but small there (frame 49), so a far pack can still read as still. The fix is getting animals closer, which is gameplay's.",
+  "After a guard dies for you, the aim the view gives back is wherever you were looking. When he fell behind you, the busy raptor (the one thing to shoot) is out of sight for its four seconds.",
+  "In the hit scenes a warning raptor's open jaws fill the whole frame (compact, screen player, 613.4 s and 621 s). It is frightening, but you cannot see anything else in those draws.",
+  "Before most strikes the striker is still beside or behind the player (12 of 23 strikes had neither body nor eyes on the print in the 10 s before). The drawing cannot fix that; it waits on gameplay's R125.",
+  "Large animals at 16 to 28 m are near-black against dark ground; only the part against the fog band reads. At 16 m only 56% of the outline differs from what is behind it.",
+  "Dead raptors still pile at the player's feet: up to 3 within 3 m, and 2 or more in 6% of samples.",
+  "In one strike, at exposed with the screen player at 268.9 s, the player is holding E at a relay box, and the box itself hides the whole crouch and leap."
+ ]
+}

@@ -1,0 +1,58 @@
+{
+ "commit": "05ac7a3e (lane/look, main merged at 35d540a1; \"gate wanted: 05ac7a3e (lane/look)\" is in ready.md)",
+ "typecheck": "pnpm -s typecheck: clean at every commit, and at 05ac7a3e after merging main.",
+ "tests": "On my machine at 05ac7a3e: `npx vitest run --maxWorkers=3 src/game src/core/view` gave \"Test Files 70 passed (70) / Tests 456 passed (456)\". Tests added this round: brass.test (4), sockets.test (6, including the siren beacon and a door first seen full), keycaps.test (2), jobs.test (6, including calledRefugeOf on compact), mapFace.test stepAside (2), and opening.test's door test now checks the wheel on the leaf, open and shut. I did not run the whole repo suite this round; the gate on 05ac7a3e will run it.",
+ "done": [
+  "Step 1, brass row (c626170f): cartridges sit under the sight in print pixels, 12 to a row in threes. Today's 24 rounds show as two rows. A spent round is a hollow outline, and a dry trigger rings the empty places red. It is the only ammo display, on a dark plate. Frames are in docs/proof/look/night/r15/*-shot-*.png with their -320 copies.",
+  "Step 2, faces row (72db7386): one face per man, top left, up all night. The cut's cull is dark from the start. A face goes dark on the frame its man is spent, with a short red outline. There is no label or name. Test: 'his face goes dark at once though his fall is in view'.",
+  "Step 3, sockets (959d9291, then e73fe8ed): the shelter door sits top right with K sockets (today K = every door relay). A pulled job fills the next socket with its place's shape. The map inks each job as its place's shape in blue and crosses it when pulled. The board's numbered lamps and the map's numbers are gone. After the coordinator saw five shapes heaped by compact's lab, overlapping shapes now step aside (stepAside), and a job the zoom circle covers sits on the rim, spread along it. Frames: compact-map-two-pulled.png, map-apart-compact-000.png, map-apart-sprawling-000.png.",
+  "Step 4, red lamps and racks (5c4e3c57): a job's box shows one red lamp per pack within 48 m. packsInEarshot in src/core/view/jobs.ts is the one function the rules can replace. The lamps stack in a column. A lit station's rack shows its rounds as brass ticks through the glass from the path. Frames: compact-screen-relayOn-6398-job2-10m.png, sprawling-screen-relayOn-1020-job1-1.6m.png, compact-screen-refilled-7114-st230-12m.png and -25m.png.",
+  "Step 5, keycaps (cb1104c7, e5bf9a5b): E sits on the bunker door's wheel and follows the leaf as it swings, and on the map, a relay's lever and the headline's gate. Shift and W point at the tunnel mouth. M and F show in the frame. A keycap whose place is out of view sits at the frame edge. With keys, the night's help line is deleted (the tunnel direction lines, the WASD line, 'Hold E to ...'). Touch keeps its words. The view model's objective, relay count and roll call are deleted. Frames: compact-HoldE-door.png, sprawling-HoldE-door.png, sprawling-HoldShiftW-dome.png.",
+  "Step 6, the big one's call and the siren as pictures (008a5b45, cb01ff10): from the headline's call until its strike is over, the nearest lit station shows on the map as a gold lamp with rays. When the zoom circle covers it, the lamp sits on the rim. The siren is a beacon on the door's top: dark all night, flashing for 6 s when the last socket fills, then lit. Frames: compact-screen-headlineCall-7787-000.png, sprawling-screen-headlineCall-9393-000.png, compact-screen-doorOpen-27631.png, sprawling-screen-doorOpen-35454.png.",
+  "Tools: tools/look/words.ts (words a person can read on the built page, per state), moments.ts --after, opening-states.ts, racks.ts, job-lamps.ts.",
+  "Frames are in docs/proof/look/night/r15/, taken on dinopark-w2 at 30 fps (the held map at 4 fps, since it does not move), each with a 320x180 copy. ready.md has one line per step, a correction line, and the gate request."
+ ],
+ "measured": [
+  "Words on screen in a night with keys, counted by `DRIVE_NO_BUILD=1 node tools/look/words.ts <states> --seconds 0.5 --fps 30` on dinopark-w2 (logs .audit/r15/worker-c.log): 0 in each of 16 states (the call and the siren on compact and sprawling, compact's five jobs and sprawling's first at 1.6 and 10 m). On my machine: 0 in each of 5 more (dome, door, a relay, the headline's call, a shot).",
+  "Words still on screen somewhere, counted: the red beat's line, 'YOU WAKE AT THE STATION' (5) or 'You wake at the door' (5); 'Caught. Back at the exit sign' (6); 'NOBODY LEFT. THE NIGHT BEGINS AGAIN' (6) (all from WAKE_LINES, words.ts on states taken earlier this round); the hooks' 'Click the view to look around.' (6) and 'Paused. Click the view to go on.' (7), which show only in a real browser; the strongpoint's 'Contain' and 'Escape' buttons (2) and their card; drawn rather than text: CALDERA and WISH YOU WERE HERE on the map art (5), the pen gate number under the map arrow, and world signs (SECURITY, STAFF, FEED, gate numbers, banners).",
+  "Packs in earshot at compact's six jobs, state relayOn-926: 1, 1, 2, 2, 1, 0 (packsInEarshot via tools/look/job-lamps.ts).",
+  "Rack ticks read at 10, 20 and 30 m on compact station 230 with 19 rounds (rows 9, 9, 1), from tools/look/racks.ts frames.",
+  "Big one's call: compact at 259.6 s lights station 230; sprawling at 313.1 s lights station 40 (`node tools/look/moments.ts .audit/r15/m6 --parks compact,sprawling --kinds headlineCall,doorOpen --most 1 --after`, then calledRefugeOf on each state). The siren (doorOpen) comes at 921.0 s on compact and 1181.8 s on sprawling for the scripted screen player.",
+  "On compact's map (rendered before the circle overlap was fixed), the circle rim lamp was at canvas (374, 118) on a 512x325 face, circle r 97.5, zoom 6.2. It was hidden under the rim's own station mark; that was fixed in cb01ff10."
+ ],
+ "not_done": [
+  "Actors' asks of 20:20Z are not answered. (1) Relay 2's box reads as a man from behind, with its red lamp for a face. My job lamps, a red column over the box top, may make this worse. (2) Whether a far large animal should lower its head in silhouette. (3) The dim 'still' eye pair at 24 m.",
+  "Two of the coordinator's 20:03Z points are not done: 'NOBODY LEFT' against the faces row, and checking that the line for a restart shows on the strangers' path. The strangers' notes (night-local-1 to -4) are only skimmed.",
+  "On compact's map, a rim shape can still touch a job shape just outside the circle. The step-aside works within the circle's rim and within the open map, not between the two.",
+  "The siren's flashing has only a unit test. Every worker frame opens the page with all sockets full, so the frames show the lit beacon, not the flash.",
+  "05's '35 s off' (the call saying how far) has no picture. Only the station lighting is drawn.",
+  "Today's K = M (every door relay). 05's K = M - 2 waits for gameplay's jobs (asked in gameplay.md). The brass row reads roundsMax (24) until 05's 12."
+ ],
+ "decisions": [
+  "Brass in groups of three, 12 to a row. Today's 24 rounds stand as two rows rather than a second display. The row is always up while armed, with no fading at rest.",
+  "The faces row is up all night. The two-second living face while his fall is in view is dropped, because 05 says the face goes dark the moment the man steps in.",
+  "The door is top right, with an H header, dark red empty sockets and lit sockets carrying the place's shape. The fallback shape is the lever. Unlike its first version, the door shows from the opening on.",
+  "Job lamps stack vertically, because two side by side read as a pair of red eyes in my own first frame.",
+  "Rack ticks sit low over the dark counter, not on the bright pane. The marks are additive and washed out on the glass.",
+  "Keycaps are DOM overlays projected into the frame and clamped to the edge when their place is out of view. A keycap stays on the lever while holding.",
+  "With keys, the help line is deleted outright with no replacement. Touch keeps its words because touch has no keys to draw.",
+  "The door wheel's position copies opening.door.ts's leaf geometry into DOOR_WHEEL in look.ts. src/core cannot import the asset, so if the door asset changes, DOOR_WHEEL must change too.",
+  "The big one's call lights the nearest lit station by straight-line distance, from the call through the strike (today's headline phases 'called' and 'striking'). The lamp sits on the circle's rim when the zoom covers it.",
+  "The siren's beacon is on the door's top and drawn dark from the start, so the picture never changes size and the end reads as a lamp lighting. It flashes 6 s at 0.25 s, then stays lit. A door first seen full shows it lit, not flashing.",
+  "Jobs the circle covers are now their shape astride the rim with no blot and no arrowhead. MAP_FACE.shapeApart is 1.4 shape widths."
+ ],
+ "asks": [
+  "Already written: art.md (20:40Z) asks for the place-shapes, the rack, the lever with lamps, and deleting WISH YOU WERE HERE from the map art. gameplay.md (20:42Z) asks for the rules' own socketsOf, jobsOf, jobShapeOf and packsInEarshot to replace the view's, and notes the brass row reads roundsMax.",
+  "Gameplay: when the big one lands, expose the phase in which it is coming, so calledRefugeOf can stop reading the headline's phase.",
+  "Coordinator: gate on 05ac7a3e (steps 4 to 6, the door keycap fix, and the map shapes stepping aside, with main merged)."
+ ],
+ "dull_or_broken": [
+  "The stand-in place-shapes are crude 11x9 pixel grids. The gallimimus, raptor and compy look alike, and at the map's sheet resolution a shape is a blue blob unless you know it.",
+  "The 24-round brass plate is large and covers the bottom of the held map (sprawling-screen-headlineCall-9393-000.png).",
+  "WISH YOU WERE HERE and CALDERA are still on the map, the only words in view during play.",
+  "The gold call lamp reads as a lamp or sun, but nothing says why a station lit up. A first-timer who has not heard the call may not tie the two together.",
+  "The keycap E is a small white square. It reads on the dark tunnel and the lever box, but on bright ground (the lit station front) it could be missed.",
+  "The relay box's red job lamps on top may still read as a face from behind (actors' finding).",
+  "On compact's map a rim shape can still touch a job shape just outside the circle by the lab."
+ ]
+}

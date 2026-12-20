@@ -1,0 +1,65 @@
+{
+ "lanes": [
+  {
+   "commit": "4dec52bbc (lane/way; main b4822645 merged; git status empty). The suite and every check ran green at f0ec82ff3. The two commits after it only touch docs/dev/handoff/way.md.",
+   "typecheck": "pnpm typecheck passes at f0ec82ff3 and at every commit made this round.",
+   "tests": "At f0ec82ff3, the whole vitest run under /home/user/coordinator/.suite.lock passed: 352 files, 2824 passed, 1 expected fail, 7 skipped, 0 failed. pnpm build, node tools/save-check.ts, check:opening and check:first-half also passed (output in /tmp/claude-way/r3/gate8.txt). At 4dec52bb, tools/words.test.ts and rulings.test.ts passed on w4. The eight doc-reading tests passed locally on ebb2d854. Earlier gate runs found three failures, now fixed. At 81703ae8: wayApproach.test for built parks 1 and 69. At af88fbea: heldMap.test (its fake `way: {}`). At 4ccc1554 the first lie.test card test was wrong; it now checks the morning card.",
+   "done": [
+    "Step 1: control comes back facing out past the booth's front and wide of the night's animals (CHECKPOINT.face, dc922660). tools/way-facing.test.ts and tools/way-leave.ts check it: 0 of 63 parks face something. Step-mode hand night on exposed: frames in .audit/w3/hand/001-019.",
+    "Step 2: the night's minutes are split by what the player is doing (tools/way-nights.ts split table). Written up in docs/design/round-8/map-minutes.md.",
+    "Step 3: MAP_LIE.rung (the lockdown rings only the jobs least out of the way, within a 1300 m tour; undo null). Bot fix: breachBot nextMind dropped BotMind.way; regression test in mapReader.test.ts. Night minutes are now inside the 15\u201325 band. R183's shares re-measured.",
+    "Step 4: tools/way-leave.ts (where water stops a straight walk). tools/way-pockets.ts and its test: no pocket you can walk into and not out of, on 63 parks.",
+    "R191 (2), the rules' half (0b49af05): if the radio was never pressed, it calls by itself at the lockdown, including when the player reaches the town first. This sends a radio event from the radio's place and shows his line in WayView.answer. The radio in reach shows an E key cap (keycaps.ts). Tested in lie.test.ts. Sound was told.",
+    "Addendum 33 item 1, by choice (b) (99338b4d): each job the gate waits for keeps the walk lamp nearest its box lit all night (MAP_LIE.jobLamps; undo false). New test jobLamps.test.ts fails with the lamps off.",
+    "The morning card under the map's night now says \"You got out through the town's gate.\" (EndingCard.out, 4ccc1554, lie.test.ts). The words are mine, not the owner's. No card picture shows a helicopter.",
+    "Item 13: found it is the walk dressing's placement (look's code), not the wreck's. Passed to look in asks/look.md with measurements.",
+    "Item 10: found the cause (see dull_or_broken). Not changed.",
+    "What stands on the road to the gate: measured and sent to the coordinator and look.",
+    "Merged main four times. Resolved a breachBot.ts conflict by keeping both main's rackFor and my way field.",
+    "Wrote the handoff page docs/dev/handoff/way.md.",
+    "Gate ask at 4dec52bb in asks/ready.md, plus progress lines for each step."
+   ],
+   "measured": [
+    "Night minutes, mean of the three parks, all 54 scripted nights end. Command: node tools/way-nights.ts --seeds 1,2,3,4,5,6 --check, at f0ec82ff (/tmp/claude-way/r3/final2-nights.txt). First-timer 15.4 (13.7/17.5/14.9), skilled 16.3 (14.9/16.9/17.1), slow 17.4 (16.4/20.8/14.9). At 81703ae8: 16.6 / 20.5 / 24.4. Before the rung (b4eefe07, seeds 1-3): 29.5 / 34.0 / 34.8.",
+    "Men lost per night at f0ec82ff, same command. Skilled: 0 on compact and sprawling, 1 death in 6 nights on exposed. First-timer: 9, 8 and 4 men down over 6 nights on the three parks.",
+    "R183, readings that end early at 81703ae8 (node tools/way-reads.ts, 6 seeds). In the open, within 60 m: 10% (131/1367; round two 16%). At a fence: 2% (3/141; round two 7%).",
+    "Job lamps on the three step-mode nights (scratch .audit/w3/scratch/ringsee.ts 50: compact 4, sprawling 33, exposed 16). The lit lamp is 7.8 to 14.9 m from the box. From 97 to 100% of the open ground within 50 m of each box, a lamp within 30 m of the box is in sight.",
+    "Item 13 (walkNight over meadowOf, run as a temporary vitest in src/game/scene). Sprawling: a parasol 1.1 m from wreck 0's centre. Compact: a bench 4.1 m from wreck 1. Exposed: a flowerbed 3.0 m from wreck 0.",
+    "Road to the gate (.audit/w3/scratch/road.ts). Walk from the checkpoint to the gate against the straight line: 423/327 m compact, 180/169 m sprawling, 379/304 m exposed. Nothing that blocks you lies within 6 m of that walk in the last 90 m, except one tree on compact 80 m out. On sprawling, view 39's legs stand 1 to 8 m from the gate's point.",
+    "Pockets: 0 of 63 parks (tools/way-pockets.test.ts). Water: 18 of 126 straight lines from the checkpoint to a first ring meet water, 8 of them within 30 m (node tools/way-leave.ts).",
+    "Built parks 1 to 70 that still need a gate built in a fence: only optimiser 41 (.audit/w3/scratch/opened.ts)."
+   ],
+   "not_done": [
+    "Item 10 (the oval and the fan): the cause is found, nothing changed. Fixing it changes R174's picture and needs a ruling.",
+    "Item 8, my half: nothing changed. The fan shows which way you face and is never a route. The paper still leaves out rails, barriers and walls, and since look has ended, no lane owns that part.",
+    "Step 5: the opening door from ParkState.bunkerDoor and AnimalTickInput.helpless. Neither was on main this round.",
+    "The booth, the wrecks and the gate still have no colliders; I need each body's footprint from the art.",
+    "The three step-mode nights (docs/play/night-step-11 to 13 steps.txt) were not replayed on this head in the browser.",
+    "map-minutes.md tables are still the 81703ae8 numbers. The handoff page has the final numbers."
+   ],
+   "decisions": [
+    "Item 1: chose (b), a lamp at each job, not (a), a narrower ring. The rings were already drawn at the job's box, and their size is set by the paper (16 sheet pixels at about 6 m each), not by the rules. The lamp is the drawn walk lamp nearest the box that the box can see. Undo: MAP_LIE.jobLamps false.",
+    "R191 (2) says 'his two lines'. I show only the line that fits the night: storm now, since no park has an aviary. The owner's note offers the two lines as alternatives ('or'). WayView.answer.line is unchanged.",
+    "The radio calls by itself only at the lockdown, and only if nobody pressed it. If it was pressed, its answer ending is what brings the lockdown, so it does not repeat itself. The lockdown timing is unchanged.",
+    "The radio's E sits at RADIO.keyAtMetres 1.2 (a guess), in my data table rather than look's KEYCAP_AT.",
+    "The card's words, \"You got out through the town's gate.\", are mine and are marked as not the owner's.",
+    "wayApproach.test now checks built parks 1 and 69 for 'nothing hidden and no gate built'. Under the rung they no longer ring the job their fence hid, and 41 keeps the full gate test.",
+    "heldMap.test (look's file) used an empty `way: {}` stand-in. I replaced it with the corridor's real wayLevelOf rather than guarding against the empty object in keycaps.ts."
+   ],
+   "asks": [
+    "Coordinator: please gate 4dec52bb (ready.md 10:07Z).",
+    "Coordinator: the trunk's node_modules/vitest links into the removed /home/user/trees/lane-pack tree, so npx vitest fails in every linked tree. I did not install anything (asks/coordinator.md 10:05Z).",
+    "A ruling for item 10: should the fan and the oval keep the side and angle of their error across small loosenings, instead of drawing a fresh error each time?",
+    "Whoever takes look's work: keep the walk dressing (walkNight) clear of the way's booth, wrecks and gate, and send the bodies' footprints so withWay can lay colliders for them (asks/look.md 06:20Z).",
+    "Sound: the radio event now also comes at the lockdown, from the airstrip, even when the player is far away (asks/sound.md)."
+   ],
+   "dull_or_broken": [
+    "Each time the map is raised after walking, the oval and the fan draw a fresh error. At the loosest fan the middle line can jump up to 144 degrees with no turn, so it reads as broken. The cause is in drawnBearings (seeded by grewAt).",
+    "You walk through the booth, the helicopter wrecks and the town's gate: none of them has a collider. My hand night walked straight through the booth's barrier.",
+    "On sprawling a picnic table stands inside wreck 0. On sprawling the town's gate stands among a viewing platform's legs.",
+    "The paper leaves out rails, barriers and walls. Players walked into them for 5 to 10 seconds with the map up, and one was pointed across deep water.",
+    "In the open, 10% of readings within 60 m still end early. Within 30 m it is 32%."
+   ]
+  }
+ ]
+}

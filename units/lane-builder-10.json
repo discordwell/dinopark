@@ -1,0 +1,57 @@
+{
+ "commit": "e971f3d8 (lane/builder, with main 0350143b merged; typecheck ok). The whole gate passed at d0570b2f; bc14ea8a, the first form, is already live as bb01cf0b.",
+ "typecheck": "`pnpm typecheck`: no errors at e971f3d8, and \"== typecheck exit 0\" in the gate at d0570b2f.",
+ "tests": "Gate d0570b2f on dinopark-w2 (~/coordinator/bin/remote-gate.sh dinopark-w2 builder): \"== typecheck exit 0 == test exit 0 == build exit 0 == batch exit 0 == shapes exit 0 == firsthalf exit 0 == opening exit 0 == save exit 0\", \"Tests 1269 passed (1269)\", \"Duration 259.45s\", batch \"ended 40 / ended:contain 7 / ended:escape 33\", \"nights ended: 40\", \"all checks passed\", exit 0. The test door's own proof (node tools/test-door-proof.ts on the built page under vite preview): \"all checks passed; 54 frames\", \"no page or console error (none)\".",
+ "done": [
+  "The four items work and are proven. The unlinked test page is at /test/ (public/test/index.html). It lists every address with one line on what it does, the keys of the night, what is added to a park that lacks something, and why your own save is safe. Its links are relative, so it works from the site root, from a subpath and from vite preview.",
+  "Item 1, the attack on a prebuilt park. There are three reference parks, written by `node tools/reference-parks.ts` (add `nights` for the night numbers) into public/test/parks/{compact,sprawling,exposed}.json. Each is a browser save (encodeSave) of a scripted builder's park at the moment the bell would ring (operations, last day done). They load through decodeSave, the same code a saved game uses. compact is LINEAR_SHAPE and sprawling is SPRAWLING_SHAPE, both on seed 1. exposed (tools/test-door/parks.ts) is the thrill-seeker's T. rex, dilophosaurus and stegosaurus all behind wire, the two stations the regulation needs at the far ends of the walk, and the command center out in the north-east meadow.",
+  "The addresses: ?park=<name>&attack=1 starts the opening scene and the breach at once, with the frames to the map raised in docs/proof/test-door/01..03-*. ?park=<name>&attack=door skips the opening and starts at the door with the map not yet taken (frames 04..06-*).",
+  "Item 2, the attack early in your own park. B fires the cut from any act but the breach, and Shift+B starts it at the door; neither does anything unless the address carries park= or attack=. ?attack=key is your own run as a plain page plays it, with B armed (frames 09-*). ?attack=1 and ?attack=door fire at once on the run saved in this browser (frames 10-* and 11-*).",
+  "The core is `cutAt(state): { act, supplied }` in src/core/testing/cut.ts, plus `atTheDoor(act)`. I told gameplay the name in asks/gameplay.md for R109. Tests: src/core/testing/cut.seed{1..4}.test.ts take 12 moments of each of the 5 scripted players' first halves on seeds 1 to 4, cut at each, and play every night to an ending with the skilled player (all pass).",
+  "What the cut adds when a park lacks it, unpaid and placed by the advisor-follower's own rules: a first animal, a command center, the follower's walk out and back with a viewing point per pen (only when there is no walk), a strongpoint, and stations until the regulation is met. A line at the top of the screen names what it added, with cells (frame 09-cut-supplied.png). A park cut before the bell is valued as ringBell would value it; one that would miss the gate is treated as sold.",
+  "Item 3, a saved park in the builder. ?park=<name> opens the park in the builder between its last day and the bell. You can change it, press B, or go back to the console and ring the bell. Proven by placing a station with its tile and a click, then B: the night started on the changed park (frames 07-*). ?park=exposed with Shift+B goes to the door (08-*).",
+  "Nothing shows on a plain page. The test door's code is a separate chunk that is fetched only with park= or attack=. Item 4 asked for a new check in `pnpm check:first-half`, now step 6: on the plain address, B and Shift+B do nothing in the builder and at the console, nothing of the door is fetched, and no text or markup names it. `pnpm check:opening` is unchanged and passes.",
+  "Your own save is never written by a test. A reference park is never saved. With attack=key your run saves as usual until B, then stops saving. attack=1 and attack=door only read the save. Proven: after B the save was byte-identical, and the plain address then offered Continue on the seed round (frame 09-continue.png).",
+  "Ready lines posted for bc14ea8a (the first form; the coordinator has already put it live as bb01cf0b) and for d0570b2f (all four items proven)."
+ ],
+ "measured": [
+  "Reference park nights, from `node tools/reference-parks.ts nights` (the night player with skill 0.7 on the skilled profile, and 0.3 on the first-timer profile; both escape at the strongpoint):",
+  "compact: skilled escape, 15.2 min, 1858 m, 0 player deaths, 1 of the detail dead; first-timer escape, 17.4 min, 2115 m, 1 player death, 3 dead",
+  "sprawling: skilled escape, 13.2 min, 1524 m, 0 deaths, 0 dead; first-timer escape, 20.3 min, 2646 m, 2 player deaths, 2 dead",
+  "exposed: skilled escape, 11.3 min, 1168 m, 0 deaths, 0 dead; first-timer escape, 12.3 min, 1251 m, 1 player death, 1 dead",
+  "Each park save is 6 KB and builds in 0.0 to 0.3 s (`node tools/reference-parks.ts`).",
+  "The cut tests take 182 to 251 s per seed file in parallel, from the gate log (vitest durations of cut.seed1..4.test.ts); referenceParks.test.ts takes 73 s.",
+  "Gate at d0570b2f: Tests 1269/1269, Duration 259.45 s, batch ended 40 (7 contain, 33 escape), from remote-gate.sh dinopark-w2 builder.",
+  "The test door proof: 54 frames in 4.5 minutes on dinopark-w2, from `node tools/test-door-proof.ts` after `pnpm build`.",
+  "A first-timer night stall on an earlier layout of the exposed park: 60.0 min, 10574 m, no ending, from src/core/testing/referenceParks.test.ts at the first layout and traced with .audit/r10/stuck.ts."
+ ],
+ "not_done": [
+  "The first-timer night player's stall (below) is not fixed. It is in the gameplay lane's breachBot.ts. I worked round it by moving the exposed park's second station from (21, 13) to (22, 11).",
+  "No stranger-style play of the breach on the reference parks. That is Addendum 4 item 2's second half, not this brief.",
+  "The attack links start paused and need a click on the view: the browser needs a gesture to hold the mouse. B in the builder asks for the mouse at once.",
+  "STATUS.md was not edited. The coordinator already put /test/ at its top."
+ ],
+ "decisions": [
+  "The reference parks are kept as the operations act at the bell's moment, not as the IPO card. That way one save serves the attack links and the builder link, and ringing the bell from the console still works.",
+  "Address names: park=compact|sprawling|exposed. attack=1 starts from the cut, attack=door at the door, attack=key arms B on your own run. attack=1 and attack=door without park= act on the run saved in this browser. An unknown attack= value counts as 1.",
+  "The key is B (Shift+B: at the door). It does nothing in the breach, so a stray press never restarts a night. To restart, reload the link.",
+  "Saving: a test never writes your save. A reference park is never saved, so a reload resets it and changes made in the builder link are lost on reload. With attack=key your run saves until B and then stops, so a reload brings your run back as it was before the attack.",
+  "When the cut lacks something, it borrows the advisor-follower's placements, with a loan so cash never refuses, and charges nothing. A park cut before the bell that would miss the IPO gate is treated as sold (bridgeRounds 2), because the night comes anyway.",
+  "The cut function lives in src/core/testing/, not src/core/acts/, so the economy lane's files are untouched. It imports followLine from followerBot and nextOpeningInput from breachBot.",
+  "A line at the top left says what the cut added. Outside the breach it also reminds that B is armed. It goes away after 12 s.",
+  "The cut tests are split into 4 files by seed so vitest runs them in parallel. Together they add about 15 CPU-minutes to `pnpm test`. A night that two moments share is played once."
+ ],
+ "asks": [
+  "gameplay (posted): the cut function's name and contract, for R109.",
+  "gameplay (posted): a first-timer night player stall in src/core/scripted/breachBot.ts. The case is the exposed park with stations [[9,13],[21,13]], seed 1, cutAt, profile firstTimer at skill 0.3. The player dies at 7.62 min and reloads in the station at (21, 13). From then on the bot sends yawDelta PI and moveZ 1 every tick and never leaves: 60 min, 10.5 km on the spot. The save is at .audit/r10/exposed-stall.json. It needs a fix and a regression test.",
+  "coordinator: when the rules change, src/core/testing/referenceParks.test.ts fails and tells you to run `node tools/reference-parks.ts`. A lane that changes rule tables must then regenerate and commit public/test/parks/*.json.",
+  "coordinator: remote-gate.sh counts 'skilled: (escape|contain)' anywhere in gate.log. My first gate printed 43 and exit 1 only because my test logged three such lines (fixed at 688ab277). Any other test that logs a night can trip the same count."
+ ],
+ "dull_or_broken": [
+  "The compact park's night is longer than the sprawling one for the skilled player (15.2 against 13.2 min). The badly defended park gives the shortest nights of all (11.3 and 12.3 min). The parks do not yet read as different difficulties; that is R110's band to settle.",
+  "For about 12 s after an address opens, the test door's line sits over the builder's top-left bar (the Build button). After B it sits over the dome's top-left. It is plain, but it covers the HUD while it is up.",
+  "In the builder link, a station placed between days shows only as a hover tooltip at 960x540. The new building is hard to pick out among the guests and stalls.",
+  "The attack links open on a 'Paused. Click the view to go on.' sign. A first-time tester may wait for the scene to start by itself.",
+  "The first-timer night player can stand in a station turning on the spot forever after a reload (the stall reported to gameplay). A person would walk out, but the band's numbers for that player were missing for one park layout until I moved its station."
+ ]
+}

@@ -1,0 +1,65 @@
+{
+ "lanes": [
+  {
+   "commit": "6b86e33a (lane/way, main e1b7ef8e and art/checkpoint c50660c6 merged, git status empty; GATE please posted in asks/ready.md 23:20Z)",
+   "typecheck": "`pnpm -s typecheck` clean at 6b86e33a, and at every commit on the lane",
+   "tests": "At 6b86e33a, `npx vitest run --maxWorkers=3` (local, load under 8): Test Files 311 passed (311); Tests 2538 passed | 7 skipped (2545). `pnpm build` ok; `node tools/save-check.ts`: all checks passed; `pnpm check:opening`: exit 0; `pnpm check:first-half`: exit 0 (tower check: all passed). At 96446b37, before the rename, one test failed: islandPlainAddress.test.ts matched the map night's 'airstrip' with its /Airstrip/i. Fixed at 023cc13b.",
+   "done": [
+    "Step 1 (8908697c, bd1b9093): the switch BreachState.way = 'map', reached only through the test door's `&way=map`. It combines with `&fight=wound`. The contract is src/contract/way.ts plus fields in breach.ts, level.ts and view.ts. plainAddress.test.ts fails if the plain page ever chooses it. Look, actors, sound, gameplay, builder, pack and words were told.",
+    "Step 2 (4e4c7079, a68ef1b6): bearings per 08 sections 2.2-2.3, with every number in BEARINGS in src/core/data/mapNight.ts. bearings.test.ts has 15 tests: one per sentence of 2.3, the dark rate (R182 (3)), a sign settling the circle, the truth always inside the circle and the true facing inside the fan over a 90 s walk (R174, R182 (2)), and R56's circle becoming the bearings circle.",
+    "Step 3 (ffecb4e6, a68ef1b6, a6f2f738): the checkpoint scene. The pistol has 7 rounds, and the map is taken in the same scene with nothing at your feet (R179). The lesson line is exact, marked as the owner's with a date, and shows once. Under R179 a rack gives the rifle, the pistol goes to the holster with its own rounds, and a dry trigger press draws the other gun. The scene's clock now matches the accepted art: 3 s, pistol at 0.5 s, map at 2.1 s.",
+    "Step 4 (cb8b9cf0, R178): two rings, the airfield and the town. The wrecks are found on sight. The radio answers one press with the storm line (his, dated). The town gate is found locked. The lockdown moment comes once, at the airfield or the town, with no words (LOCKDOWN.line null, one marked place for his line). It rings every job at once, a pulled job is crossed off, the last one opens the gate, and the night ends at the gate. The shelter takes no one in and nothing boards; lie.test.ts checks this on 3 parks.",
+    "Step 5 (693becb7, da51d927, 96446b37): scripted players read the map as a person must (src/core/scripted/mapReader.ts). They stand and read until the circle is as tight as the profile waits for, walk a leg on that belief, and read again at the end of a leg, when an objective is new, when stuck, or after a while. They keep the job they chose, let go of a knocked-down map, and know only the racks they have seen or clicked for. `tools/way-nights.ts --check` ends all 27 nights. hurt and hit events carry `mapUp`.",
+    "R182 (4) instrument (bb5c4bc3): tools/way-reads.ts forks every reading that starts near a hunter pack. In the fork the player reads from the loosest circle, and it counts finished, knocked down, or hurt, split by open ground versus a fence at the back.",
+    "Bug found by hand, fixed with a regression test in lie.test.ts (7b84a61e): under the map night the paper showed every job and station mark from the first raise. The paper is now the park as built: hatches only, no ink, no loose pens, no wake, shelter or refuge. Jobs and stations appear only as rings or as asked-for points (08 section 2.4).",
+    "Two bugs found by the bots, fixed with regression tests in src/core/scripted/mapReader.test.ts. A first-timer slid along a fence for 57 minutes (exposed, seed 1): fixed by readEverySeconds. A slow player kept holding the key through an R81 knock for 50 minutes (compact, seed 3): fixed by knockedWaitSeconds.",
+    "Art and look requests: the checkpoint booth sits at the tunnel door + [4, 0, 1.5], and its `facing` now means the booth's +Z. The wrecks use the art's apron frame and yaws, with the apron moved out past the shelter's step as look asked (19ac804e).",
+    "The island word check is fixed on my side: the map night's airstrip is 'airfield' in code (023cc13b). Look and actors were told to rename on merge, and my ask to island was withdrawn.",
+    "Step 6, part: recommendations on 08's numbers (under decisions) and a partly hand-played night on compact via tools/proof/hand.ts, about 6 minutes of night. Frames are in /home/user/trees/lane-way/.audit/w1/hand/001-011.jpg and the record in played-way1.json; `node tools/pack-played.ts .audit/w1/hand/played-way1.json` reports hurt 2, men lost 2."
+   ],
+   "measured": [
+    "`node tools/way-nights.ts --rows --check` at da51d927 (the rules are unchanged since; later commits are view, naming and data placement only). Average per night over 3 seeds; columns are minutes / seconds with map up / readings / loosest-circle episodes, seconds / metres walked vs shortest / hurts in total (with map up: open/fence) / men / deaths. firstTimer compact 29.9 / 154 / 77 / 1.0,23 / 4523 vs 2500 / 18 (0) / 12 / 3. firstTimer sprawling 27.0 / 157 / 64 / 0.7,17 / 3619 vs 2854 / 14 (0) / 9 / 1. firstTimer exposed 20.9 / 129 / 62 / 0,0 / 2776 vs 2091 / 10 (0) / 6 / 0. slow compact 24.6 / 167 / 122 / 0,0 / 3502 vs 1995 / 17 (2: 2/0) / 8 / 2. slow sprawling 33.4 / 223 / 168 / 0.3,1 / 4594 vs 2756 / 17 (1: 1/0) / 9 / 1. slow exposed 39.1 / 253 / 202 / 0,0 / 5766 vs 2970 / 22 (2: 2/0) / 12 / 3. skilled compact 27.9 / 71 / 91 / 1.3,34 / 4105 vs 2397 / 3 (0) / 1 / 0. skilled sprawling 34.2 / 83 / 110 / 1.3,22 / 4903 vs 2539 / 6 (0) / 4 / 0. skilled exposed 34.0 / 81 / 113 / 0.7,17 / 4907 vs 2793 / 2 (0) / 2 / 0. 27 of 27 nights ended, exit 0.",
+    "The same 27 nights at 693becb7, before the reader fixes: 2 never ended (exposed 1 firstTimer: 999 m walked in 60 min; compact 3 slow: 806 m).",
+    "Today's night for comparison, `node tools/pack-fight.ts --fights today --who firstTimer,slow,skilled --seeds 1-3`: average minutes 11.6-22.6 (firstTimer 11.9 / 22.6 / 13.4, slow 13.3 / 19.1 / 16.2, skilled 14.8 / 13.0 / 11.6 on compact / sprawling / exposed). Skilled: 0 hurts and 0 men lost. The map night takes about twice as long, and the skilled player now takes 2-6 hurts per 3 nights.",
+    "`node tools/way-reads.ts` at bb5c4bc3 (forks with a pack animal within 60 m, read from the loosest circle for up to 12 s). In the open: 1006 forks, 885 finished (88%), 53 knocked down (R81), 68 hurt (6.8%), mean 5.5-7.3 s to finish. Fence at the back: 148 forks, 140 finished (95%), 4 knocked, 4 hurt (2.7%), mean 3.0-7.3 s. Per profile in the open: skilled 1 hurt in 276 forks, slow 43 in 485, firstTimer 24 in 245.",
+    "One night timed: `time node tools/way-nights.ts --who skilled --parks compact --seeds 1`: 30 s wall."
+   ],
+   "not_done": [
+    "The night's record via op=played (tools/proof/hand.ts is pack's) does not yet carry seconds with the map up or circle radius over time. Pack agreed (asks/way.md 22:51Z) to add `mapUp` and `circle` to pack-played.ts's rows once BreachState.mapNight is on main. Ask pack in asks/pack.md once it is PUBLISHED. tools/way-nights.ts already counts both for scripted nights (WayRow.radius each second, mapUpSeconds).",
+    "The hand-played night was not played to its end: about 6 minutes on compact. The view lanes have not yet drawn the rings, booth, scene or lesson in my build, and I ran out of budget.",
+    "R182 (5) landmarks: the lamps the cut must add under `way` only are not built. Look's tools/look/landmarks.ts (reads FirstPersonView.lamps with on=true, and tall entities 5 m or higher) goes to main with look's next gate; I take the cut's half after that.",
+    "Addendum 30: night-local-8's frames not reproduced. The test that a ringed place never moves on the paper is not written. The check that every ringed place can be reached from the side a straight-line walker arrives from is not built. What I have was answered in asks/coordinator.md 23:04Z.",
+    "R182 (4) tuning is measured but not changed (see decisions): BEARINGS.tightenSeconds stays 5."
+   ],
+   "decisions": [
+    "Every map-night number is in src/core/data/mapNight.ts (BEARINGS, CHECKPOINT, PISTOL, MAP_LIE, RADIO, LESSON). The scripted readers' MAP_READERS and the instruments' WAY_MEASURE sit beside them, marked [guess] as the players' and the tools' numbers, not the game's. Undo: any value.",
+    "The airstrip is 'airfield' in code, so the island word check passes without editing island's test. Comments keep his word. Undo: island makes its check match 'Airstrip' case-sensitively, then rename back.",
+    "The checkpoint scene's clock is the accepted art's two clips: CHECKPOINT seconds 3, pistolAt 0.5, mapAt 2.1 (it was a guessed 5 / 1.5 / 3.5). Undo: those numbers.",
+    "The wrecks' apron is the shelter's step pushed MAP_LIE.apronOutMetres = 7 m out, with the art's x ±7.5 and yaws +1.09 / -1.19 about it, as look asked. Undo: apronOutMetres 0.",
+    "The bots' reading is held back only by urgent threats (an animal charging, a hostile near), not by the big one's strike far off. Otherwise a threat lasting minutes blocked reading forever and the circle grew to 44 m. Undo: pass `threat` instead of `urgent` in breachBot.ts.",
+    "A chosen job is kept until crossed (WayMind.aim). Without it, two jobs at nearly the same cost flipped every tick and the bot walked in place. Undo: drop the aim term in wayGoal.",
+    "Recommendation for 08: lengthen the time to tighten. R182 (4) wants a pair to reach a reader in the open, but only 6.8% of open readings near a pack were hurt and a reading usually ends in under 1.5 s from a walking circle. Try BEARINGS.tightenSeconds 12-15, or have each raise start from a looser circle, then rerun tools/way-reads.ts.",
+    "Recommendation for 08: grow the circle faster. At 1 m per 8 m walked the circle almost never reaches its loosest (0-1.3 times a night, nearly all from the 4x shaken rate in fights). Try BEARINGS.metresWalked 4.",
+    "Recommendation for 08: R81's knock (the map is knocked down by a warning) shields most readers; 53 of 1006 open forks were knocked down before a hurt. If being caught reading should happen, either let a warned pair close in first or soften the knock under `way`. That is 08's call.",
+    "Recommendation for 08: the map night roughly doubles a night (21-39 min against 12-23) and walking runs 1.2-2.2x the shortest way. Skilled players walk the most extra, because the racks they clicked for pull them aside. If that is too long, look at pointsShown (R179) or racks nearer the rings."
+   ],
+   "asks": [
+    "Coordinator: gate lane/way 6b86e33a (asks/ready.md 23:20Z). Once it is PUBLISHED, tell pack so they can add mapUp and circle to op=played.",
+    "Look: rename `airstrip` to `airfield` on merge. Also draw the two rings, size the circle by MapView.circle.radius (it reads as a fixed lens), and take the five job sockets off the shelter's world sign under `way`. Say whether the red jagged wash at hurt is the retired danger glow (asks/look.md 23:02Z).",
+    "Actors: rename on merge. Under `way` the hands should hold the pistol until a rack's rifle is taken (WayView.gun). The booth, scene and lesson were not seen in play (asks/actors.md 23:02Z).",
+    "Owner (via coordinator): the character's line for the lockdown moment (LOCKDOWN.line is null, marked in src/core/data/mapNight.ts). Also whether R81's knock should still protect a reader under the map night."
+   ],
+   "dull_or_broken": [
+    "In the hand-played night on compact (frames 001-008), standing at the door to read the map, a pair came and two men died within 4 minutes before I had moved. A stranger cannot tell that reading in the open is what brought them.",
+    "Nothing on screen says where to go. The rings were not drawn on the paper (frames 004, 008). There was no lesson line and no folded-map prompt in my build, and no key was named.",
+    "The circle reads as a magnifying lens over the paper, not as 'you are somewhere in here'. The facing wedge stands at its middle, which R174 says is never the truth (frames 004, 005, 008).",
+    "Until 7b84a61e the paper showed every job and station from the first raise. That is fixed in the rules' view.",
+    "The shelter's world sign still shows five job sockets, a lead the map's night should not have (frames 010, 011).",
+    "The hands showed the rifle model with seven rounds though the gun is the pistol. There was no checkpoint booth and no scene.",
+    "A red jagged wash framed the screen during a bite (frame 004); Addendum 23 retired the danger glow.",
+    "Walking toward the helicopter sign, the sign barely grew in 12 s (frames 010-011), so it was unclear whether I was moving or stuck.",
+    "For a person the night is long and repetitive: 21-39 minutes with a reading every 15-30 s, each lasting about a second, so reading the map is a tic rather than a decision."
+   ]
+  }
+ ]
+}

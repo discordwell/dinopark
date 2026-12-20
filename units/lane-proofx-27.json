@@ -1,0 +1,67 @@
+{
+ "commit": "81478613 on lane/proofx. It is three commits on main 3ee30f96: c9219a3d (timeline and frames), 587992a2 (verdict), 81478613 (the section comparing the play with the design). Not pushed.",
+ "typecheck": "`pnpm typecheck` at 81478613 printed \"> dinopark@ typecheck /home/user/trees/lane-proofx / > tsc\" and exited 0. It also passed after each of the three commits.",
+ "tests": "Not run. The change is docs only (docs/play/island-x/**) and touches no code.",
+ "done": [
+  "Played ?island=1&seed=6 cold through remote-hand on dinopark-w3, 16:41:13 to 17:09:20 UTC (28 min). I stopped before 50 minutes because the screen had asked nothing for 6 min (from 17:03:13). After that I tried every input the hand has: keys, the wheel, dragging, the corners, double-click, mute, the advisor, the THREAT gauge, the town, high land. The browser is closed (`remote-hand.sh stop proofx` printed 'stopped').",
+  "Kept the timeline in .audit/proofx-notes.md with wall-clock times, the before-first-click answers, change and no-change notes for each click, 5-minute checks, L and W marks, first meetings with each word, icon and colour, and 6 decisions. A copy is committed as docs/play/island-x/timeline.md.",
+  "Wrote the verdict in docs/play/island-x/README.md with 13 frames in docs/play/island-x/frames/. It has every heading the brief asks for. The four memory questions were answered first, then checked against the screen.",
+  "Step 3: read 07-island.md §1-6 and §21 and the owner's 'Zoo, then island' only after the verdict, and added the section 'Against the design'.",
+  "Appended one line to /home/user/coordinator/asks/ready.md after each step (c9219a3d, 587992a2, 81478613).",
+  "Summary of the verdict. The island: you buy squares one by one, stock each with a herd and a tour track, and chase three guest goals.",
+  "Which land was mine: the green, white-edged NW square with the hotel, runway and crates. I guessed it from the first picture and was sure 52 s in, from the 'Ours' tag and 'This one's ours. Drop the crates here.'",
+  "The goals. Council 30 by month 4: met with 32 at month 3, but nothing on screen said so (the banner just changed). Tourist Board 100 by month 12: 91 at month 12, then the bridge ('2 more months, and $10M'), then 107 at month 13 ('Done.'). Investors 200 by month 20: met at month 19 as far as I can tell (the sound log said verdict.met). Then the island froze with no words.",
+  "Best moments: Escape zooming out to the whole bright island (frame 04), and 'Beds are full! A resort sleeps 40 more.' arriving with the Resort button (frame 05).",
+  "Worst moments: the frozen end (frame 12), with Month stuck at 19, money stuck at $301M, every setting at $0M, every buy refused and no banner; build-bar clicks going through to the map (frame 06); raw decimals floating over the land (frame 08); hunting for the runway (frame 11).",
+  "Place or board: a bright, happy place when zoomed in, but I played it as a board. All 10 squares got the same Tours choice. I would have kept playing until the freeze, and not after it.",
+  "Five changes, in order: (1) end the investors' goal in words and the cut or the next thing, not a frozen day; (2) stop build-bar clicks reaching the map; (3) put the Runway where the advisor's line can be acted on, or have him say 'home square'; (4) say that time runs (a month is about 66 s) and show a met goal on screen; (5) give a reason for each refusal and round the floating numbers.",
+  "Never explained on screen: the THREAT gauge; the mouse icon; the $1M crate cost (shown only after the drop); how long a month is; 'wanted'; the '+N' tags; the red raptor head; the '<8' keep marker; what Roam and Hunt do; why a Locked square earns; why land prices rise; High land and Town; whether the $10M bridge is a fine or a grant; the jeep badges; the silent Triceratops refusal; the add-on row sometimes not showing; the whole end state; the $12M council grant."
+ ],
+ "measured": [
+  "First picture at 16:41:13, ready at 16:41:06, stopped at 17:09:20: `date -u` around each hand call. Play time 1,687 s.",
+  "Sure the land was mine 52 s in (16:41:13 to 16:42:05): `date -u` and frame 006 ('Ours').",
+  "Lost 92 s, 5.5% (17:00:04 to 17:01:36, the runway hunt). Waiting 418 s, 24.8% (29 s + 22 s + 367 s of freeze). Before the freeze (1,320 s): L 7.0%, W 3.9%. All from the `date -u` stamps in the timeline; sums by hand.",
+  "A month is about 66 s of wall clock: Month 0 to 19 between 16:42:15 and 17:03:13, 1,258 s / 19. Month 0 alone ran about 60 s (16:42:15 to 16:43:12). From `date -u` against the Month shown in each shot.",
+  "fps 60.25 at 16:41:13, 7.26 at 17:04:39 (zoomed out, busy island), 60.20 at 17:09:20: `remote-hand.sh proofx 'op=fps'`.",
+  "Money $55.8M at the start (frame 001) and $301M at the frozen end (frames 101 to 118): read from the shots; confirmed by 'op=text' at 17:03:23 ('$301M', 'Month 19').",
+  "Goals: council 32 of 30 at month 3 (frame 024); Tourist Board 91 at month 12 (frame 074) and 107 at month 13 (frame 078); investors 184 of 200 at month 19 (frame 098), preview 200 (frame 099), verdict.met at 1310.6 s (`op=heard`).",
+  "Land prices $4M, $8.5M, $19M: hover tags in frames 016, 083, 087, 109. They match the design's rule 2 ($4M + $1.5M a person).",
+  "Build-bar clicks went through to the map 5 times (frames 038, 050, 075, 083/087, 097): counted from the shots.",
+  "10 squares owned at the end (home plus 9 bought): counted from the park.plot sounds and frame 102.",
+  "13 frames committed, 2.2M on disk: `du -sh docs/play/island-x` (before frame 13 was added)."
+ ],
+ "not_done": [
+  "Did not play the full 50 minutes; I stopped at 28 min under the brief's 'stopped asking for five minutes' rule (the freeze lasted 6 min 7 s).",
+  "Could not try the right mouse button: the hand has no such op. Reported in /home/user/coordinator/asks/coordinator.md.",
+  "Never set Roam or Hunt on any square, so I never saw the stable, riding or hunters.",
+  "Never clicked a Security chip to open its card.",
+  "Did not change any game code or write regression tests. This lane is the cold player; the bugs are in the verdict for the lane that builds the screen.",
+  "Ran no test suite (docs-only change)."
+ ],
+ "decisions": [
+  "I stopped play at 17:09:20 rather than idling to 50 minutes, because the brief allows stopping once the screen has asked nothing for five minutes.",
+  "I counted the 367 s freeze as waiting (W), not lost (L): there was nothing to decide in it, though I spent it trying inputs.",
+  "I took months as running on their own clock, because I never found a way to end a month.",
+  "Picked 13 frames rather than exactly 12: the 13th is the after-the-fact check of the memory answers (frame 13).",
+  "Committed the .audit timeline as docs/play/island-x/timeline.md, because .audit/ is git-ignored and the brief asks for .audit/** to be committed.",
+  "In the design section, my reading that '+N' is the sign's overflow (so the first grass square held about 23 gallimimus, not 12) is an inference from §6. I marked it as 'probably'."
+ ],
+ "asks": [
+  "To coordinator (appended to /home/user/coordinator/asks/coordinator.md): the hand has no right-button op. Also, a malformed op such as `x=720,` makes the next op in the same call fail with 'Invalid parameters'.",
+  "For the lane that builds the island screen (I filed no ask file, since step 3 says the verdict decides what that lane changes; the coordinator should route these): (1) meeting the investors' goal at month 19 freezes the day: no banner, no animal bar, every setting '$0M', every buy refused, the month stuck. The Ice Age letter never came, though a 6+ raptor safari had run since month 7. (2) Build-bar buttons (Station, Fence, Guest shelter, Runway) click through to the zone underneath. (3) Floating guest-change numbers are not rounded ('-1.402979015621500 7'). (4) Refusals give no reason (Triceratops on a stegosaur square, the town, high land). (5) The Runway button shows only while the home square is selected. Each of 1 to 4 is a real bug and needs a regression test in that lane."
+ ],
+ "dull_or_broken": [
+  "Broken: the investors' goal ends in a frozen island with no words at month 19 (Month and money stuck, everything $0M, every buy refused). It reads as a win that crashed.",
+  "Broken: clicking Station, Fence, Guest shelter or Runway also selects or offers the land square under the button, or moves the camera. One click does two things.",
+  "Broken: raw decimals float over the land ('-1.80031392480754', '+9.18454294042903 1').",
+  "Confusing: the clock runs by itself at about a minute a month, and nothing says so. The first goal ('by month 4') is four real minutes.",
+  "Confusing: meeting the council goal shows no moment. The banner just swaps between pictures. The $12M grant is never named.",
+  "Confusing: drops refused with only a sound (Triceratops on the stegosaur square), and the town and high land refused with a red X and no reason.",
+  "Confusing: the Runway appears only with the home square selected. I was lost for 92 s after 'Airstrip's full!'.",
+  "Confusing: crates land where the game chooses, not where you click. Each costs $1M, which is shown only after the drop.",
+  "Confusing: the '+N' tags, the THREAT gauge, the '<8' keep marker, and why a Locked square earns money.",
+  "Confusing: right after choosing Tours the add-on row is missing until you reopen the square, so my next click hit the map.",
+  "Dull: every square ends the same (Tours, track, resort, station), because Tours wins on every number shown. Tours also clears forests, which felt like a loss.",
+  "Dull: the camera flies to each newly bought square, so the next click lands somewhere unexpected ('NOT OURS YET')."
+ ]
+}

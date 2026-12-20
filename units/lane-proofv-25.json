@@ -1,0 +1,63 @@
+{
+ "commit": "5bab37a7 on lane/proofv (after 17d5d8fa: timeline; 7a7aa061: verdict and 16 frames; 5bab37a7: comparison with 07 §1-4 and the owner's notes). Not pushed. One line per step is in /home/user/coordinator/asks/ready.md.",
+ "typecheck": "`pnpm typecheck` printed \"> dinopark@ typecheck /home/user/trees/lane-proofv > tsc\" and exited 0, before each of the three commits.",
+ "tests": "`pnpm test -- --maxWorkers=4` at 5bab37a7 printed \"Test Files 265 passed (265); Tests 2174 passed | 8 skipped (2182); Duration 793.85s\" and exited 0. I changed only docs under docs/play/island-v/.",
+ "done": [
+  "Played the island screen as a stranger for 21 minutes (14:02:04 to 14:23:04 UTC), with ?island=1&seed=6 on dinopark-w3. I stopped because no goal had been on screen for 5 minutes and nothing I did had changed anything for about 16. Before stopping I tried every key, the wheel, drags, long press, double-click, the corners, the islets, the sea and every part of the top bar. Then I closed the browser (`remote-hand.sh stop proofv` printed 'stopped').",
+  "Timeline with the wall clock and the required marks: .audit/proofv-notes.md, copied to docs/play/island-v/timeline.md.",
+  "Verdict: docs/play/island-v/README.md, with frames 001, 002, 004, 010, 014, 019, 024, 028, 030, 048, 063, 071, 072, 080, 090 and 093 in docs/play/island-v/frames/.",
+  "What the screen is: an island cut into 8x6 squares. You drop nine dinosaur crates into pens on your starting square and buy the squares next to it, while a council and then a tourist board ask for 30 and then 100 guests in beds a month. I never found a way to build anything except pens and land.",
+  "Which land was mine: the square with the solid white outline in the west. I guessed it from the outline and was sure at about 36 s, when hovering it showed 'Ours'.",
+  "Goals: I met the council's 30 at month 4 (26, then 31). Nothing marked it except the banner changing to the next letter. I missed the Tourist Board's 100. At month 12 it gave 'Month 12: 31 of 100. 2 more months, and $10M.', then at month 14 'Month 14: 31 of 100. Missed; on to the next.' The top bar then stayed empty for the last 6 minutes.",
+  "Best moment: zooming in on my starting square at 14:09 (frame 048). Up close there is a hotel with a pool, an airstrip and plane, a control tower and pens with name tags. The town (frame 072) is just as lovely. I found both only because I tried the wheel by accident.",
+  "Worst moment: at 14:12 two clicks toward town bought two squares and took my money from $50.4M to $22.9M. Guests did not change (frame 063).",
+  "Would I keep playing? No. I would have closed it at about minute 10. From afar it is a board; zoomed in it is a bright place, but nothing in it moves.",
+  "First five changes I would make: a way to build beds (a build bar or resort); show why the guest count moves; mark each goal when it is met or missed; make dragging pan the map and never buy; let the player find the animals and the hotel (start closer or teach the wheel).",
+  "Comparison with the design: the first five minutes match 07 §2 word for word: the first picture, the letter, the crate line, 'Each square's a zone...', prices of $4M, $49M and $604M, buying only touching squares, and two more months plus $10M after a missed letter. Everything from 07 §2 minute 5.3 on is not on the screen: the switch (Locked, Tours, Roam, Hunt), the track, raising a resort, the animal bar, the build bar and the security chip. That gap is exactly my 17 minutes lost. By rules 6 and 7, guests stopped at 31 because nine pens draw about that many, not because the beds ran out. No letter follows one missed after its two-month extension.",
+  "Asks filed: browser.md (two bugs, below) and coordinator.md (the hand has no right mouse button)."
+ ],
+ "measured": [
+  "Play time 1260 s: 14:02:04 ('ready') to 14:23:04, both from `date -u`.",
+  "Lost 1018 s, 81%: L1 14:04:03-14:04:14 (11 s) + L2 14:06:17-14:23:04 (1007 s, never ended). Times from `date -u` printed before each hand call.",
+  "Waiting 469 s, 37%, all inside L2: 67+25+31+84+57+62+143 s, from the `date -u` stamps around each `op=wait`.",
+  "Knowing what to do and doing it: 242 s, 19% (119 + 123 s).",
+  "fps 60.26 at 14:02, 60.21 at 14:11, 60.36 at 14:23 (`remote-hand.sh proofv 'op=fps'`).",
+  "Month length: 57 to 83 s early on, then exactly 60 s (park.month at 1082.3, 1142.3, 1202.3, 1262.3 s in `op=heard`).",
+  "Nothing on the island moves: 49 pixels differ between two close-zoom pictures taken 3 s apart, all in the month bar (`compare -metric AE -fuzz 8% 085.jpg 086.jpg`).",
+  "Money: $55.8M at landing; +$4.0M, +3.7, +2.5 and +1.9M at successive month turns (read from shots 024, 051, 064, 088); -$1M per crate; land at $4M far out, $8.5M, $19M, two squares together about $27.5M (50.4 -> 22.9), $49M next to town, $604M for the town (hover tags and refusals in shots 004-008, 029, 063).",
+  "Guests 0 -> 1 -> 5 -> 26 -> 31, then flat from month 5 to month 20 (banner in shots 015, 020, 024, 028-080)."
+ ],
+ "not_done": [
+  "I did not play the full 40 minutes. The brief allows stopping once the screen has asked nothing for five minutes; I stopped at 21 minutes and say so in the verdict.",
+  "I could not try a right-click: the hand has no right mouse button. Filed in coordinator.md.",
+  "No regression tests for the two bugs I found by playing. My brief forbids changing anything but docs/play/island-v and .audit, so I filed them to browser.md with frames as evidence.",
+  "I never saw the night. My context said there is one; this screen never reached it.",
+  "I cannot hear the sounds. I report only the names `op=heard` gave me (ui.pick, build.pen, park.plot, park.month, ui.refuse, advisor.say)."
+ ],
+ "decisions": [
+  "I stopped at 21 minutes instead of 40, under the brief's rule about five minutes of the screen asking nothing. The last 16 minutes produced no new information.",
+  "The notes file is git-ignored, so I committed a copy as docs/play/island-v/timeline.md rather than force-adding .audit.",
+  "After reading the design, I added one sentence to the verdict's 'broken' list. 'unfortuantely' and the lower-case 'now' are the owner's own spelling and should stay; this keeps the building lane from 'fixing' his words. Everything else in the verdict is as written before I read the design.",
+  "I chose 16 frames rather than exactly a dozen. 019, 090 and 093 are the evidence for the two bugs.",
+  "I sent the drag-buys and double-click bugs to the browser lane, judging them input handling. The coordinator may want them in gameplay instead."
+ ],
+ "asks": [
+  "browser.md: (1) a drag that ends over a square you could buy buys it when you let go. A Shift+drag bought a $19M Forest and a plain drag from the open sea bought a $4M Scrub (frames 090, 093). (2) Double-clicking a square selects a word of the top-bar letter (frame 019). Each needs a regression test.",
+  "coordinator.md: the remote hand has no right mouse button and no horizontal wheel.",
+  "For the lane building the island (no file named; this is for the coordinator to route): what is missing is 07 §2 from minute 5.3 on, starting with the switch (Locked, Tours, Roam, Hunt) beside a bought zone and a resort raised by Tours. Without these the screen is a dead end after the nine crates. Also decide what letter follows one missed after its two-month extension: the top bar is now empty."
+ ],
+ "dull_or_broken": [
+  "Nothing to do after the nine crates. Buying land is the only action left, and it changes nothing visible. 81% of my time was lost.",
+  "The scientist asks for 'resorts' and the banner counts 'guests in beds', but nothing on screen builds either.",
+  "A click buys land at once, with no confirmation, while the price shows only on hover. I bought a square by missing my own by a few pixels, and spent half my money in two clicks.",
+  "Dragging to pan buys whatever square you release over.",
+  "Double-click selects words in the top-bar letter.",
+  "Pressing Tab then Enter mutes the sound; only the speaker icon shows it.",
+  "Meeting the council's goal is not marked; the banner just changes. 'Missed; on to the next.' is followed by nothing.",
+  "The clock starts at once: month 1 arrived 62 s after landing, before my first click, so the first goal felt rushed.",
+  "At the default zoom the hotel, airstrip and animals are specks, and nothing teaches the wheel. Even at full zoom the pens are tiny and nothing on the island moves: no animals, guests or plane.",
+  "The bottom bar re-centres after each crate is placed, so the next crate slides under the pointer.",
+  "Never explained: THREAT; where the beds are and how many; why guests went 1, 5, 26, 31 and then stopped; why income shrinks; what each land type does; what the airstrip and tower are for; the islets; the icon colours; 'on to the next'.",
+  "Before the verdict I listed the folder names under docs/play/ while making my own folder (count 1, opened none). Before play, my context already told me the game has a night and that an earlier stranger exists, from the memory index and recent commit subjects."
+ ]
+}

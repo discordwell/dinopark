@@ -1,0 +1,68 @@
+{
+ "commit": "e26db471 on lane/look. This is a78cd148, the commit gated on w4, with main 9d2c87b4 merged. The merge had no conflicts and touched only builder words and docs. The gate ask is in ready.md.",
+ "typecheck": "TYPECHECK OK on w4 at a78cd148, and locally `pnpm -s typecheck` passes at e26db471 and at every commit this round.",
+ "tests": "On dinopark-w4 at a78cd148 (~/play-look/.audit/r23/gate2.log): Test Files 244 passed (244), Tests 1998 passed (1998). tools/words.test.ts (9 tests) passed. pnpm check:opening OPENING=0. At 36bbc8b5, step 2's gate passed: 232 files and 1931 tests, opening 0. After merging main 9d2c87b4, tools/words.test.ts, src/core/view/fbView.test.ts and cardView.test.ts passed locally: 52 tests.",
+ "done": [
+  "Step 1, where the shots land (Q 10), e3e56246: the night camera now stands on the rules' ray. There is no head-bob and no hit shake (EYE_RIG.bob 0, src/game/fp/eye.ts). The shot's point projects to the sight's middle to within 0.00 px at 1.5, 5, 15 and 40 m, both standing and turned. Test: eye.test.ts. Tools: tools/look/aim-line.ts and aim-frames.ts. What Q still saw as 'low' is R135(3)'s band over the drawn back, which is gameplay's; gameplay has been told.",
+  "Step 2(a), 0b508595: the corner way-out sign is drawn at 0.6 (SOCKETS.corner). It is 17% of a 1280 width, down from 29%. Each lamp is 32 px at 1280x800 and 16 px at 844x390.",
+  "Step 2(b), 4640a439 and bf2d8690: at the last pull, the helicopter's approach is chosen from where you stand and face. It comes 25 degrees off your view on the side away from the pad, so it crosses your view. It flies nose first and lifts off from the pad it landed on, with no 2 m jump. Past 30 m its running lights are drawn as far points (HELI_LIGHTS), because its hull lies beyond the 34 m far plane. Frames: tools/look/heli-frames.ts. Sound has been told about approachFrom.",
+  "Step 2(c), 2dfdf581: the board over the shelter is at most 6 m wide (WAY_OUT_BOARD.nearWidth). From 10 m it covers 38% of a 1280 frame, down from 62%. Frames: tools/look/board-frames.ts.",
+  "Step 2(d), 0c0a6c64: the corner's next lamp fills from its foot as E is held. The world beacon's 'hold' already followed relayHold.",
+  "Step 3, Q 12, 5443cf05: a hurt that is heard is always seen. The red rim appears on the player.hurt sound even when the same tick mends the hurt (at a lit station or by a man's save). It holds for at least 0.7 s and through his whole scene, then fades over 0.8 s. Tests added.",
+  "Step 3, Q 7, ba70510d: on 4 staged saves, the cross comes at the man's fall (+2.60 s), 0.00 s off from guardDown, 4 of 4. Tool: tools/look/cross-timing.ts.",
+  "Step 3, Q 8, 2523a114: the brass row fills one round every 0.14 s when a rack gives rounds. The rim fading shows the mend.",
+  "Step 3, an emptied rack looks emptied, 24cb9e8b and 2dac3538: the station's ammo locker stands open and lit while its rack holds rounds, and shuts with its red lamp once emptied. This holds at any distance, so the locker shuts in front of you as you take the rack. The locker now faces the walk; before, it faced the station's own wall. Regression test added. Frames: tools/look/rack-frames.ts.",
+  "Step 5, R153, 75e6cb02: the flare drawing is deleted in one commit: fpScreen's held flare light and flare: lamps, flarePoints and farLights' flare branch, brief.ts's flare lamp, night.ts's held lights, KEYCAP_HAND, hud's .flares, aim.ts --flare and the hands mask's flare. This came after merging lane/gameplay ab0d0092 (d5e40fb0, where the hud.ts conflict was resolved). Reverting this one commit undoes it.",
+  "Step 6, measured and tools built (door-programs.ts, door-parts.ts, __fpPrograms, __fpNoRain): the hands and rifle, then the rain, are the costliest parts of the frame. No mend landed (see not_done).",
+  "Step 7, 86bbaf09 and e1737183: the ending card shows each named dead man's face beside his line, using CardView.faces. I edited the builder's cards.ts in a small, marked block and told builder.md.",
+  "Step 7, 0a3e08d9: the opening's loose raptor chitters after gaps of 1.6, 2.7, 1.9, 3.4 and 2.3 s, in turn (SET.chitterGaps), instead of every 1.1 s. Regression test: standing still, fails on [1.1].",
+  "Step 7, the sprawling walker's side swaps no longer show at the current head: 0 within 5 s, of 13 swaps. Nobody needs to fix it now (see measured).",
+  "Merged main twice: f2340b9f (sounds.ts conflict: sound's windup and gameplay's backedOff kept, flareThrown dropped) and e26db471. Ready lines are written for step 1, step 2 (with its gate ask), step 3, and the final gate ask."
+ ],
+ "measured": [
+  "Shot point against the sight's middle, before: 1.29 px low at 5 m mid-stride; 4.31 low and 2.15 left at 1.5 m; 3.5 px at 0.1 s after a bite (node tools/look/aim-line.ts --before). After: 0.00 at 1.5/5/15/40 m, at 1280x800 and 844x390, standing and turned (aim-line.ts; aim-frames.ts on w4).",
+  "Feeding raptor's top below the sight at 1.5/5/15/40 m: 56/18/5/2 px. Its fall: 8/3/1/1 px below. All four shots hit (aim-frames.ts on w4).",
+  "Corner sign at 0.6: 50 print px wide for four lamps, 17% of 1280 (was 29%) (.audit/r23/sign/sizes.ts; hud.test asserts under 0.2 of a 16:10 width).",
+  "Board front at 6 m: 38% of a 1280x800 frame from 10 m (was 62%). From 40 m it is 370 px, the kit's least size of 84 print px (node tools/look/board-frames.ts on w4).",
+  "Staged saves: cross at +2.60 s, 0.00 s off guardDown, 4 of 4 (node tools/look/cross-timing.ts --stage .audit/r22/st2/compact-07b-last-pull.json).",
+  "Rack frames (node tools/look/rack-frames.ts .audit/r23/rack3 .audit/r23/pull.json on w4): at 10 m, full and emptied differ (lit locker strip with 3 brass rounds in the window, versus a dark locker with a red lamp and none). At 20 m only the 3 window rounds under the sight differ; at 30 m both look the same.",
+  "Door fps standing (Chromium software GL, 1280x800; node tools/look/door-fps.ts .audit/r23/dist-nomin --query ?park=P&attack=door --walk 10 --variants on w4, load about 1): compact 19.1 fps, 76 calls, 24553 triangles; sprawling 25.7 fps, 88 calls, 33386 triangles; exposed 23.7 fps, 52 calls, 19768 triangles. Without the HUD: 18.3/25.1/26.0. Without the HUD and the canvas: 56.6/57.9/60.3. The main thread is 67-78% idle.",
+  "Shader programs at the door: 10-11, rising to 15-16 by the third second, then flat through 8 s standing and 8 s walking. No compile churn (node tools/look/door-programs.ts --seconds 16 on w4).",
+  "Time saved per part (node tools/look/door-parts.ts dist --rounds 3 on w4; load rose from 1 to 12.7 during the run, so these are noisy). No hands: 23.3/16.3/14.4 ms (compact/sprawling/exposed). No rain: 17.1/7.2/4.8. No animals: 14.6/14.4/9.6. No marks: 5.8/-1.3/10.7. No HUD: 15.8/4.9/0.9. Whole frame: 11.3/15.7/17.2 fps.",
+  "Sprawling side swaps at a78cd148: 0 within 5 s, of 13. Of the 13, 11 are at \u00b110-12 degrees on the dead band's edge; the other two are -139 at the start and -178 when the lead turns to rescue (SWAPS=1 node tools/look/glance.ts sprawling --every 1 on w4). Jobs at 27/117/221/357 s.",
+  "Opening chitter: standing still, the gaps between chitters are over 1.4 s and differ by more than 0.5 s. With [1.1] the test fails (pnpm vitest run src/core/view/opening.test.ts)."
+ ],
+ "not_done": [
+  "Step 4 (R154: animals getting themselves seen): waiting, as the brief says, for gameplay's note in asks/look.md. That note has not arrived; gameplay's R154 result is only in ready.md at 10:05Z. No frames and no table of staged strikes yet.",
+  "Step 6, the mends: I identified the two costliest parts of the frame, the hands and rifle (14-23 ms) and the rain (5-17 ms), but changed neither. The hands' cost lies in their fragments: 6 calls and about 2,500 triangles, each lit by the kit's 16 lamp slots. That is art's code, so I asked art. Any cut to the rain changes how it looks (density or alpha), so I left that for the owner. Numbers taken under load are noisy, so ms values above about 5 are not separable.",
+  "Step 3, an emptied rack reading from 20-30 m: at night the locker is a dark box from that far, and the station's far form drops the window's brass. This is art's kit; I sent an FYI to art.md.",
+  "Step 3, a picture at the station as it mends: the rim leaving, the brass filling and the locker shutting are the only signs. No picture was added at the kiosk.",
+  "Stranger S (asks/look.md, e6e610b5): 'held M in exposed, hands came up empty, no map' (frame 171) is a likely bug, but I neither reproduced nor investigated it. Their 'three red slashes' and 'portrait crossed ~1.5 s after the death sounds' are also not addressed. The second follows from step 3's rule that the cross waits for the fall."
+ ],
+ "decisions": [
+  "Camera head-bob set to 0 and hit shake removed (EYE_RIG.bob), so the eye never leaves the rules' ray (R143). Undo: EYE_RIG.bob 0.035, plus the rig's hit in fpScreen.",
+  "Corner sign at 0.6 rather than smaller: at 844x390 each lamp is already 16 px. Undo: SOCKETS.corner 1.",
+  "Helicopter approach at 25 degrees off your view, on the side away from the pad, so it crosses the view on its way in rather than coming straight at you. Undo: HELI_FLIGHT.aside.",
+  "Board width 6 m: it reads from 40 m (84 px least size) and takes 38% of the frame from 10 m. Made in the kit's building.strongpoint.ts with a marked comment, and art was told. Undo: WAY_OUT_BOARD.nearWidth 10.2.",
+  "Rim timing 0.7 s least and 0.8 s to fade (HURT_EDGE): long enough to be seen at 12 fps.",
+  "Brass fill of 0.14 s a round: a 6-round take reads in under a second. Undo: BRASS.fillSeconds 0.",
+  "Ammo locker open whenever its rack holds rounds, rather than only within reach, and turned to face the walk. Undo: clip by `near` and facing Math.PI/2 in firstPersonView.",
+  "Card faces use the detail's 'night' face (not crossed) beside each name under 'The dead'. Undo: drop the marked block in cards.ts.",
+  "Opening chitter gaps of 1.6-3.4 s in a fixed cycle rather than random, so it is repeatable. Undo: SET.chitterGaps [1.1].",
+  "In the main merge, I dropped sound's 'flareThrown' case because the event is gone from the contract."
+ ],
+ "asks": [
+  "Gameplay: R135(3)'s band over the back makes a hit low on the drawn body: up to 56 px under the sight at 1.5 m (asked). Please put the R154 note for step 4 in asks/look.md.",
+  "Actors: nothing new.",
+  "Sound: place the helicopter rotor on approachFrom's path (src/game/fp/flight.ts). Your flareThrown case was dropped in my main merge because gameplay deleted the event.",
+  "Builder: review the marked faces block in src/game/app/cards.ts (CardView.faces). Move it into your stylesheet if you prefer.",
+  "Art (FYI only, as the brief asked for nothing more from art this round): (1) for a 30 m read of an emptied rack, a brighter night face for the open locker or window brass in the station's far form; (2) the held hands and rifle cost 14-23 ms a frame through the 16 lamp slots, and fewer lamps on held pieces would recover most of that."
+ ],
+ "dull_or_broken": [
+  "At 20-30 m a full and an emptied station look exactly alike at night. Only at 10 m does the locker or window tell them apart.",
+  "The door's frame rate in software GL is 19-26 fps with nothing happening. The canvas costs about two-thirds of each frame, and the hands and rifle are its largest part.",
+  "Stranger S: pressing M once raised empty hands with no map (exposed 171). This looks like a real bug and is not reproduced.",
+  "Stranger S: a portrait crosses about 1.5 s after the death sounds, which is hard to tie to a person. The sound comes at the hit and the cross at the fall.",
+  "Stranger R: the opening's chitter at 1.1 s read as a pack and a metronome. It is now sparser. The stranger also heard it 'ahead' while the single raptor stood elsewhere."
+ ]
+}

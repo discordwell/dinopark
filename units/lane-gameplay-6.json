@@ -1,0 +1,64 @@
+{
+ "commit": "dc98ae8 on lane/gameplay (/home/user/trees/lane-gameplay). The whole gate passed on 10d2dfd, which carries main 86aa560. dc98ae8 adds only economy's R97 containFrom field and its test on top of 10d2dfd. Ready line posted in asks/ready.md for 10d2dfd.",
+ "typecheck": "`pnpm typecheck` is clean at every commit, including dc98ae8. In the gate on 10d2dfd it passed in 7 s.",
+ "tests": "The whole gate ran on 10d2dfd in a clean copy (/tmp/gp-gate8) and every step passed. typecheck rc=0. `vitest run --maxWorkers=4`: 136 files, 1173 tests passed. build rc=0. `pnpm play:node batch all 1 8 4 skilled`: 40/40 escapes. `pnpm proof:shapes 1` rc=0. `pnpm check:first-half` rc=0. `pnpm check:opening` rc=0. `node tools/save-check.ts`, run alone, printed \"all checks passed\". Earlier gates failed and led to fixes. The gate on 3e9f1ed had 2 failures: tools/proof/run.test.ts r1 (proof's player held each relay at its cell centre) and scripted.test section 9 (its script was out of date for the new route). The gate on 49ea32d had 1 failure: relayHorn 'one who stays on the platform is found and taken' (the truce pack never turned on the player after the horn). Each was fixed (8eca837, 3c0b94c, 0c24f4f). After the 10d2dfd gate, dc98ae8 was checked only with typecheck and breach.flow.test.ts (22 passed).",
+ "done": [
+  "Step 1, R95(a): the first relay is a 'lead' relay. It stands within 40 m of the map's spot with a clear line of sight from there, on its own pad, never within 10 m of the opening pair. It is the tour's first stop, takes a 10 s hold (HOLDS.leadSeconds; holdSecondsOf), and wakes the first rifle's station, chosen by R74's rule. Every relay's box (LevelRelay.box) stands on a clear corner pad of its cell, 7.5 m from the middle on both axes, off the walk and off the platform. Reach, horn and search are measured to the box (src/level/pads.ts, generate.ts, power.ts). Test: src/level/firstRelay.test.ts, over the 5 test parks x 3 seeds and economy's careful 2, thrillSeeker 2, followerLinear 7 and twistAware 2.",
+  "Step 2, R95(c): `relay.lamps` is listed in lighting order. The walk cells to the station the relay powers (poweredBy) come first, starting at the relay end, then the rest nearest first. Look was told that field carries the order.",
+  "Step 3, R95(d): a use press that nothing else answers now gets an event: stationDead {station, relay|null}, relayAlreadyOn {relay} or rackEmpty {station}. Decision: a dark refuge still saves, and entering one emits stationDead together with saved. sounds.ts plays door.barred quietly for all three. Test: src/core/breach/answers.test.ts. Sound and look were told the names.",
+  "Step 4, R95(e): the strongpoint's door prefers the public walk. The new field `level.strongpointStep` names the cell outside it and is the route's last cell before the strongpoint. Tested in firstRelay.test.ts.",
+  "Step 5: walls where the building is drawn. A spare command center has a 24-piece dome with its drawn doorway; the strongpoint has its 20 m square with a 6 m doorway; an open pen gate collides its leaves, leaving a passage |X|<0.85 m. Guest rails are not collided, so the torn bay needs nothing. closedCenters[].step was added. Look's 01:06Z ask is also done: relay cases (0.7 m circles), a viewing platform's 8 legs and 2 stairs, and a deck's 6 legs now collide. Test: src/level/walls.test.ts.",
+  "Step 6, R89 second half: the hunter pack on the way to the first rifle is now `truce: true`. On first noticing you it looks (animalLooks, 1.6 s) and eats on. Its truce holds only while it eats: once the horn stirs it, it searches and takes a player who stays (found by relayHorn.test). A big park's crowd packs after the first spread to the route's longest stretches with nothing in view (PACK_SPAWNS.routeSeeCells/routeGapCells). Tests: truceLook.test.ts, level.test.ts and relayHorn.test.ts.",
+  "Step 7: the slow hold was a rule a person would suffer too. Holding still at a relay closed the members to 2 m, and watching compies then ran the companion clock: a warning at 6 s and a break at 12 s. New rule: while you hold use at a relay's box, members keep watch at least 3 m (followMetres) away (party.ts keepWatch). Test: companion.test.ts 'round six, step 7', which fails without the fix. One bot fix: the bot used to sneak round the truce pack, so it never saw it; it now walks past.",
+  "Step 8: the 60-seed batch over both profiles finished, 600/600 runs ended (.audit/r6/final60.txt). The first-five-minutes account was run on thrill seeds 1 and 2 and careful seed 2 (numbers in measured).",
+  "I also changed proof's tools/proof/player.ts so it holds each relay at its box, facing it; scripted.test's section 9 script now walks the R95 route; and I answered economy's R97 ask with BreachState.containFrom (dc98ae8), plus a test.",
+  "The mechanics doc gained rules 126 to 130 (docs/design/01-mechanics.md), and the open-item sentence of rule 115 (R89) now points to rule 128. Asks posted to look, sound, proof and economy, and the ready line to ready.md. All numbers live in src/core/data."
+ ],
+ "measured": [
+  "Lead relay distance from the map's spot, from `node .audit/tools/r6probe.ts`: thrill test park 8 m, careful 22, linear 34, sprawling 22, twist 24; economy parks careful-2 24, followerLinear-7 24, thrillSeeker-1/2 8, twistAware-2 22.",
+  "First-timer, time from picking up the map to the first relay on and to the rifle, from `node .audit/tools/first5.ts <persona> <seed> firstTimer`: thrill seed 1, relay +11.7 s, rifle +80.7 s. careful seed 2, relay +18.2 s, rifle +61.7 s. thrill seed 2, relay +11.7 s, rifle +88.7 s, and this player dies at +114.8 s near (9,8). careful seed 1, relay +18.2 s, rifle +67.9 s. R95's target is 3 min and 8 min.",
+  "Step 7, from `node .audit/tools/relayholds.ts thrillSeeker 20261217 skilled`: on 3e9f1ed relay 1 took 8.43 min from the first hold; on 0c24f4f every moment or exhibit hold takes 0.75 min and the lead relay 0.17 min, with 0 s warned while holding.",
+  "Skilled 8-seed batch, `pnpm play:node batch all 1 8 4 skilled`, night minutes (median), 3e9f1ed then 10d2dfd: careful 19.5 then 10.1, thrill 18.9 then 11.2, twist 20.1 then 12.9.",
+  "Same batch, companion warnings: thrill 1020 then 1, twist 502 then 0.",
+  "Same batch, deaths per run (step 6's before and after; this also includes step 7 and the economy parks main brought in): player deaths mean careful 0 then 0, thrill 1.00 then 0.00, twist 0.13 then 0.00. Member deaths mean careful 2.75 then 0.63, thrill 2.13 then 1.00, twist 1.25 then 0.25.",
+  "Same batch, longest walk with nothing alive seen or heard (median): careful 131.3 then 102.5 s, thrill 79.9 then 67.4 s, twist 105.9 then 110.3 s, followers 203.3 (on 49ea32d) then 71.8 s.",
+  "followerLinear seed 2's walk to the rifle, longest stretch with nothing seen, from `node .audit/tools/quiet.ts followerLinear 2 skilled`: 213 s before the bot fix, 72 s after (3160f11).",
+  "60-seed batch over both profiles on dc98ae8, `pnpm play:node batch all 1 60 4 both`: 600/600 ended. Night minutes median / max per persona, skilled then firstTimer: careful 10.4/13.4 and 12.4/13.7; thrill 11.0/24.2 and 12.8/30.3; twist 12.9/16.8 and 15.4/21.9; followers 11.2/13.5 and 15.8/17.6. No run exceeded 30.3 min, under the target of about 35. On round five, twist skilled median was 27.3 and the first-timer max 43.4.",
+  "Same 60-seed batch, longest walk with nothing seen or heard (median, p90), skilled then firstTimer: careful 104.6/133.5 and 111.6/143.5; thrill 71.5/124.2 and 77.1/151.3; twist 102.9/145.4 and 101.4/163.1; followers 70.8/71.8 and 78.6/85.4. Walks of a minute or more per run: 0.9 to 1.9.",
+  "Same 60-seed batch, player deaths per run (mean), skilled then firstTimer: careful 0.00 and 0.60, thrill 0.27 and 1.20, twist 0.00 and 0.77, followers 0.00 and 1.03.",
+  "Same 60-seed batch, time unarmed before the first rifle (median seconds), firstTimer: careful 67.9, thrill 96.7, twist 178.5, followers 269.1.",
+  "Level generation time fell from about 1 s to about 0.1 s per level after reachable() was switched to walking(c, door). This was observed through level.test running time, not measured by a benchmark."
+ ],
+ "not_done": [
+  "R89's target, a longest empty walk under 60 s median for every persona, is not met. Medians are 70.8 to 111.6 s and runs with minute-plus walks number 0.9 to 1.9 per run. What remains is mostly the first stretch from the door (R30 keeps 4 cells clear of packs) and careful/twist parks with few crowd packs to spread. The next lever is to place the truce sentry nearer the start of the way, or to spread more than crowd packs.",
+  "The first-five-minutes account was run with the scripted first-timer bot, not with a person.",
+  "The 60-seed batch and the account ran on dc98ae8, not on the gated commit 10d2dfd. dc98ae8 differs only by the containFrom field.",
+  "Not mine by the brief: the mouse flick, and proof's view-assets.test move."
+ ],
+ "decisions": [
+  "R95 wins over R74 in the careful park, where the only staffed station is near the door. The lead relay still wakes that station, so the first rifle there is about 40 to 70 s from the door, under R74's 90 s. The R74 test was rewritten to expect the lead relay.",
+  "In the linear park the tour grew from 31 to 53 cells, because the station that satisfies R74 and the lead relay is the far west one.",
+  "When no other cell in reach is clear, the lead relay's pad may sit in the door's own cell. Pads within 10 m of where the opening's pair feeds are excluded. Without this, the thrill lead relay was more than 40 m away.",
+  "A dark refuge still saves, and it says so: stationDead comes with saved.",
+  "Step 7 is a rule fix rather than a bot fix: a person standing at a breaker beside watching compies met the same companion clock. While you hold a relay, the detail keeps watch at least 3 m away.",
+  "The R89 truce holds only while the pack eats. Once the pack is warned, hostile or searching (for example after a relay's horn), it behaves like any hunter. This keeps R87's 'one who stays is found and taken'.",
+  "The scripted bot walks past truce packs instead of sneaking round them, as a person who saw the opening pair look would.",
+  "Relay case and platform legs are circles and walls that do not block sight. A leg's radius is half of its footing. The pocket under a platform's middle can be cut off on the 1 m nav grid, so the reach test now targets the relay's box, not its cell's middle.",
+  "The section 9 paper playtest now plays the R95 route and checks one strike, at walked 12, that loses you, where it used to check three. Its step list was rewritten.",
+  "Skilled nights are now 10 to 13 min median, below the coordinator's 15 to 25 target. Following R96 I did not tune time back up. The drop comes from short lead holds and no companion breaks at relays."
+ ],
+ "asks": [
+  "Look (posted in asks/look.md at 01:46Z and 03:02Z): draw relays at LevelRelay.box, with the lead relay as the brightest; use the lamps order for the wave; keep my firstPersonView.ts changes (box, holdSecondsOf, closed-center step); draw the open pen gate at the level's gateInside; draw animalLooks like pairLooks; do not bend manRoute round truce packs.",
+  "Sound (posted in asks/sound.md): stationDead, relayAlreadyOn and rackEmpty currently play door.barred quietly, and animalLooks is silent; they are yours to revoice. Horn and noise now sit at relay.box.",
+  "Proof (posted in asks/proof.md): I edited tools/proof/player.ts so it holds relays at the box and faces it. On seed 1 its player goes in and out of station 249 about 25 times.",
+  "Economy (posted in asks/economy.md): containFrom exists. My reading of a failed contain matches theirs (contain chosen, then the night ends in escape), and deaths in stations cannot happen.",
+  "Coordinator: should skilled nights of 10 to 13 min stand under R96, or is the 15 to 25 target still wanted? If it is wanted, it should come from more of the world rather than longer holds."
+ ],
+ "dull_or_broken": [
+  "A thrill seed 2 first-timer dies about 25 s after taking the rifle, near the west station (9,8), at the raptor pack by relay (9,10) (first5 trace).",
+  "The night still has empty walks of 70 to 110 s median, mostly from the door to the first sight of anything, because R30 keeps the door's 4 cells clear.",
+  "Batch rows for followerLinear and followerSprawling are identical over 60 seeds. Both personas look like they build the same park, so one row measures nothing new.",
+  "Thrill first-timers still break the companion clock about 0.8 times a run (50 breaks in 60 runs) away from relays, and lose 2.5 members a run.",
+  "Skilled nights of 10 to 13 min may now feel short next to the 15 to 25 target."
+ ]
+}

@@ -1,0 +1,76 @@
+{
+ "commit": "2a613a3c (lane/gameplay HEAD: merges main 212cc528 on top of 1fd9c461, the commit I tested and asked the gate for)",
+ "typecheck": "`pnpm typecheck` printed \"> tsc\" with no errors at 1fd9c461 (on dinopark-w4) and again at 2a613a3c (local).",
+ "tests": "At 1fd9c461 on dinopark-w4, `npx vitest run --maxWorkers=4` printed \"Test Files 273 passed (273)\" and \"Tests 2269 passed | 8 skipped (2277)\". `pnpm check:opening` printed three \"ok\" lines. `pnpm check:first-half` printed \"all checks passed\". `node tools/save-check.ts` (local, 1fd9c461) printed \"all checks passed\", exit 0. 2a613a3c (main 212cc528 merged on top) has only had typecheck run; the whole suite has not been run there.",
+ "done": [
+  "Step 1: `step.bump` fired while standing still because `stoppedShort` in player.ts measured a full-push stride. It now counts the push (e93fa823), with a regression test in blocked.test. Stranger T's card: `fates.shown` was not backwards. The card read the cull as deaths: the control-room man was named even when no scene played, the man T watched die was named at a station he never stood at, and Abara came out as 'out of view'. Fixed in 794f13b8, with tests in ending, cuts, cardView, night and testDoor.",
+  "Step 2 (R160): the row of faces holds the men alive at the first frame. The cut's other men are never in it. The claw's man is crossed at the grab only when the grab was in the frame (`BreachState.grabSeen`); unseen, he counts as the cut's. A man's fall is turned into the frame (`SAVE.fallInFrameDegrees` 20). The card names only men who died in the frame, has no 'out of view' line, and says 'X was taken by the claw.'. The morning names a fallen man at the building nearest where he fell, and `NightReport.fallen[].cut` marks the cut's men (told to builder.md). Per case: the cut's others die before the first frame (fewer men); the claw's man dies in the frame if the grab was seen, else counts as the cut's; the night's men fall inside the frame.",
+  "Step 3: a rack gives its rounds on E at the rack, once, with a `refilled` event (RACK; what the rifle has no room for is left behind). The night's rounds come from the fights along the walk (`BAND_05.roundsFrom` 'fights', `roundsPerFight` 1.2, `racksMost` 4). The bots ask at racks. The 6 rounds at the door and the 12 the rifle holds are unchanged.",
+  "Step 4: the hurt's quiet minute now counts from the last moment a hunter was minding you, not from the hit (`YOU_HURT.mendQuietFromMinded`; `mindedNow` in hits.ts). At T's pace that means 60 s with no hunter calling, striking, stalking, crouching, leaping, alert, charging or watching you. The third lever, named and not turned: `YOU_HURT.spellSeconds`, how long the striker's pack is held off after a hurt.",
+  "Step 5: entering the shelter starts 4 s of boarding (`HELI_BOARD`; input ignored, no choice prompt), then the night ends. `FirstPersonView.boarding` is for look. The card says \"You reached the helicopter's pad and it took you out.\" and never 'strongpoint'. The words check row for 'strongpoint' went with the word.",
+  "Step 6: packs come two to a pack (`BAND_05.pairs`; band.test). The firstTimer bot's 180-degree spin is fixed with aim hysteresis (`BOT.keepAimMetres` 3). The night-rounds tool reports hurts, fights and pack sizes per night. Core's island gap (8) now passes; I told core.md it can become a normal test.",
+  "Stranger U (the coordinator's 14:00Z, done before the later steps): a held pen's gate is now shut at night, as it is drawn. Before, every held pen had a 6 m gap behind a closed gate, and on all 20 scripted parks a walker could step into a held pen. r69 is amended in docs/design/01-mechanics.md. New reachable.test: on 10 follower and 10 careful parks, every job, rack and the way out is walkable from the door and no held pen is; it fails 20 of 20 with the gap back. New `blockerKindOf`/`BLOCKERS` in src/level/geometry.ts for look's ask.",
+  "Stranger U's hostile pool: today the plain address adds only Addendum 15's velociraptors (plus the lab's compsognathus) and never a dilophosaurus. New hostilePool.test checks over 20 parks that every hunter is a species the park owns, or Addendum 15's velociraptor. I could not reproduce U's dilophosaurs, though frame 331 does show the dilophosaurus model.",
+  "Bugs the suite found: a rack beside an already-on relay never gave, because the relay's answer came first; the skilled player stood 56 minutes in a station on cut.seed2. Fixed in 4e8026c4 with a regression test in rack.test. Boarding offered an 'Escape' choice prompt while input was ignored; fixed in 48e34b38. Old rack tests moved to the new rule (answers, breach, rulings, weak).",
+  "Merged main three times (79693d4f, aa0cd31c, 212cc528). One conflict, in firstPersonView detailRows: I kept my R160 row and told look.",
+  "Asks written: look.md (blocker table, shut-gate collider, the row merge), pack.md (keep framedAfter; the stranded-player cause), actors.md (step 7 carries), core.md (gap (8); ParkGround has no species), ready.md (gate on 1fd9c461). I removed my temporary worktree /home/user/trees/gp-before."
+ ],
+ "measured": [
+  "Strikes before, at 794f13b8 (`node tools/night-strikes.ts --who W --parks P --seeds 1-10`, 3 profiles x 3 parks, .audit/r19/strikes-r160.jsonl): slow 3.13 hurts/night, 0.73 men/night, falls in the 26-degree frame at the hit 20/22, when down 12/22. firstTimer 0.77 hurts, 0.23 men, falls in frame 7/7. skilled 0 and 0. 40 men lost at the cut in 30 nights; the claw's man was seen in 30 of 30.",
+  "Strikes after, same command on the 6e089df4 tree (.audit/r19/strikes-after.jsonl): slow 2.70 hurts/night, 1.17 men/night, falls in frame at the hit 35/35, when down 15/35, men named on the card 65 = 35 dead + 30 claw. firstTimer 2.10 hurts, 1.10 men, falls in frame 33/33, deaths seen 32/33. skilled 0 and 0.",
+  "Rounds before, at 794f13b8 (`node tools/night-rounds.ts --who W --parks P --seeds 1-10`, 3 profiles x 6 places, summarized by `python3 .audit/r19/tools/rsum.py .audit/r19/rounds-before.jsonl`): slow down to 0-1 rounds on 41/60 nights, 0.72 men/night, 2.45 hurts/night. firstTimer 42/60, 0.38 men, 0.90 hurts. skilled 8/60, 0 men. All 180 nights ended. Rounds per night (start + racks): compact 54, sprawling 45, exposed 58, thin 14, rich 27, fenced 24.",
+  "Rounds after, at eb0c401a (same command, .audit/r19/rounds-eb0c.jsonl): slow down to 0-1 rounds on 46/60 nights (compact 10, sprawling 7, exposed 4, thin 7, rich 10, fenced 8), 1.18 men/night, 2.55 hurts/night, 60/60 ended. firstTimer 49/60, 1.12 men, 1.75 hurts. skilled 7/60 (thin 4, rich 1, fenced 2), 0 men, 0 hurts. Rounds per night: compact 24, sprawling 24, exposed 22, thin 8, rich 12, fenced 13.",
+  "Minutes and fights per night for slow, before -> after (same two rsum tables): compact 14.7 -> 14.5 min, sprawling 17.5 -> 15.3, exposed 11.9 -> 12.4, thin 12.3 -> 11.3, rich 13.4 -> 14.4, fenced 11.7 -> 11.2. Fights 10.9/14.2/9.0/4.0/9.0/11.0 -> 5.2/5.9/5.0/2.0/4.5/5.9. The before tool counted fights differently (the after tool counts packs that turned on you), so the fight numbers do not compare directly.",
+  "Pack sizes: `node .audit/r19/t/band.ts` printed mostly 1s before (e.g. compact 1112111...) and all 2s after (2222...).",
+  "Minded share (`node .audit/r19/t/minded.ts sprawling 1`, slow): a hunter was minding the player 20% of the night, in stretches of 6 to 55 s.",
+  "Reach probe (`node .audit/r19/t/reach.ts follower|careful 1-10`): before the gate fix, all jobs, racks and the way out were reachable on 20/20 parks, and 8 to 80 held-pen cells could be walked into on every park. After 6e089df4: 0 held-pen cells on all 20 parks. reachable.test fails 20/20 when the shut-gate wall is disabled.",
+  "Hostile pool (`node .audit/r19/t/pool.ts follower|careful|optimiser seeds 1-10 rounds 2-5`, 80 nights): no dilophosaurus pack on a park without a dilophosaurus pen. Added velociraptors appear even on parks owning no hunter (3 of 30 round-2 parks). The park's own dilophosaurus packs stand on the night 0 to 2 times.",
+  "Stuck night (`node .audit/r19/t/stuck.ts`, twistAware seed 2, day 3): before 4e8026c4 the skilled player stood in station 453 from minute 4 to 60 with a rack of 5 and room for 8. After, the night ends at about minute 7.7.",
+  "Whole suites on dinopark-w4: at 5a2feda0, 8 failed; at eb0c401a, 1 failed (words); at 1fd9c461, 273 files and 2269 tests passed, 8 skipped."
+ ],
+ "not_done": [
+  "Step 3 target only partly met. Slow reaches 0-1 rounds on only 4/10 exposed nights and 7/10 on sprawling and thin, against 'at least once a night on each place'. Skilled goes below 2 rounds on 7/60 nights (thin 4, rich 1, fenced 2). In those nights the skilled bot passes small racks (1-2 rounds) it does not walk to, and the lead names a rack only when the rifle is dry (`JOB.leadRackAtRounds` 0).",
+  "Step 7 not done: `Hit.fell` and `diesWith` from actors' `saveDownAt`, and `HeadlineState.turnedAt`. Actors' 14:38Z ask (hold the pack off during a man's scene) is not done either. All three carry to the next round (told actors.md).",
+  "Stranger U's dilophosaurs on a park with none are not explained. The coordinator needs to send U's saved night or park.",
+  "Look's 14:57Z ask (lamp posts that hide a striker without a warning glow) is not taken.",
+  "Core's walk graph (src/core/frontback/band.ts `siteOf`) still lets you step through a held pen's gate, so the cut's estimate and the night now disagree slightly on parks with held pens.",
+  "The whole suite has not been run at 2a613a3c (main 212cc528 merged after the green run); only typecheck.",
+  "The strikes after-table ran on the 6e089df4 tree, not HEAD. The rounds after-table ran at eb0c401a."
+ ],
+ "decisions": [
+  "`RACK.onEntering` false: a rack gives only on E at its locker or inside the station. Undo: set it true (gives on walking in).",
+  "A rack gives once and is then spent; what the rifle has no room for is lost. With the rifle full, nothing is taken and the rack keeps its count. This replaces round nine's leftover-stays-in-the-rack rule. Undo: keep the rest in `racksLeft` in `takeRack` (acts/breach.ts).",
+  "A rack's answer comes before a pulled relay's answer on E (4e8026c4). Undo: swap the two blocks in `answerUse`.",
+  "`HELI_BOARD.seconds` 4, with no prompt while boarding. Undo: 0 ends the night on entering, as before.",
+  "`SAVE.fallInFrameDegrees` 20: a man's fall is turned into your frame. Undo: 180.",
+  "`YOU_HURT.mendQuietFromMinded` true: the 60 s quiet counts from the last moment a hunter minded you. Undo: false (counts from the hit).",
+  "`BAND_05.roundsFrom` 'fights', `roundsPerFight` 1.2, `racksMost` 4. Undo: roundsFrom 'raptors' (the old count of rounds per raptor on the racks).",
+  "`BAND_05.pairs` true: packs come two to a pack. Undo: false.",
+  "`BOT.rackTakeAtMost` 3 and `BOT.keepAimMetres` 3 (the bots' rack habit and the aim hysteresis that stops the spin). Undo: delete the rack branch and the `keep` argument in breachBot.ts.",
+  "`grabSeen` decides whether the claw's man is crossed in the row and named on the card. The test door's `atTheDoor` sets grabSeen false (the cut's man). Undo: name him always, as before R160.",
+  "`NightReport.fallen[].cut` flag, and a died man named at the building nearest his fall. Undo: the station lookup only (frontback/night.ts).",
+  "Card wording, owner may want his own: \"X was taken by the claw.\" and \"You reached the helicopter's pad and it took you out.\" Rack prompt: \"Use to take the rounds\".",
+  "A held pen's gate is shut at night (`gate:<pen>:shut` collider; `crossOk` never lets you cross a held pen's fence); r69 amended. Undo: remove the shut wall in geometry.ts and restore `gates.get(inner)?.outside === outer` in generate.ts `crossOk`. The alternative would be to keep r69 and have look draw the gate open.",
+  "The words row 'strongpoint' is deleted from COINED, and its words 'reached'/'escaped' moved to the helicopter row's vocabulary. Undo: restore the row in src/core/data/words.ts.",
+  "R160 row merge: I kept my detailRows over the version that came in with main aa0cd31c (look's 305f7abc, never showing the claw's man). Undo: take main's version."
+ ],
+ "asks": [
+  "coordinator (ready.md): gate on lane/gameplay 1fd9c461. Please send stranger U's saved night or park; nothing in 80 scripted nights puts a dilophosaurus on a park that owns none.",
+  "core (core.md): ParkGround has no species, so a dilophosaurus ground (the island's layGround) becomes velociraptors at night. Add `species?: PackSpecies` and I will read it in generate.ts. Also: island gap (8) passes now; it can become a normal test.",
+  "look (look.md): use `blockerKindOf`/`BLOCKERS` (src/level/geometry.ts); a held pen's gate is now the `gate:<pen>:shut` collider, with its posts at the wall's ends. Draw boarding from `FirstPersonView.boarding`. Your hud.ts filter for men unseen on the first frame now finds nobody and is yours to remove.",
+  "actors (actors.md): your saveDownAt (Hit.fell), turnedAt and pack hold-off during a man's scene carry to my next round.",
+  "pack (pack.md): keep `framedAfter` as yours. Re-measure your stranded-at-a-station night on a tree with 4e8026c4.",
+  "builder (asked earlier this round): read `NightReport.fallen[].cut` for the morning's line about men the cut took."
+ ],
+ "dull_or_broken": [
+  "Skilled thin nights: the racks hold 1 round each, the rifle sits at 1 for the last minutes, and the lead names a rack only when dry. A careful player is led nowhere until they are empty.",
+  "Exposed is still generous for a slow player: 22 rounds on 4 racks, and 6 of 10 nights it never drops to 0-1 rounds.",
+  "Taking a rack early throws away what the rifle cannot hold, and nothing on screen says so. The prompt also shows when the rifle is full, and E then does nothing and plays no sound (an R95(d) gap).",
+  "Slow compact loses 1.8 men a night and rich and fenced 1.5-1.6: above the 1-2 target on some parks, and a slow player loses a night on one test park.",
+  "A shut pen gate is now solid, but nothing on screen marks it as a gate rather than fence. Rails at night are still dark (U: 'invisible walls'); that is look's to draw.",
+  "When the man goes down, the player is usually looking elsewhere (in frame 15/35 slow, 9/33 first-timer). The fall is in frame at the hit, but the body is often out of view when he lies down.",
+  "The morning may now name a fallen man at the shelter or another building near where he fell, which can read oddly if the player never saw that building.",
+  "U's dilophosaurs: if a player's park can make hunters it never bought, that breaks the owner's 'your park's dinosaurs' rule, and I could not find the path.",
+  "Boarding takes 4 s with input ignored and nothing new drawn until look's climb lands."
+ ]
+}

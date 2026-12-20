@@ -1,0 +1,57 @@
+{
+ "commit": "f282f97e (lane/proofm; steps: bdd0b7f6 night 1, 66e0ef75 night 2 + verdict, f282f97e K and 05 comparison). Played build bc2b5a15.",
+ "typecheck": "pnpm typecheck exit 0 at each of the three commits (last run: `pnpm typecheck >/tmp/tc-proofm.txt 2>&1; echo $?` -> 0)",
+ "tests": "Not run. All three commits only add files under docs/play/breach-m (README and 31 jpg frames); no code changed and no bug fix that would need a regression test.",
+ "done": [
+  "Verdict, ten lines (top of /home/user/trees/lane-proofm/docs/play/breach-m/README.md): 1 Survival is half there: death, wipe and restart are real, but most of the night went to finding the next thing. 2 Horror works in bursts: eyes in the dark, a hiss before sight, a mouth filling the screen; being lost drains it. 3 Shooter: fair up close and thin overall. One hit kills a raptor, but a frilled animal shrugged off 7 rounds and 4 of about 24 rounds went into ferns and shapes. 4 Compact: B 28% (5.5 of 19.6 min), L 53% (10.4 min). Exposed: B 45% (4.7 of 10.5 min), L 70% (7.4 min). 5 Best: flare then raptor leap, two kills (p1-208/209); member under raptor, two kills (p2-326/327); raptor screams into my face (p2-282/283). 6 Worst: arrow says left beside a station 3 m away (p2-296/337); member deaths with no killer shown (p1-139); 30 s running in place into the lake (p2-365). 7-10 are the five changes listed below.",
+  "Five changes, in the order a player meets them: (1) at 0:05, when the map is taken, one line saying the four red squares are relays to switch on and that they end the night; (2) when the arrow's target is within about 15 m, stop swinging the arrow and mark the target in the world; (3) at the first member death, show the killer and its direction for a second and name the man; (4) at the exposed park's door, give a breath before the pack, which wiped the detail in 3:56 against 19:37 in compact; (5) at the first big animal, show hits and say when it shrugs rounds off, and show rounds that hit a member.",
+  "B/L/A marks per park: compact B 2, L 2, A 5; exposed B 1, L 3, A 4.",
+  "Step 1, compact from the cut: played to the 'NOBODY LEFT. THE NIGHT BEGINS AGAIN' ending at 19:37 with 1 of 4 relays. Timeline and 15 frames.",
+  "Step 2, exposed at the door: wiped at 4:00, then played the restarted night to 10:30. 0 relays. Timeline, counts table, comparison against the owner's 'a little bit harder' and 'go around the park' (same band: met its opposite).",
+  "Step 3: README with the verdict, counts, the minute-2/5/10 answers and 14 findings. 12 frames listed under proofm in asks/coordinator.md. One line per finding in asks/gameplay.md (6), actors.md (3), look.md (3) and sound.md (2), plus a no-finding line in builder.md.",
+  "Step 4: K's 33 findings marked met, not met or met its opposite; 05's rules 1-7 judged from the screen with minutes; three of my findings 05 does not touch.",
+  "ready.md has one line per step. remote-hand stopped. Forbidden reads before step 3: 0."
+ ],
+ "measured": [
+  "fps 20.7 at the compact start: remote-hand op=fps",
+  "fps 24.3 at the exposed start (paused): remote-hand op=fps",
+  "fps 60.7 / 60.9 on the test page: op=fps",
+  "Night time 19.62 min compact, 10.50 min exposed: the sum of clock deltas around each go-on/pause call in .audit/go.sh (op=clock before and after), logged to .audit/night1.log and .audit/night.log",
+  "Door to map: compact 11 s (door shut at night 107 s, map at 118 s); exposed 5 s: same night logs",
+  "First weapon: compact 4:03 (rack.take:4); exposed 2:37 (rack.take:4): op=heard plus the night log",
+  "First kill: compact 10:08; exposed 3:55 (animal.die after rifle.shot): op=heard",
+  "Exposed wipe at 4:00 ('NOBODY LEFT. THE NIGHT BEGINS AGAIN'): op=text plus op=heard player.die",
+  "Gap from animal.tell to player.die: 1.5 s compact (3029.0 to 3030.5), 2.9 s exposed (563.3 to 566.2): op=heard timestamps",
+  "B/L shares: minutes from the timeline marks in .audit/proofm-notes.md divided by the night totals above"
+ ],
+ "not_done": [
+  "Exposed park: played 10:30 of night, not 20 min. I stopped for context budget after the 4:00 wipe and 4.7 min with nothing new. No relay found there.",
+  "Logged fps only at each park's start; there was no stutter to log.",
+  "Tests not run (docs only).",
+  "Never tried crouch, R, or the N key; never reached the real ending card ('To the morning')."
+ ],
+ "decisions": [
+  "Played the exposed park on the same served build (bc2b5a15) after the coordinator announced d699c6fa, so both nights compare on one build. Reversible: a later lane can replay on d699c6fa.",
+  "Counted 'NOBODY LEFT. THE NIGHT BEGINS AGAIN' as the 'ending' the brief allows, and kept playing the restarted night in the exposed park to gather more.",
+  "Committed 31 full-size frames (3.1 MB) to docs/play/breach-m so the README links work. Easy to thin out.",
+  "Appended a 'no builder finding' line to asks/builder.md. Harmless; the builder lane can drop it."
+ ],
+ "asks": [
+  "coordinator: the 12 frames and a tool note are in asks/coordinator.md. In tools/proof/hand.ts, op=click right after op=turn snaps the view back to before the turn; op=down/op=up fires correctly. The hand itself worked throughout.",
+  "gameplay: the arrow that does not settle near its target (the largest cost in both nights), the relay chevron seen only within ~10 m, the unexplained H panel, the exposed park being far harder than the compact one, the unexplained restart, and the tunnel's held E.",
+  "actors: off-screen member and player deaths, the frilled animal with no reaction to hits, no feedback on rounds near a member.",
+  "look: ferns read as animals; the map number (05/17/20), white horizon dashes and the H inset covering the map; the ammo box covering the lower centre.",
+  "sound: keep the hiss/alarm/chitter warning; blocked movement has no bump sound."
+ ],
+ "dull_or_broken": [
+  "The white edge arrow swings to 'left' or 'behind' within 2-3 s of walking toward it. In the exposed park it said 'left' through four left turns while the station it meant was 3 m away. About 8.5 min lost in compact and most of exposed.",
+  "The exposed park wiped all six portraits in 3:56, before I had found anything, against 19:37 in the compact park.",
+  "Members die off screen. 13 died across the two parks, the killer seen once. Both of my own deaths came unseen.",
+  "The frilled, horned animal took 7 point-blank rounds with no flinch, death or word.",
+  "Running into the lake or a barrier runs in place silently; 30 s lost.",
+  "4.7 min of nothing new in the exposed park, circling the same kiosk, palm and lake.",
+  "The H panel's 4 red and 2 empty squares go unexplained until the first relay lights at 11:15 (compact), and never in exposed.",
+  "The restart after 'NOBODY LEFT' keeps relays and rifle and brings back 3 or 4 faces, with no word why those.",
+  "Ferns read as crouched animals; 2 rounds wasted."
+ ]
+}

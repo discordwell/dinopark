@@ -1,0 +1,63 @@
+{
+ "commit": "78e897ea (lane/actors, main ef2794f0 merged). Step commits: 2ef2db09 (step 1), 817dea8c and ff03da25 (step 2), 18e78814 (step 3), 0a9f33bb (step 4), 0037b1ec (shot-frames), ed850af6 (sound's ask). Gate asked in /home/user/coordinator/asks/ready.md.",
+ "typecheck": "pnpm typecheck passes at every commit and at 78e897ea (0 errors).",
+ "tests": "At 78e897ea on dinopark-w4 (`npx vitest run --maxWorkers=4`), 244 files and 2004 tests pass. `pnpm check:opening` exits 0. Output is in /home/user/trees/lane-actors/.audit/r13/gate-78e897ea.txt. Before the merge, 519adf9b passed 1994 of 1994. New tests: save.test.ts \"the animal of a man's scene begins where it struck\"; actors.test.ts \"answers a round on a large animal or the big one: a flash, a flinch, and its head turned to you\" and \"steps a walking pack hunter by the ground it covers, and stands it once it stops\"; firstPersonView.test.ts \"a stunned large animal falls, lies breathing and rises on the rules' clock\" and \"the ear hears a man go down when the eye shows it, whatever struck\". The last one is a regression test; it fails without the fix.",
+ "done": [
+  "Step 1, done (2ef2db09): the actors tools no longer use flares. strikes.ts, figures.ts, body-stage.ts, eyes-stage.ts, large-stage.ts, seen.ts and shot-frames.ts changed. Look's own flare comments are left alone.",
+  "Step 2, done (817dea8c, ff03da25): the man dies in the frame. In a pack save the animal begins where it struck. It stays there until his shot, then blends onto Astra's track (GUARD_SCENE.struck in src/core/data/look.ts; Save.struck and fromStruck in src/game/fp/save.ts; drawnBefore in actors.ts). New measuring tool: tools/actors/framed.ts plus framed-run.ts. It draws the real rigs at 320x180, removes the hands, rifle and HUD sign, needs 12 print px, and checks line of sight. The tool's --states flag writes save states for frames. Frames are in .audit/r13/frames.",
+  "Step 3, done (18e78814): every animal answers a hit. New field FirstPersonView.struck: 'actor:<id>' from a shot's hit, or 'headline' from bigOne. A large animal flashes, flinches for 0.4 s in the stand-in 'stunned' sag, and turns its head to the shooter for 2.5 s (lookBack). A stunned animal plays the routed stun: it falls, lies breathing and rises on the rules' clock (stunPose in guardScene.ts, read by firstPersonView). A raptor that is hit but not dropped answers through the same struck hook. Frames are at 12 fps (.audit/r13/shots-12) and 30 fps (.audit/r13/shots-30).",
+  "Step 4, partly done (0a9f33bb): a waiting pack no longer treads on the spot. A walking raptor or dilophosaur steps by the ground it covers and stands idle once it has been still for 0.1 s (GAIT in look.ts, gait() in actors.ts). It is not yet seen thinking: that needs Astra's watch clip, which I asked art for.",
+  "Sound's 08:15Z ask, done (ed850af6): sounds() passes assetOf, so the man's fall is heard whatever struck him.",
+  "Step 5, checked: the big one turned by three hits still vanishes on main, so I asked gameplay again.",
+  "Asks written to gameplay.md, look.md, art.md and sound.md. ready.md lines appended, with the gate ask at 78e897ea. check:opening was run on w4 before the gate ask (exit 0)."
+ ],
+ "measured": [
+  "Man's fall on screen: 21 of 24 (look still 8/8, look turned right 8/8, look turned left 5/8). Command: `node tools/actors/framed.ts --each 2 --minutes 12 --sides rules`. Output: .audit/r13/framed-2.txt and framed-3.txt. The result is the same at 16:9 and 16:10.",
+  "Man on screen at least 2/3 of the scene: 23 of 24 (median 98%; the lowest is 54%, saveShoulder with the look turned left). Same command.",
+  "Animal on screen: median 100%; lowest 81% at 16:9 and 67% at 16:10. Same command.",
+  "The animal's jump at the scene's start: 2.13 to 4.76 m before round 13, 0 m now. Same command (its jump column).",
+  "Near side or far side instead of the rules' side: man median 96% / 99%, fall 21 of 24 on each. Same as the rules' side, so I kept the rules' side. Command: `node tools/actors/framed.ts ... --sides rules,near,far`. Output: .audit/r13/framed-1.txt.",
+  "Lean 19 changed to 24: fall seen 18 of 24, man 23 of 24. Lean 28: fall 18 of 24, man 20 of 24. Both reverted to 19. Output: .audit/r13/framed-lean24.txt and framed-lean28.txt.",
+  "R154 geometry: at the hit the striker stands 1.2 to 1.5 m away, at bearings -28 to +28 degrees. The man's shot comes from \u00b184 to 89 degrees, 3.9 to 5.0 m away. 11 pack saves. Command: `node .audit/r13/geo.ts 12`.",
+  "Hit flash shows for 0.58 s on the stegosaurus. Command: shot-frames.ts at 12 fps on w4, output in .audit/r13/shots-12.",
+  "Pack hunters drawn 'walk' while standing still: 32+16+14+11+9 samples, before step 4. Command: `node .audit/r13/wait2.ts firstTimer`.",
+  "Gate at 78e897ea: 2004 of 2004 tests, check:opening exit 0. Command: `~/coordinator/bin/on-worker.sh dinopark-w4 actors 'pnpm -s typecheck && npx vitest run --maxWorkers=4 && pnpm -s check:opening'`."
+ ],
+ "not_done": [
+  "Step 4, the thinking pack: the waiting members stand in 'idle' and do not yet watch or feint. This needs Astra's 'watch' clip (asked in art.md) and a holding flag from gameplay (asked in gameplay.md).",
+  "Step 5, the big one walking home hurt: blocked on gameplay. goHome for 'turned' leaves damaged unset, and the view draws 'away' only when damaged.",
+  "Step 5, the alpha routed through stageStun: not started. The GuardScene stun species and stunDown do not include velociraptor; raptorStun's keys are 'sickle' with the man 'thrown'.",
+  "Step 5, a painted animal by night: not started.",
+  "No browser frames this round. The frames come from the scene-frames and shot-frames tools on w4."
+ ],
+ "decisions": [
+  "A pack save's animal begins where it struck and holds there until the man's shot, then blends onto Astra's track. Reason: it used to jump 2.1 to 4.8 m at the scene's start. Undo: revert 817dea8c.",
+  "The blend applies to pack scenes only; large animals keep Astra's start. Reason: a large animal's track starts 8 to 10 m off, so blending would move a triceratops at about 15 m/s. Undo: drop the pack check in fromStruck (save.ts).",
+  "PACK_SIDES kept: the man comes from the rules' side, not the near side. Reason: the near side measured no better (fall 21 of 24 on each side). Undo: none needed.",
+  "GUARD_SCENE lean kept at 19. Reason: 24 and 28 measured worse. Undo: none needed.",
+  "Large flinch of 0.4 s and 0.3 m knock, and a 2.5 s head turn, all marked [guess] in HIT_READ. Reason: no clip yet; these are stand-ins until Astra's flinch clip. Undo: set lookSeconds 0 and largeFlinchSeconds 0, or empty HIT_READ.large.",
+  "Stunned animals and the downed big one pose with stunPose (stunFall, then stunHold, then stunRise). Reason: the rules already time these. Undo: revert the stunPose lines in firstPersonView.ts.",
+  "GAIT.stillSeconds 0.1: a walking raptor or dilophosaur poses 'idle' once it is still. Reason: they trod on the spot while waiting. Undo: empty GAIT.assets.",
+  "hitRead now reads view.struck instead of matching blood within matchMetres. Reason: the blood match missed hits that drew no blood, such as the big one's. Undo: revert 18e78814.",
+  "sounds() resolves the striker's asset through assetOf (headline uses the species asset). Reason: sound asked for this, and a dilophosaurus's save made no fall sound. Undo: revert ed850af6."
+ ],
+ "asks": [
+  "Gameplay: set damaged: true in goHome for 'turned', so the big one is drawn walking home hurt. Choose whether the rules take the fall place (Hit.fell, diesWith) from the scene's mark, or say which side should move. A 'holding' flag or mode for waiting pack hunters. FYI: the struck hook (R150) is ready. FYI: a 30 degree turn away hides the fall behind the rifle in 3 of 8 saves.",
+  "Look: the portrait cross tick is unchanged: Hit.downAt = hit tick + windUp 0.5 s + beats.down (saveSide 2.75 s, saveShoulder 2.6 s, saveAhead 3.35 s, stun 3.15 s). Please draw blood for a bigOne hit at e.to. FirstPersonView.struck is available to use.",
+  "Sound: assetOf is done (ed850af6).",
+  "Art (Astra): a large animal's 'flinch' clip, about 0.4 s, a recoil with no fall. A pack hunter's 'watch' clip: weight shifts, head cocks, and one feint.",
+  "Coordinator: gate lane/actors 78e897ea."
+ ],
+ "dull_or_broken": [
+  "Turning the look 30 degrees away from the man's side puts his fall behind the rifle in 3 of 8 saves.",
+  "The fall lies small, at the rifle's tip, about 7 m away, partly covered.",
+  "The big one turned by three hits vanishes the moment it turns.",
+  "A hit on the big one draws no blood.",
+  "When the scene cuts to the bodies, the man and the raptor jump to where the rules place them (Hit.fell and diesWith differ from the scene's lay).",
+  "The large flinch is the 'stunned' sag played briefly; it reads as a stagger, not a recoil.",
+  "Waiting pack hunters now stand still in idle: better than treading on the spot, but they do not look as if they are thinking.",
+  "A world sign floats in mid-air in the stegosaurus shot frames.",
+  "In the triceratops shot states a tree trunk stands between the player and the animal.",
+  "shot-frames.ts prints a false 'round missed' for actors whose rounds are -1."
+ ]
+}

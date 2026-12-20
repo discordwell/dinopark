@@ -1,0 +1,58 @@
+{
+ "commit": "0605b28c",
+ "typecheck": "pnpm -s typecheck: clean on 0605b28c (lane/look with main 7206a011 merged)",
+ "tests": "npx vitest run src/assets src/core/view src/game src/purity.test.ts tools/look --maxWorkers=3: 99 files, 825 tests passed on 0605b28c, follow.test.ts included (under 0 and stuck 0 on compact, exposed, sprawling and cut). New tests: a wake line stands for 4 s and 2 s of moving, a lost night says 'again', and the row stays marked while the line stands. Regression test for the man drawn living for 2 s when his body is in view, confirmed failing without the fix. Shot tracer, spark and flash. The edge arrow is solid and asymmetric. The lead stands over a relay from within WAY.nearMetres, confirmed failing without the rule. The map's you-arrow shape. A dead station is shut until you are at its door, the lead skips it, and a barred-step save is silent. The map's pens are named and placed by their gates, and the pen number shows only at a gate.",
+ "done": [
+  "Step 1 (b02eb1b9): the waking line stays until 4 s have passed and the player has moved for 2 s. It sits on a dark plate. A lost night says 'Nobody left. The night begins again'. The man a death cost shows crossed and named in the row for as long as the line stands. Bug fixed with a regression test: when his body was in view he was drawn living for 2 s.",
+  "Step 2 (0eea9773): a red tracer runs from the muzzle to the point on the line of sight at the round's distance, so it ends on the dot. A round that ends on a wall or the ground strikes an fx.spark there. The muzzle flash is at 0.55 scale and follows the pitch (it used to float above the rifle when looking down). The hand-over is written in asks/actors.md: the flinch and fall stay with actors, the blood fx is unchanged.",
+  "Step 3 (9bb0d227, c0062ded): within 10 m (WAY.nearMetres) the lead stands over its place and stops following the way's bends. At the frame edge it is a solid rasterised arrow (filled head and shaft), not a V. tools/look/follow.ts now counts near flips, the most in 10 s, and aim swings, and has a --round walker that works round barriers.",
+  "Step 4 (087591ed): on the map you are one red notched arrowhead (fill 0.85, outlined); the dot and shaft are gone.",
+  "Step 5 (b12786e4): a dead station is dark (no door lamp, no shelter light, unlit sign) with its door shut. The door swings open only within 4 m of the doorway or inside. The lead never stands over a dead station (R126). The barred strongpoint step's save no longer plays a station door and station.save by the H.",
+  "Step 6 (79dc8cf6): within 2.5 cells of a pen's gate, the map writes that gate's two-digit number under your arrow, in the circle and on the whole map. MapView.pens now carries `gate`, and its name is the gate's number. The gate piers' numbers were already readable from the path at night from 25 m.",
+  "main merged (0605b28c). Ready lines for every step and 'gate wanted: 0605b28c' are in /home/user/coordinator/asks/ready.md. Asks are in actors.md, art.md and gameplay.md. Notes are in /home/user/trees/lane-look/.audit/r14/notes.md. The /tmp/look14-before worktree is removed."
+ ],
+ "measured": [
+  "Step 1, built page at 4 fps: the wake line shows for 16 frames (2.0 to 5.75 s after the death) when walking from 2.5 s, against 2 to 3 frames before (the 0.6 s red beat only). Standing still it stays. Command: DRIVE_NO_BUILD=1 node tools/look/wake.ts <state> <out> --fps 4 --seconds 8 --walk 2.5, on states from tools/look/death-states.ts.",
+  "Step 1, lost night ('Nobody left. The night begins again'): 16 frames when walking from 3.5 s, on states compact-firstTimer-31997-again and exposed-frightened-31144-again. Same wake.ts command with --walk 3.5.",
+  "Step 1: the lost man (Marsh) is crossed and named in all 16 frames. State compact-made-18002-wait3, same wake.ts command.",
+  "Step 2: J's misses were misses in the rules. In hand-j frame 242, before shots 1 to 3, the nearest raptor stood 45 px right of the dot at about 30 m. A hit needs it within about 19 px (SHOT_RADIUS 0.7 m, about 14.3 px per degree at fov 52 on 1280x800). In frames after, raptors were 70 to 160 px off. Measured by hand from docs/play/breach-j frames.",
+  "Step 2: the compact screen player hits 37 of 52 shots (15 misses), median hit distance 6.7 m (1.0 to 20.0). firstTimer, partial run: 102 fired, 29 misses. Command: node tools/actors/seen.ts --parks compact --players screen,firstTimer,skilled --shots.",
+  "Step 3, plain follower before (0eea9773) vs after (10 m): swings compact 1->0, exposed 0->0, sprawling 2->0. Flips 0->0, 1->0, 1->1. Near flips 0 on all both times. Under 0 and stuck 0 on all after. Command: node tools/look/follow.ts <park>.",
+  "Step 3, --round barrier walker before vs after: near flips compact 2->1, exposed 1->1, sprawling 0->0. Most in 10 s: 1->1, 1->1, 0->0. Swings after 0 on all three. The one flip left on compact and exposed is at t=18 s, bearing +-10 deg, 8.5 m from relay 0: the walker turning across a still V. Command: FLIPS=1 node tools/look/follow.ts <park> --round.",
+  "Step 3: with nearMetres 20, sprawling's plain follower got under 1 (t=871, the V over the strongpoint doorway 10.6 m off, across its wall). With 10 it got under 0. Command: node tools/look/follow.ts sprawling.",
+  "Step 5: 20 m photos before and after of sprawling 310 (dead), 308 (live), compact 73 and sprawling 495. Before, the dead one had a lit lamp over an open dark doorway. After, its door is shut and it gives no light. Command: DRIVE_NO_BUILD=1 node tools/look/shots.ts .audit/r14/st-after st14-*.json (states from /tmp/stations.ts).",
+  "Step 6: gate numbers read from 25 m at night (compact 14 and 08). Command: DRIVE_NO_BUILD=1 node tools/look/shots.ts .audit/r14/pens-25 pen14-*-25.json.",
+  "Step 6: the map shows '14' under you at compact pen 13's gate and '04' at sprawling pen 3's. At the door, no pen number shows. Command: DRIVE_NO_BUILD=1 node tools/look/map-arrow.ts .audit/r14/pens-map6 <state.json>."
+ ],
+ "not_done": [
+  "The step 3 measure covers compact, exposed and sprawling with follow.ts. 'cut' was covered only by follow.test.ts (it passes), not by the near-flip count.",
+  "I did not replay J's exact compact relay-2 approach on the built page; the step 3 evidence is the follow.ts walkers.",
+  "Step 6 shows the pen number, not a day-given name: FbPen.name does not reach the night's PenState (asked gameplay in gameplay.md).",
+  "Stations and pens were photographed with no actors and in fixed states only. No full night was played on the built page after steps 3 to 6.",
+  "The flinch on a hit is the actors lane's. I only wrote the hand-over."
+ ],
+ "decisions": [
+  "WAY.nearMetres is 10 m, not 20: at 20 the V over the strongpoint doorway stood across the wall from sprawling's follower (under 1). The brief says 'a few metres'.",
+  "A dead station's door is drawn shut and swung open within 4 m of its doorway (STATION_ROOM.openMetres) or inside, so you are not drawn walking through a shut door. The rules still let you in. I asked gameplay whether it should be barred.",
+  "I edited the art kit's station.security.ts as the 'switch on what exists': the 'empty' clip is shut and gives no light, and variant +48 opens the door. I updated its 4 kit tests and scene points.test.ts, and told art in asks/art.md.",
+  "A save on the barred strongpoint step makes no sound in the view (sounds.ts barredStep). It played a station door and save at a place with no station.",
+  "The map's pen number is written under your arrow, and only within 2.5 cells of a gate. Every pen's number at its pen crowded the errand numbers (compact's 14 ran under errand 3). A paper plate went dark at print size. At the gate cell the number lay under your arrow or outside the 1.5-cell circle.",
+  "MapView.pens gains `gate` and its `name` is now the gate's number ('06') rather than the species name (contract/view.ts, which look has edited before). The R19 test was updated to match.",
+  "The edge arrow is a rasterised solid head plus shaft (LEAD_POINTER headPixels 8, headHalf 5, shaftPixels 9, shaftHalf 1). Stepped 2x2 squares rendered as a splat.",
+  "The map arrow is one notched arrowhead (arrowTip 0.55, arrowWidth 0.8, arrowNotch 0.35, alpha 0.85) with no dot.",
+  "WAKE_READ is seconds 4 and movedSeconds 2, from the brief. The line stays while the player stands still."
+ ],
+ "asks": [
+  "Coordinator: gate wanted 0605b28c (main 7206a011 merged), in ready.md.",
+  "Gameplay (asks/gameplay.md): should a dead station keep you out (then I draw it barred)? Should the barred-step save be heard as something? Will you carry FbPen.name to the night's PenState so the map can show a day-given name?",
+  "Art (asks/art.md): I changed station.security.ts (the 'empty' clip is shut and gives no light, variant >=48 opens the door) and its tests. Keep it or redraw it.",
+  "Actors (asks/actors.md): the shot hand-over. The tracer ends on the dot, a spark shows on a wall or ground miss, and the blood fx at the rules' e.to is unchanged. The flinch is yours."
+ ],
+ "dull_or_broken": [
+  "On sprawling's map at pen 3, the pen number '04' (black) sits beside errand '5' (blue) and can read as '504' at a glance.",
+  "The relay-0 near flip at t=18 s outside the door is the walker turning across the V, not the lead moving. A player who sweeps the mouse there still sees the V cross the middle.",
+  "Outside the circle the map still crowds round the door (errand numbers, rim marks, the H) at 320x180.",
+  "A dead station is now almost invisible at night from 20 m: a dark box with a dark sign. That fits 'looks dead', but a player hunting for a station may walk past one without noticing it.",
+  "With nothing on the path between them, the pen gates still look alike apart from their two numbers. The numbers are readable at 25 m only when facing the gate."
+ ]
+}

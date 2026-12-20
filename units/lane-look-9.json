@@ -1,0 +1,68 @@
+{
+ "type": "result",
+ "key": "v2:fb1491538452ab768d73d21f2720dcad1329097060c51cec256c4da7af5f8ae2",
+ "agentId": "a2f1ab5ccfe971767",
+ "result": {
+  "commit": "a8c7eb03 (lane/look; main c658f274 merged in; gate green on dinopark-w3)",
+  "typecheck": "pnpm -s typecheck: passes at every commit, and the gate's typecheck exits 0 on a8c7eb03.",
+  "tests": "Gate on a8c7eb03 (/home/user/coordinator/bin/remote-gate.sh dinopark-w3 look): \"Tests 1348 passed (1348)\". Typecheck, test, build, batch, shapes, firsthalf, opening and save all exit 0. Nights ended: 40 (contain 6, escape 34). \"all checks passed\". Earlier gates on this branch were also green: a6cdd124 with 1340 passed and c85a6545 with 1341 passed. Local runs with --maxWorkers=2 on the changed files also passed: src/game/fp + src/core/view/firstPersonView.test.ts 82 passed; dressing + firstPersonView + walkNight 58 passed.",
+  "done": [
+   "Step 1, the first minute outside the door. Cause found: on compact and exposed every night starts on the bunker's service road, and the banner survey skipped roads, so nothing was lit to walk to. Fix: the survey now covers the shortest road path from the door to the guest walk, and no post may stand within 5.4 m of another (src/core/view/dressing.ts doorRoad, commit e2f66050, regression test in dressing.test.ts). Posts: compact 52 -> 60, exposed 50 -> 62, sprawling 87 -> 90.",
+   "Step 1, also: a banner's torch now lights about 6.5 m around its foot at any height (kit lights.ts torch row, b70d86c). A fence lamp's far mark only shows within 30 m (MARK_REACH, eb8c4b2), which removes the row of red dashes on the horizon that both strangers read as eyes.",
+   "Step 2, reading the night. The map's 'you' mark is now an arrow, and each rim mark is a blue arrowhead pointing out towards its stop (66b6447). A white bolt sits beside every dead or held relay's diamond, and a lintel joins a staffed station's two panes (2b31925). The lead goes on past the station to the nearest dead relay, then the way out. When its own mark cannot show, a chevron at the frame's edge points to it (b1fe39a). A held relay's box and beacon fill with the hold share (relayHold.ts, 528cb05). The HUD hold bar now shows at relays too and is 240 x 10 px (c7d0b09e, test). A broken bay carries its pen's number (0cd5fd0).",
+   "Step 3, a park cut early: the Series A cut and the seed cut both hold at night, and the map stays the park's picture. Supplied things are not marked in blue ink because the view does not say which ones were supplied. I asked gameplay and builder for that.",
+   "Step 4, debts. Re-counted route frames, and made route-frames.ts drop a knocked map and also count frames under 200 lit pixels (e87ae2d). A banner the survey put beside a lit kiosk now comes down and the kiosk stays (02f2de6d, test). Looked at the area south of exposed's glass tunnel: it is not a dark field, because the strongpoint shows in every frame there.",
+   "R119 (ruled at 08:06Z): through the red beat, and only then, one line saying where you wake: 'You wake at the door' or 'You wake at the station'. The tunnel's catch shows 'Caught. Back at the exit sign'. The words are in WAKE_LINES, and death.test.ts covers it (871df6a9).",
+   "tools/look/door-minute.ts (new) now builds the reference parks the way the test page does, because the park files are gone.",
+   "Proof page with before/after frames: /home/user/trees/lane-look/docs/proof/look/night/r9/README.md (frames 01-05).",
+   "Merged main twice. Resolved the fpScreen.ts conflict with main's removal of followsYou (heldRelays kept).",
+   "Ready lines are posted in asks/ready.md for steps 1-4 and the final head. Shared-file changes are posted in asks/actors.md. I also posted to asks/art.md and asks/gameplay.md and asked asks/coordinator.md for a ruling (answered as R119). Removed the temporary /tmp/look-pre worktree."
+  ],
+  "measured": [
+   "First minute, near-black share (`node tools/look/door-minute.ts <out> --every 10`; before is main 9024cbd6, after is e2f66050+). Door, 8 directions: compact 49.3% -> 48.2%, sprawling 44.5% -> 42.6%, exposed 43.2% -> 42.3%. Walk 0-60 s: compact 79.8% -> 77.7%, sprawling 76.6% -> 73.5%, exposed 75.4% -> 74.8%. Astra's photographs are 60-72%.",
+   "Seconds from the door until something is lit and nameable, read by eye off the same walk frames: compact 30 -> 10 (two lit banners and their pools on the bunker's road), sprawling 10 -> 0, exposed 30 -> 10. The tool's own 'lit' count is not used for this, because the white bolt beside a relay's diamond adds 150-2000 lit pixels to a frame on its own.",
+   "Route frames with under 200 lit pixels (`node tools/look/route-frames.ts door-<park>.json <out>`): compact 4 -> 0 of 25, sprawling 3 -> 0 of 31, exposed 5 -> 3 of 22. One of exposed's three is the tool's eye standing inside a wall. The tool's older count (under 40 lit and under 2000 shape pixels) is 0 in every park, before and after, because the mist's edge alone passes it.",
+   "Banner posts (breachScenery, .audit/scratch/banner-count.ts): compact 52 -> 60, sprawling 87 -> 90, exposed 50 -> 62. Kiosk removals were counted with a throwaway vitest file before the road change: 52 -> 48, 87 -> 84, 50 -> 47.",
+   "Park cut early (door-minute on .audit/look-states/early-*.json): door 47.7%, walk 75.8-77.2% near-black.",
+   "Gate on a8c7eb03: 1348 tests passed, batch 40/40 ended, all checks passed."
+  ],
+  "not_done": [
+   "Supplied things in a park cut early are not marked in blue ink on the map. This needs the view to say which things were supplied (asked of gameplay and builder at 07:58Z).",
+   "The open meadow between walks stays black, so the walk is still 73-78% near-black against Astra's 60-72%. R102 says nothing about lighting open ground.",
+   "Exposed route frames 003 and 004 (the road's bend south-west of the door) are still under 200 lit pixels. The new posts stand just outside those frames.",
+   "The map does not number stations, so R119's line says 'the station' and gives no number.",
+   "Relay board numbers on the map are still id+1. They will change by themselves when gameplay's MapMarker.board labels reach main.",
+   "The mast's 'fifth field' (on-mast spill into the moving spill) is not done.",
+   "Dropping my readers of BreachState.waiting (R116) is left for next round."
+  ],
+  "decisions": [
+   "Extended the R102 banner survey to the one service road from the bunker door to the walk, and no other road. The packet says the guests' walk only. I told the art lane so they can overrule it or pick a different fixture.",
+   "The kiosk fix lives in the renderer (walkNight.ts returns { standing, laid } and fpScreen uses walk.standing). The core view cannot see the walk's kiosks without importing game code.",
+   "R119 takes 'where you wake' from the rules' caption on the reload frame: if it contains 'station' the line is the station one, otherwise the door. I asked gameplay to keep that word or give the view the reload's 'at'.",
+   "The tunnel catch line is 'Caught. Back at the exit sign', following gameplay's description of where the catch restarts.",
+   "The HUD hold bar now fills at relays too. This reverses look's own earlier R87 choice of 'on the box only'. Gameplay wrote the same holdShare, so the merge should take gameplay's version (it uses relay progress kept across holds).",
+   "Left help.ts as it is, still blank while holding. The bar now shows the hold."
+  ],
+  "asks": [
+   "gameplay: when lane/gameplay b1192bd9 is merged, keep its holdShare and drop look's c7d0b09e version. Keep 'station' in captionOf's station caption, or give the view reloaded.at.",
+   "gameplay/builder: mark supplied things for the map (a map note kind 'added') so a park cut early shows them in blue ink.",
+   "art: confirm or overrule battery banners on the bunker's service road, and the torch reach of hypot(height, 6.5) m.",
+   "coordinator/owner: should the map number stations, so that R119's line can name one?"
+  ],
+  "dull_or_broken": [
+   "Open meadow between walks is still a black field for 10-20 s at a time (exposed's first leg off the road), with only the map and the chevron to steer by.",
+   "Up close, the bolt glyph next to a near relay's diamond is large and cut off by the top of the frame (compact at 0 s). At middle distance it is broken into grey pixel shards by the print.",
+   "Sometimes the lead relay's enlarged diamond floats well above or beside its box (sprawling at 50 s), so the mark and the box don't read as one thing.",
+   "The measuring walk passes the relay at compact's door without throwing it, so the chevron points backwards for the whole first minute. A player who throws it first won't see this, but a player who skips it will be pointed back for a long time."
+  ]
+ },
+ "remoteControlDeviceReport": false,
+ "toolsUsed": [
+  "Bash",
+  "Read",
+  "Write",
+  "Edit",
+  "StructuredOutput"
+ ],
+ "sessionId": "1004f81d-f147-4692-854b-363e992a5ec9"
+}

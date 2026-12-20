@@ -1,0 +1,73 @@
+{
+ "lanes": [
+  {
+   "commit": "f1a34f58 on lane/look. This last commit adds only the handoff page, docs/dev/handoff/look.md. Main e13eb966 is merged and git status --short is empty. I wrote \"GATE please\" in asks/ready.md at 08:06Z. The head is not on main and not yet gated.",
+   "typecheck": "pnpm typecheck is clean at every commit, f1a34f58 included. On the gate's worker at 3ba019c9 it printed TYPECHECK OK.",
+   "tests": "The whole suite passes on this machine at 8167565f (the head is that plus docs only). It ran under the coordinator's suite lock with `flock .../.suite.lock npx vitest run --maxWorkers=6`: 346 files, 2793 passed, 7 skipped, 0 failed, 855 s. On the worker at 3ba019c9, where only tools/play/look.test.ts and the handoff page differ from the head, pnpm build was OK, node tools/save-check.ts said all checks passed, and pnpm check:opening exited 0.\n\nEarlier runs on the loaded worker:\n- Gate1 at 89d62181: 6 failed, all mended in 93c925de.\n- Gate2 at 989c6ec4: 4 failed of 2766. Three were mapNight.test.ts; that test counted my new badge-less beacon as a way-finder and is mended in fb60d9eb. The fourth was testDoor.test.ts hitting its 30 s limit under load; it passes alone and passed in the local suite.\n- The local run at 3ba019c9: 1 failed, tools/play/look.test.ts. It expected the claw and glow on today's night, which RED_WASH off removes. Mended in 8167565f.",
+   "done": [
+    "Step 1: main merged (e13eb966 and earlier ones), the whole suite green, and GATE please written at 08:06Z for f1a34f58.",
+    "Step 2, the map's teaching (c5f34f5e, 97df8b57, 2cd0e0db): the plate under the faces shows his line with LESSON.key bold below it. A man's scene with the map up hangs the night sheet. The paper handed out of the door is a real raise in the rules, and a press lowers it.",
+    "Step 3, the red wash off today's night: look/red-off is merged now that the growl is published (5d24a513). RED_WASH.today is false, docs/play/HOW.md is 681 words with the red-edge sentence cut, and screenMarks.ts takes a `wash` argument so hud.test.ts still proves the wash when it is on. Before and after frames: .audit/r31/red-after compact-dark-before-after.png and exposed-lit-before-after.png.",
+    "Step 4: the blind pass is measured and nothing of the plan view is built. The table is below and in ready.md at 05:43Z. The trial sheets are on branches look/trial-scale and look/trial-plan.",
+    "Step 5 (b22f2684, e6539b75, 4a5e3e60, b671612e): no board on the map shelter, the radio on a crate, a pencil plane and house beside the airfield's and town's rings, and the shoreline drawn.",
+    "Step 6 (e6001b91, 46d6f4ca, 10192091, bf3b7f1b): the held pistol and glove are toned, and their p95 sits under the brightest animal's 113 for aim, dry, fire and walk.",
+    "Addendum 33 item 7 (f69ee356): WAKE_LINES.again reads 'Nobody left. The night begins again', so the words agree with the portraits filling.",
+    "Addendum 33 item 2 (7d9e103f, frame from 989c6ec4 keys-frames radio-saying): the plate writes the radio's answer and the lockdown's line.",
+    "Addendum 33 items 1 and 3, in part (93c925de, fb60d9eb): under way=map each job keeps its beacon's mast and lamp with no lightning badge (BEACON_PLAIN), and there is no helicopter board on the shelter.",
+    "Addendum 33 items 9 and 11 at the door (3ba019c9): the actors' it.fails ('the first press after the checkpoint's scene, at any moment, is seen to do something') is a passing `it` in src/game/app/mapKey.test.ts. My earlier handsTheMapUp is what mends it.",
+    "Stranger B's frames are answered in ready.md (04:47Z ask).",
+    "The handoff page docs/dev/handoff/look.md is the last commit. It has no machine names, home paths or people's names.",
+    "Cleanup: on the worker, the trees play-look, play-look2, play-look-b and play-look-c are removed by name, along with their .lock files and the branches play-in-look, play-in-look-b, play-in-look-c, play-in-look2 and play-in-look-base. My /tmp files here are deleted by name: tall-probe.*, look31-* and look-keycaps.ts."
+   ],
+   "measured": [
+    "Blind pass: `node tools/look/map-read.ts` per sheet, then `map-score.ts` and blind-score.py over guesses-{a,b2,c}.json in .audit/r31/blind. 108 pictures from 36 places, read in one shuffled order (seed 31), with me as the only reader. Metres off median/worst, degrees off median/worst: today's sheet (A) first frame 25/55 m and 34/117 deg, at ten seconds 20/45 m and 7/119 deg. A plus range rings and an open fan (B2) first frame 25/47 m and 34/93 deg, at ten seconds 21/47 m and 7/119 deg. The plan view (C) first frame 17/42 m and 40/87 deg, at ten seconds 16/25 m and 3/21 deg.",
+    "Held-hand brightness, from `node tools/look/pistol-frames.ts` then `node tools/look/luma.ts --diff`, p95 before to after: aim 99 to 48, dry 133 to 49, fire 168 to 65, walk 82 to 33, against the brightest animal's 113.",
+    "HOW.md word count, `wc -w docs/play/HOW.md`: 681.",
+    "Suite on this machine at 8167565f, `flock /home/user/coordinator/.suite.lock npx vitest run --maxWorkers=6`: 346 files, 2793 passed, 7 skipped, 0 failed, 855.96 s.",
+    "Suite on the loaded worker at 989c6ec4, `on-worker.sh ... npx vitest run --maxWorkers=3`: 2755 passed, 4 failed, 7 skipped, 2370 s. Its load was about 30.",
+    "`pnpm -s vitest run src/game/app/mapKey.test.ts`: 5 passed, the actors' first-press test included.",
+    "`pnpm -s vitest run src/game/fp/mapNight.test.ts`: 14 passed after fb60d9eb."
+   ],
+   "not_done": [
+    "Addendum 33 item 1, the whole of it: the job's own lamp seen from anywhere inside its ring as drawn (about 50 m, past the 30 m fog). Only the mast and lamp, without the badge, are kept under way.",
+    "Addendum 33 item 8: the paper still leaves out rails, barriers and walls.",
+    "Addendum 33 item 9, the presses in mid-night that did nothing (night-step-11 steps.txt line 552, a 12-tick M while walking near a rail): not replayed. Only the door's fault is mended.",
+    "Addendum 33 item 11: the blank pale-yellow bar during the opening.",
+    "R191 (5): showing both guns, with the one not in hand dimmed.",
+    "Addendum 33 item 12 is passed to art (asks/art.md), with nothing of mine built for it.",
+    "The step-4 plan view is not built, as the brief and R174 say.",
+    "Stranger B's n3-025 dark-red ball is still not identified: there is no saved state for that frame."
+   ],
+   "decisions": [
+    "The beacon under the map's night is drawn plain (BEACON_PLAIN 1024, mast and lamp with no badge), and mapNight.test counts a beacon only when it has its badge. Undo: stop pushing the beacon under way, and restore the plain marker.relay check.",
+    "WAKE_LINES.again is 'Nobody left. The night begins again'. Undo: 'Nobody left'.",
+    "The radio's answer and the lockdown's line are written in the lesson plate. Undo: drop saidOf/saidHtml in hud.ts.",
+    "The paper handed out of the door counts as a raise in the rules (handsTheMapUp in input.ts, a file of the mapfix lane, which is gone). This is what makes the actors' first-press test pass. Undo: remove `|| handsTheMapUp(b)`.",
+    "RED_WASH.today is false, and screenMarks takes a `wash` argument so the hud tests still prove the wash. Undo: set RED_WASH.today back to true.",
+    "I edited the play lane's tools/play/look.test.ts, marked 'Edited by look', so its claw and glow counts follow RED_WASH.today. I told play in asks/play.md. Undo: revert 8167565f.",
+    "I wrote the actors' it.fails as an `it` in my copy of mapKey.test.ts. When lane/actors db06ca15 merges, keep the `it`.",
+    "The pistol tone is applied after the leaflet lift, and the hands are toned too. Undo: move the block back and drop fp.hands.",
+    "The radio stands on a crate. Undo: scale back and crate 0. There is no helicopter board on mapShelter. Undo: remove the variant checks. The pencil plane and house signs are drawn. Undo: drop the pencilSign call. The shoreline is drawn. Undo: set shoreWidth to 0.",
+    "Blood is faint in a man's scene from its first frame."
+   ],
+   "asks": [
+    "To the coordinator: gate lane/look at f1a34f58 (ready.md 08:06Z).",
+    "To the coordinator and the owner: the step-4 plan-or-picture table, for the owner's decision. Nothing is built.",
+    "To actors: when db06ca15 merges with lane/look, turn mapKey.test's it.fails into an `it`. It passes on lane/look.",
+    "To play (asks/play.md 07:51Z): take or replace look's edit to tools/play/look.test.ts.",
+    "To way (asks/way.md, earlier): colliders for the booth, wrecks and gate, from the footprints I sent; the radio key's height. Way's radio keycap (R191 (2)) is on lane/way 0b49af05 and not yet on main.",
+    "To art (asks/art.md 06:14Z, item 12): huts and barriers that look alike, blank signpost boards, and the shield with a cross.",
+    "To gameplay: the rules' frame half-width is 26 degrees against a drawn 41 degrees (at 4:3 it would be 33)."
+   ],
+   "dull_or_broken": [
+    "The bold key line 'Press M to bring up the map.' still shows in the plate while the map is already up.",
+    "At the first frame every sheet reads poorly: the pencil fan is wide or closes into a loop, so a stranger's first raise teaches little until about ten seconds in.",
+    "On today's sheet one place (sprawling-04) has two rings at nearly the same distance, which gives a 119-degree misread.",
+    "The B2 range rings are faint, and they made no measurable difference.",
+    "The rules' frame half-width (26 deg) does not match the drawn view (41 deg).",
+    "Mid-night M presses near rails still sometimes seem to do nothing (night-step-11 line 552). This is not explained yet.",
+    "What a stranger reads at the first raise: the plate under the faces with his line and, in bold below it, 'Press M to bring up the map.'; the margin drawings 'about here' and 'facing about so'; the sheet with a pencil ring and a wide fan; rings with a plane by the airfield and a house by the town; and water edged in deep blue."
+   ]
+  }
+ ]
+}

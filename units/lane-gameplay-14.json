@@ -1,0 +1,59 @@
+{
+ "commit": "21e92b3d",
+ "typecheck": "pnpm -s typecheck clean at 21e92b3d (run locally before every commit)",
+ "tests": "Full suite on dinopark-w4 at 21e92b3d (`npx vitest run --maxWorkers=3`, .audit/r14/suite-21e92b3d.txt): 207 files, 1776 passed, 3 failed. None of the three is mine to fix. tools/shapes/shapes.test.ts spanShare 0.345 < 1.5x is proof's test of R85, which R112 withdrew. src/core/view/jobs.test.ts fails twice (look's): the view draws the lead job as 'station' because of R122's first rifle, but the band's lead job can be at a pen. Locally: src/core/breach plus purity give 301 passed; cut.seed2, cut.seed4 and scripted.test give 25 passed. No `gate wanted` line was written, because the suite is not green. ready.md names the three red tests so the coordinator can decide.",
+ "done": [
+  "Step 1: the night reads bandOf (67e2754f, from before compaction). Its jobs, packs at the band's nearM, racks and rifle come from core's band, laid on the night's own ground (src/level/band.ts). A ready.md line has the numbers; one line in asks/oracle.md asks oracle to table the build at pull 0.3 and 0.5.",
+  "Step 2: the big one and the siren (25044e7b). It hears horns from the second socket within 200 m, calls with bigOneCalls {from} and searches for 45 s. A station or a tunnel is safe. When it sees you it charges: three hits turn it home, otherwise a man steps in and it feeds. At the siren it goes to the shelter door and wakes up to 2 packs near the way home. The strike by cells walked is deleted; flares stay. night-rows has a column for unwarned large-animal hits (441e7fce), and it reads 0 on every row.",
+  "R139 (0c122134, daeb81aa, 01b6f199): an attacker that was not in your frame for a second of the last three sends `tell { by, at, inSeconds }`, and its hit waits 1.5 s. A large animal's windup lasts at least that long. The frame record is the attacker's last stretch in the frame, checked against the last three seconds. That replaced a clock that ran down at half speed and let two raptor hits land with no warning. New regression tests are in src/core/breach/animals/tell.test.ts. night-rows prints r139, warn (median), unframed m, and a list of hits that landed with no warning ('bare').",
+  "Merged main da962ed1 (debb20fc): the big one is hit by R135's body shape (bigOneBody in spawn.ts), and the bot aims up or down at its middle. Merged main 653712a3 (27c2abb5).",
+  "Bugs found by playing, each with a test: a pack that rose and settled every tick (473cbeb9, oracle's 00:34Z, test in truce.test.ts). clearLine now checks every nav cell under the line (1ae7c4d9, way.test.ts): on optimiser-30 with the switches on, the skilled bot turned on a fence corner for 57 min. With the shelter door open, the bot no longer backs off from a warning pack (21e92b3d; follower seeds 2 and 4 danced by the door for 45 min, and cut.seed2/seed4 cover it). Earlier: guardsJob (d915fba3), shooting a warner within reach (sprawling 1), no hiding after the siren (c6315650).",
+  "The keeper-tunnel scripted test now sets up its strike as the big one's charge (b71507a3).",
+  "Deleted 'fed', BreachState.fed, FedAnimals and fedAt (59d19bfa). Sound had stopped using them.",
+  "Step 3, checked: on sprawling's first-timer night men die at 274, 326, 611 and 642 s, so K's 4 deaths in 20 s no longer happens. Two bounds hold it: R123's one-life-at-a-time rule and the R139 tell. The optimiser's first-timer night is now 14.2 min with switches off and 10.9 min on (it was 31 and 56.7).",
+  "Asks written to oracle, sound, look (the tell's shape, what the view reads, the unframed answer, the planned guardSaves/hurt/mended shape), actors and coordinator."
+ ],
+ "measured": [
+  "Band check, `node tools/night-band.ts ref six --seeds 20` on w4 at 01b6f199. Served raptors differ from core by 0, 11, 22, 15, 28 and 0% (compact, sprawling, exposed, follower-1, optimiser-30, careful-60). The tour differs by 14, 19, 13, 3, 17 and 6%. So 4 of 6 parks are outside 10%. The night has 9 to 12 stations; core's site has 4 to 5.",
+  "05 section 8, `node tools/night-idle.ts ref six --seeds 1-3 --held 05` on w4 at 01b6f199, skilled player (median of 3 seeds): rounds left 3, 4, 6, 10, 8, 3 (4 or fewer on 3 of 6 parks). First shot 75, 0, 426, 0, 0, 0 s (under 120 s on 5 of 6). Idle 40, 47, 29, 44, 11, 64%. First-timer idle 15, 35, 23, 0, 12, 33%.",
+  "The same command switches off (no --held): skilled idle 67, 46, 27, 75, 22, 71%. Skilled first shot 283, 265, 257, 203, 338, 209 s. Rounds left 8, 9, 6, 7, 9, 5.",
+  "Every night ends: 72 of 72 nights in night-idle at 01b6f199 (both settings). `node tools/night-rows.ts ref six [--held 05]` at 21e92b3d: 24 of 24 nights escape.",
+  "`node tools/night-rows.ts ref six` at 21e92b3d, switches off. Skilled: rounds left 4, 6, 18, 12, 12, 5; first shot 260, 415, 435, 195, 276, 217 s; men lost 0. First-timer: men lost 1, 3, 0, 0, 2, 0; ran dry 3, 4, 0, 1, 1, 0. Nights lost 0 everywhere. short, unwrn and r139 are 0 on every row. Median warning 2.5 to 2.9 s where hits land. One hit came from an attacker never in the frame: sprawling first-timer, its attack began 7 m off, and it sent a tell first.",
+  "`node tools/night-rows.ts ref six --held 05` at 21e92b3d, switches on. Skilled: rounds left 4, 4, 9, 6, 6, 8; first shot 0, 0, 349, 0, 0, 0 s. First-timer: men lost 0, 1, 0, 0, 1, 0. r139, unwrn and short are 0 on every row.",
+  "`node docs/design/round-3/synthesis/sim.mjs --seeds 20` at 01b6f199. The sim is off from the core by more than a fifth on three measures. Idle: sim 1 to 21%, core 11 to 64%. Skilled rounds left: sim 0 to 5, core 3 to 10. Skilled first shot: sim 33 to 351 s, core 0 to 426 s. Minutes are close (7 to 17 in both). The sim reports 91 of 127 targets met.",
+  "Rack before the first job (Addendum 14 (1)): `node tools/night-trace.ts <park> skilled 20 held=05`. On compact the first job is done by 40 s and the rack comes at 80 s. On sprawling the first job is done by 40 s with no rack. On exposed the first job is done at 70 s and the rack comes at 120 s.",
+  "Men dying fast: `node .audit/r14/tools/men.ts sprawling firstTimer` gives hits at 273.9, 325.8, 611.0 and 642.0 s. Three men died."
+ ],
+ "not_done": [
+  "05's sentence is not true yet. On exposed, follower-1 and careful-60 the skilled player keeps 6 to 10 rounds and is idle 29 to 64% of the time, because it crouches past 33 to 71% of the packs it meets. The coordinator says not to tune pack counts on today's test parks; core nine is remaking them.",
+  "Band served/tour within 10%: not met on 4 of 6 parks (the night's ground has more refuges than core's site).",
+  "Pull 0.3 against 0.5: left to oracle as the coordinator arranged. I did not table it myself.",
+  "Addendum 14 (1): deleting the false side of rifleAtDoor (R122's unarmed stretch and the lead to the first rifle). It reaches look's firstPersonView, screenEye, fpScreen, jobs and sounds as well as my generate.ts, start.ts, acts and breachBot. HELD_05 is still all false on my branch; the coordinator said he would flip the switch himself.",
+  "Addendum 14/15 state machine: well, hurt, the guard's scene, the stun of a large animal, and 'both die' for a raptor. Only the event shape is promised to look and sound (guardSaves, hurt, mended); none of it is built.",
+  "Step 3 leftovers: 'the detail steps in once on a break' (rule 4); deleting 'saved' and stations' dark/poweredBy (look still reads them); actors' fan at every distance.",
+  "The heavy gun and shells.",
+  "No `gate wanted` line, because the full suite is not green (3 failing tests from other lanes)."
+ ],
+ "decisions": [
+  "The tell event uses oracle's name and shape, `tell { by, at }`, plus `inSeconds` for look and sound. It has no `on` field, because who takes the hit is only decided when it lands. Undo: rename it to sound's `strikeTell` in contract/breach.ts and step.ts told().",
+  "R139's frame record keeps only the attacker's last stretch in the frame, so it can under-count, never over-count. When it under-counts, the attacker just sends a tell before hitting. Undo: keep a full 3-second history per actor.",
+  "A large animal's windup lasts at least 1.5 s when it tells, so a triceratops line charge still lands. Undo: windup() in step.ts.",
+  "The bot ignores a warning pack while heading home through an open shelter door. Undo: the `home` guard in breachBot.ts.",
+  "The big one's body for shots is a stand-in Actor of its species (bigOneBody in spawn.ts). It has no quarter-second trail. Undo: give the headline a place in shotTrail.",
+  "clearLine now checks every cell the line crosses, and at an exact corner both cells beside it. This is stricter everywhere it is used, including the lead tests (they pass). Undo: revert 1ae7c4d9 (the test would then fail).",
+  "I did not take on R140/Addendum 14's 'Both die' or the eye-turn deletion beyond reporting them, and I left HELD_05 false: the brief's hold stands until the coordinator flips the switch. Undo: set HELD_05.rifleAtDoor and everyHitKillsTheMan to true in src/core/data/held.ts."
+ ],
+ "asks": [
+  "Coordinator: are R140's 'Both die' and the Addendum 15 state machine (hurt / scene / stun) mine to build next, in your order? Should the rules' HELD_05 change to match oracle's published defaults (rifleAtDoor and everyHitKillsTheMan on)?",
+  "Coordinator: take 21e92b3d to the gate with the three red tests named: proof's shapes R85 test (R112 withdrew R85) and look's jobs.test x2 (R122's lead).",
+  "Look: drop jobShapeOf's `r.kind === 'lead' \u2192 'station'` now that R122's lead is going. The band's lead job can be at a pen.",
+  "Oracle: table 21e92b3d at pull 0.3 and 0.5 (asked in asks/oracle.md)."
+ ],
+ "dull_or_broken": [
+  "The skilled player crouches past most packs and keeps 6 to 18 rounds on exposed and the six-round parks. The night is quiet for long stretches: up to 75% idle with switches off and 64% on careful-60 with switches on.",
+  "With the rifle at the door, the skilled player often fires in the first second (first shot 0 s). It is shooting the pair by the door before it has looked at the map.",
+  "On the table parks the big one seldom hears a horn: it sits 80 to 460 m from the jobs and hears only within 200 m. In practice it acts only at the siren.",
+  "The first-timer as published is still easy: no night lost on any of 12 rows, and men lost 0 to 3.",
+  "Before this round's fixes, three bots turned on the spot or danced for 45 to 57 minutes (at a fence corner, at a warner's threshold, at the shelter door). All three are fixed and tested, but the same pattern of backing off and walking on at a threshold may turn up elsewhere."
+ ]
+}

@@ -1,0 +1,63 @@
+{
+ "commit": "0d7b7262 (lane/proofl, on f4efea89; three docs-only commits: 9d081648 frames and timeline, e5a9728f verdict, 0d7b7262 against 04 \u00a78)",
+ "typecheck": "`pnpm typecheck` printed \"> dinopark@ typecheck /home/user/trees/lane-proofl / > tsc\" and exited 0, with no errors",
+ "tests": "Not run. The branch changes only docs/play/morning-l/** (33 files, 154 lines of text plus frames) and touches no code or test.",
+ "done": [
+  "Played as a first-time player from the test door, from pictures only, 22:04 to 23:09 UTC. Sprawling: in the builder by day (all 12 pens and the buildings), the cut by staking Mammoth ground, about 4 minutes of night, N, the card, the morning, day 7, day 8 (A DAY LATE), day 9 (MET), 'The float is done', and 10 minutes past it. Then compact's 'The morning', two days.",
+  "VERDICT (1) Same park the day after: yes at a glance. The same 12 named pens stand in the same places, 8 of them hammered (red tag, empty stars, green grid), and guests fell from 1484 to 520. But every fence stands, every animal is home and nothing shows what got out, so it reads as repairs, not an escape. (2) Of 14 calls: 4 confident and right, 4 confident and wrong, 6 guesses. (3) Cost: two-thirds of the guests and 8 pens' stars, all back after one day. The night cost no money. Three dead, one marked. That matches the card's names but not its weight. (4) Mending: run the day and every pen mends at once. I learned it from the advisor's one line. It was a wait, not a decision, except compact's hungry Copper, fixed by a keeper yard I placed. (5) Dead: found 1 of 3, the REYES wreath at a station. It shows only at the closest zoom, and a click on it opens the station card. Okafor and Abara were not found. (6) Going on building came as one button, never as a choice with another side. After the float there is no day, no income and no goal. (7) L about 23 of 62 minutes (37%), W about 7 minutes (11%). (8) About 130 words read in the morning. I could do without 'a day, expected', the advisor's stock quips and '2 more columns are ours for the day'. (9) Best: the day and morning frames side by side, the Reyes wreath, 'Copper is fed \u2605\u2605'. Worst: the one-click silent mend, MET stamped on 1484/1500, the goal-less park after the float. (10) The five changes: see decisions/asks below and README \u00a7Verdict 10.",
+  "TEN ANSWERS, short. Q1: a tidy 12-pen island on day 7, 16 guests short of 1500 by day 8, $0.8M. I would fix Juniper's eyesore or stake the Mammoth ground. Q2: contained, the gate held, Okafor, Reyes and Abara dead, and they were nobody to me (no names in the night). 'The cull' is unexplained. The button promises the morning. Q3: 8 of 12 pens broken, guests 520, money unchanged. Mend them 'seen and fed', and only the advisor said so. Q4: Rook's card shows 0 stars and a move button, with no mend; I expected one. Q5: day 7 mended all 8 at once, 1484 expected, +$2.6M, and I caused none of it. Q6: the day itself mended them, which was a wait. Q7: REYES's wreath by the third middle station; I felt briefly moved and could do nothing. Q8: 'A DAY LATE by day 9', then 'MET a day late, $3M' on an unchanged 1484, then 'The float is done. The park is yours to build on.', with no word of the night and nothing named to do. Q9: barely a game, a diorama with a wallet. I would not know what to do tomorrow. Q10 (compact): 6 of 10 pens broke and two-thirds of the guests stayed away, Copper is unfed (bowl), and nothing says there was a night or deaths. I misread the pale 'Run the day 7' as locked.",
+  "Wrote docs/play/morning-l/README.md: the verdict, the ten answers, 21 findings in the order met, and a last section on 04 \u00a78-\u00a710 and the owner's notes. Also timeline.md (the notes) and 30 frames, with the day-vs-morning pair first (00-sprawling-day-vs-morning.jpg).",
+  "Appended a line to /home/user/coordinator/asks/ready.md after each of the three steps; asks to builder.md, core.md, sound.md, look.md and gameplay.md; eight frames under 'proofl' in coordinator.md.",
+  "Closed the browser (op=close) and killed vite preview (PID 2432758) and hand.ts (PID 2432914). pgrep finds none left."
+ ],
+ "measured": [
+  "fps 1.216 in the builder: `curl -s 'localhost:47973/?op=fps'` right after opening sprawling's builder",
+  "Sprawling top strip by day 1484 / 1500 a day expected, BY DAY 8, $0.8M; in the morning 520 / 1500, $0.3M; after day 7 1484, $2.9M; after the day-late card $17.1M; after the float $28.3M: read from shots 006, 067/069, 087, 101, 119 (quoted with `.audit/h text`, i.e. `curl -s 'localhost:47973/?op=text'`)",
+  "Broken pens: 8 of 12 on sprawling, 6 of 10 on compact: counted from shots 069 and 136",
+  "Dead marked on the map: 1 of 3 (REYES): shots 078, 098",
+  "Day runs about 15, 30, 35 s (sprawling days 7, 8, 9) and about 30, 45 s (compact days 7, 8): `.audit/h wait` timings around `op=click` on Run the day, with `date -u`",
+  "Compact: 531 -> 1781 expected after day 7, 1810 after the keeper yard ('Copper is fed \u2605\u2605'), Day 8 ended 1810 of 1500, $29.9M -> $33.1M -> $26.6M -> $44.7M: `op=text` after each step",
+  "After the float: $28.3M -> $18.0M (gallimimus pen and lane) -> $10.0M (armoury); 60 s wait with no change: `op=text` before and after `op=wait&ms=60000`",
+  "Sounds: `op=heard` empty for the whole builder stretch, morning included; in the night pack.chitter about every 11 s, step.walk; ui.card once at the night's card",
+  "L about 23 min / W about 7 min of about 62 min play: summed from the timestamps in .audit/proofl-notes.md (`date -u` per entry)",
+  "Calls: 4 confident and right, 4 confident and wrong, 6 guesses: tallied from the timeline",
+  "Branch diff: 33 files, 154 insertions: `git diff --stat main...HEAD`"
+ ],
+ "not_done": [
+  "Did not find Okafor or Abara. I never zoomed in on the control room dome, where 'the cull' deaths may be marked.",
+  "Did not play compact to its card (it waits for day 9). I played two days as asked.",
+  "Did not try the 'exposed' park or the other test-door links.",
+  "Did not try renaming an animal. I did not take the boxed name on the pen card as editable.",
+  "Did not run the test suite (docs-only branch).",
+  "Frames total about 7.4 MB in docs/play/morning-l. I did not shrink them."
+ ],
+ "decisions": [
+  "I pressed N after about 4.5 minutes of night, not 3, because the map pickup came late at this frame rate.",
+  "On sprawling's day 9 I placed nothing and ran the day, because every placement preview showed a guest loss. A stubborn player might have tried moving pens, and I did not.",
+  "After the float I spent money (gallimimus pen 'Moss', an armoury) to see whether anything answered. That changed the park I then judged as goal-less.",
+  "I counted the time spent searching for the dead in the first morning (about 8 minutes) as L, because nothing on screen said there was anything to do but run the day.",
+  "In the verdict I counted one read outside the allowed list: five lines of tools/proof/hand.ts for the drag op's parameter names.",
+  "I committed 30 full-size frames (about 7.4 MB) to docs/play/morning-l so that the README can cite each by name."
+ ],
+ "asks": [
+  "builder.md: mending happens in one silent click and a broken pen's card shows no need or action. The dead are 4 px and a click falls through to the station, and 2 of 3 were not found. After the float there is no day, income or goal. Mammoth ground is refused with no reason. Compact's pale 'Run the day 7' works anyway, and 'BY DAY 9' sits beside 'day 7'. MET is stamped on 1484/1500 with no reason, and $2.9M -> $17.1M comes with no breakdown. The '2 more columns' were not visible. The advisor's quips return, and 'Underwhelmed?' fired on a dilophosaurus. The move button picks a pen up with no confirm. 'BESIDE A STAKE' is red where staking beside is right. Ghost numbers like -21 have no unit.",
+  "core.md: the night cost no money and one day undid it. A near miss passes for $3M with no move. Sprawling's day 9 had no move that gained guests. After the float, building only spends down.",
+  "sound.md: the morning and the whole builder are silent per op=heard: no sound at To the morning, placing, a day's end, the cards or mending.",
+  "look.md: broken pens read as repairs, not an escape. Nothing shows what got out, and the wreath is too small at playing zoom.",
+  "gameplay.md: the night shows faces but no names, so the card's three dead mean nobody, and 'died in the cull' is unexplained.",
+  "coordinator: hand.ts worked throughout. A click on the lower line of a wrapped test-door link ('The morning' on compact) did nothing, and the upper word worked."
+ ],
+ "dull_or_broken": [
+  "The morning has nothing to decide on sprawling: every broken pen mends at once when you run the day, so the night's damage is one button and 15 seconds of watching.",
+  "The dead are nearly invisible: one wreath at the closest zoom, a click on it opens the station, and two of the three named dead are nowhere.",
+  "The night leaves no lasting mark: no money lost, guests back in one day, fences and animals untouched. 'Contained' and the morning say 'minor repairs'.",
+  "'MET a day late, $3M' on 1484 of 1500 when I had done nothing is confusing and feels like a gift.",
+  "After 'The float is done' the park is a dead end: no day button, no income, no guest number, no goal. Money only goes down, Mammoth ground silently does nothing, and a new armoury reads 'armoury 0'.",
+  "Every new pen on sprawling's last free land showed a guest loss (-14, -7), so day 9 was a wait.",
+  "Compact's 'Run the day 7' is drawn pale but works, and 'BY DAY 9' sits beside 'day 7'.",
+  "The pen card's move button lifts a pen with no confirm. I moved Marrow by accident and was lost for 3 minutes.",
+  "There are no sounds at all in the builder or the morning.",
+  "Unexplained words: 'the cull', 'drew the headline home', '2 more columns are ours for the day', 'armoury 0', bare '-21' on a ghost.",
+  "Best moments: the side-by-side of day and morning; finding REYES's wreath; compact's bowl sign leading to a keeper yard and 'Copper is fed \u2605\u2605'."
+ ]
+}

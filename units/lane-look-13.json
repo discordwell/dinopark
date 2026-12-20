@@ -1,0 +1,52 @@
+{
+ "commit": "e3878d4d on lane/look (= 17c86fa8 + main 2ed4856a merged; main e50edd3e with gameplay's R129 merged before it). The ready lines and \"gate wanted: e3878d4d\" are in /home/user/coordinator/asks/ready.md.",
+ "typecheck": "pnpm -s typecheck: clean (no output) at e3878d4d and at every commit this round",
+ "tests": "pnpm -s vitest run src/assets src/core/view src/game src/level/drawn.test.ts tools/look --maxWorkers=3 at d1062d3f (later commits add only docs, tools/look/hitch.ts and a status-file merge): Test Files 99 passed (99), Tests 812 passed (812). I did not run the full suite here; the gate is asked for.",
+ "done": [
+  "Step 1, the shot's line is clear. Done in src/assets/looks/brochure/equipment.ts carry: the brochure rifle shadows src/assets/firstperson/pose.ts in every look, so the pose the brief names is never drawn. I changed pose.ts first, found this on the print, and put pose.ts back. The rifle now fires from low right with the muzzle along the line, and kicks back, down and out to the right. The muzzle flash moved to that muzzle (LOOK.muzzleAhead 1.23, muzzleRight 0.19, muzzleBelow 0.14). Regression test: src/assets/looks/brochure/firePose.test.ts. New measure tool: tools/look/shot-share.ts, which adds a window.__fpNoHeld hook in fpScreen.ts.",
+  "Step 2, a death is seen to cost a man. Done against gameplay's R129, which is now on main. src/core/view/cuts.ts: the rows cross out each member the opening takes when it takes him (level.detail.cuts, with the same formula as a fallback for older levels). The hud marks show the row at each crossing, with that face outlined and named. The old grab and cull sequencing in hud.ts is deleted. A man a death costs is crossed from the first live frame after the kept last sight. A lost night (reloaded.nightLost, passed on as FirstPersonView.again) shows the row whole and holds the eye 1.2 s on the bunker door while it swings shut, then gives the view back. No words are added beyond R119's line. Tests: cuts.test.ts, hud.test.ts, death.test.ts, way.test.ts.",
+  "Step 3, an interrupted hold. While R123's shield is up and E is still held at a relay in reach, hud.hold keeps the relay's progress and HudView.holdWaits is set, so the bar dims to BREACH_HUD.holdWaits 0.4. The prompt stays 'Restoring the relay: n of m s', and the hold goes on by itself after. Regression test through the rules: help.test.ts 'a hold a member stops'.",
+  "Step 4, the banner lamp. At night prop.lamp is one dark post: the teal foot, the gold band and the teal head are gone, and the banner stays lit by its R102 torch. This is a one-file change in art's src/assets/looks/brochure/assets/prop.lamp.ts, as with Pip's signpost. Regression test: lampNight.test.ts.",
+  "Step 5, the view's half. FirstPersonView.wakeAt gives the save's place: the bunker door, the station's lit window, or the strongpoint. death.ts holds the eye on it for WAKE_TURN.holdSeconds 0.5 after the last sight, then turns to your aim by 1.0 s. Gameplay has not turned the save's yaw, so this turn is the whole of it.",
+  "Step 6. The lead's walk fields are built one per view during the opening's outside and map beats, the nav grid first in a view of its own (warmWay in way.ts, warmLeads in firstPersonView.ts). The first view with the map builds nothing. Test: way.test.ts. Tool: tools/look/hitch.ts.",
+  "Gameplay's 15:40Z asks: relayRigs turns the drawn box by LevelRelay.facing, and drawn.test passes. Their (5), the dark refuge naming a relay, already turns the lead through view.refused, with no change needed.",
+  "Proof in docs/proof/look/night/r13/ with a README: the shot at 4 fps before and after, the row through the opening on the built page (tools/look/row.ts), and the waking at 30 and 4 fps."
+ ],
+ "measured": [
+  "Held rifle and hands covering an animal on the line (1.2 x 1.1 m) at every 1/12 of the kick, from the firePose.test.ts rasteriser. Before: 0.88-0.99 at 6 m and 0.98-1.00 at 8, 10 and 13 m. After: 0 at every distance.",
+  "Built page, lane/actors' 12 screen-player hits, merge-tree of lane/look with lane/actors, before vs after this pose. Command: DRIVE_NO_BUILD=1 node tools/look/shot-share.ts <out> .audit/r13/pick --fps 4|30 --seconds 0.3. Share of the hit animal's pixels shown in the first frame after the shot, for the five shots whose draw is steady: at 4 fps, 17971 0/193 -> 193/193, 17981 0/156 -> 156/156, 7906 0/37 -> 37/37, 6191 5/444 -> 1045/1045, 6201 215/514 -> 703/703. At 30 fps, 0/144 -> 147/147, 0/194 -> 202/202, 6/37 -> 37/37, 429/429 -> 995/995, 519/519 -> 781/781. The other seven shots differ by thousands of pixels between two draws of the same moment, which is lane/actors' known noise, so I do not count them.",
+  "Row of faces on compact's built page, from DRIVE_NO_BUILD=1 node tools/look/row.ts cut13-compact.json .audit/r13/row: 6/6 at the cut, 5/6 at 1.57 s when the claw has Okafor, 4/6 at 1.97 s into the outside beat, 4/6 at the map.",
+  "Waking, from DRIVE_NO_BUILD=1 node tools/look/wake.ts death-compact.json <out> --fps 30 and --fps 4: 4/6 through the 2.0 s last sight, then 3/6 with Marsh named from the first live frame. 'You wake at the door' shows 2.0-2.57 s. The eye is on the bunker door until about 2.5 s and back on your aim by 3.0 s. At 4 fps the door is in the 2.00 and 2.25 s frames.",
+  "First view with the map, from node tools/look/hitch.ts (earlier .audit/r13/hitch.ts) at load 23-28. Before: compact 875 ms, exposed 627 ms, sprawling 792 ms. After: 28/6/12 ms, and 10/6/1 ms on a second run. Worst single view in the opening after the change: 272/81/250 ms, and 136/138/154 ms on the second run. Before, the worst opening view was 11/30/12 ms."
+ ],
+ "not_done": [
+  "No built-page frames for step 3 (the dimmed bar) or step 4 (the dark post). My eye-placement script (.audit/r13/lampeye.ts, __fpEye on a state with the map in hand) did not move the eye, and I did not chase it. Both are covered by tests only.",
+  "No built-page frame of a lost night (the door swinging shut). No saved state ends a night; tested in death.test.ts and way.test.ts only.",
+  "Step 5's rules half, turning the save's yaw, is gameplay's ask and is still open. The view turns the eye for one second only.",
+  "Old saved states in .audit/look-states made before today's rules (cut-compact.json) fail to load on the page ('Cannot read properties of undefined (reading includes)'). I made fresh ones (cut13-*.json) and did not trace it. It may matter to a save check.",
+  "Full suite not run here; gate wanted: e3878d4d."
+ ],
+ "decisions": [
+  "The fire pose is changed in the brochure kit (equipment.ts), not in pose.ts, because the brochure's fp.rifle and fp.hands replace the firstperson ones in the registry. The rifle now sits lower and further right on firing than in the walk carry's diagonal (x 0.2, y -0.22, z -0.53). It reads as a shoulder-low shot rather than sighting down the barrel. A person who wants to aim down the sights loses that picture.",
+  "The muzzle flash moved from the frame's middle to the muzzle. Its left edge still reaches about the centre column for the one frame it is drawn.",
+  "The 'outside' cuts are spread evenly through OPENING.viewTurnSeconds, using gameplay's own formula. So at 1 to 4 fps a stranger sees at most one or two crossings during the outside beat.",
+  "A lost night holds on the bunker door for 1.2 s (WAKE_TURN.againSeconds) with the red beat and R119's door line. No new words.",
+  "A plain waking holds 0.5 s on what you woke at and turns back by 1.0 s, under the red beat. It is a camera override in the screen, so mouse input during it shows only after it ends.",
+  "A waiting hold dims the bar to 0.4 and keeps the counting words. The shield lasts COMPANION.sceneSeconds + busySeconds, which is 6 s.",
+  "At night every prop.lamp is the dark post, lit walk lamps included. The lit glass still covers the head.",
+  "Lead fields are warmed only in the outside and map beats, the game-owned turn and the walk to the map, so the dome and tunnel are not slowed. The cost is a few 80-270 ms views there on this machine."
+ ],
+ "asks": [
+  "Gameplay (asked in round twelve, still open): on reload, turn the player to face what they woke at (the save's yaw). The view's one-second turn is a stopgap.",
+  "Art (a note, not an ask, in my ready line): I changed src/assets/looks/brochure/assets/prop.lamp.ts (night post colours) and src/assets/looks/brochure/equipment.ts (the fire pose). Both are in the brochure kit, and both are fixes the brief asked of me.",
+  "Coordinator: gate wanted: e3878d4d."
+ ],
+ "dull_or_broken": [
+  "The ready carry itself (the rifle held diagonally across the lower middle before you fire) still covers the bottom middle of the frame. An animal close and low ahead, under about 6 m, is partly behind it until you fire.",
+  "On the frame after a shot the hit raptor now shows red and falling, but it stands beside a large white muzzle star. At 4 fps those are the same frame, so the flash competes with the hit.",
+  "The waking at the door turns the eye to the door from about a metre away, so for half a second the frame is the STAFF door filling the view. It reads as 'the door', but not as 'outside the bunker'.",
+  "In the opening the row shows 5/6 at 1.57 s, as the claw reaches Okafor and before he is lifted. At a stranger's 2 fps the cross may come a frame before the grab is seen.",
+  "Two faces are crossed at the door. A stranger saw one crossed at the grab (named Okafor) and one in the outside beat (named Reyes) while the view turned to the bite. A player looking at the bite may miss the second name, so the question 'who is the second?' can remain.",
+  "My own tool hit this: older saved states no longer load on the page."
+ ]
+}

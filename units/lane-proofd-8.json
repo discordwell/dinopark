@@ -1,0 +1,73 @@
+{
+ "type": "result",
+ "key": "v2:44432c67ba88c1627d7a0621d8c9f4514d62032fd5a9f138e38c94b5008f53e6",
+ "agentId": "acf19c53b5887896c",
+ "result": {
+  "commit": "63b163cf (lane/proofb). Steps: ddc93117 (night 1), be220f29 (night 2), 1d02f285 (verdict), c55d152b and 63b163cf (step 4). Each step has a line in asks/ready.md.",
+  "typecheck": "`pnpm typecheck` (tsc) printed no errors, at every commit.",
+  "tests": "`pnpm test -- --maxWorkers=4` (vitest 5.1.2): Test Files 162 passed (162), Tests 1348 passed (1348), Duration 258.38s. I changed no code: only docs/play/breach-d/** and .audit.",
+  "done": [
+   "Played both parks cold from /test/ on dinopark-w4 as `sd`, on build 0168bd22 (a44c42a8 merged). Exposed: 'From the cut', 20 game minutes. Compact: 'In the builder', about a minute of looking at the park, then B, 19:30 game minutes. Browser stopped with `remote-hand.sh stop sd`.",
+   "The timeline with B, L and A marks, deaths, E presses that did nothing, and my first reading of each icon, sound and number is in .audit/proofd-notes.md. Progress lines are in .audit/proofb-notes.md.",
+   "Wrote /home/user/trees/lane-proofb/docs/play/breach-d/README.md: the ten-line verdict at the top, three best and three worst moments with frames, five changes, both timelines, both count tables, how the two nights differed, notes on the instrument, and step 4 (this morning's findings and R113-R119). 57 frames are in docs/play/breach-d/.",
+   "VERDICT, ten lines: (1) Not yet a good survival horror shooter. It is a handsome night walk between switches, with a real fright at the door and a death I never saw. (2) Survival: never short of anything; the rounds and the flare went unused; I was in danger only after the detail was gone, and that danger killed me without showing itself. (3) Horror: 2 A marks on exposed, 5 on compact. The fear that worked was what I saw (the T. rex over the map, eyes in the dark); the rest was hearing my lives die off screen. (4) Shooter: the rifle came 12:14 (exposed) and 11:12 (compact) after the door, after the packs had done their work. One shot, at nothing. (5) B was 28% of exposed and 11% of compact; L was 43% and 32%. My lag inflates L. (6) Nothing I saw told me the goal (four relays, then the H building). I understood it at 17:50 of night 2 from a four-lamp board I passed by chance. (7) The detail is the night's biggest event and it happens off screen: all six lives on compact by 11:10, two on exposed, each known only by a shout. (8) Neither night ended in 20 minutes. (9) The two parks played as the same night: compact had a shorter walk, a plain route and quick relays, and killed me; exposed was longer, darker and emptier. (10) What would make it one: see the detail save you, be told the four relays at the door, have the rifle before the first pack, see what kills you.",
+   "B / L / A counts. Exposed: B 2 (about 335 s), L 4 (about 515 s), A 2, no deaths. Compact: B 2 (130 s), L 4 (378 s), A 5, 1 death.",
+   "THE FIVE CHANGES: 1. When a guard takes a hit for you, you see it in front of you: the guard steps in, fights and falls. 2. At the door the night says what it wants (four relays, then the strongpoint) and you see the count grow each time a box lights. 3. The rifle is in your hands before the first pack finds you. 4. A death shows what killed you, holds a beat and says where you woke; a barred door says what it waits for. 5. The walk between relays always has something on it: an animal crossing the light, a sound to steer by, a pack drawn to the box while you hold E.",
+   "Listed twelve frames under 'Stranger D' in asks/coordinator.md: six most like the owner's words (compact-119, exposed-003, exposed-017, compact-120, exposed-032, compact-198) and six least like them (compact-171, exposed-027, compact-196, compact-206, exposed-088, exposed-013).",
+   "Appended one line per finding to asks/look.md (6), actors.md (4), gameplay.md (8), sound.md (5) and builder.md (4).",
+   "Step 4: after the verdict, read the top of breach-a and breach-b and rulings R113-R119, and appended the last section. R119 is not in the build I played: it reached trunk after a44c42a8."
+  ],
+  "measured": [
+   "Frames per second on the worker (`remote-hand.sh sd 'op=fps'`): test page 60.5; just after the cut 19.3; exposed at ~13 min 10.1; exposed at ~20 min 5.2; compact builder 3.27 and 3.13; compact paused cut 13.6; compact at ~2 min 29.4; compact at ~19.5 min 37.4.",
+   "Each game time comes from `op=clock` minus the clock at the cut's start (2 s on exposed, 34 s on compact). Compact's clock already read 34.0 at the paused cut after B.",
+   "Exposed (`op=clock`): door shut 2:35, outside 2:44, map in hands 3:01 (17 s after the door); relay 1 hold began 10:43, relay.on at 11:23 (8:39 after the door); rifle and flare at 14:58 (12:14 after the door); never fired; no animal seen or heard from ~9:20 to 20:00 (10:40); detail 3/6 to 1/6 at 6:00 (op=text, op=heard: member.die x2).",
+   "Compact (`op=clock`): door shut ~0:28; map in hands 0:53 (25 s after the door); relay 1 on ~2:45 after an ~8 s hold; relay 2 on 10:42; rifle at 11:40 (11:12 after the door); first shot at 17:50, at nothing (op=heard: rifle.shot); player.die at ~19:15 (op=heard); detail 5/6, 3/6 (9:46), 2/6 (10:42), 0/6 (11:10) from op=text; longest stretch with no animal seen or heard 0:53 to 5:25.",
+   "Remote-call lag: about 10 game seconds per call (op=clock before and after calls), e.g. 74.6 to 92.8 across a 3 s batch of ops.",
+   "Tests: `pnpm test -- --maxWorkers=4`: 162 files and 1348 tests passed in 258.38 s. Typecheck: `pnpm typecheck` printed no errors."
+  ],
+  "not_done": [
+   "Neither night reached an ending. Each stopped at the 20-minute limit: exposed with 2 relays on, compact with 2 (maybe 3) of 4 on.",
+   "I did not play sprawling. The brief does not ask for it.",
+   "I never saw R119's waking line: it is not in the build I played.",
+   "The notice board by the path (compact-208) was unreadable at the distance I passed it, so I cannot say whether it carries the regulation sentence."
+  ],
+  "decisions": [
+   "I cut compact at 19:30 night time rather than exactly 20:00, because I died at 19:15 and the clock was at the limit.",
+   "I fired one shot at nothing at 17:50 on compact to learn what the rifle does. A careful first-timer might do the same; it is not a shot at an animal.",
+   "I counted 11:40-14:30 on exposed as B, not L: I had a chevron to follow and nothing new happened.",
+   "Over 20 minutes I added up B and L stretches by hand from the timeline. Some edges are within ~10 s because of the lag.",
+   "Going back from the game to /test/ used `op=goto&u=./`, because Alt+ArrowLeft did nothing in the headless browser. It is the same as the page's 'back button' advice.",
+   "I put the ten verdict lines directly under the README's title, before the intro paragraph, so they are the first ten lines of the file."
+  ],
+  "asks": [
+   "coordinator.md: `op=turn` turns by very different angles for the same pixels at different frame rates (3 to 37 fps on w4). Combined with ~10 game s per remote call, this inflates every L spent walking past a relay box and caused the tunnel loop on exposed. I worked round it by trial. The twelve frames are listed there.",
+   "gameplay.md: the tunnel catch restarts silently; the hold at a relay lets go by itself near the end; the rifle arrives after the packs have taken all six lives on compact; the strongpoint door is barred with no word; death has no screen; exposed (the 'badly defended' park) was the safer night.",
+   "actors.md: the detail is never seen taking a hit; packs are seen only as eyes or as dead heaps; the figures on the deck and the path read as neither person nor statue.",
+   "look.md: walks between relays are a black screen; relay boxes are small and easy to walk past; the four-lamp board is the only count I saw and sits where I met it by chance; the HUD says 3/6 on exposed's pause while the portraits in the cut show 5/6; nothing says you picked up the rifle.",
+   "sound.md: the tunnel chitter is reported 'ahead' while the raptor chases from behind; the radio roll call has no words; a guard's death is only a shout; exposed had 10 minutes of silence.",
+   "builder.md: the links worked as written; exposed starts at 3/6 and compact at 5/6 with no reason given; the page promises a dilophosaurus on exposed that I never met; the builder ran at 3.3 fps on w4."
+  ],
+  "dull_or_broken": [
+   "Every one of the detail's deaths (8 across both nights) happened off screen. The faces row is the only sign, so the life system reads as a counter that drops by itself.",
+   "Exposed: from 9:20 to 20:00 no animal was seen or heard, and between relays the screen is black but for a pool at your feet (exposed-027).",
+   "The goal is never said. I guessed from icons and blue ink and understood it at 17:50 on compact from the strongpoint's four-lamp board (compact-198).",
+   "The rifle came 11 to 12 minutes after the door and never mattered: one shot, at nothing. On compact the packs had spent all six lives before I held it.",
+   "Holding E at a relay lets go by itself near the end with no word, so I could not tell whether a relay was done (exposed-093, compact-163). On exposed a relay took ~40 s with nothing happening; on compact ~8 s.",
+   "The tunnel catch restarts the run at the EXIT sign three times with nothing seen or said (exposed-013). The text said 'THE TUNNEL IS AHEAD' on exposed while it was behind; compact said BEHIND YOU.",
+   "Death has no screen and no word. I stood elsewhere with my rifle and knew I had died only from the jump (compact-206).",
+   "The strongpoint door is barred with no word why (compact-196). E at the first station's lockers and radio, at a crate, at a carcass and at a door did nothing.",
+   "Relay boxes are small and dark under a big floating icon; I walked past them three to five times each night. Kiosks, decks and fence posts snag you.",
+   "The two parks played as the same night in the same order. The 'badly defended' exposed park was the safer one: 2 lives lost, no death, against all 6 lost and a death on compact.",
+   "Good: the T. rex over the map at my feet on compact (compact-119), the claw and the porthole in the opening, orange eyes in the black, and walking with the map held up while its zoom circle follows you."
+  ]
+ },
+ "remoteControlDeviceReport": false,
+ "toolsUsed": [
+  "Read",
+  "Bash",
+  "Write",
+  "Edit",
+  "StructuredOutput"
+ ],
+ "sessionId": "1004f81d-f147-4692-854b-363e992a5ec9"
+}

@@ -1,0 +1,82 @@
+{
+ "commit": "221bcabc on lane/proofu (worktree /home/user/trees/lane-proofu). Commits: 69415cb6 has the step-2 notes, 63c7ddde the verdict, ten answers, night and morning, 221bcabc the comparison with owner-notes and 04 §1–9. The full write-up is /home/user/trees/lane-proofu/docs/play/first-half-u/README.md, the timeline is notes.md beside it, and the frames are in frames/.",
+ "typecheck": "Not run. The brief says \"build nothing here\", and I changed only docs/play/first-half-u/** and .audit/**.",
+ "tests": "Not run, for the same reason: the changes are docs only.",
+ "done": [
+  "Played the builder half, Q1–Q9, 12:22–13:10 UTC. Rounds: founders MET 128/100; Welfare MET 504/440; investors +2 days, then MISSED 1022/1040; Ministry A DAY LATE, then MET 1214; Tourist Board MET 1382; underwriters MET 1634 twice. Then the first-person night.",
+  "A, surprise lines: the 3D switch was a complete surprise. That something bad would come at night was half expected. My auto-loaded memory named 'the night', and the THREAT gauge, the shelter with a helipad (s.14) and 'Underwhelmed? That's apex predators for you.' pointed at a breakout. One click before, I'd have said the ending was the mammoths arriving or a mass breakout on the map.",
+  "B, the night to N=594 (minute 10 of 30); it had not ended. Caught twice (N≈97–100 and ≈133), both raptors in the dome tunnel. Each was seen for one frame and heard only as general chitter, and I was reset with no message. Hurt twice: N≈349, a dilophosaur behind a lamp post, seen one paused frame, no glow, heard about 20 s earlier only as 'somewhere left'; N≈554, a dilophosaur seen about 1 s and heard about 5 s first, with an empty rifle. 4 kills (3 dilophosaurs, 1 raptor), 1 hit. Relay 1 of 3. 4 of 6 crew lost and none seen dying: one X'd before I could move (Okafor), two during my E-hold at the STAFF wheel, one heard saving me at N≈569.",
+  "Minute 2: I was trying to get out of the dome alive, guided only by the ↑W box and the EXIT sign, and had already been caught twice without a word. Minute 5: I was trying to switch on relays 2 and 3, then reach the helicopter, knowing it only from the HUD bolts. Minute 10: out of bullets, hurt twice, two crew left, stuck in a sauropod paddock with the ammo crate past the rail, and no longer sure where the next relay was.",
+  "Stopped the night at N=594 by my own choice, so that steps C and D would fit in the session. I came to the morning by the op=goto door ?park=compact&morning=1, not by play. There I ran days 6–8 of a park I had not built; it went into the same night, I pressed the on-screen N test door, read the 'Escaped' card, then played the morning days 9–16: Ice Age plots, mends, Sorrel's breakout, the mammoths landing, and day 16 at 2200.",
+  "Verdict 1: ten answers 7 confident-and-right (Q1, Q3, Q4, Q6, Q8, Q9, Q10), 3 confident-and-wrong (Q2 feeding is not a button; Q5 the 'platform' is the pen kiosk; Q7 the armoury is a station upgrade), 0 guesses.",
+  "Verdict 2: you build a dinosaur park to one party's demand after another. On day 15 the view turns first-person and you are on foot in that park at night with a rifle and a shrinking crew, switching on three relays to reach the helicopter.",
+  "Verdict 3: guest paths are tan with benches, from the gate to each pen's front kiosk, red-striped when unguarded. Keeper lanes are brown, from the lab and yards to the back gates, and they feed the animals. There is also a white dashed staff path.",
+  "Verdict 4: pen signs showed stars for seen, fed and clear view, a bowl for hungry, and an eye for 'guests see the works'. After the night a hammer with a number means broken; I learned only at the end that the number is the days until it mends itself.",
+  "Verdict 5: 17 map decisions; the R turn that saved $2.5M and renaming Thistle to Cinder felt most mine. Near failure: investors MISSED by 18, Ministry a day late, park shut twice. At night 4 of 6 crew were lost, I was hurt twice and out of ammo, and probably one bite from the end.",
+  "Verdict 6: over 91 minutes of play, L (lost) was about 40%: about 31% of the builder and 68% of the night. W (waiting) was about 7%.",
+  "Verdict 7: in the builder I had to read the letters, refusals and scientist lines. The night has almost no words: '↑W', EXIT, STAFF, KEEP OUT, and an E box. 'strongpoint' and the names of the dead came only on cards afterwards.",
+  "Verdict 8, best: the morning card naming the dead (frames/348.jpg); seven mammoths on snow for $1M (368.jpg); holding a map of my own park in the dark (308.jpg). Worst: holding E at a relay across a rail inside a gateless paddock (325.jpg, 336.jpg); 'SHUT. ARMOURY SHORT' after three $8M armouries (209.jpg); an empty rifle with a dilophosaur on the crosshair (331.jpg).",
+  "Verdict 9, five changes: (1) say the night's goal in words, give 'next' one marker, and make markers show distance; (2) let the player through or over park fences at night (gates, vaultable rails, rails lit when bumped); (3) show crew deaths on screen; (4) explain the armoury before the predator is placed and show 'weapons 0/3' on the ghost; (5) take the test-door labels and the stray '=' off the player's screen, and explain the hammer number.",
+  "Verdict 10, round by round: founders, welfare, investors, Ministry and Tourist Board each asked something new. The underwriters asked only for a bigger number. The night was all new. The Ice Age asked a little: mark plots and mend.",
+  "Verdict 11: the park felt like mine on the map. At night only the map board did. The morning park felt like someone else's until I renamed a pen.",
+  "Verdict 12: the surprise was half a surprise (see A).",
+  "Verdict 13: after the change, the night's map was my park but ground level was not recognisable. The morning, reached by the door, was clearly the same park with scars: hammers and black flags. Guests fell from 1757 to 470 with no words why.",
+  "Verdict 14: when the game stopped asking ('Your park / The mammoths are in', BEST DAY 1757) I still wanted a little: beat the best day and fix Sorrel's eye. With $198M nothing was hard.",
+  "Verdict 15: I would play the builder again for its first four rounds. I would not replay the night until I can read what it wants and get through its fences.",
+  "The ten answers in short. Q1: close the card, expect build controls; right. Q2: expect a feed button on the sign; wrong. Q3/Q4: expect a second party with more money; right. Q5: expect a 'platform' card; wrong. Q6: expect three rule buildings plus a 500 m ring; buildings right, no ring. Q7: expect T. rex and Armoury cards; wrong on the armoury. Q8: expect money and land, no new building; right. Q9: mammoth ground is an empty plot at +0; right. Q10: day 16 runs with no card; right, 2200.",
+  "Unexplained, night: the portraits with star badges, the X'd one and the silhouette; the dino roundel; the floor compass; the ↑W box moving into the world; the valve wheel and its bar; the map board rising by itself; the HUD helicopter and 3 bolts; teal, gold and beige bolts; the white arrow, also grey; the white chevron; green crosses; the bullet icon; the 12 empty magazine boxes; the dino-face bins; glowing crates and cables; the rising left hand; the red edge glow; the blood frame with no health bar; step.bump while standing; radio roll call, mend and member.* sounds heard only in the log; sprint stamina with no bar; being caught with no message; 'strongpoint'.",
+  "Unexplained, morning: the test-door texts; 'THE RAPTOR SAFARI 12' and 'THE HUNTING GROUND 10'; the crossed-eye button; hammer numbers; red stars; black flags with a white figure; six seals on the float card; the stray '='; Mend giving 'fed' on one pen and 'view clear' on another; colour dots with no visible effect; the ghost snapping away from the cursor; the 1757-to-470 drop.",
+  "Unexplained, builder: 'the gold square'; THREAT's effect; 'another mark' and 'preem'; '990 will do, for $3M; more land is ours for that day'; 500 m with no scale; grid tints; 'ARMOURY SHORT'; two money surprises; stun price never visibly charged; duplicate MET cards.",
+  "D: read owner-notes.md and 04 §1–9 after the verdict and added a comparison section. Matches: front and back, the objective line, the stars, one new thing per round, the threat meter that lies, the map with its circle, the early rifle with low ammo, the owner's lines word for word, the scarred morning naming the dead. Departures: no goal in words at night; ghost prices and silent refusals against §3.8–3.9; s.11 backwards; fences as invisible walls; no refuge or ring found; deaths out of view against 'they don't die offscreen'; dilophosaurs not drawn from my park; the cut came while I was idle, not mid-plan; Raptor Safari shown as an unexplained label; test doors on the player's screen.",
+  "Put twelve frames under '## proofu' in /home/user/coordinator/asks/coordinator.md. Sent one line per finding: look.md 2, gameplay.md 5, builder.md 4, core.md 2, sound.md 2. Added one line to ready.md. Closed the browser with `remote-hand.sh stop proofu`."
+ ],
+ "measured": [
+  "fps 60.1 in the builder and 17.0 at night: op=fps through ~/coordinator/bin/remote-hand.sh proofu on dinopark-w3, 1280x800",
+  "Night clock reached N=594.2 at stop (op=clock printed '1925.0 breach night 594.2')",
+  "Weapon first held at N≈166, minute 2.8 (op=clock at the shot)",
+  "Catches at N≈97–100 and ≈133; hurts at N≈349 and ≈554; crew death heard at N≈569 (op=clock plus op=heard events player.hurt, member.die)",
+  "L at night ≈407 s of 594 (68%), summed from op=clock stretches 80–141, 190–232, 245–280, 320–405, 405–459, 470–594 logged in .audit/proofu-notes.md",
+  "Wall clock: play 12:22–13:53 UTC; night 13:10–13:42; morning door 13:42–13:53 (date -u in the notes)",
+  "L overall ≈40% and W ≈7% of 91 min, my estimate from the L/W stretches with date -u timestamps in the notes",
+  "370 shots taken (ls /tmp/rhand-proofu | wc -l)",
+  "Morning park: expected guests 470 after the night, 1367 after five mends, 1757 back after the self-mends; day 16 at 2200 guests and $24.0M (op=text)",
+  "About $13M spent on manual mends: $1.8M + $5.9M + $1.8M + $1.1M + $2.5M, from the Mend button text via op=text"
+ ],
+ "not_done": [
+  "Did not play 30 minutes of night: I stopped at minute 10 (N=594) with the night unfinished, by my own choice, so that steps C and D would fit in my session.",
+  "Did not reach relays 2 and 3, the helicopter, or any ammo pickup in my own night.",
+  "Reached the ending card ('Escaped') only by the N test door in the ?park=compact&morning=1 park, not by play.",
+  "Never found 'the gold square', a refuge or station at night, or what the green crosses were.",
+  "Did not run typecheck or tests, because the changes are docs only and the brief says to build nothing."
+ ],
+ "decisions": [
+  "I stopped the night at minute 10 instead of 30 to keep room for steps C and D. Another stranger, or this one with a fresh session, could play the full 30 minutes.",
+  "I pressed the on-screen N test door in the morning park to see the ending card and the day after. That is a door, not play; the README and coordinator.md say so.",
+  "I took the 'diplodicus' and 'dinosuars' spellings back out of my suggested fixes after reading owner-notes: they are the owner's own words in the tower line.",
+  "In the morning I mended five pens by hand (about $13M) before learning that they mend themselves. I report this as a finding, not a mistake to repeat.",
+  "I graded Q6 as right because three rule buildings came, even though the 500 m ring I expected never appeared."
+ ],
+ "asks": [
+  "gameplay: say the night's goal in words, give 'next' one marker that shows distance, and use 'strongpoint' on screen before the end card.",
+  "gameplay or look: make the park's rails passable or readable at night: gates, vaultable low rails, rails lit when bumped. 124 s were lost inside one paddock.",
+  "gameplay: show crew deaths and the guard's save on screen, and give a message on being caught.",
+  "gameplay: check that the hostile pool comes from the park's animals; dilophosaurs attacked a park that had none.",
+  "builder: put a weapons count on the 'ARMOURY SHORT' ghost, or let armouries be stocked before the predator is placed; explain the hammer number and what Mend does.",
+  "builder: keep test-door labels off the player's screen, or behind a flag; remove the stray '=' on the float card.",
+  "core: the ghost's prices undercounted twice, and some places gave no ghost and no reason (04 §3.8–3.9).",
+  "sound: stop step.bump while standing still; put roll call, mend and the guard's save on screen as well as in sound."
+ ],
+ "dull_or_broken": [
+  "Most of the night was spent bumping into rails I could not see. The step.bump sound plays even while standing, so it stopped meaning 'blocked'.",
+  "Three night marker kinds with no words, and markers that are the same size near and far. I held E at relays I could not reach.",
+  "Caught twice in the opening tunnel with no message; I thought S had backed me off.",
+  "Crew died out of view, and the save was only sounds behind me.",
+  "Out of ammo at N≈408 with no reachable refill.",
+  "The underwriters' round asks nothing new: three identical MET cards and days 14–15 of pure waiting.",
+  "The armoury warning reads as a refusal and cannot be cleared before the predator is placed; $16M wasted.",
+  "In the morning, hammer numbers were unexplained and I paid to mend pens that mend themselves; 'THE RAPTOR SAFARI 12' and 'THE HUNTING GROUND 10' labels mean nothing on screen and do nothing when clicked.",
+  "A breakout sat waiting for about a minute while I clicked the greyed Run button.",
+  "Test-door texts on the player's screen name the twist.",
+  "17 fps at night against 60 fps in the builder."
+ ]
+}

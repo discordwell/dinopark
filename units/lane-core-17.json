@@ -1,0 +1,71 @@
+{
+ "lanes": [
+  {
+   "commit": "985bf483 (lane/core, with main b4ca8596 merged at 84deabc2). Step commits: 087f5605 step 1; b5e1ade5 step 3's tool; ac09f64e step 4's advisor mend; 0c057a29 riding on; 4dab64ea dearer eggs on; 2746e691 and 985bf483 TOWER.view's note.",
+   "typecheck": "pnpm -s typecheck: TYPECHECK-OK at 985bf483, on dinopark-w2 (/home/user/trees/lane-core/.audit/c17/gate-985bf483.txt). It also passed at every step commit.",
+   "tests": "Whole of vitest at 985bf483 on w2 (npx vitest run --maxWorkers=4): 291 files passed; 2387 tests passed, 7 skipped; VITEST-EXIT 0. pnpm build: BUILD-EXIT 0. node tools/save-check.ts: all checks passed. Earlier gate at 26903f44 (step 1 merged with main 12bbc8b5): 283 files, 2335 passed, 7 skipped; build and save-check green. GATE line written to ready.md at 20:00Z.",
+   "done": [
+    "Step 1 (087f5605). (4) Every letter still open closes at the cut with how:'night' (morning.ts), with a regression test in step11.test. Refusals now say what refuses: other-kind carries kind; {code:'night'} between the cut and the morning; a second runway gets 'most'. (2) Section 20's 12 count rows are now ranges marked '(core seventeen)'. tools/island-table.ts --ranges measures them, the check fails a row with OUTSIDE and exit 1, and play.test runs it. (3) 07 rule 19 and step 10's wording updated. siteOf: a held pen that is not the headline gets no gates (band.ts).",
+    "Step 1 small items, answered. One kind a zone is the rule (07 rule 4, judge A's guess), and the refusal now names the kind. The Ice Age letter waits 3 months into the investors' letter (rule 14 afterLetter), and the island screen draws neither bar.next nor IceView, so a person could not know it was coming. The forest matters to the rules (feeds 48, cover 12, view 0.4) and a track does not change terrain.",
+    "Step 2 (0c057a29). New seventh player 'shown' (players.ts shownPlan: takes the best number shown at each click). New tool tools/island-settings.ts with --undo. ISLAND_RIDING is on at {raisesStable:true, draw:1.5}: setting Roam on a herd that can be ridden raises the stable at its price, and riders draw 1.5 times. The two section 20 rows it moved were measured again in 07. Table sent to asks/coordinator.md.",
+    "Step 3 (b5e1ade5, 4dab64ea). New tool tools/island-money.ts with --undo: cash at each letter and at the cut, against the greedy cost of what would still raise guests or safety. ISLAND_EGGS is on at {rises:true, perList:24}: a head costs list price x (1 + heads of its kind held loose / 24). All ranged rows measured again with both mends. The grant was checked and does not move. Table sent to asks/coordinator.md.",
+    "Step 4 (ac09f64e). Seeds 7 and 18 found and mended. The advisor named s.7 with no click when only moving a pen aside or selling one made room for a station. adviceFor now names that move or sale (sellToMeet, moves first, ADVISOR.roomByMove 4). The advisor also no longer names a part that leaves a section unmet when the remaining cash cannot meet it (ADVISOR.keepsTheAct). Both apply to the advisor only, so the saved test parks do not move. Regression test: fbFlow.test 'the advisor and the Act', seeds 4, 7, 18; it fails on the old code at seed 4, day 11.",
+    "Step 4, TOWER.view: [5,7] decided, with each value's effect measured on the 20 parks and on the Tourist Board's round. Told to builder.md (19:34Z), ready.md and coordinator.md.",
+    "Step 4, other answers. The builder's screen already names a move when only a move makes a tower (towerWay), so I left it there; at [5,7] no park needs it. The saved compact park's need 'open' with click null is correct: demand 1757/1500 is met, and opening is the day's button, not a part.",
+    "Coordinator's breakouts ask: measured the follower's three zoo rounds over 20 seeds and wrote it to coordinator.md.",
+    "Step 5: written up, nothing built (coordinator.md 19:40Z).",
+    "Asks sent: island.md (refusal codes, SettingView.stable, rising egg prices, bar.next ice / IceView, trees under a track, letters closed at the cut) and gameplay.md (siteOf's pen gates never connect)."
+   ],
+   "measured": [
+    "Seeds 7 and 18, before the mend (.audit/c17/tb7.ts): every Tourist Board day had breaches [s7] and counted 0, need section s7 with click null. Cash $100-140M on seed 7, $72-108M on seed 18.",
+    "Section named with a null click while holding $20M+, follower whole game, seeds 1-20 (MIN=0 node .audit/c17/sectest.ts): old code 7 of 20 seeds non-zero (seed 7 had 14 such build beats); new code 0 on all 20, at both [3,5] and [5,7].",
+    "Tower table with the advisor mend (VIEW=a,b node .audit/c17/towerDay.ts 20). [3,5]: towers possible at the investors' letter 15/20; Series B met 17 (9 by the date); Tourist Board 20/20, 3 a day late. [4,6]: 19/20; Series B 20 (8 by the date, 2 after a bridge); Tourist Board 20, 4 late. [5,7]: 20/20 (6 upgrade, 14 pen, 0 move-only); Series B 20 (13 by the date); Tourist Board 20/20, all by the date.",
+    "[5,7] with the parks saved again (whole vitest in /tmp/c17-view, killed partway on the coordinator's load note): tests failed in frontback.test 5, fbView 2, fbFlow 1, words.test 4, island view 1, r161 2, leadV 1, testing/islands 1, testDoor 3.",
+    "Step 2, node tools/island-settings.ts [--undo], research seeds 1-20, locked/tours/roam/hunt %. Shown player: without 2/95/0/3, 2+ settings on 6/20 seeds; with 2/42/56/1, 20/20. The six scripted players are unchanged, 20/20 either way.",
+    "Step 2, shown player, what was shown against what it brought. Without the mend, Tours showed $3.1M and brought $6.5M a month. With it, Tours $2.7M / $8.8M and Roam $3.7M / $6.7M.",
+    "Step 2, node tools/island-table.ts with riding on: two rows moved outside their range (follower cut by part/bell 18/2; neglecter velociraptor leader 14). After measuring them again over 100 seeds: rows outside their range 0.",
+    "Step 3, node tools/island-money.ts [--undo], cash at the cut, median (without -> with): follower 269 -> 161; optimiser 372 -> 289; careful 330 -> 275; neglect 162 -> 113; firstTimer 150 -> 108; noSafari 444 -> 310; shown 76 -> 77. With the mend, the cost of what would still be useful is above the cash for every player.",
+    "Step 3, node tools/island-grant.ts: grant $12M against the largest shortfall $9.93M; 10/20 seeds short without the grant. Unmoved by the eggs.",
+    "Step 3, island-table money rows with eggs on: income % moves by 1 point; earned a month does not move. Ranged rows measured again: neglect seeds with 20-34 raptors 1..3 -> 2..6; follower pens out 5..6 -> 6..7; neglect no-click 0..3 -> 0..4.",
+    "Zoo breakouts, follower, rounds 0-2, seeds 1-20 (node .audit/c17/breakouts.ts): 35 breakouts. 19 are the scripted siren on Series A's first day (a fed triceratops on day 2); 31 fed, 4 hungry; $82.2M in bills, $1.0-5.0M each.",
+    "Step 5, node tools/island-idle.ts --zoo live: the firstTimer has 7 rules-idle months on 4 seeds (3, 5, 15, 19; months 0-3), against the brief's 18 on 7. Cash at the cut median $116M.",
+    "Saved test parks with the advisor mend (node tools/reference-parks-save.ts --check): all three equal."
+   ],
+   "not_done": [
+    "TOWER.view [5,7] is not committed. It rewrites the three saved test parks and breaks about 20 tests in 9 files, several of them other lanes' files that I may not edit. I asked the coordinator to schedule it as one landing; the diff is one line in data/frontBack.ts plus a run of reference-parks-save.",
+    "Step 2: Hunt still has no reason a player can see before the click (1-3% of the shown player's zones). Only Roam was mended.",
+    "Step 3: the mend takes money out but gives it no goal. Rising upkeep and an investors' sum to spend are named, not built.",
+    "Step 5: analysis only, as the brief said.",
+    "The coordinator's 17:16Z item 3 (Tours clears every tree): answered from the rules side; the picture belongs to the island lane, and I sent the ask.",
+    "07 still cannot be built as written in four places. Section 20's simulation figures fall outside what the rules make: first-timer cut 17.5 against 15..16, raptors 16 against 22..23, packs starved 20/20 against 17..19, noSafari K of M 2/5 against 3/5. Rule 4's 'one herd, one pack' is judge A's guess, not the owner's words. Section 5's Hunt has no number that shows its use before the click. Rule 14's Ice Age has no sign on the screen."
+   ],
+   "decisions": [
+    "ISLAND_RIDING on at {raisesStable:true, draw:1.5}, so Roam shows riders before the click; undo {raisesStable:false, draw:1} or tools/islandSettingsUndo.ts.",
+    "ISLAND_EGGS on at {rises:true, perList:24}, the first mend on the brief's list and in the owner's words about eggs; undo {rises:false}.",
+    "Section 20's ranged rows in 07 measured again with both mends on (node tools/island-table.ts --ranges); undo either mend and its rows go back to the 087f5605 ranges.",
+    "ADVISOR.roomByMove 4: before selling a pen to meet a section, the advisor tries moving each pen aside to its 4 best spots; undo 0 (sale only).",
+    "ADVISOR.keepsTheAct true: the advisor names no part that leaves a section unmet unless the remaining cash pays the fix; undo false.",
+    "Both advisor rules apply to the advisor only (the 'advising' flag in players.ts), so the optimiser's and careful player's saved test parks do not move; undo by dropping the flag, which moves all three parks.",
+    "TOWER.view stays [3,5] in code while [5,7] is my number, because landing it rewrites the shared test parks; undo is to commit [5,7] with reference-parks-save once the coordinator schedules the re-pins.",
+    "The zoo's breakout numbers stay as they are: the cost is small and the day-2 siren is the builder's rule; undo none."
+   ],
+   "asks": [
+    "coordinator (asks/coordinator.md 19:40Z): schedule TOWER.view [5,7] as one landing with the saved test parks redone, and have the owners of words.test, leadV.test and testDoor.test re-pin on the same main. Rule on keeping ISLAND_RIDING and ISLAND_EGGS on.",
+    "builder (asks/builder.md 19:34Z): TOWER.view is [5,7], and each value's tower and Board table is in that line. The seeds 7 and 18 shut round was the advisor's fault and is mended. towerWay stays in fbView.ts.",
+    "island (asks/island.md 19:45Z): draw the 'night' refusal, other-kind's kind and the runway's 'most'; SettingView.stable on the Roam button; egg prices already in the offers; bar.next 'ice' and IceView, never drawn so far; keep the forest's trees under a track; letters closed at the cut.",
+    "gameplay (asks/gameplay.md 19:45Z): siteOf's pen gates never connect (nearestCell picks a diagonal cell; 0 gate edges on 60 parks). Say whether gates should be walkable and I will mend it."
+   ],
+   "dull_or_broken": [
+    "Hunt is a setting nobody reading numbers picks. Its preview shows kill money only on surplus raptors a safari moves in, and it never wins on guests.",
+    "Previews understate: Tours shows about $3M and brings $6.5-8.8M a month, so the number on the switch is not what the click brings.",
+    "Guests above a letter's ask earn only their fee, so money piles up: $108-310M median at the cut even with dearer eggs. Something always remains worth buying, but nothing asks for it.",
+    "Large plant-eater herds of 4 heads never breed on scrub or forest (stegosaurus, C=10: floor(0.84) = 0 young), so a bought lot of 4 stays 4.",
+    "The Ice Age arrives silently 3 months into the investors' letter. The stranger had only about 2 months left for it.",
+    "A lobbied first-timer has up to 4 opening months where nothing the cash pays for raises pay: $3.5-11M after the crates against a $20M first safari.",
+    "In the zoo, every game has a breakout on Series A's day 2 by rule (a fed triceratops). A hungry dilophosaurus (8% a day) is likelier than a fed raptor (6%), yet the bubble 'Hungry ones get out more' does not match what a player sees.",
+    "Before the mend, the advisor could name a pen whose path closed the park for the day and then name the section with no click. Fixed for the advisor; the optimiser and the careful player can still do it.",
+    "At TOWER.view [3,5], 5 of 20 follower parks cannot make a tower at all at the investors' letter."
+   ]
+  }
+ ]
+}

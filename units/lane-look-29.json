@@ -1,0 +1,67 @@
+{
+ "lanes": [
+  {
+   "commit": "e6d35df3 (lane/look). Gate asked in asks/ready.md at 2026-12-20T00:1xZ.",
+   "typecheck": "pnpm typecheck: clean on w4 at e6d35df3 (TSC-OK), and locally before every commit from ff6a106a on. One slip: e8c672b6 went in with a Tick type error because a `| tail` hid the exit code. 864683b7, the very next commit, fixed it.",
+   "tests": "On w4 at e6d35df3, `npx vitest run --maxWorkers=3`: Test Files 316 passed (316); Tests 2566 passed | 7 skipped (2573). pnpm build: BUILD-OK. node tools/save-check.ts: \"all checks passed\". pnpm check:opening: exit 0. The tree is clean and main e1b7ef8e (the last PUBLISHED) is merged. Main has since moved to b03145fb (rulings R183 to R185 and the island merge, with no PUBLISHED line yet); that is not merged.",
+   "done": [
+    "Step 1 (under way only): the helicopter and its board are gone. The shelter door draws plain (strongpointDoor([])). Way's commits already gated the arrow, job marks, corner sign and lit way. mapNight.test.ts fails if any of these shows on the three parks; today's night still shows them, so the test is not empty.",
+    "Step 1: the folded-map prompt now uses the artist's foldedMap (6869b5b6). It shows while an objective is new and clears when the map is raised (test).",
+    "Step 2: under way the held map is the art's night sheet (fp.map variant 1 with its own grips, no fp.hands). It sits at MAP_FACE.way {lift 0.027, toward 0.085} so the face spans 33.3% to 99.2% of the frame height (heldMap.test). This also applies to the map held up out of the door (opening.ts heldParts).",
+    "Step 2: the pencil marks are now the artist's pencilBearing and pencilPlace (e553d0c4). The circle has a least size (PENCIL.leastPixels) and racks are drawn crossed when emptied. The lesson line and the two margin drawings show once.",
+    "Step 3: wrote the instrument (tools/look/map-read.ts, map-score.ts) and did two blind passes. The pass with the artist's pencil found the fan hiding the airstrip's ring, so the places are now drawn over the bearing (34c3ee80, regression test pencilOrder.test.ts). Frames after the fix show the ring through the fan.",
+    "Step 4: the booth (station.checkpoint), both wrecks (vehicle.helicopter-wreck, variants 0 and 1) and the town's gate (gate.containment, 'closed' until WayView.gate.open reaches 1) are drawn from WayView (test on three parks). tools/look/way-places.ts takes frames at 8, 20 and 30 m. At way's old placement the wrecks sat inside the shelter's walls and did not show. I asked way to move the apron out to the step; they did, and I confirmed 7 m works.",
+    "Step 4b: tools/look/landmarks.ts checks R182 (5) on 3 parks and 3 islands. pencil.test.ts checks over 3-minute walks on 3 parks that the circle always holds the true place and the fan the true facing. That test now walks with today's bot, because way's map reader stands still to read the map.",
+    "Pistol under way (art/checkpoint): hands variant 4 (6 when hurt), the pistol and hands share one clip, dry it holds the slide back (variant 1), no fx.muzzle with it, and the brass row is the kit's pistolRound in seven places (four, then three). Tests in mapNight.test.ts and brass.test.ts.",
+    "Step 5: the artist's blood replaces the old red rim on both nights (bbf79d24). The red wash is gone under way. RED_WASH.today stays true, waiting for the coordinator to say the growl check is green.",
+    "Step 5: the first-hurt line from R181 (3), HURT_TOLD 'You are hurt. One more hit kills you. A lit station mends you.' (dated comment). It shows for BREACH_HUD.hurtToldSeconds from gameplay's BreachState.hurtTold, only while that first hurt is the current one (test).",
+    "Step 5, R182 (3): a 'Show sounds' setting for sound marks, off by default (775dbf55).",
+    "Merged main e1b7ef8e, way da51d927 and then 6b86e33a (renamed my airstrip reads to 'airfield'), art/checkpoint and art/blood. Replied to way at 22:18Z, 23:12Z and 00:0xZ."
+   ],
+   "measured": [
+    "Today's night is pixel-identical: main 91b04a32 against lane 26bc2fdf, 12 frames (3 parks × door/walked100 × down/up), 0 of 518400 pixels differ in each. Commands: `node tools/look/map-night.ts <dir> --today --only down,up` on w4 (base worktree .audit/r29/base at 835f63a0 = main + the tool), then `node tools/look/png-diff.ts a b --over 0`. The later commits under way (way 6b86e33a merge, rename, first-hurt line) were not re-shot. The first-hurt line touches both nights, but only when hurtTold is set, and main's rules never set it.",
+    "Blind pass before (my own pencil, compact, 12 places): first frame up median 11 m / 40 degrees off, worst 36 m / 56 degrees; after ten seconds held median 4 m / 4 degrees, worst 8 m / 15 degrees. Command: `node tools/look/map-score.ts .audit/r29/w4/read-before/truth.json .audit/r29/guesses-before.json`.",
+    "Blind pass after (artist's pencil, compact, sprawling and exposed, 36 places): first frame up median 15 m / 33 degrees off, worst 39 m / 111 degrees; after ten seconds held median 6 m / 4 degrees, worst 15 m / 123 degrees. Command: `node tools/look/map-score.ts .audit/r29/w4/read-after/truth.json .audit/r29/guesses-after.json`. The fan hid the ring at compact-04 0 s (67 degrees off), compact-05 0 s (77) and exposed-12 0 s (63). Sprawling-04 (111 and 123) had two rings about equally far (199 m and 212 m) and I misjudged the paper's squash: the truth's sheetPerMetre is 0.5 vertical, I assumed 0.58.",
+    "Held map face span under way: 33.3% to 99.2% of frame height at 16:9 (scratch measurement in vitest of fp.map variant 1 at lift 0.027 / toward 0.085; at the art's own pose it is 40.8% to 96.5%). Held by heldMap.test.ts at 1/3 ± 0.01 top and bottom ≥ 0.97 at 16:9 and 16:10.",
+    "Landmarks, walk points with no burning lamp in view at the night's start: compact 22/157 (14%), sprawling 32/186 (17%), exposed 27/198 (14%), islands thin 23/128 (18%), rich 18/146 (12%), fenced 23/155 (15%). With every relay on: 0% everywhere. Places with no 5 m tall thing within 24 m: 0 on all six. Command: `node tools/look/landmarks.ts --islands --json .audit/r29/landmarks.json`.",
+    "Gate at e6d35df3 on w4: vitest 316 files, 2566 passed, 7 skipped. Command: `bash ~/look-gate.sh` via on-worker.sh, log .audit/r29/gate-e6d3.log."
+   ],
+   "not_done": [
+    "The checkpoint scene's clips (takePistol, takeMap, eye path, booth-parented props). Actors' 23:45Z message says they are doing the hand-over; I did not draw the scene itself.",
+    "Folded-map and pistol frames with the new pistol were taken (.audit/r29/w4/hurt, places3), but there is no full pistol state sheet (aim, empty, lower clip on opening the map). The 'lower' clip on raising the map is not played: the pistol and hand are simply removed while the map is up.",
+    "Shelter sockets under way: building.strongpoint by night always draws at least two sockets. I asked art for a socketless variant (asks/art.md 23:10Z).",
+    "Addendum 30 (2), the plant-eater read as a raptor and the sight opening over any animal: not reproduced and not changed. art/night-reads 12ae00db, accepted at 23:58Z, is not merged.",
+    "Addendum 30 (4), faces on the ending card: not done.",
+    "Addendum 30 (3), dim lightning icons on posts: not reproduced on today's night, which this round froze. Under the map's night no job mark is drawn (test). But a cyan lightning ring on a post still shows near the compact airfield in .audit/r29/w4/places3/compact-wrecks-30.png and needs identifying.",
+    "Step 6 (island pens behind ?islandcut=) was not started.",
+    "Main b03145fb (R183 to R185) is not merged; the gate run is at e6d35df3 with e1b7ef8e merged.",
+    "R183 says the map knock goes under the map's night. My knocked-map branch under way (night sheet hung low) is now probably dead code and is not removed."
+   ],
+   "decisions": [
+    "Under way the raised map is fp.map variant 1 lifted 0.027 m and brought 0.085 m nearer than the art's pose. The packet says identity, but at identity it covers only 41% to 97% of the frame, and 08 section 2.2 asks for the lower two thirds. Undo: MAP_FACE.way lift 0, toward 0.",
+    "No fp.hands while the night sheet is up, because the packet says the grips are part of the sheet. Undo: push the held:hands entity again in the raised branch.",
+    "The places (rings, racks) are drawn over the pencil bearing, because the blind pass showed the fan hiding a ring. Undo: put the bearing back last in drawPencil.",
+    "In the pencil test, the map-night frames and the map-read tool, today's bot does the walking: way's map reader stands still to read, so the circle never loosened. The rules still run the map's night. Undo: call nextBreachInput(act) directly.",
+    "The first-hurt line sits low in the middle (bottom 24vh) for 6 s (BREACH_HUD.hurtToldSeconds, a guess), shown only while the save's first hurt is the current one. Undo: change the CSS or the constant.",
+    "The pistol's carry uses the rifle's gait timing (walked metres / pace); fire uses the rules' 0.3 s cooldown, so the pistol's 0.37 s fire clip is cut short by 0.07 s. Undo: time it from PISTOL data when way adds it.",
+    "The gate's open pose switches at WayView.gate.open >= 1, because the art's clips are static held poses. Undo: switch at a different share.",
+    "The ready line names e6d35df3 with main e1b7ef8e merged rather than merging the unpublished b03145fb and re-running 40 minutes of checks."
+   ],
+   "asks": [
+    "Art (asks/art.md 23:10Z): a building.strongpoint night variant with no way-in sockets, for the map's night.",
+    "Coordinator: say when the growl check is green so I can flip RED_WASH.today to false.",
+    "Coordinator: confirm the gate takes e6d35df3 with e1b7ef8e merged, or have me merge b03145fb and re-run.",
+    "Way: nothing open. The apron at 7 m reads well, and the airfield rename is merged."
+   ],
+   "dull_or_broken": [
+    "The fan when first raised is wide (90 to 180 degrees) and reads as a big blue wing or teardrop more than as a pencil fan. On my reads it was 33 degrees off at the median. Ten seconds of holding narrows it to a clear key shape (4 degrees off at the median).",
+    "When two rings lie at nearly the same distance (sprawling's start), the squashed isometric paper makes it hard to tell which is nearer.",
+    "The shelter by night still shows a helicopter board with two lightning sockets under the map's night: a job sign where none should be (waiting on art).",
+    "A cyan lightning ring on a lamp post shows near the airfield under the map's night (compact-wrecks-30); it may be read as a job.",
+    "The pistol at carry fills the lower right quarter and looks bright silver in the dark; with the blood on it can dominate the frame.",
+    "The map raised out of the door carries no pencil circle in the first frames: the opening's tail holds the paper before the rules give a circle.",
+    "way-places.ts on sprawling puts the 30 m gate shot inside a station building. That is the tool's placement, not the game, but those frames are useless."
+   ]
+  }
+ ]
+}

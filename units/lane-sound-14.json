@@ -1,0 +1,67 @@
+{
+ "lanes": [
+  {
+   "commit": "1bd2f1f7 (lane/sound; main e1b7ef8e merged, and main has changed only STATUS.md since; git status empty)",
+   "typecheck": "pnpm -s typecheck: exit 0 at 1bd2f1f7, on dinopark-w2 (.audit/r14/gate-5.txt, 22:36:08 to 22:36:09Z).",
+   "tests": "Gate run on dinopark-w2 at 1bd2f1f7, on the committed head with a clean status (.audit/r14/gate-5.txt). Vitest (maxWorkers=4): 307 files passed, 2488 tests passed, 7 skipped. pnpm build: exit 0. node tools/save-check.ts: \"all checks passed\". pnpm check:opening: exit 0 (\"ok: caught after standing still...\"). pnpm check:first-half: exit 0 (\"tower check: all passed\"). npx vitest run src/purity.test.ts (local): 1 passed. The ready line was appended to asks/ready.md at 1bd2f1f7. Earlier gates: gate 1 at 02a922f0, gate 3 at c1418082 and gate 4 at 6d2e5d91 were all green, but main moved each time, so I merged main and ran the gate again.",
+   "done": [
+    "Step 1, the island is heard (aebf2be7 and later): island.arrive plays on the island's button (round 13: NOTHING). The island has its own bed (sea on two shores, wind in palms, birds, the town's murmur and a G-major pentatonic steel band far off). Penned animals call from their pens; raptors only while in view. Herds call only when the view is close. Money in is island.takings (coins counted by net) and money out is island.coin. Also heard: island.young at the zone with the most born, park.starLost at the zone with the most starved, verdict.missed and verdict.bridge, park.plot for land, island.set.locked/tours/roam/hunt, island.build, and island.loose with the animal's call. A month with nothing in it plays park.month + island.takings only. Every sound comes from a field already in the island's state. Code: src/game/sound/islandSound.ts, beds.ts createIslandBed, and ISLAND_BED, ISLAND_SOUND and ISLAND_VOICES in src/core/data/sound.ts. 7 tests in islandSound.test.ts.",
+    "Step 2: tools/sound/island-heard.ts walks the move by whatever button shows, listens close on the landing and across the whole island, runs ten months, then buys a herd and a station and listens close (543c6eb7). docs/proof/sound/island-heard.txt has the after record, a minute-by-minute account against round thirteen (kept below it as the before) and the list of what is still silent (cebc7568). The day table was rendered again at the final levels and day.md's table updated (ee6ed639): 0 confusable pairs, 0 louder than deserved.",
+    "Step 3: rifleFull plays rack.full, its own voice (locker, a round lifted, pushed twice against the full magazine, locker shut). Its first level was 14 dB too quiet and is now raised to rack.empty's level (ee6ed639). packCries plays pack.cry 0.83 s after the event where it stands; packComes plays nothing of its own, and the hunt's call is heard in the same frame. The staged night was recorded again on main in docs/proof/sound/stage-heard.txt (02a922f0). Gameplay round 21 reached main, so blocked.blocker 'penGate' now plays step.bump.gate (the bump, then the gate's mesh shivering, its latch knocking, its chain), while a pen fence stays step.bump; test in job.test.ts. bigOneLeaves plays animal.settle where the big one gave up, and the scene keeps it, as homeward with even feet and hunting no one, until it is within HOMEWARD.homeMetres of its pen's middle; 2 tests in scene.test.ts (d7c32302). Stranger Y's three (add5d79f): the advisor's bloop is held while a card is up and plays after it goes; a day's end with no change in money plays nothing, a fall plays island.coin and only a rise rings ui.cash; and MoveFrame.dead (a dead click) plays ui.refuse.",
+    "Step 4, proofz: each line is mended or answered in island-heard.txt (42125858). 'Neither miss played a verdict sound': mended with verdict.missed and verdict.bridge. 'My dilophosaurs died silently': mended with park.starLost at the zone. The silent banner swap: mended by those two. Nine minutes of ui.refuse after the month-21 freeze: answered, not changed; each refuse is the true answer to a refused click, and the freeze is the island lane's (asked in asks/island.md). Clicks landing on the land behind: answered; that is the button row's fault, the island lane's.",
+    "Step 5: docs/proof/sound/for-ears.md holds five one-listen questions. The island's day is Q1 (bed:island-out, bed:island-landing, takings:6 against coin), then the far wound, the struck sounds, behind you, and the mate.",
+    "Merged main four times (8d80eceb, ecc13e88, 7bec335e, c1418082, 6d2e5d91, 1bd2f1f7). The 6d2e5d91 merge had a conflict in islandScreen's imports, resolved by keeping both the island's hearing and ISLAND_BRIDGE."
+   ],
+   "measured": [
+    "Island bed, loudness over 60 s (node tools/sound/table.ts day, .audit/r14/day-table-2.txt): bed:island-out -33.1 LUFS, max -25.3. bed:island-landing -34.6 LUFS, max -27.0. bed:island-herd -35.9 LUFS, max -27.3. bed:island-town -33.1 LUFS, max -21.9. For comparison, the zoo's beds: bed:island -35.4, bed:first-pens -32.4, bed:park -29.7.",
+    "Island bed parts (same command): sea -34.3, palms -40.9, town -35.2, birds -39.1, pens -35.2, herds -36.6, guests -38.8 LUFS.",
+    "Island cues, max (same command): island.arrive -16.4; takings:1 -23.1; takings:6 -19.9; young:gallimimus -22.7; build -19.1; set.locked -19.9; set.tours -22.5; set.roam -19.8; set.hunt -20.1; loose:gallimimus -22.7.",
+    "Day table, same command: 0 pairs a person could confuse and 0 louder than they deserve. Run time real 6m1.6s.",
+    "Nearest neighbours among the island's sounds (colour + shape dB, day.md): takings:1 ~ ui.cash 1.4 + 5.2 (the closest; nearly the same colour, shape just over the 5 dB threshold); set.hunt ~ move.island 1.7 + 8.5; build ~ move.bad 2.1 + 12.3; young ~ park.star:1 2.7 + 6.8; roam ~ hunt 3.2 + 7.2; set.locked ~ set.tours 6.2 + 11.8; island.coin ~ park.month 4.6 + 6.3; loose ~ crate:velociraptor 4.3 + 11.2.",
+    "rack.full (node tools/sound/table.ts rack.): -42.4 max at level 0.09; -33.0 at 0.45; -28.6 at 0.75. rack.empty is -28.5. Nearest is pack.wound, 3.8 + 7.7.",
+    "step.bump.gate (node tools/sound/table.ts step.bump): with the first gains, 2.4 + 6.7 from step.bump. After raising the gate's own parts, -19.4 max; at level 0.09, -23.8 max (step.bump -24.1). Nearest is member.rifle, 6.3 + 5.7.",
+    "Night table (node tools/sound/table.ts, .audit/r14/night-table-3.txt): 3 confusable pairs (save:* against save:large:triceratops) and 9 louder than deserved. The night table before this round's changes (night-table-1) showed the same pairs; with rack.full still too quiet it had 11, now 9.",
+    "Island record (node tools/sound/island-heard.ts 1, .audit/r14/island-heard-3.txt, real 2m54.8s): island.arrive at 22.2 s; bed.pen:* calls throughout; bed.band about every 10 to 20 s; island.set.tours at 49.1 s; island.takings:1 every month 1 to 16 (+5.6M a month); island.loose + bed.herd:gallimimus at 135.2 s; island.build at 136.5 s; bed.herd twice per 10 s close on zone 17; verdict.bridge at month 13; verdict.missed at month 15. island.young was never heard: no birth in 16 months.",
+    "Staged night (node tools/sound/pack-heard.ts sprawling 2 finisher, .audit/r14/stage-heard-finisher-2.txt, real 35 s): 17.3 min, packCries 5. Each pack.cry is heard 0.83 s after its event, at the same metres and pan; its hiss follows 2.13 s after the event. One 'NOT within a frame' line (packFollows pack 13 at 45 m), the same as round thirteen: a second follow is not started while the first is held."
+   ],
+   "not_done": [
+    "No separate ready line after step 2. Gate 1 at 02a922f0 was green but main moved before I wrote it, so there is one ready line at 1bd2f1f7 covering all five steps.",
+    "island.young has never been heard in a played run (no birth in 16 months on seed 1). Only its test and its table row cover it.",
+    "I did not record gameplay's .audit/r21/wait run again to hear the big one leaving and walking past at 10 to 12 m; only the unit tests cover it.",
+    "packGivesUp (pack's R167, mapped to [] on main) still has no voice. It was not in my brief, and the coordinator's 21:15Z line said to end the round.",
+    "The new owner direction (ADDENDUM 22/23: prowling and a growl before every attack, op=heard printing side and distance) is next round's work, not started."
+   ],
+   "decisions": [
+    "The island's band is a G-major pentatonic steel band, far off and wet, so nothing in the bed hints at the night. Undo: ISLAND_BED.town.band in src/core/data/sound.ts.",
+    "Penned animals are heard at any zoom while in view; raptors are heard only in view. Undo: pensHeard in src/game/sound/scene.ts.",
+    "Herds are heard only when the view spans 1100 m or less. Undo: ISLAND_BED.herds.closeSpanMetres.",
+    "Month-end sounds play one after another, 0.75 s apart, not all at once. Undo: ISLAND_SOUND.monthGapSeconds.",
+    "Takings count one coin per $5M of net, up to six. Undo: ISLAND_SOUND.takings.",
+    "A month with nothing in it plays park.month and takings only. Making a quiet month audibly different would need a new sound for nothing happening.",
+    "A build is not heard when the setting changed in the same click, so Tours does not also hammer for its track. Undo: islandSoundsFor in islandSound.ts.",
+    "A day's end with no change in money plays nothing (stranger Y), and a fall plays island.coin. Undo: the dayEnd branch in src/core/view/sounds.ts.",
+    "rack.full is set to rack.empty's loudness (level 0.75), and its brass ring is lowered to 0.12 so the locker and the pushes carry it. Undo: VOICES.rackFull.",
+    "Only a held pen's shut gate (penGate) gets step.bump.gate; fences, ground gates and the rest stay step.bump. Undo: the 'blocked' case in sounds.ts.",
+    "bigOneLeaves reuses animal.settle (a large animal backing off) rather than a call, so leaving does not sound like searching. Undo: the 'bigOneLeaves' case in sounds.ts.",
+    "The big one walking home is heard as even feet on the gait at the limp's large volume, homeward and not hunting, until it is within 3 m of its pen's middle. Undo: HOMEWARD and the homeward branch in scene.ts.",
+    "I left each ui.refuse after proofz's month-21 freeze as it is; a 'frozen' sound would paint over the island lane's bug."
+   ],
+   "asks": [
+    "island (asks/island.md, 19:11Z, again at 20:4xZ and 22:1xZ): drop islandScreen's ui.cash at the grant/quest/kitchen line and at the new bridge moment. They land on top of island.takings and verdict.bridge, and island-aa line 131 says 'ui.cash compared with island.coin was never clear'. Also: tell me the event when 'Missed; on to the next' leads somewhere. My three edits in islandScreen are marked 'Edited by sound (round fourteen)'.",
+    "gameplay (asks/gameplay.md): blocked.blocker and bigOneLeaves are now voiced at d7c32302, and I edited your marked line in sounds.ts. Please record the .audit/r21/wait run again to hear the pass at 10 to 12 m.",
+    "builder (asks/builder.md, earlier this round): count dead clicks as MoveFrame.dead in moveScreen, so ui.refuse plays for them; show the day's takings and stun cost as one sum on screen."
+   ],
+   "dull_or_broken": [
+    "Ten quiet island months sound alike (park.month + island.takings:1 each), because the rules gave the same +5.6M with nothing else. The island's clock has no audible arc until a letter, young or starving changes it.",
+    "island.takings:1 and ui.cash are nearly the same colour (1.4 dB) and only 5.2 dB apart in shape. While the island lane still plays ui.cash at a grant and a bridge, a player hears two tills that mean different things.",
+    "Month 1 on the island plays verdict.met, ui.cash, advisor.say and island.takings together; that is a lot of sound for one moment.",
+    "Land bought on the island is the zoo's park.plot, and a zone's first click is ui.click with nothing selected; it takes a second click to buy. Island-aa found the first click confusing.",
+    "island-aa: a stegosaurus drop was refused three times with only ui.refuse and no reason. The sound is honest, but it is the only answer the player gets.",
+    "proofz: after the month-21 freeze, every click is ui.refuse, forever. The game, not the sound, is stuck.",
+    "fbSounds' new till test would not fail on the old code on follower seeds 1 to 3: every day's end there has net > 0 (+9.58 to +58.7), so only the hand-built cases in the test exercise the change.",
+    "In the night table, three save:* rows stay confusable with save:large:triceratops and nine sounds are louder than deserved, all as before this round.",
+    "In the staged night, a second pack's follow 45 m away is not heard while the first's is held (by design)."
+   ]
+  }
+ ]
+}

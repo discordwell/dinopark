@@ -1,0 +1,68 @@
+{
+ "lanes": [
+  {
+   "commit": "f09119b6 (lane/island). The full checks ran at ac7b5c7d; f09119b6 adds only docs/play/island-screen-4 on top. Gate asked for ac7b5c7d in ready.md at 22:11Z, replacing the 20:35Z ask for 3629578e.",
+   "typecheck": "pnpm typecheck clean at every commit. On dinopark-w2 at ac7b5c7d: TYPECHECK OK (/home/user/trees/lane-island/.audit/r4/gate4.log).",
+   "tests": "At ac7b5c7d with main 4e38c30e merged, on w2 (.audit/r4/gate4.log). The whole of vitest: 305 files, 2471 passed, 7 skipped. pnpm build ok. node tools/save-check.ts: all checks passed. pnpm check:opening: ok. pnpm check:island: passed, including the new parts (hand: fall-through and Escape; dayover). The six players matched the rules, with 38/46/40/38/37/42 acts made by the screen's own buttons. New regression tests: view.test \"prices each lot as the bar charges it wherever it goes\"; islandClock.test \"stands at the end when the day is over\"; islandWords.test (penName, R168, refusal words); islandLines.test (a reload does not say old lines again). Each new check:island part fails with its fix taken out, shown in fall3.log, gate2.log and gate3.log.",
+   "done": [
+    "Step 1: the stand-ins list went to asks/coordinator.md at 18:17Z.",
+    "Step 2: each unexplained item is settled. It explains itself, arrives later, or goes; the table with frames is in docs/play/island-screen-4/README.md. Heads before every '+N' (2-more-heads). Locked's hover shows its pens' heads (2-locked-hover). The full mark on the letter's count (2-beds-full). The rex wish and the T. rex lot lit (2-rex-lit). The wheel picture (2-first-wheel). 'View \u00d7N' replaced by art's eye, leaves and coast marks (2-view-grass-held). The build bar names a piece only when it is lit, held or named by the line, so it stays one row (2-build-bar, 2-build-bar-hover). The red raptor head, high land, Town and the band's ends arrive later with their lines. words.md has the round-four row.",
+    "Step 3 drawn: broken pens show hollow red stars and 'Month N', near and far (3-broken-pen-far, 3-broken-pen-close, 3-pen-mended-close). Each pen's tag shows its stars. The land's cover shows as leaves with bars on a hold (2-view-grass-held). The restaurant: lit, then built, then its takings rise over it (3-restaurant-lit, 3-restaurant-built, 3-restaurant-takings).",
+    "Step 4: art/island-marks 971d5dfb is merged and wired as its packet says: coats on crate heads, pen tags and pen bodies, far and close; the hunter's face; rexWish; ridingIcon; the land marks; wheelZoom; councilSeal. Frames 4-coats-landing, 4-coats-close, 4-coats-far, 4-herd-coats; the before frame is island-screen-3/1g-coats.",
+    "Step 5, (1) frames: what grew was how often the whole island was drawn. Every walker step drew a full picture, which costs 1.0 to 1.4 s on w2. Walker pictures are now held to a tenth of the page's time (ISLAND_LOOK.walkDrawShare).",
+    "Step 5, (2) the click guard: a press counts only on what lay under the pointer when it last moved. check:island hand rests the pointer on the fence button, builds a fence and presses: with the guard taken out, that press bought the moat.",
+    "Step 5, (3): round three had already made the meet a moment. This round the bridge and the miss became moments on the letter, edged red, and the bridge's +$10M rises into the cash (5-bridged-moment). The answer is in asks/coordinator.md.",
+    "Proofz extras: Escape lets held land go (a regression in check:island). The month bar stands full at the cut instead of looping. Reloading no longer says the old lines again. Pen tags use the zoo's name ('Tyrannosaurus', not 'tyrannosaurus').",
+    "Coordinator 20:08Z, 20:18Z and 20:32Z: the day's end now says 'The day is over. Night comes next.' That line stays, no zone opens, no tip shows and the bar stands full (5-day-over; check:island --only=dayover plays seed 6 to the stake that cuts). The species buttons' '$0M': fixed in core's view, core told. A herd refused on another kind's zone is stamped 'STEGOSAURUS LIVE HERE'. The builder is told that onCut is on main and that the bell and night are theirs.",
+    "R168: the landing line starts with 'See...'.",
+    "Step 6: the frames are in docs/play/island-screen-4 with a README. It holds each item and its frame, the word counts, the before and after numbers, and a second pass as a stranger told nothing (I made that pass myself, since I may not start subagents).",
+    "Gate asked after step 2 (3629578e) and at the end (ac7b5c7d)."
+   ],
+   "measured": [
+    "Frames drawn a second on a played island, noSafari seed 1, months 1/6/11/16/20, from `node tools/island-fps.ts --played --months=0,5,10,15,19,20` on w2. Before (f97c95eb, .audit/r4/fall3.log, 4 s windows): 60.0 / 24.5 / 10.0 / 11.5 / 11.3, and 3.5 at the cut. After (3629578e, .audit/r4/gate2.log, 15 s windows): 59.6 / 56.0 / 59.7 / 60.0 / 58.9, so month 20 is within 2% of month 1. 30 s after the cut: 52.5. The first frame at the cut was a single 14.9 s picture.",
+    "What grew from month 1 to month 20 (same command): triangles 176,779 to 244,129; draw calls 69 to 123; elements 584 to 858. A picture's cost ran 458 to 1,418 ms across runs, which is noise from w2's load of 13 to 21.",
+    "Fall-through regression, `node tools/island-screen-check.ts --only=hand` at c3abcd39 with the guard taken out by sed (.audit/r4/fall3.log): FAILED 'cash $34.8M to $24.8M'. With the guard: 'a press did nothing'.",
+    "Day-over regression, `--only=dayover` at a9f60994 with eba698da's screen put back (.audit/r4/gate3.log): FAILED four ways (no line, the zone opened twice, the line put away). With the fix it passes: the month bar at 60 of 60 s, 0 buttons.",
+    "Escape regression, `--only=hand` with the Escape fix taken out (.audit/r4/gate2.log): FAILED 'Scrub $4M 32 Click again to buy stood on'.",
+    "Lot price: `npx vitest run src/core/island/view.test.ts` with the old view.ts: 'stegosaurus: expected 0 to be greater than 0'.",
+    "Bar words, `python3 .audit/r4/count.py .audit/r4/base-shots.log .audit/r4/shots3.log ...`: 14 to 12 (keep hover), 14 to 7 (landing selected), 17 to 6 (far zone). The held-land tip lost 'View \u00d70.56'.",
+    "Paint cost, from the island-shots-4 cost lines (.audit/r4/shots2.log vs shots3.log). Landing close: 233,010 triangles and 117 calls before, 232,978 and 131 after. Whole island: 219,142 and 115 before, 218,989 and 109 after. Milliseconds ran 196 to 1,215 at one commit, so no fps figure."
+   ],
+   "not_done": [
+    "20:32Z (2): rows still move under the pointer on a month tick, a setting or the T. rex row appearing. The click guard turns a press on a moved button into nothing, so nothing wrong is bought, but the movement itself is not stopped.",
+    "20:32Z (3) partly: the Ice Age's fourth part in one month is still refused with a sound only. Its refusal code 'most' also means 'runway already built', so it needs its own words.",
+    "20:32Z (4) the airstrip line, (5) opening far out and easing in, (6) beds and wanted shown outside a hover, (7) the Tours hover on high land, (8) the rest of the unexplained list.",
+    "'What it is doing' for close-up animals is not done.",
+    "The switch sitting over its own zone's pens (proofz 040, island-aa) and Locked's pay reading higher than Tours' (proofz 040/041, probably core's switch view) are not looked into.",
+    "Loose herds stay unpainted. A herd/pack coat field is asked of core.",
+    "The 14.9 s first frame at the cut is not looked into. The builder's night takes the screen at that moment.",
+    "The 2-view-forest-held and 2-keep-off-hover frames were not produced in the final shots run. 2-view-grass-held shows the cover marks instead."
+   ],
+   "decisions": [
+    "Walkers step at most as often as keeps their pictures to a tenth of the page's time (ISLAND_LOOK.walkDrawShare 0.1). On w2 the animals barely walk, about one step every 10 to 13 s. On a GPU they still step every 0.5 s. Undo: set walkDrawShare to 1 or remove the check in islandScene walk().",
+    "I measured fps on the noSafari player, not the follower: the follower is cut at month 15 and never reaches month 20. Undo: island-fps --player=follower.",
+    "The day-over line is ours: 'The day is over. Night comes next.' (ISLAND_LINES.dayOver; 'over' added to the judged words). Undo: change the text in islandWords.ts.",
+    "I fixed core's lot price in src/core/island/view.ts myself, as the coordinator's 20:08Z allowed for causes in the rules, and told core. The T. rex lot now reads its pen's $31M, so step10.test changed from 30 to 31. Undo: revert eba698da and 81555008.",
+    "A refusal on another kind's zone reads '<KIND> LIVE HERE', from core's suggested wording. Undo: drop the other-kind branch in REFUSAL.",
+    "When the day ends, the screen also zooms out to the whole island. Undo: remove zoomTo(null) from dayEnded().",
+    "In the asset-names merge conflict I kept both IslandMark (art/island-marks) and IslandNightPiece (main). Undo: none needed; both are type-only.",
+    "Unlit build-bar buttons show their price only when it can be paid or is short. A built piece that offers nothing shows only its icon (3-restaurant-built). Undo: always show the price in drawBuild."
+   ],
+   "asks": [
+    "core (asks/core.md): a herd/pack coat field; LandAdds.coast; a note that I changed view.ts's lot priceM and step10.test.",
+    "builder (asks/builder.md): IslandStart.onCut and morning are on main, so your cast can go; the bell and the night are yours.",
+    "coordinator: gate ac7b5c7d (ready.md 22:11Z). Status on 20:18Z and 20:32Z, with what is not done, is in asks/coordinator.md."
+   ],
+   "dull_or_broken": [
+    "The bridge's '+$10M' under the cash is pale green on cream and easy to miss. The letter's words '2 more months, and $10M.' still do not say whether it is paid or received (5-bridged-moment).",
+    "The number '80' after the grazer head, the eye and the leaves with six bars, and the small house mark on held land have no visible words. A stranger reads them as 'some amount of something' (2-view-grass-held).",
+    "The '+3', '+2' and '+1' on bare build buttons do not say they are security points until a hover. The red-ringed resort mark in the letter is a picture with no word (2-build-bar).",
+    "A broken pen's red 'Tyrannosaurus Month 17' says when it mends but not what happened (3-broken-pen-close).",
+    "A built restaurant stays on the build bar as an icon-only button (3-restaurant-built).",
+    "The first frame after the cut took 14.9 s on w2.",
+    "In gate3 under load 16 to 21, Playwright found many bar buttons 'unsteady' (screen acts fell to 19 to 30). At gate4 they were back to 37 to 46, so I read it as load, not code.",
+    "THREAT's '+' and its still needle are still unexplained. That is the owner's intended lie."
+   ]
+  }
+ ]
+}

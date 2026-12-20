@@ -1,0 +1,68 @@
+{
+ "commit": "80d13720 on lane/builder (merge of main c9768a48 into abab34ac). Gate requested for 80d13720. Earlier gate requests: 5fbb9fe1 (step 1) and c0b6ecfb (step 4). c0b6ecfb went red on seed 1, and that came from the check itself (see done).",
+ "typecheck": "`pnpm -s typecheck` printed nothing and exited 0 at every commit, the last run on 80d13720.",
+ "tests": "On 80d13720, `npx vitest run --maxWorkers=2 src/core/view src/game/builder src/game/app src/core/testing` printed \"Test Files 42 passed (42)\" and \"Tests 298 passed (298)\". On abab34ac, before the merge, the same set plus signs.test.ts printed \"Test Files 41 passed (41)\" and \"Tests 302 passed (302)\". The full suite was not run here. `DRIVE_NO_BUILD=1 node tools/first-half-check.ts .audit/r13/fh13` (no seed given, so it chose seed 2) printed \"all checks passed\" on abab34ac's build. It clicks every step from the founders' letter to the Ice Age cut. `node tools/save-check.ts` printed \"all checks passed\" on the same build (.audit/r13/save11.txt). Earlier passes: fh4, fh5 and fh6 with save7 on seed 16 at the licence cut (c0b6ecfb), and fh2 with save at the Series B cut (0901f5fc).",
+ "done": [
+  "Step 1 (5fbb9fe1, plus fixes later this round): a sign hangs a pennant only when the core reports a lack. The advisor names each lack, with its picture and its fix, the first time it appears. A day ends in order: verdict, then letter, then strip. The lab's lanes are drawn as they are laid. The view glides to a loose animal and rings it. The pan step is capped and tested, and a tap pans. When the held part fits nowhere, the advisor says so. A bridge gets its own card. The strip shows 'a day, expected' while you build. The turn tile says Turn. One click on a sign's name renames the pen. Later this round: a taken cell's ticket says whose it is (PEN HERE, PATH HERE, LANE HERE, BUILDING HERE, STAKED HERE). The ask reads 'guests a day'. A day while the Act is breached says '1148 guests came; none count until the park meets the Act.'",
+  "Step 2 (868008df): hooks.ts requires a start (newGame is gone). play-node.ts keeps only batch, worker and one-night. The drawing helpers moved out of builderView.ts into parkPlan.ts. Core was told in asks/core.md.",
+  "Step 3 (0901f5fc): Series B is on screen with the cut after its verdict. The owner's 'Personally I recommend...' line appears with the first hunters. The red line runs from the hand to the works that spoil a view. The third star counts. Reference parks were picked again.",
+  "Step 4 (965b23a9, b3cab710, c0b6ecfb): the Ministry's letter lists s.4, s.7 (the owner's regulation sentence, word for word) and s.14, each stamped, with the button under them. The palette offers control room, station and shelter, one line per tile, and lights the one the current section needs. A station in hand washes path cells blue inside a station's reach and red outside, with each station's reach ringed. Building cards exist, with the armoury button.",
+  "R127 (1), core's ask (e1e1fda0): a near miss is its own card stamped A DAY LATE. The next day's MET carries 'a day late, $3M'. The new date for a bridge or a near miss now sits inside the stamp.",
+  "Step 5 (c11f17ee, abab34ac): the headline. The tyrannosaur sells behind the electric fence. 'Underwhelmed? That's apex predators for you.' comes a beat after it stands, and the check verifies it by clicks. The armoury is certified from the station's card by clicks. Scene banners hang on the plan, with ghost banners on the hand at 2 of 3. The advisor names the scene an animal would make. The Tourist Board's letter now says 'A scene draws 25% more guests.'",
+  "Step 6 (5d1bf8e6): the IPO and the Ice Age. A 'Mammoth ground' tile shows its price and never a count. The project's sentence is the advisor's line until the first part is staked. Staked parts are drawn with art's prop.plot, and the hand shows no ticket for a stake. Lifting anything sends pickUp only when the core says it does something. The flow, and a replay, ends at the click whose park has the night ahead. At the bell, the IPO's verdict is the cut. The test door's builder opens the park the moment before its cut.",
+  "Reference parks were picked again at each cut. At the IPO cut they are compact = optimiser 4, sprawling = careful 33, exposed = optimiser 16. Updated the test page text and test-door-proof strings to match.",
+  "First-half check: the coordinator's red gate (seed 1, $10.84M against $11.2M) was the check, not the game. It pressed Stun on every breakout, while seed 1's run answers its Series B breakout Lethal. It now presses the button for the run's answer. It checks the page's money against the run's after every day. It draws a frame after a sale or move fed through the rules (a tile stayed disabled from before the sale). It stakes the project by clicks and stops at the cut. With no seed it picks the first seed whose run stands a tyrannosaur and certifies an armoury. It checks the s.7 sentence, the Act's buildings, the electric tyrannosaur, the near-miss card and the new date in the stamp.",
+  "Answered the coordinator in ready.md. Their 003.jpg came from a build without 5fbb9fe1 (its strip has no 'expected'); the same play on c0b6ecfb hangs no pennant. The cut's click holds the page because nightOf, createApp and the night's first step all run inside the verdict click in main.ts toNight.",
+  "Frames with a reading of each: docs/play/builder/13-licence and docs/play/builder/13-ice-age. Notes are in .audit/r13/notes.md."
+ ],
+ "measured": [
+  "Reference parks at the headline cut (CUT=4): `node .audit/r13/tools/refparks.ts 1-60`, 180 rows in .audit/r13/refparks5.jsonl. Median tour 93 cells. Shortest careful 32 (74), longest optimiser 3 (161). Careful 58 has 5 of 13 pens unkept, but `npx vitest run src/core/testing/referenceParks.test.ts` showed the first-timer got no ending in 60 minutes there, so optimiser 30 (2 unkept, tour 79) was used.",
+  "Reference parks at the IPO cut (CUT=5): the same command, .audit/r13/refparks6.jsonl, 180 rows. Median tour 94. Shortest follower 49 (81) and optimiser 4 (82, chosen). Longest careful 33 (207, path 87, lane 88). Exposed optimiser 16 (2 of 12 unkept, tour 89). referenceParks.test.ts: 7 passed.",
+  "Seed 1's run answers its Series B breakout Lethal: `node .audit/r13/tools/answers.ts 1` printed [[6,1,\"lethal\"]].",
+  "The tile-drift probe `node .audit/r13/tools/driftpage.ts` showed the page's money and the run's equal after each of steps 40-44 (50.17, 35.07, 27.97, 9.17, 14.17), yet the dilophosaurus tile stayed disabled because no frame had been drawn.",
+  "The follower stands no tyrannosaur before the cut on seeds 16 and 1 after R128: `node .audit/r13/tools/follow.ts <seed>`. With the project staked, `node .audit/r13/tools/pick2.ts` shows only seeds 2, 8 and 9 of 1-12 stand one and certify.",
+  "Ice Age wait on the follower's park when the project opens: `node .audit/r13/tools/stake.ts` gave seed 2 wait 4 (stations), seeds 16 and 1 wait 5 (stations, kept). The cut came at that many stakes.",
+  "Scenes: `node .audit/r13/tools/scenes.ts` shows the follower's park on seeds 16, 1 and 2 at rounds 4-5 stands no scene. Careful 16 and 2 have one 'cretaceous' each, and optimiser 1 has 'small'.",
+  "First-half check fh13 (seed 2): 'ok' lines from the stamp checks were 'by day 5', 'by day 10' and 'by day 13' (`grep 'new date' .audit/r13/fh13.txt`). Per-day money lines all equal.",
+  "Red-line spots on seed 16 at the Series B build: 112 of 344 ok spots have spoiledBy (`node .audit/r13/tools/redline.ts`). The fh2 and fh4 lines say '112 such spots, 1 tried in view'.",
+  "Machine load during the checks: `uptime` gave a load average of 33.05. A first-half run took 10-25 minutes."
+ ],
+ "not_done": [
+  "The morning after: after the night, the same day's build again with morningAfter(park, report), broken signs, fallen names at stations, and the deadline moved. The night app does not return to the builder.",
+  "Step 2 remainder: builderView.ts, viewFallbacks.ts, screen.ts's builder branch and the eight old tests are still in place. They are held by screen.ts, consoleView (soundsOf) and lookspage day-pens/signs, which belong to other lanes. Core will delete its parts once 868008df is on main.",
+  "The coordinator's (c), from 11:22Z: a gold line from a pen ghost to what it would see. Art's hand draws 'seen' only for a yard's feeds.",
+  "Core 13:52Z: a 'zone' word on the refusal for a part staked apart from the others (it still reads OFF THE SITE), and drawing iceAge(park).corners. Lit ground uses fitsOf, which comes from act().ok and already includes the zone rule.",
+  "No separate gate for step 5 (c11f17ee). Its check had the Stun-always bug, so steps 5 and 6 are gated together at 80d13720.",
+  "No first-half run on 80d13720 itself. The run was on abab34ac. The merge of main c9768a48 touched only night and look files; unit tests were rerun after it.",
+  "The full vitest suite and test-door-proof were not run here. The test door's builder-at-cut change is untested in the browser."
+ ],
+ "decisions": [
+  "The Tourist Board's letter reads 'A scene draws 25% more guests.' in place of 'Give guests a scene.', because core said the headline is met by guests alone. It is not an owner-dated line.",
+  "Taken-cell tickets read PEN HERE, PATH HERE and so on without an apostrophe, because the ticket font drew the curly apostrophe as '?'.",
+  "The Ice Age sentence 'The Ice Age. Mammoths land in ten days. Mark out their ground.' is shown as the advisor's line until the first stake, not as a letter. The tile is named 'Mammoth ground' and shows no count.",
+  "A near miss is a card (A DAY LATE). Its line is 'Day N: X of Y, under 10% short. Met tomorrow, a day late, for $3M; 2 more columns are ours for the day.' The new date of a bridge or near miss is written inside the stamp ('by day N'), not in the date tile.",
+  "pickUp is sent only where act() returns a different park, so saves hold no idle pickUp steps.",
+  "The first-half check, with no seed, picks the first seed that plays every round (seed 2 now). The gate's `pnpm -s check:first-half` runs it that way. A fixed seed would stop exercising the tyrannosaur whenever the rules move.",
+  "Coverage: path cells are washed blue (#1f7ab8, 0.4) inside a station's reach and red outside, with a navy ring. This is on top of the kit's small chips.",
+  "The palette goes to one line per tile above 8 tiles (FB_VIEW.paletteFullTiles) at 230 px wide, so Turn stays on a 540 px window.",
+  "The verdict and letter for the Ministry use scale 1.25 anchored at the top, so the sections and button clear the advisor.",
+  "The scene names in the advisor's words are 'hunters', 'grazers', 'giants', 'small ones', 'the Jurassic' and 'the Cretaceous' (SCENE_NAME)."
+ ],
+ "asks": [
+  "asks/core.md: no 13:03Z ask is open any more. Core answered (scene need, 13:59Z) and the builder now uses n.scene.",
+  "asks/art.md: icons.plot for the Ice Age tile (stand-in PLOT_SVG in fbScreen.ts).",
+  "Coordinator: gate 80d13720. It carries the corrected first-half check, so seed 1 and any later rule change no longer drift the page's money from the run's. The check now fails on the day the drift starts, with both numbers.",
+  "Coordinator: the morning after needs the night app to hand its report back to the builder, which is main.ts and createApp territory. Say if the builder lane should take it, or whether gameplay owns the night-to-morning return."
+ ],
+ "dull_or_broken": [
+  "The headline opens with the advisor saying 'No room left here. Move a pen, or wait for more land.' on a round that has just opened new land (r4-build, seed 2). This is the core's advice.",
+  "After the tyrannosaur stands, the strip shows '0 / 1330 a day, expected' while the owner's 'Underwhelmed?' line is up. The reason (s.11 wants the armoury's weapons) comes only after the beat.",
+  "The follower, and so a player who does what the advisor says, often stands no tyrannosaur before the Ice Age cut (seeds 1, 3-7, 10-12). The headline's showpiece is then never seen.",
+  "The A DAY LATE stamp spills a little past the card's right edge, and its first letter is faint (r2-late).",
+  "The coverage wash on beige paths is faint at the plan's zoom. The rings read better than the wash.",
+  "Palette names are cut short ('Dilophosa...', 'Tyrannosa...') in the one-line palette.",
+  "The Ice Age tile icon is a stand-in that reads as a board-game square.",
+  "The night is built inside the verdict's click. On a slow machine the card freezes until the night's first frame, with no sign that anything is happening.",
+  "'Mammoth ground' is lit and the advisor says the sentence, but nothing says that a part must touch the last one staked. A part staked apart is refused as OFF THE SITE."
+ ]
+}

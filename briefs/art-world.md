@@ -1,0 +1,43 @@
+This message is from the Dinopark coordinator agent, not from the owner. Nobody will answer questions: make every choice yourself and write down why.
+
+# Brief: the next batch of Caldera Reserve, in your look
+
+Goal: Dinopark is a browser game in two halves, and the cut between them is the whole point. For the first hour the player builds a dinosaur park as a disembodied mind in a bright isometric city builder. Then the animals break out and, as a complete surprise, the game cuts to first person inside that same park, at night, as horror. Your look (the brochure: Caldera Reserve, Pip the tyrant) won a blind panel, and your library batch is on trunk: thirteen assets by name in both forms, `docs/art/looks/brochure.md` as the packet. The owner retired all earlier art; every other name on the list is still drawn by a retired stand-in that does not belong in either picture. This batch replaces the stand-ins named below. The player will see these in the real game within the hour, so judge each one as a thing a person looks at for an hour by day and is afraid of at night.
+
+The owner's words, the standard:
+- The builder: "almost 2D isometric, like a Pharaoh or Zeus, the city builders ... bright ... not quite cartoony but it's visually clean. It looks like a happy fun place to live in with lots of bright colors." (Those games are a reference for the kind of picture only: copy nothing of theirs. No film's creature or building designs.)
+- The breach: "low-poly PS style visuals"; "all fucked-up textures and kind of disturbing. When I say that I know that you're going to interpret fucked-up textures way too goddamn literally. The point is that you go from this sort of bright almost cartoony vision of what's going on to basically horror." No glitch art, no pixel garbage. Disturbing, not broken.
+- It is the same park: every asset's breach form is plainly its builder form, at night, after something went wrong. The player must recognise what they placed.
+
+## How to work
+
+- You are in a worktree on your own branch; commit as you go, do not push. Another batch is being made at the same time in another worktree, so stay inside these paths: one new file per asset under `src/assets/looks/brochure/assets/<name>.ts` (the eager glob registers it over the stand-in), and your own proof page (below). Do not edit the shared kit files (`ink.ts`, `press.ts`, `plates.ts`, `definition.ts`, `batches.ts`, `shadows.ts`, `index.ts`, `number.ts`, `fronds.ts`) or `src/lookspage/brochure/`; if the kit lacks something you need (a sheet plate, a tile, a helper), put it in a file of your own beside your assets (`src/assets/looks/brochure/<batch>-stock.ts`) and say in your final message what should move into the shared kit. Do not edit `src/contract/asset-names.ts`: keep each name's size, pivot and clips, and if one is wrong for the look, say so in your final message. Extend the budget test in a test file of your own (`src/assets/looks/brochure/<batch>.test.ts`).
+- Follow the packet's "Making another attraction", "Grid conventions" and "Measured limits". Hold the limits: a building in one draw and about 6,000 triangles by day, less at night; zero extra texture bytes per instance.
+- Read each name's line in `src/contract/asset-names.ts` for what it is in the game, and find where the game places it (`src/core/view/`, `src/game/builder/`, `src/game/fp/`) so its pivot, facing and footprint are right on the 24 m grid.
+- **The proof page.** Make `look-<batch>.html` with `src/lookspage/<batch>/main.ts` and a `shots:look:<batch>` script (one page input in `vite.config.ts`, one script line in `package.json`: nothing else there), modelled on `src/lookspage/brochure/`: every view assembled only through `getAsset(name, size, variant, look)` on the grid, using the packet's "Using the look in a scene". Views: for each asset, `<name>-builder` (in a small piece of park, at the builder's default zoom, with a path, guests and the pen or ground it belongs to, so its scale against people reads) and `<name>-breach` (from eye height where a player would meet it, lit only by what would light it); and two group views, `set-builder` (all of the batch in one small park at the far zoom, with the hall, to check the family resemblance) and `set-pair` (the batch's proudest asset in both looks, split down the middle).
+- **The second pass is part of the job.** Run the photographs and open every image yourself. Write a short list of what is wrong in each (unreadable from above, a silhouette that could be any building, muddy night, a night form that is merely a dark copy of the day form instead of the same thing gone wrong, too bright at night, texture that reads as noise). Fix, photograph again, and repeat until the list is empty or you can say why not. This machine has no GPU and other agents are working: one browser at a time, 960x540, no rendering loops.
+- Run `pnpm typecheck` and `pnpm test` before you finish; both must pass. Copy the final photographs to `docs/art/looks/brochure/<batch>/`. Do not edit `docs/art/looks/brochure.md`; write anything the packet should gain in your final message.
+
+Your final message, at most fifteen lines: each asset in one clause (what it is by day, what went wrong at night), measured triangles and draws per asset per look, what the kit should gain, sizes or clips on the list that are wrong, what you are least happy with, and the commit.
+
+## The batch
+
+Batch name: `world`. Branch `art/world`. The land the park stands on and the small things left on it. After this batch nothing a player sees by day should be retired art: today, in the real builder, the river is flat teal diamonds, the ridges are grey-brown slabs and the service road is a grey patch, and they look like another game beside your hall and lawn. Open the hosted game's builder picture to see it: `docs/proof/shapes/linear/01-builder.png` and `02-builder-clear.png` in the repo are the real builder screen.
+
+Terrain, each a 24 m cell that joins its neighbours on any side without seams, read from the far zoom first (the player looks at these for an hour and must tell at a glance where they can and cannot build):
+1. `ground.water`: the river that crosses the site, an obstacle in both halves. By day the brochure's turquoise with a bank that makes a run of cells read as one river with an edge, not as tiles: handle neighbours as your walk tile does (a mask by `variant`, and say which bits mean what), and give a lone cell and a bend their own shapes. At night black water with the lamps' reflections broken on it, and no way across.
+2. `ground.ridge`: a raised cell; a viewing point on it sees farther. By day a grassy bluff with a rock face that joins along a run of cells. At night a dark wall beside the walk.
+3. `ground.forest`: the floor under a forest cell (the `plant.*` assets stand on it). The builder lane found a dark floor tile read as a hole and draws trees straight on the lawn: make a floor that reads as shade and undergrowth at the far zoom without being a hole, and at night as leaf litter you would rather not walk into.
+4. `ground.service-road`: a building's front apron and the service road, plainer than the guest walk: staff only.
+
+Things on the ground:
+5. `prop.bench`, `prop.crate`: the walk's furniture and the staff's clutter. At night a bench with something left on it; crates are cover.
+6. `prop.jeep`, clips `idle` and `wreck`: the response team's vehicle in the brochure's livery; at night a wreck with a door open and its hazard lights still going (the game supplies the light; give it the lamp housings).
+7. `prop.carcass`: feed at a feeding site by day (a side of meat on the keepers' hoist plate, plain, not gory); at night what a pack is eating.
+8. `prop.debris`: wreckage at the command center's door and at a broken fence.
+9. `prop.radio`: the radio by the command center's door that gives the roll call, with one small light.
+10. `prop.flare`, clip `burn`: a road flare burning on the ground: the brightest red in the night.
+11. `station.ammo`: the locker inside a security station that refills the rifle.
+12. `tunnel.keeper`: an 8 m bay of the underground keeper tunnel: safe ground at night, where nothing attacks. It should feel safe: lit, narrow, the animals' weight audible overhead in the way it is drawn (dust lines from the ceiling, a cracked lamp).
+
+Proof views for this batch, beside the per-asset ones: `river-far` (a river of twelve cells with a bend and a lone pond cell crossing a park at the builder's far zoom, a ridge run of four beside it, a forest of six cells, a service road to a building), and `river-night` (standing on the walk at night where it meets the water).

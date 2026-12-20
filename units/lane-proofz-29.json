@@ -1,0 +1,67 @@
+{
+ "lanes": [
+  {
+   "commit": "bb12a0d2 on lane/proofz (verdict at 007b774c, after-section at bb12a0d2; base a792922c). Docs and frames only; not pushed.",
+   "typecheck": "`pnpm typecheck` printed \"> tsc\" with no errors, at 007b774c and at bb12a0d2.",
+   "tests": "Not completed. `timeout 900 pnpm test -- --maxWorkers=4` printed \"Terminated\" (exit 143) with no summary inside 15 minutes on this shared machine. The change touches only docs/play/move-z/**, so the suite's result is the base's.",
+   "done": [
+    "Played the move cold for 38m37s at 1280x800 (18:18:45 to 18:57:22 UTC). I read only the brief and proofz-hand.md first. The timeline with every required mark is in /home/user/trees/lane-proofz/.audit/proofz-notes.md (git-ignored).",
+    "Mainland: three news cards. Next month (it passed two months), Lobbyists $10M (\"no dice; they're confirmed\"), the Tuvalu lease, waited one month, then moved ($35.0M landing, 7 animals).",
+    "Island: dropped 7 crates. Met the council (38 of 30 by month 2) and the Tourist Board (104 of 100 by month 12). Missed the investors' 200 twice: 149 by month 19, then 150 by month 21 after the bridge.",
+    "At month 21 the game froze on \"Month 21: 150 of 200. Missed; on to the next.\" Letter, animal bar and build bar disappeared, every price read $0M, and every click was refused for 9 minutes. I tried keys, the wheel, right-click, drag, double-click, the corners, the sound button and the panels. Nothing moved the game on.",
+    "Verdict in /home/user/trees/lane-proofz/docs/play/move-z/README.md, with 17 frames in docs/play/move-z/frames/. Every heading the brief asked for is there; a short version of each is at the end of this report.",
+    "Step 3: read owner-notes from \"Zoo, then island\" to the end and 07 sections 1 to 6. Added a section comparing my play with his 34 beats in his order, his 8 sentences, and 07 (what matched and what did not).",
+    "Filed 27 one-line asks: builder 6, island 16, core 3, sound 2. Appended three lines to ready.md, one per step. Browser stopped with `remote-hand.sh stop proofz`.",
+    "Context I had before playing, as the brief required: the folder name dinopark, a memory index about lanes and strangers, main's last commit subjects (\"rulings: R167\", \"status: ccd03181 is live\"), and the kickoff's mention of src/core/data and a \"regulation sentence\". None of it said how the game plays. I read nothing forbidden early. .audit/ already held r25/ and scratch/; I did not open them."
+   ],
+   "measured": [
+    "Play time 2317 s (18:18:45 to 18:57:22): `date -u` marks summed with python3 in the session.",
+    "Before the whole picture was first replaced (the island at 18:23:30, 285 s): lost 0 s, waiting 0 s. Same python3 sum.",
+    "After (2032 s): lost 615 s = 30.3%. L1 45 s with no grass in view until I tried the wheel. L2 35 s not knowing how to raise security. L3 535 s after \"on to the next\". Same python3 sum.",
+    "After: waiting 354 s = 17.4% (25 s for the month-11 verdict, and 329 s for \"the next\", which overlaps L3). Lost or waiting 640 s = 31.5%. Same python3 sum.",
+    "Whole session: lost 26.5%, waiting 15.3%, either 27.6%. Same python3 sum.",
+    "Not counted as lost: 280 s (18:26:50 to 18:31:30) of acting without knowing what raised guests, until \"Beds are full!\"",
+    "fps 60.17 at 18:19 and 60.24 at 18:23 (`remote-hand.sh proofz op=fps`); 7.18 at 18:52, during the freeze.",
+    "An island month is about 61 s: park.month at 413.1 s vs the first crate drop at 353 s, from `op=heard` timestamps.",
+    "Guests by month, read from the top-bar banner: 0, 10, 38, 38, 40, 45, 49, 50, 53, 80, 104, 97, 82, 83, 92, 92, 112, 149, 150. Money at the freeze: $310.6M.",
+    "Mainland income +$13.0M to +$13.1M a month, from the money panel across Next month clicks.",
+    "Hunt pay on the raptor grass peaked at +$29.2M a month, from the zone switch (frame 080)."
+   ],
+   "not_done": [
+    "Did not play the full 50 minutes. The game stopped asking anything at 18:48:27; I waited 5.5 minutes, did the stubborn round, and stopped at 18:57:22, as the brief allows.",
+    "Never reached the night, the Ice Age, the hunter, the stable, the restaurant, a T. rex (it is not on the animal bar) or the runway (my click landed on the land behind the button as month 21 ended).",
+    "No regression tests and no code fixes: the brief limits this lane to docs/play/move-z and .audit. The freeze and the click-through bugs are filed with the island and builder lanes.",
+    "The full test suite did not finish within 15 minutes on this machine."
+   ],
+   "decisions": [
+    "I kept 17 frames, not exactly a dozen. The freeze, the click-throughs and the silent letter swaps each needed their own picture.",
+    "I counted the 280 s of 'acting without knowing what raised guests' apart from L, because I always had a next action. It is reported next to the sums so either reading can be used.",
+    "I counted all of L3 (535 s) as lost and marked its first 329 s as also waiting, rather than splitting it.",
+    "I said in the README that the verdict's line 'the lobbyists bought nothing' was wrong by the rules (the lease came 3 months early), and left the verdict text as written, since it records what a cold player believed.",
+    "I report his kept spelling 'unfortuantely' and the lowercase 'now' (from dropping 'See...') as what a stranger reads as bugs. I ask for no change to his words, only that the cut be looked at."
+   ],
+   "asks": [
+    "island: the month-21 bridge miss froze the island (\"Missed; on to the next.\", $0M everywhere, every click refused, the month looping) instead of cutting to the night at the last letter's bell (07 section 9). The Ice Age letter never came either.",
+    "island: clicks pass through to the map when the build bar vanishes or moves under the pointer (a station buy became 'Forest $4M / Click again to buy' twice; my runway click became a refused forest click).",
+    "island: met letters swap silently; the council's $12M grant is never shown; '2 more months, and $10M.' does not say whether the $10M is paid or given.",
+    "island: a refused diplodocus (one herd a zone) gets no stamp; the security pieces show only with a zone selected; the arrival is zoomed in, and the wheel, drag and Escape are never taught.",
+    "builder: one Next month click passed two months; 'Moved in month 5' disagrees with the calendar; a drag on the mainland selects text; the $35M landing is shown only after the move is chosen.",
+    "core: guests fell 104 to 62 while money rose, and fell further after the keep the advisor asked for; a forest with only stegosaurs lost a security point.",
+    "sound: the misses at months 19 and 21 play no verdict sound; the meets play verdict.met.",
+    "All 27 lines are in /home/user/coordinator/asks/{builder,island,core,sound}.md, each prefixed 'from proofz'."
+   ],
+   "dull_or_broken": [
+    "Broken: after the month-21 miss the game says 'on to the next' and then nothing comes. Prices read $0M, every click is refused, and 'Month 21' loops for 9 minutes. The newest dilophosaurs die at security 0 and I can do nothing.",
+    "Broken: three times a button row vanished or moved at the moment I clicked, and my click hit the land behind it. Once this cost me the runway purchase.",
+    "Broken: one Next month click passed two months, and picking a species sometimes zooms the camera out so the next click lands in the sea.",
+    "Confusing: the hidden controls. Nothing teaches that the wheel zooms, dragging pans, Escape zooms out, or clicking a Security chip opens the security pieces. The corner icon shows only the left mouse button.",
+    "Confusing: meeting a letter is never a moment, and the council's grant is invisible, so income seemed to collapse.",
+    "Confusing: guests fell while money soared, and nothing says why.",
+    "Confusing: refusals with no reason (the diplodocus), crates landing wherever the game chooses, and a $1M charge per crate shown only after the drop.",
+    "Dull: the seven named lab animals become decoration in tiny pens and never matter again; the island is herds bought by the dozen.",
+    "Dull: on the mainland the map responds to nothing (hover, click, drag). Only two buttons live.",
+    "Best: following 'Prey first! ... Then raptors.' took guests from 53 to 80 in one month, and the wheel revealing the whole island was a delight."
+   ]
+  }
+ ]
+}

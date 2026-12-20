@@ -1,0 +1,64 @@
+{
+ "commit": "33d03c34 on lane/proofb (/home/user/trees/lane-proofb), docs only: docs/play/breach-b/README.md plus 39 frames. Merged base 0350143b.",
+ "typecheck": "`pnpm -s typecheck` printed nothing and exited 0 at every commit (d9a3f5fa, 0cacda3a, 1f474223, dac8cc17, f6738e37). The last commit, 33d03c34, changed one sentence of the README, and I did not run typecheck again for it.",
+ "tests": "The tests did not finish. I ran `timeout 900 pnpm -s test -- --maxWorkers=4` and it was killed at my 900 s cap (exit 143, \"Terminated\") before vitest printed a summary. Three other lanes were running vitest on this machine at the same time. My changes are a Markdown file and images under docs/play/breach-b/, and no test reads them, so a full run proves nothing about this branch. No process of mine is still running.",
+ "done": [
+  "Read ADDENDUM-7. It speaks to the coordinator: its step 0 says the way straight into the attack is still first, and this play of the test door is part of that. Nothing else in it was addressed to this lane.",
+  "Step 1: played the sprawling park from the cut for 20 game minutes, from the test page link. I switched on 2 of the 6 relays and did not reach an ending. The timeline, counts and 15 frames are in docs/play/breach-b/README.md. Committed d9a3f5fa, line added to ready.md.",
+  "Step 2: played the exposed park through the builder. I looked it over for a minute, pressed B and played 20 game minutes: 2 relays, a pack fight, the detail went from 3/6 to 1/6. I wrote a table comparing the two nights. Committed 0cacda3a, line added to ready.md.",
+  "Step 3: wrote the ten-line verdict, the five changes and 17 findings in the order met at the top of the README. One line per finding went to asks/look.md, actors.md, gameplay.md, sound.md and builder.md. Twelve frames are listed under my name in asks/coordinator.md. Committed 1f474223, line added to ready.md.",
+  "Step 4: read R95 to R110 and 'The fifth night', then added a last section: which rulings I met, never noticed or misread, and the fifth night's counts beside mine. Committed dac8cc17, line added to ready.md.",
+  "Step 5: started a new game from the attack=key link and built for 136 game s (a dilophosaurus pen, a viewing platform, presented the demo), then pressed B on the Funded card. The night played: my own dilophosaurus held a body at the door, and a pack of my own dilophosaurs killed me 4 minutes after the map. Committed f6738e37 and 33d03c34, line added to ready.md.",
+  "Closed the browser on the worker with `remote-hand.sh stop sb` and checked that the hand no longer answers and its tmux session is gone."
+ ],
+ "measured": [
+  "Frame rate on worker w4 at 1280x800 (`remote-hand.sh sb 'op=fps'`): 12.5 on the paused opening, 8.8 after the first relay, 9.9 on the sprawling lawn, 6.3 on the exposed park with a lit flare and three raptor bodies in view.",
+  "All times are game seconds from `op=clock`.",
+  "Sprawling: map in hand at 93; first relay on at about 602 (509 s, 8.5 min, after the map); second relay at about 741; the gate's six-lamp board read at about 1100 (first time I knew the goal, minute 18); stopped at 1184 with 2 of 6 relays on. Rifle first seen in my hands at 356 (frame 028), and I never saw it picked up. 0 shots. No animal seen or heard after about 93. 0 A marks. B about 250 s (21 %), L about 785 s (66 %).",
+  "Exposed: B pressed at about 38; the opening scene stood still about 100 s until I clicked (clock 41 to 142); map at 187; first relay at about 235 (48 s after the map); second relay about 1010, after about 60 s of holding E in total; rifle and flare at about 1110 (from a station I walked into); first shot at 1141; detail 3/6 at the start, 1/6 by 1160; stopped at 1185. B about 275 s (23 %), L about 470 s (40 %). A marks: 2.",
+  "Own run (attack=key): 136 s of building, B pressed at about 140, map at 187, died at about 411 (11 s after the first hiss), HUD 5/6 the whole time. 1 A mark, 1 death.",
+  "Times I pressed or held E and nothing visible happened: sprawling 3 (the tunnel sent me back to the EXIT sign; the 01 cage; a 40 s hold at a relay); exposed 3 holds at one relay plus the scene that waited for a click.",
+  "Holds that did switch a relay on: 9 to 10 s at three relays. Two others needed about 40 s and about 60 s of total holding, with 'HOLD E' on screen throughout.",
+  "`du -sh docs/play/breach-b`: 3.0M after step 2; `git diff --stat 0350143b HEAD`: 40 files changed, 194 insertions."
+ ],
+ "not_done": [
+  "I did not reach an ending on any of the three nights.",
+  "The full test suite did not finish (see tests).",
+  "I did not use the sprawling or compact 'at the door' links.",
+  "I did not try the flare or crouching, and never saw a detail member alive.",
+  "I did not write a regression test. I changed no code and found these bugs by playing, without reading src/. The likely bugs (the relay hold that does not count while 'HOLD E' shows; the scene after B that waits for a click; an E held from the tunnel taking the map at once) belong to the gameplay and builder lanes, and I sent them there as asks."
+ ],
+ "decisions": [
+  "I stopped each prebuilt night at 20 game minutes, as the brief says. Both nights were still going, so the 'ending' counts are blank.",
+  "I copied 39 JPEG frames (about 3 MB) into docs/play/breach-b so the README can link them. Fewer frames would make the repository smaller.",
+  "I wrote my B and L counts as stretches of game seconds that may overlap (for example, holding E counted as bored and as lost). Shares are of a 1184 s or 1185 s night.",
+  "On the exposed night I fired at a bush on purpose, to learn what the rifle does. That shot called the pack, so the second fear mark (A2) partly came from me trying things out.",
+  "I counted the frozen opening after B as lost time (L 100 s), not as a pause, because the screen said nothing.",
+  "I did not repeat the grid positions that the test door's top line prints (own-157.jpg shows them). The brief forbids printing positions, but the game itself showed them to me."
+ ],
+ "asks": [
+  "builder: after B in the builder, the opening scene stands still with no 'click' line until the view is clicked (exposed-084.jpg).",
+  "builder: the 'added a command center at (x, y) ... strongpoint at (x, y)' line prints grid positions and covers the detail HUD (own-157.jpg).",
+  "builder: in the builder, the exposed park does not look badly defended (exposed-082.jpg).",
+  "builder: the test page's links are labelled with raw addresses.",
+  "gameplay: 'HOLD E' at a relay shows whether or not the hold is counting, and holds took 40 s and 60 s against 9 s elsewhere, with no bar.",
+  "gameplay: the sprawling park put no animal in my way in 20 minutes; the rifle arrives unseen or late; the goal is first readable at minute 18; holding E through the door takes the map before the bite can be seen.",
+  "gameplay: I was killed with the HUD showing 5/6 and nobody took the hit (own-171.jpg).",
+  "look: the red diamond disappears between relays; the map's mark for you is read backwards (exposed-102.jpg); the blue rings on the zoom circle's rim read as places.",
+  "actors: the T. rex leaves the moment the map comes down; the detail is never seen; the pack arrives and dies between two frames.",
+  "sound: animal.feed plays at full loudness for minutes from an animal I never found; a hold that counts and one that does not sound the same.",
+  "coordinator: twelve frames, most and least like the owner's words, are in asks/coordinator.md under 'proofb (round 7, stranger B)'.",
+  "I sent nothing to asks/proof.md: hand.ts worked. Its turn op often did not turn me the amount I expected, but I could not separate that from my own misreading of the map."
+ ],
+ "dull_or_broken": [
+  "Bored: on the sprawling park, twenty minutes passed after the door with no animal. It was dark lawns, lamps and props between relays far apart. I never felt afraid and never fired a shot.",
+  "Confusing: nothing says what the night wants until the six-lamp board at the gate, at minute 18. The red diamond guides you to a relay, then vanishes for minutes. A white diamond marks a relay already done, and a white lamp-shaped icon I never understood.",
+  "Broken-feeling: 'HOLD E' shows beside a relay while holding does nothing for 40 to 60 s. Nothing fills while you hold, and the only proof a hold worked is the relay.on sound.",
+  "Confusing: I misread which end of the map's red mark faces forward five times on three nights, once running into the sea. The map is the hardest thing in the night.",
+  "Broken-feeling: after B in the builder, the opening stood still on a waving guard for about 100 game s until a click, with no words. From a card it ran on its own.",
+  "Lost: on the sprawling night, holding E through the door took the map in about 1.5 s and the bite outside was never seen. On exposed, letting go of E showed the best moment of the day: the T. rex biting a raptor. Then the T. rex was gone when the map came down.",
+  "Unfair-feeling: the detail is invisible. Two died for me between two frames. Then on my own park I died with the HUD at 5/6 and nobody took the hit, and woke at a station with no word.",
+  "Unclear: the rifle appeared in my hands without my seeing it on one night. On the other it came at 18.5 minutes, from a station I walked into by accident (heard only as station.save and refill). The first shot, at a bush, brought a pack.",
+  "Good: the T. rex bite at the door (exposed-088), the pack in flare light (exposed-142), and my own dilophosaurs with frills up filling the screen (own-171). These are the moments that match the owner's words, and the exposed park and my own run had them; the sprawling park had none."
+ ]
+}

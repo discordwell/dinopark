@@ -1,0 +1,70 @@
+{
+ "commit": "d8c72ec9 (lane/builder; carries core 60f1a92b and art/mammoth 82180577; main 98fa5eae merged). \"gate wanted: d8c72ec9\" is written in /home/user/coordinator/asks/ready.md.",
+ "typecheck": "`pnpm -s typecheck` is clean on 41888fa6. That is the same code as d8c72ec9; only docs and STATUS.md came after it. Log: .audit/r17/checks-w4-4.log on dinopark-w4.",
+ "tests": "On 41888fa6, on dinopark-w4 under load 14 to 20: vitest passed 207 files and 1782 tests. `npx vitest run src/purity.test.ts` passed 1 test. `node tools/save-check.ts` and `pnpm -s check:first-half` (no seed) both printed \"all checks passed\"; first-half took about 3.7 min. The earlier run on 43af8216 had 3 failures in testDoor's morning test: a broken ground's torn fence counted as an extra prop.repair. That came from my ground drawing, and I updated the test at ad313a59. The run on bc9a706c lost first-half to its own 900 s timeout under load 23; it passed when rerun.",
+ "done": [
+  "Step 1, R142 (c33d8367, perf fix d819f032), written in iceAge.ts with standFault, stakeCorners, stakeFault, projectClosed and landsOn. A search (`finishes`) keeps only the corners from which the ground can still be finished. A part that would wall the ground in is refused with the ticket LEAVES NO ROOM (code `walls-in`). If no place is left anyway, the project closes with the parts staked: one mammoth a part, guests by share, and the strip says 'No room for more: N mammoths come.' Regression tests: a player who walls the ground in when he can still lands seven on seeds 1-5 (before, seeds 2, 4 and 5 closed at 2-3 parts), a walled-in old save closes and lands, and nothing changes before the cut. The core change is described in asks/core.md.",
+  "Step 1, played by hand. The held stake goes to the nearest corner that fits (frames 19, 41). Compact's open park closed at five parts: 'No room for more: 5 mammoths come.', LANDS DAY 16 (frame 42). The landing card came on day 16 (frame 44).",
+  "Step 2, round sixteen's list, each seen in a frame: (a) a refusal ticket is never under a panel and stays inside the window; (b) the day's line is kept in the cash panel (frames 02, 05, 36); (c) the advisor's first line at the IPO is the project (18); (d) in the open park the strip says 'Mark out 3 more parts', the run button says '3 parts of their ground to mark', then 'of 16' (40, 42); (e) the near-miss stamp reads DayReport.nearMiss ('needed 936, paid $3M', 06); (f) the night's card has a gradient backdrop instead of an empty sky.",
+  "Also from round sixteen: every part in hand, not only the stake, goes to the nearest corner it fits within 2 cells (2d59ed0b). Placing a diplodocus or a yard had taken about 8 tries each.",
+  "Step 3, sound's lost flag (2bdeffc4): the builder's frame passes `lost: screen.lostOpen()`.",
+  "Step 4 (delete as you go): no builder file could be deleted, because every one still has readers in other lanes. I wrote one line in each owner's asks file: core.md (advisor.ts, followerBot), look.md (builderView.ts, parkPlan.ts), graphics.md (parkPlan.ts), proof.md (screen.ts viewOf: help, spoilers and view-assets tests), sound.md (record.ts, fb-record.ts, scene.ts). I did delete the HTML herd sign: art's gate sign replaces it.",
+  "Coordinator's 02:26Z step, a ground drawn on the test parks (core 60f1a92b merged at d369065b; commits fb8918ee, 64b903cd, 2d51534c, ad313a59): paddock tiles, the fence on every outer edge, a pen's gate at the front, its head of raptors at 3x life size, and one board with name and head that hides over panels. On the morning: a torn south edge and a hammer on the board. Tests are in fbScene.test. Frames 30-35 and 37 show compact, sprawling and exposed by day and compact's morning.",
+  "art/mammoth merged at 45f17e36, landing drawn at 43af8216: steppe pieces replace the survey plots, a wire fence open at the herd's two gates, gate.pen and gate.keeper, the MAMMOTHS gate sign with stars, the herd in its arrival pose, mammothIcon on the open strip and mammothSeal on the landing card. Test in fbScene.test. Frames 44 and 45.",
+  "Fixes from the whole play: the lost's sign is hidden when it would lie over a panel (24378f81); the open park's run button counts to the landing while a day runs (29ad91af); the landing card's line wraps inside the card (e4d04f77).",
+  "Step 5, the whole first half by hand on a built page from the first screen: seed, Series A, Series B, licence, headline, IPO, Ice Age to the cut (02:31-03:03Z). Then the morning via `?park=compact&morning=1` (not the N key), days 7-9, IPO met at the bell, the last card, the open park, two parts staked, the project closed, days 10-16, the landing card and the landed herd. 36 frames are committed in docs/play/builder/17-whole (1c26d92b).",
+  "What a player now meets from the IPO to the landing, in order: (1) the IPO letter 'Fill the park for the float', 1500 by its day; (2) the advisor's first line 'The Ice Age. Mammoths land in ten days. Mark out their ground.'; (3) the Mammoth ground tile, with each part snapping beside the ground; (4) the cut on a later stake and the night; (5) the morning: 'Morning. Each keeper yard mends one broken pen a day', hammers with day counts, and the day lines 'Mended: ...' kept; (6) the IPO card MET at the bell; (7) the last card 'The float is done', with the names the night took; (8) the open park: strip 'The Ice Age, Mark out 3 more parts', PARTS LEFT 3, the run button '3 parts of their ground to mark', the advisor 'The park is yours. Mark out 3 more parts...'; (9) when no more fit: 'No room for more: 5 mammoths come.' and LANDS DAY 16, the run button 'of 16'; (10) days run; (11) the landing card 'The mammoths have landed' with art's seal, guests and stars; (12) back in the park: the steppe with five mammoths and the MAMMOTHS sign, and the strip 'Your park, The mammoths are in', BEST DAY."
+ ],
+ "measured": [
+  "Hand play, minutes per round on the second park (times from /tmp/rhand shots and the notes): seed 3 (02:31-02:34), Series A about 1.5 (to 02:35:31), Series B about 6 (to 02:41, met a day late 949/1040), licence about 12 (to 02:53, missed 895/1100 after +2 days), headline about 5 (to 02:58, missed 990/1330 after +2 days), IPO to the cut about 5 (to 03:03). Whole first half: 32 min. Source: .audit/r17/notes.md.",
+  "Morning to landing on `?park=compact&morning=1`: 03:31-03:42Z, about 11 min (days 7-16, two sirens). Source: .audit/r17/notes.md.",
+  "Planner cost after the R142 search: .audit/r17/prof.ts went from 12.2 s to 3.3 s once planZone used standFault (main: 3.8 s). Command: `node .audit/r17/prof.ts`.",
+  "R142 effect: an adversarial player still lands 7 parts on seeds 1-5. Before, he closed seeds 2, 4 and 5 at 2-3 parts. Command: `npx vitest run src/core/frontback/iceAge.test.ts`.",
+  "Full suite on 41888fa6: 207 files and 1782 tests passed. first-half took 3.7 min under load 14-20, and 7 min on 43af8216 under load 23. Command: `~/coordinator/bin/on-worker.sh dinopark-w4 builder '...'`; log .audit/r17/checks-w4-4.log.",
+  "Test-park grounds have a broken ground's mend turn of days null with need 'bowl'. Advice never names a ground on any of the three parks; compact's need is bowl on pen 19. Command: `node .audit/r17/ground-line.ts`."
+ ],
+ "not_done": [
+  "Stranger N's (1) and (2) from the coordinator's 03:27Z (a shut park saying at the place what shuts it; the ghost trailing the pointer, so the click builds elsewhere): not taken. My context and time went to the ground, the landing and the whole play. The trailing-ghost fix has no DOM test harness here, so its regression test needs new tooling. The ready line says so.",
+  "Addendum 16 (rename every 'scene' the player reads to platform or tower, with a test): not done; it was marked last and only if it does not hold up the gate.",
+  "Addendum 17 (core's colossal and small commit): not merged, because the core lane has not named it yet.",
+  "Fixes I saw but did not make: (1) a built station or yard stays in hand and shows a red 'BUILDING HERE' ticket over itself until the pointer moves; (2) the headline letter's line runs under the BY DAY calendar (stranger N's (4) and (h), the same class); (3) a ghost placed at the window's right edge has its stamp cut off, and the view does not follow a held part except the stake; (4) the wheel zoom does not centre on the pointer.",
+  "The hunting ground's and safari's animals are drawn in place at a fixed 3x scale. They do not roam and do not grow with the view the way a pen's animal does.",
+  "The night's card over an empty sky was fixed in c33d8367, but I did not re-see it in a frame this round, because my night came from a cut, not from the test door."
+ ],
+ "decisions": [
+  "R142 (1) is a depth-first search over corners in the zone's box, capped at ICE_AGE.finishTries 20000 [guess]; when the cap is hit the corner is counted as finishable. Undo: set finishTries to 0 for one-step behaviour, or drop the filter in stakeCorners.",
+  "When no corner can finish the ground, stakeCorners returns every corner that merely stands, and R142 (2) closes the project when none stands. That is why compact's late park closed at 5: the late park's grounds took the land. Undo: return [] there so it closes as soon as no finishing corner exists.",
+  "R142 (2) gives a herd closed short guests by its share of parts: crowd x parts/7 x stars (rules.ts readHerd). Undo: use the full crowd.",
+  "The planners (players.ts planZone) use standFault, not the R142 search, for speed. Undo: call stakeFault again (3-4x slower tests).",
+  "Every part in hand snaps to the nearest fitting corner within FB_VIEW.snapCells = 2 (Chebyshev). Undo: snapCells 0.",
+  "A ground's animals are 3x life size (FB_VIEW.groundAnimalScale [guess]), standing at spread cells. Undo: set it to 1, or feed them to the scene's amble as one-cell pens.",
+  "A broken ground's tear goes on its first south edge only. An east edge of one cell is too short for art's east cut. Undo: pick a longer run.",
+  "The landed herd is posed for FB_VIEW.herdHalfHeight = 60 m [guess], because fbEntities does not know the camera. Undo: pass the camera's half-height through.",
+  "Ground boards and the lost's signs are hidden when they would lie over a panel, not moved. Undo: drop the `covered` line in drawLost.",
+  "The open park's run button reads parkOpen(park), not the phase. Undo: the phase check, which said 'of 9' during a day.",
+  "The landing card's line wraps (class .says.wrap at 16 px) and the wording is kept. Undo: remove the class and shorten the line instead.",
+  "The gate sign on the herd uses HERD_NAME 'Mammoths', not GROUND_NAMES.herd 'the mammoths'. Undo: swap the constant.",
+  "The morning was played from `?park=compact&morning=1`, not the N key, on the test door's like park."
+ ],
+ "asks": [
+  "Coordinator: gate d8c72ec9. It carries core 60f1a92b and art/mammoth 82180577; per your 02:26Z it goes with the night's reading of a ground.",
+  "Core (written in asks/core.md 03:15Z and 03:50Z): (a) fbFrame's nameOf reads gate signs only, so if a broken ground ever becomes the advisor's need, the line has no name; (b) R146's class for keepers: a pen whose keeper yard fits nowhere within reach left 'Tumble is hungry. Put a keeper yard beside its lane.' for a whole round.",
+  "Core: name the colossal commit (Addendum 17) and I merge it before the next gate.",
+  "Look, graphics, proof and sound: release your readers of screen.ts's builder branch, advisor.ts, builderView.ts, parkPlan.ts and the record files (lines in each asks file), so the builder's old code can go."
+ ],
+ "dull_or_broken": [
+  "Licence round: the park filled up. A raptor pen fitted, but no keeper yard fitted anywhere near it, and the advisor repeated 'Tumble is hungry. Put a keeper yard beside its lane.' for 8 days. The lane is not drawn. I hovered three spots: PEN HERE, NOT OURS YET, PEN HERE. Missed 895/1100 (frames 09, 11, 12).",
+  "Headline: new land came only as a strip at the east edge. 'No room for a tyrannosaurus on our land'. Missed 990/1330 after +2 days (16).",
+  "A built station keeps 'BUILDING HERE' in red over itself until the pointer moves (08).",
+  "The headline letter's line 'Three kinds of hunter or grazer, side b...' runs under the BY DAY calendar (13).",
+  "A gallimimus ghost at the window's right edge had its price and stamp cut off; the view does not follow a held part (14).",
+  "Placement still needs hunting where nothing fits within 2 cells: the west station took 3 hovers before one stood ('NEEDS CLEAR LAND').",
+  "During an open-park siren the run button said 'Run the day 13 of 9' (43). Fixed in 29ad91af, not seen fixed in a frame.",
+  "The landing card's line 'On the ground you marked out, a pen like any other.' ran off the card's right edge (44). Fixed in e4d04f77, not seen fixed in a frame.",
+  "The lost's names lay across the top strip (36), and the hunting ground's board lay across the palette's velociraptor (32). Both fixed by hiding over panels.",
+  "At life size the ground's raptors were specks (31). They are now 3x, but they stand still while pen animals roam.",
+  "The third Ice Age stake was the cut: 9 s later the night's control room with a raptor at the glass. I may have clicked past a card without seeing it.",
+  "The wheel zoom throws the view toward the top-left instead of the pointer (stranger N's (6) too).",
+  "Sirens interrupt most days in the late rounds (Basil, Thistle, Sorrel, Pippin, Biscuit); each needs a click on Stun."
+ ]
+}

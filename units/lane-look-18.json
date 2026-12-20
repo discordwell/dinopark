@@ -1,0 +1,67 @@
+{
+ "commit": "7f8d0bde (lane/look; main 6a55ff0a merged, plus R143 from main). The coordinator already has it in w1's candidate 8678c90a with actors ten.",
+ "typecheck": "pnpm -s typecheck: clean at every commit. On dinopark-w4 at 7f8d0bde: TYPECHECK OK.",
+ "tests": "Full suite on dinopark-w4 at 7f8d0bde: 201 files, 1741 tests passed. Purity: 1 passed. check:opening: all ok, exit 0 (log /tmp/claude-1000/gate3.log). An earlier full run at 6f7e4590 had 5 failures, all caused by my own 230356a6 fist handle: the hands' 4-draw and 1650-triangle budget (opening.test), the hands' bounds (night-core.test) and the pose contract (brochure.test). Fixed in 66845839, then 1786/1786 at 66845839. Locally: src/assets/looks/brochure 418/418; src/game + src/core/view 457/457.",
+ "done": [
+  "Step 1a (230356a6, reworked in 66845839): during a pull the left fist holds the lever's handle, a bar with amber glass that fills over the 3 s, one third per second. It is cut into the fist mesh in half-second steps so the hands keep their draw budget. Preview frames from tools/look/held.ts at share 0, 0.5 and 0.95 show the glass dim, half lit and nearly full. Frame: docs/proof/look/night/r18/1-fist-holds-the-pull-0.3-1.5-2.7s.jpg.",
+  "Step 1b (29858cf3, then e6f7dd6b): straight ahead, the lead is a white arrow lying on the ground, now 5 to 8.5 m out and 0.9 m left of the walk line. My own frames showed it under the lowered rifle (1-ground-lead-before-aside-under-rifle.jpg). Regression test in firePose.test.ts with the rifle mask lowered by HANDS.drop. No frame yet of the new position.",
+  "Step 1c (26cb8544): the shelter door on the held map is 2.2 times larger, shows each filled socket's shape, and rings the last one in red (1-map-door-last-socket-ringed.jpg).",
+  "Step 1d (29858cf3): the brass row moved to the bottom left; it covers 0 px of the rifle at walk, idle, aim and fire (test).",
+  "Step 1e (d28d84cd): hornCalls is gone from the view and from BreachHearing, after sound six reached main.",
+  "Step 2: MUZZLE_FLASH (7758b99f, 8754671c) lights the scene for the 0.08 s of the shot, for everything it reaches, never raptors alone. Measured with far.ts and far-contrast.ts on 3 parks x lit/dark x 15/25/40 m, comparing the shot without the light (unlit) and with it (flash). Frames: docs/proof/look/night/r18/2-far-*.jpg, README with the table. SIGHT.gap 1.5 -> 3 (29854dae) so the sight frames a raptor at 25 m instead of covering it.",
+  "Step 3 (1c7196a0, earlier this round): R139's strike mark at the screen edge, drawn from HudView.strikeTells and tested. Not wired yet (see not_done).",
+  "Step 4 (9eb32f01 merge, 579cb325): art/night-far merged and its packet followed. Stations are drawn out to 320 m. The staffed station's window mark is suppressed. The deck lamps are deleted. The shelter board numbers lever and compy jobs the kit's way (shelterVariant extended, test against the kit's socketVariant). Frames with tools/look/station-far.ts at 20/40/100/250 m: 4-compact-*.jpg and 4-sprawling-*.jpg. Compact's station still reads as a lit building at 250 m, and the shelter's H panels read at every distance.",
+  "Addendum 14 (a), all dated the owner, 2026-12-19: the witness turn deleted (1575dd39). R143, after the coordinator's yes (788e3ad3): the death beat holds the last sight still, with no throw-back or turn to the killer; the waking returns the view at once. Deleted: killerOf, thrownTo, aimAt, wakeTurn, DEATH_BEAT, WAKE_TURN, FirstPersonView.wakeAt and killedBy. No screen code moves the eye now.",
+  "Addendum 14 (b), partly: the hands stay at the ready while a man takes a hit for you (aaa98ac8, art/guard's ask, test). (c): the brass row is already one row of 12 when the rifle is at the door; dated comment added (97820726).",
+  "Step 5, M's findings, worst first: (1) the lead swinging (8.5 min lost): within 15 m the lead now marks the place itself (WAY.nearMetres 10 -> 15, 7f8d0bde), plus the ground arrow ahead. I asked gameplay whether toward stays behind after an overshoot. (2) The view forced onto the killer's feet: gone with R143. (3) The ammo box over the lower centre: moved in 1d. (4) Ferns read as animals: art/night-far's rooted low clumps are merged; not re-checked on screen.",
+  "Asks and agreements: actors (accepted their far-shape uniform for the flash; actors call saveFlash and hand me the spill), gameplay (fields for the save event; the lead flip), coordinator (the R80/WAKE_TURN cut, answered yes; my two pattern pkills on w4 reported)."
+ ],
+ "measured": [
+  "Median grey difference between the raptor and the ground behind it, unlit -> flash, at 8754671c (node tools/look/far.ts .audit/r18f/far3 on w4, then node tools/look/far-contrast.ts .audit/r18f/far3). At 15 m: compact lit 20.7 -> 62.7, compact dark 24.1 -> 59.9, sprawling lit 27.7 -> 67.5, sprawling dark 21.7 -> 58.9, exposed lit 17.0 -> 53.2, exposed dark 22.0 -> 53.6.",
+  "At 25 m (same command): 37.7 -> 37.7, 35.3 -> 35.3, 30.6 -> 33.0, 30.6 -> 35.3, 19.3 -> 80.5, 30.6 -> 33.4. At 40 m: within 3 grey on every stand.",
+  "Mean grey of the whole frame (same command): still frames 25-32, sprawling's lamp-lit stand 38-49 (the dark stays dark); flash frames 54-74.",
+  "Before the second tuning (eyeBy 40, fogNear 24; far2): the 25 m flash median was unchanged on 5 of 6 stands. After eyeBy 60, fogNear 28 (far3): higher on 4 of 6 (far-contrast.ts on .audit/r18f/far2 and far3).",
+  "The first far.ts version let the raptor walk during the settle run. Staged at 15 m, it stood 10.6 to 32.8 m away (that run's log, b1axntq7z). Fixed by drawing with headless step(0).",
+  "Full suite on w4 (on-worker.sh dinopark-w4 look 'npx vitest run'): 3 failed / 202 passed files at 6f7e4590; 205/205 files, 1786 tests at 66845839; 201/201 files, 1741 tests at 7f8d0bde after the main merge.",
+  "Fist-handle preview: node tools/look/held.ts <png> hold 0|0.5|0.95. Rifle mask against the ground arrow: 0 px overlap lowered, raised and aiming (firePose.test). With aside 0 instead, the lowered rifle covered 51 px of it.",
+  "w4 load average 8 to 31 during the runs (uptime in the logs). The far frames are drawn with no time passing, so no fps applies to them. Step 1's live frames ran at 3.3 to 11.9 fps."
+ ],
+ "not_done": [
+  "Step 3 wiring: the strike mark reads HudView.strikeTells, but gameplay's tell event is not on main.",
+  "Addendum 14 (b), the rest: the shot's flash from the guard's side (saveFlash with an fx.muzzle instance, left to me by actors ten), the row's face going out at downIn, and suppressing the player-hit feedback during the scene. All need gameplay's guardSaves event, which is not on a branch yet.",
+  "Addendum 15, the hurt state: art/stun's hurt hands (variant 2, flinch) and the screen-edge blood wait for gameplay's hurt and mended events. art/stun is not merged on lane/look; actors' candidate carries it.",
+  "M's exact spots (exposed 5:05-5:50, compact 2:13-11:04) were not replayed. Whether the 15 m lead now leads a player there to the station is unchecked.",
+  "M's other lines not acted on: the number '05'/'17'/'20' beside the arrow on the held map (it looks like pen numbers from the park picture), the larger door inset covering the east of the island, the relay chevron (now 15 m), the lake run with no sign of being blocked, and nothing saying what the H panel is.",
+  "No frame yet of the ground arrow at its new place (5-8.5 m, 0.9 m left), and none of the fist handle on a built page after 66845839; only the flat preview.",
+  "Exposed's station-far frames were dropped: the line toward the map's place runs through other buildings.",
+  "Core nine's open grounds (fence, gate, packs across open ground, the map's paddock ink) wait for gameplay's commit."
+ ],
+ "decisions": [
+  "MUZZLE_FLASH lights the scene, not the animal: the eye's light power 0.72 -> 2.4, spread 7 -> 1.6, gone by 60 m, and fog held back to 28 m for the 0.08 s. The first frame after a shot shows at least 0.6 of it. Undo: drop the flash field in fpScreen and night.frame, or set MUZZLE_FLASH to the night's own values.",
+  "window.__fpNoFlash, a tool-only flag like __fpNoMarks, so far.ts can draw the shot without its light. Undo: remove the one line in fpScreen.ts.",
+  "SIGHT.gap 1.5 -> 3 print pixels, so the sight is 12 print pixels across instead of 9. Undo: set it back in look.ts.",
+  "LEAD_GROUND moved 0.9 m left of the walk line (aside -0.9) and to 5-8.5 m, clear of the rifle lowered or raised. It no longer sits dead centre. Undo: aside 0 (the firePose test will fail).",
+  "WAY.nearMetres 10 -> 15 for M. Round 14 found that at 20 the V over the strongpoint stood across its wall. Undo: 10.",
+  "Deleted deckLamps, deckLampPrint and DECK_LAMPS along with their round-eight test, as art/night-far asked (the kit's lit shelter is meant to be found from any side). Undo: revert 579cb325's marks, door and look.ts parts.",
+  "shelterVariant in core gained the kit's extended numbering for lever and compy (SHELTER_SOCKETS.extra), instead of fpScreen calling the kit's socketVariant: one place makes the variant. Undo: revert the jobs.ts hunk.",
+  "The pull handle is merged into the fist in seven meshes, one per half second, instead of a scaled glass bar, to stay within the hands' 4 draws and 1650 triangles. Undo: raise the budget in opening.test.ts (art's) and restore the group.",
+  "The death beat's held last sight keeps your hands in it ('held still as you saw it'). Before, it removed them. Undo: filter held: entities in lastSight.",
+  "art/stun is not merged until gameplay's hurt event exists, to keep the gate candidate stable."
+ ],
+ "asks": [
+  "Gameplay: the guardSaves, hurt and mended events on a branch (fields as in asks/look.md 02:06Z are fine). Also: after an overshoot, can lead.toward stay the point now behind you?",
+  "Gameplay: the tell event on main, to wire R139's strike mark.",
+  "Actors: the far-shape flash uniform's name, and the saveFlash spill handed over each frame (asks/look.md and asks/actors.md).",
+  "Coordinator: should the held map hide the park picture's pen numbers ('05', '17', '20') at night? M could not read them.",
+  "Coordinator: a w4 slot for live frames of the ground arrow and the fist handle on a built page, once the gate frees it."
+ ],
+ "dull_or_broken": [
+  "A raptor at 40 m is about 3 print pixels wide against the horizon band. It is there, but small, and the flash does nothing past the 34 m far plane.",
+  "At 25 m the far raptor is a black shape. The flash lights the ground behind it, not the animal (actors' far shape), so on compact the 25 m median is unchanged.",
+  "After a pull the player stands over the lever box, lit red by its own lantern, as a big red ribbed slab across the bottom of the frame. It is already in round 17's frames and not explained. Possibly a missing collider or the staging tool.",
+  "The larger door on the held map covers more of the island around the shelter (M: 'covers the east of the island').",
+  "The lead's edge arrow along the way's bends can still turn you round beyond 15 m (M's 8.5 min). The 15 m change and the ground arrow help only near the target or straight ahead.",
+  "The pull frames at 1.5 and 2.7 s in my proof show the pull already done, so only the 0.3 s frame shows the handle in play.",
+  "The hands at bottom left sit right beside the brass plate when the flare hand is up; it is tight but they do not overlap."
+ ]
+}

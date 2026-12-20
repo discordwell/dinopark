@@ -1,0 +1,69 @@
+{
+ "type": "result",
+ "key": "v2:945bc451e4e0e744ff0b08a85ce63a12f9ea91a846745b5b59ebd7b695c12fd6",
+ "agentId": "a21d266b9c1e1bb97",
+ "result": {
+  "commit": "d78bc407 on lane/builder (main 22d1e60b merged in). The full gate passed on w2 at this commit. Ready lines are posted for e5a64eed (steps 1 and 2), f00548fd (steps 3 and 4) and d78bc407 (the strangers' notes on the test page).",
+  "typecheck": "`pnpm typecheck` (tsc) exit 0 at d78bc407. Gate summary line: \"== typecheck exit 0 == test exit 0 == build exit 0 == batch exit 0 == shapes exit 0 == firsthalf exit 0 == opening exit 0 == save exit 0\".",
+  "tests": "`~/coordinator/bin/remote-gate.sh dinopark-w2 builder` at d78bc407: \"Tests 1333 passed (1333)\", \"nights ended: 40\" (contain 6, escape 34), \"all checks passed\". Earlier gates were also green: e5a64eed with 1335 passed and 63b946bb with 1312 passed (main had dropped the companion tests in between). `node tools/test-door-proof.ts` at 110acf12 and again at e6a6d612: \"all checks passed; 54 frames\".",
+  "done": [
+   "Step 1, how a stale park is now impossible (6da50236, 2127555b). The test page builds each reference park when it loads, by its scripted player (tools/test-door/parks.ts via src/game/app/testDoor.ts), under the rules the page was built with. public/test/parks/*.json are deleted, so there is no file left to go stale. src/core/testing/referenceParks.test.ts now builds the parks the same way, and a new test fails if public/test/parks comes back. That folder came back once already: the main merge at a0b04808 reintroduced the files main had regenerated, and I deleted them again in the merge. tools/reference-parks.ts now only prints the parks and their nights; it writes nothing. The test page's note now says the parks are built at load.",
+   "Step 1 proof. Before the fix (e971f3d8) with RULES_VERSION bumped: referenceParks.test failed 6 tests with 'does not load (otherRules)', and the built page hung at the first address, so the proof was killed at 600 s. After the fix (6da50236) with the same bump: `pnpm build` then test-door-proof gave 'all checks passed; 54 frames'.",
+   "Step 2, Astra's pens on screen (e5a64eed, frames b6516192). In topDownScene.amble, penDisplay replaces grown; it covers the held, stunned, hand-fed and free cases, and the walk clock runs at walkRate. Variant 81 is used at the far zoom. The night is untouched because it never draws through the plan. New file src/game/builder/dayPens.ts: dressPens paints each gate with penPlaque (number from penNumber; the pennant only on unseen pens, never on demo day and never on the paper map in parkPicture) and fills each deck with food by its animal's diet (PLAN_LOOK.deckFood). onDecks stands up to 4 stopped guests at a deck's rail using deckPlace. The moving shadow pass is now keyed by key@variant, and dayPlan's key includes variant. The floating species names and the red unseen glyph are gone (builderScreen labels, .dp-label.unseen, PLAN_LOOK.unseenAt). New test: dayPens.test.ts.",
+   "Step 2 frames: docs/play/builder/12-pens/ has 8 frames before and after (Series A at the opening, far and near zoom; the second operating day at the same three; the thrill-seeker park at opening and near), with a README. Before, the stegosaurus at the opening zoom is a purple sliver, and the dilophosaurus and velociraptor are flecks. After, they read as animals at every zoom; each gate carries a plaque with the species and its number, and gold pennants hang on the three unseen pens.",
+   "Step 3, the inventory (2c3623bd, f00548fd) in docs/design/briefs/builder-screens-inventory.md. By file (28 = the 26 files of src/game/builder, the console and the cards): 12 stay as they are, 14 stay with a named change, 2 go (danger.ts and sightline.ts, each with what reads it). By system inside the two big screens (37 rows): 12 stay, 11 change, 14 go.",
+   "Step 4 (end of the inventory): written from lane/core d28f3f61's reading, preview, advise, runDay and act. It contains a FrontBackView/HandView type sketch; a table of what Seed and Series A put on screen with a word count per element; which pieces from art/back (gate.keeper, penEnds, lanePieces, fence.service, yardPieces, building.yard) and art/signs (gate sign, strip, letters, ghost path and lane) each round needs; and what Series B through IPO cost on plain screens. It ends with six open questions.",
+   "Bug fix from my own frames (b0d2c7ae): the day's number with unit 'millions' read '$15 of the year's takings'; it now reads '$15.2M ...'. This was economy's 05:05Z ask. Regression test added in groundLabels.test.ts.",
+   "The two strangers' notes on the test page (110acf12, e6a6d612, 1b492638). First, B no longer takes the pointer lock, so the attack opens paused with 'Paused. Click the view to go on.', the same as the links. The proof now gives the canvas the mouse 200 ms after B (as a windowed browser does): the check fails without the fix at '2.0000000000000027 s since the cut' and passes with it at 0 s. Second, the door's note line is now its own element at the left, above the advisor's line, so it no longer covers the Build panel title. Third, the test page links are named in words ('From the cut', 'At the door', 'In the builder', 'Your run, B armed'...) with the address in the link's title, and the column heads describe what each link opens. The proof now clicks links by address. docs/proof/test-door/ has been remade.",
+   "Asks posted to asks/core.md and asks/coordinator.md, and ready lines posted to asks/ready.md."
+  ],
+  "measured": [
+   "Reference parks built at load in 85 / 15 / 17 ms (compact / sprawling / exposed; 3 pens each, 2/3/2 stations, day 4 of 4, about 6 KB as a save): `node tools/reference-parks.ts` after the main merge. The first run gave 60 / 13 / 10 ms.",
+   "Stale-park proof, before (e971f3d8 with RULES_VERSION set to 'stale-proof 2026-12-18'): 'Failed Tests 6', each '... does not load (otherRules)': on-worker `npx vitest run src/core/testing/referenceParks.test.ts`.",
+   "Stale-park proof, after (6da50236 with the same bump): 'build exit 0', 'all checks passed; 54 frames in /tmp/stale-after': on-worker `pnpm build; node tools/test-door-proof.ts /tmp/stale-after` (.audit/r11/stale-proof.log).",
+   "B paused check: before the fix 'FAILED: B opens the attack paused ... (2.0000000000000027 s since the cut)'; after 'ok: ... (0 s since the cut)': on-worker `node tools/test-door-proof.ts` at 57fc71c0 and at 110acf12.",
+   "Test door proof: 4.1 minutes, 54 frames: tools/test-door-proof.ts README header (worker).",
+   "Inventory counts. Files: 28 rows = 12 stays, 14 changes, 2 goes. Systems: 37 rows = 12 stays, 11 changes, 14 goes. Produced by a Python count over the two tables of builder-screens-inventory.md.",
+   "Gate at d78bc407: 1333 tests passed in 255.04 s, 40 nights ended (contain 6, escape 34): `~/coordinator/bin/remote-gate.sh dinopark-w2 builder` (.audit/r11/gate-final.log).",
+   "Display multipliers from penDisplay (sizes in day-pen.ts, near to far): about 1.46 to 2.48x for the diplodocus up to 14 to 24x for the compy. These are Astra's numbers; I did not measure them."
+  ],
+  "not_done": [
+   "Step 4 has no typechecked code. The FrontBackView and HandView types are a ts block in the doc, because lane/core is not on main and has no view functions (its step 4) to import. No screens were built, as the brief says.",
+   "Nothing is deleted yet, by the brief: the 2 files and 14 systems marked 'goes' are still in the site's builder.",
+   "I did not touch the old builder beyond the pens and the test door: no keeper lanes, gate signs, stars or letters. Those belong to round twelve, now that art/back and art/signs are on main.",
+   "proofb's note 'the exposed park does not look badly defended': not addressed. It is about the old rules' reference park, and 04 replaces that park.",
+   "proofa's 'opened paused at clock 7.7 with a portrait crossed out': not changed. The proof's own check ('the page opens at the cut: in the dome, the scene not begun') passes. I read 7.7 as the page's render clock (hooks.time counts paused frames), not the scene's time. I did not chase the crossed-out portrait.",
+   "Guests at a deck's rail are covered by a unit test only. I did not pick them out in a frame: at 1440x900 the people are too small to check by eye in 04-day-two-opening."
+  ],
+  "decisions": [
+   "Step 1 builds the parks in the page at load, not in the build. The work is about 0.1 s and needs no vite plugin and no edit to vite.config.ts or package.json, which are not my files. The cost is that the test door's lazy chunk now pulls in the scripted builder: builderBot, plans and play chunks. They are only fetched on a test-door address, and check:first-half passed.",
+   "The deck's pen is found from the deck's facing (it is turned toward its pen's middle) inside the renderer (dayPens.ts), not in builderView.ts, which is core/view and not mine. If builderView carried the deck's pen, this guess could go.",
+   "Both kinds of floating pen label are gone: the species name over each animal and the unseen glyph, as the packet says. A pen is now named only by its gate plaque (species silhouette and number) and by hovering. Floating species names are words the owner may miss, or not.",
+   "B now opens the attack paused until a click, the same as the links. That costs the owner one extra click after B, in exchange for a tester never missing the opening.",
+   "The test door's note moved from index.html's status line (top left) to its own line at the left, 96 px up, above the advisor's line. At 16 px up it covered the advisor at 960x540.",
+   "Inventory verdicts that are calls of mine. R36's arrival beat and R50's fed beat go, which strands two of the owner's dated advisor lines; I asked the coordinator to rule. R39's second command center and 'Move in' go, with the glow kept. The Viewing palette group goes, since the front is the viewing spot. The whole Numbers drawer goes ('There is no second meter'). danger.ts goes, since the week's breakout chance is replaced by the day's bill.",
+   "Plan: the site should not switch to the new builder until a new park (FbPark) can reach the night. Otherwise the published game cannot reach its own second half. This is the largest cost of 'every round in the new rules with plain screens'."
+  ],
+  "asks": [
+   "To core (asks/core.md): a stable id for each party and each placeable part. Say who words a Refusal and a Need (the core's comments name a screen.ts that does not exist yet). Say whether a day still runs in ticks with sirens a player answers, or as runDay's whole day. Confirm that the screen draws at 24 m a cell while the Act's ruler stays 50 m on paper (500 m = 10 cells).",
+   "To coordinator (asks/coordinator.md): rule where the owner's 'underwhelmed' and 'expect' lines are said once R36 and R50 go; confirm that R39's second command center goes; agree that the site keeps the old builder until an FbPark reaches the night."
+  ],
+  "dull_or_broken": [
+   "Through the test door, B used to start the opening at once and say nothing, so a tester who looked away missed the claw. It is fixed; it was the strangers' main complaint about the page.",
+   "In the builder, the exposed park does not look badly defended: three fences that look alike, and nothing marks a weakness (stranger B). The old rules give the player no way to see 'exposed'.",
+   "In 08-thrill-near the dilophosaurus is shown from behind, walking away from the camera at the near zoom. penDisplay favours the flank, but turns still show the back for seconds.",
+   "The bar still shows Value against a goal and Thrill, with a Numbers drawer of appeal, multiple and valuation. Under 04, all of that is the 'pile of stuff' the owner named. It stays until round twelve's screens.",
+   "The day's report line 'Guests loved the velociraptor feeding deck today' names a hunter's 'feeding deck'. The deck now shows a haunch, but 'feeding deck' next to a hunter reads oddly.",
+   "The test page still lists keys but never says what the night asks (stranger A). That is a gameplay and look matter (R114's blue ink), not the page's."
+  ]
+ },
+ "remoteControlDeviceReport": false,
+ "toolsUsed": [
+  "Read",
+  "Bash",
+  "Write",
+  "Edit",
+  "StructuredOutput"
+ ],
+ "sessionId": "1004f81d-f147-4692-854b-363e992a5ec9"
+}

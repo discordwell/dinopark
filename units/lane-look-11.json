@@ -1,0 +1,59 @@
+{
+ "commit": "4fcc4b2c",
+ "typecheck": "pnpm typecheck passes at every commit, last at 4fcc4b2c",
+ "tests": "The whole suite passed at 87b0c9f0 (pnpm vitest run --maxWorkers=3): 167 files, 1454 tests. After that commit only the meadow sheen changed; src/assets/looks/brochure (382 tests) passes on it. New or changed tests: src/game/scene/marks.test.ts (one lead), lead.test.ts (dead-station lead; deck lamps white), relayHold.test.ts (windowsLit), src/core/view/help.test.ts ('Hold E' from 16 sides of every relay on each reference park), held.test.ts (arming), firstPersonView.test.ts (taken rack, firstRifle, refill sounds, map supplied, refused.station), src/core/view/gates.test.ts (gate drawn where it collides), src/game/scene/cable.test.ts (slack lead), and the art test night-read.test.ts (now 4 windows at 0.82, plus a case of 5 at 0.99).",
+ "done": [
+  "Step 1, R126 (a), one lead (ad18ede0): one white chevron over the next place, the same chevron at the screen's edge when that place is out of view, and none within 6 m, where the place shows its own light. Gone: the command bracket, hold pips, bolt glyph, live/command/visitor/rescue marks in the air, and the lead mark that grew as you came near. Deck lamps are white. Proof: 01-one-lead-before-left-after-right-{compact,exposed,sprawling}.jpg and 01-marks-before.txt / 01-marks-after.txt.",
+  "Step 2, R126 (d) (8127f044): the rules already reach every relay from 16 sides. The real bug was the box's windows: ceil lit all six at 5/6, and they now round down (windowsLit). The hold bar carries six ticks so the bar and the windows agree. help.test proves 'Hold E' from every side at the hand's reach.",
+  "Step 3, round nine on the screen (4854b24b): a taken rack looks empty from the door; the rounds in hand read after a partial rack; the first rifle comes up and is worked, with rifle.reload heard alongside station.refill and no word on screen; manRoute takes level.firstRifle; the map draws level.supplied as a blue-ink hut.",
+  "Step 4 (c4c79240): the map crosses out a done errand (an X through its ring, its number struck through) and draws an H in the goal's rings. Frames show your own death keeping the raptor in view for about 1.2 s before the red.",
+  "Step 5 (b) (21ce0ab5): pressing E at a dead station turns the one lead to the relay that wakes it until that relay is on, and the map inks a dashed station-to-relay line. The view's `refused` gains a `station` field.",
+  "Step 5 (c) (d1fe5242): the blocks check: tools/look/blocks.ts, BLOCKS in look.ts, and window.__fpRay. Gameplay adopted it as src/level/drawn.test.ts and fitted the lab, visitor center, bunker and gate colliders. At their ask (87b0c9f0), every pen's gate is now drawn at gateInside's edge (gates.test.ts).",
+  "Step 5, the props (5d0057f7): the relay feed cable lies slack and thinner, so it no longer reads as a rifle. At night the Pip signpost loses its round face on one post, the 'hatted figure'.",
+  "Step 6, the black meadow (4fcc4b2c): wet lawn seen at a grazing angle catches light in the grass's own colour (LAWN_SHEEN).",
+  "docs/proof/look/night/r11/README.md has every step with its frames and numbers. A ready line was posted for each step. Main is merged (a21b43fd), and 'gate wanted: 4fcc4b2c' is in ready.md.",
+  "Asks written to gameplay.md: WAKE.holdSeconds 1.1 to 2.0; the dead-station field (optional askedFor); the blocks check with its findings; and a reply to their 11:40Z note (gate drawing done, please empty WAITING_ON_LOOK)."
+ ],
+ "measured": [
+  "Marks in the air per frame at the door and at each errand, 18 frames over 3 parks. Before: 0 to 3 (12 frames with 2, 2 with 3, 3 with 0 where the lead was drawn large, 1 with 1). After: exactly 1 in all 18. Commands: node tools/look/errand-marks.ts .audit/r11/marks-before (and marks-after1), then python3 .audit/r11/air.py.",
+  "Lights found by difference against a frame drawn without marks: nearly unchanged, e.g. compact-1-relay-near 36 to 35 (same tool).",
+  "Rules reach at a relay box: 16 of 16 sides at 1.1 m on all three parks, except sprawling relay 1 at 11 of 16 (the other 5 sides are off the site edge). Command: node .audit/r11/reach.ts.",
+  "Your death: the raptor is in frame about 1.2 s from the hit to the red (node .audit/r11/bin/stage-death.ts compact, frames every 0.2 s).",
+  "Blocks check before gameplay's collider fix: nothing drawn within 0.77 m at 1978 of 2657 stand points on compact, 2031 of 3152 on exposed, 2227 of 3291 on sprawling. About 1400 per park are the site's edge walls. Command: node tools/look/blocks.ts .audit/r11/blocks-before.",
+  "Built sizes against colliders: building.lab is drawn 30x24 m and building.visitor-center 36x30 m, but their colliders were 48x48 m (assetSpec, from .audit/r11/bin/specs.ts).",
+  "First-minute walk near-black, before to after: compact 77.3% to 71.1%, sprawling 79.4% to 71.8%, exposed 75.3% to 69.5%. At the door, looking eight ways: 37.5/40.7/45.7% to 35.8/38.6/43.4%. Command: node tools/look/door-minute.ts .audit/r11/meadow-before (and meadow-after3).",
+  "Ground band just below the horizon (rows 67 to 127 of 320x180, same 35/255 threshold), before to after: compact 60.8% to 49.3%, sprawling 60.4% to 45.4%, exposed 61.4% to 50.5%. Command: an ImageMagick loop over the walk frames (convert -resize 320x180 -crop 320x60+0+67 -blur 1x1 -threshold 13.7%)."
+ ],
+ "not_done": [
+  "I have not rerun the blocks check since gameplay's geometry.ts fix. It is not on main yet; rerun with node tools/look/blocks.ts once it lands.",
+  "The 'lit by the torch at arm's length' half of (c) is not measured separately. The check asks only that something is drawn within reach.",
+  "The exhibit sign (prop.sign.exhibit) is unchanged. I judged the 'medallion on one post' to be the Pip signpost (a round face on a single post), not the exhibit plate, which stands on two posts. If strangers still see a figure at viewing decks, the exhibit plate seen edge-on is the next suspect.",
+  "Actors' 11:27Z ask (a rim lit by the fog band in coatGLSL, living.ts) was not tried.",
+  "The death beat's length is gameplay's (WAKE.holdSeconds). I asked for 2.0 and changed nothing on the screen side."
+ ],
+ "decisions": [
+  "The lead is white (ONE_LEAD.colour 0.94,1,0.97), not red, because red is kept for what can hurt you. The chevron hides within 6 m, where the place carries its own light.",
+  "Box windows round down (windowsLit) instead of up, so all six are lit only at a full hold. This changed the art test night-read.test.ts to 4 windows at 0.82.",
+  "The dead-station lead is kept in the screen's closure (createLead) from the rules' stationDead.relay, not in rules state, so it does not survive a page reload. Gameplay can add askedFor if they want that.",
+  "The map's station-to-relay line is dropped once that relay is on (fewer marks), not kept as a record.",
+  "The blocks check leaves water out: its tiles are drawn on its cells. The ground mesh, not the water, is what a ray meets there.",
+  "I changed files the art lane owns: power.ts and relay.box.ts (windowsLit), prop.sign.pip.ts (no round face at night), press.ts and illumination.ts (the lawn sheen, which the brief allowed), and night-read.test.ts.",
+  "The sheen is tinted by the grass texture, not the mist's teal, because the teal version read as shallow water next to the river. Strength is 0.4 and grazing 2.5; it is reversible in LAWN_SHEEN.",
+  "The cable lies slack: up to 0.22 m either side, in 3.4 m waves, width 0.14 to 0.09.",
+  "Pen gates now follow gameplay's gateInside for held pens too, not only loose ones, so every gate is drawn where it collides."
+ ],
+ "asks": [
+  "gameplay: raise WAKE.holdSeconds 1.1 to 2.0 so your own death shows the killer as long as a member's.",
+  "gameplay: empty WAITING_ON_LOOK in src/level/drawn.test.ts once 87b0c9f0 is merged; every pen gate is now drawn at gateInside's edge.",
+  "gameplay: decide the site-edge walls (about 1400 stand points per park with dark ground drawn beyond). Either remove them where the island goes on, or tell me to draw a boundary.",
+  "coordinator: please run the gate on 4fcc4b2c."
+ ],
+ "dull_or_broken": [
+  "On exposed and sprawling the dead station stands right by its relay and the player, so the map's dashed line is short and lost in the ink round you. The lead turning is the real signal.",
+  "The map round the player is a knot: the goal's rings, the H, errand blots, the pulse ring and the zoom circle overlap near the door on exposed.",
+  "Before the collider fix, a walker met invisible walls 6 to 12 m out from the lab and visitor center, about 3 m outside open pen gates, and all round the site edge. That is the 'five minutes against an invisible block'.",
+  "The sky stays black by design, so about 40% of every frame is near-black whatever the ground does.",
+  "Banner posts with a printed face along the walk (seen in the Pip frames) may also read as figures in the fog.",
+  "The test suite and builds are slow under machine load (load average about 35). A view-only vitest run timed out once at 600 s."
+ ]
+}

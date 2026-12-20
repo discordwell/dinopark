@@ -1,0 +1,66 @@
+{
+ "lanes": [
+  {
+   "commit": "9efc0250 on lane/island (/home/user/trees/lane-island). It supersedes 11cb8ec5, the other commit I asked to gate; both have a full pre-gate. It merges cleanly with main 12bbc8b5 (git merge-tree), but I have not merged that main.",
+   "typecheck": "TYPECHECK OK at 9efc0250 on dinopark-w2 (`pnpm -s typecheck`, .audit/r3/gate5.log). Locally `pnpm -s typecheck` was clean after every commit.",
+   "tests": "At 9efc0250 on w2 (.audit/r3/gate5.log): vitest \"Test Files 283 passed (283)\", \"Tests 2315 passed | 7 skipped (2322)\". `pnpm build` then `node tools/save-check.ts`: \"all checks passed\". check:opening: \"ok: caught after standing still ...\". `pnpm check:island`: \"island screen check passed\", with the follower meeting the council by month 4 on 20 of 20 seeds. 11cb8ec5 gave the same results (gate4.log). At 9ed01d9f (gate3.log), vitest had 1 failed and 2305 passed, and the tail did not name the failing test. It did not come back at 11cb8ec5 or 9efc0250, so I don't know what it was.",
+   "done": [
+    "Step 1 (a-h), commits d5ccd5a1, 3058c616, d915a053, 9ef7ce37, af1b7700: (a) months count from 1 through personMonth in the corner, the letter's date and the met/missed lines. (b) Held and hovered wild land shows what it adds. (c) A band of 11 cells under every chip, 3-7 green, with the number's place marked. (d) Hunt's hover shows the pay at the keep Hunt sets and the sign dashed at that keep; hovering a keep button shows the sign at that keep before the click. (e) The far map's signs show each kind's head, count and arrow plus the chip on its scale; a zone too small shows only its pin. (f) A roaming herd keeps off resorts, pens and buildings (herdFree, regression test src/game/island/islandScene.test.ts). (g) Pens wear the crate's coat through setCoat, with the coat in the batch key. The landing's price is said only on the builder's move card (the builder's 16:00Z). (h) The next crate moves under the last press.",
+    "The coordinator's 16:23Z stale tip: commits 634a25f6 and 1401823e. A button that the view slides under a still pointer shows no tip at all until the pointer moves. Regression test: the 'still pointer' part of check:island's hand section (stillOverTours in tools/island-screen-check.ts). It forces a buy under where Tours will land and fails if a tip overlaps any price; before 1401823e it failed with the zone's 'Ours' tip over -$16M.",
+    "Step 2 (1df13b19): merged main and lane/core (core sixteen). The scene draws ZoneView.built, and lookOf is gone. The sign reads the rules' SignCount.rows and more, and islandSignFold.ts is deleted, in check:island too. take.adds replaces the addsOf stand-in: feeds, view, and marks for the coast, high land and a resort nearby. IslandView.bar replaces the decided-seals stand-in, and bar.next shows the mammoth or T. rex beside the letter. guestsAgainstBeds no longer rounds; its test now checks the hover strings of a played island. The screen reads only islandView.",
+    "Step 3 (1e63b786, 54ee84e2): the hunter's line and ladder panel, 'Can be hunted' ticks in hunt zones, and kill money dropped over the zone where it is earned. The restaurant on the build bar, with its line and its takings dropped over its zone. The stable, with a riding badge on the map and on the lit Roam button close up (9efc0250). The T. rex lot drops as a pen, and its head stands beside the investors' letter. The investors' seal and edge colour. The Ice Age: high zones glow, the zone you mark gets a mammoth pin and 'n of 7', with stake buttons.",
+    "Step 4 (1e63b786, df9d2411): IslandStart.onCut(island) is called once at the rules' cut, and the bars hide between the cut and the morning. IslandStart.morning opens the morning after the plane or the town, with the losses ('head −N') on their zones until the first month ends. Nothing names the night. The names and the commit are in asks/builder.md. After the morning the top bar shows the rules' 'mammoths' and 'town' bar kinds (e707fa49).",
+    "Step 5 (96556f8f, 13db6443, 9ed01d9f): part 4 of check:island. The six scripted players play to the cut through the screen's buttons, the JSON state is compared with the rules after each act and each month's end, the cut's month, guests and cash must match the rules, and medians print beside section 20. A button that cannot be pressed is reported with what covers it; a button is found again by its selector at the moment of the press.",
+    "Step 6 (11cb8ec5, 9efc0250): 24 frames in docs/play/island-screen-3/ (the eight mends, each step-10 arrival but the restaurant, the bell, both mornings) and a README with word counts, stand-ins and a pass at the stranger's five questions (my own, not a cold player's).",
+    "Lines appended to /home/user/coordinator/asks/ready.md: a progress line with each step's commits and frames, then GATE please at 11cb8ec5, then the line superseding it at 9efc0250. Asks written to asks/core.md, asks/builder.md and asks/graphics.md. Notes are in .audit/r3/notes.md."
+   ],
+   "measured": [
+    "Players' cut through the screen (month / guests / cash, the screen's numbers equal to the rules'): follower 15/145/$218.0M, optimiser 13/155/$349.1M, careful 15/115/$312.9M, neglect 13/147/$157.7M, firstTimer 15/125/$177.7M, noSafari 19/101/$339.3M. Section 20's months beside them: 17, 13, 15, 14, 17.5, 19. Command: `pnpm check:island` on w2 at 9efc0250 (.audit/r3/gate5.log), one seed each.",
+    "Acts made with the screen's own buttons per player at 9efc0250: follower 36, optimiser 44, careful 40, neglect 34, firstTimer 35, noSafari 42. The rest go through hooks.act; most are the triceratops herd of 6 (noSafari ×4) and keeps set before the screen shows one. Command: same run.",
+    "Buttons pressed by the screen went from about 30-38 to 35-44 per player once the press found the button again by its selector. Commands: `node tools/island-screen-check.ts --only=players` locally, .audit/r3/players3.log against players4.log and players6.log.",
+    "Follower met the council by month 4 on 20 of 20 seeds. Command: `pnpm check:island` (gate4.log and gate5.log).",
+    "Hunt's pay at seed 6: pack 9, keep 3, 6 shot × $4M + 2.2 = $26.2M a month, as shown on the hover. Commands: `node .audit/r3/scratch/hunt-pay.ts` and the frame 1d-hunt-hover (`node tools/island-shots-3.ts`).",
+    "Words per arrival (words with letters): hunter 37, restaurant 14, stable 12, T. rex 10 plus 'Tyrannosaurus' on the lot, investors' letter 10, Ice Age 16, the step-1 mends 7, the morning bar 10. Command: `node .audit/r3/scratch/count.ts`.",
+    "vitest at 9efc0250: 283 files, 2315 passed, 7 skipped. Command: `npx vitest run --maxWorkers=4` on w2 (gate5.log). Locally `npx vitest run src/core/island src/game/island src/game/app`: 23 files, 150 passed, 7 skipped."
+   ],
+   "not_done": [
+    "No frame of the restaurant's arrival: none of the six scripted players builds one at seed 1, and I did not script one.",
+    "The night-broken pen (core's PenView.mendsAt) and the pen stars (PenView.stars) from core's 17:05Z step-11 names are not drawn.",
+    "The players check runs one seed per player by default (--player-seeds=1), so the medians are single values.",
+    "Some presses still fall back on a loaded w2, reported as 'unsteady' or 'not drawn'. I did not find the cause: on an idle page the build bar and the lot buttons stayed still under a resting pointer (`node .audit/r3/scratch/steady.ts`).",
+    "Not switched to core's playToTheCut/readingOf. My check already compares the whole JSON state after each act, which is stricter.",
+    "main 12bbc8b5 is not merged; it merges cleanly.",
+    "pnpm install --offline was not run: node_modules is a symlink to the trunk's, and round one found it aborts without a TTY.",
+    "The land's cover (take.adds.cover) has no mark on the hold."
+   ],
+   "decisions": [
+    "A button the view slides under a still pointer shows no tip at all, not even its zone's, until the pointer moves. Undo: drop the `slidUnder` test in hoverOn (islandScreen.ts).",
+    "What land adds is drawn as a gallimimus head with the feeds number, 'View ×N' (the rules' view figure, so forest reads ×0.32), and wordless marks for coast, high land (only once the mammoths are asked) and resort nearby; cover is left out. Undo: addsHtml in islandScreen.ts.",
+    "After the third letter the top bar is hidden, following the rules' 'night' bar. After the morning it shows 'Mammoths land in month N: Mammoth ground n of 7', then 'The town: $NM' under the council's seal. Undo: drawLetter's !id branch and MORNING_BAR in islandWords.ts.",
+    "bar.next shows only a mark beside the letter (a mammoth, or a T. rex head), with no words; the assistant's line says it once. Undo: the `ask` span in drawLetter.",
+    "Close up, riding is the stable's mark inside the lit Roam button, because the selected frame draws no pin. Undo: the roam branch in islandSigns.ts's switch buttons.",
+    "The hunter's face is a stand-in: the Hunt mark, lit. Undo: HUNTER_FACE once graphics draws him.",
+    "The landing's $35M is said only on the builder's move card, as the builder asked at 16:00Z. Undo: show it on the island's first frame and tell the builder to drop its line.",
+    "The players check makes acts the screen cannot offer through hooks.act and counts them, so the cut still matches the rules. Undo: fail on hook-only acts in tools/island-players.ts once core's players stop making them."
+   ],
+   "asks": [
+    "asks/core.md (my line): planMonth herds triceratops in 6s, but ANIMAL_BAR's lot is 4 (players.ts lines 139, 164, 168, 177, 200 against island.ts line 146), and it sets a keep before 07 section 6 shows one. Either the players or the bar and the keep should change.",
+    "asks/builder.md (earlier): the names IslandStart.onCut and IslandStart.morning, given at commit 1e63b786. The coats are done (d915a053), and the landing's price stays on the move card.",
+    "asks/graphics.md (earlier): a face for the hunter.",
+    "To the coordinator: gate 9efc0250 (it supersedes 11cb8ec5). Main 12bbc8b5 merges cleanly."
+   ],
+   "dull_or_broken": [
+    "Selected close up, the build bar wraps to three rows and covers the bottom third of the zone. Its lower row reads like a second, unrelated bar (frames 3-neglect-riding and 3-optimiser-kills).",
+    "'View ×0.32' on forest and '×0.56' on scrub are the rules' numbers with no scale, so a player can't tell whether 0.56 is good.",
+    "The investors' T. rex wish is a head beside the letter with no words; only the assistant's line ('Guests on the drive all ask for a T. rex.') says what it is, once.",
+    "Beds as the limit ('40 wanted, 40 beds') shows only on a setting's hover. Nothing on the map says 'short of beds'.",
+    "The band under each chip says which numbers are green, not whether low means dangerous or dull.",
+    "The hunter's face is just the Hunt mark, and his ladder panel says nothing in words: a step paid shows as a struck price.",
+    "Coats are hard to see at the pens' scale (frame 1g-coats).",
+    "The two mornings (plane and town) look almost the same apart from the airstrip.",
+    "Stranger X's report (asks/island.md, 17:58Z) still lists '+N', the keep's '<8' marker, what Roam and Hunt do, why Locked earns, High land and Town, the jeep badges, 'wanted', the red raptor head, the mouse picture and THREAT as never explained.",
+    "Words this round put on the screen (words with letters): the hunter's line, his own words (21); 'He'll start smaller. Set a zone to Hunt and give him a raptor.' (13); 'Can be hunted' (3); 'Restaurant' (1); 'Dinosaur on the menu! It serves six a month from above your keep.' (13); 'Guests on the drive all ask for a T. rex.' (10); 'Mammoth ground' (2) with 'n of 7'; 'Mammoths land in six months. Mark out their ground on the high land.' (14); 'Small prey its plants feed' (5, a hover title); 'View ×N' (1); 'Mammoths land in month N: Mammoth ground n of 7' (8); 'The town: $NM' (2). New judged words in ISLAND_WORDS_JUDGED: he'll start smaller him drive ask t rex menu serves six ground restaurant hunted man sure lot mount these ol heads my lodge plants feed (26 entries). What the rules did not give: a mark for cover (they give the number), the Ice Age's cut part N, and a field for which way the player left in NightReport before core sixteen."
+   ]
+  }
+ ]
+}

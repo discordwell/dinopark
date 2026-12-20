@@ -1,0 +1,64 @@
+{
+ "commit": "d43da9e4 on lane/pack (main f8745a60 merged in 47a5506f; not pushed)",
+ "typecheck": "`pnpm typecheck` (tsc) passed with no output at every commit: 3986ffe4, 2191be5c, ee3789a8, 9d858530, eccfa923, 658c5070, bdbd6a25, 19a31423, 45877d4c, 5e06be3a, and after the merge at 47a5506f. 439d73ec and d43da9e4 change only docs and pngs.",
+ "tests": "After merging main, `pnpm vitest run src/core/breach src/core/scripted src/core/acts src/core/view src/game/app/testDoor.test.ts tools --maxWorkers=3` printed \"Test Files 86 passed (86) / Tests 715 passed (715)\" in 446.99 s (log: /home/user/trees/lane-pack/.audit/p1/vitest-merged.log). Before the merge, the same subset gave 85 files and 693 passed. `pnpm vitest run src/core/scripted/packNight.test.ts src/core/breach/animals/pack.test.ts src/game/app/testDoor.test.ts --maxWorkers=3` printed \"Test Files 3 passed (3) / Tests 24 passed (24)\" after 5e06be3a. The full suite was not run locally; that is the gate's job.",
+ "done": [
+  "Step 1: a 30-line design in /home/user/trees/lane-pack/docs/design/round-6/pack.md (3986ffe4). It covers the states (whole, wounded, running, following, coming in), easy prey, where I read 07 rule 18 differently, and the clever player against the careless one.",
+  "Step 2: the second fight is in the rules behind `BreachState.fight = 'wound'`. src/core/breach/animals/pack.ts holds stepPackAnimals, preyOf, withFight and packEventsOf; the numbers are in WOUND in src/core/data/animals.ts. A round before the leap wounds (`damaged`); a round in the leap, or on an animal already wounded, kills. The pair, and any awake pair within 48 m that saw it, runs for 3 s, then keeps 16 m away (24 m when wounded), 20 degrees off your look and in the frame. It rises only on easy prey that it can see within 48 m: a 3 s warning, then it comes in as today's hunt. Today's fight returns stepAnimals itself, unchanged.",
+  "Every change is a BreachEvent: packWounded, packRuns{why: wounded|killed|saw}, packFollows, packRises{why: empty|hurt}. They live in src/contract/breach.ts and are emitted by the tick in src/core/acts/breach.ts (5e06be3a), under the wound fight only. Sound's [] cases are in sounds.ts and actors' four keys in BREACH_EVENT_KIND, each with that lane's leave (sound 13:18Z, actors 13:36Z).",
+  "Tests: pack.test.ts has 9 tests, one per transition, plus the easy-prey regression. packNight.test.ts plays a whole firstTimer night under each fight to its ending and asserts that the pack events arrive under wound and none under today's.",
+  "Step 3: the bots play it. skilled keeps 2 rounds once followed (`keepsForFollowers` in data/bot.ts). tools/pack-fight.ts --check, the 07 step 3 check, passes on every wound night run: 90 at the committed reading, 90 at the whole-hurt reading, and 90 again after the merge. Every rise came on easy prey, and every hit a turned pair landed came after its 3 s rise and a second in the frame.",
+  "Step 4: docs/design/round-6/pack-table.md has the table for each fight x bot x park x seeds 1-10, the reading I measured and did not take, the per-bot lines, and ten lines answering whether it is a better fight. I remeasured it after main's racks (439d73ec).",
+  "Step 5: the test door's `&fight=wound`. Builder said do it yourself. It is in testDoor.ts `fought()` on all three night sources (the park's cut, islandcut, B's cut), with a test, a links column in public/test/index.html, and a paragraph. Frames from w4 are in docs/design/round-6/pack-frames/: wounded, following, rise, and merged-* after main, where the wounded one now limps.",
+  "Step 6: ten lines in /home/user/coordinator/asks/coordinator.md on what a stranger's brief should ask so the two fights can be told apart.",
+  "Merged main f8745a60 when it was PUBLISHED (47a5506f). A ready line follows each step in /home/user/coordinator/asks/ready.md."
+ ],
+ "measured": [
+  "Firstfight per bot, 30 nights each (3 parks x seeds 1-10), today / wound, after the merge. Commands: `node tools/pack-fight.ts --fights today`; `--fights wound --who firstTimer --check`; `--fights wound --who slow,skilled --check`; means by node over .audit/p1/merged/rows-*.jsonl. firstTimer: hurts 0.77 / 0.90, men lost 0.23 / 0.40, nights lost 0 / 0, rounds fired 20.9 / 17.0, kills 10.4 / 0.3, wounds 0 / 8.2, minutes 15.4 / 15.0, nights at 0 rounds 11 / 5 of 30, followers came in 0 / 1.6 a night.",
+  "slow (same commands): hurts 3.13 / 2.10, men 0.73 / 0.27, nights lost 0 / 0, fired 21.7 / 15.7, kills 10.5 / 0.6, wounds 0 / 7.7, minutes 15.7 / 14.7, at 0 rounds 13 / 4 of 30, came in 0 / 0.9.",
+  "skilled (same commands): hurts 0 / 0, men 0 / 0, fired 7.4 / 6.2, kills 7.2 / 0.1, wounds 0 / 5.9, minutes 13.4 / 13.9, at 0 rounds 1 / 0 of 30, came in 0 / 0.",
+  "Nights ended: 180 of 180 after the merge. --check failures: 0 of 90 wound nights (ft.err and ss.err print 'check: every rise on easy prey, every landing by a turned pair after its warning and a second in the frame').",
+  "Rounds fired fall 16 to 28 percent under wound (by bot, from the means above). Before the merge it was 12 to 29.",
+  "Per park, followers came in 0.4 to 3.0 times a night for firstTimer and 0 to 1.4 for slow (pack-table.ts over the merged rows, column 'came in').",
+  "The whole-hurt reading I did not take (`WOUND.risesWhileHurt` true, at eccfa923, before main's racks; same commands): slow nights lost 0.27 a night (4 of 10 on compact and on sprawling), men lost 1.87, rises up to 36.9 a night on sprawling and 135 on one night; firstTimer hurts 1.20, nights at 0 rounds 15 of 30.",
+  "Events against the old diff: `node tools/pack-fight.ts --fights wound --who firstTimer --parks compact --seeds 1-10 --check`, after the tools read the tick's events, gave rows identical to 45877d4c's, which read packEventsOf over the whole tick (10 rows, 0 fields differ, 0 bad).",
+  "Frames on w4 (load 0.00 at 14:16Z): `~/coordinator/bin/on-worker.sh dinopark-w4 pack 'node tools/pack-stage.ts .audit/p1/stage2 && node tools/actors/rise-frames.ts .audit/p1/frames2 <3 states> --fps 4 --script stand:4'`. Wounded: actor 9 flees with limpRun, 7.3 to 14.5 m away, then follows with limp. Following: 20.4 to 23.9 m, mode wander. Rise: pack stalk warning for 3.0 s at 15.8 m, then hostile.",
+  "Earlier frames (658c5070): wounded staged at night 62.9 s (actor 9, 6.5 m away); following at 70.9 s (20 m); rise at 250.4 s (pack 3, empty rifle, rounds 0).",
+  "Vitest subset after the merge: 86 files, 715 tests, 446.99 s (command under tests)."
+ ],
+ "not_done": [
+  "R162 (the coordinator's ruling of 13:52Z, from my table) is not started, as it said: a kill makes the mate cry in frame and come in (`WOUND.mateAvenges`); watchers get eyes and may rise only from where they were seen or heard in the last few seconds; and a bot that finishes every animal is measured against one that fires once and holds. It is next round's first step.",
+  "Sound has no cues for the four events yet: sounds.ts maps them to [] until sound adds cues once this reaches main. Its low voice for each follower is waiting too.",
+  "Look has not checked whether followers read at 16 to 24 m at night. Look put it first on its list next round, with frames from the &fight=wound states once they are on main.",
+  "Nothing rewards a kill in the leap (R162 (1) answers this next round). The island's night has no logic of its own for the second fight; it gets the same rules through the islandcut branch.",
+  "I did not take frames through the real `?park=...&attack=door&fight=wound` address. The frames are staged states from tools/pack-stage.ts.",
+  "The full test suite was not run locally (subset only)."
+ ],
+ "decisions": [
+  "Pairs that see it turn too: an awake pack within 48 m that saw a wound or kill runs as well (`WOUND.witnessesTurn`, `witnessMetres` 48). Undo: `witnessesTurn` false.",
+  "Easy prey is the empty rifle as a state (armed with 0 rounds), not the click of a dry fire, or the second after a hit lands on you or a man (`WOUND.hitSeconds` 1). The whole hurt is not easy prey because it spiralled (measured above). Undo: `WOUND.risesWhileHurt` true. R162 (3) kept this reading.",
+  "Followers keep 16 m away (24 m when wounded), 20 degrees off your look, fanned 2.5 m, so they stand at the frame's edge. Undo or tune: `WOUND.keepMetres`, `keepHurtMetres`, `keepDegrees`, `fanMetres`.",
+  "A wounded animal still comes in with its pair on easy prey (it does not leave the fight). R162 (4) keeps this. Undo: filter damaged actors out of the rise in stepPair (pack.ts).",
+  "The skilled bot keeps 2 rounds once a turned pair is alive (`keepsForFollowers` in src/core/data/bot.ts; 0 for the other profiles). Undo: set it to 0.",
+  "Turned animals are masked from stepAnimals as 'dead' while they run, keep or rise, so today's sight clocks, horns, shot wakes and truce break never touch them. The alternative was branches inside gameplay's step.ts; I added only one export there (`walkPointOn`). Undo: delete the mask in stepPackAnimals and put the phases into fodderStep.",
+  "Followers are mode 'wander' (no other pack hunter is ever wander), so view and sound need no new mode. Undo: a new ActorMode, which every lane's Record<ActorMode> would have to add.",
+  "The query is `&fight=wound` on the test door only, applied where each night's act is made (builder's request), never in main.ts. Undo: remove `fought()` in src/game/app/testDoor.ts.",
+  "Not built: the spoken line 'maybe I should leave one alive' (R162 says it waits for the owner)."
+ ],
+ "asks": [
+  "sound (asks/sound.md 13:47Z): the four BreachEvents are on lane/pack 5e06be3a with [] cases; add cues once they reach main. A follower is `turned?.phase === 'keep'` (mode wander); the wounded one is `damaged`.",
+  "look (asks/look.md, 13:13Z and later): followers at 16 to 24 m must read at night. After the merge, the follower shows two white eye glints by the lit sign (merged-following-012.png). Look will check next round.",
+  "actors (asks/actors.md 13:47Z): thanks for limpRun. It now shows in merged-wounded-*.png. Nothing more needed.",
+  "gameplay (asks/gameplay.md 13:47Z): the one more line I added in src/core/acts/breach.ts beside the stepAnimals call (`unstepped`, then packEventsOf pushed into events), marked lane/pack.",
+  "coordinator: R162's own text quotes my earlier figure 'rounds fired fall 12 to 29 percent'. After main's racks it is 16 to 28 (pack-table.md 439d73ec). The ruling still holds."
+ ],
+ "dull_or_broken": [
+  "Wounding is not a choice: every early shot wounds and one round turns a whole pair, so the fight is cheaper and a little shorter (firstTimer -0.4 min, slow -1.1) and kills nearly vanish (10.4 to 0.3 a night). R162 is the answer.",
+  "A night nobody can lose: a player who keeps one round in the rifle and is not hit is never come at by a follower. The skilled bot was never hurt in 60 nights under either fight. To anyone holding rounds, the followers are scenery.",
+  "The racks blunt the empty rifle: under wound, nights at 0 rounds fell to 5 of 30 for firstTimer and 4 for slow. The easy prey the fight waits for rarely comes.",
+  "6 to 10 wounded animals and their mates hang about a night at the frame's edge. That is company, but clutter if seen, and nothing if not seen.",
+  "Read as a stranger: the fleeing wounded raptor now limps (hunched, side-on at 2.5 s), but a marker icon floats over it and nothing says it was hurt rather than missed. The follower at 24 m is a dark shape with two small eye points beside a lit sign, easy to take for part of the sign. In the rise frame the riser at 16 m is hard to tell from the rail behind it, and in an earlier frame a different raptor's head filled the right foreground.",
+  "The whole-hurt reading (not taken) spiralled: one hurt brought everything in view back again and again, up to 135 rises on one night, and the slow bot lost 4 nights in 10 on compact and on sprawling.",
+  "No sound yet: every pack event is silent until sound's cues land, so with eyes shut the second fight cannot be told from today's."
+ ]
+}

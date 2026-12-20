@@ -1,0 +1,61 @@
+{
+ "commit": "6be25452 on lane/actors. It carries a464a302, the last code commit, with only docs after it. main b73e573f, art/guard 952d9935 and art/stun 6fdea7a8 are merged.",
+ "typecheck": "`pnpm -s typecheck` is clean at a464a302 and at 6be25452.",
+ "tests": "The full `npx vitest run` passed on dinopark-w4 at a464a302: 202 files, 1749 tests. Log: .audit/r10/gate-a464a302.log. Locally, `npx vitest run src/game src/assets src/core/view src/purity.test.ts` passed: 106 files, 884 tests. Purity: 1 passed.",
+ "done": [
+  "Step 1: round nine was gated earlier at 376cf33b (w4: 204 files, 1771 tests). The coordinator published it at 02:04Z.",
+  "R140, the guard who saves you (top priority): Astra's art/guard is merged and wired. The view now plays her `stageSave` scenes: saveSide, saveShoulder and saveAhead, each also mirrored to come in from the right. They apply to the raptor and the dilophosaurus. Each scene is placed from the ground under the player's eye and the view's yaw when it began, so turning the view never moves it. The scene is kept for the night, so both bodies stay where it left them. A reload past the death undoes it. The eye pair goes out during the scene and the dropped rifle stays in the man's own clip. Commits 7b0a9b33 and 61b45094.",
+  "Addendum 15, large animals stunned: Astra's art/stun is merged and wired (`stageStun`) for the triceratops, stegosaurus, diplodocus and apex. The man is thrown or trampled. The animal falls, breathes through a 20 s stun (SAVE_STUN.holdSeconds), rises over 3.8 s, and is then handed back to the rules. My own blocking of both scenes (stageMan, stageRaptor, stageLarge, SAVE_SCENE) is deleted. Commit a464a302.",
+  "The hands keep their ready carry through a man's scene, as the art asks. Before, they were lowered. Commit ed8e65ed.",
+  "tools/actors/save-stage.ts: stages a scene per roster pick on ground that is clear for that scene, using saveClearance and stunTracks.clearance. Fences and rails count, because a rail 5 m ahead hid both bodies in the first frames.",
+  "Proof in docs/proof/actors/r10/ (README.md): sheets at 24 fps for 4 pack scenes and 3 large-animal scenes, key frames, each scene's length, its beats and where the eye likely is.",
+  "Step 2, a hunter readable at night: NIGHT_BODY in press.ts darkens the unlit parts of a risen hunter from 9 to 15 m, and lets its body cut through the fog and the mist's light. The far shape is the flat dark one again, because the pale back and rim I tried first measured worse. Commit c5575612. The dark stays dark (no light lands on the ground). An animal feeding or asleep is unchanged (tested in actors.test).",
+  "Step 3, three raptors countable: each raptor's warning stance has its own height and head turn (STANCE.warn, headDegrees). Commit b379fbae.",
+  "Step 4, R139's tell: in its last 1.5 s the unseen striker goes low, coils and lashes its tail (TELL in look.ts, runners.ts). Commits 90a37b1a and 037e8915. Frames: docs/proof/actors/r10/tell-compact-crop.png.",
+  "Look's ask: added `farFlash` in actors.ts, a hook so a far shape takes look's muzzle flash (FAR_SHAPES.flashColour, flashByMetres). Commit 091d7630.",
+  "Asks written: ready.md gate wanted at 03:15Z; gameplay.md save-event fields at 02:45Z and 03:05Z; look.md farFlash at 01:55Z; art.md missing clips at 02:00Z (art/stun answered it); coordinator.md at 03:15Z."
+ ],
+ "measured": [
+  "Body pixels that differ from the ground behind them by more than the print's dither (> 24 summed over RGB), summed over 3 parks. Raptor at 15 m on dark ground: coming 67% -> 83%, crossing 73% -> 84%, facing 81% -> 90%. Dilophosaurus facing 91% -> 93%. Commands: `node tools/actors/body-stage.ts` then `node tools/actors/body-frames.ts .audit/r10/after .audit/r10/body --shots` on w4, summed with `python3 .audit/r10/sum.py .audit/r10/{before,after2}.log`.",
+  "Same measure, lit ground at 15 m: raptor coming 91% -> 93%, crossing 83% -> 86%. At 25 and 40 m every pose is unchanged at 98 to 100% (same commands).",
+  "Share of the body that is 'strong' (20 or more grey levels off the ground), raptor at 15 m on dark ground: coming 46% -> 57%, crossing 48% -> 66%, facing 67% -> 77% (same commands).",
+  "The pale back and rim I tried first: at 25 m the share fell from 99% to 55-91% (`.audit/r10/after.log`, same tools). I reverted it.",
+  "Eye pairs at 12 m, frames in which all three pairs read apart, over 9 states: 54/117 before -> 67/117 after. Minimum gap between pairs 2.4-4.9 px before -> 3.2-10 px after. Command: `node tools/actors/eyes-frames.ts ... --fps 4 --seconds 3`, summed with `python3 .audit/r10/eyesum.py .audit/r10/{before2,after2}.log`.",
+  "Eye height in the warning stance, by the stance probe (.audit/r10/probe/stance.test.ts): plain vs tall raptor was 5 cm apart before. After: 1.71-1.83 m, 1.28-1.45 m and 2.00-2.03 m.",
+  "Scene lengths, from saveBeats/stunBeats plus the 0.5 s wind-up: saveSide 2.75 s, saveShoulder 2.60 s, saveAhead 3.35 s. Large animals: both down at 3.15 s, then a 20 s stun and a 3.8 s rise. Rendered with `node tools/actors/rise-frames.ts .audit/r10/save6-frames ... --fps 24 --script stand:3.6` on w4.",
+  "Full suite on w4 (`npx vitest run`): 202 files, 1749 tests passed."
+ ],
+ "not_done": [
+  "Step 5 as briefed (the large animal's clip once gameplay's rule lands): replaced by wiring Astra's art/stun. Gameplay's rule for the stun's length and where the risen animal stands has not landed.",
+  "The save scenes are chosen by roster place (saveArtOf), not by clear ground. Choosing by ground needs the level, so it belongs to the rules; asked in gameplay.md 02:45Z and 03:05Z. The rules' Hit.fell and the risen animal's position are not yet the art's settled bases.",
+  "The muzzle flash for the man's shots (`saveFlash` with an fx.muzzle instance in the actors' lights) is not wired.",
+  "The hurt hands (hurtVariant, flinchHeld) are not wired: there is no player hurt state in the rules yet.",
+  "The `save` event is not wired: gameplay has not answered with event fields. The scene starts from the view's `intercept`.",
+  "No body measure with look's muzzle flash: the flash is not on my branch. farFlash is unmeasured.",
+  "No proof frames for the apex's stun scene or for the plain (unmirrored) saveSide.",
+  "Remade test parks (core nine): strikes not measured again on them."
+ ],
+ "decisions": [
+  "I replaced my blocking with Astra's art in full rather than keeping both. Reason: the coordinator said to replace it, and two systems for one scene is double the code. To undo, revert a464a302 and 61b45094.",
+  "Until the rules choose, the scene comes from the man's roster id: id % 3 picks side, shoulder or ahead; the mirror flips every three men (every other man for a large animal). Reason: this is deterministic and shows every variant. To undo, change saveArtOf in src/game/fp/save.ts, or let gameplay's event carry clip and mirror.",
+  "The mark is the camera's ground point and the view's yaw at the scene's first frame, not the line to the rules' Hit.fell. Reason: this is the art's contract, and the frame stays as the player saw it. To undo, change the mark/yaw lines in Actors.begin.",
+  "SAVE_STUN.holdSeconds = 20 (look.ts) stands in for the stun's length until the rules send it. Reason: the owner said about 20 s. To undo, edit the number or read it from the event.",
+  "A hit with no drawn scene (no `by`, a compy, the headline) falls in the kit's death clip at Hit.fell, as before R140. Reason: rare cases, and the art draws no scene for them. To undo, add a case to saveArtOf.",
+  "The hands are no longer lowered for a member's scene. This reverses part of my round eight change. Reason: the art requires the ready carry and is staged clear of it. To undo, revert ed8e65ed.",
+  "For step 2 the far shape is flat dark, and the near body is darkened and cuts fog and mist from 9 to 15 m. Reason: a pale far shape measured worse. To undo, set NIGHT_BODY.dim and clear to 0, or revert c5575612.",
+  "farFlash lifts a far shape toward 0x2c2c26 (FAR_SHAPES.flashColour), fading to nothing at 60 m. Reason: look asked for the hook. Unmeasured, so look should tune it. To undo, set flashColour equal to colour."
+ ],
+ "asks": [
+  "gameplay: a `save` event on the hit's tick with { member, by, clip, mirror, at (ground under the eye), yaw, tick }, the clip and mirror chosen by saveClearance or stunTracks.clearance. Fences and rails count; tools/actors/save-stage.ts `fits` is a working check. For large animals also the stun's length, and the animal placed at the art's settled base when it rises, with the hurtSpeed gaits (asks/gameplay.md 02:45Z, 03:05Z).",
+  "gameplay: give a stunned large animal the view clip 'stunned' for the stun's length.",
+  "look: measure farFlash with your flash (far.ts / far-contrast.ts) and set FAR_SHAPES.flashColour lower if the shape meets the band's grey (asks/look.md 01:55Z).",
+  "coordinator: drop my 02:22Z clip list for Astra; art/guard and art/stun answer it. I killed swiftshader browsers on w4 with a broad pkill earlier this round, which may have hit another lane's run (asks/coordinator.md 03:15Z)."
+ ],
+ "dull_or_broken": [
+  "The scene is not chosen by the ground yet. In my first frames a rail 5 m ahead hid the lower half of both bodies and the dead raptor. The stage tool now avoids this, but the game itself can still play a scene into a rail or wall until the rules choose by ground.",
+  "When the stun ends, a large animal is handed back to the rules' position, which is not where the art left it. It will jump unless gameplay moves it there.",
+  "The man's shot has no muzzle flash yet: the shot is heard from the side but nothing flashes there, so the eye has only the raptor's head snap to follow.",
+  "On lit ground at 15 m the body measure barely moved (contrast about 19-22), so a raptor crossing a lamp pool at 15 m is still about as easy to lose against the ground as before.",
+  "Eye pairs at 12 m still merge in about 40% of frames (67/117 frames read all three apart)."
+ ]
+}

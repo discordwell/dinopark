@@ -1,0 +1,60 @@
+{
+ "lanes": [
+  {
+   "commit": "d65d1fc8 on lane/proofa. Step commits: e2ce5a9e (timeline and frames), 8ad95b84 (verdict), d65d1fc8 (verdict compared with 07 and the owner notes). Each has a line in /home/user/coordinator/asks/ready.md.",
+   "typecheck": "`pnpm typecheck` (tsc): exit 0, no output. Run after `CI=true pnpm install --offline`, because plain `pnpm install --offline` stopped with ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY.",
+   "tests": "`pnpm test -- --maxWorkers=4`: Test Files 291 passed (291); Tests 2384 passed | 7 skipped (2391); Duration 415.00s. This was a docs-only change, so no code changed under test.",
+   "done": [
+    "Played the island screen cold (seed 6, 1280x800, through the remote hand) from 19:27:03 to 20:10:54 UTC, 43 min 51 s. Run 1 stopped in month 18 and run 2 in month 13. Both stopped when the fifth 'Mammoth ground' piece was placed.",
+    "Kept a timeline with a mark for every click in .audit/proofa-notes.md and copied it into the commit as docs/play/island-aa/timeline.md. All frames are in .audit/run1 and .audit/run2 (git-ignored).",
+    "Wrote the verdict in /home/user/trees/lane-proofa/docs/play/island-aa/README.md with 13 named frames in docs/play/island-aa/frames/. Headings: the screen in two sentences; my land, first known at 19:28 from the 'Ours' hover tag; the goals table (council met in month 3 in run 1 and month 1 in run 2; Tourist Board met in month 10 and month 6; investors not met, 147 and 150 of 200); ten-line order of play; lost and waiting sums; best and worst moments; what the screen wouldn't let me do; place or board (a place when zoomed out, a board of menus when zoomed in); would I go on (yes until the stop, no after losing 18 months with no save); five changes; the unexplained list; six questions answered from memory and checked against the saved frames.",
+    "Step 3: read 07 sections 1-6 and 21 and the owner passage 'Zoo, then island'. Added the 'Against the design' section. Its main finding: the 'freeze' is 07 rule 14's cut to the night (N = 3 + median security 5 / 2.5 = 5). With ?island=1 that cut shows nothing: the buttons and banner vanish, months stop, and only a reload gets out, back to month 1.",
+    "Filed an ask in /home/user/coordinator/asks/gameplay.md, then a correction to it after reading the design. Filed an ask in /home/user/coordinator/asks/coordinator.md because the hand cannot reload the page.",
+    "Stopped the browser with remote-hand.sh stop proofa."
+   ],
+   "measured": [
+    "Play time 2631 s = 43.85 min, 19:27:03 to 20:10:54 (date -u at start and end; sum by the python script over the timeline marks).",
+    "Lost 742 s = 28.2% of play. Parts: stegosaurus drop refused with no reason 20 s, gallimimus drop refused 15 s, run-1 stop until the reload 363 s, fifth mammoth piece refused 10 s, run-2 stop until the end 334 s (same script).",
+    "Waiting 94 s = 3.6% (43 s + 51 s waiting for a month in run 2; same script). Without the two stops, lost time is 45 s of 1934 s, 2%.",
+    "One month is about 60 s of real time: park.month sounds at 121.6, 181.8, 243.0 and 303.0 s game time (remote-hand op=heard).",
+    "fps 60.1 to 60.5 (op=fps at 19:27, 19:34, 19:46, 20:09).",
+    "Species buttons reading '$0M' charged full price. Money before and after each drop, read off the money box in the frames: Stegosaurus 60.6 to 44.6 (-16), Triceratops 159.1 to 139.1 (-20), Dilophosaurus 168.1 to 153.1 (-15), Diplodocus 90.4 to 58.4 (-32), Tyrannosaurus 60.6 to 29.6 (-31).",
+    "Guests stuck at 147-150 for 3 months in run 2 (months 11 to 13, top banner) while 6 resorts stood. 07 rule 7 sets the airstrip at 150 a month.",
+    "Guests rose 58 to 108 in the month raptors joined the gallimimus (run 1, banner months 10 to 11), and income was +$38.9M that month (money box).",
+    "Goals: council met month 3 (run 1) and month 1 (run 2); Tourist Board met month 10 and month 6; investors 147 and 150 of 200 at the stop (top banner and verdict.met sounds)."
+   ],
+   "not_done": [
+    "Played 43.85 of the 50 minutes. Both runs ended at the cut to the night. In run 2 I waited 5 min 34 s after the stop, as the brief allows. I did not start a third run.",
+    "Checked the six memory questions against the saved frames, not a fresh look at the screen. The hand can't reload, and a restart goes back to month 1.",
+    "Never chose Roam or Hunt, so I never met the stable line, the hunt line or the hunter. Never built a Runway, Moat or Armoury.",
+    "Could not test the town's 'NEED $604M' refusal. My one click on the town came during the run-1 stop.",
+    "Did not commit .audit/** to git. It is git-ignored, so I copied the timeline into docs/play/island-aa/timeline.md and left the raw frames in .audit/run1 and .audit/run2.",
+    "Wrote no regression test. I changed no code, and the defects belong to the gameplay and browser lanes (asked in asks/gameplay.md)."
+   ],
+   "decisions": [
+    "Checked the from-memory answers against the saved frames, not the live screen, because a restart would have started at month 1.",
+    "Committed the timeline as docs/play/island-aa/timeline.md instead of force-adding the git-ignored .audit/ folder.",
+    "Picked 13 frames, not 12, so the stop has both 'HUD gone' (frame 11) and 'still month 18' (frame 13).",
+    "Left the verdict sections exactly as written before I read the design. Corrections to my misreadings (the stop is the designed cut; the fifth piece refused because of the 3-a-month limit; the stall at 150 is the airstrip; the high-land Tours price includes a resort) are only in 'Against the design'.",
+    "Reported the stop to gameplay as a freeze at first, then appended a correction after reading 07 rule 14, rather than editing the earlier line.",
+    "Counted the two stops as lost time (L), not waiting (W): at the time I didn't know what to do, not just waiting with nothing to decide."
+   ],
+   "asks": [
+    "gameplay (filed in asks/gameplay.md): under ?island=1, the cut to the night at Mammoth ground part N shows nothing. The buttons and banner vanish, months stop, and a reload restarts at month 1 with no save. Also filed: the runway light and the 'Airstrip's full!' line never fired with guests at 150 for 3 months; species buttons read '$0M' after one of their kind is bought but charge $15M-$32M.",
+    "coordinator (filed in asks/coordinator.md): the hand has no way to reload the page. op=key k=F5 and Control+R never reach the browser. A literal '+' in op=key fails unless written %2B.",
+    "Owner or graphics, not filed: 07 section 2 opens on the whole island zoomed out, but the build opens zoomed in on the first zone. I found the island view by chance at minute 10, and it was my best moment."
+   ],
+   "dull_or_broken": [
+    "Broken: placing the fifth 'Mammoth ground' piece ends the day with no night and no word. The goal banner, the advisor and every button vanish; the month bar loops but the month never changes and money freezes; every zone shows Tours/Roam/Hunt '$0M' in red and refuses clicks. The only way out is a reload, back to month 1. It happened in both runs, at the step the advisor asks for.",
+    "Broken: after one plant-eater or meat-eater kind is bought, the other species buttons read '$0M' but charge full price ($15M to $32M), including the T. rex at $31M.",
+    "Confusing: the bottom button rows move under the pointer on a month tick, after picking a zone mode, and when the T. rex row appears. Three clicks landed on the wrong button; one bought a second T. rex for $31M with no confirmation.",
+    "Confusing: a drop refused for a stegosaurus, a gallimimus or the fifth mammoth piece gets only a refuse sound and no reason. 'NOT OURS YET' and 'NOT NEXT TO OURS' show that the stamp can explain.",
+    "Confusing: beds and 'wanted' appear only inside a hover. Nothing said guests were capped at 150 by the airstrip, or that the Keep selling raptors made guests fall (91 to 81, 120 to 112).",
+    "Confusing: crate pens land in fixed slots wherever you click. The zone menu covers the middle of the open zone, where the animals are.",
+    "Never explained: the THREAT gauge and its '+', the padlock and jeep icons, the mouse icon, the colours of the dino heads, the 'View x' number and its icons, the floating '+N' numbers, red raptors, the Keep's 'off' box and its '<8' tag, 'Dinosaur on the menu! ... six a month from above your keep', Roam compared with Hunt, Field (never seen planted), and 'Mammoth ground of 7'.",
+    "Dull: about a minute per month with no pause or speed control. Two stretches of 43 s and 51 s with nothing to decide. Goal 'Done' banners vanish at the same moment the month ticks, so I missed two of three.",
+    "Good, for balance: the zoomed-out island is bright and a happy place; the Tours hover previews guests, beds and security before you pay; 'Beds are full! A resort sleeps 40 more.' with one ringed button; prey first then raptors took guests from 58 to 108."
+   ]
+  }
+ ]
+}

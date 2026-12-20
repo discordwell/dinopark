@@ -1,0 +1,72 @@
+{
+ "type": "result",
+ "key": "v2:7f982ded3e10c462d07c895e8da3237b65ace7670f0dc6bce97d805aa418f294",
+ "agentId": "aa2857b54fb77a54a",
+ "result": {
+  "commit": "6869790 on lane/builder (/home/user/trees/lane-builder). The whole gate ran green on 09300dc. 6869790 only adds the '1 cell' wording on top and has passed typecheck. Earlier commits this round: c8625c6 step 1, dbb5bcf merge with main (gated), d883e95 steps 2 and 3, dfada22 steps 4 and 5, ea95ee6 merge with main 53d344f, f342f37 frames, d54eb73 'Safer', 09300dc button width fix.",
+  "typecheck": "`pnpm typecheck` (tsc) passes at every commit, HEAD 6869790 included.",
+  "tests": "Whole gate on a snapshot of 09300dc (.audit/checks-09300dc.log): vitest 140 files, 1195 passed. typecheck ok. build ok. play:node batch all 1 8 4 skilled ok. proof:shapes 1 ok. check:first-half ok. check:opening ok. save-check: all checks passed. The gate on dbb5bcf (step 1) was also all green: 135 files, 1164 tests. The gate on f342f37 failed in one place: check:first-half said \"the bar's button stays where it was as the numbers move\". My R98 picture and font weight changed the button's width. 09300dc fixes it. New tests: groundLabels.test.ts (a regression: the day's number was hidden at the console's zoom); dayPlan.test.ts (ridge crossings cut, one exhibit per pen, courts under buildings, the verge, cache identity); guests.test.ts (keepers never walk behind the arch, a regression, and staff at the entrance); builderView.test.ts R98 (lacks is the bunker, the demo's first animal, or null); framing.test.ts (one notch out shows the whole outline at 1440x900, 1280x800 and 960x540 for four personas); iso.test.ts (the wheel keeps the fraction); danger.test.ts ('Safer').",
+  "done": [
+   "Step 1, the week and the danger live: economy's fields are read as required. The bars are labelled ANIMAL_BARS Draws/Escapes. The day's number shows at the console's zoom (it had been hidden as a 'stop' label; regression test). Series B is a card with its name and money. An unseen pen shows a crossed-eye mark instead of 'X: unseen'. Ready line posted for dbb5bcf.",
+   "Step 2, Astra's ground: dayPlan.ts builds one day plan used by the builder, the console and both orientations of the paper map. It binds groundFields with setGround, lays one coastPiece with the ridges and the gate's verge only, puts scrub beside the meadow, and cuts a ridge level where a walk crosses it.",
+   "Step 3, exhibits: exhibitPieces per pen. serviceApproaches/servicePad put the buildings on courts joined to the paving. Nothing is painted on the grass. The occupied dome is lit with commandGlow. commandReach and stationReach show only while placing or with a center selected, and the lavender lines are gone. ExhibitRecord {pen, species, x, z, span, feeding} is on SceneryView.plan.pens; I told look in asks/look.md, and look answered that it takes it once d883e95 is on main.",
+   "Step 4, the judge's list: Astra's icons on the Build menu groups; 'Viewing' replaces 'Walk and viewing'; tile names show whole with the price underneath. R98: the next action is a gold, pulsing button. When shut, the button shows the part it waits for as a small picture (a station for the regulation, a command center, a platform, or the demo's first animal) and that palette row is lit. The button keeps one width whether open or shut. Keepers stay round the lab and never stand on the arch's pillar. Three staff stand at the entrance, and a few early arrivals come from Series A on. Both top bars (builder and console) fit on one row at 960x540: the row measured 608 px and 633 px inside bars 628 and 649 px wide. Ground labels stay inside the window. 'Safer +$X' is shown for risk that a station or seat takes off.",
+   "Step 5: the view opens and glides one step nearer than the outline fit (openingIso, PLAN_LOOK.openingNearer = 1). The wheel now keeps a framed view's fraction, so one notch out (pointer at the middle, or the minus key) shows the whole outline. framing.test.ts tests this.",
+   "Step 6: frames 01 and 03 to 08, before (515e2c7) and after, are in /home/user/trees/lane-builder/docs/play/builder/11-exhibits/ with a README covering shares and words. The outside judgement is asked for in asks/coordinator.md. The same entry tells the coordinator that viewedGround() (src/game/builder/viewed.ts) already gives the ground on screen after the player's pan and zoom, for sound.",
+   "Ready lines are in /home/user/coordinator/asks/ready.md for dbb5bcf (step 1) and 09300dc (steps 2 to 6).",
+   "From the fifth first half: item 1 is covered by R98; item 9 ('1 cell') is fixed in 6869790. The coordinator has been told about items 2 and 8.",
+   "The judge's ten failures now: (1) a walk ran into a ridge's face: ridges are cut level where a walk crosses (test), and the lab, the strongpoint and the command center stand on courts joined to the walk. (2) 'Dilophosaurus: unseen' is a crossed-eye mark. (3) The Build menu has icons and 'Viewing'. (4) The grey buttons are gold when they are the next action, or shut with a picture of what they wait for. (5) Every figure is named: Cash, goal, and Draws/Escapes on first sight. (6) Pens number 01 to 04 with no gap. (7) No keeper stands on the arch (regression test). (8) Labels stay inside the window, but pen 01's sign is under the bar in frame 03 after. (9) The narrator's lines wrap balanced; the floating tags were the hover tip. (10) The purple lines are gone: the dome is lit purple with one ring."
+  ],
+  "measured": [
+   "Shares of the frame (`node .audit/tools/share.ts .audit/dist/<state>.json 1440 900 <by>`; by 0 is the old opening, by -1 the new one): s-mid-t (frame 03) park 43% / built 29% / off the site 14% / lawn 43% before, 82% / 56% / 4% / 13% after. s-day1 (frame 06) 44% / 26% / 10% / 46% before, 81% / 52% / 1% / 18% after. s-built is the same as s-day1. Frame 01 uses its own framing on the way in and did not change.",
+   "Frame cost, widest view at 1440x900 (`.audit/drive/costbuild.sh` then `.audit/drive/cost.sh <build> <state>`, six wheel notches out, calls / triangles): 515e2c7: s-day1 404 / 371,534, s-mid-t 397 / 342,402. dbb5bcf, before steps 2 and 3: s-day1 402 / 394,531, s-mid-t 395 / 359,779. d883e95, after steps 2 and 3: s-day1 313 / 420,463, s-mid-t 307 / 386,007. Draw calls fell by about 22%; triangles rose by about 7%.",
+   "Words on screen (`.audit/drive/words8.sh`, before = 515e2c7, after = ea95ee6): s-seed0 22 -> 22, s-mid-t 36 -> 30, s-built 35 -> 31, s-ops0 17 -> 17, s-day2 33 -> 28, s-loose-w 52 -> 52.",
+   "Top bar at 960x540 (driver eval of .dp-top and its .row): builder bar 628 px wide with row 608, 43 px tall (was 70 px, two rows). Console bar 649 px with row 633, 40 px tall (the goal had been cut under Numbers).",
+   "The week at Play speed (driver on s-ops0, careful seed 1): days 1 and 2 were quiet and the value held at $321.3M. Each day's line ('Guests loved the velociraptor feeding deck today.') stays up for 9 game seconds of a 10 s day (ADVISOR_TIMING.ownerLineSeconds), and the day label stays until the next report. Series B stops the clock with a card ($35.6M) and the move '+$31.4M Series B'; cash went from $26.6M to $62.2M. In game seconds it can be read at Play: one line a day, the clock stops at Series B, and sirens stop it too. Wall-clock time under SwiftShader (about 120 s for a day) says nothing about the speed on the owner's machine.",
+   "Gate timings (.audit/checks-<commit>.log): dbb5bcf 02:40 to 03:34Z, all green; f342f37 04:36 to 04:58Z, one red (the button width); 09300dc 04:59 to 05:24Z, all green."
+  ],
+  "not_done": [
+   "Judge's item 8 is half fixed. Labels now stay inside the window. But the view opens one step nearer and the outline overflows by design, so in frame 03 after, pen 01's gate sign is under the top bar; one notch out shows it. Leaning the nearer view toward the pens would break 'one notch out shows the whole outline', because the fit has no spare room in that direction.",
+   "Fifth first half, item 2 (the pen ghost sits down-left of the pointer, and 'A pen in the way' paints the whole 4x4 block): not done. Centring ghosts on the pointer moves every corner click in the proof lane's player and in tools/first-half-check.ts, so it has to change together with proof's player. Painting only the cells that meet a pen needs the refusal to carry those cells, which is in economy's rules.",
+   "Fifth first half, item 8 (day 1 rolls into day 2 without stopping): that is economy's R93 rule, so I left it to them.",
+   "Economy's items stay with economy: Series B moves +$31.4M while the card says $35.6M (economy found the cause and deferred the fix); 'Guests in. Watch the pens.' every day; '$41,589 of the day's takings' in dollars, not $M.",
+   "After 09300dc, 6869790 has been typechecked but has not been through the whole gate.",
+   "I have not checked whether the gate signs' numbers read at the middle zoom beyond frame 06, where 01 to 04 do read."
+  ],
+  "decisions": [
+   "The way-in first frame (frame 01) keeps Astra's framing (PLAN_LOOK.firstFrame, step 3) and is not made one step nearer. It already matches her arrival photograph, and step 2 would cut off the gate or the lab.",
+   "The wheel now moves exactly one step and keeps a framed view's fraction, where before it snapped to whole steps. This is the only way the brief's 'one step nearer' and 'one wheel step to the whole outline' can both hold. iso.test.ts was changed to match the new rule.",
+   "The opening view leans the same way as the fit (toward the site's middle). It does not centre on the pens, so that one notch out still shows the whole outline.",
+   "When the demo waits for an animal, the shut button shows the first animal the palette offers and lights that row. This is a mild recommendation where the advisor says 'Pick an animal'.",
+   "An open (gold) button carries a small dark go mark in the picture's place. That keeps the button one width whether open or shut, so it never moves under the pointer.",
+   "Risk taken off is worded 'Safer +$X' in place of 'Risk +$X'.",
+   "Keepers walk only round the lab (the plaza is the lab's cells). The visitor center gets standing staff at the entrance instead of walkers behind the arch.",
+   "At narrow widths the bar shrinks its name labels and the goal, and the console's day bar becomes 60 px wide, so each bar stays on one row. Nothing is hidden."
+  ],
+  "asks": [
+   "asks/coordinator.md: please have frames 01 and 03 to 08 in docs/play/builder/11-exhibits/ judged from outside. viewedGround() already covers sound's camera ask. Status of the fifth first half's items 1, 2, 8 and 9.",
+   "asks/look.md (03:10Z): fill SceneryView.plan.pens with exhibitRecords(park) in firstPersonView.ts. Look has agreed to do it once d883e95 is on main.",
+   "asks/economy.md (03:10Z): the Series B sum and the move differ (economy found the cause and deferred it); 'Guests in. Watch the pens.' repeats every day; the day's takings are in dollars, not $M. Economy says items 2 and 3 are theirs for a later round.",
+   "For next round, with proof: centre the pen and building ghosts on the pointer, changed together with tools/proof/player.ts."
+  ],
+  "dull_or_broken": [
+   "In frame 03 after, pen 01's gate sign is under the top bar at the opening view. The near frames (05, 08) are now very close: one fence side fills the screen.",
+   "The pen ghost is anchored at its corner, so it sits down-left of the pointer. A refusal paints the whole footprint red, which hides which pen is in the way. Proof counted 13 refused hovers.",
+   "'$41,589 of the day's takings' uses a different unit from every other figure on screen. Series B's card says $35.6M, but the move says +$31.4M with no cause for the $4.2M difference.",
+   "'Guests in. Watch the pens.' comes back every day, so the narrator repeats itself.",
+   "The fits wash shows a visible cell grid over the meadow when a part is in hand.",
+   "People at the first frame are small (about 12 to 15 px at 1440x900). The three entrance staff read as people only when you look for them.",
+   "Under R93, day 1 runs straight into day 2 with no stop, while day 2 stops for Series B; the rhythm feels uneven."
+  ]
+ },
+ "remoteControlDeviceReport": false,
+ "toolsUsed": [
+  "Read",
+  "Bash",
+  "Write",
+  "ToolSearch",
+  "Edit",
+  "StructuredOutput"
+ ],
+ "sessionId": "1004f81d-f147-4692-854b-363e992a5ec9"
+}

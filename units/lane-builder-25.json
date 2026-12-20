@@ -1,0 +1,73 @@
+{
+ "lanes": [
+  {
+   "commit": "7d31da94 on lane/builder. All checks ran at ef36fa25, which has main 5d24a513 merged; the only change after it is three lines of docs/dev/handoff/builder.md. GATE ask posted in asks/ready.md at 08:23Z. main c7a378d7 was published during the run and is not merged; git merge-tree says it merges with no conflict.",
+   "typecheck": "pnpm typecheck: exit 0 at ef36fa25 on dinopark-w2 (TYPECHECK EXIT 0) and locally (tsc, no output).",
+   "tests": "At ef36fa25 on dinopark-w2 (.audit/r25b/gate-8.log):\n- npx vitest run --maxWorkers=4: Test Files 342 passed (342), Tests 2754 passed | 7 skipped (2761).\n- pnpm build: exit 0.\n- node tools/save-check.ts: \"all checks passed\".\n- pnpm check:first-half: exit 0, \"tower check: all passed\", 15 of 20 (none on 1, 3, 8, 15, 19).\n- pnpm check:island: \"island screen check passed\". The follower met the council by month 4 on 20 of 20 seeds. Part 5 passed both ways. The six players cut at the rules' months.\n\nEarlier run at 500210fd: 1 failed, 2674 passed. The failure was main's tools/play/look.test.ts, which took 265127 ms against its 240000 ms limit at load average 29. It passed in the run above.",
+   "done": [
+    "Step 1 (earlier in the run): merged island ac7b5c7d and mended tools/island-screen-check.ts for both cases (onCut with the hand-over, and no onCut via ?island=1&nonight=1). R185 is in: ISLAND_CUT.card false is the undo, the morning card's first line says what ended the day, and dayOver reads 'The day is over.' only when there is no onCut. Gate ask at e1d42a17 was green; it is now on main (17462c2d).",
+    "Step 2: the test page has a last column 'The same nights, finding your way by the map' (from the cut, at the door, at the door with the second fight, each with &way=map) on the parks and islands tables. It is on main with e1d42a17. Added 05:26Z at the coordinator's ask: the keys row now says the map is held today and pressed under the map's night (ef5b8018).",
+    "Step 3, the checkpoint by day (R179): src/core/frontback/checkpoint.ts (tunnelExit, checkpointOf) puts station.checkpoint at the tunnel exit of every control room, at way's CHECKPOINT.desk. It is free, has no button and no tooltip, and moves, turns and sells with its room. gate.containment stands open on the road out. ParkState.bunkerDoor carries the room's own door for the map's night (coordinator 01:54Z, 3e8e7401). checkpoint.test.ts holds the post, the door and the night's level on one edge on the 3 reference parks plus the follower's seed 1. Frames: .audit/r25b/checkpoint/post-compact.png, post-sprawling.png, post-exposed.png, barrier-compact.png (tools/checkpoint-shots.ts, reframed at 6cae10df).",
+    "Step 4, the closure year (47cc429d): the chat shows only its newest line (FB_VIEW.moveChatShown 1, undo 3), so the three lines no longer stay. A month's takings rise as +$X.XM by the cash for 2.5 s, so 'Next month' clicks are no longer empty. The Move button rings until it is pressed, so it is no longer lost under the Lobbyists. Before frames: .audit/r25b/before/046.jpg, 048.jpg, 049.jpg, 053.jpg. The 'Ours' tag is the island lane's and was asked of it.",
+    "Step 5: one ask line per lane for the island night's stand-ins (gameplay, core, look, island, way); no new stand-in built. docs/design/step-10-list.md updated.",
+    "Handoff page docs/dev/handoff/builder.md (Addendum 35), with no machine names, home paths or people's names.",
+    "Cleanup: removed my own /tmp entries on the trunk machine (lb-*, rhand-builder*, fb*, builder-*, b25*; about 2.1 GB of lb-* alone). On dinopark-w2: removed the play-builder worktree, its lock and /tmp/b25-*. I killed my own gate runs only, by process group: gate-3 and gate-7 were overtaken by publishes, and gate-5 was a check:island re-run that a publish made moot."
+   ],
+   "measured": [
+    "vitest 342 files, 2754 passed, 7 skipped: npx vitest run --maxWorkers=4 at ef36fa25 on w2",
+    "vitest 323 files, 2642 passed, 7 skipped: same command at 574a7fbb (gate-6)",
+    "look.test.ts 265127 ms against its 240000 ms limit: same command at 500210fd, w2 load average 29",
+    "tower 15 of 20, none on 1, 3, 8, 15, 19: pnpm check:first-half (tools/tower-check.ts) at ef36fa25",
+    "follower met the council by month 4 on 20 of 20 seeds: pnpm check:island at ef36fa25",
+    "with onCut: the follower cut at month 17 by stake, with no card and no line, and the night's first frame came; with no onCut: 'The day is over.', the month bar at 60 of 60 s, 0 buttons: pnpm check:island part 5 at ef36fa25",
+    "cut month, guests and cash: follower 15, 144, $129.4M; optimiser 13, 168, $290.4M; careful 15, 115, $266.4M; neglect 13, 161, $166.7M; firstTimer 15, 125, $144.7M; noSafari 19, 132, $323.7M. Source: pnpm check:island part 4 at ef36fa25",
+    "post at compact (193.5, 104.0), sprawling (344.0, 382.5), exposed (193.5, 128.0), 1 control room each: DRIVE_NO_BUILD=1 node tools/checkpoint-shots.ts shots/checkpoint at ef36fa25",
+    "check:island timed out after 2400 s in part 4 at load average about 35, after about 22 min at load 19 in gate-2: pnpm check:island at a05adf05 on w2 (uptime)",
+    "night door equals the FB room's door on the 3 reference parks and on followers 2 to 12; it differs on follower seed 1 (fb {156,408}, night {144,396}): node .audit/r25b/probe-door.ts",
+    "41 tests passed in 4 files: npx vitest run checkpoint.test, fbScene.test, wayIn.test, src/game/move (local, at a05adf05)",
+    "trunk disk 105G used to 103G after my /tmp cleanup: df -h /; w2 at 38% after removing play-builder: df -h / on w2"
+   ],
+   "not_done": [
+    "R171 is not on main, so tools/tower-check.ts stays at 15 of 20. It goes to 20 of 20 in the commit that brings core's TOWER.view [5, 7].",
+    "The way lane has not yet read ParkState.bunkerDoor. It will once this branch is on main (way 02:35Z).",
+    "The town's barrier still has two places: by day 59.5 m down the drive (FB_VIEW.containmentOutMetres), by night at the visitor centre door's outside cell. Not agreed with way; the coordinator chooses.",
+    "The closure year's three news cards stay three, because merging them would drop sound's 'move.bad' cue.",
+    "The 'Ours' tag over a pen's board on the landing belongs to the island lane: asked, not done.",
+    "No hand play this round.",
+    "The island night still adds cutAt's supplyPark stations. Core 7996f229 (not on main) carries the island's own stations, so islandNightOf.ts could drop them.",
+    "Not merged: main c7a378d7, published during the last run (clean merge per git merge-tree).",
+    "Addendum 33's items 1 to 4 were routed to way, look, gameplay, sound and actors, not to builder, so this lane did none of them."
+   ],
+   "decisions": [
+    "?island=1&nonight=1 opens the island with no onCut, for the checks and island-players. Undo: drop the nonight branch in src/game/main.ts and point the checks back at ?island=1.",
+    "The cut requests pointer lock while the cutting click's gesture still lasts (navigator.userActivation), so the night starts with the mouse held. Undo: remove hold() in playIslandNight in islandDay.ts.",
+    "The move's chat shows one line (FB_VIEW.moveChatShown 1). Undo: set it to 3.",
+    "The month's takings float for 2.5 s (FB_VIEW.moveEarnedSeconds). Undo: remove the .earned element in moveScreen.ts.",
+    "The Move button pulses until pressed (mv-offer). Undo: delete the .mv button[data-act=move] animation rule.",
+    "The booth uses the art's variant 0 (FB_VIEW.checkpointVariant). Undo: set another variant index.",
+    "The containment barrier stands 59.5 m beyond the site gate along the drive (FB_VIEW.containmentOutMetres), in the moving layer with clip 'open', because the still scenery ignores clips. Undo: remove containmentEntity from fbEntities.",
+    "ParkState.bunkerDoor is optional and set only when a control room exists. Today's night ignores it. Undo: delete the field and its line in parkStateOf.",
+    "MORNING_CARD.ended takes 'part' | 'bell' instead of importing IslandCut, because island imports broke islandPlainAddress.test. Undo: none needed unless the island graph rule changes.",
+    "The keys row wording on the test page: 'the map, held; by the map (&way=map), a press raises it and the next lowers it'. Undo: restore 'M or Tab, held' / 'the map'.",
+    "I asked for the gate on 7d31da94 with checks at ef36fa25 rather than chase c7a378d7, because the publishes kept landing during each 75-minute run. Undo: merge main and re-run the six checks."
+   ],
+   "asks": [
+    "way (asks/way.md): read ParkState.bunkerDoor under &way=map once it is on main; agree one place for the town's barrier as one value in src/core/data; the booth's entity faces outward + pi.",
+    "island (asks/island.md): the 'Ours' tag over Moss's board on the landing (before frame .audit/r25b/before/053.jpg). I edited islandScreen.ts and islandWords.ts for the day-over line; both edits are marked and the island lane made the same change.",
+    "gameplay (asks/gameplay.md): the island night's level (core's 2x2 block, not 07 section 11's built zones), its way out (the plane and the town run, not 05's helicopter pad), and R179 (2)'s supplied station for an island.",
+    "core (asks/core.md): the island's own stations into its night. Core answered at 05:30Z with IslandNight.stations on lane/core 7996f229.",
+    "look (asks/look.md): the island's control room drawn as the night's dome, and the plane drawn.",
+    "coordinator: choose the town barrier's one place (day 59.5 m down the drive versus night at the visitor centre door), and land R171 so the tower check can go to 20 of 20."
+   ],
+   "dull_or_broken": [
+    "The checkpoint booth is tiny at the builder's normal zoom. In compact and exposed the control room sits at the top edge of the site, so the booth is half under the top bar (post-compact.png, post-exposed.png). A player will not notice it was built for them, and no word explains it, by ruling.",
+    "In the exposed frame the button reads 'Run the day 10 of 9' under 'BY DAY 9' (post-exposed.png, the reference park as the tool loads it). If a player can reach this state, the count says they are past the due day and still running. I did not confirm whether a player can.",
+    "The red-and-white containment barrier stands open on the drive with no word by day. The night's players took a red-and-white barrier for the way out being shut (Addendum 33 item 2), and today's day and night put it in two different places.",
+    "The closure year still shows three news cards one after another, which reads as the same news three times.",
+    "On the island, months 9 to 22 had nothing new to do in round twenty-four's hand play; the investors' 200 beds could not be reached from 38. Nothing this round changes that stretch.",
+    "From the cut to the morning: the cut now passes straight into the night with no card. The night under the map has Addendum 33's faults (rings far from their jobs, men dying at every hurt, the old helicopter signs), so a stranger would stall there, not on the day side.",
+    "The test page's map column plays the map's night with all of Addendum 33's faults until way's and look's mends land."
+   ]
+  }
+ ]
+}

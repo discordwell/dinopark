@@ -1,0 +1,57 @@
+{
+ "lanes": [
+  {
+   "commit": "1a9c1a85 (lane/look; main merged at 17462c2d and after it; art/night-reads 12ae00db and art/post-scene 60e157ba merged)",
+   "typecheck": "pnpm typecheck clean at 1a9c1a85, run locally and on dinopark-w4 (.audit/r30/gate-4.log). It was clean at every commit.",
+   "tests": "Whole vitest on dinopark-w4 at 1a9c1a85 (--maxWorkers=3): 324 files, 322 passed, 2 failed. Both failures are in actors' tests and both appeared when I merged the accepted art/post-scene 60e157ba kit. None of my changes touch them: src/game/fp/save.test.ts \"never jumps (animal.velociraptor saveSide)\" moves 0.4027 m in one 30 Hz step, over the 0.4 limit. src/game/fp/actors.test.ts \"turns a large plant-eater's head to follow you\" leaves the head 41.7 degrees off you at 12 m, over the 33.9 limit. I asked actors to fix them. pnpm build ok, node tools/save-check.ts \"all checks passed\", pnpm check:opening ok, git status --short empty. The suite is not green, so I wrote a ready line and did not ask for the gate. Earlier gate runs found 3 failures of mine, now fixed: (1) heldMap.test used an empty `way` with no airstrip radio. (2) The blind walker (wayInWorld.test) held E only where a keycap showed, and a key is now taught once. (3) words.test: 'claw' was not judged, and the 'cull' row had left the night's screen. New tests: src/core/view/teach.test.ts (each key shows the first time and never after; the folded map never over the raised paper, a regression test that fails without the fix), a pencilOrder.test case (true circle size, rings drawn going on), mapNight.test cases (no job beacon, plain shelter = kit's mapShelter, the paper out of the door carries its circle from its first frame, the lower clip), the cardView.test night card, and a keycaps.test HOLD plate.",
+   "done": [
+    "Step 1, keys taught in play once each (74314204, cfd6889e, e8f2b73b, 2043986c). A job's E HOLD stands over the lever from every side within reach until the first pull; after that, no key. A rack shows E +N until the first take. The map's night radio is now drawn (prop.radio x2.5) with its E until it answers. A held key's plate says HOLD and fills from the left. Today's M hint is replaced by the folded map, which never shows over the raised paper on either night. words.md has 'Hold' with its reason and a table of every verb and where it is taught, updated for R186 and Addendum 31. Test: teach.test.ts. Frames: .audit/r30/keys-before(-way), keys-after(-way), keys-after2(-way), keys-after3-way.",
+    "Step 3 (73b175f7, 476844d9). Under the map's night: the cyan lightning ring 41 m from compact's pad was the job beacon (marker.relay), and it is no longer drawn there. The shelter uses the kit's own mapShelter (1025), so no sockets and no lit board; I dropped my kit edit for art's version. The paper raised out of the door carries its circle from its first frame. The pistol and its hand play `lower` as the map rises and are gone by 0.4 s. Frames: .audit/r30/places-after/compact-wrecks-20.png and -30.png (no ring), map-after/*.png.",
+    "Step 4 (f6df23ee). The pencil follows art/post-scene's handover. The true circle and fan go to the kit, so a loose estimate is drawn as two faint broken strokes and a sure one as one firm line. Each ring and each cross is drawn going on over 0.55 s from its `since`. The lesson's two drawings are the kit's pencilMargin scraps at their print places. Blind pass over 36 places, before then after: first frame up 15 m / 33 deg became 20 m / 42 deg; ten seconds held 6 m / 4 deg became 6 m / 13 deg. Frames: .audit/r30/read-after, step3-montage.png.",
+    "Step 5 (20c86400, 5af9c789). The pistol and its hand hang 3.5 cm further right and 4 cm lower than the kit's carry (PISTOL_HELD.at). The pistol takes 0.3 of its light (PISTOL_HELD.tone, via LOOK_HELD_TONE, a marked edit in the kit's press.ts). Walking and aiming now read as a dark-grey pistol in the bottom-right corner, partly out of frame. Frames: .audit/r30/pistol-before (montage.png), pistol-after3 (montage.png).",
+    "Step 6 (8335979a, 58e11a98). I chose 'the card says only what the player saw'. The night's card names each fallen man beside his face from the night's face row, with what took him, and names no place the night never named. The morning's map keeps the places, where its sign stands on the place. Why: the night never names men or places, and naming them in play would add words to the screen. R123 keeps the name, and the face beside it is what connects the name to the man (Addendum 30 (4)).",
+    "Merged art/night-reads 12ae00db, art/post-scene 60e157ba and main (938019e1, 17462c2d, later). Ready line written to asks/ready.md."
+   ],
+   "measured": [
+    "Blind pass after: first frame up median 20 m / 42 deg (worst 38 m / 141); ten seconds held median 6 m / 13 deg (worst 28 m / 172). Command: node tools/look/map-score.ts .audit/r30/read-after/truth.json .audit/r30/guesses-after.json. The pictures come from node tools/look/map-read.ts .audit/r30/read-after --parks compact,sprawling,exposed --places 12 --every 20 on w4 at 20c86400.",
+    "Blind pass before (round 29's after, the art's pencil before this round): first frame up 15 m / 33 deg; held 6 m / 4 deg. Command: node tools/look/map-score.ts .audit/r29/w4/read-after/truth.json .audit/r29/guesses-after.json",
+    "Vitest 322 of 324 files passed, build ok, save-check 'all checks passed', check:opening ok. Log: .audit/r30/gate-4.log on w4, at 1a9c1a85.",
+    "Keycap lines, read by tools/look/keys-frames.ts (frames.txt). Before: job2-front 'Hold E'. After: job2-front '', rack-2 'Press E', rack-2-taken '', radio 'Press E', radio-answered ''.",
+    "Map's night bearings at the frame: compact door 3.0 m / 8 deg; after walking 100 m, 15.5 m / 57 deg on compact and 15.5 m / 90 deg on sprawling. Command: node tools/look/map-night.ts .audit/r30/map-after --parks compact,sprawling --only up (frames.txt)."
+   ],
+   "not_done": [
+    "Step 2 (hunters only, as Addendum 31 cut it): the forced reads for the hurt one and the three hunters wait on actors (asks/actors.md 01:17Z, no answer yet). My only frames are before frames, on today's night: .audit/r30/far-before (a raptor at 15, 24 and 34 m, lit and dark).",
+    "Step 3: the knocked-map branch is not removed. BEARINGS.warningKnocks is not on main yet. Mapfix also changed that branch (knockedDrop 0.25) and it goes into the next candidate.",
+    "Addendum 31 (1): the lesson's 'Press M to bring up the map.' line waits on way's LESSON.key, which is not on main yet.",
+    "Step 7 (RED_WASH.today): waits on the coordinator's word that gameplay's growl check is green.",
+    "Step 5: the dry pose (the clip's slide-back look, held near the eye) and the shot pose still read as large bright silver. Lowering the tone from 0.45 to 0.3 changed little, so that brightness comes from something other than the toned light terms. The white glove is not toned.",
+    "Teaching the click that shows the racks on the paper needs a kept 'asked once' field from way (asked). Crouch (C) is not taught; I asked the coordinator what the player crawled under (see asks).",
+    "The gate itself: no gate ask while the two actors tests fail."
+   ],
+   "decisions": [
+    "A held key is drawn with the word HOLD on a plate after the key, filling from the left; it replaces the old empty track. Undo: drop the plate in keycapSvg (src/game/fp/keycaps.ts) and remove 'hold' from the keycaps row's vocabulary in src/core/data/words.ts.",
+    "A job's E shows only until the first job is pulled. After that, the bar under the sight fills while E is held within reach. Undo: return [] only when `taught(b,'pull')` is false in src/core/view/keycaps.ts (that is, drop the check).",
+    "The radio at the airstrip is drawn with the kit's prop.radio at 2.5 times its size (WAY_RADIO.scale). Undo: scale 1, or remove the way:radio entity.",
+    "Under the map's night the job beacon (marker.relay) is not drawn. Undo: drop the `level.way === undefined` check in firstPersonView.ts.",
+    "A crossed ring shows the full ring under the cross until the cross is drawn, then the cross alone (the art packet's words, read literally). Undo: draw 'go' under 'done' always in drawPencil.",
+    "The lesson's margin drawings are 22 print px at rows 50, x \u221280 and +58 from centre, with the labels between them (LESSON_MARGIN, the art's numbers). The lesson box is now full-screen and the line has its own plate. Undo: the previous flex layout in hud.ts and lesson.ts.",
+    "The pistol sits at PISTOL_HELD.at {x 0.035, y \u22120.04} with tone 0.3. Undo: at 0,0,0 and tone 1.",
+    "The night's card drops the morning's place lines and uses the same 'X died: <cause>.' or 'X was taken by the claw.' lines as the ending card. The words row 'cull' is removed, 'claw' is judged, and cardView loses its `lost` argument. Undo: restore nightCard's use of `lost`, plus the words row and its KNOWN_UNEXPLAINED entry.",
+    "The blind walker (tools/night-blind.ts), once taught at the first job, holds E within reach of the next job's box. Undo: hold E only where a keycap shows E."
+   ],
+   "asks": [
+    "actors (asks/actors.md): two of your tests fail once the accepted art/post-scene is on main (save.test saveSide step 0.4027 > 0.4; actors.test plant-eater head 41.7 > 33.9 deg). Also (01:17Z, still open): force the reads for the active pair and the hurt one through all their clips, and drop the FAR_LARGE gate.",
+    "way (asks/way.md): a kept `pointsAsked` field so the click that shows the racks can be taught once; where the airstrip radio should stand; and LESSON.key, which I will draw once it reaches main.",
+    "island (asks/island.md): the night card no longer reads ScreenUi.lost (cardView lost its third argument); drop the field or keep it.",
+    "coordinator (asks/coordinator.md): gate after actors' two tests are green, or say to ask with them named; which barrier the player crawled under with C (no rule in core lets C pass under anything); step 7's word on the growl check."
+   ],
+   "dull_or_broken": [
+    "Two equally far rings on the squashed paper (sprawling's start; compact-11) are still read wrong after ten seconds held: sprawling-01 172 deg off, sprawling-04 118 deg, compact-11 121 deg (.audit/r30/read-after/sheet-sprawling-01-10.png). The paper squashes north\u2013south, so a ring up or down the sheet is farther on the ground than one the same paper distance across. What would tell which is nearer: measure with the pencil circle's own ellipse (circle-widths across, circle-heights up), or draw the paper top-down; a small scale bar on the sheet would also do.",
+    "On the first raise, the loose fan's outline wraps around a nearby ring and reads as a loop, not a direction (.audit/r30/read-after/sheet-compact-03-0.png, sheet-compact-05-0.png). This is part of why first-frame reading got worse (15 to 20 m).",
+    "When dry, the pistol held close to the eye with its slide back fills the bottom middle in bright silver; firing kicks it bright into the middle right (.audit/r30/pistol-after3/compact-dry.png, pistol-after2/compact-fire.png). The white glove draws the eye in every pistol frame.",
+    "The lesson's plate covers the faces row in the top left while it shows (.audit/r30/step3-montage.png, bottom row).",
+    "In the radio frame the pistol stands over the radio, so its E floats over the gun (.audit/r30/keys-after2-way/compact-radio.png, taken with the paper just lowered)."
+   ]
+  }
+ ]
+}

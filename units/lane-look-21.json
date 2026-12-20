@@ -1,0 +1,61 @@
+{
+ "commit": "0bbb2f53 (branch lane/look; main f2a69cc4 merged in 3ec78562). I asked for the gate in /home/user/coordinator/asks/ready.md at 07:08Z (\"gate wanted: 0bbb2f53\").",
+ "typecheck": "TYPECHECK OK (pnpm -s typecheck on dinopark-w4 at 0bbb2f53)",
+ "tests": "On dinopark-w4 at 0bbb2f53: vitest 221 files / 1871 tests passed, tools/words.test.ts included. check:opening printed \"ok: caught after standing still, back at the grab with the same screen and the mouse held\". New tests: mapFace.test 'inks no route, no ring where you wake, no hut and no note'; sockets.test 'stands from the door with its sockets empty and no H'; marks.test 'the lead to a rack'; leadV.test.ts (the V within the lever's reach; fails on the old code); firstPersonView.test \"F's cap stands by the left hand while the flare is up\" and broken bays carry no pen number; groundFence.test.ts (one wire bay per wall, broken unnumbered bays and a spoor where packs left).",
+ "done": [
+  "Step 1 DONE: P's screen findings checked against live before any mend. The table is in ready.md (07:05Z line). Frames are in /home/user/trees/lane-look/.audit/r21/fr1, the walker log in .audit/r21/follow-live.log. Arrow at the '18' post: CHANGED since P. Arrow flipping at a fence: CHANGED, not reproduced. V from 20 m: STILL THERE, cause found (the rules' straight walk ends at the last nav cell before the lever, never on the box). Death sound before the picture: partly changed; sound's saveBeatsOf still uses roster order, so it can be up to 0.75 s off. H panel only after the first job: STILL THERE (R19 rule). Grey boxes: GONE. H, thick blue line, circle-with-flag and other ink: STILL THERE. Red double diamond: the dead job's beacon. Teal dome: the opening's dome. Teal cylinder: not found. Flare with no F: STILL THERE. Parks alike: one island site, one pen counter.",
+  "Step 2 DONE (f8d1547c, 88715497, 0bbb2f53). The held map now shows only the jobs' shapes, the shelter door, the lead chevron and you. It no longer shows the route line, rings, the goal H or circle-with-flag, claws, the wake ring, huts or notes; those MAP_FACE numbers are deleted. The corner door now stands as soon as the map comes down at the door, with K empty sockets and no H (frame .audit/r21/fr4/outside-compact-3.60.png). The lead to a rack carries a live brass round beside its V or edge arrow, and beside the ground arrow's head at the ground's depth (0bbb2f53 fixed it floating over the raised map; frame fr3/c-rack2 showed the bug).",
+  "Step 1's V mend (a4fff3a7): the V hangs over a job whenever the straight walk ends within the lever's reach. It now shows from about 30 m on a straight walk (was 15 m). aimAlong deleted, because gameplay's leadOf now aims 25 m ahead.",
+  "Step 3 MEASURED (the scene is actors'): seen arriving 3 of 4, seen falling 4 of 4, in frame 1.97-2.88 s per scene. Asked actors to bring him into the frame before the animal turns.",
+  "Step 4 DONE (791026d5): F's keycap stands by the left hand while the flare is raised (KEYCAP_HAND in look.ts). Nothing about what flares do changed.",
+  "Step 5 DONE in code (a5f10ccf): a ground's fence is drawn where the rules stand its walls. Where its packs left it is broken open (bent posts, wire down) with a drag of tracks leading out. aimAlong deleted. It shows on no live night yet, because parkStateOf fills no grounds (asked of core).",
+  "Step 6 DONE as far as the screen goes (de5e4eb5): a loose pen's broken bays no longer carry a number (P's '18' post). The rest is the park's, not the screen's, and is asked of core, builder and art.",
+  "Step 7: the frame-rate budget row is unchanged (door-gpu --budget: 104 calls of 156, 37841 triangles of 56761.5, exit 0).",
+  "Ready.md lines for step 1 (07:05Z) and steps 2-6 plus 'gate wanted' (07:08Z). Asks written to actors.md, sound.md, art.md, core.md and builder.md. The /tmp/look-before worktree is removed."
+ ],
+ "measured": [
+  "The V within 15-25 m of a job: before 0 of 912 places on compact and 0 of 1225 on sprawling; after 689 of 912 and 937 of 1225. Command: node .audit/r21/tools/vfrom.ts compact sprawling (before run in a worktree at f8d1547c).",
+  "Walker on live: compact behind 3, under 0, stuck 1, flips 7, near flips 0, ended 460 s; sprawling behind 4, stuck 0, flips 11, near 0, ended 637 s. Without animals: compact 519 s, flips 6; sprawling 637 s. Command: node tools/look/follow.ts compact sprawling --glance 5 --animals on w4.",
+  "Man in frame, view held still: he first enters the frame 0.68-0.85 s after the hit (0.18-0.35 s after his first shot). He is never in frame at his shot or at the turn (+0.16 s), and always at the fall. Seconds in frame: saveSide 2.23 of 2.75, saveShoulder 1.97 of 2.60, saveAhead 2.88 of 3.35, stun 2.57 and 2.55 of 3.15. Command: node .audit/r21/tools/inframe.ts.",
+  "Staged saves: compact firstTimer 31651 and 32688, compact screen 16015, sprawling screen 30845. Seen arriving 3 of 4, falling 4 of 4. Command: moments.ts --kinds guardSaves --before 3 --most 4, then stepped.ts on w4 (.audit/r21/saves.sh, sheets .audit/r21/sheet-*.png).",
+  "Ground fences with grounds given: about 14-22 wire bays, 4-5 broken bays and 1 spoor per ground on the three reference parks. Live: 0 groundFence colliders. Commands: node .audit/r21/tools/g3.ts and node .audit/r21/tools/grounds.ts.",
+  "Door frame budget: whole frame 6.6 ms, calls 104 of 156, triangles 37841 of 56761.5, ok. Command: node tools/look/door-gpu.ts dist --budget on w4.",
+  "Gate: 221 files, 1871 tests passed; TYPECHECK OK. Command: pnpm -s typecheck && pnpm -s vitest run --maxWorkers=4 on w4."
+ ],
+ "not_done": [
+  "Coordinator's ask of 06:45Z (draw the lead before the map is in hand) is not done. Gameplay's step 1, which makes leadOf name the door's map, is not on main or on lane/gameplay; leadOf still returns null in the 'bunker' phase. On my side, the scene reads leads from view.hud.map.leads, and hud.map is null until the map is taken. When gameplay lands, leads must move out of MapView into the HudView (createLead, mapFace's leadChevron and about 8 test files), plus a picture for the new kind. Until then, a player who turns their back on the door still sees bare fists and no lead.",
+  "Step 3 mend is not mine: the man still enters the frame after his shot (actors').",
+  "Sound's death cue timing (saveBeatsOf by roster order): asked of sound, not changed.",
+  "World shelter door still shows the H (art's jobs.ts uses SOCKETS.h). Asked of art; SOCKETS.h stays until then.",
+  "Ground fences do not show live until core fills ParkState.grounds in parkStateOf.",
+  "Round 20 leftovers not re-run: the frame-rate halving reproduction on an idle w3 (w3 is a stranger's), the r84 'lived a hit' branch, and the near-cap frame re-shoot."
+ ],
+ "decisions": [
+  "Map ink cut to jobs, shelter door, lead chevron and you. I deleted the route line, rings, goal H, claws, wake ring, huts and notes, with their MAP_FACE numbers. Undo: revert f8d1547c's mapFace.ts/look.ts hunks.",
+  "The corner door shows from the end of the opening (after the 3 s map raise), with empty sockets. It stays hidden during the opening by the .opening CSS rule. Undo: restore the `filled.length === 0` return null in sockets.ts and drop `.door` from the opening CSS line.",
+  "The V counts as clear when the straight walk ends within PLAYER.relayReachMetres of the job's box (relayBoxGap). WAY.nearMetres stays 15, because 20 made the follower walk into the strongpoint wall before. Undo: revert a4fff3a7.",
+  "The rack lead's picture is a live brass round (rifleRound's art) beside the arrow, spaced LEAD_RACK.gap. Undo: drop roundBeside in marks.ts (88715497, 0bbb2f53).",
+  "F's cap sits at KEYCAP_HAND {u: 0.27, v: 0.4}, shown only while crossing with a flare raised and not held or thrown. Undo: keycapsOf's flareUp arg to false (791026d5).",
+  "A ground's broken bays use GROUND_BREAK.variant 0 and a single spoor (variant 1) from the middle broken bay, facing out. An out ground with no walls is drawn broken all round. Undo: revert a5f10ccf.",
+  "A loose pen's broken bays carry no number (variant GROUND_BREAK.variant); its open gate and ground still say which pen it is. Undo: revert de5e4eb5."
+ ],
+ "asks": [
+  "Gate: 0bbb2f53 (branch lane/look), asked in ready.md 07:08Z.",
+  "actors.md: bring the man (or his muzzle flash) into the frame before the animal turns. This leans against 05's amended 'a shot from outside the frame', for the owner to weigh. Delete the saveArtOf shim; it has no caller but tests.",
+  "sound.md: time the save's cues from guardSceneOf(event) and guardDown/guardShots, not from roster order (up to 0.75 s off).",
+  "art.md: drop the H from the world shelter door (src/assets/looks/brochure/jobs.ts), so it matches the corner; then SOCKETS.h goes.",
+  "core.md: fill ParkState.grounds in parkStateOf, so the ground fences show live. The two reference parks share one island site and one pen counter (pen 17 reads '18' in both).",
+  "builder.md: told that the parks' sameness is the site, the numbering and the painted CALDERA, not the screen.",
+  "Gameplay or coordinator: tell look the Lead.kind or shape of the lead to the door's map once gameplay's step 1 lands, and look will move leads out of MapView to draw it before the map is taken."
+ ],
+ "dull_or_broken": [
+  "Turning your back on the door without taking the map still leaves bare fists and no lead (the coordinator's 06:45Z finding). It waits on gameplay's step 1.",
+  "The man is never seen shooting or at the animal's turn; he comes into the frame 0.2-0.35 s after his shot. The save reads as a death you learn of, not a rescue you watch.",
+  "In 1 of 4 staged saves (sprawling) the man and the animal were already together in the first frame, so his arrival was not seen.",
+  "The fall's sound can come up to 0.75 s before or after the drawn fall (sound's roster-order beats).",
+  "The lead's V and edge arrow still draw on top of the raised map in the first 3 s after pickup (always-on-top lens). It is harmless, but it floats over the paper.",
+  "The two reference parks still look like one park at the door: the same island, the same pen numbers, CALDERA painted in both.",
+  "The world shelter door shows an H that the corner door no longer has, until art drops it.",
+  "Ground fences, the raptor tracks out and the broken bays exist only in tests and probes. Live nights read no ground, so R149's 'where did they come from' is not yet on screen."
+ ]
+}

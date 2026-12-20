@@ -1,0 +1,54 @@
+{
+ "commit": "b89fd290 on lane/proofy (/home/user/trees/lane-proofy). It holds only docs/play/whole-y/ (README.md, notes.md and 32 frames). The play report is complete at this commit.",
+ "typecheck": "Not run. Every commit is documentation under docs/play/whole-y/. The brief said \"Build nothing here\", so I skipped `pnpm install --offline` and `pnpm typecheck`.",
+ "tests": "Not run, for the same reason: no code changed.",
+ "done": [
+  "Played cold from the first screen at 1280x800 through the hand, 17:16:42 to 17:37:16 UTC. I met the lab's founders (128/100 on day 1), the welfare board (420/440 by day 3, then 'A DAY LATE', then 504 against a needed 396 on day 4, paid $3M) and the investors (1054/1040 on day 6). Then I entered the closure year and stopped at month 1 of 12.",
+  "Step 2 trigger: on the closure year's month screen, clicking a pen's sign did nothing and made no sound. I wrote the three lines, committed the notes and only then opened proofy-after.md.",
+  "Step A: wrote from memory the story, whose choice each turn was, what I still have and what the current screen asks. All of it is in .audit/proofy-notes.md, mirrored to docs/play/whole-y/notes.md.",
+  "Step B: wrote the verdict in /home/user/trees/lane-proofy/docs/play/whole-y/README.md: the ten lines, the ten answers in full, a timeline, 19 findings in the order met with frames under docs/play/whole-y/frames/, and the list of everything left unexplained.",
+  "Step C: read owner-notes 'Zoo, then island' and sections 1-2 of 07-island, then added a closing section comparing them with what I played. It covers each of the owner's beats in his order, each sentence meant to appear in his words, and where 07's first hour matched or did not.",
+  "Twelve frames under 'proofy' in /home/user/coordinator/asks/coordinator.md. One line per finding in asks/builder.md (13), asks/core.md (3) and asks/sound.md (5). Nothing in island.md because I never reached the island. Lines added to asks/ready.md after each step.",
+  "Stopped the browser with `remote-hand.sh stop proofy`."
+ ],
+ "measured": [
+  "fps 60.13 at the start and 59.99 at the stop (`remote-hand.sh proofy 'op=fps'`).",
+  "Play time 20.5 min of wall clock, 17:16:42 to 17:37:16 (`date -u` after each op; the time includes the hand's delay between clicks). The zoo's three rounds took 19 min, from 17:16:42 to the investors' MET at 17:35:34.",
+  "Ten answers: 5 confident and right, 2 confident and wrong (Q2, Q7), 2 guesses (Q8, Q10), 1 not reached (Q9). Counted by hand from my notes. I wrote Q7 late, from my 17:25:01 line.",
+  "Lost (L): about 3.0 of 19.1 min before the whole picture was replaced (16%) and about 0.6 of 1.5 min after (40%). Waiting (W): 0 in both. Summed by hand from the timestamped L lines in the notes.",
+  "Words read: 913 words inside quotation marks across 188 distinct quoted strings in my notes (`grep -o '\"[^\"]*\"' .audit/proofy-notes.md | sort -u | tr -d '\"' | wc -w`). That includes some of my own labels, so the game's text is about 600 to 900 words.",
+  "In-game numbers, read from screenshots: start $25.0M. Founders 128/100. Welfare board 420/440 on day 3, then 504 against a needed 396 on day 4. Investors 1054/1040 on day 6. $18.2M on entering the closure year. Escape prices: Stun -$1.9M / Lethal -$2.4M (Bramble), Stun -$2.8M / Lethal -$3.3M (Fennel). One raptor square gave +96 or +240 depending on rotation. A second animal of a kind gave +30 to +56, against +112 for the first diplodocus.",
+  "Frames folder 6.8M on disk after re-encoding at quality 70 (`du -sh docs/play/whole-y/frames`)."
+ ],
+ "not_done": [
+  "Q9, ten minutes after the whole picture was replaced: not reached, because step 2 stopped me 1.5 minutes after Q8.",
+  "Never clicked 'Lobbyists $10.0M' or 'Next month', so the move, the Tuvalu lease and the island were not reached. No island findings.",
+  "Never built a themed viewing tower: for hunters it needs a third hunter kind and only two are offered, and the open middle is blocked for grazers. Never bought the second plot ($8.0M).",
+  "No typecheck or tests were run (documentation only)."
+ ],
+ "decisions": [
+  "Did not run `pnpm install --offline`. The brief says 'Build nothing here', and the hand builds remotely.",
+  "Committed my notes by copying the git-ignored .audit/proofy-notes.md to docs/play/whole-y/notes.md, which is inside my own folder.",
+  "Re-encoded the frames at JPEG quality 70 and kept 32 of 110 screenshots so the repository stays small (6.8M).",
+  "Treated the closure year's dead click on a pen as the step 2 trigger. I counted Q8 at the closure year's first card, where every control around the map was replaced, rather than at the escape camera's close-up, which shows the same park.",
+  "My earliest timestamps (17:18-17:21) were guesses until I switched to `date -u` after each op. The notes say so, and the README timeline uses only the `date -u` times."
+ ],
+ "asks": [
+  "builder: closure month 1 has no letter or goal on the top bar and the pens no longer answer clicks (frames/110.jpg). This is the first place a player stops.",
+  "builder: show every sum of money that arrives or leaves: about $30M between rounds, stun costs, and which way the day-late $3M goes.",
+  "builder: drop the keeper-yard tool once it can't be afforded, and make the refusal name the money, not 'No room ... on our land'.",
+  "core: the clear-view star is promised in the first bubble but only scored from round 3. A hunter tower needs a third hunter kind that is never offered.",
+  "core: the owner says the zoo's threat is 'basically minimal', but in my play two fed animals broke out in six days.",
+  "sound: advisor.say plays while a card covers the advisor's line."
+ ],
+ "dull_or_broken": [
+  "Broken: closure year month 1. Every control is gone, the top bar has no letter or goal, and a click on a pen gives no panel and no sound. Only 'Lobbyists $10.0M' and 'Next month' remain, and nothing says what either does.",
+  "Confusing: the keeper-yard tool stays in hand after the money runs out and says 'No room for a keeper yard on our land. Click a pen to move it.', but pens can't be clicked while it is held. Only Escape frees you.",
+  "Confusing: on the last day you can be $0.2M short of the cheapest dinosaur while the bubble says 'Save up: run a day and the gate pays.' Then an 'A DAY LATE by day 4' stamp appears before day 4 has run and looks like a final verdict.",
+  "Confusing: about $30M appears between rounds with no explanation, stun costs never show leaving the money, and in 'paid $3M' it is unclear who paid.",
+  "Confusing: 'The gold square is a good spot' when no square looks gold. The clear-view star is promised from minute one but only counts from round 3.",
+  "Confusing: gallimimus, raptor and dilophosaurus share one sign icon. A second animal of a kind draws far fewer guests and nothing says so. 'Mark' in 'three of one mark' is never explained.",
+  "Dull: the loop of buying a pen, placing it and running a ten-second day never changes across three rounds. Each round adds one rule (feeding, views), but the hands do the same thing.",
+  "Good, keep: the yard ghost's gold lines, the ghost's red ✕ sight marks and its named refusals (BACK BLOCKED, TOUCHES JUNIPER, NOT OURS YET), and the escape's siren and gasp with the camera diving in."
+ ]
+}

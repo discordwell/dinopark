@@ -1,0 +1,66 @@
+{
+ "lanes": [
+  {
+   "commit": "a05b14fb (lane/way). That is 527d2f6a plus a merge of main 6e22b1a3, which brought in docs and STATUS.md only. git status is empty.",
+   "typecheck": "pnpm typecheck passes at 527d2f6a and at a05b14fb.",
+   "tests": "Run at 527d2f6a on this machine (/tmp/claude-way/runs/r8.out): whole vitest 'Test Files 326 passed (326); Tests 2650 passed | 7 skipped (2657)'. pnpm build exit 0. node tools/save-check.ts 'all checks passed'. pnpm check:opening exit 0. pnpm check:first-half exit 0 ('tower check: all passed'). At a05b14fb I re-ran only the 14 test files that read docs/ or STATUS.md: 14 passed, 211 tests. New regression tests: wayLamps.test.ts (bearings on a dead job lamp's cell; this test fails without the fix: 'expected 1 to be close to 0.5'), mapReader.test.ts (urgent moves by sight, lostMetres, growl earshot), checkpoint.test.ts (shot rounds, LESSON.key), bearings.test.ts (pointsAsked). Over parks: vagueNeverWrong.reference / built1 / built2 and wayApproach.test.ts.",
+   "done": [
+    "Step 1 (R183): warningKnocks is false (a growl no longer lowers the map; a hurt does). tightenSeconds is 10 and metresWalked 4 (src/core/data/mapNight.ts). The readers let go on a growl within 36 m at each profile's reaction time. The reader fixes that keep all 27 nights ending: lostMetres (329bd383), growl earshot and freshness (8af0185a), urgent moves by sight (44416d0c).",
+    "Bug fixed: the map's bearings treated a dead job lamp's cell as lit, so they closed at full speed in the dark. They now close at full speed only under a lamp that is burning (burningAt, a4c6b7ba). Regression test: wayLamps.test.ts.",
+    "Step 2: 'vague, never wrong' is held by tests on 3 reference parks (whole nights) and 60 built parks (60 s each). The tests cover (a) rings stay fixed on the paper, (b) each ring is at its true cell, (c) the truth is inside the circle and the fan every second, (d) every place is reachable from the side a straight-line walker arrives from. (d) failed on 3 of 63 parks; under way the cut builds a gate in that fence bay, drawn on the paper (WayLevel.opened, MapNightView.ways).",
+    "Step 3, the cut's half: under way the cut leaves 3 to 9 walk lamps burning all night where a walk point would see no lit lamp (src/core/breach/wayLamps.ts, WayLevel.lamps). After that, 0 walk points are dark on 63 parks. Every ringed place and weapon station has something 5 m tall nearby, so the cut adds no tall things; src/core/testing/wayTall.ts holds this.",
+    "Step 4: tools/way-post.ts, the first 90 s at the post on the 27 nights. Result: the first reading is safe enough for the lesson line, and no rule change was needed.",
+    "Step 5, in part: I played a night by hand on exposed with &way=map at 527d2f6a, now that actors' scene and look's pencil map are on main. 20 frames are in /home/user/trees/lane-way/.audit/w2/hand2/, plus 5 earlier frames at 0.4 fps in .audit/w2/hand/.",
+    "Step 6: tools/way-nights.ts now counts rifles taken at racks, forced by an empty gun or chosen with rounds left (c43b7a3b). MapNight.pointsAsked and MapNightView.pointsAsked added for look (527d2f6a).",
+    "Addendum 31 (1): LESSON.key 'Press M to bring up the map.', dated as his side's wording (ec0e5425). Sound's ask: under way the shot event carries the rounds left (7e83f096).",
+    "Asks written: look (LESSON.key, pointsAsked, lamps, sign and rings), words, sound, builder (opening door, barrier), coordinator (R183 (4) finding, opening door). ready.md has a gate ask plus one line for each of steps 1 to 6."
+   ],
+   "measured": [
+    "node tools/way-reads.ts --who <w> --seeds 1,2,3,4,5,6 at 527d2f6a. Share of readings that ended hurt or let go early, open / fence: firstTimer 23% (447 forks) / 9% (94); slow 18% (814) / 8% (104); skilled 6% (503) / 3% (34). All profiles: 16% (275/1764) / 7% (17/232). Pair within 30 m: 47% (234/498) / 27% (14/52).",
+    "Same command at f4aa07a2, before the burningAt fix: firstTimer 18% / 4%, slow 11% / 5%, skilled 5% / 2%. Round one at 5 s / 8 m with warnings knocking the map, 3 seeds: about 12% / 5%. At 15 s: 13.7% / 12.4%.",
+    "node tools/way-costs.ts at 10 s / 4 m: walking 100 m loosens the circle to 28 m, which takes 4.4 s to tighten when lit and 8.8 s dark. Running 60 s loosens it to the loosest, 60 m: 10 s / 20 s. At a sign: 0. Before (5 s / 8 m): 15.5 m, 1.1 s / 2.2 s; ran 60 s: 5 s / 10 s.",
+    "node tools/way-nights.ts --who <w> --rows --check at 527d2f6a: 27 of 27 nights end. Mean minutes (compact / sprawling / exposed): firstTimer 34.1 / 27.4 / 25.1, slow 38.1 / 31.8 / 33.2, skilled 33.2 / 32.8 / 29.7. Rack rifles, forced / chosen: firstTimer 4/8, slow 0/12, skilled 0/9.",
+    "node .audit/w2/scratch/lamps.ts 60 at a4c6b7ba: all-night lamps per park 3 (1 park), 4 (9), 5 (15), 6 (19), 7 (11), 8 (4), 9 (1). Dark walk points after the mend: 0 on all 63 parks.",
+    "node .audit/w2/scratch/tall.ts 60: 0 of 767 places have nothing 5 m tall within 24 m.",
+    "tools/way-approach.ts and the vagueNeverWrong tests: 3 of 63 parks needed the gate mend (optimiser 1, 41, 69). After the mend, 0.",
+    "node tools/way-post.ts. Stander at the post with the map up, 90 s and 300 s: 0 of 9 nights growled, hurt or a man lost. The feeding pair stands 21 / 25 / 24 m away, never in frame. firstTimer: 4 of 9 growled at 11.5 to 14.7 s, 2 hurts, 1 man lost. slow: 4 of 9 growled, 1 hurt, 1 man lost. skilled: 0.",
+    "node tools/pack-played.ts .audit/w2/hand2/played-way2.json: 2 min 28 s of night, 3 rounds fired, 2 kills, 1 hurt, 1 man lost. hand.ts op=fps: about 5 under load 19 to 35."
+   ],
+   "not_done": [
+    "R183 (4)'s open target (at least one reading in four ends hurt or let go in the open) holds only when the pair is within 30 m (47%), not over all readings within 60 m of a hunter (16%). The coordinator kept 10 s anyway (01:54Z).",
+    "Step 5: I did not play a whole night. Under load the page ran at about 5 fps, and in 2.5 minutes of night I never got clear of the post. Exposed only.",
+    "The opening door under way does not yet read ParkState.bunkerDoor. The builder has it at 3e8e7401, but it is not on main yet (coordinator approved it, 01:54Z).",
+    "Gameplay round 23 (Hit.seenAt) is not on main, so it is not merged.",
+    "Step 6 by hand: I did not click to show the racks in my hand night. Show and hide are covered only by bearings.test.ts."
+   ],
+   "decisions": [
+    "tightenSeconds stays at 10, R183's own value: 15 s put the fence share at 12%. Undo: BEARINGS.tightenSeconds 5.",
+    "Bearings tighten at full speed only under a burning lamp: an all-night lamp, a job's lamp once the job is on, or a lit station. This makes most of the early night dark, which raised the early-ending shares above. Undo: use litAt again in stepMapNight (src/core/breach/mapNight.ts).",
+    "All-night lamps go only where a walk point would see no lit lamp, chosen greedily, on existing walk lamps (no new props). Undo: drop the allNightLamps call in withWay.",
+    "The tall-thing check reuses look's numbers (5 m within 24 m, WAY_TALL). Undo: look's numbers.",
+    "WALK_LAMP moved LOOK.lampOffset and LOOK.lampEvery into src/core/data/look.ts, values unchanged. Undo: inline them again.",
+    "The lesson keeps showing on the first raise (08 section 2.5: 'when you pick the map up'), not from the end of the scene. Undo: show it from armedAt in wayView.",
+    "The 'growl' a reader lets go on is one within 36 m (MAP.warningLowersMetres), and a fresh growl stops a new reading. Undo: count any growl.",
+    "lostMetres (skilled 20, firstTimer 30, slow 25) ends a long reading once the circle is loose enough to walk on. Undo: remove the field.",
+    "Under way, the cut mends a hidden approach with a gate, not a gap left in the fence (08 section 2.4: no broken fences on the paper). Undo: mendPasses 0.",
+    "pointsAsked is kept for the night as BreachState. Undo: remove the field."
+   ],
+   "asks": [
+    "Coordinator: the gate ask at a05b14fb is in ready.md.",
+    "Builder: please land 3e8e7401 (ParkState.bunkerDoor) on main so I can read it under way.",
+    "Look: draw LESSON.key on its own line once it reaches main, and judge the helicopter sign by the door and the unlabeled rings.",
+    "Coordinator or words: decide whether 'Press M to bring up the map.' must be entered in words.md before look draws it."
+   ],
+   "dull_or_broken": [
+    "Control comes back facing the booth's back wall (frame 005), and the first walk hits the booth (008). The player has to turn about 180 degrees before doing anything. This facing came from actors' ask (CHECKPOINT.back).",
+    "On exposed the post is hemmed by water to the west and south. The straight line to the left ring ran into water three times (012, 014, 017). The paper draws that water, but small, beside the circle.",
+    "Nothing on the two rings tells the airfield from the town except the tiny drawing inside each (003, 006).",
+    "The shelter's helicopter sign stands by the tunnel door (015, 018), where no helicopter comes under the map's night.",
+    "The pistol plays rifle.shot (019). Sound's pistol.shot is not on main yet.",
+    "'Press M' is not on screen yet (006). The M icon at the top right is the only cue to the key (003, 005).",
+    "Readings are slow in the dark: 8.8 s per 100 m walked and 20 s after a run. A first-timer often sits at the loosest circle (compact: 3.7 times a night, 83 s).",
+    "Nights last 25 to 38 minutes. A player standing still at the post is never threatened."
+   ]
+  }
+ ]
+}

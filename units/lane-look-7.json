@@ -1,0 +1,60 @@
+{
+ "commit": "4bec7a9 on lane/look (code head 6b9f4c5; the last fully gated commit is 847d1db)",
+ "typecheck": "pnpm typecheck on 4bec7a9: exit 0, no output (\"TYPECHECK OK\" from my echo)",
+ "tests": "pnpm vitest run --maxWorkers=4 on 4bec7a9: \"Test Files 126 passed (126) / Tests 1117 passed (1117)\", exit 0 (.audit/vitest-4bec7a9.log). Whole gate g21 on a snapshot of 847d1db: typecheck 0; vitest 126 files, 1116/1116; build 0; play:node batch all 1 8 4 skilled 0; proof:shapes 1 0; check:first-half 0; check:opening 0; save-check \"all checks passed\" (.audit/checks-g21.log, 01:37 to 02:13Z). The one test added since then is the feeding one-voice regression test, and it passes.",
+ "done": [
+  "What a stranger now meets from the map to the strongpoint's door: (1) The map lies in the lamp's pool. Raised, it shows the isometric park with one blue line: a red dot and wedge, a solid relay blot, a station ring and the door's double ring. The notes are faint under the line. (2) Toward the blot, a stacked red pair stands over the dark from about 120 m, the plainest light ahead in both parks. (3) The first relay stands under a viewing platform with a red beacon. In the careful park a cable runs from the station to the box. (4) Hold E for 45 s; no hunter answers in either park. (5) The relay wakes and the walk's lamps come on toward its station (careful frame). The station shows as an enlarged white pair. (6) The station's lit panes and E 'come with me' give the rifle, the flare and the members. (7) The line to the double ring bends round the packs; following it, I lived in both parks, and leaving it was my only death. (8) The strongpoint is dark until about 30 m, and its lamps and bar face only its doorway. (9) At the door the step saves and E is heard as door.barred. (10) From another side it is a black wall.",
+  "Step 6 is played in both seed-2 parks from the IPO card with real keys, map and frame only (walk.ts --blind). Counts are beside round six's in docs/proof/look/night/README.md (round seven), with 15 frames in docs/proof/look/night/r7/ (commit 4bec7a9).",
+  "Bug found by playing, fixed with a regression test (6b9f4c5): six compies eating on one carcass stacked six animal.feed cues in the same moment. A kind eating together is now one voice, its nearest animal's. The test fails before the fix (most > 1) and passes after.",
+  "Tool bug found while playing, fixed (6b9f4c5): tools/look/walk.ts lost any turn that carried the mouse past the page's edge (more than about 70 degrees from the centre). Big turns are now several drags, with the pointer lock released and a tick between them. Checked: yaw 132 -> l170 -> -58, and l90 -> -138.",
+  "Ready line posted for 847d1db (walkNight from the builder's walk life and meadow, R89 feeding sound, river night form, footfalls) with gate g21 all green.",
+  "Asks to gameplay: (6) relay box, viewing-platform legs and stair block have no colliders, and the eye walks inside them (frames r7/thrill-inside-the-relay-box.png, r7/thrill-inside-the-platform-stairs.png). Also the round-seven counts for R95.",
+  "Earlier this round, already committed (5fb7403..847d1db): map plan/notes/wedge order, red-ring removed, wall band fixed (HELD share), pack-shunning route, lamp lead order, lead marks, door lamp marks, refused-door map pulse, lowered heliconia, torn rail, feed cable, river night form, walkNight, footfalls."
+ ],
+ "measured": [
+  "careful r7, first relay on: tick 3514 = 1:57 (r6: 2:52). From node .audit/where.ts r7-c11.json, read after the 45 s hold printed relay.on.",
+  "careful r7, death 1: tick 5811 = 3:14. From node -e reading .audit/look-states/r7-c19.json breach.killedBy ([{by:14, tick:5811}]).",
+  "careful r7, first rifle: about tick 7358 = 4:05 at station 14,10, 4 members. From node .audit/where.ts r7-c26.json (tick 7397, armed true, withYou [1,3,4,5]) minus the 1.3 s before station.refill.",
+  "careful r7, door: about tick 10587 = 5:53, 1 member with me. From node .audit/where.ts r7-c38.json (tick 10497) plus 3 s to the door.open + station.save cue in walk.ts r7-c38.json \"l118 W3 ...\".",
+  "thrill r7, first relay on: tick 3946 = 2:12 (r6: relay 1 at 2:23). From node .audit/where.ts r7-t9.json.",
+  "thrill r7, first rifle: tick 4932 = 2:44, 3 members (r6: 3:25). From node .audit/where.ts r7-t15.json (armed true, withYou [3,4,5]).",
+  "thrill r7, door: about tick 14368 = 7:59, 0 deaths (r6: 6:04). From node .audit/where.ts r7-t41.json (tick 14248) plus 4 s to door.open + station.save in walk.ts r7-t41.json \"l17 look W2 W2 W2\".",
+  "Rules' positions used: thrill 5 times, careful 4 times (r6: thrill 0 to steer by, careful 1). Counted from my notes in .audit/look-notes.md.",
+  "Thrill relay seen as a red pair at 42 m while the map's dot sat on the blot. From node .audit/where.ts r7-t6.json: 'relay 0 42m@111'.",
+  "Feed cue stack: 6 animal.feed in one 2 s stretch at thrill relay 0. From walk.ts r7-t7.json \"w2 w1\" --blind, which printed 6 'animal.feed@1.00'.",
+  "Turn tool: yaw 132 -> l170 -> -58 and l90 -> -138 after the fix (before: 161 and 162). From walk.ts r7-c26.json \"l170\" / \"l90\" --save and then node .audit/where.ts.",
+  "Gate g21 on 847d1db: vitest 126 files, 1116 tests; every step exit 0. From bash .audit/gate.sh 847d1db g21 (.audit/checks-g21.log).",
+  "Full vitest on 4bec7a9: 126 files, 1117 tests. From pnpm -s vitest run --maxWorkers=4 > .audit/vitest-4bec7a9.log."
+ ],
+ "not_done": [
+  "No whole-gate run on 6b9f4c5/4bec7a9. Only typecheck and the full vitest ran on them, so they have no ready line yet. The code change since the gated 847d1db is the feeding voice and the walk.ts turn split.",
+  "R95(d) dead station's lamp blink on a dead click, and the station's map pulse: these wait for gameplay's stationDead event (asked 23:58Z). The barred door's map pulse and its door.barred sound work.",
+  "R95(c) 'the station's panes are the brightest thing in view from the relay': in thrill, the brightest thing from relay 0 is a lamp post, not the panes, so the panes do not lead. The careful park's lamps lit along the walk did lead. This depends on gameplay's relay placement and lampsByRelay (asked).",
+  "The sea beyond the wall is not drawn (Astra's handoff said to leave the offshore mesh out of the breach).",
+  "No collision for a gate's hanging arm, relay box, platform legs or stairs. These are gameplay's colliders (asks (4) and (6)). The near plane no longer cuts the held map.",
+  "No frame of the strongpoint door's bar and lamps at 12 m after the door-lamp fix. In both plays I reached the door from the side and the frame shows a wall.",
+  "Careful relay 0 sits 128 m from the map's spot, beyond the marks' 120 m, so its pair appears only after a few seconds of walking. Gameplay's R95(a) relay move is not on main yet.",
+  "No regression test for the walk.ts turn split. It needs a browser and is a tool, not the game."
+ ],
+ "decisions": [
+  "A kind eating together is one feeding voice, its nearest animal's, keyed per kind rather than per actor. A pack of compies is heard as one chewing, not as a crowd. Per pack would need the pack id in EntityView.",
+  "In walk.ts a big turn is split into drags of at most 0.8 of the half-height, with a tick between them. Counts from rounds five and six were made with the old, shorter turns.",
+  "In the README I counted the bearing I had printed at the map pickup as a use of the rules' positions, though I turned by the wedge. I also counted the times I printed a position only to check a distance.",
+  "The route keeps going round dangerous packs, up to 1.6 times the plain length (MAN_ROUTE.detourMax). In thrill that made the door 7:59 against 6:04. The owner may want a lower cap or a mark that says why the line bends.",
+  "I stopped each play at the door's saving step and one E press. I did not walk round to a frame of the bar."
+ ],
+ "asks": [
+  "gameplay (6), posted: solid colliders for the relay case, the viewing platform's legs and its stair block. The eye walks inside them, and both seed-2 first relays stand under a platform.",
+  "gameplay, still open from 23:58Z and 00:20Z: a stationDead event on E at a waiting station; lampsByRelay in walk order from a relay to its station; the first relay within about 40 m in the open (R95 a); open gate leaves solid.",
+  "coordinator: 6b9f4c5 and 4bec7a9 need a whole-gate run before a ready line. My last gate was on 847d1db."
+ ],
+ "dull_or_broken": [
+  "The strongpoint cannot be found in the dark from any side but its door. Its walls are black, and its lamps and bar face only the doorway. In both parks I lost about a minute at the double ring.",
+  "The map's zoom makes 40 m look like 'you are there': the dot sits on the blot while the relay is 42 m off. A stranger stops and searches too early.",
+  "The wedge reads both ways. The red dot is at the apex and the wedge opens the way you face, and I once read it as an arrow pointing back.",
+  "Thrill's line round the packs goes north and east and back, about twice the straight way. Nothing on the map or in the world says why. It feels like the map is wrong.",
+  "You walk into the relay box and the viewing platform's stairs, and the view goes inside grey geometry.",
+  "Between landmarks, most of the walk is a black field with red dashes on the horizon. Only the lit-lamp stretch in careful felt led.",
+  "The rifle and flare fill the lower third of the view on the long walk to the door, and the map is the only guide."
+ ]
+}

@@ -1,0 +1,72 @@
+{
+ "lanes": [
+  {
+   "commit": "db938195 on lane/desk. This is 82de08ef plus main 01b74cd4, which changed only docs and STATUS.md. 82de08ef is lane work, then main f712e14b, then cand/66 c7e32c5c, which the coordinator allowed at 04:40Z.",
+   "typecheck": "pnpm typecheck (tsc) printed no errors at db938195, and at every lane commit.",
+   "tests": "On dinopark-w2 at 82de08ef, `npx vitest run --maxWorkers=4`: 341 files, 2749 passed, 7 skipped, 2 failed. Both failures were TestTimeoutError in src/game/app/testDoor.test.ts ('&way=map' at 30 s; 'puts no words ... at any address the test page links' at 180 s), with w2 at load 29\u201334 on 8 threads. That file alone at 82de08ef: 16/16 passed in 103 s. Earlier run at 78fd83cd, before cand/66: 2694 passed, and 2 failed: the two actors tests the coordinator named (fp/save.test saveSide and fp/actors.test plant-eater head); they pass at 82de08ef. Other checks at 82de08ef: `pnpm build` ok; `node tools/save-check.ts` printed \"all checks passed\"; `pnpm check:opening` all ok; `pnpm check:first-half` exited 0 (\"tower check: all passed\", 15 of 20). At db938195, the tests that read docs plus the guards plus the desk tests (src/soundpage, herdScreen, letterNote, move, tools/words, purity, plainAddress, src/core/desk): 12 files, 51 passed.",
+   "done": [
+    "What a player can do: on the test page only, at /?desk=1 (a new zoo) or /?park=compact&desk=1, each siren opens the chair's move into the response screen instead of the siren's card. The move is 2 s and uses the art's transferPair of two stills. On the screen the player sees the zone from the builder's angle under coolGrade, with name plates, order lines, the cash, and a bar: Keepers, Station and Helicopter cards (a kind the park lacks is grey), the Stun/Lethal switch, and Evacuate. They drag a card onto the animal or onto ground, throw the switch, and press Evacuate. The breakout plays out, its bill rises into the cash, and the move back returns to the day with that bill already off the builder's cash. The day settles from the same orders, and a reload replays it. The plain address is unchanged (plainAddress.test; first-half check exit 0).",
+    "Step 1 (rules) check, src/core/desk/breakout.test.ts: on compact, sprawling and exposed, each pair of orders is measured against 09 7.3's margins. The check passes. Stun/Lethal and Evacuate always show a difference, and at least 3 of 5 pairs do. A breakout nobody answers ends by itself at 180 s with far more guests hurt. Replaying from the orders gives the same outcome and log.",
+    "Step 2 (screen) check: deskWords.test passes; the screen uses only Keepers, Station, Helicopter, Stun, Lethal, Evacuate, the animal's name and money. The frames are in docs/proof/desk-1 (break-01 to break-12).",
+    "Step 3 (the move there and back, one clock) check: docs/proof/desk-1 there-01..12 and back-01..12 plus back-13-builder, made by `node tools/desk-frames.ts 16`, which steps the page's clock. The answer reaches the day as the move back begins; the builder's own clock is held through the move, so the final still matches the live picture.",
+    "Adopted the art kit as the coordinator asked (art/round7 merged): transferPair/transferPose for the move, with my own chair.ts, CHAIR and chair.test deleted; coolGrade; unitCard, switchPlate with switchRelease, evacuation, plate and orders as paper; responsePiece keepers, truck, team, helicopter and guest in the world, at the builder's guest size for this view.",
+    "Fixed after the frames, each with a regression test or check. Guests stood inside the breaking pen (frames2/014): the crowd now walks out with walkOver; test 'the guests stand on open ground'. Evacuating guests walked across a pen (frames3/014): they now follow routeOver; test 'their way out on Evacuate goes round the pens'. The builder's cash went back up on the way back (frames2/041): parkOnScreen now takes a response's bill off at once, tested in flow.test. The siren card flashed for one frame on the way back: desk.frame now runs first in draw. Loose animals were tiny: they now use the builder's penDisplay size. The truck drove through a fence on its way back: 'back' may now leave the pen by its gate (penAt). The float said -$0.5M while the builder said -$0.4M: they now round the same way.",
+    "Played one zoo day with a breakout by hand: `node tools/proof/hand.ts` in real time, at /?desk=1&seed=16. I built two pens, ran day 1, then day 2's siren: Juniper, a gallimimus. I pressed Evacuate and dragged Keepers onto Juniper. It was darted, carried home, the bill was paid, and the day ended at 152 of 440 guests, the day made $0.2M. Frames hand-01..09 and one line per frame are in docs/proof/desk-1/README.md.",
+    "Surprise guards: tools/words.test.ts, src/purity.test.ts and src/game/app all pass; testDoor timed out only under load and passed alone. No guard tripped, so no allowance was needed. The one word-list change: 'evacuate' added to WORDS_JUDGED in src/core/data/words.ts, because it is a 09 7.1 word, judged plain. plainAddress.test now also keeps src/assets/looks/brochure/response/ out of the plain page's static graph. The owner's 'you can pick between stun gun vs lethals.' stays marked on the switch, and his 2026-12-19 move words moved to the deskScreen header when chair.ts went.",
+    "The ready.md line is appended (06:14Z, GATE please, db938195, with the counts and the address). Both processes I started (the preview server and the hand tool) were killed by PID. Only my own /tmp files were deleted."
+   ],
+   "measured": [
+    "`node .audit/scratch/pairs.ts` (A | B over seeds 1\u20136). compact: Stun/Lethal on large animals $0.50M, 3.09 min | $2.20M, 1.39 min; Evacuate at once/never, keepers only 3.67 | 15.79 guests; station set down short/driven straight 0.50 | 1.00 lost, 2.17 | 0.85 min; helicopter/station 0.91 | 1.46 guests; skilled/nobody 0.91 | 14.00 guests, 2.73 | 3.00 min.",
+    "same command. sprawling: Stun/Lethal $0.42M | $1.33M, 3.03 | 1.26 min; Evacuate 2.13 | 11.33 guests; short/straight 0.40 | 1.00 lost; skilled/nobody 0.72 | 12.92 guests.",
+    "same command. exposed: Stun/Lethal $0.47M | $1.37M, 3.03 | 1.31 min; Evacuate 3.81 | 13.22 guests; short/straight 0.33 | 1.00 lost, 3.90 | 1.54 min; skilled/nobody 1.04 | 13.23 guests.",
+    "`node .audit/scratch/billcheck.ts` (seed 16's first siren, Evacuate plus keepers at the animal): cash 9.436, live bill 0.45, replayed bill 0.45, parkOnScreen cash 8.986.",
+    "`node tools/desk-frames.ts 16 .audit/frames5`: 49 frames; the breakout runs past the 180 s frame, then the money beat; the cash goes $9.4M to $9.0M.",
+    "`~/coordinator/bin/on-worker.sh dinopark-w2 desk 'npx vitest run --maxWorkers=4'` at 82de08ef: 2749 passed, 7 skipped, 2 failed (testDoor timeouts), 1628 s.",
+    "same at 78fd83cd: 2694 passed, 2 failed (the known actors tests), 1412 s.",
+    "on w2, `npx vitest run src/game/app/testDoor.test.ts` at 82de08ef: 16/16 in 103 s.",
+    "on w2 at 7e7f1910, `npx vitest run src/core/desk src/core/view src/game/app src/purity.test.ts tools/words.test.ts`: 40 files, 359 tests passed.",
+    "on w2 at 025915ed, `npx vitest run src/core/desk src/game/app/plainAddress.test.ts`: 3 files, 22 passed.",
+    "`du -sh docs/proof/desk-1`: 3.0 MB, 46 jpg frames at 960\u00d7600, quality 72.",
+    "the hand day (tools/proof/hand.ts, real time, so no timing is read from it): cash $41.9M before the siren, $42.1M after the day; 'Day 2: 152 guests of 440. The day made $0.2M.'"
+   ],
+   "not_done": [
+    "Step 4: the forced first breakout of one large animal, with Stun slowing it and keepers leading it home. Seed 16's first desk siren is a stegosaurus that plays that way, but nothing forces it.",
+    "Left out of 09 section 7: flyers (aviary, hatchery, torn cage); weather and the grounded helicopter; the main gates with their 'Main gates shut' slip and the owner's nine warning words; men hurt shown; more than one animal per pen; the medics' van; any sound (the castor roll and creak, the radio, the truck, the gates). Sound's cues in lane/sound are not on main yet.",
+    "Also left out of the art: the art kit's homeward assembly, openPen/tracks for the bent gate, flankDarts, the fall-and-sleep poses for loose raptors, pictureShake, and penHead for the whole-island view. lastWall and last.ts are not loaded or reachable, as the coordinator required.",
+    "The rules treat the truck and its keepers as one point. After a large animal is walked home, the truck jumps into the pen (break-09).",
+    "No cold players were run; the coordinator's R189 says to use step mode once the tool is on main. My hand play was in real time, so no timing claim rests on it.",
+    "The response screen still uses the builder's siren-step camera, which is closer than the art's 360 \u00d7 240 m zone framing. That waits on the builder hook I asked for earlier."
+   ],
+   "decisions": [
+    "I deleted my own chair-move code (core/desk/chair.ts, data/chair.ts, chair.test) in favour of the art's transferPair, as the coordinator directed. The owner's dated move words moved to the deskScreen header.",
+    "The kit's pieces are drawn at guestScale(halfHeight(sirenStep)) / 4.5 (DESK_LOOK.kitGuestScale), inside a holder so each piece keeps its own root scale. At native scale a truck was longer than a cell at the siren view.",
+    "Loose animals use the builder's own penDisplay size. A led large animal is drawn at its own size behind the kit's 'keepers' lead clip, not as the kit's homeward assembly, whose animal is far smaller than the loose one.",
+    "Where the kit and the rules differ, I drew the rules: keepers drive out in a truck (the kit has them walk from their building), and a small animal rides home in the truck (the kit uses a crate on castors).",
+    "The Stun/Lethal switch follows the kit: only a drag from the selected side to the far detent throws it. A tap does nothing; when focused, the arrow keys throw it. This is the art's rule, and the owner may prefer a tap.",
+    "A kind of unit the park lacks shows as the kit's grey, undraggable card, not hidden.",
+    "The bill comes off the builder's cash when the response ends (parkOnScreen), not at the day's end as a card's bill does.",
+    "The answer reaches the flow at the start of the move back, and the builder's clock is held while the move plays (DeskView.holds).",
+    "'evacuate' was added to WORDS_JUDGED as plain. There is no 'Main gates shut' in the zoo yet.",
+    "Breakout rules kept from before: a helicopter only when a shelter stands (its pad); the keepers always dart; the crowd stands at the nearest path within 110 m, else 50 m out along the ground; the Evacuate pair is measured with keepers alone; desk pages save nothing.",
+    "I merged cand/66 to get past the two known actors failures, as the coordinator allowed at 04:40Z."
+   ],
+   "asks": [
+    "Gate: db938195 (line in asks/ready.md at 06:14Z). At 82de08ef the whole suite had 2 testDoor timeouts under load 29\u201334; the file passes alone. Please judge whether the gate's own run is enough.",
+    "Builder lane (asked before, still open): a hook to hide its loose animal during a desk siren (today a stand-in hides it by name and position), and a hook or camera to frame the zone wider, close to the art's 360 \u00d7 240 m at 2.32 px/m.",
+    "Owner or coordinator: should a tap on Stun/Lethal throw the switch? The kit says no, and a cold player will likely tap.",
+    "Sound lane: I will wire park.siren, chair.roll, radio.chatter, truck.arrive, rotor.pass and gates.shut/open once lane/sound is on main.",
+    "Rules: should the truck be a separate point from its keepers (they walk back to it), so it stops jumping into the pen (break-09)?"
+   ],
+   "dull_or_broken": [
+    "Misread 1, there-01.jpg and hand-01.jpg: the move starts on the zoomed-out park with no siren seen first, so the fuzz and scan lines read as the game glitching before they read as a turn to another screen.",
+    "Misread 2, break-06-response-80s.jpg: at the siren view the keepers are a few pixels. The darting is read only from marks flying off the truck, and a player asks 'did they leave?'.",
+    "Misread 3, break-01-response.jpg and hand-02.jpg: the grey Station and Helicopter cards read as locked or unaffordable. The crowd stands within a few metres of the animal, not 09's 50 m, and reads as an audience.",
+    "break-09-response-140s.jpg: the truck jumps from the gate into the pen after a large animal is walked home.",
+    "break-11-money.jpg: the bill's float is small red type on green and easy to miss; only the cash's change carries the news.",
+    "Breakouts last 2\u20134 minutes, longer than 09's 1\u20133. A keepers-only darting run is slow and quiet, with nothing to do after the first drag.",
+    "The cooled screen is strongly teal next to the warm builder; deliberate per the art, but heavy.",
+    "There is no sound for the move or the orders yet. The move back ends on the siren's close view and then glides out, a second camera motion right after the move."
+   ]
+  }
+ ]
+}
