@@ -171,16 +171,26 @@ try {
       seed: Number(params.get('seed') ?? 1),
       headless,
       onIsland: (island) => void ((window as unknown as { __island?: unknown }).__island = island),
+      // Round twenty-four: past the island's cut, the night and the morning, as on ?island=1, saved nowhere.
+      onCut: (island) => void import('./app/islandDay.ts').then((day) => day.islandAloneAtItsCut(stage, island, headless)),
     })
   } else if (params.has('island')) {
     // The island's first screen (07 step 7, R158), from the test page only: loaded here and nowhere else (island/islandPlainAddress.test.ts).
     const [{ openIsland }, { landingZoo }] = await Promise.all([import('./island/islandScreen.ts'), import('./island/islandStart.ts')])
     const islandSeed = Number(params.get('seed') ?? 1)
-    ;(window as unknown as { __island?: unknown }).__island = openIsland(stage, { seed: islandSeed, zoo: landingZoo(islandSeed) }, headless)
+    // Round twenty-four, step 1: past its cut, the island day's night and morning (app/islandDay.ts), saved nowhere.
+    // `&nonight=1` (the checks' own, tools/island-screen-check.ts): no onCut, so the day stops on its last frame and the
+    // island stays readable at the cut.
+    ;(window as unknown as { __island?: unknown }).__island = openIsland(stage, {
+      seed: islandSeed,
+      zoo: landingZoo(islandSeed),
+      onCut: params.has('nonight') ? undefined : (island) => void import('./app/islandDay.ts').then((day) => day.islandAloneAtItsCut(stage, island, headless)),
+    }, headless)
   } else if (islandDay && params.get('state') === null && params.get('fixture') === null) {
     // The zoo, the move, the island (07 step 10), loaded only with the switch on: nothing of it is on the plain address.
     const { playIslandDay } = await import('./app/islandDay.ts')
-    await playIslandDay(stage, { seed, headless, save: plain, tellNoSave })
+    // The test page's ?day=island copies a six rounds' save and leaves it; the plain address, once switched, moves it.
+    await playIslandDay(stage, { seed, headless, save: plain, tellNoSave, takesTheSixRounds: params.get('day') !== 'island' })
   } else if (params.get('state') !== null || params.get('fixture') !== null) {
     // Dev and proof tools: a hand-built or saved state of the night or the morning after.
     const start = (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))

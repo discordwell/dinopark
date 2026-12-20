@@ -480,6 +480,21 @@ export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
 export const PISTOL_HELD = { hands: 4, slideBack: 1 } as const
 
 /**
+ * Actors round twenty (R179 (2), 08 section 3.2; art/checkpoint, "One eye through both pickups": "Walk out, turn back
+ * towards the counter and crouch to that first eye ... Ease the player's camera into place before starting the clock.
+ * Keep the same camera."): the checkpoint's scene in first person, the view never cut (src/game/fp/checkpoint.ts).
+ * `approachSeconds`: the least time the eye takes from where the scene finds it to the counter's first eye, taken from
+ * the walk the rules give before the pistol's grip (CHECKPOINT.pistolAt less the kit's pistolGrip) and, while that walk
+ * is shorter, from the clip's own reach before its grip (never past it, so the hand meets the gun on its grip frame).
+ * `returnSeconds`: from the scene's last eye to the rules' eye once control is back, where the rules leave you elsewhere.
+ * `standOff`: metres in front of the counter the approach curves out to, so the eye never passes through the booth.
+ * `mapIdleFrom`: the kit's hand-over, "Frame 45 hands off to map idle(.50)": the held paper's idle clock as the scene
+ * ends, so the map in the hands goes on up rather than dropping out of the frame to lift again.
+ * [mine] Undo: approachSeconds 0 and returnSeconds 0 (the eye jumps to the counter and back); mapIdleFrom 0.
+ */
+export const CHECKPOINT_EYE = { approachSeconds: 0.5, returnSeconds: 0.8, standOff: 1.8, mapIdleFrom: 0.5 } as const
+
+/**
  * Look round twenty-nine (08 sections 2.3 and 2.4; art/checkpoint's pencil marks, src/assets/looks/brochure/pencil.ts):
  * on the final paper (MAP_FACE.sheet, its pixels) the circle is drawn no smaller than `leastPixels` in radius (the
  * coordinator, accepting the art: "the tightest circle is thinner than a pencil stroke at whole-park scale: give it a

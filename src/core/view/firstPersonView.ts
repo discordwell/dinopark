@@ -987,6 +987,9 @@ function mapGround(level: BreachLevel, park: ParkState): readonly MapGround[] {
 
 export function mapOf(act: BreachAct): MapView | null {
   const { breach: b, level, park } = act
+  // Actors round twenty (R179 (2)): under the map's night the paper is there before it is yours, on the checkpoint's
+  // pinboard, unmarked (no circle, no rings yet), so the screen can draw its face on the wall and in the hands that take it.
+  if (level.way !== undefined) return pristineMapOf(act)
   if (b.map === null) return null
   const m = level.cellWorldMetres
   const at = (cell: SiteCell) => ({ x: cellX(cell) + 0.5, y: cellY(cell) + 0.5 })
@@ -1043,10 +1046,10 @@ export function mapOf(act: BreachAct): MapView | null {
 function pristineMapOf(act: BreachAct): MapView | null {
   const { breach: b, level, park } = act
   const night = mapNightViewOf(act)
-  if (b.map === null || night === undefined) return null
+  if (night === undefined) return null
   const m = level.cellWorldMetres
   const at = (cell: SiteCell) => ({ x: cellX(cell) + 0.5, y: cellY(cell) + 0.5 })
-  const { circle, raisedSeconds } = b.map
+  const { circle, raisedSeconds } = b.map ?? { circle: null, raisedSeconds: 0 }
   return {
     ground: mapGround(level, park),
     pens: park.pens.map((pen) => ({ x: cellX(pen.corner), y: cellY(pen.corner), side: penSide(pen), loose: false })),

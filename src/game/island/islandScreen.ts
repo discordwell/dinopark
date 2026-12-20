@@ -465,8 +465,10 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   const dayOver = (): boolean => board.cut !== null && board.morning === null
   /**
    * The rules' cut: the screen's last frame stands, its bars put away, and the island is handed over once (step 4). Till
-   * the night takes the screen, nothing that no longer works stays: no zone opens or is held, no tip, and the assistant's
-   * one line says the day is over (two cold players took the stop for a freeze, the coordinator's 20:18Z).
+   * the night takes the screen, nothing that no longer works stays: no zone opens or is held, no tip. A screen with no
+   * `onCut` (a check's) stops here for good, and the assistant's one line says the day is over (two cold players took
+   * the stop for a freeze, the coordinator's 20:18Z). Edited by the builder lane, 2026-12-19 (R185, the coordinator's
+   * 23:03Z): where `onCut` takes the screen no line is set, so nothing by day names the night that follows.
    */
   let cutHanded = false
   const dayEnded = (): void => {
@@ -474,7 +476,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     pending = null
     select(null)
     zoomTo(null)
-    lines = { ...lines, waiting: [], up: { line: { id: 'dayOver', text: ISLAND_LINES.dayOver }, since: lines.time } }
+    lines = { ...lines, waiting: [], up: start.onCut ? null : { line: { id: 'dayOver', text: ISLAND_LINES.dayOver }, since: lines.time } }
   }
   const save = (): void => {
     start.onSave?.(island)
