@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { BreachProfile } from '../../src/core/data/bot.ts'
-import { WAKE_LINES } from '../../src/core/data/look.ts'
+import { RED_WASH, WAKE_LINES } from '../../src/core/data/look.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripted/breachBot.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
@@ -49,8 +49,10 @@ describe('the look says only what the page shows', () => {
       night.act(actionsOf(step.input), 1)
     }
     expect(seen.tellInFrame).toBeGreaterThan(0)
-    expect(seen.claw).toBeGreaterThan(0)
-    expect(seen.wash).toBeGreaterThan(0)
+    // Edited by look, round thirty-one, step 3 (2026-12-20, the growl published in 5d24a513, so RED_WASH.today is
+    // false): today's night draws neither the claw nor the red glow, and the look must then say neither.
+    expect(seen.claw > 0).toBe(RED_WASH.today)
+    expect(seen.wash > 0).toBe(RED_WASH.today)
     if (night.summary().deaths > 0) expect(woke).toBeGreaterThan(0)
   }, 240_000)
 
