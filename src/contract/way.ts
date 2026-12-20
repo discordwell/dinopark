@@ -134,6 +134,8 @@ export interface MapNight {
    * hides the racks with rounds. Kept down and up. Absent: hidden.
    */
   readonly pointsShown?: true
+  /** Look's ask of 2026-12-20 01:59Z (each key taught once): the player has clicked with the map up at least once this night. Absent: never. */
+  readonly pointsAsked?: true
   /**
    * 08 section 2.1: the tick an objective was new or changed (the rings at the checkpoint, the jobs' rings, the
    * town's gate open). The folded map's prompt shows from here until the map is next raised (`readAt`).
@@ -172,6 +174,8 @@ export interface MapNightView {
   readonly points: readonly { readonly kind: 'rack'; readonly x: number; readonly y: number; readonly emptied: boolean }[] | null
   /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise. */
   readonly lesson: boolean
+  /** MapNight.pointsAsked: the click that shows the points of interest has been used; until then look marks it on the paper. */
+  readonly pointsAsked: boolean
   /** Addendum 30 (2): each gate the cut built in a ground's fence (WayLevel.opened), at its middle in site cells: part of the park as built, drawn on the paper as a gate. */
   readonly ways: readonly { readonly x: number; readonly y: number }[]
 }

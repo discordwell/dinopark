@@ -232,6 +232,7 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
     ...rest,
     bearings,
     ...(pointsShown ? { pointsShown: true as const } : {}),
+    ...(clicked ? { pointsAsked: true as const } : {}),
     ...(raisedNow ? { readAt: b.tick } : {}),
     ...(raisedNow && night.lessonAt === undefined && night.armedAt !== undefined ? { lessonAt: b.tick } : {}),
     upSeconds: night.upSeconds + (up ? TICK_SECONDS : 0),
