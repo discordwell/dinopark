@@ -435,34 +435,16 @@ export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as 
 export const STRIKE_MARK = { slashes: 3, length: 17, width: 3, apart: 6, lean: 5, bow: 0.8, stagger: 3, inset: 14, rim: 1, leadSeconds: 1.5, hzFrom: 3, hzTo: 9, red: '#ff1506', onYouMetres: 1.5 } as const
 
 /**
- * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."; his side: "blood at the
- * screen's edge and on your hands, your breath heard"): while you are hurt the frame is rimmed in blood, in the print's
- * own pixels (hurt.ts), so "the next one kills" reads in one glance and is never the haze of an animal that has seen you
- * (soft, bright, one side, pulsing) nor R139's strike mark (hard slashes, one side, blinking): all four edges, still,
- * darkest at the border and dark red inward. The rim is `base` print pixels deep, `ripple` more or less along it (two
- * waves `waves` print pixels long), `corner` more in each corner fading over `cornerReach`, and `drips` hanging from the
- * top edge (share of the width, print pixels long), stepped `step` pixels. Its `layers` are drawn outermost first, each
- * `share` of the depth, opaque: a bright lip on the inside, blood, and dark at the border; for `wetSeconds` after the hit
- * the lip is `wet`, drying to its own colour.
+ * Look round nineteen (05 rule 3): while you are hurt the frame is bloodied; look round twenty-nine (R181 (1)): with the
+ * artist's blood (art/blood, src/game/fp/hurt.ts), drawn on a canvas of the print's own pixels.
  */
 export const HURT_EDGE = {
-  base: 7,
-  ripple: 3,
-  waves: [23, 9],
-  corner: 34,
-  cornerReach: 64,
-  drips: [[0.18, 16], [0.23, 8], [0.71, 20], [0.86, 10]],
-  step: 2,
-  layers: [{ share: 1, colour: '#b0130b' }, { share: 0.85, colour: '#760a05' }, { share: 0.32, colour: '#330302' }],
-  wet: '#e0241a',
-  wetSeconds: 1.2,
   /**
    * Look round twenty-three (stranger Q's finding 12: "twice I heard player.hurt with no red frame"; the rules hurt you and
-   * mend you in one tick in a lit station, and a man's save can follow a tick after the hurt): the rim stands at least
-   * `leastSeconds` from the hurt, through a man's scene until he is down, and then leaves over `leaveSeconds`, fading.
+   * mend you in one tick in a lit station, and a man's save can follow a tick after the hurt): the blood stands at least
+   * `leastSeconds` from the hurt, through a man's scene until he is down, and then withdraws over the kit's bloodMend.
    */
   leastSeconds: 0.7,
-  leaveSeconds: 0.8,
   /**
    * Look round twenty-six (actors' round fifteen: "The hurt-player red border frames every man's scene, so the scene's own
    * colours compete with it"): through a man's scene for you, after its first `leastSeconds`, the rim stands at this opacity.
@@ -475,9 +457,58 @@ export const HURT_EDGE = {
  * hurt variant (`variant`, the kit's hurtVariant: blood on the moving fingers, cuffs and the receiver's near side), and
  * for `flinchSeconds` after the hit the held pieces flinch (the kit's flinchHeld on the group under the eye).
  */
+/**
+ * R181 (3), the coordinator's words of 2026-12-19 (dated 2026-12-19; keep as worded until he changes them; they change
+ * when the zone's room replaces the station): the line the first time a player is hurt, once in a save and in play.
+ */
+export const HURT_TOLD = 'You are hurt. One more hit kills you. A lit station mends you.'
+
 export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
 
-export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3 } as const
+/**
+ * Look round twenty-nine (art/checkpoint, "Placement and ownership"): the map's night's pistol in the hands. `hands`: fp.hands'
+ * variant holding it (hurt, HURT_HELD.variant on from it: 6); `slideBack`: fp.pistol's variant with the slide held back,
+ * from the last shot until refilled (0 otherwise).
+ */
+export const PISTOL_HELD = { hands: 4, slideBack: 1 } as const
+
+/**
+ * Look round twenty-nine (08 sections 2.3 and 2.4; art/checkpoint's pencil marks, src/assets/looks/brochure/pencil.ts):
+ * on the final paper (MAP_FACE.sheet, its pixels) the circle is drawn no smaller than `leastPixels` in radius (the
+ * coordinator, accepting the art: "the tightest circle is thinner than a pencil stroke at whole-park scale: give it a
+ * least width"; larger, it still holds the truth), and a rack's mark is `rackPixels` across (the packet's 21). The
+ * lesson's two drawings (src/game/fp/lesson.ts) use `graphite` on `paper`. [mine] Undo: leastPixels 0.
+ */
+export const PENCIL = { leastPixels: 4, rackPixels: 21, graphite: '#514a62', paper: '#fffbed' } as const
+
+/**
+ * Look round twenty-nine (08 section 2.1; the owner, 2026-12-19: "It should indicate that you need to look at the map."):
+ * under the map's night the one prompt is the artist's folded map and its M key (art/checkpoint `foldedMap`, `size`
+ * print pixels, drawn at native size), `inset` print pixels from the top and right (the packet's "width − 42, 5"),
+ * while an objective is new and the map not raised since (WayView.prompt). Undo: no picture.
+ */
+export const FOLDED_MAP = { size: [37, 20], inset: 5 } as const
+
+/**
+ * Look round twenty-nine (R177 (3), Addendum 23: the red wash at the screen's edge for an animal out of the frame leaves
+ * both nights once gameplay's check of the growl is green on main). Under the map's night it is never drawn; on today's
+ * night it is drawn while `today` is true. The one constant that takes it off today's night: false.
+ */
+export const RED_WASH = { today: true } as const
+
+/**
+ * Look round twenty-nine (R182 (3)): the setting, off by default, that marks each animal's sound at the frame's edge on its
+ * side (src/game/fp/soundMarks.ts): a mark stays `holdSeconds`, `least` print pixels at `farMetres` and beyond, `most`
+ * close by, `inset` print pixels in from the border, in the paper's `ink` on a dark `rim`; never red. [mine] Undo: the
+ * box never shown (the setting stays off).
+ */
+export const SOUND_MARKS = { holdSeconds: 1.2, least: 6, most: 12, farMetres: 40, inset: 9, ink: '#dce4e2', rim: '#050808' } as const
+
+/**
+ * Look round twenty-nine, R181 (3) (`hurtToldSeconds`, the first-hurt line's seconds on the screen from the rules'
+ * `hurtTold`, [guess]: long enough to read eleven words twice). The line itself is HURT_TOLD.
+ */
+export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3, lessonDrawing: 9, hurtToldSeconds: 6 } as const
 
 /**
  * Round fifteen (05 sections 1 and 10, "the brass row"): the rifle's rounds as a row of cartridges under the sight
@@ -817,6 +848,14 @@ export const MAP_FACE = {
   upClipSeconds: 0.5,
   /** Metres the held map is lifted above the sheet's own pose, so the whole park is in the frame. */
   lift: 0.1,
+  /**
+   * Look round twenty-nine (08 section 2.2: "The map fills the lower two thirds of the view. The top third still shows the
+   * world"): under the map's night the raised map is art/checkpoint's night sheet (fp.map variant 1, its two grips part of
+   * the sheet, no fp.hands), at the eye lifted `lift` and brought `toward` metres nearer than the art's own pose, so its
+   * face spans 33.3% to 99.2% of the frame's height at 16:9 (heldMap.test.ts). Undo: lift 0, toward 0 (the art's pose:
+   * 40.8% to 96.5%).
+   */
+  way: { variant: 1, lift: 0.027, toward: 0.085 },
   pixels: [512, 325],
   /**
    * R102: the face is drawn at `pixels` and copied once, with no smoothing, to this coarser sheet, the
@@ -1398,8 +1437,12 @@ export const GUARD_SCENE = {
    * Lane/actors round thirteen (R154: the striker stands in your frame when it strikes; the brief: "the scene starts there"):
    * the animal of a scene begins where it was drawn when it struck, not on Astra's mark, and comes to her track between
    * `fromShot` seconds from his shot and the clip's `leap` (it turns from you and goes for him), so it never jumps.
+   * Round nineteen, step 5 (round eighteen's kill frames: the striker a metre from the eye, mouth open, for several frames,
+   * read as the next hit): from the hit it steps back until every drawn point of its head, turned any way, stands `standMetres` from your
+   * eye (its skull bone that much plus the head's own reach) over `backSeconds` and turns its head
+   * to him, as far as `headDegrees` off its body, over `turnSeconds` (src/game/fp/save.ts fromStruck) [guess].
    */
-  struck: { fromShot: 0 },
+  struck: { fromShot: 0, standMetres: 2.4, backSeconds: 0.35, headDegrees: 110, turnSeconds: 0.25 },
 } as const
 
 /**
@@ -1612,30 +1655,33 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
  * Round eighteen (art/night-bodies; round sixteen's own frames: at 15 m the stagger is "a dark smear inside the sight's ticks"
  * and a stranger may still say missed): met `knockFromMetres` or farther off, it plays her `knockdown` in place of struck,
  * flashed no longer, so the fall and the kick are seen (round seventeen's longer far flash is gone with it) [guess].
- * `lookBack`: each of a running pair turns its head back to you, up to `degrees` off its body's line [guess]. Round eighteen
- * (round seventeen's twelve staged wounds: a pair at 24 m was "the flash and then an empty night", and which was hurt read in
- * 0 of 12): both of the pair, the hurt one too, and far enough that one running straight from you has its eyes on you
- * (past 180 less EYES.facingDegrees, for the clip's own turn and the head's pitch), so the eyes that read at the frame's distance are seen from the round on and count two.
+ * Round sixteen to eighteen: each of a running pair turned its skull back to you, to 120 degrees, both of the pair (round
+ * seventeen's twelve staged wounds: which was hurt read in 0 of 12), so the eyes counted two from the round on; round
+ * nineteen turns the whole fore body instead (`travel`).
  * `pace`: a follower walks in Astra's `pace` (her head turned square to its side) only while you stand across its way,
  * `acrossDegrees` or more off its heading either side and as far from its tail; walking at you or from you it walks with
- * its head on you (HOLD, lookBack), so its eyes are on you (round seventeen's frames: followers walking back at you looked
+ * its head on you (`travel`), so its eyes are on you (round seventeen's frames: followers walking back at you looked
  * square aside, no eyes, for more than six seconds) [guess].
  * `mate` (round eighteen, art/night-bodies' watch with watchYaw; "which of a pair is hurt" read in 0 of 12 staged wounds): the
  * whole one of a following pair standing in its watch looks over its shoulder at its hurt mate (within `withinMetres`) for
  * `forSeconds` of every `everySeconds`, eased over `easeSeconds` [guess].
+ * Round nineteen, step 2 (round eighteen's frames: the wounded one drawn pale through its stagger, unexplained): it was the
+ * night body left off (`struck`, `knockdown` and the hurt gaits are not among NIGHT_BODY.clips), so the fog greyed its own
+ * colours pale beside its darkened mate. Removed: art/night-turns asks every turned pair hunter drawn in its night body, and
+ * carries the hurt one's read itself (its dipped breast, hanging tail and one dim eye, `watch`, `limp` and `limpRun`).
  * `rise`: coming in, the riser's drawn step (her riseAdvance) goes back to where the rules stand it over `inSeconds` [guess].
  * `leave` (round nineteen, R167 (1): "The player sees it go: the pair stands in the frame, turns, and its eyes go out";
- * lane/pack's `gone` turns the rules' facing from you in one tick): one that has given you up and goes comes round from you
- * over `turnSeconds`, eased, the way its walk home leans; its head stays on you (as far as `neckDegrees` off its body's
- * line) until `headFromSeconds`, then comes round after the body over `headSeconds`, so its eyes (watcherGaze, the head's
- * own) go out as the head turns away, last. Standing (`quit`) and going it carries the watcher's eyes only where its head
- * is on you [guess].
+ * art/night-turns' `giveUp` and `lookBack`, src/game/fp/actors.ts `doorClips`): one that has given you up turns from you in
+ * Astra's give-up from where it stood, then goes home, and after `lookBackMetres` of the walk (velociraptor, dilophosaurus, at
+ * scale 1: her proof's two whole steps) looks back at you once [guess].
+ * `travel` (art/night-turns' `travelYaw`, replacing round eighteen's skull-only turn): a turned pair hunter on the move with its
+ * head on you comes round to its bearing at up to `degreesPerSecond` [guess].
  */
 export const TURNED_READ = {
-  leave: { turnSeconds: 0.9, headFromSeconds: 0.45, headSeconds: 0.6, neckDegrees: 100 },
+  leave: { lookBackMetres: [3, 5.6] as readonly number[] },
+  travel: { degreesPerSecond: 360 },
   mate: { withinMetres: 20, everySeconds: 3.5, forSeconds: 1.4, easeSeconds: 0.3 },
   hurt: { flashSeconds: 0.12, turnOutSeconds: 10 / 30, knockFromMetres: 10 },
-  lookBack: { degrees: 120 },
   pace: { acrossDegrees: 50 },
   rise: { inSeconds: 0.5 },
 } as const

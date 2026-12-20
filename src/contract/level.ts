@@ -12,6 +12,7 @@ import type { Collider } from '../core/geom/shapes.ts'
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import type { MemberId, PackId, PenId, RelayId, RiskActIndex, SiteCell, ViewId } from './ids.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
+import type { WayLevel } from './way.ts'
 
 /**
  * The builder choice that put a threat where it is (r87, R14). Every lethal hit carries one.
@@ -295,4 +296,6 @@ export interface BreachLevel {
     /** R41 beat 5: the large animal (the park's tyrannosaurus if it has one, else the headline's species) and the small one (a gallimimus: a compy was a speck at any distance the fog allows). */
     readonly pair: { readonly large: SpeciesId; readonly small: SpeciesId | PackSpecies }
   }
+  /** lane/way, 2026-12-19 (src/contract/way.ts): the map's night's things, laid by `withWay` only. Absent: today's night. */
+  readonly way?: WayLevel
 }

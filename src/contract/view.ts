@@ -16,6 +16,7 @@ import type { Rounds } from './park.ts'
 import type { MapNoteKind, OpeningBeat } from './breach.ts'
 import type { BreachLevel } from './level.ts'
 import type { DayReport } from './operations.ts'
+import type { MapNightView, WayView } from './way.ts'
 
 export interface Vec3 {
   readonly x: number
@@ -310,6 +311,8 @@ export interface MapView {
    * corner draws them. Absent on a map drawn without a night, or with no jobs.
    */
   readonly shelter?: { readonly x: number; readonly y: number; readonly jobs: JobsView }
+  /** lane/way, 2026-12-19 (src/contract/way.ts): under the map's night, the fan, the rings and the points of interest; absent on today's night. */
+  readonly way?: MapNightView
 }
 
 /** Round twelve: one place the lead can name (MapView.leads). */
@@ -483,7 +486,11 @@ export interface FirstPersonView {
    * next hit that lands brings a man's scene or ends the night; `seconds` since the hit that hurt you. The HUD rims the
    * frame in blood (hurt.ts). Absent: well.
    */
-  readonly hurt?: { readonly seconds: number }
+  readonly hurt?: {
+    readonly seconds: number
+    /** Look round twenty-nine, R181 (3): seconds since the save's first hurt (gameplay's BreachState.hurtTold), while it is the one now. Absent: none, or another. */
+    readonly toldSeconds?: number
+  }
   /**
    * R95(d), nothing answers E with nothing: a use press refused in this frame, with the relays it waits
    * for (site cell centres), whose marks the map pulses once the next time it is raised; and the key
@@ -508,6 +515,12 @@ export interface FirstPersonView {
    * first-aid sign stands over its doorway (world metres); a lit station mends you at once (05 rule 3). Absent when well.
    */
   readonly mends?: readonly Vec3[]
+  /**
+   * lane/way, 2026-12-19 (src/contract/way.ts): under the map's night, the checkpoint and its scene, the wrecks, the
+   * barrier, the folded map's prompt and the lowered gun; absent on today's night. Under it `jobLights`, `litAhead`,
+   * `boarding` and `hud.jobs` are absent and the arrow is not drawn.
+   */
+  readonly way?: WayView
 }
 
 /**

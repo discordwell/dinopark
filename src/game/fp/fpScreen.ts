@@ -202,6 +202,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // The map's face as drawn, for the look tools (.audit and tools/look); play never reads it.
   ;(window as unknown as { __fpMapFace?: unknown }).__fpMapFace = () => mapFace.canvas.toDataURL()
   ;(window as unknown as { __fpMapKnot?: unknown }).__fpMapKnot = () => mapFace.knot()
+  ;(window as unknown as { __fpMapOnSheet?: unknown }).__fpMapOnSheet = (x: number, z: number) => mapFace.onSheet(x, z)
   // Look round twenty-three: the shader programs compiled so far, by name, for tools/look/door-programs.ts (one compiled again and again stalls the frame).
   ;(window as unknown as { __fpPrograms?: unknown }).__fpPrograms = () => (renderer.info.programs ?? []).map((p: { name: string; cacheKey: string }) => `${p.name} ${p.cacheKey.length}`)
   const overWorld = createHeldOverWorld()

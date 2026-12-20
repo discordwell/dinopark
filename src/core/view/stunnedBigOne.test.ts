@@ -52,4 +52,12 @@ describe('the big one risen from its stun', () => {
     const resting = { ...limping, breach: { ...limping.breach, headline: { ...limping.breach.headline, until: (limping.breach.tick + 600) as never } } }
     expect(drawn(resting)?.clip).toBe('idle')
   })
+
+  // Round nineteen (lane/core's 21:37Z: the island's Bramble, a moss triceratops leader out of pen 4, was drawn as the
+  // night's velociraptor headline): the headline state is the big one, drawn in the big one's body.
+  it('is drawn in the big one\'s own body when the headline is another animal', () => {
+    const other = { ...level, headline: { ...level.headline, species: 'velociraptor' as const }, bigOne: { ...big, species: 'triceratops' as const } }
+    const a = away(false)
+    expect(drawn({ ...a, level: other })?.asset).toBe('animal.triceratops')
+  })
 })
