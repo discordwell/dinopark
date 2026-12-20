@@ -195,6 +195,39 @@ function rng(seed: number): () => number {
   }
 }
 
+/**
+ * `xs` sorted in place by `cmp` in the steps Array.prototype.sort took in V8 13 (Node 24) on fewer than 64 items, compare
+ * for compare: the first run counted (reversed if it falls), then binary insertion. The band breaks a tie with a draw,
+ * and for a comparator like that ECMAScript leaves the order and the number of compares, so the draws after it, to the
+ * engine: V8 14 (Node 25) compares other pairs on 3 to 7 items, and every pinned level moved. These are the steps the
+ * pinned levels were made with, on any engine.
+ */
+function sortAsPinned<T>(xs: T[], cmp: (a: T, b: T) => number): T[] {
+  if (xs.length >= 64) throw new Error(`sortAsPinned: ${xs.length} items; V8 13 merges runs from 64, which this does not`)
+  if (xs.length < 2) return xs
+  let run = 2
+  const falling = cmp(xs[1]!, xs[0]!) < 0
+  while (run < xs.length) {
+    const order = cmp(xs[run]!, xs[run - 1]!)
+    if (falling ? order >= 0 : order < 0) break
+    run++
+  }
+  if (falling) xs.splice(0, run, ...xs.slice(0, run).reverse())
+  for (let i = run; i < xs.length; i++) {
+    const pivot = xs[i]!
+    let left = 0
+    let right = i
+    while (left < right) {
+      const mid = left + ((right - left) >> 1)
+      if (cmp(pivot, xs[mid]!) < 0) right = mid
+      else left = mid + 1
+    }
+    xs.splice(i, 1)
+    xs.splice(left, 0, pivot)
+  }
+  return xs
+}
+
 const col = (c: number): number => c % W
 const row = (c: number): number => Math.floor(c / W)
 const cheb = (a: number, b: number): number => Math.max(Math.abs(col(a) - col(b)), Math.abs(row(a) - row(b)))
@@ -401,7 +434,7 @@ export function bandOf(site: BandSite, seed: number): Band {
     // A guard at every job but the one nearest the door, dark ground first.
     for (const j of jobs) {
       if (j === job1) continue
-      const spots = near(j.node, 1).filter((x) => free(x) && !quiet(x) && x !== j.node).sort((a, b) => lit(a) - lit(b) || R() - 0.5)
+      const spots = sortAsPinned(near(j.node, 1).filter((x) => free(x) && !quiet(x) && x !== j.node), (a, b) => lit(a) - lit(b) || R() - 0.5)
       if (spots.length && !packs.some((p) => p.kind !== 'door' && cheb(p.node, j.node) <= 1)) addPack(spots[0]!, 2, 'guard')
     }
     for (const p of packs) if (p.kind === 'guard') p.size = 1
@@ -423,7 +456,7 @@ export function bandOf(site: BandSite, seed: number): Band {
           if (since < gap) continue
           const spots = near(w[i]!, 1).filter((x) => free(x) && !quiet(x) && !w.includes(x) && !jobs.some((j) => cheb(j.node, x) <= 1))
           if (!spots.length) continue
-          spots.sort((x, y) => lit(x) - lit(y) || R() - 0.5)
+          sortAsPinned(spots, (x, y) => lit(x) - lit(y) || R() - 0.5)
           addPack(spots[0]!, 1, 'walk')
           since = 0
         }
