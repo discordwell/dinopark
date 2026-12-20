@@ -228,9 +228,9 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
     const nowCaught = view.opening?.caught ?? 0
     if (nowCaught > 0 && caught === 0) shown.push({ tick: at, text: WAKE_LINES.caught })
     caught = nowCaught
-    const nowTold = hurtToldOf(view) !== null
-    if (nowTold && !told) shown.push({ tick: at, text: hurtToldOf(view)! })
-    told = nowTold
+    const line = hurtToldOf(view)
+    if (line !== null && !told) shown.push({ tick: at, text: line })
+    told = line !== null
   }
 
   const byName = (act: BreachAct, by: string | number): string => {
