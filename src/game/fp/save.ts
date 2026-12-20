@@ -104,17 +104,30 @@ export function playSave(save: Save, seconds: number, eye: Vec3 | undefined = sa
   } else if (stageStun(guard, animal, scene.species, mark, yaw, t, scene.mirror, stain, scene.holdSeconds) && animal !== ghost) save.free = true
   // A large animal's own track begins 8 to 10 m off (Astra's stun); brought from where it struck, it would back away faster
   // than it charges, so it keeps her start until its stun is measured on a save of the rules' (round thirteen's not_done).
-  if (save.struck && animal !== ghost && scene.kind === 'pack') fromStruck(animal, save.struck, t, leapOf(scene), save.eye, guard.root.position)
+  // Round twenty-one, step 3: whether it struck from behind the eye the scene began from, along the look it began on (fixed
+  // for the scene, wherever you turn after).
+  const first = save.eye ?? eye
+  const behind = save.struck != null && first !== undefined && -Math.sin(yaw) * (save.struck.x - first.x) - Math.cos(yaw) * (save.struck.z - first.z) < 0
+  const left = save.struck && animal !== ghost && scene.kind === 'pack' ? fromStruck(animal, save.struck, t, behind ? GUARD_SCENE.beats[scene.clip].meet : leapOf(scene), save.eye, guard.root.position, behind) : 0
   // Round twenty (art/night-reads, "Side rescue": "call clearSaveSide(animal, save.eye, save.yaw) last ... from the very first
   // sample through takeoff"): the side rescue's animal, as placed, stands its nearest point 2.05 m ahead of your eye until it
   // leaves the ground for him, so its turn and the folding frill never cross the lens.
-  if (scene.kind === 'pack' && scene.clip === 'saveSide' && animal !== ghost && eye && t <= leapOf(scene)) clearSaveSide(animal, eye, yaw)
+  // Round twenty-one, step 3 (.audit/r21 exposed-0, frames 012 to 017: a dilophosaurus that struck from behind you stood side-on
+  // 2 m in front of you from the hit's frame, filling it, the man small at its edge): the push is the kit's for an animal on her
+  // track or in front of you; one still where it struck behind you (out of the frame) is not thrown through your eye to stand
+  // ahead. It takes the push as it comes onto her track, all of it by the leap.
+  if (scene.kind === 'pack' && scene.clip === 'saveSide' && animal !== ghost && eye && (t <= leapOf(scene) || left > 0)) {
+    const was = animal.root.position.clone()
+    clearSaveSide(animal, eye, yaw)
+    if (behind && left > 0) animal.root.position.lerp(was, left)
+  }
 }
 
 /** Seconds from his shot at which the animal of a pack hunter's `scene` leaves the ground for him (GUARD_SCENE.beats). */
 const leapOf = (scene: Extract<GuardScene, { kind: 'pack' }>): number => GUARD_SCENE.beats[scene.clip].leap
 
 /**
+ * Returns the share of the way still to come onto her track (1 where it struck, 0 on it).
  * Round thirteen (R154; GUARD_SCENE.struck): until his shot the animal stands where it struck, in Astra's pose, then comes
  * onto her track by `leap`, eased (it turns from you and goes for him).
  * Round nineteen, step 5 (round eighteen's kill frames: "the striker fills the frame, mouth open, a metre from the eye, for
@@ -122,24 +135,26 @@ const leapOf = (scene: Extract<GuardScene, { kind: 'pack' }>): number => GUARD_S
  * frame it steps back off you until its head is `standMetres` from your eye, over `backSeconds`, and its head comes round to him (as far as
  * `headDegrees` off its body) over `turnSeconds`, its body following on her track; so its open mouth points at him, not you.
  */
-function fromStruck(animal: AssetInstance, struck: Struck, t: number, leap: number, eye: Vec3 | undefined, him: Vec3): void {
+function fromStruck(animal: AssetInstance, struck: Struck, t: number, leap: number, eye: Vec3 | undefined, him: Vec3, behind: boolean): number {
   const S = GUARD_SCENE.struck
-  const from = S.fromShot
+  const from = behind ? S.fromShotBehind : S.fromShot
   const u = Math.min(1, Math.max(0, (t - from) / (leap - from)))
-  const left = 1 - (S.steady * u + (1 - S.steady) * ease(u))
-  if (left <= 0) return
+  const steady = behind ? S.steadyBehind : S.steady
+  const left = 1 - (steady * u + (1 - steady) * ease(u))
+  if (left <= 0) return 0
   const r = animal.root
   const since = t + GUARD_SCENE.windUp
   const turn = Math.atan2(Math.sin(struck.yaw - r.rotation.y), Math.cos(struck.yaw - r.rotation.y))
   r.position.set(r.position.x + (struck.x - r.position.x) * left, r.position.y + (struck.y - r.position.y) * left, r.position.z + (struck.z - r.position.z) * left)
   r.rotation.y += turn * left
   const head = r.getObjectByName('skull') ?? r.getObjectByName('head')
-  if (!head?.parent) return
+  if (!head?.parent) return left
   // Back off your eye along its line until every drawn point of its head, turned whichever way, stands `standMetres` off:
   // its skull bone a head's reach farther (a dilophosaurus' frill, turned side-on to you, reaches two metres from the bone).
   r.updateMatrixWorld(true)
   const gap = eye === undefined ? Infinity : Math.hypot(struck.x - eye.x, struck.z - eye.z)
-  if (eye !== undefined && gap > 1e-6) {
+  // Round twenty-one: not one behind you, out of the frame; stepping back would only lengthen its way round to him.
+  if (eye !== undefined && gap > 1e-6 && !behind) {
     const mouth = new Vector3().setFromMatrixPosition(head.matrixWorld)
     // Along its line from your eye, signed: a long neck can reach past the eye.
     const along = ((mouth.x - eye.x) * (struck.x - eye.x) + (mouth.z - eye.z) * (struck.z - eye.z)) / gap
@@ -159,6 +174,7 @@ function fromStruck(animal: AssetInstance, struck: Struck, t: number, leap: numb
   const at2 = new Vector3().setFromMatrixPosition(world)
   const turned = new Matrix4().makeTranslation(at2.x, at2.y, at2.z).multiply(new Matrix4().makeRotationY(angle)).multiply(new Matrix4().makeTranslation(-at2.x, -at2.y, -at2.z)).multiply(world)
   new Matrix4().copy(head.parent.matrixWorld).invert().multiply(turned).decompose(head.position, head.quaternion, head.scale)
+  return left
 }
 
 /** The farthest a head's drawn points reach from its bone, in world metres (measured once, on its rest pose). */

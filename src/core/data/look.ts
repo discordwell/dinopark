@@ -1472,8 +1472,12 @@ export const GUARD_SCENE = {
    * Actors round twenty (art/night-reads moved saveSide's start): its way onto her track eases in and out with `steady` of it
    * at an even pace, so it starts at his shot and is no faster at its fastest than the rules' leap (FODDER.leapSpeed 12 m/s;
    * the eased way alone reached 12.2). [mine] Undo: steady 0.
+   * Actors round twenty-one, step 3 (.audit/r21 exposed-0, frames 012 to 017): one that struck from behind you has the longer
+   * way round to her track, so it sets off at the hit (`fromShotBehind`, his shot less the wind-up), comes at an even pace
+   * (`steadyBehind` of it) and joins her track by the meet, not the leap, under the leap's 12 m/s where you see it; and it does
+   * not step back off your eye (it is not in your frame). [mine] Undo: fromShotBehind 0, steadyBehind 0.4.
    */
-  struck: { fromShot: 0, steady: 0.4, standMetres: 2.4, backSeconds: 0.35, headDegrees: 110, turnSeconds: 0.25 },
+  struck: { fromShot: 0, fromShotBehind: -0.5, steady: 0.4, steadyBehind: 1, standMetres: 2.4, backSeconds: 0.35, headDegrees: 110, turnSeconds: 0.25 },
 } as const
 
 /**

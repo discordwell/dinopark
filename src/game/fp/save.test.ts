@@ -94,6 +94,42 @@ describe('the animal of a man\'s scene begins where it struck', () => {
     })
 })
 
+// Round twenty-one, step 3 (.audit/r21 exposed-0, frames 012 to 017: a dilophosaurus that struck from behind you was thrown
+// through your eye by the side rescue's push and stood side-on 2 m ahead from the hit's frame, filling it).
+describe('an animal that struck from behind you is not thrown in front of you', () => {
+  for (const hunter of ['animal.dilophosaurus', 'animal.velociraptor'] as const)
+    it(`stays out of the frame where it struck, then comes onto the side rescue's track without a jump (${hunter})`, () => {
+      const scene = { kind: 'pack', hunter, clip: 'saveSide', mirror: false, fits: true } as const
+      const eye = { x: 2, y: 1.65, z: -40 }
+      const yaw = 0.3
+      const placed = placeOf(scene, eye, 0, yaw)
+      // 1.3 m behind you, facing your back (Three's yaw: +Z its front).
+      const behind = { x: eye.x + Math.sin(yaw) * 1.3, y: 0, z: eye.z + Math.cos(yaw) * 1.3, yaw: yaw + Math.PI }
+      const guard = rig()
+      const animal = getAsset(hunter, assetSpec(hunter).size, 0, 'breach')
+      const drawn = (seconds: number) => {
+        playSave({ member: 'member:1', by: 'actor:4', scene, ...placed, start: 0, guard, animal, struck: behind, eye }, seconds, eye)
+        const r = animal.root.position
+        return { x: r.x, z: r.z, ahead: -Math.sin(yaw) * (r.x - eye.x) - Math.cos(yaw) * (r.z - eye.z) }
+      }
+      const atHit = drawn(0)
+      expect(atHit.ahead).toBeLessThan(0)
+      expect(Math.hypot(atHit.x - behind.x, atHit.z - behind.z)).toBeLessThan(0.5)
+      let seen = 0
+      const leap = GUARD_SCENE.windUp + GUARD_SCENE.beats.saveSide.leap
+      for (let t = 0; t < leap + 0.2; t += 1 / 30) {
+        const [a, b] = [drawn(t), drawn(t + 1 / 30)]
+        // Where you could see it (ahead of your eye): no faster than a raptor's leap (12 m/s at 30 a second).
+        if (a.ahead > 0 || b.ahead > 0) seen++
+        if (a.ahead > 0 || b.ahead > 0) expect(Math.hypot(b.x - a.x, b.z - a.z), `${t.toFixed(2)} s`).toBeLessThan(12 / 30)
+      }
+      // It does come round in front of you, onto her track, before it leaps.
+      expect(seen).toBeGreaterThan(3)
+      expect(drawn(leap).ahead).toBeGreaterThan(2)
+      animal.dispose()
+    })
+})
+
 // Round nineteen, step 5 (tools/actors/scene-frames.ts on exposed-0's save, a dilophosaurus' saveSide, .audit/r19/k2 frames
 // 16 to 21): its head turned to the man swung its frill side-on through the lens, the nearest of it 0.3 m from the eye while
 // its skull bone stood 2.4 m off.
