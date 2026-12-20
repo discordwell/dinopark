@@ -110,6 +110,9 @@ export function roomScenery(level: BreachLevel): EntityView[] {
     const whole = len + ROOM_LOOK.pastLadderMetres
     out.push(entity(`room:tunnel:${i}`, STAND_IN.tunnel, v3((h.mouth.x + end.x) / 2, FLOOR_Y, (h.mouth.z + end.z) / 2), { facing: spanAlong(dir), length: whole }))
     out.push(entity(`room:cap:${i}`, STAND_IN.cap, at3(end, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }) }))
+    // Over the mouth, from the tunnel's ceiling up past the room's: the room's wall stands open there for the tunnel's
+    // height only (the hand's walk, 2026-12-20: through the gap above it the eye saw an animal on the ground).
+    out.push(entity(`room:lintel:${i}`, STAND_IN.cap, at3(h.mouth, FLOOR_Y + ROOM_LOOK.tunnelHeightMetres), { facing: facingAlong(dir) }))
     // The ladder against the tunnel's blind end, up to the ceiling's hatch (the stand-in's 5 m scaled to the tunnel).
     out.push(entity(`room:ladder:${i}`, STAND_IN.ladder, at3(h.at, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), scale: ROOM_LOOK.tunnelHeightMetres / 5 }))
   })

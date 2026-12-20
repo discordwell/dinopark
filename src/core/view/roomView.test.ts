@@ -4,6 +4,7 @@
  * rain gone there, and the E key cap once at the wheel and once at the lever.
  */
 import { describe, expect, it } from 'vitest'
+import { assetSpec } from '../../contract/asset-names.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
@@ -45,6 +46,15 @@ describe('the room in the frame', () => {
     const count = (asset: string) => scenery.filter((e) => e.asset === asset).length
     expect([count('standin.room.mast'), count('standin.room.floor'), count('standin.room.tunnel'), count('standin.room.cap'), count('standin.room.ladder')]).toEqual([1, 1, 3, 3, 3])
     expect(count('standin.room.wall')).toBeGreaterThanOrEqual(4)
+    // The hand's walk, 2026-12-20 (frame 079): over each mouth a lintel closes the room's wall from the tunnel's ceiling up
+    // past the room's, so nothing above ground shows through the gap.
+    for (const [i, h] of room.hatches.entries()) {
+      const lintel = scenery.find((e) => e.key === `room:lintel:${i}`)
+      expect(lintel).toBeDefined()
+      expect(distance({ x: lintel!.at.x, z: lintel!.at.z }, h.mouth)).toBeLessThan(1e-9)
+      expect(lintel!.at.y).toBeCloseTo(-ROOM.floorDepthMetres + ROOM_LOOK.tunnelHeightMetres, 9)
+      expect(lintel!.at.y + assetSpec('standin.room.cap').size[1]).toBeGreaterThanOrEqual(-ROOM.floorDepthMetres + assetSpec('standin.room.floor').size[1])
+    }
     for (const h of room.hatches) {
       const fences = scenery.filter((e) => e.key.startsWith(`pen:${h.pen}:fence:`) && e.length !== null)
       expect(fences.length).toBeGreaterThan(0)
