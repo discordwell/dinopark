@@ -463,14 +463,24 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   }
   /** The day is cut and its night not yet played (the rules' cut with no morning): nothing more is done on the island. */
   const dayOver = (): boolean => board.cut !== null && board.morning === null
-  /** The rules' cut: the screen's last frame stands, its bars put away, and the island is handed over once (step 4). */
+  /**
+   * The rules' cut: the screen's last frame stands, its bars put away, and the island is handed over once (step 4). Till
+   * the night takes the screen, nothing that no longer works stays: no zone opens or is held, no tip, and the assistant's
+   * one line says the day is over (two cold players took the stop for a freeze, the coordinator's 20:18Z).
+   */
   let cutHanded = false
+  const dayEnded = (): void => {
+    held = null
+    pending = null
+    select(null)
+    zoomTo(null)
+    lines = { ...lines, waiting: [], up: { line: { id: 'dayOver', text: ISLAND_LINES.dayOver }, since: lines.time } }
+  }
   const save = (): void => {
     start.onSave?.(island)
     if (dayOver() && !cutHanded) {
       cutHanded = true
-      held = null
-      select(null)
+      dayEnded()
       start.onCut?.(island)
     }
   }
@@ -523,6 +533,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
 
   /** A press on a zone, on its ground or anything of its group: the held thing goes there, or the zone is taken or selected. */
   const onZone = (zone: number): void => {
+    if (dayOver()) return
     const z = board.zones[zone]!
     const h = held
     if (h?.kind === 'crate') {
@@ -787,6 +798,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     answer()
   })
   say.addEventListener('click', () => {
+    if (dayOver()) return
     lines = away(lines)
     drawLine()
   })
@@ -1252,7 +1264,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     }
     const counts = (s: SignView | null): (string | null)[] => (s ? [s.prey, s.pack].map((c) => c && `<span class="hd">${headIcon(c.kind)}</span>${c.n} → ${c.next}`) : [])
     const mark = held?.kind === 'ice' && z ? board.ice?.mark.find((m) => m.zone === z.zone) : undefined
-    const html = mark ? lines(`<span class="hd">${mammothIcon}</span>${esc(islandMoney(priceOf(mark.offer)))}`) :
+    const html = dayOver() ? null : mark ? lines(`<span class="hd">${mammothIcon}</span>${esc(islandMoney(priceOf(mark.offer)))}`) :
       q ? lines(esc(HOVER.wild(q.terrain, q.priceM)), addsHtml(q.zone), esc(BUY_AGAIN)) :
       p ? lines(...[builds(p.builds), guestsAgainstBeds(p.wanted, p.beds)].map((x) => x && esc(x)), p.setting === 'locked' ? pensOf(selected) : null, ...counts(settingSign())) :
       kp ? lines(...counts(kp)) :
@@ -1369,6 +1381,11 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     heardCrate = null
     requestAnimationFrame(tick)
   }
+  // Opened at the cut (a reload before the night): the day stands over, as it did when it ended.
+  if (dayOver()) {
+    cutHanded = true
+    dayEnded()
+  }
   requestAnimationFrame(tick)
 
   const hooks: IslandHooks = {
@@ -1405,6 +1422,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       held = null
       select(null)
       zoomTo(null)
+      cutHanded = dayOver()
+      if (cutHanded) dayEnded()
       draw()
       return true
     },

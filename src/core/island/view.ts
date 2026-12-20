@@ -21,7 +21,7 @@ import {
 import { cutReading } from './cut.ts'
 import { farDrawOf, ridden } from './guests.ts'
 import { holdsOf, type Holds } from './holds.ts'
-import { islandAct, onCoast, priceOfAct, roamRaisesStable } from './acts.ts'
+import { eggPriceM, islandAct, onCoast, priceOfAct, roamRaisesStable } from './acts.ts'
 import { fieldRipe, forecast, keepOf, redOf, signMonth, starvesIn, suggestedKeep } from './herd.ts'
 import { letterDate, letterStalled, endMonth } from './month.ts'
 import { ratingOf, ratingParts, type RatingPart } from './rating.ts'
@@ -641,7 +641,11 @@ export function islandView(island: Island): IslandView {
       : [])
   const animals: LotView[] = ANIMAL_BAR.map(({ kind, heads }) => {
     const loose = (zone: ZoneIndex): Button => button(island, isHunterKind(kind) ? { do: 'pack', zone, kind, n: heads } : { do: 'herd', zone, kind: kind as PreyKind, n: heads })
-    const priced = priceOfAct(island, isHunterKind(kind) ? { do: 'pack', zone: island.landing, kind, n: heads } : { do: 'herd', zone: island.landing, kind: kind as PreyKind, n: heads })
+    // What the bar charges wherever the lot goes: the T. rex penned (07: "A T. rex from the bar, penned"), the rest loose
+    // at the egg price. Priced once on the landing, a lot read $0M whenever the landing refused it (another kind lives
+    // there) and then charged its full price on the zone it went to (island round four; docs/play/island-aa: "$0M" then
+    // −$16M to −$32M).
+    const priced = kind === 'tyrannosaurus' ? priceOfAct(island, { do: 'buyPen', zone: island.landing, species: kind, heads }) : { ok: true as const, priceM: heads * eggPriceM(island, kind) }
     return {
       kind, heads,
       priceM: priced.ok ? priced.priceM : 0,
