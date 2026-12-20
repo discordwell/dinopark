@@ -12,7 +12,7 @@ for one gate. Only the two costs tables (`docs/design/round-8/costs.md`, `costs-
 
 | What | Where | Proof |
 |---|---|---|
-| R187 running costs behind `ISLAND_COSTS.on` (false): the lease, budgets by kind per zone (full, half, shut), food, the investors' bridge and the forced sale | `src/core/island/costs.ts`, `src/core/data/island.ts` | `npx vitest run src/core/island/costs.test.ts` (13 tests) |
+| R187 running costs behind `ISLAND_COSTS.on` (false): the lease, budgets by kind per zone (full, half, shut), food, the investors' bridge and the forced sale | `src/core/island/costs.ts`, `src/core/data/island.ts` | `npx vitest run src/core/island/costs.test.ts` (12 tests) |
 | The lease by the year held (ADDENDUM 33), behind `ISLAND_COSTS.leaseRises` | `ISLAND_LEASE` in `src/core/data/island.ts` | same file, "raise the lease with the years held" |
 | The second costs table and the lane's recommendation, set in the rules | `docs/design/round-8/costs-2.md` | `node tools/island-costs.ts --seeds 1-20 --cutTo 3` prints its last section |
 | A player below zero can cut a budget (a real bug: free acts were refused for cash) | `src/core/island/acts.ts` | costs.test.ts, "let a player below zero cut a budget" |
