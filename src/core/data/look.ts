@@ -493,8 +493,15 @@ export const PISTOL_HELD = { hands: 4, slideBack: 1 } as const
  * `mapIdleFrom`: the kit's hand-over, "Frame 45 hands off to map idle(.50)": the held paper's idle clock as the scene
  * ends, so the map in the hands goes on up rather than dropping out of the frame to lift again.
  * [mine] Undo: approachSeconds 0 and returnSeconds 0 (the eye jumps to the counter and back); mapIdleFrom 0.
+ * Actors round twenty-one, step 2 (art/post-scene, "Actors · from the door to the map"): through the walk before the pistol's
+ * grip the empty hands play the kit's `approach` (`handsApproach`, its length, 2.00 s once), timed to end on its last frame
+ * as `takePistol` begins, so the hands swing and reach into the pickup in place of standing in its first pose.
+ * Step 5 (round twenty's cold read, row 1: "nothing in the frame says guard post"; the booth came into the frame only as the
+ * eye crouched to the counter): over the walk's first `lookLead` the eye turns to the booth's middle and keeps it in the frame,
+ * coming onto the counter's look over the walk from `lookSettle` on. [mine] Undo: lookLead 1, lookSettle 0 (round twenty's
+ * even turn).
  */
-export const CHECKPOINT_EYE = { approachSeconds: 0.5, returnSeconds: 0.8, standOff: 1.8, mapIdleFrom: 0.5 } as const
+export const CHECKPOINT_EYE = { approachSeconds: 0.5, returnSeconds: 0.8, standOff: 1.8, mapIdleFrom: 0.5, handsApproach: 2, lookLead: 0.35, lookSettle: 0.7 } as const
 
 /**
  * Look round twenty-nine (08 sections 2.3 and 2.4; art/checkpoint's pencil marks, src/assets/looks/brochure/pencil.ts):
@@ -1471,8 +1478,22 @@ export const GUARD_SCENE = {
    * Actors round twenty (art/night-reads moved saveSide's start): its way onto her track eases in and out with `steady` of it
    * at an even pace, so it starts at his shot and is no faster at its fastest than the rules' leap (FODDER.leapSpeed 12 m/s;
    * the eased way alone reached 12.2). [mine] Undo: steady 0.
+   * Actors round twenty-one, step 3 (.audit/r21 exposed-0, frames 012 to 017): one that struck from behind you has the longer
+   * way round to her track, so it sets off at the hit (`fromShotBehind`, his shot less the wind-up), comes at an even pace
+   * (`steadyBehind` of it) and joins her track by the meet, not the leap, under the leap's 12 m/s where you see it; and it does
+   * not step back off your eye (it is not in your frame); its way curves out round your side, the side he is on, through a
+   * point `asideBehind` metres beside your eye (5 left a dilophosaurus' frill 0.6 m from the lens 1.9 m ahead of you; 8 keeps
+   * all of it 1.4 m off). [mine] Undo: fromShotBehind 0, steadyBehind 0.4, asideBehind 0.
+   * Addendum 33 item 4 (three step-mode nights: nobody saw the man come; "the raptor gone or turning on him, then his body"):
+   * its head comes round to him from `turnAfterShot` seconds after his shot, not from the hit, so the order on the screen is
+   * the owner's: the gunshot, the man, the turn. [mine] Undo: turnAfterShot -0.5 (from the hit, round nineteen's).
+   * Round twenty-one's frames at 20 fps (.audit/r21/framed-compact-0-s5.png, compact saveSide in front): his shot comes
+   * with him still outside the frame's left edge (heard, not seen), his chest enters about 0.2 s later (046), and a turn
+   * from the shot was half done by then. 0.25 still had the head moving two frames before he showed (framed-compact-0-s6.png
+   * 044 to 047); 0.35 starts it as he comes in and ends it before the earliest leap (saveShoulder's 0.61). [mine]
+   * Undo: turnAfterShot 0.
    */
-  struck: { fromShot: 0, steady: 0.4, standMetres: 2.4, backSeconds: 0.35, headDegrees: 110, turnSeconds: 0.25 },
+  struck: { fromShot: 0, fromShotBehind: -0.5, steady: 0.4, steadyBehind: 1, asideBehind: 8, standMetres: 2.4, backSeconds: 0.35, headDegrees: 110, turnAfterShot: 0.35, turnSeconds: 0.25 },
 } as const
 
 /**
@@ -1594,6 +1615,14 @@ export const GROWL_BODY = { coilSeconds: 0.25 } as const
  * carries a light of `power` (NIGHT_PRINT.power's scale: a walk lamp is 11) `height` metres over his feet. [mine] Undo: power 0.
  */
 export const SAVE_LIGHT = { power: 5, height: 1.4 } as const
+
+/**
+ * Actors round twenty-one, step 2 (art/post-scene, "Actors · when the guard is first seen"): a man whose fall you have not
+ * seen (FirstPersonView.falls held at the meet) is drawn fighting, both rigs in the kit's struggle loop for the seconds held;
+ * on the first frame his scene plays on (his body stood in your frame) the held seconds stay latched for `latchSeconds` while
+ * the kit eases the rest of the effort into his fall, then are cleared. The packet's ".15 s (4½ frames)".
+ */
+export const STRUGGLE = { latchSeconds: 0.15 } as const
 
 /**
  * Lane/actors round seventeen, step 2 (stranger W, sprawling's claw opening, f256: it "stands at your face and never bites or
