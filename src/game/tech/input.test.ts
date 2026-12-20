@@ -135,4 +135,18 @@ describe('the map key', () => {
     input.act({ map: true })
     expect(input.take().map).toBe(true)
   })
+
+  it("08 section 2.2: a press of M or Tab is handed to one tick, a key's repeat is not a press, an injected hold is told apart", () => {
+    const input = createInput()
+    input.press('KeyM', false)
+    input.release('KeyM')
+    expect(input.take()).toMatchObject({ mapPressed: true })
+    input.press('Tab', false)
+    expect(input.take().mapPressed).toBe(true)
+    input.press('Tab', true)
+    expect(input.take().mapPressed).toBeUndefined()
+    expect(input.take().mapInjected).toBeUndefined()
+    input.act({ map: true })
+    expect(input.take()).toMatchObject({ map: true, mapInjected: true })
+  })
 })
