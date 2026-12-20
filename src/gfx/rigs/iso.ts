@@ -111,6 +111,39 @@ export function openingIso(ground: Bounds | readonly Vec2[], aspect: number, lea
   return { target: fit.target, step: Math.max(0, fit.step - PLAN_LOOK.openingNearer) }
 }
 
+/**
+ * The opening of `ground` in the room a window `width` by `height` pixels leaves beside a panel `room.left` wide and
+ * below a bar `room.top` high (art/morning2; round twenty-four, the move's page): fitted and centred in that room, the
+ * fit's own step when `whole`, else openingIso's step nearer. Whole ground wider than the farthest step can fit there
+ * stands from the room's left and top edges, not centred under the panel and the bar.
+ */
+export function roomIso(ground: Bounds | readonly Vec2[], width: number, height: number, room: { left: number; top: number }, whole: boolean, lean?: Vec2): IsoView {
+  const covered = Math.min(room.left, width / 2)
+  const high = Math.min(room.top, height / 2)
+  const clear = Math.max(1, height - high)
+  const fit = openingIso(ground, (width - covered) / clear, lean)
+  const base = whole ? Math.min(LAST, fit.step + PLAN_LOOK.openingNearer) : fit.step
+  // The fit is for a picture the clear room's height: the window's own view is taller by the room kept above it.
+  const step = high > 0 ? stepFor(halfHeight(base) * (height / clear)) : base
+  const perMetre = height / (2 * halfHeight(step))
+  const sin = Math.sin(PITCH)
+  // The picture moves right half the panel and down half the bar: the target moves the other way on the ground, its
+  // up foreshortened by the pitch.
+  const centred = along(fit.target, -covered / 2 / perMetre, high / 2 / perMetre / sin)
+  if (!whole) return { target: centred, step }
+  let left = Infinity
+  let top = Infinity
+  for (const c of 'min' in ground ? boxCorners(ground) : ground) {
+    const d = { x: c.x - centred.x, z: c.z - centred.z }
+    left = Math.min(left, width / 2 + (d.x * SCREEN_RIGHT.x + d.z * SCREEN_RIGHT.z) * perMetre)
+    top = Math.min(top, height / 2 - (d.x * SCREEN_UP.x + d.z * SCREEN_UP.z) * sin * perMetre)
+  }
+  return { target: along(centred, -Math.max(0, covered - left) / perMetre, Math.max(0, high - top) / perMetre / sin), step }
+}
+
+/** `from` moved `right` metres along the screen's right and `up` along its up, on the ground. */
+const along = (from: Vec2, right: number, up: number): Vec2 => ({ x: from.x + SCREEN_RIGHT.x * right + SCREEN_UP.x * up, z: from.z + SCREEN_RIGHT.z * right + SCREEN_UP.z * up })
+
 const boxCorners = (b: Bounds): Vec2[] => [b.min, { x: b.max.x, z: b.min.z }, b.max, { x: b.min.x, z: b.max.z }]
 
 /**
