@@ -4,8 +4,11 @@
  * scripted players.
  */
 import { describe, expect, it } from 'vitest'
+import { ISLAND_BRIDGE, ISLAND_MISS, LETTERS } from '../data/island.ts'
+import { SEVEN_PLAYERS } from '../data/islandPlayers.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { holdsOf } from './holds.ts'
+import { letterDate } from './month.ts'
 import { playIsland } from './play.ts'
 import { islandStart } from './start.ts'
 import type { Island, IslandAct } from './state.ts'
@@ -152,5 +155,53 @@ describe('what pulled the cold player along, kept (core nineteen, step 6)', () =
     const was = click(island, { do: 'endMonth' }).month!
     expect(was.filled).toBe(40)
     expect(click(click(island, { do: 'build', zone: island.landing, what: 'resort' }).island, { do: 'endMonth' }).month!.filled).toBe(Math.min(was.wanted, 80))
+  })
+})
+
+describe('a missed letter pays its bridge back (core nineteen, step 3: ISLAND_MISS)', () => {
+  it("the cold player's Tourist Board, missed at Month 15 after its bridge, takes the $10M back and says so", () => {
+    const { island } = stranger10(14)
+    let at = island
+    for (const a of STRANGER_10[14]!) at = click(at, a).island
+    const e = click(at, { do: 'endMonth' })
+    expect(e.month!.letter).toEqual({ id: 'tourism', month: 14, how: 'missed', repaidM: ISLAND_MISS.missRepaysM })
+    expect(e.island.cashM).toBeCloseTo(at.cashM + e.month!.netM - ISLAND_MISS.missRepaysM, 6)
+    expect(e.island.letters.decided.at(-1)).toMatchObject({ id: 'tourism', repaidM: ISLAND_MISS.missRepaysM })
+    expect(islandView(at).bridge.missRepaysM).toBe(ISLAND_MISS.missRepaysM)
+  })
+
+  it('a letter met in its bridge keeps the money, and a miss takes no more than the cash in hand', () => {
+    // The council, bridged at Month 5 and met at Month 7: nothing paid back.
+    const met = stranger10(7).island.letters.decided.find((d) => d.id === 'council')!
+    expect(met).toMatchObject({ how: 'bridge' })
+    expect(met.repaidM).toBeUndefined()
+    const { island } = stranger10(14)
+    const poor = { ...island, cashM: 3 }
+    let at: Island = poor
+    for (const a of STRANGER_10[14]!.filter((a) => a.do !== 'build')) at = click(at, a).island
+    const e = click(at, { do: 'endMonth' })
+    const before = at.cashM + e.month!.netM
+    expect(e.month!.letter).toMatchObject({ how: 'missed', repaidM: Math.min(ISLAND_MISS.missRepaysM, Math.max(0, before)) })
+    expect(e.island.cashM).toBeGreaterThanOrEqual(Math.min(0, before))
+  })
+})
+
+describe('the day reaches its cut (core nineteen, step 4)', () => {
+  it("the cold player's island, played on with nothing more bought, is cut by the investors' bell at the end of Month 23", () => {
+    // He stopped in Month 22 ("It didn't end"): the investors' letter, bridged at Month 21, rings at the next month's end.
+    let { island } = stranger10(22)
+    expect(island.cut).toBeNull()
+    island = click(island, { do: 'endMonth' }).island
+    expect(island.cut).toEqual({ month: 22, by: 'bell' })
+  })
+
+  it("every scripted player, and one who chases nothing, is cut by the investors' date and its bridge at the latest", () => {
+    for (const player of [...SEVEN_PLAYERS, 'idle'] as const) {
+      for (const seed of [1, 2]) {
+        const g = playIsland(player, seed, zooSourceLive(player, seed))
+        expect(g.island.cut, `${player} ${seed}`).not.toBeNull()
+        expect(g.island.cut!.month).toBeLessThanOrEqual(letterDate(g.island, LETTERS.length - 1) + ISLAND_BRIDGE.months)
+      }
+    }
   })
 })

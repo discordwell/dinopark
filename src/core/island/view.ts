@@ -15,7 +15,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ISLAND_TOWN, ANIMAL_BAR, BEDS, FEES, FIELD, HUNT, ISLAND_BRIDGE, ISLAND_ICE, ISLAND_MAP, KEEP, LETTERS, PREY, SECURITY, SETTINGS, SIGN, SINGLE_KINDS, TERRAIN, ISLAND_LIGHTS, ISLAND_MAMMOTHS,
+  ISLAND_TOWN, ANIMAL_BAR, BEDS, FEES, FIELD, HUNT, ISLAND_BRIDGE, ISLAND_ICE, ISLAND_MAP, KEEP, LETTERS, PREY, SECURITY, SETTINGS, SIGN, SINGLE_KINDS, TERRAIN, ISLAND_LIGHTS, ISLAND_MAMMOTHS, ISLAND_MISS,
   isHunterKind, killOfKind, type HunterKind, type IslandTerrain, type LetterId, type PreyKind, type Setting,
 } from '../data/island.ts'
 import { cutReading } from './cut.ts'
@@ -327,6 +327,8 @@ export interface BridgeView {
   readonly loanM: number
   /** Still to come for the open letter: short at `by`, it is taken at that month's end. */
   readonly ahead: boolean
+  /** Core nineteen (ISLAND_MISS): what a letter missed after its bridge pays back, $M (the month's outcome says what it took: LetterOutcome.repaidM). */
+  readonly missRepaysM: number
 }
 
 export interface IslandView {
@@ -677,6 +679,7 @@ export function islandView(island: Island): IslandView {
       months: ISLAND_BRIDGE.months,
       loanM: ISLAND_BRIDGE.loanM,
       ahead: L !== undefined && !island.letters.bridged && island.letters.by === letterDate(island, island.letters.open),
+      missRepaysM: ISLAND_MISS.missRepaysM,
     },
     decided: island.letters.decided,
     cut: island.cut ? { ...island.cut, leaders: cutReading(island).leaders.map((e) => ({ species: e.species, name: e.name, zone: e.zone, attention: e.attention, eldestOf: e.eldestOf })) } : null,

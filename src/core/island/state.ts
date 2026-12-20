@@ -121,7 +121,13 @@ export interface Crate {
  * What a letter came to: met by its date, met in the bridge's two months, missed, or closed by the night (R166 (4): a
  * letter still open at the cut is closed at the morning, `month` the cut's).
  */
-export interface LetterOutcome { readonly id: LetterId; readonly month: number; readonly how: 'first' | 'bridge' | 'missed' | 'night' }
+export interface LetterOutcome {
+  readonly id: LetterId
+  readonly month: number
+  readonly how: 'first' | 'bridge' | 'missed' | 'night'
+  /** Core nineteen (ISLAND_MISS): missed after its bridge, the bridge's money the party took back, $M (0 when the cash was gone). */
+  readonly repaidM?: number
+}
 
 /** The letters (rule 9): one open at a time, on the top bar. */
 export interface Letters {

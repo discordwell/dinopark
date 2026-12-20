@@ -13,7 +13,7 @@ import type { SpeciesId } from '../../contract/park.ts'
  * The island rules' edition: bump it when a rule's code (not a number here) changes what a saved island plays, so a
  * save made under the old rules is refused (src/core/island/save.ts; the stamp also covers every table here).
  */
-export const ISLAND_RULES_EDITION = 3
+export const ISLAND_RULES_EDITION = 4
 
 /** The plant-eaters a zone's herd can be, and the meat-eaters its pack can be (07 rule 4: one herd and one pack a zone). */
 export type PreyKind = 'gallimimus' | 'stegosaurus' | 'triceratops' | 'diplodocus'
@@ -362,6 +362,18 @@ export const ISLAND_TOWN = { besideTown: true, from: 1, zones: 3 } as const
  * the bridge's months pays `grantShare` of its grant, as a bridged round's next grant does in the zoo. [built: BRIDGE.nextGrantShare]
  */
 export const ISLAND_BRIDGE = { months: 2, loanM: 10, grantShare: 0.8 } as const
+
+/**
+ * Core nineteen, step 3 (a cold player: "Missed; on to the next." then "2 more months, and $10M.": a miss cost nothing).
+ * 07 rule 9 gives a letter short at its date the zoo's bridge "as built", and the zoo's bridge is a loan paid back out
+ * of the next round (04 section 5: "more days, less money in the next round"; BRIDGE.nextGrantShare, and a miss after
+ * the bridge halves the next grant, BRIDGE.secondMissGrantShare). On the island only the council's letter pays a grant,
+ * so neither share costs anything after it: a missed Tourist Board or investors' letter kept its $10M and lost nothing.
+ * Here a letter missed after its bridge pays the bridge back: the party takes `missRepaysM` of the cash in hand (no
+ * more than there is). A letter met in the bridge's months keeps it, as before. [core's choice: the bridge's own $10M,
+ * so the bridge's line names the price of a miss; undo: missRepaysM 0]
+ */
+export const ISLAND_MISS = { missRepaysM: 10 } as const
 
 /**
  * 07 rule 14: the Ice Age. Asked `afterLetter` months into the investors' letter once a raptor safari of `safariHeads` or
