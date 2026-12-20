@@ -1,9 +1,10 @@
-// Usage: node tools/island-idle.ts [--seeds 1-20] [--zoo research|live] [--without] [--undo-pen-tours] [--players follower,shown]
+// Usage: node tools/island-idle.ts [--seeds 1-20] [--zoo research|live] [--without] [--undo-pen-tours] [--players follower,shown] [--undo --undo-eggs --undo-miss --undo-lift: tools/islandMoneyUndo.ts]
 // Core sixteen, step 2: the idle months and the money that piles up, from the rules as they play. For the six scripted
 // players of 07 section 20 on the seeds: the months in which nothing a sensible player could buy or set would raise
 // guests or pay (tools/islandIdle.ts says what "sensible" reads), beside the months the player itself made no click;
 // and the money held at each letter's outcome and at the cut, median [least-most]. Person's pace on seeds 2 and 3:
 // node tools/island-first-hour.ts --idle.
+import { MONEY_NOTE } from './islandMoneyUndo.ts'
 import { LIGHTS_NOTE } from './islandLightsUndo.ts'
 import { LETTERS } from '../src/core/data/island.ts'
 import { ISLAND_PLAYERS, type IslandPlayer } from '../src/core/data/islandPlayers.ts'
@@ -43,7 +44,7 @@ function months(g: IslandGame): { looks: MonthLook[]; cashAt: Record<string, num
 const median = (xs: number[]): number => { const s = [...xs].sort((a, b) => a - b); return s.length ? (s[(s.length - 1) >> 1]! + s[s.length >> 1]!) / 2 : NaN }
 const span = (xs: number[]): string => (xs.length ? `${Math.round(median(xs))} [${Math.round(Math.min(...xs))}-${Math.round(Math.max(...xs))}]` : '-')
 const t0 = Date.now()
-console.log(`core sixteen step 2: idle months and money, the six scripted players on seeds ${s0}-${s1} (${ZOO} zoo; ${LIGHTS_NOTE})`)
+console.log(`core sixteen step 2: idle months and money, the six scripted players on seeds ${s0}-${s1} (${ZOO} zoo; ${LIGHTS_NOTE}; ${MONEY_NOTE})`)
 console.log('player      | rules-idle months (seeds; months: seed/month)        | no-click months (of them rules-idle) | $M at council / tourism / investors / cut, median [least-most]')
 for (const p of PLAYERS) {
   const runs = SEEDS.map((seed) => ({ seed, ...months(playIsland(p, seed, ZOO === 'live' ? zooSourceLive(p, seed) : zooSourceResearch(p, seed))) }))

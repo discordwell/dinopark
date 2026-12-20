@@ -117,6 +117,11 @@ export const PLAYER_RULES = {
    * 19 and 15, and the follower beside the town on 7 seeds of 10, tools/island-table.ts, .audit/c18/town2.ts). [guess]
    */
   townSpareEarlyM: 90,
+  /**
+   * Core nineteen, step 2: the shown player takes the buy IslandView.holds names (the lift) while its letter is short,
+   * and the no-safari player in a month it has nothing else to click. [core's choice; undo: false]
+   */
+  readsLift: true,
 } as const
 
 /**

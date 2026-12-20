@@ -1,4 +1,4 @@
-// Usage: node tools/island-holds.ts [--seeds 1-20] [--zoo live|research] [--players firstTimer,shown] [--months]
+// Usage: node tools/island-holds.ts [--seeds 1-20] [--zoo live|research] [--undo-miss] [--undo-lift] [--players firstTimer,shown] [--months]
 // Core nineteen, step 1 (a cold player sat at 73 guests for seven months with money in hand, docs/play/island-local-10):
 // for each scripted player over the seeds, at each month's start (before its clicks), what holds the guests at that
 // month's end (src/core/island/holds.ts: the beds, the seats or the draw) and whether one buy the money pays for would
@@ -6,6 +6,7 @@
 // end no higher than the last (the player's own clicks counted): a player with money standing at a cap the beds and
 // seats on the top bar do not show. Prints, a player: months held by each term; stuck
 // months a game, median [least-most], and the longest run of them; --months lists each seed's stuck months.
+import { MONEY_NOTE } from './islandMoneyUndo.ts'
 import { LETTERS } from '../src/core/data/island.ts'
 import { SEVEN_PLAYERS, type IslandPlayer } from '../src/core/data/islandPlayers.ts'
 import { holdsOf, type HeldBy } from '../src/core/island/holds.ts'
@@ -47,7 +48,7 @@ const median = (xs: number[]): number => { const s = [...xs].sort((a, b) => a - 
 const span = (xs: number[]): string => (xs.length ? `${median(xs)} [${Math.min(...xs)}-${Math.max(...xs)}]` : '-')
 if (import.meta.url === `file://${process.argv[1]}`) {
   const t0 = Date.now()
-  console.log(`core nineteen step 1: what holds guests, a month at its start; seeds ${s0}-${s1} (${ZOO} zoo)`)
+  console.log(`core nineteen step 1: what holds guests, a month at its start; seeds ${s0}-${s1} (${ZOO} zoo; ${MONEY_NOTE})`)
   console.log('player      | months held by beds / seats / draw (all seeds) | stuck months a game, median [least-most] | longest stuck run | seeds with any')
   for (const p of PLAYERS) {
     const runs = SEEDS.map((seed) => ({ seed, months: heldMonths(playIsland(p, seed, ZOO === 'live' ? zooSourceLive(p, seed) : zooSourceResearch(p, seed))) }))
