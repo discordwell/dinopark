@@ -116,6 +116,18 @@ describe('sound seven: hurt, a man\'s scene and well again, through the rules', 
     expect(scene.filter((c) => c.sound === 'animal.die' || c.sound === 'member.die').map((c) => c.after)).toEqual([down, down])
   })
 
+  // Found playing (sound fifteen, tools/sound/ears.ts): the raptor died where it struck from, with no animal there, while
+  // the rules and the screen lay it where the scene leaves it (saveDownAt).
+  it("the raptor that dies with him is heard dying where the rules lay it (R182 (2): every animal sound comes from an animal)", () => {
+    const { cues, state, events } = ticks[saveAt]!
+    const save = events.find((e): e is Extract<GameEvent, { kind: 'guardSaves' }> => e.kind === 'guardSaves')!
+    if (save.by === 'headline') throw new Error('the corridor has no big one')
+    const lies = state.breach.actors[save.by]!.at
+    const died = cues.find((c) => c.sound === 'animal.die')
+    expect(died?.at).toBeDefined()
+    expect(Math.hypot(died!.at!.x - lies.x, died!.at!.z - lies.z)).toBeLessThan(0.01)
+  })
+
   // Round six played a man's kill as his rifle and the death when the rules dropped the animal (actorDown by 'member');
   // in his scene that comes as the scene ends, after both are down, and would be a third shot from nowhere.
   it('the raptor that died with him is not heard dying a second time when the rules drop it', () => {

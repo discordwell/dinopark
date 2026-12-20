@@ -308,7 +308,8 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
     // Sound seven: a man's scene hears its animal where it struck from (its hit's `at`), not where the two go down.
     if (e.kind === 'guardSaves') {
       const hit = events.find((h): h is Extract<GameEvent, { kind: 'hit' }> => h.kind === 'hit' && h.hit.takenBy === e.member)
-      return saveCues(e, hit?.at ?? e.at, hit?.you, hearing?.assetOf?.(e.by))
+      const lies = e.by === 'headline' ? null : (hearing?.actorAt(e.by) ?? null)
+      return saveCues(e, hit?.at ?? e.at, hit?.you, hearing?.assetOf?.(e.by), lies ?? hit?.at ?? e.at)
     }
     // Sound eight, R150 (the owner: "Wounding them and not killing is a strat"): a round that hits and does not drop the
     // animal is heard in its cry where it stands, so a hit that wounds is not heard as a miss.
@@ -344,9 +345,11 @@ export function saveSceneOf(e: Pick<GuardSaves, 'member' | 'from' | 'clear' | 's
  * on the side the scene shows him coming from (`you`: where you stood and looked at the hit), his boots along his run to
  * where the two go down, his second shot from where he is by then, the animal (`striker`, where it struck from) turning
  * on him, the contact, and both down: a pack hunter dies with him, a large animal falls stunned. Then your breath, well.
+ * Sound fifteen (R182 (2): every animal sound comes from an animal): the animal goes down where the rules lay it (`lies`,
+ * the scene's saveDownAt or where it lies stunned), not where it struck from, which it has left by then.
  * Nothing of your own death in it (no bite, no ring, nothing ducked).
  */
-export function saveCues(e: GuardSaves, striker: Vec2, you?: { readonly at: Vec2; readonly yaw: number }, asset?: string): SoundCue[] {
+export function saveCues(e: GuardSaves, striker: Vec2, you?: { readonly at: Vec2; readonly yaw: number }, asset?: string, lies: Vec2 = striker): SoundCue[] {
   const S = SAVE_SOUND
   const scene = saveSceneOf(e, asset)
   const b = GUARD_SCENE.beats[scene.kind === 'pack' ? scene.clip : 'saveApex']
@@ -377,8 +380,8 @@ export function saveCues(e: GuardSaves, striker: Vec2, you?: { readonly at: Vec2
     at('animal.turn', ground(striker), shot + S.turnAt, S.turn.volume),
     at('member.hit', ground(e.at), shot + b.meet),
     ...(scene.kind === 'stun'
-      ? [at('member.die', ground(e.at), shot + down - S.landsBefore), at('animal.fall', ground(striker), shot + down)]
-      : [at('member.die', ground(e.at), shot + down), at('animal.die', ground(striker), shot + down)]),
+      ? [at('member.die', ground(e.at), shot + down - S.landsBefore), at('animal.fall', ground(lies), shot + down)]
+      : [at('member.die', ground(e.at), shot + down), at('animal.die', ground(lies), shot + down)]),
     at('player.mend.quiet', null, shot + down + S.wellAfter),
   ]
 }
