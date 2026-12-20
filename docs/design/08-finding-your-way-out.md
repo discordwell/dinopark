@@ -41,7 +41,8 @@ with its key, shown when an objective is new or has changed, and gone the moment
 
 ### 2.2 Holding it
 
-- One key raises the map and the same key lowers it. The night does not pause.
+- M raises the map and M lowers it. The night does not pause. His, on 2026-12-20: "Map tutorial should say to press M
+  to bring up the map."
 - The map fills the lower two thirds of the view. The top third still shows the world **[mine]**.
 - While it is up the weapon is lowered and cannot fire, and the player walks but cannot run **[mine]**. This is what
   makes looking a risk. Lowering the map is instant.
@@ -94,7 +95,9 @@ It'll say something like":
 > "You built this park... you do remember how to find your way around, don't you? If you ever get lost, you can look
 > at the map for a bit to get your bearings."
 
-That line is shown once, the first time the map is in the hands, marked in the code as his with the date. Under it the
+Then, on its own line, "Press M to bring up the map." **[mine: the wording; the instruction to say it is his]**
+
+His line is shown once, the first time the map is in the hands, marked in the code as his with the date. Under it the
 map's margin carries two small drawings with two words each, "about here" by a circle and "facing about so" by a fan
 **[mine]**. No other text. At the checkpoint the circle is tight, because the character knows where the tunnel comes
 out; the player first sees it loose after their first walk.
@@ -570,6 +573,11 @@ glow". His ruling stands. The guidelines' point is met by a setting, off by defa
 mark on the side it came from **[mine]**. Agent playtesters cannot hear either: the play tool's list of sounds gives
 each sound's side and nearness, and that list is their ears.
 
+**Not everything in the dark is hunting you.** An agent playtester spent two of their last rounds on a stegosaurus:
+"In the dark it was a black shape like a raptor." His answer: "great emergent gameplay here :)". So this stays.
+Nothing on the screen marks an animal as dangerous or harmless, the sight behaves the same over both, and a
+plant-eater in the dark is a shape to be judged with rounds the player cannot spare.
+
 **Not settled by any source:** how long the rest after a bite should be for two hunters and one player; whether the
 one-at-a-time rule should lift in the open, as one series did on purpose so that open fights are lost; how a game
 teaches its warning sounds. Play settles these.
@@ -617,6 +625,21 @@ animals' rules in 06 section 7a, and that nothing of the animals' minds is ever 
 6. Agent playtesters on a fast machine, asked: minutes lost; seconds spent with the map up; whether they ever knew
    where they were; whether being lost was frightening or tiresome; for each hurt, what they heard before it and from
    which side.
+
+**How an agent playtester plays.** His, on 2026-12-20: "we should not force the agents to do reaction time; when you're
+doing that you need to have them working on a FPS basis ... This should just be part of the harness so future agents
+don't need to relitigate it." And: "build a harness so that the agent can play the game without forcing it through
+the UI. We want to have both; we want to make it use the UI in order to test the UI and we want to have it where it's
+just playing the game natively so we can test game balance!" So there are two tools, and each account says which it
+used:
+
+- **Through the screen, frame by frame.** The real page, pictures and keys, but the game's clock moves only when the
+  agent acts, by a counted number of frames. Thinking costs no game time and the machine's speed does not matter. An
+  action takes effect a quarter of a second of game time after the picture it answers, which is a person's reaction
+  **[mine: the quarter second]**. This tests what a person sees and can do.
+- **Without the screen.** The game's rules alone, with the situation given as words and numbers and actions taken by
+  name. It is fast, runs many nights and many islands, and tests balance: rounds, minutes, money, how often a man is
+  lost. It says nothing about whether a picture reads.
 
 **What an agent playtester is told.** His: "Because agents think in terms of text, this is something where, even for
 the stranger agents, you may need to provide basic game mechanic indications. There are certain things that humans
