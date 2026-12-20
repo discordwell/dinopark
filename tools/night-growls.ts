@@ -1,5 +1,5 @@
 // Usage: node tools/night-growls.ts [--places compact,sprawling,exposed,thin,rich,fenced] [--who firstTimer,skilled]
-//          [--seeds 1-10] [--batch 1-8] [--rows] [--check]
+//          [--seeds 1-10] [--batch 1-8] [--rows] [--check] [--flare off|draw|hold] [--way map]
 // R177 (2), R182 (1), 08 section 10.1 (rules 2, 5, 6 and 7): every bite of a night (a hit that lands on the player or on
 // a man: a hurt, a man's scene, a death), and for each: did its striker growl first (the rules' `tell` event, the growl
 // R177 hangs its sound on), how long before, was the striker in the player's view at the growl, did it walk round into
@@ -13,6 +13,7 @@ import type { BreachAct, GameEvent } from '../src/contract/game.ts'
 import type { BreachState } from '../src/contract/breach.ts'
 import type { BreachProfile } from '../src/core/data/bot.ts'
 import { ANIMAL_UNSEEN } from '../src/core/data/animals.ts'
+import { FLARE } from '../src/core/data/breach.ts'
 import { NIGHT_PRINT } from '../src/core/data/look.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
 import { nightOf } from '../src/core/frontback/night.ts'
@@ -20,6 +21,7 @@ import { PLAYERS } from '../src/core/frontback/players.ts'
 import { lineOfSight } from '../src/core/geom/ray.ts'
 import { distance, type Vec2 } from '../src/core/geom/vec2.ts'
 import { seedOf } from '../src/core/ids.ts'
+import { withWay } from '../src/core/breach/mapNight.ts'
 import { levelColliders } from '../src/level/geometry.ts'
 import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { parkAtTheCut } from '../src/core/testing/referenceParks.ts'
@@ -59,6 +61,8 @@ export interface NightBites {
   /** Each empty growl: its striker and second. */
   readonly empties: readonly string[]
   readonly growls: number
+  /** Round twenty-four: flares thrown (only with FLARE.on). */
+  readonly flares: number
   /** Starts in during a rest: a growl, leap, windup, charge or roar from another animal within the rest after a bite. */
   readonly restBreaks: number
   /** Minutes of night from the cut, men lost, nights lost (deaths with nobody left). */
@@ -110,6 +114,7 @@ export function nightBites(start: BreachAct, place: string, who: BreachProfile, 
   const pending: { key: string; t: number }[] = []
   const empties: string[] = []
   let growlCount = 0
+  let flares = 0
   let restBreaks = 0
   let lastBite: { t: number; by: string } | null = null
   let men = 0
@@ -165,6 +170,7 @@ export function nightBites(start: BreachAct, place: string, who: BreachProfile, 
       for (const g of now) awake.add(g)
     }
     for (const e of k.events) {
+      if (e.kind === 'flareThrown') flares++
       if (e.kind === 'tell') {
         const key = keyOf(e.by as number | 'headline')
         const seen = 'seen' in e && typeof e.seen === 'boolean' ? e.seen : framed(b, level, e.at)
@@ -177,6 +183,10 @@ export function nightBites(start: BreachAct, place: string, who: BreachProfile, 
       if (e.kind === 'attention' && e.state !== 'ignoring') heard(keyOf(e.actor as number), t)
       // Killed, it answers its growl as an attack would: the player stopped it.
       if (e.kind === 'actorDown') attacks.set(keyOf(e.actor as number), t)
+      // Round twenty-four (R191 (4)): a growl its pack gives up as another's bite lands (strikeOff that tick) was answered by that bite.
+      if (e.kind === 'strikeOff' && typeof e.by === 'number' && k.events.some((x) => x.kind === 'hurt' || x.kind === 'hit')) attacks.set(keyOf(e.by), t)
+      // Round twenty-four (FLARE): a flare thrown answers every growl standing then, as the player's refuge does.
+      if (e.kind === 'flareThrown') for (const p of pending) attacks.set(p.key, Math.max(attacks.get(p.key) ?? -1, t))
       const attack = attackOf(e)
       if (attack !== null) {
         attacks.set(attack, t)
@@ -219,11 +229,13 @@ export function nightBites(start: BreachAct, place: string, who: BreachProfile, 
       if (a === undefined || a < p.t) empties.push(`${p.key}@${Math.round(p.t * 10) / 10}`)
     }
   })
+  // Round twenty-four: a growl whose LOOK_BACK the night's end cut short (an escape seconds after it) is not judged.
   for (const p of pending) {
+    if (ticks / TICK_HZ - p.t <= LOOK_BACK) continue
     const a = attacks.get(p.key)
     if (a === undefined || a < p.t) empties.push(`${p.key}@${Math.round(p.t * 10) / 10}`)
   }
-  return { place, who, seed, bites, emptyGrowls: empties.length, empties, growls: growlCount, restBreaks, minutes: Math.round(ticks / TICK_HZ / 6) / 10, men, lost, fights: fights.map((m) => Math.round(m * 10) / 10), ending: final.act === 'ending' ? final.card.ending : final.act }
+  return { place, who, seed, bites, emptyGrowls: empties.length, empties, growls: growlCount, flares, restBreaks, minutes: Math.round(ticks / TICK_HZ / 6) / 10, men, lost, fights: fights.map((m) => Math.round(m * 10) / 10), ending: final.act === 'ending' ? final.card.ending : final.act }
 }
 
 /** A bite the rules of 08 section 10.1 refuse: no growl the full time before it, or in the rest after another's. */
@@ -266,12 +278,20 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const [s0, s1] = (flag('--seeds', '1-10') as string).split('-').map(Number) as [number, number]
   const batch = flag('--batch', null)
   const rows = args.includes('--rows')
+  // Round twenty-four: `--flare draw|hold` turns FLARE on with that effect for this run (the scripted players throw one at a growl).
+  const flare = flag('--flare', 'off')
+  if (flare === 'draw' || flare === 'hold') {
+    FLARE.on = true
+    FLARE.effect = flare
+  }
   const all: NightBites[] = []
   const out = (n: NightBites): void => {
     all.push(n)
     if (rows) console.log(JSON.stringify(n))
   }
-  for (const who of whos) for (const place of places) for (let seed = s0; seed <= (s1 ?? s0); seed++) out(nightBites(doorNight(place, seed), place, who, seed))
+  // R177 ("in both nights"): `--way map` plays the test places' nights as the map's night (the test door's &way=map).
+  const way = flag('--way', null) === 'map' ? 'map' : undefined
+  for (const who of whos) for (const place of places) for (let seed = s0; seed <= (s1 ?? s0); seed++) out(nightBites(withWay(doorNight(place, seed), way), place, who, seed))
   if (batch !== null) {
     const [b0, b1] = batch.split('-').map(Number) as [number, number]
     for (const player of PLAYERS) for (let seed = b0; seed <= (b1 ?? b0); seed++) out(nightBites(nightOf(parkAtTheCut(seed, player), seedOf(seed)).act, `batch:${player}`, 'skilled', seed))

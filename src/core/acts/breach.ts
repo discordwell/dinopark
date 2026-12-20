@@ -23,6 +23,7 @@ import { pickUpMap, stepMap } from '../breach/map.ts'
 import { roomHolds, stepRoom } from '../breach/room.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapUpNow, outAtTheGate, rifleAtRack, stepMapNight } from '../breach/mapNight.ts'
 import { litAt } from '../breach/sight.ts'
+import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { postsOf } from '../breach/posts.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
 import { AMMO, DOOR, HELI_BOARD, HOLDS, JOB, MAP, PLAYER, RACK, WAKE } from '../data/breach.ts'
@@ -124,6 +125,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
 
   b = { ...b, player, rounds }
+  // ---- Round twenty-four (Addendum 25, FLARE, behind FLARE.on): F throws a flare where you look; it burns its seconds.
+  b = throwFlare(level, b, input, events)
 
   // ---- 05 rule 6: the job you pull. R132 (1) (2026-12-18, over R123's let-go): "Every 'member.hit' broke the
   // hold". Nothing breaks a pull but letting go or going down: it runs on while use is held, whatever happens.
@@ -185,6 +188,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     cover: () => postsOf(act),
     ...sceneOf(b),
     ...lastBiteOf(b),
+    ...(b.flare === undefined ? {} : { flare: b.flare }),
     // R182 (1), rule 7: what you cannot break off: the waking after a death, boarding.
     ...(waking || b.boarding !== undefined ? { helpless: true } : {}),
   }, b.fight, preyOf(b))
@@ -358,7 +362,7 @@ function takeRack(level: BreachLevel, b: BreachState, station: SiteCell, events:
   events.push(...drawn)
   const left = rack - taken
   const racksLeft = [...b.racksLeft.filter((r) => r.station !== station), ...(left > 0 ? [{ station, rounds: left }] : [])]
-  const next: BreachState = { ...at, armed: true, rounds: at.rounds + taken, racksTaken: left === 0 ? [...b.racksTaken, station] : b.racksTaken, racksLeft }
+  const next: BreachState = { ...takeFlares(at, station, events), armed: true, rounds: at.rounds + taken, racksTaken: left === 0 ? [...b.racksTaken, station] : b.racksTaken, racksLeft }
   events.push({ kind: 'refilled', rounds: next.rounds, taken })
   if (firstRifle && next.mapNight?.gun === 'rifle') events.push({ kind: 'rifleTaken', rounds: next.rounds })
   return next

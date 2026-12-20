@@ -17,7 +17,7 @@
  */
 import type { Actor, AnimalTickInput, AnimalTickResult, BreachEvent, BreachState, HeadlineState, Hit } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { MemberId } from '../../contract/ids.ts'
+import type { ActorId, MemberId } from '../../contract/ids.ts'
 import type { GuardScene } from '../../contract/view.ts'
 import { YOU_HURT, PLAYER, SAVE } from '../data/breach.ts'
 import { GUARD_SCENE, NIGHT_PRINT, WITNESS } from '../data/look.ts'
@@ -48,13 +48,15 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   // Well: it hurts you, and the striker and its pack hold off a spell.
   if (b.hurt === undefined) {
     const spell = { by: landing.by, pack: striker?.pack ?? null, until: tickOf(b.tick + ticks(YOU_HURT.spellSeconds)) }
-    const actors = striker?.pack != null ? b.actors.map((a) => (a.id === striker.id ? recoil(level, b, a) : a)) : b.actors
+    // R191 (4): under the map's night the pack that hurt you goes back to its food (YOU_HURT.packLetsBeSeconds).
+    const lets = level.way !== undefined && YOU_HURT.packLetsBeSeconds > 0
+    const actors = striker?.pack != null ? b.actors.map((a) => (lets && a.pack === striker.pack ? letsBe(a, YOU_HURT.packLetsBeSeconds) : a.id === striker.id ? recoil(level, b, a) : a)) : b.actors
     // R181 (3): the first hurt of the save is named once; R182 (6): each hurt says whether the map was up (under the map's
     // night lane/way's stepMapNight says it, from the key held).
     const first = b.hurtTold === undefined
     const mapUp = b.mapNight === undefined && (b.map?.raisedSeconds ?? 0) > 0
     const hurt: BreachEvent = { kind: 'hurt', by: landing.by, at: landing.at, ...(first ? { first: true as const } : {}), ...(mapUp ? { mapUp: true as const } : {}) }
-    return { state: { ...b, actors, hurt: { at: b.tick, by: landing.by }, spell, ...(first ? { hurtTold: b.tick } : {}) }, events: [hurt] }
+    return { state: { ...b, actors, hurt: { at: b.tick, by: landing.by }, spell, ...(first ? { hurtTold: b.tick } : {}) }, events: [hurt, ...givenUp(b.actors, actors, landing.by)] }
   }
   const member = b.withYou[0]
   if (member === undefined) {
@@ -95,10 +97,11 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   }
   const lies = scene?.kind === 'stun' ? liesAt(level, b, scene) : null
   const { hurt: _well, spell: _spent, ...well } = b
+  const actors = striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a, lies) : diesWith(level, b, a, fell.at, from, guardSceneSeconds(scene), laid?.animal ?? null)) : striker.pack !== null && a.pack === striker.pack && level.way !== undefined ? letsBe(a, SAVE.packLetsBeSeconds) : a))
   return {
     state: {
       ...well,
-      actors: striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a, lies) : diesWith(level, b, a, fell.at, from, guardSceneSeconds(scene), laid?.animal ?? null)) : a)),
+      actors,
       headline: landing.by === 'headline' ? stunnedHeadline(b.headline, b.tick, lies) : b.headline,
       hits: [...b.hits, hit],
       withYou: b.withYou.filter((m) => m !== member),
@@ -106,8 +109,13 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
       // 05 rule 3: the next raptor gives longer.
       longerWindow: true,
     },
-    events: [{ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: b.player.at, yaw: b.player.yaw } }, save],
+    events: [{ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: b.player.at, yaw: b.player.yaw } }, save, ...givenUp(b.actors, actors, landing.by)],
   }
+}
+
+/** A growl standing on one that now gives you up (`letsBe`) ends with no bite of its own: `strikeOff` (sound's 00:11Z). */
+function givenUp(was: readonly Actor[], now: readonly Actor[], by: ActorId | 'headline'): BreachEvent[] {
+  return now.flatMap((a, i) => (a.id !== by && was[i]?.toldAt !== undefined && a.toldAt === undefined && a.mode === 'feeding' && a.standoff !== undefined && a.standoff < 0 ? [{ kind: 'strikeOff' as const, by: a.id, at: a.at }] : []))
 }
 
 /**
@@ -126,7 +134,7 @@ export function followScene(b: BreachState): BreachState {
 }
 
 /**
- * 05 rule 3, Addendum 15: hurt mends in a lit station at once, or after YOU_HURT.mendQuietSeconds with nothing landing (a
+ * 05 rule 3, Addendum 15: hurt mends in a lit station (no sooner than YOU_HURT.leastSeconds after it), or after YOU_HURT.mendQuietSeconds with nothing landing (a
  * hit landing on you hurt is a man's scene or the night's end, so nothing has landed since `hurt.at`). `inLitStation`:
  * you stand in a station that is lit. Round nineteen (YOU_HURT.mendQuietFromMinded): `minded`, an animal minds you this
  * tick; the quiet counts from the last such tick.
@@ -135,7 +143,8 @@ export function mend(b: BreachState, inLitStation: boolean, minded = false): { r
   if (b.hurt === undefined) return { state: b, events: [] }
   const hurt = minded && YOU_HURT.mendQuietFromMinded ? { ...b.hurt, mindedAt: b.tick } : b.hurt
   const quietFrom = hurt.mindedAt ?? hurt.at
-  const why = inLitStation ? 'station' : b.tick - quietFrom >= ticks(YOU_HURT.mendQuietSeconds) ? 'quiet' : null
+  // Round twenty-four: no sooner than YOU_HURT.leastSeconds after the hurt, so the screen shows it.
+  const why = b.tick - hurt.at < ticks(YOU_HURT.leastSeconds) ? null : inLitStation ? 'station' : b.tick - quietFrom >= ticks(YOU_HURT.mendQuietSeconds) ? 'quiet' : null
   if (why === null) return { state: hurt === b.hurt ? b : { ...b, hurt }, events: [] }
   const { hurt: _mended, ...well } = b
   return { state: well, events: [{ kind: 'mended', why }] }
@@ -178,6 +187,16 @@ function diesWith(level: BreachLevel, b: BreachState, a: Actor, fell: Vec2, from
   const at = moveCircle(levelColliders(level), fell, step, level.geometry.agentRadius).position
   const back = sub(fell, at)
   return { ...a, at, facing: exact.atan2(-back.x, -back.z), mode: 'feeding', timer: 0, busy: { seconds: sceneSeconds, dies: true } }
+}
+
+/**
+ * YOU_HURT.packLetsBeSeconds, SAVE.packLetsBeSeconds: a pack gives you up as a stand-off run out does (FODDER.standoffSeconds)
+ * and goes back to its food for `seconds`.
+ */
+function letsBe(a: Actor, seconds: number): Actor {
+  if (a.mode === 'dead' || a.busy !== undefined || seconds <= 0) return a
+  const { toldAt: _t, toldSeen: _s, heldSince: _h, waits: _w, shown: _v, ...rest } = a
+  return { ...rest, mode: 'feeding', timer: 0, standoff: -seconds }
 }
 
 /**

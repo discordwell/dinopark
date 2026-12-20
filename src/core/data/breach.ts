@@ -67,6 +67,28 @@ export const SHELTER_STAIR = { footMetres: 7.6 } as const
  */
 export const RACK = { besideMetres: 0.9, onEntering: false } as const
 
+/**
+ * Round twenty-four (Addendum 25: the owner, "Flares are fine, by the way" and "Flares are totally fine."; R153's removal
+ * at b31e6480 is not reverted, the rules are built anew and small). `on`: the named switch, off until the look lane draws
+ * a flare (the HUD, the key and its red light are look's, the sound is sound's). A rack gives `atRack` the first time you
+ * take from it (09 section 8: two flares in a room), up to `carryMost`; F throws one `throwMetres` ahead where you look
+ * (or to the first wall), and it burns `burnSeconds` (r82's 15, the old contract's). A hunter that sees it burning within
+ * `seesMetres` (its line to the flare open): under `effect` 'draw' it goes there and searches until the burn ends and
+ * `searchAfterSeconds` more (09: "an animal that sees one burning searches there"); under 'hold' it starts no strike and
+ * comes no nearer you while it burns. Mine, all of it [guess], measured with the scripted players (round twenty-four's
+ * report); undo: `on: false`.
+ */
+export const FLARE = {
+  on: false,
+  atRack: 2,
+  carryMost: 2,
+  throwMetres: 12,
+  burnSeconds: 15,
+  seesMetres: 30,
+  effect: 'draw' as 'draw' | 'hold',
+  searchAfterSeconds: 5,
+}
+
 /** [contract J] How wide a target the rifle's ray meets, world metres, by what the actor is. */
 export const SHOT_RADIUS: Readonly<Record<SpeciesId | PackSpecies, number>> = {
   compy: 0.4,
@@ -146,6 +168,20 @@ export const YOU_HURT = {
   mendQuietFromMinded: true,
   /** A pack hunter that hurt you springs back this far and comes again (stalk, a new window). [guess] */
   recoilMetres: 4,
+  /**
+   * Gameplay round twenty-four, R191 (4) (the owner: "you shouldn't be losing guard very often"; Addendum 33 item 4: a man
+   * died 5 to 10 s after each hurt, the hurt's pack coming straight again): under the map's night (level.way; today's night
+   * keeps the spring back, its first-timer at 0.88 men a night already), a pack that hurt you has had its blood and goes
+   * back to its food, leaving you be this long (FODDER's stand-off, given up at once), so one pack's fight costs a hurt and
+   * a man only when a second pack finds you hurt. Mine, by the first-timer's men lost on the map's night (tools/play).
+   * Undo: 0 (it springs back `recoilMetres` and comes again).
+   */
+  packLetsBeSeconds: 45,
+  /**
+   * Round twenty-four (R190's doorway): a hurt lasts at least this long, a lit station included, so a hurt taken at a
+   * station's door and carried in the next tick is on the screen (BreachState.hurt) for a moment, not one frame. Mine. Undo: 0.
+   */
+  leastSeconds: 3,
 } as const
 
 /**
@@ -196,6 +232,14 @@ export const SAVE = {
   /** The ground measured for the staging, each way from where you stand, to this many metres at most (Astra's deepest, the apex's 16.2 ahead). */
   clearCapMetres: 20,
   clearStepMetres: 0.5,
+  /**
+   * Gameplay round twenty-four, R191 (4) (the owner: "you shouldn't be losing guard very often"; Addendum 33 item 4, "a man
+   * died every time the player was hurt", four in 80 seconds on exposed): under the map's night (level.way; today's night as
+   * it was), his shot and his death end the fight with his
+   * killer's pack. Its others go back to their food and let you be this long (FODDER's stand-off, given up at once), so a
+   * pack costs one man at most. Mine, by the first-timer's men lost on the map's night (tools/play). Undo: 0.
+   */
+  packLetsBeSeconds: 90,
 } as const
 
 export const COMPANION = {
