@@ -682,7 +682,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       const dayInto = byDay ? (seen ? new StereoPannerNode(ctx, { pan: seen.pan * 0.8 }) : dayCues) : null
       if (dayInto && dayInto !== dayCues) dayInto.connect(dayCues)
       // Sound fifteen: an animal's sound from where it is, round a wall when one stands between (WALLED); its own clock of prowling hears it.
-      const owner = scene.kind === 'night' && cue.at ? animalAt(scene, cue.at) : null
+      const owner = scene.kind === 'night' && cue.at ? animalAt(scene, cue.at, cue.by) : null
       if (owner?.key) prowl.heard(owner.key, at)
       const { node, heard } = place(seen ? { ...cue, at: null, volume: cue.volume * Math.min(FB_SOUND.cueMost, seen.gain) } : cue, dayInto ?? intoOf(cue.sound), undefined, owner?.walled === true)
       // Sound fifteen (GROWL): the rules' growl rises from now over its lead, where its animal is, until its bite lands.
@@ -697,7 +697,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
         world.gain.setValueAtTime(D.to, now + D.downSeconds + D.holdSeconds)
         world.gain.linearRampToValueAtTime(1, now + D.downSeconds + D.holdSeconds + D.backSeconds)
       }
-      const who = cue.sound.startsWith('animal.') || cue.sound.startsWith('pack.') ? animalAt(scene, cue.at) : null
+      const who = cue.sound.startsWith('animal.') || cue.sound.startsWith('pack.') ? animalAt(scene, cue.at, cue.by) : null
       // Sound twelve: a follower's chuckle from its event (packFollows) is one of the followers' turns (follow.ts).
       if (cue.sound === 'pack.follow') (follow ??= createFollow()).heard(at)
       const count = cue.count

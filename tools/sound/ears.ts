@@ -105,7 +105,7 @@ export function hearNight(name: string, start: ReturnType<typeof doorNight>, who
       const h = engine.cue(cue, scene, listener, t)
       if (!h) continue
       const placed = cue.at !== null && listener !== null
-      const near = cue.at ? animalAt(scene, cue.at) : null
+      const near = cue.at ? animalAt(scene, cue.at, cue.by) : null
       heard.push({ t: t + (cue.after ?? 0), key: h.as ? `${cue.sound}:${h.as}` : cue.sound, gain: h.gain, pan: h.pan, ahead: h.ahead, metres: h.metres, placed, who: near?.key ?? null, animal: near !== null })
       if (placed && near === null && (cue.sound.startsWith('animal.') || cue.sound.startsWith('pack.'))) {
         const all = [...('animals' in scene ? (scene.animals ?? []) : []), ...('fallen' in scene ? (scene.fallen ?? []) : [])]

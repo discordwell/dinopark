@@ -141,6 +141,11 @@ export interface SoundCue {
   readonly after?: number
   /** Sound fifteen (R182 (1)): a warning's seconds to the bite it warns of (the growl's `inSeconds`): the growl rises over them. */
   readonly lead?: number
+  /**
+   * Sound fifteen (R182 (2)): which of the animals standing where it plays it is, where two stand at one place (the
+   * opening's pair at its bite: the large one's roar, the small one's death). Absent: the nearest.
+   */
+  readonly by?: SpeciesId | PackSpecies
 }
 
 // ---------------------------------------------------------------- first person: the breach
