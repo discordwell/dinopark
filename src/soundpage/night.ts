@@ -125,6 +125,15 @@ const cueRows: readonly Row[] = [
   // Your hands and body
   { id: 'rifle.shot', sound: 'rifle.shot', cue: mine('rifle.shot'), tells: 'You fired. Everything heard', event: 'shot', reach: SHOT_REACH, deserves: 1 },
   { id: 'rifle.dry', sound: 'rifle.dry', cue: mine('rifle.dry'), tells: 'Empty (and in the second fight, the followers come in)', event: 'dryFire', reach: 'at your hand', deserves: 2 },
+  // Sound fifteen: the map's night's pistol; its event (the way lane's `shot` with gun 'pistol') is not on main yet.
+  { id: 'pistol.shot', sound: 'pistol.shot', cue: mine('pistol.shot'), tells: 'You fired the pistol', event: "shot, gun 'pistol' (the way lane; waiting)", reach: SHOT_REACH, deserves: 1 },
+  { id: 'pistol.lock', sound: 'pistol.lock', cue: mine('pistol.lock'), tells: 'You fired its last round; it is empty', event: "shot, gun 'pistol', its last round (the way lane; waiting)", reach: SHOT_REACH, deserves: 2 },
+  { id: 'pistol.take', sound: 'pistol.take', cue: mine('pistol.take'), tells: 'You took the pistol', event: "checkpoint, beat 'pistol' (the map's night)", reach: 'at your hand', deserves: 4 },
+  { id: 'gun.draw', sound: 'gun.draw', cue: mine('gun.draw'), tells: 'That one was dry; you drew the other', event: 'drawn (the map\'s night)', reach: 'at your hand', deserves: 3 },
+  { id: 'map.up', sound: 'map.up', cue: mine('map.up'), tells: 'The map is up', event: "mapUp; checkpoint, beat 'map'", reach: 'at your hand', deserves: 4 },
+  { id: 'map.down', sound: 'map.down', cue: mine('map.down'), tells: 'The map is down', event: 'mapDown', reach: 'at your hand', deserves: 5 },
+  { id: 'map.pencil', sound: 'map.pencil', cue: mine('map.pencil'), tells: 'A ring drawn or crossed on the map', event: 'rings', reach: 'at your hand', deserves: 4 },
+  { id: 'wreck.creak', sound: 'wreck.creak', cue: ahead('wreck.creak', 1, 30), tells: 'Wrecks: nothing flies out of here', event: 'wrecksFound', reach: 'from the wrecks, found in sight of them', deserves: 3 },
   { id: 'rifle.reload', sound: 'rifle.reload', cue: mine('rifle.reload'), tells: 'Rounds into the rifle', event: 'refilled (armed), reloaded (armed)', reach: 'at your hand', deserves: 4 },
   { id: 'rack.take:6', sound: 'rack.take', cue: { ...mine('rack.take'), count: 6 }, tells: 'Six rounds into the rifle', event: 'refilled (05: with the rounds taken)', reach: 'at your hand', deserves: 4 },
   { id: 'step.walk', sound: 'step.walk', cue: mine('step.walk', 0.4), tells: 'You are walking', event: 'footstep (walk)', reach: 'no animal hears a walk', deserves: 5 },
@@ -281,6 +290,26 @@ export function comingScene(kind: AnimalKind, metres: number): Timeline {
   return { seconds: strikeAt + 1, slices, cues: [] }
 }
 
+/**
+ * Sound fifteen (GROWL): the rules' growl from an animal `metres` off at `x`, `z` (behind is +z), held and rising over its
+ * `lead` to the bite, which ends it. Alone (`solo: 'feeding'`: no bed).
+ */
+export function growlScene(kind: AnimalKind, x: number, z: number, lead: number): Timeline {
+  const t0 = NIGHT_PROOF.startSeconds
+  const animal = beast(x, z, kind, { key: 'actor:0', voice: 0.5, stirred: 'found' })
+  const scene = (animals: HeardAnimal[]): SoundScene => ({ kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals, hunterMetres: Math.hypot(x, z), visitorCenter: null, solo: 'feeding' })
+  const slices: Timeline['slices'][number][] = []
+  for (let t = 0; t < t0 + lead; t += 0.05) slices.push({ t, scene: scene([animal]), listener: EAR })
+  slices.push({ t: t0 + lead, scene: scene([]), listener: EAR })
+  return { seconds: t0 + lead + 1, slices, cues: [{ t: t0, cue: { sound: 'animal.growl', at: { x, y: 0, z }, volume: 1, lead } }] }
+}
+
+/** Sound fifteen (PROWL): an animal awake to you `metres` to your left for `seconds`, heard prowling (its first after PROWL.quietSeconds). */
+export function prowlScene(kind: AnimalKind, metres: number, seconds: number): Timeline {
+  const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [beast(-metres, 0, kind, { key: 'actor:0', voice: 0.5, stirred: 'found' })], hunterMetres: metres, visitorCenter: null, solo: 'feeding' }
+  return { seconds, slices: Array.from({ length: Math.ceil(seconds / 0.1) }, (_, i) => ({ t: i * 0.1, scene, listener: EAR })), cues: [] }
+}
+
 /** Sound seven: your breath while hurt, `seconds` in, alone (the night's bed is its own row). */
 function hurtBreath(from: number, seconds: number): Timeline {
   const t = bed(null, seconds)
@@ -291,8 +320,16 @@ function hurtBreath(from: number, seconds: number): Timeline {
 
 /** Sounds the engine hears from the scene, not a cue: held while the scene holds them; and a pack's warnings, a run of them. */
 const heldRows: readonly NightSound[] = [
+  // Sound fifteen (R177 (1), R182 (2)): the growl every bite comes after, unseen 9 m behind you (2 s), and in biting reach 6 m ahead (1 s).
+  { id: 'animal.growl:velociraptor@9m-behind', sound: 'held', tells: 'It is behind you and will bite in two seconds', event: "the rules' growl (tell, R182 (1)), out of your view", reach: 'from where it stands, to its bite', deserves: 1, metres: -9, make: () => growlScene('velociraptor', 0, 9, 2) },
+  { id: 'animal.growl:velociraptor@9m-ahead', sound: 'held', tells: 'It is in front of you and will bite in two seconds', event: "the rules' growl (tell), ahead: the mirror of the one behind", reach: 'from where it stands, to its bite', deserves: 1, metres: 9, make: () => growlScene('velociraptor', 0, -9, 2) },
+  { id: 'animal.growl:velociraptor@9m-behind-left', sound: 'held', tells: 'It is behind you on your left', event: "the rules' growl, behind and to the left (45 degrees)", reach: 'from where it stands, to its bite', deserves: 1, metres: -9, make: () => growlScene('velociraptor', -6.4, 6.4, 2) },
+  { id: 'animal.growl:velociraptor@9m-ahead-left', sound: 'held', tells: 'It is ahead of you on your left', event: "the rules' growl, ahead and to the left (45 degrees): the mirror of the one behind-left", reach: 'from where it stands, to its bite', deserves: 1, metres: 9, make: () => growlScene('velociraptor', -6.4, -6.4, 2) },
+  { id: 'animal.growl:velociraptor@6m', sound: 'held', tells: 'It can bite you, and will in a second', event: "the rules' growl, in your view, in biting reach (GROWL.reachMetres)", reach: 'from where it stands, to its bite', deserves: 1, metres: 6, make: () => growlScene('velociraptor', 0, -6, 1) },
+  { id: 'animal.growl:tyrannosaurus@12m-behind', sound: 'held', tells: 'Something huge is behind you and will strike', event: "the rules' growl, the big one out of your view", reach: 'from where it stands, to its bite', deserves: 1, metres: -12, make: () => growlScene('tyrannosaurus', 0, 12, 2) },
+  { id: 'animal.prowl:velociraptor@10m', sound: 'held', tells: 'Something awake to you is prowling there', event: 'the scene: an animal awake to you within EARS.nearMetres (PROWL)', reach: 'within 18 m', deserves: 2, metres: 10, make: () => prowlScene('velociraptor', 10, 8) },
   // Held under the night on purpose (HURT.breath: the blow says it first, at 1); every animal's cue is to be heard over it.
-  { id: 'player.hurt:breath', sound: 'held', tells: 'You are hurt, still: the next one kills (your breath, and your heart racing from the blow)', event: 'the scene: hurt (BreachState.hurt)', reach: 'you, until you mend', deserves: 4, metres: 0, make: () => hurtBreath(5, NIGHT_PROOF.hurtSeconds) },
+  { id: 'player.hurt:breath', sound: 'held', tells: 'You are hurt, still: the next one kills (your breath, and your heart pounding on the blood\'s pulse)', event: 'the scene: hurt (BreachState.hurt)', reach: 'you, until you mend', deserves: 4, metres: 0, make: () => hurtBreath(5, NIGHT_PROOF.hurtSeconds) },
   ...(([['saveSide', 'velociraptor'], ['saveShoulder', 'velociraptor'], ['saveAhead', 'velociraptor'], ['saveSide', 'triceratops']] as const).map(([clip, kind]): NightSound => ({
     id: `save:${kind === 'triceratops' ? 'large' : clip}:${kind}`, sound: 'held', tells: kind === 'triceratops' ? 'One of yours saved you; it is down, not dead' : 'One of yours saved you, and died with it',
     event: 'guardSaves', reach: 'in front of you', deserves: 1, metres: NIGHT_PROOF.saveAheadMetres, make: () => saveScene(clip, kind),

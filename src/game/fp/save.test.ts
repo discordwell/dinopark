@@ -3,7 +3,7 @@
  * animal where Astra's scene lays it (src/core/guardScene.ts stunDownAt, from GUARD_SCENE.stunDown), so it rises where it fell.
  */
 import { describe, expect, it } from 'vitest'
-import { Object3D, Vector3, type Mesh } from 'three'
+import { Object3D, Vector3, type InstancedMesh, type Mesh } from 'three'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { stageStun, stunTracks, type LargeAnimal } from '../../assets/looks/brochure/stun.ts'
@@ -81,7 +81,9 @@ describe('the animal of a man\'s scene begins where it struck', () => {
         const him = guard.root.position
         return { gap: Math.hypot(at.x - eye.x, at.z - eye.z), root: Math.hypot(animal.root.position.x - eye.x, animal.root.position.z - eye.z), toHim: ahead.setY(0).normalize().dot(new Vector3(him.x - at.x, 0, him.z - at.z).normalize()), toYou: ahead.setY(0).normalize().dot(new Vector3(eye.x - at.x, 0, eye.z - at.z).normalize()) }
       }
-      expect(drawn(0).root).toBeCloseTo(1, 5)
+      // Round twenty (art/night-reads): the side rescue's is stood clear of the lens from its first frame (clearSaveSide).
+      if (scene.clip === 'saveSide') expect(drawn(0).root).toBeGreaterThan(1)
+      else expect(drawn(0).root).toBeCloseTo(1, 5)
       // Its head, not only its feet, stands back off your eye.
       const settled = drawn(GUARD_SCENE.struck.backSeconds)
       expect(settled.gap).toBeGreaterThan(GUARD_SCENE.struck.standMetres - 0.05)
@@ -119,6 +121,34 @@ describe('the animal of a man\'s scene keeps all its head off your eye as it tur
             expect(near, `at ${t.toFixed(2)} s`).toBeGreaterThan(GUARD_SCENE.struck.standMetres - 0.5)
           }
         })
+})
+
+// Round twenty (art/night-reads, "Side rescue": the actors' fromStruck overwrote the art's placement, so its turn and folding
+// frill could cross the lens): from the first sample through its takeoff every drawn point of the side rescue's animal
+// stands at least 2.05 m ahead of your eye along the scene's look, both mirrors, wherever it struck.
+describe('the side rescue\'s animal never crosses the lens before it leaves the ground', () => {
+  const eye = { x: 301.564, y: 1.65, z: 48.686 }
+  for (const hunter of ['animal.velociraptor', 'animal.dilophosaurus'] as const)
+    for (const mirror of [false, true])
+      it(`${hunter}${mirror ? ', from your right' : ''}`, () => {
+        const scene = { kind: 'pack', hunter, clip: 'saveSide', mirror, fits: true } as const
+        const placed = placeOf(scene, eye, 0, -1.518)
+        const ahead = new Vector3(-Math.sin(placed.yaw), 0, -Math.cos(placed.yaw))
+        // On you, a metre off your eye, square to your look.
+        const struck = { x: eye.x + ahead.x, y: 0, z: eye.z + ahead.z, yaw: placed.yaw }
+        for (let t = 0; t <= GUARD_SCENE.windUp + GUARD_SCENE.beats.saveSide.leap; t += 1 / 30) {
+          const animal = getAsset(hunter, assetSpec(hunter).size, 0, 'breach')
+          playSave({ member: 'member:1', by: 'actor:4', scene, ...placed, start: 0, guard: rig(), animal, struck, eye }, t)
+          animal.root.updateMatrixWorld(true)
+          let near = Infinity
+          const v = new Vector3()
+          animal.root.traverseVisible((o) => {
+            const p = (o as Mesh).isMesh && !(o as InstancedMesh).isInstancedMesh ? (o as Mesh).geometry.getAttribute('position') : undefined
+            for (let i = 0; p !== undefined && i < p.count; i++) near = Math.min(near, v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).sub(new Vector3(eye.x, 0, eye.z)).setY(0).dot(ahead))
+          })
+          expect(near, `at ${t.toFixed(2)} s`).toBeGreaterThan(2.05 - 1e-6)
+        }
+      })
 })
 
 // Round fifteen (stranger T, docs/play/breach-t p1-02: "a guard in a red cap with a rifle appeared at my crosshair as I fired

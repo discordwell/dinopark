@@ -3,8 +3,8 @@ import { proneInk } from './living.ts'
 import { drop as landing } from './detail.ts'
 import type { AssetInstance } from '../../../contract/assets.ts'
 import type { Vec3 } from '../../../contract/view.ts'
-import { Cut, cream, gold, ink, instance, PI, tau, type Press, type V } from './ink.ts'
-import { isSave, saveBeats, saveLengths, windUp, type SaveClip } from './save.ts'
+import { Cut, cream, gold, ink, instance, PI, tau, tile, type Press, type V } from './ink.ts'
+import { isSave, resistance, struggleOf, saveBeats, saveLengths, windUp, type SaveClip } from './save.ts'
 import { clamp, ease, sides, step, twins, knee, solveJoint, restOnFloor } from './motion.ts'
 
 export interface Staff {
@@ -98,6 +98,7 @@ export function staff(press: Press, kit: Staff) {
   }
   face.panel(shadow, 0, -0.078, 0.13, 0.065, press.night ? 0.023 : 0.009)
   if (press.night) face.panel(cream, 0, -0.072, 0.131, 0.049, 0.006)
+  if (kit.release) face.surface = tile.scotchlite
   kit.hat(face)
   face.shadowShape((m) => m.box(ink, 0, 0.027, 0, 0.27, 0.323, 0.285))
   const head = face.finish()
@@ -144,11 +145,12 @@ export function staff(press: Press, kit: Staff) {
   const legs = twins(press, pelvis, [thigh, shin, shoe])
   const sleeve = new Cut(press),
     hand = new Cut(press)
+  if (kit.release) sleeve.surface = tile.scotchlite
   sleeve.lathe(
     (_, j) => [skin, accent, shirt, shirt][j]!,
     [
       [-0.316, 0.052, 0.052],
-      [-0.212, 0.072, 0.072],
+      [kit.release ? -.25 : -.212, 0.072, 0.072],
       [-0.17, 0.086, 0.094],
       [-0.029, 0.097, 0.101],
       [0.042, 0.064, 0.071],
@@ -200,10 +202,11 @@ export function staff(press: Press, kit: Staff) {
   }
   // The two hands follow separate grips until the collision. The free
   // arm tries to ward off the jaws, then goes slack before the gun lands.
-  function save(clip: SaveClip | 'thrown' | 'trampled', t: number) {
+  function save(clip: SaveClip | 'thrown' | 'trampled', t: number, phase?: number) {
     const side = clip === 'trampled', front = clip === 'thrown', impact = front || side
     const beat = saveBeats[impact ? 'saveApex' : clip]
     const { meet, down, again } = beat
+    const { sink, push, arm, lock } = resistance(impact ? 0 : phase, t - meet)
     const plant = side ? 1.39 : front ? 1.21 : beat.plant
     const block = clip === 'saveShoulder', stand = clip === 'saveAhead', big = clip === 'saveApex'
     const run = 1 - ease((t - plant + 0.21) / 0.21)
@@ -222,7 +225,7 @@ export function staff(press: Press, kit: Staff) {
     const release = ease((t - meet - 0.07) / (side ? 0.42 : front ? 0.62 : 0.53))
     const guard = ease((t - meet + 0.13) / 0.22)
     const high = stand || big || impact ? ease((t - 0.48) / 0.44) : block ? 0.57 : 0
-    const height = 0.855 - 0.048 * bob * bob - 0.065 * stepIn - 0.17 * buckle
+    const height = 0.855 - 0.048 * bob * bob - 0.065 * stepIn - 0.17 * buckle - .212 * sink + .064 * push
     figure.position.x = figure.rotation.y = 0
     pelvis.position.set(0, height, 0)
     const prone = block || side
@@ -232,9 +235,14 @@ export function staff(press: Press, kit: Staff) {
       (-0.22 + 0.11 * bob) * (1 - fold) + (stand ? 0.72 : side ? -0.28 : 0.08) * fold,
       0.074 * bob + (side ? 0.88 : block ? 0.41 : -0.23) * shove - 0.18 * buckle,
     )
+    body.rotation.x += .11 * push - .17 * sink
+    body.rotation.y += .25 * arm - .19 * sink
+    body.rotation.z += (block ? 1 : -1) * (.18 * push - .14 * sink)
     head.position.z = 0.039 - (prone ? 0.092 : 0) * fold
     head.rotation.set(-body.rotation.x - (big ? 0.46 : 0.15) * (1 - fold) - 0.35 * shove,
       -body.rotation.y + (prone ? -1.25 : 1.04) * fold, 0.05 * bob + 0.29 * shove - 0.23 * settle)
+    head.rotation.z += .33 * sink - .21 * push
+    head.rotation.x -= .29 * sink
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
       const { forward, lift, swing } = step(stride + (s > 0 ? 0.5 : 0), 0.32)
@@ -250,6 +258,10 @@ export function staff(press: Press, kit: Staff) {
       rifle.visible = true
       rifle.position.set(0.043, 0.155 + 0.205 * high + 0.026 * bob, 0.265 - 0.074 * kick)
       rifle.rotation.set(-body.rotation.x - (big ? 0.4 : impact ? 0.19 : 0.11) - 0.28 * kick - 0.18 * shove, 0.22, 0.05, 'YXZ')
+      rifle.position.x += (block || big ? .39 : .27) * lock
+      rifle.position.y += .12 * push - .09 * sink
+      rifle.rotation.x += .63 * sink - .58 * push
+      rifle.rotation.y += (block || big ? .92 : .62) * lock
       rifle.updateMatrix()
     }
     arms((s, chain) => {
@@ -258,6 +270,7 @@ export function staff(press: Press, kit: Staff) {
       if (rifle) wrist.set(0, -0.061, s > 0 ? 0 : 0.19).applyMatrix4(rifle.matrix)
       else wrist.set(s * 0.22, 0.12, 0.28)
       if (s < 0) wrist.lerp(target.set(-0.38, 0.54, 0.44), guard)
+      if (s < 0) wrist.lerp(target.set(block ? -.63 : -.49, block ? .74 : .89, block ? .12 : .1), arm)
       wrist.lerp(target.set(s * 0.69, 0.41 + s * 0.25, 0.16), Math.sin(PI * release))
       wrist.lerp(target.set(s > 0 ? 0.65 : -0.6, s > 0 ? 0.13 : 0.78, stand ? s * 0.39 : prone ? 0.04 : -0.08), fold)
       bendArm(upper, lower, s, fold)
@@ -282,7 +295,9 @@ export function staff(press: Press, kit: Staff) {
   const model = instance(root, lengths, (clip, t) => {
     const staged = isSave(clip) || clip === 'thrown' || clip === 'trampled'
     prone?.(staged && t >= lengths[clip]! - 0.28)
-    if (!keeper && staged) return save(clip, Math.max(0, Math.min(t, lengths[clip]!)) - windUp)
+    const loop = struggleOf(clip)
+    if (!keeper && loop) return save(loop, saveBeats[loop].meet, t)
+    if (!keeper && staged) return save(clip, Math.max(0, Math.min(t, lengths[clip]!)) - windUp, root.userData.struggleSeconds)
     const u = t / (lengths[clip] ?? 1)
     const running = clip === 'run',
       moving = running || clip === 'walk',

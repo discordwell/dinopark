@@ -8,7 +8,7 @@ import { describe, expect, test } from 'vitest'
 import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { FODDER, HUNTER_SIGHT, STRIKE_WARNING } from '../data/animals.ts'
+import { ANIMAL_UNSEEN, FODDER, HUNTER_SIGHT, STRIKE_WARNING } from '../data/animals.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { COMPANION } from '../data/breach.ts'
 import { cellCentreWorld, memberId, packId, seedOf, tickOf } from '../ids.ts'
@@ -152,8 +152,8 @@ describe('05 rule 3: a man for a raptor', () => {
     const p = a.breach.player.at
     // Far down the walk, the rifle spent, a rack drawn, a relay on, every man gone, you hurt (05 rule 3, Addendum 15);
     // a raptor mid-leap at you.
-    // R139: it was in your frame a second before it leapt.
-    const raptor = { ...spawnActors(base)[0]!, kind: 'velociraptor' as const, at: { x: p.x + 60 + 1, z: p.z }, mode: 'leap' as const, timer: 0.5, facing: Math.PI / 2, framed: { seconds: 1, at: tickOf(a.breach.tick + 3000) } }
+    // R139: it was in your frame a second before it leapt; R182 (1), it growled out of your view two seconds before.
+    const raptor = { ...spawnActors(base)[0]!, kind: 'velociraptor' as const, at: { x: p.x + 60 + 1, z: p.z }, mode: 'leap' as const, timer: 0.5, facing: Math.PI / 2, framed: { seconds: 1, at: tickOf(a.breach.tick + 3000) }, toldAt: tickOf(a.breach.tick + 3000 - ANIMAL_UNSEEN.growlUnseenSeconds * TICK_HZ) }
     const away = { ...a.breach.player, at: { x: p.x + 60, z: p.z } }
     const actors = a.breach.actors.map((x, i) => (i === 0 ? raptor : x))
     const breach: BreachState = { ...a.breach, tick: tickOf(a.breach.tick + 3000), player: away, rounds: 0, withYou: [], dead: [memberId(0)], waiting: [], relaysOn: [true], racksTaken: [cell(10, 10)], actors, attention: actors.map((_, i) => (i === 0 ? HOSTILE : IGNORING)), doorSince: null, hurt: { at: tickOf(a.breach.tick + 2000), by: 'headline' } }
