@@ -1,0 +1,7822 @@
+{
+ "place": "compact",
+ "kind": "park",
+ "builtBy": "optimiser",
+ "daySeed": 4,
+ "said": "The optimiser's park on seed 4 at the IPO's cut, as a late park: nine pens and two raptor grounds, the Raptor Safari's 12 and the hunting ground's 10; 30 of its raptors loose at night and the tyrannosaur; the old night's tour is the shortest of the three.",
+ "nights": [
+  {
+   "nightSeed": 1,
+   "timing": {
+    "cutMs": 595,
+    "generateMs": 360,
+    "fieldsMs": 1249
+   },
+   "size": {
+    "cells": {
+     "w": 30,
+     "h": 20
+    },
+    "metres": {
+     "w": 720,
+     "h": 480
+    },
+    "nav": {
+     "cols": 720,
+     "rows": 480,
+     "cellM": 1,
+     "walkableM2": 318861
+    },
+    "grid": {
+     "open": 264,
+     "path": 145,
+     "station": 10,
+     "strongpoint": 1,
+     "emptyPen": 127,
+     "blocked": 37,
+     "bunker": 1,
+     "forest": 15
+    }
+   },
+   "walks": {
+    "walkCells": 287,
+    "walkM": 6888,
+    "serviceRoadCells": 0,
+    "tourCells": 129,
+    "tourM": 3096,
+    "estimateMinutes": 80.28428571428572,
+    "routeAllJobs": {
+     "jobs": 5,
+     "metres": 2041,
+     "walkS": 740,
+     "sprintS": 484,
+     "firmM": 2223
+    },
+    "routeKJobs": {
+     "jobs": 3,
+     "metres": 1330,
+     "walkS": 477,
+     "sprintS": 312,
+     "firmM": 1435
+    }
+   },
+   "tunnelMouth": {
+    "cell": 128,
+    "col": 8,
+    "row": 4,
+    "x": 204,
+    "z": 108,
+    "note": "level.door: the cell outside the command center door, where the opening tunnel comes out"
+   },
+   "wayOut": {
+    "kind": "helicopter pad (strongpoint)",
+    "cell": 45,
+    "col": 15,
+    "row": 1,
+    "x": 372,
+    "z": 36,
+    "fromTunnelMouth": {
+     "firmM": 211,
+     "metres": 198,
+     "walkS": 70,
+     "sprintS": 45
+    },
+    "toWayOut": {
+     "firmM": 0,
+     "metres": 0,
+     "walkS": 0,
+     "sprintS": 0
+    },
+    "straightFromTunnelMouthM": 183
+   },
+   "start": {
+    "rounds": 6,
+    "armed": false
+   },
+   "headline": {
+    "pen": 12,
+    "species": "tyrannosaurus",
+    "alpha": false
+   },
+   "bigOne": {
+    "pen": 12,
+    "species": "tyrannosaurus",
+    "start": {
+     "x": 564,
+     "z": 252
+    },
+    "phase": "away"
+   },
+   "pens": [
+    {
+     "id": 2,
+     "species": "gallimimus",
+     "role": "flock",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 334,
+       "col": 4,
+       "row": 11,
+       "x": 108,
+       "z": 276
+      },
+      "outside": {
+       "cell": 304,
+       "col": 4,
+       "row": 10,
+       "x": 108,
+       "z": 252
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 275,
+      "metres": 253,
+      "walkS": 92,
+      "sprintS": 59
+     },
+     "toWayOut": {
+      "firmM": 414,
+      "metres": 398,
+      "walkS": 138,
+      "sprintS": 90
+     },
+     "straightFromTunnelMouthM": 173
+    },
+    {
+     "id": 3,
+     "species": "stegosaurus",
+     "role": "large, tailSwing",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 16,
+     "areaM2": 9216,
+     "sideM": {
+      "w": 96,
+      "h": 96
+     },
+     "gate": {
+      "inside": {
+       "cell": 53,
+       "col": 23,
+       "row": 1,
+       "x": 564,
+       "z": 36
+      },
+      "outside": {
+       "cell": 23,
+       "col": 23,
+       "row": 0,
+       "x": 564,
+       "z": 12
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 109,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 400,
+      "metres": 400,
+      "walkS": 133,
+      "sprintS": 87
+     },
+     "toWayOut": {
+      "firmM": 202,
+      "metres": 202,
+      "walkS": 67,
+      "sprintS": 43
+     },
+     "straightFromTunnelMouthM": 373
+    },
+    {
+     "id": 4,
+     "species": "diplodocus",
+     "role": "gentle",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 25,
+     "areaM2": 14400,
+     "sideM": {
+      "w": 120,
+      "h": 120
+     },
+     "gate": {
+      "inside": {
+       "cell": 218,
+       "col": 8,
+       "row": 7,
+       "x": 204,
+       "z": 180
+      },
+      "outside": {
+       "cell": 188,
+       "col": 8,
+       "row": 6,
+       "x": 204,
+       "z": 156
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 209,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 266,
+      "metres": 232,
+      "walkS": 89,
+      "sprintS": 57
+     },
+     "toWayOut": {
+      "firmM": 261,
+      "metres": 260,
+      "walkS": 87,
+      "sprintS": 56
+     },
+     "straightFromTunnelMouthM": 48
+    },
+    {
+     "id": 5,
+     "species": "triceratops",
+     "role": "large, charge",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 16,
+     "areaM2": 9216,
+     "sideM": {
+      "w": 96,
+      "h": 96
+     },
+     "gate": {
+      "inside": {
+       "cell": 256,
+       "col": 16,
+       "row": 8,
+       "x": 396,
+       "z": 204
+      },
+      "outside": {
+       "cell": 226,
+       "col": 16,
+       "row": 7,
+       "x": 396,
+       "z": 180
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 183,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 224,
+      "metres": 223,
+      "walkS": 75,
+      "sprintS": 48
+     },
+     "toWayOut": {
+      "firmM": 154,
+      "metres": 154,
+      "walkS": 51,
+      "sprintS": 32
+     },
+     "straightFromTunnelMouthM": 205
+    },
+    {
+     "id": 6,
+     "species": "velociraptor",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 4,
+     "headsHeld": 0,
+     "packsFromIt": [
+      0,
+      13
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 481,
+       "col": 1,
+       "row": 16,
+       "x": 36,
+       "z": 396
+      },
+      "outside": {
+       "cell": 451,
+       "col": 1,
+       "row": 15,
+       "x": 36,
+       "z": 372
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 454,
+      "metres": 405,
+      "walkS": 151,
+      "sprintS": 99
+     },
+     "toWayOut": {
+      "firmM": 602,
+      "metres": 548,
+      "walkS": 201,
+      "sprintS": 132
+     },
+     "straightFromTunnelMouthM": 313
+    },
+    {
+     "id": 7,
+     "species": "dilophosaurus",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 2,
+     "headsHeld": 0,
+     "packsFromIt": [
+      4
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 470,
+       "col": 20,
+       "row": 15,
+       "x": 492,
+       "z": 372
+      },
+      "outside": {
+       "cell": 471,
+       "col": 21,
+       "row": 15,
+       "x": 516,
+       "z": 372
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 507,
+      "metres": 486,
+      "walkS": 169,
+      "sprintS": 111
+     },
+     "toWayOut": {
+      "firmM": 438,
+      "metres": 417,
+      "walkS": 146,
+      "sprintS": 95
+     },
+     "straightFromTunnelMouthM": 409
+    },
+    {
+     "id": 12,
+     "species": "tyrannosaurus",
+     "role": "large, hunt",
+     "fence": 2,
+     "state": "headline",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": true,
+     "headline": true,
+     "cells": 25,
+     "areaM2": 14400,
+     "sideM": {
+      "w": 120,
+      "h": 120
+     },
+     "gate": {
+      "inside": {
+       "cell": 261,
+       "col": 21,
+       "row": 8,
+       "x": 516,
+       "z": 204
+      },
+      "outside": {
+       "cell": 231,
+       "col": 21,
+       "row": 7,
+       "x": 516,
+       "z": 180
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 344,
+      "metres": 342,
+      "walkS": 115,
+      "sprintS": 74
+     },
+     "toWayOut": {
+      "firmM": 249,
+      "metres": 233,
+      "walkS": 83,
+      "sprintS": 53
+     },
+     "straightFromTunnelMouthM": 320
+    },
+    {
+     "id": 17,
+     "species": "velociraptor",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 4,
+     "headsHeld": 0,
+     "packsFromIt": [
+      2,
+      16
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 49,
+       "col": 19,
+       "row": 1,
+       "x": 468,
+       "z": 36
+      },
+      "outside": {
+       "cell": 19,
+       "col": 19,
+       "row": 0,
+       "x": 468,
+       "z": 12
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 304,
+      "metres": 304,
+      "walkS": 101,
+      "sprintS": 66
+     },
+     "toWayOut": {
+      "firmM": 106,
+      "metres": 106,
+      "walkS": 35,
+      "sprintS": 22
+     },
+     "straightFromTunnelMouthM": 281
+    },
+    {
+     "id": 18,
+     "species": "dilophosaurus",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 2,
+     "headsHeld": 0,
+     "packsFromIt": [
+      1
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 398,
+       "col": 8,
+       "row": 13,
+       "x": 204,
+       "z": 324
+      },
+      "outside": {
+       "cell": 368,
+       "col": 8,
+       "row": 12,
+       "x": 204,
+       "z": 300
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 356,
+      "metres": 333,
+      "walkS": 119,
+      "sprintS": 77
+     },
+     "toWayOut": {
+      "firmM": 389,
+      "metres": 369,
+      "walkS": 130,
+      "sprintS": 84
+     },
+     "straightFromTunnelMouthM": 192
+    }
+   ],
+   "grounds": [
+    {
+     "id": 24,
+     "name": "the Raptor Safari",
+     "head": 12,
+     "hunter": true,
+     "species": "velociraptor",
+     "out": true,
+     "cells": 18,
+     "areaM2": 10368,
+     "packsFromIt": [
+      {
+       "id": 7,
+       "count": 2
+      },
+      {
+       "id": 8,
+       "count": 2
+      },
+      {
+       "id": 9,
+       "count": 2
+      },
+      {
+       "id": 11,
+       "count": 2
+      },
+      {
+       "id": 14,
+       "count": 2
+      },
+      {
+       "id": 15,
+       "count": 2
+      }
+     ],
+     "front": {
+      "cell": 303,
+      "col": 3,
+      "row": 10,
+      "x": 84,
+      "z": 252
+     },
+     "back": null,
+     "fromTunnelMouth": {
+      "firmM": 277,
+      "metres": 266,
+      "walkS": 92,
+      "sprintS": 60
+     },
+     "toWayOut": {
+      "firmM": 435,
+      "metres": 420,
+      "walkS": 145,
+      "sprintS": 95
+     },
+     "straightFromTunnelMouthM": 187
+    },
+    {
+     "id": 25,
+     "name": "the hunting ground",
+     "head": 10,
+     "hunter": true,
+     "species": "velociraptor",
+     "out": true,
+     "cells": 15,
+     "areaM2": 8640,
+     "packsFromIt": [
+      {
+       "id": 3,
+       "count": 2
+      },
+      {
+       "id": 5,
+       "count": 2
+      },
+      {
+       "id": 6,
+       "count": 2
+      },
+      {
+       "id": 10,
+       "count": 2
+      },
+      {
+       "id": 12,
+       "count": 2
+      }
+     ],
+     "front": {
+      "cell": 375,
+      "col": 15,
+      "row": 12,
+      "x": 372,
+      "z": 300
+     },
+     "back": null,
+     "fromTunnelMouth": {
+      "firmM": 334,
+      "metres": 333,
+      "walkS": 111,
+      "sprintS": 72
+     },
+     "toWayOut": {
+      "firmM": 264,
+      "metres": 264,
+      "walkS": 88,
+      "sprintS": 57
+     },
+     "straightFromTunnelMouthM": 255
+    }
+   ],
+   "stations": [
+    {
+     "cell": 433,
+     "col": 13,
+     "row": 14,
+     "x": 324,
+     "z": 348,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 373,
+      "metres": 372,
+      "walkS": 124,
+      "sprintS": 81
+     },
+     "toWayOut": {
+      "firmM": 332,
+      "metres": 332,
+      "walkS": 111,
+      "sprintS": 72
+     },
+     "straightFromTunnelMouthM": 268
+    },
+    {
+     "cell": 213,
+     "col": 3,
+     "row": 7,
+     "x": 84,
+     "z": 180,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 1,
+     "fromTunnelMouth": {
+      "firmM": 202,
+      "metres": 191,
+      "walkS": 67,
+      "sprintS": 43
+     },
+     "toWayOut": {
+      "firmM": 404,
+      "metres": 379,
+      "walkS": 135,
+      "sprintS": 88
+     },
+     "straightFromTunnelMouthM": 140
+    },
+    {
+     "cell": 43,
+     "col": 13,
+     "row": 1,
+     "x": 324,
+     "z": 36,
+     "dark": false,
+     "supplied": false,
+     "rounds": 3,
+     "woundRounds": 1,
+     "poweredBy": null,
+     "waiting": 1,
+     "fromTunnelMouth": {
+      "firmM": 178,
+      "metres": 150,
+      "walkS": 59,
+      "sprintS": 38
+     },
+     "toWayOut": {
+      "firmM": 48,
+      "metres": 48,
+      "walkS": 16,
+      "sprintS": 9
+     },
+     "straightFromTunnelMouthM": 140
+    },
+    {
+     "cell": 198,
+     "col": 18,
+     "row": 6,
+     "x": 444,
+     "z": 156,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 270,
+      "metres": 260,
+      "walkS": 90,
+      "sprintS": 58
+     },
+     "toWayOut": {
+      "firmM": 190,
+      "metres": 179,
+      "walkS": 63,
+      "sprintS": 40
+     },
+     "straightFromTunnelMouthM": 245
+    },
+    {
+     "cell": 486,
+     "col": 6,
+     "row": 16,
+     "x": 156,
+     "z": 396,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 442,
+      "metres": 419,
+      "walkS": 147,
+      "sprintS": 96
+     },
+     "toWayOut": {
+      "firmM": 506,
+      "metres": 465,
+      "walkS": 169,
+      "sprintS": 110
+     },
+     "straightFromTunnelMouthM": 292
+    },
+    {
+     "cell": 531,
+     "col": 21,
+     "row": 17,
+     "x": 516,
+     "z": 420,
+     "dark": false,
+     "supplied": false,
+     "rounds": 2,
+     "woundRounds": 1,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 555,
+      "metres": 534,
+      "walkS": 185,
+      "sprintS": 121
+     },
+     "toWayOut": {
+      "firmM": 486,
+      "metres": 465,
+      "walkS": 162,
+      "sprintS": 106
+     },
+     "straightFromTunnelMouthM": 441
+    },
+    {
+     "cell": 75,
+     "col": 15,
+     "row": 2,
+     "x": 372,
+     "z": 60,
+     "dark": false,
+     "supplied": false,
+     "rounds": 3,
+     "woundRounds": 2,
+     "poweredBy": null,
+     "waiting": 1,
+     "fromTunnelMouth": {
+      "firmM": 188,
+      "metres": 188,
+      "walkS": 63,
+      "sprintS": 40
+     },
+     "toWayOut": {
+      "firmM": 24,
+      "metres": 24,
+      "walkS": 8,
+      "sprintS": 4
+     },
+     "straightFromTunnelMouthM": 175
+    },
+    {
+     "cell": 274,
+     "col": 4,
+     "row": 9,
+     "x": 108,
+     "z": 228,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 251,
+      "metres": 229,
+      "walkS": 84,
+      "sprintS": 54
+     },
+     "toWayOut": {
+      "firmM": 401,
+      "metres": 386,
+      "walkS": 134,
+      "sprintS": 87
+     },
+     "straightFromTunnelMouthM": 154
+    },
+    {
+     "cell": 47,
+     "col": 17,
+     "row": 1,
+     "x": 420,
+     "z": 36,
+     "dark": false,
+     "supplied": false,
+     "rounds": 3,
+     "woundRounds": 1,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 246,
+      "metres": 246,
+      "walkS": 82,
+      "sprintS": 53
+     },
+     "toWayOut": {
+      "firmM": 57,
+      "metres": 57,
+      "walkS": 19,
+      "sprintS": 11
+     },
+     "straightFromTunnelMouthM": 228
+    },
+    {
+     "cell": 540,
+     "col": 0,
+     "row": 18,
+     "x": 12,
+     "z": 444,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 537,
+      "metres": 487,
+      "walkS": 179,
+      "sprintS": 117
+     },
+     "toWayOut": {
+      "firmM": 676,
+      "metres": 623,
+      "walkS": 225,
+      "sprintS": 148
+     },
+     "straightFromTunnelMouthM": 387
+    }
+   ],
+   "closedCenters": 0,
+   "jobs": {
+    "onTheBoard": 5,
+    "needed": 3,
+    "relays": [
+     {
+      "order": 0,
+      "id": 0,
+      "kind": "lead",
+      "pen": null,
+      "onTheBoard": true,
+      "box": {
+       "x": 355.5,
+       "z": 28.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 196,
+       "metres": 181,
+       "walkS": 65,
+       "sprintS": 42
+      },
+      "toWayOut": {
+       "firmM": 17,
+       "metres": 17,
+       "walkS": 6,
+       "sprintS": 3
+      },
+      "straightFromTunnelMouthM": 171
+     },
+     {
+      "order": 1,
+      "id": 1,
+      "kind": "exhibit",
+      "pen": 3,
+      "onTheBoard": true,
+      "box": {
+       "x": 619.5,
+       "z": 4.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 455,
+       "metres": 455,
+       "walkS": 152,
+       "sprintS": 99
+      },
+      "toWayOut": {
+       "firmM": 257,
+       "metres": 257,
+       "walkS": 86,
+       "sprintS": 55
+      },
+      "straightFromTunnelMouthM": 428
+     },
+     {
+      "order": 2,
+      "id": 2,
+      "kind": "exhibit",
+      "pen": 7,
+      "onTheBoard": true,
+      "box": {
+       "x": 523.5,
+       "z": 388.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 524,
+       "metres": 502,
+       "walkS": 175,
+       "sprintS": 114
+      },
+      "toWayOut": {
+       "firmM": 454,
+       "metres": 433,
+       "walkS": 151,
+       "sprintS": 99
+      },
+      "straightFromTunnelMouthM": 425
+     },
+     {
+      "order": 3,
+      "id": 3,
+      "kind": "exhibit",
+      "pen": 6,
+      "onTheBoard": true,
+      "box": {
+       "x": 4.5,
+       "z": 412.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 505,
+       "metres": 455,
+       "walkS": 168,
+       "sprintS": 110
+      },
+      "toWayOut": {
+       "firmM": 653,
+       "metres": 598,
+       "walkS": 218,
+       "sprintS": 143
+      },
+      "straightFromTunnelMouthM": 364
+     },
+     {
+      "order": 4,
+      "id": 4,
+      "kind": "exhibit",
+      "pen": 4,
+      "onTheBoard": true,
+      "box": {
+       "x": 172.5,
+       "z": 220.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 279,
+       "metres": 237,
+       "walkS": 93,
+       "sprintS": 60
+      },
+      "toWayOut": {
+       "firmM": 336,
+       "metres": 316,
+       "walkS": 112,
+       "sprintS": 73
+      },
+      "straightFromTunnelMouthM": 117
+     }
+    ]
+   },
+   "packs": [
+    {
+     "id": 0,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 3,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 6,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 26.9,
+      "z": 434.9
+     },
+     "cell": 541,
+     "fromTunnelMouth": {
+      "firmM": 523,
+      "metres": 473,
+      "walkS": 174,
+      "sprintS": 114
+     }
+    },
+    {
+     "id": 1,
+     "species": "dilophosaurus",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 18,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 152.9,
+      "z": 204
+     },
+     "cell": 246,
+     "fromTunnelMouth": {
+      "firmM": 256,
+      "metres": 215,
+      "walkS": 85,
+      "sprintS": 55
+     }
+    },
+    {
+     "id": 2,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 3,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 17,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 588,
+      "z": 20.6
+     },
+     "cell": 24,
+     "fromTunnelMouth": {
+      "firmM": 421,
+      "metres": 421,
+      "walkS": 140,
+      "sprintS": 92
+     }
+    },
+    {
+     "id": 3,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 444,
+      "z": 42.8
+     },
+     "cell": 48,
+     "fromTunnelMouth": {
+      "firmM": 267,
+      "metres": 267,
+      "walkS": 89,
+      "sprintS": 57
+     }
+    },
+    {
+     "id": 4,
+     "species": "dilophosaurus",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 1,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 7,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 540,
+      "z": 206.5
+     },
+     "cell": 262,
+     "fromTunnelMouth": {
+      "firmM": 387,
+      "metres": 377,
+      "walkS": 129,
+      "sprintS": 84
+     }
+    },
+    {
+     "id": 5,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 468,
+      "z": 280.5
+     },
+     "cell": 349,
+     "fromTunnelMouth": {
+      "firmM": 402,
+      "metres": 353,
+      "walkS": 134,
+      "sprintS": 87
+     }
+    },
+    {
+     "id": 6,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 381.9,
+      "z": 204
+     },
+     "cell": 255,
+     "fromTunnelMouth": {
+      "firmM": 241,
+      "metres": 241,
+      "walkS": 80,
+      "sprintS": 52
+     }
+    },
+    {
+     "id": 7,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 150.3,
+      "z": 102.3
+     },
+     "cell": 126,
+     "fromTunnelMouth": {
+      "firmM": 68,
+      "metres": 60,
+      "walkS": 23,
+      "sprintS": 13
+     }
+    },
+    {
+     "id": 8,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 108,
+      "z": 342.1
+     },
+     "cell": 424,
+     "fromTunnelMouth": {
+      "firmM": 386,
+      "metres": 356,
+      "walkS": 129,
+      "sprintS": 84
+     }
+    },
+    {
+     "id": 9,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 70.2,
+      "z": 118.2
+     },
+     "cell": 122,
+     "fromTunnelMouth": {
+      "firmM": 170,
+      "metres": 156,
+      "walkS": 57,
+      "sprintS": 36
+     }
+    },
+    {
+     "id": 10,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 300,
+      "z": 172
+     },
+     "cell": 222,
+     "fromTunnelMouth": {
+      "firmM": 215,
+      "metres": 211,
+      "walkS": 72,
+      "sprintS": 46
+     }
+    },
+    {
+     "id": 11,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 108,
+      "z": 263.3
+     },
+     "cell": 304,
+     "fromTunnelMouth": {
+      "firmM": 296,
+      "metres": 270,
+      "walkS": 99,
+      "sprintS": 64
+     }
+    },
+    {
+     "id": 12,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 287.4,
+      "z": 396
+     },
+     "cell": 491,
+     "fromTunnelMouth": {
+      "firmM": 436,
+      "metres": 435,
+      "walkS": 145,
+      "sprintS": 95
+     }
+    },
+    {
+     "id": 13,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 3,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 6,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 468,
+      "z": 396
+     },
+     "cell": 499,
+     "fromTunnelMouth": {
+      "firmM": 516,
+      "metres": 469,
+      "walkS": 172,
+      "sprintS": 113
+     }
+    },
+    {
+     "id": 14,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 324,
+      "z": 165.7
+     },
+     "cell": 193,
+     "fromTunnelMouth": {
+      "firmM": 190,
+      "metres": 189,
+      "walkS": 63,
+      "sprintS": 40
+     }
+    },
+    {
+     "id": 15,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 502.2,
+      "z": 132
+     },
+     "cell": 170,
+     "fromTunnelMouth": {
+      "firmM": 329,
+      "metres": 319,
+      "walkS": 110,
+      "sprintS": 71
+     }
+    },
+    {
+     "id": 16,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 17,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 216,
+      "z": 96
+     },
+     "cell": 129,
+     "fromTunnelMouth": {
+      "firmM": 17,
+      "metres": 17,
+      "walkS": 6,
+      "sprintS": 3
+     }
+    }
+   ],
+   "awake": {
+    "gallimimus": {
+     "heads": 1,
+     "packs": 0
+    },
+    "stegosaurus": {
+     "heads": 1,
+     "packs": 0
+    },
+    "diplodocus": {
+     "heads": 1,
+     "packs": 0
+    },
+    "triceratops": {
+     "heads": 1,
+     "packs": 0
+    },
+    "velociraptor": {
+     "heads": 30,
+     "packs": 15
+    },
+    "dilophosaurus": {
+     "heads": 4,
+     "packs": 2
+    }
+   },
+   "largeAwake": [
+    {
+     "pen": 2,
+     "species": "gallimimus",
+     "state": "loose",
+     "role": "flock",
+     "patrolStops": 0,
+     "start": {
+      "x": 132,
+      "z": 300
+     }
+    },
+    {
+     "pen": 3,
+     "species": "stegosaurus",
+     "state": "loose",
+     "role": "large, tailSwing",
+     "patrolStops": 0,
+     "start": {
+      "x": 600,
+      "z": 72
+     }
+    },
+    {
+     "pen": 4,
+     "species": "diplodocus",
+     "state": "loose",
+     "role": "gentle",
+     "patrolStops": 0,
+     "start": {
+      "x": 252,
+      "z": 228
+     }
+    },
+    {
+     "pen": 5,
+     "species": "triceratops",
+     "state": "loose",
+     "role": "large, charge",
+     "patrolStops": 0,
+     "start": {
+      "x": 432,
+      "z": 240
+     }
+    },
+    {
+     "pen": 12,
+     "species": "tyrannosaurus",
+     "state": "headline",
+     "role": "large, hunt",
+     "patrolStops": 0,
+     "start": {
+      "x": 564,
+      "z": 252
+     }
+    }
+   ],
+   "held": [],
+   "tunnels": []
+  },
+  {
+   "nightSeed": 2,
+   "timing": {
+    "cutMs": 423,
+    "generateMs": 111,
+    "fieldsMs": 692
+   },
+   "size": {
+    "cells": {
+     "w": 30,
+     "h": 20
+    },
+    "metres": {
+     "w": 720,
+     "h": 480
+    },
+    "nav": {
+     "cols": 720,
+     "rows": 480,
+     "cellM": 1,
+     "walkableM2": 317825
+    },
+    "grid": {
+     "open": 264,
+     "path": 145,
+     "station": 10,
+     "strongpoint": 1,
+     "emptyPen": 102,
+     "blocked": 37,
+     "bunker": 1,
+     "gate": 1,
+     "heldPen": 24,
+     "forest": 15
+    }
+   },
+   "walks": {
+    "walkCells": 287,
+    "walkM": 6888,
+    "serviceRoadCells": 0,
+    "tourCells": 129,
+    "tourM": 3096,
+    "estimateMinutes": 80.28428571428572,
+    "routeAllJobs": {
+     "jobs": 5,
+     "metres": 2060,
+     "walkS": 743,
+     "sprintS": 485,
+     "firmM": 2230
+    },
+    "routeKJobs": {
+     "jobs": 3,
+     "metres": 1330,
+     "walkS": 477,
+     "sprintS": 312,
+     "firmM": 1435
+    }
+   },
+   "tunnelMouth": {
+    "cell": 128,
+    "col": 8,
+    "row": 4,
+    "x": 204,
+    "z": 108,
+    "note": "level.door: the cell outside the command center door, where the opening tunnel comes out"
+   },
+   "wayOut": {
+    "kind": "helicopter pad (strongpoint)",
+    "cell": 45,
+    "col": 15,
+    "row": 1,
+    "x": 372,
+    "z": 36,
+    "fromTunnelMouth": {
+     "firmM": 211,
+     "metres": 198,
+     "walkS": 70,
+     "sprintS": 45
+    },
+    "toWayOut": {
+     "firmM": 0,
+     "metres": 0,
+     "walkS": 0,
+     "sprintS": 0
+    },
+    "straightFromTunnelMouthM": 183
+   },
+   "start": {
+    "rounds": 6,
+    "armed": false
+   },
+   "headline": {
+    "pen": 12,
+    "species": "tyrannosaurus",
+    "alpha": false
+   },
+   "bigOne": {
+    "pen": 12,
+    "species": "tyrannosaurus",
+    "start": {
+     "x": 564,
+     "z": 252
+    },
+    "phase": "away"
+   },
+   "pens": [
+    {
+     "id": 2,
+     "species": "gallimimus",
+     "role": "flock",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 334,
+       "col": 4,
+       "row": 11,
+       "x": 108,
+       "z": 276
+      },
+      "outside": {
+       "cell": 304,
+       "col": 4,
+       "row": 10,
+       "x": 108,
+       "z": 252
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 275,
+      "metres": 253,
+      "walkS": 92,
+      "sprintS": 59
+     },
+     "toWayOut": {
+      "firmM": 415,
+      "metres": 399,
+      "walkS": 138,
+      "sprintS": 90
+     },
+     "straightFromTunnelMouthM": 173
+    },
+    {
+     "id": 3,
+     "species": "stegosaurus",
+     "role": "large, tailSwing",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 16,
+     "areaM2": 9216,
+     "sideM": {
+      "w": 96,
+      "h": 96
+     },
+     "gate": {
+      "inside": {
+       "cell": 53,
+       "col": 23,
+       "row": 1,
+       "x": 564,
+       "z": 36
+      },
+      "outside": {
+       "cell": 23,
+       "col": 23,
+       "row": 0,
+       "x": 564,
+       "z": 12
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 109,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 400,
+      "metres": 400,
+      "walkS": 133,
+      "sprintS": 87
+     },
+     "toWayOut": {
+      "firmM": 202,
+      "metres": 202,
+      "walkS": 67,
+      "sprintS": 43
+     },
+     "straightFromTunnelMouthM": 373
+    },
+    {
+     "id": 4,
+     "species": "diplodocus",
+     "role": "gentle",
+     "fence": 1,
+     "state": "held",
+     "night": "in",
+     "headsAwake": 0,
+     "headsHeld": 1,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 25,
+     "areaM2": 14400,
+     "sideM": {
+      "w": 120,
+      "h": 120
+     },
+     "gate": {
+      "inside": {
+       "cell": 218,
+       "col": 8,
+       "row": 7,
+       "x": 204,
+       "z": 180
+      },
+      "outside": {
+       "cell": 188,
+       "col": 8,
+       "row": 6,
+       "x": 204,
+       "z": 156
+      },
+      "shut": true
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 266,
+      "metres": 232,
+      "walkS": 89,
+      "sprintS": 57
+     },
+     "toWayOut": {
+      "firmM": 261,
+      "metres": 260,
+      "walkS": 87,
+      "sprintS": 56
+     },
+     "straightFromTunnelMouthM": 48
+    },
+    {
+     "id": 5,
+     "species": "triceratops",
+     "role": "large, charge",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 16,
+     "areaM2": 9216,
+     "sideM": {
+      "w": 96,
+      "h": 96
+     },
+     "gate": {
+      "inside": {
+       "cell": 256,
+       "col": 16,
+       "row": 8,
+       "x": 396,
+       "z": 204
+      },
+      "outside": {
+       "cell": 226,
+       "col": 16,
+       "row": 7,
+       "x": 396,
+       "z": 180
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 183,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 224,
+      "metres": 223,
+      "walkS": 75,
+      "sprintS": 48
+     },
+     "toWayOut": {
+      "firmM": 154,
+      "metres": 154,
+      "walkS": 51,
+      "sprintS": 32
+     },
+     "straightFromTunnelMouthM": 205
+    },
+    {
+     "id": 6,
+     "species": "velociraptor",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 4,
+     "headsHeld": 0,
+     "packsFromIt": [
+      0,
+      11
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 481,
+       "col": 1,
+       "row": 16,
+       "x": 36,
+       "z": 396
+      },
+      "outside": {
+       "cell": 451,
+       "col": 1,
+       "row": 15,
+       "x": 36,
+       "z": 372
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 459,
+      "metres": 419,
+      "walkS": 153,
+      "sprintS": 100
+     },
+     "toWayOut": {
+      "firmM": 610,
+      "metres": 565,
+      "walkS": 203,
+      "sprintS": 134
+     },
+     "straightFromTunnelMouthM": 313
+    },
+    {
+     "id": 7,
+     "species": "dilophosaurus",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 2,
+     "headsHeld": 0,
+     "packsFromIt": [
+      4
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 470,
+       "col": 20,
+       "row": 15,
+       "x": 492,
+       "z": 372
+      },
+      "outside": {
+       "cell": 471,
+       "col": 21,
+       "row": 15,
+       "x": 516,
+       "z": 372
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 507,
+      "metres": 486,
+      "walkS": 169,
+      "sprintS": 111
+     },
+     "toWayOut": {
+      "firmM": 438,
+      "metres": 417,
+      "walkS": 146,
+      "sprintS": 95
+     },
+     "straightFromTunnelMouthM": 409
+    },
+    {
+     "id": 12,
+     "species": "tyrannosaurus",
+     "role": "large, hunt",
+     "fence": 2,
+     "state": "headline",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": true,
+     "headline": true,
+     "cells": 25,
+     "areaM2": 14400,
+     "sideM": {
+      "w": 120,
+      "h": 120
+     },
+     "gate": {
+      "inside": {
+       "cell": 261,
+       "col": 21,
+       "row": 8,
+       "x": 516,
+       "z": 204
+      },
+      "outside": {
+       "cell": 231,
+       "col": 21,
+       "row": 7,
+       "x": 516,
+       "z": 180
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 344,
+      "metres": 342,
+      "walkS": 115,
+      "sprintS": 74
+     },
+     "toWayOut": {
+      "firmM": 249,
+      "metres": 233,
+      "walkS": 83,
+      "sprintS": 53
+     },
+     "straightFromTunnelMouthM": 320
+    },
+    {
+     "id": 17,
+     "species": "velociraptor",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 4,
+     "headsHeld": 0,
+     "packsFromIt": [
+      2,
+      16
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 49,
+       "col": 19,
+       "row": 1,
+       "x": 468,
+       "z": 36
+      },
+      "outside": {
+       "cell": 19,
+       "col": 19,
+       "row": 0,
+       "x": 468,
+       "z": 12
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 304,
+      "metres": 304,
+      "walkS": 101,
+      "sprintS": 66
+     },
+     "toWayOut": {
+      "firmM": 106,
+      "metres": 106,
+      "walkS": 35,
+      "sprintS": 22
+     },
+     "straightFromTunnelMouthM": 281
+    },
+    {
+     "id": 18,
+     "species": "dilophosaurus",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 2,
+     "headsHeld": 0,
+     "packsFromIt": [
+      1
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 398,
+       "col": 8,
+       "row": 13,
+       "x": 204,
+       "z": 324
+      },
+      "outside": {
+       "cell": 368,
+       "col": 8,
+       "row": 12,
+       "x": 204,
+       "z": 300
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 358,
+      "metres": 334,
+      "walkS": 119,
+      "sprintS": 78
+     },
+     "toWayOut": {
+      "firmM": 391,
+      "metres": 390,
+      "walkS": 130,
+      "sprintS": 85
+     },
+     "straightFromTunnelMouthM": 192
+    }
+   ],
+   "grounds": [
+    {
+     "id": 24,
+     "name": "the Raptor Safari",
+     "head": 12,
+     "hunter": true,
+     "species": "velociraptor",
+     "out": true,
+     "cells": 18,
+     "areaM2": 10368,
+     "packsFromIt": [
+      {
+       "id": 7,
+       "count": 2
+      },
+      {
+       "id": 8,
+       "count": 2
+      },
+      {
+       "id": 10,
+       "count": 2
+      },
+      {
+       "id": 13,
+       "count": 2
+      },
+      {
+       "id": 14,
+       "count": 2
+      },
+      {
+       "id": 15,
+       "count": 2
+      }
+     ],
+     "front": {
+      "cell": 303,
+      "col": 3,
+      "row": 10,
+      "x": 84,
+      "z": 252
+     },
+     "back": null,
+     "fromTunnelMouth": {
+      "firmM": 274,
+      "metres": 263,
+      "walkS": 91,
+      "sprintS": 59
+     },
+     "toWayOut": {
+      "firmM": 437,
+      "metres": 420,
+      "walkS": 146,
+      "sprintS": 95
+     },
+     "straightFromTunnelMouthM": 187
+    },
+    {
+     "id": 25,
+     "name": "the hunting ground",
+     "head": 10,
+     "hunter": true,
+     "species": "velociraptor",
+     "out": true,
+     "cells": 15,
+     "areaM2": 8640,
+     "packsFromIt": [
+      {
+       "id": 3,
+       "count": 2
+      },
+      {
+       "id": 5,
+       "count": 2
+      },
+      {
+       "id": 6,
+       "count": 2
+      },
+      {
+       "id": 9,
+       "count": 2
+      },
+      {
+       "id": 12,
+       "count": 2
+      }
+     ],
+     "front": {
+      "cell": 375,
+      "col": 15,
+      "row": 12,
+      "x": 372,
+      "z": 300
+     },
+     "back": null,
+     "fromTunnelMouth": {
+      "firmM": 334,
+      "metres": 333,
+      "walkS": 111,
+      "sprintS": 72
+     },
+     "toWayOut": {
+      "firmM": 264,
+      "metres": 264,
+      "walkS": 88,
+      "sprintS": 57
+     },
+     "straightFromTunnelMouthM": 255
+    }
+   ],
+   "stations": [
+    {
+     "cell": 433,
+     "col": 13,
+     "row": 14,
+     "x": 324,
+     "z": 348,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 373,
+      "metres": 372,
+      "walkS": 124,
+      "sprintS": 81
+     },
+     "toWayOut": {
+      "firmM": 332,
+      "metres": 332,
+      "walkS": 111,
+      "sprintS": 72
+     },
+     "straightFromTunnelMouthM": 268
+    },
+    {
+     "cell": 213,
+     "col": 3,
+     "row": 7,
+     "x": 84,
+     "z": 180,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 1,
+     "fromTunnelMouth": {
+      "firmM": 202,
+      "metres": 191,
+      "walkS": 67,
+      "sprintS": 43
+     },
+     "toWayOut": {
+      "firmM": 404,
+      "metres": 379,
+      "walkS": 135,
+      "sprintS": 88
+     },
+     "straightFromTunnelMouthM": 140
+    },
+    {
+     "cell": 43,
+     "col": 13,
+     "row": 1,
+     "x": 324,
+     "z": 36,
+     "dark": false,
+     "supplied": false,
+     "rounds": 3,
+     "woundRounds": 1,
+     "poweredBy": null,
+     "waiting": 1,
+     "fromTunnelMouth": {
+      "firmM": 178,
+      "metres": 150,
+      "walkS": 59,
+      "sprintS": 38
+     },
+     "toWayOut": {
+      "firmM": 48,
+      "metres": 48,
+      "walkS": 16,
+      "sprintS": 9
+     },
+     "straightFromTunnelMouthM": 140
+    },
+    {
+     "cell": 198,
+     "col": 18,
+     "row": 6,
+     "x": 444,
+     "z": 156,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 270,
+      "metres": 260,
+      "walkS": 90,
+      "sprintS": 58
+     },
+     "toWayOut": {
+      "firmM": 190,
+      "metres": 179,
+      "walkS": 63,
+      "sprintS": 40
+     },
+     "straightFromTunnelMouthM": 245
+    },
+    {
+     "cell": 486,
+     "col": 6,
+     "row": 16,
+     "x": 156,
+     "z": 396,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 442,
+      "metres": 419,
+      "walkS": 147,
+      "sprintS": 96
+     },
+     "toWayOut": {
+      "firmM": 507,
+      "metres": 486,
+      "walkS": 169,
+      "sprintS": 111
+     },
+     "straightFromTunnelMouthM": 292
+    },
+    {
+     "cell": 531,
+     "col": 21,
+     "row": 17,
+     "x": 516,
+     "z": 420,
+     "dark": false,
+     "supplied": false,
+     "rounds": 2,
+     "woundRounds": 1,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 555,
+      "metres": 534,
+      "walkS": 185,
+      "sprintS": 121
+     },
+     "toWayOut": {
+      "firmM": 486,
+      "metres": 465,
+      "walkS": 162,
+      "sprintS": 106
+     },
+     "straightFromTunnelMouthM": 441
+    },
+    {
+     "cell": 75,
+     "col": 15,
+     "row": 2,
+     "x": 372,
+     "z": 60,
+     "dark": false,
+     "supplied": false,
+     "rounds": 3,
+     "woundRounds": 2,
+     "poweredBy": null,
+     "waiting": 1,
+     "fromTunnelMouth": {
+      "firmM": 188,
+      "metres": 188,
+      "walkS": 63,
+      "sprintS": 40
+     },
+     "toWayOut": {
+      "firmM": 24,
+      "metres": 24,
+      "walkS": 8,
+      "sprintS": 4
+     },
+     "straightFromTunnelMouthM": 175
+    },
+    {
+     "cell": 274,
+     "col": 4,
+     "row": 9,
+     "x": 108,
+     "z": 228,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 251,
+      "metres": 229,
+      "walkS": 84,
+      "sprintS": 54
+     },
+     "toWayOut": {
+      "firmM": 403,
+      "metres": 386,
+      "walkS": 134,
+      "sprintS": 88
+     },
+     "straightFromTunnelMouthM": 154
+    },
+    {
+     "cell": 47,
+     "col": 17,
+     "row": 1,
+     "x": 420,
+     "z": 36,
+     "dark": false,
+     "supplied": false,
+     "rounds": 3,
+     "woundRounds": 1,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 246,
+      "metres": 246,
+      "walkS": 82,
+      "sprintS": 53
+     },
+     "toWayOut": {
+      "firmM": 57,
+      "metres": 57,
+      "walkS": 19,
+      "sprintS": 11
+     },
+     "straightFromTunnelMouthM": 228
+    },
+    {
+     "cell": 540,
+     "col": 0,
+     "row": 18,
+     "x": 12,
+     "z": 444,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 542,
+      "metres": 487,
+      "walkS": 181,
+      "sprintS": 118
+     },
+     "toWayOut": {
+      "firmM": 677,
+      "metres": 644,
+      "walkS": 226,
+      "sprintS": 149
+     },
+     "straightFromTunnelMouthM": 387
+    }
+   ],
+   "closedCenters": 0,
+   "jobs": {
+    "onTheBoard": 5,
+    "needed": 3,
+    "relays": [
+     {
+      "order": 0,
+      "id": 0,
+      "kind": "lead",
+      "pen": null,
+      "onTheBoard": true,
+      "box": {
+       "x": 355.5,
+       "z": 28.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 196,
+       "metres": 181,
+       "walkS": 65,
+       "sprintS": 42
+      },
+      "toWayOut": {
+       "firmM": 17,
+       "metres": 17,
+       "walkS": 6,
+       "sprintS": 3
+      },
+      "straightFromTunnelMouthM": 171
+     },
+     {
+      "order": 1,
+      "id": 1,
+      "kind": "exhibit",
+      "pen": 3,
+      "onTheBoard": true,
+      "box": {
+       "x": 619.5,
+       "z": 4.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 455,
+       "metres": 455,
+       "walkS": 152,
+       "sprintS": 99
+      },
+      "toWayOut": {
+       "firmM": 257,
+       "metres": 257,
+       "walkS": 86,
+       "sprintS": 55
+      },
+      "straightFromTunnelMouthM": 428
+     },
+     {
+      "order": 2,
+      "id": 2,
+      "kind": "exhibit",
+      "pen": 7,
+      "onTheBoard": true,
+      "box": {
+       "x": 523.5,
+       "z": 388.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 524,
+       "metres": 502,
+       "walkS": 175,
+       "sprintS": 114
+      },
+      "toWayOut": {
+       "firmM": 454,
+       "metres": 433,
+       "walkS": 151,
+       "sprintS": 99
+      },
+      "straightFromTunnelMouthM": 425
+     },
+     {
+      "order": 3,
+      "id": 3,
+      "kind": "exhibit",
+      "pen": 6,
+      "onTheBoard": true,
+      "box": {
+       "x": 4.5,
+       "z": 412.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 510,
+       "metres": 467,
+       "walkS": 170,
+       "sprintS": 111
+      },
+      "toWayOut": {
+       "firmM": 658,
+       "metres": 642,
+       "walkS": 219,
+       "sprintS": 144
+      },
+      "straightFromTunnelMouthM": 364
+     },
+     {
+      "order": 4,
+      "id": 4,
+      "kind": "exhibit",
+      "pen": 4,
+      "onTheBoard": true,
+      "box": {
+       "x": 172.5,
+       "z": 220.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 279,
+       "metres": 237,
+       "walkS": 93,
+       "sprintS": 60
+      },
+      "toWayOut": {
+       "firmM": 338,
+       "metres": 337,
+       "walkS": 113,
+       "sprintS": 73
+      },
+      "straightFromTunnelMouthM": 117
+     }
+    ]
+   },
+   "packs": [
+    {
+     "id": 0,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 3,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 6,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 21.1,
+      "z": 420
+     },
+     "cell": 510,
+     "fromTunnelMouth": {
+      "firmM": 514,
+      "metres": 459,
+      "walkS": 171,
+      "sprintS": 112
+     }
+    },
+    {
+     "id": 1,
+     "species": "dilophosaurus",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 18,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 192.3,
+      "z": 204
+     },
+     "cell": 248,
+     "fromTunnelMouth": {
+      "firmM": 277,
+      "metres": 237,
+      "walkS": 92,
+      "sprintS": 60
+     }
+    },
+    {
+     "id": 2,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 3,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 17,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 332,
+      "z": 84
+     },
+     "cell": 103,
+     "fromTunnelMouth": {
+      "firmM": 145,
+      "metres": 138,
+      "walkS": 48,
+      "sprintS": 30
+     }
+    },
+    {
+     "id": 3,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 540,
+      "z": 30.8
+     },
+     "cell": 52,
+     "fromTunnelMouth": {
+      "firmM": 381,
+      "metres": 377,
+      "walkS": 127,
+      "sprintS": 83
+     }
+    },
+    {
+     "id": 4,
+     "species": "dilophosaurus",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 1,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 7,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 516,
+      "z": 148.3
+     },
+     "cell": 201,
+     "fromTunnelMouth": {
+      "firmM": 344,
+      "metres": 329,
+      "walkS": 115,
+      "sprintS": 74
+     }
+    },
+    {
+     "id": 5,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 492,
+      "z": 337.6
+     },
+     "cell": 440,
+     "fromTunnelMouth": {
+      "firmM": 463,
+      "metres": 434,
+      "walkS": 154,
+      "sprintS": 101
+     }
+    },
+    {
+     "id": 6,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 387.7,
+      "z": 156
+     },
+     "cell": 196,
+     "fromTunnelMouth": {
+      "firmM": 204,
+      "metres": 203,
+      "walkS": 68,
+      "sprintS": 43
+     }
+    },
+    {
+     "id": 7,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 132,
+      "z": 180
+     },
+     "cell": 215,
+     "fromTunnelMouth": {
+      "firmM": 212,
+      "metres": 183,
+      "walkS": 71,
+      "sprintS": 45
+     }
+    },
+    {
+     "id": 8,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 84,
+      "z": 392.9
+     },
+     "cell": 483,
+     "fromTunnelMouth": {
+      "firmM": 444,
+      "metres": 405,
+      "walkS": 148,
+      "sprintS": 97
+     }
+    },
+    {
+     "id": 9,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 355.7,
+      "z": 300
+     },
+     "cell": 374,
+     "fromTunnelMouth": {
+      "firmM": 332,
+      "metres": 326,
+      "walkS": 111,
+      "sprintS": 72
+     }
+    },
+    {
+     "id": 10,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 156,
+      "z": 280.6
+     },
+     "cell": 336,
+     "fromTunnelMouth": {
+      "firmM": 321,
+      "metres": 293,
+      "walkS": 107,
+      "sprintS": 69
+     }
+    },
+    {
+     "id": 11,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 3,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 6,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 108,
+      "z": 351.3
+     },
+     "cell": 424,
+     "fromTunnelMouth": {
+      "firmM": 404,
+      "metres": 363,
+      "walkS": 135,
+      "sprintS": 88
+     }
+    },
+    {
+     "id": 12,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 324,
+      "z": 434.3
+     },
+     "cell": 553,
+     "fromTunnelMouth": {
+      "firmM": 470,
+      "metres": 458,
+      "walkS": 157,
+      "sprintS": 102
+     }
+    },
+    {
+     "id": 13,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 252,
+      "z": 278
+     },
+     "cell": 340,
+     "fromTunnelMouth": null
+    },
+    {
+     "id": 14,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 514.2,
+      "z": 85.8
+     },
+     "cell": 111,
+     "fromTunnelMouth": {
+      "firmM": 360,
+      "metres": 332,
+      "walkS": 120,
+      "sprintS": 78
+     }
+    },
+    {
+     "id": 15,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 206.4,
+      "z": 372
+     },
+     "cell": 458,
+     "fromTunnelMouth": {
+      "firmM": 438,
+      "metres": 406,
+      "walkS": 146,
+      "sprintS": 95
+     }
+    },
+    {
+     "id": 16,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 17,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 216,
+      "z": 96
+     },
+     "cell": 129,
+     "fromTunnelMouth": {
+      "firmM": 17,
+      "metres": 17,
+      "walkS": 6,
+      "sprintS": 3
+     }
+    }
+   ],
+   "awake": {
+    "gallimimus": {
+     "heads": 1,
+     "packs": 0
+    },
+    "stegosaurus": {
+     "heads": 1,
+     "packs": 0
+    },
+    "triceratops": {
+     "heads": 1,
+     "packs": 0
+    },
+    "velociraptor": {
+     "heads": 30,
+     "packs": 15
+    },
+    "dilophosaurus": {
+     "heads": 4,
+     "packs": 2
+    }
+   },
+   "largeAwake": [
+    {
+     "pen": 2,
+     "species": "gallimimus",
+     "state": "loose",
+     "role": "flock",
+     "patrolStops": 0,
+     "start": {
+      "x": 132,
+      "z": 300
+     }
+    },
+    {
+     "pen": 3,
+     "species": "stegosaurus",
+     "state": "loose",
+     "role": "large, tailSwing",
+     "patrolStops": 0,
+     "start": {
+      "x": 600,
+      "z": 72
+     }
+    },
+    {
+     "pen": 5,
+     "species": "triceratops",
+     "state": "loose",
+     "role": "large, charge",
+     "patrolStops": 0,
+     "start": {
+      "x": 432,
+      "z": 240
+     }
+    },
+    {
+     "pen": 12,
+     "species": "tyrannosaurus",
+     "state": "headline",
+     "role": "large, hunt",
+     "patrolStops": 0,
+     "start": {
+      "x": 564,
+      "z": 252
+     }
+    }
+   ],
+   "held": [
+    {
+     "pen": 4,
+     "species": "diplodocus"
+    }
+   ],
+   "tunnels": []
+  },
+  {
+   "nightSeed": 3,
+   "timing": {
+    "cutMs": 460,
+    "generateMs": 144,
+    "fieldsMs": 578
+   },
+   "size": {
+    "cells": {
+     "w": 30,
+     "h": 20
+    },
+    "metres": {
+     "w": 720,
+     "h": 480
+    },
+    "nav": {
+     "cols": 720,
+     "rows": 480,
+     "cellM": 1,
+     "walkableM2": 317929
+    },
+    "grid": {
+     "open": 264,
+     "path": 145,
+     "station": 10,
+     "strongpoint": 1,
+     "emptyPen": 102,
+     "blocked": 37,
+     "bunker": 1,
+     "gate": 1,
+     "heldPen": 24,
+     "forest": 15
+    }
+   },
+   "walks": {
+    "walkCells": 287,
+    "walkM": 6888,
+    "serviceRoadCells": 0,
+    "tourCells": 129,
+    "tourM": 3096,
+    "estimateMinutes": 80.28428571428572,
+    "routeAllJobs": {
+     "jobs": 5,
+     "metres": 2062,
+     "walkS": 741,
+     "sprintS": 484,
+     "firmM": 2225
+    },
+    "routeKJobs": {
+     "jobs": 3,
+     "metres": 1330,
+     "walkS": 477,
+     "sprintS": 312,
+     "firmM": 1435
+    }
+   },
+   "tunnelMouth": {
+    "cell": 128,
+    "col": 8,
+    "row": 4,
+    "x": 204,
+    "z": 108,
+    "note": "level.door: the cell outside the command center door, where the opening tunnel comes out"
+   },
+   "wayOut": {
+    "kind": "helicopter pad (strongpoint)",
+    "cell": 45,
+    "col": 15,
+    "row": 1,
+    "x": 372,
+    "z": 36,
+    "fromTunnelMouth": {
+     "firmM": 211,
+     "metres": 198,
+     "walkS": 70,
+     "sprintS": 45
+    },
+    "toWayOut": {
+     "firmM": 0,
+     "metres": 0,
+     "walkS": 0,
+     "sprintS": 0
+    },
+    "straightFromTunnelMouthM": 183
+   },
+   "start": {
+    "rounds": 6,
+    "armed": false
+   },
+   "headline": {
+    "pen": 12,
+    "species": "tyrannosaurus",
+    "alpha": false
+   },
+   "bigOne": {
+    "pen": 12,
+    "species": "tyrannosaurus",
+    "start": {
+     "x": 564,
+     "z": 252
+    },
+    "phase": "away"
+   },
+   "pens": [
+    {
+     "id": 2,
+     "species": "gallimimus",
+     "role": "flock",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 334,
+       "col": 4,
+       "row": 11,
+       "x": 108,
+       "z": 276
+      },
+      "outside": {
+       "cell": 304,
+       "col": 4,
+       "row": 10,
+       "x": 108,
+       "z": 252
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 275,
+      "metres": 253,
+      "walkS": 92,
+      "sprintS": 59
+     },
+     "toWayOut": {
+      "firmM": 415,
+      "metres": 399,
+      "walkS": 138,
+      "sprintS": 90
+     },
+     "straightFromTunnelMouthM": 173
+    },
+    {
+     "id": 3,
+     "species": "stegosaurus",
+     "role": "large, tailSwing",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 16,
+     "areaM2": 9216,
+     "sideM": {
+      "w": 96,
+      "h": 96
+     },
+     "gate": {
+      "inside": {
+       "cell": 53,
+       "col": 23,
+       "row": 1,
+       "x": 564,
+       "z": 36
+      },
+      "outside": {
+       "cell": 23,
+       "col": 23,
+       "row": 0,
+       "x": 564,
+       "z": 12
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 109,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 400,
+      "metres": 400,
+      "walkS": 133,
+      "sprintS": 87
+     },
+     "toWayOut": {
+      "firmM": 202,
+      "metres": 202,
+      "walkS": 67,
+      "sprintS": 43
+     },
+     "straightFromTunnelMouthM": 373
+    },
+    {
+     "id": 4,
+     "species": "diplodocus",
+     "role": "gentle",
+     "fence": 1,
+     "state": "held",
+     "night": "in",
+     "headsAwake": 0,
+     "headsHeld": 1,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 25,
+     "areaM2": 14400,
+     "sideM": {
+      "w": 120,
+      "h": 120
+     },
+     "gate": {
+      "inside": {
+       "cell": 218,
+       "col": 8,
+       "row": 7,
+       "x": 204,
+       "z": 180
+      },
+      "outside": {
+       "cell": 188,
+       "col": 8,
+       "row": 6,
+       "x": 204,
+       "z": 156
+      },
+      "shut": true
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 266,
+      "metres": 232,
+      "walkS": 89,
+      "sprintS": 57
+     },
+     "toWayOut": {
+      "firmM": 261,
+      "metres": 260,
+      "walkS": 87,
+      "sprintS": 56
+     },
+     "straightFromTunnelMouthM": 48
+    },
+    {
+     "id": 5,
+     "species": "triceratops",
+     "role": "large, charge",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 16,
+     "areaM2": 9216,
+     "sideM": {
+      "w": 96,
+      "h": 96
+     },
+     "gate": {
+      "inside": {
+       "cell": 256,
+       "col": 16,
+       "row": 8,
+       "x": 396,
+       "z": 204
+      },
+      "outside": {
+       "cell": 226,
+       "col": 16,
+       "row": 7,
+       "x": 396,
+       "z": 180
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 183,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 224,
+      "metres": 223,
+      "walkS": 75,
+      "sprintS": 48
+     },
+     "toWayOut": {
+      "firmM": 154,
+      "metres": 154,
+      "walkS": 51,
+      "sprintS": 32
+     },
+     "straightFromTunnelMouthM": 205
+    },
+    {
+     "id": 6,
+     "species": "velociraptor",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 4,
+     "headsHeld": 0,
+     "packsFromIt": [
+      0,
+      11
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 481,
+       "col": 1,
+       "row": 16,
+       "x": 36,
+       "z": 396
+      },
+      "outside": {
+       "cell": 451,
+       "col": 1,
+       "row": 15,
+       "x": 36,
+       "z": 372
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 454,
+      "metres": 405,
+      "walkS": 151,
+      "sprintS": 99
+     },
+     "toWayOut": {
+      "firmM": 604,
+      "metres": 548,
+      "walkS": 201,
+      "sprintS": 132
+     },
+     "straightFromTunnelMouthM": 313
+    },
+    {
+     "id": 7,
+     "species": "dilophosaurus",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 2,
+     "headsHeld": 0,
+     "packsFromIt": [
+      4
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 470,
+       "col": 20,
+       "row": 15,
+       "x": 492,
+       "z": 372
+      },
+      "outside": {
+       "cell": 471,
+       "col": 21,
+       "row": 15,
+       "x": 516,
+       "z": 372
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 507,
+      "metres": 486,
+      "walkS": 169,
+      "sprintS": 111
+     },
+     "toWayOut": {
+      "firmM": 438,
+      "metres": 417,
+      "walkS": 146,
+      "sprintS": 95
+     },
+     "straightFromTunnelMouthM": 409
+    },
+    {
+     "id": 12,
+     "species": "tyrannosaurus",
+     "role": "large, hunt",
+     "fence": 2,
+     "state": "headline",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": true,
+     "headline": true,
+     "cells": 25,
+     "areaM2": 14400,
+     "sideM": {
+      "w": 120,
+      "h": 120
+     },
+     "gate": {
+      "inside": {
+       "cell": 261,
+       "col": 21,
+       "row": 8,
+       "x": 516,
+       "z": 204
+      },
+      "outside": {
+       "cell": 231,
+       "col": 21,
+       "row": 7,
+       "x": 516,
+       "z": 180
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 344,
+      "metres": 342,
+      "walkS": 115,
+      "sprintS": 74
+     },
+     "toWayOut": {
+      "firmM": 249,
+      "metres": 233,
+      "walkS": 83,
+      "sprintS": 53
+     },
+     "straightFromTunnelMouthM": 320
+    },
+    {
+     "id": 17,
+     "species": "velociraptor",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 4,
+     "headsHeld": 0,
+     "packsFromIt": [
+      2,
+      16
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 49,
+       "col": 19,
+       "row": 1,
+       "x": 468,
+       "z": 36
+      },
+      "outside": {
+       "cell": 19,
+       "col": 19,
+       "row": 0,
+       "x": 468,
+       "z": 12
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 304,
+      "metres": 304,
+      "walkS": 101,
+      "sprintS": 66
+     },
+     "toWayOut": {
+      "firmM": 106,
+      "metres": 106,
+      "walkS": 35,
+      "sprintS": 22
+     },
+     "straightFromTunnelMouthM": 281
+    },
+    {
+     "id": 18,
+     "species": "dilophosaurus",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 2,
+     "headsHeld": 0,
+     "packsFromIt": [
+      1
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 398,
+       "col": 8,
+       "row": 13,
+       "x": 204,
+       "z": 324
+      },
+      "outside": {
+       "cell": 368,
+       "col": 8,
+       "row": 12,
+       "x": 204,
+       "z": 300
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 358,
+      "metres": 334,
+      "walkS": 119,
+      "sprintS": 78
+     },
+     "toWayOut": {
+      "firmM": 391,
+      "metres": 390,
+      "walkS": 130,
+      "sprintS": 85
+     },
+     "straightFromTunnelMouthM": 192
+    }
+   ],
+   "grounds": [
+    {
+     "id": 24,
+     "name": "the Raptor Safari",
+     "head": 12,
+     "hunter": true,
+     "species": "velociraptor",
+     "out": true,
+     "cells": 18,
+     "areaM2": 10368,
+     "packsFromIt": [
+      {
+       "id": 7,
+       "count": 2
+      },
+      {
+       "id": 8,
+       "count": 2
+      },
+      {
+       "id": 9,
+       "count": 2
+      },
+      {
+       "id": 10,
+       "count": 2
+      },
+      {
+       "id": 14,
+       "count": 2
+      },
+      {
+       "id": 15,
+       "count": 2
+      }
+     ],
+     "front": {
+      "cell": 303,
+      "col": 3,
+      "row": 10,
+      "x": 84,
+      "z": 252
+     },
+     "back": null,
+     "fromTunnelMouth": {
+      "firmM": 277,
+      "metres": 266,
+      "walkS": 92,
+      "sprintS": 60
+     },
+     "toWayOut": {
+      "firmM": 437,
+      "metres": 420,
+      "walkS": 146,
+      "sprintS": 95
+     },
+     "straightFromTunnelMouthM": 187
+    },
+    {
+     "id": 25,
+     "name": "the hunting ground",
+     "head": 10,
+     "hunter": true,
+     "species": "velociraptor",
+     "out": true,
+     "cells": 15,
+     "areaM2": 8640,
+     "packsFromIt": [
+      {
+       "id": 3,
+       "count": 2
+      },
+      {
+       "id": 5,
+       "count": 2
+      },
+      {
+       "id": 6,
+       "count": 2
+      },
+      {
+       "id": 12,
+       "count": 2
+      },
+      {
+       "id": 13,
+       "count": 2
+      }
+     ],
+     "front": {
+      "cell": 375,
+      "col": 15,
+      "row": 12,
+      "x": 372,
+      "z": 300
+     },
+     "back": null,
+     "fromTunnelMouth": {
+      "firmM": 334,
+      "metres": 333,
+      "walkS": 111,
+      "sprintS": 72
+     },
+     "toWayOut": {
+      "firmM": 264,
+      "metres": 264,
+      "walkS": 88,
+      "sprintS": 57
+     },
+     "straightFromTunnelMouthM": 255
+    }
+   ],
+   "stations": [
+    {
+     "cell": 433,
+     "col": 13,
+     "row": 14,
+     "x": 324,
+     "z": 348,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 373,
+      "metres": 372,
+      "walkS": 124,
+      "sprintS": 81
+     },
+     "toWayOut": {
+      "firmM": 332,
+      "metres": 332,
+      "walkS": 111,
+      "sprintS": 72
+     },
+     "straightFromTunnelMouthM": 268
+    },
+    {
+     "cell": 213,
+     "col": 3,
+     "row": 7,
+     "x": 84,
+     "z": 180,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 1,
+     "fromTunnelMouth": {
+      "firmM": 202,
+      "metres": 191,
+      "walkS": 67,
+      "sprintS": 43
+     },
+     "toWayOut": {
+      "firmM": 404,
+      "metres": 379,
+      "walkS": 135,
+      "sprintS": 88
+     },
+     "straightFromTunnelMouthM": 140
+    },
+    {
+     "cell": 43,
+     "col": 13,
+     "row": 1,
+     "x": 324,
+     "z": 36,
+     "dark": false,
+     "supplied": false,
+     "rounds": 3,
+     "woundRounds": 1,
+     "poweredBy": null,
+     "waiting": 1,
+     "fromTunnelMouth": {
+      "firmM": 178,
+      "metres": 150,
+      "walkS": 59,
+      "sprintS": 38
+     },
+     "toWayOut": {
+      "firmM": 48,
+      "metres": 48,
+      "walkS": 16,
+      "sprintS": 9
+     },
+     "straightFromTunnelMouthM": 140
+    },
+    {
+     "cell": 198,
+     "col": 18,
+     "row": 6,
+     "x": 444,
+     "z": 156,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 270,
+      "metres": 260,
+      "walkS": 90,
+      "sprintS": 58
+     },
+     "toWayOut": {
+      "firmM": 190,
+      "metres": 179,
+      "walkS": 63,
+      "sprintS": 40
+     },
+     "straightFromTunnelMouthM": 245
+    },
+    {
+     "cell": 486,
+     "col": 6,
+     "row": 16,
+     "x": 156,
+     "z": 396,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 442,
+      "metres": 419,
+      "walkS": 147,
+      "sprintS": 96
+     },
+     "toWayOut": {
+      "firmM": 507,
+      "metres": 486,
+      "walkS": 169,
+      "sprintS": 111
+     },
+     "straightFromTunnelMouthM": 292
+    },
+    {
+     "cell": 531,
+     "col": 21,
+     "row": 17,
+     "x": 516,
+     "z": 420,
+     "dark": false,
+     "supplied": false,
+     "rounds": 2,
+     "woundRounds": 1,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 555,
+      "metres": 534,
+      "walkS": 185,
+      "sprintS": 121
+     },
+     "toWayOut": {
+      "firmM": 486,
+      "metres": 465,
+      "walkS": 162,
+      "sprintS": 106
+     },
+     "straightFromTunnelMouthM": 441
+    },
+    {
+     "cell": 75,
+     "col": 15,
+     "row": 2,
+     "x": 372,
+     "z": 60,
+     "dark": false,
+     "supplied": false,
+     "rounds": 3,
+     "woundRounds": 2,
+     "poweredBy": null,
+     "waiting": 1,
+     "fromTunnelMouth": {
+      "firmM": 188,
+      "metres": 188,
+      "walkS": 63,
+      "sprintS": 40
+     },
+     "toWayOut": {
+      "firmM": 24,
+      "metres": 24,
+      "walkS": 8,
+      "sprintS": 4
+     },
+     "straightFromTunnelMouthM": 175
+    },
+    {
+     "cell": 274,
+     "col": 4,
+     "row": 9,
+     "x": 108,
+     "z": 228,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 251,
+      "metres": 229,
+      "walkS": 84,
+      "sprintS": 54
+     },
+     "toWayOut": {
+      "firmM": 403,
+      "metres": 386,
+      "walkS": 134,
+      "sprintS": 88
+     },
+     "straightFromTunnelMouthM": 154
+    },
+    {
+     "cell": 47,
+     "col": 17,
+     "row": 1,
+     "x": 420,
+     "z": 36,
+     "dark": false,
+     "supplied": false,
+     "rounds": 3,
+     "woundRounds": 1,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 246,
+      "metres": 246,
+      "walkS": 82,
+      "sprintS": 53
+     },
+     "toWayOut": {
+      "firmM": 57,
+      "metres": 57,
+      "walkS": 19,
+      "sprintS": 11
+     },
+     "straightFromTunnelMouthM": 228
+    },
+    {
+     "cell": 540,
+     "col": 0,
+     "row": 18,
+     "x": 12,
+     "z": 444,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 537,
+      "metres": 487,
+      "walkS": 179,
+      "sprintS": 117
+     },
+     "toWayOut": {
+      "firmM": 677,
+      "metres": 644,
+      "walkS": 226,
+      "sprintS": 149
+     },
+     "straightFromTunnelMouthM": 387
+    }
+   ],
+   "closedCenters": 0,
+   "jobs": {
+    "onTheBoard": 5,
+    "needed": 3,
+    "relays": [
+     {
+      "order": 0,
+      "id": 0,
+      "kind": "lead",
+      "pen": null,
+      "onTheBoard": true,
+      "box": {
+       "x": 355.5,
+       "z": 28.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 196,
+       "metres": 181,
+       "walkS": 65,
+       "sprintS": 42
+      },
+      "toWayOut": {
+       "firmM": 17,
+       "metres": 17,
+       "walkS": 6,
+       "sprintS": 3
+      },
+      "straightFromTunnelMouthM": 171
+     },
+     {
+      "order": 1,
+      "id": 1,
+      "kind": "exhibit",
+      "pen": 3,
+      "onTheBoard": true,
+      "box": {
+       "x": 619.5,
+       "z": 4.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 455,
+       "metres": 455,
+       "walkS": 152,
+       "sprintS": 99
+      },
+      "toWayOut": {
+       "firmM": 257,
+       "metres": 257,
+       "walkS": 86,
+       "sprintS": 55
+      },
+      "straightFromTunnelMouthM": 428
+     },
+     {
+      "order": 2,
+      "id": 2,
+      "kind": "exhibit",
+      "pen": 7,
+      "onTheBoard": true,
+      "box": {
+       "x": 523.5,
+       "z": 388.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 524,
+       "metres": 502,
+       "walkS": 175,
+       "sprintS": 114
+      },
+      "toWayOut": {
+       "firmM": 454,
+       "metres": 433,
+       "walkS": 151,
+       "sprintS": 99
+      },
+      "straightFromTunnelMouthM": 425
+     },
+     {
+      "order": 3,
+      "id": 3,
+      "kind": "exhibit",
+      "pen": 6,
+      "onTheBoard": true,
+      "box": {
+       "x": 4.5,
+       "z": 412.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 505,
+       "metres": 455,
+       "walkS": 168,
+       "sprintS": 110
+      },
+      "toWayOut": {
+       "firmM": 654,
+       "metres": 599,
+       "walkS": 218,
+       "sprintS": 143
+      },
+      "straightFromTunnelMouthM": 364
+     },
+     {
+      "order": 4,
+      "id": 4,
+      "kind": "exhibit",
+      "pen": 4,
+      "onTheBoard": true,
+      "box": {
+       "x": 172.5,
+       "z": 220.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 279,
+       "metres": 237,
+       "walkS": 93,
+       "sprintS": 60
+      },
+      "toWayOut": {
+       "firmM": 338,
+       "metres": 337,
+       "walkS": 113,
+       "sprintS": 73
+      },
+      "straightFromTunnelMouthM": 117
+     }
+    ]
+   },
+   "packs": [
+    {
+     "id": 0,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 3,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 6,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 26.6,
+      "z": 434.6
+     },
+     "cell": 541,
+     "fromTunnelMouth": {
+      "firmM": 523,
+      "metres": 473,
+      "walkS": 174,
+      "sprintS": 114
+     }
+    },
+    {
+     "id": 1,
+     "species": "dilophosaurus",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 18,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 194.3,
+      "z": 228
+     },
+     "cell": 278,
+     "fromTunnelMouth": null
+    },
+    {
+     "id": 2,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 3,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 17,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 588,
+      "z": 29.7
+     },
+     "cell": 54,
+     "fromTunnelMouth": {
+      "firmM": 428,
+      "metres": 425,
+      "walkS": 143,
+      "sprintS": 93
+     }
+    },
+    {
+     "id": 3,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 444,
+      "z": 38.3
+     },
+     "cell": 48,
+     "fromTunnelMouth": {
+      "firmM": 269,
+      "metres": 269,
+      "walkS": 90,
+      "sprintS": 58
+     }
+    },
+    {
+     "id": 4,
+     "species": "dilophosaurus",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 1,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 7,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 501.9,
+      "z": 204
+     },
+     "cell": 260,
+     "fromTunnelMouth": {
+      "firmM": 346,
+      "metres": 337,
+      "walkS": 115,
+      "sprintS": 75
+     }
+    },
+    {
+     "id": 5,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 468,
+      "z": 330.3
+     },
+     "cell": 409,
+     "fromTunnelMouth": {
+      "firmM": 439,
+      "metres": 407,
+      "walkS": 146,
+      "sprintS": 96
+     }
+    },
+    {
+     "id": 6,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 395.5,
+      "z": 156
+     },
+     "cell": 196,
+     "fromTunnelMouth": {
+      "firmM": 216,
+      "metres": 211,
+      "walkS": 72,
+      "sprintS": 46
+     }
+    },
+    {
+     "id": 7,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 132,
+      "z": 180
+     },
+     "cell": 215,
+     "fromTunnelMouth": {
+      "firmM": 212,
+      "metres": 183,
+      "walkS": 71,
+      "sprintS": 45
+     }
+    },
+    {
+     "id": 8,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 84,
+      "z": 362.8
+     },
+     "cell": 453,
+     "fromTunnelMouth": {
+      "firmM": 409,
+      "metres": 376,
+      "walkS": 136,
+      "sprintS": 89
+     }
+    },
+    {
+     "id": 9,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 108,
+      "z": 152.8
+     },
+     "cell": 184,
+     "fromTunnelMouth": {
+      "firmM": 168,
+      "metres": 153,
+      "walkS": 56,
+      "sprintS": 35
+     }
+    },
+    {
+     "id": 10,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 151,
+      "z": 156
+     },
+     "cell": 186,
+     "fromTunnelMouth": {
+      "firmM": 206,
+      "metres": 178,
+      "walkS": 69,
+      "sprintS": 44
+     }
+    },
+    {
+     "id": 11,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 3,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 6,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 156,
+      "z": 434.1
+     },
+     "cell": 546,
+     "fromTunnelMouth": {
+      "firmM": 481,
+      "metres": 457,
+      "walkS": 160,
+      "sprintS": 105
+     }
+    },
+    {
+     "id": 12,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 396,
+      "z": 429.5
+     },
+     "cell": 526,
+     "fromTunnelMouth": {
+      "firmM": 510,
+      "metres": 498,
+      "walkS": 170,
+      "sprintS": 111
+     }
+    },
+    {
+     "id": 13,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 276,
+      "z": 276.7
+     },
+     "cell": 341,
+     "fromTunnelMouth": null
+    },
+    {
+     "id": 14,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 474.9,
+      "z": 60
+     },
+     "cell": 79,
+     "fromTunnelMouth": {
+      "firmM": 298,
+      "metres": 290,
+      "walkS": 99,
+      "sprintS": 64
+     }
+    },
+    {
+     "id": 15,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 287.3,
+      "z": 396
+     },
+     "cell": 491,
+     "fromTunnelMouth": {
+      "firmM": 436,
+      "metres": 435,
+      "walkS": 145,
+      "sprintS": 95
+     }
+    },
+    {
+     "id": 16,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 17,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 216,
+      "z": 96
+     },
+     "cell": 129,
+     "fromTunnelMouth": {
+      "firmM": 17,
+      "metres": 17,
+      "walkS": 6,
+      "sprintS": 3
+     }
+    }
+   ],
+   "awake": {
+    "gallimimus": {
+     "heads": 1,
+     "packs": 0
+    },
+    "stegosaurus": {
+     "heads": 1,
+     "packs": 0
+    },
+    "triceratops": {
+     "heads": 1,
+     "packs": 0
+    },
+    "velociraptor": {
+     "heads": 30,
+     "packs": 15
+    },
+    "dilophosaurus": {
+     "heads": 4,
+     "packs": 2
+    }
+   },
+   "largeAwake": [
+    {
+     "pen": 2,
+     "species": "gallimimus",
+     "state": "loose",
+     "role": "flock",
+     "patrolStops": 0,
+     "start": {
+      "x": 132,
+      "z": 300
+     }
+    },
+    {
+     "pen": 3,
+     "species": "stegosaurus",
+     "state": "loose",
+     "role": "large, tailSwing",
+     "patrolStops": 0,
+     "start": {
+      "x": 600,
+      "z": 72
+     }
+    },
+    {
+     "pen": 5,
+     "species": "triceratops",
+     "state": "loose",
+     "role": "large, charge",
+     "patrolStops": 0,
+     "start": {
+      "x": 432,
+      "z": 240
+     }
+    },
+    {
+     "pen": 12,
+     "species": "tyrannosaurus",
+     "state": "headline",
+     "role": "large, hunt",
+     "patrolStops": 0,
+     "start": {
+      "x": 564,
+      "z": 252
+     }
+    }
+   ],
+   "held": [
+    {
+     "pen": 4,
+     "species": "diplodocus"
+    }
+   ],
+   "tunnels": []
+  },
+  {
+   "nightSeed": 4,
+   "timing": {
+    "cutMs": 267,
+    "generateMs": 71,
+    "fieldsMs": 569
+   },
+   "size": {
+    "cells": {
+     "w": 30,
+     "h": 20
+    },
+    "metres": {
+     "w": 720,
+     "h": 480
+    },
+    "nav": {
+     "cols": 720,
+     "rows": 480,
+     "cellM": 1,
+     "walkableM2": 317377
+    },
+    "grid": {
+     "open": 264,
+     "path": 145,
+     "station": 10,
+     "strongpoint": 1,
+     "emptyPen": 93,
+     "blocked": 37,
+     "bunker": 1,
+     "gate": 2,
+     "heldPen": 32,
+     "forest": 15
+    }
+   },
+   "walks": {
+    "walkCells": 287,
+    "walkM": 6888,
+    "serviceRoadCells": 0,
+    "tourCells": 129,
+    "tourM": 3096,
+    "estimateMinutes": 79.63428571428571,
+    "routeAllJobs": {
+     "jobs": 5,
+     "metres": 2092,
+     "walkS": 758,
+     "sprintS": 494,
+     "firmM": 2274
+    },
+    "routeKJobs": {
+     "jobs": 3,
+     "metres": 1330,
+     "walkS": 477,
+     "sprintS": 312,
+     "firmM": 1435
+    }
+   },
+   "tunnelMouth": {
+    "cell": 128,
+    "col": 8,
+    "row": 4,
+    "x": 204,
+    "z": 108,
+    "note": "level.door: the cell outside the command center door, where the opening tunnel comes out"
+   },
+   "wayOut": {
+    "kind": "helicopter pad (strongpoint)",
+    "cell": 45,
+    "col": 15,
+    "row": 1,
+    "x": 372,
+    "z": 36,
+    "fromTunnelMouth": {
+     "firmM": 211,
+     "metres": 198,
+     "walkS": 70,
+     "sprintS": 45
+    },
+    "toWayOut": {
+     "firmM": 0,
+     "metres": 0,
+     "walkS": 0,
+     "sprintS": 0
+    },
+    "straightFromTunnelMouthM": 183
+   },
+   "start": {
+    "rounds": 6,
+    "armed": false
+   },
+   "headline": {
+    "pen": 12,
+    "species": "tyrannosaurus",
+    "alpha": false
+   },
+   "bigOne": {
+    "pen": 12,
+    "species": "tyrannosaurus",
+    "start": {
+     "x": 564,
+     "z": 252
+    },
+    "phase": "away"
+   },
+   "pens": [
+    {
+     "id": 2,
+     "species": "gallimimus",
+     "role": "flock",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 334,
+       "col": 4,
+       "row": 11,
+       "x": 108,
+       "z": 276
+      },
+      "outside": {
+       "cell": 304,
+       "col": 4,
+       "row": 10,
+       "x": 108,
+       "z": 252
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 275,
+      "metres": 253,
+      "walkS": 92,
+      "sprintS": 59
+     },
+     "toWayOut": {
+      "firmM": 415,
+      "metres": 399,
+      "walkS": 138,
+      "sprintS": 90
+     },
+     "straightFromTunnelMouthM": 173
+    },
+    {
+     "id": 3,
+     "species": "stegosaurus",
+     "role": "large, tailSwing",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 16,
+     "areaM2": 9216,
+     "sideM": {
+      "w": 96,
+      "h": 96
+     },
+     "gate": {
+      "inside": {
+       "cell": 53,
+       "col": 23,
+       "row": 1,
+       "x": 564,
+       "z": 36
+      },
+      "outside": {
+       "cell": 23,
+       "col": 23,
+       "row": 0,
+       "x": 564,
+       "z": 12
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 109,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 400,
+      "metres": 400,
+      "walkS": 133,
+      "sprintS": 87
+     },
+     "toWayOut": {
+      "firmM": 202,
+      "metres": 202,
+      "walkS": 67,
+      "sprintS": 43
+     },
+     "straightFromTunnelMouthM": 373
+    },
+    {
+     "id": 4,
+     "species": "diplodocus",
+     "role": "gentle",
+     "fence": 1,
+     "state": "held",
+     "night": "in",
+     "headsAwake": 0,
+     "headsHeld": 1,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 25,
+     "areaM2": 14400,
+     "sideM": {
+      "w": 120,
+      "h": 120
+     },
+     "gate": {
+      "inside": {
+       "cell": 218,
+       "col": 8,
+       "row": 7,
+       "x": 204,
+       "z": 180
+      },
+      "outside": {
+       "cell": 188,
+       "col": 8,
+       "row": 6,
+       "x": 204,
+       "z": 156
+      },
+      "shut": true
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 266,
+      "metres": 232,
+      "walkS": 89,
+      "sprintS": 57
+     },
+     "toWayOut": {
+      "firmM": 261,
+      "metres": 260,
+      "walkS": 87,
+      "sprintS": 56
+     },
+     "straightFromTunnelMouthM": 48
+    },
+    {
+     "id": 5,
+     "species": "triceratops",
+     "role": "large, charge",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 16,
+     "areaM2": 9216,
+     "sideM": {
+      "w": 96,
+      "h": 96
+     },
+     "gate": {
+      "inside": {
+       "cell": 256,
+       "col": 16,
+       "row": 8,
+       "x": 396,
+       "z": 204
+      },
+      "outside": {
+       "cell": 226,
+       "col": 16,
+       "row": 7,
+       "x": 396,
+       "z": 180
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 183,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 224,
+      "metres": 223,
+      "walkS": 75,
+      "sprintS": 48
+     },
+     "toWayOut": {
+      "firmM": 154,
+      "metres": 154,
+      "walkS": 51,
+      "sprintS": 32
+     },
+     "straightFromTunnelMouthM": 205
+    },
+    {
+     "id": 6,
+     "species": "velociraptor",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 4,
+     "headsHeld": 0,
+     "packsFromIt": [
+      0,
+      14
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 481,
+       "col": 1,
+       "row": 16,
+       "x": 36,
+       "z": 396
+      },
+      "outside": {
+       "cell": 451,
+       "col": 1,
+       "row": 15,
+       "x": 36,
+       "z": 372
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 459,
+      "metres": 419,
+      "walkS": 153,
+      "sprintS": 100
+     },
+     "toWayOut": {
+      "firmM": 610,
+      "metres": 565,
+      "walkS": 203,
+      "sprintS": 134
+     },
+     "straightFromTunnelMouthM": 313
+    },
+    {
+     "id": 7,
+     "species": "dilophosaurus",
+     "role": "fodder",
+     "fence": 1,
+     "state": "held",
+     "night": "in",
+     "headsAwake": 0,
+     "headsHeld": 1,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 470,
+       "col": 20,
+       "row": 15,
+       "x": 492,
+       "z": 372
+      },
+      "outside": {
+       "cell": 471,
+       "col": 21,
+       "row": 15,
+       "x": 516,
+       "z": 372
+      },
+      "shut": true
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 507,
+      "metres": 486,
+      "walkS": 169,
+      "sprintS": 111
+     },
+     "toWayOut": {
+      "firmM": 438,
+      "metres": 417,
+      "walkS": 146,
+      "sprintS": 95
+     },
+     "straightFromTunnelMouthM": 409
+    },
+    {
+     "id": 12,
+     "species": "tyrannosaurus",
+     "role": "large, hunt",
+     "fence": 2,
+     "state": "headline",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": true,
+     "headline": true,
+     "cells": 25,
+     "areaM2": 14400,
+     "sideM": {
+      "w": 120,
+      "h": 120
+     },
+     "gate": {
+      "inside": {
+       "cell": 261,
+       "col": 21,
+       "row": 8,
+       "x": 516,
+       "z": 204
+      },
+      "outside": {
+       "cell": 231,
+       "col": 21,
+       "row": 7,
+       "x": 516,
+       "z": 180
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 344,
+      "metres": 342,
+      "walkS": 115,
+      "sprintS": 74
+     },
+     "toWayOut": {
+      "firmM": 249,
+      "metres": 233,
+      "walkS": 83,
+      "sprintS": 53
+     },
+     "straightFromTunnelMouthM": 320
+    },
+    {
+     "id": 17,
+     "species": "velociraptor",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 4,
+     "headsHeld": 0,
+     "packsFromIt": [
+      2,
+      15
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 49,
+       "col": 19,
+       "row": 1,
+       "x": 468,
+       "z": 36
+      },
+      "outside": {
+       "cell": 19,
+       "col": 19,
+       "row": 0,
+       "x": 468,
+       "z": 12
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 304,
+      "metres": 304,
+      "walkS": 101,
+      "sprintS": 66
+     },
+     "toWayOut": {
+      "firmM": 106,
+      "metres": 106,
+      "walkS": 35,
+      "sprintS": 22
+     },
+     "straightFromTunnelMouthM": 281
+    },
+    {
+     "id": 18,
+     "species": "dilophosaurus",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 2,
+     "headsHeld": 0,
+     "packsFromIt": [
+      1
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 398,
+       "col": 8,
+       "row": 13,
+       "x": 204,
+       "z": 324
+      },
+      "outside": {
+       "cell": 368,
+       "col": 8,
+       "row": 12,
+       "x": 204,
+       "z": 300
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 358,
+      "metres": 334,
+      "walkS": 119,
+      "sprintS": 78
+     },
+     "toWayOut": {
+      "firmM": 391,
+      "metres": 390,
+      "walkS": 130,
+      "sprintS": 85
+     },
+     "straightFromTunnelMouthM": 192
+    }
+   ],
+   "grounds": [
+    {
+     "id": 24,
+     "name": "the Raptor Safari",
+     "head": 12,
+     "hunter": true,
+     "species": "velociraptor",
+     "out": true,
+     "cells": 18,
+     "areaM2": 10368,
+     "packsFromIt": [
+      {
+       "id": 6,
+       "count": 2
+      },
+      {
+       "id": 7,
+       "count": 2
+      },
+      {
+       "id": 9,
+       "count": 2
+      },
+      {
+       "id": 11,
+       "count": 2
+      },
+      {
+       "id": 12,
+       "count": 2
+      },
+      {
+       "id": 13,
+       "count": 2
+      }
+     ],
+     "front": {
+      "cell": 303,
+      "col": 3,
+      "row": 10,
+      "x": 84,
+      "z": 252
+     },
+     "back": null,
+     "fromTunnelMouth": {
+      "firmM": 274,
+      "metres": 263,
+      "walkS": 91,
+      "sprintS": 59
+     },
+     "toWayOut": {
+      "firmM": 437,
+      "metres": 420,
+      "walkS": 146,
+      "sprintS": 95
+     },
+     "straightFromTunnelMouthM": 187
+    },
+    {
+     "id": 25,
+     "name": "the hunting ground",
+     "head": 10,
+     "hunter": true,
+     "species": "velociraptor",
+     "out": true,
+     "cells": 15,
+     "areaM2": 8640,
+     "packsFromIt": [
+      {
+       "id": 3,
+       "count": 2
+      },
+      {
+       "id": 4,
+       "count": 2
+      },
+      {
+       "id": 5,
+       "count": 2
+      },
+      {
+       "id": 8,
+       "count": 2
+      },
+      {
+       "id": 10,
+       "count": 2
+      }
+     ],
+     "front": {
+      "cell": 375,
+      "col": 15,
+      "row": 12,
+      "x": 372,
+      "z": 300
+     },
+     "back": null,
+     "fromTunnelMouth": {
+      "firmM": 334,
+      "metres": 333,
+      "walkS": 111,
+      "sprintS": 72
+     },
+     "toWayOut": {
+      "firmM": 264,
+      "metres": 264,
+      "walkS": 88,
+      "sprintS": 57
+     },
+     "straightFromTunnelMouthM": 255
+    }
+   ],
+   "stations": [
+    {
+     "cell": 433,
+     "col": 13,
+     "row": 14,
+     "x": 324,
+     "z": 348,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 373,
+      "metres": 372,
+      "walkS": 124,
+      "sprintS": 81
+     },
+     "toWayOut": {
+      "firmM": 332,
+      "metres": 332,
+      "walkS": 111,
+      "sprintS": 72
+     },
+     "straightFromTunnelMouthM": 268
+    },
+    {
+     "cell": 213,
+     "col": 3,
+     "row": 7,
+     "x": 84,
+     "z": 180,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 1,
+     "fromTunnelMouth": {
+      "firmM": 202,
+      "metres": 191,
+      "walkS": 67,
+      "sprintS": 43
+     },
+     "toWayOut": {
+      "firmM": 404,
+      "metres": 379,
+      "walkS": 135,
+      "sprintS": 88
+     },
+     "straightFromTunnelMouthM": 140
+    },
+    {
+     "cell": 43,
+     "col": 13,
+     "row": 1,
+     "x": 324,
+     "z": 36,
+     "dark": false,
+     "supplied": false,
+     "rounds": 3,
+     "woundRounds": 1,
+     "poweredBy": null,
+     "waiting": 1,
+     "fromTunnelMouth": {
+      "firmM": 178,
+      "metres": 150,
+      "walkS": 59,
+      "sprintS": 38
+     },
+     "toWayOut": {
+      "firmM": 48,
+      "metres": 48,
+      "walkS": 16,
+      "sprintS": 9
+     },
+     "straightFromTunnelMouthM": 140
+    },
+    {
+     "cell": 198,
+     "col": 18,
+     "row": 6,
+     "x": 444,
+     "z": 156,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 270,
+      "metres": 260,
+      "walkS": 90,
+      "sprintS": 58
+     },
+     "toWayOut": {
+      "firmM": 190,
+      "metres": 179,
+      "walkS": 63,
+      "sprintS": 40
+     },
+     "straightFromTunnelMouthM": 245
+    },
+    {
+     "cell": 486,
+     "col": 6,
+     "row": 16,
+     "x": 156,
+     "z": 396,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 442,
+      "metres": 419,
+      "walkS": 147,
+      "sprintS": 96
+     },
+     "toWayOut": {
+      "firmM": 507,
+      "metres": 486,
+      "walkS": 169,
+      "sprintS": 111
+     },
+     "straightFromTunnelMouthM": 292
+    },
+    {
+     "cell": 531,
+     "col": 21,
+     "row": 17,
+     "x": 516,
+     "z": 420,
+     "dark": false,
+     "supplied": false,
+     "rounds": 2,
+     "woundRounds": 1,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 555,
+      "metres": 534,
+      "walkS": 185,
+      "sprintS": 121
+     },
+     "toWayOut": {
+      "firmM": 486,
+      "metres": 465,
+      "walkS": 162,
+      "sprintS": 106
+     },
+     "straightFromTunnelMouthM": 441
+    },
+    {
+     "cell": 75,
+     "col": 15,
+     "row": 2,
+     "x": 372,
+     "z": 60,
+     "dark": false,
+     "supplied": false,
+     "rounds": 3,
+     "woundRounds": 2,
+     "poweredBy": null,
+     "waiting": 1,
+     "fromTunnelMouth": {
+      "firmM": 188,
+      "metres": 188,
+      "walkS": 63,
+      "sprintS": 40
+     },
+     "toWayOut": {
+      "firmM": 24,
+      "metres": 24,
+      "walkS": 8,
+      "sprintS": 4
+     },
+     "straightFromTunnelMouthM": 175
+    },
+    {
+     "cell": 274,
+     "col": 4,
+     "row": 9,
+     "x": 108,
+     "z": 228,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 251,
+      "metres": 229,
+      "walkS": 84,
+      "sprintS": 54
+     },
+     "toWayOut": {
+      "firmM": 403,
+      "metres": 386,
+      "walkS": 134,
+      "sprintS": 88
+     },
+     "straightFromTunnelMouthM": 154
+    },
+    {
+     "cell": 47,
+     "col": 17,
+     "row": 1,
+     "x": 420,
+     "z": 36,
+     "dark": false,
+     "supplied": false,
+     "rounds": 3,
+     "woundRounds": 1,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 246,
+      "metres": 246,
+      "walkS": 82,
+      "sprintS": 53
+     },
+     "toWayOut": {
+      "firmM": 57,
+      "metres": 57,
+      "walkS": 19,
+      "sprintS": 11
+     },
+     "straightFromTunnelMouthM": 228
+    },
+    {
+     "cell": 540,
+     "col": 0,
+     "row": 18,
+     "x": 12,
+     "z": 444,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 542,
+      "metres": 487,
+      "walkS": 181,
+      "sprintS": 118
+     },
+     "toWayOut": {
+      "firmM": 677,
+      "metres": 644,
+      "walkS": 226,
+      "sprintS": 149
+     },
+     "straightFromTunnelMouthM": 387
+    }
+   ],
+   "closedCenters": 0,
+   "jobs": {
+    "onTheBoard": 5,
+    "needed": 3,
+    "relays": [
+     {
+      "order": 0,
+      "id": 0,
+      "kind": "lead",
+      "pen": null,
+      "onTheBoard": true,
+      "box": {
+       "x": 355.5,
+       "z": 28.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 196,
+       "metres": 181,
+       "walkS": 65,
+       "sprintS": 42
+      },
+      "toWayOut": {
+       "firmM": 17,
+       "metres": 17,
+       "walkS": 6,
+       "sprintS": 3
+      },
+      "straightFromTunnelMouthM": 171
+     },
+     {
+      "order": 1,
+      "id": 1,
+      "kind": "exhibit",
+      "pen": 3,
+      "onTheBoard": true,
+      "box": {
+       "x": 619.5,
+       "z": 4.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 455,
+       "metres": 455,
+       "walkS": 152,
+       "sprintS": 99
+      },
+      "toWayOut": {
+       "firmM": 257,
+       "metres": 257,
+       "walkS": 86,
+       "sprintS": 55
+      },
+      "straightFromTunnelMouthM": 428
+     },
+     {
+      "order": 2,
+      "id": 2,
+      "kind": "exhibit",
+      "pen": 7,
+      "onTheBoard": true,
+      "box": {
+       "x": 523.5,
+       "z": 388.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 524,
+       "metres": 502,
+       "walkS": 175,
+       "sprintS": 114
+      },
+      "toWayOut": {
+       "firmM": 454,
+       "metres": 433,
+       "walkS": 151,
+       "sprintS": 99
+      },
+      "straightFromTunnelMouthM": 425
+     },
+     {
+      "order": 3,
+      "id": 3,
+      "kind": "exhibit",
+      "pen": 6,
+      "onTheBoard": true,
+      "box": {
+       "x": 4.5,
+       "z": 412.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 510,
+       "metres": 467,
+       "walkS": 170,
+       "sprintS": 111
+      },
+      "toWayOut": {
+       "firmM": 658,
+       "metres": 642,
+       "walkS": 219,
+       "sprintS": 144
+      },
+      "straightFromTunnelMouthM": 364
+     },
+     {
+      "order": 4,
+      "id": 4,
+      "kind": "exhibit",
+      "pen": 4,
+      "onTheBoard": true,
+      "box": {
+       "x": 172.5,
+       "z": 220.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 279,
+       "metres": 237,
+       "walkS": 93,
+       "sprintS": 60
+      },
+      "toWayOut": {
+       "firmM": 338,
+       "metres": 337,
+       "walkS": 113,
+       "sprintS": 73
+      },
+      "straightFromTunnelMouthM": 117
+     }
+    ]
+   },
+   "packs": [
+    {
+     "id": 0,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 3,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 6,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 27.7,
+      "z": 435.7
+     },
+     "cell": 541,
+     "fromTunnelMouth": {
+      "firmM": 530,
+      "metres": 475,
+      "walkS": 177,
+      "sprintS": 116
+     }
+    },
+    {
+     "id": 1,
+     "species": "dilophosaurus",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 18,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 149.4,
+      "z": 204
+     },
+     "cell": 246,
+     "fromTunnelMouth": {
+      "firmM": 253,
+      "metres": 214,
+      "walkS": 84,
+      "sprintS": 54
+     }
+    },
+    {
+     "id": 2,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 3,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 17,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 627.5,
+      "z": 27.5
+     },
+     "cell": 56,
+     "fromTunnelMouth": {
+      "firmM": 465,
+      "metres": 463,
+      "walkS": 155,
+      "sprintS": 101
+     }
+    },
+    {
+     "id": 3,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 444,
+      "z": 42.2
+     },
+     "cell": 48,
+     "fromTunnelMouth": {
+      "firmM": 267,
+      "metres": 267,
+      "walkS": 89,
+      "sprintS": 57
+     }
+    },
+    {
+     "id": 4,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 501,
+      "z": 204
+     },
+     "cell": 260,
+     "fromTunnelMouth": {
+      "firmM": 346,
+      "metres": 337,
+      "walkS": 115,
+      "sprintS": 75
+     }
+    },
+    {
+     "id": 5,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 400.5,
+      "z": 276
+     },
+     "cell": 346,
+     "fromTunnelMouth": {
+      "firmM": 331,
+      "metres": 321,
+      "walkS": 110,
+      "sprintS": 72
+     }
+    },
+    {
+     "id": 6,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 87.8,
+      "z": 63.8
+     },
+     "cell": 63,
+     "fromTunnelMouth": {
+      "firmM": 153,
+      "metres": 136,
+      "walkS": 51,
+      "sprintS": 32
+     }
+    },
+    {
+     "id": 7,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 151.8,
+      "z": 300
+     },
+     "cell": 366,
+     "fromTunnelMouth": {
+      "firmM": 348,
+      "metres": 311,
+      "walkS": 116,
+      "sprintS": 75
+     }
+    },
+    {
+     "id": 8,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 372,
+      "z": 210
+     },
+     "cell": 255,
+     "fromTunnelMouth": {
+      "firmM": 243,
+      "metres": 242,
+      "walkS": 81,
+      "sprintS": 52
+     }
+    },
+    {
+     "id": 9,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 276,
+      "z": 183.3
+     },
+     "cell": 221,
+     "fromTunnelMouth": null
+    },
+    {
+     "id": 10,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 208.6,
+      "z": 396
+     },
+     "cell": 488,
+     "fromTunnelMouth": {
+      "firmM": 464,
+      "metres": 430,
+      "walkS": 155,
+      "sprintS": 101
+     }
+    },
+    {
+     "id": 11,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 447.8,
+      "z": 420
+     },
+     "cell": 528,
+     "fromTunnelMouth": null
+    },
+    {
+     "id": 12,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 276,
+      "z": 280.7
+     },
+     "cell": 341,
+     "fromTunnelMouth": null
+    },
+    {
+     "id": 13,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 461.3,
+      "z": 149.3
+     },
+     "cell": 199,
+     "fromTunnelMouth": {
+      "firmM": 284,
+      "metres": 274,
+      "walkS": 95,
+      "sprintS": 61
+     }
+    },
+    {
+     "id": 14,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 3,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 6,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 292.8,
+      "z": 252
+     },
+     "cell": 312,
+     "fromTunnelMouth": null
+    },
+    {
+     "id": 15,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 17,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 216,
+      "z": 96
+     },
+     "cell": 129,
+     "fromTunnelMouth": {
+      "firmM": 17,
+      "metres": 17,
+      "walkS": 6,
+      "sprintS": 3
+     }
+    }
+   ],
+   "awake": {
+    "gallimimus": {
+     "heads": 1,
+     "packs": 0
+    },
+    "stegosaurus": {
+     "heads": 1,
+     "packs": 0
+    },
+    "triceratops": {
+     "heads": 1,
+     "packs": 0
+    },
+    "velociraptor": {
+     "heads": 30,
+     "packs": 15
+    },
+    "dilophosaurus": {
+     "heads": 2,
+     "packs": 1
+    }
+   },
+   "largeAwake": [
+    {
+     "pen": 2,
+     "species": "gallimimus",
+     "state": "loose",
+     "role": "flock",
+     "patrolStops": 0,
+     "start": {
+      "x": 132,
+      "z": 300
+     }
+    },
+    {
+     "pen": 3,
+     "species": "stegosaurus",
+     "state": "loose",
+     "role": "large, tailSwing",
+     "patrolStops": 0,
+     "start": {
+      "x": 600,
+      "z": 72
+     }
+    },
+    {
+     "pen": 5,
+     "species": "triceratops",
+     "state": "loose",
+     "role": "large, charge",
+     "patrolStops": 0,
+     "start": {
+      "x": 432,
+      "z": 240
+     }
+    },
+    {
+     "pen": 12,
+     "species": "tyrannosaurus",
+     "state": "headline",
+     "role": "large, hunt",
+     "patrolStops": 0,
+     "start": {
+      "x": 564,
+      "z": 252
+     }
+    }
+   ],
+   "held": [
+    {
+     "pen": 4,
+     "species": "diplodocus"
+    },
+    {
+     "pen": 7,
+     "species": "dilophosaurus"
+    }
+   ],
+   "tunnels": []
+  },
+  {
+   "nightSeed": 5,
+   "timing": {
+    "cutMs": 376,
+    "generateMs": 114,
+    "fieldsMs": 533
+   },
+   "size": {
+    "cells": {
+     "w": 30,
+     "h": 20
+    },
+    "metres": {
+     "w": 720,
+     "h": 480
+    },
+    "nav": {
+     "cols": 720,
+     "rows": 480,
+     "cellM": 1,
+     "walkableM2": 317773
+    },
+    "grid": {
+     "open": 264,
+     "path": 145,
+     "station": 10,
+     "strongpoint": 1,
+     "emptyPen": 102,
+     "blocked": 37,
+     "bunker": 1,
+     "gate": 1,
+     "heldPen": 24,
+     "forest": 15
+    }
+   },
+   "walks": {
+    "walkCells": 287,
+    "walkM": 6888,
+    "serviceRoadCells": 0,
+    "tourCells": 129,
+    "tourM": 3096,
+    "estimateMinutes": 80.28428571428572,
+    "routeAllJobs": {
+     "jobs": 5,
+     "metres": 2062,
+     "walkS": 742,
+     "sprintS": 484,
+     "firmM": 2228
+    },
+    "routeKJobs": {
+     "jobs": 3,
+     "metres": 1330,
+     "walkS": 477,
+     "sprintS": 312,
+     "firmM": 1435
+    }
+   },
+   "tunnelMouth": {
+    "cell": 128,
+    "col": 8,
+    "row": 4,
+    "x": 204,
+    "z": 108,
+    "note": "level.door: the cell outside the command center door, where the opening tunnel comes out"
+   },
+   "wayOut": {
+    "kind": "helicopter pad (strongpoint)",
+    "cell": 45,
+    "col": 15,
+    "row": 1,
+    "x": 372,
+    "z": 36,
+    "fromTunnelMouth": {
+     "firmM": 211,
+     "metres": 198,
+     "walkS": 70,
+     "sprintS": 45
+    },
+    "toWayOut": {
+     "firmM": 0,
+     "metres": 0,
+     "walkS": 0,
+     "sprintS": 0
+    },
+    "straightFromTunnelMouthM": 183
+   },
+   "start": {
+    "rounds": 6,
+    "armed": false
+   },
+   "headline": {
+    "pen": 12,
+    "species": "tyrannosaurus",
+    "alpha": false
+   },
+   "bigOne": {
+    "pen": 12,
+    "species": "tyrannosaurus",
+    "start": {
+     "x": 564,
+     "z": 252
+    },
+    "phase": "away"
+   },
+   "pens": [
+    {
+     "id": 2,
+     "species": "gallimimus",
+     "role": "flock",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 334,
+       "col": 4,
+       "row": 11,
+       "x": 108,
+       "z": 276
+      },
+      "outside": {
+       "cell": 304,
+       "col": 4,
+       "row": 10,
+       "x": 108,
+       "z": 252
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 275,
+      "metres": 253,
+      "walkS": 92,
+      "sprintS": 59
+     },
+     "toWayOut": {
+      "firmM": 415,
+      "metres": 399,
+      "walkS": 138,
+      "sprintS": 90
+     },
+     "straightFromTunnelMouthM": 173
+    },
+    {
+     "id": 3,
+     "species": "stegosaurus",
+     "role": "large, tailSwing",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 16,
+     "areaM2": 9216,
+     "sideM": {
+      "w": 96,
+      "h": 96
+     },
+     "gate": {
+      "inside": {
+       "cell": 53,
+       "col": 23,
+       "row": 1,
+       "x": 564,
+       "z": 36
+      },
+      "outside": {
+       "cell": 23,
+       "col": 23,
+       "row": 0,
+       "x": 564,
+       "z": 12
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 109,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 400,
+      "metres": 400,
+      "walkS": 133,
+      "sprintS": 87
+     },
+     "toWayOut": {
+      "firmM": 202,
+      "metres": 202,
+      "walkS": 67,
+      "sprintS": 43
+     },
+     "straightFromTunnelMouthM": 373
+    },
+    {
+     "id": 4,
+     "species": "diplodocus",
+     "role": "gentle",
+     "fence": 1,
+     "state": "held",
+     "night": "in",
+     "headsAwake": 0,
+     "headsHeld": 1,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 25,
+     "areaM2": 14400,
+     "sideM": {
+      "w": 120,
+      "h": 120
+     },
+     "gate": {
+      "inside": {
+       "cell": 218,
+       "col": 8,
+       "row": 7,
+       "x": 204,
+       "z": 180
+      },
+      "outside": {
+       "cell": 188,
+       "col": 8,
+       "row": 6,
+       "x": 204,
+       "z": 156
+      },
+      "shut": true
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 266,
+      "metres": 232,
+      "walkS": 89,
+      "sprintS": 57
+     },
+     "toWayOut": {
+      "firmM": 261,
+      "metres": 260,
+      "walkS": 87,
+      "sprintS": 56
+     },
+     "straightFromTunnelMouthM": 48
+    },
+    {
+     "id": 5,
+     "species": "triceratops",
+     "role": "large, charge",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": false,
+     "headline": false,
+     "cells": 16,
+     "areaM2": 9216,
+     "sideM": {
+      "w": 96,
+      "h": 96
+     },
+     "gate": {
+      "inside": {
+       "cell": 256,
+       "col": 16,
+       "row": 8,
+       "x": 396,
+       "z": 204
+      },
+      "outside": {
+       "cell": 226,
+       "col": 16,
+       "row": 7,
+       "x": 396,
+       "z": 180
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 183,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 224,
+      "metres": 223,
+      "walkS": 75,
+      "sprintS": 48
+     },
+     "toWayOut": {
+      "firmM": 154,
+      "metres": 154,
+      "walkS": 51,
+      "sprintS": 32
+     },
+     "straightFromTunnelMouthM": 205
+    },
+    {
+     "id": 6,
+     "species": "velociraptor",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 4,
+     "headsHeld": 0,
+     "packsFromIt": [
+      0,
+      10
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 481,
+       "col": 1,
+       "row": 16,
+       "x": 36,
+       "z": 396
+      },
+      "outside": {
+       "cell": 451,
+       "col": 1,
+       "row": 15,
+       "x": 36,
+       "z": 372
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 458,
+      "metres": 405,
+      "walkS": 153,
+      "sprintS": 100
+     },
+     "toWayOut": {
+      "firmM": 607,
+      "metres": 548,
+      "walkS": 202,
+      "sprintS": 133
+     },
+     "straightFromTunnelMouthM": 313
+    },
+    {
+     "id": 7,
+     "species": "dilophosaurus",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 2,
+     "headsHeld": 0,
+     "packsFromIt": [
+      1
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 470,
+       "col": 20,
+       "row": 15,
+       "x": 492,
+       "z": 372
+      },
+      "outside": {
+       "cell": 471,
+       "col": 21,
+       "row": 15,
+       "x": 516,
+       "z": 372
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 507,
+      "metres": 486,
+      "walkS": 169,
+      "sprintS": 111
+     },
+     "toWayOut": {
+      "firmM": 438,
+      "metres": 417,
+      "walkS": 146,
+      "sprintS": 95
+     },
+     "straightFromTunnelMouthM": 409
+    },
+    {
+     "id": 12,
+     "species": "tyrannosaurus",
+     "role": "large, hunt",
+     "fence": 2,
+     "state": "headline",
+     "night": "out",
+     "headsAwake": 1,
+     "headsHeld": 0,
+     "packsFromIt": [],
+     "bigOne": true,
+     "headline": true,
+     "cells": 25,
+     "areaM2": 14400,
+     "sideM": {
+      "w": 120,
+      "h": 120
+     },
+     "gate": {
+      "inside": {
+       "cell": 261,
+       "col": 21,
+       "row": 8,
+       "x": 516,
+       "z": 204
+      },
+      "outside": {
+       "cell": 231,
+       "col": 21,
+       "row": 7,
+       "x": 516,
+       "z": 180
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 344,
+      "metres": 342,
+      "walkS": 115,
+      "sprintS": 74
+     },
+     "toWayOut": {
+      "firmM": 249,
+      "metres": 233,
+      "walkS": 83,
+      "sprintS": 53
+     },
+     "straightFromTunnelMouthM": 320
+    },
+    {
+     "id": 17,
+     "species": "velociraptor",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 4,
+     "headsHeld": 0,
+     "packsFromIt": [
+      3,
+      16
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 49,
+       "col": 19,
+       "row": 1,
+       "x": 468,
+       "z": 36
+      },
+      "outside": {
+       "cell": 19,
+       "col": 19,
+       "row": 0,
+       "x": 468,
+       "z": 12
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 304,
+      "metres": 304,
+      "walkS": 101,
+      "sprintS": 66
+     },
+     "toWayOut": {
+      "firmM": 106,
+      "metres": 106,
+      "walkS": 35,
+      "sprintS": 22
+     },
+     "straightFromTunnelMouthM": 281
+    },
+    {
+     "id": 18,
+     "species": "dilophosaurus",
+     "role": "fodder",
+     "fence": 1,
+     "state": "loose",
+     "night": "out",
+     "headsAwake": 2,
+     "headsHeld": 0,
+     "packsFromIt": [
+      2
+     ],
+     "bigOne": false,
+     "headline": false,
+     "cells": 9,
+     "areaM2": 5184,
+     "sideM": {
+      "w": 72,
+      "h": 72
+     },
+     "gate": {
+      "inside": {
+       "cell": 398,
+       "col": 8,
+       "row": 13,
+       "x": 204,
+       "z": 324
+      },
+      "outside": {
+       "cell": 368,
+       "col": 8,
+       "row": 12,
+       "x": 204,
+       "z": 300
+      },
+      "shut": false
+     },
+     "keeperTunnel": null,
+     "territoryCells": 0,
+     "patrol": null,
+     "fromTunnelMouth": {
+      "firmM": 358,
+      "metres": 334,
+      "walkS": 119,
+      "sprintS": 78
+     },
+     "toWayOut": {
+      "firmM": 391,
+      "metres": 390,
+      "walkS": 130,
+      "sprintS": 85
+     },
+     "straightFromTunnelMouthM": 192
+    }
+   ],
+   "grounds": [
+    {
+     "id": 24,
+     "name": "the Raptor Safari",
+     "head": 12,
+     "hunter": true,
+     "species": "velociraptor",
+     "out": true,
+     "cells": 18,
+     "areaM2": 10368,
+     "packsFromIt": [
+      {
+       "id": 9,
+       "count": 2
+      },
+      {
+       "id": 11,
+       "count": 2
+      },
+      {
+       "id": 12,
+       "count": 2
+      },
+      {
+       "id": 13,
+       "count": 2
+      },
+      {
+       "id": 14,
+       "count": 2
+      },
+      {
+       "id": 15,
+       "count": 2
+      }
+     ],
+     "front": {
+      "cell": 303,
+      "col": 3,
+      "row": 10,
+      "x": 84,
+      "z": 252
+     },
+     "back": null,
+     "fromTunnelMouth": {
+      "firmM": 277,
+      "metres": 266,
+      "walkS": 92,
+      "sprintS": 60
+     },
+     "toWayOut": {
+      "firmM": 437,
+      "metres": 420,
+      "walkS": 146,
+      "sprintS": 95
+     },
+     "straightFromTunnelMouthM": 187
+    },
+    {
+     "id": 25,
+     "name": "the hunting ground",
+     "head": 10,
+     "hunter": true,
+     "species": "velociraptor",
+     "out": true,
+     "cells": 15,
+     "areaM2": 8640,
+     "packsFromIt": [
+      {
+       "id": 4,
+       "count": 2
+      },
+      {
+       "id": 5,
+       "count": 2
+      },
+      {
+       "id": 6,
+       "count": 2
+      },
+      {
+       "id": 7,
+       "count": 2
+      },
+      {
+       "id": 8,
+       "count": 2
+      }
+     ],
+     "front": {
+      "cell": 375,
+      "col": 15,
+      "row": 12,
+      "x": 372,
+      "z": 300
+     },
+     "back": null,
+     "fromTunnelMouth": {
+      "firmM": 334,
+      "metres": 333,
+      "walkS": 111,
+      "sprintS": 72
+     },
+     "toWayOut": {
+      "firmM": 264,
+      "metres": 264,
+      "walkS": 88,
+      "sprintS": 57
+     },
+     "straightFromTunnelMouthM": 255
+    }
+   ],
+   "stations": [
+    {
+     "cell": 433,
+     "col": 13,
+     "row": 14,
+     "x": 324,
+     "z": 348,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 373,
+      "metres": 372,
+      "walkS": 124,
+      "sprintS": 81
+     },
+     "toWayOut": {
+      "firmM": 332,
+      "metres": 332,
+      "walkS": 111,
+      "sprintS": 72
+     },
+     "straightFromTunnelMouthM": 268
+    },
+    {
+     "cell": 213,
+     "col": 3,
+     "row": 7,
+     "x": 84,
+     "z": 180,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 1,
+     "fromTunnelMouth": {
+      "firmM": 202,
+      "metres": 191,
+      "walkS": 67,
+      "sprintS": 43
+     },
+     "toWayOut": {
+      "firmM": 404,
+      "metres": 379,
+      "walkS": 135,
+      "sprintS": 88
+     },
+     "straightFromTunnelMouthM": 140
+    },
+    {
+     "cell": 43,
+     "col": 13,
+     "row": 1,
+     "x": 324,
+     "z": 36,
+     "dark": false,
+     "supplied": false,
+     "rounds": 3,
+     "woundRounds": 1,
+     "poweredBy": null,
+     "waiting": 1,
+     "fromTunnelMouth": {
+      "firmM": 178,
+      "metres": 150,
+      "walkS": 59,
+      "sprintS": 38
+     },
+     "toWayOut": {
+      "firmM": 48,
+      "metres": 48,
+      "walkS": 16,
+      "sprintS": 9
+     },
+     "straightFromTunnelMouthM": 140
+    },
+    {
+     "cell": 198,
+     "col": 18,
+     "row": 6,
+     "x": 444,
+     "z": 156,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 270,
+      "metres": 260,
+      "walkS": 90,
+      "sprintS": 58
+     },
+     "toWayOut": {
+      "firmM": 190,
+      "metres": 179,
+      "walkS": 63,
+      "sprintS": 40
+     },
+     "straightFromTunnelMouthM": 245
+    },
+    {
+     "cell": 486,
+     "col": 6,
+     "row": 16,
+     "x": 156,
+     "z": 396,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 442,
+      "metres": 419,
+      "walkS": 147,
+      "sprintS": 96
+     },
+     "toWayOut": {
+      "firmM": 507,
+      "metres": 486,
+      "walkS": 169,
+      "sprintS": 111
+     },
+     "straightFromTunnelMouthM": 292
+    },
+    {
+     "cell": 531,
+     "col": 21,
+     "row": 17,
+     "x": 516,
+     "z": 420,
+     "dark": false,
+     "supplied": false,
+     "rounds": 2,
+     "woundRounds": 1,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 555,
+      "metres": 534,
+      "walkS": 185,
+      "sprintS": 121
+     },
+     "toWayOut": {
+      "firmM": 486,
+      "metres": 465,
+      "walkS": 162,
+      "sprintS": 106
+     },
+     "straightFromTunnelMouthM": 441
+    },
+    {
+     "cell": 75,
+     "col": 15,
+     "row": 2,
+     "x": 372,
+     "z": 60,
+     "dark": false,
+     "supplied": false,
+     "rounds": 3,
+     "woundRounds": 2,
+     "poweredBy": null,
+     "waiting": 1,
+     "fromTunnelMouth": {
+      "firmM": 188,
+      "metres": 188,
+      "walkS": 63,
+      "sprintS": 40
+     },
+     "toWayOut": {
+      "firmM": 24,
+      "metres": 24,
+      "walkS": 8,
+      "sprintS": 4
+     },
+     "straightFromTunnelMouthM": 175
+    },
+    {
+     "cell": 274,
+     "col": 4,
+     "row": 9,
+     "x": 108,
+     "z": 228,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 251,
+      "metres": 229,
+      "walkS": 84,
+      "sprintS": 54
+     },
+     "toWayOut": {
+      "firmM": 403,
+      "metres": 386,
+      "walkS": 134,
+      "sprintS": 88
+     },
+     "straightFromTunnelMouthM": 154
+    },
+    {
+     "cell": 47,
+     "col": 17,
+     "row": 1,
+     "x": 420,
+     "z": 36,
+     "dark": false,
+     "supplied": false,
+     "rounds": 3,
+     "woundRounds": 1,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 246,
+      "metres": 246,
+      "walkS": 82,
+      "sprintS": 53
+     },
+     "toWayOut": {
+      "firmM": 57,
+      "metres": 57,
+      "walkS": 19,
+      "sprintS": 11
+     },
+     "straightFromTunnelMouthM": 228
+    },
+    {
+     "cell": 540,
+     "col": 0,
+     "row": 18,
+     "x": 12,
+     "z": 444,
+     "dark": false,
+     "supplied": false,
+     "rounds": 0,
+     "woundRounds": 0,
+     "poweredBy": null,
+     "waiting": 0,
+     "fromTunnelMouth": {
+      "firmM": 540,
+      "metres": 487,
+      "walkS": 180,
+      "sprintS": 118
+     },
+     "toWayOut": {
+      "firmM": 677,
+      "metres": 644,
+      "walkS": 226,
+      "sprintS": 149
+     },
+     "straightFromTunnelMouthM": 387
+    }
+   ],
+   "closedCenters": 0,
+   "jobs": {
+    "onTheBoard": 5,
+    "needed": 3,
+    "relays": [
+     {
+      "order": 0,
+      "id": 0,
+      "kind": "lead",
+      "pen": null,
+      "onTheBoard": true,
+      "box": {
+       "x": 355.5,
+       "z": 28.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 196,
+       "metres": 181,
+       "walkS": 65,
+       "sprintS": 42
+      },
+      "toWayOut": {
+       "firmM": 17,
+       "metres": 17,
+       "walkS": 6,
+       "sprintS": 3
+      },
+      "straightFromTunnelMouthM": 171
+     },
+     {
+      "order": 1,
+      "id": 1,
+      "kind": "exhibit",
+      "pen": 3,
+      "onTheBoard": true,
+      "box": {
+       "x": 619.5,
+       "z": 4.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 455,
+       "metres": 455,
+       "walkS": 152,
+       "sprintS": 99
+      },
+      "toWayOut": {
+       "firmM": 257,
+       "metres": 257,
+       "walkS": 86,
+       "sprintS": 55
+      },
+      "straightFromTunnelMouthM": 428
+     },
+     {
+      "order": 2,
+      "id": 2,
+      "kind": "exhibit",
+      "pen": 7,
+      "onTheBoard": true,
+      "box": {
+       "x": 523.5,
+       "z": 388.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 524,
+       "metres": 502,
+       "walkS": 175,
+       "sprintS": 114
+      },
+      "toWayOut": {
+       "firmM": 454,
+       "metres": 433,
+       "walkS": 151,
+       "sprintS": 99
+      },
+      "straightFromTunnelMouthM": 425
+     },
+     {
+      "order": 3,
+      "id": 3,
+      "kind": "exhibit",
+      "pen": 6,
+      "onTheBoard": true,
+      "box": {
+       "x": 4.5,
+       "z": 412.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 508,
+       "metres": 455,
+       "walkS": 169,
+       "sprintS": 111
+      },
+      "toWayOut": {
+       "firmM": 658,
+       "metres": 643,
+       "walkS": 219,
+       "sprintS": 144
+      },
+      "straightFromTunnelMouthM": 364
+     },
+     {
+      "order": 4,
+      "id": 4,
+      "kind": "exhibit",
+      "pen": 4,
+      "onTheBoard": true,
+      "box": {
+       "x": 172.5,
+       "z": 220.5
+      },
+      "fromTunnelMouth": {
+       "firmM": 279,
+       "metres": 237,
+       "walkS": 93,
+       "sprintS": 60
+      },
+      "toWayOut": {
+       "firmM": 338,
+       "metres": 337,
+       "walkS": 113,
+       "sprintS": 73
+      },
+      "straightFromTunnelMouthM": 117
+     }
+    ]
+   },
+   "packs": [
+    {
+     "id": 0,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 3,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 6,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 21.7,
+      "z": 429.7
+     },
+     "cell": 510,
+     "fromTunnelMouth": {
+      "firmM": 521,
+      "metres": 468,
+      "walkS": 174,
+      "sprintS": 114
+     }
+    },
+    {
+     "id": 1,
+     "species": "dilophosaurus",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 1,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 7,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 531.5,
+      "z": 372
+     },
+     "cell": 472,
+     "fromTunnelMouth": {
+      "firmM": 516,
+      "metres": 492,
+      "walkS": 172,
+      "sprintS": 113
+     }
+    },
+    {
+     "id": 2,
+     "species": "dilophosaurus",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 18,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 164.5,
+      "z": 228
+     },
+     "cell": 276,
+     "fromTunnelMouth": {
+      "firmM": 291,
+      "metres": 248,
+      "walkS": 97,
+      "sprintS": 63
+     }
+    },
+    {
+     "id": 3,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 3,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 17,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 623.7,
+      "z": 12
+     },
+     "cell": 25,
+     "fromTunnelMouth": {
+      "firmM": 459,
+      "metres": 459,
+      "walkS": 153,
+      "sprintS": 100
+     }
+    },
+    {
+     "id": 4,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 328.3,
+      "z": 84
+     },
+     "cell": 103,
+     "fromTunnelMouth": {
+      "firmM": 141,
+      "metres": 134,
+      "walkS": 47,
+      "sprintS": 29
+     }
+    },
+    {
+     "id": 5,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 540,
+      "z": 40.7
+     },
+     "cell": 52,
+     "fromTunnelMouth": {
+      "firmM": 392,
+      "metres": 382,
+      "walkS": 131,
+      "sprintS": 85
+     }
+    },
+    {
+     "id": 6,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 507.1,
+      "z": 204
+     },
+     "cell": 261,
+     "fromTunnelMouth": {
+      "firmM": 352,
+      "metres": 343,
+      "walkS": 117,
+      "sprintS": 76
+     }
+    },
+    {
+     "id": 7,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 420,
+      "z": 285.5
+     },
+     "cell": 347,
+     "fromTunnelMouth": {
+      "firmM": 361,
+      "metres": 338,
+      "walkS": 120,
+      "sprintS": 78
+     }
+    },
+    {
+     "id": 8,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 25,
+     "plane": false,
+     "start": {
+      "x": 400.1,
+      "z": 84
+     },
+     "cell": 106,
+     "fromTunnelMouth": {
+      "firmM": 206,
+      "metres": 206,
+      "walkS": 69,
+      "sprintS": 44
+     }
+    },
+    {
+     "id": 9,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 118.2,
+      "z": 142.2
+     },
+     "cell": 154,
+     "fromTunnelMouth": {
+      "firmM": 150,
+      "metres": 139,
+      "walkS": 50,
+      "sprintS": 31
+     }
+    },
+    {
+     "id": 10,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 3,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 6,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 36,
+      "z": 341.5
+     },
+     "cell": 421,
+     "fromTunnelMouth": {
+      "firmM": 426,
+      "metres": 374,
+      "walkS": 142,
+      "sprintS": 93
+     }
+    },
+    {
+     "id": 11,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 276,
+      "z": 320
+     },
+     "cell": 401,
+     "fromTunnelMouth": {
+      "firmM": 372,
+      "metres": 366,
+      "walkS": 124,
+      "sprintS": 81
+     }
+    },
+    {
+     "id": 12,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 202.1,
+      "z": 372
+     },
+     "cell": 458,
+     "fromTunnelMouth": {
+      "firmM": 434,
+      "metres": 404,
+      "walkS": 145,
+      "sprintS": 94
+     }
+    },
+    {
+     "id": 13,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 60,
+      "z": 348.1
+     },
+     "cell": 422,
+     "fromTunnelMouth": {
+      "firmM": 417,
+      "metres": 371,
+      "walkS": 139,
+      "sprintS": 91
+     }
+    },
+    {
+     "id": 14,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 127.3,
+      "z": 396
+     },
+     "cell": 485,
+     "fromTunnelMouth": {
+      "firmM": 455,
+      "metres": 419,
+      "walkS": 152,
+      "sprintS": 99
+     }
+    },
+    {
+     "id": 15,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "ground",
+     "causePen": null,
+     "causeGround": 24,
+     "plane": false,
+     "start": {
+      "x": 433.5,
+      "z": 396
+     },
+     "cell": 498,
+     "fromTunnelMouth": {
+      "firmM": 544,
+      "metres": 485,
+      "walkS": 181,
+      "sprintS": 119
+     }
+    },
+    {
+     "id": 16,
+     "species": "velociraptor",
+     "count": 2,
+     "behaviour": "feeding",
+     "strength": 2,
+     "truce": false,
+     "den": null,
+     "cause": "fence",
+     "causePen": 17,
+     "causeGround": null,
+     "plane": false,
+     "start": {
+      "x": 216,
+      "z": 96
+     },
+     "cell": 129,
+     "fromTunnelMouth": {
+      "firmM": 17,
+      "metres": 17,
+      "walkS": 6,
+      "sprintS": 3
+     }
+    }
+   ],
+   "awake": {
+    "gallimimus": {
+     "heads": 1,
+     "packs": 0
+    },
+    "stegosaurus": {
+     "heads": 1,
+     "packs": 0
+    },
+    "triceratops": {
+     "heads": 1,
+     "packs": 0
+    },
+    "velociraptor": {
+     "heads": 30,
+     "packs": 15
+    },
+    "dilophosaurus": {
+     "heads": 4,
+     "packs": 2
+    }
+   },
+   "largeAwake": [
+    {
+     "pen": 2,
+     "species": "gallimimus",
+     "state": "loose",
+     "role": "flock",
+     "patrolStops": 0,
+     "start": {
+      "x": 132,
+      "z": 300
+     }
+    },
+    {
+     "pen": 3,
+     "species": "stegosaurus",
+     "state": "loose",
+     "role": "large, tailSwing",
+     "patrolStops": 0,
+     "start": {
+      "x": 600,
+      "z": 72
+     }
+    },
+    {
+     "pen": 5,
+     "species": "triceratops",
+     "state": "loose",
+     "role": "large, charge",
+     "patrolStops": 0,
+     "start": {
+      "x": 432,
+      "z": 240
+     }
+    },
+    {
+     "pen": 12,
+     "species": "tyrannosaurus",
+     "state": "headline",
+     "role": "large, hunt",
+     "patrolStops": 0,
+     "start": {
+      "x": 564,
+      "z": 252
+     }
+    }
+   ],
+   "held": [
+    {
+     "pen": 4,
+     "species": "diplodocus"
+    }
+   ],
+   "tunnels": []
+  }
+ ],
+ "nightSeeds": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ]
+}
