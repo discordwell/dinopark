@@ -639,6 +639,9 @@ function printShop(night: boolean) {
             vec3 farInk=mix(${farColour},base,${f(far.coatShare)});
             outInk=max(outInk,farInk*shade*carried);
           }
+          // A wet shoulder catches the same amber sky as the eye.
+          if(animal && flush && printUV.y>2.5)
+            outInk=max(outInk,vec3(.71,.16,.055)*smoothstep(6.,14.,distanceToEye));
           float transition=smoothstep(.05,.23,gradient)*(1.-smoothstep(.45,.82,gradient));
           outputInk(outInk,1.,max(transition,veil));
         #endif

@@ -20,6 +20,12 @@ export interface MoveFrame {
   readonly front: MoveLineId | null
   /** A refused click's ticket is up (the lobbyists unaffordable). */
   readonly refused: boolean
+  /**
+   * Sound fourteen (stranger Y, whole-y: "The closure year's dead click on a pen makes no sound at all, where every earlier
+   * screen clicked"): how many clicks on the page so far landed on nothing that answers (a pen's sign of the zoo behind);
+   * each one more is answered by the refusal, "not now". The screen's to count; absent, none.
+   */
+  readonly dead?: number
 }
 
 /**
@@ -60,7 +66,7 @@ export function moveSoundsFor(before: MoveFrame | null, after: MoveFrame): Sound
   // The last card put away (one fronted after it speaks for itself), as a letter put away by day.
   else if (before?.front && after.front === null) heard.push('ui.card')
   if (was && !was.moved && now.moved) heard.push('ui.letter')
-  if (after.refused && !before?.refused) heard.push('ui.refuse')
+  if ((after.refused && !before?.refused) || (after.dead ?? 0) > (before?.dead ?? 0)) heard.push('ui.refuse')
   return [...heard.map((sound, i) => at(sound, i)), ...(sealAt >= 0 ? [at('move.seal', sealAt, MOVE_SOUND.sealSeconds)] : [])]
 }
 

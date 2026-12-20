@@ -3,7 +3,9 @@
  * animal where Astra's scene lays it (src/core/guardScene.ts stunDownAt, from GUARD_SCENE.stunDown), so it rises where it fell.
  */
 import { describe, expect, it } from 'vitest'
-import { Object3D } from 'three'
+import { Object3D, Vector3, type Mesh } from 'three'
+import { getAsset } from '../../assets/registry.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
 import { stageStun, stunTracks, type LargeAnimal } from '../../assets/looks/brochure/stun.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import { GUARD_SCENE } from '../../core/data/look.ts'
@@ -60,6 +62,63 @@ describe('the animal of a man\'s scene begins where it struck', () => {
       // A frame at 30 a second carries it no faster than a raptor's leap (12 m/s), never the metres it jumped.
       for (let t = 0; t < leap; t += 1 / 30) expect(drawn(t + 1 / 30, struck).position.distanceTo(drawn(t, struck).position)).toBeLessThan(12 / 30)
     })
+
+  // Round nineteen, step 5 (round eighteen's kill frames, kf0/020: the striker a metre from the eye, mouth open at you, for
+  // several frames before it turns on him: "the next hit" before "the rescue").
+  for (const scene of scenes)
+    it(`steps back off your eye and turns its head to him from the scene's first frames (${scene.hunter} ${scene.clip})`, () => {
+      const eye = { x: 2, y: 1.65, z: -40 }
+      const placed = placeOf(scene, eye, 0, 0.3)
+      const guard = rig()
+      const onYou = { x: eye.x + Math.sin(0.3) * -1, y: 0, z: eye.z + Math.cos(0.3) * -1, yaw: 0.3 }
+      const drawn = (seconds: number) => {
+        const animal = getAsset(scene.hunter, assetSpec(scene.hunter).size, 0, 'breach')
+        playSave({ member: 'member:1', by: 'actor:4', scene, ...placed, start: 0, guard, animal, struck: onYou, eye }, seconds)
+        animal.root.updateMatrixWorld(true)
+        const head = animal.root.getObjectByName('skull')!
+        const ahead = new Vector3().setFromMatrixColumn(head.matrixWorld, 2)
+        const at = head.getWorldPosition(new Vector3())
+        const him = guard.root.position
+        return { gap: Math.hypot(at.x - eye.x, at.z - eye.z), root: Math.hypot(animal.root.position.x - eye.x, animal.root.position.z - eye.z), toHim: ahead.setY(0).normalize().dot(new Vector3(him.x - at.x, 0, him.z - at.z).normalize()), toYou: ahead.setY(0).normalize().dot(new Vector3(eye.x - at.x, 0, eye.z - at.z).normalize()) }
+      }
+      expect(drawn(0).root).toBeCloseTo(1, 5)
+      // Its head, not only its feet, stands back off your eye.
+      const settled = drawn(GUARD_SCENE.struck.backSeconds)
+      expect(settled.gap).toBeGreaterThan(GUARD_SCENE.struck.standMetres - 0.05)
+      // Its head is off you, toward him, before his shot.
+      const shot = drawn(GUARD_SCENE.windUp)
+      expect(shot.toHim).toBeGreaterThan(shot.toYou)
+      expect(shot.toYou).toBeLessThan(Math.cos((60 * Math.PI) / 180))
+    })
+})
+
+// Round nineteen, step 5 (tools/actors/scene-frames.ts on exposed-0's save, a dilophosaurus' saveSide, .audit/r19/k2 frames
+// 16 to 21): its head turned to the man swung its frill side-on through the lens, the nearest of it 0.3 m from the eye while
+// its skull bone stood 2.4 m off.
+describe('the animal of a man\'s scene keeps all its head off your eye as it turns to him', () => {
+  // The exposed save's eye, where it struck and your look.
+  const eye = { x: 301.564, y: 1.65, z: 48.686 }
+  const struck = { x: 305.394, y: 0, z: 46.924, yaw: -1.1396 }
+  for (const hunter of ['animal.velociraptor', 'animal.dilophosaurus'] as const)
+    for (const clip of ['saveSide', 'saveAhead', 'saveShoulder'] as const)
+      for (const mirror of [false, true])
+        it(`${hunter} ${clip}${mirror ? ', from your right' : ''}`, () => {
+          const scene = { kind: 'pack', hunter, clip, mirror, fits: true } as const
+          const placed = placeOf(scene, eye, 0, -1.518)
+          const at = new Vector3(eye.x, eye.y, eye.z)
+          for (let t = GUARD_SCENE.struck.backSeconds; t <= GUARD_SCENE.windUp + GUARD_SCENE.beats[clip].leap; t += 1 / 30) {
+            const animal = getAsset(hunter, assetSpec(hunter).size, 0, 'breach')
+            playSave({ member: 'member:1', by: 'actor:4', scene, ...placed, start: 0, guard: rig(), animal, struck, eye }, t)
+            animal.root.updateMatrixWorld(true)
+            let near = Infinity
+            const v = new Vector3()
+            animal.root.getObjectByName('skull')!.traverse((o) => {
+              const p = (o as Mesh).isMesh ? (o as Mesh).geometry.getAttribute('position') : undefined
+              for (let i = 0; p !== undefined && i < p.count; i++) near = Math.min(near, v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).distanceTo(at))
+            })
+            expect(near, `at ${t.toFixed(2)} s`).toBeGreaterThan(GUARD_SCENE.struck.standMetres - 0.5)
+          }
+        })
 })
 
 // Round fifteen (stranger T, docs/play/breach-t p1-02: "a guard in a red cap with a rifle appeared at my crosshair as I fired
