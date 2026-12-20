@@ -99,7 +99,7 @@ const comes = (b: BreachState, a: Actor): boolean => FODDER_HOSTILE.has(a.mode) 
 type Profile = { readonly [K in keyof (typeof BREACH_PROFILES)['skilled']]: (typeof BREACH_PROFILES)['skilled'][K] extends boolean ? boolean : (typeof BREACH_PROFILES)['skilled'][K] extends WoundedShot ? WoundedShot : number }
 
 /** R27: a profile after `deaths` deaths, its reaction and aim that much nearer the skilled profile's. */
-function learned(profile: BreachProfile, deaths: number): Profile {
+export function learned(profile: BreachProfile, deaths: number): Profile {
   const p = BREACH_PROFILES[profile]
   const k = Math.min(1, deaths * p.learnPerDeath)
   if (k === 0) return p
@@ -631,7 +631,7 @@ export function nextBreachStep(
   // lane/way (R173): under the map's night it knows where it is only by reading the map: it stands and reads, then walks
   // on its belief (`nb`, for walking only), and goes only where the map rings.
   if (b.mapNight !== undefined) {
-    const reading = mapReading(act, profile, mind.way, urgent)
+    const reading = mapReading(act, profile, mind.way, urgent, p.reactionSeconds)
     next = { ...next, way: { ...reading.mind, ...(goal?.why === 'relay' ? { aim: goal.cell } : {}) } }
     if (reading.input !== null) return out(reading.input)
     if (radioPress(level, b, next.way)) {
@@ -640,7 +640,10 @@ export function nextBreachStep(
     }
     if (goal === null && !threat) return out({ ...IDLE_INPUT, map: true })
   }
-  const nb = b.mapNight === undefined || goal === null || sees(level, b, goal, profile) ? b : believed(b, next.way)
+  // lane/way: an animal at it, it moves by what it sees, as it faces and fights: by its belief it turned between the two
+  // frames every tick (exposed 1 and 3, the first-timer: dry, a raptor crouched 5 m off was never a second in its frame,
+  // and it spun on the spot for 38 minutes).
+  const nb = b.mapNight === undefined || goal === null || urgent || sees(level, b, goal, profile) ? b : believed(b, next.way)
   // Round nineteen (RACK): at a rack with rounds, nothing on it, it asks (use) when the rifle has room for them all or is low.
   const rack = rackInReach(level, b)
   const inRack = rack === null ? 0 : rackAt(level, b, rack)

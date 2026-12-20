@@ -18,6 +18,8 @@ import { referencePark } from '../testing/referenceParks.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { withWay } from './mapNight.ts'
 import { nightLost } from './hits.ts'
+import { openingPoint } from './opening.ts'
+import { wrapAngle } from './player.ts'
 
 const door = (way: boolean): BreachAct => {
   const found = referencePark('compact')
@@ -68,6 +70,13 @@ describe('R175 (1), 08 section 3.2: the checkpoint and its scene', () => {
     expect(today.events.some(({ e }) => e.kind === 'checkpoint')).toBe(false)
   })
 
+  it("gives control back at the booth's counter, looking in, where the scene's eye is (actors' ask, asks/way.md 23:44Z)", () => {
+    const { level, breach: b } = map.act
+    expect(distance(b.player.at, openingPoint(level, CHECKPOINT.back!))).toBeLessThan(1e-9)
+    expect(Math.abs(wrapAngle(b.player.yaw - (level.opening.outward + Math.PI)))).toBeLessThan(1e-9)
+    expect(CHECKPOINT.pistolAt - CHECKPOINT.walkSeconds).toBeCloseTo(0.5, 9)
+  })
+
   it('ends with the pistol and its seven rounds and the map in your hands, and the two rings drawn', () => {
     const b = map.act.breach
     expect([b.armed, b.rounds, b.mapNight?.gun, b.map !== null]).toEqual([true, PISTOL.rounds, 'pistol', true])
@@ -108,6 +117,8 @@ describe('08 section 2.5: the lesson', () => {
   // The owner, 2026-12-19: his line, word for word (R175 (1)).
   it('is his line, word for word', () => {
     expect(LESSON.line).toBe("You built this park... you do remember how to find your way around, don't you? If you ever get lost, you can look at the map for a bit to get your bearings.")
+    // R186 (1): then, on its own line, his side's wording of his instruction.
+    expect(LESSON.key).toBe('Press M to bring up the map.')
   })
 
   it('shows on the first raise after the checkpoint, and never again', () => {
@@ -136,6 +147,10 @@ describe('08 section 3.3, R179: the rifle at a weapon station', () => {
     const drew = step(step(dry, IDLE_INPUT).act, { ...IDLE_INPUT, fire: true })
     expect(drew.events.filter((e) => e.kind === 'drawn' || e.kind === 'shot' || e.kind === 'dryFire')).toEqual([{ kind: 'drawn', gun: 'pistol', rounds: 5 }])
     expect([drew.act.breach.mapNight?.gun, drew.act.breach.rounds, drew.act.breach.mapNight?.holstered]).toEqual(['pistol', 5, { gun: 'rifle', rounds: 0 }])
+    // Sound's ask (2026-12-20 00:11Z): a shot carries the rounds left after it, so the last plays the slide locking.
+    const last = { ...asked.act, breach: { ...asked.act.breach, rounds: 1 } }
+    const fired = step(step(last, IDLE_INPUT).act, { ...IDLE_INPUT, fire: true })
+    expect(fired.events.find((e) => e.kind === 'shot')).toMatchObject({ gun: 'rifle', rounds: 0 })
     // A night lost and begun again: the door's pistol again, nothing holstered (R131 (3)).
     const again = nightLost(asked.act.breach, asked.act.level)
     expect([again.mapNight?.gun, again.rounds, again.mapNight?.holstered]).toEqual(['pistol', PISTOL.rounds, undefined])
