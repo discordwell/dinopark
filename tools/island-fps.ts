@@ -1,4 +1,4 @@
-// Usage: node tools/island-fps.ts [--player=noSafari] [--seed=1] [--months=0,5,10,15,19] [--played]
+// Usage: node tools/island-fps.ts [--player=noSafari] [--seed=1] [--months=0,5,10,15,19] [--played] [--nocut]
 // What a frame of the island costs as it grows (round four; the stranger who started at the move: "The frame rate fell
 // from 60.2 to 7.2 fps" by island month 21): a scripted player's island at each month is put on the screen as a reload
 // opens it, and for the whole island and the landing close up this prints the page's frames a second, a drawn frame's
@@ -12,7 +12,7 @@ import { ISLAND_LOOK } from '../src/core/data/islandLook.ts'
 import { endMonth } from '../src/core/island/month.ts'
 import { planMonth } from '../src/core/island/players.ts'
 import { encodeIsland } from '../src/core/island/save.ts'
-import type { Island } from '../src/core/island/state.ts'
+import type { Island, IslandAct } from '../src/core/island/state.ts'
 import { islandClick } from '../src/core/island/view.ts'
 import { oursOf } from '../src/core/island/zones.ts'
 import { islandGameAtTheCut } from '../src/core/testing/islands.ts'
@@ -35,7 +35,7 @@ function islandsAt(): Map<number, Island> {
   while (isl.month < PLAYER_RULES.monthsMost) {
     if (months.includes(isl.month)) out.set(isl.month, isl)
     if (isl.cut || isl.month >= Math.max(...months)) break
-    for (const a of planMonth(player, isl)) {
+    for (const a of plan(isl)) {
       if (isl.cut) break
       const r = islandClick(isl, a)
       if (!r.ok) {
@@ -63,6 +63,9 @@ const fps = (page: Page) =>
   }))
 
 const played = process.argv.includes('--played')
+/** Round five, step 2b: the player never stakes the Ice Age's ground, so the day runs on to month 22 as stranger local-10's did. */
+const nocut = process.argv.includes('--nocut')
+const plan = (isl: Island): IslandAct[] => planMonth(player, isl).filter((a) => !nocut || (a.do !== 'stake' && a.do !== 'ice'))
 
 /** The page on one session: the player's clicks through the screen's click path, the months on its clock. */
 async function playOn(page: Page): Promise<void> {
@@ -98,7 +101,7 @@ async function playOn(page: Page): Promise<void> {
       await measure(`month ${isl.month + 1} played (${oursOf(isl).length} zones ours), the whole island`)
     }
     if (isl.cut) break
-    for (const a of planMonth(player, isl)) {
+    for (const a of plan(isl)) {
       if (isl.cut) break
       const r = islandClick(isl, a)
       if (!r.ok) {
