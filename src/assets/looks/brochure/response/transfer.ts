@@ -10,17 +10,17 @@ export function ramp(t: number, start: number, end: number) {
 
 export function transferPose(progress: number, back = false) {
   const t = transferSeconds * (back ? 1 - progress : progress)
-  const out = ramp(t, .3, .8)
-  const across = ramp(t, .8, 1.4)
+  const out = ramp(t, 0.3, 0.8)
+  const across = ramp(t, 0.8, 1.4)
   const into = ramp(t, 1.4, 2)
   const wide = out - into
-  const fuzz = ramp(t, 0, .085) - ramp(t, .27, .63)
+  const fuzz = ramp(t, 0, 0.085) - ramp(t, 0.27, 0.63)
   return {
-    size: 1 - .54 * wide,
+    size: 1 - 0.54 * wide,
     centre: across,
     y: 0,
-    defocus: ramp(t, .6, .99) - ramp(t, 1.22, 1.66),
-    glass: ramp(t, .3, .52) - ramp(t, 1.73, 2),
+    defocus: ramp(t, 0.6, 0.99) - ramp(t, 1.22, 1.66),
+    glass: ramp(t, 0.3, 0.52) - ramp(t, 1.73, 2),
     fuzz,
     roll: Math.round(41 * t) * 119,
   }
@@ -32,7 +32,8 @@ type Pose = ReturnType<typeof transferPose>
 // displace in viewport units. Keep the left and right sources in reading order.
 export function transferPair(left: HTMLElement, right: HTMLElement) {
   const root = document.createElement('div')
-  root.style.cssText = 'position:absolute;inset:0;overflow:hidden;background:#050c15;pointer-events:none;isolation:isolate'
+  root.style.cssText =
+    'position:absolute;inset:0;overflow:hidden;background:#050c15;pointer-events:none;isolation:isolate'
   root.setAttribute('aria-hidden', 'true')
   const frames = [left, right].map((picture, i) => {
     const outer = document.createElement('div')
@@ -51,15 +52,15 @@ export function transferPair(left: HTMLElement, right: HTMLElement) {
     return { outer, pane, noise }
   })
   function paint(p: Pose) {
-    frames.forEach(({outer, pane, noise}, i) => {
+    frames.forEach(({ outer, pane, noise }, i) => {
       const x = (i - p.centre) * 118 * p.size
       const fizz = i ? 0 : p.fuzz
       outer.style.transform = `translate(${x}%,${p.y}%) scale(${p.size})`
       outer.style.borderRadius = pane.style.borderRadius = 24 * p.glass + 'px'
-      outer.style.filter = p.defocus > 0 ? `blur(${p.defocus * 31}px) brightness(${1 - p.defocus * .24})` : 'none'
-      pane.style.filter = fizz > 0 ? `blur(${fizz * 2.4}px) saturate(${1 - .54 * fizz})` : 'none'
+      outer.style.filter = p.defocus > 0 ? `blur(${p.defocus * 31}px) brightness(${1 - p.defocus * 0.24})` : 'none'
+      pane.style.filter = fizz > 0 ? `blur(${fizz * 2.4}px) saturate(${1 - 0.54 * fizz})` : 'none'
       noise.style.boxShadow = `inset 0 0 65px 12px #021724`
-      noise.style.opacity = String(Math.max(p.glass * .47, fizz))
+      noise.style.opacity = String(Math.max(p.glass * 0.47, fizz))
       noise.style.backgroundPosition = `0 ${p.roll}px`
     })
   }

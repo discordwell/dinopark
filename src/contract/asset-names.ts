@@ -269,3 +269,8 @@ export type IslandMark =
 // Loaded only by the island breach and its isolated proof. No registry entries.
 export type IslandNightPiece = Exclude<IslandPiece, 'walker' | 'animal' | 'sea' | 'crate'>
   | 'cargo' | 'townRoad'
+
+// A separate import for the response view. These names carry no catalogue entries.
+export type ResponsePiece =
+  | 'keepers' | 'truck' | 'team' | 'helicopter' | 'guest' | 'van' | 'tracks'
+  | 'gates' | 'helipad' | 'aviary' | 'hatchery'
