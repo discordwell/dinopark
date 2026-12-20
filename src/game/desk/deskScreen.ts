@@ -33,7 +33,7 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { FB_SITE } from '../../core/data/frontBack.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { SPECIES } from '../../core/data/species.ts'
-import { breakSpot, giveOrder, penAt, outcomeOf, secondsOf, startBreakout, stepBreakout, type Animal, type BreakoutState, type Order, type Spot, type Unit } from '../../core/desk/breakout.ts'
+import { breakSpot, giveOrder, outcomeOf, secondsOf, startBreakout, stepBreakout, type Animal, type BreakoutState, type Order, type Spot, type Unit } from '../../core/desk/breakout.ts'
 import { alongRoute, routeOver } from '../../core/desk/ground.ts'
 import type { Response } from '../../core/frontback/day.ts'
 import { KIND, W, H, type FbPark } from '../../core/frontback/park.ts'
@@ -465,8 +465,7 @@ export const openDesk: DeskOpen = (host, park, pen, answer) => {
       }
       const count = u.kind === 'keepers' ? 2 : 4
       const led = u.collecting !== null ? state.animals[u.collecting]! : null
-      // Back out of a pen they led an animal into, the men walk to the truck; from there it drives.
-      const riding = u.state === 'launch' || u.state === 'drive' || (u.state === 'back' && penAt(park, u.at) < 0) || (u.state === 'lead' && led !== null && small(led))
+      const riding = u.state === 'launch' || u.state === 'drive' || u.state === 'back' || (u.state === 'lead' && led !== null && small(led))
       // The truck stays where the men got down from it.
       if (riding) parked.set(u.id, { at, face: move })
       const truck = parked.get(u.id) ?? { at, face: move }
@@ -482,7 +481,7 @@ export const openDesk: DeskOpen = (host, park, pen, answer) => {
       const fired = firedAt.get(u.id)
       const shot = u.kind === 'keepers' || u.rounds === 'stun' ? 'dart' : 'shoot'
       const firing = fired !== undefined && clock - fired < (shot === 'dart' ? 0.72 : 0.54)
-      const clip = firing ? shot : u.state === 'walk' || u.state === 'back' ? 'walk' : 'idle'
+      const clip = firing ? shot : u.state === 'walk' ? 'walk' : 'idle'
       const make = (): AssetInstance => (u.kind === 'keepers' ? responsePiece('keepers') : responsePiece('team', { count }))
       put(`${key}:men`, make, at, clip === 'walk' ? move : toward, clip, firing ? clock - fired! : clock, clip === 'walk')
     }
