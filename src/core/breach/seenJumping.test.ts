@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Actor, AnimalTickInput, PlayerState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { FODDER } from '../data/animals.ts'
+import { ANIMAL_UNSEEN, FODDER, REACH } from '../data/animals.ts'
 import { NIGHT_PRINT } from '../data/look.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { tickOf } from '../ids.ts'
@@ -74,18 +74,20 @@ describe('R125: what jumps at you is seen jumping', () => {
 
   // Round eleven (R125's aim, round ten: "most first strikes still come from under the hands or at a
   // member beside you"): standing in view is not enough; the flank opens once the shown one has leapt,
-  // so the first strike of a pack is the shown one's. R154 (round seventeen: with R139 strict, the flank behind you
-  // could never land, and a player who never turned was never hurt): the next striker still comes into your frame,
-  // and crouches as soon as it is there.
-  it('once one of the pack has stood in view and leapt, the next comes round into your frame and crouches there at once', () => {
+  // so the first strike of a pack is the shown one's. R182 (1) (over R154, which had the next come round into your frame
+  // and crouch there at once): the next, behind you and in its reach, turns to you and growls from where it is, out of
+  // your view, and crouches there; its leap waits the growl's unseen seconds.
+  it('once one of the pack has stood in view and leapt, the next behind you growls from where it is, out of view, and crouches there', () => {
     const actors = behind(6)
     const leapt = actors.map((a, k) => (k === 0 ? { ...a, mode: 'dead' as const, struck: true as const } : a))
     const { ticks, crouched } = hunt(leapt, 10)
     if (crouched === null) throw new Error('nothing crouched in 10 s')
-    expect(bearing(you, crouched.at).degrees).toBeLessThanOrEqual(NIGHT_PRINT.fovDegrees / 2)
     expect(crouched.id).not.toBe(0)
-    // Before R154 it crouched where it stood, behind you, within a tick or two.
-    expect(ticks.length).toBeGreaterThan(5)
+    expect(bearing(you, crouched.at).degrees).toBeGreaterThan(NIGHT_PRINT.fovDegrees / 2)
+    expect(crouched.toldAt).toBeDefined()
+    expect(crouched.toldSeen).toBeUndefined()
+    expect(crouched.timer).toBeGreaterThanOrEqual(ANIMAL_UNSEEN.growlUnseenSeconds - Math.max(0, bearing(you, crouched.at).metres - REACH.fodderMetres) / FODDER.leapSpeed - 1e-9)
+    expect(ticks.length).toBeLessThanOrEqual(5)
   })
 
   it('of a pack hunting you, one comes in; the rest close round you no nearer than FODDER.closeMetres', () => {

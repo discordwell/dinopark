@@ -14,12 +14,16 @@ import { describe, expect, it } from 'vitest'
 import { doorNight } from './night-lead.ts'
 
 const PINNED = {
-  compact: 'e0d5da7650',
-  sprawling: 'a05ab3e6b8',
-  exposed: '73f8d9abf9',
-  thin: '67ef52ab80',
+  // Re-pinned by lane/gameplay at its merge of main b7ecd13b (2026-12-20, round twenty-three), on the coordinator's
+  // pins for pack's and core's merged parks: five, because round twenty-two's R172 (2) racks (BAND_05.closeRoundsPerRaptor,
+  // roundsMost) and R172 (1)'s walk as long as its fights change them; rich holds (the walk leaves it as it was). With
+  // those undone main's pins (e0d5da7650, a05ab3e6b8, 73f8d9abf9, 67ef52ab80, a8f315cdde) hold.
+  compact: '03779478e8',
+  sprawling: '0a60b5a6bf',
+  exposed: 'abc161b88b',
+  thin: '0ccfc28eed',
   rich: '22cd45b7ff',
-  fenced: 'a8f315cdde',
+  fenced: 'de31dec793',
 } as const
 
 describe('the six places generate the same level (round twenty-one, step 5)', () => {

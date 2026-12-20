@@ -290,7 +290,7 @@ describe('R23 under 05 rule 3 (Addendum 15): one landing, at most one man', () =
     const hurt = resolveHits(two, level, [landing])
     expect(hurt.state.hits).toEqual([])
     expect(hurt.state.withYou).toEqual([memberId(0), memberId(2)])
-    expect(hurt.events).toContainEqual({ kind: 'hurt', by: 'headline', at: landing.at })
+    expect(hurt.events).toContainEqual({ kind: 'hurt', by: 'headline', at: landing.at, first: true })
     const saved = resolveHits({ ...hurt.state, tick: tickOf(hurt.state.tick + 90) }, level, [landing])
     expect(saved.state.hits.map((h) => h.takenBy)).toEqual([memberId(0)])
     expect(saved.state.withYou).toEqual([memberId(2)])

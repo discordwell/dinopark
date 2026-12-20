@@ -6,7 +6,7 @@
  * frame or strikes.
  */
 import { COMING_SOUND, KINDS } from '../../core/data/sound.ts'
-import type { HeldStart } from './feeding.ts'
+import { heldAt, type HeldStart } from './feeding.ts'
 import { type Ear, held, type Held, heldHeard } from './held.ts'
 import type { HeardAnimal } from './scene.ts'
 import { filter, gain, noise, osc, type Strike } from './synth.ts'
@@ -45,7 +45,7 @@ export function createComing(ctx: BaseAudioContext, into: AudioNode, reverb: Aud
       for (const [key, v] of on) {
         if (keep.has(key)) continue
         end(key, v, now)
-        started.push({ key: 'animal.coming:stop', gain: 0, pan: 0 })
+        started.push(heldAt('animal.coming:stop', v.sound.heard))
       }
       for (const a of coming) {
         const key = a.key ?? ''
@@ -71,8 +71,7 @@ export function createComing(ctx: BaseAudioContext, into: AudioNode, reverb: Aud
           growl.connect(filter(ctx, 'lowpass', C.growlLowpassHz)).connect(gain(ctx, C.growl)).connect(beat)
           v = { sound, band, rattle, growl, level, ends: [air, rattle, growl], low }
           on.set(key, v)
-          const h = heldHeard(C.law, a.at, ear)
-          started.push({ key: 'animal.coming', gain: h.gain, pan: h.pan })
+          started.push(heldAt('animal.coming', heldHeard(C.law, a.at, ear)))
         }
         v.sound.move(a.at, ear, now)
         const to = (range: readonly number[]): number => range[0]! + (range[1]! - range[0]!) * share
@@ -84,9 +83,9 @@ export function createComing(ctx: BaseAudioContext, into: AudioNode, reverb: Aud
       return started
     },
     stop(now) {
-      const was = on.size > 0
+      const stopped = [...on.values()].map((v) => heldAt('animal.coming:stop', v.sound.heard))
       for (const [key, v] of on) end(key, v, now)
-      return was ? [{ key: 'animal.coming:stop', gain: 0, pan: 0 }] : []
+      return stopped
     },
   }
 }

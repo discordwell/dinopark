@@ -1,3 +1,4 @@
+import { keeperLengths } from '../keeper-poses.ts'
 import { calling, callLengths } from '../night-reads.ts'
 import { LARGE } from '../../../../core/data/animals.ts'
 import { breakdown, limpFoot, recoil, recoilSeconds } from '../answers.ts'
@@ -332,7 +333,7 @@ function tyrant(press: Press) {
     ...stunLengths(1.72, 1.07),
     flinch: recoilSeconds,
     limp: 1.32,
-    ...callLengths,
+    ...callLengths, ...keeperLengths, stumble: 1.98,
   }
   // Keep the hip travel inside the listed breadth, independent of world scale.
   const rig = new T.Group()
@@ -395,7 +396,7 @@ function tyrant(press: Press) {
     })
     restOnFloor(rig)
   }
-  function limp(cycle: number) {
+  function limp(cycle: number, stumble=false) {
     const { hitch, buckle, sway } = breakdown(cycle)
     const height = 3.09 - .38 * buckle + .112 * hitch
     const pitch = .46 + .085 * buckle - .11 * hitch
@@ -411,7 +412,7 @@ function tyrant(press: Press) {
     display?.(false)
     legs((s, chain) => {
       const [hip, joint, ankle] = chain as [T.Group, T.Group, T.Group]
-      const { weak, reach, lift } = limpFoot(cycle, s, lengths.limp! * LARGE.wanderSpeed)
+      const { weak, reach, lift } = limpFoot(cycle, s, (stumble?lengths.stumble!:lengths.limp!) * LARGE.wanderSpeed)
       hip.position.set(s * .87 - (weak ? .23 * lift : 0), height + s * .87 * trunk.rotation.z, 0)
       knee(hip, joint, ankle, 1.48, 1.05, reach, hip.position.y - .75 - (weak ? .86 : .37) * lift,
         (weak ? .43 : .17) * lift, .72, -.78)
@@ -472,6 +473,30 @@ function tyrant(press: Press) {
     trunk.rotation.order = 'XYZ'
     head.rotation.order = 'XYZ'
     if (clip === 'turnCall' || clip === 'wait' || clip === 'circleCall') return challenge(clip, t)
+    if (clip === 'stumble') {
+      const wave=Math.sin(tau*t/lengths.stumble!)
+      limp(t / lengths.stumble!,true)
+      head.rotation.z+=.33*wave
+      head.rotation.y+=.42*wave
+      return restOnFloor(rig)
+    }
+    if (clip === 'listen' || clip === 'sniff' || clip === 'guardHatch') {
+      const wave=Math.sin(tau*t/keeperLengths[clip])
+      if (clip === 'guardHatch') {
+        buckle(saveBeats.saveApex.down,0,true,breath(t))
+        head.rotation.set(.28,.07*wave,-.09)
+      } else {
+        challenge('wait',t*callLengths.wait/keeperLengths[clip])
+        const sniff=clip==='sniff'
+        const pitch=sniff?.94+.05*wave:-.32*ease(t/.37)
+        trunk.rotation.x=pitch
+        trunk.position.set(0,3.26,0).applyQuaternion(trunk.quaternion).negate()
+        trunk.position.y+=2.93+.052*wave
+        head.rotation.set(sniff?-.51:.22,sniff?.67*wave:.24,-.23)
+        tail.rotation.set(-pitch, sniff?-.55*wave:.14,0)
+      }
+      return restOnFloor(rig)
+    }
     if (clip === 'limp') return limp(t / lengths.limp!)
     if (clip === 'stunFall') return buckle(Math.min(saveBeats.saveApex.down, Math.max(0, t) - windUp), 0, true)
     if (clip === 'stunHold') return buckle(saveBeats.saveApex.down, 0, true, breath(t))

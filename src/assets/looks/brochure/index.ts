@@ -52,3 +52,6 @@ export { checkpointEye, issue, pistolGrip, paperGrip, holsterAt } from './pistol
 export { foldedMap, pencilPlace, pencilBearing, pencilSign, pencilMargin, type Projection, type Bearing } from './pencil.ts'
 export { createBlood, bloodMend, bloodPeriod, type BloodFrame } from './blood.ts'
 export { backAwayMetres } from './night-reads.ts'
+export { keyRing } from './key-ring.ts'
+export { flankDarts, dartAdvance } from './keeper-poses.ts'
+export { hatchSight } from './porthole.ts'

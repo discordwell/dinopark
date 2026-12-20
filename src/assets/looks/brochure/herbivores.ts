@@ -186,6 +186,10 @@ function legs(press: Press, spec: Animal) {
   )
 }
 
+// Edited by actors, R186 (2), 2026-12-20: the night browse is drawn only when asked for.
+// The art's tests and proof pages ask; the played night never does.
+export const nightBrowse = { on: false }
+
 export function animal(press: Press, spec: Animal) {
   const root = new T.Group(),
     stance = new T.Group(),
@@ -223,7 +227,7 @@ export function animal(press: Press, spec: Animal) {
     stunned: 2.6,
     warn: spec.warn,
     ...extra,
-    ...(species && { flinch: recoilSeconds, limp: walk * .8 }),
+    ...(species && { flinch: recoilSeconds, limp: walk * .8, stumble: walk * 1.2 }),
   }
   const hip = new T.Vector3(),
     ankle = new T.Vector3(),
@@ -257,7 +261,7 @@ export function animal(press: Press, spec: Animal) {
     const alert = clip === 'roar' ? 0.87 - 0.13 * Math.cos(phase) : 0
     // A browsing herd works one patch at a time. Walk lifts the snout
     // just enough for the next plant. Keep the threat and fall clocks free.
-    const browsing = press.night && (clip === 'idle' || clip === 'walk')
+    const browsing = press.night && nightBrowse.on && (clip === 'idle' || clip === 'walk')
     const eat = browsing
       ? (clip === 'idle' ? .88 : .71) + .04 * pulse
       : clip === 'eat' ? ease(Math.min(cycle, 1 - cycle) * 4) : 0
@@ -289,7 +293,7 @@ export function animal(press: Press, spec: Animal) {
     head.rotation.copy(rest.head)
     const stun = species && extra && Object.hasOwn(extra, clip) ? kneel(species, clip, time, clip === 'hurtRun' ? extra.hurtRun : extra.hurtWalk) : undefined
     if (stun) stun.pose(h, trunk, neck, head, tail)
-    const leaving = clip === 'limp'
+    const leaving = clip === 'limp' || clip === 'stumble'
     if (species && leaving) limpHerd(species, cycle, h, trunk, neck, head, tail)
     if ((!stun && !leaving) || species === 'animal.diplodocus') spec.pose({
       stun,
@@ -337,6 +341,12 @@ export function animal(press: Press, spec: Animal) {
       }
     }
     if (species && clip === 'flinch') recoilHerd(species, time, h, trunk, neck, head, tail)
+    if (clip === 'stumble') {
+      // Let the weight spill to the other side on the recovery step.
+      trunk.rotation.z += .12 * wave
+      trunk.position.y -= .065 * h * (1 - pulse)
+      head.rotation.z += .22 * wave
+    }
     trunk.updateMatrix()
 
     limbs.forEach(({ leg, sign, front }, i) => {
@@ -406,7 +416,7 @@ export function animal(press: Press, spec: Animal) {
       parts[2]!.setMatrixAt(i, matrix.compose(ankle, rotation, size.set(w, sole, w)))
     })
     parts.forEach(refresh)
-    if (fall || stun) restOnFloor(stance)
+    if (fall || stun || clip === 'stumble') restOnFloor(stance)
   })
   model.setPose('idle', 0)
   return model

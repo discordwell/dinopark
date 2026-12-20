@@ -6,6 +6,10 @@ import { InstancedMesh, Matrix4, Mesh, Vector3 } from 'three'
 import { getAsset } from '../../registry.ts'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { bounds } from './measure.ts'
+import { nightBrowse } from './herbivores.ts'
+
+// Edited by actors, R186 (2), 2026-12-20: these tests hold the night browse, drawn only when asked for.
+nightBrowse.on = true
 
 const make = (name: AssetName, variant = 0) => getAsset(name, assetSpec(name).size, variant, 'breach')
 const pack = ['animal.velociraptor', 'animal.dilophosaurus'] as const

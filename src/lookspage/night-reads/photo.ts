@@ -9,6 +9,10 @@ import { createNightPrint } from '../../game/scene/print.ts'
 import { createNightLight } from '../../game/scene/night.ts'
 import { farShapes } from '../../game/fp/actors.ts'
 import { turnFrames, backFrames, shotTimes, hitTimes, type View } from './views.ts'
+import { nightBrowse } from '../../assets/looks/brochure/herbivores.ts'
+
+// Edited by actors, R186 (2), 2026-12-20: this page photographs the night browse, which a played night never draws.
+nightBrowse.on = true
 
 const renderer = new T.WebGLRenderer({ preserveDrawingBuffer: true })
 const print = createNightPrint(renderer)
