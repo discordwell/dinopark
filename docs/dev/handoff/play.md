@@ -21,7 +21,9 @@ Everything before `9857eba5` is on main.
   machine showed. All of them in `src/core` and `src/level` now go through `src/core/geom/exactMath.ts` (fdlibm and
   V8's hypot in `+ - * /` and `sqrt`, which IEEE fixes). `src/purity.test.ts` fails on a new one;
   `tools/same-bits.test.ts` counts zero such calls through the six levels, a night and proof r2. On a new machine:
-  `node tools/same-bits.ts` (exit 0: same bits). `tools/level-pins.test.ts` pins are unchanged.
+  `node tools/same-bits.ts` (exit 0: same bits). `tools/level-pins.test.ts` pins are unchanged. New rules code
+  meets the purity test at its first merge: use `exact.hypot2`, `exact.square`, `exact.powInt`, `exact.powDyadic` (a
+  power in 1024ths, by square roots), or a literal for a constant like 2^31.
 - **The night's look** (`tools/play/perceive.ts`, `nightText.ts`): sight follows the rules' line of sight and each
   thing's height (a fence hides nothing); what stops a walk within 10 m ahead; which side a door is on; the map
   says all water stops you. `tools/play/look.test.ts` checks each against the rules' functions.
