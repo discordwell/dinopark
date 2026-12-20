@@ -7,7 +7,7 @@
  */
 import { HURT } from '../../core/data/sound.ts'
 import { YOU_HURT } from '../../core/data/breach.ts'
-import type { HeldStart } from './feeding.ts'
+import { heldAtYou, type HeldStart } from './feeding.ts'
 import { between, filter, gain, formantVoice, swell, type Strike } from './synth.ts'
 import { breathe, heartbeat } from './voices.ts'
 
@@ -52,7 +52,7 @@ export function createHurt(ctx: BaseAudioContext, into: AudioNode, rng: () => nu
       if (seconds === undefined) {
         const was = on !== null
         end(now)
-        return was ? [{ key: 'player.hurt:stop', gain: 0, pan: 0 }] : []
+        return was ? [heldAtYou('player.hurt:stop', 0)] : []
       }
       const started: HeldStart[] = []
       if (!on) {
@@ -71,7 +71,7 @@ export function createHurt(ctx: BaseAudioContext, into: AudioNode, rng: () => nu
         heart.gain.setValueAtTime(H.level, now + Math.max(0, H.startSeconds - seconds))
         heart.connect(aside)
         on = { fade, aside, next: start, inward: true, beat: now + Math.max(0, H.startSeconds - seconds), heart }
-        started.push({ key: 'player.hurt:breath', gain: B.level, pan: 0 })
+        started.push(heldAtYou('player.hurt:breath', B.level))
       }
       const ease = easeOf(seconds)
       on.beat = Math.max(on.beat, now)
@@ -105,7 +105,7 @@ export function createHurt(ctx: BaseAudioContext, into: AudioNode, rng: () => nu
     stop(now) {
       const was = on !== null
       end(now)
-      return was ? [{ key: 'player.hurt:stop', gain: 0, pan: 0 }] : []
+      return was ? [heldAtYou('player.hurt:stop', 0)] : []
     },
   }
 }
