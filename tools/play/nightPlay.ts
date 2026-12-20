@@ -81,7 +81,7 @@ export const HEARING = { nearMetres: 25, leastGain: 0.05, sidePan: 0.5, own: ['s
  */
 const MOMENT_EVERY = Math.floor(WARNING.momentWindow * TICK_HZ) - 1
 
-/** The tool's choice (2026-12-20): what the summary counts as a stretch with nothing near, and how far back a hurt looks. */
+/** From the task that built this tool (2026-12-20): what the summary counts as a stretch with nothing near, and how far back a hurt looks. */
 export const MEASURE = { quietMetres: 40, beforeSeconds: 2 } as const
 
 export interface Hurt {

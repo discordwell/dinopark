@@ -94,7 +94,7 @@ const DOING: Readonly<Record<string, string>> = {
   thrown: 'thrown', trampled: 'trampled',
 }
 
-/** Built things by asset: the name its sign or its look gives, how far it is drawn at night, and what its clip says. */
+/** The tool's choice (2026-12-20): built things by asset, the name its sign or its look gives, how far it is drawn at night, and what its clip says. */
 const BUILT: Readonly<Partial<Record<AssetName, { readonly name: string; readonly reach: number; readonly state?: (clip: string | null) => string | null }>>> = {
   'station.security': { name: 'security station', reach: MOVING_REACH['station.security'], state: (c) => (c === 'staffed' ? 'lit' : 'dark, door shut') },
   'relay.box': { name: 'relay lever', reach: MOVING_REACH['relay.box'], state: (c) => (c === 'on' ? 'on' : 'off') },

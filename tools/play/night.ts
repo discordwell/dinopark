@@ -57,6 +57,9 @@ function heading(dir: string | null): { moveX: number; moveZ: number } {
 const STOP: Partial<Held> = { moveX: 0, moveZ: 0, sprint: false, crouch: false, use: false }
 
 /**
+ * The tool's choice (2026-12-20) of how words hold keys: a walk holds until another verb changes it (a person keeps
+ * holding W while looking), `use` stands still to hold E, `stop` keeps the map as it is, `wait` changes nothing.
+ *
  * An act's words to actions and a count of ticks. `do` is one verb or several joined by commas, all taking effect at
  * once. Walking, running or sneaking holds that until another verb changes it; `stop` lets go of every key but the map.
  */
@@ -106,6 +109,7 @@ turn&deg=<right +, left ->, tilt&up=<degrees>, fire, raise, lower (the map), cho
 function main(): void {
   const args = process.argv.slice(2)
   const flags = new Map(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=') as [string, string]))
+  // The tool's choice (2026-12-20): 47890, the first port of this tool's range.
   const [park, seedArg, portArg = '47890'] = args.filter((a) => !a.startsWith('--'))
   if (!park) throw new Error(`usage: node tools/play/night.ts <park> [seed] [port] [--reaction-ms=${REACTION_MS}] [--out=dir]; parks: ${NIGHT_PARKS.join(', ')}`)
   const { act, seed } = nightAtTheDoor(park, seedArg === undefined || seedArg === '' || seedArg === '-' ? undefined : Number(seedArg))

@@ -65,6 +65,8 @@ export function lookText(d: LookData, reactionMs: number): string {
   if (hud.headlineNear) words.push('the big one has called and is coming')
   lines.push(words.length ? `On screen: ${words.join('; ')}.` : 'On screen: nothing written.')
 
+  // The tool's choice (2026-12-20), to keep a look short: every animal and person, the ten nearest built things, the six
+  // nearest lamps, the last twelve sounds.
   lines.push(seen.animals.length ? 'Animals in sight:' : 'Animals in sight: none.')
   for (const a of seen.animals) lines.push(`  ${a.what}, ${where(a.bearing)}, ${a.doing}${a.how === 'eyes' ? '' : `, facing ${a.facing === 'you' ? 'you' : a.facing === 'away' ? 'away' : 'across'}`}`)
   if (seen.people.length) lines.push('People in sight:', ...seen.people.map((p) => `  ${p.what}, ${where(p.bearing)}${p.state ? `, ${p.state}` : ''}`))
@@ -76,9 +78,17 @@ export function lookText(d: LookData, reactionMs: number): string {
   if (jobs.length) lines.push(`Lights over jobs: ${jobs.join('; ')}.`)
 
   const ago = (t: number): string => `${((d.tick - t) / TICK_HZ).toFixed(1)} s ago`
-  lines.push(d.heard.length ? 'Heard since your last look:' : 'Heard since your last look: nothing.')
-  for (const h of d.heard.slice(-12)) lines.push(`  ${ago(h.tick)}: ${soundWords(h.sound)}, ${h.side}, ${h.near ? 'near' : 'far'}`)
-  if (d.heard.length > 12) lines.push(`  (and ${d.heard.length - 12} earlier)`)
+  // The same sound from the same side in the same tick (a man's boots, a pack's feet) is one line with its count.
+  const heard: { line: string; n: number }[] = []
+  for (const h of d.heard) {
+    const line = `${ago(h.tick)}: ${soundWords(h.sound)}, ${h.side}, ${h.near ? 'near' : 'far'}`
+    const last = heard.at(-1)
+    if (last?.line === line) last.n++
+    else heard.push({ line, n: 1 })
+  }
+  lines.push(heard.length ? 'Heard since your last look:' : 'Heard since your last look: nothing.')
+  for (const h of heard.slice(-12)) lines.push(`  ${h.line}${h.n > 1 ? ` (x${h.n})` : ''}`)
+  if (heard.length > 12) lines.push(`  (and ${heard.length - 12} earlier)`)
   const shown = d.shown.filter((s) => s.text !== hud.caption)
   if (shown.length) lines.push(`Shown since your last look: ${shown.map((s) => `"${s.text}" ${ago(s.tick)}`).join('; ')}.`)
   return lines.join('\n') + '\n'
@@ -106,7 +116,10 @@ const GROUND: Readonly<Record<MapGround, string>> = { meadow: '.', walk: '=', ro
 const MARK: Readonly<Record<string, string>> = { relay: 'R', relayOn: 'r', station: 'S', member: 'm', strongpoint: 'H', player: '@', pack: 'k', territory: 't', tunnel: 'T' }
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']
 
-/** The map's face as the view draws it, when it is raised; a line saying why not, when it is not. */
+/**
+ * The map's face as the view draws it, when it is raised; a line saying why not, when it is not. The tool's choice
+ * (2026-12-20): only a raised map is read, as only a raised map is seen, so reading it costs the game time it costs a person.
+ */
 export function mapText(act: BreachAct, map: MapView | null): string {
   if (map === null) return 'You have no map yet.\n'
   if (map.raisedSeconds <= 0) return 'The map is down. Raise it first (op=act&do=raise), then op=map.\n'
