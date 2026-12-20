@@ -233,7 +233,7 @@ describe('step 3: the hatch, the wheel, the room, the lever', () => {
     expect(eventsOf(p, 'hit')).toEqual([])
   })
 
-  it('a hatch\'s window shows whether an animal stands at it', () => {
+  it('from below, a hatch\'s glass shows whether an animal stands at it', () => {
     const p = night(() => true)
     const b = p.act.breach
     expect(watched(p.act.level, b, out)).toBe(false)
