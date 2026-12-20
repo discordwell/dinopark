@@ -15,7 +15,7 @@ import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { HELD_05 } from '../data/held.ts'
 import { HUNTER_SIGHT, LARGE, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
-import { BRASS, BREACH_HUD, GROWL_BODY, GUARD_SCENE, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, MEND_SIGN, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS, RUN_EYES } from '../data/look.ts'
+import { BRASS, BREACH_HUD, GROWL_BODY, GUARD_SCENE, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, KEYCAP_AT, LEVER, MAP_FACE, MEND_SIGN, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS, RUN_EYES } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -193,28 +193,22 @@ describe('the breach HUD', () => {
     expect(held.map((e) => [e.key, e.clip, e.clipTime])).toEqual([['held:hands', 'hold', share], ['held:rifle', 'hold', share]])
   })
 
-  // Round sixteen (the kit's night core, "Grip and keys"): the lever's E is the kit's lit keycap on its face, sliding
-  // down with the handle as the hold goes on; the screen draws no keycap of its own over it.
-  test('the lever\'s E is the kit\'s keycap on its face, down with the handle, and the screen draws none for it', () => {
+  // Look round thirty (stranger A, docs/play/nights-a n3-029: "Holding E from 1.5 m did nothing"; local-8: "the E only showed
+  // from one side"): the kit's key on the lever's face was edge-on from the side. The lever's E is the screen's keycap over
+  // the lever, held, the same from every side within reach, and no key is drawn on the lever itself.
+  test('the lever\'s E stands over the lever from every side within reach, as a held key, and none is drawn on the lever', () => {
     const near = withBreach({ phase: 'crossing', player: { ...act.breach.player, at: at(12, 10), walkedMetres: 40 } })
-    const cap = breachView(near, []).keycaps?.find((k) => k.keys.includes('E'))
-    expect(cap?.onObject).toBe(true)
-    const keyAt = (v: ReturnType<typeof breachView>) => v.entities.find((e) => e.asset === 'prop.keycap')
-    const up = keyAt(breachView(near, []))!
     const box = keyed(breachView(near, []), 'relay:0')!
-    expect(up).toMatchObject({ key: 'keycap:relay:0', variant: 0, facing: box.facing })
-    expect(up.at.y).toBeCloseTo(box.at.y + LEVER.keyY)
-    expect(Math.hypot(up.at.x - box.at.x, up.at.z - box.at.z)).toBeCloseTo(LEVER.keyZ)
-    const half = withBreach({ ...near.breach, relayProgress: near.breach.relayProgress.map((_, i) => (i === 0 ? HOLDS.relaySeconds / 2 : 0)) })
-    expect(keyAt(breachView(half, []))!.at.y).toBeCloseTo(box.at.y + LEVER.keyY - LEVER.travel / 2)
-    const far = withBreach({ phase: 'crossing', player: { ...act.breach.player, at: at(2, 2) } })
-    expect(keyAt(breachView(far, []))).toBeUndefined()
-    // Look round seventeen (05 rule 6, a pull from any side; stranger K: "HOLD E only from one side"): from behind the
-    // lever, its E is on the back face, toward you.
-    const back = { x: 2 * box.at.x - up.at.x, z: 2 * box.at.z - up.at.z }
-    const behind = keyAt(breachView(withBreach({ phase: 'crossing', player: { ...act.breach.player, at: { x: box.at.x + (back.x - box.at.x) * 3, z: box.at.z + (back.z - box.at.z) * 3 }, walkedMetres: 40 } }), []))!
-    expect(Math.hypot(behind.at.x - back.x, behind.at.z - back.z)).toBeLessThan(1e-6)
-    expect(Math.cos(behind.facing - box.facing)).toBeCloseTo(-1)
+    const round = [0, 1, 2, 3].map((q) => {
+      const a = box.facing + (q * Math.PI) / 2
+      const reach = PLAYER.relayReachMetres - 0.3
+      return withBreach({ phase: 'crossing', player: { ...act.breach.player, at: { x: box.at.x + Math.sin(a) * reach, z: box.at.z + Math.cos(a) * reach }, walkedMetres: 40 } })
+    })
+    for (const side of round) {
+      const caps = breachView(side, []).keycaps ?? []
+      expect(caps).toEqual([{ keys: ['E'], at: { x: box.at.x, y: KEYCAP_AT.lever, z: box.at.z }, hold: true }])
+      expect(breachView(side, []).entities.filter((e) => e.asset === 'prop.keycap')).toEqual([])
+    }
   })
 
   // R87: the hold is read from a step back with the park in view, on the box, not as a thin bar at the frame's centre.
@@ -250,17 +244,18 @@ describe('the breach HUD', () => {
   })
 
   // Regression (2026-12-17, the first stranger's night): HOLD M FOR THE MAP was the only line on screen all night.
-  // And (round four's replay) it came back mid-night while timed: now it reads the rules' heldOnce.
-  test('the map\'s words show for a short while to a player who has never raised the map, and never once it has been', () => {
+  // And (round four's replay) it came back mid-night while timed: now it reads the rules' heldOnce. Look round thirty
+  // (local-8: "Tab opened a paper map, which I found by guessing"): no M in the middle at two minutes; the folded map with
+  // its key stands in the corner from the first moment the map is in hand until it is first raised, and never after.
+  test('the folded map shows its key from the opening\'s end to a player who has never raised the map, and never once it has been', () => {
     const tick = (s: number) => tickOf(Math.round(s * 30))
     const map = { raisedSeconds: 0, circle: null, notes: [] }
-    const at = (s: number, heldOnce: boolean) =>
-      keycapLine(withBreach({ phase: 'crossing', tick: tick(s), map: heldOnce ? { ...map, heldOnce: true } : map, relaysOn: act.breach.relaysOn.map(() => false), player: { ...act.breach.player, at: at3, walkedMetres: 40 } }))
-    expect(at(BREACH_HUD.mapHintSeconds - 1, false)).toBe('')
-    expect(at(BREACH_HUD.mapHintSeconds + 1, false)).toBe('Hold M')
-    expect(at(BREACH_HUD.mapHintSeconds + BREACH_HUD.mapHintShowSeconds + 1, false)).toBe('')
-    expect(at(BREACH_HUD.mapHintSeconds + 1, true)).toBe('')
-    expect(at(BREACH_HUD.mapHintSeconds * 5, true)).toBe('')
+    const at = (s: number, heldOnce: boolean) => withBreach({ phase: 'crossing', opening: null, tick: tick(s), map: heldOnce ? { ...map, heldOnce: true } : map, relaysOn: act.breach.relaysOn.map(() => false), player: { ...act.breach.player, at: at3, walkedMetres: 40 } })
+    for (const s of [30, BREACH_HUD.mapHintSeconds * 5]) {
+      expect(breachView(at(s, false), []).foldedMap).toBe(true)
+      expect(breachView(at(s, true), []).foldedMap).toBeUndefined()
+      expect(keycapLine(at(s, false))).toBe('')
+    }
   })
 
   test('r92: at the strongpoint the choice offers contain only past the contain line', () => {

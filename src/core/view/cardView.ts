@@ -10,16 +10,16 @@ import { missWhy } from '../ratings/funding.ts'
 
 /**
  * `morning`: a morning after follows this night (the shell's ScreenUi.morning), and its card says only how the
- * night ended, with `lost`, the morning's line for each of the dead as its map says them (R137).
+ * night ended and who of the detail fell before your eyes.
  */
-export function cardView(act: DemoDayAct | IpoAct | EndingAct, morning = false, lost: readonly string[] = []): CardView {
+export function cardView(act: DemoDayAct | IpoAct | EndingAct, morning = false): CardView {
   switch (act.act) {
     case 'demoDay':
       return demoDayCard(act)
     case 'ipo':
       return ipoCard(act)
     case 'ending':
-      return morning ? nightCard(act, lost) : endingCard(act)
+      return morning ? nightCard(act) : endingCard(act)
   }
 }
 
@@ -91,16 +91,15 @@ const endedLine = (card: EndingCard): string =>
  * The builder's (round fifteen): the card of a night the morning after follows. Nothing is sold or kept
  * yet (the bell is still ahead), so it says how the night ended in one line and names the dead; no
  * valuation, share, count of saves or line for each survivor.
+ *
+ * Look round thirty, step 6 (Addendum 30 (4): "The ending card names men and places never named in the night
+ * ('Lindqvist died at the station'; the player knew them as a red cap and a white helmet)"): the card says only what
+ * the player saw: each fallen man's face as the night's row drew him, his name beside it (R123), and what took him,
+ * as the other card says it; the place he stood is the morning map's to show, where its sign stands on the place
+ * (R137's lines stay the morning's). Undo: the morning's `lost` lines here again.
  */
-function nightCard({ card }: EndingAct, lost: readonly string[]): CardView {
-  // R137: the dead in the morning's words, where each stood, as the map's sign for them says it ("the cull" was
-  // the notes' word: stranger L "do not know what the cull is", and never found the two it named on the map).
-  const shown = shownDead(card)
-  const named = lost.flatMap((line) => {
-    const f = shown.find((d) => line.startsWith(`${d.name} `))
-    return f === undefined ? [] : [{ line, member: f.member }]
-  })
-  return { card: 'ending', ending: card.ending, title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], deaths: named.map((n) => n.line), faces: named.map((n) => n.member), score: null }
+function nightCard({ card, park }: EndingAct): CardView {
+  return { card: 'ending', ending: card.ending, title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], ...deathLines(card, park), score: null }
 }
 
 function deathLines(card: EndingCard, park: ParkState): { deaths: string[]; faces: (MemberId | null)[] } {

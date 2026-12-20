@@ -152,7 +152,7 @@ describe('a relay two steps away', () => {
     expect(gap).toBe(0)
     const half = relayBoxGap(relay, { x: relay.box.x + 10, z: relay.box.z }) - 10
     const at = (beyond: number) => -half + PLAYER.relayReachMetres + beyond
-    expect(caps(at(-0.2))).toMatchObject([{ keys: ['E'], onObject: true }])
+    expect(caps(at(-0.2))).toMatchObject([{ keys: ['E'], hold: true }])
     expect(caps(at(0.5))).toEqual([])
     expect(caps(at(2))).toEqual([])
   })

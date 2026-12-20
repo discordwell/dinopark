@@ -146,6 +146,39 @@ export function pencilPlace(c: Pen, x: number, y: number, mark: 'go' | 'done' | 
   c.restore()
 }
 
+// Edited by look (round thirty-one, step 5; way's hand, .audit/w2/hand2 frames 003 and 006: "nothing on the two rings
+// tells the airfield from the town except the tiny drawing inside each"): a wordless pencil sign beside a ring, drawn as
+// the ring is, `size` sheet pixels across: an aeroplane for the airfield, a house for the town.
+export function pencilSign(c: Pen, x: number, y: number, kind: 'air' | 'town', size = 12, drawn = 1) {
+  if (unit(drawn) < 1) return
+  c.save()
+  c.translate(x, y)
+  c.scale(size / 16, size / 16)
+  const path = new Path2D()
+  if (kind === 'air') {
+    path.moveTo(0, -7)
+    path.lineTo(0, 6.5)
+    path.moveTo(-7.5, 1.2)
+    path.lineTo(0, -1.6)
+    path.lineTo(7.5, 1.2)
+    path.moveTo(-3, 6.5)
+    path.lineTo(3, 6.5)
+  } else {
+    path.moveTo(-6, 6.5)
+    path.lineTo(-6, -0.5)
+    path.lineTo(0, -6.5)
+    path.lineTo(6, -0.5)
+    path.lineTo(6, 6.5)
+    path.closePath()
+    path.moveTo(-1.6, 6.5)
+    path.lineTo(-1.6, 2)
+    path.lineTo(1.6, 2)
+    path.lineTo(1.6, 6.5)
+  }
+  trace(c, path, graphite, 2.2, 1.3)
+  c.restore()
+}
+
 /** Wordless margin scraps for the lesson HUD, side in display pixels. */
 export function pencilMargin(kind: 'circle' | 'fan', size = 22) {
   const marks = kind === 'circle'

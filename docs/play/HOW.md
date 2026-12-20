@@ -44,7 +44,7 @@ A step without `k` lets go of all keys. While the view holds the pointer, input 
 A person takes these in at a glance:
 
 - **The keys.** W A S D walk, Shift runs, C crouches, E uses (hold it), M is the map (below), the mouse looks, the left button fires, 1 and 2 answer a choice on screen. A thing within reach of E shows a picture of the key (sometimes `E +3`), which `op=text` cannot read.
-- **Hurt.** Blood rimming all four edges means you are hurt. Without `way=map`, red at one edge alone is something coming for you out of view on that side (top ahead, bottom behind).
+- **Hurt.** Blood rimming all four edges means you are hurt.
 - **Hearing.** The sounds a step lists are your hearing. `+0.27s animal.hiss loud 0.512 behind near` is the time into the step, the sound, its loudness (1 is full strength; a few go to 2), its side, and near (within 10 m) or far. Each side is a quarter of the way round you, so `ahead` is within 45 degrees of your facing. `at you` is your own feet, hands, breath and radio. A lasting sound, such as eating, is listed as it starts and as it ends (`animal.feed:stop`).
 - **The map.** It shows the park. With `way=map` in the address, M raises it and M lowers it (`k=m` in one step, then not); only a hurt lowers it for you. Otherwise hold M (`k=m` in each step), and a warning close by knocks it down until you let go. A circle shows about where you are, closing in while the map is up.
 

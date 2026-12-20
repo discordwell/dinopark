@@ -163,7 +163,7 @@ function vault(m: Cut, open: boolean, lamps: number[]) {
 // The same aircraft and gold arrows on all faces. In local +X the entrance
 // is to the left, in -X to the right; the back's point one way round.
 // Each flat return faces out so a far wall never shows through the near one.
-function wayIn(m: Cut, ids: number[]) {
+function wayIn(m: Cut, ids: number[], plain = false) {
   m.surface = tile.runwaySign
   // Slit windows in the cab and the end lamps on the landing deck
   // carry the sweep down to the roof even before the tower can draw.
@@ -192,7 +192,9 @@ function wayIn(m: Cut, ids: number[]) {
     }
     if (front) {
       // Look round twenty-three (WAY_OUT_BOARD): the board on the front no wider than nearWidth (it was 10.2 m).
-      wayOutPanel(m, ids, 6.04, 9.998, Math.min(WAY_OUT_BOARD.nearWidth, (28+14*ids.length)*.132))
+      // Edited by look (round thirty-one, step 5; way's hand, .audit/w2/hand2 frames 015 and 018: the helicopter board by
+      // the tunnel door "where no helicopter comes" under the map's night): the plain shelter (`mapShelter`) has no board.
+      if (!plain) wayOutPanel(m, ids, 6.04, 9.998, Math.min(WAY_OUT_BOARD.nearWidth, (28+14*ids.length)*.132))
       return
     }
     const y = 3.66
@@ -227,7 +229,7 @@ export default define('building.strongpoint', (press, variant) => {
       const ids = socketIds(variant)
       const n = variant === mapShelter ? 0 : variant >= 64 ? Math.min(6, Math.floor(variant / 64)) : 2
       lamps = ids.length ? ids : Array.from({length: n}, (_, i) => open ? 1 : variant & (1 << i))
-      wayIn(m, lamps)
+      wayIn(m, lamps, variant === mapShelter)
       if (!open && lamps.length) wayOutPanel(m, [], 3.11, 9.18, 2.68)
       m.surface = tile.enamel
       course(m, ink, 6.72, 0.64, 19.7, 19.7, 3.21)
@@ -267,7 +269,8 @@ export default define('building.strongpoint', (press, variant) => {
     if (m.night) {
       fronts.push(m.vertexCount)
       shelterFronts(m)
-      wayOutPanel(m, lamps, 6.04, 9.998, lamps.length ? 10.2 : 4.2, true)
+      // Edited by look (round thirty-one, step 5): nor its far board, the helicopter seen from across the park.
+      if (variant !== mapShelter) wayOutPanel(m, lamps, 6.04, 9.998, lamps.length ? 10.2 : 4.2, true)
     }
     return m
   }, { seconds: 3.2 })

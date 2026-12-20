@@ -169,10 +169,11 @@ describe('the ending card (r94, r87)', () => {
     const v = cardView({ ...ending, card })
     if (v.card !== 'ending') throw new Error(`got the ${v.card} card`)
     expect(v.deaths).toEqual(['Reyes died: the headline.'])
-    const lost = ['Okafor died at the control room.', 'Marsh died at the control room.', 'Reyes died at the station.']
-    const night = cardView({ ...ending, card }, true, lost)
+    // Look round thirty, step 6 (Addendum 30 (4): "Lindqvist died at the station", a place the night never named): the
+    // night's card says what the player saw, as the other card does: no place.
+    const night = cardView({ ...ending, card }, true)
     if (night.card !== 'ending') throw new Error(`got the ${night.card} card`)
-    expect(night.deaths).toEqual(['Reyes died at the station.'])
+    expect(night.deaths).toEqual(['Reyes died: the headline.'])
     // Look round twenty-three: each named line has its man's face beside it.
     expect(v.faces).toEqual([memberId(2)])
     expect(night.faces).toEqual([memberId(2)])

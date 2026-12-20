@@ -4,7 +4,7 @@
 // graph. It reads what the screen shows (breachView, the scene's createLead, the keycaps), turns its heading toward the
 // lead's arrow at most LEAD_ONE.swingDegrees a second as the drawn arrow does, and walks that way until something solid
 // stands within `AHEAD` metres in front of it; then it turns along it, the way the lead leans, and keeps that hand until
-// the straight way is open again. It holds E only where a keycap shows E. The night's animals are taken off: this is
+// the straight way is open again. It holds E only where a keycap shows E (or, taught at the first job, within reach of the next). The night's animals are taken off: this is
 // the way, not the fights. One row a night: seconds from the map to each job, the night's seconds, and the seconds lost.
 //
 // Lost (S's L, in rules' terms): a second is lost when, over the `LOST_WINDOW` seconds before it on the same lead, the
@@ -172,7 +172,10 @@ export function blindNight(park: ReferenceParkName, seed: number, minutes: numbe
     const b = act.breach
     const l = lead(breachView(act, events))
     const caps = keycapsOf(act)
-    const e = caps.some((c) => c.keys.includes('E'))
+    // Look round thirty (each key taught once, src/core/view/keycaps.ts `taught`): E shows at the first job's lever only;
+    // a walker taught it there holds E within reach of the next job's box, as a person who has pulled one does.
+    const taughtPull = b.relaysOn.some(Boolean) && level.relays.some((r) => !b.relaysOn[r.id] && Math.hypot(r.box.x - b.player.at.x, r.box.z - b.player.at.z) <= PLAYER.relayReachMetres)
+    const e = caps.some((c) => c.keys.includes('E')) || taughtPull
     let input: FirstPersonInput = { ...IDLE_INPUT, pitchDelta: -b.player.pitch }
     let against: string | null = null
     // A fight (as night-lead.ts --animals' follower): something on its way in, a crouch, leap, charge or swing within the

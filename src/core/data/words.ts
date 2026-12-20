@@ -470,15 +470,8 @@ export const COINED: readonly Coined[] = [
     round: NIGHT,
     vocabulary: ['drew', 'contained'],
   },
-  {
-    id: 'cull',
-    name: '"died at the control room", and names met only on the card',
-    half: 'night',
-    shown: { words: /\bat the control room\b/i },
-    means: 'The men the cut took at the control room, as the morning names them.',
-    introduced: null,
-    round: NIGHT,
-  },
+  // Look round thirty, step 6 (Addendum 30 (4)): the row 'cull' ("died at the control room" on the night's card) is gone:
+  // the card says only what the player saw (cardView's nightCard), and the places are the morning map's.
   // ---------------------------------------------------------------- the night: the screen's face (rows 11 to 29)
   {
     id: 'detail',
@@ -500,12 +493,14 @@ export const COINED: readonly Coined[] = [
   },
   {
     id: 'keycaps',
-    name: 'the keycaps (⇧ W, E, M, F), on the thing they work or in the frame',
+    name: 'the keycaps (⇧ W, E, M), on the thing they work, HOLD after a held one; the folded map with its M in the corner',
     half: 'night',
-    shown: { picture: ['keycap:E', 'keycap:M', 'keycap:F', 'keycap:W', 'keycap:Shift', 'asset:prop.keycap'] },
-    means: 'The key that works the thing it stands on.',
+    shown: { picture: ['keycap:E', 'keycap:M', 'keycap:F', 'keycap:W', 'keycap:Shift', 'asset:prop.keycap', 'fold'] },
+    means: 'The key that works the thing it stands on, shown there the first time it can be used and not after; HOLD fills as it is held.',
     introduced: { moment: 'A key on what it works; pressing it does it.', by: [ITSELF] },
     round: NIGHT,
+    // Look round thirty, step 1: "Hold", on a held key's plate (docs/design/words.md, "The night's verbs").
+    vocabulary: ['hold'],
   },
   {
     id: 'hold-bar',
@@ -700,6 +695,7 @@ export const WORDS_JUDGED: readonly string[] = `
   a after age all an and animal animals apex are areas at back behind beside biology blindfolded blocked board
   came count meets none until
   help
+  claw
   boss bring brown build building but by can card cells clear click clone come comes control could counts darts
   close cost day days died dilophosaurus dinosaur dinosaurs diplodocus do doing done door down draws each earn eat electric end
   enough evacuate every expect expected fed fence feeds fill for founders from front gallimimus gate gates give giving gold guests

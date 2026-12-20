@@ -174,14 +174,34 @@ export function openingScenery(level: BreachLevel): EntityView[] {
 // ---------------------------------------------------------------- the frame
 
 /** Seconds since the map was picked up, while it is still held up; null otherwise. The door's grace (R30) starts at that tick and the door save is made at it. */
-function mapRaisedFor(b: BreachState): number | null {
+export function mapRaisedFor(b: BreachState): number | null {
   if (b.phase !== 'crossing' || b.save.at !== 'door' || b.reloads > 0 || b.doorSince == null || b.doorSince !== b.save.snapshot.tick) return null
   // Actors round twenty (found in .audit/r20/p0: a shot fired with the paper drawn up in both hands): under the map's
   // night the gun is in your hands from the checkpoint's last frame, so a press of fire takes the paper down at once
   // and the frame shows the pistol fire, as the rules fire it; the paper is up for the rules only while you hold M.
   if (b.mapNight !== undefined && (b.player.cooldown > 0 || b.rounds !== b.save.snapshot.rounds)) return null
   const seconds = (b.tick - b.save.snapshot.tick) / TICK_HZ
+  // Look round thirty-one, step 2 (mapfix's second not_done): under the map's night the paper is the picture's for the door's
+  // own tick only; from the next it is the rules' raise (handsTheMapUp), so a press of M in those seconds lowers it.
+  if (b.mapNight !== undefined) return seconds === 0 ? 0 : null
   return seconds >= 0 && seconds < SET.mapRaisedSeconds ? seconds : null
+}
+
+/**
+ * Look round thirty-one, step 2 (mapfix's second not_done: out of the door the view held the paper up for its own three
+ * seconds while the rules had it down, so a tap of M in them raised it for real and the paper the player saw go down
+ * stayed up): under the map's night the paper the checkpoint's scene hands up out of the door counts as up for the map's
+ * key on the door's tick (src/game/tech/input.ts breachInput), so it is the rules' raise from the next tick, held until a
+ * press of M lowers it, as any raise is; a press on that tick leaves it down.
+ */
+export function handsTheMapUp(b: BreachState): boolean {
+  return b.mapNight !== undefined && mapRaisedFor(b) !== null && (b.map === null || b.map.raisedSeconds === 0)
+}
+
+/** Whether the paper up now is the one the checkpoint's scene handed up out of the door (handsTheMapUp): raised on the door's next tick. */
+export function handedUp(b: BreachState): boolean {
+  const readAt = b.mapNight?.readAt
+  return b.save.at === 'door' && readAt !== undefined && readAt - b.save.snapshot.tick <= 1 && b.map !== null && b.map.raisedSeconds > 0
 }
 
 /** The plan point the member in the room is drawn at: the rules' when the cut's view shows it, else `memberStage`. */

@@ -229,12 +229,8 @@ export interface MapMarker {
 export interface Keycap {
   readonly keys: readonly ('E' | 'M' | 'W' | 'Shift')[]
   readonly at: Vec3 | null
+  /** A key to be held: drawn with the word Hold and how far the hold has gone (look round thirty). */
   readonly hold?: true
-  /**
-   * Round sixteen (the kit's night core, "Grip and keys"): the key is drawn on the object itself, a `prop.keycap` among
-   * the entities (on the lever's lit face, sliding with the handle), so the screen draws no keycap of its own for it.
-   */
-  readonly onObject?: true
   /**
    * Look round twenty-eight (gameplay's round twenty, `Prompt.rack`): at a rack, the rounds E puts in the rifle, drawn "+N"
    * beside the key. Absent elsewhere.
@@ -451,9 +447,15 @@ export interface FirstPersonView {
   readonly holds?: readonly { readonly key: string; readonly at: Vec3; readonly share: number }[]
   /**
    * Round fifteen (05 section 6): every key prompt as a keycap on what it works: `at`, where it stands in the world
-   * (the door's wheel, the map, the tunnel's mouth, a lever, a gate), or null for one held in the frame (M for the map). The keys of a keycap are pressed together.
+   * (the door's wheel, the tunnel's mouth, a lever, a rack, the radio, a gate), or null for one held in the frame. The keys of a keycap are pressed together.
    */
   readonly keycaps?: readonly Keycap[]
+  /**
+   * Look round thirty (keycaps.ts): the artist's folded map with its key in the corner (art/checkpoint foldedMap): under the
+   * map's night while the paper has news (WayView.prompt); on today's night from the opening's end until the map is first
+   * raised (MapState.heldOnce). Absent otherwise.
+   */
+  readonly foldedMap?: true
   /** R129 (2): in the frame of the reload, the night was lost and begins again at the door, whole. Absent otherwise. */
   readonly again?: true
   /**
