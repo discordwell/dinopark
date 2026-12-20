@@ -3,7 +3,7 @@ import { flat } from '../../assets/looks/brochure/terrain.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { islandPiece, zoneEdge, type Terrain } from '../../assets/looks/brochure/island/index.ts'
 import { patch } from '../../assets/looks/brochure/island/land.ts'
-import { openPen } from '../../assets/looks/brochure/response/index.ts'
+import { openPen, homeward } from '../../assets/looks/brochure/response/index.ts'
 import { orders } from '../../assets/looks/brochure/response/paper.ts'
 import { type Zone } from './photos.ts'
 import { view, type View } from './world.ts'
@@ -34,7 +34,7 @@ export function avenue(v: View, x: number, z: number, scale = 1) {
   }
   v.put(instance(m.finish()), 'road', x, z, 0.11, 0, scale)
 }
-function scenery(v: View, kind: Zone, t: number) {
+function scenery(v: View, kind: Zone, t: number, base = false) {
   const terrain = ground[kind]
   v.land('sea', -900, 120, {}, 0, 1, -0.04)
   for (let j = -2; j <= 2; j++)
@@ -58,7 +58,16 @@ function scenery(v: View, kind: Zone, t: number) {
   v.land('town', 360, 0)
   avenue(v, 180, 0)
   const closed = t >= 5 && t < 143
-  v.unit('gates', 180, 0, closed ? 'close' : 'open', t - 5, -PI / 2, {}, 1.76)
+  v.unit(
+    'gates',
+    180,
+    0,
+    closed ? 'close' : t >= 143 ? 'reopen' : 'open',
+    t >= 143 ? t - 143 : t - 5,
+    -PI / 2,
+    {},
+    1.76,
+  )
   const room =
     kind === 'zoo'
       ? 'control'
@@ -78,8 +87,8 @@ function scenery(v: View, kind: Zone, t: number) {
     v.land('jeep', -96, -5, {}, PI)
   } else v.land(kind === 'zoo' || kind === 'breeding' ? 'locked' : 'roam', 0, 0)
   v.land('station', -145, 30)
-  v.unit('helipad', 118, -46)
-  v.land('restaurant', 102, 76)
+  if (!base) v.unit('helipad', 118, -46)
+  v.land('restaurant', 84, 94)
   if (kind === 'zoo' || kind === 'breeding') {
     for (const [x, z] of [
       [26, -77],
@@ -104,7 +113,9 @@ function scenery(v: View, kind: Zone, t: number) {
       )
   }
   v.put(
-    t === 0 || t >= 143 ? islandPiece('pen', { species: 'velociraptor', terrain }) : openPen('velociraptor', terrain),
+    base || t === 0 || t >= 143
+      ? islandPiece('pen', { species: 'velociraptor', terrain })
+      : openPen('velociraptor', terrain),
     'home',
     -52,
     -62,
@@ -114,13 +125,13 @@ function scenery(v: View, kind: Zone, t: number) {
   )
   const m = new Cut(lookStock('builder'))
   for (const [x, z, k] of [
-    [54, -22, 1],
+    [69, -27, 0.94],
     [88, -12, 0.75],
-    [42, -55, 0.87],
-    [-94, 9, 0.72],
-    [-123, 86, 1.18],
-    [-102, 88, 0.85],
-    [-60, 92, 0.65],
+    [17, -63, 0.64],
+    [-105, 12, 0.71],
+    [-139, 96, 0.85],
+    [-100, 102, 0.74],
+    [-60, 103, 0.59],
     [142, 56, 0.88],
     [148, -95, 1],
     [151, 91, 1],
@@ -153,17 +164,26 @@ export function resident(
   )
 }
 
-export function zone(kind: Zone, t: number, plain = false) {
+export function zone(kind: Zone, t: number, plain = false, returned = false) {
   const f = frame(),
     v = view()
+  if (t < 0) {
+    scenery(v, kind, 0, true)
+    resident(v, -55, -54, 2.27, false, false, 0.67)
+    resident(v, -46, -71, 2.09, false, false, 0.67, 0.38, 'rust')
+    for (let i = 0; i < 16; i++)
+      v.unit('guest', -25 + (i % 8) * 10, 49 + Math.floor(i / 8) * 10, 'walk', i * 0.35, PI / 2, { outfit: i % 12 })
+    grade(f, v.render(), false)
+    return f
+  }
   scenery(v, kind, t)
   const sent = t >= 5,
     done = t >= 143
   const team = t >= 17 && t < 143
-  const x = !t || done ? -55 : t < 10 ? -45 : t < 21 ? -59 : -69,
-    z = !t || done ? -54 : t < 10 ? 14 : 27
-  const rx = !t || done ? -46 : t < 10 ? 11 : 37,
-    rz = !t || done ? -71 : t < 10 ? -25 : -31
+  const x = !t || done || t > 46 ? -55 : t < 10 ? -34 : t < 17 ? -40 : -53,
+    z = !t || done || t > 46 ? -54 : t < 10 ? 31 : 33
+  const rx = !t || done ? -46 : t < 10 ? 18 : 27,
+    rz = !t || done ? -71 : t < 10 ? -25 : -23
   const carrying = t === 46 || t === 121
   if (t !== 46)
     resident(
@@ -173,52 +193,60 @@ export function zone(kind: Zone, t: number, plain = false) {
       t >= 10 ? -1.1 : 2.27,
       t >= 21 && t < 100,
       false,
-      t === 0 || done || t === 121 ? 0.67 : 1,
+      t === 0 || done || t > 46 ? 0.67 : 1,
     )
   if (t !== 121) resident(v, rx, rz, 2.09, false, false, t === 0 || done ? 0.67 : 1, 0.38, 'rust')
   if (carrying) {
-    const a = t === 46 ? -63 : -10,
-      b = t === 46 ? 5 : -9
-    const turn = t === 46 ? 2.73 : -1.94
-    v.unit('keepers', a, b, 'carry', 0.21, turn)
-    resident(v, a, b, turn, true, false, 0.85, 4.65, t === 121 ? 'rust' : undefined)
-  }
-  if (done) v.unit('keepers', -114, -31, 'walk', 0.53, -2.2)
-  if (t <= 21) {
-    for (let i = 0; i < 16; i++) {
-      const d = t === 17 ? 78 : t === 21 ? 111 : sent ? 10 : 0
-      const xx = -33 + (i % 8) * 10 + d
-      if (i === 0 && t >= 17) v.unit('guest', -20, 59, 'fall', 0.7, 2.4, { outfit: 3 })
-      else v.unit('guest', xx, 49 + Math.floor(i / 8) * 10, 'walk', i * 0.35, PI / 2, { outfit: i % 12 })
-    }
-  }
-  if (t === 21) v.unit('van', -58, 67, '', 0, PI / 2)
-  const tx = sent ? (team ? -105 : -122) : -137
-  v.unit('truck', tx, 50, team ? 'parked' : 'ride', 0, 1.8)
-  if (team) {
-    if (t === 106) v.unit('team', 5, -7, 'dart', 0.32, 2.22)
-    else v.unit('team', -89, 36, t === 17 ? 'dart' : 'walk', 0.27, 1.93)
-  }
-  if (t <= 21 || done) {
-    const hover = sent && !done
-    v.unit(
-      'helicopter',
-      hover ? (t === 5.6 ? 83 : 2) : 118,
-      hover ? (t === 5.6 ? -35 : 8) : -46,
-      hover ? (t === 5.6 ? 'fly' : 'hover') : 'parked',
-      0.47,
-      -1.2,
-      {},
+    const a = t === 46 ? -56 : -6,
+      b = t === 46 ? 22 : 12
+    const turn = t === 46 ? 2.65 : -2.95
+    v.put(
+      homeward('velociraptor', 'carry', t === 121 ? 'rust' : undefined),
+      'return',
+      a,
+      b,
+      0.25,
+      turn,
       1,
-      1.5,
+      'carry',
+      0.21,
     )
   }
-  const under = grade(f, v.render(), !!t)
+  if (t === 143.6 || t === 45) v.unit('keepers', -98, -31, 'walk', 0.53, t === 45 ? 0.6 : -2.2)
+  if (t <= 21) {
+    for (let i = 0; i < 16; i++) {
+      const d = t === 17 ? 73 : t === 21 ? 117 : sent ? 10 : 0
+      const xx = -25 + (i % 8) * 10 + d
+      if (i === 0 && t >= 10) v.unit('guest', -20, 59, 'fall', 0.7, 2.4, { outfit: 3 })
+      else
+        v.unit('guest', xx, (t >= 17 ? 29 : 49) + Math.floor(i / 8) * 10, 'walk', i * 0.35, PI / 2, { outfit: i % 12 })
+    }
+  }
+  if (t === 21) v.unit('van', -49, 69, '', 0, PI / 2)
+  const tx = sent && !done ? (t >= 10 ? -117 : -131) : -132
+  v.unit('truck', tx, 55, team ? 'parked' : 'ride', 0, 1.8)
+  if (team) {
+    if (t === 106) v.unit('team', 0, 2, 'dart', 0.32, 2.22)
+    else v.unit('team', -84, 46, t === 17 ? 'dart' : 'walk', 0.275, 1.96)
+  }
+  const hover = sent && t <= 21
+  v.unit(
+    'helicopter',
+    hover ? (t === 5.6 ? 83 : 12) : 118,
+    hover ? (t === 5.6 ? -35 : 25) : -46,
+    hover ? (t === 5.6 ? 'fly' : 'hover') : 'parked',
+    0.47,
+    -0.97,
+    {},
+    1,
+    1.5,
+  )
+  const under = grade(f, v.render(), !!t && !returned)
   if (plain) return f
   const edge = zoneEdge(v.px, 'ours')
   box(under, 640 - edge.w / 2, 400 - edge.h / 2, edge.w, edge.h, edge.art)
   cash(f, done)
-  if (!t) return f
+  if (!t || returned) return f
   if (t === 5.6) {
     box(
       f,
@@ -227,26 +255,27 @@ export function zone(kind: Zone, t: number, plain = false) {
       1280,
       800,
       orders(1280, 800, [
-        { unit: 'station', from: v.place(tx, 50, 8), to: v.place(-102, 44) },
-        { unit: 'helicopter', from: v.place(83, -35, 46), to: v.place(x, z, 4) },
+        { unit: 'station', from: v.place(tx, 55, 8), to: v.place(-108, 45) },
+        { unit: 'helicopter', from: v.place(83, -35, 46), to: v.place(x + 8, z - 10, 6) },
       ]),
     )
   }
   if (!done) {
     const a = v.place(x, z),
       b = v.place(rx, rz)
-    if (t < 46) name(f, 'Sorrel', a.x, a.y - (t === 21 ? 14 : 32), t === 21 ? 'asleep' : 'loose')
+    if (t < 46)
+      name(f, 'Sorrel', a.x, a.y - (t === 21 || t === 45 ? 22 : 32), t === 21 || t === 45 ? 'asleep' : 'loose')
     if (t === 46) {
-      const p = v.place(-63, 5)
-      name(f, 'Sorrel', p.x, p.y - 28, 'asleep')
+      const p = v.place(-56, 22)
+      name(f, 'Sorrel', p.x, p.y - 35, 'asleep')
     }
     if (t !== 121) name(f, 'Rook', b.x, b.y - 30)
     else {
-      const p = v.place(-10, -9)
-      name(f, 'Rook', p.x, p.y - 26, 'asleep')
+      const p = v.place(-6, 12)
+      name(f, 'Rook', p.x, p.y - 35, 'asleep')
     }
     if (t >= 6.2) shut(f, 974, 539)
-  } else
+  } else if (t === 160)
     type(
       f,
       '−$1.6M',

@@ -14,7 +14,7 @@ const impact = 1.3
 export const lastSeconds = impact + 0.393
 export function lastPose(progress: number) {
   const t = lastSeconds * Math.min(1, Math.max(0, progress))
-  const p = transferPose(t / 2, true)
+  const p = transferPose(Math.min(t, 0.91) / 2, true)
   const focus = ramp(t, 0.77, 1.18)
   return {
     pair: {
@@ -41,7 +41,7 @@ export function lastWall(aspect = 1.6) {
   dome.root.position.z = -SET.domeCentre
   const camera = new PerspectiveCamera(52, aspect, 0.09, 34)
   camera.position.set(plan.spawn.u, 1.64, -plan.spawn.v)
-  camera.lookAt(0.21, 2.536, -39)
+  camera.lookAt(0.21, 2.77, -39)
 
   const stock = lookStock('breach')
   const shutter = new Cut(stock)
@@ -56,7 +56,7 @@ export function lastWall(aspect = 1.6) {
   const shards = Array.from({ length: 16 }, (_, i) => {
     const m = new Cut(stock)
     m.surface = tile.armour
-    const w = 0.028 + 0.026 * (i % 4)
+    const w = 0.042 + 0.035 * (i % 4)
     m.box(i % 2 ? paper : sea, 0, 0, 0, w, w * 2.6, 0.038)
     const piece = m.finish(false)
     root.add(piece)
@@ -64,7 +64,7 @@ export function lastWall(aspect = 1.6) {
   })
   const mark = SET.memberStage
   const kit = instance(root, { pull: lastSeconds }, (_, seconds) => {
-    const elapsed = seconds - impact
+    const elapsed = Math.min(lastSeconds, seconds) - impact
     const sweep = Math.max(0, elapsed / OPENING.clawSweepSeconds)
     const reach = sweep / OPENING.grabShare
     cover.visible = elapsed < 0
@@ -82,9 +82,9 @@ export function lastWall(aspect = 1.6) {
         a = i * 13.7
       piece.visible = elapsed >= 0
       piece.position.set(
-        s * (0.51 + 1.8 * elapsed + 0.32 * Math.sin(a)),
+        s * (0.48 + (i % 3 === 0 ? 1 : 2.55) * elapsed + 0.32 * Math.sin(a)),
         2.83 + 0.57 * Math.cos(a) + elapsed * (i % 4) - 4.9 * elapsed ** 2,
-        -38.59 + elapsed * (1.9 + (i % 5)),
+        -38.59 + elapsed * (1.1 + (i % 4)),
       )
       piece.rotation.set(4 * elapsed, i + 0.18 * elapsed, s * 7 * elapsed)
     })

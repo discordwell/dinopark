@@ -7,7 +7,6 @@ import {
   ink,
   instance,
   lemon,
-  mint,
   orange,
   paper,
   red,
@@ -17,7 +16,6 @@ import {
   loft,
   type Press,
 } from '../ink.ts'
-import { flat } from '../terrain.ts'
 import { ramp } from './transfer.ts'
 
 const tyre = '#182736',
@@ -51,7 +49,7 @@ function person(press: Press, keeper: boolean, index: number) {
   kit.box(paper, 1, 6.1, 2.92, 1.43, 1.21, 1.02)
   const rifle = kit.finish()
   const pole = new Cut(press)
-  pole.beam(ink, [1.96, 3.45, -3.8], [1.96, 8, 11], 0.86)
+  pole.beam(ink, [1.96, 3.45, -3.8], [1.96, 8, 11], 1.13)
   pole.beam(paper, [1.96, 6.96, 7.51], [1.96, 8.36, 11.83], 0.94)
   for (const s of sides) pole.beam(gold, [1.96, 8.36, 11.83], [1.96 + s * 1.87, 9, 14.4], 0.9)
   const fork = pole.finish()
@@ -129,9 +127,10 @@ function cart(press: Press, loaded: boolean) {
   m.box(ink, 0, 3, 0, 11.5, 1.1, length)
   m.box(cream, 0, 3.9, 0, 11, 0.8, length)
   for (const s of sides) {
-    m.box(orange, s * 5.4, 5.48, 0, 0.77, 2.84, length)
-    for (let i = -2; i <= 2; i++) m.box(gold, s * 5.4, 6.4, i * length * 0.23, 1.08, 4.7, 1.11)
-    m.box(paper, s * 5.4, 8.7, 0, 0.96, 0.84, length)
+    m.box(orange, s * 5.4, 5.13, 0, 0.77, 2.3, length)
+    for (let i = -2; i <= 2; i++)
+      m.box(gold, s * 5.4, loaded ? 5.68 : 6.4, i * length * 0.23, 1.08, loaded ? 3.26 : 4.7, 1.11)
+    m.box(paper, s * 5.4, loaded ? 7.35 : 8.7, 0, 0.96, 0.84, length)
     m.box(gold, 0, 5.14, s * (length * 0.5 - 0.44), 10.5, 2, 0.85)
   }
   return m.finish()
@@ -141,20 +140,23 @@ export function crew(press: Press, keeper: boolean, count: 2 | 4) {
   const root = new Group()
   const crew = Array.from({ length: keeper ? 2 : count }, (_, i) => person(press, keeper, i))
   for (const p of crew) root.add(p.root)
-  const empty = cart(press, false),
-    full = cart(press, true)
-  if (keeper) root.add(empty, full)
+  const empty = keeper ? cart(press, false) : null,
+    full = keeper ? cart(press, true) : null
+  if (empty && full) root.add(empty, full)
   const lengths: Record<string, number> = { idle: 1, walk: 0.92, dart: 0.72 }
   if (keeper) Object.assign(lengths, { lead: 0.92, carry: 0.92 })
   else lengths.shoot = 0.54
   const a = instance(root, lengths, (clip, t) => {
     const carrying = clip === 'carry'
-    empty.visible = !carrying && clip !== 'lead'
-    empty.position.set(0, 0, -3.5)
-    full.visible = carrying
+    if (empty && full) {
+      empty.visible = !carrying && clip !== 'lead'
+      empty.position.set(0, 0, -5.4)
+      full.visible = carrying
+    }
     crew.forEach(({ root, pose }, i) => {
       const side = i % 2 ? 1 : -1
-      root.position.set(side * (keeper ? 8.88 : 5), 0, keeper ? (carrying ? side * 6 : i ? 1 : 6) : i < 2 ? 6 : -6)
+      const z = keeper ? (carrying ? -side * 14 : i ? 10 : 7) : i < 2 ? 7 : -7
+      root.position.set(side * (keeper ? 8.88 : 6), 0, z)
       pose(clip, t)
     })
   })
@@ -194,7 +196,7 @@ export function truck(press: Press, count: 2 | 4, medical: boolean) {
   const riders = new Cut(press)
   for (let i = 0; i < count; i++)
     riders.at(
-      [i % 2 ? 3.76 : -3.76, 2.2, i < 2 ? -2.5 : -9.4],
+      [i % 2 ? 3.76 : -3.76, 2.62, i < 2 ? -2.5 : -9.4],
       i % 2 ? PI / 2 : -PI / 2,
       () => coat(riders, false),
       1.35,
@@ -238,7 +240,11 @@ export function rotorcraft(press: Press, grounded: boolean) {
   }
   m.beam(tyre, [6, 6, 1], [13, 4, 3], 1.7)
   m.beam(ink, [11, 4.6, 2.5], [17, 3, 4], 0.91)
-  m.shadowShape((c) => c.box(ink, 0, 7, 0, 12, 11, 25))
+  m.shadowShape((c) => {
+    c.disc(ink, 0, 7, 1, 6.5, 14, 10)
+    c.box(ink, 0, 7, -18, 2, 1, 24)
+    c.box(ink, 0, 9, -29, 11, 1, 2)
+  })
   const r = new Cut(press)
   for (let i = 0; i < 3; i++)
     r.at([0, 0, 0], (i * tau) / 3, () => {
@@ -259,7 +265,11 @@ export function rotorcraft(press: Press, grounded: boolean) {
   const wings = new Cut(press)
   for (const s of sides) {
     wings.at([s * 11, 7, s * 10], s * 0.89, () => {
-      for (const d of sides) wings.tri(ink, [0, 1, 5], [11 * d, 3, -4], [0, 1, -2])
+      for (const d of sides) {
+        wings.tri(ink, [0, 1, 5], [13 * d, 4, -4], [0, 1, -2])
+        wings.tri(ink, [0, 1, -2], [13 * d, 4, -4], [0, 1, 5])
+        wings.beam(orange, [0, 1, 5], [13 * d, 4, -4], 0.97)
+      }
       wings.beam(tyre, [0, 1, -4], [0, 1, 8], 1.58)
     })
   }

@@ -123,15 +123,15 @@ export function dark(kind: string, seconds = 0) {
       const a = responsePiece('aviary', { torn: true })
       parts.push(a)
       scene.add(a.root)
-      camera.position.set(7, 1.65, -1)
-      camera.lookAt(0, 22, 22)
+      camera.position.set(1.5, 1.65, 2)
+      camera.lookAt(0, 10, 11)
     } else {
-      const distance = kind === 'near' ? 8 : 30
+      const distance = kind.startsWith('near') ? 8 : 30
       camera.position.set(0, 1.65, distance + 0.72)
       camera.lookAt(0, 3.52, 0)
       put('ground.drive', 0, -104, Math.PI, 1)
       put('ground.forecourt', 0, 40, Math.PI)
-      put('gate.containment', 0, 0, 0, 0, 'closed')
+      put('gate.containment', 0, 0, 0, 0, kind.endsWith('Open') ? 'open' : 'closed')
       for (const s of [-1, 1]) {
         for (let i = 0; i < 2; i++) put('fence.heavy', s * (16 + i * 8), 0)
         put('plant.areca', s * 10, 4)

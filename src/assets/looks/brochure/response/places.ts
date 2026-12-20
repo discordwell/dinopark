@@ -10,7 +10,6 @@ import {
   mint,
   orange,
   paper,
-  red,
   sea,
   PI,
   tau,
@@ -69,20 +68,20 @@ export function gates(press: Press) {
 export function bentGate(m: Cut) {
   // Hang one jamb out of square and bend the other all the way down.
   for (const s of sides) {
-    m.box(ink, s * 4, 3, 0, 0.87, 6, 0.92)
+    m.box(ink, s * 4, 3.25, 0, 1.23, 6.5, 1.31)
     m.box(gold, s * 4, 6.2, 0, 1.14, 0.91, 1.13)
-    const top: V = s === 1 ? [2, 0.7, 6] : [-6, 4, 4]
-    m.beam(brick, [s * 4, 5, 0], top, 1.12)
-    m.beam(orange, [s * 4, 5.56, 0], [top[0], top[1] + 0.52, top[2]], 0.52)
+    const top: V = s === 1 ? [2, 0.7, 7] : [-7, 4, 5]
+    m.beam(brick, [s * 4, 5, 0], top, 1.72)
+    m.beam(orange, [s * 4, 5.56, 0], [top[0], top[1] + 0.52, top[2]], 0.84)
     m.beam(ink, [s * 4, 1, 0], [top[0], 0.45, top[2]], 0.62)
     m.beam(ink, top, [top[0], 0.42, top[2]], 0.7)
   }
   for (let i = 0; i < 7; i++) {
     const s = i % 2 ? 1 : -1
-    m.at([s * 1.84 - i * i * 0.15, 0.24, i * 4.4 - 6], -0.06 * i, () => {
-      m.disc('#72462c', 0, 0, 0, 1.5, 1.48, 6)
+    m.at([s * 2.38 - i * i * 0.11, 0.31, i * 5.32 - 6], -0.06 * i, () => {
+      m.disc('#72462c', 0, 0, 0, 1.83, 1.65, 6)
       for (const d of [-1, 0, 1])
-        m.tri('#72462c', [0, 0.01, 0.5], [d * 2.35, 0.01, 3.11 - Math.abs(d) * 0.51], [d * 1.38 + 1.17, 0.01, 0.42])
+        m.tri('#72462c', [0, 0.01, 0.5], [d * 2.96, 0.01, 4.03 - Math.abs(d) * 0.51], [d * 1.38 + 1.17, 0.01, 0.42])
     })
   }
   return instance(m.finish(false))
@@ -123,7 +122,7 @@ export function flightCage(m: Cut, far: boolean) {
     }
   }
   for (let i = 0; i < count; i++) {
-    const torn = m.night && (i < 2 || i >= count - 2)
+    const torn = m.night && (i === 0 || i === count - 1)
     m.beam(sea, point(i, 0), point(i + 1, 0), 2.8)
     m.beam(ink, point(i, 0), point(i, 1), 1.76)
     for (let j = 1; j <= 3; j++) {
@@ -135,13 +134,26 @@ export function flightCage(m: Cut, far: boolean) {
     }
     if (!far) for (const d of [0, 1]) m.beam(sea, point(i + d, 0), point(i + 1 - d, 1), 0.46)
     if (torn) {
+      // The collapsed bays retain a diamond mesh down to the rip.
+      const knot = (k: number, j: number): V => {
+        const f = k / 6
+        return [
+          (x * (1 - f) + point(i + 1, 1)[0] * f) * (1 - j * 0.046),
+          22 - j * 2.14,
+          z * (1 - f) + point(i + 1, 1)[2] * f - j * 0.88,
+        ]
+      }
       const [x, , z] = point(i, 1)
       for (let k = 0; k < 6; k++) {
+        for (let j = 0; j < 3 + (k % 2); j++) {
+          m.beam(paper, knot(k, j), knot(k + 1, j + 1), 0.16)
+          m.beam(cream, knot(k + 1, j), knot(k, j + 1), 0.16)
+        }
         const f = k / 6
         const end: V = [x * (1 - f) + point(i + 1, 1)[0] * f, 22, z * (1 - f) + point(i + 1, 1)[2] * f]
         const split: V = [end[0] * 0.78, 8 + 4 * Math.sin(i + 2 * k), end[2] - 5]
-        m.beam(paper, end, split, 0.34)
-        m.beam(ink, [end[0] + 3, 22, end[2]], split, 0.41)
+        m.beam(paper, knot(k, 3), split, 0.21)
+        m.beam(cream, knot(k + 1, 3), split, 0.22)
         m.beam(paper, split, [split[0] - 1, split[1] - 2 - (k % 3), split[2] + 1], 0.23)
       }
     }
@@ -153,7 +165,9 @@ export function flightCage(m: Cut, far: boolean) {
     m.box(ink, 0, 4, 32, 8, 8, 1)
     m.shadowShape((p) => p.disc(ink, 0, 15, 0, 34, 26, 12))
   }
-  return instance(m.finish())
+  const root = m.finish()
+  if (m.night) root.scale.setScalar(0.47)
+  return instance(root)
 }
 
 export function hatchery(m: Cut, far: boolean) {

@@ -1,5 +1,6 @@
 import { Cut, instance, PI } from '../../assets/looks/brochure/ink.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
+import { homeward } from '../../assets/looks/brochure/response/index.ts'
 import { orders, penHead } from '../../assets/looks/brochure/response/paper.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { bar, box, cash, frame, grade, name, shut, type } from './dress.ts'
@@ -8,9 +9,9 @@ import { view } from './world.ts'
 
 export function bench(key: string) {
   const f = frame(),
-    v = view()
+    v = key === 'survey' ? view(2880, 1440, 0.16) : view()
   const field = new Cut(lookStock('builder'))
-  field.box('#bcde73', 0, -1, 0, 1200, 2, 1200)
+  field.box('#bcde73', 0, -1, 0, 6800, 2, 6800)
   v.put(instance(field.finish(false)), 'field', 0, 0, 0)
   if (key === 'controls') {
     grade(f, v.render())
@@ -55,28 +56,36 @@ export function bench(key: string) {
     grade(f, v.render())
     box(f, 0, 0, 1280, 800, orders(1280, 800, list))
     bar(f, 664)
-  } else if (key === 'gates' || key === 'road') {
+  } else if (key === 'gates' || key === 'survey') {
     for (const [i, clip] of ['open', 'close', 'shut'].entries()) {
       const p = v.ground(207 + i * 418, 344)
-      avenue(v, p.x, p.z)
-      v.unit('gates', p.x, p.z, clip, 0.6, -PI / 2, {}, 1.76)
+      avenue(v, p.x, p.z, v.far ? 2 : 1)
+      v.unit('gates', p.x, p.z, clip, 0.6, -PI / 2, {}, v.far ? 3.8 : 1.76)
     }
     for (const [i, n] of (['helipad', 'aviary', 'hatchery'] as const).entries()) {
       const p = v.ground(207 + i * 418, 576)
       v.unit(n, p.x, p.z)
     }
     grade(f, v.render(), false)
-    shut(f, 1062, 280)
+    shut(f, 1075, 286)
   } else {
     const x = (i: number) => 173 + i * 185
-    const seat = (i: number, j: number) => v.ground(x(i), 128 + j * 134)
+    const seat = (i: number, j: number) => v.ground(x(i), 97 + j * 122 + (j >= 3 ? 110 : 0))
     for (const [i, clip] of ['idle', 'walk', 'dart', 'carry', 'lead'].entries()) {
       const p = seat(i, 0)
-      v.unit('keepers', p.x, p.z, clip, 0.23, 2.33)
-      if (clip === 'carry') resident(v, p.x, p.z, 2.33, true, false, 0.85, 4.65)
-      if (clip === 'lead') {
-        v.land('animal', p.x - 21, p.z + 21, { species: 'triceratops' }, 2.33, 0.74, 0.3, 'walk', 0.47)
-      }
+      if (clip === 'carry' || clip === 'lead')
+        v.put(
+          homeward(clip === 'carry' ? 'velociraptor' : 'triceratops', clip),
+          clip,
+          p.x,
+          p.z,
+          0.25,
+          1.91,
+          1,
+          clip,
+          0.23,
+        )
+      else v.unit('keepers', p.x, p.z, clip, 0.23, 1.91)
     }
     for (const count of [4, 2] as const)
       for (const [i, clip] of ['ride', 'parked', 'idle', 'walk', 'dart', 'shoot'].entries()) {
@@ -109,7 +118,7 @@ export function road() {
     v.unit('gates', p.x, p.z, clip, 0.61)
   }
   grade(f, v.render(), false)
-  shut(f, 1060, 336)
+  shut(f, 1086, 250)
   return f
 }
 export function map(kind: string, t = 0) {
@@ -157,7 +166,7 @@ export function map(kind: string, t = 0) {
       const p = v.place(1080, -120)
       shut(f, p.x - 72, p.y + 18)
     }
-    bar(f, 664, 'stun', false, true, true)
+    bar(f, 652, 'stun', t >= 40, true, true)
     if (t >= 45) {
       type(
         f,

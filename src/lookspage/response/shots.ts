@@ -37,3 +37,23 @@ try {
   await browser.close()
   await server.close()
 }
+// Read the finished photographs in time order and make proof-page strips.
+// Keep them separate from the 1280 by 800 camera output.
+if (!only.length) {
+  const { execFileSync } = await import('node:child_process')
+  for (const key of ['out', 'back', 'zoo', 'safari', 'hunt', 'stable', 'aviary', 'breeding', 'end']) {
+    const frames = photos.filter((id) => id.startsWith(key + '-')).slice(0, key === 'out' || key === 'back' ? 12 : 8)
+    execFileSync('montage', [
+      ...frames.map((id) => path + '/' + id + '.jpg'),
+      '-tile',
+      frames.length + 'x1',
+      '-geometry',
+      '320x200+1+0',
+      '-background',
+      '#082333',
+      '-quality',
+      '92',
+      path + '/' + key + '-strip.jpg',
+    ])
+  }
+}

@@ -39,8 +39,8 @@ function keeper(x: number, y: number) {
 function truck(count: 2 | 4) {
   let tops = ''
   for (let i = 0; i < count; i++) {
-    const x = (i % 2 ? 30 : 17) + (i < 2 ? 10 : 0),
-      y = (i % 2 ? 21 : 16) + (i < 2 ? -5 : 0)
+    const x = (i % 2 ? 22 : 11) + (i < 2 ? 7 : 0),
+      y = (i % 2 ? 19 : 15) + (i < 2 ? -9 : 0)
     tops += dot(navy, x, y + 2, 5.8) + dot(gold, x, y - 1, 4.7, 1.6) + line(lemon, 2, `M${x - 2} ${y - 2}l2-1`)
   }
   return (
@@ -48,8 +48,8 @@ function truck(count: 2 | 4) {
     path(glass, 'M43 50V37L65 27V39Z', 1.8) +
     [17, 36, 56].map((x, i) => dot(navy, x, i ? 44 : 35, 7) + dot(cream, x, i ? 44 : 35, 3.1)).join('') +
     path(navy, 'M5 18L28 7 49 18 27 30Z') +
-    tops +
     path(gold, 'M27 30V19L47 10 56 14 62 24 67 27V37L45 47 43 38Z', 2) +
+    tops +
     path(navy, 'M37 24L56 15 61 24 42 33Z M30 22L36 25 40 34 31 29Z') +
     line(mint, 2.1, 'M43 24l10-5') +
     line(cream, 3, 'M49 41l3-1M60 36l3-1') +
@@ -164,6 +164,7 @@ export function orders(width: number, height: number, list: readonly Order[]) {
       const d = `M${from.x} ${from.y}Q${cx} ${cy} ${to.x} ${to.y}`
       const angle = (Math.atan2(to.y - cy, to.x - cx) * 180) / Math.PI
       return (
+        line('#fff5d5aa', 10, d) +
         line(navy, 6.2, d) +
         line(trim[unit], 3.6, d) +
         `<path d="${d}" stroke="${navy}" fill="none" stroke-width="4" stroke-dasharray="2 14"/>` +
