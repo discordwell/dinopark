@@ -35,7 +35,7 @@ import { esc } from '../builder/panels.ts'
 import { mountMute, rememberedMute } from '../sound/mute.ts'
 import { createSoundPlayer, type SoundPlayer } from '../sound/sound.ts'
 import { runClock } from './islandClock.ts'
-import { atTheCut, away, due, heard, linesAfter, monthEnd, noLines, type Line, type Lines } from './islandLines.ts'
+import { atTheCut, away, due, heard, linesAfter, monthEnd, noLines, withdrawn, type Line, type Lines } from './islandLines.ts'
 import { createIslandScene, inZone, landingPlaces, penPlace, zoneBounds, type IslandView } from './islandScene.ts'
 import { bandScale, zoneGroup, type Preview, type ZoneMode } from './islandSigns.ts'
 import {
@@ -542,7 +542,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
         newPen = { key: `${c.zone}:${z.pens.length - 1}`, left: ISLAND_LOOK.newPenNameSeconds }
       }
       // The crates' line is done with once the last crate is open.
-      if (board.crates.length === 0 && lines.up?.line.id === 'crates') lines = away(lines)
+      if (board.crates.length === 0) lines = withdrawn(lines, 'crates')
     } else if (c.do === 'build' && c.what === 'resort') play('build.resort')
     else if (out.priceM > 0) play('island.coin')
     else play('ui.click')

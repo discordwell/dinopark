@@ -1,6 +1,6 @@
 /** The assistant on the island (07 section 2): one line at a time, each said once, none lost, none cut short. */
 import { describe, expect, it } from 'vitest'
-import { atTheCut, away, due, heard, linesAfter, monthEnd, noLines } from './islandLines.ts'
+import { atTheCut, away, due, heard, linesAfter, monthEnd, noLines, withdrawn } from './islandLines.ts'
 
 const long = { id: 'landing', text: Array.from({ length: 39 }, () => 'word').join(' ') }
 const short = { id: 'crates', text: "This one's ours. Drop the crates here." }
@@ -56,5 +56,17 @@ describe('the island\'s lines', () => {
     expect(linesAfter(handed, 60).up?.line.id).toBe('landing')
     const alone = atTheCut(s, { id: 'dayOver', text: 'The day is over.' })
     expect(linesAfter(alone, 600).up?.line.id).toBe('dayOver')
+  })
+
+  // Round five, frame 12: the crates' line waited behind the landing's line and came up at month two, after the last
+  // crate was open.
+  it('withdraw a line no longer true, whether it is up or still waiting', () => {
+    const waiting = withdrawn(due(due(noLines, long), short), 'crates')
+    expect(waiting.up?.line.id).toBe('landing')
+    expect(linesAfter(waiting, 600).up?.line.id).toBe('landing')
+    expect(away(waiting).up).toBeNull()
+    const up = withdrawn(due(noLines, short), 'crates')
+    expect(up.up).toBeNull()
+    expect(due(up, short).up).toBeNull()
   })
 })

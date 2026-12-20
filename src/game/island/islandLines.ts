@@ -44,6 +44,15 @@ export function monthEnd(s: Lines): Lines {
   return s.up && s.time - s.up.since >= readFor(s.up.line) ? away(s) : s
 }
 
+/**
+ * A line no longer true is withdrawn: put away when up, dropped when still waiting (round five, frame 12: the crates'
+ * line waited behind the landing's long line and came up at month two, after every crate was open).
+ */
+export function withdrawn(s: Lines, id: string): Lines {
+  const waiting = s.waiting.filter((l) => l.id !== id)
+  return s.up?.line.id === id ? away({ ...s, waiting }) : waiting.length === s.waiting.length ? s : { ...s, waiting }
+}
+
 export function linesAfter(s: Lines, seconds: number): Lines {
   return settle({ ...s, time: s.time + seconds })
 }
