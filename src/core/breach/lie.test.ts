@@ -16,6 +16,7 @@ import { cellCentreWorld } from '../ids.ts'
 import { nextOpeningInput } from '../scripted/breachBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { referencePark, REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
+import { cardView } from '../view/cardView.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { withWay } from './mapNight.ts'
 import { doorOpen, doorRelaysOf } from './power.ts'
@@ -135,6 +136,13 @@ describe.each(REFERENCE_PARK_NAMES)('the lie on %s', (name) => {
     expect(out.ended?.act).toBe('ending')
     expect(out.events.find((e) => e.kind === 'ended')).toEqual({ kind: 'ended', ending: 'escape' })
     expect(out.act.breach.boarding).toBeUndefined()
+    // lane/way, 2026-12-20 (the room lane's play: the card said the helicopter took you out): the card names the town's gate.
+    const ended = out.ended!
+    if (ended.act !== 'ending') throw new Error('not the ending')
+    expect(ended.card.out).toBe('town')
+    const morning = cardView(ended, true)
+    expect(morning.card === 'ending' ? morning.lines : []).toEqual(["You got out through the town's gate."])
+    for (const card of [cardView(ended), morning]) expect(JSON.stringify(card)).not.toMatch(/helicopter/i)
   })
 
   it('points of interest show on a click with the map up: the racks with rounds', () => {

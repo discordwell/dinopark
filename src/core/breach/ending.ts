@@ -70,6 +70,7 @@ export function endingCard(act: BreachAct): EndingCard {
     breachSeconds: breach.tick * TICK_SECONDS,
     causedShare: breach.hits.length === 0 ? 1 : caused / breach.hits.length,
     killed: killedByHome(act),
+    ...(level.way !== undefined && ending === 'escape' ? { out: 'town' as const } : {}),
   }
 }
 
