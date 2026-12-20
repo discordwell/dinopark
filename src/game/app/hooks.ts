@@ -27,6 +27,7 @@ import { createLoop } from '../tech/loop.ts'
 import { bindTouch } from '../tech/touch.ts'
 import { mountCard, READ_THEN_MORNING } from './cards.ts'
 import { lookSpeedControl } from './lookSpeed.ts'
+import { soundMarksControl } from '../fp/soundMarks.ts'
 import type { Saving } from './saving.ts'
 import { createSession } from './session.ts'
 
@@ -254,7 +255,9 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   sign.hidden = true
   const signLine = document.createElement('div')
   const lookSpeed = lookSpeedControl(session.input, !options.headless)
-  sign.append(signLine, lookSpeed)
+  // Look round twenty-nine (R182 (3)): the box that draws each animal's sound on its side, off by default.
+  const soundMarks = soundMarksControl(!options.headless)
+  sign.append(signLine, lookSpeed, soundMarks)
   document.body.append(sign)
   let away = false
   // Look round twenty-five (stranger T: "Click the view to look around." was never seen at the door, the pause's box
@@ -269,7 +272,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     // Anywhere, so a click on the strongpoint's Contain or Escape button counts too; a finger too.
     // Not the slider: setting the look speed keeps the pause.
     window.addEventListener('pointerdown', (e) => {
-      if (!(e.target instanceof Node && lookSpeed.contains(e.target))) {
+      if (!(e.target instanceof Node && (lookSpeed.contains(e.target) || soundMarks.contains(e.target)))) {
         away = false
         looked ||= firstPerson()
       }

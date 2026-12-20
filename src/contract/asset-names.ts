@@ -23,7 +23,7 @@ export type Pivot = 'base' | 'span' | 'tile' | 'eye' | 'centre'
 
 /** Every clip name any asset offers. An asset offers the subset in its `clips`. */
 export type ClipName =
-  | 'watch' | 'limp' | 'limpRun' | 'mourn' | 'struck' | 'pace' | 'knockdown' | 'feint'
+  | 'watch' | 'limp' | 'limpRun' | 'mourn' | 'struck' | 'pace' | 'knockdown' | 'feint' | 'giveUp' | 'lookBack'
   | 'takePistol' | 'takeMap' | 'lower'
   | 'armAtDoor' | 'heliFar' | 'heliNear' | 'heliWait'
   | 'saveSide' | 'saveShoulder' | 'saveAhead' | 'saveApex' | 'rise'
@@ -59,8 +59,8 @@ export const ASSETS = [
   { name: 'animal.diplodocus', size: [3.7, 9.6, 24], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned', 'warn', ...STUN_CLIPS, 'flinch', 'limp'], what: 'Diplodocus, a long-necked herbivore that reaches over the fence to feed from visiting hands and strides over the walk in the breach.' },
   // Day 0 adult, 1 calf. Add 81 for the distant plan.
   { name: 'animal.mammoth', size: [2.4, 3.7, 6.4], pivot: 'base', clips: ['idle', 'walk', 'eat'], what: 'Woolly mammoth, 3.2 m at the shoulder. Builder only, on the staked ground after landing. The night is over and it never appears there.' },
-  { name: 'animal.dilophosaurus', size: [1.22, 2.92, 6.04], pivot: 'base', clips: [...PACK_CLIPS, 'warn', ...SAVE_CLIPS, 'watch', 'limp', 'limpRun', 'mourn', 'struck', 'rise', 'pace', 'knockdown'], what: 'Dilophosaurus, a starter predator: one fodder pack in the breach.' },
-  { name: 'animal.velociraptor', size: [0.78, 1.52, 3.05], pivot: 'base', clips: [...PACK_CLIPS, 'warn', ...SAVE_CLIPS, ...STUN_CLIPS, 'watch', 'limp', 'limpRun', 'mourn', 'struck', 'rise', 'pace', 'knockdown', 'feint'], what: 'Velociraptor in a pack or as the large threat with its own stun and recovery.' },
+  { name: 'animal.dilophosaurus', size: [1.22, 2.92, 6.04], pivot: 'base', clips: [...PACK_CLIPS, 'warn', ...SAVE_CLIPS, 'watch', 'limp', 'limpRun', 'mourn', 'struck', 'rise', 'pace', 'knockdown', 'giveUp', 'lookBack'], what: 'Dilophosaurus, a starter predator: one fodder pack in the breach.' },
+  { name: 'animal.velociraptor', size: [0.78, 1.52, 3.05], pivot: 'base', clips: [...PACK_CLIPS, 'warn', ...SAVE_CLIPS, ...STUN_CLIPS, 'watch', 'limp', 'limpRun', 'mourn', 'struck', 'rise', 'pace', 'knockdown', 'feint', 'giveUp', 'lookBack'], what: 'Velociraptor in a pack or as the large threat with its own stun and recovery.' },
   { name: 'animal.compy', size: [0.2, 0.49, 1.02], pivot: 'base', clips: [...PACK_CLIPS, 'warn'], what: 'Compsognathus from the lab hatchery: never exhibited; packs feed at relays and where guests were hurt.' },
 
   // People.

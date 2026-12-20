@@ -23,15 +23,19 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
-import { AGAIN_FILL, STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
+import { AGAIN_FILL, STRIKE_MARK, BRASS, BREACH_HUD, FOLDED_MAP, RED_WASH, SOUND_MARKS, EYES, HURT_EDGE, HURT_TOLD, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
 import type { DoorPicture } from './sockets.ts'
 import { brassRow, createBrassFill } from './brass.ts'
 import { armRise } from './held.ts'
-import { createRim, hurtSvg } from './hurt.ts'
+import { createRim } from './hurt.ts'
+import { createBlood } from '../../assets/looks/brochure/index.ts'
 import { guardDown } from '../../core/guardScene.ts'
 import { VOICES } from '../../core/data/sound.ts'
 import { createSockets, lampSvg } from './sockets.ts'
 import { keycapAt, keycapSvg } from './keycaps.ts'
+import { foldedMap } from '../../assets/looks/brochure/index.ts'
+import { lessonHtml } from './lesson.ts'
+import { createSoundMarks, soundMarkSvg, soundMarksOn } from './soundMarks.ts'
 import { sightOpening, sightSvg } from './sight.ts'
 import { youFace } from './you.ts'
 import { detail, detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
@@ -59,6 +63,20 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 /* Round fifteen (05 section 2): the shelter's door and its sockets in the top right corner (sockets.ts). */
 .fp-hud .door{position:absolute;top:16px;right:16px}
 .fp-hud .door svg{display:block}
+/* Look round twenty-nine (08 section 2.1): under the map's night, the artist's folded map and its key (art/checkpoint foldedMap), in the print's own pixels at the top right. */
+.fp-hud .fold{position:absolute;image-rendering:pixelated}
+/* Look round twenty-nine (R182 (3)): the setting's sound marks at the frame's edge (soundMarks.ts); off by default. */
+.fp-hud .heard{position:absolute;inset:0}
+.fp-hud .heard svg{position:absolute;display:block}
+/* Look round twenty-nine (08 section 2.5): the lesson, once, in the top third over the raised map, his words as he wrote them (lesson.ts). */
+.fp-hud .lesson{position:absolute;left:50%;top:3vh;transform:translateX(-50%);width:min(760px,calc(100% - 32px));text-align:center;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:8px 14px;border-radius:2px;text-transform:none;letter-spacing:.02em;font-weight:400;font-size:16px}
+.fp-hud .lesson p{margin:0 0 6px}
+.fp-hud .lesson .margin{display:flex;justify-content:center;gap:28px}
+.fp-hud .lesson .margin span{display:flex;align-items:center;gap:8px}
+.fp-hud .lesson .margin b{font-weight:400;font-style:italic}
+.fp-hud .lesson svg{display:block}
+/* Look round twenty-nine, R181 (3): the first hurt's line, once, low in the middle, clear of the lesson and the sight. */
+.fp-hud .told{position:absolute;left:50%;bottom:24vh;transform:translateX(-50%);width:min(620px,calc(100% - 32px));text-align:center;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:8px 14px;border-radius:2px;text-transform:none;letter-spacing:.02em;font-weight:400;font-size:16px}
 .fp-hud .fly{position:absolute;left:0;top:0}
 .fp-hud .fly svg{display:block;position:absolute;transform:translate(-50%,-50%)}
 /* Round fifteen (05 section 6): a keycap on what it works (keycaps.ts). */
@@ -86,7 +104,8 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .dying{position:absolute;inset:0;background:#8a0a04}
 /* Round nineteen (05 rule 3): hurt, the frame rimmed in blood in the print's pixels (hurt.ts). */
 .fp-hud .hurt{position:absolute;inset:0}
-.fp-hud .hurt svg{display:block;width:100%;height:100%}
+/* Look round twenty-nine (R181 (1), art/blood): the artist's blood on a canvas of the print's own pixels. */
+.fp-hud .hurt canvas{display:block;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
 /* R119: where you wake, one line from the red beat until read (WAKE_READ; the tunnel's catch through the red alone). */
 .fp-hud .wake{position:absolute;left:50%;transform:translateX(-50%);top:calc(50% - 64px);width:max-content;max-width:calc(100% - 32px);text-align:center;font-size:20px;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:4px 12px;border-radius:2px}
 /* Look round twenty-one: the shelter's door stands in the corner once the opening is over, its sockets empty. Look round
@@ -114,8 +133,12 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="wake" hidden></div>
     <div class="near" hidden></div>
     <div class="strikes"></div>
+    <div class="heard"></div>
     <div class="corner"><div class="faces" hidden></div></div>
     <div class="door" hidden></div>
+    <canvas class="fold" width="${FOLDED_MAP.size[0]}" height="${FOLDED_MAP.size[1]}" hidden></canvas>
+    <div class="lesson" hidden></div>
+    <div class="told" hidden></div>
     <div class="fly" hidden></div>
     <div class="ammo"><div class="rounds"></div></div>
     <div class="cross"></div>
@@ -126,7 +149,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
     hurt: q('.hurt'), dying: q('.dying'), wake: q('.wake'), near: q('.near'), strikes: q('.strikes'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'),
-    corner: q('.corner'), door: q('.door'), fly: q('.fly'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
+    corner: q('.corner'), door: q('.door'), fold: q('.fold'), heard: q('.heard'), lesson: q('.lesson'), told: q('.told'), fly: q('.fly'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
   const last = new Map<HTMLElement, string>()
@@ -140,6 +163,8 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     node.hidden = !visible
   }
 
+  // Look round twenty-nine: the folded map drawn once at its native print size; the page scales it (FOLDED_MAP).
+  foldedMap((el.fold as unknown as HTMLCanvasElement).getContext('2d')!, 0, 0)
   const opening = createOpeningHud(root)
   const marks = createMarks()
   const sockets = createSockets(BREACH_HUD.boardSeconds)
@@ -152,6 +177,19 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   // Each man's scene as the rules' `guardSaves` began it: the view hands it only in that frame (actors keep it so too).
   const scenes = new Map<string, GuardScene>()
   const hurtRim = createRim()
+  // Look round twenty-nine (art/blood's packet): one canvas kept between hits, rebuilt on a change of the print's size only.
+  let bloodNow: { columns: number; rows: number; drawing: ReturnType<typeof createBlood>; pixels: ImageData; ctx: CanvasRenderingContext2D } | null = null
+  const bloodOf = (columns: number, rows: number) => {
+    if (bloodNow && bloodNow.columns === columns && bloodNow.rows === rows) return bloodNow
+    const canvas = document.createElement('canvas')
+    canvas.width = columns
+    canvas.height = rows
+    el.hurt.replaceChildren(canvas)
+    const drawing = createBlood(columns, rows)
+    bloodNow = { columns, rows, drawing, pixels: new ImageData(drawing.rgba, columns, rows), ctx: canvas.getContext('2d')! }
+    return bloodNow
+  }
+  const heardMarks = createSoundMarks()
   const brassFill = createBrassFill()
 
   return {
@@ -184,8 +222,13 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       const kept = view.intercept === undefined ? undefined : scenes.get(view.intercept.member)
       const rim = hurtRim(view, frameSeconds, kept !== undefined && view.intercept !== undefined && view.intercept.seconds < guardDown(kept))
       show(el.hurt, rim !== null)
-      set(el.hurt, rim ? hurtSvg(Math.round((NIGHT_PRINT.rows * fw) / Math.max(1, fh)), NIGHT_PRINT.rows, Math.min(rim.seconds, HURT_EDGE.wetSeconds)) : '')
-      if (rim && el.hurt.style.opacity !== rim.opacity.toFixed(2)) el.hurt.style.opacity = rim.opacity.toFixed(2)
+      // Look round twenty-nine (R181 (1)): the artist's blood (art/blood createBlood), rebuilt only when the print's size changes.
+      if (rim) {
+        const columns = Math.max(1, Math.round((NIGHT_PRINT.rows * fw) / Math.max(1, fh)))
+        const blood = bloodOf(columns, NIGHT_PRINT.rows)
+        if (blood.drawing.step({ seconds: rim.seconds, reducedMotion: reducedMotion(), ...(rim.mend === undefined ? {} : { mend: rim.mend }) })) blood.ctx.putImageData(blood.pixels, 0, 0)
+        if (el.hurt.style.opacity !== rim.opacity.toFixed(2)) el.hurt.style.opacity = rim.opacity.toFixed(2)
+      }
       // R139 (round eighteen): each hit on its way from out of the frame, marked at its edge (strikeMarks).
       set(el.strikes, strikes.filter((m) => m.lit).map((m) => {
         const pic = strikeSvg(m.slashes)
@@ -213,6 +256,28 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       // Look round twenty-two (R152): the job's shape flies from where you stand at it to its socket, and fills it there.
       show(el.fly, door?.flying !== undefined)
       set(el.fly, door?.flying ? flySvg(door.flying, door.width, doorPx, px, fw, fh) : '')
+      // Look round twenty-nine (08 section 2.1): the map's night's one prompt, while an objective is new and the map not raised since.
+      show(el.fold, view.way?.prompt === true)
+      const [foldW, foldH] = FOLDED_MAP.size
+      const foldAt = [`${Math.round(FOLDED_MAP.inset * px)}px`, `${Math.round(foldW * px)}px`, `${Math.round(foldH * px)}px`]
+      if (el.fold.style.top !== foldAt[0]) Object.assign(el.fold.style, { top: foldAt[0], right: foldAt[0], width: foldAt[1], height: foldAt[2] })
+      // Look round twenty-nine (R182 (3)): with the setting on, each animal's sound a pale mark at the edge on its side.
+      const heard = heardMarks(view, frameSeconds, fw / Math.max(1, fh))
+      set(el.heard, soundMarksOn() ? heard.map((m) => {
+        const size = Math.round(m.size * px)
+        const inset = SOUND_MARKS.inset * px
+        const r = (m.turn * Math.PI) / 180
+        const [x, y] = [m.x * fw - Math.sin(r) * inset, m.y * fh + Math.cos(r) * inset]
+        return soundMarkSvg(m.size).replace('<svg ', `<svg width="${size}" height="${size}" style="left:${Math.round(x - size / 2)}px;top:${Math.round(y - size / 2)}px;transform:rotate(${Math.round(m.turn)}deg)" `)
+      }).join('') : '')
+      // Look round twenty-nine (08 section 2.5): the lesson, on the raise the rules name (MapNightView.lesson).
+      const lesson = hud.map?.way?.lesson === true
+      show(el.lesson, lesson)
+      set(el.lesson, lesson ? lessonHtml(Math.round(BREACH_HUD.lessonDrawing * px)) : '')
+      // R181 (3): the first hurt of the save, told once for BREACH_HUD.hurtToldSeconds (the rules' hurtTold).
+      const told = hurtToldOf(view)
+      show(el.told, told !== null)
+      set(el.told, told ?? '')
       // Round fifteen (05): the faces row, the count of men, up all night: a face a man, dark when he is spent, no word.
       const face = `${Math.round(BREACH_HUD.facePrint * px)}px`
       if (root.style.getPropertyValue('--face') !== face) root.style.setProperty('--face', face)
@@ -235,7 +300,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         return pic.svg.replace('<svg ', `<svg width="${Math.round(pic.width * px)}" height="${Math.round(pic.height * px)}" style="left:${Math.round(x)}px;top:${Math.round(y)}px" `)
       }).join(''))
       // Look round twenty-three: a rack's rounds come into the row one by one (BRASS.fillSeconds).
-      const { brass } = ammoOf({ ...hud, rounds: brassFill(hud.rounds, frameSeconds) }, now.dry)
+      const { brass } = ammoOf({ ...hud, rounds: brassFill(hud.rounds, frameSeconds) }, now.dry, view.way?.gun)
       show(el.ammo, brass !== null)
       // Look round twenty-two (R151): it rises into its corner with the rifle (held.ts armRise), from below the frame.
       brassAgo = brassWas === false && brass !== null ? 0 : brassAgo + frameSeconds
@@ -440,9 +505,9 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
  * empty places red). Edited by gameplay, R153 (2026-12-19): the flares beside it went with the flares. Round sixteen (the four strangers at a real frame rate: "the 24-round
  * brass plate covering the bottom of the held map"): both are down while the map is up, as the rifle is.
  */
-export function ammoOf(hud: HudView, dry: boolean): { brass: ReturnType<typeof brassRow> } {
+export function ammoOf(hud: HudView, dry: boolean, gun: 'rifle' | 'pistol' = 'rifle'): { brass: ReturnType<typeof brassRow> } {
   if ((hud.map?.raisedSeconds ?? 0) > 0) return { brass: null }
-  return { brass: brassRow(hud.rounds, hud.roundsMax, dry) }
+  return { brass: brassRow(hud.rounds, hud.roundsMax, dry, gun) }
 }
 
 /**
@@ -455,6 +520,9 @@ export function ammoOf(hud: HudView, dry: boolean): { brass: ReturnType<typeof b
  * field) shows on its side, at most BREACH_HUD.tellMost; one in the frame shows none, as its eyes are there.
  */
 export function tellBearings(view: FirstPersonView, aspect: number): number[] {
+  // Look round twenty-nine (R177 (3), 08 section 10: "Red means blood"): no wash under the map's night; on today's night
+  // while RED_WASH.today holds.
+  if (view.way !== undefined || !RED_WASH.today) return []
   const within = (key: string, metres: number): boolean => {
     const e = view.entities.find((x) => x.key === key)
     return e !== undefined && Math.hypot(e.at.x - view.camera.at.x, e.at.z - view.camera.at.z) <= metres
@@ -495,6 +563,8 @@ export function bearingOf(view: FirstPersonView, key: string): number | null {
  * this instant, `seconds` on the screen's clock.
  */
 export function strikeMarks(view: FirstPersonView, aspect: number, seconds: number): { x: number; y: number; turn: number; slashes: number; lit: boolean }[] {
+  // Look round twenty-nine (R177 (3)): the claw at the edge is red for an unseen animal too; it leaves with the wash.
+  if (view.way !== undefined || !RED_WASH.today) return []
   const M = STRIKE_MARK
   const { at, yaw, fovDegrees } = view.camera
   // Look round twenty: a striker standing inside the frame is its own warning (R139: "in the frame for a second").
@@ -537,4 +607,15 @@ export function strikeSvg(slashes: number): { svg: string; width: number; height
     parts.push(`<path d="${d}" fill="${M.red}" stroke="#000" stroke-width="${M.rim}" paint-order="stroke"/>`)
   }
   return { svg: `<svg viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges">${parts.join('')}</svg>`, width, height }
+}
+
+/** Whether the player asked for reduced motion (art/blood: the blood then holds still, and its mend fades in place). */
+function reducedMotion(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+/** Look round twenty-nine, R181 (3): the first-hurt line while the save's first hurt is under BREACH_HUD.hurtToldSeconds old, else null. */
+export function hurtToldOf(view: FirstPersonView): string | null {
+  const t = view.hurt?.toldSeconds
+  return t !== undefined && t < BREACH_HUD.hurtToldSeconds ? HURT_TOLD : null
 }

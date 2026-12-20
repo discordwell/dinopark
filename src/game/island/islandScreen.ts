@@ -21,7 +21,7 @@ import { headIcon } from '../../assets/looks/brochure/island/sign.ts'
 import { animalHead, hunterFace, landIcon, rexWish, wheelZoom } from '../../assets/looks/brochure/island/index.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { SoundCue, SoundName } from '../../contract/view.ts'
-import type { SoundScene } from '../sound/scene.ts'
+import { createIslandHearing, islandSceneOf } from '../sound/islandSound.ts'
 import { ISLAND_BRIDGE, isHunterKind, type HunterKind, type LetterId, type PreyKind, type Setting } from '../../core/data/island.ts'
 import { ISLAND_LOOK } from '../../core/data/islandLook.ts'
 import { decodeIsland } from '../../core/island/save.ts'
@@ -301,8 +301,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   const player: SoundPlayer | null = headless ? null : createSoundPlayer(rememberedMute())
   const mute = player ? mountMute(player) : null
   const cues: SoundCue[] = []
-  /** The animal a crate just opened into, heard from inside it this frame (sound's 11:43Z: island.crate wants the animal there). */
-  let heardCrate: { at: { x: number; z: number }; kind: SpeciesId } | null = null
+  // Edited by sound (round fourteen): what the island's state says between frames, and its bed (src/game/sound/islandSound.ts).
+  const hearing = createIslandHearing()
 
   let island = start.island ?? islandStart(start.seed, start.zoo)
   let board = islandView(island)
@@ -515,7 +515,6 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       const p = z.pens[z.pens.length - 1]
       if (p) {
         const w = penPlace(z, c.zone === board.landing.zone, z.pens.length - 1)
-        heardCrate = { at: w, kind: p.species }
         play('island.crate', 1, w)
         newPen = { key: `${c.zone}:${z.pens.length - 1}`, left: ISLAND_LOOK.newPenNameSeconds }
       }
@@ -1356,7 +1355,6 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   let draws: { at: number; ms: number; drew: boolean; buildMs: number }[] | null = null
   let last = performance.now()
   let alive = true
-  const quiet = (): SoundScene => ({ kind: 'quiet', space: 'day', animals: heardCrate ? [{ at: heardCrate.at, kind: heardCrate.kind, hunts: false }] : [] })
   const tick = (now: number): void => {
     if (!alive) return
     const wall = Math.min(ISLAND_LOOK.stepMostSeconds, (now - last) / 1000)
@@ -1379,8 +1377,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const drew = scene.frame(board, s, draws !== null)
     if (drew) pictureMs = performance.now() - t0
     draws?.push({ at: performance.now(), ms: performance.now() - t0, drew, buildMs: scene.buildMs() })
-    player?.play(cues.splice(0), null, quiet())
-    heardCrate = null
+    const heard = [...cues.splice(0), ...hearing.heard(island)]
+    player?.play(heard, null, islandSceneOf(island, view))
     requestAnimationFrame(tick)
   }
   // Opened at the cut (a reload before the night): the day stands over, as it did when it ended.
