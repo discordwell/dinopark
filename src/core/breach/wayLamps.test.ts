@@ -69,7 +69,7 @@ describe("R182 (5): a burning lamp in view from every point of the walk under th
     const cell = level.relays.flatMap((r) => r.lamps).find((c) => !(level.way?.lamps ?? []).includes(c) && !level.stations.some((s) => s.cell === c))!
     const job = level.relays.find((r) => r.lamps.includes(cell))!
     const closed = (relayOn: boolean): number => {
-      let a: BreachAct = { ...act, breach: { ...act.breach, relaysOn: level.relays.map((r) => relayOn && r.id === job.id), player: { ...act.breach.player, at: cellCentreWorld(cell, level.cellWorldMetres), inside: null, underground: null }, mapNight: { ...act.breach.mapNight!, bearings: { ...act.breach.mapNight!.bearings, circleMetres: BEARINGS.loosest.circleMetres, grewAt: act.breach.tick } } } }
+      let a: BreachAct = { ...act, breach: { ...act.breach, relaysOn: level.relays.map((r) => relayOn && r.id === job.id), player: { ...act.breach.player, at: cellCentreWorld(cell, level.cellWorldMetres), inside: null, underground: null }, mapNight: { ...act.breach.mapNight!, bearings: { ...act.breach.mapNight!.bearings, circleMetres: BEARINGS.loosest.circleMetres } } } }
       for (let i = 0; i < 2 * TICK_HZ; i++) a = step(a, { ...IDLE_INPUT, map: true })
       return BEARINGS.loosest.circleMetres - a.breach.mapNight!.bearings.circleMetres
     }

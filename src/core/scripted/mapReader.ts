@@ -14,7 +14,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { BreachProfile } from '../data/bot.ts'
-import { MAP_LIE, MAP_READERS, type MapReader } from '../data/mapNight.ts'
+import { BEARINGS, MAP_LIE, MAP_READERS, WAY_MEASURE, type MapReader } from '../data/mapNight.ts'
 import { MAP, PLAYER } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, sub, add, type Vec2 } from '../geom/vec2.ts'
@@ -37,6 +37,13 @@ export interface WayMind {
   readonly last: Vec2
   /** The tick it began the reading it is in; -1 when not reading. */
   readonly readingSince: number
+  /**
+   * The reading it is in reads to the standing tightest (BEARINGS.tightestStanding), as long as that takes. R198 (ruling E,
+   * 2026-12-20): the map shows the same error until it is looked at longer, so a second look as short as the first tells
+   * it nothing new. 'stuck': walking on its last reading got it nowhere (stuck, or long without a reading); it ends knowing
+   * where it stands. 'arrived': by its belief it stands at its goal and does not see it; it ends believing the map.
+   */
+  readonly readTight?: 'stuck' | 'arrived'
   /** The tick it last finished a reading; -1 before any. */
   readonly readAt: number
   /** The racks it knows: seen with its own eyes, or shown on the map by a click. */
@@ -160,16 +167,23 @@ export function mapReading(act: BreachAct, profile: BreachProfile, given: WayMin
     // R81: knocked down, the map stays down until the key is let go: it lets go, and tries again in a while. R183 (1):
     // under the map's night a growl is the warning, and it lets go of the map itself once it has heard it.
     if (b.map?.knocked === true || letsGoOnGrowl(b, reactionSeconds, mind.readingSince)) return { input: null, mind: { ...mind, readingSince: -1, knockedAt: tick } }
-    const long = tick - mind.readingSince >= Math.round(r.readMostSeconds * TICK_HZ)
-    if (up && circle !== null && (circle.radiusMetres <= r.readToMetres + 1e-9 || (long && circle.radiusMetres <= r.lostMetres + 1e-9))) {
-      const drawn = drawnBearings(level.seed, night.bearings, b.player.at, b.player.yaw)
-      const offset = sub(circle.at, b.player.at)
+    const tight = mind.readTight !== undefined
+    const readTo = tight ? BEARINGS.tightestStanding.circleMetres : r.readToMetres
+    const long = tick - mind.readingSince >= Math.round((tight ? WAY_MEASURE.forkSeconds : r.readMostSeconds) * TICK_HZ)
+    if (up && circle !== null && (circle.radiusMetres <= readTo + 1e-9 || (long && circle.radiusMetres <= r.lostMetres + 1e-9))) {
+      const drawn = drawnBearings(night.bearings, b.player.at, b.player.yaw)
+      // A tight reading begun because walking got it nowhere ends with it knowing where it stands: what stopped it is in
+      // front of it, as a goal within MapReader.seesGoalMetres is walked to by eye. Before R198 a fresh error at each
+      // reading moved it off a wall by chance; with the error carried, a belief a metre or two across a wall held it there
+      // for the rest of the night (tools/play/batch.ts: 11 of 30 first-timer nights did not end).
+      const offset = mind.readTight === 'stuck' ? { x: 0, z: 0 } : sub(circle.at, b.player.at)
       const yawOff = wrapAngle(drawn.yaw - b.player.yaw)
       if (r.clicksPoints && !mind.clicked) {
         const shown = level.stations.filter((s) => s.rounds > 0).map((s) => s.cell)
         return { input: { ...IDLE_INPUT, map: true, fire: true }, mind: { ...mind, clicked: true, racks: [...new Set([...mind.racks, ...shown])] } }
       }
-      return { input: null, mind: { ...mind, offset, yawOff, walked: 0, readingSince: -1, readAt: tick } }
+      const { readTight: _t, ...done } = mind
+      return { input: null, mind: { ...done, offset, yawOff, walked: 0, readingSince: -1, readAt: tick } }
     }
     return { input: { ...IDLE_INPUT, map: true }, mind }
   }
@@ -182,7 +196,14 @@ export function mapReading(act: BreachAct, profile: BreachProfile, given: WayMin
   // striking from where it cannot land) it reads through, as a person does who has waited and nothing came.
   const growl = growlAt(b)
   const fresh = growl !== null && tick - growl < Math.round(r.knockedWaitSeconds * TICK_HZ)
-  if (due && !threat && !waiting && !fresh) return { input: { ...IDLE_INPUT, map: true }, mind: { ...mind, readingSince: tick } }
+  // R198: a reading begun because walking got it nowhere, or at a goal it does not see where the map put it, reads to the
+  // tightest (WayMind.readTight).
+  const nowhere = !objectiveNew && mind.readAt >= 0 && mind.walked < r.legMetres && (stuck || long)
+  const goal = wayGoal(level, b, mind)
+  const arrived = !objectiveNew && goal !== null && mind.readAt >= 0 && mind.walked >= r.stuckMetres && distance(believed(b, mind).player.at, goal.at) <= r.seesGoalMetres / 2 &&
+    !(distance(b.player.at, goal.at) <= r.seesGoalMetres && lineOfSight(levelColliders(level), b.player.at, goal.at))
+  const tightFor = nowhere ? { readTight: 'stuck' as const } : arrived ? { readTight: 'arrived' as const } : {}
+  if ((due || arrived) && !threat && !waiting && !fresh) return { input: { ...IDLE_INPUT, map: true }, mind: { ...mind, readingSince: tick, ...tightFor } }
   return { input: null, mind }
 }
 

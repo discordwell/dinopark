@@ -29,7 +29,7 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
   const night = b.mapNight
   if (night === undefined || level.way === undefined) return undefined
   const m = level.cellWorldMetres
-  const drawn = drawnBearings(level.seed, night.bearings, b.player.at, b.player.yaw)
+  const drawn = drawnBearings(night.bearings, b.player.at, b.player.yaw)
   const lesson = night.lessonAt !== undefined && b.map !== null && b.map.raisedSeconds > 0 && night.readAt === night.lessonAt && secondsSince(b.tick, night.lessonAt) <= LESSON.mostSeconds
   const points = night.pointsShown === true
     ? level.stations.filter((s) => s.cell !== level.strongpoint && s.rounds > 0).map((s) => ({ kind: 'rack' as const, x: cellX(s.cell) + 0.5, y: cellY(s.cell) + 0.5, emptied: rackAt(level, b, s.cell) === 0 }))
@@ -47,7 +47,7 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
 /** The fan's middle line: what MapView.facing carries under the map's night, in place of the true facing. */
 export function fanYawOf(act: BreachAct): number {
   const night = act.breach.mapNight
-  return night === undefined ? act.breach.player.yaw : drawnBearings(act.level.seed, night.bearings, act.breach.player.at, act.breach.player.yaw).yaw
+  return night === undefined ? act.breach.player.yaw : drawnBearings(night.bearings, act.breach.player.at, act.breach.player.yaw).yaw
 }
 
 const xz = (p: { readonly x: number; readonly z: number }) => ({ x: p.x, z: p.z })

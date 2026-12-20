@@ -71,16 +71,22 @@ export interface WayLevel {
 /**
  * 08 section 2.3: how sure the character is of where they are and which way they face. Both loosen with the map down
  * (by metres walked and quarter turns; four times as fast on a run, or for a while after a hit or a grab) and tighten
- * with it up (to BEARINGS' tightest, walking or standing). The truth lies inside both and not at their middles (R174):
- * where, from the night's seed and `grewAt`, never by chance at the frame (src/core/breach/mapNight.ts `drawnBearings`).
+ * with it up (to BEARINGS' tightest, walking or standing). The truth lies inside both and not at their middles (R174),
+ * and where is carried from raise to raise (R198, ruling E): it wanders only as they grow with the map down, never at a
+ * raise (src/core/breach/mapNight.ts `stepBearings`, `drawnBearings`).
  */
 export interface Bearings {
   /** The pencil circle's radius, world metres: "I'm approximately here." */
   readonly circleMetres: number
   /** The fan's half angle, degrees: the true facing is inside it. */
   readonly fanDegrees: number
-  /** The tick both last loosened (or the night began): with the seed it fixes where the truth lies inside them. */
-  readonly grewAt: Tick
+  /**
+   * The circle's middle stands off the true place by `share` of its radius (BEARINGS.truthLeast to truthMost), toward
+   * `angle` (radians in the ground plane: +x at 0, +z at a quarter turn).
+   */
+  readonly off: { readonly share: number; readonly angle: number }
+  /** The fan's middle line stands off the true facing by `turn` of its half angle (signed, as yaw turns; its size BEARINGS.truthLeast to truthMost). */
+  readonly turn: number
   /** A hit or a grab shook you: until this tick everything loosens at BEARINGS.shakenRate. Absent: steady. */
   readonly shakenUntil?: Tick
 }

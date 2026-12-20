@@ -63,6 +63,23 @@ export const BEARINGS = {
    */
   truthLeast: 0.25,
   truthMost: 0.8,
+  /**
+   * The coordinating session's ruling E (2026-12-20, R198): raising the map never by itself moves the circle or the fan.
+   * Where the truth lies inside them (its share of the radius and the bearing from the middle; its share of the fan's
+   * half angle, on one side or the other) is carried from raise to raise: it does not change while the map is up or
+   * while you stand, so the middle closes on the truth as the circle tightens and the fan's line closes on your facing as
+   * it narrows; it wanders only as the circle and fan grow, with metres walked and turns made with the map down (four
+   * times as far on a run or shaken, as they grow). Each step is a random walk whose spread grows as the square root of
+   * what was done: about `anglePerRootMetre` radians of the bearing and `sharePerRootMetre` of the share for each root
+   * metre (after a 2 m step unseen the middle of a 36 m circle moves about 0.7 m; after 80 m the bearing has wandered
+   * about 15 degrees, over a night's 2 km about 75), and `turnPerRootQuarter` of the fan's share for each root quarter
+   * turn (about 2.5 degrees of a 30 degree fan for a quarter turn); the shares stay between truthLeast and truthMost (the fan's crosses from
+   * one side to the other only while it is down and turning). Before it each loosening drew a fresh error: three step-mode
+   * players saw the circle and the fan jump at each raise (way.md item 10; tools/play/bearings.ts measured a median 11.8 m
+   * jump of the middle after walking under a metre). [guess] all three. Undo: none (R174's fresh draw at each loosening
+   * is the code before 2026-12-20).
+   */
+  wander: { anglePerRootMetre: 0.05, sharePerRootMetre: 0.02, turnPerRootQuarter: 0.15 },
 } as const
 
 /**
@@ -230,8 +247,9 @@ const outline = (x0: number, x1: number, z0: number, z1: number, thickness: numb
  * - `booth`: `station.checkpoint`'s body to its counter's front (X 1.8 each side, Z -0.99 to 1.06); the counter stays
  *   reachable at the scene's last eye (CHECKPOINT.back).
  * - `wrecks`: `vehicle.helicopter-wreck` variant 0 (rolled) and 1 (nose down), as MAP_LIE.wrecks lays them: the cabin
- *   (airframe stations -2.33 to 3.69 with the skids and the roll), the torn boom to its fin (`brokenTail`), and each
- *   blade that stands between knee and head (`hull`'s `blade`).
+ *   (airframe stations -2.33 to 3.69 with the skids and the roll) and the torn boom to its fin (`brokenTail`). The
+ *   blades are left out: each stood out from the cabin or the boom at a narrow angle, and the scripted first-timer walked
+ *   into the notch between a blade and the boom (compact, seed 7) and stood there for the rest of the night.
  * - `gate`: `gate.containment`: the two shut leaves across the carriageway (|X| under 5.25), the piers (X 6.25 each
  *   side, 2 m wide, Z 1.8 each way), the steel at the bays' backs (Z -1.18) and the end walls (X 11.61).
  * Undo: every list empty (nothing of the night's own stops a walk, as before 2026-12-20).
@@ -239,18 +257,8 @@ const outline = (x0: number, x1: number, z0: number, z1: number, thickness: numb
 export const WAY_BODIES = {
   booth: outline(-1.8, 1.8, -0.99, 1.06, 0.3),
   wrecks: [
-    [
-      ...outline(-2.1, 2.1, -2.4, 3.7, 0.3),
-      { a: [-1.94, -2.3], b: [-2.89, -6.04], thickness: 0.8 },
-      { a: [-2.3, 1.4], b: [-3.3, 3.7], thickness: 0.4 },
-      { a: [-2.25, -1.1], b: [-2.0, -4.0], thickness: 0.4 },
-    ],
-    [
-      ...outline(-1.6, 1.6, -2.4, 3.8, 0.3),
-      { a: [1.45, -2.3], b: [2.13, -6.1], thickness: 0.8 },
-      { a: [0.3, -2.5], b: [0.3, -4.2], thickness: 0.4 },
-      { a: [0.9, 3.0], b: [1.6, 4.9], thickness: 0.4 },
-    ],
+    [...outline(-2.1, 2.1, -2.4, 3.7, 0.3), { a: [-1.94, -2.3], b: [-2.89, -6.04], thickness: 0.8 }],
+    [...outline(-1.6, 1.6, -2.4, 3.8, 0.3), { a: [1.45, -2.3], b: [2.13, -6.1], thickness: 0.8 }],
   ] as readonly (readonly BodyWall[])[],
   gate: [
     { a: [-5.25, 0], b: [5.25, 0], thickness: 0.75 },

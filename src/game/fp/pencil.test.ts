@@ -88,7 +88,7 @@ describe('the pencil is vague and never wrong', () => {
         act = next.state
         if (tick % 15 !== 0 || act.breach.mapNight === undefined) continue
         const { player } = act.breach
-        const d = drawnBearings(act.level.seed, act.breach.mapNight.bearings, player.at, player.yaw)
+        const d = drawnBearings(act.breach.mapNight.bearings, player.at, player.yaw)
         const lines = bearingLines(at, { x: d.centre.x, z: d.centre.z, yaw: d.yaw, radius: d.radiusMetres, halfAngle: (d.halfAngle * 180) / Math.PI })
         const truth = at(player.at.x, player.at.z)
         expect(inside(lines.ring, truth), `${park} tick ${tick}: the ring misses you`).toBe(true)

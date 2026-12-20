@@ -10,10 +10,10 @@ import type { Tick } from '../src/contract/ids.ts'
 import { BEARINGS, MAP_READERS } from '../src/core/data/mapNight.ts'
 import { PLAYER } from '../src/core/data/breach.ts'
 import { TICK_HZ, TICK_SECONDS } from '../src/core/data/scale.ts'
-import { stepBearings, type BearingsTick } from '../src/core/breach/mapNight.ts'
+import { firstBearings, stepBearings, type BearingsTick } from '../src/core/breach/mapNight.ts'
 
-const still = (tick: number, over: Partial<BearingsTick> = {}): BearingsTick => ({ tick: tick as Tick, up: false, metres: 0, turned: 0, running: false, struck: false, nearSign: false, ...over })
-const TIGHT: Bearings = { circleMetres: BEARINGS.tightestStanding.circleMetres, fanDegrees: BEARINGS.tightestStanding.fanDegrees, grewAt: 0 as Tick }
+const still = (tick: number, over: Partial<BearingsTick> = {}): BearingsTick => ({ tick: tick as Tick, up: false, metres: 0, turned: 0, running: false, struck: false, nearSign: false, seed: 1, ...over })
+const TIGHT: Bearings = firstBearings(1)
 
 function walked(metres: number): Bearings {
   let b = TIGHT

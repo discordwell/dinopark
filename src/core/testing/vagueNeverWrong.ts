@@ -101,7 +101,7 @@ export function readTheNight(park: WayPark, seconds: number, toTheAirfield: bool
     if (b.player.underground !== null) continue
     // (c) the truth inside the circle and the fan, read or unread.
     const circle = view.circle ?? (() => {
-      const d = drawnBearings(level.seed, night.bearings, b.player.at, b.player.yaw)
+      const d = drawnBearings(night.bearings, b.player.at, b.player.yaw)
       return { x: d.centre.x / m, y: d.centre.z / m, radius: d.radiusMetres / m }
     })()
     const off = distance({ x: circle.x * m, z: circle.y * m }, b.player.at)

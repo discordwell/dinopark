@@ -9,19 +9,20 @@ import type { Seed, Tick } from '../../contract/ids.ts'
 import type { Bearings } from '../../contract/way.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { BEARINGS } from '../data/mapNight.ts'
+import { PLAYER } from '../data/breach.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
 import { distance } from '../geom/vec2.ts'
 import { nextOpeningInput } from '../scripted/breachBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { referencePark } from '../testing/referenceParks.ts'
-import { drawnBearings, stepBearings, withWay, type BearingsTick } from './mapNight.ts'
+import { drawnBearings, firstBearings, stepBearings, withWay, type BearingsTick } from './mapNight.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { wrapAngle } from './player.ts'
 
-const LOOSE: Bearings = { circleMetres: BEARINGS.loosest.circleMetres, fanDegrees: BEARINGS.loosest.fanDegrees, grewAt: 0 as Tick }
-const TIGHT: Bearings = { circleMetres: BEARINGS.tightestStanding.circleMetres, fanDegrees: BEARINGS.tightestStanding.fanDegrees, grewAt: 0 as Tick }
-const still = (tick: number, up: boolean, more: Partial<BearingsTick> = {}): BearingsTick => ({ tick: tick as Tick, up, metres: 0, turned: 0, running: false, struck: false, nearSign: false, ...more })
+const TIGHT: Bearings = firstBearings(17)
+const LOOSE: Bearings = { ...TIGHT, circleMetres: BEARINGS.loosest.circleMetres, fanDegrees: BEARINGS.loosest.fanDegrees }
+const still = (tick: number, up: boolean, more: Omit<Partial<BearingsTick>, 'seed'> = {}): BearingsTick => ({ tick: tick as Tick, up, metres: 0, turned: 0, running: false, struck: false, nearSign: false, seed: 17, ...more })
 
 /** `ticks` ticks of `each`, from `from`. */
 function run(from: Bearings, ticks: number, each: (i: number) => BearingsTick): Bearings {
@@ -92,23 +93,62 @@ describe('08 section 2.3: the circle and the fan', () => {
     expect(stepBearings(LOOSE, still(1, false, { nearSign: true }), TICK_SECONDS)).toMatchObject({ circleMetres: LOOSE.circleMetres })
   })
 
-  it('R174: the truth lies inside the circle and the fan, off their middles, where the seed and the last loosening put it', () => {
+  it('R174: the truth lies inside the circle and the fan, off their middles, after any walk, turn, run, hit and reading', () => {
     const at = { x: 100, z: 50 }
     const yaw = 0.7
     const offs = new Set<string>()
-    for (let grew = 0; grew < 200; grew++) {
-      const b: Bearings = { circleMetres: 40, fanDegrees: 60, grewAt: grew as Tick }
-      const d = drawnBearings(17, b, at, yaw)
+    let b = TIGHT
+    for (let i = 0; i < 4000; i++) {
+      const phase = Math.floor(i / 90) % 4
+      b = stepBearings(b, still(i, phase === 3, { metres: phase === 3 ? 0 : 0.15 * (phase + 1), turned: phase === 1 ? 0.05 : 0, running: phase === 2, struck: i % 700 === 0 }), TICK_SECONDS)
+      const d = drawnBearings(b, at, yaw)
       const off = distance(d.centre, at)
-      expect(off).toBeGreaterThanOrEqual(BEARINGS.truthLeast * 40 - 1e-9)
-      expect(off).toBeLessThan(40)
+      expect(off).toBeGreaterThanOrEqual(BEARINGS.truthLeast * b.circleMetres - 1e-9)
+      expect(off).toBeLessThanOrEqual(BEARINGS.truthMost * b.circleMetres + 1e-9)
       const turn = Math.abs(wrapAngle(yaw - d.yaw))
       expect(turn).toBeGreaterThanOrEqual(BEARINGS.truthLeast * d.halfAngle - 1e-9)
-      expect(turn).toBeLessThan(d.halfAngle)
-      expect(drawnBearings(17, b, at, yaw)).toEqual(d)
-      offs.add(`${Math.round(d.centre.x)},${Math.round(d.centre.z)}`)
+      expect(turn).toBeLessThanOrEqual(BEARINGS.truthMost * d.halfAngle + 1e-9)
+      offs.add(`${Math.round((d.centre.x - at.x) / b.circleMetres * 10)},${Math.round((d.centre.z - at.z) / b.circleMetres * 10)}`)
     }
-    expect(offs.size).toBeGreaterThan(50)
+    // It wanders over the whole of the circle in a long night, not one place in it.
+    expect(offs.size).toBeGreaterThan(40)
+  })
+
+  // The coordinating session's ruling E (2026-12-20, R198). Three step-mode players saw the circle and the fan jump at
+  // each raise: each loosening drew a fresh error (tools/play/bearings.ts: a median 11.8 m jump of the middle after
+  // walking under a metre).
+  it('R198 (E): held up or standing, where the truth lies inside them never moves; the middle closes on the truth as the circle tightens', () => {
+    const up = run(LOOSE, 30 * TICK_HZ, (i) => still(i, true))
+    expect([up.off, up.turn]).toEqual([LOOSE.off, LOOSE.turn])
+    const at = { x: 10, z: 10 }
+    let was = Infinity
+    let b = LOOSE
+    for (let i = 0; i < 12 * TICK_HZ; i++) {
+      b = stepBearings(b, still(i, true), TICK_SECONDS)
+      const d = distance(drawnBearings(b, at, 0).centre, at)
+      expect(d).toBeLessThanOrEqual(was + 1e-12)
+      was = d
+    }
+    const down = run(LOOSE, 300, (i) => still(i, false))
+    expect([down.off, down.turn]).toEqual([LOOSE.off, LOOSE.turn])
+  })
+
+  it('R198 (E): it wanders with walking and turning unseen, a little for a little, more for more', () => {
+    const angles = (metres: number) => Array.from({ length: 40 }, (_, k) => {
+      const from = firstBearings(k + 1)
+      const walked = run(from, Math.round(metres / 0.1), (i) => ({ ...still(i, false, { metres: 0.1 }), seed: k + 1 }))
+      return Math.abs(wrapAngle(walked.off.angle - from.off.angle))
+    })
+    const mean = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / xs.length
+    const one = mean(angles(1))
+    const eighty = mean(angles(80))
+    expect(one).toBeLessThan((5 * Math.PI) / 180)
+    expect(eighty).toBeGreaterThan(3 * one)
+    expect(eighty).toBeGreaterThan((5 * Math.PI) / 180)
+    // Turning moves the fan's share, walking does not.
+    const turned = run(TIGHT, 90, (i) => still(i, false, { turned: 0.05 }))
+    expect(turned.turn).not.toBe(TIGHT.turn)
+    expect(turned.off).toEqual(TIGHT.off)
   })
 })
 
@@ -209,6 +249,39 @@ describe('08 section 2.2: holding the map, in the night', () => {
       checked++
     }
     expect(checked).toBeGreaterThan(20 * TICK_HZ)
+  })
+
+  // R198 (E): the picture's own circle and fan (the frame's hud.map), against the truth, from one raise to the next.
+  it('R198 (E): raised again after a step or a turn with it down, the circle and the fan stand where they stood against you', () => {
+    const loose = { ...start, level: { ...start.level, way: { ...start.level.way!, named: [] } }, breach: { ...start.breach, mapNight: { ...start.breach.mapNight!, bearings: { ...start.breach.mapNight!.bearings, circleMetres: 40, fanDegrees: 60 } } } }
+    const drawn = (act: BreachAct) => {
+      const map = breachView(act, []).hud.map!
+      const m = act.level.cellWorldMetres
+      const p = act.breach.player
+      // As shares of the radius and the half angle: where the truth lies inside them, which tightening does not change.
+      const r = map.circle!.radius * m
+      return { x: (map.circle!.x * m - p.at.x) / r, z: (map.circle!.y * m - p.at.z) / r, fan: wrapAngle(map.way!.fan.yaw - p.yaw) / map.way!.fan.halfAngle }
+    }
+    const moved = (between: FirstPersonInput, ticks: number) => {
+      let s = step(loose, up).act
+      for (let i = 0; i < TICK_HZ; i++) s = step(s, up).act
+      const first = drawn(s)
+      for (let i = 0; i < ticks; i++) s = step(s, between).act
+      s = step(s, up).act
+      const again = drawn(s)
+      return { circle: Math.hypot(again.x - first.x, again.z - first.z), fan: Math.abs(again.fan - first.fan) }
+    }
+    const still = moved(IDLE_INPUT, TICK_HZ)
+    expect(still.circle).toBeLessThan(1e-9)
+    expect(still.fan).toBeLessThan(1e-9)
+    // A step of about 2 m: where the truth lies inside the circle wanders a little (before E: drawn afresh, anywhere in it).
+    const stepped = moved({ ...IDLE_INPUT, moveZ: 1 }, Math.round((2 / PLAYER.walk) * TICK_HZ))
+    expect(stepped.circle).toBeLessThan(0.1)
+    expect(stepped.fan).toBeLessThan(1e-9)
+    // A quarter turn with it down: the fan's share wanders a little and the circle's not at all.
+    const turned = moved({ ...IDLE_INPUT, yawDelta: Math.PI / 2 / TICK_HZ }, TICK_HZ)
+    expect(turned.circle).toBeLessThan(1e-9)
+    expect(turned.fan).toBeLessThan(0.3)
   })
 
   it('walking with the map down loosens the bearings, by the table', () => {
