@@ -10,6 +10,7 @@ import { rackAt, rackInReach, rackPoint, relayInReach } from '../breach/power.ts
 import { relayBoxGap } from '../../level/pads.ts'
 import { AMMO, PLAYER } from '../data/breach.ts'
 import { BREACH_HUD, KEYCAP_AT } from '../data/look.ts'
+import { RADIO } from '../data/mapNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
 import { openingKeycaps } from './opening.ts'
@@ -33,6 +34,14 @@ export function keycapsOf(act: BreachAct): Keycap[] {
       if (rack !== null && takes > 0) {
         const p = rackPoint(level, rack)
         return [{ keys: ['E'], at: { x: p.x, y: KEYCAP_AT.rack, z: p.z }, count: takes }]
+      }
+      // R191 (2): under the map's night the airstrip's radio in reach is a thing in reach: E on it, pressed, while it
+      // would take a press (not while its answer plays).
+      const radio = level.way?.airfield.radio
+      const night = b.mapNight
+      if (radio !== undefined && night !== undefined && b.player.underground === null && Math.hypot(radio.x - b.player.at.x, radio.z - b.player.at.z) <= PLAYER.useRangeMetres
+        && (night.radioAt === undefined || b.tick - night.radioAt >= Math.round(RADIO.answerSeconds * TICK_HZ))) {
+        return [{ keys: ['E'], at: { x: radio.x, y: RADIO.keyAtMetres, z: radio.z } }]
       }
       const since = b.tick / TICK_HZ - BREACH_HUD.mapHintSeconds
       if (b.map !== null && b.map.heldOnce !== true && since >= 0 && since < BREACH_HUD.mapHintShowSeconds) return [{ keys: ['M'], at: null, hold: true }]

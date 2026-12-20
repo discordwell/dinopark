@@ -349,7 +349,8 @@ function found(level: BreachLevel, b: BreachState, to: Vec2, sights: readonly Ve
  * One tick of the lie. The wrecks found on coming in sight of the pad cross the airstrip's ring; the radio there answers a
  * press with his line; the town's gate is found locked. The lockdown's moment comes once: at the town's gate on finding
  * it, or at the airstrip when the radio's answer ends, or MAP_LIE.lockdownAfterSeconds after the wrecks if the radio is
- * not tried; it rings every job, all at once (crossed where pulled already). Each job pulled crosses its ring. When all
+ * not tried; it rings every job, all at once (crossed where pulled already), and an untried radio calls then by itself
+ * (R191 (2)). Each job pulled crosses its ring. When all
  * but MAP_LIE.leftOver are pulled the town's gate begins to open. Every change of the rings is new to the map's prompt.
  */
 function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNight, pressedUse: boolean, events: GameEvent[]): MapNight {
@@ -384,6 +385,12 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
       const jobs = doorRelaysOf(level).map((job) => ({ kind: 'job' as const, cell: level.relays.find((r) => r.id === job)!.cell, job, crossed: b.relaysOn[job] === true, since: tick }))
       events.push({ kind: 'lockdown', at }, { kind: 'rings', why: 'lockdown' })
       n = { ...n, lockdown: { tick, at }, rings: [...n.rings, ...jobs] }
+      // R191 (2): the lie turns with a sound and his words. Untried, the radio calls on its own as the jobs are ringed,
+      // heard from where it stands, and his line shows as at a press; tried, its answer has just ended and brought this.
+      if (n.radioAt === undefined) {
+        events.push({ kind: 'radio', at: way.airfield.radio, why: radioWhy() })
+        n = { ...n, radioAt: tick }
+      }
       changed()
     }
   }

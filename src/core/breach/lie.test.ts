@@ -87,12 +87,35 @@ describe.each(REFERENCE_PARK_NAMES)('the lie on %s', (name) => {
     expect(RADIO.aviary).toBe('Oh we had to turn back')
   })
 
-  it('at the town first: the gate is found locked and the moment comes there, with no radio', () => {
+  // R191 (2), 2026-12-20: the town first now brings the radio's call too, from the airstrip (it was silent there).
+  it('at the town first: the gate is found locked and the moment comes there, and the radio calls from the airstrip', () => {
     const there = play(at(start, way.town.gate.at), 1)
     expect(kinds(there.events)).toEqual(expect.arrayContaining(['gateShut', 'lockdown']))
     expect(there.events.find((e) => e.kind === 'lockdown')).toEqual({ kind: 'lockdown', at: 'town' })
-    expect(kinds(there.events)).not.toContain('radio')
+    expect(there.events.filter((e) => e.kind === 'radio')).toEqual([{ kind: 'radio', at: way.airfield.radio, why: 'storm' }])
+    expect(breachView(there.act, []).way?.answer?.line).toBe(RADIO.storm)
     expect(there.act.breach.mapNight!.rings.find((r) => r.kind === 'airfield')?.crossed).toBe(false)
+  })
+
+  it('R191 (2): the lie turns with a sound and his words: untried, the radio calls as the jobs are ringed; tried, it does not call again', () => {
+    const there = play(at(start, step), 1)
+    const waited = play(there.act, Math.round(MAP_LIE.lockdownAfterSeconds * TICK_HZ) + 1)
+    const lockdownAt = waited.events.findIndex((e) => e.kind === 'lockdown')
+    expect(lockdownAt).toBeGreaterThanOrEqual(0)
+    expect(waited.events.filter((e) => e.kind === 'radio')).toEqual([{ kind: 'radio', at: way.airfield.radio, why: 'storm' }])
+    expect(breachView(waited.act, []).way?.answer?.line).toBe(RADIO.storm)
+    const pressed = play(at(start, way.airfield.radio), 2, IDLE_INPUT, { ...IDLE_INPUT, use: true })
+    const answered = play(pressed.act, Math.round(RADIO.answerSeconds * TICK_HZ) + 2)
+    expect(kinds(answered.events)).toContain('lockdown')
+    expect(kinds(answered.events)).not.toContain('radio')
+  })
+
+  it('R191 (2): the radio in reach shows E on it, pressed, and not while its answer plays', () => {
+    const near = at(start, { x: way.airfield.radio.x + 1, z: way.airfield.radio.z })
+    expect(breachView(near, []).keycaps).toEqual([{ keys: ['E'], at: { x: way.airfield.radio.x, y: RADIO.keyAtMetres, z: way.airfield.radio.z } }])
+    const answering = play(near, 2, IDLE_INPUT, { ...IDLE_INPUT, use: true }).act
+    expect(breachView(answering, []).keycaps ?? []).toEqual([])
+    expect(breachView(at(start, { x: way.airfield.radio.x + 10, z: way.airfield.radio.z }), []).keycaps?.some((k) => k.at !== null && k.at.x === way.airfield.radio.x) ?? false).toBe(false)
   })
 
   it('a job pulled is crossed; the last opens the town\'s gate; the night ends there, and no helicopter comes', () => {

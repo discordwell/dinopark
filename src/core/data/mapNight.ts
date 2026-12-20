@@ -196,6 +196,8 @@ export const RADIO = {
   storm: 'The storm is just too nasty.',
   /** [guess] How long the answer plays before the radio takes another press. Undo: any number. */
   answerSeconds: 4,
+  /** [guess] R191 (2): the radio in reach shows E like every other thing in reach, this high over its foot (KEYCAP_AT's kind). Undo: any number. */
+  keyAtMetres: 1.2,
 } as const
 
 /**
