@@ -573,7 +573,7 @@ export function nextBreachStep(
   // Round eight: the screen-only player takes its goal from what the screen shows (screenEye.ts).
   const screen = SCREEN_PROFILES.includes(profile) && b.opening === null && b.phase === 'crossing'
   const seen = screen ? look(act, mind.eye) : null
-  const nextMind: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt, ...(looked === undefined ? {} : { seen: looked }) }
+  const nextMind: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt, ...(looked === undefined ? {} : { seen: looked }), ...(mind.way === undefined ? {} : { way: mind.way }) }
   // Round twenty-two: the rack it turned aside for, kept till it is in or the rack is spent.
   const rackFor = mind.rackFor !== undefined && b.player.inside !== mind.rackFor && rackAt(level, b, mind.rackFor) > 0 ? mind.rackFor : undefined
   let next: BotMind = rackFor === undefined ? nextMind : { ...nextMind, rackFor }

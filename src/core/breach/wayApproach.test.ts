@@ -20,7 +20,17 @@ describe("Addendum 30 (2): no place of the map's night is reached only round the
     expect(REFERENCE_PARK_NAMES.flatMap((n) => left(n, referenceWayPark(n).act.level))).toEqual([])
   }, 120_000)
 
-  for (const seed of [1, 41, 69]) {
+  // lane/way, 2026-12-20 (round three, step 3): under MAP_LIE.rung the jobs their fence hid on optimiser 1 and 69 are no
+  // longer ringed, so no gate is built there and none hides a place (below); of built parks 1 to 70 only 41 still needs one.
+  for (const seed of [1, 69]) {
+    it(`built park ${seed}: nothing the map's night sends you to is hidden, and no gate is built`, () => {
+      const p = builtWayPark(seed)!
+      expect(left(p.name, p.act.level)).toEqual([])
+      expect(p.act.level.way?.opened ?? []).toEqual([])
+    }, 120_000)
+  }
+
+  for (const seed of [41]) {
     it(`built park ${seed}: the cut builds a gate in the ground's fence where it hid a place, under the map's night only`, () => {
       const p = builtWayPark(seed)!
       expect(left(p.name, p.act.level)).toEqual([])

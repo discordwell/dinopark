@@ -10,12 +10,14 @@ import type { Seed } from '../../contract/ids.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { MAP_LIE, RADIO } from '../data/mapNight.ts'
+import { KEYCAP_AT } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { nextOpeningInput } from '../scripted/breachBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { referencePark, REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
+import { cardView } from '../view/cardView.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { withWay } from './mapNight.ts'
 import { doorOpen, doorRelaysOf } from './power.ts'
@@ -87,12 +89,37 @@ describe.each(REFERENCE_PARK_NAMES)('the lie on %s', (name) => {
     expect(RADIO.aviary).toBe('Oh we had to turn back')
   })
 
-  it('at the town first: the gate is found locked and the moment comes there, with no radio', () => {
+  // R191 (2), 2026-12-20: the town first now brings the radio's call too, from the airstrip (it was silent there).
+  it('at the town first: the gate is found locked and the moment comes there, and the radio calls from the airstrip', () => {
     const there = play(at(start, way.town.gate.at), 1)
     expect(kinds(there.events)).toEqual(expect.arrayContaining(['gateShut', 'lockdown']))
     expect(there.events.find((e) => e.kind === 'lockdown')).toEqual({ kind: 'lockdown', at: 'town' })
-    expect(kinds(there.events)).not.toContain('radio')
+    expect(there.events.filter((e) => e.kind === 'radio')).toEqual([{ kind: 'radio', at: way.airfield.radio, why: 'storm' }])
+    expect(breachView(there.act, []).way?.answer?.line).toBe(RADIO.storm)
     expect(there.act.breach.mapNight!.rings.find((r) => r.kind === 'airfield')?.crossed).toBe(false)
+  })
+
+  it('R191 (2): the lie turns with a sound and his words: untried, the radio calls as the jobs are ringed; tried, it does not call again', () => {
+    const there = play(at(start, step), 1)
+    const waited = play(there.act, Math.round(MAP_LIE.lockdownAfterSeconds * TICK_HZ) + 1)
+    const lockdownAt = waited.events.findIndex((e) => e.kind === 'lockdown')
+    expect(lockdownAt).toBeGreaterThanOrEqual(0)
+    expect(waited.events.filter((e) => e.kind === 'radio')).toEqual([{ kind: 'radio', at: way.airfield.radio, why: 'storm' }])
+    expect(breachView(waited.act, []).way?.answer?.line).toBe(RADIO.storm)
+    const pressed = play(at(start, way.airfield.radio), 2, IDLE_INPUT, { ...IDLE_INPUT, use: true })
+    const answered = play(pressed.act, Math.round(RADIO.answerSeconds * TICK_HZ) + 2)
+    expect(kinds(answered.events)).toContain('lockdown')
+    expect(kinds(answered.events)).not.toContain('radio')
+  })
+
+  // The coordinator, joining the way and look lanes (candidate 77): both built this key. The look's stands: its height is
+  // the picture's (KEYCAP_AT.radio, set from a frame) and it shows until the radio has answered once, as every verb's key does.
+  it('R191 (2): the radio in reach shows E on it, pressed, and not while its answer plays', () => {
+    const near = at(start, { x: way.airfield.radio.x + 1, z: way.airfield.radio.z })
+    expect(breachView(near, []).keycaps).toEqual([{ keys: ['E'], at: { x: way.airfield.radio.x, y: KEYCAP_AT.radio, z: way.airfield.radio.z } }])
+    const answering = play(near, 2, IDLE_INPUT, { ...IDLE_INPUT, use: true }).act
+    expect(breachView(answering, []).keycaps ?? []).toEqual([])
+    expect(breachView(at(start, { x: way.airfield.radio.x + 10, z: way.airfield.radio.z }), []).keycaps?.some((k) => k.at !== null && k.at.x === way.airfield.radio.x) ?? false).toBe(false)
   })
 
   it('a job pulled is crossed; the last opens the town\'s gate; the night ends there, and no helicopter comes', () => {
@@ -112,6 +139,13 @@ describe.each(REFERENCE_PARK_NAMES)('the lie on %s', (name) => {
     expect(out.ended?.act).toBe('ending')
     expect(out.events.find((e) => e.kind === 'ended')).toEqual({ kind: 'ended', ending: 'escape' })
     expect(out.act.breach.boarding).toBeUndefined()
+    // lane/way, 2026-12-20 (the room lane's play: the card said the helicopter took you out): the card names the town's gate.
+    const ended = out.ended!
+    if (ended.act !== 'ending') throw new Error('not the ending')
+    expect(ended.card.out).toBe('town')
+    const morning = cardView(ended, true)
+    expect(morning.card === 'ending' ? morning.lines : []).toEqual(["You got out through the town's gate."])
+    for (const card of [cardView(ended), morning]) expect(JSON.stringify(card)).not.toMatch(/helicopter/i)
   })
 
   it('points of interest show on a click with the map up: the racks with rounds', () => {

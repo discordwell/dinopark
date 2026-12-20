@@ -105,6 +105,8 @@ export interface EndingCard {
    * ground's, a pen's), for the morning's `NightReport.dead`. A night begun again at the door brings its dead back (R129).
    */
   readonly killed?: readonly { readonly cause: Cause; readonly count: number }[]
+  /** lane/way, 2026-12-20: `town`, an escape under the map's night, out by the town's gate (no helicopter). Absent: today's night. */
+  readonly out?: 'town'
 }
 
 export interface EndingAct extends ActBase {

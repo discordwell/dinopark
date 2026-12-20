@@ -11,6 +11,8 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { FAR_LIGHTS, WALK_LAMP } from '../data/look.ts'
+import { MAP_LIE } from '../data/mapNight.ts'
+import { doorRelaysOf } from './power.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellOfWorld, cellX, cellY } from '../ids.ts'
 import { lampSpot, pavedLayout } from '../view/dressing.ts'
@@ -52,10 +54,29 @@ export function walkAndLamps(level: BreachLevel, park: ParkState): { readonly po
   return { points, lamps, stationLamps }
 }
 
-/** The walk lamps the cut leaves burning all night, in the order chosen: none where every walk point already sees a lamp. */
-export function allNightLamps(level: BreachLevel, park: ParkState): readonly SiteCell[] {
+/**
+ * Addendum 33 item 1, R191 (1) (round three): each job the gate waits for keeps one walk lamp burning all night, the drawn
+ * lamp nearest its box that the box sees, so whoever stands in the job's ring sees a light at the job (MAP_LIE.jobLamps).
+ * In the order of doorRelaysOf; a job with no such lamp has none.
+ */
+export function jobLamps(level: BreachLevel, park: ParkState): readonly SiteCell[] {
+  if (!MAP_LIE.jobLamps) return []
+  const { lamps } = walkAndLamps(level, park)
+  const out: SiteCell[] = []
+  for (const id of doorRelaysOf(level)) {
+    const box = level.relays.find((r) => r.id === id)?.box
+    if (box === undefined) continue
+    const near = lamps.filter((l) => seesLamp(level, box, l.at)).sort((a, b) => Math.hypot(a.at.x - box.x, a.at.z - box.z) - Math.hypot(b.at.x - box.x, b.at.z - box.z))[0]
+    if (near !== undefined && !out.includes(near.cell)) out.push(near.cell)
+  }
+  return out
+}
+
+/** The walk lamps the cut leaves burning all night besides `lit` (burning already), in the order chosen: none where every walk point already sees a lamp. */
+export function allNightLamps(level: BreachLevel, park: ParkState, lit: readonly SiteCell[] = []): readonly SiteCell[] {
   const { points, lamps, stationLamps } = walkAndLamps(level, park)
-  let dark = points.filter((p) => !stationLamps.some((l) => seesLamp(level, p, l)))
+  const burning = [...stationLamps, ...lamps.filter((l) => lit.includes(l.cell)).map((l) => l.at)]
+  let dark = points.filter((p) => !burning.some((l) => seesLamp(level, p, l)))
   const chosen: SiteCell[] = []
   while (dark.length > 0) {
     let best: { cell: SiteCell; covers: Vec2[] } | null = null

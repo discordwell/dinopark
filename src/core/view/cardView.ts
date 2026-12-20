@@ -84,8 +84,10 @@ function endingCard({ card, park }: EndingAct): CardView {
 
 // Round nineteen, step 5 (stranger T: "The word 'strongpoint' first appeared on the ending card"; look's 12:45Z
 // suggestion): the card names what the player saw, the helicopter's pad, never "strongpoint".
+// lane/way, 2026-12-20 (the coordinator's 06:35Z, from the room lane's play): under the map's night the way out is the
+// town's gate and no helicopter comes, so the card says so. The words are mine, not the owner's.
 const endedLine = (card: EndingCard): string =>
-  card.ending === 'contain' ? 'You drew the headline home and held the gate.' : "You reached the helicopter's pad and it took you out."
+  card.ending === 'contain' ? 'You drew the headline home and held the gate.' : card.out === 'town' ? "You got out through the town's gate." : "You reached the helicopter's pad and it took you out."
 
 /**
  * The builder's (round fifteen): the card of a night the morning after follows. Nothing is sold or kept

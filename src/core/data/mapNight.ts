@@ -91,6 +91,18 @@ export const CHECKPOINT = {
    */
   back: { u: 3.66, v: -2.95 } as { readonly u: number; readonly v: number } | null,
   /**
+   * The brief of round three, step 1 (the way lane's frame 005 of round two: control came back facing the booth's back
+   * wall, and the first walk went into it): at `back` you face open ground, toward the nearer ring (straight metres, as
+   * the paper shows them): of the yaws `stepDegrees` apart within `mostDegrees` of the booth's front (so the booth is
+   * beside or behind, never ahead), the one nearest the ring's bearing from which a walk of `clearSeconds` at
+   * PLAYER.walk meets nothing that stops you (no wall, fence, water); none clear, the one that walks farthest. The steps
+   * keep it a way to face, not a bearing: it is within `stepDegrees / 2` of the ring only when that way is open. And that
+   * walk passes no animal of the night nearer than `pairMetres` where some clear way does (the way lane's step-mode night
+   * on exposed, .audit/w3/hand/005 to 019: facing the nearer ring faced the feeding pair 24 m out, the first walk met it
+   * at 18 s and both came). [guess] all four. Undo: null (looking in, at the counter, as actors asked at 23:44Z); pairMetres 0.
+   */
+  face: { mostDegrees: 60, stepDegrees: 15, clearSeconds: 5, pairMetres: 15 } as { readonly mostDegrees: number; readonly stepDegrees: number; readonly clearSeconds: number; readonly pairMetres: number } | null,
+  /**
    * Where the checkpoint's booth stands (its base centre) in the opening's plan (src/core/data/opening.ts: `u` metres to
    * the right of a person walking in, `v` metres in from the door, negative outside): the accepted art's "each tunnel
    * door's base centre + [4, 0, 1.5], aligned with its +Z exit" (brochure.md "Placement and ownership"), which keeps the
@@ -128,6 +140,11 @@ export const MAP_LIE = {
    */
   findMetres: 30,
   /**
+   * [guess] Addendum 33 item 1, R191 (1) (b): each job the gate waits for keeps the walk lamp nearest its box burning all
+   * night (wayLamps.ts jobLamps), as the cut's walk lamps burn, so the ring's job shows past the fog. Undo: false.
+   */
+  jobLamps: true as boolean,
+  /**
    * [guess] R178 (2): the lockdown's moment at the airstrip comes this long after the wrecks are found, if the radio has
    * not been tried; tried, it comes as the radio's answer ends. Undo: 0 (at once, with the wrecks).
    */
@@ -140,6 +157,17 @@ export const MAP_LIE = {
    * JOB.leftOver (today's K of M).
    */
   leftOver: 0,
+  /**
+   * Round three, step 3 (tools/way-nights.ts at round two's numbers: the shortest walk between the places a night sends
+   * you, in the order the scripted players took them, was 11.5 to 15.7 minutes at a walk on its own, and a night 28 to 38):
+   * the lockdown rings the jobs least out of the way from the airstrip's radio to the town's gate, one by one, while the
+   * walk from the radio through them (each next the nearest) to the gate stays within `tourMetres`, and never fewer than
+   * `least`; they are the sensors the gate waits for (`level.doorRelays` under the map's night; the other jobs stand as
+   * levers that open nothing). 1300 m rings 3 jobs on compact (4 would make that walk 1790 m) and exposed, 4 on
+   * sprawling; a fixed 3 put the first-timer's mean night at 15.0 minutes (median 13.0), a fixed 4 at 25.6 (6 seeds).
+   * [guess] both. Undo: null (every job, as R178 (4) began).
+   */
+  rung: { tourMetres: 1300, least: 2 } as { readonly tourMetres: number; readonly least: number } | null,
   /** [guess] The town's gate opens over this many seconds from the last job's pull. Undo: 0 (at once). */
   gateOpenSeconds: 6,
   /** [guess] The night ends when you come this near the open gate's middle. Undo: PLAYER.useRangeMetres. */
@@ -173,6 +201,8 @@ export const RADIO = {
   storm: 'The storm is just too nasty.',
   /** [guess] How long the answer plays before the radio takes another press. Undo: any number. */
   answerSeconds: 4,
+  /** [guess] R191 (2): the radio in reach shows E like every other thing in reach, this high over its foot (KEYCAP_AT's kind). Undo: any number. */
+  keyAtMetres: 1.2,
 } as const
 
 /**
@@ -261,6 +291,16 @@ export const WAY_MEASURE = {
   pairNearMetres: 60,
   /** Past the darkest reading's length (BEARINGS.tightenSeconds / BEARINGS.darkRate), so a fork that is not cut short finishes. */
   forkSeconds: BEARINGS.tightenSeconds / BEARINGS.darkRate + 5,
+  /**
+   * tools/way-nights.ts's split of a night's minutes (round three, step 2): a second counts as fighting within
+   * `fightSeconds` of a shot, a dry press, a hurt, a man's or the player's hit, a grab, a growl (`tell`), a windup, a leap
+   * or a charge; a walking second (map down, at least `walkingMetres` walked) is toward a ring when the walk to some
+   * ring left shortened by `towardShare` of the metres walked, else toward a rack when the walk to the nearest rack with
+   * rounds shortened by as much, wrong when the walk to every ring left grew by as much, else sideways.
+   */
+  fightSeconds: 3,
+  walkingMetres: 0.5,
+  towardShare: 0.3,
 } as const
 
 /**
