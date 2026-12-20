@@ -63,6 +63,11 @@ export interface LampView {
   readonly lead?: number
   /** Look round twenty-four (R157 (2)): a lamp on the lit way to the lead, burning brighter (NIGHT_PRINT.power.wayLamp). */
   readonly way?: true
+  /**
+   * lane/room, 2026-12-20: the light's own height (world y) for a lamp that hangs where no post stands (the zone room's and
+   * its tunnels', under the ground). Absent: a post's lantern, NIGHT_PRINT.lampHeight over the ground.
+   */
+  readonly lightY?: number
 }
 
 /** Sounds to start this frame. Built from the events of the last advance. */

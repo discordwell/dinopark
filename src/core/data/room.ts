@@ -46,8 +46,11 @@ export const ROOM = {
   leverSeconds: 3,
   /** [guess] Where you come up: this far from the hatch, into the pen. Undo: any clear of the hatch. */
   upStepMetres: 1.5,
-  /** [guess] Where you stand to throw the lever: this far before the room's north wall, where its panel stands. Undo: none (a place is needed). */
-  leverOffWallMetres: 1.5,
+  /**
+   * [guess] Where you stand to throw the lever: this far before the wall its panel stands against. The hand's walk
+   * (2026-12-20): at 1.5 m the panel filled the frame. Undo: none (a place is needed).
+   */
+  leverOffWallMetres: 2.2,
   /**
    * [guess] 09 rule 7's window: from below, a living animal within this many metres of a hatch is at its window (the
    * head, breath on the glass); none, grass and rain. Undo: 0 (the window always shows grass).

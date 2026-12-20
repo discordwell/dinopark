@@ -154,7 +154,7 @@ const panel = standIn('standin.room.panel', (root) => {
 
 /** The underside of the hatch: grey night through glass, or (variant 1) a dark head over it, two eyes in it. */
 const glass = standIn('standin.room.glass', (root, variant) => {
-  flat(root, new T.MeshBasicMaterial({ color: 0x3a4250, side: T.DoubleSide }), 1.2, 1.2, [0, 0, 0])
+  flat(root, new T.MeshBasicMaterial({ color: 0x7890b0, side: T.DoubleSide }), 1.2, 1.2, [0, 0, 0])
   if (variant === 1) {
     flat(root, new T.MeshBasicMaterial({ color: 0x0b0b0b, side: T.DoubleSide }), 0.8, 0.6, [0, -0.01, 0])
     flat(root, light(0xffc040), 0.08, 0.05, [-0.15, -0.02, -0.1])

@@ -152,13 +152,13 @@ export function roomLamps(level: BreachLevel, b: Pick<BreachState, 'player'>): L
     for (let k = 0; k < L.lampsDown; k++) {
       const x = c.x - half.x + ((i + 0.5) * 2 * half.x) / L.lampsAcross
       const z = c.z - half.z + ((k + 0.5) * 2 * half.z) / L.lampsDown
-      lamps.push({ key: `lamp:room:${i}:${k}`, at: v3(x, FLOOR_Y + L.lampMetres, z), colour: L.lampColour, on: true })
+      lamps.push({ key: `lamp:room:${i}:${k}`, at: v3(x, FLOOR_Y, z), lightY: FLOOR_Y + L.lampMetres, colour: L.lampColour, on: true })
     }
   room.hatches.forEach((h, i) => {
     const len = distance(h.at, h.mouth)
     for (let s = 0; s < len; s += L.tunnelEveryMetres) {
       const t = len > 0 ? s / len : 0
-      lamps.push({ key: `lamp:tunnel:${i}:${s}`, at: v3(h.at.x + (h.mouth.x - h.at.x) * t, FLOOR_Y + L.tunnelHeightMetres - 0.2, h.at.z + (h.mouth.z - h.at.z) * t), colour: L.lampColour, on: true })
+      lamps.push({ key: `lamp:tunnel:${i}:${s}`, at: v3(h.at.x + (h.mouth.x - h.at.x) * t, FLOOR_Y, h.at.z + (h.mouth.z - h.at.z) * t), lightY: FLOOR_Y + L.tunnelHeightMetres - 0.2, colour: L.lampColour, on: true })
     }
   })
   const gap = (l: LampView): number => Math.hypot(l.at.x - b.player.at.x, l.at.z - b.player.at.z)
