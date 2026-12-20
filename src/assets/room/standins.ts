@@ -50,6 +50,8 @@ function standIn(name: AssetName, build: (root: T.Group, variant: number) => ((c
 }
 
 const clamp01 = (t: number): number => Math.max(0, Math.min(1, t))
+/** The wheel's whole turn, radians: under one round, so every share of it stands at its own angle. */
+const WHEEL_SWEEP = Math.PI * 1.75
 
 // ---------------------------------------------------------------- above ground
 
@@ -66,10 +68,13 @@ const hatch = standIn('standin.room.hatch', (root) => {
   wheel.position.set(0, 0.8, 1)
   const spokes = box(wheel, grey(0.7), [0.9, 0.06, 0.06], [0, 0, 0])
   box(spokes, grey(0.7), [0.06, 0.9, 0.06], [0, 0, 0])
+  // One dark handle on the rim, and a sweep short of a full round, so a wheel let go at any share of its turn shows it:
+  // four spokes turned two whole rounds looked the same at half a turn as at none (the step-mode walk, frames 241, 244).
+  box(wheel, grey(0.15), [0.16, 0.16, 0.16], [0.45, 0, 0.08]).name = 'wheel-handle'
   hinge.add(wheel)
   return (clip, t) => {
     const turn = clip === 'turn' ? clamp01(t) : clip === 'open' ? 1 : 0
-    wheel.rotation.z = turn * Math.PI * 4
+    wheel.rotation.z = turn * WHEEL_SWEEP
     // A hand's width: the lid's front up some 0.15 m.
     hinge.rotation.x = clip === 'open' ? -0.08 * clamp01(t) : 0
   }
