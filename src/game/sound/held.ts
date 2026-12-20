@@ -40,6 +40,8 @@ export interface Held {
   readonly input: AudioNode
   /** Heard from `at` by `ear` from `now`: the level, side and dullness glide there within a frame; `walled`, round a wall (WALLED). */
   move(at: Vec2, ear: Ear | null, now: number, walled?: boolean): ReturnType<typeof heldHeard>
+  /** Where it was heard from at its last move (before one, at you, silent): its stop is logged there (feeding.ts heldAt). */
+  readonly heard: ReturnType<typeof heldHeard>
   /** Down to silence over `seconds` from `now`, and let go after. */
   stop(now: number, seconds: number): void
 }
@@ -62,10 +64,15 @@ export function held(ctx: BaseAudioContext, into: AudioNode, reverb: AudioNode, 
   pan.connect(into)
   fade.connect(wet).connect(reverb)
   const glide = 0.03
+  let heard: ReturnType<typeof heldHeard> = { gain: 0, pan: 0, ahead: 1, metres: 0 }
   return {
     input,
+    get heard() {
+      return heard
+    },
     move(at, ear, at0, walled = false) {
       const h = heldHeard(law, at, ear)
+      heard = h
       const air = h.metres > PLACE.airMetres ? Math.max(PLACE.minAirHz, (PLACE.airHz * PLACE.airMetres) / h.metres) : PLACE.openHz
       distance.gain.setTargetAtTime(h.gain * (walled ? 10 ** (WALLED.db / 20) : 1), at0, glide)
       tone.frequency.setTargetAtTime(Math.min(air, walled ? WALLED.hz : PLACE.openHz), at0, glide)

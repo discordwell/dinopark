@@ -1607,14 +1607,12 @@ export const ISLAND_VOICES = {
 } as const
 
 /**
- * Sound fifteen (R177 (4), R182; Addendum 30): what an agent player's ears say of each sound, the play tool's `op=heard`
- * and tools/sound/ears.ts alike (src/game/sound/ears.ts). Its side: `ahead` within `aheadDegrees` either side of the look,
- * `behind` within as many of straight back, `left` or `right` between. `near` within `nearMetres`: the distance a hunter
- * sees you in the dark (HUNTER_SIGHT.darkMetres, 05's), so near means inside the reach of its eyes; farther is `far`, and
- * a sound with no place (your hands, your breath, the radio) is `at you`. Mine.
+ * Sound fifteen (R177 (4), R182; Addendum 30): how near an animal awake to you must be to be heard prowling (PROWL) and to
+ * step the night's bed down: the distance a hunter sees you in the dark (HUNTER_SIGHT.darkMetres, 05's), so inside the
+ * reach of its eyes. The play tool's near or far is PLACE.nearMetres (src/game/sound/ears.ts, the step tool's wording).
+ * Mine.
  */
 export const EARS = {
-  aheadDegrees: 45,
   nearMetres: 18,
   /** A sound stands out of the rest when its loudest 400 ms is this many dB over everything else heard with it. Mine. */
   aboveDb: 3,

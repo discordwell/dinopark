@@ -8,7 +8,7 @@
  */
 import { GUARD_SCENE } from '../../core/data/look.ts'
 import { KINDS, STUN_SOUND } from '../../core/data/sound.ts'
-import type { HeldStart } from './feeding.ts'
+import { heldAt, type HeldStart } from './feeding.ts'
 import { type Ear, held, type Held, heldHeard } from './held.ts'
 import type { HeardAnimal } from './scene.ts'
 import { envelope, filter, gain, noise, osc, type Strike, strike, swell } from './synth.ts'
@@ -45,7 +45,7 @@ export function createStun(ctx: BaseAudioContext, into: AudioNode, reverb: Audio
         // On its feet and its own again (its rise already sounded), or gone: let the last of it ring out.
         d.sound.stop(now, 0.6)
         down.delete(key)
-        started.push({ key: 'animal.stun:stop', gain: 0, pan: 0 })
+        started.push(heldAt('animal.stun:stop', d.sound.heard))
       }
       for (const a of stunned) {
         const key = a.key ?? ''
@@ -54,8 +54,7 @@ export function createStun(ctx: BaseAudioContext, into: AudioNode, reverb: Audio
         if (!d) {
           d = { sound: held(ctx, into, reverb, STUN_SOUND.law, 1, now, STUN_SOUND.inSeconds), kind: a.kind, next: now + 0.2, inward: true, rose: null }
           down.set(key, d)
-          const h = heldHeard(STUN_SOUND.law, a.at, ear)
-          started.push({ key: 'animal.stun', gain: h.gain, pan: h.pan, ahead: h.ahead, metres: h.metres, ...(a.key ? { who: a.key } : {}) })
+          started.push({ ...heldAt('animal.stun', heldHeard(STUN_SOUND.law, a.at, ear)), ...(a.key ? { who: a.key } : {}) })
         }
         d.sound.move(a.at, ear, now)
         const size = KINDS[d.kind].size
@@ -64,8 +63,7 @@ export function createStun(ctx: BaseAudioContext, into: AudioNode, reverb: Audio
           const t = now + Math.max(0, seconds - GUARD_SCENE.riseSeconds)
           d.rose = t
           VOICE['animal.rise']({ ctx, out: d.sound.input, t, rng }, d.kind)
-          const h = heldHeard(STUN_SOUND.law, a.at, ear)
-          started.push({ key: 'animal.rise', gain: h.gain, pan: h.pan, ahead: h.ahead, metres: h.metres, ...(a.key ? { who: a.key } : {}) })
+          started.push({ ...heldAt('animal.rise', heldHeard(STUN_SOUND.law, a.at, ear)), ...(a.key ? { who: a.key } : {}) })
         }
         // Breathing while it is down (from its fall, the man's scene's `down`), quickening and growing through the
         // stir; none over the rise.
@@ -91,7 +89,7 @@ export function createStun(ctx: BaseAudioContext, into: AudioNode, reverb: Audio
     stop(now) {
       const stopped = [...down.values()].map((d): HeldStart => {
         d.sound.stop(now, 0.3)
-        return { key: 'animal.stun:stop', gain: 0, pan: 0 }
+        return heldAt('animal.stun:stop', d.sound.heard)
       })
       down.clear()
       return stopped

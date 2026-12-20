@@ -99,6 +99,13 @@ export const relayLens = [0, 9.76, 0] as const
  * `nearFrom` to `nearBy` metres the point fades out, where the lamp's own glass carries it. A point
  * is drawn `pull` metres toward the eye, so its own glass does not hide it.
  */
+/**
+ * Where the walk's lamps stand (moved here from firstPersonView's LOOK, unchanged, so the map's night's cut can stand its
+ * all-night lamps where the view draws them, src/core/breach/wayLamps.ts): a station's own lamp `offsetShare` of a cell off
+ * its centre; on a service road every `every`-th cell (by x + y parity) carries one, on the guest walk every cell.
+ */
+export const WALK_LAMP = { offsetShare: 0.3, every: 2 } as const
+
 export const FAR_LIGHTS = {
   reach: 120,
   full: 45,
@@ -868,9 +875,12 @@ export const MAP_FACE = {
    * world"): under the map's night the raised map is art/checkpoint's night sheet (fp.map variant 1, its two grips part of
    * the sheet, no fp.hands), at the eye lifted `lift` and brought `toward` metres nearer than the art's own pose, so its
    * face spans 33.3% to 99.2% of the frame's height at 16:9 (heldMap.test.ts). Undo: lift 0, toward 0 (the art's pose:
-   * 40.8% to 96.5%).
+   * 40.8% to 96.5%). `knockedDrop` (lane/mapfix, 2026-12-20): metres the night sheet drops below that while knocked down
+   * (R81) or hung for a man's scene (R123), so its face's top edge stands where today's knocked map's does (about 89% down
+   * the frame) and it hangs in the bottom of the frame; at today's 0.3 the face sank to 98.6% and nothing of it showed,
+   * with no gun in hand either (heldMap.test.ts). Undo: none that leaves the sheet in the frame.
    */
-  way: { variant: 1, lift: 0.027, toward: 0.085 },
+  way: { variant: 1, lift: 0.027, toward: 0.085, knockedDrop: 0.25 },
   pixels: [512, 325],
   /**
    * R102: the face is drawn at `pixels` and copied once, with no smoothing, to this coarser sheet, the

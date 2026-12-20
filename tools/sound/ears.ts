@@ -36,7 +36,7 @@ import { seedOf } from '../../src/core/ids.ts'
 import { parkAtTheCut, type ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
 import { IDLE_UI, viewOf } from '../../src/core/view/screen.ts'
 import { createOpeningSounds } from '../../src/game/fp/opening/sounds.ts'
-import { nearOf, sideOf, type Side } from '../../src/game/sound/ears.ts'
+import { sideOf, type Side, whereHeard } from '../../src/game/sound/ears.ts'
 import { createEngine, type Listener } from '../../src/game/sound/engine.ts'
 import { animalAt, sceneOf } from '../../src/game/sound/scene.ts'
 import { doorNight } from '../night-lead.ts'
@@ -345,7 +345,7 @@ export function listOf(n: Night, from = 0, to = Infinity): string[] {
     if (!now.length && !rules.length) continue
     const parts = now
       .toSorted((a, b) => b.db - a.db)
-      .map((x) => `${x.ear.key} ${sideOf(x.ear.pan, x.ear.ahead, x.ear.placed)}${x.ear.placed ? ` ${nearOf(x.ear.metres)} ${Math.round(x.ear.metres)} m` : ''} ${(x.db - BED_DB).toFixed(0)} dB${x.ear.who ? ` (${x.ear.who})` : ''}`)
+      .map((x) => `${x.ear.key} ${whereHeard(x.ear)}${x.ear.placed ? ` ${Math.round(x.ear.metres)} m` : ''} ${(x.db - BED_DB).toFixed(0)} dB${x.ear.who ? ` (${x.ear.who})` : ''}`)
     out.push(`${String(s).padStart(4)} s  ${[...rules, ...parts].join(' | ')}`)
   }
   return out

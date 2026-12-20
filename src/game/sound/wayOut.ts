@@ -11,7 +11,7 @@ import { HELI_BOARD } from '../../core/data/breach.ts'
 import { WAY_OUT_SOUND } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { approachFrom, heliAt, type padOf } from '../fp/flight.ts'
-import type { HeldStart } from './feeding.ts'
+import { heldAt, type HeldStart } from './feeding.ts'
 import { type Ear, held, type Held, heldHeard } from './held.ts'
 import { filter, gain, noise, osc, type Strike } from './synth.ts'
 
@@ -110,14 +110,14 @@ export function createWayOut(ctx: BaseAudioContext, into: AudioNode, reverb: Aud
       const at = heard(h, h.y - flight.pad.y, ear)
       rotor.sound.move(at, ear, now)
       if (!first) return []
-      const was = heldHeard(W.law, at, ear)
-      return [{ key: 'way.out', gain: was.gain, pan: was.pan, ahead: was.ahead, metres: was.metres }]
+      return [heldAt('way.out', heldHeard(W.law, at, ear))]
     },
     stop(now) {
       if (!rotor) return []
       rotor.sound.stop(now, 1)
+      const was = rotor.sound.heard
       rotor = null
-      return [{ key: 'way.out:stop', gain: 0, pan: 0 }]
+      return [heldAt('way.out:stop', was)]
     },
   }
 }

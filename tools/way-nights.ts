@@ -50,6 +50,8 @@ export interface WayRow {
   readonly men: number
   readonly deaths: number
   readonly hurtsLog: readonly WayHurt[]
+  /** R179: each rifle taken at a rack, with the rounds the gun in hand held then (0: forced by an empty gun; more: chosen). */
+  readonly racks: readonly { readonly t: number; readonly heldRounds: number }[]
   /** The circle's radius each second (the night's record's "radius over time"). */
   readonly radius: readonly number[]
 }
@@ -68,6 +70,7 @@ export function wayNight(park: ReferenceParkName, seed: number, who: BreachProfi
   let men = 0
   let deaths = 0
   const hurtsLog: WayHurt[] = []
+  const racks: { t: number; heldRounds: number }[] = []
   const radius: number[] = []
   // The places it went, in order: where the night was armed, then each place the map's night marked (a ring found or
   // crossed, the gate found shut, the radio, the gate opened, the way out); the shortest way is the sum of the walks between.
@@ -93,6 +96,7 @@ export function wayNight(park: ReferenceParkName, seed: number, who: BreachProfi
     for (const e of t.events) {
       if (e.kind === 'wrecksFound' || e.kind === 'gateShut' || e.kind === 'radio' || e.kind === 'gateOpens') went.push(e.at)
       if (e.kind === 'rings' && e.why === 'crossed') went.push(a.player.at)
+      if (e.kind === 'rifleTaken') racks.push({ t: Math.round((a.tick as number) / TICK_HZ), heldRounds: b.rounds })
       const open = wallMetres(level, b.player.at, WAY_MEASURE.backToFenceMetres) > WAY_MEASURE.backToFenceMetres
       if (e.kind === 'hurt') {
         hurts++
@@ -120,7 +124,7 @@ export function wayNight(park: ReferenceParkName, seed: number, who: BreachProfi
     loosest: { times: looseTimes, seconds: Math.round(looseTicks / TICK_HZ) },
     walked: Math.round(walked),
     shortest: Math.round(shortest),
-    hurts, men, deaths, hurtsLog, radius,
+    hurts, men, deaths, hurtsLog, racks, radius,
   }
 }
 
@@ -135,7 +139,7 @@ const main = (): void => {
   const seeds = flag('--seeds', WAY_MEASURE.seeds.join(',')).split(',').map(Number)
   const check = args.includes('--check')
   const bad: string[] = []
-  console.log('who        park       nights ended  min  mapUp_s reads loosest(n,s) walked/shortest_m hurts(up:open/fence) men deaths')
+  console.log('who        park       nights ended  min  mapUp_s reads loosest(n,s) walked/shortest_m hurts(up:open/fence) men deaths racks(forced/chosen)')
   for (const who of whos) {
     for (const park of parks) {
       const rows = seeds.map((s) => wayNight(park, s, who))
@@ -156,6 +160,7 @@ const main = (): void => {
         `${sum((r) => r.hurts)}(${up.length}:${up.filter((h) => h.open).length}/${up.filter((h) => !h.open).length})`.padStart(21),
         String(sum((r) => r.men)).padStart(4),
         String(sum((r) => r.deaths)).padStart(6),
+        `${sum((r) => r.racks.filter((k) => k.heldRounds === 0).length)}/${sum((r) => r.racks.filter((k) => k.heldRounds > 0).length)}`.padStart(17),
       ].join(' '))
     }
   }

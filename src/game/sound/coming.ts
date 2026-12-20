@@ -7,7 +7,7 @@
  */
 import { COMING_SOUND, GROWL, KINDS } from '../../core/data/sound.ts'
 import type { EarsMode } from './out.ts'
-import type { HeldStart } from './feeding.ts'
+import { heldAt, type HeldStart } from './feeding.ts'
 import { type Ear, held, type Held, heldHeard } from './held.ts'
 import type { HeardAnimal } from './scene.ts'
 import { filter, gain, noise, osc, type Strike } from './synth.ts'
@@ -52,7 +52,7 @@ export function createComing(ctx: BaseAudioContext, into: AudioNode, reverb: Aud
       for (const [key, v] of on) {
         if (keep.has(key)) continue
         end(key, v, now)
-        started.push({ key: 'animal.coming:stop', gain: 0, pan: 0, ...(key ? { who: key } : {}) })
+        started.push({ ...heldAt('animal.coming:stop', v.sound.heard), ...(key ? { who: key } : {}) })
       }
       for (const a of coming) {
         const key = a.key ?? ''
@@ -84,14 +84,14 @@ export function createComing(ctx: BaseAudioContext, into: AudioNode, reverb: Aud
           v = { sound, band, rattle, growl, level, ends: [air, rattle, growl, snarl], low, close, near: false }
           on.set(key, v)
           const h = heldHeard(C.law, a.at, ear)
-          started.push({ key: growling.has(key) ? 'animal.growl:held' : 'animal.coming', gain: h.gain, pan: h.pan, ahead: h.ahead, metres: h.metres, ...(a.key ? { who: a.key } : {}) })
+          started.push({ ...heldAt(growling.has(key) ? 'animal.growl:held' : 'animal.coming', h), ...(a.key ? { who: a.key } : {}) })
         }
         const h = v.sound.move(a.at, ear, now, a.walled === true)
         const near = h.metres <= GROWL.reachMetres
         if (near !== v.near) {
           v.near = near
           v.close.gain.setTargetAtTime(near ? GROWL.close.gain : 0, now, GROWL.close.inSeconds / 3)
-          if (near) started.push({ key: 'animal.growl:close', gain: h.gain, pan: h.pan, ahead: h.ahead, metres: h.metres, ...(a.key ? { who: a.key } : {}) })
+          if (near) started.push({ ...heldAt('animal.growl:close', h), ...(a.key ? { who: a.key } : {}) })
         }
         const to = (range: readonly number[]): number => range[0]! + (range[1]! - range[0]!) * share
         v.band.frequency.setTargetAtTime(to(C.bandHz), now, C.glideSeconds)
@@ -102,9 +102,9 @@ export function createComing(ctx: BaseAudioContext, into: AudioNode, reverb: Aud
       return started
     },
     stop(now) {
-      const was = on.size > 0
+      const stopped = [...on].map(([key, v]) => ({ ...heldAt('animal.coming:stop', v.sound.heard), ...(key ? { who: key } : {}) }))
       for (const [key, v] of on) end(key, v, now)
-      return was ? [{ key: 'animal.coming:stop', gain: 0, pan: 0 }] : []
+      return stopped
     },
   }
 }
