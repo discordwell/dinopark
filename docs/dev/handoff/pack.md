@@ -15,9 +15,9 @@ afraid again, only lost and bored."), quoted in `docs/design/09-zones-and-screen
 
 ## Branch and head
 
-`lane/pack` at the commit that adds this page's last lines; the checks below ran at `bc4ad9b3` (its code is
-`3797d054` with `main` at `e13eb966` merged; only this page changed after). State: **neither** when this was written
-(gate asked); `fff508b9`, the second fight's last round, is on `main`.
+`lane/pack` at the commit that adds this page's last lines; the checks below ran at `299fbc2c` (`main` at `85a14158`
+merged, with lane/room's rooms; only this page and `worsens.md` changed after). State: **neither** when this was
+written (gate asked); `fff508b9`, the second fight's last round, is on `main`.
 
 ## What is done, and how you know
 
@@ -26,16 +26,16 @@ afraid again, only lost and bored."), quoted in `docs/design/09-zones-and-screen
   `docs/design/round-6/pack.md`, `pack-table.md`. R169 and R184 rule it; its numbers wait on cold players (R184 (2)).
 - **The island worsens** (`JOB.wakes` in `src/core/data/breach.ts`, `jobWakes` in `src/core/breach/animals/step.ts`):
   each job done but the last wakes up to that many sleeping pairs to feed 20 m short of a job left. On under the
-  map's night (`{ today: 0, map: 1 }`), off under today's. Undo: `{ today: 0, map: 0 }`. Unit tests:
-  `npx vitest run src/core/breach/animals/worsens.test.ts` (6 green).
+  map's night (`{ today: 0, map: 1 }`), off under today's. Undo: `{ today: 0, map: 0 }`. It never wakes a room's
+  held pair (`&room=1`). Unit tests: `npx vitest run src/core/breach/animals/worsens.test.ts` (7 green).
 - **Measured** on 240 scripted nights a table (both scripted players, six places, seeds 1 to 10):
   `docs/design/round-8/worsens.md`. The map's night at 1, on `main` 5d24a513: last-third fights +0.68 (first-timer)
   and +0.97 (skilled), the night +2% and +5% longer, the first-timer's men 2.73 to 3.62 a night.
   Today's night does not meet the brief's check at any value tried (+0.40 and +0.43 at 2), so it stays off.
-- **Whole suite** at `bc4ad9b3` on the gate's worker (`npx vitest run --maxWorkers=4`): 345 files, 2,772 passed,
-  7 skipped, none failed. `pnpm build`, `node tools/save-check.ts` and `pnpm check:opening` green. `pnpm check:growls`
-  at `32a3567b`: "every bite growled the full time before it" (60 nights, 37 bites). Under a loaded worker one test of
-  `src/game/app/testDoor.test.ts` (the map's night with `&way=map`) once ran past its 30 s; it passes alone.
+- **Whole suite** at `299fbc2c` on the gate's worker (`npx vitest run --maxWorkers=4`): 348 files, 2,793 passed,
+  7 skipped, none failed. `pnpm build`, `node tools/save-check.ts`, `pnpm check:opening` green; `pnpm check:growls`:
+  "every bite growled the full time before it". Under a loaded worker one test of `src/game/app/testDoor.test.ts`
+  (the map's night with `&way=map`) once ran past its 30 s at an earlier head; it passes alone.
 
 ## What is half done
 

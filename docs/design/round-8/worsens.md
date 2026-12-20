@@ -86,7 +86,8 @@ What stands, unchanged: a woken pair is asleep to the player as any feeding pair
 or a loud act); it attacks only by the rules of today's fight or the second fight, so R182's growl before every bite and
 R184's numbers hold; it adds no animal (Addendum 15), it is one of the night's own. A pair that has turned (following,
 sent home, gone for good) is never woken, and one that turns after it was woken drops its new place (`plain` in
-`pack.ts`), so a pair sent home goes to its own home and stays there.
+`pack.ts`), so a pair sent home goes to its own home and stays there. Under lane/room's `&room=1`, the pair a held pen
+holds is never woken (09 rule 3: it keeps its round; `holderOf` in `src/core/breach/roomPlace.ts`).
 
 **A job done under the map's night** is the same event: a ringed job pulled (a sensor dealt with), `jobPulled`. 08
 section 4's way out waits on those sensors and nothing else (`MAP_LIE.leftOver` 0: all of them), and they are the only
