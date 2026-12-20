@@ -66,7 +66,7 @@ export function jobLamps(level: BreachLevel, park: ParkState): readonly SiteCell
   for (const id of doorRelaysOf(level)) {
     const box = level.relays.find((r) => r.id === id)?.box
     if (box === undefined) continue
-    const near = lamps.filter((l) => seesLamp(level, box, l.at)).sort((a, b) => Math.hypot(a.at.x - box.x, a.at.z - box.z) - Math.hypot(b.at.x - box.x, b.at.z - box.z))[0]
+    const near = lamps.filter((l) => seesLamp(level, box, l.at)).sort((a, b) => exact.hypot2(a.at.x - box.x, a.at.z - box.z) - exact.hypot2(b.at.x - box.x, b.at.z - box.z))[0]
     if (near !== undefined && !out.includes(near.cell)) out.push(near.cell)
   }
   return out
