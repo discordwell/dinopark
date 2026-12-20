@@ -1,4 +1,5 @@
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
+import * as exact from '../../core/geom/exactMath.ts'
 
 /** The tech demo's view of one step: the walk, the look, fire and a press of E. */
 export interface StepInput {
@@ -107,7 +108,7 @@ export function createInput(): Input {
         x += dx
         z += dz
       }
-      const scale = Math.max(1, Math.hypot(x, z))
+      const scale = Math.max(1, exact.hypot2(x, z))
       const tick: TickInput = {
         moveX: x / scale,
         moveZ: z / scale,

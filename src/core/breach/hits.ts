@@ -30,6 +30,7 @@ import { tickOf } from '../ids.ts'
 import { doorSnapshot } from './start.ts'
 import { mapNightAtTheDoor } from './mapNight.ts'
 import { clearLine } from './way.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** What a hit that lands now does (AnimalTickInput.landing): hurts you well, brings a man's scene hurt, else ends the night. */
 export const landingNow = (b: Pick<BreachState, 'hurt' | 'withYou'>): 'hurts' | 'saves' | 'kills' =>
@@ -150,11 +151,11 @@ export const spellNow = (b: Pick<BreachState, 'spell' | 'tick'>): BreachState['s
 /** A pack hunter that hurt you springs back YOU_HURT.recoilMetres from you and comes again: a new stalk, a new window. */
 function recoil(level: BreachLevel, b: BreachState, a: Actor): Actor {
   const out = sub(a.at, b.player.at)
-  const gap = Math.hypot(out.x, out.z)
+  const gap = exact.hypot2(out.x, out.z)
   const dir = gap > 0 ? scale(out, 1 / gap) : forward(b.player.yaw)
   const at = moveCircle(levelColliders(level), a.at, scale(dir, YOU_HURT.recoilMetres), level.geometry.agentRadius).position
   const { toldAt: _told, ...rest } = a
-  return { ...rest, at, mode: 'stalk', timer: 0, facing: Math.atan2(-(b.player.at.x - at.x), -(b.player.at.z - at.z)), struck: true }
+  return { ...rest, at, mode: 'stalk', timer: 0, facing: exact.atan2(-(b.player.at.x - at.x), -(b.player.at.z - at.z)), struck: true }
 }
 
 /**
@@ -164,13 +165,13 @@ function recoil(level: BreachLevel, b: BreachState, a: Actor): Actor {
 function diesWith(level: BreachLevel, b: BreachState, a: Actor, fell: Vec2, from: 'left' | 'right' | 'behind', sceneSeconds: number, laid: Lies | null): Actor {
   if (laid !== null) return { ...a, at: laid.at, facing: laid.facing, mode: 'feeding', timer: 0, busy: { seconds: sceneSeconds, dies: true } }
   const out = sub(fell, b.player.at)
-  const gap = Math.hypot(out.x, out.z)
+  const gap = exact.hypot2(out.x, out.z)
   const dir = gap > 0 ? scale(out, 1 / gap) : forward(b.player.yaw)
   const side = from === 'right' ? 1 : -1
   const step = add(scale(dir, SAVE.raptorBody.beyond), scale(rightOf(dir), side * SAVE.raptorBody.aside))
   const at = moveCircle(levelColliders(level), fell, step, level.geometry.agentRadius).position
   const back = sub(fell, at)
-  return { ...a, at, facing: Math.atan2(-back.x, -back.z), mode: 'feeding', timer: 0, busy: { seconds: sceneSeconds, dies: true } }
+  return { ...a, at, facing: exact.atan2(-back.x, -back.z), mode: 'feeding', timer: 0, busy: { seconds: sceneSeconds, dies: true } }
 }
 
 /**
@@ -200,9 +201,9 @@ function liesAt(level: BreachLevel, b: BreachState, scene: Extract<GuardScene, {
 function bearingOff(eye: Vec2, yaw: number, at: Vec2): number {
   const dx = at.x - eye.x
   const dz = at.z - eye.z
-  const ahead = -Math.sin(yaw) * dx - Math.cos(yaw) * dz
-  const right = Math.cos(yaw) * dx - Math.sin(yaw) * dz
-  return (Math.atan2(right, ahead) * 180) / Math.PI
+  const ahead = -exact.sin(yaw) * dx - exact.cos(yaw) * dz
+  const right = exact.cos(yaw) * dx - exact.sin(yaw) * dz
+  return (exact.atan2(right, ahead) * 180) / Math.PI
 }
 
 /** Right of a heading on the ground (Three's camera: yaw 0 looks along -Z, +X on the right). */
@@ -257,18 +258,18 @@ function fellAt(level: BreachLevel, b: BreachState, by: Vec2, large: boolean, fr
   const step = large ? add(scale(dir, SAVE.large.ahead), scale(rightOf(dir), (from === 'right' ? 1 : -1) * SAVE.large.aside)) : scale(dir, Math.min(SAVE.stepInMetres, gap))
   const at = moveCircle(levelColliders(level), you, inTheFrame(step, b.player.yaw), PLAYER.radius).position
   const back = sub(you, at)
-  return { at, yaw: Math.atan2(-back.x, -back.z) }
+  return { at, yaw: exact.atan2(-back.x, -back.z) }
 }
 
 /** R160: a step from you turned in toward your look (`yaw`) until it is at most SAVE.fallInFrameDegrees off it. */
 function inTheFrame(step: Vec2, yaw: number): Vec2 {
   const ahead = forward(yaw)
-  const off = Math.atan2(dot(step, rightOf(ahead)), dot(step, ahead))
+  const off = exact.atan2(dot(step, rightOf(ahead)), dot(step, ahead))
   const most = (SAVE.fallInFrameDegrees * Math.PI) / 180
   if (Math.abs(off) <= most) return step
   const turn = Math.sign(off) * most
-  const len = Math.hypot(step.x, step.z)
-  return add(scale(ahead, Math.cos(turn) * len), scale(rightOf(ahead), Math.sin(turn) * len))
+  const len = exact.hypot2(step.x, step.z)
+  return add(scale(ahead, exact.cos(turn) * len), scale(rightOf(ahead), exact.sin(turn) * len))
 }
 
 /** Round sixteen: whether a man lost to you is down yet, seen dead (`Hit.downAt`); a man lost before it is. */

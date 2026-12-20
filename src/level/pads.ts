@@ -10,6 +10,7 @@ import { collidersIn, type ColliderSet } from '../core/geom/colliders.ts'
 import { signedDistance, type Collider } from '../core/geom/shapes.ts'
 import { dot, sub, type Vec2 } from '../core/geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../core/ids.ts'
+import * as exact from '../core/geom/exactMath.ts'
 
 /** The four corners in a fixed order: north-west, north-east, south-west, south-east. */
 const CORNERS = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const
@@ -64,7 +65,7 @@ export function relayBox(set: ColliderSet, grid: readonly CellKind[], cell: Site
 /** A point of the relay's own frame (LevelRelay.facing) in the world. */
 function caseToWorld(relay: Pick<LevelRelay, 'box' | 'facing'>, x: number, z: number): Vec2 {
   const f = relay.facing ?? 0
-  return { x: relay.box.x + x * Math.cos(f) + z * Math.sin(f), z: relay.box.z - x * Math.sin(f) + z * Math.cos(f) }
+  return { x: relay.box.x + x * exact.cos(f) + z * exact.sin(f), z: relay.box.z - x * exact.sin(f) + z * exact.cos(f) }
 }
 
 /**
@@ -90,13 +91,13 @@ export function relayBoxGap(relay: Pick<LevelRelay, 'box' | 'facing'>, at: Vec2)
   const f = relay.facing ?? 0
   const dx = at.x - relay.box.x
   const dz = at.z - relay.box.z
-  const lx = dx * Math.cos(f) - dz * Math.sin(f)
-  const lz = dx * Math.sin(f) + dz * Math.cos(f)
+  const lx = dx * exact.cos(f) - dz * exact.sin(f)
+  const lz = dx * exact.sin(f) + dz * exact.cos(f)
   const { halfX, halfZ } = LEVEL_WORLD.relayBox
-  return Math.hypot(Math.max(0, Math.abs(lx) - halfX), Math.max(0, Math.abs(lz) - halfZ))
+  return exact.hypot2(Math.max(0, Math.abs(lx) - halfX), Math.max(0, Math.abs(lz) - halfZ))
 }
 
 /** The yaw of a relay's front (LevelRelay.facing): toward the middle of the first lamp's cell, else its own cell's. */
 export function relayFacing(box: Vec2, toward: Vec2): number {
-  return Math.atan2(toward.x - box.x, toward.z - box.z)
+  return exact.atan2(toward.x - box.x, toward.z - box.z)
 }

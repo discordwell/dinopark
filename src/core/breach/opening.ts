@@ -14,6 +14,7 @@ import { TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { add, distance, forward, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { movePlayer, stride, wrapAngle } from './player.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** A point of the plan: `u` metres to the right of a person walking in, `v` metres in from the door. */
 export interface PlanPoint {
@@ -47,7 +48,7 @@ export function planPoint(level: BreachLevel, at: Vec2): PlanPoint {
 }
 
 /** The yaw that looks from `a` to `b`. */
-const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z)) + 0
+const yawTo = (a: Vec2, b: Vec2): number => exact.atan2(-(b.x - a.x), -(b.z - a.z)) + 0
 
 /** Where you stand at the cut: in the dome, facing the console, with full sprint. */
 export function openingPlayer(level: BreachLevel): PlayerState {
@@ -114,7 +115,7 @@ function inDome(p: PlanPoint): boolean {
   const c = OPENING_PLAN.console
   // R71: the console stops you.
   const atConsole = Math.abs(p.u - c.u) <= c.halfWidth + PLAYER.radius && Math.abs(p.v - c.v) <= c.halfDepth + PLAYER.radius
-  return !atConsole && p.u * p.u + (p.v - DOME_CENTRE_V) ** 2 <= r * r
+  return !atConsole && p.u * p.u + exact.square(p.v - DOME_CENTRE_V) <= r * r
 }
 
 function inTunnel(p: PlanPoint): boolean {
@@ -314,7 +315,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   // catches you only once it has stood in your frame for STRIKE_WARNING.framedSeconds; till then it holds at your back.
   // The frame is the one on screen as this tick began (where you and it stood), not the one this tick has yet to draw.
   const shown = o.raptor
-  const framedNow = shown !== null && Math.abs(wrapAngle(Math.atan2(-(shown.at.x - b.player.at.x), -(shown.at.z - b.player.at.z)) - b.player.yaw)) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360
+  const framedNow = shown !== null && Math.abs(wrapAngle(exact.atan2(-(shown.at.x - b.player.at.x), -(shown.at.z - b.player.at.z)) - b.player.yaw)) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360
   const raptorFramed = framedNow ? (o.raptorFramed ?? 0) + dt : undefined
   if (raptor !== null && !shutting && !spared && distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON && (raptorFramed ?? 0) >= STRIKE_WARNING.framedSeconds - EPSILON) {
     // R51: caught. The opening starts again at the grab; no member, no reload, nothing on the card.

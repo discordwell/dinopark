@@ -14,6 +14,7 @@ import { SPECIES } from '../data/species.ts'
 import { sirenCostBasis } from '../ratings/funding.ts'
 import { breachPoints } from './chance.ts'
 import { hurtChance, injuryChance, routeSteps, teamRoute } from './response.ts'
+import * as exact from '../geom/exactMath.ts'
 
 export interface PenWeekRisk {
   readonly pen: PenId
@@ -87,12 +88,12 @@ const MADE = new WeakMap<ParkState, { readonly risk: RiskRecord; readonly key: s
 function penWeekRisk(park: ParkState, risk: RiskRecord, ahead: DaysAhead): readonly PenWeekRisk[] {
   const days = Math.max(0, ahead.days)
   const daily = park.pens.map((p) => ({ pen: p.id, p: Math.min(1, breachPoints(park, risk, p.id).points / 100) }))
-  const quietWeek = daily.reduce((q, d) => q * (1 - d.p) ** days, 1)
+  const quietWeek = daily.reduce((q, d) => q * exact.powInt(1 - d.p, days), 1)
   const likeliest = [...daily].sort((a, b) => b.p - a.p || a.pen - b.pen)[0]?.pen
   const basis = sirenCostBasis(park, risk)
   return daily.map(({ pen, p }) => {
     const forced = ahead.forced && days > 0 && pen === likeliest ? quietWeek : 0
-    const chance = Math.min(1, 1 - (1 - p) ** days + forced)
+    const chance = Math.min(1, 1 - exact.powInt(1 - p, days) + forced)
     const costM = breakoutCost(park, basis, pen)
     return { pen, chance, breakoutCostM: costM, expectedCostM: (days * p + forced) * costM }
   })

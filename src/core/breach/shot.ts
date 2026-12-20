@@ -12,6 +12,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import { PLAYER, SHOT_BODY, SHOT_RADIUS } from '../data/breach.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** The body's spine, metres above the ground, and the shot's width round it. */
 export interface Spine {
@@ -31,10 +32,10 @@ export function spineOf(a: Actor): Spine {
 }
 
 /** Where the sight's line is, metres above the ground, `metres` out along the ground from the eye. */
-export const sightHeight = (pitch: number, metres: number): number => PLAYER.eyeHeight + Math.tan(pitch) * metres
+export const sightHeight = (pitch: number, metres: number): number => PLAYER.eyeHeight + exact.tan(pitch) * metres
 
 /** How far along the ground the sight's line runs before it meets the ground; Infinity looking level or up. */
-export const groundAhead = (pitch: number): number => (pitch < 0 ? PLAYER.eyeHeight / -Math.tan(pitch) : Infinity)
+export const groundAhead = (pitch: number): number => (pitch < 0 ? PLAYER.eyeHeight / -exact.tan(pitch) : Infinity)
 
 /**
  * The metres along the ground at which a round fired from `player` (its place, yaw and pitch) first meets the
@@ -43,8 +44,8 @@ export const groundAhead = (pitch: number): number => (pitch < 0 ? PLAYER.eyeHei
 export function shotMeets(player: PlayerState, a: Actor, at: Vec2, reach: number): number | null {
   const spine = spineOf(a)
   const level = forward(player.yaw)
-  const cos = Math.cos(player.pitch)
-  const u = { x: level.x * cos, y: Math.sin(player.pitch), z: level.z * cos }
+  const cos = exact.cos(player.pitch)
+  const u = { x: level.x * cos, y: exact.sin(player.pitch), z: level.z * cos }
   const length = reach / cos
   if (!(length > 0)) return null
   // The nearest points of the round's path (eye + s u, s in [0, length]) and the spine ((at, y), y in [low, high]).
@@ -72,7 +73,7 @@ export function shotMeets(player: PlayerState, a: Actor, at: Vec2, reach: number
       s = clamp(b - c, length)
     }
   }
-  const gap = Math.hypot(w.x + u.x * s, w.y + u.y * s - tall * t, w.z + u.z * s)
+  const gap = exact.hypot(w.x + u.x * s, w.y + u.y * s - tall * t, w.z + u.z * s)
   if (gap > spine.radius) return null
   return Math.max(0, s - Math.sqrt(spine.radius * spine.radius - gap * gap)) * cos
 }
@@ -83,6 +84,6 @@ export function shotMeets(player: PlayerState, a: Actor, at: Vec2, reach: number
  */
 export function sightOnMiddle(player: PlayerState, a: Actor, metres: number, degrees: number): boolean {
   const spine = spineOf(a)
-  const middle = Math.atan2((spine.low + spine.high) / 2 - PLAYER.eyeHeight, metres)
+  const middle = exact.atan2((spine.low + spine.high) / 2 - PLAYER.eyeHeight, metres)
   return Math.abs(player.pitch - middle) <= (degrees * Math.PI) / 180
 }

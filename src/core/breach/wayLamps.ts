@@ -14,11 +14,12 @@ import { FAR_LIGHTS, WALK_LAMP } from '../data/look.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellOfWorld, cellX, cellY } from '../ids.ts'
 import { lampSpot, pavedLayout } from '../view/dressing.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** Whether an eye at `a` sees a lamp at `b`: no building or wood cell of the grid along the line, stepped every 2 m. */
 export function seesLamp(level: BreachLevel, a: Vec2, b: Vec2): boolean {
   const m = level.cellWorldMetres
-  const d = Math.hypot(b.x - a.x, b.z - a.z)
+  const d = exact.hypot2(b.x - a.x, b.z - a.z)
   if (d > FAR_LIGHTS.reach) return false
   const steps = Math.max(1, Math.ceil(d / 2))
   const own = (p: Vec2) => cellAt(Math.floor(p.x / m), Math.floor(p.z / m))

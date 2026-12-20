@@ -40,6 +40,7 @@ import { groundsAtCut } from './grounds.ts'
 import { reading } from './hand.ts'
 import type { NightReport } from './morning.ts'
 import { KIND, N, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, squareCells, type FbBuilding, type FbPark } from './park.ts'
+import * as exact from '../geom/exactMath.ts'
 
 const TIER: Readonly<Record<FenceKind, FenceTier>> = { wire: 1, electric: 2, moat: 3 }
 
@@ -240,7 +241,7 @@ export function nightReportOf(park: FbPark, level: BreachLevel, card: EndingCard
     for (const b of park.buildings) {
       for (const c of squareCells(b.corner, BUILDING_SIDE) ?? []) {
         const p = cellCentreWorld(c as SiteCell, level.cellWorldMetres)
-        const d = Math.hypot(p.x - at.x, p.z - at.z)
+        const d = exact.hypot2(p.x - at.x, p.z - at.z)
         if (d < best.d) best = { id: b.id, d }
       }
     }

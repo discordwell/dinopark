@@ -17,6 +17,7 @@ import type { BreachLevel } from '../contract/level.ts'
 import { PACKS, SPECIES } from './data/species.ts'
 import { GUARD_SCENE, WITNESS } from './data/look.ts'
 import { forward, right, type Vec2 } from './geom/vec2.ts'
+import * as exact from './geom/exactMath.ts'
 
 type GuardSaves = Extract<BreachEvent, { kind: 'guardSaves' }>
 type PackClip = Extract<GuardScene, { kind: 'pack' }>['clip']
@@ -139,7 +140,7 @@ export function stunDownAt(you: Vec2, yaw: number, species: Species, mirror: boo
   const r = right(mark.yaw)
   const f = forward(mark.yaw)
   const facing = mark.yaw + sign * turn + Math.PI
-  return { at: { x: mark.at.x + r.x * sign * across + f.x * ahead, z: mark.at.z + r.z * sign * across + f.z * ahead }, facing: Math.atan2(Math.sin(facing), Math.cos(facing)) }
+  return { at: { x: mark.at.x + r.x * sign * across + f.x * ahead, z: mark.at.z + r.z * sign * across + f.z * ahead }, facing: exact.atan2(exact.sin(facing), exact.cos(facing)) }
 }
 
 /**
@@ -157,7 +158,7 @@ export function saveDownAt(scene: Extract<GuardScene, { kind: 'pack' }>, you: Ve
   const f = forward(mark.yaw)
   const lay = ([across, ahead, turn]: readonly number[]): Laid => {
     const facing = mark.yaw + sign * turn! + Math.PI
-    return { at: { x: mark.at.x + r.x * sign * across! + f.x * ahead!, z: mark.at.z + r.z * sign * across! + f.z * ahead! }, facing: Math.atan2(Math.sin(facing), Math.cos(facing)) }
+    return { at: { x: mark.at.x + r.x * sign * across! + f.x * ahead!, z: mark.at.z + r.z * sign * across! + f.z * ahead! }, facing: exact.atan2(exact.sin(facing), exact.cos(facing)) }
   }
   return { man: lay(keys.guard), animal: lay(scene.hunter === 'animal.dilophosaurus' ? keys.sail : keys.runner) }
 }

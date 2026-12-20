@@ -12,6 +12,7 @@ import type { ColliderSet } from '../core/geom/colliders.ts'
 import type { Vec2 } from '../core/geom/vec2.ts'
 import { cellCentreWorld, cellX, cellY } from '../core/ids.ts'
 import { buildingCells, penCells } from '../core/park/footprint.ts'
+import * as exact from '../core/geom/exactMath.ts'
 
 export interface Built {
   /** `pen:<id>`, `visitorCenter`, `lab`, `center:<corner>`, `station:<cell>`. */
@@ -35,7 +36,7 @@ export function builtOf(park: PublicPark): Built[] {
 function nearestOf(cell: SiteCell, at: Vec2, m: number): { at: Vec2; d: number } {
   const x = Math.min(Math.max(at.x, cellX(cell) * m), (cellX(cell) + 1) * m)
   const z = Math.min(Math.max(at.z, cellY(cell) * m), (cellY(cell) + 1) * m)
-  const d = Math.hypot(at.x - x, at.z - z)
+  const d = exact.hypot2(at.x - x, at.z - z)
   if (d === 0) return { at: { x, z }, d }
   const k = Math.min(ROUTE_SIGHT.nudgeMetres, d) / d
   return { at: { x: x + (at.x - x) * k, z: z + (at.z - z) * k }, d }
@@ -80,7 +81,7 @@ export function sightsAlong(colliders: ColliderSet, built: readonly Built[], poi
   let metres = 0
   let blindMetres = 0
   points.forEach((p, i) => {
-    const step = i === 0 ? 0 : Math.hypot(p.x - (points[i - 1] as Vec2).x, p.z - (points[i - 1] as Vec2).z)
+    const step = i === 0 ? 0 : exact.hypot2(p.x - (points[i - 1] as Vec2).x, p.z - (points[i - 1] as Vec2).z)
     let any = false
     for (const b of built) {
       if (seen.has(b.id) && any) continue

@@ -12,6 +12,7 @@ import { BOT } from '../data/bot.ts'
 import type { NavGrid } from '../geom/nav.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /**
  * Walking cost from every nav cell to a goal (Dijkstra, eight ways, never cutting a blocked
@@ -83,7 +84,7 @@ function dijkstra(level: BreachLevel, nav: NavGrid, goal: Vec2, offWalkCost: num
     for (let j = Math.max(0, gj - r); j <= Math.min(nav.rows - 1, gj + r); j++) {
       for (let i = Math.max(0, gi - r); i <= Math.min(nav.cols - 1, gi + r); i++) {
         const k = j * nav.cols + i
-        const d = Math.hypot(i - gi, j - gj)
+        const d = exact.hypot2(i - gi, j - gj)
         if (!nav.blocked[k] && d < bestD) {
           best = k
           bestD = d
@@ -390,7 +391,7 @@ function localField(nav: NavGrid, goal: number, half: number, region: number): L
   let bestD = Infinity
   for (let j = 0; j < h; j++) {
     for (let i = 0; i < w; i++) {
-      const d = Math.hypot(i + i0 - gi, j + j0 - gj)
+      const d = exact.hypot2(i + i0 - gi, j + j0 - gj)
       if (d < bestD && nav.region[(j + j0) * nav.cols + i + i0] === region) {
         start = j * w + i
         bestD = d
