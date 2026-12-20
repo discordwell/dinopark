@@ -29,7 +29,7 @@ function shield(m: Cut) {
     const [s, c] = arc(i, count)
     const chip = m.night && i % count === 21 && radius > 0.85
     const r = radius * (chip ? 0.73 : 1)
-    return [1.08 * s * r, 0.36 + 1.065 * c * r, depth - 0.59 * c * r - 0.15 * Math.abs(s)]
+    return [(m.night ? 1.04 : 1.08) * s * r, 0.36 + (m.night ? 1.31 : 1.065) * c * r, depth - 0.59 * c * r - 0.15 * Math.abs(s)]
   }
   for (let i = 0; i < count; i++) {
     const rim = (j: number) => ring(j, j % 2 ? 1.014 : 0.934, -0.24)
@@ -58,6 +58,7 @@ function shield(m: Cut) {
 function face(m: Cut) {
   const jade = jadeOf(m.night)
   shield(m)
+  const frill = m.vertexCount
   m.surface = tile.hide
   loft(
     m,
@@ -107,6 +108,7 @@ function face(m: Cut) {
   }
   eyes(m, [0.68, 0.007, 0.593], 0.16, 0.85)
   m.endShadow()
+  const horns = m.vertexCount
   // The bridge of the nose and the two heavy brows have different horn profiles.
   m.surface = tile.tooth
   m.lathe(
@@ -127,12 +129,13 @@ function face(m: Cut) {
         [0.64, 0.54, 0.246, 0.235, s * 0.545],
         [1.05, 0.69, 0.173, 0.174, s * 0.689],
         [1.54, 0.931, 0.127, 0.136, s * 0.863],
-        snapped ? [1.723, 1.019, 0.082, 0.076, s * 0.896] : [1.99, 1.313, 0.014, 0.017, s * 0.993],
+        snapped ? [1.723, 1.019, 0.082, 0.076, s * 0.896] : [1.99, m.night ? 1.6 : 1.313, 0.014, 0.017, s * 0.993],
       ],
       (j) => (j === 0 ? '#ce995f' : j === 1 ? cream : paper),
       8,
     )
   }
+  return { frill, horns }
 }
 
 export default define('animal.triceratops', (press) => {
@@ -186,8 +189,8 @@ export default define('animal.triceratops', (press) => {
     spruce,
     8,
   )
-  face(head)
-  return animal(press, {
+  const { frill, horns } = face(head)
+  const rig = animal(press, {
     stun: 'animal.triceratops',
     trunk,
     neck,
@@ -243,4 +246,12 @@ export default define('animal.triceratops', (press) => {
       )
     },
   })
+  if (press.night) {
+    // Keep the shield's two faces together in the far cut. V is free
+    // on this unlabelled head. U remains available to setCoat.
+    const uv = (rig.root.getObjectByName('head') as import('three').Mesh).geometry.getAttribute('uv')
+    for (let i = 0; i < frill; i++) uv.setY(i, 2)
+    for (let i = horns; i < uv.count; i++) uv.setY(i, 4)
+  }
+  return rig
 })

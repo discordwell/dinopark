@@ -1,3 +1,5 @@
+import { calling, callLengths, callPose, circlePose, retreat, waitPose } from './night-reads.ts'
+import { glance, leave, turnFoot } from './night-turns.ts'
 import { feint, knockdown } from './night-bodies.ts'
 import { fightLengths, limp, mourn, pace, rise as standUp, struck, type PackPose } from './second-fight.ts'
 import { breath as inhale, stunLengths, stunBeats, hurtSpeed } from './stun.ts'
@@ -348,17 +350,26 @@ function shoulders(m: Cut, d: Runner) {
     const x = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3
     const y = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3
     const z = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3
-    if (Math.abs(x) > .17 && y > -.11 && y < .19 && z > .19 && z < (d.sickle ? .54 : .44)) torn.push(i)
+    const exposed = Math.abs(x) > .17 && y > -.11 && y < .19 && z > .19 && z < (d.sickle ? .54 : .44)
+    const ridge = y > .12 && z > -.06 && z < .36 && Math.abs(x) > .13
+    if ((exposed || ridge) && pos.getX(i) * x > 0 && pos.getX(i+1) * x > 0 && pos.getX(i+2) * x > 0) torn.push(i)
   }
+  const uv = geo.getAttribute('uv')
   let marked = 0
   function wound(side: number) {
-    if (marked === side) return
-    marked = side
+    // The prone finish changes the whole V row on a fall or recovery.
+    // Reserve V=3 only on upright, wounded facets.
+    const row = uv.getY(0)
+    if (marked === (row < 0 ? side * 2 : side)) return
+    marked = row < 0 ? side * 2 : side
     for (const i of torn) {
-      const kind = pos.getX(i) * side > 0 ? tile.flushed : tile.hide
-      for (let j = i; j < i + 3; j++) paint.setW(j, kind)
+      const kind = bindP.getX(i) * side > 0 ? tile.flushed : tile.hide
+      for (let j = i; j < i + 3; j++) {
+        paint.setW(j, kind)
+        if (row > 0) uv.setY(j, kind === tile.flushed ? 3 : 1)
+      }
     }
-    paint.needsUpdate = true
+    uv.needsUpdate = paint.needsUpdate = true
   }
   const bindP = pos.clone(),
     bindN = norm.clone()
@@ -397,7 +408,23 @@ function shoulders(m: Cut, d: Runner) {
     pos.needsUpdate = norm.needsUpdate = true
     geo.boundingBox = geo.boundingSphere = null
   }
-  return { trunk, flap, wound }
+  let bent = 0
+  function bend(angle: number) {
+    if (angle === bent) return
+    bent = angle
+    for (let i = 0; i < first; i++) {
+      const z = bindP.getZ(i)
+      if (z <= .44) continue
+      const a = angle * ease((z - .44) / .38)
+      const c = Math.cos(a), s = Math.sin(a)
+      const x = bindP.getX(i), nx = bindN.getX(i), nz = bindN.getZ(i)
+      pos.setXYZ(i, x * c + (z - .61) * s, bindP.getY(i), .61 + (z - .61) * c - x * s)
+      norm.setXYZ(i, nx * c + nz * s, bindN.getY(i), nz * c - nx * s)
+    }
+    pos.needsUpdate = norm.needsUpdate = true
+    geo.boundingBox = geo.boundingSphere = null
+  }
+  return { trunk, flap, wound, bend }
 }
 
 export function runner(press: Press, d: Runner) {
@@ -414,12 +441,13 @@ export function runner(press: Press, d: Runner) {
   if (press.night) m.surface = skull.surface = chin.surface = tailCut.surface = tile.hide
   d.body(m)
   m.endShadow()
-  const { trunk, flap, wound: mark } = shoulders(m, d)
+  const { trunk, flap, wound: mark, bend } = shoulders(m, d)
   d.tail(tailCut)
   face(skull, chin, d)
   const tail = tailCut.finish(),
     head = skull.finish(),
     jaw = chin.finish()
+  const aim = bend && glance(d, trunk, head, tail, bend)
   const display = warningDisplay(d.sickle ? [jaw, trunk, tail] : [jaw, trunk], d.tiny ? undefined : head, d.fold)
   balance.add(trunk)
   trunk.add(head, tail)
@@ -429,7 +457,15 @@ export function runner(press: Press, d: Runner) {
   tail.name = 'tail'
   jaw.position.set(0, -0.116, 0.053)
   tail.position.set(0, 0.018, -0.336)
-  const legs = hindLegs(balance, press, d)
+  const solveLegs = hindLegs(balance, press, d)
+  function legs(solve: Parameters<typeof solveLegs>[0]) {
+    solveLegs((s, chain) => {
+      // The pivot can aim each toe independently of the pelvis.
+      chain[0]!.rotation.set(0, 0, 0, 'XYZ')
+      chain[2]!.rotation.set(0, 0, 0)
+      solve(s, chain)
+    })
+  }
   // In the breach walk is the pack's stalk. Measure the contact interval
   // against the actor's 7 m/s (raptor) or 6 m/s advance, in world metres.
   const walkContact = press.night ? (d.tiny ? 0.217 : 0.327) : 0.54
@@ -475,18 +511,22 @@ export function runner(press: Press, d: Runner) {
     trunk.rotation.set(pitch, (close ? 0.21 : -0.21) * fall, 0)
     tail.rotation.set(
       -pitch + 0.21 * coil - 0.24 * hook + 0.05 * fall,
-      -0.18 * (1 - turn) + 0.66 * Math.sin(PI * turn) - 0.3 * hook
+      (sail && clip === 'saveSide' ? -.79 : -.18) * (1 - turn) + 0.66 * Math.sin(PI * turn) - 0.3 * hook
         + 0.14 * Math.sin(tau * stride) * sprint + (sail ? (close ? -0.85 : 0.59) : (close ? -0.57 : 0.75)) * limp, 0,
     )
     const yaw = -(wheel ? 1.48 : 1.21) * snap * (1 - turn) + (close ? 0.18 : -0.12) * wrestle
     const aim = (sail ? -0.05 : -0.255) + (sail ? 0.1 : 0.19) * turn + 0.15 * bite - 0.27 * limp
+    // Reposing after the actor's world-space skull turn must undo the
+    // scale introduced by decomposing under the longer rig's Z stretch.
+    if (clip === 'saveSide') head.scale.setScalar(1)
     head.position.set(0, ...d.neck)
     head.quaternion.copy(trunk.quaternion).invert()
     head.quaternion.multiply(direction.setFromEuler(look.set(aim, yaw, 0.18 * (snap - turn) + 0.11 * wrestle, 'YXZ')))
     head.rotation.y += (close ? 0.43 : -0.43) * fall
     jaw.rotation.x = 0.58 + 0.45 * rear - 0.51 * snap + 0.42 * spring - 0.89 * bite + 0.26 * limp
     // The pack save has 2.1 m of headroom. Lay the tips back for the bite.
-    display(t < meet + 0.1, d.sickle ? .33 : 1)
+    const collar = clip === 'saveSide' ? .23 * (1 - snap) : 1
+    display(t < meet + 0.1, d.sickle ? .33 : collar)
     flap(0.36 + 0.69 * rear - 0.7 * turn + 0.6 * hook - 1.02 * fall, 0.18 * Math.sin(PI * turn), false)
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
@@ -502,6 +542,7 @@ export function runner(press: Press, d: Runner) {
     restOnFloor(balance)
   }
   const direction = new T.Quaternion()
+  const tailBase = new T.Vector3(), tailAim = new T.Quaternion()
   if (!d.tiny) Object.assign(lengths, packLengths)
   if (d.sickle) Object.assign(lengths, stunLengths(.78, run))
   function alpha(clip: string, seconds: number) {
@@ -568,6 +609,7 @@ export function runner(press: Press, d: Runner) {
     : { watch: 5.6, limp: .96, limpRun: .52 }, fightLengths, { pace: d.sickle ? 1.2 : 1.6, knockdown: 14 / 30 })
 
   if (d.sickle) lengths.feint = 15 / 30
+  if (!d.tiny) Object.assign(lengths, { giveUp: .8, lookBack: 1 }, callLengths, { backAway: 1.8 })
 
   // Hear something off to one side, follow it, decide against going in.
   // Only the leading foot makes the false start. Plant it before the
@@ -585,19 +627,19 @@ export function runner(press: Press, d: Runner) {
     const cock = (beat(.12, .08) - beat(.29, .075)) * (fixed ? .2 : 1)
     const load = (beat(.49, .09) - beat(.58, .047)) * (1 - back)
     const throwHead = (beat(.57, .055) - beat(.66, .105)) * (1 - back)
-    const lunge = (beat(.58, .063) - beat(.68, .116)) * (1 - back)
+    const lunge = (beat(.58, .063) - beat(.68, .116)) * (1 - back) * (hurt ? .24 : 1)
     const travel = (beat(.562, .07) - beat(.753, .077)) * (1 - back)
     const shift = Math.sin(a) * (1 - .65 * back) - .44 * lunge
     const turn = (d.sickle ? 1 : -1) * (search - .88 * check) * (fixed ? .33 : 1)
-    const y = d.hip - .08 * Math.abs(hurt) + .044 * Math.sin(2 * a) + .063 * cock - .118 * load - .095 * lunge
+    const y = d.hip - .135 * Math.abs(hurt) + .044 * Math.sin(2 * a) + .063 * cock - .118 * load - .095 * lunge
     const z = -.102 - .085 * load + .35 * lunge
-    const pitch = -.17 + .42 * Math.abs(hurt) - .26 * cock + (fixed ? .07 : .19) * check
-      - .18 * load + (fixed ? .15 : .49) * throwHead
+    const pitch = -.17 + .68 * Math.abs(hurt) - .26 * cock + (fixed ? .07 : .19) * check
+      - .18 * load + (hurt ? .04 : fixed ? .15 : .49) * throwHead
     balance.position.set(0, 0, 0)
     balance.rotation.z = 0
     trunk.position.set(.072 * shift, y, z)
     trunk.rotation.set(pitch, .19 * turn, -.105 * shift)
-    tail.rotation.set(-pitch + .13 * Math.sin(2 * a - .6) + .28 * lunge,
+    tail.rotation.set(-pitch + .13 * Math.sin(2 * a - .6) + .28 * lunge - (.79 + .16 * lunge) * Math.abs(hurt),
       .58 * turn + .5 * Math.sin(a - .4) - .43 * lunge, 0)
     head.position.set(0, ...d.neck)
     head.rotation.set(-pitch - .05 - .09 * cock + .08 * throwHead, .66 * turn,
@@ -614,7 +656,7 @@ export function runner(press: Press, d: Runner) {
       head.quaternion.copy(trunk.quaternion).invert()
       head.quaternion.multiply(direction.setFromEuler(look.set(-.05 + .10 * back, aim, -.56 * hurt, 'YXZ')))
     }
-    jaw.rotation.x = .21 + .065 * Math.sin(2 * a) + .4 * throwHead
+    jaw.rotation.x = .21 + .065 * Math.sin(2 * a) + .4 * throwHead + .14 * Math.abs(hurt)
     display(false)
     flap(.18 + .52 * throwHead, .13 * shift, false)
     legs((s, chain) => {
@@ -629,7 +671,7 @@ export function runner(press: Press, d: Runner) {
 
   // Solve both feet after mixing, so the end of a gesture belongs to
   // the same joint chain as the first sample of the destination clip.
-  function perform(p: PackPose, end?: PackPose) {
+  function perform(p: PackPose, end?: PackPose, turn?: number, delta?: number) {
     const k = p.settle ?? 0
     const mix = (a: number, b: number) => a + k * (b - a)
     function blend(a: V, b?: V): V {
@@ -648,6 +690,15 @@ export function runner(press: Press, d: Runner) {
       head.quaternion.multiply(direction.setFromEuler(look.set(...p.skull, 'YXZ')))
     } else head.rotation.set(...blend(p.skull, end?.skull))
     tail.rotation.set(...blend(p.tail, end?.tail))
+    // The tail trails across the ground even as the chest bucks.
+    // Solve from the moving socket to a point a hand above grade.
+    const drag = p.drag ?? end?.drag
+    if (drag !== undefined) {
+      const y = tailBase.copy(tail.position).applyQuaternion(trunk.quaternion).y + trunk.position.y
+      const pitch = -.16 - Math.asin(clamp((y - .125) / 1.12))
+      direction.copy(trunk.quaternion).invert().multiply(tailAim.setFromEuler(look.set(pitch, drag, 0, 'YXZ')))
+      tail.quaternion.slerp(direction, p.drag === undefined ? k : 1)
+    }
     jaw.rotation.x = mix(p.gap, end?.gap ?? 0)
     display(!!p.show, mix(p.show ?? 0, end?.show ?? 0))
     const bracing = !!end?.show
@@ -660,8 +711,12 @@ export function runner(press: Press, d: Runner) {
       const a = p.foot(s), b = bracing ? a : end?.foot(s) ?? a
       const roll = mix(p.chest[2], bracing ? 0 : end?.chest[2] ?? 0)
       hip.position.set(s * (.183 + mix(a.out ?? 0, b.out ?? 0)), trunk.position.y + s * .183 * roll, trunk.position.z)
-      knee(hip, knot, ankle, .47, .413, mix(a.reach, b.reach),
-        hip.position.y - .2 - mix(a.lift, b.lift), mix(a.pitch, b.pitch))
+      const reach = mix(a.reach, b.reach), lift = mix(a.lift, b.lift), pitch = mix(a.pitch, b.pitch)
+      if (turn !== undefined) {
+        const arc = delta === undefined ? root.userData.packSide === -1 ? -1 : 1 : delta / PI
+        turnFoot(turn, pivot + (delta ?? 0), arc, s, hip, ankle,
+          b.reach, lift, pitch, (z, drop) => knee(hip, knot, ankle, .47, .413, z, drop, 0))
+      } else knee(hip, knot, ankle, .47, .413, reach, hip.position.y - .2 - lift, pitch)
     })
     if (bank) {
       // Roll around the hips. Only the internal group moves, including
@@ -675,16 +730,73 @@ export function runner(press: Press, d: Runner) {
 
   const prone = press.night && !d.tiny ? proneInk(rig) : null
   const model = animalRig(root, lengths, (clip, t, shadow) => {
+    const data = root.userData
+    const hurt = data.woundSide === -1 || data.woundSide === 1 ? data.woundSide : 0
+    const side = data.packSide === -1 ? -1 : 1
+    const f = 30 * t
+    const near = !d.tiny && clip === 'backAway'
+    const leaving = !d.tiny && (clip === 'giveUp' || near)
+    const glanceBack = !d.tiny && clip === 'lookBack'
+    if (leaving || glanceBack) {
+      clip = hurt ? 'limp' : 'walk'
+      t = leaving ? 0 : Number.isFinite(data.walkTime) ? data.walkTime : t
+    }
+    const moving = clip === 'walk' || clip === 'run' || clip === 'limp' || clip === 'limpRun'
+    const requested = moving && Number.isFinite(data.travelYaw)
+    // Restore the neck before any fall measures its support in rig space.
+    if (!requested && !leaving && !glanceBack) bend?.(0)
+    if (near && f > 34) {
+      // The departing gait continues at 1.5 m/s while the actor still
+      // holds the original heading. Transfer it exactly once at frame 54.
+      bend?.(0)
+      const metres = (Math.min(54, f) - 34) / 20
+      pose(clip, metres / (hurt ? 1.5 : d.sickle ? 7 : 6), undefined, side, hurt)
+      balance.rotation.y = side * PI
+      return
+    }
+    pose(clip, t, shadow, side, hurt, leaving ? f : undefined, near)
+    if (!aim) return
+    if (near) bend?.(0)
+    else if (clip === 'circleCall') aim(side * PI / 2, 1, 0)
+    else if (leaving) {
+      const hold = 1 - ease((f - 15) / 7)
+      const r = balance.rotation.y
+      aim(-Math.atan2(Math.sin(r) * d.scale[0], Math.cos(r) * d.scale[2]), hold * ease(f / 2), hurt)
+    } else if (glanceBack) {
+      const back = ease(f / 8) - ease((f - 19) / 11)
+      aim(side * 5 * PI / 6, back, hurt)
+    } else if (requested) aim(data.travelYaw, 1, hurt)
+  })
+  function pose(clip: string, t: number, shadow: { metres: number; lift: number } | undefined, side: number, hurt: number, turn?: number, near = false) {
     prone?.(clip === 'knockdown' && t >= 2 / 30 && t < 13 / 30 ? 'wounded'
       : isSave(clip) && t >= lengths[clip]! - 0.28)
     balance.rotation.y = 0
     balance.position.z = 0
     let gesture: PackPose | undefined
     if (!d.tiny) {
-      const side = root.userData.packSide === -1 ? -1 : 1
-      const wound = root.userData.woundSide
-      const hurt = wound === 1 || wound === -1 ? wound : 0
       mark?.(hurt)
+      // Wet grit along the dragging tail. The prone finish owns
+      // negative V on the ground. Leave U for the selected coat.
+      if (press.night) {
+        const uv = tail.geometry.getAttribute('uv')
+        const row = hurt ? 5 : 1
+        if (uv.getY(0) > 0 && uv.getY(0) !== row) {
+          for (let i = 0; i < uv.count; i++) uv.setY(i, row)
+          uv.needsUpdate = true
+        }
+      }
+      if (clip === 'turnCall') {
+        const c = calling(t, root.userData.callYaw)
+        return perform(callPose(d, c), undefined, c.f * 2, c.delta)
+      }
+      if (clip === 'wait') return perform(waitPose(d, t, hurt))
+      if (clip === 'circleCall') return perform(circlePose(d, t, side))
+      if (turn !== undefined) {
+        gesture = near ? retreat(d, turn, side, hurt) : leave(d, turn, side, hurt)
+        if (near && turn < 10) return perform(gesture)
+        if (near) turn -= 10
+        if (hurt) return perform(gesture, limp(d, 0, false, lengths.limp!, hurt), turn)
+      }
       if (clip === 'watch') return watchPack((t / lengths.watch!) % 1, hurt)
       if (clip === 'pace') return perform(pace(d, t, lengths.pace!, side, hurt))
       if (clip === 'limp' || clip === 'limpRun')
@@ -696,7 +808,7 @@ export function runner(press: Press, d: Runner) {
       if (clip === 'feint' && d.sickle) gesture = feint(30 * t)
       if (clip === 'mourn') gesture = mourn(d, 30 * t, side)
       if (clip === 'rise') gesture = standUp(d, 30 * t, hurt)
-      if (gesture) {
+      if (gesture && turn === undefined) {
         if (!gesture.settle) return perform(gesture)
         t = clip === 'feint' && t < .25 ? CLAW_WAIT.warnSeconds : 0
         clip = 'warn'
@@ -906,9 +1018,13 @@ export function runner(press: Press, d: Runner) {
       const angles = (o: T.Object3D): V => [o.rotation.x, o.rotation.y, o.rotation.z]
       return perform(gesture, {
         centre: [0, y, z], chest: angles(trunk), skull: angles(head), tail: angles(tail),
-        gap: jaw.rotation.x, show: 1, spread, beat: 0,
-        foot: s => ({ reach: s * .139, lift: 0, pitch: 0 }),
-      })
+        gap: jaw.rotation.x, show: warn ? 1 : 0, spread, beat: 0,
+        foot(s) {
+          if (!walking) return { reach: s * .139, lift: 0, pitch: 0 }
+          const foot = step(s > 0 ? .5 : 0, walkContact)
+          return { reach: foot.forward * walkReach, lift: .17 * foot.lift, pitch: foot.lift * (.58 - .84 * foot.swing) }
+        },
+      }, turn)
     }
     flap(spread, 0.33 * swing, warn)
     legs((s, chain) => {
@@ -937,7 +1053,7 @@ export function runner(press: Press, d: Runner) {
         moving ? lift * (0.58 - travel * 0.84) : -0.37 * jump + 0.17 * fall,
       )
     })
-  })
+  }
   model.setPose('idle', 0)
   return model
 }

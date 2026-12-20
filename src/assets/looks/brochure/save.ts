@@ -1,4 +1,4 @@
-import { Vector3 } from 'three'
+import { InstancedMesh, Matrix4, Mesh, Vector3 } from 'three'
 import { worldLights } from './lights.ts'
 import type { AssetInstance } from '../../../contract/assets.ts'
 import type { Vec3 } from '../../../contract/view.ts'
@@ -41,14 +41,14 @@ const paths: Record<keyof typeof pack, Paths> = {
       [1.86, -1.09, 4.28, 1.64], [2.25, -1.02, 4.38, 1.61],
     ],
     runner: [
-      [-0.5, 0.22, 2.68, -0.09], [0, 0.17, 2.04, -0.08], [0.16, 0.17, 2.11, -0.08],
-      [0.45, 0.77, 2.62, -1.17], [0.68, 1.16, 2.91, -1.66],
+      [-0.5, 0.22, 4.05, -0.09], [0, 0.17, 3.72, -0.08], [0.16, 0.17, 3.74, -0.08],
+      [0.45, 0.77, 3.49, -1.17], [0.68, 1.16, 2.91, -1.66],
       [1.06, 0.27, 3.05, -1.67], [1.38, -0.03, 3.48, -1.64],
       [1.76, 0.46, 4.12, -1.23], [2.25, 1.03, 4.86, -1.21],
     ],
     sail: [
-      [-0.5, 0.2, 4.8, -0.04], [0, 0.15, 3.92, -0.04], [0.16, 0.15, 4, -0.04],
-      [0.48, 2.16, 3.86, -0.97], [0.68, 2.97, 3.59, -1.37],
+      [-0.5, 0.2, 5.32, -0.04], [0, 0.15, 5.21, -0.04], [0.16, 0.15, 5.23, -0.04],
+      [0.48, 2.16, 4.83, -0.97], [0.68, 2.97, 3.59, -1.37],
       [1.06, 1.68, 3.45, -1.47], [1.38, 1.27, 3.69, -1.57],
       [1.84, 1.48, 4.69, -1.14], [2.25, 1.97, 5.13, -1.36],
     ],
@@ -167,6 +167,42 @@ export function stageAt(mark: Vec3, yaw: number, t: number, mirror: boolean, cli
     stain.root.scale.set(sign * pool, 1, pool * 0.75)
   }
   return { place, spread }
+}
+
+/**
+ * After an external blend from the strike position, before take-off.
+ * Preserve X in the saved view. A plane keeps every triangle clear,
+ * including its interior, even with the skull turned after posing.
+ */
+export function clearSaveSide(animal: AssetInstance, eye: Vec3, yaw: number) {
+  const { root } = animal
+  root.updateWorldMatrix(true, true)
+  const x = -Math.sin(yaw), z = -Math.cos(yaw)
+  const matrix = new Matrix4()
+  let push = 0
+  root.traverseVisible(mesh => {
+    if (!(mesh instanceof Mesh)) return
+    const p = mesh.geometry.getAttribute('position')
+    for (let i = 0; i < (mesh instanceof InstancedMesh ? mesh.count : 1); i++) {
+      if (mesh instanceof InstancedMesh) {
+        mesh.getMatrixAt(i, matrix)
+        matrix.premultiply(mesh.matrixWorld)
+      } else matrix.copy(mesh.matrixWorld)
+      const e = matrix.elements
+      const a = x * e[0] + z * e[2], b = x * e[4] + z * e[6], c = x * e[8] + z * e[10]
+      const offset = 2.05 - x * (e[12] - eye.x) - z * (e[14] - eye.z)
+      for (let j = 0; j < p.count; j++)
+        push = Math.max(push, offset - a * p.getX(j) - b * p.getY(j) - c * p.getZ(j))
+    }
+  })
+  if (push > 0) {
+    const place = new Vector3().setFromMatrixPosition(root.matrixWorld)
+    place.x += x * push
+    place.z += z * push
+    root.position.copy(root.parent ? root.parent.worldToLocal(place) : place)
+    root.updateMatrixWorld(true)
+  }
+  return push
 }
 
 /** Seek the existing flash to frame zero on a crossed shot beat. Keep
