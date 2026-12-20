@@ -111,7 +111,8 @@ await driveBuild(60 * 60, async (page, url) => {
               ...base.breach,
               player: { ...base.breach.player, at: stand.at, yaw: stand.yaw - turn, pitch, cooldown: shot !== 'still' ? Math.round(AMMO.fireSeconds * TICK_HZ) : 0 },
               actors: metres === 0 ? [] : [{ ...raptor, at, facing: stand.yaw + Math.PI, mode: 'stalk', timer: 0 }],
-              attention: metres === 0 ? [] : [IGNORING],
+              // Turned (round thirty-one), it comes for you: hostile by its sight, its eyes marked, so today's red edge shows.
+              attention: metres === 0 ? [] : [turn === 0 ? IGNORING : { ...IGNORING, state: 'hostile', seconds: 10, by: 'sight' }],
               // Past the door's map beat (the map up in both hands, the rifle put away, SET.mapRaisedSeconds).
               tick: tickOf(base.breach.tick + (SET.mapRaisedSeconds + 1) * TICK_HZ),
             },
