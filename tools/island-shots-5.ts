@@ -92,8 +92,9 @@ await driveBuild(60 * 20, async (page, url) => {
   const press = async (sel: string): Promise<boolean> => {
     const b = await page.$(sel)
     if (!b) return false
-    await b.hover()
-    await b.click()
+    const r = (await b.boundingBox())!
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 2 })
+    await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2)
     return true
   }
   const view = () => page.evaluate(() => window.__island!.view())
@@ -143,11 +144,15 @@ await driveBuild(60 * 20, async (page, url) => {
     await settle()
     await shot('07-gallimimus-dropped')
     // Tours on the new zone, its hover first.
-    const tours = await page.$('.il .zg.sel [data-set="tours"]')
+    // The switch is drawn again on a hover (its preview), so it is pressed where it stands, not by a handle.
+    const tours = await page.evaluate(() => {
+      const r = document.querySelector('.il .zg.sel [data-set="tours"]')?.getBoundingClientRect()
+      return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
+    })
     if (tours) {
-      await tours.hover()
+      await page.mouse.move(tours.x, tours.y, { steps: 3 })
       await shot('08-tours-hover')
-      await tours.click()
+      await page.mouse.click(tours.x, tours.y)
       await settle()
       await shot('09-tours-set')
     }
