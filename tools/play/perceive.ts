@@ -2,19 +2,24 @@
  * What a player could perceive of one frame of the night, read from the core's own first-person view (breachView) and
  * the night's scenery (breachScenery), never from the rules' state: the camera, the entities and lamps the view draws,
  * the eyes it lists, and the HUD. A thing is perceived when it stands in the view's cone, nothing that blocks sight
- * stands between (the level's own colliders), and it is near enough to be drawn at night (SIGHT).
+ * stands between (the rules' own line of sight, src/core/geom/ray.ts, over the level's colliders, each blocker as tall
+ * as it is drawn), and it is near enough to be drawn at night (SIGHT). What stops a walk is named when it stands
+ * within reach in the frame (`wayAhead`), and a building's door by its side.
  */
 import { assetSpec, isAssetName, type AssetName } from '../../src/contract/asset-names.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { EntityView, FirstPersonView, SceneryView, Vec3 } from '../../src/contract/view.ts'
 import { EYES, FAR_SHAPES, MOVING_REACH, NIGHT_BODY, NIGHT_PRINT } from '../../src/core/data/look.ts'
 import { PLAYER } from '../../src/core/data/breach.ts'
-import { SCREEN_PLAYER } from '../../src/core/data/bot.ts'
+import { NATIVE_LOOK, SCREEN_PLAYER } from '../../src/core/data/bot.ts'
 import { collidersIn, type ColliderSet } from '../../src/core/geom/colliders.ts'
-import { rayHit } from '../../src/core/geom/shapes.ts'
+import * as exact from '../../src/core/geom/exactMath.ts'
+import { raycast } from '../../src/core/geom/ray.ts'
+import { rayHit, type Collider } from '../../src/core/geom/shapes.ts'
 import type { Vec2 } from '../../src/core/geom/vec2.ts'
+import { cellCentreWorld, cellX, cellY } from '../../src/core/ids.ts'
 import { breachScenery } from '../../src/core/view/firstPersonView.ts'
-import { levelColliders } from '../../src/level/geometry.ts'
+import { blockerKindOf, levelColliders } from '../../src/level/geometry.ts'
 
 /**
  * The tool's choice (2026-12-20), from the look's own numbers in src/core/data/look.ts: how far each thing is drawn at
@@ -32,7 +37,7 @@ import { levelColliders } from '../../src/level/geometry.ts'
 export const FRAME_ASPECT = 16 / 9
 
 export const SIGHT = {
-  hfovDegrees: (2 * Math.atan(Math.tan((NIGHT_PRINT.fovDegrees * Math.PI) / 360) * FRAME_ASPECT) * 180) / Math.PI,
+  hfovDegrees: (2 * exact.atan(exact.tan((NIGHT_PRINT.fovDegrees * Math.PI) / 360) * FRAME_ASPECT) * 180) / Math.PI,
   clearMetres: FAR_SHAPES.fromMetres,
   movingClearMetres: NIGHT_BODY.fullMetres,
   eyeMetres: 8,
@@ -66,6 +71,25 @@ export interface SeenThing {
   readonly what: string
   readonly bearing: Bearing
   readonly state: string | null
+  /** A building's doorway: the side of it the door stands on, by the compass and from where you stand. */
+  readonly door?: DoorSide
+}
+
+export interface DoorSide {
+  readonly compass: 'north' | 'east' | 'south' | 'west'
+  readonly fromYou: 'facing you' | 'on the far side' | 'on its left as you look' | 'on its right as you look'
+}
+
+/** Something that stops a walk, in the frame within reach: the nearest point of it and how wide it spans. */
+export interface InTheWay {
+  readonly key: string
+  readonly what: string
+  /** A rail, fence, glass or water's edge you see past (`line`), or a thing that stands solid (`solid`). */
+  readonly reads: 'line' | 'solid'
+  readonly bearing: Bearing
+  /** Degrees right of ahead (negative: left) of its two ends as the frame shows them. */
+  readonly from: number
+  readonly to: number
 }
 
 export interface Perceived {
@@ -75,6 +99,8 @@ export interface Perceived {
   /** Burning lamps in sight, nearest first; `way` for the brighter lamps of the lit way. */
   readonly lamps: readonly (Bearing & { readonly way: boolean })[]
   readonly jobLights: readonly (Bearing & { readonly state: string })[]
+  /** What stops a walk ahead within reach, nearest first. */
+  readonly way: readonly InTheWay[]
 }
 
 const ANIMALS: Readonly<Partial<Record<AssetName, string>>> = {
@@ -127,7 +153,7 @@ const tall = (asset: AssetName): number => assetSpec(asset).size[1]
 const CORNER_OUT = 0.5
 function cornersOf(e: EntityView, size: readonly number[]): Vec2[] {
   const [hx, hz] = [size[0]! / 2 + CORNER_OUT, size[2]! / 2 + CORNER_OUT]
-  const [c, s] = [Math.cos(e.facing), Math.sin(e.facing)]
+  const [c, s] = [exact.cos(e.facing), exact.sin(e.facing)]
   return [[hx, hz], [hx, -hz], [-hx, hz], [-hx, -hz]].map(([x, z]) => ({ x: e.at.x + x! * c + z! * s, z: e.at.z - x! * s + z! * c }))
 }
 
@@ -135,11 +161,11 @@ function cornersOf(e: EntityView, size: readonly number[]): Vec2[] {
 export function bearingOf(eye: Vec2, yaw: number, at: Vec2): Bearing {
   const dx = at.x - eye.x
   const dz = at.z - eye.z
-  const ahead = -Math.sin(yaw) * dx - Math.cos(yaw) * dz
-  const right = Math.cos(yaw) * dx - Math.sin(yaw) * dz
-  const degrees = (Math.atan2(right, ahead) * 180) / Math.PI
+  const ahead = -exact.sin(yaw) * dx - exact.cos(yaw) * dz
+  const right = exact.cos(yaw) * dx - exact.sin(yaw) * dz
+  const degrees = (exact.atan2(right, ahead) * 180) / Math.PI
   const hour = Math.round((((degrees % 360) + 360) % 360) / 30) % 12
-  return { clock: hour === 0 ? 12 : hour, degrees, metres: Math.hypot(dx, dz) }
+  return { clock: hour === 0 ? 12 : hour, degrees, metres: exact.hypot2(dx, dz) }
 }
 
 const sceneryMemo = new WeakMap<object, SceneryView>()
@@ -155,22 +181,125 @@ export function sceneryOf(act: BreachAct): SceneryView {
 
 /**
  * Whether the line from the eye (PLAYER.eyeHeight) to `top` metres up at `to` clears everything that blocks sight on
- * the way. A collider named for a thing of known height (a jeep, a crate) blocks only where the line passes under its
- * top; walls, fences, trunks and the rest block whole, as the rules' own line of sight has them.
+ * the way: the rules' own line of sight (lineOfSight in src/core/geom/ray.ts: the colliders that block sight, so a
+ * fence, glass, water or a gate hides nothing), where a blocker hides only what the line passes under its top.
  */
-function clearTo(colliders: ColliderSet, eye: Vec2, to: Vec2, top: number): boolean {
+export function sightClear(colliders: ColliderSet, eye: Vec2, to: Vec2, top: number): boolean {
   const d = { x: to.x - eye.x, z: to.z - eye.z }
   const span = { min: { x: Math.min(eye.x, to.x), z: Math.min(eye.z, to.z) }, max: { x: Math.max(eye.x, to.x), z: Math.max(eye.z, to.z) } }
   return collidersIn(colliders, span, (c) => c.blocksSight).every((c) => {
     const t = rayHit(c.shape, eye, d, 1)
-    return t === null || PLAYER.eyeHeight + t * (top - PLAYER.eyeHeight) > heightOf(c.id)
+    return t === null || PLAYER.eyeHeight + t * (top - PLAYER.eyeHeight) > heightOf(c)
   })
 }
 
-/** A collider's height, when its id names an asset (`prop.jeep:214`); else it stands taller than any line. */
-const heightOf = (id: string): number => {
-  const name = id.split(':')[0]!
-  return isAssetName(name) ? assetSpec(name).size[1] : Infinity
+/**
+ * How tall a collider that blocks sight stands, as the night draws it: a building's walls its asset's height, a trunk
+ * its tree's (the lower of the forest's two, plant.sea-almond), a jeep or crate its own. The park's edge, with nothing
+ * drawn past it to see, stands taller than any line.
+ */
+function heightOf(c: Collider): number {
+  const name = c.id.split(':')[0]!
+  if (isAssetName(name)) return assetSpec(name).size[1]
+  const kind = blockerKindOf(c)?.kind
+  if (kind === 'trunk') return assetSpec('plant.sea-almond').size[1]
+  if (kind !== 'building') return Infinity
+  if (c.id.startsWith('bunker:tunnel')) return assetSpec('opening.tunnel').size[1]
+  if (c.id.startsWith('bunker') || c.id.startsWith('center:')) return assetSpec('building.bunker').size[1]
+  if (c.id.startsWith('strongpoint')) return assetSpec('building.strongpoint').size[1]
+  if (c.id.startsWith('lab')) return assetSpec('building.lab').size[1]
+  if (c.id.startsWith('visitorCenter')) return assetSpec('building.visitor-center').size[1]
+  return Infinity
+}
+
+/** What a thing that stops a walk is, in words, and the key that makes one thing of its pieces. */
+function blockerWords(act: BreachAct, c: Collider): { readonly key: string; readonly what: string } | null {
+  const kind = blockerKindOf(c)
+  if (!kind) return null
+  const [head, second] = c.id.split(':')
+  const sign = (pen: string | undefined): string => {
+    const species = act.park.pens.find((p) => String(p.id) === pen)?.species
+    return species ? ` (sign: ${species})` : ''
+  }
+  switch (kind.kind) {
+    case 'siteEdge': return { key: 'site', what: "the park's outer wall" }
+    case 'water': return { key: 'water', what: 'water (it stops you: nobody wades in)' }
+    case 'penFence': return { key: `pen:${second}`, what: `a pen fence${sign(second)}` }
+    case 'penGate': return { key: `pen:${second}`, what: `a pen gate, shut${sign(second)}` }
+    case 'openGate': return { key: `gate:${second}`, what: `an open pen gate's leaves${sign(second)}` }
+    case 'groundFence': return { key: `ground:${second}`, what: "a hunting ground's fence" }
+    case 'groundGate': return { key: `ground:${second}`, what: "a hunting ground's fence beside its gate" }
+    case 'glass': return { key: 'glass', what: 'the wall of a glass tunnel' }
+    case 'cover': return { key: c.id, what: head === 'prop.jeep' ? 'a parked jeep' : 'a stack of crates' }
+    case 'platform': return { key: `view:${second}`, what: "a viewing platform's legs and stairs" }
+    case 'trunk': return { key: c.id, what: 'a tree trunk' }
+    case 'relayCase': return { key: `relay:${second}`, what: "a relay's case" }
+    case 'building': {
+      const building = head === 'strongpoint' ? 'the staff shelter' : head === 'center' ? 'a command center' : head === 'bunker' ? 'the command center you left' : head === 'lab' ? 'the lab' : 'the visitor center'
+      return { key: `building:${head}:${head === 'center' ? second : ''}`, what: `the wall of ${building}` }
+    }
+  }
+}
+
+/**
+ * What stops a walk ahead (blockerKindOf: every collider that blocks movement), swept across the frame in
+ * NATIVE_LOOK.wayRayDegrees steps out to NATIVE_LOOK.wayMetres: each ray names the first thing it meets, so nothing
+ * behind the nearest is named, nor anything out of the frame. Pieces of one thing (a pen's fence, a building's walls,
+ * the water) are one entry, at its nearest point, with the frame's span of it.
+ */
+export function wayAhead(act: BreachAct, eye: Vec2, yaw: number): InTheWay[] {
+  const colliders = levelColliders(act.level)
+  const half = SIGHT.hfovDegrees / 2
+  const found = new Map<string, InTheWay & { readonly metres: number }>()
+  const steps = Math.floor(half / NATIVE_LOOK.wayRayDegrees)
+  const rays = [-half, ...Array.from({ length: 2 * steps + 1 }, (_, i) => (i - steps) * NATIVE_LOOK.wayRayDegrees), half]
+  for (const deg of rays) {
+    // degrees right of ahead; the rules' yaw turns left when positive
+    const a = yaw - (deg * Math.PI) / 180
+    const dir = { x: -exact.sin(a), z: -exact.cos(a) }
+    const hit = raycast(colliders, eye, dir, NATIVE_LOOK.wayMetres, (c) => blockerKindOf(c) !== null)
+    if (!hit) continue
+    const c = colliders.colliders.find((x) => x.id === hit.id)!
+    const words = blockerWords(act, c)
+    if (!words) continue
+    const was = found.get(words.key)
+    const bearing = bearingOf(eye, yaw, hit.point)
+    if (!was) {
+      found.set(words.key, { key: words.key, what: words.what, reads: blockerKindOf(c)!.reads, bearing, from: deg, to: deg, metres: hit.distance })
+      continue
+    }
+    const nearer = hit.distance < was.metres
+    found.set(words.key, { ...was, bearing: nearer ? bearing : was.bearing, metres: nearer ? hit.distance : was.metres, from: Math.min(was.from, deg), to: Math.max(was.to, deg) })
+  }
+  return [...found.values()].sort((a, b) => a.metres - b.metres).map(({ metres: _m, ...w }) => w)
+}
+
+const COMPASS_SIDES = { '1,0': 'east', '-1,0': 'west', '0,1': 'south', '0,-1': 'north' } as const
+
+/** The side of a building its doorway stands on: the step from the cell inside the door to the cell outside it. */
+function doorSideOf(inside: number, outside: number, centre: Vec2, eye: Vec2, yaw: number): DoorSide | undefined {
+  const out = { x: cellX(outside as never) - cellX(inside as never), z: cellY(outside as never) - cellY(inside as never) }
+  const compass = COMPASS_SIDES[`${out.x},${out.z}` as keyof typeof COMPASS_SIDES]
+  if (!compass) return undefined
+  const toEye = { x: eye.x - centre.x, z: eye.z - centre.z }
+  const gap = exact.hypot2(toEye.x, toEye.z)
+  if (gap < 1e-6) return { compass, fromYou: 'facing you' }
+  const cosine = (out.x * toEye.x + out.z * toEye.z) / gap
+  const faces = exact.cos((NATIVE_LOOK.doorFacesDegrees * Math.PI) / 180)
+  if (cosine >= faces) return { compass, fromYou: 'facing you' }
+  if (cosine <= -faces) return { compass, fromYou: 'on the far side' }
+  // Left or right as you look at it: the door's side against your right hand.
+  const right = { x: exact.cos(yaw), z: -exact.sin(yaw) }
+  return { compass, fromYou: out.x * right.x + out.z * right.z > 0 ? 'on its right as you look' : 'on its left as you look' }
+}
+
+/** The doorway of a building the night names by its key (`building:strongpoint`, a closed center's), as cells. */
+function doorOf(act: BreachAct, key: string, at: Vec2): { readonly inside: number; readonly outside: number } | null {
+  if (key === 'building:strongpoint') return { inside: act.level.strongpoint, outside: act.level.strongpointStep }
+  const m = act.level.cellWorldMetres
+  // A closed center you did not sit in: the one whose door cell is under the building.
+  const center = act.level.closedCenters?.find((c) => exact.hypot2(cellCentreWorld(c.door, m).x - at.x, cellCentreWorld(c.door, m).z - at.z) <= m)
+  return center ? { inside: center.door, outside: center.step } : null
 }
 
 /** What the frame lets a person see from its camera. */
@@ -186,10 +315,10 @@ export function perceive(act: BreachAct, view: FirstPersonView): Perceived {
     if (b.metres > reach || Math.abs(b.degrees) > half) return null
     const k = b.metres <= footprint ? 0 : (b.metres - footprint) / b.metres
     const near = { x: eye.x + (at.x - eye.x) * k, z: eye.z + (at.z - eye.z) * k }
-    return [near, ...corners].some((p) => clearTo(colliders, eye, p, top)) ? b : null
+    return [near, ...corners].some((p) => sightClear(colliders, eye, p, top)) ? b : null
   }
   const pools = view.lamps.filter((l) => l.on).map((l) => flat(l.at))
-  const pooled = (at: Vec2): boolean => pools.some((p) => Math.hypot(p.x - at.x, p.z - at.z) <= SIGHT.poolMetres)
+  const pooled = (at: Vec2): boolean => pools.some((p) => exact.hypot2(p.x - at.x, p.z - at.z) <= SIGHT.poolMetres)
   const glints = new Map(view.glints.map((g) => [g.key, g.kind]))
 
   const animals: SeenAnimal[] = []
@@ -218,7 +347,9 @@ export function perceive(act: BreachAct, view: FirstPersonView): Perceived {
     if (!b) continue
     const pen = /^pen:(\d+):gate$/.exec(e.key)
     const species = pen ? act.park.pens.find((p) => String(p.id) === pen[1])?.species : undefined
-    built.push({ key: e.key, what: species ? `${kind.name} (sign: ${species})` : kind.name, bearing: b, state: kind.state?.(e.clip) ?? null })
+    const doorCells = e.asset === 'building.strongpoint' || e.asset === 'building.bunker' ? doorOf(act, e.key, flat(e.at)) : null
+    const door = doorCells ? doorSideOf(doorCells.inside, doorCells.outside, flat(e.at), eye, yaw) : undefined
+    built.push({ key: e.key, what: species ? `${kind.name} (sign: ${species})` : kind.name, bearing: b, state: kind.state?.(e.clip) ?? null, ...(door ? { door } : {}) })
   }
   const lamps = view.lamps.flatMap((l) => {
     const b = l.on ? sees(flat(l.at), SIGHT.lampMetres, tall('prop.lamp')) : null
@@ -243,7 +374,7 @@ export function perceive(act: BreachAct, view: FirstPersonView): Perceived {
     return b ? [{ ...b, state: j.state }] : []
   })
   const near = <T extends { readonly bearing: Bearing }>(xs: T[]): T[] => xs.sort((a, b) => a.bearing.metres - b.bearing.metres)
-  return { animals: near(animals), people: near(people), built: near(built), lamps: lamps.sort((a, b) => a.metres - b.metres), jobLights: jobLights.sort((a, b) => a.metres - b.metres) }
+  return { animals: near(animals), people: near(people), built: near(built), lamps: lamps.sort((a, b) => a.metres - b.metres), jobLights: jobLights.sort((a, b) => a.metres - b.metres), way: wayAhead(act, eye, yaw) }
 }
 
 function animalSeen(
@@ -275,9 +406,9 @@ function animalSeen(
 /** Whether an animal faces the eye, away from it, or across: its front (three.js facing, 0 toward +z) against the line to the eye. */
 function facingOf(facing: number, at: Vec2, eye: Vec2): SeenAnimal['facing'] {
   const to = { x: eye.x - at.x, z: eye.z - at.z }
-  const gap = Math.hypot(to.x, to.z)
+  const gap = exact.hypot2(to.x, to.z)
   if (gap < 1e-6) return 'you'
-  const cos = (Math.sin(facing) * to.x + Math.cos(facing) * to.z) / gap
+  const cos = (exact.sin(facing) * to.x + exact.cos(facing) * to.z) / gap
   return cos >= Math.SQRT1_2 ? 'you' : cos <= -Math.SQRT1_2 ? 'away' : 'across'
 }
 

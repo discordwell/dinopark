@@ -367,3 +367,17 @@ export const BAND_MEASURE = {
   detailSpent: { firstTimer: [3, 5], skilled: [1, 2] },
   deaths: { firstTimer: [1, 3] },
 } as const
+
+/**
+ * The native night tool's own numbers (tools/play/perceive.ts, R189 (3)): none is a rule, each the tool's judgment of
+ * what a person at the screen would notice, so a lane can tune it here. 2026-12-20, the tool's choice:
+ * - `wayMetres`: what stops a walk is named when it stands within this of the eye, in the frame and not behind
+ *   something nearer: about three seconds of walking, the most a look's one-second act carries you.
+ * - `wayRayDegrees`: the frame is swept for it in steps this fine (a fence post at 10 m is about 2 degrees wide).
+ * - `doorFacesDegrees`: a door turned this near toward the eye (or away) is said to face you (or the far side).
+ */
+export const NATIVE_LOOK = {
+  wayMetres: 10,
+  wayRayDegrees: 2,
+  doorFacesDegrees: 45,
+} as const
