@@ -23,7 +23,7 @@ HAND_CHANNEL=chromium node tools/proof/hand.ts 'http://127.0.0.1:4173/?park=expo
 
 `HAND_CHANNEL=chromium` lets the view hold the pointer on macOS. `hand on` means the page is ready for a click.
 
-The clock moves only in a step (30 ticks a game second): thinking costs nothing, and neither does a slow machine. A step's input lands a quarter of a second in, a person's reaction to the picture before it (`--reaction-ms` changes this; say so if you do).
+The clock moves only in a step (30 ticks a game second): thinking costs nothing, and neither does a slow machine. A step's input lands a quarter second in, a person's reaction to the last picture (`--reaction-ms` changes it; say so).
 
 ## The ops you need
 
@@ -37,7 +37,7 @@ Send each op as `curl 'localhost:47811/?op=...'`.
 | `key&k=Enter` | A key while the pointer is free. |
 | `close` | Ends the session. |
 
-A step without `k` lets go of all keys. While the view holds the pointer, input goes only through `op=step`; `k=Escape` lets it go and pauses, and a click on the view goes on. Nothing gives your place or facing as numbers; `op=played` is a record for the account, not for play.
+A step without `k` lets go of all keys. While the view holds the pointer, input goes only through `op=step`; `k=Escape` lets it go and pauses, and a click on the view goes on. Nothing gives your place or facing as numbers; `op=played` is a record for the account only.
 
 ## What a brief gives you
 
