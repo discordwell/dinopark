@@ -211,7 +211,7 @@ export interface Island {
    * What the month's end measured, the newest last: guests in beds, guests who wanted to come, the month's net, and
    * what happened in each zone of ours (MonthReport's zones).
    */
-  readonly history: readonly { readonly filled: number; readonly wanted: number; readonly netM: number; readonly kitchenM: number; readonly zones: readonly ZoneMonth[] }[]
+  readonly history: readonly { readonly filled: number; readonly wanted: number; readonly netM: number; readonly kitchenM: number; readonly zones: readonly ZoneMonth[]; readonly lead?: StatementLead }[]
   readonly ledger: Ledger
   /** The month the first red head showed, and the month a pack first crashed, or null. */
   readonly firstRed: number | null
@@ -351,6 +351,24 @@ export interface MonthReport {
   readonly firstRed: boolean
   /** R187 (ISLAND_COSTS on): the month's statement, its running costs by kind and its takings by what took them; absent while costs are off. */
   readonly costs?: CostStatement
+}
+
+/**
+ * Core twenty, step 5: the one sentence a month's statement would lead with, as data (no words: the screen's). Written
+ * at each month's end while ISLAND_COSTS is on (month.ts), so a player whose cash sits near zero is told why.
+ */
+export interface StatementLead {
+  /** The largest line of the month's running costs: the lease, the food, or one kind of building's budget. */
+  readonly largest: { readonly line: 'lease' | 'food' | BudgetKind | 'airstrip' | 'runway' | 'control'; readonly m: number }
+  /**
+   * The building that lost most: the zone whose resorts took least against what they cost, by their card (06 section
+   * 10's two numbers), where any took less than it cost; null where none did. Only a resort has a card's takings; the
+   * pieces that earn nothing (security) are in `largest` when they lead.
+   */
+  readonly lost: { readonly zone: ZoneIndex; readonly building: 'resort'; readonly m: number } | null
+  /** The cash at this month's end, and how it stands against the last month's end ('level' when equal; null on the first month the statement is written). */
+  readonly cashM: number
+  readonly ended: 'above' | 'below' | 'level' | null
 }
 
 /**

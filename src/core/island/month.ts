@@ -9,7 +9,7 @@ import { BEDS, FEES, HUNT, HUNTER, ISLAND_ATTENTION, ISLAND_COSTS, ISLAND_PEN_TO
 import { drawOf, isSmallZoo, ridden } from './guests.ts'
 import { herdStep, keepOf, redOf } from './herd.ts'
 import { billOf, hasLooseHunters, ratingOf } from './rating.ts'
-import { bedsOf, budgetShare, coversOf, resortCostOf, runningCosts, upkeep07 } from './costs.ts'
+import { bedsOf, budgetShare, coversOf, resortCostOf, runningCosts, statementLead, upkeep07 } from './costs.ts'
 import type { CostStatement, Island, LetterOutcome, MonthReport, OurZone, ZoneMonth } from './state.ts'
 import { asksTown, best, besideTown, draftOf, frozen, oursOf, resortNear, zoneIndexOf, type Draft } from './zones.ts'
 
@@ -337,6 +337,12 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
     if (below < ISLAND_COSTS.belowMonths) d.debt = { ...was, below }
     else if (was.rescued === null) { d.cashM = ISLAND_COSTS.rescueM; d.debt = { below: 0, rescued: month, sold: null } }
     else d.debt = { ...was, below, sold: month }
+  }
+  // 8d. Core twenty, step 5: what the month's statement leads with, the cash as the month leaves it.
+  if (costs) {
+    const entry = d.history[d.history.length - 1]!
+    const last = d.history.slice(0, -1).findLast((h) => h.lead !== undefined)?.lead
+    d.history[d.history.length - 1] = { ...entry, lead: statementLead(costs, d.cashM, last) }
   }
   // 9. The last letter's bell, if the Ice Age's part has not come first.
   const bell = bellRung(d as unknown as Island)

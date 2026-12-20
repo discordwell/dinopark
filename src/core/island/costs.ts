@@ -5,7 +5,7 @@
  * nothing here is billed (07 section 7's upkeep stands).
  */
 import { BEDS, BUILD, FIELD, ISLAND_COSTS, KEEP, SECURITY_BUDGETS, ZONE_UPKEEP_M, isLargeKind, type BudgetKind } from '../data/island.ts'
-import type { CostStatement, Island, OurZone } from './state.ts'
+import type { CostStatement, Island, OurZone, StatementLead } from './state.ts'
 import { oursOf } from './zones.ts'
 
 /** The share of its work (and of its budget) a zone's buildings of `kind` do at their setting: 1 at full or with costs off. */
@@ -83,3 +83,12 @@ export function runningCosts(island: Pick<Island, 'zones' | 'runway' | 'month'>)
 
 /** One zone's resorts' budget this month at their setting. */
 export const resortCostOf = (z: OurZone): number => z.buildings.resorts * ISLAND_COSTS.budgetM.resort * budgetShare(z, 'resort')
+
+/** Core twenty, step 5: what the month's statement leads with (state.ts StatementLead), from its costs, the cash at its end and the last month's lead. */
+export function statementLead(costs: CostStatement, cashM: number, last: StatementLead | undefined): StatementLead {
+  const lines: [StatementLead['largest']['line'], number][] = [['lease', costs.leaseM], ['food', costs.foodM], ...(Object.entries(costs.budgetM) as [StatementLead['largest']['line'], number][])]
+  const [line, m] = lines.reduce((a, b) => (b[1] > a[1] ? b : a))
+  const worst = costs.resorts.map((r) => ({ zone: r.zone, building: 'resort' as const, m: r.tookM - r.costM })).filter((r) => r.m < 0).reduce<StatementLead['lost']>((a, b) => (a === null || b.m < a.m ? b : a), null)
+  const ended = last === undefined ? null : cashM > last.cashM ? 'above' : cashM < last.cashM ? 'below' : 'level'
+  return { largest: { line, m }, lost: worst, cashM, ended }
+}

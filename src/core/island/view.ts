@@ -26,7 +26,7 @@ import { fieldRipe, forecast, keepOf, redOf, signMonth, starvesIn, suggestedKeep
 import { letterDate, letterStalled, endMonth } from './month.ts'
 import { bedsOf, coversOf } from './costs.ts'
 import { ratingOf, ratingParts, type RatingPart } from './rating.ts'
-import type { Island, IslandAct, IslandCut, IslandMorning, IslandRefusal, LetterOutcome, MonthReport, OurZone, Zone, ZoneBuildings, ZoneIndex, ZoneMonth } from './state.ts'
+import type { Island, IslandAct, IslandCut, IslandMorning, IslandRefusal, LetterOutcome, MonthReport, OurZone, StatementLead, Zone, ZoneBuildings, ZoneIndex, ZoneMonth } from './state.ts'
 import { islandThreat } from './threat.ts'
 import { asksTown, besideTown, isOurs, oursOf, resortNear, touchesOurs, zoneIndexOf } from './zones.ts'
 
@@ -379,6 +379,12 @@ export interface IslandView {
    * screen's own); null while the night is ahead.
    */
   readonly holds: Holds | null
+  /**
+   * Core twenty, step 5 (R187, ISLAND_COSTS on): what last month's statement leads with: its largest cost, the building
+   * that lost most, and whether the cash ended above or below the month before (state.ts StatementLead); null before
+   * the first month's end and while the running costs are off. Data only: the words are the screen's.
+   */
+  readonly statement: StatementLead | null
 }
 
 /** The Ice Age on the screen: its letter's month, the high zones it can be marked on, the parts so far of seven, the stake. */
@@ -695,6 +701,7 @@ export function islandView(island: Island): IslandView {
     rexAsked,
     morning: island.morning ? { ...island.morning, stripShut: island.month < island.morning.stripOpens } : null,
     holds: first && holdsOf(island, first),
+    statement: island.history.at(-1)?.lead ?? null,
   }
 }
 

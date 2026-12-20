@@ -11,6 +11,7 @@ import { bedsOf, foodOf } from './costs.ts'
 import { cutReading } from './cut.ts'
 import { holdsOf } from './holds.ts'
 import { endMonth } from './month.ts'
+import { islandView } from './view.ts'
 import { ratingOf } from './rating.ts'
 import { islandStart } from './start.ts'
 import type { Island, IslandAct, OurZone, ZooAtTheMove } from './state.ts'
@@ -162,5 +163,28 @@ describe('running costs on (R187)', () => {
     // With the running costs off no budget is read: every post is manned.
     costs(false)
     expect(manning(shut)).toEqual(['manned', 'manned'])
+  })
+
+  // Core twenty, step 5: the cash near zero for months with no reason given (core nineteen's report). The view carries
+  // what a statement would lead with: the largest cost, the building that lost most, and the month against the last.
+  it("give the view the statement's lead each month: its largest cost, the resort that lost most, above or below the last", () => {
+    costs(true)
+    let island = islandStart(2, ZOO)
+    expect(islandView(island).statement).toBeNull()
+    for (let k = 0; k < 5; k++) island = ok(island, { do: 'build', zone: island.landing, what: 'resort' })
+    const one = endMonth(island)
+    const lead = islandView(one.island).statement!
+    const c = one.report.costs!
+    const lines = { lease: c.leaseM, food: c.foodM, ...c.budgetM }
+    expect(lead.largest.m).toBe(Math.max(...Object.values(lines)))
+    expect(lead.largest.line).toBe('resort')
+    expect(lead.lost).toEqual({ zone: island.landing, building: 'resort', m: c.resorts[0]!.tookM - c.resorts[0]!.costM })
+    expect(lead.lost!.m).toBeLessThan(0)
+    expect([lead.cashM, lead.ended]).toEqual([one.island.cashM, null])
+    const two = endMonth(one.island).island
+    expect(islandView(two).statement!.ended).toBe(two.cashM < one.island.cashM ? 'below' : 'above')
+    // Off, no statement is written.
+    costs(false)
+    expect(islandView(endMonth(islandStart(2, ZOO)).island).statement).toBeNull()
   })
 })
