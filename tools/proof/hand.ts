@@ -14,12 +14,17 @@
 //                                                         is the same, rounded to whole ticks) and prints the ticks run,
 //                                                         the screenshot's path, op=clock's line and each sound started
 //                                                         since the last read: `+0.27s animal.hiss loud 0.512 behind near`,
-//                                                         its time into the step, its loudness, its side of the way the
-//                                                         player faces (ahead, left, right, behind; `at you` for your own
-//                                                         hands and feet) and near (within PLACE.nearMetres, 10 m, where a
-//                                                         sound plays at full loudness) or far. A held sound (an animal
-//                                                         eating or coming) is recorded by stereo side alone: left, right,
-//                                                         or `ahead or behind`.
+//                                                         its time into the step, its loudness (1 is a sound at its full
+//                                                         strength, as near as it gets; a few are louder by design, a
+//                                                         raptor's tell is 2), its side of the way the player faces (ahead,
+//                                                         left, right, behind, each a quarter, so ahead is within 45
+//                                                         degrees of the facing; `at you` for your own hands, feet and
+//                                                         breath and the radio) and near (within PLACE.nearMetres, 10 m,
+//                                                         where a sound plays at full loudness) or far. A sound that lasts
+//                                                         (an animal eating, a relay's hold) is listed as it starts and
+//                                                         again as it ends (`animal.feed:stop`, `relay.hold:home`), the end
+//                                                         with where it was and how loud. A sound on a day screen, which has
+//                                                         no facing, has its stereo side alone: left, right or middle.
 //                                                         In the same call: k, the keys held (none when absent; the keys
 //                                                         of the step before are let go); dx and dy, a turn by that much
 //                                                         mouse travel (at the standard look speed 100 px is about 14
@@ -64,11 +69,14 @@
 //                                                         showed it since the page loaded, a row a few ticks (lane/pack,
 //                                                         2026-12-19); node tools/pack-played.ts <that file> reads it
 //
-// In step mode: shot and text first draw the page as it stands, with no game time; op=fps gives the game's frame rate
-// and how fast the machine drew the last step; heard, clock, played, wait, goto, reload and close are as above; pause,
-// hold, until and turn say what to use instead; and while the view holds the pointer (a night being played) the input
-// ops (click, key and the rest) are refused, since op=step carries input a reaction time late. On macOS the view holds
-// the pointer only with HAND_CHANNEL=chromium (below). Checked by node tools/proof/hand.check.ts.
+// In step mode: the tool answers once the page has loaded and made itself (at the start and after goto and reload), so
+// a click sent at once meets the page a person would; shot and text first draw the page as it stands, with no game time
+// (the night's prompts are pictures, so text has none of them); op=fps gives the game's frame rate and how fast the
+// machine drew the last step; heard, clock, played, wait, goto, reload and close are as above; pause, hold, until and
+// turn say what to use instead; Escape in a step's keys lets the view's pointer go, as a person's browser does, and the
+// night pauses on it; and while the view holds the pointer (a night being played) the input ops (click, key and the
+// rest) are refused, since op=step carries input a reaction time late. On macOS the view holds the pointer only with
+// HAND_CHANNEL=chromium (below). Checked by node tools/proof/hand.check.ts.
 import { createServer } from 'node:http'
 import { appendFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -119,7 +127,21 @@ page.on('pageerror', (error) => log(`PAGE ERROR ${error.message}`))
 page.on('console', (message) => {
   if (message.type() === 'error' || message.type() === 'warning') log(`console ${message.type()} ${message.text()}`)
 })
+/**
+ * Step mode: the page's clock waits for the tool, but its loading does not. After its load event the game still fetches
+ * the parts it imports and makes the night from them, in wall time (src/game/main.ts), and a click sent at once could
+ * meet a page not yet made and miss (check-step-r1: one run in four began its night 17 ticks late). So after a load the
+ * tool waits until no request has been in flight for half a second (Playwright's networkidle) and the page's thread has
+ * then been idle once. 2026-12-20, the tool's choice.
+ */
+async function made(): Promise<void> {
+  if (!stepMode) return
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(() => new Promise<void>((done) => requestIdleCallback(() => done())))
+}
+
 await page.goto(url)
+await made()
 // A driver restarted on the same folder numbers its frames on from the last one.
 let shots = readdirSync(out).filter((name) => /^\d{3}/.test(name)).length
 
@@ -141,11 +163,12 @@ interface Heard {
 /**
  * Where a sound came from as a person hears it. 2026-12-20, the tool's choice: four quarters of 90 degrees round the
  * way the player faces, from the sound's side (pan, -1 left to 1 right) and how far ahead it is (ahead, -1 behind to 1
- * ahead); near is within PLACE.nearMetres. A held sound carries no `ahead` or distance, so only its stereo side.
+ * ahead); near is within PLACE.nearMetres. A sound that lasts says the same as it starts and as it ends (where it last
+ * was). One on a day screen, which has no facing, carries no `ahead` or distance, so only its stereo side.
  */
 function whereHeard({ pan, ahead, metres, placed }: Heard): string {
   if (placed === false) return 'at you'
-  if (placed === undefined || ahead === undefined || metres === undefined) return pan < -0.3 ? 'left' : pan > 0.3 ? 'right' : 'ahead or behind'
+  if (placed === undefined || ahead === undefined || metres === undefined) return pan < -0.3 ? 'left' : pan > 0.3 ? 'right' : 'middle'
   const bearing = (Math.atan2(pan, ahead) * 180) / Math.PI
   const side = Math.abs(bearing) <= 45 ? 'ahead' : Math.abs(bearing) >= 135 ? 'behind' : bearing > 0 ? 'right' : 'left'
   return `${side} ${metres <= PLACE.nearMetres ? 'near' : 'far'}`
@@ -153,9 +176,7 @@ function whereHeard({ pan, ahead, metres, placed }: Heard): string {
 
 /** One line of op=heard or op=step; `from` is the time the line counts from, `sign` marks a time into a step. */
 function heardLine(heard: Heard, from: number, sign: '' | '+'): string {
-  const when = `${sign}${((heard.t - from) / 1000).toFixed(2)}s ${heard.key}`
-  // A held sound's end (`animal.feed:stop`) has no loudness or side.
-  return heard.key.endsWith(':stop') ? when : `${when} loud ${heard.gain.toFixed(3)} ${whereHeard(heard)}`
+  return `${sign}${((heard.t - from) / 1000).toFixed(2)}s ${heard.key} loud ${heard.gain.toFixed(3)} ${whereHeard(heard)}`
 }
 
 const takeHeard = (): Promise<Heard[]> => page.evaluate(() => (window as unknown as { __heard: Heard[] }).__heard.splice(0))
@@ -226,6 +247,9 @@ let drawn: { frames: number; ms: number } | null = null
 async function land({ keys, dx, dy, click }: StepInputs): Promise<void> {
   for (const key of held) if (!keys.includes(key)) await page.keyboard.up(key)
   for (const key of keys) if (!held.includes(key)) await page.keyboard.down(key)
+  // A person's Escape lets the view's hold on the pointer go: their browser does it, a headless one does not
+  // (check-step-r1 (e): the pause a person gets was out of reach). The night pauses on it.
+  if (keys.includes('Escape') && !held.includes('Escape') && (await locked())) await page.evaluate(() => document.exitPointerLock())
   held = keys
   if (dx !== 0 || dy !== 0) await turn(dx, dy)
   if (click) {
@@ -302,7 +326,7 @@ class Refusal extends Error {}
 
 /** Ops with no use in step mode, and what to use instead. */
 const NOT_IN_STEP_MODE: Readonly<Record<string, string>> = {
-  pause: 'step mode has no use for op=pause: the game stands still between steps already, and moves only in op=step',
+  pause: 'step mode has no use for op=pause: the game stands still between steps already, and moves only in op=step; for the pause a person gets, with its screen, give k=Escape in a step',
   hold: 'step mode has no use for op=hold: give the keys to op=step (k=Shift,w), which lists every sound heard during the step, and stop when you hear one',
   until: 'step mode has no use for op=until: the screen changes only in op=step; step, then read op=text',
   turn: 'in step mode a turn goes with op=step (dx=, dy=), so it lands a reaction time after the picture it answers',
@@ -372,10 +396,12 @@ async function perform(op: string, q: URLSearchParams): Promise<string> {
     case 'reload':
       if (stepMode) await forgetSteps()
       await page.reload()
+      await made()
       break
     case 'goto':
       if (stepMode) await forgetSteps()
       await page.goto(new URL(q.get('u') ?? '', url).href)
+      await made()
       break
     case 'shot':
       // Step mode: the page as it stands, a click or a key since the last frame included, with no game time.
