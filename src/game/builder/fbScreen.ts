@@ -33,8 +33,8 @@ import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { edgeMark } from './edgeMark.ts'
-import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
-import { armouryOutOfReachM, grantOf, heldPaid, heldPriceM, sectionsOpening, fitsKept, lostLines, openFirst, ownerMoment, repeatKind, saleSign, towerCard, towersOpened, towerSpots, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
+import { buildingEntities, routePriceM, cellCentre, fbBuilt, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
+import { armouryOutOfReachM, gateRound, grantOf, heldPaid, heldPriceM, sectionsOpening, fitsKept, lostLines, openFirst, ownerMoment, repeatKind, saleSign, towerCard, towersOpened, towerSpots, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
 import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, MENDS_IN, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_CASH, GRANT_LINE, SPENT, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, REPEAT_KIND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, FB_PLAYERS, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
@@ -115,6 +115,8 @@ export interface FbScreen {
   hover(): number | null
   /** Where a site cell's middle is on the page, in CSS pixels; null off the view. */
   screenAt(cell: number): { x: number; y: number } | null
+  /** Round twenty-four: each pen's gate board as the last frame drew it, in CSS pixels (the move's answers stand by them). */
+  signs(): readonly PenSign[]
   /** R137: whether one of the lost's cards is open (its sign clicked), for the sound. */
   lostOpen(): boolean
   /** The advisor says `text` for a few seconds (a star earned). */
@@ -361,7 +363,22 @@ function heldName(park: FbPark, held: Held): string {
 }
 
 
-export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: HTMLElement; readonly room?: () => number }, on: FbHandlers): FbScreen {
+/** A pen's gate board as drawn, in CSS pixels. */
+export interface PenSign {
+  readonly pen: number
+  readonly left: number
+  readonly top: number
+  readonly width: number
+  readonly height: number
+}
+
+/** The room a page over the watched zoo keeps, in CSS pixels: its left column, and its top (the move's bar and captions). */
+export interface WatchRoom {
+  readonly left: number
+  readonly top: number
+}
+
+export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: HTMLElement; readonly room?: () => WatchRoom }, on: FbHandlers): FbScreen {
   const { overlay } = host
   const unmount = mountOverlay(overlay)
   const style = document.createElement('style')
@@ -639,12 +656,20 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const a = mid(from), b = mid(to)
     let arrow: string
     if (tm.turnOnly) {
-      // A turning arrow round the pen's middle, three quarters of a circle.
-      const r = Math.max(18, Math.min(60, Math.hypot(from[1]!.x - from[0]!.x, from[1]!.y - from[0]!.y) * 0.3))
-      const s0 = { x: a.x + r, y: a.y }, s1 = { x: a.x, y: a.y - r }
-      arrow = `<path d="M${s0.x.toFixed(0)} ${s0.y.toFixed(0)}A${r.toFixed(0)} ${(r * 0.6).toFixed(0)} 0 1 1 ${s1.x.toFixed(0)} ${(a.y - r * 0.6).toFixed(0)}" fill="none" stroke="#123849" stroke-width="7" stroke-linecap="round"/>` +
-        `<path d="M${s0.x.toFixed(0)} ${s0.y.toFixed(0)}A${r.toFixed(0)} ${(r * 0.6).toFixed(0)} 0 1 1 ${s1.x.toFixed(0)} ${(a.y - r * 0.6).toFixed(0)}" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>` +
-        `<path d="M0 -10L16 0L0 10Z" fill="${ink}" stroke="#123849" stroke-width="2.5" transform="translate(${s1.x.toFixed(0)} ${(a.y - r * 0.6).toFixed(0)})"/>`
+      // Round twenty-four (round twenty-three's turning circle read as "turn the camera"): the gate goes round the pen.
+      // The arrow runs along the pen's own fence, the short way, from the gate where it stands to where the turn puts
+      // it, and a gate is drawn there: the pen turns, not the view.
+      const path = gateRound(tm.square.from, tm.square.side, tm.gates.from, tm.gates.to).map((p) => pt(p.x * M, p.y * M))
+      if (path.some((p) => p === null)) return
+      const ps = path as { x: number; y: number }[]
+      const end = ps[ps.length - 1]!, prev = ps[ps.length - 2] ?? ps[0]!
+      const angle = (Math.atan2(end.y - prev.y, end.x - prev.x) * 180) / Math.PI
+      const line = `M${ps.map((p) => `${p.x.toFixed(0)} ${p.y.toFixed(0)}`).join('L')}`
+      const gate = (p: { x: number; y: number }, fill: string) => `<rect x="${(p.x - 9).toFixed(0)}" y="${(p.y - 6).toFixed(0)}" width="18" height="12" rx="2" fill="${fill}" stroke="#123849" stroke-width="2.5"/>`
+      arrow = gate(ps[0]!, '#ffb92899') +
+        `<path d="${line}" fill="none" stroke="#123849" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="${line}" fill="none" stroke="${ink}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<path d="M-2 -11L16 0L-2 11Z" fill="${ink}" stroke="#123849" stroke-width="2.5" transform="translate(${end.x.toFixed(0)} ${end.y.toFixed(0)}) rotate(${angle.toFixed(0)})"/>` +
+        gate(end, ink)
     } else {
       const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
       const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len, end = { x: b.x - ux * 14, y: b.y - uy * 14 }
@@ -1005,6 +1030,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   // Each gate sign's name is a button over the board (R111: "if players want to name their dinosaurs, we
   // should let them do that"): one click opens its card with the name ready to type over.
   const names: HTMLButtonElement[] = []
+  /** The gate boards the last frame placed, for signs(). */
+  let lastBoards: readonly EntityView[] = []
   const daysChips: HTMLElement[] = []
   const drawNames = (m: FbModel, entities: readonly EntityView[]) => {
     const on = m.phase.kind === 'build' && m.held === null
@@ -1279,7 +1306,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let offeredBefore: { x: number; columns: number; bought: number } | null = null
   let soldBoard: { x: number; columns: number; until: number } | null = null
   let layingFrom: number | null = null
-  let owner: { moment: OwnerMoment; pens: number; day: number; from: number; shown: boolean } | null = null
+  let owner: { moment: OwnerMoment; pens: number; day: number; from: number; shown: boolean; shownAt?: number } | null = null
   /** The park the last frame drew: the owner's moments are arrivals, read against it. */
   let ownerPark: FbPark | null = null
   return {
@@ -1379,6 +1406,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // Said, it goes at the next part, a part in hand, or a day run (seed 1 after core round eleven: "Underwhelmed?" stood
       // from the headline into the IPO in place of the Ice Age's sentence, no part placed after the tyrannosaur).
       if (owner?.shown && (m.park.pens.length !== owner.pens || m.held !== null || m.park.day !== owner.day)) { ownerSaid.add(owner.moment); owner = null }
+      // Round twenty-four (round twenty-three's dull list: his "Personally I recommend..." stood over the advisor's tower
+      // move until a part went down): his line first, kept word for word, then the move's line after it.
+      if (owner?.shown && f.towerMove && clock - (owner.shownAt ?? clock) >= FB_VIEW.ownerThenMoveSeconds) { ownerSaid.add(owner.moment); owner = null }
       // The eye is named before the owner's raptor line (and a lack before his tower line) that comes with it (the words lane's item 3; stranger N met
       // the eye's rule only after lifting a pen, the raptor line having stood in its place); the raptor line follows a beat later.
       const introFirst = intro !== null && (owner?.moment === 'expect' || owner?.moment === 'tower') && clock - intro.from < FB_VIEW.introBeatSeconds
@@ -1387,7 +1417,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // same click stood over it until the next part dropped it unread (first-half-check, seed 1's tyrannosaur
       // after core round eleven: "Biscuit is fed" in place of "Underwhelmed?").
       if (ownerNow && owner && !owner.shown) {
-        owner = { ...owner, shown: true, pens: m.park.pens.length, day: m.park.day }
+        owner = { ...owner, shown: true, shownAt: clock, pens: m.park.pens.length, day: m.park.day }
         advisor.hush()
       }
       // Nowhere this way round: said only when no other way round fits either (stranger I, 227, 261, 266: "No room
@@ -1558,6 +1588,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const sold = soldBoard ? salePieces(soldBoard.x, 0, soldBoard.columns, H, 'bought') : []
       const drawn = sold.length ? [...base, ...sold] : base
       drawNames(m, drawn)
+      lastBoards = drawn.filter((e) => e.asset === 'prop.sign.gate')
       drawLost(m)
       drawSale(m)
       drawBrushes(drawn)
@@ -1567,11 +1598,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         ghost,
         pens: fbPenPlans(m.park),
         marks,
-        opening: fbOpening(m.park),
+        opening: host.room ? fbBuilt(m.park) : fbOpening(m.park),
         // art/morning2: the opening frames the park in the room beside the palette; the morning's, the whole park.
         // Round twenty-three: a page over the watched zoo (the move's chat) keeps the window's left for itself.
-        paletteRight: host.room ? host.room() : pal.el.hidden ? 0 : Math.max(0, pal.el.getBoundingClientRect().right - overlay.getBoundingClientRect().left),
-        whole: m.morning,
+        roomTop: host.room ? host.room().top : 0,
+        paletteRight: host.room ? host.room().left : pal.el.hidden ? 0 : Math.max(0, pal.el.getBoundingClientRect().right - overlay.getBoundingClientRect().left),
+        // Round twenty-four: the watched zoo (the move's) is fitted whole in the room beside and below the page over it, so no sign is under that page.
+        whole: m.morning || host.room !== undefined,
         meadow: fbMeadow(m.park),
         dressed: true,
         pointing: hand === null && m.phase.kind === 'build' && m.held !== null,
@@ -1588,6 +1621,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     screenAt(cell) {
       const c = cellCentre(cell)
       return scene.toScreen(c.x, c.z) ?? null
+    },
+    signs() {
+      const drawnBoards = scene.boards().filter((d) => d.asset === 'prop.sign.gate')
+      return lastBoards.flatMap((e) => {
+        const d = drawnBoards.find((b) => Math.abs(b.x - e.at.x) < 0.5 && Math.abs(b.z - e.at.z) < 0.5)
+        return d ? [{ pen: Number(e.key.split(':')[1]), left: d.left, top: d.top, width: d.width, height: d.height }] : []
+      })
     },
     lostOpen: () => !lostCard.el.hidden,
     react(text, secs) {
