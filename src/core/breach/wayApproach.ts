@@ -28,6 +28,7 @@ import { cellOf } from '../geom/grid.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { rayHit, type Collider } from '../geom/shapes.ts'
 import { LEVEL_WORLD } from '../data/level.ts'
+import * as exact from '../geom/exactMath.ts'
 
 export interface WayPlace {
   readonly kind: 'airfield' | 'town' | 'job' | 'station' | 'checkpoint'
@@ -128,7 +129,7 @@ function gateIn(c: Collider): Collider[] {
   const parts = /^groundFence:(\d+):(\d+):(\d+)$/.exec(c.id)
   if (parts === null || c.shape.kind !== 'wall') return [c]
   const { a, b } = c.shape
-  const len = Math.hypot(b.x - a.x, b.z - a.z)
+  const len = exact.hypot2(b.x - a.x, b.z - a.z)
   const t = Math.max(0, (len - LEVEL_WORLD.gateWidth) / 2 / len)
   const id = `groundFence:${parts[1]}:gate:${parts[3]}`
   return [

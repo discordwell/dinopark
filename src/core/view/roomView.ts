@@ -15,6 +15,7 @@ import { KEEPER_GATE, ROOM, ROOM_LOOK } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** STAND-IN names, one per art/rooms piece: the swap to Astra's art is a change here (zone.hatch, gate.wicket, ...). */
 const STAND_IN = {
@@ -34,9 +35,9 @@ const STAND_IN = {
 export const FLOOR_Y = -ROOM.floorDepthMetres
 
 /** An entity's facing (local +Z turned) that looks along `dir`. */
-const facingAlong = (dir: Vec2): number => Math.atan2(dir.x, dir.z)
+const facingAlong = (dir: Vec2): number => exact.atan2(dir.x, dir.z)
 /** The facing that lays a span's local +X along `dir`. */
-const spanAlong = (dir: Vec2): number => Math.atan2(-dir.z, dir.x)
+const spanAlong = (dir: Vec2): number => exact.atan2(-dir.z, dir.x)
 const at3 = (p: Vec2, y: number): Vec3 => v3(p.x, y, p.z)
 
 /** Whether you are below ground under the zone's room (in a tunnel or the room). */
@@ -61,7 +62,7 @@ export function keeperGaps(level: BreachLevel, entities: readonly EntityView[]):
     if (m === null || e.length === null) return [e]
     const h = room.hatches.find((x) => x.pen === Number(m[1]))
     if (h === undefined) return [e]
-    const alongX = Math.abs(Math.sin(e.facing)) < 0.5
+    const alongX = Math.abs(exact.sin(e.facing)) < 0.5
     const [along, across, gAlong, gAcross] = alongX ? [e.at.x, e.at.z, h.gate.at.x, h.gate.at.z] : [e.at.z, e.at.x, h.gate.at.z, h.gate.at.x]
     if (Math.abs(across - gAcross) > 0.5 || Math.abs(gAlong - along) > e.length / 2) return [e]
     const pieces: [number, number][] = [[along - e.length / 2, gAlong - half], [gAlong + half, along + e.length / 2]]
@@ -104,7 +105,7 @@ export function roomScenery(level: BreachLevel): EntityView[] {
   }
   room.hatches.forEach((h, i) => {
     const run = { x: h.at.x - h.mouth.x, z: h.at.z - h.mouth.z }
-    const len = Math.hypot(run.x, run.z)
+    const len = exact.hypot2(run.x, run.z)
     const dir = len > 0 ? { x: run.x / len, z: run.z / len } : forward(h.facing + Math.PI)
     const end = { x: h.at.x + dir.x * ROOM_LOOK.pastLadderMetres, z: h.at.z + dir.z * ROOM_LOOK.pastLadderMetres }
     const whole = len + ROOM_LOOK.pastLadderMetres
@@ -164,7 +165,7 @@ export function roomLamps(level: BreachLevel, b: Pick<BreachState, 'player'>): L
       lamps.push({ key: `lamp:room:tunnel:${i}:${s}`, at: v3(h.at.x + (h.mouth.x - h.at.x) * t, FLOOR_Y, h.at.z + (h.mouth.z - h.at.z) * t), lightY: FLOOR_Y + L.tunnelHeightMetres - 0.2, colour: L.lampColour, on: true })
     }
   })
-  const gap = (l: LampView): number => Math.hypot(l.at.x - b.player.at.x, l.at.z - b.player.at.z)
+  const gap = (l: LampView): number => exact.hypot2(l.at.x - b.player.at.x, l.at.z - b.player.at.z)
   return lamps.sort((p, q) => gap(p) - gap(q)).slice(0, L.most)
 }
 

@@ -24,6 +24,7 @@ import { levelColliders } from '../../../level/geometry.ts'
 import { feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
 import { localNextPoint } from '../way.ts'
+import * as exact from '../../geom/exactMath.ts'
 import { holderHome, holderOf, inHeldPen } from '../roomPlace.ts'
 
 type Hit = AnimalTickResult['hits'][number]
@@ -385,8 +386,8 @@ export function shadowSpot(level: BreachLevel, a: Actor, attention: ActorAttenti
   const pack = a.pack === null ? undefined : level.packs.find((p) => p.id === a.pack)
   const fan = pack === undefined ? 0 : ((indexInPack(level, a) - (pack.count - 1) / 2) * COMPANION.fanDegrees * Math.PI) / 180
   const along = gap <= EPSILON ? { x: 0, z: 0 } : { x: ((a.at.x - player.x) / gap) * COMPANION.shadowMetres, z: ((a.at.z - player.z) / gap) * COMPANION.shadowMetres }
-  const c = Math.cos(fan)
-  const s = Math.sin(fan)
+  const c = exact.cos(fan)
+  const s = exact.sin(fan)
   let spot = { x: player.x + along.x * c - along.z * s, z: player.z + along.x * s + along.z * c }
   const home = (attention.by === 'sight' || isNoise(attention.by)) && pack !== undefined ? (holderHome(level, pack.id, player) ?? cellCentreWorld(pack.cell, level.cellWorldMetres)) : null
   if (home !== null && pack !== undefined) {
@@ -450,7 +451,7 @@ function searchRound(t: Tick, a: Actor, relay: Vec2): Actor {
   const pack = t.level.packs.find((p) => p.id === a.pack)
   const share = pack === undefined ? 0 : indexInPack(t.level, a) / pack.count
   const turn = ((t.input.tick as number) / TICK_HZ) * ((RELAY_SEARCH.turnDegreesPerSecond * Math.PI) / 180) + share * 2 * Math.PI
-  const spot = { x: relay.x + Math.sin(turn) * RELAY_SEARCH.circleMetres, z: relay.z + Math.cos(turn) * RELAY_SEARCH.circleMetres }
+  const spot = { x: relay.x + exact.sin(turn) * RELAY_SEARCH.circleMetres, z: relay.z + exact.cos(turn) * RELAY_SEARCH.circleMetres }
   return walkTo(t, a, spot, speedOf(a.kind))
 }
 
@@ -503,7 +504,7 @@ function givingWay(t: Tick, a: Actor): Actor {
   const r = Math.max(off, SCENE_HOLD.standMetres)
   // Aimed past the middle's edge by what counts as arrived, so it stops outside it.
   const yaw = t.player.yaw + (Math.abs(bearing) < middle ? side * (middle + ARRIVED / r) : bearing)
-  const spot = { x: t.player.at.x - Math.sin(yaw) * r, z: t.player.at.z - Math.cos(yaw) * r }
+  const spot = { x: t.player.at.x - exact.sin(yaw) * r, z: t.player.at.z - exact.cos(yaw) * r }
   const standing: Actor = a.mode === 'crouch' || a.mode === 'leap' ? { ...a, mode: 'stalk', timer: 0, shown: 0 } : { ...a, shown: 0 }
   const moved = distance(a.at, spot) <= ARRIVED ? standing : walkTo(t, standing, spot, speedOf(a.kind))
   return { ...moved, facing: yawTo(moved.at, scene.man) }
@@ -647,7 +648,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
     }
     case 'leap': {
       const step = FODDER.leapSpeed * dt
-      const at = moveCircle(levelColliders(t.level), a.at, { x: -Math.sin(a.facing) * step, z: -Math.cos(a.facing) * step }, t.level.geometry.agentRadius).position
+      const at = moveCircle(levelColliders(t.level), a.at, { x: -exact.sin(a.facing) * step, z: -exact.cos(a.facing) * step }, t.level.geometry.agentRadius).position
       if (!t.packSafe && distance(at, t.player.at) <= REACH.fodderMetres + EPSILON) {
         // R77, R123: one pounce never costs more than one life: a leap after the first this tick, or
         // in the moments after a member stepped in, is spent, and the leaper lands beside you.
@@ -697,7 +698,7 @@ function crouchFor(t: Tick, a: Actor): number {
 
 /** The signed angle from yaw `from` to yaw `to`, in (-pi, pi]. */
 function turnFrom(from: number, to: number): number {
-  return Math.atan2(Math.sin(to - from), Math.cos(to - from))
+  return exact.atan2(exact.sin(to - from), exact.cos(to - from))
 }
 
 /** R125, R154: it stands in your view: within `FODDER.stalkMetres` and in your frame (R139's, `inFrame`). */
@@ -750,10 +751,10 @@ function edgeSpot(t: Tick, a: Actor, metres: number, peek = false): Vec2 {
     const off = turnFrom(at, want)
     const step = (4 * ARRIVED) / metres
     const yaw = Math.abs(off) <= step ? want : at + Math.sign(off) * step
-    return { x: p.at.x - Math.sin(yaw) * metres, z: p.at.z - Math.cos(yaw) * metres }
+    return { x: p.at.x - exact.sin(yaw) * metres, z: p.at.z - exact.cos(yaw) * metres }
   }
   const yaw = p.yaw + (Math.abs(now) >= edge ? now : (now < 0 ? -1 : 1) * edge)
-  return { x: p.at.x - Math.sin(yaw) * metres, z: p.at.z - Math.cos(yaw) * metres }
+  return { x: p.at.x - exact.sin(yaw) * metres, z: p.at.z - exact.cos(yaw) * metres }
 }
 
 /** Round eighteen: a pack's waiting other is showing itself now: `FODDER.peek.forSeconds` of every `everySeconds`, each at its own time. */
@@ -781,7 +782,7 @@ function showSpot(t: Tick, a: Actor): { spot: Vec2; inSight: boolean } {
   const inSight = Math.abs(off) <= step + EPSILON
   const yaw = inSight ? want : now + Math.sign(off) * step
   const r = inSight ? FODDER.showMetres : Math.max(FODDER.showMetres, Math.min(distance(a.at, p.at), FODDER.circleMetres))
-  return { spot: { x: p.at.x - Math.sin(yaw) * r, z: p.at.z - Math.cos(yaw) * r }, inSight }
+  return { spot: { x: p.at.x - exact.sin(yaw) * r, z: p.at.z - exact.cos(yaw) * r }, inSight }
 }
 
 // ---------------------------------------------------------------- large animals (r70, r71, r82, section 5)
@@ -854,7 +855,7 @@ function stepLarge(t: Tick, a: Actor): Actor {
         return reaches(t, moved.at) ? attacked(t, moved) : moved
       }
       const step = paceOf(a) * dt
-      const at = moveCircle(levelColliders(t.level), a.at, { x: -Math.sin(a.facing) * step, z: -Math.cos(a.facing) * step }, t.level.geometry.agentRadius).position
+      const at = moveCircle(levelColliders(t.level), a.at, { x: -exact.sin(a.facing) * step, z: -exact.cos(a.facing) * step }, t.level.geometry.agentRadius).position
       const moved = { ...a, at, timer: a.timer - dt }
       if (reaches(t, at)) return attacked(t, moved, true)
       return moved.timer <= EPSILON ? { ...moved, mode: 'rest', timer: LARGE.restWalkCells } : moved
@@ -1371,12 +1372,12 @@ function sees(t: Tick, from: Vec2): boolean {
 function yawTo(a: Vec2, b: Vec2): number {
   const d = sub(b, a)
   // `+ 0` turns atan2's -0 (due north, d.x === 0) into 0: JSON writes -0 as 0, and state must round-trip.
-  return d.x === 0 && d.z === 0 ? 0 : Math.atan2(-d.x, -d.z) + 0
+  return d.x === 0 && d.z === 0 ? 0 : exact.atan2(-d.x, -d.z) + 0
 }
 
 function ahead(t: Tick, at: Vec2, facing: number, speed: number): Vec2 {
   const step = speed * TICK_SECONDS
-  return moveCircle(levelColliders(t.level), at, { x: -Math.sin(facing) * step, z: -Math.cos(facing) * step }, t.level.geometry.agentRadius).position
+  return moveCircle(levelColliders(t.level), at, { x: -exact.sin(facing) * step, z: -exact.cos(facing) * step }, t.level.geometry.agentRadius).position
 }
 
 /** R126 (e): a step or two toward you at LARGE.plantSpeed, LARGE.plantMetres in all, then planted, facing you. */
@@ -1418,7 +1419,7 @@ function walkPoint(t: Tick, from: Vec2, to: Vec2, speed: number): { at: Vec2; fa
   const next = blocked ? (localNextPoint(t.level, from, goal) ?? goal) : to
   const step = Math.min(speed * TICK_SECONDS, distance(from, next))
   const facing = yawTo(from, next)
-  const at = moveCircle(set, from, { x: -Math.sin(facing) * step, z: -Math.cos(facing) * step }, t.level.geometry.agentRadius).position
+  const at = moveCircle(set, from, { x: -exact.sin(facing) * step, z: -exact.cos(facing) * step }, t.level.geometry.agentRadius).position
   return { at, facing }
 }
 

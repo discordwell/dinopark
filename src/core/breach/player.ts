@@ -13,6 +13,7 @@ import { walkBelow } from './roomPlace.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { add, distance, dot, forward, length, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** One tick of movement with `moveCircle` against `levelColliders(level)`. Returns the new player and the cells walked. */
 export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number): { readonly player: PlayerState; readonly walkedCells: number } {
@@ -146,7 +147,7 @@ function slideAlong(set: ReturnType<typeof levelColliders>, from: Vec2, step: Ve
   if (span === 0) return null
   const u = scale(axis, 1 / span)
   const lean = dot(step, u)
-  if (Math.abs(lean) < Math.sin((PLAYER.slideLeanDegrees * Math.PI) / 180) * metres) return null
+  if (Math.abs(lean) < exact.sin((PLAYER.slideLeanDegrees * Math.PI) / 180) * metres) return null
   return scale(u, lean > 0 ? metres : -metres)
 }
 

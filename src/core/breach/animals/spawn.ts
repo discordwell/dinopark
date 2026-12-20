@@ -6,6 +6,7 @@ import { FODDER } from '../../data/animals.ts'
 import { PACKS, SPECIES } from '../../data/species.ts'
 import { actorId, cellCentreWorld } from '../../ids.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
+import * as exact from '../../geom/exactMath.ts'
 import { holderSpot } from '../roomPlace.ts'
 
 /** Large animals hold -1 rounds: rifle fire does not stop them (r81). */
@@ -80,7 +81,7 @@ export function feedingSpot(level: BreachLevel, pack: LevelPack, i: number, tick
   const sharing = level.packs.filter((p) => p.cell === pack.cell)
   const k = Math.max(0, sharing.indexOf(pack))
   const angle = (2 * Math.PI * (i * sharing.length + k)) / Math.max(1, pack.count * sharing.length)
-  return { x: c.x + Math.cos(angle) * FODDER.feedSpreadMetres, z: c.z + Math.sin(angle) * FODDER.feedSpreadMetres }
+  return { x: c.x + exact.cos(angle) * FODDER.feedSpreadMetres, z: c.z + exact.sin(angle) * FODDER.feedSpreadMetres }
 }
 
 /** A pack animal's place in its pack (ids run in spawn order, a pack's together); 0 for any other. */

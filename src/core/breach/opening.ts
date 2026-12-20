@@ -14,6 +14,7 @@ import { TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { add, distance, forward, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { movePlayer, stride, wrapAngle } from './player.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** A point of the plan: `u` metres to the right of a person walking in, `v` metres in from the door. */
 export interface PlanPoint {
@@ -47,7 +48,7 @@ export function planPoint(level: BreachLevel, at: Vec2): PlanPoint {
 }
 
 /** The yaw that looks from `a` to `b`. */
-const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z)) + 0
+const yawTo = (a: Vec2, b: Vec2): number => exact.atan2(-(b.x - a.x), -(b.z - a.z)) + 0
 
 /** Where you stand at the cut: in the dome, facing the console, with full sprint. */
 export function openingPlayer(level: BreachLevel): PlayerState {
@@ -114,7 +115,7 @@ function inDome(p: PlanPoint): boolean {
   const c = OPENING_PLAN.console
   // R71: the console stops you.
   const atConsole = Math.abs(p.u - c.u) <= c.halfWidth + PLAYER.radius && Math.abs(p.v - c.v) <= c.halfDepth + PLAYER.radius
-  return !atConsole && p.u * p.u + (p.v - DOME_CENTRE_V) ** 2 <= r * r
+  return !atConsole && p.u * p.u + exact.square(p.v - DOME_CENTRE_V) <= r * r
 }
 
 function inTunnel(p: PlanPoint): boolean {
@@ -339,7 +340,7 @@ function inTheFrame(level: BreachLevel, player: PlayerState, at: Vec2): boolean 
 
 /** Whether the plan's air holds the line from `a` to `b`: the dome, the tunnel and beyond the doorway, its walls whole. */
 function planSees(a: PlanPoint, b: PlanPoint): boolean {
-  const steps = Math.ceil(Math.hypot(b.u - a.u, b.v - a.v) / OPENING.sightStepMetres)
+  const steps = Math.ceil(exact.hypot2(b.u - a.u, b.v - a.v) / OPENING.sightStepMetres)
   for (let i = 0; i <= steps; i++) {
     const k = steps === 0 ? 0 : i / steps
     if (!planAir({ u: a.u + (b.u - a.u) * k, v: a.v + (b.v - a.v) * k })) return false
@@ -349,7 +350,7 @@ function planSees(a: PlanPoint, b: PlanPoint): boolean {
 
 /** The plan's air: out beyond the door, the tunnel wall to wall, the dome to its wall (the console is a desk, seen over). */
 function planAir(p: PlanPoint): boolean {
-  return p.v < 0 || (Math.abs(p.u) <= OPENING_PLAN.tunnel.widthMetres / 2 && p.v <= MOUTH_V) || p.u * p.u + (p.v - DOME_CENTRE_V) ** 2 <= OPENING_PLAN.domeRadiusMetres ** 2
+  return p.v < 0 || (Math.abs(p.u) <= OPENING_PLAN.tunnel.widthMetres / 2 && p.v <= MOUTH_V) || p.u * p.u + exact.square(p.v - DOME_CENTRE_V) <= exact.square(OPENING_PLAN.domeRadiusMetres)
 }
 
 /** R51 `map`: whether `at` is within reach of the map. */

@@ -34,6 +34,7 @@ import type { Vec2 } from '../core/geom/vec2.ts'
 import { HELD_05 } from '../core/data/held.ts'
 import { bandOf, ownsItsNight, type Band, type BandSite } from '../core/frontback/band.ts'
 import { nightSiteOf } from './band.ts'
+import * as exact from '../core/geom/exactMath.ts'
 
 export function generateBreachLevel(park: PublicPark, risk: RiskRecord, seed: Seed, held: Held05 = HELD_05): BreachLevel {
   return generateWithDraws(park, risk, seed, {}, held)
@@ -513,7 +514,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
   const packs: LevelPack[] = []
   // R30: no compy pack begins within 4 cells of the door; one whose job is that close feeds at the job beyond with the fewest.
   const restart = doors.bunker.outside
-  const clear = (c: SiteCell): boolean => Math.hypot(cellX(c) - cellX(restart), cellY(c) - cellY(restart)) > DOOR.clearCells
+  const clear = (c: SiteCell): boolean => exact.hypot2(cellX(c) - cellX(restart), cellY(c) - cellY(restart)) > DOOR.clearCells
   const awayFromDoor = (c: SiteCell): SiteCell => {
     if (clear(c)) return c
     const count = (r: LevelRelay): number => packs.filter((p) => p.cell === r.cell).length
@@ -550,7 +551,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
   // 05 rule 12: the park's own loose hunters at their back gates, a guard at each job but the first, one beside
   // every stretch of a likely walk; two to a pack at most. The park's packs the band keeps asleep all night are
   // not placed (they never wake), and the door's pair is rule 1's, placed below with the rifle at the door.
-  const cellsApart = (a: SiteCell, b: SiteCell): number => Math.hypot(cellX(a) - cellX(b), cellY(a) - cellY(b))
+  const cellsApart = (a: SiteCell, b: SiteCell): number => exact.hypot2(cellX(a) - cellX(b), cellY(a) - cellY(b))
   // The band's draw of how far a pack's nearest animal stands from the way beside it (BandPack.nearM): from the
   // middle of the nearest cell of the band's walk beside the pack's cell (else of the paving), toward the pack's
   // cell, that far; at its cell's middle where the way is not beside it or something solid stands between.
@@ -562,7 +563,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
       .sort((a, b) => Number(bandWalk.has(b)) - Number(bandWalk.has(a)) || cellsApart(a, node) - cellsApart(b, node) || a - b)[0]
     if (way === undefined) return { cell: node, at: null }
     const from = cellCentreWorld(way, m)
-    const d = Math.hypot(centre.x - from.x, centre.z - from.z)
+    const d = exact.hypot2(centre.x - from.x, centre.z - from.z)
     const at = { x: from.x + ((centre.x - from.x) * nearM) / d, z: from.z + ((centre.z - from.z) * nearM) / d }
     const cell = cellOfWorld(at, m)
     const byDoor = cell !== null && Math.max(Math.abs(cellX(cell) - cellX(restart)), Math.abs(cellY(cell) - cellY(restart))) <= 1
@@ -597,7 +598,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     const role = a && SPECIES[a.species].breach.role.kind
     if (a === undefined || (role !== 'large' && role !== 'gentle')) continue
     const home = cellCentreWorld(a.cells[Math.floor(a.cells.length / 2)]!, m)
-    const near = [...relays].sort((x, y) => Math.hypot(x.box.x - home.x, x.box.z - home.z) - Math.hypot(y.box.x - home.x, y.box.z - home.z) || x.id - y.id).slice(0, LEADER_PATROL.jobs)
+    const near = [...relays].sort((x, y) => exact.hypot2(x.box.x - home.x, x.box.z - home.z) - exact.hypot2(y.box.x - home.x, y.box.z - home.z) || x.id - y.id).slice(0, LEADER_PATROL.jobs)
     patrols.set(id, [home, ...near.map((r) => cellCentreWorld(r.cell, m))])
   }
   const beatOf = (pen: number): readonly SiteCell[] => (patrols.get(pen) ?? []).map((p) => cellOfWorld(p, m) as SiteCell)
@@ -671,7 +672,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     const middle = best.steps / 2
     const spot = best.cells
       .map(({ c, at }, i) => ({ c, at, i }))
-      .filter(({ c }) => Math.hypot(cellX(c) - cellX(restart), cellY(c) - cellY(restart)) > DOOR.feedingClearCells)
+      .filter(({ c }) => exact.hypot2(cellX(c) - cellX(restart), cellY(c) - cellY(restart)) > DOOR.feedingClearCells)
       // On the walk where it can be, else on the ground the tour crosses (an open pen, a meadow).
       .sort((a, b) => Number(grid[b.c] === 'path') - Number(grid[a.c] === 'path') || Math.abs(a.at - middle) - Math.abs(b.at - middle) || a.i - b.i)[0]?.c
     return { steps: best.steps, spot }
@@ -693,7 +694,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
   for (const den of animals.filter((a) => a.night === 'den')) {
     const centre = cellCentreWorld(den.cells[Math.floor(den.cells.length / 2)]!, m)
     const free = packs.filter((p) => p.species === 'velociraptor' && p.den === undefined && !(pair !== null && p.cell === pair.cell && p.at === pair.at))
-    const nearest = free.sort((a, b) => Math.hypot(cellCentreWorld(a.cell, m).x - centre.x, cellCentreWorld(a.cell, m).z - centre.z) - Math.hypot(cellCentreWorld(b.cell, m).x - centre.x, cellCentreWorld(b.cell, m).z - centre.z) || a.id - b.id)[0]
+    const nearest = free.sort((a, b) => exact.hypot2(cellCentreWorld(a.cell, m).x - centre.x, cellCentreWorld(a.cell, m).z - centre.z) - exact.hypot2(cellCentreWorld(b.cell, m).x - centre.x, cellCentreWorld(b.cell, m).z - centre.z) || a.id - b.id)[0]
     if (nearest === undefined) continue
     packs[packs.indexOf(nearest)] = { ...nearest, cell: cellOfWorld(centre, m) as SiteCell, at: centre, den: den.pen, truce: true }
   }
@@ -704,7 +705,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
   if (park.overrunPairs !== undefined) {
     const home = cellCentreWorld(strongpoint, m)
     const back = [...walked].reverse().map((c) => cellCentreWorld(c, m))
-    const near = (p: LevelPack): number => Math.hypot(cellCentreWorld(p.cell, m).x - home.x, cellCentreWorld(p.cell, m).z - home.z)
+    const near = (p: LevelPack): number => exact.hypot2(cellCentreWorld(p.cell, m).x - home.x, cellCentreWorld(p.cell, m).z - home.z)
     for (let i = 0; i < park.overrunPairs; i++) {
       const free = packs.filter((p) => p.species === 'velociraptor' && p.den === undefined && !overrun.includes(p.id) && p.cause.kind !== 'headline' && !(pair !== null && p.cell === pair.cell && p.at === pair.at))
       const take = free.sort((a, b) => near(a) - near(b) || a.id - b.id)[0]
@@ -785,7 +786,7 @@ function doorPair(walk: readonly Vec2[], colliders: ReturnType<typeof createColl
     for (let i = 1; i < walk.length; i++) {
       const a = walk[i - 1] as Vec2
       const b = walk[i] as Vec2
-      const len = Math.hypot(b.x - a.x, b.z - a.z)
+      const len = exact.hypot2(b.x - a.x, b.z - a.z)
       if (len <= 0) continue
       const dir = { x: (b.x - a.x) / len, z: (b.z - a.z) / len }
       if (left <= len) return { at: { x: a.x + dir.x * left, z: a.z + dir.z * left }, dir }
@@ -871,7 +872,7 @@ function openingPlace(door: Door, headline: SpeciesId): BreachLevel['opening'] {
   const dx = cellX(door.outside) - cellX(door.inside)
   const dy = cellY(door.outside) - cellY(door.inside)
   const at = { x: (cellX(door.inside) + 0.5 + dx / 2) * m, z: (cellY(door.inside) + 0.5 + dy / 2) * m }
-  const outward = Math.atan2(-dx, -dy) + 0
+  const outward = exact.atan2(-dx, -dy) + 0
   return { door: at, outward, pairCell: door.outside, pair: { large: headline, small: biteOf(headline) } }
 }
 

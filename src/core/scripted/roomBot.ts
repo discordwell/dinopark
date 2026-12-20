@@ -13,6 +13,7 @@ import { fieldTo, nextPoint } from '../breach/way.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { nextOpeningInput } from './breachBot.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** A night being played: the act now, every event so far, and how it ended if it did. */
 export interface Played {
@@ -22,7 +23,7 @@ export interface Played {
   readonly ended: BreachAct | null | 'ended'
 }
 
-const yawTo = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
+const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(to.z - from.z))
 
 /** One tick of `input`. */
 export function tick(p: Played, input: FirstPersonInput): Played {

@@ -10,6 +10,7 @@ import { rackAt } from '../breach/power.ts'
 import { WAY_TALL } from '../data/mapNight.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { breachScenery, breachView } from '../view/firstPersonView.ts'
+import * as exact from '../geom/exactMath.ts'
 
 export function placesWithNothingTall(act: BreachAct): readonly string[] {
   const { level } = act
@@ -28,7 +29,7 @@ export function placesWithNothingTall(act: BreachAct): readonly string[] {
   ]
   const gap = (t: (typeof tall)[number], at: { x: number; z: number }): number => {
     const size = assetSpec(t.asset).size
-    return Math.max(0, Math.hypot(t.at.x - at.x, t.at.z - at.z) - (Math.max(size[0], size[2]) * (t.scale ?? 1)) / 2)
+    return Math.max(0, exact.hypot2(t.at.x - at.x, t.at.z - at.z) - (Math.max(size[0], size[2]) * (t.scale ?? 1)) / 2)
   }
   return places.filter((p) => !tall.some((t) => gap(t, p.at) <= WAY_TALL.nearMetres)).map((p) => `${p.what} at ${p.at.x.toFixed(0)},${p.at.z.toFixed(0)}: nothing tall beside it`)
 }

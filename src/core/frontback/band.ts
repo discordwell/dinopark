@@ -19,6 +19,7 @@ import { BAND_05 as B } from '../data/frontBack.ts'
 import { SPECIES } from '../data/species.ts'
 import type { CutPark } from './cut.ts'
 import { H, W } from './park.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /** What a step is: on the guest path, the lane, bare ground, through a door, a pen's gate or fence, or inside a pen. */
 export type StepKind = 'path' | 'lane' | 'ground' | 'door' | 'gate' | 'fence' | 'pen'
@@ -174,9 +175,9 @@ export const ownsItsNight = (site: Pick<BandSite, 'grounds'>): boolean => (site.
 function spread(cells: readonly number[], n: number): number[] {
   if (!cells.length) return []
   const mx = cells.reduce((t, c) => t + col(c), 0) / cells.length, my = cells.reduce((t, c) => t + row(c), 0) / cells.length
-  const out = [cells.reduce((a, c) => (Math.hypot(col(c) - mx, row(c) - my) < Math.hypot(col(a) - mx, row(a) - my) ? c : a))]
+  const out = [cells.reduce((a, c) => (exact.hypot2(col(c) - mx, row(c) - my) < exact.hypot2(col(a) - mx, row(a) - my) ? c : a))]
   while (out.length < Math.min(n, cells.length)) {
-    const gap = (c: number): number => Math.min(...out.map((o) => Math.hypot(col(c) - col(o), row(c) - row(o))))
+    const gap = (c: number): number => Math.min(...out.map((o) => exact.hypot2(col(c) - col(o), row(c) - row(o))))
     out.push(cells.filter((c) => !out.includes(c)).reduce((a, c) => (gap(c) > gap(a) ? c : a)))
   }
   return out
@@ -197,7 +198,7 @@ function rng(seed: number): () => number {
 const col = (c: number): number => c % W
 const row = (c: number): number => Math.floor(c / W)
 const cheb = (a: number, b: number): number => Math.max(Math.abs(col(a) - col(b)), Math.abs(row(a) - row(b)))
-const metres = (a: number, b: number): number => B.cellM * Math.hypot(col(a) - col(b), row(a) - row(b))
+const metres = (a: number, b: number): number => B.cellM * exact.hypot2(col(a) - col(b), row(a) - row(b))
 
 interface Paths { readonly dist: Map<number, number>; readonly prev: Map<number, number> }
 

@@ -6,6 +6,7 @@
 import type { SiteCell } from '../../contract/ids.ts'
 import { PLAN_LOOK } from '../data/planLook.ts'
 import { cellCentreWorld, cellX, cellY } from '../ids.ts'
+import * as exact from '../geom/exactMath.ts'
 
 export interface Walker {
   readonly x: number
@@ -35,7 +36,7 @@ export function walkers(walk: readonly SiteCell[], cellMetres: number, seconds: 
     if (at < 0 || pauses.some((p) => p.at === at)) continue
     const from = points[at]!
     const to = cellCentreWorld(stop, cellMetres)
-    pauses.push({ at, seconds: PLAN_LOOK.guestStopSeconds, facing: Math.atan2(to.x - from.x, to.z - from.z) })
+    pauses.push({ at, seconds: PLAN_LOOK.guestStopSeconds, facing: exact.atan2(to.x - from.x, to.z - from.z) })
   }
   return round(points, count, seconds, PLAN_LOOK.guestSpeed, cellMetres * 0.12, pauses)
 }
@@ -71,7 +72,7 @@ export function keepers(cells: readonly SiteCell[], cellMetres: number, seconds:
 function round(points: readonly { readonly x: number; readonly z: number }[], count: number, seconds: number, speed: number, side: number, pauses: readonly Pause[] = []): Walker[] {
   const lengths = points.map((p, i) => {
     const q = points[(i + 1) % points.length]!
-    return Math.hypot(q.x - p.x, q.z - p.z)
+    return exact.hypot2(q.x - p.x, q.z - p.z)
   })
   const loop = lengths.reduce((a, b) => a + b, 0)
   if (loop === 0) return []
@@ -101,10 +102,10 @@ function round(points: readonly { readonly x: number; readonly z: number }[], co
     const t = still || lengths[k]! === 0 ? 0 : Math.min(1, (time * pace) / lengths[k]!)
     const dx = b.x - a.x
     const dz = b.z - a.z
-    const len = Math.hypot(dx, dz) || 1
+    const len = exact.hypot2(dx, dz) || 1
     // Two abreast: step to one side of the line's middle or the other.
     const offset = (i % 2 === 0 ? 1 : -1) * side
-    out.push({ x: a.x + dx * t + (-dz / len) * offset, z: a.z + dz * t + (dx / len) * offset, facing: still ? still.facing : Math.atan2(dx, dz), variant: i % PLAN_LOOK.guestOutfits, ...(still ? { clip: i % PLAN_LOOK.guestWaveEvery === 0 ? 'wave' : 'idle' } : {}) })
+    out.push({ x: a.x + dx * t + (-dz / len) * offset, z: a.z + dz * t + (dx / len) * offset, facing: still ? still.facing : exact.atan2(dx, dz), variant: i % PLAN_LOOK.guestOutfits, ...(still ? { clip: i % PLAN_LOOK.guestWaveEvery === 0 ? 'wave' : 'idle' } : {}) })
   }
   return out
 }

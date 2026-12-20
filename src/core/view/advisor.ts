@@ -15,6 +15,7 @@ import { walkCheck } from '../park/facts.ts'
 import { aimM, bestMove, moveSpecies, nextAnimal, plannedValueM, type Move } from '../ratings/advice.ts'
 import { FUNDING } from '../data/economy.ts'
 import { ipoValueM, seriesBToSpend } from '../ratings/funding.ts'
+import * as exact from '../geom/exactMath.ts'
 
 const line = (key: string, text: string): AdvisorLine => ({ key, text })
 
@@ -192,7 +193,7 @@ export function seatLines(previous: Pick<BuilderView, 'commandCenters' | 'pens'>
   const was = previous.commandCenters.find((c) => c.occupied)
   const seat = next.commandCenters.find((c) => c.occupied)
   if (!seat || (was && was.corner === seat.corner)) return []
-  const watched = next.pens.filter((p) => p.watched).sort((a, b) => Math.hypot(a.x - seat.x, a.z - seat.z) - Math.hypot(b.x - seat.x, b.z - seat.z))
+  const watched = next.pens.filter((p) => p.watched).sort((a, b) => exact.hypot2(a.x - seat.x, a.z - seat.z) - exact.hypot2(b.x - seat.x, b.z - seat.z))
   const nearest = watched[0]
   if (!nearest) return []
   return [line(`seat:${seat.corner}`, REACTION_LINES.seatNear.replace('{species}', SPECIES[nearest.species].name.toLowerCase()))]

@@ -20,6 +20,7 @@ import { consoleAdvice } from './advisor.ts'
 import { walkers } from './guests.ts'
 import { soundsFor } from './sounds.ts'
 import { commandCenters, meadowOf, openingGround, parkEntities, penPlans } from './parkPlan.ts'
+import * as exact from '../geom/exactMath.ts'
 
 const M = CELL_WORLD_METRES
 
@@ -252,7 +253,7 @@ function outside(park: OpenPark, pen: OpenPark['pens'][number], gate: SiteCell):
       const cell = cellAt(x, y)
       // Along a side, not at a corner, where it is as near another pen as its own.
       if (!along || cell === null || taken.has(cell)) continue
-      const d = Math.hypot(x + 0.5 - g.x, y + 0.5 - g.y)
+      const d = exact.hypot2(x + 0.5 - g.x, y + 0.5 - g.y)
       if (best === null || d < best.d) best = { x: x + 0.5, y: y + 0.5, d }
     }
   }

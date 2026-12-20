@@ -6,6 +6,7 @@
  */
 import type { FirstPersonView } from '../../contract/view.ts'
 import { BREACH_HUD, EYES, HURT_TOLD, NIGHT_PRINT, RED_WASH, STRIKE_MARK } from '../data/look.ts'
+import * as exact from '../geom/exactMath.ts'
 
 /**
  * The red edges: the bearings of the headline's tell and of each animal coming for you out of the frame, nearest first.
@@ -22,13 +23,13 @@ export function tellBearings(view: FirstPersonView, aspect: number, wash: boolea
   if (view.way !== undefined || !wash) return []
   const within = (key: string, metres: number): boolean => {
     const e = view.entities.find((x) => x.key === key)
-    return e !== undefined && Math.hypot(e.at.x - view.camera.at.x, e.at.z - view.camera.at.z) <= metres
+    return e !== undefined && exact.hypot2(e.at.x - view.camera.at.x, e.at.z - view.camera.at.z) <= metres
   }
   const out: number[] = []
   if (view.hud.headlineNear && within('headline', BREACH_HUD.tellMetres)) out.push(bearingOf(view, 'headline')!)
   // Lane/actors round two (both strangers: the raptor pack "was never on screen until one was already in the air at my
   // face"): an animal warning you or coming for you (its eyes marked) out of the frame shows on its side too.
-  const half = (Math.atan(Math.tan(((NIGHT_PRINT.fovDegrees / 2) * Math.PI) / 180) * aspect) * 180) / Math.PI
+  const half = (exact.atan(exact.tan(((NIGHT_PRINT.fovDegrees / 2) * Math.PI) / 180) * aspect) * 180) / Math.PI
   const coming = view.glints
     .filter((g) => g.kind === 'marked' && within(g.key, EYES.showMetres))
     .map((g) => ({ bearing: bearingOf(view, g.key)!, metres: distanceTo(view, g.key) }))
@@ -39,7 +40,7 @@ export function tellBearings(view: FirstPersonView, aspect: number, wash: boolea
 
 const distanceTo = (view: FirstPersonView, key: string): number => {
   const e = view.entities.find((x) => x.key === key)!
-  return Math.hypot(e.at.x - view.camera.at.x, e.at.z - view.camera.at.z)
+  return exact.hypot2(e.at.x - view.camera.at.x, e.at.z - view.camera.at.z)
 }
 
 /** Degrees clockwise from straight ahead to the entity keyed `key` (0 ahead, 90 to the right), or null when it is not in the view. */
@@ -49,9 +50,9 @@ export function bearingOf(view: FirstPersonView, key: string): number | null {
   const { at, yaw } = view.camera
   const dx = e.at.x - at.x
   const dz = e.at.z - at.z
-  const ahead = -dx * Math.sin(yaw) - dz * Math.cos(yaw)
-  const side = dx * Math.cos(yaw) - dz * Math.sin(yaw)
-  return ((Math.atan2(side, ahead) * 180) / Math.PI + 360) % 360
+  const ahead = -dx * exact.sin(yaw) - dz * exact.cos(yaw)
+  const side = dx * exact.cos(yaw) - dz * exact.sin(yaw)
+  return ((exact.atan2(side, ahead) * 180) / Math.PI + 360) % 360
 }
 
 /**
@@ -66,15 +67,15 @@ export function strikeMarks(view: FirstPersonView, aspect: number, seconds: numb
   const M = STRIKE_MARK
   const { at, yaw, fovDegrees } = view.camera
   // Look round twenty: a striker standing inside the frame is its own warning (R139: "in the frame for a second").
-  const halfWide = Math.atan(Math.tan((fovDegrees * Math.PI) / 360) * aspect)
+  const halfWide = exact.atan(exact.tan((fovDegrees * Math.PI) / 360) * aspect)
   const bearingOf = (tell: { readonly at: { readonly x: number; readonly z: number } }): number => {
     const [dx, dz] = [tell.at.x - at.x, tell.at.z - at.z]
-    return Math.atan2(dx * Math.cos(yaw) - dz * Math.sin(yaw), -dx * Math.sin(yaw) - dz * Math.cos(yaw))
+    return exact.atan2(dx * exact.cos(yaw) - dz * exact.sin(yaw), -dx * exact.sin(yaw) - dz * exact.cos(yaw))
   }
   return (view.hud.strikeTells ?? []).filter((tell) => Math.abs(bearingOf(tell)) > halfWide).map((tell) => {
     const bearing = bearingOf(tell)
     // The border's point on the bearing, as the haze's: ahead up, to the right right, behind down.
-    const [ux, uy] = [Math.sin(bearing), -Math.cos(bearing)]
+    const [ux, uy] = [exact.sin(bearing), -exact.cos(bearing)]
     const t = Math.min(aspect / 2 / Math.max(1e-9, Math.abs(ux)), 0.5 / Math.max(1e-9, Math.abs(uy)))
     const toGo = Math.min(1, Math.max(0, tell.inSeconds / M.leadSeconds))
     const hz = M.hzTo + (M.hzFrom - M.hzTo) * toGo

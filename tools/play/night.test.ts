@@ -1,5 +1,9 @@
 // The native night harness (tools/play/night.ts): the same acts give the same night, a night of waits steps fast, and
 // the scripted night player driven through the harness's actions plays the same game as when it drives the core itself.
+import { spawn, type ChildProcess } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { BreachAct, GameState } from '../../src/contract/game.ts'
 import type { BreachProfile } from '../../src/core/data/bot.ts'
@@ -38,7 +42,50 @@ function playActs(park: string, switches: DoorSwitches = {}): Summary {
   return night.end()
 }
 
+/** A night server on a free port, its transcript in `out`; resolves once it names its port. */
+function nightServer(park: string, out: string): Promise<{ readonly child: ChildProcess; readonly port: number }> {
+  return new Promise((done, fail) => {
+    const child = spawn(process.execPath, ['tools/play/night.ts', park, '-', '0', `--out=${out}`], { stdio: ['ignore', 'pipe', 'inherit'] })
+    let said = ''
+    child.stdout!.on('data', (d: Buffer) => {
+      said += d.toString()
+      const port = /at port (\d+)/.exec(said)?.[1]
+      if (port) done({ child, port: Number(port) })
+    })
+    child.on('error', fail)
+    child.on('exit', (code) => fail(new Error(`the night server exited ${code} before naming its port`)))
+  })
+}
+
 describe('the night harness', () => {
+  // His cold check (ADDENDUM 32): thirty acts on two servers at once gave byte-identical transcripts and summaries.
+  it('writes byte-identical transcripts for thirty acts sent to two servers at once', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'night-twice-'))
+    const outs = [join(dir, 'a'), join(dir, 'b')]
+    const servers = await Promise.all(outs.map((out) => nightServer('compact', out)))
+    try {
+      const send = (port: number, q: string): Promise<string> => fetch(`http://127.0.0.1:${port}/?${q}`).then((r) => r.text())
+      const said = await Promise.all(
+        servers.map(async ({ port }) => {
+          const replies = [await send(port, 'op=look')]
+          for (const words of [...ACTS, ...ACTS, ...ACTS]) replies.push(await send(port, `op=act&${words}`))
+          replies.push(await send(port, 'op=close'))
+          return replies.join('\n')
+        }),
+      )
+      await Promise.all(servers.map(({ child }) => new Promise((done) => (child.exitCode === null ? child.on('exit', done) : done(null)))))
+      expect(said[1]).toBe(said[0])
+      for (const file of ['transcript.jsonl', 'summary.json']) {
+        const [a, b] = outs.map((out) => readFileSync(join(out, file), 'utf8'))
+        expect(a!.split('\n').length).toBeGreaterThan(file === 'summary.json' ? 5 : 60)
+        expect(b).toBe(a)
+      }
+    } finally {
+      for (const { child } of servers) if (child.exitCode === null) child.kill()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }, 120_000)
+
   it('gives the same summary for the same acts on the same park and seed', () => {
     for (const [park, switches] of [['compact', {}], ['thin', {}], ['exposed', { way: 'map' }]] as const) {
       const first = playActs(park, switches)
@@ -121,4 +168,14 @@ describe('the scripted night player through the harness', () => {
       expect(through.summary.ended).toBe(direct.act === 'ending' ? direct.card.ending : null)
     }, 240_000)
   }
+
+  // Found by the batch runner (2026-12-20): under the map's night a held map stays up until M is pressed, and the
+  // harness held it, so the first-timer stood with the map raised all night and fired nothing; driving the core it escapes.
+  it("plays the same night on the map's night as it does driving the core", () => {
+    const { act, seed } = nightAtTheDoor('compact', 1, { way: 'map' })
+    const direct = botDirect(act, 'firstTimer')
+    const through = botThroughHarness(act, 'compact', seed, 'firstTimer')
+    expect(direct.act).toBe('ending')
+    expect(through.state).toEqual(direct)
+  }, 240_000)
 })
