@@ -21,7 +21,6 @@ import type { MemberId } from '../../contract/ids.ts'
 import type { GuardScene } from '../../contract/view.ts'
 import { YOU_HURT, PLAYER, SAVE } from '../data/breach.ts'
 import { GUARD_SCENE, NIGHT_PRINT, WITNESS } from '../data/look.ts'
-import { SPECIES } from '../data/species.ts'
 import { actorAsset, headlineAsset, GUARD_SCENE_LONGEST, guardDown, guardSceneOf, guardSceneSeconds, saveDownAt, stunDownAt } from '../guardScene.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, dot, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -49,9 +48,10 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   if (b.hurt === undefined) {
     const spell = { by: landing.by, pack: striker?.pack ?? null, until: tickOf(b.tick + ticks(YOU_HURT.spellSeconds)) }
     const actors = striker?.pack != null ? b.actors.map((a) => (a.id === striker.id ? recoil(level, b, a) : a)) : b.actors
-    // R181 (3): the first hurt of the save is named once; R182 (6): each hurt says whether the map was up.
+    // R181 (3): the first hurt of the save is named once; R182 (6): each hurt says whether the map was up (under the map's
+    // night lane/way's stepMapNight says it, from the key held).
     const first = b.hurtTold === undefined
-    const mapUp = (b.map?.raisedSeconds ?? 0) > 0
+    const mapUp = b.mapNight === undefined && (b.map?.raisedSeconds ?? 0) > 0
     const hurt: BreachEvent = { kind: 'hurt', by: landing.by, at: landing.at, ...(first ? { first: true as const } : {}), ...(mapUp ? { mapUp: true as const } : {}) }
     return { state: { ...b, actors, hurt: { at: b.tick, by: landing.by }, spell, ...(first ? { hurtTold: b.tick } : {}) }, events: [hurt] }
   }

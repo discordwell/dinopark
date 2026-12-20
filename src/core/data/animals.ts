@@ -363,9 +363,12 @@ export const WOUND = {
    * R169 (2), 2026-12-19: no more than this many pairs walk with you at once (turned and not given you up; a mate crying for
    * a kill counts and is never sent). One more, and the farthest of those keeping their distance goes home as a pair that
    * gives you up goes (it stands facing you `TRUCE.warnBeforeAttackSeconds`, turns, its eyes out, walks to its food), and
-   * there it is a pair of the night again, under the hunt's rules. R169 starts it at 3 and the lane sets it. Undo: Infinity.
+   * stays there, out of the fight, until a round turns it again. R169 starts it at 3 and the lane sets it. Measured (round
+   * five, docs/design/round-6/pack-table.md; the first-timer, 60 nights, at `woundRoundsPerFight` 1.06): nights lost 0.37
+   * with no cap, 0.32 at 3, 0.28 at 2, 0.20 at 1; men 1.43, 1.33, 1.32, 1.10. No cap reaches R169's 0.10 alone; 1 does the
+   * most toward it, and it is the one a player can count. Undo: Infinity.
    */
-  followersMost: 3 as number,
+  followersMost: 1 as number,
   /**
    * Actors' ask, 2026-12-19 20:35Z (a pair that gave you up went at its run, 7 m/s, out of the frame in about 2 s, and read
    * as "they ran" or "they vanished", not "they left"): going (`gone`) it stands while it turns from you, the view's turn

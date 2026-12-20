@@ -80,6 +80,8 @@ export type SoundName =
   | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'
   | 'rifle.shot' | 'rifle.dry' | 'rifle.reload'
   | 'job.horn' | 'job.done' | 'relay.breaker' | 'relay.already' | 'door.open' | 'door.barred' | 'station.save' | 'station.dead' | 'rack.empty' | 'rack.take'
+  // Sound fourteen (gameplay's rifleFull, R95(d)): rounds at a rack and the rifle full: the round will not go in.
+  | 'rack.full'
   | 'night.siren' | 'big.call'
   | 'step.walk' | 'step.sprint' | 'step.crouch'
   | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.near' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
@@ -90,6 +92,8 @@ export type SoundName =
   // Sound seven (stranger M, breach-m finding 7: "Running into the lake or a barrier runs in place with no bump or sound"):
   // a step that goes nowhere. Sound eight (gameplay's `blocked`, against water or solid): at the water's edge, a wade.
   | 'step.bump' | 'step.bump.water'
+  // Sound fourteen (gameplay's blocked.blocker, a4fe7249): a held pen's shut gate walked into.
+  | 'step.bump.gate'
   // Sound eight (R148, the zoo, then the island; the builder's round nineteen): the zoo's new moments, in the first half's
   // bright manner: a platform made a themed tower (count: its tier, 3 or 5), a plot bought, the calendar's month, and each
   // card of the move. The threat meter never sounds (the builder's brief; the coordinator, 2026-12-19T08:46Z).
@@ -110,6 +114,9 @@ export type SoundName =
   // sound"), a crate opening into a pen (its animal's voice from inside), a resort built. A zone taken is `park.plot`, a
   // refusal `ui.refuse`, a letter met `verdict.met`, the month `park.month`: the day's own.
   | 'island.coin' | 'island.crate' | 'build.resort'
+  // Sound fourteen (the island's day heard, src/game/sound/islandSound.ts): arriving, money coming in at a month's end, young
+  // born, a building going up, a setting switched (each its own), animals let loose into a zone.
+  | 'island.arrive' | 'island.takings' | 'island.young' | 'island.build' | 'island.set.locked' | 'island.set.tours' | 'island.set.roam' | 'island.set.hunt' | 'island.loose'
   // Sound ten (the builder, 10:44Z): the Ministry's seal pressed on the notice under the move's noDice line.
   | 'move.seal'
 

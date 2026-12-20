@@ -180,7 +180,7 @@ export interface Turned {
   readonly shut?: true
   /**
    * R167 (1): `quit` and `gone`, the tick it is a follower again (`WOUND.givesUpSeconds` after the door refused it). Absent
-   * on `quit` and `gone`: R169 (2), sent home for good by `WOUND.followersMost`; at its food it is a pair of the night again.
+   * on `quit` and `gone`: R169 (2), sent home for good by `WOUND.followersMost`; it stays `gone` at its food.
    */
   readonly until?: Tick
 }
@@ -740,7 +740,7 @@ export type BreachEvent =
        * station mends you.", the coordinator's words), once (BreachState.hurtTold). Absent: not the first.
        */
       readonly first?: true
-      /** R182 (6) (lane/way and gameplay): under the map's night, the map was up as it landed. Absent: down. */
+      /** R182 (6): the map was up as it landed (lane/way: under the map's night). Absent: down. */
       readonly mapUp?: true
     }
   /** 05 rule 3, Addendum 15: you are well again: in a lit station ('station'), or after YOU_HURT.mendQuietSeconds with nothing landing ('quiet'). */

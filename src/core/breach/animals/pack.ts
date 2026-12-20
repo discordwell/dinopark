@@ -152,8 +152,10 @@ const walksWith = (a: Actor): boolean => a.mode !== 'dead' && a.turned !== undef
 
 /**
  * R169 (2): no more than `WOUND.followersMost` pairs walk with you at once. Over it, the farthest of the pairs keeping their
- * distance go home for good (`quitting` with no `until`), as many as it is over by and as many as are keeping: one rising
- * or coming in is not called off, and one running goes once it keeps.
+ * distance go home for good (`quitting` with no `until`: it stays `gone` at its food, out of the hunt, until a round turns
+ * it again), as many as it is over by and as many as are keeping: one rising or coming in is not called off, and one
+ * running goes once it keeps. Measured in round five (docs/design/round-6/pack-table.md): one that was a pair of the night
+ * again at its food hunted the player afresh, and the first-timer lost more nights with the cap than without it.
  */
 function sendHomeOverMost(input: AnimalTickInput, actors: Actor[], attention: ActorAttention[]): void {
   const walking = packsOf(actors.filter(walksWith))
@@ -234,11 +236,6 @@ function stepGivenUp(level: BreachLevel, input: AnimalTickInput, a: Actor): [Act
   const home = pack === undefined ? a.at : feedingSpot(level, pack, indexInPack(level, a))
   const walk = PLAYER.walk * (a.damaged === true ? WOUND.hurtPace : 1)
   const w = distance(a.at, home) <= 0.25 ? null : walkPointOn(level, a.at, home, walk)
-  // R169 (2): one sent home by `WOUND.followersMost` (no `until`), home, is a pair of the night again.
-  if (w === null && t.until === undefined) {
-    const { turned: _t, ...again } = a
-    return [{ ...again, mode: 'feeding', timer: 0 }, IGNORING]
-  }
   return [w === null ? a : { ...a, ...w }, IGNORING]
 }
 

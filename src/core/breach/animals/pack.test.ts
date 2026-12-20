@@ -610,23 +610,24 @@ describe('no more than WOUND.followersMost pairs walk with you (R169 (2))', () =
   }
   const indexOf = (level: BreachLevel, a: Actor): number => spawnActors(level).filter((x) => x.pack === a.pack).findIndex((x) => x.id === a.id)
 
-  it('one over, the farthest keeping goes home as a pair that gives you up goes, and is a pair of the night again there', () => {
+  it('one over, the farthest keeping goes home as a pair that gives you up goes, and stays there', () => {
     const { level, p, actors, attention, n } = crowd()
     const far = packId(n - 1)
     const phases: string[] = []
-    let homeAt = -1
-    play(level, { actors, attention }, 120, () => p, () => NOT_EASY, (r, t) => {
-      const pair = r.actors.filter((a) => a.pack === far)
-      phases.push(pair[0]!.turned?.phase ?? 'night')
-      if (homeAt < 0 && pair.every((a) => a.turned === undefined)) homeAt = t
+    const pair = (r: { actors: readonly Actor[] }): Actor[] => r.actors.filter((a) => a.pack === far)
+    let last: Actor[] = []
+    play(level, { actors, attention }, WOUND.givesUpSeconds + 60, () => p, () => NOT_EASY, (r) => {
+      phases.push(pair(r)[0]!.turned?.phase ?? 'night')
+      last = pair(r)
       // The rest keep with you.
       for (const a of r.actors) if (a.pack !== null && a.pack !== far) expect(a.turned?.phase).toBe('keep')
     }, 1)
     expect(phases[0]).toBe('quit')
-    // It stands facing you as long as a rise shows its warning, then turns and goes, its eyes out.
+    // It stands facing you as long as a rise shows its warning, then turns and goes, its eyes out, and stays gone.
     expect(phases.indexOf('gone') / TICK_HZ).toBeCloseTo(TRUCE.warnBeforeAttackSeconds, 1)
-    expect(homeAt).toBeGreaterThan(0)
-    expect(phases.slice(phases.indexOf('gone'), homeAt - 1).every((ph) => ph === 'gone')).toBe(true)
+    expect(phases.slice(phases.indexOf('gone')).every((ph) => ph === 'gone')).toBe(true)
+    const home = level.packs.find((k) => k.id === far)!
+    last.forEach((a, i) => expect(distance(a.at, feedingSpot(level, home, i))).toBeLessThan(0.5))
   })
 
   it('it does not come back: there is never more than WOUND.followersMost with you', () => {

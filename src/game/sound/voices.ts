@@ -5,7 +5,7 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
-import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
+import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -828,6 +828,24 @@ const rackTake: Voice = (s) => {
   if (n > 0) reload(into(later(s, v.firstAt + (n - 1) * v.everySeconds + v.boltAfter), VOICES.reload.level / v.level), null)
 }
 
+/** Sound fourteen: a full rifle at a rack: the locker, a round lifted, pushed twice against the full magazine, the locker shut (VOICES.rackFull). */
+const rackFull: Voice = (s) => {
+  const v = VOICES.rackFull
+  const L = VOICES.rackTake.locker
+  locker(s, L.latch)
+  const r = later(s, v.ringAt)
+  const o = osc(r, 'sine', v.ringHz, r.t, v.ring * 3)
+  const e = envelope(s.ctx)
+  strike(e.gain, r.t, v.round, SHARP, v.ring)
+  o.connect(e).connect(s.out)
+  for (const at of v.pushes) {
+    tick(later(s, at), v.pushHz, v.pushSeconds, v.push, v.pushQ)
+    hollow(later(s, at), v.stopHz, 4, v.stopSeconds, v.stop)
+  }
+  tick(later(s, v.shutAt), v.shutHz, 0.012, v.shut, 4)
+  hollow(later(s, v.shutAt), v.thudHz, 4, v.stopSeconds * 2, v.thud)
+}
+
 const door: Voice = (s) => {
   const v = VOICES.door
   const scrape = noise(s, s.t, v.scrapeSeconds)
@@ -1382,6 +1400,25 @@ const bump: Voice = (s) => {
   v.kit.hz.forEach((hz, i) => tick(later(s, v.kit.at + i * 0.035), hz, 0.015, v.kit.gain, 4))
 }
 
+/** Sound fourteen: a held pen's shut gate walked into: the bump, then the mesh shivering, the latch knocking, the chain (BUMP.gate). */
+const gateBump: Voice = (s) => {
+  const v = BUMP.gate
+  bump(s, null)
+  const t = s.t + v.mesh.at
+  const m = noise(s, t, v.mesh.seconds)
+  const me = envelope(s.ctx)
+  strike(me.gain, t, v.mesh.gain, 0.004, v.mesh.seconds)
+  m.connect(filter(s.ctx, 'bandpass', v.mesh.hz, v.mesh.q)).connect(tremolo({ ...s, t }, v.mesh.rateHz, 0.9, v.mesh.seconds)).connect(me).connect(s.out)
+  v.latch.at.forEach((at, i) => {
+    const lt = s.t + at
+    const k = noise(s, lt, v.latch.seconds)
+    const ke = envelope(s.ctx)
+    strike(ke.gain, lt, v.latch.gain * (1 - i * 0.35), 0.001, v.latch.seconds)
+    k.connect(filter(s.ctx, 'bandpass', v.latch.hz, v.latch.q)).connect(gain(s.ctx, 3)).connect(ke).connect(s.out)
+  })
+  v.chain.at.forEach((at, i) => tick(later(s, at), v.chain.hz[i] ?? v.chain.hz[0], 0.02, v.chain.gain, 6))
+}
+
 /** Sound eight: a step that goes nowhere at the water's edge: the boot slapping the shallows, drops falling back, your kit jolted. */
 const wade: Voice = (s) => {
   const v = BUMP.water
@@ -1691,6 +1728,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'relay.already': (s) => already(into(s, VOICES.already.level), null),
   'station.dead': (s) => dead(into(s, VOICES.dead.level), null),
   'rack.empty': (s) => rack(into(s, VOICES.rack.level), null),
+  'rack.full': (s) => rackFull(into(s, VOICES.rackFull.level), null),
   'station.save': (s) => save(into(s, VOICES.save.level), null),
   // Your own steps go through stepOn with the ground under you; these are a placed animal's or a stranger's feet.
   'step.walk': (s) => stepOn(s, 'grass', 'walk'),
@@ -1733,6 +1771,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.turn': animalTurn,
   'step.bump': (s) => bump(into(s, BUMP.level), null),
   'step.bump.water': (s) => wade(into(s, BUMP.water.level), null),
+  'step.bump.gate': (s) => gateBump(into(s, BUMP.gate.level), null),
   'animal.fall': (s, kind) => animalFall(into(s, STUN_SOUND.fall.level), kind),
   'animal.rise': (s, kind) => animalRise(into(s, STUN_SOUND.rise.level), kind),
   // Round five: the builder's acts (dayVoices.ts); a pen is its fence going up, then its animal's voice from inside.
@@ -1745,6 +1784,11 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'island.crate': (s, kind) => {
     DAY_VOICE['island.crate'](s)
     if (kind) callOf(into({ ...s, t: s.t + DAY_VOICES.crate.callAt }, DAY_VOICES.crate.call * DAY_VOICES.crate.level), kind)
+  },
+  // Sound fourteen: animals let loose into a zone of the island, and their call as they run in.
+  'island.loose': (s, kind) => {
+    DAY_VOICE['island.loose'](s)
+    if (kind) callOf(into({ ...s, t: s.t + ISLAND_VOICES.loose.callAt }, ISLAND_VOICES.loose.call * ISLAND_VOICES.loose.level), kind)
   },
   // Round six (R136): a pen mended, and its animal back in it.
   'build.mend': (s, kind) => {

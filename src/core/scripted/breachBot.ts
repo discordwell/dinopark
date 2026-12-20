@@ -143,14 +143,14 @@ export interface BotMind {
    * near as any other of the same kind of threat.
    */
   readonly aim?: ActorId
-  /** lane/way: under the map's night, its sense of place from its last reading of the map (mapReader.ts). Absent otherwise. */
-  readonly way?: WayMind
   /**
    * Round twenty-two (R172 (3)): the rack it turned aside for on its way (`rackOnTheWay`); it keeps to it till it is in
    * or the rack is empty, as a person who chose it does (found: careful 5's skilled player, between two racks on its way
    * whose turn-asides measured 13.1 and 13.5 m by turns as it stepped, turned each tick and stood at one spot for 55 minutes).
    */
   readonly rackFor?: SiteCell
+  /** lane/way: under the map's night, its sense of place from its last reading of the map (mapReader.ts). Absent otherwise. */
+  readonly way?: WayMind
 }
 
 export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false, gawked: [], hissed: false, eye: FRESH_EYE, firedAt: -1 }
