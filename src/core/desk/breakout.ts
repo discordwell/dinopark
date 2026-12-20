@@ -181,10 +181,10 @@ export function startBreakout(park: FbPark, penId: number, seed = breakoutSeed(p
   const pen = penById(park, penId)
   if (!pen) throw new Error(`no pen ${penId} to break out of`)
   const at = breakSpot(park, penId)
-  // The guests stand where they watch the animal: on the path at its pen's front (else the nearest path).
-  const front = penEnds(pen).front
-  const path = front >= 0 && park.kind[front] === KIND.path ? front : nearestCell(park, at, (c) => park.kind[c] === KIND.path)
-  const crowdAt = path >= 0 ? cellSpot(path) : toward(at, cellSpot(penEnds(pen).front), DESK.guestsOffM)
+  // The guests stand on the nearest path when it is near (09 7.1: "sixteen guests 50 m off"), else on the way to it,
+  // DESK.guestsOffM out: in view of the breaking pen either way.
+  const path = nearestCell(park, at, (c) => park.kind[c] === KIND.path)
+  const crowdAt = path >= 0 && dist(cellSpot(path), at) <= DESK.guestsNearM ? cellSpot(path) : toward(at, path >= 0 ? cellSpot(path) : cellSpot(penEnds(pen).front), DESK.guestsOffM)
   const vc = park.buildings.find((b) => b.kind === 'visitorCenter')
   const crowd: Crowd = { at: crowdAt, exit: vc ? cellSpot(doorOf(vc)) : { x: crowdAt.x, y: H * M }, n: DESK.guests, hurt: 0, evacuatedAt: null }
   const home = mean((squareCells(pen.corner, sideOf(pen.species)) ?? [pen.corner]).map(cellSpot))
@@ -472,7 +472,8 @@ function moveAnimals(park: FbPark, s: BreakoutState, t: number, dt: number, rng:
       a.state = 'loose'
       a.goal = s.crowd.at
     }
-    a.at = stepOver(park, a.at, a.goal, (fast ? sp.run : sp.walk) * dt, a.pen)
+    // Loose, it goes round its own pen too; only going home (wounded, led) does it go in.
+    a.at = stepOver(park, a.at, a.goal, (fast ? sp.run : sp.walk) * dt)
     a.hidden = underTrees(park, a.at)
   }
 }

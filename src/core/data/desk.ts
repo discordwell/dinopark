@@ -38,6 +38,8 @@ export const DESK = {
   /** Guests by the pen's front when it breaks; [sim] sixteen, 50 m off. */
   guests: 16,
   guestsOffM: 50,
+  /** A path this near the breaking animal is where the guests stand; farther, they stand guestsOffM out toward it. [desk] */
+  guestsNearM: 110,
   /** Seconds for the crowd to walk out of reach after Evacuate (a guest shelter standing: sooner). [sim] */
   evacuateSeconds: { none: 32, shelter: 18 },
   /** Share of the crowd still in reach after Evacuate, while an animal is loose (stragglers, the next path's guests). [sim] */
