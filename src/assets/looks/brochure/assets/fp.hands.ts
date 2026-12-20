@@ -1,3 +1,4 @@
+import { carryDart, dartLengths, supportDart } from '../darts.ts'
 import { holsterAt, issue, pistolGrip, wield } from '../pistol.ts'
 import { hurtVariant, smear } from '../hurt.ts'
 import { carryHeavy, supportHeavy } from '../heavy.ts'
@@ -151,6 +152,8 @@ function hand(press: Press, s: number, open: boolean) {
 }
 
 export default define('fp.hands', (press,variant) => {
+  const dart = variant === 8 || variant === 9
+  const last = variant === 9
   const pistol = variant === 4 || variant === 4 + hurtVariant
   const heavy = press.night && (variant === 1 || variant === hurtVariant + 1)
   const rig = new Group(),
@@ -173,7 +176,7 @@ export default define('fp.hands', (press,variant) => {
     if (extended) palm.add(extended)
     // The left fist through a pull, the handle in it (pullHandle), one per step of the pull.
     curled.updateMatrix()
-    const holding = s < 0
+    const holding = !dart && s < 0
       ? Array.from({ length: PULL_STEPS + 1 }, (_, i) => {
           const mesh = new Mesh(mergeGeometries([curled.geometry.clone().applyMatrix4(curled.matrix), pullHandle(press, i / PULL_STEPS).applyMatrix4(HANDLE_IN_FIST)]), curled.material)
           palm.add(mesh)
@@ -183,7 +186,7 @@ export default define('fp.hands', (press,variant) => {
     rig.add(arm, palm)
     return { s, arm, palm, curled, extended, holding }
   })
-  return equipment(rig, { ...fpLengths, ...issue, approach: 2 }, (clip, t) => {
+  return equipment(rig, { ...fpLengths, ...issue, approach: 2, raise: dartLengths.raise, ...(dart ? dartLengths : {}) }, (clip, t) => {
     // Work backwards from the actual first pickup pose. The left cuff
     // disappears below the print before its hidden pose is restored.
     const walking = clip === 'approach'
@@ -192,7 +195,8 @@ export default define('fp.hands', (press,variant) => {
       clip = 'takePistol'
       t = 0
     }
-    if (pistol) wield(gun, clip, t)
+    if (dart) carryDart(gun,clip,t,last)
+    else if (pistol) wield(gun, clip, t)
     else if (heavy) carryHeavy(gun,clip,t)
     else carry(gun, clip, t)
     const action = leftAction(clip, t)
@@ -246,6 +250,11 @@ export default define('fp.hands', (press,variant) => {
           const u = MathUtils.clamp(t / fpLengths.throw, 0, 1)
           throwHand(palm.position, u)
           palm.rotation.set(-0.12 + 0.46 * action, -0.21, 0.22 + 0.7 * action)
+        } else if (dart) {
+          const reach = supportDart(palm.position,clip,t,last)
+          palm.position.applyQuaternion(gun.quaternion).add(gun.position)
+          palm.quaternion.copy(gun.quaternion)
+          palm.rotateZ(.52+reach*.89)
         } else if (heavy) {
           supportHeavy(palm.position,t,clip === 'reload').applyQuaternion(gun.quaternion).add(gun.position)
           palm.quaternion.copy(gun.quaternion)

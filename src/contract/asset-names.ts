@@ -70,7 +70,7 @@ export const ASSETS = [
   // Breach hands 1 supports the heavy barrel and loads one shell.
   // Hands 4 (hurt 6) carry the pistol. The paper and its own hands use fp.map 1.
   { name: 'fp.pistol', size: [.08, .23, .35], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'empty', 'lower', 'takePistol', 'takeMap'], what: 'Service pistol stashed under the tunnel checkpoint desk, held in the right hand.' },
-  { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact', 'hold', 'empty', 'lower', 'takePistol', 'takeMap', 'approach', 'flinch', 'armAtDoor'], what: "The player's gloved hands in first person, in the breach." },
+  { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact', 'hold', 'empty', 'lower', 'takePistol', 'takeMap', 'approach', 'raise', 'flinch', 'armAtDoor'], what: "The player's gloved hands in first person, in the breach." },
   { name: 'fp.rifle', size: [0.10, 0.32, 1.0], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'hold', 'flinch', 'armAtDoor'], what: "The player's rifle in first person during the breach." },
   { name: 'fp.heavy', size: [.17,.30,1.21], pivot: 'eye', clips: ['idle','walk','run','aim','fire','reload'], what: 'Single-shot heavy gun with the two red barrel bands, issued in the armoury at night.' },
   { name: 'fp.flare', size: [0.05, 0.05, 0.31], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
@@ -193,7 +193,7 @@ export const ASSETS = [
   { name: 'zone.mouth', size: [4, 5, 6], pivot: 'base', clips: [], what: 'Short passage from the crossing to a ladder. Portrait 200–206 matches the wicket.' },
   { name: 'zone.ladder', size: [1.3, 5, .5], pivot: 'base', clips: [], what: 'Twin rails from the passage floor to the hatch.' },
   { name: 'prop.mast', size: [4, 28, 4], pivot: 'base', clips: [], what: 'Steady white lamp above stations and zone control. Survey variants 81 and 82.' },
-  { name: 'fp.dart', size: [.2, .32, .82], pivot: 'eye', clips: ['idle', 'raise', 'fire', 'empty'], what: 'Single dart air gun carried with hands variant 8.' },
+  { name: 'fp.dart', size: [.23, .32, .82], pivot: 'eye', clips: ['idle', 'raise', 'fire', 'empty'], what: 'Single dart air gun carried with hands variant 8.' },
 
   // Relays and lights in the breach.
   // Breach 10 + packs (0–4). dead up, hold by share, on down.
