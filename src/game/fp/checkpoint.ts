@@ -60,7 +60,7 @@ const lerp = (a: number, b: number, k: number): number => a + (b - a) * k
  * through the booth (the bulge shrinks with the way, so two eyes in one place stay put); the turn the short way round.
  * `stoop`: the height changes over the last half (coming down to the counter's crouch), else along the whole way.
  */
-function around(way: WayView, from: CameraView, to: Pick<CameraView, 'at' | 'yaw' | 'pitch'>, k: number, rest: CameraView, stoop = false): CameraView {
+function around(way: WayView, from: CameraView, to: Pick<CameraView, 'at' | 'yaw' | 'pitch'>, k: number, rest: CameraView, stoop = false, booth = false): CameraView {
   if (k >= 1) return { ...rest, at: to.at, yaw: to.yaw, pitch: to.pitch }
   const [p0, p2] = [inBooth(way, from.at), inBooth(way, to.at)]
   const reach = Math.min(1, Math.hypot(p2.x - p0.x, p2.z - p0.z) / (2 * CHECKPOINT_EYE.standOff))
@@ -68,8 +68,14 @@ function around(way: WayView, from: CameraView, to: Pick<CameraView, 'at' | 'yaw
   const u = 1 - k
   const y = lerp(from.at.y, to.at.y, stoop ? smooth((k - 0.5) * 2) : k)
   const at = inWorld(way, [u * u * p0.x + 2 * u * k * p1.x + k * k * p2.x, y, u * u * p0.z + 2 * u * k * p1.z + k * k * p2.z])
-  return { ...rest, at, yaw: turnToward(from.yaw, to.yaw, k), pitch: lerp(from.pitch, to.pitch, k) }
+  // Round twenty-one, step 5 (CHECKPOINT_EYE.lookLead, lookSettle): on the walk to the counter the eye turns first to the booth
+  // and keeps it in the frame, then comes onto the counter's look as it crouches.
+  const facing = booth ? turnToward(turnToward(from.yaw, toward(at, way.checkpoint.at), smooth(k / CHECKPOINT_EYE.lookLead)), to.yaw, smooth((k - CHECKPOINT_EYE.lookSettle) / (1 - CHECKPOINT_EYE.lookSettle))) : turnToward(from.yaw, to.yaw, k)
+  return { ...rest, at, yaw: facing, pitch: lerp(from.pitch, to.pitch, k) }
 }
+
+/** The yaw (PlayerState's: forward is (-sin, -cos)) that looks from `at` to `p`. */
+const toward = (at: { readonly x: number; readonly z: number }, p: { readonly x: number; readonly z: number }): number => Math.atan2(-(p.x - at.x), -(p.z - at.z))
 
 const item = (key: string, asset: EntityView['asset'], at: EntityView['at'], clip: ClipName, clipTime: number, facing = 0, variant = 0): EntityView => ({
   key, asset, at, facing, clip, clipTime, scale: 1, length: null, tint: 'none', ...(variant === 0 ? {} : { variant }),
@@ -114,7 +120,7 @@ export function sceneEye(way: WayView, scene: CheckpointView, from: CameraView):
   const approach = Math.max(walk, Math.min(CHECKPOINT_EYE.approachSeconds, walk + pistolGrip))
   const c = clipSeconds(scene)
   const k = approach <= 0 ? 1 : smooth(scene.seconds / approach)
-  return around(way, from, counterEye(way, c), k, from, true)
+  return around(way, from, counterEye(way, c), k, from, true, true)
 }
 
 /** The frame with the checkpoint's scene staged, and the booth's items to stand in the world (eye assets placed there). */

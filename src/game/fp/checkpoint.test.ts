@@ -10,7 +10,8 @@ import type { Seed } from '../../contract/ids.ts'
 import type { CameraView } from '../../contract/view.ts'
 import { advanceBreach } from '../../core/acts/breach.ts'
 import { withWay } from '../../core/breach/mapNight.ts'
-import { CHECKPOINT_EYE, PISTOL_HELD } from '../../core/data/look.ts'
+import { CHECKPOINT_EYE, NIGHT_PRINT, PISTOL_HELD } from '../../core/data/look.ts'
+import { CHECKPOINT } from '../../core/data/mapNight.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
 import { nightOf } from '../../core/frontback/night.ts'
 import { nextOpeningInput } from '../../core/scripted/breachBot.ts'
@@ -76,6 +77,20 @@ describe('the checkpoint\'s scene, staged (R179 (2))', () => {
         const front = dx * out.x + dz * out.z
         const side = dx * out.z - dz * out.x
         if (Math.abs(side) < 2.4) expect(front).toBeGreaterThan(1.3)
+      }
+    })
+
+    // Round twenty-one, step 5 (round twenty's cold read, row 1: the booth came into the frame only as the eye crouched to its
+    // counter, frames .audit/r21/approach-strip-sprawling.png 015 and 018: a door marked STAFF, then the counter's corner;
+    // round twenty's even turn swung the booth from 97 to 179 degrees off the look before it came round to it, at 1.5 s).
+    it(`${park}: on the walk to the counter the booth stands in the frame from ${CHECKPOINT_EYE.lookLead} of the way on`, () => {
+      const booth = frames[0]!.act.level.way!.checkpoint.desk
+      const half = Math.atan(Math.tan((NIGHT_PRINT.fovDegrees * Math.PI) / 360) * (16 / 9))
+      const walk = inScene.filter((f) => f.scene! >= CHECKPOINT.walkSeconds * CHECKPOINT_EYE.lookLead && f.scene! < CHECKPOINT.walkSeconds)
+      expect(walk.length).toBeGreaterThan(20)
+      for (const f of walk) {
+        const want = Math.atan2(-(booth.x - f.camera.at.x), -(booth.z - f.camera.at.z))
+        expect(Math.abs(Math.atan2(Math.sin(want - f.camera.yaw), Math.cos(want - f.camera.yaw))), `${f.scene}`).toBeLessThan(half)
       }
     })
 

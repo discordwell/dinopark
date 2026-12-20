@@ -494,8 +494,12 @@ export const PISTOL_HELD = { hands: 4, slideBack: 1 } as const
  * Actors round twenty-one, step 2 (art/post-scene, "Actors · from the door to the map"): through the walk before the pistol's
  * grip the empty hands play the kit's `approach` (`handsApproach`, its length, 2.00 s once), timed to end on its last frame
  * as `takePistol` begins, so the hands swing and reach into the pickup in place of standing in its first pose.
+ * Step 5 (round twenty's cold read, row 1: "nothing in the frame says guard post"; the booth came into the frame only as the
+ * eye crouched to the counter): over the walk's first `lookLead` the eye turns to the booth's middle and keeps it in the frame,
+ * coming onto the counter's look over the walk from `lookSettle` on. [mine] Undo: lookLead 1, lookSettle 0 (round twenty's
+ * even turn).
  */
-export const CHECKPOINT_EYE = { approachSeconds: 0.5, returnSeconds: 0.8, standOff: 1.8, mapIdleFrom: 0.5, handsApproach: 2 } as const
+export const CHECKPOINT_EYE = { approachSeconds: 0.5, returnSeconds: 0.8, standOff: 1.8, mapIdleFrom: 0.5, handsApproach: 2, lookLead: 0.35, lookSettle: 0.7 } as const
 
 /**
  * Look round twenty-nine (08 sections 2.3 and 2.4; art/checkpoint's pencil marks, src/assets/looks/brochure/pencil.ts):
