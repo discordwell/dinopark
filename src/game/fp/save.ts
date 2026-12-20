@@ -145,7 +145,20 @@ function fromStruck(animal: AssetInstance, struck: Struck, t: number, leap: numb
   const r = animal.root
   const since = t + GUARD_SCENE.windUp
   const turn = Math.atan2(Math.sin(struck.yaw - r.rotation.y), Math.cos(struck.yaw - r.rotation.y))
-  r.position.set(r.position.x + (struck.x - r.position.x) * left, r.position.y + (struck.y - r.position.y) * left, r.position.z + (struck.z - r.position.z) * left)
+  if (behind && eye !== undefined) {
+    // Round twenty-one, step 3 (.audit/r21/ex0-after.png, frames 013 to 018: straight from behind you onto her track it came
+    // through your eye, its body filling the frame): round by your side, the side he is on, `asideBehind` metres out
+    // (a curve through that point beside your eye), so it comes into the frame from its edge, not through the lens.
+    const look = { x: struck.x - eye.x, z: struck.z - eye.z }
+    const span = Math.hypot(look.x, look.z) || 1
+    // Across your look (struck lies behind you along it): the side of him.
+    const across = { x: -look.z / span, z: look.x / span }
+    const side = Math.sign((him.x - eye.x) * across.x + (him.z - eye.z) * across.z) || 1
+    const p1 = { x: eye.x + across.x * side * S.asideBehind, z: eye.z + across.z * side * S.asideBehind }
+    const s = 1 - left
+    const [a, b, c] = [(1 - s) * (1 - s), 2 * (1 - s) * s, s * s]
+    r.position.set(a * struck.x + b * p1.x + c * r.position.x, r.position.y + (struck.y - r.position.y) * left, a * struck.z + b * p1.z + c * r.position.z)
+  } else r.position.set(r.position.x + (struck.x - r.position.x) * left, r.position.y + (struck.y - r.position.y) * left, r.position.z + (struck.z - r.position.z) * left)
   r.rotation.y += turn * left
   const head = r.getObjectByName('skull') ?? r.getObjectByName('head')
   if (!head?.parent) return left

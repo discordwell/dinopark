@@ -11,6 +11,7 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import { GUARD_SCENE, STRUGGLE } from '../../core/data/look.ts'
 import { guardMeets, saveDownAt, stunDownAt } from '../../core/guardScene.ts'
 import type { GuardScene } from '../../contract/view.ts'
+import { nearestSurface } from '../../assets/looks/brochure/save-distance.ts'
 import { placeOf, playSave, struggleOf, type Save } from './save.ts'
 
 const rig = (): AssetInstance => ({ root: new Object3D(), clips: [], setPose: () => {}, clipLength: () => 0, dispose: () => {} })
@@ -95,7 +96,8 @@ describe('the animal of a man\'s scene begins where it struck', () => {
 })
 
 // Round twenty-one, step 3 (.audit/r21 exposed-0, frames 012 to 017: a dilophosaurus that struck from behind you was thrown
-// through your eye by the side rescue's push and stood side-on 2 m ahead from the hit's frame, filling it).
+// through your eye by the side rescue's push and stood side-on 2 m ahead from the hit's frame, filling it; brought straight
+// from behind onto her track instead, it came through the lens, ex0-after.png 013 to 018).
 describe('an animal that struck from behind you is not thrown in front of you', () => {
   for (const hunter of ['animal.dilophosaurus', 'animal.velociraptor'] as const)
     it(`stays out of the frame where it struck, then comes onto the side rescue's track without a jump (${hunter})`, () => {
@@ -110,7 +112,8 @@ describe('an animal that struck from behind you is not thrown in front of you', 
       const drawn = (seconds: number) => {
         playSave({ member: 'member:1', by: 'actor:4', scene, ...placed, start: 0, guard, animal, struck: behind, eye }, seconds, eye)
         const r = animal.root.position
-        return { x: r.x, z: r.z, ahead: -Math.sin(yaw) * (r.x - eye.x) - Math.cos(yaw) * (r.z - eye.z) }
+        animal.root.updateMatrixWorld(true)
+        return { x: r.x, z: r.z, ahead: -Math.sin(yaw) * (r.x - eye.x) - Math.cos(yaw) * (r.z - eye.z), near: nearestSurface(animal.root, new Vector3(eye.x, eye.y, eye.z)) }
       }
       const atHit = drawn(0)
       expect(atHit.ahead).toBeLessThan(0)
@@ -121,6 +124,8 @@ describe('an animal that struck from behind you is not thrown in front of you', 
         const [a, b] = [drawn(t), drawn(t + 1 / 30)]
         // Where you could see it (ahead of your eye): no faster than a raptor's leap (12 m/s at 30 a second).
         if (a.ahead > 0 || b.ahead > 0) seen++
+        // Round by your side, not through your eye (.audit/r21/ex0-after.png 013 to 018: its body filled the frame).
+        if (a.ahead > 0) expect(a.near, `${t.toFixed(2)} s`).toBeGreaterThan(1.2)
         if (a.ahead > 0 || b.ahead > 0) expect(Math.hypot(b.x - a.x, b.z - a.z), `${t.toFixed(2)} s`).toBeLessThan(12 / 30)
       }
       // It does come round in front of you, onto her track, before it leaps.

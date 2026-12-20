@@ -1479,9 +1479,11 @@ export const GUARD_SCENE = {
    * Actors round twenty-one, step 3 (.audit/r21 exposed-0, frames 012 to 017): one that struck from behind you has the longer
    * way round to her track, so it sets off at the hit (`fromShotBehind`, his shot less the wind-up), comes at an even pace
    * (`steadyBehind` of it) and joins her track by the meet, not the leap, under the leap's 12 m/s where you see it; and it does
-   * not step back off your eye (it is not in your frame). [mine] Undo: fromShotBehind 0, steadyBehind 0.4.
+   * not step back off your eye (it is not in your frame); its way curves out round your side, the side he is on, through a
+   * point `asideBehind` metres beside your eye (5 left a dilophosaurus' frill 0.6 m from the lens 1.9 m ahead of you; 8 keeps
+   * all of it 1.4 m off). [mine] Undo: fromShotBehind 0, steadyBehind 0.4, asideBehind 0.
    */
-  struck: { fromShot: 0, fromShotBehind: -0.5, steady: 0.4, steadyBehind: 1, standMetres: 2.4, backSeconds: 0.35, headDegrees: 110, turnSeconds: 0.25 },
+  struck: { fromShot: 0, fromShotBehind: -0.5, steady: 0.4, steadyBehind: 1, asideBehind: 8, standMetres: 2.4, backSeconds: 0.35, headDegrees: 110, turnSeconds: 0.25 },
 } as const
 
 /**
