@@ -1,4 +1,4 @@
-// Usage: node tools/island-bell.ts [--seeds 1-20] [--zoo live|research] [--undo-miss] [--undo-lift]
+// Usage: node tools/island-bell.ts [--seeds 1-20] [--zoo live|research] [--undo-lift]
 // Core nineteen, step 4 (a cold player played 22 months and "it didn't end"): for each scripted player and the idle
 // player who chases nothing (pens its crates, builds only beds), the month the day is cut, median [least-most], and by
 // what: the Ice Age's part N ('part') or the last letter's bell ('bell', month.ts bellRung: the investors' letter decided,

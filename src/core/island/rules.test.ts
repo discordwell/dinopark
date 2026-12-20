@@ -3,7 +3,7 @@
  * sign's suggestion and red heads, the rating's ladder, the switch's prices, the keep's cut, the letters and the hunter.
  */
 import { describe, expect, it } from 'vitest'
-import { ISLAND_MISS, ISLAND_READINGS, LETTERS, READINGS_SIM } from '../data/island.ts'
+import { ISLAND_READINGS, LETTERS, READINGS_SIM } from '../data/island.ts'
 import { islandAct, priceOfAct } from './acts.ts'
 import { drawOf } from './guests.ts'
 import { capOf, forecast, herdStep, redOf, suggestedKeep } from './herd.ts'
@@ -201,8 +201,7 @@ describe("the month's end (07 rules 7 to 9 and 12)", () => {
     const cash: number[] = []
     const events: unknown[] = []
     for (let m = 0; m < 7 && island.letters.open === 0; m++) { cash.push(island.cashM); const e = endMonth(island); events.push(e.report.letter); island = e.island }
-    // Core nineteen (ISLAND_MISS): missed after its bridge, the bridge's money goes back.
-    expect(events.filter(Boolean)).toEqual([{ id: 'council', how: 'bridged' }, { id: 'council', month: 6, how: 'missed', repaidM: ISLAND_MISS.missRepaysM }])
+    expect(events.filter(Boolean)).toEqual([{ id: 'council', how: 'bridged' }, { id: 'council', month: 6, how: 'missed' }])
     expect(island.letters.open).toBe(1)
   })
 

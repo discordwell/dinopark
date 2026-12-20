@@ -4,7 +4,7 @@
  * through those alone (src/core/testing/islandScreen.ts).
  */
 import { describe, expect, it } from 'vitest'
-import { ISLAND_BRIDGE, ISLAND_EGGS, ISLAND_MISS, LETTERS } from '../data/island.ts'
+import { ISLAND_BRIDGE, ISLAND_EGGS, LETTERS } from '../data/island.ts'
 import { followOnScreen } from '../testing/islandScreen.ts'
 import { cheb } from './map.ts'
 import { islandStart } from './start.ts'
@@ -66,7 +66,7 @@ describe("the island's first screen (07 step 7)", () => {
     let island = islandStart(2, { ...ZOO, crates: [] })
     const v = islandView(island)
     expect(v.letter).toEqual({ id: 'council', ask: LETTERS[0]!.ask, count: 0, by: LETTERS[0]!.by, bridged: false, stalled: false, town: null })
-    expect(v.bridge).toEqual({ months: ISLAND_BRIDGE.months, loanM: ISLAND_BRIDGE.loanM, ahead: true, missRepaysM: ISLAND_MISS.missRepaysM })
+    expect(v.bridge).toEqual({ months: ISLAND_BRIDGE.months, loanM: ISLAND_BRIDGE.loanM, ahead: true })
     const take = v.zones.find((z) => z.take.ok)!
     const r = islandClick(island, { do: 'take', zone: take.zone })
     if (!r.ok) throw new Error(r.refusal.code)

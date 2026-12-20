@@ -125,8 +125,6 @@ export interface LetterOutcome {
   readonly id: LetterId
   readonly month: number
   readonly how: 'first' | 'bridge' | 'missed' | 'night'
-  /** Core nineteen (ISLAND_MISS): missed after its bridge, the bridge's money the party took back, $M (0 when the cash was gone). */
-  readonly repaidM?: number
 }
 
 /** The letters (rule 9): one open at a time, on the top bar. */

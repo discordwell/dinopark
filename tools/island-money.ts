@@ -1,4 +1,4 @@
-// Usage: node tools/island-money.ts [--seeds 1-20] [--zoo research|live] [--undo] [--undo-eggs] [--undo-miss] [--undo-lift] [--players follower,shown]
+// Usage: node tools/island-money.ts [--seeds 1-20] [--zoo research|live] [--undo] [--undo-eggs] [--undo-lift] [--players follower,shown]
 // Core seventeen, step 3 ("money that buys nothing"; stranger X ended the day with $301M and nothing to buy). For the
 // six scripted players of 07 section 20 and the seventh who sets zones by the switch's numbers (players.ts shownPlan),
 // over the seeds: the money in hand at each letter's outcome and at the cut, beside the price of everything still to be

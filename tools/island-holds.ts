@@ -1,4 +1,4 @@
-// Usage: node tools/island-holds.ts [--seeds 1-20] [--zoo live|research] [--undo-miss] [--undo-lift] [--players firstTimer,shown] [--months]
+// Usage: node tools/island-holds.ts [--seeds 1-20] [--zoo live|research] [--undo-lift] [--players firstTimer,shown] [--months]
 // Core nineteen, step 1 (a cold player sat at 73 guests for seven months with money in hand, docs/play/island-local-10):
 // for each scripted player over the seeds, at each month's start (before its clicks), what holds the guests at that
 // month's end (src/core/island/holds.ts: the beds, the seats or the draw) and whether one buy the money pays for would

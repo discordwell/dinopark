@@ -5,7 +5,7 @@
  * hunt zone with room, then the restaurant, then sold); the hunter's single shot; guests fill the beds by each zone's
  * rating; upkeep and the breakout bill; attention by view; the letter; the hunter; the Ice Age; the last letter's bell.
  */
-import { BEDS, BUILD, FEES, HUNT, HUNTER, ISLAND_ATTENTION, ISLAND_PEN_TOURS, ISLAND_BRIDGE, ISLAND_ICE, ISLAND_LIGHTS, ISLAND_MAMMOTHS, ISLAND_MISS, KEEP, LETTERS, PREY, SIGHTSEERS, ZONE_UPKEEP_M, drawOfKind, eggOfKind, isLargeKind, killOfKind } from '../data/island.ts'
+import { BEDS, BUILD, FEES, HUNT, HUNTER, ISLAND_ATTENTION, ISLAND_PEN_TOURS, ISLAND_BRIDGE, ISLAND_ICE, ISLAND_LIGHTS, ISLAND_MAMMOTHS, KEEP, LETTERS, PREY, SIGHTSEERS, ZONE_UPKEEP_M, drawOfKind, eggOfKind, isLargeKind, killOfKind } from '../data/island.ts'
 import { drawOf, isSmallZoo, ridden } from './guests.ts'
 import { herdStep, keepOf, redOf } from './herd.ts'
 import { billOf, hasLooseHunters, ratingOf } from './rating.ts'
@@ -279,10 +279,7 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
       d.cashM += ISLAND_BRIDGE.loanM
       letter = { id: L.id, how: 'bridged' }
     } else {
-      // Core nineteen (ISLAND_MISS): missed after its bridge, the bridge is paid back from the cash in hand.
-      const repaidM = d.letters.bridged ? Math.min(ISLAND_MISS.missRepaysM, Math.max(0, d.cashM)) : 0
-      d.cashM -= repaidM
-      const out: LetterOutcome = { id: L.id, month, how: 'missed', ...(d.letters.bridged ? { repaidM } : {}) }
+      const out: LetterOutcome = { id: L.id, month, how: 'missed' }
       d.letters.decided.push(out)
       letter = out
       openLetter(d.letters.open + 1)

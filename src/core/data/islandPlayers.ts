@@ -118,11 +118,13 @@ export const PLAYER_RULES = {
    */
   townSpareEarlyM: 90,
   /**
-   * Core nineteen, step 2: the players who take the buy IslandView.holds names (the lift) while their letter is short:
-   * the shown player each month (it reads the screen), the no-safari player only in a month it has nothing else to
-   * click. [core's choice; undo: []]
+   * Core nineteen, step 1: the players who take the buy IslandView.holds names (the lift) while their letter is short:
+   * the shown player each month (it reads the screen). The no-safari player could take it in a month it has nothing
+   * else to click (players.ts planMonth), but then it meets the Tourist Board on 13..20 seeds and 07 section 7's
+   * "refusing safaris costs the same date" no longer holds, so it stays out. [core's choice; undo: [] (no one), or
+   * ['shown', 'noSafari']]
    */
-  readsLift: ['shown', 'noSafari'] as readonly IslandPlayer[],
+  readsLift: ['shown'] as readonly IslandPlayer[],
 } as const
 
 /**

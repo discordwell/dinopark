@@ -372,18 +372,6 @@ export const ISLAND_TOWN = { besideTown: true, from: 1, zones: 3 } as const
 export const ISLAND_BRIDGE = { months: 2, loanM: 10, grantShare: 0.8 } as const
 
 /**
- * Core nineteen, step 3 (a cold player: "Missed; on to the next." then "2 more months, and $10M.": a miss cost nothing).
- * 07 rule 9 gives a letter short at its date the zoo's bridge "as built", and the zoo's bridge is a loan paid back out
- * of the next round (04 section 5: "more days, less money in the next round"; BRIDGE.nextGrantShare, and a miss after
- * the bridge halves the next grant, BRIDGE.secondMissGrantShare). On the island only the council's letter pays a grant,
- * so neither share costs anything after it: a missed Tourist Board or investors' letter kept its $10M and lost nothing.
- * Here a letter missed after its bridge pays the bridge back: the party takes `missRepaysM` of the cash in hand (no
- * more than there is). A letter met in the bridge's months keeps it, as before. [core's choice: the bridge's own $10M,
- * so the bridge's line names the price of a miss; undo: missRepaysM 0]
- */
-export const ISLAND_MISS = { missRepaysM: 10 } as const
-
-/**
  * 07 rule 14: the Ice Age. Asked `afterLetter` months into the investors' letter once a raptor safari of `safariHeads` or
  * more has run `safariMonths` months, or the hunter has had his raptor (07 section 18, decision 8). Its zone has `parts`
  * parts, at most `partsAMonth` a month; the cut is the click on part N = `wait` + the median rating of the zones with

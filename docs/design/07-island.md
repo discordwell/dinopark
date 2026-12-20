@@ -227,7 +227,7 @@ day has four and six months with nothing to do but end the month.
    the next thing each asks for is already paid for (the T. rex in a pen, $31M, against $39M or more in hand on every
    seed where a scripted player meets the Tourist Board), and the investors' letter is the last before the cut (R161;
    `tools/island-grant.ts`). Short at the date: two more months and $10M once (built: `BRIDGE`, days read as months), once for each letter
-   and only at that letter's own date (corrected to the simulation's reading, R158). Missed after its bridge, the letter takes the bridge's $10M back (core nineteen, `ISLAND_MISS`).
+   and only at that letter's own date (corrected to the simulation's reading, R158).
 10. **The security rating**, 0 to 10 a zone (his). The setting's base (locked 4, tours 2, roam 1, hunt 1), less 2 for
     meat-eaters loose and 1 more over 12, less 2 for a T. rex; plus a station 3 and a second 1, a fence 2, a moat 3, an
     armoury in or touching the zone 1, a guest shelter 1, a guest escape 1, the control room 1 [A, guess]. Guests who
@@ -1008,11 +1008,9 @@ the town by the Tourist Board's letter, has nothing left to click for three mont
 tours (ISLAND_PEN_TOURS) move the counts less. Undo any and its rows go back.
 Core nineteen moved them once more (the five sets, at lane/core 2592f49c and after): the council asks 27 and grants
 $18M (LETTERS; R171's crates drew 27 to 29 on six seeds), so every player meets it on 15..20 seeds and opens the Tourist
-Board's letter sooner (the follower's 12..16, its cut 16..17); a letter missed after its bridge pays the bridge back
-(ISLAND_MISS); and the no-safari player, in a month with nothing else to click, takes the buy the screen names as
-lifting guests most (IslandView.holds, PLAYER_RULES.readsLift): mostly raptors in pens beside its resorts, so its
-months with no click fall to none, its raptors at the cut to 8 wild and 12 penned, and it meets the Tourist Board on
-13..20 seeds where it met it on 0..2 (refusing safaris no longer costs that date). Undo any and its rows go back.
+Board's letter sooner (the follower's 12..16, its cut 16..17); and the shown player takes the buy the screen names as
+lifting guests most while its letter is short (IslandView.holds, PLAYER_RULES.readsLift). Undo either and its rows go
+back.
 
 **What the simulation made me change.**
 - The Tourist Board's ask rose from A's 95 to 100: with the landing standing and the switch raising the resort, beds
