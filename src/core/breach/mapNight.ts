@@ -26,7 +26,7 @@ import { openingPoint } from './opening.ts'
 import { mendApproaches } from './wayApproach.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
 import { atTheGate, gateNameInView, inView, onThing, signPosts, wayColliders } from './wayBodies.ts'
-import { withBodies } from './bodies.ts'
+import { beforeBodies, withBodies } from './bodies.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { createColliderSet } from '../geom/colliders.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -239,7 +239,10 @@ export function jobsRung(level: BreachLevel & { readonly way: WayLevel }): reado
   const { radio } = level.way.airfield
   const gate = level.way.town.at
   const box = (id: RelayId): Vec2 => level.relays.find((r) => r.id === id)!.box
-  const walk = (from: Vec2, to: Vec2): number => costFrom(level, fieldTo(level, to, 1), from)
+  // R212 (ruling S): which jobs are out of the way is the park's layout; the walk round a kiosk or a post does not change
+  // it (with the night's bodies 7 sensor rings of 208 fell out of the 63 way parks' tours by a few metres).
+  const plan = beforeBodies(level)
+  const walk = (from: Vec2, to: Vec2): number => costFrom(plan, fieldTo(plan, to, 1), from)
   const out = new Map(all.map((id) => [id, walk(radio, box(id)) + walk(box(id), gate)] as const))
   const order = [...all].sort((a, b) => out.get(a)! - out.get(b)! || a - b)
   const tour = (jobs: readonly RelayId[]): number => {
