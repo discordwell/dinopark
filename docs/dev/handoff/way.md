@@ -139,7 +139,7 @@ The rulings are R202 to R206 (the coordinating session's). This round did the ru
   (`node tools/way-rings.ts [--rows] [--metres=50]`); `src/core/testing/wayRings.ts` holds floors over the reference
   and built parks. Fixed by class: four-faced boards (`boardFaces`), the town's name on the lintel's back
   (`gateNameBack`), the airfield's sign 12 m out (`airfieldOut`). Medians read from, before / after: airfield 19% /
-  87%, town 14% / 58%, sensor 25% / 100%. Not fixed: careful 46 (a station in the gate's cell, 0%), and the town's ring
+  86%, town 14% / 58%, sensor 25% / 100%. Not fixed: careful 46 (a station in the gate's cell, 0%), and the town's ring
   beside its gate, where the gate is in sight but its name edge-on.
 - **R204 (K).** Nothing for the rules: the picture places names against the rings only.
 - **R205 (L), the mark goes with you.** Replayed nights 31 and 33 with the bearings recorded: between raises the mark
@@ -153,6 +153,12 @@ The rulings are R202 to R206 (the coordinating session's). This round did the ru
 - **R206 (M), M brings the map up.** Control comes back with the map down; `handsTheMapUp` and `handedUp` are gone;
   `MapNightView.pressM` (from control's return to the first raise) is when the key line may show, `lesson` the first
   raise's. `src/game/app/mapKey.test.ts`.
+
+Measured on the scripted first-timer (`tools/play/batch.ts --policy=firstTimer --places=compact,sprawling,exposed
+--seeds=1-10 --way=map`): 30 of 30 nights turn the first plan and 30 of 30 end, before and after; the mean night 13.88
+minutes before, 14.15 after. One night moved far: compact seed 6, 11.7 to 22.9 minutes, because a raise beside job 0's
+sign at the airfield, just after the lockdown, settled the circle (R202) and the reader's walk then went another way and
+wandered (with the sensor's settle switched off it is 11.3). The reader was not changed.
 
 What the picture stage must do: draw each ring at `radius`; draw the sensor's board (the airfield's board and letters,
 the word on four faces, a second board crossing the first on the same posts, dark until `lit`) and the airfield's
