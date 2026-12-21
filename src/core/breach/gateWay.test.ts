@@ -52,6 +52,28 @@ describe("the town gate's way (R214)", () => {
   }, 120_000)
 })
 
+describe('the open town gate walked through (R214)', () => {
+  // The leaves' body stays when they open and are no longer drawn: within a metre of a pier a player pressed against
+  // nothing they could see. Every straight walk into the gap, from its one pier to the other, is out.
+  it.each(PARKS)('on %s, anywhere across its gap ends the night', (park) => {
+    const { act } = referenceWayPark(park)
+    const g = act.level.way!.town.gate
+    const opened: BreachAct = { ...act, breach: { ...act.breach, opening: null, mapNight: { ...act.breach.mapNight!, gateOpens: (act.breach.tick - (MAP_LIE.gateOpenSeconds + 1) * TICK_HZ) as Tick } } }
+    for (const across of [-4.85, -4.3, 0, 4.3, 4.85]) {
+      const at = { x: g.at.x + Math.cos(g.yaw) * across - Math.sin(g.yaw) * 5, z: g.at.z - Math.sin(g.yaw) * across - Math.cos(g.yaw) * 5 }
+      let s: BreachAct = { ...opened, breach: { ...opened.breach, player: { ...opened.breach.player, at, yaw: g.yaw + Math.PI, inside: null, underground: null } } }
+      let out = false
+      for (let i = 0; i < 3 * TICK_HZ && !out; i++) {
+        const next = advanceBreach(s, { ...IDLE_INPUT, moveZ: 1 })
+        if (!next.ok) throw new Error('the walk was refused')
+        out = next.state.act !== 'breach'
+        if (next.state.act === 'breach') s = next.state
+      }
+      expect(out, `${across} m off the middle`).toBe(true)
+    }
+  }, 120_000)
+})
+
 describe('the town gate walked into (R213)', () => {
   it.each(PARKS)('on %s, locked it is heard locked; open, it is not', (park) => {
     const { act } = referenceWayPark(park)

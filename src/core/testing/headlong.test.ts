@@ -15,6 +15,8 @@ import { atTheDoor } from './cut.ts'
 import { referencePark, type ReferenceParkName } from './referenceParks.ts'
 import { headlong } from './headlong.ts'
 import { heldWalks } from './heldParks.ts'
+import { builtWayPark, referenceWayPark } from './wayParks.ts'
+import { signedDistance } from '../geom/shapes.ts'
 
 const night = (name: ReferenceParkName, waysOut: boolean): BreachAct => {
   const on = WAY_APPROACH.waysOut as { on: boolean }
@@ -57,5 +59,16 @@ describe('the headlong walker (R213) and the ways out of a ground (R214)', () =>
     expect(walks.length).toBeGreaterThan(0)
     const over = walks.filter((w) => w.held.seconds > FLOOR).map((w) => `${w.from} -> ${w.to}: ${Math.round(w.held.seconds)} s at ${w.held.id}`)
     expect(over).toEqual([])
+  }, 120_000)
+
+  // On careful 10 the first cut of R214 built a gate in the ground's fence where a pen's fence runs along the same line:
+  // two lit posts either side of a way that was shut.
+  it.each(['compact', 'sprawling', 'exposed', 10] as const)('every gate built in a ground\'s fence is a way through: nothing stands in its gap (%s)', (park) => {
+    const { act } = typeof park === 'number' ? builtWayPark(park)! : referenceWayPark(park)
+    const { colliders } = act.level.geometry
+    const opened = act.level.way!.opened ?? []
+    expect(opened.length).toBeGreaterThan(0)
+    const shut = opened.flatMap((o) => colliders.filter((c) => c.blocksMove && signedDistance(c.shape, o.at).distance < 2).map((c) => `${o.id}: ${c.id}`))
+    expect(shut).toEqual([])
   }, 120_000)
 })

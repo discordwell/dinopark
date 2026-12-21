@@ -125,8 +125,8 @@ export function headlong(level: BreachLevel, from: Vec2, to: Vec2, seconds: numb
       return { from, to, reached: true, seconds: t - dt, held, path }
     }
     const goal = unit(toGoal)
-    // Walking along a face, a hand on it: round its end where it ends beside the walker; leave it at the leg's end, where
-    // something stands across the way, or once nearer the place than where it pressed with the way to it open.
+    // Walking along a face, a hand on it: leave it at the leg's end, where something stands across the way, or once nearer
+    // the place than where it pressed with the way to it open; where it ends beside the walker, step through.
     if (leg !== null) {
       const open = !stopsWithin(level, p.at, goal, PLAYER.radius + 0.6)
       const ended = !leg.through && !stopsWithin(level, p.at, leg.wall, PLAYER.radius + 0.35)

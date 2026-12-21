@@ -261,6 +261,9 @@ const outline = (x0: number, x1: number, z0: number, z1: number, thickness: numb
  *   gate.containment's 10.5 m, WAY_BODIES.gate's leaves) and `out` metres out from it both ways (PLACE_SIGNS.gateClear's
  *   14). Nothing the night lays for the look stands in it (the guest rail, a bench, a plant, the walk's life), and a
  *   viewing platform that reaches into it is not built under the map's night (src/core/breach/gateWay.ts).
+ * - `gap`: open, you are out wherever you walk into it: `half` metres either side of its middle and `deep` metres from its
+ *   line (a walk is stopped 0.73 m from it by the leaves' own body, which stays when they open; MAP_LIE.gateReachMetres is
+ *   round the middle alone, and within a metre of a pier you pressed against leaves no longer drawn). Undo: `deep` 0.
  * - `open`: open, the leaves are gone from sight (drawn nowhere: what locked looked like is gone) and two lamps under the
  *   lintel, `lamp` metres up and `off` metres out each way, light the way through at `power` (a walk lamp's is 11); the
  *   lintel's signal glass (amber locked, turquoise open) stands on each end wall too, `endSignal` metres up under the
@@ -270,6 +273,7 @@ const outline = (x0: number, x1: number, z0: number, z1: number, thickness: numb
  */
 export const TOWN_GATE = {
   way: { half: 6, out: 14 },
+  gap: { half: 5.25, deep: 1.1 },
   open: { leavesShown: false as boolean, lamp: 5.6, off: 1.6, power: 10, endSignal: 3.7 as number },
 } as const
 

@@ -9,7 +9,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { RelayId, SiteCell, Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Bearings, Gun, MapNight, Way, WayLevel, WaySign } from '../../contract/way.ts'
-import { BEARINGS, boardHalf, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, WAY_BODIES } from '../data/mapNight.ts'
+import { BEARINGS, boardHalf, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, TOWN_GATE, WAY_BODIES } from '../data/mapNight.ts'
 import { AMMO, PLAYER } from '../data/breach.ts'
 import { LEVEL_WORLD } from '../data/level.ts'
 import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -24,7 +24,7 @@ import { moveCircle } from '../geom/move.ts'
 import { costFrom, fieldTo } from './way.ts'
 import { openingPoint } from './opening.ts'
 import { groundWaysOut, mendApproaches } from './wayApproach.ts'
-import { clearTheGatesWay } from './gateWay.ts'
+import { clearTheGatesWay, gateFrame } from './gateWay.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
 import { atTheGate, gateNameInView, inView, onThing, signPosts, wayColliders } from './wayBodies.ts'
 import { beforeBodies, withBodies } from './bodies.ts'
@@ -640,7 +640,10 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
 export function outAtTheGate(level: BreachLevel, b: BreachState): boolean {
   const opens = b.mapNight?.gateOpens
   if (level.way === undefined || opens === undefined || b.tick - opens < ticksOf(MAP_LIE.gateOpenSeconds)) return false
-  return b.player.underground === null && distance(b.player.at, level.way.town.gate.at) <= MAP_LIE.gateReachMetres
+  if (b.player.underground !== null) return false
+  // R214: or anywhere in the open gap, its whole width (TOWN_GATE.gap).
+  const { across, out } = gateFrame(level.way, b.player.at)
+  return distance(b.player.at, level.way.town.gate.at) <= MAP_LIE.gateReachMetres || (Math.abs(across) <= TOWN_GATE.gap.half && Math.abs(out) <= TOWN_GATE.gap.deep)
 }
 
 // ---------------------------------------------------------------- the checkpoint and the pistol (08 section 3)

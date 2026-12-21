@@ -1341,6 +1341,15 @@ export const NIGHT_PLANTS = { heliconiaLow: 3 } as const
 export const NIGHT_RAIL = { torn: 2, nearGateCells: 1.5 } as const
 
 /**
+ * R213 (the coordinating session's, 2026-12-21; night-step-41: "Pale rails sometimes let me walk through and sometimes
+ * stopped me. I could not tell which kind was which"): the walk's guest rail has no body (R212) and the park's edge is the
+ * same rail with one (SITE_EDGE); by their records the three players walked through a standing guest rail 53 times. Under
+ * the map's night the walk's rails are `lying`: each bay torn down between its posts (NIGHT_RAIL.torn's art), a gap you
+ * step through, `gone`: not drawn but where an animal got out, or `standing`, as before R213 (the undo).
+ */
+export const WALK_RAIL = { mapNight: 'lying' as 'lying' | 'gone' | 'standing' } as const
+
+/**
  * What you hold (the hands, the rifle, the map) is drawn in front of the world: its depth is pressed
  * into this share of the depth range nearest the eye, so a plant you walk into or a wall you face
  * never cuts through your hands or hides the map.

@@ -8,6 +8,10 @@
 // - `fences-<park>-town-<side>-<state>`: the town's gate from its front 30, 20 and 10 m out, 20 m off each end and from its
 //   back, `locked` (the lockdown told) and `open` (every sensor done, the gate open these MAP_LIE.gateOpenSeconds);
 //   `-press`: right against its leaves, locked.
+// - `fences-line-<kind>-<park>` (penFence by its tier, penGate, glass, siteEdge, water): pressed against the first such line
+//   on the parks with open ground before it, looking square at it as a walk is stopped there; `-10`: 10 m back.
+// - `fences-<park>-rail-<3|0>`: 3 m from a guest rail by the walk, and at it, facing it.
+// - `fences-<park>-town-edge-open`: 1 m before the open gate's gap, 4.6 m off its middle, facing through it.
 // `--calm`: every animal dead. Writes dist/look-states/<name>.json and prints each name with where it stands.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -22,6 +26,9 @@ import { doorRelaysOf } from '../../src/core/breach/power.ts'
 import { advanceGame } from '../../src/core/game.ts'
 import { nextOpeningInput } from '../../src/core/scripted/breachBot.ts'
 import { atTheDoor, cutAt } from '../../src/core/testing/cut.ts'
+import { breachScenery } from '../../src/core/view/firstPersonView.ts'
+import { blockerKindOf, levelNav } from '../../src/level/geometry.ts'
+import { cellOf } from '../../src/core/geom/grid.ts'
 import { buildReferencePark } from '../test-door/parks.ts'
 import { root } from '../drive.ts'
 
@@ -78,6 +85,38 @@ const HELD: Readonly<Record<string, { at: V; to: V; back: V; gate: string }>> = 
   exposed: { at: { x: 216.5, z: 442.5 }, to: { x: 187.5, z: 412.5 }, back: { x: 226.5, z: 442.5 }, gate: 'groundFence:27:gate:548:' },
 }
 
+/** Pressed against the first line of each kind that stops a walk, `lines` the kinds already found. */
+function pressed(park: string, door: BreachAct, lines: Set<string>): [string, BreachAct][] {
+  const { level } = door
+  const nav = levelNav(level)
+  const open = (p: V): boolean => {
+    const { i, j } = cellOf(nav, p)
+    return i >= 0 && j >= 0 && i < nav.cols && j < nav.rows && nav.blocked[j * nav.cols + i] === 0
+  }
+  const out_: [string, BreachAct][] = []
+  for (const c of level.geometry.colliders) {
+    const kind = blockerKindOf(c)?.kind
+    if (kind === undefined || !['penFence', 'penGate', 'glass', 'siteEdge', 'water'].includes(kind)) continue
+    const tier = kind === 'penFence' ? door.park.pens.find((p) => p.id === Number(c.id.split(':')[1]))?.tier : undefined
+    const name = `${kind}${tier ?? ''}`
+    if (lines.has(name)) continue
+    const s = c.shape
+    if (s.kind === 'circle') continue
+    const [a, b, half] = s.kind === 'wall' ? [s.a, s.b, s.thickness / 2] : [s.min, { x: s.max.x, z: s.min.z }, 0]
+    const long = Math.hypot(b.x - a.x, b.z - a.z)
+    const n = { x: -(b.z - a.z) / long, z: (b.x - a.x) / long }
+    for (const side of s.kind === 'wall' ? [1, -1] : [-1]) {
+      const at = (d: number, t = 0.35): V => ({ x: a.x + (b.x - a.x) * t + n.x * side * d, z: a.z + (b.z - a.z) * t + n.z * side * d })
+      if (lines.has(name) || ![1.5, 4, 7, 10].every((d) => open(at(d)))) continue
+      lines.add(name)
+      out_.push([`fences-line-${name}-${park}`, standing(door, at(half + PLAYER.radius + 0.01), at(-5))])
+      out_.push([`fences-line-${name}-${park}-10`, standing(door, at(10), at(-5))])
+    }
+  }
+  return out_
+}
+
+const lines = new Set<string>()
 const states: [string, BreachAct][] = []
 for (const park of ['compact', 'sprawling', 'exposed']) {
   const door = outOfTheTunnel(park)
@@ -93,6 +132,9 @@ for (const park of ['compact', 'sprawling', 'exposed']) {
       states.push([`fences-${park}-gate`, standing(door, out(mid, yawTo(held.to, held.at), 10), mid)])
     }
   }
+  states.push(...pressed(park, door, lines))
+  const rail = breachScenery(door.level, door.park).entities.find((e) => e.key.startsWith('rail:') && e.key.split(':').length === 3 && Math.hypot(e.at.x - door.breach.player.at.x, e.at.z - door.breach.player.at.z) > 20)
+  if (rail) for (const d of [3, 0.4]) states.push([`fences-${park}-rail-${d === 3 ? 3 : 0}`, standing(door, { x: rail.at.x - Math.sin(rail.facing) * d, z: rail.at.z - Math.cos(rail.facing) * d }, { x: rail.at.x + Math.sin(rail.facing) * 9, z: rail.at.z + Math.cos(rail.facing) * 9 })])
   const locked = told(door)
   const open = opened(locked)
   const gate = door.level.way!.town.gate
@@ -101,6 +143,8 @@ for (const park of ['compact', 'sprawling', 'exposed']) {
     for (const s of [-1, 1]) states.push([`fences-${park}-town-end${s < 0 ? 'a' : 'b'}-${state}`, standing(act, out(gate.at, gate.yaw + (s * Math.PI) / 2, 20), gate.at, 0.05)])
     states.push([`fences-${park}-town-back-${state}`, standing(act, out(gate.at, gate.yaw + Math.PI, 20), gate.at, 0.05)])
   }
+  const edge = { x: out(gate.at, gate.yaw, 1.6).x + Math.cos(gate.yaw) * 4.6, z: out(gate.at, gate.yaw, 1.6).z - Math.sin(gate.yaw) * 4.6 }
+  states.push([`fences-${park}-town-edge-open`, standing(open, edge, out(edge, gate.yaw + Math.PI, 9))])
   // Against the shut leaves, locked: where the leaves' face stops a walk (their half thickness and PLAYER.radius).
   const front = WAY_BODIES.gate[0]!.thickness / 2 + PLAYER.radius + 0.01
   states.push([`fences-${park}-town-press`, standing(locked, out(gate.at, gate.yaw, front), out(gate.at, gate.yaw + Math.PI, 5), 0)])

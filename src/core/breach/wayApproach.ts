@@ -27,7 +27,8 @@ import { distance, sub, type Vec2 } from '../geom/vec2.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { cellOf } from '../geom/grid.ts'
 import { collidersIn } from '../geom/colliders.ts'
-import { rayHit, type Collider } from '../geom/shapes.ts'
+import { rayHit, signedDistance, type Collider } from '../geom/shapes.ts'
+import { PLAYER } from '../data/breach.ts'
 import { LEVEL_WORLD } from '../data/level.ts'
 import * as exact from '../geom/exactMath.ts'
 
@@ -251,7 +252,14 @@ export function groundWaysOut(level: BreachLevel & { readonly way: WayLevel }, p
         if (gapNear) continue
         // The gap nearest that point, in a bay of the run, with open ground either side of it all across.
         const at = (u: number, off: number): Vec2 => (line.alongX ? { x: u, z: line.at + off * line.out } : { x: line.at + off * line.out, z: u })
-        const clear = (centre: number): boolean => [-1, 0, 1].every((k) => [-1.5, 1.5].every((off) => walkable(laid, at(centre + (k * width) / 3, off))))
+        // Nothing else stands on the line across the gap (a pen's fence along the ground's: careful 10), and open ground lies either side.
+        const shut = (centre: number, bay: Collider): boolean => {
+          const r = width / 2 + PLAYER.radius
+          const middle = at(centre, 0)
+          const near = collidersIn(levelColliders(laid), { min: { x: middle.x - r, z: middle.z - r }, max: { x: middle.x + r, z: middle.z + r } }, (c) => c.blocksMove && c.id !== bay.id)
+          return [-2, -1, 0, 1, 2].some((k) => near.some((c) => signedDistance(c.shape, at(centre + k, 0)).distance < PLAYER.radius))
+        }
+        const clear = (centre: number, bay: Collider): boolean => !shut(centre, bay) && [-1, 0, 1].every((k) => [-1.5, 1.5].every((off) => walkable(laid, at(centre + (k * width) / 3, off))))
         const spots = run.flatMap((p) => {
           if (!/^groundFence:\d+:\d+:\d+$/.test(p.c.id) || p.hi - p.lo < width + 2 * leafMetres || taken.has(gateId(p.c))) return []
           const lo = p.lo + leafMetres + width / 2
@@ -259,7 +267,7 @@ export function groundWaysOut(level: BreachLevel & { readonly way: WayLevel }, p
           const best = Math.max(lo, Math.min(hi, rest))
           // From the nearest, a metre at a time either way along the bay.
           const tries = [best, ...Array.from({ length: Math.ceil(hi - lo) }, (_, i) => [best + i + 1, best - i - 1]).flat()].filter((u) => u >= lo - 1e-6 && u <= hi + 1e-6)
-          const centre = tries.find(clear)
+          const centre = tries.find((u) => clear(u, p.c))
           return centre === undefined ? [] : [{ p, centre }]
         }).sort((x, y) => Math.abs(x.centre - rest) - Math.abs(y.centre - rest))
         const spot = spots[0]
