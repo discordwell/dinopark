@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { GROUND_TILES } from './assets/ground.park.ts'
 import { Box3, InstancedMesh, Mesh, Object3D, Vector3 } from 'three'
 import type { AssetInstance } from '../../../contract/assets.ts'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
@@ -92,7 +93,8 @@ for (const look of ['builder', 'breach'] as const)
       check('gate.pen', 600, 3, 600)
       check('fence.electric', 270, 2, 16)
       check('prop.lamp', 350, 2, 24)
-      check('ground.park', 2, 1, 0)
+      // At night the lawn is laid in GROUND_TILES squares a side (R218: one quad's two huge triangles drew over everything).
+      check('ground.park', 2 * GROUND_TILES ** 2, 1, 0)
       check('ground.pen', 2, 1, 0)
       for (let variant = 0; variant < 32; variant++) check('ground.path', 280, 1, 0, variant)
       for (let i = 0; i < 4; i++) {
