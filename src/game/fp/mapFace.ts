@@ -839,8 +839,7 @@ export function namePlaces(c: CanvasRenderingContext2D, places: readonly SheetPl
     // least of the other rings; else further out, up to `farTies` steps; else the one that lies on least.
     const clear = near.find((n) => n.under === 0 && n.covers === 0) ?? (near.some((n) => n.under === 0) ? least(near.filter((n) => n.under === 0)) : undefined)
     const far = clear ?? Array.from({ length: N.farTies - N.ties }, (_, k) => around(N.ties + 1 + k)).flat().find((n) => n.under === 0)
-    const best = { place: (far ?? least(near)).place }
-    placed.push(best!.place)
+    placed.push((far ?? least(near)).place)
   })
   return placed
 }
