@@ -5,8 +5,9 @@
  * what the breach left lying about (the jeep wrecks, carcasses where a pack feeds, the crowd's
  * benches). Pure: every placement comes from a seeded stream named by its cell, never a clock.
  *
- * The rules' world is unchanged: nothing here adds or moves a collider. The walk is still a whole
- * cell to walk on; it is only drawn as a path with ground on either side.
+ * Nothing here adds or moves a collider. The walk is still a whole cell to walk on; it is only drawn as a path with
+ * ground on either side. R212 (ruling S) gives the banner posts and the verge's and meadow's palms bodies where they are
+ * drawn (src/core/breach/bodies.ts), so none is put on a job's pad.
  */
 import type { AssetName } from '../../contract/asset-names.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
@@ -16,6 +17,7 @@ import type { ParkState } from '../../contract/park.ts'
 import type { EntityView, Vec3 } from '../../contract/view.ts'
 import { PLAYER } from '../data/breach.ts'
 import { DRESSING, JOB_LIGHT } from '../data/look.ts'
+import { NIGHT_BODIES, RELAY_PAD } from '../data/level.ts'
 import { doorRelaysOf } from '../breach/power.ts'
 import { openingPoint } from '../breach/opening.ts'
 import { OPENING_PLAN } from '../data/opening.ts'
@@ -333,7 +335,12 @@ export function dressLevel(level: BreachLevel, park: ParkState): EntityView[] {
       }
     }
   })
-  return out.filter((e) => e.asset !== 'fence.light' || (e.length ?? 0) > rail[0] / 4)
+  // R212 (ruling S): a palm on the verge or in the meadow has a trunk that stops a walk, so none stands on a job's pad
+  // (RELAY_PAD.clearMetres round its box, which nothing that blocks may enter); 134 did on the 63 way parks.
+  const onPad = (e: EntityView): boolean =>
+    NIGHT_BODIES.on && e.asset === 'plant.areca' && (e.key.startsWith('palm:') || e.key.startsWith('clump:')) &&
+    level.relays.some((r) => exact.hypot2(r.box.x - e.at.x, r.box.z - e.at.z) < RELAY_PAD.clearMetres + NIGHT_BODIES.palm * e.scale)
+  return out.filter((e) => (e.asset !== 'fence.light' || (e.length ?? 0) > rail[0] / 4) && !onPad(e))
 }
 
 /**
@@ -381,6 +388,8 @@ export function bannerPosts(level: BreachLevel, park: ParkState, pools: readonly
   const post = (cell: SiteCell, x: number, z: number, tx: number, tz: number): boolean => {
     // Map night round four (R208): nor where the caller keeps posts out (in front of the town gate's names).
     if (inSight(x, z) || keepOut({ x, z })) return false
+    // R212 (ruling S): a post has a body, so none stands on a job's pad (RELAY_PAD.clearMetres round its box).
+    if (NIGHT_BODIES.on && level.relays.some((r) => exact.hypot2(r.box.x - x, r.box.z - z) < RELAY_PAD.clearMetres + NIGHT_BODIES.post)) return false
     const lamp = lampSpot(layout, cell, m)
     // Nor within `offset` of a post already up (the road's run and the walk's crossing it put two a metre apart).
     if (paved(x, z) || exact.hypot2(x - lamp.x, z - lamp.z) < B.clearOfLamp || pools.some((p) => exact.hypot2(x - p.x, z - p.z) < B.clearOfPool) || posts.some((e) => exact.hypot2(x - e.at.x, z - e.at.z) < B.offset)) return false

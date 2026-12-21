@@ -50,9 +50,14 @@ function facedAsLevel(act: BreachAct, drawn: readonly EntityView[], id: number):
 }
 const FACING_SLACK = 0.02
 
-/** What the night draws that a walker could take for solid: everything but flat ground, low plants and people. */
+/**
+ * What the night draws that a walker could take for solid: everything but flat ground, low plants and people. R212: the
+ * walk's life as the night leaves it (SceneryView.life) is drawn too, and the banners it takes down are not.
+ */
 function drawnSolids(act: BreachAct): EntityView[] {
-  const scenery = breachScenery(act.level, act.park, act.risk).entities
+  const night = breachScenery(act.level, act.park, act.risk)
+  const down = new Set(night.life?.down ?? [])
+  const scenery = [...night.entities.filter((e) => !down.has(e.key)), ...(night.life?.laid ?? [])]
   const view = breachView(act, []).entities.filter((e) => !e.key.startsWith('actor') && !e.key.startsWith('held'))
   return [...scenery, ...view].filter((e) => {
     const a = e.asset as string

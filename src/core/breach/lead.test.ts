@@ -19,7 +19,7 @@ import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { levelNav } from '../../level/geometry.ts'
 import { openingPoint } from './opening.ts'
 import { OPENING_PLAN } from '../data/opening.ts'
-import { leadOf, leadPlaceOf, stairFootOf } from './lead.ts'
+import { leadOf, leadPlaceOf, stairFootOf, walksStraight } from './lead.ts'
 import { doorRelaysOf } from './power.ts'
 import type { RelayId } from '../../contract/ids.ts'
 import { clearLine, clearWidths, costFrom, fieldTo, navCellCentre, nextPoint, wayCells } from './way.ts'
@@ -109,14 +109,15 @@ describe('the lead walks the way a person can walk', () => {
     it(name, () => {
       const nav = levelNav(level)
       // Walk to each job in turn as the lead leads (pulling each as it arrives), then home: a step of 1 m at a time
-      // toward `toward`, which must always be a straight walk from where you stand.
+      // toward `toward`, which must always be a straight walk from where you stand. R212: on the walking grid, or for a
+      // walker of the player's size past the night's bodies (walksStraight), where the grid's 1.1 m clearance closes it.
       let at = b.player.at
       let relaysOn = b.relaysOn
       let steps = 0
       for (;;) {
         const lead = leadOf(level, { ...b, player: { ...b.player, at }, relaysOn })
         if (lead === null) throw new Error('no lead')
-        expect(clearLine(nav, at, lead.toward), `${name}: from (${at.x.toFixed(1)}, ${at.z.toFixed(1)}) toward ${lead.kind}`).toBe(true)
+        expect(clearLine(nav, at, lead.toward) || walksStraight(level, at, lead.toward), `${name}: from (${at.x.toFixed(1)}, ${at.z.toFixed(1)}) toward ${lead.kind}`).toBe(true)
         const left = distance(at, lead.at)
         if (left <= PLAYER.relayReachMetres) {
           if (lead.kind === 'home') break

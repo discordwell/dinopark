@@ -8,7 +8,7 @@
 // (`--places`, `--who`, `--seeds`) and the gate's batch nights (`--batch`: follower, optimiser and careful at the cut,
 // skilled, as tools/night-hitch.ts plays them). One JSON line a night with `--rows`; the table at the end. `--check` exits 1
 // on a bite without its growl the full time before it, another animal starting in during the rest after a bite, or a growl
-// followed by no attack of its striker (nor its death, nor the player in a refuge) within ten seconds.
+// followed by no attack of its striker (nor its death or, the big one, its turning, nor the player in a refuge) within ten seconds.
 import type { BreachAct, GameEvent } from '../src/contract/game.ts'
 import type { BreachState } from '../src/contract/breach.ts'
 import type { BreachProfile } from '../src/core/data/bot.ts'
@@ -56,7 +56,7 @@ export interface NightBites {
   readonly who: string
   readonly seed: number
   readonly bites: readonly Bite[]
-  /** Growls followed within LOOK_BACK by no attack of that striker (its leap, swing, charge, strike or bite), nor its death, nor the player in a refuge. */
+  /** Growls followed within LOOK_BACK by no attack of that striker (its leap, swing, charge, strike or bite), nor its death (the big one: turned), nor the player in a refuge. */
   readonly emptyGrowls: number
   /** Each empty growl: its striker and second. */
   readonly empties: readonly string[]
@@ -101,6 +101,20 @@ function strikersIn(b: BreachState): Map<string, Vec2> {
 function attackOf(e: GameEvent): string | null {
   if (e.kind === 'leap' || e.kind === 'windup' || e.kind === 'charge') return keyOf(e.actor as number)
   if (e.kind === 'strikeStart') return 'headline'
+  return null
+}
+
+/**
+ * The striker whose standing growls `e` answers as an attack of its own would (`tick`: every event of its tick). Killed,
+ * an animal was stopped by the player; so was the big one turned by your shots, which kill nothing larger (05 rule 2):
+ * on the bodies' compact 10 the big one's charge from 36 m outlasted its growl, it growled again 6 m from you and your
+ * third hit turned it 0.16 s later, and the night was counted an empty growl. Round twenty-four (R191 (4)): a growl its
+ * pack gives up as another's bite lands (strikeOff that tick) was answered by that bite.
+ */
+export function answers(e: GameEvent, tick: readonly GameEvent[]): string | null {
+  if (e.kind === 'actorDown') return keyOf(e.actor as number)
+  if (e.kind === 'strikeEnd' && e.why === 'turned') return 'headline'
+  if (e.kind === 'strikeOff' && typeof e.by === 'number' && tick.some((x) => x.kind === 'hurt' || x.kind === 'hit')) return keyOf(e.by)
   return null
 }
 
@@ -181,10 +195,8 @@ export function nightBites(start: BreachAct, place: string, who: BreachProfile, 
         startsIn(key, t)
       }
       if (e.kind === 'attention' && e.state !== 'ignoring') heard(keyOf(e.actor as number), t)
-      // Killed, it answers its growl as an attack would: the player stopped it.
-      if (e.kind === 'actorDown') attacks.set(keyOf(e.actor as number), t)
-      // Round twenty-four (R191 (4)): a growl its pack gives up as another's bite lands (strikeOff that tick) was answered by that bite.
-      if (e.kind === 'strikeOff' && typeof e.by === 'number' && k.events.some((x) => x.kind === 'hurt' || x.kind === 'hit')) attacks.set(keyOf(e.by), t)
+      const answered = answers(e, k.events)
+      if (answered !== null) attacks.set(answered, t)
       // Round twenty-four (FLARE): a flare thrown answers every growl standing then, as the player's refuge does.
       if (e.kind === 'flareThrown') for (const p of pending) attacks.set(p.key, Math.max(attacks.get(p.key) ?? -1, t))
       const attack = attackOf(e)

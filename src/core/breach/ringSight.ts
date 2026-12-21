@@ -7,7 +7,8 @@
  */
 import type { BreachLevel } from '../../contract/level.ts'
 import type { WayLevel, WaySign } from '../../contract/way.ts'
-import { boardHalf, boardY, PLACE_SIGNS } from '../data/mapNight.ts'
+import { boardHalf, boardY, PLACE_SIGNS, WORDS_CLEAR } from '../data/mapNight.ts'
+import { PLAYER } from '../data/breach.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { levelNav } from '../../level/geometry.ts'
@@ -50,6 +51,49 @@ const ownOf = (sign: WaySign): string => (sign.place === 'town' ? 'way:gate:' : 
  */
 export function signInSight(level: BreachLevel, way: Pick<WayLevel, 'town'>, sign: WaySign, from: Vec2): boolean {
   return signFaces(way, sign).some((f) => distance(from, f.middle) <= PLACE_SIGNS.readMetres && inFront(f, from) && [f.middle, ...f.ends].every((p) => clearToWords(level, from, p, ownOf(sign), f.foot)))
+}
+
+/**
+ * Whether a thing drawn for the park's look (`asset`, standing at `at`, `scale` of its art) can hide a word of a place's
+ * sign from somewhere the word is read (WORDS_CLEAR): for some face, one of its parts (a disc `half` wide from `foot` to
+ * `top`, WORDS_CLEAR.parts) reaches into the face's reading sector (in front of it, within PLACE_SIGNS.readMetres of its
+ * words, no more than gateName.offSquareDegrees off square-on) where a sight from the eye to the word's top passes no
+ * higher than the part's foot: the sight from the farthest reader is the lowest there, so a raised part (a crown) hides
+ * only so far out, and a part that rises from the ground as far as the word is read.
+ */
+export function hidesAName(way: Pick<WayLevel, 'town' | 'signs'>, asset: string, at: Vec2, scale = 1): boolean {
+  const parts = WORDS_CLEAR.on ? WORDS_CLEAR.parts[asset] : undefined
+  if (parts === undefined || (way.signs ?? []).length === 0) return false
+  const eye = PLAYER.eyeHeight
+  const R = PLACE_SIGNS.readMetres
+  const most = (PLACE_SIGNS.gateName.offSquareDegrees * Math.PI) / 180
+  const [cm, sm] = [exact.cos(most), exact.sin(most)]
+  return (way.signs ?? []).some((sign) => {
+    const reach = R + boardHalf(PLACE_SIGNS.names?.[sign.place] ?? '') + PLACE_SIGNS.gateEnd.out
+    if (distance(at, sign.at) > reach + 5 * scale) return false
+    return signFaces(way, sign).some((f) => {
+      const n = forward(f.yaw)
+      const top = f.foot + PLACE_SIGNS.board.capMetres
+      // The sector's two edges, the face's look turned each way by `most`.
+      const edges = [-1, 1].map((k) => ({ x: n.x * cm - k * n.z * sm, z: n.z * cm + k * n.x * sm }))
+      return [f.middle, ...f.ends].some((p) => {
+        const v = { x: at.x - p.x, z: at.z - p.z }
+        const u = exact.hypot2(v.x, v.z)
+        return parts.some(([h, b, t]) => {
+          const [half, foot, tip] = [h * scale, b * scale, t * scale]
+          if (tip <= eye || u - half > R) return false
+          const ahead = v.x * n.x + v.z * n.z
+          const inSector = ahead >= u * cm || edges.some((e) => {
+            const along = v.x * e.x + v.z * e.z
+            return (along >= 0 ? Math.abs(v.x * e.z - v.z * e.x) : u) <= half
+          })
+          if (!inSector) return false
+          const near = Math.max(0, u - half)
+          return foot <= top - ((top - eye) * near) / R
+        })
+      })
+    })
+  })
 }
 
 /** Whether `from` stands in front of a face's plane. */

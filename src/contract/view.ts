@@ -604,16 +604,18 @@ export interface SceneryView {
   /** Look round twenty-six: the pale caps along what stops the walk (src/core/view/railCaps.ts). */
   readonly railCaps?: readonly RailCap[]
   /**
-   * Map night round four (the coordinating session's ruling O, R208): outlines (world metres, convex, corners in order)
-   * where the night lays none of the walk's life (src/game/scene/walkNight.ts): in front of the town gate's names under
-   * the map's night, so no banner or bunting stands before them. Absent: none.
-   */
-  readonly clearAtNight?: readonly (readonly { readonly x: number; readonly z: number }[])[]
-  /**
    * art/exhibits, round eight: each pen's record (its id, its animal, its square in world metres), so the
    * night and the map in your hands lay the exhibit built by day (`exhibitPieces`) where the pen floor was.
    */
   readonly pens?: readonly Pick<PenPlan, 'pen' | 'species' | 'x' | 'z' | 'span'>[]
+  /**
+   * The walk's life as the night leaves it (src/core/view/walkLife.ts `nightLife`): the night's walk pieces that stand
+   * (`laid`, keyed as the day laid them), and the keys of the banner posts in `entities` that come down beside a
+   * standing kiosk (`down`). Ruling S (R212): the rules give the kiosks, parasols, flags and Pip signs among them bodies.
+   * Map night round four (the coordinating session's ruling O, R208): none of it in front of the town gate's names under
+   * the map's night, so no banner or bunting stands before them.
+   */
+  readonly life?: { readonly laid: readonly EntityView[]; readonly down: readonly string[] }
 }
 
 // ---------------------------------------------------------------- the builder

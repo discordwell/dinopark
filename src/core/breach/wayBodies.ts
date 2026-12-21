@@ -8,7 +8,9 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { WayLevel, WaySign } from '../../contract/way.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
-import { MAP_LIE, PLACE_SIGNS, WAY_BODIES, type BodyWall } from '../data/mapNight.ts'
+import { MAP_LIE, PLACE_SIGNS, WAY_BODIES, WORDS_CLEAR, type BodyWall } from '../data/mapNight.ts'
+import { NIGHT_BODIES } from '../data/level.ts'
+import { collidersIn } from '../geom/colliders.ts'
 import { NIGHT_PRINT } from '../data/look.ts'
 import { PLAYER } from '../data/breach.ts'
 import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -90,9 +92,12 @@ export interface SignFace {
 
 /**
  * What stops sight but stands lower than any sign's words, by its top (metres): the cover laid by a station (geometry.ts
- * `cover`) and, R208, each wrecked helicopter, under the airfield's box (PLACE_SIGNS.board.y).
+ * `cover`) and, R208, each wrecked helicopter, under the airfield's box (PLACE_SIGNS.board.y). R212 (ruling S): and the
+ * walls R212 gave a station and a kiosk, as tall as each is drawn: on careful 46 a station stands in the town gate's own
+ * cell, and with its walls taken as standing to the sky its name was read from 70% of its ring (floor 75%), where on the
+ * screen the name stands 1.3 m over the station's roof.
  */
-const LOW: readonly (readonly [string, AssetName])[] = [['prop.jeep:', 'prop.jeep'], ['prop.crate:', 'prop.crate'], ['way:wreck:', 'vehicle.helicopter-wreck']]
+const LOW: readonly (readonly [string, AssetName])[] = [['prop.jeep:', 'prop.jeep'], ['prop.crate:', 'prop.crate'], ['way:wreck:', 'vehicle.helicopter-wreck'], ['stationBody:', 'station.security'], ['body:stall:', 'prop.ices']]
 const lowTop = (id: string): number | null => {
   const low = LOW.find(([prefix]) => id.startsWith(prefix))
   return low === undefined ? null : assetSpec(low[1]).size[1]
@@ -107,6 +112,7 @@ export function clearToWords(level: BreachLevel, from: Vec2, to: Vec2, own: stri
   const d = distance(from, to)
   if (d < 1e-6) return true
   const set = levelColliders(level)
+  if (underACrown(set, from, to, d, foot)) return false
   const passed = new Set<string>()
   for (;;) {
     const hit = raycast(set, from, sub(to, from), d, (c) => c.blocksSight && !c.id.startsWith(own) && !passed.has(c.id))
@@ -115,6 +121,40 @@ export function clearToWords(level: BreachLevel, from: Vec2, to: Vec2, own: stri
     if (top === null || PLAYER.eyeHeight + ((foot - PLAYER.eyeHeight) * hit.distance) / d <= top) return false
     passed.add(hit.id)
   }
+}
+
+/**
+ * At the bodies' rejoin (WORDS_CLEAR): whether a palm's crown (WORDS_CLEAR.parts' plant.areca, over the trunk R212 gave
+ * each palm of the verges and the meadow, its scale read from the trunk's) stands across the sight from the eye to a
+ * word whose letters run from `foot` to a cap over it, where that sight is at the crown's height: on exposed a crown
+ * 8 m before the AIRFIELD sign hid the word from the north side while the rules read it there. The forests' trees and
+ * what grows inside a pen have no crown in the rules (their trunks stop sight already, and a pen's own trees are the
+ * art's draw).
+ */
+function underACrown(set: ReturnType<typeof levelColliders>, from: Vec2, to: Vec2, d: number, foot: number): boolean {
+  const crown = WORDS_CLEAR.parts['plant.areca']?.find(([, b]) => b > PLAYER.eyeHeight)
+  if (crown === undefined) return false
+  const [h, b, t] = crown
+  const top = foot + PLACE_SIGNS.board.capMetres
+  const eye = PLAYER.eyeHeight
+  const reach = h * 2
+  const box = { min: { x: Math.min(from.x, to.x) - reach, z: Math.min(from.z, to.z) - reach }, max: { x: Math.max(from.x, to.x) + reach, z: Math.max(from.z, to.z) + reach } }
+  const dir = { x: (to.x - from.x) / d, z: (to.z - from.z) / d }
+  return collidersIn(set, box, (c) => c.id.startsWith('body:trunk:') && c.shape.kind === 'circle').some((c) => {
+    if (c.shape.kind !== 'circle') return false
+    const k = c.shape.radius / NIGHT_BODIES.palm
+    const [half, cf, ct] = [h * k, b * k, t * k]
+    // Where the sight's plan line enters and leaves the crown's disc, as shares of the way to the word.
+    const rx = c.shape.center.x - from.x, rz = c.shape.center.z - from.z
+    const along = rx * dir.x + rz * dir.z
+    const off2 = rx * rx + rz * rz - along * along
+    if (off2 >= half * half) return false
+    const w = Math.sqrt(half * half - off2)
+    const [t0, t1] = [Math.max(0, (along - w) / d), Math.min(1, (along + w) / d)]
+    if (t0 >= t1) return false
+    // The sights to the letters' feet and their caps, at the crown: lowest where it enters, highest where it leaves.
+    return eye + (foot - eye) * t0 < ct && eye + (top - eye) * t1 > cf
+  })
 }
 
 /**

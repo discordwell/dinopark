@@ -118,7 +118,11 @@ describe('a save', () => {
     for (const { state, i } of thrillSeekerStates()) {
       const changed = state.act !== act
       act = state.act
-      if (state.act !== 'ending' && (changed || i % 499 === 0)) most[state.act] = Math.max(most[state.act] ?? 0, encodeSave(state, 0).length)
+      if (state.act === 'ending' || !(changed || i % 499 === 0)) continue
+      const text = encodeSave(state, 0)
+      most[state.act] = Math.max(most[state.act] ?? 0, text.length)
+      // R212: the night's bodies are worked out again on load (the play-on test above proves them laid the same), never written.
+      if (state.act === 'breach') expect(text).not.toContain('"id":"body:')
     }
     expect(most.ipo).toBeLessThan(20_000)
     expect(most.breach).toBeLessThan(100_000)

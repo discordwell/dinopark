@@ -43,6 +43,8 @@ vi.mock('../ratings/funding.ts', () => ({
   },
 }))
 vi.mock('../../level/generate.ts', () => ({ generateBreachLevel: () => ({ standIn: 'level' }) }))
+// R212: the night's bodies are laid on the level the generator makes; the stand-in level has no ground to lay them on.
+vi.mock('../breach/bodies.ts', async (original) => ({ ...(await original<object>()), withBodies: (level: object) => ({ ...level, bodies: 'laid' }) }))
 vi.mock('../breach/start.ts', () => ({ startBreach: () => ({ standIn: 'breach' }) }))
 vi.mock('../park/commands.ts', () => ({
   checkCommand: (_park: unknown, _risk: unknown, command: BuilderCommand, round: string) => {
@@ -88,10 +90,10 @@ describe('the bell (r58 to r60)', () => {
     expect(ringBell(atBell()).park.ipo.pastContainLine).toBe(true)
   })
 
-  it('r59: a public park goes to the breach the level generator makes', () => {
+  it('r59: a public park goes to the breach the level generator makes, with the night\'s bodies laid (R212)', () => {
     const ipo = ringBell(atBell())
     const next = ok(advanceIpo(ipo, { kind: 'continue' }))
-    expect(next.state).toMatchObject({ act: 'breach', level: { standIn: 'level' }, breach: { standIn: 'breach' } })
+    expect(next.state).toMatchObject({ act: 'breach', level: { standIn: 'level', bodies: 'laid' }, breach: { standIn: 'breach' } })
     expect(next.events).toEqual([{ kind: 'actChanged', from: 'ipo', to: 'breach' }])
   })
 

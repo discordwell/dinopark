@@ -12,13 +12,16 @@
 import type { BreachState } from '../../contract/breach.ts'
 import type { RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { AMMO, JOB, LEAD_WORLD, SHELTER_STAIR } from '../data/breach.ts'
+import { AMMO, JOB, LEAD_WORLD, PLAYER, SHELTER_STAIR } from '../data/breach.ts'
+import { NIGHT_BODIES } from '../data/level.ts'
+import { collidersIn } from '../geom/colliders.ts'
+import { signedDistance } from '../geom/shapes.ts'
 import { distance, lerp, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { doorOpen, doorRelaysOf, rackAt } from './power.ts'
 import { openingPoint } from './opening.ts'
 import { OPENING_PLAN } from '../data/opening.ts'
-import { levelNav } from '../../level/geometry.ts'
+import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { clearLine, costFrom, fieldTo, navCellCentre, nextPoint, warmField, wayCells } from './way.ts'
 
 export interface Lead {
@@ -226,18 +229,49 @@ function leadToward(level: BreachLevel, field: Float32Array, from: Vec2, goal: V
   const ahead = Math.round(JOB.leadAimMetres / nav.cellSize)
   const turn = nextPoint(level, field, from, goal, ahead)
   if (distance(from, turn) >= JOB.leadNearestMetres || distance(turn, goal) === 0) return turn
-  const past = nextPoint(level, field, turn, goal, ahead)
-  const length = distance(turn, past)
   // Pressed against a wall, your own cell is solid and the turn is the open cell beside you: the way goes on from there.
   // (clearLine counts every cell but the first, so the line back from the turn tells whether yours is open.)
   const eye = clearLine(nav, turn, from) ? from : turn
   let toward = turn
-  for (let s = JOB.leadPastStepMetres; s <= length; s += JOB.leadPastStepMetres) {
-    const p = lerp(turn, past, s / length)
-    if (!clearLine(nav, eye, p)) break
-    toward = p
+  // R212: round a body of the night's the way turns in short stretches; while the aim is still within a stride, it
+  // slides on along the next stretch too (NIGHT_BODIES.stretches of them at most).
+  let start = turn
+  for (let stretch = 0; stretch < (NIGHT_BODIES.on ? NIGHT_BODIES.stretches : 1); stretch++) {
+    if (stretch > 0 && distance(from, toward) >= JOB.leadNearestMetres) break
+    const past = nextPoint(level, field, start, goal, ahead)
+    const length = distance(start, past)
+    let whole = length > 0
+    for (let s = JOB.leadPastStepMetres; s <= length; s += JOB.leadPastStepMetres) {
+      const p = lerp(start, past, s / length)
+      if (!clearLine(nav, eye, p) && !(NIGHT_BODIES.on && walksStraight(level, eye, p))) {
+        whole = false
+        break
+      }
+      toward = p
+    }
+    if (!whole || !NIGHT_BODIES.on || !(clearLine(nav, eye, past) || walksStraight(level, eye, past))) break
+    toward = past
+    start = past
   }
   return toward
+}
+
+/**
+ * R212 (ruling S): whether a walker of PLAYER.radius goes straight from `a` to `b` touching nothing that stops a walk
+ * (once clear of what it stands against at `a`). The way now turns round the night's kiosks, tables, posts and palms, and
+ * the walking grid, clear by 1.1 m of everything, closed the line past such a turn that a person walks: the aim stayed on
+ * the turn a stride off ten times as often (29 of 8932 points of compact's way, 3 before).
+ */
+export function walksStraight(level: BreachLevel, a: Vec2, b: Vec2): boolean {
+  const set = levelColliders(level)
+  const whole = distance(a, b)
+  const r = PLAYER.radius
+  for (let d = r; d <= whole; d += r / 2) {
+    const p = lerp(a, b, d / whole)
+    const near = collidersIn(set, { min: { x: p.x - r, z: p.z - r }, max: { x: p.x + r, z: p.z + r } }, (c) => c.blocksMove)
+    if (near.some((c) => signedDistance(c.shape, p).distance < r)) return false
+  }
+  return true
 }
 
 /**

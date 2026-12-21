@@ -196,3 +196,64 @@ export const FIRST_RIFLE = {
   /** The night's tour keeps to the walk: a step off it counts this many steps [J]. */
   offWalkStepCost: 10,
 } as const
+
+/**
+ * The coordinating session's ruling S (2026-12-21, R212): what the night draws that a person would take for solid and
+ * that is at least as big as a person has a body where it is drawn (src/core/breach/bodies.ts): the player, the
+ * detail and the animals stop at it, and where it is tall and whole a shot and the rules' sight stop at it too. Each
+ * shape is in the drawn thing's own frame (local x and z, +Z its front, turned by its EntityView.facing as three.js
+ * turns it), measured from its art (src/assets/looks/brochure/assets):
+ * - `stall`: the kiosk (prop.ices, 5.4 m tall): its walls and counter, X 2.23 each side, Z -1.48 to 1.59, walls
+ *   `thickness` thick; the roof's overhang (above the head) is left out. Stops sight and shots.
+ * - `table`: the parasol's table (radius 1.03) and its four stools (seats 0.41 round, 1.48 out on the axes), as one disc
+ *   to the stools' outer edge (`radius`): a body of the table and each stool left a notch between a stool and the table
+ *   that a walker wedged in (the scripted first-timer under the map's night, about 80 times of 10 s on 30 nights); the
+ *   parasol itself is above the head and you see under it, so sight and shots pass.
+ * - `flags`: the two poles of a pair of flags, X `x` each side, their feet `radius`; the cloth and the bunting between
+ *   them need none.
+ * - `pip`: the Pip signpost's arrows across its post, X `half` each side, `depth` deep.
+ * - `post`: a lamp's or a banner's post at its foot (prop.lamp, the walk's lamps as the level lays them and the banner
+ *   posts the night leaves standing).
+ * - `palm`: a palm's trunk on the verge or in the meadow (plant.areca, its base 0.3 m) per unit of its scale.
+ * - `station`: the security station (station.security, its front +Z as drawn): its back and side walls and the posts at
+ *   its front corners, each piece [x0, x1, z0, z1, stops sight]. Its front between the corner posts is left open: the
+ *   door (X -2.655 to -1.19), which swings open as you come, and the counter beside it, waist high (1.4 m) with the
+ *   window open above it. A body on the counter left a doorway of 1.47 m, which the walking grid (1 m cells, clear by
+ *   1.1 m) closes: the station's middle fell inside a pocket the grid could not reach, and a way to the station was
+ *   sought from there.
+ * - `regulation`, `exhibit`: the board of a station's regulation sign and of a viewing deck's exhibit sign, X `half`
+ *   each side, `depth` deep.
+ * Small or soft things have none: a bench, a bin, what was left on a bench, a flower bed, a carcass, debris, a crate on
+ * the ground, the guest rail (1.55 m), a broken fence, the lowered flower beds, the meadow, a station's counter. Nor what the night moves or
+ * puts out: a station's own lamp (drawn only while it is lit) and the plain night's lamps of the way (drawn where the
+ * lead runs).
+ * Undo: `on: false` (nothing of these stops a walk, a shot or sight, as before 2026-12-21).
+ */
+export const NIGHT_BODIES = {
+  on: true,
+  stall: { x0: -2.23, x1: 2.23, z0: -1.48, z1: 1.59, thickness: 0.3 },
+  table: { radius: 1.89 },
+  flags: { x: 2.24, radius: 0.25 },
+  pip: { half: 1.48, depth: 0.7 },
+  post: 0.31,
+  palm: 0.25,
+  station: [
+    [-3.015, 3.015, -2.06, -1.82, true],
+    [-3.04, -2.78, -1.975, 1.69, true],
+    [-3.085, -2.655, 1.69, 2.23, true],
+    [2.78, 3.04, -1.975, 1.69, true],
+    [2.655, 3.085, 1.69, 2.23, true],
+  ] as readonly (readonly [number, number, number, number, boolean])[],
+  regulation: { half: 1, depth: 0.42 },
+  exhibit: { half: 1.2, depth: 0.8 },
+  /**
+   * The plain night's lead (src/core/breach/lead.ts leadToward): round a body the way turns in short stretches, and the aim
+   * slides on past a turn within a stride along at most this many of them, as far as a straight walk goes.
+   */
+  stretches: 3,
+  /**
+   * Nothing may be cut off (bodies.ts withBodies): where the bodies leave a place no longer joined to the door on the walking
+   * grid, the bodies this near it are the ones looked at, the nearest whose leaving out joins it again first.
+   */
+  healMetres: 25,
+} as const

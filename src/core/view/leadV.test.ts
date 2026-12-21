@@ -46,8 +46,10 @@ describe('the V over a job a straight walk away', () => {
   }
   // Places 22 m from relay 1's box at (619.5, 4.5) on compact as core round eleven's towers and plots left it (core moved
   // them from (310, 295) and (323, 313), found by .audit/c11/tmp/leadv.ts on lane/core: every 5 degrees round the box).
+  // R212 (ruling S): a deck's exhibit sign and a palm on the verge are solid now, and stand between (620, 27) and the box;
+  // 15 degrees round, at (625, 26), the way is straight (of every 5 degrees round, 10 to 100 are).
   it('stands over the job from 22 m when the way there is straight', () => {
-    const lead = leadAt(620, 27)
+    const lead = leadAt(625, 26)
     expect(lead).toMatchObject({ kind: 'relay', relay: 1, clear: true })
   })
   it('does not stand over it from 22 m when the way turns first', () => {
