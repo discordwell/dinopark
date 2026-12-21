@@ -9,14 +9,17 @@ export type Bearing = {
   radius: number // metres
   halfAngle: number // degrees
   sure?: number // 0 searching, 1 settled. Omit to read pressure from the estimates.
-  reach?: number // paper pixels the fan runs past the ring; omit for the paper's 26
+  reach?: number // paper pixels deep the fan's band runs; omit for the paper's (MARK.reach)
 }
 
 // sRGB inks for the map face. The night print takes its linear samples
 // straight to RGB555, so a dark navy on this canvas would print black.
 const graphite = '#514a62',
   lead = '#334f86',
-  chalk = '#fffbed'
+  chalk = '#fffbed',
+  // Edited by look (map night round three, R205): your mark's own blue, a ballpoint's, that prints a clear mid blue
+  // (#2050d0, as the night print takes the canvas's samples as linear) where the lead printed a navy near the rings' black.
+  ballpoint = '#6398e9'
 type Pen = CanvasRenderingContext2D
 /** The pencil's two inks: its lead and the paper halo round each stroke. */
 export type Inks = { readonly lead: string; readonly chalk: string }
@@ -30,107 +33,144 @@ function trace(c: Pen, p: Path2D, colour: string, width: number, border = 1, hal
   c.stroke(p)
 }
 
-export function bearingLines(at: Projection, b: Bearing) {
-  const { x, z, yaw, radius, halfAngle } = b
-  const [u, v] = at(x, z),
-    [e, f] = at(x + 1, z),
-    [g, h] = at(x, z + 1)
-  const scale = Math.hypot(e - u, g - u)
-  // Extend the sector by the same distance in every direction on the
-  // ground. No centre tick, no spoke along the true or estimated heading.
-  const outer = radius + (b.reach ?? 26) / scale
-  const point = (r: number, a: number) => at(x - r * Math.sin(a), z - r * Math.cos(a))
-  const arc = (r: number, angle: number, n: number) => {
-    const alpha = (angle * Math.PI) / 180
-    return Array.from({ length: n + 1 }, (_, i) => point(r, yaw + alpha * ((2 * i) / n - 1)))
-  }
-  return {
-    centre: [u, v] as Pair,
-    ring: arc(radius, 180, 64),
-    fan: arc(outer, halfAngle, 48),
-    foot: arc(radius, halfAngle, 48),
-    width: radius * scale,
-    height: radius * Math.hypot(f - v, h - v),
-  }
-}
-
 const unit = (x: number) => Math.max(0, Math.min(1, x))
 
 /** How sure the hand is, 0 searching to 1 settled, from the circle's radius (metres) and the fan's half angle (degrees). */
 export const bearingSure = (radius: number, halfAngle: number): number => unit(1 - Math.max((radius - 3) / 57, (halfAngle - 8) / 82))
 
-// Both passes follow the same ground trace. Keep the skips in the lead
-// fixed on a still sheet. A new random wobble each frame looks like static.
-function sketch(c: Pen, line: Pair[], sure: number, closed = false, inks: Inks = { lead, chalk }) {
-  const loose = 1 - sure
+// Edited by look (map night round three, the coordinating session's ruling L, R205; night-step-31 to -33: "For the first
+// minute I could not tell which mark was mine", "Old pencil loops stayed on the map. The tail became a lasso or a wedge",
+// "The two map marks merged into one shape ... I could not tell which part was me or which way the arrow pointed"): your
+// mark is shaded, not a loop, and in its own blue. Its place, the circle, is shaded with strokes across it inside one firm
+// edge, the paper's picture between them (no ring on the paper is shaded); its facing, the fan, is a solid band `reach`
+// paper pixels deep, a little out from that edge and across the fan's angle, so the two never run together and a fan of
+// 90 degrees is a crescent on one side, not a second loop. One pass each: nothing on the paper looks like an older
+// stroke. The hand's pressure (`sure`) darkens the shading as the mark tightens. `parts` draws the circle alone or the fan alone (the held paper lays its rings between them), and `inks` the
+// two inks, so the lesson's margin draws the paper's own mark (src/game/fp/lesson.ts).
+export function pencilBearing(c: Pen, at: Projection, b: Bearing, parts: 'both' | 'circle' | 'fan' = 'both', inks: Inks = { lead: ballpoint, chalk }) {
+  const sure = unit(b.sure ?? bearingSure(b.radius, b.halfAngle))
+  const { disc, beam } = bearingShapes(at, b)
+  const path = (line: readonly Pair[]) => {
+    const p = new Path2D()
+    for (const [x, y] of line) p.lineTo(x, y)
+    p.closePath()
+    return p
+  }
   c.save()
-  for (const second of [true, false]) {
-    if (second && !loose) continue
-    const path = new Path2D()
-    const pressure = second ? .57 * loose : .87 + .13 * sure
-    const drift = second ? 1.68 : .39 * loose
-    for (const [i, [x, y]] of line.entries()) {
-      const a = i * Math.PI * 2 / (line.length - 1)
-      path.lineTo(x + drift * Math.sin(3 * a + .4), y + drift * Math.cos(2 * a + .9))
+  c.lineJoin = c.lineCap = 'round'
+  if (parts !== 'circle') {
+    // A paper halo round the band, so it stands off the busy picture under it.
+    const band = path(beam)
+    c.strokeStyle = inks.chalk
+    c.lineWidth = MARK.halo * 2
+    c.stroke(band)
+    c.fillStyle = inks.lead
+    c.globalAlpha = MARK.band
+    c.fill(band)
+    c.globalAlpha = 1
+  }
+  if (parts !== 'fan') {
+    // The circle shaded with the lead in strokes across it, the paper's picture between them, inside one firm edge.
+    const round = path(disc)
+    // Edited by look (map night round four, the coordinating session's ruling Q, R210: on the river the mark was blue on
+    // blue, under a ring's cross it all but vanished): the edge's paper halo, as the band's, so it stands off water, lead
+    // and print alike.
+    c.strokeStyle = inks.chalk
+    c.lineWidth = MARK.edge + 2 * MARK.ringHalo
+    c.stroke(round)
+    c.save()
+    c.clip(round)
+    const xs = disc.map(([x]) => x), ys = disc.map(([, y]) => y)
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+    const strokes = new Path2D()
+    for (let k = x0 - (y1 - y0); k <= x1; k += MARK.hatch) {
+      strokes.moveTo(k, y1 + 1)
+      strokes.lineTo(k + (y1 - y0) + 2, y0 - 1)
     }
-    if (closed) path.closePath()
-    c.globalAlpha = pressure
-    c.setLineDash(second ? [5, 7, 10, 10] : loose ? [14, 4.2 * loose, 9, 3.6 * loose] : [])
-    trace(c, path, inks.lead, second ? .93 : 1.52 + .56 * sure, second ? .3 : 1.27, inks.chalk)
+    c.strokeStyle = inks.lead
+    c.globalAlpha = MARK.wash[0] + (MARK.wash[1] - MARK.wash[0]) * sure
+    c.lineWidth = MARK.hatchWidth
+    c.stroke(strokes)
+    c.restore()
+    c.strokeStyle = inks.lead
+    c.lineWidth = MARK.edge
+    c.stroke(round)
   }
   c.restore()
 }
 
-// Edited by look (round thirty-two, R194's round: a step-mode player's "the 'about here' sticker shows a plain circle,
-// but no plain circle was drawn on the map"): `fan` false draws the ring alone, and `inks` the strokes' two inks, so the
-// lesson's margin draws the paper's own mark (src/game/fp/lesson.ts).
-export function pencilBearing(c: Pen, at: Projection, b: Bearing, fan = true, inks: Inks = { lead, chalk }) {
-  const sure = unit(b.sure ?? bearingSure(b.radius, b.halfAngle))
-  const strokes = bearingStrokes(at, b)
-  if (fan) sketch(c, strokes.fan, sure, false, inks)
-  sketch(c, strokes.ring, sure, true, inks)
-}
+/**
+ * Your mark's sizes in paper pixels: the circle's edge `edge` wide with a paper halo `ringHalo` each side (R210), the
+ * band's paper halo `halo` each side; its wash's
+ * strength from loose to sure; the circle never less than `least` across its half height (so a tight circle is still a
+ * shape, not a dot); the fan's band `gap` out from the edge, `reach` deep from its widest (90 degrees each side) to its
+ * narrowest, at least `tip` across its far end, and `band` strong.
+ */
+const MARK = { edge: 1.25, halo: 0.75, ringHalo: 1, wash: [0.7, 1], hatch: 2.5, hatchWidth: 0.9, least: 3, gap: 1.5, reach: [4, 6], tip: 4, band: 0.9 } as const
+const minus = ([ax, ay]: Pair, [bx, by]: Pair): Pair => [ax - bx, ay - by]
 
-// Edited by way (the map's night's fix round, R201, ruling H: the paper's printed names never cover the player's facing
-// mark): the strokes pencilBearing draws are worked out once (`bearingStrokes`), so `bearingInk` says where its lead lies.
-function bearingStrokes(at: Projection, b: Bearing): { readonly fan: Pair[]; readonly ring: Pair[] } {
-  const { x, z } = b
-  const [u, v] = at(x, z)
-  const [e, f] = at(x + 1, z), [g, h] = at(x, z + 1)
-  const scale = Math.min(Math.hypot(e - u, g - u), Math.hypot(f - v, h - v))
-  // Widen the whole inner boundary before tracing either stroke. A second
-  // tiny ellipse inside it would locate a centre the player doesn't know.
-  const { ring, fan: wedge, foot } = bearingLines(at, { ...b, radius: Math.max(b.radius, 4 / scale) })
-  // Lift the pencil at the rim. No radius through the open ring, even
-  // when the two edges are only a couple of print pixels apart.
-  const start = (i: number): Pair => {
-    const [a, b] = foot.at(i)!, [x, y] = wedge.at(i)!
-    const t = Math.min(.3, 3.4 / Math.hypot(x - a, y - b))
-    return [a + (x - a) * t, b + (y - b) * t]
-  }
-  return { fan: [start(0), ...wedge, start(-1)], ring }
-}
-
-/** Where pencilBearing's lead lies on the paper, the fan and the ring: points along each stroke at most a pixel apart. */
-export function bearingInk(at: Projection, b: Bearing): Pair[] {
-  const { fan, ring } = bearingStrokes(at, b)
-  const along = (line: readonly Pair[]): Pair[] => line.flatMap(([x, y], i) => {
-    const [px, py] = i === 0 ? [x, y] : line[i - 1]!
-    const n = Math.max(1, Math.ceil(Math.hypot(x - px, y - py)))
-    return Array.from({ length: i === 0 ? 1 : n }, (_, k): Pair => (i === 0 ? [x, y] : [px + ((x - px) * (k + 1)) / n, py + ((y - py) * (k + 1)) / n]))
+// Edited by look (map night round three, R205): the circle's and the fan's outlines on the paper, worked out once, as
+// ground distances through the caller's crop: the circle (`disc`) at its radius, the fan's band (`beam`) on the ground's
+// rays across the fan's angle, and its two side `edges`, each from its inner corner to its outer.
+export function bearingShapes(at: Projection, b: Bearing): { readonly centre: Pair; readonly disc: Pair[]; readonly beam: Pair[]; readonly edges: readonly [readonly [Pair, Pair], readonly [Pair, Pair]] } {
+  const { x, z, yaw } = b
+  const centre = at(x, z)
+  const [u, v] = centre
+  const [, f] = at(x + 1, z), [, h] = at(x, z + 1)
+  // The circle's half height on the paper is its smallest reach: no less than MARK.least, so the truth stays inside.
+  const tall = Math.hypot(f - v, h - v)
+  const radius = Math.max(b.radius, MARK.least / Math.max(tall, 1e-9))
+  const point = (r: number, a: number): Pair => at(x - r * Math.sin(a), z - r * Math.cos(a))
+  const disc = Array.from({ length: 65 }, (_, i) => point(radius, (i * Math.PI) / 32))
+  // A narrow fan reaches further and a wide one less, so a sure facing points and a loose one hugs the circle; never so
+  // narrow that its far end is under MARK.tip across (vaguer than the rules, never wrong).
+  const narrow = 1 - Math.min(90, b.halfAngle) / 90
+  const deep = b.reach ?? MARK.reach[0] + (MARK.reach[1] - MARK.reach[0]) * narrow
+  const across = Math.hypot(...minus(point(radius, yaw), centre)) + MARK.gap + deep
+  const half = Math.max((Math.min(180, b.halfAngle) * Math.PI) / 180, Math.asin(Math.min(1, MARK.tip / 2 / across)))
+  const n = Math.max(2, Math.ceil((half * 180) / Math.PI / 4))
+  // Out from the circle's edge along the line from its middle, which on the paper is the same ground ray.
+  const band = Array.from({ length: n + 1 }, (_, i) => {
+    const [px, py] = point(radius, yaw + half * ((2 * i) / n - 1))
+    const d = Math.hypot(px - u, py - v) || 1
+    const [dx, dy] = [(px - u) / d, (py - v) / d]
+    return [[px + dx * MARK.gap, py + dy * MARK.gap], [px + dx * (MARK.gap + deep), py + dy * (MARK.gap + deep)]] as const
   })
-  return [...along(fan), ...along([...ring, ring[0]!])]
+  const beam: Pair[] = [...band.map(([inner]) => inner), ...band.map(([, outer]) => outer).reverse()]
+  return { centre, disc, beam, edges: [band[0]!, band.at(-1)!] }
 }
 
 // Draw from the upper right, crossing the first stroke on the way
 // back. Seek a partial lap directly, keeping the finished ink still.
-function lap(path: Path2D, drawn: number) {
+function lap(path: Path2D, drawn: number, place = (x: number, y: number): Pair => [x, y]) {
   const end = 64 * drawn
   for (let i = 0; i <= Math.ceil(end); i++) {
     const a = -.82 - 7.68 * Math.min(i, end) / 64
     const x = 7.34 * Math.cos(a) + .38 * Math.sin(2.8 * a)
-    path.lineTo(x, 6.68 * Math.sin(a) - .21 * x + .82 * Math.sin(a * .57))
+    path.lineTo(...place(x, 6.68 * Math.sin(a) - .21 * x + .82 * Math.sin(a * .57)))
   }
+}
+
+// Edited by look (map night round three, the coordinating session's ruling J, R203: a ring no wider on the ground than
+// sight reaches): the same ring and cross as pencilPlace's, the hand's lap stretched to `oval`, the ring's half width and
+// half height in paper pixels as the ground's circle lies on the paper, in a lead `RING.lead` wide with its paper halo
+// `RING.halo` each side, finer than pencilPlace's, since the ring is smaller than its 16 pixels.
+export const RING = { lead: 1.35, halo: 1 } as const
+export function pencilRing(c: Pen, x: number, y: number, oval: Pair, mark: 'go' | 'done', drawn = 1) {
+  const t = unit(drawn)
+  if (!t) return
+  const place = (px: number, py: number): Pair => [x + (px * oval[0]) / 7.34, y + (py * oval[1]) / 6.68]
+  const path = new Path2D()
+  if (mark === 'done') {
+    const down = unit(2 * t), across = unit(2 * t - 1)
+    path.moveTo(...place(-7.4, -6.2))
+    path.lineTo(...place(-7.4 + 14.8 * down, -6.2 + 13.6 * down))
+    if (across) {
+      path.moveTo(...place(7.6, -7.4))
+      path.lineTo(...place(7.6 - 15.4 * across, -7.4 + 14.2 * across))
+    }
+  } else lap(path, t, place)
+  trace(c, path, graphite, RING.lead, RING.halo)
 }
 
 export function pencilPlace(c: Pen, x: number, y: number, mark: 'go' | 'done' | 'ammo', size = 16, drawn = 1) {

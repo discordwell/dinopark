@@ -51,13 +51,14 @@ export interface WayLevel {
    * one makes the circle and the fan tight the moment the map is up. On today's parks: each station, each pen's gate,
    * the checkpoint, the airstrip and the town's gate.
    */
-  readonly named: readonly { readonly kind: 'station' | 'penGate' | 'checkpoint' | 'airfield' | 'town'; readonly at: Vec2 }[]
+  readonly named: readonly { readonly kind: 'station' | 'penGate' | 'checkpoint' | 'airfield' | 'town' | 'sensor'; readonly at: Vec2; readonly job?: RelayId }[]
   /**
-   * R194 (ruling A, PLACE_SIGNS): where each place the map names at the start has its name: the airfield's sign on its
-   * apron, facing the way you come (`yaw`, as PlayerState.yaw, the way its face looks); the town's on its gate, facing the
-   * park. The paper rings each place here. Absent: no names (PLACE_SIGNS.names null).
+   * R194 (ruling A, PLACE_SIGNS): where each place the map names has its name: the airfield's sign on its apron, facing
+   * the way you come (`yaw`, as PlayerState.yaw, the way its face looks); the town's on its gate, facing the park. R202
+   * (ruling I): each sensor the gate waits for (`job`, a job of `level.doorRelays`) has its sign at its box, over the
+   * thing E works, facing the box's front. The paper rings each place here. Absent: no names (PLACE_SIGNS.names null).
    */
-  readonly signs?: readonly { readonly place: 'airfield' | 'town'; readonly at: Vec2; readonly yaw: number }[]
+  readonly signs?: readonly WaySign[]
   /**
    * Addendum 30 (2) (src/core/breach/wayApproach.ts `mendApproaches`): the bays of a ground's fence in which the cut built
    * a gate so that no place the night sends you to is reached only round the back from the side the map's straight line
@@ -70,6 +71,18 @@ export interface WayLevel {
    * every point of the walk a burning lamp is in view as the night starts (src/core/breach/wayLamps.ts). Absent: none needed.
    */
   readonly lamps?: readonly SiteCell[]
+}
+
+/** A place's name where it stands (WayLevel.signs): a board on two posts (the airfield's, each sensor's) or the town's gate's lintel. */
+export interface WaySign {
+  readonly place: 'airfield' | 'town' | 'sensor'
+  readonly at: Vec2
+  /** The way its front face looks, as PlayerState.yaw. */
+  readonly yaw: number
+  /** A sensor's job. */
+  readonly job?: RelayId
+  /** R208 (ruling O): a sensor's sign that stands within PLACE_SIGNS.board.besideMetres of the airfield's, its box low under it. */
+  readonly beside?: true
 }
 
 // ---------------------------------------------------------------- the rules' state (BreachState.mapNight)
@@ -186,19 +199,36 @@ export interface MapNightView {
   /** The fan from the circle's centre (site cells): its middle line as a yaw (0 faces north, -z, as MapView.facing) and its half angle in radians. */
   readonly fan: { readonly x: number; readonly y: number; readonly yaw: number; readonly halfAngle: number }
   /**
-   * The pencil rings, oldest first, in site cells: a job's at its lever, the airfield's and the town's at their signs
-   * (R194), others at their cell's middle; `crossed` a cross through it; `since` seconds since drawn or crossed. `name`:
-   * R194 (ruling A), the airfield's and the town's ring carry the place's name, printed on the paper beside the mark as
-   * a park's own map prints it (PLACE_SIGNS.names); absent on the others.
+   * The pencil rings, oldest first, in site cells: each at its sign where it has one (R194, R202: the airfield's, the
+   * town's, each sensor's), a job without one at its lever, others at their cell's middle; `crossed` a cross through it;
+   * `since` seconds since drawn or crossed. `name`: R194 (ruling A), R202 (ruling I), the place's name, printed on the
+   * paper beside the mark as a park's own map prints it (PLACE_SIGNS.names): "Airfield", "Town gate", and "Sensor" by
+   * each job's ring; absent on the others. `radius`: R203 (ruling J), how far the ring reaches on the ground to each side
+   * of its middle, site cells (PLACE_SIGNS.ringMetres: no wider than sight reaches, so its sign is in sight from inside
+   * it); absent: the picture's own size (PLACE_SIGNS.ringMetres null).
    */
-  readonly rings: readonly { readonly kind: Ring['kind']; readonly x: number; readonly y: number; readonly crossed: boolean; readonly since: number; readonly name?: string }[]
+  readonly rings: readonly { readonly kind: Ring['kind']; readonly x: number; readonly y: number; readonly crossed: boolean; readonly since: number; readonly name?: string; readonly radius?: number }[]
+  /**
+   * The coordinating session's ruling R (2026-12-21, R211): every place the night will ring by name (WayLevel.signs: the
+   * airfield, the town's gate, each sensor the gate waits for), its ring drawn yet or not, in the night's order: where it
+   * stands (site cells, as `rings`), its name and its ring's reach (`radius`, as `rings`). The picture places each name
+   * once for the night against all of them, so no name moves when a ring is drawn; nothing is drawn for a place whose
+   * ring is not.
+   */
+  readonly places: readonly { readonly x: number; readonly y: number; readonly name: string; readonly radius?: number }[]
   /**
    * 08 section 2.4, R179 (3): the points of interest while shown, null while hidden: every weapon station (a station with a
    * rack), at its cell's middle; `emptied` once you have drawn its rack dry. Off until asked for.
    */
   readonly points: readonly { readonly kind: 'rack'; readonly x: number; readonly y: number; readonly emptied: boolean }[] | null
-  /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise. */
+  /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise (R206: never "Press M to bring up the map."). */
   readonly lesson: boolean
+  /**
+   * R206 (ruling M): control is back from the checkpoint's scene, the map down, and it has not been raised since: his
+   * lesson's line and "Press M to bring up the map." (LESSON.line, LESSON.key) show, and the first press of M raises the
+   * map. Never while the map is up; on that first raise `lesson` takes over.
+   */
+  readonly pressM: boolean
   /** MapNight.pointsAsked: the click that shows the points of interest has been used; until then look marks it on the paper. */
   readonly pointsAsked: boolean
   /** Addendum 30 (2): each gate the cut built in a ground's fence (WayLevel.opened), at its middle in site cells: part of the park as built, drawn on the paper as a gate. */
@@ -229,9 +259,15 @@ export interface WayView {
   /**
    * R194 (ruling A): each place's name where it stands (WayLevel.signs): the airfield's sign on its apron, on two posts
    * PLACE_SIGNS.postsApart apart (their colliders are the rules'), its face to the way you come (`facing`, a yaw); the
-   * town's name on its gate, facing the park. Lit, and read from `readMetres`. The same words the paper prints by the ring.
+   * town's name on its gate, facing the park. R202 (ruling I): each sensor's sign at its box, on the same two posts and
+   * board as the airfield's, its face to the box's front, the word "Sensor". Read from `readMetres`. The same words the
+   * paper prints by the ring. `lit`: its letters lit from within; a sensor's from the lockdown's moment, when the
+   * character first says "sensors" and the paper rings them (before it the board stands dark), the others always.
+   * `faces`: R203 (ruling J), the way each face that carries the words looks (yaws, as `facing`): a board's four, a
+   * quarter turn apart from `facing` (a second board crossing the first at its middle, PLACE_SIGNS.boardFaces); the
+   * town's lintel's front and back (PLACE_SIGNS.gateNameBack).
    */
-  readonly signs: readonly { readonly place: 'airfield' | 'town'; readonly name: string; readonly at: { readonly x: number; readonly z: number }; readonly facing: number; readonly readMetres: number }[]
+  readonly signs: readonly { readonly place: WaySign['place']; readonly name: string; readonly at: { readonly x: number; readonly z: number }; readonly facing: number; readonly faces: readonly number[]; readonly readMetres: number; readonly lit: boolean; readonly job?: RelayId; readonly beside?: true }[]
   /**
    * R178 (2), R197 (ruling D): the lockdown's moment, for the screen, from its tick for `of` seconds (MAP_LIE.lockdownSeconds,
    * or LOCKDOWN.lineSeconds while there is a line): where it came; the line the character says (`by` 'you': the player's

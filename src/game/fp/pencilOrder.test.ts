@@ -2,6 +2,11 @@
  * Regression (look round twenty-nine, step 3, the blind pass on the held map, .audit/r29/guesses-after.json): a loose fan
  * drawn after the places hid the airstrip's ring whole when it lay across it (compact 04 and 05, exposed 12 at the
  * first frame up: the reader took the town for the nearest ring, 63 to 77 degrees off). The places go over the bearing.
+ * Map night round three (R205): over your circle; your fan is now a short band, drawn over them, so facing a place near
+ * you it is not lost under that place's ring.
+ * Map night round four (the coordinating session's ruling Q, R210; the cold check: settled at a sign your mark lay under
+ * the ring and its cross and all but vanished): your mark, a short band and a shaded circle each haloed in the paper's
+ * colour, goes over every ring, cross and name, so it is found at a glance wherever it lies.
  */
 import { describe, expect, it, vi } from 'vitest'
 import type { MapNightView } from '../../contract/way.ts'
@@ -14,9 +19,9 @@ vi.mock('../../assets/looks/brochure/index.ts', async (load) => {
   const kit = await load<typeof import('../../assets/looks/brochure/index.ts')>()
   return {
     ...kit,
-    pencilBearing: (_c: unknown, _at: unknown, b: { radius: number; halfAngle: number }) => {
-      drawn.push('bearing')
-      bearings.push(b)
+    pencilBearing: (_c: unknown, _at: unknown, b: { radius: number; halfAngle: number }, parts = 'both') => {
+      drawn.push(parts === 'both' ? 'bearing' : `bearing:${parts}`)
+      if (parts !== 'fan') bearings.push(b)
     },
     pencilPlace: (_c: unknown, _x: number, _y: number, kind: string, _size?: number, progress = 1) => {
       drawn.push(kind)
@@ -25,13 +30,19 @@ vi.mock('../../assets/looks/brochure/index.ts', async (load) => {
     pencilSign: (_c: unknown, _x: number, _y: number, kind: string) => {
       drawn.push(`sign:${kind}`)
     },
+    pencilRing: (_c: unknown, _x: number, _y: number, oval: readonly [number, number], kind: string, progress = 1) => {
+      drawn.push(kind)
+      marks.push({ kind, drawn: progress })
+      ovals.push(oval)
+    },
   }
 })
+const ovals: (readonly [number, number])[] = []
 
 const { drawPencil } = await import('./mapFace.ts')
 
 describe('the pencil on the held map', () => {
-  it('draws the places over the bearing, so a fan across a ring never hides it', () => {
+  it('draws your mark over the places, after every ring, cross and rack (R210)', () => {
     const map = { circle: { radius: 2 } } as unknown as MapView
     const night = {
       fan: { x: 10, y: 10, yaw: 0, halfAngle: 1 },
@@ -40,7 +51,7 @@ describe('the pencil on the held map', () => {
       lesson: false,
     } as unknown as MapNightView
     drawPencil({} as CanvasRenderingContext2D, (x, z) => [x, z], map, night, 24)
-    expect(drawn).toEqual(['bearing', 'go', 'done', 'sign:air', 'sign:town', 'ammo'])
+    expect(drawn).toEqual(['go', 'done', 'sign:air', 'sign:town', 'ammo', 'bearing'])
   })
 })
 
@@ -107,6 +118,10 @@ describe('the first places carry their names', () => {
     fillRect() {},
     strokeRect() {},
     fillText: (t: string) => void printed.push(t),
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    stroke() {},
   } as unknown as CanvasRenderingContext2D
   const night = (named: boolean) => ({
     fan: { x: 10, y: 10, yaw: 0, halfAngle: 1 },
@@ -151,39 +166,31 @@ describe('a place struck out stays struck out', () => {
 /** Look round thirty-two (look-shots r1/065: a job's ring drawn over "Town gate" hid two letters): a name stands clear of the other rings. */
 describe('a place\'s name stands clear of the other rings', () => {
   it('goes over its ring, or under it when a ring stands over it, or aside when both are taken', async () => {
-    const { printName } = await import('./mapFace.ts')
+    const { namePlaces } = await import('./mapFace.ts')
     const { PENCIL } = await import('../../core/data/look.ts')
-    const plates: [number, number][] = []
-    const paper = {
-      canvas: { width: 192, height: 122 },
-      save() {},
-      restore() {},
-      measureText: (t: string) => ({ width: t.length * 5 }),
-      fillRect: (x: number, y: number) => void plates.push([x, y]),
-      strokeRect() {},
-      fillText() {},
-    } as unknown as CanvasRenderingContext2D
-    const step = PENCIL.sign.above
+    const { RING } = await import('../../assets/looks/brochure/index.ts')
+    const paper = { canvas: { width: 192, height: 122 }, save() {}, restore() {}, measureText: (t: string) => ({ width: t.length * 5 }) } as unknown as CanvasRenderingContext2D
     const h = PENCIL.name.height
-    printName(paper, 96, 60, 'Town gate')
-    printName(paper, 96, 60, 'Town gate', [[96, 60 - step]])
-    printName(paper, 96, 60, 'Town gate', [[96, 60 - step], [96, 60 + step]])
-    const [over, under, aside] = plates
-    expect(over![1]).toBe(Math.round(60 - step - h / 2))
-    expect(under![1]).toBe(Math.round(60 + step - h / 2))
-    expect(aside![1]).toBe(Math.round(60 - h / 2))
+    const ring = [6, 3] as const
+    const town = { at: [96, 60] as const, oval: ring, name: 'Town gate' }
+    const other = (y: number) => ({ at: [96, y] as const, oval: [6, 3] as const, name: 'Sensor' })
+    const [over, under, aside] = [[], [other(42)], [other(42), other(78)]].map((more) => namePlaces(paper, [town, ...more])[0]!.plate)
+    const ry = ring[1] + RING.halo
+    expect(over!.top).toBe(Math.round(60 - ry - h / 2 - PENCIL.name.clear - h / 2))
+    expect(under!.top).toBe(Math.round(60 + ry + h / 2 + PENCIL.name.clear - h / 2))
+    expect(aside!.top).toBe(Math.round(60 - h / 2))
   })
 })
 
 /**
- * The coordinating session's ruling H (2026-12-20, R201; the checker's frame 203 against 205, crops/turn-airfield.png:
- * standing at the airfield's sign facing east, "Airfield" stood over the fan). The printed names never cover your facing
- * mark, as they never cover your circle: a name takes a place clear of your fan's and circle's lead, and where it has
- * none, the mark is drawn again over it.
+ * Map night round three (the coordinating session's rulings I, J and K: R202, R203, R204; night-step-33: "The 'Town gate'
+ * and 'Airfield' labels jumped to different places from one look to the next"): "Sensor" is printed by each job's ring;
+ * a ring is drawn as wide on the paper as the rules make it on the ground; a name's place hangs on the rings alone, so it
+ * stays put whatever your mark does, and your mark is drawn over it where they meet.
  */
-describe('a printed name never covers your mark', () => {
+describe('the names stay put, and your mark goes over them', () => {
   const plates: { left: number; top: number; w: number; h: number }[] = []
-  const clips: [number, number, number, number][] = []
+  const printed: string[] = []
   const paper = () => ({
     canvas: { width: 192, height: 122 },
     save() {},
@@ -194,53 +201,71 @@ describe('a printed name never covers your mark', () => {
       plates.push({ left, top, w, h })
     },
     strokeRect() {},
-    fillText() {},
+    fillText: (t: string) => void printed.push(t),
+    strokeText() {},
     beginPath() {},
-    rect: (...r: [number, number, number, number]) => void clips.push(r),
+    moveTo() {},
+    lineTo() {},
+    stroke() {},
+    rect() {},
     clip: () => void drawn.push('clip'),
   }) as unknown as CanvasRenderingContext2D
-  const covered = (ink: readonly (readonly [number, number])[], p: { left: number; top: number; w: number; h: number }) =>
-    ink.filter(([x, y]) => x >= p.left && x <= p.left + p.w && y >= p.top && y <= p.top + p.h)
+  const at = (x: number, z: number) => [x / 4, z / 4] as const
+  const rings = [
+    { kind: 'airfield', x: 96, y: 60, crossed: true, since: 60, name: 'Airfield', radius: 1.25 },
+    { kind: 'job', x: 98, y: 61, crossed: false, since: 60, name: 'Sensor', radius: 1.25 },
+    { kind: 'job', x: 60, y: 30, crossed: false, since: 60, name: 'Sensor', radius: 1.25 },
+  ]
+  const night = (fan: { x: number; y: number; yaw: number; halfAngle: number }) => ({
+    fan,
+    rings,
+    places: rings.map(({ x, y, name, radius }) => ({ x, y, name, radius })),
+    lesson: false,
+  }) as unknown as MapNightView
 
-  it('goes under its ring when your fan runs up through the place over it', async () => {
-    const { printName } = await import('./mapFace.ts')
+  it('prints "Sensor" by each job\'s ring, at the same places whatever the circle and the fan', () => {
+    const seen: string[] = []
+    for (const [radius, fan] of [[0.2, { x: 96, y: 60, yaw: 0, halfAngle: 0.1 }], [2.5, { x: 97, y: 61, yaw: 2, halfAngle: Math.PI / 2 }], [1, { x: 60, y: 31, yaw: -1, halfAngle: 1 }]] as const) {
+      plates.length = printed.length = 0
+      drawPencil(paper(), at, { circle: { radius } } as unknown as MapView, night(fan), 4)
+      // The three plates; then the words of those your mark lies over, printed again (R210).
+      expect(printed.slice(0, 3)).toEqual(['Airfield', 'Sensor', 'Sensor'])
+      seen.push(JSON.stringify(plates))
+    }
+    expect(new Set(seen).size).toBe(1)
+    // No two plates over each other.
+    plates.forEach((p, i) => plates.slice(i + 1).forEach((q) => expect(p.left + p.w <= q.left || q.left + q.w <= p.left || p.top + p.h <= q.top || q.top + q.h <= p.top).toBe(true)))
+  })
+
+  it('keeps "Airfield" where it was when a sensor is ringed on the same spot at the lockdown', () => {
+    const before = { ...night({ x: 60, y: 31, yaw: -1, halfAngle: 1 }), rings: [night({ x: 0, y: 0, yaw: 0, halfAngle: 1 }).rings[0]!] } as unknown as MapNightView
     plates.length = 0
-    const fan = Array.from({ length: 21 }, (_, i) => [96, 30 + i] as const)
-    printName(paper(), 96, 60, 'Airfield', [], fan)
-    expect(covered(fan, plates[0]!)).toEqual([])
-    expect(plates[0]!.top).toBeGreaterThan(60)
+    drawPencil(paper(), at, { circle: null } as unknown as MapView, before, 4)
+    const alone = plates[0]
+    plates.length = 0
+    drawPencil(paper(), at, { circle: null } as unknown as MapView, night({ x: 60, y: 31, yaw: -1, halfAngle: 1 }), 4)
+    expect(plates[0]).toEqual(alone)
   })
 
-  it('at the airfield\'s sign facing east, with a ring to its west, the name stands clear of the fan (frame 203)', async () => {
-    const { bearingInk } = await import('../../assets/looks/brochure/index.ts')
-    drawn.length = plates.length = 0
-    const at = (x: number, z: number) => [x / 4, z / 4] as const
-    // You a metre off the airfield's ring, the circle tight and the fan narrow, facing east (+x); a job's ring to its west.
-    const map = { circle: { radius: 1.5 } } as unknown as MapView
-    const night = {
-      fan: { x: 95.5, y: 60.5, yaw: -Math.PI / 2, halfAngle: 0.12 },
-      rings: [{ kind: 'job', x: 70, y: 60, crossed: false, since: 60 }, { kind: 'airfield', x: 96, y: 60, crossed: false, since: 60, name: 'Airfield' }],
-      lesson: false,
-    } as unknown as MapNightView
-    drawPencil(paper(), at, map, night, 4)
-    const ink = bearingInk(at, { x: 95.5 * 4, z: 60.5 * 4, yaw: -Math.PI / 2, radius: 6, halfAngle: (0.12 * 180) / Math.PI })
-    expect(ink.some(([x]) => x > 110)).toBe(true)
-    expect(covered(ink, plates[0]!)).toEqual([])
-    expect(drawn).not.toContain('clip')
+  it('draws each ring as wide on the paper as on the ground (R203)', () => {
+    ovals.length = 0
+    drawPencil(paper(), (x, z) => [0.2 * (x - z), 0.1 * (x + z)], { circle: null } as unknown as MapView, night({ x: 0, y: 0, yaw: 0, halfAngle: 1 }), 24)
+    // 1.25 cells of 24 m: 30 m; on this paper a metre east is (0.2, 0.1) and south (-0.2, 0.1).
+    for (const [w, h] of ovals) {
+      expect(w).toBeCloseTo(30 * Math.hypot(0.2, 0.2), 9)
+      expect(h).toBeCloseTo(30 * Math.hypot(0.1, 0.1), 9)
+    }
+    expect(ovals).toHaveLength(3)
   })
 
-  it('where every place it has would cover your mark, your mark is drawn again over the name', () => {
-    drawn.length = plates.length = clips.length = 0
-    const at = (x: number, z: number) => [x / 4, z / 4] as const
-    // A loose circle 13 sheet pixels round the ring: its lead runs through all four places by the ring.
-    const map = { circle: { radius: 13 } } as unknown as MapView
-    const night = {
-      fan: { x: 96, y: 60, yaw: 0, halfAngle: Math.PI / 2 },
-      rings: [{ kind: 'airfield', x: 96, y: 60, crossed: false, since: 60, name: 'Airfield' }],
-      lesson: false,
-    } as unknown as MapNightView
-    drawPencil(paper(), at, map, night, 4)
-    expect(drawn.slice(drawn.indexOf('plate'))).toEqual(['plate', 'clip', 'bearing'])
-    expect(clips).toEqual([[plates[0]!.left, plates[0]!.top, plates[0]!.w, plates[0]!.h]])
+  it('draws your mark over every plate, and prints again the words of each plate it lies over (R210)', () => {
+    drawn.length = printed.length = 0
+    drawPencil(paper(), at, { circle: { radius: 2 } } as unknown as MapView, night({ x: 96, y: 60, yaw: 0, halfAngle: 1 }), 4)
+    expect(drawn.lastIndexOf('plate')).toBeLessThan(drawn.indexOf('bearing'))
+    expect(drawn.filter((d) => d.startsWith('bearing'))).toEqual(['bearing'])
+    // The three plates, then the words of those the mark lies over again, after it.
+    expect(printed.slice(0, 3)).toEqual(['Airfield', 'Sensor', 'Sensor'])
+    expect(printed.length).toBeGreaterThan(3)
+    expect(printed.slice(3).every((t) => t === 'Airfield' || t === 'Sensor')).toBe(true)
   })
 })

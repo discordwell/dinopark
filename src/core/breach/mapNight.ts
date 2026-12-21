@@ -8,14 +8,15 @@ import type { Actor, BreachState, FirstPersonInput } from '../../contract/breach
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { RelayId, SiteCell, Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { Bearings, Gun, MapNight, Way, WayLevel } from '../../contract/way.ts'
-import { BEARINGS, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, WAY_BODIES } from '../data/mapNight.ts'
+import type { Bearings, Gun, MapNight, Way, WayLevel, WaySign } from '../../contract/way.ts'
+import { BEARINGS, boardHalf, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, WAY_BODIES } from '../data/mapNight.ts'
 import { AMMO, PLAYER } from '../data/breach.ts'
+import { LEVEL_WORLD } from '../data/level.ts'
 import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { wrapAngle } from './player.ts'
-import { buildingDoor, gateInside, levelColliders } from '../../level/geometry.ts'
+import { blockerKindOf, buildingDoor, gateInside, levelColliders } from '../../level/geometry.ts'
 import { stairFootOf } from './lead.ts'
 import { doorRelaysOf, rackPoint, socketsDone, socketsOf } from './power.ts'
 import { lineOfSight } from '../geom/ray.ts'
@@ -24,7 +25,7 @@ import { costFrom, fieldTo } from './way.ts'
 import { openingPoint } from './opening.ts'
 import { mendApproaches } from './wayApproach.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
-import { atTheGate, gateNameInView, inView, onThing, wayColliders } from './wayBodies.ts'
+import { atTheGate, gateNameInView, inView, onThing, signPosts, wayColliders } from './wayBodies.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { createColliderSet } from '../geom/colliders.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -67,8 +68,20 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
   const solid = [...level.geometry.colliders.filter((c) => c.blocksMove), ...wayColliders(things)]
   const solidSet = createColliderSet(solid)
   // On the site, nothing that stops a walk near it, and walked to straight from the radio (the same open ground).
+  // R208 (O): and its box clear of every building, PLACE_SIGNS.clearMetres round it (careful 68's stood half in the visitor center).
+  const buildings = level.geometry.colliders.filter((c) => blockerKindOf(c)?.kind === 'building')
+  const half = PLACE_SIGNS.names === null ? 0 : boardHalf(PLACE_SIGNS.names.airfield)
+  const boxClear = (p: Vec2): boolean => {
+    const n = Math.ceil(2 * half)
+    for (let i = 0; i <= n; i++)
+      for (let j = 0; j <= n; j++) {
+        const q = onThing(p, along, [-half + (2 * half * i) / n, -half + (2 * half * j) / n])
+        if (buildings.some((c) => signedDistance(c.shape, q).distance <= PLACE_SIGNS.clearMetres)) return false
+      }
+    return true
+  }
   const clear = (p: Vec2): boolean => cellOfWorld(p, m) !== null && solid.every((c) => signedDistance(c.shape, p).distance > PLACE_SIGNS.clearMetres) &&
-    !moveCircle(solidSet, radio, sub(p, radio), PLAYER.radius).touched
+    !moveCircle(solidSet, radio, sub(p, radio), PLAYER.radius).touched && boxClear(p)
   const out = PLACE_SIGNS.airfieldOut.map((z) => onThing(apron, along, [0, z]))
   const signs = PLACE_SIGNS.names === null ? undefined : [
     { place: 'airfield' as const, at: out.find(clear) ?? out[out.length - 1]!, yaw: along },
@@ -137,12 +150,44 @@ export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   const mended = mendApproaches({ ...laid, doorRelays: jobsRung(laid) })
   // R182 (5): from every point of the walk a burning lamp in view as the night starts (wayLamps.ts).
   // Addendum 33 item 1, R191 (1): and at each job the gate waits for, a lamp of its own burning all night (jobLamps).
-  const atJobs = jobLamps(mended, act.park)
-  const lamps = [...atJobs, ...allNightLamps(mended, act.park, atJobs)]
-  const lit: BreachLevel & { readonly way: WayLevel } = lamps.length === 0 ? mended : { ...mended, way: { ...mended.way, lamps } }
+  // R202 (ruling I): at each sensor the gate waits for, its sign on two posts behind its box.
+  const signed = withSensorSigns(mended)
+  const atJobs = jobLamps(signed, act.park)
+  const lamps = [...atJobs, ...allNightLamps(signed, act.park, atJobs)]
+  const lit: BreachLevel & { readonly way: WayLevel } = lamps.length === 0 ? signed : { ...signed, way: { ...signed.way, lamps } }
   const level: BreachLevel = { ...lit, way: { ...lit.way, checkpoint: { ...lit.way.checkpoint, back: backAtTheCheckpoint(lit, act.breach.actors) } } }
   const breach: BreachState = { ...act.breach, way, mapNight: startMapNight(act.breach.tick, act.level.seed) }
   return { ...act, level, breach }
+}
+
+/**
+ * R202 (ruling I): each sensor's sign (the jobs the gate waits for, `level.doorRelays`): on the line through its box's
+ * middle, its posts PLACE_SIGNS.sensorInside inside the case's back face, so the board rises from the box over the
+ * thing E works and nothing new stops a walk; its face
+ * looks out the box's front (LevelRelay.facing, three.js's turn of local +Z; as PlayerState.yaw, half a turn on). None
+ * while PLACE_SIGNS.names.sensor is null.
+ */
+export function sensorSigns(level: BreachLevel): WaySign[] {
+  if (PLACE_SIGNS.names === null || PLACE_SIGNS.names.sensor === null) return []
+  const back = LEVEL_WORLD.relayCase.minZ + PLACE_SIGNS.sensorInside
+  const airfield = level.way?.signs?.find((s) => s.place === 'airfield')
+  return doorRelaysOf(level).map((job): WaySign => {
+    const r = level.relays.find((x) => x.id === job)!
+    const f = r.facing ?? 0
+    const at = { x: r.box.x + back * exact.sin(f), z: r.box.z + back * exact.cos(f) }
+    // R208 (O): beside the airfield's sign, its box low under the airfield's.
+    const beside = airfield !== undefined && distance(at, airfield.at) <= PLACE_SIGNS.board.besideMetres
+    return { place: 'sensor', job, at, yaw: wrapAngle(f + Math.PI), ...(beside ? { beside: true as const } : {}) }
+  })
+}
+
+/** The level with its sensors' signs (sensorSigns): among its signs and named things, and their posts among its colliders. */
+function withSensorSigns<L extends BreachLevel & { readonly way: WayLevel }>(level: L): L {
+  const signs = sensorSigns(level)
+  if (signs.length === 0) return level
+  const named = signs.map((s) => ({ kind: 'sensor' as const, at: s.at, job: s.job! }))
+  const geometry = { ...level.geometry, colliders: [...level.geometry.colliders, ...signPosts(signs)] }
+  return { ...level, geometry, way: { ...level.way, signs: [...(level.way.signs ?? []), ...signs], named: [...level.way.named, ...named] } }
 }
 
 /** Whether a walk of CHECKPOINT.face.clearSeconds at PLAYER.walk from `at` facing `yaw` meets nothing that stops you. */
@@ -229,10 +274,16 @@ export function jobsRung(level: BreachLevel & { readonly way: WayLevel }): reado
   return all.filter((id) => kept.has(id))
 }
 
-/** The named thing nearest `at` within BEARINGS.signMetres, or null. */
-export function signNear(way: WayLevel, at: Vec2): WayLevel['named'][number] | null {
+/**
+ * The named thing nearest `at` within BEARINGS.signMetres, or null. R202 (ruling I): a sensor's sign is a named thing once
+ * its name is on the paper, from the lockdown's moment (`sensorsNamed`).
+ */
+export function signNear(way: WayLevel, at: Vec2, sensorsNamed = true): WayLevel['named'][number] | null {
   let best: WayLevel['named'][number] | null = null
-  for (const n of way.named) if (distance(n.at, at) <= BEARINGS.signMetres && (best === null || distance(n.at, at) < distance(best.at, at))) best = n
+  for (const n of way.named) {
+    if (n.kind === 'sensor' && !sensorsNamed) continue
+    if (distance(n.at, at) <= BEARINGS.signMetres && (best === null || distance(n.at, at) < distance(best.at, at))) best = n
+  }
   return best
 }
 
@@ -297,6 +348,12 @@ function wandered(b: Bearings, seed: number, tick: Tick, metres: number, quarter
  * inside them wanders as far (R198). With it up they tighten, from the loosest to the standing tightest in
  * BEARINGS.tightenSeconds, and no tighter than the walking tightest while you move; where the truth lies inside them
  * stays. Up within BEARINGS.signMetres of a named thing, they are as tight as you can be at once.
+ *
+ * R205 (ruling L, BEARINGS.walkingUp): walking with the map up, the mark goes with you. Tighter than the walking tightest
+ * as you set off, they loosen to it as a walk loosens them (the circle by BEARINGS.circleGrowsMetres for each
+ * BEARINGS.metresWalked, the fan in step), not at once; looser, the circle closes by no more than
+ * BEARINGS.walkingUp.closesPerMetre for each metre walked, so its middle, carried at its share of the radius off you,
+ * never stands still or goes back while you walk.
  */
 export function stepBearings(was: Bearings, t: BearingsTick, dt: number): Bearings {
   const shakenUntil = t.struck ? ((t.tick + Math.round(BEARINGS.shakenSeconds / dt)) as Tick) : was.shakenUntil
@@ -305,11 +362,29 @@ export function stepBearings(was: Bearings, t: BearingsTick, dt: number): Bearin
   const moving = t.metres > STANDING_METRES
   const where = { off: was.off, turn: was.turn }
   if (t.up) {
-    const floor = moving ? BEARINGS.tightestWalking : BEARINGS.tightestStanding
-    if (t.nearSign) return { ...kept, ...where, circleMetres: floor.circleMetres, fanDegrees: floor.fanDegrees }
     const light = t.lit === false ? BEARINGS.darkRate : 1
-    const circleMetres = Math.max(floor.circleMetres, was.circleMetres - circleRate * light * dt)
-    const fanDegrees = Math.max(floor.fanDegrees, was.fanDegrees - fanRate * light * dt)
+    if (!moving) {
+      const floor = BEARINGS.tightestStanding
+      if (t.nearSign) return { ...kept, ...where, circleMetres: floor.circleMetres, fanDegrees: floor.fanDegrees }
+      const circleMetres = Math.max(floor.circleMetres, was.circleMetres - circleRate * light * dt)
+      const fanDegrees = Math.max(floor.fanDegrees, was.fanDegrees - fanRate * light * dt)
+      return { ...kept, ...where, circleMetres, fanDegrees }
+    }
+    const floor = BEARINGS.tightestWalking
+    const walkingUp = BEARINGS.walkingUp
+    if (walkingUp === null) {
+      if (t.nearSign) return { ...kept, ...where, circleMetres: floor.circleMetres, fanDegrees: floor.fanDegrees }
+      return { ...kept, ...where, circleMetres: Math.max(floor.circleMetres, was.circleMetres - circleRate * light * dt), fanDegrees: Math.max(floor.fanDegrees, was.fanDegrees - fanRate * light * dt) }
+    }
+    // Tighter than walking allows: loosen toward it as walking loosens, the fan in step with the circle.
+    const grows = (BEARINGS.circleGrowsMetres * t.metres) / BEARINGS.metresWalked
+    const fanPerCircle = (floor.fanDegrees - BEARINGS.tightestStanding.fanDegrees) / (floor.circleMetres - BEARINGS.tightestStanding.circleMetres)
+    const circleMetres = was.circleMetres <= floor.circleMetres
+      ? Math.min(floor.circleMetres, was.circleMetres + grows)
+      : t.nearSign ? floor.circleMetres : Math.max(floor.circleMetres, was.circleMetres - Math.min(circleRate * light * dt, walkingUp.closesPerMetre * t.metres))
+    const fanDegrees = was.fanDegrees <= floor.fanDegrees
+      ? Math.min(floor.fanDegrees, was.fanDegrees + grows * fanPerCircle)
+      : t.nearSign ? floor.fanDegrees : Math.max(floor.fanDegrees, was.fanDegrees - fanRate * light * dt)
     return { ...kept, ...where, circleMetres, fanDegrees }
   }
   const rate = t.running || shaken ? BEARINGS.shakenRate : 1
@@ -381,7 +456,7 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
     turned: wrapAngle(b.player.yaw - before.player.yaw),
     running: b.player.stance === 'sprint',
     struck,
-    nearSign: b.player.underground === null && signNear(way, b.player.at) !== null,
+    nearSign: b.player.underground === null && signNear(way, b.player.at, night.lockdown !== undefined) !== null,
     lit: b.player.underground !== null || b.player.inside !== null || burningAt(level, b.relaysOn, b.player.at),
     seed: level.seed,
   }, TICK_SECONDS)

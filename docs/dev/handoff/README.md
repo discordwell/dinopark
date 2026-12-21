@@ -42,9 +42,9 @@ where a page and this list differ, this list is what `main` holds:
 - **The island's worsening is off** on both nights (`JOB.wakes` `{ today: 0, map: 0 }`, R193). The pack lane's page
   says `map: 1`; it measured that value, and at it a first-timer lost more men. The gameplay lane's mend since
   then brought men lost inside the owner's target, so the first thing to measure is both together.
-- **The play tool's map press** uses the input layer's own "up" (`handsTheMapUp`, the look's rule that the paper
-  handed up at the guard post counts as raised), in `tools/play/nightPlay.ts`. Without it a night through the tool
-  differed from the same night through the rules.
+- **The play tool's map press** uses the input layer's own "up", in `tools/play/nightPlay.ts`. Without it a night
+  through the tool differed from the same night through the rules. (Since R206 the paper handed up at the guard post is
+  no longer a raise: control comes back with the map down, and `handsTheMapUp` is gone.)
 - **`tools/play/batch.test.ts`** no longer asks for a first-timer dry more than 5 minutes with full racks (the
   gameplay lane's mend took that to none on that night); it asks that empty racks leave him dry longer than full.
 - **`tools/first-half-check.ts`**: the island night's card names no place a man fell (the look's step, on a cold

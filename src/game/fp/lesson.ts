@@ -13,6 +13,11 @@
  * the map"): the two drawings are the paper's own mark, drawn by the kit's pencilBearing at the paper's projection, its
  * pressure and its printed inks (LESSON_MARGIN): the ring alone by "about here", the ring with its fan by "facing about so".
  * The HTML holds a canvas for each; `drawMarks` draws them once the HTML is on the page.
+ *
+ * R206 (ruling M, the coordinating session's, map night round three; night-step-31 to -33: "Press M to bring up the map."
+ * was on screen while the map was up): his line and the key's line show from control's return until the first raise
+ * (MapNightView.pressM, `pressMHtml`); on that raise his line and the margin's drawings, and no key line (`lessonHtml`).
+ * His words are word for word on both; only when they show changed.
  */
 import { Vector3 } from 'three'
 import { pencilBearing, type Projection } from '../../assets/looks/brochure/index.ts'
@@ -24,8 +29,21 @@ import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
 /**
- * The lesson's HTML: his line, then the two drawings each with its two words. `px`: screen pixels a print pixel; `sure`:
- * the pressure of the paper's mark now (the kit's bearingSure), to a tenth, so the drawings are drawn as the paper is.
+ * R206 (ruling M): the map down after the checkpoint's scene, not yet raised: his line, and on its own line under it the
+ * key's, LESSON.key (R186 (1), the owner 2026-12-20, Addendum 31: "Map tutorial should say to press M to bring up the
+ * map."), and what is said under them.
+ */
+export function pressMHtml(said: readonly Said[] = []): string {
+  return `<p>${esc(LESSON.line)}<span class="key">${esc(LESSON.key)}</span>${saidSpan(said)}</p>`
+}
+
+/** What is said while the lesson's plate shows, under its lines in the same plate (look round thirty-two). */
+const saidSpan = (said: readonly Said[]): string => (said.length > 0 ? `<span class="said">${saidLines(said)}</span>` : '')
+
+/**
+ * The lesson's HTML on the first raise: his line, then the two drawings each with its two words; R206 (ruling M): no key
+ * line, the map being up. `px`: screen pixels a print pixel; `sure`: the pressure of the paper's mark now (the kit's
+ * bearingSure), to a tenth, so the drawings are drawn as the paper is.
  */
 export function lessonHtml(px: number, sure = 1, said: readonly Said[] = []): string {
   const size = LESSON_MARGIN.size
@@ -36,11 +54,8 @@ export function lessonHtml(px: number, sure = 1, said: readonly Said[] = []): st
   const q = (Math.round(sure * 10) / 10).toFixed(1)
   const mark = (kind: 'circle' | 'fan', w: number, h: number) =>
     `<canvas data-mark="${kind}" data-sure="${q}" width="${w}" height="${h}" style="width:${Math.round(w * px)}px;height:${Math.round(h * px)}px"></canvas>`
-  // R186 (1), the owner 2026-12-20 (Addendum 31: "Map tutorial should say to press M to bring up the map."): under his line,
-  // on its own line, LESSON.key, his side's wording (08 section 2.5), as the data table holds it.
   // Look round thirty-two: what is said while the lesson shows goes under it in the same plate, never hidden by it.
-  const also = said.length > 0 ? `<span class="said">${saidLines(said)}</span>` : ''
-  return `<p>${esc(LESSON.line)}<span class="key">${esc(LESSON.key)}</span>${also}</p><div class="margin" style="${margin}"><span>${mark('circle', size, size)}<b>${esc(LESSON.margin.circle)}</b></span><span><b>${esc(LESSON.margin.fan)}</b>${mark('fan', fw, fh)}</span></div>`
+  return `<p>${esc(LESSON.line)}${saidSpan(said)}</p><div class="margin" style="${margin}"><span>${mark('circle', size, size)}<b>${esc(LESSON.margin.circle)}</b></span><span><b>${esc(LESSON.margin.fan)}</b>${mark('fan', fw, fh)}</span></div>`
 }
 
 /** The paper's own projection's turn and slant (the builder's picture camera, as parkPicture draws the paper), a metre on each ground axis, in its pixels down the page. */
@@ -88,7 +103,7 @@ export function marginMark(c: CanvasRenderingContext2D, kind: 'circle' | 'fan', 
     const lean = ((u - cx) * toward[0]! + (v - cy) * toward[1]!) / Math.hypot(u - cx, v - cy)
     if (lean > best) [best, yaw] = [lean, a]
   }
-  pencilBearing(c, at, { x: 0, z: 0, yaw, radius: 1, halfAngle: LESSON_MARGIN.fanDegrees, sure, reach: LESSON_MARGIN.fanReach }, kind === 'fan', inks)
+  pencilBearing(c, at, { x: 0, z: 0, yaw, radius: 1, halfAngle: LESSON_MARGIN.fanDegrees, sure, reach: LESSON_MARGIN.fanReach }, kind === 'fan' ? 'both' : 'circle', inks)
 }
 
 /** Draws each margin drawing `lessonHtml` left under `root` and not yet drawn. */

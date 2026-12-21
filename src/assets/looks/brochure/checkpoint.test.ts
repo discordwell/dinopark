@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { Group, Mesh, Vector3, PerspectiveCamera, Raycaster } from 'three'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
-import { bearingLines } from './pencil.ts'
+import { bearingShapes } from './pencil.ts'
 import { issue, checkpointEye } from './pistol.ts'
 import { shadowPass } from './shadows.ts'
 
@@ -20,18 +20,27 @@ it('projects the estimated sector and circle as ground distances through the sam
   ] as const) {
     const yaw = 1.41,
       b = { x: 31, z: 24, radius, halfAngle, yaw }
-    const { centre, fan, foot, ring } = bearingLines(project, b)
+    // Map night round three (R205): the circle (no smaller than the kit's least) and the fan's band on the ground's rays.
+    const { centre, disc, beam, edges } = bearingShapes(project, b)
     expect(centre).toEqual(project(31, 24))
     const unproject = ([u, v]: readonly number[]) => {
       const a = (u! - centre[0]) * 2.5,
         d = (v! - centre[1]) * 5
       return [d + a, d - a] as const
     }
-    for (const p of [...ring, ...foot]) expect(Math.hypot(...unproject(p))).toBeCloseTo(radius, 8)
-    for (const i of [0, 24, 48]) {
-      const [x, z] = unproject(fan[i]!)
-      expect(Math.atan2(-x, -z)).toBeCloseTo(yaw + (((i - 24) / 24) * halfAngle * Math.PI) / 180)
-    }
+    const drawn = Math.hypot(...unproject(disc[0]!))
+    expect(drawn).toBeGreaterThanOrEqual(radius - 1e-9)
+    for (const p of disc) expect(Math.hypot(...unproject(p))).toBeCloseTo(drawn, 8)
+    for (const p of beam) expect(Math.hypot(...unproject(p))).toBeGreaterThan(drawn)
+    // Each side of the band on one ground ray, as wide as the fan or wider (vague, never wrong).
+    edges.forEach((edge, i) => {
+      const [inner, outer] = edge.map((p) => {
+        const [x, z] = unproject(p)
+        return Math.atan2(-x, -z) - yaw
+      })
+      expect(outer).toBeCloseTo(inner!, 8)
+      expect((2 * i - 1) * inner!).toBeGreaterThanOrEqual((halfAngle * Math.PI) / 180 - 1e-9)
+    })
   }
 })
 it('flashes once, cycles, locks on the last shot and rewinds', () => {

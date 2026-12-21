@@ -15,7 +15,7 @@ import { join } from 'node:path'
 import { IDLE_INPUT } from '../../src/contract/breach.ts'
 import type { BreachAct, GameState } from '../../src/contract/game.ts'
 import { PLAYER } from '../../src/core/data/breach.ts'
-import { LOCKDOWN, MAP_LIE } from '../../src/core/data/mapNight.ts'
+import { LOCKDOWN, MAP_LIE, PLACE_SIGNS } from '../../src/core/data/mapNight.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { withWay } from '../../src/core/breach/mapNight.ts'
 import { advanceGame } from '../../src/core/game.ts'
@@ -56,6 +56,7 @@ function clearOut(act: BreachAct, at: V, yaw: number, d: number): V {
   return out(at, yaw, d)
 }
 
+const doors = new Map<string, BreachAct>()
 function outOfTheTunnel(name: string): BreachAct {
   let state: GameState = withWay(atTheDoor(cutAt(buildReferencePark(name as never)).act), 'map')
   for (let i = 0; state.act === 'breach' && state.breach.opening !== null; i++) {
@@ -65,8 +66,9 @@ function outOfTheTunnel(name: string): BreachAct {
     state = next.state
   }
   if (state.act !== 'breach') throw new Error(`${name}: the night ended at the door`)
-  // As out of the door: the paper the scene handed up is the rules' first raise (handsTheMapUp, the lesson's), held two
-  // seconds, then lowered by a press, two seconds on.
+  // Map night round three (R205, R206): the door's own tick, the map not yet raised, for the key's line and the lesson.
+  doors.set(name, state)
+  // As out of the door: the first raise (the lesson's), held two seconds, then lowered, two seconds on.
   for (let i = 0; i < 4 * TICK_HZ; i++) {
     const next = advanceGame(state, { act: 'breach', input: { ...IDLE_INPUT, map: i < 2 * TICK_HZ } })
     if (!next.ok || next.state.act !== 'breach') throw new Error(`${name}: the night ended out of the door`)
@@ -137,6 +139,7 @@ for (const park of parks) {
   const door = outOfTheTunnel(park)
   const way = wayViewOf(door)!
   states.push([`${park}-out`, door])
+  states.push([`${park}-door`, doors.get(park)!])
   const sign = way.signs.find((s) => s.place === 'airfield')
   const gate = way.signs.find((s) => s.place === 'town')
   for (const d of [30, 20, 10]) {
@@ -158,6 +161,17 @@ for (const park of parks) {
     states.push([`${park}-gate-told-apron`, standing(gateTold(door), out(sign.at, sign.facing, 20), pair)])
     states.push([`${park}-sign-near`, standing(door, out(sign.at, sign.facing, 3), way.radio)])
   }
+  // Map night round three (R202, R203): after the gate's moment, each sensor's sign from the edge of its ring as the paper
+  // draws it (PLACE_SIGNS.ringMetres, 2 m inside) and from 10 m, on open ground in sight of it where there is some, looking
+  // at it; and the first one 10 m out before the lockdown, its board dark.
+  const told = gateTold(door)
+  const ringMetres = (PLACE_SIGNS.ringMetres ?? 30) - 2
+  for (const s of wayViewOf(told)!.signs.filter((x) => x.place === 'sensor')) {
+    states.push([`${park}-sensor-${s.job}-edge`, standing(told, clearOut(told, s.at, s.facing, ringMetres), s.at, 0)])
+    states.push([`${park}-sensor-${s.job}-10`, standing(told, clearOut(told, s.at, s.facing, 10), s.at, 0)])
+  }
+  const dark = way.signs.find((x) => x.place === 'sensor')
+  if (dark) states.push([`${park}-sensor-${dark.job}-dark-10`, standing(door, clearOut(door, dark.at, dark.facing, 10), dark.at, 0)])
   // At the radio, within reach, looking at it.
   const from = way.signs.find((s) => s.place === 'airfield')?.at ?? way.checkpoint.at
   const d = Math.hypot(from.x - way.radio.x, from.z - way.radio.z) || 1

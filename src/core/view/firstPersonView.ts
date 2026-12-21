@@ -29,6 +29,7 @@ import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomScenery, roomViewOf, zonePen } from './roomView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
+import { beforeTheGatesName, gateClearOutlines } from '../breach/wayBodies.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { heldHome, penCentre } from '../breach/animals/spawn.ts'
@@ -39,7 +40,7 @@ import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { meadowOf, parkEntities, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
-import { handedUp, mapRaisedFor, openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
+import { mapRaisedFor, openingFrame, openingScenery, paperGoingDown, standsOnTheSet } from './opening.ts'
 import { leadOf, litWayOf, type Lead } from '../breach/lead.ts'
 import { mindedNow, seenDown } from '../breach/hits.ts'
 import { relayBoxGap } from '../../level/pads.ts'
@@ -277,6 +278,10 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
       if (d < best) [relay, best] = [r.id, d]
     }
     const at = lampSpot(layout, cell, m)
+    // Map night round four (the coordinating session's ruling O, R208): no walk lamp's post stands in front of the town
+    // gate's name under the map's night (night-step-33 read "TOWN G.TE" behind one), but one the cut leaves burning all
+    // night (WayLevel.lamps), without which a stretch of walk had no burning lamp in view (optimiser 13 and 37).
+    if (level.way !== undefined && beforeTheGatesName(level.way, at) && !(level.way.lamps ?? []).includes(cell)) continue
     lamps.push({ key: `lamp:${cell}`, at: v3(at.x, lampTop, at.z), relay, colour: LOOK.lampColour, lead: 0 })
   }
   // R60, R79: a dark station is a refuge with no light of its own; a lit one's post stands while it is staffed (stationStaffed).
@@ -526,8 +531,12 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
 
   // R102: battery-lit banners where the walk would run dark at the night's start (every relay off): a
   // gate's beacons or a station that is not dark count as a pool.
-  const pools = [...out.filter((e) => e.asset === 'gate.pen').map((e) => e.at), ...level.stations.filter((s) => !s.dark).map((s) => centreOf(s.cell, m))]
-  out.push(...bannerPosts(level, park, pools).posts)
+  // Map night round three (R202): and each place's sign under the map's night, so no banner hangs in front of its name
+  // (the frames at a sensor's board from 10 m: a banner post 3.6 m out stood over its middle letters on two parks).
+  const pools = [...out.filter((e) => e.asset === 'gate.pen').map((e) => e.at), ...level.stations.filter((s) => !s.dark).map((s) => centreOf(s.cell, m)), ...(level.way?.signs ?? []).map((s) => s.at)]
+  // Map night round four (R208): nor a banner's post in front of the town gate's name, where it stands elsewhere if it can.
+  const way = level.way
+  out.push(...bannerPosts(level, park, pools, (p) => way !== undefined && beforeTheGatesName(way, p, 'banner')).posts)
 
   // R51: the command center is the opening's set; nothing of the park stands inside it.
   // Look round twenty-eight, step 5: the water's bank rail (art/night-bodies), from the water's own colliders.
@@ -544,7 +553,8 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const pens = park.pens.map((p) => ({ pen: p.id, species: p.species, x: cellX(p.corner) * m, z: cellY(p.corner) * m, span: penSide(p) * m }))
   // Look round twenty-six (stranger U: "Fences at night are invisible walls"): a pale cap along what stops the walk.
   const caps = railCaps(level.geometry.colliders)
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, pens, animals: level.animals, ...(plan ? { plan } : {}) }
+  const clear = way === undefined ? [] : gateClearOutlines(way)
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, pens, animals: level.animals, ...(plan ? { plan } : {}), ...(clear.length > 0 ? { clearAtNight: clear } : {}) }
 }
 
 /**
@@ -1707,6 +1717,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: way.gate.open >= 1 ? 'open' : 'closed', ...(town ? { variant: placeVariant(town.name) } : {}) }))
     const airfield = named('airfield')
     if (airfield) entities.push(entity('way:sign:airfield', 'prop.sign.place', on(airfield.at), { facing: facingOfYaw(airfield.facing), variant: placeVariant(airfield.name) }))
+    // Map night round three (R202, ruling I): each sensor's name on the airfield's board and letters, rising from its box
+    // over the job's mast, dark until the lockdown's moment lights it (WayView.signs[].lit).
+    for (const s of way.signs) {
+      if (s.place !== 'sensor') continue
+      entities.push(entity(`way:sign:sensor:${s.job}`, 'prop.sign.place', on(s.at), { facing: facingOfYaw(s.facing), variant: placeVariant(s.name, { dark: !s.lit, overBox: true, beside: s.beside === true }) }))
+    }
     // Look round thirty: the radio a press of E answers (R178) is drawn where the rules hear it, out from the shelter's step,
     // so its key has a thing to stand on (keycaps.ts).
     // Look round thirty-one, step 5: on a crate (WAY_RADIO.crate), so it reads as a set on a box and not a gun held up.
@@ -1756,13 +1772,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // shows the world (MAP_FACE.way): the art's night sheet, its grips its own; today's night holds it where it was.
     if (level.way === undefined) entities.push(entity('held:hands', 'fp.hands', v3(0, 0, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', v3(0, MAP_FACE.lift, 0), { clip: 'idle', clipTime: raised }))
     else {
-      // Look round thirty-one, step 2: the paper handed up out of the door (handedUp) goes on from the checkpoint scene's
-      // hand-over (CHECKPOINT_EYE.mapIdleFrom), already up, with no pistol in the frame to lower.
-      const handed = handedUp(b)
-      entities.push(entity('held:map', 'fp.map', v3(0, MAP_FACE.way.lift, MAP_FACE.way.toward), { clip: 'idle', clipTime: raised + (handed ? CHECKPOINT_EYE.mapIdleFrom : 0), variant: MAP_FACE.way.variant }))
+      entities.push(entity('held:map', 'fp.map', v3(0, MAP_FACE.way.lift, MAP_FACE.way.toward), { clip: 'idle', clipTime: raised, variant: MAP_FACE.way.variant }))
       // Look round thirty, step 3 (the packet's `lower`): raised with the pistol in hand, the pistol and its hand go down out of
       // the frame beside the rising paper, and are gone once lowered.
-      if (b.armed && way?.gun === 'pistol' && raised < PISTOL_HELD.lowerGone && !handed) {
+      if (b.armed && way?.gun === 'pistol' && raised < PISTOL_HELD.lowerGone) {
         const lower = { clip: 'lower' as ClipName, clipTime: Math.min(PISTOL_HELD.lowerSeconds, Math.max(0, raised - PISTOL_HELD.lowerFrom)) }
         const hung = v3(PISTOL_HELD.at.x, PISTOL_HELD.at.y, PISTOL_HELD.at.z)
         entities.push(entity('held:hands', 'fp.hands', hung, { ...lower, variant: PISTOL_HELD.hands }), entity('held:pistol', 'fp.pistol', hung, { ...lower, variant: b.rounds === 0 ? PISTOL_HELD.slideBack : 0 }))
@@ -1777,6 +1790,17 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // R81: a warning near you knocked it down; it hangs at the bottom of the frame, in your hands, until you let go of the key.
     const down = v3(0, MAP_FACE.lift - MAP_FACE.knockedDrop, 0)
     entities.push(entity('held:hands', 'fp.hands', v3(0, -MAP_FACE.knockedDrop, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', down, { clip: 'idle', clipTime: MAP_FACE.upClipSeconds }))
+  } else if (level.way !== undefined && paperGoingDown(b) !== null && b.armed && way?.gun === 'pistol') {
+    // R206 (ruling M): control back from the checkpoint's scene, the paper it put in the hands goes down (its rise played
+    // back) and the pistol comes up (its `lower` played back), the raise's own pair the other way round.
+    const down = paperGoingDown(b)!
+    const hung = v3(PISTOL_HELD.at.x, PISTOL_HELD.at.y, PISTOL_HELD.at.z)
+    const lower = { clip: 'lower' as ClipName, clipTime: Math.max(0, PISTOL_HELD.lowerSeconds - down) }
+    entities.push(
+      entity('held:map:down', 'fp.map', v3(0, MAP_FACE.way.lift, MAP_FACE.way.toward), { clip: 'idle', clipTime: Math.max(0, CHECKPOINT_EYE.mapIdleFrom - down), variant: MAP_FACE.way.variant }),
+      entity('held:hands', 'fp.hands', hung, { ...lower, variant: PISTOL_HELD.hands }),
+      entity('held:pistol', 'fp.pistol', hung, { ...lower, variant: b.rounds === 0 ? PISTOL_HELD.slideBack : 0 }),
+    )
   } else {
     // Round eight: lowered on the long walk, so the frame is the park; up the moment something is near or you act.
     const near = (a: Actor) => a.mode !== 'dead' && !gentle(a) && exact.hypot2(a.at.x - b.player.at.x, a.at.z - b.player.at.z) <= HANDS.nearMetres

@@ -5,8 +5,9 @@
  */
 import type { PlayerState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { WayLevel } from '../../contract/way.ts'
+import type { WayLevel, WaySign } from '../../contract/way.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
+import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import { MAP_LIE, PLACE_SIGNS, WAY_BODIES, type BodyWall } from '../data/mapNight.ts'
 import { NIGHT_PRINT } from '../data/look.ts'
 import { PLAYER } from '../data/breach.ts'
@@ -30,19 +31,25 @@ const walls = (id: string, at: Vec2, yaw: number, body: readonly BodyWall[], blo
  */
 export function wayColliders(way: Pick<WayLevel, 'checkpoint' | 'airfield' | 'town' | 'signs'>, reach: readonly Vec2[] = []): Collider[] {
   const clear = (c: Collider): boolean => reach.every((p) => signedDistance(c.shape, p).distance > PLAYER.radius)
-  // R194 (A): the airfield's sign stands on two posts (the town's name is on its gate).
-  const posts = (way.signs ?? []).filter((s) => s.place === 'airfield').flatMap((s): Collider[] => [-1, 1].map((side) => ({
-    id: `way:sign:${s.place}:${side < 0 ? 'a' : 'b'}`,
-    shape: { kind: 'circle', center: onThing(s.at, s.yaw, [(side * PLACE_SIGNS.postsApart) / 2, 0]), radius: PLACE_SIGNS.postRadius },
-    blocksMove: true,
-    blocksSight: false,
-  })))
   return [
-    ...posts,
+    ...signPosts(way.signs ?? []),
     ...walls('way:booth', way.checkpoint.desk, way.checkpoint.facing, WAY_BODIES.booth, true),
     ...way.airfield.wrecks.flatMap((w, i) => walls(`way:wreck:${i}`, w.at, w.yaw, WAY_BODIES.wrecks[i % 2] ?? [], true)),
     ...walls('way:gate', way.town.gate.at, way.town.gate.yaw, WAY_BODIES.gate, true),
   ].filter(clear)
+}
+
+/**
+ * R194 (A), R202 (I): the two posts of each sign that stands on a board (the airfield's, each sensor's; the town's name is
+ * on its gate), PLACE_SIGNS.postsApart apart across its face. Ids `way:sign:airfield:a|b`, `way:sign:sensor:<job>:a|b`.
+ */
+export function signPosts(signs: readonly WaySign[]): Collider[] {
+  return signs.filter((s) => s.place !== 'town').flatMap((s): Collider[] => [-1, 1].map((side) => ({
+    id: `way:sign:${s.place}${s.job === undefined ? '' : `:${s.job}`}:${side < 0 ? 'a' : 'b'}`,
+    shape: { kind: 'circle', center: onThing(s.at, s.yaw, [(side * PLACE_SIGNS.postsApart) / 2, 0]), radius: PLACE_SIGNS.postRadius },
+    blocksMove: true,
+    blocksSight: false,
+  })))
 }
 
 /** Each wreck a person sees by its points: every wall end of its body and its middle, with the start of its own colliders' ids. */
@@ -73,27 +80,111 @@ export function inView(level: BreachLevel, way: WayLevel, player: Pick<PlayerSta
   }))
 }
 
+/** One face of a sign that carries its words: the middle of the words, the way the face looks (as PlayerState.yaw), the words' two outer ends, and how high the lowest letter's foot stands (metres). */
+export interface SignFace {
+  readonly middle: Vec2
+  readonly yaw: number
+  readonly ends: readonly Vec2[]
+  readonly foot: number
+}
+
+/**
+ * What stops sight but stands lower than any sign's words, by its top (metres): the cover laid by a station (geometry.ts
+ * `cover`) and, R208, each wrecked helicopter, under the airfield's box (PLACE_SIGNS.board.y).
+ */
+const LOW: readonly (readonly [string, AssetName])[] = [['prop.jeep:', 'prop.jeep'], ['prop.crate:', 'prop.crate'], ['way:wreck:', 'vehicle.helicopter-wreck']]
+const lowTop = (id: string): number | null => {
+  const low = LOW.find(([prefix]) => id.startsWith(prefix))
+  return low === undefined ? null : assetSpec(low[1]).size[1]
+}
+
+/**
+ * Whether from `from` (your eye, PLAYER.eyeHeight up) a sign's words at `to`, their foot `foot` metres up, are clear of
+ * everything that stops sight but the sign's own thing (colliders whose ids start `own`). The ray rises from the eye to
+ * the words, so it passes over a low thing (lowTop) where it is already above its top as it reaches it.
+ */
+export function clearToWords(level: BreachLevel, from: Vec2, to: Vec2, own: string, foot: number): boolean {
+  const d = distance(from, to)
+  if (d < 1e-6) return true
+  const set = levelColliders(level)
+  const passed = new Set<string>()
+  for (;;) {
+    const hit = raycast(set, from, sub(to, from), d, (c) => c.blocksSight && !c.id.startsWith(own) && !passed.has(c.id))
+    if (hit === null) return true
+    const top = lowTop(hit.id)
+    if (top === null || PLAYER.eyeHeight + ((foot - PLAYER.eyeHeight) * hit.distance) / d <= top) return false
+    passed.add(hit.id)
+  }
+}
+
+/**
+ * The faces of the town's gate that carry its name (PLACE_SIGNS.gateName): the lintel's front, facing the park; its back
+ * (`gateNameBack`, R203); and each end wall's outer face (`gateNameEnds`, the coordinating session's ruling O, R208,
+ * `gateEnd`: from either end the cold check saw a grey slab and no name).
+ */
+export function gateNameFaces(way: Pick<WayLevel, 'town'>): readonly SignFace[] {
+  const { at, yaw } = way.town.gate
+  const face = (turn: number, { out, halfWide, foot }: { readonly out: number; readonly halfWide: number; readonly foot: number }): SignFace => {
+    const y = wrapAngle(yaw + turn)
+    return { middle: onThing(at, y, [0, out]), yaw: y, ends: [-1, 1].map((s) => onThing(at, y, [s * halfWide, out])), foot }
+  }
+  const { gateName: lintel, gateEnd: end } = PLACE_SIGNS
+  return [
+    face(0, lintel),
+    ...(PLACE_SIGNS.gateNameBack ? [face(Math.PI, lintel)] : []),
+    ...(PLACE_SIGNS.gateNameEnds ? [face(Math.PI / 2, end), face(-Math.PI / 2, end)] : []),
+  ]
+}
+
+/**
+ * R208 (O, PLACE_SIGNS.gateClear): where nothing of the town gate's own dressing stands, as outlines (world metres, each a
+ * rectangle's four corners): in front of the lintel's two faces and over the gate, out `ahead` metres from each face and
+ * `aside` metres past either end of its words; and in front of each end wall's name, as far out (`gateNameEnds`).
+ */
+export function gateClearOutlines(way: Pick<WayLevel, 'town'>, what: 'lamp' | 'banner' = 'lamp'): readonly (readonly Vec2[])[] {
+  const { at, yaw } = way.town.gate
+  const { gateName: lintel, gateEnd: end, gateClear: clear } = PLACE_SIGNS
+  if (clear.ahead <= 0) return []
+  const rect = (x: number, z: number): Vec2[] => [[-x, -z], [x, -z], [x, z], [-x, z]].map(([a, b]) => onThing(at, yaw, [a!, b!]))
+  const endAside = what === 'banner' ? clear.bannerAside : clear.aside
+  return [rect(lintel.halfWide + clear.aside, lintel.out + clear.ahead), ...(PLACE_SIGNS.gateNameEnds ? [rect(end.out + clear.ahead, end.halfWide + endAside)] : [])]
+}
+
+/** Whether `p` stands inside a convex outline (its corners in order, either way round). */
+export function insideOutline(outline: readonly Vec2[], p: Vec2): boolean {
+  let sign = 0
+  for (let i = 0; i < outline.length; i++) {
+    const a = outline[i]!, b = outline[(i + 1) % outline.length]!
+    const cross = (b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x)
+    if (cross === 0) continue
+    if (sign === 0) sign = Math.sign(cross)
+    else if (Math.sign(cross) !== sign) return false
+  }
+  return true
+}
+
+/** R208 (O): whether `p` stands where nothing of the town gate's own dressing stands (gateClearOutlines): a lamp's post, or a banner's (`what`). */
+export const beforeTheGatesName = (way: Pick<WayLevel, 'town'>, p: Vec2, what: 'lamp' | 'banner' = 'lamp'): boolean => gateClearOutlines(way, what).some((o) => insideOutline(o, p))
+
 /**
  * The coordinating session's ruling G (2026-12-20, R200): whether the town's gate stands in your view this tick, which is
- * only from its front, where its name reads (PLACE_SIGNS.gateName): you on the side the name faces, no more than
+ * only where its name reads (PLACE_SIGNS.gateName): you on the side a face of the name looks to, no more than
  * `offSquareDegrees` off square-on and within PLACE_SIGNS.readMetres of its middle; both ends of the name inside the
- * frame; nothing that stops sight between you and either end but the gate itself. A view of its side or back never
- * finds it. Never from a refuge or underground.
+ * frame; nothing that stops sight between you and either end but the gate itself. Never from a refuge or underground.
+ * R200 took the front alone; the coordinating session's ruling P (2026-12-21, R209, `gateFoundFromEverySide`): every
+ * face that carries the name (gateNameFaces: the lintel's front and back, each end), so the gate is found as every other
+ * place is, its name read from whichever side.
  */
 export function gateNameInView(level: BreachLevel, way: WayLevel, player: Pick<PlayerState, 'at' | 'yaw' | 'inside' | 'underground'>): boolean {
   if (player.underground !== null || player.inside !== null) return false
-  const { at, yaw } = way.town.gate
-  const name = PLACE_SIGNS.gateName
-  const middle = onThing(at, yaw, [0, name.out])
-  const d = distance(player.at, middle)
-  const out = forward(yaw)
-  const square = d < 1e-6 ? 0 : ((player.at.x - middle.x) * out.x + (player.at.z - middle.z) * out.z) / d
-  if (d > PLACE_SIGNS.readMetres || square < exact.cos((name.offSquareDegrees * Math.PI) / 180)) return false
-  const set = levelColliders(level)
-  return [-1, 1].every((side) => {
-    const end = onThing(at, yaw, [side * name.halfWide, name.out])
-    return inFrame(player.at, player.yaw, end) &&
-      raycast(set, player.at, sub(end, player.at), distance(player.at, end), (c) => c.blocksSight && !c.id.startsWith('way:gate:')) === null
+  const faces = gateNameFaces(way)
+  const most = exact.cos((PLACE_SIGNS.gateName.offSquareDegrees * Math.PI) / 180)
+  return (PLACE_SIGNS.gateFoundFromEverySide ? faces : faces.slice(0, 1)).some((f) => {
+    const d = distance(player.at, f.middle)
+    const out = forward(f.yaw)
+    const square = d < 1e-6 ? 0 : ((player.at.x - f.middle.x) * out.x + (player.at.z - f.middle.z) * out.z) / d
+    if (d > PLACE_SIGNS.readMetres || square < most) return false
+    return f.ends.every((end) => inFrame(player.at, player.yaw, end) && clearToWords(level, player.at, end, 'way:gate:', f.foot))
   })
 }
 

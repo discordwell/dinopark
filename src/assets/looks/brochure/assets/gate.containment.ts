@@ -1,5 +1,6 @@
 import { Cut, define, flat, gold, ink, lettering, paper, PI, sea, switchPose, tile } from '../kit.ts'
 import { placeName } from '../../../../core/view/placeName.ts'
+import { PLACE_SIGNS } from '../../../../core/data/mapNight.ts'
 import { steel, zinc } from '../works.ts'
 
 const black = '#12202a',
@@ -80,6 +81,30 @@ function nameBoards(m: Cut, name: string) {
   })
 }
 
+/**
+ * Map night round four (the coordinating session's ruling O, R208: from either end of the gate, 26 m out and inside its
+ * ring, the cold check saw a grey slab and no name): the name on each end wall's outer face too (PLACE_SIGNS.gateNameEnds),
+ * in two lines, a word a line, on a dark plate `wide` across the wall's depth and `tall` high round `y`, in the lintel's
+ * lit letters `cap` to their cap, each line `pitch` under the one above, its letters' outer ends PLACE_SIGNS.gateEnd
+ * .halfWide either side of the face's middle, the face PLACE_SIGNS.gateEnd.out from the gate's middle; the lower line's
+ * foot over a pen fence's top (fence.broken, 4.72 m), which on compact and sprawling stands against the gate's east end.
+ * [mine] From 26 m out a letter stands about seven print rows tall.
+ */
+const END = { y: 6, tall: 3, wide: 2.9, deep: 0.08, cap: 1.0, pitch: 1.4, stroke: 0.2, glow: NAME.glow } as const
+function endPlate(m: Cut, name: string) {
+  const words = name.split(' ')
+  const lines = words.length > 1 ? [words[0]!, words.slice(1).join(' ')] : [name]
+  const face = PLACE_SIGNS.gateEnd.out - 0.05
+  m.box(gold, 0, END.y, face - END.deep / 2, END.wide + 0.12, END.tall + 0.12, END.deep - 0.02)
+  m.box(ink, 0, END.y, face - END.deep / 2 + 0.01, END.wide, END.tall, END.deep)
+  m.surface = tile.interlock
+  lines.forEach((line, i) => {
+    const y = END.y + ((lines.length - 1) / 2 - i) * END.pitch
+    lettering(m, line, 0, y, face + 0.05, 2 * PLACE_SIGNS.gateEnd.halfWide, END.cap / 0.8, END.glow, END.stroke)
+  })
+  m.surface = tile.enamel
+}
+
 export default define('gate.containment', (press, variant) =>
   switchPose('closed', 'open', (open) => {
     const m = new Cut(press)
@@ -127,6 +152,11 @@ export default define('gate.containment', (press, variant) =>
     m.surface = tile.enamel
     const name = m.night ? placeName(variant) : null
     if (name !== null) nameBoards(m, name)
+    // Map night round three (the coordinating session's ruling J, R203: PLACE_SIGNS.gateNameBack): the name on the lintel's
+    // back too, so it reads from the visitor center's side (night-step-33 circled the gate from behind for four minutes).
+    if (name !== null && PLACE_SIGNS.gateNameBack) m.at([0, 0, 0], PI, () => nameBoards(m, name))
+    // Map night round four (R208): and on each end wall's outer face, facing out along the gate.
+    if (name !== null && PLACE_SIGNS.gateNameEnds) for (const s of [-1, 1]) m.at([0, 0, 0], (s * PI) / 2, () => endPlate(m, name))
     return m
   }),
 )

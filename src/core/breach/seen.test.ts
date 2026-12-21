@@ -8,6 +8,8 @@
  * its side about 41 m out, the radio's line and the character's playing while only an end wall behind bunting was in
  * view; its name reads only from the front. What a player meets now: the gate is found only with its name read from its
  * front (PLACE_SIGNS.gateName), held as long as a wreck's sight, or on standing at it; its side or back finds nothing.
+ * The coordinating session's ruling P (2026-12-21, R209): the name is on its ends and back too (R208), and is read from
+ * whichever side (src/core/breach/signShape.test.ts); a side view past its end's reading distance still finds nothing.
  */
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT } from '../../contract/breach.ts'
@@ -152,17 +154,16 @@ describe.each(REFERENCE_PARK_NAMES)('R200 (G) on %s: the town\'s gate is found f
   const nameMiddle = onThing(gate.at, gate.yaw, [0, PLACE_SIGNS.gateName.out])
   const kinds = (events: readonly GameEvent[]) => events.map((e) => e.kind)
 
-  it('side-on, 41 m from its middle with an end wall in the frame within the fog\'s reach, finds nothing (the checker\'s frames 423 to 426)', () => {
-    // Either side of the gate, within 25 degrees of side-on, where the old rule saw it: its body in the frame, nothing between.
-    const side = [1, -1].map((s) => placeFacing(start, gate.at, 41, (p, yaw) => gateBodyInView(start, p, yaw), gate.yaw + (s * Math.PI) / 2, (25 * Math.PI) / 180)).find((p) => p !== null) ?? null
+  it('side-on, 41 m from its middle (the checker\'s frames 423 to 426 saw an end wall there): R209 finds it by the name now on its end, read from there; looking past it finds nothing', () => {
+    const side = [1, -1].map((s) => placeFacing(start, gate.at, 41, (p, yaw) => gateNameInView(start.level, way, player(p, yaw)), gate.yaw + (s * Math.PI) / 2, (25 * Math.PI) / 180)).find((p) => p !== null) ?? null
     if (name === 'sprawling') expect(side).not.toBeNull()
     if (side === null) return
-    expect(gateNameInView(start.level, way, player(side, yawTo(side, gate.at)))).toBe(false)
-    const s = stand(standing(start, side, yawTo(side, gate.at)), 3 * hold)
-    expect(kinds(s.events)).not.toContain('gateShut')
-    expect(kinds(s.events)).not.toContain('lockdown')
-    expect(s.act.breach.mapNight!.gateFound).toBeUndefined()
-    expect(breachView(s.act, []).way?.lockdown).toBeUndefined()
+    expect(gateBodyInView(start, side, yawTo(side, gate.at))).toBe(true)
+    const past = stand(standing(start, side, yawTo(side, gate.at) + Math.PI / 2), 3 * hold)
+    expect(kinds(past.events)).not.toContain('gateShut')
+    const s = stand(standing(start, side, yawTo(side, gate.at)), hold + 2)
+    expect(kinds(s.events)).toContain('gateShut')
+    expect(kinds(s.events)).not.toContain('radio')
   })
 
   it('its name read from the front, within reading distance, finds it after the moment a wreck must be held', () => {

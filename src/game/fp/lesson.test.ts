@@ -1,20 +1,25 @@
 /**
  * Look round thirty-one, step 2 (R186 (1), the owner 2026-12-20: "Map tutorial should say to press M to bring up the map."):
- * the lesson is his line, then on its own line under it "Press M to bring up the map." (LESSON.key), and nothing else
- * written but the margin's two labels.
+ * his line, then on its own line under it "Press M to bring up the map." (LESSON.key). R206 (ruling M; night-step-31 to
+ * -33: the key's line was on screen while the map was up): that plate is the map-down one (pressMHtml); the first raise's
+ * is his line and the margin's two labels, and no key line.
  */
 import { describe, expect, it } from 'vitest'
 import { LESSON, RADIO } from '../../core/data/mapNight.ts'
 import { SAID_BY } from '../../core/data/look.ts'
 import type { WayView } from '../../contract/way.ts'
-import { lessonHtml, saidHtml } from './lesson.ts'
+import { lessonHtml, pressMHtml, saidHtml } from './lesson.ts'
 import { saidOf } from '../../core/view/said.ts'
 
 describe('the lesson', () => {
-  it("is his line, then the key's line on its own line under it", () => {
+  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+  it("asks for M with the map down: his line, then the key's line on its own line under it, and nothing else", () => {
+    expect(pressMHtml()).toBe(`<p>${esc(LESSON.line)}<span class="key">Press M to bring up the map.</span></p>`)
+  })
+  it("on the first raise is his line and the margin's two labels, and never the key's line", () => {
     const html = lessonHtml(4)
-    const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    expect(html.startsWith(`<p>${esc(LESSON.line)}<span class="key">Press M to bring up the map.</span></p>`)).toBe(true)
+    expect(html.startsWith(`<p>${esc(LESSON.line)}</p>`)).toBe(true)
+    expect(html).not.toContain(LESSON.key)
     // Nothing else written but the margin's two labels.
     expect([...html.matchAll(/<b>([^<]*)<\/b>/g)].map((m) => m[1])).toEqual([LESSON.margin.circle, LESSON.margin.fan])
   })

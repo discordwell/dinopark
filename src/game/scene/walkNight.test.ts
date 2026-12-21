@@ -32,4 +32,18 @@ describe('the walk and the meadow at night, laid as the day lays them', () => {
     expect(standing.map((e) => e.key)).toEqual(['banner:1'])
     expect(laid.some((e) => e.key === `night:${kiosk.key}`)).toBe(true)
   })
+
+  // Map night round four (the coordinating session's ruling O, R208): bunting and its swallowtails stood 7 m before the town
+  // gate's name on compact and exposed; the scenery's clear outlines (in front of its names) take the walk's life out.
+  it('none of the walk\'s life inside a clear outline; the rest where the day laid it', () => {
+    const night = walkLife(site, meadow).night
+    const flags = night.find((e) => e.asset === 'prop.flags')!
+    const around = [[-3, -3], [3, -3], [3, 3], [-3, 3]].map(([dx, dz]) => ({ x: flags.at.x + dx!, z: flags.at.z + dz! }))
+    const all = walkNight(site, meadow, []).laid
+    const cleared = walkNight(site, meadow, [], [around]).laid
+    expect(all.some((e) => e.key === `night:${flags.key}`)).toBe(true)
+    expect(cleared.some((e) => e.key === `night:${flags.key}`)).toBe(false)
+    expect(cleared.every((e) => Math.abs(e.at.x - flags.at.x) > 3 || Math.abs(e.at.z - flags.at.z) > 3 || !night.some((n) => `night:${n.key}` === e.key))).toBe(true)
+    expect(all.length - cleared.length).toBe(night.filter((e) => Math.abs(e.at.x - flags.at.x) < 3 && Math.abs(e.at.z - flags.at.z) < 3).length)
+  })
 })

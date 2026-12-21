@@ -528,13 +528,24 @@ export const PENCIL = {
    * the other rings, each taken as a square `ringHalf` sheet pixels each side of its middle), which it replaces. Printed,
    * not pencilled: it is on the paper from the first raise, as the park printed it. [mine] Undo: PLACE_SIGNS.names null
    * (no names; the drawings come back).
-   * The coordinating session's ruling H (2026-12-20, R201): the printed names never cover your facing mark, as they never
-   * cover your circle (the checker's frame 203: "Airfield" stood over the fan facing east at the airfield's sign). Of the
-   * four places, the plate takes one that keeps `markClear` sheet pixels from your circle's and fan's lead before any
-   * other choice; where none does, the mark is drawn again over the plate. [guess] `markClear` (the lead's half width
-   * and its paper halo, as the kit draws them). Undo: mapFace.ts drawPencil passes printName no mark and draws none again.
+   * Map night round three (the coordinating session's ruling K, R204, which replaces ruling H's names that stepped aside
+   * from your mark, R201): a plate's place hangs on the rings alone (and the names printed before it), so a name stays put
+   * while the rings stand; your mark is drawn over a plate where they meet. A plate stands `clear` sheet pixels off its
+   * own ring as drawn at the ground's size (R203) and `apart` off every other ring, over it, under it, beside it or at a
+   * corner; `ringHalf` is a ring's reach where the rules give no size; and off the paper's two `grips` (left, top, width,
+   * height in sheet pixels), where the hands holding it up hide it (look-shots base/176: a name at the sheet's right edge
+   * under the right hand). A ring within `same` sheet pixels of a name's own is the same place and does not move it (at
+   * the lockdown compact's first sensor is ringed on the airfield's apron, and "Airfield" went from over its ring to under
+   * it). [mine] Undo: mapFace.ts drawPencil passes printName the mark's lead again (R201's way).
    */
-  name: { font: 'bold 9px "DejaVu Sans", Verdana, sans-serif', height: 11, pad: 2, ringHalf: 9, markClear: 2 },
+  // Map night round four (the coordinating session's ruling R, R211: a name placed once for the night against every ring the
+  // night will draw, each plate plainly its own ring's): a plate that cannot touch its own ring clear of the others stands
+  // `tie` sheet pixels further out at a time, up to `ties` times, tied to its ring by a stroke `tieWidth` wide, and touches
+  // it otherwise (`clear` 0 off the outer edge of its lead: a pixel's gap and the halo read as beside it); a ring
+  // within `same` of a later place's is drawn at `nest` of its size inside it (compact's airfield and first sensor, 1.6
+  // pixels apart). Ruling Q (R210): a plate's words printed again over your mark, edged `letterEdge` wide in the paper's
+  // colour. [mine] Undo: the code before R210 and R211.
+  name: { font: 'bold 9px "DejaVu Sans", Verdana, sans-serif', height: 11, pad: 2, ringHalf: 9, clear: 0, apart: 2, same: 4, tie: 3, ties: 3, tieWidth: 1, nest: 0.6, letterEdge: 1, grips: [[0, 55, 10, 67], [181, 55, 11, 67]] as readonly (readonly [number, number, number, number])[] },
 } as const
 
 /**
@@ -557,12 +568,16 @@ export const LESSON_MARGIN = {
    * `printed`: the pencil's lead and its halo as the held paper prints them (measured on look-shots/base 016, the paper's
    * mark at the night's print: lead #334f86 prints #081134, the chalk halo #fffbed prints #f8f8dd), so the margin, which
    * the print does not pass through, shows the same inks. [mine] Undo: the kit's pencilMargin scraps (lesson.ts).
+   * Map night round three (the coordinating session's ruling L, R205: "the key in the margin shows that same look"): the
+   * drawings are the paper's new mark, a filled circle and its fan's band `fanReach` print pixels deep, as deep as the
+   * paper's narrowest band against its least circle. [mine]
    */
   fanSize: [32, 26],
   ringPixels: 6,
   fanDegrees: 25,
-  fanReach: 13,
-  printed: { lead: '#081134', chalk: '#f8f8dd' },
+  fanReach: 6,
+  // Map night round three (R205): your mark's ballpoint blue as the paper prints it.
+  printed: { lead: '#2050d0', chalk: '#f8f8dd' },
 } as const
 
 /**

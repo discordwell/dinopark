@@ -42,11 +42,16 @@ describe('08 section 2.3: the circle and the fan', () => {
   })
 
   it('walking with the map up, close only to the walking tightest', () => {
-    const walking = run(LOOSE, 20 * TICK_HZ, (i) => still(i, true, { metres: 3 * TICK_SECONDS }))
+    const walking = run(LOOSE, 60 * TICK_HZ, (i) => still(i, true, { metres: 3 * TICK_SECONDS }))
     expect([walking.circleMetres, walking.fanDegrees]).toEqual([BEARINGS.tightestWalking.circleMetres, BEARINGS.tightestWalking.fanDegrees])
-    // Tight from standing, a step with the map up is the walking tightest at once.
+    // R205 (L): the circle closes by no more than walkingUp.closesPerMetre for each metre walked, so its middle goes on with you.
+    const walked = run(LOOSE, 10 * TICK_HZ, (i) => still(i, true, { metres: 3 * TICK_SECONDS }))
+    expect(LOOSE.circleMetres - walked.circleMetres).toBeCloseTo(BEARINGS.walkingUp!.closesPerMetre * 30, 6)
+    // R205 (L): tight from standing, a step with the map up loosens it as a walk loosens it, not to the walking tightest at once.
     const stepped = stepBearings(TIGHT, still(1, true, { metres: 0.1 }), TICK_SECONDS)
-    expect(stepped.circleMetres).toBe(BEARINGS.tightestWalking.circleMetres)
+    expect(stepped.circleMetres).toBeCloseTo(TIGHT.circleMetres + (BEARINGS.circleGrowsMetres * 0.1) / BEARINGS.metresWalked, 9)
+    const set = run(TIGHT, 30 * TICK_HZ, (i) => still(i, true, { metres: 3 * TICK_SECONDS }))
+    expect([set.circleMetres, set.fanDegrees]).toEqual([BEARINGS.tightestWalking.circleMetres, BEARINGS.tightestWalking.fanDegrees])
   })
 
   it('with the map down, the circle grows 1 m for each 8 m walked and the fan 10 degrees for each quarter turn', () => {

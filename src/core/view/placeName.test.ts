@@ -13,13 +13,20 @@ import { nextOpeningInput } from '../scripted/breachBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { referencePark } from '../testing/referenceParks.ts'
 import { breachView } from './firstPersonView.ts'
-import { PLACE_LETTERS, placeName, placeVariant } from './placeName.ts'
+import { PLACE_LETTERS, placeName, placeSign, placeVariant } from './placeName.ts'
 
 describe('a place\'s name as its sign\'s variant', () => {
   it('reads back as the art\'s capitals, the space kept', () => {
     expect(placeName(placeVariant('Airfield'))).toBe('AIRFIELD')
     expect(placeName(placeVariant('Town gate'))).toBe('TOWN GATE')
     expect(Number.isSafeInteger(placeVariant('Z'.repeat(PLACE_LETTERS)))).toBe(true)
+  })
+  it('carries a dark board, a board over a box and one low beside the airfield\'s, the name kept (R202, R208)', () => {
+    const name = 'Z'.repeat(PLACE_LETTERS)
+    expect(Number.isSafeInteger(placeVariant(name, { dark: true, overBox: true, beside: true }))).toBe(true)
+    expect(placeSign(placeVariant(name, { dark: true, overBox: true, beside: true }))).toEqual({ name, dark: true, overBox: true, beside: true })
+    expect(placeSign(placeVariant('Sensor', { overBox: true }))).toEqual({ name: 'SENSOR', dark: false, overBox: true, beside: false })
+    expect(placeSign(placeVariant('Airfield'))).toEqual({ name: 'AIRFIELD', dark: false, overBox: false, beside: false })
   })
   it('names nothing below its range: the night\'s plain gate and the day\'s survey', () => {
     expect(placeName(0)).toBeNull()
