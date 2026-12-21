@@ -219,3 +219,20 @@ with the session that ran the round.
 
 Not done: on crowded built parks a plate still stands within the 2-pixel margin round another ring (24 to 44 of the 63
 parks' plates, measured with 5 to 6 pixels a letter); it never lies on another plate or under a grip.
+
+## Map night round six, the stations, the hands and the signs (2026-12-21, branch `home/left-6`)
+
+After the cold check of round five and `night-step-41` to `-43`. Rulings R216 to R218; each item was seen on the real
+screen in step mode, the frames kept with the session that ran the round.
+
+- **A station's windows say rounds (R216).** `station.security` variant 100 + n: n of 0 draws every window dark, near
+  (`brassRack`, `frosted`) and far (`frontage.ts` `SHUT`); eaves, shield, door and lamp stay lit. Nothing new on the sheet.
+- **The hands (R218).** `PISTOL_HELD.restDrop`; `createArming` plays on a change of gun, never after the map.
+- **The HUD (R218).** A said line is low while the map is down (`.lesson.low`); a row of rounds starts with `gunMark`, its
+  spent rounds grey rounds (`SPENT`).
+- **Box signs (R218).** `wordCells` lays the letters, an I in half a place; the box and the rules' faces are unchanged.
+- **The lawn (R218).** `ground.park` at night is `GROUND_TILES` squares a side. One quad drew over what stood on it at
+  some places and not 0.16 m away; no large flat quad should be laid under the eye at night.
+
+Not done: a pen's own fence can hide a word and is not counted; from behind a feeding deck a sensor's word is still
+hidden (counted now); no cold player has seen this round.
