@@ -82,6 +82,10 @@ owner's choice of what a flare does), sound and actors (the pack backing off mus
 the room's and desk's cues), island and builder (the wait after the island's cut), the two prototypes (each still
 owes a cold player before it leaves the test door, R188), play.
 
+## The gate is advice (the owner, 2026-12-21)
+
+"The gate should be advice ... advisory, nonblocking." This overrules what the two sections below say about order. The newest work goes to `main` and is published as soon as it builds and a night can be played through to its end; builders start from it. The gate runs alongside or afterwards and what it finds is written in `STATUS.md` as things to look at. A build is held back only for a crash or a dead end that makes the game unplayable. A check that enforces a rule of the game measures a default, not a law: nobody starts a fix only to turn it green. Two things are not the gate and still come first: nothing private is published (the leak check on the built site), and nothing before the night hints at it (his own rule; the surprise checks). His words are in `docs/owner-notes.md`.
+
 ## The gate, as commands
 
 A candidate is a commit: `main` merged with one or more lane heads. It is gated whole, never a lane alone. From

@@ -384,6 +384,16 @@ Sent about 01:20Z, after the report of two agent playtesters' nights and one's i
 >
 > we'll also need to add a budget for operations, e.g. each dinosaur pen takes maintenance, you have to have dinosaur keepers and dudes to man the registers and hotels. If you're importing food (and unless you're really trying to farm with minimal dinos you will be) then you have to pay for that. And then there's the base lease for the island--you didn't think it was free, did you? So you can think of it as simply buildings having budgets; you don't just build a hotel and it makes money.
 
+## The gate is advice; the growl is a default, 2026-12-21
+
+Sent about 19:50Z, after a candidate was held back because one check of the gate found one scripted night in which an animal bit with no growl counted before it. Dictated; whole and as written.
+
+> Okay this gating is legitimately fucking stupid. I'm sorry. We need to have a gate where this is going to be a buggy mess. The gate should be advice. Gates in general for games (and this is for Civilis, this is for HYPERDRAFT) should be advisory unless there's, like a bug where half way through it just crashes so it's unplayable. I generally want to be able to playtest the current version and then it's good for builders to also have the current version so they can iterate off of it. When there's something like a dinosaur growl, that's not good. Is it playable? It was clearly a thing beforehand. Getting jump-scared and killed in a horror game shouldn't happen all the freaking time but it's fine if it happens occasionally. They just don't growl and they just murder you because that adds, like, it's a horror thing. This is one of those: know the gameplay rule before breaking the gameplay rule. Sometimes what people do is they'll have a really nasty scare that the player is totally expected to fall for and then they're just early on so they're just completely watching their back the rest of the game.
+
+A few minutes later:
+
+> The transcription did not quite translate. My point is that the gating should be advisory, nonblocking.
+
 ## Build instructions
 
 From 2026-12-16:

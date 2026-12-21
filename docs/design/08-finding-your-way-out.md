@@ -533,7 +533,7 @@ So the rule is about what the player did, not only about where the animal stands
 
 So there are two sounds to build, each placed where the animal is: prowling, which says something is near and on
 which side; and the growl, which always comes before an attack and never without one **[mine: "never without one"; a
-growl that sometimes means nothing teaches the player to ignore it]**. The red wash at the screen's edge goes.
+growl that sometimes means nothing teaches the player to ignore it]**. **The owner, 2026-12-21, on the other half ("always comes before an attack"):** that is the default, not a law. "Getting jump-scared and killed in a horror game shouldn't happen all the freaking time but it's fine if it happens occasionally. They just don't growl and they just murder you because that adds, like, it's a horror thing. This is one of those: know the gameplay rule before breaking the gameplay rule." So a bite with no growl is counted and reported (`tools/night-growls.ts`), never engineered out and never a reason to hold a build; and he names a technique he has not yet asked for: "a really nasty scare that the player is totally expected to fall for", early, so that they watch their back for the rest of the night. The red wash at the screen's edge goes.
 
 ### 10.1 What other games do, and what follows
 
