@@ -169,3 +169,34 @@ Not done: no cold player has seen this round. Names are placed again when the ri
 beside a first name moves it (on the test parks "Town gate" on compact, "Airfield" on exposed, both on sprawling); one on
 the same spot does not. The paper is busy on sprawling (six names). A sensor's board is half hidden from in front of a pen's
 viewing platform. Whether every tree trunk's collider has its trunk drawn was not checked.
+
+## Map night round four, signs and paper: R208 to R211 (2026-12-21, branch `home/map-night-3`)
+
+After a cold check of round three (crossing boards garbled the word, the gate's ends were blank, the mark vanished at a
+sign and on the river, names jumped at the lockdown, plates could not be told apart where rings sit together). Each item
+was seen on the real screen in step mode; the frames are kept with the session that ran the round.
+
+- **One closed box (R208).** `prop.sign.place` is a square box on its two posts, as wide on each side as its word
+  (`boardHalf`), the word lit whole on all four sides; the airfield's at 7 m, a sensor's at 6.5 m, compact's first
+  sensor (beside the airfield's) low at 3.3 m (`PLACE_SIGNS.board.y`, the variant's `beside`). The heights came from
+  `tools/sign-height.ts`. The gate carries TOWN over GATE on each end wall (`endPlate`). No walk lamp, banner post or
+  walk's life before the gate's names (`gateClearOutlines`, `SceneryView.clearAtNight`, `bannerPosts`' keep-out).
+- **Shot at every ring of the three test parks, 16 directions, 26 m and 12 m out, the words aimed 8 degrees over the
+  middle:** the whole word reads at game size in 187 of 245 shots at 26 m (part of it in 45, none in 13) and 214 of 251 at
+  12 m (16, 21). What stands in the way: at 26 m a banner post or a palm's trunk near you, a feeding deck's frame, and a
+  kiosk, a station or a sunshade right beside you (none of them has a body in the rules yet); at 12 m a feeding deck's
+  roof over you, the four spots beside the gate's end walls (its names edge-on), compact's low SENSOR box in your face on
+  its near side, and on sprawling a feeding deck that stands on the gate's own spot.
+- **Your mark (R210).** The circle's edge has the paper halo the band had (`MARK.ringHalo`), and the whole mark is drawn
+  after the rings, the crosses and the plates; a plate's words it lies over are printed again over it with a 1-pixel
+  paper edge (`reprintLetters`). Seen: on the river at the first raise on compact and exposed (a white rim on the river's
+  blue), settled 1.5 m from a lit sensor sign's back on compact (over the airfield's crossed ring and the sensor's),
+  compact and exposed, and staged over a Sensor plate (every letter reads, the mark's ring round them).
+- **Names for the night (R211).** `namePlaces` against `MapNightView.places`: each plate's edge on its ring's lead, or
+  tied by a short stroke; compact's airfield ring drawn at 0.6 inside the first sensor's (`nestedRings`), its plate
+  outside the outer ring and tied in. Seen: Airfield and Town gate at the same pixels before and after the lockdown on
+  the three parks; exposed's Town gate over its ring and the neighbouring sensor's plate under its own.
+
+Not done: at a sign the settled mark is about as big as a ring and covers the ring and its cross (the place's plate
+stays beside it). Compact's nested pair prints as one thick ring at the paper's size; the plates touch and tie into it
+from either side. On compact's near side, 12 m from the airfield's sign, the low SENSOR box stands at eye level.

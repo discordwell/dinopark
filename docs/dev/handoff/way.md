@@ -178,3 +178,29 @@ For the rules side to know: the words check now glimpses each test park once con
 (`waitingAtTheDoor` in `tools/nightEye.ts`), since the scripted players raise the map on the first tick and never see
 the key line; a pen's viewing platform beside a job's box hides half its board from the box's front (the box faces the
 platform), which `ringSight` does not count (the platform's deck stops no sight in the rules).
+
+## Map night round four, signs and paper: R208 to R211 (2026-12-21, branch `home/map-night-3`)
+
+A cold check of round three: crossing boards garbled the word from moderate angles, the town's gate showed a grey slab
+from its ends, awnings and the like hid a sensor's board, the player's mark vanished under a ring's cross and on the
+river, names jumped at the lockdown and plates could not be told apart where rings sit together. Rulings R208 to R211
+(the coordinating session's). The rules half:
+
+- **R208 (O), one closed box.** `signFaces` models a board sign as a square box (`PLACE_SIGNS.board`, `boardHalf`): four
+  faces, each the whole word, its words `boardHalf` out. The town's name has four faces (`gateNameFaces`: lintel front
+  and back, each end wall, `gateEnd`). Sight to words passes over low things that stop sight where the rising ray is
+  already above them (`clearToWords`: a station's jeep and crate, a wreck), as the raised boxes do on screen. The
+  airfield's box keeps clear of buildings (careful 68). A sensor within 16 m of the airfield's sign is `beside` (its box
+  low). `beforeTheGatesName` and `gateClearOutlines` say where nothing of the gate's own dressing stands.
+- **R209 (P), the gate from whichever side.** `gateNameInView` reads any of the four faces
+  (`PLACE_SIGNS.gateFoundFromEverySide`); still no radio and no cross at the gate.
+- **R211 (R).** `MapNightView.places`: every place the night will ring by name, drawn or not.
+- **The measure.** `tools/way-rings.ts` now reads the whole word (middle and both ends) on every face, the gate's ends
+  included; `ringPoints` is exported. Read from, least / median over the 63 parks: town 0.82 / 0.87 (0.40 / 0.58
+  before; careful 46 no longer let through), airfield 0.42 / 0.78, sensor 0.63 / 0.97. R203's crossing boards on the same
+  measure: airfield 0.07 / 0.82, sensor 0.60 / 1.00. Floors (`wayRings.ts`, 4 m steps): town 0.75, airfield 0.35,
+  sensor 0.55. `tools/sign-height.ts` measures what is drawn round the boards by height; the heights came from it.
+- **The first-timer** (`tools/play/batch.ts`, three parks, ten seeds): 30 of 30 turn and 30 of 30 end, as before; mean
+  14.36 minutes (14.15). Sprawling's gate is found side-on by its end's name (turn median 1.12 minutes, 1.59 before);
+  seed 5 grew 5.8 minutes: found 41 m east of the gate, the reader then took the west sensors first and crossed the park
+  for the last (its route, not a sign).
