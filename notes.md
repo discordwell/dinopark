@@ -2417,3 +2417,6 @@ Three night lanes, a new rules lane and an art job share dinopark-w4 (load 11 to
 
 ## 2026-12-21T02:27Z home published 127fec71
 - The owner's side published 127fec71 (version.txt 2026-12-21T01:35Z) and pushed its status commit db18f6ee. Trunk fast-forwarded; I launch and publish nothing.
+
+## 2026-12-21T03:47Z home's second replay arrived on main
+- origin/main moved by two commits from the owner's side (33056bfc and d4a0ece7: docs/play, three step-mode agent players replay the map's night on 127fec71 as night-step-31, 32 and 33). Trunk fast-forwarded; I launch and publish nothing.
