@@ -534,9 +534,11 @@ export const PENCIL = {
    * own ring as drawn at the ground's size (R203) and `apart` off every other ring, over it, under it, beside it or at a
    * corner; `ringHalf` is a ring's reach where the rules give no size; and off the paper's two `grips` (left, top, width,
    * height in sheet pixels), where the hands holding it up hide it (look-shots base/176: a name at the sheet's right edge
-   * under the right hand). [mine] Undo: mapFace.ts drawPencil passes printName the mark's lead again (R201's way).
+   * under the right hand). A ring within `same` sheet pixels of a name's own is the same place and does not move it (at
+   * the lockdown compact's first sensor is ringed on the airfield's apron, and "Airfield" went from over its ring to under
+   * it). [mine] Undo: mapFace.ts drawPencil passes printName the mark's lead again (R201's way).
    */
-  name: { font: 'bold 9px "DejaVu Sans", Verdana, sans-serif', height: 11, pad: 2, ringHalf: 9, clear: 1, apart: 2, grips: [[0, 55, 10, 67], [181, 55, 11, 67]] as readonly (readonly [number, number, number, number])[] },
+  name: { font: 'bold 9px "DejaVu Sans", Verdana, sans-serif', height: 11, pad: 2, ringHalf: 9, clear: 1, apart: 2, same: 4, grips: [[0, 55, 10, 67], [181, 55, 11, 67]] as readonly (readonly [number, number, number, number])[] },
 } as const
 
 /**

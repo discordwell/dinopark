@@ -159,7 +159,7 @@ describe('a place struck out stays struck out', () => {
 /** Look round thirty-two (look-shots r1/065: a job's ring drawn over "Town gate" hid two letters): a name stands clear of the other rings. */
 describe('a place\'s name stands clear of the other rings', () => {
   it('goes over its ring, or under it when a ring stands over it, or aside when both are taken', async () => {
-    const { printName } = await import('./mapFace.ts')
+    const { namePlace } = await import('./mapFace.ts')
     const { PENCIL } = await import('../../core/data/look.ts')
     const plates: [number, number][] = []
     const paper = {
@@ -176,9 +176,10 @@ describe('a place\'s name stands clear of the other rings', () => {
     const above = 60 - ring[1] - h / 2 - PENCIL.name.clear
     const below = 60 + ring[1] + h / 2 + PENCIL.name.clear
     const at = (y: number) => ({ left: 90, top: y - 2, w: 12, h: 4 })
-    printName(paper, 96, 60, 'Town gate', [], ring)
-    printName(paper, 96, 60, 'Town gate', [at(above)], ring)
-    printName(paper, 96, 60, 'Town gate', [at(above), at(below)], ring)
+    for (const taken of [[], [at(above)], [at(above), at(below)]]) {
+      const p = namePlace(paper, 96, 60, 'Town gate', taken, ring)
+      plates.push([p.left, p.top])
+    }
     const [over, under, aside] = plates
     expect(over![1]).toBe(Math.round(above - h / 2))
     expect(under![1]).toBe(Math.round(below - h / 2))
@@ -232,6 +233,16 @@ describe('the names stay put, and your mark goes over them', () => {
     expect(new Set(seen).size).toBe(1)
     // No two plates over each other.
     plates.forEach((p, i) => plates.slice(i + 1).forEach((q) => expect(p.left + p.w <= q.left || q.left + q.w <= p.left || p.top + p.h <= q.top || q.top + q.h <= p.top).toBe(true)))
+  })
+
+  it('keeps "Airfield" where it was when a sensor is ringed on the same spot at the lockdown', () => {
+    const before = { ...night({ x: 60, y: 31, yaw: -1, halfAngle: 1 }), rings: [night({ x: 0, y: 0, yaw: 0, halfAngle: 1 }).rings[0]!] } as unknown as MapNightView
+    plates.length = 0
+    drawPencil(paper(), at, { circle: null } as unknown as MapView, before, 4)
+    const alone = plates[0]
+    plates.length = 0
+    drawPencil(paper(), at, { circle: null } as unknown as MapView, night({ x: 60, y: 31, yaw: -1, halfAngle: 1 }), 4)
+    expect(plates[0]).toEqual(alone)
   })
 
   it('draws each ring as wide on the paper as on the ground (R203)', () => {

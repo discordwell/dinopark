@@ -167,3 +167,14 @@ the word on four faces, a second board crossing the first on the same posts, dar
 board on four faces; the town's name on the lintel's back; names that do not move (R204); a mark that no ring looks
 like, the same in the margin's key, no old strokes, its fan readable at 90 degrees (R205); the key line from `pressM`
 only, his line on both, the scene's paper lowered as control returns (R206).
+
+The picture half (look's page has it whole): each sensor's sign is the airfield's board raised over its box into its mast's
+empty slot, dark until lit; boards cross on their posts with each word split at the middle; the town's name is on the
+lintel's back; each ring is as wide on the paper as on the ground; names are placed by the rings alone and your mark is
+drawn over them; your mark is a shaded circle and a solid band in a blue of its own, the margin's key the same; his line
+and the key line show while `pressM`, his line and the margin on the first raise, and the scene's paper is seen going down
+as control returns. The rings' and signs' numbers are the rules' (`PLACE_SIGNS`); nothing in this half changes a rule.
+For the rules side to know: the words check now glimpses each test park a tick after control returns
+(`waitingAtTheDoor` in `tools/nightEye.ts`), since the scripted players raise the map on that first tick and never see
+the key line; a pen's viewing platform beside a job's box hides half its board from the box's front (the box faces the
+platform), which `ringSight` does not count (the platform's deck stops no sight in the rules).

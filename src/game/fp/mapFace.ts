@@ -741,22 +741,24 @@ export interface SheetBox {
   readonly h: number
 }
 
+/** How many sheet pixels two boxes share. */
+const overlap = (p: SheetBox, o: SheetBox): number =>
+  Math.max(0, Math.min(p.left + p.w, o.left + o.w) - Math.max(p.left, o.left)) * Math.max(0, Math.min(p.top + p.h, o.top + o.h) - Math.max(p.top, o.top))
+
 /**
- * Look round thirty-two (R194, PENCIL.name): a place's name as the park's map prints it by its ring at (`x`, `y`) on the
- * sheet: over it, under it, left or right of it, the first of those that covers none of `taken` (the other rings and the
- * names printed before it), else the one that covers least, kept inside the sheet; the words in the map's line ink on a
- * paper plate edged in the same ink, on whole pixels. `ring`: how far its own ring reaches each side of (`x`, `y`) on the
- * sheet. Map night round three (the coordinating session's ruling K, R204, replacing R201's names that stepped aside from
- * your mark): where a name goes hangs on the rings alone, so it stays put while the rings stand; your mark is drawn over
- * it where they meet (drawPencil). Returns the plate.
+ * Look round thirty-two (R194, PENCIL.name): where a place's name goes by its ring at (`x`, `y`) on the sheet: over it,
+ * under it, left or right of it, or at a corner over or under it, the first of those that covers none of `taken` (the
+ * other rings, the names printed before it, the hands' grips), else the one that covers least, kept inside the sheet.
+ * `ring`: how far its own ring reaches each side of (`x`, `y`). Map night round three (the coordinating session's ruling
+ * K, R204, replacing R201's names that stepped aside from your mark): it hangs on the rings alone, so a name stays put
+ * while the rings stand; your mark is drawn over it where they meet (drawPencil).
  */
-export function printName(c: CanvasRenderingContext2D, x: number, y: number, text: string, taken: readonly SheetBox[] = [], ring: readonly [number, number] = [PENCIL.name.ringHalf, PENCIL.name.ringHalf]): SheetBox {
+export function namePlace(c: CanvasRenderingContext2D, x: number, y: number, text: string, taken: readonly SheetBox[] = [], ring: readonly [number, number] = [PENCIL.name.ringHalf, PENCIL.name.ringHalf]): SheetBox {
   const N = PENCIL.name
   c.save()
   c.font = N.font
-  c.textAlign = 'center'
-  c.textBaseline = 'middle'
   const w = Math.ceil(c.measureText(text).width) + 2 * N.pad
+  c.restore()
   const h = N.height
   const { width: W, height: H } = c.canvas
   const box = ([cx, cy]: readonly [number, number]): SheetBox => {
@@ -764,20 +766,27 @@ export function printName(c: CanvasRenderingContext2D, x: number, y: number, tex
     const top = Math.min(H - h - 1, Math.max(1, Math.round(cy - h / 2)))
     return { left, top, w, h }
   }
-  const covered = (p: SheetBox) =>
-    taken.reduce((sum, o) => sum + Math.max(0, Math.min(p.left + p.w, o.left + o.w) - Math.max(p.left, o.left)) * Math.max(0, Math.min(p.top + p.h, o.top + o.h) - Math.max(p.top, o.top)), 0)
+  const covered = (p: SheetBox) => taken.reduce((sum, o) => sum + overlap(p, o), 0)
   const [rx, ry] = ring
   // Over, under, either side, then a corner's over or under it, the plate's nearest edge N.clear off the ring.
   const [up, down, side] = [y - ry - h / 2 - N.clear, y + ry + h / 2 + N.clear, rx + w / 2 + N.clear]
   const places = [[x, up], [x, down], [x + side, y], [x - side, y], [x + w / 2, up], [x - w / 2, up], [x + w / 2, down], [x - w / 2, down]].map(([px, py]) => box([px!, py!]))
-  const plate = places.reduce((best, p) => (covered(p) < covered(best) ? p : best))
+  return places.reduce((best, p) => (covered(p) < covered(best) ? p : best))
+}
+
+/** A place's name printed on the paper at `plate` (namePlace): the words in the map's line ink on a paper plate edged in the same ink, on whole pixels. */
+export function printName(c: CanvasRenderingContext2D, plate: SheetBox, text: string): SheetBox {
+  c.save()
+  c.font = PENCIL.name.font
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
   c.fillStyle = F.paper
-  c.fillRect(plate.left, plate.top, w, h)
+  c.fillRect(plate.left, plate.top, plate.w, plate.h)
   c.strokeStyle = F.line
   c.lineWidth = 1
-  c.strokeRect(plate.left + 0.5, plate.top + 0.5, w - 1, h - 1)
+  c.strokeRect(plate.left + 0.5, plate.top + 0.5, plate.w - 1, plate.h - 1)
   c.fillStyle = F.line
-  c.fillText(text, plate.left + w / 2, plate.top + h / 2 + 0.5)
+  c.fillText(text, plate.left + plate.w / 2, plate.top + plate.h / 2 + 0.5)
   c.restore()
   return plate
 }
@@ -869,13 +878,14 @@ export function drawPencil(c: CanvasRenderingContext2D, at: Projection, map: Map
   }
   const plates: SheetBox[] = []
   const grips = PENCIL.name.grips.map(([left, top, w, h]): SheetBox => ({ left, top, w, h }))
-  for (const { r, at: [x, y], drawn, oval } of rings) {
+  rings.forEach(({ r, at: [x, y], drawn, oval }, i) => {
     if (r.name !== undefined) {
-      const taken = [...rings.filter((o) => o.r !== r).map((o) => half(o.at, o.oval)), ...plates, ...grips]
+      // A ring drawn on the same spot (compact's first sensor on the airfield's apron) is the same place, not another.
+      const others = rings.filter((o, j) => j !== i && Math.hypot(o.at[0] - x, o.at[1] - y) > PENCIL.name.same)
       const [rx, ry] = oval === null ? [PENCIL.name.ringHalf, PENCIL.name.ringHalf] : [oval[0] + RING.halo, oval[1] + RING.halo]
-      plates.push(printName(c, x, y, r.name, taken, [rx, ry]))
+      plates.push(printName(c, namePlace(c, x, y, r.name, [...others.map((o) => half(o.at, o.oval)), ...plates, ...grips], [rx, ry]), r.name))
     } else if (r.kind !== 'job') pencilSign(c, x, y < PENCIL.sign.above + 2 ? y + PENCIL.sign.above : y - PENCIL.sign.above, r.kind === 'airfield' ? 'air' : 'town', PENCIL.sign.pixels, drawn)
-  }
+  })
   if (bearing && plates.length > 0) {
     c.save()
     c.beginPath()
