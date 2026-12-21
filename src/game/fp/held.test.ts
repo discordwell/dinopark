@@ -101,6 +101,26 @@ describe('the first rifle', () => {
     expect(arming([piece('held:hands'), piece('held:rifle')], 0.1).map((e) => e.clip)).toEqual(['walk', 'walk'])
     expect(starts).toEqual([])
   })
+
+  // R218 (night-step-43, frames 380 and 485: "After the map went down ... the rifle rose across the screen for about a
+  // second. It looked like an inspect pose and hid the view", once as an animal came): the map put the rifle away, and
+  // its coming back is no new rifle; it comes up from below the frame as the hands rise to the ready.
+  it('does not work the rifle again when it comes back after the map, and works it when it takes the pistol\'s place', () => {
+    const starts: [string, number][] = []
+    const arming = createArming((key, y) => starts.push([key, y]))
+    const rifle = [piece('held:hands'), piece('held:rifle')]
+    const map = [{ ...piece('held:map', 0), asset: 'fp.map' } as EntityView]
+    arming(rifle, 0.1)
+    arming(map, 0.5)
+    arming(map, 2)
+    const back = arming(rifle, 0.1)
+    expect(back.map((e) => e.clip)).toEqual(['walk', 'walk'])
+    expect(starts).toEqual([['held:hands', -HANDS.drop - HANDS.stagedDrop], ['held:rifle', -HANDS.drop - HANDS.stagedDrop]])
+    const pistol = [piece('held:hands'), { ...piece('held:pistol'), asset: 'fp.pistol' } as EntityView]
+    arming(pistol, 0.1)
+    arming(map, 0.5)
+    expect(arming(rifle, 0.1).map((e) => e.clip)).toEqual(['armAtDoor', 'armAtDoor'])
+  })
 })
 
 // R207 (the coordinating session's; night-step-31: "The pistol and its 5 rounds never showed again. I never found how to
