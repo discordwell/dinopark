@@ -17,6 +17,7 @@ import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/ve
 import { raycast } from '../geom/ray.ts'
 import * as exact from '../geom/exactMath.ts'
 import { levelColliders } from '../../level/geometry.ts'
+import { underOverhead } from './overhead.ts'
 import { wrapAngle } from './player.ts'
 
 /** A point of a thing standing at `at` with its +Z facing `yaw` (as PlayerState.yaw), from its own `[x, z]`: +X is its left as it faces you (the art's frame). */
@@ -105,14 +106,14 @@ const lowTop = (id: string): number | null => {
 
 /**
  * Whether from `from` (your eye, PLAYER.eyeHeight up) a sign's words at `to`, their foot `foot` metres up, are clear of
- * everything that stops sight but the sign's own thing (colliders whose ids start `own`). The ray rises from the eye to
- * the words, so it passes over a low thing (lowTop) where it is already above its top as it reaches it.
+ * everything that stops sight but the sign's own thing (colliders whose ids start `own`), and, R218, of what is drawn
+ * overhead with no body as tall as it is drawn (overhead.ts). The ray rises from the eye to the words, so it passes over a low thing (lowTop) where it is already above its top as it reaches it.
  */
 export function clearToWords(level: BreachLevel, from: Vec2, to: Vec2, own: string, foot: number): boolean {
   const d = distance(from, to)
   if (d < 1e-6) return true
   const set = levelColliders(level)
-  if (underACrown(set, from, to, d, foot)) return false
+  if (underACrown(set, from, to, d, foot) || underOverhead(level, from, to, foot, foot + PLACE_SIGNS.board.capMetres)) return false
   const passed = new Set<string>()
   for (;;) {
     const hit = raycast(set, from, sub(to, from), d, (c) => c.blocksSight && !c.id.startsWith(own) && !passed.has(c.id))

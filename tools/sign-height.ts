@@ -14,7 +14,7 @@ import type { EntityView } from '../src/contract/view.ts'
 import type { WaySign } from '../src/contract/way.ts'
 import { ringPoints, signFaces, signRead } from '../src/core/breach/ringSight.ts'
 import { PLAYER } from '../src/core/data/breach.ts'
-import { boardHalf, PLACE_SIGNS, WAY_PARKS } from '../src/core/data/mapNight.ts'
+import { boardHalf, OVERHEAD, PLACE_SIGNS, WAY_PARKS } from '../src/core/data/mapNight.ts'
 import type { Vec2 } from '../src/core/geom/vec2.ts'
 import { wayParks } from '../src/core/testing/wayParks.ts'
 import { breachScenery, breachView } from '../src/core/view/firstPersonView.ts'
@@ -25,15 +25,14 @@ import { breachScenery, breachView } from '../src/core/view/firstPersonView.ts'
  */
 const HIDES: Partial<Record<AssetName, readonly (readonly [number, number, number, number, number, number])[]>> = {
   // The sunshade's canopy, its edge 2.36 m up and its crown 3.27 m.
-  'prop.parasol': [[0, 0, 4.38, 4.38, 2.36, 3.27]],
+  'prop.parasol': OVERHEAD.sunshade,
   // The kiosk to its awning's ridge, and the double scoop on its roof.
   'prop.ices': [[0, -0.15, 4.94, 3.53, 0, 3.67], [0, 0, 0.8, 0.8, 3.67, 5.38]],
   // The two swallowtails from the crossbar (5.1 m) down to 2.76 m, and the pennants' string under them.
   'prop.flags': [[0, 0, 4.94, 0.3, 2.7, 5.2], [0, 0, 4.5, 0.3, 1.45, 2.75]],
-  // The striped roof (its fringe 5.39 m, its ridge 6.63), the deck and its rails, the stairs at each end.
-  'platform.viewing': [[0, 0, 13, 4.76, 5.39, 6.65], [0, 0, 12.46, 4.38, 2.37, 4.0], [7.04, 0, 1.68, 3.6, 0, 2.83], [-7.04, 0, 1.68, 3.6, 0, 2.83]],
-  // The feeding deck, its rails, its stair and its little roof.
-  'platform.deck': [[0, 0, 10.83, 5.44, 2.27, 3.8], [3.6, -1.56, 4.46, 1.96, 0, 2.0], [-2.78, -1.47, 5.18, 2.42, 4.49, 4.89]],
+  // R218: the platforms as the rules count them (OVERHEAD); the feeding deck's roof here was the day's awning, not the night's boom.
+  'platform.viewing': OVERHEAD.viewing,
+  'platform.deck': OVERHEAD.deck,
   // A lamp post or a banner's: the post, the banner, the lantern.
   'prop.lamp': [[0, 0, 0.3, 0.3, 0, 7], [0, 0.15, 1.64, 0.1, 2.75, 5.14], [0, 0, 0.6, 0.6, 5.5, 7]],
   // The Pip signpost: its post and its board.
