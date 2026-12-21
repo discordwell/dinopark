@@ -39,7 +39,7 @@ import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { meadowOf, parkEntities, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
-import { mapRaisedFor, openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
+import { mapRaisedFor, openingFrame, openingScenery, paperGoingDown, standsOnTheSet } from './opening.ts'
 import { leadOf, litWayOf, type Lead } from '../breach/lead.ts'
 import { mindedNow, seenDown } from '../breach/hits.ts'
 import { relayBoxGap } from '../../level/pads.ts'
@@ -1774,6 +1774,17 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // R81: a warning near you knocked it down; it hangs at the bottom of the frame, in your hands, until you let go of the key.
     const down = v3(0, MAP_FACE.lift - MAP_FACE.knockedDrop, 0)
     entities.push(entity('held:hands', 'fp.hands', v3(0, -MAP_FACE.knockedDrop, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', down, { clip: 'idle', clipTime: MAP_FACE.upClipSeconds }))
+  } else if (level.way !== undefined && paperGoingDown(b) !== null && b.armed && way?.gun === 'pistol') {
+    // R206 (ruling M): control back from the checkpoint's scene, the paper it put in the hands goes down (its rise played
+    // back) and the pistol comes up (its `lower` played back), the raise's own pair the other way round.
+    const down = paperGoingDown(b)!
+    const hung = v3(PISTOL_HELD.at.x, PISTOL_HELD.at.y, PISTOL_HELD.at.z)
+    const lower = { clip: 'lower' as ClipName, clipTime: Math.max(0, PISTOL_HELD.lowerSeconds - down) }
+    entities.push(
+      entity('held:map:down', 'fp.map', v3(0, MAP_FACE.way.lift, MAP_FACE.way.toward), { clip: 'idle', clipTime: Math.max(0, CHECKPOINT_EYE.mapIdleFrom - down), variant: MAP_FACE.way.variant }),
+      entity('held:hands', 'fp.hands', hung, { ...lower, variant: PISTOL_HELD.hands }),
+      entity('held:pistol', 'fp.pistol', hung, { ...lower, variant: b.rounds === 0 ? PISTOL_HELD.slideBack : 0 }),
+    )
   } else {
     // Round eight: lowered on the long walk, so the frame is the park; up the moment something is near or you act.
     const near = (a: Actor) => a.mode !== 'dead' && !gentle(a) && exact.hypot2(a.at.x - b.player.at.x, a.at.z - b.player.at.z) <= HANDS.nearMetres

@@ -97,7 +97,9 @@ export function nightGlimpse(view: FirstPersonView, at: number, line: string | n
   // (mapFace.ts printName) and the names at the places (WayView.signs, on the airfield's board and the town's gate).
   const way = view.way
   if (way) {
-    if (raised && hud.map?.way?.lesson) texts.push({ id: 'lesson', text: LESSON.line }, { id: 'lesson:key', text: LESSON.key }, { id: 'lesson:margin', text: LESSON.margin.circle }, { id: 'lesson:margin', text: LESSON.margin.fan })
+    // R206 (ruling M): the key's line with his while the map is down and not yet raised, the margin's on the first raise.
+    if (raised && hud.map?.way?.lesson) texts.push({ id: 'lesson', text: LESSON.line }, { id: 'lesson:margin', text: LESSON.margin.circle }, { id: 'lesson:margin', text: LESSON.margin.fan })
+    else if (hud.map?.way?.pressM) texts.push({ id: 'lesson', text: LESSON.line }, { id: 'lesson:key', text: LESSON.key })
     for (const s of saidOf(way)) texts.push({ id: `said:${s.by}`, text: `${SAID_BY[s.by]} ${s.line}` })
     if (raised) for (const r of hud.map?.way?.rings ?? []) if (r.name !== undefined) texts.push({ id: 'map:name', text: r.name })
     // R202 (I): a sensor's board stands dark until the lockdown, its word not shown.

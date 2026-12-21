@@ -85,6 +85,24 @@ describe('the map key under the map night', () => {
     expect(breachView(breach(session), []).hud.map!.way!.pressM).toBe(false)
   })
 
+  // R206 (ruling M), the picture's half: the paper the scene put in the hands is seen going down as control comes back,
+  // and the key's line waits until it is down, so it is never on screen with the paper up.
+  it("as control comes back the scene's paper goes down, and the key's line waits until it is down", () => {
+    const session = createSession(start)
+    const paper = () => breachView(breach(session), []).entities.find((e) => e.key === 'held:map:down')
+    const asks = () => breachView(breach(session), []).hud.map!.way!.pressM
+    ticks(session, 1 / TICK_HZ)
+    const first = paper()?.clipTime ?? null
+    expect(first).not.toBeNull()
+    expect(asks()).toBe(false)
+    ticks(session, 0.2)
+    expect(paper()?.clipTime ?? Infinity).toBeLessThan(first!)
+    expect(asks()).toBe(false)
+    ticks(session, 0.4)
+    expect(paper()).toBeUndefined()
+    expect(asks()).toBe(true)
+  })
+
   // Actors round twenty-one (Addendum 33 items 9 and 11, held as an `it.fails` on lane/actors): the first press after the
   // checkpoint's scene, at any moment, is seen to do something. R206 (ruling M): it raises the map, as the lesson's key line says.
   it("the first press after the checkpoint's scene, at any moment, is seen to do something: it raises the map", () => {

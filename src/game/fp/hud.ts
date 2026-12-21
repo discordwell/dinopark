@@ -36,7 +36,7 @@ import { createSockets, lampSvg } from './sockets.ts'
 import { keycapAt, keycapSvg } from './keycaps.ts'
 import { bearingSure, foldedMap } from '../../assets/looks/brochure/index.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
-import { drawMarks, lessonHtml, saidHtml } from './lesson.ts'
+import { drawMarks, lessonHtml, pressMHtml, saidHtml } from './lesson.ts'
 import { saidOf } from '../../core/view/said.ts'
 import { createSoundMarks, soundMarkSvg, soundMarksOn } from './soundMarks.ts'
 import { sightOpening, sightSvg } from './sight.ts'
@@ -282,16 +282,18 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         const [x, y] = [m.x * fw - Math.sin(r) * inset, m.y * fh + Math.cos(r) * inset]
         return soundMarkSvg(m.size).replace('<svg ', `<svg width="${size}" height="${size}" style="left:${Math.round(x - size / 2)}px;top:${Math.round(y - size / 2)}px;transform:rotate(${Math.round(m.turn)}deg)" `)
       }).join('') : '')
-      // Look round twenty-nine (08 section 2.5): the lesson, on the raise the rules name (MapNightView.lesson).
+      // Look round twenty-nine (08 section 2.5): the lesson, on the raise the rules name (MapNightView.lesson). R206 (ruling
+      // M): his line and the key's line while the map is down and not yet raised (MapNightView.pressM), never while it is up.
       const lesson = hud.map?.way?.lesson === true
+      const pressM = !lesson && hud.map?.way?.pressM === true
       // Look round thirty-one (Addendum 33 item 2): what is said, the radio's answer and the lockdown's line (saidOf); look
       // round thirty-two: under the lesson's lines while it shows (a first raise as the radio spoke hid the radio's words).
       const said = saidOf(view.way)
-      show(el.lesson, lesson || said.length > 0)
+      show(el.lesson, lesson || pressM || said.length > 0)
       // Look round thirty-two: the margin's drawings at the pressure of the paper's mark now, as mapFace.ts draws it.
       const fan = hud.map?.way?.fan
       const sure = fan && hud.map?.circle ? bearingSure(hud.map.circle.radius * CELL_WORLD_METRES, (fan.halfAngle * 180) / Math.PI) : 1
-      set(el.lesson, lesson ? lessonHtml(px, sure, said) : said.length > 0 ? saidHtml(said) : '')
+      set(el.lesson, lesson ? lessonHtml(px, sure, said) : pressM ? pressMHtml(said) : said.length > 0 ? saidHtml(said) : '')
       if (lesson) drawMarks(el.lesson)
       // R181 (3): the first hurt of the save, told once for BREACH_HUD.hurtToldSeconds (the rules' hurtTold).
       const told = hurtToldOf(view)

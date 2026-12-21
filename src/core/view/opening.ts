@@ -190,6 +190,20 @@ export function mapRaisedFor(b: BreachState): number | null {
   return seconds >= 0 && seconds < SET.mapRaisedSeconds ? seconds : null
 }
 
+/**
+ * R206 (ruling M, the coordinating session's, map night round three): under the map's night, seconds since control came
+ * back while the paper the checkpoint's scene put in the hands goes down (its rise played back over
+ * CHECKPOINT_EYE.mapIdleFrom), so the map is seen put away before "Press M to bring up the map." asks for it; null once
+ * it is down, once the map has been raised, or once a shot is fired (as mapRaisedFor).
+ */
+export function paperGoingDown(b: BreachState): number | null {
+  if (b.mapNight === undefined || b.mapNight.lessonAt !== undefined || (b.map !== null && b.map.raisedSeconds > 0)) return null
+  if (b.phase !== 'crossing' || b.save.at !== 'door' || b.reloads > 0 || b.doorSince == null || b.doorSince !== b.save.snapshot.tick) return null
+  if (b.player.cooldown > 0 || b.rounds !== b.save.snapshot.rounds) return null
+  const seconds = (b.tick - b.save.snapshot.tick) / TICK_HZ
+  return seconds > 0 && seconds < CHECKPOINT_EYE.mapIdleFrom ? seconds : null
+}
+
 /** The plan point the member in the room is drawn at: the rules' when the cut's view shows it, else `memberStage`. */
 function memberPlan(): PlanPoint {
   const p = OPENING_PLAN.inRoom
