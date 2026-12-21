@@ -297,7 +297,7 @@ export type WayEvent =
    * `rounds` (the rack's, not the pistol's); the pistol is holstered with what it held.
    */
   | { readonly kind: 'rifleTaken'; readonly rounds: number }
-  /** R179 (1): the gun in hand was dry and a press drew the other (`gun`), holding `rounds`; at a rack, the rifle drawn to take its rounds. */
+  /** R207: the gun in hand was empty and the hands drew the other (`gun`) by themselves, holding `rounds`; at a rack, the rifle drawn to take its rounds. */
   | { readonly kind: 'drawn'; readonly gun: Gun; readonly rounds: number }
   /** The click with the map up: points of interest shown or hidden. */
   | { readonly kind: 'points'; readonly shown: boolean }
