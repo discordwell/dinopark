@@ -23,6 +23,7 @@ import { nightOf } from '../../core/frontback/night.ts'
 import { nextOpeningInput } from '../../core/scripted/breachBot.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
 import { referencePark } from '../../core/testing/referenceParks.ts'
+import { printedSheet } from '../../testing/heldSheet.ts'
 
 const level = corridorLevel()
 const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park: buildPark(PLANS.THRILL_SEEKER), risk: riskOf(PLANS.THRILL_SEEKER), level, breach: corridorBreachState(level) }
@@ -115,4 +116,20 @@ describe('the held map under the map night, knocked down', () => {
     const [top] = faceSpan({ raisedSeconds: 2, circle: null, notes }, 16 / 9, { ...played, breach: b as typeof played.breach })
     expect(top).toBeGreaterThan(0.8)
   })
+})
+
+// Regression (map night round five; the cold check of round four, frames 278 and 538: on sprawling the westernmost
+// "Sensor" printed "Sanenr", its letters' lower part gone, in every raise after the lockdown). The raised paper's face
+// spans 186.9 by 118.6 of the night print's pixels, and its sheet (192 by 122) was printed on it nearest: sheet rows 9,
+// 45, 80 and 116 and six columns fell between the print's pixels and never showed, and that plate's letters stood on
+// row 45. Every row and every column of the sheet is printed now, at both shapes of the window.
+describe('the held map under the map night prints its whole sheet', () => {
+  const night: BreachAct = withWay(act, 'map')
+  for (const aspect of [16 / 9, 16 / 10])
+    it(`no row or column of the sheet falls between the print's pixels (aspect ${aspect.toFixed(2)})`, () => {
+      const { rows, cols } = printedSheet(night, aspect)
+      const [w, h] = MAP_FACE.sheet
+      expect(Array.from({ length: h }, (_, k) => k).filter((k) => !rows.has(k))).toEqual([])
+      expect(Array.from({ length: w }, (_, k) => k).filter((k) => !cols.has(k))).toEqual([])
+    })
 })

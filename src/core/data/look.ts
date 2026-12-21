@@ -1010,8 +1010,13 @@ export const MAP_FACE = {
    * R102: the face is drawn at `pixels` and copied once, with no smoothing, to this coarser sheet, the
    * texture the held map shows with nearest filtering, so the circle's lens sits on the same grid as
    * the rest of the paper and is never a smooth blur.
+   * Map night round five (the cold check of round four, frames 278 and 538: on sprawling the westernmost "Sensor" printed
+   * "Sanenr" in every raise after the lockdown): raised under the map's night the face spans 186.9 by 118.6 of the night
+   * print's pixels (`way`'s pose, at any shape of the window), and the sheet was 192 by 122, so four of its rows and six
+   * of its columns fell between the print's pixels and never showed, a name's letters among them. The sheet is no larger
+   * than the face as printed, so each of its pixels prints at least once (heldMap.test.ts). Undo: [192, 122].
    */
-  sheet: [192, 122],
+  sheet: [186, 118],
   /** The builder's picture of the park, rendered once at this size and drawn into the face inside the margin. */
   picture: [976, 602],
   margin: 12,
