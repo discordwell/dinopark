@@ -104,8 +104,18 @@ it too); the stations' walls and the signs at stations and decks are laid with t
 ids `stationBody:` and `signBoard:`), so a job's pad keeps clear of them. Ids start `body:<kind>:` then the drawn
 thing's key (`BLOCKERS` in `src/level/geometry.ts`). The walk's life is laid in `src/core/view/walkLife.ts` (art's
 `walk.ts` and `left.ts` re-export it); change it there and the day and the night move together. Measures of the
-park's layout read it without the bodies (`beforeBodies`): the approach measure and `jobsRung`. Not done: a pen's own
-trees and rocks inside its fence. `bodiesReach.test.ts` holds that nothing is cut off on the 63 way parks.
+park's layout read it without the bodies (`beforeBodies`): the approach measure, `jobsRung` and where the airfield's
+sign stands. Not done: a pen's own trees and rocks inside its fence. `bodiesReach.test.ts` holds that nothing is cut
+off on the 63 way parks and that no body stands on a walk's or a road's line.
+
+At the rejoin (`home/bodies-2`): a save leaves out what `withBodies` lays and its load lays it again (`src/core/save.ts`,
+`SAVE_FORMAT` 5): `withBodies` must stay the last thing that changes a night's colliders, or the save writes the level
+whole. A deck's exhibit sign stands where `exhibitSignSpot` (`src/level/geometry.ts`) puts it, shared by the picture and
+the board's body. `withWay` lays the bodies, chooses where control comes back facing on them, and lays them again.
+Under the map's night nothing drawn for the look stands where it can hide a place's name (`WORDS_CLEAR`,
+`hidesAName`): a new piece of dressing or walk life that can hide a word needs its parts in `WORDS_CLEAR.parts`. The
+save of the thrill-seeker's night is 98.6 kB of the 100 kB its test allows: the park's own station walls and sign
+boards (4.4 kB) are still written, as all of the generator's geometry is.
 
 ## Brief, asks, and what is written nowhere else
 
