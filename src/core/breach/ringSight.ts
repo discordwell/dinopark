@@ -7,61 +7,55 @@
  */
 import type { BreachLevel } from '../../contract/level.ts'
 import type { WayLevel, WaySign } from '../../contract/way.ts'
-import { PLACE_SIGNS } from '../data/mapNight.ts'
-import { distance, forward, sub, type Vec2 } from '../geom/vec2.ts'
-import { raycast } from '../geom/ray.ts'
+import { boardHalf, boardY, PLACE_SIGNS } from '../data/mapNight.ts'
+import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
-import { levelColliders, levelNav } from '../../level/geometry.ts'
-import { onThing } from './wayBodies.ts'
+import { levelNav } from '../../level/geometry.ts'
+import { clearToWords, gateNameFaces, onThing, type SignFace } from './wayBodies.ts'
 import { fieldTo } from './way.ts'
 import { cellOfWorld } from '../ids.ts'
 import { wrapAngle } from './player.ts'
 
-/** One face of a sign that carries its words: the middle of the words, the way the face looks (as PlayerState.yaw), the words' two ends. */
-export interface SignFace {
-  readonly middle: Vec2
-  readonly yaw: number
-  readonly ends: readonly Vec2[]
-}
+export type { SignFace }
 
 /**
- * A sign's faces. The town's name is on its gate's lintel, facing the park (PLACE_SIGNS.gateName: its two ends are read as
- * `gateNameInView` reads them), and on the lintel's back as on its front (PLACE_SIGNS.gateNameBack). A board on two
- * posts (the airfield's, a sensor's) carries its words on PLACE_SIGNS.boardFaces faces round its middle, each a quarter
- * turn on from the one before, the first the sign's own yaw (two: back to back).
+ * A sign's faces. The town's name is on its gate (gateNameFaces: the lintel's front and back, each end wall). A board
+ * sign (the airfield's, a sensor's) is one closed box (the coordinating session's ruling O, R208, PLACE_SIGNS.board):
+ * each of its four sides carries the whole word, a quarter turn apart, the first the sign's own yaw, each side's words
+ * `boardHalf` out from the box's middle and as wide as their letters.
  */
 export function signFaces(way: Pick<WayLevel, 'town'>, sign: WaySign): readonly SignFace[] {
-  return signFaceYaws(way, sign).map((yaw) => {
-    if (sign.place !== 'town') return { middle: sign.at, yaw, ends: [] }
-    const { at } = way.town.gate
-    const name = PLACE_SIGNS.gateName
-    return { middle: onThing(at, yaw, [0, name.out]), yaw, ends: [-1, 1].map((s) => onThing(at, yaw, [s * name.halfWide, name.out])) }
+  if (sign.place === 'town') return gateNameFaces(way)
+  const name = PLACE_SIGNS.names?.[sign.place] ?? ''
+  const out = boardHalf(name)
+  const words = (name.length * PLACE_SIGNS.board.letterMetres) / 2
+  const foot = boardY(sign.place) - PLACE_SIGNS.board.capMetres / 2
+  return [0, 1, 2, 3].map((k) => {
+    const yaw = wrapAngle(sign.yaw + (k * Math.PI) / 2)
+    return { middle: onThing(sign.at, yaw, [0, out]), yaw, ends: [-1, 1].map((s) => onThing(sign.at, yaw, [s * words, out])), foot }
   })
 }
 
 /** The way each face of a sign that carries its words looks, as PlayerState.yaw (WayView.signs[].faces). */
 export function signFaceYaws(way: Pick<WayLevel, 'town'>, sign: WaySign): readonly number[] {
-  if (sign.place === 'town') {
-    const { yaw } = way.town.gate
-    return PLACE_SIGNS.gateNameBack ? [yaw, wrapAngle(yaw + Math.PI)] : [yaw]
-  }
-  const step = (2 * Math.PI) / PLACE_SIGNS.boardFaces
-  return Array.from({ length: PLACE_SIGNS.boardFaces }, (_, k) => wrapAngle(sign.yaw + k * step))
+  return signFaces(way, sign).map((f) => f.yaw)
 }
 
 /** The ids of the colliders that are the sign's own thing (sight to its words passes them): the gate's, for the town. */
 const ownOf = (sign: WaySign): string => (sign.place === 'town' ? 'way:gate:' : `way:sign:${sign.place}:`)
 
-/** Whether `from` sees `to` with nothing that stops sight between but the sign's own colliders (ids starting `own`). */
-function clearTo(level: BreachLevel, from: Vec2, to: Vec2, own: string): boolean {
-  const d = distance(from, to)
-  if (d < 1e-6) return true
-  return raycast(levelColliders(level), from, sub(to, from), d, (c) => c.blocksSight && !c.id.startsWith(own)) === null
+/**
+ * Whether a sign is in sight from `from`: some face's words within reading distance with nothing between, from anywhere
+ * in front of the face (R208: a box's far side is behind the box).
+ */
+export function signInSight(level: BreachLevel, way: Pick<WayLevel, 'town'>, sign: WaySign, from: Vec2): boolean {
+  return signFaces(way, sign).some((f) => distance(from, f.middle) <= PLACE_SIGNS.readMetres && inFront(f, from) && [f.middle, ...f.ends].every((p) => clearToWords(level, from, p, ownOf(sign), f.foot)))
 }
 
-/** Whether a sign is in sight from `from`: some face's words within reading distance with nothing between (whatever way the face looks). */
-export function signInSight(level: BreachLevel, way: Pick<WayLevel, 'town'>, sign: WaySign, from: Vec2): boolean {
-  return signFaces(way, sign).some((f) => distance(from, f.middle) <= PLACE_SIGNS.readMetres && [f.middle, ...f.ends].every((p) => clearTo(level, from, p, ownOf(sign))))
+/** Whether `from` stands in front of a face's plane. */
+const inFront = (f: SignFace, from: Vec2): boolean => {
+  const out = forward(f.yaw)
+  return (from.x - f.middle.x) * out.x + (from.z - f.middle.z) * out.z > 0
 }
 
 /** Whether a sign is read from `from`: in sight, from in front of a face and no more than offSquareDegrees off square-on to it. */
@@ -72,7 +66,7 @@ export function signRead(level: BreachLevel, way: Pick<WayLevel, 'town'>, sign: 
     if (d > PLACE_SIGNS.readMetres) return false
     const out = forward(f.yaw)
     const square = d < 1e-6 ? 1 : ((from.x - f.middle.x) * out.x + (from.z - f.middle.z) * out.z) / d
-    return square >= most && [f.middle, ...f.ends].every((p) => clearTo(level, from, p, ownOf(sign)))
+    return square >= most && [f.middle, ...f.ends].every((p) => clearToWords(level, from, p, ownOf(sign), f.foot))
   })
 }
 
@@ -84,16 +78,14 @@ export interface RingSight {
 }
 
 /**
- * R203 (J): the open ground inside the ring centred on `sign` (PLACE_SIGNS.ringMetres, else `metres`), a point every
+ * R203 (J): the open ground inside the ring centred on `sign` (PLACE_SIGNS.ringMetres, else `metres`): a point every
  * `step` metres on the site where the level's walk grid has ground a walker stands on and walks to from where control
- * comes back at the checkpoint, and from how many the sign is in sight and read.
+ * comes back at the checkpoint.
  */
-export function ringSight(level: BreachLevel, way: Pick<WayLevel, 'town' | 'checkpoint'>, sign: WaySign, step = 2, metres = PLACE_SIGNS.ringMetres ?? PLACE_SIGNS.readMetres): RingSight {
+export function ringPoints(level: BreachLevel, way: Pick<WayLevel, 'checkpoint'>, sign: WaySign, step = 2, metres = PLACE_SIGNS.ringMetres ?? PLACE_SIGNS.readMetres): readonly Vec2[] {
   const nav = levelNav(level)
   const walked = fieldTo(level, way.checkpoint.back?.at ?? way.checkpoint.desk, 1)
-  let open = 0
-  let inSight = 0
-  let read = 0
+  const out: Vec2[] = []
   const n = Math.floor(metres / step)
   for (let i = -n; i <= n; i++)
     for (let j = -n; j <= n; j++) {
@@ -103,9 +95,17 @@ export function ringSight(level: BreachLevel, way: Pick<WayLevel, 'town' | 'chec
       const cj = Math.floor((p.z - nav.origin.z) / nav.cellSize)
       if (cellOfWorld(p, level.cellWorldMetres) === null) continue
       if (ci < 0 || cj < 0 || ci >= nav.cols || cj >= nav.rows || nav.blocked[cj * nav.cols + ci] === 1 || !Number.isFinite(walked[cj * nav.cols + ci]!)) continue
-      open++
-      if (signInSight(level, way, sign, p)) inSight++
-      if (signRead(level, way, sign, p)) read++
+      out.push(p)
     }
-  return { open, inSight, read }
+  return out
+}
+
+/** R203 (J): of a ring's open ground (ringPoints), how many points have its sign in sight and how many read it. */
+export function ringSight(level: BreachLevel, way: Pick<WayLevel, 'town' | 'checkpoint'>, sign: WaySign, step = 2, metres = PLACE_SIGNS.ringMetres ?? PLACE_SIGNS.readMetres): RingSight {
+  const points = ringPoints(level, way, sign, step, metres)
+  return {
+    open: points.length,
+    inSight: points.filter((p) => signInSight(level, way, sign, p)).length,
+    read: points.filter((p) => signRead(level, way, sign, p)).length,
+  }
 }

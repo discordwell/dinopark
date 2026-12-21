@@ -9,14 +9,14 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { RelayId, SiteCell, Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Bearings, Gun, MapNight, Way, WayLevel, WaySign } from '../../contract/way.ts'
-import { BEARINGS, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, WAY_BODIES } from '../data/mapNight.ts'
+import { BEARINGS, boardHalf, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, WAY_BODIES } from '../data/mapNight.ts'
 import { AMMO, PLAYER } from '../data/breach.ts'
 import { LEVEL_WORLD } from '../data/level.ts'
 import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { wrapAngle } from './player.ts'
-import { buildingDoor, gateInside, levelColliders } from '../../level/geometry.ts'
+import { blockerKindOf, buildingDoor, gateInside, levelColliders } from '../../level/geometry.ts'
 import { stairFootOf } from './lead.ts'
 import { doorRelaysOf, rackPoint, socketsDone, socketsOf } from './power.ts'
 import { lineOfSight } from '../geom/ray.ts'
@@ -68,8 +68,20 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
   const solid = [...level.geometry.colliders.filter((c) => c.blocksMove), ...wayColliders(things)]
   const solidSet = createColliderSet(solid)
   // On the site, nothing that stops a walk near it, and walked to straight from the radio (the same open ground).
+  // R208 (O): and its box clear of every building, PLACE_SIGNS.clearMetres round it (careful 68's stood half in the visitor center).
+  const buildings = level.geometry.colliders.filter((c) => blockerKindOf(c)?.kind === 'building')
+  const half = PLACE_SIGNS.names === null ? 0 : boardHalf(PLACE_SIGNS.names.airfield)
+  const boxClear = (p: Vec2): boolean => {
+    const n = Math.ceil(2 * half)
+    for (let i = 0; i <= n; i++)
+      for (let j = 0; j <= n; j++) {
+        const q = onThing(p, along, [-half + (2 * half * i) / n, -half + (2 * half * j) / n])
+        if (buildings.some((c) => signedDistance(c.shape, q).distance <= PLACE_SIGNS.clearMetres)) return false
+      }
+    return true
+  }
   const clear = (p: Vec2): boolean => cellOfWorld(p, m) !== null && solid.every((c) => signedDistance(c.shape, p).distance > PLACE_SIGNS.clearMetres) &&
-    !moveCircle(solidSet, radio, sub(p, radio), PLAYER.radius).touched
+    !moveCircle(solidSet, radio, sub(p, radio), PLAYER.radius).touched && boxClear(p)
   const out = PLACE_SIGNS.airfieldOut.map((z) => onThing(apron, along, [0, z]))
   const signs = PLACE_SIGNS.names === null ? undefined : [
     { place: 'airfield' as const, at: out.find(clear) ?? out[out.length - 1]!, yaw: along },

@@ -93,10 +93,10 @@ describe.each(REFERENCE_PARK_NAMES)('R202 (I) and R203 (J) on %s', (name) => {
     expect(PLACE_SIGNS.ringMetres).toBeLessThanOrEqual(PLACE_SIGNS.readMetres)
   })
 
-  it('a board sign carries its words on four faces, a quarter turn apart, and each ring\'s sign is read from enough of its ring', () => {
+  it('a board sign carries its words on four faces, a quarter turn apart, the town on four (R208), and each ring\'s sign is read from enough of its ring', () => {
     for (const s of sensors) expect(signFaceYaws(way, s).length).toBe(4)
     const view = breachView(start, []).way!.signs
-    expect(view.map((s) => s.faces.length)).toEqual(view.map((s) => (s.place === 'town' ? 2 : 4)))
+    expect(view.map((s) => s.faces.length)).toEqual(view.map(() => 4))
     expect(ringsNotRead(start)).toEqual([])
   })
 
