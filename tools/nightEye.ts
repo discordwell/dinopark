@@ -110,9 +110,9 @@ export function nightGlimpse(view: FirstPersonView, at: number, line: string | n
 }
 
 /**
- * Map night round three (R206, ruling M): the map's night on the test door's park `name` a tick after control comes back,
- * the map not raised, as a person sees it who has not yet pressed M (the scripted players raise it on that first tick,
- * so their nights never show his key line): his lesson's line and "Press M to bring up the map.".
+ * Map night round three (R206, ruling M): the map's night on the test door's park `name` once control is back and the
+ * scene's paper down, the map not raised, as a person sees it who has not yet pressed M (the scripted players raise it on
+ * the first tick, so their nights never show his key line): his lesson's line and "Press M to bring up the map.".
  */
 export function waitingAtTheDoor(name: ReferenceParkName): NightGlimpse {
   const { seed, park } = referencePark(name)
@@ -126,10 +126,16 @@ export function waitingAtTheDoor(name: ReferenceParkName): NightGlimpse {
     if (!next.ok) throw new Error(`${name}: ${JSON.stringify(next.refusal)}`)
     state = next.state
   }
-  const next = advanceGame(state, { act: 'breach', input: IDLE_INPUT })
-  if (!next.ok || next.state.act !== 'breach') throw new Error(`${name}: the night ended at the door`)
-  return nightGlimpse(breachView(next.state, next.events), 0, null)
+  for (let i = 0; i < 2 * TICKS_A_SECOND; i++) {
+    const next = advanceGame(state, { act: 'breach', input: IDLE_INPUT })
+    if (!next.ok || next.state.act !== 'breach') throw new Error(`${name}: the night ended at the door`)
+    state = next.state
+    const view = breachView(state, next.events)
+    if (view.hud.map?.way?.pressM === true) return nightGlimpse(view, 0, null)
+  }
+  throw new Error(`${name}: the key's line never showed`)
 }
+const TICKS_A_SECOND = Math.round(1 / TICK_SECONDS)
 
 /**
  * The test door's park `name` at night (`?park=<name>&attack=1`), played to its ending by the scripted night player

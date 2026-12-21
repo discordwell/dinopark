@@ -12,7 +12,7 @@ import { CHECKPOINT, LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO
 import { TICK_HZ } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
 import { armedAt } from '../breach/opening.ts'
-import { mapRaisedFor } from './opening.ts'
+import { mapRaisedFor, paperGoingDown } from './opening.ts'
 import { OPENING } from '../data/opening.ts'
 import { paperBlocks } from './paperBlocks.ts'
 import { signFaceYaws } from '../breach/ringSight.ts'
@@ -58,10 +58,10 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
   const drawn = drawnBearings(night.bearings, b.player.at, b.player.yaw)
   const up = b.map !== null && b.map.raisedSeconds > 0
   const lesson = night.lessonAt !== undefined && up && night.readAt === night.lessonAt && secondsSince(b.tick, night.lessonAt) <= LESSON.mostSeconds
-  // R206 (M): out of the checkpoint's scene with the map down, until its first raise (not on the door's own tick, where
-  // the picture still shows the scene's paper up in the hands: mapRaisedFor; from the next, as that paper is seen going
-  // down, paperGoingDown, the line asks for it back).
-  const pressM = b.opening === null && night.armedAt !== undefined && night.lessonAt === undefined && !up && mapRaisedFor(b) === null
+  // R206 (M): out of the checkpoint's scene with the map down, until its first raise; not on the door's own tick, where
+  // the picture still shows the scene's paper up in the hands (mapRaisedFor), nor while that paper is seen going down
+  // (paperGoingDown: on its first frames it is still all but up, look-shots base/435).
+  const pressM = b.opening === null && night.armedAt !== undefined && night.lessonAt === undefined && !up && mapRaisedFor(b) === null && paperGoingDown(b) === null
   const points = night.pointsShown === true
     ? level.stations.filter((s) => s.cell !== level.strongpoint && s.rounds > 0).map((s) => ({ kind: 'rack' as const, x: cellX(s.cell) + 0.5, y: cellY(s.cell) + 0.5, emptied: rackAt(level, b, s.cell) === 0 }))
     : null

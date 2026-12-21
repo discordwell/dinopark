@@ -155,7 +155,8 @@ the session that ran the round, not in the repository.
   checkpoint) the mark's blue went on 2 screen pixels a second and nothing stayed behind.
 - **The key line (R206).** `pressMHtml` (his line and the key line) while `pressM`; `lessonHtml` (his line and the
   margin, no key line) on the first raise. The scene's paper goes down over half a second as control returns
-  (`paperGoingDown`, its rise played back, the pistol's `lower` played back), entity `held:map:down`.
+  (`paperGoingDown`, its rise played back, the pistol's `lower` played back), entity `held:map:down`; `pressM` waits until
+  it is down (shown from the first tick, the line stood under a paper still all but up).
 - **Frames again.** `node tools/look/map-night-states.ts --calm` now also writes `<park>-door` (the door's tick, before any
   raise) and, after the gate's moment, `<park>-sensor-<job>-edge` (2 m inside its ring, in front of its face) and
   `-10`, and `<park>-sensor-<job>-dark-10` before the lockdown. A state's bearings can be set by hand in its JSON

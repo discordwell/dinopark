@@ -173,8 +173,8 @@ empty slot, dark until lit; boards cross on their posts with each word split at 
 lintel's back; each ring is as wide on the paper as on the ground; names are placed by the rings alone and your mark is
 drawn over them; your mark is a shaded circle and a solid band in a blue of its own, the margin's key the same; his line
 and the key line show while `pressM`, his line and the margin on the first raise, and the scene's paper is seen going down
-as control returns. The rings' and signs' numbers are the rules' (`PLACE_SIGNS`); nothing in this half changes a rule.
-For the rules side to know: the words check now glimpses each test park a tick after control returns
-(`waitingAtTheDoor` in `tools/nightEye.ts`), since the scripted players raise the map on that first tick and never see
+as control returns (`pressM` now waits for it: `paperGoingDown` in `wayView.ts`). The rings' and signs' numbers are the rules' (`PLACE_SIGNS`); nothing in this half changes a rule.
+For the rules side to know: the words check now glimpses each test park once control is back and the paper down
+(`waitingAtTheDoor` in `tools/nightEye.ts`), since the scripted players raise the map on the first tick and never see
 the key line; a pen's viewing platform beside a job's box hides half its board from the box's front (the box faces the
 platform), which `ringSight` does not count (the platform's deck stops no sight in the rules).

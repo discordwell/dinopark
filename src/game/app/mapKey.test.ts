@@ -86,17 +86,18 @@ describe('the map key under the map night', () => {
   })
 
   // R206 (ruling M), the picture's half: the paper the scene put in the hands is seen going down as control comes back,
-  // while the key's line asks for it back.
-  it("as control comes back the scene's paper goes down, and the key's line asks for it back", () => {
+  // and the key's line waits until it is down (on its first frames going down it is all but up, look-shots base/435).
+  it("as control comes back the scene's paper goes down, and the key's line waits until it is down", () => {
     const session = createSession(start)
     const paper = () => breachView(breach(session), []).entities.find((e) => e.key === 'held:map:down')
     const asks = () => breachView(breach(session), []).hud.map!.way!.pressM
     ticks(session, 1 / TICK_HZ)
     const first = paper()?.clipTime ?? null
     expect(first).not.toBeNull()
-    expect(asks()).toBe(true)
+    expect(asks()).toBe(false)
     ticks(session, 0.2)
     expect(paper()?.clipTime ?? Infinity).toBeLessThan(first!)
+    expect(asks()).toBe(false)
     ticks(session, 0.4)
     expect(paper()).toBeUndefined()
     expect(asks()).toBe(true)
