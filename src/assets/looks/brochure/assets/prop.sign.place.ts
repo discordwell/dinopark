@@ -31,14 +31,32 @@ import { Cut, define, gold, ink, instance, lettering, PI, tile } from '../kit.ts
  * stroke more than one, a letter's opening and the gap between letters about one (look-shots r1: at a cap of 1.04 m and
  * the cast strokes, they fell between rows at 20 m).
  */
-export const BOARD = { tall: 2, rim: 0.1, cap: 1.3, stroke: 0.22, proud: 0.05, glow: '#fff1c6' } as const
+export const BOARD = { tall: 2, rim: 0.1, cap: 1.3, stroke: 0.22, proud: 0.05, glow: '#fff1c6', edge: 0.12, slimI: 0.5 } as const
+
+/**
+ * Where each letter of a word stands across a side `half` to each side of its middle: its middle `x` and the width `cell`
+ * it is laid in, metres. The coordinating session's ruling R218 (2026-12-21; the cold check, compact's mast 26 m out on its
+ * four diagonals: "/IRFIELD" on one face, "AIRFIE" on the other): seen 45 degrees off, a letter's opening and the gap
+ * to the next were under a print pixel. The box is as wide as it was; the letters run to BOARD.edge of its corners, and an
+ * I, one upright, takes BOARD.slimI of another letter's place, so the others stand wider and farther apart. Measured over
+ * the print's phases (lettering.test.ts): AIRFIELD whole on a face from the diagonal in 0.97 of them, 0.63 before.
+ */
+export function wordCells(name: string, half: number): { readonly letter: string; readonly x: number; readonly cell: number }[] {
+  const share = (c: string): number => (c === 'I' ? BOARD.slimI : 1)
+  const cell = (2 * (half - BOARD.edge)) / [...name].reduce((n, c) => n + share(c), 0)
+  let left = -(half - BOARD.edge)
+  return [...name].map((letter) => {
+    const x = left + (share(letter) * cell) / 2
+    left += share(letter) * cell
+    return { letter, x, cell }
+  })
+}
 
 export default define('prop.sign.place', (press, variant) => {
   const sign = placeSign(variant)
   if (!press.night || sign === null) return invisiblePivot(press)
   const { name } = sign
   const m = new Cut(press)
-  const { letterMetres } = PLACE_SIGNS.board
   // A sensor's board stands over its job's box (`overBox`); the airfield's on its apron, or over a sensor's box on its mast (`beside`).
   const y = boardY({ place: sign.overBox ? 'sensor' : 'airfield', beside: sign.beside })
   const half = boardHalf(name)
@@ -53,7 +71,9 @@ export default define('prop.sign.place', (press, variant) => {
   // are, tile.counterSign, they were grey at 30 m).
   if (!sign.dark) {
     m.surface = tile.interlock
-    for (let k = 0; k < 4; k++) m.at([0, 0, 0], (k * PI) / 2, () => lettering(m, name, 0, y, half + BOARD.proud, letterMetres * name.length, BOARD.cap / 0.8, BOARD.glow, BOARD.stroke))
+    for (let k = 0; k < 4; k++) m.at([0, 0, 0], (k * PI) / 2, () => {
+      for (const { letter, x, cell } of wordCells(name, half)) lettering(m, letter, x, y, half + BOARD.proud, cell, BOARD.cap / 0.8, BOARD.glow, BOARD.stroke)
+    })
     m.surface = tile.enamel
   }
   m.shadowShape((c) => {

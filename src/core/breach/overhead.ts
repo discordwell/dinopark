@@ -66,7 +66,7 @@ function overheadOf(level: BreachLevel): readonly Box[] {
   return out
 }
 
-/** Whether something drawn overhead stands across the sight from the eye at `from` to letters at `to` that run from `foot` to `top` metres up. */
+/** Whether something drawn overhead covers more than OVERHEAD.lost of the height of letters at `to`, that run from `foot` to `top` metres up, from the eye at `from`. */
 export function underOverhead(level: BreachLevel, from: Vec2, to: Vec2, foot: number, top: number): boolean {
   if (!OVERHEAD.on) return false
   const eye = PLAYER.eyeHeight
@@ -90,7 +90,9 @@ export function underOverhead(level: BreachLevel, from: Vec2, to: Vec2, foot: nu
       leave = Math.min(leave, Math.max(u, w))
       if (enter > leave) return false
     }
-    // The sights to the letters' feet are lowest where they enter, to their caps highest where they leave.
-    return eye + (foot - eye) * enter < b.top && eye + (top - eye) * leave > b.foot
+    // The part of the letters' height the box covers from here, where the word stands.
+    const low = b.foot <= eye || leave <= 0 ? (b.foot <= eye ? -Infinity : Infinity) : eye + (b.foot - eye) / leave
+    const high = b.top <= eye ? -Infinity : enter <= 0 ? Infinity : eye + (b.top - eye) / enter
+    return Math.min(top, high) - Math.max(foot, low) > OVERHEAD.lost * (top - foot)
   })
 }

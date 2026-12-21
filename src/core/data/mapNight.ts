@@ -444,10 +444,12 @@ export type OverheadBox = readonly [number, number, number, number, number, numb
  * (src/assets/looks/brochure/assets): a feeding deck's floor, its derrick's tower and its boom; a viewing platform's
  * floor, its stairs and its striped roof; a sunshade's canopy; the solid band along the top of a
  * wire ground fence. Their rails (a post a metre, two bars) are read through. A pen's own fence is not here (the level does not
- * say which kind it is), nor what grows in a pen. `on: false` undoes it.
+ * say which kind it is), nor what grows in a pen. `lost`: letters less than this share of whose height is covered still
+ * read. [mine] `on: false` undoes it.
  */
 export const OVERHEAD = {
   on: true as boolean,
+  lost: 1 / 3,
   deck: [[0, 0, 10.83, 5.5, 2.2, 2.8], [-3.89, 0.81, 0.98, 1.06, 2.6, 4.83], [-3.06, 1.17, 4.9, 2.1, 4.5, 5.02]] as readonly OverheadBox[],
   viewing: [[0, 0, 13, 4.76, 5.39, 6.65], [0, 0, 12.46, 4.38, 2.42, 2.9], [7.04, 0, 1.68, 3.6, 0, 2.83], [-7.04, 0, 1.68, 3.6, 0, 2.83]] as readonly OverheadBox[],
   sunshade: [[0, 0, 4.38, 4.38, 2.36, 3.27]] as readonly OverheadBox[],
