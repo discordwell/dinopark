@@ -141,12 +141,13 @@ export function gateNameFaces(way: Pick<WayLevel, 'town'>): readonly SignFace[] 
  * rectangle's four corners): in front of the lintel's two faces and over the gate, out `ahead` metres from each face and
  * `aside` metres past either end of its words; and in front of each end wall's name, as far out (`gateNameEnds`).
  */
-export function gateClearOutlines(way: Pick<WayLevel, 'town'>): readonly (readonly Vec2[])[] {
+export function gateClearOutlines(way: Pick<WayLevel, 'town'>, what: 'lamp' | 'banner' = 'lamp'): readonly (readonly Vec2[])[] {
   const { at, yaw } = way.town.gate
   const { gateName: lintel, gateEnd: end, gateClear: clear } = PLACE_SIGNS
   if (clear.ahead <= 0) return []
   const rect = (x: number, z: number): Vec2[] => [[-x, -z], [x, -z], [x, z], [-x, z]].map(([a, b]) => onThing(at, yaw, [a!, b!]))
-  return [rect(lintel.halfWide + clear.aside, lintel.out + clear.ahead), ...(PLACE_SIGNS.gateNameEnds ? [rect(end.out + clear.ahead, end.halfWide + clear.aside)] : [])]
+  const endAside = what === 'banner' ? clear.bannerAside : clear.aside
+  return [rect(lintel.halfWide + clear.aside, lintel.out + clear.ahead), ...(PLACE_SIGNS.gateNameEnds ? [rect(end.out + clear.ahead, end.halfWide + endAside)] : [])]
 }
 
 /** Whether `p` stands inside a convex outline (its corners in order, either way round). */
@@ -162,8 +163,8 @@ export function insideOutline(outline: readonly Vec2[], p: Vec2): boolean {
   return true
 }
 
-/** R208 (O): whether `p` stands where nothing of the town gate's own dressing stands (gateClearOutlines). */
-export const beforeTheGatesName = (way: Pick<WayLevel, 'town'>, p: Vec2): boolean => gateClearOutlines(way).some((o) => insideOutline(o, p))
+/** R208 (O): whether `p` stands where nothing of the town gate's own dressing stands (gateClearOutlines): a lamp's post, or a banner's (`what`). */
+export const beforeTheGatesName = (way: Pick<WayLevel, 'town'>, p: Vec2, what: 'lamp' | 'banner' = 'lamp'): boolean => gateClearOutlines(way, what).some((o) => insideOutline(o, p))
 
 /**
  * The coordinating session's ruling G (2026-12-20, R200): whether the town's gate stands in your view this tick, which is

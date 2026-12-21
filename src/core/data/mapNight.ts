@@ -361,7 +361,10 @@ export const WAY_BODIES = {
  * - `gateClear`, R208: nothing of the gate's own dressing (a walk lamp's post, a banner's) stands in front of a name: none
  *   within `ahead` metres out from a face that carries it, nor within `aside` metres past either end of its words
  *   (night-step-33 read "TOWN G.TE" behind the post of a walk lamp 5.4 m behind the gate's middle; on compact a walk
- *   lamp stood in the gate's own pier). [mine] Undo: `ahead` 0.
+ *   lamp stood in the gate's own pier); a banner's post, which stands where it can along the walk, keeps `bannerAside`
+ *   past an end's words (from 26 m and 40 degrees off an end, one 6 m out and 5.4 m aside covered it on compact and
+ *   exposed; the walk lamps stand where their cells put them, and `bannerAside` for them would take 233 off the 63
+ *   parks). [mine] Undo: `ahead` 0.
  * - `gateFoundFromEverySide`, the coordinating session's ruling P (2026-12-21, R209): with its name readable from its
  *   ends and back as from its front, the town's gate is found as every other place is: its name read from whichever
  *   side (or standing at it). R200's reason, that a side view showed nothing to read, no longer holds. Undo: false (found
@@ -382,7 +385,7 @@ export const PLACE_SIGNS = {
   readMetres: 30,
   gateName: { out: 2.05, halfWide: 6, offSquareDegrees: 60, foot: 6.3 },
   gateEnd: { out: 12.1, halfWide: 1.3, foot: 4.8 },
-  gateClear: { ahead: 14, aside: 3 },
+  gateClear: { ahead: 14, aside: 3, bannerAside: 6 },
 } as const
 
 /** R208 (O): a board sign's box's middle over the ground, metres (PLACE_SIGNS.board.y): a sensor's beside the airfield's low. */

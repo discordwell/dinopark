@@ -345,7 +345,7 @@ export function dressLevel(level: BreachLevel, park: ParkState): EntityView[] {
  * first. Dressing only: no collider, relay or map; the night (src/game/scene/night.ts) lights each.
  * Returns the posts and how many surveyed points found no free verge for one.
  */
-export function bannerPosts(level: BreachLevel, park: ParkState, pools: readonly { x: number; z: number }[]): { posts: EntityView[]; blocked: number } {
+export function bannerPosts(level: BreachLevel, park: ParkState, pools: readonly { x: number; z: number }[], keepOut: (p: { readonly x: number; readonly z: number }) => boolean = () => false): { posts: EntityView[]; blocked: number } {
   const B = DRESSING.banner
   const m = level.cellWorldMetres
   const layout = pavedLayout(level, park)
@@ -379,7 +379,8 @@ export function bannerPosts(level: BreachLevel, park: ParkState, pools: readonly
     }))
   /** Puts a post at (x, z) facing (tx, tz) on the walk, unless it would stand on paving, on the cell's walk lamp, before a gate or station, or in a job light's sight from the door. */
   const post = (cell: SiteCell, x: number, z: number, tx: number, tz: number): boolean => {
-    if (inSight(x, z)) return false
+    // Map night round four (R208): nor where the caller keeps posts out (in front of the town gate's names).
+    if (inSight(x, z) || keepOut({ x, z })) return false
     const lamp = lampSpot(layout, cell, m)
     // Nor within `offset` of a post already up (the road's run and the walk's crossing it put two a metre apart).
     if (paved(x, z) || exact.hypot2(x - lamp.x, z - lamp.z) < B.clearOfLamp || pools.some((p) => exact.hypot2(x - p.x, z - p.z) < B.clearOfPool) || posts.some((e) => exact.hypot2(x - e.at.x, z - e.at.z) < B.offset)) return false
