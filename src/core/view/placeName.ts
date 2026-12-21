@@ -10,22 +10,26 @@
  */
 const SORTS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-'.?"
 const NAMED = 1000
-/** The most letters a variant carries: 41^9 past NAMED stays a whole number a double holds exactly, four times over. */
+/** The most letters a variant carries: 41^9 past NAMED stays a whole number a double holds exactly, eight times over (three flags). */
 export const PLACE_LETTERS = 9
 const PAST = Array.from({ length: PLACE_LETTERS }).reduce<number>((n) => n * SORTS.length, 1)
 
-/** How a place's sign stands: `dark`, its letters not lit; `overBox`, its board raised over a job's box and mast. */
+/**
+ * How a place's sign stands: `dark`, its letters not lit; `overBox`, its board raised over a job's box and mast;
+ * `beside`, map night round four (R208, ruling O): a sensor's beside the airfield's, its box low under it.
+ */
 export interface PlaceSign {
   readonly name: string
   readonly dark: boolean
   readonly overBox: boolean
+  readonly beside: boolean
 }
 
-export function placeVariant(name: string, how: { readonly dark?: boolean; readonly overBox?: boolean } = {}): number {
+export function placeVariant(name: string, how: { readonly dark?: boolean; readonly overBox?: boolean; readonly beside?: boolean } = {}): number {
   const letters = name.toUpperCase().replace(/\s+/g, ' ').trim().replace(/[^ A-Z0-9'.?-]/g, '?').slice(0, PLACE_LETTERS)
   let type = 0
   for (const c of letters) type = type * SORTS.length + SORTS.indexOf(c)
-  return NAMED + type + PAST * ((how.dark === true ? 1 : 0) + (how.overBox === true ? 2 : 0))
+  return NAMED + type + PAST * ((how.dark === true ? 1 : 0) + (how.overBox === true ? 2 : 0) + (how.beside === true ? 4 : 0))
 }
 
 /** The sign a variant carries (placeVariant), or null: it names nothing. */
@@ -39,7 +43,7 @@ export function placeSign(variant: number): PlaceSign | null {
     type = Math.floor(type / SORTS.length)
   }
   name = name.trim()
-  return name === '' ? null : { name, dark: (flags & 1) === 1, overBox: (flags & 2) === 2 }
+  return name === '' ? null : { name, dark: (flags & 1) === 1, overBox: (flags & 2) === 2, beside: (flags & 4) === 4 }
 }
 
 export function placeName(variant: number): string | null {

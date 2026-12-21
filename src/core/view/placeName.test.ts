@@ -21,12 +21,12 @@ describe('a place\'s name as its sign\'s variant', () => {
     expect(placeName(placeVariant('Town gate'))).toBe('TOWN GATE')
     expect(Number.isSafeInteger(placeVariant('Z'.repeat(PLACE_LETTERS)))).toBe(true)
   })
-  it('carries a dark board and a board over a box, the name kept (R202)', () => {
+  it('carries a dark board, a board over a box and one low beside the airfield\'s, the name kept (R202, R208)', () => {
     const name = 'Z'.repeat(PLACE_LETTERS)
-    expect(Number.isSafeInteger(placeVariant(name, { dark: true, overBox: true }))).toBe(true)
-    expect(placeSign(placeVariant(name, { dark: true, overBox: true }))).toEqual({ name, dark: true, overBox: true })
-    expect(placeSign(placeVariant('Sensor', { overBox: true }))).toEqual({ name: 'SENSOR', dark: false, overBox: true })
-    expect(placeSign(placeVariant('Airfield'))).toEqual({ name: 'AIRFIELD', dark: false, overBox: false })
+    expect(Number.isSafeInteger(placeVariant(name, { dark: true, overBox: true, beside: true }))).toBe(true)
+    expect(placeSign(placeVariant(name, { dark: true, overBox: true, beside: true }))).toEqual({ name, dark: true, overBox: true, beside: true })
+    expect(placeSign(placeVariant('Sensor', { overBox: true }))).toEqual({ name: 'SENSOR', dark: false, overBox: true, beside: false })
+    expect(placeSign(placeVariant('Airfield'))).toEqual({ name: 'AIRFIELD', dark: false, overBox: false, beside: false })
   })
   it('names nothing below its range: the night\'s plain gate and the day\'s survey', () => {
     expect(placeName(0)).toBeNull()

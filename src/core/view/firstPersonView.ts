@@ -1720,7 +1720,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // over the job's mast, dark until the lockdown's moment lights it (WayView.signs[].lit).
     for (const s of way.signs) {
       if (s.place !== 'sensor') continue
-      entities.push(entity(`way:sign:sensor:${s.job}`, 'prop.sign.place', on(s.at), { facing: facingOfYaw(s.facing), variant: placeVariant(s.name, { dark: !s.lit, overBox: true }) }))
+      entities.push(entity(`way:sign:sensor:${s.job}`, 'prop.sign.place', on(s.at), { facing: facingOfYaw(s.facing), variant: placeVariant(s.name, { dark: !s.lit, overBox: true, beside: s.beside === true }) }))
     }
     // Look round thirty: the radio a press of E answers (R178) is drawn where the rules hear it, out from the shelter's step,
     // so its key has a thing to stand on (keycaps.ts).

@@ -81,6 +81,8 @@ export interface WaySign {
   readonly yaw: number
   /** A sensor's job. */
   readonly job?: RelayId
+  /** R208 (ruling O): a sensor's sign that stands within PLACE_SIGNS.board.besideMetres of the airfield's, its box low under it. */
+  readonly beside?: true
 }
 
 // ---------------------------------------------------------------- the rules' state (BreachState.mapNight)
@@ -265,7 +267,7 @@ export interface WayView {
    * quarter turn apart from `facing` (a second board crossing the first at its middle, PLACE_SIGNS.boardFaces); the
    * town's lintel's front and back (PLACE_SIGNS.gateNameBack).
    */
-  readonly signs: readonly { readonly place: WaySign['place']; readonly name: string; readonly at: { readonly x: number; readonly z: number }; readonly facing: number; readonly faces: readonly number[]; readonly readMetres: number; readonly lit: boolean; readonly job?: RelayId }[]
+  readonly signs: readonly { readonly place: WaySign['place']; readonly name: string; readonly at: { readonly x: number; readonly z: number }; readonly facing: number; readonly faces: readonly number[]; readonly readMetres: number; readonly lit: boolean; readonly job?: RelayId; readonly beside?: true }[]
   /**
    * R178 (2), R197 (ruling D): the lockdown's moment, for the screen, from its tick for `of` seconds (MAP_LIE.lockdownSeconds,
    * or LOCKDOWN.lineSeconds while there is a line): where it came; the line the character says (`by` 'you': the player's

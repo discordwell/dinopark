@@ -115,6 +115,18 @@ describe.each(REFERENCE_PARK_NAMES)('R208 (O) and R209 (P) on %s', (name) => {
   })
 })
 
+describe.each(REFERENCE_PARK_NAMES)('R208 (O) on %s: a sensor\'s box beside the airfield\'s stands low under it', (name) => {
+  it('is low within PLACE_SIGNS.board.besideMetres of the airfield\'s sign (compact\'s first, 8.5 m from it), and nowhere else', () => {
+    const found = referencePark(name)
+    const way = withWay(atTheDoor(nightOf(found.park, found.seed as Seed).act), 'map').level.way!
+    const airfield = way.signs!.find((s) => s.place === 'airfield')!
+    for (const s of way.signs!.filter((x) => x.place === 'sensor')) expect(s.beside === true).toBe(distance(s.at, airfield.at) <= PLACE_SIGNS.board.besideMetres)
+    expect(way.signs!.some((s) => s.beside === true)).toBe(name === 'compact')
+    // Its box's top under the airfield's box's foot.
+    expect(PLACE_SIGNS.board.y.beside + 1.1).toBeLessThan(PLACE_SIGNS.board.y.airfield - 1.1)
+  })
+})
+
 describe('R208 (O): the airfield\'s box stands clear of every building', () => {
   it('on careful 68, where it stood half in the visitor center, and on the reference parks', () => {
     for (const act of [builtWayPark(68)!.act, ...REFERENCE_PARK_NAMES.map((n) => withWay(atTheDoor(nightOf(referencePark(n).park, referencePark(n).seed as Seed).act), 'map'))]) {

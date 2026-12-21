@@ -29,7 +29,7 @@ export function signFaces(way: Pick<WayLevel, 'town'>, sign: WaySign): readonly 
   const name = PLACE_SIGNS.names?.[sign.place] ?? ''
   const out = boardHalf(name)
   const words = (name.length * PLACE_SIGNS.board.letterMetres) / 2
-  const foot = boardY(sign.place) - PLACE_SIGNS.board.capMetres / 2
+  const foot = boardY({ place: sign.place, ...(sign.beside === true ? { beside: true } : {}) }) - PLACE_SIGNS.board.capMetres / 2
   return [0, 1, 2, 3].map((k) => {
     const yaw = wrapAngle(sign.yaw + (k * Math.PI) / 2)
     return { middle: onThing(sign.at, yaw, [0, out]), yaw, ends: [-1, 1].map((s) => onThing(sign.at, yaw, [s * words, out])), foot }

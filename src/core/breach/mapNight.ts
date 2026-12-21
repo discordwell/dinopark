@@ -170,10 +170,14 @@ export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
 export function sensorSigns(level: BreachLevel): WaySign[] {
   if (PLACE_SIGNS.names === null || PLACE_SIGNS.names.sensor === null) return []
   const back = LEVEL_WORLD.relayCase.minZ + PLACE_SIGNS.sensorInside
+  const airfield = level.way?.signs?.find((s) => s.place === 'airfield')
   return doorRelaysOf(level).map((job): WaySign => {
     const r = level.relays.find((x) => x.id === job)!
     const f = r.facing ?? 0
-    return { place: 'sensor', job, at: { x: r.box.x + back * exact.sin(f), z: r.box.z + back * exact.cos(f) }, yaw: wrapAngle(f + Math.PI) }
+    const at = { x: r.box.x + back * exact.sin(f), z: r.box.z + back * exact.cos(f) }
+    // R208 (O): beside the airfield's sign, its box low under the airfield's.
+    const beside = airfield !== undefined && distance(at, airfield.at) <= PLACE_SIGNS.board.besideMetres
+    return { place: 'sensor', job, at, yaw: wrapAngle(f + Math.PI), ...(beside ? { beside: true as const } : {}) }
   })
 }
 

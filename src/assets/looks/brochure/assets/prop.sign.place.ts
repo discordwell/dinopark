@@ -34,8 +34,8 @@ export default define('prop.sign.place', (press, variant) => {
   const { name } = sign
   const m = new Cut(press)
   const { letterMetres } = PLACE_SIGNS.board
-  // A sensor's board stands over its job's box (`overBox`), the airfield's on its apron.
-  const y = boardY(sign.overBox ? 'sensor' : 'airfield')
+  // A sensor's board stands over its job's box (`overBox`), low beside the airfield's (`beside`); the airfield's on its apron.
+  const y = boardY({ place: sign.overBox ? 'sensor' : 'airfield', beside: sign.beside })
   const half = boardHalf(name)
   const foot = y - BOARD.tall / 2 - BOARD.rim
   for (const s of [-1, 1]) m.post(ink, (s * PLACE_SIGNS.postsApart) / 2, foot / 2, 0, PLACE_SIGNS.postRadius, foot)
