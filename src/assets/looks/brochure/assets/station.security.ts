@@ -348,8 +348,15 @@ function dispatch(m: Cut, member: number) {
 
 // Negative U marks a frosted side light. The shield runs across its
 // bottom rail, leaving the upper pane clear for the figure inside.
-function frosted(m: Cut, x: number, y: number, z: number, w: number, h: number) {
+// `dark` (R216, the coordinating session's, 2026-12-21): the pane of a station whose rack is empty, no light behind it.
+function frosted(m: Cut, x: number, y: number, z: number, w: number, h: number, dark = false) {
   const a = x - w/2, b = x + w/2, top = y + h/2, bottom = y - h/2
+  if (dark) {
+    m.surface = tile.leaflet
+    m.quad('#0b171e', [a,bottom,z], [b,bottom,z], [b,top,z], [a,top,z])
+    m.surface = tile.enamel
+    return
+  }
   m.surface = tile.security
   m.quad(medium, [a,bottom,z], [b,bottom,z], [b,top,z], [a,top,z], [-1024,0,1024,1024])
   m.surface = tile.enamel
@@ -364,7 +371,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
   m.surface = tile.security
   m.box(sea, 0, 1.69, -1.94, 6.03, 2.85, .24)
   if (staffed) {
-    for (const x of [-1, 1]) frosted(m, x, 2.04, -2.08, 1.77, 1.08)
+    for (const x of [-1, 1]) frosted(m, x, 2.04, -2.08, 1.77, 1.08, rounds === 0)
     if (onWatch) profile(m, .95, -2.094, 1)
     if (stocked) rifle(m, -1, 2.21, -2.098)
   }
@@ -389,7 +396,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
       }
       m.panel(ink, 0, 1.98, .17, 3.44, 1.19)
       if (staffed) {
-        for (const d of [-1, 1]) frosted(m, d * .87, 1.98, .19, 1.49, 1.03)
+        for (const d of [-1, 1]) frosted(m, d * .87, 1.98, .19, 1.49, 1.03, rounds === 0)
         if (onWatch) profile(m, -s * .92, .2, -s)
         if (stocked) rifle(m, s * .87, 2.17, .21, .91)
       } else shutters(m, 0, .19)

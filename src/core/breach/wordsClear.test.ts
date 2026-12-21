@@ -55,4 +55,16 @@ describe("nothing drawn for the look hides a place's name (WORDS_CLEAR)", () => 
     expect(signRead(act.level, way, sign, east)).toBe(true)
     expect(signRead(planted, way, sign, east)).toBe(true)
   })
+
+  // R218 (the cold check's frames 034, 043, 918, 925 and 128): the rules read each of these, and on the screen a feeding
+  // deck's boom and tower, or the solid top band of a wire ground fence 4 m ahead, stood across the word.
+  it('does not read a word behind a feeding deck or the band of a wire ground fence, and reads it round them', () => {
+    const at = (park: 'compact' | 'sprawling' | 'exposed', job: number, x: number, z: number): boolean => {
+      const { level } = referenceWayPark(park).act
+      return signRead(level, level.way!, level.way!.signs!.find((s) => s.job === job)!, { x, z })
+    }
+    expect([at('compact', 3, 22.4, 430.4), at('compact', 4, 190.4, 238.4), at('sprawling', 4, 587.5, 131.5), at('sprawling', 4, 584.9, 135.4), at('exposed', 4, 402.1, 436.1)]).toEqual([false, false, false, false, false])
+    // An eighth of a turn round the same signs, the same way out: on the screen the word stands whole.
+    expect([at('compact', 3, 30, 412), at('compact', 4, 172, 246), at('compact', 4, 190.4, 201.7)]).toEqual([true, true, true])
+  })
 })

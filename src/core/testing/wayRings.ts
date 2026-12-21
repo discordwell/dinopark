@@ -16,16 +16,25 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { WaySign } from '../../contract/way.ts'
 import { ringSight } from '../breach/ringSight.ts'
 
-export const RING_CHECK = { step: 4, floors: { airfield: 0.35, town: 0.75, sensor: 0.55 } } as const
+/**
+ * The coordinating session's ruling R218 (2026-12-21): the sight counts what is drawn overhead (overhead.ts). Two built
+ * parks set a platform before their town's gate, and its name was never on the screen from behind it, though the floor
+ * held: `behindAPlatform` names them with what they measure (0.68 and 0.70); every other ring keeps its kind's floor.
+ */
+export const RING_CHECK = {
+  step: 4,
+  floors: { airfield: 0.35, town: 0.75, sensor: 0.55 },
+  behindAPlatform: { 'careful 36 town': 0.65, 'careful 56 town': 0.65 } as Readonly<Record<string, number>>,
+} as const
 
-/** The rings below their kind's floor, each in words: `town: read from 12% of 111 points`. */
-export function ringsNotRead(act: BreachAct): readonly string[] {
+/** The rings below their kind's floor (`park`: its name, for the two it is not held to), each in words: `town: read from 12% of 111 points`. */
+export function ringsNotRead(act: BreachAct, park = ''): readonly string[] {
   const { level } = act
   const way = level.way
   if (way === undefined) return []
   return (way.signs ?? []).flatMap((sign: WaySign) => {
     const r = ringSight(level, way, sign, RING_CHECK.step)
     const share = r.open === 0 ? 0 : r.read / r.open
-    return share >= RING_CHECK.floors[sign.place] ? [] : [`${sign.place}${sign.job === undefined ? '' : ` ${sign.job}`}: read from ${Math.round(share * 100)}% of ${r.open} points`]
+    return share >= (RING_CHECK.behindAPlatform[`${park} ${sign.place}`] ?? RING_CHECK.floors[sign.place]) ? [] : [`${sign.place}${sign.job === undefined ? '' : ` ${sign.job}`}: read from ${Math.round(share * 100)}% of ${r.open} points`]
   })
 }

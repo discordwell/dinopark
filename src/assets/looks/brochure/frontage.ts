@@ -6,12 +6,14 @@ import { type Cut, PI, tile } from './ink.ts'
 const strips = [209, 337, 504]
 const left = 224, width = 34
 /**
- * The coordinating session's ruling R216 (2026-12-21): a lit station whose rack is empty shows its counter's window as dark
- * glass from the walk, as near (src/assets/looks/brochure/brass.ts). Its front face reads the front's painting from the
- * `SHUT` column (no painting of its own there), with the counter window's texels inked dark.
+ * The coordinating session's ruling R216 (2026-12-21): a lit station whose rack is empty shows dark windows from the walk
+ * on all four sides, as near (src/assets/looks/brochure/brass.ts, station.security.ts); its eaves, its shield and its open
+ * door stay lit. Its faces read the front's and the other sides' paintings from `SHUT` columns on (no painting of their
+ * own there), the windows' texels inked dark: `panes`, across a painting (the front's counter window; a side's two) and
+ * its rows.
  */
 export const SHUT = 5
-const shutWindow = { x: [15, 32], rows: [9, 16] } as const
+const panes = { front: [[15, 32]], side: [[2, 15], [19, 32]], rows: [9, 16] } as const
 
 export function printFronts(c: CanvasRenderingContext2D) {
   const fill = (colour: string, x: number, y: number, w: number, h: number) => {
@@ -83,7 +85,7 @@ export function printFronts(c: CanvasRenderingContext2D) {
 // keep the sill on its projected row. Reserve a row of shadow between
 // roof and glass even as the eye bobs. No change to world bounds or depth.
 export const counterSnap = `
-  if(paint.w==${tile.frontage}. && uv.x>0. && (uv.x<${left+2*width}./512. || (uv.x>${left+SHUT*width}./512. && uv.x<${left+(SHUT+1)*width}./512.)) && gl_Position.w>110.) {
+  if(paint.w==${tile.frontage}. && uv.x>0. && (uv.x<${left+2*width}./512. || (uv.x>${left+SHUT*width}./512. && uv.x<${left+(SHUT+2)*width}./512.)) && gl_Position.w>110.) {
     vec4 pivot=projectionMatrix*viewMatrix*transform[3];
     vec2 centre=pivot.xy/pivot.w*viewport*.5;
     vec2 pixel=gl_Position.xy/gl_Position.w*viewport*.5;
@@ -95,6 +97,8 @@ export const counterSnap = `
   }
 `
 
+const within = ([from, to]: readonly [number, number]): string => `(c>=${from}. && c<${to}.)`
+
 // Each wall fits on two triangles. Rejoin its three strips before the
 // night print, keeping perspective even across a grazing view.
 export const faceGLSL = `
@@ -102,8 +106,9 @@ export const faceGLSL = `
     float row=clamp((1.-uv.y)*18.,0.,17.99);
     float x=uv.x*512.;
     float y=row<6.?${strips[0]}.:row<12.?${strips[1]}.:${strips[2]}.;
-    bool shut=x>=${left+SHUT*width}. && x<${left+(SHUT+1)*width}.;
+    bool shut=x>=${left+SHUT*width}. && x<${left+(SHUT+2)*width}.;
     if(shut) x-=${SHUT*width}.;
+    bool side=x>=${left+width}.;
     if(x<${left+2*width}.) {
       // A nearly edge-on return has only the strip under the eave.
       // A second white shield here can resolve as a detached pin light.
@@ -111,9 +116,10 @@ export const faceGLSL = `
       // The shield loses its cross before the two panes lose their divider.
       if(metres>118. || (metres>65. && row<5.)) x+=${width*2}.;
     }
-    float across=x-${left}.;
-    across-=across>=${width*2}. ? ${width*2}. : 0.;
-    if(shut && across>=${shutWindow.x[0]}. && across<${shutWindow.x[1]}. && row>=${shutWindow.rows[0]}. && row<${shutWindow.rows[1]}.) return vec4(.043,.09,.118,1.);
+    if(shut && row>=${panes.rows[0]}. && row<${panes.rows[1]}.) {
+      float c=mod(x-${left}.,${width}.);
+      if(side ? ${panes.side.map(within).join(' || ')} : ${panes.front.map(within).join(' || ')}) return vec4(.043,.09,.118,1.);
+    }
     return texture2D(sheet,vec2(x,512.-y-mod(row,6.))/512.);
   }
 `
@@ -123,7 +129,7 @@ function face(m: Cut, z: number, w: number, h: number, id: number) {
 }
 
 export const frontageReach = 320
-/** `emptyRack` (R216): the front's counter window dark, the rack behind it taken or never filled. */
+/** `emptyRack` (R216): every window dark, the rack taken or never filled. */
 export function stationFronts(m: Cut, emptyRack = false) {
   // Start with the paving so the near range can include the same pool
   // for the last steps before the door lamp takes over.
@@ -131,7 +137,7 @@ export function stationFronts(m: Cut, emptyRack = false) {
   m.quad('#ffbd60', [-1,.064,1], [1,.064,1], [1,.064,-1], [-1,.064,-1])
   m.surface = tile.frontage
   for (let i = 0; i < 4; i++) m.at([0, 0, 0], i * PI / 2, () => {
-    face(m, i % 2 ? 3.4 : 2.5, i % 2 ? 5 : 6.8, 4.77, i ? 1 : emptyRack ? SHUT : 0)
+    face(m, i % 2 ? 3.4 : 2.5, i % 2 ? 5 : 6.8, 4.77, (i ? 1 : 0) + (emptyRack ? SHUT : 0))
   })
 }
 
