@@ -1518,6 +1518,66 @@ const gateBump: Voice = (s) => {
   v.chain.at.forEach((at, i) => tick(later(s, at), v.chain.hz[i] ?? v.chain.hz[0], 0.02, v.chain.gain, 6))
 }
 
+/** A falling tone `hz` to `toHz` over `seconds` from `at`, struck to `peak` (R213's knocks and thuds). */
+const fall = (s: Strike, v: { readonly at: number; readonly hz: number; readonly toHz: number; readonly seconds: number; readonly gain: number }): void => {
+  const t = s.t + v.at
+  const o = osc(s, 'sine', v.hz, t, v.seconds)
+  o.frequency.exponentialRampToValueAtTime(v.toHz, t + v.seconds)
+  const e = envelope(s.ctx)
+  strike(e.gain, t, v.gain, 0.003, v.seconds)
+  o.connect(e).connect(s.out)
+}
+
+/** A band of noise at `hz` struck to `peak` over `seconds` from `at` (R213's slap and scrape). */
+const band = (s: Strike, v: { readonly at: number; readonly hz: number; readonly q: number; readonly seconds: number; readonly gain: number }): void => {
+  const t = s.t + v.at
+  const n = noise(s, t, v.seconds)
+  const e = envelope(s.ctx)
+  strike(e.gain, t, v.gain, 0.004, v.seconds)
+  n.connect(filter(s.ctx, 'bandpass', v.hz, v.q)).connect(e).connect(s.out)
+}
+
+/**
+ * R213 (BUMP.as): a step that goes nowhere, heard as the thing that stopped it: the bump, then a wire fence shaking, a
+ * shoulder on a wall, a knock on a post, on metal, a palm on glass, a hand on a rail, a stool scraping, or the town's gate
+ * locked fast.
+ */
+const BUMP_AS: Readonly<Record<'fence' | 'wall' | 'post' | 'metal' | 'glass' | 'rail' | 'table' | 'locked', (s: Strike) => void>> = {
+  fence: (s) => {
+    const v = BUMP.as.fence
+    const t = s.t + v.mesh.at
+    const m = noise(s, t, v.mesh.seconds)
+    const me = envelope(s.ctx)
+    strike(me.gain, t, v.mesh.gain, 0.004, v.mesh.seconds)
+    m.connect(filter(s.ctx, 'bandpass', v.mesh.hz, v.mesh.q)).connect(tremolo({ ...s, t }, v.mesh.rateHz, 0.9, v.mesh.seconds)).connect(me).connect(s.out)
+    v.ting.at.forEach((at, i) => tick(later(s, at), v.ting.hz[i] ?? v.ting.hz[0], 0.05, v.ting.gain, 14))
+  },
+  wall: (s) => {
+    fall(s, BUMP.as.wall.thud)
+    band(s, BUMP.as.wall.slap)
+  },
+  post: (s) => fall(s, BUMP.as.post.knock),
+  metal: (s) => {
+    const v = BUMP.as.metal.clang
+    v.hz.forEach((hz, i) => band(s, { at: v.at, hz, q: v.q, seconds: v.seconds * (1 - i * 0.2), gain: v.gain / (i + 1) }))
+  },
+  glass: (s) => {
+    const v = BUMP.as.glass.tick
+    v.hz.forEach((hz, i) => tick(later(s, v.at + i * 0.01), hz, v.seconds, v.gain, 30))
+  },
+  rail: (s) => fall(s, BUMP.as.rail.ring),
+  table: (s) => band(s, BUMP.as.table.scrape),
+  locked: (s) => {
+    const v = BUMP.as.locked
+    fall(s, v.boom)
+    v.bolt.at.forEach((at, i) => band(s, { at, hz: v.bolt.hz, q: v.bolt.q, seconds: v.bolt.seconds, gain: v.bolt.gain * (1 - i * 0.35) }))
+  },
+}
+const bumpAs = (thing: keyof typeof BUMP_AS): Voice => (s) => {
+  bump(into(s, BUMP.as[thing].level * BUMP.as.under), null)
+  BUMP_AS[thing](into(s, BUMP.as[thing].level))
+}
+
 /** Sound eight: a step that goes nowhere at the water's edge: the boot slapping the shallows, drops falling back, your kit jolted. */
 const wade: Voice = (s) => {
   const v = BUMP.water
@@ -1932,6 +1992,14 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'step.bump': (s) => bump(into(s, BUMP.level), null),
   'step.bump.water': (s) => wade(into(s, BUMP.water.level), null),
   'step.bump.gate': (s) => gateBump(into(s, BUMP.gate.level), null),
+  'step.bump.fence': bumpAs('fence'),
+  'step.bump.wall': bumpAs('wall'),
+  'step.bump.post': bumpAs('post'),
+  'step.bump.metal': bumpAs('metal'),
+  'step.bump.glass': bumpAs('glass'),
+  'step.bump.rail': bumpAs('rail'),
+  'step.bump.table': bumpAs('table'),
+  'step.bump.locked': bumpAs('locked'),
   'animal.fall': (s, kind) => animalFall(into(s, STUN_SOUND.fall.level), kind),
   'animal.rise': (s, kind) => animalRise(into(s, STUN_SOUND.rise.level), kind),
   // Round five: the builder's acts (dayVoices.ts); a pen is its fence going up, then its animal's voice from inside.

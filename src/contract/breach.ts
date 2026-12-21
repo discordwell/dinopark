@@ -830,7 +830,7 @@ export type BreachEvent =
    * PLAYER.strideMetres of asked travel. Round twenty-one (sound's 17:39Z): `blocker`, the kind of the nearest thing that
    * stopped it (absent when none has a kind).
    */
-  | { readonly kind: 'blocked'; readonly stance: Stance; readonly against: 'water' | 'solid'; readonly blocker?: BlockerKind }
+  | { readonly kind: 'blocked'; readonly stance: Stance; readonly against: 'water' | 'solid'; readonly blocker?: BlockerKind; /** R213: the town's gate, walked into while it is locked. */ readonly locked?: true }
   | { readonly kind: 'ended'; readonly ending: 'contain' | 'escape' }
   /**
    * R97: the contain has failed: you died on the contain walk, with nobody of the detail left to take the

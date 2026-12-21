@@ -372,7 +372,7 @@ export const NIGHT_ORDER = {
   },
   /** Every other cue of the night (your own steps, a step that goes nowhere and the followers' own chuckles apart). */
   rest: { before: 0, seconds: 1, gives: ['hurt'] },
-  restNot: ['step.walk', 'step.sprint', 'step.crouch', 'step.bump', 'step.bump.water', 'step.bump.gate', 'pack.follow', 'player.hurt'],
+  restNot: ['step.walk', 'step.sprint', 'step.crouch', 'step.bump', 'step.bump.water', 'step.bump.gate', 'step.bump.fence', 'step.bump.wall', 'step.bump.post', 'step.bump.metal', 'step.bump.glass', 'step.bump.rail', 'step.bump.table', 'step.bump.locked', 'pack.follow', 'player.hurt'],
 } as const
 
 /** Sound eight, R150: a large animal's windup heard as its snort and stamp (VOICES.near), at this volume by its attack: at 1 the snort was -14.8 LUFS at its loudest, 5.5 over the roar it replaced. */
@@ -811,6 +811,42 @@ export const BUMP = {
   },
   /** By how you went at it (the event's stance): a crouch barely, a sprint harder. */
   stance: { crouch: 0.45, walk: 1, sprint: 1.7 },
+  /**
+   * R213 (the coordinating session's, 2026-12-21; night-step-41 and -43 heard "a scuff against something" for minutes
+   * pressed against a ground's fence and never learned it was one): each thing that stops a walk is heard as what it is,
+   * the bump (`knock`, `body`, `kit`) at `under` of the thing's level and then the thing, each at its own `level`. `cue`: which cue each kind of thing
+   * (BlockerKind, the rules' `blocked.blocker`) sounds; the town's gate locked is `locked`, open a wall; a kind not named
+   * keeps the plain bump.
+   * - `fence`: a wire fence shaking, its mesh shivering in its frame (`mesh`, as a shut gate's, softer and longer) and
+   *   its wires ringing (`ting`).
+   * - `wall`: a shoulder against a wall: a low thud (`thud`, falling) and the flat of a hand (`slap`).
+   * - `post`: a knock on a post: a hollow knock (`knock`, a wooden tone falling).
+   * - `metal`: a knock on metal: a panel's clang (`clang`, three ringing partials).
+   * - `glass`: a palm on glass: a bright tick and its ring (`tick`).
+   * - `rail`: a hand on a rail: the rail's tube ringing (`ring`).
+   * - `table`: a stool scraping (`scrape`, a band of noise dragged).
+   * - `locked`: the town's gate, locked fast: its steel's boom (`boom`) and its bolt knocking in its keeper (`bolt`).
+   * Undo: `cue` empty (the plain bump for all but water and a pen's gate).
+   */
+  as: {
+    /** The bump's own under the thing's, a share of the thing's level. */
+    under: 0.45,
+    cue: {
+      penFence: 'step.bump.fence', groundFence: 'step.bump.fence', groundGate: 'step.bump.fence', openGate: 'step.bump.fence',
+      building: 'step.bump.wall', station: 'step.bump.wall', booth: 'step.bump.wall', relayCase: 'step.bump.wall', stall: 'step.bump.wall', townGate: 'step.bump.wall',
+      post: 'step.bump.post', trunk: 'step.bump.post', signpost: 'step.bump.post', sign: 'step.bump.post', platform: 'step.bump.post',
+      wreck: 'step.bump.metal', cover: 'step.bump.metal',
+      glass: 'step.bump.glass', siteEdge: 'step.bump.rail', table: 'step.bump.table',
+    } as Partial<Record<'siteEdge' | 'water' | 'building' | 'cover' | 'glass' | 'penFence' | 'penGate' | 'openGate' | 'groundFence' | 'groundGate' | 'platform' | 'trunk' | 'relayCase' | 'booth' | 'wreck' | 'townGate' | 'sign' | 'stall' | 'table' | 'post' | 'signpost' | 'station', 'step.bump.fence' | 'step.bump.wall' | 'step.bump.post' | 'step.bump.metal' | 'step.bump.glass' | 'step.bump.rail' | 'step.bump.table'>>,
+    fence: { level: 0.1, mesh: { at: 0.03, hz: 2400, q: 1.8, seconds: 0.7, rateHz: 16, gain: 10 }, ting: { at: [0.05, 0.11, 0.19, 0.3], hz: [2900, 3400, 2600, 3100], gain: 1.5 } },
+    wall: { level: 0.06, thud: { at: 0.02, hz: 150, toHz: 80, seconds: 0.2, gain: 3 }, slap: { at: 0.015, hz: 700, q: 1.3, seconds: 0.07, gain: 6 } },
+    post: { level: 0.06, knock: { at: 0.02, hz: 540, toHz: 400, seconds: 0.12, gain: 3 } },
+    metal: { level: 0.2, clang: { at: 0.02, hz: [310, 760, 1330], q: 40, seconds: 1.2, gain: 20 } },
+    glass: { level: 0.07, tick: { at: 0.02, hz: [3600, 5100], seconds: 0.3, gain: 8 } },
+    rail: { level: 0.05, ring: { at: 0.02, hz: 920, toHz: 900, seconds: 0.5, gain: 2 } },
+    table: { level: 0.14, scrape: { at: 0.06, hz: 1800, q: 4, seconds: 0.32, gain: 9 } },
+    locked: { level: 0.12, boom: { at: 0.03, hz: 64, toHz: 46, seconds: 0.7, gain: 1.8 }, bolt: { at: [0.07, 0.13], hz: 460, q: 10, seconds: 0.24, gain: 5 } },
+  },
 } as const
 
 /**
