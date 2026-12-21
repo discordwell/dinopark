@@ -298,7 +298,10 @@ export const CABLE = { shoe: [1.2, 0.085, 0.32], inlet: [3.425, 0.379, 2.46], of
  * fading from `from` to `by` metres from the eye, so a rail shows within about eight metres and is nothing farther off.
  */
 export const RAIL_CAP = {
-  tops: { fence: 1.27, groundFence: 1.27, gate: 1.27, glass: 1.27, site: 1.5, water: 1.5 },
+  // R213 (the coordinating session's, 2026-12-21; night-step-41 frame 713: "a pale waist-high rail, too close to see until
+  // I looked down"): a pen's and a ground's fence is capped at its top band (fence.wire's, 2.45 m), so it reads as the
+  // fence it is and not a waist-high rail; its wire is drawn below the cap (`wire`). Undo: fence and groundFence 1.27.
+  tops: { fence: 2.45, groundFence: 2.45, gate: 1.27, glass: 1.27, site: 1.5, water: 1.5 },
   across: 0.1,
   thick: 0.04,
   post: 0.1,
@@ -309,6 +312,22 @@ export const RAIL_CAP = {
   // at a bank, where nothing else stands, the cap sits on a post every `waterPosts` metres, until art draws a bank rail.
   // Round twenty-eight: art drew it (BANK_RAIL); only the night-bodies print's "old" side still lays this cap.
   waterPosts: 2,
+  /**
+   * R213 (the coordinating session's, 2026-12-21; night-step-41 frame 709 and -43 frame 728: open grass on the screen and
+   * "a scuff against something" for minutes against a ground's fence whose cap stood below the view): the fence's own
+   * wire in the light you carry, from the ground to its cap, so pressed against it (0.35 m off, the frame at that distance
+   * 1.4 to 1.9 m up) you see a fence filling the view, and 10 m off a lattice under its top rail. A pen's or a ground's wire
+   * fence a diamond mesh `pitch` metres between wires, an electric fence its wires `pitch` apart; each wire `width`
+   * metres, never thinner than a pixel; `value` grey within `from` metres of the eye and gone by `by` (the cap's light,
+   * reaching further: the mesh is the whole height of the fence). Undo: `on` false.
+   */
+  wire: { on: true as boolean, pitch: 0.3, width: 0.018, value: 0.1, from: 4, by: 13 },
+  /**
+   * R214: each post at a gap in a ground's fence (a gate) stands `height` metres, `width` square, in the cap's paint, and
+   * carries a lamp `lamp` metres square at its top, lit in `lampColour` and seen through the fog as a lit sign is: the way
+   * out of a ground is seen from inside it. Undo: `height` 0 (no posts).
+   */
+  gatePost: { height: 3.6, width: 0.22, lamp: 0.3, lampColour: 0xffc46b },
 } as const
 
 /** Surfaces painted to send the eye's light straight back whichever way they face, by how much (a share of the eye light): the kerb, so the walk's edges show as two pale lines ahead. */

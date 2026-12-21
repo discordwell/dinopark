@@ -47,7 +47,7 @@ import { leadOf, litWayOf, type Lead } from '../breach/lead.ts'
 import { mindedNow, seenDown } from '../breach/hits.ts'
 import { relayBoxGap } from '../../level/pads.ts'
 import { groundFences } from './groundFence.ts'
-import { bankRails, railCaps } from './railCaps.ts'
+import { bankRails, gatePosts, railCaps } from './railCaps.ts'
 import { clearLine, fieldTo, navCellCentre, nextPoint, wayCells } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
 import { actorAsset, headlineAsset, GUARD_SCENE_LONGEST, guardMeets, guardSceneOf, guardSceneSeconds, stunPose } from '../guardScene.ts'
@@ -479,6 +479,9 @@ function doorwayOf(level: BreachLevel, kind: string, door: SiteCell): SiteCell {
   return sides.find((n): n is SiteCell => n !== null && !walled.has(String(n))) ?? door
 }
 
+/** R213: a pen's fence by its tier, as FENCES draws it (fence.wire, fence.electric, fence.heavy), for its wire under the cap. */
+const FENCE_WIRE = { 1: 'wire', 2: 'electric', 3: 'heavy' } as const
+
 /**
  * Ground tiles by cell kind and terrain, fences of held pens with their gates, broken fences of
  * loose pens, buildings, stations with the regulation sign, glass tunnels, keeper hatches, trees in
@@ -568,12 +571,13 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // art/exhibits: the pens' records, for the night and the map to lay each pen's exhibit (the builder's day records when its scenery carries them).
   const pens = park.pens.map((p) => ({ pen: p.id, species: p.species, x: cellX(p.corner) * m, z: cellY(p.corner) * m, span: penSide(p) * m }))
   // Look round twenty-six (stranger U: "Fences at night are invisible walls"): a pale cap along what stops the walk.
-  const caps = railCaps(level.geometry.colliders)
+  // R213: and the fence's own wire under its cap, by each pen's fence as drawn (FENCES).
+  const caps = railCaps(level.geometry.colliders, new Map(park.pens.map((p) => [p.id as number, FENCE_WIRE[p.tier]] as const)))
   // R212 (ruling S): the walk's life as the night leaves it, here where the rules can give it bodies (src/core/breach/bodies.ts).
   // Map night round four (R208): none of it in front of the town gate's names.
   // At the bodies' rejoin (WORDS_CLEAR): nor where it can hide a place's name.
   const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p, e) => way !== undefined && (beforeTheGatesName(way, p) || hidesAName(way, e.asset, p, e.scale)))
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, pens, animals: level.animals, life, ...(plan ? { plan } : {}) }
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: gatePosts(level.geometry.colliders), pens, animals: level.animals, life, ...(plan ? { plan } : {}) }
 }
 
 /**

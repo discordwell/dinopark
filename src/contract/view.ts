@@ -585,6 +585,18 @@ export interface RailCap {
   readonly across: number
   /** Look round twenty-seven: metres between the posts it sits on along its length (a bank's); absent, posts at its ends only. */
   readonly posts?: number
+  /**
+   * R213 (the coordinating session's, 2026-12-21): the fence's own wire, from the ground to the cap, in the light you carry
+   * (RAIL_CAP.wire): `mesh` a pen's or a ground's wire fence (a diamond mesh), `strands` an electric fence's wires. Absent:
+   * the cap alone (a rail, glass, a gate, the site's edge).
+   */
+  readonly wire?: 'mesh' | 'strands'
+}
+
+/** R214: a post of a gate in a ground's fence, at the end of a leaf by the gap: it stands RAIL_CAP.gatePost high, its lamp lit. */
+export interface GatePost {
+  readonly x: number
+  readonly z: number
 }
 
 /**
@@ -603,6 +615,8 @@ export interface SceneryView {
   readonly cables?: readonly (readonly Vec3[])[]
   /** Look round twenty-six: the pale caps along what stops the walk (src/core/view/railCaps.ts). */
   readonly railCaps?: readonly RailCap[]
+  /** R214: the posts either side of each gap in a ground's fence (src/core/view/railCaps.ts gatePosts). */
+  readonly gatePosts?: readonly GatePost[]
   /**
    * art/exhibits, round eight: each pen's record (its id, its animal, its square in world metres), so the
    * night and the map in your hands lay the exhibit built by day (`exhibitPieces`) where the pen floor was.

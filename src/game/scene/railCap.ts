@@ -5,7 +5,7 @@
  * night's print as every unlit material is (night.ts).
  */
 import * as T from 'three'
-import type { RailCap } from '../../contract/view.ts'
+import type { GatePost, RailCap } from '../../contract/view.ts'
 import { RAIL_CAP } from '../../core/data/look.ts'
 import { merge } from './kerb.ts'
 
@@ -44,4 +44,81 @@ export function createRailCap(caps: readonly RailCap[]): T.Mesh | null {
   const mesh = new T.Mesh(merged, material)
   mesh.name = RAIL_CAP_NAME
   return mesh
+}
+
+/** The name the fences' wire and the gates' posts go by (R213, R214). */
+export const FENCE_WIRE_NAME = 'look.fenceWire'
+
+/**
+ * R213 (the coordinating session's, 2026-12-21): the fence's own wire under each cap that carries one (RailCap.wire), a
+ * sheet from the ground to the cap drawn only on its wires: a diamond mesh (`mesh`) or level strands (`strands`),
+ * RAIL_CAP.wire.pitch apart, each RAIL_CAP.wire.width wide and never thinner than a pixel, in the light you carry
+ * (RAIL_CAP.wire.value near, gone by RAIL_CAP.wire.by). R214: and each gate's posts in a ground's fence
+ * (RAIL_CAP.gatePost), tall, in the cap's paint, each with its lamp lit at its top. Null when there is neither.
+ */
+export function createFenceWire(caps: readonly RailCap[], posts: readonly GatePost[]): T.Group | null {
+  const wired = caps.filter((c) => c.wire !== undefined)
+  if (wired.length === 0 && posts.length === 0) return null
+  const group = new T.Group()
+  group.name = FENCE_WIRE_NAME
+  const W = RAIL_CAP.wire
+  for (const kind of ['mesh', 'strands'] as const) {
+    const these = wired.filter((c) => c.wire === kind)
+    if (these.length === 0) continue
+    const position: number[] = []
+    const uv: number[] = []
+    for (const { a, b, y } of these) {
+      const length = Math.hypot(b.x - a.x, b.z - a.z)
+      const corner = (t: number, h: number) => {
+        position.push(a.x + (b.x - a.x) * t, h, a.z + (b.z - a.z) * t)
+        uv.push(length * t, h)
+      }
+      // Two triangles from the ground to the cap.
+      for (const [t, h] of [[0, 0], [1, 0], [1, y], [0, 0], [1, y], [0, y]] as const) corner(t, h)
+    }
+    const geometry = new T.BufferGeometry()
+    geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+    geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    const v = W.value
+    const material = new T.MeshBasicMaterial({ color: new T.Color(v, v, v), side: T.DoubleSide })
+    const lines = kind === 'mesh'
+      ? 'vec2 g = vec2(fenceUv.x + fenceUv.y, fenceUv.x - fenceUv.y) / pitch;'
+      : 'vec2 g = vec2(fenceUv.y / pitch, 0.5);'
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = `varying vec3 fenceWorld;\nvarying vec2 fenceUv;\n${shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  fenceWorld = (modelMatrix * vec4(transformed, 1.)).xyz;\n  fenceUv = uv;')}`
+      shader.fragmentShader = `varying vec3 fenceWorld;\nvarying vec2 fenceUv;\n${shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  float pitch = ${W.pitch.toFixed(3)};
+  ${lines}
+  vec2 off = min(fract(g), 1. - fract(g));
+  vec2 pixel = max(fwidth(g), vec2(1e-4));
+  vec2 half_ = max(vec2(${(W.width / 2 / W.pitch).toFixed(4)}), pixel * .5);
+  float on = max(step(off.x, half_.x), ${kind === 'mesh' ? 'step(off.y, half_.y)' : '0.'});
+  if (on < .5) discard;
+  diffuseColor.rgb *= 1. - smoothstep(${W.from.toFixed(2)}, ${W.by.toFixed(2)}, distance(fenceWorld, cameraPosition));`)}`
+    }
+    material.customProgramCacheKey = () => `${FENCE_WIRE_NAME}:${kind}`
+    const mesh = new T.Mesh(geometry, material)
+    mesh.name = `${FENCE_WIRE_NAME}:${kind}`
+    group.add(mesh)
+  }
+  if (posts.length > 0) {
+    const P = RAIL_CAP.gatePost
+    const box = new T.BoxGeometry(1, 1, 1)
+    const stems: T.BufferGeometry[] = []
+    const lamps: T.BufferGeometry[] = []
+    const m = new T.Matrix4()
+    for (const { x, z } of posts) {
+      stems.push(box.clone().applyMatrix4(m.makeScale(P.width, P.height, P.width).setPosition(x, P.height / 2, z)))
+      lamps.push(box.clone().applyMatrix4(m.makeScale(P.lamp, P.lamp, P.lamp).setPosition(x, P.height + P.lamp / 2, z)))
+    }
+    box.dispose()
+    const v = RAIL_CAP.value
+    const stem = new T.Mesh(merge(stems), new T.MeshBasicMaterial({ color: new T.Color(v, v, v) }))
+    stem.name = `${FENCE_WIRE_NAME}:post`
+    const lamp = new T.Mesh(merge(lamps), new T.MeshBasicMaterial({ color: new T.Color(P.lampColour) }))
+    lamp.name = `${FENCE_WIRE_NAME}:lamp`
+    for (const g of [...stems, ...lamps]) g.dispose()
+    group.add(stem, lamp)
+  }
+  return group
 }
