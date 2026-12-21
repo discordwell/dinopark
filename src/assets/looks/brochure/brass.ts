@@ -10,7 +10,9 @@ const black = '#091217'
 export function brassRack(m: Cut, rounds: number, group: number) {
   m.surface = tile.leaflet
   m.box(ink, 0.85, 1.89, 1.53, 3.51, 1.43, 0.28)
-  m.surface = tile.rackGlass
+  // R216 (the coordinating session's, 2026-12-21): the glass of a rack that holds rounds lights warm from about 21 m out, as
+  // the far front's lit window (frontage.ts); an empty rack's stays dark glass at every distance.
+  m.surface = rounds > 0 ? tile.rackGlass : tile.leaflet
   m.panel(black, 0.85, 1.89, 1.676, 3.5, 1.4)
   m.surface = tile.lens
   if (group) topShelf(m, group)

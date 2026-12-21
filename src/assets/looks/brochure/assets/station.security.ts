@@ -73,7 +73,7 @@ export default define('station.security', (press, member) => {
       nightShift(m, staffed, false, member, certified, open, rounds, group)
       if (!staffed) return m.finish(false)
       const start = m.vertexCount
-      stationFronts(m)
+      stationFronts(m, rounds === 0)
       const room = m.finish(false)
       selectFrontage(room, start, 26)
       return room
