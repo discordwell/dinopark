@@ -2420,3 +2420,9 @@ Three night lanes, a new rules lane and an art job share dinopark-w4 (load 11 to
 
 ## 2026-12-21T03:47Z home's second replay arrived on main
 - origin/main moved by two commits from the owner's side (33056bfc and d4a0ece7: docs/play, three step-mode agent players replay the map's night on 127fec71 as night-step-31, 32 and 33). Trunk fast-forwarded; I launch and publish nothing.
+
+## 2026-12-21T14:27Z thirty-six commits from home on main
+- origin/main moved by 36 commits from the owner's side (home/hands and home/map-night-3 merged: rulings R202 to R211, the pistol kept when the rifle is taken; the handoff page's next free ruling is now R213). The site still serves 127fec71. Trunk fast-forwarded to b0b16a2a; I launch and publish nothing.
+
+## 2026-12-21T15:07Z home published b0b16a2a
+- The owner's side published b0b16a2a (version.txt 2026-12-21T14:24Z) and pushed its status commit e0a3f5eb. Trunk fast-forwarded; I launch and publish nothing.
