@@ -15,6 +15,7 @@ import { moveCircle } from '../core/geom/move.ts'
 import { distance, type Vec2 } from '../core/geom/vec2.ts'
 import { cellCentreWorld, cellX, cellY, seedOf } from '../core/ids.ts'
 import { buildingRefusals } from '../core/park/commands.ts'
+import { regionAt } from '../core/breach/bodies.ts'
 import { insideOf } from '../core/breach/player.ts'
 import { buildingCells } from '../core/park/footprint.ts'
 import { buildPark, PLANS, riskOf } from '../testing/parks.ts'
@@ -73,7 +74,8 @@ describe('walls where the building is drawn', () => {
       const region = (p: Vec2): number => nav.region[Math.floor((p.z - nav.origin.z) / nav.cellSize) * nav.cols + Math.floor((p.x - nav.origin.x) / nav.cellSize)] as number
       const inside = cellCentreWorld(door.inside, lvl.cellWorldMetres)
       expect(region(inside), side).toBeGreaterThanOrEqual(0)
-      expect(region(inside), side).toBe(region(cellCentreWorld(door.outside, lvl.cellWorldMetres)))
+      // R217: a station may stand on the cell before the door, its hut solid to the grid: the way ends at its front (regionAt).
+      expect(region(inside), side).toBe(regionAt(nav, cellCentreWorld(door.outside, lvl.cellWorldMetres)))
     }
     expect(sides.size).toBeGreaterThan(1)
   })

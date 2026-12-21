@@ -715,6 +715,7 @@ export const WORDS_JUDGED: readonly string[] = `
   another sharing sight placed third own spot be
   lost as began
   where stands carried start nothing offer fits cash before ends sent letters stars
+  loose over wire wall
 `.split(/\s+/).filter((w) => w.length > 0)
 
 /**
