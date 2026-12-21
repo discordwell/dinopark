@@ -540,8 +540,7 @@ export function hutFootprints(level: BreachLevel): readonly Bounds[] {
 
 interface Hut {
   readonly footprint: Bounds
-  /** Its middle, and the doorway's middle (NIGHT_BODIES.door: inside behind the door, and out in front of it). */
-  readonly middle: Vec2
+  /** The doorway's middle (NIGHT_BODIES.door): inside behind the door, and out in front of it. */
   readonly behind: Vec2
   readonly out: Vec2
 }
@@ -555,7 +554,7 @@ function hutsOf(level: BreachLevel): readonly Hut[] {
     const { x, behind, out } = NIGHT_BODIES.door
     huts = level.stations.filter((s) => ids.has(counterId(s.cell))).map((s) => {
       const c = cellCentreWorld(s.cell, level.cellWorldMetres)
-      return { footprint: { min: { x: c.x + x0, z: c.z + z0 }, max: { x: c.x + x1, z: c.z + z1 } }, middle: c, behind: { x: c.x + x, z: c.z + behind }, out: { x: c.x + x, z: c.z + out } }
+      return { footprint: { min: { x: c.x + x0, z: c.z + z0 }, max: { x: c.x + x1, z: c.z + z1 } }, behind: { x: c.x + x, z: c.z + behind }, out: { x: c.x + x, z: c.z + out } }
     })
     hutMemo.set(level, huts)
   }
@@ -567,10 +566,16 @@ function hutsOf(level: BreachLevel): readonly Hut[] {
  * then out in front of it), as the grid counts the hut solid and finds no way from inside it. Null outside every hut.
  */
 export function outOfHut(level: BreachLevel, at: Vec2): Vec2 | null {
-  const hut = hutsOf(level).find((h) => at.x >= h.footprint.min.x && at.x <= h.footprint.max.x && at.z >= h.footprint.min.z && at.z <= h.footprint.max.z)
+  const hut = hutAt(level, at)
   if (hut === undefined) return null
   return Math.abs(at.x - hut.behind.x) <= NIGHT_BODIES.door.half ? hut.out : hut.behind
 }
+
+/** R217: out in front of the door of the hut `at` stands in, where the grid's way from inside it begins; null outside every hut. */
+export const doorstepOf = (level: BreachLevel, at: Vec2): Vec2 | null => hutAt(level, at)?.out ?? null
+
+const hutAt = (level: BreachLevel, at: Vec2): Hut | undefined =>
+  hutsOf(level).find((h) => at.x >= h.footprint.min.x && at.x <= h.footprint.max.x && at.z >= h.footprint.min.z && at.z <= h.footprint.max.z)
 
 /** The world point at the centre of a site cell of this level. */
 export const cellCentre = (level: BreachLevel, cell: SiteCell): { readonly x: number; readonly z: number } =>

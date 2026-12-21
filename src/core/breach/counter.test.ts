@@ -22,7 +22,7 @@ import { cutOff, regionAt } from './bodies.ts'
 import { withWay } from './mapNight.ts'
 import { insideOf } from './player.ts'
 import { rackInReach, refugeDark } from './power.ts'
-import { fieldTo, nextPoint } from './way.ts'
+import { costFrom, fieldTo, nextPoint } from './way.ts'
 
 function night(name: (typeof REFERENCE_PARK_NAMES)[number], way: boolean): BreachAct {
   const found = referencePark(name)
@@ -89,6 +89,13 @@ describe.each(REFERENCE_PARK_NAMES.flatMap((name) => [[name, false], [name, true
       return huts.some((h) => p.x >= h.min.x && p.x <= h.max.x && p.z >= h.min.z && p.z <= h.max.z) ? [`station ${s.cell}`] : []
     })
     expect(kept).toEqual([])
+  })
+
+  // Found by the scripted first-timer on compact (seed 5): the way on from a station's middle read as no way at all, so no
+  // rack was ever "on the way" and it walked past the first one (9.3 minutes became 20.3).
+  it('has a way on from its middle, as a stop on the way', () => {
+    const field = fieldTo(act.level, cellCentreWorld(act.level.door, act.level.cellWorldMetres), 1)
+    expect(stations.filter((s) => !Number.isFinite(costFrom(act.level, field, cellCentreWorld(s.cell, act.level.cellWorldMetres)))).map((s) => s.cell)).toEqual([])
   })
 
   it('mends and hands out its rounds from in front of it, and the walking grid joins it to the door', () => {
