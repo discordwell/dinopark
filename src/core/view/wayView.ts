@@ -68,6 +68,11 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
   return {
     fan: { x: drawn.centre.x / m, y: drawn.centre.z / m, yaw: drawn.yaw, halfAngle: drawn.halfAngle },
     rings: night.rings.map((r) => ({ kind: r.kind, ...ringAt(level, r), crossed: r.crossed, since: secondsSince(b.tick, r.since), ...nameOf(level, r), ...radiusOf(level) })),
+    // R211 (ruling R): every place the night will ring by name, so the picture places each name once for the night.
+    places: (level.way.signs ?? []).flatMap((s) => {
+      const name = signName(s.place)
+      return name === null ? [] : [{ x: s.at.x / m, y: s.at.z / m, name, ...radiusOf(level) }]
+    }),
     points,
     lesson,
     pressM,

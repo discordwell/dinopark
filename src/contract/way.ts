@@ -207,6 +207,14 @@ export interface MapNightView {
    */
   readonly rings: readonly { readonly kind: Ring['kind']; readonly x: number; readonly y: number; readonly crossed: boolean; readonly since: number; readonly name?: string; readonly radius?: number }[]
   /**
+   * The coordinating session's ruling R (2026-12-21, R211): every place the night will ring by name (WayLevel.signs: the
+   * airfield, the town's gate, each sensor the gate waits for), its ring drawn yet or not, in the night's order: where it
+   * stands (site cells, as `rings`), its name and its ring's reach (`radius`, as `rings`). The picture places each name
+   * once for the night against all of them, so no name moves when a ring is drawn; nothing is drawn for a place whose
+   * ring is not.
+   */
+  readonly places: readonly { readonly x: number; readonly y: number; readonly name: string; readonly radius?: number }[]
+  /**
    * 08 section 2.4, R179 (3): the points of interest while shown, null while hidden: every weapon station (a station with a
    * rack), at its cell's middle; `emptied` once you have drawn its rack dry. Off until asked for.
    */
