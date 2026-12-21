@@ -86,7 +86,7 @@ describe('the map key under the map night', () => {
   })
 
   // Actors round twenty-one (Addendum 33 items 9 and 11, held as an `it.fails` on lane/actors): the first press after the
-  // checkpoint's scene, at any moment, is seen to do something. Mended by handsTheMapUp above, so here it is an `it`.
+  // checkpoint's scene, at any moment, is seen to do something. R206 (ruling M): it raises the map, as the lesson's key line says.
   it("the first press after the checkpoint's scene, at any moment, is seen to do something: it raises the map", () => {
     // From the tick after the door's: on the door's own tick the picture still shows the scene's paper (mapRaisedFor).
     for (const after of [1 / TICK_HZ, 0.5, 1, 2, 2.9, 3.5]) {

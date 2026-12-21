@@ -119,3 +119,41 @@ with only an end wall in view, and at the gate the radio spoke at once and cross
   reaching it. The name is read in the rules from two points (its ends); a lamp's banner the rules do not know can hide a
   word (seen in step mode from the right wing of sprawling's gate: "TOWN" read, "GATE" half behind a banner).
 
+
+## Map night round three, rules half: R202 to R206 (2026-12-21)
+
+Three step-mode players on 127fec71 (`docs/play/night-step-31` to `-33`) named the goal, reached the nearer place and
+took the twist; then none reached an ending: none could say what a sensor looks like, the rings were wider than sight,
+the gate on exposed was circled from behind, their own mark could not be read, and "Press M" showed with the map up.
+The rulings are R202 to R206 (the coordinating session's). This round did the rules; the picture stage comes after it.
+
+- **R202 (I), the sensors named and signed.** `sensorSigns` lays a sign behind each rung job's box (`PLACE_SIGNS
+  .sensorBehind`, facing the box's front, two posts with colliders from `signPosts`), inside `withWay` only.
+  `WayView.signs` carries `place: 'sensor'`, `job` and `lit` (a sensor's from the lockdown's moment; the others always);
+  each job's ring carries `name: 'Sensor'` and stands at its sign. A lit sensor sign settles the circle (`signNear`'s
+  `sensorsNamed`). `src/core/breach/sensorSigns.test.ts`.
+- **R203 (J), rings no wider than sight.** `PLACE_SIGNS.ringMetres` (30) goes to the picture as
+  `MapNightView.rings[].radius` in site cells; every ring is at its sign. `src/core/breach/ringSight.ts` measures a ring
+  (`node tools/way-rings.ts [--rows] [--metres=50]`); `src/core/testing/wayRings.ts` holds floors over the reference
+  and built parks. Fixed by class: four-faced boards (`boardFaces`), the town's name on the lintel's back
+  (`gateNameBack`), the airfield's sign 12 m out (`airfieldOut`). Medians read from, before / after: airfield 19% /
+  87%, town 14% / 58%, sensor 25% / 100%. Not fixed: careful 46 (a station in the gate's cell, 0%), and the town's ring
+  beside its gate, where the gate is in sight but its name edge-on.
+- **R204 (K).** Nothing for the rules: the picture places names against the rings only.
+- **R205 (L), the mark goes with you.** Replayed nights 31 and 33 with the bearings recorded: between raises the mark
+  moved with the player (the "did not move" of night 31 is the drawing: a long fan tail, a small circle); walking with
+  the map up it stood still because a loose circle closing carried its middle back, and setting off from a read it
+  jumped to the walking tightest. `BEARINGS.walkingUp`: loosen to the walking tightest as a walk loosens, close by no
+  more than 0.5 m a metre walked. `tools/play/bearings.ts` now measures both (walking 2 s with it up, the middle went
+  0.93 / 0.28 of your metres before, median / 10th, and 0.98 / 0.72 after). The fan's half angle saturates (57 to 90
+  degrees from minute 3 of night 31): turns with the map down widen it faster than 2 s raises in the dark narrow it. Not
+  changed (08's numbers); the picture must still tell a 90 degree fan from the circle.
+- **R206 (M), M brings the map up.** Control comes back with the map down; `handsTheMapUp` and `handedUp` are gone;
+  `MapNightView.pressM` (from control's return to the first raise) is when the key line may show, `lesson` the first
+  raise's. `src/game/app/mapKey.test.ts`.
+
+What the picture stage must do: draw each ring at `radius`; draw the sensor's board (the airfield's board and letters,
+the word on four faces, a second board crossing the first on the same posts, dark until `lit`) and the airfield's
+board on four faces; the town's name on the lintel's back; names that do not move (R204); a mark that no ring looks
+like, the same in the margin's key, no old strokes, its fan readable at 90 degrees (R205); the key line from `pressM`
+only, his line on both, the scene's paper lowered as control returns (R206).
