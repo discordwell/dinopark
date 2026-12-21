@@ -664,7 +664,7 @@ export function rifleAtRack(b: BreachState, events: GameEvent[]): { readonly sta
   return { state, room: AMMO.doorRifle.holds - (rifle ?? 0) }
 }
 
-/** R179 (1): a press of fire with the gun in hand dry draws the holstered one if it holds rounds (the press does not fire). Null: nothing to draw. */
+/** R179 (1), R207: with the gun in hand dry and its last shot over, the hands draw the holstered one by themselves if it holds rounds (src/core/acts/breach.ts, before any press). Null: nothing to draw. */
 export function drawOther(b: BreachState, events: GameEvent[]): BreachState | null {
   const night = b.mapNight
   const other = night?.holstered
