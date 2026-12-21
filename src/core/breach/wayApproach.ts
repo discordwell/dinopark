@@ -96,10 +96,12 @@ const clearTo = (level: BreachLevel, near: Vec2, to: Vec2): boolean => {
 }
 
 /**
- * Every approach to every place, from the checkpoint and from each other place. R212 (ruling S): the walker on the straight
- * line steps round a kiosk, a parasol's table, a post, a palm or a station's walls and goes on (the night's bodies,
- * src/core/breach/bodies.ts), so the line is read on the level as it stood before them; the walk from where it came near
- * is the level's own.
+ * Every approach to every place, from the checkpoint and from each other place. R212 (ruling S): what this measures is the
+ * park's layout (a fence or a building that sends you round the back), and the night's bodies are not that: the walker on
+ * the straight line steps round a kiosk, a parasol's table, a post or a palm and goes on, and a station is reached by its
+ * open front once you are at it. So both the line and the walk from where it came near are read on the level as it stood
+ * before them (beforeBodies); src/core/breach/bodiesReach.test.ts holds that the bodies cut no place off. (With the walk
+ * read round them, careful 70's station, 56.8 m round for 29.6 straight before, came to 61.3, past twice the straight.)
  */
 export function approaches(level: BreachLevel): readonly Approach[] {
   const way = level.way
@@ -113,7 +115,7 @@ export function approaches(level: BreachLevel): readonly Approach[] {
       if (from === to || distance(from.at, to.at) < 1e-6) continue
       const near = comesNear(line, from.at, to.at, WAY_APPROACH.nearMetres)
       const straight = near === null ? 0 : distance(near, to.at)
-      const walk = near === null ? 0 : clearTo(line, near, to.at) ? straight : costFrom(level, fieldTo(level, to.at, 1), near)
+      const walk = near === null ? 0 : clearTo(line, near, to.at) ? straight : costFrom(line, fieldTo(line, to.at, 1), near)
       out.push({ to, from, near, straight, walk })
     }
   }

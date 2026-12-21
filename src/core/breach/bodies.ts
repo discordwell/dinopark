@@ -11,10 +11,15 @@
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView } from '../../contract/view.ts'
-import type { Collider, Shape } from '../geom/shapes.ts'
+import type { NavGrid } from '../geom/nav.ts'
+import { signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { NIGHT_BODIES } from '../data/level.ts'
 import { breachScenery, walkLampPosts } from '../view/firstPersonView.ts'
+import { cellCentreWorld } from '../ids.ts'
+import { levelNav } from '../../level/geometry.ts'
+import { rackPoint } from './power.ts'
+import { penCentre } from './animals/spawn.ts'
 import * as exact from '../geom/exactMath.ts'
 
 const B = NIGHT_BODIES
@@ -112,5 +117,61 @@ export function withBodies(level: BreachLevel, park: ParkState, risk?: RiskRecor
   const bare = withoutBodies(level)
   const bodies = nightBodies(bare, park, risk)
   if (bodies.length === 0) return bare
-  return { ...bare, geometry: { ...bare.geometry, colliders: [...bare.geometry.colliders, ...bodies] } }
+  const laid = (kept: readonly Collider[]): BreachLevel => ({ ...bare, geometry: { ...bare.geometry, colliders: [...bare.geometry.colliders, ...kept] } })
+  // Nothing may be cut off: where the walking grid (the grid the animals and the scripted players walk, clear by 1.1 m of
+  // everything) no longer joins a place to the door, the body nearest it whose leaving out joins it again is left out
+  // (as R199's walls on a place you must reach are), else every body within NIGHT_BODIES.healMetres of it. On the 63
+  // way parks: one, optimiser 13's walk lamp 3 m before the town's gate, whose front stands between a deck's legs.
+  let kept = bodies
+  let out = laid(kept)
+  for (const [, at] of cutOff(out)) {
+    if (joined(out, at)) continue
+    const near = kept.filter((c) => signedDistance(c.shape, at).distance < B.healMetres).sort((a, b) => signedDistance(a.shape, at).distance - signedDistance(b.shape, at).distance)
+    const one = near.find((c) => joined(laid(kept.filter((d) => d !== c)), at))
+    kept = kept.filter((d) => (one === undefined ? !near.includes(d) : d !== one))
+    out = laid(kept)
+  }
+  return out
+}
+
+/** The walking grid's region at `p`, or at the nearest walkable cell within 4 cells of it (as a field's goal is found); -1 for none. */
+export function regionAt(nav: NavGrid, p: Vec2): number {
+  const gi = Math.floor((p.x - nav.origin.x) / nav.cellSize)
+  const gj = Math.floor((p.z - nav.origin.z) / nav.cellSize)
+  let best = -1
+  let bestD = Infinity
+  for (let j = Math.max(0, gj - 4); j <= Math.min(nav.rows - 1, gj + 4); j++) {
+    for (let i = Math.max(0, gi - 4); i <= Math.min(nav.cols - 1, gi + 4); i++) {
+      const k = j * nav.cols + i
+      const d = exact.hypot2(i - gi, j - gj)
+      if (!nav.blocked[k] && d < bestD) [best, bestD] = [k, d]
+    }
+  }
+  return best < 0 ? -1 : (nav.region[best] as number)
+}
+
+/** The places of a night (each job's box, each station's cell and rack, the map's night's checkpoint, radio and gate) and its animals' grounds (each pen's middle, each pack's spot), by name. */
+export function placesOf(level: BreachLevel): readonly (readonly [string, Vec2])[] {
+  const way = level.way
+  const m = level.cellWorldMetres
+  return [
+    ...level.relays.map((r) => [`job ${r.id}`, r.box] as const),
+    ...level.stations.flatMap((s) => [[`station ${s.cell}`, cellCentreWorld(s.cell, m)] as const, [`rack ${s.cell}`, rackPoint(level, s.cell)] as const]),
+    ...(way === undefined ? [] : [['checkpoint', way.checkpoint.desk] as const, ...(way.checkpoint.back ? [['checkpoint back', way.checkpoint.back.at] as const] : []), ['radio', way.airfield.radio] as const, ['town gate', way.town.at] as const]),
+    ...level.animals.map((a) => [`pen ${a.pen}`, penCentre(level, a.pen)] as const),
+    ...level.packs.map((p) => [`pack ${p.id}`, p.at ?? cellCentreWorld(p.cell, m)] as const),
+  ]
+}
+
+/** Whether the walking grid joins `at` to the night's door. */
+function joined(level: BreachLevel, at: Vec2): boolean {
+  const nav = levelNav(level)
+  const door = regionAt(nav, cellCentreWorld(level.door, level.cellWorldMetres))
+  return door >= 0 && regionAt(nav, at) === door
+}
+
+/** The places the night's bodies cut off from the door: joined to it on the level before them (beforeBodies), not on `level`. */
+export function cutOff(level: BreachLevel): readonly (readonly [string, Vec2])[] {
+  const before = beforeBodies(level)
+  return placesOf(level).filter(([, at]) => joined(before, at) && !joined(level, at))
 }

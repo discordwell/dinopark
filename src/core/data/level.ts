@@ -251,4 +251,9 @@ export const NIGHT_BODIES = {
    * slides on past a turn within a stride along at most this many of them, as far as a straight walk goes.
    */
   stretches: 3,
+  /**
+   * Nothing may be cut off (bodies.ts withBodies): where the bodies leave a place no longer joined to the door on the walking
+   * grid, the bodies this near it are the ones looked at, the nearest whose leaving out joins it again first.
+   */
+  healMetres: 25,
 } as const
