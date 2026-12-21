@@ -57,6 +57,18 @@ was 2 minutes before the map's night joined it).
 - **R191 (5), the pistol's row counting up after a shot**: the brass row counted a drawn gun's rounds in as if a
   rack had been taken; a drawn gun now shows its rounds at once (`src/game/fp/brass.test.ts`).
 
+- **R207, the two guns** (branch `home/hands`, 2026-12-21, after this page's rounds). The pistol was always slung with its
+  rounds when the first rack gave the rifle (R179 (1)), but only a fire press on the dry rifle drew it, and no step-mode
+  player pressed one. Now, the gun in hand empty and its last shot over, the hands draw the other if it holds rounds
+  (`drawOther`, called each tick in `advanceBreach` before the press); a rack, while the pistol in hand has rounds, fills
+  the slung rifle and leaves the hands as they are (`rackRifle`, `src/core/breach/hands.ts`); the scripted players read a
+  rack's room from it (`rackRoom`). The view carries the slung gun (`HudView.holstered`); the brass row shows it above
+  the gun in hand's row, dimmer (`BRASS.slungOpacity`), and the pistol comes up into the frame (`createDrawing`).
+  `src/core/breach/hands.test.ts` (three of its tests fail on the old `breach.ts`). Step-mode frames: night-step-31's
+  steps replayed to its 167th op, then a tick a step: the last rifle shot, the draw 9 ticks later with `gun.draw`, the
+  pistol up with its 5 (frames kept with the session that ran it). Where the rounds go, measured:
+  `docs/design/round-9/rounds.md`.
+
 ## What is half done
 
 - **Flares stay off** until the owner or the look lane gives them their picture and says draw or hold. Turn

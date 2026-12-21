@@ -21,7 +21,8 @@ import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { roomHolds, stepRoom } from '../breach/room.ts'
-import { armUnderMap, drawOther, heldMapInput, knocksMap, mapUpNow, outAtTheGate, rifleAtRack, stepMapNight } from '../breach/mapNight.ts'
+import { armUnderMap, drawOther, heldMapInput, knocksMap, mapUpNow, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
+import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { postsOf } from '../breach/posts.ts'
@@ -102,6 +103,15 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const lowered = b.mapNight !== undefined && mapUpNow(b, input)
   const clicked = lowered && input.fire
   const pressed = !atJob && !lowered && (input.fire || (!waking && before.fireHeld === true))
+  // R207 (the coordinating session's): the gun in hand empty and its last shot over, the hands change to the other by
+  // themselves if it holds rounds (drawOther), before any press, so no dry click is heard while the other is loaded.
+  if (b.armed && rounds === 0 && player.cooldown === 0) {
+    const other = drawOther({ ...b, player }, events)
+    if (other !== null) {
+      b = other
+      rounds = other.rounds
+    }
+  }
   if (pressed && b.armed && player.cooldown > 0) player = { ...player, fireHeld: true }
   // R53: unarmed, the fire key does nothing.
   if (pressed && b.armed && player.cooldown === 0) {
@@ -113,15 +123,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
       shotHit = shot.hit
       shotBigOne = shot.bigOne
       events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit, ...(shot.bigOne ? { bigOne: true as const } : {}), ...(b.mapNight === undefined ? {} : { gun: b.mapNight.gun, rounds }) })
-    } else {
-      // lane/way (R179 (1)): under the map's night a dry gun's press draws the holstered one, if it holds rounds.
-      const other = drawOther({ ...b, player, rounds }, events)
-      if (other === null) events.push({ kind: 'dryFire' })
-      else {
-        b = other
-        rounds = other.rounds
-      }
-    }
+    } else events.push({ kind: 'dryFire' })
   }
 
   b = { ...b, player, rounds }
@@ -352,18 +354,19 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
 function takeRack(level: BreachLevel, b: BreachState, station: SiteCell, events: GameEvent[]): BreachState {
   const rack = rackAt(level, b, station)
   if (rack === 0) return events.push({ kind: 'rackEmpty', station }), b
-  // lane/way (R179 (1)): under the map's night a rack's rounds are the rifle's: the hands draw it first (rifleAtRack).
+  // lane/way (R179 (1)): under the map's night a rack's rounds are the rifle's: the hands draw it first, or (R207) the slung
+  // rifle is filled while the pistol in hand has rounds (rackRifle).
   const firstRifle = b.mapNight !== undefined && b.mapNight.gun === 'pistol' && b.mapNight.holstered === undefined
   const drawn: GameEvent[] = []
-  const rifle = rifleAtRack(b, drawn)
-  const at = rifle === null ? b : rifle.state
-  const taken = Math.min(rack, rifle === null ? AMMO.doorRifle.holds - b.rounds : rifle.room)
+  const rifle = rackRifle(b, drawn)
+  const taken = Math.min(rack, rifle.room)
   if (taken === 0) return events.push({ kind: 'rifleFull', station }), b
   events.push(...drawn)
   const left = rack - taken
   const racksLeft = [...b.racksLeft.filter((r) => r.station !== station), ...(left > 0 ? [{ station, rounds: left }] : [])]
-  const next: BreachState = { ...takeFlares(at, station, events), armed: true, rounds: at.rounds + taken, racksTaken: left === 0 ? [...b.racksTaken, station] : b.racksTaken, racksLeft }
-  events.push({ kind: 'refilled', rounds: next.rounds, taken })
+  const filled = rifle.fill(taken)
+  const next: BreachState = { ...takeFlares(filled.state, station, events), armed: true, racksTaken: left === 0 ? [...b.racksTaken, station] : b.racksTaken, racksLeft }
+  events.push({ kind: 'refilled', rounds: filled.rounds, taken })
   if (firstRifle && next.mapNight?.gun === 'rifle') events.push({ kind: 'rifleTaken', rounds: next.rounds })
   return next
 }

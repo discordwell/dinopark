@@ -629,6 +629,11 @@ export const BRASS = {
    * its round at once.
    */
   fillSeconds: 0.14,
+  /**
+   * R207 (the coordinating session's, 2026-12-21: "The rounds display shows both weapons' rounds at all times"): the slung
+   * gun's row stands above the row of the gun in hand at this opacity, so the gun in hand is the brighter. [guess] Undo: 1.
+   */
+  slungOpacity: 0.6,
 } as const
 
 /**

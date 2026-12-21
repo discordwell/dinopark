@@ -124,8 +124,8 @@ export interface MapNight {
   readonly gun: Gun
   /**
    * R179 (1): "a rack's rounds are the rifle's, not the pistol's": once a rack has given the rifle, the pistol is
-   * holstered with what it held (and the rifle, when the pistol is drawn because the rifle ran dry). A press of fire with
-   * the gun in hand dry draws the other, if it holds any. Absent: one gun, the pistol.
+   * holstered with what it held (and the rifle, when the pistol is drawn because the rifle ran dry). R207: the gun in hand
+   * empty, the hands change to the other by themselves, if it holds any. Absent: one gun, the pistol.
    */
   readonly holstered?: { readonly gun: Gun; readonly rounds: number }
   readonly rings: readonly Ring[]
@@ -297,7 +297,7 @@ export type WayEvent =
    * `rounds` (the rack's, not the pistol's); the pistol is holstered with what it held.
    */
   | { readonly kind: 'rifleTaken'; readonly rounds: number }
-  /** R179 (1): the gun in hand was dry and a press drew the other (`gun`), holding `rounds`; at a rack, the rifle drawn to take its rounds. */
+  /** R207: the gun in hand was empty and the hands drew the other (`gun`) by themselves, holding `rounds`; at a rack, the rifle drawn to take its rounds. */
   | { readonly kind: 'drawn'; readonly gun: Gun; readonly rounds: number }
   /** The click with the map up: points of interest shown or hidden. */
   | { readonly kind: 'points'; readonly shown: boolean }

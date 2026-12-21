@@ -8,6 +8,7 @@ import { memberId } from '../../core/ids.ts'
 import { AGAIN_FILL, BREACH_HUD, EYES, NIGHT_PRINT, RED_WASH, SOCKETS, STRIKE_MARK } from '../../core/data/look.ts'
 import { VOICES } from '../../core/data/sound.ts'
 import { ammoOf, bearingOf, createMarks, doorPixels, facesRow, inScene, strikeMarks, strikeSvg, tellBearings } from './hud.ts'
+import { brassRow } from './brass.ts'
 import { guardDown } from '../../core/guardScene.ts'
 import { doorPicture } from './sockets.ts'
 import { youFace } from './you.ts'
@@ -234,7 +235,17 @@ describe('the brass under the sight', () => {
     expect(down.brass).not.toBeNull()
     expect(ammoOf(view([], {}, armed).hud, false).brass).not.toBeNull()
     const up = ammoOf(view([], {}, { ...armed, map: { raisedSeconds: 0.4 } as HudView['map'] }).hud, false)
-    expect(up).toEqual({ brass: null })
+    expect(up).toEqual({ brass: null, slung: null })
+  })
+
+  // R207 (the coordinating session's; night-step-31: "The pistol and its 5 rounds never showed again."): both guns' rounds.
+  it("shows the slung gun's row beside the gun in hand's, in that gun's own rounds, and nothing slung without one", () => {
+    const rifleInHand = { rounds: 0, roundsMax: 12, holstered: { gun: 'pistol' as const, rounds: 5, max: 7 } }
+    const both = ammoOf(view([], {}, rifleInHand).hud, false, 'rifle')
+    expect(both.slung).toEqual(brassRow(5, 7, false, 'pistol'))
+    expect(both.brass).toEqual(brassRow(0, 12, false, 'rifle'))
+    expect(ammoOf(view([], {}, { rounds: 5, roundsMax: 7 }).hud, false, 'pistol').slung).toBeNull()
+    expect(ammoOf(view([], {}, { ...rifleInHand, map: { raisedSeconds: 0.4 } as HudView['map'] }).hud, false)).toEqual({ brass: null, slung: null })
   })
 })
 

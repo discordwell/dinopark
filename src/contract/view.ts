@@ -17,7 +17,7 @@ import type { MapNoteKind, OpeningBeat } from './breach.ts'
 import type { BreachLevel } from './level.ts'
 import type { RoomView } from './room.ts'
 import type { DayReport } from './operations.ts'
-import type { MapNightView, WayView } from './way.ts'
+import type { Gun, MapNightView, WayView } from './way.ts'
 
 export interface Vec3 {
   readonly x: number
@@ -340,6 +340,11 @@ export interface LeadPlace {
 export interface HudView {
   readonly rounds: number
   readonly roundsMax: number
+  /**
+   * R207 (the coordinating session's, 2026-12-21): under the map's night once the rifle is found, the other gun, slung, its
+   * rounds and what it holds, for the rounds row shows both guns' rounds at all times. Absent: one gun.
+   */
+  readonly holstered?: { readonly gun: Gun; readonly rounds: number; readonly max: number }
   readonly detail: readonly { readonly member: MemberId; readonly name: string; readonly state: 'withYou' | 'waiting' | 'dead' | 'culled' | 'injured' }[]
   readonly prompt: Prompt | null
   /** How far a hold at a relay or a gate has gone, 0 to 1, or null when nothing is held. */

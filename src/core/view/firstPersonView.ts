@@ -1840,6 +1840,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // Look round seventeen (gameplay twelve's 21:00Z (6)): what the rifle holds is the rules' (12 with 05's rifle at the door, decision 8).
     // lane/way (08 section 3.3): under the map's night, what the gun in your hands holds (the pistol's, until a rack's rifle).
     roundsMax: b.armed ? gunHolds(b) : 0,
+    // R207: the slung gun's rounds beside them.
+    ...(b.armed && b.mapNight?.holstered !== undefined ? { holstered: { ...b.mapNight.holstered, max: gunHolds({ mapNight: { ...b.mapNight, gun: b.mapNight.holstered.gun } }) } } : {}),
     detail: detailRows(act),
     prompt: promptOf(act),
     // A hold's share as a bar under the crosshair: the gate's, and (look's ask of 2026-12-18 07:48Z, both
