@@ -152,20 +152,22 @@ export const PISTOL = {
  */
 export const MAP_LIE = {
   /**
-   * [guess] The wrecks and the town's locked gate are found on coming within this many metres of the pad's middle or of
-   * the gate with nothing walled between (the night's fog is black by about 30 m). Undo: any number; 0 never finds them.
+   * [guess] With MAP_LIE.seen null, the wrecks are found on coming within this many metres of the pad's middle with
+   * nothing walled between (the night's fog is black by about 30 m); the town's gate was too, before R200. Undo: any
+   * number; 0 never finds them.
    */
   findMetres: 30,
   /**
    * The coordinating session's ruling B (2026-12-20, R195): passing near without seeing is not finding. The airstrip's
    * first objective turns when a wreck has been seen, or when you have reached the radio (within PLAYER.useRangeMetres);
-   * the town's gate is found the same way, seen or reached (MAP_LIE.gateReachMetres). Seen: some point of it (each wall
+   * the town's gate when its name has been read from its front for as long (R200, PLACE_SIGNS.gateName), or you stand at
+   * it (within MAP_LIE.gateReachMetres of WayLevel.town.at, on its park side). Seen: some point of it (each wall
    * end of its body, WAY_BODIES, and its middle) inside the frame (half NIGHT_PRINT.fovDegrees either side of your look,
    * the narrowest frame a window shows), no farther than `metres` (the fog's reach: NIGHT_PRINT.far is 34 m and the fog
    * is black by about 30), nothing but itself walled between, for `holdSeconds` together. A step-mode player on
    * sprawling (night-step-22) passed within 30 m of the pad walking past it and the objective turned with no wreck seen.
-   * [guess] both numbers. Undo: null (found on coming within `findMetres` of the pad's middle or the gate's, nothing
-   * walled between, as before 2026-12-20).
+   * [guess] both numbers. Undo: null (the wrecks found on coming within `findMetres` of the pad's middle, nothing walled
+   * between, as before 2026-12-20; the gate as R200 has it, held for no time).
    */
   seen: { metres: 30, holdSeconds: 0.5 } as { readonly metres: number; readonly holdSeconds: number } | null,
   /**
@@ -175,9 +177,10 @@ export const MAP_LIE = {
   jobLamps: true as boolean,
   /**
    * [guess] R178 (2), R196 (the coordinating session's ruling C, 2026-12-20): an untried radio calls by itself this long
-   * after the wrecks are found (on finding the town's gate shut, at once), and its answer, his line, crosses the
-   * airstrip's ring. The lockdown's moment comes as the radio's answer ends, pressed or not, so his words and the
-   * character's never stand on the screen together. Undo: 0 (the radio calls with the wrecks).
+   * after the wrecks are found, and its answer, his line, crosses the airstrip's ring. The lockdown's moment comes as the
+   * radio's answer ends, pressed or not, so his words and the character's never stand on the screen together. R200
+   * (ruling G): the radio is the airfield's alone; the town's gate found shut brings the lockdown's moment at once, with no
+   * radio and no cross. Undo: 0 (the radio calls with the wrecks).
    */
   lockdownAfterSeconds: 8,
   /** [guess] The lockdown's moment holds the screen's attention this long (the hands ring the sensors). Undo: any number. */
@@ -288,6 +291,13 @@ export const WAY_BODIES = {
  *   puts you on its ring.
  * Each sign is a named thing: within BEARINGS.signMetres of it a raise settles the circle (08 section 2.3).
  * Undo: `names` null (no word on the paper or at the place, the airfield ringed at the pad's middle, as before 2026-12-20).
+ * - `gateName`, the coordinating session's ruling G (2026-12-20, R200): the town's gate is found only from its front, where
+ *   its name reads (src/core/breach/wayBodies.ts gateNameInView). The checker's walk on sprawling found it from its side
+ *   41 m out, with only an end wall behind bunting in view. The name on its lintel, as gate.containment's boards stand:
+ *   its face `out` metres from the gate's middle on the park's side, `halfWide` metres either side of its middle (the
+ *   words' outer ends). It reads within `readMetres` of its middle, from no more than `offSquareDegrees` off square-on
+ *   (beyond that its letters, lit boxes 0.85 m deep, are read edge-on). [guess] `offSquareDegrees`. Undo: the code before
+ *   R200 (any point of the gate's body in view, as a wreck is seen).
  */
 export const PLACE_SIGNS = {
   names: { airfield: 'Airfield', town: 'Town gate' } as { readonly airfield: string; readonly town: string } | null,
@@ -296,6 +306,7 @@ export const PLACE_SIGNS = {
   postsApart: 1.6,
   postRadius: 0.1,
   readMetres: 30,
+  gateName: { out: 2.05, halfWide: 6, offSquareDegrees: 60 },
 } as const
 
 /**

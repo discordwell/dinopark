@@ -24,7 +24,7 @@ import { costFrom, fieldTo } from './way.ts'
 import { openingPoint } from './opening.ts'
 import { mendApproaches } from './wayApproach.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
-import { inView, onThing, wayColliders } from './wayBodies.ts'
+import { atTheGate, gateNameInView, inView, onThing, wayColliders } from './wayBodies.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { createColliderSet } from '../geom/colliders.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -424,20 +424,13 @@ function found(level: BreachLevel, b: BreachState, to: Vec2, sights: readonly Ve
 }
 
 /**
- * R195 (ruling B, MAP_LIE.seen): the first objective at a place turns when its thing has stood in view (`inView`) for
+ * R195 (ruling B, MAP_LIE.seen): the first objective at a place turns when its thing has stood in view (`inSight`) for
  * MAP_LIE.seen.holdSeconds together, or you have reached it (`reached`). Returns whether it turns now and the tick it has
  * stood in view since (undefined when it is not in view, or once it has turned).
  */
-function turnsNow(level: BreachLevel, way: WayLevel, b: BreachState, what: 'wreck' | 'gate', since: Tick | undefined, reached: boolean): { readonly now: boolean; readonly since: Tick | undefined } {
-  const seen = MAP_LIE.seen
-  if (seen === null) {
-    const now = what === 'wreck'
-      ? found(level, b, way.airfield.at, [way.airfield.at, cellCentreWorld(level.strongpointStep, level.cellWorldMetres)])
-      : found(level, b, way.town.gate.at, [way.town.at])
-    return { now, since: undefined }
-  }
-  const viewing = inView(level, way, b.player, what) ? (since ?? b.tick) : undefined
-  const now = (b.player.underground === null && reached) || (viewing !== undefined && b.tick - viewing >= ticksOf(seen.holdSeconds))
+function turnsNow(b: BreachState, inSight: boolean, since: Tick | undefined, reached: boolean): { readonly now: boolean; readonly since: Tick | undefined } {
+  const viewing = inSight ? (since ?? b.tick) : undefined
+  const now = (b.player.underground === null && reached) || (viewing !== undefined && b.tick - viewing >= ticksOf(MAP_LIE.seen?.holdSeconds ?? 0))
   return { now, since: now ? undefined : viewing }
 }
 
@@ -448,13 +441,14 @@ function withSince(n: MapNight, key: 'wreckInViewSince' | 'gateInViewSince', tic
 }
 
 /**
- * One tick of the lie. The first objective turns at the airstrip on a wreck seen or the radio reached, at the town on its
- * gate seen or reached (R195). The radio answers a press with his line; untried, it calls by itself
- * MAP_LIE.lockdownAfterSeconds after the wrecks, or at once when the town's gate is found shut (R191 (2)). Its first
- * answer crosses the airstrip's ring, so the cross comes with his words (R196). The lockdown's moment comes once, as that
- * answer ends: it rings every job, all at once (crossed where pulled already), and the character's line stands with it
- * (R197, LOCKDOWN). Each job pulled crosses its ring. When all but MAP_LIE.leftOver are pulled the town's gate begins to
- * open. Every change of the rings is new to the map's prompt.
+ * One tick of the lie. The first objective turns at the airstrip on a wreck seen or the radio reached (R195), at the town
+ * on its name read from its front or on standing at it (R200). The radio answers a press with his line; untried, it calls
+ * by itself MAP_LIE.lockdownAfterSeconds after the wrecks (R191 (2)), and never for the town's gate (R200). Its first
+ * answer crosses the airstrip's ring, so the cross comes with his words (R196). The lockdown's moment comes once: at the
+ * town's gate as it is found shut, or else as the radio's first answer ends (R196, R200). It rings every job, all at once
+ * (crossed where pulled already), and the character's line stands with it (R197, LOCKDOWN). Each job pulled crosses its
+ * ring. When all but MAP_LIE.leftOver are pulled the town's gate begins to open. Every change of the rings is new to the
+ * map's prompt.
  */
 function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNight, pressedUse: boolean, events: GameEvent[]): MapNight {
   const tick = b.tick
@@ -462,9 +456,11 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
   const changed = (): void => {
     n = { ...n, newAt: tick }
   }
-  // R195 (B): the wrecks, on seeing one, or on reaching the radio.
+  // R195 (B): the wrecks, on seeing one, or on reaching the radio. MAP_LIE.seen null: on coming near, as before it.
   if (n.wrecksFound === undefined) {
-    const t = turnsNow(level, way, b, 'wreck', n.wreckInViewSince, distance(b.player.at, way.airfield.radio) <= PLAYER.useRangeMetres)
+    const t = MAP_LIE.seen === null
+      ? { now: found(level, b, way.airfield.at, [way.airfield.at, cellCentreWorld(level.strongpointStep, level.cellWorldMetres)]), since: undefined }
+      : turnsNow(b, inView(level, way, b.player), n.wreckInViewSince, distance(b.player.at, way.airfield.radio) <= PLAYER.useRangeMetres)
     n = withSince(n, 'wreckInViewSince', t.since)
     if (t.now) {
       events.push({ kind: 'wrecksFound', at: way.airfield.at })
@@ -477,10 +473,10 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
     events.push({ kind: 'radio', at: way.airfield.radio, why: radioWhy() })
     n = { ...n, radioAt: tick }
   }
-  // The town's gate, locked, on seeing it or reaching it (R195), not once it has begun to open.
+  // R200 (G): the town's gate, locked, on its name read from its front or on standing at it, not once it has begun to open.
   let gateFoundNow = false
   if (n.gateFound === undefined && n.gateOpens === undefined) {
-    const t = turnsNow(level, way, b, 'gate', n.gateInViewSince, distance(b.player.at, way.town.gate.at) <= MAP_LIE.gateReachMetres)
+    const t = turnsNow(b, gateNameInView(level, way, b.player), n.gateInViewSince, atTheGate(way, b.player.at))
     n = withSince(n, 'gateInViewSince', t.since)
     gateFoundNow = t.now
   }
@@ -490,8 +486,9 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
   }
   // lane/room: under the room the room is the one objective, ringed from the checkpoint (startRings): no call, no lockdown.
   if (level.room === undefined) {
-    // R191 (2): the lie turns with a sound and his words. Untried, the radio calls on its own, heard from where it stands.
-    const calls = n.radioAt === undefined && (gateFoundNow || (n.wrecksFound !== undefined && tick - n.wrecksFound >= ticksOf(MAP_LIE.lockdownAfterSeconds)))
+    // R191 (2): the lie turns with a sound and his words. Untried, the radio calls on its own, heard from where it stands;
+    // R200 (G): only at the airfield, after the wrecks.
+    const calls = n.radioAt === undefined && n.wrecksFound !== undefined && tick - n.wrecksFound >= ticksOf(MAP_LIE.lockdownAfterSeconds)
     if (calls) {
       events.push({ kind: 'radio', at: way.airfield.radio, why: radioWhy() })
       n = { ...n, radioAt: tick }
@@ -502,10 +499,11 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
       n = { ...n, rings: n.rings.map((r) => (r.kind === 'airfield' ? { ...r, crossed: true, since: tick } : r)) }
       changed()
     }
-    // The lockdown's moment, once, as the radio's answer ends (R196): where the first objective turned first.
-    const turned = n.wrecksFound !== undefined || n.gateFound !== undefined
-    if (n.lockdown === undefined && turned && n.radioAt !== undefined && tick - n.radioAt >= ticksOf(RADIO.answerSeconds)) {
-      const at = n.gateFound !== undefined && (n.wrecksFound === undefined || n.gateFound <= n.wrecksFound) ? 'town' : 'airfield'
+    // The lockdown's moment, once: at the town's gate as it is found shut (R200), the line about the gate before you; else
+    // at the airfield as the radio's answer ends (R196). Told at the gate, the airfield's radio later brings only its words.
+    const answered = n.wrecksFound !== undefined && n.radioAt !== undefined && tick - n.radioAt >= ticksOf(RADIO.answerSeconds)
+    if (n.lockdown === undefined && (gateFoundNow || answered)) {
+      const at = gateFoundNow ? 'town' : 'airfield'
       const jobs = doorRelaysOf(level).map((job) => ({ kind: 'job' as const, cell: level.relays.find((r) => r.id === job)!.cell, job, crossed: b.relaysOn[job] === true, since: tick }))
       events.push({ kind: 'lockdown', at }, { kind: 'rings', why: 'lockdown' })
       n = { ...n, lockdown: { tick, at }, rings: [...n.rings, ...jobs] }

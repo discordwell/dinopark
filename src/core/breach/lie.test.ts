@@ -106,18 +106,58 @@ describe.each(REFERENCE_PARK_NAMES)('the lie on %s', (name) => {
     expect(RADIO.aviary).toBe('Oh we had to turn back')
   })
 
-  // R191 (2), 2026-12-20: the town first now brings the radio's call too, from the airstrip (it was silent there). R196: its
-  // words cross the airstrip's ring there too, and the moment comes as they end.
-  it('at the town first: the gate is found locked, the radio calls from the airstrip, and the moment comes there as it ends', () => {
+  // The coordinating session's ruling G (2026-12-20, R200; the checker's frames 296, 302 and 423: at the gate the radio
+  // spoke at once from about 400 m away and the airfield was crossed, though the player had never seen a wreck or touched
+  // the radio). At the gate the character's line is about the gate before them and the jobs are ringed; the radio and the
+  // airfield's cross are the airfield's alone.
+  it('at the town first: the gate found shut brings the character\'s line and the job rings, with no radio and no cross', () => {
     const there = play(at(start, way.town.at), 1)
     expect(kinds(there.events)).toContain('gateShut')
-    expect(there.events.filter((e) => e.kind === 'radio')).toEqual([{ kind: 'radio', at: way.airfield.radio, why: 'storm' }])
-    expect(breachView(there.act, []).way?.answer).toMatchObject({ line: RADIO.storm, by: 'radio' })
-    expect(airfieldCrossed(there.act)).toBe(true)
-    expect(kinds(there.events)).not.toContain('lockdown')
-    const moment = play(there.act, ticks(RADIO.answerSeconds) + 1)
-    expect(moment.events.filter((e) => e.kind === 'lockdown')).toEqual([{ kind: 'lockdown', at: 'town' }])
-    expect(breachView(moment.act, []).way?.lockdown).toMatchObject({ at: 'town', line: LOCKDOWN.draftLine, by: 'you' })
+    expect(there.events.filter((e) => e.kind === 'lockdown')).toEqual([{ kind: 'lockdown', at: 'town' }])
+    expect(kinds(there.events)).not.toContain('radio')
+    expect(airfieldCrossed(there.act)).toBe(false)
+    expect(there.act.breach.mapNight!.rings.filter((r) => r.kind === 'job').map((r) => r.job).sort()).toEqual([...jobs].sort())
+    const said = breachView(there.act, []).way
+    expect(said?.lockdown).toMatchObject({ at: 'town', line: LOCKDOWN.draftLine, by: 'you' })
+    expect(said?.answer).toBeUndefined()
+    // Waiting there brings no radio: the airfield stays ringed and not crossed.
+    const waited = play(there.act, ticks(MAP_LIE.lockdownAfterSeconds + RADIO.answerSeconds + LOCKDOWN.lineSeconds) + 2)
+    expect(kinds(waited.events)).not.toContain('radio')
+    expect(airfieldCrossed(waited.act)).toBe(false)
+    expect(breachView(waited.act, []).way?.answer).toBeUndefined()
+  })
+
+  it('then the airfield: the radio reached, or used, brings his words and the cross, and no second lockdown', () => {
+    // The gate's line has been read and gone by the time you reach the airfield, hundreds of metres off.
+    const told = play(at(start, way.town.at), ticks(LOCKDOWN.lineSeconds) + 2).act
+    expect(breachView(told, []).way?.lockdown).toBeUndefined()
+    // Reached, untried: it calls by itself after the wrecks, as it does at the airfield first.
+    const reached = play(at(told, step), 1)
+    expect(kinds(reached.events)).toContain('wrecksFound')
+    expect(airfieldCrossed(reached.act)).toBe(false)
+    const called = play(reached.act, ticks(MAP_LIE.lockdownAfterSeconds) + 1)
+    expect(called.events.filter((e) => e.kind === 'radio')).toEqual([{ kind: 'radio', at: way.airfield.radio, why: 'storm' }])
+    expect(airfieldCrossed(called.act)).toBe(true)
+    expect(breachView(called.act, []).way?.answer).toMatchObject({ line: RADIO.storm, by: 'radio' })
+    const after = play(called.act, ticks(RADIO.answerSeconds + LOCKDOWN.lineSeconds) + 2)
+    expect(kinds(after.events)).not.toContain('lockdown')
+    expect(breachView(after.act, []).way?.lockdown).toBeUndefined()
+    // Used: its words and the cross at once, and nothing after them.
+    const pressed = play(at(told, way.airfield.radio), 2, IDLE_INPUT, { ...IDLE_INPUT, use: true })
+    expect(pressed.events.filter((e) => e.kind === 'radio')).toEqual([{ kind: 'radio', at: way.airfield.radio, why: 'storm' }])
+    expect(airfieldCrossed(pressed.act)).toBe(true)
+    expect(breachView(pressed.act, []).way?.lockdown).toBeUndefined()
+    expect(kinds(play(pressed.act, ticks(RADIO.answerSeconds + LOCKDOWN.lineSeconds) + 2).events)).not.toContain('lockdown')
+  })
+
+  it('at the airfield first, the town\'s gate found later brings no radio and no second moment', () => {
+    const there = play(at(start, step), 1)
+    const told = play(there.act, ticks(MAP_LIE.lockdownAfterSeconds + RADIO.answerSeconds) + 2).act
+    expect(told.breach.mapNight!.lockdown?.at).toBe('airfield')
+    const gate = play(at(told, way.town.at), ticks(RADIO.answerSeconds) + 2)
+    expect(kinds(gate.events)).toContain('gateShut')
+    expect(kinds(gate.events)).not.toContain('radio')
+    expect(kinds(gate.events)).not.toContain('lockdown')
   })
 
   it('R191 (2): the lie turns with a sound and his words: untried, the radio calls before the jobs are ringed; tried, it does not call again', () => {
