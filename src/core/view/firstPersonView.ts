@@ -12,7 +12,7 @@ import type { PenId } from '../../contract/ids.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { ActorId, MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
-import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
+import { exhibitSignSpot, gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
@@ -233,7 +233,9 @@ function viewEntities(park: ParkState, m: number, near: (c: SiteCell) => boolean
     out.push(entity(`view:${view.id}`, view.kind === 'deck' ? 'platform.deck' : 'platform.viewing', on(at), { facing }))
     const sign = assetSpec('platform.viewing').size[0] / 2
     out.push(entity(`view:${view.id}:bench`, 'prop.bench', v3(at.x - exact.cos(facing) * (sign + 1.2), 0, at.z + exact.sin(facing) * (sign + 1.2)), { facing }))
-    out.push(entity(`view:${view.id}:sign`, 'prop.sign.exhibit', v3(at.x + exact.cos(facing) * sign, 0, at.z - exact.sin(facing) * sign), { facing }))
+    // R212: off the walk's paving, where its board's body closes no step (geometry.ts exhibitSignSpot).
+    const spot = exhibitSignSpot(facing)
+    out.push(entity(`view:${view.id}:sign`, 'prop.sign.exhibit', v3(at.x + exact.cos(facing) * spot.x + exact.sin(facing) * spot.z, 0, at.z - exact.sin(facing) * spot.x + exact.cos(facing) * spot.z), { facing }))
   }
   return out
 }

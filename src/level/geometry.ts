@@ -25,6 +25,34 @@ import * as exact from '../core/geom/exactMath.ts'
 
 // ---------------------------------------------------------------- cell facts shared with the generator
 
+/**
+ * Where a viewing point's exhibit sign stands, in the view's own frame (local +Z toward the pen's middle, turned by
+ * `facing` as the platform is): at the viewing platform's end along its local X, moved toward the pen as little as keeps
+ * its board (R212's body) off the walk's line. A feeding deck stands where the walk runs through its cell along the pen's
+ * side, so at the platform's end, on its axis, the sign stood on the walk's line and its board closed the step (674
+ * boards on a walk's or a road's line over the 63 way parks' 126 nights; `src/core/frontback/night.test.ts`). The walk's
+ * lines run through a cell's middle along the axes; the board keeps a walker's radius and `EXHIBIT_OFF_LINE` clear of
+ * both. On the 63 way parks every deck's sign stands 1 m toward the pen or, turned 11 degrees, where it stood. Shared by
+ * the night's picture (firstPersonView.ts viewEntities) and the board's body (buildGeometry) so the two stand together.
+ */
+export function exhibitSignSpot(facing: number): { readonly x: number; readonly z: number } {
+  const x = (assetSpec('platform.viewing').size[0] as number) / 2
+  const { half, depth } = NIGHT_BODIES.exhibit
+  const [c, s] = [exact.cos(facing), exact.sin(facing)]
+  // The board's two ends (its capsule's), as offsets from the cell's middle, and how far it keeps from each axis.
+  const clearOfLines = (z: number): number => {
+    const ends = [x - half + depth / 2, x + half - depth / 2].map((ex) => ({ x: ex * c + z * s, z: -ex * s + z * c }))
+    const off = (k: 'x' | 'z'): number => (Math.sign(ends[0]![k]) === Math.sign(ends[1]![k]) ? Math.min(Math.abs(ends[0]![k]), Math.abs(ends[1]![k])) : 0)
+    return Math.min(off('x'), off('z')) - depth / 2
+  }
+  for (let k = 0; k <= 200; k++) if (clearOfLines(k * 0.05) >= LEVEL.agentRadius + EXHIBIT_OFF_LINE - 1e-9) return { x, z: k * 0.05 }
+  return { x, z: 0 }
+}
+
+/** Metres past a walker's radius an exhibit sign's board keeps from the walk's line (exhibitSignSpot). */
+const EXHIBIT_OFF_LINE = 0.2
+
+
 /** A building's doorway: the footprint cell you stand in, and the cell outside it you step to. */
 export interface Door {
   readonly inside: SiteCell
@@ -390,8 +418,8 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
     // R212 (ruling S): its exhibit sign's board.
     if (NIGHT_BODIES.on) {
       const e = NIGHT_BODIES.exhibit
-      const sx = (assetSpec('platform.viewing').size[0] as number) / 2
-      wall(`signBoard:view:${view.id}`, world(sx - e.half + e.depth / 2, 0), world(sx + e.half - e.depth / 2, 0), e.depth, false)
+      const spot = exhibitSignSpot(f)
+      wall(`signBoard:view:${view.id}`, world(spot.x - e.half + e.depth / 2, spot.z), world(spot.x + e.half - e.depth / 2, spot.z), e.depth, false)
     }
   }
 

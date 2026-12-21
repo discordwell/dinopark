@@ -273,6 +273,14 @@ export function nightLife(site: Site, meadow: MeadowView, given: readonly Entity
     const [w, , d] = assetSpec(e.asset).size
     return boxes.every((b) => exact.hypot2(b.x - e.at.x, b.z - e.at.z) > RELAY_PAD.clearMetres + exact.hypot2(w, d) / 2)
   }
-  const laid = life.night.filter(clearOf([...given.filter((e) => isFixture(e) && !gone.has(e.key)).map(at), ...boxes])).filter(offPads).filter((e) => !keepOut(at(e)))
+  // R212: nor through an exhibit sign's board, which has a body too (a kiosk stood through one on optimiser 59 once the
+  // sign stood off the walk's line, geometry.ts exhibitSignSpot).
+  const signs = given.filter((e) => e.asset === 'prop.sign.exhibit')
+  const offSigns = (e: EntityView): boolean => {
+    if (!NIGHT_BODIES.on || !BODIED.has(e.asset)) return true
+    const [w, , d] = assetSpec(e.asset).size
+    return signs.every((g) => exact.hypot2(g.at.x - e.at.x, g.at.z - e.at.z) > NIGHT_BODIES.exhibit.half + exact.hypot2(w, d) / 2)
+  }
+  const laid = life.night.filter(clearOf([...given.filter((e) => isFixture(e) && !gone.has(e.key)).map(at), ...boxes])).filter(offPads).filter(offSigns).filter((e) => !keepOut(at(e)))
   return { laid, down }
 }
