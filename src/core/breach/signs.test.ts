@@ -20,7 +20,7 @@ import { atTheDoor } from '../testing/cut.ts'
 import { referencePark, REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { levelColliders } from '../../level/geometry.ts'
-import { withWay } from './mapNight.ts'
+import { wayLevelOf, withWay } from './mapNight.ts'
 
 function armed(name: (typeof REFERENCE_PARK_NAMES)[number]): BreachAct {
   const found = referencePark(name)
@@ -54,13 +54,18 @@ describe.each(REFERENCE_PARK_NAMES)('R194 (A) on %s', (name) => {
     const view = breachView(start, []).way!
     // R202 (I): and each sensor's, sensorSigns.test.ts.
     expect(view.signs.filter((s) => s.place !== 'sensor').map((s) => [s.place, s.name])).toEqual([['airfield', 'Airfield'], ['town', 'Town gate']])
-    // Among the wrecks: within sight's reach of both, and in sight of the radio.
-    for (const w of way.airfield.wrecks) expect(distance(airfield.at, w.at)).toBeLessThan(PLACE_SIGNS.readMetres / 2)
+    // Among the wrecks: within sight's reach of both, and in sight of the radio. Map night round five: where a sensor's sign
+    // stands within PLACE_SIGNS.board.besideMetres of that place, the airfield's box goes onto its mast (compact's first;
+    // signShape.test.ts), still in sight of the radio; the place it was chosen at is among the wrecks.
+    const found = referencePark(name)
+    const chosen = wayLevelOf(atTheDoor(nightOf(found.park, found.seed as Seed).act)).signs!.find((s) => s.place === 'airfield')!
+    expect(distance(chosen.at, airfield.at)).toBeLessThanOrEqual(airfield.beside === true ? PLACE_SIGNS.board.besideMetres : 0)
+    for (const w of way.airfield.wrecks) expect(distance(chosen.at, w.at)).toBeLessThan(PLACE_SIGNS.readMetres / 2)
     expect(lineOfSight(levelColliders(start.level), airfield.at, way.airfield.radio)).toBe(true)
     expect([town.at, town.yaw]).toEqual([way.town.gate.at, way.town.gate.yaw])
     // Coming the way the apron faces, it is in sight and read from its reading distance in.
     for (const d of [10, 20, PLACE_SIGNS.readMetres - 1]) {
-      const p = add(airfield.at, scale(forward(airfield.yaw), d))
+      const p = add(chosen.at, scale(forward(chosen.yaw), d))
       expect(lineOfSight(levelColliders(start.level), p, airfield.at), `${d} m out`).toBe(true)
     }
   })

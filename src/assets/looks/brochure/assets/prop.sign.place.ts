@@ -13,6 +13,11 @@
 // word (PLACE_SIGNS.board, boardHalf), the whole word lit on each of its four sides, nothing crossing anything, so from
 // every direction one side is no more than 45 degrees off square-on. It stands at PLACE_SIGNS.board.y, set from what is
 // drawn near the signs over the 63 way parks (tools/sign-height.ts). A sensor's job's mast runs up through it.
+//
+// Map night round five (the cold check of round four at compact's airfield: the first sensor's box, set low beside the
+// airfield's, filled the view at eye level and hid AIRFIELD from three sides): `beside`, a box over another's, as the
+// airfield's on the mast of a sensor within PLACE_SIGNS.board.besideMetres of it, its posts the sensor's own run up
+// through the sensor's box; a sensor's by the town's gate stands as high (PLACE_SIGNS.board.y.beside).
 import { boardHalf, boardY, PLACE_SIGNS } from '../../../../core/data/mapNight.ts'
 import { invisiblePivot } from '../definition.ts'
 import { placeSign } from '../../../../core/view/placeName.ts'
@@ -34,7 +39,7 @@ export default define('prop.sign.place', (press, variant) => {
   const { name } = sign
   const m = new Cut(press)
   const { letterMetres } = PLACE_SIGNS.board
-  // A sensor's board stands over its job's box (`overBox`), low beside the airfield's (`beside`); the airfield's on its apron.
+  // A sensor's board stands over its job's box (`overBox`); the airfield's on its apron, or over a sensor's box on its mast (`beside`).
   const y = boardY({ place: sign.overBox ? 'sensor' : 'airfield', beside: sign.beside })
   const half = boardHalf(name)
   const foot = y - BOARD.tall / 2 - BOARD.rim

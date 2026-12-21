@@ -101,7 +101,8 @@ describe.each(REFERENCE_PARK_NAMES)('R202 (I) and R203 (J) on %s', (name) => {
   })
 
   it('a raise within BEARINGS.signMetres of a sensor\'s sign settles the circle once the lockdown has named it, not before', () => {
-    const s = sensors[0]!
+    // A sensor's sign with no other named thing by it (compact's first carries the airfield's box on its mast, which settles it before the lockdown).
+    const s = sensors.find((x) => way.named.every((n) => n.kind === 'sensor' || distance(n.at, add(x.at, scale(forward(x.yaw), 2))) > BEARINGS.signMetres))!
     const near = add(s.at, scale(forward(s.yaw), 2))
     const loose = (act: BreachAct): BreachAct => ({ ...act, breach: { ...act.breach, player: { ...act.breach.player, at: near, inside: null, underground: null }, mapNight: { ...act.breach.mapNight!, bearings: { ...act.breach.mapNight!.bearings, circleMetres: BEARINGS.loosest.circleMetres } } } })
     const raised = (act: BreachAct): number => {
