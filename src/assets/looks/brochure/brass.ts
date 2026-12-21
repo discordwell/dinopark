@@ -54,17 +54,15 @@ export function rifleRound(ctx: CanvasRenderingContext2D, x: number, y: number, 
   }
   ctx.save()
   line(0, 4, 5, 9, black)
-  if (live) {
-    line(1, 1, 3, 4, black)
-    line(2, 0, 1, 2, copper)
-    line(1, 2, 3, 2, copper)
-    line(1, 4, 3, 7, gold)
-    line(1, 5, 1, 6, edge)
-    line(0, 12, 5, 1, edge)
-  } else {
-    for (const i of [0, 4]) line(i, 5, 1, 7, '#607572')
-    for (const j of [5, 12]) line(0, j, 5, 1, '#809491')
-  }
+  // R218 (the coordinating session's, 2026-12-21; night-step-41 to -43: three players read the spent places, hollow
+  // squares, as "unreadable boxes", "□□□□ □□□"): a spent round is the round's own shape in the dark, its place kept.
+  const [tip, body, rim] = live ? [copper, gold, edge] : SPENT
+  line(1, 1, 3, 4, black)
+  line(2, 0, 1, 2, tip)
+  line(1, 2, 3, 2, tip)
+  line(1, 4, 3, 7, body)
+  if (live) line(1, 5, 1, 6, edge)
+  line(0, 12, 5, 1, rim)
   ctx.restore()
 }
 
@@ -108,16 +106,45 @@ export function heavyShell(ctx: CanvasRenderingContext2D, x: number, y: number) 
 
 /** Short round nose, on the same 5 × 13 seat and baseline as rifleRound. */
 export function pistolRound(ctx: CanvasRenderingContext2D, x: number, y: number, live: boolean) {
-  if (!live) return rifleRound(ctx, x, y, false)
+  const [tip, body, rim] = live ? [copper, gold, edge] : SPENT
   ctx.save()
   ctx.fillStyle = black
   ctx.fillRect(x, y + 3, 5, 10)
-  ctx.fillStyle = copper
+  ctx.fillStyle = tip
   ctx.fillRect(x + 1, y + 3, 3, 3)
-  ctx.fillStyle = gold
+  ctx.fillStyle = body
   ctx.fillRect(x + 1, y + 6, 3, 5)
-  ctx.fillStyle = edge
-  ctx.fillRect(x + 1, y + 6, 1, 5)
+  ctx.fillStyle = rim
+  if (live) ctx.fillRect(x + 1, y + 6, 1, 5)
   ctx.fillRect(x, y + 12, 5, 1)
   ctx.restore()
 }
+
+/** R218: a spent round's tip, body and rim, the round's shape in greys (the rifle's and the pistol's). */
+export const SPENT = ['#3c4a48', '#46524f', '#607572'] as const
+
+/**
+ * R218 (night-step-41 to -43: none of three players knew which row of rounds was the gun in hand): the gun a row of
+ * rounds belongs to, drawn at the row's start in `w` by 13 print pixels on the rounds' baseline, light on the plate.
+ */
+export function gunMark(ctx: CanvasRenderingContext2D, x: number, y: number, gun: 'rifle' | 'pistol') {
+  const ink = '#c3d0cc'
+  ctx.save()
+  ctx.fillStyle = ink
+  if (gun === 'pistol') {
+    // Slide, then the grip down and back under it.
+    ctx.fillRect(x, y + 4, 7, 2)
+    ctx.fillRect(x + 1, y + 6, 3, 1)
+    ctx.fillRect(x + 1, y + 7, 2, 3)
+  } else {
+    // Barrel and body, the magazine under it, the stock down at the back.
+    ctx.fillRect(x, y + 5, 11, 2)
+    ctx.fillRect(x + 7, y + 7, 4, 1)
+    ctx.fillRect(x + 6, y + 7, 1, 3)
+    ctx.fillRect(x + 10, y + 7, 1, 2)
+  }
+  ctx.restore()
+}
+
+/** R218: the print pixels a row's gun mark takes before its rounds (gunMark's widest, the rifle's, and a gap). */
+export const GUN_MARK = 12
