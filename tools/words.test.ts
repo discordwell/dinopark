@@ -29,7 +29,7 @@ import { watchPlayer, type Watched } from '../src/core/testing/watch.ts'
 import { flowAt } from '../src/core/view/fbFlow.ts'
 import { FRESH_EYE, glimpse, type Glimpse } from '../src/core/view/shown.ts'
 import { endNight } from '../src/game/app/testDoor.ts'
-import { watchNight, type WatchedNight } from './nightEye.ts'
+import { waitingAtTheDoor, watchNight, type WatchedNight } from './nightEye.ts'
 const root = join(import.meta.dirname, '..')
 
 /**
@@ -142,7 +142,11 @@ beforeAll(() => {
   ]
 }, 480_000)
 beforeAll(() => {
-  mapNights = REFERENCE_PARK_NAMES.map((name) => watchNight(name, 'firstTimer', NIGHT_EVERY_TICKS, 'map'))
+  // Map night round three (R206): and each a tick after control comes back, before M is pressed (waitingAtTheDoor).
+  mapNights = REFERENCE_PARK_NAMES.map((name) => {
+    const night = watchNight(name, 'firstTimer', NIGHT_EVERY_TICKS, 'map')
+    return { ...night, frames: [waitingAtTheDoor(name), ...night.frames] }
+  })
 }, 240_000)
 
 const dayRow = (id: string): boolean => COINED.find((r) => r.id === id)?.half === 'day'

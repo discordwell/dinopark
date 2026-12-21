@@ -24,9 +24,9 @@ import { Cut, define, gold, ink, instance, lettering, PI, tile } from '../kit.ts
  * letter eight rows tall, a stroke more than one, a letter's opening and the gap between letters about one (look-shots
  * r1: at a cap of 1.04 m and the cast strokes, they fell between rows at 20 m). `overBoxY`: a sensor's board's middle, in
  * the gap its job's mast leaves between its lens (to 4.05 m) and its upper mast (from 6.37 m) once the badge is off
- * (marker.relay's semaphore, BEACON_PLAIN).
+ * (marker.relay's semaphore, BEACON_PLAIN). `cap_`: how long the dark cap at each end of a board is.
  */
-const BOARD = { y: 3.25, overBoxY: 5.21, wide: 7.9, tall: 2, deep: 0.16, rim: 0.1, cap: 1.3, step: 0.92, stroke: 0.22, proud: 0.05, gap: 0.3, glow: '#fff1c6' } as const
+const BOARD = { y: 3.25, overBoxY: 5.21, wide: 7.9, tall: 2, deep: 0.16, rim: 0.1, cap: 1.3, cap_: 0.1, step: 0.92, stroke: 0.22, proud: 0.05, gap: 0.3, glow: '#fff1c6' } as const
 
 export default define('prop.sign.place', (press, variant) => {
   const sign = placeSign(variant)
@@ -40,7 +40,12 @@ export default define('prop.sign.place', (press, variant) => {
   for (const turn of turns)
     m.at([0, 0, 0], turn, () => {
       m.box(ink, 0, y, 0, BOARD.wide, BOARD.tall, BOARD.deep + 0.02)
-      for (const s of [-1, 1]) m.box(gold, 0, y + s * (BOARD.tall + BOARD.rim) / 2, 0, BOARD.wide, BOARD.rim, BOARD.deep)
+      // The rim stops short of the board's ends, and each end is capped in the board's ink past its letters, so a crossing
+      // board's end seen head on is dark: no lit stroke seen edge on (look-shots base/114: a stop in AIRF.IELD).
+      for (const s of [-1, 1]) {
+        m.box(gold, 0, y + s * (BOARD.tall + BOARD.rim) / 2, 0, BOARD.wide - 2 * BOARD.rim, BOARD.rim, BOARD.deep)
+        m.box(ink, s * (BOARD.wide / 2 - BOARD.cap_ / 2), y, 0, BOARD.cap_, BOARD.tall + 2 * BOARD.rim, BOARD.deep + 2 * (BOARD.proud + 0.04))
+      }
     })
   // The letters on each face, lit from within as the checkpoint's GUARD is, and held through the fog as the town's gate's
   // signal glass is (tile.interlock: unlit by the night, nearly clear of the fog until its last metres), so from the

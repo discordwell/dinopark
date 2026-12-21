@@ -12,7 +12,7 @@ const SORTS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-'.?"
 const NAMED = 1000
 /** The most letters a variant carries: 41^9 past NAMED stays a whole number a double holds exactly, four times over. */
 export const PLACE_LETTERS = 9
-const PAST = SORTS.length ** PLACE_LETTERS
+const PAST = Array.from({ length: PLACE_LETTERS }).reduce<number>((n) => n * SORTS.length, 1)
 
 /** How a place's sign stands: `dark`, its letters not lit; `overBox`, its board raised over a job's box and mast. */
 export interface PlaceSign {

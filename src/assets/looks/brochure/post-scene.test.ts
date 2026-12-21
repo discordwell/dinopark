@@ -202,8 +202,8 @@ it('draws your mark once: a shaded circle no smaller than a shape, and one band 
     strokes.length = fills.length = 0
     pencilBearing(c, at, { ...bearing, radius: 3, halfAngle: 8, sure: 1 })
     const [edge] = strokes.filter(s => s.points.length === 65)
-    // A tight circle stays a shape: its half height on the paper no less than the kit's least (2.5 pixels).
-    expect(Math.max(...edge!.points.map(p => Math.abs(p[1]!)))).toBeGreaterThanOrEqual(2.5 - 1e-9)
+    // A tight circle stays a shape: its half height on the paper no less than the kit's least (3 pixels).
+    expect(Math.max(...edge!.points.map(p => Math.abs(p[1]!)))).toBeGreaterThanOrEqual(3 - 1e-9)
     strokes.length = 0
     pencilPlace(c, 0, 0, 'go', 16, 0)
     expect(strokes).toHaveLength(0)

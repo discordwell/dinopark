@@ -566,7 +566,7 @@ export const LESSON_MARGIN = {
   fanSize: [32, 26],
   ringPixels: 6,
   fanDegrees: 25,
-  fanReach: 8,
+  fanReach: 6,
   // Map night round three (R205): your mark's ballpoint blue as the paper prints it.
   printed: { lead: '#2050d0', chalk: '#f8f8dd' },
 } as const

@@ -99,7 +99,7 @@ export function pencilBearing(c: Pen, at: Projection, b: Bearing, parts: 'both' 
  * shape, not a dot); the fan's band `gap` out from the edge, `reach` deep from its widest (90 degrees each side) to its
  * narrowest, at least `tip` across its far end, and `band` strong.
  */
-const MARK = { edge: 1.25, halo: 0.75, wash: [0.7, 1], hatch: 2.5, hatchWidth: 0.9, least: 2.5, gap: 1.5, reach: [5, 8], tip: 4, band: 0.9 } as const
+const MARK = { edge: 1.25, halo: 0.75, wash: [0.7, 1], hatch: 2.5, hatchWidth: 0.9, least: 3, gap: 1.5, reach: [4, 6], tip: 4, band: 0.9 } as const
 const minus = ([ax, ay]: Pair, [bx, by]: Pair): Pair => [ax - bx, ay - by]
 
 // Edited by look (map night round three, R205): the circle's and the fan's outlines on the paper, worked out once, as

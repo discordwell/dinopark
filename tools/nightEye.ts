@@ -10,6 +10,7 @@
  * state (the outlined face, the door's beacon, the arrow's form) the eye names the part, not the form; words.md
  * lists those among the holes.
  */
+import { IDLE_INPUT } from '../src/contract/breach.ts'
 import type { GameEvent, GameState } from '../src/contract/game.ts'
 import type { Seed } from '../src/contract/ids.ts'
 import type { FirstPersonView } from '../src/contract/view.ts'
@@ -106,6 +107,28 @@ export function nightGlimpse(view: FirstPersonView, at: number, line: string | n
     for (const s of way.signs) if (s.lit) texts.push({ id: 'place:name', text: s.name })
   }
   return { at, texts, marks }
+}
+
+/**
+ * Map night round three (R206, ruling M): the map's night on the test door's park `name` a tick after control comes back,
+ * the map not raised, as a person sees it who has not yet pressed M (the scripted players raise it on that first tick,
+ * so their nights never show his key line): his lesson's line and "Press M to bring up the map.".
+ */
+export function waitingAtTheDoor(name: ReferenceParkName): NightGlimpse {
+  const { seed, park } = referencePark(name)
+  let state: GameState = withWay(nightOf(park, seed as Seed).act, 'map')
+  let mind: BotMind = FRESH_MIND
+  for (let i = 0; state.act === 'breach' && state.breach.opening !== null; i++) {
+    if (i > 3000) throw new Error(`${name}: the opening did not end`)
+    const step = nextBreachStep(state, NIGHT_PLAYERS.firstTimer, 'escape', 'firstTimer', mind)
+    mind = step.mind
+    const next = advanceGame(state, { act: 'breach', input: step.input })
+    if (!next.ok) throw new Error(`${name}: ${JSON.stringify(next.refusal)}`)
+    state = next.state
+  }
+  const next = advanceGame(state, { act: 'breach', input: IDLE_INPUT })
+  if (!next.ok || next.state.act !== 'breach') throw new Error(`${name}: the night ended at the door`)
+  return nightGlimpse(breachView(next.state, next.events), 0, null)
 }
 
 /**
