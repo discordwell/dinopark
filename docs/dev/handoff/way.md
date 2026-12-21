@@ -142,10 +142,12 @@ The rulings are R202 to R206 (the coordinating session's). This round did the ru
   86%, town 14% / 58%, sensor 25% / 100%. Not fixed: careful 46 (a station in the gate's cell, 0%), and the town's ring
   beside its gate, where the gate is in sight but its name edge-on.
 - **R204 (K).** Nothing for the rules: the picture places names against the rings only.
-- **R205 (L), the mark goes with you.** Replayed nights 31 and 33 with the bearings recorded: between raises the mark
-  moved with the player (the "did not move" of night 31 is the drawing: a long fan tail, a small circle); walking with
-  the map up it stood still because a loose circle closing carried its middle back, and setting off from a read it
-  jumped to the walking tightest. `BEARINGS.walkingUp`: loosen to the walking tightest as a walk loosens, close by no
+- **R205 (L), the mark goes with you.** Replayed nights 31, 32 and 33 with the bearings recorded: between raises the
+  mark moved with the player (the "did not move" of night 31 is the drawing: a long fan tail, a small circle); walking
+  with the map up it stood still on night 33 because a loose circle closing carried its middle back, and setting off
+  from a read it jumped to the walking tightest; night 32's "jitter" on a 32 s walk with it up was not in the rules (the
+  middle went on 2 to 3 m a second with the walk), but the loose ring redrawn as it closed and the fan's line swinging
+  as it narrowed. `BEARINGS.walkingUp`: loosen to the walking tightest as a walk loosens, close by no
   more than 0.5 m a metre walked. `tools/play/bearings.ts` now measures both (walking 2 s with it up, the middle went
   0.93 / 0.28 of your metres before, median / 10th, and 0.98 / 0.72 after). The fan's half angle saturates (57 to 90
   degrees from minute 3 of night 31): turns with the map down widen it faster than 2 s raises in the dark narrow it. Not
