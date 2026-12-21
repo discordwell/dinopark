@@ -66,7 +66,8 @@ was 2 minutes before the map's night joined it).
   the gun in hand's row, dimmer (`BRASS.slungOpacity`), and the pistol comes up into the frame (`createDrawing`).
   `src/core/breach/hands.test.ts` (three of its tests fail on the old `breach.ts`). Step-mode frames: night-step-31's
   steps replayed to its 167th op, then a tick a step: the last rifle shot, the draw 9 ticks later with `gun.draw`, the
-  pistol up with its 5. Where the rounds go, measured: `docs/design/round-9/rounds.md`.
+  pistol up with its 5 (frames kept with the session that ran it). Where the rounds go, measured:
+  `docs/design/round-9/rounds.md`.
 
 ## What is half done
 
