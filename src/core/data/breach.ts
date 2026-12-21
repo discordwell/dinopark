@@ -508,6 +508,33 @@ export const JOB = {
 } as const
 
 /**
+ * R215 (the coordinating session's, 2026-12-21, reversible; docs/design/round-9/quiet.md): the quiet sends a pair. Three
+ * agent playtesters lost on the map's night heard nothing for 19 and 11 minutes on two parks ("After 358 nothing made a
+ * sound"): the pairs feed where they fed all night, and nothing brings one to a player off the short way. Now, once
+ * `afterSeconds` have gone with no hunter within `nearMetres` of you, nothing awake to you or searching and the big one
+ * not coming (the clock stands still in a station or below), the nearest sleeping pair (every one of it feeding, ignoring
+ * you, not turned, not a held pen's) is roused as a shot rouses one: it hisses where it stands (heard far, with its side),
+ * comes to the point `shortMetres` short of where you stood, on its side of you, searches round it for `searchSeconds`
+ * and its walk, its eyes on you when it faces you, and goes back to its food. It finds you only by its own sight (R59:
+ * its warning first; R182: its growl before any bite). Each pair the quiet sends searches nearer you than the last. No
+ * animal is added. One number per night, today's and the map's (as `JOB.wakes`): 0 sends nothing and the state carries no
+ * clock. Undo: `afterSeconds: { today: 0, map: 0 }`. Not `as const`, so a tool can turn it for a run (as `FLARE`).
+ */
+export const QUIET = {
+  afterSeconds: { today: 0, map: 100 },
+  /** A pack hunter this near is heard (an animal eating is heard to 48 m: FEED.metres, src/core/data/sound.ts). */
+  nearMetres: 48,
+  /**
+   * How far short of you each pair searches, the first the quiet sends, then the next, the last for every one after: the
+   * first past a hunter's sight of you in the dark (HUNTER_SIGHT.darkMetres, 18 m), where it does not see you unless you go
+   * to it; each after nearer. The longer the night stays quiet for you, the nearer they come.
+   */
+  shortMetres: [30, 24, 18, 12] as readonly number[],
+  /** As a horn's search (RELAY_SEARCH.seconds), with its walk there `RELAY_SEARCH.travelSlack` times the straight line. */
+  searchSeconds: 20,
+}
+
+/**
  * R157 (1) and (2), mine, 2026-12-19, reversible: the way is shown in the world. The lead carries the path lamps
  * along its way (`Lead.lamps`: look burns those and darkens the rest, and raises a light over each job not yet done)
  * and its way keeps off squeezes (`JOB.leadNarrow`). Undo: false (every lamp lit, the way as round sixteen had it).
