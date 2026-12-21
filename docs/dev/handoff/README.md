@@ -155,7 +155,7 @@ Never: a forced push of `main`; a publish of a build a scripted player cannot fi
   the number is only a name). The last used here is 79 (`cand/79`, merged to `main` as `b347d6e8`). A candidate lives on a local branch `cand/<n>` and is
   pushed as `keep/...` if it was never merged.
 - **Rulings** are R1 to R201 in `docs/design/03-rulings-from-the-owner.md`, each dated, labelled the owner's,
-  the coordinator's or (R194 on) the coordinating session's, with its undo. The next free number is **R202**. A ruling is inserted before the line that
+  the coordinator's or (R194 on) the coordinating session's, with its undo. The next free number is **R213**. A ruling is inserted before the line that
   starts "**The held map stays the owner's picture.**".
 - **Addenda** from the owner's side are numbered 1 to 35. They are not in the repository; each one's effect is
   in a ruling and in `STATUS.md`.
