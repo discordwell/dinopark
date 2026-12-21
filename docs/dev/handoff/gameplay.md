@@ -82,6 +82,19 @@ was 2 minutes before the map's night joined it).
 2. With the pack lane, the racks: a first-timer on exposed is dry 8 minutes a night.
 3. Make the 4:3 frame one named rules constant and remeasure `check:growls`.
 
+## R212: what looks solid has a body (every night, 2026-12-21)
+
+Laid by the bodies lane on `home/bodies`, from `home/map-night-3`'s round three. `NIGHT_BODIES` (`src/core/data/level.ts`)
+holds the shapes and the one switch (`on`). The walk's kiosks, parasols, flags and Pip signs, the banner posts, the walk
+lamps and the verge's palms get bodies from the night's own scenery (`src/core/breach/bodies.ts` `withBodies`, called by
+the cut, `advanceIpo`, `holding05`, `withWay` and `withRoom`: any new act transformer that changes what stands must call
+it too); the stations' walls and the signs at stations and decks are laid with the park's buildings (`buildGeometry`,
+ids `stationBody:` and `signBoard:`), so a job's pad keeps clear of them. Ids start `body:<kind>:` then the drawn
+thing's key (`BLOCKERS` in `src/level/geometry.ts`). The walk's life is laid in `src/core/view/walkLife.ts` (art's
+`walk.ts` and `left.ts` re-export it); change it there and the day and the night move together. Measures of the
+park's layout read it without the bodies (`beforeBodies`): the approach measure and `jobsRung`. Not done: a pen's own
+trees and rocks inside its fence. `bodiesReach.test.ts` holds that nothing is cut off on the 63 way parks.
+
 ## Brief, asks, and what is written nowhere else
 
 - Brief: `lane-gameplay24-brief.md` (the coordinator's `jobs/units/`).
