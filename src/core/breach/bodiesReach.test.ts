@@ -59,12 +59,13 @@ describe('R212: the night\'s bodies cut no place and no animal off', () => {
     expect(found).toEqual([])
   }, 900_000)
 
-  // Found by this check: on optimiser 13 the town's gate's front stands between a viewing deck's legs, and the walk lamp of
-  // its cell 3 m before it closed the walking grid's one way in; that lamp's post is left out, and only it.
+  // Found by this check: a flag's pole by careful 18's checkpoint closed the walking grid's one way out of it; that pole is
+  // left out, and only it. (Optimiser 13 was the other, a walk lamp before the town's gate, its front between a viewing
+  // deck's legs; since R214, 2026-12-21, that deck is not built under the map's night and the lamp closes nothing.)
   it("leaves out a body that would close a place's only way, and no other", () => {
-    const p = builtWayPark(13)!
+    const p = builtWayPark(18)!
     const laid = new Set(p.act.level.geometry.colliders.filter((c) => c.id.startsWith('body:')).map((c) => c.id))
     const all = nightBodies(withoutBodies(p.act.level), p.act.park, p.act.risk).map((c) => c.id)
-    expect(all.filter((id) => !laid.has(id))).toEqual(['body:post:lamp:511'])
+    expect(all.filter((id) => !laid.has(id))).toEqual(['body:pole:walk:485-455:121:prop.flags:124.07120368131184:0.06:374:1.5707963267948966#b'])
   }, 120_000)
 })

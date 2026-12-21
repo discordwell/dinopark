@@ -108,7 +108,7 @@ export function headlong(level: BreachLevel, from: Vec2, to: Vec2, seconds: numb
   const path: Vec2[] = [from]
   const trail: Vec2[] = [from]
   const stallTicks = Math.round(WALKER.stallSeconds / dt)
-  const spots: { at: Vec2; tries: number }[] = []
+  const spots: { at: Vec2; tries: number; leg: number }[] = []
   let leg: { along: Vec2; wall: Vec2; left: number; hit: number; through: boolean } | null = null
   let best = distance(from, to)
   let bestAt = from
@@ -169,11 +169,12 @@ export function headlong(level: BreachLevel, from: Vec2, to: Vec2, seconds: numb
       // The face most squarely between it and the place.
       const face = faces.reduce((a, b) => (dot(goal, b.normal) < dot(goal, a.normal) ? b : a))
       const tangent = { x: -face.normal.z, z: face.normal.x }
-      const spot = spots.find((s) => distance(s.at, p.at) <= WALKER.spotMetres) ?? spots[spots.push({ at: p.at, tries: 0 }) - 1]!
+      const spot = spots.find((s) => distance(s.at, p.at) <= WALKER.spotMetres) ?? spots[spots.push({ at: p.at, tries: 0, leg: WALKER.leg }) - 1]!
       const towardPlace = dot(goal, tangent) >= 0 ? tangent : scale(tangent, -1)
       const along = spot.tries % 2 === 0 ? towardPlace : scale(towardPlace, -1)
-      leg = { along, wall: scale(face.normal, -1), left: Math.min(WALKER.legMost, WALKER.leg * 2 ** spot.tries), hit: distance(p.at, to), through: false }
+      leg = { along, wall: scale(face.normal, -1), left: spot.leg, hit: distance(p.at, to), through: false }
       spot.tries += 1
+      spot.leg = Math.min(WALKER.legMost, spot.leg * 2)
       trail.length = 0
       trail.push(p.at)
     }

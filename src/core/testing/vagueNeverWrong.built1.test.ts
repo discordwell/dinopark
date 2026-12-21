@@ -3,7 +3,8 @@
  * over the built parks (wayParks.ts), half 1 of two: on each, from the map taken the skilled reader is set at the
  * airstrip's radio so the lockdown's moment rings every job, and WAY_PARKS.readSeconds of night are read every second.
  * And Addendum 30 (2) on the same parks (wayApproach.ts): no place is reached only round the back once the cut has
- * mended what it must, and the mend is needed on few: on the first 60 at 07ec025e, 3 (optimiser 1, 41, 69).
+ * mended what it must (the mend was needed on 3 of the first 60 at 07ec025e; since R214, 2026-12-21, every park's grounds
+ * have gates of the way's, so how many have one is no longer read here: wayApproach.test.ts).
  * And R182 (5) (wayLamps.ts): from every point of the walk a lamp the view draws burning is in view as the night starts; the
  * cut's all-night lamps on the first 60 at 26ca799e: 3 to 9, 6 on most. And every ringed place and weapon station has
  * something tall beside it (wayTall.ts). And R203 (ruling J): each ring's sign is read from enough of the open ground
@@ -31,8 +32,5 @@ describe("the map's night is vague, never wrong, on the built parks (1 of 2)", (
     })
     expect(parks.length).toBe(WAY_PARKS.built / 2)
     expect(lies).toEqual([])
-    const mended = parks.filter((p) => (p.act.level.way?.opened?.length ?? 0) > 0)
-    console.log(`the cut built a gate in a ground's fence on ${mended.length} of ${parks.length} built parks: ${mended.map((p) => p.name).join(', ')}`)
-    expect(mended.length).toBeLessThanOrEqual(parks.length / 5)
   }, 600_000)
 })
