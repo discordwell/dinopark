@@ -13,7 +13,8 @@ import { RING } from '../../assets/looks/brochure/index.ts'
 import { namePlaces, sideBySide, type SheetBox, type SheetPlace } from './mapFace.ts'
 
 const paper = { canvas: { width: 192, height: 122 }, save() {}, restore() {}, measureText: (t: string) => ({ width: t.length * 5 }) } as unknown as CanvasRenderingContext2D
-const oval = [12.5, 6.2] as const
+// A ring of PLACE_SIGNS.ringMetres as the 186 by 118 sheet draws it.
+const oval = [6.03, 3.01] as const
 // The test parks' places on the sheet (the paper's crop: a metre east (0.147, 0.073) sheet pixels, south (-0.147, 0.073)).
 const exposed: SheetPlace[] = [
   { at: [142.6, 48.4], oval, name: 'Airfield' },

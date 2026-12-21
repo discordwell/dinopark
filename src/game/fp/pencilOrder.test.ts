@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { MapNightView } from '../../contract/way.ts'
 import type { MapView } from '../../contract/view.ts'
 import { MAP_FACE } from '../../core/data/look.ts'
-import { MARK_INK } from '../../assets/looks/brochure/pencil.ts'
+import { MARK_TINT } from '../../assets/looks/brochure/pencil.ts'
 
 const drawn: string[] = []
 const marks: { kind: string; drawn: number }[] = []
@@ -206,6 +206,9 @@ describe('the names stay put, and your mark goes over them', () => {
       inks.push(`fill ${this.fillStyle}`)
     },
     strokeRect() {},
+    fill(this: { fillStyle: string }) {
+      inks.push(`wash ${this.fillStyle}`)
+    },
     fillText(this: { fillStyle: string }, t: string) {
       printed.push(t)
       inks.push(`${t} ${this.fillStyle}`)
@@ -268,19 +271,19 @@ describe('the names stay put, and your mark goes over them', () => {
     expect(ovals).toHaveLength(3)
   })
 
-  it('draws your mark over every plate; inside a plate it lies over, solid in its ink with the words in the paper\'s colour (round five)', () => {
+  it('draws your mark over every plate; inside a plate it lies over, a wash of its ink with the words whole over it (round five)', () => {
     drawn.length = printed.length = inks.length = 0
     drawPencil(paper(), at, { circle: { radius: 2 } } as unknown as MapView, night({ x: 96, y: 60, yaw: 0, halfAngle: 1 }), 4)
     expect(drawn.indexOf('plate')).toBeLessThan(drawn.indexOf('bearing'))
     expect(drawn.filter((d) => d.startsWith('bearing'))).toEqual(['bearing'])
-    // The three plates as printed, then for each plate the mark lies over: the plate and its words, the mark solid in its
-    // ink, the words again in the paper's colour.
+    // The three plates as printed, then for each plate the mark lies over: the plate, the mark's wash, the words over it
+    // in the map's ink.
     expect(printed.slice(0, 3)).toEqual(['Airfield', 'Sensor', 'Sensor'])
     const after = inks.slice(6)
     expect(after.length).toBeGreaterThan(0)
-    for (let k = 0; k < after.length; k += 4) {
-      const word = after[k + 1]!.split(' ')[0]!
-      expect(after.slice(k, k + 4)).toEqual([`fill ${MAP_FACE.paper}`, `${word} ${MAP_FACE.line}`, `fill ${MARK_INK}`, `${word} ${MAP_FACE.paper}`])
+    for (let k = 0; k < after.length; k += 3) {
+      const word = after[k + 2]!.split(' ')[0]!
+      expect(after.slice(k, k + 3)).toEqual([`fill ${MAP_FACE.paper}`, `wash ${MARK_TINT}`, `${word} ${MAP_FACE.line}`])
     }
   })
 })

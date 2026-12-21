@@ -192,7 +192,8 @@ function withSensorSigns<L extends BreachLevel & { readonly way: WayLevel }>(lev
   const named = signs.map((s) => ({ kind: 'sensor' as const, at: s.at, job: s.job! }))
   const was = level.way.signs ?? []
   const airfield = was.find((s) => s.place === 'airfield')
-  const near = airfield === undefined ? [] : signs.filter((s) => distance(s.at, airfield.at) <= PLACE_SIGNS.board.besideMetres).sort((a, b) => distance(a.at, airfield.at) - distance(b.at, airfield.at))
+  // Not a sensor whose own box stands high by the town's gate: two boxes would stand at one height on one mast.
+  const near = airfield === undefined ? [] : signs.filter((s) => s.beside !== true && distance(s.at, airfield.at) <= PLACE_SIGNS.board.besideMetres).sort((a, b) => distance(a.at, airfield.at) - distance(b.at, airfield.at))
   const mast = near[0]
   const moved = (s: WaySign): WaySign => (s.place === 'airfield' && mast !== undefined ? { place: 'airfield', at: mast.at, yaw: mast.yaw, beside: true } : s)
   const colliders = mast === undefined ? level.geometry.colliders : level.geometry.colliders.filter((c) => !c.id.startsWith('way:sign:airfield:'))
