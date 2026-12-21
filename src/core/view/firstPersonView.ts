@@ -29,6 +29,7 @@ import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomScenery, roomViewOf, zonePen } from './roomView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
+import { beforeTheGatesName, gateClearOutlines } from '../breach/wayBodies.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { heldHome, penCentre } from '../breach/animals/spawn.ts'
@@ -277,6 +278,9 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
       if (d < best) [relay, best] = [r.id, d]
     }
     const at = lampSpot(layout, cell, m)
+    // Map night round four (the coordinating session's ruling O, R208): no walk lamp's post stands in front of the town
+    // gate's name under the map's night (night-step-33 read "TOWN G.TE" behind one).
+    if (level.way !== undefined && beforeTheGatesName(level.way, at)) continue
     lamps.push({ key: `lamp:${cell}`, at: v3(at.x, lampTop, at.z), relay, colour: LOOK.lampColour, lead: 0 })
   }
   // R60, R79: a dark station is a refuge with no light of its own; a lit one's post stands while it is staffed (stationStaffed).
@@ -529,7 +533,9 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // Map night round three (R202): and each place's sign under the map's night, so no banner hangs in front of its name
   // (the frames at a sensor's board from 10 m: a banner post 3.6 m out stood over its middle letters on two parks).
   const pools = [...out.filter((e) => e.asset === 'gate.pen').map((e) => e.at), ...level.stations.filter((s) => !s.dark).map((s) => centreOf(s.cell, m)), ...(level.way?.signs ?? []).map((s) => s.at)]
-  out.push(...bannerPosts(level, park, pools).posts)
+  // Map night round four (R208): nor a banner's post in front of the town gate's name.
+  const way = level.way
+  out.push(...bannerPosts(level, park, pools).posts.filter((e) => way === undefined || !beforeTheGatesName(way, e.at)))
 
   // R51: the command center is the opening's set; nothing of the park stands inside it.
   // Look round twenty-eight, step 5: the water's bank rail (art/night-bodies), from the water's own colliders.
@@ -546,7 +552,8 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const pens = park.pens.map((p) => ({ pen: p.id, species: p.species, x: cellX(p.corner) * m, z: cellY(p.corner) * m, span: penSide(p) * m }))
   // Look round twenty-six (stranger U: "Fences at night are invisible walls"): a pale cap along what stops the walk.
   const caps = railCaps(level.geometry.colliders)
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, pens, animals: level.animals, ...(plan ? { plan } : {}) }
+  const clear = way === undefined ? [] : gateClearOutlines(way)
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, pens, animals: level.animals, ...(plan ? { plan } : {}), ...(clear.length > 0 ? { clearAtNight: clear } : {}) }
 }
 
 /**
