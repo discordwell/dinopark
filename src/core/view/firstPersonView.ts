@@ -39,7 +39,7 @@ import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { meadowOf, parkEntities, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
-import { handedUp, mapRaisedFor, openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
+import { mapRaisedFor, openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { leadOf, litWayOf, type Lead } from '../breach/lead.ts'
 import { mindedNow, seenDown } from '../breach/hits.ts'
 import { relayBoxGap } from '../../level/pads.ts'
@@ -1756,13 +1756,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // shows the world (MAP_FACE.way): the art's night sheet, its grips its own; today's night holds it where it was.
     if (level.way === undefined) entities.push(entity('held:hands', 'fp.hands', v3(0, 0, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', v3(0, MAP_FACE.lift, 0), { clip: 'idle', clipTime: raised }))
     else {
-      // Look round thirty-one, step 2: the paper handed up out of the door (handedUp) goes on from the checkpoint scene's
-      // hand-over (CHECKPOINT_EYE.mapIdleFrom), already up, with no pistol in the frame to lower.
-      const handed = handedUp(b)
-      entities.push(entity('held:map', 'fp.map', v3(0, MAP_FACE.way.lift, MAP_FACE.way.toward), { clip: 'idle', clipTime: raised + (handed ? CHECKPOINT_EYE.mapIdleFrom : 0), variant: MAP_FACE.way.variant }))
+      entities.push(entity('held:map', 'fp.map', v3(0, MAP_FACE.way.lift, MAP_FACE.way.toward), { clip: 'idle', clipTime: raised, variant: MAP_FACE.way.variant }))
       // Look round thirty, step 3 (the packet's `lower`): raised with the pistol in hand, the pistol and its hand go down out of
       // the frame beside the rising paper, and are gone once lowered.
-      if (b.armed && way?.gun === 'pistol' && raised < PISTOL_HELD.lowerGone && !handed) {
+      if (b.armed && way?.gun === 'pistol' && raised < PISTOL_HELD.lowerGone) {
         const lower = { clip: 'lower' as ClipName, clipTime: Math.min(PISTOL_HELD.lowerSeconds, Math.max(0, raised - PISTOL_HELD.lowerFrom)) }
         const hung = v3(PISTOL_HELD.at.x, PISTOL_HELD.at.y, PISTOL_HELD.at.z)
         entities.push(entity('held:hands', 'fp.hands', hung, { ...lower, variant: PISTOL_HELD.hands }), entity('held:pistol', 'fp.pistol', hung, { ...lower, variant: b.rounds === 0 ? PISTOL_HELD.slideBack : 0 }))

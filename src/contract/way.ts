@@ -197,8 +197,14 @@ export interface MapNightView {
    * rack), at its cell's middle; `emptied` once you have drawn its rack dry. Off until asked for.
    */
   readonly points: readonly { readonly kind: 'rack'; readonly x: number; readonly y: number; readonly emptied: boolean }[] | null
-  /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise. */
+  /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise (R206: never "Press M to bring up the map."). */
   readonly lesson: boolean
+  /**
+   * R206 (ruling M): control is back from the checkpoint's scene, the map down, and it has not been raised since: his
+   * lesson's line and "Press M to bring up the map." (LESSON.line, LESSON.key) show, and the first press of M raises the
+   * map. Never while the map is up; on that first raise `lesson` takes over.
+   */
+  readonly pressM: boolean
   /** MapNight.pointsAsked: the click that shows the points of interest has been used; until then look marks it on the paper. */
   readonly pointsAsked: boolean
   /** Addendum 30 (2): each gate the cut built in a ground's fence (WayLevel.opened), at its middle in site cells: part of the park as built, drawn on the paper as a gate. */

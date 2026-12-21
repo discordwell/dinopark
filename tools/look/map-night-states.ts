@@ -65,8 +65,7 @@ function outOfTheTunnel(name: string): BreachAct {
     state = next.state
   }
   if (state.act !== 'breach') throw new Error(`${name}: the night ended at the door`)
-  // As out of the door: the paper the scene handed up is the rules' first raise (handsTheMapUp, the lesson's), held two
-  // seconds, then lowered by a press, two seconds on.
+  // As out of the door: the first raise (the lesson's), held two seconds, then lowered, two seconds on.
   for (let i = 0; i < 4 * TICK_HZ; i++) {
     const next = advanceGame(state, { act: 'breach', input: { ...IDLE_INPUT, map: i < 2 * TICK_HZ } })
     if (!next.ok || next.state.act !== 'breach') throw new Error(`${name}: the night ended out of the door`)

@@ -16,7 +16,6 @@ import { nextOpeningInput } from '../../core/scripted/breachBot.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
 import { referencePark } from '../../core/testing/referenceParks.ts'
 import { breachView } from '../../core/view/firstPersonView.ts'
-import { openingFrame } from '../../core/view/opening.ts'
 import { createSession, type Session } from './session.ts'
 
 /** The night at the door on compact with the opening over, `way` chosen or not. */
@@ -51,10 +50,7 @@ describe('the map key under the map night', () => {
 
   it('a press raises the map and it stays up after the key is let go; the next press lowers it and the gun comes back', () => {
     const session = createSession(start)
-    // Out of the door the checkpoint's scene hands the paper up (handsTheMapUp): a tap lowers it first.
     ticks(session, 1 / TICK_HZ)
-    tap(session)
-    ticks(session, 3.5)
     expect(held(session)).not.toContain('held:map')
     tap(session)
     ticks(session, 3)
@@ -67,40 +63,44 @@ describe('the map key under the map night', () => {
     expect(held(session).some((k) => k === 'held:pistol' || k === 'held:rifle')).toBe(true)
   })
 
-  // Regression (look round thirty-one, step 2; mapfix's second not_done): out of the door the view held the paper up for its
-  // own three seconds while the rules had it down, so a tap of M in them, made to lower the paper the player saw, raised it.
-  it('out of the door the handed paper is up until a press, and a tap in its first seconds lowers it', () => {
-    const up = createSession(start)
-    ticks(up, 5)
-    expect(held(up)).toEqual(['held:map'])
-    const lowered = createSession(start)
-    ticks(lowered, 1)
-    expect(held(lowered)).toEqual(['held:map'])
-    tap(lowered)
-    ticks(lowered, 1 / TICK_HZ)
-    expect(breach(lowered).breach.map?.raisedSeconds).toBe(0)
-    expect(openingFrame(breach(lowered), breachView(breach(lowered), [])).entities.some((e) => e.key === 'held:map')).toBe(false)
-    ticks(lowered, 3)
-    expect(held(lowered)).not.toContain('held:map')
+  // Regression (R206, ruling M, the coordinating session's of 2026-12-21; night-step-31 to -33): out of the checkpoint's
+  // scene the paper it handed up was the rules' first raise, so "Press M to bring up the map." stood on screen with the map
+  // up and the first press lowered it. Now control comes back with the map down, the line asks for M, and M raises it.
+  it('out of the door the map is down and the lesson asks for M; the first press raises it, and the key line goes', () => {
+    const session = createSession(start)
+    ticks(session, 1)
+    expect(held(session)).not.toContain('held:map')
+    expect(breach(session).breach.map?.raisedSeconds).toBe(0)
+    const before = breachView(breach(session), []).hud.map!.way!
+    expect([before.pressM, before.lesson]).toEqual([true, false])
+    tap(session)
+    ticks(session, 1 / TICK_HZ)
+    expect(breach(session).breach.map?.raisedSeconds).toBeGreaterThan(0)
+    const after = breachView(breach(session), []).hud.map!.way!
+    expect([after.pressM, after.lesson]).toEqual([false, true])
+    ticks(session, 1)
+    expect(held(session)).toEqual(['held:map'])
+    tap(session)
+    ticks(session, 1)
+    expect(breachView(breach(session), []).hud.map!.way!.pressM).toBe(false)
   })
 
   // Actors round twenty-one (Addendum 33 items 9 and 11, held as an `it.fails` on lane/actors): the first press after the
   // checkpoint's scene, at any moment, is seen to do something. Mended by handsTheMapUp above, so here it is an `it`.
-  it("the first press after the checkpoint's scene, at any moment, is seen to do something", () => {
-    for (const after of [0, 0.5, 1, 2, 2.9, 3.5]) {
+  it("the first press after the checkpoint's scene, at any moment, is seen to do something: it raises the map", () => {
+    // From the tick after the door's: on the door's own tick the picture still shows the scene's paper (mapRaisedFor).
+    for (const after of [1 / TICK_HZ, 0.5, 1, 2, 2.9, 3.5]) {
       const session = createSession(start)
       ticks(session, after)
-      const was = held(session).includes('held:map')
+      expect(held(session).includes('held:map'), `${after} s after the scene, before the press`).toBe(false)
       tap(session)
       ticks(session, 0.2)
-      expect(held(session).includes('held:map'), `${after} s after the scene`).toBe(!was)
+      expect(held(session).includes('held:map'), `${after} s after the scene`).toBe(true)
     }
   })
 
   it('a key held down across many ticks, its repeats included, is one press', () => {
     const session = createSession(start)
-    ticks(session, 1 / TICK_HZ)
-    tap(session)
     ticks(session, 1 / TICK_HZ)
     session.input.press('KeyM', false)
     for (let i = 0; i < TICK_HZ; i++) {

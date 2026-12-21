@@ -1,5 +1,4 @@
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
-import { handsTheMapUp } from '../../core/view/opening.ts'
 import * as exact from '../../core/geom/exactMath.ts'
 
 /** The tech demo's view of one step: the walk, the look, fire and a press of E. */
@@ -210,8 +209,8 @@ export function breachInput(b: BreachState, tick: TickInput): FirstPersonInput {
   const fp = firstPersonOf(tick)
   if (b.mapNight === undefined) return fp
   const { map: _held, ...rest } = fp
-  // Look round thirty-one, step 2: out of the door the paper the checkpoint's scene hands up counts as up (handsTheMapUp).
-  const up = (b.map !== null && b.map.raisedSeconds > 0) || handsTheMapUp(b)
+  // R206 (ruling M, 2026-12-21): out of the door the map is down, so the first press raises it.
+  const up = b.map !== null && b.map.raisedSeconds > 0
   return (tick.mapPressed === true ? !up : up) || tick.mapInjected === true ? { ...rest, map: true } : rest
 }
 

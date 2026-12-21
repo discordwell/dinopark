@@ -5,7 +5,6 @@
  * was held before stays held until then. Each look and act is a line of the transcript; the night's ending (or `end`)
  * writes the summary.
  */
-import { handsTheMapUp } from '../../src/core/view/opening.ts'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { BreachEvent, FirstPersonInput } from '../../src/contract/breach.ts'
@@ -230,9 +229,8 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
         // change of the map is the page's press of M.
         if (a.hold.map !== undefined && game.act === 'breach' && game.breach.mapNight !== undefined) {
           const { map, ...rest } = a.hold
-          // The coordinator, joining the look lane's first-press rule (candidate 76's gate): out of the door the paper the
-          // guard post's scene hands up counts as up for the key (handsTheMapUp), so "up" here is what breachInput calls up.
-          const up = (game.breach.map !== null && game.breach.map.raisedSeconds > 0) || handsTheMapUp(game.breach)
+          // "Up" here is what breachInput calls up (R206: out of the door the map is down until a press raises it).
+          const up = game.breach.map !== null && game.breach.map.raisedSeconds > 0
           if (map !== up) {
             session.input.press('KeyM', false)
             session.input.release('KeyM')

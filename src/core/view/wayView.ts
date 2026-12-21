@@ -12,6 +12,7 @@ import { CHECKPOINT, LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO
 import { TICK_HZ } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
 import { armedAt } from '../breach/opening.ts'
+import { mapRaisedFor } from './opening.ts'
 import { OPENING } from '../data/opening.ts'
 import { paperBlocks } from './paperBlocks.ts'
 
@@ -39,7 +40,11 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
   if (night === undefined || level.way === undefined) return undefined
   const m = level.cellWorldMetres
   const drawn = drawnBearings(night.bearings, b.player.at, b.player.yaw)
-  const lesson = night.lessonAt !== undefined && b.map !== null && b.map.raisedSeconds > 0 && night.readAt === night.lessonAt && secondsSince(b.tick, night.lessonAt) <= LESSON.mostSeconds
+  const up = b.map !== null && b.map.raisedSeconds > 0
+  const lesson = night.lessonAt !== undefined && up && night.readAt === night.lessonAt && secondsSince(b.tick, night.lessonAt) <= LESSON.mostSeconds
+  // R206 (M): out of the checkpoint's scene with the map down, until its first raise (not on the door's own tick, where
+  // the picture still shows the scene's paper in the hands: mapRaisedFor).
+  const pressM = b.opening === null && night.armedAt !== undefined && night.lessonAt === undefined && !up && mapRaisedFor(b) === null
   const points = night.pointsShown === true
     ? level.stations.filter((s) => s.cell !== level.strongpoint && s.rounds > 0).map((s) => ({ kind: 'rack' as const, x: cellX(s.cell) + 0.5, y: cellY(s.cell) + 0.5, emptied: rackAt(level, b, s.cell) === 0 }))
     : null
@@ -48,6 +53,7 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
     rings: night.rings.map((r) => ({ kind: r.kind, ...ringAt(level, r), crossed: r.crossed, since: secondsSince(b.tick, r.since), ...nameOf(r.kind) })),
     points,
     lesson,
+    pressM,
     pointsAsked: night.pointsAsked === true,
     ways: (level.way.opened ?? []).map((o) => ({ x: o.at.x / m, y: o.at.z / m })),
     blocks: paperBlocks(level, act.park),
