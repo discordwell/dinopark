@@ -22,12 +22,16 @@ const PINNED = {
   // a kiosk, a parasol's table, flags, a signpost, a station's walls, a sign, a lamp's or a banner's post or a palm, and a
   // job's pad keeps clear of them. With NIGHT_BODIES.on false the pins before (03779478e8, 0a60b5a6bf, abc161b88b,
   // 0ccfc28eed, 22cd45b7ff, de31dec793) hold.
-  compact: '64b3c8d221',
-  sprawling: '7c2042d395',
-  exposed: '392b3fd1dd',
-  thin: '44f3b074c7',
-  rich: 'fe667bdc73',
-  fenced: '9f3a84d268',
+  // Re-pinned at the bodies' rejoin (2026-12-21, R212): all six, because a deck's exhibit sign stands off the walk's line
+  // (level/geometry.ts exhibitSignSpot: its board's body had closed a step of the walk) and a piece of the walk's life
+  // with a body keeps clear of the board. With NIGHT_BODIES.on false the pins before R212 above still hold (checked);
+  // the bodies' own pins were 64b3c8d221, 7c2042d395, 392b3fd1dd, 44f3b074c7, fe667bdc73, 9f3a84d268.
+  compact: '9b386494b4',
+  sprawling: '0b1e6e9af6',
+  exposed: 'b13ab22838',
+  thin: 'b7afc95bf0',
+  rich: 'bf927dc7e2',
+  fenced: '45b079fdef',
 } as const
 
 describe('the six places generate the same level (round twenty-one, step 5)', () => {
