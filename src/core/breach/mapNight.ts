@@ -26,6 +26,7 @@ import { openingPoint } from './opening.ts'
 import { mendApproaches } from './wayApproach.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
 import { atTheGate, gateNameInView, inView, onThing, signPosts, wayColliders } from './wayBodies.ts'
+import { withBodies } from './bodies.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { createColliderSet } from '../geom/colliders.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -145,7 +146,8 @@ export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   const lit: BreachLevel & { readonly way: WayLevel } = lamps.length === 0 ? signed : { ...signed, way: { ...signed.way, lamps } }
   const level: BreachLevel = { ...lit, way: { ...lit.way, checkpoint: { ...lit.way.checkpoint, back: backAtTheCheckpoint(lit, act.breach.actors) } } }
   const breach: BreachState = { ...act.breach, way, mapNight: startMapNight(act.breach.tick, act.level.seed) }
-  return { ...act, level, breach }
+  // R212 (ruling S): the map's night's signs and jobs change which banners and pieces of the walk stand; their bodies are laid again.
+  return { ...act, level: withBodies(level, act.park, act.risk), breach }
 }
 
 /**

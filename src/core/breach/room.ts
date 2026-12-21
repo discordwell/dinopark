@@ -17,6 +17,7 @@ import { add, distance, dot, forward, scale, sub, type Bounds, type Vec2 } from 
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
 import { gateInside, type Door } from '../../level/geometry.ts'
 import { mend } from './hits.ts'
+import { withBodies } from './bodies.ts'
 import { feedingSpot, indexInPack } from './animals/spawn.ts'
 import { inTheRoom, penSquare } from './roomPlace.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -265,7 +266,8 @@ export function withRoom(act: BreachAct): BreachAct {
   })
   const b = act.breach
   const breach: BreachState = { ...place(b), save: { ...b.save, snapshot: place(b.save.snapshot) }, room: startRoom(room, b.tick) }
-  return { ...act, level, breach }
+  // R212 (ruling S): the zone's pens stand whole and their packs move, so what stands at night is laid again with its bodies.
+  return { ...act, level: withBodies(level, act.park, act.risk), breach }
 }
 
 /** The room's state at the start: every wheel unturned, every hatch shut, the lever up. */

@@ -206,6 +206,9 @@ function heightOf(c: Collider): number {
   if (kind === 'booth') return assetSpec('station.checkpoint').size[1]
   if (kind === 'wreck') return assetSpec('vehicle.helicopter-wreck').size[1]
   if (kind === 'townGate') return assetSpec('gate.containment').size[1]
+  // R212 (ruling S): of the night's new bodies only a kiosk's and a station's back and side walls stop sight.
+  if (kind === 'stall') return assetSpec('prop.ices').size[1]
+  if (kind === 'station') return assetSpec('station.security').size[1]
   if (kind !== 'building') return Infinity
   if (c.id.startsWith('bunker:tunnel')) return assetSpec('opening.tunnel').size[1]
   if (c.id.startsWith('bunker') || c.id.startsWith('center:')) return assetSpec('building.bunker').size[1]
@@ -241,6 +244,12 @@ function blockerWords(act: BreachAct, c: Collider): { readonly key: string; read
     case 'wreck': return { key: `way:wreck:${c.id.split(':')[2]}`, what: 'a wrecked helicopter' }
     case 'townGate': return { key: 'way:gate', what: "the town's gate" }
     case 'sign': return { key: 'way:sign', what: "a sign's posts" }
+    // R212 (ruling S): a body of several pieces is one thing up to its `#`.
+    case 'stall': return { key: c.id.split('#')[0]!, what: 'an ice cream kiosk' }
+    case 'table': return { key: c.id.split('#')[0]!, what: 'a table and stools under a parasol' }
+    case 'post': return { key: c.id.split('#')[0]!, what: second === 'pole' ? 'a flag pole' : c.id.includes(':banner:') ? "a banner's post" : 'a lamp post' }
+    case 'signpost': return { key: c.id, what: c.id.includes('prop.sign.pip') ? 'a signpost' : 'a sign' }
+    case 'station': return { key: c.id.split('#')[0]!, what: 'the wall of a security station' }
     case 'building': {
       const building = head === 'strongpoint' ? 'the staff shelter' : head === 'center' ? 'a command center' : head === 'bunker' ? 'the command center you left' : head === 'lab' ? 'the lab' : 'the visitor center'
       return { key: `building:${head}:${head === 'center' ? second : ''}`, what: `the wall of ${building}` }

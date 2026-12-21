@@ -7,6 +7,7 @@ import type { BreachLevel, Held05 } from '../../contract/level.ts'
 import { HELD_05 } from '../data/held.ts'
 import { generateBreachLevel } from '../../level/generate.ts'
 import { startBreach } from './start.ts'
+import { withBodies } from './bodies.ts'
 
 /** The held decisions `level` plays: its own, or HELD_05 for a level made by hand. */
 export const heldOf = (level: BreachLevel): Held05 => level.held05 ?? HELD_05
@@ -20,6 +21,6 @@ export function holding05<S extends GameState>(state: S, held: Held05): S {
   if (state.act !== 'breach' || state.breach.tick !== 0) return state
   const was = heldOf(state.level)
   if ((Object.keys(held) as (keyof Held05)[]).every((k) => was[k] === held[k])) return state
-  const level = generateBreachLevel(state.park, state.risk, state.seed, held)
+  const level = withBodies(generateBreachLevel(state.park, state.risk, state.seed, held), state.park, state.risk)
   return { ...state, level, breach: startBreach(state.park, state.risk, level) }
 }

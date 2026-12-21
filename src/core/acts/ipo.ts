@@ -6,6 +6,7 @@
 import type { Advance, BreachAct, IpoAct, IpoOutcome, OperationsAct } from '../../contract/game.ts'
 import type { IpoRecord, OperationsRecord, PublicPark } from '../../contract/park.ts'
 import { generateBreachLevel } from '../../level/generate.ts'
+import { withBodies } from '../breach/bodies.ts'
 import { startBreach } from '../breach/start.ts'
 import { FUNDING } from '../data/economy.ts'
 import { gateReport, ipoValuation } from '../ratings/funding.ts'
@@ -46,7 +47,8 @@ export function advanceIpo(act: IpoAct, input: { readonly kind: 'continue' }): A
     return { ok: true, state: startBuildAct(act.seed, park, act.risk, 'bridge'), events: [{ kind: 'actChanged', from: 'ipo', to: 'build' }] }
   }
   // r59: a sold park still breaks out, on the buyer's opening day.
-  const level = generateBreachLevel(act.park, act.risk, act.seed)
+  // R212 (ruling S): what the night draws as solid has a body from the first tick.
+  const level = withBodies(generateBreachLevel(act.park, act.risk, act.seed), act.park, act.risk)
   const breach: BreachAct = { version: 1, act: 'breach', seed: act.seed, park: act.park, risk: act.risk, level, breach: startBreach(act.park, act.risk, level) }
   return { ok: true, state: breach, events: [{ kind: 'actChanged', from: 'ipo', to: 'breach' }] }
 }

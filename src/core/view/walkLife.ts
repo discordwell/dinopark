@@ -14,6 +14,7 @@ import type { Look } from '../../contract/assets.ts'
 import type { Disc, EntityView, MeadowView, Vec3 } from '../../contract/view.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { DRESSING, LEFT_NIGHT } from '../data/look.ts'
+import { NIGHT_BODIES, RELAY_PAD } from '../data/level.ts'
 import * as exact from '../geom/exactMath.ts'
 
 // ---------------------------------------------------------------- the stops (art/crowd, walk.ts)
@@ -230,6 +231,9 @@ export function walkLife(site: Site, meadow: MeadowView): WalkLife {
 
 // ---------------------------------------------------------------- as the night leaves it (src/game/scene/walkNight.ts)
 
+/** The pieces of the walk's life that have bodies at night (R212, src/core/breach/bodies.ts). */
+const BODIED: ReadonlySet<string> = new Set(['prop.ices', 'prop.parasol', 'prop.flags', 'prop.sign.pip'])
+
 /** The walk's life at night (SceneryView.life): the pieces that stand, and the banners a standing kiosk takes down. */
 export interface NightLife {
   /** The night's walk pieces that stand, keyed as the day laid them. */
@@ -244,7 +248,8 @@ export interface NightLife {
  * the day's. A kiosk at night is lit (prop.ices casts its own pool), so a banner post the survey put up within
  * `DRESSING.banner.clearOfPool` of a standing kiosk comes down and the kiosk stays: round nine's debt, the survey
  * (dressing.ts bannerPosts) never sees the walk's kiosks. `boxes`: the jobs' boxes, which the night draws each frame
- * and so are not among `given` (R212: on sprawling a Pip sign stood in job 0's case, and its body would have closed it).
+ * and so are not among `given` (R212: on sprawling a Pip sign stood in job 0's case, and its body would have closed it);
+ * a piece with a body keeps its whole footprint off a box's pad.
  */
 export function nightLife(site: Site, meadow: MeadowView, given: readonly EntityView[], boxes: readonly Vec2[]): NightLife {
   const life = walkLife(site, meadow)
@@ -256,6 +261,13 @@ export function nightLife(site: Site, meadow: MeadowView, given: readonly Entity
   const kiosks = life.night.filter((e) => e.asset === 'prop.ices').filter(clearOf([...given.filter((e) => isFixture(e) && !isBanner(e)).map(at), ...boxes]))
   const down = given.filter((e) => isBanner(e) && kiosks.some((k) => exact.hypot2(k.at.x - e.at.x, k.at.z - e.at.z) < DRESSING.banner.clearOfPool)).map((e) => e.key)
   const gone = new Set(down)
-  const laid = life.night.filter(clearOf([...given.filter((e) => isFixture(e) && !gone.has(e.key)).map(at), ...boxes]))
+  // R212: a piece with a body keeps its whole footprint off a job's pad (RELAY_PAD.clearMetres round the box), as the
+  // pad promises; it stood up to 0.05 m from a box on the 63 way parks.
+  const offPads = (e: EntityView): boolean => {
+    if (!NIGHT_BODIES.on || !BODIED.has(e.asset)) return true
+    const [w, , d] = assetSpec(e.asset).size
+    return boxes.every((b) => exact.hypot2(b.x - e.at.x, b.z - e.at.z) > RELAY_PAD.clearMetres + exact.hypot2(w, d) / 2)
+  }
+  const laid = life.night.filter(clearOf([...given.filter((e) => isFixture(e) && !gone.has(e.key)).map(at), ...boxes])).filter(offPads)
   return { laid, down }
 }

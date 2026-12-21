@@ -293,6 +293,14 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
 }
 
 /**
+ * R212 (ruling S): the walk's lamp posts as the level lays them (`lamp:<cell>`), drawn all night lit or dead, for their
+ * bodies (src/core/breach/bodies.ts); a station's own lamp, drawn only while the station is lit, is not among them.
+ */
+export function walkLampPosts(level: BreachLevel, park: ParkState): readonly { readonly key: string; readonly at: Vec2 }[] {
+  return walkLamps(level, park).filter((l) => l.station === undefined).map((l) => ({ key: l.key, at: { x: l.at.x, z: l.at.z } }))
+}
+
+/**
  * R95(c), light leads: each relay's lamps in the order they come on, the rules' own (`relay.lamps`, the
  * walk cells from the relay to the station it wakes first, from the relay end, then the rest nearest
  * first). The station's own lamp comes on with the walk lamp nearest it; a lamp the rules list under no
