@@ -16,7 +16,8 @@ const PAST = Array.from({ length: PLACE_LETTERS }).reduce<number>((n) => n * SOR
 
 /**
  * How a place's sign stands: `dark`, its letters not lit; `overBox`, its board raised over a job's box and mast;
- * `beside`, map night round four (R208, ruling O): a sensor's beside the airfield's, its box low under it.
+ * `beside`, map night round five (PLACE_SIGNS.board): the airfield's on a sensor's mast over its box, a sensor's by the
+ * town's gate high.
  */
 export interface PlaceSign {
   readonly name: string

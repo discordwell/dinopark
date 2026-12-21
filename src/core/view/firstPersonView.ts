@@ -1735,7 +1735,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const town = named('town')
     entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: way.gate.open >= 1 ? 'open' : 'closed', ...(town ? { variant: placeVariant(town.name) } : {}) }))
     const airfield = named('airfield')
-    if (airfield) entities.push(entity('way:sign:airfield', 'prop.sign.place', on(airfield.at), { facing: facingOfYaw(airfield.facing), variant: placeVariant(airfield.name) }))
+    if (airfield) entities.push(entity('way:sign:airfield', 'prop.sign.place', on(airfield.at), { facing: facingOfYaw(airfield.facing), variant: placeVariant(airfield.name, { beside: airfield.beside === true }) }))
     // Map night round three (R202, ruling I): each sensor's name on the airfield's board and letters, rising from its box
     // over the job's mast, dark until the lockdown's moment lights it (WayView.signs[].lit).
     for (const s of way.signs) {

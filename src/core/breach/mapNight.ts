@@ -174,29 +174,41 @@ export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
  * middle, its posts PLACE_SIGNS.sensorInside inside the case's back face, so the board rises from the box over the
  * thing E works and nothing new stops a walk; its face
  * looks out the box's front (LevelRelay.facing, three.js's turn of local +Z; as PlayerState.yaw, half a turn on). None
- * while PLACE_SIGNS.names.sensor is null.
+ * while PLACE_SIGNS.names.sensor is null. Map night round five (PLACE_SIGNS.board): within besideMetres of the town's
+ * gate, its box high (`beside`).
  */
 export function sensorSigns(level: BreachLevel): WaySign[] {
   if (PLACE_SIGNS.names === null || PLACE_SIGNS.names.sensor === null) return []
   const back = LEVEL_WORLD.relayCase.minZ + PLACE_SIGNS.sensorInside
-  const airfield = level.way?.signs?.find((s) => s.place === 'airfield')
+  const town = level.way?.signs?.find((s) => s.place === 'town')
   return doorRelaysOf(level).map((job): WaySign => {
     const r = level.relays.find((x) => x.id === job)!
     const f = r.facing ?? 0
     const at = { x: r.box.x + back * exact.sin(f), z: r.box.z + back * exact.cos(f) }
-    // R208 (O): beside the airfield's sign, its box low under the airfield's.
-    const beside = airfield !== undefined && distance(at, airfield.at) <= PLACE_SIGNS.board.besideMetres
+    const beside = town !== undefined && distance(at, town.at) <= PLACE_SIGNS.board.besideMetres
     return { place: 'sensor', job, at, yaw: wrapAngle(f + Math.PI), ...(beside ? { beside: true as const } : {}) }
   })
 }
 
-/** The level with its sensors' signs (sensorSigns): among its signs and named things, and their posts among its colliders. */
+/**
+ * The level with its sensors' signs (sensorSigns): among its signs and named things, and their posts among its colliders.
+ * Map night round five (PLACE_SIGNS.board): the airfield's sign within besideMetres of a sensor's stands on the nearest such
+ * sensor's mast, its box over the sensor's (`beside`), its own posts gone, the place it names there with it.
+ */
 function withSensorSigns<L extends BreachLevel & { readonly way: WayLevel }>(level: L): L {
   const signs = sensorSigns(level)
   if (signs.length === 0) return level
   const named = signs.map((s) => ({ kind: 'sensor' as const, at: s.at, job: s.job! }))
-  const geometry = { ...level.geometry, colliders: [...level.geometry.colliders, ...signPosts(signs)] }
-  return { ...level, geometry, way: { ...level.way, signs: [...(level.way.signs ?? []), ...signs], named: [...level.way.named, ...named] } }
+  const was = level.way.signs ?? []
+  const airfield = was.find((s) => s.place === 'airfield')
+  // Not a sensor whose own box stands high by the town's gate: two boxes would stand at one height on one mast.
+  const near = airfield === undefined ? [] : signs.filter((s) => s.beside !== true && distance(s.at, airfield.at) <= PLACE_SIGNS.board.besideMetres).sort((a, b) => distance(a.at, airfield.at) - distance(b.at, airfield.at))
+  const mast = near[0]
+  const moved = (s: WaySign): WaySign => (s.place === 'airfield' && mast !== undefined ? { place: 'airfield', at: mast.at, yaw: mast.yaw, beside: true } : s)
+  const colliders = mast === undefined ? level.geometry.colliders : level.geometry.colliders.filter((c) => !c.id.startsWith('way:sign:airfield:'))
+  const geometry = { ...level.geometry, colliders: [...colliders, ...signPosts(signs)] }
+  const kept = mast === undefined ? level.way.named : level.way.named.map((n) => (n.kind === 'airfield' ? { ...n, at: mast.at } : n))
+  return { ...level, geometry, way: { ...level.way, signs: [...was.map(moved), ...signs], named: [...kept, ...named] } }
 }
 
 /** Whether a walk of CHECKPOINT.face.clearSeconds at PLAYER.walk from `at` facing `yaw` meets nothing that stops you. */

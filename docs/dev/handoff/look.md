@@ -200,3 +200,22 @@ was seen on the real screen in step mode; the frames are kept with the session t
 Not done: at a sign the settled mark is about as big as a ring and covers the ring and its cross (the place's plate
 stays beside it). Compact's nested pair prints as one thick ring at the paper's size; the plates touch and tie into it
 from either side. On compact's near side, 12 m from the airfield's sign, the low SENSOR box stands at eye level.
+
+## Map night round five, the paper and the signs (2026-12-21, branch `home/map-night-5`)
+
+After the cold check of round four. Each item was seen on the real screen in step mode at game size; the frames are kept
+with the session that ran the round.
+
+- **No plate printed cut.** The held face prints at 186.9 by 118.6 of the night print's pixels; the 192 by 122 sheet lost
+  four rows and six columns to the nearest sampling (sprawling's west Sensor printed "Sanenr"). `MAP_FACE.sheet` is now
+  186 by 118 (`heldMap.test.ts`, `src/testing/heldSheet.ts`). A plate never lies on another plate or under a grip
+  (`farTies`); `namesOnTheParks.test.ts` checks every plate over the 63 way parks.
+- **Two places on one spot** are two rings side by side, 1.6 of a ring's half width apart (`sideBySide`), not nested.
+- **Your mark over a plate** is a light wash of its ink (`MARK_TINT`) inside its own edge, the words whole in the map's
+  ink over it (`markOverPlate`); **over a ring** the ring's lead and its cross are drawn again inside the mark.
+- **Two signs within reach** (`besideMetres`): the airfield's box goes onto the nearest sensor's mast, over its box at
+  9 m (compact); a sensor's box by the town's gate stands at 9 m (four built parks). `signShape.test.ts` measures every pair.
+- **The metal letters' I** is one upright (`lettering.test.ts`): at a slant its bars printed on one side, a J.
+
+Not done: on crowded built parks a plate still stands within the 2-pixel margin round another ring (24 to 44 of the 63
+parks' plates, measured with 5 to 6 pixels a letter); it never lies on another plate or under a grip.

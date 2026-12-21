@@ -107,7 +107,10 @@ const strokes: Record<string, string> = {
   F: '000868 0454',
   G: '67581807011050616434',
   H: '0008 0464 6068',
-  I: '1858 3830 1050',
+  // Map night round five (the cold check's frame 013, "AJRFIELD AIRFJELD" on the airfield's box 45 degrees off): one
+  // upright, as the other letters' stems; its bars stood a stub past it, under a print pixel at a slant, and printed on
+  // one side alone, a J (lettering.test.ts).
+  I: '3830',
   J: '186861500001',
   Q: '105061675818070110 3360',
   X: '0860 0068',
@@ -135,6 +138,46 @@ const strokes: Record<string, string> = {
   W: '0810345068',
   Y: '083468 3430',
 }
+/**
+ * The strokes of `text` in the lettering's own frame, metres: `w` wide and `h` tall about its middle (x across, y up), each
+ * stroke as `lettering` lays it, from one point of a letter's master to the next (`u`, `v` the stroke's middle in the
+ * masters' units, `dx`, `dy` its run, `length` and `weight` its panel's, `turn` its angle), with the units' scale `sx`, `sy`.
+ */
+function strokesOf(text: string, w: number, h: number, stroke: number | undefined) {
+  const step = w / text.length
+  const [sx, sy] = [step / 10, h / 10]
+  const weight = (dx: number, dy: number) => (stroke === undefined ? 1.88 : stroke / (Math.hypot(dy * sx, dx * sy) / Math.hypot(dx, dy)))
+  const out: { u: number; v: number; length: number; weight: number; turn: number }[] = []
+  for (let i = 0; i < text.length; i++) {
+    for (const path of strokes[text[i]!]!.split(' ')) {
+      for (let j = 2; j < path.length; j += 2) {
+        const u = i * 10 + Number(path[j - 2]) - 3,
+          v = Number(path[j - 1]) - 4
+        const dx = Number(path[j]) - 3 + i * 10 - u,
+          dy = Number(path[j + 1]) - 4 - v
+        out.push({ u: u + dx / 2, v: v + dy / 2, length: Math.hypot(dx, dy) + weight(dx, dy) * 0.734, weight: weight(dx, dy), turn: Math.atan2(dy, dx) })
+      }
+    }
+  }
+  return { step, sx, sy, out }
+}
+
+/**
+ * Map night round five (the cold check of round four, frame 013: AIRFIELD on a box's face seen 45 degrees off read
+ * "AJRFIELD"): each stroke of `text` as `lettering` lays it, the four corners of its panel in metres, x across from the
+ * left end of the words, y up from their middle, for measuring how the words print.
+ */
+export function letterQuads(text: string, w: number, h: number, stroke?: number): [number, number][][] {
+  const { step, sx, sy, out } = strokesOf(text, w, h, stroke)
+  return out.map(({ u, v, length, weight, turn }) => {
+    const [c, s] = [Math.cos(turn), Math.sin(turn)]
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
+      const [x, y] = [u + (a! * length * c) / 2 - (b! * weight * s) / 2, v + (a! * length * s) / 2 + (b! * weight * c) / 2]
+      return [step / 2 + x * sx, y * sy] as [number, number]
+    })
+  })
+}
+
 export function lettering(
   m: Cut,
   text: string,
@@ -149,30 +192,12 @@ export function lettering(
   // every stroke that many metres thick whichever way it runs; omitted, the cast weight (1.88 of the masters' units).
   stroke?: number,
 ) {
-  const step = w / text.length
-  const [sx, sy] = [step / 10, h / 10]
-  const weight = (dx: number, dy: number) => (stroke === undefined ? 1.88 : stroke / (Math.hypot(dy * sx, dx * sy) / Math.hypot(dx, dy)))
+  const { step, sx, sy, out } = strokesOf(text, w, h, stroke)
   m.at(
     [x - w / 2 + step / 2, y, z],
     0,
     () => {
-      for (let i = 0; i < text.length; i++) {
-        for (const path of strokes[text[i]!]!.split(' ')) {
-          for (let j = 2; j < path.length; j += 2) {
-            const u = i * 10 + Number(path[j - 2]) - 3,
-              v = Number(path[j - 1]) - 4
-            const dx = Number(path[j]) - 3 + i * 10 - u,
-              dy = Number(path[j + 1]) - 4 - v
-            m.at(
-              [u + dx / 2, v + dy / 2, 0],
-              0,
-              () => m.panel(col, 0, 0, 0, Math.hypot(dx, dy) + weight(dx, dy) * 0.734, weight(dx, dy)),
-              1,
-              Math.atan2(dy, dx),
-            )
-          }
-        }
-      }
+      for (const { u, v, length, weight, turn } of out) m.at([u, v, 0], 0, () => m.panel(col, 0, 0, 0, length, weight), 1, turn)
     },
     [sx, sy, 1],
   )

@@ -351,6 +351,14 @@ export const WAY_BODIES = {
  *   airfield's (compact's first, 8.5 m from it: one of the 63 parks) stands its box low, at `y.beside`, so from every side
  *   the one is seen over or under the other (at the same heights the sensor's box hid the airfield's from 4 of 16
  *   directions 26 m out). Undo: the code before R208.
+ *   Map night round five (the cold check of round four, frames 288 to 291 at compact's airfield 12 m out: the low sensor's
+ *   box filled the view at eye level, its edge-on letters crossed AIRFIELD's second face, and from three sides it hid the
+ *   airfield's word whole): two signs within `besideMetres` share what they stand on. The airfield's box stands on the
+ *   nearest such sensor's mast, over that sensor's box (`y.beside`), the narrower box under the wider, so from no side
+ *   does the one hide the other. A sensor's sign within `besideMetres` of the town's gate (behind it on four built parks,
+ *   11.2 m from its middle) stands its box as high, over the sight from the ring to the name on the gate's back (at
+ *   6.5 m it hid the whole name from three of 16 directions 26 m out, at 7.8 m from two, at 8 m from none). Undo:
+ *   `beside` 3.3 for a sensor by the airfield's sign, none by the gate (mapNight.ts sensorSigns, withSensorSigns).
  * - `gateEnd`, R208: the town's name on the outer face of each of the gate's end walls too, `out` metres from its middle
  *   along it, in two lines, `halfWide` metres either side of the face's middle (the words' outer ends): from either end,
  *   26 m out and inside its ring, the cold check saw a grey slab and no name. `gateNameEnds` false: no name there.
@@ -374,7 +382,7 @@ export const PLACE_SIGNS = {
   names: { airfield: 'Airfield', town: 'Town gate', sensor: 'Sensor' } as { readonly airfield: string; readonly town: string; readonly sensor: string | null } | null,
   sensorInside: 0.15,
   ringMetres: 30 as number | null,
-  board: { letterMetres: 0.92, endMetres: 0.27, capMetres: 1.3, y: { airfield: 7, sensor: 6.5, beside: 3.3 }, besideMetres: 16 },
+  board: { letterMetres: 0.92, endMetres: 0.27, capMetres: 1.3, y: { airfield: 7, sensor: 6.5, beside: 9 }, besideMetres: 16 },
   gateNameBack: true as boolean,
   gateNameEnds: true as boolean,
   gateFoundFromEverySide: true as boolean,
@@ -388,7 +396,7 @@ export const PLACE_SIGNS = {
   gateClear: { ahead: 14, aside: 3, bannerAside: 6 },
 } as const
 
-/** R208 (O): a board sign's box's middle over the ground, metres (PLACE_SIGNS.board.y): a sensor's beside the airfield's low. */
+/** R208 (O): a board sign's box's middle over the ground, metres (PLACE_SIGNS.board.y): the airfield's over a sensor's on its mast, a sensor's by the gate high. */
 export const boardY = (sign: { readonly place: 'airfield' | 'sensor'; readonly beside?: boolean }): number => (sign.beside === true ? PLACE_SIGNS.board.y.beside : PLACE_SIGNS.board.y[sign.place])
 
 /** R208 (O): how far a board sign's box reaches from its middle to each side, metres: its word's letters and an end past each. */

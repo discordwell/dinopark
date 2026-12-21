@@ -81,7 +81,7 @@ export interface WaySign {
   readonly yaw: number
   /** A sensor's job. */
   readonly job?: RelayId
-  /** R208 (ruling O): a sensor's sign that stands within PLACE_SIGNS.board.besideMetres of the airfield's, its box low under it. */
+  /** Map night round five (PLACE_SIGNS.board): the airfield's sign on a sensor's mast within besideMetres, its box over the sensor's; a sensor's within besideMetres of the town's gate, its box high. */
   readonly beside?: true
 }
 
