@@ -4,7 +4,7 @@
 // night-local-9. `pnpm check:growls` runs the same over the six places and the batch.
 import { describe, expect, it } from 'vitest'
 import { doorNight } from './night-lead.ts'
-import { nightBites, unfair } from './night-growls.ts'
+import { answers, nightBites, unfair } from './night-growls.ts'
 
 describe('tools/night-growls.ts', () => {
   for (const [place, seed] of [['compact', 10], ['sprawling', 1]] as const) {
@@ -18,4 +18,16 @@ describe('tools/night-growls.ts', () => {
       expect(n.empties).toEqual([])
     }, 180_000)
   }
+
+  // Found at the bodies' join (R212) on compact 10: the big one's charge from 36 m outlasted its growl (closed by a
+  // strikeOff as it charged on), it growled again 6 m from you, and your third hit turned it 0.16 s later. The player
+  // stopped it, as a kill stops an animal; the night was counted an empty growl.
+  it('counts the big one turned by your shots as answering its growl, as a kill does, and nothing that lets a growl come to nothing', () => {
+    const turned = [{ kind: 'strikeEnd', why: 'turned' }, { kind: 'strikeOff', by: 'headline', at: { x: 357.1, z: 268.8 } }] as const
+    expect(answers(turned[0], turned)).toBe('headline')
+    expect(answers(turned[1], turned)).toBeNull()
+    expect(answers({ kind: 'actorDown', actor: 3 } as never, [])).toBe('a3')
+    for (const why of ['lostSight', 'underground', 'station'] as const) expect(answers({ kind: 'strikeEnd', why }, [])).toBeNull()
+    expect(answers({ kind: 'strikeOff', by: 2, at: { x: 0, z: 0 } } as never, [])).toBeNull()
+  })
 })
