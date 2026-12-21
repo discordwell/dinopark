@@ -498,8 +498,12 @@ export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
  * quarter in the dark. Tone and place it so the eye goes to the dark first"; .audit/r30/pistol-before): the pistol and its
  * hand hang `at` (eye metres: +x right, +y up) from the kit's carry, lower and further right, and the pistol takes `tone`
  * of the light it would (LOOK_HELD_TONE in the kit's press, a marked edit). [mine] Undo: at 0, 0, 0 and tone 1.
+ * `restDrop` (R218, the coordinating session's, 2026-12-21): on the long walk the pistol and its hand hang this much lower
+ * than at the ready, not the rifle's HANDS.drop: lowered that far the pistol (already `at` lower and further right) left
+ * the frame, and a player held it unseen until it was fired (the cold check's frames 645 to 655: the pistol drawn by
+ * itself after the rifle's last round, and the pistol held from the start, showed nothing in the hands). Undo: HANDS.drop.
  */
-export const PISTOL_HELD = { hands: 4, slideBack: 1, lowerFrom: 0.1, lowerSeconds: 0.3, lowerGone: 0.4, at: { x: 0.035, y: -0.04, z: 0 }, tone: 0.3 } as const
+export const PISTOL_HELD = { hands: 4, slideBack: 1, lowerFrom: 0.1, lowerSeconds: 0.3, lowerGone: 0.4, at: { x: 0.035, y: -0.04, z: 0 }, tone: 0.3, restDrop: 0.06 } as const
 
 /**
  * Actors round twenty (R179 (2), 08 section 3.2; art/checkpoint, "One eye through both pickups": "Walk out, turn back
@@ -639,9 +643,11 @@ export const SOUND_MARKS = { holdSeconds: 1.2, least: 6, most: 12, farMetres: 40
 
 /**
  * Look round twenty-nine, R181 (3) (`hurtToldSeconds`, the first-hurt line's seconds on the screen from the rules'
- * `hurtTold`, [guess]: long enough to read eleven words twice). The line itself is HURT_TOLD.
+ * `hurtTold`, [guess]: long enough to read eleven words twice). The line itself is HURT_TOLD. `saidBelowSight` (R218, the
+ * coordinating session's, 2026-12-21): a line said with the map down stands this many pixels under the frame's middle,
+ * under the sight's hold bar, clear of the places' names standing high (hud.ts `.lesson.low`). Undo: the class never set.
  */
-export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3, hurtToldSeconds: 6 } as const
+export const BREACH_HUD = { saidBelowSight: 64, promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3, hurtToldSeconds: 6 } as const
 
 /**
  * Round fifteen (05 sections 1 and 10, "the brass row"): the rifle's rounds as a row of cartridges under the sight

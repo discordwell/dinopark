@@ -460,6 +460,27 @@ export const WORDS_CLEAR = {
   } as Readonly<Record<string, readonly (readonly [number, number, number])[]>>,
 } as const
 
+/** A box of a drawn thing in its own frame (+Z its front), metres: [x, z, wide, deep, foot, top]. */
+export type OverheadBox = readonly [number, number, number, number, number, number]
+
+/**
+ * The coordinating session's ruling R218 (2026-12-21): what is drawn over the ground with no body as tall as it is drawn,
+ * for the sight to a place's words (src/core/breach/overhead.ts), read from the night's art
+ * (src/assets/looks/brochure/assets): a feeding deck's floor, its derrick's tower and its boom; a viewing platform's
+ * floor, its stairs and its striped roof; a sunshade's canopy; the solid band along the top of a
+ * wire ground fence. Their rails (a post a metre, two bars) are read through. A pen's own fence is not here (the level does not
+ * say which kind it is), nor what grows in a pen. `lost`: letters less than this share of whose height is covered still
+ * read. [mine] `on: false` undoes it.
+ */
+export const OVERHEAD = {
+  on: true as boolean,
+  lost: 1 / 3,
+  deck: [[0, 0, 10.83, 5.5, 2.2, 2.8], [-3.89, 0.81, 0.98, 1.06, 2.6, 4.83], [-3.06, 1.17, 4.9, 2.1, 4.5, 5.02]] as readonly OverheadBox[],
+  viewing: [[0, 0, 13, 4.76, 5.39, 6.65], [0, 0, 12.46, 4.38, 2.42, 2.9], [7.04, 0, 1.68, 3.6, 0, 2.83], [-7.04, 0, 1.68, 3.6, 0, 2.83]] as readonly OverheadBox[],
+  sunshade: [[0, 0, 4.38, 4.38, 2.36, 3.27]] as readonly OverheadBox[],
+  groundFence: { deep: 0.3, foot: 2.14, top: 2.94 },
+} as const
+
 /**
  * R178 (1): the radio at the airstrip answers a press with one of his two lines: with an aviary, the first; on a storm
  * night, the second. No park has an aviary yet, so every night built now is a storm night.

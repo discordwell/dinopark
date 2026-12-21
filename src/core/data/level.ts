@@ -216,15 +216,21 @@ export const FIRST_RIFLE = {
  *   posts the night leaves standing).
  * - `palm`: a palm's trunk on the verge or in the meadow (plant.areca, its base 0.3 m) per unit of its scale.
  * - `station`: the security station (station.security, its front +Z as drawn): its back and side walls and the posts at
- *   its front corners, each piece [x0, x1, z0, z1, stops sight]. Its front between the corner posts is left open: the
- *   door (X -2.655 to -1.19), which swings open as you come, and the counter beside it, waist high (1.4 m) with the
- *   window open above it. A body on the counter left a doorway of 1.47 m, which the walking grid (1 m cells, clear by
- *   1.1 m) closes: the station's middle fell inside a pocket the grid could not reach, and a way to the station was
- *   sought from there.
+ *   its front corners, each piece [x0, x1, z0, z1, stops sight]. Its door (X -2.655 to -1.19) is left open, and swings
+ *   open as you come.
+ * - `counter`: the coordinating session's ruling R217 (2026-12-21, reversible): the station's counter beside the door,
+ *   waist high (1.4 m) with the window open above it, from the post beside the door to the side wall, out to the ledge on
+ *   its top, [x0, x1, z0, z1]; it stops a walk, not sight or a shot. A cold check walked square at it on every station
+ *   of the three test parks, both nights, and through it into the hut (R212 had left it open). Its doorway (1.47 m) is
+ *   narrower than the walking grid passes (1 m cells, clear by 1.1 m), so the hut's middle would fall in a pocket the
+ *   grid cannot reach, and a way to the station is sought from its middle (a field's goal, a scripted player's): the
+ *   walking grid counts the hut's footprint (`hut`, [x0, x1, z0, z1]) as solid wherever the counter has its body
+ *   (geometry.ts `hutFootprints`), and a way to the station ends at its front. You walk in through the door; the
+ *   station mends you and its rack is reached anywhere in its cell, as before. Undo: `counter: null`.
  * - `regulation`, `exhibit`: the board of a station's regulation sign and of a viewing deck's exhibit sign, X `half`
  *   each side, `depth` deep.
  * Small or soft things have none: a bench, a bin, what was left on a bench, a flower bed, a carcass, debris, a crate on
- * the ground, the guest rail (1.55 m), a broken fence, the lowered flower beds, the meadow, a station's counter. Nor what the night moves or
+ * the ground, the guest rail (1.55 m), a broken fence, the lowered flower beds, the meadow. Nor what the night moves or
  * puts out: a station's own lamp (drawn only while it is lit) and the plain night's lamps of the way (drawn where the
  * lead runs).
  * Undo: `on: false` (nothing of these stops a walk, a shot or sight, as before 2026-12-21).
@@ -244,6 +250,10 @@ export const NIGHT_BODIES = {
     [2.78, 3.04, -1.975, 1.69, true],
     [2.655, 3.085, 1.69, 2.23, true],
   ] as readonly (readonly [number, number, number, number, boolean])[],
+  counter: [-1.19, 2.78, 1.58, 2.29] as readonly [number, number, number, number] | null,
+  hut: [-3.085, 3.085, -2.06, 2.29] as readonly [number, number, number, number],
+  /** The station's doorway: its middle across (`x`), half its width less a walker's radius (`half`), and where a walker of the grid stands behind it and out in front of it (`behind`, `out`). */
+  door: { x: -1.92, half: 0.38, behind: 0.9, out: 3.5 },
   regulation: { half: 1, depth: 0.42 },
   exhibit: { half: 1.2, depth: 0.8 },
   /**

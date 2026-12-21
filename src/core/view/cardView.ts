@@ -1,7 +1,7 @@
 /** Unit `shell`. The cards between acts: demo day, the IPO bell (with the bridge card's two gaps), the ending. */
 import type { DemoDayAct, EndingAct, EndingCard, IpoAct } from '../../contract/game.ts'
 import type { Cause } from '../../contract/level.ts'
-import type { ParkState } from '../../contract/park.ts'
+import type { FenceTier, ParkState } from '../../contract/park.ts'
 import type { MemberId } from '../../contract/ids.ts'
 import type { CardView } from '../../contract/view.ts'
 import { FUNDING } from '../data/economy.ts'
@@ -128,6 +128,9 @@ const speciesOf = (park: ParkState, pen: number): string => {
   return found ? SPECIES[found.species].name.toLowerCase() : 'an animal'
 }
 
+/** Each grade of fence as a person names it (FENCES: Wire, Electric, Moat and wall). */
+const FENCE_NAMED: Readonly<Record<FenceTier, string>> = { 1: 'its wire fence', 2: 'its electric fence', 3: 'its moat and wall' }
+
 /** r87: the cause of a lethal hit, as one clause. */
 export function causeText(cause: Cause, park: ParkState): string {
   switch (cause.kind) {
@@ -135,7 +138,9 @@ export function causeText(cause: Cause, park: ParkState): string {
       return 'the headline'
     case 'fence': {
       const tier = park.pens.find((p) => p.id === cause.pen)?.tier
-      return `a ${speciesOf(park, cause.pen)} loose over a ${tier === undefined ? '' : `tier ${tier} `}fence`
+      // R218's round (2026-12-21, the words check on exposed's night): "over a tier 1 fence" named the builder's grade; the
+      // night names the fence itself.
+      return `a ${speciesOf(park, cause.pen)} loose over ${tier === undefined ? 'its fence' : FENCE_NAMED[tier]}`
     }
     case 'stun':
       return `a ${speciesOf(park, cause.pen)} stunned on day ${cause.day}`

@@ -27,7 +27,7 @@ describe("the map's night is vague, never wrong, on the built parks (2 of 2)", (
       const hid = approaches(p.act.level).filter(hidden).map((a) => `${p.name}: ${a.to.kind} at ${a.to.at.x.toFixed(0)},${a.to.at.z.toFixed(0)} reached only round the back from ${a.from.kind}`)
       const burning = breachView(p.act, []).lamps.filter((l) => l.on).map((l) => ({ x: l.at.x, z: l.at.z }))
       const dark = darkWalkPoints(p.act.level, p.act.park, burning).map((d) => `${p.name}: no burning lamp in view at ${d.x.toFixed(0)},${d.z.toFixed(0)}`)
-      return [...read.lies.map((l) => `${p.name}: ${l}`), ...(read.rings > 2 ? [] : [`${p.name}: only ${read.rings} rings`]), ...hid, ...dark, ...placesWithNothingTall(p.act).map((l) => `${p.name}: ${l}`), ...ringsNotRead(p.act).map((l) => `${p.name}: ${l}`)]
+      return [...read.lies.map((l) => `${p.name}: ${l}`), ...(read.rings > 2 ? [] : [`${p.name}: only ${read.rings} rings`]), ...hid, ...dark, ...placesWithNothingTall(p.act).map((l) => `${p.name}: ${l}`), ...ringsNotRead(p.act, p.name).map((l) => `${p.name}: ${l}`)]
     })
     expect(parks.length).toBe(WAY_PARKS.built / 2)
     expect(lies).toEqual([])

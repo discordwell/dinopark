@@ -232,3 +232,15 @@ open town's gate taking it for shut. The rulings are R213 and R214 (the coordina
   The held paper does not show the new gates: a gate is about one of its pixels, a 16 m gap was tried and could not be
   seen, and nothing reads `MapNightView.ways`. On 6 built parks a pen's fence runs across the town gate's front 12 m out,
   on 4 a burning walk lamp's post stands 5.4 m off it on its middle line, and careful 46's station stands in its cell.
+
+## Map night round six, the stations and the sight to a word (2026-12-21, branch `home/left-6`)
+
+- **R217, the counter.** `NIGHT_BODIES.counter`, id `stationBody:<cell>#counter`. The hut's footprint is solid to the
+  walking grid (`hutFootprints`, `buildNavGrid`'s `solids`), not to a walker. Anything that asks the grid about a point in
+  a hut (a station's middle is one) must go through `nextPoint` or `costFrom`, which start at its door (`outOfHut`,
+  `doorstepOf`); a field's goal there ends 3.5 m in front of it (`goalCell`). Today's night has the counter too.
+- **R218, the sight to a word.** `clearToWords` also stops at what is drawn overhead (`overhead.ts`), read from the
+  colliders (`view:<id>:leg:`, `body:table:`, `groundFence:`): if those ids or the ground fences' art change, change it
+  there. The town's gate is found by the same sight. Read from, least / median over the 63 parks: the town's name 0.73 / 0.86 (0.82 / 0.87 as it was counted), the airfield's 0.42 / 0.77 (as before), a sensor's 0.63 / 0.92 (0.63 / 0.97). Careful 36 and
+  56 are named (`RING_CHECK.behindAPlatform`).
+- **The first-timer**, three parks, ten seeds: the map's night 30 of 30 end, in 13.77 minutes on average, 45 hurts, 5 men lost; the plain night 30 of 30 end, in 13.54 minutes, 97 hurts, 32 men lost, 2 deaths.

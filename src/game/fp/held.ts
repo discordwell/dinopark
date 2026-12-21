@@ -63,13 +63,24 @@ export function createHeldOverWorld(): HeldOverWorld {
  * them (hud.ts, `armRise`).
  */
 export function createArming(from: (key: string, y: number) => void): (inEye: readonly EntityView[], seconds: number) => readonly EntityView[] {
-  let was: boolean | null = null
+  // R218 (the coordinating session's, 2026-12-21; night-step-43: "After the map went down, and when I turned near walls, the
+  // rifle rose across the screen for about a second. It looked like an inspect pose and hid the view", once as an animal
+  // came): the arming is the rifle coming into the hands, from empty hands or the pistol, not the rifle coming back after
+  // the map put it away (no hands drawn, or the map in them, is no change of gun). Back from the map it comes up from
+  // below the frame over the hands' own easing (HANDS.seconds), as the hands rise to the ready.
+  let gun: 'rifle' | 'other' | null = null
+  let shown = false
   let ago = Infinity
   return (inEye, seconds) => {
     const has = inEye.some((e) => e.key === 'held:rifle')
-    if (was === false && has) ago = 0
+    const away = inEye.some((e) => e.key.startsWith('held:map')) || !inEye.some((e) => e.key === 'held:hands')
+    const back = has && !shown && gun === 'rifle'
+    if (has && gun === 'other') ago = 0
     else ago += seconds
-    was = has
+    if (has) gun = 'rifle'
+    else if (!away) gun = 'other'
+    shown = has
+    if (back) for (const e of inEye) if (e.key === 'held:rifle' || e.key === 'held:hands') from(e.key, e.at.y - HANDS.stagedDrop)
     if (ago >= HANDS.armSeconds) return inEye
     return inEye.map((e) => {
       if (e.key !== 'held:rifle' && e.key !== 'held:hands') return e

@@ -6,13 +6,17 @@ const count = (svg: string, colour: string) => svg.split(`fill="${colour}"`).len
 // The kit's rifleRound (src/assets/looks/brochure/brass.ts): a round's copper tip, two strokes; a spent case's grey sides, two.
 const COPPER = '#d77735'
 const SPENT = '#607572'
+const SPENT_TIP = '#3c4a48'
+const MARK = '#c3d0cc'
 
 describe('the brass row (05: the rifle counted in cartridges)', () => {
   it('draws one cartridge a round and an empty place a spent one', () => {
     const row = brassRow(4, 6)!
-    // Round sixteen: the kit's own marks, pointed brass a round in the rifle, a hollow case a spent one.
+    // Round sixteen: the kit's own marks, pointed brass a round in the rifle. R218 (night-step-41 to -43: the hollow
+    // spent cases read as "unreadable boxes", "□□□□ □□□"): a spent one is the round's own shape in greys, tip and all.
     expect(count(row.svg, COPPER)).toBe(4 * 2)
-    expect(count(row.svg, SPENT)).toBe(2 * 2)
+    expect(count(row.svg, SPENT)).toBe(2)
+    expect(count(row.svg, SPENT_TIP)).toBe(2 * 2)
   })
 
   it('stands twelve to a row in fours, and stacks a rifle that holds more', () => {
@@ -29,8 +33,8 @@ describe('the brass row (05: the rifle counted in cartridges)', () => {
     expect(BRASS.width).toBeGreaterThanOrEqual(2)
     expect(BRASS.gap).toBeGreaterThanOrEqual(1)
     const row = brassRow(12, 12)!
-    // Twelve fit well inside a quarter of the 320-wide print.
-    expect(row.width).toBeLessThanOrEqual(80)
+    // Twelve and the gun's mark (R218) fit inside 30% of the 320-wide print.
+    expect(row.width).toBeLessThanOrEqual(96)
   })
 
   it('draws nothing without a rifle; a dry trigger rings the empty places red', () => {
@@ -76,5 +80,21 @@ describe("the map night's pistol in brass (art/checkpoint: brassPlaces(7), pisto
     const places = brassPlaces(7)
     expect(places[4]!.x - places[3]!.x).toBeGreaterThan(places[1]!.x - places[0]!.x)
     expect(count(pistol.svg, SPENT)).toBe(count(rifle.svg, SPENT))
+  })
+})
+
+// R218 (night-step-41 to -43: none of three players knew which row was the gun in hand, and one never knew why "the
+// pistol vanished"): each row starts with the gun it is, so the brighter row's gun is the one in the hands.
+describe('the gun each row of rounds is', () => {
+  it("starts each row with its gun's mark, the pistol's short and the rifle's long", () => {
+    const marks = (svg: string) => [...svg.matchAll(/x="(\d+)" y="\d+" width="(\d+)" height="\d+" fill="#c3d0cc"/g)].map((m) => Number(m[1]) + Number(m[2]))
+    const pistol = brassRow(5, 7, false, 'pistol')!
+    const rifle = brassRow(5, 12)!
+    expect(count(pistol.svg, MARK)).toBeGreaterThan(0)
+    expect(count(rifle.svg, MARK)).toBeGreaterThan(0)
+    expect(Math.max(...marks(rifle.svg))).toBeGreaterThan(Math.max(...marks(pistol.svg)))
+    // The mark stands before the first round.
+    const firstRound = Number(/x="(\d+)" y="\d+" width="\d+" height="\d+" fill="#d77735"/.exec(rifle.svg)![1])
+    expect(Math.max(...marks(rifle.svg))).toBeLessThan(firstRound)
   })
 })

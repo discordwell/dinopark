@@ -1485,7 +1485,8 @@ function heldEntities(walked: number, sprinting: boolean, holding: number | null
     const pistol = fire ?? (rounds === 0 ? { clip: 'empty' as ClipName, clipTime: 0 } : gait)
     const slide = rounds === 0 ? PISTOL_HELD.slideBack : 0
     // Look round thirty, step 5: lower and further right than the kit's carry (PISTOL_HELD.at), so the eye goes to the dark first.
-    const hung = v3(PISTOL_HELD.at.x, PISTOL_HELD.at.y - drop, PISTOL_HELD.at.z)
+    // R218: lowered on the long walk by its own restDrop, so it stays in the frame.
+    const hung = v3(PISTOL_HELD.at.x, PISTOL_HELD.at.y - Math.min(drop, PISTOL_HELD.restDrop), PISTOL_HELD.at.z)
     return [entity('held:hands', 'fp.hands', hung, { ...(pull ?? pistol), variant: PISTOL_HELD.hands }), entity('held:pistol', 'fp.pistol', hung, { ...pistol, variant: slide })]
   }
   const out = [entity('held:hands', 'fp.hands', at, pull ?? fire ?? gait)]

@@ -433,6 +433,12 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
       const c = cellCentreWorld(s, m)
       NIGHT_BODIES.station.forEach(([x0, x1, z0, z1, sight], i) =>
         colliders.push({ id: `stationBody:${s}#${i}`, shape: { kind: 'box', min: { x: c.x + x0, z: c.z + z0 }, max: { x: c.x + x1, z: c.z + z1 } }, blocksMove: true, blocksSight: sight }))
+      // R217: the counter beside the door stops a walk; one sees and shoots over it.
+      const counter = NIGHT_BODIES.counter
+      if (counter !== null) {
+        const [x0, x1, z0, z1] = counter
+        colliders.push({ id: counterId(s), shape: { kind: 'box', min: { x: c.x + x0, z: c.z + z0 }, max: { x: c.x + x1, z: c.z + z1 } }, blocksMove: true, blocksSight: false })
+      }
       const w = assetSpec('station.security').size[0] as number
       const r = NIGHT_BODIES.regulation
       const at = { x: c.x + w, z: c.z + w / 2 }
@@ -514,11 +520,62 @@ export function levelNav(level: BreachLevel): NavGrid {
   let nav = navMemo.get(level)
   if (!nav) {
     const g = level.geometry
-    nav = buildNavGrid(levelColliders(level), g.bounds, g.navCellSize, g.agentRadius)
+    nav = buildNavGrid(levelColliders(level), g.bounds, g.navCellSize, g.agentRadius, hutFootprints(level))
     navMemo.set(level, nav)
   }
   return nav
 }
+
+/** R217: the id of a station's counter's body. */
+export const counterId = (station: SiteCell): string => `stationBody:${station}#counter`
+
+/**
+ * R217 (NIGHT_BODIES.hut): the footprint of each station whose counter has its body, solid to the walking grid. Its door
+ * is narrower than the grid passes, so the hut's middle would be a pocket no way reaches, and a way to the station is
+ * sought from its middle; the grid's way to the station ends at its front, and you walk in through the door.
+ */
+export function hutFootprints(level: BreachLevel): readonly Bounds[] {
+  return hutsOf(level).map((h) => h.footprint)
+}
+
+interface Hut {
+  readonly footprint: Bounds
+  /** The doorway's middle (NIGHT_BODIES.door): inside behind the door, and out in front of it. */
+  readonly behind: Vec2
+  readonly out: Vec2
+}
+const hutMemo = new WeakMap<BreachLevel, readonly Hut[]>()
+
+function hutsOf(level: BreachLevel): readonly Hut[] {
+  let huts = hutMemo.get(level)
+  if (!huts) {
+    const ids = new Set(level.geometry.colliders.filter((c) => c.id.endsWith('#counter')).map((c) => c.id))
+    const [x0, x1, z0, z1] = NIGHT_BODIES.hut
+    const { x, behind, out } = NIGHT_BODIES.door
+    huts = level.stations.filter((s) => ids.has(counterId(s.cell))).map((s) => {
+      const c = cellCentreWorld(s.cell, level.cellWorldMetres)
+      return { footprint: { min: { x: c.x + x0, z: c.z + z0 }, max: { x: c.x + x1, z: c.z + z1 } }, behind: { x: c.x + x, z: c.z + behind }, out: { x: c.x + x, z: c.z + out } }
+    })
+    hutMemo.set(level, huts)
+  }
+  return huts
+}
+
+/**
+ * R217: where a walker of the walking grid standing in a station's hut heads first: out by its door (behind the door,
+ * then out in front of it), as the grid counts the hut solid and finds no way from inside it. Null outside every hut.
+ */
+export function outOfHut(level: BreachLevel, at: Vec2): Vec2 | null {
+  const hut = hutAt(level, at)
+  if (hut === undefined) return null
+  return Math.abs(at.x - hut.behind.x) <= NIGHT_BODIES.door.half ? hut.out : hut.behind
+}
+
+/** R217: out in front of the door of the hut `at` stands in, where the grid's way from inside it begins; null outside every hut. */
+export const doorstepOf = (level: BreachLevel, at: Vec2): Vec2 | null => hutAt(level, at)?.out ?? null
+
+const hutAt = (level: BreachLevel, at: Vec2): Hut | undefined =>
+  hutsOf(level).find((h) => at.x >= h.footprint.min.x && at.x <= h.footprint.max.x && at.z >= h.footprint.min.z && at.z <= h.footprint.max.z)
 
 /** The world point at the centre of a site cell of this level. */
 export const cellCentre = (level: BreachLevel, cell: SiteCell): { readonly x: number; readonly z: number } =>

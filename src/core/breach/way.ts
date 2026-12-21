@@ -6,7 +6,7 @@
  */
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { levelNav } from '../../level/geometry.ts'
+import { doorstepOf, levelNav, outOfHut } from '../../level/geometry.ts'
 import { ANIMAL_WAY } from '../data/animals.ts'
 import { BOT } from '../data/bot.ts'
 import type { NavGrid } from '../geom/nav.ts'
@@ -339,7 +339,8 @@ class MinHeap {
 /** Cost to walk from `from` to the field's goal; Infinity when not joined. */
 export function costFrom(level: BreachLevel, field: Float32Array, from: Vec2): number {
   const nav = levelNav(level)
-  const k = navIndex(nav, from)
+  // R217: from inside a station's hut (its middle is what a way through a station is measured from), from its doorstep.
+  const k = navIndex(nav, doorstepOf(level, from) ?? from)
   if (k < 0) return Infinity
   const d = field[k] as number
   if (Number.isFinite(d)) return d
@@ -361,6 +362,9 @@ function around(nav: NavGrid, k: number, r: number): number[] {
 
 /** The point to head for next on the way to the field's goal: down the field up to `aheadCells` nav cells, as far as a straight walk reaches. */
 export function nextPoint(level: BreachLevel, field: Float32Array, from: Vec2, goal: Vec2, aheadCells: number = BOT.lookaheadNavCells): Vec2 {
+  // R217: in a station's hut, solid to the grid, the way is out by its door first.
+  const hut = outOfHut(level, from)
+  if (hut !== null) return hut
   const nav = levelNav(level)
   let k = navIndex(nav, from)
   if (k < 0) return goal
