@@ -131,7 +131,11 @@ boards (4.4 kB) are still written, as all of the generator's geometry is.
 - **`FLARE` is not `as const`** so tools and tests can turn it on for a run (`tools/night-growls.ts --flare`).
 - **`tools/night-growls.ts`**: `--rows` prints one JSON line a night; `--way map` plays the map's night;
   `--check` exits 1 on a bite without its growl, a start in a rest, or a growl with nothing after it (a growl the
-  night's end cut short, or one its pack gave up as another's bite landed, is not counted).
+  night's end cut short, or one its pack gave up as another's bite landed, is not counted). It ages a growl as R190 (1)
+  does, by the ticks you stood outdoors, and drops it after a stint indoors past `growlHoldsSeconds` (`growlOn`). At
+  R212's candidate it had aged growls by the night's clock and called a fair bite growl-less: on batch follower 8 the
+  scripted player stood in a station's doorway (in two ticks, out one) and a raptor bit 18.2 s after its growl, 5.8 s
+  of them outdoors, the rules' own clock for that growl. Not caused by the bodies; they gave the night that course.
 - **The rules never turn your view**: 1500 straight five-second walks near fences and kiosks changed the facing 0
   times; a walk along a box bends more than 30 degrees one time in nine (the wall slide). What a step-mode player
   read as the view swinging (Addendum 33 item 14) is that slide over a five-second step.
