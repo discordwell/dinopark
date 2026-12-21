@@ -150,7 +150,7 @@ The six pictures are in frames/, shrunk to 640 pixels wide.
 
 **The build.** `127fec71` (the game as published 2026-12-21T01:35Z). `steps.txt` beside this file is every op the playtester sent, in order; step mode is deterministic, so sending them again to the same build replays the night.
 
-**Measured from the tool's record of the night** (`op=played`: the player's place at every tick, against the level's own places). The playtester did not have these numbers. On this build the paper names its two first rings "Airfield" and "Town gate", each place has a lit sign with the same name, and the rings drawn at the lockdown are the jobs that stand in for the sensors: each is a box used with E, with no name on the paper and no sign at the place. A ring on the paper is about 50 m across its half-width; sight in the fog is about 30 m.
+**Measured from the tool's record of the night** (`op=played`: the player's place at every tick, against the level's own places). The playtester did not have these numbers. On this build the paper names its two first rings "Airfield" and "Town gate", each place has a lit sign with the same name, and the rings drawn at the lockdown are the jobs that stand in for the sensors: each is a box used with E, with no name on the paper and no sign at the place. A ring on the paper covers about 50 m of ground to each side of its place; sight in the fog is about 30 m.
 
 - Exposed. 25 minutes, no ending.
 - The airfield: 4.0 m from a wreck and 5.5 m from the radio at minute 2.3. The first plan ended there.
