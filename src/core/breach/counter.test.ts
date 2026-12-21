@@ -17,11 +17,12 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { referencePark, REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
-import { levelNav } from '../../level/geometry.ts'
+import { hutFootprints, levelNav } from '../../level/geometry.ts'
 import { cutOff, regionAt } from './bodies.ts'
 import { withWay } from './mapNight.ts'
 import { insideOf } from './player.ts'
 import { rackInReach, refugeDark } from './power.ts'
+import { fieldTo, nextPoint } from './way.ts'
 
 function night(name: (typeof REFERENCE_PARK_NAMES)[number], way: boolean): BreachAct {
   const found = referencePark(name)
@@ -66,6 +67,28 @@ describe.each(REFERENCE_PARK_NAMES.flatMap((name) => [[name, false], [name, true
       return end.z - c.z > 0.5 ? [`station ${s.cell}: stopped ${(end.z - c.z).toFixed(2)} m from its middle`] : []
     })
     expect(shut).toEqual([])
+  })
+
+  // Found by the scripted first-timer on sprawling (seed 3, the map's night): walking at the counter it slid along it into
+  // the door, and inside the hut, solid to the walking grid, it found no way out and stood 43 minutes at its back wall.
+  it("lets a walker of the walking grid out of the hut by its door, on its way to the night's door", () => {
+    const huts = hutFootprints(act.level)
+    const goal = cellCentreWorld(act.level.door, act.level.cellWorldMetres)
+    const field = fieldTo(act.level, goal, 1)
+    const kept = stations.flatMap((s) => {
+      const c = cellCentreWorld(s.cell, act.level.cellWorldMetres)
+      let b: BreachAct = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: { x: c.x - 2.3, z: c.z - 1.4 }, yaw: 0, pitch: 0, inside: null, underground: null } } }
+      for (let i = 0; i < 12 * TICK_HZ; i++) {
+        const p = b.breach.player.at
+        const aim = nextPoint(b.level, field, p, goal)
+        const next = advanceBreach({ ...b, breach: { ...b.breach, player: { ...b.breach.player, yaw: Math.atan2(-(aim.x - p.x), -(aim.z - p.z)) } } }, { ...IDLE_INPUT, moveZ: 1 })
+        if (!next.ok || next.state.act !== 'breach') break
+        b = next.state
+      }
+      const p = b.breach.player.at
+      return huts.some((h) => p.x >= h.min.x && p.x <= h.max.x && p.z >= h.min.z && p.z <= h.max.z) ? [`station ${s.cell}`] : []
+    })
+    expect(kept).toEqual([])
   })
 
   it('mends and hands out its rounds from in front of it, and the walking grid joins it to the door', () => {

@@ -252,6 +252,8 @@ export const NIGHT_BODIES = {
   ] as readonly (readonly [number, number, number, number, boolean])[],
   counter: [-1.19, 2.78, 1.58, 2.29] as readonly [number, number, number, number] | null,
   hut: [-3.085, 3.085, -2.06, 2.29] as readonly [number, number, number, number],
+  /** The station's doorway: its middle across (`x`), half its width less a walker's radius (`half`), and where a walker of the grid stands behind it and out in front of it (`behind`, `out`). */
+  door: { x: -1.92, half: 0.38, behind: 0.9, out: 3.5 },
   regulation: { half: 1, depth: 0.42 },
   exhibit: { half: 1.2, depth: 0.8 },
   /**

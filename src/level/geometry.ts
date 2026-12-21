@@ -535,12 +535,41 @@ export const counterId = (station: SiteCell): string => `stationBody:${station}#
  * sought from its middle; the grid's way to the station ends at its front, and you walk in through the door.
  */
 export function hutFootprints(level: BreachLevel): readonly Bounds[] {
-  const ids = new Set(level.geometry.colliders.filter((c) => c.id.endsWith('#counter')).map((c) => c.id))
-  const [x0, x1, z0, z1] = NIGHT_BODIES.hut
-  return level.stations.filter((s) => ids.has(counterId(s.cell))).map((s) => {
-    const c = cellCentreWorld(s.cell, level.cellWorldMetres)
-    return { min: { x: c.x + x0, z: c.z + z0 }, max: { x: c.x + x1, z: c.z + z1 } }
-  })
+  return hutsOf(level).map((h) => h.footprint)
+}
+
+interface Hut {
+  readonly footprint: Bounds
+  /** Its middle, and the doorway's middle (NIGHT_BODIES.door: inside behind the door, and out in front of it). */
+  readonly middle: Vec2
+  readonly behind: Vec2
+  readonly out: Vec2
+}
+const hutMemo = new WeakMap<BreachLevel, readonly Hut[]>()
+
+function hutsOf(level: BreachLevel): readonly Hut[] {
+  let huts = hutMemo.get(level)
+  if (!huts) {
+    const ids = new Set(level.geometry.colliders.filter((c) => c.id.endsWith('#counter')).map((c) => c.id))
+    const [x0, x1, z0, z1] = NIGHT_BODIES.hut
+    const { x, behind, out } = NIGHT_BODIES.door
+    huts = level.stations.filter((s) => ids.has(counterId(s.cell))).map((s) => {
+      const c = cellCentreWorld(s.cell, level.cellWorldMetres)
+      return { footprint: { min: { x: c.x + x0, z: c.z + z0 }, max: { x: c.x + x1, z: c.z + z1 } }, middle: c, behind: { x: c.x + x, z: c.z + behind }, out: { x: c.x + x, z: c.z + out } }
+    })
+    hutMemo.set(level, huts)
+  }
+  return huts
+}
+
+/**
+ * R217: where a walker of the walking grid standing in a station's hut heads first: out by its door (behind the door,
+ * then out in front of it), as the grid counts the hut solid and finds no way from inside it. Null outside every hut.
+ */
+export function outOfHut(level: BreachLevel, at: Vec2): Vec2 | null {
+  const hut = hutsOf(level).find((h) => at.x >= h.footprint.min.x && at.x <= h.footprint.max.x && at.z >= h.footprint.min.z && at.z <= h.footprint.max.z)
+  if (hut === undefined) return null
+  return Math.abs(at.x - hut.behind.x) <= NIGHT_BODIES.door.half ? hut.out : hut.behind
 }
 
 /** The world point at the centre of a site cell of this level. */
