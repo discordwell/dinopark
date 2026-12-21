@@ -100,7 +100,8 @@ export function nightGlimpse(view: FirstPersonView, at: number, line: string | n
     if (raised && hud.map?.way?.lesson) texts.push({ id: 'lesson', text: LESSON.line }, { id: 'lesson:key', text: LESSON.key }, { id: 'lesson:margin', text: LESSON.margin.circle }, { id: 'lesson:margin', text: LESSON.margin.fan })
     for (const s of saidOf(way)) texts.push({ id: `said:${s.by}`, text: `${SAID_BY[s.by]} ${s.line}` })
     if (raised) for (const r of hud.map?.way?.rings ?? []) if (r.name !== undefined) texts.push({ id: 'map:name', text: r.name })
-    for (const s of way.signs) texts.push({ id: 'place:name', text: s.name })
+    // R202 (I): a sensor's board stands dark until the lockdown, its word not shown.
+    for (const s of way.signs) if (s.lit) texts.push({ id: 'place:name', text: s.name })
   }
   return { at, texts, marks }
 }

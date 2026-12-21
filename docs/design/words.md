@@ -208,6 +208,7 @@ Look round thirty-two (rulings R194 to R197). The words check now plays the map'
 - **His two radio lines**, word for word (`RADIO`), each after **Radio:**, so a player who never touched the radio knows who spoke (R196).
 - **The character's lockdown line** after **You:** (R197). Its words are the coordinating session's DRAFT, not the owner's (`LOCKDOWN.draftLine`): "The road to town. Locked down: the town insisted on it. The sensors hold it shut, one in each zone. I can reach those." *road*, *locked*, *insisted*, *sensors* and *zone* are judged plain.
 - **The two places' names**, **Airfield** and **Town gate** (R194, `PLACE_SIGNS.names`): printed by the two first rings on the paper, on the airfield's lit board and on the town's gate (in capitals there).
+- **Sensor** (R202, `PLACE_SIGNS.names.sensor`): from the lockdown, printed by each ring it draws and lit on each sensor's board (in capitals there). The character's own word in the lockdown's line; judged plain.
 - **The morning's card**, "You got out through the town's gate." (the way lane's).
 
 ## The island's first screen (judged 2026-12-19)

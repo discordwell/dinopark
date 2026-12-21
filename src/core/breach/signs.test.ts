@@ -47,12 +47,13 @@ describe.each(REFERENCE_PARK_NAMES)('R194 (A) on %s', (name) => {
     expect(rings.map((r) => [r.kind, r.name])).toEqual([['airfield', PLACE_SIGNS.names!.airfield], ['town', PLACE_SIGNS.names!.town]])
     expect([rings[0]!.x * m, rings[0]!.y * m]).toEqual([airfield.at.x, airfield.at.z])
     expect([rings[1]!.x * m, rings[1]!.y * m]).toEqual([town.at.x, town.at.z])
-    expect(PLACE_SIGNS.names).toEqual({ airfield: 'Airfield', town: 'Town gate' })
+    expect(PLACE_SIGNS.names).toEqual({ airfield: 'Airfield', town: 'Town gate', sensor: 'Sensor' })
   })
 
   it('the same names stand at the places: the airfield\'s sign among the wrecks, facing the way you come; the town\'s on its gate', () => {
     const view = breachView(start, []).way!
-    expect(view.signs.map((s) => [s.place, s.name])).toEqual([['airfield', 'Airfield'], ['town', 'Town gate']])
+    // R202 (I): and each sensor's, sensorSigns.test.ts.
+    expect(view.signs.filter((s) => s.place !== 'sensor').map((s) => [s.place, s.name])).toEqual([['airfield', 'Airfield'], ['town', 'Town gate']])
     // Among the wrecks: within sight's reach of both, and in sight of the radio.
     for (const w of way.airfield.wrecks) expect(distance(airfield.at, w.at)).toBeLessThan(PLACE_SIGNS.readMetres / 2)
     expect(lineOfSight(levelColliders(start.level), airfield.at, way.airfield.radio)).toBe(true)

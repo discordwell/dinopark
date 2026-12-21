@@ -298,6 +298,9 @@ export const WAY_BODIES = {
  * - The airfield's sign stands on the apron's middle line, facing the way you come, at the first of `airfieldOut` metres
  *   out from the apron's middle that stands on the site, has nothing that stops a walk within `clearMetres` and is walked
  *   to straight from the radio (else the apron's middle); the paper rings the airfield there. On two posts `postsApart` metres apart, each `postRadius` round. The town's name stands on its gate, facing the park.
+ *   R203 (ruling J): 12 m first (9 before), out past the wrecks that hide it from its ring's far side; measured over the
+ *   63 way parks, its ring's open ground with the sign in sight went from a median 82% to 85% (tools/way-rings.ts), and 12 m
+ *   keeps it within 15 m of each wreck.
  * - `readMetres`: a sign is read from this far (the fog's reach, MAP_LIE.seen.metres). The circle's middle on a ring puts
  *   the true place within BEARINGS.truthMost of the radius of it, so a sign is read wherever a reading of 37 m or tighter
  *   puts you on its ring.
@@ -310,10 +313,35 @@ export const WAY_BODIES = {
  *   words' outer ends). It reads within `readMetres` of its middle, from no more than `offSquareDegrees` off square-on
  *   (beyond that its letters, lit boxes 0.85 m deep, are read edge-on). [guess] `offSquareDegrees`. Undo: the code before
  *   R200 (any point of the gate's body in view, as a wreck is seen).
+ * - `names.sensor`, the coordinating session's ruling I (2026-12-21, R202): a ringed sensor is named and signed as the two
+ *   first places are. "Sensor" is the character's own word in the lockdown's line, so the paper prints it by each ring
+ *   the lockdown draws, and a board on two posts, the airfield's board and letters, stands at each sensor's box: behind
+ *   it, `sensorBehind` metres back from the case's back face, over the thing E works, its face the box's front. Its
+ *   letters are lit from the lockdown's moment (before it no word names a thing the night has not spoken of). Three
+ *   step-mode players stood 13.5 to 77 m from a box inside its ring and could not say what a sensor looks like
+ *   (night-step-31 to -33). Each sign is a named thing from that moment: within BEARINGS.signMetres a raise settles the
+ *   circle. Undo: `names.sensor` null (no word by the job's ring, no sign at the box).
+ * - `ringMetres`, the coordinating session's ruling J (2026-12-21, R203): every ring the paper draws reaches this far on
+ *   the ground to each side of its middle, and its middle is its sign, so what the ring promises is found from inside
+ *   it: sight in the fog reaches `readMetres`. The paper's ring was 16 sheet pixels, about 50 m to each side, and players
+ *   stood 29 to 77 m from a box inside it seeing nothing. Undo: null (the picture's own size).
+ *   From inside a ring its sign must be read, not only seen (src/core/breach/ringSight.ts), and a face is read from no
+ *   more than `gateName.offSquareDegrees` off square-on. Measured over the 63 way parks (tools/way-rings.ts): a board
+ *   lettered on its two faces, back to back, was read from a median 49% (the airfield) and 65% (a sensor) of its ring's
+ *   open ground, though in sight from 83% and 99.9%: edge-on it is not read. So a board sign (the airfield's, a
+ *   sensor's) carries its words on `boardFaces` faces, a second board crossing the first at its middle (each face a
+ *   quarter turn on), carried on the same two posts. And the town's name, read only from the gate's front, was read from
+ *   34% of its ring: the half behind the gate is the visitor center's side. `gateNameBack`: the name on the lintel's back
+ *   too, as on its front (the gate is still found only from its front, R200). [guess] both. Undo: `boardFaces` 2,
+ *   `gateNameBack` false.
  */
 export const PLACE_SIGNS = {
-  names: { airfield: 'Airfield', town: 'Town gate' } as { readonly airfield: string; readonly town: string } | null,
-  airfieldOut: [9, 6, 3, 0],
+  names: { airfield: 'Airfield', town: 'Town gate', sensor: 'Sensor' } as { readonly airfield: string; readonly town: string; readonly sensor: string | null } | null,
+  sensorBehind: 0.35,
+  ringMetres: 30 as number | null,
+  boardFaces: 4 as 2 | 4,
+  gateNameBack: true as boolean,
+  airfieldOut: [12, 9, 6, 3, 0],
   clearMetres: 1.5,
   postsApart: 1.6,
   postRadius: 0.1,

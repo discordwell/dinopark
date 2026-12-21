@@ -5,7 +5,7 @@
  */
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { MapNight, MapNightView, WayLevel, WayView } from '../../contract/way.ts'
+import type { MapNight, MapNightView, WayLevel, WaySign, WayView } from '../../contract/way.ts'
 import { drawnBearings, radioWhy } from '../breach/mapNight.ts'
 import { rackAt } from '../breach/power.ts'
 import { CHECKPOINT, LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
@@ -18,20 +18,35 @@ import { paperBlocks } from './paperBlocks.ts'
 
 const secondsSince = (now: number, tick: number): number => (now - tick) / TICK_HZ
 
-/** Where a ring stands on the paper, site cells: a job's at its lever, a named place's at its sign (R194), the others at their cell's middle. */
+/** The sign a ring stands for (WayLevel.signs): the airfield's, the town's, a job's sensor's (R194, R202); none for the room's. */
+function signOf(level: BreachLevel, ring: MapNight['rings'][number]): WaySign | undefined {
+  const place = ring.kind === 'job' ? 'sensor' : ring.kind
+  return level.way?.signs?.find((s) => s.place === place && s.job === ring.job)
+}
+
+/**
+ * Where a ring stands on the paper, site cells: at its sign (R194, R202; R203: the ring is centred on it), a job without
+ * one at its lever, the others at their cell's middle.
+ */
 function ringAt(level: BreachLevel, ring: MapNight['rings'][number]): { readonly x: number; readonly y: number } {
   const relay = ring.job === undefined ? undefined : level.relays.find((r) => r.id === ring.job)
-  const sign = ring.kind === 'airfield' || ring.kind === 'town' ? level.way?.signs?.find((s) => s.place === ring.kind) : undefined
   const m = level.cellWorldMetres
-  const at = relay?.box ?? sign?.at
+  const at = signOf(level, ring)?.at ?? relay?.box
   return at !== undefined ? { x: at.x / m, y: at.z / m } : { x: cellX(ring.cell) + 0.5, y: cellY(ring.cell) + 0.5 }
 }
 
-/** R194 (A): the name the paper prints by a ring of a place the map names at the start (PLACE_SIGNS.names), or nothing. */
-const nameOf = (kind: MapNight['rings'][number]['kind']): { readonly name?: string } => {
-  const names = PLACE_SIGNS.names
-  return names !== null && (kind === 'airfield' || kind === 'town') ? { name: names[kind] } : {}
+/** R194 (A), R202 (I): the name the paper prints by a ring whose place has a sign (PLACE_SIGNS.names), or nothing. */
+const nameOf = (level: BreachLevel, ring: MapNight['rings'][number]): { readonly name?: string } => {
+  const sign = signOf(level, ring)
+  const name = sign === undefined ? null : signName(sign.place)
+  return name === null ? {} : { name }
 }
+
+/** A sign's words (PLACE_SIGNS.names), or null: no name. */
+const signName = (place: WaySign['place']): string | null => PLACE_SIGNS.names?.[place] ?? null
+
+/** R203 (J): how far every ring reaches on the ground to each side of its middle, site cells (PLACE_SIGNS.ringMetres). */
+const radiusOf = (level: BreachLevel): { readonly radius?: number } => (PLACE_SIGNS.ringMetres === null ? {} : { radius: PLACE_SIGNS.ringMetres / level.cellWorldMetres })
 
 /** MapView.way: the fan from the circle's centre, the rings, the points of interest while shown, the lesson on this raise. */
 export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
@@ -50,7 +65,7 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
     : null
   return {
     fan: { x: drawn.centre.x / m, y: drawn.centre.z / m, yaw: drawn.yaw, halfAngle: drawn.halfAngle },
-    rings: night.rings.map((r) => ({ kind: r.kind, ...ringAt(level, r), crossed: r.crossed, since: secondsSince(b.tick, r.since), ...nameOf(r.kind) })),
+    rings: night.rings.map((r) => ({ kind: r.kind, ...ringAt(level, r), crossed: r.crossed, since: secondsSince(b.tick, r.since), ...nameOf(level, r), ...radiusOf(level) })),
     points,
     lesson,
     pressM,
@@ -101,7 +116,11 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
     wrecks: way.airfield.wrecks.map((w) => ({ at: xz(w.at), facing: w.yaw })),
     radio: xz(way.airfield.radio),
     gate: { at: xz(way.town.gate.at), facing: way.town.gate.yaw, open },
-    signs: PLACE_SIGNS.names === null ? [] : (way.signs ?? []).map((s) => ({ place: s.place, name: PLACE_SIGNS.names![s.place], at: xz(s.at), facing: s.yaw, readMetres: PLACE_SIGNS.readMetres })),
+    // R202 (I): a sensor's letters are lit from the lockdown's moment, when the character first names sensors.
+    signs: (way.signs ?? []).flatMap((s) => {
+      const name = signName(s.place)
+      return name === null ? [] : [{ place: s.place, name, at: xz(s.at), facing: s.yaw, readMetres: PLACE_SIGNS.readMetres, lit: s.place !== 'sensor' || night.lockdown !== undefined, ...(s.job === undefined ? {} : { job: s.job }) }]
+    }),
     ...lockdown,
     ...answer,
     prompt,
