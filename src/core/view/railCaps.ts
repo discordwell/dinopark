@@ -7,7 +7,7 @@
  */
 import type { Collider } from '../geom/shapes.ts'
 import type { Vec2 } from '../geom/vec2.ts'
-import type { EntityView, RailCap } from '../../contract/view.ts'
+import type { EntityView, GatePost, RailCap } from '../../contract/view.ts'
 import { BANK_RAIL, RAIL_CAP } from '../data/look.ts'
 import * as exact from '../geom/exactMath.ts'
 
@@ -18,15 +18,48 @@ const kindOf = (c: Collider): Kind | null => {
   return k in RAIL_CAP.tops ? (k as Kind) : null
 }
 
-/** The caps of every collider that stops the walk and is a rail, a fence or a wall (RAIL_CAP.tops), joined along each line; water has its bank rail instead (bankRails). */
-export function railCaps(colliders: readonly Collider[]): RailCap[] {
+/**
+ * The caps of every collider that stops the walk and is a rail, a fence or a wall (RAIL_CAP.tops), joined along each line;
+ * water has its bank rail instead (bankRails). R213: a ground's fence and a pen's carry their wire under the cap
+ * (RAIL_CAP.wire): a mesh, or an electric pen's strands (`fences`: each pen's fence by its id, as the night draws it; a
+ * pen not in it, a moat's wall, none).
+ */
+export function railCaps(colliders: readonly Collider[], fences: ReadonlyMap<number, 'wire' | 'electric' | 'heavy'> = new Map()): RailCap[] {
   const pieces: RailCap[] = []
   for (const c of colliders) {
     const kind = c.blocksMove ? kindOf(c) : null
     if (kind === null || kind === 'water') continue
-    if (c.shape.kind === 'wall') pieces.push({ a: c.shape.a, b: c.shape.b, y: RAIL_CAP.tops[kind], across: RAIL_CAP.across })
+    const wire = !RAIL_CAP.wire.on ? undefined : kind === 'groundFence' ? 'mesh' : kind === 'fence' ? WIRES[fences.get(Number(c.id.split(':')[1])) ?? 'heavy'] : undefined
+    if (c.shape.kind === 'wall') pieces.push({ a: c.shape.a, b: c.shape.b, y: RAIL_CAP.tops[kind], across: RAIL_CAP.across, ...(wire === undefined ? {} : { wire }) })
   }
   return joined(pieces)
+}
+
+const WIRES = { wire: 'mesh', electric: 'strands', heavy: undefined } as const
+
+/**
+ * R214 (the coordinating session's, 2026-12-21): a post either side of each gap in a ground's fence, at the end of each
+ * gate's leaf by the gap (`groundFence:<ground>:gate:<outside cell>:a|b`): the leaf whose other leaf lies past its `b`
+ * end has its post there, and the other at its `a` end.
+ */
+export function gatePosts(colliders: readonly Collider[]): GatePost[] {
+  const leaves = new Map<string, { a?: Collider; b?: Collider }>()
+  for (const c of colliders) {
+    const m = /^(groundFence:\d+:gate:\d+):([ab])$/.exec(c.id)
+    if (m === null || !c.blocksMove || c.shape.kind !== 'wall') continue
+    const gate = leaves.get(m[1]!) ?? {}
+    gate[m[2] as 'a' | 'b'] = c
+    leaves.set(m[1]!, gate)
+  }
+  const out: GatePost[] = []
+  for (const { a, b } of leaves.values()) {
+    if (a?.shape.kind !== 'wall' || b?.shape.kind !== 'wall') continue
+    // The two ends that face each other across the gap.
+    const ends = [[a.shape.a, b.shape.a], [a.shape.a, b.shape.b], [a.shape.b, b.shape.a], [a.shape.b, b.shape.b]] as const
+    const [p, q] = ends.reduce((best, e) => (exact.hypot2(e[0].x - e[1].x, e[0].z - e[1].z) < exact.hypot2(best[0].x - best[1].x, best[0].z - best[1].z) ? e : best))
+    out.push({ x: p.x, z: p.z }, { x: q.x, z: q.z })
+  }
+  return out
 }
 
 /**
@@ -94,7 +127,7 @@ const rail = (key: string, at: Vec2, facing: number, length: number | null, vari
 
 /** Pieces on one line at one height, end to end or overlapping, as one cap. */
 function joined(pieces: readonly RailCap[]): RailCap[] {
-  const lines = new Map<string, { dir: Vec2; base: Vec2; y: number; across: number; posts?: number; spans: [number, number][] }>()
+  const lines = new Map<string, { dir: Vec2; base: Vec2; y: number; across: number; posts?: number; wire?: RailCap['wire']; spans: [number, number][] }>()
   const r = (v: number) => Math.round(v * 100) / 100
   for (const p of pieces) {
     const length = exact.hypot2(p.b.x - p.a.x, p.b.z - p.a.z)
@@ -104,17 +137,17 @@ function joined(pieces: readonly RailCap[]): RailCap[] {
     // The line's foot nearest the origin names it.
     const along = (v: Vec2) => v.x * dir.x + v.z * dir.z
     const base = { x: p.a.x - dir.x * along(p.a), z: p.a.z - dir.z * along(p.a) }
-    const key = `${r(dir.x)},${r(dir.z)},${r(base.x)},${r(base.z)},${p.y},${p.across},${p.posts ?? ''}`
-    const line = lines.get(key) ?? { dir, base, y: p.y, across: p.across, ...(p.posts === undefined ? {} : { posts: p.posts }), spans: [] }
+    const key = `${r(dir.x)},${r(dir.z)},${r(base.x)},${r(base.z)},${p.y},${p.across},${p.posts ?? ''},${p.wire ?? ''}`
+    const line = lines.get(key) ?? { dir, base, y: p.y, across: p.across, ...(p.posts === undefined ? {} : { posts: p.posts }), ...(p.wire === undefined ? {} : { wire: p.wire }), spans: [] }
     const [u, v] = [along(p.a), along(p.b)]
     line.spans.push([Math.min(u, v), Math.max(u, v)])
     lines.set(key, line)
   }
   const out: RailCap[] = []
-  for (const { dir, base, y, across, posts, spans } of lines.values()) {
+  for (const { dir, base, y, across, posts, wire, spans } of lines.values()) {
     spans.sort((a, b) => a[0] - b[0])
     let [from, to] = spans[0]!
-    const emit = () => out.push({ a: { x: base.x + dir.x * from, z: base.z + dir.z * from }, b: { x: base.x + dir.x * to, z: base.z + dir.z * to }, y, across, ...(posts === undefined ? {} : { posts }) })
+    const emit = () => out.push({ a: { x: base.x + dir.x * from, z: base.z + dir.z * from }, b: { x: base.x + dir.x * to, z: base.z + dir.z * to }, y, across, ...(posts === undefined ? {} : { posts }), ...(wire === undefined ? {} : { wire }) })
     for (const [u, v] of spans.slice(1)) {
       if (u <= to + 1e-6) to = Math.max(to, v)
       else {

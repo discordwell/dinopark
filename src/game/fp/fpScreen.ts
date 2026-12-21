@@ -21,7 +21,7 @@ import { createMovingLights, createNightAir, createNightLight, entityLights, han
 import { createMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
-import { createRailCap, RAIL_CAP_NAME } from '../scene/railCap.ts'
+import { createFenceWire, createRailCap, FENCE_WIRE_NAME, RAIL_CAP_NAME } from '../scene/railCap.ts'
 import { createFarPoints, heliPoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
 import { createActors, fallen, spoorStills } from './actors.ts'
@@ -179,6 +179,12 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   if (railCap && night) {
     night.apply(railCap, RAIL_CAP_NAME)
     sceneryGroup.add(railCap)
+  }
+  // R213, R214: the fences' wire under their caps, and the posts and lamps of a ground's gates.
+  const fenceWire = night ? createFenceWire(scenery.railCaps ?? [], scenery.gatePosts ?? []) : null
+  if (fenceWire && night) {
+    night.apply(fenceWire, FENCE_WIRE_NAME)
+    sceneryGroup.add(fenceWire)
   }
   // R79: each relay's lead from its box to the first lamp it powers.
   const cables = night ? createCables(scenery.cables ?? []) : null
@@ -366,6 +372,14 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         railCap.removeFromParent()
         railCap.geometry.dispose()
         ;(railCap.material as T.Material).dispose()
+      }
+      if (fenceWire) {
+        fenceWire.removeFromParent()
+        fenceWire.traverse((o) => {
+          if (!(o instanceof T.Mesh)) return
+          o.geometry.dispose()
+          ;(o.material as T.Material).dispose()
+        })
       }
       if (cables) {
         cables.removeFromParent()

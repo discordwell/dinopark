@@ -10,6 +10,8 @@
 import { describe, expect, it } from 'vitest'
 import { REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
 import { builtWayPark, referenceWayPark } from '../testing/wayParks.ts'
+import { withWay } from './mapNight.ts'
+import { WAY_APPROACH } from '../data/mapNight.ts'
 import { approaches, hidden } from './wayApproach.ts'
 
 const left = (name: string, level: Parameters<typeof approaches>[0]): string[] =>
@@ -23,10 +25,17 @@ describe("Addendum 30 (2): no place of the map's night is reached only round the
   // lane/way, 2026-12-20 (round three, step 3): under MAP_LIE.rung the jobs their fence hid on optimiser 1 and 69 are no
   // longer ringed, so no gate is built there and none hides a place (below); of built parks 1 to 70 only 41 still needs one.
   for (const seed of [1, 69]) {
-    it(`built park ${seed}: nothing the map's night sends you to is hidden, and no gate is built`, () => {
+    it(`built park ${seed}: nothing the map's night sends you to is hidden, and its approaches need no gate`, () => {
       const p = builtWayPark(seed)!
       expect(left(p.name, p.act.level)).toEqual([])
-      expect(p.act.level.way?.opened ?? []).toEqual([])
+      // R214 (2026-12-21) gates the grounds' ways out on every park (headlong.test.ts); without it the approaches build none.
+      const waysOut = WAY_APPROACH.waysOut as { on: boolean }
+      waysOut.on = false
+      try {
+        expect(withWay(p.today, 'map').level.way?.opened ?? []).toEqual([])
+      } finally {
+        waysOut.on = true
+      }
     }, 120_000)
   }
 

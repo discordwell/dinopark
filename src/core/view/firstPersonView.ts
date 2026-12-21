@@ -18,7 +18,7 @@ import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight,
 import type { WayView } from '../../contract/way.ts'
 import type { RoomView } from '../../contract/room.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
+import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -47,7 +47,8 @@ import { leadOf, litWayOf, type Lead } from '../breach/lead.ts'
 import { mindedNow, seenDown } from '../breach/hits.ts'
 import { relayBoxGap } from '../../level/pads.ts'
 import { groundFences } from './groundFence.ts'
-import { bankRails, railCaps } from './railCaps.ts'
+import { bankRails, gatePosts, railCaps } from './railCaps.ts'
+import { inTheGatesWay } from '../breach/gateWay.ts'
 import { clearLine, fieldTo, navCellCentre, nextPoint, wayCells } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
 import { actorAsset, headlineAsset, GUARD_SCENE_LONGEST, guardMeets, guardSceneOf, guardSceneSeconds, stunPose } from '../guardScene.ts'
@@ -479,6 +480,21 @@ function doorwayOf(level: BreachLevel, kind: string, door: SiteCell): SiteCell {
   return sides.find((n): n is SiteCell => n !== null && !walled.has(String(n))) ?? door
 }
 
+/** R214: the points of a thing the night lays that can stand in the town gate's way: a span's two ends and middle, else its middle within its half size. */
+function entityReach(e: EntityView): Vec2[] {
+  const size = assetSpec(e.asset).size
+  if (assetSpec(e.asset).pivot === 'span' && e.length !== null) {
+    const h = e.length / 2
+    const u = { x: exact.cos(e.facing), z: -exact.sin(e.facing) }
+    return [{ x: e.at.x - u.x * h, z: e.at.z - u.z * h }, { x: e.at.x, z: e.at.z }, { x: e.at.x + u.x * h, z: e.at.z + u.z * h }]
+  }
+  const r = (Math.max(size[0], size[2]) / 2) * e.scale
+  return [{ x: e.at.x, z: e.at.z }, ...[0, 1, 2, 3].map((k) => ({ x: e.at.x + r * exact.cos((k * Math.PI) / 2), z: e.at.z + r * exact.sin((k * Math.PI) / 2) }))]
+}
+
+/** R213: a pen's fence by its tier, as FENCES draws it (fence.wire, fence.electric, fence.heavy), for its wire under the cap. */
+const FENCE_WIRE = { 1: 'wire', 2: 'electric', 3: 'heavy' } as const
+
 /**
  * Ground tiles by cell kind and terrain, fences of held pens with their gates, broken fences of
  * loose pens, buildings, stations with the regulation sign, glass tunnels, keeper hatches, trees in
@@ -499,7 +515,9 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // At the bodies' rejoin (WORDS_CLEAR): no plant of the verges or the meadow where it can hide a place's name under the
   // map's night (a palm's crown 8 m before exposed's AIRFIELD garbled it from the whole north side); the forests' stand.
   const named = level.way
-  out.push(...dressLevel(level, park).filter((e) => named === undefined || !e.asset.startsWith('plant.') || e.key.startsWith('tree:') || e.key.startsWith('under:') || !hidesAName(named, e.asset, e.at, e.scale)))
+  // R214: nor anything it lays for the look in the town gate's way (gateWay.ts), the paving and the forest's trees apart.
+  const inGatesWay = (e: EntityView): boolean => named !== undefined && !e.asset.startsWith('ground.') && !e.key.startsWith('tree:') && entityReach(e).some((p) => inTheGatesWay(named, p))
+  out.push(...dressLevel(level, park).filter((e) => !inGatesWay(e) && (named === undefined || !e.asset.startsWith('plant.') || e.key.startsWith('tree:') || e.key.startsWith('under:') || !hidesAName(named, e.asset, e.at, e.scale))))
   // Where a pack feeds: its carcass, and at the lab's hatchery or an incident a keeper who did not get out.
   for (const p of level.packs) {
     if (p.behaviour !== 'feeding') continue
@@ -522,7 +540,9 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // Look round twenty-one (R149): an open ground's fence, broken open where its packs came out (groundFence.ts).
   out.push(...groundFences(level, park))
 
-  out.push(...viewEntities(park, m, () => true))
+  // R214: a viewing platform the map's night did not build (WayLevel.cleared) is not drawn.
+  const cleared = new Set(level.way?.cleared ?? [])
+  out.push(...viewEntities(park, m, () => true).filter((e) => !cleared.has(Number(e.key.split(':')[1]))))
   out.push(...siteEdge(level, park))
 
   const building = (key: string, asset: AssetName, cells: readonly SiteCell[], more: Partial<EntityView> = {}) =>
@@ -552,14 +572,15 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const pools = [...out.filter((e) => e.asset === 'gate.pen').map((e) => e.at), ...level.stations.filter((s) => !s.dark).map((s) => centreOf(s.cell, m)), ...(level.way?.signs ?? []).map((s) => s.at)]
   // Map night round four (R208): nor a banner's post in front of the town gate's name, where it stands elsewhere if it can.
   const way = level.way
-  out.push(...bannerPosts(level, park, pools, (p) => way !== undefined && (beforeTheGatesName(way, p, 'banner') || hidesAName(way, 'prop.lamp', p))).posts)
+  out.push(...bannerPosts(level, park, pools, (p) => way !== undefined && (beforeTheGatesName(way, p, 'banner') || hidesAName(way, 'prop.lamp', p) || inTheGatesWay(way, p))).posts)
 
   // R51: the command center is the opening's set; nothing of the park stands inside it.
   // Look round twenty-eight, step 5: the water's bank rail (art/night-bodies), from the water's own colliders.
   out.push(...bankRails(level.geometry.colliders))
   // lane/room (src/contract/room.ts): the zone's mast, and under the ground its room and tunnels; none without &room=1.
   out.push(...roomScenery(level))
-  const kept = [...tornRails(out.filter((e) => !standsOnTheSet(level, e)), level, park).map(lowered), ...openingScenery(level)]
+  // R213: a rail that stops no walk does not stand as one that does (WALK_RAIL).
+  const kept = [...walkRails(level, tornRails(out.filter((e) => !standsOnTheSet(level, e)), level, park)).map(lowered), ...openingScenery(level)]
   // R42, R56: the map in your hands is the builder's picture of this park.
   // The builder's meadow (art/land) and walk runs, so the map and the night lay the day's flowers and walk life.
   const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk), meadow: meadowOf(park) }
@@ -568,12 +589,13 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // art/exhibits: the pens' records, for the night and the map to lay each pen's exhibit (the builder's day records when its scenery carries them).
   const pens = park.pens.map((p) => ({ pen: p.id, species: p.species, x: cellX(p.corner) * m, z: cellY(p.corner) * m, span: penSide(p) * m }))
   // Look round twenty-six (stranger U: "Fences at night are invisible walls"): a pale cap along what stops the walk.
-  const caps = railCaps(level.geometry.colliders)
+  // R213: and the fence's own wire under its cap, by each pen's fence as drawn (FENCES).
+  const caps = railCaps(level.geometry.colliders, new Map(park.pens.map((p) => [p.id as number, FENCE_WIRE[p.tier]] as const)))
   // R212 (ruling S): the walk's life as the night leaves it, here where the rules can give it bodies (src/core/breach/bodies.ts).
   // Map night round four (R208): none of it in front of the town gate's names.
   // At the bodies' rejoin (WORDS_CLEAR): nor where it can hide a place's name.
-  const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p, e) => way !== undefined && (beforeTheGatesName(way, p) || hidesAName(way, e.asset, p, e.scale)))
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, pens, animals: level.animals, life, ...(plan ? { plan } : {}) }
+  const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p, e) => way !== undefined && (beforeTheGatesName(way, p) || hidesAName(way, e.asset, p, e.scale) || inTheGatesWay(way, p)))
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens, animals: level.animals, life, ...(plan ? { plan } : {}) }
 }
 
 /**
@@ -615,6 +637,13 @@ export function tornRails(entities: readonly EntityView[], level: BreachLevel, p
     if (best) torn.add(best.key)
   }
   return entities.map((e) => (torn.has(e.key) ? { ...e, variant: NIGHT_RAIL.torn } : e))
+}
+
+/** R213 (WALK_RAIL): under the map's night the walk's guest rails, which stop no walk, lie torn down between their posts (or are not drawn). */
+function walkRails(level: BreachLevel, entities: EntityView[]): EntityView[] {
+  if (level.way === undefined || WALK_RAIL.mapNight === 'standing') return entities
+  const standing = (e: EntityView): boolean => e.asset === 'fence.light' && e.key.startsWith('rail:') && e.variant !== NIGHT_RAIL.torn
+  return WALK_RAIL.mapNight === 'gone' ? entities.filter((e) => !standing(e)) : entities.map((e) => (standing(e) ? { ...e, variant: NIGHT_RAIL.torn } : e))
 }
 
 /**

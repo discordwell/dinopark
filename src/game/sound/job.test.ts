@@ -4,6 +4,7 @@
  * last socket sounds the siren; a rack's rounds are counted as taken.
  */
 import { describe, expect, it } from 'vitest'
+import { heardWords } from '../../core/data/heardWords.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { SoundCue } from '../../contract/view.ts'
@@ -171,11 +172,24 @@ describe('a step that goes nowhere, by ear (sound eight)', () => {
     expect(new Set(heard(wall('water:10:5'), 3).map((c) => c.sound))).toEqual(new Set(['step.bump.water']))
     expect(heard(null, 3)).toEqual([])
   })
-  it("against a held pen's shut gate, the gate rattling on its latch, and against its fence still a bump (sound fourteen)", () => {
+  it("against a held pen's shut gate, the gate rattling on its latch (sound fourteen), and against its fence a wire fence shaking (R213)", () => {
     const gate = heard(wall('gate:3:shut'), 3)
     expect(gate.length).toBeGreaterThan(2)
     expect(new Set(gate.map((c) => c.sound))).toEqual(new Set(['step.bump.gate']))
-    expect(new Set(heard(wall('fence:3:0'), 3).map((c) => c.sound))).toEqual(new Set(['step.bump']))
+    expect(new Set(heard(wall('fence:3:0'), 3).map((c) => c.sound))).toEqual(new Set(['step.bump.fence']))
+  })
+  // R213 (the coordinating session's, 2026-12-21; night-step-41 heard "a scuff against something" for minutes against a
+  // ground's fence and took it for nothing): each thing that stops a walk is heard as what it is, in its own words.
+  it.each([
+    ['groundFence:24:390:420', 'step.bump.fence', 'a wire fence shaking'],
+    ['groundFence:24:gate:420:a', 'step.bump.fence', 'a wire fence shaking'],
+    ['lab:wall:0', 'step.bump.wall', 'a shoulder against a wall'],
+    ['stationBody:12#0', 'step.bump.wall', 'a shoulder against a wall'],
+    ['body:post:lamp:3', 'step.bump.post', 'a knock against a post'],
+    ['glass:4:0', 'step.bump.glass', 'a palm on glass'],
+  ])('against %s, %s: "%s"', (id, sound, words) => {
+    expect(new Set(heard(wall(id), 3).map((c) => c.sound))).toEqual(new Set([sound]))
+    expect(heardWords(sound)).toBe(words)
   })
   it('as hard as you went at it: a crouch softer than a walk, a sprint harder', () => {
     const at = (stance: 'crouch' | 'walk' | 'sprint') => soundsFor([{ kind: 'blocked', stance, against: 'solid' }] as GameEvent[])[0]!.volume

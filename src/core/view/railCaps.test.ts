@@ -11,7 +11,7 @@ import { atTheDoor, cutAt } from '../testing/cut.ts'
 import { REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { breachScenery } from './firstPersonView.ts'
-import { bankRails, railCaps } from './railCaps.ts'
+import { bankRails, gatePosts, railCaps } from './railCaps.ts'
 import type { EntityView } from '../../contract/view.ts'
 
 const wall = (id: string, ax: number, az: number, bx: number, bz: number, blocksMove = true): Collider => ({ id, shape: { kind: 'wall', a: { x: ax, z: az }, b: { x: bx, z: bz }, thickness: 0.3 }, blocksMove, blocksSight: false })
@@ -42,6 +42,23 @@ describe("the rails' caps", () => {
     expect(capped(caps, { x: 20, z: 0 })).toBe(false)
   })
 
+  // R213 (the coordinating session's, 2026-12-21; night-step-41 frame 709: open grass on the screen against a ground's fence):
+  // a ground's fence and a wire pen's carry their mesh under a cap at their top, an electric pen's its strands, the rest none.
+  it("carry a fence's own wire under a cap at its top, and post a ground's gate either side of its gap (R213, R214)", () => {
+    const caps = railCaps([
+      wall('groundFence:4:10:11', 0, 0, 24, 0),
+      wall('fence:1:20:21', 0, 10, 24, 10),
+      wall('fence:2:30:31', 0, 20, 24, 20),
+      wall('fence:3:40:41', 0, 30, 24, 30),
+      wall('glass:5:0', 0, 40, 24, 40),
+    ], new Map([[1, 'wire'], [2, 'electric'], [3, 'heavy']] as const))
+    const at = (z: number) => caps.find((c) => c.a.z === z)!
+    expect([0, 10, 20, 30, 40].map((z) => at(z).wire ?? null)).toEqual(['mesh', 'mesh', 'strands', null, null])
+    expect([0, 10].map((z) => at(z).y)).toEqual([RAIL_CAP.tops.groundFence, RAIL_CAP.tops.fence])
+    expect(RAIL_CAP.tops.groundFence).toBeGreaterThan(2)
+    expect(gatePosts([wall('groundFence:4:gate:11:a', 0, 0, 9, 0), wall('groundFence:4:gate:11:b', 15, 0, 24, 0), wall('groundFence:4:12:13', 24, 0, 48, 0)])).toEqual([{ x: 9, z: 0 }, { x: 15, z: 0 }])
+  })
+
   it('leave water to its bank rail', () => {
     expect(railCaps([box('water:0:0', 0, 0, 8, 8)])).toEqual([])
   })
@@ -51,6 +68,9 @@ describe("the rails' caps", () => {
     const caps = breachScenery(night.level, night.park).railCaps ?? []
     const rails = night.level.geometry.colliders.filter((c) => c.blocksMove && c.shape.kind === 'wall' && c.id.split(':')[0]! in RAIL_CAP.tops)
     expect(rails.length).toBeGreaterThan(0)
+    // R214's lit posts are the map's night's: today's night, which the plain address plays, has none.
+    expect(breachScenery(night.level, night.park).gatePosts).toEqual([])
+    expect(breachScenery(night.level, night.park).entities.some((e) => e.key.startsWith('rail:') && e.variant === undefined)).toBe(true)
     for (const c of rails) if (c.shape.kind === 'wall') expect(capped(caps, along(c.shape, 0.5)), c.id).toBe(true)
     // Each cap stands on something that stops you.
     for (const cap of caps) {

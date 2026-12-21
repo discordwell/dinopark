@@ -341,8 +341,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // solid a bump, as hard as you went at it.
     // Sound fourteen (blocked.blocker, gameplay a4fe7249): a held pen's shut gate, the one wall that looks like a way
     // through (R-nineteen), rattles on its latch and chain (BUMP.gate); its fence and everything else solid stay a bump.
+    // R213: and everything else as what it is (BUMP.as.cue); the town's gate, while locked, heard locked.
     case 'blocked':
-      return [cue(event.against === 'water' ? 'step.bump.water' : event.blocker === 'penGate' ? 'step.bump.gate' : 'step.bump', null, BUMP.stance[event.stance])]
+      return [cue(event.against === 'water' ? 'step.bump.water' : event.blocker === 'penGate' ? 'step.bump.gate' : event.locked === true ? 'step.bump.locked' : (event.blocker === undefined ? undefined : BUMP.as.cue[event.blocker]) ?? 'step.bump', null, BUMP.stance[event.stance])]
     case 'ended':
       return [cue('sting.ending')]
     case 'containFailed':

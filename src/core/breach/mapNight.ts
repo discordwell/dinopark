@@ -9,7 +9,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { RelayId, SiteCell, Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Bearings, Gun, MapNight, Way, WayLevel, WaySign } from '../../contract/way.ts'
-import { BEARINGS, boardHalf, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, WAY_BODIES } from '../data/mapNight.ts'
+import { BEARINGS, boardHalf, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, TOWN_GATE, WAY_BODIES } from '../data/mapNight.ts'
 import { AMMO, PLAYER } from '../data/breach.ts'
 import { LEVEL_WORLD } from '../data/level.ts'
 import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -23,7 +23,8 @@ import { lineOfSight } from '../geom/ray.ts'
 import { moveCircle } from '../geom/move.ts'
 import { costFrom, fieldTo } from './way.ts'
 import { openingPoint } from './opening.ts'
-import { mendApproaches } from './wayApproach.ts'
+import { groundWaysOut, mendApproaches } from './wayApproach.ts'
+import { clearTheGatesWay, gateFrame } from './gateWay.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
 import { atTheGate, gateNameInView, inView, onThing, signPosts, wayColliders } from './wayBodies.ts'
 import { beforeBodies, withBodies } from './bodies.ts'
@@ -149,9 +150,12 @@ export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   const things = wayLevelOf(act)
   const reach = [...act.level.relays.map((r) => r.box), ...act.level.stations.map((s) => rackPoint(act.level, s.cell)), things.airfield.radio]
   const geometry = { ...act.level.geometry, colliders: [...act.level.geometry.colliders, ...wayColliders(things, reach)] }
-  const laid = { ...act.level, way: things, geometry, start: { ...act.level.start, rounds: PISTOL.rounds } }
+  // R214: and no viewing platform in the town gate's way (gateWay.ts).
+  const laid = clearTheGatesWay({ ...act.level, way: things, geometry, start: { ...act.level.start, rounds: PISTOL.rounds } })
   // Round three, step 3: the sensors the gate waits for, MAP_LIE.jobsRung of the jobs (`jobsRung`).
-  const mended = mendApproaches({ ...laid, doorRelays: jobsRung(laid) })
+  const approached = mendApproaches({ ...laid, doorRelays: jobsRung(laid) })
+  // R214: and from inside a fenced ground, a way out where you come to its fence on the way to each ringed place.
+  const mended = groundWaysOut(approached, [things.airfield.radio, things.town.at, ...doorRelaysOf(approached).flatMap((job) => approached.relays.filter((r) => r.id === job).map((r) => r.box))])
   // R182 (5): from every point of the walk a burning lamp in view as the night starts (wayLamps.ts).
   // Addendum 33 item 1, R191 (1): and at each job the gate waits for, a lamp of its own burning all night (jobLamps).
   // R202 (ruling I): at each sensor the gate waits for, its sign on two posts behind its box.
@@ -636,7 +640,10 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
 export function outAtTheGate(level: BreachLevel, b: BreachState): boolean {
   const opens = b.mapNight?.gateOpens
   if (level.way === undefined || opens === undefined || b.tick - opens < ticksOf(MAP_LIE.gateOpenSeconds)) return false
-  return b.player.underground === null && distance(b.player.at, level.way.town.gate.at) <= MAP_LIE.gateReachMetres
+  if (b.player.underground !== null) return false
+  // R214: or anywhere in the open gap, its whole width (TOWN_GATE.gap).
+  const { across, out } = gateFrame(level.way, b.player.at)
+  return distance(b.player.at, level.way.town.gate.at) <= MAP_LIE.gateReachMetres || (Math.abs(across) <= TOWN_GATE.gap.half && Math.abs(out) <= TOWN_GATE.gap.deep)
 }
 
 // ---------------------------------------------------------------- the checkpoint and the pistol (08 section 3)

@@ -1,6 +1,6 @@
 import { Cut, define, flat, gold, ink, lettering, paper, PI, sea, switchPose, tile } from '../kit.ts'
 import { placeName } from '../../../../core/view/placeName.ts'
-import { PLACE_SIGNS } from '../../../../core/data/mapNight.ts'
+import { PLACE_SIGNS, TOWN_GATE } from '../../../../core/data/mapNight.ts'
 import { steel, zinc } from '../works.ts'
 
 const black = '#12202a',
@@ -137,7 +137,8 @@ export default define('gate.containment', (press, variant) =>
       m.box(ink, s * 9.18, 6.37, -0.21, 4.91, 0.54, 2.4)
       flat(m, black, 0, 0.036, s * 0.72, 22, 0.24)
       flat(m, zinc, 0, 0.043, s * 0.72, 22, 0.106)
-      m.at([s * (half / 2 + (open ? half + 0.25 : 0)), 0, 0], 0, () => leaf(m, s))
+      // R214 (TOWN_GATE.open): open, the leaves are gone from sight, so nothing that looked locked is left.
+      if (!open || TOWN_GATE.open.leavesShown) m.at([s * (half / 2 + (open ? half + 0.25 : 0)), 0, 0], 0, () => leaf(m, s))
     }
     // Recessed track plates span the carriageway under the leaves.
     for (let i = -4; i <= 4; i++) flat(m, steel, i * 1.134, 0.025, 0, 1.089, 1.9)
@@ -157,6 +158,21 @@ export default define('gate.containment', (press, variant) =>
     if (name !== null && PLACE_SIGNS.gateNameBack) m.at([0, 0, 0], PI, () => nameBoards(m, name))
     // Map night round four (R208): and on each end wall's outer face, facing out along the gate.
     if (name !== null && PLACE_SIGNS.gateNameEnds) for (const s of [-1, 1]) m.at([0, 0, 0], (s * PI) / 2, () => endPlate(m, name))
+    // R214 (TOWN_GATE.open): the same signal glass on each end wall's outer face, under its name (the map's night's gate alone), so the gate reads locked
+    // or open from its ends too (from an end the lintel's glass is edge-on).
+    if (name !== null && TOWN_GATE.open.endSignal) {
+      for (const s of [-1, 1]) {
+        m.at([0, 0, 0], (s * PI) / 2, () => {
+          const face = 12
+          m.box(black, 0, TOWN_GATE.open.endSignal, face - 0.06, 3.23, 1.12, 0.14)
+          if (m.night) m.surface = tile.interlock
+          m.panel(open ? '#56fbd3' : '#ffb229', 0, TOWN_GATE.open.endSignal, face + 0.02, open ? 1.07 : 2.93, open ? 0.94 : 0.64)
+          m.surface = tile.enamel
+        })
+      }
+    }
     return m
   }),
+  // R214 (TOWN_GATE.open): open, two lamps under the lintel light the way through it, before and behind.
+  (clip) => (clip === 'open' && TOWN_GATE.open.power > 0 ? [-1, 1].map((f): [number, number, number, number] => [0, TOWN_GATE.open.lamp, f * TOWN_GATE.open.off, TOWN_GATE.open.power]) : []),
 )

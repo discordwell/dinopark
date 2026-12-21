@@ -71,6 +71,15 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'step.bump': 'a scuff against something',
   'step.bump.water': 'a splash',
   'step.bump.gate': 'a rattle of a gate',
+  // R213: each thing that stops a walk in its own words.
+  'step.bump.fence': 'a wire fence shaking',
+  'step.bump.wall': 'a shoulder against a wall',
+  'step.bump.post': 'a knock against a post',
+  'step.bump.metal': 'a knock on metal',
+  'step.bump.glass': 'a palm on glass',
+  'step.bump.rail': 'a hand on a rail',
+  'step.bump.table': 'a stool scraping',
+  'step.bump.locked': "the town's gate: locked fast",
   // The night around you.
   'night.siren': 'a siren',
   'radio.chatter': 'radio chatter',
