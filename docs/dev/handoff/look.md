@@ -219,3 +219,18 @@ with the session that ran the round.
 
 Not done: on crowded built parks a plate still stands within the 2-pixel margin round another ring (24 to 44 of the 63
 parks' plates, measured with 5 to 6 pixels a letter); it never lies on another plate or under a grip.
+
+## Fences seen, gates lit (R213, R214; 2026-12-21, branch `home/fences`)
+
+- **A fence from where it stops you (R213).** A pen's and a ground's wire fence draw their wire in the light you carry
+  (`RAIL_CAP.wire`, `createFenceWire` in `src/game/scene/railCap.ts`): a diamond mesh (an electric pen's strands) from the
+  ground to the pale cap, which now stands at the fence's top band, 2.45 m (`RAIL_CAP.tops`). Seen in step mode where
+  night-step-41 and -43 stood (`node tools/look/fence-states.ts --calm`): mesh filling the frame, 10 m back a fence as
+  tall as it is.
+- **A ground's gate (R214)** stands two 3.6 m posts with a lamp lit on each (`RAIL_CAP.gatePost`, `gatePosts`).
+- **The town's gate open (R214).** gate.containment open draws no leaves, lights two lamps under its lintel (in
+  `MOVING_LIGHTS`), and carries the lintel's signal glass on each end wall (`TOWN_GATE.open`).
+- **The walk's rail (R213)** stops no walk and was drawn as the park's edge is, which does: under the map's night each bay
+  lies torn down between its posts (`WALK_RAIL`, the art of `NIGHT_RAIL.torn`), so the one torn rail that marked where an
+  animal got out no longer stands out there. `gone` and `standing` are the other two settings.
+- **The bump (R213)** is the thing's own sound and words (`BUMP.as`; the rows in `src/soundpage/night.ts`).

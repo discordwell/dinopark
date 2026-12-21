@@ -204,3 +204,31 @@ river, names jumped at the lockdown and plates could not be told apart where rin
   14.36 minutes (14.15). Sprawling's gate is found side-on by its end's name (turn median 1.12 minutes, 1.59 before);
   seed 5 grew 5.8 minutes: found 41 m east of the gate, the reader then took the west sensors first and crossed the park
   for the last (its route, not a sign).
+
+## Fences and the town's gate open: R213 and R214 (2026-12-21, branch `home/fences`)
+
+Night-step-41 and -43 ended pressed against a ground's fence they could not see; night-step-42 stood 4.1 minutes at the
+open town's gate taking it for shut. The rulings are R213 and R214 (the coordinating session's).
+
+- **The measure.** `src/core/testing/headlong.ts`: a walker that heads for a ringed place by its bearing with the game's
+  own walk and turns along the face that stops it, knowing nothing of the gates; `held` is the longest time without
+  getting 3 m nearer. `node tools/way-held.ts [--before] [--rows]` runs it over the 63 way parks; the test
+  (`headlong.test.ts`) reproduces both traps on the night before R214 and holds a 60 s floor at a ground's fence from
+  every ground cell of the three test parks. Longest hold at a ground's
+  fence, before / after: compact 295 / 16 s, sprawling 292 / 11, exposed 292 / 32; over the 63 parks, walks from inside a
+  ground held there a minute or more 4031 / 380. Held a minute or more by anything: 5377 / 1974 (now water, buildings and
+  stations; the walker turns no corner).
+- **A ground's way out (R214).** `groundWaysOut` in `wayApproach.ts`: a gate where a walker inside comes to rest on its way
+  to each ringed place, only where open ground lies either side (`WAY_APPROACH.waysOut`).
+- **The town's gate (R214).** `gateWay.ts`: its way (gap and 14 m both sides, `TOWN_GATE.way`) keeps clear of what the night
+  lays, and a viewing platform in it is not built (`WayLevel.cleared`). Open, its leaves go from sight and two lamps light
+  it (`TOWN_GATE.open`). Walked into while locked: the `blocked` event's `locked`, "the town's gate: locked fast".
+  `node tools/way-gate.ts`: 54 of 63 clear.
+- **The way out is the whole gap (R214).** The open gate's leaves keep their body, undrawn; `outAtTheGate` now ends the
+  night anywhere across the gap (`TOWN_GATE.gap`), not only within 4 m of its middle.
+- **For whoever changes the animals.** The new gates (470 on the 63 way parks: compact 11, sprawling 7, exposed 8) are
+  gaps in the walking grid too, under the map's night only, so animals path through them.
+- **Not done.** Of the walks still held at a ground's fence most press one with water behind it (no gate can stand there).
+  The held paper does not show the new gates: a gate is about one of its pixels, a 16 m gap was tried and could not be
+  seen, and nothing reads `MapNightView.ways`. On 6 built parks a pen's fence runs across the town gate's front 12 m out,
+  on 4 a burning walk lamp's post stands 5.4 m off it on its middle line, and careful 46's station stands in its cell.
