@@ -227,7 +227,7 @@ parks' plates, measured with 5 to 6 pixels a letter); it never lies on another p
   ground to the pale cap, which now stands at the fence's top band, 2.45 m (`RAIL_CAP.tops`). Seen in step mode where
   night-step-41 and -43 stood (`node tools/look/fence-states.ts --calm`): mesh filling the frame, 10 m back a fence as
   tall as it is.
-- **A ground's gate (R214)** stands two 3.6 m posts with a lamp lit on each (`RAIL_CAP.gatePost`, `gatePosts`).
+- **A ground's gate (R214)** stands two 3.6 m posts with a pale lamp on each, dimmed by the fog past 10 m (`RAIL_CAP.gatePost`, `gatePosts`).
 - **The town's gate open (R214).** gate.containment open draws no leaves, lights two lamps under its lintel (in
   `MOVING_LIGHTS`), and carries the lintel's signal glass on each end wall (`TOWN_GATE.open`).
 - **The walk's rail (R213)** stops no walk and was drawn as the park's edge is, which does: under the map's night each bay

@@ -324,8 +324,9 @@ export const RAIL_CAP = {
   wire: { on: true as boolean, pitch: 0.3, width: 0.018, value: 0.1, from: 4, by: 13 },
   /**
    * R214: each post at a gap in a ground's fence (a gate) stands `height` metres, `width` square, in the cap's paint, and
-   * carries a lamp `lamp` metres square at its top, lit in `lampColour` and seen through the fog as a lit sign is: the way
-   * out of a ground is seen from inside it. Undo: `height` 0 (no posts).
+   * carries a lamp `lamp` metres square at its top in `lampColour`: the way out of a ground is seen from inside it. The
+   * night prints the lamp a pale white and the fog dims it, unlike a lit sign: clear at 10 m, faint by the fog's reach
+   * (seen in step mode on compact and exposed; it casts no light). Undo: `height` 0 (no posts).
    */
   gatePost: { height: 3.6, width: 0.22, lamp: 0.3, lampColour: 0xffc46b },
 } as const
