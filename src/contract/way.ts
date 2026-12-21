@@ -253,8 +253,11 @@ export interface WayView {
    * board as the airfield's, its face to the box's front, the word "Sensor". Read from `readMetres`. The same words the
    * paper prints by the ring. `lit`: its letters lit from within; a sensor's from the lockdown's moment, when the
    * character first says "sensors" and the paper rings them (before it the board stands dark), the others always.
+   * `faces`: R203 (ruling J), the way each face that carries the words looks (yaws, as `facing`): a board's four, a
+   * quarter turn apart from `facing` (a second board crossing the first at its middle, PLACE_SIGNS.boardFaces); the
+   * town's lintel's front and back (PLACE_SIGNS.gateNameBack).
    */
-  readonly signs: readonly { readonly place: WaySign['place']; readonly name: string; readonly at: { readonly x: number; readonly z: number }; readonly facing: number; readonly readMetres: number; readonly lit: boolean; readonly job?: RelayId }[]
+  readonly signs: readonly { readonly place: WaySign['place']; readonly name: string; readonly at: { readonly x: number; readonly z: number }; readonly facing: number; readonly faces: readonly number[]; readonly readMetres: number; readonly lit: boolean; readonly job?: RelayId }[]
   /**
    * R178 (2), R197 (ruling D): the lockdown's moment, for the screen, from its tick for `of` seconds (MAP_LIE.lockdownSeconds,
    * or LOCKDOWN.lineSeconds while there is a line): where it came; the line the character says (`by` 'you': the player's

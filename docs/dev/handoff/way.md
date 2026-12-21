@@ -129,7 +129,8 @@ The rulings are R202 to R206 (the coordinating session's). This round did the ru
 
 - **R202 (I), the sensors named and signed.** `sensorSigns` lays a sign behind each rung job's box (`PLACE_SIGNS
   .sensorBehind`, facing the box's front, two posts with colliders from `signPosts`), inside `withWay` only.
-  `WayView.signs` carries `place: 'sensor'`, `job` and `lit` (a sensor's from the lockdown's moment; the others always);
+  `WayView.signs` carries `place: 'sensor'`, `job`, `lit` (a sensor's from the lockdown's moment; the others always)
+  and `faces` (the yaws of the faces that carry the words: four for a board, the lintel's two for the town);
   each job's ring carries `name: 'Sensor'` and stands at its sign. A lit sensor sign settles the circle (`signNear`'s
   `sensorsNamed`). `src/core/breach/sensorSigns.test.ts`.
 - **R203 (J), rings no wider than sight.** `PLACE_SIGNS.ringMetres` (30) goes to the picture as

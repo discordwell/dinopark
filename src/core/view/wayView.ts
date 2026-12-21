@@ -15,6 +15,7 @@ import { armedAt } from '../breach/opening.ts'
 import { mapRaisedFor } from './opening.ts'
 import { OPENING } from '../data/opening.ts'
 import { paperBlocks } from './paperBlocks.ts'
+import { signFaceYaws } from '../breach/ringSight.ts'
 
 const secondsSince = (now: number, tick: number): number => (now - tick) / TICK_HZ
 
@@ -119,7 +120,7 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
     // R202 (I): a sensor's letters are lit from the lockdown's moment, when the character first names sensors.
     signs: (way.signs ?? []).flatMap((s) => {
       const name = signName(s.place)
-      return name === null ? [] : [{ place: s.place, name, at: xz(s.at), facing: s.yaw, readMetres: PLACE_SIGNS.readMetres, lit: s.place !== 'sensor' || night.lockdown !== undefined, ...(s.job === undefined ? {} : { job: s.job }) }]
+      return name === null ? [] : [{ place: s.place, name, at: xz(s.at), facing: s.yaw, faces: signFaceYaws(way, s), readMetres: PLACE_SIGNS.readMetres, lit: s.place !== 'sensor' || night.lockdown !== undefined, ...(s.job === undefined ? {} : { job: s.job }) }]
     }),
     ...lockdown,
     ...answer,
