@@ -66,7 +66,10 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
   // R194 (A): the airfield's sign on the apron's middle line, facing the way you come, where nothing stops a walk round
   // it (the wrecks' bodies counted); the town's name on its gate.
   const things = { checkpoint, airfield: { cell: level.strongpoint, at: pad, wrecks, radio }, town }
-  const solid = [...level.geometry.colliders.filter((c) => c.blocksMove), ...wayColliders(things)]
+  // R212 (ruling S): placed on the park's layout, as without the night's bodies: a walk lamp's post on the straight walk
+  // from the radio moved optimiser 1's sign 3 m and its ring's reading under its floor; what has a body gives way to the
+  // sign's words instead (WORDS_CLEAR).
+  const solid = [...beforeBodies(level).geometry.colliders.filter((c) => c.blocksMove), ...wayColliders(things)]
   const solidSet = createColliderSet(solid)
   // On the site, nothing that stops a walk near it, and walked to straight from the radio (the same open ground).
   // R208 (O): and its box clear of every building, PLACE_SIGNS.clearMetres round it (careful 68's stood half in the visitor center).
@@ -156,9 +159,13 @@ export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   const atJobs = jobLamps(signed, act.park)
   const lamps = [...atJobs, ...allNightLamps(signed, act.park, atJobs)]
   const lit: BreachLevel & { readonly way: WayLevel } = lamps.length === 0 ? signed : { ...signed, way: { ...signed.way, lamps } }
-  const level: BreachLevel = { ...lit, way: { ...lit.way, checkpoint: { ...lit.way.checkpoint, back: backAtTheCheckpoint(lit, act.breach.actors) } } }
+  // R212 (ruling S): the map's night's signs and jobs change which banners and pieces of the walk stand; their bodies are
+  // laid again, and the way control comes back facing is chosen clear of them, not of the bodies the cut laid for today's
+  // night (on sprawling a banner post kept from before a place's name went up 7 m into the first walk, where today's
+  // night has none). Laid once more with where control comes back among the places nothing may cut off (bodies.ts).
+  const bodied = withBodies(lit, act.park, act.risk) as BreachLevel & { readonly way: WayLevel }
+  const level: BreachLevel = { ...lit, way: { ...lit.way, checkpoint: { ...lit.way.checkpoint, back: backAtTheCheckpoint(bodied, act.breach.actors) } } }
   const breach: BreachState = { ...act.breach, way, mapNight: startMapNight(act.breach.tick, act.level.seed) }
-  // R212 (ruling S): the map's night's signs and jobs change which banners and pieces of the walk stand; their bodies are laid again.
   return { ...act, level: withBodies(level, act.park, act.risk), breach }
 }
 
