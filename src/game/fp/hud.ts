@@ -84,6 +84,10 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 /* Look round thirty-two (R196, R197): who says a said line, before it, in the HUD's own label case (SAID_BY). */
 .fp-hud .lesson .by{font-weight:700;text-transform:uppercase;letter-spacing:.12em}
 .fp-hud .lesson p .said{display:block;margin-top:6px}
+/* R218 (the coordinating session's, 2026-12-21; the cold check's frame 552: at the town gate's end the character's line
+   covered the end plate's TOWN): a line said with the map down stands low in the middle, under the sight and its hold
+   bar, clear of the places' names, which stand high. With the map raised it stays under the faces row, over the paper. */
+.fp-hud .lesson.low p{top:calc(50% + ${BREACH_HUD.saidBelowSight}px)}
 /* Look round twenty-nine, R181 (3): the first hurt's line, once, low in the middle, clear of the lesson and the sight. */
 .fp-hud .told{position:absolute;left:50%;bottom:24vh;transform:translateX(-50%);width:min(620px,calc(100% - 32px));text-align:center;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:8px 14px;border-radius:2px;text-transform:none;letter-spacing:.02em;font-weight:400;font-size:16px}
 .fp-hud .fly{position:absolute;left:0;top:0}
@@ -293,6 +297,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       // round thirty-two: under the lesson's lines while it shows (a first raise as the radio spoke hid the radio's words).
       const said = saidOf(view.way)
       show(el.lesson, lesson || pressM || said.length > 0)
+      el.lesson.classList.toggle('low', !lesson && said.length > 0)
       // Look round thirty-two: the margin's drawings at the pressure of the paper's mark now, as mapFace.ts draws it.
       const fan = hud.map?.way?.fan
       const sure = fan && hud.map?.circle ? bearingSure(hud.map.circle.radius * CELL_WORLD_METRES, (fan.halfAngle * 180) / Math.PI) : 1
