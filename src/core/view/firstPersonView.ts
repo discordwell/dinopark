@@ -526,7 +526,9 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
 
   // R102: battery-lit banners where the walk would run dark at the night's start (every relay off): a
   // gate's beacons or a station that is not dark count as a pool.
-  const pools = [...out.filter((e) => e.asset === 'gate.pen').map((e) => e.at), ...level.stations.filter((s) => !s.dark).map((s) => centreOf(s.cell, m))]
+  // Map night round three (R202): and each place's sign under the map's night, so no banner hangs in front of its name
+  // (the frames at a sensor's board from 10 m: a banner post 3.6 m out stood over its middle letters on two parks).
+  const pools = [...out.filter((e) => e.asset === 'gate.pen').map((e) => e.at), ...level.stations.filter((s) => !s.dark).map((s) => centreOf(s.cell, m)), ...(level.way?.signs ?? []).map((s) => s.at)]
   out.push(...bannerPosts(level, park, pools).posts)
 
   // R51: the command center is the opening's set; nothing of the park stands inside it.
@@ -1707,6 +1709,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: way.gate.open >= 1 ? 'open' : 'closed', ...(town ? { variant: placeVariant(town.name) } : {}) }))
     const airfield = named('airfield')
     if (airfield) entities.push(entity('way:sign:airfield', 'prop.sign.place', on(airfield.at), { facing: facingOfYaw(airfield.facing), variant: placeVariant(airfield.name) }))
+    // Map night round three (R202, ruling I): each sensor's name on the airfield's board and letters, rising from its box
+    // over the job's mast, dark until the lockdown's moment lights it (WayView.signs[].lit).
+    for (const s of way.signs) {
+      if (s.place !== 'sensor') continue
+      entities.push(entity(`way:sign:sensor:${s.job}`, 'prop.sign.place', on(s.at), { facing: facingOfYaw(s.facing), variant: placeVariant(s.name, { dark: !s.lit, overBox: true }) }))
+    }
     // Look round thirty: the radio a press of E answers (R178) is drawn where the rules hear it, out from the shelter's step,
     // so its key has a thing to stand on (keycaps.ts).
     // Look round thirty-one, step 5: on a crate (WAY_RADIO.crate), so it reads as a set on a box and not a gun held up.

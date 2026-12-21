@@ -4,26 +4,44 @@
  * art's metal sorts (upper case, nine at most, a letter the sorts lack drawn as '?'), counted past NAMED, so a variant
  * below it (0, or the day's survey 81) names nothing. `placeName` reads it back for the art (prop.sign.place,
  * gate.containment).
+ *
+ * Map night round three (R202, ruling I, the coordinating session's): a sensor's board stands dark until the lockdown
+ * and rises from its box over the job's mast; both ride above the letters (`PlaceSign`), in whole multiples of PAST.
  */
 const SORTS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-'.?"
 const NAMED = 1000
-/** The most letters a variant carries: 41^9 past NAMED stays a whole number a double holds exactly. */
+/** The most letters a variant carries: 41^9 past NAMED stays a whole number a double holds exactly, four times over. */
 export const PLACE_LETTERS = 9
+const PAST = SORTS.length ** PLACE_LETTERS
 
-export function placeVariant(name: string): number {
+/** How a place's sign stands: `dark`, its letters not lit; `overBox`, its board raised over a job's box and mast. */
+export interface PlaceSign {
+  readonly name: string
+  readonly dark: boolean
+  readonly overBox: boolean
+}
+
+export function placeVariant(name: string, how: { readonly dark?: boolean; readonly overBox?: boolean } = {}): number {
   const letters = name.toUpperCase().replace(/\s+/g, ' ').trim().replace(/[^ A-Z0-9'.?-]/g, '?').slice(0, PLACE_LETTERS)
   let type = 0
   for (const c of letters) type = type * SORTS.length + SORTS.indexOf(c)
-  return NAMED + type
+  return NAMED + type + PAST * ((how.dark === true ? 1 : 0) + (how.overBox === true ? 2 : 0))
 }
 
-export function placeName(variant: number): string | null {
+/** The sign a variant carries (placeVariant), or null: it names nothing. */
+export function placeSign(variant: number): PlaceSign | null {
   if (variant < NAMED) return null
-  let type = variant - NAMED
+  const flags = Math.floor((variant - NAMED) / PAST)
+  let type = (variant - NAMED) % PAST
   let name = ''
   while (type > 0 && name.length < PLACE_LETTERS) {
     name = SORTS[type % SORTS.length] + name
     type = Math.floor(type / SORTS.length)
   }
-  return name.trim() || null
+  name = name.trim()
+  return name === '' ? null : { name, dark: (flags & 1) === 1, overBox: (flags & 2) === 2 }
+}
+
+export function placeName(variant: number): string | null {
+  return placeSign(variant)?.name ?? null
 }

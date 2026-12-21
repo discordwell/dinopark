@@ -243,7 +243,8 @@ export const ASSETS = [
   { name: 'prop.sign.regulation', size: [2, 2.4, 0.42], pivot: 'base', clips: [], what: 'The regulation sign at each station quoting the 500 m rule.' },
   { name: 'prop.sign.exhibit', size: [2.4, 2.0, 0.8], pivot: 'base', clips: [], what: 'Habitat field plate at a viewing point overlooking the animals.' },
   // Look round thirty-two (R194): the variant is the name (placeVariant); one that names nothing draws nothing.
-  { name: 'prop.sign.place', size: [8.1, 4.35, 0.2], pivot: 'base', clips: [], what: "A place's name board on two posts, its letters lit, read from both faces. Night only." },
+  // Map night round three (R202, R203): a second board crosses the first, so the name faces four ways; a sensor's stands over its box.
+  { name: 'prop.sign.place', size: [7.9, 6.35, 7.9], pivot: 'base', clips: [], what: "A place's name board on two posts, a second board crossing it, its letters lit, read from four faces; a sensor's over its job's box. Night only." },
   // Bench 1 pairs with prop.left. The belongings have fallen to the path.
   { name: 'prop.bench', size: [2, 0.91, 0.63], pivot: 'base', clips: [], what: 'Bench along the walk.' },
   { name: 'prop.crate', size: [1.2, 1.2, 1.2], pivot: 'base', clips: [], what: 'Supply crate: cover in the breach and clutter at the lab and stations.' },

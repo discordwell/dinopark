@@ -1,5 +1,6 @@
 import { Cut, define, flat, gold, ink, lettering, paper, PI, sea, switchPose, tile } from '../kit.ts'
 import { placeName } from '../../../../core/view/placeName.ts'
+import { PLACE_SIGNS } from '../../../../core/data/mapNight.ts'
 import { steel, zinc } from '../works.ts'
 
 const black = '#12202a',
@@ -127,6 +128,9 @@ export default define('gate.containment', (press, variant) =>
     m.surface = tile.enamel
     const name = m.night ? placeName(variant) : null
     if (name !== null) nameBoards(m, name)
+    // Map night round three (the coordinating session's ruling J, R203: PLACE_SIGNS.gateNameBack): the name on the lintel's
+    // back too, so it reads from the visitor center's side (night-step-33 circled the gate from behind for four minutes).
+    if (name !== null && PLACE_SIGNS.gateNameBack) m.at([0, 0, 0], PI, () => nameBoards(m, name))
     return m
   }),
 )
