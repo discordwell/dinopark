@@ -183,7 +183,7 @@ function packsOf(actors: readonly Actor[]): Map<PackId, Actor[]> {
 /** Without what the hunt keeps while it hunts you (its frame, its tell, its strike, a search, a standoff). */
 function plain(a: Actor): Actor {
   // 09 rule 10: a pair that turns drops the place a job woke it to (`feedsAt`), so one sent home goes to its own home.
-  const { shown: _s, struck: _k, framed: _f, toldAt: _t, searchAt: _a, standoff: _o, feedsAt: _w, ...rest } = a
+  const { shown: _s, struck: _k, framed: _f, toldAt: _t, searchAt: _a, standoff: _o, feedsAt: _w, sent: _q, ...rest } = a
   return rest
 }
 

@@ -763,9 +763,9 @@ const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as key
  */
 function footfalls(b: BreachState, entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
   const out: OpeningMoment[] = []
-  // R215: on a night the quiet sends a pair, one searching is heard on its feet farther off than it is seen, as it comes and
-  // as it goes round (its warning's clip has no footfall of its own). One that has seen you stands still.
-  const searching = new Set(b.quiet === undefined ? [] : b.actors.filter((a) => a.mode === 'search' && b.attention[a.id]?.by !== 'sight').map((a) => `actor:${a.id}`))
+  // R215: one of a pair the quiet sent is heard on its feet farther off than it is seen, as it comes and as it goes round
+  // (its warning's clip has no footfall of its own). One that has seen you stands still.
+  const searching = new Set(b.actors.filter((a) => a.sent !== undefined && a.mode === 'search' && b.attention[a.id]?.by !== 'sight').map((a) => `actor:${a.id}`))
   for (const e of entities) {
     const steps = (FOOTFALLS as Readonly<Record<string, { everySeconds: number; metres: number; volume: number }>>)[e.asset]
     const sent = searching.has(e.key)

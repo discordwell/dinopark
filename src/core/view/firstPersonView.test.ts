@@ -883,11 +883,11 @@ describe('the truce on screen', () => {
     expect(at(3010).clipTime - at(3000).clipTime).toBeCloseTo(10 / TICK_HZ)
   })
 
-  test('R215: a pair searching on a night the quiet sends one is heard on its feet to stepsHeardMetres, and not once it has seen you', () => {
+  test('R215: one of a pair the quiet sent is heard on its feet to stepsHeardMetres, and not once it has seen you; one a shot woke is not', () => {
     const at = (metres: number) => ({ x: act.breach.player.at.x + metres, z: act.breach.player.at.z })
-    const steps = (metres: number, quiet: boolean, by: 'shot' | 'sight' = 'shot') => {
-      const raptor = { id: actorId(0), kind: 'velociraptor' as const, at: at(metres), facing: 0, mode: 'search' as const, timer: 20, searchAt: at(metres), rounds: 1, pack: null, pen: null, cause: null }
-      const v = breachView(withBreach({ actors: [raptor], attention: [{ state: 'warning', seconds: 0, by, noticed: 0 }], ...(quiet ? { quiet: { since: tickOf(0), sent: 1 } } : {}) }), [])
+    const steps = (metres: number, sent: boolean, by: 'shot' | 'sight' = 'shot') => {
+      const raptor = { id: actorId(0), kind: 'velociraptor' as const, at: at(metres), facing: 0, mode: 'search' as const, timer: 20, searchAt: at(metres), rounds: 1, pack: null, pen: null, cause: null, ...(sent ? { sent: at(0) } : {}) }
+      const v = breachView(withBreach({ actors: [raptor], attention: [{ state: 'warning', seconds: 0, by, noticed: 0 }]}), [])
       return v.moments.filter((m) => m.cue.sound === 'animal.step').length
     }
     expect(steps(QUIET_SENDS.stepsHeardMetres - 1, true)).toBeGreaterThan(0)
