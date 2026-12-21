@@ -98,3 +98,24 @@ the said lines, the paper's fences from the park as built (`MapNightView.blocks`
 `src/core/view/paperBlocks.ts`; the wrecks never drawn), and the bank rail on the water's edge. The rules were not
 changed. `tools/words.test.ts` plays the map's night on each test park (`watchNight(..., 'map')`), about 30 s.
 
+## The fix round: R200 and R201 (2026-12-20)
+
+A cold check of R194 to R199 found the town's path still failed: on sprawling the gate counted as seen side-on 41 m out
+with only an end wall in view, and at the gate the radio spoke at once and crossed an airfield the player never saw.
+
+- **R200 (ruling G).** The gate is found only when its name on the lintel reads from the front (`gateNameInView` in
+  `wayBodies.ts`, `PLACE_SIGNS.gateName`: within 30 m, at most 60 degrees off square-on, both ends of the name in the
+  frame, held half a second) or on standing at it (`atTheGate`, park side). Found, it brings the lockdown's moment at once:
+  the character's line and the job rings, no radio, no cross. The radio is the airfield's alone; told at the gate, it
+  brings only its words and the cross there. `inView` is now the wrecks' alone. Tests: `seen.test.ts`, `lie.test.ts`.
+- **R201 (ruling H).** On the paper a printed name stands clear of your circle and fan (`bearingInk` in the kit's
+  `pencil.ts`, `printName` and `drawPencil` in `mapFace.ts`); look's page says how.
+- **Measured** (`tools/play/batch.ts --policy=firstTimer --way=map`, three parks, seeds 1 to 10): 30 of 30 nights turn and
+  end, as before. Compact and exposed (airfield first) did not move. Sprawling (town first): turned at a median 1.59
+  minutes (1.12 before), the longest 3.94 (seed 8: the reader came round the gate's back, which finds nothing now, and
+  stood there twice believing it had arrived); the reader was not changed.
+- **Not done.** On sprawling a station's 24 m cell stands square in front of the gate, and a player in that cell counts as
+  inside a refuge, where no sight finds anything (R195's rule): walking straight up to the gate there finds it only on
+  reaching it. The name is read in the rules from two points (its ends); a lamp's banner the rules do not know can hide a
+  word (seen in step mode from the right wing of sprawling's gate: "TOWN" read, "GATE" half behind a banner).
+

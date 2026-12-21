@@ -108,3 +108,14 @@ Not done: no cold player has seen this; the 30 m reading is head on, and from a 
 airfield's name does not read; the town's name from inside the gate's 10 m is above the frame; the map's night's
 pictures are not judged by the words check; the names on the paper move when a ring is drawn beside them.
 
+## The fix round: R201, a name never covers your mark (2026-12-20, branch `home/map-night`)
+
+Standing at the airfield's sign facing east, "Airfield" stood over the fan (the cold check's frame 203 against 205).
+`printName` now takes your mark's lead (`bearingInk`, worked out from the same strokes `pencilBearing` draws) and, of its
+four places, takes one clear of it by `PENCIL.name.markClear` before it weighs the other rings; where none is clear,
+`drawPencil` draws your mark again over the plate. Seen in step mode at compact's airfield, the map held through a full
+turn: the name moves over, beside or under the ring and never covers the fan. Its cost: a plate may now stand over part
+of a job's ring where the place clear of both was taken by the fan (sprawling, after the gate's moment).
+`tools/look/map-night-states.ts` has three new moments: `gate-side` (41 m side-on to the gate, where the cold check
+stood), `gate-told-apron` (the apron after the gate's moment) and `sign-near` (3 m before the airfield's sign).
+
