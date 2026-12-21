@@ -617,7 +617,7 @@ export interface SceneryView {
   readonly cables?: readonly (readonly Vec3[])[]
   /** Look round twenty-six: the pale caps along what stops the walk (src/core/view/railCaps.ts). */
   readonly railCaps?: readonly RailCap[]
-  /** R214: the posts either side of each gap in a ground's fence (src/core/view/railCaps.ts gatePosts). */
+  /** R214, under the map's night only: the posts either side of each gap in a ground's fence (src/core/view/railCaps.ts gatePosts). */
   readonly gatePosts?: readonly GatePost[]
   /**
    * art/exhibits, round eight: each pen's record (its id, its animal, its square in world metres), so the

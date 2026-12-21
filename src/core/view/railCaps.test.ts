@@ -68,6 +68,9 @@ describe("the rails' caps", () => {
     const caps = breachScenery(night.level, night.park).railCaps ?? []
     const rails = night.level.geometry.colliders.filter((c) => c.blocksMove && c.shape.kind === 'wall' && c.id.split(':')[0]! in RAIL_CAP.tops)
     expect(rails.length).toBeGreaterThan(0)
+    // R214's lit posts are the map's night's: today's night, which the plain address plays, has none.
+    expect(breachScenery(night.level, night.park).gatePosts).toEqual([])
+    expect(breachScenery(night.level, night.park).entities.some((e) => e.key.startsWith('rail:') && e.variant === undefined)).toBe(true)
     for (const c of rails) if (c.shape.kind === 'wall') expect(capped(caps, along(c.shape, 0.5)), c.id).toBe(true)
     // Each cap stands on something that stops you.
     for (const cap of caps) {
