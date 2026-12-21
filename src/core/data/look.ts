@@ -545,7 +545,7 @@ export const PENCIL = {
   // within `same` of a later place's is drawn at `nest` of its size inside it (compact's airfield and first sensor, 1.6
   // pixels apart). Ruling Q (R210): a plate's words printed again over your mark, edged `letterEdge` wide in the paper's
   // colour. [mine] Undo: the code before R210 and R211.
-  name: { font: 'bold 9px "DejaVu Sans", Verdana, sans-serif', height: 11, pad: 2, ringHalf: 9, clear: 0, apart: 2, same: 4, tie: 3, ties: 3, tieWidth: 1, nest: 0.6, letterEdge: 2, grips: [[0, 55, 10, 67], [181, 55, 11, 67]] as readonly (readonly [number, number, number, number])[] },
+  name: { font: 'bold 9px "DejaVu Sans", Verdana, sans-serif', height: 11, pad: 2, ringHalf: 9, clear: 0, apart: 2, same: 4, tie: 3, ties: 3, tieWidth: 1, nest: 0.6, letterEdge: 1, grips: [[0, 55, 10, 67], [181, 55, 11, 67]] as readonly (readonly [number, number, number, number])[] },
 } as const
 
 /**
