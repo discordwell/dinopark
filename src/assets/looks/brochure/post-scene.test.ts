@@ -172,7 +172,7 @@ it('keeps the same bite across the roster when staged on the opposite shoulder',
 // "I could not tell which part was me or which way the arrow pointed"): your mark is drawn in one pass, no stroke laid
 // twice, its circle shaded inside one edge and never smaller than a shape, its fan one solid band.
 it('draws your mark once: a shaded circle no smaller than a shape, and one band for the fan', () => {
-  const strokes: { points: number[][]; width: number; dashed: boolean }[] = []
+  const strokes: { points: number[][]; width: number; dashed: boolean; ink: string }[] = []
   const fills: number[][][] = []
   class Path {
     points: number[][] = []
@@ -183,9 +183,9 @@ it('draws your mark once: a shaded circle no smaller than a shape, and one band 
   let dashed = false
   const ctx = {
     save() {}, restore() {}, translate() {}, scale() {}, clip() {},
-    lineWidth: 0, globalAlpha: 1,
+    lineWidth: 0, globalAlpha: 1, strokeStyle: '',
     setLineDash(pattern: number[]) { dashed = pattern.length > 0 },
-    stroke(path: Path) { strokes.push({ points: path.points, width: this.lineWidth, dashed }) },
+    stroke(path: Path) { strokes.push({ points: path.points, width: this.lineWidth, dashed, ink: this.strokeStyle }) },
     fill(path: Path) { fills.push(path.points) },
   }
   const c = ctx as unknown as CanvasRenderingContext2D
@@ -197,11 +197,14 @@ it('draws your mark once: a shaded circle no smaller than a shape, and one band 
     // The band's halo and the band; the circle's shading and its edge: nothing dashed, nothing a second time.
     expect(fills).toHaveLength(1)
     expect(strokes.every(s => !s.dashed)).toBe(true)
+    // Map night round four (the coordinating session's ruling Q, R210: blue on the blue river, lost under a ring's cross):
+    // the edge laid on a wider paper halo first, as the band is, so it stands off water and lead alike.
     const edges = strokes.filter(s => s.points.length === 65)
-    expect(edges).toHaveLength(1)
+    expect(edges.map(e => e.ink)).toEqual(['#fffbed', '#6398e9'])
+    expect(edges[0]!.width).toBeGreaterThanOrEqual(edges[1]!.width + 2)
     strokes.length = fills.length = 0
     pencilBearing(c, at, { ...bearing, radius: 3, halfAngle: 8, sure: 1 })
-    const [edge] = strokes.filter(s => s.points.length === 65)
+    const [, edge] = strokes.filter(s => s.points.length === 65)
     // A tight circle stays a shape: its half height on the paper no less than the kit's least (3 pixels).
     expect(Math.max(...edge!.points.map(p => Math.abs(p[1]!)))).toBeGreaterThanOrEqual(3 - 1e-9)
     strokes.length = 0

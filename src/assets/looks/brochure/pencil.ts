@@ -72,6 +72,12 @@ export function pencilBearing(c: Pen, at: Projection, b: Bearing, parts: 'both' 
   if (parts !== 'fan') {
     // The circle shaded with the lead in strokes across it, the paper's picture between them, inside one firm edge.
     const round = path(disc)
+    // Edited by look (map night round four, the coordinating session's ruling Q, R210: on the river the mark was blue on
+    // blue, under a ring's cross it all but vanished): the edge's paper halo, as the band's, so it stands off water, lead
+    // and print alike.
+    c.strokeStyle = inks.chalk
+    c.lineWidth = MARK.edge + 2 * MARK.ringHalo
+    c.stroke(round)
     c.save()
     c.clip(round)
     const xs = disc.map(([x]) => x), ys = disc.map(([, y]) => y)
@@ -94,12 +100,13 @@ export function pencilBearing(c: Pen, at: Projection, b: Bearing, parts: 'both' 
 }
 
 /**
- * Your mark's sizes in paper pixels: the circle's edge `edge` wide and its paper halo `halo` each side; its wash's
+ * Your mark's sizes in paper pixels: the circle's edge `edge` wide with a paper halo `ringHalo` each side (R210), the
+ * band's paper halo `halo` each side; its wash's
  * strength from loose to sure; the circle never less than `least` across its half height (so a tight circle is still a
  * shape, not a dot); the fan's band `gap` out from the edge, `reach` deep from its widest (90 degrees each side) to its
  * narrowest, at least `tip` across its far end, and `band` strong.
  */
-const MARK = { edge: 1.25, halo: 0.75, wash: [0.7, 1], hatch: 2.5, hatchWidth: 0.9, least: 3, gap: 1.5, reach: [4, 6], tip: 4, band: 0.9 } as const
+const MARK = { edge: 1.25, halo: 0.75, ringHalo: 1, wash: [0.7, 1], hatch: 2.5, hatchWidth: 0.9, least: 3, gap: 1.5, reach: [4, 6], tip: 4, band: 0.9 } as const
 const minus = ([ax, ay]: Pair, [bx, by]: Pair): Pair => [ax - bx, ay - by]
 
 // Edited by look (map night round three, R205): the circle's and the fan's outlines on the paper, worked out once, as
