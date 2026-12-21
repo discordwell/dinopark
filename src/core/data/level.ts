@@ -205,8 +205,10 @@ export const FIRST_RIFLE = {
  * turns it), measured from its art (src/assets/looks/brochure/assets):
  * - `stall`: the kiosk (prop.ices, 5.4 m tall): its walls and counter, X 2.23 each side, Z -1.48 to 1.59, walls
  *   `thickness` thick; the roof's overhang (above the head) is left out. Stops sight and shots.
- * - `table`: the parasol's table (radius 1.03) and its four stools (`stoolRadius`, `stools` out on the axes); the parasol
- *   itself is above the head and you see under it, so sight and shots pass.
+ * - `table`: the parasol's table (radius 1.03) and its four stools (seats 0.41 round, 1.48 out on the axes), as one disc
+ *   to the stools' outer edge (`radius`): a body of the table and each stool left a notch between a stool and the table
+ *   that a walker wedged in (the scripted first-timer under the map's night, about 80 times of 10 s on 30 nights); the
+ *   parasol itself is above the head and you see under it, so sight and shots pass.
  * - `flags`: the two poles of a pair of flags, X `x` each side, their feet `radius`; the cloth and the bunting between
  *   them need none.
  * - `pip`: the Pip signpost's arrows across its post, X `half` each side, `depth` deep.
@@ -230,7 +232,7 @@ export const FIRST_RIFLE = {
 export const NIGHT_BODIES = {
   on: true,
   stall: { x0: -2.23, x1: 2.23, z0: -1.48, z1: 1.59, thickness: 0.3 },
-  table: { radius: 1.03, stools: 1.48, stoolRadius: 0.41 },
+  table: { radius: 1.89 },
   flags: { x: 2.24, radius: 0.25 },
   pip: { half: 1.48, depth: 0.7 },
   post: 0.31,

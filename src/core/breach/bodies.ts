@@ -49,12 +49,8 @@ function lifeBodies(e: EntityView): Collider[] {
       const s = B.stall
       return outline(`body:stall:${e.key}`, e, s.x0, s.x1, s.z0, s.z1, s.thickness, true)
     }
-    case 'prop.parasol': {
-      const t = B.table
-      const own = `body:table:${e.key}`
-      const stools = [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([x, z], i) => circle(`${own}#stool${i}`, inWorld(e, x! * t.stools, z! * t.stools), t.stoolRadius))
-      return [circle(`${own}#top`, inWorld(e, 0, 0), t.radius), ...stools]
-    }
+    case 'prop.parasol':
+      return [circle(`body:table:${e.key}`, inWorld(e, 0, 0), B.table.radius)]
     case 'prop.flags':
       return [-1, 1].map((s) => circle(`body:pole:${e.key}#${s < 0 ? 'a' : 'b'}`, inWorld(e, s * B.flags.x, 0), B.flags.radius))
     case 'prop.sign.pip':
