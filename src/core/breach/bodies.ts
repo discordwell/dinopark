@@ -85,15 +85,16 @@ export function nightBodies(level: BreachLevel, park: ParkState, risk?: RiskReco
   return out
 }
 
-const isBody = (c: Collider): boolean => c.id.startsWith('body:')
+/** A body withBodies lays (`body:`), not one the park's buildings stand with (`stationBody:`, `signBoard:`, geometry.ts). */
+export const isLaidBody = (c: Collider): boolean => c.id.startsWith('body:')
 
 /** The level without R212's bodies laid here. */
 export function withoutBodies(level: BreachLevel): BreachLevel {
-  return level.geometry.colliders.some(isBody) ? { ...level, geometry: { ...level.geometry, colliders: level.geometry.colliders.filter((c) => !isBody(c)) } } : level
+  return level.geometry.colliders.some(isLaidBody) ? { ...level, geometry: { ...level.geometry, colliders: level.geometry.colliders.filter((c) => !isLaidBody(c)) } } : level
 }
 
 /** Every body R212 lays: here (`body:`), and with the park's buildings (`stationBody:`, `signBoard:`, geometry.ts). */
-export const isNightBody = (c: Collider): boolean => isBody(c) || c.id.startsWith('stationBody:') || c.id.startsWith('signBoard:')
+export const isNightBody = (c: Collider): boolean => isLaidBody(c) || c.id.startsWith('stationBody:') || c.id.startsWith('signBoard:')
 
 const beforeMemo = new WeakMap<BreachLevel, BreachLevel>()
 

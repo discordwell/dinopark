@@ -5,6 +5,7 @@
  * save.test.ts proves a decoded save plays on to the same ending as the run it was taken from.
  */
 import { atTheDoorAgain } from './breach/hits.ts'
+import { isLaidBody, withBodies, withoutBodies } from './breach/bodies.ts'
 import type { EndingAct, GameEvent, GameState } from '../contract/game.ts'
 import { RULES_VERSION } from './data/rules.ts'
 import * as RULES from './data/rules.ts'
@@ -12,8 +13,11 @@ import { advanceGame, legalInputs } from './game.ts'
 import { gateReport } from './ratings/funding.ts'
 import { ratePark } from './ratings/rate.ts'
 
-/** Bump when GameState's shape changes, so a save of the old shape is refused instead of loaded. 4: R39's seats (otherCenters, no test ride). */
-export const SAVE_FORMAT = 4
+/**
+ * Bump when GameState's shape or the file's changes, so a save of the old shape is refused instead of loaded. 4: R39's
+ * seats (otherCenters, no test ride). 5: a night's level is written without R212's bodies, which its load lays again.
+ */
+export const SAVE_FORMAT = 5
 
 /** FNV-1a, 32 bits, as hex. */
 function fnv1a(text: string): string {
@@ -64,11 +68,26 @@ const keepNegativeZero = (_key: string, value: unknown): unknown => (Object.is(v
 const restoreNegativeZero = (_key: string, value: unknown): unknown =>
   value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 1 && (value as Record<string, unknown>)[NEGATIVE_ZERO] === true ? -0 : value
 
+/**
+ * R212 (ruling S): the bodies a night lays for what it draws (bodies.ts withBodies, every one at the end of the level's
+ * colliders) are worked out from the level and the park, so a save leaves them out and its load lays them again: on the
+ * thrill-seeker's run they were 37 kB of a 136 kB save. A level whose bodies are not its colliders' tail was not laid by
+ * withBodies last and is written whole.
+ */
+function bodiesLeftOut(game: LiveGame): { readonly state: LiveGame; readonly bodies: boolean } {
+  if (game.act !== 'breach') return { state: game, bodies: false }
+  const colliders = game.level.geometry.colliders
+  const first = colliders.findIndex(isLaidBody)
+  if (first < 0 || !colliders.slice(first).every(isLaidBody)) return { state: game, bodies: false }
+  return { state: { ...game, level: withoutBodies(game.level) }, bodies: true }
+}
+
 /** `savedAt` is the shell's clock, in milliseconds; the first screen says how long ago that was. */
 export function encodeSave(game: LiveGame, savedAt: number): string {
   // 05 step 4: a night left in the browser comes back at the door, whole (the opening, which has not yet reached the door, as it is).
-  const state = game.act === 'breach' && game.breach.opening === null && game.breach.phase !== 'ended' ? { ...game, breach: atTheDoorAgain(game.breach, game.level) } : game
-  return JSON.stringify({ format: SAVE_FORMAT, rules: SAVE_RULES, savedAt, state }, keepNegativeZero)
+  const atTheDoor = game.act === 'breach' && game.breach.opening === null && game.breach.phase !== 'ended' ? { ...game, breach: atTheDoorAgain(game.breach, game.level) } : game
+  const { state, bodies } = bodiesLeftOut(atTheDoor)
+  return JSON.stringify({ format: SAVE_FORMAT, rules: SAVE_RULES, savedAt, ...(bodies ? { bodies } : {}), state }, keepNegativeZero)
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -91,8 +110,9 @@ export function decodeSave(text: string): DecodedSave {
   if (file.rules !== SAVE_RULES) return refused('otherRules')
   const state = file.state
   if (state.version !== 1 || typeof state.seed !== 'number' || typeof state.act !== 'string' || !LIVE_ACTS.includes(state.act)) return refused('broken')
-  const game = state as unknown as LiveGame
+  let game = state as unknown as LiveGame
   try {
+    if (file.bodies === true && game.act === 'breach') game = { ...game, level: withBodies(game.level, game.park, game.risk) }
     const legal = legalInputs(game)
     if (legal.ended) return refused('broken')
     advanceGame(game, legal.inputs[0])
