@@ -11,6 +11,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { MapNightView } from '../../contract/way.ts'
 import type { MapView } from '../../contract/view.ts'
+import { MAP_FACE } from '../../core/data/look.ts'
+import { MARK_INK } from '../../assets/looks/brochure/pencil.ts'
 
 const drawn: string[] = []
 const marks: { kind: string; drawn: number }[] = []
@@ -30,8 +32,8 @@ vi.mock('../../assets/looks/brochure/index.ts', async (load) => {
     pencilSign: (_c: unknown, _x: number, _y: number, kind: string) => {
       drawn.push(`sign:${kind}`)
     },
-    pencilRing: (_c: unknown, _x: number, _y: number, oval: readonly [number, number], kind: string, progress = 1) => {
-      drawn.push(kind)
+    pencilRing: (_c: unknown, _x: number, _y: number, oval: readonly [number, number], kind: string, progress = 1, halo?: number) => {
+      drawn.push(halo === 0 ? `${kind}:lead` : kind)
       marks.push({ kind, drawn: progress })
       ovals.push(oval)
     },
@@ -191,21 +193,28 @@ describe('a place\'s name stands clear of the other rings', () => {
 describe('the names stay put, and your mark goes over them', () => {
   const plates: { left: number; top: number; w: number; h: number }[] = []
   const printed: string[] = []
+  const inks: string[] = []
   const paper = () => ({
     canvas: { width: 192, height: 122 },
+    fillStyle: '',
     save() {},
     restore() {},
     measureText: (t: string) => ({ width: t.length * 5 }),
-    fillRect: (left: number, top: number, w: number, h: number) => {
+    fillRect(this: { fillStyle: string }, left: number, top: number, w: number, h: number) {
       drawn.push('plate')
       plates.push({ left, top, w, h })
+      inks.push(`fill ${this.fillStyle}`)
     },
     strokeRect() {},
-    fillText: (t: string) => void printed.push(t),
+    fillText(this: { fillStyle: string }, t: string) {
+      printed.push(t)
+      inks.push(`${t} ${this.fillStyle}`)
+    },
     strokeText() {},
     beginPath() {},
     moveTo() {},
     lineTo() {},
+    closePath() {},
     stroke() {},
     rect() {},
     clip: () => void drawn.push('clip'),
@@ -228,13 +237,14 @@ describe('the names stay put, and your mark goes over them', () => {
     for (const [radius, fan] of [[0.2, { x: 96, y: 60, yaw: 0, halfAngle: 0.1 }], [2.5, { x: 97, y: 61, yaw: 2, halfAngle: Math.PI / 2 }], [1, { x: 60, y: 31, yaw: -1, halfAngle: 1 }]] as const) {
       plates.length = printed.length = 0
       drawPencil(paper(), at, { circle: { radius } } as unknown as MapView, night(fan), 4)
-      // The three plates; then the words of those your mark lies over, printed again (R210).
+      // The three plates; then those your mark lies over, under it and with it (round five).
       expect(printed.slice(0, 3)).toEqual(['Airfield', 'Sensor', 'Sensor'])
-      seen.push(JSON.stringify(plates))
+      seen.push(JSON.stringify(plates.slice(0, 3)))
     }
     expect(new Set(seen).size).toBe(1)
     // No two plates over each other.
-    plates.forEach((p, i) => plates.slice(i + 1).forEach((q) => expect(p.left + p.w <= q.left || q.left + q.w <= p.left || p.top + p.h <= q.top || q.top + q.h <= p.top).toBe(true)))
+    const three = plates.slice(0, 3)
+    three.forEach((p, i) => three.slice(i + 1).forEach((q) => expect(p.left + p.w <= q.left || q.left + q.w <= p.left || p.top + p.h <= q.top || q.top + q.h <= p.top).toBe(true)))
   })
 
   it('keeps "Airfield" where it was when a sensor is ringed on the same spot at the lockdown', () => {
@@ -258,14 +268,50 @@ describe('the names stay put, and your mark goes over them', () => {
     expect(ovals).toHaveLength(3)
   })
 
-  it('draws your mark over every plate, and prints again the words of each plate it lies over (R210)', () => {
-    drawn.length = printed.length = 0
+  it('draws your mark over every plate; inside a plate it lies over, solid in its ink with the words in the paper\'s colour (round five)', () => {
+    drawn.length = printed.length = inks.length = 0
     drawPencil(paper(), at, { circle: { radius: 2 } } as unknown as MapView, night({ x: 96, y: 60, yaw: 0, halfAngle: 1 }), 4)
-    expect(drawn.lastIndexOf('plate')).toBeLessThan(drawn.indexOf('bearing'))
+    expect(drawn.indexOf('plate')).toBeLessThan(drawn.indexOf('bearing'))
     expect(drawn.filter((d) => d.startsWith('bearing'))).toEqual(['bearing'])
-    // The three plates, then the words of those the mark lies over again, after it.
+    // The three plates as printed, then for each plate the mark lies over: the plate and its words, the mark solid in its
+    // ink, the words again in the paper's colour.
     expect(printed.slice(0, 3)).toEqual(['Airfield', 'Sensor', 'Sensor'])
-    expect(printed.length).toBeGreaterThan(3)
-    expect(printed.slice(3).every((t) => t === 'Airfield' || t === 'Sensor')).toBe(true)
+    const after = inks.slice(6)
+    expect(after.length).toBeGreaterThan(0)
+    for (let k = 0; k < after.length; k += 4) {
+      const word = after[k + 1]!.split(' ')[0]!
+      expect(after.slice(k, k + 4)).toEqual([`fill ${MAP_FACE.paper}`, `${word} ${MAP_FACE.line}`, `fill ${MARK_INK}`, `${word} ${MAP_FACE.paper}`])
+    }
+  })
+})
+
+/**
+ * Regression (map night round five; the cold check of round four, frame 544: settled 1.5 m from compact's first lit sensor
+ * sign, your mark, as large on the paper as a ring, covered the place's ring and its cross whole). Under your mark a ring's
+ * lead and its cross are drawn again over it, with no halo, so the place is made out through it; a ring it does not touch
+ * is not drawn again.
+ */
+describe('under your mark the place shows through', () => {
+  const paper = () => ({ canvas: { width: 186, height: 118 }, save() {}, restore() {}, measureText: (t: string) => ({ width: t.length * 5 }), fillRect() {}, strokeRect() {}, fillText() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, stroke() {}, rect() {}, clip: () => void drawn.push('clip') }) as unknown as CanvasRenderingContext2D
+  const at = (x: number, z: number) => [x / 4, z / 4] as const
+  const night = (crossed: boolean) => ({
+    fan: { x: 96, y: 60, yaw: 0, halfAngle: 0.2 },
+    rings: [
+      { kind: 'job', x: 96, y: 60, crossed, since: 60, radius: 1.25 },
+      { kind: 'town', x: 20, y: 20, crossed: false, since: 60, radius: 1.25 },
+    ],
+    lesson: false,
+  }) as unknown as MapNightView
+
+  it('draws the ring\'s lead again over your mark where it lies on the ring, and only that ring', () => {
+    drawn.length = 0
+    drawPencil(paper(), at, { circle: { radius: 1 } } as unknown as MapView, night(false), 4)
+    expect(drawn.slice(drawn.indexOf('bearing'))).toEqual(['bearing', 'clip', 'go:lead'])
+  })
+
+  it('draws the cross\'s lead again over your mark on a place done', () => {
+    drawn.length = 0
+    drawPencil(paper(), at, { circle: { radius: 1 } } as unknown as MapView, night(true), 4)
+    expect(drawn.slice(drawn.indexOf('bearing'))).toEqual(['bearing', 'clip', 'done:lead'])
   })
 })

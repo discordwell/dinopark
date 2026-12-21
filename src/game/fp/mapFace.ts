@@ -9,7 +9,7 @@
 import * as T from 'three'
 import type { FirstPersonView, JobsView, MapGround, MapView, PlaceShape } from '../../contract/view.ts'
 import type { MapNightView } from '../../contract/way.ts'
-import { bearingShapes, pencilBearing, pencilPlace, pencilRing, pencilSign, relayInk, RING, wayOutInk, type Projection } from '../../assets/looks/brochure/index.ts'
+import { bearingShapes, MARK_INK, MARK_TINT, pencilBearing, pencilPlace, pencilRing, pencilSign, relayInk, RING, wayOutInk, type Projection } from '../../assets/looks/brochure/index.ts'
 import { MAP } from '../../core/data/breach.ts'
 import { MAP_FACE, ONE_LEAD, PENCIL, SOCKETS } from '../../core/data/look.ts'
 import { SITE } from '../../core/data/scale.ts'
@@ -784,10 +784,9 @@ const strokeInOval = (a: readonly [number, number], b: readonly [number, number]
  * corner over or under it) where that covers no other ring (each grown by its lead, its halo and PENCIL.name.apart), no
  * plate placed before it and neither of the hands' grips; else it stands `PENCIL.name.tie` sheet pixels further out the
  * same way at a time, up to `ties` times, tied to its ring by a short stroke that crosses no other ring; else the place
- * that covers least. A ring nested in another's (nestedIn) is named from outside the outer ring, touching it, and tied in
- * to its own across it.
+ * that covers least. A plate stands wholly on the sheet.
  */
-export function namePlaces(c: CanvasRenderingContext2D, places: readonly SheetPlace[], nestedIn: readonly (number | null)[] = places.map(() => null)): readonly NamePlace[] {
+export function namePlaces(c: CanvasRenderingContext2D, places: readonly SheetPlace[]): readonly NamePlace[] {
   if (places.length === 0) return []
   const N = PENCIL.name
   const { width: W, height: H } = c.canvas
@@ -802,61 +801,90 @@ export function namePlaces(c: CanvasRenderingContext2D, places: readonly SheetPl
     const w = Math.ceil(c.measureText(place.name).width) + 2 * N.pad
     c.restore()
     const h = N.height
-    // A ring nested in another's is named from outside the outer one, tied in to its own across it.
-    const parent = nestedIn[i] ?? null
-    const around = parent === null ? place : places[parent]!
-    const [x, y] = around.at
-    const [rx, ry] = edge(around)
-    const [ox, oy] = place.at
-    const [orx, ory] = edge(place)
+    const [x, y] = place.at
+    const [rx, ry] = edge(place)
     const box = (cx: number, cy: number): SheetBox => ({ left: Math.min(W - w - 1, Math.max(1, Math.round(cx - w / 2))), top: Math.min(H - h - 1, Math.max(1, Math.round(cy - h / 2))), w, h })
-    const others = places.flatMap((o, j) => (j === i ? [] : [{ o, j }]))
-    const covers = (p: SheetBox): number =>
-      others.reduce((sum, { o, j }) => (j === parent ? sum + inOval(p, o.at, ...edge(o)) : sum + inOval(p, o.at, o.oval[0] + grow, o.oval[1] + grow)), 0) +
-      [...placed.map((q) => q.plate), ...grips].reduce((sum, q) => sum + overlap(p, q), 0)
-    let best: { place: NamePlace; covers: number } | null = null
-    for (let k = 0; k <= N.ties; k++) {
+    const others = places.filter((_, j) => j !== i)
+    // What a plate may never lie on: a plate placed before it, a grip. What it keeps off if it can: another ring.
+    const under = (p: SheetBox): number => [...placed.map((q) => q.plate), ...grips].reduce((sum, q) => sum + overlap(p, q), 0)
+    const covers = (p: SheetBox): number => others.reduce((sum, o) => sum + inOval(p, o.at, o.oval[0] + grow, o.oval[1] + grow), 0)
+    /** The eight places `d` off the ring as drawn, each with its stroke to the ring past the first, and what it lies on. */
+    const around = (k: number) => {
       const d = N.clear + k * N.tie
       // Over, under, either side, then a corner over or under: the plate's nearest edge `d` off the ring as drawn; the
-      // point of its own ring the same way, where a stroke ties it.
+      // point of its ring the same way, where a stroke ties it.
       const ways: readonly (readonly [number, number, readonly [number, number]])[] = [
-        [x, y - ry - h / 2 - d, [ox, oy - ory]],
-        [x, y + ry + h / 2 + d, [ox, oy + ory]],
-        [x + rx + w / 2 + d, y, [ox + orx, oy]],
-        [x - rx - w / 2 - d, y, [ox - orx, oy]],
-        [x + w / 2, y - ry - h / 2 - d, [ox, oy - ory]],
-        [x - w / 2, y - ry - h / 2 - d, [ox, oy - ory]],
-        [x + w / 2, y + ry + h / 2 + d, [ox, oy + ory]],
-        [x - w / 2, y + ry + h / 2 + d, [ox, oy + ory]],
+        [x, y - ry - h / 2 - d, [x, y - ry]],
+        [x, y + ry + h / 2 + d, [x, y + ry]],
+        [x + rx + w / 2 + d, y, [x + rx, y]],
+        [x - rx - w / 2 - d, y, [x - rx, y]],
+        [x + w / 2, y - ry - h / 2 - d, [x, y - ry]],
+        [x - w / 2, y - ry - h / 2 - d, [x, y - ry]],
+        [x + w / 2, y + ry + h / 2 + d, [x, y + ry]],
+        [x - w / 2, y + ry + h / 2 + d, [x, y + ry]],
       ]
-      for (const [px, py, onRing] of ways) {
+      return ways.map(([px, py, onRing]) => {
         const plate = box(px, py)
         // The stroke from the plate's edge point nearest its ring's point to that point.
         const near: [number, number] = [Math.min(plate.left + plate.w, Math.max(plate.left, onRing[0])), Math.min(plate.top + plate.h, Math.max(plate.top, onRing[1]))]
-        const tie = k === 0 && parent === null ? null : ([near, onRing] as const)
-        const crossed = tie !== null && others.some(({ o, j }) => j !== parent && strokeInOval(tie[0], tie[1], o.at, o.oval[0] + RING.halo, o.oval[1] + RING.halo))
-        const n = covers(plate) + (crossed ? w * h : 0)
-        if (best === null || n < best.covers) best = { place: { plate, tie }, covers: n }
-        if (n === 0) break
-      }
-      if (best !== null && best.covers === 0) break
+        const tie = k === 0 ? null : ([near, onRing] as const)
+        const crossed = tie !== null && others.some((o) => strokeInOval(tie[0], tie[1], o.at, o.oval[0] + RING.halo, o.oval[1] + RING.halo))
+        return { place: { plate, tie }, under: under(plate), covers: covers(plate) + (crossed ? w * h : 0) }
+      })
     }
+    const near = Array.from({ length: N.ties + 1 }, (_, k) => around(k)).flat()
+    const least = (some: readonly ReturnType<typeof around>[number][]) => some.reduce((a, b) => (b.under < a.under || (b.under === a.under && b.covers < a.covers) ? b : a))
+    // Map night round five (the parks' names over the 63 way parks: on crowded sheets a plate went on another plate or
+    // under a hand): the nearest place clear of everything; else the nearest clear of the plates and the grips, covering
+    // least of the other rings; else further out, up to `farTies` steps; else the one that lies on least.
+    const clear = near.find((n) => n.under === 0 && n.covers === 0) ?? (near.some((n) => n.under === 0) ? least(near.filter((n) => n.under === 0)) : undefined)
+    const far = clear ?? Array.from({ length: N.farTies - N.ties }, (_, k) => around(N.ties + 1 + k)).flat().find((n) => n.under === 0)
+    const best = { place: (far ?? least(near)).place }
     placed.push(best!.place)
   })
   return placed
 }
 
 /**
- * R211 (ruling R): which earlier place's ring each place's ring sits on (its middle within PENCIL.name.same sheet pixels
- * of it, compact's first sensor on the airfield's apron), or null. The earlier ring of such a pair is drawn at
- * PENCIL.name.nest of its size inside the later one, so the two read as two rings, the cross of the one never through
- * the other; its plate's stroke may cross the ring it sits in.
+ * Map night round five (the cold check of round four, frame 534: compact's airfield and its first sensor, on the airfield's
+ * apron, printed as one ring with two names; R211 had drawn the one at 0.6 of its size inside the other, and at the paper's
+ * size the two leads ran together into one thick ring): rings whose middles stand nearer than a ring's half width
+ * (PENCIL.name.side of it) are drawn side by side, each its full size, pushed apart across the paper about their middle
+ * until that far apart, the earlier place to the left where they stand at one point. Each place stays inside its own ring.
  */
-export function nestedRings(places: readonly SheetPlace[]): readonly (number | null)[] {
-  return places.map((p, i) => {
-    const j = places.findIndex((o, k) => k > i && Math.hypot(o.at[0] - p.at[0], o.at[1] - p.at[1]) <= PENCIL.name.same)
-    return j < 0 ? null : j
-  })
+export function sideBySide(places: readonly SheetPlace[]): readonly SheetPlace[] {
+  const out = places.map((p) => ({ ...p }))
+  places.forEach((p, i) =>
+    places.forEach((o, j) => {
+      if (j <= i) return
+      const apart = PENCIL.name.side * Math.max(p.oval[0], o.oval[0])
+      if (Math.hypot(o.at[0] - p.at[0], o.at[1] - p.at[1]) >= apart) return
+      const middle = (p.at[0] + o.at[0]) / 2
+      const s = o.at[0] >= p.at[0] ? 1 : -1
+      out[i] = { ...out[i]!, at: [middle - (s * apart) / 2, p.at[1]] }
+      out[j] = { ...out[j]!, at: [middle + (s * apart) / 2, o.at[1]] }
+    }),
+  )
+  return out
+}
+
+/**
+ * The night's places on the sheet as the paper draws them (rings side by side where they would stand on one another,
+ * sideBySide) and where each one's name stands for the night (namePlaces), through `at` (world metres to its pixels): the
+ * places MapNightView.places gives, then any named ring the night draws that they do not hold (none in the game). `placeOf`:
+ * the place a ring stands for, or -1.
+ */
+export function namesForTheNight(c: CanvasRenderingContext2D, at: Projection, night: Pick<MapNightView, 'places' | 'rings'>, metres: number): { readonly places: readonly SheetPlace[]; readonly names: readonly NamePlace[]; placeOf(r: MapNightView['rings'][number]): number } {
+  const same = (p: { readonly x: number; readonly y: number; readonly name?: string }, r: { readonly x: number; readonly y: number; readonly name?: string }) => p.name === r.name && Math.abs(p.x - r.x) < 1e-6 && Math.abs(p.y - r.y) < 1e-6
+  const known = night.places ?? []
+  const all = [...known, ...night.rings.flatMap((r) => (r.name === undefined || known.some((p) => same(p, r)) ? [] : [{ x: r.x, y: r.y, name: r.name, ...(r.radius === undefined ? {} : { radius: r.radius }) }]))]
+  const places = sideBySide(
+    all.map((p): SheetPlace => {
+      const [x, y] = at(p.x * metres, p.y * metres)
+      return { at: [x, y], oval: p.radius === undefined ? [PENCIL.name.ringHalf, PENCIL.name.ringHalf] : ovalOf(at, p.x * metres, p.y * metres, p.radius * metres), name: p.name }
+    }),
+  )
+  return { places, names: namePlaces(c, places), placeOf: (r) => (r.name === undefined ? -1 : all.findIndex((p) => same(p, r))) }
 }
 
 /** A place's name printed on the paper at `plate` (namePlaces): the words in the map's line ink on a paper plate edged in the same ink, on whole pixels; `tie`, the stroke to its ring. */
@@ -886,21 +914,29 @@ export function printName(c: CanvasRenderingContext2D, plate: SheetBox, text: st
 }
 
 /**
- * The coordinating session's ruling Q (2026-12-21, R210; the cold check: the band over "Sensor" left "Sens"): a plate's
- * words printed again over your mark, edged in the paper's own colour, so no letter is lost under it.
+ * Map night round five (the cold check of round four, frames 560 to 564: settled over a "Sensor" plate, your mark showed only
+ * as a pale arc on the plate's top edge; R210's letters printed again over it, each edged in the paper's colour, wiped its
+ * shading out inside the plate): where your mark lies over a plate, inside the plate it is a light wash of its own ink
+ * (MARK_TINT) inside its own edge, and the plate's words are printed whole over it in the map's ink, so the mark is found
+ * at a glance and every letter reads. `mark` lays your mark's outline as a path (disc and band).
  */
-function reprintLetters(c: CanvasRenderingContext2D, plate: SheetBox, text: string): void {
+function markOverPlate(c: CanvasRenderingContext2D, plate: SheetBox, text: string, mark: () => void): void {
+  const [x, y, w, h] = [plate.left + 1, plate.top + 1, plate.w - 2, plate.h - 2]
   c.save()
   c.beginPath()
-  c.rect(plate.left + 1, plate.top + 1, plate.w - 2, plate.h - 2)
+  c.rect(x, y, w, h)
   c.clip()
+  c.fillStyle = F.paper
+  c.fillRect(x, y, w, h)
+  mark()
+  c.fillStyle = MARK_TINT
+  c.fill()
+  c.strokeStyle = MARK_INK
+  c.lineWidth = 1
+  c.stroke()
   c.font = PENCIL.name.font
   c.textAlign = 'center'
   c.textBaseline = 'middle'
-  c.lineJoin = 'round'
-  c.strokeStyle = F.paper
-  c.lineWidth = PENCIL.name.letterEdge
-  c.strokeText(text, plate.left + plate.w / 2, plate.top + plate.h / 2 + 0.5)
   c.fillStyle = F.line
   c.fillText(text, plate.left + plate.w / 2, plate.top + plate.h / 2 + 0.5)
   c.restore()
@@ -959,42 +995,37 @@ function pencilKey(map: MapView, night: MapNightView): unknown {
  * places' names are printed by theirs, the names placed by the rings alone (printName) and your mark drawn over them where
  * they meet; your mark is the kit's wash and band (pencilBearing).
  *
- * Map night round four (the coordinating session's rulings Q and R, R210 and R211): the names placed once for the night
+* Map night round four (the coordinating session's rulings Q and R, R210 and R211): the names placed once for the night
  * against every place it will ring (MapNightView.places), each touching its ring or tied to it; your mark over all of it,
- * rings, crosses and plates, haloed in the paper's colour, and the words of a plate it lies over printed again on top.
+ * rings, crosses and plates, haloed in the paper's colour.
+ *
+ * Map night round five (the cold check of round four): two rings on one spot side by side (sideBySide); under your mark a
+ * ring's lead and its cross show through it, and inside a plate your mark is solid with the words in the paper's colour
+ * (markOverPlate).
  */
 export function drawPencil(c: CanvasRenderingContext2D, at: Projection, map: MapView, night: MapNightView, metres: number): void {
   const bearing = map.circle ? { x: night.fan.x * metres, z: night.fan.y * metres, yaw: night.fan.yaw, radius: map.circle.radius * metres, halfAngle: (night.fan.halfAngle * 180) / Math.PI } : null
   // Map night round four (the coordinating session's ruling R, R211): every place the night will ring by name, on the
-  // sheet, its name placed once for the night against all of them (namePlaces), drawn or not; a ring on another's spot
-  // drawn nested in it (nestedRings).
-  // A named ring the night's places do not hold (none in the game) is a place of its own, after them.
-  const same = (p: { readonly x: number; readonly y: number; readonly name?: string }, r: { readonly x: number; readonly y: number; readonly name?: string }) => p.name === r.name && Math.abs(p.x - r.x) < 1e-6 && Math.abs(p.y - r.y) < 1e-6
-  const known = night.places ?? []
-  const all = [...known, ...night.rings.flatMap((r) => (r.name === undefined || known.some((p) => same(p, r)) ? [] : [{ x: r.x, y: r.y, name: r.name, ...(r.radius === undefined ? {} : { radius: r.radius }) }]))]
-  const sheetPlaces = all.map((p): SheetPlace => {
-    const [x, y] = at(p.x * metres, p.y * metres)
-    return { at: [x, y], oval: p.radius === undefined ? [PENCIL.name.ringHalf, PENCIL.name.ringHalf] : ovalOf(at, p.x * metres, p.y * metres, p.radius * metres), name: p.name }
-  })
-  const nested = nestedRings(sheetPlaces)
-  const shrunk = sheetPlaces.map((p, i): SheetPlace => (nested[i] === null ? p : { ...p, oval: [p.oval[0] * PENCIL.name.nest, p.oval[1] * PENCIL.name.nest] }))
-  const names = namePlaces(c, shrunk, nested)
-  const placeOf = (r: MapNightView['rings'][number]): number => all.findIndex((p) => same(p, r))
+  // sheet, its name placed once for the night against all of them, drawn or not.
+  const { places, names, placeOf } = namesForTheNight(c, at, night, metres)
   const rings = night.rings.map((r) => {
-    const [x, y] = at(r.x * metres, r.y * metres)
-    const i = r.name === undefined ? -1 : placeOf(r)
-    const oval = i >= 0 ? shrunk[i]!.oval : r.radius === undefined ? null : ovalOf(at, r.x * metres, r.y * metres, r.radius * metres)
+    const i = placeOf(r)
+    const [x, y] = i >= 0 ? places[i]!.at : at(r.x * metres, r.y * metres)
+    const oval = i >= 0 ? places[i]!.oval : r.radius === undefined ? null : ovalOf(at, r.x * metres, r.y * metres, r.radius * metres)
     return { r, at: [x, y] as const, drawn: drawnOf(r.since), oval, place: i }
   })
-  const ring = (x: number, y: number, oval: readonly [number, number] | null, mark: 'go' | 'done', drawn = 1) =>
-    oval === null ? pencilPlace(c, x, y, mark, 16, drawn) : pencilRing(c, x, y, oval, mark, drawn)
+  const ring = (x: number, y: number, oval: readonly [number, number] | null, mark: 'go' | 'done', drawn = 1, halo: number = RING.halo) =>
+    oval === null ? pencilPlace(c, x, y, mark, 16, drawn) : pencilRing(c, x, y, oval, mark, drawn, halo)
   // Look round thirty-two (the lockdown's frame, look-shots r1/065: a job's ring drawn after the airfield's cross covered
   // it, and the airfield read as ringed again): the rings first, then each cross over them all.
-  for (const { r, at: [x, y], drawn, oval } of rings) {
-    if (!r.crossed) ring(x, y, oval, 'go', drawn)
-    else if (drawn < 1) ring(x, y, oval, 'go')
+  const laps = (some: typeof rings, halo?: number) => {
+    for (const { r, at: [x, y], drawn, oval } of some) {
+      if (!r.crossed) ring(x, y, oval, 'go', drawn, halo)
+      else if (drawn < 1) ring(x, y, oval, 'go', 1, halo)
+    }
+    for (const { r, at: [x, y], drawn, oval } of some) if (r.crossed) ring(x, y, oval, 'done', drawn, halo)
   }
-  for (const { r, at: [x, y], drawn, oval } of rings) if (r.crossed) ring(x, y, oval, 'done', drawn)
+  laps(rings)
   // Look round thirty-one, step 5: the airfield's ring and the town's read apart at the paper's size (PENCIL.sign).
   // Look round thirty-two (R194): by their printed names where the rules give them (PENCIL.name), else by the drawings.
   // Map night round four (R211): each name where namePlaces put it for the night, with its stroke to its ring.
@@ -1014,14 +1045,33 @@ export function drawPencil(c: CanvasRenderingContext2D, at: Projection, map: Map
   // mark lay under the ring and its cross and all but vanished, on compact and exposed the first raise put it blue on the
   // blue river, and over "Sensor" it left "Sens"): your mark goes over everything, the paper's own colour round each of
   // its strokes (the kit's pencilBearing), so it is found at a glance on water, on a ring, on a cross, on a name and at a
-  // sign; a plate's words it lies over are printed again over it.
+  // sign.
   if (bearing) {
     pencilBearing(c, at, bearing)
     const { disc, beam } = bearingShapes(at, bearing)
+    const mark = () => {
+      c.beginPath()
+      for (const shape of [disc, beam]) {
+        for (const [k, [x, y]] of shape.entries()) (k === 0 ? c.moveTo : c.lineTo).call(c, x, y)
+        c.closePath()
+      }
+    }
     const pts = [...disc, ...beam]
     const [x0, x1] = [Math.min(...pts.map(([x]) => x)) - 2, Math.max(...pts.map(([x]) => x)) + 2]
     const [y0, y1] = [Math.min(...pts.map(([, y]) => y)) - 2, Math.max(...pts.map(([, y]) => y)) + 2]
-    for (const { plate, text } of plates) if (overlap(plate, { left: x0, top: y0, w: x1 - x0, h: y1 - y0 }) > 0) reprintLetters(c, plate, text)
+    const under: SheetBox = { left: x0, top: y0, w: x1 - x0, h: y1 - y0 }
+    // Map night round five (the cold check of round four, frame 544: settled 1.5 m from a lit sensor sign your mark covered
+    // the place's ring and its cross whole, the mark as large as the ring): the rings' and the crosses' lead again over your
+    // mark, inside it, with no halo, so the place's ring or its cross is made out through it and the mark's own ink between.
+    const covered = rings.filter(({ at: [x, y], oval }) => oval !== null && overlap({ left: x - oval[0] - 1, top: y - oval[1] - 1, w: 2 * oval[0] + 2, h: 2 * oval[1] + 2 }, under) > 0)
+    if (covered.length > 0) {
+      c.save()
+      mark()
+      c.clip()
+      laps(covered, 0)
+      c.restore()
+    }
+    for (const { plate, text } of plates) if (overlap(plate, under) > 0) markOverPlate(c, plate, text, mark)
   }
 }
 

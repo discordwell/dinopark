@@ -536,16 +536,20 @@ export const PENCIL = {
    * height in sheet pixels), where the hands holding it up hide it (look-shots base/176: a name at the sheet's right edge
    * under the right hand). A ring within `same` sheet pixels of a name's own is the same place and does not move it (at
    * the lockdown compact's first sensor is ringed on the airfield's apron, and "Airfield" went from over its ring to under
-   * it). [mine] Undo: mapFace.ts drawPencil passes printName the mark's lead again (R201's way).
+   * it; round five draws two such rings side by side, `side`). [mine] Undo: mapFace.ts drawPencil passes printName the
+   * mark's lead again (R201's way).
    */
   // Map night round four (the coordinating session's ruling R, R211: a name placed once for the night against every ring the
   // night will draw, each plate plainly its own ring's): a plate that cannot touch its own ring clear of the others stands
   // `tie` sheet pixels further out at a time, up to `ties` times, tied to its ring by a stroke `tieWidth` wide, and touches
-  // it otherwise (`clear` 0 off the outer edge of its lead: a pixel's gap and the halo read as beside it); a ring
-  // within `same` of a later place's is drawn at `nest` of its size inside it (compact's airfield and first sensor, 1.6
-  // pixels apart). Ruling Q (R210): a plate's words printed again over your mark, edged `letterEdge` wide in the paper's
-  // colour. [mine] Undo: the code before R210 and R211.
-  name: { font: 'bold 9px "DejaVu Sans", Verdana, sans-serif', height: 11, pad: 2, ringHalf: 9, clear: 0, apart: 2, same: 4, tie: 3, ties: 3, tieWidth: 1, nest: 0.6, letterEdge: 1, grips: [[0, 55, 10, 67], [181, 55, 11, 67]] as readonly (readonly [number, number, number, number])[] },
+  // it otherwise (`clear` 0 off the outer edge of its lead: a pixel's gap and the halo read as beside it). [mine] Undo:
+  // the code before R210 and R211. Map night round five (the cold check of round four, frame 534: compact's airfield ring
+  // at 0.6 inside its first sensor's read as one thick ring): rings whose middles stand nearer than `side` of a ring's half
+  // width are drawn side by side that far apart, each its full size (mapFace.ts sideBySide); `grips` where the hands
+  // stand on the 186 by 118 sheet (MAP_FACE.sheet), as they stood on the 192 by 122 one; a plate never on another plate
+  // nor under a grip (on 10 to 22 of the way parks' plates it was, namesOnTheParks.test.ts), further out up to
+  // `farTies` steps where no nearer place is clear of them. Undo: R211's nesting; `farTies` as `ties`.
+  name: { font: 'bold 9px "DejaVu Sans", Verdana, sans-serif', height: 11, pad: 2, ringHalf: 9, clear: 0, apart: 2, tie: 3, ties: 3, farTies: 8, tieWidth: 1, side: 1.6, grips: [[0, 53, 10, 65], [175, 53, 11, 65]] as readonly (readonly [number, number, number, number])[] },
 } as const
 
 /**

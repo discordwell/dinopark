@@ -4,11 +4,13 @@
  * one could tell which plate named which ring (compact's airfield and first sensor, 1.6 sheet pixels apart; exposed's
  * town and the sensor 13 pixels beside it). What a player meets now: each name in one place all night, whatever rings
  * are drawn, and each plate touching its own ring or tied to it by a short stroke, clear of every other ring.
+ * Map night round five (the cold check of round four, frame 534: compact's pair, the airfield's ring at 0.6 inside the
+ * sensor's, printed as one thick ring with two names): two rings on one spot are drawn side by side, each its full size.
  */
 import { describe, expect, it } from 'vitest'
 import { PENCIL } from '../../core/data/look.ts'
 import { RING } from '../../assets/looks/brochure/index.ts'
-import { namePlaces, nestedRings, type SheetBox, type SheetPlace } from './mapFace.ts'
+import { namePlaces, sideBySide, type SheetBox, type SheetPlace } from './mapFace.ts'
 
 const paper = { canvas: { width: 192, height: 122 }, save() {}, restore() {}, measureText: (t: string) => ({ width: t.length * 5 }) } as unknown as CanvasRenderingContext2D
 const oval = [12.5, 6.2] as const
@@ -48,9 +50,8 @@ const offOval = (p: SheetBox, [cx, cy]: readonly [number, number], rx: number, r
 }
 
 describe.each([['exposed', exposed], ['compact', compact]] as const)('R211 (R) on %s\'s places', (_, places) => {
-  const nested = nestedRings(places)
-  const drawn = places.map((p, i): SheetPlace => (nested[i] === null ? p : { ...p, oval: [p.oval[0] * PENCIL.name.nest, p.oval[1] * PENCIL.name.nest] }))
-  const names = namePlaces(paper, drawn, nested)
+  const drawn = sideBySide(places)
+  const names = namePlaces(paper, drawn)
 
   it('each plate touches its own ring or is tied to it, and covers no other ring', () => {
     names.forEach(({ plate, tie }, i) => {
@@ -59,15 +60,14 @@ describe.each([['exposed', exposed], ['compact', compact]] as const)('R211 (R) o
       const [rx, ry] = [own.oval[0] + RING.lead / 2, own.oval[1] + RING.lead / 2]
       if (tie === null) expect(offOval(plate, own.at, rx, ry)).toBeLessThanOrEqual(PENCIL.name.clear + 1)
       else {
-        // The stroke runs from the plate's edge to its own ring, and no further than a few steps (across the outer ring, for a nested one).
+        // The stroke runs from the plate's edge to its own ring, and no further than a few steps.
         expect(Math.abs(((tie[1][0] - own.at[0]) / rx) ** 2 + ((tie[1][1] - own.at[1]) / ry) ** 2 - 1)).toBeLessThan(0.05)
-        const outer = nested[i] === null ? 0 : drawn[nested[i]!]!.oval[1] - own.oval[1] + RING.lead
-        expect(Math.hypot(tie[1][0] - tie[0][0], tie[1][1] - tie[0][1])).toBeLessThanOrEqual(PENCIL.name.clear + PENCIL.name.ties * PENCIL.name.tie + outer + 2)
+        expect(Math.hypot(tie[1][0] - tie[0][0], tie[1][1] - tie[0][1])).toBeLessThanOrEqual(PENCIL.name.clear + PENCIL.name.farTies * PENCIL.name.tie + 2)
       }
       drawn.forEach((o, j) => {
         if (j === i) return
-        // The ring a nested one sits in is touched, not covered; every other ring is kept clear of by a margin.
-        const grow = j === nested[i] ? RING.lead / 2 : RING.halo + RING.lead + PENCIL.name.apart
+        // Every other ring is kept clear of by a margin.
+        const grow = RING.halo + RING.lead + PENCIL.name.apart
         expect(covered(plate, o.at, o.oval[0] + grow, o.oval[1] + grow)).toBe(0)
       })
     })
@@ -78,9 +78,25 @@ describe.each([['exposed', exposed], ['compact', compact]] as const)('R211 (R) o
   })
 })
 
-describe('R211 (R): a ring on another\'s spot', () => {
-  it('compact\'s airfield and first sensor: the earlier ring nests inside the later, so each reads as its own', () => {
-    expect(nestedRings(compact)).toEqual([2, null, null, null, null])
-    expect(nestedRings(exposed)).toEqual([null, null, null, null, null])
+describe('two rings on one spot are drawn side by side (map night round five)', () => {
+  for (const [what, pair] of [
+    // compact's airfield and first sensor before the airfield's box went onto the sensor's mast, 1.6 sheet pixels apart;
+    ['1.6 pixels apart', compact.slice(0, 3).filter((_, i) => i !== 1)],
+    // and since, one sign carrying both boxes: one point.
+    ['at one point', [compact[0]!, { ...compact[2]!, at: compact[0]!.at }]],
+  ] as const)
+    it(`each its full size, a ring's half width and more apart, each place inside its own (${what})`, () => {
+      const [a, b] = sideBySide(pair)
+      expect([a!.oval, b!.oval]).toEqual([pair[0]!.oval, pair[1]!.oval])
+      expect(Math.hypot(b!.at[0] - a!.at[0], b!.at[1] - a!.at[1])).toBeGreaterThanOrEqual(PENCIL.name.side * oval[0] - 1e-9)
+      expect(inside(pair[0]!.at, a!.at, ...a!.oval)).toBe(true)
+      expect(inside(pair[1]!.at, b!.at, ...b!.oval)).toBe(true)
+      // The earlier place to the left where they stand at one point.
+      expect(a!.at[0]).toBeLessThan(b!.at[0])
+    })
+
+  it('moves no ring that stands a ring\'s half width or more from every other (exposed\'s town and the sensor beside it)', () => {
+    expect(sideBySide(exposed)).toEqual(exposed)
+    expect(sideBySide(compact).filter((_, i) => i !== 0 && i !== 2)).toEqual(compact.filter((_, i) => i !== 0 && i !== 2))
   })
 })

@@ -20,14 +20,23 @@ const graphite = '#514a62',
   // Edited by look (map night round three, R205): your mark's own blue, a ballpoint's, that prints a clear mid blue
   // (#2050d0, as the night print takes the canvas's samples as linear) where the lead printed a navy near the rings' black.
   ballpoint = '#6398e9'
+/**
+ * Your mark's ink (pencilBearing's), and a light wash of it that the night prints a clear light blue (#6695ff: the print
+ * takes these samples as linear), dark print reading over it: inside a name's plate the paper draws your mark so
+ * (map night round five).
+ */
+export const MARK_INK = ballpoint
+export const MARK_TINT = '#a8c8ff'
 type Pen = CanvasRenderingContext2D
 /** The pencil's two inks: its lead and the paper halo round each stroke. */
 export type Inks = { readonly lead: string; readonly chalk: string }
 function trace(c: Pen, p: Path2D, colour: string, width: number, border = 1, halo = chalk) {
   c.lineJoin = c.lineCap = 'round'
-  c.strokeStyle = halo
-  c.lineWidth = width + 2 * border
-  c.stroke(p)
+  if (border > 0) {
+    c.strokeStyle = halo
+    c.lineWidth = width + 2 * border
+    c.stroke(p)
+  }
   c.lineWidth = width
   c.strokeStyle = colour
   c.stroke(p)
@@ -154,9 +163,10 @@ function lap(path: Path2D, drawn: number, place = (x: number, y: number): Pair =
 // Edited by look (map night round three, the coordinating session's ruling J, R203: a ring no wider on the ground than
 // sight reaches): the same ring and cross as pencilPlace's, the hand's lap stretched to `oval`, the ring's half width and
 // half height in paper pixels as the ground's circle lies on the paper, in a lead `RING.lead` wide with its paper halo
-// `RING.halo` each side, finer than pencilPlace's, since the ring is smaller than its 16 pixels.
+// `RING.halo` each side, finer than pencilPlace's, since the ring is smaller than its 16 pixels. Edited by look (map night
+// round five): `halo` 0 draws the lead alone, as the paper does again over your mark.
 export const RING = { lead: 1.35, halo: 1 } as const
-export function pencilRing(c: Pen, x: number, y: number, oval: Pair, mark: 'go' | 'done', drawn = 1) {
+export function pencilRing(c: Pen, x: number, y: number, oval: Pair, mark: 'go' | 'done', drawn = 1, halo: number = RING.halo) {
   const t = unit(drawn)
   if (!t) return
   const place = (px: number, py: number): Pair => [x + (px * oval[0]) / 7.34, y + (py * oval[1]) / 6.68]
@@ -170,7 +180,7 @@ export function pencilRing(c: Pen, x: number, y: number, oval: Pair, mark: 'go' 
       path.lineTo(...place(7.6 - 15.4 * across, -7.4 + 14.2 * across))
     }
   } else lap(path, t, place)
-  trace(c, path, graphite, RING.lead, RING.halo)
+  trace(c, path, graphite, RING.lead, halo)
 }
 
 export function pencilPlace(c: Pen, x: number, y: number, mark: 'go' | 'done' | 'ammo', size = 16, drawn = 1) {
