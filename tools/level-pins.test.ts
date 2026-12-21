@@ -18,12 +18,16 @@ const PINNED = {
   // pins for pack's and core's merged parks: five, because round twenty-two's R172 (2) racks (BAND_05.closeRoundsPerRaptor,
   // roundsMost) and R172 (1)'s walk as long as its fights change them; rich holds (the walk leaves it as it was). With
   // those undone main's pins (e0d5da7650, a05ab3e6b8, 73f8d9abf9, 67ef52ab80, a8f315cdde) hold.
-  compact: '03779478e8',
-  sprawling: '0a60b5a6bf',
-  exposed: 'abc161b88b',
-  thin: '0ccfc28eed',
-  rich: '22cd45b7ff',
-  fenced: 'de31dec793',
+  // Re-pinned by the bodies lane (2026-12-21, R212, ruling S): all six, because every night now lays bodies where it draws
+  // a kiosk, a parasol's table, flags, a signpost, a station's walls, a sign, a lamp's or a banner's post or a palm, and a
+  // job's pad keeps clear of them. With NIGHT_BODIES.on false the pins before (03779478e8, 0a60b5a6bf, abc161b88b,
+  // 0ccfc28eed, 22cd45b7ff, de31dec793) hold.
+  compact: '64b3c8d221',
+  sprawling: '7c2042d395',
+  exposed: '392b3fd1dd',
+  thin: '44f3b074c7',
+  rich: 'fe667bdc73',
+  fenced: '9f3a84d268',
 } as const
 
 describe('the six places generate the same level (round twenty-one, step 5)', () => {
