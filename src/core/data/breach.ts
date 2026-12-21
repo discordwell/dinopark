@@ -532,6 +532,8 @@ export const QUIET_SENDS = {
   shortMetres: [30, 24, 18, 12] as readonly number[],
   /** As a horn's search (RELAY_SEARCH.seconds), with its walk there `RELAY_SEARCH.travelSlack` times the straight line. */
   searchSeconds: 20,
+  /** Searching, its feet are heard this far off, past the fog's sight of about 30 m, where a raptor's own carry 12 (FOOTFALLS, look.ts). [guess] */
+  stepsHeardMetres: 40,
 }
 
 /**
