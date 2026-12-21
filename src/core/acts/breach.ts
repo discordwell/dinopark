@@ -262,7 +262,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     else if (e.done < e.needed) b = { ...b, actors: jobWakes(level, b.actors, b.attention, jobsLeft(level, b.relaysOn), b.player.at, wayOut(level), JOB.wakes[level.way === undefined ? 'today' : 'map']) }
   }
 
-  // ---- R215: the quiet sends a pair (QUIET; nothing on a night it is off for)
+  // ---- R215: the quiet sends a pair (QUIET_SENDS; nothing on a night it is off for)
   b = stepQuiet(level, b)
 
   // ---- R42, R56: the map up or down, and the blue ink

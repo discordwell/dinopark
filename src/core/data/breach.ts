@@ -520,7 +520,7 @@ export const JOB = {
  * animal is added. One number per night, today's and the map's (as `JOB.wakes`): 0 sends nothing and the state carries no
  * clock. Undo: `afterSeconds: { today: 0, map: 0 }`. Not `as const`, so a tool can turn it for a run (as `FLARE`).
  */
-export const QUIET = {
+export const QUIET_SENDS = {
   afterSeconds: { today: 0, map: 100 },
   /** A pack hunter this near is heard (an animal eating is heard to 48 m: FEED.metres, src/core/data/sound.ts). */
   nearMetres: 48,

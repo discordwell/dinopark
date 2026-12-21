@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Actor, ActorAttention, BreachState } from '../../../contract/breach.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
-import { QUIET } from '../../data/breach.ts'
+import { QUIET_SENDS } from '../../data/breach.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { distance } from '../../geom/vec2.ts'
 import { actorId, packId, tickOf } from '../../ids.ts'
@@ -20,11 +20,11 @@ import type { BreachAct, GameState } from '../../../contract/game.ts'
 import { stepQuiet } from './quiet.ts'
 
 const ASLEEP: ActorAttention = { state: 'ignoring', seconds: 0, by: null, noticed: 0 }
-/** The map's night as stepQuiet reads it: a level with a way (its switch is QUIET.afterSeconds.map). */
+/** The map's night as stepQuiet reads it: a level with a way (its switch is QUIET_SENDS.afterSeconds.map). */
 const MAP = { ...corridorLevel(), way: {} } as unknown as BreachLevel
 const TODAY = corridorLevel()
 const YOU = { x: 0, z: 0 }
-const AFTER = Math.round(QUIET.afterSeconds.map * TICK_HZ)
+const AFTER = Math.round(QUIET_SENDS.afterSeconds.map * TICK_HZ)
 
 /** Pack `p`'s two raptors feeding round (x, 0). */
 const pair = (p: number, x: number): Actor[] =>
@@ -44,13 +44,13 @@ describe('R215: the quiet sends a pair', () => {
     expect(stepQuiet(TODAY, b)).toBe(b)
   })
 
-  it('after QUIET.afterSeconds with nothing near, rouses the nearest sleeping pair to search short of you, warning, and adds no animal', () => {
+  it('after QUIET_SENDS.afterSeconds with nothing near, rouses the nearest sleeping pair to search short of you, warning, and adds no animal', () => {
     expect(stepQuiet(MAP, quietFor(MAP, AFTER - 1, actors)).actors.every((a) => a.mode === 'feeding')).toBe(true)
     const after = stepQuiet(MAP, quietFor(MAP, AFTER, actors))
     expect(after.actors).toHaveLength(actors.length)
     const sent = after.actors.filter((a) => a.pack === packId(0))
     expect(sent.map((a) => a.mode)).toEqual(['search', 'search'])
-    for (const a of sent) expect(distance(a.searchAt!, YOU)).toBeCloseTo(QUIET.shortMetres[0]!)
+    for (const a of sent) expect(distance(a.searchAt!, YOU)).toBeCloseTo(QUIET_SENDS.shortMetres[0]!)
     // On its own side of you, toward where it fed.
     expect(sent[0]!.searchAt!.x).toBeGreaterThan(0)
     expect(after.attention.slice(0, 2).map((x) => [x.state, x.by])).toEqual([['warning', 'shot'], ['warning', 'shot']])
@@ -59,13 +59,13 @@ describe('R215: the quiet sends a pair', () => {
   })
 
   it('each pair sent searches nearer you than the last', () => {
-    const shorts = QUIET.shortMetres.map((_, k) => distance(stepQuiet(MAP, quietFor(MAP, AFTER, actors, k)).actors[0]!.searchAt!, YOU))
-    expect(shorts.map((m) => Math.round(m))).toEqual([...QUIET.shortMetres])
+    const shorts = QUIET_SENDS.shortMetres.map((_, k) => distance(stepQuiet(MAP, quietFor(MAP, AFTER, actors, k)).actors[0]!.searchAt!, YOU))
+    expect(shorts.map((m) => Math.round(m))).toEqual([...QUIET_SENDS.shortMetres])
     for (let k = 1; k < shorts.length; k++) expect(shorts[k]!).toBeLessThan(shorts[k - 1]!)
   })
 
-  it('a hunter within QUIET.nearMetres, or anything awake to you or searching, starts the clock again', () => {
-    const near = [...pair(0, QUIET.nearMetres - 1), ...pair(1, -200)]
+  it('a hunter within QUIET_SENDS.nearMetres, or anything awake to you or searching, starts the clock again', () => {
+    const near = [...pair(0, QUIET_SENDS.nearMetres - 1), ...pair(1, -200)]
     expect(stepQuiet(MAP, quietFor(MAP, AFTER, near)).quiet).toEqual({ since: tickOf(AFTER), sent: 0 })
     const searching = actors.map((a) => (a.pack === packId(1) ? { ...a, mode: 'search' as const } : a))
     expect(stepQuiet(MAP, quietFor(MAP, AFTER, searching)).actors[0]!.mode).toBe('feeding')
@@ -103,6 +103,6 @@ describe("R215 on a test park: a player stood far from every pair hears one come
       for (const a of s.breach.actors) if (a.mode === 'search') closest = Math.min(closest, distance(a.at, lost))
     }
     expect(s.act === 'breach' && s.breach.quiet?.sent).toBe(1)
-    expect(closest).toBeLessThan(QUIET.shortMetres[0]! + 8)
+    expect(closest).toBeLessThan(QUIET_SENDS.shortMetres[0]! + 8)
   }, 60_000)
 })

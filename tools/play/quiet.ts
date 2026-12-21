@@ -17,8 +17,8 @@
 //   node tools/play/quiet.ts --policy=lost|firstTimer|replay:<played.json> [--places=compact,sprawling,exposed,built]
 //        [--seeds=1-10] [--minutes=25] [--jobs=6] [--json] [--quiet=<seconds>]
 //   --places: the test parks, and `built`: the built way parks (src/core/testing/wayParks.ts) by their seeds
-//   --quiet: R215's QUIET.afterSeconds.map for the run (0: off), to measure the rule against itself off; --short=30,24:
-//            its QUIET.shortMetres
+//   --quiet: R215's QUIET_SENDS.afterSeconds.map for the run (0: off), to measure the rule against itself off; --short=30,24:
+//            its QUIET_SENDS.shortMetres
 //   QUIET_TRACE=1 prints, every ten seconds of each night, what was heard, the quiet's clock and the nearest animals.
 //   `replay:` plays the path of a step-mode record (tools/play/lost.ts); give it its own park and `--seeds=-`.
 import { spawn } from 'node:child_process'
@@ -27,7 +27,7 @@ import { resolve } from 'node:path'
 import type { BreachAct, GameEvent, GameState } from '../../src/contract/game.ts'
 import type { SoundCue } from '../../src/contract/view.ts'
 import type { Seed } from '../../src/contract/ids.ts'
-import { QUIET } from '../../src/core/data/breach.ts'
+import { QUIET_SENDS } from '../../src/core/data/breach.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { withWay } from '../../src/core/breach/mapNight.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
@@ -259,8 +259,8 @@ async function main(): Promise<void> {
   const flags = new Map(args.map((a) => a.replace(/^--/, '').split('=') as [string, string | undefined]))
   const policy = flags.get('policy') ?? 'lost'
   const minutes = Number(flags.get('minutes') ?? (policy === 'firstTimer' ? 45 : 25))
-  if (flags.has('quiet')) QUIET.afterSeconds.map = Number(flags.get('quiet'))
-  if (flags.has('short')) QUIET.shortMetres = flags.get('short')!.split(',').map(Number)
+  if (flags.has('quiet')) QUIET_SENDS.afterSeconds.map = Number(flags.get('quiet'))
+  if (flags.has('short')) QUIET_SENDS.shortMetres = flags.get('short')!.split(',').map(Number)
   const one = flags.get('one')
   if (one !== undefined) {
     const [place, given] = one.split(':')

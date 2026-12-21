@@ -1,16 +1,16 @@
 /**
- * Unit `breach-animals`. R215 (the coordinating session's, 2026-12-21, reversible; `QUIET` in src/core/data/breach.ts;
+ * Unit `breach-animals`. R215 (the coordinating session's, 2026-12-21, reversible; `QUIET_SENDS` in src/core/data/breach.ts;
  * docs/design/round-9/quiet.md): the quiet sends a pair. A night's own pairs feed where they fed; a player lost off the
  * short way walked past none of them for twenty minutes and heard nothing. Once nothing has been near you or awake to you
- * for `QUIET.afterSeconds`, the nearest sleeping pair is roused (warning, as a shot rouses one: it hisses where it
- * stands) and searches round the point the sent's `QUIET.shortMetres` short of where you stood, then goes back to its
+ * for `QUIET_SENDS.afterSeconds`, the nearest sleeping pair is roused (warning, as a shot rouses one: it hisses where it
+ * stands) and searches round the point the sent's `QUIET_SENDS.shortMetres` short of where you stood, then goes back to its
  * food. Everything after the rousing is the hunt's own rules (step.ts: a search, R59's sight, R81's warning first,
  * R182's growl before a bite).
  */
 import type { Actor, ActorAttention, BreachState } from '../../../contract/breach.ts'
 import type { PackId } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
-import { QUIET } from '../../data/breach.ts'
+import { QUIET_SENDS } from '../../data/breach.ts'
 import { RELAY_SEARCH } from '../../data/animals.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { add, distance, scale, sub, type Vec2 } from '../../geom/vec2.ts'
@@ -20,11 +20,11 @@ import { holderOf } from '../roomPlace.ts'
 import { speedOf } from './spawn.ts'
 import { tickOf } from '../../ids.ts'
 
-/** The seconds of quiet after which a pair is sent on this night, 0 for never (`QUIET.afterSeconds`). */
-export const quietAfter = (level: Pick<BreachLevel, 'way'>): number => QUIET.afterSeconds[level.way === undefined ? 'today' : 'map']
+/** The seconds of quiet after which a pair is sent on this night, 0 for never (`QUIET_SENDS.afterSeconds`). */
+export const quietAfter = (level: Pick<BreachLevel, 'way'>): number => QUIET_SENDS.afterSeconds[level.way === undefined ? 'today' : 'map']
 
 /**
- * Something that hunts you is heard or about: a hunter within `QUIET.nearMetres` (eating, it is heard to there), anything
+ * Something that hunts you is heard or about: a hunter within `QUIET_SENDS.nearMetres` (eating, it is heard to there), anything
  * awake to you or searching, the big one coming. A plant-eater or a small one near is not: standing, or running off, it
  * is not heard (tools/play/quiet.ts: a gallimimus 9 to 48 m off held a lost player's quiet at bay for five silent minutes).
  */
@@ -33,7 +33,7 @@ function minded(b: BreachState): boolean {
   return b.actors.some((a, id) => {
     if (a.mode === 'dead') return false
     if (a.mode === 'search' || (b.attention[id]?.state ?? 'ignoring') !== 'ignoring') return true
-    return huntsBySight(a.kind) && distance(a.at, b.player.at) <= QUIET.nearMetres
+    return huntsBySight(a.kind) && distance(a.at, b.player.at) <= QUIET_SENDS.nearMetres
   })
 }
 
@@ -67,13 +67,13 @@ export function stepQuiet(level: BreachLevel, b: BreachState): BreachState {
   const pair = sleepingNearest(level, b)
   if (pair === null) return clock(since)
   // Where it searches: this sending's `shortMetres` short of you, on the line to its animal nearest you.
-  const short = QUIET.shortMetres[Math.min(was.sent, QUIET.shortMetres.length - 1)] ?? 0
+  const short = QUIET_SENDS.shortMetres[Math.min(was.sent, QUIET_SENDS.shortMetres.length - 1)] ?? 0
   const from = pair.members.reduce((n, a) => (distance(a.at, b.player.at) < distance(n.at, b.player.at) ? a : n)).at
   const spot: Vec2 = add(b.player.at, scale(sub(from, b.player.at), Math.min(1, short / pair.gap)))
   const ids = new Set(pair.members.map((a) => a.id))
   const actors = b.actors.map((a) => {
     if (!ids.has(a.id)) return a
-    const timer = QUIET.searchSeconds + (RELAY_SEARCH.travelSlack * distance(a.at, spot)) / speedOf(a.kind)
+    const timer = QUIET_SENDS.searchSeconds + (RELAY_SEARCH.travelSlack * distance(a.at, spot)) / speedOf(a.kind)
     // `+ 0`: atan2's -0 is written 0 by JSON, and the state must round-trip (step.ts yawTo).
     return { ...a, mode: 'search' as const, timer, searchAt: spot, facing: exact.atan2(-(spot.x - a.at.x), -(spot.z - a.at.z)) + 0 }
   })

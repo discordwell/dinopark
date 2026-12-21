@@ -559,7 +559,7 @@ export interface BreachState extends BreachSnapshot {
   readonly room?: RoomNight
   /**
    * R215 (2026-12-21): the quiet's clock (src/core/breach/animals/quiet.ts): the tick since which nothing has been near you
-   * or awake to you, and how many pairs the quiet has sent this night. Absent while `QUIET` is off for the night.
+   * or awake to you, and how many pairs the quiet has sent this night. Absent while `QUIET_SENDS` is off for the night.
    */
   readonly quiet?: { readonly since: Tick; readonly sent: number }
 }
