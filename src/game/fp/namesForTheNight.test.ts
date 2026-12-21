@@ -55,16 +55,19 @@ describe.each([['exposed', exposed], ['compact', compact]] as const)('R211 (R) o
   it('each plate touches its own ring or is tied to it, and covers no other ring', () => {
     names.forEach(({ plate, tie }, i) => {
       const own = drawn[i]!
-      const [rx, ry] = [own.oval[0] + RING.halo, own.oval[1] + RING.halo]
+      // A ring's drawn edge: the outer edge of its lead.
+      const [rx, ry] = [own.oval[0] + RING.lead / 2, own.oval[1] + RING.lead / 2]
       if (tie === null) expect(offOval(plate, own.at, rx, ry)).toBeLessThanOrEqual(PENCIL.name.clear + 1)
       else {
-        // The stroke runs from the plate's edge to its own ring, and no further out than a few steps.
+        // The stroke runs from the plate's edge to its own ring, and no further than a few steps (across the outer ring, for a nested one).
         expect(Math.abs(((tie[1][0] - own.at[0]) / rx) ** 2 + ((tie[1][1] - own.at[1]) / ry) ** 2 - 1)).toBeLessThan(0.05)
-        expect(Math.hypot(tie[1][0] - tie[0][0], tie[1][1] - tie[0][1])).toBeLessThanOrEqual(PENCIL.name.clear + PENCIL.name.ties * PENCIL.name.tie + 1)
+        const outer = nested[i] === null ? 0 : drawn[nested[i]!]!.oval[1] - own.oval[1] + RING.lead
+        expect(Math.hypot(tie[1][0] - tie[0][0], tie[1][1] - tie[0][1])).toBeLessThanOrEqual(PENCIL.name.clear + PENCIL.name.ties * PENCIL.name.tie + outer + 2)
       }
       drawn.forEach((o, j) => {
         if (j === i) return
-        const grow = RING.halo + RING.lead + PENCIL.name.apart
+        // The ring a nested one sits in is touched, not covered; every other ring is kept clear of by a margin.
+        const grow = j === nested[i] ? RING.lead / 2 : RING.halo + RING.lead + PENCIL.name.apart
         expect(covered(plate, o.at, o.oval[0] + grow, o.oval[1] + grow)).toBe(0)
       })
     })

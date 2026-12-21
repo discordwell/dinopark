@@ -780,11 +780,12 @@ const strokeInOval = (a: readonly [number, number], b: readonly [number, number]
  * ring to under it on compact, "Airfield" on exposed, both on sprawling; where rings sit together no one could tell which
  * plate named which ring): every name placed once for the night, against every place the night will ever ring (`places`,
  * MapNightView.places, in the night's order), drawn yet or not, and each plate plainly its own ring's. A plate touches its
- * own ring (PENCIL.name.clear off it as drawn: over, under, either side, or at a corner over or under it) where that
- * covers no other ring (each grown by its lead, its halo and PENCIL.name.apart), no plate placed before it and neither of
- * the hands' grips; else it stands `PENCIL.name.tie` sheet pixels further out the same way at a time, up to `ties`
- * times, tied to its ring by a short stroke that crosses no other ring; else the place that covers least. A ring nested
- * in another's (nestedIn) may be crossed by its own plate's stroke.
+ * own ring (its edge on the outer edge of the ring's lead, PENCIL.name.clear off it: over, under, either side, or at a
+ * corner over or under it) where that covers no other ring (each grown by its lead, its halo and PENCIL.name.apart), no
+ * plate placed before it and neither of the hands' grips; else it stands `PENCIL.name.tie` sheet pixels further out the
+ * same way at a time, up to `ties` times, tied to its ring by a short stroke that crosses no other ring; else the place
+ * that covers least. A ring nested in another's (nestedIn) is named from outside the outer ring, touching it, and tied in
+ * to its own across it.
  */
 export function namePlaces(c: CanvasRenderingContext2D, places: readonly SheetPlace[], nestedIn: readonly (number | null)[] = places.map(() => null)): readonly NamePlace[] {
   if (places.length === 0) return []
@@ -792,6 +793,8 @@ export function namePlaces(c: CanvasRenderingContext2D, places: readonly SheetPl
   const { width: W, height: H } = c.canvas
   const grips = N.grips.map(([left, top, w, h]): SheetBox => ({ left, top, w, h }))
   const grow = RING.halo + RING.lead + N.apart
+  // A ring's drawn edge: the outer edge of its lead.
+  const edge = (o: SheetPlace): readonly [number, number] => [o.oval[0] + RING.lead / 2, o.oval[1] + RING.lead / 2]
   const placed: NamePlace[] = []
   places.forEach((place, i) => {
     c.save()
@@ -799,33 +802,39 @@ export function namePlaces(c: CanvasRenderingContext2D, places: readonly SheetPl
     const w = Math.ceil(c.measureText(place.name).width) + 2 * N.pad
     c.restore()
     const h = N.height
-    const [x, y] = place.at
-    const [rx, ry] = [place.oval[0] + RING.halo, place.oval[1] + RING.halo]
+    // A ring nested in another's is named from outside the outer one, tied in to its own across it.
+    const parent = nestedIn[i] ?? null
+    const around = parent === null ? place : places[parent]!
+    const [x, y] = around.at
+    const [rx, ry] = edge(around)
+    const [ox, oy] = place.at
+    const [orx, ory] = edge(place)
     const box = (cx: number, cy: number): SheetBox => ({ left: Math.min(W - w - 1, Math.max(1, Math.round(cx - w / 2))), top: Math.min(H - h - 1, Math.max(1, Math.round(cy - h / 2))), w, h })
     const others = places.flatMap((o, j) => (j === i ? [] : [{ o, j }]))
     const covers = (p: SheetBox): number =>
-      others.reduce((sum, { o }) => sum + inOval(p, o.at, o.oval[0] + grow, o.oval[1] + grow), 0) +
+      others.reduce((sum, { o, j }) => (j === parent ? sum + inOval(p, o.at, ...edge(o)) : sum + inOval(p, o.at, o.oval[0] + grow, o.oval[1] + grow)), 0) +
       [...placed.map((q) => q.plate), ...grips].reduce((sum, q) => sum + overlap(p, q), 0)
     let best: { place: NamePlace; covers: number } | null = null
     for (let k = 0; k <= N.ties; k++) {
       const d = N.clear + k * N.tie
-      // Over, under, either side, then a corner over or under: the plate's nearest edge `d` off the ring as drawn.
+      // Over, under, either side, then a corner over or under: the plate's nearest edge `d` off the ring as drawn; the
+      // point of its own ring the same way, where a stroke ties it.
       const ways: readonly (readonly [number, number, readonly [number, number]])[] = [
-        [x, y - ry - h / 2 - d, [x, y - ry]],
-        [x, y + ry + h / 2 + d, [x, y + ry]],
-        [x + rx + w / 2 + d, y, [x + rx, y]],
-        [x - rx - w / 2 - d, y, [x - rx, y]],
-        [x + w / 2, y - ry - h / 2 - d, [x, y - ry]],
-        [x - w / 2, y - ry - h / 2 - d, [x, y - ry]],
-        [x + w / 2, y + ry + h / 2 + d, [x, y + ry]],
-        [x - w / 2, y + ry + h / 2 + d, [x, y + ry]],
+        [x, y - ry - h / 2 - d, [ox, oy - ory]],
+        [x, y + ry + h / 2 + d, [ox, oy + ory]],
+        [x + rx + w / 2 + d, y, [ox + orx, oy]],
+        [x - rx - w / 2 - d, y, [ox - orx, oy]],
+        [x + w / 2, y - ry - h / 2 - d, [ox, oy - ory]],
+        [x - w / 2, y - ry - h / 2 - d, [ox, oy - ory]],
+        [x + w / 2, y + ry + h / 2 + d, [ox, oy + ory]],
+        [x - w / 2, y + ry + h / 2 + d, [ox, oy + ory]],
       ]
       for (const [px, py, onRing] of ways) {
         const plate = box(px, py)
-        // The stroke from the plate's edge point nearest the ring's point to that point.
+        // The stroke from the plate's edge point nearest its ring's point to that point.
         const near: [number, number] = [Math.min(plate.left + plate.w, Math.max(plate.left, onRing[0])), Math.min(plate.top + plate.h, Math.max(plate.top, onRing[1]))]
-        const tie = k === 0 ? null : ([near, onRing] as const)
-        const crossed = tie !== null && others.some(({ o, j }) => nestedIn[i] !== j && strokeInOval(tie[0], tie[1], o.at, o.oval[0] + RING.halo, o.oval[1] + RING.halo))
+        const tie = k === 0 && parent === null ? null : ([near, onRing] as const)
+        const crossed = tie !== null && others.some(({ o, j }) => j !== parent && strokeInOval(tie[0], tie[1], o.at, o.oval[0] + RING.halo, o.oval[1] + RING.halo))
         const n = covers(plate) + (crossed ? w * h : 0)
         if (best === null || n < best.covers) best = { place: { plate, tie }, covers: n }
         if (n === 0) break

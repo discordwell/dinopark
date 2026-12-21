@@ -540,11 +540,12 @@ export const PENCIL = {
    */
   // Map night round four (the coordinating session's ruling R, R211: a name placed once for the night against every ring the
   // night will draw, each plate plainly its own ring's): a plate that cannot touch its own ring clear of the others stands
-  // `tie` sheet pixels further out at a time, up to `ties` times, tied to its ring by a stroke `tieWidth` wide; a ring
+  // `tie` sheet pixels further out at a time, up to `ties` times, tied to its ring by a stroke `tieWidth` wide, and touches
+  // it otherwise (`clear` 0 off the outer edge of its lead: a pixel's gap and the halo read as beside it); a ring
   // within `same` of a later place's is drawn at `nest` of its size inside it (compact's airfield and first sensor, 1.6
   // pixels apart). Ruling Q (R210): a plate's words printed again over your mark, edged `letterEdge` wide in the paper's
   // colour. [mine] Undo: the code before R210 and R211.
-  name: { font: 'bold 9px "DejaVu Sans", Verdana, sans-serif', height: 11, pad: 2, ringHalf: 9, clear: 1, apart: 2, same: 4, tie: 3, ties: 3, tieWidth: 1, nest: 0.6, letterEdge: 2, grips: [[0, 55, 10, 67], [181, 55, 11, 67]] as readonly (readonly [number, number, number, number])[] },
+  name: { font: 'bold 9px "DejaVu Sans", Verdana, sans-serif', height: 11, pad: 2, ringHalf: 9, clear: 0, apart: 2, same: 4, tie: 3, ties: 3, tieWidth: 1, nest: 0.6, letterEdge: 2, grips: [[0, 55, 10, 67], [181, 55, 11, 67]] as readonly (readonly [number, number, number, number])[] },
 } as const
 
 /**
