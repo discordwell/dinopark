@@ -61,8 +61,8 @@ export interface QuietRow {
   readonly silencesOver3: number
   /** Per five minutes: shares of seconds with an animal heard, a hunting animal heard, a hunting animal within 40 m. */
   readonly spans: readonly { readonly from: number; readonly heard: number; readonly huntingHeard: number; readonly huntingNear: number }[]
-  /** Each blow: the minute, what it was, the rounds in hand (both guns) as it landed, and whether its striker was of a pair R215 sent. */
-  readonly blows: readonly { readonly minute: number; readonly what: string; readonly inHand: number; readonly sentBy: boolean }[]
+  /** Each blow: the minute, what it was, the rounds in hand (both guns) as it landed, whether its striker was of a pair R215 sent, and whether it growled first the time its growl promised (R182; `tell`'s `inSeconds`). */
+  readonly blows: readonly { readonly minute: number; readonly what: string; readonly inHand: number; readonly sentBy: boolean; readonly growled: boolean }[]
   readonly hurts: number
   readonly menLost: number
   readonly deaths: number
@@ -94,7 +94,9 @@ export function quietNight(policy: NightPolicy, place: string, seedArg: number |
   const huntingHeard = new Set<number>()
   const near = new Set<number>()
   const sheltered = new Set<number>()
-  const blows: { minute: number; what: string; inHand: number; sentBy: boolean }[] = []
+  const blows: { minute: number; what: string; inHand: number; sentBy: boolean; growled: boolean }[] = []
+  /** Each striker's last growl (the rules' `tell`): its tick and the least its bite waits. */
+  const told = new Map<string, { tick: number; inSeconds: number }>()
   let metres = 0
   let last: { x: number; z: number } | null = null
   let lastSecond = 0
@@ -158,13 +160,16 @@ export function quietNight(policy: NightPolicy, place: string, seedArg: number |
       process.stderr.write(`m${(t / 60).toFixed(2)} heard10s=${recent} quietAge=${age}s sent=${b.quiet?.sent ?? 0} nearest=${live.slice(0, 3).map(name).join(',')} awake=[${live.filter((x) => x.a.mode === 'search' || x.att !== 'ignoring').map(name).join(',')}] big=${b.headline.phase} inside=${b.player.inside}\n`)
     }
     if ((open.get('animal.coming') ?? 0) > 0 || (open.get('animal.growl:held') ?? 0) > 0) huntingHeard.add(second)
-    for (const e of events as readonly { kind: string; by?: unknown; hit?: { takenBy: unknown; died: boolean } }[]) {
+    for (const e of events as readonly { kind: string; by?: unknown; inSeconds?: number; hit?: { takenBy: unknown; died: boolean } }[]) {
+      if (e.kind === 'tell') told.set(String(e.by), { tick, inSeconds: e.inSeconds ?? 0 })
       const inHand = b.rounds + (b.mapNight?.holstered?.rounds ?? 0)
-      // R215: the striker is of a pair the quiet sent.
+      // R215: the striker is of a pair the quiet sent. R182: its growl came the time it promised before the bite.
       const sentBy = typeof e.by === 'number' && sentIds.has(e.by)
-      if (e.kind === 'hurt') blows.push({ minute: t / 60, what: 'hurt', inHand, sentBy })
-      if (e.kind === 'guardSaves') blows.push({ minute: t / 60, what: 'a man took it', inHand, sentBy })
-      if (e.kind === 'hit' && e.hit?.takenBy === 'player' && e.hit.died) blows.push({ minute: t / 60, what: 'died', inHand, sentBy })
+      const growl = told.get(String(e.by))
+      const growled = growl !== undefined && tick - growl.tick >= Math.round(growl.inSeconds * TICK_HZ) - 1
+      if (e.kind === 'hurt') blows.push({ minute: t / 60, what: 'hurt', inHand, sentBy, growled })
+      if (e.kind === 'guardSaves') blows.push({ minute: t / 60, what: 'a man took it', inHand, sentBy, growled })
+      if (e.kind === 'hit' && e.hit?.takenBy === 'player' && e.hit.died) blows.push({ minute: t / 60, what: 'died', inHand, sentBy, growled })
     }
   }
   const night = createNightPlay({ start, park: place, seed, reactionMs: policy.reactionMs ?? 250, out: null, onTick })
