@@ -142,9 +142,9 @@ describe('08 section 3.3, R179: the rifle at a weapon station', () => {
     expect(asked.events.find((e) => e.kind === 'rifleTaken')).toEqual({ kind: 'rifleTaken', rounds: Math.min(AMMO.doorRifle.holds, rack) })
     expect([asked.act.breach.mapNight?.gun, asked.act.breach.rounds, asked.act.breach.mapNight?.holstered]).toEqual(['rifle', Math.min(AMMO.doorRifle.holds, rack), { gun: 'pistol', rounds: 5 }])
     expect(breachView(asked.act, []).hud.roundsMax).toBe(AMMO.doorRifle.holds)
-    // The rifle dry, a press draws the pistol and does not fire; the next fires.
+    // R207 (was R179 (1)'s press): the rifle dry, the hands take the pistol by themselves (src/core/breach/hands.test.ts).
     const dry = { ...asked.act, breach: { ...asked.act.breach, rounds: 0 } }
-    const drew = step(step(dry, IDLE_INPUT).act, { ...IDLE_INPUT, fire: true })
+    const drew = step(dry, IDLE_INPUT)
     expect(drew.events.filter((e) => e.kind === 'drawn' || e.kind === 'shot' || e.kind === 'dryFire')).toEqual([{ kind: 'drawn', gun: 'pistol', rounds: 5 }])
     expect([drew.act.breach.mapNight?.gun, drew.act.breach.rounds, drew.act.breach.mapNight?.holstered]).toEqual(['pistol', 5, { gun: 'rifle', rounds: 0 }])
     // Sound's ask (2026-12-20 00:11Z): a shot carries the rounds left after it, so the last plays the slide locking.
