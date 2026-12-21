@@ -2,9 +2,10 @@
 //          [--seeds 1-10] [--batch 1-8] [--rows] [--check] [--flare off|draw|hold] [--way map]
 // R177 (2), R182 (1), 08 section 10.1 (rules 2, 5, 6 and 7): every bite of a night (a hit that lands on the player or on
 // a man: a hurt, a man's scene, a death), and for each: did its striker growl first (the rules' `tell` event, the growl
-// R177 hangs its sound on), how long before, was the striker in the player's view at the growl, did it walk round into
-// the view before it bit (today's rule before R182), did any warning sound come from it at all, and did another animal
-// start in during the rest after it (ANIMAL_UNSEEN.restSeconds). Nights: the scripted players' on the six test places
+// R177 hangs its sound on), how long before (heard outdoors: R190 (1) stands a growl's clock still while the player is in
+// a refuge), was the striker in the player's view at the growl, did it walk round into the view before it bit (today's
+// rule before R182), did any warning sound come from it at all, and did another animal start in during the rest after it
+// (ANIMAL_UNSEEN.restSeconds). Nights: the scripted players' on the six test places
 // (`--places`, `--who`, `--seeds`) and the gate's batch nights (`--batch`: follower, optimiser and careful at the cut,
 // skilled, as tools/night-hitch.ts plays them). One JSON line a night with `--rows`; the table at the end. `--check` exits 1
 // on a bite without its growl the full time before it, another animal starting in during the rest after a bite, or a growl
@@ -35,7 +36,10 @@ export interface Bite {
   readonly by: string
   /** Seconds into the night (the scripted player's ticks, lost nights included). */
   readonly t: number
-  /** Seconds from its striker's growl (its last within `LOOK_BACK`) to the bite; null: none. */
+  /**
+   * Seconds of its striker's growl heard outdoors before the bite (`growlOn`: R190 (1)'s clock, standing still while you
+   * are in a station or below); its last growl still standing, within `LOOK_BACK` of that clock; null: none.
+   */
   readonly growl: number | null
   /** In the player's frame (NIGHT_PRINT's field, nothing between) as it growled; null: no growl. */
   readonly seenAtGrowl: boolean | null
@@ -77,6 +81,25 @@ export interface NightBites {
 const LOOK_BACK = 10
 const NEAR_METRES = 20
 const keyOf = (by: number | 'headline'): string => (by === 'headline' ? 'headline' : `a${by}`)
+
+/** A standing growl: given in your view or not, its ticks heard outdoors since, and the second you last went in a refuge (null: out). */
+export interface Growl {
+  readonly seen: boolean
+  readonly outdoors: number
+  readonly inSince: number | null
+}
+
+/**
+ * R190 (1): a growl's clock runs only while you are out of a refuge (a station or below) and stands still in one; in one
+ * stint longer than `ANIMAL_UNSEEN.growlHoldsSeconds` and the growl is gone (its animal growls again when you come out).
+ * `g` one tick on, at second `t`; null once gone. Found at R212's candidate: on batch follower 8 the scripted player stood
+ * in a station's doorway, in two ticks and out one, for 18.2 s between a raptor's growl and its bite; 5.8 s of it outdoors.
+ */
+export function growlOn(g: Growl, t: number, refuge: boolean): Growl | null {
+  if (!refuge) return { ...g, outdoors: g.outdoors + 1, inSince: null }
+  const since = g.inSince ?? t
+  return t - since > ANIMAL_UNSEEN.growlHoldsSeconds + 1e-6 ? null : { ...g, inSince: since }
+}
 
 /** The rules' frame (R139's `inFrame`): within half NIGHT_PRINT's field of the look and in line of sight; never from a refuge. */
 function framed(b: BreachState, level: BreachAct['level'], at: Vec2): boolean {
@@ -121,7 +144,7 @@ export function answers(e: GameEvent, tick: readonly GameEvent[]): string | null
 export function nightBites(start: BreachAct, place: string, who: BreachProfile, seed: number): NightBites {
   const level = start.level
   const bites: Bite[] = []
-  const growls = new Map<string, { t: number; seen: boolean }>()
+  const growls = new Map<string, Growl>()
   const sounds = new Map<string, number[]>()
   const attacks = new Map<string, number>()
   const frames = new Map<string, { t: number; in: boolean; near: boolean }[]>()
@@ -149,6 +172,13 @@ export function nightBites(start: BreachAct, place: string, who: BreachProfile, 
     if (k.before.act !== 'breach') return
     const b = k.before.breach
     const t = k.tick / TICK_HZ
+    // R190 (1): each standing growl's clock, a tick on (the animals have you where this tick's step left you).
+    const you = k.after.act === 'breach' ? k.after.breach.player : b.player
+    for (const [key, g] of growls) {
+      const on = growlOn(g, t, you.inside !== null || you.underground !== null)
+      if (on === null) growls.delete(key)
+      else growls.set(key, on)
+    }
     const at = strikersIn(b)
     // In a refuge, every growl before is answered: the player broke it off.
     if (b.player.inside !== null || b.player.underground !== null) for (const p of pending) attacks.set(p.key, Math.max(attacks.get(p.key) ?? -1, t))
@@ -188,7 +218,7 @@ export function nightBites(start: BreachAct, place: string, who: BreachProfile, 
       if (e.kind === 'tell') {
         const key = keyOf(e.by as number | 'headline')
         const seen = 'seen' in e && typeof e.seen === 'boolean' ? e.seen : framed(b, level, e.at)
-        growls.set(key, { t, seen })
+        growls.set(key, { seen, outdoors: 0, inSince: null })
         growlCount++
         pending.push({ key, t })
         heard(key, t)
@@ -211,7 +241,7 @@ export function nightBites(start: BreachAct, place: string, who: BreachProfile, 
       if (bite.kind === 'death') lost++
       attacks.set(bite.by, t)
       const g = growls.get(bite.by)
-      const growl = g !== undefined && t - g.t <= LOOK_BACK ? Math.round((t - g.t) * 100) / 100 : null
+      const growl = g !== undefined && g.outdoors / TICK_HZ <= LOOK_BACK ? Math.round((g.outdoors / TICK_HZ) * 100) / 100 : null
       const seenAtGrowl = growl === null ? null : g!.seen
       const xs = sounds.get(bite.by) ?? []
       const first = xs.find((s) => t - s <= LOOK_BACK)
