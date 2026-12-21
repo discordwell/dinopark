@@ -52,8 +52,8 @@ describe('R212: the night\'s bodies cut no place and no animal off', () => {
   }, 900_000)
 
   // Found by the frontback night's check (src/core/frontback/night.test.ts): a feeding deck stands where the walk runs
-  // through its cell, and its exhibit sign stood at the platform's end on the walk's line; with its board's body, 674
-  // boards closed a step of the walk over these 126 nights (level/geometry.ts exhibitSignSpot).
+  // through its cell, and its exhibit sign stood at the platform's end on the walk's line; with its board's body, 648
+  // steps of a walk or a road were closed over these 126 nights (level/geometry.ts exhibitSignSpot).
   it('stands no body on the line of a walk or a road, where a walker goes', () => {
     const found = wayParks().flatMap((p) => [...onTheWalk(p.today).map((s) => `${p.name} today: ${s}`), ...onTheWalk(p.act).map((s) => `${p.name} map: ${s}`)])
     expect(found).toEqual([])

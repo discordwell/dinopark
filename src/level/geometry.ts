@@ -29,8 +29,8 @@ import * as exact from '../core/geom/exactMath.ts'
  * Where a viewing point's exhibit sign stands, in the view's own frame (local +Z toward the pen's middle, turned by
  * `facing` as the platform is): at the viewing platform's end along its local X, moved toward the pen as little as keeps
  * its board (R212's body) off the walk's line. A feeding deck stands where the walk runs through its cell along the pen's
- * side, so at the platform's end, on its axis, the sign stood on the walk's line and its board closed the step (674
- * boards on a walk's or a road's line over the 63 way parks' 126 nights; `src/core/frontback/night.test.ts`). The walk's
+ * side, so at the platform's end, on its axis, the sign stood on the walk's line and its board closed the step (648
+ * steps of a walk or a road over the 63 way parks' 126 nights; `src/core/frontback/night.test.ts`). The walk's
  * lines run through a cell's middle along the axes; the board keeps a walker's radius and `EXHIBIT_OFF_LINE` clear of
  * both. On the 63 way parks every deck's sign stands 1 m toward the pen or, turned 11 degrees, where it stood. Shared by
  * the night's picture (firstPersonView.ts viewEntities) and the board's body (buildGeometry) so the two stand together.
