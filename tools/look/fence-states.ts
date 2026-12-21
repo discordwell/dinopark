@@ -10,7 +10,7 @@
 //   `-press`: right against its leaves, locked.
 // - `fences-line-<kind>-<park>` (penFence by its tier, penGate, glass, siteEdge, water): pressed against the first such line
 //   on the parks with open ground before it, looking square at it as a walk is stopped there; `-10`: 10 m back.
-// - `fences-<park>-rail-<3|0>`: 3 m from a guest rail by the walk, and at it, facing it.
+// - `fences-compact-rail-<6|1>`: 6 m and 1.5 m from a guest rail by the walk, facing it, where night-step-41 walked through it.
 // - `fences-<park>-town-edge-open`: 1 m before the open gate's gap, 4.6 m off its middle, facing through it.
 // `--calm`: every animal dead. Writes dist/look-states/<name>.json and prints each name with where it stands.
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -26,7 +26,6 @@ import { doorRelaysOf } from '../../src/core/breach/power.ts'
 import { advanceGame } from '../../src/core/game.ts'
 import { nextOpeningInput } from '../../src/core/scripted/breachBot.ts'
 import { atTheDoor, cutAt } from '../../src/core/testing/cut.ts'
-import { breachScenery } from '../../src/core/view/firstPersonView.ts'
 import { blockerKindOf, levelNav } from '../../src/level/geometry.ts'
 import { cellOf } from '../../src/core/geom/grid.ts'
 import { buildReferencePark } from '../test-door/parks.ts'
@@ -133,8 +132,8 @@ for (const park of ['compact', 'sprawling', 'exposed']) {
     }
   }
   states.push(...pressed(park, door, lines))
-  const rail = breachScenery(door.level, door.park).entities.find((e) => e.key.startsWith('rail:') && e.key.split(':').length === 3 && Math.hypot(e.at.x - door.breach.player.at.x, e.at.z - door.breach.player.at.z) > 20)
-  if (rail) for (const d of [3, 0.4]) states.push([`fences-${park}-rail-${d === 3 ? 3 : 0}`, standing(door, { x: rail.at.x - Math.sin(rail.facing) * d, z: rail.at.z - Math.cos(rail.facing) * d }, { x: rail.at.x + Math.sin(rail.facing) * 9, z: rail.at.z + Math.cos(rail.facing) * 9 })])
+  // The walk's rail night-step-41 walked through at 2:57 (between the walk and the pond), from 6 m and from 1.5 m.
+  if (park === 'compact') for (const d of [6, 1.5]) states.push([`fences-compact-rail-${d === 6 ? 6 : 1}`, standing(door, { x: 400.6 + d, z: 85.5 }, { x: 392, z: 84 }, d === 6 ? 0 : -0.25)])
   const locked = told(door)
   const open = opened(locked)
   const gate = door.level.way!.town.gate
