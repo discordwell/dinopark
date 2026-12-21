@@ -49,12 +49,12 @@ describe.each(REFERENCE_PARK_NAMES)('R202 (I) and R203 (J) on %s', (name) => {
   const jobs = doorRelaysOf(start.level)
   const sensors = (way.signs ?? []).filter((s) => s.place === 'sensor')
 
-  it('each sensor the gate waits for has its sign behind its box, over the thing E works, on two posts that block a walk', () => {
+  it('each sensor the gate waits for has its sign rising from the back of its box, its posts inside the case: nothing new stops a walk', () => {
     expect(sensors.map((s) => s.job)).toEqual(jobs)
     for (const s of sensors) {
       const relay = start.level.relays.find((r) => r.id === s.job)!
-      // Behind the case's back face, on the box's middle line, its face to the box's front.
-      expect(distance(s.at, relay.box)).toBeCloseTo(PLACE_SIGNS.sensorBehind - LEVEL_WORLD.relayCase.minZ, 6)
+      // Inside the case's back face, on the box's middle line, its face to the box's front.
+      expect(distance(s.at, relay.box)).toBeCloseTo(-LEVEL_WORLD.relayCase.minZ - PLACE_SIGNS.sensorInside, 6)
       const front = forward(s.yaw)
       expect((relay.box.x - s.at.x) * front.x + (relay.box.z - s.at.z) * front.z).toBeGreaterThan(0)
       // E still works its box from its front, and its posts stand in the level clear of the box.

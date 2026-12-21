@@ -315,8 +315,9 @@ export const WAY_BODIES = {
  *   R200 (any point of the gate's body in view, as a wreck is seen).
  * - `names.sensor`, the coordinating session's ruling I (2026-12-21, R202): a ringed sensor is named and signed as the two
  *   first places are. "Sensor" is the character's own word in the lockdown's line, so the paper prints it by each ring
- *   the lockdown draws, and a board on two posts, the airfield's board and letters, stands at each sensor's box: behind
- *   it, `sensorBehind` metres back from the case's back face, over the thing E works, its face the box's front. Its
+ *   the lockdown draws, and a board on two posts, the airfield's board and letters, stands at each sensor's box, rising
+ *   from it, its two posts `sensorInside` metres inside the case's back face (behind the box they closed the way round
+ *   its back on two built parks of 63: optimiser 27 and 59), over the thing E works, its face the box's front. Its
  *   letters are lit from the lockdown's moment (before it no word names a thing the night has not spoken of). Three
  *   step-mode players stood 13.5 to 77 m from a box inside its ring and could not say what a sensor looks like
  *   (night-step-31 to -33). Each sign is a named thing from that moment: within BEARINGS.signMetres a raise settles the
@@ -337,7 +338,7 @@ export const WAY_BODIES = {
  */
 export const PLACE_SIGNS = {
   names: { airfield: 'Airfield', town: 'Town gate', sensor: 'Sensor' } as { readonly airfield: string; readonly town: string; readonly sensor: string | null } | null,
-  sensorBehind: 0.35,
+  sensorInside: 0.15,
   ringMetres: 30 as number | null,
   boardFaces: 4 as 2 | 4,
   gateNameBack: true as boolean,

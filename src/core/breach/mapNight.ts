@@ -150,13 +150,14 @@ export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
 
 /**
  * R202 (ruling I): each sensor's sign (the jobs the gate waits for, `level.doorRelays`): on the line through its box's
- * middle, PLACE_SIGNS.sensorBehind back from the case's back face, so the board stands over the thing E works; its face
+ * middle, its posts PLACE_SIGNS.sensorInside inside the case's back face, so the board rises from the box over the
+ * thing E works and nothing new stops a walk; its face
  * looks out the box's front (LevelRelay.facing, three.js's turn of local +Z; as PlayerState.yaw, half a turn on). None
  * while PLACE_SIGNS.names.sensor is null.
  */
 export function sensorSigns(level: BreachLevel): WaySign[] {
   if (PLACE_SIGNS.names === null || PLACE_SIGNS.names.sensor === null) return []
-  const back = LEVEL_WORLD.relayCase.minZ - PLACE_SIGNS.sensorBehind
+  const back = LEVEL_WORLD.relayCase.minZ + PLACE_SIGNS.sensorInside
   return doorRelaysOf(level).map((job): WaySign => {
     const r = level.relays.find((x) => x.id === job)!
     const f = r.facing ?? 0
