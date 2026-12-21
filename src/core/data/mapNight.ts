@@ -253,6 +253,27 @@ const outline = (x0: number, x1: number, z0: number, z1: number, thickness: numb
 }
 
 /**
+ * The coordinating session's ruling R214 (2026-12-21; night-step-42: the gate opened at minute 10.8, and from minute 15.0
+ * the player stood within 12 m of it for 4.1 minutes taking it for shut: "the two X-braced panels looked closed and E did
+ * nothing. The way out was a dark gap under the GATE sign, half hidden by the red FEED platform and a barrier."): the town's
+ * gate looks open from every side once open, and nothing stands in its way.
+ * - `way`: the gate's way, its gap and the ground before and behind it: `half` metres either side of its middle (the gap is
+ *   gate.containment's 10.5 m, WAY_BODIES.gate's leaves) and `out` metres out from it both ways (PLACE_SIGNS.gateClear's
+ *   14). Nothing the night lays for the look stands in it (the guest rail, a bench, a plant, the walk's life), and a
+ *   viewing platform that reaches into it is not built under the map's night (src/core/breach/gateWay.ts).
+ * - `open`: open, the leaves are gone from sight (drawn nowhere: what locked looked like is gone) and two lamps under the
+ *   lintel, `lamp` metres up and `off` metres out each way, light the way through at `power` (a walk lamp's is 11); the
+ *   lintel's signal glass (amber locked, turquoise open) stands on each end wall too, `endSignal` metres up under the
+ *   name, for from an end the lintel's is edge-on.
+ * Undo: `way.out` 0 (nothing cleared), `open.leavesShown` true, `open.power` 0 and `open.endSignal` 0 (as before: the
+ * leaves in the side bays, no light, the signal on the lintel alone).
+ */
+export const TOWN_GATE = {
+  way: { half: 6, out: 14 },
+  open: { leavesShown: false as boolean, lamp: 5.6, off: 1.6, power: 10, endSignal: 3.7 as number },
+} as const
+
+/**
  * The coordinating session's ruling F (2026-12-20, R199): what stands in the map's night's way has a body, as every
  * built thing does (src/level/geometry.ts): the checkpoint's booth, each wrecked helicopter and the town's gate stop a
  * walk and the animals, and the booth, the wrecks and the gate's shut leaves stop sight (src/core/breach/wayBodies.ts).

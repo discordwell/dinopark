@@ -1,0 +1,57 @@
+/**
+ * The coordinating session's ruling R214 (2026-12-21; night-step-42 stood 4.1 minutes at the open town's gate taking it
+ * for shut, its way out "half hidden by the red FEED platform and a barrier"): nothing stands in the town gate's way, its
+ * gap and TOWN_GATE.way's metres before and behind it. The night's look leaves out of it what it lays there
+ * (firstPersonView.ts breachScenery); a viewing platform the park built into it is not built under the map's night.
+ */
+import type { BreachLevel } from '../../contract/level.ts'
+import type { WayLevel } from '../../contract/way.ts'
+import type { Vec2 } from '../geom/vec2.ts'
+import { shapeBounds, type Collider } from '../geom/shapes.ts'
+import { TOWN_GATE } from '../data/mapNight.ts'
+import * as exact from '../geom/exactMath.ts'
+
+/** A point in the gate's own frame: `across` its line from its middle, `out` from it (positive before it, on the park's side). */
+export function gateFrame(way: Pick<WayLevel, 'town'>, p: Vec2): { readonly across: number; readonly out: number } {
+  const { at, yaw } = way.town.gate
+  const dx = p.x - at.x
+  const dz = p.z - at.z
+  return { across: dx * exact.cos(yaw) - dz * exact.sin(yaw), out: -dx * exact.sin(yaw) - dz * exact.cos(yaw) }
+}
+
+/** Whether something within `radius` of `p` stands in the town gate's way (TOWN_GATE.way). */
+export function inTheGatesWay(way: Pick<WayLevel, 'town'>, p: Vec2, radius = 0): boolean {
+  const { across, out } = gateFrame(way, p)
+  return Math.abs(across) <= TOWN_GATE.way.half + radius && Math.abs(out) <= TOWN_GATE.way.out + radius
+}
+
+/** Whether a collider reaches into the gate's way: any point of a grid over its bounds, a metre or finer, in it. */
+export function reachesTheGatesWay(way: Pick<WayLevel, 'town'>, c: Collider): boolean {
+  const b = shapeBounds(c.shape)
+  const nx = Math.max(1, Math.ceil(b.max.x - b.min.x))
+  const nz = Math.max(1, Math.ceil(b.max.z - b.min.z))
+  for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) if (inTheGatesWay(way, { x: b.min.x + ((b.max.x - b.min.x) * i) / nx, z: b.min.z + ((b.max.z - b.min.z) * j) / nz })) return true
+  return false
+}
+
+/** The viewing platform a collider belongs to (its legs, stairs, exhibit sign), or null. */
+const platformOf = (c: Collider): number | null => {
+  const m = /^(?:view|signBoard:view):(\d+)(?::|$)/.exec(c.id)
+  return m === null ? null : Number(m[1])
+}
+
+/** Under the map's night: the level with no viewing platform that reaches into the town gate's way (WayLevel.cleared). */
+export function clearTheGatesWay<L extends BreachLevel & { readonly way: WayLevel }>(level: L): L {
+  if (TOWN_GATE.way.out <= 0) return level
+  const cleared = new Set<number>()
+  for (const c of level.geometry.colliders) {
+    const id = platformOf(c)
+    if (id !== null && !cleared.has(id) && reachesTheGatesWay(level.way, c)) cleared.add(id)
+  }
+  if (cleared.size === 0) return level
+  const colliders = level.geometry.colliders.filter((c) => {
+    const id = platformOf(c)
+    return id === null || !cleared.has(id)
+  })
+  return { ...level, geometry: { ...level.geometry, colliders }, way: { ...level.way, cleared: [...cleared].sort((a, b) => a - b) } }
+}

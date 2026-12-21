@@ -24,6 +24,7 @@ import { moveCircle } from '../geom/move.ts'
 import { costFrom, fieldTo } from './way.ts'
 import { openingPoint } from './opening.ts'
 import { groundWaysOut, mendApproaches } from './wayApproach.ts'
+import { clearTheGatesWay } from './gateWay.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
 import { atTheGate, gateNameInView, inView, onThing, signPosts, wayColliders } from './wayBodies.ts'
 import { beforeBodies, withBodies } from './bodies.ts'
@@ -149,7 +150,8 @@ export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   const things = wayLevelOf(act)
   const reach = [...act.level.relays.map((r) => r.box), ...act.level.stations.map((s) => rackPoint(act.level, s.cell)), things.airfield.radio]
   const geometry = { ...act.level.geometry, colliders: [...act.level.geometry.colliders, ...wayColliders(things, reach)] }
-  const laid = { ...act.level, way: things, geometry, start: { ...act.level.start, rounds: PISTOL.rounds } }
+  // R214: and no viewing platform in the town gate's way (gateWay.ts).
+  const laid = clearTheGatesWay({ ...act.level, way: things, geometry, start: { ...act.level.start, rounds: PISTOL.rounds } })
   // Round three, step 3: the sensors the gate waits for, MAP_LIE.jobsRung of the jobs (`jobsRung`).
   const approached = mendApproaches({ ...laid, doorRelays: jobsRung(laid) })
   // R214: and from inside a fenced ground, a way out where you come to its fence on the way to each ringed place.

@@ -71,6 +71,11 @@ export interface WayLevel {
    * every point of the walk a burning lamp is in view as the night starts (src/core/breach/wayLamps.ts). Absent: none needed.
    */
   readonly lamps?: readonly SiteCell[]
+  /**
+   * R214 (src/core/breach/gateWay.ts `clearTheGatesWay`): the viewing platforms the map's night does not build, each one
+   * that stood in the town gate's way (its gap and TOWN_GATE.way's metres before and behind it). Absent: none.
+   */
+  readonly cleared?: readonly number[]
 }
 
 /** A place's name where it stands (WayLevel.signs): a board on two posts (the airfield's, each sensor's) or the town's gate's lintel. */
