@@ -2426,3 +2426,7 @@ Three night lanes, a new rules lane and an art job share dinopark-w4 (load 11 to
 
 ## 2026-12-21T15:07Z home published b0b16a2a
 - The owner's side published b0b16a2a (version.txt 2026-12-21T14:24Z) and pushed its status commit e0a3f5eb. Trunk fast-forwarded; I launch and publish nothing.
+
+## 2026-12-21T17:07Z: one commit from home, fast-forwarded
+
+`e7d750434` (docs/play: three agent playtesters replay the map's night on b0b16a2a0, accounts night-step-41, 42, 43). Documents only; nothing built, nothing published by me. Live is still the home side's b0b16a2a0. 35 addenda; IDLE stands; disk 41%.
