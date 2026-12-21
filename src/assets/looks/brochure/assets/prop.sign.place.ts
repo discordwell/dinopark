@@ -26,7 +26,7 @@ import { Cut, define, gold, ink, instance, lettering, PI, tile } from '../kit.ts
  * stroke more than one, a letter's opening and the gap between letters about one (look-shots r1: at a cap of 1.04 m and
  * the cast strokes, they fell between rows at 20 m).
  */
-const BOARD = { tall: 2, rim: 0.1, cap: 1.3, stroke: 0.22, proud: 0.05, glow: '#fff1c6' } as const
+export const BOARD = { tall: 2, rim: 0.1, cap: 1.3, stroke: 0.22, proud: 0.05, glow: '#fff1c6' } as const
 
 export default define('prop.sign.place', (press, variant) => {
   const sign = placeSign(variant)
