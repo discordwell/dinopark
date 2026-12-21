@@ -70,6 +70,8 @@ export interface QuietRow {
   readonly metres: number
   /** R215: the pairs the quiet sent this night. */
   readonly sent: number
+  /** Each sending: its minute, how near the pair came to the place it was sent to, and to the player, metres. */
+  readonly sendings: readonly { readonly minute: number; readonly toPlace: number; readonly toYou: number }[]
   /** Minutes in a station or below. */
   readonly sheltered: number
 }
@@ -102,6 +104,7 @@ export function quietNight(policy: NightPolicy, place: string, seedArg: number |
   let lastSecond = 0
   let sent = 0
   const sentIds = new Set<number>()
+  const sendings: { minute: number; ids: number[]; to: { x: number; z: number }; nearest: number; nearestYou: number }[] = []
   let wasMode: readonly string[] = []
   /** The lasting sounds going now, by name (HELD in tools/sound/ears.ts). */
   const open = new Map<string, number>([['animal.feed', 0], ['animal.coming', 0], ['animal.growl:held', 0], ['animal.stun', 0]])
@@ -117,7 +120,21 @@ export function quietNight(policy: NightPolicy, place: string, seedArg: number |
     if (last !== null) metres += Math.hypot(p.x - last.x, p.z - last.z)
     last = p
     // R215's pairs: those that went to searching on the tick the quiet's count rose.
-    if ((b.quiet?.sent ?? 0) > sent) b.actors.forEach((a, id) => a.mode === 'search' && wasMode[id] !== 'search' && sentIds.add(id))
+    if ((b.quiet?.sent ?? 0) > sent) {
+      const ids = b.actors.flatMap((a, id) => (a.mode === 'search' && wasMode[id] !== 'search' ? [id] : []))
+      for (const id of ids) sentIds.add(id)
+      const to = ids.length === 0 ? undefined : b.actors[ids[0]!]!.searchAt
+      if (to !== undefined) sendings.push({ minute: Math.round((t / 60) * 100) / 100, ids, to, nearest: Infinity, nearestYou: Infinity })
+    }
+    const now = sendings.at(-1)
+    if (now !== undefined) {
+      for (const id of now.ids) {
+        const a = b.actors[id]!
+        if (a.mode === 'dead' || a.mode === 'feeding') continue
+        now.nearest = Math.min(now.nearest, Math.hypot(a.at.x - now.to.x, a.at.z - now.to.z))
+        now.nearestYou = Math.min(now.nearestYou, Math.hypot(a.at.x - p.x, a.at.z - p.z))
+      }
+    }
     sent = b.quiet?.sent ?? 0
     wasMode = b.actors.map((a) => a.mode)
     const hunting = (who: string | null): boolean => {
@@ -220,6 +237,7 @@ export function quietNight(policy: NightPolicy, place: string, seedArg: number |
     jobsDone: s.jobsDone,
     metres: Math.round(metres),
     sent,
+    sendings: sendings.map((s) => ({ minute: s.minute, toPlace: Math.round(s.nearest), toYou: Math.round(s.nearestYou) })),
     sheltered: round2(sheltered.size / 60),
   }
 }

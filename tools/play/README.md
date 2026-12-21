@@ -93,6 +93,27 @@ look (`LookData` and its `text`) and returns an act's words (`do=walk&dir=12&ms=
 sees only what you would. A night still on at `--minutes` (45) is stopped and its row says so. `--out` keeps
 each night's transcript under `<dir>/<place>-<seed>`.
 
+## A lost player, and what a night sounds like
+
+```sh
+node tools/play/quiet.ts --policy=lost --places=compact,sprawling,exposed --seeds=1-10 [--minutes=25] [--quiet=0] [--json]
+node tools/play/quiet.ts --policy=replay:<shots/played.json> --places=compact --seeds=- --minutes=40
+```
+
+The scripted first-timer walks the short way and is out in about 14 minutes, so its nights do not show a quiet that a
+lost person meets. `lost` (`lost.ts`) is that same player, but after half its readings of the map it takes the way it
+faces wrong, as three agent playtesters did (`docs/play/night-step-41` to `-43`). `replay:` walks the path of a step-mode
+night's own record (`op=played`), at the person's pace, fighting as the first-timer does.
+
+Each night is heard through the game's sound engine with no sound made. A row gives the longest stretch with no animal
+heard; by five minutes, the share of seconds with an animal heard, with a hunting one heard, and with one within 40 m;
+each blow with the rounds in hand, whether its striker growled first and whether it was of a pair the quiet sent (R215);
+men lost, deaths, jobs. Seconds inside a station are left out of a silent stretch. `--quiet=0` plays with R215 off.
+
+What it cannot tell you: a sound counted as heard is over the tool's own line of loudness, not proved to stand out of the
+rain. And the scripted players leave when an animal searches near them (R87), which a person does not know to do, so the
+`lost` and first-timer rows show fewer blows from a searching pair than a person takes; the replays do not leave.
+
 ## The held map's circle and fan
 
 ```sh
