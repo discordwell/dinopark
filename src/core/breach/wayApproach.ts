@@ -21,6 +21,7 @@ import type { WayLevel } from '../../contract/way.ts'
 import { WAY_APPROACH } from '../data/mapNight.ts'
 import { costFrom, fieldTo } from './way.ts'
 import { doorRelaysOf } from './power.ts'
+import { beforeBodies } from './bodies.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { distance, sub, type Vec2 } from '../geom/vec2.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
@@ -94,19 +95,25 @@ const clearTo = (level: BreachLevel, near: Vec2, to: Vec2): boolean => {
   return true
 }
 
-/** Every approach to every place, from the checkpoint and from each other place. */
+/**
+ * Every approach to every place, from the checkpoint and from each other place. R212 (ruling S): the walker on the straight
+ * line steps round a kiosk, a parasol's table, a post, a palm or a station's walls and goes on (the night's bodies,
+ * src/core/breach/bodies.ts), so the line is read on the level as it stood before them; the walk from where it came near
+ * is the level's own.
+ */
 export function approaches(level: BreachLevel): readonly Approach[] {
   const way = level.way
   if (way === undefined) return []
   const places = wayPlaces(level)
   const froms: readonly WayPlace[] = [{ kind: 'checkpoint', at: way.checkpoint.desk }, ...places]
   const out: Approach[] = []
+  const line = beforeBodies(level)
   for (const to of places) {
     for (const from of froms) {
       if (from === to || distance(from.at, to.at) < 1e-6) continue
-      const near = comesNear(level, from.at, to.at, WAY_APPROACH.nearMetres)
+      const near = comesNear(line, from.at, to.at, WAY_APPROACH.nearMetres)
       const straight = near === null ? 0 : distance(near, to.at)
-      const walk = near === null ? 0 : clearTo(level, near, to.at) ? straight : costFrom(level, fieldTo(level, to.at, 1), near)
+      const walk = near === null ? 0 : clearTo(line, near, to.at) ? straight : costFrom(level, fieldTo(level, to.at, 1), near)
       out.push({ to, from, near, straight, walk })
     }
   }
@@ -182,7 +189,8 @@ export function leavings(level: BreachLevel): readonly Leaving[] {
   const way = level.way
   if (way === undefined) return []
   const from = way.checkpoint.back?.at ?? way.checkpoint.desk
-  const set = levelColliders(level)
+  // R212: a body of the night's (a post, a palm, a kiosk, a station's walls) is stepped round, as `approaches` reads it.
+  const set = levelColliders(beforeBodies(level))
   const firsts: readonly WayPlace[] = [{ kind: 'airfield', at: way.airfield.radio }, { kind: 'town', at: way.town.at }]
   return firsts.map((to) => {
     const straight = distance(from, to.at)

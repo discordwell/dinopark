@@ -244,4 +244,9 @@ export const NIGHT_BODIES = {
   ] as readonly (readonly [number, number, number, number, boolean])[],
   regulation: { half: 1, depth: 0.42 },
   exhibit: { half: 1.2, depth: 0.8 },
+  /**
+   * The plain night's lead (src/core/breach/lead.ts leadToward): round a body the way turns in short stretches, and the aim
+   * slides on past a turn within a stride along at most this many of them, as far as a straight walk goes.
+   */
+  stretches: 3,
 } as const

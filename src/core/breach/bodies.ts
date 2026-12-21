@@ -86,9 +86,29 @@ export function nightBodies(level: BreachLevel, park: ParkState, risk?: RiskReco
 
 const isBody = (c: Collider): boolean => c.id.startsWith('body:')
 
-/** The level without R212's bodies. */
+/** The level without R212's bodies laid here. */
 export function withoutBodies(level: BreachLevel): BreachLevel {
   return level.geometry.colliders.some(isBody) ? { ...level, geometry: { ...level.geometry, colliders: level.geometry.colliders.filter((c) => !isBody(c)) } } : level
+}
+
+/** Every body R212 lays: here (`body:`), and with the park's buildings (`stationBody:`, `signBoard:`, geometry.ts). */
+export const isNightBody = (c: Collider): boolean => isBody(c) || c.id.startsWith('stationBody:') || c.id.startsWith('signBoard:')
+
+const beforeMemo = new WeakMap<BreachLevel, BreachLevel>()
+
+/**
+ * The level as it stood before R212 (no body of the ruling's), memoised per level so its walking grid is built once: for
+ * a measure that walks a straight line and means by "stopped" a fence or a building in the way, which a kiosk, a post, a
+ * palm or a station's walls on the line are not (one steps round them and goes on).
+ */
+export function beforeBodies(level: BreachLevel): BreachLevel {
+  if (!level.geometry.colliders.some(isNightBody)) return level
+  let bare = beforeMemo.get(level)
+  if (!bare) {
+    bare = { ...level, geometry: { ...level.geometry, colliders: level.geometry.colliders.filter((c) => !isNightBody(c)) } }
+    beforeMemo.set(level, bare)
+  }
+  return bare
 }
 
 /** `level` (laid for `park`) with R212's bodies for what its night now draws, in place of any it had. */
