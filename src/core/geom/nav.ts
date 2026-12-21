@@ -17,11 +17,22 @@ export interface NavGrid extends SquareGrid {
  * A cell is walkable when an agent of `agentRadius` centred anywhere in it touches nothing that
  * blocks movement, so a path through walkable cells is clear for that agent.
  */
-export function buildNavGrid(set: ColliderSet, bounds: Bounds, cellSize: number, agentRadius: number): NavGrid {
+export function buildNavGrid(set: ColliderSet, bounds: Bounds, cellSize: number, agentRadius: number, solids: readonly Bounds[] = []): NavGrid {
   const grid = { origin: bounds.min, cellSize }
   const cols = Math.ceil((bounds.max.x - bounds.min.x) / cellSize)
   const rows = Math.ceil((bounds.max.z - bounds.min.z) / cellSize)
   const blocked = new Uint8Array(cols * rows)
+  // `solids`: whole footprints no way enters (a cell whose centre is inside one), though a walker narrower than the agent may.
+  for (const s of solids) {
+    const lo = cellOf(grid, s.min)
+    const hi = cellOf(grid, s.max)
+    for (let j = Math.max(0, lo.j); j <= Math.min(rows - 1, hi.j); j++) {
+      for (let i = Math.max(0, lo.i); i <= Math.min(cols - 1, hi.i); i++) {
+        const p = cellCenter(grid, { i, j })
+        if (p.x >= s.min.x && p.x <= s.max.x && p.z >= s.min.z && p.z <= s.max.z) blocked[j * cols + i] = 1
+      }
+    }
+  }
   // No point of a cell is farther than half its diagonal from its centre.
   const clearance = agentRadius + cellSize * Math.SQRT1_2
   for (const c of set.colliders) {
