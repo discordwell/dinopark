@@ -204,6 +204,9 @@ describe('a relay and a station answer from all four sides, as a person meets th
       for (const [dx, dz] of [[0, 1], [1, 0], [0, -1], [-1, 0]] as const) {
         const at = { x: c.x + dx * m, z: c.z + dz * m }
         if (!free(at)) continue
+        // R212: as a relay's face above, a side with something in the way of the straight walk to the station's cell (a
+        // deck's exhibit sign, a palm, now solid) is met from elsewhere.
+        if (!Array.from({ length: Math.floor(m / 2) }, (_, k) => ({ x: at.x - dx * k, z: at.z - dz * k })).every(free)) continue
         expect(walkAt(door, at, c, 10, (s) => s.breach.player.inside === st.cell), `${name} station ${st.cell} from ${dx},${dz}`).toBe(true)
       }
     }

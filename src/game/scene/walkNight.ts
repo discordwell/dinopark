@@ -7,32 +7,19 @@
  * relay's box, its cable's lamp, a station's door) is left out, never moved, so the layout stays the day's.
  */
 import type { EntityView, MeadowView, SceneryView } from '../../contract/view.ts'
-import { insideOutline } from '../../core/breach/wayBodies.ts'
-import { DRESSING, LEFT_NIGHT } from '../../core/data/look.ts'
 import { meadowFlowers } from '../builder/island.ts'
 import { besideLife, walkLife } from '../builder/walkLife.ts'
 
 /**
- * `standing` is the night's scenery; `laid` the day's pieces as the night leaves them. A kiosk at night is lit
- * (prop.ices casts its own pool), so a banner post the survey put up within `DRESSING.banner.clearOfPool` of a
- * standing kiosk comes down and the kiosk stays: round nine's debt, the survey (dressing.ts bannerPosts) runs
- * in the rules' view, which never sees the walk's kiosks.
+ * `standing` is the night's scenery; `laid` the day's pieces as the night leaves them, with the meadow's flowers. Which
+ * of the walk's pieces stand, and which banner posts come down beside a standing kiosk, is the rules' (`life`, the
+ * scenery's, src/core/view/walkLife.ts `nightLife`): ruling S (R212) gives the kiosks, parasols, flags and Pip signs
+ * bodies, so what is drawn here is what stops you.
  */
-/**
- * Map night round four (the coordinating session's ruling O, R208): and none of the walk's life inside `clear`
- * (SceneryView.clearAtNight: in front of the town gate's names under the map's night), where bunting and its two
- * swallowtails stood 7 m before the lintel's name on compact and exposed.
- */
-export function walkNight(site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }, meadow: MeadowView, given: readonly EntityView[], clear: SceneryView['clearAtNight'] = []): { standing: EntityView[]; laid: EntityView[] } {
-  const life = walkLife(site, meadow)
-  const flowers = besideLife(meadowFlowers(site, meadow), life.day)
-  const isFixture = (e: EntityView) => !e.asset.startsWith('ground.') && !e.asset.startsWith('plant.') && !e.asset.startsWith('tile.') && !e.asset.startsWith('fence.')
-  const isBanner = (e: EntityView) => e.key.startsWith('banner:')
-  const clearOf = (fixtures: readonly EntityView[]) => (p: EntityView) => fixtures.every((e) => Math.hypot(e.at.x - p.at.x, e.at.z - p.at.z) > LEFT_NIGHT.clearMetres)
-  // The kiosks that stand clear of every fixture but the banners, each a pool of its own.
-  const kiosks = life.night.filter((e) => e.asset === 'prop.ices').filter(clearOf(given.filter((e) => isFixture(e) && !isBanner(e))))
-  const standing = given.filter((e) => !isBanner(e) || kiosks.every((k) => Math.hypot(k.at.x - e.at.x, k.at.z - e.at.z) >= DRESSING.banner.clearOfPool))
-  const outside = (p: EntityView) => clear.every((o) => !insideOutline(o, p.at))
-  const laid = [...life.night.filter(clearOf(standing.filter(isFixture))).filter(outside), ...flowers].map((e) => ({ ...e, key: `night:${e.key}` }))
+export function walkNight(site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }, meadow: MeadowView, given: readonly EntityView[], life: NonNullable<SceneryView['life']>): { standing: EntityView[]; laid: EntityView[] } {
+  const flowers = besideLife(meadowFlowers(site, meadow), walkLife(site, meadow).day)
+  const down = new Set(life.down)
+  const standing = given.filter((e) => !down.has(e.key))
+  const laid = [...life.laid, ...flowers].map((e) => ({ ...e, key: `night:${e.key}` }))
   return { standing, laid }
 }

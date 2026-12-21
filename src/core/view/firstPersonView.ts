@@ -29,7 +29,7 @@ import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomScenery, roomViewOf, zonePen } from './roomView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
-import { beforeTheGatesName, gateClearOutlines } from '../breach/wayBodies.ts'
+import { beforeTheGatesName } from '../breach/wayBodies.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { heldHome, penCentre } from '../breach/animals/spawn.ts'
@@ -40,6 +40,7 @@ import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { meadowOf, parkEntities, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
+import { nightLife } from './walkLife.ts'
 import { mapRaisedFor, openingFrame, openingScenery, paperGoingDown, standsOnTheSet } from './opening.ts'
 import { leadOf, litWayOf, type Lead } from '../breach/lead.ts'
 import { mindedNow, seenDown } from '../breach/hits.ts'
@@ -294,6 +295,14 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
   const led = withLeads(level, lamps)
   lampMemo.set(level, led)
   return led
+}
+
+/**
+ * R212 (ruling S): the walk's lamp posts as the level lays them (`lamp:<cell>`), drawn all night lit or dead, for their
+ * bodies (src/core/breach/bodies.ts); a station's own lamp, drawn only while the station is lit, is not among them.
+ */
+export function walkLampPosts(level: BreachLevel, park: ParkState): readonly { readonly key: string; readonly at: Vec2 }[] {
+  return walkLamps(level, park).filter((l) => l.station === undefined).map((l) => ({ key: l.key, at: { x: l.at.x, z: l.at.z } }))
 }
 
 /**
@@ -553,8 +562,10 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const pens = park.pens.map((p) => ({ pen: p.id, species: p.species, x: cellX(p.corner) * m, z: cellY(p.corner) * m, span: penSide(p) * m }))
   // Look round twenty-six (stranger U: "Fences at night are invisible walls"): a pale cap along what stops the walk.
   const caps = railCaps(level.geometry.colliders)
-  const clear = way === undefined ? [] : gateClearOutlines(way)
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, pens, animals: level.animals, ...(plan ? { plan } : {}), ...(clear.length > 0 ? { clearAtNight: clear } : {}) }
+  // R212 (ruling S): the walk's life as the night leaves it, here where the rules can give it bodies (src/core/breach/bodies.ts).
+  // Map night round four (R208): none of it in front of the town gate's names.
+  const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p) => way !== undefined && beforeTheGatesName(way, p))
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, pens, animals: level.animals, life, ...(plan ? { plan } : {}) }
 }
 
 /**

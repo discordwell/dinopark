@@ -11,7 +11,7 @@ import type { SiteCell } from '../contract/ids.ts'
 import type { BreachLevel, CellKind, LevelGeometry } from '../contract/level.ts'
 import type { ParkState, PublicPark, ViewState } from '../contract/park.ts'
 import { GROUND } from '../core/data/breach.ts'
-import { LEVEL, LEVEL_WORLD } from '../core/data/level.ts'
+import { LEVEL, LEVEL_WORLD, NIGHT_BODIES } from '../core/data/level.ts'
 import { OPENING_PLAN } from '../core/data/opening.ts'
 import { SITE } from '../core/data/scale.ts'
 import { createColliderSet, type ColliderSet } from '../core/geom/colliders.ts'
@@ -387,6 +387,29 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
         }
     const st = p.stairs
     if (st) for (const s of [-1, 1]) wall(`view:${view.id}:stairs:${s}`, world(s * st.x, st.fromZ), world(s * st.x, st.toZ), st.width, false)
+    // R212 (ruling S): its exhibit sign's board.
+    if (NIGHT_BODIES.on) {
+      const e = NIGHT_BODIES.exhibit
+      const sx = (assetSpec('platform.viewing').size[0] as number) / 2
+      wall(`signBoard:view:${view.id}`, world(sx - e.half + e.depth / 2, 0), world(sx + e.half - e.depth / 2, 0), e.depth, false)
+    }
+  }
+
+  // The coordinating session's ruling S (2026-12-21, R212; NIGHT_BODIES): what a park's stations and viewing decks stand
+  // with is solid where the night draws it, laid here with the park's own buildings so a job's pad keeps clear of it: each
+  // station's walls and counter (station.security at its cell's middle, its front +Z), the regulation sign beside it
+  // (its middle at the station's width east and half that south, as breachScenery stands it), and each deck's exhibit
+  // sign (on the platform's local X at half the platform's width, as viewEntities stands it).
+  if (NIGHT_BODIES.on) {
+    for (const s of park.stations) {
+      const c = cellCentreWorld(s, m)
+      NIGHT_BODIES.station.forEach(([x0, x1, z0, z1, sight], i) =>
+        colliders.push({ id: `stationBody:${s}#${i}`, shape: { kind: 'box', min: { x: c.x + x0, z: c.z + z0 }, max: { x: c.x + x1, z: c.z + z1 } }, blocksMove: true, blocksSight: sight }))
+      const w = assetSpec('station.security').size[0] as number
+      const r = NIGHT_BODIES.regulation
+      const at = { x: c.x + w, z: c.z + w / 2 }
+      wall(`signBoard:station:${s}`, { x: at.x - r.half + r.depth / 2, z: at.z }, { x: at.x + r.half - r.depth / 2, z: at.z }, r.depth, false)
+    }
   }
 
   // r74: trunks in forest cells.
@@ -504,6 +527,15 @@ export const BLOCKERS: readonly { readonly id: RegExp; readonly kind: BlockerKin
   { id: /^way:gate:/, kind: 'townGate', reads: 'line' },
   // R194 (A): the posts of the airfield's sign.
   { id: /^way:sign:/, kind: 'sign', reads: 'solid' },
+  // R212 (S), every night (src/core/breach/bodies.ts): a kiosk, a parasol's table and stools, a lamp's, a banner's or a
+  // flag's post, a signpost or sign, a palm's trunk, a station's walls and counter.
+  { id: /^body:stall:/, kind: 'stall', reads: 'solid' },
+  { id: /^body:table:/, kind: 'table', reads: 'solid' },
+  { id: /^body:(post|pole):/, kind: 'post', reads: 'solid' },
+  { id: /^body:signpost:/, kind: 'signpost', reads: 'solid' },
+  { id: /^body:trunk:/, kind: 'trunk', reads: 'solid' },
+  { id: /^stationBody:/, kind: 'station', reads: 'solid' },
+  { id: /^signBoard:/, kind: 'signpost', reads: 'solid' },
 ]
 
 export function blockerKindOf(collider: Pick<Collider, 'id' | 'blocksMove'>): (typeof BLOCKERS)[number] | null {

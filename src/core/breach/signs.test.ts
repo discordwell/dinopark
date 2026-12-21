@@ -19,7 +19,8 @@ import { nextOpeningInput } from '../scripted/breachBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { referencePark, REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
 import { breachView } from '../view/firstPersonView.ts'
-import { levelColliders } from '../../level/geometry.ts'
+import { cellCentre, levelColliders } from '../../level/geometry.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
 import { withWay } from './mapNight.ts'
 
 function armed(name: (typeof REFERENCE_PARK_NAMES)[number]): BreachAct {
@@ -58,9 +59,16 @@ describe.each(REFERENCE_PARK_NAMES)('R194 (A) on %s', (name) => {
     for (const w of way.airfield.wrecks) expect(distance(airfield.at, w.at)).toBeLessThan(PLACE_SIGNS.readMetres / 2)
     expect(lineOfSight(levelColliders(start.level), airfield.at, way.airfield.radio)).toBe(true)
     expect([town.at, town.yaw]).toEqual([way.town.gate.at, way.town.gate.yaw])
-    // Coming the way the apron faces, it is in sight and read from its reading distance in.
+    // Coming the way the apron faces, it is in sight and read from its reading distance in. R212: from where a walker
+    // stands, not inside a station's walls (on compact the line's last point is a station's middle, its east wall between).
+    const inStation = (p: { x: number; z: number }) => start.level.stations.some((st) => {
+      const c = cellCentre(start.level, st.cell)
+      const [w, , l] = assetSpec('station.security').size
+      return Math.abs(p.x - c.x) < w / 2 && Math.abs(p.z - c.z) < l / 2
+    })
     for (const d of [10, 20, PLACE_SIGNS.readMetres - 1]) {
       const p = add(airfield.at, scale(forward(airfield.yaw), d))
+      if (inStation(p)) continue
       expect(lineOfSight(levelColliders(start.level), p, airfield.at), `${d} m out`).toBe(true)
     }
   })

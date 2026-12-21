@@ -180,7 +180,7 @@ was seen on the real screen in step mode; the frames are kept with the session t
   (`boardHalf`), the word lit whole on all four sides; the airfield's at 7 m, a sensor's at 6.5 m, compact's first
   sensor (beside the airfield's) low at 3.3 m (`PLACE_SIGNS.board.y`, the variant's `beside`). The heights came from
   `tools/sign-height.ts`. The gate carries TOWN over GATE on each end wall (`endPlate`). No walk lamp, banner post or
-  walk's life before the gate's names (`gateClearOutlines`, `SceneryView.clearAtNight`, `bannerPosts`' keep-out).
+  walk's life before the gate's names (`gateClearOutlines`, `nightLife`'s keep-out in `SceneryView.life`, `bannerPosts`' keep-out).
 - **Shot at every ring of the three test parks, 16 directions, 26 m and 12 m out, the words aimed 8 degrees over the
   middle:** the whole word reads at game size in 187 of 245 shots at 26 m (part of it in 45, none in 13) and 214 of 251 at
   12 m (16, 21). What stands in the way: at 26 m a banner post or a palm's trunk near you, a feeding deck's frame, and a

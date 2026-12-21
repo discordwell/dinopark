@@ -26,7 +26,7 @@ import { breachScenery, breachView } from '../view/firstPersonView.ts'
 import { withWay } from './mapNight.ts'
 import { wrapAngle } from './player.ts'
 import { signFaces, signRead } from './ringSight.ts'
-import { beforeTheGatesName, gateNameFaces, gateNameInView, onThing } from './wayBodies.ts'
+import { beforeTheGatesName, gateClearOutlines, gateNameFaces, gateNameInView, onThing } from './wayBodies.ts'
 
 const yawTo = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
 
@@ -91,11 +91,13 @@ describe.each(REFERENCE_PARK_NAMES)('R208 (O) and R209 (P) on %s', (name) => {
     const faces = gateNameFaces(way)
     expect(faces.map((f) => wrapAngle(f.yaw - gate.yaw))).toEqual([0, wrapAngle(Math.PI), Math.PI / 2, -Math.PI / 2].map(wrapAngle))
     for (const f of faces.slice(2)) expect(distance(f.middle, gate.at)).toBeCloseTo(PLACE_SIGNS.gateEnd.out, 6)
-    // No lamp post or banner's post in front of a name, nor of the walk's life laid there (SceneryView.clearAtNight).
+    // No lamp post or banner's post in front of a name, nor of the walk's life laid there (SceneryView.life), nor a body
+    // standing where none of these is drawn (R212).
     const scenery = breachScenery(start.level, start.park, start.risk)
     const posts = [...scenery.entities, ...breachView(start, []).entities].filter((e) => e.asset === 'prop.lamp')
     expect(posts.filter((e) => beforeTheGatesName(way, e.at)).map((e) => e.key)).toEqual([])
-    expect(scenery.clearAtNight?.length).toBe(2)
+    expect(scenery.life!.laid.filter((e) => beforeTheGatesName(way, e.at)).map((e) => e.key)).toEqual([])
+    expect(gateClearOutlines(way).length).toBe(2)
   })
 
   it('the gate is found from its end, its name read there, and from its back; not with it out of the frame or past reading distance', () => {

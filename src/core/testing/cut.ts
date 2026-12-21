@@ -13,6 +13,7 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { OpenPark, ParkState, PublicPark, RiskRecord } from '../../contract/park.ts'
 import { generateBreachLevel } from '../../level/generate.ts'
 import { advanceBreach } from '../acts/breach.ts'
+import { withBodies } from '../breach/bodies.ts'
 import { startBreach } from '../breach/start.ts'
 import { FUNDING } from '../data/economy.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
@@ -131,7 +132,8 @@ export function cutAt(state: GameState): Cut {
     after && open.ipo !== null && open.operations !== null
       ? { ...open, operations: { ...open.operations, bridgeRounds: open.ipo.reached ? open.operations.bridgeRounds : 2 }, ipo: open.ipo }
       : atTheBell(open, risk)
-  const level = generateBreachLevel(publicPark, risk, seed)
+  // R212 (ruling S): what the night draws as solid has a body from the first tick.
+  const level = withBodies(generateBreachLevel(publicPark, risk, seed), publicPark, risk)
   const act: BreachAct = { version: 1, act: 'breach', seed, park: publicPark, risk, level, breach: startBreach(publicPark, risk, level) }
   return { act, supplied }
 }

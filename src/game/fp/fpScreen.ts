@@ -76,7 +76,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // art/exhibits: each pen is its exhibit, each building stands on its court (exhibits.ts).
   // art/night-life: what the animals left at a broken bay of each loose pen (actors.ts).
   // Round nine: a banner beside a lit kiosk comes down (walkNight.ts).
-  const walk = breach && scenery.plan?.meadow ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities, scenery.clearAtNight) : { standing: scenery.entities, laid: [] }
+  const walk = breach && scenery.plan?.meadow && scenery.life ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities, scenery.life) : { standing: scenery.entities, laid: [] }
   const stillViews = breach
     ? spoorStills([...riverForms(exhibitsAtNight(walk.standing, scenery.pens)), ...arrivalScenery(walk.standing), ...walk.laid], scenery.animals)
     : scenery.entities
