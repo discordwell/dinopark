@@ -256,7 +256,7 @@ export interface NightLife {
  * swallowtails stood 7 m before the lintel's name on compact and exposed. Left out here, not where the night is drawn,
  * so what R212 gives a body is what the night draws.
  */
-export function nightLife(site: Site, meadow: MeadowView, given: readonly EntityView[], boxes: readonly Vec2[], keepOut: (p: Vec2) => boolean = () => false): NightLife {
+export function nightLife(site: Site, meadow: MeadowView, given: readonly EntityView[], boxes: readonly Vec2[], keepOut: (p: Vec2, e: EntityView) => boolean = () => false): NightLife {
   const life = walkLife(site, meadow)
   const isFixture = (e: EntityView) => !e.asset.startsWith('ground.') && !e.asset.startsWith('plant.') && !e.asset.startsWith('tile.') && !e.asset.startsWith('fence.')
   const isBanner = (e: EntityView) => e.key.startsWith('banner:')
@@ -281,6 +281,6 @@ export function nightLife(site: Site, meadow: MeadowView, given: readonly Entity
     const [w, , d] = assetSpec(e.asset).size
     return signs.every((g) => exact.hypot2(g.at.x - e.at.x, g.at.z - e.at.z) > NIGHT_BODIES.exhibit.half + exact.hypot2(w, d) / 2)
   }
-  const laid = life.night.filter(clearOf([...given.filter((e) => isFixture(e) && !gone.has(e.key)).map(at), ...boxes])).filter(offPads).filter(offSigns).filter((e) => !keepOut(at(e)))
+  const laid = life.night.filter(clearOf([...given.filter((e) => isFixture(e) && !gone.has(e.key)).map(at), ...boxes])).filter(offPads).filter(offSigns).filter((e) => !keepOut(at(e), e))
   return { laid, down }
 }

@@ -14,12 +14,10 @@ import type { EntityView } from '../src/contract/view.ts'
 import type { WaySign } from '../src/contract/way.ts'
 import { ringPoints, signFaces, signRead } from '../src/core/breach/ringSight.ts'
 import { PLAYER } from '../src/core/data/breach.ts'
-import { LEFT_NIGHT } from '../src/core/data/look.ts'
 import { boardHalf, PLACE_SIGNS, WAY_PARKS } from '../src/core/data/mapNight.ts'
 import type { Vec2 } from '../src/core/geom/vec2.ts'
 import { wayParks } from '../src/core/testing/wayParks.ts'
 import { breachScenery, breachView } from '../src/core/view/firstPersonView.ts'
-import { walkLife } from '../src/game/builder/walkLife.ts'
 
 /**
  * What a drawn thing hides, as boxes in its own frame (+Z its front, metres): [x, z, wide, deep, foot, top]. Read from each
@@ -72,15 +70,6 @@ const at = Number(args.find((a) => a.startsWith('--at='))?.split('=')[1] ?? PLAC
 const HEIGHTS = Array.from({ length: 25 }, (_, i) => 3.25 + i * 0.25)
 const cap = PLACE_SIGNS.board.capMetres
 const eye = PLAYER.eyeHeight
-
-/** The walk's life as the night lays it (src/game/scene/walkNight.ts, without the meadow's flowers, which stand lower than the eye). */
-function walkAtNight(scenery: ReturnType<typeof breachScenery>): readonly EntityView[] {
-  const plan = scenery.plan
-  if (plan?.meadow === undefined) return []
-  const isFixture = (e: EntityView) => !e.asset.startsWith('ground.') && !e.asset.startsWith('plant.') && !e.asset.startsWith('tile.') && !e.asset.startsWith('fence.')
-  const fixtures = scenery.entities.filter(isFixture)
-  return walkLife(plan.site, plan.meadow).night.filter((p) => fixtures.every((e) => Math.hypot(e.at.x - p.at.x, e.at.z - p.at.z) > LEFT_NIGHT.clearMetres))
-}
 
 interface Hider { readonly group: string; readonly asset: string; readonly x: number; readonly z: number; readonly cos: number; readonly sin: number; readonly box: readonly [number, number, number, number, number, number] }
 
@@ -135,7 +124,8 @@ for (const p of wayParks(count)) {
   const way = level.way!
   const view = breachView(act, [])
   const scenery = breachScenery(level, act.park, act.risk)
-  const things = [...view.entities, ...scenery.entities, ...walkAtNight(scenery)]
+  // The walk's life as the night lays it (R212: the rules lay it, SceneryView.life).
+  const things = [...view.entities, ...scenery.entities, ...(scenery.life?.laid ?? [])]
   for (const sign of way.signs ?? []) {
     if (sign.place === 'town') continue
     const hiders = hidersOf(things, sign)

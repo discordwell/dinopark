@@ -30,6 +30,7 @@ import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare,
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { beforeTheGatesName } from '../breach/wayBodies.ts'
+import { hidesAName } from '../breach/ringSight.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { heldHome, penCentre } from '../breach/animals/spawn.ts'
@@ -284,7 +285,8 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
     // Map night round four (the coordinating session's ruling O, R208): no walk lamp's post stands in front of the town
     // gate's name under the map's night (night-step-33 read "TOWN G.TE" behind one), but one the cut leaves burning all
     // night (WayLevel.lamps), without which a stretch of walk had no burning lamp in view (optimiser 13 and 37).
-    if (level.way !== undefined && beforeTheGatesName(level.way, at) && !(level.way.lamps ?? []).includes(cell)) continue
+    // At the bodies' rejoin (WORDS_CLEAR): nor where its banner or lantern can hide a place's name, with the same exception.
+    if (level.way !== undefined && (beforeTheGatesName(level.way, at) || hidesAName(level.way, 'prop.lamp', at)) && !(level.way.lamps ?? []).includes(cell)) continue
     lamps.push({ key: `lamp:${cell}`, at: v3(at.x, lampTop, at.z), relay, colour: LOOK.lampColour, lead: 0 })
   }
   // R60, R79: a dark station is a refuge with no light of its own; a lit one's post stands while it is staffed (stationStaffed).
@@ -494,7 +496,10 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
       out.push(entity(c.id, jeep ? 'prop.jeep' : 'prop.crate', v3((min.x + max.x) / 2, 0, (min.z + max.z) / 2), jeep ? { clip: 'wreck' } : {}))
     }
   }
-  out.push(...dressLevel(level, park))
+  // At the bodies' rejoin (WORDS_CLEAR): no plant of the verges or the meadow where it can hide a place's name under the
+  // map's night (a palm's crown 8 m before exposed's AIRFIELD garbled it from the whole north side); the forests' stand.
+  const named = level.way
+  out.push(...dressLevel(level, park).filter((e) => named === undefined || !e.asset.startsWith('plant.') || e.key.startsWith('tree:') || e.key.startsWith('under:') || !hidesAName(named, e.asset, e.at, e.scale)))
   // Where a pack feeds: its carcass, and at the lab's hatchery or an incident a keeper who did not get out.
   for (const p of level.packs) {
     if (p.behaviour !== 'feeding') continue
@@ -547,7 +552,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const pools = [...out.filter((e) => e.asset === 'gate.pen').map((e) => e.at), ...level.stations.filter((s) => !s.dark).map((s) => centreOf(s.cell, m)), ...(level.way?.signs ?? []).map((s) => s.at)]
   // Map night round four (R208): nor a banner's post in front of the town gate's name, where it stands elsewhere if it can.
   const way = level.way
-  out.push(...bannerPosts(level, park, pools, (p) => way !== undefined && beforeTheGatesName(way, p, 'banner')).posts)
+  out.push(...bannerPosts(level, park, pools, (p) => way !== undefined && (beforeTheGatesName(way, p, 'banner') || hidesAName(way, 'prop.lamp', p))).posts)
 
   // R51: the command center is the opening's set; nothing of the park stands inside it.
   // Look round twenty-eight, step 5: the water's bank rail (art/night-bodies), from the water's own colliders.
@@ -566,7 +571,8 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const caps = railCaps(level.geometry.colliders)
   // R212 (ruling S): the walk's life as the night leaves it, here where the rules can give it bodies (src/core/breach/bodies.ts).
   // Map night round four (R208): none of it in front of the town gate's names.
-  const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p) => way !== undefined && beforeTheGatesName(way, p))
+  // At the bodies' rejoin (WORDS_CLEAR): nor where it can hide a place's name.
+  const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p, e) => way !== undefined && (beforeTheGatesName(way, p) || hidesAName(way, e.asset, p, e.scale)))
   return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, pens, animals: level.animals, life, ...(plan ? { plan } : {}) }
 }
 

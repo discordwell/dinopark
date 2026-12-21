@@ -395,6 +395,39 @@ export const boardY = (sign: { readonly place: 'airfield' | 'sensor'; readonly b
 export const boardHalf = (name: string): number => (name.length * PLACE_SIGNS.board.letterMetres) / 2 + PLACE_SIGNS.board.endMetres
 
 /**
+ * The coordinating session's ask at the bodies' rejoin (2026-12-21, R212 with R208): R208 kept the town gate's own lamps,
+ * banners and walk's life from in front of its names (PLACE_SIGNS.gateClear); a check of the screen then found, on
+ * exposed, a palm 8 m before the AIRFIELD sign whose crown, unseen against the night sky, garbled the word from the whole
+ * north side, and fronds cutting the R of a sensor's sign. Nothing drawn for the park's look that can hide a place's name
+ * stands where it can hide it from where the name is read (in front of a face, within PLACE_SIGNS.readMetres, no more
+ * than gateName.offSquareDegrees off square-on): the plants of the verges and the meadow, the walk's life, the banners
+ * and the walk lamps (but one the cut leaves burning all night). What the park built stays: its buildings, stations,
+ * platforms, pens and what grows inside them, its forests. `on: false` undoes it.
+ *
+ * `parts`: what of each thing can hide a word, per unit of its scale, as discs round its foot: [half wide, foot, top],
+ * metres, read from its art (src/assets/looks/brochure/assets; tools/sign-height.ts HIDES). A thing whose part rises from
+ * the ground hides a word from anyone just behind it, as far out as the word is read; a raised part (a crown, a canopy,
+ * a lantern) only as far out as a sight that reaches the word's top passes under it (src/core/breach/ringSight.ts
+ * `hidesAName`). Posts and trunks, thinner than a letter, are left to R208's own rule.
+ */
+export const WORDS_CLEAR = {
+  on: true as boolean,
+  parts: {
+    // A palm's crown, a sea almond's, a clump of heliconia.
+    'plant.areca': [[2.5, 5.5, 8.5]],
+    'plant.sea-almond': [[4.25, 3.5, 7.5]],
+    'plant.heliconia': [[2, 0, 4.8]],
+    // The kiosk with its scoop, the sunshade's canopy, a pair of flags with their bunting, the Pip signpost's board.
+    'prop.ices': [[2.5, 0, 5.38]],
+    'prop.parasol': [[2.19, 2.36, 3.27]],
+    'prop.flags': [[2.47, 1.45, 5.2]],
+    'prop.sign.pip': [[0.75, 2.5, 3.5]],
+    // A lamp's or a banner's post: its banner and its lantern.
+    'prop.lamp': [[0.82, 2.75, 5.14], [0.3, 5.5, 7]],
+  } as Readonly<Record<string, readonly (readonly [number, number, number])[]>>,
+} as const
+
+/**
  * R178 (1): the radio at the airstrip answers a press with one of his two lines: with an aviary, the first; on a storm
  * night, the second. No park has an aviary yet, so every night built now is a storm night.
  */
