@@ -478,8 +478,12 @@ export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
  * quarter in the dark. Tone and place it so the eye goes to the dark first"; .audit/r30/pistol-before): the pistol and its
  * hand hang `at` (eye metres: +x right, +y up) from the kit's carry, lower and further right, and the pistol takes `tone`
  * of the light it would (LOOK_HELD_TONE in the kit's press, a marked edit). [mine] Undo: at 0, 0, 0 and tone 1.
+ * `restDrop` (R218, the coordinating session's, 2026-12-21): on the long walk the pistol and its hand hang this much lower
+ * than at the ready, not the rifle's HANDS.drop: lowered that far the pistol (already `at` lower and further right) left
+ * the frame, and a player held it unseen until it was fired (the cold check's frames 645 to 655: the pistol drawn by
+ * itself after the rifle's last round, and the pistol held from the start, showed nothing in the hands). Undo: HANDS.drop.
  */
-export const PISTOL_HELD = { hands: 4, slideBack: 1, lowerFrom: 0.1, lowerSeconds: 0.3, lowerGone: 0.4, at: { x: 0.035, y: -0.04, z: 0 }, tone: 0.3 } as const
+export const PISTOL_HELD = { hands: 4, slideBack: 1, lowerFrom: 0.1, lowerSeconds: 0.3, lowerGone: 0.4, at: { x: 0.035, y: -0.04, z: 0 }, tone: 0.3, restDrop: 0.06 } as const
 
 /**
  * Actors round twenty (R179 (2), 08 section 3.2; art/checkpoint, "One eye through both pickups": "Walk out, turn back
