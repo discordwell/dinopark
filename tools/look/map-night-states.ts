@@ -7,15 +7,19 @@
 // nearest deep water from its bank. The player is set there by hand, as the rules would have them stand; everything after
 // is played in the page. `--calm`: every animal dead, as src/core/breach/signs.test.ts has them, so a long moment is not cut
 // short by a fight. Writes dist/look-states/map-night-<park>-<moment>.json and prints each name with where it stands.
+// The map's night's fix round (rulings R200 and R201): the town's gate side-on 41 m out, where the cold check saw it
+// found (`gate-side`); the apron after the gate's moment was told there (`gate-told-apron`); 3 m before the airfield's
+// sign looking at the radio, where its printed name stood over the fan (`sign-near`).
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { IDLE_INPUT } from '../../src/contract/breach.ts'
 import type { BreachAct, GameState } from '../../src/contract/game.ts'
 import { PLAYER } from '../../src/core/data/breach.ts'
+import { LOCKDOWN, MAP_LIE } from '../../src/core/data/mapNight.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { withWay } from '../../src/core/breach/mapNight.ts'
 import { advanceGame } from '../../src/core/game.ts'
-import { lineOfSight } from '../../src/core/geom/ray.ts'
+import { lineOfSight, raycast } from '../../src/core/geom/ray.ts'
 import { cellOfWorld } from '../../src/core/ids.ts'
 import { levelColliders } from '../../src/level/geometry.ts'
 import { nextOpeningInput } from '../../src/core/scripted/breachBot.ts'
@@ -77,6 +81,42 @@ function standing(act: BreachAct, at: V, look: V, pitch = -0.05): BreachAct {
   return { ...act, breach: { ...act.breach, player, map: act.breach.map && { ...act.breach.map, raisedSeconds: 0 } } }
 }
 
+/**
+ * R200: 41 m from the gate's middle side-on (within 25 degrees of its line, either side), on open ground, with an end of
+ * its body within the fog's reach (MAP_LIE.seen) and nothing that stops sight between: where the cold check stood when
+ * the gate counted as seen before R200. Null when no such place.
+ */
+function gateSide(act: BreachAct, gate: { readonly at: V; readonly facing: number }): V | null {
+  const { level } = act
+  const along = gate.facing + Math.PI / 2
+  const ends = [-1, 1].map((s) => out(gate.at, along, s * 11.61))
+  for (let k = 0; k <= 10; k++) {
+    for (const side of [1, -1]) for (const turn of k === 0 ? [0] : [-1, 1]) {
+      const p = out(gate.at, along + (side < 0 ? Math.PI : 0) + (turn * k * 2.5 * Math.PI) / 180, 41)
+      const cell = cellOfWorld(p, level.cellWorldMetres)
+      if (cell === null || !['open', 'path', 'forest'].includes(level.grid[cell]!)) continue
+      const seen = ends.find((e) => {
+        const d = Math.hypot(e.x - p.x, e.z - p.z)
+        return d <= (MAP_LIE.seen?.metres ?? 30) && raycast(levelColliders(level), p, { x: e.x - p.x, z: e.z - p.z }, d, (c) => c.blocksSight && !c.id.startsWith('way:gate:')) === null
+      })
+      if (seen) return p
+    }
+  }
+  return null
+}
+
+/** The act after the town's gate's moment: the player at where you stand at it for a tick, then the character's line read out. */
+function gateTold(act: BreachAct): BreachAct {
+  let state: GameState = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: act.level.way!.town.at, inside: null, underground: null } } }
+  for (let i = 0; i < (LOCKDOWN.lineSeconds + 1) * TICK_HZ; i++) {
+    const next = advanceGame(state, { act: 'breach', input: IDLE_INPUT })
+    if (!next.ok || next.state.act !== 'breach') throw new Error('the night ended at the gate')
+    state = next.state
+  }
+  if (state.act !== 'breach' || state.breach.mapNight?.lockdown?.at !== 'town') throw new Error('the gate told no lockdown')
+  return state
+}
+
 /** The nearest point of deep water's edge (a blocking water box) to `from`, and a point on the bank 2 m back from it. */
 function bank(act: BreachAct, from: V): { edge: V; at: V } | null {
   let best: { edge: V; at: V; d: number } | null = null
@@ -106,11 +146,17 @@ for (const park of parks) {
     }
     if (gate) states.push([`${park}-gate-${d}`, standing(door, clearOut(door, gate.at, gate.facing, d), gate.at)])
   }
+  if (gate) {
+    const side = gateSide(door, gate)
+    if (side) states.push([`${park}-gate-side`, standing(door, side, gate.at, 0)])
+  }
   if (sign) {
     // On the apron's line 20 m out, facing the wrecks: a wreck comes into view and the night's first turn plays from there.
     const [w0, w1] = way.wrecks
     const pair = { x: (w0!.at.x + w1!.at.x) / 2, z: (w0!.at.z + w1!.at.z) / 2 }
     states.push([`${park}-apron`, standing(door, out(sign.at, sign.facing, 20), pair)])
+    states.push([`${park}-gate-told-apron`, standing(gateTold(door), out(sign.at, sign.facing, 20), pair)])
+    states.push([`${park}-sign-near`, standing(door, out(sign.at, sign.facing, 3), way.radio)])
   }
   // At the radio, within reach, looking at it.
   const from = way.signs.find((s) => s.place === 'airfield')?.at ?? way.checkpoint.at
