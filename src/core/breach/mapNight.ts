@@ -297,6 +297,12 @@ function wandered(b: Bearings, seed: number, tick: Tick, metres: number, quarter
  * inside them wanders as far (R198). With it up they tighten, from the loosest to the standing tightest in
  * BEARINGS.tightenSeconds, and no tighter than the walking tightest while you move; where the truth lies inside them
  * stays. Up within BEARINGS.signMetres of a named thing, they are as tight as you can be at once.
+ *
+ * R205 (ruling L, BEARINGS.walkingUp): walking with the map up, the mark goes with you. Tighter than the walking tightest
+ * as you set off, they loosen to it as a walk loosens them (the circle by BEARINGS.circleGrowsMetres for each
+ * BEARINGS.metresWalked, the fan in step), not at once; looser, the circle closes by no more than
+ * BEARINGS.walkingUp.closesPerMetre for each metre walked, so its middle, carried at its share of the radius off you,
+ * never stands still or goes back while you walk.
  */
 export function stepBearings(was: Bearings, t: BearingsTick, dt: number): Bearings {
   const shakenUntil = t.struck ? ((t.tick + Math.round(BEARINGS.shakenSeconds / dt)) as Tick) : was.shakenUntil
@@ -305,11 +311,29 @@ export function stepBearings(was: Bearings, t: BearingsTick, dt: number): Bearin
   const moving = t.metres > STANDING_METRES
   const where = { off: was.off, turn: was.turn }
   if (t.up) {
-    const floor = moving ? BEARINGS.tightestWalking : BEARINGS.tightestStanding
-    if (t.nearSign) return { ...kept, ...where, circleMetres: floor.circleMetres, fanDegrees: floor.fanDegrees }
     const light = t.lit === false ? BEARINGS.darkRate : 1
-    const circleMetres = Math.max(floor.circleMetres, was.circleMetres - circleRate * light * dt)
-    const fanDegrees = Math.max(floor.fanDegrees, was.fanDegrees - fanRate * light * dt)
+    if (!moving) {
+      const floor = BEARINGS.tightestStanding
+      if (t.nearSign) return { ...kept, ...where, circleMetres: floor.circleMetres, fanDegrees: floor.fanDegrees }
+      const circleMetres = Math.max(floor.circleMetres, was.circleMetres - circleRate * light * dt)
+      const fanDegrees = Math.max(floor.fanDegrees, was.fanDegrees - fanRate * light * dt)
+      return { ...kept, ...where, circleMetres, fanDegrees }
+    }
+    const floor = BEARINGS.tightestWalking
+    const walkingUp = BEARINGS.walkingUp
+    if (walkingUp === null) {
+      if (t.nearSign) return { ...kept, ...where, circleMetres: floor.circleMetres, fanDegrees: floor.fanDegrees }
+      return { ...kept, ...where, circleMetres: Math.max(floor.circleMetres, was.circleMetres - circleRate * light * dt), fanDegrees: Math.max(floor.fanDegrees, was.fanDegrees - fanRate * light * dt) }
+    }
+    // Tighter than walking allows: loosen toward it as walking loosens, the fan in step with the circle.
+    const grows = (BEARINGS.circleGrowsMetres * t.metres) / BEARINGS.metresWalked
+    const fanPerCircle = (floor.fanDegrees - BEARINGS.tightestStanding.fanDegrees) / (floor.circleMetres - BEARINGS.tightestStanding.circleMetres)
+    const circleMetres = was.circleMetres <= floor.circleMetres
+      ? Math.min(floor.circleMetres, was.circleMetres + grows)
+      : t.nearSign ? floor.circleMetres : Math.max(floor.circleMetres, was.circleMetres - Math.min(circleRate * light * dt, walkingUp.closesPerMetre * t.metres))
+    const fanDegrees = was.fanDegrees <= floor.fanDegrees
+      ? Math.min(floor.fanDegrees, was.fanDegrees + grows * fanPerCircle)
+      : t.nearSign ? floor.fanDegrees : Math.max(floor.fanDegrees, was.fanDegrees - fanRate * light * dt)
     return { ...kept, ...where, circleMetres, fanDegrees }
   }
   const rate = t.running || shaken ? BEARINGS.shakenRate : 1

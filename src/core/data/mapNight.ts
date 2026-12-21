@@ -80,6 +80,18 @@ export const BEARINGS = {
    * is the code before 2026-12-20).
    */
   wander: { anglePerRootMetre: 0.05, sharePerRootMetre: 0.02, turnPerRootQuarter: 0.15 },
+  /**
+   * The coordinating session's ruling L (2026-12-21, R205): walking with the map up, the mark goes with you. Three
+   * step-mode players (night-step-31 to -33) walked with it up and saw it stand still or jitter. Replayed, two causes: the
+   * first step of a walk set the circle and the fan at once to the walking tightest (a circle closed to 3 m standing went
+   * to 12 m in one tick, its middle out by up to 7 m and the fan's line by up to 18 degrees), and a loose circle closing
+   * while you walk carried its middle back toward you, so with the error ahead of you it stood still (in the dark it
+   * closes 2.9 m a second and its middle, at up to 0.8 of the radius off you, went back 2.3 m a second against your 3).
+   * Now tighter than the walking tightest they loosen to it as a walk loosens them, and looser, the circle closes by no
+   * more than `closesPerMetre` for each metre walked, so its middle goes on at least 1 - truthMost * closesPerMetre of
+   * your pace. [guess] Undo: null (the walking tightest at once; closing at the reading's rate).
+   */
+  walkingUp: { closesPerMetre: 0.5 } as { readonly closesPerMetre: number } | null,
 } as const
 
 /**

@@ -11,6 +11,10 @@
 //  - the reading: from this raise, the night forked and the map held up standing for 30 s: how far the circle's middle
 //    is from the true place after 3, 10 and 30 s of looking, and the circle's radius then. A fork cut short (a hurt that
 //    drops the map, or the night's end) counts only the times it reached.
+//  - walking with it up (the coordinating session's ruling L, 2026-12-21): from each raise two more forks, the map held up
+//    and walking straight on: `goes`, walking at once for WALK_UP seconds, how far the circle's middle went along your
+//    walk for each metre you walked (1 goes with you, 0 stands still); `set off`, standing SET_OFF_STAND seconds first
+//    (the circle closes) then walking WALK_UP seconds, the most the middle moved in one tick beyond your own step.
 // Added 2026-12-20 for the coordinating session's ruling E (docs/design/03-rulings-from-the-owner.md).
 import type { BreachAct, GameState } from '../../src/contract/game.ts'
 import { IDLE_INPUT } from '../../src/contract/breach.ts'
@@ -56,7 +60,48 @@ function reading(from: GameState): ({ readonly off: number; readonly radius: num
   return out
 }
 
-interface Raise { readonly walked: number; readonly jump: number | null; readonly fanJump: number | null; readonly read: ReturnType<typeof reading> }
+const WALK_UP = 2
+const SET_OFF_STAND = 3
+
+/** From `from`, the map held up: standing `stand` seconds, then walking straight on for WALK_UP seconds. */
+function walkingUp(from: GameState, stand: number): { readonly goes: number | null; readonly setOff: number | null } {
+  let s = from
+  const go = (walk: boolean): GameState | null => {
+    const next = advanceGame(s, { act: 'breach', input: { ...IDLE_INPUT, map: true, ...(walk ? { moveZ: 1 } : {}) } })
+    return next.ok && next.state.act === 'breach' && drawnOf(next.state) !== null ? next.state : null
+  }
+  for (let i = 0; i < stand * TICK_HZ; i++) {
+    const next = go(false)
+    if (next === null) return { goes: null, setOff: null }
+    s = next
+  }
+  if (s.act !== 'breach') return { goes: null, setOff: null }
+  const at0 = s.breach.player.at
+  const mid = (g: GameState): { x: number; z: number } => {
+    const d = drawnOf(g)!
+    const p = (g as BreachAct).breach.player.at
+    return { x: p.x + d.dx, z: p.z + d.dz }
+  }
+  const m0 = mid(s)
+  let setOff = 0
+  for (let i = 0; i < WALK_UP * TICK_HZ; i++) {
+    const was = s
+    const next = go(true)
+    if (next === null) break
+    s = next
+    const step = Math.hypot((s as BreachAct).breach.player.at.x - (was as BreachAct).breach.player.at.x, (s as BreachAct).breach.player.at.z - (was as BreachAct).breach.player.at.z)
+    const a = mid(was), b = mid(s)
+    setOff = Math.max(setOff, Math.hypot(b.x - a.x, b.z - a.z) - step)
+  }
+  const at1 = (s as BreachAct).breach.player.at
+  const walked = Math.hypot(at1.x - at0.x, at1.z - at0.z)
+  if (walked < 1) return { goes: null, setOff: null }
+  const m1 = mid(s)
+  const along = ((m1.x - m0.x) * (at1.x - at0.x) + (m1.z - m0.z) * (at1.z - at0.z)) / walked
+  return { goes: along / walked, setOff }
+}
+
+interface Raise { readonly walked: number; readonly jump: number | null; readonly fanJump: number | null; readonly read: ReturnType<typeof reading>; readonly goes: number | null; readonly setOff: number | null }
 
 function raisesOf(place: string, seed: number, policy: BreachProfile, minutes: number): Raise[] {
   const door = nightAtTheDoor(place, seed, { way: 'map' })
@@ -77,7 +122,7 @@ function raisesOf(place: string, seed: number, policy: BreachProfile, minutes: n
       const walked = s.breach.player.walkedMetres - downFrom
       const jump = lastUp === null ? null : Math.hypot(d.dx - lastUp.dx, d.dz - lastUp.dz)
       const fanJump = lastUp === null ? null : (Math.abs(wrapAngle(d.turn - lastUp.turn)) * 180) / Math.PI
-      out.push({ walked, jump, fanJump, read: reading(s) })
+      out.push({ walked, jump, fanJump, read: reading(s), goes: walkingUp(s, 0).goes, setOff: walkingUp(s, SET_OFF_STAND).setOff })
     }
     if (d === null && wasUp) downFrom = s.breach.player.walkedMetres
     if (d !== null) lastUp = d
@@ -119,6 +164,11 @@ function report(name: string, rs: readonly Raise[]): void {
   console.log(`  jump, walked under 1 m between: ${jumps(0, 1)}`)
   console.log(`  jump, walked 1 to 20 m:        ${jumps(1, 20)}`)
   console.log(`  jump, walked 20 m or more:     ${jumps(20, Infinity)}`)
+  const goes = rs.map((r) => r.goes).filter((x): x is number => x !== null)
+  const setOff = rs.map((r) => r.setOff).filter((x): x is number => x !== null)
+  const low = (xs: readonly number[], p: number): string => (xs.length === 0 ? '-' : [...xs].sort((a, b) => a - b)[Math.floor(p * xs.length)]!.toFixed(2))
+  console.log(`  walking ${WALK_UP} s with it up at once (${goes.length}): the middle went with you ${low(goes, 0.5)} of your metres (median) / ${low(goes, 0.1)} (10th) / ${low(goes, 0)} (least)`)
+  console.log(`  setting off after ${SET_OFF_STAND} s standing with it up (${setOff.length}): the middle's most in a tick past your step ${q(setOff, 0.5)} / ${q(setOff, 0.9)} / ${q(setOff, 1)} m`)
   READ_AT.forEach((t, k) => {
     const got = rs.map((r) => r.read[k]).filter((x) => x !== null)
     console.log(`  after ${String(t).padStart(2)} s looking (${got.length}): middle off the truth ${q(got.map((x) => x!.off), 0.5)} / ${q(got.map((x) => x!.off), 0.9)} / ${q(got.map((x) => x!.off), 1)}, radius ${q(got.map((x) => x!.radius), 0.5)} / ${q(got.map((x) => x!.radius), 0.9)} / ${q(got.map((x) => x!.radius), 1)}`)
