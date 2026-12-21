@@ -23,7 +23,7 @@ import { lineOfSight } from '../geom/ray.ts'
 import { moveCircle } from '../geom/move.ts'
 import { costFrom, fieldTo } from './way.ts'
 import { openingPoint } from './opening.ts'
-import { mendApproaches } from './wayApproach.ts'
+import { groundWaysOut, mendApproaches } from './wayApproach.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
 import { atTheGate, gateNameInView, inView, onThing, signPosts, wayColliders } from './wayBodies.ts'
 import { beforeBodies, withBodies } from './bodies.ts'
@@ -151,7 +151,9 @@ export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   const geometry = { ...act.level.geometry, colliders: [...act.level.geometry.colliders, ...wayColliders(things, reach)] }
   const laid = { ...act.level, way: things, geometry, start: { ...act.level.start, rounds: PISTOL.rounds } }
   // Round three, step 3: the sensors the gate waits for, MAP_LIE.jobsRung of the jobs (`jobsRung`).
-  const mended = mendApproaches({ ...laid, doorRelays: jobsRung(laid) })
+  const approached = mendApproaches({ ...laid, doorRelays: jobsRung(laid) })
+  // R214: and from inside a fenced ground, a way out where you come to its fence on the way to each ringed place.
+  const mended = groundWaysOut(approached, [things.airfield.radio, things.town.at, ...doorRelaysOf(approached).flatMap((job) => approached.relays.filter((r) => r.id === job).map((r) => r.box))])
   // R182 (5): from every point of the walk a burning lamp in view as the night starts (wayLamps.ts).
   // Addendum 33 item 1, R191 (1): and at each job the gate waits for, a lamp of its own burning all night (jobLamps).
   // R202 (ruling I): at each sensor the gate waits for, its sign on two posts behind its box.

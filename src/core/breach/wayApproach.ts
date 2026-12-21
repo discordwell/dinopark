@@ -170,6 +170,145 @@ export function mendApproaches(level: BreachLevel & { readonly way: WayLevel }):
   return out
 }
 
+/** A piece of a ground's fence on one straight line: its ground, its id, its ends along the line, and its outside cell. */
+interface FencePiece {
+  readonly ground: number
+  readonly c: Collider
+  readonly lo: number
+  readonly hi: number
+  readonly outside: string
+}
+
+/** A ground's fence's pieces by line: along X (`z` fixed) or along Z (`x` fixed), with the side its outside faces (+1, -1). */
+function fenceLines(level: BreachLevel): Map<string, { readonly ground: number; readonly alongX: boolean; readonly at: number; readonly out: number; readonly pieces: FencePiece[] }> {
+  const m = level.cellWorldMetres
+  const lines = new Map<string, { ground: number; alongX: boolean; at: number; out: number; pieces: FencePiece[] }>()
+  for (const c of level.geometry.colliders) {
+    const bay = /^groundFence:(\d+):(\d+):(\d+|edge)$/.exec(c.id)
+    const leaf = /^groundFence:(\d+):gate:(\d+):[ab]$/.exec(c.id)
+    if ((bay === null && leaf === null) || c.shape.kind !== 'wall') continue
+    const { a, b } = c.shape
+    const alongX = Math.abs(b.x - a.x) >= Math.abs(b.z - a.z)
+    const at = alongX ? a.z : a.x
+    // The outside: away from the bay's own cell, toward a gate's outside cell.
+    const cell = Number(bay !== null ? bay[2] : leaf![2])
+    const middle = cellCentreWorld(cell as never, m)
+    const side = Math.sign((alongX ? middle.z : middle.x) - at)
+    const out = bay !== null ? -side : side
+    const ground = Number((bay ?? leaf)![1])
+    const key = `${ground}:${alongX ? 'x' : 'z'}:${at}:${out}`
+    const line = lines.get(key) ?? { ground, alongX, at, out, pieces: [] }
+    const [u, v] = alongX ? [a.x, b.x] : [a.z, b.z]
+    line.pieces.push({ ground, c, lo: Math.min(u, v), hi: Math.max(u, v), outside: bay !== null ? bay[3]! : leaf![2]! })
+    lines.set(key, line)
+  }
+  return lines
+}
+
+/**
+ * R214 (the coordinating session's, 2026-12-21): under the map's night, a ground's way out where a walker inside comes to
+ * its fence on the way to a ringed place (`places`). A walker heading for a place slides along the fence it presses to the
+ * point of that straight run nearest the place, and stays there unless a way through is beside it
+ * (src/core/testing/headlong.ts). So each run of a ground's fence with a place on its outside, whose point nearest the
+ * place is neither within WAY_APPROACH.waysOut.nearMetres of a gap along the run nor the run's open end, has a gate built
+ * in the bay there, its gap as near that point as leaves of waysOut.leafMetres allow (`groundFence:<ground>:gate:<outside
+ * cell>:a|b`, as the cut names a ground's gates), recorded with the approaches' gates (WayLevel.opened). The site's edge
+ * is not gated (the site's own edge stands behind it).
+ */
+export function groundWaysOut(level: BreachLevel & { readonly way: WayLevel }, places: readonly Vec2[]): BreachLevel & { readonly way: WayLevel } {
+  if (!WAY_APPROACH.waysOut.on) return level
+  const { nearMetres, leafMetres } = WAY_APPROACH.waysOut
+  const width = LEVEL_WORLD.gateWidth
+  let out = level
+  // A gate's id names its outside cell: two bays of a ground round one outside cell (a notch) take one gate between them.
+  const gateId = (c: Collider): string => `${c.id.replace(/^(groundFence:\d+):\d+:(\d+)$/, '$1:gate:$2')}:a`
+  const taken = new Set(level.geometry.colliders.filter((c) => /^groundFence:\d+:gate:/.test(c.id)).map((c) => c.id.replace(/:b$/, ':a')))
+  for (const place of places) {
+    const laid = out
+    const lines = fenceLines(out)
+    const gates: { bay: Collider; centre: number; alongX: boolean }[] = []
+    for (const line of lines.values()) {
+      // The place on the run's outside.
+      if (Math.sign((line.alongX ? place.z : place.x) - line.at) !== line.out) continue
+      const pieces = [...line.pieces].sort((p, q) => p.lo - q.lo)
+      const foot = line.alongX ? place.x : place.z
+      // The runs: pieces end to end; a gap between two is a way through.
+      const runs: FencePiece[][] = []
+      for (const p of pieces) {
+        const last = runs[runs.length - 1]
+        if (last !== undefined && p.lo <= last[last.length - 1]!.hi + 1e-6) last.push(p)
+        else runs.push([p])
+      }
+      for (const run of runs) {
+        const lo = run[0]!.lo
+        const hi = run[run.length - 1]!.hi
+        const rest = Math.max(lo, Math.min(hi, foot))
+        // An end of the run with no fence of the same ground across it there is open: the walker slides off it.
+        const end = rest === lo ? lo : rest === hi ? hi : null
+        if (end !== null && !cornerAt(lines, line.ground, line.alongX, line.at, end)) continue
+        // A gap along the line within nearMetres of where the walker comes to rest.
+        const gapNear = runs.some((r) => r !== run && (Math.abs(r[0]!.lo - rest) <= nearMetres || Math.abs(r[r.length - 1]!.hi - rest) <= nearMetres))
+        if (gapNear) continue
+        // The gap nearest that point, in a bay of the run, with open ground either side of it all across.
+        const at = (u: number, off: number): Vec2 => (line.alongX ? { x: u, z: line.at + off * line.out } : { x: line.at + off * line.out, z: u })
+        const clear = (centre: number): boolean => [-1, 0, 1].every((k) => [-1.5, 1.5].every((off) => walkable(laid, at(centre + (k * width) / 3, off))))
+        const spots = run.flatMap((p) => {
+          if (!/^groundFence:\d+:\d+:\d+$/.test(p.c.id) || p.hi - p.lo < width + 2 * leafMetres || taken.has(gateId(p.c))) return []
+          const lo = p.lo + leafMetres + width / 2
+          const hi = p.hi - leafMetres - width / 2
+          const best = Math.max(lo, Math.min(hi, rest))
+          // From the nearest, a metre at a time either way along the bay.
+          const tries = [best, ...Array.from({ length: Math.ceil(hi - lo) }, (_, i) => [best + i + 1, best - i - 1]).flat()].filter((u) => u >= lo - 1e-6 && u <= hi + 1e-6)
+          const centre = tries.find(clear)
+          return centre === undefined ? [] : [{ p, centre }]
+        }).sort((x, y) => Math.abs(x.centre - rest) - Math.abs(y.centre - rest))
+        const spot = spots[0]
+        if (spot === undefined) continue
+        taken.add(gateId(spot.p.c))
+        gates.push({ bay: spot.p.c, centre: spot.centre, alongX: line.alongX })
+      }
+    }
+    if (gates.length === 0) continue
+    const ids = new Set(gates.map((g) => g.bay.id))
+    const opened = gates.map((g) => {
+      const w = g.bay.shape as Extract<Collider['shape'], { kind: 'wall' }>
+      return { id: g.bay.id, at: g.alongX ? { x: g.centre, z: w.a.z } : { x: w.a.x, z: g.centre } }
+    })
+    const built = (c: Collider): Collider[] => {
+      const g = gates.find((x) => x.bay.id === c.id)!
+      return gateAt(c, g.centre, g.alongX)
+    }
+    out = { ...out, geometry: { ...out.geometry, colliders: out.geometry.colliders.flatMap((c) => (ids.has(c.id) ? built(c) : [c])) }, way: { ...out.way, opened: [...(out.way.opened ?? []), ...opened] } }
+  }
+  return out
+}
+
+/** Whether a piece of the same ground's fence across the line (the other way) has an end at `end` on it. */
+function cornerAt(lines: ReturnType<typeof fenceLines>, ground: number, alongX: boolean, at: number, end: number): boolean {
+  for (const line of lines.values()) {
+    if (line.ground !== ground || line.alongX === alongX) continue
+    if (Math.abs(line.at - end) > 1e-6) continue
+    if (line.pieces.some((p) => Math.abs(p.lo - at) < 1e-6 || Math.abs(p.hi - at) < 1e-6 || (p.lo < at && at < p.hi))) return true
+  }
+  return false
+}
+
+/** A ground's fence bay as a gate whose gap is centred `centre` along its line: its two leaves, named as `gateIn` names them. */
+function gateAt(c: Collider, centre: number, alongX: boolean): Collider[] {
+  const parts = /^groundFence:(\d+):(\d+):(\d+)$/.exec(c.id)
+  if (parts === null || c.shape.kind !== 'wall') return [c]
+  const { a, b } = c.shape
+  const half = LEVEL_WORLD.gateWidth / 2
+  const lo = alongX ? Math.min(a.x, b.x) : Math.min(a.z, b.z)
+  const hi = alongX ? Math.max(a.x, b.x) : Math.max(a.z, b.z)
+  const at = (u: number): Vec2 => (alongX ? { x: u, z: a.z } : { x: a.x, z: u })
+  const id = `groundFence:${parts[1]}:gate:${parts[3]}`
+  return [
+    { ...c, id: `${id}:a`, shape: { ...c.shape, a: at(lo), b: at(centre - half) } },
+    { ...c, id: `${id}:b`, shape: { ...c.shape, a: at(centre + half), b: at(hi) } },
+  ]
+}
+
 /** How a walker leaving the checkpoint on the straight line toward a first ring fares (round three, step 4). */
 export interface Leaving {
   readonly to: WayPlace
