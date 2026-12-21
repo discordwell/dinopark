@@ -5,7 +5,7 @@
  * the world says. Each element is small and separate, built from the view model's facts:
  *
  * - the brass row (round fifteen, 05): a cartridge a round under the sight, a spent one an empty place, up while armed
- *   and down with the map (brass.ts, ammoOf);
+ *   and down with the map (brass.ts, ammoOf); R207: the slung gun's row above it, dimmer;
  * - the detail, a face a man as the night prints it (art/night-life: plain, patched, crossed), up all night and no word
  *   (round fifteen; strangers local-1 and -4 read "0/6 ALIVE" over the row while they still played: the six are the men,
  *   your own life is the hands and the rifle). One spent is outlined in the paper's colour (R132 (2)), drawn living while
@@ -91,9 +91,11 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 /* Round fifteen (05 section 6): a keycap on what it works (keycaps.ts). */
 .fp-hud .keys{position:absolute;inset:0}
 .fp-hud .keys svg{position:absolute;display:block;transform:translate(-50%,-50%)}
-.fp-hud .ammo{position:absolute;display:flex;align-items:flex-end;gap:10px}
-/* Round fifteen (05): the brass row, in the print's pixels (brass.ts), up in full while armed. */
-.fp-hud .rounds svg{display:block;image-rendering:pixelated}
+.fp-hud .ammo{position:absolute;display:flex;flex-direction:column;align-items:flex-start}
+/* Round fifteen (05): the brass row, in the print's pixels (brass.ts), up in full while armed. R207 (the coordinating
+   session's): the slung gun's row stands above the row of the gun in hand, dimmer, so both guns' rounds show at all times. */
+.fp-hud .rounds svg,.fp-hud .slung svg{display:block;image-rendering:pixelated}
+.fp-hud .slung{opacity:${BRASS.slungOpacity}}
 .fp-hud .cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 .fp-hud .cross svg{display:block}
 /* Round nine: 96 x 3 px went unseen by both strangers through the test door, who let go of E thinking the hold broken. */
@@ -149,7 +151,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="lesson" hidden></div>
     <div class="told" hidden></div>
     <div class="fly" hidden></div>
-    <div class="ammo"><div class="rounds"></div></div>
+    <div class="ammo"><div class="slung" hidden></div><div class="rounds"></div></div>
     <div class="cross"></div>
     <div class="keys"></div>
     <div class="hold" hidden><i></i></div>
@@ -157,7 +159,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   overlay.append(root)
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
-    hurt: q('.hurt'), dying: q('.dying'), wake: q('.wake'), near: q('.near'), strikes: q('.strikes'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'),
+    hurt: q('.hurt'), dying: q('.dying'), wake: q('.wake'), near: q('.near'), strikes: q('.strikes'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), slung: q('.slung'),
     corner: q('.corner'), door: q('.door'), fold: q('.fold'), heard: q('.heard'), lesson: q('.lesson'), told: q('.told'), fly: q('.fly'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
@@ -200,6 +202,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   }
   const heardMarks = createSoundMarks()
   const brassFill = createBrassFill()
+  const slungFill = createBrassFill()
 
   return {
     draw(view, frameSeconds, red = 0, line = null, woke = false, pulse = null) {
@@ -319,17 +322,24 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         return pic.svg.replace('<svg ', `<svg width="${Math.round(pic.width * px)}" height="${Math.round(pic.height * px)}" style="left:${Math.round(x)}px;top:${Math.round(y)}px" `)
       }).join(''))
       // Look round twenty-three: a rack's rounds come into the row one by one (BRASS.fillSeconds).
-      const { brass } = ammoOf({ ...hud, rounds: brassFill(hud.rounds, frameSeconds, view.way?.gun) }, now.dry, view.way?.gun)
+      // R207: the slung gun's rounds count in at a rack as the hand's do.
+      const holstered = hud.holstered && { ...hud.holstered, rounds: slungFill(hud.holstered.rounds, frameSeconds, hud.holstered.gun) }
+      const { brass, slung } = ammoOf({ ...hud, rounds: brassFill(hud.rounds, frameSeconds, view.way?.gun), ...(holstered ? { holstered } : {}) }, now.dry, view.way?.gun)
       show(el.ammo, brass !== null)
+      show(el.slung, slung !== null)
       // Look round twenty-two (R151): it rises into its corner with the rifle (held.ts armRise), from below the frame.
       brassAgo = brassWas === false && brass !== null ? 0 : brassAgo + frameSeconds
       brassWas = brass !== null
-      const sunk = (1 - armRise(brassAgo)) * (BRASS.bottom + (brass?.height ?? 0))
+      const sunk = (1 - armRise(brassAgo)) * (BRASS.bottom + (brass?.height ?? 0) + (slung === null ? 0 : slung.height + BRASS.rowGap))
+      const gap = `${Math.round(BRASS.rowGap * px)}px`
+      if (el.ammo.style.gap !== gap) el.ammo.style.gap = gap
       // Round eighteen: in the bottom left corner, off the rifle (BRASS.left).
       const [left, bottom] = [`${Math.round(BRASS.left * px)}px`, `${Math.round((BRASS.bottom - sunk) * px)}px`]
       if (el.ammo.style.bottom !== bottom) el.ammo.style.bottom = bottom
       if (el.ammo.style.left !== left) el.ammo.style.left = left
-      set(el.rounds, brass ? brass.svg.replace('<svg ', `<svg width="${Math.round(brass.width * px)}" height="${Math.round(brass.height * px)}" `) : '')
+      const sized = (row: typeof brass) => (row ? row.svg.replace('<svg ', `<svg width="${Math.round(row.width * px)}" height="${Math.round(row.height * px)}" `) : '')
+      set(el.rounds, sized(brass))
+      set(el.slung, sized(slung))
 
       // Look round thirty: while a held key is drawn, its HOLD plate fills as the hold goes; the bar under the sight is for a
       // hold whose key has been taught (keycaps.ts taught).
@@ -523,11 +533,14 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
 /**
  * The ammunition under the sight: round fifteen (05), the brass row in print pixels while armed (a dry trigger rings its
  * empty places red). Edited by gameplay, R153 (2026-12-19): the flares beside it went with the flares. Round sixteen (the four strangers at a real frame rate: "the 24-round
- * brass plate covering the bottom of the held map"): both are down while the map is up, as the rifle is.
+ * brass plate covering the bottom of the held map"): both are down while the map is up, as the rifle is. R207 (the
+ * coordinating session's): `slung`, the slung gun's row in its own rounds, beside the row of the gun in hand.
  */
-export function ammoOf(hud: HudView, dry: boolean, gun: 'rifle' | 'pistol' = 'rifle'): { brass: ReturnType<typeof brassRow> } {
-  if ((hud.map?.raisedSeconds ?? 0) > 0) return { brass: null }
-  return { brass: brassRow(hud.rounds, hud.roundsMax, dry, gun) }
+export function ammoOf(hud: HudView, dry: boolean, gun: 'rifle' | 'pistol' = 'rifle'): { brass: ReturnType<typeof brassRow>; slung: ReturnType<typeof brassRow> } {
+  if ((hud.map?.raisedSeconds ?? 0) > 0) return { brass: null, slung: null }
+  const brass = brassRow(hud.rounds, hud.roundsMax, dry, gun)
+  const other = hud.holstered
+  return { brass, slung: brass === null || other === undefined ? null : brassRow(other.rounds, other.max, false, other.gun) }
 }
 
 /** R139: the claw of `slashes` (STRIKE_MARK) in print pixels, pointing up, centred on its middle. */

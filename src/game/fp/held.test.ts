@@ -6,8 +6,8 @@
 import * as T from 'three'
 import { describe, expect, it } from 'vitest'
 import type { EntityView } from '../../contract/view.ts'
-import { HANDS, HELD_DEPTH, NIGHT_PRINT } from '../../core/data/look.ts'
-import { PRESS, createArming, createHeldOverWorld } from './held.ts'
+import { HANDS, HELD_DEPTH, NIGHT_PRINT, PISTOL_HELD } from '../../core/data/look.ts'
+import { PRESS, createArming, createDrawing, createHeldOverWorld } from './held.ts'
 
 const ndcZ = (camera: T.PerspectiveCamera, metres: number): { z: number; w: number } => {
   const v = new T.Vector4(0, 0, -metres, 1).applyMatrix4(camera.projectionMatrix)
@@ -102,3 +102,33 @@ describe('the first rifle', () => {
     expect(starts).toEqual([])
   })
 })
+
+// R207 (the coordinating session's; night-step-31: "The pistol and its 5 rounds never showed again. I never found how to
+// switch back."): the hands change to the pistol by themselves when the rifle is empty, and the change is seen.
+describe('the pistol drawn when the rifle is empty', () => {
+  const piece = (key: string, clip = 'walk'): EntityView => ({ key, asset: key === 'held:hands' ? 'fp.hands' : key === 'held:rifle' ? 'fp.rifle' : 'fp.pistol', at: { x: 0, y: 0, z: 0 }, facing: 0, clip, clipTime: 0.2, scale: 1, variant: 0, tint: 'none' }) as unknown as EntityView
+  const rifle = [piece('held:hands'), piece('held:rifle')]
+  const pistol = [piece('held:hands'), piece('held:pistol')]
+
+  it("comes up from below the frame: the pistol's lower played backwards, the frame it takes the rifle's place", () => {
+    const drawing = createDrawing()
+    expect(drawing(rifle, 0.05)).toEqual(rifle)
+    const first = drawing(pistol, 0.05)
+    expect(first.map((e) => [e.clip, e.clipTime])).toEqual([['lower', PISTOL_HELD.lowerSeconds], ['lower', PISTOL_HELD.lowerSeconds]])
+    const mid = drawing(pistol, PISTOL_HELD.lowerSeconds / 2)
+    expect(mid.map((e) => e.clipTime)).toEqual([PISTOL_HELD.lowerSeconds / 2, PISTOL_HELD.lowerSeconds / 2])
+    expect(drawing(pistol, PISTOL_HELD.lowerSeconds)).toEqual(pistol)
+  })
+
+  it('draws a shot in that time as a shot, and raises nothing for a pistol that follows no rifle', () => {
+    const drawing = createDrawing()
+    drawing(rifle, 0.05)
+    const fired = [piece('held:hands', 'fire'), piece('held:pistol', 'fire')]
+    expect(drawing(fired, 0.05)).toEqual(fired)
+    const fresh = createDrawing()
+    expect(fresh(pistol, 0.05)).toEqual(pistol)
+    expect(fresh([piece('held:hands')], 0.05)).toEqual([piece('held:hands')])
+    expect(fresh(pistol, 0.05)).toEqual(pistol)
+  })
+})
+

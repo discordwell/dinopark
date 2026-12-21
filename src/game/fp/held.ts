@@ -9,7 +9,7 @@
  */
 import * as T from 'three'
 import type { EntityView } from '../../contract/view.ts'
-import { HANDS, HELD_DEPTH } from '../../core/data/look.ts'
+import { HANDS, HELD_DEPTH, PISTOL_HELD } from '../../core/data/look.ts'
 
 /** The vertex shader's last line: clip z moved from [-w, w] into [-w, -w + 2·share·w]. */
 export const PRESS = `gl_Position.z = mix(-gl_Position.w, gl_Position.z, ${HELD_DEPTH.share.toFixed(4)});`
@@ -83,4 +83,22 @@ export function createArming(from: (key: string, y: number) => void): (inEye: re
 export function armRise(ago: number): number {
   const t = Math.min(1, Math.max(0, ago / HANDS.armSeconds))
   return t * t * (3 - 2 * t)
+}
+
+/**
+ * R207 (the coordinating session's, 2026-12-21: the hands change to the other gun by themselves, "with the picture and a
+ * sound that say so"): the frame the pistol takes the empty rifle's place, the hands and the pistol play the pistol's
+ * `lower` backwards over PISTOL_HELD.lowerSeconds, up into the frame from below it, as the map's raise takes it down. A
+ * shot in that time is drawn as a shot. The rifle coming back into the hands is createArming's.
+ */
+export function createDrawing(): (inEye: readonly EntityView[], seconds: number) => readonly EntityView[] {
+  let rifleWas = false
+  let ago = Infinity
+  return (inEye, seconds) => {
+    const pistol = inEye.some((e) => e.key === 'held:pistol')
+    ago = rifleWas && pistol ? 0 : ago + seconds
+    rifleWas = inEye.some((e) => e.key === 'held:rifle')
+    if (!pistol || ago >= PISTOL_HELD.lowerSeconds) return inEye
+    return inEye.map((e) => ((e.key === 'held:pistol' || e.key === 'held:hands') && e.clip !== 'fire' ? { ...e, clip: 'lower', clipTime: PISTOL_HELD.lowerSeconds - ago } : e))
+  }
 }

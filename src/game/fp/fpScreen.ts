@@ -42,7 +42,7 @@ import { createNightEye, type ProbeEye } from './eye.ts'
 import { createCheckpoint } from './checkpoint.ts'
 import { createDeathBeat } from './death.ts'
 import { createHud } from './hud.ts'
-import { createArming, createHeldOverWorld } from './held.ts'
+import { createArming, createDrawing, createHeldOverWorld } from './held.ts'
 import { createFlight } from './flight.ts'
 import { createMapFace } from './mapFace.ts'
 import { parkPicture, type ParkPicture } from '../builder/parkPicture.ts'
@@ -222,6 +222,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   }
   // Round eleven (R121, R122): the first rifle comes up into the frame and is worked (held.ts).
   const arming = createArming((key, y) => heldY.set(key, y))
+  // R207: the pistol the hands take by themselves when the rifle is empty comes up into the frame (held.ts).
+  const drawing = createDrawing()
   const pairing = createPairing()
   // Look round twenty-two (R152): the helicopter flies in once the last job is pulled (flight.ts).
   const flight = createFlight()
@@ -314,7 +316,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       actors.begin(view, time)
       // A member dead for you lies as the prone cut, with his mark and his rifle once he is down (actors.ts).
       moving.sync(breach ? figures.sync(fallen(inWorld, view.intercept), view) : inWorld, frameSeconds)
-      held.sync(arming(inEye, frameSeconds).map((e) => eased(e, frameSeconds)))
+      held.sync(drawing(arming(inEye, frameSeconds), frameSeconds).map((e) => eased(e, frameSeconds)))
 
       const far = DRAW_METRES[view.lighting]
       for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far
