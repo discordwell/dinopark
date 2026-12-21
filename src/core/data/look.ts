@@ -528,13 +528,15 @@ export const PENCIL = {
    * the other rings, each taken as a square `ringHalf` sheet pixels each side of its middle), which it replaces. Printed,
    * not pencilled: it is on the paper from the first raise, as the park printed it. [mine] Undo: PLACE_SIGNS.names null
    * (no names; the drawings come back).
-   * The coordinating session's ruling H (2026-12-20, R201): the printed names never cover your facing mark, as they never
-   * cover your circle (the checker's frame 203: "Airfield" stood over the fan facing east at the airfield's sign). Of the
-   * four places, the plate takes one that keeps `markClear` sheet pixels from your circle's and fan's lead before any
-   * other choice; where none does, the mark is drawn again over the plate. [guess] `markClear` (the lead's half width
-   * and its paper halo, as the kit draws them). Undo: mapFace.ts drawPencil passes printName no mark and draws none again.
+   * Map night round three (the coordinating session's ruling K, R204, which replaces ruling H's names that stepped aside
+   * from your mark, R201): a plate's place hangs on the rings alone (and the names printed before it), so a name stays put
+   * while the rings stand; your mark is drawn over a plate where they meet. A plate stands `clear` sheet pixels off its
+   * own ring as drawn at the ground's size (R203) and `apart` off every other ring, over it, under it, beside it or at a
+   * corner; `ringHalf` is a ring's reach where the rules give no size; and off the paper's two `grips` (left, top, width,
+   * height in sheet pixels), where the hands holding it up hide it (look-shots base/176: a name at the sheet's right edge
+   * under the right hand). [mine] Undo: mapFace.ts drawPencil passes printName the mark's lead again (R201's way).
    */
-  name: { font: 'bold 9px "DejaVu Sans", Verdana, sans-serif', height: 11, pad: 2, ringHalf: 9, markClear: 2 },
+  name: { font: 'bold 9px "DejaVu Sans", Verdana, sans-serif', height: 11, pad: 2, ringHalf: 9, clear: 1, apart: 2, grips: [[0, 55, 10, 67], [181, 55, 11, 67]] as readonly (readonly [number, number, number, number])[] },
 } as const
 
 /**
@@ -557,12 +559,16 @@ export const LESSON_MARGIN = {
    * `printed`: the pencil's lead and its halo as the held paper prints them (measured on look-shots/base 016, the paper's
    * mark at the night's print: lead #334f86 prints #081134, the chalk halo #fffbed prints #f8f8dd), so the margin, which
    * the print does not pass through, shows the same inks. [mine] Undo: the kit's pencilMargin scraps (lesson.ts).
+   * Map night round three (the coordinating session's ruling L, R205: "the key in the margin shows that same look"): the
+   * drawings are the paper's new mark, a filled circle and its fan's band `fanReach` print pixels deep, as deep as the
+   * paper's narrowest band against its least circle. [mine]
    */
   fanSize: [32, 26],
   ringPixels: 6,
   fanDegrees: 25,
-  fanReach: 13,
-  printed: { lead: '#081134', chalk: '#f8f8dd' },
+  fanReach: 8,
+  // Map night round three (R205): your mark's ballpoint blue as the paper prints it.
+  printed: { lead: '#2050d0', chalk: '#f8f8dd' },
 } as const
 
 /**

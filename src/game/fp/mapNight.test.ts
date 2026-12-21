@@ -139,7 +139,8 @@ describe("the map night's pistol in the hands (art/checkpoint)", () => {
     const held = (act: BreachAct) => breachView(act, []).entities.filter((e) => e.key.startsWith('held:')).map((e) => [e.asset, e.clip, e.variant ?? 0])
     // Out of the door the map is held up a while (the opening's tail): the night sheet alone.
     expect(held(map)).toEqual([['fp.map', 'idle', 1]])
-    for (let i = 0; breachView(map, []).entities.some((e) => e.key === 'held:map'); i++) {
+    // R206 (ruling M): then it goes down (held:map:down) before the gun is in the hands alone.
+    for (let i = 0; breachView(map, []).entities.some((e) => e.key.startsWith('held:map')); i++) {
       if (i > 600) throw new Error('the map stayed up')
       map = step(map, IDLE_INPUT)
     }

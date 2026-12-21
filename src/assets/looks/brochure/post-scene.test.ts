@@ -168,36 +168,42 @@ it('keeps the same bite across the roster when staged on the opposite shoulder',
   }
 })
 
-it('leaves the paper and the estimated centre open as the hand steadies', () => {
+// Edited by look (map night round three, the coordinating session's ruling L, R205: "Old pencil loops stayed on the map";
+// "I could not tell which part was me or which way the arrow pointed"): your mark is drawn in one pass, no stroke laid
+// twice, its circle shaded inside one edge and never smaller than a shape, its fan one solid band.
+it('draws your mark once: a shaded circle no smaller than a shape, and one band for the fan', () => {
   const strokes: { points: number[][]; width: number; dashed: boolean }[] = []
+  const fills: number[][][] = []
   class Path {
     points: number[][] = []
     lineTo(...p: number[]) { this.points.push(p) }
+    moveTo(...p: number[]) { this.points.push(p) }
     closePath() {}
   }
   let dashed = false
   const ctx = {
-    save() {}, restore() {}, translate() {}, scale() {},
-    lineWidth: 0,
+    save() {}, restore() {}, translate() {}, scale() {}, clip() {},
+    lineWidth: 0, globalAlpha: 1,
     setLineDash(pattern: number[]) { dashed = pattern.length > 0 },
     stroke(path: Path) { strokes.push({ points: path.points, width: this.lineWidth, dashed }) },
+    fill(path: Path) { fills.push(path.points) },
   }
   const c = ctx as unknown as CanvasRenderingContext2D
   vi.stubGlobal('Path2D', Path)
   try {
     const at = (x: number, z: number) => [.16 * x, .08 * z] as const
-    const bearing = { x: 0, z: 0, radius: 60, yaw: .05, halfAngle: 108 }
+    const bearing = { x: 0, z: 0, radius: 60, yaw: .05, halfAngle: 90 }
     pencilBearing(c, at, bearing)
-    expect(strokes).toHaveLength(8)
-    expect(strokes.every(s => s.dashed)).toBe(true)
-    const light = strokes.at(-1)!.width
-    strokes.length = 0
+    // The band's halo and the band; the circle's shading and its edge: nothing dashed, nothing a second time.
+    expect(fills).toHaveLength(1)
+    expect(strokes.every(s => !s.dashed)).toBe(true)
+    const edges = strokes.filter(s => s.points.length === 65)
+    expect(edges).toHaveLength(1)
+    strokes.length = fills.length = 0
     pencilBearing(c, at, { ...bearing, radius: 3, halfAngle: 8, sure: 1 })
-    expect(strokes).toHaveLength(4)
-    expect(strokes.every(s => !s.dashed && s.width > light)).toBe(true)
-    for (const { points } of strokes) {
-      expect(points.every(p => Math.hypot(...p) >= 3.99)).toBe(true)
-    }
+    const [edge] = strokes.filter(s => s.points.length === 65)
+    // A tight circle stays a shape: its half height on the paper no less than the kit's least (2.5 pixels).
+    expect(Math.max(...edge!.points.map(p => Math.abs(p[1]!)))).toBeGreaterThanOrEqual(2.5 - 1e-9)
     strokes.length = 0
     pencilPlace(c, 0, 0, 'go', 16, 0)
     expect(strokes).toHaveLength(0)

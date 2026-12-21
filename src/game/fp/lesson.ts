@@ -103,7 +103,7 @@ export function marginMark(c: CanvasRenderingContext2D, kind: 'circle' | 'fan', 
     const lean = ((u - cx) * toward[0]! + (v - cy) * toward[1]!) / Math.hypot(u - cx, v - cy)
     if (lean > best) [best, yaw] = [lean, a]
   }
-  pencilBearing(c, at, { x: 0, z: 0, yaw, radius: 1, halfAngle: LESSON_MARGIN.fanDegrees, sure, reach: LESSON_MARGIN.fanReach }, kind === 'fan', inks)
+  pencilBearing(c, at, { x: 0, z: 0, yaw, radius: 1, halfAngle: LESSON_MARGIN.fanDegrees, sure, reach: LESSON_MARGIN.fanReach }, kind === 'fan' ? 'both' : 'circle', inks)
 }
 
 /** Draws each margin drawing `lessonHtml` left under `root` and not yet drawn. */
