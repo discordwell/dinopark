@@ -528,8 +528,13 @@ export const PENCIL = {
    * the other rings, each taken as a square `ringHalf` sheet pixels each side of its middle), which it replaces. Printed,
    * not pencilled: it is on the paper from the first raise, as the park printed it. [mine] Undo: PLACE_SIGNS.names null
    * (no names; the drawings come back).
+   * The coordinating session's ruling H (2026-12-20, R201): the printed names never cover your facing mark, as they never
+   * cover your circle (the checker's frame 203: "Airfield" stood over the fan facing east at the airfield's sign). Of the
+   * four places, the plate takes one that keeps `markClear` sheet pixels from your circle's and fan's lead before any
+   * other choice; where none does, the mark is drawn again over the plate. [guess] `markClear` (the lead's half width
+   * and its paper halo, as the kit draws them). Undo: mapFace.ts drawPencil passes printName no mark and draws none again.
    */
-  name: { font: 'bold 9px "DejaVu Sans", Verdana, sans-serif', height: 11, pad: 2, ringHalf: 9 },
+  name: { font: 'bold 9px "DejaVu Sans", Verdana, sans-serif', height: 11, pad: 2, ringHalf: 9, markClear: 2 },
 } as const
 
 /**

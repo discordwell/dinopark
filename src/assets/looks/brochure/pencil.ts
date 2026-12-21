@@ -86,6 +86,14 @@ function sketch(c: Pen, line: Pair[], sure: number, closed = false, inks: Inks =
 // lesson's margin draws the paper's own mark (src/game/fp/lesson.ts).
 export function pencilBearing(c: Pen, at: Projection, b: Bearing, fan = true, inks: Inks = { lead, chalk }) {
   const sure = unit(b.sure ?? bearingSure(b.radius, b.halfAngle))
+  const strokes = bearingStrokes(at, b)
+  if (fan) sketch(c, strokes.fan, sure, false, inks)
+  sketch(c, strokes.ring, sure, true, inks)
+}
+
+// Edited by way (the map's night's fix round, R201, ruling H: the paper's printed names never cover the player's facing
+// mark): the strokes pencilBearing draws are worked out once (`bearingStrokes`), so `bearingInk` says where its lead lies.
+function bearingStrokes(at: Projection, b: Bearing): { readonly fan: Pair[]; readonly ring: Pair[] } {
   const { x, z } = b
   const [u, v] = at(x, z)
   const [e, f] = at(x + 1, z), [g, h] = at(x, z + 1)
@@ -100,8 +108,18 @@ export function pencilBearing(c: Pen, at: Projection, b: Bearing, fan = true, in
     const t = Math.min(.3, 3.4 / Math.hypot(x - a, y - b))
     return [a + (x - a) * t, b + (y - b) * t]
   }
-  if (fan) sketch(c, [start(0), ...wedge, start(-1)], sure, false, inks)
-  sketch(c, ring, sure, true, inks)
+  return { fan: [start(0), ...wedge, start(-1)], ring }
+}
+
+/** Where pencilBearing's lead lies on the paper, the fan and the ring: points along each stroke at most a pixel apart. */
+export function bearingInk(at: Projection, b: Bearing): Pair[] {
+  const { fan, ring } = bearingStrokes(at, b)
+  const along = (line: readonly Pair[]): Pair[] => line.flatMap(([x, y], i) => {
+    const [px, py] = i === 0 ? [x, y] : line[i - 1]!
+    const n = Math.max(1, Math.ceil(Math.hypot(x - px, y - py)))
+    return Array.from({ length: i === 0 ? 1 : n }, (_, k): Pair => (i === 0 ? [x, y] : [px + ((x - px) * (k + 1)) / n, py + ((y - py) * (k + 1)) / n]))
+  })
+  return [...along(fan), ...along([...ring, ring[0]!])]
 }
 
 // Draw from the upper right, crossing the first stroke on the way

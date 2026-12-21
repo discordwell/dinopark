@@ -9,7 +9,7 @@
 import * as T from 'three'
 import type { FirstPersonView, JobsView, MapGround, MapView, PlaceShape } from '../../contract/view.ts'
 import type { MapNightView } from '../../contract/way.ts'
-import { pencilBearing, pencilPlace, pencilSign, relayInk, wayOutInk, type Projection } from '../../assets/looks/brochure/index.ts'
+import { bearingInk, pencilBearing, pencilPlace, pencilSign, relayInk, wayOutInk, type Projection } from '../../assets/looks/brochure/index.ts'
 import { MAP } from '../../core/data/breach.ts'
 import { MAP_FACE, ONE_LEAD, PENCIL, SOCKETS } from '../../core/data/look.ts'
 import { SITE } from '../../core/data/scale.ts'
@@ -737,9 +737,11 @@ export function shoreline(c: CanvasRenderingContext2D, at: Projection, ground: r
  * Look round thirty-two (R194, PENCIL.name): a place's name as the park's map prints it by its ring at (`x`, `y`) on the
  * sheet: over it, under it, left or right of it, the first of those that covers none of the other rings at `others`
  * (else the one that covers least), kept inside the sheet; the words in the map's line ink on a paper plate edged in the
- * same ink, on whole pixels.
+ * same ink, on whole pixels. R201 (ruling H, the map's night's fix round): first of all the plate stands clear of your
+ * mark, `mark` (the lead of your circle and fan, bearingInk), by PENCIL.name.markClear pixels, wherever one of the four
+ * places does. Returns the plate and how many points of `mark` it covers.
  */
-export function printName(c: CanvasRenderingContext2D, x: number, y: number, text: string, others: readonly (readonly [number, number])[] = []): void {
+export function printName(c: CanvasRenderingContext2D, x: number, y: number, text: string, others: readonly (readonly [number, number])[] = [], mark: readonly (readonly [number, number])[] = []): { readonly left: number; readonly top: number; readonly w: number; readonly h: number; readonly covers: number } {
   const N = PENCIL.name
   c.save()
   c.font = N.font
@@ -756,9 +758,14 @@ export function printName(c: CanvasRenderingContext2D, x: number, y: number, tex
   const ring = N.ringHalf
   const covered = ({ left, top }: { left: number; top: number }) =>
     others.reduce((sum, [ox, oy]) => sum + Math.max(0, Math.min(left + w, ox + ring) - Math.max(left, ox - ring)) * Math.max(0, Math.min(top + h, oy + ring) - Math.max(top, oy - ring)), 0)
+  const clear = N.markClear
+  const covers = ({ left, top }: { left: number; top: number }) =>
+    mark.filter(([mx, my]) => mx >= left - clear && mx <= left + w + clear && my >= top - clear && my <= top + h + clear).length
   const step = PENCIL.sign.above
   const places = [[x, y - step], [x, y + step], [x - w / 2 - ring - 2, y], [x + w / 2 + ring + 2, y]].map(([px, py]) => box([px!, py!]))
-  const { left, top } = places.reduce((best, p) => (covered(p) < covered(best) ? p : best))
+  const better = (p: { left: number; top: number }, best: { left: number; top: number }): boolean =>
+    covers(p) < covers(best) || (covers(p) === covers(best) && covered(p) < covered(best))
+  const { left, top } = places.reduce((best, p) => (better(p, best) ? p : best))
   c.fillStyle = F.paper
   c.fillRect(left, top, w, h)
   c.strokeStyle = F.line
@@ -767,6 +774,7 @@ export function printName(c: CanvasRenderingContext2D, x: number, y: number, tex
   c.fillStyle = F.line
   c.fillText(text, left + w / 2, top + h / 2 + 0.5)
   c.restore()
+  return { left, top, w, h, covers: covers({ left, top }) }
 }
 
 /**
@@ -822,10 +830,8 @@ export function drawPencil(c: CanvasRenderingContext2D, at: Projection, map: Map
   // Look round twenty-nine, step 3 (the blind pass, .audit/r29/guesses-after.json): the bearing goes down first and the
   // places over it, as a loose fan drawn over the airstrip's ring hid it whole (compact 04 and 05, exposed 12: the reader
   // took the town for the nearest ring, 63 to 77 degrees off).
-  if (map.circle) {
-    const halfAngle = (night.fan.halfAngle * 180) / Math.PI
-    pencilBearing(c, at, { x: night.fan.x * metres, z: night.fan.y * metres, yaw: night.fan.yaw, radius: map.circle.radius * metres, halfAngle })
-  }
+  const bearing = map.circle ? { x: night.fan.x * metres, z: night.fan.y * metres, yaw: night.fan.yaw, radius: map.circle.radius * metres, halfAngle: (night.fan.halfAngle * 180) / Math.PI } : null
+  if (bearing) pencilBearing(c, at, bearing)
   const rings = night.rings.map((r) => ({ r, at: at(r.x * metres, r.y * metres), drawn: drawnOf(r.since) }))
   // Look round thirty-two (the lockdown's frame, look-shots r1/065: a job's ring drawn after the airfield's cross covered
   // it, and the airfield read as ringed again): the rings first, then each cross over them all.
@@ -838,11 +844,26 @@ export function drawPencil(c: CanvasRenderingContext2D, at: Projection, map: Map
   // Look round thirty-two (R194): by their printed names where the rules give them (PENCIL.name), else by the drawings; a
   // name stands clear of the other rings and of your circle (printName), over the pencil, so a ring drawn beside it never
   // hides a letter and it never hides where you are.
-  const you = map.circle ? [at(night.fan.x * metres, night.fan.y * metres)] : []
+  // R201 (ruling H, the map's night's fix round; the checker's frame 203: facing east at the airfield's sign, "Airfield"
+  // stood over the fan): a name stands clear of your circle and your fan where one of its places is; where none is, your
+  // mark is drawn again over its plate, so a name never covers it.
+  const you = bearing ? [at(bearing.x, bearing.z)] : []
+  const mark = bearing ? bearingInk(at, bearing) : []
+  const plates: { left: number; top: number; w: number; h: number }[] = []
   for (const { r, at: [x, y], drawn } of rings) {
     if (r.kind === 'job') continue
-    if (r.name !== undefined) printName(c, x, y, r.name, [...rings.filter((o) => o.r !== r).map((o) => o.at), ...you])
-    else pencilSign(c, x, y < PENCIL.sign.above + 2 ? y + PENCIL.sign.above : y - PENCIL.sign.above, r.kind === 'airfield' ? 'air' : 'town', PENCIL.sign.pixels, drawn)
+    if (r.name !== undefined) {
+      const plate = printName(c, x, y, r.name, [...rings.filter((o) => o.r !== r).map((o) => o.at), ...you], mark)
+      if (plate.covers > 0) plates.push(plate)
+    } else pencilSign(c, x, y < PENCIL.sign.above + 2 ? y + PENCIL.sign.above : y - PENCIL.sign.above, r.kind === 'airfield' ? 'air' : 'town', PENCIL.sign.pixels, drawn)
+  }
+  if (bearing && plates.length > 0) {
+    c.save()
+    c.beginPath()
+    for (const p of plates) c.rect(p.left, p.top, p.w, p.h)
+    c.clip()
+    pencilBearing(c, at, bearing)
+    c.restore()
   }
   for (const p of night.points ?? []) {
     const [x, y] = at(p.x * metres, p.y * metres)

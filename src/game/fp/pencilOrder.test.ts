@@ -174,3 +174,73 @@ describe('a place\'s name stands clear of the other rings', () => {
     expect(aside![1]).toBe(Math.round(60 - h / 2))
   })
 })
+
+/**
+ * The coordinating session's ruling H (2026-12-20, R201; the checker's frame 203 against 205, crops/turn-airfield.png:
+ * standing at the airfield's sign facing east, "Airfield" stood over the fan). The printed names never cover your facing
+ * mark, as they never cover your circle: a name takes a place clear of your fan's and circle's lead, and where it has
+ * none, the mark is drawn again over it.
+ */
+describe('a printed name never covers your mark', () => {
+  const plates: { left: number; top: number; w: number; h: number }[] = []
+  const clips: [number, number, number, number][] = []
+  const paper = () => ({
+    canvas: { width: 192, height: 122 },
+    save() {},
+    restore() {},
+    measureText: (t: string) => ({ width: t.length * 5 }),
+    fillRect: (left: number, top: number, w: number, h: number) => {
+      drawn.push('plate')
+      plates.push({ left, top, w, h })
+    },
+    strokeRect() {},
+    fillText() {},
+    beginPath() {},
+    rect: (...r: [number, number, number, number]) => void clips.push(r),
+    clip: () => void drawn.push('clip'),
+  }) as unknown as CanvasRenderingContext2D
+  const covered = (ink: readonly (readonly [number, number])[], p: { left: number; top: number; w: number; h: number }) =>
+    ink.filter(([x, y]) => x >= p.left && x <= p.left + p.w && y >= p.top && y <= p.top + p.h)
+
+  it('goes under its ring when your fan runs up through the place over it', async () => {
+    const { printName } = await import('./mapFace.ts')
+    plates.length = 0
+    const fan = Array.from({ length: 21 }, (_, i) => [96, 30 + i] as const)
+    printName(paper(), 96, 60, 'Airfield', [], fan)
+    expect(covered(fan, plates[0]!)).toEqual([])
+    expect(plates[0]!.top).toBeGreaterThan(60)
+  })
+
+  it('at the airfield\'s sign facing east, with a ring to its west, the name stands clear of the fan (frame 203)', async () => {
+    const { bearingInk } = await import('../../assets/looks/brochure/index.ts')
+    drawn.length = plates.length = 0
+    const at = (x: number, z: number) => [x / 4, z / 4] as const
+    // You a metre off the airfield's ring, the circle tight and the fan narrow, facing east (+x); a job's ring to its west.
+    const map = { circle: { radius: 1.5 } } as unknown as MapView
+    const night = {
+      fan: { x: 95.5, y: 60.5, yaw: -Math.PI / 2, halfAngle: 0.12 },
+      rings: [{ kind: 'job', x: 70, y: 60, crossed: false, since: 60 }, { kind: 'airfield', x: 96, y: 60, crossed: false, since: 60, name: 'Airfield' }],
+      lesson: false,
+    } as unknown as MapNightView
+    drawPencil(paper(), at, map, night, 4)
+    const ink = bearingInk(at, { x: 95.5 * 4, z: 60.5 * 4, yaw: -Math.PI / 2, radius: 6, halfAngle: (0.12 * 180) / Math.PI })
+    expect(ink.some(([x]) => x > 110)).toBe(true)
+    expect(covered(ink, plates[0]!)).toEqual([])
+    expect(drawn).not.toContain('clip')
+  })
+
+  it('where every place it has would cover your mark, your mark is drawn again over the name', () => {
+    drawn.length = plates.length = clips.length = 0
+    const at = (x: number, z: number) => [x / 4, z / 4] as const
+    // A loose circle 13 sheet pixels round the ring: its lead runs through all four places by the ring.
+    const map = { circle: { radius: 13 } } as unknown as MapView
+    const night = {
+      fan: { x: 96, y: 60, yaw: 0, halfAngle: Math.PI / 2 },
+      rings: [{ kind: 'airfield', x: 96, y: 60, crossed: false, since: 60, name: 'Airfield' }],
+      lesson: false,
+    } as unknown as MapNightView
+    drawPencil(paper(), at, map, night, 4)
+    expect(drawn.slice(drawn.indexOf('plate'))).toEqual(['plate', 'clip', 'bearing'])
+    expect(clips).toEqual([[plates[0]!.left, plates[0]!.top, plates[0]!.w, plates[0]!.h]])
+  })
+})
