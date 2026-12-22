@@ -23,7 +23,7 @@ lie between, so an area reads as a clearing. The island is 2.9 by 1.9 km, six ti
 | The cliffs | the aviary: a net over a gorge | yes, `docs/design/round-13/heart-cliffs.md` | $36M |
 | The high land | the mammoths' ground | on paper | |
 | The old woods | the night walk | on paper | |
-| The hatchery | the hatchery | on paper | |
+| The hatchery | long houses of nests, eggs under lamps, a yard for the young (`docs/design/round-13/heart-hatchery.md`) | yes | $38M |
 | The lake | the lake house | on paper | |
 | The town road | the ticket hall | on paper | |
 
@@ -85,10 +85,7 @@ Each names what it wants beside it, the question that makes, and what it is at n
   and the walk is worth less. Pens stand among trunks, small and hidden; guests come after dark for what they hear.
   Question: a keeper lane through the wood is a scar the walk sees. Night: the only area that was always dark, and the
   walk is still up there.
-- **The hatchery.** Three long houses of nests, an incubator hall, a nursery yard, a feed silo. It wants pairs: two pens of
-  one kind within reach give an egg a season, which is an animal for nothing or money. Question: breeding wants the same
-  kind twice where the crowd pays half for the second. **His:** "You may find yourself wanting to start a breeding
-  operation". Night: something in the nursery is still being fed.
+- **The hatchery.** Built: `docs/design/round-13/heart-hatchery.md`. Its question became who can see whom.
 - **The lake house.** A hotel on piles, a boat dock, a kitchen. It wants shore: rooms are priced by the water they face, and
   boats go round what stands at the water's edge. Question: everything wants the same shore, and there is one lake.
   **His:** "Or serve dinosaur in your restaurants!" is this kitchen, fed from the ranges by road. Night: the boats.

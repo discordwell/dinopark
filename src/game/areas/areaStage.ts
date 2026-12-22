@@ -5,7 +5,7 @@
  * a layer of its own. Kept while the island's screen is open, hidden when another area is in view.
  */
 import { Group, type Mesh, type Object3D } from 'three'
-import { batchWays, commandGlow, guestOutfits, guestScale, lookStock, penDisplay, setCoat, shadowPass, spaceSigns, type Coat } from '../../assets/looks/brochure/index.ts'
+import { batchWays, commandGlow, guestOutfits, guestScale, lookStock, penDisplay, setCoat, shadowPass, spaceSigns } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { bridlePath } from '../../assets/looks/brochure/areas/land.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -28,6 +28,7 @@ import { INSTANCED } from '../render/instanced.ts'
 import { areaEntities, areaPieces, rideLine, type PlacedPiece } from './areaEntities.ts'
 import { createCliffs } from './cliffs.ts'
 import { areaDay } from './dayOf.ts'
+import { callPose, createYard, yardMid } from './brood.ts'
 import { createHerds } from './herds.ts'
 
 const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp'])
@@ -73,7 +74,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
   root.add(stillRoot, flowerRoot, movingRoot, heldRoot)
   const layer = createEntityLayer(stillRoot, { shareStill: true, instanced: PLAN_INSTANCED, patchMetres: PLAN_LOOK.patchMetres })
   const flowers = createEntityLayer(flowerRoot, { shareStill: true, instanced: new Set(['plant.meadow']), patchMetres: PLAN_LOOK.meadowPatchMetres })
-  let coats: ReadonlyMap<string, Coat> = new Map()
+  let coats: ReadonlyMap<string, string> = new Map()
   const movers = createEntityLayer(movingRoot, { placed: (e, instance) => setCoat(instance, coats.get(animalKey(e.key)) ?? null) })
   const heldLayer = createEntityLayer(heldRoot, { shareStill: true, instanced: new Set() })
   const stock = lookStock('builder')
@@ -81,6 +82,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
   const keepers = createCrowd(movingRoot, 'person.keeper', 2, 24)
   const flutter = createFlutter(movingRoot)
   const herds = createHerds(movingRoot)
+  const yard = createYard(movingRoot)
   // The cliffs stand their own rocks where every other area lays low ones (R275).
   const cliffs = HEART[heart].net ? createCliffs(root, movingRoot) : null
   let bare: { of: readonly EntityView[]; park: readonly EntityView[] } | null = null
@@ -149,10 +151,11 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       const fences = site.grounds
       if (!entityFor || entityFor.site !== site || entityFor.ride !== ride || entityFor.ranges !== fences || entityFor.skip !== skip) {
         entityFor = { site, ride, ranges: fences, skip, entities: areaEntities(a.area, skip), plans: fbPenPlans(site) }
-        coats = new Map(site.pens.flatMap((p) => (p.coat ? [[`pen:${p.id}:animal`, p.coat as Coat] as const] : [])))
+        coats = new Map(site.pens.flatMap((p) => (p.coat ? [[`pen:${p.id}:animal`, p.coat] as const] : [])))
       }
       const { plans } = entityFor
       const far = half >= PLAN_LOOK.farPlan.fromHalfHeight
+      const callers = new Set(a.brood?.young.flatMap((y) => (y.calls === null ? [] : [y.calls]))), to = a.brood ? yardMid(a) : null
       const byKey = new Map(plans.map((p) => [p.animal, p]))
       const standing_ = (about?.out ?? []).reduce((all, pen) => withLoose(all, site, pen), entityFor.entities)
       bodies = new Map()
@@ -166,7 +169,9 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
         }
         const lived = about?.poses.get(e.key)
         if (lived) {
-          const at = livedAt(e, pen, lived, half, time)
+          // One that calls to its young leaves what it was about for it (brood.ts).
+          const called = to && open && callers.has(pen.pen as number) ? callPose(pen, time, lived, to) : null
+          const at = livedAt(e, pen, called ?? lived, half, time)
           bodies.set(e.key, at.body)
           return at.entity
         }
@@ -192,7 +197,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       laidTrail(held?.trail ? null : a.area.ride, true)
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
-      const herdsChanged = herds.draw(a, seconds, grow, open)
+      const herdsChanged = herds.draw(a, seconds, grow, open), yardChanged = yard.draw(a, seconds, grow, open)
       const flockChanged = cliffs?.move(a, seconds, 1 + (grow - 1) * 1.45, guestScale(half)) ?? false
       const flagsChanged = flutter.draw(day.flags, time)
       // From high up they are too small to see, and the crowd is not posed.
@@ -205,7 +210,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       }
       if (far && !ways) ways = { key: waysKey, batch: batchWays(stillRoot) }
       const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}`).join('|')
-      if (movingKey !== pass.movingKey || crowdChanged || keepersChanged || flagsChanged || herdsChanged || flockChanged) {
+      if (movingKey !== pass.movingKey || crowdChanged || keepersChanged || flagsChanged || herdsChanged || yardChanged || flockChanged) {
         pass.movingKey = movingKey
         pass.moving = swap(pass.moving, movingRoot)
       } else pass.moving?.update()
@@ -224,7 +229,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       ways?.batch.dispose()
       for (const p of [pass.still, pass.moving]) { p?.mesh.removeFromParent(); p?.dispose() }
       layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose()
-      guests.dispose(); keepers.dispose(); flutter.dispose(); herds.dispose(); cliffs?.dispose()
+      guests.dispose(); keepers.dispose(); flutter.dispose(); herds.dispose(); yard.dispose(); cliffs?.dispose()
       ;(glow as Mesh).geometry.dispose()
       root.removeFromParent()
     },

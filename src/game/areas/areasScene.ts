@@ -20,6 +20,7 @@ import type { Crate } from '../../core/areas/state.ts'
 import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { drawWindow } from '../builder/lived.ts'
+import { cratesAt } from './areaEntities.ts'
 import { createAreaStage, type About, type AreaStage, type Held } from './areaStage.ts'
 
 export const SITE_M = { w: W * M, d: H * M }
@@ -84,6 +85,8 @@ export interface AreasScene {
   stageOf(id: HeartId): AreaStage | undefined
   /** An object drawn in the active area's own metres (the hand's lines and tickets, washes on the ground). */
   readonly over3d: Group
+  /** An animal goes by road from one area to another, in a crate with its name on it. */
+  send(from: HeartId, to: HeartId, name: string): void
   /** Draw calls and triangles of the last frame, and what the pictures hold, for the account. */
   cost(): { readonly calls: number; readonly triangles: number; readonly pictures: number; readonly pictureMB: number }
   dispose(): void
@@ -151,7 +154,7 @@ export function createAreasScene(stage: Stage): AreasScene {
 
   // ---------------------------------------------------------------- the areas: one whole, the rest their pictures
   const stages = new Map<HeartId, AreaStage>()
-  const pictures = new Map<HeartId, { of: unknown; crates: unknown; full: boolean; mesh: Mesh; target: WebGLRenderTarget }>()
+  const pictures = new Map<HeartId, { of: unknown; crates: string; full: boolean; mesh: Mesh; target: WebGLRenderTarget }>()
   const studio = new Scene()
   /** A picture's sheet: `rough`, the large plate it is taken on with its edges smoothed; else the plain one it is kept on. */
   const sheet = (rough: boolean): WebGLRenderTarget => new WebGLRenderTarget(PICTURE_WIDTH, PICTURE_HEIGHT, { depthBuffer: rough, stencilBuffer: rough, samples: rough ? 4 : 0, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false })
@@ -179,7 +182,7 @@ export function createAreasScene(stage: Stage): AreasScene {
       // Over the island's ground and its woods; of two pictures, the nearer over the farther.
       mesh.renderOrder = 6 + (spec.x + spec.z) / 10000
       island.add(mesh)
-      p = { of: null, crates: null, full, mesh, target }
+      p = { of: null, crates: '', full, mesh, target }
       pictures.set(id, p)
     }
     const was = { visible: s.root.visible, target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), colour: renderer.getClearColor(new Color()) }
@@ -205,7 +208,7 @@ export function createAreasScene(stage: Stage): AreasScene {
     root.add(s.root)
     s.root.visible = was.visible
     p.of = a.area
-    p.crates = crates
+    p.crates = cratesAt(id, crates).map((c) => c.key).join()
     p.full = full
   }
 
@@ -233,8 +236,33 @@ export function createAreasScene(stage: Stage): AreasScene {
     const from = trunk.slice(0, trunk.findIndex(([x]) => x >= 790) + 1)
     trips.stables = { line: [...from, ...toStables], length: 0 }
     trips.aviary = { line: [...trunk.slice(0, trunk.findIndex(([x]) => x >= 590) + 1), [600, 505], [600, 444]], length: 0 }
+    trips.hatchery = { line: trunk, length: 0 }
     trips.safari = { line: [...from, ...toStables.filter(([x, z]) => x < 805 && z < 820), ...toSafari], length: 0 }
     for (const t of Object.values(trips)) t.length = lengthOf(t.line)
+  }
+  // An animal on its way from one area to another in its crate, behind a jeep: back along one trip and out along the other.
+  const vans: { readonly asset: Group; readonly dispose: () => void; readonly line: Line; readonly length: number; gone: number }[] = []
+  const send = (from: HeartId, to: HeartId, name: string): void => {
+    const a = trips[from]?.line ?? [ROADS[0]![0]!], b = trips[to]?.line ?? [ROADS[0]![0]!]
+    let same = 0
+    while (same < a.length - 1 && same < b.length - 1 && a[same + 1]![0] === b[same + 1]![0] && a[same + 1]![1] === b[same + 1]![1]) same++
+    const line: Line = [...a.slice(same).reverse(), ...b.slice(same + 1)], van = new Group()
+    const car = areaPiece('jeep'), box = areaPiece('crate', { name })
+    box.root.position.set(0, 0.6, -17)
+    box.root.rotation.y = Math.PI / 2
+    van.add(car.root, box.root)
+    island.add(van)
+    vans.push({ asset: van, dispose: () => { car.dispose(); box.dispose() }, line, length: lengthOf(line), gone: 0 })
+  }
+  const haul = (seconds: number): void => {
+    for (const v of [...vans]) {
+      v.gone += seconds * 58
+      if (v.gone > v.length) { v.asset.removeFromParent(); v.dispose(); vans.splice(vans.indexOf(v), 1); continue }
+      const p = along(v.line, v.gone)
+      v.asset.position.set(p.x - Math.cos(p.turn) * 3.6, 0.1, p.z + Math.sin(p.turn) * 3.6)
+      v.asset.rotation.y = p.turn
+      v.asset.scale.setScalar(Math.max(0.6, Math.min(2.4, view.half / 280)))
+    }
   }
   /** A plane's call: in over the sea, down the strip, a wait, and off again; `t` seconds from its wheels touching. */
   const fly = (t: number | null): void => {
@@ -275,6 +303,7 @@ export function createAreasScene(stage: Stage): AreasScene {
   let shownNow: HeartId | null = null
   return {
     look(v) { view = v; place() },
+    send,
     over3d,
     origin: () => base,
     closeUp(pen, box) {
@@ -298,7 +327,7 @@ export function createAreasScene(stage: Stage): AreasScene {
       for (const a of shown) {
         if (a.area.id === active) continue
         const p = pictures.get(a.area.id)
-        if (p && p.of === a.area && (p.full === full || !a.area.resorts.length) && (a.area.id !== 'landing' || p.crates === crates)) continue
+        if (p && p.of === a.area && (p.full === full || !a.area.resorts.length) && p.crates === cratesAt(a.area.id, crates).map((c) => c.key).join()) continue
         photograph(a, full, crates)
         break
       }
@@ -313,6 +342,7 @@ export function createAreasScene(stage: Stage): AreasScene {
       st.root.visible = true
       fly(flight)
       drive(areas, open)
+      haul(life)
       st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, open })
       place()
       stage.render()
@@ -350,6 +380,7 @@ export function createAreasScene(stage: Stage): AreasScene {
       made?.dispose()
       plane.dispose()
       for (const j of jeeps) j.dispose()
+      for (const v of vans) v.dispose()
       for (const l of lights) l.visible = true
       scene.fog = fog
       scene.background = background

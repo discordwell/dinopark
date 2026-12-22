@@ -42,6 +42,7 @@ export const GUESTS_AT_ONCE = 'guests at once'
 export const ANIMAL_NOTE = {
   zoo: 'Came with us from the zoo.',
   saddle: 'The grooms can saddle it.',
+  coat: 'Nobody has seen a coat like it: it draws as a first.',
   sees: (what: string): string => `A tower here would see ${what}.`,
   near: (names: readonly string[]): string => `From its platform you also see ${names.slice(0, 3).join(', ')}. A tower wants three that go together.`,
   loud: (by: 'strip' | 'guns'): string => (by === 'strip' ? 'The planes scare it off its front.' : 'The guns scare it off its front.'),
@@ -49,7 +50,7 @@ export const ANIMAL_NOTE = {
 } as const
 
 /** Who speaks for a heart, and what each asks for. */
-export const HEAD: Readonly<Record<HeartId, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide', aviary: 'Falconer' }
+export const HEAD: Readonly<Record<HeartId, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide', aviary: 'Falconer', hatchery: 'Head nurse' }
 export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   quietBeds: "Nobody sleeps beside the runway. Build me a resort where you can't hear the planes.",
   roomView: 'Give a resort two things to wake up to. Water, an animal, a herd.',
@@ -75,6 +76,10 @@ export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   flock: "Two of them sulk. Ten of them fly together. They'll want a bigger net first.",
   cliffBeds: 'Somebody ought to wake up to this. Build a resort with its front door to the net.',
   lodgeBeds: "My hunters drive an hour to bed. Build a resort here, where you can't hear the guns.",
+  pair: 'Two of a kind, where they can see each other. My nests do the rest.',
+  calls: 'A grown one that sees the yard calls to its young, and they come running. Two kinds at once would fill my rail.',
+  teeth: 'Now something with teeth. But no mother sits where a hunter can see her, so use my houses for walls.',
+  away: 'They grow up, and I shall not cry. Stand three of mine in other parts of the island.',
 }
 /** What a tower sees three of. */
 export const KIND_SEEN: Readonly<Record<Tag, string>> = {
@@ -87,6 +92,7 @@ export const WISH_SHORT: Readonly<Record<WishId, string>> = {
   loop: 'A riding loop, squares long', saddles: 'Animals the grooms can reach', loopWater: 'The loop past water', loopClear: 'Sights on a loop nothing crosses', loopHunter: 'The loop past a hunter',
   range: 'Squares of range at the jeep gate', prey: 'Plant-eaters on the jeep range', hunters: 'Raptors on it, and hunting open', breeding: 'Hunters and plant-eaters on a second range', lodgeBeds: 'A resort here, away from the guns',
   lookout: 'A lookout that sees them fly', dive: 'Water under the net', flock: 'Pteranodons under the net', cliffBeds: 'A resort that looks out on them',
+  pair: 'Two of a kind that can see each other', calls: 'Kinds of young with a grown one in sight of the yard', teeth: 'Hunters and plant-eaters both laying', away: 'Raised here, standing in other areas',
 }
 
 export const HELD_BY = (r: IsleReading): string => {
@@ -126,6 +132,7 @@ export const REFUSED = (r: AreaRefusal, site?: FbPark): string => {
     case 'rope': return r.squares > NET.reach ? `Rope for ${NET.reach} squares. This is ${r.squares}` : 'Another mast hangs from it'
     case 'covers': return r.what === 'resort' ? 'It would cover the resort' : 'It would cover the range'
     case 'room': return `The net has room for ${r.room}`
+    case 'young': return 'Still too small'
     case 'not-for-sale': return 'Not for sale yet'
     case 'no-view': return r.want === 3 ? 'It would see no three that go together' : 'It would see no five that go together'
     case 'fixed': return 'It came with the land'
@@ -148,10 +155,11 @@ export const HEART_SAYS: Readonly<Record<HeartId, string>> = {
   stables: 'Two barns, a riding yard, a treat store and one gallimimus. It wants animals to saddle and a long way round.',
   safari: 'A lodge, a jeep yard and a gun room at the edge of open range. It wants room.',
   aviary: 'A gorge, a net over it and two pteranodons. It wants more rope, and somewhere to watch from.',
+  hatchery: 'Three long houses of nests, eggs under lamps, a yard for the young, and one stegosaurus. It wants two of a kind.',
 }
 /** The areas nobody has built a heart in yet. */
 export const WILD_SAYS: Readonly<Record<Exclude<AreaId, HeartId>, string>> = {
-  high: 'Wild.', woods: 'Wild.', hatchery: 'Wild.', lake: 'Wild.', townroad: 'Wild.',
+  high: 'Wild.', woods: 'Wild.', lake: 'Wild.', townroad: 'Wild.',
 }
 
 export const SAY = {

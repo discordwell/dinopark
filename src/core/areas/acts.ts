@@ -9,6 +9,7 @@ import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../d
 import type { Action, Laid, Refusal } from '../frontback/actions.ts'
 import { KIND, inParcel, isSolid, squareCells, type FbGround, type Turn } from '../frontback/park.ts'
 import { layGates } from '../frontback/grounds.ts'
+import { goodName, isGrown, withYoung, youngPriceM } from './hatchery.ts'
 import { coveredBy, givenMasts, roomOf, ropeTo, shadeOf, stairOf, takesMast } from './net.ts'
 import { RANGE_FENCE, atJeepGate, fenceSides, rectCells, reshaped, touching } from './range.ts'
 import { readIsle, type IsleReading } from './reading.ts'
@@ -35,6 +36,8 @@ export type AreaAct =
   | { readonly do: 'hunt'; readonly area: HeartId; readonly range: number; readonly on: boolean }
   /** The riding loop, whole, from gate to gate; null takes it up. */
   | { readonly do: 'ride'; readonly area: HeartId; readonly line: readonly number[] | null }
+  /** The hatchery's young: one grown is sold or crated up to stand in any area; a name and a coat at any age. */
+  | { readonly do: 'young'; readonly area: HeartId; readonly key: number; readonly to: 'sell' | 'crate' | { readonly name: string } | { readonly coat: string } }
   | { readonly do: 'planes' }
   /** The town bought out. */
   | { readonly do: 'town' }
@@ -63,6 +66,8 @@ export type AreaRefusal =
   | { readonly code: 'bank' }
   /** Hunting only where the jeeps go. */
   | { readonly code: 'no-jeeps' }
+  /** Still too small to leave the yard. */
+  | { readonly code: 'young' }
   /** Under the cliffs' net, where it may not stand; a mast off the rocks, or past the rope's reach of every other. */
   | { readonly code: 'net'; readonly cell: number }
   | { readonly code: 'rock' }
@@ -96,7 +101,9 @@ export function landIsle(seed: number, zoo: ZooLeft): Isle {
 export const loanMostM = (isle: Isle): number => LOAN.mostM[Math.min(LOAN.mostM.length - 1, isle.letter.decided.filter((d) => d.how !== 'missed').length)]!
 
 /** Every name an animal on the island wears, in its pen or its crate. */
-export const namesWorn = (isle: Isle): Set<string> => new Set([...isle.areas.flatMap((a) => a.site.pens.map((p) => p.name)), ...isle.areas.flatMap((a) => a.sky?.flyers.map((f) => f.name) ?? []), ...isle.crates.map((c) => c.name)])
+export const namesWorn = (isle: Isle): Set<string> => new Set([
+  ...isle.areas.flatMap((a) => [...a.site.pens, ...(a.brood?.young ?? []), ...(a.sky?.flyers ?? [])].map((x) => x.name)), ...isle.crates.map((c) => c.name),
+])
 
 /** What a lot costs: the egg's price a head. */
 export const lotPriceM = (kind: PreyKind | HunterKind): number => LOTS.find((l) => l.kind === kind)!.heads * (isHunterKind(kind) ? HUNTER[kind].eggM : PREY[kind].eggM)
@@ -159,15 +166,32 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       const next: Area = { ...out.area, site: { ...out.area.site, pens: out.area.site.pens.map((p) => (p.id === id ? { ...p, name: crate.name, ...(crate.coat ? { coat: crate.coat } : {}), ...(crate.zoo ? { zoo: true as const } : {}) } : p)), ...(crate.care ? { attention: { ...out.area.site.attention, [id]: crate.care } } : {}) } }
       // Its animal is ours already: only the pen's ways and the crate's opening are paid for.
       const priceM = out.priceM - FB_SPECIES[crate.species].priceM + MOVE_IN.crateM
-      return pay({ ...withArea(isle, next), crates: isle.crates.filter((c) => c.key !== crate.key) }, priceM, out.laid)
+      // The hatchery keeps count of those it raised that stand in another area.
+      const home = crate.raised && crate.at && crate.at !== a.area ? areaOf(isle, crate.at) : undefined
+      const placed = withArea(home?.brood ? withArea(isle, { ...home, brood: { ...home.brood, away: home.brood.away + 1 } }) : isle, next)
+      return pay({ ...placed, crates: isle.crates.filter((c) => c.key !== crate.key) }, priceM, out.laid)
     }
     case 'crate': {
       const pen = area.site.pens.find((p) => p.id === a.pen)
       if (!pen) return no({ code: 'unknown', id: a.pen })
       const out = onSite(area, { type: 'sell', id: pen.id })
       if (!out.ok) return no(out.refusal)
-      const crate = { key: isle.nextCrate, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.zoo ? { zoo: true as const } : {}), ...(area.site.attention[pen.id] ? { care: area.site.attention[pen.id]! } : {}) }
+      const crate = { key: isle.nextCrate, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.zoo ? { zoo: true as const } : {}), ...(area.site.attention[pen.id] ? { care: area.site.attention[pen.id]! } : {}), ...(area.id === 'landing' ? {} : { at: area.id }) }
       return pay({ ...withArea(isle, out.area), crates: [...isle.crates, crate], nextCrate: isle.nextCrate + 1 }, MOVE_IN.crateM)
+    }
+    case 'young': {
+      const y = area.brood?.young.find((q) => q.key === a.key)
+      if (!y) return no({ code: 'unknown', id: a.key })
+      if (typeof a.to === 'object') {
+        const to = a.to
+        if ('name' in to) { const name = goodName(to.name); return name ? done(withYoung(area, y.key, (q) => ({ ...q, name }))!, 0) : no({ code: 'name' }) }
+        return to.coat === (y.coat ?? '') ? no({ code: 'same' }) : done(withYoung(area, y.key, (q) => ({ ...q, coat: to.coat }))!, 0)
+      }
+      if (!isGrown(y)) return no({ code: 'young' })
+      const brood = area.brood!, left = { ...brood, young: brood.young.filter((q) => q !== y) }
+      if (a.to === 'sell') return done({ ...area, brood: { ...left, sold: [...brood.sold, { species: y.species, days: 0 }] } }, -youngPriceM(brood, y.species))
+      const crate = { key: isle.nextCrate, species: y.species, name: y.name, ...(y.coat ? { coat: y.coat } : {}), at: area.id, raised: true as const }
+      return pay({ ...withArea(isle, { ...area, brood: left }), crates: [...isle.crates, crate], nextCrate: isle.nextCrate + 1 }, 0)
     }
     case 'resort': return resort(area, a, resortPriceM(isle), done)
     case 'mast': return mast(area, a, done)

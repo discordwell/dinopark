@@ -8,7 +8,7 @@
  * island at its last dawn and of what was done since, each with its tick, so a save is those two: nobody is on their feet
  * at dawn, and an hour of play is one short text.
  */
-import { ISLE_DAY, LOAN } from '../data/areas.ts'
+import { HATCHERY, ISLE_DAY, LOAN } from '../data/areas.ts'
 import { RUN_ESCAPE } from '../data/running.ts'
 import type { Case } from '../control/state.ts'
 import type { EscapeResult } from '../control/result.ts'
@@ -22,6 +22,7 @@ import { doorOf } from '../frontback/park.ts'
 import { emptyDay, spend, type Run } from '../running/state.ts'
 import { areaAct, type AreaAct, type AreaOutcome } from './acts.ts'
 import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
+import { broods } from './broods.ts'
 import { guns, heldFor, leaseTakes, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
 import { escapeOver, isOut, talkOf } from './escapes.ts'
 import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
@@ -106,6 +107,11 @@ export function tickIsle(r: IsleRun): void {
     take(r, p)
     moves(r, p.paidM)
   }
+  if (BROODS.has(t)) {
+    take(r, broods(r.isle))
+    // An egg laid or a call heard can be what the head nurse asked for.
+    take(r, wishesMet(r.isle))
+  }
   if (t === OPEN_TICKS) dusk(r)
   const due = PAYS.includes(t) ? 1 / PAYS.length : 0
   if (due) moves(r, -heldFor(r.isle) * due)
@@ -126,6 +132,7 @@ export function tickIsle(r: IsleRun): void {
 }
 const PLANES: ReadonlySet<number> = new Set(ISLE_DAY.planes.map(tickAt))
 const GUNS = tickAt(ISLE_DAY.guns)
+const BROODS: ReadonlySet<number> = new Set(HATCHERY.hours.map(tickAt))
 const PAYS: readonly number[] = ISLE_DAY.pays.map(tickAt)
 
 /** A plane down: it brings, or takes home, a share of the difference between those who are here and those who would come. */

@@ -12,7 +12,7 @@
  * `lights` the staged lamps' for the night's light.
  */
 import { Color, Euler, MeshBasicMaterial, Quaternion, ShaderMaterial, type Material, type Mesh, type Object3D } from 'three'
-import { animalGaze, approachFace, breachChart, coatInk, farAnimal, fallenPieces, riseAdvance, setCoat, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, watcherGaze, worldLights, type Coat, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
+import { animalGaze, approachFace, breachChart, coatInk, coatTin, farAnimal, fallenPieces, riseAdvance, setCoat, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, watcherGaze, worldLights, type Coat, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { breakdown } from '../../assets/looks/brochure/answers.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -101,9 +101,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let coats: NonNullable<FirstPersonView['coats']> = {}
   const wears = (key: string, instance: AssetInstance): Coat | null => {
     const named = coats[key]
-    const coat = named !== undefined && Object.hasOwn(coatInk, named) ? (named as Coat) : null
-    setCoat(instance, coat)
-    return coat
+    setCoat(instance, named ?? null)
+    return coatTin(named)
   }
   /** With `animals`, the one animal to draw at no size (tools/actors/shot-frames.ts: the animal a shot hit); all of them when unset. */
   let only: string | undefined

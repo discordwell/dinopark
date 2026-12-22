@@ -23,9 +23,10 @@ import type { FbPen } from '../../core/frontback/park.ts'
 import type { Wish } from '../../core/areas/wishes.ts'
 import { PART_NAME, animalName } from '../../core/view/fbWords.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
+import { BROOD_CSS, yardChip, youngCard, youngTab } from './broodUi.ts'
 import { ANIMAL_PLURAL, HEAD, HEART_SAYS, SIGHT_NAME, VIEW_NAME, WILD_SAYS, WISH_SHORT, showsSay } from './areasWords.ts'
 
-export type Tab = 'animals' | 'build' | 'range' | 'loop' | 'net'
+export type Tab = 'animals' | 'build' | 'range' | 'loop' | 'net' | 'young'
 export type Tool =
   | { readonly kind: 'crate'; readonly key: number }
   | { readonly kind: 'pen'; readonly species: SpeciesId }
@@ -37,7 +38,7 @@ export type Tool =
   /** The cliffs' (R275): a mast for the net, a lookout to watch it from. */
   | { readonly kind: 'mast' }
   | { readonly kind: 'lookout'; readonly moving?: number }
-export type Inspect = { readonly kind: 'pen' | 'range' | 'resort' | 'building' | 'flyer' | 'mast' | 'lookout'; readonly id: number } | { readonly kind: 'loop' } | { readonly kind: 'heart'; readonly key: string }
+export type Inspect = { readonly kind: 'pen' | 'range' | 'resort' | 'building' | 'flyer' | 'mast' | 'lookout' | 'young'; readonly id: number } | { readonly kind: 'loop' } | { readonly kind: 'heart'; readonly key: string }
 
 export interface UiModel {
   readonly isle: Isle
@@ -72,6 +73,8 @@ export interface UiHandlers {
   close(): void
   act(name: string, data: DOMStringMap): void
   line(): void
+  /** The wheel turned over a sign that stands on the ground: the view's, as on the ground beside it. */
+  wheel(e: WheelEvent): void
 }
 
 const CSS = `
@@ -157,7 +160,8 @@ const CSS = `
 const ISLAND = `<svg viewBox="0 0 32 32"><path d="M2 20Q5 11 14 9T29 14Q32 21 22 25T4 25Z" fill="#a5de5d" stroke="#123849" stroke-width="2"/><path d="M9 17l5 3 6-4 5 2" fill="none" stroke="#fff5d5" stroke-width="2.4"/><circle cx="20" cy="13" r="2.6" fill="#ed4034"/></svg>`
 const FENCE = `<svg viewBox="0 0 32 32"><path d="M3 11l13-7 13 7v11l-13 7-13-7z" fill="#a5de5d" stroke="#123849" stroke-width="2"/><path d="M3 15l13 7 13-7M3 20l13 7 13-7M16 20v9M9 17v8M23 17v8" fill="none" stroke="#fff5d5" stroke-width="2.2"/></svg>`
 const LOOP = `<svg viewBox="0 0 32 32"><path d="M9 27V14Q9 5 17 5t8 8-7 8q-4 0-4 6" fill="none" stroke="#123849" stroke-width="7" stroke-linecap="round"/><path d="M9 27V14Q9 5 17 5t8 8-7 8q-4 0-4 6" fill="none" stroke="#ffe2ad" stroke-width="4" stroke-linecap="round"/><circle cx="9" cy="27" r="3" fill="#ed4034"/><circle cx="14" cy="27" r="3" fill="#2ec4c7"/></svg>`
-const HERO: Readonly<Record<HeartId, string>> = { landing: buildIcon('resort'), stables: buildIcon('stable'), safari: buildIcon('track'), aviary: NET_ICON }
+const EGG = `<svg viewBox="0 0 32 32"><path d="M3 24Q7 18 16 18t13 6q-3 6-13 6T3 24Z" fill="#edb635" stroke="#123849" stroke-width="2"/><path d="M16 3q8 7 8 14t-8 8-8-8 8-14Z" fill="#fff5d5" stroke="#123849" stroke-width="2"/><circle cx="13" cy="13" r="2" fill="#ac44b7"/><circle cx="19" cy="17" r="2.4" fill="#ac44b7"/><circle cx="14" cy="20" r="1.5" fill="#ac44b7"/><path d="M4 25q12-4 24 0" fill="none" stroke="#123849" stroke-width="1.6"/></svg>`
+const HERO: Readonly<Record<HeartId, string>> = { landing: buildIcon('resort'), stables: buildIcon('stable'), safari: buildIcon('track'), aviary: NET_ICON, hatchery: EGG }
 const TURN = `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 12a8 8 0 1 1 3 6" fill="none" stroke="#123849" stroke-width="2.6"/><path d="M3 21l3-5 4 4z" fill="#123849"/></svg>`
 
 const names = (species: SpeciesId): string => animalName(species)
@@ -188,7 +192,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const el = document.createElement('div')
   el.className = 'ar'
   const style = document.createElement('style')
-  style.textContent = CSS
+  style.textContent = CSS + BROOD_CSS
   el.append(style)
   host.append(el)
   const panel = (cls: string): HTMLDivElement => { const p = document.createElement('div'); p.className = cls; el.append(p); return p }
@@ -213,10 +217,17 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (a === 'find') return on.find(d.area as HeartId, Number(d.id))
     on.act(a, d)
   })
-  el.addEventListener('change', (e) => { if (e.target instanceof HTMLInputElement && e.target.dataset.pen) on.act(e.target.dataset.flyer ? 'nameFlyer' : 'name', { pen: e.target.dataset.pen, v: e.target.value } as unknown as DOMStringMap) })
+  el.addEventListener('change', (e) => {
+    if (!(e.target instanceof HTMLInputElement)) return
+    const { pen, flyer, young } = e.target.dataset, v = e.target.value
+    if (pen) on.act(flyer ? 'nameFlyer' : 'name', { pen, v } as unknown as DOMStringMap)
+    else if (young) on.act('nameYoung', { id: young, v } as unknown as DOMStringMap)
+  })
   el.addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement) { e.stopPropagation(); if (e.key === 'Enter') e.target.blur() } })
   // A press on a panel is no press on the ground.
   for (const kind of ['pointerdown', 'wheel'] as const) el.addEventListener(kind, (e) => { if ((e.target as Element).closest('.p,.chip,.area,.say')) e.stopPropagation() })
+
+  el.addEventListener('wheel', (e) => { if ((e.target as Element).closest('.chip,.area')) on.wheel(e) }, { passive: false })
 
   const tile = (t: Tool, icon: string, name: string, priceM: number | null, m: UiModel, cls = ''): string =>
     `<button class="tile ${cls}${sameTool(m.tool, t) ? ' on' : ''}${priceM !== null && priceM > m.isle.cashM ? ' poor' : ''}" data-a="hold" data-v='${JSON.stringify(t)}' title="${esc(name)}"><div class="ic">${icon}</div><span>${esc(name)}</span>${priceM === null ? '' : `<span class="pr n">$${priceM.toFixed(0)}M</span>`}</button>`
@@ -226,10 +237,10 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (m.whole) return
     const a = m.reading.areas.find((x) => x.area.id === m.active)
     if (!a) return hidden(tools, true)
-    const has: [Tab, string][] = [['animals', 'Animals'], ['build', 'Build'], ['range', 'Range'], ...(m.active === 'stables' ? [['loop', 'Loop'] as [Tab, string]] : []), ...(a.sky ? [['net', 'Net'] as [Tab, string]] : [])]
+    const has: [Tab, string][] = [['animals', 'Animals'], ['build', 'Build'], ['range', 'Range'], ...(m.active === 'stables' ? [['loop', 'Loop'] as [Tab, string]] : []), ...(a.sky ? [['net', 'Net'] as [Tab, string]] : []), ...(a.brood ? [['young', 'Young'] as [Tab, string]] : [])]
     let body = ''
     if (m.tab === 'animals') {
-      if (m.isle.crates.length) body += `<div class="sub">Off the plane</div><div class="crates">${m.isle.crates.map((c) => `<button class="tile${m.tool?.kind === 'crate' && m.tool.key === c.key ? ' on' : ''}" data-a="hold" data-v='${JSON.stringify({ kind: 'crate', key: c.key })}' title="${esc(names(c.species))}"><div class="ic">${head(c.species, c.coat)}</div><span>${esc(c.name)}</span></button>`).join('')}</div>`
+      if (m.isle.crates.length) body += `<div class="sub">${m.isle.crates.some((c) => c.at) ? 'In their crates' : 'Off the plane'}</div><div class="crates">${m.isle.crates.map((c) => `<button class="tile${m.tool?.kind === 'crate' && m.tool.key === c.key ? ' on' : ''}" data-a="hold" data-v='${JSON.stringify({ kind: 'crate', key: c.key })}' title="${esc(names(c.species))}"><div class="ic">${head(c.species, c.coat)}</div><span>${esc(c.name)}</span></button>`).join('')}</div>`
       const ours = zooPens(m.isle)
       body += (m.isle.crates.length || ours.length ? '<div class="sub">New animals</div>' : '') + (Object.keys(FB_SPECIES) as SpeciesId[]).map((s) => tile({ kind: 'pen', species: s }, head(s), names(s), animalPriceM(m.isle, s), m)).join('')
       // Below what can be bought: a zoo of fifteen would push the prices out of sight.
@@ -246,6 +257,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       }
     } else if (m.tab === 'net' && a.sky) {
       body = netTools(m, a)
+    } else if (m.tab === 'young') {
+      if (a.brood) body = youngTab(a)
     } else {
       body = tile({ kind: 'loop' }, LOOP, a.ride ? 'Draw it again' : 'Draw a loop', null, m)
       if (a.ride) body += rideRows(a)
@@ -345,6 +358,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           const x = c.reduce((n, q) => n + (q % 30) + 0.5, 0) / c.length, z = Math.min(...c.map((q) => Math.floor(q / 30)))
           pin(`range:${r.range.id}`, `chip${r.starvesIn !== null && r.starvesIn < 4 ? ' warn' : ''}`, rangeChip(r), on3(x * 24, z * 24 + 14, 16), { a: 'inspect', kind: 'range', id: String(r.range.id) })
         }
+        const yard = a.brood && yardChip(a)
+        if (yard) pin('yard', `chip${yard.warn ? ' warn' : ''}`, `<div class="ic">${EGG}</div>${yard.html}`, on3(14.5 * 24, 7.4 * 24, 12), { a: 'tab', v: 'young' })
         if (a.sky) {
           const c = a.sky.cells, n = Math.round(a.sky.wanted * a.comfort * a.road), x = c.reduce((t, q) => t + (q % 30) + 0.5, 0) / c.length, z = Math.min(...c.map((q) => Math.floor(q / 30)))
           pin('sky', `chip${a.sky.wanted > 0 ? '' : ' warn'}`, `<div class="ic">${flyerHead()}</div><span class="n">${a.sky.wanted > 0 ? `${n} come to see them` : 'Nobody can see them'}</span>`, on3(x * 24, z * 24, 64), { a: 'tab', v: 'net' })
@@ -360,7 +375,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     m.floats.forEach((f, i) => pin(`float:${i}`, `float${f.good ? ' good' : ''}`, esc(f.text), { x: f.x, y: f.y - f.age * 26 }))
     for (const [k, e] of live) if (!seen.has(k)) { e.remove(); live.delete(k); htmls.delete(e) }
   }
-  const roadSays = (a: AreaReading): string => (a.road >= 0.99 ? 'They sleep here.' : `${Math.round((1 - a.road) * 100)}% stay away: it is far from their beds.`)
+  const roadSays = (a: AreaReading): string => (a.road >= 0.985 ? 'They sleep here.' : `${Math.round((1 - a.road) * 100)}% stay away: it is far from their beds.`)
 
   const arrow = (n: number): string => (n > 0 ? '<span class="good">▲</span>' : n < 0 ? '<span class="bad">▼</span>' : '')
   const rangeChip = (r: RangeReading): string => {
@@ -379,7 +394,10 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const x = '<button class="x" data-a="x" aria-label="Close">✕</button>'
     if (a && i && !m.whole) {
       const place = (cx: number, cz: number): void => { at = m.toScreen(s.x + cx * 24, s.z + cz * 24) }
-      if (i.kind === 'resort') {
+      if (i.kind === 'young' && a.brood) {
+        place(17, 7)
+        html = youngCard(a, i.id, x)
+      } else if (i.kind === 'resort') {
         const r = a.resorts.find((q) => q.resort.id === i.id)
         if (r) {
           place((r.resort.corner % 30) + r.resort.side, Math.floor(r.resort.corner / 30))

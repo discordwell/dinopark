@@ -5,19 +5,20 @@
  * those who want to come. A pure function of the island, kept once a value.
  */
 import {
-  AREAS, HEART, HOLD, LOAN, LOUD, NET, PEN, PLANES, RANGE, RATING, RESORT, RIDE, ROAD, type AreaId, type HeartId,
+  AREAS, HATCHERY, HEART, HOLD, LOAN, LOUD, NET, PEN, PLANES, RANGE, RATING, RESORT, RIDE, ROAD, type AreaId, type HeartId,
 } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { HUNTER, PREY } from '../data/island.ts'
 import { reading as readSite } from '../frontback/hand.ts'
 import { N, buildingsOf, cellOf, cheb, isPath, penEnds, sideOf, squareCells, xOf, yOf, type FbGround, type FbPen, type Turn } from '../frontback/park.ts'
 import type { Lack, ParkReading } from '../frontback/rules.ts'
+import { coatShare, readBrood, type BroodReading } from './hatchery.ts'
 import { readSky, shadeOf, stairOf, type SkyReading } from './net.ts'
 import { atJeepGate, holds, rangeLand, starvesIn, suggestedKeep, type RangeLand } from './range.ts'
 import { readRide, type RideReading } from './ride.ts'
 import { reachShare, wordShare } from '../running/sights.ts'
 import { groundOf, pieceCells, resortDoor } from './site.ts'
-import { boardAt, setsOut } from './walks.ts'
+import { RAIL_ID, boardAt, setsOut } from './walks.ts'
 import type { Area, Isle, Range, Resort } from './state.ts'
 
 /** Roads between two areas: 0 for the same one. */
@@ -73,6 +74,8 @@ export interface PenRow {
   readonly walk: number
   /** What each who gets there pays, $M. */
   readonly feeM: number
+  /** Its coat of two colours is worn by no other of its kind here, so it draws as the first does (hatchery.ts). */
+  readonly newCoat: boolean
 }
 
 export interface RangeReading {
@@ -102,6 +105,9 @@ export interface DeckRow {
   readonly walk: number
 }
 
+/** A place at the nursery's rail: the path cell guests stand on, which way they look, and those who come to it. */
+export interface RailRow extends DeckRow { readonly look: readonly [number, number] }
+
 export interface AreaReading {
   readonly area: Area
   readonly site: ParkReading
@@ -114,6 +120,9 @@ export interface AreaReading {
   readonly rideFront: number
   /** For each cell of path, the door its guests set out from (walks.ts). */
   readonly homes: Int16Array
+  readonly brood: BroodReading | null
+  /** The places along the nursery's rail a path reaches, while there are young to see. */
+  readonly rail: readonly RailRow[]
   readonly sky: SkyReading | null
   /** The lookouts a path reaches: the foot of the stairs, those who want to go up it, and the share whose legs last. */
   readonly decks: readonly DeckRow[]
@@ -217,14 +226,28 @@ export function ratingOf(area: Area): number {
   return Math.max(0, Math.min(10, r))
 }
 
-const kept = new WeakMap<Area, Omit<AreaReading, 'road' | 'guests' | 'takesM'> & { readonly plain: number; readonly feesM: number }>()
 /** What an area is by itself, before the roads and the beds of the rest: kept once an area value. */
+const kept = new WeakMap<Area, Omit<AreaReading, 'road' | 'guests' | 'takesM'> & { readonly plain: number; readonly feesM: number }>()
 /** Each lookout's share of those who come to see them fly: by the net it is the first to see. */
 function decksOf(sky: SkyReading, steps: Int16Array): DeckRow[] {
   const all = sky.lookouts.reduce((n, l) => n + l.fresh, 0)
   return sky.lookouts.filter((l) => l.joined && l.fresh > 0).map((l) => {
     const front = stairOf(l.lookout), walk = front >= 0 && steps[front]! >= 0 ? reachShare(steps[front]!) : 0
     return { id: l.lookout.id, front, walk, guests: ((sky.wanted * l.fresh) / all) * wordShare(walk) }
+  })
+}
+
+/** The yard's guests stand all along its rail: a place every other square of the walk round it, each with its part of them. */
+function railOf(area: Area, brood: BroodReading, steps: Int16Array): RailRow[] {
+  const p = HEART[area.id].pieces.find((q) => q.what === 'nursery')
+  if (!p || brood.wanted <= 0) return []
+  const spots: { readonly front: number; readonly look: readonly [number, number] }[] = []
+  for (let i = 0; i < p.w; i += 2) spots.push({ front: cellOf(p.x + i, p.y - 1), look: [0, 1] }, { front: cellOf(p.x + i, p.y + p.d), look: [0, -1] })
+  for (let i = 1; i < p.d; i += 2) spots.push({ front: cellOf(p.x - 1, p.y + i), look: [1, 0] }, { front: cellOf(p.x + p.w, p.y + i), look: [-1, 0] })
+  const there = spots.filter((s) => s.front >= 0 && isPath(area.site.kind[s.front]!) && steps[s.front]! >= 0)
+  return there.map((s, i) => {
+    const walk = reachShare(steps[s.front]!)
+    return { id: RAIL_ID + i, ...s, walk, guests: (brood.wanted / there.length) * wordShare(walk) }
   })
 }
 
@@ -238,30 +261,34 @@ function readArea(area: Area) {
     const { front } = penEnds(p.pen)
     const walk = front >= 0 && steps[front]! >= 0 ? reachShare(steps[front]!) : 0
     const hears = front >= 0 && loud.guns?.[front] ? 'guns' as const : front >= 0 && loud.strip?.[front] ? 'strip' as const : null
-    const dark = underNet(area, p.pen)
-    return { pen: p.pen.id, guests: (p.guests / PEN.per) * (hears ? LOUD.penDraw : 1) * (dark ? NET.dark : 1) * wordShare(walk), loud: hears, dark, lack: p.lack, walk, feeM: PEN.feeM }
+    const coat = coatShare(area, p.pen, p.nth), dark = underNet(area, p.pen)
+    return { pen: p.pen.id, guests: (p.guests / PEN.per) * coat * (hears ? LOUD.penDraw : 1) * (dark ? NET.dark : 1) * wordShare(walk), loud: hears, dark, lack: p.lack, walk, feeM: PEN.feeM, newCoat: coat > 1 }
   })
   const resorts = area.resorts.map((x) => readResort(area, x, loud))
   const ranges = area.ranges.map((x) => readRange(area, x, steps))
   const ride = area.ride ? readRide(area, area.ride) : null
-  const sky = readSky(area)
+  const sky = readSky(area), brood = readBrood(area, site)
   const decks = sky ? decksOf(sky, steps) : []
+  const rail = brood ? railOf(area, brood, steps) : []
   const riders = ride ? Math.min(ride.wanted, ride.saddles) : 0
   const rideFront = ride ? boardAt(area, 'rideYard', steps) : -1
   const rating = ratingOf(area)
   const comfort = RATING.comfort[Math.round(rating)]!
   // Those who turn back halfway came all the same, and pay for their room and nothing here.
-  const items = [...pens.map((p) => [p.guests, p.feeM * p.walk] as const), ...ranges.map((x) => [x.wanted, x.feeM * x.walk] as const), ...(ride ? [[riders, ride.feeM] as const] : []), ...decks.map((x) => [x.guests, sky!.feeM * x.walk] as const)]
+  const items = [
+    ...pens.map((p) => [p.guests, p.feeM * p.walk] as const), ...ranges.map((x) => [x.wanted, x.feeM * x.walk] as const), ...(ride ? [[riders, ride.feeM] as const] : []),
+    ...decks.map((x) => [x.guests, sky!.feeM * x.walk] as const), ...rail.map((x) => [x.guests, HATCHERY.feeM * x.walk] as const),
+  ]
   const plain = items.reduce((n, [g]) => n + g, 0)
   const feesM = items.reduce((n, [g, fee]) => n + g * fee, 0)
   const b = area.site.buildings
   const big = (s: (typeof area.site.pens)[number]['species']): number => (FB_SPECIES[s].large ? PEN.upkeepM.rex : FB_SPECIES[s].side >= 4 ? PEN.upkeepM.large : PEN.upkeepM.small)
   const costsM = HOLD.areaM + (HEART[area.id].pieces.some((p) => p.what === 'strip') ? HOLD.strips : 0)
-    + area.resorts.length * RESORT.upkeepM + area.ranges.length * RANGE.upkeepM + (area.ride ? RIDE.upkeepM : 0)
+    + area.resorts.length * RESORT.upkeepM + area.ranges.length * RANGE.upkeepM + (area.ride ? RIDE.upkeepM : 0) + (brood ? HATCHERY.upkeepM : 0)
     + b.filter((x) => x.kind === 'station').length * HOLD.station + b.filter((x) => x.kind === 'yard').length * HOLD.yard + b.filter((x) => x.armoury).length * HOLD.armoury
     + site.pens.reduce((n, p) => n + big(p.pen.species) + (p.lack === 'bowl' ? HOLD.vetM : 0), 0)
     + (sky ? sky.cells.length * NET.upkeepM.cell + area.sky!.flyers.length * NET.upkeepM.flyer + area.sky!.lookouts.length * NET.upkeepM.lookout : 0)
-  r = { area, site, pens, resorts, ranges, ride, sky, decks, riders, rideFront, homes: door, rating, comfort, wanted: plain * comfort, costsM, plain, feesM }
+  r = { area, site, pens, resorts, ranges, ride, sky, decks, brood, rail, riders, rideFront, homes: door, rating, comfort, wanted: plain * comfort, costsM, plain, feesM }
   kept.set(area, r)
   return r
 }

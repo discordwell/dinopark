@@ -27,6 +27,8 @@ const DECK = [-3.6, 3.6, -5.2, 2]
 const DECK_Y = 2.83
 /** Metres from the platform's middle toward the pen of each row that stands at its fence, then behind the platform. */
 const ROWS = [9.6, 6.4, -5, -8]
+/** And of each row at a rail with no platform. */
+const RAIL_ROWS = [9.4, 6.2]
 
 /** The film crew's places: metres along the fence and toward it from the platform's middle, and how each is turned from the pen. */
 const CREW = [[-2, 7, 0], [1.4, 6.4, 0.4], [4.6, 8.6, 2.4]] as const
@@ -88,11 +90,16 @@ export function createPeople(): People {
     }
     const s = sightsIn(run).find((x) => x.pen === p.pen)
     const front = cellCentre(s ? s.front : p.at)
-    const to = towards(park, p.pen, front)
+    const to = s?.look ? { x: s.look[0], z: s.look[1] } : towards(park, p.pen, front)
     // Across the rail: along the fence, left and right of the middle.
     const ax = -to.z, az = to.x
     if (p.doing === 'look') {
       const facing = Math.atan2(to.x, to.z)
+      if (s?.look) {
+        const row = Math.floor(p.slot / 5), col = p.slot % 5
+        const across = (col % 2 ? 1 : -1) * Math.ceil(col / 2) * 4.4 + (k - 0.5) * 1.3, in_ = RAIL_ROWS[Math.min(row, 1)]! - (k === 2 ? 1.4 : 0)
+        return { x: front.x + ax * across + to.x * in_, y: 0, z: front.z + az * across + to.z * in_, facing }
+      }
       // The first four on the platform itself; the rest at the fence before it, in rows, and last behind it.
       if (p.slot < DECK.length) {
         const across = DECK[p.slot]! + (k - 0.5) * 1.1

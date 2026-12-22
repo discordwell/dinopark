@@ -9,6 +9,7 @@ import { FB_BUILDING, FB_SPECIES } from '../data/frontBack.ts'
 import { TURNS, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { createRng, type Rng } from '../rng.ts'
 import { animalPriceM, areaAct, loanMostM, lotPriceM, resortPriceM, tryAct, type AreaAct, type Tried } from './acts.ts'
+import { nestsWorth, nextPen, seeOff } from './breeder.ts'
 import { skyClick } from './cliffPlayers.ts'
 import { jeepGateCells, rangeLand } from './range.ts'
 import { readIsle } from './reading.ts'
@@ -48,6 +49,8 @@ function look(isle: Isle, rng: Rng, n: number, make: (corner: number, turn: (typ
 }
 
 const penWorth = (t: Ok): number => t.wanted / (t.priceM + 2)
+/** The same with what it does to the nests of the area it stands in. */
+const penWorthIn = (id: HeartId) => (t: Ok): number => (t.wanted + nestsWorth(t, id)) / (t.priceM + 2)
 
 /** The pen, the crate or the yard that brings most guests for the money, over the areas we have, or in the one named. */
 export function moreToSee(isle: Isle, rng: Rng, tries: number, spare: number, again = false, only?: HeartId): Choice | null {
@@ -57,17 +60,17 @@ export function moreToSee(isle: Isle, rng: Rng, tries: number, spare: number, ag
     const id = a.id
     // The ground in front of the jeep yard is the range's before it is a pen's.
     if (HEART[id].jeepGate && !a.ranges.length) continue
-    for (const c of isle.crates.slice(0, 2)) out.push(look(isle, rng, tries, (corner, turn) => ({ do: 'uncrate', area: id, crate: c.key, corner, turn }), (t) => penWorth(t) * 3))
+    for (const c of isle.crates.slice(0, 2)) out.push(look(isle, rng, tries, (corner, turn) => ({ do: 'uncrate', area: id, crate: c.key, corner, turn }), (t) => penWorthIn(id)(t) * 3))
     const here = new Set(a.site.pens.map((p) => p.species))
     for (const s of (Object.keys(FB_SPECIES) as SpeciesId[]).filter((x) => animalPriceM(isle, x) <= isle.cashM - spare && here.has(x) === again)) {
-      out.push(look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'site', area: id, action: { type: 'pen', species: s, corner, turn, fence: 'wire' } }), penWorth))
+      out.push(look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'site', area: id, action: { type: 'pen', species: s, corner, turn, fence: 'wire' } }), penWorthIn(id)))
     }
     if (a.site.pens.length >= 2 && FB_BUILDING.yard.priceM <= isle.cashM - spare) out.push(look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'site', area: id, action: { type: 'building', kind: 'yard', corner, turn } }), penWorth))
     // Beds where the walk is long bring the far pens their guests.
     if (a.site.pens.length >= 3 && resortPriceM(isle) <= isle.cashM - spare) out.push(look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'resort', area: id, corner, turn }), penWorth))
   }
   const top = best(out)
-  return top && top.tried.wanted > 1 ? top : null
+  return top && top.tried.wanted > 1 && top.worth > 0 ? top : null
 }
 
 /** The animal that brings least sold, where something better would stand in its place. */
@@ -175,6 +178,8 @@ export function nextClick(isle: Isle, player: IslePlayer): AreaAct | null {
   const out = areaAct(isle, act)
   return !out.ok && out.refusal.code === 'cash' ? { do: 'loan', take: true } : act
 }
+/** Days of its money it will wait for an area. */
+const SAVES = 2
 /** Money that lies idle with nothing to buy, $M: over it the loan is paid back. */
 const IDLE = 20
 
@@ -190,12 +195,22 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
     const c = moreToSee(isle, rng, tries, 0)
     if (c?.act.do === 'uncrate') return pays(c)
   }
+  const nursery = isle.areas.find((a) => a.brood)
+  if (nursery) { const act = seeOff(isle, nursery, rng, tries >> 2); if (act) return act }
+  // With the next area a few days' money off and the last one under way, it saves for that and nothing else.
+  const next = nextArea(isle), last = isle.areas.at(-1)!
+  const ready = !!next && isle.crates.length < 4 && (last.id === 'landing' ? last.site.pens.length >= 3 : (isle.wishes[last.id] ?? 0) >= 2)
+  if (player === 'sensible' && ready && isle.cashM < next.priceM! + 3 && isle.cashM + SAVES * (r.takesM - r.costsM) >= next.priceM! + 3) return null
   if (r.heldBy === 'beds') return isle.cashM >= resortPriceM(isle) + 1 ? pays(beds(isle, rng, tries)) : null
   if (r.heldBy === 'seats') { const p = PLANES.bigger[isle.planes]; return p && isle.cashM >= p.priceM ? { do: 'planes' } : null }
   if (player !== 'zookeeper') {
     // The next area as soon as the money buys it and the last is under way, before more of the same.
-    const coming = nextArea(isle), last = isle.areas.at(-1)!
-    if (coming && isle.crates.length < 4 && isle.cashM >= coming.priceM! + 3 && (last.id === 'landing' ? last.site.pens.length >= 3 : (isle.wishes[last.id] ?? 0) >= 2)) return { do: 'buy', area: coming.id }
+    if (next && ready && isle.cashM >= next.priceM! + 3) return { do: 'buy', area: next.id }
+    // Pairs for the hatchery's three houses before a pen anywhere else.
+    if (nursery && readIsle(isle).areas.find((a) => a.area.id === nursery.id)!.brood!.pairs.filter((p) => p.lays).length < 3) {
+      const c = nextPen(isle, nursery, rng, tries >> 1, 0)
+      if (c) return pays(c)
+    }
     for (const a of isle.areas) {
       const w = wishNow(isle, a.id)
       if (w && !w.done) {
@@ -225,7 +240,6 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
       if (a.sky) { const act = skyClick(isle, a, rng, 'even', tries); if (act && areaAct(isle, act).ok) return act }
       if (HEART[a.id].jeepGate) { const act = range(isle, a, rng); if (act) { const t = areaAct(isle, act); if (t.ok) return act } }
     }
-    const next = nextArea(isle)
     if (next && isle.cashM >= next.priceM! + (player === 'hasty' ? 0 : 6)) return { do: 'buy', area: next.id }
     if (next && isle.areas.length === 1 && isle.areas[0]!.site.pens.length >= 7) return null
   }
@@ -239,6 +253,6 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
   // Money to spare: a second of a kind, where it still brings some.
   if (isle.cashM > 24) { const more = moreToSee(isle, rng, tries, 12, true); if (more && more.tried.wanted > 1.5) return pays(more) }
   if (player === 'sensible' && isle.cashM > 30) { const act = swap(isle, rng, tries); if (act) return act }
-  if (player === 'zookeeper' && isle.cashM > 60) { const next = nextArea(isle); if (next) return { do: 'buy', area: next.id } }
+  if (player === 'zookeeper' && isle.cashM > 60) { if (next) return { do: 'buy', area: next.id } }
   return null
 }

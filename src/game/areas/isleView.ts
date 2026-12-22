@@ -17,6 +17,7 @@ import { animalView, type AnimalView, type CalendarDay, type Doing, type Why } f
 import { THREAT_SAYS, WHY_LINE } from '../../core/view/runWords.ts'
 import type { Party as Paper } from '../../assets/looks/brochure/ui/letters.ts'
 import { sealOf, type Sender, type Strip } from '../running/hud.ts'
+import { parentSays } from './broodWords.ts'
 import { ANIMAL_NOTE, HELD_BY, KEPT_AWAY, KIND_SEEN, LETTER_FROM, LETTER_SAYS, STRIP } from './areasWords.ts'
 
 const PAPER: Readonly<Record<(typeof LETTERS)[number]['id'], Paper>> = { council: 'founders', tourism: 'tourism', investors: 'investors', airline: 'underwriters' }
@@ -88,7 +89,10 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
     held: row?.loud && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.loud(row.loud) } : row && row.walk < 0.9 && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.walk(1 - row.walk) } : v.held,
     tower: v.tower.offer && !tower ? { sees: near.length ? ANIMAL_NOTE.near(near) : null, offer: null } : v.tower,
     towerBrings: tower?.guests ?? 0,
-    notes: [...(own.zoo ? [ANIMAL_NOTE.zoo] : []), ...(read.ride?.saddled.includes(pen) ? [ANIMAL_NOTE.saddle] : []), ...(tower ? [ANIMAL_NOTE.sees(tower.says)] : [])],
+    notes: [
+      ...(own.zoo ? [{ good: null, text: ANIMAL_NOTE.zoo }] : []), ...(row?.newCoat ? [{ good: true, text: ANIMAL_NOTE.coat }] : []), ...(read.brood ? parentSays(read, pen) : []),
+      ...(read.ride?.saddled.includes(pen) ? [{ good: true, text: ANIMAL_NOTE.saddle }] : []), ...(tower ? [{ good: null, text: ANIMAL_NOTE.sees(tower.says) }] : []),
+    ],
     crateM: MOVE_IN.crateM,
   }
 }

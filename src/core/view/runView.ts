@@ -350,7 +350,7 @@ export interface AnimalView {
   readonly moveM: number
   readonly sellM: number
   /** On the island: what else is true of it there, and what crating it up for another area costs. */
-  readonly notes?: readonly string[]
+  readonly notes?: readonly { readonly text: string; readonly good: boolean | null }[]
   readonly crateM?: number
 }
 

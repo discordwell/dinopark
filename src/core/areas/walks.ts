@@ -4,7 +4,7 @@
  * jeep or a saddle, pay for it there, look at what else is near while their legs last, and are in bed by dark. What an
  * area offers them is worked out here from its reading; how they walk is the zoo's own code (running/guests.ts).
  */
-import { HEART, ISLE_DAY, type PieceKind } from '../data/areas.ts'
+import { HATCHERY, HEART, ISLE_DAY, type PieceKind } from '../data/areas.ts'
 import { RUN_CLOCK, RUN_GUESTS } from '../data/running.ts'
 import { H, N, W, doorOf, isPath, penEnds } from '../frontback/park.ts'
 import { stepsFrom } from '../frontback/ways.ts'
@@ -19,6 +19,8 @@ import type { Area, Isle } from './state.ts'
 
 /** The id the riding loop goes by among what guests come for: above any the player's things take, below a heart's pieces. */
 export const LOOP_ID = 8000
+/** And the first place along the nursery's rail. */
+export const RAIL_ID = 8100
 
 /** Where guests set out from: the halt on the road, and the door of each resort a path reaches. */
 export const homesOf = (area: Area): number[] => [
@@ -61,6 +63,7 @@ export function offersOf(a: AreaReading): Offers {
   }
   // Up the stairs of a lookout and out of sight on to its deck; those at the rail are drawn with it (game/areas/cliffs.ts).
   for (const d of a.decks) sights.push({ pen: d.id, front: d.front, stars: 3, lack: null, guests: d.guests, nth: 1, tower: null, room: ISLE_DAY.aboard, feeM: a.sky!.feeM, name: 'the pteranodons', aboard: true })
+  for (const s of a.rail) sights.push({ pen: s.id, front: s.front, stars: 3, lack: null, guests: s.guests, nth: 1, tower: null, room: ISLE_DAY.atRail, feeM: HATCHERY.feeM, name: 'the young ones', look: s.look })
   if (a.ride && a.riders > 0 && a.rideFront >= 0) sights.push({ pen: LOOP_ID, front: a.rideFront, stars: 3, lack: null, guests: a.riders, nth: 1, tower: null, room: ISLE_DAY.aboard, feeM: a.ride.feeM, name: 'the ride', aboard: true })
   return { sights: sights.filter((s) => isPath(site.kind[s.front]!)), homes: a.homes }
 }

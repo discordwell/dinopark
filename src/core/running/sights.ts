@@ -24,6 +24,8 @@ export interface Sight {
   /** On the island: $M a guest pays for what it came for; and that who takes it is away with it (a jeep, a saddle) and not at a rail. */
   readonly feeM?: number
   readonly aboard?: true
+  /** No platform stands there: they stand along a rail beside the path and look over it this way, squares x and y. */
+  readonly look?: readonly [number, number]
   /** What guests call it, where it is no animal with a name. */
   readonly name?: string
 }
