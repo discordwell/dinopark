@@ -14,9 +14,9 @@
 // switch below, on for that page only.
 // `?day=run` plays the zoo on one running clock, the year it has to close on it, and the island after (running/runDay.ts,
 // docs/design/round-12/running-days.md); `&park=<name>` a test park on that clock, to its cut. Loaded only then.
+// Its small escapes are answered on the control screen (control/controlScreen.ts); `&escape=` first, hunter, runner, pair,
+// rain, large or two gives that kind one after another.
 // `?areas=1` opens the island of areas at the landing (areas/areasGame.ts, listed at public/test/), loaded only then.
-// `?desk=1` beside a zoo address (the plain one, or `?park=`) answers each siren on the response screen, the chair's move
-// there and back (desk/deskScreen.ts, docs/design/09 section 7, listed at public/test/), loaded only then; it saves nothing.
 import type { GameState } from '../contract/game.ts'
 import { seedOf, tickOf } from '../core/ids.ts'
 import { worthKeeping } from '../core/save.ts'
@@ -40,7 +40,6 @@ const params = new URLSearchParams(location.search)
 const headless = params.get('headless') === '1'
 const plain = !headless && params.get('state') === null && params.get('fixture') === null
 const testing = params.has('park') || params.has('attack') || params.has('islandcut')
-const desk = params.get('desk') === '1'
 /**
  * 07 step 10's switch: the island replaces rounds 4 to 6. Off, the plain address plays the six rounds as live and the
  * test page's "The zoo, the move, the island" (`?day=island`) plays the day after; on, every plain page does. This
@@ -205,7 +204,7 @@ try {
   } else if (runningDay) {
     // The zoo on one running clock (R245, docs/design/round-12/running-days.md), from the test page only: loaded here and nowhere else.
     const { playRunDay } = await import('./running/runDay.ts')
-    await playRunDay(stage, { seed, headless, save: plain, tellNoSave, park: params.get('park'), desk: desk ? (await import('./desk/deskScreen.ts')).openDesk : undefined })
+    await playRunDay(stage, { seed, headless, save: plain, tellNoSave, park: params.get('park'), escape: params.get('escape') })
   } else if (params.get('state') !== null || params.get('fixture') !== null) {
     // Dev and proof tools: a hand-built or saved state of the night or the morning after.
     const start = (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))
@@ -215,16 +214,14 @@ try {
     // core's nightOf), and the morning after in the builder again. The builder's run and the night are
     // saved apart: the builder's stands at the cut while the night is played, and takes the night's report
     // when it ends (round fourteen).
-    const ownNight = plain && !desk ? openSaving(tellNoSave) : null
-    const ownBuilder = plain && !desk ? openFbSaving(tellNoSave) : null
+    const ownNight = plain ? openSaving(tellNoSave) : null
+    const ownBuilder = plain ? openFbSaving(tellNoSave) : null
     const testDoor = testing ? await import('./app/testDoor.ts') : null
     const door = testDoor ? testDoor.openTestDoor(params, { night: ownNight, builder: ownBuilder }) : null
     const nightSaving = door ? door.nightSaving : (ownNight ?? undefined)
     const builderSaving = door ? door.builderSaving : ownBuilder
     // Fetched while the first screen is up, not before it: the first screen comes first.
     const fbGameModule = import('./app/fbGame.ts')
-    // The response screen (09 section 7), from the test page only: loaded here and nowhere else (plainAddress.test.ts).
-    const deskOpen = desk ? (await import('./desk/deskScreen.ts')).openDesk : undefined
     let startFbGame: typeof import('./app/fbGame.ts').startFbGame
 
     let game: FbGame | null = null
@@ -239,7 +236,6 @@ try {
       const started = startFbGame(stage, seedOfRun, {
         ...options,
         headless,
-        desk: deskOpen,
         onStep: (r) => builderSaving?.save(r),
         onCut: () => toNight(started.flow(), false, true),
       })

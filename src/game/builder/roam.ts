@@ -1,4 +1,5 @@
 /** Unit `park-screens`. How an animal ambles round its pen on the plan: drawn only, never part of the game. */
+import type { ClipName } from '../../contract/asset-names.ts'
 import type { PenPlan } from '../../contract/view.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 
@@ -7,6 +8,16 @@ export interface RoamPose {
   readonly z: number
   readonly facing: number
   readonly clip: 'walk' | 'idle'
+}
+
+/** Where an animal stands and what it does, when somebody else has its day (src/game/running/life.ts). */
+export interface AnimalPose {
+  readonly x: number
+  readonly z: number
+  readonly facing: number
+  readonly clip: ClipName
+  /** It stands turned to something: drawn facing just that way, not in profile. */
+  readonly held: boolean
 }
 
 /** Seconds of walking between rests. */
