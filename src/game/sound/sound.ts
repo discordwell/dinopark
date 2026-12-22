@@ -112,6 +112,9 @@ export function createSoundPlayer(muted = false): SoundPlayer {
     play(cues, listener, given) {
       const wayOut = given.kind === 'night' ? flown(given.wayOut, performance.now() / 1000) : undefined
       const scene = given.kind === 'night' && wayOut ? { ...given, wayOut } : given
+      // tools/film: every frame's sound as the engine is given it, for a film's sound rendered offline (src/soundpage/timeline.ts).
+      const tape = (window as unknown as { __tape?: unknown[] }).__tape
+      if (Array.isArray(tape) && !gone) tape.push({ t: performance.now() / 1000, scene, listener, cues })
       if (gone || page?.context.state !== 'running') return
       heardNow()
       const { context, engine } = page
