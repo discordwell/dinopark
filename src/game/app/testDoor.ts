@@ -43,6 +43,7 @@ import { newRisk } from '../../core/park/newPark.ts'
 import { withFight } from '../../core/breach/animals/pack.ts'
 import { withWay } from '../../core/breach/mapNight.ts'
 import { withOneNight } from '../../core/breach/oneNight.ts'
+import { layOneNight } from './cutNight.ts'
 import type { FbSaving } from './fbSaving.ts'
 import type { Saving } from './saving.ts'
 
@@ -60,7 +61,7 @@ export interface TestDoor {
   /** The night's save: never written by a test. */
   readonly nightSaving: Saving
   /** The night on `park` now, as B makes it, with what the door had to say about it. */
-  cut(park: FbPark, seed: number, door: boolean): BreachAct
+  cut(park: FbPark, seed: number, door: boolean): BreachAct | Promise<BreachAct>
   /**
    * Arms B (Shift+B: at the door) on the builder; `cut` is called with `door`. What the door did goes to the
    * console, never to the screen (round twenty-two): public/test/ says each door's keys beside its link.
@@ -114,17 +115,16 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
   // lane/pack, 2026-12-19: the second fight, set where each night is made (builder's 13:31Z), never on the plain address.
   // lane/way, 2026-12-19 (R173 (1)): the map's night, set in the same place and the same way, never on the plain address.
   // R260: the one night is laid in the same place, never on the plain address; `built`: the builder's park it was cut from, where there is one.
-  const opened = (act: BreachAct, built?: FbPark): BreachAct => {
-    const hurt = params.get('fight') === 'wound' ? withFight(act, 'wound') : act
-    if (params.get('way') !== 'map') return hurt
-    return params.get('night') === 'one' ? withOneNight(hurt, { built }) : withWay(hurt, 'map')
-  }
-  const cut = (park: FbPark, seed: number, door: boolean): BreachAct => {
+  const hurt = (act: BreachAct): BreachAct => (params.get('fight') === 'wound' ? withFight(act, 'wound') : act)
+  const one = params.get('way') === 'map' && params.get('night') === 'one'
+  const opened = (act: BreachAct, built?: FbPark): BreachAct => (one ? withOneNight(hurt(act), { built }) : params.get('way') === 'map' ? withWay(hurt(act), 'map') : hurt(act))
+  const bare = (park: FbPark, seed: number, door: boolean): BreachAct => {
     const { act, supplied } = nightOf(park, seed as Seed)
     const line = suppliedLine(supplied)
     if (line) tell(line)
-    return opened(door ? atTheDoor(act) : act, park)
+    return door ? atTheDoor(act) : act
   }
+  const cut = (park: FbPark, seed: number, door: boolean): BreachAct => opened(bare(park, seed, door), park)
 
   let night: BreachAct | undefined
   let park: TestDoor['park']
@@ -179,7 +179,8 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
     // Only the own run (attack=key) is saved, and only until the cut.
     builderSaving: name === null && form === 'key' ? own.builder : null,
     nightSaving: neverSaved,
-    cut,
+    // From the builder the one night is laid off the page, as the game's own cut will lay it (cutNight.ts).
+    cut: (park, seed, door) => (one ? layOneNight(hurt(bare(park, seed, door)), park) : cut(park, seed, door)),
     arm(onB) {
       let used = false
       const onKey = (e: KeyboardEvent): void => {

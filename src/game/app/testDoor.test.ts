@@ -1,3 +1,4 @@
+import type { BreachAct } from '../../contract/game.ts'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -40,7 +41,7 @@ describe('the test door', () => {
     expect(door('islandcut=thin&attack=door&fight=wound').night?.breach.fight).toBe('wound')
     expect(door('park=compact&attack=door').night?.breach.fight).toBeUndefined()
     const b = door('park=compact&fight=wound')
-    expect(b.cut(b.park!.park, b.park!.seed, true).breach.fight).toBe('wound')
+    expect((b.cut(b.park!.park, b.park!.seed, true) as BreachAct).breach.fight).toBe('wound')
   })
   // home/night-rules, 2026-12-22 (R260 to R263): `&night=one` with `&way=map` lays the whole night, its land, its keeper rooms and its hunters' rounds; alone, or without it, nothing of it is there.
   it.each(['compact', 'sprawling', 'exposed'])('lays the one night with &way=map&night=one: %s', (park) => {
@@ -70,7 +71,7 @@ describe('the test door', () => {
   })
   it('sets the map\'s night on the cut a builder\'s park makes with &way=map', () => {
     const b = door('park=compact&way=map')
-    expect(b.cut(b.park!.park, b.park!.seed, true).breach.way).toBe('map')
+    expect((b.cut(b.park!.park, b.park!.seed, true) as BreachAct).breach.way).toBe('map')
   })
 
   // The coordinator on 80d13720: ?park=compact, one more part staked, no cut. The test page promises the
@@ -170,7 +171,7 @@ describe('the test door', () => {
   // the bell still ahead. A night the morning follows tells how it ended, its dead by name, and the button.
   it('ends a night the morning follows on a card with no sale, share, saves or survivors', () => {
     const d = door('park=compact')
-    const ended = endNight(d.cut(d.park!.park, d.park!.seed, true), d.park!.park)
+    const ended = endNight(d.cut(d.park!.park, d.park!.seed, true) as BreachAct, d.park!.park)
     // Round twenty: an escape, the one ending a player can reach while contain is not offered (R153).
     expect(ended.card.ending).toBe('escape')
     const lost = ended.card.fates.filter((f) => f.fate === 'died' || f.fate === 'culled').map((f) => f.name)

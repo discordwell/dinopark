@@ -7,6 +7,7 @@
  *
  * Saved apart from every other run (KEY): the log, replayed on a reload, and the island it left for beside it.
  */
+import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { decodeIsland, encodeIsland } from '../../core/island/save.ts'
 import type { Island } from '../../core/island/state.ts'
@@ -17,7 +18,7 @@ import { RUN_RULES_STAMP, replay, type RunLog, type RunStart } from '../../core/
 import { WHERE_RUN } from '../../core/view/runWords.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { firstBuilderScreen, firstScreen } from '../app/continue.ts'
-import { cutNight } from '../app/cutNight.ts'
+import { cutNight, whileItIsLaid } from '../app/cutNight.ts'
 import type { CaseKind } from '../../core/control/state.ts'
 import { createApp, type App } from '../app/hooks.ts'
 import { ORDER } from '../../core/control/cases.ts'
@@ -106,9 +107,14 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
     const log = game!.hooks.log()
     const { park } = run
     leave()
+    const laid = theNight.lay(nightOf(park, run.seed as Seed).act, park)
+    if (laid instanceof Promise) whileItIsLaid(laid, (night) => playTheNight(from, log, park, night))
+    else playTheNight(from, log, park, laid)
+  }
+  const playTheNight = (from: RunStart, log: RunLog, park: Run['park'], night: BreachAct): void => {
     const app: App = createApp(stage, {
       headless: start.headless,
-      start: theNight.lay(nightOf(park, run.seed as Seed).act, park),
+      start: night,
       saving: undefined,
       cutByClick: !start.headless,
       morning: {
