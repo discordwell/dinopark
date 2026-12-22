@@ -62,7 +62,7 @@ export type PropName =
   | 'jeep' | 'jeepUp' | 'pump' | 'saddle' | 'saddleBig' | 'sofa' | 'porter' | 'seats' | 'wardrobe' | 'bath' | 'gunRack' | 'carcass' | 'lounger' | 'palm' | 'mounting' | 'wheels' | 'chandelier' | 'grille' | 'stove' | 'antlerTree' | 'longTable'
   | 'table' | 'tableOver' | 'bench' | 'stall' | 'bin' | 'mount' | 'skeleton' | 'rack' | 'cart' | 'cage' | 'urn' | 'turnstile' | 'lampPost' | 'vending' | 'barrier' | 'ferry'
 export type DressName =
-  | 'headBig' | 'headSmall' | 'headHorns' | 'horns' | 'bridles' | 'harness' | 'number' | 'smear' | 'claws' | 'rug' | 'hides' | 'hotelSign' | 'gunSign' | 'treat' | 'halfDoor' | 'windsock' | 'planeTail' | 'planeNose' | 'propeller' | 'runwayLight' | 'keys' | 'liftFrame' | 'strawHeap' | 'beam'
+  | 'headBig' | 'headSmall' | 'headHorns' | 'horns' | 'bridles' | 'harness' | 'number' | 'smear' | 'claws' | 'rug' | 'hides' | 'hotelSign' | 'gunSign' | 'treat' | 'halfDoor' | 'windsock' | 'planeTail' | 'planeNose' | 'propeller' | 'runwayLight' | 'keys' | 'liftFrame' | 'strawHeap' | 'beam' | 'vane'
   | 'shards' | 'leaves' | 'cables' | 'paper' | 'poster' | 'menu' | 'awning' | 'lampOut' | 'pipes' | 'planks' | 'canopy' | 'drip' | 'streamer' | 'shopSign' | 'reptileSign' | 'foodSign' | 'staffSign' | 'arrowsSign'
 
 /** A lamp of a plan: where it hangs, how high, and whether it still burns. A hunter sees you far in its light (HUNTER_SIGHT). */

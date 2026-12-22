@@ -447,7 +447,7 @@ export const HEART_PROPS: Pick<Readonly<Record<PropName, (m: Cut, seed: number) 
   },
 }
 
-export const HEART_DRESS: Pick<Readonly<Record<DressName, (m: Cut, seed: number, size: number) => void>>, 'headBig' | 'headSmall' | 'headHorns' | 'horns' | 'bridles' | 'harness' | 'number' | 'smear' | 'claws' | 'rug' | 'hides' | 'hotelSign' | 'gunSign' | 'treat' | 'halfDoor' | 'windsock' | 'planeTail' | 'planeNose' | 'propeller' | 'runwayLight' | 'keys' | 'liftFrame' | 'strawHeap' | 'beam'> = {
+export const HEART_DRESS: Pick<Readonly<Record<DressName, (m: Cut, seed: number, size: number) => void>>, 'headBig' | 'headSmall' | 'headHorns' | 'horns' | 'bridles' | 'harness' | 'number' | 'smear' | 'claws' | 'rug' | 'hides' | 'hotelSign' | 'gunSign' | 'treat' | 'halfDoor' | 'windsock' | 'planeTail' | 'planeNose' | 'propeller' | 'runwayLight' | 'keys' | 'liftFrame' | 'strawHeap' | 'beam' | 'vane'> = {
   headBig, headSmall, headHorns,
   horns(m, _seed, size) {
     // The pair over a door, white against the sky: a skull between them.
@@ -609,6 +609,21 @@ export const HEART_DRESS: Pick<Readonly<Record<DressName, (m: Cut, seed: number,
       m.lathe('#7d6636', [[0, 1.7, 1.2], [0.16, 1.2, 0.8], [0.3, 0.4, 0.3]], 9)
       for (let i = 0; i < 40; i++) { const [a, d, l] = [r() * 6.28, r() * 1.8, 0.3 + r() * 0.4]; const [x, z] = [Math.sin(a) * d, Math.cos(a) * d * 0.7]; const y = Math.max(0.03, 0.26 - d * 0.16); m.tri(straw[i % 4]!, [x, y, z], [x + l * Math.sin(a * 3), y + 0.06, z + l * Math.cos(a * 3)], [x + l * Math.sin(a * 3 + 0.2), y + 0.04, z + l * Math.cos(a * 3 + 0.2)]) }
     }, size)
+  },
+  vane(m) {
+    // A louvred turret on the ridge, and on its rod a running lizard as long as a man that shows where the wind is.
+    m.box('#4f261f', 0, 0.7, 0, 2.2, 1.6, 2.2)
+    for (let y = 0.2; y < 1.4; y += 0.3) m.box('#c4b88f', 0, y, 0, 1.7, 0.08, 2.26)
+    for (const s of [-1, 1]) m.quad('#3a5154', [s * 1.5, 1.45, -1.5], [s * 1.5, 1.45, 1.5], [0, 2.7, 0], [0, 2.7, 0])
+    for (const s of [-1, 1]) m.quad('#3a5154', [-1.5, 1.45, s * 1.5], [1.5, 1.45, s * 1.5], [0, 2.7, 0], [0, 2.7, 0])
+    m.post('#1b2022', 0, 3.4, 0, 0.06, 1.8, 0.05, 5)
+    m.at([0, 4, 0], 0.5, () => {
+      m.box('#1b2022', 0, 0.3, 0, 1, 0.42, 0.08)
+      m.beam('#1b2022', [-0.4, 0.36, 0], [-1.7, 0.62, 0], 0.16, 0.06)
+      m.beam('#1b2022', [0.4, 0.36, 0], [0.85, 0.86, 0], 0.18, 0.06)
+      m.box('#1b2022', 1.06, 0.9, 0, 0.6, 0.2, 0.08)
+      for (const [x, k] of [[-0.1, -0.5], [0.2, 0.45]] as const) { m.beam('#1b2022', [x, 0.2, 0], [x + k, -0.14, 0], 0.13, 0.06); m.beam('#1b2022', [x + k, -0.14, 0], [x + k * 0.5, -0.46, 0], 0.08, 0.06) }
+    })
   },
   beam(m) {
     // A tie beam from eave to eave and its two braces to the ridge.

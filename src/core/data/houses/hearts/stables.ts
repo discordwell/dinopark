@@ -40,7 +40,7 @@ const barnA: Plan = {
     wz(X0, Z0, Z1, 'barn', { to: EAVES, open: [door(21, 4, 'open', 3)] }), wz(X1, Z0, Z1, 'barn', { to: EAVES, open: [door(21, 4, 'open', 3), high(12, 2, LOFT, EAVES - 0.8)] }),
     wx(Z0, X0, X1, 'barn', { to: EAVES, open: [pane(8, 2, 'broken', 1.3, 2.5), pane(28, 2, 'open', 1.3, 2.5), door(38, 1.6, 'broken', 2.2), pane(58, 2, 'glass', 1.3, 2.5)] }),
     wx(Z1, X0, X1, 'barn', { to: EAVES, open: [half(18, 4), door(36, 5, 'open', 3), half(54, 4), pane(8, 1.6, 'broken', 1.3, 2.4), pane(64, 1.6, 'open', 1.3, 2.4), ...[14, 28, 44, 60].map((x) => high(x, 2, LOFT + 1.15, LOFT + 2.4))] }),
-    gable(X0 - 0.8, Z0 - 1, X1 + 0.8, Z1 + 1, EAVES, RIDGE, 'x'),
+    gable(X0 - 0.8, Z0 - 1, X1 + 0.8, Z1 + 1, EAVES, RIDGE, 'x'), dress('vane', 20, 21, 0, RIDGE - 0.6),
     // North of the aisle, six stalls; the holes in their boards are the quiet way.
     ...front(A0, 3, 13, 'gone'), ...front(A0, 13, 23), ...front(A0, 23, 33, 'gone'), ...front(A0, 33, 43), ...front(A0, 43, 56), ...front(A0, 56, 69, 'gone'),
     between(13, Z0, A0, 8.6), between(23, Z0, A0, 15.6), between(33, Z0, A0, 8.4), between(43, Z0, A0, 15.2), between(56, Z0, A0, 9),
@@ -81,7 +81,7 @@ const barnB: Plan = {
     wz(X0, Z0, Z1, 'barn', { to: EAVES, open: [door(21, 4, 'open', 3), high(12, 2, LOFT, EAVES - 0.8)] }), wz(X1, Z0, Z1, 'barn', { to: EAVES, open: [pane(10, 1.6, 'mesh', 2, 3), pane(20, 1.6, 'broken', 2, 3), door(31, 3, 'open', 3)] }),
     wx(Z0, X0, X1, 'barn', { to: EAVES, open: [pane(9, 2, 'broken', 1.3, 2.4), pane(20, 2, 'glass', 1.3, 2.4), door(33, 1.6, 'broken', 2.2), pane(57, 2.4, 'mesh', 2.2, 3.2)] }),
     wx(Z1, X0, X1, 'barn', { to: EAVES, open: [pane(9, 2, 'glass', 1.3, 2.4), door(21, 1.6, 'open', 2.3), door(36, 5, 'open', 3), half(54, 4), ...[12, 30, 46, 62].map((x) => high(x, 2, LOFT + 1.15, LOFT + 2.4))] }),
-    gable(X0 - 0.8, Z0 - 1, X1 + 0.8, Z1 + 1, EAVES, RIDGE, 'x'),
+    gable(X0 - 0.8, Z0 - 1, X1 + 0.8, Z1 + 1, EAVES, RIDGE, 'x'), dress('vane', 16, 21, 0.4, RIDGE - 0.6), dress('vane', 57, 21, 2.6, RIDGE - 0.6, 1.4),
     // The hay bridge from the first barn's loft.
     deck(-3, 10.6, X0, 13.4, LOFT), wall(-3, 10.6, X0, 10.6, 'stall', { from: LOFT, to: LOFT + 1.2, thick: 0.12 }), rail(-3, 13.4, X0, 13.4, LOFT), post(0, 10.8, 0, LOFT - 0.24), post(0, 13.2, 0, LOFT - 0.24),
     // The tack room: rows of saddles as large as a man is tall, and bridles from its rails.
