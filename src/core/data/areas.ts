@@ -306,9 +306,9 @@ export const CLOCK = {
 export type LetterId = 'council' | 'tourism' | 'investors' | 'airline'
 export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; readonly months: number; readonly paysM: number }[] = [
   { id: 'council', ask: 40, months: 5, paysM: 14 },
-  { id: 'tourism', ask: 100, months: 12, paysM: 24 },
-  { id: 'investors', ask: 180, months: 16, paysM: 30 },
-  { id: 'airline', ask: 270, months: 20, paysM: 40 },
+  { id: 'tourism', ask: 100, months: 12, paysM: 18 },
+  { id: 'investors', ask: 180, months: 16, paysM: 22 },
+  { id: 'airline', ask: 270, months: 20, paysM: 30 },
 ]
 /** A letter's date missed: more months once, and less money when it is met. [zoo] */
 export const LATE = { months: 3, share: 0.6 } as const
@@ -324,8 +324,8 @@ export const WISHES: Readonly<Record<HeartId, readonly { readonly id: WishId; re
     { id: 'roomView', paysM: 7 },
     { id: 'threeStars', paysM: 7 },
     { id: 'tower', paysM: 8 },
-    { id: 'threeViews', paysM: 10 },
-    { id: 'sixStars', paysM: 14 },
+    { id: 'threeViews', paysM: 8 },
+    { id: 'sixStars', paysM: 9 },
   ],
   stables: [
     { id: 'loop', paysM: 6 },
@@ -333,17 +333,17 @@ export const WISHES: Readonly<Record<HeartId, readonly { readonly id: WishId; re
     { id: 'loopWater', paysM: 6 },
     { id: 'loopClear', paysM: 8 },
     { id: 'loopHunter', paysM: 8 },
-    { id: 'manySaddles', paysM: 12 },
-    { id: 'grandLoop', paysM: 16 },
+    { id: 'manySaddles', paysM: 8 },
+    { id: 'grandLoop', paysM: 10 },
   ],
   safari: [
     { id: 'range', paysM: 6 },
     { id: 'prey', paysM: 6 },
     { id: 'hunters', paysM: 6 },
-    { id: 'breeding', paysM: 10 },
-    { id: 'lodgeBeds', paysM: 10 },
-    { id: 'station', paysM: 10 },
-    { id: 'greatRange', paysM: 16 },
+    { id: 'breeding', paysM: 7 },
+    { id: 'lodgeBeds', paysM: 7 },
+    { id: 'station', paysM: 6 },
+    { id: 'greatRange', paysM: 10 },
   ],
 }
 export const WISH = { loopCells: 24, loopSights: 4, rangeCells: 40, saddled: 3, stars: 3, preyHeads: 24, views: 2, viewsMore: 3, starsMore: 6, manyRiders: 50, grandSights: 7, rating: 5, greatCells: 150 } as const
