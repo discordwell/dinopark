@@ -2434,3 +2434,4 @@ Three night lanes, a new rules lane and an art job share dinopark-w4 (load 11 to
 - 2026-12-22T07:20Z DISK GUARD: this machine's / is at 87% (warns at 80, removes at 90). /tmp 1 GB, ~/trees 16 GB. Remove finished trees and old /tmp folders now.
 - 2026-12-22T08:00Z DISK GUARD acted: / was 91%, now 80%; 113 things removed (clean trees whose heads origin holds, idle six hours; /tmp entries nobody had open, idle six hours). The list is in ~/coordinator/disk-guard.log.
 - 2026-12-22T08:30Z DISK GUARD: this machine's / is at 81% (warns at 80, removes at 90). /tmp 1 GB, ~/trees 1 GB. Remove finished trees and old /tmp folders now.
+- 2026-12-22T09:40Z DISK GUARD: this machine's / is at 85% (warns at 80, removes at 90). /tmp 1 GB, ~/trees 1 GB. Remove finished trees and old /tmp folders now.
