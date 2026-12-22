@@ -14,7 +14,7 @@ import { along, cellMiddle, far, footing, gateOf, groundOf, inSite, lengthOf, un
 import { comeIn, guest, newGuest, strollPlaces } from './crowd.ts'
 import { crew, drugs, hides, send, shoot } from './crew.ts'
 import { mind } from './minds.ts'
-import { about, armed, inAir, onFoot, sees, type Beast, type Case, type Escape, type Order, type TimedOrder, type Unit, type UnitKind } from './state.ts'
+import { LOOKS_OUT, about, armed, inAir, onFoot, sees, type Beast, type Case, type Escape, type Order, type TimedOrder, type Unit, type UnitKind } from './state.ts'
 
 const mean = (cells: readonly Spot[]): Spot => ({ x: cells.reduce((n, s) => n + s.x, 0) / cells.length, y: cells.reduce((n, s) => n + s.y, 0) / cells.length })
 
@@ -141,9 +141,9 @@ function seenNow(e: Escape, b: Beast): boolean {
   // A dart that has gone home is a light on the map: the keepers know where to go.
   if (b.mood === 'follow' || b.mood === 'maul' || b.mood === 'asleep' || b.mood === 'slowed' || b.downAt >= 0) return true
   const hidden = underTrees(e.ground, b.at)
-  const by = (at: Spot, metres: number): boolean => sees(e, at, b.at, hidden ? Math.min(metres, 15) : metres)
+  const by = (at: Spot, metres: number, own = 0): boolean => sees(e, at, b.at, hidden ? Math.min(metres, 15) : metres, own)
   for (const u of e.units) {
-    if (u.kind === 'helicopter') { if (inAir(u) && !hidden && far(u.at, b.at) < HELI.sees) return true } else if (u.mode !== 'post' && by(u.at, onFoot(u) ? SIGHT.men : SIGHT.truck)) return true
+    if (u.kind === 'helicopter') { if (inAir(u) && !hidden && far(u.at, b.at) < HELI.sees) return true } else if (u.mode !== 'post' && by(u.at, onFoot(u) ? SIGHT.men : SIGHT.truck, onFoot(u) ? LOOKS_OUT : 0)) return true
   }
   for (const c of e.park.buildings) if (by(cellMiddle(doorOf(c)), SIGHT.camera)) return true
   return e.guests.some((g) => about(g) && by(g.at, SIGHT.guest))

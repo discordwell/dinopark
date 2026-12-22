@@ -213,9 +213,11 @@ export const about = (g: Guest): boolean => g.mood !== 'safe' && g.mood !== 'hur
 
 export const between = (rng: Rng, [low, high]: readonly [number, number]): number => low + (high - low) * rng.next()
 
+/** Metres of the trees they lie in that men look out of (ground.ts `clear`). */
+export const LOOKS_OUT = 18
 /** Whether `who`, at `from`, sees `to` within `metres` in this weather. Someone standing in trees is seen from close by only. */
-export function sees(e: Escape, from: Spot, to: Spot, metres: number): boolean {
-  return far(from, to) <= metres * weather(e) && clear(e.ground, from, to)
+export function sees(e: Escape, from: Spot, to: Spot, metres: number, own = 0): boolean {
+  return far(from, to) <= metres * weather(e) && clear(e.ground, from, to, own)
 }
 
 /** A sound: drawn as a ring, and in the head of every animal it reaches (minds.ts hears it). */

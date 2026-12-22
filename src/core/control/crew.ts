@@ -7,7 +7,7 @@
 import { ARMS, BILL, CONTROL_TICKS, DRUG, GRAZER, HELI, KEEPERS, NOISE, RUNNER, TEAM, ticks } from '../data/control.ts'
 import { FINE, GROUND, SITE_X, SITE_Y, along, clear, far, footing, goes, lengthOf, paceOn, squareAt, toward, underTrees, wayTo, type Spot } from './ground.ts'
 import { beside, hear, struck } from './minds.ts'
-import { armed, inAir, loose, makeNoise, onFoot, sees, turnTo, type Aim, type Arms, type Beast, type Escape, type Unit } from './state.ts'
+import { LOOKS_OUT, armed, inAir, loose, makeNoise, onFoot, sees, turnTo, type Aim, type Arms, type Beast, type Escape, type Unit } from './state.ts'
 
 /** Where an aim is now, as the screen has it: an animal out of sight is where it was last seen. */
 export const aimAt = (e: Escape, aim: Aim): Spot => ('spot' in aim ? aim.spot : e.beasts[aim.beast]!.shown)
@@ -145,7 +145,7 @@ export function crew(e: Escape, u: Unit): void {
       }
       if (aim && 'spot' in aim && u.kind === 'team') {
         // Nobody stands by while someone is pulled down in front of them.
-        const b = e.beasts.find((o) => (o.mood === 'maul' || o.mood === 'chase') && o.seen && far(o.at, u.at) < TEAM.helps && clear(e.ground, u.at, o.at))
+        const b = e.beasts.find((o) => (o.mood === 'maul' || o.mood === 'chase') && o.seen && far(o.at, u.at) < TEAM.helps && clear(e.ground, u.at, o.at, LOOKS_OUT))
         const reach = ARMS[e.arms].metres * 0.9
         if (b && far(b.at, u.at) > reach) {
           const to = toward(u.at, b.at, Math.min(far(b.at, u.at) - reach, 6))
@@ -294,7 +294,7 @@ export function shoot(e: Escape, u: Unit): void {
   if (!armed(u) || e.tick < u.readyAt) return
   const arms: Arms = u.kind === 'keepers' ? 'stun' : e.arms
   const a = air ? ARMS.door[arms] : ARMS[arms]
-  const inReach = (b: Beast): boolean => loose(b) && b.mood !== 'slowed' && b.mood !== 'in' && b.downAt < 0 && far(b.at, u.at) <= a.metres && (air ? !underTrees(e.ground, b.at) : sees(e, u.at, b.at, a.metres / (e.case.rain ? 0.6 : 1)))
+  const inReach = (b: Beast): boolean => loose(b) && b.mood !== 'slowed' && b.mood !== 'in' && b.downAt < 0 && far(b.at, u.at) <= a.metres && (air ? !underTrees(e.ground, b.at) : sees(e, u.at, b.at, a.metres / (e.case.rain ? 0.6 : 1), LOOKS_OUT))
     // The keepers feed what can be fed: no dart for it unless they were sent at it and it runs.
     && !(u.kind === 'keepers' && (b.wild.nature === 'grazer' || b.wild.nature === 'tyrant'))
   const aimed = u.aim && 'beast' in u.aim ? e.beasts[u.aim.beast]! : null

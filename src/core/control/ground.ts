@@ -135,15 +135,18 @@ const GROVE_CHANCE = 0.3
 const THROUGH_TREES = 9
 const LOOK_STEP = 3
 
-/** Whether nothing stands between `a` and `b`: a building or a rock ends a look, so do more than a few metres of trees; fences do not. */
-export function clear(g: Ground, a: Spot, b: Spot): boolean {
+/**
+ * Whether nothing stands between `a` and `b`: a building or a rock ends a look, so do more than a few metres of trees; fences
+ * do not. `own`: metres of trees round `a` that do not count, for men who lie at the edge of them to look out.
+ */
+export function clear(g: Ground, a: Spot, b: Spot, own = 0): boolean {
   const d = far(a, b)
   const steps = Math.ceil(d / LOOK_STEP)
   let trees = 0
   for (let i = 1; i < steps; i++) {
     const k = g.kind[squareAt({ x: a.x + ((b.x - a.x) * i) / steps, y: a.y + ((b.y - a.y) * i) / steps })]!
     if (k === GROUND.building || k === GROUND.rock) return false
-    if (k === GROUND.trees && (trees += LOOK_STEP) > THROUGH_TREES) return false
+    if (k === GROUND.trees && (d * i) / steps > own && (trees += LOOK_STEP) > THROUGH_TREES) return false
   }
   return true
 }
