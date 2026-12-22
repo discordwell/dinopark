@@ -46,6 +46,8 @@ export interface PrintedWord {
   /** What it names: a pen's id as `pen:7`, a building's key, a place's kind; null for a word that names no one thing. */
   readonly of: string | null
   readonly box: Box
+  /** A line is drawn from it to what it names. */
+  readonly tied?: boolean
 }
 
 /** A thing drawn on the map's field that no word may lie over. */

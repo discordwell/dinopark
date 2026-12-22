@@ -4,7 +4,7 @@
 //
 // Prints each sheet (src/game/paper) small and reads back where it put every word and thing on the map's field. For each it
 // counts: words over a word, words over a thing (an animal, a building, a gate, a front, a hatch, a place), words off the
-// field, pens and buildings with no name, and names whose nearest pen or building is not their own. `--players=N` adds the
+// field, pens and buildings with no name, and names whose nearest pen or building is not their own (but for a name a line ties to its thing). `--players=N` adds the
 // parks of the first N seeds of two scripted players at their cuts. Exits 1 when anything is found.
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
@@ -68,7 +68,7 @@ function faults(paper: ParkPaper, printed: Printed, shape: SheetShape): string[]
       continue
     }
     const nearer = things.filter((t) => named.includes(t.key) && t.key !== key && gap(w.box, t.box) + CLOSER < gap(w.box, own.box))
-    if (nearer.length > 0) out.push(`"${w.text}" of ${key} is nearer to ${nearer.map((t) => t.key).join(', ')}`)
+    if (nearer.length > 0 && !w.tied) out.push(`"${w.text}" of ${key} is nearer to ${nearer.map((t) => t.key).join(', ')}`)
   }
   return out
 }

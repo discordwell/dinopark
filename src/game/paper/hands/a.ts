@@ -181,15 +181,19 @@ export const handA: PaperHand = {
     for (const n of names) {
       const where = placed.get(n.id)!.box
       const own = boxes.get(n.of)!
-      if (between(where, own) > 9) {
+      const tied = between(where, own) > 9
+      if (tied) {
         // Moved off by a crowd: a line ties it to its thing.
         const near = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v))
         const [ox, oy] = [own.x + own.w / 2, own.y + own.h / 2]
         ctx.beginPath()
         ctx.moveTo(near(ox, where.x, where.x + where.w), near(oy, where.y, where.y + where.h))
         ctx.lineTo(near(where.x + where.w / 2, own.x + 2, own.x + own.w - 2), near(where.y + where.h / 2, own.y + 2, own.y + own.h - 2))
+        ctx.strokeStyle = INK.cream
+        ctx.lineWidth = 3.6
+        ctx.stroke()
         ctx.strokeStyle = INK.navy
-        ctx.lineWidth = 1.2
+        ctx.lineWidth = 1.7
         ctx.stroke()
       }
       if (n.plate) {
@@ -204,7 +208,7 @@ export const handA: PaperHand = {
         ctx.stroke()
         say(ctx, n.set, where.x + PLATE, where.y + PLATE)
       } else say(ctx, { ...n.set, halo: INK.cream }, where.x, where.y)
-      words.push({ text: n.set.text, of: n.of, box: where })
+      words.push({ text: n.set.text, of: n.of, box: where, ...(tied ? { tied } : {}) })
     }
     ctx.restore()
 
