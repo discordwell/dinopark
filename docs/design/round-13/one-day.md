@@ -124,7 +124,12 @@ By its builder, in step mode on the real screen, from the first morning, at spee
   the pen broken. Moved in month 6 with seven animals and $84.7M.
 - **Well**, cut short in month 4 (seed 17): the triceratops got out in the same breath as the second ask was met, the MET stamp
   on the screen the chair turned away from.
-- **Badly** (seed 12, and seed 31 to the closing year): BADGAME
+- **Badly** (seed 12): one gallimimus across the river at the end of a $5.6M path, a stegosaurus on the third day, nothing after,
+  nobody fed. The first ask was met on its bridge and the others missed. Nobody touched the control screen: after three minutes
+  the stegosaurus went home by itself, four hurt, $3.2M, "They talk about Juniper and the hurt". No offer was answered. The year
+  ran out and moved him with two animals and $71.0M, less than the good game had in half the time. On seed 31, played to the
+  closing year, rounds were fired at a hungry stegosaurus: $1.6M, and its pen stood broken for ten days, since no keeper reaches
+  it to mend it, and the assistant and the card said that.
 
 What playing changed, beside small things on the panels:
 
