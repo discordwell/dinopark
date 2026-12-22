@@ -28,9 +28,10 @@ page.on('console', (m) => { if (m.type() === 'error') console.log(`console ${m.t
 await page.goto(url)
 await page.waitForLoadState('networkidle')
 await page.evaluate(() => new Promise<void>((done) => requestIdleCallback(() => done())))
+const run = (ticks: number) => page.evaluate(([n, unseen]) => window.__handClock!.run(n!, unseen), [ticks, ticks - 1])
+await run(2)
 await page.mouse.click(480, 300)
 await page.evaluate(() => window.__handClock!.settle())
-const run = (ticks: number) => page.evaluate(([n, unseen]) => window.__handClock!.run(n!, unseen), [ticks, ticks - 1])
 await run(Math.round(Number(first) * TICK_HZ))
 for (const { name, eye, wait } of eyes) {
   await page.evaluate((e) => {
