@@ -35,8 +35,8 @@ minutes of play. After that an escape can come once four minutes have been playe
 player's minutes, not the zoo's clock, so somebody who plays at the fastest speed meets no more of them. From then on each
 half hour has a chance, larger the higher THREAT stands.
 
-In the closing year the first two are not left to that (R284). A first that has not come yet comes in its first month. The
-second comes 2,400 ticks after the first was over, four minutes at the first speed and forty seconds at the fastest, so that
+In the closing year the first two are not left to that (R284). A first that has not come yet comes in its first month, before
+one o'clock. The second comes 2,400 ticks after the first was over, four minutes at the first speed and forty seconds at the fastest, so that
 even a zoo hurried through in five minutes meets two of different kinds before the island is named.
 
 **Which.** The first is one quiet animal that keepers lead home. Then each kind the zoo has the animals for comes once
@@ -166,6 +166,13 @@ By its builder, in step mode on the real screen, from the first morning, at spee
   ran out and moved him with two animals and $71.0M, less than the good game had in half the time. On seed 31, played to the
   closing year, rounds were fired at a hungry stegosaurus: $1.6M, and its pen stood broken for ten days, since no keeper reaches
   it to mend it, and the assistant and the card said that.
+
+- **Hurried** (seed 11, `home/zoo-true`): bought while paused, the rest at the fastest speed. Asks met on days 1, 3 and 7. THREAT
+  named Basil, and Basil got out in month 1 at half past twelve ($50K); it named Pippin, and Pippin got out in month 3 at half past
+  four (two hurt, $1.6M). Both plots and four of DinoTopia's animals bought in months 2 to 4. Moved in month 5 with 13 animals and
+  $44.2M. 5 min 17 s of running clock, 1 min 40 s of it in the control room. With nothing to want: 12 s of day 1, 13 s of days 2
+  and 3 till the ask was met, 9 s of month 1 after the escape, 11 s of month 3 before the siren, 16 s of month 4, all at the
+  fastest speed. The land is full by then, and no bargain can come.
 
 What playing changed, beside small things on the panels:
 
