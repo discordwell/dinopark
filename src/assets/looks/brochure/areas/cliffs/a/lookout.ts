@@ -75,15 +75,16 @@ export function lookout(m: Cut) {
   for (const x of [-5, 16]) m.box(sea, x, x < 0 ? 3.55 : 7, -17, 1.5, x < 0 ? 7.1 : 14, 1.5)
   // A canvas shade folded like the wings, looking out over the open front.
   for (const x of [-17, -6, 6, 17]) {
-    m.box(paper, x, 20, -5, 1.16, 10, 1.16)
-    m.beam(sea, [x, 19, -5], [x, 24, 2], .68)
+    const height = 7.4 + Math.abs(x) * .194
+    m.box(paper, x, 15 + height / 2, -5, 1.16, height, 1.16)
+    m.beam(sea, [x, 19, -5], [x, 22.9 + Math.abs(x) * .194, 2], .68)
   }
   for (const s of [-1, 1]) {
     const eave = (x: number, z: number): V => [x * s, 23 + x * .194 + z * .09, z]
     for (const [a, b, c] of [[0, 14, glass], [14, 16.5, paper], [16.5, 21.5, gold]] as const)
       m.quad(c, eave(a, -12), eave(b, -12), eave(b, 3), eave(a, 3))
     for (const z of [-12, 3]) m.beam(ink, eave(0, z), eave(21.5, z), .81)
-    m.beam(sea, [s * 6, 18, -5], eave(16, -5), .75)
+    m.beam(sea, [s * 6, 18, -5], [s * 16, 25.34, -5], .75)
   }
   pennant(m, 19.8, 26.6, -4)
   m.shadowShape(p => {
