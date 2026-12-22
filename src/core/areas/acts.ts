@@ -3,7 +3,7 @@
  * a click would do before it is made (`tryAct`), which the screen's hand and the scripted players both read.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { AREAS, DEARER, HEART, LETTERS, LOAN, LOTS, MOVE_IN, NET, PLANES, RANGE, RESORT, RIDE, TOWN, type AreaId, type HeartId } from '../data/areas.ts'
+import { DEARER, HEART, LETTERS, LOAN, LOTS, MOVE_IN, NET, PLANES, RANGE, RESORT, RIDE, TOWN, type AreaId, type HeartId } from '../data/areas.ts'
 import { FB_SPECIES, NAME_MAX } from '../data/frontBack.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../data/island.ts'
 import type { Action, Laid, Refusal } from '../frontback/actions.ts'
@@ -15,7 +15,7 @@ import { RANGE_FENCE, atJeepGate, fenceSides, rectCells, reshaped, touching } fr
 import { readIsle, type IsleReading } from './reading.ts'
 import { isLoop, rideGates } from './ride.ts'
 import { dropGround, freeName, fromDraft, groundOf, layPath, newArea, noneLaid, onSite, resortDoor, gateCells, siteDraft } from './site.ts'
-import { areaOf, withArea, type Area, type Flyer, type Isle, type Range, type Resort, type ZooLeft } from './state.ts'
+import { areaOf, areaPriceM, withArea, type Area, type Flyer, type Isle, type Range, type Resort, type ZooLeft } from './state.ts'
 
 export type AreaAct =
   | { readonly do: 'buy'; readonly area: AreaId }
@@ -131,16 +131,16 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
   }
   if (a.do === 'town') return isle.town ? no({ code: 'same' }) : pay({ ...isle, town: true }, TOWN.priceM)
   if (a.do === 'buy') {
-    const spec = AREAS.find((s) => s.id === a.area)!
     if (areaOf(isle, a.area)) return no({ code: 'same' })
-    if (spec.priceM === null || !(a.area in HEART)) return no({ code: 'not-for-sale' })
+    const priceM = areaPriceM(isle, a.area)
+    if (priceM === null || !(a.area in HEART)) return no({ code: 'not-for-sale' })
     const id = a.area as HeartId
     let area = newArea(isle.seed, id, isle.day)
     // The animals that come with it are named as no other on the island is.
     const worn = namesWorn(isle)
     area = { ...area, site: { ...area.site, pens: area.site.pens.map((p, i) => { const name = freeName(worn, isle.seed + i * 7 + 11); worn.add(name); return { ...p, name } }) } }
     if (area.sky) area = { ...area, sky: { ...area.sky, flyers: area.sky.flyers.map((f, i) => { const name = freeName(worn, isle.seed + i * 5 + 17); worn.add(name); return { ...f, name } }) } }
-    return pay({ ...isle, areas: [...isle.areas, area], wishes: { ...isle.wishes, [id]: 0 } }, spec.priceM)
+    return pay({ ...isle, areas: [...isle.areas, area], wishes: { ...isle.wishes, [id]: 0 } }, priceM)
   }
   const area = areaOf(isle, a.area)
   if (!area) return no({ code: 'not-ours' })
@@ -244,6 +244,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       const heads = LOTS.find((l) => l.kind === a.kind)!.heads
       const lives = isHunterKind(a.kind) ? r.pack : r.prey
       if (lives && lives.kind !== a.kind) return no({ code: 'other', kind: lives.kind })
+      if (a.kind === 'tyrannosaurus' && !atJeepGate(area, groundOf(area, r.id)!)) return no({ code: 'no-jeeps' })
       const n = (lives?.n ?? 0) + heads
       const next: Range = isHunterKind(a.kind) ? { ...r, pack: { kind: a.kind, n } } : { ...r, prey: { kind: a.kind, n } }
       return done(withRange(area, next), lotPriceM(a.kind))

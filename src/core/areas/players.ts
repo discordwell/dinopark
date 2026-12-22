@@ -200,12 +200,12 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
   // With the next area a few days' money off and the last one under way, it saves for that and nothing else.
   const next = nextArea(isle), last = isle.areas.at(-1)!
   const ready = !!next && isle.crates.length < 4 && (last.id === 'landing' ? last.site.pens.length >= 3 : (isle.wishes[last.id] ?? 0) >= 2)
-  if (player === 'sensible' && ready && isle.cashM < next.priceM! + 3 && isle.cashM + SAVES * (r.takesM - r.costsM) >= next.priceM! + 3) return null
+  if (player === 'sensible' && ready && isle.cashM < next.priceM + 3 && isle.cashM + SAVES * (r.takesM - r.costsM) >= next.priceM + 3) return null
   if (r.heldBy === 'beds') return isle.cashM >= resortPriceM(isle) + 1 ? pays(beds(isle, rng, tries)) : null
   if (r.heldBy === 'seats') { const p = PLANES.bigger[isle.planes]; return p && isle.cashM >= p.priceM ? { do: 'planes' } : null }
   if (player !== 'zookeeper') {
     // The next area as soon as the money buys it and the last is under way, before more of the same.
-    if (next && ready && isle.cashM >= next.priceM! + 3) return { do: 'buy', area: next.id }
+    if (next && ready && isle.cashM >= next.priceM + 3) return { do: 'buy', area: next.id }
     // Pairs for the hatchery's three houses before a pen anywhere else.
     if (nursery && readIsle(isle).areas.find((a) => a.area.id === nursery.id)!.brood!.pairs.filter((p) => p.lays).length < 3) {
       const c = nextPen(isle, nursery, rng, tries >> 1, 0)
@@ -240,7 +240,7 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
       if (a.sky) { const act = skyClick(isle, a, rng, 'even', tries); if (act && areaAct(isle, act).ok) return act }
       if (HEART[a.id].jeepGate) { const act = range(isle, a, rng); if (act) { const t = areaAct(isle, act); if (t.ok) return act } }
     }
-    if (next && isle.cashM >= next.priceM! + (player === 'hasty' ? 0 : 6)) return { do: 'buy', area: next.id }
+    if (next && isle.cashM >= next.priceM + (player === 'hasty' ? 0 : 6)) return { do: 'buy', area: next.id }
     if (next && isle.areas.length === 1 && isle.areas[0]!.site.pens.length >= 7) return null
   }
   const c = moreToSee(isle, rng, tries, 0)

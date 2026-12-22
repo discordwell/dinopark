@@ -229,7 +229,7 @@ export const RESORT = {
 export const HOTEL = { beds: 40 } as const
 
 /** Planes: seats, for all who are on the island, and the larger ones. [07] */
-export const PLANES = { seats: 90, bigger: [{ seats: 180, priceM: 16 }, { seats: 340, priceM: 28 }] } as const
+export const PLANES = { seats: 90, bigger: [{ seats: 180, priceM: 16 }, { seats: 340, priceM: 28 }, { seats: 520, priceM: 46 }, { seats: 760, priceM: 70 }] } as const
 
 /** Pens: guests a day, the zoo's over `per` (they come by plane now, and pay for it); what a guest pays to look, $M. */
 export const PEN = { per: 20, feeM: 0.063, upkeepM: { small: 0.15, large: 0.3, rex: 1.1 } } as const
@@ -238,8 +238,11 @@ export const PEN = { per: 20, feeM: 0.063, upkeepM: { small: 0.15, large: 0.3, r
  * An animal costs more for each of its kind on the island already, this share of its price each, and a resort `resortM`
  * more for each one built: "dinosaur eggs are expensive and you're not the only dinosaur park around!" (the owner). It
  * keeps the island's animals many kinds, and its money worth something late. [07: ISLAND_EGGS, by the head]
+ *
+ * And an area costs `areaM` more for each bought before it (R281): "it costs more as the areas become more inhabited"
+ * (the owner). So which comes next is a player's taste (R276), and when it comes is spread over the hour.
  */
-export const DEARER = { animal: 0.35, resortM: 3 } as const
+export const DEARER = { animal: 0.35, resortM: 3, areaM: 16 } as const
 
 /** Open range: ground the player fences and stocks (R253). */
 export const RANGE = {
@@ -278,6 +281,8 @@ export const LOTS: readonly { readonly kind: PreyKind | HunterKind; readonly hea
   { kind: 'triceratops', heads: 4 },
   { kind: 'velociraptor', heads: 4 },
   { kind: 'dilophosaurus', heads: 4 },
+  // For the big game hunter (R281): one, among large plant-eaters, and only where the jeeps go.
+  { kind: 'tyrannosaurus', heads: 1 },
 ]
 
 /** The riding loop (R252). */
@@ -391,12 +396,15 @@ export const ISLE_DAY = {
 } as const
 
 /** The letters: guests in beds, within `days` of the day it is opened. [07 rule 9, dates from the last letter] */
-export type LetterId = 'council' | 'tourism' | 'investors' | 'airline'
+export type LetterId = 'council' | 'tourism' | 'investors' | 'airline' | 'cruise' | 'record'
 export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; readonly days: number; readonly paysM: number }[] = [
   { id: 'council', ask: 40, days: 4, paysM: 14 },
   { id: 'tourism', ask: 100, days: 9, paysM: 18 },
   { id: 'investors', ask: 180, days: 12, paysM: 22 },
   { id: 'airline', ask: 270, days: 14, paysM: 30 },
+  // The two of the hour's second half (R281): the last is more than any one plane, bed or animal gives.
+  { id: 'cruise', ask: 380, days: 14, paysM: 36 },
+  { id: 'record', ask: 500, days: 16, paysM: 50 },
 ]
 /** A letter's date missed: more days once, and less money when it is met. [zoo] */
 export const LATE = { days: 2, share: 0.6 } as const
@@ -405,9 +413,9 @@ export const LATE = { days: 2, share: 0.6 } as const
 export type WishId =
   | 'quietBeds' | 'roomView' | 'threeStars' | 'tower' | 'threeViews' | 'sixStars'
   | 'saddles' | 'loop' | 'loopWater' | 'loopHunter' | 'loopClear' | 'manySaddles' | 'grandLoop'
-  | 'range' | 'prey' | 'hunters' | 'breeding' | 'lodgeBeds' | 'station' | 'greatRange'
-  | 'pair' | 'calls' | 'teeth' | 'away'
-  | 'lookout' | 'dive' | 'flock' | 'cliffBeds'
+  | 'range' | 'prey' | 'hunters' | 'breeding' | 'lodgeBeds' | 'station' | 'greatRange' | 'raptorHeads' | 'rexHead'
+  | 'pair' | 'calls' | 'teeth' | 'away' | 'fullYard' | 'rexEgg'
+  | 'lookout' | 'dive' | 'flock' | 'cliffBeds' | 'greatNet' | 'allShows'
 export const WISHES: Readonly<Record<HeartId, readonly { readonly id: WishId; readonly paysM: number }[]>> = {
   landing: [
     { id: 'quietBeds', paysM: 6 },
@@ -430,25 +438,31 @@ export const WISHES: Readonly<Record<HeartId, readonly { readonly id: WishId; re
     { id: 'range', paysM: 6 },
     { id: 'prey', paysM: 6 },
     { id: 'hunters', paysM: 6 },
+    { id: 'raptorHeads', paysM: 8 },
     { id: 'breeding', paysM: 7 },
     { id: 'lodgeBeds', paysM: 7 },
     { id: 'station', paysM: 6 },
     { id: 'greatRange', paysM: 10 },
+    { id: 'rexHead', paysM: 50 },
   ],
   aviary: [
     { id: 'lookout', paysM: 6 },
     { id: 'dive', paysM: 7 },
     { id: 'flock', paysM: 9 },
     { id: 'cliffBeds', paysM: 9 },
+    { id: 'greatNet', paysM: 10 },
+    { id: 'allShows', paysM: 14 },
   ],
   hatchery: [
     { id: 'pair', paysM: 6 },
     { id: 'calls', paysM: 7 },
     { id: 'teeth', paysM: 9 },
     { id: 'away', paysM: 8 },
+    { id: 'fullYard', paysM: 10 },
+    { id: 'rexEgg', paysM: 24 },
   ],
 }
-export const WISH = { loopCells: 24, loopSights: 4, rangeCells: 40, saddled: 3, stars: 3, preyHeads: 24, views: 2, viewsMore: 3, starsMore: 6, manyRiders: 50, grandSights: 7, rating: 5, greatCells: 150, callers: 2, away: 3 } as const
+export const WISH = { loopCells: 24, loopSights: 4, rangeCells: 40, saddled: 3, stars: 3, preyHeads: 24, views: 2, viewsMore: 3, starsMore: 6, manyRiders: 50, grandSights: 7, rating: 5, greatCells: 150, callers: 2, away: 3, raptorHeads: 10, netCells: 150, shows: 5, young: 6 } as const
 
 /**
  * Small escapes on the island (R273): when one comes and from where. How it goes is the control screen's

@@ -11,20 +11,20 @@ import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
 import { advisor as faces } from '../../assets/looks/brochure/ui/advisor.ts'
 import { icons } from '../../assets/looks/brochure/ui/icons.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { AREAS, HEARTS, LOAN, LOTS, NET, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
+import { AREAS, HEARTS, LOAN, LOTS, NET, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
 import { FB_BUILDING, FB_PLAYERS, FB_SPECIES } from '../../core/data/frontBack.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { animalPriceM, flyerPriceM, loanMostM, lotPriceM, resortPriceM } from '../../core/areas/acts.ts'
 import { givenMasts } from '../../core/areas/net.ts'
 import { herdNight, starvesIn } from '../../core/areas/range.ts'
 import { readIsle, type AreaReading, type IsleReading, type RangeReading } from '../../core/areas/reading.ts'
-import type { Isle } from '../../core/areas/state.ts'
+import { areaPriceM, type Isle } from '../../core/areas/state.ts'
 import type { FbPen } from '../../core/frontback/park.ts'
 import type { Wish } from '../../core/areas/wishes.ts'
 import { PART_NAME, animalName } from '../../core/view/fbWords.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
 import { BROOD_CSS, yardChip, youngCard, youngTab } from './broodUi.ts'
-import { ANIMAL_PLURAL, HEAD, HEART_SAYS, SIGHT_NAME, VIEW_NAME, WILD_SAYS, WISH_SHORT, showsSay } from './areasWords.ts'
+import { ANIMAL_PLURAL, HEART_SAYS, SIGHT_NAME, VIEW_NAME, WILD_SAYS, WISH_SHORT, askerOf, showsSay } from './areasWords.ts'
 
 export type Tab = 'animals' | 'build' | 'range' | 'loop' | 'net' | 'young'
 export type Tool =
@@ -50,7 +50,8 @@ export interface UiModel {
   readonly tool: Tool | null
   readonly inspect: Inspect | null
   readonly wishes: readonly Wish[]
-  readonly line: { readonly who: HeartId | null; readonly text: string } | null
+  /** Who says it: the assistant, or whoever runs a heart, or who asks for this wish there. */
+  readonly line: { readonly who: HeartId | null; readonly text: string; readonly wish?: WishId } | null
   /** The hand's words at the pointer. */
   readonly tip: { readonly x: number; readonly y: number; /** Pixels to the right of the pointer it stands, clear of what is held. */ readonly off: number; readonly lines: readonly string[]; readonly bad: boolean } | null
   readonly hoverArea: AreaId | null
@@ -297,7 +298,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const shown = m.whole ? m.wishes : m.wishes.filter((w) => w.heart === m.active)
     hidden(wish, shown.length === 0)
     wish.style.top = `${Math.round(m.under + 10)}px`
-    set(wish, shown.map((w) => `<div class="w" data-a="wish" data-v="${w.heart}" style="cursor:pointer"><div class="ic">${HERO[w.heart]}</div><span><small>${HEAD[w.heart]}</small>${esc(WISH_SHORT[w.id])}${w.need === null ? '' : `: <b class="n">${Math.floor(w.have ?? 0)} of ${w.need}</b>`}</span><em class="n">+$${w.paysM}M</em></div>`).join(''))
+    set(wish, shown.map((w) => `<div class="w" data-a="wish" data-v="${w.heart}" style="cursor:pointer"><div class="ic">${HERO[w.heart]}</div><span><small>${askerOf(w.heart, w.id)}</small>${esc(WISH_SHORT[w.id])}${w.need === null ? '' : `: <b class="n">${Math.floor(w.have ?? 0)} of ${w.need}</b>`}</span><em class="n">+$${w.paysM}M</em></div>`).join(''))
   }
 
   const drawHome = (m: UiModel): void => {
@@ -307,7 +308,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const drawSay = (m: UiModel): void => {
     hidden(say, m.line === null)
     if (!m.line) return
-    set(say, `${m.line.who ? `<div class="badge">${HERO[m.line.who]}</div>` : `<div class="face">${faces.neutral}</div>`}<div class="t" data-a="say">${m.line.who ? `<b>${HEAD[m.line.who]}</b>` : ''}${esc(m.line.text)}</div>`)
+    set(say, `${m.line.who ? `<div class="badge">${HERO[m.line.who]}</div>` : `<div class="face">${faces.neutral}</div>`}<div class="t" data-a="say">${m.line.who ? `<b>${askerOf(m.line.who, m.line.wish ?? null)}</b>` : ''}${esc(m.line.text)}</div>`)
   }
 
   // ---------------------------------------------------------------- what stands over the ground
@@ -330,14 +331,14 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (m.whole) {
       for (const a of AREAS) {
         const ours = m.reading.areas.find((x) => x.area.id === a.id)
-        const sale = a.priceM !== null && !ours
+        const priceM = areaPriceM(m.isle, a.id), sale = priceM !== null
         // Every heart stands in the north of its site: the words lie below the middle, and cover none.
         const low = ours || sale ? 110 : 0, at = m.toScreen(a.x + 360 + low, a.z + 240 + low)
         // Its words stay while the pointer is on its label or its button, and open upward: a button must not move from under a click.
         const over = m.hoverArea === a.id || (live.get(`area:${a.id}`)?.matches(':hover') ?? false)
         const net = ours ? ours.takesM - ours.costsM : 0
         const text = ours ? `<small class="n">${Math.round(ours.guests * Math.min(1, m.isle.guests / Math.max(1, m.reading.guests)))} guests <span class="${net < 0 ? 'bad' : 'good'}">${moneyDelta(net)}</span></small>${over ? `<small class="dim">${esc(roadSays(ours))}</small>` : ''}` : sale && over ? `<small style="max-width:230px">${esc(HEART_SAYS[a.id as HeartId])}</small>` : ''
-        pin(`area:${a.id}`, `area${!ours && !sale ? ' wild' : ''}`, `<div class="nm" data-a="enter" data-v="${a.id}" title="${ours || sale ? '' : WILD_SAYS[a.id as keyof typeof WILD_SAYS]}">${esc(a.name)}${text}</div>${sale ? `<button data-a="buy" data-v="${a.id}" ${a.priceM! > m.isle.cashM ? 'disabled' : ''}>Buy it, $${a.priceM}M</button>` : ''}${ours ? `<div class="ours">${ours.area.site.pens.filter((p) => p.zoo).map((p) => `<button data-a="find" data-area="${a.id}" data-id="${p.id}" title="${esc(p.name)}">${head(p.species, p.coat)}</button>`).join('')}</div>` : ''}`, { x: at.x, y: at.y + (sale || ours ? 30 : 13) })
+        pin(`area:${a.id}`, `area${!ours && !sale ? ' wild' : ''}`, `<div class="nm" data-a="enter" data-v="${a.id}" title="${ours || sale ? '' : WILD_SAYS[a.id as keyof typeof WILD_SAYS]}">${esc(a.name)}${text}</div>${sale ? `<button data-a="buy" data-v="${a.id}" ${priceM > m.isle.cashM ? 'disabled' : ''}>Buy it, $${priceM}M</button>` : ''}${ours ? `<div class="ours">${ours.area.site.pens.filter((p) => p.zoo).map((p) => `<button data-a="find" data-area="${a.id}" data-id="${p.id}" title="${esc(p.name)}">${head(p.species, p.coat)}</button>`).join('')}</div>` : ''}`, { x: at.x, y: at.y + (sale || ours ? 30 : 13) })
       }
       const at = m.toScreen(TOWN.x, TOWN.z)
       pin('town', `area${m.isle.town ? '' : ' wild'}`, `<div class="nm">${m.isle.town ? 'Our town' : 'The town'}</div>${m.isle.town ? '' : `<button data-a="town" ${TOWN.priceM > m.isle.cashM ? 'disabled' : ''}>Buy it, $${TOWN.priceM}M</button>`}`, { x: at.x, y: at.y + (m.isle.town ? 47 : 64) })

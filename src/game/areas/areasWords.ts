@@ -10,7 +10,7 @@ import { KIND, isPath, type FbPark } from '../../core/frontback/park.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { money } from '../builder/panels.ts'
 
-export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', investors: 'The investors', airline: 'The airline' }
+export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', investors: 'The investors', airline: 'The airline', cruise: 'The cruise line', record: 'The Book of Records' }
 
 /** The first screen's Continue card for an island. */
 export const WHERE_ISLE = (log: IsleLog): string => {
@@ -24,6 +24,8 @@ export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {
   tourism: 'People must have a reason to come this far.',
   investors: 'We were told this would be big.',
   airline: 'Fill our planes and we send larger ones.',
+  cruise: 'Our ship is two days out. Is there anybody there?',
+  record: 'No park on earth has had this many at once.',
 }
 
 /** The strip: what is counted, and what it says once every letter is answered. */
@@ -51,6 +53,9 @@ export const ANIMAL_NOTE = {
 
 /** Who speaks for a heart, and what each asks for. */
 export const HEAD: Readonly<Record<HeartId, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide', aviary: 'Falconer', hatchery: 'Head nurse' }
+/** A wish somebody else asks for, though it is that heart's: the big game hunter who comes by the lodge (the owner's, 2026-12-19). */
+const ASKS: Partial<Readonly<Record<WishId, string>>> = { raptorHeads: 'Big game hunter', rexHead: 'Big game hunter' }
+export const askerOf = (heart: HeartId, wish: WishId | null): string => (wish && ASKS[wish]) || HEAD[heart]
 export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   quietBeds: "Nobody sleeps beside the runway. Build me a resort where you can't hear the planes.",
   roomView: 'Give a resort two things to wake up to. Water, an animal, a herd.',
@@ -75,11 +80,18 @@ export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   dive: "They're fishing birds and I've given them nothing to fish. Hang the net out over water.",
   flock: "Two of them sulk. Ten of them fly together. They'll want a bigger net first.",
   cliffBeds: 'Somebody ought to wake up to this. Build a resort with its front door to the net.',
+  greatNet: 'They turn back at the rope before they are properly going. A hundred and fifty squares, and they will show you.',
+  allShows: 'Circle, hang, dive, glide, and ten in a flock. All five, over one crowd. Then I can retire.',
+  raptorHeads: 'Man, that lodge has room on its walls. Ten raptors would do for a start.',
+  // The owner's words, 2026-12-19: "man, I sure would pay a lot of money to mount one of these big ol' T-Rex heads on my lodge."
+  rexHead: "Man, I sure would pay a lot of money to mount one of these big ol' T-Rex heads on my lodge.",
   lodgeBeds: "My hunters drive an hour to bed. Build a resort here, where you can't hear the guns.",
   pair: 'Two of a kind, where they can see each other. My nests do the rest.',
   calls: 'A grown one that sees the yard calls to its young, and they come running. Two kinds at once would fill my rail.',
   teeth: 'Now something with teeth. But no mother sits where a hunter can see her, so use my houses for walls.',
   away: 'They grow up, and I shall not cry. Stand three of mine in other parts of the island.',
+  fullYard: 'Six bowls, and I have never once filled them all. Six young ones at the same time, please.',
+  rexEgg: 'One more, and it is a big one. Two tyrannosaurs who can see each other, and nobody else who can see them.',
 }
 /** What a tower sees three of. */
 export const KIND_SEEN: Readonly<Record<Tag, string>> = {
@@ -91,8 +103,9 @@ export const WISH_SHORT: Readonly<Record<WishId, string>> = {
   tower: 'A tower that sees three hunters, or three big kinds', threeViews: 'One resort, things to look at', sixStars: 'Animals here with three stars', manySaddles: 'Riders the animals can carry', grandLoop: 'Things to see on the loop', station: 'Safety on the open range', greatRange: 'Squares of range at the jeep gate',
   loop: 'A riding loop, squares long', saddles: 'Animals the grooms can reach', loopWater: 'The loop past water', loopClear: 'Sights on a loop nothing crosses', loopHunter: 'The loop past a hunter',
   range: 'Squares of range at the jeep gate', prey: 'Plant-eaters on the jeep range', hunters: 'Raptors on it, and hunting open', breeding: 'Hunters and plant-eaters on a second range', lodgeBeds: 'A resort here, away from the guns',
-  lookout: 'A lookout that sees them fly', dive: 'Water under the net', flock: 'Pteranodons under the net', cliffBeds: 'A resort that looks out on them',
-  pair: 'Two of a kind that can see each other', calls: 'Kinds of young with a grown one in sight of the yard', teeth: 'Hunters and plant-eaters both laying', away: 'Raised here, standing in other areas',
+  raptorHeads: 'Raptors shot on the range', rexHead: 'A tyrannosaur shot on the jeep range',
+  lookout: 'A lookout that sees them fly', dive: 'Water under the net', flock: 'Pteranodons under the net', cliffBeds: 'A resort that looks out on them', greatNet: 'Squares under the net', allShows: 'Things guests see them do',
+  pair: 'Two of a kind that can see each other', calls: 'Kinds of young with a grown one in sight of the yard', teeth: 'Hunters and plant-eaters both laying', away: 'Raised here, standing in other areas', fullYard: 'Young in the yard at once', rexEgg: 'A tyrannosaur’s egg',
 }
 
 export const HELD_BY = (r: IsleReading): string => {

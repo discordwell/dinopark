@@ -7,7 +7,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import type { CaseKind } from '../control/state.ts'
-import { AREAS, type AreaId, type AreaSpec, type HeartId, type LetterId, type WishId } from '../data/areas.ts'
+import { AREAS, DEARER, areaSpec, type AreaId, type HeartId, type LetterId, type WishId } from '../data/areas.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { Attention, FbPark, Turn } from '../frontback/park.ts'
 import type { Talk } from '../running/state.ts'
@@ -68,6 +68,8 @@ export interface Area {
   readonly ride: readonly number[] | null
   /** The cliffs' net; null: no such heart. */
   readonly sky: Sky | null
+  /** Heads the guests have shot in it, by kind: the big game hunter's wall. */
+  readonly shot?: Readonly<Partial<Record<HunterKind, number>>>
   /** The day it was bought on (0: from the landing). */
   readonly since: number
   /** Nests, lamps and the nursery yard: the hatchery's only. */
@@ -159,8 +161,15 @@ export type Happened =
   | { readonly kind: 'grown'; readonly area: HeartId; readonly key: number; readonly name: string; readonly species: SpeciesId }
   | { readonly kind: 'wish'; readonly heart: HeartId; readonly id: WishId; readonly paidM: number }
 
-/** The cheapest piece of the island that is for sale and not ours. */
-export const nextArea = (isle: Isle): AreaSpec | undefined => AREAS.filter((s) => s.priceM !== null && !areaOf(isle, s.id)).sort((a, b) => a.priceM! - b.priceM!)[0]
+/** What an area costs now: more for each bought before it (DEARER.areaM); null where it is ours or not for sale. */
+export function areaPriceM(isle: Isle, id: AreaId): number | null {
+  const { priceM } = areaSpec(id)
+  return priceM === null || areaOf(isle, id) ? null : priceM + DEARER.areaM * (isle.areas.length - 1)
+}
+/** The cheapest piece of the island that is for sale and not ours, and its price now. */
+export function nextArea(isle: Isle): { readonly id: AreaId; readonly priceM: number } | undefined {
+  return AREAS.flatMap((s) => { const priceM = areaPriceM(isle, s.id); return priceM === null ? [] : [{ id: s.id, priceM }] }).sort((a, b) => a.priceM - b.priceM)[0]
+}
 
 export const areaOf = (isle: Isle, id: AreaId): Area | undefined => isle.areas.find((a) => a.id === id)
 export const withArea = (isle: Isle, area: Area): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.id === area.id ? area : a)) })

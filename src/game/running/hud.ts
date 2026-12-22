@@ -4,7 +4,7 @@
  * a letter or a stamp that comes in at the side, slows the game while it is read, and goes by itself. It draws what
  * src/core/view/runView.ts reads and decides nothing.
  */
-import { councilSeal, dater, guestsMark, seal, stationery, type Party as Seal } from '../../assets/looks/brochure/ui/letters.ts'
+import { councilSeal, cruiseSeal, dater, guestsMark, recordSeal, seal, stationery, type Party as Seal } from '../../assets/looks/brochure/ui/letters.ts'
 import { lobbyIcon, movePicture, type MovePrint } from '../../assets/looks/brochure/ui/move.ts'
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
@@ -117,7 +117,7 @@ export interface Strip {
 }
 
 /** A party's seal, the island's among them. */
-export const sealOf = (party: string): string => (party === 'council' ? councilSeal() : seal(party === 'airline' ? 'underwriters' : (party as Seal)))
+export const sealOf = (party: string): string => (party === 'council' ? councilSeal() : party === 'cruise' ? cruiseSeal() : party === 'record' ? recordSeal() : seal(party === 'airline' ? 'underwriters' : (party as Seal)))
 
 export interface HudView {
   readonly ask: Pick<AskView, 'party' | 'ask' | 'byDay'> | null

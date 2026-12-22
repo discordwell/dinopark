@@ -41,7 +41,7 @@ export const night = (isle: Isle): Passed => overRanges(isle, (area, happened) =
 
 /** The afternoon: what is over a breeding range's keep goes into the hunted one beside it, or is sold; then the guns go out. */
 export const guns = (isle: Isle): Passed & { readonly paidM: number } => overRanges(isle, (area, happened) => {
-  let paidM = 0
+  let paidM = 0, heads = area.shot
   const rows = new Map(area.ranges.map((r) => [r.id, { ...r }]))
   const set = (id: number, change: Partial<Range>): void => { rows.set(id, { ...rows.get(id)!, ...change }) }
   const landOf = (id: number) => rangeLand(area, groundOf(area, id)!.cells)
@@ -70,9 +70,10 @@ export const guns = (isle: Isle): Passed & { readonly paidM: number } => overRan
     const m = shot * HUNTER[r.pack.kind].killM * RANGE.killShare
     paidM += m
     set(r.id, { pack: r.pack.n > shot ? { kind: r.pack.kind, n: r.pack.n - shot } : null })
+    heads = { ...heads, [r.pack.kind]: (heads?.[r.pack.kind] ?? 0) + shot }
     happened.push({ kind: 'shot', area: area.id, range: r.id, n: shot, paidM: m })
   }
-  return [area.ranges.some((r) => rows.get(r.id)!.pack !== r.pack) ? { ...area, ranges: area.ranges.map((r) => rows.get(r.id)!) } : area, paidM]
+  return [area.ranges.some((r) => rows.get(r.id)!.pack !== r.pack) ? { ...area, ranges: area.ranges.map((r) => rows.get(r.id)!), ...(heads ? { shot: heads } : {}) } : area, paidM]
 })
 
 /** What the island is held for, a day, besides the lease's share of what comes in: the lease, and the bank's of what is owed. */

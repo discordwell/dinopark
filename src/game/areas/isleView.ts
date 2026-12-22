@@ -20,7 +20,7 @@ import { sealOf, type Sender, type Strip } from '../running/hud.ts'
 import { parentSays } from './broodWords.ts'
 import { ANIMAL_NOTE, HELD_BY, KEPT_AWAY, KIND_SEEN, LETTER_FROM, LETTER_SAYS, STRIP } from './areasWords.ts'
 
-const PAPER: Readonly<Record<(typeof LETTERS)[number]['id'], Paper>> = { council: 'founders', tourism: 'tourism', investors: 'investors', airline: 'underwriters' }
+const PAPER: Readonly<Record<(typeof LETTERS)[number]['id'], Paper>> = { council: 'founders', tourism: 'tourism', investors: 'investors', airline: 'underwriters', cruise: 'ministry', record: 'welfare' }
 export const senderOf = (id: (typeof LETTERS)[number]['id']): Sender => ({ paper: PAPER[id], mark: sealOf(id), from: LETTER_FROM[id], says: LETTER_SAYS[id] })
 
 export interface IsleAsk { readonly party: 'founders'; readonly ask: number; readonly byDay: number }

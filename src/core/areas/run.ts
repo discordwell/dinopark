@@ -106,6 +106,7 @@ export function tickIsle(r: IsleRun): void {
     const p = guns(r.isle)
     take(r, p)
     moves(r, p.paidM)
+    take(r, wishesMet(r.isle))
   }
   if (BROODS.has(t)) {
     take(r, broods(r.isle))

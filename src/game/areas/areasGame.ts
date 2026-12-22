@@ -8,7 +8,7 @@ import { Group, type Object3D } from 'three'
 import { handPreview, type Placement } from '../../assets/looks/brochure/index.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { SoundCue } from '../../contract/view.ts'
-import { HATCHERY, HEART, HEARTS, ISLE_DAY, LETTERS, RIDE, TOWN, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
+import { HATCHERY, HEART, HEARTS, ISLE_DAY, LETTERS, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
@@ -155,9 +155,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let line: number[] = []
   /** The pteranodon the view follows (R275). */
   let watch: number | null = null
-  let line$: { who: HeartId | null; text: string; since: number; until: number } | null = fresh_ ? { who: null, text: SAY.landed, since: 0, until: 14 }
+  let line$: { who: HeartId | null; text: string; since: number; until: number; wish?: WishId } | null = fresh_ ? { who: null, text: SAY.landed, since: 0, until: 14 }
     : night ? { who: null, text: SAY.morning(night.fallen.map((f) => f.name)), since: 0, until: 12 } : null
-  const waiting: { who: HeartId | null; text: string; seconds: number; wish?: number }[] = []
+  const waiting: { who: HeartId | null; text: string; seconds: number; wish?: WishId }[] = []
   let floats: { x: number; z: number; text: string; good: boolean; age: number }[] = []
   let clock = 0
   const said = new Set<string>()
@@ -189,15 +189,15 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   })
 
   // ---------------------------------------------------------------- saying things
-  const say = (who: HeartId | null, text: string, seconds = 6, wish?: number): void => {
+  const say = (who: HeartId | null, text: string, seconds = 6, wish?: WishId): void => {
     // A line stands long enough to be read before another takes its place.
     if (line$ && line$.text !== text && clock < Math.min(line$.until, line$.since + READ)) { if (!waiting.some((w) => w.text === text)) waiting.push({ who, text, seconds, ...(wish === undefined ? {} : { wish }) }); return }
-    line$ = { who, text, since: clock, until: clock + seconds }
+    line$ = { who, text, since: clock, until: clock + seconds, ...(wish === undefined ? {} : { wish }) }
     sound('advisor.say', 0.8)
   }
   const once = (key: string, who: HeartId | null, text: string, seconds = 7): void => { if (!said.has(key)) { said.add(key); say(who, text, seconds) } }
   const wishSaid = new Map<HeartId, number>()
-  const sayWish = (h: HeartId): void => { const w = wishNow(r.isle, h); if (w) say(h, WISH_SAYS[w.id], 9, r.isle.wishes[h] ?? 0) }
+  const sayWish = (h: HeartId): void => { const w = wishNow(r.isle, h); if (w) say(h, WISH_SAYS[w.id], 9, w.id) }
 
   const localOf = (id: HeartId, cell: number): { x: number; z: number } => { const s = areaSpec(id), p = mid(cell); return { x: s.x + p.x, z: s.z + p.z } }
   const float = (at: { x: number; z: number }, text: string, good: boolean): void => { floats = [...floats, { ...at, text, good, age: 0 }].slice(-8) }
@@ -1062,8 +1062,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // Lines wait for one another.
     if (line$ && (clock >= line$.until || (waiting.length && clock > line$.since + READ))) line$ = null
     // A wish done while its line waited is not said.
-    while (waiting.length && waiting[0]!.wish !== undefined && waiting[0]!.wish !== (isle.wishes[waiting[0]!.who!] ?? 0)) waiting.shift()
-    if (!line$ && waiting.length) { const w = waiting.shift()!; line$ = { who: w.who, text: w.text, since: clock, until: clock + w.seconds }; sound('advisor.say', 0.8) }
+    while (waiting.length && waiting[0]!.wish !== undefined && waiting[0]!.wish !== wishNow(isle, waiting[0]!.who!)?.id) waiting.shift()
+    if (!line$ && waiting.length) { const w = waiting.shift()!; line$ = { who: w.who, text: w.text, since: clock, until: clock + w.seconds, ...(w.wish === undefined ? {} : { wish: w.wish }) }; sound('advisor.say', 0.8) }
     if (!line$ && !r.escape) hint(read)
     floats = floats.map((f) => ({ ...f, age: f.age + seconds })).filter((f) => f.age < 2.6)
 
@@ -1140,7 +1140,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       return
     }
     const next = nextArea(isle)
-    if (next && isle.cashM > next.priceM! + 4 && isle.crates.length === 0) once(`buy:${next.id}`, null, SAY.buy, 8)
+    if (next && isle.cashM > next.priceM + 4 && isle.crates.length === 0) once(`buy:${next.id}`, null, SAY.buy, 8)
   }
 
   let last = performance.now(), raf = 0

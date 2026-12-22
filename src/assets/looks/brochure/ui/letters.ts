@@ -74,6 +74,25 @@ export const councilSeal = (): string =>
       line(cream, 3, 'M19 55H61M28 61H52'),
   )
 
+/** The cruise line's: a ship with two funnels. */
+export const cruiseSeal = (): string =>
+  wax(
+    '#bd3744',
+    path(cream, 'M14 43H66L58 56H22Z') +
+      path(cream, 'M22 34H56V41H22Z') +
+      path(gold, 'M28 22H35V32H28ZM42 22H49V32H42Z') +
+      dot('#bd3744', 29, 38, 1.8) + dot('#bd3744', 38, 38, 1.8) + dot('#bd3744', 47, 38, 1.8) +
+      line(cream, 2.5, 'M16 61Q22 57 28 61T40 61T52 61T64 61'),
+  )
+/** The Book of Records': an open book under a star. */
+export const recordSeal = (): string =>
+  wax(
+    '#438342',
+    path(gold, 'M40 12L43.5 20 52 20.8 45.600 26.4 47.500 34.800 40 30.400 32.500 34.800 34.400 26.4 28 20.800 36.500 20Z') +
+      path(cream, 'M38 42Q28 36 15 39V60Q28 57 38 63ZM42 42Q52 36 65 39V60Q52 57 42 63Z') +
+      line('#438342', 1.8, 'M20 45Q27 43 33 46M20 51Q27 49 33 52M60 45Q53 43 47 46M60 51Q53 49 47 52'),
+  )
+
 export function wax(color: string, mark: string) {
   const rim = Array.from({ length: 32 }, (_, i) => {
     const a = (i * Math.PI) / 16,
