@@ -125,6 +125,26 @@ export function createPicture(lens: () => Lens, base: () => { readonly canvas: H
         c.stroke()
       }
 
+      // ---- the first look: rings that close on what is out.
+      if (e.tick < 26) for (const b of e.beasts) {
+        const t = Math.min(1, ((e.tick + k) / CONTROL_TICKS) / 1.5)
+        ring(c, v, lerp('b' + b.id, b.at, k), 10 + 150 * (1 - t) * (1 - t))
+        c.strokeStyle = rgba(LOOK.out, 0.75)
+        c.lineWidth = 2.4 * ui
+        c.stroke()
+      }
+
+      // ---- the ways out, once they are to be used.
+      if (e.evacuated && e.guests.some((g) => g.mood === 'leave' || g.mood === 'stroll')) for (const d of e.doors) {
+        for (const at of [0, 0.5]) {
+          const t = (now * 0.8 + at) % 1
+          ring(c, v, d, 26 * (1 - t) + 3)
+          c.strokeStyle = rgba(LOOK.people, 0.75 * t)
+          c.lineWidth = 2 * ui
+          c.stroke()
+        }
+      }
+
       // ---- where people are sent.
       for (const u of e.units) {
         if (!u.aim || u.mode === 'post' || u.mode === 'load' || u.mode === 'lead' || !armed(u)) continue

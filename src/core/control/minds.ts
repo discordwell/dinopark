@@ -70,6 +70,8 @@ function hum(e: Escape, b: Beast): Spot | null {
 
 const setMood = (e: Escape, b: Beast, mood: Beast['mood'], seconds = 0): void => {
   b.mood = mood
+  // Where it was going before is no reason to stand there: it thinks again where the people are.
+  if (mood === 'seek' || mood === 'creep') b.goal = null
   b.until = e.tick + ticks(seconds)
   b.way = []
   b.wayFor = null

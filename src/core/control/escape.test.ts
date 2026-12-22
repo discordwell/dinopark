@@ -68,6 +68,24 @@ describe('a small escape', () => {
     }
   })
 
+  it('never leaves a hunter standing about while there are people (a hiding place kept as where it was going held it for a minute)', () => {
+    for (const { park, c } of each(['hunter', 'pair'], LATE, [7919])) {
+      const e = startEscape(park, c)
+      const orders = commander('good')
+      const from = new Map(e.beasts.map((b) => [b.id, { at: b.at, tick: 0 }]))
+      while (!e.over) {
+        for (const o of orders(e)) giveOrder(e, o)
+        stepEscape(e)
+        for (const b of e.beasts) {
+          const was = from.get(b.id)!
+          const waits = b.fate !== null || ['asleep', 'follow', 'in', 'wake', 'show'].includes(b.mood) || !e.guests.some(about)
+          if (waits || far(was.at, b.at) > 4) from.set(b.id, { at: b.at, tick: e.tick })
+          else expect(e.tick - was.tick, `${b.name} ${b.mood}`).toBeLessThan(120)
+        }
+      }
+    }
+  })
+
   it('answers whoever is at the screen: far fewer are hurt than when nobody is', () => {
     for (const kind of ['hunter', 'pair', 'rain'] as const) {
       const nobody = played('idle', [kind], LATE, [1, 2]), first = played('first-timer', [kind], LATE, [1, 2])
