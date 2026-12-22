@@ -51,6 +51,8 @@ interface Moment {
   /** Pull the trigger this many seconds before the frame. */
   readonly shot?: number
   readonly eye?: { x: number; y: number; z: number; yaw: number; pitch: number }
+  /** Metres a second its first animal is carried on, tick by tick: the rules leave one that wanders outside a pen on the spot. */
+  readonly carry?: { readonly x: number; readonly z: number }
 }
 
 /** One scripted night: its states tick by tick to the end of the opening, and one in the field with control back. */
@@ -81,7 +83,8 @@ function watching(from: BreachAct, seconds: number): BreachAct {
   return s
 }
 
-type Placed = { kind: Actor['kind']; metres: number; bearing: number; facing: 'you' | 'away' | 'left' | 'right'; mode: Actor['mode']; state: 'ignoring' | 'warning' | 'hostile'; timer?: number; to?: { x: number; z: number } }
+/** `facing.from`: turned so many radians to the left of the way you look. */
+type Placed = { kind: Actor['kind']; metres: number; bearing: number; facing: 'you' | 'left' | 'right' | { readonly from: number }; mode: Actor['mode']; state: 'ignoring' | 'warning' | 'hostile'; timer?: number }
 
 function staged(field: BreachAct, at: { x: number; z: number; yaw: number }, animals: readonly Placed[], crouched = false): BreachAct {
   const actors: Actor[] = []
@@ -91,10 +94,10 @@ function staged(field: BreachAct, at: { x: number; z: number; yaw: number }, ani
     const f = forward(turn)
     const p = { x: at.x + f.x * a.metres, z: at.z + f.z * a.metres }
     const toYou = Math.atan2(-(at.x - p.x), -(at.z - p.z))
-    const facing = toYou + { you: 0, away: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 }[a.facing]
+    const facing = typeof a.facing === 'string' ? toYou + { you: 0, left: Math.PI / 2, right: -Math.PI / 2 }[a.facing] : at.yaw + a.facing.from
     // One of the park's own where it has one: a large animal needs its pen.
     const own = field.breach.actors.find((o) => o.kind === a.kind && o.pen !== null)
-    actors.push({ ...own, id: actorId(i), kind: a.kind, at: p, facing, mode: a.mode, timer: a.timer ?? 0, rounds: 3, pack: own ? own.pack : packId(0), pen: own?.pen ?? null, cause: null, ...(a.to ? { searchAt: a.to } : {}) } as Actor)
+    actors.push({ ...own, id: actorId(i), kind: a.kind, at: p, facing, mode: a.mode, timer: a.timer ?? 0, rounds: 3, pack: own ? own.pack : packId(0), pen: own?.pen ?? null, cause: null } as Actor)
     attention.push(a.state === 'ignoring' ? { state: 'ignoring', seconds: 0, by: null, noticed: 0 } : ({ state: a.state, seconds: a.state === 'hostile' ? HUNTER_SIGHT.hostileForSeconds : 0, by: 'companion', noticed: 0 } as ActorAttention))
   })
   const b = field.breach
@@ -126,10 +129,10 @@ function moments(): Moment[] {
   // `--lamp x,z,degrees` tries another place for the moments by a lamp.
   const other = flag('--lamp')?.split(',').map(Number)
   const lamp = other ? { x: other[0]!, z: other[1]!, yaw: (other[2]! * Math.PI) / 180 } : found
-  /** Walking past your cover and off, left and away, to a place well past the frame. */
-  const ahead = forward(cover.yaw)
-  const off = { x: cover.x + forward(cover.yaw + 0.8).x * 60, z: cover.z + forward(cover.yaw + 0.8).z * 60 }
-  const walking = staged(field, cover, [{ kind: 'velociraptor', metres: 2.9, bearing: 34, facing: 'away', mode: 'search', state: 'ignoring', timer: 20, to: off }], true)
+  // It has come past your cover and goes on, its back to you: it has not seen you.
+  const goes = 0.42
+  const walk = forward(cover.yaw + goes)
+  const walking = staged(field, cover, [{ kind: 'velociraptor', metres: 2.3, bearing: -4, facing: { from: goes }, mode: 'wander', state: 'ignoring' }], true)
   return [
     { name: 'control', state: watching(opening[0]!, 5.4), run: 1.2 },
     { name: 'door', state: shut, run: 0.3 },
@@ -140,8 +143,7 @@ function moments(): Moment[] {
     ]), run: 1 },
     { name: 'close', state: staged(field, cover, [{ kind: 'velociraptor', metres: 5, bearing: -7, facing: 'you', mode: 'crouch', state: 'hostile', timer: 0.9 }]), run: 0.45 },
     { name: 'hit', state: staged(field, lamp, [{ kind: 'velociraptor', metres: 8, bearing: 0, facing: 'you', mode: 'stalk', state: 'hostile' }]), run: 0.3, shot: 0.23 },
-    // It has not seen you, so the rules' own player stands far off and the eye alone is at the cover, crouched.
-    { name: 'past', state: { ...walking, breach: { ...walking.breach, player: { ...walking.breach.player, at: { x: cover.x - 34 * ahead.x, z: cover.z - 34 * ahead.z } } } }, run: 0.45, eye: { x: cover.x, y: 1.1, z: cover.z, yaw: cover.yaw, pitch: 0 } },
+    { name: 'past', state: walking, run: 1.1, eye: { x: cover.x, y: 1.1, z: cover.z, yaw: cover.yaw, pitch: -0.08 }, carry: { x: 1.3 * walk.x, z: 1.3 * walk.z } },
     { name: 'empty', state: staged(field, lamp, []), run: 1 },
     ...(only === null && !args.includes('--more') ? [] : more(field, lamp, cover)),
   ]
@@ -194,12 +196,18 @@ await driveBuild(3600, async (page, url) => {
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/horror-${m.name}.json${query}`))
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
       if (m.eye) await page.evaluate((eye) => ((window as unknown as { __fpEye?: unknown }).__fpEye = eye), m.eye)
-      const step = (s: number) => page.evaluate((n) => {
+      const step = (s: number) => page.evaluate(({ n, carry }) => {
         for (let i = 0; i < n; i++) {
           ;(window as unknown as { __blind?: boolean }).__blind = i < n - 1
+          const { game } = window.__dino!.state()
+          if (carry && game.act === 'breach') {
+            const at = game.breach.actors[0]!.at as { x: number; z: number }
+            at.x += carry.x / 30
+            at.z += carry.z / 30
+          }
           window.__dino!.step(1 / 30)
         }
-      }, Math.round(s * 30))
+      }, { n: Math.round(s * 30), carry: m.carry ?? null })
       await page.evaluate(() => window.__dino!.step(0))
       await step(m.run - (m.shot ?? 0))
       if (m.shot !== undefined) {
