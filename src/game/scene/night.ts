@@ -50,6 +50,8 @@ export interface NightFrame {
   readonly interior?: boolean
   /** Branch home/room-art: the eye is under the ground, in a keeper's tunnel or room (ROOM_ART.light): only lights down there. */
   readonly below?: boolean
+  /** And in the room itself: the lamps down its tunnels, shut behind their doors, give up their slots to the room's own. */
+  readonly inRoom?: boolean
   /** Look round eighteen: the muzzle's flash this frame, 0 to 1 (brief.ts createMuzzleFlash, MUZZLE_FLASH). */
   readonly flash?: number
 }
@@ -168,13 +170,13 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    frame(lamps, brief, eye, time, moving = [], { interior = false, below = false, flash = 0 } = {}) {
+    frame(lamps, brief, eye, time, moving = [], { interior = false, below = false, inRoom = false, flash = 0 } = {}) {
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
       const near = lamps
         .filter((l) => l.on)
         .map((l): Light => [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : l.key.startsWith('lamp:room:') ? P.power.roomLamp : l.way ? P.power.wayLamp : P.power.walkLamp])
         .concat(carried, moving, lit(banners, time))
-        .filter((l) => l[1] < UNDER_METRES === below)
+        .filter((l) => l[1] < UNDER_METRES === below && !(inRoom && l[5] === 'tunnel' && flat(l) > TUNNEL_SHUT_METRES ** 2))
         .sort((a, b) => flat(a) - flat(b))
       lights.length = 0
       if (!below) for (const b of brief) lights.push([b.at.x, b.at.y, b.at.z, b.power])
@@ -196,13 +198,15 @@ const posed = new T.Object3D()
 
 /** A light lower than this is under the ground (a keeper's tunnel or room). */
 const UNDER_METRES = -1
+/** From the room, a tunnel's lamp farther than this is behind its door. */
+const TUNNEL_SHUT_METRES = 6
 /** The night's own air, given back on coming up (setLights keeps what it was last told). */
-const OPEN_AIR = { ambient: nightDefaults.ambient, lambert: nightDefaults.lambert, mist: { strength: nightDefaults.mist.strength } }
+const OPEN_AIR = { ambient: nightDefaults.ambient, lambert: nightDefaults.lambert, mist: { strength: nightDefaults.mist.strength }, dyed: nightDefaults.dyed }
 /** The light under the ground (ROOM_ART.light): the lamps' own, no bank of fog and no mist, a weaker light at the eye. */
 function underLight(flash: number) {
   const { eye, fog } = flashLight(flash)
   const L = ROOM_ART.light
-  return { ambient: L.ambient, lambert: L.lambert, mist: { strength: 0 }, eye: { ...eye, power: Math.max(L.eye, eye.power - nightDefaults.eye.power + L.eye) }, fog: { ...fog, bank: L.bank } }
+  return { ambient: L.ambient, lambert: L.lambert, mist: { strength: 0 }, dyed: L.dyed, eye: { ...eye, power: Math.max(L.eye, eye.power - nightDefaults.eye.power + L.eye) }, fog: { ...fog, bank: L.bank } }
 }
 
 /** The banners' torches not in their dip this moment: each dips for a moment every few seconds, out of step with the next. */

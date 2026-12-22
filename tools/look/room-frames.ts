@@ -94,6 +94,7 @@ room.hatches.forEach((h, i) => {
   shots.push([`${tag}-room-ne-done`, stood(i, { at: corners[1]![1], look: c, below: i, done: true })])
   for (const f of furnitureOf(room)) {
     const d = f.kind === 'bay' ? 5.5 : 3.6
+    if (f.kind === 'bay') shots.push([`${tag}-bay-near`, stood(i, { at: { x: f.at.x + f.front.x * 2.4 - f.front.z * -1.1, z: f.at.z + f.front.z * 2.4 + f.front.x * -1.1 }, look: { x: f.at.x - f.front.x * 3 - f.front.z * -1.1, z: f.at.z - f.front.z * 3 + f.front.x * -1.1 }, pitch: 0.05, below: i })])
     shots.push([`${tag}-${f.kind}`, stood(i, { at: { x: f.at.x + f.front.x * d + f.front.z * 0.8, z: f.at.z + f.front.z * d - f.front.x * 0.8 }, look: f.at, pitch: f.kind === 'board' ? 0.1 : 0, below: i })])
   }
   for (const [name, dx, dz] of [['north', 0, -1], ['south', 0, 1], ['west', -1, 0], ['east', 1, 0]] as const)

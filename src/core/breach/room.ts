@@ -300,7 +300,7 @@ function gateInReach(room: RoomLevel, player: PlayerState): number {
 }
 
 /** Whether you can work the lever from where you stand (in the room, before its panel). */
-export const atLever = (room: RoomLevel, player: PlayerState): boolean => player.underground !== null && distance(player.at, room.lever.at) <= ROOM.reachMetres
+export const atLever = (room: RoomLevel, player: PlayerState): boolean => player.underground !== null && distance(player.at, room.lever.at) <= ROOM.machineReachMetres
 
 /** Whether use held this tick works something of the room (the hands are on it: the gun does not fire). */
 export function roomHolds(level: BreachLevel, b: Pick<BreachState, 'player' | 'room'>, use: boolean): boolean {

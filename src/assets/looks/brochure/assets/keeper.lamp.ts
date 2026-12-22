@@ -14,4 +14,4 @@ export default define('keeper.lamp', (press) => {
     m.box(K.iron, x, -0.3, 0, 0.035, 0.03, 0.3)
   }
   return instance(m.finish(false))
-}, () => [[0, -0.55, 0, 3, undefined, 'sodium']])
+}, () => [[0, -0.55, 0, 3, undefined, 'tunnel']])

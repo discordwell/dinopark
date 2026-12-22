@@ -53,10 +53,12 @@ export const ROOM = {
   upStepMetres: 2.1,
   /**
    * [guess] Where you stand to throw the lever: this far before the wall its panel stands against. The hand's walk
-   * (2026-12-20): at 1.5 m the panel filled the frame. Branch home/room-art, 2026-12-22: 2.2 to 2.8, so the crank, the
+   * (2026-12-20): at 1.5 m the panel filled the frame. Branch home/room-art, 2026-12-22: 2.2 to 3, so the crank, the
    * town's gate over it and its words are in one frame of the hands that work it. Undo: none (a place is needed).
    */
-  leverOffWallMetres: 2.8,
+  leverOffWallMetres: 3,
+  /** Branch home/room-art: the all-clear's crank is worked from within this many metres of that place (it was reachMetres, 3: from the bench beside it). Undo: reachMetres. */
+  machineReachMetres: 1.7,
   /**
    * [art] The lever's panel (zone.panel, 3 x 4 x 1.84; its stand-in 1.4 deep), against the wall, across and out from it:
    * nobody walks into it (the step-mode walk, 2026-12-20, frame 271: a hand walked 1.4 m into it and saw only grey).

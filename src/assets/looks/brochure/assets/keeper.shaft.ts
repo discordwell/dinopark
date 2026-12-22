@@ -67,4 +67,4 @@ export default define('keeper.shaft', (press, variant) => {
   stencil(m, String(pen), 0.9, 1.78, -1.47, 0.46 * String(pen).length, 0.6, 0.12)
   m.surface = tile.enamel
   return instance(m.finish(false))
-}, () => [[0.3, 3.3, 0.4, 3, undefined, 'sodium']])
+}, () => [[0.3, 3.3, 0.4, 3, undefined, 'tunnel']])

@@ -25,7 +25,7 @@ export const ROOM_ART = {
   /** The lid's share open: a hand's width, and how long it takes to come up to it. */
   lid: { ajar: 0.03, seconds: 0.25 },
   /** Lights under the ground: amber lamps in the dark, no fog bank, no mist, a weaker light at the eye. */
-  light: { ambient: 0.035, lambert: 0.03, eye: 0.34, bank: 0 },
+  light: { ambient: 0.05, lambert: 0.03, eye: 0.34, bank: 0, dyed: 0.85 },
 } as const
 
 export type FurnitureKind = 'bay' | 'rack' | 'board' | 'bench' | 'lockers' | 'stores' | 'trolley'

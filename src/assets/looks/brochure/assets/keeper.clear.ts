@@ -8,10 +8,10 @@ import { K, stencil, streak } from '../keeper.ts'
 const WORDS = 'ALL CLEAR'
 const TURNS = 3.5
 /** The model's own middle: the foot of its leaves, their height, half its opening. */
-const GATE = { y: 1.42, tall: 0.74, half: 0.74, z: -0.2 } as const
+const GATE = { y: 1.42, tall: 0.66, half: 0.74, z: -0.2 } as const
 /** The crank's hub and the words' middle over the floor. */
 const HUB = 0.8
-const HIGH = 2.72
+const HIGH = 2.52
 const LIT = '#d6ffe6'
 
 export default define('keeper.clear', (press) => {
@@ -41,8 +41,8 @@ export default define('keeper.clear', (press) => {
   m.box(K.steel, 1.47, 2.6, -0.42, 0.24, 3.6, 0.3)
   for (const y of [1.6, 2.4, 3.2, 4.1]) m.box(K.iron, 1.47, y, -0.42, 0.3, 0.1, 0.36)
   m.box(K.steel, 1.43, 0.75, 0.0, 0.3, 0.5, 0.5)
-  m.lathe((i, j) => (j === 0 ? K.iron : i % 3 ? K.ochre : K.rust), [[3.05, 0.1, 0.1, 0.9, -0.3], [3.12, 0.12, 0.12, 0.9, -0.3], [3.5, 0.3, 0.3, 0.9, -0.3]], 10, false)
-  m.box(K.iron, 1.2, 3.1, -0.4, 0.6, 0.12, 0.12)
+  m.lathe((i, j) => (j === 0 ? K.iron : i % 3 ? K.ochre : K.rust), [[2.88, 0.1, 0.1, 0.9, -0.3], [2.95, 0.12, 0.12, 0.9, -0.3], [3.36, 0.3, 0.3, 0.9, -0.3]], 10, false)
+  m.box(K.iron, 1.2, 2.95, -0.4, 0.6, 0.12, 0.12)
   // The case: an iron box, a dark back, a lip; the town's gate in it, its piers, its caps, its lintel with the name.
   const G = GATE
   const top = G.y + G.tall + 0.32
@@ -107,9 +107,9 @@ export default define('keeper.clear', (press) => {
   const bolt = (s: number) => {
     const b = new Cut(press)
     b.surface = tile.stop
-    b.box('#ff3a1e', s * 0.33, G.y + 0.4, -0.115, 0.66, 0.17, 0.05)
+    b.box('#ff3a1e', s * 0.33, G.y + 0.35, -0.115, 0.66, 0.17, 0.05)
     b.surface = tile.enamel
-    for (const x of [0.16, 0.46]) b.box(K.soot, s * x, G.y + 0.4, -0.086, 0.045, 0.17, 0.02)
+    for (const x of [0.16, 0.46]) b.box(K.soot, s * x, G.y + 0.35, -0.086, 0.045, 0.17, 0.02)
     return b.finish(false)
   }
   const bolts = [bolt(-1), bolt(1)] as const
@@ -118,7 +118,7 @@ export default define('keeper.clear', (press) => {
     const l = new Cut(press)
     const c = -s * (G.half / 2)
     l.box('#5f7a86', c, G.tall / 2, 0, G.half, G.tall, 0.04)
-    for (const a of [-1, 1]) l.beam(K.bright, [c - 0.33, G.tall / 2 + a * 0.33, 0.026], [c + 0.33, G.tall / 2 - a * 0.33, 0.026], 0.055, 0.02)
+    for (const a of [-1, 1]) l.beam(K.bright, [c - 0.33, G.tall / 2 + a * 0.29, 0.026], [c + 0.33, G.tall / 2 - a * 0.29, 0.026], 0.055, 0.02)
     for (let i = 0; i < 4; i++) l.quad(K.ochre, [c - 0.35 + i * 0.18, 0.07, 0.024], [c - 0.26 + i * 0.18, 0.07, 0.024], [c - 0.2 + i * 0.18, 0.2, 0.024], [c - 0.29 + i * 0.18, 0.2, 0.024])
     l.box(K.soot, -s * (G.half - 0.02), G.tall / 2, 0.01, 0.035, G.tall, 0.05)
     const g = l.finish(false)

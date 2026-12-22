@@ -40,7 +40,7 @@ export function worldLights(root: Object3D, lights: readonly Light[] = root.user
 
 /** Camera-only and local colours have no far mark. The optional sixth field
  * survives placement, and the first five fields remain the signal API. */
-export type Pool = 'sodium' | 'hall' | 'torch' | 'flare' | 'arc' | 'runway' | 'vault'
+export type Pool = 'sodium' | 'hall' | 'tunnel' | 'torch' | 'flare' | 'arc' | 'runway' | 'vault'
 
 // [reach in metres, peak, quadratic spread, air radius in metres].
 // Express the falloff in squared metres so the covered fragments only need
@@ -50,7 +50,7 @@ export function poolShape([, y,, power, mark, pool]: Light): [number, number, nu
   if (!p) return [1, 0, 0, 1]
   if (pool === 'runway') return [5.4, .98, .086, 1.15]
   if (pool === 'flare') return [7.1, 2.12, .048, .18]
-  if (pool === 'sodium') return [6.6, 1.29, .076, 1.65]
+  if (pool === 'sodium' || pool === 'tunnel') return [6.6, 1.29, .076, 1.65]
   // Branch home/room-art: a wide shade under a high ceiling, the keeper room's: it lights a floor from wall to wall.
   if (pool === 'hall') return [11, 1.75, .026, .8]
   // Round nine (look, 2026-12-18): a torch lights the same ground at any height, about 6.5 m round its

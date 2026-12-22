@@ -12,11 +12,12 @@ export default define('keeper.stores', (press) => {
       m.box('#5f4626', x + s * (w / 2 - 0.05), y + h / 2, z + d / 2 + 0.012, 0.09, h, 0.024)
       m.box('#5f4626', x, y + h / 2 + s * (h / 2 - 0.045), z + d / 2 + 0.012, w, 0.08, 0.024)
     }
-    // A dart, painted on: the one mark a keeper looks for.
+    // The yellow tuft, painted on: the one mark a keeper looks for.
     const [u, v, f] = [x, y + h / 2, z + d / 2 + 0.014]
-    m.panel('#d8cfae', u - 0.02, v, f, w * 0.42, 0.045)
-    m.tri('#d8cfae', [u - w * 0.36, v, f], [u - w * 0.23, v + 0.05, f], [u - w * 0.23, v - 0.05, f])
-    m.panel('#ffd23f', u + w * 0.25, v, f, w * 0.12, 0.13)
+    for (const k of [-0.2, 0, 0.2]) {
+      m.panel('#d8cfae', u + w * k, v - 0.05, f, 0.035, 0.14)
+      m.panel('#ffd23f', u + w * k, v + 0.07, f, 0.09, 0.09)
+    }
   }
   crate(-0.55, 0, 0.5, 1.0, 0.56, 0.8, 0)
   crate(-0.6, 0.57, 0.46, 0.92, 0.52, 0.72, 1)

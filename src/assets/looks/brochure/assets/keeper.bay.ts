@@ -42,7 +42,7 @@ export default define('keeper.bay', (press) => {
   m.box(K.bone, 2.93, 2.02, 0.05, 0.42, 0.13, 0.02)
   m.box(K.bone, 2.93, 2.02, 0.052, 0.13, 0.42, 0.02)
   m.surface = tile.armour
-  for (const [x, w] of [[-3.6, 0.34], [-3.1, 0.1], [-1.4, 0.22], [0.5, 0.3], [0.95, 0.09]] as const) m.quad('#dbeadf', [x, 0.95, 0.03], [x + w, 0.95, 0.03], [x + w + 0.5, 2.0, 0.03], [x + 0.5, 2.0, 0.03])
+  for (const [x, w] of [[-3.75, 0.24], [-3.35, 0.08], [0.95, 0.2], [1.25, 0.07]] as const) m.quad('#dbeadf', [x, 0.95, 0.03], [x + w, 0.95, 0.03], [x + w + 0.5, 2.0, 0.03], [x + 0.5, 2.0, 0.03])
   m.surface = tile.enamel
   // The hoist: a beam on two frames, the travelling block, four chains, the canvas.
   for (const x of [-3.2, 2.7]) {
@@ -56,10 +56,10 @@ export default define('keeper.bay', (press) => {
     m.box(K.iron, x, 3.45, -2.7, 0.12, 0.14, 2.1)
     for (const s of [-1, 1]) {
       m.beam(K.iron, [x, 3.9, -2.7], [x, 3.48, -2.7 + s * 0.95], 0.05)
-      m.box(canvas, x, 2.42, -2.7 + s * 1.0, 0.62, 2.1, 0.05)
+      m.beam(canvas, [x, 3.42, -2.7 + s * 0.95], [x, 1.7, -2.7 + s * 0.72], 0.05, 0.3)
     }
-    m.box(canvas, x, 1.35, -2.7, 0.62, 0.06, 2.05)
-    m.box(K.iron, x, 1.32, -2.7, 0.64, 0.05, 0.3)
+    m.box(canvas, x, 0.98, -2.7, 0.44, 0.07, 1.3)
+    for (const s of [-1, 1]) m.beam(canvas, [x, 1.7, -2.7 + s * 0.72], [x, 0.98, -2.7 + s * 0.6], 0.06, 0.4)
   }
   // Bags and lines, the monitor on its trolley, the operating lamp, the bottles.
   m.box(K.iron, 1.7, 1.7, -1.0, 0.07, 3.3, 0.07)
