@@ -169,7 +169,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const H = held.hold
   // The mouth: shut, then a finger's width with the growl; it comes open over the spring's first half.
   let gape = H.gape
-  if (name === 'spring') gape = 0.85 * smooth((0.5 - e.clipTime) / 0.22)
+  if (name === 'spring') gape = 0.72 * smooth((0.5 - e.clipTime) / 0.22)
   if (name === 'coil') gape = 0.08 + 0.16 * smooth((0.16 - e.clipTime) / 0.14)
   if (name === 'feed') gape = 0.05 + 0.16 * Math.max(0, Math.sin(now * 5.1 + held.seed * 9)) ** 3
 
@@ -338,6 +338,8 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   }
   const head = v[9]!.copy(held.head).applyMatrix4(inverse)
   const skull = q[3]!.setFromEuler(euler.set(0, -yaw, 0)).multiply(held.aim)
+  // Opened to bite, the upper jaw lifts as far as the lower one drops: it is the inside of its mouth that comes at you.
+  if (name === 'spring' && f < 1) skull.multiply(q[2]!.setFromAxisAngle(X, -0.55 * gape * (1 - f)))
   if (shove > 0) {
     // The head goes to where it was met.
     head.x += 0.16 * k * shove * hitSide
