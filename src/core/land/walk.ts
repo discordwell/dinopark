@@ -84,3 +84,9 @@ export function stepOnLand(level: BreachLevel, player: PlayerState, input: First
 export function landed(before: PlayerState, after: PlayerState): number {
   return before.land?.fell !== undefined && after.land?.fell === undefined ? before.land.fell + Math.max(0, before.land.y - (after.land?.y ?? 0)) : 0
 }
+
+/** Whether the player's step rings (paving, gravel, planks) or falls on earth, for its sound. */
+export function firmOnLand(level: BreachLevel, player: PlayerState): boolean {
+  const kind = surfaceKind(groundOf(level.land!), player.at, player.land?.y ?? 0)
+  return kind === 'paving' || kind === 'gravel' || kind === 'planks'
+}

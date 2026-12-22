@@ -283,34 +283,39 @@ function log(m: Cut, s: LandStand, y: number, r: () => number): void {
   })
 }
 
-/** A boulder: a sheared block with a broken top, a smaller one leaning on it. */
+/** A boulder of the zoo's own rockwork: tilted beds of stone, each set back and turned on the one under it, their lips pale. */
 function boulder(m: Cut, s: LandStand, y: number, r: () => number): void {
   m.surface = tile.outcrop
-  const block = (radius: number, high: number, sides: number): void => {
-    const lean = { x: (r() - 0.5) * 0.55 * radius, z: (r() - 0.5) * 0.55 * radius }
-    const wide = Array.from({ length: sides }, () => 0.78 + 0.34 * r())
-    const shoulder = Array.from({ length: sides }, () => 0.62 + 0.3 * r())
-    const turn = r()
-    const loop = (h: (i: number) => number, w: (i: number) => number, share: number): V[] => Array.from({ length: sides }, (_, i): V => {
-      const a = ((i + turn) / sides) * 2 * Math.PI
-      return [Math.sin(a) * radius * w(i) + lean.x * share, h(i), Math.cos(a) * radius * w(i) + lean.z * share]
-    })
-    const foot = loop(() => -0.7, (i) => wide[i]! * 1.08, 0)
-    const waist = loop((i) => high * shoulder[i]!, (i) => wide[i]! * 0.98, 0.7)
-    const top = loop((i) => high * (0.9 + 0.12 * shoulder[(i + 2) % sides]!), (i) => wide[i]! * 0.55, 1)
-    for (let i = 0; i < sides; i++) {
-      const j = (i + 1) % sides
-      const ink = INK.rock[Math.floor(r() * 4)]!
-      m.quad(ink, foot[i]!, foot[j]!, waist[j]!, waist[i]!)
-      m.tri(INK.rock[Math.floor(r() * 4)]!, waist[i]!, waist[j]!, top[j]!)
-      m.tri(r() > 0.55 ? INK.moss : INK.rock[2], waist[i]!, top[j]!, top[i]!)
-    }
-    for (let i = 1; i < sides - 1; i++) m.tri(i % 2 ? INK.moss : INK.rock[2], top[0]!, top[i]!, top[i + 1]!)
-  }
+  const beds = s.top > 1.9 ? 4 : 3
+  const dip = 0.1 + 0.16 * r()
   m.at([s.at.x, y, s.at.z], s.yaw, () => {
-    block(s.radius * 0.9, s.top, 5 + Math.floor(r() * 2))
-    const a = r() * 6.28
-    m.at([Math.sin(a) * s.radius * 0.72, 0, Math.cos(a) * s.radius * 0.72], r() * 6, () => block(s.radius * 0.5, s.top * (0.35 + 0.25 * r()), 4), 1, 0.12)
+    let from = -0.8
+    let wide = s.radius * 1.04
+    let [ox, oz] = [0, 0]
+    for (let b = 0; b < beds; b++) {
+      const to = b === beds - 1 ? s.top : s.top * ((b + 0.85 + 0.3 * r()) / beds)
+      const sides = 5 + Math.floor(r() * 3)
+      const turn = r() * 6.28
+      const edge = Array.from({ length: sides }, () => 0.8 + 0.3 * r())
+      const ring = (h: number, k: number): V[] => edge.map((e, i): V => {
+        const a = turn + (i / sides) * 2 * Math.PI
+        const x = ox + Math.sin(a) * wide * e * k
+        // A bed lies tilted: up at one side of the rock.
+        return [x, h + x * dip, oz + Math.cos(a) * wide * e * k]
+      })
+      const [under, lip, top] = [ring(from, 0.93), ring(to - (to - from) * 0.28, 1.03), ring(to, 0.94)]
+      const ink = INK.rock[(b + Math.floor(r() * 2)) % 4]!
+      for (let i = 0; i < sides; i++) {
+        const j = (i + 1) % sides
+        m.quad(ink, under[i]!, under[j]!, lip[j]!, lip[i]!)
+        m.quad(INK.rock[2], lip[i]!, lip[j]!, top[j]!, top[i]!)
+      }
+      for (let i = 1; i < sides - 1; i++) m.tri(b === beds - 1 || r() > 0.5 ? INK.moss : INK.rock[0], top[0]!, top[i]!, top[i + 1]!)
+      ox += (r() - 0.5) * wide * 0.42
+      oz += (r() - 0.5) * wide * 0.42
+      wide *= 0.68 + 0.14 * r()
+      from = to - 0.12
+    }
   })
 }
 

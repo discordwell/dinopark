@@ -16,6 +16,8 @@ import { openingPoint } from '../../core/breach/opening.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, ISLAND_BED, RAIN, WALLED } from '../../core/data/sound.ts'
 import { lineOfSight } from '../../core/geom/ray.ts'
+import { playerSees } from '../../core/land/sight.ts'
+import { firmOnLand } from '../../core/land/walk.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
 import { doorOpen, holdSecondsOf } from '../../core/breach/power.ts'
@@ -278,7 +280,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   // Sound fifteen (WALLED): each animal near enough to matter with something that blocks sight between it and you.
   const colliders = levelColliders(level)
   for (const [i, a] of animals.entries()) {
-    if (Math.hypot(a.at.x - p.x, a.at.z - p.z) <= WALLED.metres && !lineOfSight(colliders, p, a.at)) animals[i] = { ...a, walled: true }
+    if (Math.hypot(a.at.x - p.x, a.at.z - p.z) <= WALLED.metres && !(level.land === undefined ? lineOfSight(colliders, p, a.at) : playerSees(level, b.player, a.at))) animals[i] = { ...a, walled: true }
   }
   const cell = cellOfWorld(p, level.cellWorldMetres)
   const hunterMetres = animals.reduce((near, a) => (a.hunts ? Math.min(near, Math.hypot(a.at.x - p.x, a.at.z - p.z)) : near), Infinity)
@@ -295,7 +297,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     tick: b.tick as number,
     ...(RAIN.on ? { rain: true } : {}),
     player: p,
-    surface: cell !== null && PAVED.has(level.grid[cell] ?? 'open') ? 'paving' : 'grass',
+    surface: (level.land === undefined ? cell !== null && PAVED.has(level.grid[cell] ?? 'open') : firmOnLand(level, b.player)) ? 'paving' : 'grass',
     animals,
     hunterMetres,
     visitorCenter: cellCentreWorld(game.park.visitorCenter, level.cellWorldMetres),
