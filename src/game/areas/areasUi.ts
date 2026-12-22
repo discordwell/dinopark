@@ -340,8 +340,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       for (const a of AREAS) {
         const ours = m.reading.areas.find((x) => x.area.id === a.id)
         const sale = a.priceM !== null && !ours
-        // What is for sale is shown, not covered: its words stand below its middle.
-        const at = m.toScreen(a.x + (sale ? 470 : 360), a.z + (sale ? 350 : 240))
+        // Every heart stands in the north of its site: the words lie below the middle, and cover none.
+        const low = ours || sale ? 110 : 0, at = m.toScreen(a.x + 360 + low, a.z + 240 + low)
         // Its words stay while the pointer is on its label or its button: they must not jump away from a click.
         const over = m.hoverArea === a.id || (live.get(`area:${a.id}`)?.matches(':hover') ?? false)
         const net = ours ? ours.takesM - ours.costsM : 0
