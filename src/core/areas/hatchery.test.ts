@@ -210,15 +210,20 @@ describe('its nurse and its save', () => {
     expect(WISHES.hatchery.map((w) => w.id)).toEqual(['pair', 'calls', 'teeth', 'away'])
     expect(wishNow(isle, 'hatchery')).toMatchObject({ id: 'pair', done: false })
     isle = days(pen(isle, 'stegosaurus', 24, 2, 'north'), 1)
-    expect(wishNow(isle, 'hatchery')).toMatchObject({ id: 'calls', done: false })
-    isle = days(isle, 62)
+    expect(wishNow(isle, 'hatchery')).toMatchObject({ id: 'calls', have: 0, need: 2 })
+    // Two kinds of young at once, each with one of its own in sight of the yard.
+    isle = withYoung(pairOf(isle, 'triceratops'), [{ species: 'stegosaurus' }, { species: 'triceratops' }])
+    isle = read(isle).brood!.young.every((y) => y.calls !== null) ? isle : find(isle, 'triceratops', (i) => read(i).brood!.young.every((y) => y.calls !== null))!
+    isle = days(isle, 1)
     expect(wishNow(isle, 'hatchery')).toMatchObject({ id: 'teeth', done: false })
     isle = days(find(pen(isle, 'velociraptor', 18, 12, 'south'), 'velociraptor', (i) => lays(i, 'velociraptor') && lays(i, 'stegosaurus'))!, 1)
-    expect(wishNow(isle, 'hatchery')).toMatchObject({ id: 'away', done: false })
-    isle = days(isle, HATCHERY.growDays)
-    const key = area(isle).brood!.young.find((y) => y.days >= HATCHERY.growDays)!.key
-    isle = done(isle, { do: 'young', area: 'hatchery', key, to: 'crate' })
-    isle = days(done(isle, { do: 'uncrate', area: 'landing', crate: isle.crates.at(-1)!.key, corner: cellOf(14, 8), turn: 'south' }), 1)
+    expect(wishNow(isle, 'hatchery')).toMatchObject({ id: 'away', have: 0, need: 3 })
+    isle = days(withYoung(isle, [{}, {}, {}]), HATCHERY.growDays)
+    for (const [key, x] of [[100, 8], [101, 14], [102, 20]] as const) {
+      isle = done(isle, { do: 'young', area: 'hatchery', key, to: 'crate' })
+      isle = done(isle, { do: 'uncrate', area: 'landing', crate: isle.crates.at(-1)!.key, corner: cellOf(x, 8), turn: 'south' })
+    }
+    isle = days(isle, 1)
     expect(wishNow(isle, 'hatchery')).toBeNull()
   })
 

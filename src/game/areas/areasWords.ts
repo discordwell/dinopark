@@ -42,9 +42,9 @@ export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   breeding: "They'll be shot faster than they breed. Fence a second range against this one and breed them there.",
   lodgeBeds: "My hunters drive an hour to bed. Build a resort here, where you can't hear the guns.",
   pair: 'Two of a kind, where they can see each other. My nests do the rest.',
-  calls: 'A grown one that sees the yard calls to its young. They come running, and the guests stay all day.',
+  calls: 'A grown one that sees the yard calls to its young, and they come running. Two kinds at once would fill my rail.',
   teeth: 'Now something with teeth. But no mother sits where a hunter can see her, so use my houses for walls.',
-  away: 'That one is grown, and I shall not cry. Stand it in another part of the island.',
+  away: 'They grow up, and I shall not cry. Stand three of mine in other parts of the island.',
 }
 /** What a tower sees three of. */
 export const KIND_SEEN: Readonly<Record<Tag, string>> = {
@@ -56,7 +56,7 @@ export const WISH_SHORT: Readonly<Record<WishId, string>> = {
   tower: 'A tower that sees three hunters, or three big kinds', threeViews: 'One resort, things to look at', sixStars: 'Animals here with three stars', manySaddles: 'Riders the animals can carry', grandLoop: 'Things to see on the loop', station: 'Safety on the open range', greatRange: 'Squares of range at the jeep gate',
   loop: 'A riding loop, squares long', saddles: 'Animals the grooms can reach', loopWater: 'The loop past water', loopClear: 'Sights on a loop nothing crosses', loopHunter: 'The loop past a hunter',
   range: 'Squares of range at the jeep gate', prey: 'Plant-eaters on the jeep range', hunters: 'Raptors on it, and hunting open', breeding: 'Hunters and plant-eaters on a second range', lodgeBeds: 'A resort here, away from the guns',
-  pair: 'Two of a kind that can see each other', calls: 'A grown one that sees its young in the yard', teeth: 'Hunters and plant-eaters both laying', away: 'One raised here, standing in another area',
+  pair: 'Two of a kind that can see each other', calls: 'Kinds of young with a grown one in sight of the yard', teeth: 'Hunters and plant-eaters both laying', away: 'Raised here, standing in other areas',
 }
 
 export const HELD_BY = (r: IsleReading): string => {

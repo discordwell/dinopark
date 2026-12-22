@@ -44,9 +44,9 @@ function progress(a: AreaReading, id: WishId): { have: number | null; need: numb
     case 'hunters': return yes(own.some((r) => r.jeeps && r.range.pack !== null && r.range.hunted))
     case 'breeding': return yes(own.some((r) => !r.jeeps && r.range.pack !== null && r.range.prey !== null))
     case 'pair': return yes(a.brood?.pairs.some((p) => p.lays) ?? false)
-    case 'calls': return yes(a.brood?.young.some((y) => y.calls !== null) ?? false)
+    case 'calls': return count(new Set(a.brood?.young.filter((y) => y.calls !== null).map((y) => y.young.species)).size, WISH.callers)
     case 'teeth': return yes([true, false].every((hunts) => a.brood?.pairs.some((p) => p.lays && isHunter(p.species) === hunts)))
-    case 'away': return yes((a.area.brood?.away ?? 0) > 0)
+    case 'away': return count(a.area.brood?.away ?? 0, WISH.away)
     case 'lodgeBeds': return yes(built.some((r) => r.loud === null))
   }
 }

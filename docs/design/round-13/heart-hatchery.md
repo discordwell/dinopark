@@ -62,6 +62,6 @@ what the money after month 20 had no use for.
 
 ## 4. Who runs it
 
-The head nurse. Four wishes, one at a time: two of a kind that see each other ($6M); a grown one that sees its young in the
-yard ($7M); hunters and plant-eaters both laying ($9M), which cannot be done without using a wall; one raised here, standing in
-another area ($8M).
+The head nurse. Four wishes, one at a time: two of a kind that see each other ($6M); two kinds of young at once, each with a
+grown one of its own in sight of the yard ($7M); hunters and plant-eaters both laying ($9M), which cannot be done without using
+a wall; three raised here standing in other areas ($8M).
