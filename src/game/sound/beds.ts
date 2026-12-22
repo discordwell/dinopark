@@ -10,6 +10,7 @@ import { herdsHeard, onScreen, pensHeard, type SoundScene } from './scene.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, pick, type Strike, strike, swell, tremolo } from './synth.ts'
 import { callOf, chimeOf, tick } from './voices.ts'
 import type { HeldStart } from './feeding.ts'
+import { SPOKEN, speakerPost, type NightTuning } from './hush.ts'
 
 /** How a bed reaches the engine: `place` gives the node to play into for a sound at `at` (null: everywhere) at `volume`; `reverb` is the space's reverb. */
 export interface Hearing {
@@ -386,7 +387,7 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
   }
 }
 
-export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hearing, rng: () => number, at: number): Bed {
+export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hearing, rng: () => number, at: number, tuning: NightTuning['bed'] = SPOKEN.bed): Bed {
   const bus = bedBus(ctx, out, at)
   const s: Strike = { ctx, out: bus.level, t: at, rng }
   const N = NIGHT_BED
@@ -421,7 +422,8 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
     return { pan: p, hz: between(rng, I.hz), next: at + rng(), gain: I.gain * (0.4 + rng() * 0.6), restsAt: at + between(rng, I.singSeconds) }
   })
   let hushed = false
-  let nextCall = at + between(rng, N.calls.everySeconds) / 2
+  let nextCall = at + between(rng, tuning.calls.everySeconds) / 2
+  let nextSpeaker = tuning.speaker ? at + between(rng, tuning.speaker.everySeconds) / 2 : Infinity
   let tannoyHeard = false
   let turnstileHeard = false
   // Sound sixteen (RAIN): the storm night's rain, made the first time the scene rains and faded in and out with it.
@@ -445,9 +447,10 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
     update(scene, now, until) {
       if (scene.kind !== 'night') return
       solo(scene.solo, now)
-      if (scene.rain && !rain) rain = makeRain(now)
-      if (rain && rain.on !== (scene.rain === true)) {
-        rain.on = scene.rain === true
+      const raining = scene.rain === true || tuning.rain
+      if (raining && !rain) rain = makeRain(now)
+      if (rain && rain.on !== raining) {
+        rain.on = raining
         rain.level.gain.setTargetAtTime(rain.on ? 1 : 0, now, RAIN.inSeconds / 3)
       }
       if (rain?.on) {
@@ -462,7 +465,7 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
       if (nextGust < until) {
         gust(nextGust)
         wbp.frequency.setTargetAtTime(between(rng, N.wind.whistleHz), nextGust, 3)
-        wg.gain.setTargetAtTime(rng() < 0.4 ? N.wind.whistle * rng() : 0, nextGust, 2)
+        wg.gain.setTargetAtTime(rng() < 0.4 ? tuning.whistle * rng() : 0, nextGust, 2)
         nextGust += between(rng, N.wind.gustSeconds)
       }
       if (nextWave < until) {
@@ -475,10 +478,10 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
         nextWave += seconds
       }
       // The insects go quiet when something that hunts is near, and come back slowly once it has gone.
-      const near = scene.hunterMetres < I.hushMetres
+      const near = scene.hunterMetres < tuning.insects.hushMetres
       if (near !== hushed) {
         hushed = near
-        hush.gain.setTargetAtTime(near ? 0 : 1, now, (near ? I.hushSeconds : I.backSeconds) / 3)
+        hush.gain.setTargetAtTime(near ? 0 : 1, now, (near ? I.hushSeconds : tuning.insects.backSeconds) / 3)
       }
       for (const c of crickets) {
         while (c.next < until) {
@@ -524,9 +527,20 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
         const far = scene.animals.filter((a) => Math.hypot(a.at.x - scene.player.x, a.at.z - scene.player.z) >= N.calls.minMetres)
         if (placed && far.length) {
           const a = pick(rng, far)
-          callOf({ ctx, out: hearing.place(a.at, N.calls.volume), t: nextCall, rng }, a.kind)
+          callOf({ ctx, out: hearing.place(a.at, tuning.calls.volume), t: nextCall, rng }, a.kind)
         }
-        nextCall += between(rng, N.calls.everySeconds)
+        nextCall += between(rng, tuning.calls.everySeconds)
+      }
+      // The drowned speaker (hush.ts), from a dead lamp's post near you, and never while something hunts close by.
+      if (tuning.speaker && nextSpeaker < until) {
+        const T = tuning.speaker
+        const post = speakerPost(scene.posts ?? [], scene.player, T.metres)
+        if (placed && post && scene.hunterMetres > tuning.insects.hushMetres) {
+          const wet = filter(ctx, 'lowpass', T.hz, 2.5)
+          wet.connect(tremolo({ ctx, out: wet, t: nextSpeaker, rng }, T.gurgleHz, 0.75, 9)).connect(hearing.place(post, T.volume * DAY_CUES.chime.level))
+          chimeOf({ ctx, out: wet, t: nextSpeaker, rng }, T)
+          nextSpeaker += between(rng, T.everySeconds)
+        } else nextSpeaker = until + 4
       }
     },
     stop: bus.stop,

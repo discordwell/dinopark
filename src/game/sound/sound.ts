@@ -9,6 +9,8 @@ import { createEngine, type Engine } from './engine.ts'
 import { createFlightClock } from './wayOut.ts'
 import { rememberedEars, type EarsMode } from './out.ts'
 import type { SoundScene } from './scene.ts'
+import { HUSHED, SPOKEN } from './hush.ts'
+import { horrorAsked } from '../horror/asked.ts'
 
 export { placeCue, type Listener } from './engine.ts'
 
@@ -54,7 +56,7 @@ function wake(): void {
   if (navigator.userActivation && !navigator.userActivation.isActive) return
   if (!page) {
     const context = new AudioContext({ latencyHint: 'playback' })
-    page = { context, engine: createEngine(context, context.destination, Math.floor(Math.random() * 2 ** 31)) }
+    page = { context, engine: createEngine(context, context.destination, Math.floor(Math.random() * 2 ** 31), horrorAsked() ? HUSHED : SPOKEN) }
     page.engine.setMuted(muting, context.currentTime)
     page.engine.setEars(earsNow)
   }

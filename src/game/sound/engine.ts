@@ -18,6 +18,7 @@ import { createWinded, type Winded } from './winded.ts'
 import { createStun, type Stun } from './stun.ts'
 import { createComing, type Coming } from './coming.ts'
 import { createFollow, type Follow } from './follow.ts'
+import { heardAs, SPOKEN, type NightTuning } from './hush.ts'
 import { createGait, type Gait } from './gait.ts'
 import { behindOf, headPanner, type EarsMode } from './out.ts'
 import { createProwl, prowling } from './prowl.ts'
@@ -174,7 +175,8 @@ export function eventDice(cue: SoundCue, scene: SoundScene, who: HeardAnimal | n
   return seeded(h >>> 0)
 }
 
-export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed: number): Engine {
+/** `tuning`: how much the night says (hush.ts). */
+export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed: number, tuning: NightTuning = SPOKEN): Engine {
   const rng = seeded(seed)
   /** Round three: each pack's own dice (by its voice and the night's seed), so two packs, or two nights, never warn alike. */
   const packDice = new Map<number, () => number>()
@@ -532,7 +534,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             cutDay(now)
             room?.stop(now, false)
             room = null
-            night = createNightBed(ctx, buses.night, hearing, rng, now)
+            night = createNightBed(ctx, buses.night, hearing, rng, now, tuning.bed)
             buses.night.gain.cancelScheduledValues(now)
             buses.night.gain.setValueAtTime(MIX.buses.night, now)
             space('night', now)
@@ -618,8 +620,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           follow ??= createFollow()
           const behindYou = (a: HeardAnimal): boolean => hearCue({ sound: 'pack.follow', at: { x: a.at.x, y: 0, z: a.at.z }, volume: 1 }, listener).ahead < 0
           for (const c of follow.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.following) : [], now, until, scene.player, behindYou)) {
-            const { node, heard } = place({ sound: 'pack.follow', at: { x: c.animal.at.x, y: 0, z: c.animal.at.z }, volume: 1 }, followers)
-            VOICE['pack.follow'](animalStrike({ ctx, out: node, t: c.t, rng }, c.animal), c.animal.kind)
+            const at = { x: c.animal.at.x, y: 0, z: c.animal.at.z }
+            const said = heardAs(tuning, { sound: 'pack.follow', at, volume: 1 }, Math.hypot(at.x - scene.player.x, at.z - scene.player.z))
+            if (!said) continue
+            const { node, heard } = place(said.cue, followers)
+            VOICE[said.voice](animalStrike({ ctx, out: node, t: c.t, rng }, c.animal), c.animal.kind)
             // Sound twelve: one behind you, while you stand still, shifts its feet on the ground after it chuckles.
             if (c.feet !== undefined) {
               const feet = place({ sound: 'animal.step', at: { x: c.animal.at.x, y: 0, z: c.animal.at.z }, volume: PACK_FOLLOW.feet.level }, followers)
@@ -650,11 +655,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
               holdFor('animal.prowl', t, heard.metres, now)
               started.push({ ...heldAt('animal.prowl', heard), at: t, ...(a.key ? { who: a.key } : {}) })
             }
-            const near = heardNow.some((a) => a.hunts && a.stirred !== undefined && Math.hypot(a.at.x - scene.player.x, a.at.z - scene.player.z) <= EARS.nearMetres)
+            const near = heardNow.some((a) => a.hunts && a.stirred !== undefined && Math.hypot(a.at.x - scene.player.x, a.at.z - scene.player.z) <= tuning.duck.nearMetres)
             if (near !== ducked) {
               ducked = near
-              buses.night.gain.setTargetAtTime(MIX.buses.night * (near ? 10 ** (PROWL.duckDb / 20) : 1), now, (near ? PROWL.duckSeconds : PROWL.backSeconds) / 3)
-              started.push(heldAtYou(near ? 'bed.duck' : 'bed.duck:stop', near ? 10 ** (PROWL.duckDb / 20) : 1))
+              buses.night.gain.setTargetAtTime(MIX.buses.night * (near ? 10 ** (tuning.duck.db / 20) : 1), now, (near ? tuning.duck.seconds : tuning.duck.backSeconds) / 3)
+              started.push(heldAtYou(near ? 'bed.duck' : 'bed.duck:stop', near ? 10 ** (tuning.duck.db / 20) : 1))
             }
           }
           // Sound eight, R152: the way out over the shelter once the door is open.
@@ -700,8 +705,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     },
     cue(given, scene, heardBy, now) {
       // Sound twelve: struck sounds as meant (the sounds page's switch) at their made-up levels (STRUCK_MEANT).
-      const cue = struckNow() === 'meant' ? { ...given, volume: given.volume * 10 ** ((STRUCK_MEANT.makeupDb[given.sound as keyof typeof STRUCK_MEANT.makeupDb] ?? 0) / 20) } : given
+      const meant = struckNow() === 'meant' ? { ...given, volume: given.volume * 10 ** ((STRUCK_MEANT.makeupDb[given.sound as keyof typeof STRUCK_MEANT.makeupDb] ?? 0) / 20) } : given
       listener = heardBy ?? listener
+      const said = scene.kind === 'night' || scene.kind === 'room' ? heardAs(tuning, meant, hearCue(meant, listener).metres) : { cue: meant, voice: meant.sound }
+      if (!said) return null
+      const { cue, voice: spoken } = said
       // The same sound from the same place is not started twice at once (your footsteps arrive every
       // tick); four animals hissing at once from four places are four hisses.
       // R89: at night an animal eating is heard from the scene for as long as it eats (feeding.ts),
@@ -796,7 +804,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
         const sprint = cue.sound === 'step.sprint'
         stepOn(s, scene.kind === 'night' ? scene.surface : surface, sprint ? 'sprint' : cue.sound === 'step.crouch' ? 'crouch' : 'walk')
       } else {
-        VOICE[cue.sound](s, who?.kind ?? animalAt(scene, cue.at)?.kind ?? null)
+        VOICE[spoken](s, who?.kind ?? animalAt(scene, cue.at)?.kind ?? null)
+        if (spoken !== cue.sound) return { ...heard, as: spoken }
       }
       return count !== undefined ? { ...heard, as: String(count) } : heard
     },

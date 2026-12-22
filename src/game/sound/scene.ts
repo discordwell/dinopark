@@ -150,6 +150,8 @@ export type SoundScene =
       /** The nearest living hunter, in metres (Infinity with none). */
       readonly hunterMetres: number
       readonly visitorCenter: Vec2 | null
+      /** The dead lamps' posts within `POSTS_METRES` of you, for the drowned speaker (hush.ts). */
+      readonly posts?: readonly Vec2[]
       /** The animals that have fallen, so a death is heard in the voice of the one that died. */
       readonly fallen?: readonly HeardAnimal[]
       /** R89, R91: the animals eating with their heads down, a pack as one (feeding.ts). */
@@ -308,6 +310,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     animals,
     hunterMetres,
     visitorCenter: cellCentreWorld(game.park.visitorCenter, level.cellWorldMetres),
+    ...postsNear(view, p),
     fallen,
     feeding: [...eating.values()].map(({ key, at, kind }) => ({ key, at, kind })),
     ...holdOf(game),
@@ -328,6 +331,14 @@ function wayOutOf(shelter: Vec2, view: ScreenView | null): Flight {
   const entities = view?.screen === 'firstPerson' ? view.view.entities : []
   const heli = entities.find((e) => e.asset === 'vehicle.helicopter')
   return padOf(heli?.at ?? { x: shelter.x, y: 0, z: shelter.z }, entities.find((e) => e.asset === 'building.strongpoint')?.facing ?? 0)
+}
+
+const POSTS_METRES = 24
+/** The dead lamps near you, from the frame's lamps; nothing with none, or with no frame. */
+function postsNear(view: ScreenView | null, player: Vec2): { readonly posts?: readonly Vec2[] } {
+  if (view?.screen !== 'firstPerson') return {}
+  const posts = view.view.lamps.filter((l) => !l.on && Math.abs(l.at.x - player.x) < POSTS_METRES && Math.abs(l.at.z - player.z) < POSTS_METRES).map((l) => ({ x: l.at.x, z: l.at.z }))
+  return posts.length > 0 ? { posts } : {}
 }
 
 /** Round three, R115: the hold counting this tick, if any: at a relay its box and its progress over its whole hold. */
