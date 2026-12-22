@@ -60,6 +60,7 @@ const CSS = `
 .run-post .fb-letter button.go{right:10px;bottom:-16px}
 .run-post .fb-letter .secs{position:relative;left:0;right:0;top:178px;margin:0 6px}
 .run-post .fb-letter .stamp{left:210px}
+.run-post .fb-letter .grant{left:28px;top:147px;font:800 15px Arial,sans-serif;color:#0b6b3a}
 .run-post.going .fb-letter,.run-post.going .run-card{opacity:0;transform:translateX(60px);transition:.3s ease-in}
 .run-post .run-card{pointer-events:auto;background:#fff8e0;border:3px solid #123849;border-radius:12px;padding:12px 14px 14px;box-shadow:3px 5px 0 #03263366;color:#123849;font:15px/1.35 system-ui,sans-serif;display:flex;flex-direction:column;gap:8px;animation:run-post .45s cubic-bezier(.2,1.2,.4,1) both}
 .run-post .run-card .print svg{display:block;width:100%;height:auto;max-height:190px;border-radius:8px}
@@ -297,8 +298,8 @@ export function letterNote(party: Seal, guests: number, byDay: number, grantM: n
   const long = note !== null
   const act = sections.map((id) => `<div class="sec"><b>s.${id.slice(1)}</b><span>${esc(SECTIONS[id].text)}</span></div>`).join('')
   return `<div class="dp-panel fb-letter${long ? ' tall' : ''}">${stationery(party, long ? 'tall' : false)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>` +
-    `<div class="note">+${money(grantM)}</div>${note ? `<div class="note long">${esc(note)}</div>` : ''}` +
-    `<div class="guests">${guestsMark}${guests} <em>${esc(PER_DAY)}</em></div><div class="date">${dater(party)}<b>BY DAY</b><span>${byDay}</span></div>${act ? `<div class="secs">${act}</div>` : ''}<button class="go">OK</button>${LEFT}</div>`
+    `${note ? `<div class="note long">${esc(note)}</div>` : ''}` +
+    `<div class="guests">${guestsMark}${guests} <em>${esc(PER_DAY)}</em></div>${grantM > 0 ? `<div class="grant">+${money(grantM)}</div>` : ''}<div class="date">${dater(party)}<b>BY DAY</b><span>${byDay}</span></div>${act ? `<div class="secs">${act}</div>` : ''}<button class="go">OK</button>${LEFT}</div>`
 }
 
 /** A stamp on a party's sheet: how many came of how many asked, and what follows. */
