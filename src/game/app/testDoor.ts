@@ -122,8 +122,6 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
   // lane/room, 2026-12-20 (R188 (2)): prototype 1's room, laid on the map's night only, never on the plain address.
   const roomed = (act: BreachAct): BreachAct => (params.get('room') === '1' ? withRoom(act) : act)
   const fought = (act: BreachAct): BreachAct => roomed(withWay(params.get('fight') === 'wound' ? withFight(act, 'wound') : act, params.get('way') === 'map' ? 'map' : undefined))
-  // home/paper-map, 2026-12-22 (R240): the printed map, laid last on the map's night only, from the builder's park where there is one.
-  const papered = (act: BreachAct, built?: FbPark): BreachAct => withPaper(fought(act), PAPERS[params.get('paper') ?? ''], built)
   const cut = (park: FbPark, seed: number, door: boolean): BreachAct => {
     const { act, supplied } = nightOf(park, seed as Seed)
     const line = suppliedLine(supplied)
@@ -132,6 +130,8 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
   }
 
   let night: BreachAct | undefined
+  // home/paper-map, 2026-12-22 (R240): the printed map, laid last on the map's night only, from the builder's park where there is one.
+  const papered = (act: BreachAct, built?: FbPark): BreachAct => withPaper(fought(act), PAPERS[params.get('paper') ?? ''], built)
   let park: TestDoor['park']
   let cutFlow: Flow | undefined
   let morning: Flow | undefined
