@@ -107,7 +107,7 @@ wanted back, and a missed ask pays 30% of its money (it was 50%).
 24 s a click), at the first speed, on seeds 101 to 124, their escapes answered by the scripted first-timer of
 `src/core/control/commanders.ts`; the careless one buys what he fancies, never feeds, turns or moves anything, and leaves the
 control screen to itself. The numbers were set on seeds 1 to 16. They are scripts: they say the clock, the money and the
-spacing work, not that it is fun. Measured again on `home/zoo-true` (eec65bc36), with the money of R283 and the sale of R285.
+spacing work, not that it is fun. Measured again on `home/zoo-true` (3f1d2703e), with the money of R283 and the sale of R285.
 
 | | follower | optimiser | careful | careless |
 |---|---|---|---|---|
@@ -120,7 +120,7 @@ spacing work, not that it is fun. Measured again on `home/zoo-true` (eec65bc36),
 | An escape: median seconds, $M, guests hurt (mean) | 48, 1.0, 2.4 | 67, 2.3, 4.2 | 55, 1.6, 3.1 | 146, 4.2, 4.9 |
 | At the news: $M and animals | 36.0 and 7 | 47.7 and 8 | 34.0 and 9 | 53.8 and 3 |
 | Left in month, with $M, animals | 5, 97.5, 10 | 9, 86.7, 16 | 5, 9.5, 13 | 12, 78.2, 3 |
-| The same, the animals at their price | $204M | $266M | $152M | $100M |
+| The same, the animals at their price | $205M | $266M | $152M | $100M |
 
 The follower stops building at the news but for one bargain a month, and saves; the optimiser and the careful one go on
 building all year, so their money goes to the island as animals, till the land is full. The careless zoo has the most cash at
@@ -136,10 +136,14 @@ and the second escape is nearly always a hunter now, which hurts more people tha
 | All 192 games that met two kinds | 114 | 192 |
 | Least seconds of play between two escapes at a person's pace; hurried | 244; 249 | 244; 41 |
 | THREAT had named the animal that got out: at the last tick | 182 of 478 (38%) | 576 of 576 |
-| on that morning at eight | 173 (36%) | 497 (86%) |
-| on the morning before | 159 (33%) | 409 (71%) |
+| on that morning at eight | 173 (36%) | 501 (87%) |
+| on the morning before | 159 (33%) | 419 (73%) |
 
 What is left between the morning and the escape is the player's own building, fences and feeding, and the animals a sale brings.
+
+**A bargain to want.** Of the months between the first of the closing year and the naming of the island, DinoTopia had an animal
+with room for it in all 144 of the follower's and all 288 of the careless one's, in 98 of 144 of the careful one's and in 157 of
+288 of the optimiser's. Those two build all year and fill their land; then the assistant says that selling one would make room.
 
 A crash was found by these runs and mended: a pen shut off from the paths by another pen and a ridge let its animal out where
 nobody could come to it, and the page stopped (seed 109). Such a pen is not opened now.

@@ -31,7 +31,7 @@ import { LETTER, MENDED_NOW, STAR_EARNED, animalName, nearMissNeeds } from '../.
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { cellCentre } from '../builder/fbScene.ts'
-import { mountFbScreen, shutLine, type FbPhase, type PenSign } from '../builder/fbScreen.ts'
+import { mountFbScreen, shutLine, type FbPhase } from '../builder/fbScreen.ts'
 import { esc } from '../builder/panels.ts'
 import { landingOf, saidInOrder } from '../move/moveView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
@@ -75,8 +75,6 @@ export interface RunHooks {
   control(): ControlView | null
   speed(i: number): void
   screenAt(cell: number): { x: number; y: number } | null
-  /** Each tower's roof badge as drawn, in CSS pixels, for a tool that points at one. */
-  badges(): readonly PenSign[]
 }
 
 export interface RunGame {
@@ -773,7 +771,6 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     control: () => control,
     speed: setSpeed,
     screenAt: screen.screenAt,
-    badges: () => screen.signs('platform.tower'),
   }
   return {
     hooks,
