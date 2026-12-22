@@ -15,6 +15,7 @@ import { eventsOf, fromCheckpoint, tick, toward, walkTo, type Played } from '../
 import { atTheDoor } from '../testing/cut.ts'
 import { reachOf, unreached } from '../testing/landReach.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
+import { builtWayPark } from '../testing/wayParks.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { animalSeesYou } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
@@ -122,6 +123,18 @@ it('the river is waded: nothing of the flat night’s water stops a walk', () =>
   expect(flatKept(level, land, { id: 'water:3:4', shape: { kind: 'circle', center: { x: 0, z: 0 }, radius: 1 }, blocksMove: true, blocksSight: false })).toBe(false)
 })
 
+// Built park 21: a guards' hut stood before pen 12's keepers' gate, so no road fitted, and its court had no room for steps: nobody could get in.
+it('a keepers’ gate with a hut before it still has a way to the yard', () => {
+  const { level } = withOneNight(builtWayPark(21)!.today, null)
+  expect(unreached(level, reachOf(level))).toEqual([])
+})
+// Every stand was tried where a road's wall left it no room, so one ran fifty metres with nothing in it.
+it('a long keepers’ road has things in it to get behind', () => {
+  for (const { act } of nights) for (const w of act.level.land!.ways.filter((x) => x.id.startsWith('road:') && x.half > 2)) {
+    const metres = w.at.reduce((s, q, i) => s + (i === 0 ? 0 : distance({ x: q[0], z: q[1] }, { x: w.at[i - 1]![0], z: w.at[i - 1]![1] })), 0)
+    if (metres > 24) expect(act.level.land!.stands.filter((x) => x.id.includes(`:${w.id}:`)).length, w.id).toBeGreaterThan(metres / 15)
+  }
+})
 it('ground the houses take is left level and empty', () => {
   const found = referencePark('compact')
   const with_ = withOneNight(atTheDoor(nightOf(found.park, found.seed as Seed).act)).level as Landed

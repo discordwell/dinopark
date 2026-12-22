@@ -13,8 +13,8 @@ export const LAND = {
   bank: { shoulder: 0.8, step: 0.95, steepest: 0.8 },
   /** A pen's floor is not a floor but ground: low swells `rise` high every `every` metres, level by its wall, its hatch, its gate and on a round. */
   swell: { rise: 1.9, every: 12, level: 4 },
-  /** A keepers' road: half its width, and the longest it is dug (metres of price); farther, a pen's gate has a court of its own with steps. */
-  lane: { half: 2.5, most: 260 },
+  /** A keepers' road: half its width, and the longest it is dug (metres of price); where none that wide fits, a passage half as wide and not so long; then a court of the gate's own with steps. */
+  lane: { half: 2.5, most: 260, narrow: { half: 1.2, most: 60 } },
   /** The ways up out of a yard: half their width and how long, the first that fits. */
   flight: { ramp: { half: 2.6, metres: [12, 9.5, 7.5] }, steps: { half: 1.15, metres: [5.4, 4.4, 3.6] } },
   /** The earth behind a pen's big gate goes down at `slope`, `half` to each side; where a wall has fallen in, at `fallen`. */
