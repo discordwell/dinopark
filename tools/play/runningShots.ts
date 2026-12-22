@@ -86,7 +86,7 @@ await driveBuild(3000, async (page, url) => {
     await page.evaluate(() => { const r = window.__run!; if (r.run().escape) r.answer() })
     await shoot(`month-${month}`)
   }
-  await page.evaluate(() => { const r = window.__run!; for (let g = 0; g < 9000 && !r.run().events.some((e) => e.kind === 'news' && e.news === 'lease'); g++) { if (r.run().escape) r.answer(); r.skip(1) } })
+  await page.evaluate(() => { const r = window.__run!; for (let g = 0; g < 9000 && !r.run().move!.said.includes('lease'); g++) { if (r.run().escape) r.answer(); r.skip(1) } })
   await shoot('lease')
   await page.evaluate(() => { window.__run!.enter({ tick: 0, kind: 'move' }); window.__run!.step(0.1) })
   await page.waitForSelector('.mv .card', { timeout: 60_000 })

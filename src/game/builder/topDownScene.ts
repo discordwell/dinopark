@@ -20,6 +20,7 @@ import { INSTANCED } from '../render/instanced.ts'
 import type { ScreenHost } from '../screens.ts'
 import { createIsoPointer } from './isoPointer.ts'
 import { createCrowd, type Walker } from './crowd.ts'
+import { animalKey } from './loose.ts'
 import { feedingPose, roam } from './roam.ts'
 import { createFlutter } from './flutter.ts'
 import { glideOn, type Glide } from './glide.ts'
@@ -195,7 +196,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   const island = createEntityLayer(islandRoot, { shareStill: true, instanced: ISLAND_INSTANCED, patchMetres: PLAN_LOOK.meadowPatchMetres })
   // R150: an animal's painted coat is put on it as it is placed, before any batch (art's setCoat, brochure.md).
   let coats: ReadonlyMap<string, Coat> = new Map()
-  const movers = createEntityLayer(movingRoot, { placed: (e, instance) => setCoat(instance, coats.get(e.key) ?? null) })
+  const movers = createEntityLayer(movingRoot, { placed: (e, instance) => setCoat(instance, coats.get(animalKey(e.key)) ?? null) })
   // The part in hand: its own layer, casting no shadow, so moving it lays nothing else again.
   const ghostRoot = new Group()
   root.add(ghostRoot)
@@ -390,7 +391,13 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     const h = halfHeight(pointer.view().step)
     return entities.map((e) => {
       const pen = byKey.get(e.key)
-      if (!pen) return e
+      if (!pen) {
+        // Out of its pen it is still as large as the plan draws it (loose.ts).
+        const home = byKey.get(animalKey(e.key))
+        if (!home) return e
+        const d = penDisplay(home.species, home, { x: home.x + home.span / 2, z: home.z + home.span / 2, facing: e.facing }, h, true)
+        return { ...e, scale: e.scale * d.scale, variant: d.variant, clipTime: time }
+      }
       const pose = roam(pen, time)
       if (e.clip === 'stunned') {
         const d = penDisplay(pen.species, pen, { ...e.at, facing: e.facing }, h, true)

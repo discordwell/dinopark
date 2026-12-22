@@ -9,7 +9,7 @@ import { lobbyIcon, movePicture, type MovePrint } from '../../assets/looks/broch
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
 import { CLOCK_WORDS, RUN_STRIP, TODAY_MONEY } from '../../core/view/runWords.ts'
-import { LETTER, PER_DAY, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
+import { LETTER, PER_DAY, STAMP, THREAT_FIRST, THREAT_NAME } from '../../core/view/fbWords.ts'
 import type { AskView, CalendarDay, ClosingView, Why } from '../../core/view/runView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import { esc, money } from '../builder/panels.ts'
@@ -85,6 +85,8 @@ export interface Note {
   readonly slows: boolean
   /** Called as it comes up. */
   readonly shown?: () => void
+  /** Older post is old news once this comes: it is put away unread (a player at the fastest speed gets a day in 18 s). */
+  readonly clears?: boolean
 }
 
 export interface HudView {
@@ -103,6 +105,8 @@ export interface HudView {
   readonly outM: number
   readonly threat: number | null
   readonly day: number
+  /** The month of the closing year it is, from 1; null while the parties ask. */
+  readonly month: number | null
   /** -1 paused, else the speed's place. */
   readonly speed: number
   readonly closing: ClosingView | null
@@ -158,7 +162,7 @@ function calendarSvg(v: HudView): string {
       parts.push(`<path d="M${(mid - bw / 2 - 5).toFixed(1)} ${y.toFixed(1)}H${(mid + bw / 2 + 5).toFixed(1)}" stroke="#123849" stroke-width="2"/><path d="M${(mid - bw / 2 - 11).toFixed(1)} ${(y - 4).toFixed(1)}l6 4l-6 4z" fill="#123849"/>`)
     }
     if (d.guests !== null) parts.push(`<text x="${mid.toFixed(1)}" y="${Math.max(13, base - h(Math.max(d.guests, d.expected ?? 0)) - 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" stroke="${today ? '#ffe2ad' : '#fff5d5'}" stroke-width="3.5" paint-order="stroke">${d.guests}</text>`)
-    parts.push(`<text x="${mid.toFixed(1)}" y="${CAL_H - 6}" text-anchor="middle" font-size="11" font-weight="${today ? 800 : 600}" fill-opacity="${today ? 1 : 0.65}">${today ? 'Today' : `Day ${d.day}`}</text>`)
+    parts.push(`<text x="${mid.toFixed(1)}" y="${CAL_H - 6}" text-anchor="middle" font-size="11" font-weight="${today ? 800 : 600}" fill-opacity="${today ? 1 : 0.65}">${today && v.month === null ? 'Today' : v.month !== null && v.month + d.day - v.day >= 1 ? CLOCK_WORDS.monthOf(v.month + d.day - v.day) : `Day ${d.day}`}</text>`)
     const mark = d.stamp?.party ?? d.due
     if (mark) parts.push(seal(mark).replace('<svg', `<svg x="${(x + w - 27).toFixed(1)}" y="5" width="25" height="25"`))
     if (d.stamp) parts.push(d.stamp.met ? `<path d="M${(x + w - 20).toFixed(1)} 17l5 5l9 -11" fill="none" stroke="#fff5d5" stroke-width="6"/><path d="M${(x + w - 20).toFixed(1)} 17l5 5l9 -11" fill="none" stroke="#148363" stroke-width="3.4"/>` : `<path d="M${(x + w - 21).toFixed(1)} 10l13 13M${(x + w - 8).toFixed(1)} 10l-13 13" stroke="#ed4034" stroke-width="3.4"/>`)
@@ -269,16 +273,22 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const n = v.why.ahead
       const sign = n === null || n === 0 ? '' : n > 0 ? `<b class="up">&#9650; ${n} on yesterday</b>` : `<b class="down">&#9660; ${-n} on yesterday</b>`
       set(why, sign || v.why.text ? `<button data-pen="${v.why.pen ?? ''}">${sign}${sign && v.why.text ? ' · ' : ''}${esc(v.why.text)}</button>` : '')
-      const threat = v.threat === null ? '' : `<div class="threat" role="img" aria-label="${esc(THREAT_NAME)}" title="${esc(THREAT_NAME)}">${threatMeter(v.threat)}</div>`
+      const threat = v.threat === null ? '' : `<div class="threat" role="img" aria-label="${esc(THREAT_NAME)}" title="${esc(THREAT_FIRST)}">${threatMeter(v.threat)}</div>`
       const keys = `<div class="keys"><button data-do="pause" class="${v.speed < 0 ? 'on' : ''}" title="${esc(CLOCK_WORDS.pause)}" aria-label="${esc(CLOCK_WORDS.pause)}">${PAUSE}</button>${[0, 1, 2].map((i) => `<button data-do="speed" data-i="${i}" class="${v.speed === i ? 'on' : ''}" title="${esc(CLOCK_WORDS.speeds[i]!)}" aria-label="${esc(CLOCK_WORDS.speeds[i]!)}">${PLAY(i + 1)}</button>`).join('')}</div>`
       const c = v.closing
       const lobby = c?.lobby ? `<div class="act"><button data-do="lobby" ${c.lobby.affordable ? '' : 'disabled'}>${lobbyIcon}<span>${esc(MOVE_WORDS.lobby)} ${money(c.lobby.priceM)}</span></button><small>${esc(MOVE_WORDS.lobbyDoes)}</small></div>` : ''
       const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(MOVE_WORDS.move)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
-      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">$${v.cashM.toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}${lobby}${move}<div class="now"><b>${esc(CLOCK_WORDS.day(v.day))}</b><span>${clockText(v.hour)}</span></div>${keys}`)
+      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">$${v.cashM.toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}${lobby}${move}<div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${clockText(v.hour)}</span></div>${keys}`)
       postFrame(seconds)
       post.style.top = `${cash.offsetTop + cash.offsetHeight + 14}px`
     },
-    post: (note) => void queue.push(note),
+    post(note) {
+      if (note.clears) {
+        queue.length = 0
+        putAway()
+      }
+      queue.push(note)
+    },
     slows: () => up !== null && up.note.slows,
     empty: () => up === null && queue.length === 0,
     putAway,

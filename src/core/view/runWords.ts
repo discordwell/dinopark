@@ -92,7 +92,7 @@ export const STAMP_UNDER: Readonly<Record<'met' | 'late' | 'bridge' | 'missed', 
 }
 
 /** The clock's buttons, read aloud and on hover. */
-export const CLOCK_WORDS = { pause: 'Pause (Space)', speeds: ['Play (1)', 'Faster (2)', 'Fastest (3)'], day: (n: number): string => `Day ${n}`, month: (left: number): string => `${left} months left` } as const
+export const CLOCK_WORDS = { pause: 'Pause (Space)', speeds: ['Play (1)', 'Faster (2)', 'Fastest (3)'], day: (n: number): string => `Day ${n}`, monthOf: (n: number): string => `Month ${n}` } as const
 
 /** The day's money, under the cash. */
 export const TODAY_MONEY = (inM: number, outM: number): string => `Today +$${inM.toFixed(1)}M${outM >= 0.05 ? ` −$${outM.toFixed(1)}M` : ''}`

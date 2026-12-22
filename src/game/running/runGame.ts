@@ -332,7 +332,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   function postLetter(round: number, grantM: number | null): void {
     const spec = ROUNDS[round]!
-    hud.post({ html: letterNote(spec.partyId, spec.guests, run.park.deadline, grantM ?? 0, noteOf(run.park, spec.partyId), sectionsOpening(run.park)), seconds: 15, slows: true })
+    hud.post({ html: letterNote(spec.partyId, spec.guests, run.park.deadline, grantM ?? 0, noteOf(run.park, spec.partyId), sectionsOpening(run.park)), seconds: 15, slows: true, clears: true })
   }
   const once = (key: string, text: string, seconds: number): void => {
     if (saidOnce.has(key)) return
@@ -478,7 +478,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     hud.frame({
       ask: askView(run), shut: shut ? shutLine(park, shut) : null, calendar: calendarOf(run), today: Math.min(1, ofDay(run.tick) / DAY_TICKS), hour: hourAt(run.tick),
       byNow: yesterday ? byNow(yesterday, run.tick) : null, why: whyToday(run), counted: run.stage === 'rounds' ? run.today.counted : run.today.guests,
-      cashM: cashOf(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: frame.threat, day: run.park.day + 1, speed: paused ? -1 : speed,
+      cashM: cashOf(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: frame.threat, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : speed,
       closing, landing: closing?.canMove ? MOVE_WORDS.moveDoes(landingOf(run.seed, cashOf(run)).priceM, landingOf(run.seed, cashOf(run)).leftM) : null, stampedNow: stamped,
     }, seconds)
     for (const p of people.at()) if (p.party.thought && p.party.thought !== 'home' && run.tick - p.party.thoughtAt < 3 && !thought.has(p.party.id * 100 + p.party.seen.length)) {
@@ -491,7 +491,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const where = new Map(people.at().map((p) => [p.party.id, p]))
     over_.frame(seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => hud.panels.some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && x > r.left - 14 && x < r.right + 14 && y > r.top - 10 && y < r.bottom + 10 }))
     dusk.frame(hourAt(run.tick + owed), lightsOf(run.park))
-    sound?.frame({
+    if (!desk?.hushes) sound?.frame({
       park, acted, events: news, inside: run.parties.reduce((n, p) => n + p.size, 0), open: t > GATE_FROM && t < OPEN_TICKS, paused: paused || run.escape !== null, screenAt: screen.screenAt,
       hand: { held: held ? handKey(held, 'north') : null, turn, hover: held ? hover : null, ok: held && frame.hand ? frame.hand.preview.ok : null, inspecting, line: frame.line, lost: screen.lostOpen() },
     })

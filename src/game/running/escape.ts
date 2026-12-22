@@ -7,7 +7,9 @@
  *   once, any time before it closes. The Result is all the log keeps, so a save never replays another screen's rules.
  * - With no taker the present card stands there: stun or lethal by the nearest team, each with its bill (fbScreen.ts).
  *
- * The response screen of `?desk=1` comes through `byDesk`; home/control-screen's takes the same place (main.ts chooses).
+ * The response screen of `?desk=1` comes through `byDesk`. home/control-screen's (`openControl(host, park, case, done)`)
+ * fits as it is: `(given, done) => openControl(given, given.park, nextCase(given.park, given.pen), done)`; its result
+ * holds a Result whole, and what it does to the park (its `afterEscape`) goes in at rounds.ts endEscape.
  */
 import { breakoutSeed, outcomeOf, playBreakout } from '../../core/desk/breakout.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
@@ -36,6 +38,8 @@ export interface EscapeScreen {
   holds(): boolean
   /** Called after each frame is drawn. */
   rendered(): void
+  /** It has a sound of its own: the zoo is not heard under it. */
+  readonly hushes?: boolean
   dispose(): void
 }
 

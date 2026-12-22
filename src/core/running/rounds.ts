@@ -199,7 +199,10 @@ export const answersNow = (run: Run): readonly Answer[] => {
 }
 export const resultOf = (pen: number, a: Answer): Result => ({ pen, billM: a.billM, rounds: a.rounds, team: a.team })
 
-/** The escape is over, however it was played: its bill, its line in the park's history, and the pen shut a while. */
+/**
+ * The escape is over, however it was played: its bill, its line in the park's history, and the pen shut a while. The one
+ * place a result touches the park: what the control screen's says of each animal goes in here (its `afterEscape`).
+ */
 export function endEscape(run: Run, r: Result): boolean {
   if (!run.escape || run.escape.pen !== r.pen) return false
   const draft = draftOf(settled(run))

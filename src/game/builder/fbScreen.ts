@@ -42,6 +42,7 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
+import { looseAnimal } from './loose.ts'
 import { createTopDownScene, type CellMark } from './topDownScene.ts'
 import type { Walker } from './crowd.ts'
 
@@ -558,8 +559,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const out = looseAt(park, penId)
     if (!out) return entities
     const key = `pen:${penId}:animal`
-    // A key the scene's amble does not know, so the animal is not walked back inside its fence.
-    return entities.map((e) => (e.key === key ? { ...e, key: `pen:${penId}:loose`, at: { x: out.x, y: e.at.y, z: out.z }, facing: out.facing, clip: 'walk' } : e))
+    return entities.map((e) => (e.key === key ? looseAnimal(e, penId, out) : e))
   }
 
   /** The ghost of what is held, tinted by whether it can go there. */
@@ -594,6 +594,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 
   /** The running zoo's own panels, while it draws (RunningPart.panels). */
   let running: readonly HTMLElement[] = []
+  /** Pixels a card keeps clear at the window's top: the strip's, or the running zoo's ask and calendar. */
+  const topRoom = (): number => Math.max(70, ...running.slice(0, 1).map((el) => el.getBoundingClientRect().bottom + 6))
   let handShown: { key: string; root: Object3D; dispose(): void } | null = null
   /** The words lane's lines said once each at their moment: the first red line, the first lit ground, the first breakout, the threat meter's first move. */
   const firstSaid = new Set<'red' | 'lit' | 'siren' | 'threat' | 'land' | 'repeat'>()
@@ -996,7 +998,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const sq = { x: (xOf(pen.corner) + sideOf(pen.species) / 2) * M, z: (yOf(pen.corner) + sideOf(pen.species) / 2) * M }
     const at = scene.toScreen(sq.x, sq.z) ?? { x: innerWidth / 2, y: innerHeight / 3 }
     siren.el.style.left = `${Math.min(innerWidth - 230, Math.max(8, at.x - 110))}px`
-    siren.el.style.top = `${Math.min(innerHeight - 200, Math.max(70, at.y - 150))}px`
+    siren.el.style.top = `${Math.min(innerHeight - 200, Math.max(topRoom(), at.y - 150))}px`
   }
 
   /** The card's move: once pressed it turns gold and says Move; the second press lifts (moveSure). */
@@ -1021,7 +1023,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       }
       const at = scene.toScreen((xOf(b.corner) + 2) * M, yOf(b.corner) * M) ?? { x: innerWidth / 2, y: innerHeight / 2 }
       card.el.style.left = `${Math.min(innerWidth - 216, Math.max(8, at.x + 8))}px`
-      card.el.style.top = `${Math.min(innerHeight - 120, Math.max(70, at.y - 40))}px`
+      card.el.style.top = `${Math.min(innerHeight - 120, Math.max(topRoom(), at.y - 40))}px`
       naming = null
       return
     }
@@ -1072,7 +1074,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     naming = m.naming
     const at = scene.toScreen((xOf(pen.corner) + sideOf(pen.species)) * M, yOf(pen.corner) * M) ?? { x: innerWidth / 2, y: innerHeight / 2 }
     card.el.style.left = `${Math.min(innerWidth - 216, Math.max(8, at.x + 8))}px`
-    card.el.style.top = `${Math.min(innerHeight - 120, Math.max(70, at.y - 40))}px`
+    card.el.style.top = `${Math.min(innerHeight - 120, Math.max(topRoom(), at.y - 40))}px`
   }
 
   // Each gate sign's name is a button over the board (R111: "if players want to name their dinosaurs, we
@@ -1388,7 +1390,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (sirenPen !== null && sirenPen !== sirenShown && !firstSaid.has('siren')) {
         firstSaid.add('siren')
         const pen = penById(m.park, sirenPen)
-        if (pen) advisor.react(SIREN_FIRST(pen.name, m.park.round >= STAR_ROUND.kept), FB_VIEW.reactSeconds * 2)
+        if (pen) advisor.react(SIREN_FIRST(pen.name, m.running ? f.signs.find((x) => x.pen === pen.id)?.lack === 'bowl' : m.park.round >= STAR_ROUND.kept), FB_VIEW.reactSeconds * 2)
       }
       if (sirenPen !== sirenShown) {
         const at = sirenPen === null ? null : looseAt(m.park, sirenPen)
