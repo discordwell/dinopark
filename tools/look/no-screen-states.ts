@@ -64,6 +64,19 @@ const loose = level.loose!
 const box = loose.find((r) => r.what === 'box')!
 const few = loose.find((r) => r.what === 'rounds')!
 const by = (p: Vec2, dx: number, dz: number): Vec2 => ({ x: p.x + dx, z: p.z + dz })
+/** Alone and hurt, six shots fired to call them, and then nothing done: a second before the bite that ends it. */
+function beforeDeath(): BreachAct {
+  let act: BreachAct = { ...base, breach: { ...base.breach, withYou: [], hurt: { at: base.breach.tick, by: 0 as never }, map: base.breach.map && { ...base.breach.map, raisedSeconds: 0 } } }
+  const past: BreachAct[] = []
+  for (let i = 0; i < 300 * TICK_HZ; i++) {
+    past.push(act)
+    const next = advanceGame(act, { act: 'breach', input: { ...IDLE_INPUT, fire: i < 6 * TICK_HZ && i % TICK_HZ === 0 } })
+    if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+    if (next.events.some((e) => e.kind === 'reloaded')) return past[Math.max(0, past.length - TICK_HZ)]!
+    act = next.state
+  }
+  throw new Error('nothing came in five minutes')
+}
 type Shot = readonly [seconds: number, hold: Partial<FirstPersonInput> & { fire?: boolean }]
 const states: Record<string, readonly [BreachAct, readonly Shot[]]> = {
   lever: [stood(leverStand(relay), relay.box, -0.14), [[0.7, {}], [0.5, { use: true }], [0.6, { use: true }], [0.5, { use: true }], [0.8, { use: true }], [0.8, { use: true }], [0.6, { use: true }], [0.5, {}]]],
@@ -79,6 +92,7 @@ const states: Record<string, readonly [BreachAct, readonly Shot[]]> = {
   roundsfar: [stood(by(few.at, 0.6, 5), few.at, -0.15), [[0.6, {}]]],
   box: [stood(by(box.at, 0.3, 1.3), box.at, -0.75), [[0.7, {}], [0.3, { use: true }], [0.3, {}], [0.4, {}]]],
   load: [stood(by(few.at, 0.6, 5), few.at, -0.1, { rounds: 2, hands: { ...hands, loose: 5, chambers: ['live', 'live', 'spent', 'spent', 'spent', 'spent'] } }), [[0.4, { open: true }], [0.6, { open: true }], [0.7, { open: true }], [0.4, { open: true }], [0.5, { open: true }], [0.6, { open: true }], [1.2, { open: true }], [0.3, {}]]],
+  death: [beforeDeath(), Array.from({ length: 12 }, () => [0.4, {}] as Shot)],
   hurt: [stood(by(few.at, 0.6, 5), few.at, -0.1, { hurt: { at: base.breach.tick, by: 0 as never } }), [[1.2, {}], [0.8, { aim: true }]]],
 }
 
