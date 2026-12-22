@@ -25,19 +25,21 @@ Dull or unclear, and mended:
 
 ## Second sitting: months 10 to 34
 
+Played to month 26; then the rules were mended, the same clicks played again on them to month 26, and played on.
+
 - **11.** Bought. This time the lookout went to the east side, for less of a view, to leave the south open.
 - **12 to 13.** Two masts to the pool in the west, over the only good meadow. The dives began.
 - **13 to 16.** Eight more pteranodons, two or three a month as the money came. At ten they went up together.
 - **17 to 27.** A resort before the net. The first was set with its back to it by a careless click ("Looks out on nothing"
-  had said so) and moved for $1M; played again from the start on mended rules it stood right the first time, and turned the
-  area from a small loss to $6M a month.
+  had said so) and moved for $1M. In the second playing it was built right, in month 26, and turned the area from a
+  small loss to $6M a month.
 - **18 to 34.** A keepers' yard on the far side of the gorge, which their lanes must go round; three more pteranodons,
   until "No room under the net"; a third lookout to the north; a stegosaurus, a gallimimus and a triceratops in the corners
   the net had left, and none under it, where the yards did not reach.
 - **27.** The open range, bought with what the cliffs had earned.
 
-The two islands' cliffs look nothing alike: one has a long net to the east and a meadow of pens in the south-west, the
-other a wide one over the west and its pens in the eastern corner.
+The two nets look nothing alike: the first ran long to the east over the stream, the second lay wide over the west with
+its pens in the corners it left.
 
 Dull or unclear:
 
