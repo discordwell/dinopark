@@ -101,6 +101,9 @@ export const WORLD_PROPS: Readonly<Record<PropKind, PropSpec>> = {
   sail: { half: null, byDay: 'the shade sail a viewing place comes with' },
   ribs: { half: null, byDay: 'the arch that marks where a garden begins' },
   meat: { half: [2.8, 0.45], byDay: 'the feed rail of a keepers’ yard that serves a hunter’s pen' },
+  puddle: { half: null, byDay: 'nothing: the rain' },
+  palm: { half: [0.32, 0.32], byDay: 'a palm, by itself or in a bed' },
+  tree: { half: [0.42, 0.42], byDay: 'a shade tree' },
   trace: { half: null, byDay: 'nothing: the night left it (blood, prints)' },
   bulb: { half: null, byDay: 'a stall’s or a shed’s own light' },
   sign: { half: [1, 0.25], height: 0, byDay: 'the plate a viewing place comes with' },
@@ -317,7 +320,7 @@ line('parapet', [[161, 236], [161, 242]])
 line('parapet', [[171.4, 233.6], [171.4, 238]], 1)
 prop('bin', 153, 191, 0.2)
 patch('bed', 164.4, 240.4, 167.8, 243.6)
-line('parapet', [[171.4, 195.6], [171.4, 203]])
+line('parapet', [[173, 193.6], [173, 203]])
 prop('bench', 173.4, 224.6, 1.5)
 line('parapet', [[159, 190], [167, 190]])
 prop('log', 141, 243, 1.2)
@@ -607,6 +610,10 @@ patch('bamboo', 38, 398, 50, 410)
 prop('boulder', 46, 432, 0.9)
 patch('bed', 58, 434, 72, 441)
 
+// ---- what stands over it all
+for (const [x, z, v] of [[219.6, 165.6, 0], [195, 146.6, 1], [174.6, 172.6, 2], [189.4, 208, 0], [185.6, 212, 1], [137, 214, 2], [155.4, 214.8, 0], [165.4, 217, 1], [161, 206.6, 2], [176.6, 238.4, 0], [111, 249, 1], [128, 261.4, 2], [181.4, 271, 0], [189.4, 273, 1], [198, 290.6, 2], [171, 326, 1], [189, 364, 0], [171, 382, 2], [134.6, 425.6, 0], [161, 427, 1], [187.6, 413.6, 2], [55, 362.6, 1]] as const) prop('palm', x, z, x * 1.7, v)
+for (const [x, z, v] of [[144, 176, 0], [226, 113, 1], [136, 391, 1], [188, 392, 0], [102, 389.4, 0], [244, 305.6, 1], [112, 305, 0], [148, 304, 1], [209, 355, 0], [230, 356, 1], [70, 396.6, 0], [73, 421, 1]] as const) prop('tree', x, z, z, v)
+for (const [x, z, v] of [[204, 112.4, 0], [208.6, 155.6, 1], [194, 157, 2], [176.6, 160, 0], [180, 189, 2], [173.6, 213, 1], [152, 191.6, 0], [145, 200, 1], [146, 222, 2], [158, 231, 1], [168, 236.8, 0], [150, 254.6, 2], [120, 257, 1], [178, 259, 0], [176, 285.6, 1], [184, 303, 2], [204, 299, 0], [226, 303.4, 1], [180, 315, 2], [177, 337, 0], [180, 351.6, 1], [178, 380, 2], [170, 401.6, 0], [154, 408, 1], [128, 417.6, 2], [111, 408.6, 0], [159, 152, 1], [136, 160, 2], [129, 176, 0], [128.6, 206, 1], [129.4, 233, 0], [88, 249, 2], [84, 268, 1], [88, 308.6, 0], [84, 327, 2], [82, 356, 1], [64, 374, 0], [90, 377, 2], [150, 345, 1], [120, 344.4, 0], [111, 356.6, 2], [134, 371, 1], [146, 370, 2], [159, 370, 0], [122, 378.6, 1], [102, 382, 0]] as const) prop('puddle', x, z, x + z, v)
 // ---- what the night left: who ran, and which ways a person got through
 prop('trace', 216, 306.6, S, 1)
 prop('trace', 210.6, 303.4, 1.9, 0)

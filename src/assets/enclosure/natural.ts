@@ -321,4 +321,17 @@ const trace = define('world.trace', (press, variant) => {
   return instance(m.finish(false))
 })
 
-export const natural = [trace, rock, rockJoint, parapet, boulder, hedge, hedgeJoint, bed, bamboo, log, ground]
+/** Rain lying where the paving sinks: still water, with the lamps in it (tile.pond). */
+const puddle = define('world.puddle', (press, variant) => {
+  const m = new Cut(press)
+  const r = random(521 + variant * 83)
+  m.surface = tile.pond
+  const n = 14
+  const [w, d] = [[2, 1.2], [1.4, 1], [1.7, 0.7]][variant % 3] as [number, number]
+  const rim = Array.from({ length: n }, (_, i): V => { const [s, c] = arc(i, n); const k = 0.74 + r() * 0.42; return [s * w * k, 0.03, c * d * k] })
+  for (let i = 0; i < n; i++) m.tri('#0c2226', [0, 0.03, 0], rim[i]!, rim[(i + 1) % n]!)
+  m.disc('#0c2226', w * 0.95, 0.029, d * 0.7, 0.42, 0.26, 8, 0.2)
+  return instance(m.finish(false))
+})
+
+export const natural = [trace, puddle, rock, rockJoint, parapet, boulder, hedge, hedgeJoint, bed, bamboo, log, ground]

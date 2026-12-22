@@ -641,7 +641,7 @@ export const BLOCKERS: readonly { readonly id: RegExp; readonly kind: BlockerKin
   // home/world-enclosure (src/core/breach/world.ts): what the world lays, `world:<kind>:<n>`; what is named here sounds as its like.
   { id: /^world:glass:/, kind: 'glass', reads: 'line' },
   { id: /^world:(board|staffGate|slip):/, kind: 'penGate', reads: 'line' },
-  { id: /^world:(hedge|bamboo):/, kind: 'trunk', reads: 'line' },
+  { id: /^world:(hedge|bamboo|palm|tree):/, kind: 'trunk', reads: 'line' },
   { id: /^world:(skip|pallets|cart|tank|log|counter):/, kind: 'cover', reads: 'solid' },
   { id: /^world:/, kind: 'building', reads: 'solid' },
 ]

@@ -18,7 +18,7 @@ export const INSTANCED: ReadonlySet<AssetName> = new Set<AssetName>([
   'fence.light', 'prop.bench', 'prop.crate', 'prop.debris', 'prop.carcass', 'prop.left',
   // home/world-enclosure: every piece of its ground stands still and is repeated.
   'world.rock', 'world.rock.joint', 'world.parapet', 'world.boulder', 'world.hedge', 'world.hedge.joint', 'world.bed', 'world.bamboo', 'world.log', 'world.ground',
-  'world.bales', 'world.trace', 'world.meat', 'world.sail', 'world.ribs', 'world.lamp.bulb', 'world.stall', 'world.shed', 'world.gate.staff', 'prop.bin', 'prop.sign.exhibit',
+  'world.bales', 'world.trace', 'world.meat', 'world.puddle', 'world.sail', 'world.ribs', 'world.lamp.bulb', 'world.stall', 'world.shed', 'world.gate.staff', 'prop.bin', 'prop.sign.exhibit',
   'world.board', 'world.glass', 'world.slip', 'world.bridge', 'world.bridge.deck', 'world.skip', 'world.pallets', 'world.cart', 'world.tank', 'world.barrow', 'world.lamp.yard', 'world.lamp.wall',
 ])
 
