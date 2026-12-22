@@ -323,8 +323,8 @@ export interface CheckpointView {
  */
 export interface GateLeave {
   readonly since: Tick
-  /** You as you passed. */
-  readonly from: { readonly at: Vec2; readonly yaw: number; readonly pitch: number }
+  /** You as you passed; `pace` in metres a second. */
+  readonly from: { readonly at: Vec2; readonly yaw: number; readonly pitch: number; readonly pace: number }
   /** What was after you as you passed, which hits the shut leaves: the big one, or an animal of a pack. Absent: nothing was. */
   readonly after?: 'headline' | ActorId
 }

@@ -412,7 +412,7 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
   events.push({ kind: 'armed', rounds: level.start.rounds }, { kind: 'rollCall', lines: level.rollCall })
   // Stranger F (round ten, both parks: "just after taking the map, the view pointed at the sky"): the look
   // you took the map with is kept, pitch too; the cut's level look snapped a player looking down at it upward.
-  const player = { ...b.save.snapshot.player, at: b.player.at, yaw: b.player.yaw, pitch: b.player.pitch, sprintLeft: b.player.sprintLeft }
+  const player = { ...b.save.snapshot.player, at: b.player.at, yaw: b.player.yaw, pitch: b.player.pitch, sprintLeft: b.player.sprintLeft, ...(b.player.winded === true ? { winded: true as const } : {}) }
   // 05 rule 1: the dead man's rifle lies by the map, part loaded; the same hand takes both. 05 rule 3: the
   // detail is with you, but for a man the cut cut off, who waits at his station.
   const sneak: BreachState = {

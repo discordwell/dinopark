@@ -283,7 +283,7 @@ export const TOWN_GATE = {
  * itself, no input asked and none heard, nothing able to hurt you: your walk goes on out of the gap, the leaves come together
  * behind you, you look back, and what was after you as you passed hits the other side. Seconds are from the pass.
  * - `seconds`: the night ends this long after it, `struck` with something after you, `quiet` with nothing.
- * - `walk`: you go on to `out` metres past the gate's line on the town's side, over `seconds`, starting faster and ending slower by `ease` of the mean pace.
+ * - `walk`: you go on to `out` metres past the gate's line on the town's side, over `seconds`, from the pace you came at to a stop.
  * - `leaves`: they slide from the piers from `from` and meet at `to`.
  * - `look`: your eyes come level and along your way within `ahead`, and turn back to the gate from `from` to `to`, `pitch` radians up. Facing the park
  *   already (backing out, within `backing` radians of it), they stay on it.
@@ -296,7 +296,7 @@ export const TOWN_GATE = {
  */
 export const GATE_LEAVE = {
   seconds: { struck: 4, quiet: 3.3 },
-  walk: { out: 6.5, seconds: 2.1, ease: 0.3 },
+  walk: { out: 6.5, seconds: 2.1 },
   leaves: { from: 0.9, to: 2 },
   look: { ahead: 0.45, from: 1.1, to: 1.9, pitch: 0.12, backing: 1.05 },
   after: { big: 30, pack: 20 },

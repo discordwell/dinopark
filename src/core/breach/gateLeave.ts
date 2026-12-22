@@ -50,7 +50,7 @@ export function passGate(level: GateLevel, b: BreachState, events: GameEvent[]):
   if (lasts({ after: by }) <= 0) return null
   const { at, yaw, pitch } = b.player
   events.push({ kind: 'gatePassed', at: level.way.town.gate.at })
-  const leaving: GateLeave = { since: b.tick, from: { at, yaw, pitch }, ...(by === undefined ? {} : { after: by }) }
+  const leaving: GateLeave = { since: b.tick, from: { at, yaw, pitch, pace: b.player.stance === 'sprint' ? PLAYER.sprint : PLAYER.walk }, ...(by === undefined ? {} : { after: by }) }
   // The paper comes down and nothing is held: there is nothing more to do with your hands.
   return { ...b, leaving, holding: null, noises: [], map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null } }
 }
@@ -69,8 +69,10 @@ const turned = (from: number, to: number, k: number): number => wrapAngle(from +
 export function leavingPose(way: Pick<WayLevel, 'town'>, l: GateLeave, t: number, struck = false): { readonly at: Vec2; readonly yaw: number; readonly pitch: number } {
   const { walk, look } = GATE_LEAVE
   const start = gateFrame(way, l.from.at)
-  const gone = share(t, 0, walk.seconds)
-  const k = gone + walk.ease * gone * (1 - gone)
+  // On from the pace you came at, to a stop.
+  const u = share(t, 0, walk.seconds)
+  const pace = (l.from.pace * walk.seconds) / (start.out + walk.out)
+  const k = pace * u * (1 - u) * (1 - u) + smooth(u)
   const { hit } = GATE_LEAVE
   const started = struck ? hit.recoil * smooth(share(t, hit.at, hit.at + 0.2)) : 0
   const at = fromGateFrame(way, start.across * (1 - k), start.out + (-walk.out - start.out) * k - started)

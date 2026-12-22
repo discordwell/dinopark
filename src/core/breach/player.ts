@@ -65,7 +65,7 @@ export function stride(player: PlayerState, input: FirstPersonInput, dt: number)
   const sprintLeft = wantsSprint
     ? player.sprintLeft - sprintTime
     : Math.min(PLAYER.sprintSeconds, player.sprintLeft + PLAYER.sprintRecoverPerSecond * dt)
-  const spent = PLAYER.secondWindSeconds > 0 && (player.winded === true ? sprintLeft < PLAYER.secondWindSeconds - 1e-9 : sprintLeft <= 0)
+  const spent = PLAYER.secondWindSeconds > 0 && (player.winded === true ? sprintLeft < PLAYER.secondWindSeconds - 1e-9 : sprintLeft <= 1e-9)
   const winded = spent ? true : undefined
   const stance: Stance = input.crouch ? 'crouch' : sprintTime > 0 ? 'sprint' : 'walk'
   const pace = input.crouch ? PLAYER.crouch : PLAYER.walk
