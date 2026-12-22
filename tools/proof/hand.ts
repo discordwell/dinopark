@@ -429,6 +429,14 @@ async function perform(op: string, q: URLSearchParams): Promise<string> {
       writeFileSync(file, await page.evaluate(() => JSON.stringify((window as unknown as { __played: unknown }).__played)))
       return file
     }
+    // Trial branch only: where the builder stands and what is near, for whoever made the place and plays it to mend it.
+    case 'where': return page.evaluate(() => {
+      const game = window.__dino?.state().game
+      if (game?.act !== 'breach') return JSON.stringify({ act: game?.act })
+      const { player: p, actors, rounds, prowl, rooms, tick } = game.breach
+      const near = actors.filter((a) => a.mode !== 'dead' && Math.hypot(a.at.x - p.at.x, a.at.z - p.at.z) < 45).map((a) => [a.pack ?? -1, a.at.x, a.at.z, a.feet ?? 0, a.mode, prowl?.find((m) => m.pack === a.pack)?.knows ?? '', a.prowl?.does ?? '', a.kind])
+      return JSON.stringify({ act: 'breach', tick, x: p.at.x, z: p.at.z, y: p.feet ?? 0, yaw: p.yaw, under: p.underground, rounds, hurt: game.breach.hurt !== undefined, near, rooms: rooms?.zones.map((z) => [z.thrownAt ?? 0, z.wheels]), party: game.breach.dead.length })
+    })
     case 'player': {
       // For hand.check.ts alone (HAND_CHECK=1): where the player stands and faces, and the night's tick, which a person
       // never reads as numbers.
