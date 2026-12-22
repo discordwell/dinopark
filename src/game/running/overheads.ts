@@ -26,6 +26,8 @@ const CSS = `
 .run-hand div{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .run-hand .bad{color:#c0341f}
 .run-hand svg{width:19px;height:19px;flex:none}
+.run-tip{position:absolute;left:0;top:0;max-width:230px;background:#123849;color:#fff8e0;border-radius:9px;padding:6px 10px;font:600 13px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
+.run-tip[hidden]{display:none}
 .run-flash{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px;animation:run-flash .26s ease-out both}
 @keyframes run-flash{from{scale:.3;opacity:1}35%{scale:1.15;opacity:1}to{scale:.8;opacity:0}}
 `
@@ -66,6 +68,8 @@ export interface ThoughtAt {
 /** At most this many thoughts at once, each up this long; the glad ones give way to the others. */
 const THOUGHTS = 7
 const THOUGHT_SECONDS = 2.2
+/** A bubble's box over its foot, in pixels (.run-thought). */
+const BUBBLE = { half: 16, height: 39 }
 const FLOAT_SECONDS = 1.6
 /** A thought the same as one this near (metres) is not shown beside it: a full platform thinks one thing. */
 const ALIKE = 40
@@ -81,6 +85,10 @@ export interface Overheads {
   money(key: string, x: number, z: number, m: number): void
   /** The lines beside what is in hand, or null: under the foot of its ground, or at its right corner where the advisor would lie over them. */
   hand(lines: readonly HandLine[] | null, foot: { x: number; y: number } | null, side: { x: number; y: number } | null): void
+  /** The thought drawn at a point of the page, or null. */
+  thoughtAt(x: number, y: number): Thought | null
+  /** What the thing pointed at means, beside the pointer; null: nothing is. */
+  tip(text: string | null, x: number, y: number): void
   /** Somebody takes a picture (world metres). */
   flash(x: number, z: number): void
   say(line: { readonly icon: SaysIcon; readonly text: string } | null): void
@@ -102,10 +110,14 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
   overlay.append(saidEl)
   const handEl = Object.assign(document.createElement('div'), { className: 'run-hand', hidden: true })
   el.append(handEl)
+  const tipEl = Object.assign(document.createElement('div'), { className: 'run-tip', hidden: true })
+  tipEl.setAttribute('role', 'tooltip')
+  overlay.append(tipEl)
   let handHtml = ''
   let line: { readonly icon: SaysIcon; readonly text: string } | null = null
 
-  const thoughts: { el: HTMLElement; id: number; thought: Thought; x: number; z: number; left: number }[] = []
+  /** `at`: where it was last drawn, the foot of its bubble. */
+  const thoughts: { el: HTMLElement; id: number; thought: Thought; x: number; z: number; left: number; at: { x: number; y: number } | null }[] = []
   const floats: { el: HTMLElement; x: number; z: number; left: number }[] = []
   const flashes: { el: HTMLElement; left: number }[] = []
   const till = new Map<string, { x: number; z: number; m: number; left: number }>()
@@ -128,7 +140,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       const e = Object.assign(document.createElement('div'), { className: 'run-thought' })
       e.innerHTML = bubble(t.thought)
       el.append(e)
-      thoughts.push({ el: e, ...t, left: THOUGHT_SECONDS })
+      thoughts.push({ el: e, ...t, left: THOUGHT_SECONDS, at: null })
     },
     money(key, x, z, m) {
       const side = `${key}:${m < 0 ? 'out' : 'in'}`
@@ -146,6 +158,18 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       const under = foot && foot.y + 12 + h < innerHeight - ADVISOR ? { x: foot.x - w / 2, y: foot.y + 12 } : null
       const to = under ?? (side ? { x: side.x + 14, y: side.y - h / 2 } : { x: at.x - w / 2, y: at.y })
       handEl.style.transform = `translate(${Math.min(innerWidth - w - 8, Math.max(8, to.x)).toFixed(0)}px, ${Math.min(innerHeight - ADVISOR - h, Math.max(8, to.y)).toFixed(0)}px)`
+    },
+    thoughtAt(x, y) {
+      // The last drawn lies on top.
+      const t = thoughts.findLast(({ at }) => at !== null && Math.abs(at.x - x) <= BUBBLE.half && y >= at.y - BUBBLE.height && y <= at.y)
+      return t?.thought ?? null
+    },
+    tip(text, x, y) {
+      tipEl.hidden = text === null
+      if (text === null) return
+      if (tipEl.textContent !== text) tipEl.textContent = text
+      const w = tipEl.offsetWidth, h = tipEl.offsetHeight
+      tipEl.style.transform = `translate(${Math.min(innerWidth - w - 8, x + 16).toFixed(0)}px, ${(y + 18 + h < innerHeight - 1.6 * ADVISOR ? y + 18 : y - h - 12).toFixed(0)}px)`
     },
     flash(x, z) {
       const p = toScreen(x, z, 4)
@@ -170,7 +194,8 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
         if (now) { t.x = now.x; t.z = now.z }
         if (t.left <= 0) { t.el.remove(); thoughts.splice(i, 1); continue }
         const p = toScreen(t.x, t.z, 3)
-        place(t.el, p && !covered(p.x, p.y - 20) ? p : null, 0)
+        t.at = p && !covered(p.x, p.y - 20) ? p : null
+        place(t.el, t.at, 0)
       }
       for (let i = flashes.length - 1; i >= 0; i--) if ((flashes[i]!.left -= seconds) <= 0) flashes.splice(i, 1)[0]!.el.remove()
       for (const [key, t] of till) {
@@ -207,6 +232,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
     dispose() {
       style.remove()
       el.remove()
+      tipEl.remove()
       saidEl.remove()
     },
   }

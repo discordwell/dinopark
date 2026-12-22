@@ -6,29 +6,28 @@
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { ICE_AGE, LAND, ROUNDS, TOWER, type PartyId } from '../../core/data/frontBack.ts'
 import { MOVE_LINES } from '../../core/data/theMove.ts'
-import { RUN_CLOCK } from '../../core/data/running.ts'
+import { RUN_CLOCK, RUN_ROUNDS } from '../../core/data/running.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { caseOf } from '../../core/control/cases.ts'
 import { commander } from '../../core/control/commanders.ts'
 import { playEscape } from '../../core/control/escape.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
 import type { Case, CaseKind } from '../../core/control/state.ts'
-import { TURNS, buildingsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
+import { TURNS, buildingsOf, isPath, occupiedRoom, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import { palette } from '../../core/frontback/view.ts'
 import { DAY_TICKS, GATE_FROM, GATE_TO, OPEN_TICKS, hourAt, ofDay } from '../../core/running/clock.ts'
 import { moreDraw, type More } from '../../core/running/advice.ts'
-import { dueEscape } from '../../core/running/escapes.ts'
-import { offM } from '../../core/running/offers.ts'
+import { dueEscape, threatNow } from '../../core/running/escapes.ts'
 import { askOf } from '../../core/running/rounds.ts'
 import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type RunStart } from '../../core/running/step.ts'
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
 import { animalView, askView, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LONG_WALK, RUN_FIRST, RUN_NEED, STAMP_UNDER, THREAT_IS, asName } from '../../core/view/runWords.ts'
-import { FB_IDLE, fbFrame, heldAction, heldCorner, letterNote as noteOf, penClickedThrough, screenAdvice, sectionsOpening, shutOf, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
+import { BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LONG_WALK, NO_DICE_MEANS, POINTED, RUN_FIRST, RUN_NEED, SALE_SAYS, STAMP_UNDER, THREAT_IS, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
+import { FB_IDLE, fbFrame, heldAction, heldCorner, letterNote as noteOf, penClickedThrough, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
-import { MENDED_NOW, STAR_EARNED, nearMissNeeds } from '../../core/view/fbWords.ts'
+import { LETTER, MENDED_NOW, STAR_EARNED, animalName, nearMissNeeds } from '../../core/view/fbWords.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { cellCentre } from '../builder/fbScene.ts'
@@ -92,6 +91,10 @@ const M = CELL_WORLD_METRES
 const ASKED_GAP = 6
 /** Seconds of rain after an escape in it is over. */
 const SHOWER_SECONDS = 14
+/** A tower's roof badge: metres over the ground at its top, and pixels to each side of its middle. */
+const TOWER_TOP = 18, TOWER_WIDE = 30
+/** Seconds a sum the post brought stands beside the purse. */
+const SUM_SECONDS = 7
 /** Seconds a line of the assistant's chat stands before the next. */
 const CHAT_SECONDS = 7
 
@@ -125,6 +128,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   let stamped: { stamp: 'met' | 'late' | 'bridge' | 'missed'; party: PartyId; until: number } | null = null
   /** The advisor's lines that wait for the post to be read. */
   const chat: string[] = []
+  /** Money that came or went with the post and is still to be said, the first of it up until `sumTo`. */
+  const sums: { readonly m: string; readonly for: string; readonly good: boolean }[] = []
+  let sumTo = 0
   /** Until when the line he said last stands: two that came together were one, the first unread. */
   let chatTo = 0
 
@@ -187,9 +193,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
    * With something in hand the way to it is paid from the same cash, so then every dollar million counts.
    */
   const parkNow = (): FbPark => {
-    // With DinoTopia's animal in hand, what is off its price counts as cash, as the click will take it (offers.ts).
-    const off = held?.kind === 'part' && held.part.type === 'pen' ? offM(run, held.part.species) : 0
-    const cash = cashOf(run) + off
+    const cash = cashOf(run)
     const key = `${prices(run.park).filter((p) => p <= cash).length}:${held ? Math.floor(cash) : ''}`
     if (!read || read.of !== run.park || read.key !== key) read = { of: run.park, key, park: { ...run.park, cashM: cash } }
     return read.park
@@ -204,8 +208,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const overlay = Object.assign(document.createElement('div'), { className: 'overlay' })
   document.body.append(overlay)
   const sound = createRunSound(options.headless ?? false)
-  const pointer = { x: 0, y: 0 }
-  const onPointer = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY }
+  /** `plan`: the pointer is over the plan itself, not over a panel. */
+  const pointer = { x: 0, y: 0, plan: false }
+  const onPointer = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.plan = e.target === stage.renderer.domElement }
   window.addEventListener('pointermove', onPointer, { capture: true })
   window.addEventListener('pointerdown', onPointer, { capture: true })
 
@@ -369,6 +374,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const setSpeed = (i: number): void => {
     paused = false
     speed = i
+    hud.hurry()
     sound?.play('ui.click', 0.7)
   }
   const pause = (): void => {
@@ -377,7 +383,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   }
   const letterAgain = (): void => {
     if (!hud.empty() || run.stage !== 'rounds' || run.letterAt !== null || run.park.over) return
-    postLetter(run.park.round, null)
+    postLetter(run.park.round)
   }
   const hud = createHud(overlay, {
     pause,
@@ -431,9 +437,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   // ---------------------------------------------------------------- the clock's news
 
-  function postLetter(round: number, grantM: number | null): void {
+  function postLetter(round: number): void {
     const spec = ROUNDS[round]!
-    hud.post({ html: letterNote(spec.partyId, spec.guests, run.park.deadline, grantM ?? 0, noteOf(run.park, spec.partyId), sectionsOpening(run.park)), seconds: 15, slows: true, clears: true })
+    hud.post({ html: letterNote(spec.partyId, spec.guests, run.park.deadline, RUN_ROUNDS[round]!.grantM * run.park.grantShare, noteOf(run.park, spec.partyId), sectionsOpening(run.park)), seconds: 15, slows: true, clears: true })
   }
   const once = (key: string, text: string, seconds: number): void => {
     if (saidOnce.has(key)) return
@@ -445,7 +451,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if ('chat' in s) chat.push(s.chat.text)
       else {
         const { card } = s
-        hud.post({ html: newsNote(card.print, run.move?.month ?? 0, card.head, card.text), seconds: 14, slows: true, shown: () => {
+        // The notice says why the year is worth playing, too (play-run-2: "Keep earning for what?").
+        hud.post({ html: newsNote(card.print, run.move?.month ?? 0, card.head, card.id === 'clock' ? `${card.text} ${CLOSING_LINE}` : card.text), seconds: 14, slows: true, shown: () => {
           sound?.play(card.id === 'goodNews' ? 'move.good' : card.id === 'badNews' ? 'move.bad' : card.id === 'resorts' ? 'move.island' : 'move.clock')
           if (card.id !== 'clock') return
           closingShown = true
@@ -458,12 +465,22 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     switch (e.kind) {
       case 'letter':
         stamped = null
-        postLetter(e.round, e.grantM)
+        postLetter(e.round)
+        break
+      case 'party':
+        sums.push(WITH_THE_POST.party(LETTER[ROUNDS[e.round]!.partyId].from, e.m))
+        sound?.play('ui.cash')
+        break
+      case 'lanes':
+        sums.push(WITH_THE_POST.lanes(namesOf(e.pens.map((id) => penById(run.park, id)?.name ?? '')), e.m))
+        break
+      case 'sale':
+        chat.push(SALE_SAYS(animalName(e.species).toLowerCase()))
         break
       case 'stamp': {
         const party = ROUNDS[e.round]!.partyId
         stamped = { stamp: e.stamp, party, until: e.stamp === 'met' || e.stamp === 'missed' ? Infinity : clock + 9 }
-        hud.post({ html: stampNote(party, e.stamp, e.counted, e.demand, STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand))), seconds: 8, slows: false })
+        hud.post({ html: stampNote(party, e.stamp, e.counted, e.demand, STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand), e.paysM)), seconds: 8, slows: false })
         break
       }
       case 'night':
@@ -497,7 +514,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         if (e.news === 'closure') says(['goodNews', 'badNews', 'clock'])
         else if (e.news === 'resorts') says(['resorts'])
         else if (e.news === 'lease') hud.post({ html: newsNote('lease', run.move?.month ?? 0, null, MOVE_LINES.lease.text), seconds: 12, slows: true, shown: () => sound?.play('move.lease') })
-        else chat.push(MOVE_LINES[e.news].text)
+        else {
+          chat.push(MOVE_LINES[e.news].text)
+          if (e.news === 'noDice') chat.push(NO_DICE_MEANS)
+        }
         break
       case 'offer':
         sound?.play('ui.letter')
@@ -570,6 +590,21 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     return s ? { says: s, at: cellCentre(asked.cell) } : null
   }
 
+  /** What the picture under the pointer means: a thought, a tower that earns less, the lab with its light (three nobody could read, 2026-12-22). */
+  const pointedAt = (): string | null => {
+    if (!pointer.plan || held || !building()) return null
+    const thought = over_.thoughtAt(pointer.x, pointer.y)
+    if (thought) return POINTED.thoughts[thought]
+    for (const t of reading(run.park).towers) {
+      const pen = !t.shared && t.tag !== null ? undefined : penById(run.park, t.pen)
+      if (!pen) continue
+      const { x, z } = cellCentre(penEnds(pen).front), foot = screen.screenOf(x, z, 0), top = screen.screenOf(x, z, TOWER_TOP)
+      if (foot && top && pointer.y <= foot.y && pointer.y >= top.y - TOWER_WIDE && Math.abs(pointer.x - top.x) <= TOWER_WIDE) return POINTED.tower(towerCard(run.park, pen.id).sees ?? '')
+    }
+    const cell = screen.hover(), lab = occupiedRoom(run.park)
+    return cell !== null && run.park.owner[cell] === lab.id && lab.kind === 'lab' ? POINTED.lab : null
+  }
+
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
     const free = building()
     const at = screen.hover()
@@ -585,9 +620,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const frame: FbFrame = {
       ...base,
       palette: base.palette.map((p) => {
-        if (p.part.type !== 'pen') return p
-        const off = offM(run, p.part.species), hinted = p.hinted || more?.species === p.part.species || off > 0
-        return off > 0 || hinted !== p.hinted ? { ...p, hinted, priceM: p.priceM - off, affordable: p.affordable && cashOf(run) >= p.priceM - off } : p
+        const hinted = p.hinted || (p.part.type === 'pen' && more?.species === p.part.species)
+        return hinted === p.hinted ? p : { ...p, hinted }
       }),
       ...(named ? { suggested: named } : {}),
       line: walk < 0.9 ? LONG_WALK(1 - walk) : closingShown && run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? CLOSING_LINE : (base.need.kind === 'open' ? shortOf(run, more) : null) ?? RUN_NEED[base.need.kind] ?? base.line,
@@ -604,7 +638,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
       park, frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming, morning: false,
-      running: { panels: hud.panels, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, crossed, gain: (before, after) => drawsOf(after) - drawsOf(before) },
+      running: { panels: hud.panels, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, gain: (before, after) => drawsOf(after) - drawsOf(before) },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
@@ -622,8 +656,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     hud.frame({
       ask: askView(run), shut: shut ? shutLine(park, shut) : null, calendar: calendarOf(run), today: Math.min(1, ofDay(run.tick) / DAY_TICKS), hour: hourAt(run.tick),
       byNow: yesterday ? byNow(yesterday, run.tick) : null, why: whyToday(run), counted: run.stage === 'rounds' ? run.today.counted : run.today.guests,
-      cashM: cashOf(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: threatView(run, quiet)?.needle ?? null, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : speed,
-      closing, offer: closing ? offerView(run) : null, landing: closing?.canMove ? MOVE_WORDS.moveDoes(landingOf(run.seed, cashOf(run)).priceM, landingOf(run.seed, cashOf(run)).leftM) : null, stampedNow: stamped,
+      cashM: cashOf(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run, quiet) : null, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : hud.slows() ? 0 : speed,
+      // The question waits while something is in hand: it lay over the ground being built on (play-run-3).
+      closing, offer: closing && !held ? offerView(run) : null, came: sums[0] ?? null, landing: closing?.canMove ? MOVE_WORDS.moveDoes(landingOf(run.seed, cashOf(run)).priceM, landingOf(run.seed, cashOf(run)).leftM) : null, stampedNow: stamped,
     }, seconds)
     for (const p of people.at()) if (p.party.thought && p.party.thought !== 'home' && run.tick - p.party.thoughtAt < 3 && !thought.has(p.party.id * 100 + p.party.seen.length)) {
       thought.add(p.party.id * 100 + p.party.seen.length)
@@ -632,6 +667,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const said = saidNow()
     if (!said) asked = null
     over_.say(said?.says ?? null)
+    over_.tip(said ? null : pointedAt(), pointer.x, pointer.y)
     const where = new Map(people.at().map((p) => [p.party.id, p]))
     over_.frame(seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => hud.panels.some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && x > r.left - 14 && x < r.right + 14 && y > r.top - 10 && y < r.bottom + 10 }))
     // A shower comes with an escape in the rain, and passes a while after.
@@ -683,9 +719,17 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       while (owed >= 1 && runs(run)) { tickRun(run); owed--; escapes() }
       if (!runs(run)) owed = 0
     } else owed = 0
+    if (run.stage === 'moved') {
+      // The zoo stands as it was seen last until the next screen takes its place (play-run-3: "the park vanished", "Day 9", "Click the sale sign").
+      over = true
+      stage.render()
+      return options.onMoved?.(run)
+    }
     const news = run.told > heardTo ? run.events.slice(heardTo - run.told) : []
     heardTo = run.told
     for (const e of news) hear(e)
+    if (sums.length && sumTo === 0) sumTo = clock + SUM_SECONDS
+    else if (sums.length && clock >= sumTo) { sums.shift(); sumTo = 0 }
     if (chat.length && hud.empty() && clock >= chatTo) {
       chatTo = clock + CHAT_SECONDS
       screen.react(chat.shift()!, CHAT_SECONDS)
@@ -696,7 +740,6 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     giveEscape()
     if (over) return
     if (run.cut) { over = true; options.onCut?.(run) }
-    else if (run.stage === 'moved') { over = true; options.onMoved?.(run) }
   }
   let raf = 0
   let last = performance.now()

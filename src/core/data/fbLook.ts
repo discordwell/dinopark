@@ -35,6 +35,8 @@ export const FB_VIEW = {
   introBeatSeconds: 5,
   /** Round twenty-four: the owner's line stands this long before the advisor's tower move takes the chat after it. [builder's guess] */
   ownerThenMoveSeconds: 8,
+  /** On the running clock, a long line of his is put away after its letters at this many a second. */
+  readCharsPerSecond: 20,
   /**
    * The move (round twenty-two): seconds a chat line stands alone before a card said after it opens, so the lease
    * ("Great news! ...") is read, with its print, before the resorts card. [builder's guess]
