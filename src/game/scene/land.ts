@@ -86,8 +86,6 @@ export function createLand(land: Ground['land'], look: Look = 'breach'): LandPic
   group.name = 'look.land'
   const { min } = land.bounds
   const n = Math.round(PATCH / LAND.step)
-  // From above a square of two metres is as good as four of one, and a whole park of them is a quarter as many.
-  const coarse = look === 'builder' ? 2 : 1
   const cols = Math.ceil((g.cols - 1) / n)
   const rows = Math.ceil((g.rows - 1) / n)
   const fields = surfaceFields(g)
@@ -110,13 +108,32 @@ export function createLand(land: Ground['land'], look: Look = 'breach'): LandPic
     if (w.kind === 'stream') for (let k = 0; k + 1 < w.at.length; k++) put(w.at[k]![0], w.at[k]![1], (m) => water(m, w, k))
     if (w.kind === 'steps') put(w.at[0]![0], w.at[0]![1], (m) => steps(m, w))
   }
+  /**
+   * Whether two metres square of ground is as good drawn whole: one kind of ground, and so near a plane that its neighbours' edges
+   * meet it. From above (the day's picture, all of a park at once) it always is.
+   */
+  const kinds = [g.out, fields.pave, fields.earth, fields.gravel, fields.bed]
+  const whole2 = (i: number, j: number): boolean => {
+    if (i + 2 >= g.cols || j + 2 >= g.rows) return false
+    if (look === 'builder') return true
+    const k = j * g.cols + i
+    const at = [k, k + 1, k + 2, k + g.cols, k + g.cols + 1, k + g.cols + 2, k + 2 * g.cols, k + 2 * g.cols + 1, k + 2 * g.cols + 2]
+    for (const f of kinds) for (const q of at) if (f[q]! < 0 !== f[k]! < 0) return false
+    const h = g.out[k]! < 0 ? g.floor : g.top
+    const [a, b, c, d] = [h[at[0]!]!, h[at[2]!]!, h[at[6]!]!, h[at[8]!]!]
+    const off = Math.max(Math.abs(h[at[1]!]! - (a + b) / 2), Math.abs(h[at[3]!]! - (a + c) / 2), Math.abs(h[at[5]!]! - (b + d) / 2), Math.abs(h[at[7]!]! - (c + d) / 2))
+    return off < 0.025 && Math.abs(h[at[4]!]! - (a + b + c + d) / 4) < 0.05
+  }
   const made = new Map<number, T.Mesh>()
   const make = (k: number): void => {
     if (made.has(k)) return
     const [pi, pj] = [k % cols, Math.floor(k / cols)]
     const m = new Cut(press)
-    for (let j = pj * n; j < Math.min(g.rows - 1, (pj + 1) * n); j += coarse)
-      for (let i = pi * n; i < Math.min(g.cols - 1, (pi + 1) * n); i += coarse) square(m, g, fields, i, j, coarse)
+    for (let j = pj * n; j < Math.min(g.rows - 1, (pj + 1) * n); j += 2)
+      for (let i = pi * n; i < Math.min(g.cols - 1, (pi + 1) * n); i += 2) {
+        if (whole2(i, j)) square(m, g, fields, i, j, 2)
+        else for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) square(m, g, fields, i + di, j + dj, 1)
+      }
     for (const draw of on[k]!) draw(m)
     const mesh = m.finish(false)
     mesh.name = `patch:land:${pi},${pj}`
@@ -321,13 +338,13 @@ function thicket(m: Cut, g: Ground, s: LandStand, r: () => number): void {
     const y = surfaceAt(g, x, z) - 0.05
     const base: [number, number, number, number] = [y * 1024, 0, 0, 0]
     const [tall, wide] = [s.top * (k === 0 ? 0.94 : 0.7 + 0.2 * r()), 0.8 + 0.35 * r()]
-    const n = k === 0 ? 9 : 7
+    const n = k === 0 ? 7 : 5
     for (let i = 0; i < n; i++) {
       const b = (i / n) * 6.283 + r() * 0.5
       const inner = i % 3 === 0
       const [h, w] = [tall * (inner ? 1 : 0.76) * (0.88 + r() * 0.2), wide * (inner ? 0.6 : 1.05) * (0.86 + r() * 0.26)]
       const [sn, cs] = [Math.sin(b), Math.cos(b)]
-      const broad = 0.17 + r() * 0.08
+      const broad = 0.21 + r() * 0.09
       const at = (t: number, v: number, side: number): V => [x + sn * w * t + cs * side, y + v * h, z + cs * w * t - sn * side]
       for (const side of [-1, 1]) {
         const ink = inks[(i + (side > 0 ? 1 : 0)) % 3]!
