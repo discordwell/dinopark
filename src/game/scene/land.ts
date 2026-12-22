@@ -9,7 +9,8 @@
 import * as T from 'three'
 import { Cut, lookStock, random, tile, type V } from '../../assets/looks/brochure/index.ts'
 import type { Look } from '../../contract/assets.ts'
-import type { LandCrossing, LandRun, LandStand, LandWay } from '../../contract/land.ts'
+import type { LandCrossing, LandLevel, LandRun, LandStand, LandWay } from '../../contract/land.ts'
+import type { SceneryView } from '../../contract/view.ts'
 import { LAND } from '../../core/data/land.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { alongWay, groundOf, noise, sampleAt, sidesOf, surfaceAt, type Ground } from '../../core/land/ground.ts'
@@ -662,3 +663,7 @@ function steps(m: Cut, w: LandWay): void {
     }
   }
 }
+
+/** The pens whose floor the night draws as the day's exhibit: not a sunk one, whose ground is the land's own (the map keeps every pen's). */
+export const penFloors = (land: LandLevel, pens: SceneryView['pens']): SceneryView['pens'] =>
+  pens?.filter((p) => !land.pits.some((q) => q.y < 0 && (q.pen as number | undefined) === (p.pen as number)))

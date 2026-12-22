@@ -6,14 +6,12 @@
 import type { BreachState } from '../../contract/breach.ts'
 import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { SiteCell } from '../../contract/ids.ts'
-import type { EntityView, FirstPersonView, LampView, MapGround, RailCap, SceneryView, Vec3 } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, LampView, RailCap, SceneryView, Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { LAND } from '../data/land.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { groundOf, noise, sampleAt, sideOf, surfaceAt, surfaceKind, type Ground } from '../land/ground.ts'
-import { cellCentreWorld } from '../ids.ts'
 import { entity, v3 } from './parkPlan.ts'
 
 const within = (land: LandLevel, p: { readonly x: number; readonly z: number }): boolean =>
@@ -195,23 +193,6 @@ const FROM_EYE = /:(muzzle|tracer|spark|blood)$/
 /** What gives its own height already: the keeper rooms' pieces, above and below (roomView.ts), and the houses (builtView.ts). */
 const OWN_HEIGHT = /^(zone\d|room:|built:|lamp:(bed|mast|built):)/
 
-const paperMemo = new WeakMap<BreachLevel, readonly MapGround[]>()
-
-/** The map's cells with no water of the flat night's inside the rim: the land's own stream is drawn there. */
-function paperGround(level: BreachLevel, flat: readonly MapGround[]): readonly MapGround[] {
-  let ground = paperMemo.get(level)
-  if (ground === undefined) {
-    const m = level.cellWorldMetres
-    const { min, max } = level.land!.bounds
-    ground = flat.map((k, i) => {
-      const p = cellCentreWorld(i as SiteCell, m)
-      return k === 'water' && p.x > min.x && p.x < max.x && p.z > min.z && p.z < max.z ? 'meadow' : k
-    })
-    paperMemo.set(level, ground)
-  }
-  return ground
-}
-
 /** The frame on the land. `flat` has its animals (and their eyes) and its camera at their heights already (firstPersonView). */
 export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonView): FirstPersonView {
   const { land } = level
@@ -233,7 +214,6 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
   const posts = land.lamps.map((l, i) => entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, here(l.at), l.at.z), { clip: l.on ? 'on' : 'dead' }))
   return {
     ...flat,
-    ...(flat.hud.map === null ? {} : { hud: { ...flat.hud, map: { ...flat.hud.map, ground: paperGround(level, flat.hud.map.ground) } } }),
     entities: [...entities, ...posts],
     lamps,
     ...(flat.mends === undefined ? {} : { mends: flat.mends.map((p) => up(p, here(p))) }),

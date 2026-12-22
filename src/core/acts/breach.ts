@@ -333,7 +333,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (b.rooms !== undefined && events.some((e) => e.kind === 'roomEntered')) {
     const zone = b.rooms.zones.findIndex((z) => z.enteredAt === b.tick)
     const night = b.mapNight
-    if (zone >= 0) b = { ...b, rooms: { ...b.rooms, last: { zone, snapshot: snapshotOf(b), gun: night?.gun ?? 'rifle', ...(night?.holstered === undefined ? {} : { holstered: night.holstered }) } } }
+    if (zone >= 0) b = { ...b, rooms: { ...b.rooms, last: { zone, snapshot: snapshotOf(b), gun: night?.gun ?? 'rifle', hands: b.hands!, ...(night?.holstered === undefined ? {} : { holstered: night.holstered }) } } }
   }
   // lane/way (R178 (4)): under the map's night the night ends at the town's gate, open; R222: as it shuts behind you.
   if (mapNightOn(level) && outAtTheGate(level, b)) {

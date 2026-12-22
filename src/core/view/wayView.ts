@@ -100,7 +100,6 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
         return { x: mid.x / m, y: mid.z / m, name: ZONE_NAME, ...radiusOf(level), ...onPaper(level, r.loop) }
       }),
     ],
-    ...(level.rooms === undefined ? {} : { hatches: level.rooms.flatMap((r) => r.hatches.map((h) => ({ x: h.at.x / m, y: h.at.z / m, gate: { x: h.gate.at.x / m, y: h.gate.at.z / m } }))) }),
     points,
     lesson,
     pressM,

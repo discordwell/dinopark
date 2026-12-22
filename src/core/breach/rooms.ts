@@ -393,6 +393,8 @@ export function atTheRoomAgain(b: BreachState, level: BreachLevel): BreachState 
     phase: 'crossing', holding: null, party: [], trail: [], noises: [],
     map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null },
     doorSince: null,
+    // R238: the gun lowered, with the rounds it and the coat had; what lay loose and was taken since lies there again.
+    hands: { ...last.hands, raised: 0, steady: 0, hammer: 0, open: 0, looked: 0 },
     rooms: { ...rooms, zones },
     ...(night === undefined ? {} : { mapNight: { ...(hands as typeof night), gun: last.gun, ...(last.holstered === undefined ? {} : { holstered: last.holstered }) } }),
   }

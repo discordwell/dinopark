@@ -3,13 +3,12 @@
  * them): where its machine stands, its pens' fences with their keeper's gates, and its state as the night begins. Made as
  * lane/room's prototype of one zone, 2026-12-20; the prototype itself went on 2026-12-22, every zone having its room.
  */
-import type { PlayerState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { SiteCell, Tick } from '../../contract/ids.ts'
-import type { RoomHatch, RoomLevel, RoomNight } from '../../contract/room.ts'
+import type { RoomLevel, RoomNight } from '../../contract/room.ts'
 import type { Collider } from '../geom/shapes.ts'
 import { KEEPER_GATE, ROOM } from '../data/room.ts'
-import { add, distance, dot, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, dot, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
 import { gateInside, type Door } from '../../level/geometry.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -41,38 +40,6 @@ export function mainGate(door: Door, m: number): { readonly at: Vec2; readonly o
   const a = cellCentreWorld(door.inside, m)
   const b = cellCentreWorld(door.outside, m)
   return { at: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, out: { x: Math.sign(b.x - a.x), z: Math.sign(b.z - a.z) } }
-}
-
-/**
- * The keeper's gate: on the side of the pen's square nearest the hatch, at the hatch's foot on it, moved along the fence
- * clear of the big gate when it stands on the same side (KEEPER_GATE.clearOfGateMetres).
- */
-function keeperGate(sq: Bounds, hatch: Vec2, big: { readonly at: Vec2; readonly out: Vec2 }, m: number): RoomHatch['gate'] {
-  const sides = [
-    { out: { x: 0, z: -1 }, d: hatch.z - sq.min.z },
-    { out: { x: 0, z: 1 }, d: sq.max.z - hatch.z },
-    { out: { x: -1, z: 0 }, d: hatch.x - sq.min.x },
-    { out: { x: 1, z: 0 }, d: sq.max.x - hatch.x },
-  ].sort((a, b) => a.d - b.d)
-  const side = sides[0]!.out
-  const alongX = side.z !== 0
-  const fixed = alongX ? (side.z < 0 ? sq.min.z : sq.max.z) : side.x < 0 ? sq.min.x : sq.max.x
-  const lo = (alongX ? sq.min.x : sq.min.z) + KEEPER_GATE.widthMetres
-  const hi = (alongX ? sq.max.x : sq.max.z) - KEEPER_GATE.widthMetres
-  let along = Math.min(hi, Math.max(lo, alongX ? hatch.x : hatch.z))
-  if (big.out.x === side.x && big.out.z === side.z) {
-    const g = alongX ? big.at.x : big.at.z
-    if (Math.abs(along - g) < KEEPER_GATE.clearOfGateMetres) {
-      const up = g + KEEPER_GATE.clearOfGateMetres
-      const down = g - KEEPER_GATE.clearOfGateMetres
-      along = up <= hi && (Math.abs(up - along) <= Math.abs(down - along) || down < lo) ? up : down
-    }
-  }
-  // The whole gate in one cell's edge of the fence, so one edge holds its gap.
-  const k = Math.floor(along / m)
-  along = Math.min((k + 1) * m - KEEPER_GATE.widthMetres, Math.max(k * m + KEEPER_GATE.widthMetres, along))
-  const at = alongX ? { x: along, z: fixed } : { x: fixed, z: along }
-  return { at, facing: yawTo(at, add(at, side)), inside: add(at, scale(side, -KEEPER_GATE.stepMetres)), outside: add(at, scale(side, KEEPER_GATE.stepMetres)) }
 }
 
 /**

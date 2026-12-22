@@ -8,6 +8,7 @@
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import type { BreachSnapshot } from './breach.ts'
 import type { ActorId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
+import type { HandsState } from './ownHands.ts'
 import type { MapNight } from './way.ts'
 
 // ---------------------------------------------------------------- the level (laid by layZones, never by the generator)
@@ -205,7 +206,7 @@ export interface RoomsNight {
   /** You have turned a wheel crouched: its key is shown no more. Absent: never. */
   readonly quiet?: true
   /** Where a lost night begins again: the last room reached, and the night as you came into it. Absent: at the checkpoint. */
-  readonly last?: { readonly zone: number; readonly snapshot: BreachSnapshot; readonly gun: MapNight['gun']; readonly holstered?: MapNight['holstered'] }
+  readonly last?: { readonly zone: number; readonly snapshot: BreachSnapshot; readonly gun: MapNight['gun']; readonly holstered?: MapNight['holstered']; /** Your hands as they were: the six in the cylinder and what is in the coat (R238). */ readonly hands: HandsState }
 }
 
 /** The events of the night of rooms, beside RoomEvent's (whose `hatch` is then the hatch's place in its own zone, `zone` the zone's). */
