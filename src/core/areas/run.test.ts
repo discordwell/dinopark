@@ -202,14 +202,14 @@ describe('a small escape on the island', () => {
 describe('the big one', () => {
   const played = playIsle(2, { cashM: 100, crates: ZOO.crates, met: ['first'] }, 'sensible', 30, { night: true })
 
-  it('never comes before three areas are built, two letters answered and something hunts, and its day is known before it comes', () => {
+  it('never comes before the island is built, its letters answered and something hunts, and its day is known before it comes', () => {
     let seen = false
     const r = startIsle(landIsle(2, ZOO))
     // Nothing of an island that is not ripe settles it, however long.
     until(r, 6 * DAY_TICKS)
     expect(r.isle.big).toBeNull()
     for (const h of played.happened) if (h.kind === 'big') seen = true
-    if (played.cutAt !== null) {
+    if (played.cutAt !== null && played.isle.big!.on < BIG_ONE.late) {
       expect(seen).toBe(true)
       expect(played.isle.areas.filter((a) => builtIn(a) >= BIG_ONE.built).length).toBeGreaterThanOrEqual(BIG_ONE.areas)
       expect(played.isle.letter.open).toBeGreaterThanOrEqual(BIG_ONE.letters)
@@ -218,6 +218,16 @@ describe('the big one', () => {
       expect(h).toBeGreaterThanOrEqual(tickAt(BIG_ONE.hour[0]))
       expect(h).toBeLessThanOrEqual(tickAt(BIG_ONE.hour[1]))
     }
+  })
+
+  it('comes in the end to whoever keeps to the landing, once it is built and something hunts there', () => {
+    const r = landed()
+    rich(r)
+    does(r, { do: 'resort', area: 'landing', corner: cellOf(20, 12), turn: 'south' })
+    const small = (day: number): Isle => ({ ...r.isle, day, areas: r.isle.areas.map((a) => ({ ...a, site: { ...a.site, pens: a.site.pens.map((p) => ({ ...p, species: p.species === 'gallimimus' ? 'velociraptor' as const : p.species })) } })) })
+    expect(builtIn(areaOf(r.isle, 'landing')!)).toBeGreaterThanOrEqual(BIG_ONE.built)
+    expect(ripe(small(BIG_ONE.late - 2))).toBe(false)
+    expect(ripe(small(BIG_ONE.late - 1))).toBe(true)
   })
 
   /** An island as ripe as it needs to be, on a dawn. */

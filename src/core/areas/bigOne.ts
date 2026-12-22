@@ -29,8 +29,11 @@ export const hunters = (isle: Isle): number => isle.areas.reduce((n, a) =>
   n + a.site.pens.filter((p) => { const { nature } = WILD[p.species]; return nature === 'hunter' || nature === 'tyrant' }).length + a.ranges.reduce((m, r) => m + (r.pack?.n ?? 0), 0), 0)
 
 /** The island is what it was going to be: the night has a park to be on, and somebody to meet there. */
-export const ripe = (isle: Isle): boolean =>
-  isle.areas.filter((a) => builtIn(a) >= BIG_ONE.built).length >= BIG_ONE.areas && isle.letter.open >= BIG_ONE.letters && (hunters(isle) >= BIG_ONE.hunters || isle.letter.open >= LETTERS.length)
+export function ripe(isle: Isle): boolean {
+  const built = isle.areas.filter((a) => builtIn(a) >= BIG_ONE.built)
+  if (isle.day + 1 >= BIG_ONE.late && hunters(isle) >= BIG_ONE.hunters && built.some((a) => a.id === chairIn(isle))) return true
+  return built.length >= BIG_ONE.areas && isle.letter.open >= BIG_ONE.letters && (hunters(isle) >= BIG_ONE.hunters || isle.letter.open >= LETTERS.length)
+}
 
 /** Days from the dawn it is ripe: three, and more for the island's middling safety. */
 export function waits(isle: Isle): number {

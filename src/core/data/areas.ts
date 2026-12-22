@@ -478,17 +478,19 @@ export const ISLE_ESCAPE = {
 } as const
 
 /**
- * The big one (R274). It comes once the island is what it was going to be: so many areas built, so many letters answered,
+ * The big one (R274, R281). It comes once the island is what it was going to be: so many areas built, so many letters answered,
  * animals that hunt among them. From the dawn that is so it waits `wait` days, and a day more for each `safety` points of the island's middling
  * safety (the old cut's form, 07 rule 17: three parts of the Ice Age and one more for each 2.5 of the median rating).
  */
 export const BIG_ONE = {
-  areas: 3,
+  areas: 4,
   /** Things of the player's own (pens, resorts, ranges, a loop) that make an area built. */
   built: 4,
-  letters: 2,
+  letters: 3,
   hunters: 2,
-  wait: 3,
+  /** From this day on it is enough that the landing is built and something hunts: whoever keeps a small island has his night too. */
+  late: 28,
+  wait: 4,
   safety: 2.5,
   most: 4,
   /** The hour it comes at, drawn between these: the guests are on their way to bed. */
