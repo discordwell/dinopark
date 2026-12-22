@@ -50,7 +50,8 @@ describe('the breath of a run (R224)', () => {
     expect(short.left).toBeCloseTo(BREATH_LEFT.short, 1)
     expect(spent.left).toBeLessThan(0.05)
     expect(back.t - spent.t).toBeCloseTo(PLAYER.secondWindSeconds, 0)
-    expect(back.stance).toBe('sprint')
+    // It stops as the breath to run on is back (player.test.ts: you run from the next tick).
+    expect(back.left).toBeGreaterThanOrEqual(PLAYER.secondWindSeconds - 1e-6)
     // It is at you, and said in words that name no key and no rule.
     for (const h of [short, spent]) {
       expect(h.placed).toBe(false)
