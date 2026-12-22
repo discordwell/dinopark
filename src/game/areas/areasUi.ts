@@ -105,6 +105,7 @@ const CSS = `
 .ar .tile span{flex:1;min-width:0}
 .ar .tile .pr{flex:none;font-weight:600;color:#123849a6;font-size:13px}
 .ar .tile.on .pr{color:var(--ink)}
+.ar .tile.poor{opacity:.62}.ar .tile.poor .pr{color:var(--bad)}
 .ar .crates{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .ar .crates .tile{padding-right:3px;font-size:13px;gap:5px;overflow:hidden}
 .ar .crates .tile .ic{width:26px;height:26px}
@@ -203,7 +204,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   for (const kind of ['pointerdown', 'wheel'] as const) el.addEventListener(kind, (e) => { if ((e.target as Element).closest('.p,.chip,.area,.say')) e.stopPropagation() })
 
   const tile = (t: Tool, icon: string, name: string, priceM: number | null, m: UiModel, cls = ''): string =>
-    `<button class="tile ${cls}${sameTool(m.tool, t) ? ' on' : ''}" data-a="hold" data-v='${JSON.stringify(t)}' ${priceM !== null && priceM > m.isle.cashM ? 'disabled' : ''} title="${esc(name)}"><div class="ic">${icon}</div><span>${esc(name)}</span>${priceM === null ? '' : `<span class="pr n">$${priceM.toFixed(0)}M</span>`}</button>`
+    `<button class="tile ${cls}${sameTool(m.tool, t) ? ' on' : ''}${priceM !== null && priceM > m.isle.cashM ? ' poor' : ''}" data-a="hold" data-v='${JSON.stringify(t)}' title="${esc(name)}"><div class="ic">${icon}</div><span>${esc(name)}</span>${priceM === null ? '' : `<span class="pr n">$${priceM.toFixed(0)}M</span>`}</button>`
 
   const drawTools = (m: UiModel): void => {
     hidden(tools, m.whole)

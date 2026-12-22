@@ -7,14 +7,14 @@ import { Group, type Object3D } from 'three'
 import { handPreview, type Placement } from '../../assets/looks/brochure/index.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { SoundCue } from '../../contract/view.ts'
-import { CLOCK, HEARTS, LETTERS, TOWN, WISHES, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
+import { CLOCK, HEART, HEARTS, LETTERS, RIDE, TOWN, WISHES, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { FB_SPECIES, type FenceKind } from '../../core/data/frontBack.ts'
 import { isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { areaAct, landIsle, tryAct, type AreaAct, type Tried } from '../../core/areas/acts.ts'
 import { fitCells, fitCorners, partSide, type Part } from '../../core/areas/fits.ts'
 import { afterAct, passDay } from '../../core/areas/month.ts'
-import { groundOf, newArea } from '../../core/areas/site.ts'
+import { LENT_M, groundOf, newArea } from '../../core/areas/site.ts'
 import { loudCells, readIsle, viewCells, type AreaReading } from '../../core/areas/reading.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rectCells, reshaped } from '../../core/areas/range.ts'
 import { readRide, rideGates, rideOn } from '../../core/areas/ride.ts'
@@ -378,9 +378,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       for (const c of fits.corners) { const d = Math.max(Math.abs(xOf(c) - want.x), Math.abs(yOf(c) - want.y)) + 0.01 * (Math.abs(xOf(c) - want.x) + Math.abs(yOf(c) - want.y)); if (d < top) { top = d; corner = c } }
     }
     const act = actOf(tool, corner)!
-    const t = tryAct(isle, act)
+    // Short of the money, the hand still says what the place is worth: a player saves for a place, not for a price.
+    const asked = tryAct(isle, act), short = !asked.ok && asked.refusal.code === 'cash'
+    const t = short ? tryAct({ ...isle, cashM: LENT_M }, act) : asked
     const after = t.ok ? areaOf(t.isle, active)! : null
-    washes.push({ cells: squareCells(corner, side) ?? [], colour: t.ok ? '#ffd23f' : '#ed4034', opacity: t.ok ? 0.4 : 0.55, size: 1 })
+    washes.push({ cells: squareCells(corner, side) ?? [], colour: t.ok && !short ? '#ffd23f' : '#ed4034', opacity: t.ok ? 0.4 : 0.55, size: 1 })
     // What its rooms would look over.
     if ('resort' in p.part) washes.push({ cells: viewCells({ corner, side, turn }), colour: '#1fb6e0', opacity: 0.42, size: 1 })
     const entities: EntityView[] = 'pen' in p.part
@@ -407,8 +409,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (fresh.lack === 'eye') lines.push('<span class="bad">Guests see the works from its front</span>')
         if (row.loud) lines.push(`<span class="bad">${row.loud === 'strip' ? 'In earshot of the planes' : 'In earshot of the guns'}</span>`)
         if (fresh.nth > 1) lines.push(`<span class="dim">The ${fresh.nth === 2 ? 'second' : 'third'} here draws less</span>`)
+        const rated = readIsle(isle).areas.find((q) => q.area.id === active)!.rating
+        if (read.rating < rated && read.rating <= 3) lines.push(`<span class="bad">Safety here ${rated} to ${read.rating}, of 10. Guests like 3 to 7</span>`)
         const was = readIsle(isle).areas.find((q) => q.area.id === active)!.ride, now = read.ride
         if (now && was && now.saddles > was.saddles) lines.push(`<span class="good">Carries ${now.saddles - was.saddles} riders</span>`)
+        else if (HEART[active].ride && RIDE.saddles[fresh.pen.species] && fresh.keeperSteps > RIDE.reach) lines.push(`<span class="bad">${SAY.farGrooms(fresh.keeperSteps, RIDE.reach)}</span>`)
       } else if ('resort' in p.part) {
         const r = read.resorts.find((q) => q.resort.id === (p.ignore >= 0 ? p.ignore : area.site.nextId))!
         lines.push(money2(t), `<span class="n ${r.loud ? 'bad' : 'good'}">${r.rooms} rooms${r.loud === 'strip' ? ': the planes' : r.loud === 'guns' ? ': the guns' : ''}</span>`, r.views.length ? `<span class="good">Looks out on ${r.views.map(VIEW_NAME).join(', ')}</span>` : '<span class="dim">Looks out on nothing</span>', ...worth(t).filter((l) => !l.includes('rooms')))
@@ -421,7 +426,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (tool.kind === 'building' && tool.what === 'station') lines.push(`<span class="n">Safety here ${readIsle(isle).areas.find((q) => q.area.id === active)!.rating} to ${read.rating}, of 10</span>`)
       }
     }
-    done({ act, tried: t, lines, bad: !t.ok, three, held: { entities, pieces } })
+    if (short && t.ok) lines[0] = `<span class="bad">${REFUSED((asked as Extract<Tried, { ok: false }>).refusal)}</span>`
+    done({ act, tried: t, lines, bad: !t.ok || short, three, held: { entities, pieces } })
   }
 
   const click = (): void => {

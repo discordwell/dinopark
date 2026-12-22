@@ -114,6 +114,7 @@ export const SAY = {
   wish: (paid: string): string => `Thank you. ${paid}.`,
   noKeepers: 'No keeper yard feeds it here',
   farKeepers: (steps: number, reach: number): string => `Not fed: keepers ${steps} squares off, and they carry food ${reach}`,
+  farGrooms: (steps: number, reach: number): string => `No saddle: ${steps} squares from the grooms, and they walk ${reach}`,
   missesGate: 'The jeeps cannot get in: take in their gate',
   noRooms: 'No rooms for them yet',
   noSeats: 'No seats on the planes for them',
