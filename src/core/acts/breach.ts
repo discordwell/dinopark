@@ -6,7 +6,7 @@
 import { leadOf, leadPlaceOf, warmLead } from '../breach/lead.ts'
 import type { ActorId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
-import type { Actor, ActorAttention, BreachSnapshot, BreachState, FirstPersonInput, Noise, NoiseKind, PlayerState } from '../../contract/breach.ts'
+import type { Actor, ActorAttention, BreachEvent, BreachSnapshot, BreachState, FirstPersonInput, Noise, NoiseKind, PlayerState } from '../../contract/breach.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
 import { levelColliders } from '../../level/geometry.ts'
@@ -14,6 +14,7 @@ import { bigOneHears, jobWakes, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
+import { bigOneLeavesTheDoor, bigOneStirs, huntsTheNight, stepBigOne } from '../breach/animals/bigOneNight.ts'
 import { endingCard } from '../breach/ending.ts'
 import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
 import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rackInReach, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
@@ -26,11 +27,12 @@ import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, 
 import { passGate, stepLeave } from '../breach/gateLeave.ts'
 import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
+import { inLampLight } from '../breach/wayLamps.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { postsOf } from '../breach/posts.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
 import { AMMO, DOOR, HELI_BOARD, HOLDS, JOB, MAP, PLAYER, RACK, WAKE } from '../data/breach.ts'
-import { FODDER, TRUCE } from '../data/animals.ts'
+import { BIG_ONE_NIGHT, FODDER, TRUCE } from '../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, tickOf } from '../ids.ts'
 import { lineOfSight, raycast } from '../geom/ray.ts'
@@ -196,6 +198,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     unarmed: !b.armed,
     doorGrace: doorGrace || waking,
     lit,
+    ...(huntsTheNight(level) ? { inLight: () => inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) } : {}),
     ...(b.longerWindow === true ? { longerWindow: true } : {}),
     ...(shield ? { shielded: true } : {}),
     landing: landingNow(b),
@@ -266,7 +269,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   for (const e of events.slice(heardBefore)) {
     if (e.kind !== 'jobPulled') continue
     const siren = e.done >= e.needed && events.slice(heardBefore).some((x) => x.kind === 'lastSocket')
-    const heard = bigOneHears(level, b.headline, b.tick, e.at, e.done, siren)
+    // R219: on the map's night each sensor done stirs it, however far off it is.
+    const heard = huntsTheNight(level) ? bigOneStirs(level, b, e.done) : bigOneHears(level, b.headline, b.tick, e.at, e.done, siren)
     events.push(...heard.events)
     b = { ...b, headline: heard.headline }
     if (siren) b = { ...b, ...sirenWakes(level, b.actors, b.attention, b.player.at) }
@@ -276,6 +280,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R215: the quiet sends a pair (QUIET_SENDS; nothing on a night it is off for)
   b = stepQuiet(level, b)
+  // ---- R219, R220: the big one's errands on the map's night (nothing on today's)
+  b = stepBigOne(level, b, events as BreachEvent[])
 
   // ---- R42, R56: the map up or down, and the blue ink
   const restored = level.relays.filter((r) => b.relaysOn[r.id] && !onBefore[r.id]).map((r) => r.cell)
@@ -421,6 +427,8 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
   const sneak: BreachState = {
     ...b, player, armed: true, rounds: level.start.rounds, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick),
     ...detailAtDoor(level, b.waiting),
+    // R219: on the map's night the opening's animal is seen and heard walking off from its bite, not gone.
+    ...(huntsTheNight(level) ? { headline: bigOneLeavesTheDoor(level, b.tick) } : {}),
   }
   // R129 (2): where a lost night begins again (doorSnapshot rebuilds the rest from the level).
   // lane/way (R175 (1), (3)): under the map's night the pistol and the map came at the checkpoint, and the two rings are drawn.

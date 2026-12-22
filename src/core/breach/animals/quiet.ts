@@ -17,6 +17,7 @@ import * as exact from '../../geom/exactMath.ts'
 import { huntsBySight } from '../sight.ts'
 import { holderOf } from '../roomPlace.ts'
 import { costFrom, fieldTo, nextPoint, warmField } from '../way.ts'
+import { bigOneNear } from './bigOneNight.ts'
 import { speedOf } from './spawn.ts'
 import { sentHome } from './step.ts'
 import { tickOf } from '../../ids.ts'
@@ -30,7 +31,7 @@ export const quietAfter = (level: Pick<BreachLevel, 'way'>): number => QUIET_SEN
  * is not heard (tools/play/quiet.ts: a gallimimus 9 to 48 m off held a lost player's quiet at bay for five silent minutes).
  */
 function minded(b: BreachState): boolean {
-  if (b.headline.phase === 'called' || b.headline.phase === 'striking') return true
+  if (bigOneNear(b)) return true
   return b.actors.some((a, id) => {
     if (a.mode === 'dead') return false
     if (a.mode === 'search' || (b.attention[id]?.state ?? 'ignoring') !== 'ignoring') return true

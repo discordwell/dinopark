@@ -195,6 +195,70 @@ export const BIG_ONE = {
 } as const
 
 /**
+ * The coordinating session's rulings R219 and R220 (2026-12-22, reversible; docs/design/round-10/big-one.md): the big one on
+ * the map's night. The animal the opening shows is about from the first minute, crosses your way from the second sensor on,
+ * and hunts the last walk (src/core/breach/animals/bigOneNight.ts). Before them it stood at its pen's middle all night: a
+ * sensor's horn reaches it within `BIG_ONE.hearMetres`, and on compact the sensors stand 300 to 580 m from its pen (30
+ * scripted nights and the record of night-step-51: never heard, never seen). Today's night keeps `BIG_ONE` as it is. Every
+ * number a [guess], set with tools/play/bigOne.ts. Undo: `on` false (BIG_ONE's horn, as today). Not `as const`, so a tool
+ * can turn it for a run (as `QUIET_SENDS`).
+ */
+export const BIG_ONE_NIGHT = {
+  on: true as boolean,
+  /**
+   * As control comes back it is walking off from its bite: this many metres from the door, on the opening's line or the
+   * nearest to it that is open that far (`turnsDegrees` off it), its back to you; it minds you only within `sightMetres`.
+   */
+  leaves: { metres: 32, turnsDegrees: [0, 20, -20, 40, -40, 60, -60, 80, -80], sightMetres: 6 },
+  /**
+   * About: it keeps this far from you, past the far shapes' reach (FAR_SHAPES.toMetres, 110), until a sensor is done, then
+   * nearer; when you come within `tooNear` or leave it `behind` more than that, it walks to another place that far off, by
+   * no way that passes within `clearMetres` of you. Until the first sensor that place is not on the side of the first ring
+   * you are likely making for (`shunDegrees` either side of it): it walked half a minute ahead of a player going the same way.
+   * With one sensor left and you within `lurksMetres` of it, that place is on the walk from it to the gate, `lurks` metres down.
+   */
+  about: { metres: 125, closerMetres: 95, tooNear: 60, behind: 35, clearMetres: 45, shunDegrees: 70, lurksMetres: 140, lurks: 95 },
+  /**
+   * From the `fromSensor`-th sensor on but the last, once a sensor: it goes to one side of your way to the nearest sensor
+   * left, up to `aside` metres off a point `ahead` metres down it, and as you come within `atMetres` of that point walks
+   * across your way there and up to `past` metres beyond (as far as open ground goes; no nearer than the least of each).
+   * The point is one you can see from that far down your way; come nearer than `nearest` before it has begun, or stand where
+   * it is about to walk (`turnsAside` metres off its line), and it goes another way. It gives a place up when you have not come in `waitSeconds`, and takes another.
+   */
+  crosses: { fromSensor: 2, ahead: [55, 145], aside: [24, 18, 12], past: [38, 28, 18], atMetres: 42, nearest: 34, turnsAside: 22, waitSeconds: 45, againSeconds: 6 },
+  /**
+   * After the last sensor: it goes to stand on your way to the town's gate, `ahead` metres down it from you, never within
+   * `gateMetres` of the gate; stands `standSeconds`, comes down your way to `shortMetres` short of where it last heard you (a
+   * step taken upright or a shot within `hearsMetres`, the last horn, or where it lost you), looks round `lookSeconds`, and
+   * begins again from there, or from where it has heard you since: one who creeps by it is not followed, `passes` times at most; then it leaves. With no such place it
+   * can be at before you, it comes to where you were from where it is, at `pace.cuts` while that is over `farMetres` off.
+   */
+  hunts: { ahead: [50, 120], hearsMetres: 80, gateMetres: 40, standSeconds: 3, shortMetres: 14, farMetres: 70, lookSeconds: 6, passes: 5 },
+  /** Its pace on each errand, metres a second (you walk at 3 and sprint at 6), and the most it charges at, whatever its kind: the tyrannosaur's own. */
+  pace: { leaves: 4, about: 4, waits: 5, crosses: 3.2, cuts: 5, comes: 2.8, strikes: 5 },
+  /** Passing and not hunting (until the last sensor) it sees you only this near, light or dark; half as far crouched. */
+  passingSightMetres: 14,
+  /**
+   * Hunting, it sees you as every hunter does (HUNTER_SIGHT), but the light is the picture's: within this of a lamp that
+   * burns (its pool on the ground), not anywhere in a walk's cell, so black grass beside a dark path hides you.
+   */
+  lampMetres: 12,
+  /**
+   * It sees you: it stops, turns to you and roars for `seconds` before it runs (today's runs at once, and walking toward it
+   * you had 2.3 s from its first sight of you to its bite). Out of its sight `losesSeconds` meanwhile, or `runsOnSeconds`
+   * once it runs, it has lost you: behind something, or farther off than a hunter sees in the light you stand in
+   * (HUNTER_SIGHT; crouching no longer hides you from it).
+   */
+  rears: { seconds: 2.5, losesSeconds: 1, runsOnSeconds: 3 },
+  /** Having lost you, it looks round where it lost you this long (`BIG_ONE.searchSeconds` on today's night). */
+  lostSeconds: 6,
+  /** Its feet are heard this far off, twice as far as you see in the fog (FOOTFALLS' 40 on today's night). */
+  stepsHeardMetres: 60,
+  /** Within this of you it is something near: your hands take the gun up, the quiet's clock and a hurt's mending stand still. */
+  nearMetres: 40,
+}
+
+/**
  * R43, R54: the truce. A loud act makes every animal within `cells` of it (straight line, cell
  * centres, through walls: it is heard) hostile for `seconds`; a pack goes as one. With no new cause
  * in that time it goes back to ignoring you. A shot carries 3 cells, as far as fodder noticed a shot

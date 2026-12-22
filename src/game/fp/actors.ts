@@ -99,6 +99,12 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let bare: 'eyes' | 'animals' | 'mask' | undefined
   /** Round fourteen, step 4: this frame's painted coats by key (FirstPersonView.coats). */
   let coats: NonNullable<FirstPersonView['coats']> = {}
+  const wears = (key: string, instance: AssetInstance): Coat | null => {
+    const named = coats[key]
+    const coat = named !== undefined && Object.hasOwn(coatInk, named) ? (named as Coat) : null
+    setCoat(instance, coat)
+    return coat
+  }
   /** With `animals`, the one animal to draw at no size (tools/actors/shot-frames.ts: the animal a shot hit); all of them when unset. */
   let only: string | undefined
   /** Round sixteen: this frame's turned pack hunters (FirstPersonView.turned), and where the rules lay each entity (a mourned body). */
@@ -177,7 +183,11 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // The man at the console panics as the claw comes through, is hooked at half sweep and lifted with it, in the dome's frame.
       if (e.key.startsWith('opening:member:') && dome) stageGrab(dome, instance, claw?.instance, e.clipTime, claw?.sweep)
       // R82, art/night-life: the bite, staged by the kit after ordinary placement; the opening's chase stays as it is.
-      if (e.key === 'opening:large') large = instance
+      if (e.key === 'opening:large') {
+        large = instance
+        // R221: the opening's animal is the one the night has out, in the coat it was painted.
+        wears(e.key, instance)
+      }
       if (e.key === 'opening:small' && bite && large) {
         const eyes = stageBite(bite.large, large, instance, bite.mark, bite.facing, bite.seconds)
         if (eyes) pairs.push(eyes)
@@ -206,9 +216,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (bare === 'animals' && (only === undefined || only === e.key)) return void instance.root.scale.setScalar(0)
       animals.set(e.key, instance)
       // Round fourteen, step 4 (R150): it wears the coat it was painted by day, in Astra's night paint (setCoat); unpainted, its own.
-      const named = coats[e.key]
-      const coat = named !== undefined && Object.hasOwn(coatInk, named) ? (named as Coat) : null
-      setCoat(instance, coat)
+      const coat = wears(e.key, instance)
       // LIFE: each animal's own seed for the clips' looking round, so a pack on one clock does not move as one.
       instance.root.userData.lifeSeed ??= seedOf(e.key)
       // STANCE: its own stance, from where it is first drawn and its id, so a pack's members and its places differ.

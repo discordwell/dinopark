@@ -7,10 +7,13 @@
 import type { Actor, BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { RelayId, SiteCell, Tick } from '../../contract/ids.ts'
-import type { BreachLevel } from '../../contract/level.ts'
+import type { BreachLevel, LevelAnimal } from '../../contract/level.ts'
 import type { Bearings, Gun, MapNight, Way, WayLevel, WaySign } from '../../contract/way.ts'
 import { BEARINGS, boardHalf, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, TOWN_GATE, WAY_BODIES } from '../data/mapNight.ts'
 import { AMMO, PLAYER } from '../data/breach.ts'
+import { BIG_ONE_NIGHT } from '../data/animals.ts'
+import { biteOf } from '../data/opening.ts'
+import { SPECIES } from '../data/species.ts'
 import { LEVEL_WORLD } from '../data/level.ts'
 import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
@@ -23,6 +26,8 @@ import { lineOfSight } from '../geom/ray.ts'
 import { moveCircle } from '../geom/move.ts'
 import { costFrom, fieldTo } from './way.ts'
 import { openingPoint } from './opening.ts'
+import { penCentre, spawnActors, startHeadline } from './animals/spawn.ts'
+import { IGNORING } from './animals/step.ts'
 import { groundWaysOut, mendApproaches } from './wayApproach.ts'
 import { clearTheGatesWay, gateFrame } from './gateWay.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
@@ -142,8 +147,9 @@ export function startMapNight(tick: Tick, seed: number): MapNight {
  * level's things. The plain address never calls it. Called on a night at its cut or at the door (the opening not yet
  * over); `way` absent leaves the act as it is.
  */
-export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
-  if (way === undefined) return act
+export function withWay(given: BreachAct, way: Way | undefined): BreachAct {
+  if (way === undefined) return given
+  const act = withBigOne(given)
   // 08 section 3.3: the night starts with the pistol's rounds (level.start, read where the door's load is: startSneak, doorSnapshot).
   // Addendum 30 (2): no place the night sends you to is reached only round the back (wayApproach.ts).
   // R199 (F): the booth, the wrecks and the town's gate stop a walk, laid before anything below walks the level.
@@ -171,6 +177,32 @@ export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   const level: BreachLevel = { ...lit, way: { ...lit.way, checkpoint: { ...lit.way.checkpoint, back: backAtTheCheckpoint(bodied, act.breach.actors) } } }
   const breach: BreachState = { ...act.breach, way, mapNight: startMapNight(act.breach.tick, act.level.seed) }
   return { ...act, level: withBodies(level, act.park, act.risk), breach }
+}
+
+/**
+ * R221 (the coordinating session's, 2026-12-22, reversible): the map's night's big one, and the opening's animal the same
+ * one. 05 rule 8 has it "the headline, if it is a large animal and no moat holds it; otherwise the strongest large animal
+ * out", and the band read "large" from the Act's list of large predators (FB_SPECIES.large: the tyrannosaur alone), so a
+ * park with no tyrannosaur out had none: 96 of 180 scripted builders' parks at the game's cut (tools/big-one-parks.ts), each
+ * of them with a triceratops loose. Here it is the strongest that is large at night (SPECIES' breach role), one that comes
+ * at you before one that only swings, the nearest the door on a tie. Today's night keeps the band's. Undo: `act` as given.
+ */
+function withBigOne(act: BreachAct): BreachAct {
+  const { level } = act
+  const door = cellCentreWorld(level.door, level.cellWorldMetres)
+  const rank = (a: LevelAnimal): readonly [number, number, number] => {
+    const { role, strength } = SPECIES[a.species].breach
+    return [-strength, role.kind === 'large' && role.attack !== 'tailSwing' ? 0 : 1, distance(penCentre(level, a.pen), door)]
+  }
+  const out = level.animals.filter((a) => a.state === 'loose' && SPECIES[a.species].breach.role.kind === 'large')
+    .map((a) => ({ a, r: rank(a) })).sort((x, y) => x.r[0] - y.r[0] || x.r[1] - y.r[1] || x.r[2] - y.r[2] || x.a.pen - y.a.pen)[0]?.a
+  const big = level.bigOne ?? (out === undefined ? undefined : { pen: out.pen, species: out.species })
+  if (!BIG_ONE_NIGHT.on || big === undefined || (level.bigOne !== undefined && level.opening.pair.large === big.species)) return act
+  const next: BreachLevel = { ...level, bigOne: big, opening: { ...level.opening, pair: { large: big.species, small: biteOf(big.species) } } }
+  // Its pen's animal is the big one now and no actor of its own; nobody has moved yet (the park waits for the opening).
+  const spawned = { actors: spawnActors(next), headline: startHeadline(next) }
+  const fresh = { ...spawned, attention: spawned.actors.map(() => IGNORING) }
+  return { ...act, level: next, breach: { ...act.breach, ...fresh, save: { ...act.breach.save, snapshot: { ...act.breach.save.snapshot, ...fresh } } } }
 }
 
 /**
