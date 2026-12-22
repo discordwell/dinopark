@@ -199,6 +199,22 @@ describe('the big one', () => {
     expect(waits(isle)).toBeGreaterThanOrEqual(BIG_ONE.wait)
   })
 
+  it('takes the night\'s dead from the herds of the range they lived on, and none from a pen', () => {
+    const base = ready(), rich = { ...base, cashM: 900, areas: base.areas.map((x) => ({ ...x, site: { ...x.site, broken: [] } })) }
+    let isle: Isle | null = null
+    for (let from = 0; from + 95 < 600 && !isle; from++) {
+      const fenced = tryAct(rich, { do: 'range', area: 'landing', range: null, from, to: from + 95 })
+      if (fenced.ok) isle = fenced.isle
+    }
+    const range = areaOf(isle!, 'landing')!.ranges.at(-1)!.id
+    for (const kind of ['gallimimus', 'velociraptor'] as const) { const out = tryAct(isle!, { do: 'lot', area: 'landing', range, kind }); if (out.ok) isle = out.isle }
+    const r = startIsle(isle!), pack = areaOf(r.isle, 'landing')!.ranges.at(-1)!.pack!.n, pens = areaOf(r.isle, 'landing')!.site.pens.length
+    enterIsle(r, { tick: r.tick, kind: 'big' })
+    enterIsle(r, { tick: r.tick, kind: 'morning', report: { ending: 'escape', broken: [], fallen: [], dead: [{ home: range, count: 2 }, { home: areaOf(r.isle, 'landing')!.site.pens[0]!.id, count: 3 }] } })
+    expect(areaOf(r.isle, 'landing')!.ranges.at(-1)!.pack!.n).toBe(pack - 2)
+    expect(areaOf(r.isle, 'landing')!.site.pens.length).toBe(pens)
+  })
+
   it('begins as an escape does, over the area the command center is in; the morning after goes on from the next dawn', () => {
     const isle = { ...ready(), big: { on: played.isle.day + 1, came: null }, areas: played.isle.areas.map((a) => ({ ...a, site: { ...a.site, broken: [] } })) }
     const r = startIsle(isle)

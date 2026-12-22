@@ -147,7 +147,8 @@ export const SAY = {
   mended: (name: string): string => `${name}’s fence stands again.`,
   gate: 'They leave their beds when it is light, and pay as they arrive.',
   night: 'They sleep where there are rooms. The planes bring more in the morning.',
-  morning: 'Morning. Each keeper yard mends one broken pen a day. The planes are back.',
+  /** The first words after the night: who is not there to hear them. */
+  morning: (dead: readonly string[]): string => `Morning. The keepers are out mending the fences.${dead.length ? ` We lost ${dead.length === 1 ? dead[0] : `${dead.slice(0, -1).join(', ')} and ${dead.at(-1)}`}.` : ''}`,
   starved: (n: number, what: string): string => `${n} ${what} starved. They ate faster than the herd breeds.`,
   tooMany: (what: string, nights: number): string => (nights <= 0 ? `Too many ${what} for this herd: some starve tonight.` : `Too many ${what} for this herd: some starve in ${nights} nights.`),
   wish: (paid: string): string => `Thank you. ${paid}.`,

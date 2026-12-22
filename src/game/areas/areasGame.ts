@@ -111,6 +111,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const r: IsleRun = start.log ? replayIsle(start.log) : startIsle(start.isle ?? landIsle(start.seed, start.zoo))
   let entries: IsleEntry[] = [...(start.log?.entries ?? [])]
   const fresh_ = !start.log && !start.isle
+  /** The night just played, when this is the morning after it. */
+  const lastDone = start.log?.entries.at(-1), night = lastDone?.kind === 'morning' ? lastDone.report : null
   const logOf = (): IsleLog => ({ began: r.began, entries, tick: r.tick })
   const keep = (): void => start.onLog?.(logOf())
 
@@ -138,7 +140,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The corner a fence began at, and the loop drawn so far. */
   let from: number | null = null
   let line: number[] = []
-  let line$: { who: HeartId | null; text: string; since: number; until: number } | null = fresh_ ? { who: null, text: SAY.landed, since: 0, until: 14 } : null
+  let line$: { who: HeartId | null; text: string; since: number; until: number } | null = fresh_ ? { who: null, text: SAY.landed, since: 0, until: 14 }
+    : night ? { who: null, text: SAY.morning(night.fallen.map((f) => f.name)), since: 0, until: 12 } : null
   const waiting: { who: HeartId | null; text: string; seconds: number; wish?: number }[] = []
   let floats: { x: number; z: number; text: string; good: boolean; age: number }[] = []
   let clock = 0
@@ -870,7 +873,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!opened) {
       opened = true
       scene.look(view)
-      if (fresh_) { glide = { from: view, to: scene.over('landing', aspect(), PALETTE_SHARE), t: -0.9, seconds: 2.4 }; letterUp() }
+      if (fresh_ || night) glide = { from: view, to: scene.over('landing', aspect(), PALETTE_SHARE), t: -0.9, seconds: 2.4 }
+      if (fresh_) letterUp()
     }
     const life = runClock(seconds)
     news()

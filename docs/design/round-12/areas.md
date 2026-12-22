@@ -3,8 +3,8 @@
 Written 2026-12-22 by the areas lane, for `docs/design/10-release-quality.md` section 7. The owner's words it answers to
 are in `docs/owner-notes.md`: "the island is much larger, ofc"; "the precon zone + built zoo per area is intended to
 inentivize the player to build their own future levels"; "The days should happen kinda like roller coaster tycoon".
-Rulings R251 to R254. It is behind `?areas=1`; `?areas=1&seed=2&months=30` opens a later island, and
-`?areas=1&seed=2&months=30&cut=stables&way=map` the night on an area. `?areas=1&cut=landing&attack=door&way=map`, with no
+Rulings R251 to R254. It is behind `?areas=1`; `?areas=1&seed=2&days=14` opens a later island, and
+`?areas=1&seed=2&days=14&cut=stables&way=map` the night on an area. `?areas=1&cut=landing&attack=door&way=map`, with no
 seed, is the night on the island last built in that browser. Labels: **His** marks the owner's words; (measured)
 is from the tools named; (guess) is a guess.
 
@@ -152,14 +152,12 @@ hour by rule. What would hold it is a fourth heart: by month 25 the three sites 
 Two sittings on the real screen from the landing, 24 and 23 months, and a third of six months between them; the notes are in
 `docs/play/areas-1.md`. Neither was the forty minutes asked for by the clock.
 
-## 6. The clock, and where the running days join
+## 6. The clock
 
-A month is 30 days of two seconds at the first speed; pause and three speeds. Guests fill the beds a little each day,
-money moves each day, herds breed at a month's end. **`passDay` in `src/core/areas/month.ts` is the only function that
-moves the island's time**, and `runClock` in `src/game/areas/areasGame.ts` the only place it is called from the page.
-`home/running-days` runs the zoo on a clock of ticks with an evening, walking guests and escapes that interrupt. It joins
-there: its clock calls `passDay` once a day in place of `runClock`; its walking guests replace `guestWalks` (`herds.ts`);
-and its escape replaces the line and the bill that `breakouts` in `month.ts` gives, with the same pen, area and steps.
+The island runs on the zoo's clock since `home/isle-days` ([round-13/isle-days.md](../round-13/isle-days.md), R272): a day
+is the zoo's day, and there is no month. Where this document says "a month", its rates have since been set again by the day.
+`src/core/areas/run.ts` is the only place the island's time moves. The words below on guests' walks (`herds.ts`
+`guestWalks`) and on `breakouts` describe what stood here before it.
 
 ## 7. The night on it
 

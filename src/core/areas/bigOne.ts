@@ -15,7 +15,7 @@ import { DAY_TICKS, ofDay, tickAt } from '../running/clock.ts'
 import { roadTo } from './escapes.ts'
 import { ratingOf } from './reading.ts'
 import { tell, walkOf, type IsleRun } from './run.ts'
-import { areaOf, withArea, type Area, type Isle } from './state.ts'
+import { areaOf, withArea, type Area, type Isle, type Range } from './state.ts'
 
 /** Things of the player's own in an area. */
 export const builtIn = (a: Area): number =>
@@ -88,8 +88,15 @@ export function morningAfterBig(r: IsleRun, report: NightReport): boolean {
   const room = buildingsOf(site, 'control')[0]!.id
   const fallen = [...site.fallen, ...report.fallen.map((f) => ({ name: f.name, building: site.buildings.some((b) => b.id === f.building) ? f.building : room, ...(f.cut ? { cut: true as const } : {}) }))]
   const leader = site.pens.find((p) => p.id === report.broken[0]) ?? site.pens[0]
+  // A range's dead are gone from its pack or its herd; a pen's animal is one, stunned and brought home (R141).
+  const dead = (id: number): number => (report.dead ?? []).filter((d) => d.home === id).reduce((n, d) => n + d.count, 0)
+  const ranges = area.ranges.map((g): Range => {
+    const gone = dead(g.id)
+    if (!gone) return g
+    return g.pack ? { ...g, pack: gone < g.pack.n ? { ...g.pack, n: g.pack.n - gone } : null } : { ...g, prey: g.prey && gone < g.prey.n ? { ...g.prey, n: g.prey.n - gone } : null }
+  })
   r.isle = {
-    ...withArea(r.isle, { ...area, site: { ...site, broken, fallen } }),
+    ...withArea(r.isle, { ...area, ranges, site: { ...site, broken, fallen } }),
     guests: Math.round(r.isle.guests * MORNING.guests), letter: { ...r.isle.letter, by: r.isle.letter.by + MORNING.days },
     talk: { share: MORNING.talk, from: (r.isle.day + 1) * DAY_TICKS, ticks: MORNING.talkDays * DAY_TICKS, pen: leader?.id ?? -1, name: leader?.name ?? '' },
     lastOver: (r.isle.day + 1) * DAY_TICKS,
