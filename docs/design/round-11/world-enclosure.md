@@ -44,7 +44,7 @@ All under `BreachLevel.world`, laid by `withWorld` (`src/core/breach/world.ts`) 
 | Light | You are lit in a burning lamp's own pool with nothing between. The rule before it lit a whole 24 m cell, whether its lamp burned or not |
 | Crouching | The eye goes down to 0.95 m, in a fifth of a second. Until now crouching did not lower the eye on any night |
 | Slips and chutes | A body can stop animals only, or only who is upright |
-| Rounds | A pair walks its stops at 1.9 m/s, stands and calls at some, and is heard on its feet to 40 m. Seeing you and losing you, it goes to where it last had you and looks there for nine seconds |
+| Rounds | A pair walks its stops at 1.9 m/s, stands and calls at some, and is heard on its feet to 40 m. Seeing you and losing you, it goes to where it last had you and looks there for nine seconds. Of a pair that has found you, one strikes and stays the one who does |
 | Bars | No bite lands through a gate, posts or glass |
 | Glass underfoot | A walked step on it wakes what is within 26 m; a crouched one does not |
 
@@ -136,7 +136,7 @@ already placed. In this order:
 5. **Send the rounds.** One round a side: the public walk's loop, the yard's loop, the loop of whatever garden lies before
    the zone, 60 to 120 seconds each, a stop at each keeper's gate and each broken front.
 6. **Measure and mend.** `night-cover` says where a stretch is over 12 m; the pass puts the nearest fitting piece there and
-   measures again. It takes 5 seconds a zone, so it can run when the park is built, not at night.
+   measures again. It takes 2 seconds a zone, so it can run when the park is built, not at night.
 
 The builder needs three new things: a wall kind for a pen's sides, a planting tool, and viewing places as a piece. Hedges
 and beds must be worth placing by day (screening a yard raises a path's rating; beds slow guests and sell more), or nobody
