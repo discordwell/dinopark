@@ -137,14 +137,15 @@ export const COMPACT_ROUNDS: LandLevel['rounds'] = [
     stops: [{ at: 2, seconds: 4 }, { at: 5, seconds: 7 }, { at: 12, seconds: 4 }, { at: 22, seconds: 6 }],
   },
   {
-    // The raptors of the open ground beside the valley: over the bank, down to drink, along the stream's bed, up by the station, back by the track.
+    // The raptors of the open ground beside the valley: up the guests' walk over the bank, back by the track, through its gap
+    // to drink, down the stream's bed, round by the station and over the culvert to the walk again.
     pack: PROWLERS.raptors as never,
     speed: 3.4,
     ring: [
-      at(181, 166), at(178, 181), at(180, 197), at(178, 207), at(168, 205.6), at(159, 204), at(147, 200), at(135, 199.4), at(137.6, 205), at(133.4, 219), at(131, 228.6), at(122.6, 230.4), at(118.6, 243),
-      at(131, 255), at(150, 256), at(155.5, 250), at(160, 239), at(156.4, 225), at(162.6, 211), at(157.6, 197), at(162.4, 182), at(160, 168), at(168, 155), at(181, 152),
+      at(181, 252), at(177, 238), at(175.4, 222), at(178.6, 208), at(180.4, 196), at(178.4, 181), at(181, 166), at(181, 152), at(168, 155), at(160, 168), at(162.4, 182), at(158, 197),
+      at(147, 200), at(135, 199.4), at(137.6, 205), at(133.4, 219), at(131, 228.6), at(122.6, 230.4), at(118.6, 243), at(131, 255), at(150, 256), at(168, 255),
     ],
-    stops: [{ at: 3, seconds: 5 }, { at: 7, seconds: 7 }, { at: 13, seconds: 4 }, { at: 21, seconds: 4 }],
+    stops: [{ at: 3, seconds: 5 }, { at: 9, seconds: 4 }, { at: 13, seconds: 7 }, { at: 19, seconds: 4 }],
   },
 ]
 

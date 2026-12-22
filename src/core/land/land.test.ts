@@ -127,6 +127,34 @@ describe('the rounds', () => {
   })
 })
 
+describe('a pair that has you in its sight', () => {
+  /** The raptors' pair alone, standing on the walk ahead of you, looking your way, as you walk or stand. */
+  const pack = level.land.rounds[1]!.pack
+  const met = (): Played => {
+    const p = placed(door, { x: 180.4, z: 196 })
+    const actors = p.act.breach.actors.map((a) => (a.pack === pack ? { ...a, at: { x: 178.6 + (a.id as number % 2), z: 210 }, foot: placedAt(g, { x: 178.6, z: 210 }), facing: 0 } : { ...a, mode: 'dead' as const }))
+    return { ...p, act: { ...p.act, breach: { ...p.act.breach, actors } } }
+  }
+  const state = (p: Played): string => p.act.breach.attention[p.act.breach.actors.find((a) => a.pack === pack)!.id]!.state
+  it('turns on one who walks away from it in its sight', () => {
+    let p = met()
+    for (let i = 0; i < 5 * 30 && state(p) !== 'hostile'; i++) p = tick(p, toward(p, { x: 178.4, z: 181 }))
+    expect(state(p)).toBe('hostile')
+  })
+  it('having begun to warn you and lost you, comes to where it last had you and looks round there', () => {
+    let p = met()
+    for (let i = 0; i < 4 * 30 && state(p) !== 'warning'; i++) p = tick(p, IDLE_INPUT)
+    expect(state(p)).toBe('warning')
+    // Behind the rock and the bank by the track, out of its sight; then gone from there while it comes.
+    const last = { x: 160, z: 190 }
+    p = tick(placed(p, last), IDLE_INPUT)
+    p = hold(placed(p, { x: 204, z: 104 }), 7)
+    const pair = p.act.breach.actors.filter((a) => a.pack === pack)
+    expect(pair.map((a) => a.mode)).toEqual(['search', 'search'])
+    for (const a of pair) expect(distance(a.at, last)).toBeLessThan(6)
+  })
+})
+
 describe('the ways through', () => {
   for (const [name, way] of [['the stream', BY_THE_STREAM], ['the walk', BY_THE_WALK], ['the track', BY_THE_TRACK]] as const)
     it(`${name} is walked from the post to the pen`, () => {

@@ -169,8 +169,10 @@ function sightClocks(level: BreachLevel, input: AnimalTickInput): Map<string, nu
     // 05 rule 4 (over R89's truce packs, which only looked): every pack rises. Backing off settles it: while you
     // move away from it its clock runs back, seen or not (actors' ask of 19:52Z).
     const gap = gaps.get(key)
-    const backing = gap !== undefined && gap.now > gap.then + EPSILON
-    out.set(key, sees && !backing ? Math.min(HUNTER_SIGHT.hostileSeconds, before + TICK_SECONDS) : Math.max(0, before - HUNTER_SIGHT.backRate * TICK_SECONDS))
+    // The land world: a pair out on its round is hunting, not at its food: walking away from it in its sight settles nothing.
+    const prowls = level.land?.rounds.some((r) => `p${r.pack}` === key) === true
+    const backing = !prowls && gap !== undefined && gap.now > gap.then + EPSILON
+    out.set(key, sees && !backing ? Math.min(HUNTER_SIGHT.hostileSeconds, before + TICK_SECONDS * (prowls ? LAND.view.rate : 1)) : Math.max(0, before - HUNTER_SIGHT.backRate * TICK_SECONDS))
   }
   return out
 }
@@ -336,6 +338,17 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
       attention[a.id] = IGNORING
       heard.delete(a.id)
       search.delete(a.id)
+    }
+  }
+  // The land world: a pair on its round that had begun to warn you and has lost you goes to where it last had you and looks
+  // round there, as it does at a horn: breaking its sight is not enough, you have to be somewhere else.
+  if (level.land !== undefined && !hidden) {
+    for (const a of alive) {
+      const was = input.attention[a.id] ?? IGNORING
+      const now = attention[a.id]!
+      if (roundOf(level, a.pack) === undefined || was.state !== 'warning' || was.by !== 'sight' || now.state === 'hostile' || now.noticed >= was.noticed - EPSILON) continue
+      attention[a.id] = { state: 'warning', seconds: 0, by: 'relay', noticed: now.noticed }
+      search.set(a.id, input.player.at)
     }
   }
   // Round nine (FODDER.standoffSeconds): one that gave up hunting you lets you be until its count is back to 0.

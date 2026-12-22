@@ -57,8 +57,11 @@ export const LAND = {
   climb: { share: 0.45, least: 0.55 },
   /** The share of the pace each ground leaves (`LandSurface`). */
   pace: { paving: 1, gravel: 1, earth: 0.92, grass: 0.78, mud: 0.78, water: 0.6, thicket: 0.6, planks: 1 },
-  /** A pack on its round sees ahead: past `near` metres only within `half` degrees of the way it faces. Nearer, all round (it hears you breathe). */
-  view: { half: 75, near: 5 },
+  /**
+   * A pack on its round sees ahead: past `near` metres only within `half` degrees of the way it faces. Nearer, all round (it
+   * hears you breathe). In its sight you have `rate` times less long than before one at its food: it rises at 1.1 s, turns at 3.7.
+   */
+  view: { half: 75, near: 5, rate: 1.35 },
   /** Standing upright on a crest `over` metres or more above the animal, you are seen from this much farther in the dark. */
   skyline: { over: 1.2, share: 1.5 },
   /** In a thicket you are hidden from anything farther than this. */
