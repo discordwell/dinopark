@@ -30,6 +30,8 @@ export const nightDefaults = {
   feet: 0,
   /** Branch home/room-art: how much of a surface's own colour a coloured lamp's light takes, 0 its grey alone (the night) to 1. */
   dyed: 0,
+  /** R279: the eye is under a house's roof: a wall or a thing lost in the fog goes black there, not into the lit air, by this share; what is seen of the sky stays. */
+  roofed: 0,
 }
 type Model = typeof nightDefaults
 export interface LightControls {
@@ -46,6 +48,7 @@ export interface LightControls {
   sheen?: Partial<Model['sheen']>
   feet?: number
   dyed?: number
+  roofed?: number
   /** Disable paper, edge and RGB555 for a scene that applies them in its own print pass. */
   print?: boolean
 }
@@ -53,7 +56,7 @@ export interface LightControls {
 /** Mutate the uniform values in place. Existing materials keep their references. */
 export function adjust(model: Model, state: LightControls) {
   if (state.interior !== undefined) model.interior = state.interior
-  for (const key of ['ambient', 'lambert', 'feet', 'dyed'] as const)
+  for (const key of ['ambient', 'lambert', 'feet', 'dyed', 'roofed'] as const)
     if (state[key] !== undefined) model[key] = state[key]
   if (state.toward) model.toward = [...state.toward]
   for (const key of ['lamp', 'glow', 'wet', 'mist', 'sheen'] as const)
@@ -79,7 +82,7 @@ struct BrochureMist { float height, sharpness, from, by, strength, pool; };
 struct BrochureSheen { float strength, grazing, from, by; };
 struct BrochureModel {
   bool interior;
-  float ambient, lambert, feet, dyed;
+  float ambient, lambert, feet, dyed, roofed;
   vec3 toward;
   BrochureFog fog;
   BrochureLamp lamp;

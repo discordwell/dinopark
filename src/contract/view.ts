@@ -460,6 +460,8 @@ export interface FirstPersonView {
   readonly lamps: readonly LampView[]
   readonly lighting: LightingPreset
   readonly rain: boolean
+  /** You stand under the roof of a house of a heart: what the fog takes in there goes black, not into the lit air. Absent: not. */
+  readonly roofed?: true
   readonly hud: HudView
   readonly sounds: readonly SoundCue[]
   /**

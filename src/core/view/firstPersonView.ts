@@ -2126,6 +2126,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     lamps,
     lighting: 'breachNight',
     rain: !belowRoom(level, b) && !underRoof(level, b),
+    ...(!belowRoom(level, b) && underRoof(level, b) ? { roofed: true as const } : {}),
     hud,
     sounds: sounds(events, b, level),
     moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b))],
