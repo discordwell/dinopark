@@ -35,7 +35,8 @@ import type { Held } from './areaStage.ts'
 import { createAreasScene, type IslandView } from './areasScene.ts'
 import { mountAreasUi, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
 import { ANIMAL_PLURAL, LETTER_FROM, REFUSED, SAY, SIGHT_NAME, VIEW_NAME, WISH_SAYS } from './areasWords.ts'
-import { SAY_BROOD, others, penLines } from './broodWords.ts'
+import { huntersOf } from '../../core/areas/hatchery.ts'
+import { SAY_BROOD, others, penLines, whoIs } from './broodWords.ts'
 import { nestWashes } from './broodHand.ts'
 import { tipHtml } from './broodUi.ts'
 import { createGroundMarks, type Wash } from './groundMarks.ts'
@@ -218,6 +219,17 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (wishSaid.get(id) !== seen) { wishSaid.set(id, seen); sayWish(id) }
   }
 
+  /** The first time the hatchery's ground is washed gold or red, its nurse says which is whose. */
+  const nestsLesson = (t: Tool): void => {
+    const p = partOf(t), a = readIsle(isle).areas.find((q) => q.area.id === active)
+    if (!p || !a?.brood) return
+    const species = 'pen' in p.part ? p.part.pen : null
+    const lone = species && a.brood.parents.find((q) => q.mate === null && q.pen !== p.ignore && a.area.site.pens.some((o) => o.id === q.pen && o.species === species))
+    if (lone) once('gold', active, SAY_BROOD.gold(whoIs(a, lone.pen)), 9)
+    const hunter = huntersOf(a.area).find((h) => h.species !== species && h.id !== p.ignore)
+    if (hunter) once('red', active, SAY_BROOD.red(whoIs(a, hunter.id)), 9)
+  }
+
   const hold = (t: Tool | null): void => {
     const same = JSON.stringify(t) === JSON.stringify(tool)
     putDown()
@@ -226,6 +238,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       tool = t
       if (t.kind === 'loop') { const g = rideGates(active); line = g ? [g.out] : []; tab = 'loop'; once('loop', null, SAY.loop, 9) }
       if (t.kind === 'range') once(t.give ? 'give' : 'range', null, t.give ? SAY.give : SAY.range, 8)
+      nestsLesson(t)
       if (t.kind === 'crate' && isle.crates.every((c) => !c.raised)) once('crates', null, SAY.crates, 9)
     }
     sound('ui.pick', 0.7)

@@ -98,6 +98,8 @@ export const SAY_BROOD = {
     const from2 = p.body && p.back && p.body !== p.back ? `${cap(p.body)} like ${from[0]}, with ${from[1]}'s ${p.back} down its back.` : p.back && !p.body ? `It has ${from[1]}'s ${p.back} down its back.` : p.body && !p.back ? `${cap(p.body)} like ${from[0]}.` : p.body ? `${cap(p.body)}, like them both.` : `${from[0]} and ${from[1]} can be proud.`
     return `${name} is out! ${from2}`
   },
+  gold: (name: string): string => `Gold is the ground ${name} can see. Stand it there and the two will lay.`,
+  red: (name: string): string => `Red is the ground ${name} can see. My houses, a wood or anything you build throws a shadow in it.`,
   paint: 'Paint two parents two colours, and their young wear both.',
   grown: (name: string): string => `${name} is grown. Stand it in a pen, here or in another area, or let a buyer have it.`,
   full: 'The yard is full. The next egg waits until somebody leaves.',
