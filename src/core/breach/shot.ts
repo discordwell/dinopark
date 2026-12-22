@@ -10,6 +10,7 @@
 import type { Actor, PlayerState } from '../../contract/breach.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { PLAYER, SHOT_BODY, SHOT_RADIUS } from '../data/breach.ts'
+import { PROWLERS } from '../data/prowl.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -31,11 +32,14 @@ export function spineOf(a: Actor): Spine {
   return { low: Math.min(radius, height / 2), high: Math.max(height + SHOT_BODY.overMetres - radius, height / 2) + lift, radius }
 }
 
+/** How high your eye stands: R233, lower as you crouch under `&prowl=1` (PlayerState.stoop); PLAYER.eyeHeight without. */
+export const eyeHeightOf = (player: Pick<PlayerState, 'stoop'>): number => PLAYER.eyeHeight - (player.stoop ?? 0) * (PLAYER.eyeHeight - PROWLERS.stoop.eyeHeight)
+
 /** Where the sight's line is, metres above the ground, `metres` out along the ground from the eye. */
 export const sightHeight = (pitch: number, metres: number): number => PLAYER.eyeHeight + exact.tan(pitch) * metres
 
 /** How far along the ground the sight's line runs before it meets the ground; Infinity looking level or up. */
-export const groundAhead = (pitch: number): number => (pitch < 0 ? PLAYER.eyeHeight / -exact.tan(pitch) : Infinity)
+export const groundAhead = (pitch: number, eye: number = PLAYER.eyeHeight): number => (pitch < 0 ? eye / -exact.tan(pitch) : Infinity)
 
 /**
  * The metres along the ground at which a round fired from `player` (its place, yaw and pitch) first meets the
@@ -49,7 +53,7 @@ export function shotMeets(player: PlayerState, a: Actor, at: Vec2, reach: number
   const length = reach / cos
   if (!(length > 0)) return null
   // The nearest points of the round's path (eye + s u, s in [0, length]) and the spine ((at, y), y in [low, high]).
-  const w = { x: player.at.x - at.x, y: PLAYER.eyeHeight - spine.low, z: player.at.z - at.z }
+  const w = { x: player.at.x - at.x, y: eyeHeightOf(player) - spine.low, z: player.at.z - at.z }
   const tall = spine.high - spine.low
   const c = u.x * w.x + u.y * w.y + u.z * w.z
   const clamp = (v: number, hi: number): number => Math.max(0, Math.min(hi, v))
@@ -84,6 +88,6 @@ export function shotMeets(player: PlayerState, a: Actor, at: Vec2, reach: number
  */
 export function sightOnMiddle(player: PlayerState, a: Actor, metres: number, degrees: number): boolean {
   const spine = spineOf(a)
-  const middle = exact.atan2((spine.low + spine.high) / 2 - PLAYER.eyeHeight, metres)
+  const middle = exact.atan2((spine.low + spine.high) / 2 - eyeHeightOf(player), metres)
   return Math.abs(player.pitch - middle) <= (degrees * Math.PI) / 180
 }

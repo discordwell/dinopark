@@ -6,6 +6,7 @@
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
 import { PROTO_VOICE } from './protoVoices.ts'
+import { PROWL_VOICE } from './prowlVoices.ts'
 import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, ROOM_SOUND, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
@@ -1994,6 +1995,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   // Round five: the builder's acts (dayVoices.ts); a pen is its fence going up, then its animal's voice from inside.
   ...DAY_VOICE,
   ...PROTO_VOICE,
+  ...PROWL_VOICE,
   'animal.stumble': (s, kind) => stumble(into(s, ROOM_SOUND.stumble.level), kind),
   'animal.slur': (s, kind) => slur(into(s, ROOM_SOUND.slur.level), kind),
   'animal.overhead': (s, kind) => overheadOf(into(s, ROOM_SOUND.overhead.volume), kind ?? 'triceratops'),

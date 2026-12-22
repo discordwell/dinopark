@@ -14,6 +14,7 @@ import { bigOneHears, jobWakes, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
+import { prowls, soundsOf, stooped } from '../breach/animals/prowl.ts'
 import { bigOneLeavesTheDoor, bigOneStirs, huntsTheNight, stepBigOne } from '../breach/animals/bigOneNight.ts'
 import { endingCard } from '../breach/ending.ts'
 import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
@@ -30,7 +31,7 @@ import { litAt } from '../breach/sight.ts'
 import { inLampLight } from '../breach/wayLamps.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { postsOf } from '../breach/posts.ts'
-import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
+import { eyeHeightOf, groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
 import { AMMO, DOOR, HELI_BOARD, HOLDS, JOB, MAP, PLAYER, RACK, WAKE } from '../data/breach.ts'
 import { BIG_ONE_NIGHT, FODDER, TRUCE } from '../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
@@ -84,7 +85,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     player = { ...player, at: before.at, inside: before.inside, underground: before.underground, walkedMetres: before.walkedMetres }
     walkedCells = 0
   }
-  if (player.stance !== 'crouch' && Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) {
+  // R233: crouched, your feet are heard too, by you alone (soundsOf).
+  if ((player.stance !== 'crouch' || level.prowl !== undefined) && Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) {
     events.push({ kind: 'footstep', stance: player.stance })
   }
   // Sound's ask of 2026-12-19T03:40Z: a step that went nowhere is heard.
@@ -96,7 +98,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const blocker = walled ? 'penWall' : stop.blocker
   if (stop.bump !== null) events.push({ kind: 'blocked', stance: player.stance, against: stop.bump, ...(blocker === undefined ? {} : { blocker }), ...(locked ? { locked: true as const } : {}) })
   const { fireHeld: _held, stoppedMetres: _stopped, ...walked } = player
-  player = { ...walked, ...(stop.stoppedMetres === undefined ? {} : { stoppedMetres: stop.stoppedMetres }), cooldown: Math.max(0, before.cooldown - 1) }
+  player = { ...walked, ...(stop.stoppedMetres === undefined ? {} : { stoppedMetres: stop.stoppedMetres }), ...(level.prowl === undefined ? {} : stooped(before, player.stance)), cooldown: Math.max(0, before.cooldown - 1) }
   // lane/room (src/contract/room.ts): the keeper's gates, the hatches, the room and its lever (absent without the room).
   if (b.room !== undefined) {
     const roomed = stepRoom(level, act.breach, { ...b, player }, input, events)
@@ -198,7 +200,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     unarmed: !b.armed,
     doorGrace: doorGrace || waking,
     lit,
-    ...(huntsTheNight(level) ? { inLight: () => inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) } : {}),
+    // R232: a prowling pair hears what you did this tick.
+    ...(b.prowl === undefined ? {} : { prowl: b.prowl, sounds: soundsOf(level, player, events, shotFrom, blast === null ? null : { at: blast, metres: JOB.earshotMetres }) }),
+    ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) } : {}),
     ...(b.longerWindow === true ? { longerWindow: true } : {}),
     ...(shield ? { shielded: true } : {}),
     landing: landingNow(b),
@@ -217,7 +221,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   animals.attention.forEach((now, id) => {
     const actor = animals.actors[id]
     const was = b.attention[id]?.state ?? 'ignoring'
-    if (actor !== undefined && now.state !== was) events.push({ kind: 'attention', actor: actor.id, at: actor.at, state: now.state, by: now.by })
+    // R232: a prowling pair says for itself what it does (its 'prowl' events).
+    if (actor !== undefined && now.state !== was && !prowls(b, actor.pack)) events.push({ kind: 'attention', actor: actor.id, at: actor.at, state: now.state, by: now.by })
     if (actor !== undefined && now.state === 'warning' && was === 'ignoring' && distance(actor.at, b.player.at) <= MAP.warningLowersMetres) warnedNear = true
   })
   // 05 rule 3: the longer window is spent on the first raptor to crouch after the man.
@@ -226,7 +231,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R135 (2): the actors as they stood this tick join the trail a round reads.
   const shotTrail = [b.actors, ...(b.shotTrail ?? [])].slice(0, Math.round(AMMO.trailSeconds * TICK_HZ))
   const unstepped = b
-  b = { ...(crouched ? unspent : b), actors: animals.actors, attention: animals.attention, headline: animals.headline, shotTrail }
+  b = { ...(crouched ? unspent : b), actors: animals.actors, attention: animals.attention, headline: animals.headline, shotTrail, ...(animals.prowl === undefined ? {} : { prowl: animals.prowl }) }
   events.push(...animals.events)
   // lane/pack, 2026-12-19: the second fight's wounds, runs, follows and rises, from this tick's change (none under today's).
   events.push(...packEventsOf(unstepped, b))
@@ -455,7 +460,7 @@ function fireRay(
   const range = AMMO.rangeCells * level.cellWorldMetres
   const colliders = levelColliders(level)
   // R135 (1): the round flies along the sight, up and down too, to a wall, the ground or its range.
-  const wall = Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch))
+  const wall = Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch, eyeHeightOf(player)))
   let best: { id: ActorId; t: number } | null = null
   // Round twenty-two (actors' 17:22Z, stranger W n612): an animal a man's scene holds and kills (`busy.dies`) is the
   // scene's; a round passes it, where it stands and where it stood, as it passes the dead.

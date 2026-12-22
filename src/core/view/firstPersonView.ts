@@ -16,6 +16,9 @@ import { exhibitSignSpot, gateInside, levelNav, type Door } from '../../level/ge
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
+import type { Does, PairMind } from '../../contract/prowl.ts'
+import { PROWLERS, PROWL_LOOK, PROWL_VOICES } from '../data/prowl.ts'
+import { eyeHeightOf } from '../breach/shot.ts'
 import type { RoomView } from '../../contract/room.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER, QUIET_SENDS } from '../data/breach.ts'
 import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FEED_DECK, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
@@ -37,7 +40,7 @@ import { noBoomAt } from '../breach/overhead.ts'
 import { hidesAName } from '../breach/ringSight.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
-import { heldHome, penCentre } from '../breach/animals/spawn.ts'
+import { heldHome, penCentre, speedOf } from '../breach/animals/spawn.ts'
 import { bigOneNear, bigOneWalks } from '../breach/animals/bigOneNight.ts'
 import { shadowSpot } from '../breach/animals/step.ts'
 import { heldAt } from '../breach/sight.ts'
@@ -691,6 +694,8 @@ const MODE_CLIPS: Readonly<Record<ActorMode, readonly ClipName[]>> = {
   flee: ['run'],
   // R87 (gameplay): searching a relay's platform; look's to draw as a sniffing, head-down search.
   search: ['walk'],
+  // R231: one of a prowling pair, whose own clip prowlPose gives.
+  prowl: ['walk'],
   // Edited by the gameplay lane, 2026-12-19 (05 rule 3, Addendum 15, asked by actors at 02:00Z): down where a man's shot stunned it.
   stunned: ['stunned', 'idle'],
 }
@@ -748,7 +753,7 @@ function standsWarned(level: BreachLevel, a: Actor, attention: ActorAttention, p
   return a.mode === 'stalk' && distance(a.at, shadowSpot(level, a, attention, player)) <= WARY.stoppedMetres
 }
 
-function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: ActorAttention | undefined, player: BreachState['player'], armed: boolean, companion: number): EntityView {
+function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: ActorAttention | undefined, player: BreachState['player'], armed: boolean, companion: number, mind?: PairMind): EntityView {
   const asset = actorAsset(a)
   let clip = (homeward(level, a) ? clipOf(asset, 'walk') : null) ?? clipOf(asset, ...MODE_CLIPS[a.mode]) ?? clipOf(asset, 'idle')
   // Looping clips run on the breach clock, offset per actor so a pack does not move in step.
@@ -795,7 +800,68 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   const toYou = facingToward({ x: player.at.x - a.at.x, z: player.at.z - a.at.z })
   const side = ((a.id % 2 === 0 ? 1 : -1) * WARY.sideDegrees * Math.PI) / 180
   const facing = wary ? toYou + side : warning || looking || call ? toYou : facingOfYaw(a.facing)
+  // R231, R232: one of a prowling pair is drawn doing what it does, facing where the rules have it face, whether or not that is you.
+  const prowling = mind === undefined ? null : prowlPose(asset, a, mind, seconds)
+  if (prowling !== null) return entity(`actor:${a.id}`, asset, on(a.at), prowling)
   return entity(`actor:${a.id}`, asset, on(a.at), { facing, clip, clipTime })
+}
+
+/** R232 (PROWL_LOOK): the pose of one of a prowling pair: what it does, or, sure of you, barking and running at you until it is near; null for its strike, drawn as any hunter's. */
+function prowlPose(asset: AssetName, a: Actor, mind: PairMind, seconds: number): { readonly facing: number; readonly clip: ClipName | null; readonly clipTime: number } | null {
+  const facing = facingOfYaw(a.facing)
+  const since = (t: number): number => Math.max(0, seconds - t / TICK_HZ)
+  if (mind.knows === 'coming') {
+    // It rises onto you with its bark, then comes at a run, and near you as a hunter that stalks.
+    if (a.mode === 'alert') return { facing, clip: clipOf(asset, 'turnCall') ?? clipOf(asset, 'warn'), clipTime: since(mind.since as number) }
+    return null
+  }
+  const p = a.prowl
+  if (p === undefined) return a.mode === 'dead' ? null : { facing, clip: clipOf(asset, a.mode === 'feeding' ? 'eat' : 'walk'), clipTime: seconds + a.id * 0.37 }
+  const clip = clipOf(asset, PROWL_LOOK.clips[p.does]) ?? clipOf(asset, 'idle')
+  const own = p.does === 'calls' ? PROWL_LOOK.callFromSeconds + since(p.since as number) : p.does === 'listens' ? Math.min(PROWL_LOOK.listensToSeconds, since(p.since as number)) : p.does === 'looks' || p.does === 'sniffs' ? since(p.since as number) : seconds + a.id * 0.37
+  return { facing, clip, clipTime: own }
+}
+
+/** R232: each animal of a prowling pair, by its entity's key, for the screen to draw as the rules have it (src/game/fp/actors.ts). */
+function prowlsOf(b: BreachState): Pick<FirstPersonView, 'prowls'> {
+  if (b.prowl === undefined) return {}
+  const minds = new Map(b.prowl.map((m) => [m.pack, m]))
+  const out: Record<string, Does | 'comes'> = {}
+  for (const a of b.actors) {
+    const mind = a.pack === null || a.mode === 'dead' ? undefined : minds.get(a.pack)
+    if (mind === undefined || a.busy !== undefined) continue
+    out[`actor:${a.id}`] = mind.knows === 'coming' ? 'comes' : (a.prowl?.does ?? 'walks')
+  }
+  return { prowls: out }
+}
+
+/** R232: the feet of the pairs that walk, look for you or run at you, farther off than a raptor's own (PROWL_LOOK), and those asleep breathing. */
+function prowlHeard(b: BreachState, seconds: number): OpeningMoment[] {
+  if (b.prowl === undefined) return []
+  const out: OpeningMoment[] = []
+  const minds = new Map(b.prowl.map((m) => [m.pack, m]))
+  const S = PROWLERS.stepsHeardMetres
+  const V = PROWL_VOICES.volume
+  for (const a of b.actors) {
+    const mind = a.pack === null || a.mode === 'dead' ? undefined : minds.get(a.pack)
+    if (mind === undefined || a.busy !== undefined) continue
+    const metres = distance(a.at, b.player.at)
+    const beat = (every: number, key: string, sound: OpeningMoment['cue']['sound'], volume: number): void => {
+      const t = seconds + a.id * 0.13
+      const k = Math.floor(t / every)
+      if (t - k * every < Math.min(WARNING.momentWindow, every)) out.push({ key: `${key}:actor:${a.id}:${k}`, cue: { sound, at: on(a.at), volume } })
+    }
+    if (mind.knows === 'coming') {
+      if (a.mode === 'stalk' && metres <= S.goes + 8) beat(PROWL_LOOK.stepMetres.runs / speedOf(a.kind), 'step', 'animal.step', V.step.runs)
+    } else if (a.prowl?.does === 'sleeps') {
+      if (metres <= PROWL_LOOK.asleep.metres) beat(PROWL_LOOK.asleep.everySeconds + (a.id % 5) * 0.23, 'asleep', 'animal.asleep', V.asleep)
+    } else if (a.prowl?.does === 'walks') {
+      if (metres <= S.walks) beat(PROWL_LOOK.stepMetres.walks / PROWLERS.round.pace, 'step', 'animal.step', V.step.walks)
+    } else if (a.prowl?.does === 'goes') {
+      if (metres <= S.goes) beat(PROWL_LOOK.stepMetres.goes / (mind.knows === 'searching' ? PROWLERS.search.pace : PROWLERS.curious.pace), 'step', 'animal.step', V.step.goes)
+    }
+  }
+  return out
 }
 
 const diff = (a: Vec2, b: Vec2): [number, number] => [a.x - b.x, a.z - b.z]
@@ -815,12 +881,15 @@ function footfalls(b: BreachState, entities: readonly EntityView[], player: Vec2
   // R215: one of a pair the quiet sent is heard on its feet farther off than it is seen, as it comes and as it goes round
   // (its warning's clip has no footfall of its own). One that has seen you stands still.
   const searching = new Set(b.actors.filter((a) => a.sent !== undefined && a.mode === 'search' && b.attention[a.id]?.by !== 'sight').map((a) => `actor:${a.id}`))
+  const prowling = new Set(b.prowl === undefined ? [] : b.actors.filter((a) => a.pack !== null && b.prowl!.some((m) => m.pack === a.pack)).map((a) => `actor:${a.id}`))
   for (const e of entities) {
     const steps = (FOOTFALLS as Readonly<Record<string, { everySeconds: number; metres: number; volume: number }>>)[e.asset]
     const sent = searching.has(e.key)
     // R220: the big one coming to a call or about on its errands, and its charge's quicker feet. Going home its feet are the
     // sound's own (gait.ts, `homeward`).
     const big = e.key === 'headline' && b.headline.phase !== 'away' && (e.clip === 'walk' || e.clip === 'run')
+    // R232: a prowling pair's feet are prowlHeard's.
+    if (prowling.has(e.key)) continue
     if (!steps || (e.clip !== 'walk' && !sent && !big) || !(e.key.startsWith('actor:') || big)) continue
     if (exact.hypot2(e.at.x - player.x, e.at.z - player.z) > (sent ? QUIET_SENDS.stepsHeardMetres : big && b.headline.hunt !== undefined ? BIG_ONE_NIGHT.stepsHeardMetres : steps.metres)) continue
     const every = e.clip === 'run' ? steps.everySeconds * RUN_FEET : steps.everySeconds
@@ -1475,7 +1544,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   // lane/way, 2026-12-19 (src/contract/way.ts): the map's night's events, sent only under it.
   mapUp: true, mapDown: true, checkpoint: true, rings: true, wrecksFound: true, gateShut: true, radio: true, lockdown: true, gateOpens: true, gatePassed: true, gateCloses: true, gateSlams: true, gateStruck: true, rifleTaken: true, drawn: true, points: true,
   // lane/room, 2026-12-20 (src/contract/room.ts): the room's events, sent only under it.
-  wheel: true, hatchAjar: true, hatchDown: true, hatchUp: true, keeperGate: true, roomEntered: true, leverHold: true, leverThrown: true,
+  wheel: true, hatchAjar: true, hatchDown: true, hatchUp: true, keeperGate: true, roomEntered: true, leverHold: true, leverThrown: true, prowl: true,
 }
 const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(BREACH_EVENT_KIND))
 
@@ -1643,14 +1712,14 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const seconds = b.tick / TICK_HZ
   const happened = breachEvents(events)
   // lane/room: below ground under the zone's room the eye stands on its floor.
-  const eye = v3(b.player.at.x, PLAYER.eyeHeight + eyeDrop(level, b), b.player.at.z)
+  const eye = v3(b.player.at.x, eyeHeightOf(b.player) + eyeDrop(level, b), b.player.at.z)
   const look = forward(b.player.yaw)
   const ahead = (metres: number, y: number): Vec3 => v3(eye.x + look.x * metres, y, eye.z + look.z * metres)
   const entities: EntityView[] = []
 
   const glints: Glint[] = []
   for (const a of b.actors) {
-    const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds)
+    const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds, a.pack === null || a.busy !== undefined ? undefined : b.prowl?.find((x) => x.pack === a.pack))
     entities.push(e)
     const watching = a.mode === 'dead' ? null : turnedEyeKind(a)
     // Look round twenty-eight (RUN_EYES): the first of a run, its eyes stay on the screen whichever way its head turns.
@@ -2004,7 +2073,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     rain: !belowRoom(level, b),
     hud,
     sounds: sounds(events, b, level),
-    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds)],
+    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(b, seconds)],
     glints,
     opening: null,
     ...(happened.some(nightLost) ? { again: true as const } : {}),
@@ -2021,6 +2090,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...(save === undefined ? {} : { guardSave: save }),
     ...struckOf(happened),
     ...coatsOf(act),
+    ...prowlsOf(b),
     ...turnedOf(b),
     // lane/way (src/contract/way.ts, WayView): the map's night's things and moments; absent on today's night.
     ...wayFrameOf(act),

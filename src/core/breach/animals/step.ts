@@ -26,6 +26,8 @@ import { feedingNow, feedingSpot, heldHome, indexInPack, penCells, penCentre, sp
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
 import { fieldTo, localNextPoint, nextPoint } from '../way.ts'
 import { bigOneWalks, errandPace, huntsTheNight, PASSING } from './bigOneNight.ts'
+import { attentionOf as prowlAttention, prowlOn, thinkProwl, type Thought } from './prowl.ts'
+import { PROWLERS } from '../../data/prowl.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { holderHome, holderOf, inHeldPen } from '../roomPlace.ts'
 
@@ -74,6 +76,8 @@ interface Tick {
   readonly resting: boolean
   /** R182 (1), rule 6: the one that began its strike this tick (stepped in id order), so no other begins beside it. */
   readonly began: { id: ActorId | null }
+  /** R232 (prowl.ts): what each prowling pair knows this tick, and which of them have you in their eyes. Null without `&prowl=1`. */
+  readonly prowl: Thought | null
 }
 
 /** R43: the truce's resting state. */
@@ -83,6 +87,17 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
   const player = input.player
   const safe = player.underground !== null || player.inside !== null
   const { attention, heard, scatter, search } = attend(level, input)
+  // R232: a prowling pair goes by its own eyes and ears (prowl.ts) in place of the sight clock and the loud acts above.
+  const prowl = input.prowl === undefined ? null : thinkProwl(level, input, input.prowl)
+  if (prowl !== null) {
+    for (const a of input.actors) {
+      const mind = a.pack === null ? undefined : prowl.byPack.get(a.pack)
+      if (mind === undefined || a.mode === 'dead') continue
+      attention[a.id] = prowlAttention(mind, input.attention[a.id])
+      heard.delete(a.id)
+      search.delete(a.id)
+    }
+  }
   const t: Tick = {
     level,
     input,
@@ -90,8 +105,9 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     safe,
     packSafe: safe || input.doorGrace,
     playerCell: cellOfWorld(player.at, level.cellWorldMetres),
-    events: [],
+    events: prowl === null ? [] : [...prowl.events],
     hits: [],
+    prowl,
     attention,
     heard,
     scatter,
@@ -124,7 +140,7 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     actors.forEach((a, k) => strikeOff(t, a.id, input.actors[k]!, a))
     strikeOff(t, 'headline', input.headline, headline)
   }
-  return { actors, attention, headline, hits: t.hits, events: t.events }
+  return { actors, attention, headline, hits: t.hits, events: t.events, ...(prowl === null ? {} : { prowl: prowl.minds }) }
 }
 
 // ---------------------------------------------------------------- the truce (R43, R54, R59)
@@ -544,6 +560,15 @@ function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
 function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   const dt = TICK_SECONDS
   if (given.busy !== undefined) return busyWith(t, given, given.busy)
+  // R231, R232: one of a prowling pair, until its pair is sure of you; then it turns on you, barking, and hunts as below.
+  const mind = given.pack === null ? undefined : t.prowl?.byPack.get(given.pack)
+  if (mind !== undefined && given.mode !== 'leap') {
+    if (mind.knows !== 'coming') return prowlOn(t.level, given, mind, t.input.actors.filter((x) => x.pack === given.pack && x.mode !== 'dead' && x.id < given.id).length, t.input.tick, t.events)
+    if (given.mode === 'prowl' || given.mode === 'feeding') {
+      const { prowl: _calm, ...roused } = given
+      return { ...roused, mode: 'alert', timer: PROWLERS.hunt.barkSeconds / 2, facing: yawTo(given.at, t.player.at) }
+    }
+  }
   // Round nine (FODDER.standoffSeconds): hunting you a minute without reaching you, it gives up.
   const was = given.standoff ?? 0
   const hunting = (given.mode === 'stalk' || given.mode === 'crouch' || given.mode === 'leap') && attentionOf(t, given).state === 'hostile'
@@ -601,10 +626,11 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
     case 'stalk': {
       if (attentionOf(t, a).state === 'ignoring') return { ...a, mode: 'feeding', timer: 0 }
       if (attentionOf(t, a).state === 'warning') return t.packSafe ? a : { ...shadow(t, a, speedOf(a.kind)), timer: 0 }
-      const hunting = t.level.packs.find((p) => p.id === a.pack)?.behaviour === 'hunting'
+      const hunting = mind === undefined && t.level.packs.find((p) => p.id === a.pack)?.behaviour === 'hunting'
       const near = distance(a.at, t.player.at) / t.level.cellWorldMetres <= FODDER.huntCells + EPSILON
       // Section 5: a hunting pack comes for you from 6 cells without sight.
-      const seen = !t.packSafe && (sees(t, a.at) || (hunting && near))
+      // R232: a prowling one has you only by its own eyes.
+      const seen = !t.packSafe && (mind !== undefined ? t.prowl!.eyes.has(a.id) : sees(t, a.at) || (hunting && near))
       const unseen = seen ? 0 : a.timer + dt
       if (unseen >= FODDER.forgetSeconds - EPSILON) return { ...a, mode: 'feeding', timer: 0 }
       // R125, R154: what leaps has stood in your frame first; of a pack only its striker comes in, and the rest close round
@@ -618,7 +644,8 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       // R182 (1), rule 1: it goes by what it last saw or heard of you, not by where you are.
       const sensed = !t.growls ? a : seen ? { ...a, sensedAt: t.player.at } : a
       const inReach = distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON
-      const free = !t.growls || (!t.resting && !committedElse(t, a.id))
+      const barked = mind === undefined || (t.input.tick as number) - (mind.since as number) >= PROWLERS.hunt.barkSeconds * TICK_HZ
+      const free = !t.growls || (barked && !t.resting && !committedElse(t, a.id))
       if (striker && seen && inReach && free && (flank ? shown > EPSILON : shown >= FODDER.showSeconds - EPSILON)) return crouched(t, { ...sensed, shown })
       // R182 (1): come up on you out of your view, it does not walk round into it: it turns to you and growls from where it is.
       if (t.growls && striker && seen && inReach && free && !viewed) return crouched(t, { ...sensed, shown })
@@ -652,6 +679,8 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
         const crept = slipping && !t.packSafe ? walkTo(t, a, showSpot(t, a).spot, Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind))) : a
         return { ...crept, timer: a.timer - dt, facing: yawTo(crept.at, t.player.at) }
       }
+      // R232, R233: what it cannot see it does not leap at.
+      if (mind !== undefined && !t.prowl!.eyes.has(a.id)) return { ...a, mode: 'stalk', timer: 0 }
       if (t.growls) {
         // R182 (1), rule 7: in a rest after a bite (or while you cannot break off what you do) it holds its crouch; its growl
         // gone stale (or spent by a bite), it growls again and waits its seconds.

@@ -1,0 +1,131 @@
+/**
+ * R231, R232, R233 (the coordinating session's, 2026-12-22, reversible; docs/design/round-11/prowl.md): how the map's night's
+ * hunters prowl under `&prowl=1`. Every number is a [guess] set by play and by tools/play/prowl.ts. Not `as const`, so a
+ * tool can turn one for a run. The night without the switch reads none of it.
+ */
+export const PROWLERS = {
+  /** R231: which pairs walk a round and which eat or sleep: of every `of`, counted along the night's ways, these eat and these sleep. */
+  habits: { of: 7, eats: [3], sleeps: [5] },
+  round: {
+    /**
+     * Where the pairs prowl: along the ways the night walks (from the checkpoint to each ringed place and between them) a pair
+     * every so many metres, the first this far from the start, each by the pair that lives nearest, no farther than `postMetres`.
+     */
+    everyMetres: 115,
+    firstMetres: 70,
+    postMetres: 190,
+    /** A round's places lie within this of its pair's post or home, each leg this long, in a straight line, and `most` places at most. */
+    reachMetres: 46,
+    legMetres: [14, 46],
+    places: 4,
+    /** No place nearer than this to another pair's, nor to the door and the checkpoint, nor to a station's door. */
+    apartMetres: 18,
+    doorMetres: 42,
+    stationMetres: 13,
+    /** How long it stands at a place, and its pace between them (you walk at 3 and crouch at 1.5). */
+    standSeconds: [6, 9],
+    pace: 1.7,
+    /** The second walks this far behind the first. */
+    gapMetres: 3.2,
+    /** Standing, it turns to look this far to each side of the way it faces, a third of its stand each. */
+    turnsDegrees: 60,
+  },
+  /**
+   * R232: its eyes. How far off it can see you, in front of it, by what you do: standing or walking in the dark, crouched
+   * and moving, crouched and still, in a lamp's light (each by `lit`), running (light or dark). Within `wideDegrees` of the way it faces it sees that far,
+   * falling to `edgeShare` of it at `blindDegrees`, and nothing past that but what stands within `touchMetres`.
+   */
+  eyes: {
+    standMetres: 21,
+    crouchMetres: 9,
+    stillMetres: 6,
+    runMetres: 34,
+    lit: 1.7,
+    wideDegrees: 55,
+    blindDegrees: 115,
+    edgeShare: 0.35,
+    touchMetres: 1.6,
+    /** Its head down at its food it sees this share as far; asleep nothing. */
+    eats: 0.35,
+    /** How high its eyes stand, and how tall you are, standing and crouched: what stands between hides what is under its line. */
+    height: { velociraptor: 1.35, dilophosaurus: 2.3 } as Readonly<Record<string, number>>,
+    you: { stand: 1.7, crouch: 0.86 },
+    /** Half your width: three lines are drawn to you, and it sees the share of you they reach. */
+    halfWidth: 0.24,
+  },
+  /**
+   * How sure it gets, a second: `slow` at the edge of its sight, `quick` at its nose (by the square of how near for its
+   * reach), for the whole of you in view; let go at `fades` a second while it does not see you. At `curious` it stops and
+   * looks; at 1 it comes, and never sooner than `leastSeconds` after it lifted its head: that is yours to go down or go.
+   */
+  sure: { slow: 0.22, quick: 1.7, curious: 0.2, fades: 0.16, leastSeconds: 1.1 },
+  /** R232: its ears: how far off each thing you do is heard, on paving and on grass; crouched your feet are silent. */
+  ears: {
+    step: { paving: 9, grass: 6 },
+    run: { paving: 28, grass: 23 },
+    bump: { walk: 10, sprint: 18 },
+    gate: 24,
+    shot: 48,
+    /** Heard within this share of its reach it knows where, and goes to look; farther off it lifts its head. */
+    knowsShare: 0.55,
+    /** Asleep, or eating, it hears this share as far. */
+    sleeps: 0.55,
+    eats: 0.8,
+  },
+  /** Curious: it stands and looks, comes as many metres toward it as this, looks again, and lets it go; wary for a while after. */
+  curious: { looksSeconds: 1.8, comesMetres: 8, pace: 1.6, looksAgainSeconds: 2.6, warySeconds: 25 },
+  /**
+   * Searching: how it goes, how long it stands at each spot, how far round it looks behind things and then where it widens
+   * to, how many spots each of the two takes, and the seconds it searches at most.
+   */
+  search: { pace: 3, sniffSeconds: 2.2, looksSeconds: 1.5, nearMetres: 13, widerMetres: [13, 20], spotsEach: 4, seconds: 26, againSeconds: 1.5, glimpseSeconds: 12 },
+  /** Coming: how far off it can still see you as it hunts you, by what you do; and the seconds out of its senses that lose you. */
+  hunt: { standMetres: 30, crouchMetres: 13, lit: 1.4, losesSeconds: 2.5, barkSeconds: 1.6, runHeardMetres: 12 },
+  /** Giving up: the long call's seconds. */
+  givesUp: { callSeconds: 1.8 },
+  /** R215 under the prowl (QUIET_SENDS says when and how far off): the pace a pair comes by at, how long it stands there, and how far it may live from you. */
+  visits: { pace: 2.4, standSeconds: 9, fromMetres: 330 },
+  /** It turns its body at this many degrees a second, quicker when something has caught its eye. */
+  turn: { easy: 110, quick: 260 },
+  /** A bark brings the nearest other pair within this to look, curious. */
+  barkHeardMetres: 34,
+  /** Its feet are heard this far off on its round, and as it searches or comes (a raptor's own carry 12, FOOTFALLS). */
+  stepsHeardMetres: { walks: 26, goes: 34 },
+  /** Its quiet clicks as the two keep in touch, and its other voices, are told of this far off. */
+  contactHeardMetres: 45,
+  voiceHeardMetres: 110,
+  /** Your eyes' height crouched (just under the top of you: what you cannot see over, it cannot see you over), and how quick you go down and get up (shares of the way a second). */
+  stoop: { eyeHeight: 0.8, perSecond: 5 },
+}
+
+/**
+ * R232: how each thing a prowling pair does is drawn: the clip, and the seconds after which a standing one begins its clip
+ * again (its head comes up once in `listen`). How far off its body still reads is NIGHT_BODY's and FAR_SHAPES' (look.ts).
+ */
+export const PROWL_LOOK = {
+  /** The owner, 2026-12-22: "too goofy and not horror enough": what has noticed something goes low and still, its eyes on the place; it does not stand up like a meerkat. */
+  clips: { walks: 'walk', goes: 'walk', listens: 'listen', looks: 'guardHatch', sniffs: 'sniff', calls: 'mourn', eats: 'eat', sleeps: 'sleep' } as const,
+  /** Listening on its round its head comes up this far into `listen` (0.37 s of it is all the way up) and stays. */
+  listensToSeconds: 0.17,
+  /** The long call is `mourn` from here on: its head comes up, and the cry holds (art/second-fight: the cry at frame 25 of 64). */
+  callFromSeconds: 0.55,
+  /** From one of these to the next its body eases in so long. */
+  easesSeconds: 0.4,
+  /** Its feet: a step every so many metres, on its round and going to look, and as it runs at you. */
+  stepMetres: { walks: 0.85, goes: 1.1, runs: 1.6 },
+  /** Asleep it is heard breathing this often, this far off. */
+  asleep: { everySeconds: 4.2, metres: 24 },
+}
+
+/** R232: a prowling pair's voices (src/game/sound/prowlVoices.ts), and how loud each cue is asked for (`volume`; the engine's law halves it with each doubling past 10 m). */
+export const PROWL_VOICES = {
+  contact: { level: 0.9, hz: 1900, gapSeconds: 0.11, purrHz: 128 },
+  huh: { level: 1.5, fromHz: 290, toHz: 520, seconds: 0.24 },
+  sniff: { level: 1.6, count: 4, seconds: 0.1, everySeconds: 0.19 },
+  snort: { level: 1.5, seconds: 0.42 },
+  seek: { level: 1.4, clicks: 9, hz: 1500, gapSeconds: [0.05, 0.17], throatHz: 86 },
+  bark: { level: 1.9, hz: 640, seconds: 0.15, gapSeconds: 0.23 },
+  longCall: { level: 1.7, fromHz: 330, toHz: 165, seconds: 1.75 },
+  asleep: { level: 1.6, inSeconds: 1.1, outSeconds: 1.6 },
+  volume: { contact: 0.55, huh: 1, sniff: 0.9, letsGo: 0.8, searches: 1, casts: 0.75, lost: 1, bark: 1, givesUp: 1, asleep: 0.8, step: { walks: 0.8, goes: 1, runs: 1 } },
+} as const

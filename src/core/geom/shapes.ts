@@ -15,6 +15,11 @@ export interface Collider {
   readonly shape: Shape
   readonly blocksMove: boolean
   readonly blocksSight: boolean
+  /**
+   * R233: how tall it stands, metres, for what hides a person from an animal's eye (src/core/breach/hiding.ts), whatever it is
+   * and whether or not it stops a walk. Absent: one that blocks sight hides at any height, one that does not hides nothing.
+   */
+  readonly tall?: number
 }
 
 export function shapeBounds(shape: Shape): Bounds {

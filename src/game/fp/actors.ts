@@ -22,6 +22,7 @@ import { AMMO, SAVE, SCENE_HOLD } from '../../core/data/breach.ts'
 import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, SAVE_LIGHT, STANCE, TURNED_READ, WATCH, WATCHER, WITNESS } from '../../core/data/look.ts'
 import { PACKS, SPECIES } from '../../core/data/species.ts'
 import { guardSceneSeconds } from '../../core/guardScene.ts'
+import { PROWL_LOOK } from '../../core/data/prowl.ts'
 import { eyeTone, facesYou } from './eyes.ts'
 import { placeOf, playSave, shotsOf, struggleOf, type Save, type Struck } from './save.ts'
 
@@ -109,6 +110,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let only: string | undefined
   /** Round sixteen: this frame's turned pack hunters (FirstPersonView.turned), and where the rules lay each entity (a mourned body). */
   let turned: NonNullable<FirstPersonView['turned']> = {}
+  /** R232: this frame's prowling pairs (FirstPersonView.prowls). */
+  let prowls: NonNullable<FirstPersonView['prowls']> = {}
   let laid = new Map<string, Vec3>()
   /** Each wounded pack hunter's wounded side (art/second-fight's woundSide), fixed on the frame it was hit, for the night. */
   const wounds = new Map<string, -1 | 1>()
@@ -124,6 +127,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // A staging tool may paint a staged night's animals (tools/actors/coat-stage.ts); play never sets it.
       coats = view.coats ?? (globalThis as { __fpCoats?: FirstPersonView['coats'] }).__fpCoats ?? {}
       turned = view.turned ?? {}
+      prowls = view.prowls ?? {}
       laid = new Map(view.entities.map((x) => [x.key, x.at]))
       you = { x: view.camera.at.x, z: view.camera.at.z }
       eye = view.camera.at
@@ -223,6 +227,23 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (PACK.has(e.asset)) instance.root.userData.stance ??= stanceOf(e)
       // Round sixteen (art/second-fight): the rig reads the wounded side, the side its pair's focus lies and the waiting
       // watcher's focus from its root before it is posed (docs/art/looks/brochure.md, "The second fight").
+      // R231, R232: one of a prowling pair is drawn as the rules have it, walking its ground, standing with its head up or its
+      // nose down, asleep, and never turned to you by the view: which way it faces is the way it sees.
+      const doing = prowls[e.key]
+      if (doing !== undefined && doing !== 'comes' && e.clip !== 'death') {
+        const shown = gaits.place(e, instance, now, true)
+        rises.place(shown, instance, now, false, PROWL_LOOK.easesSeconds)
+        const at = instance.root
+        drawn.set(e.key, { x: at.position.x, y: at.position.y, z: at.position.z, yaw: at.rotation.y })
+        if (looking.has(e.key)) {
+          pairs.push(animalGaze(e.asset, instance.root, false))
+          gazed.push(e.key)
+        }
+        // Its body reads from afar whatever it does: asleep, eating or on its round is what a player watches for.
+        shapes.place(e, instance, eye, true, coat)
+        if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
+        return
+      }
       const turn = turned[e.key]
       secondFight(e, instance, turn, you, drawnBefore.get(e.key), turn?.mourns === undefined ? undefined : laid.get(turn.mourns), wounds)
       // Round twenty (art/night-reads, "Turn from the last bearing"): the view stands a caller facing you from its growl's
@@ -399,7 +420,7 @@ const smooth = (t: number): number => t * t * (3 - 2 * t)
  * One whose warning's clock runs back (you have left its sight) is drawn standing down at once.
  * Called after the pose and the NOTICE turn; the bones' own transforms are blended (the root keeps the rules' place).
  */
-export function riseAndSettle(): { place(e: EntityView, instance: AssetInstance, now: number, held?: boolean): void } {
+export function riseAndSettle(): { place(e: EntityView, instance: AssetInstance, now: number, held?: boolean, every?: number): void } {
   const q = new Quaternion()
   const r = new Quaternion()
   interface Shown { clip: string | null; warned: number; at: number; yaw: number; bones: Object3D[]; posed: Float64Array; out: Float64Array; written: boolean; from: Float64Array | null; since: number; fade: number }
@@ -417,7 +438,8 @@ export function riseAndSettle(): { place(e: EntityView, instance: AssetInstance,
       b.scale.set(from[k + 7]!, from[k + 8]!, from[k + 9]!)
     })
   return {
-    place(e, instance, now, held = false) {
+    // R232: `every`, seconds: whatever clip follows whatever other, it eases from the one to the other in so long (a prowling pair).
+    place(e, instance, now, held = false, every) {
       if (!PACK.has(e.asset)) return
       const { root } = instance
       let s = shown.get(instance)
@@ -453,11 +475,11 @@ export function riseAndSettle(): { place(e: EntityView, instance: AssetInstance,
         }
       const dt = now - s.at
       s.at = now
-      const standing = STANDING.has(clip)
+      const standing = every !== undefined || STANDING.has(clip)
       if (clip !== s.clip) {
-        s.from = standing && STANDING.has(s.clip) ? s.out.slice() : null
+        s.from = every !== undefined || (standing && STANDING.has(s.clip)) ? s.out.slice() : null
         s.since = now
-        s.fade = clip === 'warn' ? RISE.riseSeconds : RISE.settleSeconds
+        s.fade = every ?? (clip === 'warn' ? RISE.riseSeconds : RISE.settleSeconds)
         s.clip = clip
       }
       s.posed = cur
@@ -484,7 +506,7 @@ export function riseAndSettle(): { place(e: EntityView, instance: AssetInstance,
       }
       // The body comes round at a walking turn, the head ahead of it; out of these clips it is where the rules put it.
       const wanted = root.rotation.y
-      if (!standing || held) return void (s.yaw = wanted)
+      if (!standing || held || every !== undefined) return void (s.yaw = wanted)
       const most = (RISE.turnDegreesPerSecond * Math.PI) / 180
       const off = wrap(wanted - s.yaw)
       s.yaw = wrap(s.yaw + Math.max(-most * dt, Math.min(most * dt, off)))

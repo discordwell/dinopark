@@ -6,6 +6,7 @@
  *
  * World positions are metres: x east, y up, z south.
  */
+import type { Does } from './prowl.ts'
 import type { AssetName, ClipName } from './asset-names.ts'
 import type { PlacedBuilding, Refusal, RegulationOverlay } from './builder.ts'
 import type { FenceTier, PackSpecies, SpeciesId, Terrain } from './park.ts'
@@ -141,6 +142,8 @@ export type SoundName =
   | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
   // R222: the town's gate shutting behind you: its leaves rolling, meeting, and what was after you against them: a large animal, a pack.
   | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws'
+  // R232 (`&prowl=1`): what a prowling pair says (src/game/sound/prowlVoices.ts).
+  | 'animal.contact' | 'animal.huh' | 'animal.sniff' | 'animal.snort' | 'animal.seek' | 'animal.bark' | 'animal.longCall' | 'animal.asleep'
 
 export interface SoundCue {
   readonly sound: SoundName
@@ -528,6 +531,11 @@ export interface FirstPersonView {
    * (`mourns`). Absent: none turned (today's fight).
    */
   readonly turned?: { readonly [key: string]: TurnedView }
+  /**
+   * R232 (`&prowl=1`): each animal of a prowling pair, by entity key: what it is doing while it is not coming at you, or
+   * 'comes'. It is drawn as the rules have it, its body and head where they face, never turned to you by the view.
+   */
+  readonly prowls?: { readonly [key: string]: Does | 'comes' }
   /**
    * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."): you are hurt, and the
    * next hit that lands brings a man's scene or ends the night; `seconds` since the hit that hurt you. The HUD rims the

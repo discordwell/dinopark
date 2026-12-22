@@ -175,7 +175,7 @@ async function main(): Promise<void> {
   const policy = await policyNamed(flags.get('policy') ?? 'firstTimer')
   const o: BatchOptions = {
     reactionMs: flags.has('reaction-ms') ? Number(flags.get('reaction-ms')) : REACTION_MS,
-    switches: { ...(flags.get('fight') === 'wound' ? { fight: 'wound' as const } : {}), ...(flags.get('way') === 'map' ? { way: 'map' as const } : {}) },
+    switches: { ...(flags.get('fight') === 'wound' ? { fight: 'wound' as const } : {}), ...(flags.get('way') === 'map' ? { way: 'map' as const } : {}), ...(flags.get('prowl') === '1' ? { prowl: true as const } : {}) },
     racks: flags.get('racks') === 'empty' ? 'empty' : 'full',
     // The tool's choice (2026-12-20): 45 minutes, the night tests' own longest night (tools/play/night.test.ts).
     minutes: flags.has('minutes') ? Number(flags.get('minutes')) : 45,

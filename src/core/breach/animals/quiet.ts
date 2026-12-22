@@ -18,6 +18,7 @@ import { huntsBySight } from '../sight.ts'
 import { holderOf } from '../roomPlace.ts'
 import { costFrom, fieldTo, nextPoint, warmField } from '../way.ts'
 import { bigOneNear } from './bigOneNight.ts'
+import { comesBy } from './prowl.ts'
 import { speedOf } from './spawn.ts'
 import { sentHome } from './step.ts'
 import { tickOf } from '../../ids.ts'
@@ -82,6 +83,12 @@ export function stepQuiet(level: BreachLevel, b: BreachState): BreachState {
   warmHome(level, b)
   if (b.player.inside !== null || b.player.underground !== null || b.opening !== null || b.phase !== 'crossing') return clock(since + 1)
   if (minded(b)) return clock(tick)
+  // R231: under the prowl the pair that comes knows nothing of you: it comes by, unaware, and goes home (prowl.ts comesBy).
+  if (level.prowl !== undefined) {
+    if (tick - since < after) return clock(since)
+    const minds = comesBy(level, b, QUIET_SENDS.shortMetres[Math.min(was.sent, QUIET_SENDS.shortMetres.length - 1)] ?? 0)
+    return minds === null ? clock(tick - after + Math.round(QUIET_SENDS.againSeconds * TICK_HZ)) : { ...clock(tick, was.sent + 1), prowl: minds }
+  }
   if (tick - since < after - Math.round(QUIET_SENDS.aheadSeconds * TICK_HZ)) return clock(since)
   const toward = was.toward ?? b.player.at
   if (tick - since < after) {

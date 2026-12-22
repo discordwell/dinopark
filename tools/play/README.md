@@ -128,6 +128,19 @@ near, not its far call alone), stood in view, charged and struck, and how its ch
 The scripted players do not hear: they walk on into it, then shoot, run for a station or are bitten. A person who hears it
 has more ways out than they use, so their bites read high.
 
+## The prowling hunters
+
+```sh
+node tools/play/prowl.ts --policy=sneak --places=compact,sprawling,exposed,built --seeds=1-10 [--prowl=0] [--json]
+node tools/play/prowl.ts --one --trace --policy=sneak --places=compact --seeds=2
+```
+
+Counts a night's meetings with the pairs of hunters and how each ended: unnoticed, looked (it noticed something and let it
+go), lost (it searched or came, and lost the player), fought, hurt. `sneak` is `src/core/scripted/sneakBot.ts`, which
+watches, waits and crosses; `runner` is the first-timer who runs. `--prowl=0` plays the same night without the switch.
+`--trace` prints each change of what a pair within 60 m knows, with how far off it was and which way it faced.
+`--prowl=1` works on `night.ts`, `batch.ts` and `quiet.ts` too. No row says what a person would do.
+
 ## The held map's circle and fan
 
 ```sh

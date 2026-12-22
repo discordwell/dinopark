@@ -22,7 +22,12 @@ export interface TickInput extends FirstPersonInput {
   readonly mapPressed?: true
   /** The map held up by an injected input (`act({ map: true })`), not by a key. Absent: not. */
   readonly mapInjected?: true
+  /** R233: C was tapped and not held, and nothing has stood you up since: under `&prowl=1` you stay down (breachInput). Absent: not. */
+  readonly staysDown?: true
 }
+
+/** R233: C let go within this many ticks of its press is a tap, and a tap keeps you down until the next one, or a run. */
+const TAP_TICKS = 6
 
 export interface Input {
   /** This tick's input. Call once per tick: it hands over the look and the presses gathered since the last call. */
@@ -90,6 +95,9 @@ export function createInput(): Input {
   let fire = false
   let interact = false
   let mapPressed = false
+  /** Ticks C has been down (-1: up), and whether a tap keeps you down. */
+  let down = -1
+  let stays = false
   let choose: FirstPersonInput['choose'] = null
   let lookSpeed: number = LOOK_SPEED.standard
   const anyKey = (codes: readonly string[]) => codes.some((code) => keys.has(code))
@@ -101,6 +109,8 @@ export function createInput(): Input {
 
   return {
     take() {
+      if (down >= 0) down++
+      if (stays && anyKey(SPRINT_KEYS)) stays = false
       let x = held.moveX
       let z = held.moveZ
       for (const code of keys) {
@@ -125,6 +135,7 @@ export function createInput(): Input {
         interact,
         ...(mapPressed ? { mapPressed: true } : {}),
         ...(held.map ? { mapInjected: true } : {}),
+        ...(stays ? { staysDown: true } : {}),
       }
       dropPresses()
       return tick
@@ -149,14 +160,22 @@ export function createInput(): Input {
     press(code, repeat) {
       keys.add(code)
       if (repeat) return
+      if (CROUCH_KEYS.includes(code)) down = 0
       fire ||= FIRE_CODES.includes(code)
       interact ||= USE_KEYS.includes(code)
       mapPressed ||= MAP_KEYS.includes(code)
       choose = CHOOSE_CODES[code] ?? choose
     },
-    release: (code) => keys.delete(code),
+    release(code) {
+      keys.delete(code)
+      if (!CROUCH_KEYS.includes(code)) return
+      stays = down >= 0 && down <= TAP_TICKS && !stays
+      down = -1
+    },
     releaseAll() {
       keys.clear()
+      down = -1
+      stays = false
       dropPresses()
     },
     look(dx, dy) {
@@ -193,7 +212,7 @@ function parseAct(raw: unknown): Partial<TickInput> {
 }
 
 /** The contract's part of a tick: what goes to advanceGame. */
-export function firstPersonOf({ interact: _interact, mapPressed: _pressed, mapInjected: _injected, ...tick }: TickInput): FirstPersonInput {
+export function firstPersonOf({ interact: _interact, mapPressed: _pressed, mapInjected: _injected, staysDown: _stays, ...tick }: TickInput): FirstPersonInput {
   return tick
 }
 
@@ -206,7 +225,9 @@ export function firstPersonOf({ interact: _interact, mapPressed: _pressed, mapIn
  * night keeps R42's hold. An injected hold holds it up on either night.
  */
 export function breachInput(b: BreachState, tick: TickInput): FirstPersonInput {
-  const fp = firstPersonOf(tick)
+  const given = firstPersonOf(tick)
+  // R233: a tap of C keeps you down.
+  const fp = b.prowl !== undefined && tick.staysDown === true ? { ...given, crouch: true } : given
   if (b.mapNight === undefined) return fp
   const { map: _held, ...rest } = fp
   // R206 (ruling M, 2026-12-21): out of the door the map is down, so the first press raises it.
