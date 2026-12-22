@@ -17,6 +17,7 @@ import { add, distance, forward, lerp, scale, type Vec2 } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import { mend } from './hits.ts'
 import { atLever, startRoom } from './room.ts'
+import { doorsMoved } from './roomDoors.ts'
 import { hatchOfPen, inTheRoom, keptPenOf, zoneBelow } from './roomPlace.ts'
 import { packsInEarshot, socketsDone, socketsOf } from './power.ts'
 import { IGNORING } from './animals/step.ts'
@@ -210,6 +211,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
 
   // ---- the room
   const room = zoneBelow(level, s.player)
+  if (room !== undefined) doorsMoved(room, before.player, s.player, events)
   const isIn = room !== undefined && inTheRoom(room, s.player.at)
   if (isIn) {
     const z = level.rooms.indexOf(room)

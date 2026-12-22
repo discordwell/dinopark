@@ -1792,6 +1792,22 @@ export const ROOM_SOUND = {
 } as const
 
 /**
+ * Branch home/room-art, 2026-12-22: what the keeper area adds to them as a place. [mine] every number.
+ * - `open`, `shut`: a tunnel's pressure door: its dogs thrown and its hinge taking the weight; the hinge, the steel coming home on
+ *   its seat with the tunnel ringing after it, the dogs falling in. The shut is the sound of being safe, so it is the bigger.
+ * - `drip`: a drop into standing water, near, and its two echoes down the tunnel; one falls every `everySeconds` or so within
+ *   `metres` of you while you are in a tunnel. `monitor`: the bay's, a beat every `everySeconds`, heard to `metres`.
+ * - `grille`: your boot on the steel walk (stepOn): the edge's click, the bars' ring, the plate's knock on its bearers.
+ */
+export const KEEPER_SOUND = {
+  open: { level: 0.55, dogsAt: [0, 0.09, 0.2], dogHz: 1500, dog: 0.7, groanAt: 0.22, groanHz: [74, 58], groanBandHz: 340, groanSeconds: 0.9, groan: 0.7 },
+  shut: { level: 0.8, groanHz: [58, 70], groanBandHz: 320, groanSeconds: 0.35, groan: 0.5, clangAt: 0.32, clangHz: 410, clangSeconds: 1.5, clang: 0.9, thudHz: 88, thudSeconds: 0.35, thud: 1, dogsAt: [0.62, 0.74], dogHz: 1250, dog: 0.5 },
+  drip: { level: 0.32, hz: [820, 1500], seconds: 0.07, echoes: [[0.16, 0.4], [0.37, 0.18]], everySeconds: 2.3, metres: 7 },
+  monitor: { level: 0.16, hz: 940, seconds: 0.1, everySeconds: 1.9, metres: 16 },
+  grille: { level: 0.42, clickHz: 2600, click: 0.8, ringHz: [640, 1430], ringSeconds: 0.12, ring: 0.5, knockHz: 120, knock: 0.6, knockSeconds: 0.08 },
+} as const
+
+/**
  * home/rooms, 2026-12-22 (R235, R236): what the night of rooms adds to them. [mine] every number.
  * - `siren`: the all-clear's, wound by hand: one grain of its note every `everySeconds` while it turns, `grainSeconds` long and laid
  *   over the next, its pitch climbing from `hz`'s first to its second with the share wound (a steel rotor's two rows of
