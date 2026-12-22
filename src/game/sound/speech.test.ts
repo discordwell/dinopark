@@ -66,6 +66,12 @@ describe('the voices of the night, and the animals (R265)', () => {
     expect(said[1]!.at - said[0]!.at).toBeGreaterThan(1.5)
   })
 
+  it('lets nobody speak over anybody: the radio waits for you to have done', async () => {
+    const said = await heard(12, () => [], [[1, say('you.wreck')], [1.2, say('radio.storm', { x: 8, y: 1, z: 0 })]])
+    expect(said.map((s) => s.key)).toEqual(['voice.say:you.wreck', 'voice.say:radio.storm'])
+    expect(said[1]!.at - said[0]!.at).toBeGreaterThanOrEqual(secondsOf('you.wreck'))
+  })
+
   it('has a man shout as he runs in, whatever is near', async () => {
     const said = await heard(3, () => [raptor(-6)], [[1, say('shout.2', { x: 4, y: 1, z: -4 })]])
     expect(said.map((s) => s.key)).toEqual(['voice.say:shout.2'])

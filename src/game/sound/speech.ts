@@ -142,8 +142,8 @@ export function createSpeech(ctx: BaseAudioContext, load: (line: string) => Prom
         if (w.waited > waitsFor(w.line)) return false
         if (w.at > until || (held && !shouts(w))) return true
         w.at = Math.max(w.at, now)
-        // Lines that have waited do not all begin at once: each when the one before it is out.
-        if (w.waited > 0 && spokenUntil + V.yields.betweenSeconds > w.at) {
+        // Nobody speaks over anybody: a line begins when the one before it is out, whatever either has waited for.
+        if (!shouts(w) && spokenUntil + V.yields.betweenSeconds > w.at) {
           w.at = spokenUntil + V.yields.betweenSeconds
           if (w.at > until) return true
         }

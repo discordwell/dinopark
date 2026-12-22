@@ -68,9 +68,9 @@ const JACKET = { cloth: '#17242b', fold: '#0d161b', cuff: '#24363e', edge: '#3b4
 export function sleeve(press: Press): Mesh {
   const m = new Cut(press)
   m.surface = tile.enamel
-  // Wrist at y 0, elbow at 0.36: a turned-back cuff, wet folds, wider toward the elbow.
+  // Wrist at y 0, elbow at 0.36 and the arm on past it, out of the frame however far you lean: a turned-back cuff, wet folds.
   m.lathe((i, j) => (j === 1 ? JACKET.edge : j === 2 ? JACKET.cuff : (i + j) % 3 === 0 ? JACKET.fold : JACKET.cloth), [
-    [0.004, 0.026, 0.023], [0.006, 0.0325, 0.03], [0.014, 0.0345, 0.032], [0.044, 0.035, 0.0325], [0.048, 0.031, 0.029], [0.09, 0.036, 0.0325], [0.12, 0.0335, 0.0315], [0.18, 0.041, 0.037], [0.27, 0.046, 0.043], [0.36, 0.052, 0.049],
+    [0.004, 0.026, 0.023], [0.006, 0.0325, 0.03], [0.014, 0.0345, 0.032], [0.044, 0.035, 0.0325], [0.048, 0.031, 0.029], [0.09, 0.036, 0.0325], [0.12, 0.0335, 0.0315], [0.18, 0.041, 0.037], [0.27, 0.046, 0.043], [0.36, 0.052, 0.049], [0.62, 0.06, 0.057],
   ], 9)
   const mesh = m.finish(false)
   mesh.frustumCulled = false
@@ -111,11 +111,11 @@ function burst(press: Press): Mesh {
     }
     for (let i = 0; i < n; i++) m.tri(colour, [off, off * 1.4, z + 0.001], p(i + 1), p(i))
   }
-  ball(0.112, '#3d1509', 0, 0.012)
-  ball(0.092, '#8a3410', 0.002, 0.009)
-  ball(0.07, '#d9761f', 0.004, 0.006)
-  ball(0.049, '#ffc766', 0.006, 0.003)
-  ball(0.031, '#fff7df', 0.008, 0)
+  ball(0.088, '#351207', 0, 0.012)
+  ball(0.075, '#7a2d0e', 0.002, 0.009)
+  ball(0.058, '#c9661a', 0.004, 0.006)
+  ball(0.042, '#ffbf5c', 0.006, 0.003)
+  ball(0.027, '#fff7df', 0.008, 0)
   const mesh = m.finish(false)
   mesh.frustumCulled = false
   return mesh
