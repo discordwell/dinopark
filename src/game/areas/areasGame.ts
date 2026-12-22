@@ -652,11 +652,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     followView()
     scene.look(view)
     updateHand()
-    const now = hand ?? NONE
+    // Over an area for sale the hand is empty: what it holds is laid in the metres of one of ours.
+    if (view.half > WHOLE_FROM * 1.6 || (looking && areaOf(isle, looking))) looking = null
+    const now = looking ? NONE : hand ?? NONE
     if (threeShown !== (now.three?.root ?? null)) { threeShown?.removeFromParent(); threeShown = now.three?.root ?? null; if (threeShown) three.add(threeShown) }
     marks.show(view.half > WHOLE_FROM ? [] : now.washes)
     const r = readIsle(isle)
-    if (view.half > WHOLE_FROM * 1.6 || (looking && areaOf(isle, looking))) looking = null
     scene.frame({ seconds, areas: r.areas, forSale: forSale(), active: looking ?? active, full: r.heldBy === 'beds', skip: tool?.kind === 'move' ? tool.id : -1, held: now.held, guests: isle.guests, crates: isle.crates })
     // Lines wait for one another.
     if (line$ && (clock >= line$.until || (waiting.length && clock > line$.since + READ))) line$ = null
