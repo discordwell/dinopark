@@ -189,9 +189,10 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
         f.left -= seconds
         if (f.left <= 0) { f.el.remove(); floats.splice(i, 1); continue }
         const gone = 1 - f.left / FLOAT_SECONDS
-        const p = toScreen(f.x, f.z, 13)
+        // From before the platform up to it: over it hangs the animal's name.
+        const p = toScreen(f.x, f.z, 0)
         f.el.style.opacity = gone > 0.7 ? ((1 - gone) / 0.3).toFixed(2) : '1'
-        place(f.el, p && !covered(p.x, p.y - 30 * gone) ? { x: p.x - 18, y: p.y } : null, -8 - 30 * gone)
+        place(f.el, p && !covered(p.x, p.y + 26) ? { x: p.x - 18, y: p.y } : null, 30 - 22 * gone)
       }
       if (line && said) {
         const p = toScreen(said.x, said.z, said.y ?? 4)
