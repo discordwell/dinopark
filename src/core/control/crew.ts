@@ -143,6 +143,19 @@ export function crew(e: Escape, u: Unit): void {
         makeNoise(e, 'idle', u.truck, u.id, (b, h, d) => hear(e, b, h, d))
         u.noiseAt = e.tick + ticks(NOISE.idle.every)
       }
+      if (aim && 'spot' in aim && u.kind === 'team') {
+        // Nobody stands by while someone is pulled down in front of them.
+        const b = e.beasts.find((o) => (o.mood === 'maul' || o.mood === 'chase') && o.seen && far(o.at, u.at) < TEAM.helps && clear(e.ground, u.at, o.at))
+        const reach = ARMS[e.arms].metres * 0.9
+        if (b && far(b.at, u.at) > reach) {
+          const to = toward(u.at, b.at, Math.min(far(b.at, u.at) - reach, 6))
+          if (far(to, aim.spot) < TEAM.leash) moveOn(e, u, footing(e.ground, 'foot', to), 'foot', TEAM.foot, 0.5)
+        } else if (!b && e.tick >= u.readyAt + ticks(2) && !e.beasts.some((o) => loose(o) && o.seen && far(o.at, u.at) < TEAM.helps)) {
+          const cover = coverFor(e, aim.spot)
+          if (far(cover, u.at) > 2) moveOn(e, u, cover, 'foot', TEAM.foot, 1)
+        }
+        return
+      }
       if (aim && 'beast' in aim) {
         const b = e.beasts[aim.beast]!
         if (!loose(b) && b.mood !== 'asleep') { u.aim = null; return }

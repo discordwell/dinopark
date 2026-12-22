@@ -78,7 +78,7 @@ export const HUNTER = {
   /** Seconds it stands at its gate before it goes. */
   wakes: 3,
   /** Armed men it sees this near send it into cover; people this near to them it leaves alone. */
-  menM: 42,
+  menM: 45,
   guardM: 20,
   /** A truck coming this near, or the helicopter, does too. */
   truckM: 34,
@@ -189,6 +189,9 @@ export const TEAM = {
   walks: 58,
   /** Set down, men take cover within this many metres when there is any. */
   coverM: 20,
+  /** Set down somewhere, they step out to an animal at someone within this, no farther than `leash` from where they were put. */
+  helps: 66,
+  leash: 34,
   /** Seconds a team takes to rope an animal asleep, sent at it: the keepers are quicker. */
   ropes: 9,
   /** Sent at an animal, the truck stops this short of it. */
@@ -208,7 +211,7 @@ export const HELI = {
 
 /** How the men shoot: metres, seconds between volleys, and the chance of a hit on an animal standing, walking, running. */
 export const ARMS = {
-  stun: { metres: 34, every: 2.6, hit: [0.96, 0.7, 0.14] },
+  stun: { metres: 39, every: 2.6, hit: [0.96, 0.7, 0.14] },
   lethal: { metres: 62, every: 1.7, hit: [0.97, 0.72, 0.3] },
   /** Men it has not seen, in cover, take their time: standing, walking, running. */
   hidden: [0.98, 0.9, 0.6],
