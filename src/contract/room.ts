@@ -29,6 +29,11 @@ export type PenHold =
 export interface RoomHatch {
   readonly pen: PenId
   readonly hold: PenHold
+  /**
+   * Inside an area's heart (contract/houses.ts HeartStall): the ground of the stall, the cold room or the cage it stands in, which is
+   * where its animals are kept, in place of the pen's square. `pen` is then the pen its sleeper was brought in from, or an id of its own.
+   */
+  readonly stall?: Bounds
   /** The hatch, world metres, in the pen near the fence nearest the room; underground, the ladder's foot under it. */
   readonly at: Vec2
   /** The way the hatch's wheel faces (as PlayerState.yaw: 0 faces north, -z): toward the room. */

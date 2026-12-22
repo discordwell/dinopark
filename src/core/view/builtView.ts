@@ -35,6 +35,9 @@ const LIGHT = {
   lantern: { power: 11, pool: 'street' },
   red: { power: -3 },
   glow: { power: 2.6 },
+  ember: { power: 5, pool: 'sodium' },
+  beam: { power: 7, pool: 'hall' },
+  lit: { power: 4.5, pool: 'hall' },
 } as const
 
 /** Whether something keeps the rain off a person's head: a roof or a floor over his eyes, not a glasshouse's ribs. */

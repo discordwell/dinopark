@@ -60,8 +60,10 @@ export function eyeDrop(level: BreachLevel, b: Rooms): number {
 }
 
 /** A pen of a zone whose fence stands whole and its gate shut, whatever today's night did to it (layZones' colliders). */
-export const zonePen = (level: BreachLevel, pen: number): boolean =>
-  hatchOfPen(level, pen as PenId)?.at.fence === 'whole'
+export const zonePen = (level: BreachLevel, pen: number): boolean => {
+  const h = hatchOfPen(level, pen as PenId)?.at
+  return h?.fence === 'whole' && h.stall === undefined
+}
 
 /** Pieces laid for a room at ROOM.floorDepthMetres, as deep as its zone's lies. */
 const sunk = (level: BreachLevel, room: ZoneRoom, pieces: readonly EntityView[]): EntityView[] => {
@@ -97,7 +99,8 @@ export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
     const out: EntityView[] = []
     room.hatches.forEach((h, i) => {
       if (near(h.at) && !(lid !== undefined && lid.zone === z && lid.hatch === i)) out.push(hatchOf(level, b, h, night, i, key, false))
-      if (h.fence !== 'broken' && near(h.gate.at)) out.push(gateOf(level, b, h, night, i, key))
+      // A stall's half door is its house's own.
+      if (h.fence !== 'broken' && h.stall === undefined && near(h.gate.at)) out.push(gateOf(level, b, h, night, i, key))
       // The bed and its heat lamp, in every pen whose fence stands (ZoneHatch.bed): turned so the lamp hangs in from the far side.
       if (h.bed !== undefined && near(h.bed)) out.push(entity(`${key}:bed:${i}`, ART.bed, at3(h.bed, groundAt(level, h.bed)), { facing: facingAlong({ x: h.at.x - h.bed.x, z: h.at.z - h.bed.z }) }))
     })
@@ -141,7 +144,7 @@ function allClear(b: BreachState, room: ZoneRoom, night: ZoneNight, zone: number
  * piece of fence drawn with it). `entities` are a pen's fence pieces as firstPersonView's penEntities lays them.
  */
 export function keeperGaps(level: BreachLevel, entities: readonly EntityView[]): EntityView[] {
-  const gates = level.rooms?.flatMap((r) => r.hatches.filter((h) => h.fence === 'whole'))
+  const gates = level.rooms?.flatMap((r) => r.hatches.filter((h) => h.fence === 'whole' && h.stall === undefined))
   if (gates === undefined) return [...entities]
   const half = ROOM_LOOK.wicketSpanMetres / 2
   return entities.flatMap((e) => {

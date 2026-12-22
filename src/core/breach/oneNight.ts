@@ -23,7 +23,7 @@ import { heartOf, housesOf, layHouses } from './houses.ts'
 import { withWay } from './mapNight.ts'
 
 /** `heart`: what of a ready-built heart stands (the tools and tests lay a night without). */
-export function withOneNight(act: BreachAct, heart = heartOf(act.level)): BreachAct {
+export function withOneNight(act: BreachAct, heart = heartOf(act.level, act.park)): BreachAct {
   const begun: BreachAct = { ...act, level: { ...act.level, heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }
   const roomed = withWay(begun, 'map', { rooms: true })
   // The heart's houses, and the walk's bodies laid again round them.

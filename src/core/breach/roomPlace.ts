@@ -45,6 +45,9 @@ export const zoneBelow = (level: Pick<BreachLevel, 'rooms'>, player: Pick<Player
   return at === null ? undefined : level.rooms![at.zone]
 }
 
+/** The ground of a pen as its zone has it: the stall in a heart it stands in, else its pen's square. */
+export const penGround = (level: Pick<BreachLevel, 'animals' | 'cellWorldMetres'>, h: Pick<RoomHatch, 'pen' | 'stall'>): Bounds => h.stall ?? penSquare(level.animals.find((a) => a.pen === h.pen)!.cells, level.cellWorldMetres)
+
 /** Whether a sleeping or feeding pen's animals are up (or it was held from the start). */
 export const isUp = (rooms: RoomsNight | undefined, at: { readonly zone: number; readonly hatch: number }): boolean => rooms?.zones[at.zone]?.risen[at.hatch] != null
 
@@ -181,7 +184,7 @@ const grow = (b: Bounds, by: number): Bounds => shrink(b, -by)
 export function holderPen(level: BreachLevel, pack: PackId | null): Bounds | null {
   const h = holderOf(level, pack)
   if (h === undefined) return null
-  return penSquare(level.animals.find((a) => a.pen === h.pen)!.cells, level.cellWorldMetres)
+  return penGround(level, h)
 }
 
 /** Whether the player stands in the pen `pack` holds (above ground): only there does its pair turn on you. */
