@@ -77,6 +77,8 @@ poor watcher (it never looks at where the pair will turn next) and no person.
 | Over the top | watcher | 7.2 min | 4.9 | 1.1 | 8 of 8 |
 | By the staff's side | straight | 4.8 min | 1.3 | 0.4 | 8 of 8 |
 | By the staff's side | watcher | 5.6 min | 1.5 | 0.9 | 8 of 8 |
+| Through the shed into pen 6 | straight | 4.5 min | 3.1 | 0.6 | 8 of 8 |
+| Through the shed into pen 6 | watcher | 5.9 min | 5.6 | 0.6 | 8 of 8 |
 
 What the walkers say:
 
@@ -115,12 +117,25 @@ on the paper map; the staff's sign could not be read from the lane; the way out 
    `backLane`, `heart`) are placed by hand for compact and are what the placer must learn: they would be cut into one-cell pieces
    (24 m, straight, corner, crossing, dead end), each checked by the tool to break sight every 10 to 15 m.
 3. **Rounds by rule.** `walked` (src/core/breach/levels.ts) already joins any stops by the way an animal walks. The stops would come
-   from the zone: a water's edge, a pen's front, a stair's head, a door. A lap of 90 to 130 s; longer is not learned in one watch.
+   from the zone: a water's edge, a pen's front, a stair's head, a door. The laps here are 91 to 131 s; whether a newcomer learns
+   one in a single watch is a question for playtesters.
 4. **A check that nothing is shut off**, run when a night is laid: from the zone's way in to each pen's gate, to the way out, on the
    person's grid. It is the test here (`levels.test.ts`), asked of a level.
 5. **The zone's wall and its two gates** with every zone's control room.
 
-COST
+### What it costs to run
+
+| | Today's zone | The built world |
+|---|---|---|
+| Triangles in a frame, mean and most, 21 views of the zone | 24k, 32k | 82k, 110k |
+| Draw calls in a frame, mean and most | 57, 110 | 46, 89 |
+| Milliseconds a frame | FRAME0 | FRAME1 |
+| The rules, a tick of the night (33 ms long), standing still | 0.08 ms | 0.08 ms |
+| Laying the night | 1.50 s | 1.58 s |
+
+The kept sneaking walk plays through the rules at 0.07 ms a tick, and its worst step at 1.9; the straight one's worst step, with a pair
+after you, at 6.1. The twenty plans are 203k triangles, some 210k as the 26 houses placed, one mesh a house; a park of six
+such zones would hold about 1.3 million, those out of view not drawn. The walking grid takes 50 to 75 ms a size of animal to lay, a zone.
 
 ## What is not done
 
