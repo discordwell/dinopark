@@ -307,7 +307,12 @@ async function step(q: URLSearchParams): Promise<string> {
   }
   drawn = { frames: ticks, ms }
   // Its picture is taken as op=shot takes one, on a frame drawn for it (four players had a bare sea from op=step alone).
-  if (seen === 3) await page.evaluate(() => window.__handClock!.redraw(false))
+  if (seen === 3) {
+    // Once the GPU is done with the frames before: the page leaves a frame undrawn while it is not.
+    await page.evaluate(() => (document.querySelector('canvas')?.getContext('webgl2') as WebGL2RenderingContext | null)?.finish())
+    await page.waitForTimeout(20)
+    await page.evaluate(() => window.__handClock!.redraw(false))
+  }
   const heard = (await takeHeard()).map((h) => spoken(h, start * TICK_MS, '+'))
   return [
     `${ticks} ticks = ${(ticks * TICK_SECONDS).toFixed(3)} s (a tick is 1/${TICK_HZ} s); its inputs land ${(REACTION_MS / 1000).toFixed(3)} s in, read from tick ${REACTION_TICK}`,
