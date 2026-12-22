@@ -382,7 +382,9 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         if (b.fate !== null && b.fate !== 'dead') continue
         const p = onScreen(v, b.seen ? lerp(`b${b.id}`, b.at, k) : b.shown)
         const tall = (b.wild.large ? 40 : 26) * ui
-        plate(c, b.name.toUpperCase(), { x: p.x, y: p.y - tall }, ui, b.fate === 'dead' ? LOOK.dim : loose(b) ? LOOK.out : LOOK.asleep, b.seen ? 1 : 0.7)
+        plate(c, b.name.toUpperCase(), { x: p.x, y: p.y - tall }, ui, b.fate === 'dead' ? LOOK.dim : loose(b) ? LOOK.out : LOOK.asleep, b.seen ? 1 : 0.7,
+          // What it takes to stop a large one, and how much of it is in already.
+          b.wild.large && b.fate === null && (b.darts > 0 || b.rounds > 0) ? { of: b.rounds > 0 ? b.wild.rounds : b.wild.darts, n: b.rounds > 0 ? b.rounds : b.darts, colour: b.rounds > 0 ? '#fff2c4' : LOOK.asleep } : null)
       }
       if (shown) {
         const b = e.beasts[shown.beast]!
@@ -430,7 +432,7 @@ function tag(c: Ctx, text: string, p: { x: number; y: number }, ui: number): voi
   c.fillText(text, p.x, p.y + 0.5)
 }
 
-function plate(c: Ctx, text: string, p: { x: number; y: number }, ui: number, colour: string, alpha: number): void {
+function plate(c: Ctx, text: string, p: { x: number; y: number }, ui: number, colour: string, alpha: number, pips: { readonly of: number; readonly n: number; readonly colour: string } | null = null): void {
   c.save()
   c.globalAlpha = alpha
   c.font = `700 ${12 * ui}px ${LOOK.font}`
@@ -442,6 +444,15 @@ function plate(c: Ctx, text: string, p: { x: number; y: number }, ui: number, co
   c.fillStyle = colour
   c.fillRect(p.x - w / 2, p.y - h, 3 * ui, h)
   c.fillText(text, p.x + 1.5 * ui, p.y - h / 2 + 0.5)
+  if (pips) for (let i = 0; i < pips.of; i++) {
+    c.beginPath()
+    c.arc(p.x - ((pips.of - 1) / 2 - i) * 11 * ui, p.y - h - 7 * ui, 3.6 * ui, 0, Math.PI * 2)
+    c.fillStyle = i < pips.n ? pips.colour : 'rgba(5,7,8,.8)'
+    c.fill()
+    c.strokeStyle = pips.colour
+    c.lineWidth = 1.3 * ui
+    c.stroke()
+  }
   c.restore()
 }
 
