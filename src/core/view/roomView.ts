@@ -294,14 +294,12 @@ export function roomKeycaps(level: BreachLevel, b: BreachState): Keycap[] | null
   return null
 }
 
-/** Branch home/room-art: where the hand goes as it turns a hatch's wheel or the all-clear's crank (ROOM_ART.grip), or null with nothing in it. */
-export function roomGrip(level: BreachLevel, b: BreachState): { readonly closed: number; readonly x: number; readonly y: number } | null {
+/** Branch home/room-art: the turns the hand has made on a hatch's wheel or the all-clear's crank (ROOM_ART.grip), or null with nothing in it. */
+export function roomGrip(level: BreachLevel, b: BreachState): number | null {
   const share = b.useHeld ? roomHoldShare(level, b) : null
   if (share === null) return null
-  const G = ROOM_ART.grip
-  const of = b.player.underground === null ? G.wheel : G.crank
-  const turn = -Math.PI / 2 - 2 * Math.PI * of.turns * share
-  return { closed: G.closed, x: G.radius * exact.cos(turn), y: G.radius * (exact.sin(turn) + 1) + of.up }
+  const of = b.player.underground === null ? ROOM_ART.grip.wheel : ROOM_ART.grip.crank
+  return of.from + of.turns * share
 }
 
 /** The bar under the crosshair while a wheel or the lever is held part way (the night's own holds show theirs). */
