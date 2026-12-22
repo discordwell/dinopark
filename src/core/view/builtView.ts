@@ -95,7 +95,7 @@ export function houseOutlines(level: BreachLevel, b: Pick<BreachState, 'player'>
   return (level.houses?.houses ?? []).flatMap((h): EntityView[] => {
     const tall = TALL.get(h.plan) ?? planOf(h).parts.some((p) => p.k === 'gable' || (p.k === 'wall' && p.to > 3.6))
     TALL.set(h.plan, tall)
-    return !tall || distance(h.at, b.player.at) > HOUSE_MOVES.outlineMetres ? [] : [entity(`built:far:${h.key}`, 'built.far', v3(h.at.x, 0, h.at.z), { facing: turnOf(h), variant: PLAN_NAMES.indexOf(h.plan) })]
+    return !tall || distance(h.at, b.player.at) > HOUSE_MOVES.outlineMetres ? [] : [entity(`built:far:${h.key}`, 'built.far', v3(h.at.x, -HOUSE_MOVES.outlineFootMetres, h.at.z), { facing: turnOf(h), variant: PLAN_NAMES.indexOf(h.plan) })]
   })
 }
 const TALL = new Map<string, boolean>()

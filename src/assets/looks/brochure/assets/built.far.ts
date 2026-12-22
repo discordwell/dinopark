@@ -1,5 +1,6 @@
 import type { Mesh } from 'three'
 import { PLAN_NAMES } from '../../../../core/data/houses/names.ts'
+import { HOUSE_MOVES } from '../../../../core/data/houses/moves.ts'
 import { PLANS } from '../../../../core/data/houses/plans.ts'
 import { wallPieces } from '../../../../level/built.ts'
 import { Cut, define, instance } from '../kit.ts'
@@ -10,8 +11,8 @@ import { drawProp } from '../built/props.ts'
 /** What of a house's dressing stands against the sky. */
 const ON_THE_SKY = new Set(['horns', 'windsock', 'planeTail', 'treat', 'vane'])
 const BODY = '#000000'
-/** Its walls go on down past where the drawn ground ends, so no lit air shows under them. */
-const FOOT = -5
+/** Its base is this far under the house's floor, and its walls go down to it (HOUSE_MOVES.outlineFootMetres). */
+const FOOT = -HOUSE_MOVES.outlineFootMetres
 
 /**
  * A house of a plan as its outline past the fog (tile.skyline): its walls round their doors and windows, its floors and roofs, and
@@ -22,7 +23,7 @@ export default define('built.far', (press, variant) => {
   const plan = PLANS[PLAN_NAMES[((Math.trunc(variant) % n) + n) % n]!]!
   const m = new Cut(press)
   m.surface = tile.skyline
-  plan.parts.forEach((p, i) => {
+  m.at([0, -FOOT, 0], 0, () => plan.parts.forEach((p, i) => {
     if (p.k === 'wall' && p.skin !== 'skirt' && p.to - p.from >= 1.3) {
       const [dx, dz] = [p.b.x - p.a.x, p.b.z - p.a.z]
       const len = Math.hypot(dx, dz)
@@ -45,7 +46,7 @@ export default define('built.far', (press, variant) => {
     else if (p.k === 'box' && (p.skin === 'hearth' || p.skin === 'wing') && p.to > 3) m.box(BODY, (p.min.x + p.max.x) / 2, (p.from + p.to) / 2, (p.min.z + p.max.z) / 2, p.max.x - p.min.x, p.to - p.from, p.max.z - p.min.z)
     else if (p.k === 'dress' && ON_THE_SKY.has(p.what)) m.at([p.at.x, p.base ?? 0, p.at.z], p.turn, () => drawDress(m, p.what, i, p.size ?? 1))
     else if (p.k === 'prop' && p.what === 'palm') m.at([p.at.x, 0, p.at.z], p.turn, () => drawProp(m, p.what, i))
-  })
+  }))
   const mesh = m.finish(false) as Mesh
   // What it is drawn from sets surfaces of its own; here there is one.
   const paint = mesh.geometry.getAttribute('paint')

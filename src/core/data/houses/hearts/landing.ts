@@ -1,5 +1,5 @@
 /**
- * The landing at night (docs/design/round-13/heart-houses.md): the hotel and the airstrip the island begins with, on their own
+ * The landing at night (docs/design/round-13/heart-houses.md): the hotel and the runway the island begins with, on their own
  * cells; and every resort the player built, which is the same house (its rooms are written once). Known in the dark by three
  * rows of dead windows with a tower over them, and by a wing against the sky. What nobody forgets is the lift: its doors shut on a
  * suitcase, open, and shut again, all night, and each time its light goes down the corridor and comes back.
@@ -126,7 +126,7 @@ const hotel: Plan = {
 
 /** The strip: paving as wide as a street of houses, and the plane that brought the first guests, its tail down. In its own frame x runs along it. */
 const strip: Plan = {
-  day: 'the airstrip the island begins with',
+  day: 'the runway the island begins with',
   parts: [
     ground(0, 0, 336, 48, 'tarmac'),
     // The lines and the numbers a pilot reads.
