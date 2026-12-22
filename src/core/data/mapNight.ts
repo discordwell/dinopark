@@ -296,7 +296,7 @@ export const TOWN_GATE = {
  */
 export const GATE_LEAVE = {
   seconds: { struck: 4, quiet: 3.3 },
-  walk: { out: 6.5, seconds: 2.1 },
+  walk: { out: 6.5, seconds: 2.6 },
   leaves: { from: 0.9, to: 2 },
   look: { ahead: 0.45, from: 1.1, to: 1.9, pitch: 0.12, backing: 1.05 },
   after: { big: 30, pack: 20 },
