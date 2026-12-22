@@ -38,6 +38,9 @@ await page.addInitScript(() => {
   // The page makes its sound's seed and small choices with Math.random: the same each time a take is played.
   let s = 20261221
   Math.random = () => ((s = (s * 1664525 + 1013904223) >>> 0), s / 2 ** 32)
+  // The builder places what the GPU has finished drawing (app/fbGame.ts gpuBehind): on a busy machine a take's click could
+  // come before its ghost and build nothing, and the run went another way. Here the GPU has always finished.
+  WebGL2RenderingContext.prototype.clientWaitSync = function () { return this.CONDITION_SATISFIED }
   addEventListener('DOMContentLoaded', () => {
     const el = document.createElement('div')
     el.id = '__cursor'
@@ -57,6 +60,14 @@ await page.addInitScript(() => {
     },
     player() { const g = w.__dino?.state().game; return g?.act === 'breach' ? { x: g.breach.player.at.x, z: g.breach.player.at.z, yaw: g.breach.player.yaw, pitch: g.breach.player.pitch } : null },
   }
+})
+/** Where a run is: the same take must give the same answer at the same tick on any machine. */
+const where = (): Promise<string> => page.evaluate(() => {
+  const g = window.__dino?.state().game as any
+  if (g?.act === 'breach') return `night ${g.breach.tick} at ${g.breach.player.at.x.toFixed(2)},${g.breach.player.at.z.toFixed(2)} facing ${g.breach.player.yaw.toFixed(3)} rounds ${g.breach.rounds}`
+  if (g) return g.act
+  const park = (window as any).__fb?.park()
+  return park ? `day ${park.day} pens ${park.pens.length} buildings ${park.buildings.length} plots ${park.plots.length}` : 'nothing'
 })
 const heard = (): Promise<any[]> => page.evaluate(() => (window as any).__heard.splice(0))
 const PX = 1 / 0.0025 // pixels a radian (src/game/tech/input.ts)
@@ -104,7 +115,8 @@ const takes = (): Beat[] => (existsSync(takeFile) ? readFileSync(takeFile, 'utf8
 if (mode === 'tape') {
   await load()
   const began = performance.now()
-  for (const beat of takes()) await carry(beat)
+  let told = 0
+  for (const beat of takes()) { await carry(beat); if (tick >= told + 1000) { told = tick - (tick % 1000); console.log(`tick ${tick}: ${await where()}`) } }
   writeFileSync(rest[0]!, await page.evaluate(() => JSON.stringify((window as any).__tape)))
   console.log(`the tape of ${tick} ticks, in ${((performance.now() - began) / 1000).toFixed(0)} s; it ends: ${await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 80))}`)
   await browser.close()
@@ -120,7 +132,7 @@ if (mode === 'shoot') {
   const cdp = await page.context().newCDPSession(page)
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', '-', ...(process.env.FILM_CODEC ? ['-c:v', process.env.FILM_CODEC, '-preset', 'veryfast', '-crf', '14'] : ['-c:v', 'h264_videotoolbox', '-b:v', '24M']), '-pix_fmt', 'yuv420p', out], { stdio: ['pipe', 'inherit', 'inherit'] })
   const began = performance.now()
-  let n = 0
+  let n = 0, told = 0
   const shoot = async (): Promise<void> => {
     if (!wanted(tick - 1, tick)) return
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 90, optimizeForSpeed: true, clip: { x: 0, y: 0, width: 1280, height: 720, scale: 1 }, captureBeyondViewport: false })
@@ -129,6 +141,7 @@ if (mode === 'shoot') {
   }
   for (const beat of takes()) {
     if (tick >= to) break
+    if (tick >= told + 1000) { told = tick - (tick % 1000); console.log(`tick ${tick}: ${await where()}`) }
     // Fast to the first frame wanted, then frame by frame.
     if (beat.b === 'run' && !wanted(tick, tick + beat.looks.length)) onFrame = null
     else onFrame = shoot
