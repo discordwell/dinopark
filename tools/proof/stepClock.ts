@@ -10,6 +10,8 @@
 export interface HandClock {
   /** Frames run since the page loaded. */
   readonly frame: number
+  /** Whether the frame running now is one nobody will look at: a screen drawn on a plain canvas (src/game/control) may leave its drawing out. */
+  readonly unseen: boolean
   /**
    * Runs `count` frames, frame k at k * frameMs of the page's time, with the page's own tasks run between two frames.
    * The first `unseen` of them are frames nobody will look at: the game runs them whole, and the GPU is spared (below).
@@ -173,6 +175,9 @@ export function installStepClock(frameMs: number): void {
   window.__handClock = {
     get frame() {
       return frame
+    },
+    get unseen() {
+      return blind
     },
     async run(count, unseen = 0) {
       for (let k = 0; k < count; k++) {
