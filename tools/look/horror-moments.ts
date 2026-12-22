@@ -12,6 +12,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import type { Actor, ActorAttention, FirstPersonInput } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
+import { openingPoint } from '../../src/core/breach/opening.ts'
 import { withWay } from '../../src/core/breach/mapNight.ts'
 import { HUNTER_SIGHT } from '../../src/core/data/animals.ts'
 import { COMPANION } from '../../src/core/data/breach.ts'
@@ -36,7 +37,7 @@ const only = flag('--only')?.split(',') ?? null
 const park = (flag('--park') ?? 'compact') as ReferenceParkName
 /** Where the field's moments stand, by park: `lamp`, a lit lamp and a banner a few metres off; `cover`, something to stand behind. */
 const FIELD: Readonly<Record<ReferenceParkName, { readonly lamp: Place; readonly cover: Place }>> = {
-  compact: { lamp: { x: 384, z: 148, yaw: 0 }, cover: { x: 238.6, z: 97.4, yaw: -1.57 } },
+  compact: { lamp: { x: 382.6, z: 143.4, yaw: 0 }, cover: { x: 238.6, z: 97.4, yaw: -1.57 } },
   sprawling: { lamp: { x: 138, z: 72, yaw: 0 }, cover: { x: 504, z: 48, yaw: 0.6 } },
   exposed: { lamp: { x: 13, z: 52, yaw: 0 }, cover: { x: 288, z: 196, yaw: 0 } },
 }
@@ -91,7 +92,7 @@ function staged(field: BreachAct, at: { x: number; z: number; yaw: number }, ani
     const p = { x: at.x + f.x * a.metres, z: at.z + f.z * a.metres }
     const toYou = Math.atan2(-(at.x - p.x), -(at.z - p.z))
     const facing = toYou + { you: 0, away: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 }[a.facing]
-    actors.push({ id: actorId(i), kind: a.kind, at: p, facing, mode: a.mode, timer: a.timer ?? 0, rounds: 3, pack: packId(0), pen: null, cause: null, ...(a.to ? { feedsAt: a.to } : {}) } as Actor)
+    actors.push({ id: actorId(i), kind: a.kind, at: p, facing, mode: a.mode, timer: a.timer ?? 0, rounds: 3, pack: packId(0), pen: null, cause: null, ...(a.to ? { searchAt: a.to } : {}) } as Actor)
     attention.push(a.state === 'ignoring' ? { state: 'ignoring', seconds: 0, by: null, noticed: 0 } : ({ state: a.state, seconds: a.state === 'hostile' ? HUNTER_SIGHT.hostileForSeconds : 0, by: 'companion', noticed: 0 } as ActorAttention))
   })
   const b = field.breach
@@ -114,22 +115,25 @@ function staged(field: BreachAct, at: { x: number; z: number; yaw: number }, ani
 
 function moments(): Moment[] {
   const { opening, field } = night()
-  const shut = opening.find((s) => s.breach.opening!.doorShut >= 0.5)!
+  // The scripted runner is quick to the door; a person's raptor is five metres behind (his film's 0066).
+  const quick = opening.find((s) => s.breach.opening!.doorShut >= 0.2)!
+  const o = quick.breach.opening!
+  const shut: BreachAct = { ...quick, breach: { ...quick.breach, opening: { ...o, raptor: { ...o.raptor!, at: openingPoint(quick.level, { u: 0.2, v: 7 }) } } } }
   const outside = opening.find((s) => s.breach.opening!.beat === 'outside')!
   const { lamp, cover } = FIELD[park]
   /** Walking off ahead of you, to a place well past the frame. */
   const off = { x: cover.x + forward(cover.yaw).x * 60, z: cover.z + forward(cover.yaw).z * 60 }
   return [
     { name: 'control', state: watching(opening[0]!, 5.4), run: 1.2 },
-    { name: 'door', state: shut, run: 0.4 },
+    { name: 'door', state: shut, run: 0.3 },
     { name: 'kill', state: outside, run: 3.2 },
     { name: 'rain', state: staged(field, lamp, [
       { kind: 'velociraptor', metres: 20, bearing: -7, facing: 'you', mode: 'feeding', state: 'warning' },
       { kind: 'velociraptor', metres: 19, bearing: 6, facing: 'you', mode: 'feeding', state: 'warning' },
     ]), run: 1 },
     { name: 'close', state: staged(field, cover, [{ kind: 'velociraptor', metres: 5, bearing: 3, facing: 'you', mode: 'crouch', state: 'hostile', timer: 0.9 }]), run: 0.45 },
-    { name: 'hit', state: staged(field, lamp, [{ kind: 'velociraptor', metres: 8, bearing: 0, facing: 'you', mode: 'stalk', state: 'hostile' }]), run: 0.55, shot: 0.2 },
-    { name: 'past', state: staged(field, cover, [{ kind: 'velociraptor', metres: 3.5, bearing: -9, facing: 'away', mode: 'home', state: 'ignoring', to: off }], true), run: 1 },
+    { name: 'hit', state: staged(field, lamp, [{ kind: 'velociraptor', metres: 8, bearing: 0, facing: 'you', mode: 'stalk', state: 'hostile' }]), run: 0.3, shot: 0.23 },
+    { name: 'past', state: staged(field, cover, [{ kind: 'velociraptor', metres: 3.5, bearing: -9, facing: 'away', mode: 'search', state: 'ignoring', timer: 20, to: off }], true), run: 1 },
     { name: 'empty', state: staged(field, lamp, []), run: 1 },
   ]
 }
