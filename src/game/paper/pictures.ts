@@ -4,10 +4,9 @@
  * player built and will meet. Drawn once, when the sheet is.
  */
 import { DirectionalLight, HemisphereLight, OrthographicCamera, Box3, Color, Euler, Group, Scene, Vector3, WebGLRenderTarget, type WebGLRenderer } from 'three'
-import { lookStock } from '../../assets/looks/brochure/index.ts'
+import { coatInk, lookStock, setCoat, type Coat } from '../../assets/looks/brochure/index.ts'
 import { getAsset } from '../../assets/registry.ts'
-import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
-import type { ClipName } from '../../contract/view.ts'
+import { assetSpec, type AssetName, type ClipName } from '../../contract/asset-names.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 
 export interface PictureOf {
@@ -15,6 +14,8 @@ export interface PictureOf {
   readonly variant?: number
   readonly clip?: ClipName
   readonly clipTime?: number
+  /** An animal's coat, as the player painted it. */
+  readonly coat?: string
   /** Degrees the model is turned about its upright before it is seen: 0 shows its front (+Z), 90 its left side, its head to the right of the picture. */
   readonly turn?: number
   /** Degrees the eye looks down: 0 level from the side, 90 from straight above. */
@@ -52,6 +53,7 @@ export function createPictures(renderer: WebGLRenderer): Pictures {
     scene.add(new HemisphereLight(LIGHT.sky, LIGHT.ground, LIGHT.skyIntensity), sun)
     lookStock('builder').setLights({ sun: [...PLAN_LOOK.kitSun], time: PLAN_LOOK.pictureWaterSeconds })
     const model = getAsset(asset, assetSpec(asset).size, variant, 'builder')
+    if (of.coat !== undefined && of.coat in coatInk) setCoat(model, of.coat as Coat)
     if (clip !== undefined) model.setPose(clip, clipTime)
     const turned = new Group()
     turned.setRotationFromEuler(new Euler(0, (turn * Math.PI) / 180, 0))

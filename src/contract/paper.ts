@@ -31,6 +31,8 @@ export interface PaperPen {
   readonly name: string | null
   /** Animals on an open ground. */
   readonly head?: number
+  /** The coat the player painted it by day; absent: as it came. */
+  readonly coat?: string
   readonly fence: PaperFence
   /** Its public front: the viewing deck's middle, and the way from it to the pen. `tower`: raised to a themed tower. Null: nobody built it. */
   readonly front: { readonly at: Vec2; readonly to: Vec2; readonly tower: boolean } | null

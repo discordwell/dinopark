@@ -120,3 +120,34 @@ export function scatter(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
+
+/**
+ * One of the kit's flat drawings (an SVG of paths and circles, src/assets/looks/brochure/ui/print.ts) drawn on the sheet
+ * with its top left at `x`, `y` and `size` units to its own width, as lines and not as a picture, so it stays sharp.
+ */
+export function drawKit(ctx: CanvasRenderingContext2D, svg: string, x: number, y: number, size: number): void {
+  const view = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg)
+  if (!view) return
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(size / Number(view[1]), size / Number(view[1]))
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
+  for (const [, tag, rest] of svg.matchAll(/<(path|circle)\b([^>]*)>/g)) {
+    const attribute = (name: string): string | undefined => new RegExp(`\\b${name}="([^"]*)"`).exec(` ${rest}`)?.[1]
+    const shape = new Path2D(tag === 'path' ? attribute('d') : undefined)
+    if (tag === 'circle') shape.arc(Number(attribute('cx')), Number(attribute('cy')), Number(attribute('r')), 0, Math.PI * 2)
+    const fill = attribute('fill')
+    if (fill !== undefined && fill !== 'none') {
+      ctx.fillStyle = fill
+      ctx.fill(shape)
+    }
+    const stroke = attribute('stroke')
+    if (stroke !== undefined) {
+      ctx.strokeStyle = stroke
+      ctx.lineWidth = Number(attribute('stroke-width') ?? 1)
+      ctx.stroke(shape)
+    }
+  }
+  ctx.restore()
+}

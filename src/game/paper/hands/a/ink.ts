@@ -1,0 +1,84 @@
+/** The brochure sheet's inks and type (hands/a.ts): the kit's own navy, cream, red and gold, as the park prints its signs. */
+import type { Box } from '../../sheet.ts'
+
+export const INK = {
+  paper: '#f7edcd',
+  navy: '#12313c',
+  cream: '#fff6dc',
+  red: '#e03c30',
+  gold: '#ffb928',
+  grass: '#cfe2a4',
+  grassLight: '#d8e9b1',
+  grassDark: '#c5d998',
+  wood: '#a5cc85',
+  woodEdge: '#7fae68',
+  water: '#93d3cf',
+  waterLine: '#2f8f95',
+  waterLight: '#c4e9e2',
+  path: '#fffaf0',
+  pathEdge: '#12313c',
+  lane: '#c79f68',
+  laneEdge: '#6b4a2a',
+  grazer: '#f7e6a6',
+  hunter: '#f8bd8e',
+  steel: '#8fa5ab',
+  rock: ['#d9c7a5', '#bda680', '#967e5c'],
+} as const
+
+export const TYPE = {
+  /** The animals' names and the title. */
+  name: '"Dinopark Name"',
+  /** What a thing is. */
+  label: '"Dinopark Label"',
+  /** Kinds of animal, notes. */
+  slant: '"Dinopark Slant"',
+} as const
+
+export type Ctx = CanvasRenderingContext2D
+
+export interface Set {
+  readonly text: string
+  readonly font: string
+  readonly size: number
+  readonly ink?: string
+  /** A pale edge round the letters, so they hold over a line or a colour. */
+  readonly halo?: string
+  readonly track?: number
+}
+
+const use = (ctx: Ctx, s: Set): void => {
+  ctx.font = `${s.size}px ${s.font}, "Arial Narrow", Arial, sans-serif`
+  ctx.letterSpacing = `${s.track ?? 0}px`
+}
+
+/** The box a line of words takes, from its letters' own tops and feet. */
+export function sizeOf(ctx: Ctx, s: Set): { readonly w: number; readonly h: number; readonly up: number } {
+  ctx.save()
+  use(ctx, s)
+  const m = ctx.measureText(s.text)
+  ctx.restore()
+  return { w: m.width, h: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, up: m.actualBoundingBoxAscent }
+}
+
+/** Sets a line of words with their box's top left at `x`, `y`. */
+export function say(ctx: Ctx, s: Set, x: number, y: number): Box {
+  const { w, h, up } = sizeOf(ctx, s)
+  ctx.save()
+  use(ctx, s)
+  ctx.textBaseline = 'alphabetic'
+  if (s.halo !== undefined) {
+    ctx.strokeStyle = s.halo
+    ctx.lineWidth = Math.max(1.6, s.size * 0.24)
+    ctx.lineJoin = 'round'
+    ctx.strokeText(s.text, x, y + up)
+  }
+  ctx.fillStyle = s.ink ?? INK.navy
+  ctx.fillText(s.text, x, y + up)
+  ctx.restore()
+  return { x, y, w, h }
+}
+
+export function box(ctx: Ctx, b: Box, r: number): void {
+  ctx.beginPath()
+  ctx.roundRect(b.x, b.y, b.w, b.h, r)
+}
