@@ -96,15 +96,10 @@ export const HOLDER = {
 } as const
 
 /**
- * lane/room, 2026-12-20: how prototype 1's grey stand-ins are laid (src/core/view/roomView.ts). Heights are metres above the
- * room's floor (ROOM.floorDepthMetres under the ground); widths are the stand-ins' own (the asset list's standin.room.*).
+ * lane/room, 2026-12-20: where the room's keys and its gate's fence are drawn (src/core/view/roomView.ts); how its tunnels,
+ * lamps, doors and furniture are laid is ROOM_ART's and FURNITURE's (roomArt.ts). Heights are metres above the floor.
  */
 export const ROOM_LOOK = {
-  /** [art] The tunnel's inside height and width (standin.room.tunnel). */
-  tunnelHeightMetres: 3,
-  tunnelWidthMetres: 3.2,
-  /** [guess] How far a tunnel runs on past its ladder to its blind end. Undo: 0 (the cap at the ladder). */
-  pastLadderMetres: 1.5,
   /** [art] The keeper's gate's whole span (gate.wicket, 8 m): the drawn fence stops either side of it. */
   wicketSpanMetres: 8,
   /**
@@ -114,23 +109,12 @@ export const ROOM_LOOK = {
    * the crank's rim, under the gate it holds. Undo: any the frame holds.
    */
   leverKeyMetres: 1.18,
-  /** [guess] The wheel's E this high above the pen's ground (the stand-in's wheel is at 0.8 m). */
+  /** [guess] The wheel's E this high above the pen's ground (the hatch's wheel is at 0.8 m). */
   wheelKeyMetres: 1.1,
-  /**
-   * [guess] The room's lamps (the look's lamp model lights the stand-ins by them, reach 9 m): a grid `across` by `down`
-   * over its floor, this high above it, and one every `tunnelEveryMetres` along each tunnel from its ladder; at most
-   * `most` of them, the nearest you, for the look's 16 slots. The hand's walk (2026-12-20): two lamps left the room a dim
-   * grey void round the eye's light.
-   */
-  lampMetres: 3.6,
   /** home/rooms: a hatch, a keeper's gate or a mast is drawn this near you (the night's fog is black by about 30 m); the gate's E this high; a mast's lamp this high (prop.mast). */
   seenMetres: 64,
   gateKeyMetres: 1.25,
-  mastLampMetres: 27.5,
-  lampsAcross: 3,
-  lampsDown: 2,
-  tunnelEveryMetres: 7,
-  most: 12,
+  mastLampMetres: 26.7,
   lampColour: 0xf4f8ff,
 } as const
 

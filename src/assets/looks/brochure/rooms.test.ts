@@ -19,28 +19,50 @@ function count(root: Object3D) {
   return [faces, calls, worldLights(root).length] as const
 }
 
-it('builds the keeper way and all-clear within their art budgets', () => {
-  for (const [name, variant, maxFaces, maxCalls] of [
-    ['zone.tunnel', 200, 500, 1],
-    ['zone.tunnel', 201, 500, 1],
-    ['zone.tunnel', 202, 500, 1],
-    ['zone.tunnel', 203, 500, 1],
-    ['zone.lamp', 0, 120, 1],
-    ['zone.shaft', 0, 900, 1],
-    ['zone.clear', 0, 2200, 6],
-  ] as const) {
-    const a = make(name, variant)
+it('keeps every piece of the keeper area within its budget, whatever it shows', () => {
+  for (const [name, variants, faces, calls, lights] of [
+    ['keeper.tunnel', [0, 1, 652, 653], 870, 1, 0],
+    ['keeper.corner', [0, 651], 400, 1, 0],
+    ['keeper.lamp', [0], 220, 1, 1],
+    ['keeper.shaft', [1850], 1100, 1, 1],
+    ['keeper.door', [1840], 1100, 2, 1],
+    ['keeper.hall', [0], 2200, 1, 6],
+    ['keeper.wall', [0], 220, 1, 0],
+    ['keeper.clear', [0], 1500, 8, 1],
+    ['keeper.bay', [0], 3200, 8, 2],
+    ['keeper.rack', [0, 1], 1700, 1, 1],
+    ['keeper.board', [0, 2840], 160, 2, 0],
+    ['keeper.bench', [0], 1500, 1, 1],
+    ['keeper.lockers', [0], 1200, 1, 0],
+    ['keeper.stores', [0], 900, 1, 0],
+    ['keeper.trolley', [0], 900, 1, 0],
+  ] as const) for (const v of variants) {
+    const a = make(name, v)
     const cost = count(a.root)
-    expect(cost[0]).toBeLessThanOrEqual(maxFaces)
-    expect(cost[1]).toBeLessThanOrEqual(maxCalls)
-    if (name === 'zone.shaft') expect(cost[2]).toBe(1)
-    if (name === 'zone.clear') {
-      a.setPose('on', 0)
-      expect(worldLights(a.root).length).toBe(1)
-      a.setPose('hold', 0.5)
-      expect(worldLights(a.root).length).toBe(1)
-      a.setPose('dead', 0)
-      expect(worldLights(a.root).length).toBe(0)
+    if (process.env.LOOK_COSTS) console.log(name, v, cost)
+    if (process.env.LOOK_COSTS) continue
+    expect(cost[0], `${name} ${v} triangles`).toBeLessThanOrEqual(faces)
+    expect(cost[1], `${name} ${v} draws`).toBeLessThanOrEqual(calls)
+    expect(cost[2], `${name} ${v} lamps`).toBe(lights)
+    a.dispose()
+  }
+})
+
+// The step-mode walk, 2026-12-20 (frames 241, 244): the wheel let go at half its turn looked as it did untouched. The
+// same holds for the crank of the all-clear, which is let go at any share and may run back.
+it('a kept turn shows: the wheel and the crank stand at an angle of their own for every share', () => {
+  for (const [name, clip] of [['zone.hatch', 'turn'], ['keeper.clear', 'hold']] as const) {
+    const a = make(name)
+    const places = [0, 0.125, 0.25, 1 / 3, 0.5, 2 / 3, 0.75, 1].map((t) => {
+      a.setPose(clip, t)
+      a.root.updateMatrixWorld(true)
+      const all: number[] = []
+      a.root.traverse((o) => { if (o instanceof Mesh) all.push(...o.matrixWorld.elements) })
+      return all
+    })
+    for (let i = 0; i < places.length; i++) for (let j = i + 1; j < places.length; j++) {
+      const moved = Math.hypot(...places[i]!.map((x, k) => x - places[j]![k]!))
+      expect(moved, `${name} ${i} against ${j}`).toBeGreaterThan(0.1)
     }
     a.dispose()
   }
@@ -94,7 +116,7 @@ it('keeps the crossing and the exterior within separate budgets', () => {
   }
   expect(totals).toEqual([
     [8730, 35, 16],
-    [2109, 6, 1],
+    [2253, 6, 1],
     [2047, 6, 0],
   ])
   const copies = ['zone.wall', 'zone.ladder'].flatMap((key, i) =>

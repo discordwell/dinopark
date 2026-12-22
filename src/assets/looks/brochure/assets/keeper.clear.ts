@@ -3,15 +3,16 @@ import { K, stencil, streak } from '../keeper.ts'
 
 // The all-clear. A hand-cranked siren in a cast cabinet: the crank turns a flywheel, the flywheel a rotor, and the note
 // goes up the duct to the mast. Over it, behind glass, a model of the town's gate stands barred by a red bolt: what this
-// room holds shut. As the crank turns, the bolt draws apart and the letters over it light one by one; signalled, the red
-// is gone, ALL CLEAR stands lit whole and the little gate swings open on the road and the town's lit windows.
+// room holds shut. At rest its words stand dark on a red strip. As the crank turns, the bolt draws apart, and letter by
+// letter the red goes and the words light. Signalled, there is no red: ALL CLEAR stands lit whole and the little gate has
+// swung open on the road and the town's lit windows. Let go, all of it runs back.
 const WORDS = 'ALL CLEAR'
 const TURNS = 3.5
 /** The model's own middle: the foot of its leaves, their height, half its opening. */
-const GATE = { y: 1.42, tall: 0.66, half: 0.74, z: -0.2 } as const
+const GATE = { y: 1.4, tall: 0.62, half: 0.74 } as const
 /** The crank's hub and the words' middle over the floor. */
 const HUB = 0.8
-const HIGH = 2.52
+const HIGH = 2.6
 const LIT = '#d6ffe6'
 
 export default define('keeper.clear', (press) => {
@@ -79,18 +80,25 @@ export default define('keeper.clear', (press) => {
   const letter = (c: Cut, i: number, col: string, z: number) => {
     if (WORDS[i] !== ' ') stencil(c, WORDS[i]!, -0.06 + (i + 0.5) * step - wide / 2, HIGH, z, step, 0.43, 0.085, col)
   }
-  for (let i = 0; i < WORDS.length; i++) letter(m, i, '#46534c', -0.062)
+  for (let i = 0; i < WORDS.length; i++) letter(m, i, '#1b2422', -0.056)
   const root = m.finish(false)
 
   const lit = new Cut(press)
   lit.surface = tile.interlock
   const upTo: number[] = [0]
   for (let i = 0; i < WORDS.length; i++) {
-    letter(lit, i, LIT, -0.056)
+    letter(lit, i, LIT, -0.05)
     if (WORDS[i] !== ' ') upTo.push(lit.vertexCount)
   }
   const letters = lit.finish(false)
   letters.frustumCulled = false
+
+  // The strip the words stand dark against, red for as long as the gate is held; it goes from the left as they light.
+  const strip = new Cut(press)
+  strip.surface = tile.stop
+  strip.box('#ff3a1e', -wide / 2, 0, 0, wide, 0.5, 0.01)
+  const alarm = strip.finish(false)
+  alarm.position.set(-0.06 + wide / 2, HIGH, -0.066)
 
   // The flywheel: a heavy rim, four spokes, and the crank standing out of it where your hands are.
   const w = new Cut(press)
@@ -126,13 +134,15 @@ export default define('keeper.clear', (press) => {
     return g
   }
   const leaves = [leaf(-1), leaf(1)] as const
-  root.add(letters, hub, ...bolts, ...leaves)
+  root.add(letters, alarm, hub, ...bolts, ...leaves)
   const a = instance(root, { on: 1, hold: 1, dead: 3 }, (clip, t) => {
     const f = clip === 'dead' ? 1 : clip === 'hold' ? clamp(t) : 0
     hub.rotation.set(PI / 2, 0, 0)
     hub.rotateY(-2 * PI * TURNS * f)
     letters.geometry.setDrawRange(0, upTo[Math.floor(f * (upTo.length - 1) + 1e-6)]!)
     letters.visible = f > 0
+    alarm.visible = f < 1
+    alarm.scale.x = Math.max(0.001, 1 - f)
     for (const [i, b] of bolts.entries()) {
       b.visible = f < 1
       b.position.x = (i === 0 ? -1 : 1) * 0.6 * f

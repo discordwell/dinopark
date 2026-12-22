@@ -174,7 +174,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
       const near = lamps
         .filter((l) => l.on)
-        .map((l): Light => [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : l.key.startsWith('lamp:room:') ? P.power.roomLamp : l.way ? P.power.wayLamp : P.power.walkLamp])
+        .map((l): Light => [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : l.way ? P.power.wayLamp : P.power.walkLamp])
         .concat(carried, moving, lit(banners, time))
         .filter((l) => l[1] < UNDER_METRES === below && !(inRoom && l[5] === 'tunnel' && flat(l) > TUNNEL_SHUT_METRES ** 2))
         .sort((a, b) => flat(a) - flat(b))
@@ -272,9 +272,9 @@ export function handLamps(entities: readonly EntityView[]): HandLamp[] {
 }
 
 // R214: and the town's gate, whose lamps light its way once it stands open.
-const MOVING_LIGHTS = new Set(['building.strongpoint', 'building.bunker', 'vehicle.helicopter', 'relay.box', 'station.ammo', 'station.security', 'gate.containment', 'zone.clear', 'keeper.clear',
+const MOVING_LIGHTS = new Set(['building.strongpoint', 'building.bunker', 'vehicle.helicopter', 'relay.box', 'station.ammo', 'station.security', 'gate.containment', 'keeper.clear',
   // The keepers' lamps, drawn with the zone you are under (home/rooms) or standing with the scenery (&room=1).
-  'zone.lamp', 'keeper.lamp', 'zone.shaft', 'keeper.shaft', 'keeper.door', 'zone.floor', 'keeper.hall', 'zone.bay', 'keeper.bay', 'keeper.rack', 'keeper.bench'])
+  'keeper.lamp', 'keeper.shaft', 'keeper.door', 'keeper.hall', 'keeper.bay', 'keeper.rack', 'keeper.bench'])
 
 interface Kind {
   /** Lit by the model; otherwise the material's own colour is inked as it is (a glow, a screen). */

@@ -1,7 +1,8 @@
 /**
  * Branch home/room-art, 2026-12-22: the keeper area as a real place, for one room (src/contract/room.ts RoomLevel): what
  * stands still under the ground and in its pens, by art piece. roomView.ts calls it; a park with several rooms calls it
- * once a room with a key of its own. Two sets of art stand at the same places while they are compared (ART below).
+ * once a room with a key of its own. The hatch, the gate and the mast are the design model's, the rest the builder's: two sets
+ * stood at the same places and each piece was chosen on the real screen (docs/dev/handoff/look.md).
  *
  * A tunnel leaves the room square to its wall and runs straight to its hatch, or turns one right angle on the way
  * (roomPlace.ts tunnelLegs, laid by zones.ts tunnelsOf).
@@ -24,12 +25,12 @@ export const ART = {
   hatch: 'zone.hatch',
   wicket: 'gate.wicket',
   mast: 'prop.mast',
-  tunnel: 'zone.tunnel',
-  lamp: 'zone.lamp',
-  shaft: 'zone.shaft',
+  tunnel: 'keeper.tunnel',
+  lamp: 'keeper.lamp',
+  shaft: 'keeper.shaft',
   corner: 'keeper.corner',
   door: 'keeper.door',
-  clear: 'zone.clear',
+  clear: 'keeper.clear',
   floor: 'keeper.hall',
   wall: 'keeper.wall',
   bay: 'keeper.bay',
