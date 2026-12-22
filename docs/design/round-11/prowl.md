@@ -12,8 +12,8 @@ owner's, and reversible. To play it: `/?park=compact&attack=door&way=map&prowl=1
 - Now most pairs walk a round a player can watch and learn. Each knows only what its own two animals saw and heard, and it
   shows and says so before it costs anything. What stands between hides you.
 - A scripted player who sneaks passes 57 of 100 meetings unnoticed and is hurt 1.9 times a night. One who walks upright
-  passes 18 and is hurt 4.5 times; without the switch he was hurt 2.6 times. Every scripted night got out.
-- By hand, sneaking: two sensors on each of two parks in twelve and ten minutes, never hurt on the final build.
+  passes 16 and is hurt 4.8 times; without the switch he was hurt 2.6 times. Every scripted night got out.
+- By hand, sneaking: two sensors on each of two parks, in twelve and ten minutes, unhurt.
 - **To turn it off:** leave `&prowl=1` out. Nothing else reads its fields.
 
 ## What a player meets
@@ -67,7 +67,32 @@ are heard softly. A tap of C keeps you down until the next tap or a run; a hold 
 walling it from you, or within 14 m however you stand. `sneak` (`src/core/scripted/sneakBot.ts`) looks, waits and crosses;
 `firstTimer` walks upright; `runner` runs whenever he can. They read the rules' state: no row is what a person would do.
 
-@@TABLES@@
+57 nights each: seeds 1 to 15 on the three test parks, and 12 parks a scripted builder made (seeds 1 to 15, less three with no
+such night). `today` is the same first-timer without the switch. A meeting's end is the worst that came of it.
+
+| | sneaks | walks upright | runs | today, walks upright |
+|---|---|---|---|---|
+| meetings a night | 9.1 | 9.2 | 8.5 | 7.3 |
+| never knew | 57% | 16% | 8% | 9% |
+| looked, and let it go | 2% | 2% | 2% | 13% |
+| searched or came, and lost him | 5% | 4% | 7% | 12% |
+| shot, and he unhurt | 25% | 35% | 36% | 38% |
+| hurt him | 12% | 42% | 48% | 28% |
+| hurts a night | 1.93 | 4.77 | 4.96 | 2.61 |
+| colleagues lost a night | 0.35 | 0.96 | 1.26 | 0.44 |
+| nights lost / nights out | 0 / 57 | 0 / 57 | 0 / 57 | 0 / 57 |
+| minutes, the middle night | 18.5 | 14.6 | 12.6 | 15.6 |
+| hurts a night, built parks only | 2.17 | 5.92 | 5.50 | 4.42 |
+
+`runs` was measured two small fixes before the last build; the other prowling columns are the last build's. `today` cannot
+change with them: with the switch off, twelve nights played on this branch and on `home/big-one` wrote the same file, byte
+for byte.
+
+- **Passing unnoticed is the commonest end for one who sneaks, on every park** (compact 47%, sprawling 56, exposed 66, built 58).
+- **Being lost is rare.** The scripted sneaker breaks away badly. By hand on compact it worked once and failed once.
+- **A lost player**, who wanders and pulls nothing, hears nothing within reach for 2.2 to 3.1 minutes at the longest, on average
+  over nine nights; the worst was 3.9. Without the prowl's own version of the quiet it was 7.7.
+- **Cost.** The rules take about 0.3 ms a tick on a laptop. Laying the rounds takes 0.1 to 0.4 s once, as the night loads.
 
 ## Played by hand
 
@@ -75,11 +100,15 @@ On the real screen, stepped (`docs/play/HOW.md`), sneaking, by the agent who bui
 
 - **Exposed, 12 minutes.** Two sensors done, both unseen. Passed six pairs: behind a kiosk as one came by at 13 m, behind a
   pen's gate, past two asleep at 19 m, behind a parasol's block as one stopped to look 18 m off. Once searched for after my own
-  shot: they went by at 3 m. One fight, after I walked at a pair upright: two rounds for the two of them. Unhurt.
-- **Compact, 10 minutes** (the last 45 seconds only waiting). Two sensors done. Passed four pairs. After the first sensor's horn a
+  shot: they went by at 3 m, though the station's refuge covered me there. Two fights, each after I walked at a pair upright;
+  five rounds in all. Unhurt.
+- **Compact, 10 minutes** (the last 45 seconds only waiting). Two sensors done. Passed three pairs that never knew. After the first sensor's horn a
   pair came to the box, put its nose where I had stood, looked behind the hedge beside me and gave up after 36 s. After the
   second I stayed in a burning lamp's light, and it found me. Two fights, both my own mistakes, four rounds. Unhurt.
-- On an earlier build a raptor bit me when I stood up 13 m from where it ate.
+- An earlier play of compact, four minutes: the airfield's sensor with no shot fired, and one bite, when I stood up 13 m from a
+  pair that ate.
+- These were played on builds a few fixes apart. The last fix (a searching pair is no quicker to be sure of you) was measured and
+  not played.
 
 What playing changed: a pair now goes low when it notices something, no longer upright; the search is told by ear as it goes on;
 the two share one list of places, where both used to end at the same bush. And one bug, found at exposed's second sensor: each
