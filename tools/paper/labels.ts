@@ -28,7 +28,7 @@ const server = await createServer({ root, configFile: false, logLevel: 'error', 
 await server.listen()
 const address = server.httpServer!.address()
 if (!address || typeof address === 'string') throw new Error('no port')
-const browser = await chromium.launch({ channel: process.env.HAND_CHANNEL || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 const page = await browser.newPage()
 page.setDefaultTimeout(600_000)
 page.on('pageerror', (e) => console.log(`page error: ${e.message}`))
