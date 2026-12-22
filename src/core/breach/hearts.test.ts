@@ -25,7 +25,8 @@ import { heartOf } from './houses.ts'
 import { withWay } from './mapNight.ts'
 import { withOneNight } from './oneNight.ts'
 import { gateAt, hatchAt } from './rooms.ts'
-import { inTheLight, onTheBeat } from './wayLamps.ts'
+import { houseMovers } from '../view/builtView.ts'
+import { houseLampsOf, inTheLight, onTheBeat } from './wayLamps.ts'
 
 /** The hearts whose nights are written; the others' pieces stand as blocks (src/core/data/houses/hearts/index.ts). */
 const HEARTS: readonly HeartId[] = ['landing', 'stables', 'safari']
@@ -186,5 +187,15 @@ describe('a lamp that comes and goes', () => {
       seen.add(lit)
     }
     expect(seen.size).toBe(2)
+  })
+
+  it('shows glass with light in it on a lamp that comes and goes while it burns, and dead glass between', () => {
+    const { level, breach } = night.safari!
+    const { lamp, i } = planOf(level.houses!.houses.find((h) => h.key === 'lodge:house')!).lamps!.map((lamp, i) => ({ lamp, i })).find(({ lamp }) => lamp.beat !== undefined)!
+    const { at } = houseLampsOf(level).find((l) => l.key === `lodge:house:${i}`)!
+    for (let t = 0; t < lamp.beat!.every * 30; t += 15) {
+      const glass = houseMovers(level, { ...breach, tick: t as never, player: { ...breach.player, at } }).filter((e) => e.key.startsWith('mover:lamp:'))
+      expect(glass.length, `${t}`).toBe(onTheBeat(lamp.beat, t) ? 1 : 0)
+    }
   })
 })
