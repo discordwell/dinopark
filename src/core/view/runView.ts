@@ -76,9 +76,11 @@ export interface CalendarDay {
 export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
   const today = run.park.day + 1
   const ask = askOf(run)
-  const from = Math.max(1, Math.min(today - behind, today + ahead - 6))
+  const days = behind + ahead + 1
+  // The date asked for is always on it, with yesterday: the days behind give way.
+  const from = Math.max(1, ask !== null && run.park.deadline > today + ahead ? Math.min(today - 1, run.park.deadline - days + 1) : today - behind)
   const out: CalendarDay[] = []
-  for (let day = from; day < from + behind + ahead + 1; day++) {
+  for (let day = from; day < from + days; day++) {
     const past = run.past.find((d) => d.day === day)
     const r = run.park.record.find((x) => x.day === day)
     out.push({

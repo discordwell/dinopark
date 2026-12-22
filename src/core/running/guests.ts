@@ -8,7 +8,7 @@ import { RUN_CLOCK, RUN_DRAW, RUN_GUESTS, RUN_MONEY } from '../data/running.ts'
 import { createRng } from '../rng.ts'
 import { reading } from '../frontback/hand.ts'
 import { cheb, isPath, N } from '../frontback/park.ts'
-import { ARRIVAL_SHARE, CLOSES, GATE_TO, ofDay } from './clock.ts'
+import { ARRIVAL_SHARE, CLOSES, GATE_TO, OPEN_TICKS, ofDay } from './clock.ts'
 import { gateOf, nextCell, sightsOf, stepsTo, wordShare, type Sight } from './sights.ts'
 import { pay, penDay, tell, type GaveUp, type Party, type Run, type Thought } from './state.ts'
 
@@ -59,9 +59,13 @@ export function arrivals(run: Run): void {
 }
 
 function comeIn(run: Run, size: number): void {
-  const sights = sightsOf(run.park)
   const id = run.nextParty++
   run.owed -= size
+  // They come for what they can see and be home from by dark: in the afternoon the far pens are left for tomorrow.
+  const every = sightsOf(run.park)
+  const home = stepsTo(run.park, gateOf(run.park))
+  const early = every.filter((s) => byDark(run, 2 * home[s.front]!))
+  const sights = early.length ? early : every.filter((s) => every.every((o) => home[s.front]! <= home[o.front]!))
   const rng = createRng(run.seed).fork(`party:${id}`)
   let left = rng.next() * sights.reduce((n, s) => n + (run.draw.get(s.pen)?.now ?? 0), 0)
   let came = sights[0]
@@ -128,6 +132,9 @@ function giveUp(run: Run, p: Party, why: GaveUp): void {
   } else goHome(run, p, why)
 }
 
+/** Whether so many cells can still be walked, with a look on the way, before night falls. */
+const byDark = (run: Run, cells: number): boolean => ofDay(run.tick) + cells * RUN_GUESTS.ticksACell + RUN_GUESTS.lookTicks[2] <= OPEN_TICKS
+
 /** What a party would see next: near, well thought of, not seen yet, and within its legs with the way home kept. */
 function nextSight(run: Run, p: Party, not = -1): Sight | null {
   if (p.wants <= 0 || ofDay(run.tick) >= CLOSES) return null
@@ -136,7 +143,7 @@ function nextSight(run: Run, p: Party, not = -1): Sight | null {
   for (const s of sightsOf(run.park)) {
     if (s.pen === not || p.seen.includes(s.pen) || run.shut.has(s.pen)) continue
     const d = stepsTo(run.park, s.front)[p.at]!
-    if (d < 0 || p.legs < d + gate[s.front]!) continue
+    if (d < 0 || p.legs < d + gate[s.front]! || !byDark(run, d + gate[s.front]!)) continue
     const w = (s.guests / (d + 4)) * (0.6 + 0.8 * roll(run, `party:${p.id}:${p.seen.length}:${s.pen}`))
     if (w > bestW) { bestW = w; best = s }
   }
@@ -226,6 +233,8 @@ const detours = new WeakMap<Party, number>()
 
 /** Every party a tick on. */
 export function walkTick(run: Run): void {
+  // Whoever is still about at the darkest hour is seen home by the keepers, unseen.
+  if (ofDay(run.tick) === OPEN_TICKS + (RUN_CLOCK.nightTicks >> 1)) { run.parties = []; return }
   const gone = new Set<Party>()
   for (const p of run.parties) {
     if (p.doing === 'look') {
