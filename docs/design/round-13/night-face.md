@@ -125,10 +125,16 @@ only the bite is louder than the growl, which stands 45 dB over the bed.
 
 ## Seen in play
 
-**By hand**, step by step on the real screen, from the pictures and the list of sounds alone: sprawling from the guard post to its first lever
-(3 minutes 20 seconds of the night, 255 steps), and compact's first minute and a half to the airfield. Six shots at raptors, two of the animals met behind a
-lit kiosk with the park's grinning mascot on its front: heard on the left, not seen, and "No. No, no" broken off in the player's mouth as they came.
-The cylinder looked into, two rounds loaded by count. The board that says Gallimimus, with Biscuit's name over it and three gouges through the park's.
+**By hand**, step by step on the real screen, from the pictures and the list of sounds alone (step mode, a quarter second's reaction):
+
+- *Compact*, from the guard post for 8 minutes of the night, 578 steps, to two of its three levers. Six shots, six hunters. The cylinder, opened, answered how
+  many were left (four struck, two bright) and that there were no more to put in. Bitten twice, chased for a minute with the gun empty, by ear alone: the growl behind,
+  then the breath in it, then to one side. A man never seen before ran in and was killed; "Abara. Abara!", and the others answering on the radio one after another.
+- *Compact* again, a minute and a half, and *sprawling*, 3 minutes 20 seconds, 255 steps, to its first lever: six more shots, two of the animals met behind a
+  lit kiosk with the park's grinning mascot on its front, heard on the left and not seen, and "No. No, no" broken off in the player's mouth as they came.
+  The board that says Gallimimus, with Biscuit's name over it and three gouges through the park's.
+
+HANDEND_HERE
 
 **Two older plays again.** The inputs of two nights played by hand on the no-screen branch, all 508 of compact's and the first 319 of exposed's 765,
 were given to this build and their pictures laid beside the old ones. Compact's stand at the same places at step 400 and end in a field, where the old one ended at the gate;
@@ -137,15 +143,22 @@ exposed's are the same at step 180 and elsewhere by 240. Why they part was not l
 **Whole nights to the card.** `tools/look/night-reel.ts` gives the built page a scripted player's every input from the door to the ending and photographs it every
 three seconds; the pictures were then looked over on contact sheets. Compact, 13.1 minutes, 277 pictures; sprawling, 26.4 minutes, 549 pictures. Both end with the player
 out, on the page and in the rules on the same tick. The player there is a program that reads the rules, so these nights show what the screen shows
-and not what a person would make of it. **No person or agent has yet played this build from the door to its end by eye.**
+and not what a person would make of it. 
 
 What the pictures showed and was mended: the bank's rail glowed orange where no lamp was; a white toy on the ground shone at fifteen metres; the
 helicopters were pale blue models; bare earth under the player's own light went amber; the shot was a star out of a comic; the map on the guard
 post's wall was a lit sign; the arm on the lever ended in a hole inside the frame; a painted triceratops under a lamp was gold; two voices spoke
-over each other when both had waited.
+over each other when both had waited; a dead man lay in a clean teal shirt beside an animal as wet as slate; rain fell inside a station; on the map, at the
+box just pulled, the mark of where you stand and face was lost under the circle crossed through; and three sounds of an animal near you had no words for
+a player who reads them.
 
 ## What a player could not know
 
+- **At twelve metres, which of two thin tall shapes hunts.** The crested hunter was taken for the runner, whose pen stands next to where it was, and let come. Its growl
+  said so two and a half seconds before the bite; its head says so on a whole screen. Laid side by side at the screen's own size, ten and twelve metres off, the heads part
+  them, a blunt crested one and a thin beak; the player had looked at pictures of half that size.
+- **Which way he had turned while running.** The map puts it right in three seconds, and it was not looked at for a minute.
+- **That a dark station has nothing in it.** His own line says "somewhere with a light on". It was walked into all the same.
 - **That a step on the left is behind a wall.** It is duller through one, but a player who does not know the sound does not know that.
 - **Where on a sensor's box the lever is.** Its lit face is on one side; walking up from behind took twelve seconds to go round it. The hand
   goes out only once you stand before it.
@@ -156,7 +169,24 @@ over each other when both had waited.
 
 ## What it costs
 
-COST_HERE
+Counted on the same park at the same places, today's map night against this one (`tools/look/horror-moments.ts --looks today,face --cost`):
+
+| | Draw calls, today | with its face | Triangles, today | with its face |
+|---|---|---|---|---|
+| The control room | 85 | 68 | 31,100 | 27,100 |
+| The tunnel door | 58 | 58 | 29,300 | 33,900 |
+| The big one's kill | 86 | 81 | 29,600 | 32,700 |
+| Two in the rain | 87 | 88 | 24,900 | 26,500 |
+| One close | 53 | 57 | 19,100 | 20,000 |
+| One hit | 81 | 87 | 22,800 | 23,900 |
+| One past you | 52 | 56 | 18,700 | 19,600 |
+| Nobody there | 71 | 82 | 19,800 | 21,100 |
+
+**No frame rate is known.** Every machine these were drawn on draws in software. There `tools/look/night-face-cost.ts` finds a step of the clock no longer with the
+face than without (compact, standing: medians 30 and 39 ms, five of each, their ranges overlapping), which says that the scripts and what they hand over are not dearer. What it
+cannot say is what the wet light costs a graphics card in each pixel. That is to be read on a player's own machine before it becomes the night's own.
+
+The night's scene in the guard post is 3.8 seconds longer. The map's four typefaces are 89 kB, fetched when the map is; the other sheet's three are gone.
 
 ## Not settled
 
