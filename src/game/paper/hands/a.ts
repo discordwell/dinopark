@@ -216,7 +216,7 @@ export const handA: PaperHand = {
     frame(c, SHAPE_A.map)
     drawPanel(c, { x: SHAPE_A.map.x + SHAPE_A.map.w + 16, y: 18, w: SHAPE_A.width - SHAPE_A.map.x - SHAPE_A.map.w - 34, h: SHAPE_A.height - 36 })
     wear(ctx, SHAPE_A.width, SHAPE_A.height, FOLDS, { x: 902, y: 556, r: 36 })
-    const busy = [...paper.rock.map((q) => cellBox(c, q)), ...[...paper.paths, ...paper.lanes].map((r) => grown(boxesOf([point(at(r.a)), point(at(r.b))]), WAY.lane / 2))]
+    const busy = [...paper.rock.map((q) => cellBox(c, q)), ...paper.pens.flatMap((p) => p.cells.map((q) => cellBox(c, q))), ...[...paper.paths, ...paper.lanes].map((r) => grown(boxesOf([point(at(r.a)), point(at(r.b))]), WAY.lane / 2))]
     return { words, things, busy }
   },
 }

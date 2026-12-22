@@ -61,7 +61,7 @@ export interface PrintedThing {
 export interface Printed {
   readonly words: readonly PrintedWord[]
   readonly things: readonly PrintedThing[]
-  /** Print a pen's word is hard to read over (ways, rock): his own writing keeps off it where it can. */
+  /** Print a pen's word is hard to read over (ways, rock) or would seem to belong to (an animal's pen): his own writing keeps off it where it can. */
   readonly busy?: readonly Box[]
 }
 

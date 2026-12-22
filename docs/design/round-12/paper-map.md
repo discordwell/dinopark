@@ -40,3 +40,37 @@ It is a folded sheet in space, lit by a warm pool that never falls under about h
 
 ## The two sheets
 
+Two makers drew the same survey. Both sheets are kept: `&paper=2a` and `&paper=2b`.
+
+- **a, the brochure** (`src/game/paper/hands/a.ts`): the park's own printed map, in the kit's inks, with its models in colour.
+- **b, the surveyor's plate** (`src/game/paper/hands/b.ts`), by the design model in three turns: two inks, engraved animals, serif names, relief lines.
+
+![The surveyor's plate in the hands](paper-map/b-far.jpg)
+
+**The brochure is chosen** (`&paper=2`). Both were held in the hands in the game, far and near, on the same park.
+
+- At arm's length the animals tell the pens apart in a, because each has its own colours. In b they are all the same two inks, and their pictures are half as large.
+- b sets a building's name in two sizes and breaks it: "Labora / tory", "Guard / post". "Town gate" stands on the rock, away from the gate.
+- b's station and visitor center are dark on green. The cross is found at the face and not at arm's length.
+- b is the better object to hang on a wall: its type, its restraint and its engraving. If the owner likes it more, its names are what to mend first.
+
+## Proof
+
+PROOF
+
+## What it costs
+
+COST
+
+## For whoever merges it
+
+- **`home/rooms`**: applies clean where the two meet, tried on `home/paper-map-rooms`. Every pen then has its hatch and its keepers' gate on the sheet, and a zone's ring is a loop round its pens. On this branch alone only `&room=1` has hatches.
+- **`home/no-screen`**: meets in `testDoor.ts` and `tools/proof/hand.ts`, where both sides are kept. Its wheel changes guns and its other button raises one. While the map is up both are the map's.
+- **The night's ground** (`home/world-land`, `home/world-enclosure`, `home/world-levels`): the sheet and its legend can draw banks, walls, hedges, steps, footbridges and culverts (`PaperLine`), and nothing puts them in the survey yet. The chosen ground's level fills them in `linesOf` in `survey.ts`.
+- **`home/areas`**: the sheet is laid out for the one site of 30 by 20 cells. An area of another size needs `SHAPE_A.map` and the `30` in `ink.ts` and `held.ts` from the survey's own site.
+- The plain address has none of this. To make it the night's map, give `papered` in `testDoor.ts` its sheet with no switch, or call `withPaper` where the game itself cuts to the night.
+
+## Not done
+
+- A keeper yard and the staked plots of the mammoths stand by day only, so they are not on the sheet.
+- The checkpoint's scene still shows the sheet at the night's coarse pixels, as a paper lying on the counter.
