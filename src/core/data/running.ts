@@ -35,8 +35,8 @@ export const RUN_GUESTS = {
   /** People who come together: drawn from these. [guess] */
   party: [1, 2, 2, 3, 3, 4, 4, 5],
   /** Ticks a party takes to walk a cell; going home after closing. */
-  ticksACell: 18,
-  hurryTicks: 12,
+  ticksACell: 13,
+  hurryTicks: 9,
   /** Cells a party walks before it is tired, at least and at most; it keeps enough of them to get home. [measured] */
   legs: [44, 80],
   /** Ticks a party stands at a platform, by the pen's stars. */

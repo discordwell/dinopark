@@ -80,6 +80,9 @@ export const RUN_NEED: Readonly<Partial<Record<Need['kind'], string>>> = {
 /** The advisor, with a pen in hand where few could walk to it: the share who would turn back. */
 export const LONG_WALK = (turnBack: number): string => (turnBack > 0.85 ? 'Hardly anyone would walk that far.' : `A long walk: 1 in ${Math.max(2, Math.round(1 / turnBack))} would turn back before it.`)
 
+/** The advisor when the ask is not in reach and no click he knows would bring it: the draw, and the one pen that loses most. */
+export const SHORT_DRAW = (draws: number, ask: number, why: string): string => `We draw ${draws} a day of the ${ask} they ask.${why ? ` ${why}.` : ''}`
+
 /** The strip while no party asks. */
 export const RUN_STRIP = {
   today: 'today',
