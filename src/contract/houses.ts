@@ -150,7 +150,7 @@ export interface HeartStall {
   readonly hatch: Vec2
   /** Where what is in it lies or eats. */
   readonly bed: Vec2
-  /** `mount`: the nearest of the player's own large animals that carries riders, brought in for the night and asleep; `sleepers`, `eaters`: a pair of the park's hunters that got in. Where the park has none, it stands empty, its gate bent. */
+  /** `mount`: the nearest of the player's own large animals that carries riders, brought in for the night and asleep; `sleepers`, `eaters`: a pair of the park's hunters that got in. Where the park has none, it stands shut and empty. */
   readonly who: 'mount' | 'sleepers' | 'eaters'
 }
 

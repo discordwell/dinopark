@@ -149,10 +149,11 @@ export function heartBlock(m: Cut, skin: HeartSkin, [x0, z0, x1, z1]: readonly [
       m.box('#3b2a1c', x, y + 2.02, z + d * 0.34, w * 0.78, 0.28, 0.5)
       m.box('#5d635b', x, y + 0.12, z + d * 0.4, w * 0.7, 0.24, 0.7)
       const was = m.surface
-      for (let k = 0; k < 14; k++) {
-        const [ex, ez] = [(rng() - 0.5) * w * 0.4, d * 0.33 + rng() * 0.25]
-        if (m.night) m.surface = k % 3 === 0 ? tile.stop : tile.enamel
-        m.box(k % 3 === 0 ? '#ed4034' : '#2a1812', x + ex, y + 0.3 + rng() * 0.1, z + ez, 0.16 + rng() * 0.3, 0.1, 0.12)
+      for (let k = 0; k < 26; k++) {
+        const [ex, ez] = [(rng() - 0.5) * w * 0.44, d * 0.33 + rng() * 0.25]
+        const hot = k % 2 === 0
+        if (m.night) m.surface = hot ? tile.stop : tile.enamel
+        m.box(hot ? '#ed4034' : '#2a1812', x + ex, y + 0.3 + rng() * 0.3, z + ez, 0.12 + rng() * 0.34, 0.07 + rng() * 0.12, 0.12)
       }
       m.surface = was
       for (const a of [-0.5, 0.3, 0.9]) m.at([x + a, y + 0.36, z + d * 0.4], a, () => m.beam('#17110c', [-0.8, 0, 0], [0.8, 0.12, 0], 0.18))

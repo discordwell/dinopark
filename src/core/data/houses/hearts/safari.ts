@@ -51,14 +51,14 @@ const lodge: Plan = {
     wz(20, 10, 50, 'log', { from: F, to: EAVES, thick: 0.3, open: [door(14, 1.5, 'open', 2.3), door(26, 1.7, 'open', 2.3), door(47, 1.7, 'open', 2.3), high(38, 1.8, G - F, G - F + 2.3)] }), wz(52, 22, 50, 'log', { from: F, to: EAVES, thick: 0.3, open: [door(26, 1.7, 'open', 2.3), door(46, 1.7, 'open', 2.3), high(33, 1.8, G - F, G - F + 2.3)] }),
     box(32, 20.4, 40, 23.4, EAVES + 3, 'hearth', { from: F }),
     ...holed(20, 22, 52, 50, G, [[23.4, 25.4, 48.6, 46.6], [23.4, 46.6, 48.6, 50]], 'boards'), rail(23.4, 25.4, 48.6, 25.4, G), rail(23.4, 25.4, 23.4, 50, G), rail(48.6, 25.4, 48.6, 50, G),
-    ...[[23.6, 25.6], [36, 25.6], [48.4, 25.6], [23.6, 37], [48.4, 37], [23.6, 46.6], [48.4, 46.6]].map(([x, z]) => post(x!, z!, F, G - 0.24, 0.2)),
+    ...[[23.6, 25.6], [30, 25.6], [42, 25.6], [48.4, 25.6], [23.6, 37], [48.4, 37], [23.6, 46.6], [48.4, 46.6]].map(([x, z]) => post(x!, z!, F, G - 0.24, 0.2)),
     gable(6.6, 8.6, 65.4, 51.4, EAVES, RIDGE, 'x'), dress('horns', 36, 51.6, 0, EAVES - 1.6, 3), dress('horns', 6.6, 30, -PI / 2, EAVES + 2, 2),
     // What stands in the hall: settles before the fire, a table as long as the party that ate at it, a beast's hide on the floor.
     prop('sofa', 31.4, 28.6, PI / 2 + 0.2, F), prop('sofa', 40.6, 28.8, -PI / 2 - 0.1, F), prop('sofa', 36, 31.4, PI, F), dress('rug', 36, 27.6, 0.2, F, 2), prop('longTable', 40.6, 39.4, PI / 2, F), prop('longTable', 31.6, 42, PI / 2 + 0.06, F), prop('tableOver', 45.4, 33, 1.3, F), prop('chandelier', 36, 37.2, 0.4, F), prop('antlerTree', 26, 28, 0, F), prop('antlerTree', 46.4, 28.6, 0, F),
-    // The heads. In the hall: by the windows of its front, and down both its sides.
-    ...heads(49.7, PI, [[21.6, 'headSmall'], [27, 'headBig'], [33, 'headSmall'], [39, 'headSmall'], [45, 'headBig'], [51, 'headSmall']]), ...headsZ(20.3, PI / 2, [[30, 'headSmall'], [33.6, 'headHorns'], [41, 'headSmall'], [44, 'headBig']]), ...headsZ(51.7, -PI / 2, [[30.4, 'headBig'], [35, 'headSmall'], [39, 'headHorns'], [43, 'headSmall']]),
+    // The heads. In the hall: either side of the fire, by the windows of its front, and down both its sides.
+    ...heads(22.3, 0, [[25.4, 'headSmall'], [29.4, 'headBig'], [42.6, 'headBig'], [46.8, 'headSmall']]), ...heads(49.7, PI, [[21.6, 'headSmall'], [27, 'headBig'], [33, 'headSmall'], [39, 'headSmall'], [45, 'headBig'], [51, 'headSmall']]), ...headsZ(20.3, PI / 2, [[30, 'headSmall'], [33.6, 'headHorns'], [41, 'headSmall'], [44, 'headBig']]), ...headsZ(51.7, -PI / 2, [[30.4, 'headBig'], [35, 'headSmall'], [39, 'headHorns'], [43, 'headSmall']]),
     ...headsZ(20.3, PI / 2, [[29, 'headSmall'], [32, 'headSmall'], [44, 'headSmall']], G + 1.6), ...headsZ(51.7, -PI / 2, [[28, 'headSmall'], [40, 'headSmall'], [44, 'headSmall']], G + 1.6),
-    // The long passage down the west side: heads on both walls, at the height of yours, and no lamp.
+    // The long passage down the west side: heads on both walls at the height of yours, and one lamp that is failing: they are there, and gone, and there.
     wz(14, 28, 50, 'papered', { from: F, to: G - 0.24, thick: 0.2, open: [door(47.4, 1.6, 'open', 2.3)] }), wx(28, 8, 20, 'log', { from: F, to: G - 0.24, thick: 0.3, open: [door(17, 1.6, 'open', 2.3)] }),
     ...headsZ(14.2, PI / 2, [[29.8, 'headSmall'], [32.2, 'headHorns'], [34.6, 'headSmall'], [37, 'headBig'], [39.6, 'headSmall'], [42, 'headHorns'], [44.4, 'headSmall']], F + 1.5), ...headsZ(19.7, -PI / 2, [[31, 'headBig'], [33.4, 'headSmall'], [35.8, 'headHorns'], [40.4, 'headSmall'], [43, 'headSmall']], F + 1.5),
     // The boots and the coats, west of it; north of it the store.
@@ -79,7 +79,7 @@ const lodge: Plan = {
     box(1.6, 14, 3.4, 26, 1.7, 'crates'), box(14, 2.4, 24, 4.2, 1.7, 'crates'), box(36, 1.6, 46, 3.4, 1.7, 'crates'), box(68, 14, 69.8, 22, 1.7, 'crates'), prop('cart', 52, 4.4, 0.4), box(1.4, 38, 4, 41, 1.25, 'trough'), prop('carcass', 68.6, 34, 0), prop('carcass', 68.4, 37.4, 1), prop('barrier', 26, 68, 0.1), prop('antlerTree', 44, 61.6, 0), prop('antlerTree', 28, 61.6, 0), dress('smear', 67.4, 35.6, 0.2),
   ],
   movers: [{ what: 'swings', at: { x: 52.4, z: 16.2 }, turn: 0.4, base: G - 0.3 }],
-  lamps: [redLamp(36, 24.2, F + 0.5), { at: { x: 36, z: 25 }, y: F + 0.9, kind: 'ember', reach: 7, on: true }, { at: { x: 36, z: 28.4 }, y: F + 1.6, kind: 'ember', reach: 0, on: true }, bulb(28, 15, F + 2.8), bulb(57, 38, F + 2.8, false), lantern(36, 55.4, 4.4, false), lantern(63, 55.4, 4.4), tube(58, 16, F + 2.9, false)],
+  lamps: [redLamp(36, 24.2, F + 0.5), { at: { x: 36, z: 25 }, y: F + 0.9, kind: 'ember', reach: 7, on: true }, { at: { x: 36, z: 28.4 }, y: F + 1.6, kind: 'ember', reach: 0, on: true }, bulb(28, 15, F + 2.8), { ...bulb(17, 38.6, F + 2.9), beat: { every: 9, lit: 1.8 } }, bulb(57, 38, F + 2.8, false), lantern(36, 55.4, 4.4, false), lantern(63, 55.4, 4.4), tube(58, 16, F + 2.9, false)],
 }
 
 /** The jeep yard: the long shed, jeeps in it and before it, a red pump, a rail round it with one wide gate. */

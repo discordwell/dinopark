@@ -13,7 +13,7 @@ import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
-import { hatchOfPen, inTheRoom, isUp, keptPenOf, onRound, penSquare, tunnelLegs, within } from '../breach/roomPlace.ts'
+import { hatchOfPen, inTheRoom, isUp, keptPenOf, onRound, penGround, tunnelLegs, within } from '../breach/roomPlace.ts'
 import { gateAt, hatchAt, machineAt, waitsAt } from '../breach/rooms.ts'
 import { roundLater } from '../breach/animals/prowl.ts'
 import { costTo, onward } from './feet.ts'
@@ -248,9 +248,9 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
   return { mind, input: toward(b, g.at) }
 }
 
-const squareMemo = new WeakMap<ZoneHatch, ReturnType<typeof penSquare>>()
-function squareOf(level: BreachLevel, h: ZoneHatch): ReturnType<typeof penSquare> {
+const squareMemo = new WeakMap<ZoneHatch, ReturnType<typeof penGround>>()
+function squareOf(level: BreachLevel, h: ZoneHatch): ReturnType<typeof penGround> {
   let sq = squareMemo.get(h)
-  if (sq === undefined) squareMemo.set(h, (sq = penSquare(level.animals.find((a) => a.pen === h.pen)!.cells, level.cellWorldMetres)))
+  if (sq === undefined) squareMemo.set(h, (sq = penGround(level, h)))
   return sq
 }

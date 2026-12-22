@@ -123,12 +123,12 @@ export function houseMovers(level: BreachLevel, b: Pick<BreachState, 'player' | 
     }
     return [entity(`mover:${m.key}`, 'built.mover', on3(m.at, base), { facing: m.turn + M.swings.turns * exact.sin(seconds * 0.7), variant: 8 })]
   })
-  // The half door of a stall you have just gone through, or its bent one where nothing is kept.
+  // The half door of a stall, swung as you go through it.
   level.rooms?.forEach((r, z) => r.hatches.forEach((h, i) => {
     if (h.stall === undefined || distance(h.gate.at, b.player.at) > M.seenMetres) return
     const swung = b.rooms?.zones[z]?.gates[i]
     const since = swung === null || swung === undefined ? Infinity : (b.tick - swung) / TICK_HZ
-    const open = h.hold === 'out' ? 1 : since < KEEPER_GATE.openSeconds ? 1 - since / KEEPER_GATE.openSeconds : 0
+    const open = since < KEEPER_GATE.openSeconds ? 1 - since / KEEPER_GATE.openSeconds : 0
     out.push(entity(`mover:stall:${z}:${i}`, 'built.mover', on3(add(h.gate.at, scale({ x: exact.cos(h.gate.facing), z: -exact.sin(h.gate.facing) }, -M.stallDoor / 2)), 0), { facing: h.gate.facing + 1.5 * open, variant: 9 }))
   }))
   return out
