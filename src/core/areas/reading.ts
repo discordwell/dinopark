@@ -5,7 +5,7 @@
  * those who want to come. A pure function of the island, kept once a value.
  */
 import {
-  AREAS, BREAKOUT, HEART, HOLD, LOUD, PEN, PLANES, RANGE, RATING, RESORT, RIDE, ROAD, type AreaId, type HeartId,
+  AREAS, BREAKOUT, HEART, HOLD, LOAN, LOUD, PEN, PLANES, RANGE, RATING, RESORT, RIDE, ROAD, type AreaId, type HeartId,
 } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { HUNTER, PREY } from '../data/island.ts'
@@ -117,6 +117,7 @@ export interface IsleReading {
   readonly costsM: number
   /** Breakouts expected a month, for the account. */
   readonly outs: number
+  readonly leaseM: number
 }
 
 const FACING: Readonly<Record<Turn, readonly [number, number]>> = { north: [0, -1], south: [0, 1], west: [-1, 0], east: [1, 0] }
@@ -250,11 +251,12 @@ export function readIsle(isle: Isle): IsleReading {
     const let$ = rooms > 0 ? a.resorts.reduce((m, r) => m + r.rooms * r.roomM, 0) * (guests / rooms) : 0
     return { ...rest, road: roads[i]!, wanted: wants[i]!, guests: come, takesM: (plain > 0 ? come * (feesM / plain) : 0) + let$ }
   })
-  const costsM = HOLD.leaseM + areas.reduce((n, a) => n + a.costsM, 0)
+  const takesM = areas.reduce((n, a) => n + a.takesM, 0), leaseM = HOLD.leaseM + HOLD.leaseShare * Math.max(0, takesM - HOLD.clearM)
+  const costsM = leaseM + isle.loanM * LOAN.monthShare + areas.reduce((n, a) => n + a.costsM, 0)
   const outs = areas.reduce((n, a) => n + a.area.site.pens.reduce((m, p) => m + FB_SPECIES[p.species].menace * BREAKOUT.months, 0), 0)
   out = {
     areas, seats, beds, rooms, wanted, guests, heldBy: guests >= wanted - 1e-9 ? 'wanted' : rooms <= seats ? 'beds' : 'seats',
-    takesM: areas.reduce((n, a) => n + a.takesM, 0), costsM, outs,
+    takesM, costsM, leaseM, outs,
   }
   isles.set(isle, out)
   return out

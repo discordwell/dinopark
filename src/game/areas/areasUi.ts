@@ -10,10 +10,10 @@ import { advisor as faces } from '../../assets/looks/brochure/ui/advisor.ts'
 import { icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { councilSeal, seal, type Party } from '../../assets/looks/brochure/ui/letters.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { AREAS, CLOCK, HEARTS, LETTERS, LOTS, PLANES, RANGE, RESORT, RIDE, areaSpec, type AreaId, type HeartId, type LetterId } from '../../core/data/areas.ts'
+import { AREAS, CLOCK, HEARTS, LETTERS, LOAN, LOTS, PLANES, RANGE, RESORT, RIDE, areaSpec, type AreaId, type HeartId, type LetterId } from '../../core/data/areas.ts'
 import { FB_BUILDING, FB_FENCE, FB_PLAYERS, FB_SPECIES, MOVE, TOWER, type FenceKind, type Tag } from '../../core/data/frontBack.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
-import { animalPriceM, lotPriceM, resortPriceM, tryAct } from '../../core/areas/acts.ts'
+import { animalPriceM, loanMostM, lotPriceM, resortPriceM, tryAct } from '../../core/areas/acts.ts'
 import { herdMonth, starvesIn } from '../../core/areas/range.ts'
 import { readIsle, type AreaReading, type IsleReading, type RangeReading } from '../../core/areas/reading.ts'
 import type { Isle } from '../../core/areas/state.ts'
@@ -101,6 +101,7 @@ const CSS = `
 .ar .cash .t b{white-space:nowrap}
 .ar .cash .bar{flex:1;height:7px;border-radius:4px;background:#12384926;overflow:hidden}
 .ar .cash .bar i{display:block;height:100%;background:var(--gold)}
+.ar .cash .loan{display:flex;align-items:center;gap:4px;margin-top:6px;font-size:12.5px}.ar .cash .loan span{flex:1}.ar .cash .loan button{padding:1px 9px;font-weight:800}
 .ar .cash .sp{display:flex;gap:4px;margin-top:6px}
 .ar .cash .sp button{flex:1;padding:3px 0;font-size:12px;letter-spacing:-1px}
 .ar .home{top:8px;left:8px;display:flex;gap:6px;padding:5px;align-items:center}
@@ -127,7 +128,7 @@ const CSS = `
 .ar .say .badge{width:52px;height:52px;flex:none;border-radius:50%;background:var(--gold);border:2.5px solid var(--ink);padding:8px;box-sizing:border-box}
 .ar .say .t{background:var(--stock);border:2px solid var(--ink);border-radius:14px;padding:8px 14px;font-weight:600;font-size:15px;box-shadow:2px 3px 0 #0326334d;margin-bottom:5px;text-wrap:balance}
 .ar .say .t b{display:block;font:700 13px Georgia,serif;color:#136372}
-.ar .wish{right:8px;top:150px;width:228px;padding:7px 9px;display:flex;flex-direction:column;gap:7px}
+.ar .wish{right:8px;top:180px;width:228px;padding:7px 9px;display:flex;flex-direction:column;gap:7px}
 .ar .wish .w{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.25}
 .ar .wish .w .ic{width:28px;height:28px;flex:none}
 .ar .wish .w>span{flex:1}
@@ -262,7 +263,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const net = m.reading.takesM - m.reading.costsM
     const month = Math.floor(m.isle.day / CLOCK.days) + 1, into = (m.isle.day % CLOCK.days) / CLOCK.days
     const sp = ['❚❚', '▶', '▶▶', '▶▶▶']
-    set(cash, `<div class="m n ${m.isle.cashM < 0 ? 'bad' : ''}">${money(m.cashShown)}</div><div class="net n ${net < 0 ? 'bad' : 'good'}" data-a="acct" style="cursor:pointer" title="What each area brings and costs">${moneyDelta(net)} a month</div><div class="t"><b>Month ${month}</b><div class="bar"><i style="width:${Math.round(into * 60) / 0.6}%"></i></div></div><div class="sp">${sp.map((s, i) => `<button data-a="speed" data-v="${i}" class="${m.speed === i ? 'on' : ''}" aria-label="${['Pause', 'Slow', 'Fast', 'Fastest'][i]}">${s}</button>`).join('')}</div>`)
+    set(cash, `<div class="m n ${m.isle.cashM < 0 ? 'bad' : ''}">${money(m.cashShown)}</div><div class="net n ${net < 0 ? 'bad' : 'good'}" data-a="acct" style="cursor:pointer" title="What each area brings and costs">${moneyDelta(net)} a month</div><div class="t"><b>Month ${month}</b><div class="bar"><i style="width:${Math.round(into * 60) / 0.6}%"></i></div></div><div class="sp">${sp.map((s, i) => `<button data-a="speed" data-v="${i}" class="${m.speed === i ? 'on' : ''}" aria-label="${['Pause', 'Slow', 'Fast', 'Fastest'][i]}">${s}</button>`).join('')}</div>` +
+      `<div class="loan"><span title="${`${moneyDelta(-LOAN.stepM * LOAN.monthShare)} a month for each $${LOAN.stepM}M`}">Bank loan <b class="n">$${m.isle.loanM}M</b></span><button data-a="loan" data-v="0" ${m.isle.loanM < LOAN.stepM || m.isle.cashM < LOAN.stepM ? 'disabled' : ''} title="Pay back $${LOAN.stepM}M" aria-label="Pay back">−</button><button data-a="loan" data-v="1" ${m.isle.loanM >= loanMostM(m.isle) ? 'disabled' : ''} title="Borrow $${LOAN.stepM}M" aria-label="Borrow">+</button></div>`)
   }
 
   const drawAcct = (m: UiModel): void => {
@@ -270,7 +272,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (!acctOpen) return
     const r = m.reading
     const row = (name: string, inM: number, outM: number, extra = ''): string => `<tr class="${extra}"><td>${name}</td><td class="n good">${inM ? `+${inM.toFixed(1)}` : ''}</td><td class="n bad">${outM ? `-${outM.toFixed(1)}` : ''}</td><td class="n"><b>${moneyDelta(inM - outM).replace('$', '').replace('M', '')}</b></td></tr>`
-    set(acct, `<b>A month, $M</b><table><tr class="dim"><td></td><td class="n">brings</td><td class="n">costs</td><td></td></tr>${r.areas.map((a) => row(`${areaSpec(a.area.id).name}, ${Math.round(a.guests)} guests`, a.takesM, a.costsM)).join('')}${row('The lease', 0, r.costsM - r.areas.reduce((n, a) => n + a.costsM, 0))}${row('In all', r.takesM, r.costsM, 'sum')}</table>`)
+    set(acct, `<b>A month, $M</b><table><tr class="dim"><td></td><td class="n">brings</td><td class="n">costs</td><td></td></tr>${r.areas.map((a) => row(`${areaSpec(a.area.id).name}, ${Math.round(a.guests)} guests`, a.takesM, a.costsM)).join('')}${row('The lease', 0, r.leaseM)}${m.isle.loanM ? row('The bank', 0, m.isle.loanM * LOAN.monthShare) : ''}${row('In all', r.takesM, r.costsM, 'sum')}</table>`)
   }
 
   const drawWishes = (m: UiModel): void => {

@@ -234,6 +234,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const site = (action: Extract<AreaAct, { do: 'site' }>['action']): boolean => doAct({ do: 'site', area, action })
       switch (name) {
         case 'turn': turnHand(); break
+        case 'loan': if (doAct({ do: 'loan', take: d.v === '1' })) sound('island.coin'); break
         case 'planes': if (doAct({ do: 'planes' })) sound('build.resort'); break
         case 'lot': if (doAct({ do: 'lot', area, range: Number(d.range), kind: d.kind as PreyKind | HunterKind })) { sound('island.crate'); warnRange(Number(d.range)) } break
         case 'wish': sayWish(d.v as HeartId); if (view.half > WHOLE_FROM) enter(d.v as HeartId); break

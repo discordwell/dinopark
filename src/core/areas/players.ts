@@ -4,11 +4,11 @@
  * screen's hand shows (`tryAct`). Deterministic: the seed, the player and the month give the same clicks.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { AREAS, HEART, PLANES, RANGE, type HeartId } from '../data/areas.ts'
+import { AREAS, HEART, LOAN, PLANES, RANGE, type HeartId } from '../data/areas.ts'
 import { FB_BUILDING, FB_SPECIES } from '../data/frontBack.ts'
 import { TURNS, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { createRng, type Rng } from '../rng.ts'
-import { animalPriceM, areaAct, lotPriceM, resortPriceM, tryAct, type AreaAct, type Tried } from './acts.ts'
+import { animalPriceM, areaAct, loanMostM, lotPriceM, resortPriceM, tryAct, type AreaAct, type Tried } from './acts.ts'
 import { jeepGateCells, rangeLand } from './range.ts'
 import { readIsle } from './reading.ts'
 import { rideGates, rideOn } from './ride.ts'
@@ -143,8 +143,22 @@ function breeding(isle: Isle, area: Area, rng: Rng): AreaAct | null {
   return top?.act ?? null
 }
 
-/** The next click of a player, or null when it would sooner wait. */
+/**
+ * The next click of a player, or null when it would sooner wait. All but the zookeeper choose with what the bank would
+ * lend in their hand, borrow for what they chose, and pay back when money lies idle.
+ */
 export function nextClick(isle: Isle, player: IslePlayer): AreaAct | null {
+  if (player === 'zookeeper') return choose(isle, player)
+  if (isle.loanM > 0 && isle.cashM > LOAN.stepM + IDLE) return { do: 'loan', take: false }
+  const act = choose({ ...isle, cashM: isle.cashM + loanMostM(isle) - isle.loanM }, player)
+  if (!act) return null
+  const out = areaAct(isle, act)
+  return !out.ok && out.refusal.code === 'cash' ? { do: 'loan', take: true } : act
+}
+/** Money that lies idle, $M: over it the loan is paid back. */
+const IDLE = 30
+
+function choose(isle: Isle, player: IslePlayer): AreaAct | null {
   const rng = createRng(isle.seed).fork(`${player}:${isle.day}:${isle.areas.map((a) => a.site.nextId).join()}`)
   const tries = TRIES[player]
   const r = readIsle(isle)

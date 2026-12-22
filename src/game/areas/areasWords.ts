@@ -79,6 +79,7 @@ export const REFUSED = (r: AreaRefusal, site?: FbPark): string => {
     case 'gate': return 'In front of a gate'
     case 'small': return `${r.have} of ${r.least} squares`
     case 'most': return 'No more here'
+    case 'bank': return 'The bank says no'
     case 'other': return `${animalName(r.kind)} live here`
     case 'open-loop': return 'Bring it home to the blue arch'
     case 'no-jeeps': return 'Only at the jeep gate'

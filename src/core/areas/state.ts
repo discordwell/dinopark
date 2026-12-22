@@ -59,6 +59,8 @@ export interface Isle {
   /** Days since the landing. */
   readonly day: number
   readonly cashM: number
+  /** Owed to the bank (LOAN). */
+  readonly loanM: number
   /** Guests in beds now: it moves each day toward the guests who would come (CLOCK.fill). */
   readonly guests: number
   readonly planes: number

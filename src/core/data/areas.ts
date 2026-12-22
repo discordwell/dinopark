@@ -45,7 +45,7 @@ export const AREAS: readonly AreaSpec[] = [
   { id: 'landing', name: 'The landing', x: 0, z: 570, priceM: 0, roads: ['aviary', 'stables', 'safari'], land: 'shore' },
   { id: 'stables', name: 'The stables', x: 880, z: 640, priceM: 30, roads: ['landing', 'high', 'hatchery', 'lake'], land: 'meadow' },
   { id: 'hatchery', name: 'The hatchery', x: 1750, z: 560, priceM: null, roads: ['stables', 'woods', 'townroad'], land: 'meadow' },
-  { id: 'safari', name: 'The open range', x: 180, z: 1190, priceM: 54, roads: ['landing', 'lake'], land: 'plain' },
+  { id: 'safari', name: 'The open range', x: 180, z: 1190, priceM: 48, roads: ['landing', 'lake'], land: 'plain' },
   { id: 'lake', name: 'The lake', x: 1040, z: 1260, priceM: null, roads: ['safari', 'stables', 'townroad'], land: 'meadow' },
   { id: 'townroad', name: 'The town road', x: 1880, z: 1170, priceM: null, roads: ['lake', 'hatchery'], land: 'shore' },
 ]
@@ -275,7 +275,17 @@ export const RATING = {
 } as const
 
 /** What it costs to hold the island. "And then there's the base lease for the island--you didn't think it was free, did you?" (the owner) */
-export const HOLD = { leaseM: 1, areaM: 0.5, strips: 0.6, station: 0.4, yard: 0.4, armoury: 0.4 } as const
+export const HOLD = {
+  /** The lease: so much a month, and a share of what the island takes over `clearM`, so that money still counts when the island is large. */
+  leaseM: 1, clearM: 12, leaseShare: 0.4,
+  areaM: 0.5, strips: 0.6, station: 0.4, yard: 0.4, armoury: 0.4,
+} as const
+
+/**
+ * The bank: it lends in steps, more once each letter is met, for a share a month of what is owed. So a player who sees a
+ * place builds it now and pays for the hurry, in place of watching the money come in.
+ */
+export const LOAN = { stepM: 10, mostM: [20, 40, 60, 80, 100] as const, monthShare: 0.02 } as const
 
 /** What the landing takes from the zoo's money, and the crate's opening. [07: $35M] */
 export const MOVE_IN = { landingM: 35, leastM: 26, crateM: 1 } as const

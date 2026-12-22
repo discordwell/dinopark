@@ -3,7 +3,7 @@
  * a click would do before it is made (`tryAct`), which the screen's hand and the scripted players both read.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { AREAS, CLOCK, DEARER, HEART, LETTERS, LOTS, MOVE_IN, PLANES, RANGE, RESORT, RIDE, type AreaId, type HeartId } from '../data/areas.ts'
+import { AREAS, CLOCK, DEARER, HEART, LETTERS, LOAN, LOTS, MOVE_IN, PLANES, RANGE, RESORT, RIDE, type AreaId, type HeartId } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../data/island.ts'
 import type { Action, Laid, Refusal } from '../frontback/actions.ts'
@@ -36,6 +36,8 @@ export type AreaAct =
   /** The riding loop, whole, from gate to gate; null takes it up. */
   | { readonly do: 'ride'; readonly area: HeartId; readonly line: readonly number[] | null }
   | { readonly do: 'planes' }
+  /** A step of LOAN taken from the bank, or paid back. */
+  | { readonly do: 'loan'; readonly take: boolean }
 
 export type AreaRefusal =
   | Refusal
@@ -49,6 +51,8 @@ export type AreaRefusal =
   | { readonly code: 'other'; readonly kind: SpeciesId }
   /** The loop is not closed, or too short. */
   | { readonly code: 'open-loop' }
+  /** The bank lends no more, or nothing is owed. */
+  | { readonly code: 'bank' }
   /** Hunting only where the jeeps go. */
   | { readonly code: 'no-jeeps' }
 
@@ -61,7 +65,7 @@ const no = (refusal: AreaRefusal): AreaOutcome => ({ ok: false, refusal })
 /** The landing: the island as the player finds it, its price paid, the zoo's animals in crates by the plane. */
 export function landIsle(seed: number, zoo: Pick<ZooAtTheMove, 'cashM' | 'crates'>): Isle {
   return {
-    seed, day: 0, cashM: Math.max(MOVE_IN.leastM, zoo.cashM - MOVE_IN.landingM), guests: 0, planes: 0,
+    seed, day: 0, cashM: Math.max(MOVE_IN.leastM, zoo.cashM - MOVE_IN.landingM), loanM: 0, guests: 0, planes: 0,
     areas: [newArea(seed, 'landing', 0)],
     crates: zoo.crates.map((c, i) => ({ key: i + 1, species: c.species, name: c.name, ...(c.coat ? { coat: c.coat } : {}) })),
     nextCrate: zoo.crates.length + 1,
@@ -69,6 +73,9 @@ export function landIsle(seed: number, zoo: Pick<ZooAtTheMove, 'cashM' | 'crates
     wishes: { landing: 0 }, months: [], sofar: { takesM: 0, costsM: 0 },
   }
 }
+
+/** The most the bank lends now: more for each letter met. */
+export const loanMostM = (isle: Isle): number => LOAN.mostM[Math.min(LOAN.mostM.length - 1, isle.letter.decided.filter((d) => d.how !== 'missed').length)]!
 
 /** Every name an animal on the island wears, in its pen or its crate. */
 export const namesWorn = (isle: Isle): Set<string> => new Set([...isle.areas.flatMap((a) => a.site.pens.map((p) => p.name)), ...isle.crates.map((c) => c.name)])
@@ -86,6 +93,10 @@ const NO_CASH = (priceM: number, cashM: number): AreaRefusal => ({ code: 'cash',
 export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
   const pay = (next: Isle, priceM: number, laid: Laid = noneLaid): AreaOutcome =>
     priceM > isle.cashM + 1e-9 && priceM > 0 ? no(NO_CASH(priceM, isle.cashM)) : { ok: true, isle: { ...next, cashM: isle.cashM - priceM }, priceM, laid }
+  if (a.do === 'loan') {
+    if (a.take ? isle.loanM + LOAN.stepM > loanMostM(isle) : isle.loanM < LOAN.stepM) return no({ code: 'bank' })
+    return pay({ ...isle, loanM: isle.loanM + (a.take ? LOAN.stepM : -LOAN.stepM) }, a.take ? -LOAN.stepM : LOAN.stepM)
+  }
   if (a.do === 'planes') {
     const next = PLANES.bigger[isle.planes]
     return next ? pay({ ...isle, planes: isle.planes + 1 }, next.priceM) : no({ code: 'most' })
