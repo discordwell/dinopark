@@ -17,9 +17,9 @@ import { ARM } from '../data/ownHands.ts'
 import { JOB } from '../data/breach.ts'
 import { WAY_RADIO } from '../data/look.ts'
 import { ROOM, ROOM_LOOK } from '../data/room.ts'
-import { add as add2, forward, scale, type Vec2 } from '../geom/vec2.ts'
+import type { Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
-import { gateAt, hatchAt, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
+import { crankAt, gateAt, hatchAt, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import * as exact from '../geom/exactMath.ts'
 import { rackAt, rackPoint, refugeDark } from './power.ts'
 
@@ -95,8 +95,7 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
   }
   const zone = machineAt(level, b)
   if (zone !== null) {
-    const { at: stand, facing } = level.rooms![zone]!.lever
-    const face = add2(stand, scale(forward(facing), ROOM.leverOffWallMetres - ROOM.panel.deepMetres))
+    const face = crankAt(level.rooms![zone]!)
     add({ kind: 'crank', zone, at: { x: face.x, y: ROOM_LOOK.leverKeyMetres, z: face.z } }, 0, b.useHeld && b.rooms.zones[zone]!.lever > 0)
   }
   const x = hatchAt(level, b.player)

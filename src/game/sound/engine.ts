@@ -693,9 +693,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
               ;[ducked, still] = [near, worst]
               buses.night.gain.setTargetAtTime(MIX.buses.night * 10 ** (db / 20), now, seconds / 3)
             }
-            // R265: and nobody talks over an animal (SPEECH_SOUND.yields).
+            // R265: and nobody talks over an animal (SPEECH_SOUND.yields). Below ground they are through the roof, and cannot come: he may talk.
             if (scene.speaks) {
-              const taken = worst || heardNow.some((a) => a.coming !== undefined || (a.hunts && (a.stirred !== undefined || a.prowls === 'about') && a.fleeing !== true && within(a, SPEECH_SOUND.yields.withinMetres)) || (a.prowls === 'round' && within(a, SPEECH_SOUND.yields.besideMetres)))
+              const taken = scene.below === undefined && (worst || heardNow.some((a) => a.coming !== undefined || (a.hunts && (a.stirred !== undefined || a.prowls === 'about') && a.fleeing !== true && within(a, SPEECH_SOUND.yields.withinMetres)) || (a.prowls === 'round' && within(a, SPEECH_SOUND.yields.besideMetres))))
               for (const l of speech.update(taken, now, until)) started.push({ ...heldAtYou(`voice.say:${l.line}${l.broken ? ':stop' : ''}`, 1), at: l.at })
             }
           }

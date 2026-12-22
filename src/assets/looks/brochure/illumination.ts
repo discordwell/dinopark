@@ -17,7 +17,8 @@ export const nightDefaults = {
    */
   lamp: { reach: 9, spread: 0.14, cap: 2.2, wrap: 0.08 },
   /** The light the eye carries: power at the frame's centre, falling off by `spread` toward its edge, faded from `from` to `by` metres. */
-  eye: { power: 0.72, spread: 7, from: 2, by: 16 },
+  // `widens`: nearer than this many metres what your eyes make out is as wide as the view, and not a disc on a wall (0: always the same).
+  eye: { power: 0.72, spread: 7, from: 2, by: 16, widens: 0 },
   /** A lamp's glow in the air between it and the eye: strength per unit power, how fast it narrows off the ray (white, red), faded from `from` to `by` metres. */
   glow: { strength: 0.055, white: 1.85, red: 2.9, from: 8, by: 32 },
   /** Highlights of lamps on wet ground within `within` metres: exponent and strength. */
@@ -78,7 +79,7 @@ export function adjust(model: Model, state: LightControls) {
 export const fogGLSL = `
 struct BrochureFog { float near, far, bank, sharpness, at; vec3 colour; };
 struct BrochureLamp { float reach, spread, cap, wrap; };
-struct BrochureEye { float power, spread, from, by; };
+struct BrochureEye { float power, spread, from, by, widens; };
 struct BrochureWet { float within, exponent, strength; };
 struct BrochureGlow { float strength, red, white, from, by; };
 struct BrochureMist { float height, sharpness, from, by, strength, pool; };
@@ -228,12 +229,13 @@ void illuminate(vec3 world, vec3 n, vec3 eye, float distanceToEye, float wet, in
     }
   }
   spot=(gl_FragCoord.xy-.5*viewport)/viewport.y;
-  float torch=dp.eye.power*exp(-dot(spot,spot)*dp.eye.spread)*(max(0.,dot(-eye,n))+reflective)*(1.-smoothstep(dp.eye.from,dp.eye.by,distanceToEye));
+  float narrow=dp.eye.spread*mix(.12,1.,smoothstep(0.,max(.001,dp.eye.widens),distanceToEye));
+  float torch=dp.eye.power*exp(-dot(spot,spot)*narrow)*(max(0.,dot(-eye,n))+reflective)*(1.-smoothstep(dp.eye.from,dp.eye.by,distanceToEye));
   if(!dp.interior) {
     // The low edge of the existing eye light returns from paving and mud.
     // Keep it attached to the sight, even where a run has no working lamp.
     vec2 aim=spot+vec2(.035,.195);
-    float pool=max(0.,1.-dot(aim,aim)*dp.eye.spread*.45);
+    float pool=max(0.,1.-dot(aim,aim)*narrow*.45);
     float fill=dp.eye.power*pool*pool*(.39+.72*max(0.,dot(-eye,n))+reflective);
     float low=max(torch*.75,fill*(1.-smoothstep(dp.eye.from,min(10.,dp.eye.by),distanceToEye)));
     torch=mix(torch,low,smoothstep(.59,.91,distanceToEye));

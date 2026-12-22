@@ -25,7 +25,7 @@ import { groundAt } from '../ground/world.ts'
 import { waitsAt } from './rooms.ts'
 import { withWay } from './mapNight.ts'
 import { withOneNight } from './oneNight.ts'
-import { clearBelow, tunnelLegs } from './roomPlace.ts'
+import { clearBelow, crankAt, tunnelLegs } from './roomPlace.ts'
 import { usableOf } from './usable.ts'
 import { zonesFor } from './zones.ts'
 
@@ -285,6 +285,15 @@ describe('the all-clear (R236)', () => {
     expect(p.events.filter((e) => e.kind === 'noise' && e.noise.kind === 'relay').length).toBeGreaterThanOrEqual(3)
     for (const [k, x] of room.hatches.entries()) if (x.keeps !== undefined) expect(keepers(p, x).filter((a) => a.mode !== 'dead').every((a) => waitsAt(p.act.breach, a, { zone: z, hatch: k }))).toBe(true)
     expect(eventsOf(p, 'gateOpens')).toEqual([])
+  })
+  // Found playing it (2026-12-22): against the machine at its wheel's left, the wheel filling the frame, E did nothing.
+  it('is wound from either side of its wheel too', () => {
+    const wheel = crankAt(room)
+    const right = forward(room.lever.facing - Math.PI / 2)
+    for (const side of [-1.5, 1.5]) {
+      const p = placed(night(compact), add(wheel, scale(right, side)), h)
+      expect(usableOf(p.act.level, tick(p, { ...using(p), use: false }).act.breach)?.kind, `${side} m`).toBe('crank')
+    }
   })
   it('the last one opens the town\'s gate, and the night ends there', () => {
     let p = placed(night(compact, h), room.lever.at, h)

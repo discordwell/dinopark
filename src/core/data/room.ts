@@ -46,7 +46,7 @@ export const ROOM = {
    * town's gate over it and its words are in one frame of the hands that work it. Undo: none (a place is needed).
    */
   leverOffWallMetres: 3,
-  /** Branch home/room-art: the all-clear's crank is worked from within this many metres of that place (it was reachMetres, 3: from the bench beside it). Undo: reachMetres. */
+  /** Branch home/room-art: the all-clear's crank is worked from within this many metres of the way from that place to its wheel (it was reachMetres, 3, of the place alone: from the bench beside it, and not from the wheel's own side). Undo: reachMetres. */
   machineReachMetres: 1.7,
   /**
    * [art] The lever's panel (zone.panel, 3 x 4 x 1.84; its stand-in 1.4 deep), against the wall, across and out from it:

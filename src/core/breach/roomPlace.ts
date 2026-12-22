@@ -237,9 +237,13 @@ export function gateAt(level: BreachLevel, player: You): HatchAt | null {
   return hatchesOf(level).find((x) => x.h.fence === 'whole' && x.h.hold !== 'out' && distance(player.at, x.h.gate.at) <= KEEPER_GATE.reachMetres) ?? null
 }
 
-/** The zone whose all-clear you can wind from where you stand: in its room, at the machine, not signalled yet. */
+/** Where a room's all-clear is wound: its wheel, out from the front of the machine. */
+export const crankAt = (room: Pick<RoomLevel, 'lever'>): Vec2 => add(room.lever.at, scale(forward(room.lever.facing), ROOM.leverOffWallMetres - ROOM.panel.deepMetres))
+
+/** The zone whose all-clear you can wind from where you stand: in its room, before the machine or at either side of its wheel, not signalled yet. */
 export function machineAt(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>): number | null {
   if (level.rooms === undefined || b.rooms === undefined) return null
   const z = hatchOfPen(level, b.player.underground)?.zone
-  return z !== undefined && distance(b.player.at, level.rooms[z]!.lever.at) <= ROOM.machineReachMetres && b.rooms.zones[z]!.thrownAt === undefined ? z : null
+  const at = b.player.at
+  return z !== undefined && distance(at, nearestOnSegment(at, level.rooms[z]!.lever.at, crankAt(level.rooms[z]!))) <= ROOM.machineReachMetres && b.rooms.zones[z]!.thrownAt === undefined ? z : null
 }

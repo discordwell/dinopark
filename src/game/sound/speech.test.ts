@@ -15,11 +15,11 @@ afterEach(() => vi.unstubAllGlobals())
 
 const ear = { x: 0, y: 1.7, z: 0, yaw: 0 }
 const raptor = (z: number): HeardAnimal => ({ at: { x: 0, z }, kind: 'velociraptor', hunts: true, key: 'actor:3', voice: 0.4, stirred: 'found' })
-const night = (animals: HeardAnimal[]): SoundScene => ({ kind: 'night', speaks: true, player: { x: 0, z: 0 }, surface: 'grass', animals, hunterMetres: 40, visitorCenter: null })
+const night = (animals: HeardAnimal[], below = false): SoundScene => ({ kind: 'night', ...(below ? { below: { inRoom: true, hatches: [] } } : {}), speaks: true, player: { x: 0, z: 0 }, surface: 'grass', animals, hunterMetres: 40, visitorCenter: null })
 const say = (line: string, at: SoundCue['at'] = null): SoundCue => ({ sound: 'voice.say', at, volume: 1, line })
 
 /** What is said and broken off over `seconds` of a night whose animals `there` gives, `cues` started at their times. */
-async function heard(seconds: number, there: (t: number) => HeardAnimal[], cues: readonly (readonly [number, SoundCue])[]): Promise<{ key: string; at: number }[]> {
+async function heard(seconds: number, there: (t: number) => HeardAnimal[], cues: readonly (readonly [number, SoundCue])[], below = false): Promise<{ key: string; at: number }[]> {
   const ctx = new NullContext()
   Object.assign(ctx, { decodeAudioData: async (data: unknown) => ({ duration: secondsOf(/voice\/(.+)\.mp3/.exec(String(data))![1]!) }) })
   const engine = createEngine(ctx as unknown as BaseAudioContext, ctx.destination as unknown as AudioNode, 5)
@@ -29,7 +29,7 @@ async function heard(seconds: number, there: (t: number) => HeardAnimal[], cues:
   for (let i = 0; i <= seconds * 30; i++) {
     const t = i / 30
     ctx.currentTime = t
-    const scene = night(there(t))
+    const scene = night(there(t), below)
     for (const h of engine.update(scene, ear, t)) if (h.key.startsWith('voice.say')) out.push({ key: h.key, at: h.at ?? t })
     while (next < cues.length && cues[next]![0] <= t) engine.cue(cues[next++]![1], scene, ear, t)
   }
@@ -55,6 +55,11 @@ describe('the voices of the night, and the animals (R265)', () => {
     expect(await when(pair(-12, 'about'))).toBeGreaterThan(5)
     expect(await when(pair(-6, 'round'))).toBeGreaterThan(5)
     expect(await when(pair(-12, 'round'))).toBeLessThan(1.1)
+  })
+
+  // Found playing it (2026-12-22): "That's one." never came: the pen's own pair stood over the room.
+  it('talks in a room, whatever walks over its roof', async () => {
+    expect((await heard(3, () => [raptor(-4)], [[1, say('you.one')]], true)).map((s) => s.key)).toEqual(['voice.say:you.one'])
   })
 
   it('lets what does not matter go unsaid when they stay', async () => {

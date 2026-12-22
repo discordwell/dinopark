@@ -33,7 +33,7 @@ void wetHide(vec3 base, vec4 paint, float film, vec3 n, vec3 world, vec3 eye, fl
   // on the upper edges. The underside has only the torch to show it.
   float grain=mix(.71+.47*scale,1.,smoothstep(3.,11.,r));
   colour=smoothstep(.06,.59,light+length(bounce));
-  torch=exp(-dot(spot,spot)*dp.eye.spread)*(1.-smoothstep(2.,dp.eye.by,r));
+  torch=exp(-dot(spot,spot)*dp.eye.spread*mix(.12,1.,smoothstep(0.,max(.001,dp.eye.widens),r)))*(1.-smoothstep(2.,dp.eye.by,r));
   float near=1.-smoothstep(3.5,9.,r);
   float known=paint.a*max(smoothstep(.09,.5,light+length(bounce)),.9*near);
   float value=luma(base);

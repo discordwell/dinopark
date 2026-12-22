@@ -64,13 +64,16 @@ const DOWN = held(v(-0.24, -0.42, -0.2), v(0.25, 0.55, -0.8), v(0.8, 0.1, 0.3), 
 
 const JACKET = { cloth: '#17242b', fold: '#0d161b', cuff: '#24363e', edge: '#3b4f57' } as const
 
+/** How long a sleeve is cut, metres. */
+const SLEEVE = 0.62
+
 /** Your coat's arm, its wrist at the origin and the elbow along +Y. */
 export function sleeve(press: Press): Mesh {
   const m = new Cut(press)
   m.surface = tile.enamel
   // Wrist at y 0, elbow at 0.36 and the arm on past it, out of the frame however far you lean: a turned-back cuff, wet folds.
   m.lathe((i, j) => (j === 1 ? JACKET.edge : j === 2 ? JACKET.cuff : (i + j) % 3 === 0 ? JACKET.fold : JACKET.cloth), [
-    [0.004, 0.026, 0.023], [0.006, 0.0325, 0.03], [0.014, 0.0345, 0.032], [0.044, 0.035, 0.0325], [0.048, 0.031, 0.029], [0.09, 0.036, 0.0325], [0.12, 0.0335, 0.0315], [0.18, 0.041, 0.037], [0.27, 0.046, 0.043], [0.36, 0.052, 0.049], [0.62, 0.06, 0.057],
+    [0.004, 0.026, 0.023], [0.006, 0.0325, 0.03], [0.014, 0.0345, 0.032], [0.044, 0.035, 0.0325], [0.048, 0.031, 0.029], [0.09, 0.036, 0.0325], [0.12, 0.0335, 0.0315], [0.18, 0.041, 0.037], [0.27, 0.046, 0.043], [0.36, 0.052, 0.049], [SLEEVE, 0.06, 0.057],
   ], 9)
   const mesh = m.finish(false)
   mesh.frustumCulled = false
@@ -185,11 +188,16 @@ export function createHands(press: Press): OwnHandsRig {
   /** A sleeve from its wrist toward the elbow, out of the frame below on its side. */
   const dress = (mesh: Object3D, w: Wrist, side: 1 | -1, bent = 0): void => {
     const back = v(0, -1, 0).applyQuaternion(w.turn)
-    const elbow = v(side * 0.3, -0.5, 0.12).sub(w.at).normalize()
-    // Mostly on in the line of the hand, for a wrist only bends so far (`bent`: as far as it goes).
-    const dir = back.multiplyScalar(0.62 - 0.42 * bent).add(elbow.multiplyScalar(0.75 + 0.2 * bent)).normalize()
+    const shoulder = v(side * 0.3, -0.5, 0.12).sub(w.at)
+    const metres = shoulder.length()
+    const elbow = shoulder.normalize()
+    // Mostly on in the line of the hand, for a wrist only bends so far (`bent`: as far as it goes). Reached out past a bent arm's length
+    // (a hatch's wheel, the all-clear's), the arm is straight and goes to the shoulder, all the way: its cut end is never in the frame.
+    const out = smooth((metres - 0.52) / 0.2)
+    const dir = back.multiplyScalar((0.62 - 0.42 * bent) * (1 - out)).add(elbow.multiplyScalar(0.75 + 0.2 * bent)).normalize()
     mesh.position.copy(w.at).addScaledVector(dir, -0.006)
     mesh.quaternion.setFromUnitVectors(v(0, 1, 0), dir)
+    mesh.scale.y = Math.max(1, (metres + 0.05) / SLEEVE)
   }
 
   /** The right hand round the revolver's grip, or the rifle's, in the gun's frame. */

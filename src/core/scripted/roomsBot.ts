@@ -13,7 +13,7 @@ import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
-import { gateAt, hatchAt, hatchOfPen, inTheRoom, isUp, ladderAt, machineAt, keptPenOf, onRound, penSquare, tunnelLegs, within } from '../breach/roomPlace.ts'
+import { crankAt, gateAt, hatchAt, hatchOfPen, inTheRoom, isUp, ladderAt, machineAt, keptPenOf, onRound, penSquare, tunnelLegs, within } from '../breach/roomPlace.ts'
 import { waitsAt } from '../breach/rooms.ts'
 import { roundLater } from '../breach/animals/prowl.ts'
 import { costTo, onward } from './feet.ts'
@@ -172,7 +172,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     const signalled = rooms.zones[zone]!.thrownAt !== undefined
     if (!signalled) {
       if (rooms.peek !== undefined) return { mind, input: { ...IDLE_INPUT, crouch: true } }
-      if (machineAt(level, b) !== null) return { mind, input: { ...IDLE_INPUT, use: true, yawDelta: turn(b.player.yaw, level.rooms![zone]!.lever.facing) } }
+      if (machineAt(level, b) !== null) return { mind, input: { ...IDLE_INPUT, use: true, yawDelta: turn(b.player.yaw, yawTo(b.player.at, crankAt(level.rooms![zone]!))) } }
       return { mind, input: toward(b, belowTo(level, zone, b.player.at, null)) }
     }
     if (mind.leaving !== true || mind.zone !== zone) mind = { ...mind, zone, hatch: exit(level, b, zone, mind), leaving: true }
