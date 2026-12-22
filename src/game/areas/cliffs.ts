@@ -12,6 +12,7 @@ import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import { HEART, NET } from '../../core/data/areas.ts'
+import { SKY_SOUND } from '../../core/data/skySound.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { coveredBy } from '../../core/areas/net.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
@@ -64,6 +65,8 @@ export interface Cliffs {
   move(a: AreaReading, seconds: number, grow: number, guestSize: number): boolean
   /** Where a pteranodon is, in the site's metres. */
   at(id: number): { readonly x: number; readonly y: number; readonly z: number } | null
+  /** What was heard since it was last asked: a cry, a plunge, and where, in the site's metres. */
+  heard(): readonly { readonly sound: 'sky.cry' | 'sky.plunge'; readonly x: number; readonly z: number }[]
   all(): readonly { readonly id: number; readonly x: number; readonly y: number; readonly z: number }[]
   dispose(): void
 }
@@ -117,7 +120,8 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
     aim(b)
   }
   const pick2 = (list: readonly Perch[]): Perch => list[rng.int(list.length)]!
-  const splash = (x: number, z: number): void => { const r = rings.reduce((a, b) => (b.age > a.age ? b : a)); r.age = 0; r.asset.root.position.set(x, 0.9, z) }
+  let sounds: { sound: 'sky.cry' | 'sky.plunge'; x: number; z: number }[] = [], cryAt = 2
+  const splash = (x: number, z: number): void => { sounds.push({ sound: 'sky.plunge', x, z }); const r = rings.reduce((a, b) => (b.age > a.age ? b : a)); r.age = 0; r.asset.root.position.set(x, 0.9, z) }
 
   /** The ground's facts for the animals, once for each net. */
   const learn = (area: Area): void => {
@@ -290,6 +294,7 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
         b.asset.setPose(clip, clip === 'flap' ? (clock * (b.mode === 'climb' ? 1.5 : 1) + b.beat) * (1.35 - 0.12 * grow) : clock + b.beat * 5)
       })
       flight?.update()
+      if (clock > cryAt && birds.length) { const b = birds[rng.int(birds.length)]!, [lo, hi] = SKY_SOUND.everySeconds; sounds.push({ sound: 'sky.cry', x: b.x, z: b.z }); cryAt = clock + (lo + (hi - lo) * rng.next()) / Math.sqrt(Math.max(1, birds.length / 3)) }
       for (const r of rings) { r.age += seconds; r.asset.root.visible = r.age < 1.5; if (r.age < 1.5) r.asset.root.scale.setScalar((0.5 + r.age * 1.5) * Math.max(1, grow * 0.6)) }
       if (crowd) {
         for (const c of crowd.copies) {
@@ -310,6 +315,7 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
       return changed
     },
     at(id) { const b = birds.find((q) => q.id === id); if (!b) return null; const [x, y, z] = unsunk(b.x, b.y, b.z, CLIFF.gorge.deepM); return { x, y, z } },
+    heard() { const s = sounds; sounds = []; return s },
     all: () => birds.map((b) => { const [x, y, z] = unsunk(b.x, b.y, b.z, CLIFF.gorge.deepM); return { id: b.id, x, y, z } }),
     dispose() {
       for (const s of stood) { s.root.removeFromParent(); s.dispose() }

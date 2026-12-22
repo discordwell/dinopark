@@ -9,6 +9,7 @@ import type { EntityView } from '../../contract/view.ts'
 import type { SoundCue } from '../../contract/view.ts'
 import { CLOCK, HEART, HEARTS, LETTERS, RIDE, TOWN, WISHES, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
+import { SKY_SOUND } from '../../core/data/skySound.ts'
 import { FB_SPECIES, type FenceKind } from '../../core/data/frontBack.ts'
 import { isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { areaAct, landIsle, tryAct, type AreaAct, type Tried } from '../../core/areas/acts.ts'
@@ -665,6 +666,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       toScreen: scene.toScreen,
     }
     ui.draw(model)
+    // The pteranodons are heard where they are, and only from near enough to see them do it.
+    const near = Math.max(0, 1 - view.half / SKY_SOUND.fromHalfM), here = areaSpec(active)
+    for (const h of scene.stageOf(active)?.heard() ?? []) if (near > 0) cues.push({ sound: h.sound, at: { x: here.x + h.x, y: 0, z: here.z + h.z }, volume: 0.35 + 0.65 * near })
     player?.play(cues, null, hears(r))
     cues = []
   }

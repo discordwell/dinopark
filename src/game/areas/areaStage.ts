@@ -50,6 +50,8 @@ export interface AreaStage {
   animalAt(pen: number): { x: number; z: number } | null
   /** Where the cliffs' pteranodons are (R275), in the site's metres; none elsewhere. */
   flyers(): readonly { readonly id: number; readonly x: number; readonly y: number; readonly z: number }[]
+  /** What the pteranodons were heard doing since it was last asked. */
+  heard(): readonly { readonly sound: 'sky.cry' | 'sky.plunge'; readonly x: number; readonly z: number }[]
   /** The gate boards as the last frame seated them. */
   boards(): readonly Object3D[]
   dispose(): void
@@ -196,6 +198,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       return p ? roam(p, time) : null
     },
     flyers: () => cliffs?.all() ?? [],
+    heard: () => cliffs?.heard() ?? [],
     boards: () => seated,
     dispose() {
       pieces([]); heldPieces([]); laidTrail(null, false); heldTrail(null, false)
