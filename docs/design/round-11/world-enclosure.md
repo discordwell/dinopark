@@ -91,7 +91,8 @@ The 16 m is in the gardens' east walk, on the raptors' own line.
 
 On the real screen, in step mode, post to ending card, by the builder (`docs/proof/world-enclosure`, the steps and frames):
 sneaking the public side, 7 min 31 s, bitten twice (once through a shut gate, which was a fault and is mended; once waiting in
-a lamp's light); upright and straight, 3 min 51 s, bitten twice; PLAY5
+a lamp's light); upright and straight, 3 min 51 s, bitten twice; by the
+staff side and the feed chute, 4 min 21 s, seen once through a gate and never bitten.
 
 **What a frame costs.** Eight views, both grounds in one job on a machine with no graphics card, each frame timed until it was
 drawn, two passes each (`node tools/world-shots.ts`):

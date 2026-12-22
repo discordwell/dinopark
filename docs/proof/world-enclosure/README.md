@@ -7,7 +7,7 @@
 | Steps | How | Night | Ends |
 |---|---|---|---|
 | `straight-steps.txt` | Upright down the public walk, over the broken glass, out by the porch, never looking | 265 s | The ending card; bitten twice |
-| `staff-steps.txt` | Through the keepers' slip, down the alley and the lane, under the feed chute, out behind zoo control | STAFF_NIGHT | STAFF_END |
+| `staff-steps.txt` | Through the keepers' slip, down the alley and the lane, under the feed chute, out behind zoo control | 295 s | The ending card; seen once through a gate, never bitten |
 | `sneaking-steps.txt` | Crouched along the public side, leaf to leaf, over the glass, out behind zoo control | 485 s | The ending card; bitten twice, once through a shut gate |
 
 `sneaking-steps.txt` was played before bites through bars were mended (that night found it), so played again it parts from
@@ -24,4 +24,5 @@ the record at the gate. The other two play again to the same end on the commit t
 | [7](7-in-the-bamboo.jpg) | In the bamboo, the gardens' pair going by |
 | [8](8-the-ribs.jpg) | The gardens' south arch, rain on the walk (a still) |
 | [9](9-the-porch.jpg) | The porch before pen 18's gate: somebody got through the posts (a still) |
-| [10](10-ending-sneaking.jpg), [11](11-ending-straight.jpg) | The two nights' ends |
+| [12](12-at-the-chute.jpg) | At the feed chute as played: under the flap, crouched |
+| [10](10-ending-sneaking.jpg), [11](11-ending-straight.jpg) | Two of the nights' ends |
