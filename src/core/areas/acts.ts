@@ -178,7 +178,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       const was = area.sky?.flyers.find((f) => f.id === a.flyer)
       if (!was) return no({ code: 'unknown', id: a.flyer })
       // A name as the zoo takes one (frontback/actions.ts): its letters, cut to what a sign holds.
-      const name = a.name?.trim().slice(0, NAME_MAX) || was.name, coat = a.coat ?? was.coat
+      const name = a.name?.trim().slice(0, NAME_MAX).trim() || was.name, coat = a.coat ?? was.coat
       if (name === was.name && coat === was.coat) return no({ code: 'same' })
       return done({ ...area, sky: { ...area.sky!, flyers: area.sky!.flyers.map((f) => (f.id === was.id ? { ...f, name, ...(coat ? { coat } : {}) } : f)) } }, 0)
     }

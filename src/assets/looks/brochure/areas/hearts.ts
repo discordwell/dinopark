@@ -6,10 +6,13 @@ import { Cut, blue, cream, glass, gold, green, ink, instance, lime, paper, PI, r
 import { flat } from '../terrain.ts'
 import { crate, flag, plane, resort, roof, strip } from '../island/arrival.ts'
 import { stalls, taxi } from '../island/facilities.ts'
+import { nightCrag, nightGorge, nightLookout, nightMast } from './cliffs/night.ts'
 
 const timber = '#a4552d', plank = '#c98a4f', straw = '#edb635', dirt = '#d9a765', stone = '#8d97a5', dark = '#5b3a2a'
 
 export type AreaPiece = 'strip' | 'hotel' | 'resort' | 'barn' | 'treats' | 'rideYard' | 'lodge' | 'jeepYard' | 'gunRoom' | 'halt' | 'plane' | 'jeep' | 'rideGate' | 'jeepGate' | 'crate'
+  // The cliffs' as the night stands them (R275); by day they are drawn together, by game/areas/cliffs.ts.
+  | 'gorge' | 'crag' | 'mast' | 'lookout'
 
 /** A post and rail fence from a to b, a post every `gap` metres. */
 export function rail(m: Cut, a: readonly [number, number], b: readonly [number, number], color: string = paper, gap = 8, high = 3) {
@@ -154,6 +157,10 @@ export function drawPiece(press: Press, name: AreaPiece, v: AreaVariant = {}): A
     case 'rideGate': arch(m, 9, v.home ? blue : red); break
     case 'jeepGate': arch(m, 20, gold); break
     case 'crate': return crate(m, v.name)
+    case 'gorge': nightGorge(m); break
+    case 'crag': nightCrag(m); break
+    case 'mast': nightMast(m); break
+    case 'lookout': nightLookout(m); break
   }
   return instance(m.finish())
 }

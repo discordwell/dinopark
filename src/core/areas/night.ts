@@ -18,6 +18,7 @@ import { H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, squareCells, type
 import { uncoveredPath } from '../frontback/rules.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
+import { coveredBy } from './net.ts'
 import { LENT_M, pieceCells } from './site.ts'
 import { areaOf, type Area, type Isle } from './state.ts'
 
@@ -28,7 +29,28 @@ export function standsOf(area: Area): ParkStand[] {
     key: `resort${r.id}`, what: 'resort', cells: squareCells(r.corner, r.side)!, x: r.corner % W, y: Math.floor(r.corner / W), w: r.side, d: r.side, turn: r.turn,
     walls: 'rooms', storeys: 3, highM: 36, inside: 'a lobby, a kitchen, corridors of rooms, shutters',
   }))
-  return [...pieces, ...resorts]
+  return [...pieces, ...resorts, ...cliffStands(area)]
+}
+
+/** The rock a mast stands on, metres, and the mast's head over the ground: as the day draws them (looks/brochure/areas/cliffs/seam.ts). */
+const CRAG_M = 22, HEAD_M = 52, DECK_M = 15
+/**
+ * The cliffs' (R275): each rock on its own square, with its mast where one stands; each lookout; and the net itself, by
+ * the squares it covers, hung from the head of every 'mast'. The net is over the ground and stops nobody: it is here so
+ * that whoever raises this heart can hang what is left of it.
+ */
+function cliffStands(area: Area): ParkStand[] {
+  const { sky, site } = area
+  if (!sky) return []
+  const one = (key: string, what: string, c: number, side: number, rest: Pick<ParkStand, 'turn' | 'walls' | 'storeys' | 'highM' | 'inside'>): ParkStand => ({ key, what, cells: squareCells(c, side)!, x: c % W, y: Math.floor(c / W), w: side, d: side, ...rest })
+  const rocks = site.terrain.flatMap((t, c) => (t !== 'ridge' ? [] : [sky.masts.includes(c)
+    ? one(`mast${c}`, 'mast', c, 1, { turn: 'south', walls: 'solid', storeys: 0, highM: HEAD_M, inside: `a rock ${CRAG_M} m high to go round, rungs up the mast on it, ropes that run from its head` })
+    : one(`crag${c}`, 'crag', c, 1, { turn: 'south', walls: 'solid', storeys: 0, highM: CRAG_M, inside: 'a rock to go round or press against, a ledge halfway up' })]))
+  const decks = sky.lookouts.map((l) => one(`lookout${l.id}`, 'lookout', l.corner, 2, { turn: l.turn, walls: 'solid', storeys: 1, highM: DECK_M, inside: 'four legs to stand between, a stair up its back, a deck in the open that sees the whole area and is seen from it' }))
+  const under = coveredBy(sky.masts), xs = under.map((c) => c % W), ys = under.map((c) => Math.floor(c / W))
+  const x = Math.min(...xs), y = Math.min(...ys)
+  const net: ParkStand = { key: 'net', what: 'net', cells: [...under], x, y, w: Math.max(...xs) - x + 1, d: Math.max(...ys) - y + 1, turn: 'south', walls: 'open', storeys: 0, highM: HEAD_M, inside: `the net, hung from every mast's head, its sides down to the ground; ${sky.flyers.length} pteranodons lived in it: ${sky.flyers.map((f) => f.name).join(', ')}` }
+  return [...rocks, ...decks, net]
 }
 
 /** Stands a building the night needs on the free ground nearest `near`; the park as it was where none fits. */

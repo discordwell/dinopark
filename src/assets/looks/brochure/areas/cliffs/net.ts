@@ -1,7 +1,7 @@
 // The net over the cliffs (R275): hung from the heads of its masts, sagging between them, its sides let down to the
 // ground, and the shade it lays on what is under it. Its shape is worked out from where the masts stand, by letting a
 // web of small knots settle; it sways in the shader, so a still picture of it costs one call and a moving one no more.
-import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, ShaderMaterial, ShapeGeometry, Shape } from 'three'
+import { BufferGeometry, Color, DoubleSide, LinearSRGBColorSpace, Float32BufferAttribute, Group, Mesh, ShaderMaterial, ShapeGeometry, Shape } from 'three'
 import type { NetInk } from './seam.ts'
 
 export interface Pin { readonly x: number; readonly z: number; readonly y: number }
@@ -87,8 +87,11 @@ export function hang(pins: readonly Pin[]): NetShape | null {
   return { outline, over, knots: knots.map(({ x, y, z, free }) => ({ x, y, z, free })), mesh }
 }
 
+/** An ink as the screen shows it: the look's inks are never linear light (ink.ts). */
+const shown = (ink: string): Color => new Color().setHex(parseInt(ink.slice(1), 16), LinearSRGBColorSpace)
+
 const shader = (ink: NetInk): ShaderMaterial => new ShaderMaterial({
-  uniforms: { time: { value: 0 }, rope: { value: new Color(ink.rope) }, edge: { value: new Color(ink.edge) }, gap: { value: ink.gap }, strand: { value: ink.strand }, ghost: { value: 0 }, veil: { value: ink.veil }, sides: { value: ink.sides } },
+  uniforms: { time: { value: 0 }, rope: { value: shown(ink.rope) }, edge: { value: shown(ink.edge) }, gap: { value: ink.gap }, strand: { value: ink.strand }, ghost: { value: 0 }, veil: { value: ink.veil }, sides: { value: ink.sides } },
   // `kind.x`: 0 the web, 1 a side let down, 2 a rope; `kind.y`: how freely it moves; `at`: where on the web a point lies.
   vertexShader: `
     attribute vec2 at; attribute vec2 kind; varying vec2 v; varying float k; varying float light; uniform float time;
@@ -172,7 +175,7 @@ export function drawNet(pins: readonly Pin[], ink: NetInk, ghost = false): NetDr
     shape.outline.forEach((p, i) => (i ? s.lineTo(p.x, -p.z) : s.moveTo(p.x, -p.z)))
     const flat = new ShapeGeometry(s)
     shade = new Mesh(flat, new ShaderMaterial({
-      uniforms: { ink: { value: new Color(ink.shade) }, dark: { value: ink.dark }, gap: { value: ink.gap } },
+      uniforms: { ink: { value: shown(ink.shade) }, dark: { value: ink.dark }, gap: { value: ink.gap } },
       vertexShader: 'varying vec2 v; void main() { v = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `varying vec2 v; uniform vec3 ink; uniform float dark, gap;
         void main() {

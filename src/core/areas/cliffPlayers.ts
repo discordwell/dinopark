@@ -14,7 +14,7 @@ import { wishNow } from './wishes.ts'
 
 export type CliffStyle = 'even' | 'wide' | 'close'
 /** The most squares of net each kind of player hangs. */
-const SPAN: Readonly<Record<CliffStyle, number>> = { even: 110, wide: 230, close: 72 }
+const SPAN: Readonly<Record<CliffStyle, number>> = { even: 130, wide: 230, close: 72 }
 
 /** The next click at the net, or null when it would sooner build elsewhere. */
 export function skyClick(isle: Isle, area: Area, rng: Rng, style: CliffStyle = 'even', tries = 40): AreaAct | null {
@@ -68,5 +68,5 @@ function nearer(area: Area, was: readonly number[], is: readonly number[]): numb
   const water = area.site.terrain.flatMap((t, c) => (t === 'water' ? [c] : []))
   const gap = (cells: readonly number[]): number => Math.min(9, ...water.map((w) => Math.min(...cells.map((c) => Math.max(Math.abs(xOf(c) - xOf(w)), Math.abs(yOf(c) - yOf(w)))))))
   const a = gap(was), b = gap(is)
-  return a === 0 ? 0 : b === 0 ? 1.5 : (a - b) * 0.12
+  return a === 0 ? 0 : b === 0 ? 1.5 : (a - b) * 0.3
 }
