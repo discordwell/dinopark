@@ -9,7 +9,9 @@ import { areaAct, flyerPriceM, landIsle, namesWorn, tryAct, type AreaAct } from 
 import { skyClick } from './cliffPlayers.ts'
 import { afterAct, passDay } from './month.ts'
 import { coveredBy, fanOf, flightOf, ropeTo, takesMast } from './net.ts'
-import { standsOf } from './night.ts'
+import { radioWhy, withWay } from '../breach/mapNight.ts'
+import { RADIO } from '../data/mapNight.ts'
+import { cutArea, standsOf } from './night.ts'
 import { ratingOf, readIsle, underNet } from './reading.ts'
 import { decodeIsle, encodeIsle } from './save.ts'
 import { newArea } from './site.ts'
@@ -186,6 +188,14 @@ describe('the cliffs on every seed', () => {
 })
 
 describe('the cliffs as the night is told of them', () => {
+  it("ground the helicopters: on an island that keeps pteranodons the radio's words are the owner's first, on every area", () => {
+    const kept = cliffs(), none: Isle = { ...kept, areas: kept.areas.map((a) => (a.sky ? { ...a, sky: { ...a.sky, flyers: [] } } : a)) }
+    for (const heart of ['aviary', 'landing'] as const) {
+      const why = (isle: Isle): string => radioWhy(withWay(cutArea(isle, heart)!.act, 'map').level.way!)
+      expect(RADIO[why(kept) as 'aviary']).toBe('Oh we had to turn back')
+      expect(why(none)).toBe('storm')
+    }
+  })
   it('stand every rock on its square, each mast at its height, and the net over what it covers', () => {
     const isle = done(cliffs({ [EAST]: 'ridge' }), mast(EAST)), stands = standsOf(at(isle))
     const rocks = stands.filter((s) => s.what === 'crag' || s.what === 'mast')

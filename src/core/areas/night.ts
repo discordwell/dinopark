@@ -99,7 +99,9 @@ export function areaNight(isle: Isle, heart: HeartId): AreaNight | null {
   const area = areaOf(isle, heart)
   if (!area) return null
   const park = nightPark(area)
-  return { heart, park, state: { ...parkStateOf(park), stands: standsOf(area) } }
+  // "Oh we had to turn back": what flies on this island met the helicopters, whichever area the night is on (08 section 6.2).
+  const aviary = isle.areas.some((a) => a.sky && a.sky.flyers.length > 0)
+  return { heart, park, state: { ...parkStateOf(park), stands: standsOf(area), ...(aviary ? { aviary: true as const } : {}) } }
 }
 
 /**

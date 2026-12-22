@@ -145,9 +145,9 @@ nothing could get out; at night the net is torn, and what he hung is what he sne
   It hangs there, asleep, a wing's breadth away, in the coat and with the name the player gave it. It is a plant-eater's
   moment (R257) with a hunter's face: it does nothing if one is quiet.
 - **The hunters** are the area's own: what the player put under the net because it was safe there, and what stood outside.
-- **The radio's line is his first one:** "Oh we had to turn back". An island that has this area is one whose helicopters
-  were met in the air (08 section 6). `radioWhy` in `src/core/breach/mapNight.ts` still answers for a storm; it has no
-  island to ask yet.
+- **The radio's line is his first one:** "Oh we had to turn back". An island that keeps pteranodons is one whose
+  helicopters were met in the air (08 section 6.2), whichever area the night is on. Done: `ParkState.aviary` and `radioWhy`
+  in `src/core/breach/mapNight.ts`.
 
 ## 7. What it costs in frames, and where others meet it
 

@@ -182,6 +182,8 @@ export interface ParkState {
    * buildings: the pieces of its heart and its resorts (src/core/areas/night.ts). Absent on every other park.
    */
   readonly stands?: readonly ParkStand[]
+  /** home/heart-cliffs (R275): pteranodons are kept somewhere on the island at the cut, whichever area the night is on. Absent on every other park. */
+  readonly aviary?: true
   /**
    * R150 (core round eleven): the exhibit animal the player gave most attention by day (named, painted, moved,
    * looked at, a tower built on it; core's `leaderOf`), for the night to make its big one; null when the player did
