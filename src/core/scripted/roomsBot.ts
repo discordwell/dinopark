@@ -209,10 +209,10 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     if (threatened && distance(b.player.at, h.at) > 9) return { mind, input: null }
     return { mind, input: walkIn(level, b, h.at, { crouch: quiet && !threatened }) }
   }
-  if (pen !== undefined && pen.h.fence === 'whole') {
+  // Out of a pen whose gate hangs open it goes on as it goes anywhere, by the gate or by whatever else leads out.
+  if (pen !== undefined && pen.h.fence === 'whole' && pen.h.hold !== 'out') {
     const g = pen.h.gate
     if (threatened && distance(b.player.at, g.inside) > 6) return { mind, input: null }
-    if (pen.h.hold === 'out') return { mind, input: walkIn(level, b, g.outside) }
     if (gateAt(level, b.player) !== null && distance(b.player.at, g.inside) < 1.6) return { mind, input: press(b) }
     return { mind, input: walkIn(level, b, g.inside, { sprint: b.player.sprintLeft > PLAYER.sprintSeconds / 2 }) }
   }
