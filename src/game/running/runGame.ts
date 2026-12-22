@@ -416,7 +416,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   // ---------------------------------------------------------------- an escape goes out, a result comes back
 
   function finishEscape(result: Result): void {
-    if (take({ tick: run.tick, kind: 'result', result })) sound?.play(result.rounds === 'lethal' ? 'day.lethal' : 'day.stun')
+    // Played on a screen of its own it was heard there.
+    if (take({ tick: run.tick, kind: 'result', result }) && !options.escape) sound?.play(result.rounds === 'lethal' ? 'day.lethal' : 'day.stun')
   }
   const giveEscape = (): void => {
     if (!run.escape || desk || !options.escape) return
