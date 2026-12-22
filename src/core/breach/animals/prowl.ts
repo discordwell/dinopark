@@ -239,8 +239,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
     return now.called === 'goes' ? searching(tick, m, now.loud.at, pair, events) : noticed(tick, m, now.loud.at, pair, events)
   }
 
-  const quicker = m.knows === 'searching' ? 1.4 : 1
-  const sure = best === null ? Math.max(0, m.sure - P.sure.fades * TICK_SECONDS) : Math.min(1, m.sure + best.rate * quicker * TICK_SECONDS)
+  const sure = best === null ? Math.max(0, m.sure - P.sure.fades * TICK_SECONDS) : Math.min(1, m.sure + best.rate * TICK_SECONDS)
   const sensed = best === null ? m : { ...m, sensed: player.at, hadYou: tick, ...(heading === undefined ? {} : { heading }) }
   const at = { ...sensed, sure }
   const settled = m.knows === 'searching' || (m.knows === 'curious' && (tick as number) - (m.since as number) >= ticks(P.sure.leastSeconds))
