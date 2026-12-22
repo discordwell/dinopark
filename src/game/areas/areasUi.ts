@@ -11,16 +11,16 @@ import { icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { councilSeal, seal, type Party } from '../../assets/looks/brochure/ui/letters.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { AREAS, CLOCK, HEARTS, LETTERS, LOTS, PLANES, RANGE, RESORT, RIDE, areaSpec, type AreaId, type HeartId, type LetterId } from '../../core/data/areas.ts'
-import { FB_BUILDING, FB_FENCE, FB_PLAYERS, FB_SPECIES, MOVE, TOWER, type FenceKind } from '../../core/data/frontBack.ts'
+import { FB_BUILDING, FB_FENCE, FB_PLAYERS, FB_SPECIES, MOVE, TOWER, type FenceKind, type Tag } from '../../core/data/frontBack.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
-import { animalPriceM, lotPriceM, resortPriceM } from '../../core/areas/acts.ts'
+import { animalPriceM, lotPriceM, resortPriceM, tryAct } from '../../core/areas/acts.ts'
 import { herdMonth, starvesIn } from '../../core/areas/range.ts'
 import { readIsle, type AreaReading, type IsleReading, type RangeReading } from '../../core/areas/reading.ts'
 import type { Isle } from '../../core/areas/state.ts'
 import type { Wish } from '../../core/areas/wishes.ts'
 import { PART_NAME, animalName } from '../../core/view/fbWords.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
-import { ANIMAL_PLURAL, HEAD, HEART_SAYS, HELD_BY, LETTER_FROM, LETTER_SAYS, SIGHT_NAME, VIEW_NAME, WILD_SAYS, WISH_SHORT } from './areasWords.ts'
+import { ANIMAL_PLURAL, HEAD, HEART_SAYS, HELD_BY, KIND_SEEN, LETTER_FROM, LETTER_SAYS, SIGHT_NAME, VIEW_NAME, WILD_SAYS, WISH_SHORT } from './areasWords.ts'
 
 export type Tab = 'animals' | 'build' | 'range' | 'loop'
 export type Tool =
@@ -32,6 +32,16 @@ export type Tool =
   | { readonly kind: 'range'; readonly id: number | null; readonly give: boolean }
   | { readonly kind: 'loop' }
 export type Inspect = { readonly kind: 'pen' | 'range' | 'resort' | 'building'; readonly id: number } | { readonly kind: 'loop' } | { readonly kind: 'heart'; readonly key: string }
+
+/** What a tower at this pen's front would see: the kind it could be themed on, whom, and the guests that brings. */
+function towerSees(isle: Isle, area: HeartId, id: number): { readonly tag: Tag | null; readonly names: readonly string[]; readonly guests: number } | null {
+  const out = tryAct({ ...isle, cashM: TOWER.priceM[0] + 1 }, { do: 'site', area, action: { type: 'tower', id } })
+  if (!out.ok) return null
+  const now = readIsle(out.isle), site = now.areas.find((a) => a.area.id === area)!.site
+  const t = site.towers.find((q) => q.pen === id)
+  const names = (t?.animals ?? []).flatMap((n) => site.pens.filter((p) => p.pen.id === n).map((p) => p.pen.name))
+  return { tag: t?.tag ?? null, names, guests: Math.round(now.wanted - readIsle(isle).wanted) }
+}
 
 export interface UiModel {
   readonly isle: Isle
@@ -362,13 +372,16 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           const t = a.site.towers.find((q) => q.pen === i.id)
           const fence: FenceKind | null = p.pen.fence === 'wire' ? 'electric' : p.pen.fence === 'electric' ? 'moat' : null
           const saddle = a.ride?.saddled.includes(i.id)
+          const sees = t ? null : towerSees(m.isle, a.area.id, i.id)
           html = `<div class="h"><div class="ic">${head(p.pen.species, p.pen.coat)}</div><input data-pen="${i.id}" maxlength="8" value="${esc(p.pen.name)}" aria-label="Name" spellcheck="false">${x}</div>` +
             `<div class="r"><span class="stars">${[0, 1, 2].map((k) => (k < p.stars ? '<i>★</i>' : '☆')).join('')}</span><span class="n">${row.guests.toFixed(0)} guests a month</span></div>` +
             (why ? `<div class="bad">${why}</div>` : '') + (row.loud ? `<div class="bad">${row.loud === 'strip' ? 'The planes scare it off its front.' : 'The guns scare it off its front.'}</div>` : '') + (p.nth > 1 ? `<div class="dim">The ${p.nth === 2 ? 'second' : 'third or later'} ${names(p.pen.species)} here draws less.</div>` : '') + (saddle ? '<div class="good">The grooms can saddle it.</div>' : '') +
             `<div class="r">${FB_PLAYERS.coats.filter((c): c is Coat => c in coatInk).map((c) => `<button class="coat${p.pen.coat === c ? ' on' : ''}" data-a="paint" data-id="${i.id}" data-v="${c}" style="background:${coatInk[c]}" aria-label="${c}"></button>`).join('')}</div>` +
             `<div class="r"><button data-a="move" data-id="${i.id}">Move $${MOVE.priceM}M</button><button data-a="cratePen" data-id="${i.id}" title="To stand in another area">Crate up $1M</button><button data-a="sell" data-id="${i.id}">Sell +$${(FB_SPECIES[p.pen.species].priceM * MOVE.sellShare).toFixed(0)}M</button></div>` +
             (fence ? `<div class="r"><button data-a="fence" data-id="${i.id}" data-v="${fence}" ${FB_FENCE[fence].priceM > m.isle.cashM ? 'disabled' : ''}>${fence === 'electric' ? 'Electric fence' : 'Moat'} $${FB_FENCE[fence].priceM - FB_FENCE[p.pen.fence].priceM}M</button><span class="dim">gets out less</span></div>` : '') +
-            (t ? `<div class="dim">${t.tag ? `Themed tower: +${(t.guests / 18).toFixed(0)} guests` : 'Its tower sees no three of a kind.'}</div>` : p.scenes.length || a.site.pens.length > 2 ? `<div class="r"><button data-a="tower" data-id="${i.id}" ${TOWER.priceM[0] > m.isle.cashM ? 'disabled' : ''}>Themed tower $${TOWER.priceM[0]}M</button></div>` : '')
+            (t ? `<div class="dim">${t.tag ? `Its tower sees ${KIND_SEEN[t.tag]}: +${(t.guests / 18).toFixed(0)} guests` : 'Its tower sees no three of a kind.'}</div>`
+              : sees?.tag ? `<div class="r"><button data-a="tower" data-id="${i.id}" ${TOWER.priceM[0] > m.isle.cashM ? 'disabled' : ''}>Tower $${TOWER.priceM[0]}M</button><span class="good">sees ${KIND_SEEN[sees.tag]}: +${sees.guests} guests</span></div>` + `<div class="dim">${sees.names.map(esc).join(', ')}.</div>`
+                : a.site.pens.length > 2 ? '<div class="dim">A tower here would see no three of a kind.</div>' : '')
         }
       } else if (i.kind === 'resort') {
         const r = a.resorts.find((q) => q.resort.id === i.id)

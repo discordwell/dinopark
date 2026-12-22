@@ -3,6 +3,7 @@ import type { AreaRefusal } from '../../core/areas/acts.ts'
 import type { IsleReading } from '../../core/areas/reading.ts'
 import type { Sight } from '../../core/areas/ride.ts'
 import type { AreaId, HeartId, LetterId, WishId } from '../../core/data/areas.ts'
+import type { Tag } from '../../core/data/frontBack.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { money } from '../builder/panels.ts'
 
@@ -22,7 +23,7 @@ export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   quietBeds: "Nobody sleeps beside the runway. Build me a resort where you can't hear the planes.",
   roomView: 'Give a resort two things to wake up to. Water, an animal, a herd.',
   threeStars: "Three animals with three stars, right where they land, and they'll stay the week.",
-  tower: 'Three of a kind in sight of one platform, and I can sell a themed tower. Three hunters. Three big ones.',
+  tower: 'Put a tower up where it sees three of a kind. Three hunters. Three big ones. Click an animal to ask what a tower there would see.',
   threeViews: 'One resort with three things out of its windows. They will fight over the rooms.',
   sixStars: 'Six animals here with three stars, and nobody will ask how long the flight was.',
   manySaddles: 'Fifty riders a month want saddles. The long necks carry whole families.',
@@ -40,10 +41,14 @@ export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   breeding: "They'll be shot faster than they breed. Fence a second range against this one and breed them there.",
   lodgeBeds: "My hunters drive an hour to bed. Build a resort here, where you can't hear the guns.",
 }
+/** What a tower sees three of. */
+export const KIND_SEEN: Readonly<Record<Tag, string>> = {
+  jurassic: 'three from the Jurassic', cretaceous: 'three from the Cretaceous', large: 'three big ones', colossal: 'three giants', hunter: 'three hunters', grazer: 'three plant-eaters',
+}
 /** A wish in the few words of its card. */
 export const WISH_SHORT: Readonly<Record<WishId, string>> = {
   quietBeds: 'A resort out of earshot of the planes', roomView: 'A resort with two things to look at', threeStars: 'Animals here with three stars',
-  tower: 'A themed tower here', threeViews: 'One resort, things to look at', sixStars: 'Animals here with three stars', manySaddles: 'Riders the animals can carry', grandLoop: 'Things to see on the loop', station: 'Safety on the open range', greatRange: 'Squares of range at the jeep gate',
+  tower: 'A tower that sees three of a kind', threeViews: 'One resort, things to look at', sixStars: 'Animals here with three stars', manySaddles: 'Riders the animals can carry', grandLoop: 'Things to see on the loop', station: 'Safety on the open range', greatRange: 'Squares of range at the jeep gate',
   loop: 'A riding loop, squares long', saddles: 'Animals the grooms can reach', loopWater: 'The loop past water', loopClear: 'Sights on a loop no path crosses', loopHunter: 'The loop past a hunter',
   range: 'Squares of range at the jeep gate', prey: 'Plant-eaters on the jeep range', hunters: 'Raptors on it, and hunting open', breeding: 'Hunters and plant-eaters on a second range', lodgeBeds: 'A resort here, away from the guns',
 }
