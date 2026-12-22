@@ -87,7 +87,8 @@ Nothing is made by hand for a park: any park the night can be cut from gets its 
 
 - **`home/rooms`**: applies clean where the two meet, tried on `home/paper-map-rooms`. Every pen then has its hatch and its keepers' gate on the sheet, and a zone's ring is a loop round its pens. On this branch alone only `&room=1` has hatches.
 - **`home/no-screen`**: meets in `testDoor.ts` and `tools/proof/hand.ts`, where both sides are kept. Its wheel changes guns and its other button raises one. While the map is up both are the map's.
-- **The night's ground** (`home/world-land`, `home/world-enclosure`, `home/world-levels`): the sheet and its legend can draw banks, walls, hedges, steps, footbridges and culverts (`PaperLine`), and nothing puts them in the survey yet. The chosen ground's level fills them in `linesOf` in `survey.ts`.
+- **The night's ground** (`home/world-land`, `home/world-enclosure`, `home/world-levels`): meets in `testDoor.ts`, `view.ts`, `firstPersonView.ts` and `fpScreen.ts`, a line or two each, both sides kept. `home/world-land` draws its banks and cuts on today's map; the printed one takes that map's place and **does not know them yet**. The sheet and its legend can draw banks, walls, hedges, steps, footbridges and culverts (`PaperLine`). The chosen ground's level has to be read into them in `linesOf` in `survey.ts`, and then the reading proof asked again.
+- **`home/prowl`, `home/running-days`, `home/control-screen`**: one place each, both sides kept (`testDoor.ts`, the rulings, `plainAddress.test.ts`).
 - **`home/areas`**: the sheet is laid out for the one site of 30 by 20 cells. An area of another size needs `SHAPE_A.map` and the `30` in `ink.ts` and `held.ts` from the survey's own site.
 - The plain address has none of this. To make it the night's map, give `papered` in `testDoor.ts` its sheet with no switch, or call `withPaper` where the game itself cuts to the night.
 
