@@ -63,7 +63,7 @@ const lodge: Plan = {
     ...headsZ(14.2, PI / 2, [[29.8, 'headSmall'], [32.2, 'headHorns'], [34.6, 'headSmall'], [37, 'headBig'], [39.6, 'headSmall'], [42, 'headHorns'], [44.4, 'headSmall']], F + 0.8), ...headsZ(19.7, -PI / 2, [[31, 'headBig'], [33.4, 'headSmall'], [35.8, 'headHorns'], [40.4, 'headSmall'], [43, 'headSmall']], F + 0.8),
     // The boots and the coats, west of it; north of it the store.
     prop('wardrobe', 9.2, 39.4, PI / 2, F), prop('wardrobe', 9.2, 46.8, PI / 2, F), prop('bench', 12.6, 36.6, -PI / 2, F), prop('tableOver', 11.4, 44, 0.5, F), prop('rack', 9.4, 12.6, PI / 2, F), prop('rack', 9.4, 20, PI / 2, F), box(12.4, 15, 15.4, 17, F + 1.3, 'crates', { from: F }), box(16.4, 21.4, 19, 24, F + 1.3, 'crates', { from: F }), prop('bin', 18.6, 11.4, 0, F),
-    deck(8, 10, 20, 50, G, 'boards'), post(8.3, 49.7, G, EAVES, 0.22), post(8.3, 40, G, EAVES, 0.22), post(20, 49.7, G, EAVES, 0.22), wz(8, 30, 50, 'log', { from: G, to: G + 1.2, thick: 0.3 }), wx(30, 8, 20, 'log', { from: G, to: EAVES, thick: 0.3 }), wx(50, 8, 20, 'log', { from: G, to: G + 1.2, thick: 0.3 }),
+    deck(8, 10, 20, 50, G, 'boards'), post(8.3, 49.7, G, EAVES, 0.22), post(8.3, 40, G, EAVES, 0.22), post(20, 49.7, G, EAVES, 0.22), wz(8, 30, 50, 'log', { from: G, to: G + 1.2, thick: 0.3 }), wz(8, 10, 30, 'log', { from: G, to: EAVES, thick: 0.4, open: [pane(17, 1.8, 'broken', 0.95, 2.2), pane(25, 1.8, 'open', 0.95, 2.2)] }), wx(30, 8, 20, 'log', { from: G, to: EAVES, thick: 0.3 }), wx(50, 8, 20, 'log', { from: G, to: G + 1.2, thick: 0.3 }),
     // The kitchen, and the cold room, dug down to the ground: what was shot yesterday hangs in it. From the kitchen one looks down into it by its
     // serving hatch; one goes in from under the house, where the offal went out.
     ground(43, 10, 64, 22, 'concrete'), wz(43, 10, 22, 'steel', { to: G - 0.24, thick: 0.3, open: [{ at: 16, width: 1.8, from: 0, to: 1.3, fill: 'leaf' }, high(13, 1.7, F + 1.15, F + 2.3), high(19.6, 1.7, F + 1.15, F + 2.3)] }), wx(22, 43, 64, 'steel', { to: G - 0.24, thick: 0.3 }), wx(10.3, 43, 64, 'steel', { to: G - 0.24, thick: 0.16 }), wz(63.8, 10, 22, 'steel', { to: G - 0.24, thick: 0.16 }), dress('smear', 42, 16, 0.4), dress('smear', 40.6, 17, 1.7), dress('smear', 41, 14.6, 2.6), box(24, 12.4, 26, 18, F + 1.15, 'steel', { from: F }), box(30, 14.4, 38, 16, F + 1.15, 'steel', { from: F }), prop('rack', 41.6, 11, PI, F), prop('stove', 40.6, 20.6, PI, F), box(30, 19.8, 34, 21.4, F + 1.15, 'steel', { from: F }), dress('smear', 36, 18.4, 1, F), dress('claws', 42.8, 13.2, -PI / 2, F + 0.4),
@@ -126,6 +126,7 @@ const HOUSE = (plan: string): PieceNight['houses'] => [{ key: 'house', plan, at:
 export const SAFARI_NIGHTS: Readonly<Record<string, PieceNight>> = {
   lodge: {
     houses: HOUSE('lodge'),
+    cartridges: [{ at: { x: 17, z: 24 }, rounds: 2 }],
     doors: [{ at: { x: 36, z: 72 }, out: { x: 0, z: 1 } }, { at: { x: 28, z: 0 }, out: { x: 0, z: -1 } }, { at: { x: 0, z: 33 }, out: { x: -1, z: 0 } }, { at: { x: 72, z: 53 }, out: { x: 1, z: 0 } }],
     rounds: [
       /** Along the porch, a stop at each window to look in; in by the door, by the fire, out through the passage of heads and round by the steps. */
@@ -149,6 +150,7 @@ export const SAFARI_NIGHTS: Readonly<Record<string, PieceNight>> = {
   },
   gunRoom: {
     houses: HOUSE('gunRoom'),
+    cartridges: [{ at: { x: 12.4, z: 24.6 }, rounds: 6 }, { at: { x: 36, z: 10 }, rounds: 6 }],
     doors: [{ at: { x: 24, z: 48 }, out: { x: 0, z: 1 } }, { at: { x: 35, z: 0 }, out: { x: 0, z: -1 } }],
     rounds: [
       /** Up to the shutter, along it, and round the house: from inside, claws. */

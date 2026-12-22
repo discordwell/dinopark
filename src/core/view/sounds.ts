@@ -328,7 +328,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'stirs':
       return [cue('animal.sigh', ground(event.at))]
     case 'wakes':
-      return [cue('animal.near', ground(event.at), 1)]
+      return [cue('animal.near', ground(event.at), 1), ...(event.kicks === true ? [0.5, 1.3].map((s) => ({ ...cue('gate.hit', ground(event.at), 0.8), after: s })) : [])]
     case 'watches':
       return []
     // The last job pulled: the town's gate starts to open, far off, where it is.

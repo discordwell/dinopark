@@ -166,6 +166,7 @@ export const STABLES_NIGHTS: Readonly<Record<string, PieceNight>> = {
   },
   barnB: {
     houses: [{ key: 'house', plan: 'barnB', at: { x: 0, z: 0 }, turn: 0 }],
+    cartridges: [{ at: { x: 24.6, z: 30.4 }, rounds: 3 }],
     doors: [{ at: { x: 33, z: 0 }, out: { x: 0, z: -1 } }, { at: { x: 72, z: 31 }, out: { x: 1, z: 0 } }],
     rounds: [
       /** Raptors that go up: along the aisle toward the breathing and no nearer, up to the loft, over the hay bridge, and down in the first barn. */

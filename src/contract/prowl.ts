@@ -136,9 +136,9 @@ export interface Prowling {
   readonly toward?: Vec2
 }
 
-/** A sound you made this tick that an animal can hear, `metres` off at most (src/core/breach/animals/prowl.ts soundsOf). `fall`: you landed off an edge; `wheel` and `lid`: a hatch's. */
+/** A sound you made this tick that an animal can hear, `metres` off at most (src/core/breach/animals/prowl.ts soundsOf). `fall`: you landed off an edge; `wheel` and `lid`: a hatch's; `kick`: a large animal you woke in its stall, at its boards. */
 export interface MadeSound {
-  readonly kind: 'step' | 'run' | 'fall' | 'shot' | 'bump' | 'gate' | 'wheel' | 'lid' | 'horn'
+  readonly kind: 'step' | 'run' | 'fall' | 'shot' | 'bump' | 'gate' | 'wheel' | 'lid' | 'horn' | 'kick'
   readonly at: Vec2
   readonly metres: number
 }

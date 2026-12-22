@@ -300,7 +300,11 @@ function stepTo(net: Net, g: Gait, n: number, m: number): number {
   const cells = net.cols * net.rows
   if ((net.open[m]! & bit) === 0) return -1
   const rise = net.y[m]! - net.y[n]!
-  if (!g.bounds) return rise < 0 ? m : -1
+  if (!g.bounds) {
+    // Off an edge, and not through the floor there where something stands on it.
+    for (let k = net.next[m]!; k !== -1; k = net.next[k]!) if (net.y[k]! > net.y[m]! + HEIGHTS.step && net.y[k]! <= net.y[n]! + HEIGHTS.step) return -1
+    return rise < 0 ? m : -1
+  }
   if (n >= cells || Math.abs(rise) > HEIGHTS.bound.most) return -1
   // Up out of a pen, or into it from the wall's foot outside: its wall holds.
   if (rise > 0 && a !== 0 && b !== a) return -1

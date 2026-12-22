@@ -70,6 +70,8 @@ export const PROWLERS = {
     /** You landing off an edge. */
     fall: 20,
     shot: 48,
+    /** A large animal woken in a stall of a heart kicks its boards: heard as far as a shot, and it is you they come to find. */
+    kick: 44,
     /** Heard within this share of its reach it knows where, and goes to look; farther off it lifts its head. */
     knowsShare: 0.55,
     /** Asleep, or eating, it hears this share as far. */

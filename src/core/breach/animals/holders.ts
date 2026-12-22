@@ -119,7 +119,7 @@ export function stepPens(level: BreachLevel, before: Pick<PlayerState, 'at'>, b:
       if (now >= 1) {
         risen = risen.map((r, k) => (k === i ? b.tick : r))
         stirred = stirred.map((x, k) => (k === i ? 0 : x))
-        events.push({ kind: 'wakes', actor: lead.id, at: lead.at })
+        events.push({ kind: 'wakes', actor: lead.id, at: lead.at, ...(h.stall !== undefined && h.keeps.pack === null ? { kicks: true as const } : {}) })
         look(mine, shot?.at ?? loud[0]?.at ?? you.at)
         return
       }
