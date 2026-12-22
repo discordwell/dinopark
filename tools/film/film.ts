@@ -98,7 +98,8 @@ async function carry(beat: Beat): Promise<void> {
       break
     case 'down': await page.mouse.down(); await page.evaluate(() => window.__handClock!.settle()); break
     case 'up': await page.mouse.up(); await page.evaluate(() => window.__handClock!.settle()); break
-    case 'wheel': await page.mouse.wheel(0, beat.dy); break
+    // With the browser's own scale forced (shoot), the same wheel counts 1.5 times what it did in play (80 of 120, measured 2026-12-22).
+    case 'wheel': await page.mouse.wheel(0, mode === 'shoot' ? beat.dy / 1.5 : beat.dy); break
     case 'kd': await page.keyboard.down(beat.k); break
     case 'ku': await page.keyboard.up(beat.k); break
   }
