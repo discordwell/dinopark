@@ -558,7 +558,8 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   if (park.visitorCenter !== null) building('building:visitorCenter', 'building.visitor-center', buildingCells('visitorCenter', park.visitorCenter))
   building('building:lab', 'building.lab', park.lab !== null ? buildingCells('lab', park.lab) : [level.lab])
   // home/areas (R253): an area's heart and its resorts, each by its place in HEART_PIECES, its front to the side it faced by day.
-  for (const s of park.stands ?? []) out.push(entity(`stand:${s.key}`, 'building.heart', v3((s.x + s.w / 2) * m, 0, (s.y + s.d / 2) * m), { facing: standFacing(s), variant: HEART_PIECES.indexOf(s.what) }))
+  const stands = (park.stands ?? []).map((s) => entity(`stand:${s.key}`, 'building.heart', v3((s.x + s.w / 2) * m, 0, (s.y + s.d / 2) * m), { facing: standFacing(s), variant: HEART_PIECES.indexOf(s.what) }))
+  out.push(...stands)
   // The command center and its door are the opening's set (opening.ts), drawn in each frame.
   // R39: the command centers you did not sit in are drawn each frame (breachView), as their door opens.
 
@@ -593,7 +594,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const kept = [...walkRails(level, tornRails(out.filter((e) => !standsOnTheSet(level, e)), level, park)).map(lowered), ...openingScenery(level)]
   // R42, R56: the map in your hands is the builder's picture of this park.
   // The builder's meadow (art/land) and walk runs, so the map and the night lay the day's flowers and walk life.
-  const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk), meadow: meadowOf(park) }
+  const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: [...parkEntities(park, risk), ...stands], meadow: meadowOf(park) }
   const rigs = relayRigs(level, park)
   const cables = [...rigs.flatMap((r) => (r.cable ? [r.cable] : [])), ...feedCables(level, park, rigs)]
   // art/exhibits: the pens' records, for the night and the map to lay each pen's exhibit (the builder's day records when its scenery carries them).
