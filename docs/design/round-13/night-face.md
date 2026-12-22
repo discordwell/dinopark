@@ -103,11 +103,31 @@ MOMENTS_HERE
 
 ## Seen in play
 
-PLAYS_HERE
+**By hand**, step by step on the real screen, from the pictures and the list of sounds alone: sprawling from the guard post to its first lever
+(3 minutes 20 seconds of the night, 255 steps), and compact's first minute and a half to the airfield. Six raptors with six shots, two of them met behind a
+lit kiosk with the park's grinning mascot on its front: heard on the left, not seen, and "No. No, no" broken off in the player's mouth as they came.
+The cylinder looked into, two rounds loaded by count. The board that says Gallimimus, with Biscuit's name over it and three gouges through the park's.
+
+**Two older plays again.** The steps of the no-screen branch's two whole nights (compact 509, exposed 321) were played again on this build and every few pictures looked
+over. The fights come out the same; both ran out of steps in the field, for the ground's own numbers have moved since.
+
+**Whole nights to the card.** `tools/look/night-reel.ts` gives the built page a scripted player's every input from the door to the ending and photographs it every
+three seconds: REELS_HERE
+
+What the pictures showed and was mended: the bank's rail glowed orange where no lamp was; a white toy on the ground shone at fifteen metres; the
+helicopters were pale blue models; bare earth under the player's own light went amber; the shot was a star out of a comic; the map on the guard
+post's wall was a lit sign; the arm on the lever ended in a hole inside the frame; a painted triceratops under a lamp was gold; two voices spoke
+over each other when both had waited.
 
 ## What a player could not know
 
-UNKNOWN_HERE
+- **That a step on the left is behind a wall.** It is duller through one, but a player who does not know the sound does not know that.
+- **Where on a sensor's box the lever is.** Its lit face is on one side; walking up from behind took twelve seconds to go round it. The hand
+  goes out only once you stand before it.
+- **That the feeding deck stands in front of the sensor.** FEED is nearer and larger than SENSOR from the west; the player ran past both.
+- **Whose the far call is** after a lever. It is the big one's. It is not explained and should not be.
+- **What is past 25 metres.** Nothing is drawn there but lights, signs and buildings. With hunters that walk rounds this will matter more:
+  `far` in `storm.ts`.
 
 ## What it costs
 
@@ -115,4 +135,9 @@ COST_HERE
 
 ## Not settled
 
-NOT_HERE
+- No fresh player has seen it, and nobody has listened to it. The mix is by meter.
+- The voices are the drafts of `home/no-screen`; only the two radio lines are the owner's words.
+- The day's own bodies still pose the night's. A clip that does not exist by day (a hunter that sniffs a hatch, one that gives up) needs a hold in
+  `pose.ts` and nothing else.
+- A fence pressed against the eye is drawn over the map and the guns, as before.
+- The touch controls still draw their buttons.
