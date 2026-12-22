@@ -421,8 +421,9 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     const mount = brought.get(s)
     const pack = s.who === 'mount' ? undefined : given.packs.filter((p) => isHunter(p.species) && p.truce !== true && p.den === undefined && !taken.has(p.id) && !moved.has(p.id) && distance(packAt(p), s.bed) <= HEART_ZONE.pairMetres)
       .sort((a, b) => (a.species === 'velociraptor' ? 0 : 1) - (b.species === 'velociraptor' ? 0 : 1) || distance(packAt(a), s.bed) - distance(packAt(b), s.bed) || a.id - b.id)[0]
-    const hold: PenHold = mount === undefined && pack === undefined ? 'out' : s.who === 'eaters' ? 'feeding' : 'asleep'
-    const keeps = hold === 'out' ? undefined : keptInStall(s, pack?.id ?? null)
+    // With nothing to put in it, it stands shut and empty: whoever tries its door finds straw.
+    const hold: PenHold = mount === undefined && pack === undefined ? 'kept' : s.who === 'eaters' ? 'feeding' : 'asleep'
+    const keeps = hold === 'kept' ? undefined : keptInStall(s, pack?.id ?? null)
     if (pack !== undefined && keeps !== undefined) {
       packs.set(pack.id, { ...pack, behaviour: 'feeding', cell: cellOfWorld(s.bed, m) ?? pack.cell, at: s.bed })
       taken.add(pack.id)
