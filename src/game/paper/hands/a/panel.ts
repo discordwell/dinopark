@@ -169,10 +169,10 @@ function centred(ctx: Ctx, s: Parameters<typeof say>[1], mid: number, y: number)
   say(ctx, s, mid - sizeOf(ctx, s).w / 2, y)
 }
 
-/** North, the one arrow on the sheet. */
+/** North, the one arrow on the sheet, its letter over its point. */
 function compass(ctx: Ctx, x: number, y: number): void {
   ctx.beginPath()
-  ctx.arc(x, y, 14, 0, Math.PI * 2)
+  ctx.arc(x, y + 4, 12.5, 0, Math.PI * 2)
   ctx.fillStyle = INK.cream
   ctx.fill()
   ctx.strokeStyle = INK.navy
@@ -180,14 +180,14 @@ function compass(ctx: Ctx, x: number, y: number): void {
   ctx.stroke()
   for (const [side, ink] of [[-1, INK.red], [1, INK.navy]] as const) {
     ctx.beginPath()
-    ctx.moveTo(x, y - 17)
-    ctx.lineTo(x + side * 5, y + 1)
-    ctx.lineTo(x, y - 2)
+    ctx.moveTo(x, y - 7.5)
+    ctx.lineTo(x + side * 6, y + 13)
+    ctx.lineTo(x, y + 9)
     ctx.closePath()
     ctx.fillStyle = ink
     ctx.fill()
   }
-  const n = { text: 'N', font: TYPE.name, size: 9 }
+  const n = { text: 'N', font: TYPE.name, size: 11 }
   const { w } = sizeOf(ctx, n)
-  say(ctx, n, x - w / 2, y + 3.4)
+  say(ctx, n, x - w / 2, y - 18.5)
 }

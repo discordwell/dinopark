@@ -37,7 +37,7 @@ export const hunts = (s: SpeciesId): boolean => FB_SPECIES[s].tags.includes('hun
 
 /** What each building is called, and how wide its picture is printed. */
 export const BUILDING: Readonly<Record<PaperBuildingKind, { readonly asset: AssetName; readonly name: string; readonly width: number }>> = {
-  visitorCenter: { asset: 'building.visitor-center', name: 'Visitor center', width: 50 },
+  visitorCenter: { asset: 'building.visitor-center', name: 'Visitor center', width: 45 },
   laboratory: { asset: 'building.lab', name: 'Laboratory', width: 44 },
   controlRoom: { asset: 'building.bunker', name: 'Control room', width: 30 },
   shelter: { asset: 'building.strongpoint', name: 'Staff shelter', width: 27 },
@@ -46,6 +46,9 @@ export const BUILDING: Readonly<Record<PaperBuildingKind, { readonly asset: Asse
 const PLACE: Readonly<Record<PaperPlace['kind'], string>> = { townGate: 'Town gate', airfield: 'Airfield', guardPost: 'Guard post' }
 
 type Point = readonly [number, number]
+
+/** The navy round a great place's name. */
+const PLATE = 3
 
 const strong = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -79,7 +82,12 @@ export const handA: PaperHand = {
 
     for (const p of paper.pens) {
       fence(ctx, p.outline.map(at), p.fence)
-      for (const g of p.gates) thing(`pen:${p.id}`, 'gate', gate(ctx, at(g.at), [g.out.x, g.out.z], g.for))
+      for (const g of p.gates) {
+        // An open ground's gate is drawn on its own side of a fence it shares with a pen, so it is read as the ground's.
+        const [gx, gy] = at(g.at)
+        const inside = p.kind === 'ground' ? 3.2 : 0
+        thing(`pen:${p.id}`, 'gate', gate(ctx, [gx - g.out.x * inside, gy - g.out.z * inside], [g.out.x, g.out.z], g.for))
+      }
       if (p.hatch) thing(`pen:${p.id}`, 'hatch', hatch(ctx, at(p.hatch)))
       if (p.front) {
         // The deck stands against the fence, before the cell guests stand on.
@@ -147,17 +155,17 @@ export const handA: PaperHand = {
       ...things.map((t) => ({ box: t.box, cost: Infinity })),
       ...words.map((w) => ({ box: grown(w.box, 1), cost: Infinity })),
       ...paper.pens.flatMap((p) => p.cells.map((q) => ({ box: cellBox(c, q), cost: Infinity }))),
-      ...paper.paths.map((r) => ({ box: grown(boxesOf([point(at(r.a)), point(at(r.b))]), WAY.path / 2), cost: 0.11 })),
-      ...paper.lanes.map((r) => ({ box: grown(boxesOf([point(at(r.a)), point(at(r.b))]), WAY.lane / 2), cost: 0.05 })),
+      ...paper.paths.map((r) => ({ box: grown(boxesOf([point(at(r.a)), point(at(r.b))]), WAY.path / 2), cost: 0.22 })),
+      ...paper.lanes.map((r) => ({ box: grown(boxesOf([point(at(r.a)), point(at(r.b))]), WAY.lane / 2), cost: 0.1 })),
       ...paper.rock.map((q) => ({ box: cellBox(c, q), cost: 0.02 })),
     ]
     const names: { readonly id: string; readonly of: string; readonly set: Setting; readonly plate: boolean }[] = [
-      ...paper.places.map((p) => ({ id: p.kind, of: p.kind, plate: p.kind !== 'guardPost', set: p.kind === 'guardPost' ? { text: PLACE[p.kind], font: TYPE.name, size: 11 } : { text: PLACE[p.kind], font: TYPE.name, size: 12.5, ink: INK.cream } })),
+      ...paper.places.map((p) => ({ id: p.kind, of: p.kind, plate: p.kind !== 'guardPost', set: p.kind === 'guardPost' ? { text: PLACE[p.kind], font: TYPE.name, size: 11 } : { text: PLACE[p.kind], font: TYPE.name, size: 12, ink: INK.cream } })),
       ...paper.buildings.map((b) => ({ id: b.key, of: b.key, plate: false, set: b.kind === 'station' ? { text: BUILDING.station.name, font: TYPE.label, size: 6.4 } : { text: BUILDING[b.kind].name, font: TYPE.name, size: b.kind === 'controlRoom' ? 11 : 9 } })),
     ]
     const wishes = names.map(({ id, of, set, plate }): Wish => {
       const m = sizeOf(ctx, set)
-      const pad = plate ? 3.4 : 0
+      const pad = plate ? PLATE : 0
       const [w, h] = [m.w + 2 * pad, m.h + 2 * pad]
       const own = boxes.get(of)!
       const others = [...boxes].filter(([key]) => key !== of).map(([, box]) => box)
@@ -189,7 +197,7 @@ export const handA: PaperHand = {
         ctx.beginPath()
         ctx.roundRect(where.x + 1.1, where.y + 1.1, where.w - 2.2, where.h - 2.2, 1.8)
         ctx.stroke()
-        say(ctx, n.set, where.x + 3.4, where.y + 3.4)
+        say(ctx, n.set, where.x + PLATE, where.y + PLATE)
       } else say(ctx, { ...n.set, halo: INK.cream }, where.x, where.y)
       words.push({ text: n.set.text, of: n.of, box: where })
     }
@@ -198,7 +206,8 @@ export const handA: PaperHand = {
     frame(c, SHAPE_A.map)
     drawPanel(c, { x: SHAPE_A.map.x + SHAPE_A.map.w + 16, y: 18, w: SHAPE_A.width - SHAPE_A.map.x - SHAPE_A.map.w - 34, h: SHAPE_A.height - 36 })
     wear(ctx, SHAPE_A.width, SHAPE_A.height, FOLDS, { x: 902, y: 556, r: 36 })
-    return { words, things }
+    const busy = [...paper.rock.map((q) => cellBox(c, q)), ...[...paper.paths, ...paper.lanes].map((r) => grown(boxesOf([point(at(r.a)), point(at(r.b))]), WAY.lane / 2))]
+    return { words, things, busy }
   },
 }
 

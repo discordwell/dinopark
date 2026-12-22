@@ -61,6 +61,28 @@ function pen(ctx: Ctx, points: readonly Point[], width: number, share = 1): void
   ctx.stroke()
 }
 
+/** A loop drawn by hand round a set of pens: its corners taken wide, its line a little unsteady. */
+function rounded(corners: readonly Point[], seed: number): Point[] {
+  const next = scatter(seed)
+  const n = corners.length
+  const mid = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  const out: Point[] = []
+  let [ox, oy] = [0, 0]
+  corners.forEach((q, i) => {
+    const [a, b] = [mid(corners[(i + n - 1) % n]!, q), mid(q, corners[(i + 1) % n]!)]
+    for (let k = 0; k < 12; k++) {
+      const t = k / 12
+      // A quadratic through the sides' middles keeps the corner; pulled out to it, the loop still clears what it goes round.
+      const w = [(1 - t) ** 2, 2 * t * (1 - t) * 2.2, t * t]
+      const sum = w[0]! + w[1]! + w[2]!
+      ox = ox * 0.9 + (next() - 0.5) * 0.7
+      oy = oy * 0.9 + (next() - 0.5) * 0.7
+      out.push([(a[0] * w[0]! + q[0] * w[1]! + b[0] * w[2]!) / sum + ox, (a[1] * w[0]! + q[1] * w[1]! + b[1] * w[2]!) / sum + oy])
+    }
+  })
+  return out
+}
+
 const drawn = (since: number): number => (since >= INKED.drawSeconds ? 1 : Math.max(0, since / INKED.drawSeconds))
 
 /** What the marks' picture hangs on: drawn again only when this changes. */
@@ -80,9 +102,8 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
     const [x, y] = at(r)
     const share = r.crossed ? 1 : drawn(r.since)
     if (r.loop !== undefined) {
-      const ring = r.loop.map(at)
-      pen(ctx, [...ring, ring[0]!, ring[1]!], 2.1, share)
-      pen(ctx, [...ring, ring[0]!].map(([px, py], k): Point => [px + Math.sin(k * 2.1) * 1.6, py + Math.cos(k * 1.7) * 1.6]), 1.3, share)
+      const ring = rounded(r.loop.map(at), 5 + i)
+      pen(ctx, [...ring, ...ring.slice(0, 9)], 2.3, share)
     } else {
       pen(ctx, loops(x, y, reach(r), 2.7, 11 + i * 7), 2, share)
     }
@@ -100,11 +121,22 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
   const ground: Ground[] = [
     ...printed.words.map((w) => ({ box: grown(w.box, 1.5), cost: Infinity })),
     ...printed.things.map((t) => ({ box: t.box, cost: t.what === 'animal' ? Infinity : 0.25 })),
+    ...(printed.busy ?? []).map((box) => ({ box, cost: 0.06 })),
   ]
   const wishes = written.map((r, i): Wish => {
     const [x, y] = at(r)
     const [w, h] = [ctx.measureText(r.name!).width + 2, size * 0.9]
     const spots = []
+    // A loop's word stands along its line, outside it or in.
+    if (r.loop !== undefined) {
+      const line = rounded(r.loop.map(at), 5 + rings.indexOf(r))
+      for (let k = 0; k < line.length; k += 3) {
+        const [px, py] = line[k]!
+        const away = Math.atan2(py - y, px - x)
+        for (const side of [1, -1]) spots.push({ x: px + Math.cos(away) * side * (w / 2 + 3) - w / 2, y: py + Math.sin(away) * side * (h / 2 + 3) - h / 2, cost: side === 1 ? 0 : 3 })
+      }
+      return { id: String(i), w, h, spots }
+    }
     // Round the ring, just off its line, a word's middle at each of 24 ways out.
     for (const out of [3, 9, 16, 25])
       for (let k = 0; k < 24; k++) {
@@ -195,9 +227,11 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   ctx.beginPath()
   ctx.arc(0, 0, r, 0, Math.PI * 2)
   ctx.clip()
-  ctx.fillStyle = 'rgba(70,120,255,.24)'
+  // Sure of himself he leaves the place he stands on to be read; lost, he shades the whole of where he may be.
+  const lost = Math.min(1, r / 40)
+  ctx.fillStyle = `rgba(70,120,255,${(0.1 + 0.15 * lost).toFixed(2)})`
   ctx.fillRect(-r, -r, 2 * r, 2 * r)
-  ctx.strokeStyle = 'rgba(36,86,255,.62)'
+  ctx.strokeStyle = `rgba(36,86,255,${(0.28 + 0.34 * lost).toFixed(2)})`
   ctx.lineWidth = 0.9
   ctx.beginPath()
   const gap = Math.max(3.4, r / 9)
@@ -226,17 +260,17 @@ const arc = (r: number, a: number, b: number): Point[] => Array.from({ length: 2
 export function drawLesson(ctx: Ctx, shape: SheetShape, printed: Printed, g: Guess, words: { readonly circle: string; readonly fan: string }): void {
   const size = 15
   ctx.font = `${size}px ${WRITING}, "Comic Sans MS", cursive`
-  const ground: Ground[] = [...printed.words.map((w) => ({ box: grown(w.box, 1), cost: 6 })), ...printed.things.map((t) => ({ box: t.box, cost: 0.4 })), { box: { x: g.x - g.r - 4, y: g.y - g.r - 4, w: 2 * g.r + 8, h: 2 * g.r + 8 }, cost: Infinity }]
+  const ground: Ground[] = [...printed.words.map((w) => ({ box: grown(w.box, 1), cost: 6 })), ...printed.things.map((t) => ({ box: t.box, cost: 0.5 })), ...(printed.busy ?? []).map((box) => ({ box, cost: 0.12 })), { box: { x: g.x - g.r - 4, y: g.y - g.r - 4, w: 2 * g.r + 8, h: 2 * g.r + 8 }, cost: Infinity }]
   const reach = g.r + INKED.band + 5
   const wish = (id: string, text: string, toward: number, from: number): Wish => {
     const [w, h] = [ctx.measureText(text).width + 2, size]
     const spots = []
-    for (const out of [0, 7, 15])
+    for (const out of [0, 7, 15, 25, 36])
       for (let k = -8; k <= 8; k++) {
         const a = toward + k * 0.2
         const [dx, dy] = [Math.cos(a), Math.sin(a)]
         const off = from + out + Math.abs(dx) * (w / 2) + Math.abs(dy) * (h / 2)
-        spots.push({ x: g.x + dx * off - w / 2, y: g.y + dy * off - h / 2, cost: out * 0.6 + Math.abs(k) })
+        spots.push({ x: g.x + dx * off - w / 2, y: g.y + dy * off - h / 2, cost: out * 0.5 + Math.abs(k) })
       }
     return { id, w, h, spots }
   }

@@ -94,7 +94,8 @@ export function surveyOf(level: BreachLevel, park: PublicPark, hand: PaperHandId
     pens,
     paths,
     lanes,
-    water: terrain('water'),
+    // The river as it runs, under its bridges too: the night's rules write a bridged cell as dry ground.
+    water: built === undefined ? terrain('water') : built.terrain.flatMap((t, i) => (t === 'water' ? [corner(i as SiteCell)] : [])),
     trees: terrain('forest'),
     rock: terrain('ridge'),
     buildings: buildingsOf(level, park),
