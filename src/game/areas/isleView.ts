@@ -47,7 +47,7 @@ export function whyOf(r: IsleRun): Why {
   const { isle } = r, was = isle.nights.at(-1), more = was ? isle.guests - was.beds : 0
   const talk = talkOf(isle, r.tick) - 1, read = readIsle(isle)
   // The area whose safety keeps the most guests away, where it keeps away enough to say so.
-  const kept = read.areas.map((a) => ({ a, lost: a.plain * (1 - a.comfort) })).sort((p, q) => q.lost - p.lost)[0]
+  const kept = read.areas.map((a) => ({ a, lost: (a.wanted / a.comfort) * (1 - a.comfort) })).sort((p, q) => q.lost - p.lost)[0]
   return {
     ahead: Math.abs(more) >= 2 ? more : null, pen: null, kind: null,
     text: Math.abs(talk) > 0.04 && isle.talk?.name ? WHY_LINE[talk < 0 ? 'hurt' : 'calm'](isle.talk.name)
