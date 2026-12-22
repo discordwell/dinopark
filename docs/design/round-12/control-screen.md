@@ -82,12 +82,13 @@ runs past its time; how good a good hand is, only hands show.
 ## The call for the running day
 
 ```ts
-import { nextCase } from 'src/core/control/cases.ts'
+import { caseFrom, nextCase } from 'src/core/control/cases.ts'
 import { openControl } from 'src/game/control/controlScreen.ts'
 import { playEscape } from 'src/core/control/escape.ts'
 import { afterEscape, resultOf } from 'src/core/control/result.ts'
 
-const c = nextCase(park, penTheDiceChose)          // which animals, what weather
+const c = caseFrom(park, penTheDiceChose)          // that pen's own escape: its result is that pen's
+// or nextCase(park): the one the park has come to, whichever pens it takes
 const view = openControl({ stage, overlay }, park, c, (result) => { /* the chair turns back now */ })
 // each frame: if (view.frame(seconds) === 'closed') view.dispose();  the page draws;  view.rendered()
 // while view.holds(), the host's clock stands: its picture is the one the chair turns back to

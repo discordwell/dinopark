@@ -2,7 +2,7 @@
  * One small escape on the control screen: a case goes in, orders are given at their ticks, a result comes out
  * (docs/design/round-12/control-screen.md). The one call for whoever runs the day:
  *
- *   const c = nextCase(park)            which animals get out, and in what weather (cases.ts)
+ *   const c = nextCase(park)            which animals get out, and in what weather (cases.ts); caseFrom(park, pen) for a pen the day chose
  *   openControl(host, park, c, done)    the player answers it (src/game/control), or
  *   playEscape(park, c, orders)         it is played without a screen, from orders or by a scripted commander
  *   afterEscape(park, result)           the park as it leaves it (result.ts)

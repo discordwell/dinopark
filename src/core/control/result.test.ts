@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { flowAnswer, flowReplay, flowRunDay, flowTick, parkOnScreen, type Flow } from '../view/fbFlow.ts'
 import { firstSiren } from '../testing/firstSiren.ts'
-import { caseOf, nextCase } from './cases.ts'
+import { caseFrom, caseOf } from './cases.ts'
 import { commander } from './commanders.ts'
 import { playEscape } from './escape.ts'
 import { afterEscape, resultOf } from './result.ts'
@@ -20,7 +20,7 @@ describe('an escape\'s result', () => {
   it('is settled by the day, stands in the park at once, and replays to the same park', () => {
     const sirened = firstSiren()
     const pen = sirened.beat.kind === 'day' ? sirened.beat.waiting!.pen : -1
-    const result = resultOf(playEscape(sirened.park, nextCase(sirened.park, pen)!, commander('first-timer')))
+    const result = resultOf(playEscape(sirened.park, caseFrom(sirened.park, pen), commander('first-timer')))
     const back = flowAnswer(sirened, { kind: 'escape', result })
     expect(parkOnScreen(back).cashM).toBeCloseTo(sirened.park.cashM - result.billM, 9)
     expect(parkOnScreen(back).broken).toContain(result.pen)
@@ -44,7 +44,7 @@ describe('an escape\'s result', () => {
     for (let i = 0; i < 200 && !(run.beat.kind === 'day' && run.beat.waiting); i++) run = flowTick(run, 0.25)
     expect(run.beat.kind === 'day' && run.beat.waiting).toBeTruthy()
     const pen = run.beat.kind === 'day' ? run.beat.waiting!.pen : -1
-    const c = nextCase(run.park, pen)!
+    const c = caseFrom(run.park, pen)
     const result = resultOf(playEscape(run.park, c, commander('idle')))
     const before = run.park.breakouts.length
     const after = dayOver(flowAnswer(run, { kind: 'escape', result }))

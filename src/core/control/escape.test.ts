@@ -8,7 +8,7 @@ import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.t
 import { parkAtRound } from '../frontback/play.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { LASTS } from '../data/control.ts'
-import { ORDER, caseOf, nextCase } from './cases.ts'
+import { ORDER, caseFrom, caseOf, nextCase } from './cases.ts'
 import { commander, type Bent, type CommanderName } from './commanders.ts'
 import { giveOrder, playEscape, startEscape, stepEscape, takes } from './escape.ts'
 import { GROUND, far, squareAt } from './ground.ts'
@@ -113,6 +113,16 @@ describe('a small escape', () => {
 })
 
 describe('which escape comes next', () => {
+  it('is the asked pen\'s own when a day\'s dice named one, and its result is that pen\'s (the running zoo waits for it)', () => {
+    for (const park of PARKS) for (const pen of park.pens) for (const past of [0, 1, 2, 3, 4]) {
+      const p = { ...park, breakouts: Array.from({ length: past }, () => ({ day: 1, round: 1, pen: pen.id, team: -1, rounds: 'stun' as const, steps: 0, billM: 0 })) }
+      const c = caseFrom(p, pen.id)
+      expect(c.pens[0]).toBe(pen.id)
+      expect(resultOf(startEscape(p, c)).pen).toBe(pen.id)
+    }
+  })
+
+
   it('is a quiet one first, then each kind the park has the animals for, and none twice before all have come', () => {
     for (const park of PARKS) {
       const kinds: CaseKind[] = []

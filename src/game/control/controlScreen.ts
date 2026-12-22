@@ -389,9 +389,9 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   }
 }
 
-/** Today's builder opens it where the siren's card stood (fbGame's `desk`): the day's own pen, the case the park has come to. */
+/** Today's builder opens it where the siren's card stood (fbGame's `desk`): the escape the park has come to, whichever pen the day's siren named. */
 export const controlDesk = (kind: string | null): DeskOpen => (host, park, pen, answer) => {
   const asked = ORDER.find((k) => k === kind)
-  const c = (asked && caseOf(park, asked, park.mapSeed * 31 + park.day + park.breakouts.length)) ?? nextCase(park, pen) ?? { kind: 'first', pens: [pen], rain: false, seed: park.mapSeed + park.day }
+  const c = (asked && caseOf(park, asked, park.mapSeed * 31 + park.day + park.breakouts.length)) ?? nextCase(park) ?? { kind: 'first', pens: [pen], rain: false, seed: park.mapSeed + park.day }
   return openControl(host, park, c, (result) => answer({ kind: 'escape', result }))
 }
