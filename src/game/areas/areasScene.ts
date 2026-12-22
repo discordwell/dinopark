@@ -76,8 +76,8 @@ export interface AreasScene {
   dispose(): void
 }
 
-const pictureShader = (map: WebGLRenderTarget): ShaderMaterial => new ShaderMaterial({
-  uniforms: { map: { value: map.texture } },
+const pictureShader = (): ShaderMaterial => new ShaderMaterial({
+  uniforms: { map: { value: null } },
   vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   // The look's shaders write their inks as the screen shows them, and the picture is laid as it was written.
   fragmentShader: 'uniform sampler2D map; varying vec2 v; void main() { vec4 c = texture2D(map, v); if (c.a < 0.5) discard; gl_FragColor = vec4(c.rgb, 1.0); }',
@@ -140,9 +140,11 @@ export function createAreasScene(stage: Stage): AreasScene {
   const stages = new Map<HeartId, AreaStage>()
   const pictures = new Map<HeartId, { of: unknown; crates: unknown; full: boolean; mesh: Mesh; target: WebGLRenderTarget }>()
   const studio = new Scene()
-  const plate = new WebGLRenderTarget(PICTURE_WIDTH, PICTURE_HEIGHT, { depthBuffer: true, stencilBuffer: true, samples: 4, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false })
+  /** A picture's sheet: `rough`, the large plate it is taken on with its edges smoothed; else the plain one it is kept on. */
+  const sheet = (rough: boolean): WebGLRenderTarget => new WebGLRenderTarget(PICTURE_WIDTH, PICTURE_HEIGHT, { depthBuffer: rough, stencilBuffer: rough, samples: rough ? 4 : 0, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false })
   const print = new Scene(), printLens = new OrthoLens(-1, 1, 1, -1, 0, 2)
-  print.add(new Mesh(new PlaneGeometry(2, 2), pictureShader(plate)))
+  const negative = new Mesh(new PlaneGeometry(2, 2), pictureShader())
+  print.add(negative)
   printLens.position.z = 1
   const stageFor = (id: HeartId): AreaStage => {
     let s = stages.get(id)
@@ -157,8 +159,8 @@ export function createAreasScene(stage: Stage): AreasScene {
     s.draw(a, 0, high / 2, PICTURE_WIDTH / 1.72, { full, skip: -1, held: null, occupied: false, crates })
     let p = pictures.get(id)
     if (!p) {
-      const target = new WebGLRenderTarget(PICTURE_WIDTH, PICTURE_HEIGHT, { depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false })
-      const mesh = new Mesh(new PlaneGeometry(wide, high), pictureShader(target))
+      const target = sheet(false)
+      const mesh = new Mesh(new PlaneGeometry(wide, high), pictureShader())
       mesh.quaternion.copy(lens.quaternion)
       mesh.position.set(spec.x + SITE_M.w / 2, 0, spec.z + SITE_M.d / 2)
       // Over the island's ground and its woods; of two pictures, the nearer over the farther.
@@ -170,7 +172,13 @@ export function createAreasScene(stage: Stage): AreasScene {
     const was = { visible: s.root.visible, target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), colour: renderer.getClearColor(new Color()) }
     s.root.visible = true
     studio.add(s.root)
-    // Taken on one large plate with its edges smoothed, and kept as a plain picture.
+    // Taken on a plate of its own that is thrown away, and kept as a plain picture on a new sheet: a picture is taken
+    // seldom, and the play tool (tools/proof/stepClock.ts) leaves unseen what is drawn again and again into one surface.
+    const plate = sheet(true)
+    p.target.dispose()
+    p.target = sheet(false)
+    ;(p.mesh.material as ShaderMaterial).uniforms.map!.value = p.target.texture
+    ;(negative.material as ShaderMaterial).uniforms.map!.value = plate.texture
     renderer.setRenderTarget(plate)
     renderer.setClearColor(0x000000, 0)
     renderer.clear()
@@ -178,6 +186,7 @@ export function createAreasScene(stage: Stage): AreasScene {
     renderer.setRenderTarget(p.target)
     renderer.clear()
     renderer.render(print, printLens)
+    plate.dispose()
     renderer.setRenderTarget(was.target)
     renderer.setClearColor(was.colour, was.alpha)
     root.add(s.root)
@@ -263,7 +272,7 @@ export function createAreasScene(stage: Stage): AreasScene {
       for (const a of shown) {
         if (a.area.id === active) continue
         const p = pictures.get(a.area.id)
-        if (p && p.of === a.area && p.full === full && (a.area.id !== 'landing' || p.crates === crates)) continue
+        if (p && p.of === a.area && (p.full === full || !a.area.resorts.length) && (a.area.id !== 'landing' || p.crates === crates)) continue
         photograph(a, full, crates)
         break
       }
@@ -306,11 +315,12 @@ export function createAreasScene(stage: Stage): AreasScene {
     toScreen: (x, z, y = 0) => isoScreenAt(camera, innerWidth, innerHeight, x - base.x, z - base.z, y),
     groundAt(px, py) { const g = isoGroundAt(camera, innerWidth, innerHeight, px, py); return g && { x: g.x + base.x, z: g.z + base.z } },
     stageOf: (id) => stages.get(id),
-    cost: () => ({ ...last, pictures: pictures.size, pictureMB: [...pictures.values()].reduce((n, p) => n + (p.target.width * p.target.height * 4) / 1048576, 0) + (PICTURE_WIDTH * PICTURE_HEIGHT * 4 * 9) / 1048576 }),
+    cost: () => ({ ...last, pictures: pictures.size, pictureMB: [...pictures.values()].reduce((n, p) => n + (p.target.width * p.target.height * 4) / 1048576, 0) }),
     dispose() {
       for (const s of stages.values()) s.dispose()
       for (const p of pictures.values()) { p.mesh.removeFromParent(); p.mesh.geometry.dispose(); (p.mesh.material as ShaderMaterial).dispose(); p.target.dispose() }
-      plate.dispose()
+      negative.geometry.dispose()
+      ;(negative.material as ShaderMaterial).dispose()
       made?.dispose()
       plane.dispose()
       for (const j of jeeps) j.dispose()

@@ -112,6 +112,8 @@ export const SAY = {
   more: (from: string): string => `${from} give us three more months.`,
   missed: (from: string): string => `${from} stopped waiting.`,
   wish: (paid: string): string => `Thank you. ${paid}.`,
+  noKeepers: 'No keeper yard feeds it here',
+  farKeepers: (steps: number, reach: number): string => `Not fed: keepers ${steps} squares off, and they carry food ${reach}`,
   noRooms: 'No rooms for them yet',
   noSeats: 'No seats on the planes for them',
   feeds: (names: readonly string[]): string => (names.length ? `Feeds ${names.join(', ')}` : 'Feeds no one yet'),

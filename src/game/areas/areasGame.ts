@@ -9,7 +9,7 @@ import type { EntityView } from '../../contract/view.ts'
 import type { SoundCue } from '../../contract/view.ts'
 import { CLOCK, HEARTS, LETTERS, TOWN, WISHES, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import type { FenceKind } from '../../core/data/frontBack.ts'
+import { FB_SPECIES, type FenceKind } from '../../core/data/frontBack.ts'
 import { isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { areaAct, landIsle, tryAct, type AreaAct, type Tried } from '../../core/areas/acts.ts'
 import { fitCells, fitCorners, partSide, type Part } from '../../core/areas/fits.ts'
@@ -398,7 +398,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         }
         three = handPreview(placement, mpp)
         lines.push(money2(t), ...worth(t))
-        if (fresh.lack === 'bowl') lines.push('<span class="bad">No keeper yard feeds it here</span>')
+        if (fresh.lack === 'bowl') lines.push(`<span class="bad">${fresh.keeperSteps >= 0 ? SAY.farKeepers(fresh.keeperSteps, FB_SPECIES[fresh.pen.species].reach) : SAY.noKeepers}</span>`)
         if (fresh.lack === 'eye') lines.push('<span class="bad">Guests see the works from its front</span>')
         if (row.loud) lines.push(`<span class="bad">${row.loud === 'strip' ? 'In earshot of the planes' : 'In earshot of the guns'}</span>`)
         if (fresh.nth > 1) lines.push(`<span class="dim">The ${fresh.nth === 2 ? 'second' : 'third'} here draws less</span>`)
