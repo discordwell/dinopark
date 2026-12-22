@@ -25,10 +25,10 @@ import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type R
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
 import { animalView, askView, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, CLOSING_LINE, IS_OUT, LONG_WALK, RUN_FIRST, RUN_NEED, STAMP_UNDER } from '../../core/view/runWords.ts'
+import { BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LONG_WALK, RUN_FIRST, RUN_NEED, STAMP_UNDER } from '../../core/view/runWords.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, letterNote as noteOf, penClickedThrough, screenAdvice, sectionsOpening, shutOf, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
-import { FIRST_STAR, MENDED_NOW, STAR_EARNED, nearMissNeeds } from '../../core/view/fbWords.ts'
+import { MENDED_NOW, STAR_EARNED, nearMissNeeds } from '../../core/view/fbWords.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { cellCentre } from '../builder/fbScene.ts'
@@ -141,7 +141,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const first = before.pens.length === 0 ? now.find((r) => r.stars > 0) : undefined
     const said = earned && earned.stars > 0
       ? action.type === 'mend' && action.id === earned.pen.id ? MENDED_NOW(earned.pen.name, earned.stars) : STAR_EARNED[earned.stars as 1 | 2 | 3](earned.pen.name)
-      : first ? FIRST_STAR(first.pen.name, run.park.round) : null
+      : first ? FIRST_STAR_IS(first.pen.name) : null
     if (said) screen.react(said, FB_VIEW.reactSeconds)
     return true
   }

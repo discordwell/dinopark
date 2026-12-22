@@ -21,7 +21,7 @@ import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { towerCard, viewsSpoiled, type FbFrame, type HandFrame, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { CARD_WORDS, DOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, REFUSED_WHY, SHORT_DRAW, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { CARD_WORDS, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, REFUSED_WHY, SHORT_DRAW, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -345,7 +345,7 @@ export interface AnimalView {
 }
 
 /** `frame`: the screen's own reading of the park (its signs, mends and the advisor's need). */
-export function animalView(run: Run, pen: number, doing: Doing | null, frame: Pick<FbFrame, 'signs' | 'mends' | 'need'>): AnimalView | null {
+export function animalView(run: Run, pen: number, doing: { readonly what: Doing; readonly there: boolean } | null, frame: Pick<FbFrame, 'signs' | 'mends' | 'need'>): AnimalView | null {
   const p = penById(run.park, pen), says = penSays(run, pen)
   if (!p || !says) return null
   const cash = cashOf(run) + 1e-9
@@ -355,7 +355,7 @@ export function animalView(run: Run, pen: number, doing: Doing | null, frame: Pi
   const [first] = looking
   const fenceM = FB_FENCE.electric.priceM - FB_FENCE[p.fence].priceM
   return {
-    pen, name: p.name, species: p.species, coat: p.coat ?? null, does: doing ? DOING_SAYS[doing] : '', stars: sign?.stars ?? 0,
+    pen, name: p.name, species: p.species, coat: p.coat ?? null, does: doing ? (doing.there ? null : GOING_SAYS[doing.what]) ?? DOING_SAYS[doing.what] : '', stars: sign?.stars ?? 0,
     count: CARD_WORDS.rail(looking.reduce((n, q) => n + q.size, 0), says.count), held: says.held, quote: first ? guestSays(run, first).text : null,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
     fence: p.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM: fenceM, affordable: fenceM <= cash } : null,

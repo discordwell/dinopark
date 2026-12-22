@@ -25,6 +25,7 @@ const CSS = `
 .run-animal .glass{position:absolute;left:0;right:0;height:150px;top:44px;cursor:zoom-in;background:none;border:0;border-radius:0;padding:0;box-shadow:inset 0 0 22px #12384944}
 .run-animal .glass:hover{box-shadow:inset 0 0 0 3px var(--gold)}
 .run-animal .glass i{position:absolute;left:8px;bottom:7px;font:700 13px system-ui,sans-serif;color:#fff8e0;background:#123849d9;border-radius:9px;padding:2px 9px}
+.run-animal.near{background:#fff5d5!important}
 .run-animal.near .live,.run-animal.near .glass{display:none}
 .run-animal .paper{position:relative;padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px}
 .run-animal .does{font-weight:700;font-size:14px}
@@ -64,6 +65,9 @@ export interface AnimalCard {
   window(): DOMRect | null
   dispose(): void
 }
+
+/** Pixels at the window's foot where the advisor speaks. */
+const ADVISOR = 84
 
 const isCoat = (name: string): name is Coat => Object.hasOwn(coatInk, name)
 
@@ -144,7 +148,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       ].join('')
       set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}<div class="row">${stars}<span class="run-count">${esc(v.count)}</span></div>${held}${v.quote ? `<div class="quote">&ldquo;${esc(v.quote)}&rdquo;</div>` : ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${coats}<div class="do">${does}</div>`)
       const w = el.offsetWidth, h = el.offsetHeight
-      const x = near || !at ? 8 : Math.min(innerWidth - w - 8, Math.max(8, at.x + 10)), y = near || !at ? innerHeight - h - 8 : Math.min(innerHeight - h - 8, Math.max(topRoom, at.y - 60))
+      const x = near || !at ? 8 : Math.min(innerWidth - w - 8, Math.max(8, at.x + 10)), y = near || !at ? innerHeight - h - 8 : Math.min(innerHeight - h - ADVISOR, Math.max(topRoom, at.y - 60))
       el.style.left = `${Math.round(x)}px`
       el.style.top = `${Math.round(Math.max(8, y))}px`
       glass.style.top = `${live.offsetTop + 2}px`

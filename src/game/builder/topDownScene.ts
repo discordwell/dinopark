@@ -465,7 +465,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   const viewOf = (a: { x: number; z: number; long: number; tall: number }, room: number): IsoView => ({
     // Its middle and not its feet in the middle.
     target: { x: a.x + SCREEN_UP.x * a.tall * 0.4, z: a.z + SCREEN_UP.z * a.tall * 0.4 },
-    step: stepFor((a.long * 0.4 + a.tall * 0.42) * room),
+    step: stepFor((a.long * 0.27 + a.tall * 0.32) * room),
   })
   let staying: { pen: string; since: number } | null = null
 
@@ -644,7 +644,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       const hidden = [...[...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name)), markGroup, ...(extraShown ? [extraShown] : [])].filter((o) => o.visible)
       for (const o of hidden) o.visible = false
       const aspect = box.width / box.height
-      applyIso(lens, viewOf(a, Math.max(1, 1.5 / aspect)), aspect)
+      applyIso(lens, viewOf(a, Math.max(1, 1.6 / aspect)), aspect)
       const x = box.left - full.left, y = full.bottom - box.top - box.height
       renderer.setViewport(x, y, box.width, box.height)
       renderer.setScissor(x, y, box.width, box.height)
@@ -663,7 +663,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       if (!a) return
       before ??= pointer.view()
       staying = { pen, since: time }
-      glideTo(viewOf(a, 2.1), 0.9)
+      glideTo(viewOf(a, 2.6), 0.9)
     },
     staysWith: () => staying?.pen ?? null,
     metresPerPixel() {

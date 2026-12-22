@@ -89,6 +89,18 @@ export const DOING_SAYS: Readonly<Record<Doing, string>> = {
   hides: 'Keeping away from everybody',
 }
 
+/** The same while it is still on its way there. */
+export const GOING_SAYS: Readonly<Partial<Record<Doing, string>>> = {
+  drinks: 'Off for a drink',
+  eats: 'Coming for its food',
+  rests: 'Off to the shade',
+  shows: 'Coming over to look',
+  sleeps: 'Off to bed',
+}
+
+/** The first star of the first animal, once: what it is for, and that there are two more (three players did not know what a letter was). */
+export const FIRST_STAR_IS = (pen: string): string => `Guests can see ${pen}: ★. Fed, and with a clear view, it will have three.`
+
 /** The animal's card: its window, the people now at its rail, and the fence that can be bought for it. */
 export const CARD_WORDS = {
   closer: 'Closer',

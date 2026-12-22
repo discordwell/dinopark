@@ -20,7 +20,8 @@ import type { AnimalPose } from '../builder/roam.ts'
 export interface Life {
   /** Everyone `seconds` of the zoo's life on. */
   frame(run: Run, seconds: number): ReadonlyMap<string, AnimalPose>
-  doing(pen: number): Doing | null
+  /** What it is about, and whether it is still on its way to it. */
+  doing(pen: number): { readonly what: Doing; readonly there: boolean } | null
   /** Animals that called to their platform in this frame. */
   called(): readonly { readonly pen: number; readonly x: number; readonly z: number }[]
 }
@@ -47,6 +48,8 @@ interface Animal {
   /** Seconds of what it does once it is there. */
   left: number
   calls: number
+  /** It has come to where it does it. */
+  there: boolean
   fedTo: number
   /** Not twice running: what it did before. */
   last: Doing | null
@@ -146,7 +149,7 @@ export function createLife(): Life {
         const x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M, span = sideOf(p.species) * M
         if (!a || a.x < x0 || a.x > x0 + span || a.z < z0 || a.z > z0 + span) {
           // New here, or its pen was moved from round it.
-          a = { rng: createRng(park.mapSeed).fork(`life:${p.id}`), x: x0 + span * 0.5, z: z0 + span * 0.6, facing: 0.8, doing: 'grazes', goal: null, left: 1 + p.id % 3, calls: 0, fedTo: -1, last: null }
+          a = { rng: createRng(park.mapSeed).fork(`life:${p.id}`), x: x0 + span * 0.5, z: z0 + span * 0.6, facing: 0.8, doing: 'grazes', goal: null, left: 1 + p.id % 3, calls: 0, there: true, fedTo: -1, last: null }
           all.set(p.id, a)
         }
         if (fed.has(p.id)) a.fedTo = time + MEAL
@@ -163,7 +166,8 @@ export function createLife(): Life {
           a!.facing += Math.max(-most, Math.min(most, by))
         }
         let clip: ClipName
-        if (goal && d > 0.6) {
+        a.there = !goal || d <= 0.6
+        if (goal && !a.there) {
           turnTo(Math.atan2(dx, dz))
           const go = Math.min(d, step)
           a.x += (dx / d) * go
@@ -179,12 +183,12 @@ export function createLife(): Life {
           clip = clipOf(a, p)
           if (a.left <= 0 && !(a.doing === 'sleeps' && night)) begin(a, p, next(run, a, p, crowd, hungry))
         }
-        poses.set(`pen:${p.id}:animal`, { x: a.x, z: a.z, facing: a.facing, clip, held: d <= 0.6 && a.goal !== null && a.goal.facing !== null })
+        poses.set(`pen:${p.id}:animal`, { x: a.x, z: a.z, facing: a.facing, clip, held: a.there && a.goal !== null && a.goal.facing !== null })
       }
       for (const id of all.keys()) if (!park.pens.some((p) => p.id === id)) all.delete(id)
       return poses
     },
-    doing: (pen) => all.get(pen)?.doing ?? null,
+    doing: (pen) => { const a = all.get(pen); return a ? { what: a.doing, there: a.there } : null },
     called: () => called,
   }
 }
