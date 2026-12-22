@@ -164,8 +164,8 @@ export function shelterFronts(m: Cut) {
     m.at([0,0,0], i * PI / 2, () => {
       // Look round twenty-seven (stranger W, L3 and L6: "I took each one for the start board", "circling the way out"):
       // past 36 m only the front shows the vault's doorway; the other walls are walls.
-      // R226 (the coordinating session's, 2026-12-22; night-step-52's 480.jpg, a dark doorway beside a pale slab, "two
-      // shapes that do not match"): walls of the same building, in the front's own ink under one parapet all the way round.
+      // R226 (the coordinating session's, 2026-12-22; night-step-52's 480.jpg, a dark doorway beside a pale slab):
+      // walls of the same building, in the front's own ink under one parapet all the way round.
       face(m, 9.92, 13.42, 8, i === 0 ? 4 : WALL)
       m.at([8.315,0,8.315], PI/4, () => face(m, 0, 4.64, 8, WALL))
     })
