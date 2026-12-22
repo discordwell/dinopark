@@ -59,7 +59,10 @@ apart that the straight way from the airstrip through them to the gate is over 1
 **A park with fewer pens:** four or five make two zones, two or three make one, and the night is as much shorter; a lone pen is a zone by
 itself, held, so it can be waited out or shot out. With no pen at all the night keeps its sensors.
 
-@@BUILT@@
+Forty parks the scripted builders made (`node tools/rooms/zones.ts --places= --built=40 --brief`) make 128 zones of two to five pens: every one has two ways
+in that differ, every gate can be walked to from the night's door, and none stands open whichever pen you try. 93 have a pen open to anyone:
+more than the half the rule asks for, since many of their pens belong to an animal that is out for good (the big one, the one that broke in on
+you). A tunnel is 39 m long in the median, 117 m at the ninetieth, 260 m at the longest.
 
 Each zone has two or more ways in that differ, by rule. No more than one of its pens is open to anyone (out, or kept by something that minds
 nobody) unless its animals leave no other choice, and the seed gives about half the zones one: see it before you count on it.
@@ -111,4 +114,13 @@ way by a good deal, which is why only about half the zones have one; a woken sle
 
 ## What is not done
 
-@@NOTDONE@@
+- **No fresh player has played it.** The scripted players know where everything is; what a person makes of the paper's loops, the bent
+  gate and the lamp over a bed is not known.
+- **Zones do not worsen.** 09 rule 10 has a zone's pens change while you are below, later zones held harder. Only the siren changes one now.
+- **The pens' animals see all round them**, as every hunter does today; home/prowl gives the night's animals eyes that face a way.
+- **The ground is as flat as it was.** A chosen world (home/world-*) shapes what lies between the zones.
+- **Darts, flares, jeeps, mounts** and the men holding out (09 rules 5, 8, 9, 11, 12) are not here. home/room-art stands a dart rack in the room; nothing takes from it.
+- **The bed under its lamp** is the one plain piece left (`src/assets/room/standins.ts`). It should be the day's too: a thing the player sees in
+  every pen by day, or it is a lamp the night put there.
+- **The town's gate says nothing of how many are left**; the paper and the machine's bolts do.
+- A pen's rocks and pond are drawn with no body, so a hatch or a bed can stand in one.
