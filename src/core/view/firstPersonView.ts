@@ -27,6 +27,7 @@ import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVa
 import { placeVariant } from './placeName.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomScenery, roomViewOf, zonePen } from './roomView.ts'
+import { eyeLift, landFrame, landScenery } from './landView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { beforeTheGatesName } from '../breach/wayBodies.ts'
@@ -595,7 +596,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // Map night round four (R208): none of it in front of the town gate's names.
   // At the bodies' rejoin (WORDS_CLEAR): nor where it can hide a place's name.
   const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p, e) => way !== undefined && (beforeTheGatesName(way, p) || hidesAName(way, e.asset, p, e.scale) || inTheGatesWay(way, p)))
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens, animals: level.animals, life, ...(plan ? { plan } : {}) }
+  return landScenery(level, { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens, animals: level.animals, life, ...(plan ? { plan } : {}) })
 }
 
 /**
@@ -1543,7 +1544,7 @@ export function tracerFrom(muzzle: Vec3, end: Vec3): { at: Vec3; facing: number;
 
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   warmLeads(act)
-  return openingFrame(act, parkFrame(act, events))
+  return openingFrame(act, landFrame(act.level, act.breach, parkFrame(act, events)))
 }
 
 /**
@@ -1619,14 +1620,15 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const seconds = b.tick / TICK_HZ
   const happened = breachEvents(events)
   // lane/room: below ground under the zone's room the eye stands on its floor.
-  const eye = v3(b.player.at.x, PLAYER.eyeHeight + eyeDrop(level, b), b.player.at.z)
+  const eye = v3(b.player.at.x, PLAYER.eyeHeight + eyeDrop(level, b) + eyeLift(level, b), b.player.at.z)
   const look = forward(b.player.yaw)
   const ahead = (metres: number, y: number): Vec3 => v3(eye.x + look.x * metres, y, eye.z + look.z * metres)
   const entities: EntityView[] = []
 
   const glints: Glint[] = []
   for (const a of b.actors) {
-    const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds)
+    const flat = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds)
+    const e = a.foot === undefined ? flat : { ...flat, at: { ...flat.at, y: flat.at.y + a.foot } }
     entities.push(e)
     const watching = a.mode === 'dead' ? null : turnedEyeKind(a)
     // Look round twenty-eight (RUN_EYES): the first of a run, its eyes stay on the screen whichever way its head turns.

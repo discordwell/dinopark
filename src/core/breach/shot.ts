@@ -39,9 +39,10 @@ export const groundAhead = (pitch: number): number => (pitch < 0 ? PLAYER.eyeHei
 
 /**
  * The metres along the ground at which a round fired from `player` (its place, yaw and pitch) first meets the
- * body of `a` standing `at`, or null when it passes it within `reach` metres along the ground.
+ * body of `a` standing `at`, or null when it passes it within `reach` metres along the ground. `lift`: how much higher
+ * than the flat night's ground it stands from your eye (src/core/land/shot.ts).
  */
-export function shotMeets(player: PlayerState, a: Actor, at: Vec2, reach: number): number | null {
+export function shotMeets(player: PlayerState, a: Actor, at: Vec2, reach: number, lift = 0): number | null {
   const spine = spineOf(a)
   const level = forward(player.yaw)
   const cos = exact.cos(player.pitch)
@@ -49,7 +50,7 @@ export function shotMeets(player: PlayerState, a: Actor, at: Vec2, reach: number
   const length = reach / cos
   if (!(length > 0)) return null
   // The nearest points of the round's path (eye + s u, s in [0, length]) and the spine ((at, y), y in [low, high]).
-  const w = { x: player.at.x - at.x, y: PLAYER.eyeHeight - spine.low, z: player.at.z - at.z }
+  const w = { x: player.at.x - at.x, y: PLAYER.eyeHeight - spine.low - lift, z: player.at.z - at.z }
   const tall = spine.high - spine.low
   const c = u.x * w.x + u.y * w.y + u.z * w.z
   const clamp = (v: number, hi: number): number => Math.max(0, Math.min(hi, v))
@@ -82,8 +83,8 @@ export function shotMeets(player: PlayerState, a: Actor, at: Vec2, reach: number
  * 05 rule 2's sure shot, read up and down as R135 (1) asks: the sight is within `degrees` of the body's middle as it
  * stands `metres` off, above or below, as the rule reads across from its middle by the yaw.
  */
-export function sightOnMiddle(player: PlayerState, a: Actor, metres: number, degrees: number): boolean {
+export function sightOnMiddle(player: PlayerState, a: Actor, metres: number, degrees: number, lift = 0): boolean {
   const spine = spineOf(a)
-  const middle = exact.atan2((spine.low + spine.high) / 2 - PLAYER.eyeHeight, metres)
+  const middle = exact.atan2((spine.low + spine.high) / 2 + lift - PLAYER.eyeHeight, metres)
   return Math.abs(player.pitch - middle) <= (degrees * Math.PI) / 180
 }

@@ -33,6 +33,11 @@ import { FODDER, TRUCE } from '../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, tickOf } from '../ids.ts'
 import { lineOfSight, raycast } from '../geom/ray.ts'
+import type { LandLevel } from '../../contract/land.ts'
+import { LAND } from '../data/land.ts'
+import { lampLights, playerSees } from '../land/sight.ts'
+import { flightOnLand, liftOf } from '../land/shot.ts'
+import { landed } from '../land/walk.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 
@@ -145,7 +150,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
 
   // ---- R54: the loud acts of this tick
-  const noises = loudActs(level, player, shotFrom, blast)
+  const noises = loudActs(level, player, shotFrom, blast, landed(before, player))
   b = { ...b, noises }
 
   // ---- R30: once you have the map, or restart at the door, no pack hunts you until you leave the
@@ -167,7 +172,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R108: you do not see the detail. Nobody walks your trail and no companion clock runs: the
   // members with you (`withYou`) are lives that take a lethal hit for you (r84), seen only then.
-  const lit = litAt(level, player.at)
+  const lit = level.land === undefined ? litAt(level, player.at) : lampLights(level as BreachLevel & { land: LandLevel }, player)
 
   // ---- the animals and the headline (unit breach-animals)
   // lane/pack, 2026-12-19: under the second fight (BreachState.fight) the turned pairs are stepped by pack.ts; otherwise this is stepAnimals.
@@ -265,7 +270,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
 
   // ---- R215: the quiet sends a pair (QUIET_SENDS; nothing on a night it is off for)
-  b = stepQuiet(level, b)
+  // The land world: its own pairs walk its rounds; nothing else is sent to look for you.
+  if (level.land === undefined) b = stepQuiet(level, b)
 
   // ---- R42, R56: the map up or down, and the blue ink
   const restored = level.relays.filter((r) => b.relaysOn[r.id] && !onBefore[r.id]).map((r) => r.cell)
@@ -316,13 +322,14 @@ export function snapshotOf(b: BreachState): BreachSnapshot {
  * R54: a shot (where you fire from), a sprint's footfalls (where you are) and (05 rule 6) a blast of a pulled job's horn (at its lever), which carries `JOB.earshotMetres` and calls
  * one pack. The rest carry as far as the truce table says. R63: a station's door is quiet.
  */
-function loudActs(level: BreachLevel, player: PlayerState, shotFrom: Vec2 | null, horn: Vec2 | null): Noise[] {
+function loudActs(level: BreachLevel, player: PlayerState, shotFrom: Vec2 | null, horn: Vec2 | null, dropped = 0): Noise[] {
   const out: Noise[] = []
   const noise = (kind: NoiseKind, at: Vec2): void => {
     out.push({ kind, at, cells: TRUCE.noise[kind].cells })
   }
   if (shotFrom !== null) noise('shot', shotFrom)
-  if (player.stance === 'sprint') noise('sprint', player.at)
+  // The land world: a drop into a cut lands as loud as a run's footfall.
+  if (player.stance === 'sprint' || dropped > LAND.drop.loud) noise('sprint', player.at)
   if (horn !== null) out.push({ kind: 'relay', at: horn, cells: JOB.earshotMetres / level.cellWorldMetres })
   return out
 }
@@ -434,7 +441,7 @@ function fireRay(
   const range = AMMO.rangeCells * level.cellWorldMetres
   const colliders = levelColliders(level)
   // R135 (1): the round flies along the sight, up and down too, to a wall, the ground or its range.
-  const wall = Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch))
+  const wall = level.land !== undefined && player.underground === null ? flightOnLand(level, player, range) : Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch))
   let best: { id: ActorId; t: number } | null = null
   // Round twenty-two (actors' 17:22Z, stranger W n612): an animal a man's scene holds and kills (`busy.dies`) is the
   // scene's; a round passes it, where it stands and where it stood, as it passes the dead.
@@ -444,7 +451,7 @@ function fireRay(
     // R135 (2): where it stands, or where it stood in the quarter second before the press.
     for (const was of [actor, ...trail.map((past) => past[actor.id])]) {
       if (was === undefined || was.id !== actor.id || passed(was)) continue
-      const t = shotMeets(player, was, was.at, best?.t ?? wall)
+      const t = shotMeets(player, was, was.at, best?.t ?? wall, liftOf(level, player, was))
       if (t !== null && (best === null || t < best.t)) best = { id: actor.id, t }
     }
   }
@@ -454,7 +461,7 @@ function fireRay(
     const d = distance(player.at, a.at)
     if (d > range || (best !== null && d >= best.t)) return false
     const off = Math.abs(exact.atan2(exact.sin(yawOf(player.at, a.at) - player.yaw), exact.cos(yawOf(player.at, a.at) - player.yaw)))
-    return off <= (AMMO.sureDegrees * Math.PI) / 180 && sightOnMiddle(player, a, d, AMMO.sureDegrees) && lineOfSight(colliders, player.at, a.at)
+    return off <= (AMMO.sureDegrees * Math.PI) / 180 && sightOnMiddle(player, a, d, AMMO.sureDegrees, liftOf(level, player, a)) && (level.land === undefined ? lineOfSight(colliders, player.at, a.at) : playerSees(level, player, a.at))
   }).sort((x, y) => distance(player.at, x.at) - distance(player.at, y.at))[0]
   // 05 rule 8: the big one is shot as an animal is, its body as wide as its kind's.
   // R135 (1): its body up and down as well as across, as its kind is drawn.

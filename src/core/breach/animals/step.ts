@@ -10,6 +10,7 @@ import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
 import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
+import { LAND } from '../../data/land.ts'
 import { createRng } from '../../rng.ts'
 import { COMPANION, FLARE, HOLDS, JOB, SAVE, SCENE_HOLD } from '../../data/breach.ts'
 import { seesFlare } from '../flare.ts'
@@ -24,6 +25,9 @@ import { cellCentreWorld, cellOfWorld, tickOf } from '../../ids.ts'
 import { levelColliders } from '../../../level/geometry.ts'
 import { feedingNow, feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
+import { footOnLand, nightEye } from '../../land/animals.ts'
+import { animalSees } from '../../land/sight.ts'
+import { onRound, roundOf } from '../../land/rounds.ts'
 import { fieldTo, localNextPoint, nextPoint } from '../way.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { holderHome, holderOf, inHeldPen } from '../roomPlace.ts'
@@ -87,7 +91,8 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     input,
     player,
     safe,
-    packSafe: safe || input.doorGrace,
+    // The land world: in a culvert no hunter fits after you.
+    packSafe: safe || input.doorGrace || player.land?.pipe === true,
     playerCell: cellOfWorld(player.at, level.cellWorldMetres),
     events: [],
     hits: [],
@@ -117,7 +122,8 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
       t.events.push({ kind: 'animalLooks', pack: a.pack, at: a.at, toward: player.at, seconds: TRUCE.lookSeconds })
     }
   }
-  const actors = input.actors.map((a) => unframed(t, stepActor(t, framing(t, held(t, a)), alerted)))
+  const stepped = input.actors.map((a) => unframed(t, stepActor(t, framing(t, held(t, a)), alerted)))
+  const actors = level.land === undefined ? stepped : stepped.map((a) => footOnLand(level, a, player, attention[a.id]?.state ?? 'ignoring'))
   const headline = stepHeadline(t, input.headline)
   if (t.growls) {
     actors.forEach((a, k) => strikeOff(t, a.id, input.actors[k]!, a))
@@ -153,7 +159,9 @@ function sightClocks(level: BreachLevel, input: AnimalTickInput): Map<string, nu
     const then = input.from === undefined ? now : distance(a.at, input.from)
     if (gap === undefined || now < gap.now) gaps.set(key, { now, then })
     if (seen.get(key)) continue
-    seen.set(key, !hidden && now <= reach + EPSILON && lineOfSight(colliders, a.at, player.at))
+    // The land world: over its ground, ahead of it while it is unaware (src/core/land/animals.ts).
+    const eye = level.land === undefined ? null : nightEye(level, a, player, reach, input.attention[a.id]?.state ?? 'ignoring')
+    seen.set(key, !hidden && (eye ?? (now <= reach + EPSILON && lineOfSight(colliders, a.at, player.at))))
   }
   const out = new Map<string, number>()
   for (const [key, sees] of seen) {
@@ -588,6 +596,10 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
         return rest
       }
       const spot = feedingNow(t.level, pack, a, t.input.tick)
+      // The land world: stopped on its round, it stands and turns its head.
+      const round = roundOf(t.level, pack.id)
+      const looks = round === undefined ? undefined : onRound(round, indexInPack(t.level, a), t.input.tick).looks
+      if (looks !== undefined && distance(a.at, spot) <= ARRIVED) return { ...a, at: spot, facing: exact.atan2(exact.sin(looks), exact.cos(looks)) }
       return walkTo(t, a, spot, speedOf(a.kind))
     }
     case 'alert':
@@ -967,12 +979,25 @@ function stepFlock(t: Tick, a: Actor): Actor {
   // The coordinator's ruling of 2026-12-17 13:15Z: warned by the companion, it shadows you before it runs.
   if (attentionOf(t, a).state === 'warning' && !t.safe) return { ...shadow(t, a, speedOf(a.kind)), mode: 'wander' }
   const gap = distance(a.at, t.player.at)
+  // The land world: a flock keeps to its sunk pen, and bolts across it from you at a nearer distance (LAND.flockMetres).
+  if (t.level.land !== undefined && a.pen !== null) return flockInPen(t, a, gap)
   if (t.safe || gap / t.level.cellWorldMetres > FLOCK.fleeCells || gap <= EPSILON) {
     const pen = a.pen === null ? [] : penCells(t.level, a.pen)
     return { ...wander(t, a, new Set(pen)), mode: 'wander' }
   }
   const away = { x: a.at.x + ((a.at.x - t.player.at.x) / gap) * FLOCK.fleeCells * t.level.cellWorldMetres, z: a.at.z + ((a.at.z - t.player.at.z) / gap) * FLOCK.fleeCells * t.level.cellWorldMetres }
   return { ...walkTo(t, a, away, speedOf(a.kind)), mode: 'flee' }
+}
+
+function flockInPen(t: Tick, a: Actor, gap: number): Actor {
+  const pen = penCells(t.level, a.pen!)
+  const bolts = !t.safe && gap <= LAND.flockMetres && gap > EPSILON && (a.mode === 'flee' || sees(t, a.at, a.kind))
+  if (!bolts) return { ...wander(t, a, new Set(pen)), mode: 'wander' }
+  // The far corner of its pen from you, inside its wall.
+  const m = t.level.cellWorldMetres
+  const spots = pen.map((c) => cellCentreWorld(c, m))
+  const far = spots.reduce((best, p) => (distance(p, t.player.at) > distance(best, t.player.at) ? p : best))
+  return { ...walkTo(t, a, far, speedOf(a.kind)), mode: 'flee' }
 }
 
 /**
@@ -1509,8 +1534,8 @@ function aheadOfYou(t: Tick, metres: number): Vec2 {
   return { x: t.player.at.x + look.x * reach, z: t.player.at.z + look.z * reach }
 }
 
-function sees(t: Tick, from: Vec2): boolean {
-  return lineOfSight(levelColliders(t.level), from, t.player.at)
+function sees(t: Tick, from: Vec2, kind: Actor['kind'] = 'velociraptor'): boolean {
+  return animalSees(t.level, { at: from, kind }, t.player)
 }
 
 /** The world yaw that faces from `a` to `b` (forward(yaw) points along it). */

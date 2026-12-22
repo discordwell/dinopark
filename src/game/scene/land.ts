@@ -1,0 +1,413 @@
+/**
+ * The land world's ground (src/contract/land.ts) as the night's own picture: cut from the same grids the rules walk on
+ * (src/core/land/ground.ts), so a foot stands where the eye says it does. A patch every PATCH metres: the turf and its
+ * banks, the paving, the gravel and mud of the cuts, a coursed stone wall with its coping along every edge, the water, the
+ * rock past the rim; and what stands on it: boulders, bales, the yard's store, the footbridges, the culverts, the steps.
+ * Drawn with the look's stock, so the night lights and inks it as it does its own assets.
+ */
+import * as T from 'three'
+import { Cut, lookStock, random, tile, type V } from '../../assets/looks/brochure/index.ts'
+import type { LandCrossing, LandStand, LandWay } from '../../contract/land.ts'
+import { LAND } from '../../core/data/land.ts'
+import { alongWay, groundOf, noise, sampleAt, surfaceAt, type Ground } from '../../core/land/ground.ts'
+
+/** The side of one patch, metres: the view takes in or leaves out whole patches. */
+const PATCH = 24
+
+/** The inks. */
+const INK = {
+  turf: '#ffffff',
+  paving: '#fff5d5',
+  kerb: '#da8856',
+  earth: '#7d6242',
+  mud: '#6a5539',
+  gravel: '#9a9484',
+  bed: '#4b4a3c',
+  scree: '#7c6a54',
+  rock: ['#a08a6c', '#8c775c', '#b59d7a', '#7b6a55'],
+  moss: '#5f7a45',
+  wall: ['#9c8f7a', '#8a7e6b', '#a89a83', '#94876f'],
+  coping: '#d8cbb0',
+  timber: ['#8a6440', '#76532f', '#9a7450'],
+  bale: ['#d3ae5c', '#c39d4c', '#dfbd70'],
+  tin: '#7f9a94',
+  water: '#24555c',
+} as const
+
+/** A corner of a piece of ground: place, how far out of the cut, out of each surface, and both layers' heights. */
+type Corner = readonly [x: number, z: number, out: number, pave: number, earth: number, gravel: number, bed: number, top: number, floor: number]
+const OUT = 2
+const PAVE = 3
+const EARTH = 4
+const GRAVEL = 5
+const BED = 6
+const TOP = 7
+const FLOOR = 8
+
+const mix = (a: Corner, b: Corner, t: number): Corner => a.map((v, i) => v + (b[i]! - v) * t) as unknown as Corner
+
+/** A convex piece of ground split where a field is 0: the part under it and the part over it. */
+function split(piece: readonly Corner[], field: number): [Corner[], Corner[]] {
+  const under: Corner[] = []
+  const over: Corner[] = []
+  piece.forEach((a, i) => {
+    const b = piece[(i + 1) % piece.length]!
+    const inA = a[field]! < 0
+    ;(inA ? under : over).push(a)
+    if (inA !== b[field]! < 0) {
+      const c = mix(a, b, a[field]! / (a[field]! - b[field]!))
+      under.push(c)
+      over.push(c)
+    }
+  })
+  return [under.length > 2 ? under : [], over.length > 2 ? over : []]
+}
+
+export function createLand(land: Ground['land']): T.Group {
+  const g = groundOf(land)
+  const press = lookStock('breach')
+  const group = new T.Group()
+  group.name = 'look.land'
+  const { min } = land.bounds
+  const n = Math.round(PATCH / LAND.step)
+  const near = nearRim(g)
+  const fields = surfaceFields(g)
+  for (let pj = 0; pj * n < g.rows - 1; pj++) {
+    for (let pi = 0; pi * n < g.cols - 1; pi++) {
+      const x0 = min.x + pi * PATCH
+      const z0 = min.z + pj * PATCH
+      if (!near(x0 + PATCH / 2, z0 + PATCH / 2)) continue
+      const m = new Cut(press)
+      for (let j = pj * n; j < Math.min(g.rows - 1, (pj + 1) * n); j++)
+        for (let i = pi * n; i < Math.min(g.cols - 1, (pi + 1) * n); i++) square(m, g, fields, i, j)
+      const mine = (p: { x: number; z: number }): boolean => p.x >= x0 && p.x < x0 + PATCH && p.z >= z0 && p.z < z0 + PATCH
+      for (const e of g.edges) if (mine({ x: (e.a.x + e.b.x) / 2, z: (e.a.z + e.b.z) / 2 })) wall(m, g, e)
+      for (const s of land.stands) if (mine(s.at)) stand(m, g, s)
+      for (const c of land.crossings) if (mine(c.a)) c.kind === 'deck' ? footbridge(m, c) : culvert(m, c)
+      for (const w of land.ways) if (mine({ x: w.at[0]![0], z: w.at[0]![1] })) {
+        if (w.kind === 'stream') water(m, w)
+        if (w.kind === 'steps') steps(m, w)
+      }
+      const mesh = m.finish(false)
+      mesh.name = `patch:land:${pi},${pj}`
+      mesh.geometry.computeBoundingSphere()
+      group.add(mesh)
+    }
+  }
+  return group
+}
+
+/** Whether a patch's middle can come into view from inside the rim. */
+function nearRim(g: Ground): (x: number, z: number) => boolean {
+  const { rim } = g.land
+  return (x, z) => rim.some((a, i) => alongWay({ at: [[a.x, a.z, 0], [rim[(i + 1) % rim.length]!.x, rim[(i + 1) % rim.length]!.z, 0]] }, x, z).d < 34 + PATCH) || insideOf(rim, x, z)
+}
+
+function insideOf(rim: Ground['land']['rim'], x: number, z: number): boolean {
+  let inside = false
+  for (let i = 0, j = rim.length - 1; i < rim.length; j = i++) {
+    const [a, b] = [rim[i]!, rim[j]!]
+    if (a.z > z !== b.z > z && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside
+  }
+  return inside
+}
+
+/** Metres out of each kind of ground at every node: paving, trodden earth, gravel, the streams' beds. */
+function surfaceFields(g: Ground): { readonly pave: Float32Array; readonly earth: Float32Array; readonly gravel: Float32Array; readonly bed: Float32Array } {
+  const make = (): Float32Array => new Float32Array(g.cols * g.rows).fill(9)
+  const fields = { pave: make(), earth: make(), gravel: make(), bed: make() }
+  const { min } = g.land.bounds
+  for (const w of g.land.ways) {
+    const field = w.kind === 'walk' ? fields.pave : w.kind === 'track' ? fields.earth : w.kind === 'stream' ? fields.bed : fields.gravel
+    const reach = w.half + 3
+    const xs = w.at.map((p) => p[0])
+    const zs = w.at.map((p) => p[1])
+    const [i0, i1] = [Math.max(0, Math.floor(Math.min(...xs) - reach - min.x)), Math.min(g.cols - 1, Math.ceil(Math.max(...xs) + reach - min.x))]
+    const [j0, j1] = [Math.max(0, Math.floor(Math.min(...zs) - reach - min.z)), Math.min(g.rows - 1, Math.ceil(Math.max(...zs) + reach - min.z))]
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const d = alongWay(w, min.x + i, min.z + j).d - w.half - (w.kind === 'stream' ? 0.9 : 0)
+        const k = j * g.cols + i
+        // A trodden edge is ragged.
+        field[k] = Math.min(field[k]!, w.kind === 'walk' ? d : d + (noise(i / 2.3, j / 2.3) - 0.5) * 0.7)
+      }
+  }
+  for (const p of g.land.pits) {
+    if (p.pen !== undefined) continue
+    const [i0, i1, j0, j1] = [p.box.min.x - min.x - 3, p.box.max.x - min.x + 3, p.box.min.z - min.z - 3, p.box.max.z - min.z + 3].map(Math.round) as [number, number, number, number]
+    for (let j = Math.max(0, j0); j <= Math.min(g.rows - 1, j1); j++)
+      for (let i = Math.max(0, i0); i <= Math.min(g.cols - 1, i1); i++) {
+        const [x, z] = [min.x + i, min.z + j]
+        const d = Math.max(p.box.min.x - x, x - p.box.max.x, p.box.min.z - z, z - p.box.max.z)
+        fields.gravel[j * g.cols + i] = Math.min(fields.gravel[j * g.cols + i]!, d)
+      }
+  }
+  return fields
+}
+
+const steep = (a: V, b: V, c: V): number => {
+  const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+  const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]
+  const [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]
+  return Math.abs(ny) / Math.max(1e-9, Math.hypot(nx, ny, nz))
+}
+
+/** One metre square of ground, cut along the edge and along each surface's own line. */
+function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: number, j: number): void {
+  const { min } = g.land.bounds
+  const corner = (di: number, dj: number): Corner => {
+    const k = (j + dj) * g.cols + i + di
+    return [min.x + i + di, min.z + j + dj, g.out[k]!, f.pave[k]!, f.earth[k]!, f.gravel[k]!, f.bed[k]!, g.top[k]!, g.floor[k]!]
+  }
+  // Wound so a face looks up.
+  const whole = [corner(0, 0), corner(0, 1), corner(1, 1), corner(1, 0)]
+  const jitter = noise(i * 0.71 + 5, j * 0.83)
+  const lay = (piece: readonly Corner[], layer: number, surface: number, ink: string): void => {
+    if (piece.length < 3) return
+    m.surface = surface
+    const at = (c: Corner): V => [c[0], c[layer]!, c[1]]
+    for (let k = 2; k < piece.length; k++) m.tri(ink, at(piece[0]!), at(piece[k - 1]!), at(piece[k]!))
+  }
+  const [cut, top] = split(whole, OUT)
+  if (top.length > 0) {
+    const [paved, rest] = split(top, PAVE)
+    lay(paved, TOP, tile.walk, INK.paving)
+    const [trod, wild] = split(rest, EARTH)
+    lay(trod, TOP, tile.paddock, INK.earth)
+    const [bed, dry] = split(wild, BED)
+    lay(bed, TOP, tile.paddock, INK.bed)
+    if (dry.length > 0) {
+      const [a, b, c] = dry.map((q): V => [q[0], q[TOP], q[1]]) as [V, V, V]
+      const up = steep(a, b, c)
+      if (up > 0.8) lay(dry, TOP, tile.lawn, INK.turf)
+      else if (up > 0.68) lay(dry, TOP, tile.paddock, jitter > 0.5 ? INK.moss : INK.scree)
+      else lay(dry, TOP, tile.paddock, INK.rock[Math.floor(jitter * 4) % 4]!)
+    }
+  }
+  if (cut.length > 0) {
+    const [bed, dry] = split(cut, BED)
+    lay(bed, FLOOR, tile.paddock, INK.bed)
+    const [road, floor] = split(dry, GRAVEL)
+    lay(road, FLOOR, tile.paddock, INK.gravel)
+    lay(floor, FLOOR, tile.paddock, jitter > 0.72 ? INK.moss : INK.mud)
+  }
+}
+
+/** A metre of a cut's wall: courses of stone, no two in one plane, and a pale coping along the top. */
+function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
+  const [ux, uz] = [e.b.x - e.a.x, e.b.z - e.a.z]
+  const l = Math.hypot(ux, uz)
+  if (l < 1e-3) return
+  // Toward the cut: whichever side of the line lies in it.
+  let [nx, nz] = [-uz / l, ux / l]
+  const mid = { x: (e.a.x + e.b.x) / 2, z: (e.a.z + e.b.z) / 2 }
+  if (sampleAt(g, mid.x + nx * 0.3, mid.z + nz * 0.3).out > sampleAt(g, mid.x - nx * 0.3, mid.z - nz * 0.3).out) [nx, nz] = [-nx, -nz]
+  // A culvert's mouth stands open in it.
+  const mouth = g.land.crossings.find((c) => c.kind === 'pipe' && across(c, mid) < c.half + 0.25)
+  const from = mouth === undefined ? e.low - 0.15 : mouth.lower + LAND.pipeHigh + 0.1
+  const r = random(Math.round(mid.x * 71 + mid.z * 1289))
+  const course = 0.55
+  m.surface = tile.outcrop
+  const at = (t: number, y: number, o: number): V => [e.a.x + ux * t + nx * o, y, e.a.z + uz * t + nz * o]
+  const face = (ink: string, y0: number, y1: number, o: number, lean = 0): void => {
+    // Seen from the cut: wound toward it whichever way the line runs.
+    const quad: [V, V, V, V] = [at(-0.02, y0, o), at(1.02, y0, o), at(1.02, y1, o + lean), at(-0.02, y1, o + lean)]
+    m.quad(ink, ...quad)
+  }
+  for (let y = from, k = 0; y < e.high - 0.05; y += course, k++) {
+    const y1 = Math.min(e.high, y + course)
+    const out = 0.05 + 0.07 * ((k + Math.floor(mid.x + mid.z)) % 2) + 0.03 * r()
+    face(INK.wall[Math.floor(r() * 4)]!, y + 0.03, y1 - 0.02, out)
+    // The dark joint under each course.
+    m.quad('#2c2820', at(-0.02, y - 0.02, 0), at(1.02, y - 0.02, 0), at(1.02, y + 0.03, out), at(-0.02, y + 0.03, out))
+  }
+  const c = 0.17
+  const [i, o] = [-0.34, 0.16]
+  const top = e.high + 0.06
+  m.quad(INK.coping, at(-0.02, top - c, o), at(1.02, top - c, o), at(1.02, top, o), at(-0.02, top, o))
+  m.quad(INK.coping, at(-0.02, top, o), at(1.02, top, o), at(1.02, top, i), at(-0.02, top, i))
+}
+
+const across = (c: LandCrossing, p: { x: number; z: number }): number => {
+  const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
+  const t = ((p.x - c.a.x) * ux + (p.z - c.a.z) * uz) / (ux * ux + uz * uz)
+  return t < -0.05 || t > 1.05 ? Infinity : Math.hypot(p.x - c.a.x - ux * t, p.z - c.a.z - uz * t)
+}
+
+/** What stands on the ground, at the height of the ground under it. */
+function stand(m: Cut, g: Ground, s: LandStand): void {
+  const y = surfaceAt(g, s.at.x, s.at.z)
+  const r = random(Math.round(s.at.x * 97 + s.at.z * 3571))
+  if (s.kind === 'rock') return boulder(m, s, y, r)
+  if (s.kind === 'stack') return bales(m, s, y, r)
+  if (s.kind === 'shed') return shed(m, s, y)
+}
+
+/** A boulder: a broken prism in three rings, its top worn pale and a little mossed. */
+function boulder(m: Cut, s: LandStand, y: number, r: () => number): void {
+  const sides = 7
+  const rings: [number, number][] = [[-0.5, 1.02], [0.42, 1.06], [0.82, 0.74], [1, 0.34]]
+  const turn = Array.from({ length: sides }, () => 0.8 + 0.36 * r())
+  const lift = Array.from({ length: sides }, () => 0.84 + 0.3 * r())
+  m.surface = tile.outcrop
+  m.at([s.at.x, y, s.at.z], s.yaw, () => {
+    const loop = rings.map(([h, w], k) => Array.from({ length: sides }, (_, i): V => {
+      const a = (i / sides) * 2 * Math.PI + k * 0.21
+      const wide = s.radius * w * turn[i]!
+      return [Math.sin(a) * wide, h <= 0 ? -0.6 : h * s.top * (k === 3 ? 1 : lift[i]!), Math.cos(a) * wide]
+    }))
+    for (let k = 1; k < loop.length; k++)
+      for (let i = 0; i < sides; i++) {
+        const j = (i + 1) % sides
+        const [a, b, c, d] = [loop[k - 1]![i]!, loop[k - 1]![j]!, loop[k]![j]!, loop[k]![i]!]
+        const ink = k === 3 && r() > 0.4 ? INK.moss : INK.rock[Math.floor(r() * 4)]!
+        m.tri(ink, a, b, c)
+        m.tri(INK.rock[Math.floor(r() * 4)]!, a, c, d)
+      }
+    const crown = loop[3]!
+    for (let i = 1; i < sides - 1; i++) m.tri(i % 2 ? INK.moss : INK.rock[2], crown[0]!, crown[i]!, crown[i + 1]!)
+  })
+}
+
+/** Feed bales as the keepers leave them: two courses, the upper one short, a sheet of tin thrown over a tall stack. */
+function bales(m: Cut, s: LandStand, y: number, r: () => number): void {
+  m.surface = tile.enamel
+  const [w, h, d] = [1.15, 0.62, 0.8]
+  m.at([s.at.x, y, s.at.z], s.yaw, () => {
+    const courses = Math.max(1, Math.round(s.top / h))
+    for (let k = 0; k < courses; k++)
+      for (const x of [-0.6, 0.6])
+        for (const z of [-0.42, 0.42]) {
+          if (k > 0 && k === courses - 1 && x > 0 && z > 0) continue
+          const ink = INK.bale[Math.floor(r() * 3)]!
+          const [ox, oz] = [x + 0.06 * (r() - 0.5), z + 0.05 * (r() - 0.5)]
+          m.box(ink, ox, k * h + h / 2, oz, w, h - 0.04, d)
+          for (const t of [-0.3, 0.3]) m.box('#6b5a34', ox + t, k * h + h / 2, oz, 0.05, h, d + 0.03)
+        }
+    if (s.top > 1.6) m.at([0, courses * h + 0.05, 0], 0.1, () => m.box(INK.tin, 0, 0, 0, 2.7, 0.07, 1.9), 1, 0.06)
+  })
+}
+
+/** The yard's store: a boarded hut under a tin roof, its door ajar on the dark. */
+function shed(m: Cut, s: LandStand, y: number): void {
+  const [w, h, d] = [s.radius * 0.86, 2.5, s.radius * 0.72]
+  m.at([s.at.x, y, s.at.z], s.yaw, () => {
+    m.surface = tile.enamel
+    const boards = 7
+    for (const [side, len, turn] of [[d, w, 0], [d, w, Math.PI], [w, d, Math.PI / 2], [w, d, -Math.PI / 2]] as const)
+      m.at([0, 0, 0], turn, () => {
+        for (let i = 0; i < boards; i++) {
+          const bw = (2 * len) / boards
+          m.box(INK.timber[(i * 5 + Math.round(turn * 2)) % 3 < 0 ? 0 : Math.abs((i * 5 + Math.round(turn * 2)) % 3)]!, -len + (i + 0.5) * bw, h / 2 - 0.1, side, bw - 0.05, h + (i % 2) * 0.05, 0.08)
+        }
+      })
+    m.at([0, h, 0], 0, () => {
+      m.box(INK.tin, 0, 0.1, 0, 2 * w + 0.7, 0.09, 2 * d + 0.8)
+      for (let i = -4; i <= 4; i++) m.box('#5f766f', (i * (2 * w + 0.5)) / 9, 0.17, 0, 0.07, 0.07, 2 * d + 0.8)
+    }, 1, 0, 0.12)
+    m.box('#14120e', -w * 0.35, 1.02, d + 0.05, 0.95, 2.0, 0.06)
+    m.at([-w * 0.35 - 0.46, 1.02, d + 0.1], -0.9, () => m.box(INK.timber[1], 0.46, 0, 0, 0.92, 2, 0.07))
+  })
+}
+
+/** A guests' footbridge: planks on two beams, posts and two rails a side, its trestles down in the cut. */
+function footbridge(m: Cut, c: LandCrossing): void {
+  const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
+  const l = Math.hypot(ux, uz)
+  const yaw = Math.atan2(ux, uz)
+  m.surface = tile.enamel
+  m.at([(c.a.x + c.b.x) / 2, c.upper, (c.a.z + c.b.z) / 2], yaw, () => {
+    const planks = Math.round(l / 0.42)
+    for (let i = 0; i < planks; i++) {
+      const z = -l / 2 + ((i + 0.5) * l) / planks
+      m.box(INK.timber[(i * 7) % 3]!, 0.03 * ((i * 5) % 3 - 1), 0.0, z, c.half * 2 + 0.36, 0.09, l / planks - 0.05)
+    }
+    for (const s of [-1, 1]) {
+      m.box(INK.timber[1], s * (c.half - 0.1), -0.22, 0, 0.22, 0.32, l)
+      const posts = Math.max(2, Math.round(l / 2.3))
+      for (let i = 0; i <= posts; i++) m.box(INK.timber[0], s * (c.half + 0.12), 0.5, -l / 2 + (i * l) / posts, 0.13, 1.16, 0.13)
+      m.box(INK.timber[2], s * (c.half + 0.12), 1.06, 0, 0.16, 0.09, l + 0.1)
+      m.box(INK.timber[2], s * (c.half + 0.12), 0.58, 0, 0.07, 0.12, l)
+    }
+    const trestles = Math.max(1, Math.floor(l / 7))
+    for (let i = 1; i <= trestles; i++) {
+      const z = -l / 2 + (i * l) / (trestles + 1)
+      if (l < 11) break
+      const deep = c.upper - c.lower + 0.4
+      for (const s of [-1, 1]) m.beam(INK.timber[1], [s * (c.half - 0.1), -0.3, z], [s * (c.half + 0.35), -deep, z], 0.2)
+      m.beam(INK.timber[0], [-(c.half - 0.05), -0.5, z], [c.half + 0.25, -deep + 0.3, z], 0.1)
+    }
+  })
+}
+
+/** A culvert: a brick bore under the path, dark, with a ring of stone at each mouth. */
+function culvert(m: Cut, c: LandCrossing): void {
+  const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
+  const l = Math.hypot(ux, uz)
+  const [w, h] = [c.half, LAND.pipeHigh]
+  m.at([(c.a.x + c.b.x) / 2, c.lower, (c.a.z + c.b.z) / 2], Math.atan2(ux, uz), () => {
+    // Its section: the floor, two sides, two haunches, the crown.
+    const ring: [number, number][] = [[-w, 0], [-w, h * 0.55], [-w * 0.55, h * 0.93], [w * 0.55, h * 0.93], [w, h * 0.55], [w, 0]]
+    const rows = Math.round(l / 1.1)
+    m.surface = tile.outcrop
+    for (let i = 0; i < rows; i++) {
+      const [z0, z1] = [-l / 2 + (i * l) / rows, -l / 2 + ((i + 1) * l) / rows]
+      for (let k = 0; k + 1 < ring.length; k++) {
+        const [[x0, y0], [x1, y1]] = [ring[k]!, ring[k + 1]!]
+        const ink = ['#5d4a3c', '#6b5545', '#54443a'][(i + k) % 3]!
+        m.quad(ink, [x0, y0, z0], [x0, y0, z1], [x1, y1, z1], [x1, y1, z0])
+      }
+      m.quad(i % 2 ? '#3a3b33' : '#424338', [-w, 0.02, z1], [w, 0.02, z1], [w, 0.02, z0], [-w, 0.02, z0])
+    }
+    // The mouths: wedges of pale stone round the bore, standing proud of the wall.
+    const end = [-l / 2 + 1.05, l / 2 - 1.05]
+    for (const [i, z] of end.entries()) {
+      const o = i === 0 ? -1 : 1
+      for (let k = 0; k + 1 < ring.length; k++) {
+        const [[x0, y0], [x1, y1]] = [ring[k]!, ring[k + 1]!]
+        const out = (x: number, y: number): [number, number] => [x * 1.34, y === 0 ? 0 : y * 1.12 + 0.24]
+        const [[a0, b0], [a1, b1]] = [out(x0, y0), out(x1, y1)]
+        const ink = k % 2 ? INK.coping : INK.wall[2]
+        m.quad(ink, [x0, y0, z + o * 0.3], [a0, b0, z + o * 0.3], [a1, b1, z + o * 0.3], [x1, y1, z + o * 0.3])
+        m.quad(INK.wall[1], [a0, b0, z + o * 0.3], [a0, b0, z - o * 0.1], [a1, b1, z - o * 0.1], [a1, b1, z + o * 0.3])
+        m.quad('#3f362c', [x0, y0, z + o * 0.3], [x1, y1, z + o * 0.3], [x1, y1, z - o * 0.1], [x0, y0, z - o * 0.1])
+      }
+    }
+  })
+}
+
+/** The water: a dark strip that catches the sky, lying in its bed. */
+function water(m: Cut, w: LandWay): void {
+  m.surface = tile.moat
+  const wide = w.half + LAND.waterMetres / LAND.streamSlope
+  const left: V[] = []
+  const right: V[] = []
+  w.at.forEach(([x, z, y], i) => {
+    const [px, pz] = w.at[Math.max(0, i - 1)]!
+    const [qx, qz] = w.at[Math.min(w.at.length - 1, i + 1)]!
+    const l = Math.hypot(qx - px, qz - pz)
+    const [nx, nz] = [-(qz - pz) / l, (qx - px) / l]
+    left.push([x + nx * wide, y + LAND.waterMetres, z + nz * wide])
+    right.push([x - nx * wide, y + LAND.waterMetres, z - nz * wide])
+  })
+  for (let i = 0; i + 1 < left.length; i++) m.quad(INK.water, left[i]!, left[i + 1]!, right[i + 1]!, right[i]!)
+}
+
+/** Steps of stone laid on a cut's ramp: a tread every rise of 0.3 m, its nose pale. */
+function steps(m: Cut, w: LandWay): void {
+  m.surface = tile.outcrop
+  for (let k = 0; k + 1 < w.at.length; k++) {
+    const [[ax, az, ay], [bx, bz, by]] = [w.at[k]!, w.at[k + 1]!]
+    const treads = Math.round(Math.abs(by - ay) / 0.3)
+    if (treads === 0) continue
+    const l = Math.hypot(bx - ax, bz - az)
+    const yaw = Math.atan2(bx - ax, bz - az)
+    for (let i = 0; i < treads; i++) {
+      const t = (i + 0.5) / treads
+      m.at([ax + (bx - ax) * t, ay + (by - ay) * ((i + 1) / treads) - 0.12, az + (bz - az) * t], yaw, () => {
+        m.box(INK.wall[i % 4]!, 0, -0.12, 0, w.half * 2 - 0.1, 0.38, l / treads + 0.02)
+        m.box(INK.coping, 0, 0.09, by > ay ? -l / treads / 2 + 0.07 : l / treads / 2 - 0.07, w.half * 2 - 0.1, 0.05, 0.14)
+      })
+    }
+  }
+}

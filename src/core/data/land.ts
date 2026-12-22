@@ -1,0 +1,44 @@
+/**
+ * The land world's one table of constants (src/contract/land.ts). Every number a [guess] of the lane's, tried by playing,
+ * reversible; read only under `BreachLevel.land`. Metres, metres a second and shares.
+ */
+export const LAND = {
+  /** The grids' step. The rules and the picture read the same grids. */
+  step: 1,
+  /** A cut's floor: a keeper stands in it and a guest over it; a standing man's eye (1.65) is under its edge. */
+  cutMetres: 2.4,
+  /** Spoil: level ground this far out from a way or a cut, then up at `slope` (29 degrees: walked, not run) to its crest. */
+  bank: { shoulder: 0.9, slope: 0.56, crest: 2.3, more: 1.1, every: 19 },
+  /** The rock past the rim: it starts at the rim and goes up at `slope` to `high`. */
+  cliff: { slope: 2.1, high: 6.5, every: 5, rough: 1.3 },
+  /** The stream's banks: up from its bed at this slope. */
+  streamSlope: 0.62,
+  /** Water stands this deep over a stream's bed. */
+  waterMetres: 0.32,
+  /** An edge higher over your feet than this is not stepped up; lower, it is ground. */
+  stepUp: 0.5,
+  /** Dropping off an edge: metres a second down, and past `loud` metres the landing is heard as a run is. */
+  drop: { speed: 7.5, loud: 1.2 },
+  /** The eye's height standing, crouched and in a culvert; it moves between them at `ease` metres a second. */
+  eye: { stand: 1.65, crouch: 0.95, pipe: 0.8, ease: 4 },
+  /** What an animal looks for: the top of your head, a hand under the eye's height. */
+  headUnderEye: 0.1,
+  /** A hunter's eye over its feet. */
+  hunterEye: 1.35,
+  /** Climbing at a grade of 1 would leave this share of your pace; a stair or a bank between. */
+  climb: { share: 0.45, least: 0.55 },
+  /** The share of the pace each ground leaves (`LandSurface`). */
+  pace: { paving: 1, gravel: 1, earth: 0.92, grass: 0.78, mud: 0.78, water: 0.6, thicket: 0.6, planks: 1 },
+  /** A pack on its round sees ahead: past `near` metres only within `half` degrees of the way it faces. Nearer, all round (it hears you breathe). */
+  view: { half: 75, near: 5 },
+  /** Standing upright on a crest `over` metres or more above the animal, you are seen from this much farther in the dark. */
+  skyline: { over: 1.2, share: 1.5 },
+  /** In a thicket you are hidden from anything farther than this. */
+  thicketMetres: 3.5,
+  /** A lamp's pool: how far from its foot you stand lit, with nothing between you and its head. */
+  lamp: { metres: 8.5, head: 4.6 },
+  /** The culvert's inside height. */
+  pipeHigh: 1.35,
+  /** A flock in a sunk pen bolts from you at this many metres, and stays in its pen. */
+  flockMetres: 13,
+} as const

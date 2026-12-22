@@ -1,0 +1,76 @@
+/**
+ * The pairs that walk a round through the zone (`LandLevel.rounds`): where each stands at a tick, whether it has stopped to
+ * look and listen and which way it then turns its head. A round is the same every time, so one watch teaches it.
+ */
+import type { PackId } from '../../contract/ids.ts'
+import type { LandRound } from '../../contract/land.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import { HOLDER } from '../data/room.ts'
+import { TICK_SECONDS } from '../data/scale.ts'
+import { add, distance, dot, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import * as exact from '../geom/exactMath.ts'
+
+export const roundOf = (level: Pick<BreachLevel, 'land'>, pack: PackId | null): LandRound | undefined =>
+  pack === null ? undefined : level.land?.rounds.find((r) => r.pack === pack)
+
+export interface OnRound {
+  readonly at: Vec2
+  /** Stood still here, looking round: the way its head is turned. Absent: walking. */
+  readonly looks?: number
+}
+
+/** How a round goes in time: each leg's start and end, seconds, with the stop at its first point before it. */
+interface Leg {
+  readonly from: Vec2
+  readonly to: Vec2
+  readonly stop: number
+  readonly start: number
+  readonly end: number
+}
+const memo = new WeakMap<LandRound, { readonly legs: readonly Leg[]; readonly seconds: number }>()
+
+export function legsOf(round: LandRound): { readonly legs: readonly Leg[]; readonly seconds: number } {
+  let m = memo.get(round)
+  if (m === undefined) {
+    let t = 0
+    const legs = round.ring.map((from, i): Leg => {
+      const to = round.ring[(i + 1) % round.ring.length]!
+      const stop = round.stops.find((s) => s.at === i)?.seconds ?? 0
+      const start = t
+      t += stop + distance(from, to) / round.speed
+      return { from, to, stop, start, end: t }
+    })
+    m = { legs, seconds: t }
+    memo.set(round, m)
+  }
+  return m
+}
+
+/** Where the i-th of a pair is on its round at `tick`: the second HOLDER.gapMetres behind the first. */
+export function onRound(round: LandRound, i: number, tick: number): OnRound {
+  const { legs, seconds } = legsOf(round)
+  const t0 = tick * TICK_SECONDS - (i * HOLDER.gapMetres) / round.speed
+  const t = ((t0 % seconds) + seconds) % seconds
+  const leg = legs.find((l) => t < l.end) ?? legs[legs.length - 1]!
+  const past = t - leg.start
+  if (past < leg.stop) {
+    // Its head goes from the way it came round to one side, then the other: forward along the next leg in the middle.
+    const next = sub(leg.to, leg.from)
+    const on = exact.atan2(-next.x, -next.z)
+    return { at: leg.from, looks: on + exact.sin((past / leg.stop) * 2 * Math.PI) * 1.15 * (i % 2 === 0 ? 1 : -1) }
+  }
+  const d = distance(leg.from, leg.to)
+  return { at: d === 0 ? leg.from : add(leg.from, scale(sub(leg.to, leg.from), Math.min(1, ((past - leg.stop) * round.speed) / d))) }
+}
+
+/** The point of its round nearest `p`: the ground a warned pair holds to. */
+export function nearestOnRound(round: LandRound, p: Vec2): Vec2 {
+  let best = round.ring[0]!
+  round.ring.forEach((a, i) => {
+    const ab = sub(round.ring[(i + 1) % round.ring.length]!, a)
+    const l2 = dot(ab, ab)
+    const q = l2 === 0 ? a : add(a, scale(ab, Math.max(0, Math.min(1, dot(sub(p, a), ab) / l2))))
+    if (distance(q, p) < distance(best, p)) best = q
+  })
+  return best
+}

@@ -11,6 +11,7 @@ import type { RoomHatch, RoomLevel } from '../../contract/room.ts'
 import { HOLDER, ROOM } from '../data/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
+import { nearestOnRound, onRound, roundOf } from '../land/rounds.ts'
 import { add, distance, dot, forward, length, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 
 /** The pen of the room's zone `pack` holds, if it holds one. */
@@ -39,7 +40,10 @@ export function alongRing(ring: readonly Vec2[], s: number): Vec2 {
  * 09 rule 3: where the i-th of a held pen's pair is at `tick` on its round, the ring walked once every `roundSeconds`,
  * the second HOLDER.gapMetres behind the first. Null for any other pack.
  */
-export function holderSpot(level: Pick<BreachLevel, 'room'>, pack: PackId, i: number, tick: number): Vec2 | null {
+export function holderSpot(level: Pick<BreachLevel, 'room' | 'land'>, pack: PackId, i: number, tick: number): Vec2 | null {
+  // The land world (src/contract/land.ts): a pair that walks a round through the zone.
+  const walks = roundOf(level, pack)
+  if (walks !== undefined) return onRound(walks, i, tick).at
   const h = holderOf(level, pack)?.holder
   if (h === undefined) return null
   const speed = ringLength(h.ring) / h.roundSeconds
@@ -50,7 +54,9 @@ export function holderSpot(level: Pick<BreachLevel, 'room'>, pack: PackId, i: nu
  * 09 rule 3, a hunter's sight (HUNTER_SIGHT.tetherMetres): a held pen's ground is its round, so the place a warned holder
  * holds to is the point of its round nearest you, not its pen's corner cell. Null for any other pack.
  */
-export function holderHome(level: Pick<BreachLevel, 'room'>, pack: PackId, player: Vec2): Vec2 | null {
+export function holderHome(level: Pick<BreachLevel, 'room' | 'land'>, pack: PackId, player: Vec2): Vec2 | null {
+  const walks = roundOf(level, pack)
+  if (walks !== undefined) return nearestOnRound(walks, player)
   const ring = holderOf(level, pack)?.holder?.ring
   if (ring === undefined) return null
   const near = ring.map((a, i) => nearestOnSegment(player, a, ring[(i + 1) % ring.length]!))

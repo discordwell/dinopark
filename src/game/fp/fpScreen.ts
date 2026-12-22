@@ -21,6 +21,7 @@ import { createMovingLights, createNightAir, createNightLight, entityLights, han
 import { createMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
+import { createLand } from '../scene/land.ts'
 import { createFenceWire, createRailCap, FENCE_WIRE_NAME, RAIL_CAP_NAME } from '../scene/railCap.ts'
 import { createFarPoints, heliPoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
@@ -169,6 +170,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // The walk's life and the meadow's flowers are drawn instanced by asset and variant, as the builder draws them.
   const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look, instanced: new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'plant.meadow']) })
   still.sync(stillViews)
+  // The land world (src/contract/land.ts): the ground itself, with its walls, water, rock and bridges, in place of the lawn.
+  const ground = scenery.land === undefined ? [] : [...createLand(scenery.land).children]
+  if (ground.length > 0) sceneryGroup.add(...ground)
   const kerb = night ? createKerb(scenery.entities) : null
   if (kerb && night) {
     night.apply(kerb, 'kerb')
@@ -326,6 +330,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
 
       const far = DRAW_METRES[view.lighting]
       for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far
+      // Below ground the keepers' room is its own space: the yard's floor over it is not drawn from under it.
+      if (view.room?.below === true) for (const patch of ground) patch.visible = false
       if (night) hideFarMoving(movingGroup, camera.position)
 
       // A hand-lamp behind shutters is only a mark (R88).
@@ -381,6 +387,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
           ;(o.material as T.Material).dispose()
         })
       }
+      for (const patch of ground) (patch as T.Mesh).geometry.dispose()
       if (cables) {
         cables.removeFromParent()
         cables.traverse((o) => {

@@ -6,6 +6,7 @@
  *
  * World positions are metres: x east, y up, z south.
  */
+import type { LandLevel } from './land.ts'
 import type { AssetName, ClipName } from './asset-names.ts'
 import type { PlacedBuilding, Refusal, RegulationOverlay } from './builder.ts'
 import type { FenceTier, PackSpecies, SpeciesId, Terrain } from './park.ts'
@@ -593,6 +594,8 @@ export interface RailCap {
    * the cap alone (a rail, glass, a gate, the site's edge).
    */
   readonly wire?: 'mesh' | 'strands'
+  /** The land world (src/contract/land.ts): how high its foot stands. Absent: 0. */
+  readonly foot?: number
 }
 
 /** R214: a post of a gate in a ground's fence, at the end of a leaf by the gap: it stands RAIL_CAP.gatePost high, its lamp lit. */
@@ -632,6 +635,8 @@ export interface SceneryView {
    * the map's night, so no banner or bunting stands before them.
    */
   readonly life?: { readonly laid: readonly EntityView[]; readonly down: readonly string[] }
+  /** The land world (src/contract/land.ts): the ground itself, drawn by src/game/scene/land.ts in place of the lawn. Absent: the flat night. */
+  readonly land?: LandLevel
 }
 
 // ---------------------------------------------------------------- the builder

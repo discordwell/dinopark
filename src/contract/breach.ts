@@ -3,6 +3,7 @@
  * per-tick input and the events a tick emits. `advanceBreach(act, input)` steps it at 30 Hz.
  * Positions are world metres on the ground plane (Vec2: x east, z south).
  */
+import type { LandFooting } from './land.ts'
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -82,6 +83,8 @@ export interface PlayerState {
   readonly fireHeld?: true
   /** Metres of asked travel stopped short in a row (`blocked`, sound's ask of 03:40Z). Absent: the last step went. */
   readonly stoppedMetres?: number
+  /** The land world (src/contract/land.ts): how high your feet stand and your eye over them. Absent: the flat night, or not yet stepped. */
+  readonly land?: LandFooting
 }
 
 /** What an actor is doing (section 10). Every actor is in exactly one state. */
@@ -106,6 +109,8 @@ export interface Actor {
   readonly id: ActorId
   readonly kind: SpeciesId | PackSpecies
   readonly at: Vec2
+  /** The land world (src/contract/land.ts): how high its feet stand. Absent: the flat night. */
+  readonly foot?: number
   readonly facing: number
   readonly mode: ActorMode
   /** Seconds in this mode, or until it ends; the mode says which. */

@@ -8,9 +8,10 @@ import { BODY } from '../data/animals.ts'
 import { BITE } from '../data/opening.ts'
 import { SPECIES } from '../data/species.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
-import { moveCircle } from '../geom/move.ts'
+import { moveCircle, type Blocks } from '../geom/move.ts'
+import { stepOnLand } from '../land/walk.ts'
 import { walkBelow } from './roomPlace.ts'
-import { collidersIn } from '../geom/colliders.ts'
+import { collidersIn, type ColliderSet } from '../geom/colliders.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { add, distance, dot, forward, length, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -18,6 +19,8 @@ import * as exact from '../geom/exactMath.ts'
 /** One tick of movement with `moveCircle` against `levelColliders(level)`. Returns the new player and the cells walked. */
 export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number): { readonly player: PlayerState; readonly walkedCells: number } {
   // r74, R21: at night the ground under you sets your pace; a keeper tunnel's floor is firm.
+  // The land world (src/contract/land.ts): the ground under your feet and its slope set your pace, in a culvert you are bent double.
+  if (level.land !== undefined && player.underground === null) return stepOnLand(level, player, input, dt)
   const ground = player.underground === null ? groundSpeedAt(level, player.at) : GROUND.firm
   const { yaw, pitch, dir, stance, sprintLeft, metres: flat } = stride(player, input, dt)
   const metres = flat * ground
@@ -90,13 +93,19 @@ function walkAboveGround(level: BreachLevel, from: Vec2, delta: Vec2, use: boole
     const tunnel = level.tunnels.find((t) => t.open && (t.hatch === cell || t.labDoor === cell))
     if (tunnel) return { at: from, underground: tunnel.pen }
   }
-  const set = levelColliders(level)
-  const step = roundPosts(level, from, delta)
-  const { position } = moveCircle(set, from, step, PLAYER.radius)
+  return { at: clampToBounds(level, slideStep(levelColliders(level), from, delta)), underground: null }
+}
+
+const blocksMove: Blocks = (c) => c.blocksMove
+
+/** One step of a walker against what `blocks` it: round posts, along walls and round their ends (the feel lane). */
+export function slideStep(set: ColliderSet, from: Vec2, delta: Vec2, blocks: Blocks = blocksMove): Vec2 {
+  const step = roundPosts(set, from, delta, blocks)
+  const { position } = moveCircle(set, from, step, PLAYER.radius, blocks)
   // The feel lane, round two (step 4): stopped near a wall's end, the step turns along the wall toward it.
-  const turned = roundCorner(set, from, step, position) ?? slideAlong(set, from, step, position)
-  const round = turned === null ? position : moveCircle(set, from, turned, PLAYER.radius).position
-  return { at: clampToBounds(level, distance(from, round) > distance(from, position) ? round : position), underground: null }
+  const turned = roundCorner(set, from, step, position, blocks) ?? slideAlong(set, from, step, position, blocks)
+  const round = turned === null ? position : moveCircle(set, from, turned, PLAYER.radius, blocks).position
+  return distance(from, round) > distance(from, position) ? round : position
 }
 
 /**
@@ -108,10 +117,10 @@ function walkAboveGround(level: BreachLevel, from: Vec2, delta: Vec2, use: boole
  * as round a post. At an inside corner the turned step meets the other wall and stops there:
  * the caller keeps whichever step went farther.
  */
-function roundCorner(set: ReturnType<typeof levelColliders>, from: Vec2, step: Vec2, reached: Vec2): Vec2 | null {
+function roundCorner(set: ColliderSet, from: Vec2, step: Vec2, reached: Vec2, blocks: Blocks): Vec2 | null {
   const metres = length(step)
   if (metres === 0 || dot(sub(reached, from), step) / metres >= metres / 2) return null
-  const best = faceHit(set, reached, step)
+  const best = faceHit(set, reached, step, blocks)
   if (best === null) return null
   const axis = sub(best.b, best.a)
   const span = length(axis)
@@ -126,7 +135,7 @@ function roundCorner(set: ReturnType<typeof levelColliders>, from: Vec2, step: V
   const end = toB ? best.b : best.a
   const r = PLAYER.radius
   const past = add(end, scale(u, (toB ? 1 : -1) * (r + best.half + 0.05)))
-  const there = collidersIn(set, { min: { x: past.x - r, z: past.z - r }, max: { x: past.x + r, z: past.z + r } }, (c) => c.blocksMove)
+  const there = collidersIn(set, { min: { x: past.x - r, z: past.z - r }, max: { x: past.x + r, z: past.z + r } }, blocks)
   if (there.some((c) => signedDistance(c.shape, past).distance < r)) return null
   return scale(u, toB ? metres : -metres)
 }
@@ -137,10 +146,10 @@ function roundCorner(set: ReturnType<typeof levelColliders>, from: Vec2, step: V
  * PLAYER.slideLeanDegrees from straight at it is turned along that face at its full length, so you slide along what
  * you hit at the pace you ran; only a step nearly straight at a face stops there.
  */
-function slideAlong(set: ReturnType<typeof levelColliders>, from: Vec2, step: Vec2, reached: Vec2): Vec2 | null {
+function slideAlong(set: ColliderSet, from: Vec2, step: Vec2, reached: Vec2, blocks: Blocks): Vec2 | null {
   const metres = length(step)
   if (metres === 0 || dot(sub(reached, from), step) / metres >= metres * 0.99) return null
-  const best = faceHit(set, reached, step)
+  const best = faceHit(set, reached, step, blocks)
   if (best === null) return null
   const axis = sub(best.b, best.a)
   const span = length(axis)
@@ -152,11 +161,11 @@ function slideAlong(set: ReturnType<typeof levelColliders>, from: Vec2, step: Ve
 }
 
 /** The wall's or box's face the circle stopped at `reached` is pressed against, a step on along `step`. */
-function faceHit(set: ReturnType<typeof levelColliders>, reached: Vec2, step: Vec2): { a: Vec2; b: Vec2; half: number } | null {
+function faceHit(set: ColliderSet, reached: Vec2, step: Vec2, blocks: Blocks): { a: Vec2; b: Vec2; half: number } | null {
   const metres = length(step)
   const ahead = add(reached, scale(step, 0.05 / metres))
   const r = PLAYER.radius
-  const near = collidersIn(set, { min: { x: ahead.x - r, z: ahead.z - r }, max: { x: ahead.x + r, z: ahead.z + r } }, (c) => c.blocksMove && c.shape.kind !== 'circle')
+  const near = collidersIn(set, { min: { x: ahead.x - r, z: ahead.z - r }, max: { x: ahead.x + r, z: ahead.z + r } }, (c) => blocks(c) && c.shape.kind !== 'circle')
   let best: { a: Vec2; b: Vec2; half: number; gap: number } | null = null
   for (const { shape } of near) {
     const faces: [Vec2, Vec2, number][] =
@@ -191,11 +200,11 @@ function closestOn(a: Vec2, b: Vec2, p: Vec2): Vec2 {
  * edge, keeping its length, so a runner slides round a post as fast as he ran at it; only a step straight at its
  * middle stops there. Walls and boxes slide as moveCircle slides.
  */
-function roundPosts(level: BreachLevel, from: Vec2, delta: Vec2): Vec2 {
+function roundPosts(set: ColliderSet, from: Vec2, delta: Vec2, blocks: Blocks): Vec2 {
   const metres = length(delta)
   if (metres === 0) return delta
   const reach = metres + PLAYER.postMetres + PLAYER.radius
-  const posts = collidersIn(levelColliders(level), { min: { x: from.x - reach, z: from.z - reach }, max: { x: from.x + reach, z: from.z + reach } }, (c) => c.blocksMove && c.shape.kind === 'circle' && c.shape.radius <= PLAYER.postMetres)
+  const posts = collidersIn(set, { min: { x: from.x - reach, z: from.z - reach }, max: { x: from.x + reach, z: from.z + reach } }, (c) => blocks(c) && c.shape.kind === 'circle' && c.shape.radius <= PLAYER.postMetres)
   let step = delta
   for (const { shape } of posts) {
     if (shape.kind !== 'circle' || distance(add(from, step), shape.center) >= shape.radius + PLAYER.radius) continue
@@ -230,7 +239,7 @@ function walkTunnel(level: BreachLevel, pen: PenId, from: Vec2, delta: Vec2): { 
   return { at: lerp(a, b, t), underground: pen }
 }
 
-function clampToBounds(level: BreachLevel, p: Vec2): Vec2 {
+export function clampToBounds(level: BreachLevel, p: Vec2): Vec2 {
   const { min, max } = level.geometry.bounds
   const r = PLAYER.radius
   return { x: Math.max(min.x + r, Math.min(max.x - r, p.x)), z: Math.max(min.z + r, Math.min(max.z - r, p.z)) }
