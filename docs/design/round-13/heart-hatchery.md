@@ -76,20 +76,21 @@ a wall; three raised here standing in other areas ($8M).
 **Its price and its hour.** $38M, between the stables and the open range. A person landing with the zoo's animals still in their
 crates can buy it in the first minute and have three pairs laying in the second month, from the zoo's own seconds (played, below).
 
-Played by rule, an hour (measured, `tools/areas/table.ts 1-10 60`; medians over ten seeds, the least and the most in brackets;
-the row before is `docs/design/round-12/areas.md` section 5, without the hatchery):
+Played by rule, an hour (measured, `tools/areas/table.ts 1-10 60`; medians over ten seeds, the least and the most in brackets).
+The first row is the same player on the same islands with the hatchery not for sale:
 
 | Player | Placements | Longest gap, min | Idle 2-min windows of 30 | In each 20 min | Hatchery, range bought | Guests at 20, 40, 60 | Money at 20, 40, 60 $M | Wishes done | Young raised |
 |---|---|---|---|---|---|---|---|---|---|
-| sensible, before | 43 (34 to 46) | 6 (5 to 17) | 11 (7 to 13) | | never, 29 | 128, 184, 186 | 9, 16, 40 | 11 of 20 | |
+| sensible, no hatchery | 46 (42 to 50) | 10 (5 to 21) | 9 (6 to 10) | 1, 1, 6 | never, 6 (3 to 18) | 140, 171, 191 | 12, 18, 123 | 11 (8 to 13) of 20 | |
 | sensible | 56 (44 to 61) | 5 (3 to 21) | 4 (1 to 11) | 1, 1, 1 | 6 (3 to 13), 46 (16 to 56) | 140, 180, 255 | 16, 25, 17 | 12 (7 to 14) of 24 | 24 (18 to 40) |
 | zookeeper | 32 (25 to 39) | 9 (6 to 12) | 13 (9 to 15) | 5, 5, 3 | 52 (47 to 57), never | 70, 115, 150 | 27, 11, 19 | 1 (1 to 3) | 0 |
 | hasty | 39 (9 to 47) | 6 (4 to 58) | 9 (3 to 29) | 2, 3, 4 | 31 (16 to 59), 53 (51 to 58) | 96, 137, 158 | 12, 8, 19 | 7 (1 to 14) | 3 (0 to 19) |
 
-The sensible one now places something in 26 of the 30 two-minute stretches (19 before), and the last forty minutes are no emptier
-than the first twenty. Part of that is the player and not the game: it saves for the next area when it is three months' money
-off, which it did not before, and stands no pen that stops a nest. With the older player and the hatchery on sale it was 7 to 8
-idle windows. What the hatchery itself adds after month 20 is a young one grown every month or so, each a thing to place or sell.
+Without it the last twenty minutes are empty in six windows of ten and $123M lies idle; with it one window of ten is, and the
+money is spent. The aim of `10-release-quality.md` for a scripted sensible player, one empty stretch in five at most, holds at 4 of 30.
+The player itself is better than the one of `areas.md` section 5, which had 11 empty windows: it saves for the next area when that is
+three months' money off, and stands no pen that stops a nest. What the hatchery adds after month 20 is a young one grown every
+month or so, each a thing to place or to sell. (The last two rows were taken just before the price of a hunter's young was raised.)
 
 ## 5. How it looks, and whose drawing it is
 
