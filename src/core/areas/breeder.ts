@@ -16,36 +16,38 @@ export interface Bred { readonly act: AreaAct; readonly worth: number; readonly 
 
 /** What a laying pair is worth a month, in guests: its young in the yard, and what they fetch grown. */
 export const pairWorth = (s: SpeciesId): number =>
-  (FB_SPECIES[s].crowd / PEN.per) * HATCHERY.draw * (HATCHERY.growDays / HATCHERY.seasonDays) * 0.7 + (FB_SPECIES[s].priceM * HATCHERY.sellShare * 0.6 * 30) / HATCHERY.seasonDays / 0.2
+  (FB_SPECIES[s].crowd / PEN.per) * HATCHERY.draw * (HATCHERY.growDays / HATCHERY.seasonDays) * 0.7 + (FB_SPECIES[s].priceM * HATCHERY.sellShare[isHunter(s) ? 'hunter' : 'grazer'] * 0.65 * 30) / HATCHERY.seasonDays / 0.2
 
 /**
- * The best pen for the hatchery among the kinds it may keep: worth its guests, the pairs it makes or spoils, and,
- * for a kind that stands alone, half a pair to come.
+ * The best pen for the hatchery among the kinds it may keep: the second of a kind where the hand says the two will lay,
+ * or the first where a second would find room in its sight, tried together as a person plans a pair.
  */
 export function nextPen(isle: Isle, area: Area, rng: Rng, tries: number, spare: number, kinds: readonly SpeciesId[] = Object.keys(FB_SPECIES) as SpeciesId[]): Bred | null {
-  const brood = (i: Isle) => i.areas.find((a) => a.id === area.id)!
-  const worthOf = (t: Ok): number => {
-    const read = (r: Ok['after']) => r.areas.find((a) => a.area.id === area.id)!.brood!
-    const lays = (r: Ok['after']): number => read(r).pairs.reduce((n, p) => n + (p.lays ? pairWorth(p.species) : 0), 0)
-    const alone = (r: Ok['after']): number => (lays(r) > 0 && read(r).pairs.length >= HATCHERY.nests ? 0 : read(r).parents.filter((p) => p.mate === null && p.hunter === null).length)
-    return t.wanted + lays(t.after) - lays(t.before) + (alone(t.after) > alone(t.before) ? 2 : 0)
-  }
+  const pens = area.site.pens
+  const lays = (r: Ok['after']): number => r.areas.find((a) => a.area.id === area.id)!.brood!.pairs.reduce((n, p) => n + (p.lays ? pairWorth(p.species) : p.why === 'hungry' ? pairWorth(p.species) * 0.8 : 0), 0)
+  const pen = (species: SpeciesId, corner: number): AreaAct => ({ do: 'site', area: area.id, action: { type: 'pen', species, corner, turn: TURNS[rng.int(4)]!, fence: 'wire' } })
+  const alone = pens.some((p) => pens.filter((q) => q.species === p.species).length === 1)
   let top: Bred | null = null
-  const have = new Set(brood(isle).site.pens.map((p) => p.species))
   for (const species of kinds) {
-    if (animalPriceM(isle, species) > isle.cashM - spare) continue
-    const n = brood(isle).site.pens.filter((p) => p.species === species).length
-    if (n >= 2 || (!have.has(species) && have.size >= HATCHERY.nests && [...have].some((s) => brood(isle).site.pens.filter((p) => p.species === s).length < 2))) continue
+    const n = pens.filter((p) => p.species === species).length
+    if (animalPriceM(isle, species) > isle.cashM - spare || n >= 2 || (n === 0 && alone && kinds.length > 4)) continue
     for (let i = 0, k = 0; i < tries && k < tries * 6; k++) {
-      const act: AreaAct = { do: 'site', area: area.id, action: { type: 'pen', species, corner: cellOf(rng.int(28), rng.int(18)), turn: TURNS[rng.int(4)]!, fence: 'wire' } }
-      const t = tryAct(isle, act)
+      const x = rng.int(28), y = rng.int(18), act = pen(species, cellOf(x, y)), t = tryAct(isle, act)
       if (!t.ok) continue
       i++
-      const worth = worthOf(t) / (t.priceM + 2)
+      // For the first of a kind, a few places for the second within its sight.
+      let then: Ok | null = null
+      if (n === 0) for (let j = 0; j < 5; j++) {
+        const u = tryAct({ ...t.isle, cashM: 1e4 }, pen(species, cellOf(x + rng.int(15) - 7, y + rng.int(15) - 7)))
+        if (u.ok && (!then || lays(u.after) + u.after.wanted > lays(then.after) + then.after.wanted)) then = u
+      }
+      if (n === 0 && !then) continue
+      const end = then ?? t
+      const worth = (end.after.wanted - t.before.wanted + lays(end.after) - lays(t.before)) / (t.priceM + (then?.priceM ?? 0) + 2)
       if (!top || worth > top.worth) top = { act, worth, tried: t }
     }
   }
-  return top && top.tried.wanted + 1 > 0 && top.worth > 0.1 ? top : null
+  return top && top.worth > 0.1 ? top : null
 }
 
 /** A grown one stands in a pen where that brings guests enough, and is sold where it does not. */

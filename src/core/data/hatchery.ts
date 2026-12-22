@@ -27,8 +27,11 @@ export const HATCHERY = {
   calls: 1.5,
   feeM: 0.05,
   upkeepM: 0.4,
-  /** What a buyer pays for a grown one, of its kind's price; less for each of the kind sold within `sellMonths`. */
-  sellShare: 0.7,
+  /**
+   * What a buyer pays for a grown one, of its kind's price; less for each of the kind sold within `sellMonths`. Every other
+   * park wants teeth, so a hatchery of hunters lives by its buyers and one of plant-eaters by its guests. [tuned]
+   */
+  sellShare: { hunter: 1, grazer: 0.6 },
   sellLess: 0.75,
   sellMonths: 12,
 } as const

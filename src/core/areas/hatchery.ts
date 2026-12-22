@@ -79,7 +79,7 @@ export function huntersOf(area: Area): { readonly id: number; readonly species: 
 /** What a buyer pays for a grown one now, $M: less for each of its kind sold within the year. */
 export const youngPriceM = (brood: Brood, species: SpeciesId): number => {
   const sold = brood.sold.filter((s) => s.species === species).length
-  return Math.round(FB_SPECIES[species].priceM * HATCHERY.sellShare * HATCHERY.sellLess ** sold * 10) / 10
+  return Math.round(FB_SPECIES[species].priceM * HATCHERY.sellShare[isHunter(species) ? 'hunter' : 'grazer'] * HATCHERY.sellLess ** sold * 10) / 10
 }
 
 export function readBrood(area: Area, site: ParkReading): BroodReading | null {

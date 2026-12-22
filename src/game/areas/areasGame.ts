@@ -14,6 +14,7 @@ import { isHunterKind, type HunterKind, type PreyKind } from '../../core/data/is
 import { areaAct, landIsle, tryAct, type AreaAct, type Tried } from '../../core/areas/acts.ts'
 import { fitCells, fitCorners, partSide, type Part } from '../../core/areas/fits.ts'
 import { afterAct, passDay } from '../../core/areas/month.ts'
+import { decodeIsle } from '../../core/areas/save.ts'
 import { LENT_M, groundOf, newArea } from '../../core/areas/site.ts'
 import { loudCells, readIsle, viewCells, type AreaReading } from '../../core/areas/reading.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rectCells, reshaped } from '../../core/areas/range.ts'
@@ -55,6 +56,8 @@ export interface AreasHooks {
   act(a: AreaAct): boolean
   step(seconds: number): void
   enter(id: AreaId): void
+  /** Checks only: another island in this one's place. */
+  put(text: string): void
   /** Checks only: stands the view, with no glide. */
   look(v: IslandView): void
   cost(): ReturnType<ReturnType<typeof createAreasScene>['cost']>
@@ -709,6 +712,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     act: (a) => doAct(a),
     step,
     enter,
+    put(text) { const o = decodeIsle(text); if (o.ok) { isle = o.isle; fresh.clear() } },
     look(v) { opened = true; glide = null; view = v },
     cost: () => scene.cost(),
     dispose() {

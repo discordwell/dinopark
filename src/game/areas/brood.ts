@@ -5,7 +5,14 @@
  */
 import { Group, type Object3D } from 'three'
 import { batchCopies, lookStock, setCoat } from '../../assets/looks/brochure/index.ts'
-import { EGG_TABLES, TABLE_HIGH, egg, hatchling } from '../../assets/looks/brochure/areas/hatchery.ts'
+import * as mine from '../../assets/looks/brochure/areas/hatchery.ts'
+import * as theirs from '../../assets/looks/brochure/areas/hatchery-astra.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import { EGG_TABLES, TABLE_HIGH } from '../../assets/looks/brochure/areas/hatchery.ts'
+// TRIAL: both artists' young until one is chosen.
+const ASTRA = globalThis.location?.search.includes('art=astra')
+const egg = ASTRA ? theirs.egg : mine.egg
+const hatchling = (s: SpeciesId): AssetInstance => (ASTRA ? theirs.hatchling(lookStock('builder'), s) : mine.hatchling(s))
 import { Cut, instance } from '../../assets/looks/brochure/ink.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
