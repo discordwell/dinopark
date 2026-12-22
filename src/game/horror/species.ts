@@ -25,9 +25,10 @@ const mane = (c: Cutter, stations: readonly { readonly bones: readonly (readonly
 }
 
 export const RAPTOR: Build = {
+  grow: 1.18,
   hip: 0.88,
   hipX: 0.115,
-  leg: { thigh: 0.37, shin: 0.43, meta: 0.27, toes: 0.17, thick: 0.15 },
+  leg: { thigh: 0.37, shin: 0.43, meta: 0.27, toes: 0.18, thick: 0.16 },
   spine: [
     [-1.98, 0.05, 0.008, 0.01],
     [-1.56, 0.03, 0.024, 0.028],
@@ -83,9 +84,10 @@ export const RAPTOR: Build = {
 }
 
 export const FRILL: Build = {
+  grow: 1,
   hip: 1.62,
   hipX: 0.19,
-  leg: { thigh: 0.66, shin: 0.8, meta: 0.52, toes: 0.3, thick: 0.2 },
+  leg: { thigh: 0.66, shin: 0.8, meta: 0.52, toes: 0.31, thick: 0.23 },
   spine: [
     [-3.35, 0.08, 0.01, 0.014],
     [-2.65, 0.05, 0.036, 0.044],

@@ -49,7 +49,7 @@ const HOLDS = {
   walk: { h: 0.88, pitch: 0.05, up: -0.2, ahead: 0.1, lean: 0.02, gape: 0, still: 0, arm: 0, tail: 0.03 },
   look: { h: 0.96, pitch: -0.05, up: 0.02, ahead: 0, lean: 0, gape: 0, still: 0.6, arm: 0, tail: 0.0 },
   warn: { h: 0.78, pitch: 0.12, up: -0.32, ahead: 0.04, lean: -0.03, gape: 0.07, still: 1, arm: 0, tail: 0.05 },
-  coil: { h: 0.64, pitch: 0.16, up: -0.34, ahead: 0.04, lean: -0.15, gape: 0.1, still: 1, arm: 0.12, tail: 0.04 },
+  coil: { h: 0.7, pitch: 0.16, up: -0.34, ahead: 0.04, lean: -0.15, gape: 0.1, still: 1, arm: 0.12, tail: 0.04 },
   run: { h: 0.88, pitch: 0.06, up: -0.24, ahead: 0.12, lean: 0.06, gape: 0.14, still: 0, arm: 0.1, tail: -0.02 },
   spring: { h: 0.86, pitch: 0.04, up: -0.3, ahead: 0.2, lean: 0.12, gape: 0.85, still: 0, arm: 1, tail: 0.05 },
   feed: { h: 0.78, pitch: 0.44, up: 0, ahead: 0, lean: -0.04, gape: 0.12, still: 0, arm: 0, tail: 0.3 },
@@ -61,6 +61,8 @@ export interface Held {
   last: number
   /** The way its body lies, which is the way it goes; its head may be on you all the while. */
   heading: number
+  /** Its size over the day's (`Build.grow`), let go of where the day's scene has it touch somebody. */
+  grown: number
   /** 1 while it is up on something (index.ts stands it there). */
   perch: number
   /** How far its mouth is open. */
@@ -102,7 +104,7 @@ export const seedOf = (key: string): number => {
 const foot = (): Foot => ({ at: new T.Vector3(), yaw: 0, from: new T.Vector3(), to: new T.Vector3(), fromYaw: 0, toYaw: 0, t: 1, seconds: 0.3, swinging: false, lift: 0 })
 
 export const heldFor = (key: string): Held => ({
-  last: -1, heading: NaN, perch: 0, gape: 0, pos: new T.Vector3(), yaw: 0, velocity: new T.Vector3(), turn: 0, hold: { ...HOLDS.ease }, feet: [foot(), foot()], head: new T.Vector3(), headFrom: new T.Vector3(), headT: 1,
+  last: -1, heading: NaN, grown: 1, perch: 0, gape: 0, pos: new T.Vector3(), yaw: 0, velocity: new T.Vector3(), turn: 0, hold: { ...HOLDS.ease }, feet: [foot(), foot()], head: new T.Vector3(), headFrom: new T.Vector3(), headT: 1,
   aim: new T.Quaternion(), aimFrom: new T.Quaternion(), aimTo: new T.Quaternion(), aimT: 1, cock: 0, lag: [0, 0, 0], follow: 0, drop: 0, roll: 0, hit: null, seed: seedOf(key), clip: null, since: 0,
 })
 

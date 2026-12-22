@@ -31,6 +31,8 @@ import { wetSkin } from './wetSkin.ts'
 const BUILDS: Readonly<Record<string, Build>> = { 'animal.velociraptor': RAPTOR, 'animal.dilophosaurus': FRILL }
 /** Past the fog (storm.ts, `far`) nothing of a body is drawn but what is nearer than its middle. */
 const FOG_METRES = 26
+/** The clips a scene stages against somebody, whose reach is the day's animal's. */
+const TOUCHING = /^(save|struggle|seize)/
 /** Where the raptor waits on the control room's desk: metres up, toward you, along it, and its body's turn from facing you. */
 const PERCH = { height: 0.92, near: 0.1, along: -0.35, turn: 1.15 } as const
 /** Eyes: seen to this many metres; how narrow the light you carry must be on them; what they show at its edge. */
@@ -258,7 +260,7 @@ export const makeHorror: MakeHorror = (stage) => {
     r.visible = true
     const puppet = puppetOf(instance, d, build)
     r.visible = false
-    stand(e, r, h)
+    stand(e, r, h, build)
     pose(d.body, d.bones, h, e, puppet, frame, camera.position, looking.has(e.key) || e.key === 'opening:raptor', now)
     d.mesh.matrix.copy(frame.matrixWorld)
     d.mesh.matrixWorld.copy(frame.matrixWorld)
@@ -292,7 +294,7 @@ export const makeHorror: MakeHorror = (stage) => {
    * Its place and the way its body lies. What walks across your front goes the way it goes, its head turned on you; it does
    * not slide sideways facing you. The raptor held off in the control room waits up on the desk, against the screens.
    */
-  function stand(e: EntityView, r: T.Object3D, h: Held): void {
+  function stand(e: EntityView, r: T.Object3D, h: Held, build: Build): void {
     const dt = h.last < 0 ? 0 : Math.max(0, now - h.last)
     const speed = Math.hypot(h.velocity.x, h.velocity.z) / (r.scale.y || 1)
     let want = r.rotation.y
@@ -306,7 +308,9 @@ export const makeHorror: MakeHorror = (stage) => {
     else h.heading += Math.atan2(Math.sin(want - h.heading), Math.cos(want - h.heading)) * (1 - Math.exp(-dt * (h.follow > 0 ? 24 : 7)))
     frame.position.copy(r.position)
     frame.rotation.set(r.rotation.x, h.heading, r.rotation.z, 'YXZ')
-    frame.scale.copy(r.scale)
+    const size = e.clip !== null && TOUCHING.test(e.clip) ? 1 : build.grow
+    h.grown = h.last < 0 ? size : h.grown + (size - h.grown) * (1 - Math.exp(-dt * 6))
+    frame.scale.copy(r.scale).multiplyScalar(h.grown)
     if (e.key === 'opening:raptor' && desk) {
       const waits = view?.opening?.beat === 'dome' && e.clip !== 'run'
       h.perch = Math.min(1, Math.max(0, h.perch + (waits ? (h.last < 0 ? 1 : dt / 0.2) : -dt / 0.28)))

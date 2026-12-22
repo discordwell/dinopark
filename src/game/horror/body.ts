@@ -18,6 +18,8 @@ type Ring = readonly [z: number, y: number, w: number, h: number]
 type Tone = readonly [number, number, number]
 
 export interface Build {
+  /** How much larger it is drawn than the day's animal: held this low, one of the day's size would look up at you. */
+  readonly grow: number
   /** Hip height standing at ease, and half the gap between the hips. */
   readonly hip: number
   readonly hipX: number
@@ -166,20 +168,21 @@ export function cutBody(build: Build): Body {
   })
   c.tube(rows.length, SECTION.length, (i, j) => rows[i]![j]!)
 
-  // The legs: a slab of thigh, a shin that runs to nothing at the ankle, a long foot held off the ground, three toes.
+  // The legs carry it: a deep haunch, a full calf, an ankle and foot thick enough to hold what is over them at ten paces and
+  // 180 rows, three spread toes.
   const { thigh, shin, meta, toes, thick } = build.leg
   for (const [T_, S, M, F] of [[BONE.thighL, BONE.shinL, BONE.metaL, BONE.toesL], [BONE.thighR, BONE.shinR, BONE.metaR, BONE.toesR]] as const) {
-    c.limb(T_, [[-0.24 * thigh, -0.03 * thick, 0.5 * thick, 0.95 * thick], [0.08 * thigh, 0, 0.62 * thick, 1.18 * thick], [0.5 * thigh, 0.05 * thick, 0.5 * thick, 0.86 * thick], [0.92 * thigh, 0.1 * thick, 0.3 * thick, 0.4 * thick], [1.05 * thigh, 0, 0.2 * thick, 0.26 * thick]], 0, 7, [coat.back, coat.flank, coat.flank, coat.back, coat.back])
-    c.limb(S, [[-0.05 * shin, 0.02, 0.27 * thick, 0.34 * thick], [0.2 * shin, -0.1 * thick, 0.33 * thick, 0.46 * thick], [0.6 * shin, -0.02 * thick, 0.19 * thick, 0.24 * thick], [1.02 * shin, 0, 0.14 * thick, 0.18 * thick]], 0, 6, [coat.back, coat.flank, coat.back, coat.back])
-    c.limb(M, [[-0.04 * meta, -0.02, 0.15 * thick, 0.19 * thick], [0.55 * meta, 0, 0.12 * thick, 0.13 * thick], [1.02 * meta, 0, 0.19 * thick, 0.14 * thick]], 0, 6, [coat.back, coat.back, coat.back])
+    c.limb(T_, [[-0.26 * thigh, -0.05 * thick, 0.52 * thick, 1.05 * thick], [0.1 * thigh, -0.02 * thick, 0.68 * thick, 1.34 * thick], [0.52 * thigh, 0.05 * thick, 0.56 * thick, 1.0 * thick], [0.92 * thigh, 0.1 * thick, 0.38 * thick, 0.52 * thick], [1.06 * thigh, 0.02 * thick, 0.27 * thick, 0.36 * thick]], 0, 7, [coat.back, coat.flank, coat.flank, coat.back, coat.back])
+    c.limb(S, [[-0.05 * shin, 0.02, 0.33 * thick, 0.42 * thick], [0.22 * shin, -0.14 * thick, 0.42 * thick, 0.62 * thick], [0.62 * shin, -0.04 * thick, 0.28 * thick, 0.36 * thick], [1.02 * shin, 0, 0.21 * thick, 0.28 * thick]], 0, 6, [coat.back, coat.flank, coat.back, coat.back])
+    c.limb(M, [[-0.04 * meta, -0.02, 0.22 * thick, 0.29 * thick], [0.55 * meta, 0, 0.19 * thick, 0.21 * thick], [1.02 * meta, 0, 0.28 * thick, 0.2 * thick]], 0, 6, [coat.back, coat.back, coat.back])
     // The toes lie along +Z of their own bone.
     for (const k of [-1, 0, 1]) {
       const splay = k * 0.42
       const l = toes * (k === 0 ? 1 : 0.8)
-      const w = 0.085 * thick
+      const w = 0.13 * thick
       const p = (d: number, h: number, o: number): [number, number, number] => [k * w * 1.3 + Math.sin(splay) * d + o, h, Math.cos(splay) * d]
-      const a = [c.vertex(p(-0.1 * l, 0.02, -w), [[F, 1]], coat.back), c.vertex(p(-0.1 * l, 0.02, w), [[F, 1]], coat.back), c.vertex(p(0, 0.19 * thick, 0), [[F, 1]], coat.back)]
-      const b = [c.vertex(p(0.78 * l, 0, -w * 0.8), [[F, 1]], coat.back), c.vertex(p(0.78 * l, 0, w * 0.8), [[F, 1]], coat.back), c.vertex(p(0.74 * l, 0.1 * thick, 0), [[F, 1]], coat.back)]
+      const a = [c.vertex(p(-0.1 * l, 0.02, -w), [[F, 1]], coat.back), c.vertex(p(-0.1 * l, 0.02, w), [[F, 1]], coat.back), c.vertex(p(0, 0.27 * thick, 0), [[F, 1]], coat.back)]
+      const b = [c.vertex(p(0.78 * l, 0, -w * 0.8), [[F, 1]], coat.back), c.vertex(p(0.78 * l, 0, w * 0.8), [[F, 1]], coat.back), c.vertex(p(0.74 * l, 0.15 * thick, 0), [[F, 1]], coat.back)]
       const claw = c.vertex(p(1.12 * l, 0.005, 0), [[F, 1]], [0.16, 0.14, 0.11])
       for (const [i, j] of [[0, 1], [1, 2], [2, 0]] as const) {
         c.tri(a[i]!, a[j]!, b[j]!)
