@@ -51,7 +51,7 @@ const HOLDS = {
   warn: { h: 0.78, pitch: 0.12, up: -0.32, ahead: 0.04, lean: -0.03, gape: 0.07, still: 1, arm: 0, tail: 0.1 },
   coil: { h: 0.64, pitch: 0.16, up: -0.34, ahead: 0.04, lean: -0.15, gape: 0.1, still: 1, arm: 0.12, tail: 0.16 },
   run: { h: 0.88, pitch: 0.06, up: -0.24, ahead: 0.12, lean: 0.06, gape: 0.14, still: 0, arm: 0.1, tail: -0.02 },
-  spring: { h: 0.9, pitch: -0.24, up: 0.02, ahead: 0.14, lean: 0.1, gape: 0.85, still: 0, arm: 1, tail: -0.2 },
+  spring: { h: 0.86, pitch: 0.04, up: -0.3, ahead: 0.2, lean: 0.12, gape: 0.85, still: 0, arm: 1, tail: 0.05 },
   feed: { h: 0.78, pitch: 0.44, up: 0, ahead: 0, lean: -0.04, gape: 0.12, still: 0, arm: 0, tail: 0.3 },
 } as const satisfies Record<string, Hold>
 
@@ -254,8 +254,8 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const bank = clamp(-held.turn * 0.05, -0.16, 0.16) + 0.05 * held.roll * (1 - 0.5 * running) + 0.34 * shove * hitSide + 0.12 * buckle * hitSide
   const back = q[0]!.setFromEuler(euler.set(pitch, 0, bank, 'YXZ'))
   if (e.clip === 'leap') {
-    // The leap's own height is the rules'; the day's rig carries it.
-    hip.y = Math.max(hip.y, puppet.hip.y * 1.02)
+    // The leap's length and time are the rules'. It goes flat and at the height of your chest, not over you.
+    hip.y = Math.max(hip.y, build.hip * H.h + (puppet.hip.y - build.hip * H.h) * 0.55)
   }
   if (f > 0) {
     hip.lerp(puppet.hip, f)

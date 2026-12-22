@@ -31,7 +31,7 @@ void wetHide(vec3 base, float film, vec3 n, vec3 world, vec3 eye, float r, float
   colour=smoothstep(.06,.59,light+length(bounce));
   base=mix(vec3(luma(base)),base,.19+.81*colour);
   torch=exp(-dot(spot,spot)*dp.eye.spread)*(1.-smoothstep(2.,dp.eye.by,r));
-  vec3 skylight=vec3(.51,.79,1.);
+  vec3 skylight=vec3(.52,.70,.80);
   c=base*(light+bounce+(.165+.27*sky)*skylight)*grain;
   vec3 wet=skylight*(.295*side*side*(.24+sky)+.083*sky*sky);
   wet+=vec3(.75,.91,1.)*pow(facing,39.)*.23*torch;
