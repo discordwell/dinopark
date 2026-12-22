@@ -13,7 +13,7 @@ import { levelNav } from '../../level/geometry.ts'
 import { PROWLERS } from '../data/prowl.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { reachOf, shareAt } from '../breach/animals/prowl.ts'
-import { yawOf } from '../breach/animals/prowlRounds.ts'
+import { roundOf, slotOf, yawOf } from '../breach/animals/prowlRounds.ts'
 import { eyeHeightOf } from '../breach/shot.ts'
 import { seenShare } from '../breach/hiding.ts'
 import { inLampLight } from '../breach/wayLamps.ts'
@@ -79,11 +79,17 @@ function riskAt(act: BreachAct, near: readonly Actor[], p: Vec2, still: boolean,
   for (const a of near) {
     const does = a.prowl?.does
     const pace = does === 'walks' ? PROWLERS.round.pace : does === 'goes' ? PROWLERS.search.pace : 0
-    // One that walks is taken to walk on the way it faces for the next few seconds, the farther ahead the less surely.
-    for (const [at, sure] of pace > 0 ? ([[a.at, 1], [ahead(a.at, a.facing, pace * soon), 1], [ahead(a.at, a.facing, pace * (soon + 2)), 0.8], [ahead(a.at, a.facing, pace * (soon + 4)), 0.55]] as const) : ([[a.at, 1]] as const)) {
+    // Watching it, it learns its round: where it will be in the next seconds, the farther ahead the less it minds. One that goes
+    // to look for something is taken to go on the way it faces.
+    const mind = b.prowl!.find((m) => m.pack === a.pack)!
+    const round = roundOf(level, a.pack)
+    const onRound = mind.knows === 'unaware' && round?.habit === 'rounds'
+    const later = (s: number): Vec2 => (onRound ? slotOf(round!, mind.along + PROWLERS.round.pace * s, 0) : ahead(a.at, a.facing, pace * s))
+    for (const [at, sure] of onRound || pace > 0 ? ([[a.at, 1], [later(soon), 1], [later(soon + 2), 0.85], [later(soon + 4), 0.65], [later(soon + 6.5), 0.45]] as const) : ([[a.at, 1]] as const)) {
       const d = distance(at, p)
       // One standing turns to each side as it looks: it is taken to see a little wider than it faces.
-      const off = Math.max(0, Math.abs(wrap(yawOf(at, p) - a.facing)) - (does === 'listens' || does === 'looks' ? 0.6 : 0.2))
+      const facing = at === a.at || !onRound ? a.facing : yawOf(at, slotOf(round!, mind.along + PROWLERS.round.pace * 8, 0))
+      const off = Math.max(0, Math.abs(wrap(yawOf(at, p) - facing)) - (does === 'listens' || does === 'looks' ? 0.6 : 0.2))
       const eyes = does === 'sleeps' ? 0 : does === 'eats' ? reach * 0.7 : reach * shareAt(off)
       const gap = d - Math.max(eyes, 3) - SNEAK.marginMetres
       if (gap >= 3) continue
