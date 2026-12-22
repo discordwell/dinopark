@@ -98,7 +98,7 @@ export function createBareHud(overlay: HTMLElement): Hud {
       show(el.written, words !== undefined)
       if (line !== null && words !== undefined) {
         const who = nameOf(line)
-        const text = who === '' ? words.text : `${who}: ${words.text}`
+        const text = who === '' || words.text.startsWith(who) ? words.text : `${who}: ${words.text}`
         if (el.written.textContent !== text) el.written.textContent = text
       }
     },

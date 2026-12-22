@@ -17,8 +17,9 @@ switch does nothing without `way=map`, and nothing of it is on the plain address
 - The gun's own sights are the sight. A shot from the hip is a guess.
 - What was written is spoken: the radio, your own voice, each guard in his own.
 - **The night is about as hard as it was.** 72 of 72 scripted nights get out, with the minutes, blows and men lost close to before.
-- **It was played to the gate** on the real screen from its pictures and its list of sounds alone. What stopped the player is
-  fixed; what could not be known is listed below.
+- **It was played from the guard post to the gate on two parks** on the real screen: compact from its pictures and list of sounds
+  alone, exposed with a route tool on the long walks after the ninth minute. What stopped the player is fixed; what could not
+  be known is listed below. **No person has played it, and no fresh player:** the agent that built it did.
 
 ## The keys
 
@@ -95,10 +96,35 @@ for less of the night than before: it finds the loose rounds more surely than a 
 
 ## Played on the real screen
 
-Played step by step, looking only at the pictures and the list of sounds, by the agent that built it. It knew the rules and not
-the way.
+Played in step mode ([`docs/play/HOW.md`](../../play/HOW.md)), so aiming cost no time: the shooting below is better than a person's will be. The
+player was the agent that built it, which knew the rules and not the way.
 
-PLAYS_HERE
+| | compact | exposed |
+| --- | --- | --- |
+| Out by the gate after | 15.9 minutes | 17.7 minutes |
+| Hurt / mended at a station or by a guard's coming | 2 / 2 | 2 / 2 |
+| Shots / kills | 9 / 8 | 11 / 11 |
+| Men lost | none | Dana |
+| By eye | all of it | to minute 9; then the long walks by a route tool, and the fights, levers, loading and gate by eye |
+
+On exposed the walker went round two ponds for four minutes, holding the map up for 3 or 4 seconds at a time; its circle closes in
+only after about ten. That is the map's lane (R240, R241), not this one's.
+
+**What told the player, with nothing written:** the hand at each lever; "Dana. Dana!" and then three men answering, which the card at
+the end bore out; "A station. Somewhere with a light on." and a lit station that mended the hurt; the chambers, three live and three fired
+after a fight of three shots; four rounds in a locker and then four in the magazine.
+
+**What stopped it, and is fixed:**
+
+1. A locker was read as holding three rounds and gave none. They are painted on its shut door, and two lockers in three
+   are empty. Now an empty one stands open and bare. (Today's night draws them so too, under its "+3".)
+2. Stood before a lever with the box filling half the picture, E did nothing: the hand went out only at 1.35 m. Now it goes out at
+   1.9 m, and you lean in to the bar.
+3. A locker walked half into could not be reached. Now its lid is, from any side.
+4. Cartridge cases falling were louder than the rifle, and the hammer and a round going home were lost under the rain. Measured and set.
+
+Seen besides, each on the built page: the hammer's click on a fired chamber and "Empty. It's empty."; the `Written lines` box; the opening from the
+cut (`attack=1`), where the hand finds the tunnel door's wheel without a word; and a death, which goes black and wakes at the guard post.
 
 ## What a player cannot know
 
@@ -110,7 +136,14 @@ PLAYS_HERE
 
 ## What it costs
 
-COST_HERE
+**In frames a second: nothing that could be measured.** Standing still at the guard post, 4 to 6 more draw calls on 59 to 78, and 150 to 800
+more triangles on 21,000 to 26,000. The two nights' step times, taken in turn on the same machine drawing in software, differ by less than they
+vary (`tools/look/no-screen-cost.ts`). It was not timed on a real graphics card. The recordings are 420 KB, fetched when a night with this switch begins.
+
+**To give it to every zone of every park:** it already runs on every map night, for it reads the level and not a park. What a new kind of
+place needs is one entry in `src/core/breach/usable.ts` for each new thing a hand can work (where its handle is), and its grip in the hands' drawing
+(`ownhands/rig.ts`): a hatch's wheel and a room's lever have only the general one now. The shelter's night (without `way=map`) has no
+revolver and is not covered.
 
 ## To undo
 
