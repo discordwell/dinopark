@@ -4,8 +4,8 @@
  * (src/core/data/room.ts); nothing here changes what a player can do. All [mine]; every number may be turned.
  */
 export const ROOM_ART = {
-  /** The tunnel's section, metres: its inside height and width, one bay's length, its lamps' spacing. */
-  tunnel: { high: 3, wide: 3.2, bay: 4, lampEvery: 8 },
+  /** The tunnel's section, metres: its inside height and width, one bay's length, its lamps' spacing, how far one hangs under the ceiling. */
+  tunnel: { high: 3, wide: 3.2, bay: 4, lampEvery: 8, lampHangs: 0.315 },
   /** The foot of a hatch: how far its piece reaches from the ladder toward the room, and past it to the blind end. */
   shaft: { toRoom: 2.5, past: 1.5 },
   /**

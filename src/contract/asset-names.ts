@@ -198,7 +198,7 @@ export const ASSETS = [
   { name: 'zone.ladder', size: [1.3, 5, .5], pivot: 'base', clips: [], what: 'Twin rails from the passage floor to the hatch.' },
   // Branch home/room-art, 2026-12-22: the keepers' way down and their room (src/core/view/roomPieces.ts).
   { name: 'keeper.tunnel', size: [4, 3, 3.2], pivot: 'base', clips: [], what: 'Four metres of keeper tunnel, floor, walls, ceiling and no ends, local +X toward the pen. Variant kind + 10 x animal + 100 x pen (roomPieces.ts tunnelVariant).' },
-  { name: 'keeper.lamp', size: [1.2, 0.5, 0.6], pivot: 'centre', clips: [], what: 'Caged lamp hung from a tunnel ceiling, origin on the ceiling, light under it.' },
+  { name: 'keeper.lamp', size: [1.2, 0.5, 0.6], pivot: 'base', clips: [], what: 'Caged lamp hung from a tunnel ceiling, origin at its foot, light under it.' },
   { name: 'keeper.shaft', size: [3.2, 6.4, 4.2], pivot: 'base', clips: [], what: 'The foot of a hatch: the blind end of a tunnel, the ladder and the round well up to the pen.' },
   { name: 'keeper.corner', size: [3.2, 3, 3.2], pivot: 'base', clips: [], what: 'Where a keeper tunnel turns a right angle: come into along +X, left toward +Z (kind 0) or -Z (1); variant as the tunnel bay.' },
   { name: 'keeper.door', size: [3.24, 5, 1], pivot: 'base', clips: ['open'], what: 'The pressure door between a keeper tunnel and its room, +Z to the room, the pen it leads to on a board over it; open 0 shut to 1 back along the tunnel wall.' },

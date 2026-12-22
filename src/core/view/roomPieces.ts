@@ -158,7 +158,7 @@ function tunnel(level: BreachLevel, h: RoomHatch, key: string): EntityView[] {
     }
     const lamps = bays === 0 ? 0 : Math.max(1, Math.round((to - from) / T.lampEvery))
     for (let i = 0; i < lamps; i++) {
-      out.push(entity(`${key}:lamp:${k}:${i}`, ART.lamp, at3(on(leg.from, leg.dir, from + ((i + 0.5) * (to - from)) / lamps), FLOOR_Y + T.high), { facing: spanAlong(leg.dir) }))
+      out.push(entity(`${key}:lamp:${k}:${i}`, ART.lamp, at3(on(leg.from, leg.dir, from + ((i + 0.5) * (to - from)) / lamps), FLOOR_Y + T.high - T.lampHangs), { facing: spanAlong(leg.dir) }))
     }
     if (k + 1 < legs.length) {
       // The corner: come into along its +X, left toward its +Z (0) or its -Z (1).
