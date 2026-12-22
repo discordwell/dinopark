@@ -122,7 +122,9 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
   const player = input.player
   const speed = input.from === undefined ? 0 : distance(input.from, player.at) / TICK_SECONDS
   const hidden = player.inside !== null || player.underground !== null || input.doorGrace
-  const inLight = hidden ? false : (input.inLight?.() ?? input.lit)
+  // The light you stand in is asked for once something is near enough for it to matter.
+  const farthest = Math.max(P.eyes.runMetres, P.eyes.standMetres * P.eyes.lit, P.hunt.standMetres * P.hunt.lit)
+  const inLight = !hidden && input.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, player.at) <= farthest) && (input.inLight?.() ?? input.lit)
   const eyes = new Set<ActorId>()
   const events: BreachEvent[] = []
   const members = new Map<PackId, Actor[]>()

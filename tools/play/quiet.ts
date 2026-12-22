@@ -15,7 +15,7 @@
 // lost, deaths, and the rounds in hand at each blow; the pairs R215 sent.
 //
 //   node tools/play/quiet.ts --policy=lost|firstTimer|replay:<played.json> [--places=compact,sprawling,exposed,built]
-//        [--seeds=1-10] [--minutes=25] [--jobs=6] [--json] [--quiet=<seconds>]
+//        [--seeds=1-10] [--minutes=25] [--jobs=6] [--json] [--quiet=<seconds>] [--prowl=1]
 //   --places: the test parks, and `built`: the built way parks (src/core/testing/wayParks.ts) by their seeds
 //   --quiet: R215's QUIET_SENDS.afterSeconds.map for the run (0: off), to measure the rule against itself off; --short=30,24:
 //            its QUIET_SENDS.shortMetres
@@ -30,6 +30,7 @@ import type { Seed } from '../../src/contract/ids.ts'
 import { QUIET_SENDS } from '../../src/core/data/breach.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { withWay } from '../../src/core/breach/mapNight.ts'
+import { withProwl } from '../../src/core/breach/prowlNight.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { builtWayPark } from '../../src/core/testing/wayParks.ts'
 import { IDLE_UI, viewOf } from '../../src/core/view/screen.ts'
@@ -43,6 +44,9 @@ import { nightAtTheDoor } from './night.ts'
 import { createNightPlay, HEARING, type Summary } from './nightPlay.ts'
 
 installNullAudio()
+
+/** `--prowl=1` (R231): the night's pairs prowl. */
+const PROWLS = process.argv.includes('--prowl=1')
 
 /** A hunting animal's modes, as the step-mode records' measure reads them (night-step-41's added section). */
 const HUNTING = new Set(['stalk', 'crouch', 'leap', 'charge', 'swing', 'alert', 'search'])
@@ -78,9 +82,11 @@ export interface QuietRow {
 
 /** A night's start: a test park at the door under the map's night, or a built way park (`built`, by its seed). */
 export function quietStart(place: string, seed: number | undefined): { readonly act: BreachAct; readonly seed: number } | null {
-  if (place !== 'built') return nightAtTheDoor(place, seed, { way: 'map' })
+  if (place !== 'built') return nightAtTheDoor(place, seed, { way: 'map', ...(PROWLS ? { prowl: true as const } : {}) })
   const park = seed === undefined ? null : builtWayPark(seed)
-  return park === null || seed === undefined ? null : { act: withWay(atTheDoor(park.today), 'map'), seed }
+  if (park === null || seed === undefined) return null
+  const act = withWay(atTheDoor(park.today), 'map')
+  return { act: PROWLS ? withProwl(act) : act, seed }
 }
 
 /** Plays one night by `policy` and hears it. */
