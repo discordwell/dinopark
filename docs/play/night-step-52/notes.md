@@ -1,0 +1,92 @@
+# step-52 notes. Step mode (hand.ts --step), park sprawling, reaction 250 ms. Clock = "breach night" seconds; it began at 13.3.
+- 0:13 Opens on a raptor eating something in the park by banners. It looks at me, then goes on eating. The view turns itself to a booth. My hand takes a pistol, then the map. Lovely. 7 rounds.
+- 0:22 MAP UP. Words: "You built this park... If you ever get lost, you can look at the map for a bit to get your bearings." Map has two names: Town gate, Airfield. Blue ring "about here", "facing about so". Gate looks nearer, left of me. I think the goal is to get out by the gate.
+- 0:25 MAP DOWN (about 3 s)
+- 0:34-1:05 Walk along a brick path, banners, umbrellas, shut stalls, rain. The tearing sound behind me stops and starts. Each time it stops I look back. A small lit building far ahead with a yellow top. Heard more tearing on my right at 1:04, far off.
+- 1:05 MAP UP. My ring almost touches the Town gate ring and the arrow points at it. So the lit building is the gate? I know just where I am. 
+- 1:08 MAP DOWN
+- 1:10-1:22 Two pairs of white eyes by a palm on my right. They stop eating and look when I walk. They hiss and yelp to each other. I crouch and go wide left. Heart in mouth. The lit building I took for the gate has a cross on it (first aid?), it is not the gate.
+- 1:27 Turned left and there it was: a tower with TOWN GATE on it. YOU: "The road to town. Locked down: the town insisted on it. The sensors hold it shut, one in each zone. I can reach those." So now: find sensors, one in each zone. A pencil sound and the M picture: map has changed.
+- 1:28 MAP UP
+- Map now has four names "Sensor" and rings. My own words sit in a dark box right across the middle of the map and hide two of the rings. I wait 6 s and they do not go. One sensor up-left of me, the closest. One right beside where I began. One in the middle top, one by the airfield on the far side.
+- 1:34 MAP DOWN. Going for the up-left one first.
+- 1:50-2:12 The lit building is SECURITY. From afar it was a bright front with a cross, near it went dark for a moment as I walked round it. A jeep outside with its lamps on. The door is ajar. Inside: a guard's portrait, a radio, a desk, walls. I expected bullets. Nothing I can take, no E picture. Behind the jeep there is a post with a red light. A second one stood by the gate. Sensor?
+- 2:18-2:21 Behind the jeep the red posts turn out to be fence posts of a pen, with a hole broken in it. Not sensors.
+- 2:21 MAP UP. This time my words are gone and I can read it all. Four sensors and two ways out: Town gate, Airfield.
+- 2:28 MAP DOWN. Turn left through the broken pen.
+- 2:30-2:55 Crossed the dark pen. Not one sound. Its gate is hanging open with banners on the posts. No beast seen. Very dark, tense.
+- 3:01 MAP UP by an ice cream stall
+- 3:05 MAP DOWN. The sensor's ring is just ahead behind the stall.
+- 3:12 The word SENSOR, big, lit, floating on my left. Same second, turning right, a raptor's outline in the next broken pen, no sound. I go down low.
+- 3:34 At the sensor. Its own little screen says 'E HOLD' and shows a loudspeaker with arrows pointing down. I guess it will be loud. Checked behind me first.
+- 3:37 Held E about 2.7 s: a lever pulled down, a ratchet, a clunk, a white flash. Map pencil again.
+- 3:39 MAP UP
+- 3:43 MAP DOWN. This sensor's ring is crossed out. Next: the one level with me on the right, across the middle.
+- 4:05 Tearing sound ahead. Two dark shapes low down in front of a lit cafe. Going round them on the left, in the dark.
+- 4:10-4:19 They hiss, look, eat, look again. Two, eyes shining. Later both call. I creep off to the left behind a stall.
+- 4:22-4:25 A prowling sound, then heavy fast feet on my right, near, then a sharp breath, throat clicking faster, a growl. I spin right: two raptors just across a flower bed, one low and blue, one tall with a red crest and open mouth. I shoot the low one first, it looked ready to jump. One shot, dead. Second shot, the tall one, dead. Very frightened, then very pleased. 5 rounds left.
+- 4:27 MAP UP
+- 4:30 MAP DOWN. Halfway to the second sensor, facing it.
+- 4:40-4:45 A second SECURITY hut with a jeep. The picture 'E +4' and tall cartridges on its shelf outside. I take them and my hands hold a rifle: a second row, 4 of 12. Joy. (The first hut's shelf had been bare.) Pistol 5, rifle 4.
+- 4:55 Two shapes, heads down, tails up, eating under a palm, maybe 15 m off, before I noticed them. No warning but the tearing sound ten seconds ago. I drop low and slip left behind a billboard.
+- 5:06 Tearing stops close on my right. I turn. Two raptors standing and staring straight at me, eyes white, 8 to 10 m. Awful. I shoot first with the rifle: one, then the other. Both dead, one round each. Rifle 2, pistol 5. I shot them because they stared; maybe they would have gone back to eating.
+- 5:08 MAP UP, 5:12 MAP DOWN
+  (5:10 calls on my right, near, with the map up: put it straight down)
+  Looked: only the two dead ones lie there. The calls came from where they lie. Odd.
+- 5:15 A long-necked giant walks along in the dark, quite quiet. Beautiful. Not afraid of it, but I will not stand under it.
+- 5:26 SENSOR sign comes out of the fog. Heavy steps left, far: the long-neck I think. Two raptors eating to the left too.
+- 5:42 Two raptors over a red carcass across the path, crests up, hissing at me, about 15 m. I am 5 m from the sensor. I keep low and put the sensor between us.
+- 5:55 At the front of sensor two. One of its four lamps is red now: one done? The two raptors stand and watch me from the grass. The lever will be loud. I pull it with one eye on them.
+- 5:56 I hold E. A thin bar fills. They call, their eyes turn from white to orange and they come down the path. I let go, turn, shoot one, shoot the other. Both dead, 15 m off. Rifle empty. Pistol 5. That was the best fight so far: I chose the noise and I paid for it.
+- 6:00 Sensor two done. The bar has notches and the lever keeps its place if I let go. 
+- 6:01 MAP UP
+- 6:05 MAP DOWN. Two crossed out. I plan a loop: far right sensor, a look at the Airfield next to it, then the low one near where I began, then the town gate.
+- 6:28 Third SECURITY hut. A crate marked AMMO beside it. 'metal lifted off a rack': rifle 4 again. More tall cartridges on the front shelf.
+- 6:33 The hut's windows went dark when I took the rounds, and the shelf is bare. So: bright yellow windows from far = rounds inside, dark blue = none? MAP UP 6:33, DOWN 6:37
+- 6:55 Fourth SECURITY hut, yellow windows, 4 tall cartridges, took them: rifle 8, pistol 5. My rule holds. A three-horned animal, reddish, by some umbrellas, quiet. My hands still hold the pistol; I do not know how to get the rifle back.
+- 6:58 keys 1 and 2 do not change guns. MAP UP 6:58
+- 7:02 MAP DOWN. In the middle of the park, far-right sensor straight on.
+- 7:02-7:40 Half a minute and more across open grass with no sound but rain. A little at ease, a little dull. Big blue building off to the right (hangar?).
+- 7:54 MAP UP, 7:58 DOWN. Two far shapes on the left, moving about, no sound.
+- 8:12 Tearing sounds, eyes on the left. Crouch and keep to the right of the path.
+- 8:15 Hisses left, calls left, hisses right, then yelps answer: they are talking over my head. Very frightening.
+- 8:17 I face left with a stall at my back. Orange eyes come out from behind a signpost. No footsteps heard. Pistol: one, two, both dead. The second shot looked a little wide to me and still killed. Pistol 3, rifle 8. Eight shots all night, eight dead.
+- 8:32 MAP UP, 8:35 DOWN, beside a stall with its light on
+- 8:40 Another open pen, black inside. A shape moving in the fog on the right with no sound. I creep.
+- 9:07 MAP UP, 9:11 DOWN, still in the big dark pen
+- 9:36 A red-lit platform on legs with FEED on it, stairs, and behind it the SENSOR sign, half hidden. I did not see it until I was past.
+- 9:48 Third sensor done, nobody came. MAP UP 9:49
+- 9:53 MAP DOWN. A pen board by the stairs reads Tyrannosaurus. Oh no. The pen fences here are down. Next the Airfield, to see.
+- 10:01 The Tyrannosaurus fence is torn right open. I walked across its pen a minute ago. Cold feeling.
+- 10:07 Two frightened yelps far ahead where the Airfield is. Then nothing. What frightens a raptor?
+- 10:18 Two raptors come running side by side from the hangar, crests up, over 30 m. I hear every step get louder. I wait behind the torn fence, two shots at about 20 m, two dead. Pistol 1, rifle 8. Ten shots, ten kills. I begin to feel like the dangerous one.
+- 10:21 One heavy step on my left as I fired.
+- 10:41 A creak of metal ahead. 10:49 At the hangar a voice: RADIO: "The storm is just too nasty." So nobody will fly. Pencil sound: the map changes. That way out is shut. I laughed, a bit bitter. So: the last sensor, then the town gate.
+- 10:54 AIRFIELD sign and a helicopter standing on its nose on the painted ring. That is that. MAP UP 10:54
+- 10:58 MAP DOWN. Airfield crossed out. The last sensor is a long way back left, near where I began.
+- 11:06-11:20 Black grass and rain, no sound. A long walk. Slightly bored, but I keep looking behind.
+- 11:40 MAP UP, 11:44 DOWN
+- 11:54 A horned four-legged beast (Triceratops) wanders ahead right. I pass wide on the left. A smashed bench gave me a start, I took it for jaws.
+- 12:03 Two alarmed hisses ahead. A pale grey thing like a moth crosses from left to right in the fog, quite big, no sound. I wait for it to pass. Do not know what it is.
+- 12:09-12:14 I go forward and hear feet, two sets, louder and louder, dead ahead. The grey moths are two Dilophosaurus running at me. They come out of the fog, and at a few metres one throws open a huge RED FRILL and screams with eyes white. Best fright of the night. My last pistol round kills it. The rifle comes up by itself and I kill the other. Rifle 7, pistol 0. Twelve shots, twelve dead.
+  I had kept walking toward the sound longer than was wise.
+- 12:16 MAP UP, 12:21 DOWN
+- 12:28 Passed the open gate of another pen. Going round its right side.
+- 12:55 MAP UP 12:58 DOWN
+- 13:18 I should be on the sensor but see no sign. MAP UP 13:18, DOWN 13:23
+- 13:28 Two at their meat on my left, hissing. I edge right, they go back to eating. The sensor should be HERE. Lost for the first time. More cross than afraid.
+- 13:41 MAP UP long, DOWN 13:48. Lost since 13:10.
+- 13:54 I shoot the two at the meat from behind a table, about 25 m, before they come. One round each. I did not have to: they were only looking. I wanted quiet for the lever. Rifle 5.
+- 14:02 MAP UP, 14:09 DOWN. Still no sign of the last sensor.
+- 14:16 There! SENSOR, faint, right behind a lamp post, seen from inside the next pen. I had walked round it for a minute.
+- 14:28 The two I shot lie at the foot of the sensor beside a red rib cage. They were guarding it in a way.
+- 14:37 Fourth sensor. A clunk, the pencil, and very far off to the right a heavy door opening. The town gate! Relief.
+- 14:39 MAP UP, 14:45 DOWN
+- 14:54 A green bunker with a STAFF door and a red wheel, next to the booth where I took the pistol. This is where I began. No E picture on it.
+- 15:15 The same path as the start, but now the lamps burn. The sensors must have lit them. I know this bench and these umbrellas. Good feeling.
+- 15:38 The same two at their meat on the right as at 1:10. This time I keep far left of them.
+- 15:52 TOWN GATE comes out of the fog with a green light where it was amber.
+- 16:06 Through the gate. The two behind me go back to eating. Beyond is a big dark arch.
+- 16:06 Card: "Escaped. You got out through the town's gate." with a picture of a helicopter flying over water, though I left by the road and the helicopter was a wreck. A sudden cut: one step past the gate, then the card.
+- After: pressed 'To the morning'. The park by day, drawn from above, the same shape as my map. "Morning. Each keeper yard mends one broken pen a day; the hammer counts the days. A pen's card mends it now."
+- Corrections from the step record: my shots were at 4:25, 5:07, 5:57, 8:18, 10:22, 12:15 and 13:53. Some times above are a few seconds out. Map up 23 times, 95 seconds in all.

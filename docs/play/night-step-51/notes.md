@@ -1,0 +1,60 @@
+# Notes, step-51 (step mode, hand.ts, way=map, compact, build 1813a1eb5, reaction 250 ms)
+
+The clock on screen for me starts at night 13.3. I give the night's number.
+- 13-19: film. Big striped animal drops a small yellow one from its mouth, looks at me. Then I am at a lit booth. I grab a pistol out of a drawer, take a park map off the wall. I could not move in this.
+- 20.1: radio, "voices on a radio". No words on the screen for it. Portraits of three people with star badges, top left, and a blank one (me?).
+- 20.6: text: "You built this park... you do remember how to find your way around, don't you? ..." "Press M to bring up the map."
+- 21.5: MAP UP. Two ringed places: "Airfield" and "Town gate". Blue shaded blob "about here", little cone "facing about so". Blob is almost under the word Airfield. 7 rounds shown (4+3).
+- 25.0: MAP DOWN. I turned a bit left by the map's cone, to go to the Airfield. It is the nearer ring. A town gate on the far west side sounds good too, but the airfield is close. Lamps are out. A lunchbox on the stones. Rain. I have not heard anything that says what to do, only the two rings.
+- 33.0: walking. Heard chewing far left stop, then a big hiss and yelps left. Two blue bird-raptors with red crests, eyes shining, 10 m away. Really frightened. Fired 33.6, one shot, dead. The second folded its crest and I thought it was leaving, so I held. It turned and came. Growl and clicking. Fired 35.5, dead. 5 rounds left. This was my own nerve: I waited and it nearly cost me.
+- 45-58: slides on the grass, a fence with water behind. A round ice cream kiosk, shut, nothing in it.
+- 59.5 MAP UP, 61.7 down. Ring for Airfield is to my left. Two lit buildings that way: orange, and a blue one like a hangar with a cafe beside it. I guess the hangar is the airfield.
+- 74.4 MAP UP, 76.4 down. Pointing right at the ring. 
+- 89.5 MAP UP, 91.2 down. My circle nearly touches the ring.
+- 98: the orange building has a sign, "SECURITY", a shield with a plus on it. Three rounds drawn in its window. A jeep with its headlights on. I go there because I have 5 rounds.
+- 101.7: held E at the post ("E +3"). I now have a rifle, 3 rounds of 12, and it is in my hands. AMMO box beside the hut has a red light: E gives only a sound of an empty rack. Inside: a radio, a desk, signs. Nothing to use. Jeep door is open, windscreen cracked.
+- 113.9 MAP UP, 115.7 down. My circle covers the Airfield ring. I am there.
+- 118: paved ground, a sign in the air, "AIRFIELD". Grey wrecks lie on it. A second security post beyond the hangar.
+- 120: board: "RESERVE / Regulations require a security station located within 40m of all public areas." Good to know: look for lit orange huts for rounds.
+- 124: metal creak ahead. Under the AIRFIELD sign, which is on a tank on legs, two crashed helicopters on round pads. So nobody flies out.
+- 129.7: at the foot of the tank a machine with four dark windows, a cable running off. Picture on it: a loudspeaker with waves and two arrows down. "E HOLD". I think it makes a noise, or stops a noise. I do not know which. Noise = animals. I have 5 + 3 rounds, so first I go to the second orange hut for more.
+- 131.9: "RADIO: The storm is just too nasty." Picture of map + M top right. 133.7 MAP UP.
+- 137: "YOU: The road to town. Locked down: the town insisted on it. The sensors hold it shut, one in each zone. I can reach those." Three labels "Sensor" got pencilled on. Now I know what to do: three sensors, then the town gate in the west. The words lie on top of the map, over my circle, for many seconds, so I stand there waiting to read the map.
+- 143.5 MAP DOWN. 154.5: second hut, behind the AMMO box, no key picture showed, I held E anyway and got 3. Rifle 6. The hut's lights go out when I take the rounds.
+- 156: the tank now also says "SENSOR" under "AIRFIELD". So the machine is the sensor. (It did not say so when I first stood there, I think.)
+- 166-169.4: held E about 3 seconds. Ratchet, clunk, a white light over it. One sensor off. Pencil sound. I expected it to scream; the picture is a loudspeaker. It did not.
+- 171 MAP UP, 172.9 down. Hisses far off, ahead, past the hangar. The done sensor has blue/white ticks round it. Next I choose the middle Sensor, near the long water, west of here. Then the west one, next to the Town gate.
+- 178-187: heavy steps on my left while I walk off west. I turn and see two pairs of white eyes by the broken helicopter. Best moment so far. They were going round toward the sensor, I think. I did not shoot. I walked away and they faded.
+- 197.7 MAP UP, 199.4 down. I am at the east end of the long water. I go round it on the south side and then up the road to the middle Sensor.
+- 221.8 MAP UP, 223.7 down. 228: found the fence of the long water, walk with it on my right hand. That is my guide now, better than the map.
+- 232-253: chewing far to my left, on for 20 s, then it stops. I keep to the fence.
+- 253.7 MAP UP, 255.4 down. Half way along the water.
+- 283.7 MAP UP, 285.5 down. Left the fence. Two lit huts in view; by the map the left one should be at the Sensor.
+- 293-296: two grey animals with plates, far left, with small shining eyes. They look at me but do nothing. Plant eaters? I leave them.
+- 308: walking to the hut in full quiet, my own hands lift the rifle. That is the only warning. I hear nothing. I look left: two black low shapes with white eyes, creeping, about 20 m. That is the most frightened I have been. Behind them a longneck walks by.
+- 309.7 rifle, first shot, no kill. They open big grey neck frills and stand up. 310.3 one dead. 310.9 the other dead. Rifle 3 left, pistol 5.
+- 313: calls from the left. More are coming. I run.
+- 319: a hut with dark windows, but its sign is lit. Box by it is empty (326). Lesson: only huts with bright windows have rounds. A red light on a post to the right: like the first machine. That is the Sensor.
+- 327.9 MAP UP, 329.8 down. I was wrong. The red light is a post of a big broken fence. The map puts me past the Sensor, about as far again. I walked to a hut, not to the mark. Go back south-east. I count the walk from 285 to 328 as about half wasted.
+- 346: a wooden signpost with arrows and small pictures, no words I can read. 346.4 MAP UP, 348.2 down. Sensor is now just to my left on the map, very near.
+- (358.5: I was interrupted here, the player stopped between two steps. The browser session still answered and its clock had not moved, so this is the same night, going on.)
+- 350-358: SENSOR sign on a pole with a red lamp, beside a building with stairs. I can read it from far off. That was easy once I trusted the map.
+- 363: next to the Sensor: a board with a dinosaur head, 'Tyrannosaurus'. Heavy steps, slow, ahead on the other side, all the while I walk up. The red and white rails of the pen look bent down. I now think those steps are the Tyrannosaurus and it is out. Fear, honest fear. A cable runs from the machine to a stair with a lit lamp and a red room under it.
+- 366-368.8: held E, about 3 s, looking at the box with my back to the steps. White lamp, clunk. Two of three done. It now lights everything round me, and me too.
+- 369.7 MAP UP, 371.6 down. My circle is right on the middle Sensor and the X is through it. Last ring Sensor is due left on the map, the far west corner, close to the Town gate. I go round the top of the sand coloured pen, away from the Tyrannosaurus pen, because the steps do not stop.
+- 374-387: went over the stone road (benches, bins, an ice cream kiosk with its light on and nobody in it, flags with the dinosaur head) and past a post with a red lamp. The black behind it is a hole or a deep pen. Two heads with crests and glowing eyes far off inside. Chewing, very faint, ahead. The heavy steps fade as I leave, so they never followed me. I aim at a lit orange hut due west.
+- 388.5-395: the chewing stopped, then two hisses together ahead. My hands lift the rifle by themselves. I stop. For two whole seconds I see nothing at all, and that is horrible. Then, off to the right in the dark pen, two feathered things on their hind legs, yellow eyes, over something reddish. They only look at me. I do not shoot. I go sideways round them on the left.
+- 395-396.8: two calls at once, a dark tone under everything, and they come. One rifle round each at about 15 m, 396.2 and 396.8, both dead. They are blue with orange eyes in the flash. Rifle 1, pistol 5. This was fair: they told me twice. But I had to look for a lit hut now, I have six shots in all.
+- 397-407: nothing heard, but my hands keep the rifle up. I turn to look behind me. Something large and dark with a long thin tail stands behind the bent rails of the Tyrannosaurus pen, not a sound. I cannot tell what it is. I go on to the hut and do not run.
+- 408-441: the lit hut has dark windows. So empty again. 6 rounds and no more. 440.4 MAP UP, 442.3 down. I came further south than I thought. The Town gate ring is just to my right, the last Sensor past it, on a slant.
+- 455.8: big letters in the dark, TOWN GATE, on two shut doors as tall as a house, yellow and black stripes. It rattles shut as I look (456.6). So the map was right and this is the way out. I still have to do the last Sensor. I pass by.
+- 459.7 MAP UP, 461.6 down. Gate just on my left, the last Sensor ahead to the right, across the orange pen.
+- 465-481: along the orange pen, through its corner, no animals in it. Stone road, tables, a paper cup. 479.0 MAP UP, 480.9 down. I walk nearly straight at the last Sensor.
+- 489-504: a pen with a tall gate standing open, dinosaur head on its post. Rifle comes up by itself (499). Two grey shapes with big white crests far off, one hiss, then their eyes light up toward me. They walk in step, thud, thud, for three seconds, then they run. I hold until about 20 m. 503.1 rifle, last round, one dead. Click, no rifle. My hand gets the pistol by itself, half a second that felt long. 503.9 pistol, the second dead. 4 rounds left in all. Heart going. I had time to think 'do not waste it', and that was good.
+- 508-518: the SENSOR sign again, by a railing at the edge of the park, with a stair, a red lit room and a board '...osaurus' of the RESERVE. The box has the loudspeaker on it. Before I touch it I want rounds: 4 is not enough if the last one wakes something. There is a hut 30 m off behind the stair, I look.
+- 518-529.4: the hut has dark windows, empty. Back to the box, held E. Third Sensor done. A heavy door opens far away to my right. That is the gate! Clear.
+- 529.8 MAP UP, 531.7 down. All three crossed out. The gate is behind me to the right, over the pen where I shot the two.
+- 532-551: straight over the pen. Very dark, I see only my lamp's circle, a rock, water on my left, a giant toy bone on a plate that looks like an animal for a moment. No sound. 549.0 MAP UP, 550.9 down. The cone points into the gate's ring.
+- 560: TOWN GATE in the dark with a green lamp under it. Green means open to me. Relief.
+- 573-579.4: round the gate post, in over a steel sill. 579.4 a card: 'Escaped. You got out through the town's gate.' Button 'To the morning'. The picture on the card is a helicopter flying off, though I walked.
+- After the card I pressed 'To the morning' once and saw a bright park from above, by day, with prices. I stopped there. (Lines 473 to 478 of steps.txt are after the night.) Map up 19 times, about 43 seconds, counted from the steps.
