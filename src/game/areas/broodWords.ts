@@ -38,6 +38,7 @@ export function penLines(before: AreaReading, after: AreaReading, id: number): L
     if (pair.lays) out.push(good(`It sees ${mate}: an egg every ${SEASON} months`))
     else if (pair.why === 'hungry') out.push(dim(`It sees ${mate}: they lay once keepers feed them both`))
     else if (pair.why === 'nests') out.push(bad(`It sees ${mate}, but all three houses are taken`))
+    else if (pair.why === 'lamps') out.push(bad(`It sees ${mate}, but no lamp is free for an egg`))
     else if (me.hunter === null) out.push(bad(`${mate} is in sight of a hunter, and will not sit`))
   } else if (me.unseen !== null) out.push(bad(`${whoIs(after, me.unseen)} cannot see it from there`))
   else if (me.hunter === null) out.push(dim('Alone. Two of a kind that see each other lay eggs'))
@@ -69,7 +70,7 @@ export const pairSays = (a: AreaReading, p: PairReading): Line => {
   const hunted = p.pens.map((id) => a.brood!.parents.find((q) => q.pen === id)!).find((q) => q.hunter !== null)
   return p.lays ? good(`An egg in ${months(p.inDays)}`)
     : p.why === 'hunter' ? bad(`${whoIs(a, hunted!.hunter!)} can see ${whoIs(a, hunted!.pen)}`)
-      : p.why === 'hungry' ? bad('Not fed: no keepers reach them both') : bad('Every house is taken')
+      : p.why === 'hungry' ? bad('Not fed: no keepers reach them both') : p.why === 'lamps' ? bad('No lamp free for an egg') : bad('Every house is taken')
 }
 
 /** A pen's card: what it is to the nests. */

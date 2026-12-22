@@ -16,8 +16,9 @@ export const HATCHERY = {
   /** Days an egg lies under the lamps, and a young one grows in the yard. */
   hatchDays: 30,
   growDays: 120,
-  /** Young the yard holds; past it an egg waits under its lamp. */
+  /** Young the yard holds; past it an egg waits under its lamp. Lamps in the hall; with none free nobody lays. */
   room: 6,
+  lamps: 6,
   /** Guests a month for a young one, of those its kind draws at three stars; the first of its kind, the second, the rest. */
   draw: 0.9,
   sameKind: [1, 0.5, 0.25],

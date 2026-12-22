@@ -32,8 +32,8 @@ export interface PairReading {
   readonly pens: readonly [number, number]
   readonly species: SpeciesId
   readonly lays: boolean
-  /** A hunter sees one of them; one of them is not fed; or every nest is taken. */
-  readonly why: 'hunter' | 'hungry' | 'nests' | null
+  /** A hunter sees one of them; one of them is not fed; every nest is taken; or no lamp is free for an egg. */
+  readonly why: 'hunter' | 'hungry' | 'nests' | 'lamps' | null
   /** Days until its next egg, while it lays. */
   readonly inDays: number
 }
@@ -111,7 +111,7 @@ export function readBrood(area: Area, site: ParkReading): BroodReading | null {
   const pairRows = pairs.map((ids): PairReading => {
     const [a, b] = ids
     const why = parentOf.get(a)!.hunter !== null || parentOf.get(b)!.hunter !== null ? 'hunter' as const
-      : !at.get(a)!.kept || !at.get(b)!.kept ? 'hungry' as const : taken >= HATCHERY.nests ? 'nests' as const : null
+      : !at.get(a)!.kept || !at.get(b)!.kept ? 'hungry' as const : taken >= HATCHERY.nests ? 'nests' as const : brood.eggs.length >= HATCHERY.lamps ? 'lamps' as const : null
     if (why === null) taken++
     const days = brood.courting.find((c) => c.a === a && c.b === b)?.days ?? HATCHERY.soonDays
     return { pens: ids, species: at.get(a)!.pen.species, lays: why === null, why, inDays: HATCHERY.seasonDays - days }

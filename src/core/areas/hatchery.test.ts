@@ -172,6 +172,10 @@ describe('the young', () => {
     const later = days(full, 90)
     expect(area(later).brood!.young.length).toBe(HATCHERY.room)
     expect(area(later).brood!.eggs.length).toBeGreaterThan(0)
+    // And nobody lays once every lamp has its egg.
+    const long = days(full, HATCHERY.seasonDays * (HATCHERY.lamps + 2))
+    expect(area(long).brood!.eggs.length).toBe(HATCHERY.lamps)
+    expect(read(long).brood!.pairs[0]!.why).toBe('lamps')
     const room = days(done(days(later, 40), { do: 'young', area: 'hatchery', key: 100, to: 'sell' }), 2)
     expect(area(room).brood!.young.length).toBe(HATCHERY.room)
   })
