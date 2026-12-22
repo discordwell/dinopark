@@ -1953,7 +1953,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
 
   // Round sixteen (R132 (2), actors' 20:53Z: "the only shake a player ever feels is a member's: it says 'I was hit'"): the
   // camera shakes for a hit you take, never for one a man takes for you.
-  const hurt = hurtOf(b)
+  const told = hurtOf(b)
+  const hurt = told.hurt === undefined || level.levels === undefined ? told : { hurt: { ...told.hurt, noStation: true as const } }
   return {
     ...(b.boarding === undefined ? {} : { boarding: { seconds: (b.tick - b.boarding) / TICK_HZ, of: HELI_BOARD.seconds } }),
     camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch, fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)) },

@@ -528,6 +528,8 @@ export interface FirstPersonView {
     readonly seconds: number
     /** Look round twenty-nine, R181 (3): seconds since the save's first hurt (gameplay's BreachState.hurtTold), while it is the one now. Absent: none, or another. */
     readonly toldSeconds?: number
+    /** Round eleven, the built world: no lit station stands on this ground, so none is spoken of. */
+    readonly noStation?: true
   }
   /**
    * R95(d), nothing answers E with nothing: a use press refused in this frame, with the relays it waits
