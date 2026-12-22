@@ -5,7 +5,7 @@
  * in the world. The app renders the stage after each draw.
  */
 import * as T from 'three'
-import { assetSpec } from '../../contract/asset-names.ts'
+import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { EntityView, LightingPreset, SoundCue } from '../../contract/view.ts'
 import { HANDS, HURT_HELD, MAP_FACE, MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
 import { createPairing } from './sockets.ts'
@@ -77,9 +77,12 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // art/night-life: what the animals left at a broken bay of each loose pen (actors.ts).
   // Round nine: a banner beside a lit kiosk comes down (walkNight.ts).
   const walk = breach && scenery.plan?.meadow && scenery.life ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities, scenery.life) : { standing: scenery.entities, laid: [] }
-  const stillViews = breach
+  // A look tool may draw one asset in another's place, to see two sets at the same spots (tools/look/room-frames.ts); play never sets it.
+  const art = (window as unknown as { __fpArt?: Readonly<Record<string, AssetName>> }).__fpArt
+  const inArt = (views: readonly EntityView[]): readonly EntityView[] => (art ? views.map((e) => (art[e.asset] ? { ...e, asset: art[e.asset]! } : e)) : views)
+  const stillViews = inArt(breach
     ? spoorStills([...riverForms(exhibitsAtNight(walk.standing, scenery.pens)), ...arrivalScenery(walk.standing), ...walk.laid], scenery.animals)
-    : scenery.entities
+    : scenery.entities)
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
   // R57, R79: each light drawn by its kind (marks.ts); the helicopter's running lights far off are points (points.ts).
@@ -315,7 +318,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       // A look tool (tools/look/shot-share.ts) may draw the frame without your hands, rifle and muzzle flash, to count
       // what of an animal they cover; play never sets it.
       const unheld = (window as unknown as { __fpNoHeld?: boolean }).__fpNoHeld === true
-      const entities = flight(heldRelays(unheld ? view.entities.filter((e) => e.asset !== 'fx.muzzle') : view.entities, view.holds), frameSeconds, view.camera, view.boarding !== undefined)
+      const entities = flight(heldRelays(inArt(unheld ? view.entities.filter((e) => e.asset !== 'fx.muzzle') : view.entities), view.holds), frameSeconds, view.camera, view.boarding !== undefined)
       for (const e of entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
       inWorld.push(...shelf)
       eyeGroup.visible = !unheld
