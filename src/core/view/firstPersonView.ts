@@ -2240,7 +2240,7 @@ function refusedOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<First
 }
 
 /** lane/way: FirstPersonView.way under the map's night, as one spread; nothing on today's night. */
-/** lane/room (src/contract/room.ts, RoomView): the zone's room as the frame carries it; absent without &room=1. */
+/** The zone's room as the frame carries it (src/contract/room.ts, RoomView); absent but on the one night. */
 function roomFrameOf(act: BreachAct): { readonly room?: RoomView } {
   const room = roomViewOf(act.level, act.breach)
   return room === undefined ? {} : { room }

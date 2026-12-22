@@ -17,13 +17,6 @@ export const ROOM_ART = {
   /** The all-clear stands this far out from its wall by its own origin (keeper.clear: its back at Z -0.70). */
   clearBack: 0.7,
   /**
-   * The ladder: from below, E at its foot takes the eye up to the hatch's window, `under` it along its glass (the look's
-   * hatchSight), in `upSeconds`; walking off within `near` to `far` metres of its foot takes it down. Coming down from the
-   * pen the eye comes down in `downSeconds`; coming up it rises from the lid's height in `outSeconds`. The gun is out of the
-   * frame by `handsDown` all the while.
-   */
-  climb: { upSeconds: 0.9, downSeconds: 1.3, outSeconds: 0.7, near: 0.8, far: 2, sag: 0.05, handsDown: 0.5 },
-  /**
    * The hand on a hatch's wheel and on the crank: the hands' `turn` clip (fp.hands), its time the turns made, clockwise from the
    * lowest as the art turns; `from` 8 is the kit's higher wheel, a hatch's, which stands in the middle of the frame.
    */

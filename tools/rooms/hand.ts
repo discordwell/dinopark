@@ -5,7 +5,7 @@
 //   node tools/rooms/hand.ts PORT PLACE 'walk X,Z' 'line X,Z' 'face X,Z' 'gate Z.H' 'hatch Z.H' 'below Z.H' 'room Z' 'step QUERY' ...
 //     walk: by the walking net, bent double where it must; creep: the same, crouched all the way; line: straight; face: turns toward; gate, hatch: to that hatch's gate outside, to the
 //     hatch itself; below: along its tunnel to the room's middle; out: from the room to that ladder; room: to the machine;
-//     step: one op=step as given; say: where it stands and what each animal within 60 m is doing
+//     quietly: from here on, bent double wherever a hunter is within 26 m and not asleep; step: one op=step as given; say: where it stands and what each animal within 60 m is doing
 import { readFileSync } from 'node:fs'
 import { tunnelLegs } from '../../src/core/breach/roomPlace.ts'
 import { PLAYER } from '../../src/core/data/breach.ts'
@@ -41,6 +41,9 @@ function onFeet(at: Vec2): number {
   return feet
 }
 
+/** `quietly`: how near a hunter bends you double. */
+let hush = 0
+
 async function go(goal: Vec2, within: number, net: boolean, crouched = false, most = 400): Promise<void> {
   let still = 0
   let last = -1
@@ -56,7 +59,8 @@ async function go(goal: Vec2, within: number, net: boolean, crouched = false, mo
     const aim = net ? (onwardTo(level, { ...at, y }, { ...goal, y: groundAt(level, goal) })?.aim ?? goal) : goal
     const gap = Math.max(0.01, distance(at, aim))
     const next = { x: at.x + ((aim.x - at.x) * Math.min(0.8, gap)) / gap, z: at.z + ((aim.z - at.z) * Math.min(0.8, gap)) / gap }
-    const low = crouched || (r.p[3] === 0 && !fitsAt(worldOf(level), next, floorAt(worldOf(level), next, y), PLAYER.radius, HEIGHTS.you.stand))
+    const by = hush > 0 && r.p[3] === 0 && r.a.some((a) => (a[1] as number) >= 0 && a[4] !== 'dead' && distance({ x: a[2] as number, z: a[3] as number }, at) < hush)
+    const low = crouched || by || (r.p[3] === 0 && !fitsAt(worldOf(level), next, floorAt(worldOf(level), next, y), PLAYER.radius, HEIGHTS.you.stand))
     await op(`op=step&ms=${Math.round(Math.min(700, Math.max(280, (Math.min(d, distance(at, aim) + 1) / (low ? 1.6 : 3)) * 1000)))}&k=w${low ? ',c' : ''}&dx=${turnTo(r.p[2]!, yawTo(at, aim))}`)
   }
   console.log('gave up')
@@ -90,6 +94,7 @@ for (const v of verbs) {
   if (verb === 'walk') await go(point(arg), 1, true)
   else if (verb === 'creep') await go(point(arg), 1, true, true)
   else if (verb === 'line') await go(point(arg), 0.5, false)
+  else if (verb === 'quietly') hush = 26
   else if (verb === 'face') await face(point(arg))
   else if (verb === 'gate') { const { h } = hatchOf(arg); const out = { x: h.gate.at.x + (h.gate.outside.x - h.gate.at.x) * 1.6, z: h.gate.at.z + (h.gate.outside.z - h.gate.at.z) * 1.6 }; await go(h.fence === 'broken' ? h.at : out, h.fence === 'broken' ? 2.6 : 0.8, true); await face(h.gate.at) }
   else if (verb === 'hatch') { const { h } = hatchOf(arg); await go(h.at, 2.2, false); await face(h.at) }

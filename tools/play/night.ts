@@ -5,7 +5,7 @@
 //     park: compact | sprawling | exposed (the test door's reference parks) | thin | rich | fenced (its islands at the cut)
 //     seed: the night's seed (default: the park's own, as the test door plays it); port: default 47890
 //     --fight=wound, --way=map: the test door's &fight=wound and &way=map (the second fight; the map's night, no arrow);
-//     --rooms with --way=map: &rooms=1, every zone's keeper room
+//     --night=one with --way=map: &night=one, the land, the keepers' rooms and the hunters' rounds
 //   curl 'localhost:47890/?op=look'                     what you see, hear and read on the screen, as text
 //   curl 'localhost:47890/?op=act&do=walk&dir=12&ms=2000'
 //   curl 'localhost:47890/?op=map'                       the held map's face (raise it first: do=raise)

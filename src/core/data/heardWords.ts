@@ -28,7 +28,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'animal.rise': 'something heavy getting up',
   'animal.stun': 'slow heavy breathing',
   'animal.limp': 'uneven dragging steps',
-  // R232 (`&prowl=1`).
+  // R232 (`&night=one`).
   'animal.contact': 'two soft clicks and a purr',
   'animal.huh': 'a short note going up, like a question',
   'animal.sniff': 'quick sniffing',

@@ -86,7 +86,7 @@ export interface PlayerState {
   readonly fireHeld?: true
   /** Metres of asked travel stopped short in a row (`blocked`, sound's ask of 03:40Z). Absent: the last step went. */
   readonly stoppedMetres?: number
-  /** R233 (`&prowl=1`): how far down you are, 0 standing to 1 crouched: your eye sinks with it (shot.ts eyeHeightOf). Absent: 0. */
+  /** R233 (`&night=one`): how far down you are, 0 standing to 1 crouched: your eye sinks with it (shot.ts eyeHeightOf). Absent: 0. */
   readonly stoop?: number
   /** How high your feet stand, world metres (src/core/ground, 0 the guests' ground), on a night with heights. Absent: on the ground where you are. */
   readonly feet?: number
@@ -105,7 +105,7 @@ export type ActorMode =
    * shot has stunned, down where it met him; `timer` is the seconds until it is on its feet (SAVE.stunSeconds and its rise).
    */
   | 'stunned'
-  /** R231 (`&prowl=1`): one of a prowling pair that is neither eating nor coming at you; `Actor.prowl` says what it is doing. */
+  /** R231 (`&night=one`): one of a prowling pair that is neither eating nor coming at you; `Actor.prowl` says what it is doing. */
   | 'prowl'
 
 /** R139: a stretch an animal stood in your frame: `seconds` long, its last tick `at`. */
@@ -221,7 +221,7 @@ export interface Actor {
    * and cries (`cry`), then rises and comes whatever the rifle holds (`avenges`). Absent: whole, or today's fight.
    */
   readonly turned?: Turned
-  /** R231: what one of a prowling pair is doing while it is not coming at you. Absent without `&prowl=1`, and while it comes. */
+  /** R231: what one of a prowling pair is doing while it is not coming at you. Absent without `&night=one`, and while it comes. */
   readonly prowl?: Prowling
 }
 
@@ -926,7 +926,7 @@ export type BreachEvent =
   /** lane/way, 2026-12-19: the map's night's events (src/contract/way.ts), sent only under it. */
   | WayEvent
   | RoomEvent
-  /** R232: what a prowling pair does that is seen and heard, sent only under `&prowl=1`. */
+  /** R232: what a prowling pair does that is seen and heard, sent only under `&night=one`. */
   | ProwlEvent
   | RoomsEvent
 
@@ -968,7 +968,7 @@ export interface AnimalTickInput {
   readonly rooms?: RoomsNight
   /** R59: the player stands in a powered lamp's light (a lamp of a relay that is on, R57): hunters see them from farther. */
   readonly lit: boolean
-  /** R232: each prowling pair's mind as the last tick left it, and what you did this tick that can be heard. Absent without `&prowl=1`. */
+  /** R232: each prowling pair's mind as the last tick left it, and what you did this tick that can be heard. Absent without `&night=one`. */
   readonly prowl?: readonly PairMind[]
   readonly sounds?: readonly MadeSound[]
   /** R220: the same as the picture shows it, in the light of a lamp that burns, asked by the map's night's big one alone. Absent: `lit`. */
@@ -1011,7 +1011,7 @@ export interface AnimalTickResult {
   readonly actors: readonly Actor[]
   readonly attention: readonly ActorAttention[]
   readonly headline: HeadlineState
-  /** R232: each prowling pair's mind after this tick (`AnimalTickInput.prowl`). Absent without `&prowl=1`. */
+  /** R232: each prowling pair's mind after this tick (`AnimalTickInput.prowl`). Absent without `&night=one`. */
   readonly prowl?: readonly PairMind[]
   /** Lethal hits that land this tick (r84). breach-core gives each to a member or the player. */
   readonly hits: readonly { readonly by: ActorId | 'headline'; readonly at: Vec2; readonly cause: Cause; readonly large: boolean }[]

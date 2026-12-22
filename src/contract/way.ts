@@ -125,8 +125,7 @@ export type Gun = 'pistol' | 'rifle'
  * The town's ring is never crossed: it is the way out, locked until the last job.
  */
 export interface Ring {
-  /** lane/room, 2026-12-20: `room`, the zone's room under the room (src/contract/room.ts), its ring at the mast's cell. */
-  readonly kind: 'airfield' | 'town' | 'job' | 'room'
+  readonly kind: 'airfield' | 'town' | 'job'
   readonly cell: SiteCell
   /** The job, for a job's ring. */
   readonly job?: RelayId

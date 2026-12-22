@@ -11,7 +11,9 @@ owner's, and reversible. To play it: `/?park=compact&attack=door&way=map&prowl=1
   crouched.
 - Now most pairs walk a round a player can watch and learn. Each knows only what its own two animals saw and heard, and it
   shows and says so before it costs anything. What stands between hides you.
-- @@SHORT@@
+- A scripted player who sneaks passes 57 of 100 meetings unnoticed and is hurt 1.9 times a night. One who walks upright
+  passes 16 and is hurt 4.8 times; without the switch he was hurt 2.6 times. Every scripted night got out.
+- By hand, sneaking: two sensors on each of two parks, in twelve and ten minutes, unhurt.
 - **To turn it off:** leave `&prowl=1` out. Nothing else reads its fields.
 
 ## What a player meets
@@ -46,7 +48,8 @@ seven sleeps on its side, breathing. Asleep it sees nothing and hears half as we
 | Its ears | walking feet 9 m on paving, 6 on grass; running 28 and 23; walking into something 10, running into it 18; a keeper's gate 24; a shot 48; a sensor's horn 48. Crouched feet: nothing. Near for its reach it goes to look; far for it, it lifts its head |
 | A shot or a horn | sends one pair, the nearest; after a shot the next nearest lifts its head |
 | A bark | makes the nearest other calm pair within 34 m lift its head |
-| Fair | the first leap is no sooner than 1.6 s after the barks, and its growl comes first. In @@NIGHTS@@ scripted nights no blow landed without a bark or a growl before it |
+| Fair | the quickest of 109 first bites came 3.8 s after the barks, half of them 5 s or more, and its growl comes first. In no scripted night did a blow land without a bark or a growl before it |
+| Too quiet | after 100 s with no hunter within 48 m, the nearest calm pair walks over to 30 m from you, knowing nothing of you, looks round for 9 s and goes home; the next times 26, 22, 20 m |
 
 All numbers are in `src/core/data/prowl.ts` with what each means.
 
@@ -64,11 +67,53 @@ are heard softly. A tap of C keeps you down until the next tap or a run; a hold 
 walling it from you, or within 14 m however you stand. `sneak` (`src/core/scripted/sneakBot.ts`) looks, waits and crosses;
 `firstTimer` walks upright; `runner` runs whenever he can. They read the rules' state: no row is what a person would do.
 
-@@TABLES@@
+57 nights each: seeds 1 to 15 on the three test parks, and 12 parks a scripted builder made (seeds 1 to 15, less three with no
+such night). `today` is the same first-timer without the switch. A meeting's end is the worst that came of it.
+
+| | sneaks | walks upright | runs | today, walks upright |
+|---|---|---|---|---|
+| meetings a night | 9.1 | 9.2 | 8.5 | 7.3 |
+| never knew | 57% | 16% | 6% | 9% |
+| looked, and let it go | 2% | 2% | 1% | 13% |
+| searched or came, and lost him | 5% | 4% | 4% | 12% |
+| shot, and he unhurt | 25% | 35% | 38% | 38% |
+| hurt him | 12% | 42% | 51% | 28% |
+| hurts a night | 1.93 | 4.77 | 5.18 | 2.61 |
+| colleagues lost a night | 0.35 | 0.96 | 1.21 | 0.44 |
+| nights lost / nights out | 0 / 57 | 0 / 57 | 0 / 57 | 0 / 57 |
+| minutes, the middle night | 18.5 | 14.6 | 12.4 | 15.6 |
+| hurts a night, built parks only | 2.17 | 5.92 | 6.17 | 4.42 |
+
+With the switch off nothing changes: twelve nights played on this branch and on `home/big-one` wrote the same file, byte for
+byte.
+
+- **Passing unnoticed is the commonest end for one who sneaks, on every park** (compact 47%, sprawling 56, exposed 66, built 58).
+- **Being lost is rare.** The scripted sneaker breaks away badly. By hand on compact it worked once and failed once.
+- **A lost player**, who wanders and pulls nothing, has one long silence a night: 2.7 minutes on compact, 2.0 on exposed, 4.0 on
+  sprawling (three nights each), and 6.6 in the worst. Before a pair was sent to him it was up to 7.7 on sprawling.
+- **Cost.** The rules take 0.12 ms a tick on a laptop, for 0.08 without the prowl; thirty ticks are a second. Laying the rounds
+  takes 0.1 to 0.4 s once, as the night loads. Nothing more is drawn. Frames a second were not measured.
 
 ## Played by hand
 
-@@PLAYED@@
+On the real screen, stepped (`docs/play/HOW.md`), sneaking, by the agent who built it.
+
+- **Exposed, 12 minutes.** Two sensors done, both unseen. Passed six pairs: behind a kiosk as one came by at 13 m, behind a
+  pen's gate, past two asleep at 19 m, behind a parasol's block as one stopped to look 18 m off. Once searched for after my own
+  shot: they went by at 3 m, though the station's refuge covered me there. Two fights, each after I walked at a pair upright;
+  five rounds in all. Unhurt.
+- **Compact, 10 minutes** (the last 45 seconds only waiting). Two sensors done. Passed three pairs that never
+  knew. After the first sensor's horn a pair came to the box, put its nose where I had stood, looked behind the hedge beside me and gave up after 36 s. After the
+  second I stayed in a burning lamp's light, and it found me. Two fights, both my own mistakes, four rounds. Unhurt.
+- An earlier play of compact, four minutes: the airfield's sensor with no shot fired, and one bite, when I stood up 13 m from a
+  pair that ate.
+- These were played on builds a few fixes apart. The last fix (a searching pair is no quicker to be sure of you) was measured and
+  not played.
+
+What playing changed: a pair now goes low when it notices something, no longer upright; the search is told by ear as it goes on;
+the two share one list of places, where both used to end at the same bush. And one bug, found at exposed's second sensor: each
+glimpse of you used up one of the places a pair still had to look behind, so it called its search off four seconds after the
+horn, looking at me. `prowl.test.ts` holds that.
 
 ## For a new world
 
@@ -91,4 +136,12 @@ walling it from you, or within 14 m however you stand. `sneak` (`src/core/script
 
 ## Not done
 
-@@NOTDONE@@
+- **Nobody is told that C crouches**, or that a tap stays down. First person has no words on it now, so the keeper's notebook
+  or the menu's list of keys has to say it.
+- **A station's whole cell is the refuge**, 24 m across. A searching pair walks past you at 3 m beside the station's sign.
+  That reads as hiding, and it is not. The refuge should be the building.
+- **One who never sneaks is hurt nearly twice as often as before.** That is the point, and it may be too much for a first
+  night. `eyes.stand` in `src/core/data/prowl.ts` (21 m) is the number to turn first.
+- **Sprawling stays too quiet for a lost player.** The pair that is sent walks to where he was, and he has gone on.
+- **Nothing checks that a round leaves a gap to cross** by its sensor. Every scripted night found one.
+- **A raptor seen from the front** still looks like a toy at 8 m. That is the model's, not the prowl's.

@@ -22,7 +22,7 @@ export interface TickInput extends FirstPersonInput {
   readonly mapPressed?: true
   /** The map held up by an injected input (`act({ map: true })`), not by a key. Absent: not. */
   readonly mapInjected?: true
-  /** R233: C was tapped and not held, and nothing has stood you up since: under `&prowl=1` you stay down (breachInput). Absent: not. */
+  /** R233: C was tapped and not held, and nothing has stood you up since: under `&night=one` you stay down (breachInput). Absent: not. */
   readonly staysDown?: true
 }
 
