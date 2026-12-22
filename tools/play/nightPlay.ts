@@ -39,7 +39,7 @@ export interface Held {
   readonly crouch: boolean
   readonly use: boolean
   readonly map: boolean
-  /** lane/no-screen (R238): the gun at the eye, and the cylinder out; read only under `--face=one`. */
+  /** lane/no-screen (R238): the gun at the eye, and the cylinder out; read only under `--night=one`. */
   readonly aim?: boolean
   readonly open?: boolean
 }

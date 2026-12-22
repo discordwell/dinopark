@@ -1,5 +1,5 @@
 // Usage: node tools/look/night-face-cost.ts [--parks compact,sprawling,exposed] [--rounds 5] [--frames 40]
-// What a frame of the night with its face (&face=one) costs against today's map night, on the same park at the same place: draw calls and
+// What a frame of the night with its face (&night=one) costs against today's map night, on the same park at the same place: draw calls and
 // triangles (window.__fpCost), and milliseconds a drawn frame, the two in turn `--rounds` times and the median taken, so that a busy
 // machine moves both alike. Drawn in software here: the ratio is what to read, not the milliseconds.
 import { mkdir, writeFile } from 'node:fs/promises'

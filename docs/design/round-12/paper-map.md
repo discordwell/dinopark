@@ -1,6 +1,6 @@
 # The paper map (R240, R241)
 
-> Since 2026-12-22 (R264) this is a part of `&face=one` and has no switch of its own: [`../round-13/night-face.md`](../round-13/night-face.md). Where this page says `&paper=2`, read that.
+> Since 2026-12-22 (R264) this is a part of `&night=one` and has no switch of its own: [`../round-13/night-face.md`](../round-13/night-face.md). Where this page says `&paper=2`, read that.
 
 Branch `home/paper-map`, 2026-12-22. Behind `&paper=2` on the map's night: `?park=compact&attack=door&way=map&paper=2`. Nothing of it is on the plain address, and the plain page loads none of it (`plainAddress.test.ts`).
 

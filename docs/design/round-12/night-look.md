@@ -1,6 +1,6 @@
 # The night's look (R242 to R244)
 
-> Since 2026-12-22 (R264) this is a part of `&face=one` and has no switch of its own: [`../round-13/night-face.md`](../round-13/night-face.md). Where this page says `&look=horror`, read that.
+> Since 2026-12-22 (R264) this is a part of `&night=one` and has no switch of its own: [`../round-13/night-face.md`](../round-13/night-face.md). Where this page says `&look=horror`, read that.
 
 For: the owner, who chooses the look; and whoever draws or moves an animal of the night next. Written 2026-12-22. The rulings
 are in [`../03-rulings-from-the-owner.md`](../03-rulings-from-the-owner.md); they are the session's and reversible.

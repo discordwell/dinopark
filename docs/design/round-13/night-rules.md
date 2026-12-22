@@ -1,5 +1,7 @@
 # One set of rules for a night you sneak through
 
+> Since 2026-12-22 (R267) `&night=one` is this and its face together: [`one-night.md`](one-night.md).
+
 Round thirteen, `home/night-rules` (2026-12-22), rulings R260 to R262; it carries out R255 and R256. The owner: "you're going to
 be doing a lot of sneaking around, avoiding being spotted by prowling dinosaurs, until you can find a pen that will let you get
 into the keeper area (to open the town gate you need to manually make all them signal all-clear)"; of the ground he had, "the

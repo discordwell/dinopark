@@ -32,7 +32,7 @@ await page.addInitScript(keepPointerInPage)
 await page.addInitScript(installStepClock, TICK_SECONDS * 1000)
 page.on('pageerror', (e) => console.log(`page error: ${e.message}`))
 if (moment !== '') await page.route('**/paper-moment.json', (route) => route.fulfill({ json: momentOf(park, moment as Moment) }))
-await page.goto(moment === '' ? `${base}?park=${park}&attack=door&way=map&face=one${more}` : `${base}?state=paper-moment.json`)
+await page.goto(moment === '' ? `${base}?park=${park}&attack=door&way=map&night=one${more}` : `${base}?state=paper-moment.json`)
 await page.waitForLoadState('networkidle')
 // The night is made after its page has loaded, and a click before that meets nothing: click until the view has the pointer.
 for (let i = 0; !(await page.evaluate(() => document.pointerLockElement !== null)); i++) {

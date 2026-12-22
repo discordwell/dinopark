@@ -1,6 +1,6 @@
 /**
  * lane/no-screen, 2026-12-22: the numbers of the night with no screen (R237), its revolver (R238) and what is spoken
- * (R239). Read only where `BreachState.hands` is (the test door's `&face=one` on the map's night). The owner, 2026-12-22:
+ * (R239). Read only where `BreachState.hands` is (the test door's `&night=one` on the map's night). The owner, 2026-12-22:
  * "You don't ever get a GUI when you're in 1st person mode as the park founder. Yes this means you have to count bullets.
  * I'm inclined to say that your pistol is a dirty harry magnum revolver." The gun, its six and its .44 are his; every number
  * is the coordinating session's branch's [guess] unless it says it was measured, and reversible.

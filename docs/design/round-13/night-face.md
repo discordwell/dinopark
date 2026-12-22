@@ -1,5 +1,7 @@
 # The night's face (R264, R265)
 
+> Since 2026-12-22 (R267) this is a part of the one night, `&way=map&night=one`, and `&face=one` is gone: [`one-night.md`](one-night.md).
+
 For: the owner, and whoever joins it to the night's rules and ground next. Written 2026-12-22. The rulings are in
 [`../03-rulings-from-the-owner.md`](../03-rulings-from-the-owner.md); they are the session's and reversible.
 
