@@ -229,6 +229,8 @@ export function createHands(press: Press): OwnHandsRig {
         hang.at.y += 0.012 * Math.sin(PI * open)
       }
       if (mag > 0) hang = mix(hang, TIPPED, mag)
+      // R271: taken up off the counter.
+      if (h.lies) hang = mix({ at: v(h.lies.at.x, h.lies.at.y, h.lies.at.z), turn: turnOf(...h.lies.turn) }, hang, smooth(h.lies.share))
       if (pace === 'crouch') hang.at.add(v(-0.02, 0.018, 0.03).multiplyScalar(loose))
       // It lags behind the walk's swing: it is heavy.
       const k = seconds <= 0 ? 1 : 1 - Math.exp(-seconds / 0.09)

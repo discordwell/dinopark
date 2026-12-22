@@ -68,6 +68,16 @@ export const LOOK_IN = {
   shutSeconds: 0.35,
 } as const
 
+/**
+ * R271: at the guard post the gun lies on the counter with its cylinder out and its six rounds beside it, and taking it up is seen once, in
+ * your own hands: brought up open, a round into each chamber, shut, the sights to the eye and down again. So a player has seen that it opens,
+ * that it holds six and that it can be raised, and nothing is written. Quicker than you load it afterwards (LOOK_IN.roundSeconds): there
+ * is nothing near yet. Undo: `on` false (the scene's hands take it up shut and loaded, and the scene is as long as it was).
+ */
+export const TAKING_UP = { on: true as boolean, liftSeconds: 0.5, roundSeconds: 0.42, shutSeconds: 0.35, raiseSeconds: 0.45, heldSeconds: 0.55, lowerSeconds: 0.45 } as const
+/** From the hand's closing on it to its being free again. */
+export const takingUpSeconds: number = TAKING_UP.liftSeconds + REVOLVER.chambers * TAKING_UP.roundSeconds + TAKING_UP.shutSeconds + TAKING_UP.raiseSeconds + TAKING_UP.heldSeconds + TAKING_UP.lowerSeconds
+
 /** R238: the hands change guns in this long, the old one down for the first half: on the swap key, at a rack, or by themselves when the hammer falls on nothing and the other gun has rounds. */
 export const SWAP = { seconds: 0.8 } as const
 

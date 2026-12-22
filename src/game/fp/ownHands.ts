@@ -86,7 +86,8 @@ export function createOwnHandsLayer(eye: T.Object3D, prepare: (root: T.Object3D)
         reach(null, 1)
         return
       }
-      drawn = toward(drawn, hands.gun === null ? 0 : hands.drawn, seconds / EASE.drawn)
+      // Taken up off the counter (R271) it is in the frame from the first.
+      drawn = hands.lies ? hands.drawn : toward(drawn, hands.gun === null ? 0 : hands.drawn, seconds / EASE.drawn)
       shot = hands.shot
       const out = reach(hands.reach, seconds)
       camera.updateMatrixWorld()

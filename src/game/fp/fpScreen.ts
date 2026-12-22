@@ -341,12 +341,12 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const bent = lean(view.hands ?? null, eye.at, frameSeconds)
       eyeOn(bent === null ? eye : { ...eye, at: { x: eye.at.x + bent.x, y: eye.at.y + bent.y, z: eye.at.z + bent.z } }, (window as unknown as { __fpEye?: ProbeEye }).__fpEye)
 
-      // lane/no-screen (R237): your own hands, but through the guard post's scene, whose clips have theirs.
+      // lane/no-screen (R237): your own hands, but through the guard post's scene, whose clips have theirs until the gun is in them (R271).
       if (view.hands !== undefined) own ??= createOwnHandsLayer(eyeGroup, (rig) => {
         night?.apply(rig, 'fp.own')
         overWorld.over(rig)
       })
-      own?.draw(view.hands === undefined || view.way?.scene != null ? null : view.hands, camera, frameSeconds)
+      own?.draw(staged.hands ?? (view.hands === undefined || view.way?.scene != null ? null : view.hands), camera, frameSeconds)
       const inEye: EntityView[] = []
       const inWorld: EntityView[] = []
       // Reading the night: a relay held part way poses its box and beacon at the hold's share (relayHold.ts).

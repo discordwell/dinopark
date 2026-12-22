@@ -6,6 +6,7 @@
  */
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { SoundCue } from '../../contract/view.ts'
+import { REVOLVER, TAKING_UP } from '../data/ownHands.ts'
 import { SPEECH, secondsOf } from '../data/speech.ts'
 
 const say = (line: string, after: number, at: SoundCue['at'] = null): SoundCue => ({ sound: 'voice.say', at, volume: 1, line, after })
@@ -16,9 +17,10 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
   if (b.hands === undefined) return [...cues]
   const has = (kind: GameEvent['kind']): boolean => events.some((e) => e.kind === kind)
   // The tones and the garble that stood for voices: the roll call's answers, and the radio's chatter under its answer.
-  // And the revolver taken from the guard post has no slide to check: its cylinder is looked into and shut.
+  // And the revolver taken from the guard post has no slide to check: its six go in one by one and it is shut (R271).
   const out = cues.filter((c) => !(c.sound === 'radio.rollCall' && c.count !== 0) && !(c.sound === 'radio.chatter' && has('radio')))
-    .flatMap((c): SoundCue[] => (c.sound === 'pistol.take' ? [{ ...c, sound: 'revolver.open', after: 0.25 }, { ...c, sound: 'revolver.shut', after: 0.95 }] : [c]))
+    .flatMap((c): SoundCue[] => (c.sound !== 'pistol.take' ? [c] : !TAKING_UP.on ? [{ ...c, sound: 'revolver.open', after: 0.25 }, { ...c, sound: 'revolver.shut', after: 0.95 }]
+      : [...Array.from({ length: REVOLVER.chambers }, (_, i): SoundCue => ({ ...c, sound: 'revolver.round', after: TAKING_UP.liftSeconds + (i + 0.8) * TAKING_UP.roundSeconds })), { ...c, sound: 'revolver.shut', after: TAKING_UP.liftSeconds + REVOLVER.chambers * TAKING_UP.roundSeconds + 0.8 * TAKING_UP.shutSeconds }]))
   /** Those with you now, one after another, from `after`; returns when the last has done. */
   const each = (kind: 'here' | 'still', after: number): number => {
     let t = after

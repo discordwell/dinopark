@@ -10,10 +10,11 @@ import type { GateLeave, MapNight, MapNightView, WayLevel, WaySign, WayView } fr
 import { drawnBearings, radioWhy } from '../breach/mapNight.ts'
 import { lampsOut, leavesGive, leavesOpen, leavingFor } from '../breach/gateLeave.ts'
 import { rackAt } from '../breach/power.ts'
-import { CHECKPOINT, LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
+import { LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
 import { armedAt } from '../breach/opening.ts'
+import { guardPostTimes } from '../breach/ownHands.ts'
 import { mapRaisedFor, paperGoingDown } from './opening.ts'
 import { OPENING } from '../data/opening.ts'
 import { paperBlocks } from './paperBlocks.ts'
@@ -92,13 +93,14 @@ export function fanYawOf(act: BreachAct): number {
 
 const xz = (p: { readonly x: number; readonly z: number }) => ({ x: p.x, z: p.z })
 
-/** The checkpoint's scene while it plays: seconds into it, of CHECKPOINT.seconds (the opening's map beat, from today's armed moment). */
+/** The checkpoint's scene while it plays: seconds into it, of guardPostTimes' seconds (the opening's map beat, from today's armed moment). */
 export function checkpointSceneOf(act: BreachAct): WayView['scene'] {
   const o = act.breach.opening
   if (act.level.way === undefined || o === null || o.beat !== 'map') return null
   const seconds = OPENING.viewTurnSeconds + o.beatSeconds - armedAt()
   if (seconds < 0) return null
-  return { seconds: Math.min(seconds, CHECKPOINT.seconds), of: CHECKPOINT.seconds, pistolAt: CHECKPOINT.pistolAt, mapAt: CHECKPOINT.mapAt }
+  const { seconds: of, pistolAt, mapAt, loads } = guardPostTimes(act.breach)
+  return { seconds: Math.min(seconds, of), of, pistolAt, mapAt, ...(loads === 0 ? {} : { loads }) }
 }
 
 /** WayView.leaving (R222): the town's gate as it shuts behind you. */

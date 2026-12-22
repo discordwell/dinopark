@@ -15,7 +15,8 @@ import type { Chamber, HandsState } from '../../contract/ownHands.ts'
 import type { Gun } from '../../contract/way.ts'
 import { AMMO, JOB } from '../data/breach.ts'
 import { TRUCE } from '../data/animals.ts'
-import { AIM, LEVER_FIGHTS, LOOK_IN, LOOSE, REVOLVER, SWAP } from '../data/ownHands.ts'
+import { CHECKPOINT } from '../data/mapNight.ts'
+import { AIM, LEVER_FIGHTS, LOOK_IN, LOOSE, REVOLVER, SWAP, TAKING_UP, takingUpSeconds } from '../data/ownHands.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { heavinessOf } from './breath.ts'
@@ -41,6 +42,13 @@ export function withNoScreen(act: BreachAct): BreachAct {
   if (act.level.way === undefined) return act
   const level: BreachLevel = { ...act.level, loose: layLooseRounds(act.level), start: { ...act.level.start, rounds: REVOLVER.chambers } }
   return { ...act, level, breach: { ...act.breach, hands: freshHands() } }
+}
+
+/** The guard post's scene by this night's clock (CHECKPOINT): with hands of your own it is longer by the loading of the revolver (R271). */
+export function guardPostTimes(b: Pick<BreachState, 'hands'>): { readonly pistolAt: number; readonly mapAt: number; readonly seconds: number; readonly loads: number } {
+  const loads = b.hands === undefined || !TAKING_UP.on ? 0 : takingUpSeconds
+  const more = loads === 0 ? 0 : loads - CHECKPOINT.freeAfterSeconds
+  return { pistolAt: CHECKPOINT.pistolAt, mapAt: CHECKPOINT.mapAt + more, seconds: CHECKPOINT.seconds + more, loads }
 }
 
 /** The rounds in each gun: the revolver's and the rifle's, null while the rifle is not found. */

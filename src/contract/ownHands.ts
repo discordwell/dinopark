@@ -41,6 +41,8 @@ export interface OwnHands {
    * level in the rear notch, straight ahead (-z) of the eye: that line is where the round goes.
    */
   readonly raised: number
+  /** R271: the gun still on its way from where it lay (eye space; `turn` its pitch, yaw and roll): `share` 0 there, 1 in the hand. Absent: in the hand. */
+  readonly lies?: { readonly at: Vec3; readonly turn: readonly [number, number, number]; readonly share: number }
   /** Where the gun points off the view's middle, radians, about the eye: `yaw` turns left, `pitch` up. The rules' own sway, pull and kick: at the eye the sights show it as it is; at the hip it is only felt. */
   readonly aim: { readonly yaw: number; readonly pitch: number }
   /** The hammer: 0 down, 1 cocked. */

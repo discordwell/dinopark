@@ -26,6 +26,7 @@ import { actorId, packId } from '../../src/core/ids.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripted/breachBot.ts'
 import { cutAt } from '../../src/core/testing/cut.ts'
 import { breachScenery, breachView } from '../../src/core/view/firstPersonView.ts'
+import { checkpointSceneOf } from '../../src/core/view/wayView.ts'
 import { referencePark, type ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
 import { driveBuild, root } from '../drive.ts'
 import { buildReferencePark } from '../test-door/parks.ts'
@@ -164,13 +165,13 @@ function moments(look: Look): Moment[] {
     { name: 'hit', state: staged(field, lamp, [{ kind: 'velociraptor', metres: 8, bearing: 0, facing: 'you', mode: 'stalk', state: 'hostile' }]), run: 0.3, shot: 0.23 },
     { name: 'past', state: walking, run: 1.1, eye: { x: cover.x, y: 1.1, z: cover.z, yaw: cover.yaw, pitch: -0.08 }, carry: { x: 1.3 * walk.x, z: 1.3 * walk.z } },
     { name: 'empty', state: staged(field, lamp, []), run: 1 },
-    ...(only === null && !args.includes('--more') ? [] : more(field, lamp, cover)),
+    ...(only === null && !args.includes('--more') ? [] : more(field, lamp, cover, opening)),
     ...(only === null && !args.includes('--coats') ? [] : painted(field, lamp)),
   ]
 }
 
 /** Every other animal of the night by the same lamp, and what a hunter does besides (`--more`, or by name in `--only`). */
-function more(field: BreachAct, lamp: Place, cover: Place): Moment[] {
+function more(field: BreachAct, lamp: Place, cover: Place, opening?: readonly BreachAct[]): Moment[] {
   const side = (kind: Actor['kind'], metres: number, bearing: number, facing: Placed['facing'] = 'left', mode: Actor['mode'] = 'feeding', timer = 0): Placed => ({ kind, metres, bearing, facing, mode, state: 'ignoring', timer })
   return [
     { name: 'frill', state: staged(field, lamp, [{ kind: 'dilophosaurus', metres: 7, bearing: -8, facing: 'you', mode: 'feeding', state: 'warning' }]), run: 1 },
@@ -192,6 +193,13 @@ function more(field: BreachAct, lamp: Place, cover: Place): Moment[] {
       { name: `hip${where}`, state: staged(field, at, []), run: 0.6 },
     ]),
     ...plated(field),
+    // The guard post's scene (R271), by its own seconds.
+    ...(opening ?? []).flatMap((s, i, all) => {
+      const at = checkpointSceneOf(s)?.seconds
+      const was = i === 0 ? undefined : checkpointSceneOf(all[i - 1]!)?.seconds
+      const mark = [0.9, 2, 2.4, 2.7, 3.1, 4.1, 5.2, 5.7, 6.4, 7, 7.6, 8.4].find((m) => at !== undefined && at >= m && (was ?? 0) < m)
+      return mark === undefined ? [] : [{ name: `post${String(mark).replace('.', '-')}`, state: all[Math.max(0, i - 24)]!, run: 0.8 }]
+    }),
     { name: 'large', state: large(staged(field, lamp, []), lamp, 17, -9), run: 1 },
   ]
 }
