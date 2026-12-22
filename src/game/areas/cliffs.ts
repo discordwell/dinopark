@@ -73,7 +73,7 @@ export interface Cliffs {
 /** Speed over the ground, m/s, and how fast it turns, rad/s, at life size; both grow a little with how large it is drawn. */
 const FLY = { pace: 11, glide: 15, dive: 25, turn: 1.15, climb: 6.5, keepIn: 15 }
 /** Guests drawn on a lookout at most, and for each guest a month who comes for the net. */
-const DECK = { most: 13, each: 0.6 }
+const DECK = { least: 4, most: 16, each: 0.7 }
 
 export function createCliffs(root: Group, moving: Group): Cliffs {
   const stock = lookStock('builder')
@@ -177,7 +177,7 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
       if (flight) wings.add(flight.root)
     }
     const share = (l: (typeof sees.lookouts)[number]): number => (sees.seen > 0 ? (sees.wanted * a.comfort * l.sees.length) / Math.max(1, sees.lookouts.reduce((n, q) => n + q.sees.length, 0)) : 0)
-    const decks = sees.lookouts.map((l) => ({ l: l.lookout, n: l.sees.length ? Math.max(2, Math.min(DECK.most, Math.round(share(l) * DECK.each))) : 0 }))
+    const decks = sees.lookouts.map((l) => ({ l: l.lookout, n: l.sees.length ? Math.max(DECK.least, Math.min(DECK.most, Math.round(share(l) * DECK.each))) : 0 }))
     const ck = decks.map((d) => `${d.l.id}:${d.l.corner}:${d.l.turn}:${d.n}`).join('|')
     if (ck !== crowdKey) {
       crowdKey = ck
@@ -186,7 +186,9 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
       crowd?.batch.dispose()
       for (const c of crowd?.copies ?? []) c.asset.dispose()
       const copies = decks.flatMap(({ l, n }) => Array.from({ length: n }, (_, i) => {
-        const r = createRng(l.id * 97 + i), u = ((i + 0.5) / n - 0.5) * 27, v = 15.4 - Math.abs(u) * 0.36 - (i % 3 === 1 ? 4.4 : 0) - r.next() * 1.4
+        const r = createRng(l.id * 97 + i), u = ((i + 0.5) / n - 0.5) * 30
+        // Along the front rail, out from under the awning, every third a step behind.
+        const v = 19.2 - (i % 3 === 1 ? 3.2 : 0) - r.next() * 1.3
         const yaw = YAW[l.turn], k = NET.lookoutSide / 2, cx = (xOf(l.corner) + k) * M, cz = (yOf(l.corner) + k) * M
         const asset = getAsset('person.guest', assetSpec('person.guest').size, r.int(guestOutfits))
         return { asset, x: cx + Math.cos(yaw) * u + Math.sin(yaw) * v, z: cz - Math.sin(yaw) * u + Math.cos(yaw) * v, facing: yaw, points: i % 3 !== 2, phase: r.next() * 7 }
