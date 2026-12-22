@@ -10,6 +10,7 @@
  * pair the quiet sends is (quiet.ts), and never while it walks. It never stands within `hunts.gateMetres` of the town's gate.
  */
 import type { BigHunt, BreachEvent, BreachState, HeadlineState, HuntLeg } from '../../../contract/breach.ts'
+import type { Tick } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { WayLevel } from '../../../contract/way.ts'
 import { levelColliders, levelNav } from '../../../level/geometry.ts'
@@ -45,7 +46,7 @@ export function bigOneWalks(h: HeadlineState, tick: number): boolean {
 /** It stands there once this near its goal, metres. */
 const ARRIVED = 1.5
 /** The errands on which it is not hunting: it passes by, and sees you only `passingSightMetres` off. */
-export const PASSING: readonly HuntLeg[] = ['about', 'waits', 'crosses']
+export const PASSING: readonly HuntLeg[] = ['leaves', 'about', 'waits', 'crosses']
 
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 /** A way over the grid is about this much longer than the straight line, as the errands' times are judged. */
@@ -53,14 +54,18 @@ const DETOUR = 1.25
 /** The seconds a goal's way is found in before it sets out (`warmField`'s share a tick; the whole field is about 0.67 million units). */
 const FINDS = 1.2
 
-/** As control comes back (R219): it stands off on the opening's line past where it bit, on its way. */
-export function bigOneLeavesTheDoor(level: BreachLevel): HeadlineState {
+/** As control comes back (R219): past where it bit, on its way home with its back to you (`BIG_ONE_NIGHT.leaves`). */
+export function bigOneLeavesTheDoor(level: BreachLevel, tick: Tick): HeadlineState {
   const home = startHeadline(level)
   if (!huntsTheNight(level)) return home
+  const door = level.opening.door
   const bite = openingPoint(level, OPENING_PLAN.bite)
-  const out = forward(level.opening.outward)
-  const at = moveCircle(levelColliders(level), bite, scale(out, Math.max(0, N.leavesMetres + OPENING_PLAN.bite.v)), level.geometry.agentRadius).position
-  return { ...home, at, facing: level.opening.outward }
+  const farther = N.leaves.turnsDegrees.map((turn) => {
+    const to = add(door, scale(forward(level.opening.outward + (turn * Math.PI) / 180), N.leaves.metres))
+    return moveCircle(levelColliders(level), bite, sub(to, bite), level.geometry.agentRadius).position
+  })
+  const at = farther.find((p) => distance(p, door) >= N.leaves.metres - 1) ?? farther.reduce((a, p) => (distance(p, door) > distance(a, door) ? p : a), bite)
+  return { ...home, phase: 'called', at, goal: home.at, facing: yawTo(door, at), hunt: { leg: 'leaves', sensors: 0, crossed: 0, since: tick } }
 }
 
 /**
@@ -84,7 +89,7 @@ function errand(h: HeadlineState, b: BreachState, leg: HuntLeg, goal: Vec2, more
 }
 
 /** Its pace on an errand, metres a second. */
-export const errandPace = (leg: HuntLeg): number => (leg === 'waits' ? N.pace.waits : leg === 'crosses' ? N.pace.crosses : leg === 'cuts' ? N.pace.cuts : leg === 'comes' || leg === 'looks' ? N.pace.comes : N.pace.about)
+export const errandPace = (leg: HuntLeg): number => (leg === 'leaves' ? N.pace.leaves : leg === 'waits' ? N.pace.waits : leg === 'crosses' ? N.pace.crosses : leg === 'cuts' ? N.pace.cuts : leg === 'comes' || leg === 'looks' ? N.pace.comes : N.pace.about)
 
 /** What an errand keeps of the last. */
 const kept = (hunt: BigHunt): Pick<BigHunt, 'sensors' | 'crossed' | 'passes'> => ({ sensors: hunt.sensors, crossed: hunt.crossed, ...(hunt.passes === undefined ? {} : { passes: hunt.passes }) })
@@ -97,12 +102,8 @@ export function stepBigOne(level: BreachLevel, b: BreachState, events: BreachEve
   if (h.phase === 'striking' || h.phase === 'contain') return b
   const done = socketsDone(level, b.relaysOn)
   if (h.phase === 'away') {
-    // From its bite it walks off home, letting you be, and is about once it is well off or home (a night begun again at the
-    // door: at once). Turned, fed or stunned, the errand is over.
-    if (h.hunt === undefined) {
-      const off = done > 0 || distance(h.at, b.player.at) >= N.about.closerMetres || distance(h.at, startHeadline(level).at) <= ARRIVED
-      return h.until !== undefined || !off ? b : { ...b, headline: errand(h, b, 'about', h.at, { sensors: done, crossed: done }) }
-    }
+    // Turned, fed or stunned, the errand is over; a night begun again at the door sets it about afresh.
+    if (h.hunt === undefined) return h.until !== undefined ? b : { ...b, headline: errand(h, b, 'about', h.at, { sensors: done, crossed: done }) }
     return h.hunt.leg === 'gone' ? b : { ...b, headline: { ...h, hunt: { leg: 'gone', since: b.tick, ...kept(h.hunt) } } }
   }
   if (h.hunt === undefined) return b
@@ -118,6 +119,8 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
   const there = h.goal === undefined || distance(h.at, h.goal) <= ARRIVED || (hunt.by !== undefined && tick >= hunt.by)
   const stands = (leg: HuntLeg, seconds: number, facing: number): HeadlineState => ({ ...h, facing, hunt: { ...kept(hunt), leg, since: b.tick, until: tickOf(tick + ticks(seconds)), ...(hunt.you === undefined ? {} : { you: hunt.you }) } })
   switch (hunt.leg) {
+    case 'leaves':
+      return there || distance(h.at, you) >= N.about.closerMetres ? errand(h, b, 'about', h.at, kept(hunt)) : h
     case 'about': {
       if (last) return comesForYou(level, b, h, hunt)
       const crossing = hunt.sensors >= N.crosses.fromSensor && hunt.crossed < hunt.sensors

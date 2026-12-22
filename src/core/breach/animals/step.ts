@@ -1296,12 +1296,13 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
  * does; else it walks to the errand's goal over the park's whole walking grid, straight where it crosses your way, or stands.
  */
 function stepHunt(t: Tick, h: HeadlineState, hunt: BigHunt): HeadlineState {
-  const sight = PASSING.includes(hunt.leg) ? BIG_ONE_NIGHT.passingSightMetres * (t.player.stance === 'crouch' ? HUNTER_SIGHT.crouchShare : 1) : sightMetres(t.player, t.input.lit)
+  const passing = hunt.leg === 'leaves' ? BIG_ONE_NIGHT.leaves.sightMetres : BIG_ONE_NIGHT.passingSightMetres
+  const sight = PASSING.includes(hunt.leg) ? passing * (t.player.stance === 'crouch' ? HUNTER_SIGHT.crouchShare : 1) : sightMetres(t.player, t.input.lit)
   const seen = !t.packSafe && distance(h.at, t.player.at) <= sight + EPSILON && sees(t, h.at)
   if (seen && !(t.growls && (t.resting || committedElse(t, 'headline'))) && !flareHolds(t, h.at)) return startCharge(t, h, 0)
   if (!bigOneWalks(h, t.input.tick as number)) return h
   const goal = h.goal!
-  const next = hunt.leg === 'crosses' ? goal : nextPoint(t.level, fieldTo(t.level, goal, 1), h.at, goal)
+  const next = hunt.leg === 'crosses' || hunt.leg === 'leaves' ? goal : nextPoint(t.level, fieldTo(t.level, goal, 1), h.at, goal)
   return { ...h, ...walkPoint(t, h.at, next, errandPace(hunt.leg) * (h.damaged === true ? SAVE.damagedPace : 1)) }
 }
 

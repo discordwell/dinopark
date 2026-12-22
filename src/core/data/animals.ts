@@ -205,8 +205,11 @@ export const BIG_ONE = {
  */
 export const BIG_ONE_NIGHT = {
   on: true as boolean,
-  /** Where it stands as control comes back, metres out from the door on the opening's line: walking off from its bite. */
-  leavesMetres: 32,
+  /**
+   * As control comes back it is walking off from its bite: this many metres from the door, on the opening's line or the
+   * nearest to it that is open that far (`turnsDegrees` off it), its back to you; it minds you only within `sightMetres`.
+   */
+  leaves: { metres: 32, turnsDegrees: [0, 20, -20, 40, -40, 60, -60, 80, -80], sightMetres: 6 },
   /**
    * About: it keeps this far from you, past the far shapes' reach (FAR_SHAPES.toMetres, 110), until a sensor is done, then
    * nearer; when you come within `tooNear` or leave it `behind` more than that, it walks to another place that far off, by
@@ -229,7 +232,7 @@ export const BIG_ONE_NIGHT = {
    */
   hunts: { ahead: [50, 120], gateMetres: 40, standSeconds: 3, shortMetres: 14, lookSeconds: 6, passes: 5 },
   /** Its pace on each errand, metres a second (you walk at 3 and sprint at 6), and the most it charges at, whatever its kind: the tyrannosaur's own. */
-  pace: { about: 4, waits: 5, crosses: 3.2, cuts: 5, comes: 2.8, strikes: 5 },
+  pace: { leaves: 4, about: 4, waits: 5, crosses: 3.2, cuts: 5, comes: 2.8, strikes: 5 },
   /** Passing and not hunting (until the last sensor) it sees you only this near, light or dark; half as far crouched. */
   passingSightMetres: 14,
   /** Having lost you, it looks round where it lost you this long (`BIG_ONE.searchSeconds` on today's night). */

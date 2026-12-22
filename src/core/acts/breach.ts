@@ -413,7 +413,7 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
     ...b, player, armed: true, rounds: level.start.rounds, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick),
     ...detailAtDoor(level, b.waiting),
     // R219: on the map's night the opening's animal is seen and heard walking off from its bite, not gone.
-    ...(huntsTheNight(level) ? { headline: bigOneLeavesTheDoor(level) } : {}),
+    ...(huntsTheNight(level) ? { headline: bigOneLeavesTheDoor(level, b.tick) } : {}),
   }
   // R129 (2): where a lost night begins again (doorSnapshot rebuilds the rest from the level).
   // lane/way (R175 (1), (3)): under the map's night the pistol and the map came at the checkpoint, and the two rings are drawn.

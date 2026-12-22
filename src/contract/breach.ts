@@ -270,13 +270,14 @@ export interface HeadlineState {
 
 /**
  * R219, R220: the big one's errand on the map's night, one after another while its phase is 'called':
+ * - 'leaves': walking off from the opening's bite as control comes back.
  * - 'about': keeping its distance from you, standing or walking to another place as far off.
  * - 'waits': going to, or standing at, one side of your way ahead; 'crosses': walking across it, not hunting you.
  * - 'cuts': after the last sensor, going to a place on your way to the gate; 'stands': there, looking down your way;
  *   'comes': down your way to near where you were; 'looks': round the place, or round where a charge lost you.
  * - 'gone': turned by three hits, fed or stunned, or it gave you up: at rest or going home until a sensor calls it again.
  */
-export type HuntLeg = 'about' | 'waits' | 'crosses' | 'cuts' | 'stands' | 'comes' | 'looks' | 'gone'
+export type HuntLeg = 'leaves' | 'about' | 'waits' | 'crosses' | 'cuts' | 'stands' | 'comes' | 'looks' | 'gone'
 
 export interface BigHunt {
   readonly leg: HuntLeg

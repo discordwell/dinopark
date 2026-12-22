@@ -52,8 +52,10 @@ for (const park of parks) {
     if (b.headline.phase === 'striking' && was.breach.headline.phase !== 'striking') keep('charge', act)
   }
   for (const [name, state] of kept) {
-    // A page opened on it takes the pointer up afresh: nothing is held.
-    await writeFile(join(served, `big-${park}-${name}.json`), JSON.stringify(state))
+    // Looking level, and not hurt, so the picture is of the big one.
+    const { hurt: _hurt, ...b } = state.breach
+    const shown: BreachAct = { ...state, breach: { ...b, player: { ...b.player, pitch: 0 } } }
+    await writeFile(join(served, `big-${park}-${name}.json`), JSON.stringify(shown))
     const { player, headline: h, tick } = state.breach
     console.log(`big-${park}-${name}: night ${(tick / TICK_HZ).toFixed(1)}, you (${player.at.x.toFixed(1)}, ${player.at.z.toFixed(1)}) yaw ${player.yaw.toFixed(2)}, it (${h.at.x.toFixed(1)}, ${h.at.z.toFixed(1)}) ${distance(h.at, player.at).toFixed(0)} m off, ${h.phase} ${h.hunt?.leg ?? ''}`)
   }
