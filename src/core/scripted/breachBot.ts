@@ -30,6 +30,7 @@ import { FRESH_EYE, look, type EyeGoal, type ScreenEye } from './screenEye.ts'
 import { clearLine, costFrom, fieldTo, nextPoint } from '../breach/way.ts'
 import { leadOf } from '../breach/lead.ts'
 import { believed, mapReading, radioPress, readerOf, wayGoal, type WayMind } from './mapReader.ts'
+import { roomsStep, type RoomsMind, type RoomsStep, type WayIn } from './roomsBot.ts'
 import * as exact from '../geom/exactMath.ts'
 
 // ---------------------------------------------------------------- the way, and what a person walks round
@@ -153,6 +154,9 @@ export interface BotMind {
   readonly rackFor?: SiteCell
   /** lane/way: under the map's night, its sense of place from its last reading of the map (mapReader.ts). Absent otherwise. */
   readonly way?: WayMind
+  /** home/rooms: in the night of rooms, the zone it is about, and how it goes in where a zone has that way (`waysIn`; absent, whichever costs it least). */
+  readonly rooms?: RoomsMind
+  readonly waysIn?: WayIn
 }
 
 export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false, gawked: [], hissed: false, eye: FRESH_EYE, firedAt: -1 }
@@ -585,7 +589,7 @@ export function nextBreachStep(
   // Round eight: the screen-only player takes its goal from what the screen shows (screenEye.ts).
   const screen = SCREEN_PROFILES.includes(profile) && b.opening === null && b.phase === 'crossing'
   const seen = screen ? look(act, mind.eye) : null
-  const nextMind: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt, ...(looked === undefined ? {} : { seen: looked }), ...(mind.way === undefined ? {} : { way: mind.way }) }
+  const nextMind: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt, ...(looked === undefined ? {} : { seen: looked }), ...(mind.way === undefined ? {} : { way: mind.way }), ...(mind.rooms === undefined ? {} : { rooms: mind.rooms }), ...(mind.waysIn === undefined ? {} : { waysIn: mind.waysIn }) }
   // Round twenty-two: the rack it turned aside for, kept till it is in or the rack is spent.
   const rackFor = mind.rackFor !== undefined && b.player.inside !== mind.rackFor && rackAt(level, b, mind.rackFor) > 0 ? mind.rackFor : undefined
   let next: BotMind = rackFor === undefined ? nextMind : { ...nextMind, rackFor }
@@ -621,7 +625,12 @@ export function nextBreachStep(
   // read the map, and a sprint whenever its sprint time is whole, held while it lasts (a sprint already begun goes on).
   const runs = b.fight === 'wound' && stranded && b.phase === 'crossing'
   const running = runs && (b.player.stance === 'sprint' ? b.player.sprintLeft > 0 : b.player.sprintLeft >= PLAYER.sprintSeconds)
-  const goal = b.phase === 'contain' ? null : b.mapNight !== undefined ? mapGoal(level, b, mind.way) : seen !== null ? screenGoal(seen.goal) : tourGoal(level, b, stranded)
+  const ringed = b.phase === 'contain' ? null : b.mapNight !== undefined ? mapGoal(level, b, mind.way) : seen !== null ? screenGoal(seen.goal) : tourGoal(level, b, stranded)
+  // home/rooms: in a zone its hands, its feet below and the pen it chose are roomsBot's; the walk there and what comes are its own.
+  const zone = ringed?.why === 'relay' ? level.relays.find((r) => r.cell === ringed.cell)?.zone : undefined
+  const rooms: RoomsStep | null = b.rooms === undefined || b.phase !== 'crossing' ? null : roomsStep(level, b, mind.rooms, zone ?? null, mind.waysIn ?? 'any', urgent)
+  if (rooms !== null) next = { ...next, rooms: rooms.mind }
+  const goal: Goal | null = rooms?.goal === undefined ? ringed : { at: rooms.goal.at, why: 'look', cell: rooms.goal.cell }
   // R59: a player who sneaks walks round the hunters' feeding grounds (keeping the tunnels open to it).
   const sneaking = b.reloads >= p.sneaksAfterDeaths
   const here = cellOfWorld(b.player.at, level.cellWorldMetres)
@@ -629,12 +638,16 @@ export function nextBreachStep(
   // Where it went down this time: on the first tick under, the cell it stands in (found in round five:
   // last tick's memory was empty then, so it took the end it faced, the one it had just come down at,
   // and came straight back up: twist-aware seed 15 went down and up at one hatch for 200 minutes).
+  if (rooms !== null) {
+    if (rooms.input !== null) return out(rooms.input)
+    if (rooms.shoots !== undefined) return out(shoot(act, rooms.shoots, skill, p))
+  }
   if (b.player.underground !== null) return out(underground(level, b, downAt, goal, p))
   // lane/way (R173): under the map's night it knows where it is only by reading the map: it stands and reads, then walks
   // on its belief (`nb`, for walking only), and goes only where the map rings.
   if (b.mapNight !== undefined) {
     const reading = mapReading(act, profile, mind.way, urgent, p.reactionSeconds)
-    next = { ...next, way: { ...reading.mind, ...(goal?.why === 'relay' ? { aim: goal.cell } : {}) } }
+    next = { ...next, way: { ...reading.mind, ...(ringed?.why === 'relay' ? { aim: ringed.cell } : {}) } }
     if (reading.input !== null) return out(reading.input)
     if (radioPress(level, b, next.way)) {
       next = { ...next, way: { ...next.way!, radioed: true } }
