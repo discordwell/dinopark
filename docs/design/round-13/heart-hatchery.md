@@ -172,3 +172,20 @@ Unclear or dull, and mended:
 - A line said the pair in the hand "would see it" when they would only go hungry.
 - Coats were named by their tins (moss, rust). They are said by the colour one sees.
 - The page stopped where a pen's front was the very square the guests arrive on, in any area (`herds.test.ts`). It was there before.
+
+## 8. What it costs, and where it meets the others
+
+In a frame (measured, 1280 by 800, software renderer): the area in view 187 draw calls and 375,000 triangles from above, 294 and
+366,000 with six young and six eggs filling the middle of the screen, 120 with the yard alone; the whole island 192. The other
+areas draw 190 to 359. Its picture on the island is the 5.2 MB any area's is. No graphics card was measured.
+
+Nothing of it is in the other areas but two things, both by hooks of one line: the coat of two that draws as a first
+(`coatShare` in `reading.ts`), and the crate with a name on it that goes by road (`send` in `areasScene.ts`), which any animal
+crated up in any area now takes.
+
+- **The running clock** (`home/isle-days`): call `broodsDay(isle, happened)` (`src/core/areas/broods.ts`) once a day, wherever
+  `passDay`'s work is done. It says `laid`, `hatched` and `grown` in `Happened`, and `tell` in `areasGame.ts` says them on the screen.
+- **The cliffs** (`home/heart-cliffs`): both add a heart to the same tables in `src/core/data/areas.ts`, `HEART_PIECES`,
+  `drawPiece`, `areasWords.ts` and `wishes.ts`. Keep both sides. A flying animal in the hatchery is one `isHunter` or not.
+- **The scripted players:** `players.ts` now goes for the cheapest area not yet ours and saves for it when it is three months off.
+- **Saves:** the numbers of `HATCHERY` are in the areas' stamp, so an older save of the island does not open.
