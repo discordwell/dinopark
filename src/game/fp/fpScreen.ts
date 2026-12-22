@@ -176,9 +176,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // The walk's life and the meadow's flowers are drawn instanced by asset and variant, as the builder draws them.
   const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look, instanced: new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'plant.meadow']) })
   still.sync(stillViews)
-  // The land world (src/contract/land.ts): the ground itself, with its walls, water, rock and bridges, in place of the lawn.
-  const ground = scenery.land === undefined ? [] : [...createLand(scenery.land).children]
-  if (ground.length > 0) sceneryGroup.add(...ground)
+  // The land (src/contract/land.ts): the ground itself, with its walls, water, rock and bridges, in place of the lawn, made round the eye as it goes.
+  const land = scenery.land === undefined ? null : createLand(scenery.land)
+  if (land !== null) root.add(land.group)
   const kerb = night ? createKerb(scenery.entities) : null
   if (kerb && night) {
     night.apply(kerb, 'kerb')
@@ -354,7 +354,10 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const roof = UNDER_METRES - (view.room?.deeper ?? 0)
       for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far && !(buried && centre.y > roof)
       // Below ground the keepers' room is its own space: the yard's floor over it is not drawn from under it.
-      if (buried) for (const patch of ground) patch.visible = false
+      if (land !== null) {
+        if (!buried) land.follow(camera.position.x, camera.position.z)
+        land.group.visible = !buried
+      }
       if (night) hideFarMoving(movingGroup, camera.position)
       for (const object of overhead) object.visible = true
       overhead.clear()
@@ -419,7 +422,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
           ;(o.material as T.Material).dispose()
         })
       }
-      for (const patch of ground) (patch as T.Mesh).geometry.dispose()
+      land?.dispose()
       if (cables) {
         cables.removeFromParent()
         cables.traverse((o) => {

@@ -92,6 +92,7 @@ export function stopsAt(w: World, p: Vec2, feet: number, tall: number, bounds = 
   return (c) => {
     if (isSide(c)) return own !== null && c.id.startsWith(own)
     if (isEdge(c) && (bounds || own !== null)) return false
+    if (c.lets === 'person' && !bounds) return false
     return inTheWay(c, feet, tall)
   }
 }

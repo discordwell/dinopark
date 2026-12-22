@@ -134,7 +134,7 @@ function build(level: BreachLevel, w: World): Net {
         const mine = n >= cells ? own(n, k) : null
         if (side ? mine === null || !c.id.startsWith(mine) : edge && mine !== null) continue
         for (const f of FITS) {
-          if (edge && f !== 'person') continue
+          if (edge ? f !== 'person' : c.lets === 'person' && f === 'person') continue
           const body = HEIGHTS.fits[f]
           if (gap < body.radius && (open[n]! & BIT[f]) !== 0 && (side || inTheWay(c, y[n]!, body.tall))) open[n]! &= ~BIT[f]
         }
@@ -518,19 +518,67 @@ export function stepToward(level: BreachLevel, g: Gait, from: Spot, to: Spot, me
 
 // ---------------------------------------------------------------- everything within reach
 
-/** Every node a body gets to from a place, 1 each. */
-export function reached(level: BreachLevel, g: Gait, from: Spot): Uint8Array {
+/** Every node a body gets to from a place, 1 each. `doors`: pairs of places one is taken between (the keepers' gates). */
+export function reached(level: BreachLevel, g: Gait, from: Spot, doors: readonly (readonly [Spot, Spot])[] = []): Uint8Array {
   const net = netOf(level)
   const seen = new Uint8Array(net.nodes)
   const start = nodeNear(net, g.fit, from, 3)
   if (start === -1) return seen
   seen[start] = 1
   const queue = [start]
-  for (let head = 0; head < queue.length; head++) around(net, g, queue[head]!, (m) => {
+  const add = (m: number): void => {
     if (seen[m] === 1) return
     seen[m] = 1
     queue.push(m)
-  })
+  }
+  const through = new Map<number, number>()
+  for (const [a, b] of doors) {
+    const [x, y] = [nodeNear(net, g.fit, a, 2), nodeNear(net, g.fit, b, 2)]
+    if (x === -1 || y === -1) continue
+    through.set(x, y)
+    through.set(y, x)
+  }
+  for (let head = 0; head < queue.length; head++) {
+    around(net, g, queue[head]!, add)
+    const m = through.get(queue[head]!)
+    if (m !== undefined) add(m)
+  }
+  return seen
+}
+
+/**
+ * Every node a body gets to one of `goals` from, 1 each: `reached` the other way round. With it a place one drops into and does not
+ * get out of is found (src/core/testing/landReach.ts). `doors`: pairs of nodes one is taken between (the keepers' gates).
+ */
+export function leadsBack(level: BreachLevel, g: Gait, goals: readonly Spot[], doors: readonly (readonly [Spot, Spot])[] = []): Uint8Array {
+  const net = netOf(level)
+  const seen = new Uint8Array(net.nodes)
+  const queue: number[] = []
+  const add = (n: number): void => {
+    if (n === -1 || seen[n] === 1) return
+    seen[n] = 1
+    queue.push(n)
+  }
+  for (const p of goals) add(nodeNear(net, g.fit, p, 3))
+  const through = new Map<number, number[]>()
+  for (const [a, b] of doors) {
+    const [x, y] = [nodeNear(net, g.fit, a, 2), nodeNear(net, g.fit, b, 2)]
+    if (x === -1 || y === -1) continue
+    through.set(x, [...(through.get(x) ?? []), y])
+    through.set(y, [...(through.get(y) ?? []), x])
+  }
+  for (let head = 0; head < queue.length; head++) {
+    const m = queue[head]!
+    const k = net.cell[m]!
+    const i = k % net.cols
+    const j = (k - i) / net.cols
+    for (const [di, dj] of AROUND) {
+      if (di !== 0 && dj !== 0) continue
+      if (i + di < 0 || j + dj < 0 || i + di >= net.cols || j + dj >= net.rows) continue
+      for (let n = k + di + dj * net.cols; n !== -1; n = net.next[n]!) if (seen[n] === 0 && (net.open[n]! & BIT[g.fit]) !== 0 && stepTo(net, g, n, k) === m) add(n)
+    }
+    for (const n of through.get(m) ?? []) add(n)
+  }
   return seen
 }
 

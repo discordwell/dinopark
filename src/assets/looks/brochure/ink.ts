@@ -104,6 +104,7 @@ export const tile = {
   breath: 81,
   land: 82, // the land world's bare ground, src/game/scene/land.ts
   brook: 83, // and its stream
+  sedge: 84, // reeds growing out of the land at a height of their own (the map's u), lying down as `brush` does
 }
 export interface Press {
   night: boolean

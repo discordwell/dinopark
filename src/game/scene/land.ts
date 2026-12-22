@@ -1,15 +1,18 @@
 /**
- * The land world's ground (src/contract/land.ts) as the night's own picture: cut from the same grids the rules walk on
- * (src/core/land/ground.ts), so a foot stands where the eye says it does. A patch every PATCH metres: the turf and its
- * banks, the paving, the gravel and mud of the cuts, a coursed stone wall with its coping along every edge, the water, the
- * rock past the rim; and what stands on it: boulders, bales, the yard's store, the footbridges, the culverts, the steps.
- * Drawn with the look's stock, so the night lights and inks it as it does its own assets.
+ * The land (src/contract/land.ts) as a picture: cut from the same grids the rules walk on (src/core/land/ground.ts), so a foot
+ * stands where the eye says it does. A patch every PATCH metres: the turf and its banks, the paving, the gravel and mud of the
+ * cuts, a coursed stone wall with its coping along every edge, the water; and what stands on it (landPieces.ts too): boulders,
+ * bales, crates, hedges, the footbridges, the culverts, the steps. A whole park is laid, and only the patches near the eye are
+ * made (`follow`): those at once when it is put down, then one at a time well before it could see them. Drawn with the look's
+ * stock, so the night lights and inks it as it does its own assets, and the day prints it as its own.
  */
 import * as T from 'three'
 import { Cut, lookStock, random, tile, type V } from '../../assets/looks/brochure/index.ts'
-import type { LandCrossing, LandStand, LandWay } from '../../contract/land.ts'
+import type { Look } from '../../contract/assets.ts'
+import type { LandCrossing, LandRun, LandStand, LandWay } from '../../contract/land.ts'
 import { LAND } from '../../core/data/land.ts'
 import { alongWay, groundOf, noise, sampleAt, surfaceAt, type Ground } from '../../core/land/ground.ts'
+import { chute, crates, feed, hedge, mark, rubble, slabs, slip } from './landPieces.ts'
 
 /** The side of one patch, metres: the view takes in or leaves out whole patches. */
 const PATCH = 24
@@ -63,53 +66,96 @@ function split(piece: readonly Corner[], field: number): [Corner[], Corner[]] {
   return [under.length > 2 ? under : [], over.length > 2 ? over : []]
 }
 
-export function createLand(land: Ground['land']): T.Group {
+/** Patches nearer the eye than this are made (the night's fog ends at 34 m); past `gone` they are let go. */
+const NEAR = { made: 62, gone: 130 } as const
+
+export interface LandPicture {
+  readonly group: T.Group
+  /** Called each frame with the eye's place: makes the nearest patch still missing, or, at `once`, every one within reach. */
+  follow(x: number, z: number, once?: boolean): void
+  /** Every patch of the park, for a picture of all of it (the day's). */
+  whole(): T.Group
+  dispose(): void
+}
+
+export function createLand(land: Ground['land'], look: Look = 'breach'): LandPicture {
   const g = groundOf(land)
-  const press = lookStock('breach')
+  const press = lookStock(look)
   const group = new T.Group()
   group.name = 'look.land'
   const { min } = land.bounds
   const n = Math.round(PATCH / LAND.step)
-  const near = nearRim(g)
+  const cols = Math.ceil((g.cols - 1) / n)
+  const rows = Math.ceil((g.rows - 1) / n)
   const fields = surfaceFields(g)
-  for (let pj = 0; pj * n < g.rows - 1; pj++) {
-    for (let pi = 0; pi * n < g.cols - 1; pi++) {
-      const x0 = min.x + pi * PATCH
-      const z0 = min.z + pj * PATCH
-      if (!near(x0 + PATCH / 2, z0 + PATCH / 2)) continue
-      const m = new Cut(press)
-      for (let j = pj * n; j < Math.min(g.rows - 1, (pj + 1) * n); j++)
-        for (let i = pi * n; i < Math.min(g.cols - 1, (pi + 1) * n); i++) square(m, g, fields, i, j)
-      const mine = (p: { x: number; z: number }): boolean => p.x >= x0 && p.x < x0 + PATCH && p.z >= z0 && p.z < z0 + PATCH
-      for (const e of g.edges) if (mine({ x: (e.a.x + e.b.x) / 2, z: (e.a.z + e.b.z) / 2 })) wall(m, g, e)
-      for (const s of land.stands) if (mine(s.at)) stand(m, g, s)
-      for (const c of land.crossings) if (mine(c.a)) c.kind === 'deck' ? footbridge(m, c) : culvert(m, c)
-      for (const w of land.ways) if (mine({ x: w.at[0]![0], z: w.at[0]![1] })) {
-        if (w.kind === 'stream') water(m, w)
-        if (w.kind === 'steps') steps(m, w)
+  // What stands on each patch, once: a thing belongs to the patch its middle lies in.
+  const on = Array.from({ length: cols * rows }, (): ((m: Cut) => void)[] => [])
+  const put = (x: number, z: number, draw: (m: Cut) => void): void => {
+    const [i, j] = [Math.floor((x - min.x) / PATCH), Math.floor((z - min.z) / PATCH)]
+    if (i >= 0 && j >= 0 && i < cols && j < rows) on[j * cols + i]!.push(draw)
+  }
+  for (const e of g.edges) put((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2, (m) => wall(m, g, e))
+  for (const s of land.stands) put(s.at.x, s.at.z, (m) => stand(m, g, s))
+  for (const c of land.crossings) put((c.a.x + c.b.x) / 2, (c.a.z + c.b.z) / 2, (m) => (c.kind === 'deck' ? footbridge(m, c) : culvert(m, c)))
+  for (const r of land.runs) put((r.a.x + r.b.x) / 2, (r.a.z + r.b.z) / 2, (m) => run(m, g, r))
+  for (const r of land.ramps) if (r.fallen === true) put(r.head[0], r.head[1], (m) => {
+    const [dx, dz] = [r.foot[0] - r.head[0], r.foot[1] - r.head[1]]
+    m.at([r.head[0], 0, r.head[1]], Math.atan2(dx, dz), () => rubble(m, r.half, Math.hypot(dx, dz), -r.foot[2], Math.round(r.head[0])))
+  })
+  for (const w of land.ways) {
+    // Water and steps by the length, so a river's patches are drawn as they come into view.
+    if (w.kind === 'stream') for (let k = 0; k + 1 < w.at.length; k++) put(w.at[k]![0], w.at[k]![1], (m) => water(m, w, k))
+    if (w.kind === 'steps') put(w.at[0]![0], w.at[0]![1], (m) => steps(m, w))
+  }
+  const made = new Map<number, T.Mesh>()
+  const make = (k: number): void => {
+    if (made.has(k)) return
+    const [pi, pj] = [k % cols, Math.floor(k / cols)]
+    const m = new Cut(press)
+    for (let j = pj * n; j < Math.min(g.rows - 1, (pj + 1) * n); j++)
+      for (let i = pi * n; i < Math.min(g.cols - 1, (pi + 1) * n); i++) square(m, g, fields, i, j)
+    for (const draw of on[k]!) draw(m)
+    const mesh = m.finish(false)
+    mesh.name = `patch:land:${pi},${pj}`
+    mesh.geometry.computeBoundingSphere()
+    made.set(k, mesh)
+    group.add(mesh)
+  }
+  const away = (k: number, x: number, z: number): number => {
+    const [x0, z0] = [min.x + (k % cols) * PATCH, min.z + Math.floor(k / cols) * PATCH]
+    return Math.hypot(Math.max(x0 - x, 0, x - x0 - PATCH), Math.max(z0 - z, 0, z - z0 - PATCH))
+  }
+  return {
+    group,
+    follow(x, z, once = false) {
+      const reach = Math.ceil(NEAR.made / PATCH) + 1
+      const [ci, cj] = [Math.floor((x - min.x) / PATCH), Math.floor((z - min.z) / PATCH)]
+      const missing: { k: number; d: number }[] = []
+      for (let j = Math.max(0, cj - reach); j <= Math.min(rows - 1, cj + reach); j++)
+        for (let i = Math.max(0, ci - reach); i <= Math.min(cols - 1, ci + reach); i++) {
+          const k = j * cols + i
+          const d = away(k, x, z)
+          if (d < NEAR.made && !made.has(k)) missing.push({ k, d })
+        }
+      missing.sort((a, b) => a.d - b.d)
+      // One a frame; what the eye could already see, at once (it was carried here: a lost night, a look tool).
+      for (const [i, { k, d }] of missing.entries()) if (once || i === 0 || d < 36) make(k)
+      for (const [k, mesh] of made) if (away(k, x, z) > NEAR.gone) {
+        mesh.removeFromParent()
+        mesh.geometry.dispose()
+        made.delete(k)
       }
-      const mesh = m.finish(false)
-      mesh.name = `patch:land:${pi},${pj}`
-      mesh.geometry.computeBoundingSphere()
-      group.add(mesh)
-    }
+    },
+    whole() {
+      for (let k = 0; k < cols * rows; k++) make(k)
+      return group
+    },
+    dispose() {
+      group.removeFromParent()
+      for (const mesh of made.values()) mesh.geometry.dispose()
+      made.clear()
+    },
   }
-  return group
-}
-
-/** Whether a patch's middle can come into view from inside the rim. */
-function nearRim(g: Ground): (x: number, z: number) => boolean {
-  const { rim } = g.land
-  return (x, z) => rim.some((a, i) => alongWay({ at: [[a.x, a.z, 0], [rim[(i + 1) % rim.length]!.x, rim[(i + 1) % rim.length]!.z, 0]] }, x, z).d < 34 + PATCH) || insideOf(rim, x, z)
-}
-
-function insideOf(rim: Ground['land']['rim'], x: number, z: number): boolean {
-  let inside = false
-  for (let i = 0, j = rim.length - 1; i < rim.length; j = i++) {
-    const [a, b] = [rim[i]!, rim[j]!]
-    if (a.z > z !== b.z > z && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside
-  }
-  return inside
 }
 
 /** Metres out of each kind of ground at every node: paving, trodden earth, gravel, the streams' beds. */
@@ -238,7 +284,13 @@ const across = (c: LandCrossing, p: { x: number; z: number }): number => {
 function stand(m: Cut, g: Ground, s: LandStand): void {
   const y = surfaceAt(g, s.at.x, s.at.z)
   const r = random(Math.round(s.at.x * 97 + s.at.z * 3571))
-  if (s.kind === 'tree' || s.kind === 'thicket' || s.kind === 'bed') return
+  if (s.kind === 'tree' || s.kind === 'bed') return
+  if (s.kind === 'thicket') return thicket(m, g, s, r)
+  if (s.kind === 'reeds') return reeds(m, g, s, r)
+  const seed = Math.floor(r() * 997)
+  if (s.kind === 'crates') return m.at([s.at.x, y, s.at.z], s.yaw, () => crates(m, s.half ?? 0.5, s.radius, s.top, seed))
+  if (s.kind === 'slab') return m.at([s.at.x, y, s.at.z], s.yaw, () => slabs(m, s.half ?? 1, s.radius, s.top, seed))
+  if (s.kind === 'mark') return m.at([s.at.x, y, s.at.z], s.yaw, () => mark(m, s.of!, seed))
   if (s.kind === 'skip') return skip(m, s, y, r)
   if (s.kind === 'tank') return tank(m, s, y)
   if (s.kind === 'rock') return boulder(m, s, y, r)
@@ -246,6 +298,82 @@ function stand(m: Cut, g: Ground, s: LandStand): void {
   if (s.kind === 'seat') return seat(m, s, y, r)
   if (s.kind === 'log') return log(m, s, y, r)
   if (s.kind === 'shed') return shed(m, s, y)
+}
+
+/** The greens of a thicket's ferns, one set a thicket. */
+const FERN = [['#1f5a38', '#3f8a40', '#74a83c'], ['#1a4f3d', '#2f7a4c', '#5d9a48'], ['#2a5a30', '#55883a', '#93a63e'], ['#1f4f35', '#3a7a44', '#6a9a44']] as const
+
+/** Ferns to creep into (home/world-enclosure's bed): long leaves up out of each crown, over and down, folded along the rib, that lie down round you (tile.sedge). */
+function thicket(m: Cut, g: Ground, s: LandStand, r: () => number): void {
+  m.surface = tile.sedge
+  const inks = FERN[Math.floor(r() * 4)]!
+  const crowns = Math.max(2, Math.round(s.radius * 2.1))
+  for (let k = 0; k < crowns; k++) {
+    const [a, d] = [(k / crowns) * 6.283 + r(), k === 0 ? 0 : s.radius * (0.45 + 0.25 * r())]
+    const [x, z] = [s.at.x + Math.cos(a) * d, s.at.z + Math.sin(a) * d]
+    const y = surfaceAt(g, x, z) - 0.05
+    const base: [number, number, number, number] = [y * 1024, 0, 0, 0]
+    const [tall, wide] = [s.top * (k === 0 ? 0.94 : 0.7 + 0.2 * r()), 0.8 + 0.35 * r()]
+    const n = k === 0 ? 9 : 7
+    for (let i = 0; i < n; i++) {
+      const b = (i / n) * 6.283 + r() * 0.5
+      const inner = i % 3 === 0
+      const [h, w] = [tall * (inner ? 1 : 0.76) * (0.88 + r() * 0.2), wide * (inner ? 0.6 : 1.05) * (0.86 + r() * 0.26)]
+      const [sn, cs] = [Math.sin(b), Math.cos(b)]
+      const broad = 0.17 + r() * 0.08
+      const at = (t: number, v: number, side: number): V => [x + sn * w * t + cs * side, y + v * h, z + cs * w * t - sn * side]
+      for (const side of [-1, 1]) {
+        const ink = inks[(i + (side > 0 ? 1 : 0)) % 3]!
+        m.quad(ink, at(0.04, 0, 0), at(0.42, 0.76, side * broad), at(0.44, 0.92, 0), at(0.2, 0.5, 0), base)
+        m.quad(ink, at(0.44, 0.92, 0), at(0.42, 0.76, side * broad), at(0.98, 0.52, side * broad * 0.3), at(0.8, 0.84, 0), base)
+      }
+    }
+  }
+}
+
+/** Reeds over your head: blades and a few dark heads out of the mud, that lie down round whoever pushes in (tile.sedge). */
+function reeds(m: Cut, g: Ground, s: LandStand, r: () => number): void {
+  m.surface = tile.sedge
+  const n = Math.round(15 * s.radius)
+  for (let i = 0; i < n; i++) {
+    const [a, d] = [r() * 6.283, s.radius * Math.sqrt(r()) * 0.95]
+    const [x, z] = [s.at.x + Math.cos(a) * d, s.at.z + Math.sin(a) * d]
+    const y = surfaceAt(g, x, z)
+    const tall = s.top * (0.72 + 0.42 * r())
+    const [lx, lz] = [(r() - 0.5) * 0.7, (r() - 0.5) * 0.7]
+    const w = 0.055 + 0.04 * r()
+    const [wx, wz] = [Math.cos(a) * w, Math.sin(a) * w]
+    const ink = ['#1d5a3a', '#35703a', '#5c8a3f', '#7d8f45'][i % 4]!
+    const at = (t: number, side: number): V => [x + lx * t * t + side * wx * (1 - t * 0.6), y + tall * t, z + lz * t * t + side * wz * (1 - t * 0.6)]
+    const base: [number, number, number, number] = [y * 1024, 0, 0, 0]
+    m.quad(ink, at(0, -1), at(0, 1), at(0.55, 1), at(0.55, -1), base)
+    m.quad(ink, at(0.55, -1), at(0.55, 1), at(1, 0.2), at(1, -0.2), base)
+    if (i % 6 === 0) m.quad('#3a2a1c', at(0.86, -1.6), at(0.86, 1.6), at(1.04, 1.4), at(1.04, -1.4), base)
+  }
+}
+
+/** What stands along a line: at the ground under its middle, turned along it. */
+function run(m: Cut, g: Ground, w: LandRun): void {
+  const [dx, dz] = [w.b.x - w.a.x, w.b.z - w.a.z]
+  const long = Math.hypot(dx, dz)
+  const [x, z] = [(w.a.x + w.b.x) / 2, (w.a.z + w.b.z) / 2]
+  const seed = Math.round(x * 7 + z * 13)
+  const yaw = Math.atan2(-dz, dx)
+  if (w.kind === 'hedge') {
+    // In lengths, each at the foot of its own ground.
+    const n = Math.max(1, Math.round(long / 3.2))
+    for (let i = 0; i < n; i++) {
+      const [px, pz] = [w.a.x + (dx * (i + 0.5)) / n, w.a.z + (dz * (i + 0.5)) / n]
+      const y = Math.min(surfaceAt(g, px, pz), surfaceAt(g, px - (dx / n) * 0.45, pz - (dz / n) * 0.45), surfaceAt(g, px + (dx / n) * 0.45, pz + (dz / n) * 0.45))
+      m.at([px, y - 0.05, pz], yaw, () => hedge(m, long / n + 0.12, w.half, w.top + 0.25, seed + i))
+    }
+    return
+  }
+  m.at([x, surfaceAt(g, x, z), z], yaw, () => {
+    if (w.kind === 'slip') slip(m, long, LAND.slip.every, w.top)
+    if (w.kind === 'chute') chute(m, long)
+    if (w.kind === 'rail') feed(m, long, w.top, seed)
+  })
 }
 
 /** A guests' seat: a low wall of dressed stone under a broad pale slab, a painted cap at each end. */
@@ -466,21 +594,21 @@ function culvert(m: Cut, c: LandCrossing): void {
   })
 }
 
-/** The water: a dark strip that catches the sky, lying in its bed. */
-function water(m: Cut, w: LandWay): void {
+/** One length of water: a dark strip that catches the sky, lying in its bed; none where a ditch has run up out of it. */
+function water(m: Cut, w: LandWay, k: number): void {
+  if (w.at[k]![2] > -1.6) return
   m.surface = tile.brook
   const wide = w.half + LAND.waterMetres / LAND.streamSlope
-  const left: V[] = []
-  const right: V[] = []
-  w.at.forEach(([x, z, y], i) => {
+  const side = (i: number): [V, V] => {
+    const [x, z, y] = w.at[i]!
     const [px, pz] = w.at[Math.max(0, i - 1)]!
     const [qx, qz] = w.at[Math.min(w.at.length - 1, i + 1)]!
     const l = Math.hypot(qx - px, qz - pz)
     const [nx, nz] = [-(qz - pz) / l, (qx - px) / l]
-    left.push([x + nx * wide, y + LAND.waterMetres, z + nz * wide])
-    right.push([x - nx * wide, y + LAND.waterMetres, z - nz * wide])
-  })
-  for (let i = 0; i + 1 < left.length; i++) m.quad(INK.water, left[i]!, left[i + 1]!, right[i + 1]!, right[i]!)
+    return [[x + nx * wide, y + LAND.waterMetres, z + nz * wide], [x - nx * wide, y + LAND.waterMetres, z - nz * wide]]
+  }
+  const [a, b] = [side(k), side(k + 1)]
+  m.quad(INK.water, a[0], b[0], b[1], a[1])
 }
 
 /** Steps of stone laid on a cut's ramp: a tread every rise of 0.3 m, its nose pale. */

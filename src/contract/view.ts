@@ -633,6 +633,8 @@ export interface RailCap {
 export interface GatePost {
   readonly x: number
   readonly z: number
+  /** The land (src/contract/land.ts): the height of the ground it stands on. Absent: 0. */
+  readonly y?: number
 }
 
 /**
