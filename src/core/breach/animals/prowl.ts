@@ -204,7 +204,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
       const seen = eyesOn(level, a, player, reach)
       if (seen === null) continue
       eyes.add(a.id)
-      const rate = seen.share * (P.sure.slow + (P.sure.quick - P.sure.slow) * seen.near)
+      const rate = seen.share * (P.sure.slow + (P.sure.quick - P.sure.slow) * seen.near * seen.near)
       if (best === null || rate > best.rate) best = { a, rate }
     }
   }
@@ -237,11 +237,12 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
     return now.called === 'goes' ? searching(tick, m, now.loud.at, pair, events) : noticed(tick, m, now.loud.at, pair, events)
   }
 
-  const quicker = m.knows === 'searching' ? 1.5 : m.knows === 'curious' ? 1.25 : 1
+  const quicker = m.knows === 'searching' ? 1.4 : 1
   const sure = best === null ? Math.max(0, m.sure - P.sure.fades * TICK_SECONDS) : Math.min(1, m.sure + best.rate * quicker * TICK_SECONDS)
   const sensed = best === null ? m : { ...m, sensed: player.at, hadYou: tick, ...(heading === undefined ? {} : { heading }) }
   const at = { ...sensed, sure }
-  if (best !== null && sure >= 1 - EPSILON) {
+  const settled = m.knows === 'searching' || (m.knows === 'curious' && (tick as number) - (m.since as number) >= ticks(P.sure.leastSeconds))
+  if (best !== null && sure >= 1 - EPSILON && settled) {
     say(events, m, best.a, 'bark')
     const { until: _u, stands: _s, ...rest } = at
     return { ...rest, knows: 'coming', since: tick, senser: best.a.id, sure: 1 }

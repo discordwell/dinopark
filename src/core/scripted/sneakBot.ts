@@ -4,7 +4,8 @@
  * who watches does: it goes down, looks which way each animal faces and where it is walking, keeps out of what their eyes
  * reach or behind what stands between, waits for the way to clear, goes round when it does not, and goes on. It reads the
  * whole state, as every scripted player does, but only of animals it could see from where it is or hear walking, and of them
- * only where they are and which way they face. Sure of being hunted, it fights as the first-timer does.
+ * only where they are and which way they face. Hunted, it puts something between and walks off behind it when there is
+ * something and time, and else fights as the first-timer does.
  */
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput, type PlayerState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
@@ -38,6 +39,8 @@ export const SNEAK = {
   /** Once it has made a noise it gets this far from there, walking while nothing is this near. */
   leavesMetres: 26,
   walksOffMetres: 27,
+  /** Hunted, it fights what is nearer than this and tries to be lost by what is farther. */
+  fightsMetres: 11,
 }
 
 export interface SneakMind {
@@ -95,12 +98,40 @@ function riskAt(act: BreachAct, near: readonly Actor[], p: Vec2, still: boolean,
 
 const hunted = (b: BreachState): boolean => b.prowl!.some((m) => m.knows === 'coming' && b.actors.some((a) => a.pack === m.pack && a.mode !== 'dead' && distance(a.at, b.player.at) < 45))
 
+/** Hunted from far enough off, with something near to put between: it runs for that, and then walks on behind it. Null: it stands and fights. */
+function breaks(act: BreachAct, mind: SneakMind): { readonly input: FirstPersonInput; readonly heading: number } | null {
+  const { breach: b, level } = act
+  const coming = b.actors.filter((a) => a.mode !== 'dead' && b.prowl!.some((m) => m.pack === a.pack && m.knows === 'coming'))
+  const near = Math.min(...coming.map((a) => distance(a.at, b.player.at)))
+  if (near < SNEAK.fightsMetres || coming.some((a) => a.mode === 'crouch' || a.mode === 'leap')) return null
+  const nav = levelNav(level)
+  const unseen = (p: Vec2): boolean => coming.every((a) => seenShare(level, a.at, PROWLERS.eyes.height[a.kind] ?? 1.35, p, PROWLERS.eyes.you.stand, PROWLERS.eyes.halfWidth) === 0)
+  const hidden = unseen(b.player.at)
+  let best: { heading: number; score: number } | null = null
+  for (let k = 0; k < 24; k++) {
+    const yaw = (k * Math.PI) / 12
+    for (const metres of [3, 6, 10, 14]) {
+      const p = ahead(b.player.at, yaw, metres)
+      if (!clearLine(nav, b.player.at, p) || !unseen(p)) continue
+      const from = Math.min(...coming.map((a) => distance(a.at, p)))
+      const score = from - metres * 1.5 + (mind.heading !== null && Math.abs(wrap(yaw - mind.heading)) < 0.2 ? 4 : 0)
+      if (best === null || score > best.score) best = { heading: yaw, score }
+    }
+  }
+  if (best === null) return null
+  return { heading: best.heading, input: { ...IDLE_INPUT, moveZ: 1, sprint: !hidden, yawDelta: wrap(best.heading - b.player.yaw) } }
+}
+
 export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind): { readonly input: FirstPersonInput; readonly mind: SneakMind } {
   const { breach: b, level } = act
   const base = nextBreachStep(act, skill, 'escape', 'firstTimer', mind.bot)
   const tick = b.tick as number
   const plain = (input: FirstPersonInput): { input: FirstPersonInput; mind: SneakMind } => ({ input, mind: { bot: base.mind, input, at: tick, stoodSince: tick, heading: null } })
-  if (b.prowl === undefined || b.opening !== null || b.player.inside !== null || b.player.underground !== null || hunted(b)) return plain(base.input)
+  if (b.prowl === undefined || b.opening !== null || b.player.inside !== null || b.player.underground !== null) return plain(base.input)
+  if (hunted(b)) {
+    const away = breaks(act, mind)
+    return away === null ? plain(base.input) : { input: away.input, mind: { bot: base.mind, input: away.input, at: tick, stoodSince: tick, heading: away.heading } }
+  }
   // Between two decisions it does as it was doing, its look held.
   if (mind.at >= 0 && tick - mind.at < TICK_HZ / SNEAK.decides && mind.heading !== null) {
     const off = wrap(mind.heading - b.player.yaw)

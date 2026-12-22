@@ -47,10 +47,11 @@ export const PROWLERS = {
     halfWidth: 0.24,
   },
   /**
-   * How sure it gets, a second: `slow` at the edge of its sight, `quick` close by, for the whole of you in view; let go at
-   * `fades` a second while it does not see you. At `curious` it stops and looks; at 1 it comes.
+   * How sure it gets, a second: `slow` at the edge of its sight, `quick` at its nose (by the square of how near for its
+   * reach), for the whole of you in view; let go at `fades` a second while it does not see you. At `curious` it stops and
+   * looks; at 1 it comes, and never sooner than `leastSeconds` after it lifted its head: that is yours to go down or go.
    */
-  sure: { slow: 0.3, quick: 2.2, curious: 0.22, fades: 0.16 },
+  sure: { slow: 0.22, quick: 1.7, curious: 0.2, fades: 0.16, leastSeconds: 1.1 },
   /** R232: its ears: how far off each thing you do is heard, on paving and on grass; crouched your feet are silent. */
   ears: {
     step: { paving: 9, grass: 6 },
