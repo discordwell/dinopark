@@ -146,7 +146,7 @@ export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind): {
   }
   const near = known(act)
   // It made a noise here, or was seen here, and something answered: it is somewhere else by the time that comes.
-  const hot = b.prowl.find((m) => m.knows === 'searching' && m.sensed !== undefined && distance(m.sensed, b.player.at) < SNEAK.leavesMetres && b.actors.some((a) => a.pack === m.pack && a.mode !== 'dead' && distance(a.at, b.player.at) < 60))?.sensed
+  const hot = b.prowl.find((m) => (m.knows === 'searching' || m.knows === 'curious') && m.sensed !== undefined && distance(m.sensed, b.player.at) < SNEAK.leavesMetres && b.actors.some((a) => a.pack === m.pack && a.mode !== 'dead' && distance(a.at, b.player.at) < 60))?.sensed
   if (near.length === 0 && hot === undefined) return plain(base.input)
   const d = near.length === 0 ? Infinity : Math.min(...near.map((a) => distance(a.at, b.player.at)))
   const lit = inLampLight(level, act.park, b.relaysOn, b.player.at, BIG_ONE_NIGHT.lampMetres)
