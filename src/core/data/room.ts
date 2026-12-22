@@ -216,6 +216,8 @@ export const ALL_CLEAR = {
   holdsSeconds: 6,
   hatchSeconds: 22,
   answerSeconds: 3,
+  /** ... and is heard from its own side, as far off as this at most: its bolts are heavy, and the night is quiet for them. */
+  answerFromMetres: 34,
 } as const
 
 /** R235, 09 rule 7: an animal awake to you, or searching within `searchMetres`, as you go down waits at that hatch, `offMetres` from it, this long. [09] about 3 minutes. */
@@ -224,8 +226,8 @@ export const HATCH_WATCH = { seconds: 180, searchMetres: 24, offMetres: 2.6 } as
 /** The moves the hands and feet make by themselves, seconds: through a keeper's gate, down and up a ladder, up it to look and back. [mine] Undo: 0 (at once). */
 export const ROOM_MOVES = { gate: 0.8, down: 1.6, up: 0.7, peek: 1, back: 0.7 } as const
 
-/** Looking out from under the lid: the eye's height over the pen's ground. [mine] */
-export const HATCH_PEEK = { eyeMetres: 0.5 } as const
+/** Looking out from under the lid: the eye's height over the pen's ground, and how far up or down of level it can look, radians (looking at the ladder as you climb, you would else see only the ground at your chin). [mine] */
+export const HATCH_PEEK = { eyeMetres: 0.5, pitchMost: 0.1 } as const
 
 /** R234: what the paper calls a zone's ring, and the plate on its keeper's gates: the thing itself. [mine] */
 export const ZONE_NAME = 'Keepers'

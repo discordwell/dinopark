@@ -11,7 +11,7 @@ import type { Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomMove, RoomsNight, ZoneHatch, ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import { HUNTER_SIGHT } from '../data/animals.ts'
-import { ALL_CLEAR, HATCH_WATCH, KEEPER_EARS, KEEPER_GATE, ROOM, ROOM_MOVES } from '../data/room.ts'
+import { ALL_CLEAR, HATCH_PEEK, HATCH_WATCH, KEEPER_EARS, KEEPER_GATE, ROOM, ROOM_MOVES } from '../data/room.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { add, distance, forward, lerp, scale, type Vec2 } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
@@ -119,7 +119,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     const move = n.move
     const x = hatchOf(move)
     const share = moveShare(move, tick)
-    go({ at: lerp(move.from, move.to, share) })
+    go({ at: lerp(move.from, move.to, share), ...(move.kind === 'peek' ? { pitch: levelled(s.player.pitch, 1 - share) } : {}) })
     if (share >= 1) {
       const { move: _done, ...still } = n
       n = still
@@ -140,6 +140,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
   if (n.peek !== undefined) {
     const x = hatchOf(n.peek)
     const { peek: _done, ...down } = n
+    go({ pitch: levelled(s.player.pitch, 0) })
     if (pressed) {
       n = down
       start('up', x, outAt(x.h))
@@ -221,6 +222,13 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     events.push(...mended.events)
   }
   return { ...s, rooms: acts.length > 0 ? { ...n, acts } : n }
+}
+
+/** Under the lid your head is held near level: `pitch` brought to within HATCH_PEEK.pitchMost, all but `share` of what is over it. */
+const levelled = (pitch: number, share: number): number => {
+  const most = HATCH_PEEK.pitchMost
+  const held = Math.max(-most, Math.min(most, pitch))
+  return held + (pitch - held) * share
 }
 
 /** Where you come up: past the hatch toward its keeper's gate, clear of its block. */

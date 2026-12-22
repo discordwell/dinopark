@@ -4,7 +4,7 @@ import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { GuardScene, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { GUARD_SCENE, WARNING } from '../data/look.ts'
 import { guardDown, guardSceneOf } from '../guardScene.ts'
-import { right } from '../geom/vec2.ts'
+import { distance, right } from '../geom/vec2.ts'
 import { BUMP, DAY_VOICES, HURT, PACK_HEARD, PACK_RISE, SAVE_SOUND, VOICES, WINDUP } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { ALL_CLEAR } from '../data/room.ts'
@@ -16,6 +16,11 @@ import { sideOf, xOf, yOf, type FbBuilding, type FbPark, type FbPen } from '../f
 import type { Flow, Stamp } from './fbFlow.ts'
 
 const ground = (p: Vec2): Vec3 => ({ x: p.x, y: 0, z: p.z })
+/** The point `metres` from `a` toward `b`: a thing too far off to be heard where it stands, heard from its side. */
+const toward = (a: Vec2, b: Vec2, metres: number): Vec2 => {
+  const far = distance(a, b)
+  return far <= metres ? b : { x: a.x + ((b.x - a.x) * metres) / far, z: a.z + ((b.z - a.z) * metres) / far }
+}
 const atCell = (cell: SiteCell): Vec3 => ground(cellCentreWorld(cell, CELL_WORLD_METRES))
 const cue = (sound: SoundName, at: Vec3 | null = null, volume = 1): SoundCue => ({ sound, at, volume })
 
@@ -289,7 +294,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'clearFalls':
       return [{ ...cue('clear.siren', ground(event.at)), share: event.share }]
     case 'allClear':
-      return [cue('clear.steady', ground(event.at)), { ...cue('job.done', ground(event.gate), 1.6), count: event.done, after: ALL_CLEAR.answerSeconds }]
+      return [cue('clear.steady', ground(event.at)), { ...cue('job.done', ground(toward(event.at, event.gate, ALL_CLEAR.answerFromMetres)), 1.4), count: event.done, after: ALL_CLEAR.answerSeconds }]
     // A sleeper shifts and sighs, the warning before it wakes; up, it calls once. One waiting at the hatch you lift is heard at it.
     case 'stirs':
       return [cue('animal.sigh', ground(event.at))]
