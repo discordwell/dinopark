@@ -11,6 +11,7 @@
 //
 //   node tools/play/one-night.ts --policy=sneak [--places=compact,sprawling,exposed,built] [--seeds=1-10]
 //        [--minutes=40] [--jobs=6] [--json] [--trace]
+//   --set=hunt.runHeardMetres:24,linger.seconds:60: numbers of PROWLERS (src/core/data/prowl.ts) turned for this run
 //   --trace (with --one): a line for each change of what a pair within 60 m knows, and each shot, blow and lever
 import { spawn } from 'node:child_process'
 import { availableParallelism } from 'node:os'
@@ -21,6 +22,7 @@ import { IDLE_INPUT } from '../../src/contract/breach.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { eyeOf, seenShare, topOfYou } from '../../src/core/ground/sight.ts'
 import { huntsBySight } from '../../src/core/breach/sight.ts'
+import { PROWLERS } from '../../src/core/data/prowl.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
 import { FRESH_SNEAK, nextSneakStep } from '../../src/core/scripted/sneakBot.ts'
@@ -223,6 +225,16 @@ if (process.argv[1]?.endsWith('/one-night.ts')) {
   const policy = flags.get('policy') ?? 'sneak'
   const minutes = Number(flags.get('minutes') ?? 40)
   const places = (flags.get('places') ?? 'compact,sprawling,exposed').split(',')
+  // --set=hunt.runHeardMetres:24,sure.quick:2: numbers of PROWLERS turned for this run.
+  const set = flags.get('set')
+  for (const one of (set ?? '').split(',').filter((x) => x !== '')) {
+    const [path, value] = one.split(':') as [string, string]
+    const keys = path.split('.')
+    const last = keys.pop()!
+    const table = keys.reduce<Record<string, unknown>>((t, k) => t[k] as Record<string, unknown>, PROWLERS as unknown as Record<string, unknown>)
+    if (typeof table[last] !== 'number' || !Number.isFinite(Number(value))) throw new Error(`no number ${path} in PROWLERS`)
+    table[last] = Number(value)
+  }
   const nights = places.flatMap((place) => seedsOf(flags.get('seeds') ?? '1-10').map((seed) => ({ place, seed })))
   if (flags.has('one')) {
     for (const n of nights) process.stdout.write(JSON.stringify(playedNight(await policyOf(policy), n.place, n.seed, minutes)) + '\n')
@@ -235,7 +247,7 @@ if (process.argv[1]?.endsWith('/one-night.ts')) {
         const k = next++
         const n = nights[k]!
         rows[k] = await new Promise<NightRow | null>((done) => {
-          const child = spawn(process.execPath, [process.argv[1]!, '--one', `--policy=${policy}`, `--minutes=${minutes}`, `--places=${n.place}`, `--seeds=${n.seed ?? '-'}`], { stdio: ['ignore', 'pipe', 'inherit'] })
+          const child = spawn(process.execPath, [process.argv[1]!, '--one', `--policy=${policy}`, `--minutes=${minutes}`, `--places=${n.place}`, `--seeds=${n.seed ?? '-'}`, ...(set === undefined ? [] : [`--set=${set}`])], { stdio: ['ignore', 'pipe', 'inherit'] })
           let text = ''
           child.stdout.on('data', (d: Buffer) => (text += d.toString()))
           child.on('close', () => done(text.trim() === '' ? null : (JSON.parse(text) as NightRow | null)))

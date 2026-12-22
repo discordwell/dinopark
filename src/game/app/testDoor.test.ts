@@ -42,10 +42,14 @@ describe('the test door', () => {
     const b = door('park=compact&fight=wound')
     expect(b.cut(b.park!.park, b.park!.seed, true).breach.fight).toBe('wound')
   })
-  // home/land-by-rule, 2026-12-22 (R263; docs/design/round-13/land-by-rule.md): `&world=land` lays the land on the map's night of any park, and nothing else does.
-  it('lays the land with &way=map&world=land on every test park, and only then', () => {
-    for (const park of ['compact', 'sprawling', 'exposed']) expect(door(`park=${park}&attack=door&way=map&room=1&world=land`).night!.level.land, park).toBeDefined()
-    for (const address of ['park=compact&attack=door&way=map&room=1', 'park=compact&attack=door&world=land']) expect(door(address).night!.level.land, address).toBeUndefined()
+  // home/night-rules, 2026-12-22 (R260 to R263): `&night=one` with `&way=map` lays the whole night, its land, its keeper rooms and its hunters' rounds; alone, or without it, nothing of it is there.
+  it.each(['compact', 'sprawling', 'exposed'])('lays the one night with &way=map&night=one: %s', (park) => {
+    const { level } = door(`park=${park}&attack=door&way=map&night=one`).night!
+    expect([level.heights, level.land !== undefined, level.rooms !== undefined, level.prowl !== undefined, level.houses !== undefined]).toEqual([true, true, true, true, park === 'compact'])
+  })
+  it.each(['park=compact&attack=door&way=map', 'park=compact&attack=door&night=one', 'park=compact&attack=door&way=map&prowl=1&rooms=1&room=1&world=land'])('and nothing of it at %s', (address) => {
+    const { level } = door(address).night!
+    expect([level.heights, level.land, level.rooms, level.prowl, level.houses]).toEqual([undefined, undefined, undefined, undefined, undefined])
   })
 
   // lane/way, 2026-12-19 (R173 (1)): `&way=map` sets the map's night on every night the door makes, with &fight= or without, and nothing else does.

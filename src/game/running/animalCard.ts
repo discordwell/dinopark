@@ -1,0 +1,171 @@
+/**
+ * A clicked pen's card in the running zoo (R270): the animal first. A window onto it living in its pen, its name to type
+ * over, what it is about just now, who came to see it and what one of them says, its coats; then what the pen lacks and
+ * what can be done about it. It draws what runView.ts reads and decides nothing.
+ *
+ * The window is a hole in the card: the plan is drawn once more under it, close to the animal (FbScreen.closeUp).
+ */
+import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
+import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
+import { FB_PLAYERS } from '../../core/data/frontBack.ts'
+import { BUTTON, MENDS_IN, MEND_NOW } from '../../core/view/fbWords.ts'
+import type { AnimalView } from '../../core/view/runView.ts'
+import { CARD_WORDS } from '../../core/view/runWords.ts'
+import { createPanel, esc, money } from '../builder/panels.ts'
+import { picture } from './overheads.ts'
+
+const CSS = `
+.run-animal{width:272px;padding:0;overflow:hidden;isolation:isolate;background:none!important}
+.run-animal[hidden]{display:none!important}
+.run-animal .top{position:relative;display:flex;align-items:center;gap:6px;padding:7px 8px 6px}
+.run-animal .top svg.ic,.run-animal .top>svg{width:36px;height:30px;flex:none}
+.run-animal input{font:700 16px system-ui,sans-serif;flex:1;min-width:0;padding:3px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}
+.run-animal .top button{padding:0 8px;height:28px}
+.run-animal .live{position:relative;height:150px;cursor:zoom-in;box-shadow:0 0 0 900px #fff5d5;z-index:-1;border-block:2px solid var(--ink)}
+.run-animal .glass{position:absolute;left:0;right:0;height:150px;top:44px;cursor:zoom-in;background:none;border:0;border-radius:0;padding:0;box-shadow:inset 0 0 22px #12384944}
+.run-animal .glass:hover{box-shadow:inset 0 0 0 3px var(--gold)}
+.run-animal .glass i{position:absolute;left:8px;bottom:7px;font:700 13px system-ui,sans-serif;color:#fff8e0;background:#123849d9;border-radius:9px;padding:2px 9px}
+.run-animal.near{background:#fff5d5!important}
+.run-animal.near .live,.run-animal.near .glass{display:none}
+.run-animal .paper{position:relative;padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px}
+.run-animal .does{font-weight:700;font-size:14px}
+.run-animal .row{display:flex;align-items:center;gap:8px}
+.run-animal .stars{font-size:19px;letter-spacing:2px;color:#507883;line-height:1}
+.run-animal .stars b{color:#ffca28;-webkit-text-stroke:1px #123849}
+.run-animal .quote{font:italic 600 13px/1.3 Georgia,serif;color:#45616a}
+.run-animal .coats{gap:5px}
+.run-animal button.coat{width:24px;height:24px;min-width:0;padding:0;border-radius:50%;border:2px solid var(--ink);box-shadow:none}
+.run-animal button.coat.on{outline:3px solid var(--gold);outline-offset:1px;opacity:1}
+.run-animal .do{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.run-animal .do button{min-height:30px;line-height:1.15;padding:4px 6px}
+.run-animal .do .wide{grid-column:1/3}
+.run-animal .do small{display:block;font-weight:500;font-size:11px;color:#45616a}
+.run-animal button.sure{background:var(--gold);border-color:var(--ink)}
+.run-animal button.wanted{box-shadow:inset 0 0 0 3px var(--gold)}
+`
+
+export interface AnimalCardHandlers {
+  rename(pen: number, name: string): void
+  paint(pen: number, coat: string): void
+  move(pen: number): void
+  sell(pen: number): void
+  mend(pen: number): void
+  tower(pen: number): void
+  fence(pen: number): void
+  /** The window clicked: the view goes in to the animal and stays with it, or back out. */
+  closer(): void
+  close(): void
+}
+
+export interface AnimalCard {
+  readonly el: HTMLElement
+  /** `at` where the pen's right corner is on the page; `near`: the view itself is close to the animal. `top`: pixels kept clear at the window's top; `clear`: panels at the right it keeps off. */
+  frame(view: AnimalView | null, at: { x: number; y: number } | null, near: boolean, top: number, naming: boolean, clear: readonly HTMLElement[]): void
+  /** The window's place on the page while it shows, or null. */
+  window(): DOMRect | null
+  dispose(): void
+}
+
+/** Pixels at the window's foot where the advisor speaks. */
+const ADVISOR = 84
+
+const isCoat = (name: string): name is Coat => Object.hasOwn(coatInk, name)
+
+export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): AnimalCard {
+  const style = document.createElement('style')
+  style.textContent = CSS
+  overlay.append(style)
+  /** What was pressed once and wants a second press: selling a named animal is not one slip away (stranger L, N). */
+  let sure: 'sell' | null = null
+  let pen: number | null = null
+  let named = false
+  const panel = createPanel(overlay, 'run-animal', (action, data) => {
+    if (pen === null) return
+    if (action !== 'sell') sure = null
+    if (action === 'x') on.close()
+    else if (action === 'closer') on.closer()
+    else if (action === 'paint' && data.coat) on.paint(pen, data.coat)
+    else if (action === 'move') on.move(pen)
+    else if (action === 'mend') on.mend(pen)
+    else if (action === 'tower') on.tower(pen)
+    else if (action === 'fence') on.fence(pen)
+    else if (action === 'sell') {
+      if (sure === 'sell') { sure = null; on.sell(pen) } else sure = 'sell'
+    }
+  })
+  const { el } = panel
+  el.hidden = true
+  // The head stands still while the rest changes under it, so a name being typed is never drawn over.
+  const top = Object.assign(document.createElement('div'), { className: 'top' })
+  const live = Object.assign(document.createElement('div'), { className: 'live' })
+  const glass = Object.assign(document.createElement('button'), { className: 'glass', title: CARD_WORDS.closer })
+  glass.dataset.action = 'closer'
+  const paper = Object.assign(document.createElement('div'), { className: 'paper' })
+  el.append(top, live, glass, paper)
+  el.addEventListener('change', (e) => {
+    if (e.target instanceof HTMLInputElement && pen !== null) on.rename(pen, e.target.value)
+  })
+  el.addEventListener('keydown', (e) => {
+    if (!(e.target instanceof HTMLInputElement) || (e.key !== 'Enter' && e.key !== 'Escape')) return
+    if (e.key === 'Escape') e.target.value = e.target.defaultValue
+    e.target.blur()
+    if (e.key === 'Escape') on.close()
+  })
+
+  const set = (of: HTMLElement, html: string): void => {
+    if (of.dataset.html === html) return
+    of.dataset.html = html
+    of.innerHTML = html
+  }
+
+  return {
+    el,
+    window: () => (el.hidden || el.classList.contains('near') ? null : live.getBoundingClientRect()),
+    frame(v, at, near, topRoom, naming, clear) {
+      el.hidden = v === null
+      if (!v) { pen = null; sure = null; named = false; return }
+      const input = top.querySelector('input')
+      if (pen !== v.pen) {
+        pen = v.pen
+        sure = null
+        named = false
+        top.dataset.html = ''
+      }
+      if (!input || document.activeElement !== input) set(top, `${glyph({ tool: 'pen', species: v.species }) ?? ''}<input maxlength="8" value="${esc(v.name)}" aria-label="Name" spellcheck="false"><button class="ghost" data-action="x" aria-label="Close">&#10005;</button>`)
+      if (naming && !named) {
+        // One click on the sign's name and the keys type over it (R111).
+        named = true
+        const field = top.querySelector('input')
+        field?.focus()
+        field?.select()
+      }
+      el.classList.toggle('near', near)
+      set(glass, `<i>${esc(v.does)}</i>`)
+      const stars = v.broken ? '' : `<span class="stars" aria-label="${v.stars} stars">${[0, 1, 2].map((i) => (i < v.stars ? '<b>&#9733;</b>' : '&#9734;')).join('')}</span>`
+      const held = `<div class="run-held">${picture(v.held.icon)}<span>${esc(v.broken && v.mendsIn !== null ? MENDS_IN(v.mendsIn) : v.held.text)}</span></div>`
+      const coats = `<div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${v.coat === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${v.coat === c ? 'disabled' : ''}></button>`).join('')}</div>`
+      const does = [
+        v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : 'disabled'}>${esc(MEND_NOW)} ${money(v.mend.priceM)}</button>` : '',
+        v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : 'disabled'}>${esc(v.tower.offer.label)} ${money(v.tower.offer.priceM)}${v.towerBrings > 0 ? `<small>${esc(CARD_WORDS.towerDoes(v.towerBrings))}</small>` : ''}</button>` : '',
+        v.fence ? `<button class="wide" data-action="fence" ${v.fence.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.fence)} ${money(v.fence.priceM)}<small>${esc(CARD_WORDS.fenceDoes)}</small></button>` : '',
+        `<button data-action="move">${esc(BUTTON.moveSure)} ${money(v.moveM)}</button>`,
+        `<button data-action="sell" class="${sure === 'sell' ? 'sure' : ''}">${esc(sure === 'sell' ? BUTTON.sellSure : BUTTON.sell)} +${money(v.sellM)}</button>`,
+      ].join('')
+      set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}<div class="row">${stars}<span class="run-count">${esc(v.count)}</span></div>${held}${v.quote ? `<div class="quote">&ldquo;${esc(v.quote)}&rdquo;</div>` : ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${coats}<div class="do">${does}</div>`)
+      const w = el.offsetWidth, h = el.offsetHeight
+      let x = near || !at ? 8 : Math.min(innerWidth - w - 8, Math.max(8, at.x + 10))
+      const y = near || !at ? innerHeight - h - 8 : Math.min(innerHeight - h - ADVISOR, Math.max(topRoom, at.y - 60))
+      for (const panel of near ? [] : clear) {
+        const r = panel.getBoundingClientRect()
+        if (r.width > 0 && r.height > 0 && x + w > r.left && x < r.right && y < r.bottom && y + h > r.top) x = Math.max(8, r.left - w - 10)
+      }
+      el.style.left = `${Math.round(x)}px`
+      el.style.top = `${Math.round(Math.max(8, y))}px`
+      glass.style.top = `${live.offsetTop + 2}px`
+    },
+    dispose() {
+      panel.dispose()
+      style.remove()
+    },
+  }
+}

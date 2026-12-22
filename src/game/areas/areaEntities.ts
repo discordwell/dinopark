@@ -38,10 +38,11 @@ const entity = (key: string, asset: EntityView['asset'], x: number, z: number, e
 /** The heart's pieces, the resorts and the gates. `full`: the beds are taken (the resorts' lights and parasols). */
 export function areaPieces(area: Area, full: boolean, crates: readonly Crate[] = []): PlacedPiece[] {
   const h = HEART[area.id]
-  const out: PlacedPiece[] = h.pieces.map((p) => ({
+  // The gorge is under the ground, and drawn with the cliffs (cliffs.ts).
+  const out: PlacedPiece[] = h.pieces.flatMap((p) => p.what === 'gorge' ? [] : [{
     key: `piece:${p.key}`, name: p.what, variant: p.what === 'hotel' ? { full } : {},
     x: (p.x + p.w / 2) * M, z: (p.y + p.d / 2) * M, turn: p.what === 'strip' || p.what === 'rideYard' || p.what === 'jeepYard' ? 0 : YAW[p.turn], scale: 1,
-  }))
+  }])
   if (area.id !== 'landing') out.push({ key: 'halt', name: 'halt', variant: {}, x: (h.halt.x + 1) * M, z: (h.halt.y + 1) * M, turn: YAW[h.halt.turn], scale: 1 })
   for (const r of area.resorts) if (!r.given) out.push(resortPiece(r, `resort:${r.id}`, full))
   // The zoo's animals wait by the plane, each crate with its name on it.

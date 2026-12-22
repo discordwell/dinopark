@@ -138,6 +138,8 @@ export type SoundName =
   // Sound fourteen (the island's day heard, src/game/sound/islandSound.ts): arriving, money coming in at a month's end, young
   // born, a building going up, a setting switched (each its own), animals let loose into a zone.
   | 'island.arrive' | 'island.takings' | 'island.young' | 'island.build' | 'island.set.locked' | 'island.set.tours' | 'island.set.roam' | 'island.set.hunt' | 'island.loose'
+  // home/heart-cliffs (R275): a pteranodon's cry over the net, and one going into the water after a fish.
+  | 'sky.cry' | 'sky.plunge'
   // Sound ten (the builder, 10:44Z): the Ministry's seal pressed on the notice under the move's noDice line.
   | 'move.seal'
   // Sound fifteen (R177 (1), R182 (2)): the growl every bite comes after, from where the animal stands (the rules' `tell`),
@@ -154,7 +156,7 @@ export type SoundName =
   | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
   // R222: the town's gate shutting behind you: its leaves rolling, meeting, and what was after you against them: a large animal, a pack.
   | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws'
-  // R232 (`&prowl=1`): what a prowling pair says (src/game/sound/prowlVoices.ts).
+  // R232 (`&night=one`): what a prowling pair says (src/game/sound/prowlVoices.ts).
   // The hearts' houses (R279): a lift's doors parting, and meeting on a case; a baggage belt; a thing hung from a chain.
   | 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks'
   | 'animal.contact' | 'animal.huh' | 'animal.sniff' | 'animal.snort' | 'animal.seek' | 'animal.bark' | 'animal.longCall' | 'animal.asleep'
@@ -456,7 +458,7 @@ export interface FirstPersonView {
   readonly camera: CameraView
   /** R224: absent while your breath is easy. */
   readonly breathing?: Breathing
-  /** lane/room (src/contract/room.ts): prototype 1's zone room behind `&room=1`. Absent on every other night. */
+  /** The one night (src/contract/room.ts): the zone's room you are under, or the nearest. Absent on every other night. */
   readonly room?: RoomView
   /**
    * Round nineteen, step 5 (BreachState.boarding): seconds since you reached the helicopter's pad, of `of`
@@ -555,7 +557,7 @@ export interface FirstPersonView {
    */
   readonly turned?: { readonly [key: string]: TurnedView }
   /**
-   * R232 (`&prowl=1`): each animal of a prowling pair, by entity key: what it is doing while it is not coming at you, or
+   * R232 (`&night=one`): each animal of a prowling pair, by entity key: what it is doing while it is not coming at you, or
    * 'comes'. It is drawn as the rules have it, its body and head where they face, never turned to you by the view.
    */
   readonly prowls?: { readonly [key: string]: Does | 'comes' }

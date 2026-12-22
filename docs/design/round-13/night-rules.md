@@ -1,0 +1,95 @@
+# One set of rules for a night you sneak through
+
+Round thirteen, `home/night-rules` (2026-12-22), rulings R260 to R262; it carries out R255 and R256. The owner: "you're going to
+be doing a lot of sneaking around, avoiding being spotted by prowling dinosaurs, until you can find a pen that will let you get
+into the keeper area (to open the town gate you need to manually make all them signal all-clear)"; of the ground he had, "the
+world feels flat".
+
+**Play it:** `/?park=compact&attack=door&way=map&night=one` (or `sprawling`, `exposed`, or an island at its cut:
+`?islandcut=thin|rich|fenced&attack=door&way=map&night=one`). Without `&night=one`, or without `&way=map`, nothing of it is there.
+
+`&night=one` lays, in this order (`src/core/breach/oneNight.ts`): the map's night with its keeper rooms; the houses of a
+ready-built heart (compact only); the bodies of what the night draws; the land of `home/land-by-rule` round all that; a height for
+everything solid; the hunters' rounds.
+
+## What was solved twice, and which was kept
+
+| What | Kept | Deleted, and why |
+| --- | --- | --- |
+| Height of the ground | The land's one-metre grid (`src/core/land/ground.ts`) and the houses' floors and stairs (`src/level/built.ts`), asked through `src/core/ground/world.ts` | The levels' own floors over a flat ground, the land's own walk: a house could not stand on a hill's edge, nor a hill meet a stair |
+| How high a solid stands | `Collider.band {from, to}`, world metres | The prowl's `tall`, the land's `top`: neither could say an underside, so nothing could be crept under |
+| What sees what | `src/core/ground/sight.ts`: a line from one height to another, for hunters, light, shots, the big animal, hiding and you | `hiding.ts`, `land/sight.ts`, `land/shot.ts`, the levels' sight. Leaves that hide only from farther off (`Collider.soft`) came from the land |
+| Your crouch | Eye 0.8 m, top 0.86 (the prowl's), a tap of C keeps you down | The levels' and the land's own eyes |
+| Your walk and climb | One: a step of 0.45 m, edges dropped off and not climbed, a culvert crept through (the land's), stairs (the levels') | The land's feet on the player's state (`LandFooting`), the levels' walker |
+| How animals find a way | `src/core/ground/ways.ts`: one net of half-metre cells in as many layers as there are floors, by the size of the body | The land's own animal walk; the levels' way through doors. The flat nav grid stays for the big animal and the plant-eaters |
+| The hunters' mind | The prowl's (R231, R232) | The land's rounds, cone and search; the levels' rounds and cone |
+| Rounds | The prowl's ring of places, laid over the net from `HousesLevel.rounds` (by hand, in the houses) and `LandLevel.stops` (by rule, on the land) | `land/rounds.ts`, `breach/rounds.ts` |
+| The keeper rooms | `home/rooms`: every zone's | The prototype's one room (`&room=1`), its lever and its lid |
+| A pen's own pair | The same mind, its ring inside its fence | The clock-driven walk in `holders.ts` (large animals keep it) |
+| A tool that measures cover | `tools/night-cover.ts`, one, over this net and this sight (`home/land-by-rule` keeps it) | The two that went by their own walks |
+| Switches | `&night=one` | `&prowl=1`, `&rooms=1`, `&room=1`, `&world=levels`, `&world=land` |
+
+What a world needed that the prowl had not became data or a rule of the one ground: a round through a house, over a bridge or down
+a ramp (`GivenRound`, `stops`); an animal that does not follow into a culvert (it does not fit, `HEIGHTS.fits`); one that holds
+off at a doorway (`PROWLERS.curious.holdsMetres.houses`); one that goes about in a sunk yard (the net's lower layer).
+
+## The interface with the land
+
+`landOf(level, park)`, `landColliders(level, land)`, `flatKept(level, land, collider)`, `depthOf(land, pen)`
+(`src/core/land/lay.ts`), called by `oneNight.ts` after the zones and the houses are laid. The land reads `level.rooms`,
+`level.way` and `level.houses` (the ground the heart takes, `area`, and the doors in its wall, `doors`), and leaves the heart's
+ground level. It gives back `pits`, `ways`, `crossings`, `ramps`, `stands`, `lamps` and `stops`. The rules read those and nothing
+of how they were laid.
+
+**The heart by hand.** Compact's zone 0 (pens 2, 4, 6 and 18, the western side) is the houses of `home/world-levels`, moved to where an
+area's ready-built heart will stand: a mall one goes through, five doors out to the land (`src/core/data/houses/compact.ts`).
+Its pens' gates open from inside the houses; pen 18's hangs bent. Another heart is a table like that one, and `heartOf`
+(`src/core/breach/houses.ts`) says which park has it.
+
+## The rooms under this ground
+
+The hatches lie in the sunk pens, 2 to 3 m down, their gates at the foot of the pen's wall in a keepers' yard or a court with its
+own steps or ramp. The room lies as much deeper as its deepest pen, so a tunnel never comes up through the ground. The ways in
+stay different in kind (R234 to R236): a bent gate or a fallen fence to walk through; a shut gate by E, past sleepers or eaters or a
+pair on its round; and, new with the land, a drain or a feed chute one creeps through that no hunter follows into.
+
+## Whether it hurts (R256)
+
+Scripted players that read the whole state, five seeds on each test park, 45 nights (`node tools/play/one-night.ts`):
+
+MEASURES
+
+A look at the night, not a gate. What these players cannot say is what a person finds hard; a fresh player will be worse than the
+sneaking one at being quiet and better at leaving.
+
+What hurts them: being heard or seen crossing open ground between two things to hide behind; the pair that casts about when one
+place is kept too long (`PROWLERS.linger`: 9 m, 75 s); the pair that stands at the hatch one came by.
+
+## What playing it found, and what was mended
+
+Whole sneaking nights were photographed from what the player had before it (`tools/look/night-places.ts --played sneak --every
+20`), and played by keys through the screen (`tools/rooms/hand.ts` beside `tools/proof/hand.ts --step`).
+
+- **Four hunters stood half an hour at a bridge's rail** over a yard they meant to leap into: the way knew the rail on the planks and not
+  where it runs on over the bank. Rails now stop whoever is at their height; a bound goes over no rail and through no planks; a leap keeps
+  its heading till it lands (`ground.test.ts`).
+- **A lip beside a ramp's head held you where the way went over it.** You step up from the foot in front of you, and an edge holds
+  while a foot is on it.
+- **A shut pen's pair walked out under its own fence,** which stood on the wall over them (`rooms.test.ts`).
+- **Crouched by a tap of C, you could not leave a keepers' room:** E took you up to the lid and the same C took you down again. Under a lid C
+  counts only when it is pressed afresh.
+- **From a room the feet overhead were heard twice,** once as if in the room. Now through the roof alone, and voices muffled.
+- **The big animal stood in the walled post's yard** at the start. It begins beyond the wall and does not come into a heart.
+
+## What it costs
+
+COST
+
+To give it to every zone of every park: nothing by hand for the land and the rooms, which are laid by rule for any park; a
+ready-built heart is one table of houses, rounds and doors (compact's is 6 pens' ground and took most of a day to place by hand).
+
+## Not done
+
+- No fresh player has played it.
+- The scripted players do not use the feed chutes or the drains by choice; they go by gates.
+- A heart stands on compact alone; the other parks are land throughout.

@@ -1,5 +1,9 @@
 # Every zone's keeper room (R234, R235, R236)
 
+**Joined, 2026-12-22 (`home/night-rules`, R260 to R262).** This night is now `&way=map&night=one`: the rooms lie under the sunk pens of the land, their animals think with
+the prowl's mind, and `&rooms=1` and the prototype's `&room=1` are gone: [`../round-13/night-rules.md`](../round-13/night-rules.md).
+The numbers below are the rooms' own, on flat ground.
+
 For: the owner, whose night this is; and whoever merges it or works on the night next. Written by the coordinating session's
 rooms lane, 2026-12-22. The rulings are R234 to R236 in [`../03-rulings-from-the-owner.md`](../03-rulings-from-the-owner.md): the
 session's, not the owner's, and reversible.

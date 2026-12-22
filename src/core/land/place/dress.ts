@@ -196,6 +196,8 @@ export function furnish(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly Lan
     const gates = site.zones[z]!.pens.flatMap((p) => (p.hatch === null ? [] : [{ at: p.hatch.gate.outside, r: 4 }]))
     heapIn(yard, Math.max(1, Math.round(area / 620)), [4, 5.6], [1.4, 1.9], z * 97 + 5, [{ at: site.zones[z]!.mast, r: 3 }, ...ends, ...gates, ...out.lamps.map((l) => ({ at: l.at, r: 1 })), ...out.marks.map((s) => ({ at: s.at, r: s.radius }))])
   })
+  // The site's own ridges stand higher than any spoil.
+  for (const at of site.ridges) out.mounds.push({ at: { x: at.x + 6 * (hash(at.x, 61) - 0.5), z: at.z + 6 * (hash(at.z, 67) - 0.5) }, radius: LAND.ridge.radius, rise: LAND.ridge.rise * (0.75 + 0.5 * hash(at.x, at.z)) })
   const H = LAND.hills
   for (const p of site.pens) {
     if (!p.sunk) continue
@@ -376,7 +378,7 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Pla
     const spine = spineOf(s)
     const road = own >= 0 && land.ways[own]!.kind === 'road'
     for (const q of spine) {
-      if (Math.abs(sampleAt(g, q.x, q.z).out) < (road ? 0.15 : 0.95) + s.radius || shelf.meets(q, s.radius)) return false
+      if (Math.abs(sampleAt(g, q.x, q.z).out) < (road ? -0.15 : 0.95) + s.radius || shelf.meets(q, s.radius)) return false
       const k = node(q)
       const other = whose[k] === own ? next[k]! : near[k]!
       if (own >= 0 ? other < s.radius - 0.4 : near[k]! < s.radius + 0.1) return false
@@ -388,9 +390,12 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Pla
     out.push(s)
     for (const q of spineOf(s)) shelf.put(q, s.radius + 0.4)
   }
+  // The mouth of a keepers' road into its yard, and the bore of one before its gate, stay open.
+  const MOUTH = 4
+  for (const w of land.ways) if (w.id.startsWith('road:')) for (const end of [w.at[0]!, w.at.at(-1)!]) shelf.put({ x: end[0], z: end[1] }, MOUTH)
   // ---- beside the ways
   for (const w of land.ways) {
-    if (w.kind === 'steps' || w.id.startsWith('ditch:') || w.id.startsWith('ramp:')) continue
+    if (w.kind === 'steps' || w.id.startsWith('ditch:') || w.id.startsWith('ramp:') || (w.kind === 'road' && w.half < LAND.lane.half)) continue
     const own = wayAt.get(w.id)!
     const every = LAND.beside[w.kind]
     let left = every * 0.6
@@ -412,7 +417,8 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Pla
         const walk = w.kind === 'walk' || w.kind === 'drive'
         const tall = walk && make.across.every > 0 && since >= make.across.every
         for (const { every: _e, share: _s, inner, ...s } of tall ? [{ ...make.across, share: 0 }, { ...besides(w.kind, make, pick), every: 0 }] : [{ ...besides(w.kind, make, pick), every: 0 }]) {
-          const off = inner + s.radius + (s.half ?? 0)
+          // In a keepers' road, against its wall.
+          const off = w.kind === 'road' ? w.half - s.radius - (s.half ?? 0) : inner + s.radius + (s.half ?? 0)
           // One side, else the other, else nothing here.
           let put = false
           for (const side of n % 2 === 0 ? [1, -1] : [-1, 1]) {
@@ -490,6 +496,8 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Pla
           const reach = s.radius + (s.half ?? 0) + off
           const at = { x: p.x - u.z * reach * side, z: p.z + u.x * reach * side }
           const k = node(at)
+          // A keepers' road has its own, against its walls: another would shut it.
+          if (whose[k]! >= 0 && near[k]! < s.radius + (s.half ?? 0) && land.ways[whose[k]!]!.id.startsWith('road:')) continue
           if (spineOf({ at, ...s }).some((q) => kept.meets(q, s.radius)) || !free({ at, ...s }, near[k]! < s.radius ? whose[k]! : -1, true)) continue
           place({ id: `${kind}:by:${Math.round(p.x)}:${Math.round(p.z)}`, at, ...s })
           put = true
@@ -504,7 +512,7 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Pla
 /** What is found beside a way of this kind in a zone of this make: a stream its boulders and trunks, a keepers' road its bales and skips. */
 function besides(kind: LandWay['kind'], make: (typeof LAND_CHARACTERS)['wood'], pick: number): (typeof LAND_CHARACTERS)['wood']['walk'][number] {
   if (kind === 'stream') return pick < 0.35 ? { kind: 'log', radius: 0.45, half: 1.8, top: 1.05, inner: 0.8, share: 0 } : { kind: 'rock', radius: 0.95 + 0.4 * pick, top: 1.35 + 0.5 * pick, inner: 0.95, share: 0 }
-  if (kind === 'road') return pick < 0.6 ? { kind: 'stack', radius: 0.95, top: 1.3, inner: 0.75, share: 0 } : { kind: 'crates', radius: 0.7, half: 0.5, top: 1.3, inner: 0.6, share: 0 }
+  if (kind === 'road') return pick < 0.6 ? { kind: 'stack', radius: 0.95, top: 1.3, inner: 0, share: 0 } : { kind: 'crates', radius: 0.7, half: 0.5, top: 1.3, inner: 0, share: 0 }
   return drawn(kind === 'track' ? make.track : make.walk, pick)
 }
 

@@ -1,5 +1,8 @@
 # Handoff: rooms (every zone's keeper room behind the map's night)
 
+**Joined, 2026-12-22 (`home/night-rules`, R260 to R262).** `&rooms=1` and `&room=1` are `&way=map&night=one` now; the prototype's room, its lever and `room.ts`'s step are
+deleted. `src/core/breach/rooms.ts` is still where the hands' part is.
+
 Rewritten by the home/rooms lane, 2026-12-22. What it is, what it measured and what it would cost is in
 `docs/design/round-11/rooms.md`; the rulings are R234, R235 and R236. Prototype 1, the one room of one zone (`&room=1`, lane/room,
 2026-12-20), is the second half of this file: its code is untouched, and other branches build on it.

@@ -361,8 +361,11 @@ export const LAST_CARD = { title: 'The float is done', says: 'The park is yours 
  */
 export const LAST_NIGHT = (names: readonly string[]): string => (names.length === 0 ? 'Nobody was lost in the night.' : `The night took ${names.join(', ')}.`)
 
-/** The advisor's word while the lab's lanes are laid when Series A opens (04 4: "brown lanes are for keepers"). */
-export const LANES_LAID = 'Brown lanes are for keepers: the lab’s now reach your pens’ back gates.'
+/**
+ * The advisor's word while the lab's lanes are laid when Series A opens (04 4: "brown lanes are for keepers"), with the
+ * animals they reach: it said "your pens’" while two of three went hungry (hand play, 2026-12-22).
+ */
+export const LANES_LAID = (names: readonly string[]): string => `Brown lanes are for keepers: the lab’s now reach ${namesSaid(names)}.`
 
 /** The ask's unit beside its number (stranger G read 'Keep every animal fed. 440' as two goals and 440 as guests in all). */
 export const GUESTS_A_DAY = 'guests a day'

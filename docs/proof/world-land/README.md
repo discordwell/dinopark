@@ -1,5 +1,7 @@
 # The land world, played through (home/world-land)
 
+**Its address and its tool are gone** (`home/night-rules`, 2026-12-22): the land is laid by rule on `&way=map&night=one`. The frames stay for what they show.
+
 `/?park=compact&attack=door&way=map&room=1&world=land`, the built page in step mode, by a scripted hand
 (`tools/proof/land-walk.ts`) that steers by the page's own record of where it stands. It is not a cold player. Each run goes
 from the guard post to the ending card. A run's steps are one op a line, as `tools/proof/hand.ts` takes them; played again on

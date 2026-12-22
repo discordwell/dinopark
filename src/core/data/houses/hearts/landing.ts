@@ -8,7 +8,7 @@
  * come through; the corridor upstairs, a door open here and there on either side; the balconies past the bedrooms, out in the
  * rain; from room to room by the walls that are down. The strip is the one bare crossing, and the plane stands in the middle of it.
  */
-import type { Part, PieceNight, Plan } from '../../../../contract/houses.ts'
+import type { Opening, Part, PieceNight, Plan } from '../../../../contract/houses.ts'
 import type { GivenStop } from '../../../../contract/prowl.ts'
 import { box, bulb, cloth, crawl, deck, door, dress, gable, glow, ground, high, holed, lantern, pane, post, prop, rail, redLamp, roof, stair, tube, wall, wx, wz } from '../build.ts'
 
@@ -23,6 +23,8 @@ const [B, F] = [12, 34]
 /** The corridor of the upper floor. */
 const [C0, C1] = [21.4, 24.6]
 const BAY = 5.5
+/** Where the belt goes through the front wall: whoever crouches on it goes through with the cases. */
+const BELT_FLAP: Opening = { at: 9.2, width: 1.2, from: 0.42, to: 1.64, fill: 'open' }
 
 /** The upper rooms of one wing: four to the back, four to the front, a bed and a wardrobe in each, their doors on the corridor, and two of the walls between them down. */
 function rooms(x0: number, away: 1 | -1): Part[] {
@@ -69,7 +71,7 @@ const hotel: Plan = {
     // Its outer walls, floor by floor.
     ...outer((a, b, row) => wx(B, L0, M0, 'hotel', { from: a, to: b, thick: 0.4, open: row === 0 ? [door(20, 3, 'open', 2.7)] : windows(L0, L1, [0], row === 1 ? ['glass', 'broken', 'glass', 'open'] : ['glass']).map((o) => o) })),
     ...outer((a, b, row) => wx(B, M1, R1, 'hotel', { from: a, to: b, thick: 0.4, open: row === 0 ? [door(62, 1.6, 'open', 2.3), pane(52, 2.4, 'broken', 1.15, 2.4)] : windows(R0, R1, [0], row === 1 ? ['open', 'glass', 'broken', 'glass'] : ['glass']) })),
-    ...outer((a, b, row) => wx(F, L0, L1, 'hotel', { from: a, to: b, thick: 0.4, open: row === 0 ? [crawl(10.4, 3.6), pane(18, 3, 'mesh', 1.3, 2.4)] : row === 1 ? [0, 1, 2, 3].map((i) => door(L0 + (i + 0.5) * BAY + 1, 1.7, i === 1 ? 'broken' : i === 3 ? 'open' : i === 0 ? 'open' : 'glass', 2.3)) : windows(L0, L1, [0]) })),
+    ...outer((a, b, row) => wx(F, L0, L1, 'hotel', { from: a, to: b, thick: 0.4, open: row === 0 ? [BELT_FLAP, crawl(11, 2.4), pane(18, 3, 'mesh', 1.3, 2.4)] : row === 1 ? [0, 1, 2, 3].map((i) => door(L0 + (i + 0.5) * BAY + 1, 1.7, i === 1 ? 'broken' : i === 3 ? 'open' : i === 0 ? 'open' : 'glass', 2.3)) : windows(L0, L1, [0]) })),
     ...outer((a, b, row) => wx(F, R0, R1, 'hotel', { from: a, to: b, thick: 0.4, open: row === 0 ? [pane(50, 3.4, 'broken', 0.95, 2.6), door(57, 3, 'open', 2.6), pane(64, 3.4, 'glass', 0.95, 2.6)] : row === 1 ? [0, 1, 2, 3].map((i) => door(R0 + (i + 0.5) * BAY + 1, 1.7, i === 2 ? 'broken' : i === 0 ? 'open' : i === 3 ? 'open' : 'glass', 2.3)) : windows(R0, R1, [0]) })),
     ...outer((a, b, row) => wz(L0, B, F, 'hotel', { from: a, to: b, thick: 0.4, open: row === 1 ? [door(23, 1.6, 'open', 2.3)] : row === 0 ? [door(20, 1.6, 'open', 2.3)] : windows(B, F, [0]) })),
     ...outer((a, b, row) => wz(R1, B, F, 'hotel', { from: a, to: b, thick: 0.4, open: row === 1 ? [door(23, 1.6, 'open', 2.3)] : row === 0 ? [door(23, 2, 'open', 2.5), pane(30, 2.4, 'broken', 0.95, 2.4)] : windows(B, F, [0]) })),
@@ -98,7 +100,7 @@ const hotel: Plan = {
     // The awning that came down takes one from the last balcony to the pool.
     stair(R1 - 2.6, F + 1.9, R1 - 0.4, F + 8.4, 'n', U), box(18, F + 2.6, 20.4, F + 3, 1.2, 'steel'),
     // The baggage hall: the belt, still running, in and out by its flap; the cases it has brought; the porters' carts.
-    deck(8.6, 17, 21.4, 18.4, 0.42, 'belt', 0.42), deck(8.6, 29.6, 9.8, 38, 0.42, 'belt', 0.42), deck(8.6, 28.2, 21.4, 29.6, 0.42, 'belt', 0.42), deck(20, 18.4, 21.4, 28.2, 0.42, 'belt', 0.42), cloth(8.6, F - 0.1, 12.2, F + 0.1, 1.3),
+    deck(8.6, 17, 21.4, 18.4, 0.42, 'belt', 0.42), deck(8.6, 29.6, 9.8, 38, 0.42, 'belt', 0.42), deck(8.6, 28.2, 21.4, 29.6, 0.42, 'belt', 0.42), deck(20, 18.4, 21.4, 28.2, 0.42, 'belt', 0.42), cloth(8.6, F - 0.1, 9.8, F + 0.1, 1.64, 0.42), cloth(9.8, F - 0.1, 12.2, F + 0.1, 1.3),
     box(13, 20.4, 17.4, 22.6, 1.4, 'cases'), box(12.4, 24.8, 15, 27, 2.1, 'cases'), box(22.6, 13, 25.4, 16, 1.4, 'cases'), box(22.8, 24, 25.4, 27.4, 2.1, 'cases'), box(12, 31, 16, 33.2, 1.4, 'cases'), prop('porter', 23.6, 20.4, 0.4), prop('porter', 18, 25, 1.4), prop('cart', 23, 31.6, 0.2), dress('paper', 16, 19.4), dress('claws', 17.5, 21.6, PI / 2, 0.3),
     // In its corner, behind bars, where the animals that came by air were let out of their crates.
     wz(17.9, B, 16.4, 'steel', { to: U - 0.24, thick: 0.14, open: [pane(14.2, 4, 'mesh', 0.05, 2.7)] }), wx(16.4, L0, 17.9, 'steel', { to: U - 0.24, thick: 0.14, open: [pane(7, 5, 'mesh', 0.05, 2.7), { at: 11.6, width: 1.8, from: 0, to: 1.35, fill: 'leaf' }, pane(15.2, 4, 'mesh', 0.05, 2.7)] }), box(14.6, 12.6, 17, 14.6, 1.6, 'crates'), dress('strawHeap', 7.4, 14.2, 0.4), dress('strawHeap', 9.4, 13.6, 1.8), dress('smear', 11, 17.6, 0.6),
@@ -118,7 +120,7 @@ const hotel: Plan = {
   lamps: [
     // What the lift lights when its doors are apart: the cab itself, the lobby before it, and the corridor over it by its shaft.
     { at: { x: 27.4, z: 21 }, y: 2.5, kind: 'glow', reach: 3, on: true }, { at: { x: 31.6, z: 21.4 }, y: 1.9, kind: 'lit', reach: 5.5, on: true, beat: { every: 9, lit: 3.6 } }, { at: { x: 36.6, z: 24.6 }, y: 1.7, kind: 'lit', reach: 4.5, on: true, beat: { every: 9, lit: 3.6 } },
-    { at: { x: 35.4, z: 28.4 }, y: 0.9, kind: 'ember', reach: 2.6, on: true }, tube(13.6, 23.4, 2.9), tube(57, 14, 2.9, false), bulb(56, 29, 2.8, false), bulb(36, 39.4, 3), tube(9, 23, U + 2.9, false), { ...tube(59.5, 23, U + 2.85), beat: { every: 7, lit: 5.2, at: 2 } }, tube(48, 23, U + 2.85, false), lantern(60, 60, 4.2, false), lantern(36, 44.4), bulb(20, 11, 3), redLamp(68.3, 22, U + 2.6), redLamp(5, 23.8, 2.6),
+    { at: { x: 35.4, z: 28.4 }, y: 0.9, kind: 'ember', reach: 2.6, on: true }, tube(13.6, 23.4, 2.9), tube(57, 14, 2.9, false), bulb(56, 29, 2.8, false), bulb(36, 39.4, 3), tube(9, 23, U + 2.9, false), { ...tube(59.5, 23, U + 2.85), beat: { every: 12, lit: 5, at: 2 } }, tube(48, 23, U + 2.85, false), lantern(60, 60, 4.2, false), lantern(36, 44.4), bulb(20, 11, 3), redLamp(68.3, 22, U + 2.6), redLamp(5, 23.8, 2.6),
   ],
 }
 

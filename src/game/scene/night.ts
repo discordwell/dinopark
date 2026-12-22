@@ -303,7 +303,7 @@ export function handLamps(entities: readonly EntityView[]): HandLamp[] {
 
 // R214: and the town's gate, whose lamps light its way once it stands open.
 const MOVING_LIGHTS = new Set(['building.strongpoint', 'building.bunker', 'vehicle.helicopter', 'relay.box', 'station.ammo', 'station.security', 'gate.containment', 'keeper.clear',
-  // The keepers' lamps, drawn with the zone you are under (home/rooms) or standing with the scenery (&room=1).
+  // The keepers' lamps, drawn with the zone you are under (home/rooms).
   'keeper.lamp', 'keeper.shaft', 'keeper.door', 'keeper.hall', 'keeper.bay', 'keeper.rack', 'keeper.bench'])
 
 interface Kind {

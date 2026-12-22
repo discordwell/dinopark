@@ -22,7 +22,7 @@ export interface TickInput extends FirstPersonInput {
   readonly mapPressed?: true
   /** The map held up by an injected input (`act({ map: true })`), not by a key. Absent: not. */
   readonly mapInjected?: true
-  /** R233: C was tapped and not held, and nothing has stood you up since: under `&prowl=1` you stay down (breachInput). Absent: not. */
+  /** R233: C was tapped and not held, and nothing has stood you up since: under `&night=one` you stay down (breachInput). Absent: not. */
   readonly staysDown?: true
   /** lane/no-screen (R237): one of the other keys a hand tries for use is held or was tapped. Absent: none. */
   readonly useToo?: true
@@ -250,8 +250,9 @@ export function firstPersonOf({ interact: _interact, mapPressed: _pressed, mapIn
 export function breachInput(b: BreachState, tick: TickInput): FirstPersonInput {
   // lane/no-screen (R238): aiming, the cylinder and the change of guns belong to your own hands; no other night hears of them.
   const { aim, open, swap, ...given } = firstPersonOf(tick)
-  // R233: a tap of C keeps you down.
-  const plain = b.prowl !== undefined && tick.staysDown === true ? { ...given, crouch: true } : given
+  // R233: a tap of C keeps you down. On a ladder or under a lid C is only its key: there it means down again (rooms.ts).
+  const climbs = b.rooms?.move !== undefined || b.rooms?.peek !== undefined
+  const plain = b.prowl !== undefined && tick.staysDown === true && !climbs ? { ...given, crouch: true } : given
   const fp: FirstPersonInput = b.hands === undefined ? plain : { ...plain, use: plain.use || tick.useToo === true, ...(aim ? { aim } : {}), ...(open ? { open } : {}), ...(swap ? { swap } : {}) }
   if (b.mapNight === undefined) return fp
   const { map: _held, ...rest } = fp

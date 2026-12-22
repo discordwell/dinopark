@@ -67,7 +67,9 @@ const lodge: Plan = {
     // The kitchen, and the cold room, dug down to the ground: what was shot yesterday hangs in it. From the kitchen one looks down into it by its
     // serving hatch; one goes in from under the house, where the offal went out.
     ground(43, 10, 64, 22, 'concrete'), wz(43, 10, 22, 'steel', { to: G - 0.24, thick: 0.3, open: [{ at: 16, width: 1.8, from: 0, to: 1.3, fill: 'leaf' }, high(13, 1.7, F + 1.15, F + 2.3), high(19.6, 1.7, F + 1.15, F + 2.3)] }), wx(22, 43, 64, 'steel', { to: G - 0.24, thick: 0.3 }), wx(10.3, 43, 64, 'steel', { to: G - 0.24, thick: 0.16 }), wz(63.8, 10, 22, 'steel', { to: G - 0.24, thick: 0.16 }), dress('smear', 42, 16, 0.4), dress('smear', 40.6, 17, 1.7), dress('smear', 41, 14.6, 2.6), box(24, 12.4, 26, 18, F + 1.15, 'steel', { from: F }), box(30, 14.4, 38, 16, F + 1.15, 'steel', { from: F }), prop('rack', 41.6, 11, PI, F), prop('stove', 40.6, 20.6, PI, F), box(30, 19.8, 34, 21.4, F + 1.15, 'steel', { from: F }), dress('smear', 36, 18.4, 1, F), dress('claws', 42.8, 13.2, -PI / 2, F + 0.4),
-    ...[[47, 13.4], [47, 18.4], [50, 11.8], [50.4, 20.2], [54.6, 12], [55, 20.4], [57.4, 15.4], [58.4, 19.6]].map(([x, z]) => prop('carcass', x!, z!, x! * 1.7, 0.5)), dress('smear', 52, 16, 0.4), dress('smear', 48.4, 16, 1.6), dress('claws', 63.6, 16, -PI / 2, 0.6),
+    ...[[48.8, 11.4], [47.8, 19.6], [51.6, 11.4], [50.4, 20.6], [54.6, 11.6], [55.8, 20.6], [57.4, 15.8], [58.4, 19.6]].map(([x, z]) => prop('carcass', x!, z!, x! * 1.7, 0.5)),
+    // The butcher's blocks, end to end from the door to the hatch, a gap in the middle: on one side of them what eats, on the other the way past it.
+    box(45.6, 13.4, 46.6, 18.2, 1.3, 'counter'), box(46.6, 13.4, 51.2, 14.3, 1.3, 'counter'), box(53, 13.4, 58.4, 14.3, 1.3, 'counter'), dress('smear', 52, 16, 0.4), dress('smear', 48.4, 16, 1.6), dress('claws', 63.6, 16, -PI / 2, 0.6),
     // East: the stair to the gallery, the bar.
     deck(52, 10, 64, 22, G, 'boards'), ...holed(52, 22, 64, 50, G, [[61, 40, 63.6, 46.6]]), stair(61.2, 40, 63.4, 46.6, 'n', G, F), rail(61, 40, 61, 46.6, G), rail(61, 46.6, 63.6, 46.6, G), deck(20, 10, 52, 22, G, 'boards'),
     box(54, 34, 55, 42.4, F + 1.15, 'counter', { from: F }), prop('rack', 63.2, 38, -PI / 2, F), prop('rack', 63.2, 31, -PI / 2, F), prop('table', 57, 30.6, 0, F), prop('tableOver', 56.6, 46.6, 0.2, F),
@@ -78,7 +80,7 @@ const lodge: Plan = {
     ...([[10, 66, 0.1], [17, 63, -0.2], [48, 66.4, 0.2], [56, 63, -0.1], [63, 67, 0.15]] as const).map(([x, z, a]) => dress('hides', x, z, a)), ...([[10, 66], [17, 63], [48, 66.4], [56, 63], [63, 67]] as const).flatMap(([x, z]): Part[] => [cloth(x - 1.7, z - 0.12, x + 1.7, z + 0.12, 2.3, 0.3), post(x - 1.8, z, 0, 2.6, 0.09), post(x + 1.8, z, 0, 2.6, 0.09)]),
     box(1.6, 14, 3.4, 26, 1.7, 'crates'), box(14, 2.4, 24, 4.2, 1.7, 'crates'), box(36, 1.6, 46, 3.4, 1.7, 'crates'), box(68, 14, 69.8, 22, 1.7, 'crates'), prop('cart', 52, 4.4, 0.4), box(1.4, 38, 4, 41, 1.25, 'trough'), prop('carcass', 68.6, 34, 0), prop('carcass', 68.4, 37.4, 1), prop('barrier', 26, 68, 0.1), prop('antlerTree', 44, 61.6, 0), prop('antlerTree', 28, 61.6, 0), dress('smear', 67.4, 35.6, 0.2),
   ],
-  movers: [{ what: 'swings', at: { x: 52.4, z: 16.2 }, turn: 0.4, base: G - 0.3 }],
+  movers: [{ what: 'swings', at: { x: 52.6, z: 18.4 }, turn: 0.4, base: G - 0.3 }],
   lamps: [redLamp(36, 24.2, F + 0.5), { at: { x: 36, z: 25 }, y: F + 0.9, kind: 'ember', reach: 7, on: true }, { at: { x: 36, z: 28.4 }, y: F + 1.6, kind: 'ember', reach: 0, on: true }, bulb(28, 15, F + 2.8), { ...bulb(17, 38.6, F + 2.9), beat: { every: 9, lit: 1.8 } }, bulb(57, 38, F + 2.8, false), lantern(36, 55.4, 4.4, false), lantern(63, 55.4, 4.4), tube(58, 16, F + 2.9, false)],
 }
 
@@ -136,7 +138,7 @@ export const SAFARI_NIGHTS: Readonly<Record<string, PieceNight>> = {
       /** About the front of it, among the hides. */
       { fit: 'big', stops: [stop(36, 66, 4, [N, S, E]), stop(52, 69.4, 0), stop(69, 60, 3, [N, W]), stop(52, 61, 0), stop(22, 66.6, 3, [N, W]), stop(6, 60, 3, [N, E])] },
     ],
-    stalls: [{ key: 'cold', box: { min: { x: 43.2, z: 10.2 }, max: { x: 63.8, z: 21.8 } }, gate: { x: 43, z: 16 }, out: { x: -1, z: 0 }, hatch: { x: 61, z: 13.2 }, bed: { x: 52.4, z: 16.2 }, who: 'eaters' }],
+    stalls: [{ key: 'cold', box: { min: { x: 43.2, z: 10.2 }, max: { x: 63.8, z: 21.8 } }, gate: { x: 43, z: 16 }, out: { x: -1, z: 0 }, hatch: { x: 61, z: 12.4 }, bed: { x: 52.6, z: 18.4 }, who: 'eaters' }],
   },
   jeepYard: {
     houses: HOUSE('jeepYard'),

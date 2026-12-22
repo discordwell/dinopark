@@ -2,6 +2,7 @@
  * The running zoo heard (R245): the builder's own sounds for the hand and what is built (src/core/view/sounds.ts), the
  * day's crowd as large as the people inside, the gate's chime as it opens, and the clock's news as they come.
  */
+import type { SpeciesId } from '../../contract/park.ts'
 import type { SoundCue, SoundName } from '../../contract/view.ts'
 import { DAY_VOICES, FB_SOUND } from '../../core/data/sound.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
@@ -29,12 +30,16 @@ export interface RunSound {
   frame(now: RunHeard): void
   /** One sound of the page's own (a refusal, a button). */
   play(sound: SoundName, volume?: number): void
+  /** An animal calls to the people at its rail, from where it is. */
+  call(species: SpeciesId, x: number, z: number): void
   dispose(): void
 }
 
 const CELLS = latticeCells(FB_SOUND.viewStride)
 /** The till is heard at most this often: money comes in all day. */
 const TILL_SECONDS = 9
+/** And one animal calling to its platform. */
+const CALL_SECONDS = 8
 const cue = (sound: SoundName, volume = 1): SoundCue => ({ sound, at: null, volume })
 const STAMP = { met: 'verdict.met', late: 'verdict.late', bridge: 'verdict.bridge', missed: 'verdict.missed' } as const
 
@@ -44,7 +49,7 @@ export function createRunSound(headless: boolean): RunSound | null {
   const mute = mountMute(player)
   let last: { park: FbPark; hand: FbHand } | null = null
   let framed: Framed | null = null
-  let lookedAt = -Infinity, handAt = -Infinity, advisorAt = -Infinity, tillAt = -Infinity
+  let lookedAt = -Infinity, handAt = -Infinity, advisorAt = -Infinity, tillAt = -Infinity, calledAt = -Infinity
   const asked: SoundCue[] = []
   const later: { cue: SoundCue; due: number }[] = []
   return {
@@ -89,6 +94,12 @@ export function createRunSound(headless: boolean): RunSound | null {
       player.play(cues, null, { ...scene, guests: n.paused ? 0 : Math.round(n.inside / FB_SOUND.perWalker) })
     },
     play: (sound, volume = 1) => void asked.push(cue(sound, volume)),
+    call(by, x, z) {
+      const now = performance.now() / 1000
+      if (now - calledAt < CALL_SECONDS) return
+      calledAt = now
+      asked.push({ sound: 'animal.call', at: { x, y: 2, z }, volume: 0.4, by })
+    },
     dispose() {
       mute.remove()
       player.dispose()

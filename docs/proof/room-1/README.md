@@ -1,5 +1,7 @@
 # Prototype 1: one zone's room behind the map's night (lane/room)
 
+**Its address, its rules and `walk.ts` are gone** (`home/night-rules`, 2026-12-22); the rooms are in every zone of `&way=map&night=one`. The frames stay for what they show.
+
 **These frames are the grey prototype of 2026-12-20.** Since 2026-12-22 (branch home/room-art) the same address shows the room's real look:
 `docs/dev/handoff/look.md`, "The keepers' way down and their room". `walk.ts` still plays it from the checkpoint to the ending card.
 

@@ -184,7 +184,16 @@ function lay(out: Paths, cuts: Cuts, streams: readonly LandWay[], of: Pick<LandW
     for (const s of streams) for (let i = 0; i + 1 < s.at.length; i++) d = min(d, fromSegment(s.at[i]!, s.at[i + 1]!, p) - s.half + (s.at[i]![2] + 0.45) / LAND.streamSlope)
     return d
   }
-  const gap = line.map((p) => ({ cut: outOfCuts(cuts, p) - 0.25, wet: ford ? Infinity : wet(p) }))
+  const wide = min(of.half, ford ? 1.05 : 1.75)
+  // Across the whole width of its planks: one that goes over askew begins where both its corners stand on the bank.
+  const gap = line.map((p, i) => {
+    const [a, b] = [line[max(0, i - 1)]!, line[min(line.length - 1, i + 1)]!]
+    const l = max(1e-6, distance(a, b))
+    const n = { x: (-(b.z - a.z) / l) * wide, z: ((b.x - a.x) / l) * wide }
+    // Where a ramp has come up to the ground there is nothing to go over.
+    const cut = min(...[p, { x: p.x + n.x, z: p.z + n.z }, { x: p.x - n.x, z: p.z - n.z }].map((q) => (outOfCuts(cuts, q) < 1 && floorAt(cuts, q) > -LAND.stepUp ? 1 : outOfCuts(cuts, q))))
+    return { cut: cut - 0.25, wet: ford ? Infinity : wet(p) }
+  })
   const over = gap.map((g) => min(g.cut, g.wet) < 0)
   // Spans of it over nothing, near ones taken together.
   const spans: [number, number][] = []
@@ -202,7 +211,7 @@ function lay(out: Paths, cuts: Cuts, streams: readonly LandWay[], of: Pick<LandW
     kept.push(...line.slice(from, i + 1), line[j]!)
     from = j + 1
     const low = Math.min(...line.slice(a, b + 1).map((p, k) => (gap[a + k]!.cut < 0 ? floorAt(cuts, p) : LAND.streamBed)))
-    if (distance(line[i]!, line[j]!) > 1) out.crossings.push({ id: `${of.id}:${n}`, kind: 'deck', a: line[i]!, b: line[j]!, half: min(of.half, of.kind === 'track' ? 1.05 : 1.75), upper: 0, lower: low })
+    if (distance(line[i]!, line[j]!) > 1) out.crossings.push({ id: `${of.id}:${n}`, kind: 'deck', a: line[i]!, b: line[j]!, half: wide, upper: 0, lower: low })
   })
   kept.push(...line.slice(from))
   const at = [...thin(kept, out.crossings.filter((c) => c.id.startsWith(`${of.id}:`)))].map((p) => point(p, 0))

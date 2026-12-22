@@ -1,9 +1,8 @@
 /**
  * Unit `breach-core`, home/rooms, 2026-12-22 (R234 to R236; docs/design/round-11/rooms.md): what the hands do in the night of rooms
- * (`&rooms=1`), one tick at a time: through a pen's keeper's gate, at the hatch and its wheel, on the ladder, under the lid, and at
+ * (`&night=one`), one tick at a time: through a pen's keeper's gate, at the hatch and its wheel, on the ladder, under the lid, and at
  * the all-clear; what of it is heard; what waits at a hatch because it saw you go down it; and where a lost night begins
- * again. The zones are laid in zones.ts; what the pens' animals do about it is animals/holders.ts. The prototype's one room
- * (`&room=1`) is room.ts, untouched by this.
+ * again. The zones are laid in zones.ts; what the pens' animals do about it is animals/holders.ts.
  */
 import type { Actor, ActorAttention, BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
@@ -51,18 +50,33 @@ const hatchesOf = (level: Zoned): HatchAt[] => {
   return all
 }
 
-/** The hatch whose wheel you can work from its pen, or whose ladder you stand at the foot of; null with none. */
+/** What is within reach of where you stand, the nearest first: in a stall a gate and a hatch can both be, and the hand goes to the nearer. */
+const inReach = (level: Zoned, at: Vec2): { readonly what: 'hatch' | 'gate'; readonly x: HatchAt } | null =>
+  hatchesOf(level)
+    .flatMap((x) => [
+      { what: 'hatch' as const, x, metres: distance(at, x.h.at), most: ROOM.reachMetres },
+      // An empty pen's gate is bent open, a broken fence has none.
+      ...(x.h.fence === 'whole' && x.h.hold !== 'out' ? [{ what: 'gate' as const, x, metres: distance(at, x.h.gate.at), most: KEEPER_GATE.reachMetres }] : []),
+    ])
+    .filter((r) => r.metres <= r.most)
+    .sort((a, b) => a.metres - b.metres)[0] ?? null
+
+/** The hatch whose wheel you can work from its pen, or whose ladder you stand at the foot of; null with none, or with a gate nearer. */
 export function hatchAt(level: BreachLevel, player: Pick<PlayerState, 'at' | 'underground'>): HatchAt | null {
   if (!roomsOn(level)) return null
-  const below = player.underground === null ? null : hatchOfPen(level, player.underground)
-  const near = hatchesOf(level).filter((x) => (player.underground === null || x.zone === below?.zone) && distance(player.at, x.h.at) <= ROOM.reachMetres)
-  return near.sort((a, b) => distance(player.at, a.h.at) - distance(player.at, b.h.at))[0] ?? null
+  if (player.underground === null) {
+    const near = inReach(level, player.at)
+    return near?.what === 'hatch' ? near.x : null
+  }
+  const zone = hatchOfPen(level, player.underground)?.zone
+  return hatchesOf(level).filter((x) => x.zone === zone && distance(player.at, x.h.at) <= ROOM.reachMetres).sort((a, b) => distance(player.at, a.h.at) - distance(player.at, b.h.at))[0] ?? null
 }
 
-/** The keeper's gate you stand at, either side of its fence; null with none (an empty pen's is bent open, a broken fence has none). */
+/** The keeper's gate you stand at, either side of its fence; null with none, or with a hatch nearer. */
 export function gateAt(level: BreachLevel, player: Pick<PlayerState, 'at' | 'underground'>): HatchAt | null {
   if (!roomsOn(level) || player.underground !== null) return null
-  return hatchesOf(level).find((x) => x.h.fence === 'whole' && x.h.hold !== 'out' && distance(player.at, x.h.gate.at) <= KEEPER_GATE.reachMetres) ?? null
+  const near = inReach(level, player.at)
+  return near?.what === 'gate' ? near.x : null
 }
 
 /** The zone whose all-clear you can wind from where you stand: in its room, at the machine, not signalled yet. */
@@ -128,7 +142,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     if (share >= 1) {
       const { move: _done, ...still } = n
       n = still
-      if (move.kind === 'peek') n = { ...n, peek: { zone: move.zone, hatch: move.hatch, since: tick } }
+      if (move.kind === 'peek') n = { ...n, peek: { zone: move.zone, hatch: move.hatch, since: tick, ...(asked.crouch ? { low: true as const } : {}) } }
       if (move.kind === 'back') lid(x, 'shut')
       if (move.kind === 'up') {
         lid(x, 'shut')
@@ -149,6 +163,11 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     if (pressed) {
       n = down
       start('up', x, outAt(x.h))
+    } else if (n.peek.low === true && asked.moveZ >= 0) {
+      if (!asked.crouch) {
+        const { low: _let, ...peek } = n.peek
+        n = { ...n, peek }
+      }
     } else if (asked.crouch || asked.moveZ < 0) {
       n = down
       start('back', x, x.h.at)

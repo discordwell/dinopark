@@ -9,12 +9,14 @@ import type { Actor } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { LandCrossing, LandLevel } from '../../contract/land.ts'
 import { HEIGHTS } from '../data/ground.ts'
+import * as exact from '../geom/exactMath.ts'
 import { SITE } from '../data/scale.ts'
-import { shapeBounds, signedDistance } from '../geom/shapes.ts'
+import { collidersIn } from '../geom/colliders.ts'
+import { shapeBounds, signedDistance, type Collider } from '../geom/shapes.ts'
 import { distance, type Bounds, type Spot, type Vec2 } from '../geom/vec2.ts'
-import { isThick, onCrossing, sampleAt } from '../land/ground.ts'
+import { crossingAt, isThick, onCrossing, sampleAt } from '../land/ground.ts'
 import { heightOn } from '../../level/built.ts'
-import { floorAt, inTheWay, isEdge, landed, roofAt, stopsAt, worldOf, type World } from './world.ts'
+import { floorAt, inTheWay, isBore, isEdge, landed, roofAt, stopsAt, worldOf, type World } from './world.ts'
 import { moveCircle } from '../geom/move.ts'
 
 export type Fit = keyof typeof HEIGHTS.fits
@@ -46,6 +48,9 @@ export interface Net {
   readonly shut: Uint8Array
   /** The nodes over a cell's own ground there are, 0 where a cell has none, so most cells are asked once. */
   readonly nodes: number
+  readonly world: World
+  /** Which bounds between a node and one beside it have been looked at, and whether nothing stands over the edge (`leapClear`). */
+  readonly leaps: Map<number, boolean>
 }
 
 const memo = new WeakMap<World, Net>()
@@ -109,14 +114,13 @@ function build(level: BreachLevel, w: World): Net {
   // ---- who fits: nothing solid in the way, and room overhead
   const open = new Uint8Array(nodes).fill(7)
   const tallest = Math.max(...FITS.map((f) => HEIGHTS.fits[f].radius))
-  // Which nodes are on a crossing: there its own sides alone stand in the way, and no edge of the cut it crosses.
+  // Which nodes are on a crossing, the bank under a bridge's end among them: there its own sides alone stand in the way, and no edge of the cut it crosses.
   const onOne = new Map<number, string>()
   const own = (n: number, k: number): string | null => {
     if (w.land === null) return null
     let id = onOne.get(n)
     if (id === undefined) {
-      const p = at(k)
-      const c = w.land.land.crossings.find((x) => onCrossing(x, p.x, p.z) !== null && Math.abs((x.kind === 'deck' ? x.upper : x.lower) - y[n]!) < 1e-3)
+      const c = crossingAt(w.land, at(k), y[n]!)?.crossing
       onOne.set(n, (id = c === undefined ? '' : `${c.kind}:${c.id}:`))
     }
     return id === '' ? null : id
@@ -124,7 +128,7 @@ function build(level: BreachLevel, w: World): Net {
   for (const c of w.set.colliders) {
     if (!c.blocksMove) continue
     const edge = isEdge(c)
-    const side = c.id.startsWith('deck:') || c.id.startsWith('pipe:')
+    const bore = isBore(c)
     each(shapeBounds(c.shape), tallest, (k) => {
       let gap = NaN
       for (let n = k; n !== -1; n = next[n]!) {
@@ -133,12 +137,12 @@ function build(level: BreachLevel, w: World): Net {
           gap = signedDistance(c.shape, at(k)).distance
           if (gap >= tallest) return
         }
-        const mine = n >= cells ? own(n, k) : null
-        if (side ? mine === null || !c.id.startsWith(mine) : mine !== null && (edge || mine.startsWith('pipe:'))) continue
+        const mine = own(n, k)
+        if (bore ? mine === null || !c.id.startsWith(mine) : mine !== null && (edge || mine.startsWith('pipe:'))) continue
         for (const f of FITS) {
           if (edge ? f !== 'person' : c.lets === 'person' && f === 'person') continue
           const body = HEIGHTS.fits[f]
-          if (gap < body.radius && (open[n]! & BIT[f]) !== 0 && (side || inTheWay(c, y[n]!, body.tall))) open[n]! &= ~BIT[f]
+          if (gap < body.radius && (open[n]! & BIT[f]) !== 0 && (bore || inTheWay(c, y[n]!, body.tall))) open[n]! &= ~BIT[f]
         }
       }
     })
@@ -155,7 +159,7 @@ function build(level: BreachLevel, w: World): Net {
       for (const f of FITS) if (roof < y[n]! + HEIGHTS.fits[f].tall) open[n]! &= ~BIT[f]
     }
   }
-  return { origin: min, cols, rows, y, cell, next, open, ...footings(level, w, cols, rows, at, each), nodes }
+  return { origin: min, cols, rows, y, cell, next, open, ...footings(level, w, cols, rows, at, each), nodes, world: w, leaps: new Map() }
 }
 
 /** What each cell's ground is, and which sunk pen it lies in. */
@@ -242,19 +246,19 @@ function cellAt(net: Net, p: Vec2): number {
   return i < 0 || j < 0 || i >= net.cols || j >= net.rows ? -1 : j * net.cols + i
 }
 
-/** The node of a cell open to `bit` whose height is nearest `y`, within `step`; -1 for none. */
+/** The node of a cell open to `bit` (0: any, open or not) whose height is nearest `y`, within `step`; -1 for none. */
 function nodeIn(net: Net, k: number, y: number, bit: number, step: number = HEIGHTS.step): number {
   let best = -1
   for (let n = k; n !== -1; n = net.next[n]!) {
     const off = Math.abs(net.y[n]! - y)
-    if ((net.open[n]! & bit) === 0 || off > step + 1e-6) continue
+    if ((bit !== 0 && (net.open[n]! & bit) === 0) || off > step + 1e-6) continue
     if (best === -1 || off < Math.abs(net.y[best]! - y)) best = n
   }
   return best
 }
 
-/** The open node nearest a place, on its own floor or within two steps of it; -1 for none within `reach` metres. */
-export function nodeNear(net: Net, fit: Fit, at: Spot, reach = 2): number {
+/** The open node nearest a place, on its own floor or within `off` metres of it up or down; -1 for none within `reach` metres. */
+export function nodeNear(net: Net, fit: Fit, at: Spot, reach = 2, off = NEAR_FLOOR, ok: (n: number) => boolean = () => true): number {
   const bit = BIT[fit]
   const gi = Math.floor((at.x - net.origin.x) / S)
   const gj = Math.floor((at.z - net.origin.z) / S)
@@ -264,13 +268,62 @@ export function nodeNear(net: Net, fit: Fit, at: Spot, reach = 2): number {
   for (let ring = 0; ring <= span && best === -1; ring++) {
     for (let j = gj - ring; j <= gj + ring; j++) for (let i = gi - ring; i <= gi + ring; i++) {
       if (Math.max(Math.abs(i - gi), Math.abs(j - gj)) !== ring || i < 0 || j < 0 || i >= net.cols || j >= net.rows) continue
-      const n = nodeIn(net, j * net.cols + i, at.y, bit, NEAR_FLOOR)
+      const n = nodeIn(net, j * net.cols + i, at.y, bit, off)
       if (n === -1) continue
       const d = distance(nodeCentre(net, n), at)
-      if (d < bestD) [best, bestD] = [n, d]
+      if (d < bestD && ok(n)) [best, bestD] = [n, d]
     }
   }
   return best
+}
+
+/** Whether nothing solid stands at height `y` along a short line, by `radius`: a rail, a fence; an edge is no such thing. */
+function openAlong(net: Net, g: Gait, a: Vec2, b: Vec2, y: number, radius: number): boolean {
+  const steps = Math.max(1, Math.ceil(distance(a, b) / (S / 2)))
+  const { tall } = HEIGHTS.fits[g.fit]
+  const stands = (c: Collider): boolean => !isEdge(c) && !isBore(c) && !(c.lets === 'person' && !g.bounds) && inTheWay(c, y, tall)
+  for (let i = 1; i <= steps; i++) {
+    const p = { x: a.x + ((b.x - a.x) * i) / steps, z: a.z + ((b.z - a.z) * i) / steps }
+    if (collidersIn(net.world.set, { min: { x: p.x - radius, z: p.z - radius }, max: { x: p.x + radius, z: p.z + radius } }, stands).some((c) => signedDistance(c.shape, p).distance < radius)) return false
+  }
+  return true
+}
+/** Whether a bound, or a drop, from a node to the one beside it goes through no floor between the two, and over nothing that stands on the edge: a bridge's planks, its rail, a fence. */
+function leapClear(net: Net, g: Gait, n: number, m: number): boolean {
+  const by = net.cell[m]! - net.cell[n]!
+  const row = Math.round(by / net.cols)
+  const key = (n * 9 + (row + 1) * 3 + by - row * net.cols + 1) * 5 + BIT[g.fit]
+  let clear = net.leaps.get(key)
+  const [low, high] = [Math.min(net.y[n]!, net.y[m]!), Math.max(net.y[n]!, net.y[m]!)]
+  const floors = (k: number): boolean => {
+    for (let q = k; q !== -1; q = net.next[q]!) if (net.y[q]! > low + HEIGHTS.step && net.y[q]! <= high + HEIGHTS.step && q !== n && q !== m) return true
+    return false
+  }
+  if (clear === undefined) net.leaps.set(key, (clear = !floors(net.y[n]! > net.y[m]! ? net.cell[m]! : net.cell[n]!) && openAlong(net, g, nodeCentre(net, n), nodeCentre(net, m), high, Math.min(HEIGHTS.fits[g.fit].radius, 0.3))))
+  return clear
+}
+/**
+ * The open node of a body's own cell: the floor it is on; or, of what takes an edge in a bound, the floor it comes to: it is in
+ * the air at an edge, or on the half of a cell that is not as high as its middle. -1 where it stands nearer something than it fits.
+ */
+function ownNode(net: Net, g: Gait, from: Spot): number {
+  const k = cellAt(net, from)
+  if (k === -1) return -1
+  const on = nodeIn(net, k, from.y, BIT[g.fit])
+  if (on !== -1 || !g.bounds || nodeIn(net, k, from.y, 0) !== -1) return on
+  const comes = nodeIn(net, k, from.y, BIT[g.fit], HEIGHTS.bound.most)
+  return comes !== -1 && openAlong(net, g, from, nodeCentre(net, comes), Math.max(from.y, net.y[comes]!), 0.05) ? comes : -1
+}
+/** The node a body that walks from `from` begins at: its own, or the nearest with nothing between. */
+function beginsAt(net: Net, g: Gait, from: Spot): number {
+  const own = ownNode(net, g, from)
+  if (own !== -1) return own
+  const clear = (n: number): boolean => openAlong(net, g, from, nodeCentre(net, n), Math.max(from.y, net.y[n]!), 0.05)
+  for (const [off, ok] of [[NEAR_FLOOR, clear], ...(g.bounds ? [[HEIGHTS.bound.most, clear] as const] : []), [NEAR_FLOOR, undefined]] as const) {
+    const n = nodeNear(net, g.fit, from, 3, off, ok)
+    if (n !== -1) return n
+  }
+  return -1
 }
 
 const AROUND = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]] as const
@@ -300,15 +353,11 @@ function stepTo(net: Net, g: Gait, n: number, m: number): number {
   const cells = net.cols * net.rows
   if ((net.open[m]! & bit) === 0) return -1
   const rise = net.y[m]! - net.y[n]!
-  if (!g.bounds) {
-    // Off an edge, and not through the floor there where something stands on it.
-    for (let k = net.next[m]!; k !== -1; k = net.next[k]!) if (net.y[k]! > net.y[m]! + HEIGHTS.step && net.y[k]! <= net.y[n]! + HEIGHTS.step) return -1
-    return rise < 0 ? m : -1
-  }
+  if (!g.bounds) return rise < 0 && leapClear(net, g, n, m) ? m : -1
   if (n >= cells || Math.abs(rise) > HEIGHTS.bound.most) return -1
   // Up out of a pen, or into it from the wall's foot outside: its wall holds.
   if (rise > 0 && a !== 0 && b !== a) return -1
-  return m
+  return leapClear(net, g, n, m) ? m : -1
 }
 
 /** Every node a step from `n`, with its cost: ten a cell straight, fourteen across a corner that is open both ways. */
@@ -337,7 +386,8 @@ export function walksStraight(net: Net, g: Gait, from: Spot, to: Spot): boolean 
   let [i, j] = [Math.floor(x0), Math.floor(z0)]
   const [il, jl] = [Math.floor(x0 + dx), Math.floor(z0 + dz)]
   if (Math.min(i, j, il, jl) < 0 || Math.max(i, il) >= net.cols || Math.max(j, jl) >= net.rows) return false
-  let node = nodeIn(net, j * net.cols + i, from.y, BIT[g.fit])
+  let node = ownNode(net, g, from)
+  if (node !== -1 && !isOn(net, node, from)) return false
   const [si, sj] = [dx > 0 ? 1 : -1, dz > 0 ? 1 : -1]
   // How far along the line, 0 to 1, it next goes into another column, and another row; and what a whole cell is of it.
   let tx = dx === 0 ? Infinity : ((dx > 0 ? i + 1 : i) - x0) / dx
@@ -473,9 +523,17 @@ export interface Way {
   readonly metres: number
 }
 
+/** Whether a body in a node's cell stands on its floor, and is not still on or beside the end of a bridge it leaps from. */
+function isOn(net: Net, n: number, at: Spot): boolean {
+  const { land } = net.world
+  return Math.abs(net.y[n]! - at.y) <= HEIGHTS.step || land === null || [[0, 0], [S, 0], [-S, 0], [0, S], [0, -S]].every(([x, z]) => crossingAt(land, { x: at.x + x!, z: at.z + z! }, at.y)?.over !== true)
+}
+
 /** Down a way that was found, the farthest node from `k` on that a body at `here` walks straight to. Kept to the ways, a leg is no longer than it takes to stay on them. */
 function legFrom(net: Net, g: Gait, here: Spot, nodes: readonly number[], k: number): number {
   let far = k + 1
+  // Brushing against something it stands in no cell of its way, and at an edge it is not on its floor yet: there first.
+  if (k === 0 && (cellAt(net, here) !== net.cell[nodes[0]!] || !isOn(net, nodes[0]!, here)) && !walksStraight(net, g, here, nodeCentre(net, nodes[1]!))) return 0
   for (let step = 24; step >= 1; step = Math.floor(step / 2)) {
     while (far + step < nodes.length && (g.ways !== true || far + step - k <= 14) && walksStraight(net, g, here, nodeCentre(net, nodes[far + step]!))) far += step
   }
@@ -486,7 +544,7 @@ function legFrom(net: Net, g: Gait, here: Spot, nodes: readonly number[], k: num
 export function wayBetween(level: BreachLevel, g: Gait, from: Spot, to: Spot, most = Infinity): Way | null {
   const net = netOf(level)
   if (g.ways !== true && walksStraight(net, g, from, to)) return { at: [from, to], there: true, metres: distance(from, to) }
-  const start = nodeNear(net, g.fit, from, 3)
+  const start = beginsAt(net, g, from)
   const goal = nodeNear(net, g.fit, to, 6)
   if (start === -1 || goal === -1) return null
   const found = search(net, g, start, goal, most)
@@ -510,7 +568,7 @@ const found = new WeakMap<Net, Map<string, Found>>()
 export function aimFor(level: BreachLevel, g: Gait, from: Spot, to: Spot): Spot {
   const net = netOf(level)
   if (walksStraight(net, g, from, to)) return to
-  const start = nodeNear(net, g.fit, from, 3)
+  const start = beginsAt(net, g, from)
   const goal = nodeNear(net, g.fit, to, 6)
   if (start === -1 || goal === -1) return to
   let kept = found.get(net)
@@ -522,20 +580,21 @@ export function aimFor(level: BreachLevel, g: Gait, from: Spot, to: Spot): Spot 
     if (kept.size > 400) kept.clear()
     kept.set(key, way)
   }
-  return way.nodes.length < 2 ? from : nodeCentre(net, way.nodes[legFrom(net, g, from, way.nodes, 0)]!)
+  return way.nodes.length < 2 ? nodeCentre(net, start) : nodeCentre(net, way.nodes[legFrom(net, g, from, way.nodes, 0)]!)
 }
 
-/** One tick of an animal's walk of `metres` toward `to`: where it is and which way it goes; null where it stands there already. */
-export function stepToward(level: BreachLevel, g: Gait, from: Spot, to: Spot, metres: number, dt: number): { readonly at: Vec2; readonly feet: number; readonly aim: Spot } | null {
+/** One tick of an animal's walk of `metres` toward `to`: where it is and which way it goes; null where it stands there already. `facing`: the way it went a tick ago, which it keeps in the air. */
+export function stepToward(level: BreachLevel, g: Gait, from: Spot, to: Spot, metres: number, dt: number, facing: number): { readonly at: Vec2; readonly feet: number; readonly aim: Spot } | null {
   if (distance(from, to) <= 1e-6 && Math.abs(from.y - to.y) <= HEIGHTS.step) return null
-  const aim = aimFor(level, g, from, to)
-  const left = distance(from, aim)
   const w = worldOf(level)
+  // Off an edge it goes on the way it leapt until it lands: thinking again in the air it hung there, half in each of two ways.
+  const leaps = g.bounds && Math.abs(floorAt(w, from, from.y) - from.y) > 0.6
+  const aim = leaps ? { x: from.x - exact.sin(facing), z: from.z - exact.cos(facing), y: to.y } : aimFor(level, g, from, to)
+  const left = distance(from, aim)
   if (left <= 1e-6) return { at: from, feet: landed(w, from, from.y, dt), aim: to }
   const by = Math.min(metres, left) / left
   const delta = { x: (aim.x - from.x) * by, z: (aim.z - from.z) * by }
-  // It goes by the net's width and moves as a narrower body, so what it brushes does not hold it.
-  const { position } = moveCircle(w.set, from, delta, HEIGHTS.fits.small.radius, stopsAt(w, from, from.y, HEIGHTS.fits[g.fit].tall, g.bounds))
+  const { position } = moveCircle(w.set, from, delta, HEIGHTS.moves, stopsAt(w, from, from.y, HEIGHTS.fits[g.fit].tall, g.bounds))
   return { at: position, feet: landed(w, position, from.y, dt), aim }
 }
 
@@ -545,7 +604,7 @@ export function stepToward(level: BreachLevel, g: Gait, from: Spot, to: Spot, me
 export function reached(level: BreachLevel, g: Gait, from: Spot, doors: readonly (readonly [Spot, Spot])[] = []): Uint8Array {
   const net = netOf(level)
   const seen = new Uint8Array(net.nodes)
-  const start = nodeNear(net, g.fit, from, 3)
+  const start = beginsAt(net, g, from)
   if (start === -1) return seen
   seen[start] = 1
   const queue = [start]
@@ -553,6 +612,10 @@ export function reached(level: BreachLevel, g: Gait, from: Spot, doors: readonly
     if (seen[m] === 1) return
     seen[m] = 1
     queue.push(m)
+  }
+  const step = (n: number, k: number): void => {
+    const m = stepTo(net, g, n, k)
+    if (m !== -1) add(m)
   }
   const through = new Map<number, number>()
   for (const [a, b] of doors) {
@@ -562,8 +625,15 @@ export function reached(level: BreachLevel, g: Gait, from: Spot, doors: readonly
     through.set(y, x)
   }
   for (let head = 0; head < queue.length; head++) {
-    around(net, g, queue[head]!, add)
-    const m = through.get(queue[head]!)
+    // Straight steps are enough: a corner is only crossed where both ways round it are open.
+    const n = queue[head]!
+    const k = net.cell[n]!
+    const i = k % net.cols
+    if (i > 0) step(n, k - 1)
+    if (i < net.cols - 1) step(n, k + 1)
+    if (k >= net.cols) step(n, k - net.cols)
+    if (k < net.cols * (net.rows - 1)) step(n, k + net.cols)
+    const m = through.get(n)
     if (m !== undefined) add(m)
   }
   return seen
@@ -738,7 +808,7 @@ function settle(net: Net, f: Field, node: number): boolean {
 export function onwardTo(level: BreachLevel, from: Spot, to: Spot, ahead = 16): { readonly metres: number; readonly aim: Spot } | null {
   const net = netOf(level)
   const g: Gait = { ...PERSON, ways: true }
-  const start = nodeNear(net, g.fit, from, 3)
+  const start = beginsAt(net, g, from)
   const goal = nodeNear(net, g.fit, to, 6)
   if (start === -1 || goal === -1) return null
   const f = fieldTo(net, g, goal)

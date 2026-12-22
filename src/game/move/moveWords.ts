@@ -2,7 +2,7 @@
  * The move's screen words (the test page only). His lines are core's MOVE_LINES, shown as they stand; the two
  * heads below are the start of his own sentences, which core's lines leave off, so a card reads his sentence whole.
  */
-import type { MoveLineId } from '../../core/data/theMove.ts'
+import { MOVE_CLOCK, type MoveLineId } from '../../core/data/theMove.ts'
 import type { MoveRefusal } from '../../core/frontback/move.ts'
 
 /** A month as the island's top bar counts it (islandWords' personMonth): from 1, where the rules count from 0. */
@@ -53,7 +53,7 @@ export const MOVE_WORDS = {
   endForced: 'The clock ran out, and the park moved.',
   // Round twenty-three (stranger Z): `month` is the clock's own count from 0; the card says the calendar's leaf (month + 1),
   // where it said 5 under a calendar lit at 6.
-  endMoved: (animals: number, month: number): string => `Moved in month ${month + 1} with ${animals} ${animals === 1 ? 'animal' : 'animals'}.`,
+  endMoved: (animals: number, month: number): string => `Moved in month ${Math.min(month + 1, MOVE_CLOCK.months)} with ${animals} ${animals === 1 ? 'animal' : 'animals'}.`,
   /**
    * The last card's sum, done as a sum is (round twenty-three; round twenty-two's two sentences read as a block at
    * 960 px): what the zoo carried, the landing taken off it, and what the island starts with. The builder's words.

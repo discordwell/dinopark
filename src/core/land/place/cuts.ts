@@ -66,7 +66,9 @@ export function dig(site: Site, tiles: Tiles): Cuts {
       const { out } = SIDES.find((x) => x.side === s)!
       return [0.2, 0.5, 0.8].some((t) => outOfCutsBut(cuts, p, along(p.box, s, t, out, 2)) < 1)
     }
-    const looks = p.looks.filter((s) => s !== shut && !taken(s)).slice(0, 2)
+    // Nor the side its big gate hangs in: a gate stands in a fence.
+    const gated = sideOf({ box: p.box }, p.gate.at)
+    const looks = p.looks.filter((s) => s !== shut && s !== gated && !taken(s)).slice(0, 2)
     const sides = p.whole ? looks : (['north', 'south', 'west', 'east'] as const)
     if (sides.length > 0) cuts.haha.push({ pen: p.id, sides: [...sides], looks })
   }
@@ -152,10 +154,9 @@ const cellBounds = (x: number, y: number, m: number): Bounds => ({ min: { x: x *
 
 // ---------------------------------------------------------------- the keepers' roads
 
-/** The squares a pen's road goes by from its gate to the yard's edge, or to another pen's road; null where none can. */
-function roadTo(tiles: Tiles, cuts: Cuts, z: number, p: SitePen, yard: Bounds): Vec2[] | null {
+/** The squares a pen's road so wide goes by from its gate to the yard's edge, or to another pen's road; null where none can. */
+function roadTo(tiles: Tiles, cuts: Cuts, z: number, p: SitePen, yard: Bounds, { half, most }: { readonly half: number; readonly most: number }): Vec2[] | null {
   const { gate, out } = p.hatch!
-  const half = LAND.lane.half
   const from = add(gate.at, scale(out, half + 1.4))
   // The yard's edge, a little inside it.
   const goals: Vec2[] = []
@@ -164,7 +165,7 @@ function roadTo(tiles: Tiles, cuts: Cuts, z: number, p: SitePen, yard: Bounds): 
   for (let q = e.min.z + 2; q <= e.max.z - 2; q += 2) goals.push({ x: e.min.x, z: q }, { x: e.max.x, z: q })
   // Another pen's road is as good as the yard.
   for (const w of cuts.ways) if (w.kind === 'road' && w.id.startsWith(`road:${z}:`)) for (const [x, q] of w.at.slice(1)) goals.push({ x, z: q })
-  return route(tiles, from, goals, { keep: half + 0.9, room: half + 2, wander: 0.5, salt: p.id as number, most: LAND.lane.most })
+  return route(tiles, from, goals, { keep: half + 0.9, room: half + 2, wander: 0.5, salt: p.id as number, most })
 }
 
 /** The road from a pen's keepers' gate to the yard, sunk all the way; where none can go, a small court before the gate with steps up. */
@@ -177,9 +178,10 @@ function lane(site: Site, tiles: Tiles, cuts: Cuts, z: number, p: SitePen): void
     return
   }
   cuts.level.push({ ...gate.inside, y })
-  const found = yard === null ? null : roadTo(tiles, cuts, z, p, yard)
-  if (found !== null) {
-    const half = LAND.lane.half
+  for (const of of yard === null ? [] : [LAND.lane, LAND.lane.narrow]) {
+    const found = roadTo(tiles, cuts, z, p, yard!, of)
+    if (found === null) continue
+    const { half } = of
     const line = [gate.at, ...smooth(found, 1.4)]
     const metres = line.reduce((s, q, i) => (i === 0 ? 0 : s + distance(line[i - 1]!, q)), 0)
     let went = 0
@@ -208,7 +210,7 @@ function waysUp(site: Site, tiles: Tiles, cuts: Cuts, z: number): void {
   if (yard.max.x - yard.min.x + yard.max.z - yard.min.z > 74) flight(site, tiles, cuts, z, yard, FLOOR, 'steps', [first, second].filter((p) => p !== null), `yard:${z}:b`)
   for (const w of cuts.ways.filter((x) => x.kind === 'road' && x.id.startsWith(`road:${z}:`))) {
     const mid = w.at[Math.floor(w.at.length * 0.55)]!
-    const metres = w.at.reduce((s, q, i) => (i === 0 ? 0 : s + Math.sqrt((q[0] - w.at[i - 1]![0]) ** 2 + (q[1] - w.at[i - 1]![1]) ** 2)), 0)
+    const metres = w.at.reduce((s, q, i) => (i === 0 ? 0 : s + distance({ x: q[0], z: q[1] }, { x: w.at[i - 1]![0], z: w.at[i - 1]![1] })), 0)
     if (metres < 38) continue
     const box = { min: { x: mid[0] - w.half, z: mid[1] - w.half }, max: { x: mid[0] + w.half, z: mid[1] + w.half } }
     flight(site, tiles, cuts, z, box, mid[2], 'steps', cuts.heads.filter((h) => h.zone === z).map((h) => h.at), `${w.id}:up`)
@@ -261,8 +263,11 @@ function waysOutOf(site: Site, tiles: Tiles, cuts: Cuts, p: SitePen): void {
   const inward = scale(p.gate.out, -1)
   const id = `pen:${p.id}`
   const mine = [...p.level, ...(p.hatch === null ? [] : [p.hatch.gate.at])]
-  if (outOfCutsBut(cuts, p, add(p.gate.at, scale(p.gate.out, 2.5))) > 1 && mine.every((q) => distance(q, p.gate.at) > 13)) {
-    cuts.ramps.push({ id: `${id}:gate`, pit: id, head: point(p.gate.at, 0), foot: point(add(p.gate.at, scale(inward, -y / LAND.ramp.slope)), y), half: LAND.ramp.half })
+  if (outOfCutsBut(cuts, p, add(p.gate.at, scale(p.gate.out, 2.5))) > 1) for (const { slope, half } of LAND.ramp.gate) {
+    const foot = add(p.gate.at, scale(inward, -y / slope))
+    if (mine.some((q) => fromSegment([p.gate.at.x, p.gate.at.z], [foot.x, foot.z], q) < half + LAND.ramp.clear)) continue
+    cuts.ramps.push({ id: `${id}:gate`, pit: id, head: point(p.gate.at, 0), foot: point(foot, y), half })
+    break
   }
   if (p.whole) return
   const spots: { at: Vec2; inward: Vec2; score: number }[] = []

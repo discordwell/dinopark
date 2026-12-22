@@ -124,7 +124,7 @@ describe('the zones (R234), on every test park and island', () => {
   // Found by a scripted player (exposed, seed 2): an empty pen's bent gate stood in the bay its big gate hangs in, which is laid without a gap for it.
   it('an empty pen\'s bent gate is walked through, and a shut one only by its latch', () => {
     for (const name of ['exposed', 'sprawling'] as const) {
-      const act = roomed(today(name, 2))
+      const act = nights.find(([k]) => k === `${name} 2`)![1]
       const n = night(act, rooms[0]!.hatches[0]!)
       const whole = act.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.fence === 'whole')
       // Every bent gate, and two shut ones.
@@ -236,6 +236,20 @@ describe('the watched hatch (R235; 09 rule 7)', () => {
     p = hold(p, 8)
     expect(eventsOf(p, 'hurt').length).toBeGreaterThan(0)
   })
+})
+
+// Found playing it (2026-12-22): crouched on the way to the ladder, E took you up to the lid and at once down again.
+it('C held as you come up to the lid leaves you there; let go and pressed again it takes you down', () => {
+  const { h } = find(compact, 'out')
+  const crouch = { crouch: true }
+  let p = goIn(placed(night(compact, h), h.gate.outside), h, false)
+  p = hold(tick(p, { ...IDLE_INPUT, use: true, ...crouch }), ROOM_MOVES.peek + 1, crouch)
+  expect(p.act.breach.rooms!.peek).toBeDefined()
+  p = hold(p, 0.2)
+  expect(p.act.breach.rooms!.peek).toBeDefined()
+  p = hold(p, ROOM_MOVES.back + 0.2, crouch)
+  expect(p.act.breach.rooms!.peek).toBeUndefined()
+  expect(p.act.breach.player.underground).toBe(h.pen)
 })
 
 describe('the all-clear (R236)', () => {
