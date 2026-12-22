@@ -6,12 +6,12 @@
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, LampView, OpeningMoment, Vec3 } from '../../contract/view.ts'
-import type { Mover } from '../../contract/houses.ts'
+import type { House, Mover } from '../../contract/houses.ts'
 import { HOUSE_MOVES } from '../data/houses/moves.ts'
 import { KEEPER_GATE } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { WARNING } from '../data/look.ts'
-import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { PLAN_NAMES } from '../data/houses/names.ts'
 import { inArea, placed, planOf, turnOf } from '../../level/built.ts'
@@ -95,10 +95,23 @@ export function houseOutlines(level: BreachLevel, b: Pick<BreachState, 'player'>
   return (level.houses?.houses ?? []).flatMap((h): EntityView[] => {
     const tall = TALL.get(h.plan) ?? planOf(h).parts.some((p) => p.k === 'gable' || (p.k === 'wall' && p.to > 3.6))
     TALL.set(h.plan, tall)
-    return !tall || distance(h.at, b.player.at) > HOUSE_MOVES.outlineMetres ? [] : [entity(`built:far:${h.key}`, 'built.far', v3(h.at.x, 0, h.at.z), { facing: turnOf(h), variant: PLAN_NAMES.indexOf(h.plan) })]
+    // In it, or against its wall, it is itself.
+    return !tall || distance(h.at, b.player.at) > HOUSE_MOVES.outlineMetres || within(b.player.at, wallsOf(h)) ? [] : [entity(`built:far:${h.key}`, 'built.far', v3(h.at.x, 0, h.at.z), { facing: turnOf(h), variant: PLAN_NAMES.indexOf(h.plan) })]
   })
 }
 const TALL = new Map<string, boolean>()
+const walled = new WeakMap<House, Bounds>()
+/** The ground inside a house's walls, and a step round it. */
+function wallsOf(h: House): Bounds {
+  let box = walled.get(h)
+  if (box === undefined) {
+    const ends = planOf(h).parts.flatMap((p) => (p.k === 'wall' && p.to - p.from >= 2.6 ? [placed(h, p.a), placed(h, p.b)] : []))
+    const [xs, zs] = [ends.map((p) => p.x), ends.map((p) => p.z)]
+    walled.set(h, (box = { min: { x: Math.min(...xs) - 1.5, z: Math.min(...zs) - 1.5 }, max: { x: Math.max(...xs) + 1.5, z: Math.max(...zs) + 1.5 } }))
+  }
+  return box
+}
+const within = (p: Vec2, b: Bounds): boolean => p.x >= b.min.x && p.x <= b.max.x && p.z >= b.min.z && p.z <= b.max.z
 
 /** What moves in the houses near you this tick, by the clock alone. */
 export function houseMovers(level: BreachLevel, b: Pick<BreachState, 'player' | 'tick' | 'rooms'>): EntityView[] {

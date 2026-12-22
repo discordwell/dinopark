@@ -7,7 +7,9 @@ import { drawDress } from '../built/dress.ts'
 import { drawProp } from '../built/props.ts'
 
 /** What of a house's dressing stands against the sky. */
-const ON_THE_SKY = new Set(['horns', 'windsock', 'planeTail', 'treat'])
+const ON_THE_SKY = new Set(['horns', 'windsock', 'planeTail', 'treat', 'vane'])
+/** Its walls go on down past where the drawn ground ends, so no lit air shows under them. */
+const FOOT = -5
 /** The house's own black, and a dead window's (added to it, press.ts `skyline`). */
 const [BODY, WINDOW] = ['#000000', '#240000']
 
@@ -20,7 +22,8 @@ export default define('built.far', (press, variant) => {
   plan.parts.forEach((p, i) => {
     if (p.k === 'wall' && p.to - p.from >= 2.6 && p.thick >= 0.24 && (p.a.x === p.b.x || p.a.z === p.b.z)) {
       const [x, z, w, d] = [(p.a.x + p.b.x) / 2, (p.a.z + p.b.z) / 2, Math.abs(p.a.x - p.b.x), Math.abs(p.a.z - p.b.z)]
-      m.box(BODY, x, (p.from + p.to) / 2, z, Math.max(w, p.thick), p.to - p.from, Math.max(d, p.thick))
+      const foot = p.from < 2 ? FOOT : p.from
+      m.box(BODY, x, (foot + p.to) / 2, z, Math.max(w, p.thick), p.to - foot, Math.max(d, p.thick))
       for (const o of p.open ?? []) {
         if (p.from + o.from < 2.4 || o.fill !== 'glass') continue
         const alongX = w > d
