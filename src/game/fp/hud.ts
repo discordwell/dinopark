@@ -86,7 +86,8 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .lesson p .said{display:block;margin-top:6px}
 /* R218 (the coordinating session's, 2026-12-21; the cold check's frame 552: at the town gate's end the character's line
    covered the end plate's TOWN): a line said with the map down stands low in the middle, under the sight and its hold
-   bar, clear of the places' names, which stand high. With the map raised it stays under the faces row, over the paper. */
+   bar, clear of the places' names, which stand high. R225 (the coordinating session's, 2026-12-22): with the map raised
+   it stands where the lesson does, under the faces row and above the paper (lineLow). */
 .fp-hud .lesson.low p{top:calc(50% + ${BREACH_HUD.saidBelowSight}px)}
 /* Look round twenty-nine, R181 (3): the first hurt's line, once, low in the middle, clear of the lesson and the sight. */
 .fp-hud .told{position:absolute;left:50%;bottom:24vh;transform:translateX(-50%);width:min(620px,calc(100% - 32px));text-align:center;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:8px 14px;border-radius:2px;text-transform:none;letter-spacing:.02em;font-weight:400;font-size:16px}
@@ -296,16 +297,19 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       // Look round thirty-one (Addendum 33 item 2): what is said, the radio's answer and the lockdown's line (saidOf); look
       // round thirty-two: under the lesson's lines while it shows (a first raise as the radio spoke hid the radio's words).
       const said = saidOf(view.way)
-      show(el.lesson, lesson || pressM || said.length > 0)
-      el.lesson.classList.toggle('low', !lesson && said.length > 0)
+      // R181 (3): the first hurt of the save, told once for BREACH_HUD.hurtToldSeconds (the rules' hurtTold). R225: with the
+      // map raised it stands in the plate above the paper too.
+      const told = hurtToldOf(view)
+      const paper = paperUp(view)
+      show(el.lesson, lesson || pressM || said.length > 0 || (told !== null && paper))
+      el.lesson.classList.toggle('low', lineLow(view, lesson, said.length > 0))
       // Look round thirty-two: the margin's drawings at the pressure of the paper's mark now, as mapFace.ts draws it.
       const fan = hud.map?.way?.fan
       const sure = fan && hud.map?.circle ? bearingSure(hud.map.circle.radius * CELL_WORLD_METRES, (fan.halfAngle * 180) / Math.PI) : 1
-      set(el.lesson, lesson ? lessonHtml(px, sure, said) : pressM ? pressMHtml(said) : said.length > 0 ? saidHtml(said) : '')
+      const plate = lesson ? lessonHtml(px, sure, said) : pressM ? pressMHtml(said) : said.length > 0 ? saidHtml(said) : ''
+      set(el.lesson, told !== null && paper ? (plate === '' ? `<p>${told}</p>` : plate.replace('</p>', `<span class="said">${told}</span></p>`)) : plate)
       if (lesson) drawMarks(el.lesson)
-      // R181 (3): the first hurt of the save, told once for BREACH_HUD.hurtToldSeconds (the rules' hurtTold).
-      const told = hurtToldOf(view)
-      show(el.told, told !== null)
+      show(el.told, told !== null && !paper)
       set(el.told, told ?? '')
       // Round fifteen (05): the faces row, the count of men, up all night: a face a man, dark when he is spent, no word.
       const face = `${Math.round(BREACH_HUD.facePrint * px)}px`
@@ -375,6 +379,16 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     }
   }
 }
+
+/** Whether the map is anywhere in the frame: raised, coming up, going down or knocked. */
+export const paperUp = (view: Pick<FirstPersonView, 'entities'>): boolean => view.entities.some((e) => e.key.startsWith('held:map'))
+
+/**
+ * R225 (the coordinating session's, 2026-12-22; night-step-52's 068.jpg and night-step-51's 113.jpg: "The game told me to go
+ * and find sensors, and the box with those words covered the sensors on the map"): whether what is said stands low in the
+ * middle (R218), which it does only with no map in the frame. With the map up, the line stands above the paper.
+ */
+export const lineLow = (view: Pick<FirstPersonView, 'entities'>, lesson: boolean, said: boolean): boolean => said && !lesson && !paperUp(view)
 
 /**
  * Round fifteen (05): the faces row, a face a man, dark when he is spent. Round seventeen (05 rule 3): a man who waits
