@@ -96,6 +96,11 @@ is on the landing, because the command center is there.
 **What hunts.** The kinds he keeps (R141). The cut used to make up missing packs with raptors; on the island they are his own
 hunters, and no raptor comes where none lives.
 
+Of ten scripted islands at day 12, every place a night in any of their areas sends you to can be walked to from the
+door (203 places). The skilled scripted player gets out of four landings of six in 25 to 28 minutes. On the other two he
+stands between two ways, or shoots at packs that sleep, until the 45 minutes are up; a first-timer's hands get out of one
+of those, and turn every sensor on in the other. That is the scripted player, not the ground.
+
 **After.** "To the morning" on the ending's card goes on at the next dawn. Broken pens stand broken until the keepers have
 been, a quarter of the guests are left, the letter waits three days longer, a range's dead are gone from its herd, and the
 assistant says whom the night took. It comes once.
