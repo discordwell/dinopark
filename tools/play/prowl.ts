@@ -12,7 +12,8 @@
 // Today's rules read the same way: ignoring you throughout; warned of you; hostile or searching; shot; blow.
 //
 //   node tools/play/prowl.ts --policy=sneak [--prowl=1] [--places=compact,sprawling,exposed,built] [--seeds=1-10]
-//        [--minutes=40] [--jobs=6] [--json]
+//        [--minutes=40] [--jobs=6] [--json] [--trace]
+//   --trace (with --one): a line for each change of what a pair within 60 m knows, and each shot, blow and lever
 import { spawn } from 'node:child_process'
 import { availableParallelism } from 'node:os'
 import type { Actor, BreachState } from '../../src/contract/breach.ts'
@@ -27,6 +28,8 @@ import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
 import { FRESH_SNEAK, nextSneakStep } from '../../src/core/scripted/sneakBot.ts'
 import { FRESH_MIND, nextBreachStep } from '../../src/core/scripted/breachBot.ts'
+import { inLampLight } from '../../src/core/breach/wayLamps.ts'
+import { yawOf } from '../../src/core/breach/animals/prowlRounds.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
 import { builtWayPark } from '../../src/core/testing/wayParks.ts'
@@ -169,7 +172,24 @@ export function prowlNight(policy: NightPolicy, place: string, seedArg: number |
       }
     }
   }
-  const night = createNightPlay({ start: door.act, park: place, seed: door.seed, reactionMs: policy.reactionMs ?? 250, out: null, onTick })
+  let minds: BreachState['prowl'] = undefined
+  const trace = (state: GameState, events: readonly GameEvent[], tick: number): void => {
+    if (state.act !== 'breach') return
+    const { breach: b, level, park } = state
+    const at = `${(tick / TICK_HZ).toFixed(1)} s`
+    const you = `you ${b.player.stance}${inLampLight(level, park, b.relaysOn, b.player.at, 12) ? ' lit' : ''} at ${b.player.at.x.toFixed(0)},${b.player.at.z.toFixed(0)}`
+    for (const m of b.prowl ?? []) {
+      const was = minds?.find((x) => x.pack === m.pack)
+      const near = b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead').sort((x, y) => distance(x.at, b.player.at) - distance(y.at, b.player.at))[0]
+      if (was === undefined || near === undefined || was.knows === m.knows || distance(near.at, b.player.at) > 60) continue
+      const off = yawOf(near.at, b.player.at) - near.facing
+      console.log(`${at} pair ${m.pack}: ${was.knows} to ${m.knows}, ${near.prowl?.does ?? near.mode} ${distance(near.at, b.player.at).toFixed(1)} m off, facing ${Math.abs((Math.atan2(Math.sin(off), Math.cos(off)) * 180) / Math.PI).toFixed(0)} deg off you, sensed ${m.sensed === undefined ? '-' : `${distance(m.sensed, b.player.at).toFixed(1)} m from you`}; ${you}`)
+    }
+    minds = b.prowl
+    for (const e of events) if (['hurt', 'shot', 'actorDown', 'guardSaves', 'jobPulled', 'reloaded'].includes(e.kind)) console.log(`${at}    * ${e.kind} ${'by' in e ? String(e.by) : ''} ${'hit' in e ? String(e.hit) : ''}; ${you}`)
+  }
+  const heard = process.argv.includes('--trace') ? (s: GameState, e: readonly GameEvent[], t: number): void => { onTick(s, e, t); trace(s, e, t) } : onTick
+  const night = createNightPlay({ start: door.act, park: place, seed: door.seed, reactionMs: policy.reactionMs ?? 250, out: null, onTick: heard })
   policy.play(night, Math.round(minutes * 60 * TICK_HZ))
   const s = night.end()
   for (const m of open.values()) meetings[ENDS[m.worst]!]++

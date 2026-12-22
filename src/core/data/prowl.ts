@@ -42,7 +42,7 @@ export const PROWLERS = {
     eats: 0.35,
     /** How high its eyes stand, and how tall you are, standing and crouched: what stands between hides what is under its line. */
     height: { velociraptor: 1.35, dilophosaurus: 2.3 } as Readonly<Record<string, number>>,
-    you: { stand: 1.7, crouch: 0.95 },
+    you: { stand: 1.7, crouch: 0.86 },
     /** Half your width: three lines are drawn to you, and it sees the share of you they reach. */
     halfWidth: 0.24,
   },
@@ -57,7 +57,7 @@ export const PROWLERS = {
     run: { paving: 28, grass: 23 },
     bump: { walk: 10, sprint: 18 },
     gate: 24,
-    shot: 60,
+    shot: 48,
     /** Heard within this share of its reach it knows where, and goes to look; farther off it lifts its head. */
     knowsShare: 0.55,
     /** Asleep, or eating, it hears this share as far. */
@@ -84,8 +84,8 @@ export const PROWLERS = {
   /** Its quiet clicks as the two keep in touch, and its other voices, are told of this far off. */
   contactHeardMetres: 45,
   voiceHeardMetres: 110,
-  /** Your eyes' height crouched, and how quick you go down and get up (shares of the way a second). */
-  stoop: { eyeHeight: 0.92, perSecond: 5 },
+  /** Your eyes' height crouched (just under the top of you: what you cannot see over, it cannot see you over), and how quick you go down and get up (shares of the way a second). */
+  stoop: { eyeHeight: 0.8, perSecond: 5 },
 }
 
 /**

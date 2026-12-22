@@ -35,6 +35,9 @@ export const SNEAK = {
   decides: 5,
   /** Waiting has gone on too long: it begins to go round. */
   patienceSeconds: 14,
+  /** Once it has made a noise it gets this far from there, walking while nothing is this near. */
+  leavesMetres: 26,
+  walksOffMetres: 27,
 }
 
 export interface SneakMind {
@@ -104,20 +107,22 @@ export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind): {
     return { input: { ...mind.input, yawDelta: off }, mind: { ...mind, bot: base.mind } }
   }
   const near = known(act)
-  if (near.length === 0) return plain(base.input)
-  const d = Math.min(...near.map((a) => distance(a.at, b.player.at)))
+  // It made a noise here, or was seen here, and something answered: it is somewhere else by the time that comes.
+  const hot = b.prowl.find((m) => m.knows === 'searching' && m.sensed !== undefined && distance(m.sensed, b.player.at) < SNEAK.leavesMetres && b.actors.some((a) => a.pack === m.pack && a.mode !== 'dead' && distance(a.at, b.player.at) < 60))?.sensed
+  if (near.length === 0 && hot === undefined) return plain(base.input)
+  const d = near.length === 0 ? Infinity : Math.min(...near.map((a) => distance(a.at, b.player.at)))
   const lit = inLampLight(level, act.park, b.relaysOn, b.player.at, BIG_ONE_NIGHT.lampMetres)
-  if (d > SNEAK.crouchMetres * (lit ? 1.5 : 1)) return plain(base.input)
+  if (hot === undefined && d > SNEAK.crouchMetres * (lit ? 1.5 : 1)) return plain(base.input)
   const here = riskAt(act, near, b.player.at, true, 1.2)
-  if (base.input.use || base.input.map === true) {
+  if ((base.input.use || base.input.map === true) && hot === undefined) {
     if (here < 0.8) return plain({ ...base.input, crouch: true, sprint: false })
   }
   const walks = base.input.moveZ !== 0 || base.input.moveX !== 0
   const want = b.player.yaw + base.input.yawDelta
   const nav = levelNav(level)
   const waited = (tick - mind.stoodSince) / TICK_HZ
-  let best = { score: (walks ? 0.55 : 0) + here * 3 + Math.max(0, waited - SNEAK.patienceSeconds) * 0.05, heading: null as number | null }
-  if (walks || here > 0.6) {
+  let best = { score: (walks ? 0.55 : 0) + (hot === undefined ? 0 : 1.1) + here * 3 + Math.max(0, waited - SNEAK.patienceSeconds) * 0.05, heading: null as number | null }
+  if (walks || here > 0.6 || hot !== undefined) {
     for (let k = 0; k < 16; k++) {
       const yaw = want + (k * Math.PI) / 8
       const p = ahead(b.player.at, yaw, 2.6)
@@ -125,12 +130,14 @@ export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind): {
       const dev = walks ? (1 - exact.cos(yaw - want)) * 0.55 : 0.5
       const risk = Math.max(riskAt(act, near, p, false, 1.6), riskAt(act, near, ahead(b.player.at, yaw, 1.2), false, 0.8))
       const same = mind.heading !== null && Math.abs(wrap(yaw - mind.heading)) < 0.3 ? 0.12 : 0
-      const score = dev + risk * 3 - same
+      const leaves = hot === undefined ? 0 : ((distance(p, hot) - distance(b.player.at, hot)) / 2.6) * 0.45
+      const score = dev + risk * 3 - same - leaves
       if (score < best.score - 1e-9) best = { score, heading: yaw }
     }
   }
   const going = best.heading !== null && walks && exact.cos(best.heading - want) > 0.3
   const face = best.heading ?? b.player.yaw
-  const input: FirstPersonInput = { ...IDLE_INPUT, crouch: true, moveZ: best.heading === null ? 0 : 1, yawDelta: wrap(face - b.player.yaw) }
+  // Leaving with nothing near enough to see it, it walks.
+  const input: FirstPersonInput = { ...IDLE_INPUT, crouch: !(hot !== undefined && d > SNEAK.walksOffMetres), moveZ: best.heading === null ? 0 : 1, yawDelta: wrap(face - b.player.yaw) }
   return { input, mind: { bot: base.mind, input, at: tick, stoodSince: going ? tick : mind.stoodSince, heading: face } }
 }

@@ -3,8 +3,8 @@
  * thing says its own height on its collider (`Collider.tall`) and needs nothing here; these are the pieces drawn before
  * anything asked: the park's solid bodies, whose colliders were flat, and what is drawn with no body at all because one
  * walks through it (a bed of flowers, a clump of leaves, a pair of bins), which gets one that only hides
- * (`blocksMove` and `blocksSight` false, its id `hide:`). The heights are the art's as it is drawn (asset-names.ts) down to
- * where it stops being thick enough to hide a person.
+ * (`blocksMove` and `blocksSight` false, its id `hide:`). The heights and widths are measured from the art's own meshes at
+ * night, across what is still thick enough to hide a person as low as a crouch (PROWLERS.eyes.you).
  */
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState, RiskRecord } from '../../contract/park.ts'
@@ -18,22 +18,21 @@ import { breachScenery } from '../view/firstPersonView.ts'
 /** The park's own bodies, by the start of their ids. Not here: what hides at any height (a building) or nothing (a fence of wire, water, glass, a post). */
 const BODIES: readonly (readonly [RegExp, number])[] = [
   [/^prop\.crate:/, 1.2],
-  [/^prop\.jeep:/, 1.8],
+  [/^prop\.jeep:/, 1.65],
   [/^stationBody:\d+#counter$/, 1.35],
   [/^stationBody:/, 3],
   [/^relay:\d+:case/, 1.9],
   [/^body:stall:/, 2.6],
-  [/^signBoard:/, 1.75],
-  [/^body:signpost:/, 1.2],
+  [/^signBoard:view:/, 1.3],
+  [/^signBoard:station:/, 2.3],
   [/^way:wreck:/, 2.4],
 ]
 
-/** What is drawn with no body: half its size across and deep, and how tall it hides, metres at scale 1. */
+/** What is drawn with no body: half its size across and deep, and how tall it hides, metres at scale 1. Lower things (a bench, a carcass, meadow flowers at 0.8) hide nobody. */
 const SOFT: Readonly<Record<string, { readonly half: readonly [number, number]; readonly tall: number }>> = {
-  'prop.flowerbed': { half: [2.3, 0.75], tall: 1.2 },
-  'prop.bin': { half: [1.1, 0.5], tall: 1.25 },
-  'plant.heliconia': { half: [1.7, 1.7], tall: 1.45 },
-  'prop.debris': { half: [1.2, 1.2], tall: 1.0 },
+  'prop.flowerbed': { half: [2.1, 0.6], tall: 0.97 },
+  'prop.bin': { half: [1.2, 0.6], tall: 1.26 },
+  'plant.heliconia': { half: [0.9, 0.9], tall: 0.97 },
 }
 
 /** The four corners' walls of a drawn thing's footprint, as one low wall down its longer middle. */

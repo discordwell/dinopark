@@ -192,7 +192,8 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   const { player, hidden, eyes, events } = now
   const round = roundOf(level, m.pack)!
   const letBe = pair.some((a) => (a.standoff ?? 0) < 0)
-  if (letBe) return m.knows === 'givingUp' ? resting(level, round, m, pair, tick) : { ...calmed(m), knows: 'givingUp', since: tick }
+  // It has had its blood, or has given you up for a while (FODDER.standoffSeconds): back to its round, and it minds nothing till then.
+  if (letBe) return m.knows === 'givingUp' ? resting(level, round, m, pair, tick) : m.knows === 'unaware' ? onRound(level, round, m, pair, tick, events) : { ...calmed(m), knows: 'givingUp', since: tick }
 
   // ---- its eyes
   const coming = m.knows === 'coming'
