@@ -6,7 +6,7 @@
  */
 import * as T from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
-import type { EntityView, FirstPersonView, LightingPreset, SoundCue } from '../../contract/view.ts'
+import type { EntityView, LightingPreset, SoundCue } from '../../contract/view.ts'
 import { HANDS, HURT_HELD, MAP_FACE, MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
 import { createPairing } from './sockets.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
@@ -47,6 +47,7 @@ import { createFlight } from './flight.ts'
 import { heave } from './heave.ts'
 import { createMapFace } from './mapFace.ts'
 import { parkPicture, type ParkPicture } from '../builder/parkPicture.ts'
+import type { FirstPersonView } from '../../contract/view.ts'
 import type { HeldPaper } from '../paper/held.ts'
 
 /** Scenery farther than this is hidden; the fog has swallowed it anyway. */
