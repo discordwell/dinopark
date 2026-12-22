@@ -17,6 +17,7 @@ import { RUN_CLOCK } from '../../core/data/running.ts'
 import { landIsle, tryAct, type AreaAct, type Tried } from '../../core/areas/acts.ts'
 import { bigNow } from '../../core/areas/bigOne.ts'
 import { dueOut } from '../../core/areas/escapes.ts'
+import { fieldOf } from '../../core/areas/night.ts'
 import { fitCells, fitCorners, partSide, type Part } from '../../core/areas/fits.ts'
 import { LENT_M, groundOf, newArea } from '../../core/areas/site.ts'
 import { loudCells, readIsle, viewCells, type AreaReading } from '../../core/areas/reading.ts'
@@ -287,7 +288,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   const giveEscape = (): void => {
     if (!r.escape || control || isleRuns(r) || start.headless) return
-    control = openControl({ stage, overlay }, { ...areaOf(r.isle, r.escape.area)!.site, cashM: r.isle.cashM }, r.escape.case, finish)
+    control = openControl({ stage, overlay }, fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, finish)
   }
 
   // ---------------------------------------------------------------- acts
@@ -927,7 +928,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       cashM: isle.cashM, inM: r.inM, outM: r.outM, threat: threat?.needle ?? null, day: isle.day + 1, month: null, speed: paused ? -1 : speed, closing: null, offer: null, landing: null,
       stampedNow: stamped && { stamp: stamped.stamp, party: 'founders' }, foot: footOf(isle, read),
     }, seconds)
-    const right = Math.max(...hud.right.map((el) => (el.hidden || !el.childElementCount ? 0 : el.getBoundingClientRect().bottom)))
+    // Under the letter's button, while one is up.
+    const right = Math.max(...hud.right.map((el) => (el.hidden || !el.childElementCount ? 0 : el.getBoundingClientRect().bottom))) + (hud.empty() ? 0 : 16)
     const g = pointer && scene.groundAt(pointer.x, pointer.y)
     const wishes: Wish[] = HEARTS.flatMap((h) => { const w = wishNow(isle, h); return w ? [w] : [] })
     const model: UiModel = {
@@ -1005,7 +1007,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     act: (a) => doAct(a),
     enterLog: (e) => enterNow({ ...e, tick: r.tick }),
     skip(ticks) { for (let i = 0; i < ticks && isleRuns(r); i++) { tickIsle(r); if (ofDay(r.tick) === 0) entries = [] } },
-    answer() { if (r.escape && !control) finish(resultOf(playEscape(areaOf(r.isle, r.escape.area)!.site, r.escape.case, commander('good')))) },
+    answer() { if (r.escape && !control) finish(resultOf(playEscape(fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, commander('good')))) },
     control: () => control,
     speed: setSpeed,
     step,

@@ -43,7 +43,7 @@ export function startEscape(park: FbPark, c: Case): Escape {
   const vc = park.buildings.find((b) => b.kind === 'visitorCenter')!
   const doors = [cellMiddle(doorOf(vc)), ...buildingsOf(park, 'shelter').map((b) => cellMiddle(doorOf(b)))].map((s) => footing(ground, 'foot', s))
   const e: Escape = {
-    park, case: c, ground, rng, tick: 0, beasts, units: unitsFor(park, ground, from, c.rain), guests: [], doors, crowd: from, arms: 'stun', evacuated: false, evacuatedAt: 0,
+    park, case: c, ground, rng, tick: 0, beasts, units: unitsFor(park, ground, from, c), guests: [], doors, crowd: from, arms: 'stun', evacuated: false, evacuatedAt: 0,
     orders: [], menHurt: 0, guestsHurt: 0, sentHome: 0, billM: 0, nextComing: ticks(GUESTS.every), events: [], clearAt: -1, over: false,
   }
   // The people: most at one place on the path a run away from the gate, the rest along the paths about it.
@@ -79,8 +79,12 @@ export function startEscape(park: FbPark, c: Case): Escape {
   return e
 }
 
-/** Who answers: the nearest keepers' yard (or the lab's), the two nearest stations (or the lab's guards), the helicopter of a staff shelter's pad. */
-function unitsFor(park: FbPark, ground: Ground, from: Spot, rain: boolean): Unit[] {
+/**
+ * Who answers: the nearest keepers' yard (or the lab's), the two nearest stations (or the lab's guards), the helicopter of a
+ * staff shelter's pad. On the island, where no station stands: the command center's guards, or a team from the next area,
+ * which is at the halt only once it has driven there (areas/escapes.ts `roadTo`).
+ */
+function unitsFor(park: FbPark, ground: Ground, from: Spot, { rain, road }: Case): Unit[] {
   const units: Unit[] = []
   const add = (kind: UnitKind, building: number): void => {
     const b = park.buildings.find((x) => x.id === building)!
@@ -89,13 +93,17 @@ function unitsFor(park: FbPark, ground: Ground, from: Spot, rain: boolean): Unit
     const post = beside ? footing(ground, 'truck', { x: door.x + 11, y: door.y - 11 }) : door
     units.push({
       id: units.length, kind, building, post, at: post, face: { x: 0, y: 1 }, truck: post, men: kind === 'team' ? TEAM.men : kind === 'keepers' ? KEEPERS.men : 1, down: 0,
-      mode: 'post', until: 0, aim: null, stop: null, way: [], wayFor: null, wayAt: 0, covered: false, readyAt: 0, beast: -1, fuel: ticks(HELI.fuel), grounded: kind === 'helicopter' && rain, noiseAt: 0, moved: 0, used: false,
+      mode: 'post', until: 0, aim: null, stop: null, way: [], wayFor: null, wayAt: 0, covered: false, readyAt: 0, beast: -1, fuel: ticks(HELI.fuel), grounded: kind === 'helicopter' && rain, comesAt: 0, noiseAt: 0, moved: 0, used: false,
     })
   }
-  const byDist = (kind: 'yard' | 'lab' | 'station' | 'shelter') => buildingsOf(park, kind).map((b) => ({ id: b.id, d: far(cellMiddle(doorOf(b)), from) })).sort((p, q) => p.d - q.d || p.id - q.id).map((x) => x.id)
+  const byDist = (kind: 'yard' | 'lab' | 'station' | 'shelter' | 'control' | 'visitorCenter') => buildingsOf(park, kind).map((b) => ({ id: b.id, d: far(cellMiddle(doorOf(b)), from) })).sort((p, q) => p.d - q.d || p.id - q.id).map((x) => x.id)
   add('keepers', byDist('yard')[0] ?? byDist('lab')[0]!)
   const stations = byDist('station').slice(0, 2)
-  for (const s of stations.length ? stations : byDist('lab').slice(0, 1)) add('team', s)
+  if (stations.length || road === undefined) for (const s of stations.length ? stations : byDist('lab').slice(0, 1)) add('team', s)
+  else {
+    add('team', road === 0 ? byDist('control')[0]! : byDist('visitorCenter')[0]!)
+    if (road > 0) Object.assign(units.at(-1)!, { grounded: true, comesAt: ticks(road) })
+  }
   const pad = byDist('shelter')[0]
   if (pad !== undefined) add('helicopter', pad)
   return units
@@ -158,6 +166,7 @@ export function stepEscape(e: Escape): void {
   if (e.over) return
   e.events = []
   const before = e.beasts.map((b) => b.fate)
+  for (const u of e.units) if (u.comesAt > 0 && e.tick >= u.comesAt) { u.comesAt = 0; u.grounded = false; e.events.push({ kind: 'arrive', unit: u.id, at: u.at }) }
   for (const u of e.units) { u.covered = hides(e, u); crew(e, u) }
   for (const u of e.units) shoot(e, u)
   for (const b of e.beasts) { drugs(e, b); mind(e, b) }

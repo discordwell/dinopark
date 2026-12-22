@@ -23,7 +23,7 @@ export interface Case {
   readonly pens: readonly number[]
   readonly rain: boolean
   readonly seed: number
-  /** On the island: no station stands here, and the nearest men are this many seconds off by the road; 0 or absent where they stand. */
+  /** On the island: seconds the nearest men are off by the road where no station stands here, and 0 where men stand. Absent in the zoo. */
   readonly road?: number
 }
 
@@ -141,6 +141,8 @@ export interface Unit {
   /** The helicopter: ticks left over the ground. */
   fuel: number
   grounded: boolean
+  /** Men from another area, on the road: the tick they are at the halt. 0 for those who are here. */
+  comesAt: number
   noiseAt: number
   moved: number
   used: boolean

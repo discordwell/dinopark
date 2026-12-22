@@ -7,6 +7,7 @@ import { DAY_TICKS, ofDay } from '../running/clock.ts'
 import { landIsle, type AreaAct } from './acts.ts'
 import { bigNow } from './bigOne.ts'
 import { dueOut } from './escapes.ts'
+import { fieldOf } from './night.ts'
 import { nextClick, type IslePlayer } from './players.ts'
 import { readIsle, type HeldBy } from './reading.ts'
 import { actOn, enterIsle, isleRuns, startIsle, tickIsle, walkOf, type IsleRun } from './run.ts'
@@ -44,7 +45,7 @@ export function playIsle(seed: number, zoo: ZooLeft, player: IslePlayer, days: n
       if (due) enterIsle(r, { tick: r.tick, kind: 'out', ...due })
     }
     if (r.escape && !isleRuns(r)) {
-      enterIsle(r, { tick: r.tick, kind: 'result', result: resultOf(playEscape(areaOf(r.isle, r.escape.area)!.site, r.escape.case, commander(desk ?? 'good'))) })
+      enterIsle(r, { tick: r.tick, kind: 'result', result: resultOf(playEscape(fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, commander(desk ?? 'good'))) })
       quiet = 0
     }
     if (night && bigNow(r, quiet)) {

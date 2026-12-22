@@ -67,7 +67,7 @@ export interface UiHandlers {
 }
 
 const CSS = `
-.ar{position:fixed;inset:0;pointer-events:none;z-index:3;color:#123849;font:14px/1.35 system-ui,sans-serif;user-select:none;-webkit-user-select:none;--ink:#123849;--stock:#fff5d5;--gold:#ffb928;--bad:#b3261e;--good:#007b4f}
+.ar{position:fixed;inset:0;pointer-events:none;color:#123849;font:14px/1.35 system-ui,sans-serif;user-select:none;-webkit-user-select:none;--ink:#123849;--stock:#fff5d5;--gold:#ffb928;--bad:#b3261e;--good:#007b4f}
 .ar [hidden]{display:none!important}
 .ar .p{position:absolute;pointer-events:auto;background:var(--stock);border:2px solid var(--ink);border-radius:9px;box-shadow:2px 3px 0 #0326334d}
 .ar button{font:inherit;color:var(--ink);background:#fffaea;border:1.5px solid #12384933;border-radius:7px;cursor:pointer;padding:3px 8px;font-weight:700}

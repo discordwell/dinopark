@@ -31,6 +31,9 @@ export function standsOf(area: Area): ParkStand[] {
   return [...pieces, ...resorts]
 }
 
+/** An area as the ground of a small escape (core/control): its site, with what else stands in it. */
+export const fieldOf = (area: Area): FbPark => ({ ...area.site, stands: standsOf(area) })
+
 /** Stands a building the night needs on the free ground nearest `near`; the park as it was where none fits. */
 function stand(park: FbPark, kind: PlaceableBuilding, near: number, far = 0): FbPark {
   const corners = Array.from({ length: W * H }, (_, c) => c).filter((c) => park.kind[c] === KIND.free && cheb(c, near) >= far).sort((a, b) => cheb(a, near) - cheb(b, near) || a - b)

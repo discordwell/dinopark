@@ -2,7 +2,7 @@
  * The control screen's own furniture: along the bottom a card for each unit, the switch between darts and rounds, the one
  * button that sends the guests out; at the top what is out, and what it has cost so far. All of it answers on the press.
  */
-import { ARMS_WORD, CREW_WORD, EVACUATE, LAB_CREW } from '../../core/view/controlWords.ts'
+import { ARMS_WORD, CREW_WORD, EVACUATE, GUARDS, LAB_CREW } from '../../core/view/controlWords.ts'
 import { HELI, ticks } from '../../core/data/control.ts'
 import { billNow, type EscapeResult } from '../../core/control/result.ts'
 import { armed, loose, type Beast, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
@@ -84,6 +84,8 @@ export const ICON = {
   dart: svg('<path d="M2 8h9M24 8h-13" /><rect x="22" y="5" width="16" height="6" fill="currentColor"/><path d="M38 8h8M46 4v8l6-4z" fill="currentColor"/>', '0 0 54 16'),
   round: svg('<path d="M10 4h22c8 0 12 2 14 4-2 2-6 4-14 4H10z" fill="currentColor"/><path d="M5 4v8" stroke-width="3"/>', '0 0 54 16'),
 } as const
+/** A team by the door it comes out of. */
+const TEAM_OF: Readonly<Record<string, string>> = { lab: LAB_CREW, control: GUARDS }
 /** The cards from the left. */
 const ORDER: readonly Unit['kind'][] = ['keepers', 'team', 'helicopter']
 const FATE_ICON: Readonly<Record<Fate, string>> = { home: ICON.home, carried: ICON.home, shot: ICON.home, dead: ICON.dead, gone: ICON.gone }
@@ -135,7 +137,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
   for (const u of placed) {
     const card = make('ctl-card')
     const name: FigureName = u.kind === 'team' ? 'truck' : u.kind
-    const words = make('', `<b>${u.kind === 'team' && e.park.buildings.find((b) => b.id === u.building)?.kind === 'lab' ? LAB_CREW : CREW_WORD[u.kind]}${numbers.has(u.id) ? ` <q>${numbers.get(u.id)}</q>` : ''}</b><i></i>`)
+    const words = make('', `<b>${u.kind === 'team' ? TEAM_OF[e.park.buildings.find((b) => b.id === u.building)?.kind ?? ''] ?? CREW_WORD.team : CREW_WORD[u.kind]}${numbers.has(u.id) ? ` <q>${numbers.get(u.id)}</q>` : ''}</b><i></i>`)
     card.append(portrait(figures, name, u.kind === 'team' ? 'ride' : u.kind === 'helicopter' ? 'post' : 'stand', 'crew', 66, 66, u.kind === 'helicopter' ? 100 : 72, SIDE), words)
     card.dataset.unit = String(u.id)
     bar.append(card)
@@ -175,7 +177,8 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
     sync(s, chosen) {
       s.units.forEach((u, i) => {
         const off = u.grounded || !armed(u)
-        const under = u.kind === 'helicopter' ? `<u><em style="width:${Math.round((100 * (u.mode === 'fill' ? 1 - (u.until - s.tick) / ticks(HELI.fills) : u.fuel / ticks(HELI.fuel))) / 4) * 4}%"></em></u>` : Array.from({ length: u.men }, (_, k) => `<s${k < u.down ? ' class="d"' : ''}></s>`).join('')
+        // One on the road from another area fills as it comes near.
+        const under = u.comesAt > 0 ? `<u><em style="width:${Math.round((25 * s.tick) / u.comesAt) * 4}%"></em></u>` : u.kind === 'helicopter' ? `<u><em style="width:${Math.round((100 * (u.mode === 'fill' ? 1 - (u.until - s.tick) / ticks(HELI.fills) : u.fuel / ticks(HELI.fuel))) / 4) * 4}%"></em></u>` : Array.from({ length: u.men }, (_, k) => `<s${k < u.down ? ' class="d"' : ''}></s>`).join('')
         const key = `${off}|${chosen === u.id}|${under}`
         if (was[i] === key) return
         was[i] = key

@@ -68,6 +68,8 @@ export function groundOf(park: FbPark): Ground {
     const x0 = xOf(c) * PER_CELL, y0 = yOf(c) * PER_CELL
     for (let dy = 0; dy < PER_CELL; dy++) for (let dx = 0; dx < PER_CELL; dx++) visit((y0 + dy) * FW + x0 + dx, dx, dy)
   }
+  // A yard or a runway of the island's is ground to cross, whatever it is to build on.
+  const floor = new Set((park.stands ?? []).filter((s) => s.walls === 'open' || s.walls === 'rail').flatMap((s) => s.cells))
   const sameOwner = (c: number, x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < H && park.kind[y * W + x] === KIND.building && park.owner[y * W + x] === park.owner[c]
   for (let c = 0; c < W * H; c++) {
     const k = park.kind[c]!, t = park.terrain[c]!
@@ -76,7 +78,7 @@ export function groundOf(park: FbPark): Ground {
       if (k === KIND.pen) {
         kind[i] = GROUND.pen
         pen[i] = park.owner[c]!
-      } else if (k === KIND.building) {
+      } else if (k === KIND.building && !floor.has(c)) {
         // A walk goes round a building: its outer square is open ground.
         const x = xOf(c), y = yOf(c)
         const edge = (dx === 0 && !sameOwner(c, x - 1, y)) || (dx === PER_CELL - 1 && !sameOwner(c, x + 1, y)) || (dy === 0 && !sameOwner(c, x, y - 1)) || (dy === PER_CELL - 1 && !sameOwner(c, x, y + 1))
