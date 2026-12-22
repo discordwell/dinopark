@@ -12,7 +12,7 @@ import { ORDER, caseFrom, caseOf, nextCase } from './cases.ts'
 import { commander, type Bent, type CommanderName } from './commanders.ts'
 import { giveOrder, playEscape, startEscape, stepEscape, takes } from './escape.ts'
 import { stopFor } from './crew.ts'
-import { GROUND, far, footing, lengthOf, squareAt, wayTo } from './ground.ts'
+import { GROUND, clear, far, footing, lengthOf, middleOf, squareAt, wayTo } from './ground.ts'
 import { resultOf, type EscapeResult } from './result.ts'
 import { about, type CaseKind } from './state.ts'
 
@@ -111,6 +111,32 @@ describe('a small escape', () => {
       const seconds = (s: { x: number; y: number }): number => lengthOf(u.at, wayTo(e.ground, 'truck', u.at, s)) / 24 + lengthOf(s, wayTo(e.ground, 'foot', s, spot)) / 5.2
       expect(seconds(stop)).toBeLessThanOrEqual(seconds(footing(e.ground, 'truck', spot)) + 0.5)
     }
+  })
+
+  it('lets men lying in a wood shoot out of it (they lay in one, the animal in the open before them, and never fired)', () => {
+    let tried = 0, fired = 0
+    for (const { park, c } of each(['hunter'], LATE, [3])) {
+      const ground = startEscape(park, c).ground
+      let here = 0
+      for (let k = 0; k < ground.kind.length && here < 6; k++) {
+        const men = middleOf(k), open = { x: men.x + 26, y: men.y }
+        // Trees thicker than a look goes through, all of them the men's own wood; then open ground, in a dart's reach.
+        const line = [6, 12, 18, 24].map((m) => ground.kind[squareAt({ x: men.x + m, y: men.y })])
+        if (ground.kind[k] !== GROUND.trees || line[0] !== GROUND.trees || line[1] !== GROUND.trees || line.slice(2).some((g) => g !== GROUND.open) || clear(ground, men, open)) continue
+        here++
+        const e = startEscape(park, c)
+        const u = e.units.find((o) => o.kind === 'team')!, b = e.beasts[0]!
+        Object.assign(u, { at: men, mode: 'stand', covered: true, readyAt: 0 })
+        tried++
+        for (let i = 0; i < 12; i++) {
+          b.at = open
+          stepEscape(e)
+          if (e.events.some((h) => h.kind === 'shot')) { fired++; break }
+        }
+      }
+    }
+    expect(tried).toBeGreaterThan(3)
+    expect(fired).toBe(tried)
   })
 
   it('never kills a large animal', () => {
