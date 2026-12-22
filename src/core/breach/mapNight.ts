@@ -35,6 +35,8 @@ import { clearTheGatesWay, gateFrame } from './gateWay.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
 import { atTheGate, gateNameInView, inView, onThing, signPosts, wayColliders } from './wayBodies.ts'
 import { beforeBodies, withBodies } from './bodies.ts'
+import { handGunHolds } from './ownHands.ts'
+import { usableOf } from './usable.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { createColliderSet } from '../geom/colliders.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -617,7 +619,9 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
   }
   // The radio answers a press, one answer at a time.
   const answering = n.radioAt !== undefined && tick - n.radioAt < ticksOf(RADIO.answerSeconds)
-  if (pressedUse && !answering && b.player.underground === null && distance(b.player.at, way.airfield.radio) <= PLAYER.useRangeMetres) {
+  // lane/no-screen (R237): with your own hands, when the free hand is out to it.
+  const atRadio = b.hands === undefined ? b.player.underground === null && distance(b.player.at, way.airfield.radio) <= PLAYER.useRangeMetres : usableOf(level, b)?.kind === 'radio'
+  if (pressedUse && !answering && atRadio) {
     events.push({ kind: 'radio', at: way.airfield.radio, why: radioWhy(way) })
     n = { ...n, radioAt: tick }
   }
@@ -703,7 +707,7 @@ export function armUnderMap(level: BreachLevel, b: BreachState, events: GameEven
 }
 
 /** The rounds the gun in your hands holds: the pistol's under the map's night until a rack gives the rifle; else the rifle's. */
-export const gunHolds = (b: Pick<BreachState, 'mapNight'>): number => (b.mapNight?.gun === 'pistol' ? PISTOL.holds : AMMO.doorRifle.holds)
+export const gunHolds = (b: Pick<BreachState, 'mapNight' | 'hands'>): number => (b.mapNight?.gun === 'pistol' ? handGunHolds(b, PISTOL.holds) : AMMO.doorRifle.holds)
 
 /**
  * 08 section 3.3, R179 (1) ("a rack's rounds are the rifle's, not the pistol's"): a weapon station's rack under the map's

@@ -1,0 +1,47 @@
+import { Cut, define, instance, PI, random, tile } from '../kit.ts'
+
+// A guard's belt pouch burst on the ground and the .44 rounds out of it, one to six (the variant), or 7: a small carton on
+// its side with a few spilled. The rounds are drawn half as large again as they are, so that they can be counted from where
+// a person stands over them; the brass is the only bright thing about them.
+const brass = '#a97a30', rim = '#d8b05c', lead = '#4a4d4e', hide = '#2a1c17', edge = '#5a3b2b', card = '#cfc3a4', inside = '#3a342a'
+const scale = 1.9
+
+function round(m: Cut, x: number, z: number, turn: number) {
+  // The brass keeps a little of whatever light there is, so that it is found in the dark by looking, as brass is.
+  const was = m.surface
+  m.surface = tile.lens
+  m.at([x, 0.0095 * scale, z], turn, () => {
+    m.at([0, 0, 0], 0, () => {
+      m.lathe((_, j) => [rim, brass, brass, lead, lead][j]!, [[-0.021, 0.0068, 0.0068], [-0.0185, 0.0068, 0.0068], [-0.018, 0.0058, 0.0058], [0.008, 0.0057, 0.0057], [0.0165, 0.0042, 0.0042], [0.02, 0.002, 0.002]], 6)
+    }, scale, PI / 2)
+  })
+  m.surface = was
+}
+
+export default define('prop.rounds', (press, variant) => {
+  const m = new Cut(press)
+  m.surface = tile.leaflet
+  const dice = random(41 + variant * 17)
+  if (variant >= 7) {
+    m.at([-0.05, 0.036, 0], 0.35, () => {
+      m.box(card, 0, 0, 0, 0.15, 0.072, 0.09)
+      m.panel(inside, 0, 0, 0.0455, 0.136, 0.058)
+      // The rounds' rims still in their rows, seen at its open end.
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) m.panel(rim, (i - 1) * 0.042, (j - 0.5) * 0.028, 0.0465, 0.019, 0.019)
+    })
+    round(m, 0.09, 0.07, 0.8)
+    round(m, 0.055, 0.12, 2.1)
+    round(m, 0.13, 0.02, -0.5)
+  } else {
+    m.at([-0.085, 0.022, -0.05], 0.5, () => {
+      m.box(hide, 0, 0, 0, 0.12, 0.044, 0.085)
+      m.at([0, 0.02, 0.055], 0, () => m.box(edge, 0, 0, 0, 0.116, 0.007, 0.07), 1, 0, 0.5)
+    })
+    for (let i = 0; i < Math.max(1, variant); i++) {
+      const a = 0.4 + i * 1.05 + dice() * 0.4
+      const r = 0.05 + 0.03 * (i % 3) + 0.02 * dice()
+      round(m, 0.045 + r * Math.cos(a), 0.03 + r * Math.sin(a), dice() * 2 * PI)
+    }
+  }
+  return instance(m.finish(false), {})
+})

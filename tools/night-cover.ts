@@ -121,7 +121,7 @@ function bareOf(level: BreachLevel, reach: Reach, sees: (h: Spot, p: Spot, s: St
 
 const built = Number(opt('--built') ?? 0)
 const names = (opt('--parks') ?? REFERENCE_PARK_NAMES.join(',')).split(',').filter(Boolean)
-const laid = (act: BreachAct): BreachAct => (args.includes('--no-heart') ? withOneNight(act, null) : withOneNight(act))
+const laid = (act: BreachAct): BreachAct => (args.includes('--no-heart') ? withOneNight(act, { heart: null }) : withOneNight(act))
 const nights: { name: string; act: () => BreachAct }[] = names.map((name) => ({ name, act: () => {
   const found = referencePark(name as (typeof REFERENCE_PARK_NAMES)[number])
   return laid(atTheDoor(nightOf(found.park, found.seed as Seed).act))

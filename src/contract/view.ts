@@ -18,7 +18,9 @@ import type { Rounds } from './park.ts'
 import type { MapNoteKind, OpeningBeat } from './breach.ts'
 import type { BreachLevel } from './level.ts'
 import type { RoomView } from './room.ts'
+import type { OwnHandsView } from './ownHands.ts'
 import type { DayReport } from './operations.ts'
+import type { ParkPaper } from './paper.ts'
 import type { Gun, MapNightView, WayView } from './way.ts'
 
 export interface Vec3 {
@@ -156,6 +158,11 @@ export type SoundName =
   | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws'
   // R232 (`&night=one`): what a prowling pair says (src/game/sound/prowlVoices.ts).
   | 'animal.contact' | 'animal.huh' | 'animal.sniff' | 'animal.snort' | 'animal.seek' | 'animal.bark' | 'animal.longCall' | 'animal.asleep'
+  // lane/no-screen, 2026-12-22 (R238): the revolver, your hands on it, the rounds you pick up, and a lever's bar that fights back.
+  | 'revolver.shot' | 'revolver.click' | 'revolver.cock' | 'revolver.open' | 'revolver.shut' | 'revolver.cases' | 'revolver.round'
+  | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give'
+  // lane/no-screen (R239): a line spoken aloud (`SoundCue.line`): the player's, a guard's, the radio's.
+  | 'voice.say'
 
 export interface SoundCue {
   readonly sound: SoundName
@@ -181,6 +188,8 @@ export interface SoundCue {
   readonly by?: SpeciesId | PackSpecies
   /** Sound sixteen: how far a thing is along, 0 to 1, where its sound follows it (the hatch wheel's turn: its ratchet tightens). */
   readonly share?: number
+  /** lane/no-screen (R239): on `voice.say`, the line spoken (src/core/data/speech.ts, by its id). */
+  readonly line?: string
 }
 
 // ---------------------------------------------------------------- first person: the breach
@@ -588,6 +597,11 @@ export interface FirstPersonView {
    * `boarding` and `hud.jobs` are absent and the arrow is not drawn.
    */
   readonly way?: WayView
+  /**
+   * lane/no-screen, 2026-12-22 (R237; src/contract/ownHands.ts): the night with nothing drawn over the picture: your own hands,
+   * and no screen draws `hud`, keycaps, prompts or marks. Absent: the night as it was.
+   */
+  readonly hands?: OwnHandsView
 }
 
 /**
@@ -672,6 +686,10 @@ export interface SceneryView {
   readonly life?: { readonly laid: readonly EntityView[]; readonly down: readonly string[] }
   /** The land world (src/contract/land.ts): the ground itself, drawn by src/game/scene/land.ts in place of the lawn. Absent: the flat night. */
   readonly land?: LandLevel
+  /** home/paper-map (src/contract/paper.ts): the printed map in the hands, in place of the builder's picture on `fp.map`. Absent: today's map. */
+  readonly paper?: ParkPaper
+  /** R242, R264: the night's look of horror over everything drawn (src/game/horror). Absent: today's. */
+  readonly horror?: true
 }
 
 // ---------------------------------------------------------------- the builder

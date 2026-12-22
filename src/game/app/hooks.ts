@@ -11,6 +11,7 @@ import type { ScreenUi, ScreenView, SoundCue } from '../../contract/view.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { SAVE_EVENTS } from '../../core/save.ts'
 import { isNotImplemented } from '../../core/todo.ts'
+import { faced } from '../../core/breach/nightFace.ts'
 import { breachScenery } from '../../core/view/firstPersonView.ts'
 import { screenOf, viewOf } from '../../core/view/screen.ts'
 import { helpLine } from '../../core/view/help.ts'
@@ -28,6 +29,7 @@ import { bindTouch } from '../tech/touch.ts'
 import { mountCard, READ_THEN_MORNING } from './cards.ts'
 import { lookSpeedControl } from './lookSpeed.ts'
 import { soundMarksControl } from '../fp/soundMarks.ts'
+import { writtenLinesControl } from '../fp/writtenLines.ts'
 import type { Saving } from './saving.ts'
 import { createSession } from './session.ts'
 
@@ -101,7 +103,7 @@ function mountScreen(game: GameState, ui: ScreenUi, host: ScreenHost, missing: s
       return attempt(() => typed('card', mountCard(host, morning)), missing)
     case 'firstPerson': {
       const scenery = attempt(() => {
-        if (game.act === 'breach') return breachScenery(game.level, game.park, game.risk)
+        if (game.act === 'breach') return { ...breachScenery(game.level, game.park, game.risk), ...(faced(game.breach) ? { horror: true as const } : {}) }
         throw new Error(`no first-person scenery for the ${game.act} act`)
       }, missing)
       return scenery && attempt(() => typed('firstPerson', mountFirstPerson(host, scenery)), missing)
@@ -262,7 +264,10 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   const lookSpeed = lookSpeedControl(session.input, !options.headless)
   // Look round twenty-nine (R182 (3)): the box that draws each animal's sound on its side, off by default.
   const soundMarks = soundMarksControl(!options.headless)
-  sign.append(signLine, lookSpeed, soundMarks)
+  // lane/no-screen (R239): the words of what is spoken, off by default; on the sign only in the night that speaks (below).
+  const written = writtenLinesControl(!options.headless)
+  written.hidden = true
+  sign.append(signLine, lookSpeed, soundMarks, written)
   document.body.append(sign)
   let away = false
   // Look round twenty-five (stranger T: "Click the view to look around." was never seen at the door, the pause's box
@@ -277,7 +282,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     // Anywhere, so a click on the strongpoint's Contain or Escape button counts too; a finger too.
     // Not the slider: setting the look speed keeps the pause.
     window.addEventListener('pointerdown', (e) => {
-      if (!(e.target instanceof Node && (lookSpeed.contains(e.target) || soundMarks.contains(e.target)))) {
+      if (!(e.target instanceof Node && (lookSpeed.contains(e.target) || soundMarks.contains(e.target) || written.contains(e.target)))) {
         away = false
         looked ||= firstPerson()
       }
@@ -333,6 +338,11 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     mounted.draw(options.headless ? view : betweenTicks(view, previous, playerOf(game), session.input.pendingLook(), alpha), frameSeconds)
     const touchUp = touch?.sync(firstPerson()) ?? false
     sign.hidden = options.headless || !firstPerson() || (touchUp ? !away : document.pointerLockElement === canvas)
+    // lane/no-screen (R237): while the night is played nothing stands over it, the sound's two buttons neither: they are the pause box's.
+    const bare = view?.screen === 'firstPerson' && view.view.hands !== undefined
+    if (written.hidden === bare) written.hidden = !bare
+    const corner = bare && sign.hidden ? 'none' : 'flex'
+    if (mute && mute.style.display !== corner) mute.style.display = corner
     const say = signSays(away, looked, touchUp)
     if (signLine.textContent !== say) signLine.textContent = say
     const line = toMorning && game.act === 'ending' ? READ_THEN_MORNING : helpLine(game, ui, touchUp ? 'touch' : 'keys')

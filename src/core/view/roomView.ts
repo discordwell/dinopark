@@ -7,15 +7,17 @@
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomHatch, RoomView, ZoneNight, ZoneRoom } from '../../contract/room.ts'
-import type { EntityView, Keycap, LampView, OpeningMoment, Vec3 } from '../../contract/view.ts'
+import type { EntityView, LampView, OpeningMoment, Vec3 } from '../../contract/view.ts'
+import type { WorldReach } from '../../contract/ownHands.ts'
 import type { PenId } from '../../contract/ids.ts'
 import { watched } from '../breach/room.ts'
-import { gateAt, hatchAt, machineAt, moveShare } from '../breach/rooms.ts'
+import { moveShare } from '../breach/rooms.ts'
+import type { RoomUsable } from '../breach/usable.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
-import { depthUnder, hatchOfPen, inTheRoom, zoneBelow } from '../breach/roomPlace.ts'
+import { depthUnder, hatchAt, hatchOfPen, inTheRoom, machineAt, zoneBelow } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
 import { PLAYER } from '../data/breach.ts'
-import { ALL_CLEAR, HATCH_PEEK, KEEPER_EARS, KEEPER_GATE, ROOM, ROOM_LOOK } from '../data/room.ts'
+import { ALL_CLEAR, HATCH_PEEK, KEEPER_GATE, ROOM, ROOM_LOOK } from '../data/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { WARNING } from '../data/look.ts'
@@ -215,18 +217,41 @@ export function roomViewOf(level: BreachLevel, b: BreachState): RoomView | undef
   }
 }
 
-/** How high the all-clear's E stands on its face from `metres` off: on the crank's rim, and up toward the eye as you come against it, so it stays in the frame (the step-mode walk, 2026-12-20, frame 271). */
-const machineKey = (metres: number): number => Math.max(ROOM_LOOK.leverKeyMetres, PLAYER.eyeHeight - 0.34 * metres)
-
-/** Branch home/room-art: the turns the hand has made on a hatch's wheel or the all-clear's crank (ROOM_ART.grip), or null with nothing in it. */
-export function roomGrip(level: BreachLevel, b: BreachState): number | null {
+/**
+ * Where your free hand goes to a thing of the rooms (usable.ts), and how far it has it: round with the knob of a hatch's wheel or the
+ * all-clear's crank as the art turns them (zone.hatch, keeper.clear: ROOM_ART.grip), flat on a gate's push bar, on a ladder's rung.
+ */
+export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): WorldReach {
+  const G = ROOM_ART.grip
+  if (u.kind === 'gate') return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
+  if (u.kind === 'ladder') {
+    const foot = FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!)
+    return { grip: 'lever', at: v3(u.at.x, foot + G.rungMetres, u.at.z), done: null, strain: 0 }
+  }
   const share = b.useHeld ? roomHoldShare(level, b) : null
-  if (share === null) return null
-  const of = b.player.underground === null ? ROOM_ART.grip.wheel : ROOM_ART.grip.crank
-  return of.from + of.turns * share
+  if (u.kind === 'wheel') {
+    const { h } = u.x
+    const lifted = b.rooms!.zones[u.x.zone]!.hatches[u.x.hatch]!.state === 'ajar'
+    const a = -2 * Math.PI * G.wheel.turns * (lifted ? 1 : (share ?? Math.min(1, b.rooms!.zones[u.x.zone]!.wheels[u.x.hatch]! / ROOM.wheelSeconds)))
+    // The wheel lies on the lid's slope: its knob in the lid's own frame, tipped with it, then turned the way the hatch faces.
+    const [x, y, z] = [G.wheel.radius * exact.sin(a), G.wheel.hub[1] + G.wheel.knob, G.wheel.hub[2] + G.wheel.radius * exact.cos(a)]
+    const [c, s] = [exact.cos(G.wheel.slope), exact.sin(G.wheel.slope)]
+    const at = turned(h.at, hatchFacing(h), x, y * s + z * c - c)
+    return { grip: 'crank', at: v3(at.x, groundAt(level, h.at) + 0.8 + s + y * c - z * s, at.z), done: b.useHeld ? (share ?? 1) : null, strain: b.useHeld ? 0.35 : 0 }
+  }
+  const room = level.rooms![u.zone]!
+  const toWall = forward(room.lever.facing)
+  const base = add(room.lever.at, scale(toWall, ROOM.leverOffWallMetres - ROOM_ART.clearBack))
+  const wound = b.rooms!.zones[u.zone]!.lever / ALL_CLEAR.seconds
+  const a = 2 * Math.PI * G.crank.turns * Math.min(1, wound)
+  const at = turned(base, facingAlong({ x: -toWall.x, z: -toWall.z }), -G.crank.radius * exact.sin(a), G.crank.outMetres)
+  return { grip: 'crank', at: v3(at.x, FLOOR_Y - depthUnder(level, room) + G.crank.hubMetres - G.crank.radius * exact.cos(a), at.z), done: share, strain: share === null ? 0 : 0.35 + 0.4 * share }
 }
 
-/** The bar under the crosshair while a wheel or the all-clear is held part way (the night's own holds show theirs). */
+/** A point of a frame at `o` turned by `facing` (local +Z the front). */
+const turned = (o: Vec2, facing: number, x: number, z: number): Vec2 => ({ x: o.x + x * exact.cos(facing) + z * exact.sin(facing), z: o.z - x * exact.sin(facing) + z * exact.cos(facing) })
+
+/** How far a wheel or the all-clear is while it is held part way. */
 export function roomHoldShare(level: BreachLevel, b: BreachState): number | null {
   if (b.rooms === undefined) return null
   const z = machineAt(level, b)
@@ -234,45 +259,6 @@ export function roomHoldShare(level: BreachLevel, b: BreachState): number | null
   const x = b.player.underground === null && b.useHeld ? hatchAt(level, b.player) : null
   const w = x === null ? ROOM.wheelSeconds : b.rooms.zones[x.zone]!.wheels[x.hatch]!
   return w < ROOM.wheelSeconds ? w / ROOM.wheelSeconds : null
-}
-
-/**
- * home/rooms: E, the first time each thing is there to be done and never once it has been: at a keeper's gate, held at a hatch's wheel,
- * at the foot of a ladder and under its lid, and held at the all-clear until one has been signalled.
- */
-export function roomKeycaps(level: BreachLevel, b: BreachState): Keycap[] | null {
-  if (b.rooms === undefined) return null
-  const under = zoneBelow(level, b.player)
-  // Each stands by its own thing, at that thing's height.
-  const floor = FLOOR_Y - (under === undefined ? 0 : depthUnder(level, under))
-  const rooms = b.rooms
-  const all = rooms.zones
-  if (rooms.move !== undefined) return []
-  // Under the lid the first time: out, or down again, where you look.
-  if (rooms.peek !== undefined) {
-    if (rooms.outs !== undefined) return []
-    const look = forward(b.player.yaw)
-    const side = { x: -look.z, z: look.x }
-    const key = (k: 'E' | 'S', to: number): Keycap => ({ keys: [k], at: v3(b.player.at.x + look.x * 1.6 + side.x * to, groundAt(level, b.player.at) + HATCH_PEEK.eyeMetres + 0.02, b.player.at.z + look.z * 1.6 + side.z * to) })
-    return [key('E', 0.22), key('S', -0.22)]
-  }
-  const z = machineAt(level, b)
-  if (z !== null) {
-    if (all.some((x) => x.thrownAt !== undefined)) return []
-    const lever = level.rooms![z]!.lever
-    const face = add(lever.at, scale(forward(lever.facing), ROOM.leverOffWallMetres - ROOM.panel.deepMetres))
-    return [{ keys: ['E'], at: v3(face.x, floor + machineKey(distance(face, b.player.at)), face.z), hold: true }]
-  }
-  const x = hatchAt(level, b.player)
-  if (x !== null && b.player.underground !== null) {
-    return rooms.outs === undefined ? [{ keys: ['E'], at: v3(x.h.at.x, floor + PLAYER.eyeHeight + 0.25, x.h.at.z) }] : []
-  }
-  // A sleeper stirring at the wheel under your hands: crouched, it turns quieter (KEEPER_EARS). Until you have done it once.
-  if (x !== null && rooms.quiet === undefined && b.player.stance !== 'crouch' && (all[x.zone]!.stirred[x.hatch] ?? 0) >= KEEPER_EARS.stirsAt) return [{ keys: ['C'], at: v3(x.h.at.x, groundAt(level, x.h.at) + ROOM_LOOK.wheelKeyMetres, x.h.at.z), hold: true }]
-  if (x !== null) return all.every((n) => n.wheels.every((w) => w < ROOM.wheelSeconds)) ? [{ keys: ['E'], at: v3(x.h.at.x, groundAt(level, x.h.at) + ROOM_LOOK.wheelKeyMetres, x.h.at.z), hold: true }] : null
-  const g = gateAt(level, b.player)
-  if (g !== null && all.every((n) => n.gates.every((t) => t === null))) return [{ keys: ['E'], at: v3(g.h.gate.at.x, groundAt(level, g.h.gate.outside) + ROOM_LOOK.gateKeyMetres, g.h.gate.at.z) }]
-  return null
 }
 
 /**

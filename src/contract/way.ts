@@ -320,6 +320,8 @@ export interface CheckpointView {
   readonly of: number
   readonly pistolAt: number
   readonly mapAt: number
+  /** R271: from `pistolAt`, the seconds the player's own hands load the revolver he has taken up, before they are free for the map. Absent: it is taken up loaded. */
+  readonly loads?: number
 }
 
 /**

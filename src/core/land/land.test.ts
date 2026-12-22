@@ -28,7 +28,7 @@ type Landed = BreachLevel & { readonly land: LandLevel }
 /** Each test park's one night with its land everywhere: compact without the houses laid by hand on one of its zones. */
 const landed = (name: (typeof REFERENCE_PARK_NAMES)[number]): BreachAct => {
   const found = referencePark(name)
-  return withOneNight(atTheDoor(nightOf(found.park, found.seed as Seed).act), null)
+  return withOneNight(atTheDoor(nightOf(found.park, found.seed as Seed).act), { heart: null })
 }
 const nights = REFERENCE_PARK_NAMES.map((name) => ({ name, act: landed(name) }))
 const act = nights[0]!.act
@@ -125,12 +125,12 @@ it('the river is waded: nothing of the flat night’s water stops a walk', () =>
 
 // Built park 21: a guards' hut stood before pen 12's keepers' gate, so no road fitted, and its court had no room for steps: nobody could get in.
 it('a keepers’ gate with a hut before it still has a way to the yard', () => {
-  const { level } = withOneNight(builtWayPark(21)!.today, null)
+  const { level } = withOneNight(builtWayPark(21)!.today, { heart: null })
   expect(unreached(level, reachOf(level))).toEqual([])
 })
 // Built park 4: a slab put in reach of a footbridge stood in the keepers' road under it and shut the road between two pens' gates.
 it('nothing put by a footbridge shuts the road under it', () => {
-  const { level } = withOneNight(builtWayPark(4)!.today, null)
+  const { level } = withOneNight(builtWayPark(4)!.today, { heart: null })
   expect(unreached(level, reachOf(level))).toEqual([])
 })
 // A big gate near its pen's hatch had no earth behind it and opened over a sheer drop, a drain or a feed chute in its place.

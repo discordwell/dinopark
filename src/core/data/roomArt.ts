@@ -17,10 +17,11 @@ export const ROOM_ART = {
   /** The all-clear stands this far out from its wall by its own origin (keeper.clear: its back at Z -0.70). */
   clearBack: 0.7,
   /**
-   * The hand on a hatch's wheel and on the crank: the hands' `turn` clip (fp.hands), its time the turns made, clockwise from the
-   * lowest as the art turns; `from` 8 is the kit's higher wheel, a hatch's, which stands in the middle of the frame.
+   * The knobs your free hand goes round with (roomView.ts roomReachOf), as the art has them, metres. `wheel` (zone.hatch): its hub in the
+   * lid's own frame, the lid's `slope`, how far the knob stands off the hub and over it, its `turns` clockwise; `crank` (keeper.clear): its hub over
+   * the floor and out from the piece's own middle, its handle's circle and `turns`. `rung`: the rung of a ladder a hand goes to, over the floor.
    */
-  grip: { wheel: { turns: 0.75, from: 8 }, crank: { turns: 3.5, from: 0 } },
+  grip: { wheel: { turns: 0.75, hub: [0, 0.28, 1.38], slope: 0.61, radius: 0.354, knob: 0.13 }, crank: { turns: 3.5, radius: 0.44, hubMetres: 0.8, outMetres: 0.68 }, rungMetres: 1.5 },
   /** The window in the hatch's lid, in the hatch's frame (kit porthole.ts hatchSight): the eye under it and what it looks at. */
   sight: { eye: [0, 0.25, -0.6], target: [0, 1.029, -0.328] },
   /** The lid's share open: a hand's width, how long it takes to come up to it, and when, E held on, it swings right up. */

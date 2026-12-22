@@ -73,7 +73,9 @@ export const ASSETS = [
   // Breach hands 1 supports the heavy barrel and loads one shell.
   // Hands 4 (hurt 6) carry the pistol. The paper and its own hands use fp.map 1.
   { name: 'fp.pistol', size: [.08, .23, .35], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'empty', 'lower', 'takePistol', 'takeMap'], what: 'Service pistol stashed under the tunnel checkpoint desk, held in the right hand.' },
-  { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact', 'hold', 'empty', 'lower', 'takePistol', 'takeMap', 'approach', 'raise', 'turn', 'flinch', 'armAtDoor'], what: "The player's gloved hands in first person, in the breach." },
+  // lane/no-screen, 2026-12-22 (R238): the .44 lying on the guard post's shelf and taken from it; in the hands it is drawn by ownHands.ts.
+  { name: 'fp.revolver', size: [.09, .26, .42], pivot: 'eye', clips: ['idle', 'takePistol', 'takeMap'], what: 'The heavy .44 revolver kept under the guard post counter, as it lies there and as it is first picked up.' },
+  { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact', 'hold', 'empty', 'lower', 'takePistol', 'takeMap', 'approach', 'raise', 'flinch', 'armAtDoor'], what: "The player's gloved hands in first person, in the breach." },
   { name: 'fp.rifle', size: [0.10, 0.32, 1.0], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'hold', 'flinch', 'armAtDoor'], what: "The player's rifle in first person during the breach." },
   { name: 'fp.heavy', size: [.17,.30,1.21], pivot: 'eye', clips: ['idle','walk','run','aim','fire','reload'], what: 'Single-shot heavy gun with the two red barrel bands, issued in the armoury at night.' },
   { name: 'fp.flare', size: [0.05, 0.05, 0.31], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
@@ -258,6 +260,8 @@ export const ASSETS = [
   { name: 'prop.carcass', size: [2.5, 0.8, 3], pivot: 'base', clips: [], what: 'Feed carcass at a feeding site where a pack eats.' },
   { name: 'prop.debris', size: [2.86, 1.04, 3], pivot: 'base', clips: [], what: 'Wreckage at the bunker door and a broken fence.' },
   { name: 'prop.flare', size: [0.05, 0.05, 0.3], pivot: 'base', clips: ['burn'], what: 'A thrown flare burning on the ground; draws the headline.' },
+  // lane/no-screen, 2026-12-22 (R238): variant 1 to 6, so many loose .44 rounds; 7, a small carton on its side.
+  { name: 'prop.rounds', size: [0.36, 0.09, 0.3], pivot: 'base', clips: [], what: 'Revolver rounds dropped on the ground beside a belt pouch, or a small carton of them, taken by hand in the breach.' },
   { name: 'prop.radio', size: [0.3, 0.4, 0.2], pivot: 'base', clips: [], what: 'The radio by the bunker door that gives the roll call.' },
   { name: 'prop.jeep', size: [2.70, 2.10, 4.5], pivot: 'base', clips: ['idle', 'wreck'], what: 'Park jeep: response team vehicle on the console, a wreck in the breach.' },
 

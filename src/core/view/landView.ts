@@ -15,7 +15,6 @@ import * as exact from '../geom/exactMath.ts'
 import { groundOf, noise, sampleAt, sideOf, surfaceAt, surfaceKind, type Ground } from '../land/ground.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { entity, v3 } from './parkPlan.ts'
-import { roomKeycaps } from './roomView.ts'
 
 const within = (land: LandLevel, p: { readonly x: number; readonly z: number }): boolean =>
   p.x >= land.bounds.min.x && p.x <= land.bounds.max.x && p.z >= land.bounds.min.z && p.z <= land.bounds.max.z
@@ -237,8 +236,6 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
     ...(flat.hud.map === null ? {} : { hud: { ...flat.hud, map: { ...flat.hud.map, ground: paperGround(level, flat.hud.map.ground) } } }),
     entities: [...entities, ...posts],
     lamps,
-    // The keeper rooms' stand at their things' own heights already.
-    keycaps: roomKeycaps(level, b) !== null ? (flat.keycaps ?? []) : (flat.keycaps ?? []).map((k) => (k.at === null ? k : { ...k, at: up(k.at, here(k.at)) })),
     ...(flat.mends === undefined ? {} : { mends: flat.mends.map((p) => up(p, here(p))) }),
   }
 }

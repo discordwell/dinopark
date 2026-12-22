@@ -8,6 +8,8 @@
  * The words are the sound lane's to write and change. Play seeded this table on 2026-12-20 from the sound data's own
  * descriptions (src/core/data/sound.ts) so the tools could print it at once; a name missing here prints alone.
  */
+import { lineHeard } from './speech.ts'
+
 export const HEARD_WORDS: Readonly<Record<string, string>> = {
   // The control screen.
   'park.siren': 'an alarm, the park\'s own',
@@ -28,6 +30,11 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'animal.tell': 'a sharp breath in and a clicking in the throat getting faster, then a snap',
   'animal.near': 'two snorts, a foot scraping the ground and the start of a growl, close',
   'animal.coming': 'a rattle and a growl held in a throat, close',
+  'animal.overhead': 'heavy feet crossing the ground above you',
+  'animal.prowl': 'a low rasp of breath through teeth, and a claw set down',
+  'animal.growl': 'a snort and a growl starting',
+  'animal.growl:held': 'the growl going on and rising',
+  'animal.growl:close': 'the growl so close that you hear the breath in it',
   'animal.call': 'a call',
   'animal.roar': 'a roar',
   'animal.charge': 'a rumble of heavy feet coming fast, with breath on top',
@@ -68,6 +75,20 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'rack.take': 'metal lifted off a rack',
   'rack.empty': 'a hand on an empty rack',
   'rack.full': 'metal knocking on metal',
+  // lane/no-screen, 2026-12-22 (R238): the revolver and your hands.
+  'revolver.shot': 'a huge gunshot, yours, and your ears ringing',
+  'revolver.click': 'the hammer falling on nothing: a hard dead click',
+  'revolver.cock': 'the hammer drawn back: two clicks',
+  'revolver.open': 'a latch, and the cylinder swinging out',
+  'revolver.shut': 'the cylinder clapped shut',
+  'revolver.cases': 'empty cases falling on the ground',
+  'revolver.round': 'a round pushed into a chamber',
+  'magazine.out': 'a magazine drawn out',
+  'magazine.in': 'a magazine pushed home',
+  'rounds.take': 'cartridges chinking in your hand',
+  'rounds.box': 'a small box of cartridges picked up',
+  'lever.stick': 'iron groaning: the bar stops',
+  'lever.give': 'the bar gives with a jolt',
   'relay.hold': 'a motor winding up and a ratchet',
   'relay.breaker': 'a heavy switch thrown',
   'relay.already': 'a dull knock of a lever',
@@ -127,10 +148,16 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'clear.steady': 'a siren on one steady note',
   'animal.sleep': 'something big breathing in its sleep',
   'animal.sigh': 'a sleeper shifting, a long sigh',
-  'animal.overhead': 'feet overhead',
   'hatch.rumble': 'breathing against steel',
   'radio.chatter': 'radio chatter',
   'radio.rollCall': 'voices on a radio',
+  'radio.rollCall:0': 'a channel left open on your radio: a hiss, and nobody',
+  // R265: what is around you going out as something comes, and coming back.
+  'bed.duck': 'the night round you going quiet',
+  'bed.duck:stop': 'the rain and the night coming back',
+  'map.up': 'paper unfolding',
+  'map.down': 'paper folding',
+  'map.pencil': 'a pen on paper',
   'way.out': 'a helicopter rotor',
   helicopter: 'a helicopter rotor',
   'vehicle.helicopter': 'a helicopter rotor',
@@ -144,7 +171,9 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
  * a held sound's `:stop` is its end.
  */
 export function heardWords(key: string): string | null {
-  const [name, as] = key.split(':') as [string, string | undefined]
+  const [name, as, end] = key.split(':') as [string, string | undefined, string | undefined]
+  // lane/no-screen (R239): a spoken line, who says it and the words, as anyone hears them.
+  if (name === 'voice.say' && as !== undefined) return end === 'stop' ? `${lineHeard(as) ?? 'a voice'}, broken off` : lineHeard(as)
   const words = HEARD_WORDS[key] ?? HEARD_WORDS[name] ?? null
   return words !== null && as === 'stop' ? `${words}, stopping` : words
 }

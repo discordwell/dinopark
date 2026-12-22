@@ -13,8 +13,8 @@ import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
-import { hatchOfPen, inTheRoom, isUp, keptPenOf, onRound, penSquare, tunnelLegs, within } from '../breach/roomPlace.ts'
-import { gateAt, hatchAt, machineAt, waitsAt } from '../breach/rooms.ts'
+import { gateAt, hatchAt, hatchOfPen, inTheRoom, isUp, machineAt, keptPenOf, onRound, penSquare, tunnelLegs, within } from '../breach/roomPlace.ts'
+import { waitsAt } from '../breach/rooms.ts'
 import { roundLater } from '../breach/animals/prowl.ts'
 import { costTo, onward } from './feet.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -55,8 +55,10 @@ const walkIn = (level: BreachLevel, b: BreachState, to: Vec2, more: Partial<Firs
   const next = onward(level, b, to, 1)
   return toward(b, next.at, { ...more, ...(next.low ? { crouch: true } : {}) })
 }
-/** E pressed: one tick down, one up. */
-const press = (b: BreachState, more: Partial<FirstPersonInput> = {}): FirstPersonInput => (b.useHeld ? { ...IDLE_INPUT, ...more } : { ...IDLE_INPUT, use: true, ...more })
+/** Turned to the thing at `at`, for the free hand goes only to what it looks at (usable.ts). */
+const facing = (b: BreachState, at: Vec2): Pick<FirstPersonInput, 'yawDelta'> => ({ yawDelta: distance(b.player.at, at) < 0.3 ? 0 : turn(b.player.yaw, yawTo(b.player.at, at)) })
+/** E pressed at the thing at `at`: one tick down, one up. */
+const press = (b: BreachState, at: Vec2 | null): FirstPersonInput => ({ ...IDLE_INPUT, use: !b.useHeld, ...(at === null ? {} : facing(b, at)) })
 
 /** The animals of a pen that live. */
 const keepersOf = (level: BreachLevel, b: BreachState, h: ZoneHatch): Actor[] => b.actors.filter((a) => a.mode !== 'dead' && keptPenOf(level, a)?.at === h)
@@ -170,7 +172,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     const signalled = rooms.zones[zone]!.thrownAt !== undefined
     if (!signalled) {
       if (rooms.peek !== undefined) return { mind, input: { ...IDLE_INPUT, crouch: true } }
-      if (machineAt(level, b) !== null) return { mind, input: { ...IDLE_INPUT, use: true } }
+      if (machineAt(level, b) !== null) return { mind, input: { ...IDLE_INPUT, use: true, yawDelta: turn(b.player.yaw, level.rooms![zone]!.lever.facing) } }
       return { mind, input: toward(b, belowTo(level, zone, b.player.at, null)) }
     }
     if (mind.leaving !== true || mind.zone !== zone) mind = { ...mind, zone, hatch: exit(level, b, zone, mind), leaving: true }
@@ -180,7 +182,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
       const waiting = by.some((a) => waitsAt(b, a, { zone, hatch: mind.hatch }))
       const free = by.length === 0 && (h.hold === 'out' || h.hold === 'kept' || clearFor(level, b, h, WALKER_METRES, 5))
       const long = tick - (rooms.peek.since as number)
-      if (free && long > TICK_HZ) return { mind, input: press(b) }
+      if (free && long > TICK_HZ) return { mind, input: press(b, null) }
       // Something lies there, or nothing has cleared in a minute: down again, and another.
       if ((waiting && long > 3 * TICK_HZ) || long > 60 * TICK_HZ) {
         mind = { zone, hatch: mind.hatch, shunned: [...mind.shunned.filter((s) => s.until > tick), { hatch: mind.hatch, until: tick + 45 * TICK_HZ }], leaving: true }
@@ -188,7 +190,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
       }
       return { mind, input: IDLE_INPUT }
     }
-    if (distance(b.player.at, h.at) < 0.8) return { mind, input: press(b) }
+    if (distance(b.player.at, h.at) < 0.8) return { mind, input: press(b, h.at) }
     return { mind, input: toward(b, belowTo(level, zone, b.player.at, mind.hatch)) }
   }
 
@@ -203,7 +205,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     // The hatch in reach: down, whatever comes, if it is nearly open; else it fights.
     if (near && x !== null) {
       const left = ROOM.wheelSeconds - rooms.zones[pen.z]!.wheels[pen.i]!
-      if (!threatened || left < 1.2) return { mind, input: { ...IDLE_INPUT, use: true, crouch: quiet && !threatened && !isUp(rooms, { zone: pen.z, hatch: pen.i }) } }
+      if (!threatened || left < 1.2) return { mind, input: { ...IDLE_INPUT, ...facing(b, h.at), use: true, crouch: quiet && !threatened && !isUp(rooms, { zone: pen.z, hatch: pen.i }) } }
       return { mind, input: null }
     }
     if (threatened && distance(b.player.at, h.at) > 9) return { mind, input: null }
@@ -213,7 +215,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
   if (pen !== undefined && pen.h.fence === 'whole' && pen.h.hold !== 'out') {
     const g = pen.h.gate
     if (threatened && distance(b.player.at, g.inside) > 6) return { mind, input: null }
-    if (gateAt(level, b.player) !== null && distance(b.player.at, g.inside) < 1.6) return { mind, input: press(b) }
+    if (gateAt(level, b.player) !== null && distance(b.player.at, g.inside) < 1.6) return { mind, input: press(b, g.at) }
     return { mind, input: walkIn(level, b, g.inside, { sprint: b.player.sprintLeft > PLAYER.sprintSeconds / 2 }) }
   }
 
@@ -244,7 +246,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     if (standing !== undefined && b.rounds > 0) return distance(standing.at, b.player.at) < (standing.pack === null ? 32 : 24) ? { mind, input: null, goal, shoots: standing } : { mind, input: { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yawTo(b.player.at, standing.at)) } }
   }
   if ((h.hold === 'held' || isUp(rooms, { zone: aim, hatch: mind.hatch })) && !clearFor(level, b, h, WALKER_METRES, IN_SECONDS)) return { mind, input: { ...IDLE_INPUT, crouch: true, yawDelta: turn(b.player.yaw, yawTo(b.player.at, h.at)) } }
-  if (gateAt(level, b.player) !== null) return { mind, input: press(b) }
+  if (gateAt(level, b.player) !== null) return { mind, input: press(b, g.at) }
   return { mind, input: toward(b, g.at) }
 }
 

@@ -79,6 +79,13 @@ describe('the plain address', () => {
     expect(choosers).toEqual([])
   })
 
+  // home/night-face, 2026-12-22 (R264): the night's face is the test door's `&face=one` alone, and the printed map's drawing is
+  // loaded only when a level has one.
+  it("gives the night its face nowhere the plain page loads, and loads none of the printed map's drawing", () => {
+    expect([...graph].filter((f) => f.startsWith('src/game/paper/'))).toEqual([])
+    expect([...graph].filter((f) => !/^src\/core\/(paper\/survey|breach\/(nightFace|ownHands))\.ts$/.test(f) && /\bwith(Paper|NoScreen|Face)\(/.test(readFileSync(join(root, f), 'utf8')))).toEqual([])
+  })
+
   // The control screen and the turn of the chair are the running zoo's alone (R268).
   it('reaches none of the control screen or its art', () => {
     expect([...graph].filter((f) => /^src\/game\/control\/|^src\/core\/control\/|^src\/core\/data\/control\b|^src\/core\/view\/control|^src\/assets\/looks\/brochure\/response\//.test(f))).toEqual([])

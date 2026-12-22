@@ -21,7 +21,6 @@ import { distance } from '../geom/vec2.ts'
 import { cellX, cellY } from '../ids.ts'
 import { mapRaisedFor, openingKeycaps } from './opening.ts'
 import * as exact from '../geom/exactMath.ts'
-import { roomKeycaps } from './roomView.ts'
 import { wayViewOf } from './wayView.ts'
 
 /** The things done with a key after the opening, each taught once at the thing (`keycapsOf`). */
@@ -52,9 +51,6 @@ export function keycapsOf(act: BreachAct): Keycap[] {
     case 'bunker':
       return openingKeycaps(act)
     case 'crossing': {
-      // E at a keepers' gate, a hatch's wheel and the room's all-clear (roomView.ts roomKeycaps); none but on the one night.
-      const room = roomKeycaps(level, b)
-      if (room !== null) return room
       const target = b.holding?.target
       const held = target && 'relay' in target ? level.relays.find((r) => r.id === target.relay) : undefined
       const relay = held ?? relayInReach(level, b)

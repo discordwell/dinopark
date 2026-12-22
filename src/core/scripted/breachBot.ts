@@ -33,6 +33,9 @@ import { leadOf } from '../breach/lead.ts'
 import { believed, mapReading, radioPress, readerOf, wayGoal, type WayMind } from './mapReader.ts'
 import { roomsStep, type RoomsMind, type RoomsStep, type WayIn } from './roomsBot.ts'
 import * as exact from '../geom/exactMath.ts'
+import { usableOf } from '../breach/usable.ts'
+import { errandOf, HANDS_BOT, leverStand, pressAt, straightTo, withHands } from './ownHandsBot.ts'
+import { ARM } from '../data/ownHands.ts'
 
 // ---------------------------------------------------------------- the way, and what a person walks round
 
@@ -80,6 +83,8 @@ const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(
 
 /** Close enough to hold use at the relay: well inside the use range, or in the rules' own reach of it (R87: the box in front). */
 function atBox(level: BreachLevel, b: BreachState, cell: SiteCell, box: Vec2): boolean {
+  // lane/no-screen (R237): with its own hands, only with its hand on the bar.
+  if (b.hands !== undefined) return relayInReach(level, b)?.cell === cell
   return distance(b.player.at, box) <= PLAYER.useRangeMetres * BOT.useRangeShare || relayInReach(level, b)?.cell === cell
 }
 
@@ -162,6 +167,9 @@ export interface BotMind {
   readonly waysIn?: WayIn
   /** On ground with heights, the place it goes to that it last had in view, and when. */
   readonly saw?: { readonly cell: SiteCell; readonly at: number }
+  /** lane/no-screen: what its hands went to and since when, and what they gave up (ownHandsBot.ts). Absent: nothing. */
+  readonly errand?: { readonly key: string; readonly since: number }
+  readonly shunned?: readonly string[]
 }
 
 export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false, gawked: [], hissed: false, eye: FRESH_EYE, firedAt: -1 }
@@ -424,7 +432,7 @@ function shoot(act: BreachAct, actor: Actor, skill: number, p: Profile = BREACH_
   // R135 (1): a round meets the body only where the sight is up and down too: the hand puts it on the body's middle.
   const spine = spineOf(actor)
   const pitch = exact.atan2((spine.low + spine.high) / 2 + feetOf(act.level, actor) - feetOf(act.level, b.player) - eyeHeightOf(b.player), distance(b.player.at, actor.at))
-  return { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yaw), pitchDelta: pitch - b.player.pitch, fire: b.player.cooldown === 0 }
+  return { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yaw), pitchDelta: pitch - b.player.pitch, fire: b.player.cooldown === 0, ...(b.hands === undefined ? {} : { aim: true }) }
 }
 
 /**
@@ -585,7 +593,7 @@ export function nextBreachStep(
   // Round eight: the screen-only player takes its goal from what the screen shows (screenEye.ts).
   const screen = SCREEN_PROFILES.includes(profile) && b.opening === null && b.phase === 'crossing'
   const seen = screen ? look(act, mind.eye) : null
-  const nextMind: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt, ...(looked === undefined ? {} : { seen: looked }), ...(mind.way === undefined ? {} : { way: mind.way }), ...(mind.rooms === undefined ? {} : { rooms: mind.rooms }), ...(mind.waysIn === undefined ? {} : { waysIn: mind.waysIn }), ...(mind.saw === undefined ? {} : { saw: mind.saw }) }
+  const nextMind: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt, ...(looked === undefined ? {} : { seen: looked }), ...(mind.way === undefined ? {} : { way: mind.way }), ...(mind.rooms === undefined ? {} : { rooms: mind.rooms }), ...(mind.waysIn === undefined ? {} : { waysIn: mind.waysIn }), ...(mind.saw === undefined ? {} : { saw: mind.saw }), ...(mind.errand === undefined ? {} : { errand: mind.errand }), ...(mind.shunned === undefined ? {} : { shunned: mind.shunned }) }
   // Round twenty-two: the rack it turned aside for, kept till it is in or the rack is spent.
   const rackFor = mind.rackFor !== undefined && b.player.inside !== mind.rackFor && rackAt(level, b, mind.rackFor) > 0 ? mind.rackFor : undefined
   let next: BotMind = rackFor === undefined ? nextMind : { ...nextMind, rackFor }
@@ -594,7 +602,9 @@ export function nextBreachStep(
   const sightsOn = Math.max(mind.firedAt, threatSince < 0 ? -1 : threatSince + ticksOf(p.reactionSeconds))
   const settled = (input: FirstPersonInput): FirstPersonInput => (input.fire && sightsOn >= 0 && tick - sightsOn < ticksOf(p.settleSeconds) ? { ...input, fire: false } : input)
   const out = (given: FirstPersonInput) => {
-    const input = flaring(b, settled(given))
+    // lane/no-screen (R238): with its own hands it raises the gun, loads, and changes guns itself (ownHandsBot.ts).
+    const aimed = b.hands === undefined ? null : (b.actors.filter((a) => comes(b, a)).map((a) => distance(a.at, b.player.at)).sort((x, y) => x - y)[0] ?? null)
+    const input = withHands(b, flaring(b, settled(given)), aimed)
     const fired = input.fire ? { ...next, firedAt: tick } : next
     return { input, mind: input.fire && threat && !next.fought ? { ...fired, fought: true } : fired }
   }
@@ -626,7 +636,9 @@ export function nextBreachStep(
   const zone = ringed?.why === 'relay' ? level.relays.find((r) => r.cell === ringed.cell)?.zone : undefined
   const rooms: RoomsStep | null = b.rooms === undefined || b.phase !== 'crossing' ? null : roomsStep(level, b, mind.rooms, zone ?? null, mind.waysIn ?? 'any', urgent)
   if (rooms !== null) next = { ...next, rooms: rooms.mind }
-  const goal: Goal | null = rooms?.goal === undefined ? ringed : { at: rooms.goal.at, why: 'look', cell: rooms.goal.cell }
+  // lane/no-screen (R237): a lever is worked from before its box, not from any side of it (a night of rooms has none in the open).
+  const job = b.hands !== undefined && ringed?.why === 'relay' && b.rooms === undefined ? level.relays.find((r) => r.cell === ringed.cell) : undefined
+  const goal: Goal | null = rooms?.goal !== undefined ? { at: rooms.goal.at, why: 'look', cell: rooms.goal.cell } : ringed === null || job === undefined ? ringed : { ...ringed, at: leverStand(job) }
   // R59: a player who sneaks walks round the hunters' feeding grounds (keeping the tunnels open to it).
   const sneaking = b.reloads >= p.sneaksAfterDeaths
   const here = cellOfWorld(b.player.at, level.cellWorldMetres)
@@ -662,6 +674,25 @@ export function nextBreachStep(
   // the paper it stands, so it makes for a place as far off the goal as that, till the goal is in sight.
   const nb = knowsWhere || level.heights !== undefined ? b : believed(b, next.way)
   const strays = <G extends Goal>(g: G): G => (knowsWhere || level.heights === undefined || next.way === undefined ? g : { ...g, at: takenFor(level, g.at, next.way.offset) })
+  // lane/no-screen (R237, R238): with nothing coming, rounds lying near and a locker beside it are gone to and taken; and before the lever
+  // it has come to, it turns to it.
+  if (b.hands !== undefined && !threat) {
+    const errand = errandOf(level, b, mind.shunned)
+    if (errand !== null) {
+      const since = mind.errand?.key === errand.key ? mind.errand.since : tick
+      next = { ...next, errand: { key: errand.key, since }, ...(tick - since > ticksOf(HANDS_BOT.patienceSeconds) ? { shunned: [...(mind.shunned ?? []), errand.key] } : {}) }
+    }
+    const u = errand === null ? null : usableOf(level, b)
+    if (errand !== null) {
+      if (u?.kind === 'rounds' || u?.kind === 'rack') return out(pressAt(b, turn(b.player.yaw, yawTo(b.player.at, u.at))))
+      if (distance(b.player.at, errand.stand) <= 0.5) return out({ ...IDLE_INPUT, moveZ: 0.4, yawDelta: turn(b.player.yaw, yawTo(b.player.at, errand.at)) })
+      // The last steps straight to it, as a person takes them; the nav's cells are as wide as they are.
+      if (straightTo(level, b, errand.stand)) return out({ ...IDLE_INPUT, moveZ: Math.min(1, distance(b.player.at, errand.stand)), yawDelta: turn(b.player.yaw, yawTo(b.player.at, errand.stand)) })
+      return out(walkTo(level, b, { at: errand.stand, why: 'look', cell: cellOfWorld(errand.stand, level.cellWorldMetres) ?? here ?? level.door }, false, p))
+    }
+    const radio = level.way?.airfield.radio
+    if (radio !== undefined && goal?.why === 'look' && next.way?.radioed !== true && distance(b.player.at, radio) <= ARM.metres.radio) return out({ ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yawTo(b.player.at, radio)) })
+  }
   // Round nineteen (RACK): at a rack with rounds, nothing on it, it asks (use) when the rifle has room for them all or is low.
   const rack = rackInReach(level, b)
   const inRack = rack === null ? 0 : rackAt(level, b, rack)
@@ -808,7 +839,14 @@ export function nextBreachStep(
   // the skilled player 131 times). A first-timer learns this by dying.
   const guard = goal.why === 'relay' && b.rounds > 0 && b.reloads >= p.openFireAfterDeaths ? guardOf(level, b, goal.cell) : null
   if (guard) return out(shoot(act, guard, skill, p))
-  if (goal.why === 'relay' && atBox(level, b, goal.cell, goal.at)) return out(holdUse(b, goal.at))
+  // lane/no-screen (R237): the last steps to the lever it has come for, and its face to it (after it has thought of rounds: before that it went
+  // up to the lever and off for rounds, turn about, all night).
+  if (job !== undefined && !threat && relayInReach(level, b)?.id !== job.id) {
+    // Before it with the bar still out of reach, it goes up to it.
+    if (distance(b.player.at, goal.at) <= 0.5) return out({ ...IDLE_INPUT, moveZ: 0.4, yawDelta: turn(b.player.yaw, yawTo(b.player.at, job.box)) })
+    if (straightTo(level, b, goal.at)) return out({ ...IDLE_INPUT, moveZ: Math.min(1, distance(b.player.at, goal.at)), yawDelta: turn(b.player.yaw, yawTo(b.player.at, goal.at)) })
+  }
+  if (goal.why === 'relay' && atBox(level, b, goal.cell, goal.at)) return out(holdUse(b, job?.box ?? goal.at))
   // R59: sneaking, it walks round the hunters' feeding grounds (and may go under, r73, R65). Home with a pack coming, it runs.
   // R167 (2): stranded under the second fight, it runs (above), whatever it keeps its sprint for otherwise.
   return out(walkTo(level, nb, strays(goal), (home && coming && !p.sprintOnlyInStrike) || running, p, ...sneakRound(goal)))

@@ -139,12 +139,5 @@ export function startRoom(room: RoomLevel, tick: Tick): RoomNight {
   return { wheels: room.hatches.map(() => 0), hatches: room.hatches.map(() => ({ state: 'shut' as const, since: tick })), lever: 0, gates: room.hatches.map(() => null) }
 }
 
-// ---------------------------------------------------------------- the held pen (09 rule 3)
-
-// ---------------------------------------------------------------- one tick
-
-/** Whether you can work the lever from where you stand (in the room, before its panel). */
-export const atLever = (room: RoomLevel, player: PlayerState): boolean => player.underground !== null && distance(player.at, room.lever.at) <= ROOM.machineReachMetres
-
 /** 09 rule 7's window, from below: whether a living animal stands at a hatch (within ROOM.windowMetres of it, above). */
 export const watched = (hatch: Vec2, actors: readonly { readonly mode: string; readonly at: Vec2 }[]): boolean => actors.some((a) => a.mode !== 'dead' && distance(a.at, hatch) <= ROOM.windowMetres)

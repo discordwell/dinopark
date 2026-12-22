@@ -1,0 +1,217 @@
+/**
+ * home/paper-map, 2026-12-22 (R240, docs/design/round-12/paper-map.md): the printed map's survey (src/contract/paper.ts),
+ * taken from the night's own ground so that what is on the paper is where the player walks, and from the builder's park for
+ * what the night's rules do not carry: the names the player gave, which ways are the keepers' own, the towers.
+ *
+ * The park in its pristine state (the owner, 2026-12-19): fences whole, every pen as built, nothing the night left. What the
+ * night's ground does not have is not on it either: a keeper yard and the mammoths' staked plots stand by day only.
+ */
+import type { SiteCell } from '../../contract/ids.ts'
+import type { BreachAct } from '../../contract/game.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { PaperBuilding, PaperFence, PaperLine, PaperPen, PaperPlace, PaperRun, ParkPaper } from '../../contract/paper.ts'
+import type { FenceTier, PublicPark } from '../../contract/park.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
+import { gateInside } from '../../level/geometry.ts'
+import type { FbPark } from '../frontback/park.ts'
+import { isLane, isPath } from '../frontback/park.ts'
+import { SITE } from '../data/scale.ts'
+import { add, forward, normalize, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
+import { penCells } from '../park/footprint.ts'
+import { pavedLayout } from '../view/dressing.ts'
+import { groundOnPaper } from './ground.ts'
+
+const FENCE: Readonly<Record<FenceTier, PaperFence>> = { 1: 'wire', 2: 'electric', 3: 'moat' }
+
+/** The survey of the night's park as built. `built`: the builder's park it was cut from, where there is one. */
+export function surveyOf(level: BreachLevel, park: PublicPark, built?: FbPark): ParkPaper {
+  const m = level.cellWorldMetres
+  const centre = (c: SiteCell): Vec2 => cellCentreWorld(c, m)
+  const corner = (c: SiteCell): Vec2 => ({ x: cellX(c) * m, z: cellY(c) * m })
+  const terrain = (kind: string): Vec2[] => park.terrain.flatMap((t, i) => (t === kind ? [corner(i as SiteCell)] : []))
+
+  const hatches = (level.rooms ?? []).flatMap((r) => r.hatches)
+  const cleared = new Set(level.way?.cleared ?? [])
+  const fronts = park.views.filter((v) => v.kind !== 'glass' && !cleared.has(v.id as number))
+
+  const pens: PaperPen[] = park.pens.map((pen) => {
+    const cells = penCells(pen)
+    const own = built?.pens.find((p) => p.id === (pen.id as number))
+    const hatch = hatches.find((h) => h.pen === pen.id)
+    const door = gateInside(park, pen)
+    const gate = { at: scale(add(centre(door.inside), centre(door.outside)), 0.5), out: normalize(sub(centre(door.outside), centre(door.inside))) }
+    const view = fronts.find((v) => v.pen === pen.id)
+    return {
+      id: pen.id,
+      kind: 'pen',
+      outline: outlineOf(cells, m),
+      cells: cells.map(corner),
+      species: pen.species,
+      name: own?.name ?? null,
+      ...(pen.coat === undefined ? {} : { coat: pen.coat }),
+      fence: FENCE[pen.tier],
+      front: view === undefined ? null : { at: centre(view.cells[0]!), to: towardCells(view.cells[0]!, cells), tower: own?.tower !== undefined },
+      // Where the keepers have a gate of their own beside a hatch, the pen's big gate is for its animal.
+      gates: hatch === undefined ? [{ ...gate, for: 'keepers' }] : [{ at: hatch.gate.at, out: normalize(sub(hatch.gate.outside, hatch.gate.inside)), for: 'keepers' }, { ...gate, for: 'animals' }],
+      hatch: hatch?.at ?? null,
+    }
+  })
+  for (const g of park.grounds ?? [])
+    pens.push({
+      id: g.id,
+      kind: 'ground',
+      outline: outlineOf(g.cells, m),
+      cells: g.cells.map(corner),
+      species: built?.grounds.find((b) => b.id === g.id)?.species ?? (g.species === undefined || g.species === 'compy' ? 'velociraptor' : g.species),
+      name: g.name,
+      head: g.head,
+      fence: built?.grounds.find((b) => b.id === g.id)?.fence ?? 'electric',
+      front: null,
+      gates: groundGates(level, g),
+      hatch: null,
+    })
+
+  // The ways as they are paved at night: every paved cell joined to its paved neighbours.
+  const paved = pavedLayout(level, park)
+  const paths: PaperRun[] = []
+  const lanes: PaperRun[] = []
+  const wet = (c: SiteCell): boolean => built !== undefined && built.terrain[c] === 'water'
+  const guests = (c: SiteCell): boolean => (built === undefined ? true : isPath(built.kind[c]!))
+  for (const [cell, joins] of paved.joins)
+    for (const side of joins) {
+      if (side === 'west' || side === 'north') continue
+      const next = cellAt(cellX(cell) + (side === 'east' ? 1 : 0), cellY(cell) + (side === 'south' ? 1 : 0))!
+      const run = { a: centre(cell), b: centre(next), bridge: wet(cell) || wet(next) }
+      const keepers = built !== undefined && (isLane(built.kind[cell]!) || isLane(built.kind[next]!))
+      const solid = (c: SiteCell): boolean => paved.kind.get(c) === 'square'
+      ;((guests(cell) || solid(cell)) && (guests(next) || solid(next)) && !(keepers && (solid(cell) || solid(next))) ? paths : lanes).push(run)
+    }
+
+  const land = groundOnPaper(level)
+  return {
+    site: { width: SITE.width * m, height: SITE.height * m, cell: m },
+    pens,
+    paths: land?.paths ?? paths,
+    lanes: land?.lanes ?? lanes,
+    // The river as it runs, under its bridges too: the night's rules write a bridged cell as dry ground. Laid in a bed of its own, it is the land's.
+    water: land !== null ? [] : built === undefined ? terrain('water') : built.terrain.flatMap((t, i) => (t === 'water' ? [corner(i as SiteCell)] : [])),
+    trees: terrain('forest'),
+    rock: terrain('ridge'),
+    buildings: buildingsOf(level, park),
+    places: placesOf(level),
+    lines: [...linesOf(m), ...(land?.lines ?? [])],
+    ground: land?.ground ?? { banks: [], streams: [], cuts: [], yards: [], houses: [] },
+  }
+}
+
+/** The step from a cell to the nearest cell of a pen. */
+function towardCells(from: SiteCell, cells: readonly SiteCell[]): Vec2 {
+  const x = cellX(from)
+  const y = cellY(from)
+  const near = [...cells].sort((a, b) => Math.abs(cellX(a) - x) + Math.abs(cellY(a) - y) - Math.abs(cellX(b) - x) - Math.abs(cellY(b) - y) || a - b)[0]!
+  const [dx, dy] = [cellX(near) - x, cellY(near) - y]
+  return Math.abs(dx) >= Math.abs(dy) ? { x: Math.sign(dx), z: 0 } : { x: 0, z: Math.sign(dy) }
+}
+
+/** The gates in an open ground's fence: the gap between the two leaves the rules stand there (`groundFence:<id>:gate:<outside>:a|b`). */
+function groundGates(level: BreachLevel, ground: NonNullable<PublicPark['grounds']>[number]): PaperPen['gates'] {
+  const m = level.cellWorldMetres
+  const own = new Set<number>(ground.cells)
+  const out: { at: Vec2; out: Vec2; for: 'keepers' | 'guests' }[] = []
+  const put = (outside: SiteCell): void => {
+    const inside = [cellAt(cellX(outside) - 1, cellY(outside)), cellAt(cellX(outside) + 1, cellY(outside)), cellAt(cellX(outside), cellY(outside) - 1), cellAt(cellX(outside), cellY(outside) + 1)].find((c) => c !== null && own.has(c))
+    if (inside === undefined || inside === null) return
+    const [a, b] = [cellCentreWorld(inside, m), cellCentreWorld(outside, m)]
+    const at = scale(add(a, b), 0.5)
+    if (out.some((g) => g.at.x === at.x && g.at.z === at.z)) return
+    out.push({ at, out: normalize(sub(b, a)), for: outside === ground.front ? 'guests' : 'keepers' })
+  }
+  put(ground.front)
+  if (ground.back !== null) put(ground.back)
+  const leaf = new RegExp(`^groundFence:${ground.id}:gate:(\\d+):a$`)
+  for (const c of level.geometry.colliders) {
+    const gate = leaf.exec(c.id)
+    if (gate) put(Number(gate[1]) as SiteCell)
+  }
+  return out
+}
+
+/** The closed outline round a set of joined cells, clockwise, corners only. */
+export function outlineOf(cells: readonly SiteCell[], m: number): Vec2[] {
+  const own = new Set<number>(cells)
+  const has = (x: number, y: number): boolean => {
+    const c = cellAt(x, y)
+    return c !== null && own.has(c)
+  }
+  // Each outer edge from its start, walked with the cells on its right hand.
+  const next = new Map<string, (readonly [number, number])[]>()
+  const edge = (ax: number, ay: number, bx: number, by: number): void => void next.set(`${ax},${ay}`, [...(next.get(`${ax},${ay}`) ?? []), [bx, by]])
+  for (const c of cells) {
+    const [x, y] = [cellX(c), cellY(c)]
+    if (!has(x, y - 1)) edge(x, y, x + 1, y)
+    if (!has(x + 1, y)) edge(x + 1, y, x + 1, y + 1)
+    if (!has(x, y + 1)) edge(x + 1, y + 1, x, y + 1)
+    if (!has(x - 1, y)) edge(x, y + 1, x, y)
+  }
+  const first = Math.min(...cells)
+  const start: readonly [number, number] = [cellX(first as SiteCell), cellY(first as SiteCell)]
+  const ring: (readonly [number, number])[] = []
+  let at = start
+  let from: readonly [number, number] = [0, 0]
+  do {
+    const ways = next.get(`${at[0]},${at[1]}`)!
+    // Where two cells touch at a corner alone, the way that turns right stays round the same cell.
+    const to = ways.length === 1 ? ways[0]! : (ways.find(([x, y]) => from[0] * (y - at[1]) - from[1] * (x - at[0]) > 0) ?? ways[0]!)
+    const step: readonly [number, number] = [to[0] - at[0], to[1] - at[1]]
+    if (step[0] !== from[0] || step[1] !== from[1]) ring.push(at)
+    from = step
+    at = to
+  } while (at[0] !== start[0] || at[1] !== start[1])
+  return ring.map(([x, y]) => ({ x: x * m, z: y * m }))
+}
+
+function buildingsOf(level: BreachLevel, park: PublicPark): PaperBuilding[] {
+  const m = level.cellWorldMetres
+  const size = (asset: Parameters<typeof assetSpec>[0]): Vec2 => ({ x: assetSpec(asset).size[0], z: assetSpec(asset).size[2] })
+  // The visitor center and the laboratory stand on the middle of their two by two cells, their fronts to the south.
+  const square = (c: SiteCell): Vec2 => ({ x: (cellX(c) + 1) * m, z: (cellY(c) + 1) * m })
+  const south: Vec2 = { x: 0, z: 1 }
+  return [
+    { key: 'visitorCenter', kind: 'visitorCenter', at: square(park.visitorCenter), size: size('building.visitor-center'), door: south },
+    { key: 'laboratory', kind: 'laboratory', at: square(park.lab), size: size('building.lab'), door: south },
+    { key: 'controlRoom', kind: 'controlRoom', at: cellCentreWorld(level.bunker, m), size: size('building.bunker'), door: normalize(sub(cellCentreWorld(level.door, m), cellCentreWorld(level.bunker, m))) },
+    { key: 'shelter', kind: 'shelter', at: cellCentreWorld(level.strongpoint, m), size: size('building.strongpoint'), door: normalize(sub(cellCentreWorld(level.strongpointStep, m), cellCentreWorld(level.strongpoint, m))) },
+    ...(level.closedCenters ?? []).map((c): PaperBuilding => ({ key: `controlRoom:${c.corner}`, kind: 'controlRoom', at: cellCentreWorld(c.door, m), size: size('building.bunker'), door: normalize(sub(cellCentreWorld(c.step, m), cellCentreWorld(c.door, m))) })),
+    ...level.stations.filter((s) => s.cell !== level.strongpoint).map((s): PaperBuilding => ({ key: `station:${s.cell}`, kind: 'station', at: cellCentreWorld(s.cell, m), size: size('station.security'), door: south })),
+  ]
+}
+
+/** The town's gate, the airfield's apron and the guard post, where the map's night stands them; none on a night without one. */
+function placesOf(level: BreachLevel): PaperPlace[] {
+  const way = level.way
+  if (way === undefined) return []
+  const { wrecks, at } = way.airfield
+  // The apron lies where the wrecks were found on it, before the shelter's door.
+  const apron = wrecks.length === 0 ? at : scale(wrecks.reduce((t, w) => add(t, w.at), { x: 0, z: 0 }), 1 / wrecks.length)
+  return [
+    { kind: 'townGate', at: way.town.gate.at, front: forward(way.town.gate.yaw) },
+    { kind: 'airfield', at: apron, front: normalize(sub(apron, at)) },
+    { kind: 'guardPost', at: way.checkpoint.desk, front: forward(way.checkpoint.facing) },
+  ]
+}
+
+/** The wall round the park. */
+function linesOf(m: number): PaperLine[] {
+  const [w, h] = [SITE.width * m, SITE.height * m]
+  return [{ kind: 'parkWall', at: [{ x: 0, z: 0 }, { x: w, z: 0 }, { x: w, z: h }, { x: 0, z: h }, { x: 0, z: 0 }], width: 1 }]
+}
+
+/**
+ * The printed map put in the level for the hands to hold (`withFace`, src/core/breach/nightFace.ts); a night without the map's
+ * night is left as it is. It changes no rule: nothing reads it but the view.
+ */
+export function withPaper(act: BreachAct, built?: FbPark): BreachAct {
+  if (act.level.way === undefined) return act
+  return { ...act, level: { ...act.level, paper: surveyOf(act.level, act.park, built) } }
+}

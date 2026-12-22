@@ -10,15 +10,16 @@ import type { Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomMove, RoomsNight, ZoneHatch, ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import { HUNTER_SIGHT } from '../data/animals.ts'
-import { ALL_CLEAR, HATCH_PEEK, HATCH_WATCH, KEEPER_EARS, KEEPER_GATE, ROOM, ROOM_MOVES } from '../data/room.ts'
+import { ALL_CLEAR, HATCH_PEEK, HATCH_WATCH, KEEPER_EARS, ROOM, ROOM_MOVES } from '../data/room.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { add, distance, forward, lerp, scale, type Vec2 } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import { mend } from './hits.ts'
-import { atLever, startRoom } from './room.ts'
+import { startRoom } from './room.ts'
 import { doorsMoved } from './roomDoors.ts'
-import { hatchOfPen, holderOf, inTheRoom, keptPenOf, zoneBelow } from './roomPlace.ts'
+import { type HatchAt, hatchesOf, holderOf, inTheRoom, keptPenOf, zoneBelow } from './roomPlace.ts'
 import { packsInEarshot, socketsDone, socketsOf } from './power.ts'
+import { usableOf, type UsableFrom } from './usable.ts'
 import { IGNORING } from './animals/step.ts'
 import { sprung, standGuard, startMinds } from './animals/prowl.ts'
 import { groundAt } from '../ground/world.ts'
@@ -38,42 +39,13 @@ export function startRooms(rooms: readonly ZoneRoom[], tick: Tick): RoomsNight {
 const withZone = (n: RoomsNight, z: number, to: Partial<ZoneNight>): RoomsNight => ({ ...n, zones: n.zones.map((x, i) => (i === z ? { ...x, ...to } : x)) })
 const at = <T>(list: readonly T[], i: number, to: T): readonly T[] => list.map((x, k) => (k === i ? to : x))
 
-// ---------------------------------------------------------------- what is in reach
-
-export interface HatchAt { readonly zone: number; readonly hatch: number; readonly h: ZoneHatch }
-
-const each = (level: Zoned): HatchAt[] => level.rooms.flatMap((r, zone) => r.hatches.map((h, hatch) => ({ zone, hatch, h })))
-const reachable = new WeakMap<BreachLevel, HatchAt[]>()
-const hatchesOf = (level: Zoned): HatchAt[] => {
-  let all = reachable.get(level)
-  if (all === undefined) reachable.set(level, (all = each(level)))
-  return all
-}
-
-/** The hatch whose wheel you can work from its pen, or whose ladder you stand at the foot of; null with none. */
-export function hatchAt(level: BreachLevel, player: Pick<PlayerState, 'at' | 'underground'>): HatchAt | null {
-  if (!roomsOn(level)) return null
-  const below = player.underground === null ? null : hatchOfPen(level, player.underground)
-  const near = hatchesOf(level).filter((x) => (player.underground === null || x.zone === below?.zone) && distance(player.at, x.h.at) <= ROOM.reachMetres)
-  return near.sort((a, b) => distance(player.at, a.h.at) - distance(player.at, b.h.at))[0] ?? null
-}
-
-/** The keeper's gate you stand at, either side of its fence; null with none (an empty pen's is bent open, a broken fence has none). */
-export function gateAt(level: BreachLevel, player: Pick<PlayerState, 'at' | 'underground'>): HatchAt | null {
-  if (!roomsOn(level) || player.underground !== null) return null
-  return hatchesOf(level).find((x) => x.h.fence === 'whole' && x.h.hold !== 'out' && distance(player.at, x.h.gate.at) <= KEEPER_GATE.reachMetres) ?? null
-}
-
-/** The zone whose all-clear you can wind from where you stand: in its room, at the machine, not signalled yet. */
-export function machineAt(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>): number | null {
-  if (!roomsOn(level) || b.rooms === undefined) return null
-  const z = hatchOfPen(level, b.player.underground)?.zone
-  return z !== undefined && atLever(level.rooms[z]!, b.player) && b.rooms.zones[z]!.thrownAt === undefined ? z : null
-}
-
 /** Whether use held this tick works something of a room, or a move is on: the hands are busy and the gun does not fire. */
-export const roomsHold = (level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>, use: boolean): boolean =>
-  b.rooms !== undefined && (b.rooms.move !== undefined || b.rooms.peek !== undefined || (use && (hatchAt(level, b.player) !== null || gateAt(level, b.player) !== null || machineAt(level, b) !== null)))
+export function roomsHold(level: BreachLevel, b: UsableFrom, use: boolean): boolean {
+  if (b.rooms === undefined) return false
+  if (b.rooms.move !== undefined || b.rooms.peek !== undefined) return true
+  const works = use ? usableOf(level, b)?.kind : undefined
+  return works === 'gate' || works === 'wheel' || works === 'ladder' || works === 'crank'
+}
 
 /** On a ladder, under a lid or in a gate your feet are not your own: the look is. */
 export const roomsInput = (b: Pick<BreachState, 'rooms'>, input: FirstPersonInput): FirstPersonInput =>
@@ -162,7 +134,9 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
   }
 
   // ---- a keeper's gate
-  const gate = pressed ? gateAt(level, s.player) : null
+  // The one thing your free hand is at (usable.ts): E works that and nothing else.
+  const works = asked.use ? usableOf(level, { ...s, rooms: n }) : null
+  const gate = pressed && works?.kind === 'gate' ? works.x : null
   if (gate !== null) {
     const g = gate.h.gate
     const inside = distance(s.player.at, g.inside) < distance(s.player.at, g.outside)
@@ -174,7 +148,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
   }
 
   // ---- a hatch
-  const x = asked.use ? hatchAt(level, s.player) : null
+  const x = works?.kind === 'wheel' || works?.kind === 'ladder' ? works.x : null
   if (x !== null) {
     const zone = n.zones[x.zone]!
     const hatch = zone.hatches[x.hatch]!
@@ -331,7 +305,8 @@ function sprungOn(level: Zoned, given: BreachState, x: HatchAt, events: GameEven
  */
 export function windAllClear(level: BreachLevel, b: BreachState, use: boolean, events: GameEvent[]): BreachState {
   if (!roomsOn(level) || b.rooms === undefined) return b
-  const here = use && b.rooms.move === undefined && b.rooms.peek === undefined ? machineAt(level, b) : null
+  const works = use ? usableOf(level, b) : null
+  const here = works?.kind === 'crank' ? works.zone : null
   let s = b
   b.rooms.zones.forEach((zone, z) => {
     if (zone.thrownAt !== undefined || (z !== here && zone.lever === 0)) return

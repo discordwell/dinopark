@@ -15,6 +15,7 @@ import { distance, type Vec2 } from '../../core/geom/vec2.ts'
 import { OPENING, OPENING_PLAN } from '../../core/data/opening.ts'
 import { openingPoint } from '../../core/breach/opening.ts'
 import { breathingOf } from '../../core/breach/breath.ts'
+import { faced } from '../../core/breach/nightFace.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, ISLAND_BED, RAIN, WALLED } from '../../core/data/sound.ts'
 import { lineOfSight } from '../../core/geom/ray.ts'
@@ -135,7 +136,7 @@ export type SoundScene =
    */
   | { readonly kind: 'hold'; readonly animals?: readonly HeardAnimal[] }
   /** The dome and the tunnel after the claw: the claw's animal and the raptor, where they are. */
-  | { readonly kind: 'room'; readonly animals: readonly HeardAnimal[]; readonly breathing?: Breathing }
+  | { readonly kind: 'room'; readonly animals: readonly HeardAnimal[]; readonly breathing?: Breathing; readonly speaks?: true }
   /** Outside at night. */
   | {
       readonly kind: 'night'
@@ -154,6 +155,8 @@ export type SoundScene =
       /** The nearest living hunter, in metres (Infinity with none). */
       readonly hunterMetres: number
       readonly visitorCenter: Vec2 | null
+      /** The dead lamps' posts within `POSTS_METRES` of you, for the drowned speaker (hush.ts). */
+      readonly posts?: readonly Vec2[]
       /** The animals that have fallen, so a death is heard in the voice of the one that died. */
       readonly fallen?: readonly HeardAnimal[]
       /** R89, R91: the animals eating with their heads down, a pack as one (feeding.ts). */
@@ -166,6 +169,8 @@ export type SoundScene =
       readonly hurt?: number
       /** R224: your breathing as you run and as you get your breath back (winded.ts); absent at ease. */
       readonly breathing?: Breathing
+      /** R264: the night with a face (nightFace.ts): its recordings are fetched as it begins (R239, speech.ts), and it says less (R244, hush.ts). Absent: today's night. */
+      readonly speaks?: true
       /** Sound eight, R152: the way out from the frame every door relay is on; sound nine: the helicopter's flight in (wayOut.ts). */
       readonly wayOut?: Flight
       readonly solo?: NightPart
@@ -264,7 +269,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
       const coming = o.raptorFramed === undefined ? undefined : comingOf(Math.max(0, distance(o.raptor.at, b.player.at) - OPENING.raptorReachMetres) / OPENING.raptorSpeed, o.raptorFramed)
       inside.push({ ...animal(o.raptor.at, o.raptor.kind), key: 'opening:raptor', ...(coming !== undefined ? { coming } : {}) })
     }
-    return { kind: 'room', animals: inside, ...breathOfYou(b) }
+    return { kind: 'room', animals: inside, ...breathOfYou(b), ...(faced(b) ? { speaks: true as const } : {}) }
   }
   const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => actorHeard(a, b.attention[a.id], b.tick, b.player.at))
   const fallen: HeardAnimal[] = b.actors.filter((a) => a.mode === 'dead').map((a) => animal(a.at, a.kind))
@@ -313,6 +318,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   return {
     kind: 'night',
     tick: b.tick as number,
+    ...(faced(b) ? { speaks: true as const } : {}),
     ...(RAIN.on ? { rain: true } : {}),
     player: p,
     // Branch home/room-art: under the ground, the steel walk of a tunnel and the room's concrete.
@@ -320,6 +326,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     animals,
     hunterMetres,
     visitorCenter: cellCentreWorld(game.park.visitorCenter, level.cellWorldMetres),
+    ...postsNear(view, p),
     fallen,
     feeding: [...eating.values()].map(({ key, at, kind }) => ({ key, at, kind })),
     ...holdOf(game),
@@ -342,6 +349,14 @@ function wayOutOf(shelter: Vec2, view: ScreenView | null): Flight {
   const entities = view?.screen === 'firstPerson' ? view.view.entities : []
   const heli = entities.find((e) => e.asset === 'vehicle.helicopter')
   return padOf(heli?.at ?? { x: shelter.x, y: 0, z: shelter.z }, entities.find((e) => e.asset === 'building.strongpoint')?.facing ?? 0)
+}
+
+const POSTS_METRES = 24
+/** The dead lamps near you, from the frame's lamps; nothing with none, or with no frame. */
+function postsNear(view: ScreenView | null, player: Vec2): { readonly posts?: readonly Vec2[] } {
+  if (view?.screen !== 'firstPerson') return {}
+  const posts = view.view.lamps.filter((l) => !l.on && Math.abs(l.at.x - player.x) < POSTS_METRES && Math.abs(l.at.z - player.z) < POSTS_METRES).map((l) => ({ x: l.at.x, z: l.at.z }))
+  return posts.length > 0 ? { posts } : {}
 }
 
 /** Round three, R115: the hold counting this tick, if any: at a relay its box and its progress over its whole hold. */

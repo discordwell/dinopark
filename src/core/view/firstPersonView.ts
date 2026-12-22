@@ -29,11 +29,12 @@ import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { GATE_LEAF, placeVariant } from './placeName.ts'
+import { withoutScreen } from './ownHands.ts'
 import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
 import { fromGateFrame, leavingFor } from '../breach/gateLeave.ts'
 import { breathingOf } from '../breach/breath.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
-import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomGrip, roomHoldShare, roomMoments, roomViewOf, zonePen } from './roomView.ts'
+import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomMoments, roomViewOf, zonePen } from './roomView.ts'
 import { landFrame, landScenery } from './landView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
@@ -639,7 +640,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // Map night round four (R208): none of it in front of the town gate's names.
   // At the bodies' rejoin (WORDS_CLEAR): nor where it can hide a place's name.
   const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p, e) => inArea(level, p) || (way !== undefined && (beforeTheGatesName(way, p) || hidesAName(way, e.asset, p, e.scale) || inTheGatesWay(way, p))))
-  return landScenery(level, { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens, animals: level.animals, life, ...(plan ? { plan } : {}) })
+  return landScenery(level, { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens, animals: level.animals, life, ...(plan ? { plan } : {}), ...(level.paper === undefined ? {} : { paper: level.paper }) })
 }
 
 /**
@@ -1586,6 +1587,8 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   // lane/way, 2026-12-19 (src/contract/way.ts): the map's night's events, sent only under it.
   mapUp: true, mapDown: true, checkpoint: true, rings: true, wrecksFound: true, gateShut: true, radio: true, lockdown: true, gateOpens: true, gatePassed: true, gateCloses: true, gateSlams: true, gateStruck: true, rifleTaken: true, drawn: true, points: true,
   // lane/room, 2026-12-20 (src/contract/room.ts): the room's events, sent only under it.
+  // lane/no-screen, 2026-12-22 (R238): your own hands, and rounds taken from the ground.
+  hands: true, roundsTaken: true,
   wheel: true, hatchAjar: true, hatchDown: true, hatchUp: true, keeperGate: true, roomEntered: true, leverHold: true, leverThrown: true,
   // home/rooms: every zone's rooms' own.
   clearSiren: true, clearFalls: true, allClear: true, stirs: true, wakes: true, roomDoor: true, watches: true,
@@ -1683,7 +1686,8 @@ export function tracerFrom(muzzle: Vec3, end: Vec3): { at: Vec3; facing: number;
 
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   warmLeads(act)
-  return openingFrame(act, landFrame(act.level, act.breach, parkFrame(act, events)))
+  // lane/no-screen (R237): with your own hands, nothing over the picture; every other night's frame is as it was.
+  return withoutScreen(act, openingFrame(act, landFrame(act.level, act.breach, parkFrame(act, events))), events)
 }
 
 /**
@@ -2021,10 +2025,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // The owner, 2026-12-19 (Addendum 14, "the guard who saves you": the scene plays with your hands in the frame; art/guard
     // 952d9935: "Keep the player's normal ready carry ... bypass the defended HANDS.drop"): a man taking a hit for you no
     // longer lowers your hands; they stay as they are, at the ready with the animal near, and yours to use.
-    // Branch home/room-art: on a hatch's wheel and the all-clear's crank the hand goes round with it; 
-    const grip = b.holding === null ? roomGrip(level, b) : null
     const held = heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding === null ? null : (holdShare(level, b) ?? 0), firing, b.armed ? (way?.gun ?? 'rifle') : null, b.rounds, ready ? 0 : HANDS.drop)
-    entities.push(...held.map((e) => (grip !== null && e.key === 'held:hands' ? { ...e, clip: 'turn' as ClipName, clipTime: grip } : e)))
+    entities.push(...held)
   }
 
   // R79: a lit station (its panes, its post and its ammunition locker outside) while it has power, else
@@ -2094,7 +2096,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // lane/way (08 section 3.3): under the map's night, what the gun in your hands holds (the pistol's, until a rack's rifle).
     roundsMax: b.armed ? gunHolds(b) : 0,
     // R207: the slung gun's rounds beside them.
-    ...(b.armed && b.mapNight?.holstered !== undefined ? { holstered: { ...b.mapNight.holstered, max: gunHolds({ mapNight: { ...b.mapNight, gun: b.mapNight.holstered.gun } }) } } : {}),
+    ...(b.armed && b.mapNight?.holstered !== undefined ? { holstered: { ...b.mapNight.holstered, max: gunHolds({ ...(b.hands === undefined ? {} : { hands: b.hands }), mapNight: { ...b.mapNight, gun: b.mapNight.holstered.gun } }) } } : {}),
     detail: detailRows(act),
     prompt: promptOf(act),
     // A hold's share as a bar under the crosshair: the gate's, and (look's ask of 2026-12-18 07:48Z, both

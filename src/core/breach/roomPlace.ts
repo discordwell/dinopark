@@ -4,11 +4,11 @@
  * spawn and the player's walk read it without the rooms' rules.
  */
 import type { PackId, PenId, SiteCell } from '../../contract/ids.ts'
-import type { PlayerState } from '../../contract/breach.ts'
+import type { BreachState, PlayerState } from '../../contract/breach.ts'
 import { cellX, cellY } from '../ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomHatch, RoomLevel, RoomsNight, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
-import { HOLDER, PEN_WAYS, ROOM } from '../data/room.ts'
+import { HOLDER, KEEPER_GATE, PEN_WAYS, ROOM } from '../data/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { furnitureBoxes } from './roomFurniture.ts'
@@ -196,4 +196,39 @@ export function penSquare(cells: readonly SiteCell[], m: number): Bounds {
   const xs = cells.map(cellX)
   const ys = cells.map(cellY)
   return { min: { x: Math.min(...xs) * m, z: Math.min(...ys) * m }, max: { x: (Math.max(...xs) + 1) * m, z: (Math.max(...ys) + 1) * m } }
+}
+
+// ---------------------------------------------------------------- what is in reach of a hand (usable.ts, rooms.ts)
+
+export interface HatchAt { readonly zone: number; readonly hatch: number; readonly h: ZoneHatch }
+
+const hatches = new WeakMap<readonly ZoneRoom[], HatchAt[]>()
+/** Every hatch of the night's zones. */
+export function hatchesOf(level: Pick<BreachLevel, 'rooms'>): readonly HatchAt[] {
+  if (level.rooms === undefined) return []
+  let all = hatches.get(level.rooms)
+  if (all === undefined) hatches.set(level.rooms, (all = level.rooms.flatMap((r, zone) => r.hatches.map((h, hatch) => ({ zone, hatch, h })))))
+  return all
+}
+
+type You = Pick<PlayerState, 'at' | 'underground'>
+
+/** The hatch whose wheel you can work from its pen, or whose ladder you stand at the foot of; null with none. */
+export function hatchAt(level: BreachLevel, player: You): HatchAt | null {
+  const below = player.underground === null ? null : hatchOfPen(level, player.underground)
+  const near = hatchesOf(level).filter((x) => (player.underground === null || x.zone === below?.zone) && distance(player.at, x.h.at) <= ROOM.reachMetres)
+  return near.sort((a, b) => distance(player.at, a.h.at) - distance(player.at, b.h.at))[0] ?? null
+}
+
+/** The keeper's gate you stand at, either side of its fence; null with none (an empty pen's is bent open, a broken fence has none). */
+export function gateAt(level: BreachLevel, player: You): HatchAt | null {
+  if (player.underground !== null) return null
+  return hatchesOf(level).find((x) => x.h.fence === 'whole' && x.h.hold !== 'out' && distance(player.at, x.h.gate.at) <= KEEPER_GATE.reachMetres) ?? null
+}
+
+/** The zone whose all-clear you can wind from where you stand: in its room, at the machine, not signalled yet. */
+export function machineAt(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>): number | null {
+  if (level.rooms === undefined || b.rooms === undefined) return null
+  const z = hatchOfPen(level, b.player.underground)?.zone
+  return z !== undefined && distance(b.player.at, level.rooms[z]!.lever.at) <= ROOM.machineReachMetres && b.rooms.zones[z]!.thrownAt === undefined ? z : null
 }

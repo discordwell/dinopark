@@ -35,6 +35,9 @@ The clock moves only when you act.
 a socket. When the sockets are full the door opens: walk in and, if asked, choose `escape` or `contain`. Under
 `--way=map` the shelter never opens; the way out is the town's gate.
 
+`--face=one` with `--way=map` is the night with no screen (R237, R238): the verbs `aim` and `hip` raise and lower the gun, `open` and `shut`
+hold and let go the cylinder, `swap` changes guns, and use works only what the hand has gone out to. `batch.ts` takes it too.
+
 - `op=look`: what you perceive now.
 - `op=act&do=<verbs>&ms=<n>` (or `ticks=`, 30 a second): steps exactly that long (default 1 s), then looks.
 - `op=map`: the held map as a grid with its key. Raise it first (`do=raise`).

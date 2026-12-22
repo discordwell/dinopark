@@ -14,6 +14,14 @@ describe('the plain words for what is heard', () => {
     expect(names.filter((name) => heardWords(name) === null)).toEqual([])
   })
 
+  it('has words for every sound an animal near you makes, the growl that comes before a bite first', () => {
+    // A player in step mode was given `animal.growl` and `animal.prowl` as bare names all night (R265).
+    const said = ['engine.ts', 'coming.ts'].flatMap((f) => readFileSync(`src/game/sound/${f}`, 'utf8').match(/'animal\.[a-z.]+(?::[a-z]+)?'/g) ?? [])
+    const names = [...new Set(said.map((name) => name.slice(1, -1)))]
+    expect(names).toEqual(expect.arrayContaining(['animal.growl', 'animal.growl:held', 'animal.prowl']))
+    expect(names.filter((name) => heardWords(name) === null)).toEqual([])
+  })
+
   it('says a kind by its name and a held sound ending as its end', () => {
     expect(heardWords('animal.hiss:rattle')).toBe(heardWords('animal.hiss'))
     expect(heardWords('animal.feed:stop')).toBe(`${heardWords('animal.feed')}, stopping`)
