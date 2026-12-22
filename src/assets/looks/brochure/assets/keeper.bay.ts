@@ -5,7 +5,7 @@ import patient from './animal.triceratops.ts'
 // The treatment bay behind its glass, eight metres along the room's wall and five deep: the one white place down here. A
 // young triceratops hangs in a canvas sling from a hoist, put to sleep before anything went wrong upstairs and asleep
 // still, its feet just off the tiles, breathing. Origin on the glass line at the floor, the room at +Z.
-const white = '#c9d6cb'
+const white = '#dde6da'
 const tileLine = '#9fb1a6'
 const canvas = '#b9a476'
 export default define('keeper.bay', (press) => {
@@ -42,7 +42,7 @@ export default define('keeper.bay', (press) => {
   m.box(K.bone, 2.93, 2.02, 0.05, 0.42, 0.13, 0.02)
   m.box(K.bone, 2.93, 2.02, 0.052, 0.13, 0.42, 0.02)
   m.surface = tile.armour
-  for (const [x, w] of [[-3.75, 0.24], [-3.35, 0.08], [0.95, 0.2], [1.25, 0.07]] as const) m.quad('#dbeadf', [x, 0.95, 0.03], [x + w, 0.95, 0.03], [x + w + 0.5, 2.0, 0.03], [x + 0.5, 2.0, 0.03])
+  for (const [x, w] of [[-3.75, 0.16], [-3.45, 0.06], [1.05, 0.13], [1.28, 0.05]] as const) m.quad('#6f8a80', [x, 0.95, 0.03], [x + w, 0.95, 0.03], [x + w + 0.5, 2.0, 0.03], [x + 0.5, 2.0, 0.03])
   m.surface = tile.enamel
   // The hoist: a beam on two frames, the travelling block, four chains, the canvas.
   for (const x of [-3.2, 2.7]) {
@@ -56,10 +56,15 @@ export default define('keeper.bay', (press) => {
     m.box(K.iron, x, 3.45, -2.7, 0.12, 0.14, 2.1)
     for (const s of [-1, 1]) {
       m.beam(K.iron, [x, 3.9, -2.7], [x, 3.48, -2.7 + s * 0.95], 0.05)
-      m.beam(canvas, [x, 3.42, -2.7 + s * 0.95], [x, 1.7, -2.7 + s * 0.72], 0.05, 0.3)
+      m.beam(canvas, [x, 3.42, -2.7 + s * 0.95], [x, 1.7, -2.7 + s * 0.74], 0.2, 0.04)
     }
-    m.box(canvas, x, 0.98, -2.7, 0.44, 0.07, 1.3)
-    for (const s of [-1, 1]) m.beam(canvas, [x, 1.7, -2.7 + s * 0.72], [x, 0.98, -2.7 + s * 0.6], 0.06, 0.4)
+    // The band under it, wide on the flank, its edge stitched dark.
+    m.box(canvas, x, 0.93, -2.7, 0.56, 0.07, 1.3)
+    for (const s of [-1, 1]) {
+      m.beam(canvas, [x, 1.74, -2.7 + s * 0.74], [x, 0.93, -2.7 + s * 0.66], 0.56, 0.04)
+      m.beam('#8a7850', [x - 0.24, 1.72, -2.7 + s * 0.77], [x - 0.24, 0.95, -2.7 + s * 0.69], 0.04, 0.02)
+      m.beam('#8a7850', [x + 0.24, 1.72, -2.7 + s * 0.77], [x + 0.24, 0.95, -2.7 + s * 0.69], 0.04, 0.02)
+    }
   }
   // Bags and lines, the monitor on its trolley, the operating lamp, the bottles.
   m.box(K.iron, 1.7, 1.7, -1.0, 0.07, 3.3, 0.07)
@@ -105,4 +110,4 @@ export default define('keeper.bay', (press) => {
   })
   bay.setPose('idle', 0)
   return bay
-}, () => [[-1.6, 4.2, -1.9, 5], [1.4, 4.2, -1.9, 5]])
+}, () => [[-1.7, 3.9, -1.7, 9], [1.3, 3.9, -1.7, 9]])
