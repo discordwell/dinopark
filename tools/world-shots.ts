@@ -63,6 +63,14 @@ await driveBuild(3000, async (page, url) => {
     }, { eye: { x, z, y, yaw, pitch: -0.03 }, wait: until - gone })
     gone = Math.max(gone, until)
     await page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 85 })
-    console.log(name)
+    // What the frame cost: its draws and triangles, and a frame's time on this machine over ten (to set beside the same place on another ground).
+    const cost = await page.evaluate(() => {
+      const w = window as unknown as { __fpCost?: () => { calls: number; triangles: number } }
+      const from = performance.now()
+      for (let i = 0; i < 10; i++) window.__dino!.step(1 / 30)
+      return { ...(w.__fpCost?.() ?? { calls: -1, triangles: -1 }), ms: (performance.now() - from) / 10 }
+    })
+    gone += 10 / 30
+    console.log(`${name}: ${cost.calls} draws, ${cost.triangles} triangles, ${cost.ms.toFixed(0)} ms a frame here`)
   }
 })

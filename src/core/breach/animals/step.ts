@@ -460,7 +460,7 @@ function searchRound(t: Tick, a: Actor, relay: Vec2): Actor {
   const turn = ((t.input.tick as number) / TICK_HZ) * ((RELAY_SEARCH.turnDegreesPerSecond * Math.PI) / 180) + share * 2 * Math.PI
   if (a.sent !== undefined && farOver(t, a.at, relay)) return walkOver(t, a, a.sent)
   const spot = { x: relay.x + exact.sin(turn) * RELAY_SEARCH.circleMetres, z: relay.z + exact.cos(turn) * RELAY_SEARCH.circleMetres }
-  return walkTo(t, a, spot, speedOf(a.kind))
+  return walkTo(t, a, spot, roundWalked(t.level, a.pack, false) === null ? speedOf(a.kind) : PROWL.catchUp)
 }
 
 /** R72: a small one runs straight away from the loud act it heard, for `SMALL.scatterSeconds`. */
@@ -602,8 +602,14 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       if (attentionOf(t, a).state === 'ignoring') return { ...a, mode: 'feeding', timer: 0 }
       return a.timer - dt <= EPSILON ? { ...a, mode: 'stalk', timer: 0 } : { ...a, timer: a.timer - dt }
     case 'stalk': {
-      if (attentionOf(t, a).state === 'ignoring') return { ...a, mode: 'feeding', timer: 0 }
-      if (attentionOf(t, a).state === 'warning') return t.packSafe ? a : { ...shadow(t, a, speedOf(a.kind)), timer: 0 }
+      // home/world-enclosure: one that prowls remembers where it last had you, and when you are gone from its sight it goes there to look.
+      const prowls = roundWalked(t.level, a.pack, false) !== null
+      if (attentionOf(t, a).state === 'ignoring') {
+        if (!prowls || a.sensedAt === undefined) return { ...a, mode: 'feeding', timer: 0 }
+        const { sensedAt, ...rest } = a
+        return { ...rest, mode: 'search', timer: PROWL.lookSeconds + distance(a.at, sensedAt) / PROWL.catchUp, searchAt: sensedAt }
+      }
+      if (attentionOf(t, a).state === 'warning') return t.packSafe ? a : { ...shadow(t, prowls && sees(t, a.at, a.kind) ? { ...a, sensedAt: t.player.at } : a, speedOf(a.kind)), timer: 0 }
       const hunting = t.level.packs.find((p) => p.id === a.pack)?.behaviour === 'hunting'
       const near = distance(a.at, t.player.at) / t.level.cellWorldMetres <= FODDER.huntCells + EPSILON
       // Section 5: a hunting pack comes for you from 6 cells without sight.

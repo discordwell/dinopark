@@ -20,7 +20,7 @@ import { referencePark } from '../testing/referenceParks.ts'
 import { withWay } from './mapNight.ts'
 import { costFrom, fieldTo } from './way.ts'
 import { atLever, watched, withRoom } from './room.ts'
-import { clearBelow, panelBox, penSquare } from './roomPlace.ts'
+import { clearBelow, panelBox, penSquare, walkBelow } from './roomPlace.ts'
 
 const found = referencePark('compact')
 const door = (): BreachAct => atTheDoor(nightOf(found.park, found.seed as Seed).act)
@@ -43,6 +43,26 @@ function placed(p: Played, at: Vec2, below?: number): Played {
 
 const holders = (p: Played) => p.act.breach.actors.filter((a) => a.pack === holderPack)
 const hitsBy = (p: Played, ids: readonly ActorId[]) => [...eventsOf(p, 'hit'), ...eventsOf(p, 'hurt')].filter((e) => e.by !== 'headline' && ids.includes(e.by))
+
+describe('a tunnel\'s mouth', () => {
+  // home/world-enclosure, 2026-12-22: the tunnel's floor ended at the wall's line and the room's a body's breadth inside it, so a
+  // walk cutting the mouth's corner came to a place clear in neither and could not be walked out of toward the lever.
+  it('lets a walk through aslant, from every tunnel into the room', () => {
+    for (const h of room.hatches) {
+      const run = distance(h.at, h.mouth)
+      const u = { x: (h.mouth.x - h.at.x) / run, z: (h.mouth.z - h.at.z) / run }
+      for (const side of [-0.8, -0.4, 0.4, 0.8]) {
+        let p: Vec2 = { x: h.mouth.x - u.x * 2 - u.z * side, z: h.mouth.z - u.z * 2 + u.x * side }
+        const aim = { x: h.mouth.x + u.x * 4 + u.z * side * 3, z: h.mouth.z + u.z * 4 - u.x * side * 3 }
+        for (let i = 0; i < 120 && distance(p, aim) > 0.3; i++) {
+          const d = distance(p, aim)
+          p = walkBelow(room, p, { x: ((aim.x - p.x) / d) * 0.1, z: ((aim.z - p.z) / d) * 0.1 })
+        }
+        expect(distance(p, aim), `pen ${h.pen}, ${side} m off its middle`).toBeLessThan(0.5)
+      }
+    }
+  })
+})
 
 describe('the switch off', () => {
   it('a night without &room=1 has no room; withRoom leaves a night without the map\'s night as it is', () => {

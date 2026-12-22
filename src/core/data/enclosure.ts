@@ -46,6 +46,8 @@ export const PROWL = {
   arrivedMetres: 0.6,
   /** Come back from a hunt farther than this from its next stop, it takes up its round at the stop nearest it. */
   farMetres: 26,
+  /** Where it last had you, it looks round this long. */
+  lookSeconds: 9,
   /** Its call at a stop is heard this far. */
   calledMetres: 48,
 } as const
