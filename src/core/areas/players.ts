@@ -49,7 +49,7 @@ function look(isle: Isle, rng: Rng, n: number, make: (corner: number, turn: (typ
 const penWorth = (t: Ok): number => t.wanted / (t.priceM + 2)
 
 /** The pen, the crate or the yard that brings most guests for the money, over the areas we have. */
-function moreToSee(isle: Isle, rng: Rng, tries: number, spare: number): Choice | null {
+function moreToSee(isle: Isle, rng: Rng, tries: number, spare: number, again = false): Choice | null {
   const out: (Choice | null)[] = []
   for (const a of isle.areas) {
     const id = a.id
@@ -57,7 +57,7 @@ function moreToSee(isle: Isle, rng: Rng, tries: number, spare: number): Choice |
     if (HEART[id].jeepGate && !a.ranges.length) continue
     for (const c of isle.crates.slice(0, 2)) out.push(look(isle, rng, tries, (corner, turn) => ({ do: 'uncrate', area: id, crate: c.key, corner, turn }), (t) => penWorth(t) * 3))
     const here = new Set(a.site.pens.map((p) => p.species))
-    for (const s of (Object.keys(FB_SPECIES) as SpeciesId[]).filter((x) => FB_SPECIES[x].priceM <= isle.cashM - spare && !here.has(x))) {
+    for (const s of (Object.keys(FB_SPECIES) as SpeciesId[]).filter((x) => FB_SPECIES[x].priceM <= isle.cashM - spare && here.has(x) === again)) {
       out.push(look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'site', area: id, action: { type: 'pen', species: s, corner, turn, fence: 'wire' } }), penWorth))
     }
     if (a.site.pens.length >= 2 && FB_BUILDING.yard.priceM <= isle.cashM - spare) out.push(look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'site', area: id, action: { type: 'building', kind: 'yard', corner, turn } }), penWorth))
@@ -187,6 +187,13 @@ export function nextClick(isle: Isle, player: IslePlayer): AreaAct | null {
   }
   const c = moreToSee(isle, rng, tries, 0)
   if (c) return pays(c)
+  // A station where guests do not feel safe, or a tower where three of a kind are in sight.
+  for (const a of r.areas) {
+    if (a.rating < 3 && isle.cashM >= FB_BUILDING.station.priceM + 1) { const s = look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'site', area: a.area.id, action: { type: 'building', kind: 'station', corner, turn } }), (t) => t.wanted); if (s && s.tried.wanted > 1) return pays(s) }
+    for (const p of a.site.pens) if (!p.pen.tower && isle.cashM >= 7) { const t = tryAct(isle, { do: 'site', area: a.area.id, action: { type: 'tower', id: p.pen.id } }); if (t.ok && t.wanted > 2) return { do: 'site', area: a.area.id, action: { type: 'tower', id: p.pen.id } } }
+  }
+  // Money to spare: a second of a kind, where it still brings some.
+  if (isle.cashM > 24) { const more = moreToSee(isle, rng, tries, 12, true); if (more && more.tried.wanted > 1.5) return pays(more) }
   if (player === 'zookeeper' && isle.cashM > 60) { const next = AREAS.find((s) => s.priceM !== null && !areaOf(isle, s.id)); if (next) return { do: 'buy', area: next.id } }
   return null
 }

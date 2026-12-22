@@ -171,8 +171,8 @@ export const RESORT = {
   /** A resort whose front looks on something within this many cells: water, a range with animals, or a pen seen. */
   viewCells: 3,
   /** What a room pays a guest a month, and more for each different thing it looks on, up to `viewsMost`. */
-  roomM: 0.14,
-  viewM: 0.02,
+  roomM: 0.125,
+  viewM: 0.018,
   viewsMost: 3,
 } as const
 
@@ -183,7 +183,7 @@ export const HOTEL = { beds: 40 } as const
 export const PLANES = { seats: 90, bigger: [{ seats: 180, priceM: 16 }, { seats: 340, priceM: 28 }] } as const
 
 /** Pens: guests a month at the zoo's guests a day over `per`; what a guest pays to look, $M. */
-export const PEN = { per: 18, feeM: 0.04, upkeepM: { small: 0.08, large: 0.16, rex: 0.5 } } as const
+export const PEN = { per: 18, feeM: 0.035, upkeepM: { small: 0.08, large: 0.16, rex: 0.5 } } as const
 
 /** Open range: ground the player fences and stocks (R253). */
 export const RANGE = {
@@ -205,12 +205,12 @@ export const RANGE = {
   drive: 0.8,
   /** A jeep drive wants room: under `roomCells` the drive draws its share of them. */
   roomCells: 80,
-  driveFeeM: 0.16,
-  lookFeeM: 0.03,
+  driveFeeM: 0.12,
+  lookFeeM: 0.025,
   /** Hunters a month in a range set to hunting, for each head above the keep they may shoot, at most `huntersMost`. */
   huntersMost: 8,
   /** What a kill pays, of 07's price for the head (a raptor $4M). */
-  killShare: 0.4,
+  killShare: 0.35,
   /** The keep's suggestion: one hunter for this many small heads the range feeds. [07: 10] */
   keepDiv: 10,
   keepLeast: 2,
@@ -239,8 +239,8 @@ export const RIDE = {
   sightsMost: 8,
   /** A place where a path or a lane crosses it takes this share of its riders. */
   crossing: 0.12,
-  feeM: 0.06,
-  sightFeeM: 0.014,
+  feeM: 0.045,
+  sightFeeM: 0.011,
   upkeepM: 0.2,
   /** Which animals carry riders, and how many a month one carries, within `reach` lane steps of the keepers' yard. */
   saddles: { gallimimus: 8, stegosaurus: 10, triceratops: 14, diplodocus: 26 } as Readonly<Partial<Record<SpeciesId, number>>>,
@@ -264,7 +264,7 @@ export const RATING = {
 } as const
 
 /** What it costs to hold the island. "And then there's the base lease for the island--you didn't think it was free, did you?" (the owner) */
-export const HOLD = { leaseM: 1.4, areaM: 0.5, strips: 0.6, station: 0.4, yard: 0.4, armoury: 0.4 } as const
+export const HOLD = { leaseM: 1.5, areaM: 0.7, strips: 0.6, station: 0.4, yard: 0.4, armoury: 0.4 } as const
 
 /** What the landing takes from the zoo's money, and the crate's opening. [07: $35M] */
 export const MOVE_IN = { landingM: 35, leastM: 26, crateM: 1 } as const
@@ -275,7 +275,7 @@ export const BREAKOUT = { months: 0.9 } as const
 /** The clock (R254): days in a month, seconds of the wall clock a day takes at speed 1, and the speeds. */
 export const CLOCK = {
   days: 30,
-  daySeconds: 1.6,
+  daySeconds: 2,
   speeds: [1, 2, 4] as const,
   /** Guests on the island move this share of the way each day to the guests who would come now. */
   fill: 0.09,
@@ -285,9 +285,9 @@ export const CLOCK = {
 export type LetterId = 'council' | 'tourism' | 'investors' | 'airline'
 export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; readonly months: number; readonly paysM: number }[] = [
   { id: 'council', ask: 30, months: 5, paysM: 12 },
-  { id: 'tourism', ask: 90, months: 12, paysM: 20 },
-  { id: 'investors', ask: 180, months: 14, paysM: 30 },
-  { id: 'airline', ask: 300, months: 18, paysM: 40 },
+  { id: 'tourism', ask: 80, months: 12, paysM: 20 },
+  { id: 'investors', ask: 140, months: 16, paysM: 30 },
+  { id: 'airline', ask: 220, months: 20, paysM: 40 },
 ]
 /** A letter's date missed: more months once, and less money when it is met. [zoo] */
 export const LATE = { months: 3, share: 0.6 } as const
