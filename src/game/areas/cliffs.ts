@@ -25,7 +25,7 @@ const HEAD = CLIFF.cragTopM + CLIFF.mastM
 export const pinOf = (cell: number): Pin => ({ ...mid(cell), y: HEAD })
 const cut = (draw: (m: Cut) => void): AssetInstance => { const m = new Cut(lookStock('builder')); draw(m); return instance(m.finish()) }
 
-/** A lookout, standing or in the hand. */
+/** A lookout, standing or in the cliffs. */
 export function lookoutPiece(l: Pick<Lookout, 'corner' | 'turn'>): AssetInstance {
   const a = cut((m) => cliffs.lookout(m)), k = NET.lookoutSide / 2
   a.root.position.set((xOf(l.corner) + k) * M, 0.03, (yOf(l.corner) + k) * M)
@@ -63,10 +63,9 @@ export interface Cliffs {
   still(area: Area, into: Group): string
   /** Moves the animals, the net and the people on by `seconds`; true when who is drawn has changed. */
   move(a: AreaReading, seconds: number, grow: number, guestSize: number): boolean
-  /** Where a pteranodon is, in the site's metres. */
-  at(id: number): { readonly x: number; readonly y: number; readonly z: number } | null
   /** What was heard since it was last asked: a cry, a plunge, and where, in the site's metres. */
   heard(): readonly { readonly sound: 'sky.cry' | 'sky.plunge'; readonly x: number; readonly z: number }[]
+  /** Where each pteranodon is, in the site's metres. */
   all(): readonly { readonly id: number; readonly x: number; readonly y: number; readonly z: number }[]
   dispose(): void
 }
@@ -77,7 +76,7 @@ const FLY = { pace: 11, glide: 15, dive: 25, turn: 1.15, climb: 6.5, keepIn: 15 
 const DECK = { most: 13, each: 0.6 }
 
 export function createCliffs(root: Group, moving: Group): Cliffs {
-  const hand = cliffs, stock = lookStock('builder')
+  const stock = lookStock('builder')
   const standing = new Group()
   let stillKey = '', stood: AssetInstance[] = []
   let net: { key: string; drawn: NetDrawn | null } | null = null
@@ -141,7 +140,7 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
     const g = HEART[area.id].pieces.find((p) => p.what === 'gorge')!, gx = (g.x + g.w / 2) * M, gz = (g.y + g.d / 2) * M
     const tops = area.site.terrain.flatMap((t, c) => (t === 'ridge' && under.has(c) ? [{ ...mid(c), mast: area.sky!.masts.includes(c) }] : []))
     perches = [
-      ...hand.perches.map((p) => ({ ...p, x: p.x + gx, z: p.z + gz })),
+      ...cliffs.perches.map((p) => ({ ...p, x: p.x + gx, z: p.z + gz })),
       ...tops.map((t) => (t.mast ? { x: t.x + 4.6, y: CLIFF.cragTopM, z: t.z + 3.4, facing: 0.8, hang: false } : { x: t.x, y: CLIFF.cragTopM, z: t.z, facing: 0.8, hang: false })),
     ]
     ends = null
@@ -163,7 +162,7 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
         was.delete(f.id)
         if (old && old.coat === f.coat) return old
         old?.asset.dispose()
-        const asset = hand.flyer(stock, f.coat ? coatInk[f.coat as Coat] ?? null : null)
+        const asset = cliffs.flyer(stock, f.coat ? coatInk[f.coat as Coat] ?? null : null)
         if (old) { old.asset = asset; old.coat = f.coat; return old }
         // A new one comes up out of the gorge; those the area opens with are in the air already.
         const p = birds.length ? pick(perches.filter((q) => q.y < 0)) : { ...mid(pick(air)), y: 14 + rng.next() * 14 }
@@ -198,12 +197,11 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
     return changed
   }
 
-  const turnTo = (b: Bird, tx: number, tz: number, seconds: number, rate: number): number => {
+  const turnTo = (b: Bird, tx: number, tz: number, seconds: number, rate: number): void => {
     const want = Math.atan2(tx - b.x, tz - b.z), off = Math.atan2(Math.sin(want - b.heading), Math.cos(want - b.heading)), by = Math.max(-rate * seconds, Math.min(rate * seconds, off))
     b.heading += by
     const lean = seconds > 0 ? Math.max(-0.75, Math.min(0.75, (-by / seconds) * 0.62)) : 0
     b.bank += (lean - b.bank) * Math.min(1, seconds * 3)
-    return Math.abs(off)
   }
   const fly = (b: Bird, seconds: number, grow: number): FlyerClip => {
     const big = 1 + (grow - 1) * 0.22
@@ -257,13 +255,13 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
         const ridge = (c: number): boolean => c >= 0 && area.site.terrain[c] === 'ridge'
         const at = (x: number, y: number): number => cellOf(x, y)
         // Every rock in one mesh, every mast in another: two calls however many stand.
-        const rocks = cut((m) => { for (let c = 0; c < N; c++) if (ridge(c)) { const x = xOf(c), y = yOf(c), p = mid(c); m.at([p.x, 0, p.z], 0, () => hand.crag(m, c % 23, { n: ridge(at(x, y - 1)), e: ridge(at(x + 1, y)), s: ridge(at(x, y + 1)), w: ridge(at(x - 1, y)) })) } })
-        const masts = cut((m) => { for (const c of sky.masts) { const p = mid(c); m.at([p.x, CLIFF.cragTopM, p.z], 0, () => hand.mast(m)) } })
+        const rocks = cut((m) => { for (let c = 0; c < N; c++) if (ridge(c)) { const x = xOf(c), y = yOf(c), p = mid(c); m.at([p.x, 0, p.z], 0, () => cliffs.crag(m, c % 23, { n: ridge(at(x, y - 1)), e: ridge(at(x + 1, y)), s: ridge(at(x, y + 1)), w: ridge(at(x - 1, y)) })) } })
+        const masts = cut((m) => { for (const c of sky.masts) { const p = mid(c); m.at([p.x, CLIFF.cragTopM, p.z], 0, () => cliffs.mast(m)) } })
         const g = HEART[area.id].pieces.find((p) => p.what === 'gorge')!, gx = (g.x + g.w / 2) * M, gz = (g.y + g.d / 2) * M
-        const rim = cut((m) => hand.rim(m)), hole = new Cut(stock)
+        const rim = cut((m) => cliffs.rim(m)), hole = new Cut(stock)
         rim.root.position.set(gx, 0, gz)
-        hand.gorge(hole)
-        const deep = instance(sunk(hole.finish(false) as Mesh, hand.opening, CLIFF.gorge.deepM))
+        cliffs.gorge(hole)
+        const deep = instance(sunk(hole.finish(false) as Mesh, cliffs.opening, CLIFF.gorge.deepM))
         deep.root.position.set(gx, 0, gz)
         stood = [rocks, masts, rim, deep, ...sky.lookouts.map(lookoutPiece)]
         for (const s of stood) standing.add(s.root)
@@ -271,7 +269,7 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
       const nk = sky.masts.join()
       if (net?.key !== nk) {
         net?.drawn?.dispose()
-        net = { key: nk, drawn: drawNet(sky.masts.map(pinOf), hand.net) }
+        net = { key: nk, drawn: drawNet(sky.masts.map(pinOf), cliffs.net) }
         if (net.drawn) root.add(net.drawn.root)
         rng = createRng(area.site.mapSeed * 13 + sky.masts.length)
         learn(area)
@@ -325,7 +323,6 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
       }
       return changed
     },
-    at(id) { const b = birds.find((q) => q.id === id); if (!b) return null; const [x, y, z] = unsunk(b.x, b.y, b.z, CLIFF.gorge.deepM); return { x, y, z } },
     heard() { const s = sounds; sounds = []; return s },
     all: () => birds.map((b) => { const [x, y, z] = unsunk(b.x, b.y, b.z, CLIFF.gorge.deepM); return { id: b.id, x, y, z } }),
     dispose() {
