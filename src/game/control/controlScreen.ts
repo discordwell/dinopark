@@ -160,7 +160,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
         k.imageSmoothingQuality = 'high'
         const f = figures.get(p.species, 'stand', 0, { x: 1, y: -1 }, 'home')
         const w = f.metres * figures.pixels(p.species) * u * 0.85
-        k.drawImage(f.sheet, f.x, f.y, 128, 128, m.x - w / 2, m.y - w * f.foot, w, w)
+        k.drawImage(f.sheet, f.x, f.y, f.side, f.side, m.x - w / 2, m.y - w * f.foot, w, w)
       }
       k.font = `700 ${10.5 * u}px ui-monospace, Menlo, Consolas, monospace`
       k.textAlign = 'center'

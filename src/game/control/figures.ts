@@ -14,15 +14,20 @@ import { RAMP, SIZE, type Tint } from './look.ts'
 
 export type FigureName = SpeciesId | 'guest' | 'team' | 'keepers' | 'truck' | 'helicopter'
 const WAYS = 16
-/** Pixels of one picture's side. */
-const CELL = 128
-const ACROSS = 8
+/** Pixels of a whole sheet's side, and of one picture's: the people and their trucks are small on the screen, the animals large, and a fine screen wants more of both. */
+const SHEET = 1024
+const cellOf = (name: FigureName): number => {
+  const fine = typeof window !== 'undefined' && window.devicePixelRatio > 1.25
+  return name in SPECIES ? (fine ? 256 : 204) : 128
+}
 
 export interface Figure {
   /** The sheet it is on and where; `foot`: how far down the picture its ground point is, as a share. */
   readonly sheet: HTMLCanvasElement
   readonly x: number
   readonly y: number
+  /** Its side in pixels of the sheet. */
+  readonly side: number
   readonly foot: number
   /** Metres the picture's side covers. */
   readonly metres: number
@@ -77,16 +82,20 @@ function instanceOf(name: FigureName, variant: number): { readonly root: AssetIn
   return out
 }
 
-/** Takes the wanted pictures off the graphics card, a sheet at a time. */
+/** Takes the wanted pictures off the graphics card, a sheet at a time, those of one size together. */
 function bake(renderer: WebGLRenderer, wants: readonly Want[]): void {
+  for (const cell of new Set(wants.map((w) => cellOf(w.name)))) bakeAt(renderer, wants.filter((w) => cellOf(w.name) === cell), cell)
+}
+function bakeAt(renderer: WebGLRenderer, wants: readonly Want[], CELL: number): void {
+  const ACROSS = Math.floor(SHEET / CELL)
   if (!stage) {
     const scene = new Scene()
     scene.add(new HemisphereLight(0xffffff, 0x555555, 2.5))
-    const side = CELL * ACROSS
+    const side = SHEET
     stage = { scene, camera: new OrthographicCamera(-1, 1, 1, -1, 1, 400), target: new WebGLRenderTarget(side, side, { samples: 4 }), pixels: new Uint8Array(side * side * 4) }
   }
   const { scene, camera, target, pixels } = stage
-  const side = CELL * ACROSS
+  const side = SHEET
   const back = new Vector3(Math.SQRT1_2 * Math.cos(Math.PI / 6), 0.5, Math.SQRT1_2 * Math.cos(Math.PI / 6))
   const was = { target: renderer.getRenderTarget(), auto: renderer.autoClear, colour: renderer.getClearColor(new Color()), alpha: renderer.getClearAlpha(), shadows: renderer.shadowMap.enabled }
   renderer.shadowMap.enabled = false
@@ -126,14 +135,14 @@ function bake(renderer: WebGLRenderer, wants: readonly Want[]): void {
     })
     renderer.readRenderTargetPixels(target, 0, 0, side, side, pixels)
     const sheet = document.createElement('canvas')
-    sheet.width = side
+    sheet.width = ACROSS * CELL
     sheet.height = Math.ceil(batch.length / ACROSS) * CELL
     const ctx = sheet.getContext('2d')!
     const image = ctx.createImageData(sheet.width, sheet.height)
     for (let y = 0; y < sheet.height; y++) {
-      for (let x = 0; x < side; x++) {
+      for (let x = 0; x < sheet.width; x++) {
         const w = batch[Math.floor(y / CELL) * ACROSS + Math.floor(x / CELL)]
-        const p = ((side - 1 - y) * side + x) * 4, q = (y * side + x) * 4
+        const p = ((side - 1 - y) * side + x) * 4, q = (y * sheet.width + x) * 4
         const alpha = pixels[p + 3]!
         if (!w || alpha === 0) continue
         const light = Math.min(1, (0.3 * pixels[p]! + 0.59 * pixels[p + 1]! + 0.11 * pixels[p + 2]!) / (alpha * 0.92))
@@ -144,7 +153,7 @@ function bake(renderer: WebGLRenderer, wants: readonly Want[]): void {
       }
     }
     ctx.putImageData(image, 0, 0)
-    batch.forEach((w, i) => made.set(w.key, { sheet, x: (i % ACROSS) * CELL, y: Math.floor(i / ACROSS) * CELL, foot: feet[i]!, metres: spans[i]! }))
+    batch.forEach((w, i) => made.set(w.key, { sheet, x: (i % ACROSS) * CELL, y: Math.floor(i / ACROSS) * CELL, side: CELL, foot: feet[i]!, metres: spans[i]! }))
   }
   target.scissorTest = false
   renderer.setRenderTarget(was.target)

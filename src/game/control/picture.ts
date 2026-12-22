@@ -85,7 +85,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
   }
   const stamp = (c: Ctx, f: Figure, p: { x: number; y: number }, px: number): { x: number; y: number; w: number } => {
     const w = f.metres * px
-    c.drawImage(f.sheet, f.x, f.y, 128, 128, p.x - w / 2, p.y - w * f.foot, w, w)
+    c.drawImage(f.sheet, f.x, f.y, f.side, f.side, p.x - w / 2, p.y - w * f.foot, w, w)
     return { x: p.x - w / 2, y: p.y - w * f.foot, w }
   }
 

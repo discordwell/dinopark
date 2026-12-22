@@ -97,7 +97,7 @@ export function portrait(figures: Figures, name: FigureName, pose: string, tint:
   const px = wide * d
   const k = c.getContext('2d')!
   k.imageSmoothingQuality = 'high'
-  k.drawImage(f.sheet, f.x, f.y, 128, 128, c.width / 2 - px / 2, c.height / 2 - px * 0.52, px, px)
+  k.drawImage(f.sheet, f.x, f.y, f.side, f.side, c.width / 2 - px / 2, c.height / 2 - px * 0.52, px, px)
   return c
 }
 /** Faces the screen's right, a little toward the eye. */
@@ -246,7 +246,7 @@ function film(at: { readonly film: HTMLCanvasElement; gone: number; strode: numb
     const f = figures.get(b.species, pose, frame, { x: right, y: -right }, b.fate === 'dead' ? 'home' : asleep || b.mood === 'follow' || b.mood === 'slowed' || b.fate !== null ? 'asleep' : 'out')
     const wide = b.species === 'diplodocus' ? h * 1.35 : h * 1.08
     k.imageSmoothingEnabled = false
-    k.drawImage(f.sheet, f.x, f.y, 128, 128, w / 2 - wide / 2, down - wide * f.foot + 4, wide, wide)
+    k.drawImage(f.sheet, f.x, f.y, f.side, f.side, w / 2 - wide / 2, down - wide * f.foot + 4, wide, wide)
   }
   if (wet) { k.fillStyle = 'rgba(150,190,205,.22)'; for (let i = 0; i < 26; i++) k.fillRect(Math.random() * w, Math.random() * h, 1.5, 22) }
   if (at.gone > 0) {
