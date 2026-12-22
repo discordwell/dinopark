@@ -11,6 +11,7 @@ import { parkOpen } from './morning.ts'
 import { layLanesForStandingPens } from './actions.ts'
 import { STAR_ROUND, mendTurns, readPark, teamSteps } from './rules.ts'
 import { breakoutSeed, outcomeOf, playBreakout, type TimedOrder } from '../desk/breakout.ts'
+import { afterEscape, type EscapeResult } from '../control/result.ts'
 
 /** R118 (2): the rounds a team carries to a breakout. */
 export type Rounds = 'stun' | 'lethal'
@@ -49,8 +50,14 @@ export interface Response {
   readonly orders: readonly TimedOrder[]
 }
 
+/** A small escape played on the control screen (the test page's `?desk=2`; R250): what it came to. The day keeps this, never the orders. */
+export interface EscapeAnswer {
+  readonly kind: 'escape'
+  readonly result: EscapeResult
+}
+
 /** How a player answers a siren. The screen asks the person; the scripted players answer by policy. */
-export type AnswerPolicy = (park: FbPark, siren: Siren) => Answer | Response
+export type AnswerPolicy = (park: FbPark, siren: Siren) => Answer | Response | EscapeAnswer
 
 /** The scripted players' standing order: the cheapest answer. */
 export const cheapestAnswer: AnswerPolicy = (_park, siren) => siren.answers[0]!
@@ -157,15 +164,38 @@ export function sirensOf(park: FbPark): Siren[] {
   return out
 }
 
-/** Runs the day after the build phase, stopping at each siren for `answer` (R118 (2)). */
-export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { park: FbPark; report: DayReport } {
+/** The siren a day sounds when it must sound one (`?desk=2`): at the pen most likely to break out. */
+export function sureSiren(park: FbPark): Siren | null {
+  const pens = readPark(park).pens
+  let top: (typeof pens)[number] | null = null, most = -1
+  for (const r of pens) {
+    const c = breakoutChance(park, r.pen.id, r.kept)
+    if (c > most) { top = r; most = c }
+  }
+  return top && { pen: top.pen.id, answers: answersFor(park, top.pen) }
+}
+
+/**
+ * Runs the day after the build phase, stopping at each siren for `answer` (R118 (2)). `escapes`: small escapes the day had
+ * beside those its dice sounded, as the control screen left them.
+ */
+export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer, escapes: readonly EscapeResult[] = []): { park: FbPark; report: DayReport } {
   if (nightAhead(park) || (park.over && !parkOpen(park))) throw new Error('no day runs while the night is ahead, nor after a bell no night has followed (morningAfter first)')
   const reading = readPark(park)
   const draft = draftOf(park)
   const day = park.day + 1
   const breakouts: Breakout[] = []
+  const played: EscapeResult[] = []
+  const answered = (r: EscapeResult): void => {
+    played.push(r)
+    breakouts.push({ pen: r.pen, team: r.team, rounds: r.rounds, steps: 0, billM: r.billM })
+  }
   for (const siren of sirensOf(park)) {
     const a = answer(park, siren)
+    if ('kind' in a && a.kind === 'escape') {
+      answered(a.result)
+      continue
+    }
     if ('kind' in a) {
       const o = outcomeOf(playBreakout(park, siren.pen, breakoutSeed(park, siren.pen), a.orders))
       breakouts.push({ pen: siren.pen, team: o.team, rounds: o.rounds, steps: 0, billM: o.billM })
@@ -174,6 +204,7 @@ export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { p
     if (!siren.answers.includes(a)) throw new Error('an answer must be one of the siren\'s answers')
     breakouts.push({ pen: siren.pen, team: a.team, rounds: a.rounds, steps: a.steps, billM: a.billM })
   }
+  escapes.forEach(answered)
   // A breach of the Act keeps the round from being met; the gate still takes money (ruling C2).
   const takingsM = reading.guests * DAY.ticketM
   let upkeepM = 0
@@ -184,6 +215,12 @@ export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { p
   // R136 (1): each keeper yard mends one broken pen it feeds, the nearest first (04 8.5: by the same needs as its stars).
   const mended = mendTurns(park, reading).filter((t) => t.days === 1).map((t) => t.pen)
   if (mended.length) draft.broken = park.broken.filter((id) => !mended.includes(id))
+  // The control screen's escapes are seen in the park: a pen that broke stands broken, a lost animal's place has a new one.
+  for (const r of played) {
+    const after = afterEscape(draft, r)
+    draft.broken = after.broken
+    draft.pens = [...after.pens]
+  }
   // R138 (1): the park keeps its best day.
   if (!park.best || reading.guests > park.best.guests) draft.best = { day, guests: reading.guests }
   // R138 (2): every part staked and the letter's days up, the mammoths land at this day's end.

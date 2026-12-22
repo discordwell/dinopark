@@ -6,7 +6,7 @@
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { ROUNDS } from '../../core/data/frontBack.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
-import type { Answer, Response } from '../../core/frontback/day.ts'
+import type { Answer, EscapeAnswer, Response } from '../../core/frontback/day.ts'
 import { TURNS, penEnds, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { placing } from '../../core/frontback/view.ts'
 import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
@@ -84,8 +84,10 @@ export interface FbOptions {
   readonly watch?: boolean
   /** While watched: the pixels at the window's left and top the page over it keeps (the move's chat; its bar and captions); the zoo is framed beside and below them. */
   readonly watchRoom?: () => WatchRoom
-  /** The response screen, on the test page's `?desk=1` only. */
+  /** The response screen, on the test page's `?desk=1` only; the control screen on its `?desk=2` (src/game/control). */
   readonly desk?: DeskOpen
+  /** Every day from the round with keepers on sounds a siren (`?desk=2`, until the running day has a clock for them). */
+  readonly sirenEveryDay?: boolean
 }
 
 /**
@@ -98,8 +100,8 @@ export type DeskOpen = (
   host: { readonly stage: Stage; readonly overlay: HTMLElement; screenAt(cell: number): { x: number; y: number } | null },
   park: FbPark,
   pen: number,
-  answer: (response: Response) => void,
-) => { frame(seconds: number): 'open' | 'closed'; holds(): boolean; rendered(): void; dispose(): void }
+  answer: (response: Response | EscapeAnswer) => void,
+) => { frame(seconds: number): 'open' | 'closed'; holds(): boolean; rendered(): void; dispose(): void; /** It has a sound of its own: the park's bed is not heard under it. */ readonly hushes?: boolean }
 
 /** A ghost as a frame draws it: what is in hand turned as it is (handKey), and the corner it stands on. */
 interface Ghost {
@@ -228,7 +230,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     runDay() {
       held = null
       inspecting = null
-      take(flowRunDay(flow))
+      take(flowRunDay(flow, options.sirenEveryDay))
     },
     answer: (a) => take(flowAnswer(flow, a)),
     closeLetter: () => take(flowRead(flow)),
@@ -334,7 +336,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     const guests = options.watch || flow.beat.kind === 'day' || flow.beat.kind === 'closing' ? fbGuests(park, t * FB_VIEW.daySeconds) : []
     const phase: FbPhase = options.watch ? { kind: 'day', t } : phaseOf(flow.beat)
     screen.draw({ park, frame, phase, inspecting, guests, held: building ? held : null, turn, naming: inspecting === null ? null : naming, morning: flow.steps.at(-1)?.kind === 'night' }, own)
-    sound?.frame({ flow, held: building ? held : null, turn, hover, ok: lastHand.ok, inspecting, line: frame.line, screenAt: screen.screenAt, lost: screen.lostOpen() })
+    if (!desk?.hushes) sound?.frame({ flow, held: building ? held : null, turn, hover, ok: lastHand.ok, inspecting, line: frame.line, screenAt: screen.screenAt, lost: screen.lostOpen() })
     if (gpuBehind()) return
     // The frame sent last is finished: it is the picture on screen now.
     shown = sent
@@ -385,7 +387,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       return doAct(placing(tile.part, cornerAt(cell, sideOfHeld(flow.park, part)), t))
     },
     read: () => take(flowRead(flow)),
-    runDay: () => take(flowRunDay(flow)),
+    runDay: () => take(flowRunDay(flow, options.sirenEveryDay)),
     answer(rounds) {
       const b = flow.beat
       if (b.kind !== 'day' || !b.waiting) return
