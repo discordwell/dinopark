@@ -1,0 +1,162 @@
+/**
+ * The one system of heights (src/core/ground), on a piece of ground made for it: a pit sunk behind its pen's wall, a keepers' yard, a
+ * footbridge, a culvert, a bank, a hedge one creeps into, and a house with a floor over a floor. What a foot, an eye, a lamp's
+ * line, a round and a hunter each meet there.
+ */
+import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT, type Actor, type PlayerState } from '../../contract/breach.ts'
+import type { LandLevel } from '../../contract/land.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { House } from '../../contract/houses.ts'
+import { movePlayer } from '../breach/player.ts'
+import { TICK_SECONDS } from '../data/scale.ts'
+import type { Collider } from '../geom/shapes.ts'
+import { distance, type Spot, type Vec2 } from '../geom/vec2.ts'
+import { corridorBreachState, corridorLevel } from '../../testing/levels.ts'
+import { builtColliders } from '../../level/built.ts'
+import { animalSeesYou, clear, eyeOf, lineReach, seenShare, topOfYou, yourEye } from './sight.ts'
+import { aimFor, HUNTER, isReached, netOf, onwardTo, openNear, PERSON, reached, walksStraight, wayBetween } from './ways.ts'
+import { feetOf, floorAt, groundAt, worldOf } from './world.ts'
+
+const at = (x: number, z: number, y = 0): Spot => ({ x, z, y })
+const box = (x0: number, z0: number, x1: number, z1: number) => ({ min: { x: x0, z: z0 }, max: { x: x1, z: z1 } })
+const PEN = 7 as never
+/** North, the guests' walk along z = 40; a yard and a pen sunk south of it with a road between, a bridge over that road, a ramp up out of the yard, and a stream's culvert under the walk. */
+const LAND: LandLevel = {
+  bounds: box(0, 0, 160, 120), sheet: box(0, 0, 160, 120), rim: [{ x: 2, z: 2 }, { x: 158, z: 2 }, { x: 158, z: 118 }, { x: 2, z: 118 }],
+  pits: [{ id: 'yard', box: box(40, 55, 65, 80), y: -2.4, round: 0 }, { id: 'pen', box: box(85, 55, 115, 85), y: -2.4, round: 0, pen: PEN }, { id: 'mouth', box: box(20, 30, 26, 36), y: -2.4, round: 0 }, { id: 'out', box: box(20, 44, 26, 50), y: -2.4, round: 0 }],
+  ways: [
+    { id: 'walk', kind: 'walk', half: 2.6, at: [[4, 40, 0], [156, 40, 0]] },
+    { id: 'over', kind: 'walk', half: 2, at: [[75, 40, 0], [75, 100, 0]] },
+    { id: 'road', kind: 'road', half: 2.5, at: [[60, 68, -2.4], [88, 68, -2.4]] },
+    { id: 'ramp', kind: 'road', half: 2.5, at: [[52, 78, -2.4], [52, 92, 0]] },
+  ],
+  crossings: [{ id: 'bridge', kind: 'deck', a: { x: 75, z: 64 }, b: { x: 75, z: 72 }, half: 1.6, upper: 0, lower: -2.4 }, { id: 'drain', kind: 'pipe', a: { x: 23, z: 34 }, b: { x: 23, z: 46 }, half: 0.95, upper: 0, lower: -2.4 }],
+  clearings: [{ at: { x: 130, z: 60 }, radius: 14 }], level: [], mounds: [], things: [], lamps: [], stops: [], haha: [], stands: [],
+}
+const HOUSE: House = { key: 'shop', plan: 'foodCourt', at: { x: 120, z: 50 }, turn: 0 }
+const level = (more: readonly Collider[] = [], land: LandLevel | null = LAND): BreachLevel => {
+  const flat = corridorLevel()
+  return { ...flat, heights: true, ...(land === null ? {} : { land }), geometry: { ...flat.geometry, bounds: box(0, 0, 160, 120), colliders: more, safeZones: [], groundSpeed: flat.geometry.groundSpeed.map(() => 1) }, tunnels: [], stations: [], grid: flat.grid.map(() => 'open' as const) }
+}
+const L = level()
+const you = (p: Spot, crouch = false): PlayerState => ({ ...corridorBreachState(L).player, at: { x: p.x, z: p.z }, feet: p.y, stance: crouch ? 'crouch' : 'walk', stoop: crouch ? 1 : 0, inside: null, underground: null })
+const raptor = (p: Spot): Actor => ({ id: 0 as never, kind: 'velociraptor', at: { x: p.x, z: p.z }, feet: p.y, facing: 0, mode: 'prowl', timer: 0, rounds: 1, pack: 0 as never, pen: null, cause: null })
+/** Walks straight at `to` for so long. */
+const walk = (l: BreachLevel, from: PlayerState, to: Vec2, seconds: number, crouch = false): PlayerState => {
+  let p = from
+  for (let t = 0; t < seconds; t += TICK_SECONDS) {
+    if (distance(p.at, to) < 0.1) break
+    p = movePlayer(l, p, { ...IDLE_INPUT, moveZ: 1, crouch, yawDelta: Math.atan2(-(to.x - p.at.x), -(to.z - p.at.z)) - p.yaw }, TICK_SECONDS).player
+  }
+  return p
+}
+
+describe('feet', () => {
+  it('drops off a cut\'s edge and does not climb out of it but by the ramp', () => {
+    const in_ = walk(L, you(at(50, 48)), { x: 50, z: 60 }, 8)
+    expect(in_.feet).toBeCloseTo(-2.4, 1)
+    const stuck = walk(L, in_, { x: 50, z: 45 }, 8)
+    expect(stuck.at.z).toBeGreaterThan(55)
+    const up = walk(L, walk(L, in_, { x: 52, z: 77 }, 12), { x: 52, z: 96 }, 14)
+    expect(up.feet!).toBeGreaterThan(-0.3)
+    expect(up.at.z).toBeGreaterThan(92)
+  })
+  it('one goes over a footbridge and another under it, at the same place', () => {
+    expect(floorAt(worldOf(L), { x: 75, z: 68 }, 0)).toBeCloseTo(0, 6)
+    expect(floorAt(worldOf(L), { x: 75, z: 68 }, -2.4)).toBeCloseTo(-2.4, 1)
+    const over = walk(L, you(at(75, 58)), { x: 75, z: 80 }, 12)
+    expect([over.at.z > 79, Math.abs(over.feet!) < 0.8]).toEqual([true, true])
+    const under = walk(L, you(at(66, 68, -2.4)), { x: 84, z: 68 }, 10)
+    expect([under.at.x > 83, under.feet! < -2]).toEqual([true, true])
+  })
+  it('a culvert is crept through, bent double whatever is asked, and comes out on the other side of the walk', () => {
+    const p = walk(L, you(at(23, 32, -2.4)), { x: 23, z: 40 }, 10)
+    expect(p.stance).toBe('crouch')
+    expect(p.feet).toBeCloseTo(-2.4, 1)
+    expect(walk(L, p, { x: 23, z: 48 }, 10).at.z).toBeGreaterThan(47)
+  })
+})
+
+describe('eyes', () => {
+  it('nothing on the ground sees to a yard\'s floor but from its edge', () => {
+    expect(animalSeesYou(L, raptor(at(50, 40)), you(at(50, 58, -2.4)))).toBe(false)
+    expect(animalSeesYou(L, raptor(at(50, 54.6)), you(at(50, 66, -2.4)))).toBe(true)
+  })
+  it('what is as high as you crouch hides you crouched and not standing; seen over from a height, it hides nobody', () => {
+    const wall: Collider = { id: 'land:seat:1', shape: { kind: 'wall', a: { x: 125, z: 60 }, b: { x: 135, z: 60 }, thickness: 0.6 }, blocksMove: true, blocksSight: true, band: { from: 0, to: 1.02 } }
+    const l = level([wall])
+    expect(animalSeesYou(l, raptor(at(130, 50)), you(at(130, 61.5), true))).toBe(false)
+    expect(animalSeesYou(l, raptor(at(130, 50)), you(at(130, 61.5)))).toBe(true)
+    expect(animalSeesYou(l, raptor(at(130, 57, 3.2)), you(at(130, 61.5), true))).toBe(true)
+    // And you see over it standing, not crouched: what you can see over can see you.
+    expect(clear(l, yourEye(l, you(at(130, 61.5))), at(130, 50, 1))).toBe(true)
+    expect(clear(l, yourEye(l, you(at(130, 61.5), true)), at(130, 50, 0.6))).toBe(false)
+  })
+  it('leaves hide you from farther off than one could reach into them, a post never', () => {
+    const leaves: Collider = { id: 'land:thicket:1', shape: { kind: 'circle', center: { x: 130, z: 60 }, radius: 1.5 }, blocksMove: false, blocksSight: true, band: { from: 0, to: 1.5 }, soft: 3.5 }
+    const post: Collider = { id: 'land:lamp:1', shape: { kind: 'circle', center: { x: 130, z: 55 }, radius: 0.1 }, blocksMove: true, blocksSight: true }
+    const l = level([leaves])
+    const in_ = topOfYou(l, you(at(130, 60), true))
+    expect(seenShare(l, eyeOf(l, raptor(at(130, 50))), in_, 0.24)).toBe(0)
+    expect(seenShare(l, eyeOf(l, raptor(at(130, 57))), in_, 0.24)).toBe(1)
+    expect(seenShare(level([post]), eyeOf(l, raptor(at(130, 50))), topOfYou(l, you(at(130, 60))), 0.24)).toBeGreaterThan(0.5)
+  })
+  it('a round flies over a low wall and into a bank', () => {
+    const wall: Collider = { id: 'land:seat:1', shape: { kind: 'wall', a: { x: 125, z: 60 }, b: { x: 135, z: 60 }, thickness: 0.6 }, blocksMove: true, blocksSight: true, band: { from: 0, to: 1.02 } }
+    const l = level([wall])
+    expect(lineReach(l, yourEye(l, you(at(130, 66))), { x: 0, z: -1 }, 0, 12)).toBe(12)
+    expect(lineReach(l, yourEye(l, you(at(130, 66), true)), { x: 0, z: -1 }, 0, 12)).toBeCloseTo(5.7, 1)
+    // From the yard's floor the wall of the cut stops it.
+    expect(lineReach(l, yourEye(l, you(at(50, 60, -2.4))), { x: 0, z: -1 }, 0, 20)).toBeLessThan(6)
+  })
+})
+
+describe('ways', () => {
+  it('a person goes round by the ramp; a hunter bounds the yard\'s edge; a pen\'s wall holds what is in it', () => {
+    const [inYard, above] = [at(50, 60, -2.4), at(50, 45)]
+    expect(wayBetween(L, PERSON, inYard, above)!.metres).toBeGreaterThan(40)
+    expect(wayBetween(L, HUNTER('velociraptor'), inYard, above)!.metres).toBeLessThan(18)
+    // The road into the pen is open at its foot here: from its far side the way out is by that road, not up the wall.
+    const penned = at(110, 80, -2.4)
+    const outside = at(110, 92, groundAt(L, { x: 110, z: 92 }))
+    expect(walksStraight(netOf(L), HUNTER('velociraptor'), penned, outside)).toBe(false)
+    expect(walksStraight(netOf(L), HUNTER('velociraptor'), outside, penned)).toBe(true)
+    expect(wayBetween(L, HUNTER('velociraptor'), penned, outside)!.metres).toBeGreaterThan(40)
+  })
+  it('no hunter goes into a culvert, and one after you comes to its mouth', () => {
+    const inside = at(23, 40, -2.4)
+    const way = wayBetween(L, HUNTER('velociraptor'), at(23, 31.5, -2.4), inside, 20000)
+    expect(way === null || !way.there || way.at.every((p) => p.y > -1 || p.z < 36.2 || p.z > 43.8)).toBe(true)
+    expect(wayBetween(L, PERSON, at(23, 32, -2.4), at(23, 48, -2.4))!.metres).toBeLessThan(20)
+    expect(openNear(L, 'small', inside, 0.4)?.y ?? 0).toBeGreaterThan(-1)
+  })
+  it('a dilophosaurus goes over a low bridge and not under it', () => {
+    expect(walksStraight(netOf(L), HUNTER('dilophosaurus'), at(68, 68, -2.4), at(82, 68, -2.4))).toBe(false)
+    expect(walksStraight(netOf(L), HUNTER('velociraptor'), at(68, 68, -2.4), at(82, 68, -2.4))).toBe(true)
+  })
+  it('up a stair and on to a floor over a floor: a raptor and a person get there, a dilophosaurus does not', () => {
+    const l = { ...level(builtColliders([HOUSE]), null), houses: { area: [box(118, 48, 160, 110)], doors: [], houses: [HOUSE], rounds: [], feeds: [], gates: {} } } as BreachLevel
+    const w = worldOf(l)
+    const top = w.surfaces.filter((s) => s.axis === null).reduce((a, s) => (s.y0 > a.y0 ? s : a))
+    const mid = at((top.box.min.x + top.box.max.x) / 2, (top.box.min.z + top.box.max.z) / 2, top.y0)
+    const from = { ...at(110, 45), y: groundAt(l, { x: 110, z: 45 }) }
+    const upstairs = openNear(l, 'small', mid, 4)!
+    expect(upstairs.y).toBeCloseTo(top.y0, 1)
+    expect(isReached(l, reached(l, HUNTER('velociraptor'), from), upstairs)).toBe(true)
+    expect(isReached(l, reached(l, PERSON, from), upstairs)).toBe(true)
+    expect(isReached(l, reached(l, HUNTER('dilophosaurus'), from), upstairs)).toBe(false)
+  })
+  it('the next step of a way is somewhere one walks straight to, and leads there', () => {
+    let p: Spot = at(50, 60, -2.4)
+    const goal = at(50, 45)
+    for (let i = 0; i < 40 && distance(p, goal) > 1; i++) {
+      const on = onwardTo(L, p, goal)!.aim
+      expect(walksStraight(netOf(L), PERSON, p, on)).toBe(true)
+      p = on
+    }
+    expect(distance(p, goal)).toBeLessThanOrEqual(1)
+    expect(distance(aimFor(L, HUNTER('velociraptor'), at(50, 60, -2.4), goal), goal)).toBeLessThan(0.01)
+    expect(feetOf(L, { at: { x: 50, z: 60 } })).toBeCloseTo(-2.4, 1)
+  })
+})

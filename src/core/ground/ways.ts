@@ -260,7 +260,7 @@ export function nodeNear(net: Net, fit: Fit, at: Spot, reach = 2): number {
   for (let ring = 0; ring <= span && best === -1; ring++) {
     for (let j = gj - ring; j <= gj + ring; j++) for (let i = gi - ring; i <= gi + ring; i++) {
       if (Math.max(Math.abs(i - gi), Math.abs(j - gj)) !== ring || i < 0 || j < 0 || i >= net.cols || j >= net.rows) continue
-      const n = nodeIn(net, j * net.cols + i, at.y, bit, 2 * HEIGHTS.step + 0.3)
+      const n = nodeIn(net, j * net.cols + i, at.y, bit, NEAR_FLOOR)
       if (n === -1) continue
       const d = distance(nodeCentre(net, n), at)
       if (d < bestD) [best, bestD] = [n, d]
@@ -278,6 +278,9 @@ export interface Gait {
   readonly drops?: boolean
   readonly ways?: boolean
 }
+/** A place asked for by a height a little off its floor's is still that floor. */
+const NEAR_FLOOR = 2 * HEIGHTS.step + 0.3
+
 export const HUNTER = (kind: Actor['kind'], ways = false): Gait => ({ fit: fitOf(kind), bounds: true, ...(ways ? { ways } : {}) })
 export const PERSON: Gait = { fit: 'person', bounds: false }
 
@@ -327,7 +330,8 @@ export function walksStraight(net: Net, g: Gait, from: Spot, to: Spot): boolean 
     node = node === -1 ? nodeIn(net, k, from.y, BIT[g.fit]) : stepTo(net, g, node, k)
     if (node === -1) return false
   }
-  return true
+  // There, and not on the floor over it or under it.
+  return Math.abs(net.y[node]! - to.y) <= NEAR_FLOOR
 }
 
 // ---------------------------------------------------------------- the way between two places

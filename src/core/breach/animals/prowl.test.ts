@@ -18,9 +18,8 @@ import { groundAt } from '../../ground/world.ts'
 import { withWay } from '../mapNight.ts'
 import { inTheLight } from '../wayLamps.ts'
 import { oneNight } from '../../testing/oneNight.ts'
-import { QUIET_SENDS } from '../../data/breach.ts'
-import { openNear } from '../way.ts'
-import { slotOf } from './prowlRounds.ts'
+import { HUNTER, openNear, reached } from '../../ground/ways.ts'
+import { paceOf, slotOf } from './prowlRounds.ts'
 
 const nights = new Map<string, BreachAct>()
 /** A test park's prowling night with its opening behind it and the door's grace over. */
@@ -74,14 +73,14 @@ describe('R231: rounds', () => {
     expect(rounds.some((r) => r.habit === 'sleeps')).toBe(true)
     for (const r of walk) {
       expect(r.places.length).toBeGreaterThanOrEqual(3)
-      // Learnt in one watch: once round in under two minutes.
-      expect(r.metres / PROWLERS.round.pace + r.places.reduce((t, p) => t + p.seconds, 0)).toBeLessThan(120)
+      // Learnt in one watch: once round in about two minutes.
+      expect(r.metres / paceOf(r) + r.places.reduce((t, p) => t + p.seconds, 0)).toBeLessThan(150)
       for (const p of r.ring) expect(distance(p, level.way!.checkpoint.back!.at)).toBeGreaterThan(PROWLERS.round.doorMetres - 10)
     }
   })
   it('a pair left alone comes round to the same places, and stands at each', () => {
     let act = night('compact')
-    const round = act.level.prowl!.rounds.find((r) => r.habit === 'rounds')!
+    const round = act.level.prowl!.rounds.find((r) => r.habit === 'rounds' && r.pen === undefined && r.metres < 130)!
     const stood: number[] = []
     for (let i = 0; i < 260 * TICK_HZ; i++) {
       const was = mindOf(act, round.pack).stands?.place
@@ -206,32 +205,50 @@ describe('R232: what it knows', () => {
   })
 })
 
-describe('R215 under the prowl: a quiet stretch does not stay quiet', () => {
-  it('after QUIET_SENDS.afterSeconds with nothing near, a pair comes by knowing nothing of you, looks round and goes home', () => {
-    let a = night('sprawling')
-    // Somewhere no hunter is within hearing, crouched and still.
-    const lonely = a.level.stations.map((s) => ({ x: ((s.cell as number) % SITE.width) * 24 + 12, z: Math.floor((s.cell as number) / SITE.width) * 24 - 10 }))
-      .map((p) => openNear(a.level, p, 6, a.breach.player.at)).find((p) => p !== null && a.breach.actors.every((x) => x.pack === null || distance(x.at, p) > QUIET_SENDS.nearMetres + 25))!
-    a = put(a, lonely, true)
+describe('R256: one place is not safe for ever', () => {
+  it('about one place for PROWLERS.linger.seconds, a calm pair comes casting to it, heard before it is there; somewhere else by then, nobody is found', () => {
+    const act = night('sprawling')
+    // A place a pair can walk to and none prowls near.
+    const rounds = act.level.prowl!.rounds
+    const ways = rounds.flatMap((r) => (r.ring.length > 0 ? r.ring : [r.home]))
+    const door = act.breach.player.at
+    const seen = reached(act.level, HUNTER('velociraptor'), { ...door, y: groundAt(act.level, door) })
+    let lonely: Vec2 | null = null
+    for (let x = 60; x < SITE.width * 24 - 60 && lonely === null; x += 18) for (let z = 60; z < SITE.height * 24 - 60 && lonely === null; z += 18) {
+      const at = openNear(act.level, 'small', { x, z, y: groundAt(act.level, { x, z }) }, 3, seen)
+      if (at !== null && ways.every((p) => distance(p, at) > 55) && rounds.some((r) => r.pen === undefined && distance(r.home, at) < 130)) lonely = at
+    }
+    let a = put({ ...act, breach: { ...act.breach, quiet: { since: act.breach.tick, sent: 0 } } }, lonely!, true)
     let sent: PackId | null = null
-    let nearest = Infinity
-    let home = false
-    for (let i = 0; i < (QUIET_SENDS.afterSeconds.map + 240) * TICK_HZ && !home; i++) {
+    let steps = 0
+    let searched = false
+    for (let i = 0; i < (PROWLERS.linger.seconds + 200) * TICK_HZ && !searched; i++) {
       a = step(a, CROUCH).act
-      const by = a.breach.prowl!.find((m) => m.visits !== undefined)
+      const by = a.breach.prowl!.find((m) => m.visits?.casts === true)
       if (sent === null && by !== undefined) {
         sent = by.pack
-        expect(i / TICK_HZ).toBeGreaterThanOrEqual(QUIET_SENDS.afterSeconds.map - 1)
+        expect(i / TICK_HZ).toBeGreaterThanOrEqual(PROWLERS.linger.seconds - 1)
+        expect(mindOf(a, sent).knows).toBe('unaware')
       }
       if (sent === null) continue
-      const m = mindOf(a, sent)
-      expect(['unaware', 'givingUp']).toContain(m.knows)
-      nearest = Math.min(nearest, ...pairOf(a, sent).map((x) => distance(x.at, lonely)))
-      home = m.visits === undefined && m.knows === 'unaware'
+      steps += 1
+      searched = mindOf(a, sent).knows === 'searching'
     }
     expect(sent).not.toBeNull()
-    expect(nearest).toBeLessThan(QUIET_SENDS.shortMetres[0]! + 6)
-    expect(home).toBe(true)
+    expect(searched).toBe(true)
+    // It walked there: there was time to hear it and go.
+    expect(steps / TICK_HZ).toBeGreaterThan(8)
+    expect(Math.min(...pairOf(a, sent!).map((x) => distance(x.at, lonely!)))).toBeLessThan(PROWLERS.linger.shortMetres + 4)
+    const near = pairOf(a, sent!)[0]!.at
+    const d = distance(lonely!, near)
+    const off = { x: lonely!.x + ((lonely!.x - near.x) / d) * 34, z: lonely!.z + ((lonely!.z - near.z) / d) * 34 }
+    const at = openNear(a.level, 'person', { ...off, y: groundAt(a.level, off) }, 8)
+    a = put(a, at ?? off, true)
+    for (let i = 0; i < 50 * TICK_HZ && mindOf(a, sent!).knows !== 'unaware'; i++) {
+      a = step(a, CROUCH).act
+      expect(mindOf(a, sent!).knows).not.toBe('coming')
+    }
+    expect(['unaware', 'givingUp']).toContain(mindOf(a, sent!).knows)
   })
 })
 

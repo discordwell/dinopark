@@ -14,7 +14,8 @@ import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
 import { hatchOfPen, inTheRoom, isUp, keptPenOf, onRound, penSquare, tunnelLegs, within } from '../breach/roomPlace.ts'
-import { gateAt, hatchAt, machineAt } from '../breach/rooms.ts'
+import { gateAt, hatchAt, machineAt, waitsAt } from '../breach/rooms.ts'
+import { roundLater } from '../breach/animals/prowl.ts'
 import { costTo } from './feet.ts'
 import * as exact from '../geom/exactMath.ts'
 
@@ -60,7 +61,12 @@ function clearFor(level: BreachLevel, b: BreachState, h: ZoneHatch, metres: numb
   const keepers = keepersOf(level, b, h).filter((a) => a.mode !== 'stunned' && a.mode !== 'rest')
   if (keepers.length === 0) return true
   if (keepers.some((a) => distance(a.at, h.at) < metres || a.mode === 'search')) return false
-  for (let s = 0; s <= seconds; s += 0.5) if (distance(onRound(h, 0, (b.tick as number) + s * TICK_HZ).at, h.at) < metres) return false
+  const mind = b.prowl?.find((m) => m.pack === h.keeps?.pack)
+  for (let s = 0; s <= seconds; s += 0.5) {
+    const at = mind === undefined ? onRound(h, 0, (b.tick as number) + s * TICK_HZ).at : roundLater(level, mind, s)
+    // A pair that is not on its round is about something.
+    if (at === null || distance(at, h.at) < metres) return false
+  }
   return true
 }
 
@@ -87,7 +93,7 @@ function exit(level: BreachLevel, b: BreachState, zone: number, mind: RoomsMind)
   const room = level.rooms![zone]!
   const tick = b.tick as number
   const of = room.hatches.map((h, i) => {
-    const waits = b.actors.some((a) => a.mode !== 'dead' && a.watches !== undefined && a.watches.until > tick && a.watches.zone === zone && a.watches.hatch === i)
+    const waits = b.actors.some((a) => a.mode !== 'dead' && waitsAt(b, a, { zone, hatch: i }))
     const long = tunnelLegs(h).reduce((s, [p, q]) => s + distance(p, q), 0)
     return { i, cost: long + (waits ? 400 : 0) + (h.hold === 'out' || h.hold === 'kept' ? 0 : 60) + (mind.shunned.some((s) => s.hatch === i && s.until > tick) ? 800 : 0) }
   })
@@ -165,8 +171,8 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     if (mind.leaving !== true || mind.zone !== zone) mind = { ...mind, zone, hatch: exit(level, b, zone, mind), leaving: true }
     const h = level.rooms![zone]!.hatches[mind.hatch]!
     if (rooms.peek !== undefined) {
-      const by = b.actors.filter((a) => a.mode !== 'dead' && a.mode !== 'stunned' && (a.pack !== null || keptPenOf(level, a) !== null) && distance(a.at, h.at) < 26 && (h.fence === 'broken' || within(a.at, squareOf(level, h)) || (a.watches !== undefined && a.watches.until > tick) || b.attention[a.id]?.state === 'hostile'))
-      const waiting = by.some((a) => a.watches !== undefined && a.watches.until > tick)
+      const by = b.actors.filter((a) => a.mode !== 'dead' && a.mode !== 'stunned' && (a.pack !== null || keptPenOf(level, a) !== null) && distance(a.at, h.at) < 26 && (h.fence === 'broken' || within(a.at, squareOf(level, h)) || waitsAt(b, a, { zone, hatch: mind.hatch }) || b.attention[a.id]?.state === 'hostile'))
+      const waiting = by.some((a) => waitsAt(b, a, { zone, hatch: mind.hatch }))
       const free = by.length === 0 && (h.hold === 'out' || h.hold === 'kept' || clearFor(level, b, h, WALKER_METRES, 5))
       const long = tick - (rooms.peek.since as number)
       if (free && long > TICK_HZ) return { mind, input: press(b) }

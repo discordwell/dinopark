@@ -8,8 +8,6 @@ import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import type { PenHold, ZoneHatch } from '../../contract/room.ts'
-import { levelNav } from '../../level/geometry.ts'
-import { TRUCE } from '../data/animals.ts'
 import { ALL_CLEAR, KEEPER_EARS, ROOM, ROOM_MOVES, ZONES } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
@@ -21,10 +19,13 @@ import { eventsOf, fromCheckpoint, hold, press, shoot, tick, waitUntil, walkTo, 
 import { atTheDoor, cutAt } from '../testing/cut.ts'
 import { REFERENCE_ISLAND_NAMES, referenceIsland } from '../testing/islands.ts'
 import { REFERENCE_PARK_NAMES, referencePark, type ReferenceParkName } from '../testing/referenceParks.ts'
-import { regionAt } from './bodies.ts'
+import { roundLater } from './animals/prowl.ts'
+import { isReached, PERSON, reached } from '../ground/ways.ts'
+import { groundAt } from '../ground/world.ts'
+import { waitsAt } from './rooms.ts'
 import { withWay } from './mapNight.ts'
 import { withOneNight } from './oneNight.ts'
-import { clearBelow, onRound, tunnelLegs } from './roomPlace.ts'
+import { clearBelow, tunnelLegs } from './roomPlace.ts'
 import { zonesFor } from './zones.ts'
 
 const today = (name: ReferenceParkName, seed?: number): BreachAct => {
@@ -34,6 +35,14 @@ const today = (name: ReferenceParkName, seed?: number): BreachAct => {
 const roomed = withOneNight
 const compact = roomed(today('compact'))
 const rooms = compact.level.rooms!
+/** The first test park whose night has such a pen. */
+const nightWith = (hold_: PenHold, large = false): BreachAct => {
+  for (const name of REFERENCE_PARK_NAMES) {
+    const act = name === 'compact' ? compact : roomed(today(name))
+    if (act.level.rooms!.some((r) => r.hatches.some((h) => h.hold === hold_ && (h.keeps === undefined || (h.keeps.pack === null) === large)))) return act
+  }
+  throw new Error(`no ${hold_} pen`)
+}
 /** The first pen of that night, kept by a pair (or, asked for, by its own large animal). */
 const find = (act: BreachAct, hold_: PenHold, large = false): { z: number; i: number; h: ZoneHatch } => {
   for (const [z, r] of act.level.rooms!.entries()) for (const [i, h] of r.hatches.entries()) if (h.hold === hold_ && (h.keeps === undefined || (h.keeps.pack === null) === large)) return { z, i, h }
@@ -46,7 +55,11 @@ function night(act: BreachAct, h?: ZoneHatch): Played {
   const mine = (a: BreachAct['breach']['actors'][number]): boolean => h.keeps !== undefined && (h.keeps.pack === null ? a.pack === null && a.pen === h.pen : a.pack === h.keeps.pack)
   return { ...p, act: { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => (mine(a) ? a : { ...a, mode: 'dead' as const })) } } }
 }
-const placed = (p: Played, at: Vec2, under: ZoneHatch | null = null): Played => ({ ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...p.act.breach.player, at, inside: null, underground: under === null ? null : under.pen } } } })
+const placed = (p: Played, at: Vec2, under: ZoneHatch | null = null): Played => {
+  const { feet: _f, fell: _d, ...player } = p.act.breach.player
+  return { ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...player, at: { x: at.x, z: at.z }, inside: null, underground: under === null ? null : under.pen } } } }
+}
+const mindOf = (p: Played, h: ZoneHatch) => p.act.breach.prowl!.find((m) => m.pack === h.keeps!.pack)!
 const keepers = (p: Played, h: ZoneHatch) => p.act.breach.actors.filter((a) => h.keeps !== undefined && (h.keeps.pack === null ? a.pack === null && a.pen === h.pen : a.pack === h.keeps.pack))
 const zoneOf = (p: Played, z: number) => p.act.breach.rooms!.zones[z]!
 /** Through the gate, to the hatch, its wheel and down, crouched or not. */
@@ -97,11 +110,12 @@ describe('the zones (R234), on every test park and island', () => {
   })
   it('every pen is reached: its keeper\'s gate from the night\'s door, its hatch through the gate, and its room by its tunnel', () => {
     for (const [name, { level }] of nights) {
-      const nav = levelNav(level)
-      const door = regionAt(nav, cellCentreWorld(level.door, level.cellWorldMetres))
+      const door = cellCentreWorld(level.door, level.cellWorldMetres)
+      const seen = reached(level, PERSON, { ...door, y: groundAt(level, door) })
       for (const r of level.rooms!) {
         for (const h of r.hatches) {
-          expect(regionAt(nav, h.fence === 'whole' ? h.gate.outside : h.at), `${name} pen ${h.pen}`).toBe(door)
+          const by = h.fence === 'whole' ? h.gate.outside : h.at
+          expect(isReached(level, seen, { ...by, y: groundAt(level, by) }), `${name} pen ${h.pen}`).toBe(true)
           for (const [a, b] of [...tunnelLegs(h), [h.mouth, r.room.at] as const, [r.room.at, r.lever.at] as const]) for (let t = 0; t <= 1; t += 0.05) expect(clearBelow(r, { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }), `${name} pen ${h.pen}`).toBe(true)
         }
       }
@@ -125,10 +139,11 @@ describe('the zones (R234), on every test park and island', () => {
   })
 })
 
-describe('the ways in (R235), on compact', () => {
+describe('the ways in (R235)', () => {
   it('asleep: rushed, the wheel wakes them, warned by a sigh; crouched, they sleep on', () => {
-    const { z, i, h } = find(compact, 'asleep')
-    const start = placed(night(compact, h), h.gate.outside)
+    const act = nightWith('asleep')
+    const { z, i, h } = find(act, 'asleep')
+    const start = placed(night(act, h), h.gate.outside)
     const loud = goIn(start, h, false)
     expect(eventsOf(loud, 'stirs').length).toBeGreaterThan(0)
     expect(eventsOf(loud, 'wakes').length).toBe(1)
@@ -136,33 +151,43 @@ describe('the ways in (R235), on compact', () => {
     const quiet = goIn(start, h, true)
     expect(quiet.act.breach.player.underground).toBe(h.pen)
     expect(eventsOf(quiet, 'wakes')).toEqual([])
-    expect(eventsOf(quiet, 'attention').filter((e) => e.state !== 'ignoring')).toEqual([])
+    expect(mindOf(quiet, h).knows).toBe('unaware')
   })
 
-  it('held: waited out, its pair minds nobody; walked in on as they come by, they warn before they bite', () => {
+  it('held: watched through the fence it lifts its head and comes no nearer than its wall; waited out it knows of nobody; walked in on, it barks and growls before it bites', () => {
     const { h } = find(compact, 'held')
-    let p = placed(night(compact, h), h.gate.outside)
-    p = waitUntil(p, (s) => distance(onRound(h, 0, s.act.breach.tick as number).at, h.at) > 40 && keepers(s, h).every((a) => distance(a.at, h.at) > 35), h.keeps!.roundSeconds * 1.2)
-    const waited = goIn(p, h, false)
+    const start = placed(night(compact, h), h.gate.outside)
+    // Its pair is kept: nobody outside is ever hunted.
+    let q = start
+    for (let t = 0; t < 90 * TICK_HZ; t++) {
+      q = tick(q, IDLE_INPUT)
+      expect(['unaware', 'curious', 'searching', 'givingUp']).toContain(mindOf(q, h).knows)
+    }
+    expect(eventsOf(q, 'hurt')).toEqual([])
+    const p = waitUntil(start, (s) => [0, 3, 6, 9].every((sec) => {
+      const at = roundLater(s.act.level, mindOf(s, h), sec)
+      return at !== null && distance(at, h.at) > 30
+    }) && keepers(s, h).every((a) => distance(a.at, h.at) > 30), 200)
+    const waited = goIn(p, h, true)
     expect(waited.act.breach.player.underground).toBe(h.pen)
     expect(eventsOf(waited, 'hurt')).toEqual([])
-    let q = waitUntil(placed(night(compact, h), h.gate.outside), (s) => keepers(s, h).some((a) => distance(a.at, h.at) < 22), h.keeps!.roundSeconds * 1.2)
-    let warned = -1
+    q = waitUntil(start, (s) => keepers(s, h).some((a) => distance(a.at, h.at) < 22), 200)
+    let barked = -1
     let hurt = -1
-    for (let t = 0; t < 30 * TICK_HZ && hurt < 0; t++) {
+    for (let t = 0; t < 40 * TICK_HZ && hurt < 0; t++) {
       const from = q.events.length
       q = tick(q, { ...IDLE_INPUT, use: t === 0 })
       for (const e of q.events.slice(from)) {
-        if (e.kind === 'attention' && e.state === 'warning' && warned < 0) warned = t
+        if (e.kind === 'prowl' && e.what === 'bark' && barked < 0) barked = t
         if (e.kind === 'hurt') hurt = t
       }
     }
-    expect(warned).toBeGreaterThanOrEqual(0)
-    expect(hurt).toBeGreaterThan(warned + TRUCE.warnBeforeAttackSeconds * TICK_HZ - 1)
+    expect(barked).toBeGreaterThanOrEqual(0)
+    expect(hurt).toBeGreaterThan(barked + 1.5 * TICK_HZ)
   })
 
   it('a large animal of a pen: a round from outside puts it down for its stun, and it then keeps off', () => {
-    const act = roomed(today('compact', 2))
+    const act = nightWith('held', true)
     const large = find(act, 'held', true).h
     let p = placed(night(act, large), large.gate.outside)
     const id = keepers(p, large)[0]!.id
@@ -177,10 +202,12 @@ describe('the ways in (R235), on compact', () => {
 
 describe('the watched hatch (R235; 09 rule 7)', () => {
   it('what woke as you went down waits at that hatch, is there under the lid, and warns and comes if you climb out by it', () => {
-    const { h } = find(compact, 'asleep')
-    let p = goIn(placed(night(compact, h), h.gate.outside), h, false)
-    p = hold(p, 4)
-    expect(keepers(p, h).every((a) => a.watches !== undefined && distance(a.at, h.at) < 5 && a.penned === 'guards')).toBe(true)
+    const act = nightWith('asleep')
+    const { h } = find(act, 'asleep')
+    let p = goIn(placed(night(act, h), h.gate.outside), h, false)
+    p = hold(p, 6)
+    expect(mindOf(p, h).knows).toBe('guarding')
+    expect(keepers(p, h).every((a) => distance(a.at, h.at) < 5 && a.prowl?.does === 'guards')).toBe(true)
     // At the ladder's foot: up under the lid (E), and down again (crouch).
     p = hold(press(tick(p, { ...IDLE_INPUT, pitchDelta: -0.6 })), ROOM_MOVES.peek + 0.2)
     expect(p.act.breach.rooms!.peek).toBeDefined()
@@ -192,7 +219,7 @@ describe('the watched hatch (R235; 09 rule 7)', () => {
     p = hold(press(p), ROOM_MOVES.peek + 0.2)
     p = hold(press(p), ROOM_MOVES.up + 0.2)
     expect(p.act.breach.player.underground).toBeNull()
-    expect(keepers(p, h).some((a) => p.act.breach.attention[a.id]!.state === 'warning')).toBe(true)
+    expect(['curious', 'coming']).toContain(mindOf(p, h).knows)
     p = hold(p, 8)
     expect(eventsOf(p, 'hurt').length).toBeGreaterThan(0)
   })
@@ -212,7 +239,7 @@ describe('the all-clear (R236)', () => {
     expect(p.act.breach.relaysOn[z]).toBe(true)
     expect(eventsOf(p, 'allClear').map((e) => [e.done, e.needed])).toEqual([[1, rooms.length]])
     expect(p.events.filter((e) => e.kind === 'noise' && e.noise.kind === 'relay').length).toBeGreaterThanOrEqual(3)
-    for (const x of room.hatches) if (x.keeps !== undefined) expect(keepers(p, x).filter((a) => a.mode !== 'dead').every((a) => a.watches?.zone === z)).toBe(true)
+    for (const [k, x] of room.hatches.entries()) if (x.keeps !== undefined) expect(keepers(p, x).filter((a) => a.mode !== 'dead').every((a) => waitsAt(p.act.breach, a, { zone: z, hatch: k }))).toBe(true)
     expect(eventsOf(p, 'gateOpens')).toEqual([])
   })
   it('the last one opens the town\'s gate, and the night ends there', () => {
@@ -221,7 +248,8 @@ describe('the all-clear (R236)', () => {
     p = hold(p, ALL_CLEAR.seconds + 0.2, { use: true })
     expect(eventsOf(p, 'gateOpens').length).toBe(1)
     const town = compact.level.way!.town.at
-    p = walkTo(placed(p, town), compact.level.way!.town.gate.at, { straight: true, within: 0.5, seconds: 12 })
+    // The gate opens, and shuts behind you by itself (R222).
+    p = hold(walkTo(placed(p, town), compact.level.way!.town.gate.at, { straight: true, within: 0.5, seconds: 12 }), 6)
     expect(p.ended).toBe('ended')
   })
 })

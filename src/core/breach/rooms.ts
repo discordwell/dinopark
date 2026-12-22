@@ -242,9 +242,9 @@ const upTo = (full: number, now: number, pace = 1): number => (now + TICK_SECOND
 // ---------------------------------------------------------------- the watched exit (09 rule 7)
 
 /** Whether an animal waits at a hatch: a prowling pair guards it, any other has it to watch. */
-const waitsAt = (b: Pick<BreachState, 'prowl'>, a: Actor, x: Pick<HatchAt, 'zone' | 'hatch'>): boolean => {
+export const waitsAt = (b: Pick<BreachState, 'prowl' | 'tick'>, a: Actor, x: { readonly zone: number; readonly hatch: number }): boolean => {
   const g = b.prowl?.find((m) => m.pack === a.pack)?.guards ?? a.watches
-  return g?.zone === x.zone && g.hatch === x.hatch
+  return g?.zone === x.zone && g.hatch === x.hatch && g.until > b.tick
 }
 
 /** An animal left waiting: nothing else it was doing about you goes on. */

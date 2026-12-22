@@ -401,7 +401,7 @@ export function comesBy(level: BreachLevel, b: BreachState, short: number, casts
     return m.knows !== 'unaware' || m.visits !== undefined || roundOf(level, m.pack)!.pen !== undefined || first === undefined || (first.standoff ?? 0) < 0 ? [] : [{ m, first, d: distance(first.at, b.player.at) }]
   }).filter((x) => x.d <= P.visits.fromMetres).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)
   for (const { m, first } of calm.slice(0, 3)) {
-    const way = wayBetween(level, HUNTER(first.kind, true), spotOf(level, first), spotOf(level, b.player))
+    const way = wayBetween(level, HUNTER(first.kind, true), spotOf(level, first), spotOf(level, b.player), P.looksFor * 2)
     if (way === null || !way.there) continue
     const metres = way.metres - short
     const to = shortened(way.at[0]!, way.at.slice(1), metres).at(-1)
@@ -725,6 +725,12 @@ export const sprung = (level: BreachLevel, minds: readonly PairMind[], pack: Pac
   const next = minds.map((m) => (m.pack === pack && pair.length > 0 ? { ...noticed(tick, m, { ...at, y: groundAt(level, at) }, pair, said), sure: HATCH_WATCH.sure } : m))
   events.push(...said)
   return next
+}
+
+/** Where the first of a pair on its round will be `seconds` on, left alone and standing nowhere; null for one that is not on it. */
+export function roundLater(level: BreachLevel, m: PairMind, seconds: number): Spot | null {
+  const round = roundOf(level, m.pack)!
+  return m.knows === 'unaware' && m.visits === undefined && walksRound(round, m) ? slotOf(round, m.along + paceOf(round) * seconds, 0) : null
 }
 
 /** Whether a prowling pair is after you now, near enough that a hurt does not mend and your hands stay ready (hits.ts, the view). */
