@@ -149,14 +149,13 @@ function breeding(isle: Isle, area: Area, rng: Rng): AreaAct | null {
  */
 export function nextClick(isle: Isle, player: IslePlayer): AreaAct | null {
   if (player === 'zookeeper') return choose(isle, player)
-  if (isle.loanM > 0 && isle.cashM > LOAN.stepM + IDLE) return { do: 'loan', take: false }
   const act = choose({ ...isle, cashM: isle.cashM + loanMostM(isle) - isle.loanM }, player)
-  if (!act) return null
+  if (!act) return isle.loanM > 0 && isle.cashM > LOAN.stepM + IDLE ? { do: 'loan', take: false } : null
   const out = areaAct(isle, act)
   return !out.ok && out.refusal.code === 'cash' ? { do: 'loan', take: true } : act
 }
-/** Money that lies idle, $M: over it the loan is paid back. */
-const IDLE = 30
+/** Money that lies idle with nothing to buy, $M: over it the loan is paid back. */
+const IDLE = 20
 
 function choose(isle: Isle, player: IslePlayer): AreaAct | null {
   const rng = createRng(isle.seed).fork(`${player}:${isle.day}:${isle.areas.map((a) => a.site.nextId).join()}`)
