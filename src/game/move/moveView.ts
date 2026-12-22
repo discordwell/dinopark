@@ -7,8 +7,7 @@ import { MOVE_CLOCK, MOVE_LINES, type MoveLineId } from '../../core/data/theMove
 import { monthsLeft, stageOf, stepMove, type MoveState } from '../../core/frontback/move.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import { zooAtTheMove } from '../../core/island/zoo.ts'
-import { islandGround } from '../../core/island/map.ts'
-import { landingPriceM } from '../../core/island/start.ts'
+import { landedM } from '../../core/areas/acts.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { MOVE_HEAD, MOVE_NOTE, MOVE_TICKET } from './moveWords.ts'
 
@@ -146,12 +145,11 @@ function monthEarned(s: MoveState): number | null {
 }
 
 /**
- * What the landing takes from the zoo's money on `seed`'s island (core's landingPriceM, 07 rule 1: the first land,
- * the airstrip, the control room and a resort), and what is left, the cash the island opens with (round twenty-two:
- * the last card said $101.8M and the island opened at $66.8M with nothing said).
+ * What the landing takes from the zoo's money (the runway, the hotel, the command center), and what is left, the cash the
+ * island opens with (round twenty-two: the last card said $101.8M and the island opened at $66.8M with nothing said). A
+ * poor zoo is let off what it has not (core/areas/acts.ts landedM).
  */
-export function landingOf(seed: number, cashM: number): { readonly priceM: number; readonly leftM: number } {
-  const ground = islandGround(seed)
-  const priceM = landingPriceM(ground.zones[ground.landing]!)
-  return { priceM, leftM: cashM - priceM }
+export function landingOf(cashM: number): { readonly priceM: number; readonly leftM: number } {
+  const leftM = landedM(cashM)
+  return { priceM: cashM - leftM, leftM }
 }

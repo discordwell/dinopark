@@ -1,12 +1,12 @@
 /**
  * What `?areas=1` opens: the zoo a scripted player leaves at the end of its third round, landed on the island
- * (island/islandStart.ts landingZoo), as a player who moved at the lease would land, or the island saved in this
+ * (core/areas/zoo.ts landingZoo), as a player who moved at the lease would land, or the island saved in this
  * browser. `&seed=N` picks the zoo and the island, and opens it new. Main.ts loads this for that address only; the way
  * through the zoo is `?day=run` (running/runDay.ts), and both go on in isleDay.ts.
  */
 import type { Stage } from '../../gfx/stage.ts'
 import { firstBuilderScreen } from '../app/continue.ts'
-import { landingZoo } from '../island/islandStart.ts'
+import { landingZoo } from '../../core/areas/zoo.ts'
 import { DAY_TICKS } from '../../core/running/clock.ts'
 import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
 import { registerAssets } from '../../assets/registry.ts'

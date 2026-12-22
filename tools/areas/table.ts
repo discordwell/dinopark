@@ -10,7 +10,7 @@ import type { AreaAct } from '../../src/core/areas/acts.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import { ISLE_PLAYERS, type IslePlayer } from '../../src/core/areas/players.ts'
 import { DAY_TICKS } from '../../src/core/running/clock.ts'
-import { landingZoo } from '../../src/game/island/islandStart.ts'
+import { landingZoo } from '../../src/core/areas/zoo.ts'
 
 const args = process.argv.slice(2).filter((x) => !x.startsWith('--')), flag = (n: string): string | undefined => process.argv.find((x) => x.startsWith(`--${n}`))
 const [a, b] = (args[0] ?? '1-10').split('-').map(Number) as [number, number?]

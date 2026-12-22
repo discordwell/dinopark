@@ -6,7 +6,7 @@ import { newArea } from '../../src/core/areas/site.ts'
 import { areaOf } from '../../src/core/areas/state.ts'
 import { withWay } from '../../src/core/breach/mapNight.ts'
 import { HEARTS } from '../../src/core/data/areas.ts'
-import { landingZoo } from '../../src/game/island/islandStart.ts'
+import { landingZoo } from '../../src/core/areas/zoo.ts'
 
 const seeds = (process.argv[2] ?? '1,2,3').split(',').map(Number), months = Number(process.argv[3] ?? 30)
 for (const seed of seeds) {

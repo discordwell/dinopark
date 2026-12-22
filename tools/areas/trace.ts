@@ -5,7 +5,7 @@ import type { CommanderName } from '../../src/core/control/commanders.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import type { IslePlayer } from '../../src/core/areas/players.ts'
 import { DAY_TICKS } from '../../src/core/running/clock.ts'
-import { landingZoo } from '../../src/game/island/islandStart.ts'
+import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { drawArea } from './show.ts'
 
 const args = process.argv.slice(2).filter((x) => !x.startsWith('--'))

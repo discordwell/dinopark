@@ -274,5 +274,4 @@ export const RUN_FIRST = {
 /** The first screen's Continue card for a run saved on this clock. */
 export const WHERE_RUN = {
   zoo: (day: number, animals: number): string => `The zoo, day ${day}, with ${count(animals, 'animal')}.`,
-  island: 'The island.',
 } as const
