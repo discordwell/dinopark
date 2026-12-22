@@ -42,6 +42,8 @@ export const BUILDING: Readonly<Record<PaperBuildingKind, { readonly asset: Asse
   controlRoom: { asset: 'building.bunker', name: 'Control room', width: 30 },
   shelter: { asset: 'building.strongpoint', name: 'Staff shelter', width: 27 },
   station: { asset: 'station.security', name: 'Security', width: 17.5 },
+  // Each its own, by its record (PaperBuilding.heart).
+  heart: { asset: 'building.heart', name: '', width: 0 },
 }
 const PLACE: Readonly<Record<PaperPlace['kind'], string>> = { townGate: 'Town gate', airfield: 'Airfield', guardPost: 'Guard post' }
 
@@ -112,6 +114,13 @@ export const brochure: SheetDrawing = {
       ...paper.buildings.map((b): Standing => {
         const [x, y] = at(b.at)
         const { asset, width } = BUILDING[b.kind]
+        const { heart } = b
+        if (heart !== undefined) return {
+          key: b.key,
+          // A yard lies under everything that stands on it.
+          y: heart.flat ? y - 1000 : y + (b.size.z * k) / 2,
+          draw: () => stand(c, { asset, variant: heart.variant, turn: heart.flat ? 0 : (Math.atan2(b.door.x, b.door.z) * 180) / Math.PI, pitch: heart.flat ? 90 : 52 }, [x, y], b.size.x * k * (heart.flat ? 0.98 : 0.86)),
+        }
         return {
           key: b.key,
           y,
@@ -165,7 +174,7 @@ export const brochure: SheetDrawing = {
     ]
     const names: { readonly id: string; readonly of: string; readonly set: Setting; readonly plate: boolean }[] = [
       ...paper.places.map((p) => ({ id: p.kind, of: p.kind, plate: p.kind !== 'guardPost', set: p.kind === 'guardPost' ? { text: PLACE[p.kind], font: TYPE.name, size: 11 } : { text: PLACE[p.kind], font: TYPE.name, size: 12, ink: INK.cream } })),
-      ...paper.buildings.map((b) => ({ id: b.key, of: b.key, plate: false, set: b.kind === 'station' ? { text: BUILDING.station.name, font: TYPE.label, size: 6.4 } : { text: BUILDING[b.kind].name, font: TYPE.name, size: b.kind === 'controlRoom' ? 11 : 9 } })),
+      ...paper.buildings.map((b) => ({ id: b.key, of: b.key, plate: false, set: b.kind === 'station' ? { text: BUILDING.station.name, font: TYPE.label, size: 6.4 } : b.heart !== undefined ? { text: b.heart.name, font: TYPE.name, size: 9 } : { text: BUILDING[b.kind].name, font: TYPE.name, size: b.kind === 'controlRoom' ? 11 : 9 } })),
     ]
     const wishes = names.map(({ id, of, set, plate }): Wish => {
       const m = sizeOf(ctx, set)
@@ -265,7 +274,7 @@ function drawTrees(c: SheetContext): void {
   const busy: Box[] = [
     ...paper.pens.flatMap((p) => p.cells.map((q) => cellBox(c, q))),
     ...[...paper.paths, ...paper.lanes].map((r) => grown(boxesOf([point(c.at(r.a)), point(c.at(r.b))]), 7)),
-    ...paper.buildings.map((b) => ({ x: c.at(b.at)[0] - BUILDING[b.kind].width / 2, y: c.at(b.at)[1] - 24, w: BUILDING[b.kind].width, h: 34 })),
+    ...paper.buildings.map((b) => (b.heart !== undefined ? { x: c.at(b.at)[0] - (b.size.x * c.k) / 2, y: c.at(b.at)[1] - (b.size.z * c.k) / 2, w: b.size.x * c.k, h: b.size.z * c.k } : { x: c.at(b.at)[0] - BUILDING[b.kind].width / 2, y: c.at(b.at)[1] - 24, w: BUILDING[b.kind].width, h: 34 })),
   ]
   const trees = paper.trees.flatMap((t) => {
     const [x, y] = c.at(t)
