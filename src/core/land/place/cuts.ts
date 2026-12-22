@@ -54,9 +54,8 @@ export function dig(site: Site, tiles: Tiles): Cuts {
     cuts.pits.push({ id: `yard:${z}`, box: yard, y: FLOOR, round: 2.5 })
   })
   site.zones.forEach((zone, z) => {
-    if (zone.kept) return
     for (const p of zone.pens) if (p.hatch !== null && p.sunk) lane(site, tiles, cuts, z, p)
-    waysUp(site, tiles, cuts, z)
+    if (!zone.kept) waysUp(site, tiles, cuts, z)
   })
   for (const p of site.pens) if (p.sunk) waysOutOf(site, tiles, cuts, p)
   for (const p of site.pens) {
@@ -152,16 +151,9 @@ const cellBounds = (x: number, y: number, m: number): Bounds => ({ min: { x: x *
 
 // ---------------------------------------------------------------- the keepers' roads
 
-/** The road from a pen's keepers' gate to the yard, sunk all the way; where none can go, a small court before the gate with steps up. */
-function lane(site: Site, tiles: Tiles, cuts: Cuts, z: number, p: SitePen): void {
+/** The squares a pen's road goes by from its gate to the yard's edge, or to another pen's road; null where none can. */
+function roadTo(tiles: Tiles, cuts: Cuts, z: number, p: SitePen, yard: Bounds): Vec2[] | null {
   const { gate, out } = p.hatch!
-  const yard = cuts.yards[z]!
-  const y = penY(p)
-  if (outOfBox(yard, 0, gate.at.x + out.x * 1.5, gate.at.z + out.z * 1.5) < 0) {
-    cuts.level.push({ ...gate.at, y: FLOOR })
-    return
-  }
-  cuts.level.push({ ...gate.inside, y })
   const half = LAND.lane.half
   const from = add(gate.at, scale(out, half + 1.4))
   // The yard's edge, a little inside it.
@@ -171,8 +163,22 @@ function lane(site: Site, tiles: Tiles, cuts: Cuts, z: number, p: SitePen): void
   for (let q = e.min.z + 2; q <= e.max.z - 2; q += 2) goals.push({ x: e.min.x, z: q }, { x: e.max.x, z: q })
   // Another pen's road is as good as the yard.
   for (const w of cuts.ways) if (w.kind === 'road' && w.id.startsWith(`road:${z}:`)) for (const [x, q] of w.at.slice(1)) goals.push({ x, z: q })
-  const found = route(tiles, from, goals, { keep: half + 0.9, room: half + 2, wander: 0.5, salt: p.id as number, most: LAND.lane.most })
+  return route(tiles, from, goals, { keep: half + 0.9, room: half + 2, wander: 0.5, salt: p.id as number, most: LAND.lane.most })
+}
+
+/** The road from a pen's keepers' gate to the yard, sunk all the way; where none can go, a small court before the gate with steps up. */
+function lane(site: Site, tiles: Tiles, cuts: Cuts, z: number, p: SitePen): void {
+  const { gate, out } = p.hatch!
+  const yard = cuts.yards[z] ?? null
+  const y = penY(p)
+  if (yard !== null && outOfBox(yard, 0, gate.at.x + out.x * 1.5, gate.at.z + out.z * 1.5) < 0) {
+    cuts.level.push({ ...gate.at, y: FLOOR })
+    return
+  }
+  cuts.level.push({ ...gate.inside, y })
+  const found = yard === null ? null : roadTo(tiles, cuts, z, p, yard)
   if (found !== null) {
+    const half = LAND.lane.half
     const line = [gate.at, ...smooth(found, 1.4)]
     const metres = line.reduce((s, q, i) => (i === 0 ? 0 : s + distance(line[i - 1]!, q)), 0)
     let went = 0

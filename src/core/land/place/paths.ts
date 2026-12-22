@@ -10,7 +10,7 @@ import { distance, type Bounds, type Vec2 } from '../../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../../ids.ts'
 import { hash, noise } from '../ground.ts'
 import { outOfCuts, point, type Cuts } from './cuts.ts'
-import { pairKey, SIDES, type Site } from './site.ts'
+import { inside, pairKey, SIDES, type Site } from './site.ts'
 import { fromSegment, onto, route, smooth, TILE, type Tiles } from './route.ts'
 
 const { sqrt, min, max } = Math
@@ -162,6 +162,17 @@ export function layWalks(site: Site, tiles: Tiles, cuts: Cuts, streams: readonly
   })
   for (const w of out.ways) tiles.line(w.at, w.half + 1, LAND.price.walk)
   return out
+}
+
+/** A walk from each opening in the wall of ground something else lays to the nearest of the park's own. */
+export function layDoors(site: Site, tiles: Tiles, cuts: Cuts, streams: readonly LandWay[], walks: Paths): void {
+  site.doors.forEach((d, i) => {
+    const from = { x: d.at.x + d.out.x * 1.2, z: d.at.z + d.out.z * 1.2 }
+    if (!(from.x > 2 && from.z > 2 && from.x < site.bounds.max.x - 2 && from.z < site.bounds.max.z - 2) || site.kept.some((b) => inside(b, from))) return
+    const goals = walks.ways.flatMap((w) => resampled(w.at.map(([x, z]) => ({ x, z })), 2).filter((p) => distance(p, from) < 70 && outOfCuts(cuts, p) > 1))
+    const found = route(tiles, from, goals, { keep: 0.6, room: LAND.half.drive + 1.5, wander: 0.8, salt: i, most: 160 })
+    if (found !== null && metresOf(found) > 2) lay(walks, cuts, streams, { id: `walk:door:${i}`, kind: 'walk', half: LAND.half.drive }, smooth(found, 1.2))
+  })
 }
 
 /** The way with its bridges: wherever it comes over a cut or the river it goes straight over, on planks. */
