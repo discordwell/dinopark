@@ -145,6 +145,17 @@ const wanted = moments().filter((m) => only === null || only.includes(m.name))
 await mkdir(out, { recursive: true })
 await driveBuild(3600, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 720 })
+  // The frames before the one photographed run whole but for the drawing itself, which in software is nearly all of their time
+  // (as tools/proof/stepClock.ts does for a play-test's steps).
+  await page.addInitScript(() => {
+    const gl = WebGL2RenderingContext.prototype as unknown as Record<string, (...args: number[]) => void>
+    for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) {
+      const draw = gl[name]!
+      gl[name] = function (...args) {
+        if (!(window as unknown as { __blind?: boolean }).__blind) draw.apply(this, args)
+      }
+    }
+  })
   const served = join(root, 'dist', 'look-states')
   await mkdir(served, { recursive: true })
   for (const m of wanted) await writeFile(join(served, `horror-${m.name}.json`), JSON.stringify(m.state))
@@ -154,7 +165,12 @@ await driveBuild(3600, async (page, url) => {
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/horror-${m.name}.json${query}`))
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
       if (m.eye) await page.evaluate((eye) => ((window as unknown as { __fpEye?: unknown }).__fpEye = eye), m.eye)
-      const step = (s: number) => page.evaluate((n) => { for (let i = 0; i < n; i++) window.__dino!.step(1 / 30) }, Math.round(s * 30))
+      const step = (s: number) => page.evaluate((n) => {
+        for (let i = 0; i < n; i++) {
+          ;(window as unknown as { __blind?: boolean }).__blind = i < n - 1
+          window.__dino!.step(1 / 30)
+        }
+      }, Math.round(s * 30))
       await page.evaluate(() => window.__dino!.step(0))
       await step(m.run - (m.shot ?? 0))
       if (m.shot !== undefined) {
