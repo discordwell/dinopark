@@ -23,7 +23,7 @@ export const nightDefaults = {
   /** Highlights of lamps on wet ground within `within` metres: exponent and strength. */
   wet: { exponent: 63, strength: 0.41, within: 14 },
   /** Low layer around the knees, separate from the distant bank. */
-  mist: { height: 0.85, sharpness: 0.65, from: 6, by: 20, strength: 0.065 },
+  mist: { height: 0.85, sharpness: 0.65, from: 6, by: 20, strength: 0.065, pool: 0 },
   /** Round eleven: wet lawn catching the mist at a grazing look (LAWN_SHEEN in src/core/data/look.ts). */
   sheen: { ...LAWN_SHEEN },
   /** Optional diffuse fill at the player's feet. */
@@ -75,7 +75,7 @@ struct BrochureLamp { float reach, spread, cap, wrap; };
 struct BrochureEye { float power, spread, from, by; };
 struct BrochureWet { float within, exponent, strength; };
 struct BrochureGlow { float strength, red, white, from, by; };
-struct BrochureMist { float height, sharpness, from, by, strength; };
+struct BrochureMist { float height, sharpness, from, by, strength, pool; };
 struct BrochureSheen { float strength, grazing, from, by; };
 struct BrochureModel {
   bool interior;
@@ -170,7 +170,7 @@ void illuminate(vec3 world, vec3 n, vec3 eye, float distanceToEye, float wet, in
   float lambert=max(0.,dot(n,normalize(dp.toward)));
   light=dp.interior?.036+.081*lambert:dp.ambient+dp.lambert*lambert;
   bounce=vec3(0.); shine=vec3(0.); glow=vec3(0.);
-  bool water=kind==${tile.water} || kind==${tile.pond};
+  bool water=kind==${tile.water} || kind==${tile.pond} || kind==${tile.brook};
   float crest=0.;
   if(water) crest=sin(world.z*21.+world.x*2.+time*2.)+
                   .72*sin(world.z*32.-world.x*3.7-time)+.49*sin(world.x*7.+world.z*9.);

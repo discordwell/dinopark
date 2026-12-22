@@ -21,6 +21,9 @@ import { createMovingLights, createNightAir, createNightLight, entityLights, han
 import { createMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
+import { createLand } from '../scene/land.ts'
+import { landOnPlan, penFloors } from '../scene/landPlan.ts'
+import { groundOf, surfaceAt } from '../../core/land/ground.ts'
 import { createFenceWire, createRailCap, FENCE_WIRE_NAME, RAIL_CAP_NAME } from '../scene/railCap.ts'
 import { createFarPoints, heliPoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
@@ -82,7 +85,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const art = (window as unknown as { __fpArt?: Readonly<Record<string, AssetName>> }).__fpArt
   const inArt = (views: readonly EntityView[]): readonly EntityView[] => (art ? views.map((e) => (art[e.asset] ? { ...e, asset: art[e.asset]! } : e)) : views)
   const stillViews = inArt(breach
-    ? spoorStills([...riverForms(exhibitsAtNight(walk.standing, scenery.pens)), ...arrivalScenery(walk.standing), ...walk.laid], scenery.animals)
+    ? spoorStills([...riverForms(exhibitsAtNight(walk.standing, scenery.land === undefined ? scenery.pens : penFloors(scenery.land, scenery.pens))), ...arrivalScenery(walk.standing), ...walk.laid], scenery.animals)
     : scenery.entities)
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
@@ -173,6 +176,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // The walk's life and the meadow's flowers are drawn instanced by asset and variant, as the builder draws them.
   const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look, instanced: new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'plant.meadow']) })
   still.sync(stillViews)
+  // The land world (src/contract/land.ts): the ground itself, with its walls, water, rock and bridges, in place of the lawn.
+  const ground = scenery.land === undefined ? [] : [...createLand(scenery.land).children]
+  if (ground.length > 0) sceneryGroup.add(...ground)
   const kerb = night ? createKerb(scenery.entities) : null
   if (kerb && night) {
     night.apply(kerb, 'kerb')
@@ -216,7 +222,15 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   let picture: ParkPicture | null = null
   // art/exhibits: the paper shows each pen as the exhibit built by day.
   const plan = scenery.plan && { ...scenery.plan, entities: exhibitsOnPaper(scenery.plan.entities, scenery.pens) }
-  const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
+  const mapFace = createMapFace(() => {
+    if (!plan) return null
+    // The land world: the zone's own sheet, twice as fine, its banks, ways, cuts and stream over the park's picture (landPlan.ts).
+    const fine = scenery.land === undefined ? 1 : 2
+    picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0] * fine, height: MAP_FACE.picture[1] * fine }, { northUp: MAP_FACE.northUp })
+    if (scenery.land === undefined) return picture
+    landOnPlan(picture, scenery.land)
+    return { ...picture, frame: scenery.land.sheet }
+  }, plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
   // The map's face as drawn, for the look tools (.audit and tools/look); play never reads it.
   ;(window as unknown as { __fpMapFace?: unknown }).__fpMapFace = () => mapFace.canvas.toDataURL()
   ;(window as unknown as { __fpMapKnot?: unknown }).__fpMapKnot = () => mapFace.knot()
@@ -338,6 +352,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       // Branch home/room-art: under the ground nothing on it is drawn: what a hatch's window shows is its own picture.
       const buried = view.room?.below === true
       for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far && !(buried && centre.y > UNDER_METRES)
+      // Below ground the keepers' room is its own space: the yard's floor over it is not drawn from under it.
+      if (buried) for (const patch of ground) patch.visible = false
       if (night) hideFarMoving(movingGroup, camera.position)
       for (const object of overhead) object.visible = true
       overhead.clear()
@@ -356,6 +372,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
           // Branch home/room-art: the keepers' tunnels and rooms are drawn in the night's inks under their own lamps.
           below: view.room?.below === true,
           inRoom: view.room?.inRoom === true,
+          ...(scenery.land === undefined || view.room?.below === true ? {} : { feet: surfaceAt(groundOf(scenery.land), camera.position.x, camera.position.z) }),
           // A look tool may draw the shot without its light, to show what it adds (tools/look/far.ts); play never sets it.
           flash: (window as unknown as { __fpNoFlash?: boolean }).__fpNoFlash === true ? 0 : flash(view.entities),
         })
@@ -401,6 +418,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
           ;(o.material as T.Material).dispose()
         })
       }
+      for (const patch of ground) (patch as T.Mesh).geometry.dispose()
       if (cables) {
         cables.removeFromParent()
         cables.traverse((o) => {

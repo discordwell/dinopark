@@ -34,6 +34,7 @@ import { breathingOf } from '../breach/breath.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import { belowRoom, eyeDrop, keeperGaps, ladderEye, roomEntities, roomLamps, roomGrip, roomHoldShare, roomMoments, roomScenery, roomViewOf, zonePen } from './roomView.ts'
+import { eyeLift, landFrame, landScenery } from './landView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { holderOf, roomBelow } from '../breach/roomPlace.ts'
@@ -623,7 +624,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // Map night round four (R208): none of it in front of the town gate's names.
   // At the bodies' rejoin (WORDS_CLEAR): nor where it can hide a place's name.
   const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p, e) => way !== undefined && (beforeTheGatesName(way, p) || hidesAName(way, e.asset, p, e.scale) || inTheGatesWay(way, p)))
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens, animals: level.animals, life, ...(plan ? { plan } : {}) }
+  return landScenery(level, { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens, animals: level.animals, life, ...(plan ? { plan } : {}) })
 }
 
 /**
@@ -751,6 +752,20 @@ function homeward(level: BreachLevel, a: Actor): boolean {
   return distance(a.at, home) > LARGE.wanderSpeed / TICK_HZ
 }
 
+/** The land world (src/core/land/rounds.ts `onItsFeet`): a pair on its round walks it, and stopped there stands listening; null for any other. */
+function roundClip(level: BreachLevel, a: Actor, seconds: number, asset: AssetName): ClipName | null {
+  const does = onItsFeet(level, a, Math.round(seconds * TICK_HZ))
+  return does === null ? null : does === 'walks' ? clipOf(asset, 'walk') : clipOf(asset, 'listen', 'idle')
+}
+
+/** The call a pair gives as it comes to each stop of its round, once a stop, so its round is heard round a bank. */
+function roundCalls(level: BreachLevel, b: BreachState): OpeningMoment[] {
+  return b.actors.flatMap((a) => {
+    const stop = b.attention[a.id]?.state === 'ignoring' && onItsFeet(level, a, b.tick) === 'stands' ? stopOf(level, a, b.tick) : null
+    return stop === null || indexInPack(level, a) !== 0 ? [] : [{ key: `round:${a.pack}:${stop}`, cue: { sound: 'animal.call' as const, at: v3(a.at.x, 0, a.at.z), volume: 0.5 } }]
+  })
+}
+
 /** Round twelve, step 4 (R150, WARY): your rifle is on it: you armed, it within `WARY.aimDegrees` of your aim. */
 function underTheGun(a: Actor, player: BreachState['player'], armed: boolean): boolean {
   if (!armed) return false
@@ -771,7 +786,7 @@ function standsWarned(level: BreachLevel, a: Actor, attention: ActorAttention, p
 
 function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: ActorAttention | undefined, player: BreachState['player'], armed: boolean, companion: number, mind?: PairMind): EntityView {
   const asset = actorAsset(a)
-  let clip = (homeward(level, a) ? clipOf(asset, 'walk') : null) ?? clipOf(asset, ...MODE_CLIPS[a.mode]) ?? clipOf(asset, 'idle')
+  let clip = (homeward(level, a) ? clipOf(asset, 'walk') : null) ?? roundClip(level, a, seconds, asset) ?? clipOf(asset, ...MODE_CLIPS[a.mode]) ?? clipOf(asset, 'idle')
   // Looping clips run on the breach clock, offset per actor so a pack does not move in step.
   let clipTime = ONCE.has(a.mode) ? Math.abs(a.timer) : seconds + a.id * 0.37
   const warning = attention?.state === 'warning' && !ATTACKS.has(a.mode)
@@ -894,8 +909,8 @@ const RUN_FEET = 0.6
  * R50: what walks the night and is heard before it is seen: each footfall of an animal that has its
  * own (FOOTFALLS in src/core/data/look.ts), keyed per step of its walk, out to its reach.
  */
-function footfalls(b: BreachState, entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
-  const out: OpeningMoment[] = []
+function footfalls(level: BreachLevel, b: BreachState, entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
+  const out: OpeningMoment[] = roundCalls(level, b)
   // R215: one of a pair the quiet sent is heard on its feet farther off than it is seen, as it comes and as it goes round
   // (its warning's clip has no footfall of its own). One that has seen you stands still.
   // home/rooms (R235): a sleeper in a pen is heard breathing, so it is known for asleep before it is seen.
@@ -1667,7 +1682,7 @@ export function tracerFrom(muzzle: Vec3, end: Vec3): { at: Vec3; facing: number;
 
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   warmLeads(act)
-  return openingFrame(act, parkFrame(act, events))
+  return openingFrame(act, landFrame(act.level, act.breach, parkFrame(act, events)))
 }
 
 /**

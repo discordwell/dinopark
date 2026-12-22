@@ -215,7 +215,7 @@ function printShop(night: boolean) {
           }
           // The water and bank stay at grade over the full meadow at grazing angles.
           if(paint.w==${tile.water}. || paint.w==${tile.bank}.) gl_Position.z-=.0095;
-          else if(gl_Position.w>${print.snap.beyondMetres} && paint.w!=2. && paint.w!=3. && paint.w!=14. && paint.w!=${tile.socket}. && paint.w!=${tile.track}. && paint.w!=${tile.kerb}. && paint.w!=${tile.paving}.) {
+          else if(gl_Position.w>${print.snap.beyondMetres} && paint.w!=2. && paint.w!=3. && paint.w!=14. && paint.w!=${tile.socket}. && paint.w!=${tile.track}. && paint.w!=${tile.kerb}. && paint.w!=${tile.paving}. && paint.w!=${tile.land}.) {
             vec2 grid=viewport*${print.snap.perPixel / 2}.;
             gl_Position.xy=floor(gl_Position.xy/gl_Position.w*grid+.5)/grid*gl_Position.w;
           }
@@ -271,6 +271,9 @@ function printShop(night: boolean) {
             base+=.38*(texture2D(pen,world.xz/24.).r-.502);
           #endif
         }
+        #ifdef NIGHT
+        if(kind==${tile.land}) base*=.62+.62*texture2D(lawn,world.xz/12.).g;
+        #endif
         if(kind==2 || kind==${tile.glade} || kind==${tile.summit} || kind==${tile.slope}) {
           #ifdef NIGHT
             vec3 blades=texture2D(lawn,world.xz/12.).rgb;
@@ -436,8 +439,8 @@ function printShop(night: boolean) {
             dirt*=1.+(cut-.80)*(1.-smoothstep(.9,2.3,distanceToEye));
           }
           bool pavingStone=kind==3;
-          bool earth=kind==2||kind==${tile.paddock};
-          bool water=kind==${tile.pond}||kind==${tile.water}||kind==${tile.moat};
+          bool earth=kind==2||kind==${tile.paddock}||kind==${tile.land};
+          bool water=kind==${tile.pond}||kind==${tile.water}||kind==${tile.moat}||kind==${tile.brook};
           if(pavingStone||earth||water||kind==${tile.bank}) dirt=.74;
           // The sealed service side of the station. Repeat its wayfinding
           // shield between real seams, on both faces of the wall.
@@ -609,7 +612,16 @@ function printShop(night: boolean) {
             if(kind==11 && scarlet>.65) paint=signal*light*.8;
             if(kind==${tile.awning} && base.b>base.r) paint*=vec3(.95,1.57,1.69);
             // High water catches the same luminous air as the silhouette.
-            if(water) {
+            if(kind==${tile.brook}) {
+              // A stream over stones: short flecks that lie across its run and go with it, and the sky low along it.
+              vec2 q=world.xz;
+              float bend=sin(q.x*.35+q.y*.22)+.7*sin(q.y*.41-q.x*.17);
+              float a=sin(q.x*3.1+q.y*1.7+bend*2.1-time*1.3), b=sin(q.y*5.3-q.x*2.2+bend*1.4+time*.9);
+              float c=sin((q.x+q.y)*1.13+time*.4), d=sin(q.x*7.7-q.y*6.1+3.*c);
+              float fleck=smoothstep(1.62,2.45,a+b+.8*c+.45*d);
+              paint+=vec3(.17,.52,.52)*(.066+.03*a+.02*d)*(1.-smoothstep(.04,.6,-eye.y));
+              paint+=vec3(.6,.82,.76)*fleck*(.05+.55*light);
+            } else if(water) {
               float swell=sin(world.x*1.61+world.z*.73-.7*time);
               float ripple=sin(world.z*8.9+world.x*.96+time+1.64*swell);
               float white=smoothstep(1.53,1.91,ripple+swell);
@@ -646,7 +658,9 @@ function printShop(night: boolean) {
           if(kind==6)paint=vec3(1.,.065,.015);
           if(kind==8)paint=vec3(2.);
           // Black sky. Only a thin, lit layer of mist hangs around knee height.
-          float mist=exp(-abs(world.y-dp.mist.height)*dp.mist.sharpness)*smoothstep(dp.mist.from,dp.mist.by,distanceToEye);
+          // Over land with height (dp.mist.pool) it fills what lies below it.
+          float over=world.y-dp.mist.height;
+          float mist=exp(-mix(abs(over),max(0.,over),dp.mist.pool)*dp.mist.sharpness)*smoothstep(dp.mist.from,dp.mist.by,distanceToEye);
           ${coatGLSL}
           vec3 low=vec3(.59,.88,.79)*dp.mist.strength*mist;
           // Round eleven, the black meadow: wet lawn at a grazing look catches the mist bank, in its blades.
@@ -656,6 +670,8 @@ function printShop(night: boolean) {
             vec3 blades=texture2D(lawn,world.xz/12.).rgb;
             low+=blades*(.35+.9*blades.g)*dp.sheen.strength*grazing*smoothstep(dp.sheen.from,dp.sheen.by,distanceToEye);
           }
+          // Bare ground is wet too, in its own colour.
+          if(kind==${tile.land}) low+=base*dp.sheen.strength*.7*pow(1.-clamp(dot(-eye,n),0.,1.),dp.sheen.grazing)*smoothstep(dp.sheen.from,dp.sheen.by,distanceToEye);
           #ifdef NIGHT_BODY
           // NIGHT_BODY: the mist's light laid on its surface is what gave it the band's own grey; it cuts that too.
           if(animal) low*=1.-smoothstep(${f(body.fromMetres)},${f(body.fullMetres)},distanceToEye)*${f(body.clear)};

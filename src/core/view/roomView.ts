@@ -286,6 +286,11 @@ export function roomKeycaps(level: BreachLevel, b: BreachState): Keycap[] | null
     const face = add(room.lever.at, scale(forward(room.lever.facing), ROOM.leverOffWallMetres - ROOM.panel.deepMetres))
     return [{ keys: ['E'], at: v3(face.x, FLOOR_Y + machineKey(distance(face, b.player.at)), face.z), hold: true }]
   }
+  // The land world: at a keepers' gate too, by its push bar, until the first has swung: a wall stands either side of it there, and nothing else says it opens.
+  if (level.land !== undefined && b.player.underground === null && night.gates.every((t) => t === null)) {
+    const h = room.hatches.find((x) => x.hold !== 'out' && distance(b.player.at, x.gate.at) <= KEEPER_GATE.reachMetres)
+    if (h !== undefined) return [{ keys: ['E'], at: v3(h.gate.at.x, ROOM_LOOK.wheelKeyMetres, h.gate.at.z) }]
+  }
   const i = b.player.underground === null ? hatchInReach(room, b.player) : -1
   if (i >= 0 && night.wheels.every((w) => w < ROOM.wheelSeconds)) {
     const h = room.hatches[i]!

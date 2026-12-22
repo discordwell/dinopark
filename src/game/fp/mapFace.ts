@@ -22,6 +22,8 @@ const INK: Readonly<Record<MapGround, string>> = F.ground
 export interface Picture {
   readonly canvas: HTMLCanvasElement
   toPicture(x: number, z: number): { u: number; v: number }
+  /** The land world: the ground the sheet shows, world metres, in place of the whole park as built (`fitted`). */
+  readonly frame?: { readonly min: { readonly x: number; readonly z: number }; readonly max: { readonly x: number; readonly z: number } }
 }
 
 export interface MapFace {
@@ -462,7 +464,9 @@ export function fitted(pic: Picture, map: MapView, metres: number, aspect: numbe
   for (const m of map.markers) if (m.kind !== 'player' && m.kind !== 'territory' && m.kind !== 'pack') xs.push(Math.floor(m.x)) && ys.push(Math.floor(m.y))
   if (xs.length === 0) return { x: 0, y: 0, w: 1, h: 1 }
   const pad = F.fitCells
-  const [x0, x1, y0, y1] = [Math.min(...xs) - pad, Math.max(...xs) + 1 + pad, Math.min(...ys) - pad, Math.max(...ys) + 1 + pad]
+  const [x0, x1, y0, y1] = pic.frame
+    ? [pic.frame.min.x / metres, pic.frame.max.x / metres, pic.frame.min.z / metres, pic.frame.max.z / metres]
+    : [Math.min(...xs) - pad, Math.max(...xs) + 1 + pad, Math.min(...ys) - pad, Math.max(...ys) + 1 + pad]
   const corners = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => pic.toPicture(x! * metres, y! * metres))
   const us = corners.map((c) => c.u)
   const vs = corners.map((c) => c.v)

@@ -23,6 +23,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LampView } from '../../contract/view.ts'
 import { CLOSED_CENTER, DRESSING, HAND_LAMP, HELD_LIGHT, MUZZLE_FLASH, NIGHT_PRINT, PISTOL_HELD, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
 import { ROOM_ART } from '../../core/data/roomArt.ts'
+import { LAND_LOOK } from '../../core/data/land.ts'
 import { rainfall } from '../../gfx/lighting.ts'
 import type { BriefLight } from './brief.ts'
 import type { HandLamp } from './marks.ts'
@@ -54,6 +55,8 @@ export interface NightFrame {
   readonly inRoom?: boolean
   /** Look round eighteen: the muzzle's flash this frame, 0 to 1 (brief.ts createMuzzleFlash, MUZZLE_FLASH). */
   readonly flash?: number
+  /** The land world (LAND_LOOK): the height of the feet, which the low mist lies at. Absent: the flat night. */
+  readonly feet?: number
 }
 
 /** Look round eighteen (MUZZLE_FLASH): the eye's light and the fog's near edge with the flash at `k`, 0 the night's own. */
@@ -63,6 +66,13 @@ export function flashLight(k: number): { eye: { power: number; spread: number; b
   const mix = (a: number, b: number) => a + (b - a) * Math.min(1, Math.max(0, k))
   return { eye: { power: mix(E.power, F.eyePower), spread: mix(E.spread, F.eyeSpread), by: mix(E.by, F.eyeBy) }, fog: { near: mix(nightDefaults.fog.near, F.fogNear) } }
 }
+
+/** The land world's own light (LAND_LOOK): the sky's, which gives a slope its shape, and the mist at the feet's height, lying in every cut. */
+const landLight = (feet: number) => ({
+  ambient: LAND_LOOK.ambient,
+  lambert: LAND_LOOK.lambert,
+  mist: { height: feet + LAND_LOOK.mist.over, strength: LAND_LOOK.mist.strength, from: LAND_LOOK.mist.from, by: LAND_LOOK.mist.by, pool: LAND_LOOK.mist.pool },
+})
 
 /** What every patched material reads, shared by reference. */
 type Uniforms = ReturnType<typeof lookStock>['lightUniforms'] & {
@@ -170,7 +180,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    frame(lamps, brief, eye, time, moving = [], { interior = false, below = false, inRoom = false, flash = 0 } = {}) {
+    frame(lamps, brief, eye, time, moving = [], { interior = false, below = false, inRoom = false, flash = 0, feet } = {}) {
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
       const near = lamps
         .filter((l) => l.on)
@@ -186,7 +196,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       lights.length = Math.min(lights.length, lampSlots)
       // Nearest the eye first, so the held pieces' few (HELD_LIGHT) are the nearest; the world sums them all in any order.
       lights.sort((a, b) => (a[0] - eye.x) ** 2 + (a[1] - eye.y) ** 2 + (a[2] - eye.z) ** 2 - ((b[0] - eye.x) ** 2 + (b[1] - eye.y) ** 2 + (b[2] - eye.z) ** 2))
-      shop.setLights({ ...P.lighting, ...(below ? underLight(flash) : openAir(interior ? 0 : flash)), lamps: lights, time, viewport: [viewport.x, viewport.y], interior })
+      shop.setLights({ ...P.lighting, ...(feet === undefined ? {} : landLight(feet)), ...(below ? underLight(flash) : openAir(interior ? 0 : flash)), lamps: lights, time, viewport: [viewport.x, viewport.y], interior })
     },
     dispose() {
       for (const m of clones) m.dispose()

@@ -15,6 +15,7 @@ import type { PackSpecies, SpeciesId } from './park.ts'
 import type { WayLevel } from './way.ts'
 import type { RoomLevel, ZoneRoom } from './room.ts'
 import type { ProwlLevel } from './prowl.ts'
+import type { LandLevel } from './land.ts'
 
 /**
  * The builder choice that put a threat where it is (r87, R14). Every lethal hit carries one.
@@ -312,4 +313,6 @@ export interface BreachLevel {
   readonly prowl?: ProwlLevel
   /** home/rooms, 2026-12-22 (src/contract/room.ts, R234 to R236): every zone of the park with its keeper room, laid by `withWay`'s `rooms` only (`&rooms=1`). Absent: the night has none. */
   readonly rooms?: readonly ZoneRoom[]
+  /** The land world (src/contract/land.ts): the zone's ground with height, laid by `withLand` only. Absent: the flat night. */
+  readonly land?: LandLevel
 }
