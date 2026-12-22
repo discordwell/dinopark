@@ -470,7 +470,8 @@ export function glimpse(f: Flow, eye: Eye, next: Action | null = null): { glimps
     // Series A: the lab's lanes drawn being laid, with the advisor's word for them.
     if (f.park.round === STAR_ROUND.kept && after.lanesFor !== f.park.round) {
       after = { ...after, lanesFor: f.park.round }
-      sheet.say('advisor:LANES_LAID', LANES_LAID)
+      const reached = reading(f.park).pens.filter((p) => p.kept).map((p) => p.pen.name)
+      if (reached.length) sheet.say('advisor:LANES_LAID', LANES_LAID(reached))
       sheet.draw('advisor:LANES_LAID', 'lane.brown')
     }
     palettePanel(sheet, frame, f.park, held, after.iceAgeSaid)

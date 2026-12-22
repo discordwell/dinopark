@@ -6,8 +6,11 @@
  * A Run is changed in place, tick by tick, by step.ts and rounds.ts alone. It is a function of its seed and its log:
  * the same acts at the same ticks give the same zoo on every machine, so a save is the log (log.ts).
  */
+import type { SpeciesId } from '../../contract/park.ts'
 import type { MoveState } from '../frontback/move.ts'
 import type { FbPark } from '../frontback/park.ts'
+import type { EscapeResult } from '../control/result.ts'
+import type { Case, CaseKind } from '../control/state.ts'
 import type { Lack } from '../frontback/rules.ts'
 
 /** What a guest thinks, as a value; the words are src/core/view/runWords.ts's. */
@@ -112,24 +115,32 @@ export interface Draw {
   word: number
 }
 
-/** An animal out of its pen. The clock stands until a Result comes (rounds.ts endEscape). */
+/** An animal out of its pen (or two): the clock goes on for a moment, then stands until a result comes (escapes.ts endEscape). */
 export interface Escape {
-  readonly pen: number
+  readonly case: Case
   readonly tick: number
 }
 
-/**
- * What an escape comes back as, whoever played it: the present card, the response screen, or the control screen
- * (home/control-screen). The log keeps this and nothing of how it was reached.
- */
-export interface Result {
+/** What people say of the last escape: its share of the draw as it was over, and the ticks it takes to be forgotten. */
+export interface Talk {
+  readonly share: number
+  readonly from: number
+  readonly ticks: number
+  /** The animal it is about: its pen, and the name it had. */
   readonly pen: number
-  readonly billM: number
-  readonly rounds: 'stun' | 'lethal'
-  /** The building the team left from, or -1. */
-  readonly team: number
-  /** Guests hurt, when the screen that played it counts them. */
-  readonly hurt?: number
+  readonly name: string
+}
+
+/** What one month of the closing year offers (offers.ts). */
+export interface Offer {
+  readonly kind: 'sale' | 'buyer' | 'film' | 'buses'
+  readonly month: number
+  /** The tick the month is out. */
+  readonly until: number
+  readonly pen: number | null
+  readonly species: SpeciesId | null
+  /** $M to the zoo, or from it below nothing. */
+  readonly m: number
 }
 
 /** What happened, for the screen and the sound; kept for a while and never read by a rule. */
@@ -142,8 +153,9 @@ export type RunEvent =
   | { readonly kind: 'spend'; readonly cell: number; readonly m: number }
   | { readonly kind: 'gaveUp'; readonly pen: number; readonly why: GaveUp }
   | { readonly kind: 'out'; readonly pen: number }
-  | { readonly kind: 'back'; readonly pen: number; readonly billM: number }
+  | { readonly kind: 'back'; readonly result: EscapeResult }
   | { readonly kind: 'news'; readonly news: 'closure' | 'noDice' | 'nothingGreat' | 'lease' | 'resorts' }
+  | { readonly kind: 'offer'; readonly offer: Offer }
   | { readonly kind: 'cut' }
 
 export type Timed<T> = T & { readonly tick: number }
@@ -178,11 +190,21 @@ export interface Run {
   /** Parties that crossed each path cell today. */
   readonly passed: Uint16Array
   escape: Escape | null
-  /** Animals that got out so far, and the day of the last. */
-  escapes: number
-  lastEscapeDay: number
-  /** The day from which the game's first is forced if none has come; null before the first round with keepers. */
+  /** The kinds of escape met so far, oldest first; the pen of the last, and the tick it was over. */
+  readonly met: CaseKind[]
+  lastOut: number
+  lastOver: number
+  /** The day the first can come; null before the first round with keepers. */
   firstEscapeOn: number | null
+  talk: Talk | null
+  /** The closing year's month: its offer while it stands, and every one there has been. */
+  offer: Offer | null
+  readonly offered: Offer[]
+  /** Guests come for a star of the films from a tick on: the share more its pen draws. */
+  readonly fame: Map<number, { readonly share: number; readonly from: number }>
+  /** The tick until which buses bring more from the city; the month the town was told goodbye, or null. */
+  buses: number
+  goodbye: number | null
   /** The tick the next letter comes, while a stamp waits for it; null otherwise. */
   letterAt: number | null
   /** The day the round's letter came: the calendar's first. */

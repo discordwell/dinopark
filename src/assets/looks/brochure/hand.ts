@@ -166,3 +166,12 @@ export function handPreview(hand: Placement, metresPerPixel: number) {
   }
   return instance(m.finish(false))
 }
+
+/** The red crosses alone, from a standing platform to each lane or yard its guests see (R259: shown without a pen in hand). */
+export function viewCrosses(spot: Point, spoils: readonly Point[], metresPerPixel: number) {
+  const m = new Cut(lookStock('builder'))
+  m.surface = tile.lit
+  const unit = gauge(metresPerPixel)
+  m.at([spot.x, spot.y ?? 0, spot.z], PI / 4, () => { for (const b of spoils) ribbon(m, spot, b, true, unit) }, [1, 1, 1], 0, -PI / 6)
+  return instance(m.finish(false))
+}

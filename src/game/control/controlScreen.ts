@@ -1,0 +1,395 @@
+/**
+ * The control screen (docs/design/round-12/control-screen.md): the chair turns from the builder to it, a small escape is
+ * played on it, and the chair turns back.
+ *
+ * `openControl` is the one call: a host with the picture it is to turn away from, a park, a case (core/control/cases.ts),
+ * and what to do with the result. The running zoo calls it (src/game/running/runGame.ts), and nothing else.
+ */
+import type { SpeciesId } from '../../contract/park.ts'
+import { CONTROL_TICKS } from '../../core/data/control.ts'
+import { giveOrder, startEscape, stepEscape } from '../../core/control/escape.ts'
+import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { SITE_X, SITE_Y, far, type Spot } from '../../core/control/ground.ts'
+import { resultOf, type EscapeResult } from '../../core/control/result.ts'
+import { armed, loose, type Case, type Escape, type Order } from '../../core/control/state.ts'
+import { sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import type { Stage } from '../../gfx/stage.ts'
+import { drawnWhole } from '../tech/drawnWhole.ts'
+import { CSS, createBar, type Bar } from './bar.ts'
+import { createFigures, type Figures } from './figures.ts'
+import { createControlSound } from './hear.ts'
+import { lensOf, onGround, onScreen, widened, type Box, type Lens } from '../../core/view/controlFrame.ts'
+import { drawMap, type Standing } from './map.ts'
+import { createPicture, type Hand, type Picture, type Shown } from './picture.ts'
+import { TURN_CSS, TURN_SECONDS, createTurn, type Turn } from './turn.ts'
+
+export interface ControlHost {
+  readonly stage: Stage
+  /** The page's own elements over the stage: they go into the picture the chair turns away from. */
+  readonly overlay: HTMLElement
+}
+
+export type Beat = 'there' | 'fight' | 'bill' | 'back'
+
+export interface ControlHooks {
+  beat(): Beat
+  escape(): Escape
+  order(order: Order): boolean
+  /** Where a place on the ground is on the page now. */
+  pageOf(spot: Spot): { x: number; y: number }
+}
+
+export interface ControlView {
+  /** Moves its clock on and draws. 'closed' once the chair is back. */
+  frame(seconds: number): 'open' | 'closed'
+  /** True while the host's own clock must stand: the turn back, whose picture is the host's as it was. */
+  holds(): boolean
+  /** Called after the host has drawn itself: the picture for the way back is taken then. */
+  rendered(): void
+  readonly hooks: ControlHooks
+  readonly hushes: true
+  dispose(): void
+}
+
+/** How long the bill counts up and stands before the chair turns, in seconds. */
+const BILL = { counts: 1.1, stands: 2.9 } as const
+/** Once nothing is loose: seconds before the rest is hurried, and how much. */
+const QUICK = { after: 1.5, rate: 3 } as const
+/** Pixels a unit or an animal is taken from. */
+const GRAB = 30
+/** And an animal, which does not stand still for the hand. */
+const GRAB_BEAST = 46
+/** No nearer than this, in pixels a metre at 720 high. */
+const NEAREST = 2.75
+
+export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: EscapeResult) => void, headless = false): ControlView {
+  const { stage } = host
+  const canvas = stage.renderer.domElement
+  const style = document.createElement('style')
+  style.textContent = CSS + TURN_CSS
+  document.head.append(style)
+
+  const e = startEscape(park, c)
+  let beat: Beat = 'there'
+  /** Seconds into the beat, seconds since it opened, seconds since the last tick of the rules. */
+  let t = 0, clock = 0, acc = 0
+  let result: EscapeResult | null = null
+  /** Seconds with nothing loose. */
+  let calm = 0
+  let closed = false
+
+  /** The host's picture as it stands: the canvas just drawn and a dead copy of the elements over it. */
+  const still = (): HTMLElement => {
+    drawnWhole(() => stage.render())
+    const wrap = document.createElement('div')
+    wrap.style.cssText = 'position:absolute;inset:0;overflow:hidden;background:#0c1920'
+    const copy = document.createElement('canvas')
+    copy.width = canvas.width
+    copy.height = canvas.height
+    copy.getContext('2d')?.drawImage(canvas, 0, 0)
+    copy.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'
+    const over = host.overlay.cloneNode(true) as HTMLElement
+    for (const el of [over, ...over.querySelectorAll('[id]')]) el.removeAttribute('id')
+    over.style.visibility = ''
+    over.inert = true
+    wrap.append(copy, over)
+    return wrap
+  }
+  const before = still()
+
+  const figures: Figures = createFigures(stage.renderer, e.beasts.map((b) => b.species), [...new Set(park.pens.map((p) => p.species))] as SpeciesId[], 3, e.units.some((u) => u.kind === 'helicopter'))
+  const sound = createControlSound(headless)
+
+  // ---- the page: a room to turn in, the screen itself, and one thing that takes every click.
+  const holder = document.createElement('div')
+  holder.className = 'ctl-holder'
+  holder.style.cssText = 'position:fixed;inset:0;z-index:9;overflow:hidden;background:transparent'
+  holder.addEventListener('contextmenu', (ev) => ev.preventDefault())
+  document.body.append(holder)
+  const root = document.createElement('div')
+  root.className = 'ctl'
+  const mapEl = document.createElement('canvas')
+  mapEl.className = 'ctl-map'
+  const glass = document.createElement('div')
+  glass.className = 'ctl-glass'
+  // Two stations' teams are told apart by a numeral, from the left of the screen.
+  const numbers = new Map<number, string>()
+  const teams = e.units.filter((x) => x.kind === 'team').sort((p, q) => p.post.x - p.post.y - (q.post.x - q.post.y))
+  if (teams.length > 1) teams.forEach((x, i) => numbers.set(x.id, String(i + 1)))
+  const bar: Bar = createBar(e, figures, numbers)
+  root.append(mapEl, bar.root, glass)
+
+  // ---- the frame of ground: what is out, the people, the units' posts and the ways in, as near as shows them all.
+  let width = 0, height = 0, u = 1
+  let lens: Lens = { k: 1, x: 0, y: 0 }
+  let box: Box = { x: 0, y: 0, w: 1, h: 1 }
+  let map: { readonly canvas: HTMLCanvasElement; readonly standing: readonly Standing[] } = { canvas: document.createElement('canvas'), standing: [] }
+  let middle: Spot = { x: SITE_X / 2, y: SITE_Y / 2 }
+  const out = new Set(c.pens)
+  const fit = (): void => {
+    width = window.innerWidth
+    height = window.innerHeight
+    u = Math.max(0.6, Math.min(width / 1280, height / 760))
+    root.style.setProperty('--u', String(u))
+    box = { x: 26 * u, y: 40 * u, w: width - 52 * u, h: height - 92 * u - 60 * u }
+    show(lensOf(e, box, NEAREST * u))
+  }
+  /** The ground drawn through a lens, kept until the next. */
+  const show = (through: Lens): void => {
+    lens = through
+    middle = onGround(lens, { x: width / 2, y: height / 2 })
+    const ratio = Math.min(2, window.devicePixelRatio || 1)
+    mapEl.width = Math.round(width * ratio)
+    mapEl.height = Math.round(height * ratio)
+    map = drawMap(park, lens, width, height, ratio, out)
+    labels(map.canvas, ratio)
+  }
+  /** The animals still in their pens, dim, and every pen's name: the player's own park. */
+  const labels = (on: HTMLCanvasElement, ratio: number): void => {
+    const k = on.getContext('2d')!
+    k.save()
+    k.setTransform(ratio, 0, 0, ratio, 0, 0)
+    for (const p of park.pens) {
+      const s = sideOf(p.species) * CELL_WORLD_METRES
+      const m = onScreen(lens, { x: xOf(p.corner) * CELL_WORLD_METRES + s / 2, y: yOf(p.corner) * CELL_WORLD_METRES + s / 2 })
+      if (!out.has(p.id)) {
+        k.imageSmoothingQuality = 'high'
+        const f = figures.get(p.species, 'stand', 0, { x: 1, y: -1 }, 'home')
+        const w = f.metres * figures.pixels(p.species) * u * 0.85
+        k.drawImage(f.sheet, f.x, f.y, f.side, f.side, m.x - w / 2, m.y - w * f.foot, w, w)
+      }
+      k.font = `700 ${10.5 * u}px ui-monospace, Menlo, Consolas, monospace`
+      k.textAlign = 'center'
+      k.fillStyle = out.has(p.id) ? '#ff4436' : '#83949a'
+      k.fillText(p.name.toUpperCase(), m.x, m.y + 20 * u)
+    }
+    k.restore()
+  }
+  fit()
+  const picture: Picture = createPicture(numbers, () => lens, () => map, figures, () => ({ w: width, h: height, u }))
+  picture.before(e)
+
+  // ---- the hand: take a unit by its card or by itself on the map, let go where it is to go; or a click and a click.
+  let held: number | null = null
+  let chosen: number | null = null
+  let pressed: { readonly x: number; readonly y: number } | null = null
+  let point: { x: number; y: number } | null = null
+  let overBar = false
+  let over: number | null = null
+  const usable = (id: number): boolean => { const x = e.units[id]; return x !== undefined && !x.grounded && armed(x) }
+  const beastNear = (p: { x: number; y: number }): number | null => {
+    const b = e.beasts.filter((x) => x.fate === null).map((x) => ({ x, at: picture.beastAt(e, x, 1) })).map((q) => ({ id: q.x.id, d: Math.hypot(q.at.x - p.x, q.at.y - 10 * u - p.y) })).sort((m, n) => m.d - n.d)[0]
+    return b && b.d < GRAB_BEAST * u ? b.id : null
+  }
+  const unitNear = (p: { x: number; y: number }): number | null => {
+    const q = e.units.filter((x) => usable(x.id)).map((x) => ({ id: x.id, at: picture.unitAt(e, x, 1) })).map((x) => ({ id: x.id, d: Math.hypot(x.at.x - p.x, x.at.y - 8 * u - p.y) })).sort((m, n) => m.d - n.d)[0]
+    return q && q.d < GRAB * u ? q.id : null
+  }
+  const give = (order: Order): boolean => {
+    if (beat !== 'fight') return false
+    const ok = giveOrder(e, order)
+    if (order.kind === 'send') sound.play(ok ? 'radio.chatter' : 'ui.refuse', 0.8)
+    else if (order.kind === 'arms' && ok) sound.play('ui.click')
+    else if (ok) sound.play('park.chime')
+    return ok
+  }
+  const sendTo = (id: number, p: { x: number; y: number }): void => {
+    const b = beastNear(p)
+    if (b !== null) give({ kind: 'send', unit: id, aim: { beast: b } })
+    else {
+      const s = onGround(lens, p)
+      give({ kind: 'send', unit: id, aim: { spot: { x: Math.min(SITE_X - 4, Math.max(4, s.x)), y: Math.min(SITE_Y - 4, Math.max(4, s.y)) } } })
+    }
+  }
+  const inBar = (target: EventTarget | null): boolean => target instanceof Element && target.closest('.ctl-bar') !== null
+  const onDown = (ev: PointerEvent): void => {
+    if (beat !== 'fight' || !holder.contains(ev.target as Node)) return
+    ev.preventDefault()
+    const p = { x: ev.clientX, y: ev.clientY }
+    point = p
+    const card = ev.target instanceof Element ? ev.target.closest<HTMLElement>('.ctl-card') : null
+    if (card) {
+      const id = Number(card.dataset.unit)
+      if (!usable(id)) { sound.play('ui.refuse', 0.5); return }
+      held = id
+      pressed = p
+      if (chosen !== id) chosen = null
+      sound.play('ui.pick', 0.6)
+      return
+    }
+    if (inBar(ev.target)) return
+    if (ev.button === 2) { if (chosen !== null) { sendTo(chosen, p); chosen = null } return }
+    if (chosen !== null && beastNear(p) === null && unitNear(p) !== null && unitNear(p) !== chosen) chosen = null
+    if (chosen !== null) { sendTo(chosen, p); chosen = null; return }
+    const unit = unitNear(p)
+    if (unit !== null) { held = unit; pressed = p; sound.play('ui.pick', 0.6) }
+  }
+  const onMove = (ev: PointerEvent): void => {
+    point = { x: ev.clientX, y: ev.clientY }
+    const at = document.elementFromPoint(ev.clientX, ev.clientY)
+    overBar = inBar(at)
+    const card = at?.closest<HTMLElement>('.ctl-card')
+    over = card ? Number(card.dataset.unit) : beat === 'fight' && !overBar ? unitNear(point) : null
+  }
+  const onUp = (ev: PointerEvent): void => {
+    if (held === null) return
+    const id = held, from = pressed!
+    held = null
+    pressed = null
+    const p = { x: ev.clientX, y: ev.clientY }
+    // Let go where it was taken: it is chosen, and the next click sends it.
+    if (Math.hypot(p.x - from.x, p.y - from.y) < 8 * u) { chosen = chosen === id ? null : id; return }
+    if (inBar(document.elementFromPoint(p.x, p.y))) return
+    sendTo(id, p)
+  }
+  const onKey = (ev: KeyboardEvent): void => {
+    if (beat !== 'fight' || ev.repeat || ev.metaKey || ev.ctrlKey) return
+    // The cards' own keys, from the left.
+    const id = Number(bar.root.querySelectorAll<HTMLElement>('.ctl-card')[Number(ev.key) - 1]?.dataset.unit ?? NaN)
+    if (usable(id)) chosen = chosen === id ? null : id
+    else if (ev.key === 'Escape') chosen = held = null
+  }
+  bar.arms.addEventListener('click', () => give({ kind: 'arms', arms: e.arms === 'stun' ? 'lethal' : 'stun' }))
+  bar.evacuate.addEventListener('click', () => give({ kind: 'evacuate' }))
+  window.addEventListener('pointerdown', onDown)
+  window.addEventListener('pointermove', onMove)
+  window.addEventListener('pointerup', onUp)
+  window.addEventListener('keydown', onKey)
+
+  // ---- the turn there; the stage's own picture is the room's while it lasts, and nothing at all while the screen is up.
+  let turn: Turn | null = createTurn(holder, before, root)
+  let backwards = false
+  const roomPrint = { fit: (w: number, h: number): void => { stage.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); stage.renderer.setSize(w, h); turn?.fit(w, h) }, render: (): void => turn?.draw(stage.renderer, t, backwards) }
+  const noPrint = { fit: (): void => {}, render: (): void => {} }
+  stage.setPrint(roomPrint)
+  host.overlay.style.visibility = 'hidden'
+  // Drawn at once: the page is never seen between two pictures.
+  roomPrint.render()
+  sound.play('chair.roll', 1, 0.7)
+  const onResize = (): void => { if (beat !== 'back') fit() }
+  window.addEventListener('resize', onResize)
+
+  const hand = (): Hand => {
+    const id = held ?? chosen
+    const moved = held === null || !pressed || !point || Math.hypot(point.x - pressed.x, point.y - pressed.y) >= 8 * u
+    if (id === null || !point || overBar || !moved) return { unit: id, at: null, beast: null, dragging: held !== null, over }
+    return { unit: id, at: onGround(lens, point), beast: beastNear(point), dragging: held !== null, over }
+  }
+  /** On a park's first escape, until a unit has been sent: the keepers' card to the animal (his, 2026-12-19: tutorials only as they are needed; no words). */
+  const teaches = park.breakouts.length === 0 || c.kind === 'first'
+  const shown = (): Shown | null => {
+    if (!teaches || beat !== 'fight' || t < 1.6 || held !== null || chosen !== null || e.orders.some((o) => o.order.kind === 'send')) return null
+    const unit = e.units.find((x) => x.kind === 'keepers')!, card = bar.cards[unit.id]!.getBoundingClientRect()
+    return { from: { x: card.left + card.width / 2, y: card.top }, unit: unit.id, beast: 0, t: ((t - 1.6) % 2.4) / 2.4 }
+  }
+  let rolled = 0
+  const paint = (): void => {
+    // A play-test's step shows its last frame alone (tools/proof/stepClock.ts).
+    if (beat === 'fight' && (window as { __handClock?: { readonly unseen?: boolean } }).__handClock?.unseen) return
+    const k = mapEl.getContext('2d')!
+    const ratio = mapEl.width / width
+    k.setTransform(ratio, 0, 0, ratio, 0, 0)
+    picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), shown())
+    bar.sync(e, held ?? chosen)
+    bar.uncover([...e.beasts.filter((b) => b.fate === null).map((b) => onScreen(lens, b.seen ? b.at : b.shown)), ...e.units.filter((x) => x.mode !== 'post').map((x) => onScreen(lens, x.at)), ...(held !== null && point ? [point] : [])])
+    bar.roll(e, clock - rolled)
+    rolled = clock
+  }
+  paint()
+
+  const hooks: ControlHooks = { beat: () => beat, escape: () => e, order: give, pageOf: (s) => onScreen(lens, s) }
+  ;(window as unknown as { __control?: ControlHooks }).__control = hooks
+
+  /** The way back waits for one frame of the host as the result leaves it. */
+  let waiting = false
+  return {
+    frame(seconds) {
+      if (closed) return 'closed'
+      clock += seconds
+      t += seconds
+      if (beat === 'there') {
+        paint()
+        if (t >= TURN_SECONDS) {
+          holder.replaceChildren(root)
+          turn?.dispose()
+          turn = null
+          stage.setPrint(noPrint)
+          beat = 'fight'
+          t = 0
+          document.body.style.cursor = ''
+        }
+      } else if (beat === 'fight') {
+        // Nothing loose any more and no hand on anything: what is left (the fetching, the walk home) runs by quickly.
+        calm = e.beasts.some(loose) || held !== null || chosen !== null ? 0 : calm + seconds
+        acc += seconds * (calm > QUICK.after ? QUICK.rate : 1)
+        while (acc >= 1 / CONTROL_TICKS && !e.over) {
+          picture.before(e)
+          stepEscape(e)
+          picture.take(e.events, clock)
+          sound.happenings(e, e.events)
+          acc -= 1 / CONTROL_TICKS
+        }
+        // Never under a hand that is holding something: the ground would slide away from where it points.
+        const wide = held === null ? widened(e, lens, box, NEAREST * u) : null
+        if (wide) show(wide)
+        paint()
+        if (e.over) {
+          beat = 'bill'
+          t = 0
+          held = chosen = null
+          result = resultOf(e)
+          sound.play('island.coin')
+        }
+      } else if (beat === 'bill') {
+        acc = 1
+        paint()
+        bar.bill(result!, t / BILL.counts)
+        if (t >= BILL.stands) {
+          beat = 'back'
+          t = 0
+          waiting = true
+          stage.setPrint(null)
+          host.overlay.style.visibility = ''
+          done(result!)
+        }
+      } else if (!waiting && t >= TURN_SECONDS) {
+        closed = true
+        return 'closed'
+      }
+      return 'open'
+    },
+    holds: () => beat === 'back',
+    hushes: true,
+    rendered() {
+      sound.frame(e, 0.016, middle, width / lens.k, beat !== 'fight')
+      if (!waiting) return
+      waiting = false
+      t = 0
+      const after = still()
+      host.overlay.style.visibility = 'hidden'
+      root.remove()
+      turn = createTurn(holder, after, root)
+      backwards = true
+      stage.setPrint(roomPrint)
+      roomPrint.render()
+      sound.play('chair.roll', 1, 0.55)
+    },
+    hooks,
+    dispose() {
+      ;(window as unknown as { __control?: ControlHooks }).__control = undefined
+      window.removeEventListener('pointerdown', onDown)
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('resize', onResize)
+      turn?.dispose()
+      stage.setPrint(null)
+      // The host draws when the graphics card is free: its own picture is put back now, not the room's last for a frame more.
+      stage.render()
+      host.overlay.style.visibility = ''
+      sound.dispose()
+      holder.remove()
+      style.remove()
+    },
+  }
+}
