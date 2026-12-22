@@ -9,7 +9,7 @@
 import type { MapNightView } from '../../contract/way.ts'
 import type { MapView } from '../../contract/view.ts'
 import { FONT } from './fonts/faces.ts'
-import { grown, placeWords, type Ground, type Wish } from './labels.ts'
+import { around, grown, placeWords, type Ground, type Wish } from './labels.ts'
 import { scatter, type Box, type Face, type Printed, type SheetShape } from './sheet.ts'
 
 /** Ballpoint. How dark a stroke is laid is read from its red (held.ts). */
@@ -127,12 +127,27 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
     ctx.fillText(r.name!, 0, 0)
     ctx.restore()
   })
-  for (const p of night.points ?? []) rounds(ctx, at(p), p.emptied)
+  // The stations that keep rounds, each noted in the first clear place beside its picture.
+  const kept = night.points ?? []
+  const [w, h] = [17, 15]
+  const noted = placeWords(
+    kept.map((p, i): Wish => {
+      const [x, y] = at(p)
+      const picture = printed.things.filter((t) => t.what === 'building').find((t) => x > t.box.x && x < t.box.x + t.box.w && y > t.box.y - 3 && y < t.box.y + t.box.h + 3)?.box ?? { x: x - 10, y: y - 10, w: 20, h: 20 }
+      return { id: String(i), w, h, spots: around(picture, w, h, 1.6, { rings: 5, step: 2.5, order: 'right' }) }
+    }),
+    [...printed.words.map((q) => ({ box: q.box, cost: Infinity })), ...printed.things.map((t) => ({ box: t.box, cost: Infinity })), ...written.map((_, i) => ({ box: places.get(String(i))!.box, cost: Infinity }))],
+    field,
+    2,
+  )
+  kept.forEach((p, i) => {
+    const box = noted.get(String(i))!.box
+    rounds(ctx, box.x + 0.5, box.y + box.h, p.emptied)
+  })
 }
 
-/** A station that keeps rounds, as he notes it: three of them stood in a row; struck through once he has emptied it. */
-function rounds(ctx: Ctx, [x, y]: Point, emptied: boolean): void {
-  const [left, foot] = [x - 27, y + 3]
+/** A station that keeps rounds, as he notes it: three of them stood in a row, their feet on `foot`; struck through once he has emptied it. */
+function rounds(ctx: Ctx, left: number, foot: number, emptied: boolean): void {
   for (let i = 0; i < 3; i++) {
     const l = left + i * 5.6
     pen(ctx, [[l, foot], [l, foot - 9], [l + 0.7, foot - 12], [l + 2, foot - 13.6], [l + 3.3, foot - 12], [l + 4, foot - 9], [l + 4, foot], [l, foot]], 1.3)
