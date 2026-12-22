@@ -7,7 +7,7 @@
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { PenHold, ZoneHatch } from '../../contract/room.ts'
+import type { PenHold, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -36,6 +36,9 @@ export interface RoomsMind {
 
 /** Walked this far against something solid it goes round, for so long (compact seed 3: 33 minutes between a table and a lamp post). */
 const ROUND = { stoppedMetres: 4, seconds: 1.5 } as const
+
+/** Below, how far off a room's walls it walks: its furniture stands along them. */
+const OFF_WALL_METRES = 3
 
 const FRESH: RoomsMind = { zone: -1, hatch: -1, shunned: [] }
 const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(to.z - from.z))
@@ -94,7 +97,7 @@ function belowTo(level: BreachLevel, zone: number, at: Vec2, goal: number | null
   const room = level.rooms![zone]!
   const inRoom = inTheRoom(room, at)
   if (goal === null) {
-    if (inRoom) return room.lever.at
+    if (inRoom) return offTheWalls(room, at) ?? room.lever.at
     // In the tunnel it is in: back along it toward its mouth, and into the room.
     const legs = room.hatches.flatMap((h, i) => tunnelLegs(h).map((l, k) => ({ i, k, l, d: offLeg(at, l) }))).sort((a, b) => a.d - b.d)[0]!
     const end = legs.l[0]
@@ -104,9 +107,22 @@ function belowTo(level: BreachLevel, zone: number, at: Vec2, goal: number | null
   const path = tunnelLegs(room.hatches[goal]!)
   const on = path.map((l, k) => ({ k, d: offLeg(at, l) })).filter((x) => x.d < 0.9).sort((a, b) => b.k - a.k)[0]
   if (on !== undefined && !(inRoom && distance(at, path[0]![0]) > 0.6)) return path[on.k]![1]
-  if (inRoom) return path[0]![0]
+  if (inRoom) {
+    // Its furniture stands along the walls: away from them, along the middle to before the tunnel, and straight in.
+    const [mouth, next] = path[0]!
+    const d = distance(mouth, next)
+    const before = { x: mouth.x + ((mouth.x - next.x) / d) * OFF_WALL_METRES, z: mouth.z + ((mouth.z - next.z) / d) * OFF_WALL_METRES }
+    return offLeg(at, [mouth, before]) < 0.6 ? mouth : (offTheWalls(room, at) ?? before)
+  }
   // In another hatch's tunnel: back to the room first.
   return belowTo(level, zone, at, null)
+}
+/** The nearest point of the room's open middle, or null in it. */
+function offTheWalls(room: ZoneRoom, at: Vec2): Vec2 | null {
+  const { at: c, half } = room.room
+  const near = (v: number, mid: number, h: number): number => Math.max(mid - h + OFF_WALL_METRES, Math.min(mid + h - OFF_WALL_METRES, v))
+  const to = { x: near(at.x, c.x, half.x), z: near(at.z, c.z, half.z) }
+  return distance(at, to) > 0.3 ? to : null
 }
 /** How far `p` is off a straight piece of tunnel. */
 function offLeg(p: Vec2, [a, b]: readonly [Vec2, Vec2]): number {
