@@ -26,7 +26,7 @@ import { type Gives, type Holder, holdOf, stepAside } from './order.ts'
 import { animalAt, onScreen, type HeardAnimal, type SoundScene } from './scene.ts'
 import { filter, gain, noise, seeded, struckNow, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
-import { alarmOf, breathOf, callOf, limpStepOf, overheadOf, rumbleOf, stepOn, tellOf, VOICE, warningOf } from './voices.ts'
+import { alarmOf, breathOf, callOf, limpStepOf, overheadOf, rumbleOf, stepOn, tellOf, VOICE, warningOf, type Surface } from './voices.ts'
 
 export interface Listener {
   readonly x: number
@@ -360,7 +360,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   let lastSprint = -Infinity
   let nextBreath = 0
   let breathIn = true
-  let surface: 'paving' | 'grass' = 'paving'
+  let surface: Surface = 'paving'
   let tuneOn = true
 
   const space = (name: keyof typeof SPACES, now: number): void => {

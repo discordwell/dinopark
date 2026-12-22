@@ -11,9 +11,9 @@ export const ROOM_ART = {
   /**
    * The pressure door where a tunnel meets the room: it stands wide open while you are within `open` metres of it and is
    * shut again by `shut`, so it swings to behind you whichever way you go; metres to its side count `aside` times over, past
-   * `lane`, so it does not stir as you walk along the wall.
+   * `lane`, so it does not stir as you walk along the wall. It is heard to start, and to come home, at `stirs` open.
    */
-  door: { open: 2.4, shut: 4.2, aside: 2.5, lane: 0.8 },
+  door: { open: 2.4, shut: 4.2, aside: 2.5, lane: 0.8, stirs: 0.02 },
   /**
    * The ladder: from below, E at its foot takes the eye up to the hatch's window, `under` it along its glass (the look's
    * hatchSight), in `upSeconds`; walking off within `near` to `far` metres of its foot takes it down. Coming down from the

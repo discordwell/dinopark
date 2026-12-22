@@ -26,7 +26,7 @@ import { PACKS, SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { placeVariant } from './placeName.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
-import { belowRoom, eyeDrop, keeperGaps, ladderEye, roomEntities, roomLamps, roomHoldShare, roomScenery, roomViewOf, zonePen } from './roomView.ts'
+import { belowRoom, eyeDrop, keeperGaps, ladderEye, roomEntities, roomLamps, roomHoldShare, roomMoments, roomScenery, roomViewOf, zonePen } from './roomView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { holderOf } from '../breach/roomPlace.ts'
@@ -1489,7 +1489,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   // lane/room, 2026-12-20 (src/contract/room.ts): the room's events, sent only under it.
   wheel: true, hatchAjar: true, hatchDown: true, hatchUp: true, keeperGate: true, roomEntered: true, leverHold: true, leverThrown: true,
   // home/rooms: every zone's rooms' own.
-  clearSiren: true, clearFalls: true, allClear: true, stirs: true, wakes: true, watches: true,
+  clearSiren: true, clearFalls: true, allClear: true, stirs: true, wakes: true, roomDoor: true, watches: true,
 }
 const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(BREACH_EVENT_KIND))
 
@@ -1996,7 +1996,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     rain: !belowRoom(level, b),
     hud,
     sounds: sounds(events, b, level),
-    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds)],
+    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...roomMoments(level, b, seconds)],
     glints,
     opening: null,
     ...(happened.some(nightLost) ? { again: true as const } : {}),

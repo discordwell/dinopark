@@ -279,6 +279,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('hatch.open', ground(event.at), 0.8), { ...cue('ladder.climb'), count: 3 }]
     case 'roomEntered':
       return []
+    // Branch home/room-art: the pressure door, before you and behind you.
+    case 'roomDoor':
+      return [cue(event.opens ? 'bulkhead.open' : 'bulkhead.shut', ground(event.at))]
     // The all-clear (R236): the crank under your hands, and the siren over the room it winds, from the mast. Signalled, the
     // steady note holds, and far off the town's gate answers it, a bolt drawn for each one done.
     case 'leverHold':

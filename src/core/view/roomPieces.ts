@@ -12,6 +12,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { RoomHatch, RoomLevel } from '../../contract/room.ts'
 import type { EntityView, Vec3 } from '../../contract/view.ts'
+import { doorOpen } from '../breach/roomDoors.ts'
 import { furnitureOf, rightOf, sidesOf } from '../breach/roomFurniture.ts'
 import { tunnelLegs } from '../breach/roomPlace.ts'
 import { ROOM } from '../data/room.ts'
@@ -86,16 +87,6 @@ export function roomPieces(level: BreachLevel, room: RoomLevel, key = 'room'): E
   for (const f of furnitureOf(room)) if (f.kind !== 'bay') out.push(entity(`${key}:${f.kind}`, ART[f.kind], at3(f.at, FLOOR_Y), { facing: facingAlong(f.front) }))
   room.hatches.forEach((h, i) => out.push(...tunnel(level, h, `${key}:tunnel:${i}`)))
   return out
-}
-
-/** How far open the pressure door at a tunnel's mouth stands with you at `p`, 0 shut to 1 (ROOM_ART.door). */
-export function doorOpen(h: RoomHatch, p: Vec2): number {
-  const D = ROOM_ART.door
-  const { dir } = legsOf(h)[0]!
-  const [dx, dz] = [p.x - h.mouth.x, p.z - h.mouth.z]
-  const off = Math.abs(dx * dir.x + dz * dir.z) + D.aside * Math.max(0, Math.abs(dz * dir.x - dx * dir.z) - D.lane)
-  const t = Math.min(1, Math.max(0, (D.shut - off) / (D.shut - D.open)))
-  return t * t * (3 - 2 * t)
 }
 
 /** What breathes and lights in a room: the animal asleep in its bay, a tag a pen on the board, its lamp red while that fence stands broken and the zone has not signalled. */

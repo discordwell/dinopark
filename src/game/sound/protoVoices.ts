@@ -4,7 +4,7 @@
  * darted animal's stumble and slurred call, its feet overhead) are in voices.ts, beside the calls and feet they bend.
  */
 import type { SoundName } from '../../contract/view.ts'
-import { CLEAR_SOUND as C, DESK_SOUND as D, ROOM_SOUND as R } from '../../core/data/sound.ts'
+import { CLEAR_SOUND as C, DESK_SOUND as D, KEEPER_SOUND as KS, ROOM_SOUND as R } from '../../core/data/sound.ts'
 import { envelope, filter, gain, noise, osc, strike, swell, tremolo, vibrato, type Strike } from './synth.ts'
 
 const into = (s: Strike, level: number): Strike => {
@@ -124,6 +124,49 @@ export function roomHumOf(s: Strike, seconds: number): AudioScheduledSourceNode[
   const air = noise(s, s.t, seconds)
   air.connect(filter(s.ctx, 'lowpass', v.airHz)).connect(gain(s.ctx, v.air)).connect(e)
   return [...sources, air]
+}
+
+/** A tunnel's pressure door started open: its dogs, then the hinge under its weight. */
+const bulkheadOpen = (s: Strike): void => {
+  const v = KS.open
+  for (const at of v.dogsAt) burst(later(s, at), v.dogHz * (0.94 + s.rng() * 0.12), 7, 0.03, v.dog, 0.001)
+  groan(later(s, v.groanAt), v.groanHz[0], v.groanHz[1], v.groanBandHz, v.groanSeconds, v.groan)
+}
+
+/** And come home behind you: the hinge, the steel on its seat with the tunnel ringing after it, the dogs falling in. */
+const bulkheadShut = (s: Strike): void => {
+  const v = KS.shut
+  groan(s, v.groanHz[0], v.groanHz[1], v.groanBandHz, v.groanSeconds, v.groan)
+  const c = later(s, v.clangAt)
+  thud(c, v.thudHz, v.thudHz * 0.55, v.thudSeconds, v.thud)
+  burst(c, v.clangHz, 9, v.clangSeconds, v.clang, 0.001)
+  burst(c, v.clangHz * 2.31, 16, v.clangSeconds * 0.7, v.clang * 0.45, 0.001)
+  burst(c, v.clangHz * 3.9, 18, v.clangSeconds * 0.4, v.clang * 0.2, 0.001)
+  for (const at of v.dogsAt) burst(later(s, at), v.dogHz * (0.94 + s.rng() * 0.12), 6, 0.04, v.dog, 0.001)
+}
+
+/** A drop into standing water, and its echoes down the tunnel. */
+const drip = (s: Strike): void => {
+  const v = KS.drip
+  const hz = 0.85 + s.rng() * 0.35
+  for (const [at, share] of [[0, 1], ...v.echoes] as const) {
+    const t = s.t + at
+    const o = osc(s, 'sine', v.hz[0] * hz, t, v.seconds)
+    o.frequency.setValueAtTime(v.hz[0] * hz, t)
+    o.frequency.exponentialRampToValueAtTime(v.hz[1] * hz, t + v.seconds)
+    const e = envelope(s.ctx)
+    strike(e.gain, t, share, 0.004, v.seconds)
+    o.connect(e).connect(s.out)
+  }
+}
+
+/** The bay's monitor, one beat. */
+const monitor = (s: Strike): void => {
+  const v = KS.monitor
+  const o = osc(s, 'sine', v.hz, s.t, v.seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 1, 0.008, v.seconds, 0.04)
+  o.connect(e).connect(s.out)
 }
 
 /** The lever thrown home. */
@@ -323,7 +366,7 @@ function gatesOf(s: Strike, shut: boolean): void {
   } else burst(end, v.stopHz, 3, 0.2, v.stop, 0.01)
 }
 
-export type ProtoCue = Extract<SoundName, 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh'>
+export type ProtoCue = Extract<SoundName, 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor'>
 
 /** The prototypes' voices that are no animal's. */
 export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
@@ -337,6 +380,10 @@ export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
   'alarm.dies': (s) => alarmDies(into(s, R.alarmDies.level)),
   'dart.pop': (s) => dartPop(into(s, R.dart.level)),
   'dart.reload': (s) => dartReload(into(s, R.dart.reloadLevel)),
+  'bulkhead.open': (s) => bulkheadOpen(into(s, KS.open.level)),
+  'bulkhead.shut': (s) => bulkheadShut(into(s, KS.shut.level)),
+  'room.drip': (s) => drip(into(s, KS.drip.level)),
+  'room.monitor': (s) => monitor(into(s, KS.monitor.level)),
   'clear.siren': (s) => clearSiren(into(s, C.siren.level)),
   'clear.steady': (s) => clearSteady(into(s, C.steady.level)),
   'animal.sleep': (s) => sleeping(into(s, C.sleep.level)),

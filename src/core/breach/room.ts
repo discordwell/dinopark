@@ -20,6 +20,7 @@ import { gateInside, type Door } from '../../level/geometry.ts'
 import { mend } from './hits.ts'
 import { withBodies } from './bodies.ts'
 import { feedingSpot, indexInPack } from './animals/spawn.ts'
+import { doorsMoved } from './roomDoors.ts'
 import { inTheRoom, penSquare } from './roomPlace.ts'
 import * as exact from '../geom/exactMath.ts'
 
@@ -377,6 +378,9 @@ export function stepRoom(level: BreachLevel, before: Pick<BreachState, 'player' 
     }
   }
 
+  // Branch home/room-art: its doors, pushed open and swung to.
+  doorsMoved(room, before.player, player, events)
+
   // The room: entered, it mends; the lever.
   const wasIn = before.player.underground !== null && inTheRoom(room, before.player.at)
   const isIn = player.underground !== null && inTheRoom(room, player.at)
@@ -395,6 +399,8 @@ export function stepRoom(level: BreachLevel, before: Pick<BreachState, 'player' 
     const thrown = lever === ROOM.leverSeconds
     s = { ...s, room: { ...s.room!, lever, ...(thrown ? { thrownAt: tick } : {}) } }
     events.push(thrown ? { kind: 'leverThrown', at: room.lever.at } : { kind: 'leverHold', share: lever / ROOM.leverSeconds })
+    // Branch home/room-art: the siren it winds, over the room (home/rooms' sounds; no animal of the prototype's minds it), and the town's gate answering.
+    events.push(thrown ? { kind: 'allClear', zone: 0, at: room.mast.at, gate: level.way?.town.gate.at ?? room.mast.at, done: 1, needed: 1 } : { kind: 'clearSiren', zone: 0, share: lever / ROOM.leverSeconds, at: room.mast.at })
   }
   return s
 }

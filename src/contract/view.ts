@@ -140,6 +140,8 @@ export type SoundName =
   | 'dart.pop' | 'dart.reload' | 'animal.stumble' | 'animal.slur' | 'animal.overhead' | 'hatch.rumble'
   // home/rooms, 2026-12-22 (R235, R236): the all-clear's siren wound by hand (`share` its note), its steady note, and a pen's sleeper: its breath, and its sigh as it stirs.
   | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh'
+  // Branch home/room-art: a tunnel's pressure door, water falling in a tunnel, the bay's monitor.
+  | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor'
   | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
 
 export interface SoundCue {

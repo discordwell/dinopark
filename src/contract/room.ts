@@ -112,7 +112,7 @@ export interface RoomView {
   readonly hatches: readonly { readonly turn: number; readonly ajar: boolean; readonly watched: boolean }[]
   /** The lever's share held, 0 to 1, and whether it is thrown (its alarm light dead). */
   readonly lever: { readonly share: number; readonly thrown: boolean }
-  /** home/rooms: where each of `hatches` stands (world x, z). Absent under the prototype. */
+  /** home/rooms: where each of `hatches` stands (world x, z). */
   readonly at?: readonly { readonly x: number; readonly z: number }[]
   /** home/rooms: your eye is under a hatch's lid, a hand's width up: how far it still shuts the view, 1 to 0 as you climb out. Absent: not there. */
   readonly lid?: number
@@ -131,6 +131,8 @@ export type RoomEvent =
   | { readonly kind: 'hatchUp'; readonly hatch: number; readonly at: Vec2 }
   /** A keeper's gate swung as you went through it (the clack). */
   | { readonly kind: 'keeperGate'; readonly hatch: number; readonly at: Vec2 }
+  /** Branch home/room-art: the pressure door at a tunnel's mouth started open before you, or came home behind you (roomDoors.ts). */
+  | { readonly kind: 'roomDoor'; readonly hatch: number; readonly opens: boolean; readonly at: Vec2 }
   /** You came into the room: lit, safe; a hurt mends here (the mend's own event says so). */
   | { readonly kind: 'roomEntered' }
   /** The lever held, its share; then thrown: the alarm light dies, the ring is crossed, the town's gate opens. */

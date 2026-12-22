@@ -6,15 +6,18 @@
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomHatch, RoomView } from '../../contract/room.ts'
-import type { EntityView, Keycap, LampView, Vec3 } from '../../contract/view.ts'
+import type { EntityView, Keycap, LampView, OpeningMoment, Vec3 } from '../../contract/view.ts'
 import type { PenId } from '../../contract/ids.ts'
 import { atLever, hatchInReach, watched } from '../breach/room.ts'
 import { gateAt, hatchAt, machineAt, moveShare } from '../breach/rooms.ts'
-import { hatchOfPen, inTheRoom, panelBox } from '../breach/roomPlace.ts'
+import { furnitureOf } from '../breach/roomFurniture.ts'
+import { hatchOfPen, inTheRoom, panelBox, roomBelow } from '../breach/roomPlace.ts'
 import { PLAYER } from '../data/breach.ts'
 import { ALL_CLEAR, HATCH_PEEK, KEEPER_GATE, ROOM, ROOM_LOOK } from '../data/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { WARNING } from '../data/look.ts'
+import { CLEAR_SOUND, KEEPER_SOUND } from '../data/sound.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { ART, FLOOR_Y, facingAlong, plateOf, roomDoors, roomLife, roomPieces } from './roomPieces.ts'
@@ -249,6 +252,7 @@ export function roomViewOf(level: BreachLevel, b: BreachState): RoomView | undef
     inRoom: below && inTheRoom(room, b.player.at),
     hatches: room.hatches.map((_, i) => ({ turn: Math.min(1, (night.wheels[i] ?? 0) / ROOM.wheelSeconds), ajar: night.hatches[i]?.state === 'ajar', watched: watched(level, b, i) })),
     lever: { share: Math.min(1, night.lever / ROOM.leverSeconds), thrown: night.thrownAt !== undefined },
+    at: room.hatches.map((h) => ({ x: h.at.x, z: h.at.z })),
   }
 }
 
@@ -319,4 +323,37 @@ function zonesKeycaps(level: BreachLevel, b: BreachState): Keycap[] | null {
   const g = gateAt(level, b.player)
   if (g !== null && all.every((n) => n.gates.every((t) => t === null))) return [{ keys: ['E'], at: v3(g.h.gate.at.x, ROOM_LOOK.gateKeyMetres, g.h.gate.at.z) }]
   return null
+}
+
+/**
+ * Branch home/room-art: what the keeper area sounds like by itself: water falling near you in a tunnel; from the bay, its
+ * monitor's beat and the breath of the animal asleep in it. Moments, once a key (firstPersonView.ts).
+ */
+export function roomMoments(level: BreachLevel, b: BreachState, seconds: number): OpeningMoment[] {
+  if (!belowRoom(level, b)) return []
+  const room = roomBelow(level, b.player)
+  if (room === undefined) return []
+  const p = b.player.at
+  const out: OpeningMoment[] = []
+  const every = (key: string, period: number, offset: number, cue: (n: number) => OpeningMoment['cue'] | null): void => {
+    const n = Math.floor((seconds + offset) / period)
+    if (seconds + offset - n * period >= WARNING.momentWindow) return
+    const c = cue(n)
+    if (c !== null) out.push({ key: `${key}:${n}`, cue: c })
+  }
+  const K = KEEPER_SOUND
+  if (!inTheRoom(room, p)) {
+    // One drop in three falls a beat late, and each from a side of its own.
+    every('room:drip', K.drip.everySeconds, 0, (n) => {
+      const turn = (n * 2.399963) % (2 * Math.PI)
+      return n % 3 === 1 ? null : { sound: 'room.drip', at: v3(p.x + K.drip.metres * exact.cos(turn) * 0.7, FLOOR_Y, p.z + K.drip.metres * exact.sin(turn) * 0.7), volume: 1 }
+    })
+  }
+  const bay = furnitureOf(room).find((f) => f.kind === 'bay')
+  if (bay !== undefined && inTheRoom(room, p) && distance(bay.at, p) < K.monitor.metres) {
+    const inside = { x: bay.at.x - bay.front.x * 2.5, z: bay.at.z - bay.front.z * 2.5 }
+    every('room:monitor', K.monitor.everySeconds, 0.7, () => ({ sound: 'room.monitor', at: at3(inside, FLOOR_Y + 1.4), volume: 1 }))
+    every('room:sleeper', CLEAR_SOUND.sleep.everySeconds, 1.9, () => ({ sound: 'animal.sleep', at: at3(inside, FLOOR_Y + 1.2), volume: 0.6 }))
+  }
+  return out
 }
