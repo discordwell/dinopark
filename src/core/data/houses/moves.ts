@@ -5,6 +5,8 @@ export const HOUSE_MOVES = {
   heardMetres: 60,
   /** A house is an outline against the sky from the fog's edge out to here. */
   outlineMetres: 215,
+  /** The outline stands this far down in the ground, so that no lit air shows under its walls where the drawn ground ends. */
+  outlineFootMetres: 5,
   /** A stall's half door, hinge to bolt. */
   stallDoor: 1.8,
   /** A lift's leaf, the case it shuts on, and how long its doors take to part and to meet. */
