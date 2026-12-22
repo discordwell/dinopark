@@ -84,6 +84,13 @@ stops sooner and is slower to start again. The bed under everything goes almost 
 is heard. Once in several minutes, with nothing hunting near, a dead lamp's speaker close by plays the first notes of the
 park's chime under water. The growl before an attack is as loud and as long as it was.
 
+## Seen in play
+
+The steps of three whole playtests (`docs/play/night-step-51` on compact, `-52` on sprawling, `-53` on exposed) were played
+again under the look, about 1,600 pictures. The rules have changed a little since, so the nights part from the first ones,
+and one was hurt where it had not been; none stopped. What they showed was mended here: the hurt frame's bright red, the
+red streak from the muzzle, a rescuer lit like a bonfire, two eyes drawn on a head turned from you, a frill like a collar.
+
 ## What it costs
 
 Counted by `tools/look/horror-moments.ts --looks today,kept --cost`, the same frame each way:
