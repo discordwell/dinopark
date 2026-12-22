@@ -108,6 +108,9 @@ export const relayLens = [0, 9.76, 0] as const
  */
 export const WALK_LAMP = { offsetShare: 0.3, every: 2 } as const
 
+/** R222: prop.lamp's variant for a street lamp of the town's (GATE_LEAVE.lamps): the same post without the park's banner on it. */
+export const TOWN_LAMP = 90
+
 export const FAR_LIGHTS = {
   reach: 120,
   full: 45,

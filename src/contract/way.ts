@@ -352,8 +352,9 @@ export type WayEvent =
   | { readonly kind: 'gateOpens'; readonly at: Vec2 }
   /** R222: you are out through the town's gate and the night is closing (GateLeave). */
   | { readonly kind: 'gatePassed'; readonly at: Vec2 }
-  /** R222: its leaves start to slide shut behind you; they meet `inSeconds` later. */
-  | { readonly kind: 'gateCloses'; readonly at: Vec2; readonly inSeconds: number }
+  /** R222: its leaves start to slide shut behind you, and meet. */
+  | { readonly kind: 'gateCloses'; readonly at: Vec2 }
+  | { readonly kind: 'gateSlams'; readonly at: Vec2 }
   /** R222: what was after you hits the shut leaves from the park's side; `heavy`: one of the large ones. */
   | { readonly kind: 'gateStruck'; readonly at: Vec2; readonly by: 'headline' | ActorId; readonly heavy: boolean }
   /**

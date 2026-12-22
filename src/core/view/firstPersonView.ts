@@ -18,7 +18,7 @@ import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight,
 import type { WayView } from '../../contract/way.ts'
 import type { RoomView } from '../../contract/room.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER, QUIET_SENDS } from '../data/breach.ts'
-import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
+import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, TOWN_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -31,7 +31,7 @@ import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare,
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { beforeTheGatesName } from '../breach/wayBodies.ts'
-import { fromGateFrame } from '../breach/gateLeave.ts'
+import { fromGateFrame, leavingFor } from '../breach/gateLeave.ts'
 import { hidesAName } from '../breach/ringSight.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
@@ -1451,7 +1451,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   // lane/pack, 2026-12-19 (R167 (1)): a following pair refused at a station's door twice gives you up.
   packGivesUp: true,
   // lane/way, 2026-12-19 (src/contract/way.ts): the map's night's events, sent only under it.
-  mapUp: true, mapDown: true, checkpoint: true, rings: true, wrecksFound: true, gateShut: true, radio: true, lockdown: true, gateOpens: true, gatePassed: true, gateCloses: true, gateStruck: true, rifleTaken: true, drawn: true, points: true,
+  mapUp: true, mapDown: true, checkpoint: true, rings: true, wrecksFound: true, gateShut: true, radio: true, lockdown: true, gateOpens: true, gatePassed: true, gateCloses: true, gateSlams: true, gateStruck: true, rifleTaken: true, drawn: true, points: true,
   // lane/room, 2026-12-20 (src/contract/room.ts): the room's events, sent only under it.
   wheel: true, hatchAjar: true, hatchDown: true, hatchUp: true, keeperGate: true, roomEntered: true, leverHold: true, leverThrown: true,
 }
@@ -1823,6 +1823,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     } else if (e.kind === 'charge') {
       const a = b.actors.find((x) => x.id === e.actor)
       if (a) entities.push(entity(`${key}:dust`, 'fx.dust', on(a.at, assetSpec('fx.dust').size[1] / 2), { clip: 'charge' }))
+    } else if ((e.kind === 'gateSlams' || (e.kind === 'gateStruck' && e.heavy)) && level.way !== undefined) {
+      // R222: the dust off the leaves' feet on the town's side, where they meet and where they are struck.
+      const { scale, slam, hit, out } = GATE_LEAVE.dust
+      for (const [i, across] of (e.kind === 'gateSlams' ? slam : hit).entries()) entities.push(entity(`${key}:dust:${i}`, 'fx.dust', on(fromGateFrame(level.way, across, -out), (assetSpec('fx.dust').size[1] / 2) * scale), { clip: 'charge', scale }))
     }
   })
 
@@ -1919,12 +1923,13 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // R222 (GATE_LEAVE.lamps): the town's own lamps, burning ahead of you as you come out through its gate.
   if (b.leaving !== undefined && level.way !== undefined) {
     const { way: laid } = level
-    GATE_LEAVE.lamps.forEach(([across, out], i) => {
+    const { along, every } = GATE_LEAVE.lamps
+    along.slice(0, Math.floor(leavingFor(b, b.leaving) / every)).forEach(([across, out], i) => {
       const p = fromGateFrame(laid, across, out)
       lamps.push({ key: `way:town:lamp:${i}`, at: v3(p.x, assetSpec('prop.lamp').size[1], p.z), colour: LOOK.lampColour, on: true })
     })
   }
-  for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
+  for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead', ...(lamp.key.startsWith('way:town:') ? { variant: TOWN_LAMP } : {}) }))
   // lane/room: the zone's hatches, keeper's gates and lever, and below ground the room's own lamps (no lamp post: they hang in its ceiling).
   entities.push(...roomEntities(level, b))
   lamps.push(...roomLamps(level, b))

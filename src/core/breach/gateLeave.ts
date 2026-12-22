@@ -9,7 +9,8 @@ import type { GameEvent } from '../../contract/game.ts'
 import type { ActorId } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { GateLeave, WayLevel } from '../../contract/way.ts'
-import { GATE_LEAVE } from '../data/mapNight.ts'
+import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
+import { BITE } from '../data/opening.ts'
 import { PLAYER } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -92,6 +93,19 @@ export function leavesGive(b: Pick<BreachState, 'actors'>, l: GateLeave, t: numb
   return (heavy(b, l.after) ? hit.jolt.big : hit.jolt.pack) * exact.cos((since / hit.seconds) * 3 * Math.PI) * Math.max(0, 1 - since / hit.seconds)
 }
 
+/** How near the gate's line an animal's middle comes with its head at the leaves, metres: half its length and a hand's breadth. */
+const reach = (kind: keyof typeof BITE.lengthMetres): number => BITE.lengthMetres[kind] / 2 + 0.6
+
+/**
+ * Where an animal in the gap's way stands: its head no farther than the leaves, which come together in front of it (the
+ * rules' own stop, WAY_BODIES.gate, holds its middle alone, and a tyrannosaur's head stood 5 m out through the shut steel).
+ */
+function heldBack(way: Pick<WayLevel, 'town'>, at: Vec2, kind: keyof typeof BITE.lengthMetres): Vec2 {
+  const { across, out } = gateFrame(way, at)
+  const least = reach(kind)
+  return out <= -TOWN_GATE.gap.deep || out >= least || Math.abs(across) > TOWN_GATE.gap.half + 2 ? at : fromGateFrame(way, across, least)
+}
+
 /** One tick of leaving: you go on and look back, what is after you runs to the leaves, and `done` says the night ends now. */
 export function stepLeave(level: GateLevel, b: BreachState, l: GateLeave, events: GameEvent[]): { readonly state: BreachState; readonly done: boolean } {
   const t = leavingFor(b, l)
@@ -106,13 +120,19 @@ export function stepLeave(level: GateLevel, b: BreachState, l: GateLeave, events
   if (Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) events.push({ kind: 'footstep', stance: player.stance })
   // The animals go on as they were, against a gate whose leaves stop them (WAY_BODIES.gate); what would land, does not.
   const animals = stepPackAnimals(level, { tick: b.tick, player, from: before.at, shotFrom: null, shotHit: null, noises: [], actors: b.actors, attention: b.attention, headline: b.headline, walkedCells: 0, unarmed: !b.armed, doorGrace: false, lit: litAt(level, player.at), helpless: true }, b.fight, preyOf(b))
-  let state: BreachState = { ...b, player, noises: [], actors: animals.actors, attention: animals.attention, headline: animals.headline }
-  if (now(GATE_LEAVE.leaves.from)) events.push({ kind: 'gateCloses', at: gate, inSeconds: GATE_LEAVE.leaves.to - GATE_LEAVE.leaves.from })
+  const big = level.bigOne?.species
+  let state: BreachState = {
+    ...b, player, noises: [], attention: animals.attention,
+    actors: animals.actors.map((a) => ({ ...a, at: a.mode === 'dead' ? a.at : heldBack(level.way, a.at, a.kind) })),
+    headline: big === undefined ? animals.headline : { ...animals.headline, at: heldBack(level.way, animals.headline.at, big) },
+  }
+  if (now(GATE_LEAVE.leaves.from)) events.push({ kind: 'gateCloses', at: gate })
+  if (now(GATE_LEAVE.leaves.to)) events.push({ kind: 'gateSlams', at: gate })
   if (l.after !== undefined && now(GATE_LEAVE.hit.at)) {
     // It is at the leaves, behind them: whatever it had left to run, its blow and its voice come from there.
     const large = heavy(b, l.after)
-    const at = fromGateFrame(level.way, 0, large ? 4 : 1.6)
     const by: 'headline' | ActorId = l.after
+    const at = fromGateFrame(level.way, 0, reach(by === 'headline' ? big! : state.actors[by]!.kind))
     state = by === 'headline' ? { ...state, headline: { ...state.headline, at } } : { ...state, actors: state.actors.map((a) => (a.id === by ? { ...a, at } : a)) }
     events.push({ kind: 'gateStruck', at, by, heavy: large })
   }
