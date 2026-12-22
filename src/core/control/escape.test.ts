@@ -6,7 +6,8 @@
 import { describe, expect, it } from 'vitest'
 import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
 import { parkAtRound } from '../frontback/play.ts'
-import type { FbPark } from '../frontback/park.ts'
+import { act } from '../frontback/actions.ts'
+import { newFbPark, type FbPark } from '../frontback/park.ts'
 import { LASTS, WILD } from '../data/control.ts'
 import { ORDER, caseOf, nextCase } from './cases.ts'
 import { commander, type Bent, type CommanderName } from './commanders.ts'
@@ -171,6 +172,23 @@ describe('which escape comes next', () => {
     while (met.length < 2) met.push(nextCase(few, met, () => 1, met.length)!.kind)
     for (let i = 0; i < 3; i++) met.push(nextCase(mine, met, () => 1, 50 + i)!.kind)
     expect(new Set(met).size).toBe(met.length)
+  })
+
+  // Seed 109's second pen, 2026-12-22: with the first it shuts the gate and the paths off behind a ridge, so what gets out of it can come to nobody. The escape had no people to begin with, and the page stopped.
+  it('never opens a pen from which no way leads to the people', () => {
+    let park: FbPark = { ...newFbPark(109), cashM: 100 }
+    for (const action of [{ species: 'gallimimus', corner: 330, turn: 'south' }, { species: 'stegosaurus', corner: 457, turn: 'west' }] as const) {
+      const out = act(park, { type: 'pen', fence: 'wire', ...action })
+      if (out.ok) park = out.park
+    }
+    const shutIn = park.pens.find((p) => p.corner === 457)!
+    expect(shutIn).toBeDefined()
+    for (let s = 0; s < 30; s++) for (const met of [[], ['first'], ['first', 'rain']] as CaseKind[][]) {
+      const c = nextCase(park, met, () => 1, s)
+      if (!c) continue
+      expect(c.pens).not.toContain(shutIn.id)
+      expect(() => startEscape(park, c)).not.toThrow()
+    }
   })
 
   it('leaves a pen of no weight shut, and a zoo of quiet animals has more than one kind', () => {

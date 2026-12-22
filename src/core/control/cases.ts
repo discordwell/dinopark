@@ -4,9 +4,9 @@
  * at once. Each kind the park has the animals for is met before any comes again.
  */
 import { WILD, type Nature } from '../data/control.ts'
-import type { FbPark, FbPen } from '../frontback/park.ts'
+import { buildingsOf, doorOf, type FbPark, type FbPen } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
-import { far, gateOf } from './ground.ts'
+import { cellMiddle, far, gateOf, groundOf, wayTo } from './ground.ts'
 import type { Case, CaseKind } from './state.ts'
 
 /** The order they are met in. */
@@ -18,10 +18,20 @@ const nature = (p: FbPen): Nature => WILD[p.species].nature
 export type Weigh = (pen: number) => number
 const alike: Weigh = () => 1
 
+const led = new WeakMap<FbPark, Map<number, boolean>>()
+/** Whether a way leads from a pen's gate to the park's own. Two pens and a ridge can shut one off: what gets out there can come to nobody, and an escape had no people to begin with (a page that stopped, 2026-12-22). */
+function leadsOut(park: FbPark, pen: number): boolean {
+  let known = led.get(park)
+  if (!known) led.set(park, (known = new Map()))
+  let out = known.get(pen)
+  if (out === undefined) known.set(pen, (out = wayTo(groundOf(park), 'large', gateOf(park, pen).out, cellMiddle(doorOf(buildingsOf(park, 'visitorCenter')[0]!))).length > 0))
+  return out
+}
+
 /** The pens that can give a case of this kind, or null when the park has none. */
 export function pensFor(park: FbPark, kind: CaseKind, seed: number, weigh: Weigh = alike): readonly number[] | null {
   const rng = createRng(seed).fork(`case:${kind}`)
-  const of = (n: (p: FbPen) => boolean): FbPen[] => park.pens.filter((p) => weigh(p.id) > 0 && n(p))
+  const of = (n: (p: FbPen) => boolean): FbPen[] => park.pens.filter((p) => weigh(p.id) > 0 && n(p) && leadsOut(park, p.id))
   /** One of `xs` by its weight. */
   const draw = <T>(xs: readonly T[], w: (x: T) => number): T | null => {
     let left = rng.next() * xs.reduce((n, x) => n + w(x), 0)

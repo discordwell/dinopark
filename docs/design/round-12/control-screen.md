@@ -1,8 +1,10 @@
 # The control screen: a small escape, and the turn of the chair
 
-Behind `?desk=2` (`home/control-screen`, 2026-12-22; rulings R248, R249, R250). It replaces the prototype behind
-`?desk=1`, which stays until this one is chosen. Play it at `/?park=compact&desk=2` (also `sprawling`, `exposed`): run a
-day, and an animal gets out. `&escape=first|hunter|runner|pair|rain|large|two` gives that kind every day.
+Made behind `?desk=2` (`home/control-screen`, 2026-12-22; rulings R248, R249, R250). Since `home/one-day` it is where the
+running zoo's small escapes are played, and nothing else opens it: `/?day=run`, or `/?day=run&park=compact&escape=hunter` for
+one kind after another (`first`, `hunter`, `runner`, `pair`, `rain`, `large`, `two`; also `sprawling`, `exposed`). The response
+screen's prototype it replaced is gone. When an escape comes and what it leaves in the zoo:
+[round-13/one-day.md](../round-13/one-day.md).
 
 The owner: "a (small) RTS-like for dealing with smaller breakouts where your character has to switch their focus from the
 builder screen to the control screen and back; this acts as foreshadowning."
@@ -143,26 +145,12 @@ knew something of what would come. What playing changed:
   seconds; the picture now steps out for it, and it is 6, where it is an animal nobody sees and the map will not tell.
 - The cameras' pictures covered the ground a chase ran over: they go faint while something is under them.
 
-## The call for the running day
+## The call
 
-```ts
-import { caseFrom, nextCase } from 'src/core/control/cases.ts'
-import { openControl } from 'src/game/control/controlScreen.ts'
-import { playEscape } from 'src/core/control/escape.ts'
-import { afterEscape, resultOf } from 'src/core/control/result.ts'
-
-const c = caseFrom(park, penTheDiceChose)          // that pen's own escape: its result is that pen's
-// or nextCase(park): the one the park has come to, whichever pens it takes
-const view = openControl({ stage, overlay }, park, c, (result) => { /* the chair turns back now */ })
-// each frame: if (view.frame(seconds) === 'closed') view.dispose();  the page draws;  view.rendered()
-// while view.holds(), the host's clock stands: its picture is the one the chair turns back to
-const result = resultOf(playEscape(park, c, orders))   // the same without a screen
-park = afterEscape(park, result)                       // the broken pens and the new names; the bill is the caller's to take
-```
-
-`EscapeResult` begins with the running day's own five names (`pen`, `billM`, `rounds`, `team`, `hurt`) and carries the
-rest beside them. A save keeps the result. While the screen is up it draws the page itself (`Stage.setPrint`) and the
-host's sound is to be left out (`view.hushes`).
+`openControl(host, park, case, done)` in `src/game/control/controlScreen.ts`, which `src/game/running/runGame.ts` makes. Each
+frame: `frame(seconds)` until it says `closed`, then `dispose()`; the page draws; `rendered()`. While `holds()` the chair is
+turning back and the host draws itself as the result leaves it: that picture is the one the chair turns back to. `playEscape`
+and `resultOf` do the same without a screen. A save keeps the result.
 
 ## Where things are
 
