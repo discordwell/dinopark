@@ -4,7 +4,10 @@
  * the noon, the evening and the night of each day, an animal out, the news of the closure, the lease, the move's last
  * card. With --cost it prints what a frame of the page costs in the browser's own work as the zoo fills.
  *
- *   node tools/play/runningShots.ts <outDir> [seed=7] [player=follower] [--cost] [--park=compact]
+ *   node tools/play/runningShots.ts <outDir> [seed=7] [player=follower] [--cost] [--leaves] [--from=9]
+ *
+ * --leaves: the player's own closing year, with his answers to what each month offers, in place of five months of waiting.
+ * --from: the first day whose pictures are wanted; the days before it are only played.
  */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -22,11 +25,12 @@ const args = process.argv.slice(2).filter((a) => !a.startsWith('--'))
 const out = args[0] ?? 'shots/running'
 const seed = Number(args[1] ?? 7)
 const player = (args[2] ?? 'follower') as PlayerName
-const cost = process.argv.includes('--cost')
+const cost = process.argv.includes('--cost'), leaves = process.argv.includes('--leaves')
+const from = Number(process.argv.find((a) => a.startsWith('--from='))?.slice(7) ?? 1)
 const size = { width: 1280, height: 800 }
 mkdirSync(out, { recursive: true })
 
-const game = playRunning(seed, player)
+const game = playRunning(seed, player, { leaves })
 console.log(`${player} on seed ${seed}: ${game.entries.length} entries, ends on day ${game.run.park.day + 1}, ${game.run.met.length} out`)
 
 /** The moments worth a picture, by tick. */
@@ -39,6 +43,7 @@ for (let day = 0; day <= game.run.park.day; day++) {
   for (const [hour, name] of [[8.6, 'morning'], [12, 'noon'], [15.5, 'afternoon'], [19.6, 'evening'], [20.8, 'dusk']] as const) marks.push({ tick: day * DAY_TICKS + tickAt(hour), name: `day${day + 1}-${name}` })
 }
 marks.sort((a, b) => a.tick - b.tick)
+marks.splice(0, marks.findIndex((m) => m.tick >= (from - 1) * DAY_TICKS))
 
 await driveBuild(3000, async (page, url) => {
   await page.setViewportSize(size)
@@ -55,7 +60,7 @@ await driveBuild(3000, async (page, url) => {
     while (i < game.entries.length && game.entries[i]!.tick <= m.tick) {
       const e = game.entries[i++]!
       await to(e.tick)
-      if (e.kind === 'result') await shoot('out')
+      if (e.kind === 'result' && e.tick >= (from - 1) * DAY_TICKS) await shoot('out')
       if (!(await page.evaluate((x) => window.__run!.enter(x), e))) console.log(`refused at ${e.tick}: ${JSON.stringify(e).slice(0, 120)}`)
     }
     await to(m.tick)
@@ -92,21 +97,29 @@ await driveBuild(3000, async (page, url) => {
       }
     }
   }
-  // The closing year: its news, a month or two, the lease, and the way out.
-  await to(game.run.tick + 30)
-  for (let k = 0; k < 4; k++) {
-    await shoot(`closure-${k}`)
-    await page.evaluate(() => { for (let s = 0; s < 32; s++) window.__run!.step(0.5) })
+  if (leaves) {
+    for (; i < game.entries.length; i++) {
+      await to(game.entries[i]!.tick)
+      await page.evaluate((x) => window.__run!.enter(x), game.entries[i]!)
+    }
+    await page.evaluate(() => window.__run!.step(0.1))
+  } else {
+    // The closing year: its news, a month or two, the lease, and the way out.
+    await to(game.run.tick + 30)
+    for (let k = 0; k < 4; k++) {
+      await shoot(`closure-${k}`)
+      await page.evaluate(() => { for (let s = 0; s < 32; s++) window.__run!.step(0.5) })
+    }
+    await page.evaluate(() => { window.__run!.enter({ tick: 0, kind: 'lobby' }) })
+    for (let month = 1; month <= 5; month++) {
+      await to((Math.floor(game.run.tick / DAY_TICKS) + month) * DAY_TICKS + 40)
+      await page.evaluate(() => { const r = window.__run!; if (r.run().escape) r.answer() })
+      await shoot(`month-${month}`)
+    }
+    await page.evaluate(() => { const r = window.__run!; for (let g = 0; g < 9000 && !r.run().move!.said.includes('lease'); g++) { if (r.run().escape) r.answer(); r.skip(1) } })
+    await shoot('lease')
+    await page.evaluate(() => { window.__run!.enter({ tick: 0, kind: 'move' }); window.__run!.step(0.1) })
   }
-  await page.evaluate(() => { window.__run!.enter({ tick: 0, kind: 'lobby' }) })
-  for (let month = 1; month <= 5; month++) {
-    await to((Math.floor(game.run.tick / DAY_TICKS) + month) * DAY_TICKS + 40)
-    await page.evaluate(() => { const r = window.__run!; if (r.run().escape) r.answer() })
-    await shoot(`month-${month}`)
-  }
-  await page.evaluate(() => { const r = window.__run!; for (let g = 0; g < 9000 && !r.run().move!.said.includes('lease'); g++) { if (r.run().escape) r.answer(); r.skip(1) } })
-  await shoot('lease')
-  await page.evaluate(() => { window.__run!.enter({ tick: 0, kind: 'move' }); window.__run!.step(0.1) })
   await page.waitForSelector('.mv .card', { timeout: 60_000 })
   await page.waitForTimeout(1500)
   await page.screenshot({ path: join(out, `${String(++n).padStart(3, '0')}-moved.jpg`), type: 'jpeg', quality: 82 })
