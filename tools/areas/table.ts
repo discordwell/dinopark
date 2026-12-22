@@ -10,6 +10,7 @@ import { landingZoo } from '../../src/game/island/islandStart.ts'
 
 const [a, b] = (process.argv[2] ?? '1-10').split('-').map(Number) as [number, number?]
 const seeds = Array.from({ length: (b ?? a) - a + 1 }, (_, i) => a + i), months = Number(process.argv[3] ?? 60)
+if (!seeds.length) throw new Error('seeds are given as 1-10')
 const players = (process.argv[4]?.split(',') ?? ISLE_PLAYERS) as readonly IslePlayer[]
 const places = (x: AreaAct): boolean => ['buy', 'uncrate', 'resort', 'range', 'ride'].includes(x.do) || (x.do === 'site' && ['pen', 'building', 'move', 'tower'].includes(x.action.type))
 const median = (v: readonly number[]): number => { const s = [...v].sort((x, y) => x - y); return s[Math.floor(s.length / 2)] ?? NaN }
