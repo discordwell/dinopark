@@ -86,8 +86,8 @@ and more the cliffs came after month 45 and changed nothing in the middle.
 ### Played by hand
 
 Two sittings on the real screen in step mode by the session that built it, on seed 5, from islands a scripted player had
-brought to months 6 and 9. The first ran six months of the island's clock and the second sixteen, mostly at the fastest
-speed. The account is in `docs/play/cliffs-1.md`.
+brought to months 6 and 9. The first ran six months of the island's clock and the second twenty-four, mostly at the
+fastest speed. The account is in `docs/play/cliffs-1.md`.
 
 ## 5. How it is drawn
 

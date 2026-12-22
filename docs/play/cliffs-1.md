@@ -23,23 +23,29 @@ Dull or unclear, and mended:
 - A lookout held at the net faced away from it and had to be turned by hand each time. It turns by itself.
 - The card of an animal stood on the tools: every card in every area had been standing half its size too far up and left.
 
-## Second sitting: months 10 to 26
+## Second sitting: months 10 to 34
 
 - **11.** Bought. This time the lookout went to the east side, for less of a view, to leave the south open.
 - **12 to 13.** Two masts to the pool in the west, over the only good meadow. The dives began.
-- **13 to 16.** Nine pteranodons, two or three a month as the money came. At ten they went up together.
-- **17.** A resort, set with its back to the net by a careless click. "Looks out on nothing" had said so. Moved for $1M.
-- **18 to 22.** A keepers' yard on the far side of the gorge, which their lanes must go round; three pens in the corner the
-  net had left; three more pteranodons, until "No room under the net".
-- **22.** $44M in hand: the open range. "We can afford the next piece of the island."
+- **13 to 16.** Eight more pteranodons, two or three a month as the money came. At ten they went up together.
+- **17 to 27.** A resort before the net. The first was set with its back to it by a careless click ("Looks out on nothing"
+  had said so) and moved for $1M; played again from the start on mended rules it stood right the first time, and turned the
+  area from a small loss to $6M a month.
+- **18 to 34.** A keepers' yard on the far side of the gorge, which their lanes must go round; three more pteranodons,
+  until "No room under the net"; a third lookout to the north; a stegosaurus, a gallimimus and a triceratops in the corners
+  the net had left, and none under it, where the yards did not reach.
+- **27.** The open range, bought with what the cliffs had earned.
 
 The two islands' cliffs look nothing alike: one has a long net to the east and a meadow of pens in the south-west, the
 other a wide one over the west and its pens in the eastern corner.
 
 Dull or unclear:
 
+- With no resort of its own the area showed a loss, "44 guests -$0.7M", though the rooms elsewhere were full of its guests.
+  Guests pay more for each thing they see, and the net costs less to keep. Mended.
 - Months 14 to 16 are one kind of click, on one button, as the money comes in. What there is to choose in them is whether to
   stop. (Not mended: it is over in two minutes, and the tenth is worth waiting for.)
 - With thirteen in the air, those at the ends of the flock flew outside the net. Mended.
 - Close to a mast the net's strands ran into a tangle where it was seen edge on. Mended.
-- After the fourth wish the falconer has nothing more to ask. The ground that is left asks instead.
+- After the fourth wish the falconer has nothing more to ask. The ground that is left asks instead, and from month 31 the
+  money ran ahead of it ($79M in month 34) while the open range stood unstocked: the player's fault and not the place's.
