@@ -1,5 +1,5 @@
 // Pictures of the island of areas, several from one opening, and what each frame costs. On a machine with a build:
-//   node tools/areas/shots.ts <outDir> 'seed=1&months=24' 'whole' 'landing' 'stables:120' 'safari:290:x,z'
+//   node tools/areas/shots.ts <outDir> 'seed=1&days=13' 'whole' 'landing' 'stables:120' 'safari:290:x,z'
 // A view is an area's name, with half its height in metres and a point of its site (metres) where given; `whole` is the island.
 import { keepPointerInPage } from '../proof/pagePointer.ts'
 import { spawn } from 'node:child_process'
