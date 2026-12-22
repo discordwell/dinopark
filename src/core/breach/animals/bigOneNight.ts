@@ -141,7 +141,9 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
     case 'about': {
       if (last) return comesForYou(level, b, h, hunt)
       if (tick % THINKS !== 0) return h
-      const crossing = hunt.sensors >= N.crosses.fromSensor && hunt.crossed < hunt.sensors
+      // Not from beside you: well off first. Planned from 24 m, its way ran by the refuge you were in; it turned aside, planned
+      // again, and paced before the door for 37 minutes (the skilled scripted player, sprawling seed 3).
+      const crossing = hunt.sensors >= N.crosses.fromSensor && hunt.crossed < hunt.sensors && distance(h.at, you) >= N.about.tooNear
       if (crossing && (hunt.retry === undefined || tick >= hunt.retry)) {
         const over = crossingAhead(level, b, h)
         if (over !== null) return errand(h, b, 'waits', over.from, { ...kept(hunt), over: { at: over.at, to: over.to } })

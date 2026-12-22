@@ -14,7 +14,7 @@ import { SPECIES } from '../../data/species.ts'
 import { nightOf } from '../../frontback/night.ts'
 import { advanceGame } from '../../game.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
-import { tickOf } from '../../ids.ts'
+import { cellOfWorld, tickOf } from '../../ids.ts'
 import { atTheDoor } from '../../testing/cut.ts'
 import { REFERENCE_PARK_NAMES, referencePark, type ReferenceParkName } from '../../testing/referenceParks.ts'
 import { withWay } from '../mapNight.ts'
@@ -91,6 +91,28 @@ describe('R219: it is about, and answers each sensor', () => {
     expect(['about', 'waits', 'crosses'].map((leg) => seen(leg as BigHunt['leg'], near))).toEqual(['called', 'called', 'called'])
     expect(seen('crosses', { x: at.x, z: at.z + N.passingSightMetres - 1 })).toBe('striking')
     expect(seen('comes', near)).toBe('striking')
+  })
+})
+
+describe('R219: between the sensors it does not wait for you', () => {
+  // The skilled scripted player's night on sprawling, seed 3, never ended: in a refuge beside the second sensor, it stood
+  // within 40 m of the door and paced there for 37 minutes, turning aside from its own way each time it set out.
+  it('one in a refuge is soon left alone', () => {
+    const act = night('sprawling', 'map')
+    const done = 2
+    // Where that player stood, and where it was as it first turned aside.
+    const you = { x: 251.7, z: 248.6 }
+    const refuge = act.level.stations.find((s) => s.cell === cellOfWorld(you, act.level.cellWorldMetres))!
+    let b: BreachState = { ...crossing(act, 0), relaysOn: act.level.relays.map((r) => r.id === 1 || r.id === 3), actors: [], attention: [], headline: hunting({ x: 225, z: 264 }, { leg: 'about', sensors: done }) }
+    b = { ...b, player: { ...b.player, at: you, inside: refuge.cell, underground: null } }
+    let near = 0
+    for (let i = 0; i < 180 * TICK_HZ; i++) {
+      b = { ...b, tick: tickOf(b.tick + 1) }
+      const { headline } = stepAnimals(act.level, { tick: b.tick, player: b.player, shotFrom: null, shotHit: null, noises: [], actors: [], attention: [], headline: b.headline, walkedCells: 0, doorGrace: false, lit: false })
+      b = stepBigOne(act.level, { ...b, headline }, [])
+      if (distance(b.headline.at, you) <= N.nearMetres) near++
+    }
+    expect(near / TICK_HZ).toBeLessThan(40)
   })
 })
 
