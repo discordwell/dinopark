@@ -1,12 +1,10 @@
 import type { MakeHorror } from '../look.ts'
+import { storm } from './storm.ts'
 
-export const makeA: MakeHorror = () => ({
+export const makeA: MakeHorror = stage => ({
+  ...storm(stage),
   begin() {},
   animal() {},
-  struck: () => false,
-  gazes: (pairs) => pairs,
-  lamps: (lights) => lights,
-  light: (base) => base,
-  frame() {},
-  dispose() {},
+  struck: () => true,
+  gazes: () => [],
 })
