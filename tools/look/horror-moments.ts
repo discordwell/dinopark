@@ -125,18 +125,18 @@ function moments(): Moment[] {
   const other = flag('--lamp')?.split(',').map(Number)
   const lamp = other ? { x: other[0]!, z: other[1]!, yaw: (other[2]! * Math.PI) / 180 } : found
   /** Walking off ahead of you, to a place well past the frame. */
-  const off = { x: cover.x + forward(cover.yaw).x * 60, z: cover.z + forward(cover.yaw).z * 60 }
+  const off = { x: cover.x + forward(cover.yaw - 0.45).x * 60, z: cover.z + forward(cover.yaw - 0.45).z * 60 }
   return [
     { name: 'control', state: watching(opening[0]!, 5.4), run: 1.2 },
     { name: 'door', state: shut, run: 0.3 },
     { name: 'kill', state: outside, run: 3.75 },
     { name: 'rain', state: staged(field, lamp, [
-      { kind: 'velociraptor', metres: 20, bearing: -7, facing: 'you', mode: 'feeding', state: 'warning' },
-      { kind: 'velociraptor', metres: 19, bearing: 6, facing: 'you', mode: 'feeding', state: 'warning' },
+      { kind: 'velociraptor', metres: 20, bearing: 9, facing: 'you', mode: 'feeding', state: 'warning' },
+      { kind: 'velociraptor', metres: 19, bearing: 15, facing: 'you', mode: 'feeding', state: 'warning' },
     ]), run: 1 },
     { name: 'close', state: staged(field, cover, [{ kind: 'velociraptor', metres: 5, bearing: 3, facing: 'you', mode: 'crouch', state: 'hostile', timer: 0.9 }]), run: 0.45 },
     { name: 'hit', state: staged(field, lamp, [{ kind: 'velociraptor', metres: 8, bearing: 0, facing: 'you', mode: 'stalk', state: 'hostile' }]), run: 0.3, shot: 0.23 },
-    { name: 'past', state: staged(field, cover, [{ kind: 'velociraptor', metres: 2.2, bearing: -14, facing: 'away', mode: 'search', state: 'ignoring', timer: 20, to: off }], true), run: 0.5 },
+    { name: 'past', state: staged(field, cover, [{ kind: 'velociraptor', metres: 2.5, bearing: 28, facing: 'away', mode: 'search', state: 'ignoring', timer: 20, to: off }], true), run: 0.34 },
     { name: 'empty', state: staged(field, lamp, []), run: 1 },
   ]
 }
@@ -145,6 +145,17 @@ const wanted = moments().filter((m) => only === null || only.includes(m.name))
 await mkdir(out, { recursive: true })
 await driveBuild(3600, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 720 })
+  // The frames before the one photographed run whole but for the drawing itself, which in software is nearly all of their time
+  // (as tools/proof/stepClock.ts does for a play-test's steps).
+  await page.addInitScript(() => {
+    const gl = WebGL2RenderingContext.prototype as unknown as Record<string, (...args: number[]) => void>
+    for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) {
+      const draw = gl[name]!
+      gl[name] = function (...args) {
+        if (!(window as unknown as { __blind?: boolean }).__blind) draw.apply(this, args)
+      }
+    }
+  })
   const served = join(root, 'dist', 'look-states')
   await mkdir(served, { recursive: true })
   for (const m of wanted) await writeFile(join(served, `horror-${m.name}.json`), JSON.stringify(m.state))
@@ -154,7 +165,12 @@ await driveBuild(3600, async (page, url) => {
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/horror-${m.name}.json${query}`))
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
       if (m.eye) await page.evaluate((eye) => ((window as unknown as { __fpEye?: unknown }).__fpEye = eye), m.eye)
-      const step = (s: number) => page.evaluate((n) => { for (let i = 0; i < n; i++) window.__dino!.step(1 / 30) }, Math.round(s * 30))
+      const step = (s: number) => page.evaluate((n) => {
+        for (let i = 0; i < n; i++) {
+          ;(window as unknown as { __blind?: boolean }).__blind = i < n - 1
+          window.__dino!.step(1 / 30)
+        }
+      }, Math.round(s * 30))
       await page.evaluate(() => window.__dino!.step(0))
       await step(m.run - (m.shot ?? 0))
       if (m.shot !== undefined) {
