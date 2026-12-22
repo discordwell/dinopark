@@ -3,6 +3,7 @@
  * thinks is what a guest would say; what a pen or a path lacks names the thing and nothing else.
  */
 import { BRIDGE, NEAR_MISS } from '../data/frontBack.ts'
+import { RUN_KEEPERS } from '../data/running.ts'
 import type { Need } from '../frontback/players.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Fate } from '../control/state.ts'
@@ -69,7 +70,10 @@ export const PEN_SAYS = {
   shut: 'Shut while its keepers settle it.',
   filmed: 'The film crew has its platform this month.',
   path: 'No path to its front.',
-  bowl: 'Hungry: no keeper reaches its back gate.',
+  bowl: `Hungry: no keeper reaches its back gate. The vet costs $${RUN_KEEPERS.vetM.toFixed(1)}M a day.`,
+  down: 'Its fence is down since it got out. The keepers will mend it.',
+  downHungry: 'Its fence is down, and no keeper reaches it to mend it.',
+  downUnseen: 'Its fence is down, and no guest gets to its front.',
   eye: 'Guests can see lanes or yards from its front.',
   rising: (now: number, promise: number): string => `Word is getting round: ${now} a day now, ${promise} to come.`,
   same: (kind: string, share: number): string => `We have another ${kind}, so it draws ${Math.round(share * 100)}%.`,
@@ -84,7 +88,7 @@ export const DOING_SAYS: Readonly<Record<Doing, string>> = {
   eats: 'Eating',
   rests: 'Resting in the shade',
   shows: 'Looking at the people',
-  paces: 'Up and down the back fence, hungry',
+  paces: 'Pacing the back fence, hungry',
   sleeps: 'Asleep',
   hides: 'Keeping away from everybody',
 }
@@ -213,8 +217,8 @@ export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest', (pen: stri
   rest: (p) => `Nothing will try the fence for a while. ${p} would be the first.`,
   none: () => 'Nothing to get out yet.',
 }
-/** The same, in the needle's own few words, on hover. */
-export const THREAT_IS = 'How near the next animal is to getting out. Click it.'
+/** The needle in its own few words: on hover, and the advisor's once, on the second day. */
+export const THREAT_IS = 'THREAT is how near the next animal is to getting out. Click it.'
 
 /** $M as a button says it, with its sign. */
 const signed = (m: number): string => `${m < 0 ? '−' : '+'}$${Math.abs(m).toFixed(1)}M`

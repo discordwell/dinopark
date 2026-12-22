@@ -150,6 +150,8 @@ export interface HudHandlers {
 
 export interface Hud {
   readonly panels: readonly HTMLElement[]
+  /** Those down the right side: the money, the month's offer, the post. */
+  readonly right: readonly HTMLElement[]
   frame(view: HudView, seconds: number): void
   post(note: Note): void
   /** The note up now slows the game. */
@@ -297,6 +299,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
 
   return {
     panels: [ask, cash, post, offer],
+    right: [cash, offer, post],
     frame(v, seconds) {
       const party = v.closing ? 'ministry' : v.ask?.party ?? null
       const L = v.closing ? { from: MOVE_WORDS.closureFrom, says: v.closing.canMove ? RUN_STRIP.found : RUN_STRIP.closing } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: RUN_STRIP.between }

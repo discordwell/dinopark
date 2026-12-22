@@ -25,7 +25,7 @@ import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type R
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
 import { animalView, askView, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LONG_WALK, RUN_FIRST, RUN_NEED, STAMP_UNDER } from '../../core/view/runWords.ts'
+import { BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LONG_WALK, RUN_FIRST, RUN_NEED, STAMP_UNDER, THREAT_IS } from '../../core/view/runWords.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, letterNote as noteOf, penClickedThrough, screenAdvice, sectionsOpening, shutOf, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { MENDED_NOW, STAR_EARNED, nearMissNeeds } from '../../core/view/fbWords.ts'
@@ -90,6 +90,8 @@ const GUEST_PICK = 13
 const M = CELL_WORLD_METRES
 /** Seconds between two escapes the test page asks for. */
 const ASKED_GAP = 6
+/** Seconds of rain after an escape in it is over. */
+const SHOWER_SECONDS = 14
 /** Seconds a line of the assistant's chat stands before the next. */
 const CHAT_SECONDS = 7
 
@@ -111,6 +113,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   let control: ControlView | null = null
   /** Seconds of play since the last escape was over: what spaces them (core/running/escapes.ts). A reload counts the clock's. */
   let quiet = (run.tick - run.lastOver) / RUN_CLOCK.ticksASecond
+  /** How hard it rains, and when it stops. */
+  let rain = 0, dryAt = -1
   let acted = false
   let over = false
   /** How many of the clock's events this page has shown. */
@@ -599,7 +603,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
     const corner = shownPen ? screen.screenOf((xOf(shownPen.corner) + sideOf(shownPen.species)) * M, yOf(shownPen.corner) * M) : null
     if (screen.staysWith() !== null && screen.staysWith() !== shownPen?.id) screen.stayWith(null)
-    card.frame(shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame) : null, corner, screen.staysWith() !== null, hud.panels[0]!.getBoundingClientRect().bottom + 6, naming !== null)
+    card.frame(shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame) : null, corner, screen.staysWith() !== null, hud.panels[0]!.getBoundingClientRect().bottom + 6, naming !== null, hud.right)
     // What the click would do, under the ground it would do it to.
     const inHand = free && frame.hand ? frame.hand : null
     const cornerAt = (i: number, j: number): { x: number; y: number } | null => (inHand ? screen.screenOf((xOf(inHand.corner) + i * inHand.side) * M, (yOf(inHand.corner) + j * inHand.side) * M) : null)
@@ -623,7 +627,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     over_.say(said?.says ?? null)
     const where = new Map(people.at().map((p) => [p.party.id, p]))
     over_.frame(seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => hud.panels.some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && x > r.left - 14 && x < r.right + 14 && y > r.top - 10 && y < r.bottom + 10 }))
-    dusk.frame(hourAt(run.tick + owed), lightsOf(run.park))
+    // A shower comes with an escape in the rain, and passes a while after.
+    if (run.escape?.case.rain) dryAt = clock + SHOWER_SECONDS
+    rain = Math.max(0, Math.min(1, rain + (clock < dryAt ? seconds / 0.8 : -seconds / 5)))
+    dusk.frame(hourAt(run.tick + owed), lightsOf(run.park), rain, seconds)
     sound?.frame({
       park, acted, events: news, inside: run.parties.reduce((n, p) => n + p.size, 0), open: t > GATE_FROM && t < OPEN_TICKS, paused: paused || run.escape !== null, screenAt: screen.screenAt,
       hand: { held: held ? handKey(held, 'north') : null, turn, hover: held ? hover : null, ok: held && frame.hand ? frame.hand.preview.ok : null, inspecting, line: frame.line, lost: screen.lostOpen() },
@@ -677,6 +684,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       screen.react(chat.shift()!, CHAT_SECONDS)
     }
     if (run.tick % DAY_TICKS > GATE_FROM && run.park.pens.length === 1 && run.parties.length > 0) once('gate', RUN_FIRST.gate, FB_VIEW.reactSeconds)
+    if (run.park.day > 0 && ofDay(run.tick) > OPEN_TICKS / 2 && run.park.pens.length > 1) once('threat', THREAT_IS, FB_VIEW.reactSeconds * 1.5)
     draw(seconds, paused || !runs(run) ? 0 : (seconds * ticks) / RUN_CLOCK.ticksASecond, news)
     giveEscape()
     if (over) return

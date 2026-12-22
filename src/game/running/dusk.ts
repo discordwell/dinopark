@@ -1,7 +1,7 @@
 /**
  * The zoo's evening, night and dawn over the plan (R245): the picture is washed by the hour, gold, then rose, then blue,
  * and warm light stands on the ground round the lamps, the gate and every building while it is dark. One quad over the
- * whole frame and one batch of discs, both drawn last; by day neither is drawn. It is a town's evening and nothing more.
+ * whole frame and one batch of discs, both drawn last; by day neither is drawn. A shower greys it (the escape in the rain has its weather in the builder too). It is a town's evening and nothing more.
  */
 import { AdditiveBlending, CanvasTexture, CircleGeometry, Color, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MultiplyBlending, PlaneGeometry, ShaderMaterial, SRGBColorSpace, type Scene } from 'three'
 
@@ -38,8 +38,8 @@ export interface Light {
 }
 
 export interface Dusk {
-  /** The hour on the zoo's clock, 0 to 24, and what gives light on the ground. */
-  frame(hour: number, lights: readonly Light[]): void
+  /** The hour on the zoo's clock, 0 to 24, what gives light on the ground, and how hard it rains, 0 to 1, `seconds` after the last frame. */
+  frame(hour: number, lights: readonly Light[], rain: number, seconds: number): void
   dispose(): void
 }
 
@@ -48,10 +48,13 @@ export function createDusk(scene: Scene): Dusk {
   const quad = new Mesh(
     new PlaneGeometry(2, 2),
     new ShaderMaterial({
-      uniforms: { wash: { value: wash } },
+      uniforms: { wash: { value: wash }, wet: { value: 0 }, t: { value: 0 } },
       vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
       // The day's inks are written to the canvas as they are seen, so the wash is too.
-      fragmentShader: 'uniform vec3 wash;void main(){gl_FragColor=vec4(pow(wash,vec3(1./2.2)),1.);}',
+      // Rain: short slanting strokes that fall, two depths of them, a little darker than what they fall before.
+      fragmentShader: `uniform vec3 wash;uniform float wet;uniform float t;
+float strokes(vec2 p,float s){p.x+=p.y*.24;float c=floor(p.x/s),r=fract(sin(c*127.1)*43758.5),y=fract(p.y/(s*34.)+t*(1.5+r)+r*7.);return smoothstep(0.,.04,y)*smoothstep(.2,.08,y)*step(.5,r);}
+void main(){vec3 w=pow(wash,vec3(1./2.2));float s=wet>0.?(strokes(gl_FragCoord.xy,5.)+strokes(gl_FragCoord.xy*1.35+40.,6.))*wet*.2:0.;gl_FragColor=vec4(w*(1.-s),1.);}`,
       blending: MultiplyBlending, premultipliedAlpha: true, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
     }),
   )
@@ -95,8 +98,12 @@ export function createDusk(scene: Scene): Dusk {
   }
 
   return {
-    frame(hour, lights) {
+    frame(hour, lights, rain, seconds) {
       washAt(hour, wash)
+      if (rain > 0) wash.multiply(from.set('#ffffff').lerp(to.set('#93a3b5'), rain))
+      const { uniforms } = quad.material as ShaderMaterial
+      uniforms.wet!.value = rain
+      uniforms.t!.value = (uniforms.t!.value + seconds) % 1000
       quad.visible = wash.r < 0.995 || wash.g < 0.995 || wash.b < 0.995
       const lit = lampsAt(hour)
       if (lit > 0) lay(lights)

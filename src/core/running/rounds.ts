@@ -6,7 +6,7 @@
  */
 import { BRIDGE, DAY, ICE_AGE, NEAR_MISS, ROUNDS } from '../data/frontBack.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
-import { RUN_ESCAPE, RUN_LETTERS, RUN_ROUNDS } from '../data/running.ts'
+import { RUN_ESCAPE, RUN_LETTERS, RUN_MISSED, RUN_ROUNDS } from '../data/running.ts'
 import { act, layLanesForStandingPens, type Action, type Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
 import { attackOn, land, landsOn, nightAhead, projectOf } from '../frontback/iceAge.ts'
@@ -62,7 +62,7 @@ function stamp(run: Run, kind: 'met' | 'late' | 'bridge' | 'missed', counted: nu
   const { round } = run.park
   let next = settled(run)
   if (kind === 'met' || kind === 'missed') {
-    next = { ...next, record: [...next.record, record(run, kind === 'met', counted)], grantShare: kind === 'met' ? next.grantShare : BRIDGE.secondMissGrantShare }
+    next = { ...next, record: [...next.record, record(run, kind === 'met', counted)], grantShare: kind === 'met' ? next.grantShare : RUN_MISSED.nextGrantShare }
     if (kind === 'met' && run.park.late) next = { ...next, cashM: next.cashM - NEAR_MISS.feeM }
     // What was lent to meet the ask is wanted back when it was not (a zoo that waited three asks out was the richest of all).
     if (kind === 'missed') next = { ...next, cashM: next.cashM - Math.max(0, Math.min(next.cashM, BRIDGE.loanM)) }

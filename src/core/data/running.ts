@@ -80,6 +80,8 @@ export const RUN_KEEPERS = {
   rounds: [8, 14],
   ticksACell: 15,
   feedTicks: 26,
+  /** $M a day the vet costs for each animal no keeper feeds: a zoo that fed nobody saved on yards and was the richer for it. [the session's] */
+  vetM: 0.4,
 } as const
 
 /**
@@ -163,6 +165,9 @@ export const RUN_ROUNDS: readonly RunRound[] = [
   { days: 4, grantM: 35 },
   { days: 5, grantM: 35 },
 ]
+
+/** A missed ask: the share of its money the next letter brings (frontBack's BRIDGE gives 0.5 on the button's day). [the session's] */
+export const RUN_MISSED = { nextGrantShare: 0.3 } as const
 
 export const RUN_LETTERS = {
   /** Ticks into a morning before the post: the first letter, and the one after each stamp, comes with the next dawn. */

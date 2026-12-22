@@ -59,8 +59,8 @@ export interface AnimalCardHandlers {
 
 export interface AnimalCard {
   readonly el: HTMLElement
-  /** `at` where the pen's right corner is on the page; `near`: the view itself is close to the animal. `top`: pixels kept clear at the window's top. */
-  frame(view: AnimalView | null, at: { x: number; y: number } | null, near: boolean, top: number, naming: boolean): void
+  /** `at` where the pen's right corner is on the page; `near`: the view itself is close to the animal. `top`: pixels kept clear at the window's top; `clear`: panels at the right it keeps off. */
+  frame(view: AnimalView | null, at: { x: number; y: number } | null, near: boolean, top: number, naming: boolean, clear: readonly HTMLElement[]): void
   /** The window's place on the page while it shows, or null. */
   window(): DOMRect | null
   dispose(): void
@@ -105,7 +105,12 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   el.addEventListener('change', (e) => {
     if (e.target instanceof HTMLInputElement && pen !== null) on.rename(pen, e.target.value)
   })
-  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.target.blur() })
+  el.addEventListener('keydown', (e) => {
+    if (!(e.target instanceof HTMLInputElement) || (e.key !== 'Enter' && e.key !== 'Escape')) return
+    if (e.key === 'Escape') e.target.value = e.target.defaultValue
+    e.target.blur()
+    if (e.key === 'Escape') on.close()
+  })
 
   const set = (of: HTMLElement, html: string): void => {
     if (of.dataset.html === html) return
@@ -116,7 +121,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   return {
     el,
     window: () => (el.hidden || el.classList.contains('near') ? null : live.getBoundingClientRect()),
-    frame(v, at, near, topRoom, naming) {
+    frame(v, at, near, topRoom, naming, clear) {
       el.hidden = v === null
       if (!v) { pen = null; sure = null; named = false; return }
       const input = top.querySelector('input')
@@ -148,7 +153,12 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       ].join('')
       set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}<div class="row">${stars}<span class="run-count">${esc(v.count)}</span></div>${held}${v.quote ? `<div class="quote">&ldquo;${esc(v.quote)}&rdquo;</div>` : ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${coats}<div class="do">${does}</div>`)
       const w = el.offsetWidth, h = el.offsetHeight
-      const x = near || !at ? 8 : Math.min(innerWidth - w - 8, Math.max(8, at.x + 10)), y = near || !at ? innerHeight - h - 8 : Math.min(innerHeight - h - ADVISOR, Math.max(topRoom, at.y - 60))
+      let x = near || !at ? 8 : Math.min(innerWidth - w - 8, Math.max(8, at.x + 10))
+      const y = near || !at ? innerHeight - h - 8 : Math.min(innerHeight - h - ADVISOR, Math.max(topRoom, at.y - 60))
+      for (const panel of near ? [] : clear) {
+        const r = panel.getBoundingClientRect()
+        if (r.width > 0 && r.height > 0 && x + w > r.left && x < r.right && y < r.bottom && y + h > r.top) x = Math.max(8, r.left - w - 10)
+      }
       el.style.left = `${Math.round(x)}px`
       el.style.top = `${Math.round(Math.max(8, y))}px`
       glass.style.top = `${live.offsetTop + 2}px`

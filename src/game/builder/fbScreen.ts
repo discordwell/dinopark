@@ -779,7 +779,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
           const at = scene.toScreen(c.x, c.z, c.y)
           return !own || !at || Math.abs(at.y - own.y) > 34 || Math.abs(at.x - own.x) > 120
         }
-        return cells.map((c, i) => ({ c, d: Math.abs(i - middle) })).sort((a, b) => a.d - b.d).find((x) => apart(x.c))?.c ?? cells[middle]!
+        return cells.map((c, i) => ({ c, d: Math.abs(i - middle) })).sort((a, b) => a.d - b.d).find((x) => apart(x.c))?.c ?? [...cells].sort((a, b) => Math.hypot(b.x - spot.x, b.z - spot.z) - Math.hypot(a.x - spot.x, a.z - spot.z))[0]!
       }
       const path = routeOf(pr.laid.path, after.pathParent, 0.2)
       const lane = routeOf(pr.laid.lane, after.laneParent, 0.2)
@@ -1417,7 +1417,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 
       // R148: the threat meter's first move after it appears (the second pen, a yard, a station), said once; it
       // decides nothing and warns of nothing, so nothing else of the screen ever follows it.
-      if (f.threat !== null && threatAt !== null && Math.abs(f.threat - threatAt) > 1e-9 && m.phase.kind === 'build' && !firstSaid.has('threat')) {
+      if (!m.running && f.threat !== null && threatAt !== null && Math.abs(f.threat - threatAt) > 1e-9 && m.phase.kind === 'build' && !firstSaid.has('threat')) {
         firstSaid.add('threat')
         advisor.react(THREAT_FIRST, FB_VIEW.reactSeconds * 2)
       }

@@ -175,7 +175,7 @@ function worstOf(gaveUp: Readonly<Record<GaveUp, number>>): { why: GaveUp; n: nu
 // ---------------------------------------------------------------- what is said by what is clicked
 
 /** The picture beside what is said: a sign's own pennants, and the few a guest has besides. */
-export type SaysIcon = 'path' | 'bowl' | 'eye' | 'far' | 'full' | 'shut' | 'same' | 'heart' | 'out' | 'walk' | null
+export type SaysIcon = 'path' | 'bowl' | 'eye' | 'view' | 'far' | 'full' | 'shut' | 'same' | 'heart' | 'out' | 'walk' | null
 export interface Says {
   readonly icon: SaysIcon
   readonly text: string
@@ -224,6 +224,7 @@ export function penSays(run: Run, pen: number): PenSaysView | null {
   const star = run.fame.get(pen)
   if (star && run.tick < star.from) return { count, held: { icon: 'shut', text: PEN_SAYS.filmed } }
   if (run.shut.has(pen)) return { count, held: { icon: 'shut', text: PEN_SAYS.shut } }
+  if (r?.broken) return { count, held: r.kept ? r.seen ? { icon: 'shut', text: PEN_SAYS.down } : { icon: 'path', text: PEN_SAYS.downUnseen } : { icon: 'bowl', text: PEN_SAYS.downHungry } }
   if (r?.lack === 'path' || !s) return { count, held: { icon: 'path', text: PEN_SAYS.path } }
   if (s.lack === 'bowl') return { count, held: { icon: 'bowl', text: PEN_SAYS.bowl } }
   if (s.lack === 'eye') return { count, held: { icon: 'eye', text: PEN_SAYS.eye } }
@@ -378,7 +379,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
 const A_GUEST_M = 0.0155
 
 export interface HandLine {
-  readonly icon: 'bowl' | 'eye' | 'same' | 'money' | null
+  readonly icon: 'bowl' | 'eye' | 'view' | 'same' | 'money' | null
   readonly text: string
   /** It would be better otherwise. */
   readonly bad: boolean
@@ -402,7 +403,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame): HandLine[] {
   const names = (ids: readonly number[]): string => namesOf(ids.map((x) => nameOf(pr.after, x)))
   if (mine) {
     if (park.round >= STAR_ROUND.kept) out.push(mine.kept ? line('bowl', HAND_SAYS.fed) : line('bowl', HAND_SAYS.hungry, true))
-    if (park.round >= STAR_ROUND.unspoilt) out.push(mine.spoiledBy.length ? line('eye', HAND_SAYS.works, true) : line('eye', HAND_SAYS.clear))
+    if (park.round >= STAR_ROUND.unspoilt) out.push(mine.spoiledBy.length ? line('eye', HAND_SAYS.works, true) : line('view', HAND_SAYS.clear))
     if (held.kind === 'part' && mine.nth > 1) out.push(line('same', HAND_SAYS.again(animalName(mine.pen.species).toLowerCase(), NOVELTY[Math.min(mine.nth, NOVELTY.length) - 1]!), true))
   } else out.push(pr.feeds.length ? line('bowl', HAND_SAYS.feeds(names(pr.feeds))) : line('bowl', HAND_SAYS.feedsNone, true))
   const spoilt = park.round >= STAR_ROUND.unspoilt ? viewsSpoiled(park, pr, held.kind === 'moving' ? held.id : null) : []
