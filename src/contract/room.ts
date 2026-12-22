@@ -19,12 +19,18 @@
  * Every number named here lives in src/core/data/room.ts.
  */
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
-import type { PackId, PenId, SiteCell, Tick } from './ids.ts'
+import type { BreachSnapshot } from './breach.ts'
+import type { ActorId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
+import type { MapNight } from './way.ts'
 
 // ---------------------------------------------------------------- the level (laid by withRoom, never by the generator)
 
 /** How the night holds a pen of the zone (09 rule 10, three of its states as this prototype lays them). */
 export type PenHold =
+  /** home/rooms: its own hunters lie asleep in it, near the hatch; what they hear wakes them (KEEPER_EARS). `&rooms=1` only. */
+  | 'asleep'
+  /** home/rooms: a pair of the park's hunters at a kill inside, heads down; they see you late. `&rooms=1` only. */
+  | 'feeding'
   /** "The pen dinosaurs are the the dinosaur leaders." (his): its own pair walks its fence on a round (09 rule 3). */
   | 'held'
   /** Its animals are out: nothing inside, its keeper's gate bent outward where they left (09 section 2, pen 2). */
@@ -42,6 +48,8 @@ export interface RoomHatch {
   readonly facing: number
   /** Where the tunnel meets the room's wall, underground (world x, z); the tunnel runs straight from here to `at`. */
   readonly mouth: Vec2
+  /** home/rooms: the tunnel turns a right angle here on its way from the mouth to the ladder. Absent: it runs straight. */
+  readonly bend?: Vec2
   /**
    * The keeper's gate in the pen's fence, on the side nearest the hatch: its middle on the fence line, the yaw its face
    * looks out of the pen (as PlayerState.yaw), and the two points E puts you at, a step inside and a step outside.
@@ -124,3 +132,87 @@ export type RoomEvent =
   /** The lever held, its share; then thrown: the alarm light dies, the ring is crossed, the town's gate opens. */
   | { readonly kind: 'leverHold'; readonly share: number }
   | { readonly kind: 'leverThrown'; readonly at: Vec2 }
+
+// ---------------------------------------------------------------- every zone's room (home/rooms, `&rooms=1`, R234 to R236)
+
+/**
+ * The night's objective everywhere (docs/design/round-11/rooms.md): the park's pens in three to five zones, each with a
+ * keeper room under its middle and the all-clear in it. `BreachLevel.rooms` holds them, laid by `withWay(act, 'map',
+ * { rooms: true })` (src/core/breach/zones.ts) and nothing else; the prototype's `BreachLevel.room` is never laid with it.
+ * A zone's all-clear is a job of the night like any other: `BreachLevel.relays` holds one a zone (`LevelRelay.zone`), so
+ * the map's rings, the town's gate, a lost night and the big one's errands read it as they read a sensor.
+ */
+export interface ZoneRoom extends RoomLevel {
+  /** The zone's place in `BreachLevel.rooms`, and its job's id. */
+  readonly job: RelayId
+  /** The pencil's loop round the zone on the paper: a closed ring of world points round its pens. */
+  readonly loop: readonly Vec2[]
+  readonly hatches: readonly ZoneHatch[]
+}
+
+export interface ZoneHatch extends RoomHatch {
+  /**
+   * The pen's fence: `whole` as built, its big gate shut and its keeper's gate in it; `broken`, down as today's night leaves
+   * a large animal's that got out: walked into anywhere, no keeper's gate stands.
+   */
+  readonly fence: 'whole' | 'broken'
+  /** What spends the night in it, for a pen held, asleep or feeding. Absent: nothing that minds you. */
+  readonly keeps?: PenKept
+}
+
+/** The animals of a held, sleeping or feeding pen. `pack`: a pair of hunters; else the pen's own large animal (its actor's `pen`). */
+export interface PenKept {
+  readonly pack: PackId | null
+  /** The round it walks inside its fence once awake (world points, in order), the seconds of one, its stops at the corners among them. */
+  readonly ring: readonly Vec2[]
+  readonly roundSeconds: number
+  /** Where it lies, or eats. */
+  readonly at: Vec2
+}
+
+/** A step you take through a gate or on a ladder: the hands and feet are its own until it ends (ROOM_MOVES' seconds). */
+export interface RoomMove {
+  readonly kind: 'gate' | 'down' | 'up' | 'peek' | 'back'
+  readonly zone: number
+  readonly hatch: number
+  readonly since: Tick
+  readonly from: Vec2
+  readonly to: Vec2
+}
+
+/** One zone's state: the prototype's (its `lever` the seconds the all-clear is wound, its `thrownAt` the tick it was signalled) and what its pens' animals have heard. */
+export interface ZoneNight extends RoomNight {
+  /** Per hatch: how near waking a sleeping or feeding pen's animals are, 0 to 1; at 1 they are up for the night. */
+  readonly stirred: readonly number[]
+  /** Per hatch: since when its animals are up and walk their round (from the start where the pen is held). Null while they lie or eat, and for a pen nothing keeps. */
+  readonly risen: readonly (Tick | null)[]
+  /** The tick the siren over the room was last heard (it was being wound). */
+  readonly soundedAt?: Tick
+}
+
+/** `BreachState.rooms`, present exactly when `BreachLevel.rooms` is. */
+export interface RoomsNight {
+  readonly zones: readonly ZoneNight[]
+  readonly move?: RoomMove
+  /** You stand on the ladder with the lid a hand's width up, looking out. */
+  readonly peek?: { readonly zone: number; readonly hatch: number; readonly since: Tick }
+  /** What you did this tick that the animals of a pen may hear, beside your steps: KEEPER_EARS' names. */
+  readonly acts?: readonly { readonly what: 'gate' | 'wheel' | 'wheelQuiet' | 'lid'; readonly at: Vec2 }[]
+  /** Where a lost night begins again: the last room reached, and the night as you came into it. Absent: at the checkpoint. */
+  readonly last?: { readonly zone: number; readonly snapshot: BreachSnapshot; readonly gun: MapNight['gun']; readonly holstered?: MapNight['holstered'] }
+}
+
+/** The events of the night of rooms, beside RoomEvent's (whose `hatch` is then the hatch's place in its own zone, `zone` the zone's). */
+export type RoomsEvent =
+  /** A sleeping pen's animal stirred at what it heard (a sigh, a head up and down again): the warning before it wakes. */
+  | { readonly kind: 'stirs'; readonly actor: ActorId; readonly at: Vec2; readonly share: number }
+  /** It woke. */
+  | { readonly kind: 'wakes'; readonly actor: ActorId; readonly at: Vec2 }
+  /** The all-clear being wound this tick: its siren's note over the zone, `share` 0 to 1 of the steady one, at the mast. */
+  | { readonly kind: 'clearSiren'; readonly zone: number; readonly share: number; readonly at: Vec2 }
+  /** Let go short of the steady note: it runs down. */
+  | { readonly kind: 'clearFalls'; readonly zone: number; readonly share: number; readonly at: Vec2 }
+  /** Signalled: the steady note holds by itself, `done` of `needed`; the town's gate answers from `gate`. */
+  | { readonly kind: 'allClear'; readonly zone: number; readonly at: Vec2; readonly gate: Vec2; readonly done: number; readonly needed: number }
+  /** What saw you go in lies down at the hatch, or gives it up. */
+  | { readonly kind: 'watches'; readonly actor: ActorId; readonly at: Vec2 }

@@ -9,7 +9,7 @@ import { BITE } from '../data/opening.ts'
 import { SPECIES } from '../data/species.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { moveCircle } from '../geom/move.ts'
-import { walkBelow } from './roomPlace.ts'
+import { roomBelow, walkBelow } from './roomPlace.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { add, distance, dot, forward, length, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -23,10 +23,11 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
   const metres = flat * ground
 
   // lane/room (src/contract/room.ts): under the room, below ground is the room and its tunnels; you leave it by a hatch (room.ts).
+  const below = roomBelow(level, player)
   const moved = player.underground === null
     ? walkAboveGround(level, player.at, scale(dir, metres), input.use)
-    : level.room !== undefined
-      ? { at: walkBelow(level.room, player.at, scale(dir, metres)), underground: player.underground }
+    : below !== undefined
+      ? { at: walkBelow(below, player.at, scale(dir, metres)), underground: player.underground }
       : walkTunnel(level, player.underground, player.at, scale(dir, metres))
 
   const inside = moved.underground === null ? insideOf(level, moved.at) : null

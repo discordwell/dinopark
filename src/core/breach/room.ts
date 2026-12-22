@@ -26,7 +26,7 @@ import * as exact from '../geom/exactMath.ts'
 export const roomOn = (level: Pick<BreachLevel, 'room'>): level is BreachLevel & { readonly room: RoomLevel } => level.room !== undefined
 
 /** The yaw that looks from `from` toward `to` (PlayerState.yaw: 0 faces north, -z; positive turns left). */
-const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(to.z - from.z))
+export const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(to.z - from.z))
 
 const ticks = (seconds: number): number => Math.round(seconds / TICK_SECONDS)
 
@@ -128,7 +128,7 @@ export function roomLevelOf(act: Pick<BreachAct, 'park' | 'level'>): { readonly 
  * tunnel's mouth (the hand's walk, 2026-12-20: against the north wall it stood in the mouth of pen 2's tunnel); you stand
  * ROOM.leverOffWallMetres before it, facing it. Ties go north, south, west, east.
  */
-function leverOf(at: Vec2, mouths: readonly Vec2[]): RoomLevel['lever'] {
+export function leverOf(at: Vec2, mouths: readonly Vec2[]): RoomLevel['lever'] {
   const { x: hx, z: hz } = ROOM.half
   const off = ROOM.leverOffWallMetres
   const walls = [
@@ -143,7 +143,7 @@ function leverOf(at: Vec2, mouths: readonly Vec2[]): RoomLevel['lever'] {
 }
 
 /** The middle of a pen's big gate on its fence line, and the fence's outward direction there. */
-function mainGate(door: Door, m: number): { readonly at: Vec2; readonly out: Vec2 } {
+export function mainGate(door: Door, m: number): { readonly at: Vec2; readonly out: Vec2 } {
   const a = cellCentreWorld(door.inside, m)
   const b = cellCentreWorld(door.outside, m)
   return { at: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, out: { x: Math.sign(b.x - a.x), z: Math.sign(b.z - a.z) } }
@@ -187,7 +187,7 @@ function keeperGate(sq: Bounds, hatch: Vec2, big: { readonly at: Vec2; readonly 
  * "Fences and gates stand in every state". Whatever the level stood at the pen's fence before (an open gate's piers and
  * leaves) goes.
  */
-function zoneFences(act: Pick<BreachAct, 'park' | 'level'>, room: RoomLevel): Collider[] {
+export function zoneFences(act: Pick<BreachAct, 'park' | 'level'>, room: Pick<RoomLevel, 'hatches'>): Collider[] {
   const { park, level } = act
   const m = level.cellWorldMetres
   const T = 0.3

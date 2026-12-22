@@ -138,6 +138,8 @@ export type SoundName =
   // From below, an animal's feet overhead and one at a hatch through the steel are the engine's own (scene `below`).
   | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies'
   | 'dart.pop' | 'dart.reload' | 'animal.stumble' | 'animal.slur' | 'animal.overhead' | 'hatch.rumble'
+  // home/rooms, 2026-12-22 (R235, R236): the all-clear's siren wound by hand (`share` its note), its steady note, and a pen's sleeper: its breath, and its sigh as it stirs.
+  | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh'
   | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
 
 export interface SoundCue {

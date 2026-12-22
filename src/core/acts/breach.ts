@@ -23,6 +23,8 @@ import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { roomHolds, stepRoom } from '../breach/room.ts'
+import { roomsHold, roomsInput, stepRooms, windAllClear } from '../breach/rooms.ts'
+import { stepPens } from '../breach/animals/holders.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapUpNow, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
 import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
@@ -64,6 +66,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (waking || b.boarding !== undefined) input = IDLE_INPUT
   // lane/way (08 section 2.2): under the map's night, with the map up you walk and cannot run.
   input = heldMapInput(b, input)
+  // home/rooms: in a gate, on a ladder or under a lid your feet are not your own (rooms.ts reads what you asked).
+  const asked = input
+  input = roomsInput(b, input)
 
   // ---- walking (r74, r80), and the strongpoint's door shut until every relay is on (r75; R90: every relay the way out needs)
   const before = b.player
@@ -93,6 +98,11 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     b = roomed
     player = roomed.player
   }
+  // home/rooms (R234 to R236, src/core/breach/rooms.ts): the zones' gates, hatches and rooms (absent without `&rooms=1`).
+  if (b.rooms !== undefined) {
+    b = stepRooms(level, act.breach, { ...b, player }, asked, events)
+    player = b.player
+  }
 
   // ---- the rifle (r81): the ray meets the first standing actor within range, short of any wall
   let shotFrom: Vec2 | null = null
@@ -103,7 +113,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // in hand, one and not a queue, and fires the tick the rate allows. Waking drops it with the rest of your input.
   // The feel lane (stranger local-3 put four rounds into a relay's box, "my own hands on the relay looked like a
   // raptor's claws"): while use is held at a relay both hands are on its handle and the rifle is lowered: no press counts.
-  const atJob = (input.use && !shielded(b) && relayInReach(level, { ...b, player }) !== null) || roomHolds(level, { ...b, player }, input.use)
+  const atJob = (input.use && !shielded(b) && relayInReach(level, { ...b, player }) !== null) || roomHolds(level, { ...b, player }, input.use) || roomsHold(level, { ...b, player }, input.use)
   // lane/way (08 section 2.2): under the map's night, with the map up the gun is lowered and does not fire; a click shows the points of interest.
   const lowered = b.mapNight !== undefined && mapUpNow(b, input)
   const clicked = lowered && input.fire
@@ -140,7 +150,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const shield = shielded(b)
   const relay = input.use ? relayInReach(level, b) : null
   // 05 rule 6: a pulled job's horn calls the packs that were in its earshot, one a blast (`horn`).
-  const blast = b.horn !== undefined && b.tick >= b.horn.next ? b.horn.at : null
+  const blast = b.horn !== undefined && b.tick >= b.horn.next ? b.horn : null
   if (b.horn !== undefined && blast !== null) {
     const { horn: _done, ...quiet } = b
     b = b.horn.left > 1 ? { ...b, horn: { ...b.horn, left: b.horn.left - 1, next: tickOf(b.tick + Math.round(JOB.callGapSeconds * TICK_HZ)) } } : quiet
@@ -149,6 +159,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // ---- R54: the loud acts of this tick
   const noises = loudActs(level, player, shotFrom, blast)
   b = { ...b, noises }
+  // home/rooms (R235): what the pens' animals hear of you, before they step.
+  if (b.rooms !== undefined) b = stepPens(level, act.breach.player, b, events)
 
   // ---- R30: once you have the map, or restart at the door, no pack hunts you until you leave the
   // door's cell or 10 seconds pass
@@ -179,7 +191,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     from: before.at,
     shotFrom,
     shotHit,
-    noises,
+    noises: b.noises,
+    ...(b.rooms === undefined ? {} : { rooms: b.rooms }),
     actors: b.actors,
     attention: b.attention,
     headline: b.headline,
@@ -201,7 +214,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(waking || b.boarding !== undefined ? { helpless: true } : {}),
   }, b.fight, preyOf(b))
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
-  for (const noise of noises) events.push({ kind: 'noise', noise })
+  for (const noise of b.noises) events.push({ kind: 'noise', noise })
   // R81: an animal near you that begins to warn knocks the map down (under the map's night, R183 (1): `knocksMap`).
   let warnedNear = false
   animals.attention.forEach((now, id) => {
@@ -255,6 +268,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const onBefore = b.relaysOn
   const heardBefore = events.length
   b = holdRelay(level, b, relay, events)
+  // home/rooms (R236): a zone's all-clear, wound by hand in its room, is its job.
+  b = windAllClear(level, b, input.use, events)
   // ---- 05 rules 8 and 11: the big one hears the pulled job's horn, and the last socket's siren wakes the way home
   for (const e of events.slice(heardBefore)) {
     if (e.kind !== 'jobPulled') continue
@@ -278,6 +293,12 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = { ...b, map: stepMap(level, b, input.map === true, restored, bodies, knocksMap(level, warnedNear, hit.events.length > 0)) }
   // lane/way: the map's night's bearings, the map up and down, the points of interest (absent on today's night).
   b = stepMapNight(level, act.breach, b, clicked, events, input.use && !act.breach.useHeld)
+  // home/rooms (R236; 09 rule 8): coming into a room, the night as it is now is where a lost one begins again.
+  if (b.rooms !== undefined && events.some((e) => e.kind === 'roomEntered')) {
+    const zone = b.rooms.zones.findIndex((z) => z.enteredAt === b.tick)
+    const night = b.mapNight
+    if (zone >= 0) b = { ...b, rooms: { ...b.rooms, last: { zone, snapshot: snapshotOf(b), gun: night?.gun ?? 'rifle', ...(night?.holstered === undefined ? {} : { holstered: night.holstered }) } } }
+  }
   // lane/way (R178 (4)): under the map's night the night ends at the town's gate, open.
   if (outAtTheGate(level, b)) return end(act, b, 'escape', events)
 
@@ -322,14 +343,14 @@ export function snapshotOf(b: BreachState): BreachSnapshot {
  * R54: a shot (where you fire from), a sprint's footfalls (where you are) and (05 rule 6) a blast of a pulled job's horn (at its lever), which carries `JOB.earshotMetres` and calls
  * one pack. The rest carry as far as the truce table says. R63: a station's door is quiet.
  */
-function loudActs(level: BreachLevel, player: PlayerState, shotFrom: Vec2 | null, horn: Vec2 | null): Noise[] {
+function loudActs(level: BreachLevel, player: PlayerState, shotFrom: Vec2 | null, horn: BreachState['horn'] | null): Noise[] {
   const out: Noise[] = []
   const noise = (kind: NoiseKind, at: Vec2): void => {
     out.push({ kind, at, cells: TRUCE.noise[kind].cells })
   }
   if (shotFrom !== null) noise('shot', shotFrom)
   if (player.stance === 'sprint') noise('sprint', player.at)
-  if (horn !== null) out.push({ kind: 'relay', at: horn, cells: JOB.earshotMetres / level.cellWorldMetres })
+  if (horn != null) out.push({ kind: 'relay', at: horn.at, cells: (horn.metres ?? JOB.earshotMetres) / level.cellWorldMetres })
   return out
 }
 

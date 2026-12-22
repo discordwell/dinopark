@@ -13,7 +13,8 @@ import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
 import { COMPANION, FLARE, HOLDS, JOB, SAVE, SCENE_HOLD } from '../../data/breach.ts'
 import { seesFlare } from '../flare.ts'
-import { NIGHT_PRINT } from '../../data/look.ts'
+import { GUARD_SCENE, NIGHT_PRINT } from '../../data/look.ts'
+import { KEEPER_EARS } from '../../data/room.ts'
 import { BAND_05 } from '../../data/frontBack.ts'
 import { SPECIES } from '../../data/species.ts'
 import { lineOfSight, raycast } from '../../geom/ray.ts'
@@ -27,7 +28,8 @@ import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
 import { fieldTo, localNextPoint, nextPoint } from '../way.ts'
 import { bigOneWalks, errandPace, huntsTheNight, PASSING } from './bigOneNight.ts'
 import * as exact from '../../geom/exactMath.ts'
-import { holderHome, holderOf, inHeldPen } from '../roomPlace.ts'
+import { holderHome, holderOf, inHeldPen, keptPenOf } from '../roomPlace.ts'
+import { farCorner, inPen as standsInPen, keptPlace, largeMinds, pennedSight } from './holders.ts'
 
 type Hit = AnimalTickResult['hits'][number]
 
@@ -154,7 +156,7 @@ function sightClocks(level: BreachLevel, input: AnimalTickInput): Map<string, nu
     const then = input.from === undefined ? now : distance(a.at, input.from)
     if (gap === undefined || now < gap.now) gaps.set(key, { now, then })
     if (seen.get(key)) continue
-    seen.set(key, !hidden && now <= reach + EPSILON && lineOfSight(colliders, a.at, player.at))
+    seen.set(key, !hidden && now <= reach * pennedSight(level, input.rooms, a) + EPSILON && lineOfSight(colliders, a.at, player.at))
   }
   const out = new Map<string, number>()
   for (const [key, sees] of seen) {
@@ -316,7 +318,7 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
   for (const a of alive) {
     if (a.pack !== null || !(a.kind in SPECIES) || SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'flock') continue
     const was = attention[a.id] ?? IGNORING
-    const near = !hidden && playerCell !== null && onItsGround(level, a, input.player.at, playerCell)
+    const near = !hidden && playerCell !== null && (largeMinds(level, input, a) ?? onItsGround(level, a, input.player.at, playerCell))
     if (!near) {
       if (was.state === 'warning' && was.by === 'ground') attention[a.id] = { ...IGNORING, noticed: was.noticed }
       continue
@@ -326,7 +328,7 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
     attention[a.id] = { state: 'warning', seconds: Math.max(TICK_SECONDS, TRUCE.warnBeforeAttackSeconds - shown), by: 'ground', noticed: was.noticed }
   }
   // lane/room (09 rule 3, src/contract/room.ts): a held pen's pair minds you only inside its pen; outside its fence it walks its round.
-  if (level.room !== undefined) {
+  if (level.room !== undefined || level.rooms !== undefined) {
     for (const a of input.actors) {
       if (holderOf(level, a.pack) === undefined || inHeldPen(level, a.pack, input.player)) continue
       attention[a.id] = IGNORING
@@ -544,6 +546,15 @@ function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
 function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   const dt = TICK_SECONDS
   if (given.busy !== undefined) return busyWith(t, given, given.busy)
+  // home/rooms (R235): an animal of a zone's pen, or one waiting at a hatch, that minds nothing is where its night has it.
+  if (t.input.rooms !== undefined) {
+    const at = keptStep(t, given)
+    if (at !== null) return at
+    if (given.penned !== undefined || given.watches !== undefined) {
+      const { penned: _p, watches: _w, ...free } = given
+      return fodderStep(t, free, alerted)
+    }
+  }
   // Round nine (FODDER.standoffSeconds): hunting you a minute without reaching you, it gives up.
   const was = given.standoff ?? 0
   const hunting = (given.mode === 'stalk' || given.mode === 'crouch' || given.mode === 'leap') && attentionOf(t, given).state === 'hostile'
@@ -853,11 +864,12 @@ const paceOf = (a: Actor): number => speedOf(a.kind) * (a.damaged === true ? SAV
 function stepLarge(t: Tick, a: Actor): Actor {
   // 05 rule 3 (the owner, 2026-12-19: "Larger threats are stunned and damaged but not killed."): down where it met the
   // man until it has risen, then it walks home and rests, as after a hit.
-  if (a.mode === 'stunned') return a.timer - TICK_SECONDS > EPSILON ? { ...a, timer: a.timer - TICK_SECONDS } : { ...a, mode: 'rest', timer: LARGE.restWalkCells }
+  if (a.mode === 'stunned') return a.timer - TICK_SECONDS > EPSILON ? { ...a, timer: a.timer - TICK_SECONDS } : { ...a, mode: 'rest', timer: t.input.rooms !== undefined && keptPenOf(t.level, a) !== null ? KEEPER_EARS.stunnedKeepsAwaySeconds : LARGE.restWalkCells }
   const spec = SPECIES[a.kind as keyof typeof SPECIES]
   const role = spec.breach.role
   const home = a.pen === null ? a.at : penCentre(t.level, a.pen)
   if (role.kind === 'flock') return stepFlock(t, a)
+  if (t.input.rooms !== undefined && keptPenOf(t.level, a) !== null) return stepKept(t, a)
   if (heldAt(t.level, a)) return stepHeld(t, a, a.pen === null ? a.at : heldHome(t.level, a.pen))
 
   if (a.mode !== 'wander' && a.planted !== undefined) return stepLarge(t, withoutPlanted(a))
@@ -1005,6 +1017,61 @@ function stepHeld(t: Tick, a: Actor, home: Vec2): Actor {
   return { ...moved, mode: 'rest', timer: LARGE.restWalkCells }
 }
 
+/** home/rooms (R235): one tick of an animal of a zone's pen, or of one waiting at a hatch, that minds nothing; null while it does, or for any other. */
+function keptStep(t: Tick, a: Actor): Actor | null {
+  if (a.mode !== 'feeding' && a.mode !== 'home') return null
+  if ((a.standoff ?? 0) < 0 || t.scatter.has(a.id) || t.search.has(a.id)) return null
+  const att = attentionOf(t, a)
+  if (att.state !== 'ignoring' || att.noticed > EPSILON) return null
+  const place = keptPlace(t.level, t.input.rooms, a, t.input.tick as number)
+  if (place === null) return null
+  const { watches, ...rest } = a
+  const kept: Actor = watches !== undefined && t.input.tick < watches.until ? a : rest
+  const there = distance(a.at, place.at) <= ARRIVED
+  if (there) return { ...kept, timer: 0, penned: place.does, ...(place.toward === undefined ? {} : { facing: yawTo(a.at, place.toward) }) }
+  const moved = walkTo(t, { ...kept, timer: 0 }, place.at, place.pace)
+  // Held up on its way (a pen's own things), it is not drawn walking on the spot.
+  return { ...moved, penned: distance(moved.at, a.at) < 1e-3 ? 'listens' : 'walks' }
+}
+
+/**
+ * home/rooms (R235): a large animal of a zone's pen. It walks its round, or lies asleep, until it senses you on its ground (`largeMinds`)
+ * or a sound brings it to look; it warns, facing you, as R81 has every animal do, then growls and charges while you are
+ * in its pen. After its blow, or down and up again from your round, it keeps to the far corner a while.
+ */
+function stepKept(t: Tick, a: Actor): Actor {
+  const pen = keptPenOf(t.level, a)!.at
+  const dt = TICK_SECONDS
+  const { penned: _p, ...bare } = a
+  if (a.mode === 'rest') {
+    const left = a.timer - dt
+    const far = farCorner(pen)
+    const moved = distance(a.at, far) <= ARRIVED ? bare : walkTo(t, bare, far, paceOf(a) / 2)
+    return left <= EPSILON ? { ...moved, mode: 'home', timer: 0 } : { ...moved, timer: left, penned: distance(moved.at, a.at) < 1e-3 ? 'listens' : 'walks' }
+  }
+  const att = attentionOf(t, a)
+  const minds = !t.safe && standsInPen(t.level, pen, t.player)
+  if (att.state === 'hostile' && minds) {
+    // R182 (1): it growls as it starts its charge (in a rest after a bite it holds, facing you).
+    if (a.mode !== 'charge' && t.growls && t.resting) return { ...bare, mode: 'home', facing: yawTo(a.at, t.player.at) }
+    if (a.mode !== 'charge') t.events.push({ kind: 'charge', actor: a.id, at: a.at })
+    const coming = a.mode !== 'charge' && t.growls ? told(t, a.id, bare) : bare
+    const moved = { ...walkTo(t, coming, t.player.at, paceOf(a)), mode: 'charge' as const }
+    if (!reaches(t, moved.at)) return moved
+    const hit = land(t, moved, true)
+    return hit.held ?? { ...moved, mode: 'rest', timer: KEEPER_EARS.stunnedKeepsAwaySeconds }
+  }
+  if (att.state === 'warning' && minds) return { ...bare, mode: 'home', facing: yawTo(a.at, t.player.at) }
+  if (a.searchAt !== undefined) {
+    const { searchAt: to, ...rest } = bare
+    const searchAt = to ?? a.searchAt
+    if (a.timer - dt <= EPSILON) return { ...rest, mode: 'home', timer: 0 }
+    const moved = distance(a.at, searchAt) <= 4 ? bare : walkTo(t, bare, searchAt, paceOf(a) / 2)
+    return { ...moved, mode: 'home', timer: a.timer - dt, penned: distance(moved.at, a.at) < 1e-3 ? 'listens' : 'walks' }
+  }
+  return keptStep(t, a.mode === 'home' ? a : { ...bare, mode: 'home', timer: 0 }) ?? { ...bare, mode: 'home', timer: 0 }
+}
+
 /** A large animal's hit lands; it walks home and rests until you have walked 15 cells. `under`: a swing or line charge under way (`fresh`). */
 function attacked(t: Tick, a: Actor, under = false): Actor {
   // R139: unwarned, it stands over you, telling, until its hit may land.
@@ -1042,6 +1109,11 @@ function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
   if (a.mode === 'dead') return a
   // Round eighteen (stranger S's triceratops "showed nothing"): a round that strikes what the rifle does not stop is seen to.
   if (a.id === t.input.shotHit && a.rounds < 0 && t.input.shotFrom !== null) t.events.push({ kind: 'flinch', actor: a.id, at: a.at, from: t.input.shotFrom })
+  // home/rooms (R235; 09 rule 5: "it stuns a large animal 20 s and wounds it"): your round puts a zone's penned one down as a man's does.
+  if (a.id === t.input.shotHit && a.rounds < 0 && a.mode !== 'stunned' && a.pack === null && keptPenOf(t.level, a) !== null) {
+    const { penned: _p, watches: _w, searchAt: _s, toldAt: _t, ...down } = a
+    return { ...down, mode: 'stunned', timer: GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds, damaged: true }
+  }
   if (a.id === t.input.shotHit && a.rounds > 0) {
     // r81: one round a hit; the last drops it. A round during the crouch cancels the leap.
     const rounds = a.rounds - 1

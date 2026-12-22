@@ -1792,6 +1792,20 @@ export const ROOM_SOUND = {
 } as const
 
 /**
+ * home/rooms, 2026-12-22 (R235, R236): what the night of rooms adds to them. [mine] every number.
+ * - `siren`: the all-clear's, wound by hand: one grain of its note every `everySeconds` while it turns, `grainSeconds` long and laid
+ *   over the next, its pitch climbing from `hz`'s first to its second with the share wound (a steel rotor's two rows of
+ *   ports, `ports` apart), its loudness with it. `steady`: signalled, the top note held `holdSeconds` and run down over `fallSeconds`.
+ * - `sleep`: a sleeper's breath, in and out in `seconds`, heard to `metres`; `sigh`: it shifts and lets a long breath go.
+ */
+export const CLEAR_SOUND = {
+  siren: { level: 0.5, everySeconds: 0.16, grainSeconds: 0.36, hz: [105, 460], ports: 1.2, rough: 0.12, lowpassHz: 1700, from: 0.12 },
+  steady: { level: 0.55, holdSeconds: 6, fallSeconds: 3.5 },
+  sleep: { level: 0.5, seconds: 3.4, everySeconds: 3.8, metres: 26, breathHz: [260, 170], breath: 1, throatHz: 62, throat: 0.5 },
+  sigh: { level: 0.8, seconds: 1.5, breathHz: [620, 210], breath: 1, throatHz: 84, throat: 0.6, shiftAt: 0.15, shiftHz: 300, shift: 0.6 },
+} as const
+
+/**
  * Sound sixteen (R188 (2); 09 sections 7.1, 7.4, 8 and 12): the sounds of prototype 2, the second screen, as its lane's
  * moments say. Every number mine, 2026-12-20. The day's alarm is the park's klaxon already built (`park.siren`); the
  * radio is the night's wordless one (`radio.chatter`).

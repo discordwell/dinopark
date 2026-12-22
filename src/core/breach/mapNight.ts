@@ -29,6 +29,8 @@ import { openingPoint } from './opening.ts'
 import { penCentre, spawnActors, startHeadline } from './animals/spawn.ts'
 import { IGNORING } from './animals/step.ts'
 import { groundWaysOut, mendApproaches } from './wayApproach.ts'
+import { layZones } from './zones.ts'
+import { startRooms } from './rooms.ts'
 import { clearTheGatesWay, gateFrame } from './gateWay.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
 import { atTheGate, gateNameInView, inView, onThing, signPosts, wayColliders } from './wayBodies.ts'
@@ -147,7 +149,7 @@ export function startMapNight(tick: Tick, seed: number): MapNight {
  * level's things. The plain address never calls it. Called on a night at its cut or at the door (the opening not yet
  * over); `way` absent leaves the act as it is.
  */
-export function withWay(given: BreachAct, way: Way | undefined): BreachAct {
+export function withWay(given: BreachAct, way: Way | undefined, more: { readonly rooms?: boolean } = {}): BreachAct {
   if (way === undefined) return given
   const act = withBigOne(given)
   // 08 section 3.3: the night starts with the pistol's rounds (level.start, read where the door's load is: startSneak, doorSnapshot).
@@ -157,16 +159,19 @@ export function withWay(given: BreachAct, way: Way | undefined): BreachAct {
   const reach = [...act.level.relays.map((r) => r.box), ...act.level.stations.map((s) => rackPoint(act.level, s.cell)), things.airfield.radio]
   const geometry = { ...act.level.geometry, colliders: [...act.level.geometry.colliders, ...wayColliders(things, reach)] }
   // R214: and no viewing platform in the town gate's way (gateWay.ts).
-  const laid = clearTheGatesWay({ ...act.level, way: things, geometry, start: { ...act.level.start, rounds: PISTOL.rounds } })
+  const cleared = clearTheGatesWay({ ...act.level, way: things, geometry, start: { ...act.level.start, rounds: PISTOL.rounds } })
+  // home/rooms (R234): every zone's keeper room in place of the sensors (zones.ts); nothing of a sensor is laid below then.
+  const zoned = more.rooms === true ? layZones(act, cleared) : null
+  const laid = zoned ?? cleared
   // Round three, step 3: the sensors the gate waits for, MAP_LIE.jobsRung of the jobs (`jobsRung`).
-  const approached = mendApproaches({ ...laid, doorRelays: jobsRung(laid) })
+  const approached = mendApproaches(zoned ?? { ...laid, doorRelays: jobsRung(laid) })
   // R214: and from inside a fenced ground, a way out where you come to its fence on the way to each ringed place.
   const mended = groundWaysOut(approached, [things.airfield.radio, things.town.at, ...doorRelaysOf(approached).flatMap((job) => approached.relays.filter((r) => r.id === job).map((r) => r.box))])
   // R182 (5): from every point of the walk a burning lamp in view as the night starts (wayLamps.ts).
   // Addendum 33 item 1, R191 (1): and at each job the gate waits for, a lamp of its own burning all night (jobLamps).
   // R202 (ruling I): at each sensor the gate waits for, its sign on two posts behind its box.
-  const signed = withSensorSigns(mended)
-  const atJobs = jobLamps(signed, act.park)
+  const signed = zoned === null ? withSensorSigns(mended) : mended
+  const atJobs = zoned === null ? jobLamps(signed, act.park) : []
   const lamps = [...atJobs, ...allNightLamps(signed, act.park, atJobs)]
   const lit: BreachLevel & { readonly way: WayLevel } = lamps.length === 0 ? signed : { ...signed, way: { ...signed.way, lamps } }
   // R212 (ruling S): the map's night's signs and jobs change which banners and pieces of the walk stand; their bodies are
@@ -176,7 +181,15 @@ export function withWay(given: BreachAct, way: Way | undefined): BreachAct {
   const bodied = withBodies(lit, act.park, act.risk) as BreachLevel & { readonly way: WayLevel }
   const level: BreachLevel = { ...lit, way: { ...lit.way, checkpoint: { ...lit.way.checkpoint, back: backAtTheCheckpoint(bodied, act.breach.actors) } } }
   const breach: BreachState = { ...act.breach, way, mapNight: startMapNight(act.breach.tick, act.level.seed) }
-  return { ...act, level: withBodies(level, act.park, act.risk), breach }
+  const whole = withBodies(level, act.park, act.risk)
+  return { ...act, level: whole, breach: zoned === null ? breach : asTheZonesHaveIt(whole, breach) }
+}
+
+/** home/rooms: the night's state for a level with its zones laid: its animals where each pen's night has them, a job a zone, every wheel unturned. */
+function asTheZonesHaveIt(level: BreachLevel, b: BreachState): BreachState {
+  const actors = spawnActors(level)
+  const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level), relaysOn: level.relays.map(() => false), relayProgress: level.relays.map(() => 0) }
+  return { ...b, ...fresh, save: { ...b.save, snapshot: { ...b.save.snapshot, ...fresh } }, rooms: startRooms(level.rooms ?? [], b.tick) }
 }
 
 /**
