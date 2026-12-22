@@ -1,0 +1,2 @@
+import { nightAtTheDoor } from './tools/play/night.ts'
+for (const h of ['landing','stables','safari'] as const) for (const s of [1,2]) { const l = nightAtTheDoor(h, s, { way: 'map', night: 'one' }).act.level; const m: Record<string, number> = {}; for (const r of l.prowl!.rounds) m[r.habit + (r.pen === undefined ? '' : ' in a pen')] = (m[r.habit + (r.pen === undefined ? '' : ' in a pen')] ?? 0) + 1; console.log(h, s, 'pairs', l.packs.length, JSON.stringify(m)) }
