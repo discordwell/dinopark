@@ -62,9 +62,10 @@ export const ROOM = {
   /**
    * [art] The lever's panel (zone.panel, 3 x 4 x 1.84; its stand-in 1.4 deep), against the wall, across and out from it:
    * nobody walks into it (the step-mode walk, 2026-12-20, frame 271: a hand walked 1.4 m into it and saw only grey).
-   * Undo: none while the panel is drawn.
+   * Branch home/room-art, 2026-12-22: the all-clear in its place, 1.4 to 1.9 deep: its crank's handle stands 1.5 m out, and an
+   * arm's length from it the gate it holds is still whole in the frame. Undo: none while the panel is drawn.
    */
-  panel: { acrossMetres: 3, deepMetres: 1.4 },
+  panel: { acrossMetres: 3, deepMetres: 1.9 },
   /**
    * [guess] 09 rule 7's window: from below, a living animal within this many metres of a hatch is at its window (the
    * head, breath on the glass); none, grass and rain. Undo: 0 (the window always shows grass).

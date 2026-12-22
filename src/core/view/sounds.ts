@@ -40,6 +40,8 @@ export interface BreachHearing {
   readonly rounds?: number
   /** Sound sixteen: where the big one stands (BreachState.headline), so a round in it is heard from it, not from where the round ended. */
   readonly headlineAt?: Vec2
+  /** Branch home/room-art: the all-clear of the room you are under, whose rotor you hear in the room and not from its mast over your head. */
+  readonly machine?: Vec2
 }
 
 /**
@@ -290,9 +292,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('lever.clunk')]
     case 'clearSiren':
     case 'clearFalls':
-      return [{ ...cue('clear.siren', ground(event.at)), share: event.share }]
+      return [{ ...cue('clear.siren', ground(hearing?.machine ?? event.at)), share: event.share }]
     case 'allClear':
-      return [cue('clear.steady', ground(event.at)), { ...cue('job.done', ground(event.gate), 1.6), count: event.done, after: ALL_CLEAR.answerSeconds }]
+      return [cue('clear.steady', ground(hearing?.machine ?? event.at)), { ...cue('job.done', ground(event.gate), 1.6), count: event.done, after: ALL_CLEAR.answerSeconds }]
     // A sleeper shifts and sighs, the warning before it wakes; up, it calls once. One waiting at the hatch you lift is heard at it.
     case 'stirs':
       return [cue('animal.sigh', ground(event.at))]

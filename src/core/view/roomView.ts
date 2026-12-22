@@ -11,7 +11,7 @@ import type { PenId } from '../../contract/ids.ts'
 import { atLever, hatchInReach, watched } from '../breach/room.ts'
 import { gateAt, hatchAt, machineAt, moveShare } from '../breach/rooms.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
-import { hatchOfPen, inTheRoom, panelBox, roomBelow } from '../breach/roomPlace.ts'
+import { hatchOfPen, inTheRoom, roomBelow } from '../breach/roomPlace.ts'
 import { PLAYER } from '../data/breach.ts'
 import { ALL_CLEAR, HATCH_PEEK, KEEPER_GATE, ROOM, ROOM_LOOK } from '../data/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
@@ -178,8 +178,7 @@ export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
   })
   if (below) out.push(...roomDoors(level, room, b.player.at), ...roomLife(level, room, b.tick / TICK_HZ, night.thrownAt !== undefined))
   const toWall = forward(room.lever.facing)
-  const panel = panelBox(room)
-  const panelAt = { x: (panel.min.x + panel.max.x) / 2, z: (panel.min.z + panel.max.z) / 2 }
+  const panelAt = add(room.lever.at, scale(toWall, ROOM.leverOffWallMetres - ROOM_ART.clearBack))
   const share = Math.min(1, night.lever / ROOM.leverSeconds)
   const clip = night.thrownAt !== undefined ? { clip: 'dead' as const, clipTime: (b.tick - night.thrownAt) / TICK_HZ } : share > 0 ? { clip: 'hold' as const, clipTime: share } : { clip: 'on' as const, clipTime: 0 }
   out.push(entity('room:panel', ART.clear, at3(panelAt, FLOOR_Y), { facing: facingAlong({ x: -toWall.x, z: -toWall.z }), ...clip }))
