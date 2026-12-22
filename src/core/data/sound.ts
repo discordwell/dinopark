@@ -552,7 +552,7 @@ export const VOICES = {
    * catches (`catch`) and is dragged back in with a wheeze.
    */
   breath: {
-    level: 0.62, easyShare: 0.45, leastHeavy: 0.04, offSeconds: 0.3, formants: [480, 950, 1700], formantQ: 2.8, lowpassHz: 1900, lowpasses: 2,
+    level: 0.44, easyShare: 0.45, leastHeavy: 0.04, offSeconds: 0.3, formants: [480, 950, 1700], formantQ: 2.8, lowpassHz: 1900, lowpasses: 2,
     rasp: { hz: 235, bend: 1.25, formants: [700, 1300], q: 6, gain: 0.5 },
     groan: { hz: 122, bend: 0.8, formants: [430, 820], q: 5, gain: 0.7 },
     choke: { catch: 1.6, catchHz: 900, catchSeconds: 0.09, dragAt: 0.13, dragSeconds: 0.5, drag: 1.7, wheezeHz: [260, 390], wheeze: 0.7 },
@@ -1823,7 +1823,7 @@ export const DESK_SOUND = {
 
 /**
  * R222 (GATE_LEAVE): the town's gate behind you, heard as what it weighs. Two leaves of steel 5 m wide and 6 m high.
- * - `roll`: a leaf's wheels on its rail and its steel complaining, coming up over `seconds` to where they meet.
+ * - `roll`: a leaf's wheels on its rail (`rumble`, their `clatter`) and its steel complaining, coming up over `seconds` to where they meet.
  * - `slam`: they meet: a blow in the ground (`thud`), the plates ringing low (`ring`, partials of `ringHz`) and the bolts falling home after (`bolts`).
  * - `hit`: a large animal's whole weight against the shut leaves: lower and longer than the slam, no bolts, the plates bowed (`plate`) and
  *   shaking in their rail after (`shake`).
@@ -1831,10 +1831,10 @@ export const DESK_SOUND = {
  * - `voice`: what hit it, behind the steel, `after` seconds on.
  */
 export const TOWN_GATE_SOUND = {
-  roll: { level: 0.55, seconds: 1.15, rumbleHz: 210, rumble: 1.2, wheelHz: 13, groanHz: [54, 78], groanBandHz: 430, groan: 0.5 },
-  slam: { level: 0.75, thudHz: [62, 30], thudSeconds: 0.55, thud: 1.5, crack: { hz: 900, q: 0.7, seconds: 0.05, gain: 1.1 }, ringHz: 176, ring: [[1, 1.5, 0.9], [2.76, 1.1, 0.5], [5.4, 0.6, 0.25]], bolts: [0.19, 0.27], boltHz: 1350, bolt: 0.8 },
-  hit: { level: 0.95, thudHz: [48, 24], thudSeconds: 0.8, thud: 1.7, crack: { hz: 420, q: 0.8, seconds: 0.09, gain: 1.4 }, ringHz: 118, plate: [[1, 1.4, 1.2], [1.83, 1.1, 0.8], [3.1, 0.7, 0.4]], shake: { at: 0.12, seconds: 0.9, hz: 1700, q: 1.4, rattleHz: 15, gain: 0.5 } },
-  claws: { level: 0.7, bodies: [0, 0.21], thudHz: [120, 62], thudSeconds: 0.2, thud: 1.1, ringHz: 260, ring: 0.5, ringSeconds: 0.5, rake: { at: 0.34, seconds: 0.42, hz: [3400, 1900], q: 2.2, tinesHz: 41, gain: 0.9 } },
+  roll: { level: 1, seconds: 1.15, rumbleHz: 420, rumble: 2.6, wheelHz: 13, clatterHz: 1150, clatter: 1.5, groanHz: [54, 78], groanBandHz: 640, groan: 2.2 },
+  slam: { level: 0.75, thudHz: [62, 30], thudSeconds: 0.5, thud: 0.75, crack: { hz: 900, q: 0.7, seconds: 0.07, gain: 3.2 }, ringHz: 176, ring: [[1, 1.5, 2.2], [2.76, 1.1, 1.8], [5.4, 0.6, 1.2]], bolts: [0.19, 0.27], boltHz: 1350, bolt: 2.4 },
+  hit: { level: 0.95, thudHz: [48, 24], thudSeconds: 0.7, thud: 0.85, crack: { hz: 420, q: 0.8, seconds: 0.12, gain: 3.4 }, ringHz: 118, plate: [[1, 1.4, 2.4], [1.83, 1.1, 2.4], [3.1, 0.8, 2.2], [5.9, 0.4, 1]], shake: { at: 0.12, seconds: 0.9, hz: 1700, q: 1.4, rattleHz: 15, gain: 1.6 } },
+  claws: { level: 0.7, bodies: [0, 0.21], thudHz: [120, 62], thudSeconds: 0.2, thud: 0.7, ringHz: 260, ring: 2, ringSeconds: 0.5, rake: { at: 0.34, seconds: 0.42, hz: [3400, 1900], q: 2.2, tinesHz: 41, gain: 2.4 } },
   voice: { after: 0.5, heavy: 1.3, pack: 0.9 },
 } as const
 

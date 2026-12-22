@@ -284,6 +284,7 @@ const townRoll = (s: Strike): void => {
   come.gain.linearRampToValueAtTime(0, s.t + v.seconds)
   come.connect(s.out)
   noise(s, s.t, v.seconds).connect(filter(s.ctx, 'lowpass', v.rumbleHz, 1.1)).connect(tremolo(s, v.wheelHz, 0.55, v.seconds)).connect(gain(s.ctx, v.rumble)).connect(come)
+  noise(s, s.t, v.seconds).connect(filter(s.ctx, 'bandpass', v.clatterHz, 1.6)).connect(tremolo(s, v.wheelHz * 2, 0.95, v.seconds, 'square')).connect(gain(s.ctx, v.clatter)).connect(come)
   groan({ ...s, out: come }, v.groanHz[0], v.groanHz[1], v.groanBandHz, v.seconds, v.groan)
 }
 
