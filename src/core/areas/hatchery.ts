@@ -34,8 +34,6 @@ export interface PairReading {
   readonly lays: boolean
   /** A hunter sees one of them; one of them is not fed; or every nest is taken. */
   readonly why: 'hunter' | 'hungry' | 'nests' | null
-  /** The long house its eggs go to, from 0. */
-  readonly nest: number | null
   /** Days until its next egg, while it lays. */
   readonly inDays: number
 }
@@ -109,13 +107,14 @@ export function readBrood(area: Area, site: ParkReading): BroodReading | null {
     }
   })
   const parentOf = new Map(parents.map((p) => [p.pen, p]))
-  let nest = 0
+  let taken = 0
   const pairRows = pairs.map((ids): PairReading => {
     const [a, b] = ids
     const why = parentOf.get(a)!.hunter !== null || parentOf.get(b)!.hunter !== null ? 'hunter' as const
-      : !at.get(a)!.kept || !at.get(b)!.kept ? 'hungry' as const : nest >= HATCHERY.nests ? 'nests' as const : null
+      : !at.get(a)!.kept || !at.get(b)!.kept ? 'hungry' as const : taken >= HATCHERY.nests ? 'nests' as const : null
+    if (why === null) taken++
     const days = brood.courting.find((c) => c.a === a && c.b === b)?.days ?? HATCHERY.soonDays
-    return { pens: ids, species: at.get(a)!.pen.species, lays: why === null, why, nest: why === null ? nest++ : null, inDays: HATCHERY.seasonDays - days }
+    return { pens: ids, species: at.get(a)!.pen.species, lays: why === null, why, inDays: HATCHERY.seasonDays - days }
   })
 
   // Guests see the small ones first: one that is grown takes no guests from a younger of its kind.
@@ -149,7 +148,7 @@ export function broodDay(area: Area, read: BroodReading, seed: number, worn: Set
     const [one, other] = rng.next() < 0.5 ? [pen(a), pen(b)] : [pen(b), pen(a)]
     const from = (q: FbPen): string | null => { const c = coatParts(q.coat); return isMixed(q.coat) && rng.next() < 0.5 ? c.back : c.body }
     const coat = coatOf({ body: from(one), back: from(other) })
-    laid.push({ key, species: p.species, days: 0, nest: p.nest!, parents: [one.name, other.name], ...(coat ? { coat } : {}) })
+    laid.push({ key, species: p.species, days: 0, parents: [one.name, other.name], ...(coat ? { coat } : {}) })
     happened.push({ kind: 'laid', area: area.id, species: p.species, parents: [pen(a).name, pen(b).name] })
     return { a, b, days: 0 }
   })

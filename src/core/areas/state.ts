@@ -35,8 +35,8 @@ export interface Range {
 
 /** Two pens of a kind that see each other, by id, and the days gone toward their next egg (hatchery.ts). */
 export interface Courting { readonly a: number; readonly b: number; readonly days: number }
-/** An egg under its lamp: whose it is (one parent gave its body's coat, the other its back's), the nest it came from, the days it has lain. */
-export interface Egg { readonly key: number; readonly species: SpeciesId; readonly coat?: string; readonly parents: readonly [string, string]; readonly nest: number; readonly days: number }
+/** An egg under its lamp: whose it is (one parent gave its body's coat, the other its back's); the days it has lain. */
+export interface Egg { readonly key: number; readonly species: SpeciesId; readonly coat?: string; readonly parents: readonly [string, string]; readonly days: number }
 /** A young one in the nursery yard, and the days since it hatched. */
 export interface Young { readonly key: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly parents: readonly [string, string]; readonly days: number }
 /** The hatchery's own state: what is laid, what grows, and what was sold within the year, by the days since. */
