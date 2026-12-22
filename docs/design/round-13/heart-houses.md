@@ -98,7 +98,8 @@ Seeds 1 to 3 (the rules' own nets) and 1 to 6 (scripted nights), thirty months, 
 | Attacks without a growl first | 0 | 0 | 0 |
 | Drawn in a frame inside it, all told | 41 to 82 calls, 111 to 217 thousand triangles | 27 to 63 calls, 65 to 134 thousand | 41 to 81 calls, 48 to 101 thousand |
 
-Most of the stables' hurts come on the way to and from it, not in it: thirty months of a hunters' zoo has nine or ten pairs out. A
+The stables' hurts come on the way to it and from it: of ten in three nights followed step by step, none was inside the heart
+(thirteen to eighteen pairs are out over the whole area by then). A
 house of a heart is one draw call and 20 to 92 thousand triangles (the hotel is the heaviest, the barns 63 and 66); its outline past
 the fog is one more call and at most 5 thousand. Those are counts; no frame was timed on a player's machine.
 

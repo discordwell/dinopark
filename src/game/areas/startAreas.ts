@@ -66,7 +66,7 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
     const night = cutArea(now, cut)
     if (night) {
       const act = params.get('attack') === 'door' ? atTheDoor(night.act) : night.act
-      // `&way=map&night=one`: the night one sneaks through, its heart's houses standing on the pieces of the day (R279).
+      // R260: `&night=one` with it, the one night a player sneaks through, its heart's houses standing on the pieces of the day (R279).
       const laid = params.get('way') !== 'map' ? act : params.get('night') === 'one' ? withOneNight(act) : withWay(act, 'map')
       return page.playNight(params.get('face') === 'one' ? withFace(laid, areaNight(now, cut)?.park) : laid)
     }

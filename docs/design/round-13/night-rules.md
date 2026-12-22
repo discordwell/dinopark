@@ -55,9 +55,27 @@ pair on its round; and, new with the land, a drain or a feed chute one creeps th
 
 ## Whether it hurts (R256)
 
-Scripted players that read the whole state, five seeds on each test park, 45 nights (`node tools/play/one-night.ts`):
+Scripted players that read the whole state (`node tools/play/one-night.ts`): the three test parks at five seeds each, seven parks of
+scripted builders, the three islands at their cut at two seeds each. The means of a night; meetings are with a pair of hunters within 28 m.
 
-MEASURES
+| Who, where | Nights ended | Minutes | Hurts | Men lost | Nights lost | Meetings | Unnoticed | Looked | Lost it | Fought | Hurt |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sneaks, compact | 5 of 5 | 20.4 | 2.2 | 0.4 | 0 | 14.0 | 40% | 6% | 17% | 23% | 14% |
+| Sneaks, sprawling | 5 of 5 | 22.8 | 4.6 | 1.0 | 0 | 12.2 | 30% | 7% | 18% | 16% | 30% |
+| Sneaks, exposed | 5 of 5 | 28.1 | 2.4 | 0 | 0 | 11.6 | 59% | 10% | 3% | 16% | 12% |
+| Sneaks, built parks | 7 of 7 | 24.2 | 4.0 | 0.6 | 0 | 14.7 | 48% | 11% | 11% | 13% | 18% |
+| Sneaks, islands | 6 of 6 | 17.0 | 2.0 | 0.5 | 0 | 6.0 | 47% | 0% | 3% | 25% | 25% |
+| First-timer, compact | 5 of 5 | 13.0 | 6.0 | 1.4 | 0 | 10.6 | 15% | 6% | 6% | 21% | 53% |
+| First-timer, sprawling | 5 of 5 | 17.4 | 5.8 | 1.4 | 0 | 9.2 | 20% | 9% | 11% | 13% | 48% |
+| First-timer, exposed | 5 of 5 | 22.2 | 3.6 | 0.6 | 0 | 10.4 | 29% | 12% | 8% | 17% | 35% |
+| First-timer, built parks | 7 of 7 | 19.5 | 8.1 | 1.4 | 0.3 | 15.1 | 17% | 16% | 7% | 16% | 44% |
+| First-timer, islands | 6 of 6 | 14.5 | 2.8 | 0.3 | 0 | 5.2 | 19% | 13% | 3% | 16% | 48% |
+| Runs, the three parks | 15 of 15 | 13.9 | 4.8 | 0.9 | 0 | 11.5 | 6% | 6% | 32% | 20% | 36% |
+
+Every night was ended, 71 of 71. No blow came without a voice or a growl of its pair in the twelve seconds before, and from a bark to the
+blow it announced went five to seven seconds. The one who sneaks spends eight to ten minutes of a night within 28 m of a pair, four fifths of that
+crouched. A first-timer in a park a builder has filled is hurt eight times, which may be too much for a first night:
+`PROWLERS.eyes.standMetres` (21 m) is the number to turn.
 
 A look at the night, not a gate. What these players cannot say is what a person finds hard; a fresh player will be worse than the
 sneaking one at being quiet and better at leaving.
