@@ -391,7 +391,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const pieces = 'resort' in p.part ? [resortPiece({ corner, side, turn }, 'held')] : []
     let three: HandNow['three'] = null
     const lines: string[] = []
-    if (!t.ok) lines.push(`<span class="bad">${REFUSED(t.refusal)}</span>`)
+    if (!t.ok) lines.push(`<span class="bad">${REFUSED(t.refusal, areaOf(isle, active)?.site)}</span>`)
     else {
       const read = t.after.areas.find((q) => q.area.id === active)!
       const fresh = 'pen' in p.part ? read.site.pens.find((q) => q.pen.id === (p.ignore >= 0 ? p.ignore : area.site.nextId)) : null

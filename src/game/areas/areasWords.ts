@@ -4,6 +4,7 @@ import type { IsleReading } from '../../core/areas/reading.ts'
 import type { Sight } from '../../core/areas/ride.ts'
 import type { AreaId, HeartId, LetterId, WishId } from '../../core/data/areas.ts'
 import type { Tag } from '../../core/data/frontBack.ts'
+import { KIND, isPath, type FbPark } from '../../core/frontback/park.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { money } from '../builder/panels.ts'
 
@@ -60,8 +61,10 @@ export const HELD_BY = (r: IsleReading): string => {
   return `${want} want to come, and there are rooms for ${r.rooms}.`
 }
 
-/** What a refusal says at the pointer: two or three words. */
-export const REFUSED = (r: AreaRefusal): string => {
+/** What a refusal says at the pointer: two or three words. `site` names what is in the way. */
+export const REFUSED = (r: AreaRefusal, site?: FbPark): string => {
+  if (site && r.code === 'ground') { const t = site.terrain[r.cell]; return t === 'water' ? 'In the water' : t === 'ridge' ? 'On the rocks' : t === 'forest' ? 'In the trees' : 'Not on this ground' }
+  if (site && r.code === 'occupied') { const k = site.kind[r.cell]!; return isPath(k) ? "On the guests' path" : k === KIND.lane ? "On the keepers' lane" : 'Something stands here' }
   switch (r.code) {
     case 'cash': return `Needs ${money(r.priceM)}`
     case 'occupied': case 'touches-pen': return r.code === 'occupied' ? 'Something stands here' : 'Too near a pen'
