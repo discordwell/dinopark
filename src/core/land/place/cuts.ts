@@ -66,7 +66,9 @@ export function dig(site: Site, tiles: Tiles): Cuts {
       const { out } = SIDES.find((x) => x.side === s)!
       return [0.2, 0.5, 0.8].some((t) => outOfCutsBut(cuts, p, along(p.box, s, t, out, 2)) < 1)
     }
-    const looks = p.looks.filter((s) => s !== shut && !taken(s)).slice(0, 2)
+    // Nor the side its big gate hangs in: a gate stands in a fence.
+    const gated = sideOf({ box: p.box }, p.gate.at)
+    const looks = p.looks.filter((s) => s !== shut && s !== gated && !taken(s)).slice(0, 2)
     const sides = p.whole ? looks : (['north', 'south', 'west', 'east'] as const)
     if (sides.length > 0) cuts.haha.push({ pen: p.id, sides: [...sides], looks })
   }
