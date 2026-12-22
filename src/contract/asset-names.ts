@@ -179,8 +179,6 @@ export const ASSETS = [
   { name: 'opening.claw', size: [1.8, 2.4, 6], pivot: 'base', clips: ['attack'], what: "The claw that tears through the dome and takes a member: the talons' grip at the origin, the arm behind along -Z; attack at time 0 to 1 opens the talons, closes them at half, holds." },
   { name: 'opening.map', size: [0.42, 0.06, 0.3], pivot: 'base', clips: [], what: 'The folded park map for the opening set. Omit on automatic issue at the door (R151).' },
 
-  // home/rooms, 2026-12-22 (R235): the one piece of the night of rooms with no art yet (src/assets/room/standins.ts).
-  { name: 'standin.room.bed', size: [4, 2.6, 4], pivot: 'base', clips: [], what: "STAND-IN: a pen's bed (home/rooms): straw under a heat lamp on an arm, its post on the far side (-Z)." },
   { name: 'vehicle.helicopter-wreck', size: [14, 5.6, 14], pivot: 'base', clips: [], what: 'Destroyed rescue helicopter on its marked pad. 0 rolled, 1 nose down. Night only.' },
   // Breach helicopter nose +Z, open starboard side -X. The three heli clips loop in place for four seconds.
   { name: 'vehicle.helicopter', size: [11.7, 4, 13], pivot: 'base', clips: ['idle', 'takeoff', 'heliFar', 'heliNear', 'heliWait'], what: 'The escape helicopter on the strongpoint pad in the escape ending.' },
@@ -213,7 +211,8 @@ export const ASSETS = [
   { name: 'keeper.lockers', size: [3.3, 2.5, 1.3], pivot: 'base', clips: [], what: "Five lockers, one open on a waterproof and a pair of boots, helmets on top." },
   { name: 'keeper.stores', size: [2.4, 2.1, 1.1], pivot: 'base', clips: [], what: "Crates of darts, one broken open, gas bottles on a chain." },
   { name: 'keeper.trolley', size: [2.1, 2.2, 1.2], pivot: 'base', clips: [], what: "The keepers' feed barrow with a cut bale, a bucket and a fork." },
-  { name: 'keeper.clear', size: [3.2, 4.4, 1.84], pivot: 'base', clips: ['on', 'hold', 'dead'], what: "The all-clear: a machine worked by hand that shows the town's gate it holds. on at rest, hold 0 to 1 being worked, dead signalled." },
+  { name: 'keeper.bed', size: [4, 2.8, 4], pivot: 'base', clips: [], what: "A pen animal's bed (home/rooms): trodden straw in a timber kerb under a heat lamp on an arm, its post on the far side (-Z)." },
+  { name: 'keeper.clear', size: [3.2, 4.4, 1.84], pivot: 'base', clips: ['on', 'hold', 'dead'], what: "The all-clear: a machine worked by hand that shows the town's gate it holds. on at rest, hold 0 to 1 being worked, dead signalled. Variant rooms + 10 x this one + 100 x a bit for each signalled." },
   { name: 'prop.mast', size: [4, 28, 4], pivot: 'base', clips: [], what: 'Steady white lamp above stations and zone control. Survey variants 81 and 82.' },
   { name: 'fp.dart', size: [.23, .32, .82], pivot: 'eye', clips: ['idle', 'raise', 'fire', 'empty'], what: 'Single dart air gun carried with hands variant 8.' },
 

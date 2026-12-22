@@ -6,6 +6,10 @@ import { K, stencil, streak } from '../keeper.ts'
 // room holds shut. At rest its words stand dark on a red strip. As the crank turns, the bolt draws apart, and letter by
 // letter the red goes and the words light. Signalled, there is no red: ALL CLEAR stands lit whole and the little gate has
 // swung open on the road and the town's lit windows. Let go, all of it runs back.
+//
+// The gate has a bolt for each keeper room of the park, so the machine in any of them says how many still hold it: variant
+// `rooms + 10 x this room + 100 x the rooms already signalled, a bit each` (0: one room, this one). The bolt that moves
+// under your hands is your own; the little gate opens when the last is drawn.
 const WORDS = 'ALL CLEAR'
 const TURNS = 3.5
 /** The model's own middle: the foot of its leaves, their height, half its opening. */
@@ -15,7 +19,14 @@ const HUB = 0.8
 const HIGH = 2.6
 const LIT = '#d6ffe6'
 
-export default define('keeper.clear', (press) => {
+export default define('keeper.clear', (press, variant) => {
+  const rooms = Math.max(1, variant % 10)
+  const own = Math.floor(variant / 10) % 10
+  const drawn = Math.floor(variant / 100) | (1 << own)
+  const last = drawn === (1 << rooms) - 1
+  /** Bolt `i`'s height on the leaves and how thick it is: one in the middle, or a ladder of them. */
+  const thick = rooms === 1 ? 0.17 : Math.min(0.13, 0.44 / rooms)
+  const level = (i: number) => GATE.y + 0.35 + (i - (rooms - 1) / 2) * (rooms === 1 ? 0 : 0.52 / rooms)
   const m = new Cut(press)
   // The cabinet: a plinth in the wet, green plate worn to steel along its edges, the grime of hands round the crank.
   m.box(K.soot, 0, 0.11, -0.15, 3.1, 0.22, 1.1)
@@ -111,13 +122,23 @@ export default define('keeper.clear', (press) => {
   const hub = w.finish(false)
   hub.position.set(0, HUB, 0.36)
 
-  // Half the bolt, its lens at the inner end; its twin mirrors it.
+  // The other rooms' bolts, whole across the leaves until theirs have signalled.
+  const others = Array.from({ length: rooms }, (_, i) => i).filter((i) => !(drawn & (1 << i)))
+  const still = new Cut(press)
+  for (const i of others) {
+    still.surface = tile.stop
+    still.box('#ff3a1e', 0, level(i), -0.115, 1.32, thick, 0.05)
+    still.surface = tile.enamel
+    for (const x of [-0.46, -0.16, 0.16, 0.46]) still.box(K.soot, x, level(i), -0.086, 0.045, thick, 0.02)
+  }
+  const held = others.length > 0 ? [still.finish(false)] : []
+  // Half of your own, its lens at the inner end; its twin mirrors it.
   const bolt = (s: number) => {
     const b = new Cut(press)
     b.surface = tile.stop
-    b.box('#ff3a1e', s * 0.33, G.y + 0.35, -0.115, 0.66, 0.17, 0.05)
+    b.box('#ff3a1e', s * 0.33, level(own), -0.115, 0.66, thick, 0.05)
     b.surface = tile.enamel
-    for (const x of [0.16, 0.46]) b.box(K.soot, s * x, G.y + 0.35, -0.086, 0.045, 0.17, 0.02)
+    for (const x of [0.16, 0.46]) b.box(K.soot, s * x, level(own), -0.086, 0.045, thick, 0.02)
     return b.finish(false)
   }
   const bolts = [bolt(-1), bolt(1)] as const
@@ -134,7 +155,7 @@ export default define('keeper.clear', (press) => {
     return g
   }
   const leaves = [leaf(-1), leaf(1)] as const
-  root.add(letters, alarm, hub, ...bolts, ...leaves)
+  root.add(letters, alarm, hub, ...held, ...bolts, ...leaves)
   const a = instance(root, { on: 1, hold: 1, dead: 3 }, (clip, t) => {
     const f = clip === 'dead' ? 1 : clip === 'hold' ? clamp(t) : 0
     hub.rotation.set(PI / 2, 0, 0)
@@ -147,8 +168,8 @@ export default define('keeper.clear', (press) => {
       b.visible = f < 1
       b.position.x = (i === 0 ? -1 : 1) * 0.6 * f
     }
-    // Signalled: the little gate swings in, away from you, over its first second and a half.
-    const open = clip === 'dead' ? ease(clamp((t - 0.35) / 1.4)) : 0
+    // Signalled, and the last to: the little gate swings in, away from you, over its first second and a half.
+    const open = last && clip === 'dead' ? ease(clamp((t - 0.35) / 1.4)) : 0
     leaves[0].rotation.y = 1.45 * open
     leaves[1].rotation.y = -1.45 * open
   })

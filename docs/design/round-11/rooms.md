@@ -120,7 +120,6 @@ way by a good deal, which is why only about half the zones have one; a woken sle
 - **The pens' animals see all round them**, as every hunter does today; home/prowl gives the night's animals eyes that face a way.
 - **The ground is as flat as it was.** A chosen world (home/world-*) shapes what lies between the zones.
 - **Darts, flares, jeeps, mounts** and the men holding out (09 rules 5, 8, 9, 11, 12) are not here. home/room-art stands a dart rack in the room; nothing takes from it.
-- **The bed under its lamp** is the one plain piece left (`src/assets/room/standins.ts`). It should be the day's too: a thing the player sees in
-  every pen by day, or it is a lamp the night put there.
-- **The town's gate says nothing of how many are left**; the paper and the machine's bolts do.
+- **The bed under its lamp** should be the day's too: a thing the player sees in every pen by day, or it is a lamp the night put there.
+- **The town's gate says nothing of how many are left**; the paper and the bolts on each machine's little gate do.
 - A pen's rocks and pond are drawn with no body, so a hatch or a bed can stand in one.

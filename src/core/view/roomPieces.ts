@@ -26,12 +26,11 @@ export const ART = {
   hatch: 'zone.hatch',
   wicket: 'gate.wicket',
   mast: 'prop.mast',
+  bed: 'keeper.bed',
   tunnel: 'keeper.tunnel',
   lamp: 'keeper.lamp',
   shaft: 'keeper.shaft',
   corner: 'keeper.corner',
-  // home/rooms (R235): a pen's bed under its heat lamp, plain until it has its art.
-  bed: 'standin.room.bed',
   door: 'keeper.door',
   clear: 'keeper.clear',
   floor: 'keeper.hall',

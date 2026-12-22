@@ -6,7 +6,7 @@
 // Each frame's draw calls and triangles are printed (window.__fpCost, as frames.ts prints them), `--time n` its cost.
 // `--only` keeps the frames whose name contains one of the words. `--art a=b` draws asset b wherever the view asks for a
 // (window.__fpArt, read by fpScreen.ts for this tool alone), so two sets are seen at the same places.
-// `--zone z` takes the z-th zone of the night of rooms (&rooms=1) in place of the prototype's one room.
+// `--zone z` takes the z-th zone of the night of rooms (&rooms=1) in place of the prototype's one room, `--signalled 0,2` with those zones' all-clear given.
 // `--states` only writes the states into dist/look-states/room-<name>.json, for tools/proof/hand.ts (`op=goto&u=?state=...`).
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -34,6 +34,7 @@ const yawTo = (from: V, to: V): number => Math.atan2(-(to.x - from.x), -(to.z - 
 const along = (at: V, yaw: number, d: number, side = 0): V => ({ x: at.x - Math.sin(yaw) * d + Math.cos(yaw) * side, z: at.z - Math.cos(yaw) * d - Math.sin(yaw) * side })
 
 const found = referencePark((flag('--park') ?? 'compact') as never)
+const signalled = (flag('--signalled') ?? '').split(',').filter(Boolean).map(Number)
 const zone = flag('--zone') === null ? null : Number(flag('--zone'))
 const door = atTheDoor(nightOf(found.park, found.seed as Seed).act)
 const played = fromCheckpoint(zone === null ? withRoom(withWay(door, 'map')) : withWay(door, 'map', { rooms: true }))
@@ -59,7 +60,7 @@ function stood(hatch: number, s: Stand): BreachAct {
   const at = along(h.at, h.facing, 1.2)
   let put = false
   const actors = !s.watch ? b.actors : b.actors.map((a) => (put || a.kind !== 'velociraptor' ? a : ((put = true), { ...a, mode: 'rest' as const, at })))
-  return { ...night, breach: { ...b, actors: actors as typeof b.actors, player, ...(zone === null ? { room: r } : { rooms: { ...b.rooms!, zones: b.rooms!.zones.map((x, i) => (i === zone ? { ...x, ...r } : x)) } }), map: b.map && { ...b.map, raisedSeconds: 0 }, ...(b.mapNight ? { mapNight: { ...b.mapNight, lessonAt: ago(60) } } : {}) } }
+  return { ...night, breach: { ...b, actors: actors as typeof b.actors, player, ...(zone === null ? { room: r } : { rooms: { ...b.rooms!, zones: b.rooms!.zones.map((x, i) => (i === zone ? { ...x, ...r } : signalled.includes(i) ? { ...x, thrownAt: ago(60) } : x)) } }), map: b.map && { ...b.map, raisedSeconds: 0 }, ...(b.mapNight ? { mapNight: { ...b.mapNight, lessonAt: ago(60) } } : {}) } }
 }
 
 const shots: [string, BreachAct][] = []

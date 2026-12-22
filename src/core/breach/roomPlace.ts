@@ -133,24 +133,20 @@ function nearestOnSegment(p: Vec2, a: Vec2, b: Vec2): Vec2 {
 /** The distance from `p` to the segment a-b. */
 const toSegment = (p: Vec2, a: Vec2, b: Vec2): number => distance(p, nearestOnSegment(p, a, b))
 
-/**
- * A tunnel's mouth carried in past the room's own edge of clear floor (PLAYER.radius off its wall), so the two overlap: ending on
- * the wall's line, the tunnel's round end and the room's edge left a step between them that nobody a hand's width off
- * the tunnel's middle could take (the step-mode walk of home/room-art, 2026-12-22, frames 027 to 035).
- */
-function intoTheRoom(mouth: Vec2, next: Vec2): Vec2 {
-  const d = distance(mouth, next)
-  return d < 1e-6 ? mouth : add(mouth, scale(sub(mouth, next), (2 * PLAYER.radius) / d))
-}
-
 /** Whether a body of PLAYER.radius stands clear below ground at `p`: in the room, or in a tunnel from its mouth to its ladder. */
 export function clearBelow(room: RoomLevel, p: Vec2): boolean {
   const r = PLAYER.radius
   const box = { min: sub(room.room.at, room.room.half), max: add(room.room.at, room.room.half) }
   if (within(p, shrink(box, r))) return !within(p, grow(panelBox(room), r)) && !furnitureBoxes(room).some((f) => within(p, grow(f, r)))
   const half = ROOM.tunnelWidthMetres / 2 - r
+  // A tunnel's floor runs on a step into the room: ended at the wall, a body coming out of its mouth close to one side stood in
+  // neither, and one who pressed on aslant stuck there (a scripted player, exposed seed 2, for forty minutes; a hand's step-mode walk, home/room-art).
   return room.hatches.some((h) => tunnelLegs(h).some(([a, b], k) => toSegment(p, k === 0 ? intoTheRoom(a, b) : a, b) <= half))
 }
+
+/** The point MOUTH_STEP inside the room from a tunnel's mouth `a`, on the line of its first piece to `b`. */
+const intoTheRoom = (a: Vec2, b: Vec2): Vec2 => add(a, scale(sub(a, b), MOUTH_STEP / Math.max(1e-6, distance(a, b))))
+const MOUTH_STEP = 1
 
 /** A tunnel's straight pieces, from the room's wall to the ladder's foot: one, or two about its bend. */
 export const tunnelLegs = (h: Pick<RoomHatch, 'mouth' | 'at' | 'bend'>): readonly (readonly [Vec2, Vec2])[] => (h.bend === undefined ? [[h.mouth, h.at]] : [[h.mouth, h.bend], [h.bend, h.at]])
