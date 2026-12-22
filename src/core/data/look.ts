@@ -105,11 +105,10 @@ export const relayLens = [0, 9.76, 0] as const
  * Where the walk's lamps stand (moved here from firstPersonView's LOOK, unchanged, so the map's night's cut can stand its
  * all-night lamps where the view draws them, src/core/breach/wayLamps.ts): a station's own lamp `offsetShare` of a cell off
  * its centre; on a service road every `every`-th cell (by x + y parity) carries one, on the guest walk every cell.
+ * `bare` (R227, the coordinating session's, 2026-12-22): prop.lamp's variant with no banner on its post, for a lamp that
+ * burns where a banner would hide a place's name (firstPersonView.ts walkLamps).
  */
-export const WALK_LAMP = { offsetShare: 0.3, every: 2 } as const
-
-/** R222: prop.lamp's variant for a street lamp of the town's (GATE_LEAVE.lamps): the same post without the park's banner on it. */
-export const TOWN_LAMP = 90
+export const WALK_LAMP = { offsetShare: 0.3, every: 2, bare: 300 } as const
 
 export const FAR_LIGHTS = {
   reach: 120,

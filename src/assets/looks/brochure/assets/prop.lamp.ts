@@ -1,6 +1,6 @@
-import { TOWN_LAMP } from '../../../../core/data/look.ts'
 import { portrait } from '../wildlife.ts'
 import { walkLamp } from '../fixtures.ts'
+import { WALK_LAMP } from '../../../../core/data/look.ts'
 import { define, Cut, arc, gold, ink, instance, paper, red, sea, tile, banner } from '../kit.ts'
 
 export default define('prop.lamp', (press, variant) => {
@@ -27,8 +27,8 @@ export default define('prop.lamp', (press, variant) => {
   m.post(body, 0, 6.69, 0, 0.85, 0.32, 0.21)
   m.surface = tile.enamel
   m.post(red, 0, 6.89, 0, 0.13, 0.22, 0.071)
-  // R222: the town's street lamps carry no banner of the park's.
-  const bare = variant === TOWN_LAMP
+  // R227: a lamp that burns before a place's name carries no banner (WALK_LAMP.bare).
+  const bare = m.night && variant === WALK_LAMP.bare
   if (!bare) {
     m.box(gold, 0, 5.16, 0, 1.86, 0.095, 0.13)
     m.label(m.night ? portrait(variant) : banner, 0, 3.94, 0.15, 1.64, 2.39, m.night, true)
