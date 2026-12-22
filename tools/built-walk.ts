@@ -1,4 +1,4 @@
-// Usage: node tools/built-walk.ts [--who straight|watcher] [--way street|over|staff] [--starts 12]
+// Usage: node tools/built-walk.ts [--who straight|watcher] [--way street|over|staff|shed] [--starts 12]
 // Round eleven, the built world (docs/design/round-11/world-levels.md): scripted walkers through the zone in the rules alone,
 // from the guard's post into a pen, down, the lever, up and out by the town's gate, begun at `starts` moments ten seconds
 // apart so each meets the rounds at another place. `straight` walks on whatever is near. `watcher` crouches and stands still
@@ -26,14 +26,15 @@ const wayName = opt('--way', 'street')
 const starts = Number(opt('--starts', '12'))
 
 type Stop = readonly [x: number, z: number, feet?: number, how?: 'crouch' | 'raw' | 'use']
-/** The three ways to a pen's gate. */
+/** The four ways to a pen's hatch. */
 const WAYS: Readonly<Record<string, readonly Stop[]>> = {
   street: [[217, 116], [209.4, 134], [217, 155], [190, 156.4], [178, 166], [176, 211], [172.8, 262.8], [176, 268], [178, 330], [189, 355.5], [194, 355.5, 0, 'raw'], [199.6, 353, 0, 'raw']],
   over: [[217, 116], [204.8, 131], [204.8, 155.4], [201.4, 156.4], [170, 200], [162, 187, H.floor], [159.5, 250, H.floor], [181.5, 298, H.floor], [181, 312], [176, 336], [165, 378], [157, 363.4, H.floor], [188, 364, H.floor], [195.3, 347, H.floor], [195.6, 343.6, 0, 'raw'], [199.6, 353, 0, 'raw']],
   staff: [[217, 116], [204.8, 131], [204.8, 155.4], [201.4, 156.4], [184.8, 172.4], [188.6, 178, 0, 'crouch'], [188.6, 212, 0, 'crouch'], [188.6, 256, 0, 'crouch'], [184.4, 260], [170.9, 270], [170.9, 279, 0, 'crouch'], [170, 285, 0, 'crouch'], [170, 300], [170, 300, 0, 'use'], [157.8, 304, 0, 'raw']],
+  shed: [[217, 116], [209.4, 134], [217, 155], [190, 156.4], [178, 166], [176, 211], [172.8, 262.8], [176, 268], [178, 330], [165, 378], [131, 383], [131.6, 397], [121, 404], [97.2, 393], [97.2, 393, 0, 'use'], [94.8, 393, 0, 'raw'], [86, 398, 0, 'raw']],
 }
-const pen = wayName === 'staff' ? 2 : 18
-const OUT: readonly Stop[] = [[165, 378], [131, 383], [131.6, 397], [121, 404], [108, 417.6]]
+const pen = wayName === 'staff' ? 2 : wayName === 'shed' ? 6 : 18
+const OUT: readonly Stop[] = [...(pen === 6 ? [] : [[165, 378], [131, 383], [131.6, 397], [121, 404]] as const), [108, 417.6]]
 
 const found = referencePark('compact')
 const fresh = withLevels(withWay(atTheDoor(nightOf(found.park, found.seed as never).act), 'map'))
@@ -172,7 +173,7 @@ function walk(delay: number): Told {
       for (const p of [into, h.mouth, h.at]) if (steps()) go([p.x, p.z, 0, 'raw'])
       use(2)
       if (steps()) go([h.gate.inside.x, h.gate.inside.z, 0, 'raw'])
-      if (pen === 2 && steps()) go([0, 0, 0, 'use'])
+      if (pen !== 18 && steps()) go([0, 0, 0, 'use'])
       else if (steps()) go([h.gate.outside.x, h.gate.outside.z, 0, 'raw'])
     }
     for (const s of OUT) if (steps()) go(s)
