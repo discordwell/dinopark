@@ -48,9 +48,10 @@ export const ROOM = {
   upStepMetres: 1.5,
   /**
    * [guess] Where you stand to throw the lever: this far before the wall its panel stands against. The hand's walk
-   * (2026-12-20): at 1.5 m the panel filled the frame. Undo: none (a place is needed).
+   * (2026-12-20): at 1.5 m the panel filled the frame. Branch home/room-art, 2026-12-22: 2.2 to 2.8, so the crank, the
+   * town's gate over it and its words are in one frame of the hands that work it. Undo: none (a place is needed).
    */
-  leverOffWallMetres: 2.2,
+  leverOffWallMetres: 2.8,
   /**
    * [art] The lever's panel (zone.panel, 3 x 4 x 1.84; its stand-in 1.4 deep), against the wall, across and out from it:
    * nobody walks into it (the step-mode walk, 2026-12-20, frame 271: a hand walked 1.4 m into it and saw only grey).
@@ -102,9 +103,10 @@ export const ROOM_LOOK = {
   /**
    * [guess] The lever's E on the panel's face this high above the floor: just over the grip (zone.panel's grip pivot,
    * Y 1.41; "beside the wheel, gun or grip", the art's), near the eye, so it stays in the frame of a player against the
-   * panel (at 2.4 m it went over the frame's top, the step-mode walk, frame 271). Undo: any the frame holds.
+   * panel (at 2.4 m it went over the frame's top, the step-mode walk, frame 271). Branch home/room-art: 1.55 to 1.18, on
+   * the crank's rim, under the gate it holds. Undo: any the frame holds.
    */
-  leverKeyMetres: 1.55,
+  leverKeyMetres: 1.18,
   /** [guess] The wheel's E this high above the pen's ground (the stand-in's wheel is at 0.8 m). */
   wheelKeyMetres: 1.1,
   /**

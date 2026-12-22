@@ -20,7 +20,13 @@ export default define('keeper.hatch', (press, variant) => {
     bed.quad('#4b4a35', low[i]!, low[k]!, mud[k]!, mud[i]!)
     bed.quad(i % 3 === 1 ? K.shade : K.concrete, mud[i]!, mud[k]!, high[k]!, high[i]!)
     bed.quad(K.bone, high[i]!, high[k]!, top[k]!, top[i]!)
-    bed.tri(K.shade, [0, 0.5, 0], top[i]!, top[k]!)
+    // Its top, open over the well.
+    const inner = (j: number): V => {
+      const [x, , z] = top[j]!
+      const r = 1.03 / Math.hypot(x, z)
+      return [x * r, 0.5, z * r]
+    }
+    bed.quad(K.shade, inner(i), inner(k), top[k]!, top[i]!)
   }
   for (let i = 0; i < 6; i++) {
     const x = -1 + i * 0.36
@@ -47,7 +53,7 @@ export default define('keeper.hatch', (press, variant) => {
     bed.box(K.shade, s * 0.62, 0.95, -1.16, 0.34, 1.5, 0.5)
     bed.box(K.bone, s * 0.62, 1.72, -1.16, 0.36, 0.05, 0.52)
     const hoop: V[] = [[s * 1.32, 0.45, -0.95], [s * 1.32, 1.75, -0.95], [s * 1.32, 1.98, -0.72], [s * 1.32, 1.98, 0.02], [s * 1.32, 1.75, 0.25], [s * 1.32, 0.45, 0.42]]
-    for (let i = 1; i < hoop.length; i++) bed.beam(i === 3 ? K.bone : K.steel, hoop[i - 1]!, hoop[i]!, 0.085)
+    for (let i = 1; i < hoop.length; i++) bed.beam(i % 2 ? K.ochre : K.soot, hoop[i - 1]!, hoop[i]!, 0.1)
   }
   bed.beam(K.iron, [-0.95, 1.42, -0.94], [0.95, 1.42, -0.94], 0.17)
   // Warm light round the seat, seen when the lid lifts; and the way down, when it stands up.
@@ -69,16 +75,16 @@ export default define('keeper.hatch', (press, variant) => {
   const lid = new Cut(press)
   lid.surface = tile.armour
   lid.lathe((i, j) => ['#5f726e', K.steel, i % 5 === 2 ? '#6d7d77' : K.steel, '#8a9a92', K.bright][j]!, [
-    [0.0, 0.93, 0.93, 0, 1], [0.07, 0.93, 0.93, 0, 1], [0.13, 0.86, 0.86, 0, 1], [0.2, 0.55, 0.55, 0, 1.03], [0.225, 0.2, 0.2, 0, 1.1], [0.225, 0.02, 0.02, 0, 1.1],
+    [0.0, 0.93, 0.93, 0, 1], [0.07, 0.93, 0.93, 0, 1], [0.12, 0.86, 0.86, 0, 1], [0.165, 0.6, 0.6, 0, 1.03], [0.18, 0.2, 0.2, 0, 1.2], [0.18, 0.02, 0.02, 0, 1.2],
   ], N, false)
   lid.lathe(K.iron, [[0.0, 0.93, 0.93, 0, 1], [0.0, 0.345, 0.345, 0, 0.6]], N, false)
   // The window: a deep collar on the dome with four clamps, light in it from below.
-  lid.lathe((_, j) => [K.iron, K.bright, K.soot][j]!, [[0.08, 0.45, 0.45, 0, 0.6], [0.245, 0.42, 0.42, 0, 0.6], [0.245, 0.345, 0.345, 0, 0.6], [0.17, 0.335, 0.335, 0, 0.6]], 16, false)
+  lid.lathe((_, j) => [K.iron, K.bright, K.soot][j]!, [[0.08, 0.45, 0.45, 0, 0.6], [0.222, 0.425, 0.425, 0, 0.6], [0.222, 0.36, 0.36, 0, 0.6], [0.2, 0.345, 0.345, 0, 0.6]], 16, false)
   for (let i = 0; i < 4; i++) {
     const [x, z] = arc(i + 0.5, 4)
-    lid.box(K.ochre, x * 0.42, 0.26, 0.6 + z * 0.42, 0.1, 0.05, 0.1)
+    lid.box(K.ochre, x * 0.42, 0.23, 0.6 + z * 0.42, 0.1, 0.04, 0.1)
   }
-  lid.at([0, 0.18, 0.6], 0, () => downGlass(lid), 0.34, 0, -PI / 2)
+  lid.at([0, 0.206, 0.6], 0, () => downGlass(lid), 0.35, 0, -PI / 2)
   if (under) lid.at([0, 0.003, 0.6], 0, () => porthole(lid, variant > 1 ? variant : 0), [-0.34, 0.34, 0.34], 0, -PI / 2)
   else lid.disc(K.steel, 0, 0.011, 0.6, 0.345, 0.345, N)
   lid.surface = tile.armour
