@@ -29,8 +29,9 @@ export function stack(m: Cut, seed: number, x: number, z: number, rx: number, rz
   const ribs = Array.from({ length: count }, (_, i) => {
     const w = a + (i + rng() * .4) * tau / count
     const u = Math.cos(w), v = Math.sin(w)
+    const limit = (v: number) => deep ? v : Math.min(12, Math.max(-12, v))
     const p = (y: number, k: number, lean: number): V =>
-      [x + rx * (k * u + dx * lean), y, z + rz * (k * v + dz * lean)]
+      [limit(x + rx * (k * u + dx * lean)), y, limit(z + rz * (k * v + dz * lean))]
     const h = top - base, edge = rng() * .12
     const peak = count === 10 ? .83 : .71
     return [p(base, 1, -1), p(top - h * (.42 + .16 * rng()), .95 - edge, 0),
@@ -65,13 +66,13 @@ export const crag: CliffHand['crag'] = (m, seed, joins) => {
       const x = -4.6 - rng() * 1.85, z = 7.8
       const h = joined ? 19 : 8 + rng() * 13.5
       stack(m, seed * 7 + j, x, z, 5, 4.1, 0, h, j % 2 ? '#dae0d3' : '#ebeace')
-      if (!joined && (seed + j) % 3 !== 0) tuft(m, x - .85, h, z + 1.35, 3.26, j + seed)
+      if (!joined && (seed + j) % 3 !== 0) tuft(m, x - .85, h, z + 1.2, Math.min(3, 22 - h), j + seed)
       if (!joined) {
         stack(m, seed + j, 3.7, 8.2, 4.3, 3.7, 0, 3 + 9 * rng(), '#c4d0bf', 5)
         for (let k = 0; k < 2; k++) chip(m, 6 + k * 2, 0, 9 + rng(), 2 - .44 * k, k ? '#94a5ad' : '#bfcaba')
-        tuft(m, 7.25, .06, 10.93, 2.74, 1 + j)
+        tuft(m, 7.25, .06, 9.72, 2.28, 1 + j)
       }
     })
   }
-  m.shadowShape(p => p.post(gold, 0, 10.8, 0, 12.3, 21.6, 8.1))
+  m.shadowShape(p => p.post(gold, 0, 10.8, 0, 12, 21.6, 8.1))
 }
