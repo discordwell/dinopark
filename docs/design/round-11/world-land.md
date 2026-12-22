@@ -89,12 +89,29 @@ COVER_TABLE
 
 A scripted hand that does not look (`src/core/testing/landWays.ts`), walking upright, started at six moments of the rounds:
 
-HAND_TABLE
+| Way | Bitten, by when it set out (0, 20, 40, 60, 80, 100 s) |
+|---|---|
+| By the guests' walk | 4, 4, 4, 2, 2, 0 times; the night was lost and begun again in five of the six |
+| By the track and the west steps | 2, 1, 2, 2, 1, 2; out at the gate each time, after 200 s |
+| By the stream and the culvert | 1, 0, 0, 2, 1, 0; out at the gate each time, after 209 s |
+
+So the straight way is the worst, and the way the map shows but no sign names is the best. None is free: the pairs' rounds
+cross all three.
 
 `src/core/land/land.test.ts` holds what the rules promise: edges, crossings, sight, the rounds clear of what stands, each
 way walked through, and the night ended at the gate. From every place a player can reach he can reach the gate.
 
-COST_TABLE
+**A frame.** On the rented machine, which draws in software, at the game's 320 by 200, eight places, the flat night's zone
+against the land:
+
+| | Flat | Land |
+|---|---|---|
+| Triangles | 17,000 to 29,000 | 66,000 to 96,000 |
+| Draw calls | 37 to 109 | 47 to 116 |
+| Milliseconds a frame, software | 53 to 100 (one at 149) | 109 to 154 (one at 202) |
+
+So half as fast again to twice as slow where the processor draws. A graphics card has not been measured; draw calls, which
+usually bound it, are the same. The grids take about 0.3 s to build when a night opens, in the page and in the rules.
 
 ## 5. Played on the real screen
 

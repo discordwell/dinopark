@@ -7,12 +7,12 @@ export const LAND = {
   step: 1,
   /** A cut's floor: a keeper stands in it and a guest over it; a standing man's eye (1.65) is under its edge. */
   cutMetres: 2.4,
-  /** Spoil: level ground this far out from a way or a cut, then up at `slope` (29 degrees: walked, not run) to its crest. */
-  bank: { shoulder: 0.9, slope: 0.56, crest: 2.3, more: 1.1, every: 19 },
+  /** Spoil: level ground this far out from a way or a cut, then up at `slope` (32 degrees: walked, not run) to its crest. */
+  bank: { shoulder: 0.8, slope: 0.62, crest: 2.8, more: 1.2, every: 19 },
   /** A pen's floor is not a floor but ground: low swells `rise` high every `every` metres, level by its wall, its hatch, its gate and on a round. */
   swell: { rise: 1.25, every: 10, level: 4 },
   /** Along a way, something to get behind every so many metres, on one side and then the other. */
-  beside: { walk: 7, track: 7, stream: 7.5, road: 10 },
+  beside: { walk: 5.6, track: 6, stream: 6.5, road: 8 },
   /** The bodies of the park's own pieces (LandThing): half its length along its own X, its radius round that, and the height it hides up to; no body: walked through. */
   things: {
     'prop.ices': { half: 1.1, radius: 1.45, top: 4 },

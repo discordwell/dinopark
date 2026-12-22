@@ -55,19 +55,25 @@ function scattered(land: LandLevel): LandStand[] {
   const g = groundOf(land)
   const out: LandStand[] = []
   const rings = land.rounds.map((r) => ({ at: [...r.ring, r.ring[0]!].map((p) => [p.x, p.z, 0] as const) }))
-  const free = (s: Omit<LandStand, 'id' | 'kind' | 'top' | 'yaw'>, own: string | null): boolean => {
+  /** Whether a thing fits: `own`, the way it stands beside, whose middle it keeps its own distance from. */
+  const free = (s: Pick<LandStand, 'at' | 'radius' | 'half' | 'yaw'>, own: string | null): boolean => {
     const { at: p } = s
-    const reach = reachOf(s)
     if (!insideRim(land.rim, p)) return false
-    const here = sampleAt(g, p.x, p.z)
-    if (Math.abs(here.out) < reach + 0.7) return false
-    if (rings.some((r) => alongWay(r, p.x, p.z).d < s.radius + (s.half ?? 0) * 0.6 + 1.1)) return false
-    if (land.ways.some((w) => alongWay(w, p.x, p.z).d < (w.kind === 'stream' ? w.half * 0.4 : w.half) + (w.id === own ? s.radius : reach) + 0.1)) return false
-    if (land.clearings.some((c) => distance(c.at, p) < c.radius - 1)) return false
-    if (land.level.some((l) => distance(l, p) < reach + 2.6)) return false
-    if (land.lamps.some((l) => distance(l.at, p) < reach + 0.9) || land.crossings.some((c) => distance(c.a, p) < reach + 2.6 || distance(c.b, p) < reach + 2.6)) return false
-    if (land.things.some((t) => distance(t.at, p) < bodyReach(t) + reach + 0.6)) return false
-    return ![...land.stands, ...out].some((o) => distance(o.at, p) < reachOf(o) + reach + 0.5)
+    // Its spine, a metre at a time.
+    const n = Math.ceil(s.half ?? 0)
+    const u = { x: cos(s.yaw), z: -sin(s.yaw) }
+    const spine = Array.from({ length: 2 * n + 1 }, (_, i) => ({ x: p.x + (u.x * (i - n) * (s.half ?? 0)) / Math.max(1, n), z: p.z + (u.z * (i - n) * (s.half ?? 0)) / Math.max(1, n) }))
+    /** Every point of it at least `metres` clear of something. */
+    const clear = (metres: number, to: (q: Vec2) => number): boolean => spine.every((q) => to(q) >= metres + s.radius)
+    const road = land.ways.some((w) => w.id === own && w.kind === 'road')
+    if (!clear(road ? 0.15 : 0.7, (q) => Math.abs(sampleAt(g, q.x, q.z).out))) return false
+    if (rings.some((r) => !clear(0.75, (q) => alongWay(r, q.x, q.z).d))) return false
+    if (land.ways.some((w) => w.id !== own && !clear(own === null ? w.half + 0.1 : w.half * 0.6, (q) => alongWay(w, q.x, q.z).d))) return false
+    if (land.clearings.some((c) => distance(c.at, p) < c.radius - 1.5)) return false
+    if (land.level.some((l) => !clear(2.6, (q) => distance(l, q)))) return false
+    if (land.lamps.some((l) => !clear(0.8, (q) => distance(l.at, q))) || land.crossings.some((c) => !clear(1.6, (q) => Math.min(distance(c.a, q), distance(c.b, q))))) return false
+    if (land.things.some((t) => !clear(bodyReach(t) + 0.5, (q) => distance(t.at, q)))) return false
+    return ![...land.stands, ...out].some((o) => !clear(reachOf(o) + 0.4, (q) => distance(o.at, q)))
   }
   // ---- beside the ways
   for (const w of land.ways) {
@@ -83,14 +89,16 @@ function scattered(land: LandLevel): LandStand[] {
       for (; left < l; left += every * (0.8 + 0.4 * hash(Math.round(ax * 7 + left * 3), Math.round(az * 7)))) {
         const p = { x: ax + u.x * left, z: az + u.z * left }
         const pick = hash(Math.round(p.x * 5), Math.round(p.z * 5) + 71)
-        const yaw = atan2(-u.z, u.x)
+        // Across the way from its edge, as a planter narrows a path: it breaks the sight along it.
+        const across = atan2(-u.x, -u.z) + (pick - 0.5) * 0.5
+        const { inner, ...s } = beside(w.kind, pick)
+        const off = inner + s.radius + (s.half ?? 0)
         // One side, else the other, else nothing here.
         for (const side of n % 2 === 0 ? [1, -1] : [-1, 1]) {
-          const s = beside(w.kind, pick)
-          const off = w.half * (w.kind === 'stream' ? 0.7 : 1) + s.radius + 0.18
           const at = { x: p.x - u.z * off * side, z: p.z + u.x * off * side }
-          if (!free({ at, radius: s.radius, ...(s.half === undefined ? {} : { half: s.half }) }, w.id)) continue
-          out.push({ id: `${s.kind}:${w.id}:${n}`, at, yaw: s.half === undefined ? pick * 6.28 : yaw + (pick - 0.5) * 0.3, ...s })
+          const yaw = s.half === undefined ? pick * 6.28 : across
+          if (!free({ at, yaw, ...s }, w.id)) continue
+          out.push({ id: `${s.kind}:${w.id}:${n}`, at, yaw, ...s })
           break
         }
         n++
@@ -109,7 +117,7 @@ function scattered(land: LandLevel): LandStand[] {
       const yaw = hash(i + 9, j + 5) * 6.28
       // In a sunk pen half as many; none in the yard, nor in the paddock that is only looked into.
       if (pit !== undefined && (pit.pen === undefined || pit.y === 0 || hash(i + 3, j + 311) > 0.55)) continue
-      if (!free({ at: p, radius }, null)) continue
+      if (!free({ at: p, radius, yaw }, null)) continue
       if (pick > 0.86) out.push({ id: `tree:${i}:${j}`, kind: 'tree', at: p, radius: 0.34, top: 9, yaw })
       else if (pick < 0.58) out.push({ id: `thicket:${i}:${j}`, kind: 'thicket', at: p, radius: radius + 0.2, top: 1.5, yaw })
       else out.push({ id: `rock:${i}:${j}`, kind: 'rock', at: p, radius, top: 1 + radius * 0.75, yaw })
@@ -118,12 +126,19 @@ function scattered(land: LandLevel): LandStand[] {
   return out
 }
 
-/** What is found beside a way of this kind: the guests' has stone seats and tubs of planting, a track fallen trunks and rock, a stream its boulders. */
-function beside(kind: 'walk' | 'track' | 'road' | 'stream', pick: number): Pick<LandStand, 'kind' | 'radius' | 'half' | 'top'> {
-  if (kind === 'walk') return pick < 0.32 ? { kind: 'seat', radius: 0.3, half: 1.5, top: 1.02 } : pick < 0.6 ? { kind: 'bed', radius: 0.8, half: 1.6, top: 1.12 } : pick < 0.78 ? { kind: 'rock', radius: 1.05, top: 1.5 } : { kind: 'thicket', radius: 1.35, top: 1.45 }
-  if (kind === 'track') return pick < 0.38 ? { kind: 'log', radius: 0.42, half: 1.9, top: 0.98 } : pick < 0.66 ? { kind: 'rock', radius: 1.1, top: 1.6 } : { kind: 'thicket', radius: 1.4, top: 1.5 }
-  if (kind === 'stream') return pick < 0.3 ? { kind: 'log', radius: 0.45, half: 1.8, top: 1.05 } : { kind: 'rock', radius: 0.95 + 0.4 * pick, top: 1.35 + 0.5 * pick }
-  return { kind: 'stack', radius: 1.1, top: 1.3 }
+/** What is found beside a way of this kind, and how near the way's middle it comes: the guests' has stone seats, raised beds and rock, a track fallen trunks, a stream its boulders, a road the keepers' bales. */
+function beside(kind: 'walk' | 'track' | 'road' | 'stream', pick: number): Pick<LandStand, 'kind' | 'radius' | 'half' | 'top'> & { readonly inner: number } {
+  if (kind === 'walk') {
+    if (pick < 0.28) return { kind: 'seat', radius: 0.3, half: 1.5, top: 1.02, inner: 1.7 }
+    if (pick < 0.62) return { kind: 'bed', radius: 0.8, half: 1.6, top: 1.12, inner: 1.7 }
+    return pick < 0.82 ? { kind: 'rock', radius: 1.05, top: 1.5, inner: 1.8 } : { kind: 'thicket', radius: 1.4, top: 1.45, inner: 1.7 }
+  }
+  if (kind === 'track') {
+    if (pick < 0.38) return { kind: 'log', radius: 0.42, half: 1.9, top: 0.98, inner: 0.9 }
+    return pick < 0.66 ? { kind: 'rock', radius: 1.1, top: 1.6, inner: 1 } : { kind: 'thicket', radius: 1.4, top: 1.5, inner: 0.9 }
+  }
+  if (kind === 'stream') return pick < 0.35 ? { kind: 'log', radius: 0.45, half: 1.8, top: 1.05, inner: 0.8 } : { kind: 'rock', radius: 0.95 + 0.4 * pick, top: 1.35 + 0.5 * pick, inner: 0.95 }
+  return { kind: 'stack', radius: 0.95, top: 1.3, inner: 0.95 }
 }
 
 /** What stays of the flat night inside the rim: its buildings, the pens' fences, and what the way and the room put there. */
