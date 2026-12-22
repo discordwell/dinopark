@@ -259,9 +259,13 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
     // The leap's length and time are the rules'. It goes flat and at the height of your chest, not over you.
     hip.y = Math.max(hip.y, build.hip * H.h + (puppet.hip.y - build.hip * H.h) * 0.55)
   }
+  // On its side it lies on the ground: its hips are narrower than the day's, whose height would leave it in the air.
+  let lies = 0
   if (f > 0) {
     hip.lerp(puppet.hip, f)
     back.slerp(puppet.trunk, f)
+    lies = f * clamp(1 - 1.2 * Math.abs(v[5]!.copy(UP).applyQuaternion(back).y))
+    hip.y += Math.min(0, build.hipX + 0.68 * build.leg.thick - hip.y) * lies
   }
 
   // The head: aimed first, then held.
@@ -360,6 +364,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
     head.lerp(eyes, f)
     skull.slerp(puppet.skull, f)
     gape += (puppet.gape * 0.8 - gape) * f
+    head.y += Math.min(0, 0.13 * k - head.y) * lies
   }
 
   const set = (bone: number, at: T.Vector3, turn: T.Quaternion, size: T.Vector3 = ONE): void => {

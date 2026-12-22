@@ -129,4 +129,26 @@ describe('the horror look', () => {
     const large = (s: number): EntityView => ({ ...animal('animal.velociraptor', 8, 'attack', s, -Math.PI / 2), key: 'opening:large' })
     expect(faceOff(large, killing, 0.8)).toBeLessThan(0.6)
   })
+
+  it('lies on the ground when it is down, not over it', () => {
+    const { root, horror } = look()
+    const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+    root.add(a.root)
+    const length = a.clipLength('death')
+    for (let i = 0; i < 45; i++) {
+      // The rules' clock runs a death as time remaining: 0 is down.
+      const e = animal('animal.velociraptor', 6, 'death', Math.max(0, length - i / 30), 0)
+      horror.begin(view(), i / 30)
+      put(a, e)
+      horror.animal(e, a)
+    }
+    const body = bodyIn(root)
+    body.skeleton.update()
+    // Its thickest part, on the ground or a hand above it: half of it is under the line through its hips.
+    const heights = Array.from({ length: body.geometry.getAttribute('position').count }, (_, i) => body.getVertexPosition(i, new T.Vector3()).applyMatrix4(body.matrixWorld).y).sort((x, y) => x - y)
+    expect(heights[0]).toBeGreaterThan(-0.05)
+    expect(heights[heights.length >> 1]).toBeLessThan(0.32)
+    horror.dispose()
+    a.dispose()
+  })
 })

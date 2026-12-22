@@ -86,6 +86,8 @@ export const makeHorror: MakeHorror = (stage) => {
   const headAt = new T.Matrix4()
   /** Where the body is drawn: the day's place for it, turned the way it goes. */
   const frame = new T.Object3D()
+  /** The ground under a hunter's hips, which on a fallen one is not where it stood. */
+  const under = new T.Object3D()
   const desk = still.find((e) => e.asset === 'bunker.console')
 
   const hunterOf = (instance: AssetInstance, asset: string): Hunter => {
@@ -215,7 +217,7 @@ export const makeHorror: MakeHorror = (stage) => {
         } else if (e.key === 'opening:small' && e.asset === 'animal.gallimimus' && view?.opening?.bite) seized(instance, view.opening.bite.seconds - CHOMP.biteSeconds)
         r.traverseVisible(dress)
       } else r.traverseVisible(dress)
-      if (seen && metres < 16 && r.position.y < 0.4 && e.scale > 0) weather.shade(build ? frame : r, width * e.scale, length * e.scale * 0.52)
+      if (seen && metres < 16 && r.position.y < 0.4 && e.scale > 0) weather.shade(build ? under : r, width * e.scale, length * e.scale * 0.52)
       trail(e, r, hip, seen)
     },
     struck: () => true,
@@ -271,6 +273,8 @@ export const makeHorror: MakeHorror = (stage) => {
     r.visible = false
     stand(e, r, h, build)
     pose(d.body, d.bones, h, e, puppet, frame, camera.position, looking.has(e.key) || e.key === 'opening:raptor' || (e.key === 'opening:large' && e.clip === 'watch'), now)
+    under.position.setFromMatrixPosition(im.multiplyMatrices(frame.matrixWorld, d.bones[BONE.pelvis]!.matrixWorld).multiply(new T.Matrix4().setPosition(d.body.bind[BONE.pelvis]!)))
+    under.rotation.copy(frame.rotation)
     d.mesh.matrix.copy(frame.matrixWorld)
     d.mesh.matrixWorld.copy(frame.matrixWorld)
     d.mesh.visible = d.head.visible = true
