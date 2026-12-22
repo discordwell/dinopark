@@ -74,7 +74,7 @@ Measured, `tools/areas/table.ts 1-10 60`, medians over ten seeds with the least 
 | Placements in the hour | 43 (34 to 46) | 57 (34 to 67) |
 | Longest wait for the next, min | 6 (5 to 17) | 6 (3 to 15) |
 | Two-minute stretches of 30 with none | 11 (7 to 13) | 6 (1 to 12) |
-| of them after month 20, of 20 | BASELATE | 6 (0 to 9) |
+| of them after month 20, of 20 | 9 (7 to 10) | 6 (0 to 9) |
 | Guests at 20, 40, 60 | 128, 184, 186 | 146, 210, 269 |
 | Money in hand at 20, 40, 60, $M | 9, 16, 40 | 11, 14, 29 |
 | Letters met of 4 | 2 | 2 (as many as 4) |
