@@ -140,3 +140,4 @@ Every park gets this from the same call (`layZones`, from the park's own pens), 
 - **The bed under its lamp** should be the day's too: a thing the player sees in every pen by day, or it is a lamp the night put there.
 - **The town's gate says nothing of how many are left**; the paper and the bolts on each machine's little gate do.
 - A pen's rocks and pond are drawn with no body, so a hatch or a bed can stand in one.
+- A hatch's wheel turns from behind its block too, where you cannot see it and the hand is over bare concrete (`hatchAt` asks only how near you are).
