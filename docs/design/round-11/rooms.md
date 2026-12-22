@@ -18,8 +18,8 @@ all them signal all-clear)".
 - Each zone has at least two ways in that differ, and which pen is which is seen and heard from outside its fence.
 - What saw you go in waits at that hatch. Winding the siren wakes the zone. So the way out is never quite the way in.
 - A lost night begins again in the last room.
-- Scripted players going in by each way finish all 54 nights on the three test parks at the town's gate, in 22 to 26 minutes on average (16
-  on the map's night with its sensors), with 2 or so hurts, a man lost every third or fourth night and no death. A zone takes them two minutes.
+- Scripted players going in by each way finish all 54 nights on the three test parks at the town's gate, in 20 to 23 minutes on average (16
+  on the map's night with its sensors), with 2 to 3 hurts, a man lost every third or fourth night and no death. A zone takes them two minutes.
 
 ## What a player meets
 
@@ -75,30 +75,31 @@ a person sees.
 
 | Asked to go in by | Nights ended at the gate | Minutes | Rounds fired | Hurts | Men lost |
 |---|---|---|---|---|---|
-| whichever costs it least | 9 of 9 | 22.8 | 9.4 | 2.1 | 0.3 |
-| an empty pen | 9 of 9 | 23.7 | 9.6 | 2.4 | 0.4 |
-| a sleeping one | 9 of 9 | 23.5 | 10.7 | 2.0 | 0 |
-| a feeding one | 9 of 9 | 24.7 | 10.9 | 1.6 | 0.2 |
-| a held one, waited out | 9 of 9 | 22.3 | 11.1 | 1.6 | 0.2 |
-| a held one, shot or stunned first | 9 of 9 | 25.7 | 12.8 | 3.4 | 0.6 |
+| whichever costs it least | 9 of 9 | 20.2 | 10.7 | 2.3 | 0.2 |
+| an empty pen | 9 of 9 | 20.7 | 11.1 | 2.4 | 0.2 |
+| a sleeping one | 9 of 9 | 21.9 | 10.9 | 2.8 | 0.3 |
+| a feeding one | 9 of 9 | 20.3 | 10.7 | 1.7 | 0.4 |
+| a held one, waited out | 9 of 9 | 22.3 | 11.2 | 2.6 | 0.2 |
+| a held one, shot or stunned first | 9 of 9 | 23.1 | 11.8 | 3.4 | 0.4 |
 
-Three nights a park and way, the shortest 18 minutes and the longest 34. By park: compact 22.4 minutes, sprawling 25.2, exposed 23.7; nobody died.
-The same player on the map's night with its sensors takes 16.4 (nine of nine). Off the test parks, by two ways: the islands 18 of 18 in
-20 minutes, ten built parks 20 of 20 in 26, with 1.6 and 3.9 hurts.
+Three nights a park and way, the shortest 16 minutes and the longest 28. By park: compact 19.5 minutes, sprawling 23.8, exposed 20.9; nobody died.
+The same player on the map's night with its sensors takes 16.4 (nine of nine). Off the test parks, by two ways, a few commits before: the islands
+18 of 18 in 20 minutes, ten built parks 20 of 20 in 26, with 1.6 and 3.9 hurts.
 
 | Went in by | Zones | To the lid | Below | Left by another hatch | Rounds and hurts in the zone |
 |---|---|---|---|---|---|
-| held, waited out | 50 | 75 s | 60 s | 86% | 0.6, 0.24 |
-| asleep | 39 | 47 s | 57 s | 85% | 0.2, 0.05 |
-| out | 38 | 43 s | 39 s | 0% | 0.7, 0.18 |
-| feeding | 29 | 68 s | 67 s | 100% | 0.2, 0 |
-| held, shot first | 9 | 87 s | 62 s | 33% | 3.3, 0 |
-| asleep, woken | 7 | 106 s | 36 s | 86% | 2.4, 0.29 |
-| held, a large one stunned first | 5 | 83 s | 52 s | 60% | 4.4, 0 |
-| kept | 3 | 54 s | 60 s | 0% | 0, 0 |
+| held, waited out | 51 | 75 s | 67 s | 84% | 0.8, 0.16 |
+| asleep | 42 | 56 s | 53 s | 81% | 0.3, 0.10 |
+| out | 35 | 40 s | 39 s | 0% | 0.5, 0.11 |
+| feeding | 26 | 50 s | 76 s | 100% | 0.1, 0 |
+| held, a large one stunned first | 8 | 110 s | 52 s | 75% | 4.1, 0.25 |
+| held, shot first | 7 | 81 s | 57 s | 57% | 2.6, 0.14 |
+| asleep, woken | 7 | 100 s | 36 s | 86% | 1.6, 0.86 |
+| kept | 3 | 48 s | 60 s | 0% | 0, 0 |
+| feeding, woken | 1 | 141 s | 40 s | 100% | 2, 0 |
 
-"To the lid" counts from 60 m off the zone; the times are medians. A zone takes 125 s in all in the median and 226 s at the ninetieth. An empty pen is the
-cheapest way in, which is why about half the zones have one; a woken sleeper and a shot are the dearest.
+"To the lid" counts from 60 m off the zone; the times are medians. A zone takes 128 s in all in the median, 231 s at the ninetieth and 394 s at the
+longest. An empty pen is the cheapest way in, which is why about half the zones have one; a woken sleeper costs the most blood.
 
 **Played on the real screen** (compact, build fa59e4166, the walks between zones by an autopilot that knows the way): all three zones and out by the town's
 gate at 14 minutes. The first by a held pen, its pair watched through the fence until they were across the pen: at the gate 171 s, under the
