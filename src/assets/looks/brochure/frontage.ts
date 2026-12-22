@@ -36,41 +36,43 @@ export function printFronts(c: CanvasRenderingContext2D) {
     c.translate(0, -6*j)
     if (id < 4) {
       const small = id >= 2
-      // Amber strip, projecting shield and the shadow under the eaves.
-      fill(ink, 0, 3, 34, 15)
-      // R226: in the near building's own proportions, so nothing changes shape as one gives way to the other.
-      fill(gold, 0, 3, 34, small ? 4 : 1.5)
-      fill(ink, 11, 0, 12, small ? 7 : 6.5)
-      if (small) fill(cream, 12, 0, 10, 7)
+      // Amber strip, projecting shield and the shadow under the eaves. R226: the large pair in the near building's own
+      // heights, so nothing moves as one gives way to the other.
+      fill(ink, 0, small ? 3 : 4, 34, 15)
+      fill(gold, 0, small ? 3.5 : 4.5, 34, small ? 3.5 : 1)
+      fill(ink, 11, .5, 12, small ? 6.5 : 6)
+      if (small) fill(cream, 12, .5, 10, 6.5)
       else {
-        fill(cream, 14, .5, 6, 3.5)
-        fill(cream, 14.5, 4, 5, .5)
-        fill(cream, 15.5, 4.5, 3, .5)
-        fill(cream, 16.5, 5, 1, .5)
-        fill(CROSS, 16.5, 1, 1, 3)
-        fill(CROSS, 15, 2, 4, 1)
-        for (let x = 5; x < 29; x += 3) fill('#e9ddb8', x, 7, 2, 1.5)
-        fill('#264349', 1, 15, 32, 2)
+        fill(cream, 14, 1, 6, 3.5)
+        fill(cream, 14.5, 4.5, 5, .5)
+        fill(cream, 15.5, 5, 3, .5)
+        fill(cream, 16.5, 5.5, 1, .5)
+        fill(CROSS, 16.5, 1.5, 1, 3)
+        fill(CROSS, 15, 2.5, 4, 1)
+        for (let x = 5.5; x < 29; x += 3) fill('#e9ddb8', x, 6.5, 2, 1.5)
+        fill('#1b3034', 1, 14, 32, 3)
         fill('#532e1b', 1, 17, 32, 1)
-        fill('#713e27', 0, 4.5, 34, .5)
       }
       // At five print pixels across, lose the mullion, keep the jamb.
       if (id % 2 === 0) {
-        fill(small ? '#efa044' : '#a86d34', 2, small ? 10 : 9, 8, small ? 8 : 9)
-        fill(cream, 2, small ? 10 : 9, 8, 2)
-        fill('#ffcf72', 15, small ? 10 : 9, 17, 6)
-        if (!small) {
-          fill('#855237', 2, 11, 2, 7)
-          fill('#4e3027', 4, 12, 4, 6)
-          fill('#e99434', 11, 9, 1, 9)
-          fill('#edc989', 14, 15, 18, 1)
-          fill(ink, 22, 9, 2, 6)
-          fill('#b77535', 14, 14, 18, 1)
+        if (small) {
+          fill('#efa044', 2, 10, 8, 8)
+          fill(cream, 2, 10, 8, 2)
+          fill('#ffcf72', 15, 10, 17, 6)
+        } else {
+          fill('#a86d34', 2.5, 8.5, 7.5, 8.5)
+          fill(cream, 3, 8, 7, .5)
+          fill('#855237', 3, 10, 2, 7)
+          fill('#4e3027', 5, 11, 4, 6)
+          fill('#b77535', 11, 8.5, 1, 8.5)
+          fill('#ffcf72', 14, 8.5, 17.5, 5)
+          fill(ink, 22, 8.5, 1.5, 5)
+          fill('#cdbf97', 13.5, 13.5, 18.5, .5)
         }
       } else {
         for (const x of [2, small ? 21 : 19]) {
-          fill('#ffbf5a', x, small ? 10 : 9, small ? 11 : 13, 6)
-          if (!small) fill(cream, x, 9, 13, 1)
+          fill('#ffbf5a', x, small ? 10 : 8.5, small ? 11 : 13, small ? 6 : 4.5)
+          if (!small) fill(cream, x, 8.5, 13, .5)
         }
       }
     } else {
@@ -129,7 +131,7 @@ export const faceGLSL = `
     }
     if(shut) {
       float c=mod(x-${left}.,${width}.);
-      if(c<${shield.columns[0]}. || c>=${shield.columns[1]}. || row>=${shield.rows[1]}.) return vec4(.043,.09,.118,1.);
+      if(c<${shield.columns[0]}. || c>=${shield.columns[1]}. || row>=${shield.rows[1]}.) return vec4(.043,.09,.118,step(4.,row));
     }
     return texture2D(sheet,vec2(x,512.-y-mod(row,6.))/512.);
   }

@@ -115,4 +115,4 @@ export default define('fence.broken', (press, variant) => {
     c.panel(ink, 0, 0.3, 1, 3.7, 0.5)
   })
   return instance(m.finish())
-})
+}, () => [])

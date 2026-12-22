@@ -670,7 +670,7 @@ function printShop(night: boolean) {
           if(kind==${tile.counterSign}) surface=base*(1.+2.1*fog);
           if(kind==${tile.security} && printUV.x<0. && printUV.y>.41)
             surface=mix(surface,vec3(1.,.73,.36)*(1.+2.1*fog),smoothstep(7.,18.,distanceToEye));
-          if(kind==${tile.rackGlass}) surface=mix(base,vec3(1.,.79,.49)*2.8,smoothstep(20.5,24.,distanceToEye));
+          if(kind==${tile.rackGlass}) surface=mix(base,vec3(1.,.79,.44)*1.25,smoothstep(18.,24.,distanceToEye));
           if(kind==${tile.socket}) surface=texture2D(sheet,printUV).rgb*(1.+.95*fog);
           float edge=vignette(spot);
           // Let silhouettes cut the bank until the very last metres.
