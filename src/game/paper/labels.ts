@@ -67,6 +67,17 @@ export function around(of: Box, w: number, h: number, gap: number, { rings = 4, 
   return out
 }
 
+/** The clear distance between two boxes, 0 where they touch. */
+export const between = (a: Box, b: Box): number => Math.hypot(Math.max(0, b.x - a.x - a.w, a.x - b.x - b.w), Math.max(0, b.y - a.y - a.h, a.y - b.y - b.h))
+
+/** `spots` with what it costs a name to stand nearer to one of `others` than to its own thing: it would be read as theirs. */
+export const plainly = (spots: readonly Spot[], w: number, h: number, of: Box, others: readonly Box[], cost = 40): Spot[] =>
+  spots.map((s) => {
+    const box = { x: s.x, y: s.y, w, h }
+    const own = between(box, of)
+    return others.some((o) => between(box, o) < own + 0.6) ? { ...s, cost: s.cost + cost } : s
+  })
+
 /** Every place a name `w` by `h` may stand within one of `rooms`, on a grid `step` apart; nearest `toward` is best. */
 export function within(rooms: readonly Box[], w: number, h: number, toward: { readonly x: number; readonly y: number }, step = 1.5): Spot[] {
   const out: Spot[] = []

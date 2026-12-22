@@ -11,7 +11,7 @@ import { createServer } from 'vite'
 import { resolve } from 'node:path'
 import type { PaperHandId, ParkPaper } from '../../src/contract/paper.ts'
 import type { Box, Printed, SheetShape } from '../../src/game/paper/sheet.ts'
-import { overlap } from '../../src/game/paper/labels.ts'
+import { between as gap, overlap } from '../../src/game/paper/labels.ts'
 import { onSheet } from '../../src/game/paper/sheet.ts'
 import { paperNamed, paperOf } from './parks.ts'
 import { parkAtTheCut } from '../../src/core/testing/referenceParks.ts'
@@ -35,9 +35,6 @@ page.on('pageerror', (e) => console.log(`page error: ${e.message}`))
 await page.goto(`http://127.0.0.1:${address.port}/tools/paper/sheet.html`)
 await page.waitForFunction(() => window.__paper !== undefined)
 const shapes = await page.evaluate(() => window.__paperShape!)
-
-/** The gap between two boxes, 0 where they touch. */
-const gap = (a: Box, b: Box): number => Math.hypot(Math.max(0, b.x - a.x - a.w, a.x - b.x - b.w), Math.max(0, b.y - a.y - a.h, a.y - b.y - b.h))
 
 function faults(paper: ParkPaper, printed: Printed, shape: SheetShape): string[] {
   const out: string[] = []

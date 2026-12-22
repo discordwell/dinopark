@@ -10,7 +10,7 @@ import type { SpeciesId } from '../../../contract/park.ts'
 import { FB_SPECIES } from '../../../core/data/frontBack.ts'
 import { SPECIES } from '../../../core/data/species.ts'
 import { FONT } from '../fonts/faces.ts'
-import { around, boxesOf, grown, overlap, placeWords, roomsIn, type Ground, type Wish } from '../labels.ts'
+import { around, boxesOf, grown, overlap, placeWords, plainly, roomsIn, type Ground, type Wish } from '../labels.ts'
 import type { Box, PaperHand, PrintedThing, PrintedWord, SheetContext } from '../sheet.ts'
 import { INK, TYPE, linesOf, say, sizeOf, type Set as Setting } from './a/ink.ts'
 import { drawGround, WAY } from './a/ground.ts'
@@ -158,7 +158,10 @@ export const handA: PaperHand = {
     const wishes = names.map(({ id, of, set, plate }): Wish => {
       const m = sizeOf(ctx, set)
       const pad = plate ? 3.4 : 0
-      return { id, w: m.w + 2 * pad, h: m.h + 2 * pad, spots: around(boxes.get(of)!, m.w + 2 * pad, m.h + 2 * pad, 1.4, { rings: 7, step: 2.4, order: plate ? 'above' : id === 'guardPost' ? 'right' : 'below' }) }
+      const [w, h] = [m.w + 2 * pad, m.h + 2 * pad]
+      const own = boxes.get(of)!
+      const others = [...boxes].filter(([key]) => key !== of).map(([, box]) => box)
+      return { id, w, h, spots: plainly(around(own, w, h, 1.4, { rings: 7, step: 2.4, order: plate ? 'above' : id === 'guardPost' ? 'right' : 'below' }), w, h, own, others) }
     })
     const field = grown(SHAPE_A.map, -3)
     const placed = placeWords(wishes, ground, field)
