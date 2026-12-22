@@ -12,10 +12,9 @@ import { reading as readSite } from '../frontback/hand.ts'
 import { buildingsOf, doorOf } from '../frontback/park.ts'
 import { teamSteps } from '../frontback/rules.ts'
 import { createRng } from '../rng.ts'
-import { namesWorn } from './acts.ts'
-import { broodDay } from './hatchery.ts'
+import { broodsDay } from './broods.ts'
 import { herdMonth, rangeLand, suggestedKeep, touching } from './range.ts'
-import { readIsle, takesAt, type IsleReading } from './reading.ts'
+import { readIsle, takesAt } from './reading.ts'
 import { groundOf } from './site.ts'
 import { areaOf, withArea, type Area, type Happened, type Isle, type LetterOutcome, type Range } from './state.ts'
 import { wishNow } from './wishes.ts'
@@ -34,7 +33,7 @@ export function passDay(isle: Isle): Passed {
   const takesM = takesAt(r, isle.guests) / CLOCK.days, costsM = r.costsM / CLOCK.days
   let next: Isle = { ...isle, day, guests, cashM: isle.cashM + takesM - costsM, sofar: { takesM: isle.sofar.takesM + takesM, costsM: isle.sofar.costsM + costsM } }
   next = breakouts(next, happened)
-  next = broods(next, r, happened)
+  next = broodsDay(next, happened)
   if (day % CLOCK.days === 0) next = monthEnd(next, happened)
   next = letters(next, happened)
   next = wishes(next, happened)
@@ -68,13 +67,6 @@ function breakouts(isle: Isle, happened: Happened[]): Isle {
     }
   }
   return billM > 0 ? { ...isle, cashM: isle.cashM - billM, sofar: { ...isle.sofar, costsM: isle.sofar.costsM + billM } } : isle
-}
-
-/** Eggs laid and warmed, the young a day older. */
-function broods(isle: Isle, r: IsleReading, happened: Happened[]): Isle {
-  let next = isle
-  for (const a of r.areas) if (a.brood) next = withArea(next, broodDay(a.area, a.brood, isle.seed, namesWorn(next), happened))
-  return next
 }
 
 function monthEnd(isle: Isle, happened: Happened[]): Isle {
