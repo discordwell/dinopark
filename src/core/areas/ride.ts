@@ -1,0 +1,136 @@
+/**
+ * The stables' riding loop (R252): a way the player draws out of one gate and home by the other. What it passes makes
+ * its worth: each different sight within RIDE.sightCells counts once, a short loop is a short ride, and each place a
+ * path or a lane crosses it takes some of its riders. Animals the grooms can reach carry them, so many a month each.
+ */
+import { HEART, RIDE, type HeartId } from '../data/areas.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import { KIND, N, cellOf, cheb, isLane, isPath, isSolid, penEnds, sideOf, xOf, yOf } from '../frontback/park.ts'
+import { keeperSteps } from '../frontback/rules.ts'
+import { beside } from './range.ts'
+import type { Area } from './state.ts'
+
+export interface RideGates { readonly out: number; readonly home: number }
+export function rideGates(heart: HeartId): RideGates | null {
+  const r = HEART[heart].ride
+  return r ? { out: cellOf(r.out[0], r.out[1]), home: cellOf(r.in[0], r.in[1]) } : null
+}
+
+/** Cells a loop may not enter: a ridge, a pen, a range, a building. It crosses paths, lanes and shallow water. */
+const shut = (area: Area, c: number): boolean => area.site.terrain[c] === 'ridge' || isSolid(area.site.kind[c]!)
+
+/**
+ * The way from the line's end to `to`: the shortest that goes round what stands and round the line itself, turning
+ * little and keeping off paths and lanes where it can. Null when there is none.
+ */
+export function rideOn(area: Area, line: readonly number[], to: number): number[] | null {
+  const from = line[line.length - 1]
+  const gates = rideGates(area.id)
+  if (from === undefined || !gates || to < 0 || shut(area, to) || line.includes(to)) return null
+  const own = new Set(line)
+  const cost = new Float64Array(N).fill(Infinity)
+  const prev = new Int32Array(N).fill(-1)
+  const done = new Uint8Array(N)
+  cost[from] = 0
+  for (;;) {
+    let at = -1
+    for (let c = 0; c < N; c++) if (!done[c] && cost[c]! < Infinity && (at < 0 || cost[c]! < cost[at]!)) at = c
+    if (at < 0 || at === to) break
+    done[at] = 1
+    for (const n of beside(at)) {
+      if (done[n] || own.has(n) || shut(area, n) || (n === gates.home && to !== gates.home)) continue
+      const k = area.site.kind[n]!
+      const turn = prev[at]! >= 0 && n - at !== at - prev[at]! ? 0.05 : 0
+      const c = cost[at]! + 1 + turn + (k !== KIND.free ? 3 : 0) + (area.site.terrain[n] === 'water' ? 1 : 0)
+      if (c < cost[n]! - 1e-9) { cost[n] = c; prev[n] = at }
+    }
+  }
+  if (cost[to] === Infinity) return null
+  const out: number[] = []
+  for (let c = to; c !== from; c = prev[c]!) out.push(c)
+  return out.reverse()
+}
+
+/** A line is a loop: it begins at the gate out, ends at the gate home, runs from cell to cell and never over itself. */
+export function isLoop(area: Area, line: readonly number[]): boolean {
+  const g = rideGates(area.id)
+  if (!g || line.length < 2 || line[0] !== g.out || line[line.length - 1] !== g.home) return false
+  if (new Set(line).size !== line.length) return false
+  return line.every((c, i) => !shut(area, c) && (i === 0 || beside(line[i - 1]!).includes(c)))
+}
+
+export type Sight = SpeciesId | 'herd' | 'hunt' | 'water' | 'woods' | 'rocks'
+export interface SightSeen { readonly sight: Sight; readonly cell: number }
+
+/** What a line passes, each once, in the order it comes to them, with the cell it is seen at. */
+export function sightsOf(area: Area, line: readonly number[]): SightSeen[] {
+  const out: SightSeen[] = []
+  const have = new Set<Sight>()
+  const add = (sight: Sight, cell: number): void => { if (!have.has(sight)) { have.add(sight); out.push({ sight, cell }) } }
+  const r = RIDE.sightCells
+  const animals = new Map<number, Sight>()
+  for (const p of area.site.pens) animals.set(p.id, p.species)
+  for (const g of area.ranges) {
+    if (g.prey) animals.set(g.id, 'herd')
+    if (g.pack && (g.pack.n >= 2 || !g.prey)) animals.set(g.id, 'hunt')
+  }
+  for (const c of line) {
+    for (let y = yOf(c) - r; y <= yOf(c) + r; y++) {
+      for (let x = xOf(c) - r; x <= xOf(c) + r; x++) {
+        const n = cellOf(x, y)
+        if (n < 0) continue
+        const t = area.site.terrain[n]
+        // Woods and rocks are seen from beside them; an animal and water from a cell further off.
+        if (t === 'water') add('water', n)
+        if (cheb(n, c) <= 1 && t === 'forest') add('woods', n)
+        if (cheb(n, c) <= 1 && t === 'ridge') add('rocks', n)
+        if (area.site.kind[n] === KIND.pen) {
+          const a = animals.get(area.site.owner[n]!)
+          if (a) add(a, n)
+          const range = area.ranges.find((q) => q.id === area.site.owner[n])
+          if (range?.prey && range.pack) add('herd', n)
+        }
+      }
+    }
+  }
+  return out
+}
+
+export interface RideReading {
+  readonly cells: number
+  readonly sights: readonly SightSeen[]
+  readonly crossings: number
+  /** Riders a month who want it, and the most the saddled animals carry. */
+  readonly wanted: number
+  readonly saddles: number
+  /** The pens whose animals the grooms can reach, by id. */
+  readonly saddled: readonly number[]
+  readonly feeM: number
+}
+
+/** The animals the grooms reach along the lanes, and the riders they carry a month. */
+export function saddlesOf(area: Area): { readonly pens: readonly number[]; readonly riders: number } {
+  if (!HEART[area.id].ride) return { pens: [], riders: 0 }
+  const steps = keeperSteps(area.site)
+  let riders = 0
+  const pens: number[] = []
+  for (const p of area.site.pens) {
+    const carries = RIDE.saddles[p.species], back = penEnds(p).back
+    if (!carries || back < 0 || steps[back]! < 0 || steps[back]! > RIDE.reach) continue
+    pens.push(p.id)
+    riders += carries
+  }
+  return { pens, riders }
+}
+
+/** A loop, or the line drawn so far, read. */
+export function readRide(area: Area, line: readonly number[]): RideReading {
+  const sights = sightsOf(area, line)
+  const crossings = line.filter((c) => isPath(area.site.kind[c]!) || isLane(area.site.kind[c]!)).length
+  const n = Math.min(sights.length, RIDE.sightsMost)
+  const long = Math.min(1, Math.max(0, (line.length - RIDE.least / 2) / (RIDE.full - RIDE.least / 2)))
+  const wanted = line.length < RIDE.least ? 0 : (RIDE.base + RIDE.sight * n) * (0.4 + 0.6 * long) * Math.max(0.2, 1 - RIDE.crossing * crossings)
+  const s = saddlesOf(area)
+  return { cells: line.length, sights, crossings, wanted, saddles: s.riders, saddled: s.pens, feeM: RIDE.feeM + RIDE.sightFeeM * n }
+}
+export const penSpan = (species: SpeciesId): number => sideOf(species)

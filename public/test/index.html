@@ -32,6 +32,8 @@
 <h2>Play the game</h2>
 <!-- The owner, 2026-12-22: "The days should happen kinda like roller coaster tycoon until they're interrupted". -->
 <p><a href="../?day=run" title="?day=run"><b>Play from the first screen</b></a>: the game as it is being built, from its first screen to wherever it ends today. The days run by themselves: <kbd>Space</kbd> pauses, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> set the speed, and you can build at any time. It is saved in this browser apart from the game at the plain address; a reload offers to continue it.</p>
+<!-- The owner, 2026-12-22: "the island is much larger ... basically the precon zone + built zoo per area". -->
+<p><a href="../?areas=1" title="?areas=1"><b>Play the new island</b></a>: nine areas joined by roads, three of them with their middle ready built (the landing, the stables, the open range); build your own zoo around each. It is not yet joined to the zoo above. Or see one <a href="../?areas=1&amp;seed=2&amp;months=30" title="?areas=1&amp;seed=2&amp;months=30">thirty months on</a>.</p>
 
 <h2>The attack on a prebuilt park</h2>
 <p>Three reference parks, each built under the new rules by one of the core's scripted players (the optimiser and the careful player) and kept at the moment this build cuts to the night: the IPO's cut, inside the Ice Age project. The night adds what its rules need (stations, a control room) beside the walk; the line under the table says what it adds to each.</p>
@@ -108,17 +110,9 @@
 <p>The new first half as one game, as it will be once the island replaces rounds 4 to 6: the game from its first screen, the zoo's three rounds as you play them now, then the move where the Ministry's round would begin, on your own zoo, then the island with the animals you carried, to the island's cut, the night over it and the morning after on the island. One page, no reload. It is saved apart from the game at the plain address, and a reload goes on where you were. A run the plain game saved in its rounds 4 to 6, with none of this page's own, opens here on the island at the lease with the zoo it holds (the plain game's save is left as it was).</p>
 <table>
   <tr><th>Link</th><th>What it does</th></tr>
-  <tr><td><a href="../?day=run" title="?day=run">The zoo that runs</a></td><td>One clock from the first morning: guests come and go while you build. Space pauses, 1, 2 and 3 set the speed. Saved apart from every other run. <code>&amp;park=compact</code> opens a test park on the same clock.</td></tr>
+  <tr><td><a href="../?day=run" title="?day=run">The zoo that runs</a></td><td>One clock from the first morning: guests come and go while you build. Space pauses, 1, 2 and 3 set the speed. A small escape stops it: the chair turns to the control screen (drag a unit's card, or the unit itself, to where it is wanted) and turns back. Saved apart from every other run. <code>&amp;park=compact</code> opens a test park on the same clock.</td></tr>
+  <tr><td><a href="../?day=run&amp;park=compact&amp;escape=hunter" title="?day=run&amp;park=compact&amp;escape=hunter">One kind of escape</a></td><td>compact, <code>sprawling</code> or <code>exposed</code> with one escape after another of the kind named: <code>first</code>, <code>hunter</code>, <code>runner</code>, <code>pair</code>, <code>rain</code>, <code>large</code> or <code>two</code>.</td></tr>
   <tr><td><a href="../?day=island" title="?day=island">The zoo, the move, the island</a></td><td>A new run on a site of its own, or the one saved. <code>seed=</code> picks the site.</td></tr>
-</table>
-
-<!-- lane/desk, 2026-12-20: prototype 2 of docs/design/09 section 7 (R188): the response screen and the chair's move. -->
-<h2>The zoo, breakouts answered by hand</h2>
-<p>The zoo as at the plain address, but each breakout is answered on a screen of its own (docs/design/09 section 7): the units, the toggle and Evacuate; a unit dragged onto an animal or onto ground. Its first breakout comes on Series A's first day. Saved nowhere: a reload starts again.</p>
-<table>
-  <tr><th>Link</th><th>What it does</th></tr>
-  <tr><td><a href="../?desk=1" title="?desk=1">From the first screen</a></td><td>A new run on a site of its own. <code>seed=</code> picks the site.</td></tr>
-  <tr><td><a href="../?park=compact&amp;desk=1" title="?park=compact&amp;desk=1">compact, in the builder</a></td><td>The reference park with stations and a pad (all three units); run a day until a breakout comes.</td></tr>
 </table>
 
 <h2>The move</h2>
@@ -133,6 +127,16 @@
 <table>
   <tr><th>Link</th><th>What it does</th></tr>
   <tr><td><a href="../?island=1&amp;seed=1" title="?island=1&amp;seed=1">The island, from the landing</a></td><td>Seed 1's island at month 0; past its cut, the night over it and the morning after, saved nowhere. <code>seed=</code> picks another.</td></tr>
+</table>
+
+<h2>The island of areas</h2>
+<p>The larger island (docs/design/10 section 7): nine areas joined by roads, three of them with what stands at their middle ready built. The days run by themselves: space stops them, 1 to 3 set their pace. Wheel out for the whole island and in on an area; build in each with the zoo's hands, fence open range, draw the stables' riding loop.</p>
+<table>
+  <tr><th>Link</th><th>What it does</th></tr>
+  <tr><td><a href="../?areas=1" title="?areas=1">The island of areas, from the landing</a></td><td>Saved in this browser apart from every other run; a reload offers to continue it. <code>seed=</code> opens a new one on that land.</td></tr>
+  <tr><td><a href="../?areas=1&amp;seed=2&amp;months=30" title="?areas=1&amp;seed=2&amp;months=30">Thirty months on</a></td><td>Seed 2's island as a scripted player builds it, saved nowhere. <code>months=</code> says how far.</td></tr>
+  <tr><td><a href="../?areas=1&amp;seed=2&amp;months=30&amp;cut=stables&amp;way=map" title="?areas=1&amp;seed=2&amp;months=30&amp;cut=stables&amp;way=map">The night on its stables</a></td><td>The map's night on one area as it was built. <code>cut=</code> is <code>landing</code>, <code>stables</code> or <code>safari</code>.</td></tr>
+  <tr><td><a href="../?areas=1&amp;cut=landing&amp;attack=door&amp;way=map" title="?areas=1&amp;cut=landing&amp;attack=door&amp;way=map">The landing</a>, <a href="../?areas=1&amp;cut=stables&amp;attack=door&amp;way=map" title="?areas=1&amp;cut=stables&amp;attack=door&amp;way=map">the stables</a>, <a href="../?areas=1&amp;cut=safari&amp;attack=door&amp;way=map" title="?areas=1&amp;cut=safari&amp;attack=door&amp;way=map">the open range</a></td><td>The map's night, from the door, on the island you last built in this browser. With none saved, on the land as it is sold.</td></tr>
 </table>
 
 <h2>Other pages</h2>

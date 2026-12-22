@@ -76,6 +76,8 @@ bullets." And: "it's too goofy and not horror enough."
 - **The revolver.** His: "I'm inclined to say that your pistol is a dirty harry magnum revolver." Six chambers, one
   heavy double-action gun, long to reload, loud enough to be a decision. What is left is counted by the player; the
   cylinder can be swung out and looked at, which takes both hands and time.
+  Nothing may print how, so taking it up shows it (R271): it lies open on the guard post's counter with its rounds beside
+  it, the hands load the six one by one, shut it, and bring the sights to the eye once before the player has it.
 - **Voices.** The radio and the player speak aloud; written lines are a setting, off by default.
 - **Horror.** The day may smile; the night may not. Animals are animals: low, still, wet, more often heard and half seen
   than shown, never posing. Colour is spent on one thing at a time. What the day made cheerful is what frightens:
@@ -93,7 +95,7 @@ mode) or the big one".
 - One clock, from the zoo's first morning to the break: guests walk in and out, animals eat, money moves, parties'
   dates come nearer, and the player builds all the while. Pause and three speeds. No button runs a day.
 - **A small escape interrupts.** The view pulls back from the builder: it was a monitor. The chair turns to the control
-  screen, a small real-time fight with keepers, a station's team and a helicopter (09 section 7; built as `?desk=1`),
+  screen, a small real-time fight with keepers, a station's team and a helicopter (09 section 7; built, [round-13/one-day.md](round-13/one-day.md)),
   and turns back. It foreshadows without telling.
 - **The big one** comes the same way and does not turn back.
 

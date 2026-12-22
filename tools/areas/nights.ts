@@ -1,0 +1,25 @@
+// The night cut on each heart of scripted islands: that a level comes of it, what lives in it, and that the plain night's
+// scripted runner gets to its end. node tools/areas/nights.ts [seeds, 1,2,3] [months] [--play]
+import { cutArea } from '../../src/core/areas/night.ts'
+import { playIsle } from '../../src/core/areas/play.ts'
+import { newArea } from '../../src/core/areas/site.ts'
+import { areaOf } from '../../src/core/areas/state.ts'
+import { withWay } from '../../src/core/breach/mapNight.ts'
+import { HEARTS } from '../../src/core/data/areas.ts'
+import { landingZoo } from '../../src/game/island/islandStart.ts'
+
+const seeds = (process.argv[2] ?? '1,2,3').split(',').map(Number), months = Number(process.argv[3] ?? 30)
+for (const seed of seeds) {
+  let isle = playIsle(seed, landingZoo(seed), 'sensible', months).isle
+  for (const h of HEARTS) if (!areaOf(isle, h)) isle = { ...isle, areas: [...isle.areas, newArea(seed, h, 0)] }
+  for (const h of HEARTS) {
+    try {
+      const cut = cutArea(isle, h)!
+      const l = cut.act.level
+      const kinds = [...new Set(l.packs.map((p) => p.species))].map((s) => `${l.packs.filter((p) => p.species === s).reduce((n, p) => n + p.count, 0)} ${s}`).join(', ')
+      let map = 'map night ok'
+      try { const w = withWay(cut.act, 'map'); map = `map night: ${w.level.way ? 'laid' : 'none'}` } catch (e) { map = `map night FAILS: ${(e as Error).message}` }
+      console.log(`seed ${seed} ${h.padEnd(8)} jobs ${l.relays.length}, stations ${l.stations.length}, animals ${l.animals.length}, packs ${l.packs.length} (${kinds}), supplied ${cut.supplied.map((s) => s.what).join(',') || 'nothing'}; ${map}`)
+    } catch (e) { console.log(`seed ${seed} ${h}: FAILS ${(e as Error).message}`) }
+  }
+}

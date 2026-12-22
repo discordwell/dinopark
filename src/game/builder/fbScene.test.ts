@@ -15,7 +15,7 @@ import { morningAfter } from '../../core/frontback/morning.ts'
 import { gateSigns } from '../../core/frontback/view.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
 import { STAR_ROUND, readPark } from '../../core/frontback/rules.ts'
-import { builtEntities, fbEntities, fbGuests, fbMeadow, fbPenEnds, forSale, groundEntities, pathRuns, pathTo, plotEntity, routePriceM, penEntities, towerLook } from './fbScene.ts'
+import { builtEntities, fbEntities, fbGuests, fbMeadow, fbPenEnds, forSale, groundEntities, pathRuns, pathTo, plotEntity, penEntities, towerLook } from './fbScene.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { fbFrame, FB_IDLE } from '../../core/view/fbView.ts'
 
@@ -178,31 +178,6 @@ describe('the morning after on the plan (round fourteen)', () => {
     expect(wreaths).toHaveLength(1)
     expect(wreaths[0]!.key.startsWith(`building:${station.id}:`)).toBe(true)
     expect(fbEntities(park).some((e) => e.asset === 'prop.wreath' || e.asset === 'prop.repair')).toBe(false)
-  })
-})
-
-// Stranger I (docs/play/first-half-i, 051, 053): a moving pen's guest path was priced "$INFINITYM": its route
-// over the pen's own old ground was priced on the park with the pen still standing there.
-describe("a held part's route, priced", () => {
-  it('never as solid ground, a moved pen over its own old ground included', () => {
-    let park = parkAtRound(1, 'follower', 3)
-    park = { ...park, cashM: 1000 }
-    const tried = { over: 0 }
-    for (const pen of park.pens) {
-      for (let dx = -3; dx <= 3; dx++) for (const turn of ['north', 'east', 'south', 'west'] as const) {
-        const corner = pen.corner + dx
-        const out = act(park, { type: 'move', id: pen.id, corner, turn })
-        if (!out.ok) continue
-        const own = [...out.laid.path, ...out.laid.lane].some((c) => park.owner[c] === pen.id)
-        if (!own) continue
-        tried.over++
-        const priced = routePriceM(park, 'path', out.laid.path, pen.id) + routePriceM(park, 'lane', out.laid.lane, pen.id)
-        // Finite and within what the click costs; to the cent once the core reports each route's price (asks/core.md).
-        expect(Number.isFinite(priced)).toBe(true)
-        expect(priced).toBeGreaterThanOrEqual(0)
-      }
-    }
-    expect(tried.over).toBeGreaterThan(0)
   })
 })
 

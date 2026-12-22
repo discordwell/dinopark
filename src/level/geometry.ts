@@ -153,6 +153,9 @@ export function gateInside(park: ParkState, pen: ParkState['pens'][number]): Doo
  * `fences`: the night's fence of a ground where it differs from the park's (R149): the ground's cells beside which
  * its fence stands broken open (none: it holds whole); a ground not in it is fenced as the park reads it.
  */
+/** Metres of paving round a building of an area's heart, inside its cells. */
+const STAND_PAVING = 6
+
 export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellWorldMetres: number, fences: ReadonlyMap<number, ReadonlySet<SiteCell>> = new Map()): LevelGeometry {
   const m = cellWorldMetres
   const W = LEVEL_WORLD
@@ -247,6 +250,13 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
       else wall(`${kind}:wall:${n}`, a, b, W.wallThickness, true)
     }
   }
+  // home/areas (R253): a building of an area's heart, or a resort, is solid where it is drawn: its cells less the paving round it.
+  for (const s of park.stands ?? []) {
+    if (s.walls !== 'solid' && s.walls !== 'rooms') continue
+    const inset = STAND_PAVING
+    box(`stand:${s.key}`, { x: s.x * m + inset, z: s.y * m + inset }, { x: (s.x + s.w) * m - inset, z: (s.y + s.d) * m - inset }, true)
+  }
+
   // r74: buildings block, all but the door cell, which is walled with a doorway toward its door. R39:
   // the command centers you did not sit in are buildings as the one you did.
   const doors = buildingDoors(park)

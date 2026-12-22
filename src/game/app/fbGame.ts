@@ -6,7 +6,7 @@
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { ROUNDS } from '../../core/data/frontBack.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
-import type { Answer, Response } from '../../core/frontback/day.ts'
+import type { Answer } from '../../core/frontback/day.ts'
 import { TURNS, penEnds, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { placing } from '../../core/frontback/view.ts'
 import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
@@ -87,24 +87,9 @@ export interface FbOptions {
   readonly watch?: boolean
   /** While watched: the pixels at the window's left and top the page over it keeps (the move's chat; its bar and captions); the zoo is framed beside and below them. */
   readonly watchRoom?: () => WatchRoom
-  /** The response screen, on the test page's `?desk=1` only. */
-  readonly desk?: DeskOpen
   /** R263: the park's ground with height, on the test page's `&night=one` only (builder/dayLand.ts). */
   readonly land?: DayLand
 }
-
-/**
- * The response screen (the test page's `?desk=1`; src/game/desk/deskScreen.ts, loaded by main.ts behind that switch):
- * opened at a siren in place of its card and moved on first in each frame. It answers the siren as the move back begins;
- * the builder's own clock is held while it `holds()`, so the builder's picture at the end of the move is the one carried
- * in it, and it is closed when its frame says so. `rendered()` follows each frame's render (the move's stills).
- */
-export type DeskOpen = (
-  host: { readonly stage: Stage; readonly overlay: HTMLElement; screenAt(cell: number): { x: number; y: number } | null },
-  park: FbPark,
-  pen: number,
-  answer: (response: Response) => void,
-) => { frame(seconds: number): 'open' | 'closed'; holds(): boolean; rendered(): void; dispose(): void }
 
 /** A ghost as a frame draws it: what is in hand turned as it is (handKey), and the corner it stands on. */
 interface Ghost {
@@ -311,20 +296,11 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   let shown: Ghost | null = null
   /** Seconds watched, for the days the move's zoo runs (options.watch). */
   let watched = 0
-  /** The response screen while a siren is answered on it (options.desk). */
-  let desk: ReturnType<DeskOpen> | null = null
   /** The page's clock, and when the advisor says Esc (after the first building left in hand); -1 once said. */
   let clock = 0
   let escAt: number | null = null
   let lastHand: ReturnType<FbHooks['hand']> = { hover: null, corner: null, drawn: null, ok: null, refusal: null, turn, spoils: 0, gain: null }
   const draw = (seconds: number): void => {
-    // First, so a response answered on this frame is drawn in the builder already: not its siren's card for a frame.
-    if (desk && desk.frame(seconds) === 'closed') {
-      desk.dispose()
-      desk = null
-    }
-    // The builder's own seconds: none while the response screen holds it.
-    const own = desk?.holds() ? 0 : seconds
     const building = flow.beat.kind === 'build'
     const pointer = screen.hover()
     if (pointer !== builtUnder) builtUnder = null
@@ -334,17 +310,16 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     const ghost: Ghost | null = building && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
     const hand = (): ReturnType<FbHooks['hand']> => ({ hover, corner: frame.hand?.corner ?? null, drawn: shown?.corner ?? null, ok: frame.hand ? frame.hand.preview.ok : null, refusal: frame.hand && !frame.hand.preview.ok ? JSON.stringify(frame.hand.preview.refusal) : null, turn, spoils: frame.hand?.preview.ok ? frame.hand.preview.spoiledBy.length + viewsSpoiled(park, frame.hand.preview, held?.kind === 'moving' ? held.id : null).length : 0, gain: frame.hand?.preview.ok ? shownGain(park, frame.hand.preview) : null })
     lastHand = hand()
-    watched += own
+    watched += seconds
     const t = options.watch ? (watched / FB_VIEW.daySeconds) % 1 : flow.beat.kind === 'day' ? flow.beat.t : flow.beat.kind === 'closing' ? 1 : 0
     const guests = options.watch || flow.beat.kind === 'day' || flow.beat.kind === 'closing' ? fbGuests(park, t * FB_VIEW.daySeconds) : []
     const phase: FbPhase = options.watch ? { kind: 'day', t } : phaseOf(flow.beat)
-    screen.draw({ park, frame, phase, inspecting, guests, held: building ? held : null, turn, naming: inspecting === null ? null : naming, morning: flow.steps.at(-1)?.kind === 'night' }, own)
+    screen.draw({ park, frame, phase, inspecting, guests, held: building ? held : null, turn, naming: inspecting === null ? null : naming, morning: flow.steps.at(-1)?.kind === 'night' }, seconds)
     sound?.frame({ flow, held: building ? held : null, turn, hover, ok: lastHand.ok, inspecting, line: frame.line, screenAt: screen.screenAt, lost: screen.lostOpen() })
     if (gpuBehind()) return
     // The frame sent last is finished: it is the picture on screen now.
     shown = sent
     stage.render()
-    desk?.rendered()
     sent = ghost
     if (gl instanceof WebGL2RenderingContext) {
       drawing = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
@@ -358,11 +333,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   /** The clock moves `seconds` on: the flow, then the screen, by the same step (the page's frames and the hooks' step alike). */
   const advance = (seconds: number): void => {
     clock += seconds
-    take(flowTick(flow, desk?.holds() ? 0 : seconds))
-    // A siren on the test page's `?desk=1`: the response screen takes it in place of its card.
-    if (options.desk && !desk && flow.beat.kind === 'day' && flow.beat.waiting) {
-      desk = options.desk({ stage, overlay, screenAt: (c) => screen.screenAt(c) }, flow.park, flow.beat.waiting.pen, (response) => take(flowAnswer(flow, response)))
-    }
+    take(flowTick(flow, seconds))
     draw(seconds)
     // Said after the frame, so a long step (a check's) does not spend the line's seconds before it is seen.
     if (escAt !== null && escAt >= 0 && clock >= escAt) {
@@ -415,7 +386,6 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     hooks,
     dispose() {
       cancelAnimationFrame(raf)
-      desk?.dispose()
       options.land?.dispose()
       if (drawing && gl instanceof WebGL2RenderingContext) gl.deleteSync(drawing)
       sound?.dispose()
