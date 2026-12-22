@@ -155,7 +155,12 @@ went by road to the landing, Marrow to the stables to be ridden, Puddle to a buy
 
 **Second sitting: seed 2, from month 20 of a scripted island.** It opened on a puzzle nobody had set: "Rusty can see Puddle", and
 Puddle's nest had stood empty for six months. Moving Rusty behind the keepers' yard for $3M started it. Two months later the young
-of that pair hid from Gravel, who had a line of sight to one corner of the yard past the incubator hall; a station in the gap ended it.
+of that pair hid from Gravel, who had a line of sight to one corner of the yard past the incubator hall; a station in the gap ended it. Played to month 30, with a second yard, a triceratops for the west and a
+violet-backed gallimimus sent to the stables. It ended with $80M and no square of five for a tyrannosaur: a hatchery whose paths and
+lanes were let wander has to be pulled about before it can be made dearer.
+
+Together that is twenty months of the island's clock and not the thirty asked for; the first ten were played on three builds
+earlier than the last, and the scripted players had the other hours.
 
 Unclear or dull, and mended:
 

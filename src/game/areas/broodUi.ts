@@ -45,7 +45,7 @@ export function youngCard(a: AreaReading, key: number, close: string): string {
   const v = y.young, s = youngSays(y, a.brood!.watched === null ? '' : whoIs(a, a.brood!.watched)), coat = coatSays(v.coat)
   return `<div class="h"><div class="ic">${animalHead(v.species, v.coat)}</div><input data-young="${key}" maxlength="8" value="${esc(v.name)}" aria-label="Name" spellcheck="false">${close}</div>` +
     `<div>${animalName(v.species).replace(/^./, (c) => c.toUpperCase())}, of ${esc(v.parents[0])} and ${esc(v.parents[1])}${coat ? `: ${esc(coat)}` : ''}.</div>` +
-    `<div class="r"><span class="${tone(s)}">${esc(s.text)}</span></div><div class="n">${Math.round(y.guests)} guests a month come for it</div>` +
+    `<div class="r"><span class="${tone(s)}">${esc(s.text)}</span></div><div class="n">${Math.round(y.guests) === 1 ? 'One guest a month comes' : `${Math.round(y.guests)} guests a month come`} for it</div>` +
     (y.calls === null ? '' : `<div class="good">${esc(whoIs(a, y.calls))} calls to it from the fence.</div>`) +
     `<div class="r">${FB_PLAYERS.coats.filter((c): c is Coat => c in coatInk).map((c) => `<button class="coat${v.coat?.split('+')[0] === c ? ' on' : ''}" data-a="paintYoung" data-id="${key}" data-v="${c}" style="background:${coatInk[c]}" aria-label="${c}"></button>`).join('')}</div>` +
     `<div class="r"><button data-a="crateYoung" data-id="${key}" ${y.grown ? '' : 'disabled'} title="To stand here, or in another area by road">Stand it in a pen</button><button data-a="sellYoung" data-id="${key}" ${y.grown ? '' : 'disabled'}>Sell +${money(y.sellsM)}</button></div>`
