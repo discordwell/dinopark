@@ -38,6 +38,8 @@ export interface RunSound {
 const CELLS = latticeCells(FB_SOUND.viewStride)
 /** The till is heard at most this often: money comes in all day. */
 const TILL_SECONDS = 9
+/** And one animal calling to its platform. */
+const CALL_SECONDS = 8
 const cue = (sound: SoundName, volume = 1): SoundCue => ({ sound, at: null, volume })
 const STAMP = { met: 'verdict.met', late: 'verdict.late', bridge: 'verdict.bridge', missed: 'verdict.missed' } as const
 
@@ -47,7 +49,7 @@ export function createRunSound(headless: boolean): RunSound | null {
   const mute = mountMute(player)
   let last: { park: FbPark; hand: FbHand } | null = null
   let framed: Framed | null = null
-  let lookedAt = -Infinity, handAt = -Infinity, advisorAt = -Infinity, tillAt = -Infinity
+  let lookedAt = -Infinity, handAt = -Infinity, advisorAt = -Infinity, tillAt = -Infinity, calledAt = -Infinity
   const asked: SoundCue[] = []
   const later: { cue: SoundCue; due: number }[] = []
   return {
@@ -92,7 +94,12 @@ export function createRunSound(headless: boolean): RunSound | null {
       player.play(cues, null, { ...scene, guests: n.paused ? 0 : Math.round(n.inside / FB_SOUND.perWalker) })
     },
     play: (sound, volume = 1) => void asked.push(cue(sound, volume)),
-    call: (by, x, z) => void asked.push({ sound: 'animal.call', at: { x, y: 2, z }, volume: 0.5, by }),
+    call(by, x, z) {
+      const now = performance.now() / 1000
+      if (now - calledAt < CALL_SECONDS) return
+      calledAt = now
+      asked.push({ sound: 'animal.call', at: { x, y: 2, z }, volume: 0.4, by })
+    },
     dispose() {
       mute.remove()
       player.dispose()

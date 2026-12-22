@@ -7,6 +7,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { FB_FENCE, FB_SPECIES, MOVE, NOVELTY, ROUNDS, type PartyId } from '../data/frontBack.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { RUN_CLOCK, RUN_ESCAPE, RUN_OFFERS } from '../data/running.ts'
+import { act } from '../frontback/actions.ts'
 import { isPath, penById, type FbPark } from '../frontback/park.ts'
 import { reading } from '../frontback/hand.ts'
 import { monthsLeft, stageOf } from '../frontback/move.ts'
@@ -21,7 +22,7 @@ import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { towerCard, viewsSpoiled, type FbFrame, type HandFrame, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { CARD_WORDS, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, REFUSED_WHY, SHORT_DRAW, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { CARD_WORDS, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, RAIL_SAYS, REFUSED_WHY, SHORT_DRAW, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -340,6 +341,8 @@ export interface AnimalView {
   readonly fence: { readonly priceM: number; readonly affordable: boolean } | null
   readonly tower: TowerCard
   readonly towerWanted: boolean
+  /** Guests a day the tower on offer would bring. */
+  readonly towerBrings: number
   readonly moveM: number
   readonly sellM: number
 }
@@ -353,13 +356,18 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
   const looking = run.parties.filter((q) => q.doing === 'look' && q.pen === pen)
   // One of them speaks for as long as he looks.
   const [first] = looking
+  // Of a pen that lacks something they say so; else what they see it do.
+  const lines = doing?.there && says.held.icon !== 'eye' ? RAIL_SAYS[doing.what] : []
+  const quote = first ? (lines.length ? lines[first.id % lines.length]!(p.name) : guestSays(run, first).text) : null
+  const tower = towerCard(run.park, pen)
+  const built = tower.offer ? act({ ...run.park, cashM: 1e6 }, { type: 'tower', id: pen }) : null
   const fenceM = FB_FENCE.electric.priceM - FB_FENCE[p.fence].priceM
   return {
     pen, name: p.name, species: p.species, coat: p.coat ?? null, does: doing ? (doing.there ? null : GOING_SAYS[doing.what]) ?? DOING_SAYS[doing.what] : '', stars: sign?.stars ?? 0,
-    count: CARD_WORDS.rail(looking.reduce((n, q) => n + q.size, 0), says.count), held: says.held, quote: first ? guestSays(run, first).text : null,
+    count: CARD_WORDS.rail(looking.reduce((n, q) => n + q.size, 0), says.count), held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
     fence: p.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM: fenceM, affordable: fenceM <= cash } : null,
-    tower: towerCard(run.park, pen), towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
+    tower, towerBrings: built?.ok ? Math.round(drawsOf(built.park) - drawsOf(run.park)) : 0, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
     moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare,
   }
 }

@@ -18,15 +18,15 @@ import { esc, money } from '../builder/panels.ts'
 const CSS = `
 .run-ask{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:586px;color:#123849;font:15px Arial,sans-serif;pointer-events:none}
 .run-ask .strip{position:relative;height:52px;box-shadow:1px 4px 0 #03263355;pointer-events:auto;cursor:pointer}
-.run-ask .strip>svg{position:absolute;inset:0;width:100%;height:100%}
-.run-ask .strip>*{position:absolute;white-space:nowrap}
+.run-ask .sheet{position:absolute;inset:0}
+.run-ask .sheet>svg{position:absolute;inset:0;width:100%;height:100%}
+.run-ask .sheet>*{position:absolute;white-space:nowrap}
 .run-ask .seal{left:10px;top:5px;width:42px;height:42px}
 .run-ask .seal svg{width:100%;height:100%;display:block}
 .run-ask strong{left:60px;top:6px;font:700 16px Georgia,serif}
 .run-ask .says{left:60px;top:27px;font-size:15px}
 .run-ask .says.shut{color:#b3261e;font-weight:700;font-size:13px;max-width:285px;white-space:normal;line-height:1.05;top:24px}
 
-.run-ask .says.two{font-size:13px;max-width:285px;white-space:normal;line-height:1.05;top:24px}
 .run-ask .guests{left:351px;top:11px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:21px;font-variant-numeric:tabular-nums}
 .run-ask .guests svg{width:24px;height:22px}
 .run-ask .guests span{font-size:75%;color:#45616a;font-weight:600}
@@ -218,6 +218,10 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
   const ask = Object.assign(document.createElement('div'), { className: 'run-ask' })
   const strip = Object.assign(document.createElement('div'), { className: 'strip' })
   strip.setAttribute('role', 'status')
+  // The stamp is on a sheet of its own: the strip is written again with every guest, and it fell anew each time.
+  const words = document.createElement('div'), mark = document.createElement('div')
+  words.className = mark.className = 'sheet'
+  strip.append(words, mark)
   const cal = document.createElement('div')
   const why = Object.assign(document.createElement('div'), { className: 'run-why' })
   ask.append(strip, cal, why)
@@ -295,12 +299,13 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     panels: [ask, cash, post, offer],
     frame(v, seconds) {
       const party = v.closing ? 'ministry' : v.ask?.party ?? null
-      const L = v.closing ? { from: MOVE_WORDS.closureFrom, says: v.closing.canMove ? MOVE_WORDS.closureGoalFound : MOVE_WORDS.closureGoal } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: RUN_STRIP.between }
+      const L = v.closing ? { from: MOVE_WORDS.closureFrom, says: v.closing.canMove ? RUN_STRIP.found : RUN_STRIP.closing } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: RUN_STRIP.between }
       const tile = v.closing ? `<div class="date">${dater('ministry')}<b>MONTHS</b><span>${v.closing.monthsLeft}</span></div>` : v.ask ? `<div class="date">${dater(v.ask.party)}<b>BY DAY</b><span>${v.ask.byDay}</span></div>` : ''
       const stamped = v.stampedNow ? `<div class="stamped ${v.stampedNow.stamp}">${STAMP[v.stampedNow.stamp]}</div>` : ''
       const paper = v.stampedNow?.party ?? party ?? 'founders'
-      set(strip, `${stationery(paper, true)}<div class="seal">${v.stampedNow || party ? seal(paper) : guestsMark}</div><strong>${esc(L.from)}</strong><div class="says${v.shut ? ' shut' : v.closing ? ' two' : ''}">${esc(v.shut ?? L.says)}</div>` +
-        `<div class="guests">${guestsMark}${v.counted}${v.ask ? ` <span>/ ${v.ask.ask}</span>` : ''}<i>${esc(RUN_STRIP.today)}</i></div>${tile}${stamped}`)
+      set(mark, stamped)
+      set(words, `${stationery(paper, true)}<div class="seal">${v.stampedNow || party ? seal(paper) : guestsMark}</div><strong>${esc(L.from)}</strong><div class="says${v.shut ? ' shut' : ''}">${esc(v.shut ?? L.says)}</div>` +
+        `<div class="guests">${guestsMark}${v.counted}${v.ask ? ` <span>/ ${v.ask.ask}</span>` : ''}<i>${esc(RUN_STRIP.today)}</i></div>${tile}`)
       set(cal, calendarSvg(v))
       const n = v.why.ahead
       const sign = n === null || n === 0 ? '' : n > 0 ? `<b class="up">&#9650; ${n} on yesterday</b>` : `<b class="down">&#9660; ${-n} on yesterday</b>`

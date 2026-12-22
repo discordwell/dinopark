@@ -1446,8 +1446,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         else if (m.phase.kind === 'build') {
           if (layingFrom === null) {
             layingFrom = clock
-            if (m.park.kind.some((k, c) => k !== 0 && laneDepths(m.park)[c]! >= 0)) {
-              advisor.react(LANES_LAID, FB_VIEW.reactSeconds)
+            const reached = reading(m.park).pens.filter((p) => p.kept).map((p) => p.pen.name)
+            if (reached.length) {
+              advisor.react(LANES_LAID(reached), FB_VIEW.reactSeconds)
               lanesSaidAt = clock
             }
           }

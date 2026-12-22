@@ -98,6 +98,19 @@ export const GOING_SAYS: Readonly<Partial<Record<Doing, string>>> = {
   sleeps: 'Off to bed',
 }
 
+/** What one of those at its rail says, by what the animal is about. They take turns. */
+export const RAIL_SAYS: Readonly<Record<Doing, readonly ((pen: string) => string)[]>> = {
+  grazes: [(p) => `Look at ${p}!`, () => 'It eats all day.', (p) => `${p}, over here!`],
+  prowls: [() => 'Is that fence high enough?', (p) => `${p} is looking for something.`, () => 'Don’t lean over.'],
+  drinks: [() => 'It’s drinking! Quick, a picture.', (p) => `Thirsty, ${p}?`],
+  eats: [() => 'So that is what they feed it.', () => 'Look at it go!'],
+  rests: [() => 'Is it asleep?', () => 'It does nothing. I love it.'],
+  shows: [() => 'It looked right at me!', (p) => `Hello, ${p}!`, () => 'It waved! With its tail.'],
+  paces: [() => 'Up and down, up and down.', (p) => `Poor ${p}. When did it eat?`],
+  sleeps: [() => 'Shh.', () => 'It snores!'],
+  hides: [(p) => `Where is ${p}?`, () => 'It doesn’t want to come out.'],
+}
+
 /** The first star of the first animal, once: what it is for, and that there are two more (three players did not know what a letter was). */
 export const FIRST_STAR_IS = (pen: string): string => `Guests can see ${pen}: ★. Fed, and with a clear view, it will have three.`
 
@@ -107,6 +120,7 @@ export const CARD_WORDS = {
   rail: (now: number, looked: string): string => (now > 0 ? `${count(now, 'guest')} at the rail now. ${looked}` : looked),
   fence: 'Electric fence',
   fenceDoes: 'Half as likely to get out.',
+  towerDoes: (guests: number): string => `${guests} more guests a day.`,
 } as const
 
 /**
@@ -222,6 +236,9 @@ export const GOODBYE = { button: 'Say goodbye to the town', does: 'Everyone come
 export const RUN_STRIP = {
   today: 'today',
   between: 'More post in the morning.',
+  /** The closing year, before the island is named and after. */
+  closing: 'Closed within the year. Keep earning.',
+  found: 'Move before the year is out.',
 } as const
 
 /** A stamp's few words under it, on the note that comes with it. */

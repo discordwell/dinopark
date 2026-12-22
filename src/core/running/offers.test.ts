@@ -41,10 +41,13 @@ describe('the closing year', () => {
     const o = standing(run, 'sale')
     run.park = { ...run.park, cashM: 100 }
     run.flowM = 0
+    // Room for it, whatever the zoo has built.
+    for (const p of run.park.pens.slice(0, 3)) enter(run, { tick: run.tick, kind: 'act', action: { type: 'sell', id: p.id } })
+    const had = cashOf(run)
     const place = penOptions(run.park, [o.species!], () => 'wire', 40, false, false).find((a) => act(run.park, a).ok)!
     const whole = act(run.park, place)
     expect(enter(run, { tick: run.tick, kind: 'act', action: place })).toBe(true)
-    expect(100 - cashOf(run)).toBeCloseTo((whole.ok ? whole.priceM : NaN) - FB_SPECIES[o.species!].priceM * (1 - RUN_OFFERS.saleShare), 6)
+    expect(had - cashOf(run)).toBeCloseTo((whole.ok ? whole.priceM : NaN) - FB_SPECIES[o.species!].priceM * (1 - RUN_OFFERS.saleShare), 6)
     expect(run.offer).toBeNull()
   })
 

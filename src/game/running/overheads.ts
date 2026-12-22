@@ -66,6 +66,10 @@ export interface ThoughtAt {
 const THOUGHTS = 7
 const THOUGHT_SECONDS = 2.2
 const FLOAT_SECONDS = 1.6
+/** A thought the same as one this near (metres) is not shown beside it: a full platform thinks one thing. */
+const ALIKE = 40
+/** Pixels at the window's foot where the advisor speaks. */
+const ADVISOR = 84
 /** Money at one place is gathered this long before it is shown as one sum. */
 const GATHER_SECONDS = 1.3
 
@@ -74,8 +78,8 @@ export interface Overheads {
   think(t: ThoughtAt): void
   /** Money at a place (world metres), $M, in or out. */
   money(key: string, x: number, z: number, m: number): void
-  /** The lines beside what is in hand, or null; `at` the foot of its ground on the page. */
-  hand(lines: readonly HandLine[] | null, at: { x: number; y: number } | null): void
+  /** The lines beside what is in hand, or null: under the foot of its ground, or at its right corner where the advisor would lie over them. */
+  hand(lines: readonly HandLine[] | null, foot: { x: number; y: number } | null, side: { x: number; y: number } | null): void
   /** Somebody takes a picture (world metres). */
   flash(x: number, z: number): void
   say(line: { readonly icon: SaysIcon; readonly text: string } | null): void
@@ -113,6 +117,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
     think(t) {
       if (!THOUGHT_ICON[t.thought]) return
       const glad = t.thought === 'lovely'
+      if (thoughts.some((x) => x.thought === t.thought && Math.hypot(x.x - t.x, x.z - t.z) < ALIKE)) return
       if (glad && thoughts.filter((x) => x.thought === 'lovely').length >= 2) return
       if (thoughts.length >= THOUGHTS) {
         const i = thoughts.findIndex((x) => x.thought === 'lovely')
@@ -130,13 +135,16 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       if (t) t.m += m
       else till.set(side, { x, z, m, left: m < 0 ? 0 : GATHER_SECONDS })
     },
-    hand(lines, at) {
+    hand(lines, foot, side) {
+      const at = foot ?? side
       handEl.hidden = !lines?.length || !at
       if (!lines?.length || !at) return
       const html = lines.map((l) => `<div class="${l.bad ? 'bad' : ''}">${l.icon === 'money' ? COIN : picture(l.icon)}<span>${esc(l.text)}</span></div>`).join('')
       if (html !== handHtml) handEl.innerHTML = handHtml = html
       const w = handEl.offsetWidth, h = handEl.offsetHeight
-      handEl.style.transform = `translate(${Math.min(innerWidth - w - 8, Math.max(8, at.x - w / 2)).toFixed(0)}px, ${Math.min(innerHeight - h - 8, at.y + 12).toFixed(0)}px)`
+      const under = foot && foot.y + 12 + h < innerHeight - ADVISOR ? { x: foot.x - w / 2, y: foot.y + 12 } : null
+      const to = under ?? (side ? { x: side.x + 14, y: side.y - h / 2 } : { x: at.x - w / 2, y: at.y })
+      handEl.style.transform = `translate(${Math.min(innerWidth - w - 8, Math.max(8, to.x)).toFixed(0)}px, ${Math.min(innerHeight - ADVISOR - h, Math.max(8, to.y)).toFixed(0)}px)`
     },
     flash(x, z) {
       const p = toScreen(x, z, 4)
@@ -180,7 +188,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
         f.left -= seconds
         if (f.left <= 0) { f.el.remove(); floats.splice(i, 1); continue }
         const gone = 1 - f.left / FLOAT_SECONDS
-        const p = toScreen(f.x, f.z, 6)
+        const p = toScreen(f.x, f.z, 13)
         f.el.style.opacity = gone > 0.7 ? ((1 - gone) / 0.3).toFixed(2) : '1'
         place(f.el, p && !covered(p.x, p.y - 30 * gone) ? { x: p.x - 18, y: p.y } : null, -8 - 30 * gone)
       }

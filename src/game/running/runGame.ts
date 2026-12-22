@@ -90,6 +90,8 @@ const GUEST_PICK = 13
 const M = CELL_WORLD_METRES
 /** Seconds between two escapes the test page asks for. */
 const ASKED_GAP = 6
+/** Seconds a line of the assistant's chat stands before the next. */
+const CHAT_SECONDS = 7
 
 export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const run = options.log ? replay(options.log, options.start) : startRun(options.start)
@@ -119,6 +121,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   let stamped: { stamp: 'met' | 'late' | 'bridge' | 'missed'; party: PartyId; until: number } | null = null
   /** The advisor's lines that wait for the post to be read. */
   const chat: string[] = []
+  /** Until when the line he said last stands: two that came together were one, the first unread. */
+  let chatTo = 0
 
   const logOf = (): RunLog => ({ seed: options.start.seed, endsAt: options.start.endsAt, entries, tick: run.tick })
   const take = (e: Entry): boolean => {
@@ -575,7 +579,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         return off > 0 || hinted !== p.hinted ? { ...p, hinted, priceM: p.priceM - off, affordable: p.affordable && cashOf(run) >= p.priceM - off } : p
       }),
       ...(named ? { suggested: named } : {}),
-      line: walk < 0.9 ? LONG_WALK(1 - walk) : run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? CLOSING_LINE : (base.need.kind === 'open' ? shortOf(run, more) : null) ?? RUN_NEED[base.need.kind] ?? base.line,
+      line: walk < 0.9 ? LONG_WALK(1 - walk) : closingShown && run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? CLOSING_LINE : (base.need.kind === 'open' ? shortOf(run, more) : null) ?? RUN_NEED[base.need.kind] ?? base.line,
     }
     const ghost = free && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
     const t = ofDay(run.tick)
@@ -598,8 +602,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     card.frame(shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame) : null, corner, screen.staysWith() !== null, hud.panels[0]!.getBoundingClientRect().bottom + 6, naming !== null)
     // What the click would do, under the ground it would do it to.
     const inHand = free && frame.hand ? frame.hand : null
-    const foot = inHand ? screen.screenOf((xOf(inHand.corner) + inHand.side) * M, (yOf(inHand.corner) + inHand.side) * M) : null
-    over_.hand(inHand ? handSays(run, park, inHand) : null, foot ? { x: foot.x, y: foot.y } : null)
+    const cornerAt = (i: number, j: number): { x: number; y: number } | null => (inHand ? screen.screenOf((xOf(inHand.corner) + i * inHand.side) * M, (yOf(inHand.corner) + j * inHand.side) * M) : null)
+    over_.hand(inHand ? handSays(run, park, inHand) : null, cornerAt(1, 1), cornerAt(1, 0))
     if (stamped && clock > stamped.until) stamped = null
     const closing = closingShown ? closingView(run) : null
     const shut = shutOf(park)
@@ -668,7 +672,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const news = run.told > heardTo ? run.events.slice(heardTo - run.told) : []
     heardTo = run.told
     for (const e of news) hear(e)
-    if (chat.length && hud.empty()) screen.react(chat.shift()!, FB_VIEW.reactSeconds * 2)
+    if (chat.length && hud.empty() && clock >= chatTo) {
+      chatTo = clock + CHAT_SECONDS
+      screen.react(chat.shift()!, CHAT_SECONDS)
+    }
     if (run.tick % DAY_TICKS > GATE_FROM && run.park.pens.length === 1 && run.parties.length > 0) once('gate', RUN_FIRST.gate, FB_VIEW.reactSeconds)
     draw(seconds, paused || !runs(run) ? 0 : (seconds * ticks) / RUN_CLOCK.ticksASecond, news)
     giveEscape()
