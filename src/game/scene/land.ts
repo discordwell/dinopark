@@ -241,7 +241,46 @@ function stand(m: Cut, g: Ground, s: LandStand): void {
   if (s.kind === 'tree' || s.kind === 'thicket') return
   if (s.kind === 'rock') return boulder(m, s, y, r)
   if (s.kind === 'stack') return bales(m, s, y, r)
+  if (s.kind === 'seat') return seat(m, s, y, r)
+  if (s.kind === 'log') return log(m, s, y, r)
   if (s.kind === 'shed') return shed(m, s, y)
+}
+
+/** A guests' seat: a low wall of dressed stone under a broad pale slab, a painted cap at each end. */
+function seat(m: Cut, s: LandStand, y: number, r: () => number): void {
+  m.at([s.at.x, y, s.at.z], s.yaw, () => {
+    const half = s.half!
+    m.surface = tile.outcrop
+    const n = 4
+    for (let k = 0; k < 2; k++)
+      for (let i = 0; i < n; i++) {
+        const w = (2 * half) / n
+        m.box(INK.wall[Math.floor(r() * 4)]!, -half + (i + 0.5) * w + (k ? 0.12 : -0.06), 0.18 + k * 0.4, 0.02 * (r() - 0.5), w - 0.05, 0.38, s.radius * 1.6)
+      }
+    m.surface = tile.enamel
+    m.box(INK.coping, 0, s.top - 0.12, 0, 2 * half + 0.3, 0.16, s.radius * 2.1)
+    for (const e of [-1, 1]) m.box(INK.kerb, e * (half + 0.12), s.top - 0.02, 0, 0.12, 0.08, s.radius * 2.1)
+  })
+}
+
+/** A trunk left lying, its bark split, a stub of a branch up. */
+function log(m: Cut, s: LandStand, y: number, r: () => number): void {
+  m.at([s.at.x, y + s.top - s.radius * 1.12, s.at.z], s.yaw, () => {
+    m.surface = tile.outcrop
+    const half = s.half!
+    const sides = 7
+    const at = (x: number, i: number, k: number): V => {
+      const a = (i / sides) * 2 * Math.PI
+      const w = s.radius * (1 + 0.14 * Math.sin(i * 2.7 + k)) * (1 - 0.1 * k)
+      return [x, Math.cos(a) * w * 1.1, Math.sin(a) * w]
+    }
+    const xs = [-half, -half * 0.3, half * 0.4, half]
+    for (let k = 0; k + 1 < xs.length; k++)
+      for (let i = 0; i < sides; i++) m.quad(['#6b5138', '#5c4630', '#7a5f42'][Math.floor(r() * 3)]!, at(xs[k]!, i, k), at(xs[k + 1]!, i, k + 1), at(xs[k + 1]!, i + 1, k + 1), at(xs[k]!, i + 1, k))
+    for (const [x, k] of [[-half, 0], [half, 3]] as const) for (let i = 1; i < sides - 1; i++) m.tri('#c9a574', at(x, 0, k), at(x, i, k), at(x, i + 1, k))
+    m.beam('#6b5138', [half * 0.2, s.radius * 0.6, 0], [half * 0.45, s.radius * 2.1, 0.25], 0.16)
+    m.surface = tile.enamel
+  })
 }
 
 /** A boulder: a sheared block with a broken top, a smaller one leaning on it. */

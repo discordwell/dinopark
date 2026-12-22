@@ -36,8 +36,8 @@ export interface Ground {
 const { sqrt, min, max, floor: whole } = Math
 const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v)
 
-/** A number in [0, 1) that a pair of whole numbers always gives. */
-function hash(i: number, j: number): number {
+/** A number in [0, 1), any as likely as another, that a pair of whole numbers always gives. */
+export function hash(i: number, j: number): number {
   let h = Math.imul(i ^ 0x5bd1e995, 0x27d4eb2d) ^ Math.imul(j + 0x165667b1, 0x9e3779b1)
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b)
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)

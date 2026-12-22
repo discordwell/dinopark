@@ -11,12 +11,13 @@ import { COMPACT_GROUND, COMPACT_ROUNDS, COMPACT_STANDS, HAHA, MOUTH, PENS, YARD
 import { LAND } from '../data/land.ts'
 import { SITE } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
-import { shapeBounds, type Collider } from '../geom/shapes.ts'
+import { atan2, cos, sin } from '../geom/exactMath.ts'
+import { shapeBounds, type Collider, type Shape } from '../geom/shapes.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { feedingSpot, indexInPack } from '../breach/animals/spawn.ts'
 import { penSquare } from '../breach/roomPlace.ts'
 import { standing } from './walk.ts'
-import { alongWay, groundOf, insideRim, noise, sampleAt, sideOf } from './ground.ts'
+import { alongWay, groundOf, hash, insideRim, sampleAt, sideOf } from './ground.ts'
 
 /** The land of the reference park `compact`, or null for a level it was not drawn for. */
 export function landOf(level: BreachLevel): LandLevel | null {
@@ -36,37 +37,86 @@ export function landOf(level: BreachLevel): LandLevel | null {
   return { ...bare, stands: [...COMPACT_STANDS, ...scattered(bare)] }
 }
 
+/** A stand's reach from its middle, metres. */
+const reachOf = (s: Pick<LandStand, 'radius' | 'half'>): number => (s.half ?? 0) + s.radius
+
 /**
- * The planting: over every bank and along every way a clump or a boulder about every seven metres, where the ground leaves
- * room; none on a way, in a cut, at a place guests stand, or on a round. The same land always gets the same planting.
+ * What stands on the land besides what was put down by hand: along every way something to get behind every few metres, on one
+ * side and then the other, and over the banks and in the pens planting, rock and trees where the ground leaves room. None on
+ * a way, at a wall's edge, at a place guests stand, or on a round. The same land always gets the same.
  */
 function scattered(land: LandLevel): LandStand[] {
   const g = groundOf(land)
   const out: LandStand[] = []
+  const rings = land.rounds.map((r) => ({ at: [...r.ring, r.ring[0]!].map((p) => [p.x, p.z, 0] as const) }))
+  const free = (s: Omit<LandStand, 'id' | 'kind' | 'top' | 'yaw'>, own: string | null): boolean => {
+    const { at: p } = s
+    const reach = reachOf(s)
+    if (!insideRim(land.rim, p)) return false
+    const here = sampleAt(g, p.x, p.z)
+    if (Math.abs(here.out) < reach + 0.7) return false
+    if (rings.some((r) => alongWay(r, p.x, p.z).d < s.radius + 1.1)) return false
+    if (land.ways.some((w) => alongWay(w, p.x, p.z).d < (w.kind === 'stream' ? w.half * 0.4 : w.half) + (w.id === own ? s.radius : reach) + 0.1)) return false
+    if (land.clearings.some((c) => distance(c.at, p) < c.radius - 1)) return false
+    if (land.level.some((l) => distance(l, p) < reach + 2.6)) return false
+    if (land.lamps.some((l) => distance(l.at, p) < reach + 0.9) || land.crossings.some((c) => distance(c.a, p) < reach + 2.6 || distance(c.b, p) < reach + 2.6)) return false
+    return ![...land.stands, ...out].some((o) => distance(o.at, p) < reachOf(o) + reach + 0.5)
+  }
+  // ---- beside the ways
+  for (const w of land.ways) {
+    if (w.kind === 'steps') continue
+    const every = LAND.beside[w.kind]
+    let left = every * 0.6
+    let n = 0
+    for (let k = 0; k + 1 < w.at.length; k++) {
+      const [ax, az] = w.at[k]!
+      const [bx, bz] = w.at[k + 1]!
+      const l = Math.sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az))
+      const u = { x: (bx - ax) / l, z: (bz - az) / l }
+      for (; left < l; left += every * (0.8 + 0.4 * hash(Math.round(ax * 7 + left * 3), Math.round(az * 7)))) {
+        const p = { x: ax + u.x * left, z: az + u.z * left }
+        const pick = hash(Math.round(p.x * 5), Math.round(p.z * 5) + 71)
+        const yaw = atan2(-u.z, u.x)
+        // One side, else the other, else nothing here.
+        for (const side of n % 2 === 0 ? [1, -1] : [-1, 1]) {
+          const s = beside(w.kind, pick)
+          const off = w.half * (w.kind === 'stream' ? 0.7 : 1) + s.radius + 0.18
+          const at = { x: p.x - u.z * off * side, z: p.z + u.x * off * side }
+          if (!free({ at, radius: s.radius, ...(s.half === undefined ? {} : { half: s.half }) }, w.id)) continue
+          out.push({ id: `${s.kind}:${w.id}:${n}`, at, yaw: s.half === undefined ? pick * 6.28 : yaw + (pick - 0.5) * 0.3, ...s })
+          break
+        }
+        n++
+      }
+      left -= l
+    }
+  }
+  // ---- over the banks and in the pens
   const every = 6
-  const onRound = (p: Vec2): boolean => land.rounds.some((r) => r.ring.some((a, i) => {
-    const b = r.ring[(i + 1) % r.ring.length]!
-    return alongWay({ at: [[a.x, a.z, 0], [b.x, b.z, 0]] }, p.x, p.z).d < 2.6
-  }))
   for (let j = Math.ceil(land.bounds.min.z / every); j * every < land.bounds.max.z; j++) {
     for (let i = Math.ceil(land.bounds.min.x / every); i * every < land.bounds.max.x; i++) {
-      const p = { x: (i + 0.15 + 0.7 * noise(i * 7.3 + 0.5, j * 3.1)) * every, z: (j + 0.15 + 0.7 * noise(i * 2.7, j * 9.7 + 0.5)) * every }
-      if (!insideRim(land.rim, p) || onRound(p)) continue
-      const { top, out: clear } = sampleAt(g, p.x, p.z)
-      const pick = noise(i * 5.9 + 11, j * 4.3 + 7)
-      const radius = 1.1 + 0.9 * noise(i * 1.7 + 3, j * 8.1)
-      if (clear < radius + 0.6 || top < -0.4) continue
-      if (land.ways.some((w) => alongWay(w, p.x, p.z).d < w.half + radius * (w.kind === 'walk' ? 1 : 0.8) + 0.2)) continue
-      if (land.clearings.some((c) => distance(c.at, p) < c.radius + 1)) continue
-      if (land.lamps.some((l) => distance(l.at, p) < radius + 1.2) || land.crossings.some((c) => distance(c.a, p) < 4 || distance(c.b, p) < 4)) continue
-      if ([...land.stands, ...out].some((s) => distance(s.at, p) < s.radius + radius + 0.7)) continue
-      const yaw = noise(i * 3.3, j * 6.1) * 6.28
-      if (pick > 0.9 && top > 0.7) out.push({ id: `tree:${i}:${j}`, kind: 'tree', at: p, radius: 0.34, top: 9, yaw })
-      else if (pick < 0.62) out.push({ id: `thicket:${i}:${j}`, kind: 'thicket', at: p, radius: radius + 0.2, top: 1.5, yaw })
-      else if (pick < 0.86) out.push({ id: `rock:${i}:${j}`, kind: 'rock', at: p, radius, top: 1 + radius * 0.75, yaw })
+      const p = { x: (i + 0.1 + 0.8 * hash(i, j)) * every, z: (j + 0.1 + 0.8 * hash(i + 501, j)) * every }
+      const pit = land.pits.find((q) => p.x > q.box.min.x && p.x < q.box.max.x && p.z > q.box.min.z && p.z < q.box.max.z)
+      const pick = hash(i, j + 901)
+      const radius = 1.1 + 0.9 * hash(i + 77, j + 33)
+      const yaw = hash(i + 9, j + 5) * 6.28
+      // In a sunk pen half as many; none in the yard, nor in the paddock that is only looked into.
+      if (pit !== undefined && (pit.pen === undefined || pit.y === 0 || hash(i + 3, j + 311) > 0.55)) continue
+      if (!free({ at: p, radius }, null)) continue
+      if (pick > 0.86) out.push({ id: `tree:${i}:${j}`, kind: 'tree', at: p, radius: 0.34, top: 9, yaw })
+      else if (pick < 0.58) out.push({ id: `thicket:${i}:${j}`, kind: 'thicket', at: p, radius: radius + 0.2, top: 1.5, yaw })
+      else out.push({ id: `rock:${i}:${j}`, kind: 'rock', at: p, radius, top: 1 + radius * 0.75, yaw })
     }
   }
   return out
+}
+
+/** What is found beside a way of this kind: the guests' has stone seats and tubs of planting, a track fallen trunks and rock, a stream its boulders. */
+function beside(kind: 'walk' | 'track' | 'road' | 'stream', pick: number): Pick<LandStand, 'kind' | 'radius' | 'half' | 'top'> {
+  if (kind === 'walk') return pick < 0.5 ? { kind: 'seat', radius: 0.3, half: 1.5, top: 1.02 } : pick < 0.72 ? { kind: 'rock', radius: 1.05, top: 1.5 } : { kind: 'thicket', radius: 1.35, top: 1.45 }
+  if (kind === 'track') return pick < 0.38 ? { kind: 'log', radius: 0.42, half: 1.9, top: 0.98 } : pick < 0.66 ? { kind: 'rock', radius: 1.1, top: 1.6 } : { kind: 'thicket', radius: 1.4, top: 1.5 }
+  if (kind === 'stream') return pick < 0.3 ? { kind: 'log', radius: 0.45, half: 1.8, top: 1.05 } : { kind: 'rock', radius: 0.95 + 0.4 * pick, top: 1.35 + 0.5 * pick }
+  return { kind: 'stack', radius: 1.1, top: 1.3 }
 }
 
 /** What stays of the flat night inside the rim: its buildings, the pens' fences, and what the way and the room put there. */
@@ -78,7 +128,10 @@ function standsAs(land: LandLevel): Collider[] {
     if (s.kind === 'thicket') return []
     const { top, floor, out } = sampleAt(g, s.at.x, s.at.z)
     const foot = out < 0 ? floor : top
-    const shape = { kind: 'circle' as const, center: s.at, radius: s.kind === 'rock' ? s.radius * 0.92 : s.radius }
+    const u = { x: cos(s.yaw), z: -sin(s.yaw) }
+    const shape: Shape = s.half === undefined
+      ? { kind: 'circle', center: s.at, radius: s.kind === 'rock' ? s.radius * 0.92 : s.radius }
+      : { kind: 'wall', a: { x: s.at.x - u.x * s.half, z: s.at.z - u.z * s.half }, b: { x: s.at.x + u.x * s.half, z: s.at.z + u.z * s.half }, thickness: s.radius * 2 }
     return [{ id: `land:${s.id}`, shape, blocksMove: true, blocksSight: true, top: foot + s.top }]
   })
 }

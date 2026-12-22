@@ -65,10 +65,15 @@ export interface LandCrossing {
 /** A thing that stands on the land and hides what is behind it up to `top` metres over the ground at its foot. */
 export interface LandStand {
   readonly id: string
-  /** `rock`: a boulder. `thicket`: planting you can creep into. `tree`: its trunk. `stack`: the yard's bales. `shed`: the yard's store. */
-  readonly kind: 'rock' | 'thicket' | 'tree' | 'stack' | 'shed'
+  /**
+   * `rock`: a boulder. `thicket`: planting you can creep into. `tree`: its trunk. `seat`: a low stone wall the guests sit on.
+   * `log`: a trunk left lying. `stack`: the yard's bales. `shed`: the yard's store.
+   */
+  readonly kind: 'rock' | 'thicket' | 'tree' | 'seat' | 'log' | 'stack' | 'shed'
   readonly at: Vec2
   readonly radius: number
+  /** A long thing: half its length, lying along its own X (`yaw` as three.js turns it). Absent: round. */
+  readonly half?: number
   readonly top: number
   /** Its turn and its look. */
   readonly yaw: number

@@ -11,6 +11,8 @@ export const LAND = {
   bank: { shoulder: 0.9, slope: 0.56, crest: 2.3, more: 1.1, every: 19 },
   /** A pen's floor is not a floor but ground: low swells `rise` high every `every` metres, level by its wall, its hatch, its gate and on a round. */
   swell: { rise: 1.25, every: 10, level: 4 },
+  /** Along a way, something to get behind every so many metres, on one side and then the other. */
+  beside: { walk: 7, track: 7, stream: 7.5, road: 10 },
   /** The rock past the rim: it starts at the rim and goes up at `slope` to `high`. */
   cliff: { slope: 2.1, high: 6.5, every: 5, rough: 1.3 },
   /** The stream's banks: up from its bed at this slope. */
