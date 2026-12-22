@@ -19,7 +19,6 @@ import { withProwl } from '../prowlNight.ts'
 import { inLampLight } from '../wayLamps.ts'
 import { levelColliders } from '../../../level/geometry.ts'
 import { QUIET_SENDS } from '../../data/breach.ts'
-
 import { openNear } from '../way.ts'
 import { slotOf } from './prowlRounds.ts'
 
