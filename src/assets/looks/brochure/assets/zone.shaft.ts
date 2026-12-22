@@ -82,4 +82,4 @@ export default define('zone.shaft', (press, variant) => {
     for (const z of [-0.1, 0.1]) m.beam('#667066', [x, 5.31, z], [x, 5.59, z], 0.04, 0.04)
 
   return instance(m.finish(false))
-}, () => [[0, 5.35, 0, 3, undefined, 'sodium']])
+}, () => [[0, 5.35, 0, 3, undefined, 'tunnel']])

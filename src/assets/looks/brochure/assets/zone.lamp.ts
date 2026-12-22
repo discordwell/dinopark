@@ -20,5 +20,5 @@ export default define(
     m.box('#ffd071', 0, -0.285, 0, 0.34, 0.17, 0.2)
     return instance(m.finish(false))
   },
-  () => [[0, -0.5, 0, 3, undefined, 'sodium']],
+  () => [[0, -0.5, 0, 3, undefined, 'tunnel']],
 )
