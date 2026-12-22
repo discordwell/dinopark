@@ -216,14 +216,14 @@ export function hunter(root: T.Object3D, press: Press, frill: boolean) {
     const gaze = track + cant + 0.81 * kick
     const reach = hold ? 0.902 : attack ? 1.107 : 1.024
     head.position.set(
-      0.42 * Math.sin(track) - (waiting || attack ? 0.098 : 0.305) * cant + 0.126 * kick,
+      0.42 * Math.sin(track) - (!hold && (waiting || attack) ? 0.098 : 0.305) * cant + 0.126 * kick,
       y,
       p.z + reach - 0.173 * Math.abs(track) - 0.145 * jerk,
     )
     head.position.lerp(aim.copy(skull.position).applyQuaternion(trunk.quaternion).add(p), follow)
     head.rotation.set((eating ? 0.151 : hold ? 0.032 : -0.026) - 0.11 * jerk + 0.119 * kick, gaze, -0.053 - 0.34 * kick + 0.04 * track, 'YXZ')
     head.quaternion.slerp(q, follow)
-    head.scale.setScalar(frill ? 1 : 1.08)
+    head.scale.setScalar(frill ? 1 : 1.08).lerp(skull.scale, follow)
     jaw.rotation.x =
       (launch ? 0.65 * ease((0.64 - e.clipTime) / 0.18) : eating ? 0.17 + 0.12 * slow : 0.004 + 0.009 * (slow + 1)) * (1 - down) +
       0.175 * down +

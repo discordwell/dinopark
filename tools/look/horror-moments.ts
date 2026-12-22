@@ -7,7 +7,7 @@
 //   close    one 5 m off, about to come                hit    an animal a round has just met
 //   past     an animal seen from behind as it walks    empty  the zone with nothing in it
 // Writes <out>/<moment>-<look>.png (1280 x 720, the print at 4x). `--strip` also writes four frames a third of a second apart
-// (<moment>-<look>-<n>.png); `--cost` prints each frame's draw calls, triangles and milliseconds.
+// (<moment>-<look>-<n>.png); `--lit` lights everything evenly, to look a body over; `--cost` prints each frame's draw calls, triangles and milliseconds.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import type { Actor, ActorAttention, FirstPersonInput } from '../../src/contract/breach.ts'
@@ -37,7 +37,7 @@ const only = flag('--only')?.split(',') ?? null
 const park = (flag('--park') ?? 'compact') as ReferenceParkName
 /** Where the field's moments stand, by park: `lamp`, a lit lamp and a banner a few metres off; `cover`, something to stand behind. */
 const FIELD: Readonly<Record<ReferenceParkName, { readonly lamp: Place; readonly cover: Place }>> = {
-  compact: { lamp: { x: 383, z: 139.5, yaw: 0 }, cover: { x: 238.6, z: 97.4, yaw: -1.57 } },
+  compact: { lamp: { x: 372, z: 118, yaw: (200 * Math.PI) / 180 }, cover: { x: 238.6, z: 97.4, yaw: -1.57 } },
   sprawling: { lamp: { x: 138, z: 72, yaw: 0 }, cover: { x: 504, z: 48, yaw: 0.6 } },
   exposed: { lamp: { x: 13, z: 52, yaw: 0 }, cover: { x: 288, z: 196, yaw: 0 } },
 }
@@ -120,13 +120,16 @@ function moments(): Moment[] {
   const o = quick.breach.opening!
   const shut: BreachAct = { ...quick, breach: { ...quick.breach, opening: { ...o, raptor: { ...o.raptor!, at: openingPoint(quick.level, { u: 0.2, v: 7 }) } } } }
   const outside = opening.find((s) => s.breach.opening!.beat === 'outside')!
-  const { lamp, cover } = FIELD[park]
+  const { lamp: found, cover } = FIELD[park]
+  // `--lamp x,z,degrees` tries another place for the moments by a lamp.
+  const other = flag('--lamp')?.split(',').map(Number)
+  const lamp = other ? { x: other[0]!, z: other[1]!, yaw: (other[2]! * Math.PI) / 180 } : found
   /** Walking off ahead of you, to a place well past the frame. */
   const off = { x: cover.x + forward(cover.yaw).x * 60, z: cover.z + forward(cover.yaw).z * 60 }
   return [
     { name: 'control', state: watching(opening[0]!, 5.4), run: 1.2 },
     { name: 'door', state: shut, run: 0.3 },
-    { name: 'kill', state: outside, run: 3.2 },
+    { name: 'kill', state: outside, run: 3.75 },
     { name: 'rain', state: staged(field, lamp, [
       { kind: 'velociraptor', metres: 20, bearing: -7, facing: 'you', mode: 'feeding', state: 'warning' },
       { kind: 'velociraptor', metres: 19, bearing: 6, facing: 'you', mode: 'feeding', state: 'warning' },
@@ -147,7 +150,7 @@ await driveBuild(3600, async (page, url) => {
   for (const m of wanted) await writeFile(join(served, `horror-${m.name}.json`), JSON.stringify(m.state))
   for (const m of wanted)
     for (const look of looks) {
-      const query = look === 'today' ? '' : `&look=horror&hand=${look}`
+      const query = look === 'today' ? '' : `&look=horror&hand=${look}${args.includes('--lit') ? '&lit=1' : ''}`
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/horror-${m.name}.json${query}`))
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
       if (m.eye) await page.evaluate((eye) => ((window as unknown as { __fpEye?: unknown }).__fpEye = eye), m.eye)

@@ -95,10 +95,15 @@ export function bull(root: T.Object3D, press: Press) {
   const body = m.finish()
   const tail = new T.Mesh((counter as T.Mesh).geometry, press.stock)
   const support = new T.Group()
+  const tip = new T.Vector3(),
+    up = new T.Vector3()
+  const inverse = new T.Quaternion()
   root.add(support)
   support.add(body)
   body.add(head, tail)
-  head.scale.set(4.13, 4.78, 3.99)
+  // The grip in stageBite is measured inside the scaled skull socket.
+  head.scale.set(4.13, 4.78, 3.99).multiply(skull.scale)
+  head.rotation.order = skull.rotation.order
   return (e: EntityView, seconds: number, since: number, phase: number, bite?: number, saving = false) => {
     trunk.visible = false
     support.scale.copy(rig.scale)
@@ -124,10 +129,22 @@ export function bull(root: T.Object3D, press: Press) {
       const open = ease((bite + 0.29) / 0.255)
       const biteDown = ease((bite - 0.385) / 0.218)
       const release = ease((bite - 0.96) / 0.14) - ease((bite - 1.144) / 0.151)
-      gape = 0.005 + 0.575 * open - 0.425 * biteDown + 0.266 * release - 0.126 * ease((bite - 1.21) / 0.19)
-      if (bite > 2.65) gape += (0.118 + 0.09 * Math.cos(seconds * 2.52)) * ease((bite - 2.65) / 0.54)
+      gape = 0.005 + 0.535 * open - 0.385 * biteDown + 0.266 * release - 0.126 * ease((bite - 1.21) / 0.19)
+      if (bite > 2.65) gape += (0.085 + 0.07 * Math.cos(seconds * 2.52)) * ease((bite - 2.65) / 0.54)
     }
     jaw.rotation.x = gape
+    // The deeper mandible hits the paving a little before the day's one.
+    // Constrain its two lowest corners while it feeds, never during the grip.
+    if ((bite !== undefined && bite > 2.45) || (bite === undefined && e.clip === 'eat')) {
+      jaw.updateWorldMatrix(true, false)
+      const floor = root.matrixWorld.elements[13]
+      const low = Math.min(tip.set(0, -0.201, 0.542).applyMatrix4(jaw.matrixWorld).y, tip.set(0, -0.183, 0.582).applyMatrix4(jaw.matrixWorld).y)
+      if (low < floor + 0.02) {
+        body.getWorldQuaternion(inverse)
+        up.set(0, floor + 0.02 - low, 0).applyQuaternion(inverse.invert())
+        head.position.addScaledVector(up, 1 / Math.max(0.001, root.scale.y))
+      }
+    }
   }
 }
 

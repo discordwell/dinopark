@@ -29,7 +29,10 @@ export function wetSkin() {
         part *= instanceMatrix;
         #endif
         world = (part * vec4(position, 1.)).xyz;
-        norm = normalize(mat3(part) * normal);
+        // Both the neck and the articulated links stretch along their axes.
+        mat3 axes=mat3(part);
+        vec3 size2=vec3(dot(axes[0],axes[0]),dot(axes[1],axes[1]),dot(axes[2],axes[2]));
+        norm=normalize(axes*(normal/max(size2,vec3(.000001))));
         skin = position;
         ink = paint;
         if(paint.w<89.) {
@@ -109,7 +112,7 @@ export function wetSkin() {
         float f=smoothstep(13.,25.,r);
         vec3 air=horizon(eye,time)+dp.fog.colour;
         // Beyond the beam the water film loses its fine reflections first.
-        c*=1.-.45*smoothstep(10.,19.,r)*(1.-colour);
+        c*=1.-.27*smoothstep(10.,19.,r)*(1.-colour);
         vec3 outInk=(c+glow)*vignette(spot);
         outInk=mix(outInk,air,f*f*f);
         gl_FragColor=vec4(screen(outInk,.45),1.);
