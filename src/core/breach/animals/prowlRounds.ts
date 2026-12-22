@@ -233,7 +233,7 @@ function laid(level: BreachLevel, pack: LevelPack, home: Vec2, places: readonly 
 }
 
 /** R231: every prowling pair's round, or where it eats or sleeps. A room's held pair (lane/room) and the truce's pair keep their own rules. */
-export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>): ProwlLevel {
+export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>): { readonly prowl: ProwlLevel; readonly packs: readonly LevelPack[] } {
   const P = PROWLERS.round
   const m = level.cellWorldMetres
   const door = cellCentreWorld(level.door, m)
@@ -249,11 +249,18 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
   })
   const taken: Vec2[] = []
   const rounds: ProwlRound[] = []
+  const moved = new Map<PackId, LevelPack>()
   pairs.forEach((pack, n) => {
     const home = homeOf(pack)
     const still = (habit: Habit): void => void rounds.push({ pack: pack.id, habit, home, ring: [], metres: 0, places: [] })
     const turn = n % PROWLERS.habits.of
-    if (distance(home, door) < P.doorMetres) return still('feeds')
+    // One that lived by the door eats a little farther off, out of sight of where the night begins.
+    if (quiet.some((q) => distance(home, q) < P.doorMetres)) {
+      const at = [...open].filter((s) => taken.every((t) => distance(t, s.at) >= P.apartMetres)).sort((a, b) => distance(a.at, home) - distance(b.at, home))[0]?.at ?? home
+      moved.set(pack.id, { ...pack, at })
+      taken.push(at)
+      return void rounds.push({ pack: pack.id, habit: 'feeds', home: at, ring: [], metres: 0, places: [] })
+    }
     if (PROWLERS.habits.eats.includes(turn)) return still('feeds')
     if (PROWLERS.habits.sleeps.includes(turn)) return still('sleeps')
     const spots = [...open, { at: openNear(level, home, 3, door) ?? home, why: 'home' as const }].filter((s) => distance(s.at, home) <= P.reachMetres && taken.every((t) => distance(t, s.at) >= P.apartMetres))
@@ -266,7 +273,7 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
     }
     still('feeds')
   })
-  return { rounds: rounds.sort((a, b) => a.pack - b.pack) }
+  return { prowl: { rounds: rounds.sort((a, b) => a.pack - b.pack) }, packs: level.packs.map((p) => moved.get(p.id) ?? p) }
 }
 
 /** How far along its round a pair starts the night: anywhere on it, fixed by its number. */

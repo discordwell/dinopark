@@ -16,7 +16,7 @@ export function withProwl(act: BreachAct): BreachAct {
   // The map's night only: today's keeps its sleeping packs and its lead.
   if (act.level.way === undefined) return act
   const tall = withHeights(act.level, act.park, act.risk)
-  const level: BreachLevel = { ...tall, prowl: prowlLevelOf(tall, act.park) }
+  const level: BreachLevel = { ...tall, ...prowlLevelOf(tall, act.park) }
   const actors = spawnActors(level)
   const fresh = { actors, attention: actors.map(() => IGNORING) }
   const breach: BreachState = { ...act.breach, ...fresh, prowl: startMinds(level, act.breach.tick)!, save: { ...act.breach.save, snapshot: { ...act.breach.save.snapshot, ...fresh } } }
