@@ -40,25 +40,18 @@ different things: a hunter's young fetches a quarter more than its kind's price 
 plant-eater breeds beside others of its sort and fills the yard with guests. Three hunting pairs of different kinds want three
 rooms of their own.
 
-**Three good keepers** (measured, `tools/areas/hatchery.ts 1-8 30 180`: the same land and purse, 30 months, eight seeds; medians,
+**Three good keepers** (measured, `tools/areas/hatchery.ts 1-10 30 180`: the same land and purse, 30 months, ten seeds; medians,
 the least and the most in brackets; a guest counted at $0.2M a month):
 
 | Keeper | Pairs laying | Guests a month | Young sold, $M | Spent, $M | Worth a month, $M |
 |---|---|---|---|---|---|
-| gentle: plant-eaters only | 3 (2 to 3) | 89 (71 to 101) | 80 (58 to 90) | 90 (74 to 117) | 20 (16 to 23) |
-| teeth: hunters only | 2 (2 to 3) | 62 (33 to 66) | 198 (133 to 299) | 174 (78 to 178) | 20 (11 to 23) |
-| both | 3 (2 to 3) | 59 (42 to 65) | 217 (66 to 249) | 179 (119 to 200) | 19 (12 to 20) |
+| gentle: plant-eaters only | 3 (2 to 3) | 88 (62 to 101) | 80 (58 to 90) | 90 (73 to 117) | 20 (15 to 23) |
+| teeth: hunters only | 2 (2 to 3) | 57 (33 to 66) | 133 (133 to 299) | 82 (78 to 178) | 16 (11 to 23) |
+| both | 3 (2 to 3) | 59 (42 to 65) | 203 (66 to 249) | 178 (117 to 200) | 19 (12 to 20) |
 
-They end level by three different roads, and the ones with teeth cost twice as much to build, so a hatchery begun gentle in the
-first months has somewhere to go when the money is large. Any two of them have the same thing on 14 to 21 of 100 squares they
-build on, and the gentle keeper given another hand on the same land has 20.
-
-**What the hand says before a click.** Holding a stegosaurus, the ground another lone one sees is washed gold and the ground
-any hunter sees is washed red, with the shadows of the houses clear in it: gold without red is the place. A gold line runs to
-its mate or a red one to the hunter that sees it, and the words are "It sees Basil: an egg every 3 months", "Rook can see it:
-it would lay nothing here", "Clover cannot see it from there", "It sees the yard, and calls to its young". Holding a raptor, the
-ground it would see from there is washed orange, and "Clover and Wren would see it, and stop laying". Holding a station or a
-yard: "Hides Clover and Wren from the hunter: they lay".
+They end near each other by three different roads: one lives by its guests, one by its buyers, and the one with both costs twice
+as much to build, so a hatchery begun gentle in the first months has somewhere to go when the money is large. Any two of them
+have the same thing on 13 to 19 of 100 squares they build on, and the gentle keeper given another hand on the same land 18.
 
 ## 3. The young
 
@@ -89,7 +82,7 @@ the row before is `docs/design/round-12/areas.md` section 5, without the hatcher
 | Player | Placements | Longest gap, min | Idle 2-min windows of 30 | In each 20 min | Hatchery, range bought | Guests at 20, 40, 60 | Money at 20, 40, 60 $M | Wishes done | Young raised |
 |---|---|---|---|---|---|---|---|---|---|
 | sensible, before | 43 (34 to 46) | 6 (5 to 17) | 11 (7 to 13) | | never, 29 | 128, 184, 186 | 9, 16, 40 | 11 of 20 | |
-| sensible | 57 (45 to 66) | 5 (4 to 9) | 4 (2 to 9) | 1, 1, 2 | 6 (3 to 13), 37 (16 to 59) | 145, 203, 255 | 12, 19, 33 | 12 (7 to 14) of 24 | 24 (14 to 40) |
+| sensible | 56 (44 to 61) | 5 (3 to 21) | 4 (1 to 11) | 1, 1, 1 | 6 (3 to 13), 46 (16 to 56) | 140, 180, 255 | 16, 25, 17 | 12 (7 to 14) of 24 | 24 (18 to 40) |
 | zookeeper | 32 (25 to 39) | 9 (6 to 12) | 13 (9 to 15) | 5, 5, 3 | 52 (47 to 57), never | 70, 115, 150 | 27, 11, 19 | 1 (1 to 3) | 0 |
 | hasty | 39 (9 to 47) | 6 (4 to 58) | 9 (3 to 29) | 2, 3, 4 | 31 (16 to 59), 53 (51 to 58) | 96, 137, 158 | 12, 8, 19 | 7 (1 to 14) | 3 (0 to 19) |
 
@@ -145,3 +138,31 @@ the two that hunt here know where the other is.
 **The keepers' room** is under the hall, by a hatch behind the wall of drawers and by one in each pen that pairs. Nothing breaks in.
 
 **The one thing nobody forgets** should be the hut.
+
+## 7. Played by hand
+
+In step mode on the real screen (`tools/proof/hand.ts`), by the session that built it, which knows the rules: what follows says
+what was dull or unclear to somebody who does, and nothing about a stranger.
+
+**First sitting: seed 4, from the landing, ten months.** The zoo's animals came in nine crates, two of three kinds twice. Bramble and
+Moss were stood at the landing and the hatchery bought with $48M in hand, 20 seconds in. The stegosaurus that comes with it was
+alone; the ground she sees lay gold as soon as Juniper was in the hand, and the first wish was met with one click. The gallimimus
+pair went south of the eastern house, the dilophosaurs into the far west where they see neither the yard nor each other's
+neighbours, with a station between that is also a wall. Three pairs by the end of the second month; Nettle, red with a green
+back, out in the third. By month 6 five young ran in the yard and brought 32 guests, and the yard was full in month 10. Nettle
+went by road to the landing, Marrow to the stables to be ridden, Puddle to a buyer for $10M, and the letters were met on time.
+
+**Second sitting: seed 2, from month 20 of a scripted island.** It opened on a puzzle nobody had set: "Rusty can see Puddle", and
+Puddle's nest had stood empty for six months. Moving Rusty behind the keepers' yard for $3M started it. Two months later the young
+of that pair hid from Gravel, who had a line of sight to one corner of the yard past the incubator hall; a station in the gap ended it.
+
+Unclear or dull, and mended:
+
+- A grown one took the first share of guests from a small one of its kind, so guests fell as the yard filled (`hatchery.test.ts`).
+- With a building in the hand nothing showed what the hunters see, so a wall was placed by guessing. It now throws its shadow
+  over the red ground before the click.
+- Three of the four wishes were met in one month by a player with crates. Two of them now ask for more than one.
+- What the place is to the nests stood under the guests and the money in the hand's words. It comes first.
+- A line said the pair in the hand "would see it" when they would only go hungry.
+- Coats were named by their tins (moss, rust). They are said by the colour one sees.
+- The page stopped where a pen's front was the very square the guests arrive on, in any area (`herds.test.ts`). It was there before.
