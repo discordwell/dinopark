@@ -173,7 +173,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
   }
 
   const lights: Light[] = []
-  let under = { at: 0, share: 0 }
+  let under: { readonly at: number; readonly share: number } | null = null
   return {
     carried,
     apply(root, asset) {
@@ -185,8 +185,8 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
     },
     frame(lamps, brief, eye, time, moving = [], { interior = false, below = false, inRoom = false, roofed = false, flash = 0, feet } = {}) {
       // Coming in from the rain the eye takes half a second to lose the light of the sky.
-      const by = Math.min(1, Math.max(0, time - under.at) / UNDER_ROOF.seconds)
-      under = { at: time, share: under.share + ((roofed ? UNDER_ROOF.share : 0) - under.share) * by }
+      const goes = roofed ? UNDER_ROOF.share : 0
+      under = { at: time, share: under === null ? goes : under.share + (goes - under.share) * Math.min(1, Math.max(0, time - under.at) / UNDER_ROOF.seconds) }
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
       const near = lamps
         .filter((l) => l.on)
