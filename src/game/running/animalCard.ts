@@ -152,7 +152,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : 'disabled'}>${esc(v.tower.offer.label)} ${money(v.tower.offer.priceM)}${v.towerBrings > 0 ? `<small>${esc(CARD_WORDS.towerDoes(v.towerBrings))}</small>` : ''}${v.towerShares ? `<small>${esc(CARD_WORDS.towerShares(v.towerShares))}</small>` : ''}</button>` : '',
         v.fence ? `<button class="wide" data-action="fence" ${v.fence.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.fence)} ${money(v.fence.priceM)}<small>${esc(CARD_WORDS.fenceDoes)}</small></button>`
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
-          : v.fenced ? `<button class="wide" disabled>${esc(CARD_WORDS.fence)} &#10003;<small>${esc(CARD_WORDS.fenced)}</small></button>` : '',
+          : v.fenced ? `<button class="wide" disabled>${esc(CARD_WORDS.fence)} &#10003;<small>${esc(CARD_WORDS.fenceDoes)}</small></button>` : '',
         `<button data-action="move">${esc(BUTTON.moveSure)} ${money(v.moveM)}</button>`,
         `<button data-action="sell" class="${sure === 'sell' ? 'sure' : ''}">${esc(sure === 'sell' ? BUTTON.sellSure : BUTTON.sell)} +${money(v.sellM)}</button>`,
       ].join('')

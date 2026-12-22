@@ -15,7 +15,7 @@ import { moveStart, stepMove, type MoveState } from '../frontback/move.ts'
 import type { FbPark, RoundRecord } from '../frontback/park.ts'
 import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
 import { DAY_TICKS, OPEN_TICKS, daysAt, ofDay } from './clock.ts'
-import { offerComes } from './offers.ts'
+import { offerComes, saleComes } from './offers.ts'
 import { cashOf, emptyDay, tell, type Run } from './state.ts'
 
 /** The round's ask: the guests its party counts in one day; on a day late, what will do. Null when no party asks. */
@@ -177,7 +177,11 @@ export function actNow(run: Run, action: Action): Outcome {
   const out = act(settled(run), action)
   if (!out.ok) return out
   setPark(run, out.park)
-  if (before && !out.park.sale && run.offer?.kind === 'sale') run.offer = null
+  if (before && !out.park.sale) {
+    if (run.offer?.kind === 'sale') run.offer = null
+    const next = run.move && saleComes(run, run.move.month)
+    if (next) tell(run, { kind: 'sale', species: next.species! })
+  }
   if (nightAhead(run.park)) cutNow(run)
   return out
 }

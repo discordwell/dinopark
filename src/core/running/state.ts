@@ -161,7 +161,7 @@ export type RunEvent =
   | { readonly kind: 'back'; readonly result: EscapeResult }
   | { readonly kind: 'news'; readonly news: 'closure' | 'noDice' | 'nothingGreat' | 'lease' | 'resorts' }
   | { readonly kind: 'offer'; readonly offer: Offer }
-  /** DinoTopia's animal of the month, after the first. */
+  /** DinoTopia's next animal, after the first. */
   | { readonly kind: 'sale'; readonly species: SpeciesId }
   | { readonly kind: 'cut' }
 

@@ -2,8 +2,9 @@
  * What the closing year asks each month (R269): one offer, taken or let go before the month is out. Somebody would buy one
  * of the zoo's animals for more than it cost; a film crew wants one's platform for the month, and guests come for the star
  * after; buses bring the city, and a crowd makes the animals restless; and once the island is named the town can be told
- * goodbye, when the player says. Each touches the park the player built. Beside them stands DinoTopia's sale, another
- * animal at half its price every month (R283): the animals go with the player, so there is one more to want until he leaves.
+ * goodbye, when the player says. Each touches the park the player built. Beside them stands DinoTopia's sale, an animal at
+ * half its price, and once it is bought the next, as long as there is room (R285): the animals go with the player, so there
+ * is one more to want until he leaves.
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { FB_SPECIES, MOVE } from '../data/frontBack.ts'
@@ -59,18 +60,26 @@ export function offerOf(run: Run, month: number): Offer | null {
 }
 
 /**
- * The month's offer comes with its dawn; the goodbye, once the island is named, stands beside it until it is said. The
- * first sale is the month's offer itself. Its price is the park's own from then on (park.ts animalPriceM), so the list,
- * the hand and the bill say one number; it stands until the animal is in a pen or the month is out.
+ * DinoTopia's next animal goes on sale. Its price is the park's own from then on (park.ts animalPriceM), so the list, the
+ * hand and the bill say one number; it stands until the animal is in a pen (rounds.ts actNow) or the month is out.
  */
-export function offerComes(run: Run, month: number): void {
-  const sale = saleOf(run, month), first = sale !== null && !run.offered.some((o) => o.kind === 'sale')
+export function saleComes(run: Run, month: number): Offer | null {
+  const sale = saleOf(run, month)
   if (sale || run.park.sale) setPark(run, settled(run, { sale: sale ? { species: sale.species!, priceM: -sale.m } : undefined }))
   if (sale) run.offered.push(sale)
+  return sale
+}
+
+/**
+ * The month's offer comes with its dawn; the goodbye, once the island is named, stands beside it until it is said. The
+ * first sale is the month's offer itself.
+ */
+export function offerComes(run: Run, month: number): void {
+  const first = !run.offered.some((o) => o.kind === 'sale'), sale = saleComes(run, month)
   if (sale && !first) tell(run, { kind: 'sale', species: sale.species! })
-  run.offer = first ? sale : offerOf(run, month)
+  run.offer = sale && first ? sale : offerOf(run, month)
   if (!run.offer) return
-  if (!first) run.offered.push(run.offer)
+  if (run.offer !== sale) run.offered.push(run.offer)
   tell(run, { kind: 'offer', offer: run.offer })
 }
 

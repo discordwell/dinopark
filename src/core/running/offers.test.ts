@@ -64,7 +64,8 @@ describe('the closing year', () => {
     expect(enter(run, { tick: run.tick, kind: 'act', action: place })).toBe(true)
     expect(had - cashOf(run)).toBeCloseTo((whole.ok ? whole.priceM : NaN) - FB_SPECIES[o.species!].priceM * (1 - RUN_OFFERS.saleShare), 6)
     expect(run.offer).toBeNull()
-    expect(run.park.sale).toBeUndefined()
+    // The next one is not the same again.
+    expect(run.park.sale?.species).not.toBe(o.species)
   })
 
   it('pays more than an animal cost for the one its player has done most with, and the pen goes', () => {

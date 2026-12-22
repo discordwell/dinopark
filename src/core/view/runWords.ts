@@ -131,7 +131,6 @@ export const CARD_WORDS = {
   rail: (now: number, looked: string): string => (now > 0 ? `${count(now, 'guest')} at the rail now. ${looked}` : looked),
   fence: 'Electric fence',
   fenceDoes: 'Half as likely to get out.',
-  fenced: 'Behind an electric fence',
   /** Beside the guests a second tower brings: the pen whose tower it takes from. */
   towerShares: (pen: string): string => `It shares two animals with ${pen}’s tower, which loses a quarter.`,
   towerDoes: (guests: number): string => `${guests} more guests a day.`,
@@ -245,7 +244,7 @@ export const OFFER_SAYS: Readonly<Record<Offer['kind'], (o: { readonly who: stri
   film: ({ who, m }) => ({ says: `A film crew wants ${who}’s platform this month. After it, more will come to see the star.`, yes: `Let them ${signed(m)}`, no: 'No' }),
   buses: ({ m }) => ({ says: 'Buses from the city, all month: a third more guests. Crowds make animals restless.', yes: `Send buses ${signed(m)}`, no: 'No' }),
 }
-/** The advisor, at the dawn of each month after the first sale: the animal that goes for half its price now. */
+/** The advisor, at each of DinoTopia's animals after the first: the one that goes for half its price now. */
 export const SALE_SAYS = (animal: string): string => `DinoTopia has a ${animal} left. Half price, this month only, and it would go with us.`
 /** The advisor after the owner's "no dice; they're confirmed", which two players who had paid $10M could not read. */
 export const NO_DICE_MEANS = 'The lobbyists lost, so the zoo still has to close.'
