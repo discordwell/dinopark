@@ -109,16 +109,14 @@ export interface RunRound {
  */
 export const RUN_ROUNDS: readonly RunRound[] = [
   { days: 3, grantM: 25 },
-  { days: 4, grantM: 32 },
-  { days: 5, grantM: 30 },
+  { days: 4, grantM: 28 },
+  { days: 5, grantM: 26 },
   { days: 4, grantM: 30 },
   { days: 4, grantM: 35 },
   { days: 5, grantM: 35 },
 ]
 
 export const RUN_LETTERS = {
-  /** Ticks after a stamp before the next party's letter comes. */
-  afterTicks: 60,
-  /** Ticks into the first morning before the first. */
-  firstTicks: 8,
+  /** Ticks into a morning before the post: the first letter, and the one after each stamp, comes with the next dawn. */
+  postTicks: 10,
 } as const

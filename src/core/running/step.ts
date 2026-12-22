@@ -28,7 +28,7 @@ export function startRun(start: RunStart): Run {
     park: start.park ? { ...park, deadline: park.over ? park.deadline : Math.max(park.deadline, park.day + RUN_ROUNDS[Math.min(park.round, RUN_ROUNDS.length - 1)]!.days) } : park,
     flowM: 0, stage: 'rounds', move: null, parties: [], nextParty: 0, owed: 0, draw: new Map(), shut: new Map(), keepers: [], nextKeeper: 0,
     today: emptyDay(park.day + 1), past: [], passed: new Uint16Array(N), escape: null, escapes: 0, lastEscapeDay: -1,
-    firstEscapeOn: null, letterAt: start.park ? null : RUN_LETTERS.firstTicks, openedOn: park.day + 1, cut: false, events: [],
+    firstEscapeOn: null, letterAt: start.park ? null : RUN_LETTERS.postTicks, openedOn: park.day + 1, cut: false, events: [],
   }
 }
 /** Whether the clock moves: not while an animal is out, nor once the night is ahead or the zoo is left. */

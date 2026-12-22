@@ -42,7 +42,7 @@ const record = (run: Run, met: boolean, counted: number): RoundRecord => ({
 /** The first letter, or the one a stamp was waiting for: the next party's, or the year the zoo has to close. */
 function letterComes(run: Run): void {
   run.letterAt = null
-  if (run.tick <= RUN_LETTERS.firstTicks) return void tell(run, { kind: 'letter', round: 0, grantM: RUN_ROUNDS[0]!.grantM })
+  if (run.tick <= RUN_LETTERS.postTicks) return void tell(run, { kind: 'letter', round: 0, grantM: RUN_ROUNDS[0]!.grantM })
   const round = run.park.round + 1
   if (run.endsAt !== null && round >= run.endsAt) {
     run.stage = 'closing'
@@ -66,7 +66,7 @@ function stamp(run: Run, kind: 'met' | 'late' | 'bridge' | 'missed', counted: nu
   if (kind === 'met' || kind === 'missed') {
     next = { ...next, record: [...next.record, record(run, kind === 'met', counted)], grantShare: kind === 'met' ? next.grantShare : BRIDGE.secondMissGrantShare }
     if (kind === 'met' && run.park.late) next = { ...next, cashM: next.cashM - NEAR_MISS.feeM }
-    run.letterAt = run.tick + RUN_LETTERS.afterTicks
+    run.letterAt = (daysAt(run.tick) + 1) * DAY_TICKS + RUN_LETTERS.postTicks
   } else if (kind === 'late') next = { ...next, late: true, deadline: run.park.day + 2 }
   else next = { ...next, bridged: true, late: false, deadline: run.park.day + 1 + BRIDGE.days, cashM: next.cashM + BRIDGE.loanM, grantShare: next.grantShare * BRIDGE.nextGrantShare }
   // 04 8.3: the last round decided is the bell, and the bell is the cut.
