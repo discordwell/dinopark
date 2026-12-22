@@ -207,6 +207,7 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
       // art/night-life: the leaper is held at the guard's shoulder for the kit's first 0.81 s of his
       // fall, then lies where the rules put it. R123: his fall is played across the scene (WITNESS.fall).
       if (e.asset === 'person.detail' && e.clip === 'death') men.push(e.at)
+      if (e.asset.startsWith('person.') || e.asset === 'prop.fall') horror?.person(e, instance)
       const save = saves.get(e.key)
       if (save && e.clip === 'death') {
         save.guard = instance

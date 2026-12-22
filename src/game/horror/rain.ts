@@ -1,10 +1,23 @@
 import * as T from 'three'
 import { random } from '../../assets/looks/brochure/ink.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
+import type { EntityView } from '../../contract/view.ts'
+
+/** What has a roof and an inside you stand in: a station, and the desk at the tunnel's mouth. Both are drawn from the frame's view, not its scenery. */
+const ROOFED: ReadonlySet<string> = new Set(['station.security', 'station.checkpoint'])
+
+/** The roof nearest you, whether you stand under it or look in. */
+export function roofBy(entities: readonly EntityView[], eye: { readonly x: number; readonly z: number }): EntityView | null {
+  const away = (e: EntityView): number => (e.at.x - eye.x) ** 2 + (e.at.z - eye.z) ** 2
+  return entities.reduce<EntityView | null>((best, e) => (ROOFED.has(e.asset) && (best === null || away(e) < away(best)) ? e : best), null)
+}
 
 // Sparse, long near streaks interleave with much shorter rain over the walk.
 // Both ends wrap together in world space. The game clock also stops the wind.
 export function squall() {
+  /** Its middle and the sine and cosine of its turn; half its width, its height and half its depth. */
+  const roof = { at: { value: new T.Vector4(0, 0, 0, 1) }, half: { value: new T.Vector3() } }
   const next = random(74531)
   const points: number[] = [],
     tips: number[] = []
@@ -19,11 +32,13 @@ export function squall() {
   const mat = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: lookStock('breach').lightUniforms,
+    uniforms: { ...lookStock('breach').lightUniforms, roofAt: roof.at, roofHalf: roof.half },
     vertexShader: `
       uniform vec4 lamps[16], tint[16];
       uniform int lampCount;
       uniform float time;
+      uniform vec4 roofAt;
+      uniform vec3 roofHalf;
       attribute float tip;
       varying vec4 colour;
       void main(){
@@ -44,6 +59,9 @@ export function squall() {
           light+=tint[i].rgb*.95*power*power;
         }
         float a= .34*smoothstep(.7,2.8,d)*(1.-smoothstep(6.,21.,d))*smoothstep(0.,.36,p.y);
+        vec2 in2=p.xz-roofAt.xy;
+        vec2 under=abs(vec2(in2.x*roofAt.w-in2.y*roofAt.z,in2.x*roofAt.z+in2.y*roofAt.w));
+        if(p.y<roofHalf.y && under.x<roofHalf.x && under.y<roofHalf.z) a=0.;
         colour=vec4(light,a*(1.-2.67*tip));
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
@@ -51,5 +69,14 @@ export function squall() {
   })
   const drops = new T.LineSegments(geo, mat)
   drops.frustumCulled = false
-  return drops
+  return {
+    drops,
+    /** Each frame: no drop falls under this. */
+    shelter(near: EntityView | null): void {
+      if (near === null) return void roof.half.value.set(0, 0, 0)
+      const [width, height, depth] = assetSpec(near.asset).size
+      roof.at.value.set(near.at.x, near.at.z, Math.sin(near.facing), Math.cos(near.facing))
+      roof.half.value.set((width * near.scale) / 2, height * near.scale, (depth * near.scale) / 2)
+    },
+  }
 }

@@ -28,6 +28,8 @@ export const INKED = {
   drawSeconds: 0.55,
   /** The least the guess's circle is drawn, sheet units to its edge, so a sure mark is still found at arm's length. */
   leastGuess: 11,
+  /** What is left of a ring's ink once its place is done and crossed through. */
+  doneShare: 0.42,
   /** How deep the facing's band lies outside the circle. */
   band: 19,
 } as const
@@ -101,6 +103,8 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
   rings.forEach((r, i) => {
     const [x, y] = at(r)
     const share = r.crossed ? 1 : drawn(r.since)
+    // What is done is old ink: where he stands and faces, drawn over it at the box he has just pulled, is what is to be read.
+    ctx.globalAlpha = r.crossed ? 1 - (1 - INKED.doneShare) * drawn(r.since) : 1
     if (r.loop !== undefined) {
       const ring = rounded(r.loop.map(at), 5 + i)
       pen(ctx, [...ring, ...ring.slice(0, 9)], 2.3, share)
@@ -114,6 +118,7 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
       if (c > 0.5) pen(ctx, [[x + s * 0.94, y - s], [x + s * 0.1, y + s * 0.02], [x - s * 0.9, y + s * 0.94]], 2.6, c * 2 - 1)
     }
   })
+  ctx.globalAlpha = 1
   // The names he writes beside the rings whose place the park never printed (a sensor's), each clear of every word.
   const size = 13
   const written = rings.filter((r) => r.name !== undefined && !printed.words.some((w) => w.text.toLowerCase() === r.name!.toLowerCase()))

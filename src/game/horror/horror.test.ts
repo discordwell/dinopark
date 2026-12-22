@@ -10,13 +10,15 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { CHOMP } from '../../core/data/opening.ts'
 import { coatInk } from '../../assets/looks/brochure/index.ts'
-import { breachScenery } from '../../core/view/firstPersonView.ts'
+import { cellCentreWorld } from '../../core/ids.ts'
+import { breachScenery, breachView } from '../../core/view/firstPersonView.ts'
 import { nightAtTheDoor } from '../../../tools/play/night.ts'
 import { beastBones } from './beast.ts'
 import { HORNED } from './beasts.ts'
 import { BONE } from './body.ts'
 import { makeHorror } from './index.ts'
 import { plateSpots } from './namePlates.ts'
+import { roofBy } from './rain.ts'
 
 const animal = (asset: AssetName, z: number, clip: EntityView['clip'], clipTime: number, facing = Math.PI): EntityView =>
   ({ key: 'actor:1', asset, at: { x: 0, y: 0, z }, facing, clip, clipTime, scale: 1, length: null, tint: 'none' })
@@ -198,6 +200,27 @@ describe('the horror look', () => {
     expect(faceOff(large, killing, 0.8)).toBeLessThan(0.6)
   })
 
+  it('backs off from you a step at a time, and turns to run', () => {
+    // Seen in play: one that kept its distance ahead of a running player slid backwards at a sprint, its face to him, its legs out sideways.
+    const goes = (metresASecond: number): number => {
+      const { root, horror } = look()
+      const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+      root.add(a.root)
+      for (let i = 0; i < 45; i++) {
+        const e = animal('animal.velociraptor', 6 + (metresASecond * i) / 30, metresASecond > 2 ? 'run' : 'walk', i / 30)
+        horror.begin(view(), i / 30)
+        put(a, e)
+        horror.animal(e, a)
+      }
+      const along = new T.Vector3(0, 0, 1).transformDirection(bodyIn(root).matrixWorld).z
+      horror.dispose()
+      a.dispose()
+      return along
+    }
+    expect(goes(1)).toBeLessThan(-0.7)
+    expect(goes(5)).toBeGreaterThan(0.7)
+  })
+
   it('lies on the ground when it is down, not over it', () => {
     const { root, horror } = look()
     const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
@@ -219,4 +242,17 @@ describe('the horror look', () => {
     horror.dispose()
     a.dispose()
   })
+})
+
+it('finds the roof you stand under among what the night draws, so no rain falls inside a station', () => {
+  // Seen in play on compact: streaks in front of a station's inside wall.
+  const { act } = nightAtTheDoor('compact', undefined, { way: 'map', face: 'one' })
+  expect(act.level.stations.length).toBeGreaterThan(0)
+  for (const { cell } of act.level.stations) {
+    const { x, z } = cellCentreWorld(cell, act.level.cellWorldMetres)
+    const inside = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: { x, z } } } }
+    const roof = roofBy(breachView(inside, []).entities, { x, z })
+    expect(roof, `station:${cell}`).not.toBeNull()
+    expect(Math.hypot(roof!.at.x - x, roof!.at.z - z)).toBeLessThan(assetSpec(roof!.asset).size[2] / 2)
+  }
 })

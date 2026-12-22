@@ -40,6 +40,8 @@ const BEASTS: Readonly<Record<string, Beast>> = { 'animal.stegosaurus': PLATED, 
 const FOG_METRES = 26
 /** The flock stops feeding and looks at you from this near; it runs when the rules say. */
 const NOTICES_METRES = 15
+/** No faster than this does an animal go backwards. */
+const BACKS_OFF_METRES_A_SECOND = 1.8
 /** The clips a scene stages against somebody, whose reach is the day's animal's. */
 const TOUCHING = /^(save|struggle|seize)/
 /** Where the raptor waits on the control room's desk: metres up, toward you, along it, and its body's turn from facing you. */
@@ -76,6 +78,7 @@ export const makeHorror: MakeHorror = (stage) => {
   root.add(world)
   const weather = storm(stage)
   const press = { night: true, stock: wetSkin() }
+  const [cloth, spilt] = [wetSkin('cloth'), wetSkin('blood')]
   const eyes = createEyes(viewport)
   const stainHide = hide(0x000000)
   const blood = createBlood(stainHide.material)
@@ -191,9 +194,10 @@ export const makeHorror: MakeHorror = (stage) => {
   }
 
   /** A day's mesh in the wet hide. The fog's far silhouettes swap materials in and out, so it is put on every frame. */
-  const dress = (o: T.Object3D): void => {
-    if (o instanceof T.Mesh && o.geometry.hasAttribute('paint')) o.material = press.stock
+  const dressed = (stock: T.Material) => (o: T.Object3D): void => {
+    if (o instanceof T.Mesh && o.geometry.hasAttribute('paint')) o.material = stock
   }
+  const [dress, clothe, bleed] = [dressed(press.stock), dressed(cloth), dressed(spilt)]
 
   /** A round's place on the hide, from where you stood when it met it, and what falls from it. */
   const wound = (e: EntityView, instance: AssetInstance, k: number, hip: number, beast: Beast | undefined): void => {
@@ -271,6 +275,7 @@ export const makeHorror: MakeHorror = (stage) => {
       if (seen && metres < 16 && r.position.y < 0.4 && e.scale > 0) weather.shade(build ? under : r, width * e.scale, length * e.scale * 0.52)
       trail(e, r, hip, seen)
     },
+    person: (e, instance) => instance.root.traverseVisible(e.asset === 'prop.fall' ? bleed : clothe),
     struck: () => true,
     gazes: () => [],
     lamps: weather.lamps,
@@ -289,6 +294,8 @@ export const makeHorror: MakeHorror = (stage) => {
       blood.dispose()
       stainHide.material.dispose()
       press.stock.dispose()
+      cloth.dispose()
+      spilt.dispose()
       for (const d of all) {
         d.material.dispose()
         d.mesh.skeleton.dispose()
@@ -432,8 +439,8 @@ export const makeHorror: MakeHorror = (stage) => {
     if (speed > 0.9 && h.follow === 0 && e.clip !== 'leap' && e.clip !== 'attack') {
       const way = Math.atan2(h.velocity.x, h.velocity.z)
       const off = Math.atan2(Math.sin(way - want), Math.cos(way - want))
-      // One that backs off from you keeps its front to you.
-      if (Math.abs(off) < 2.2) want += off * Math.min(1, (speed - 0.9) / 0.8)
+      // One that backs off from you a step at a time keeps its front to you; at a run it turns and goes.
+      if (Math.abs(off) < 2.2 || speed > BACKS_OFF_METRES_A_SECOND) want += off * Math.min(1, (speed - 0.9) / 0.8)
     }
     if (Number.isNaN(h.heading) || h.last < 0 || dt > 0.6) h.heading = want
     else h.heading += Math.atan2(Math.sin(want - h.heading), Math.cos(want - h.heading)) * (1 - Math.exp(-dt * (h.follow > 0 ? 24 : 7)))

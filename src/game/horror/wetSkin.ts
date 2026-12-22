@@ -62,7 +62,19 @@ vec3 overAir(vec3 c, vec3 glow, vec2 spot, vec3 eye, float r, float colour){
 }
 `
 
-export function wetSkin() {
+/**
+ * How each of the kit's cuts is wet. An animal's hide has scales and a film of water on it. A man is in soaked cloth: it drinks the light, it
+ * has no grain but its own, and within a few metres its colour is there, for one of six is to be told from another. Blood is dark and shines.
+ */
+const FINISH = {
+  hide: { ink: '(.25 + y*.35)*mix(vec3(y),paint.rgb,.29)', coat: '', film: '1.', grain: 'texture2D(scales,st*.61).r' },
+  cloth: { ink: '(.2 + y*.42)*mix(vec3(y),paint.rgb,.55)*vec3(.9,.98,1.05)', coat: 'coat=vec4(paint.rgb,.8);', film: '.3', grain: '.95' },
+  blood: { ink: '(.5 + .6*y)*vec3(.5,.2,.19)', coat: 'coat=vec4(.46,.035,.03,1.);', film: '.22', grain: '.6+.4*texture2D(scales,st*.17).r' },
+} as const
+
+/** The stock the kit's own cuts are drawn in, wet. */
+export function wetSkin(of: keyof typeof FINISH = 'hide') {
+  const finish = FINISH[of]
   const shop = lookStock('breach')
   const swatches = Object.values(coatInk).map((c) => new T.Color(c).convertLinearToSRGB())
   return new T.ShaderMaterial({
@@ -87,13 +99,14 @@ export function wetSkin() {
         ink = paint;
         if(paint.w<89.) {
           float y = dot(paint.rgb,vec3(.26,.61,.13));
-          ink.rgb = (.25 + y*.35)*mix(vec3(y),paint.rgb,.29);
+          ink.rgb = ${finish.ink};
           if (paint.w==8.) ink.rgb=vec3(.23,.19,.11);
         }
         int tin = int(uv.x+.5);
         if(tin>=152) tin-=52;
         coat=vec4(0.);
         if(tin>=100 && tin<106 && (ink.w==90. || ink.w<8. || ink.w==26. || ink.w==27.)) coat=vec4(swatches[tin-100],1.);
+        ${finish.coat}
         gl_Position = projectionMatrix * viewMatrix * vec4(world,1.);
       }`,
     fragmentShader: `
@@ -112,8 +125,8 @@ export function wetSkin() {
         vec3 c, glow, bounce;
         vec2 spot;
         float colour, light, torch;
-        float grainAt=texture2D(scales,st*.61).r;
-        wetHide(ink.rgb,coat,tissue==92?.21:1.,n,world,eye,r,grainAt,c,glow,spot,colour,light,bounce,torch);
+        float grainAt=${finish.grain};
+        wetHide(ink.rgb,coat,tissue==92?.21:${finish.film},n,world,eye,r,grainAt,c,glow,spot,colour,light,bounce,torch);
         if(tissue==91) c*=.44;
         else if(tissue==92) c=ink.rgb*(.24+.24*torch*(1.-smoothstep(2.5,5.,r))+.3*light+.41*bounce);
         else if(tissue==93 || tissue==94) c=ink.rgb*clamp(.08+torch*1.3+light+length(bounce)*.6,0.,1.);
