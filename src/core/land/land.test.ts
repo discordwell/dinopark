@@ -18,7 +18,7 @@ import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.t
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { animalSeesYou } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
-import { crossingAt, footingAt, groundOf, sampleAt } from './ground.ts'
+import { crossingAt, footingAt, groundOf, sampleAt, sideOf } from './ground.ts'
 import { depthOf, flatKept } from './lay.ts'
 import { along } from './place/cuts.ts'
 import { SIDES } from './place/site.ts'
@@ -83,6 +83,19 @@ describe('feet and edges', () => {
     const inside = walkTo(through, add(c.b, scale({ x: c.b.x - c.a.x, z: c.b.z - c.a.z }, 2 / distance(c.a, c.b))), { straight: true, seconds: 40, crouch: true })
     expect(sampleAt(g, inside.act.breach.player.at.x, inside.act.breach.player.at.z).out).toBeLessThan(0)
   })
+})
+
+it('a feed chute through a pen’s fence lets in who creeps, and nobody upright', () => {
+  const night = nights.find((n) => n.name === 'sprawling')!.act
+  const at = night.level as Landed
+  const run = at.land.runs.find((r) => r.kind === 'chute' && !at.land.crossings.some((c) => c.id === r.id))!
+  const pen = at.land.pits.find((p) => p.id === `pen:${run.id.split(':')[1]}`)!
+  const mid = scale(add(run.a, run.b), 0.5)
+  const { out } = SIDES.find((s) => s.side === sideOf(pen, mid))!
+  const [from, to] = [add(mid, scale(out, 2.5)), add(mid, scale(out, -2.5))]
+  const by = (crouch: boolean): number => distance(walkTo(placed(emptied(night), from), to, { straight: true, seconds: 8, crouch }).act.breach.player.at, to)
+  expect(by(true)).toBeLessThan(0.8)
+  expect(by(false)).toBeGreaterThan(2.5)
 })
 
 describe('what is seen over the ground', () => {

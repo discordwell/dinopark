@@ -220,6 +220,8 @@ try {
     const fbGameModule = import('./app/fbGame.ts')
     // The response screen (09 section 7), from the test page only: loaded here and nowhere else (plainAddress.test.ts).
     const deskOpen = desk ? (await import('./desk/deskScreen.ts')).openDesk : undefined
+    // R263: the day shows the night's ground, from the test page only: loaded here and nowhere else (plainAddress.test.ts).
+    const dayLand = testing && params.get('night') === 'one' ? (await import('./builder/dayLand.ts')).createDayLand : undefined
     let startFbGame: typeof import('./app/fbGame.ts').startFbGame
 
     let game: FbGame | null = null
@@ -235,6 +237,7 @@ try {
         ...options,
         headless,
         desk: deskOpen,
+        ...(dayLand ? { land: dayLand(seedOfRun) } : {}),
         onStep: (r) => builderSaving?.save(r),
         onCut: () => toNight(started.flow(), false, true),
       })

@@ -14,6 +14,7 @@ import { atTheMove, flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDa
 import { FB_IDLE, cornerAt, fbFrame, heldAction, keptInHand, penClickedThrough, screenAdvice, shownGain, sideOfHeld, towerTurn, viewsSpoiled, type HandGain, type Held } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
+import type { DayLand } from '../builder/dayLand.ts'
 import { mountFbScreen, type FbPhase, type PenSign, type WatchRoom } from '../builder/fbScreen.ts'
 import { ESC_PUTS_DOWN } from '../../core/view/fbWords.ts'
 import { createBuilderSound } from '../sound/builderSound.ts'
@@ -86,6 +87,8 @@ export interface FbOptions {
   readonly watchRoom?: () => WatchRoom
   /** The response screen, on the test page's `?desk=1` only. */
   readonly desk?: DeskOpen
+  /** R263: the park's ground with height, on the test page's `&night=one` only (builder/dayLand.ts). */
+  readonly land?: DayLand
 }
 
 /**
@@ -161,7 +164,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   document.body.append(overlay)
   // Round five (sound lane): the builder heard, every frame, through the page's one engine.
   const sound = options.watch ? null : createBuilderSound(options.headless ?? false)
-  const screen = mountFbScreen({ stage, overlay, room: options.watch ? options.watchRoom : undefined }, {
+  const screen = mountFbScreen({ stage, overlay, room: options.watch ? options.watchRoom : undefined, ...(options.land ? { land: options.land.of } : {}) }, {
     pick(cell) {
       if (flow.beat.kind !== 'build' || options.watch) return
       if (!held) {
@@ -410,6 +413,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     dispose() {
       cancelAnimationFrame(raf)
       desk?.dispose()
+      options.land?.dispose()
       if (drawing && gl instanceof WebGL2RenderingContext) gl.deleteSync(drawing)
       sound?.dispose()
       screen.dispose()

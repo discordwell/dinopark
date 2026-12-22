@@ -189,8 +189,11 @@ export interface LandLevel {
   readonly zones: readonly LandZone[]
   /** Places a round may stop at. */
   readonly stops: readonly LandStop[]
-  /** The sides of a sunk pen with no fence on them, the guests': `north`, `south`, `west`, `east`. */
-  readonly haha: readonly { readonly pen: PenId; readonly sides: readonly LandSide[] }[]
+  /**
+   * The sides of a sunk pen with no fence on them tonight: the guests', and every side of one whose fence lies broken. `looks`: the
+   * guests' alone, which have the wall and no fence by day too.
+   */
+  readonly haha: readonly { readonly pen: PenId; readonly sides: readonly LandSide[]; readonly looks: readonly LandSide[] }[]
 }
 
 export type LandSide = 'north' | 'south' | 'west' | 'east'

@@ -32,6 +32,9 @@ export const LAND = {
   hedge: { every: 13, past: 0.9, reach: 5.4, out: 1.5, long: 8, half: 0.55, top: 2.15 },
   /** The posts of a slip, middle to middle: a person's 0.7 m goes between, a hunter's 0.8 does not. */
   slip: { every: 0.92, post: 0.09, top: 2.6 },
+  /** The mouth of a feed chute through a fence: this high, so who creeps goes under its flap. */
+  chuteMetres: 1.3,
+  /** A zone's longest keepers' road is barred by a slip where it is longer than this. */
   slipFrom: 16,
   /** The feed on its rail: how high the rail is, and how long. */
   rail: { top: 3.3, long: 16 },

@@ -109,8 +109,19 @@ export interface PlanFrame {
    * seconds behind the pointer on a software GPU (stranger N, 139, 175 to 177).
    */
   readonly ghost?: readonly EntityView[]
+  /** R263 (the test page's `&night=one` only): the park's ground with height, laid by rule from what stands in it; the day draws its banks, cuts, walls and water. Absent: flat, as ever. */
+  readonly land?: DayGround | null
   /** R150, round twenty: the painted coats, by the animal's entity key; round twenty-one: worn through art's setCoat. */
   readonly coats?: ReadonlyMap<string, Coat>
+}
+
+/** The park's ground with height as the day draws it (src/game/builder/dayLand.ts, loaded behind the test page's switch only). */
+export interface DayGround {
+  readonly group: Object3D
+  /** The day's scenery on it: what it draws itself left out, the rest at its height. The same views give the same answer. */
+  on(views: readonly EntityView[]): readonly EntityView[]
+  /** What it lays that is an asset of its own: its trees, lamps, the walk's pieces. */
+  readonly pieces: readonly EntityView[]
 }
 
 export interface TopDownScene {
@@ -244,6 +255,15 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
 
   // The day's plan (dayPlan.ts): exhibits, courts, the coloured ground, the cut ridges, the coast and the meadow, laid again only when what stands changes.
   const planOf = dayPlanner(site)
+
+  // R263: the ground with height, and the day's scenery put on it.
+  let ground: DayGround | null = null
+  const stand = (on: DayGround | null): void => {
+    if (on === ground) return
+    ground?.group.removeFromParent()
+    ground = on
+    if (on !== null) root.add(on.group)
+  }
 
   const markGroup = new Group()
   root.add(markGroup)
@@ -491,7 +511,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, roomTop: top = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, roomTop: top = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds, land }) {
       const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
       if (extra !== extraShown) {
         extraShown?.removeFromParent()
@@ -532,12 +552,14 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         ways.batch.dispose()
         ways = null
       }
-      layer.sync(day.park)
-      island.sync(day.island)
+      const lies = land ?? null
+      stand(lies)
+      layer.sync(lies === null ? day.park : [...lies.on(day.park), ...lies.pieces])
+      island.sync(lies === null ? day.island : lies.on(day.island))
       coats = painted ?? new Map()
-      movers.sync(moving)
+      movers.sync(lies === null ? moving : lies.on(moving))
       ghostLayer.sync(ghost)
-      const flagsChanged = flutter.draw(day.flags, time)
+      const flagsChanged = flutter.draw(lies === null ? day.flags : [], time)
       const crowdChanged = flagsChanged || drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time).filter((_, i) => i % arrivingEvery === 0) : [], entities)
       if (stillKey !== passes.stillKey) {
         passes.stillKey = stillKey
@@ -550,6 +572,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         passes.movingKey = movingKey
         passes.moving = swap(passes.moving, [movingRoot])
       } else passes.moving?.update()
+      // The projected shadows lie on flat ground.
+      for (const pass of [passes.still, passes.moving]) if (pass) pass.mesh.visible = lies === null
       // art/morning2: the gate boards, scene banners, towers' roof badges and sale boards (art/zoo) seated clear of one another at this zoom.
       const signs = [...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name))
       spaceSigns(signs, half, stage.renderer.domElement.clientHeight || stage.renderer.domElement.height)

@@ -16,6 +16,8 @@ export interface Drains {
   readonly ways: LandWay[]
   readonly pipes: LandCrossing[]
   readonly runs: LandRun[]
+  /** Where the floor is kept at the yard's height, before a chute out of it. */
+  readonly level: (Vec2 & { y: number })[]
   /** Which pen of which zone each leads into, and where it begins. */
   readonly into: { readonly zone: number; readonly pen: SitePen['id']; readonly from: Vec2; readonly to: Vec2 }[]
 }
@@ -23,7 +25,7 @@ export interface Drains {
 const D = LAND.drain
 
 export function drainsOf(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly LandWay[], streams: readonly LandWay[], decks: readonly LandCrossing[]): Drains {
-  const out: Drains = { pits: [], ways: [], pipes: [], runs: [], into: [] }
+  const out: Drains = { pits: [], ways: [], pipes: [], runs: [], level: [], into: [] }
   const paved = ways.filter((w) => w.kind === 'walk' || w.kind === 'drive')
   const lie: Lie = {
     paved: tiles.gapTo(paved, 6), track: tiles.gapTo(ways.filter((w) => w.kind === 'track'), 6), water: tiles.gapTo(streams, 24),
@@ -43,6 +45,7 @@ export function drainsOf(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly La
     }
     if (chute !== undefined && (ditch === undefined || chute.pen !== ditch.pen || pens.length === 1)) {
       if (chute.pipe !== null) out.pipes.push(chute.pipe)
+      else out.level.push({ x: (chute.run.a.x + chute.run.b.x) / 2, z: (chute.run.a.z + chute.run.b.z) / 2, y: -LAND.cutMetres })
       out.runs.push(chute.run)
       out.into.push({ zone: z, pen: chute.pen, from: chute.from, to: chute.to })
     }

@@ -6,7 +6,7 @@
  * night's own still does.
  */
 import type { PenId } from '../../contract/ids.ts'
-import type { LandCharacter, LandLevel, LandWay, LandZone } from '../../contract/land.ts'
+import type { LandCharacter, LandLevel, LandRun, LandWay, LandZone } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { LAND } from '../data/land.ts'
@@ -56,7 +56,7 @@ export function landOf(level: BreachLevel, park: ParkState): LandLevel | null {
   layDoors(site, tiles, cuts, streams, walks)
   const tracks = layTracks(site, tiles, cuts, streams, walks)
   const drains = drainsOf(site, tiles, cuts, [...walks.ways, ...tracks.ways], streams, [...walks.crossings, ...tracks.crossings])
-  const dug: Cuts = { ...cuts, pits: [...cuts.pits, ...drains.pits] }
+  const dug: Cuts = { ...cuts, pits: [...cuts.pits, ...drains.pits], level: [...cuts.level, ...drains.level] }
   const crossings = [...walks.crossings, ...tracks.crossings, ...drains.pipes]
   const lines = rolled(site, dug, [...streams, ...drains.ways], crossings, [...walks.ways, ...tracks.ways], tiles)
   const lain: LandWay[] = [...lines, ...cuts.ways, ...streams, ...drains.ways]
@@ -124,6 +124,21 @@ export const depthOf = (land: Pick<LandLevel, 'pits'>, pen: PenId): number => -(
 
 // ---------------------------------------------------------------- what stops a body or an eye
 
+/** The feed chutes that go through a pen's fence, from the yard that lies against it (one off a keepers' road goes under the ground, a crossing of its own). */
+const throughFence = (land: LandLevel): LandRun[] => land.runs.filter((r) => r.kind === 'chute' && !land.crossings.some((c) => c.id === r.id))
+
+/** The chute through a length of a pen's fence, if there is one, and how far along it its middle is, metres. */
+function chuteIn(land: LandLevel, c: Collider): { readonly run: LandRun; readonly along: number } | null {
+  if (!c.id.startsWith('fence:') || c.shape.kind !== 'wall') return null
+  const { a, b } = c.shape
+  for (const run of throughFence(land)) {
+    if (!c.id.startsWith(`fence:${run.id.split(':')[1]}:`)) continue
+    const mid = scale(add(run.a, run.b), 0.5)
+    if (signedDistance(c.shape, mid).distance < 0) return { run, along: distance(a, mid) < distance(a, b) ? distance(a, mid) : distance(a, b) }
+  }
+  return null
+}
+
 /** Whether something of the flat night still stands on the land: not the river, nor what the land lays again, nor a fence on a side guests look in from. */
 export function flatKept(_level: BreachLevel, land: LandLevel, c: Collider): boolean {
   if (GONE.test(c.id)) return false
@@ -133,6 +148,8 @@ export function flatKept(_level: BreachLevel, land: LandLevel, c: Collider): boo
   if (kind === 'groundFence') return !land.pits.some((p) => p.pen === undefined && outOfBox(p.box, 0, middle.x, middle.z) < 1)
   if (kind !== 'fence' && kind !== 'gate') return true
   if (c.id.endsWith(':keeper')) return true
+  // Laid again in two lengths, the chute between them.
+  if (chuteIn(land, c) !== null) return false
   const pit = land.pits.find((p) => p.pen !== undefined && (p.pen as number) === Number(pen))
   const open = land.haha.find((h) => (h.pen as number) === Number(pen))?.sides
   return pit === undefined || open === undefined || !open.includes(sideOf(pit, middle))
@@ -146,7 +163,7 @@ const bodyOf = (at: Vec2, yaw: number, half: number, radius: number): Shape => {
 }
 
 /** Everything the land stands, as bodies: each hides what is behind it from its foot up to its top (`band`, world metres). */
-export function landColliders(_level: BreachLevel, land: LandLevel): Collider[] {
+export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
   const g = groundOf(land)
   const foot = (p: Vec2): number => {
     const s = sampleAt(g, p.x, p.z)
@@ -171,6 +188,19 @@ export function landColliders(_level: BreachLevel, land: LandLevel): Collider[] 
     if (r.kind === 'hedge') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: r.half * 2 }, mid, r.top))
     if (r.kind === 'rail') out.push(post(`${r.id}:a`, r.a, 0.18), post(`${r.id}:b`, r.b, 0.18))
     if (r.kind === 'slip') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: 0.2 }, mid, r.top, { blocksSight: false, lets: 'person' }))
+  }
+  for (const c of level.geometry.colliders) {
+    const cut = chuteIn(land, c)
+    if (cut === null || c.shape.kind !== 'wall') continue
+    const { a, b, thickness } = c.shape
+    const u = scale({ x: b.x - a.x, z: b.z - a.z }, 1 / distance(a, b))
+    const half = distance(cut.run.a, cut.run.b) / 2
+    const [near, far] = [add(a, scale(u, cut.along - half)), add(a, scale(u, cut.along + half))]
+    out.push({ ...c, id: `${c.id}:chute:a`, shape: { kind: 'wall', a, b: near, thickness } }, { ...c, id: `${c.id}:chute:b`, shape: { kind: 'wall', a: far, b, thickness } })
+    // Its flap and the hopper over it: crept under and not walked through, and seen past by nobody.
+    const n = { x: -u.z, z: u.x }
+    const y = Math.max(...[-1.2, 0, 1.2].map((d) => foot(add(scale(add(near, far), 0.5), scale(n, d)))))
+    out.push(body(cut.run.id, { kind: 'wall', a: near, b: far, thickness: 0.4 }, near, cut.run.top, { band: { from: y + LAND.chuteMetres, to: y + 2.6 } }))
   }
   land.lamps.forEach((l, i) => out.push(post(`lamp:${i}`, l.at, LAND.post)))
   return out

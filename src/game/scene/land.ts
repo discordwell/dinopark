@@ -85,6 +85,8 @@ export function createLand(land: Ground['land'], look: Look = 'breach'): LandPic
   group.name = 'look.land'
   const { min } = land.bounds
   const n = Math.round(PATCH / LAND.step)
+  // From above a square of two metres is as good as four of one, and a whole park of them is a quarter as many.
+  const coarse = look === 'builder' ? 2 : 1
   const cols = Math.ceil((g.cols - 1) / n)
   const rows = Math.ceil((g.rows - 1) / n)
   const fields = surfaceFields(g)
@@ -112,8 +114,8 @@ export function createLand(land: Ground['land'], look: Look = 'breach'): LandPic
     if (made.has(k)) return
     const [pi, pj] = [k % cols, Math.floor(k / cols)]
     const m = new Cut(press)
-    for (let j = pj * n; j < Math.min(g.rows - 1, (pj + 1) * n); j++)
-      for (let i = pi * n; i < Math.min(g.cols - 1, (pi + 1) * n); i++) square(m, g, fields, i, j)
+    for (let j = pj * n; j < Math.min(g.rows - 1, (pj + 1) * n); j += coarse)
+      for (let i = pi * n; i < Math.min(g.cols - 1, (pi + 1) * n); i += coarse) square(m, g, fields, i, j, coarse)
     for (const draw of on[k]!) draw(m)
     const mesh = m.finish(false)
     mesh.name = `patch:land:${pi},${pj}`
@@ -198,15 +200,15 @@ const steep = (a: V, b: V, c: V): number => {
   return Math.abs(ny) / Math.max(1e-9, Math.hypot(nx, ny, nz))
 }
 
-/** One metre square of ground, cut along the edge and along each surface's own line. */
-function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: number, j: number): void {
+/** One square of ground, `wide` metres of it, cut along the edge and along each surface's own line. */
+function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: number, j: number, wide: number): void {
   const { min } = g.land.bounds
   const corner = (di: number, dj: number): Corner => {
     const k = (j + dj) * g.cols + i + di
     return [min.x + i + di, min.z + j + dj, g.out[k]!, f.pave[k]!, f.earth[k]!, f.gravel[k]!, f.bed[k]!, g.top[k]!, g.floor[k]!]
   }
   // Wound so a face looks up.
-  const whole = [corner(0, 0), corner(0, 1), corner(1, 1), corner(1, 0)]
+  const whole = [corner(0, 0), corner(0, wide), corner(wide, wide), corner(wide, 0)]
   const jitter = noise(i * 0.71 + 5, j * 0.83)
   const lay = (piece: readonly Corner[], layer: number, surface: number, ink: string): void => {
     if (piece.length < 3) return
