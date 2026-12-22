@@ -13,7 +13,7 @@ import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import type { MemberId, PackId, PenId, RelayId, RiskActIndex, SiteCell, ViewId } from './ids.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
 import type { WayLevel } from './way.ts'
-import type { RoomLevel } from './room.ts'
+import type { RoomLevel, ZoneRoom } from './room.ts'
 import type { ProwlLevel } from './prowl.ts'
 
 /**
@@ -116,6 +116,12 @@ export interface LevelRelay {
    * the route's first relay, seen from where the map is picked up: 05 rule 1's first job, which calls nothing.
    */
   readonly kind: 'lead' | 'exhibit' | 'moment'
+  /**
+   * home/rooms (R234): this job is the all-clear of the zone of this place in `BreachLevel.rooms`, worked by hand in its
+   * keeper room (src/core/breach/rooms.ts). Nothing of it stands above the ground: `box` is the foot of the room's mast.
+   * Absent: a box with a lever, as ever.
+   */
+  readonly zone?: number
   /**
    * R95(a) (look's asks of 2026-12-17 18:20Z and 22:04Z): where the box and its mast stand, world metres:
    * on a pad of open ground in a free corner of the relay's cell, beside the walk's paving, clear of any
@@ -304,4 +310,6 @@ export interface BreachLevel {
   readonly room?: RoomLevel
   /** R231 (src/contract/prowl.ts): the pairs' rounds, laid by `withProwl` only. Absent: no pair prowls. */
   readonly prowl?: ProwlLevel
+  /** home/rooms, 2026-12-22 (src/contract/room.ts, R234 to R236): every zone of the park with its keeper room, laid by `withWay`'s `rooms` only (`&rooms=1`). Absent: the night has none. */
+  readonly rooms?: readonly ZoneRoom[]
 }

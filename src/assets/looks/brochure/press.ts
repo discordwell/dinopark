@@ -598,11 +598,14 @@ function printShop(night: boolean) {
           vec3 paint=mix(printInk?copy(stock*light):vec3(stock*light),signal*(.018+light*.78)*dirt*1.62,scarlet);
           // Weathered local colour in the pools. Even the park's scarlet
           // roofs print as iron oxide. Reserve pure red for a working light.
+          vec3 body=vec3(stock);
           if(colour>0. && !animal) {
             vec3 pigment=mix(vec3(luma(base)),base,.74)*vec3(.89,.98,.84);
             pigment=mix(pigment,vec3(.68,.196,.116),scarlet*.83);
             float value=stock/max(.015,luma(base));
             paint=mix(paint,pigment*value*min(1.23,light),colour);
+            // Branch home/room-art: under the keepers' lamps a coloured light falls on the paint, not on its grey (0 outside).
+            body=mix(body,pigment*value,dp.dyed);
             if(kind==11 && scarlet>.65) paint=signal*light*.8;
             if(kind==${tile.awning} && base.b>base.r) paint*=vec3(.95,1.57,1.69);
             // High water catches the same luminous air as the silhouette.
@@ -658,7 +661,7 @@ function printShop(night: boolean) {
           if(animal) low*=1.-smoothstep(${f(body.fromMetres)},${f(body.fullMetres)},distanceToEye)*${f(body.clear)};
           #endif
           if(timber) low*=.12;
-          vec3 surface=paint+bounce*max(.121,stock)+shine+low;
+          vec3 surface=paint+bounce*max(vec3(.121),body)+shine+low;
           ${smearGLSL}
           // Backlit indicators. Keep the gaps dark under a torch and
           // lift the filament through the first bank of fog.
@@ -775,7 +778,8 @@ function printShop(night: boolean) {
       falloff[i]!.set(inverseReach**2, peak*pulse, spread*model.lamp.spread/.14, width/(air*air))
       const colour = tint[i]!
       const glow = model.glow.strength * Math.min(4, Math.abs(power))*pulse
-      if (pool === 'sodium') colour.set(1, .79, .43, glow)
+      if (pool === 'sodium' || pool === 'tunnel') colour.set(1, .79, .43, glow)
+      else if (pool === 'hall') colour.set(1, .84, .55, glow)
       else if (pool === 'torch') colour.set(1, .76, .48, glow)
       else if (pool === 'arc') colour.set(.55, .29, 1, glow)
       else if (power < 0) colour.set(...print.signal, glow)

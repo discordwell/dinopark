@@ -9,7 +9,7 @@ import type { Cause } from './level.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
 import type { ClipName } from './asset-names.ts'
 import type { GateLeave, Gun, MapNight, Way, WayEvent } from './way.ts'
-import type { RoomEvent, RoomNight } from './room.ts'
+import type { RoomEvent, RoomNight, RoomsEvent, RoomsNight } from './room.ts'
 import type { MadeSound, PairMind, ProwlEvent, Prowling } from './prowl.ts'
 
 /** One tick of first-person input, in the breach. */
@@ -136,6 +136,17 @@ export interface Actor {
    * cell to site cell. Gone once it is home, or a shot or a horn calls it. Absent: not sent.
    */
   readonly sent?: Vec2
+  /**
+   * home/rooms (R235, src/core/breach/animals/holders.ts): what an animal the night of rooms steps is doing, for the view
+   * and the ear: it lies asleep, eats with its head down, walks its fence's round, stands at a corner of it listening, or
+   * lies at a hatch. Absent: anything else, as every other night.
+   */
+  readonly penned?: 'lies' | 'eats' | 'walks' | 'listens' | 'guards'
+  /**
+   * home/rooms (R235; 09 rule 7): it saw you go down, or the siren called it to the hatch it lives beside: it waits here, at that hatch
+   * (`zone`, `hatch`), until it senses you again or `until`. Absent: it waits nowhere.
+   */
+  readonly watches?: { readonly zone: number; readonly hatch: number; readonly at: Vec2; readonly until: Tick }
   /**
    * Round nine (the standoff): seconds a fodder animal has hunted you without reaching you, counting up;
    * past FODDER.standoffSeconds it gives up and goes back to its food, and the count runs from minus
@@ -353,6 +364,8 @@ export interface Noise {
   readonly kind: NoiseKind
   readonly at: Vec2
   readonly cells: number
+  /** home/rooms (R236): a call of a zone's all-clear, whose siren is heard by itself: no job's horn sounds for it. */
+  readonly siren?: true
 }
 
 /** What a save stores; a reload restores it whole (r83, r86). */
@@ -558,7 +571,7 @@ export interface BreachState extends BreachSnapshot {
    * 05 rule 6: a pulled job's horn, calling the packs that were in its earshot one at a time: at `at`, `left`
    * blasts still to sound, the next at tick `next`. Absent: no horn sounding.
    */
-  readonly horn?: { readonly at: Vec2; readonly left: number; readonly next: Tick }
+  readonly horn?: { readonly at: Vec2; readonly left: number; readonly next: Tick; /** home/rooms: how far it carries; absent, a job's horn (JOB.earshotMetres). */ readonly metres?: number }
   /**
    * 05 rules 6 and 7 (asked by look, 21:54Z): the jobs pulled, in the order pulled, each with the packs its horn
    * called (its red lamps at the pull): the shelter's sockets fill in this order. Kept through a night begun again
@@ -611,6 +624,8 @@ export interface BreachState extends BreachSnapshot {
   readonly mapNight?: MapNight
   /** lane/room, 2026-12-20 (src/contract/room.ts): the room's own state, present exactly when `BreachLevel.room` is. */
   readonly room?: RoomNight
+  /** home/rooms, 2026-12-22 (src/contract/room.ts): the zones' rooms, present exactly when `BreachLevel.rooms` is. */
+  readonly rooms?: RoomsNight
   /**
    * R215 (2026-12-21): the quiet's clock (src/core/breach/animals/quiet.ts): the tick since which nothing has been near you
    * or awake to you, how many pairs the quiet has sent this night, and, in the last `QUIET_SENDS.aheadSeconds` before one
@@ -772,7 +787,7 @@ export type BreachEvent =
    * completes. `at` its lever; `packs` the red lamps it showed, the packs its horn now calls one at a time (0:
    * the horn calls nothing, the first job's always); `done` the sockets filled now, `needed` K.
    */
-  | { readonly kind: 'jobPulled'; readonly job: RelayId; readonly at: Vec2; readonly packs: number; readonly done: number; readonly needed: number }
+  | { readonly kind: 'jobPulled'; readonly job: RelayId; readonly at: Vec2; readonly packs: number; readonly done: number; readonly needed: number; /** home/rooms: the job is a zone's all-clear (LevelRelay.zone): its siren is its own event. */ readonly zone?: number }
   /** 05 rule 11 (asked by sound): the last socket is filled and the shelter's door opens; `at` the shelter. Sent with `doorOpen`. */
   | { readonly kind: 'lastSocket'; readonly at: Vec2 }
   | { readonly kind: 'doorOpen' }
@@ -907,6 +922,7 @@ export type BreachEvent =
   | RoomEvent
   /** R232: what a prowling pair does that is seen and heard, sent only under `&prowl=1`. */
   | ProwlEvent
+  | RoomsEvent
 
 // ---------------------------------------------------------------- the seam between breach-core and breach-animals
 
@@ -942,6 +958,8 @@ export interface AnimalTickInput {
    * clock runs back while you move away from it, seen or not. Absent: as if you stood still.
    */
   readonly from?: Vec2
+  /** home/rooms: the zones' state (BreachState.rooms). Absent: a night without them. */
+  readonly rooms?: RoomsNight
   /** R59: the player stands in a powered lamp's light (a lamp of a relay that is on, R57): hunters see them from farther. */
   readonly lit: boolean
   /** R232: each prowling pair's mind as the last tick left it, and what you did this tick that can be heard. Absent without `&prowl=1`. */

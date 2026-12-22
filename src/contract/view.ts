@@ -139,6 +139,10 @@ export type SoundName =
   // From below, an animal's feet overhead and one at a hatch through the steel are the engine's own (scene `below`).
   | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies'
   | 'dart.pop' | 'dart.reload' | 'animal.stumble' | 'animal.slur' | 'animal.overhead' | 'hatch.rumble'
+  // home/rooms, 2026-12-22 (R235, R236): the all-clear's siren wound by hand (`share` its note), its steady note, and a pen's sleeper: its breath, and its sigh as it stirs.
+  | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh'
+  // Branch home/room-art: a tunnel's pressure door, water falling in a tunnel, the bay's monitor.
+  | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor'
   | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
   // R222: the town's gate shutting behind you: its leaves rolling, meeting, and what was after you against them: a large animal, a pack.
   | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws'
@@ -234,7 +238,7 @@ export interface MapMarker {
 
 /** Round fifteen (05 section 6): one keycap of FirstPersonView.keycaps. `hold`: the key is held, not pressed once. */
 export interface Keycap {
-  readonly keys: readonly ('E' | 'M' | 'W' | 'Shift')[]
+  readonly keys: readonly ('E' | 'M' | 'W' | 'Shift' | 'C' | 'S')[]
   readonly at: Vec3 | null
   /** A key to be held: drawn with the word Hold and how far the hold has gone (look round thirty). */
   readonly hold?: true

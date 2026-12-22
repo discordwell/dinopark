@@ -6,9 +6,10 @@ import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { GuardScene, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { GUARD_SCENE, WARNING } from '../data/look.ts'
 import { guardDown, guardSceneOf } from '../guardScene.ts'
-import { right } from '../geom/vec2.ts'
+import { distance, right } from '../geom/vec2.ts'
 import { BUMP, DAY_VOICES, HURT, PACK_HEARD, PACK_RISE, SAVE_SOUND, TOWN_GATE_SOUND, VOICES, WINDUP } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
+import { ALL_CLEAR } from '../data/room.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { BUILDING_SIDE } from '../data/frontBack.ts'
@@ -17,6 +18,11 @@ import { sideOf, xOf, yOf, type FbBuilding, type FbPark, type FbPen } from '../f
 import type { Flow, Stamp } from './fbFlow.ts'
 
 const ground = (p: Vec2): Vec3 => ({ x: p.x, y: 0, z: p.z })
+/** The point `metres` from `a` toward `b`: a thing too far off to be heard where it stands, heard from its side. */
+const toward = (a: Vec2, b: Vec2, metres: number): Vec2 => {
+  const far = distance(a, b)
+  return far <= metres ? b : { x: a.x + ((b.x - a.x) * metres) / far, z: a.z + ((b.z - a.z) * metres) / far }
+}
 const atCell = (cell: SiteCell): Vec3 => ground(cellCentreWorld(cell, CELL_WORLD_METRES))
 const cue = (sound: SoundName, at: Vec3 | null = null, volume = 1): SoundCue => ({ sound, at, volume })
 
@@ -46,6 +52,8 @@ export interface BreachHearing {
   readonly rounds?: number
   /** Sound sixteen: where the big one stands (BreachState.headline), so a round in it is heard from it, not from where the round ended. */
   readonly headlineAt?: Vec2
+  /** Branch home/room-art: the all-clear of the room you are under, whose rotor you hear in the room and not from its mast over your head. */
+  readonly machine?: Vec2
 }
 
 /**
@@ -161,7 +169,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // the rules sound one a pack, JOB.callGapSeconds apart, so the blasts heard are the packs coming. Each is heard
     // after the lever's clunk home (VOICES.jobHorn.afterSeconds); a horn that calls nothing is jobPulled's.
     case 'noise':
-      return event.noise.kind === 'relay' ? [{ ...cue('job.horn', ground(event.noise.at)), count: 1, after: VOICES.jobHorn.afterSeconds }] : []
+      return event.noise.kind === 'relay' && event.noise.siren !== true ? [{ ...cue('job.horn', ground(event.noise.at)), count: 1, after: VOICES.jobHorn.afterSeconds }] : []
     // R77, R123: the member who steps in front of you is heard where they step: his boots skidding in and his shout (round four).
     case 'steppedIn':
       return [cue('member.step', ground(event.at))]
@@ -196,7 +204,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // heard at all; its cough sat 1.3 dB over the night's bed through a laptop (tools/sound/relay.ts), and silence after
     // the clunk says the same: nothing is coming.
     case 'jobPulled':
-      return [{ ...cue('job.done', where(event.at)), count: event.done }]
+      // home/rooms: a zone's all-clear is its siren, and its gate's answer (`allClear`).
+      return event.zone !== undefined ? [] : [{ ...cue('job.done', where(event.at)), count: event.done }]
     // 05 rule 11 (round six): the last socket sounds the siren from the shelter: go home.
     case 'lastSocket':
       return [cue('night.siren', where(event.at))]
@@ -271,15 +280,39 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('radio.chatter', ground(event.at))]
     // R178 (2), (3): the character's wordless moment; nothing in the night makes a sound for it.
     case 'lockdown':
-    // lane/room, 2026-12-20 (src/contract/room.ts, asked of sound in asks/sound.md): the room's events; nothing heard until sound gives them cues.
+      return []
+    // home/rooms, 2026-12-22 (src/contract/room.ts): the way in and the room, in the voices sound sixteen made for them (ROOM_SOUND).
+    case 'keeperGate':
+      return [cue('gate.clack', ground(event.at))]
     case 'wheel':
+      return [{ ...cue('hatch.ratchet', ground(event.at)), share: event.share }]
     case 'hatchAjar':
+      return [cue('hatch.ajar', ground(event.at))]
     case 'hatchDown':
     case 'hatchUp':
-    case 'keeperGate':
+      return [cue('hatch.open', ground(event.at), 0.8), { ...cue('ladder.climb'), count: 3 }]
     case 'roomEntered':
+      return []
+    // Branch home/room-art: the pressure door, before you and behind you.
+    case 'roomDoor':
+      return [cue(event.opens ? 'bulkhead.open' : 'bulkhead.shut', ground(event.at))]
+    // The all-clear (R236): the crank under your hands, and the siren over the room it winds, from the mast. Signalled, the
+    // steady note holds, and far off the town's gate answers it, a bolt drawn for each one done.
     case 'leverHold':
+      return [{ ...cue('hatch.ratchet'), share: event.share }]
     case 'leverThrown':
+      return [cue('lever.clunk')]
+    case 'clearSiren':
+    case 'clearFalls':
+      return [{ ...cue('clear.siren', ground(hearing?.machine ?? event.at)), share: event.share }]
+    case 'allClear':
+      return [cue('clear.steady', ground(hearing?.machine ?? event.at)), { ...cue('job.done', ground(toward(event.at, event.gate, ALL_CLEAR.answerFromMetres)), 1.4), count: event.done, after: ALL_CLEAR.answerSeconds }]
+    // A sleeper shifts and sighs, the warning before it wakes; up, it calls once. One waiting at the hatch you lift is heard at it.
+    case 'stirs':
+      return [cue('animal.sigh', ground(event.at))]
+    case 'wakes':
+      return [cue('animal.near', ground(event.at), 1)]
+    case 'watches':
       return []
     // The last job pulled: the town's gate starts to open, far off, where it is.
     case 'gateOpens':

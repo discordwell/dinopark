@@ -4,7 +4,8 @@
 //   node tools/play/night.ts <park> [seed] [port] [--reaction-ms=250] [--out=dir]
 //     park: compact | sprawling | exposed (the test door's reference parks) | thin | rich | fenced (its islands at the cut)
 //     seed: the night's seed (default: the park's own, as the test door plays it); port: default 47890
-//     --fight=wound, --way=map: the test door's &fight=wound and &way=map (the second fight; the map's night, no arrow)
+//     --fight=wound, --way=map: the test door's &fight=wound and &way=map (the second fight; the map's night, no arrow);
+//     --rooms with --way=map: &rooms=1, every zone's keeper room
 //   curl 'localhost:47890/?op=look'                     what you see, hear and read on the screen, as text
 //   curl 'localhost:47890/?op=act&do=walk&dir=12&ms=2000'
 //   curl 'localhost:47890/?op=map'                       the held map's face (raise it first: do=raise)
@@ -38,6 +39,8 @@ export interface DoorSwitches {
   readonly way?: 'map'
   /** R231: the hunters prowl (with `way`: 'map'). */
   readonly prowl?: true
+  /** With the map's night: every zone's keeper room (`&rooms=1`). */
+  readonly rooms?: true
 }
 
 /**
@@ -46,7 +49,7 @@ export interface DoorSwitches {
  */
 export function nightAtTheDoor(park: string, seedArg?: number, switches: DoorSwitches = {}): { readonly act: BreachAct; readonly seed: number } {
   const prowled = (act: BreachAct): BreachAct => (switches.prowl === true ? withProwl(act) : act)
-  const fought = (act: BreachAct): BreachAct => prowled(withWay(switches.fight === 'wound' ? withFight(act, 'wound') : act, switches.way))
+  const fought = (act: BreachAct): BreachAct => prowled(withWay(switches.fight === 'wound' ? withFight(act, 'wound') : act, switches.way, { rooms: switches.rooms === true }))
   if ((REFERENCE_PARK_NAMES as readonly string[]).includes(park)) {
     const found = referencePark(park as ReferenceParkName)
     const seed = seedArg ?? found.seed
@@ -129,8 +132,8 @@ function main(): void {
   const flags = new Map(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=') as [string, string]))
   // The tool's choice (2026-12-20): 47890, the first port of this tool's range.
   const [park, seedArg, portArg = '47890'] = args.filter((a) => !a.startsWith('--'))
-  if (!park) throw new Error(`usage: node tools/play/night.ts <park> [seed] [port] [--reaction-ms=${REACTION_MS}] [--out=dir] [--fight=wound] [--way=map] [--prowl=1]; parks: ${NIGHT_PARKS.join(', ')}`)
-  const switches: DoorSwitches = { ...(flags.get('fight') === 'wound' ? { fight: 'wound' as const } : {}), ...(flags.get('way') === 'map' ? { way: 'map' as const } : {}), ...(flags.get('prowl') === '1' ? { prowl: true as const } : {}) }
+  if (!park) throw new Error(`usage: node tools/play/night.ts <park> [seed] [port] [--reaction-ms=${REACTION_MS}] [--out=dir] [--fight=wound] [--way=map] [--prowl=1] [--rooms]; parks: ${NIGHT_PARKS.join(', ')}`)
+  const switches: DoorSwitches = { ...(flags.get('fight') === 'wound' ? { fight: 'wound' as const } : {}), ...(flags.get('way') === 'map' ? { way: 'map' as const } : {}), ...(flags.get('prowl') === '1' ? { prowl: true as const } : {}), ...(flags.has('rooms') ? { rooms: true as const } : {}) }
   const { act, seed } = nightAtTheDoor(park, seedArg === undefined || seedArg === '' || seedArg === '-' ? undefined : Number(seedArg), switches)
   const reactionMs = flags.has('reaction-ms') ? Number(flags.get('reaction-ms')) : REACTION_MS
   let out = resolve(flags.get('out') ?? `.audit/play/night-${park}-${seed}`)

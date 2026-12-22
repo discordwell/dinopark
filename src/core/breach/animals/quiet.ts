@@ -47,7 +47,7 @@ function sleepingNearest(level: BreachLevel, b: BreachState, field: Float32Array
   let best: { pack: PackId; from: Vec2; walk: number } | null = null
   for (const [pack, members] of packs) {
     if (holderOf(level, pack) !== undefined) continue
-    if (!members.every((a) => a.mode === 'feeding' && a.turned === undefined && a.busy === undefined && (b.attention[a.id]?.state ?? 'ignoring') === 'ignoring')) continue
+    if (!members.every((a) => a.mode === 'feeding' && a.turned === undefined && a.busy === undefined && a.watches === undefined && (b.attention[a.id]?.state ?? 'ignoring') === 'ignoring')) continue
     for (const a of members) {
       const walk = costFrom(level, field, a.at)
       if (Number.isFinite(walk) && (best === null || walk < best.walk)) best = { pack, from: a.at, walk }

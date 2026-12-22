@@ -31,6 +31,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { fpLengths, leftAction, releaseTime, throwHand } from '../../../firstperson/pose.ts'
 import { JOB } from '../../../../core/data/breach.ts'
 
+/** How far the fist goes round from the middle of a wheel as it stands in the frame, 0.6 m before the eye, and how low the all-clear's hub stands there; ROOM_ART.grip says which wheel is which. */
+const WHEEL_REACH = 0.12
+const LOW_HUB = -0.24
+const HIGH_WHEEL = 8
+
 const coal = '#060b10',
   amber = '#ffc653'
 
@@ -186,7 +191,14 @@ export default define('fp.hands', (press,variant) => {
     rig.add(arm, palm)
     return { s, arm, palm, curled, extended, holding }
   })
-  return equipment(rig, { ...fpLengths, ...issue, approach: 2, raise: dartLengths.raise, ...(dart ? dartLengths : {}) }, (clip, t) => {
+  return equipment(rig, { ...fpLengths, ...issue, approach: 2, raise: dartLengths.raise, ...(dart ? dartLengths : {}), turn: 1 }, (clip, t) => {
+    // Branch home/room-art: the left fist on a wheel, `t` the turns it has made, clockwise from its lowest; from
+    // HIGH_WHEEL turns up the same on a wheel that stands higher in the frame. The gun keeps its carry.
+    const turning = clip === 'turn' ? t : null
+    if (turning !== null) {
+      clip = 'hold'
+      t = 0
+    }
     // Work backwards from the actual first pickup pose. The left cuff
     // disappears below the print before its hidden pose is restored.
     const walking = clip === 'approach'
@@ -243,6 +255,11 @@ export default define('fp.hands', (press,variant) => {
           // Round sixteen (look): closed on the lever's handle and down with it, a fist and a sleeve, not open fingers.
           leverHand(palm.position, t)
           palm.rotation.set(1.7, -0.2, 1.4)
+          if (turning !== null) {
+            const high = turning >= HIGH_WHEEL
+            const angle = -PI / 2 - 2 * PI * (high ? turning - HIGH_WHEEL : turning)
+            palm.position.set(WHEEL_REACH * Math.cos(angle), WHEEL_REACH * Math.sin(angle) + (high ? 0 : LOW_HUB), -0.6)
+          }
         } else if (clip === 'interact') {
           palm.position.lerp(new Vector3(0.191, -0.175, -0.68), action)
           palm.rotation.set(0.12 + action * 1.02, -0.41, 0.31 - action * 1.56)
@@ -269,7 +286,7 @@ export default define('fp.hands', (press,variant) => {
         // Round eighteen (look): through a pull the fist holds the handle, its glass lit as far as the pull has gone.
         // Out of one each is folded to a point in the fist, so it does not reach past the hands' bounds (the display
         // stand measures hidden parts too).
-        const shown = clip === 'hold' ? Math.min(PULL_STEPS, Math.floor(MathUtils.clamp(t, 0, 1) * PULL_STEPS)) : -1
+        const shown = clip === 'hold' && turning === null ? Math.min(PULL_STEPS, Math.floor(MathUtils.clamp(t, 0, 1) * PULL_STEPS)) : -1
         holding.forEach((mesh, i) => {
           mesh.visible = i === shown
           mesh.scale.setScalar(i === shown ? 1 : 1e-4)
