@@ -11,7 +11,7 @@ import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
 import { advisor as faces } from '../../assets/looks/brochure/ui/advisor.ts'
 import { icons } from '../../assets/looks/brochure/ui/icons.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { AREAS, HEARTS, LOAN, LOTS, NET, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
+import { AREAS, DEARER, HEARTS, LOAN, LOTS, NET, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
 import { FB_BUILDING, FB_PLAYERS, FB_SPECIES } from '../../core/data/frontBack.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { animalPriceM, flyerPriceM, loanMostM, lotPriceM, resortPriceM } from '../../core/areas/acts.ts'
@@ -24,7 +24,7 @@ import type { Wish } from '../../core/areas/wishes.ts'
 import { PART_NAME, animalName } from '../../core/view/fbWords.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
 import { BROOD_CSS, yardChip, youngCard, youngTab } from './broodUi.ts'
-import { ANIMAL_PLURAL, HEART_SAYS, SIGHT_NAME, VIEW_NAME, WILD_SAYS, WISH_SHORT, askerOf, showsSay } from './areasWords.ts'
+import { ANIMAL_PLURAL, HEART_SAYS, SAY, SIGHT_NAME, VIEW_NAME, WILD_SAYS, WISH_SHORT, askerOf, showsSay } from './areasWords.ts'
 
 export type Tab = 'animals' | 'build' | 'range' | 'loop' | 'net' | 'young'
 export type Tool =
@@ -51,7 +51,7 @@ export interface UiModel {
   readonly inspect: Inspect | null
   readonly wishes: readonly Wish[]
   /** Who says it: the assistant, or whoever runs a heart, or who asks for this wish there. */
-  readonly line: { readonly who: HeartId | null; readonly text: string; readonly wish?: WishId } | null
+  readonly line: { readonly who: HeartId | null; readonly text: string; readonly by?: WishId } | null
   /** The hand's words at the pointer. */
   readonly tip: { readonly x: number; readonly y: number; /** Pixels to the right of the pointer it stands, clear of what is held. */ readonly off: number; readonly lines: readonly string[]; readonly bad: boolean } | null
   readonly hoverArea: AreaId | null
@@ -112,7 +112,7 @@ const CSS = `
 .ar .say{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:9px;align-items:flex-end;pointer-events:auto;max-width:min(660px,calc(100% - 420px));cursor:pointer}
 .ar .say .face{width:56px;height:56px;flex:none;border-radius:50%;overflow:hidden}
 .ar .say .badge{width:52px;height:52px;flex:none;border-radius:50%;background:var(--gold);border:2.5px solid var(--ink);padding:8px;box-sizing:border-box}
-.ar .say .t{background:var(--stock);border:2px solid var(--ink);border-radius:14px;padding:8px 14px;font-weight:600;font-size:15px;box-shadow:2px 3px 0 #0326334d;margin-bottom:5px;text-wrap:balance}
+.ar .say .t{background:var(--stock);border:2px solid var(--ink);border-radius:14px;padding:8px 14px;font-weight:600;font-size:15px;box-shadow:2px 3px 0 #0326334d;margin-bottom:5px;text-wrap:balance;max-width:440px}
 .ar .say .t b{display:block;font:700 13px Georgia,serif;color:#136372}
 .ar .wish{right:8px;width:206px;box-sizing:border-box;padding:7px 9px;display:flex;flex-direction:column;gap:7px}
 .ar .wish .w{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.25}
@@ -308,7 +308,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const drawSay = (m: UiModel): void => {
     hidden(say, m.line === null)
     if (!m.line) return
-    set(say, `${m.line.who ? `<div class="badge">${HERO[m.line.who]}</div>` : `<div class="face">${faces.neutral}</div>`}<div class="t" data-a="say">${m.line.who ? `<b>${askerOf(m.line.who, m.line.wish ?? null)}</b>` : ''}${esc(m.line.text)}</div>`)
+    set(say, `${m.line.who ? `<div class="badge">${HERO[m.line.who]}</div>` : `<div class="face">${faces.neutral}</div>`}<div class="t" data-a="say">${m.line.who ? `<b>${askerOf(m.line.who, m.line.by ?? null)}</b>` : ''}${esc(m.line.text)}</div>`)
   }
 
   // ---------------------------------------------------------------- what stands over the ground
@@ -337,7 +337,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         // Its words stay while the pointer is on its label or its button, and open upward: a button must not move from under a click.
         const over = m.hoverArea === a.id || (live.get(`area:${a.id}`)?.matches(':hover') ?? false)
         const net = ours ? ours.takesM - ours.costsM : 0
-        const text = ours ? `<small class="n">${Math.round(ours.guests * Math.min(1, m.isle.guests / Math.max(1, m.reading.guests)))} guests <span class="${net < 0 ? 'bad' : 'good'}">${moneyDelta(net)}</span></small>${over ? `<small class="dim">${esc(roadSays(ours))}</small>` : ''}` : sale && over ? `<small style="max-width:230px">${esc(HEART_SAYS[a.id as HeartId])}</small>` : ''
+        const text = ours ? `<small class="n">${Math.round(ours.guests * Math.min(1, m.isle.guests / Math.max(1, m.reading.guests)))} guests <span class="${net < 0 ? 'bad' : 'good'}">${moneyDelta(net)}</span></small>${over ? `<small class="dim">${esc(roadSays(ours))}</small>` : ''}` : sale && over ? `<small style="max-width:230px">${esc(HEART_SAYS[a.id as HeartId])}</small>${m.isle.areas.length < HEARTS.length - 1 ? `<small class="dim" style="max-width:230px">${esc(SAY.dearer(DEARER.areaM))}</small>` : ''}` : ''
         pin(`area:${a.id}`, `area${!ours && !sale ? ' wild' : ''}`, `<div class="nm" data-a="enter" data-v="${a.id}" title="${ours || sale ? '' : WILD_SAYS[a.id as keyof typeof WILD_SAYS]}">${esc(a.name)}${text}</div>${sale ? `<button data-a="buy" data-v="${a.id}" ${priceM > m.isle.cashM ? 'disabled' : ''}>Buy it, $${priceM}M</button>` : ''}${ours ? `<div class="ours">${ours.area.site.pens.filter((p) => p.zoo).map((p) => `<button data-a="find" data-area="${a.id}" data-id="${p.id}" title="${esc(p.name)}">${head(p.species, p.coat)}</button>`).join('')}</div>` : ''}`, { x: at.x, y: at.y + (sale || ours ? 30 : 13) })
       }
       const at = m.toScreen(TOWN.x, TOWN.z)

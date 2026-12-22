@@ -134,7 +134,7 @@ export const HEART: Readonly<Record<HeartId, HeartSpec>> = {
     lanes: [],
     ride: { out: [5, 9], in: [8, 9] },
     jeepGate: null,
-    pens: [{ species: 'gallimimus', x: 13, y: 6, turn: 'north' }],
+    pens: [{ species: 'gallimimus', x: 13, y: 6, turn: 'south' }],
   },
   /** The lodge, the jeep yard, the gun room, and a gate onto open range. */
   safari: {

@@ -21,7 +21,7 @@ export const WHERE_ISLE = (log: IsleLog): string => {
 /** What each party says as its letter opens, under its ask. */
 export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {
   council: 'Show us the island can fill its beds.',
-  tourism: 'People must have a reason to come this far.',
+  tourism: 'People need a reason to come this far.',
   investors: 'We were told this would be big.',
   airline: 'Fill our planes and we send larger ones.',
   cruise: 'Our ship is two days out. Is there anybody there?',
@@ -190,7 +190,11 @@ export const SAY = {
   morning: (dead: readonly string[]): string => `Morning. The keepers are out mending the fences.${dead.length ? ` We lost ${dead.length === 1 ? dead[0] : `${dead.slice(0, -1).join(', ')} and ${dead.at(-1)}`}.` : ''}`,
   starved: (n: number, what: string): string => `${n} ${what} starved. They ate faster than the herd breeds.`,
   tooMany: (what: string, nights: number): string => (nights <= 0 ? `Too many ${what} for this herd: some starve tonight.` : `Too many ${what} for this herd: some starve in ${nights} nights.`),
-  wish: (paid: string): string => `Thank you. ${paid}.`,
+  /** Named, since what stands already is paid for the morning it is asked. */
+  wish: (what: string, paid: string): string => `${what}: thank you. ${paid}.`,
+  dearer: (byM: number): string => `Once it is ours the others cost $${byM}M more.`,
+  crosses: (riders: number): string => (riders > 0 ? `It would cross the loop: ${riders} fewer ${riders === 1 ? 'rider' : 'riders'}` : 'It would cross the riding loop'),
+  inView: (names: readonly string[]): string => `Those who come to see ${names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(' and ')} would look at it`,
   noKeepers: 'No keeper yard feeds it here',
   farKeepers: (steps: number, reach: number): string => `Not fed: keepers ${steps} squares off, and they carry food ${reach}`,
   farGrooms: (steps: number, reach: number): string => `No saddle: ${steps} squares from the grooms, and they walk ${reach}`,
