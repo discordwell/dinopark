@@ -18,7 +18,7 @@ import { fromSegment, onto, route, Tiles } from './route.ts'
 export function waysAcross(site: Site, level: BreachLevel, land: LandLevel, cuts: Cuts, drains: Drains, solids: ColliderSet, z: number): LandZone['ways'] {
   const zone = site.zones[z]!
   const hatches = zone.pens.filter((p) => p.hatch !== null)
-  if (hatches.length === 0) return []
+  if (zone.kept || hatches.length === 0) return []
   const tiles = walked(site, land, cuts, solids, zone.box)
   // Where a player comes to the zone: its walk's nearest point to the guard's post.
   const post = cellCentreWorld(level.door, site.m)

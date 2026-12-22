@@ -99,3 +99,14 @@ describe('a warned animal\'s feet', () => {
     layer.dispose()
   })
 })
+
+test('a layer that shares some assets builds each of those once, however many stand, and lays its spans in whole bays', () => {
+  const parent = new Group()
+  let built = 0
+  const layer = createEntityLayer(parent, { look: 'breach', shareStill: (asset) => asset.startsWith('keeper.'), prepare: () => void built++ })
+  const at = (key: string, x: number): EntityView => ({ key, asset: 'keeper.lamp', at: { x, y: 0, z: 0 }, facing: 0, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none' })
+  layer.sync([at('a', 0), at('b', 8), at('c', 16), { ...at('w', 0), asset: 'keeper.wall', length: 12 }])
+  expect(built).toBe(2)
+  expect(parent.children.find((o) => o.name === 'keeper.wall')!.children.length).toBe(3)
+  layer.dispose()
+})

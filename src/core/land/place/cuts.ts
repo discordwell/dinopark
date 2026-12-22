@@ -21,8 +21,8 @@ export interface Cuts {
   readonly ramps: LandRamp[]
   readonly level: (Vec2 & { y?: number })[]
   readonly haha: { pen: SitePen['id']; sides: LandSide[] }[]
-  /** Each zone's yard: its boxes, the first with the mast in it. */
-  readonly yards: Bounds[]
+  /** Each zone's yard; null for one whose room lies under ground something else lays. */
+  readonly yards: (Bounds | null)[]
   /** Where each ramp and each flight of steps comes up. */
   readonly heads: { readonly at: Vec2; readonly zone: number; readonly kind: 'ramp' | 'steps' }[]
 }
@@ -41,21 +41,26 @@ export function outOfCuts(c: Pick<Cuts, 'pits' | 'ways'>, p: Vec2): number {
 export function dig(site: Site, tiles: Tiles): Cuts {
   const cuts: Cuts = { pits: [], ways: [], ramps: [], level: [], haha: [], yards: [], heads: [] }
   for (const p of site.pens) {
-    cuts.pits.push({ id: `pen:${p.id}`, box: p.box, y: penY(p), round: 0, pen: p.id })
-    for (const at of p.level) cuts.level.push(at)
+    cuts.pits.push({ id: `pen:${p.id}`, box: p.box, y: p.sunk ? penY(p) : 0, round: 0, pen: p.id })
+    if (p.sunk) for (const at of p.level) cuts.level.push(at)
   }
   site.zones.forEach((zone, z) => {
+    if (zone.kept) {
+      cuts.yards.push(null)
+      return
+    }
     const yard = yardOf(site, zone, z, cuts)
     cuts.yards.push(yard)
     cuts.pits.push({ id: `yard:${z}`, box: yard, y: FLOOR, round: 2.5 })
   })
   site.zones.forEach((zone, z) => {
-    for (const p of zone.pens) if (p.hatch !== null) lane(site, tiles, cuts, z, p)
+    if (zone.kept) return
+    for (const p of zone.pens) if (p.hatch !== null && p.sunk) lane(site, tiles, cuts, z, p)
     waysUp(site, tiles, cuts, z)
   })
-  for (const p of site.pens) waysOutOf(site, tiles, cuts, p)
+  for (const p of site.pens) if (p.sunk) waysOutOf(site, tiles, cuts, p)
   for (const p of site.pens) {
-    if (p.whole && p.hatch === null) continue
+    if (!p.sunk || (p.whole && p.hatch === null)) continue
     const shut = p.hatch === null ? null : sideOf({ box: p.box }, p.hatch.gate.at)
     // A side the yard or a road comes up against keeps its fence; a broken pen's has none left.
     const taken = (s: LandSide): boolean => {
@@ -95,7 +100,7 @@ function yardOf(site: Site, zone: SiteZone, z: number, cuts: Cuts): Bounds {
     const c = cellAt(x, y)
     if (c === null) return false
     const u = site.use[c]!
-    return (u === 'open' || u === 'forest' || u === 'walk' || u === 'road') && !busy(x, y) && !cuts.yards.some((b) => outOfBox(b, 0, (x + 0.5) * m, (y + 0.5) * m) < m)
+    return (u === 'open' || u === 'forest' || u === 'walk' || u === 'road') && !busy(x, y) && !cuts.yards.some((b) => b !== null && outOfBox(b, 0, (x + 0.5) * m, (y + 0.5) * m) < m)
   }
   const paved = (x: number, y: number): boolean => {
     const c = cellAt(x, y)
@@ -266,4 +271,4 @@ function waysOutOf(site: Site, tiles: Tiles, cuts: Cuts, p: SitePen): void {
 }
 
 /** The middle of a zone's yard: what stands over its room. */
-export const yardMiddle = (zone: SiteZone, yard: Bounds): Vec2 => (zone.room ? zone.mast : middleOf(yard))
+export const yardMiddle = (zone: SiteZone, yard: Bounds | null): Vec2 => (zone.room || yard === null ? zone.mast : middleOf(yard))

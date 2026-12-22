@@ -140,7 +140,7 @@ export function batchTable(policy: NightPolicy, rows: readonly Row[], o: BatchOp
   })
   const widths = head.map((h, i) => Math.max(h.length, ...[...body, ...totals].map((c) => c[i]!.length)))
   return [
-    `Policy ${policy.name} (it sees ${policy.sees}${policy.sees === 'the whole state' ? ': no row is what a person would do' : ''}), ${policy.reactionMs === null ? `reaction ${o.reactionMs} ms` : 'its own reaction, none added'}${o.switches.fight ? ', fight=wound' : ''}${o.switches.way ? ', way=map' : ''}${o.racks === 'empty' ? ', every rack empty' : ''}; dry: no round in either gun, from the first held; a night still on at ${o.minutes} minutes is stopped.`,
+    `Policy ${policy.name} (it sees ${policy.sees}${policy.sees === 'the whole state' ? ': no row is what a person would do' : ''}), ${policy.reactionMs === null ? `reaction ${o.reactionMs} ms` : 'its own reaction, none added'}${o.switches.fight ? ', fight=wound' : ''}${o.switches.way ? ', way=map' : ''}${o.switches.night ? ', night=one' : ''}${o.racks === 'empty' ? ', every rack empty' : ''}; dry: no round in either gun, from the first held; a night still on at ${o.minutes} minutes is stopped.`,
     pad(head, widths),
     ...body.map((c) => pad(c, widths)),
     'Totals by place (minutes, dry minutes and jobs: the mean; longest dry: the longest):',
@@ -175,7 +175,7 @@ async function main(): Promise<void> {
   const policy = await policyNamed(flags.get('policy') ?? 'firstTimer')
   const o: BatchOptions = {
     reactionMs: flags.has('reaction-ms') ? Number(flags.get('reaction-ms')) : REACTION_MS,
-    switches: { ...(flags.get('fight') === 'wound' ? { fight: 'wound' as const } : {}), ...(flags.get('way') === 'map' ? { way: 'map' as const } : {}) },
+    switches: { ...(flags.get('fight') === 'wound' ? { fight: 'wound' as const } : {}), ...(flags.get('way') === 'map' ? { way: 'map' as const } : {}), ...(flags.get('night') === 'one' ? { night: 'one' as const } : {}) },
     racks: flags.get('racks') === 'empty' ? 'empty' : 'full',
     // The tool's choice (2026-12-20): 45 minutes, the night tests' own longest night (tools/play/night.test.ts).
     minutes: flags.has('minutes') ? Number(flags.get('minutes')) : 45,

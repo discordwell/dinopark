@@ -24,6 +24,8 @@ export const LAND = {
   /** The river: half its bed, and how deep the bed lies. */
   streamHalf: 2.4,
   streamBed: -2.6,
+  /** By the lines a player goes by across a zone: something to get behind within `near` metres, or after `every` metres without it one is put, `clear` metres off every such line. */
+  cover: { near: 2.3, every: 4, clear: 0.85 },
   /** A pen's drain: how long its bore may be, how long its ditch, and how far its end keeps from the pen's hatch and ramps. */
   drain: { metres: [9, 11, 13, 15, 17, 20], ditch: 11, apart: 6 },
   /** Hedges: across a walk one every `every` metres, `past` its middle, from alternate sides; along it `out` metres off its edge, `long` at a time. */
@@ -105,6 +107,10 @@ export const LAND = {
   lamp: { metres: 8.5, head: 4.6 },
   /** The culvert's inside height. */
   pipeHigh: 1.35,
+  /** A footbridge's rail over its planks: seen through, not climbed. */
+  railHigh: 1.1,
+  /** How thick a footbridge's planks and beams are, over the head of whoever goes under it. */
+  deckThick: 0.25,
   /** A flock in a sunk pen bolts from you at this many metres, and stays in its pen. */
   flockMetres: 13,
 } as const
@@ -166,7 +172,7 @@ export const LAND_CHARACTERS: Readonly<Record<LandCharacter, {
     hedges: 0,
   },
   works: {
-    bank: { slope: 1.05, crest: 2.7, more: 0.3, every: 30, steps: 0, heaps: 0 },
+    bank: { slope: 0.82, crest: 2.8, more: 0.3, every: 30, steps: 0, heaps: 0 },
     walk: [{ kind: 'crates', radius: 0.8, half: 0.6, top: 1.9, inner: 1.8, share: 0.42 }, { kind: 'stack', radius: 0.95, top: 1.3, inner: 1.8, share: 0.28 }, { kind: 'skip', radius: 0.85, half: 1.05, top: 1.35, inner: 1.8, share: 0.3 }],
     track: [{ kind: 'crates', radius: 0.8, half: 0.6, top: 1.9, inner: 1, share: 0.5 }, { kind: 'stack', radius: 0.95, top: 1.3, inner: 1, share: 0.5 }],
     across: { kind: 'crates', radius: 0.85, half: 1.6, top: 2.1, inner: -0.6, every: 15 },

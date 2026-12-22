@@ -5,13 +5,15 @@ import type { BreachLevel } from '../../contract/level.ts'
 import { blockerKindOf, levelColliders } from '../../level/geometry.ts'
 import { GROUND, PLAYER } from '../data/breach.ts'
 import { BODY } from '../data/animals.ts'
-import { LAND } from '../data/land.ts'
 import { BITE } from '../data/opening.ts'
 import { SPECIES } from '../data/species.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { moveCircle, type Blocks } from '../geom/move.ts'
-import { stepOnLand } from '../land/walk.ts'
-import { walkBelow } from './roomPlace.ts'
+import { HEIGHTS } from '../data/ground.ts'
+import { LAND } from '../data/land.ts'
+import { feetOf, fitsAt, floorAt, settled, stopsAt, worldOf } from '../ground/world.ts'
+import { footingOf } from '../ground/ways.ts'
+import { walkBelow, zoneBelow } from './roomPlace.ts'
 import { collidersIn, type ColliderSet } from '../geom/colliders.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { add, distance, dot, forward, length, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -19,23 +21,25 @@ import * as exact from '../geom/exactMath.ts'
 
 /** One tick of movement with `moveCircle` against `levelColliders(level)`. Returns the new player and the cells walked. */
 export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number): { readonly player: PlayerState; readonly walkedCells: number } {
+  const over = level.heights !== undefined && player.underground === null
+  // Under a low deck or in a culvert you stay down, whatever you ask for (src/core/ground).
+  if (over && !input.crouch && !fitsAt(worldOf(level), player.at, feetOf(level, player), PLAYER.radius, HEIGHTS.you.stand)) input = { ...input, crouch: true, sprint: false }
   // r74, R21: at night the ground under you sets your pace; a keeper tunnel's floor is firm.
-  // The land world (src/contract/land.ts): the ground under your feet and its slope set your pace, in a culvert you are bent double.
-  if (level.land !== undefined && player.underground === null) return stepOnLand(level, player, input, dt)
-  const ground = player.underground === null ? groundSpeedAt(level, player.at) : GROUND.firm
+  const ground = player.underground !== null ? GROUND.firm : over ? paceAt(level, player, input) : groundSpeedAt(level, player.at)
   const { yaw, pitch, dir, stance, sprintLeft, winded, metres: flat } = stride(player, input, dt)
   const metres = flat * ground
 
   // lane/room (src/contract/room.ts): under the room, below ground is the room and its tunnels; you leave it by a hatch (room.ts).
-  const moved = player.underground === null
-    ? walkAboveGround(level, player.at, scale(dir, metres), input.use)
-    : level.room !== undefined
-      ? { at: walkBelow(level.room, player.at, scale(dir, metres)), underground: player.underground }
+  const below = zoneBelow(level, player)
+  const moved: { readonly at: Vec2; readonly underground: PenId | null; readonly feet?: number; readonly fell?: number } = player.underground === null
+    ? walkAboveGround(level, player, scale(dir, metres), input, dt)
+    : below !== undefined
+      ? { at: walkBelow(below, player.at, scale(dir, metres)), underground: player.underground }
       : walkTunnel(level, player.underground, player.at, scale(dir, metres))
 
   const inside = moved.underground === null ? insideOf(level, moved.at) : null
   const step = distance(player.at, moved.at)
-  const { winded: _was, ...body } = player
+  const { winded: _was, feet: _feet, fell: _fell, ...body } = player
   const next: PlayerState = {
     ...body,
     ...(winded ? { winded } : {}),
@@ -47,10 +51,22 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
     underground: moved.underground,
     inside,
     walkedMetres: player.walkedMetres + step,
+    ...(moved.feet === undefined ? {} : { feet: moved.feet }),
+    ...(moved.fell === undefined ? {} : { fell: moved.fell }),
   }
   // r89: only walking above ground outside stations counts toward the headline's next strike.
   const counts = moved.underground === null && inside === null && player.underground === null
   return { player: next, walkedCells: counts ? step / level.cellWorldMetres : 0 }
+}
+
+/** The share of the pace the ground leaves on a night with heights: by what it is, less going up a slope, half of it in the air. */
+function paceAt(level: BreachLevel, player: PlayerState, input: FirstPersonInput): number {
+  if (player.fell !== undefined) return 0.5
+  const feet = feetOf(level, player)
+  const { dir } = stride(player, input, 0)
+  const rise = floorAt(worldOf(level), add(player.at, scale(dir, 0.5)), feet) - feet
+  const climb = rise > 0 && rise <= HEIGHTS.step ? Math.max(LAND.climb.least, 1 - ((1 - LAND.climb.share) * rise) / 0.5) : 1
+  return LAND.pace[footingOf(level, player.at, feet)] * climb
 }
 
 /**
@@ -86,26 +102,34 @@ export function insideOf(level: BreachLevel, at: Vec2): SiteCell | null {
   const cell = cellOfWorld(at, level.cellWorldMetres)
   if (cell === null) return null
   const kind = level.grid[cell]
-  // The strongpoint is inside its drawn walls, its safe zone; a station is its whole cell.
-  // The land world: its hut and porch, not the whole site cell, whose rest is banks and walk like any other.
+  // The strongpoint is inside its drawn walls, its safe zone; a station is its whole cell, on ground with heights its hut and
+  // its porch, the rest of the cell being banks and walk like any other.
   if (kind === 'station') return level.land !== undefined && distance(at, cellCentreWorld(cell, level.cellWorldMetres)) > LAND.stationMetres ? null : cell
   return null
 }
 
-function walkAboveGround(level: BreachLevel, from: Vec2, delta: Vec2, use: boolean): { at: Vec2; underground: PenId | null } {
+const blocksMove: Blocks = (c) => c.blocksMove
+
+function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, input: FirstPersonInput, dt: number): { at: Vec2; underground: PenId | null; feet?: number; fell?: number } {
+  const from = player.at
   // r73: holding use at an open tunnel's hatch or lab door takes you underground.
-  if (use) {
+  if (input.use) {
     const cell = cellOfWorld(from, level.cellWorldMetres)
     const tunnel = level.tunnels.find((t) => t.open && (t.hatch === cell || t.labDoor === cell))
     if (tunnel) return { at: from, underground: tunnel.pen }
   }
-  return { at: clampToBounds(level, slideStep(levelColliders(level), from, delta)), underground: null }
+  if (level.heights === undefined) return { at: clampToBounds(level, slideStep(levelColliders(level), from, delta, blocksMove)), underground: null }
+  // The one night: what stops you is what stands between your step and your head, and you stand on what is under your feet.
+  const world = worldOf(level)
+  const was = feetOf(level, player)
+  const at = clampToBounds(level, slideStep(world.set, from, delta, stopsAt(world, from, was, input.crouch ? HEIGHTS.you.crouch : HEIGHTS.you.stand)))
+  const feet = settled(world, at, was, dt)
+  const falling = feet > floorAt(world, at, feet) + HEIGHTS.step
+  return { at, underground: null, feet, ...(falling ? { fell: (player.fell ?? 0) + was - feet } : {}) }
 }
 
-const blocksMove: Blocks = (c) => c.blocksMove
-
 /** One step of a walker against what `blocks` it: round posts, along walls and round their ends (the feel lane). */
-export function slideStep(set: ColliderSet, from: Vec2, delta: Vec2, blocks: Blocks = blocksMove): Vec2 {
+function slideStep(set: ColliderSet, from: Vec2, delta: Vec2, blocks: Blocks): Vec2 {
   const step = roundPosts(set, from, delta, blocks)
   const { position } = moveCircle(set, from, step, PLAYER.radius, blocks)
   // The feel lane, round two (step 4): stopped near a wall's end, the step turns along the wall toward it.
@@ -245,7 +269,7 @@ function walkTunnel(level: BreachLevel, pen: PenId, from: Vec2, delta: Vec2): { 
   return { at: lerp(a, b, t), underground: pen }
 }
 
-export function clampToBounds(level: BreachLevel, p: Vec2): Vec2 {
+function clampToBounds(level: BreachLevel, p: Vec2): Vec2 {
   const { min, max } = level.geometry.bounds
   const r = PLAYER.radius
   return { x: Math.max(min.x + r, Math.min(max.x - r, p.x)), z: Math.max(min.z + r, Math.min(max.z - r, p.z)) }
@@ -273,10 +297,11 @@ export function bodyMetres(kind: Actor['kind']): number {
  * Round eleven (BODY): a step that would take you into a living animal's body stops at it (you slide
  * round it as round a post); an animal that comes onto you does not push you.
  */
-export function stopAtBodies(level: BreachLevel, before: Vec2, after: Vec2, actors: readonly Actor[]): Vec2 {
+export function stopAtBodies(level: BreachLevel, before: Vec2, after: Vec2, actors: readonly Actor[], feet?: number): Vec2 {
   let at = after
   for (const a of actors) {
-    if (a.mode === 'dead') continue
+    // One on another floor, or over a cut's edge, is not in your way.
+    if (a.mode === 'dead' || (feet !== undefined && Math.abs(feetOf(level, a) - feet) > HEIGHTS.you.stand)) continue
     const r = bodyMetres(a.kind)
     if (r === 0) continue
     const limit = r + PLAYER.radius
@@ -285,7 +310,8 @@ export function stopAtBodies(level: BreachLevel, before: Vec2, after: Vec2, acto
     if (gap >= limit || gap >= was) continue
     const out = gap > 1e-9 ? scale(sub(at, a.at), 1 / gap) : scale(sub(before, a.at), 1 / Math.max(was, 1e-9))
     const target = add(a.at, scale(out, Math.min(limit, was)))
-    at = moveCircle(levelColliders(level), before, sub(target, before), PLAYER.radius).position
+    const world = feet === undefined ? null : worldOf(level)
+    at = moveCircle(world?.set ?? levelColliders(level), before, sub(target, before), PLAYER.radius, world === null ? blocksMove : stopsAt(world, before, feet!, HEIGHTS.you.crouch)).position
   }
   return at
 }
@@ -306,7 +332,8 @@ export function stoppedShort(level: BreachLevel, before: PlayerState, after: Pla
   const now = was + asked
   if (Math.floor(now / PLAYER.strideMetres) === Math.floor(was / PLAYER.strideMetres) && was > 0) return { stoppedMetres: now, bump: null }
   const reach = PLAYER.radius + PLAYER.strideMetres / 2
-  const near = collidersIn(levelColliders(level), { min: { x: after.at.x - reach, z: after.at.z - reach }, max: { x: after.at.x + reach, z: after.at.z + reach } }, (c) => c.blocksMove)
+  const world = level.heights === undefined ? null : worldOf(level)
+  const near = collidersIn(world?.set ?? levelColliders(level), { min: { x: after.at.x - reach, z: after.at.z - reach }, max: { x: after.at.x + reach, z: after.at.z + reach } }, world === null ? blocksMove : stopsAt(world, after.at, feetOf(level, after), after.stance === 'crouch' ? HEIGHTS.you.crouch : HEIGHTS.you.stand))
   const water = near.some((c) => c.id.startsWith('water:') && signedDistance(c.shape, after.at).distance <= reach)
   // Round twenty-one (sound's 17:39Z ask): the kind of the nearest of them, so a shut pen gate can rattle on its latch.
   const nearest = near.map((c) => ({ c, d: signedDistance(c.shape, after.at).distance })).sort((a, b) => a.d - b.d)[0]

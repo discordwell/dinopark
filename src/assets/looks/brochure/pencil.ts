@@ -183,6 +183,36 @@ export function pencilRing(c: Pen, x: number, y: number, oval: Pair, mark: 'go' 
   trace(c, path, graphite, RING.lead, halo)
 }
 
+/**
+ * home/rooms, 2026-12-22 (R234): the same hand going once round a place whose shape it follows: a closed loop through the middles of
+ * `points`' sides, rounded at the points, begun at its upper right and run a little past where it began; `drawn` of it.
+ */
+export function pencilLoop(c: Pen, points: readonly Pair[], drawn = 1, halo: number = RING.halo) {
+  const t = unit(drawn)
+  if (!t || points.length < 3) return
+  const from = points.reduce((best, p, i) => (p[0] - p[1] > points[best]![0] - points[best]![1] ? i : best), 0)
+  const n = points.length
+  const mid = (i: number): Pair => {
+    const [a, b] = [points[(from + i) % n]!, points[(from + i + 1) % n]!]
+    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  }
+  const way: Pair[] = []
+  const steps = 8
+  for (let i = 0; i <= n; i++) {
+    const [p, q, r] = [mid(i), points[(from + i + 1) % n]!, mid(i + 1)]
+    for (let k = 0; k < steps; k++) {
+      const u = k / steps
+      // The hand wavers a third of a pixel, and closes a little outside where it began.
+      const off = 0.35 * Math.sin(1.7 * (i * steps + k)) + (i === n ? 1.1 : 0)
+      way.push([(1 - u) ** 2 * p[0] + 2 * u * (1 - u) * q[0] + u * u * r[0] + off * 0.7, (1 - u) ** 2 * p[1] + 2 * u * (1 - u) * q[1] + u * u * r[1] - off])
+    }
+  }
+  const path = new Path2D()
+  const end = t * (way.length - steps / 2)
+  for (let k = 0; k <= end; k++) path.lineTo(...way[Math.min(way.length - 1, k)]!)
+  trace(c, path, graphite, RING.lead, halo)
+}
+
 export function pencilPlace(c: Pen, x: number, y: number, mark: 'go' | 'done' | 'ammo', size = 16, drawn = 1) {
   const t = unit(drawn)
   if (!t) return

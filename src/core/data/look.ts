@@ -49,9 +49,7 @@ export const NIGHT_PRINT = {
   /** Where a park lamp's light sits above its base, metres: the walk lantern's diffuser. */
   lampHeight: 6.07,
   /** Lamp powers by what lights. */
-  // lane/room, 2026-12-20 (the hand's walk): `roomLamp`, the zone room's and its tunnels' lamps (roomView.ts, keys `lamp:room:`),
-  // hung within 2 m of what they light; at the walk lamp's 11 the tunnel printed white. [guess] Undo: drop it (walkLamp).
-  power: { walkLamp: 11, stationLamp: 6, wayLamp: WAY_LAMPS.power, roomLamp: 2.5 },
+  power: { walkLamp: 11, stationLamp: 6, wayLamp: WAY_LAMPS.power, bedLamp: 7 },
   /** Grime: a surface's grey value is scaled by base + dirt times the look's wall wear, laid every `every` metres. */
   wear: { base: 0.18, dirt: 1.05, every: 4 },
   /** Vertices farther than this many metres snap to 1 / perPixel of a frame pixel. */

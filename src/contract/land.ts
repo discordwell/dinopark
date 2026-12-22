@@ -1,7 +1,7 @@
 /**
  * The land (docs/design/round-13/land-by-rule.md; 10 section 3; R255, R263): the night's ground with height, laid by rule from
- * what the player placed by day (`landOf`, src/core/land/place/place.ts), behind the test door's `&world=land` (`withLand`,
- * src/core/land/lay.ts). Absent `BreachLevel.land` every night is as it was.
+ * what the player placed by day (`landOf`, src/core/land/lay.ts), laid by the one night (`withOneNight`,
+ * src/core/breach/oneNight.ts). Absent `BreachLevel.land` every night is as it was.
  *
  * The height is two layers and the places where one passes over the other:
  * - the **top**: guests' ground at 0, and the spoil thrown up between one way and the next (a bank rises with the distance
@@ -14,7 +14,7 @@
  * rules and the picture both read.
  */
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
-import type { PackId, PenId } from './ids.ts'
+import type { PenId } from './ids.ts'
 
 /** A point of a way: world x and z, and the way's height there. */
 export type LandPoint = readonly [x: number, z: number, y: number]
@@ -156,13 +156,11 @@ export interface LandLamp {
   readonly on: boolean
 }
 
-/** A pair's round through the zone: the points walked in order, closed, and the stops it makes to look and listen. */
-export interface LandRound {
-  readonly pack: PackId
-  readonly ring: readonly Vec2[]
-  readonly speed: number
-  /** The ring's point (by index) it stands at, and for how long, seconds. */
-  readonly stops: readonly { readonly at: number; readonly seconds: number }[]
+/** A place on the land worth a pause to whoever walks a round there (src/core/breach/animals/prowlRounds.ts): what it is, and the way one looks from it (as Actor.facing). */
+export interface LandStop {
+  readonly at: Vec2
+  readonly why: 'bridge' | 'ramp' | 'water' | 'yard' | 'look'
+  readonly faces?: number
 }
 
 export interface LandLevel {
@@ -188,22 +186,11 @@ export interface LandLevel {
   readonly runs: readonly LandRun[]
   readonly things: readonly LandThing[]
   readonly lamps: readonly LandLamp[]
-  readonly rounds: readonly LandRound[]
   readonly zones: readonly LandZone[]
-  /** Places a round should pause at: a bridge's middle, a ramp's head, the water, a look into a yard. */
-  readonly stops: readonly { readonly at: Vec2; readonly why: 'bridge' | 'ramp' | 'water' | 'yard' | 'crossing' }[]
+  /** Places a round may stop at. */
+  readonly stops: readonly LandStop[]
   /** The sides of a sunk pen with no fence on them, the guests': `north`, `south`, `west`, `east`. */
   readonly haha: readonly { readonly pen: PenId; readonly sides: readonly LandSide[] }[]
 }
 
 export type LandSide = 'north' | 'south' | 'west' | 'east'
-
-/** The player's height on the land (`PlayerState.land`): the feet, world metres, and the eye's height over them. */
-export interface LandFooting {
-  readonly y: number
-  readonly eye: number
-  /** Metres dropped so far, while in the air. */
-  readonly fell?: number
-  /** In a culvert: bent double. */
-  readonly pipe?: true
-}

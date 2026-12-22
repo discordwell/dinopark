@@ -1,0 +1,258 @@
+// R231 to R233 (2026-12-22): the map's night's hunters prowl (docs/design/round-11/prowl.md). The owner: "you're going to be
+// doing a lot of sneaking around, avoiding being spotted by prowling dinosaurs"; before it, in a filmed run of ten minutes,
+// the player never once had a reason to crouch: every pair stood at food until a shot, a horn or nearness woke it.
+import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT, type Actor, type FirstPersonInput } from '../../../contract/breach.ts'
+import type { BreachAct, GameEvent } from '../../../contract/game.ts'
+import type { PackId, Seed } from '../../../contract/ids.ts'
+import type { PairMind, ProwlEvent } from '../../../contract/prowl.ts'
+import { PROWLERS } from '../../data/prowl.ts'
+import { SITE, TICK_HZ } from '../../data/scale.ts'
+import { nightOf } from '../../frontback/night.ts'
+import { distance, type Vec2 } from '../../geom/vec2.ts'
+import { atTheDoor } from '../../testing/cut.ts'
+import { REFERENCE_PARK_NAMES, referencePark, type ReferenceParkName } from '../../testing/referenceParks.ts'
+import { advanceBreach } from '../../acts/breach.ts'
+import { clear, eyeOf } from '../../ground/sight.ts'
+import { groundAt } from '../../ground/world.ts'
+import { withWay } from '../mapNight.ts'
+import { inTheLight } from '../wayLamps.ts'
+import { oneNight } from '../../testing/oneNight.ts'
+import { QUIET_SENDS } from '../../data/breach.ts'
+import { openNear } from '../way.ts'
+import { slotOf } from './prowlRounds.ts'
+
+const nights = new Map<string, BreachAct>()
+/** A test park's prowling night with its opening behind it and the door's grace over. */
+function night(name: ReferenceParkName): BreachAct {
+  let act = nights.get(name)
+  if (act === undefined) {
+    act = oneNight(name)
+    while (act.breach.opening !== null) act = step(act).act
+    nights.set(name, (act = { ...act, breach: { ...act.breach, doorSince: null } }))
+  }
+  return act
+}
+function step(act: BreachAct, input: FirstPersonInput = IDLE_INPUT): { readonly act: BreachAct; readonly events: readonly GameEvent[] } {
+  const r = advanceBreach(act, input)
+  if (!r.ok || r.state.act !== 'breach') throw new Error('the night ended')
+  return { act: r.state, events: r.events }
+}
+const CROUCH: FirstPersonInput = { ...IDLE_INPUT, crouch: true }
+const mindOf = (a: BreachAct, pack: PackId): PairMind => a.breach.prowl!.find((m) => m.pack === pack)!
+const pairOf = (a: BreachAct, pack: PackId): Actor[] => a.breach.actors.filter((x) => x.pack === pack && x.mode !== 'dead')
+const put = (a: BreachAct, at: Vec2, crouch: boolean): BreachAct => ({ ...a, breach: { ...a.breach, player: { ...a.breach.player, at: { x: at.x, z: at.z }, feet: groundAt(a.level, at), stance: crouch ? 'crouch' : 'walk', stoop: crouch ? 1 : 0 } } })
+const said = (events: readonly GameEvent[], pack: PackId): ProwlEvent['what'][] => events.flatMap((e) => (e.kind === 'prowl' && e.pack === pack ? [e.what] : []))
+
+/** A pair of the park standing at a place of its round, and a dark spot `metres` in front of its first, open to it. */
+function watched(name: ReferenceParkName, metres: number): { readonly act: BreachAct; readonly pack: PackId; readonly spot: Vec2 } {
+  let act = night(name)
+  const packs = act.level.prowl!.rounds.filter((r) => r.habit === 'rounds').map((r) => r.pack)
+  for (let i = 0; i < 90 * TICK_HZ; i++) {
+    act = step(act).act
+    for (const pack of packs) {
+      const m = mindOf(act, pack)
+      if (m.stands === undefined || (m.stands.until as number) - (act.breach.tick as number) < 5 * TICK_HZ) continue
+      const [first, second] = pairOf(act, pack)
+      if (first === undefined || second === undefined || distance(first.at, act.breach.player.at) < 60) continue
+      const spot = { x: first.at.x - Math.sin(first.facing) * metres, z: first.at.z - Math.cos(first.facing) * metres }
+      const top = { ...spot, y: groundAt(act.level, spot) + PROWLERS.eyes.you.crouch }
+      if (inTheLight(act.level, act.park, act.breach.relaysOn, top) || !clear(act.level, eyeOf(act.level, first), top)) continue
+      return { act, pack, spot }
+    }
+  }
+  throw new Error('no pair to watch')
+}
+
+describe('R231: rounds', () => {
+  it.each(REFERENCE_PARK_NAMES)('%s: most pairs walk a round of three or four places, some eat and some sleep, and none is at the start', (name) => {
+    const { level } = night(name)
+    const rounds = level.prowl!.rounds
+    const walk = rounds.filter((r) => r.habit === 'rounds')
+    expect(walk.length).toBeGreaterThanOrEqual(rounds.length / 3)
+    expect(rounds.some((r) => r.habit === 'feeds')).toBe(true)
+    expect(rounds.some((r) => r.habit === 'sleeps')).toBe(true)
+    for (const r of walk) {
+      expect(r.places.length).toBeGreaterThanOrEqual(3)
+      // Learnt in one watch: once round in under two minutes.
+      expect(r.metres / PROWLERS.round.pace + r.places.reduce((t, p) => t + p.seconds, 0)).toBeLessThan(120)
+      for (const p of r.ring) expect(distance(p, level.way!.checkpoint.back!.at)).toBeGreaterThan(PROWLERS.round.doorMetres - 10)
+    }
+  })
+  it('a pair left alone comes round to the same places, and stands at each', () => {
+    let act = night('compact')
+    const round = act.level.prowl!.rounds.find((r) => r.habit === 'rounds')!
+    const stood: number[] = []
+    for (let i = 0; i < 260 * TICK_HZ; i++) {
+      const was = mindOf(act, round.pack).stands?.place
+      act = step(act, CROUCH).act
+      const m = mindOf(act, round.pack)
+      if (m.stands !== undefined && m.stands.place !== was) {
+        stood.push(m.stands.place)
+        expect(distance(pairOf(act, round.pack)[0]!.at, slotOf(round, m.along, 0))).toBeLessThan(1.5)
+      }
+    }
+    expect(stood.length).toBeGreaterThan(round.places.length)
+    stood.forEach((p, i) => expect(p).toBe((stood[0]! + i) % round.places.length))
+  })
+})
+
+describe('R232: what it knows', () => {
+  it('one who stands in front of it is noticed first and hunted after; crouched and still at the same spot he is not', () => {
+    const { act, pack, spot } = watched('compact', 12)
+    let up = put(act, spot, false)
+    const heard: { what: string; at: number }[] = []
+    for (let i = 0; i < 9 * TICK_HZ && mindOf(up, pack).knows !== 'coming'; i++) {
+      const s = step(up)
+      up = s.act
+      for (const what of said(s.events, pack)) heard.push({ what, at: i })
+    }
+    expect(heard.map((h) => h.what)).toEqual(['huh', 'bark'])
+    expect((heard[1]!.at - heard[0]!.at) / TICK_HZ).toBeGreaterThanOrEqual(PROWLERS.sure.leastSeconds)
+    let down = put(act, spot, true)
+    for (let i = 0; i < 4 * TICK_HZ; i++) down = step(down, CROUCH).act
+    expect(mindOf(down, pack).knows).toBe('unaware')
+  })
+  it('sure of you it barks, and bites no sooner than three seconds after, its growl between', () => {
+    const { act, pack, spot } = watched('compact', 9)
+    let a = put(act, spot, false)
+    let bark = -1
+    let growl = -1
+    let bite = -1
+    for (let i = 0; i < 30 * TICK_HZ && bite < 0; i++) {
+      const s = step(a)
+      a = s.act
+      if (said(s.events, pack).includes('bark')) bark = i
+      if (s.events.some((e) => e.kind === 'tell')) growl = i
+      if (s.events.some((e) => e.kind === 'hurt')) bite = i
+    }
+    expect(bark).toBeGreaterThan(0)
+    expect(growl).toBeGreaterThan(bark)
+    expect(bite - growl).toBeGreaterThanOrEqual(TICK_HZ - 1)
+    expect((bite - bark) / TICK_HZ).toBeGreaterThanOrEqual(3)
+  })
+  it('one who is gone from where it had him is looked for there, then given up with a long call, and it goes back to its round', () => {
+    const { act, pack, spot } = watched('compact', 14)
+    let a = put(act, spot, false)
+    while (mindOf(a, pack).knows !== 'coming') a = step(a).act
+    // Out of its sight and far off, quiet.
+    a = put(a, night('compact').breach.player.at, true)
+    const all: string[] = []
+    const knew: PairMind['knows'][] = []
+    let nearest = Infinity
+    for (let i = 0; i < 90 * TICK_HZ && mindOf(a, pack).knows !== 'unaware'; i++) {
+      const s = step(a, CROUCH)
+      a = s.act
+      all.push(...said(s.events, pack))
+      if (knew.at(-1) !== mindOf(a, pack).knows) knew.push(mindOf(a, pack).knows)
+      nearest = Math.min(nearest, ...pairOf(a, pack).map((x) => distance(x.at, spot)))
+    }
+    expect(knew).toEqual(['coming', 'searching', 'givingUp', 'unaware'])
+    expect(all).toContain('sniff')
+    expect(nearest).toBeLessThan(5)
+  })
+  it('a glimpse of you while it looks for you keeps it looking: it does not call the search off', () => {
+    const { act, pack, spot } = watched('compact', 8)
+    let a = put(act, spot, false)
+    for (let i = 0; i < 12 * TICK_HZ && mindOf(a, pack).knows !== 'coming'; i++) a = step(a).act
+    const away = act.breach.player.at
+    a = put(a, away, false)
+    for (let i = 0; i < 12 * TICK_HZ && mindOf(a, pack).knows !== 'searching'; i++) a = step(a).act
+    expect(mindOf(a, pack).knows).toBe('searching')
+    // Ten times seen for a tick, in the dark at the edge of what it sees, and gone again.
+    let glimpses = 0
+    let had = mindOf(a, pack).hadYou
+    for (let i = 0; i < 6 * TICK_HZ && glimpses < 10; i++) {
+      const first = pairOf(a, pack)[0]!
+      const edge = { x: first.at.x - Math.sin(first.facing) * 13, z: first.at.z - Math.cos(first.facing) * 13 }
+      a = step(put(a, i % 4 === 0 ? edge : away, false)).act
+      const saw = mindOf(a, pack).hadYou
+      if (saw !== had) glimpses++
+      had = saw
+    }
+    expect(glimpses).toBeGreaterThanOrEqual(8)
+    for (let i = 0; i < 5 * TICK_HZ; i++) {
+      a = step(put(a, away, false)).act
+      expect(mindOf(a, pack).knows).toBe('searching')
+    }
+  })
+  it('your feet walking behind it are heard, crouched they are not', () => {
+    const { act, pack } = watched('compact', 12)
+    const [first, second] = pairOf(act, pack)
+    // Behind both, a few metres off.
+    const mid = { x: (first!.at.x + second!.at.x) / 2, z: (first!.at.z + second!.at.z) / 2 }
+    const back = { x: mid.x + Math.sin(first!.facing) * 5, z: mid.z + Math.cos(first!.facing) * 5 }
+    const about = (crouch: boolean): PairMind['knows'][] => {
+      let a = put(act, back, crouch)
+      const out: PairMind['knows'][] = []
+      // Back and forth on the spot, a second in all.
+      for (let i = 0; i < 1.2 * TICK_HZ; i++) {
+        a = step(a, { ...IDLE_INPUT, crouch, moveX: Math.floor(i / 9) % 2 === 0 ? 1 : -1 }).act
+        out.push(mindOf(a, pack).knows)
+      }
+      return out
+    }
+    expect(about(false).some((k) => k !== 'unaware')).toBe(true)
+    expect(about(true).every((k) => k === 'unaware')).toBe(true)
+  })
+  it('a shot sends one pair to where it was fired, and no more than one', () => {
+    const { act, pack, spot } = watched('compact', 30)
+    let a = put({ ...act, breach: { ...act.breach, armed: true, rounds: 5 } }, spot, true)
+    a = step(a, { ...CROUCH, fire: true }).act
+    const gone = a.breach.prowl!.filter((m) => m.knows === 'searching')
+    expect(gone).toHaveLength(1)
+    expect(distance(gone[0]!.sensed!, spot)).toBeLessThan(1)
+    expect(pack).toBeDefined()
+  })
+})
+
+describe('R215 under the prowl: a quiet stretch does not stay quiet', () => {
+  it('after QUIET_SENDS.afterSeconds with nothing near, a pair comes by knowing nothing of you, looks round and goes home', () => {
+    let a = night('sprawling')
+    // Somewhere no hunter is within hearing, crouched and still.
+    const lonely = a.level.stations.map((s) => ({ x: ((s.cell as number) % SITE.width) * 24 + 12, z: Math.floor((s.cell as number) / SITE.width) * 24 - 10 }))
+      .map((p) => openNear(a.level, p, 6, a.breach.player.at)).find((p) => p !== null && a.breach.actors.every((x) => x.pack === null || distance(x.at, p) > QUIET_SENDS.nearMetres + 25))!
+    a = put(a, lonely, true)
+    let sent: PackId | null = null
+    let nearest = Infinity
+    let home = false
+    for (let i = 0; i < (QUIET_SENDS.afterSeconds.map + 240) * TICK_HZ && !home; i++) {
+      a = step(a, CROUCH).act
+      const by = a.breach.prowl!.find((m) => m.visits !== undefined)
+      if (sent === null && by !== undefined) {
+        sent = by.pack
+        expect(i / TICK_HZ).toBeGreaterThanOrEqual(QUIET_SENDS.afterSeconds.map - 1)
+      }
+      if (sent === null) continue
+      const m = mindOf(a, sent)
+      expect(['unaware', 'givingUp']).toContain(m.knows)
+      nearest = Math.min(nearest, ...pairOf(a, sent).map((x) => distance(x.at, lonely)))
+      home = m.visits === undefined && m.knows === 'unaware'
+    }
+    expect(sent).not.toBeNull()
+    expect(nearest).toBeLessThan(QUIET_SENDS.shortMetres[0]! + 6)
+    expect(home).toBe(true)
+  })
+})
+
+describe('the switch', () => {
+  it('without it no field of the prowl exists, and with it the state is plain data that plays on the same', () => {
+    const found = referencePark('compact')
+    const plain = withWay(atTheDoor(nightOf(found.park, found.seed as Seed).act), 'map')
+    expect(plain.level.prowl).toBeUndefined()
+    expect(plain.breach.prowl).toBeUndefined()
+    expect(plain.level.heights).toBeUndefined()
+    expect(plain.level.geometry.colliders.every((c) => c.band === undefined)).toBe(true)
+    const act = watched('compact', 12)
+    let a = put(act.act, act.spot, false)
+    for (let i = 0; i < 3 * TICK_HZ; i++) a = step(a).act
+    const back = JSON.parse(JSON.stringify(a)) as BreachAct
+    expect(back.breach).toEqual(a.breach)
+    let b = back
+    for (let i = 0; i < 6 * TICK_HZ; i++) {
+      a = step(a).act
+      b = step(b).act
+    }
+    expect(b.breach).toEqual(a.breach)
+  })
+})

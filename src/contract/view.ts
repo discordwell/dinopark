@@ -6,6 +6,7 @@
  *
  * World positions are metres: x east, y up, z south.
  */
+import type { Does } from './prowl.ts'
 import type { LandLevel } from './land.ts'
 import type { AssetName, ClipName } from './asset-names.ts'
 import type { PlacedBuilding, Refusal, RegulationOverlay } from './builder.ts'
@@ -69,6 +70,11 @@ export interface LampView {
    * its tunnels', under the ground). Absent: a post's lantern, NIGHT_PRINT.lampHeight over the ground.
    */
   readonly lightY?: number
+  /**
+   * Round eleven, the built world (src/contract/houses.ts): a house's lamp's own light: its power (NIGHT_PRINT.power's scale;
+   * below 0 red) and the shape of its pool. Absent: as its key says.
+   */
+  readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' | 'street' | 'hall' }
 }
 
 /** Sounds to start this frame. Built from the events of the last advance. */
@@ -139,9 +145,15 @@ export type SoundName =
   // From below, an animal's feet overhead and one at a hatch through the steel are the engine's own (scene `below`).
   | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies'
   | 'dart.pop' | 'dart.reload' | 'animal.stumble' | 'animal.slur' | 'animal.overhead' | 'hatch.rumble'
+  // home/rooms, 2026-12-22 (R235, R236): the all-clear's siren wound by hand (`share` its note), its steady note, and a pen's sleeper: its breath, and its sigh as it stirs.
+  | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh'
+  // Branch home/room-art: a tunnel's pressure door, water falling in a tunnel, the bay's monitor.
+  | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor'
   | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
   // R222: the town's gate shutting behind you: its leaves rolling, meeting, and what was after you against them: a large animal, a pack.
   | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws'
+  // R232 (`&prowl=1`): what a prowling pair says (src/game/sound/prowlVoices.ts).
+  | 'animal.contact' | 'animal.huh' | 'animal.sniff' | 'animal.snort' | 'animal.seek' | 'animal.bark' | 'animal.longCall' | 'animal.asleep'
 
 export interface SoundCue {
   readonly sound: SoundName
@@ -232,7 +244,7 @@ export interface MapMarker {
 
 /** Round fifteen (05 section 6): one keycap of FirstPersonView.keycaps. `hold`: the key is held, not pressed once. */
 export interface Keycap {
-  readonly keys: readonly ('E' | 'M' | 'W' | 'Shift')[]
+  readonly keys: readonly ('E' | 'M' | 'W' | 'Shift' | 'C' | 'S')[]
   readonly at: Vec3 | null
   /** A key to be held: drawn with the word Hold and how far the hold has gone (look round thirty). */
   readonly hold?: true
@@ -529,6 +541,11 @@ export interface FirstPersonView {
    * (`mourns`). Absent: none turned (today's fight).
    */
   readonly turned?: { readonly [key: string]: TurnedView }
+  /**
+   * R232 (`&prowl=1`): each animal of a prowling pair, by entity key: what it is doing while it is not coming at you, or
+   * 'comes'. It is drawn as the rules have it, its body and head where they face, never turned to you by the view.
+   */
+  readonly prowls?: { readonly [key: string]: Does | 'comes' }
   /**
    * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."): you are hurt, and the
    * next hit that lands brings a man's scene or ends the night; `seconds` since the hit that hurt you. The HUD rims the

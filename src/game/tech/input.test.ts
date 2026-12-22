@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { IDLE_INPUT } from '../../contract/breach.ts'
-import { createInput, firstPersonOf, LOOK_SPEED } from './input.ts'
+import { IDLE_INPUT, type BreachState } from '../../contract/breach.ts'
+import { breachInput, createInput, firstPersonOf, LOOK_SPEED } from './input.ts'
 
 const idle = { ...IDLE_INPUT, interact: false }
 
@@ -148,5 +148,35 @@ describe('the map key', () => {
     expect(input.take().mapInjected).toBeUndefined()
     input.act({ map: true })
     expect(input.take()).toMatchObject({ map: true, mapInjected: true })
+  })
+})
+
+describe('R233: C under the prowling night', () => {
+  const b = { prowl: [], map: null } as unknown as BreachState
+  const crouched = (input: ReturnType<typeof createInput>, night: BreachState = b): boolean => breachInput(night, input.take()).crouch
+  it('a tap keeps you down until the next tap, or a run; held, you are down as long as it is held', () => {
+    const input = createInput()
+    const tap = (): void => { input.press('KeyC', false); crouched(input); crouched(input); input.release('KeyC') }
+    tap()
+    expect(crouched(input)).toBe(true)
+    tap()
+    expect(crouched(input)).toBe(false)
+    tap()
+    input.press('ShiftLeft', false)
+    expect(crouched(input)).toBe(false)
+    input.release('ShiftLeft')
+    expect(crouched(input)).toBe(false)
+    input.press('KeyC', false)
+    for (let i = 0; i < 20; i++) expect(crouched(input)).toBe(true)
+    input.release('KeyC')
+    expect(crouched(input)).toBe(false)
+  })
+  it('without the prowl a tap is what it always was', () => {
+    const input = createInput()
+    const today = { map: null } as unknown as BreachState
+    input.press('KeyC', false)
+    expect(crouched(input, today)).toBe(true)
+    input.release('KeyC')
+    expect(crouched(input, today)).toBe(false)
   })
 })

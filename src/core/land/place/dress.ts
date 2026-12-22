@@ -84,7 +84,8 @@ export function furnish(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly Lan
 
   // ---- each zone's tall mark, by its yard
   zones.forEach((zone, z) => {
-    const yard = cuts.yards[z]!
+    const yard = cuts.yards[z] ?? null
+    if (yard === null) return
     let best: { at: Vec2; score: number } | null = null
     const R = LAND.mark.radius
     for (let x = yard.min.x - 26; x <= yard.max.x + 26; x += 3) for (let q = yard.min.z - 26; q <= yard.max.z + 26; q += 3) {
@@ -152,6 +153,7 @@ export function furnish(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly Lan
   }
   // Down in each yard two on posts: what crosses them is seen from over the wall.
   cuts.yards.forEach((yard, z) => {
+    if (yard === null) return
     const spots = [[0.24, 0.24], [0.76, 0.7], [0.76, 0.24], [0.24, 0.76]].map(([u, v]): Vec2 => ({ x: yard.min.x + (yard.max.x - yard.min.x) * u!, z: yard.min.z + (yard.max.z - yard.min.z) * v! }))
     const mast = site.zones[z]!.mast
     const taken = spots.filter((p) => distance(p, mast) > 4 && offDecks(p, 1) && cuts.ways.every((w) => onto(w.at, p).d > w.half + 0.5)).slice(0, 2)
@@ -160,6 +162,7 @@ export function furnish(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly Lan
 
   // ---- each yard's own works: its store and its tank, against the wall and out of the ways' line
   cuts.yards.forEach((yard, z) => {
+    if (yard === null) return
     const mast = site.zones[z]!.mast
     const gates = site.zones[z]!.pens.flatMap((p) => (p.hatch === null ? [] : [p.hatch.gate.outside]))
     for (const [kind, radius, top] of [['shed', 2.6, 3], ['tank', 1.7, 3.2]] as const) {
@@ -187,6 +190,7 @@ export function furnish(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly Lan
     }
   }
   cuts.yards.forEach((yard, z) => {
+    if (yard === null) return
     const area = (yard.max.x - yard.min.x) * (yard.max.z - yard.min.z)
     const ends = cuts.ways.flatMap((w) => w.at.map(([x, q]) => ({ at: { x, z: q }, r: 2.5 })))
     const gates = site.zones[z]!.pens.flatMap((p) => (p.hatch === null ? [] : [{ at: p.hatch.gate.outside, r: 4 }]))
@@ -194,6 +198,7 @@ export function furnish(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly Lan
   })
   const H = LAND.hills
   for (const p of site.pens) {
+    if (!p.sunk) continue
     const area = (p.box.max.x - p.box.min.x) * (p.box.max.z - p.box.min.z)
     const ramps = cuts.ramps.filter((r) => r.pit === `pen:${p.id}`).flatMap((r) => [{ at: { x: r.head[0], z: r.head[1] }, r: 3 }, { at: { x: r.foot[0], z: r.foot[1] }, r: 3 }])
     const ring = p.ring.flatMap((a, i) => {
@@ -278,8 +283,8 @@ export function runsOf(site: Site, cuts: Cuts, ways: readonly LandWay[], crossin
       out.push({ id: `slip:${z}`, kind: 'slip', a: add(mid, scale(n, -reach)), b: add(mid, scale(n, reach)), half: LAND.slip.post, top: LAND.slip.top })
     }
     // ---- the feed on its rail: down the yard of the works, and wherever feed goes to a pen by its chute
-    const yard = cuts.yards[z]!
-    if (zones[z]!.character !== 'works') return
+    const yard = cuts.yards[z] ?? null
+    if (yard === null || zones[z]!.character !== 'works') return
     const alongX = yard.max.x - yard.min.x >= yard.max.z - yard.min.z
     const mid = middleOf(yard)
     const off = zone.mast[alongX ? 'z' : 'x'] - mid[alongX ? 'z' : 'x'] >= 0 ? -1 : 1
@@ -309,12 +314,19 @@ function drawn<T extends { readonly share: number }>(of: readonly T[], pick: num
   return of[of.length - 1]!
 }
 
+export interface Planted {
+  /** Everything put down so far. */
+  readonly stands: LandStand[]
+  /** Puts something to get behind by each line a player goes by, wherever it runs too long with nothing, and on none of them. */
+  readonly cover: (lines: readonly (readonly Vec2[])[]) => void
+}
+
 /**
  * What stands on the land besides: along every way something to get behind every few metres, on one side and then the other,
  * and over the banks and in the pens planting, rock and trees where the ground leaves room. None on another way, at a wall's
  * edge, at a place guests stand, or on a pen's round. The same land always gets the same.
  */
-export function scattered(site: Site, land: LandLevel, solids: ColliderSet): LandStand[] {
+export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Planted {
   const g = groundOf(land)
   const out: LandStand[] = []
   const shelf = new Shelf()
@@ -358,7 +370,8 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Lan
   })
   const node = (p: Vec2): number => Math.min(g.rows - 1, Math.max(0, Math.round(p.z))) * g.cols + Math.min(g.cols - 1, Math.max(0, Math.round(p.x)))
   const spots = [...land.clearings]
-  const free = (s: Pick<LandStand, 'at' | 'radius' | 'half' | 'yaw' | 'kind'>, own: number): boolean => {
+  /** `close`: it may stand on the level round a big place too, only not in its middle. */
+  const free = (s: Pick<LandStand, 'at' | 'radius' | 'half' | 'yaw' | 'kind'>, own: number, close = false): boolean => {
     if (!inside(site.bounds, s.at, -2.5) || site.kept.some((k) => inside(k, s.at, 2.5))) return false
     const spine = spineOf(s)
     const road = own >= 0 && land.ways[own]!.kind === 'road'
@@ -369,7 +382,7 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Lan
       if (own >= 0 ? other < s.radius - 0.4 : near[k]! < s.radius + 0.1) return false
       for (const c of collidersIn(solids, { min: { x: q.x - 2.5, z: q.z - 2.5 }, max: { x: q.x + 2.5, z: q.z + 2.5 } }, (x) => x.blocksMove)) if (signedDistance(c.shape, q).distance < s.radius + 0.3) return false
     }
-    return !spots.some((c) => distance(c.at, s.at) < c.radius - 1.5)
+    return !spots.some((c) => distance(c.at, s.at) < (close ? Math.min(5.5, c.radius - 1.5) : c.radius - 1.5))
   }
   const place = (s: LandStand): void => {
     out.push(s)
@@ -440,7 +453,52 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Lan
       if (free({ at: p, ...s }, -1)) place({ id: `${kind}:${i}:${j}`, at: p, ...s })
     }
   }
-  return out
+  // ---- by the lines a player goes by across a zone
+  const hides = (o: LandStand): boolean => o.kind !== 'tree' && o.top >= 0.95
+  const cover = (lines: readonly (readonly Vec2[])[]): void => {
+    const C = LAND.cover
+    const kept = new Shelf()
+    for (const l of lines) for (let i = 0; i + 1 < l.length; i++) {
+      const n = Math.ceil(distance(l[i]!, l[i + 1]!) / 0.7)
+      for (let k = 0; k <= n; k++) kept.put({ x: l[i]!.x + ((l[i + 1]!.x - l[i]!.x) * k) / n, z: l[i]!.z + ((l[i + 1]!.z - l[i]!.z) * k) / n }, C.clear)
+    }
+    for (const line of lines) coverOne(line, kept)
+  }
+  const coverOne = (line: readonly Vec2[], kept: Shelf): void => {
+    const C = LAND.cover
+    let bare = 0
+    for (let i = 0; i + 1 < line.length; i++) {
+      const [a, b] = [line[i]!, line[i + 1]!]
+      const l = distance(a, b)
+      const u = scale({ x: b.x - a.x, z: b.z - a.z }, 1 / Math.max(1e-6, l))
+      for (let t = 0; t < l; t += 1) {
+        const p = add(a, scale(u, t))
+        if (out.some((o) => Math.abs(o.at.x - p.x) < 6 && Math.abs(o.at.z - p.z) < 6 && hides(o) && distance(o.at, p) - (o.half ?? 0) * 0.6 - o.radius < C.near)) {
+          bare = 0
+          continue
+        }
+        if (++bare < C.every) continue
+        const pit = land.pits.find((q) => outOfBox(q.box, 0, p.x, p.z) < 0)
+        const make = LAND_CHARACTERS[land.zones[zoneAt(land.zones, p)]!.character]
+        const pick = hash(Math.round(p.x * 5) + 13, Math.round(p.z * 5))
+        const kind = pit === undefined ? drawn([...make.walk, ...make.track].filter((k) => k.top >= 1.2), pick).kind : pit.pen === undefined ? 'crates' : 'rock'
+        const yaw = atan2(-u.x, -u.z) + (pick - 0.5) * 0.8
+        let put = false
+        for (const size of [0.45, 0.1]) for (const side of pick < 0.5 ? [1, -1] : [-1, 1]) for (const off of [1, 1.5, 2.1]) {
+          if (put) break
+          const s = standOf(kind, size, yaw)
+          const reach = s.radius + (s.half ?? 0) + off
+          const at = { x: p.x - u.z * reach * side, z: p.z + u.x * reach * side }
+          const k = node(at)
+          if (spineOf({ at, ...s }).some((q) => kept.meets(q, s.radius)) || !free({ at, ...s }, near[k]! < s.radius ? whose[k]! : -1, true)) continue
+          place({ id: `${kind}:by:${Math.round(p.x)}:${Math.round(p.z)}`, at, ...s })
+          put = true
+        }
+        if (put) bare = 0
+      }
+    }
+  }
+  return { stands: out, cover }
 }
 
 /** What is found beside a way of this kind in a zone of this make: a stream its boulders and trunks, a keepers' road its bales and skips. */

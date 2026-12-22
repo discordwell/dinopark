@@ -3,6 +3,7 @@
  * frame's view: which half you are in, how grown the park is, how many guests are on the walk, which
  * animals are where and what you are standing on. Pure: the same state hears the same scene.
  */
+import type { Surface } from './voices.ts'
 import type { Below } from './below.ts'
 import type { Actor, ActorAttention, BreachState, Framed } from '../../contract/breach.ts'
 import type { BreachAct, GameState } from '../../contract/game.ts'
@@ -17,9 +18,9 @@ import { breathingOf } from '../../core/breach/breath.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, ISLAND_BED, RAIN, WALLED } from '../../core/data/sound.ts'
 import { lineOfSight } from '../../core/geom/ray.ts'
-import { playerSees } from '../../core/land/sight.ts'
-import { onItsFeet } from '../../core/land/rounds.ts'
-import { firmOnLand } from '../../core/land/walk.ts'
+import { youSee } from '../../core/ground/sight.ts'
+import { feetOf } from '../../core/ground/world.ts'
+import { footingOf, rings } from '../../core/ground/ways.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
 import { doorOpen, holdSecondsOf } from '../../core/breach/power.ts'
@@ -148,7 +149,7 @@ export type SoundScene =
       /** Sound sixteen (RAIN): it rains (the storm night); set only while RAIN.on. */
       readonly rain?: boolean
       readonly player: Vec2
-      readonly surface: 'paving' | 'grass'
+      readonly surface: Surface
       readonly animals: readonly HeardAnimal[]
       /** The nearest living hunter, in metres (Infinity with none). */
       readonly hunterMetres: number
@@ -295,25 +296,27 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   // Sound fifteen (WALLED): each animal near enough to matter with something that blocks sight between it and you.
   const colliders = levelColliders(level)
   for (const [i, a] of animals.entries()) {
-    if (Math.hypot(a.at.x - p.x, a.at.z - p.z) <= WALLED.metres && !(level.land === undefined ? lineOfSight(colliders, p, a.at) : playerSees(level, b.player, a.at))) animals[i] = { ...a, walled: true }
+    if (Math.hypot(a.at.x - p.x, a.at.z - p.z) <= WALLED.metres && !(level.heights === undefined ? lineOfSight(colliders, p, a.at) : youSee(level, b.player, a))) animals[i] = { ...a, walled: true }
   }
   const cell = cellOfWorld(p, level.cellWorldMetres)
   const hunterMetres = animals.reduce((near, a) => (a.hunts ? Math.min(near, Math.hypot(a.at.x - p.x, a.at.z - p.z)) : near), Infinity)
   const eating = new Map<string, Eating & { readonly metres: number }>()
   b.actors.forEach((a, id) => {
-    // The land world: a pair on its round, or on a held pen's fence, is not at its food.
-    if (!eatingNow(a.mode, b.attention[id]) || onItsFeet(level, a, b.tick) !== null) return
+    // home/rooms (R235): a pen's animal asleep, on its round or lying at a hatch is in the mode of one at its food, and is not.
+    if (!eatingNow(a.mode, b.attention[id]) || (a.penned !== undefined && a.penned !== 'eats')) return
     const key = a.pack === null ? `actor:${id}` : `pack:${a.pack}`
     const metres = Math.hypot(a.at.x - p.x, a.at.z - p.z)
     const best = eating.get(key)
     if (!best || metres < best.metres) eating.set(key, { key, at: a.at, kind: a.kind, metres })
   })
+  const under = view?.screen === 'firstPerson' && view.view.room?.below === true ? view.view.room : undefined
   return {
     kind: 'night',
     tick: b.tick as number,
     ...(RAIN.on ? { rain: true } : {}),
     player: p,
-    surface: (level.land === undefined ? cell !== null && PAVED.has(level.grid[cell] ?? 'open') : firmOnLand(level, b.player)) ? 'paving' : 'grass',
+    // Branch home/room-art: under the ground, the steel walk of a tunnel and the room's concrete.
+    surface: under !== undefined ? (under.inRoom ? 'paving' : 'grille') : (level.heights === undefined ? cell !== null && PAVED.has(level.grid[cell] ?? 'open') : rings(footingOf(level, p, feetOf(level, b.player)))) ? 'paving' : 'grass',
     animals,
     hunterMetres,
     visitorCenter: cellCentreWorld(game.park.visitorCenter, level.cellWorldMetres),
@@ -321,6 +324,8 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     feeding: [...eating.values()].map(({ key, at, kind }) => ({ key, at, kind })),
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
+    // home/rooms: below, its hum, the feet overhead and what lies at a hatch (below.ts).
+    ...(under !== undefined ? { below: { inRoom: under.inRoom, hatches: under.at ?? [] } } : {}),
     ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ } : {}),
     ...breathOfYou(b),
     // Sound thirteen (round nineteen's HELI_BOARD): and the seconds since you began to board it.

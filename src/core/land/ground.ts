@@ -340,7 +340,7 @@ function build(land: LandLevel): Ground {
   }
 
   const edges = edgesOf(land, cols, rows, top, floor, out)
-  const walls: Collider[] = edges.map((e, k) => ({ id: `edge:${k}`, shape: { kind: 'wall', a: e.a, b: e.b, thickness: 0.2 }, blocksMove: true, blocksSight: false }))
+  const walls: Collider[] = edges.map((e, k) => ({ id: `edge:${k}`, shape: { kind: 'wall', a: e.a, b: e.b, thickness: 0.2 }, blocksMove: true, blocksSight: false, band: { from: e.low, to: e.high } }))
   return { land, cols, rows, top, floor, out, edges, stops: [...walls, ...land.crossings.flatMap(sidesOf)] }
 }
 
@@ -375,6 +375,7 @@ function sidesOf(c: LandCrossing): Collider[] {
     shape: { kind: 'wall', a: { x: c.a.x + s * n.x, z: c.a.z + s * n.z }, b: { x: c.b.x + s * n.x, z: c.b.z + s * n.z }, thickness: 0.1 },
     blocksMove: true,
     blocksSight: false,
+    band: c.kind === 'deck' ? { from: c.upper, to: c.upper + LAND.railHigh } : { from: c.lower, to: c.lower + LAND.pipeHigh },
   }))
 }
 

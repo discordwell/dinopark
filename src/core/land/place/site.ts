@@ -1,14 +1,13 @@
 /**
- * What the player placed by day, as the land's rule reads it (src/core/land/place/place.ts): every cell's use, the pens
- * with their gates and the sides guests look in from, the zones with their keepers' yard and hatches (`BreachLevel.rooms`,
- * else the prototype's `room`), and everything the land has to leave standing on level ground. Read once a level; the rest
+ * What the player placed by day, as the land's rule reads it (src/core/land/lay.ts): every cell's use, the pens
+ * with their gates and the sides guests look in from, the zones with their keepers' yard and hatches (`BreachLevel.rooms`),
+ * and everything the land has to leave standing on level ground. Read once a level; the rest
  * of the rule reads nothing else of the park.
  */
 import type { PenId, SiteCell } from '../../../contract/ids.ts'
 import type { LandSide } from '../../../contract/land.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { FenceTier, ParkState } from '../../../contract/park.ts'
-import type { RoomLevel } from '../../../contract/room.ts'
 import { gateInside } from '../../../level/geometry.ts'
 import { penSquare } from '../../breach/roomPlace.ts'
 import { openingPoint } from '../../breach/opening.ts'
@@ -29,6 +28,8 @@ export interface SitePen {
   readonly id: PenId
   readonly box: Bounds
   readonly tier: FenceTier
+  /** Dug; one whose keepers' gate opens on ground something else lays (`BreachLevel.houses`) stands level with it. */
+  readonly sunk: boolean
   /** Its fence stands all round tonight, its big gate shut; else it lies broken and the gate hangs open. */
   readonly whole: boolean
   /** Its big gate, on the fence's line, and the way out through it. */
@@ -46,6 +47,8 @@ export interface SiteZone {
   /** The mast over its room, or the middle of its pens where the night has no room there. */
   readonly mast: Vec2
   readonly room: boolean
+  /** Its room lies under ground something else lays: the land digs it no yard. */
+  readonly kept: boolean
   readonly pens: readonly SitePen[]
   readonly box: Bounds
 }
@@ -71,12 +74,6 @@ export interface Site {
   readonly trees: readonly Vec2[]
 }
 
-/** The houses of an area's ready-built heart, as home/night-rules lays them; absent on this branch. */
-interface WithHouses {
-  readonly houses?: { readonly area: readonly Bounds[]; readonly doors?: readonly { readonly at: Vec2; readonly out: Vec2 }[] }
-  readonly rooms?: readonly RoomLevel[]
-}
-
 export const SIDES: readonly { readonly side: LandSide; readonly out: Vec2 }[] = [
   { side: 'north', out: { x: 0, z: -1 } },
   { side: 'south', out: { x: 0, z: 1 } },
@@ -100,8 +97,7 @@ export function outOf(box: Bounds, p: Vec2): Vec2 {
 
 export function siteOf(level: BreachLevel, park: ParkState): Site {
   const m = level.cellWorldMetres
-  const extra = level as BreachLevel & WithHouses
-  const kept = extra.houses?.area ?? []
+  const kept = level.houses?.area ?? []
   const centre = (c: SiteCell): Vec2 => cellCentreWorld(c, m)
   const cellBox = (c: SiteCell): Bounds => ({ min: { x: cellX(c) * m, z: cellY(c) * m }, max: { x: (cellX(c) + 1) * m, z: (cellY(c) + 1) * m } })
 
@@ -122,7 +118,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   })
 
   // ---- the pens
-  const rooms: readonly RoomLevel[] = extra.rooms ?? (level.room === undefined ? [] : [level.room])
+  const rooms = level.rooms ?? []
   const fenced = new Set<number>()
   for (const c of level.geometry.colliders) {
     const [kind, pen] = c.id.split(':')
@@ -135,9 +131,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     const [i, o] = [centre(door.inside), centre(door.outside)]
     const at = { x: (i.x + o.x) / 2, z: (i.z + o.z) / 2 }
     const own = rooms.flatMap((r) => r.hatches).find((h) => h.pen === a.pen)
-    const broken = (own as { fence?: string } | undefined)?.fence === 'broken'
     const hatch: SiteHatch | null = own === undefined ? null : { at: own.at, gate: own.gate, out: outOf(box, own.gate.at) }
-    const beds = own as { bed?: Vec2; keeps?: { ring: readonly Vec2[] } } | undefined
     // The deck's side first, then every side a guests' walk runs along.
     const deck = park.views.find((v) => v.pen === a.pen)?.cells[0]
     const runs = SIDES.map(({ side, out }) => {
@@ -149,18 +143,19 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
       return { side, share: (along * m) / (box.max.x - box.min.x) + (seen ? 10 : 0) }
     })
     return {
-      id: a.pen, box, tier: state.tier, whole: fenced.has(a.pen as number) && !broken,
+      id: a.pen, box, tier: state.tier, whole: fenced.has(a.pen as number) && own?.fence !== 'broken',
+      sunk: !kept.some((b) => inside(b, middleOf(box)) || (own !== undefined && inside(b, own.gate.outside, 1))),
       gate: { at, out: { x: Math.sign(o.x - i.x), z: Math.sign(o.z - i.z) } },
       hatch,
       looks: runs.filter((r) => r.share > 0.3).sort((p, q) => q.share - p.share).map((r) => r.side),
-      level: [...(own === undefined ? [] : [own.at, own.gate.inside]), ...(beds?.bed === undefined ? [] : [beds.bed])],
-      ring: beds?.keeps?.ring ?? own?.holder?.ring ?? [],
+      level: [...(own === undefined ? [] : [own.at, own.gate.inside]), ...(own?.bed === undefined ? [] : [own.bed])],
+      ring: own?.keeps?.ring ?? own?.holder?.ring ?? [],
     }
   })
 
   // ---- the zones: the rooms', and the pens no room has by the quarter of the site they lie in
   const penOf = (id: PenId): SitePen => pens.find((p) => p.id === id)!
-  const zoneOf = (mast: Vec2, room: boolean, of: readonly SitePen[]): SiteZone => ({ mast, room, pens: of, box: grown(boundsOf(of.map((p) => p.box)), 12) })
+  const zoneOf = (mast: Vec2, room: boolean, of: readonly SitePen[]): SiteZone => ({ mast, room, kept: kept.some((b) => inside(b, mast)), pens: of, box: grown(boundsOf(of.map((p) => p.box)), 12) })
   const zones: SiteZone[] = rooms.map((r) => zoneOf(r.mast.at, true, r.hatches.map((h) => penOf(h.pen))))
   const loose = pens.filter((p) => !zones.some((z) => z.pens.includes(p)))
   const half = { x: (SITE.width * m) / 2, z: (SITE.height * m) / 2 }
@@ -182,14 +177,14 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     { at: openingPoint(level, { u: 0, v: 6 }), radius: 7 },
     { at: centre(level.strongpoint), radius: 13 },
     { at: centre(level.strongpointStep), radius: 11 },
-    ...(rooms === extra.rooms ? [] : level.relays.map((r) => ({ at: r.box, radius: 4.5 }))),
+    ...level.relays.flatMap((r) => (r.zone === undefined ? [{ at: r.box, radius: 4.5 }] : [])),
     ...park.views.flatMap((v) => (v.kind === 'glass' ? [] : [{ at: centre(v.cells[0]!), radius: 5.5 }])),
     ...(level.closedCenters ?? []).map((c) => ({ at: centre(c.step), radius: 7 })),
   ]
   if (way !== undefined) {
     spots.push({ at: way.town.at, radius: 8 }, { at: add(way.town.at, scale(sideStep(way.town.gate.yaw), 9)), radius: 6 }, { at: way.airfield.radio, radius: 6 })
     for (const w of way.airfield.wrecks) spots.push({ at: w.at, radius: 7 })
-    for (const s of way.signs ?? []) if (s.place !== 'sensor' || rooms !== extra.rooms) spots.push({ at: s.at, radius: 3.5 })
+    for (const s of way.signs ?? []) spots.push({ at: s.at, radius: 3.5 })
   }
   const pads: { box: Bounds; round: number }[] = use.flatMap((u, c) => (u === 'building' ? [{ box: grown(cellBox(c as SiteCell), 1.5), round: 2 }] : []))
   if (park.visitorCenter !== null) pads.push({ box: grown({ min: cellBox(park.visitorCenter).min, max: { x: (cellX(park.visitorCenter) + 2) * m, z: SITE.height * m } }, 3), round: 3 })
@@ -204,7 +199,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   })
   const burn = new Set<number>(way?.lamps ?? [])
   return {
-    m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, kept, doors: extra.houses?.doors ?? [],
+    m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, kept, doors: level.houses?.doors ?? [],
     lamps: use.flatMap((u, c) => (u === 'walk' || u === 'road' ? [{ cell: c as SiteCell, on: burn.has(c) }] : [])),
     trees: level.geometry.colliders.flatMap((c) => (c.id.startsWith('trunk:') && c.shape.kind === 'circle' ? [c.shape.center] : [])),
   }
