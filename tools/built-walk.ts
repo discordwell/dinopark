@@ -29,8 +29,8 @@ type Stop = readonly [x: number, z: number, feet?: number, how?: 'crouch' | 'raw
 /** The three ways to a pen's gate. */
 const WAYS: Readonly<Record<string, readonly Stop[]>> = {
   street: [[217, 116], [209.4, 134], [217, 155], [190, 156.4], [178, 166], [176, 211], [172.8, 262.8], [176, 268], [178, 330], [189, 355.5], [194, 355.5, 0, 'raw'], [199.6, 353, 0, 'raw']],
-  over: [[217, 116], [204.8, 131], [204.8, 157], [170, 200], [162, 187, H.floor], [159.5, 250, H.floor], [181.5, 298, H.floor], [181, 312], [176, 336], [165, 378], [157, 363.4, H.floor], [188, 364, H.floor], [195.3, 347, H.floor], [195.6, 343.6, 0, 'raw'], [199.6, 353, 0, 'raw']],
-  staff: [[217, 116], [204.8, 131], [204.8, 157], [184.8, 172.4], [188.6, 178, 0, 'crouch'], [188.6, 212, 0, 'crouch'], [188.6, 256, 0, 'crouch'], [184.4, 260], [170.9, 270], [170.9, 279, 0, 'crouch'], [170, 285, 0, 'crouch'], [170, 300], [170, 300, 0, 'use'], [157.8, 304, 0, 'raw']],
+  over: [[217, 116], [204.8, 131], [204.8, 155.4], [201.4, 156.4], [170, 200], [162, 187, H.floor], [159.5, 250, H.floor], [181.5, 298, H.floor], [181, 312], [176, 336], [165, 378], [157, 363.4, H.floor], [188, 364, H.floor], [195.3, 347, H.floor], [195.6, 343.6, 0, 'raw'], [199.6, 353, 0, 'raw']],
+  staff: [[217, 116], [204.8, 131], [204.8, 155.4], [201.4, 156.4], [184.8, 172.4], [188.6, 178, 0, 'crouch'], [188.6, 212, 0, 'crouch'], [188.6, 256, 0, 'crouch'], [184.4, 260], [170.9, 270], [170.9, 279, 0, 'crouch'], [170, 285, 0, 'crouch'], [170, 300], [170, 300, 0, 'use'], [157.8, 304, 0, 'raw']],
 }
 const pen = wayName === 'staff' ? 2 : 18
 const OUT: readonly Stop[] = [[165, 378], [131, 383], [131.6, 397], [121, 404], [108, 417.6]]
@@ -113,8 +113,8 @@ function walk(delay: number): Told {
       const pts = how === 'raw' ? [{ at: { x, z }, feet }] : wayBetween(nav, { at: p.at, feet: p.feet ?? 0 }, { at: { x, z }, feet }).way.slice(1)
       let left = false
       for (const q of pts) {
-        for (let i = 0; !over && distance(act.breach.player.at, q.at) > 0.35; i++) {
-          if (i > 40 * TICK_HZ) {
+        for (let walked = 0; !over && distance(act.breach.player.at, q.at) > 0.35; ) {
+          if (walked > 40 * TICK_HZ) {
             told.stuck = `${act.breach.player.at.x.toFixed(1)},${act.breach.player.at.z.toFixed(1)} for ${x},${z}`
             over = true
             return
@@ -131,6 +131,7 @@ function walk(delay: number): Told {
             continue
           }
           if (left) break
+          walked++
           toward(q.at, how === 'crouch')
         }
         if (left || over) break
