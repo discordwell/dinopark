@@ -5,10 +5,11 @@ import { act, type Action } from '../frontback/actions.ts'
 import { preview } from '../frontback/hand.ts'
 import { TURNS } from '../frontback/park.ts'
 import { parkAtRound } from '../frontback/play.ts'
+import { penOptions } from '../frontback/players.ts'
 import { startRun, tickRun } from '../running/step.ts'
 import type { Run } from '../running/state.ts'
-import { crossedOut, handSays, threatView } from './runView.ts'
-import type { HandFrame } from './fbView.ts'
+import { animalView, crossedOut, handSays, threatView } from './runView.ts'
+import { towerCard, type HandFrame } from './fbView.ts'
 
 const open = (seed: number, round: number): Run => {
   const run = startRun({ seed, endsAt: null, park: { ...parkAtRound(seed, 'follower', round), cashM: 400 } })
@@ -59,6 +60,20 @@ it('crosses out the views of clicked pens whose guests see lanes or yards, in th
   expect(views).toContain(0)
   const early = open(3, 1).park
   for (const p of early.pens) expect(crossedOut(early, p.id, { kind: 'open' })).toEqual([])
+})
+
+it('offers a tower for the cash the clock has earned, not the cash of the last click', () => {
+  const frame = { signs: [], mends: [], need: { kind: 'open' } } as const
+  // A pen of a third kind beside two of a kind, as a player makes one: the first place that gives a platform its three.
+  const run = open(1, 3)
+  const made = penOptions(run.park, ['velociraptor', 'dilophosaurus', 'diplodocus'], () => 'wire', 60, false, false).map((a) => act(run.park, a)).find((o) => o.ok && o.park.pens.some((p) => towerCard(o.park, p.id).offer))
+  expect(made?.ok).toBe(true)
+  run.park = { ...(made?.ok ? made.park : run.park), cashM: 0 }
+  run.flowM = 0
+  const pen = run.park.pens.find((p) => animalView(run, p.id, null, frame)!.tower.offer)!.id
+  expect(animalView(run, pen, null, frame)!.tower.offer!.affordable).toBe(false)
+  run.flowM = 50
+  expect(animalView(run, pen, null, frame)!.tower.offer!.affordable).toBe(true)
 })
 
 it('names the animal the THREAT needle means', () => {
