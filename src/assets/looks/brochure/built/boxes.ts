@@ -56,15 +56,17 @@ export function block(m: Cut, p: BoxPart, seed: number): void {
         for (let i = 0; i < n; i++) clump(m, (rng() - 0.5) * (run - 0.3), 0.72, (rng() - 0.5) * (deepIn - 0.3), 0.55, Math.max(0.35, h - 0.72) * (0.85 + rng() * 0.45), seed + i * 17, 9)
       })
     case 'thicket': {
-      const n = Math.max(3, Math.round((w * d) / 0.9))
+      // A long bank of it is fewer and fuller tufts: the runway's grass was two thirds of all that was drawn there.
+      const full = w * d > 60 ? 1.6 : 1
+      const n = Math.max(3, Math.round((w * d) / (0.9 * full * full)))
       const rng = random(seed + 5)
       for (let i = 0; i < n; i++) {
         const px = p.min.x + 0.3 + rng() * (w - 0.6)
         const pz = p.min.z + 0.3 + rng() * (d - 0.6)
         const tall = h * (0.62 + 0.42 * rng())
         m.beam('#4d4a2c', [px, y, pz], [px + (rng() - 0.5) * 0.5, y + tall * 0.8, pz + (rng() - 0.5) * 0.5], 0.08)
-        clump(m, px, y + tall * 0.35, pz, 0.95, tall * 0.62, seed + i * 7, 13)
-        clump(m, px, y, pz, 0.85, tall * 0.5, seed + i * 31, 10)
+        clump(m, px, y + tall * 0.35, pz, 0.95 * full, tall * 0.62, seed + i * 7, 13)
+        clump(m, px, y, pz, 0.85 * full, tall * 0.5, seed + i * 31, 10)
       }
       return
     }

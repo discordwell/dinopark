@@ -84,7 +84,23 @@ fits, rounds that can be walked, rounds of the revolver that can be reached), `t
 
 ## 6. What was measured
 
-MEASURED_HERE
+Seeds 1 to 3 (the rules' own nets) and 1 to 6 (scripted nights), thirty months, on 2026-12-22:
+
+| | landing | stables | open range |
+|---|---|---|---|
+| Places in the heart a person is stuck in, or that cannot be reached | none | none | none |
+| Ground only a crouching person goes over | 890 to 960 m² | 650 to 1050 m² | 2890 m² |
+| Hidden from a hunter 30 m off in half the directions, on your feet (crouched), its ground | 49% (61%) | 58% (74%) | 72% (90%) |
+| The same, its floors | 100% | 100% | 96% (100%) |
+| A scripted sneaker's night, median | 18.9 min, 2.0 hurts | 20.8 min, 3.3 hurts | 6.6 min, none |
+| A scripted first-timer's | 17.6 min, 2.7 hurts | 18.2 min, 5.5 hurts | 5.3 min, 0.5 hurts |
+| Got out, of 12 nights | 12 | 12 | 12 |
+| Attacks without a growl first | 0 | 0 | 0 |
+| Drawn in a frame inside it, all told | 41 to 82 calls, 111 to 217 thousand triangles | 27 to 63 calls, 65 to 134 thousand | 41 to 81 calls, 48 to 101 thousand |
+
+Most of the stables' hurts come on the way to and from it, not in it: thirty months of a hunters' zoo has nine or ten pairs out. A
+house of a heart is one draw call and 20 to 92 thousand triangles (the hotel is the heaviest, the barns 63 and 66); its outline past
+the fog is one more call and at most 5 thousand. Those are counts; no frame was timed on a player's machine.
 
 ## 7. Played on the real screen
 
