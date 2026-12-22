@@ -148,9 +148,10 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
       if (last) return comesForYou(level, b, h, hunt)
       const gap = distance(you, over.at)
       const again = (): HeadlineState => errand(h, b, 'about', h.at, { ...kept(hunt), retry: tickOf(tick + ticks(N.crosses.againSeconds)) })
-      if (!there) return gap <= N.crosses.aside[0]! ? again() : h
+      if (inItsWay(h, you) || gap < N.crosses.nearest) return again()
+      if (!there) return h
       if (h.goal !== undefined && distance(h.at, h.goal) > ARRIVED) return again()
-      if (gap <= N.crosses.atMetres && (gap <= N.crosses.atMetres * 0.75 || lineOfSight(levelColliders(level), you, over.at))) {
+      if (gap <= N.crosses.atMetres && lineOfSight(levelColliders(level), you, over.at)) {
         return { ...errand(h, b, 'crosses', over.to, { ...kept(hunt), crossed: hunt.sensors, over }) }
       }
       const since = hunt.until === undefined ? null : (hunt.until as number)
@@ -158,7 +159,7 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
       return tick >= since || gap > N.crosses.ahead[1]! ? again() : h
     }
     case 'crosses':
-      return last ? comesForYou(level, b, h, hunt) : there ? errand(h, b, 'about', h.at, kept(hunt)) : h
+      return last ? comesForYou(level, b, h, hunt) : there || inItsWay(h, you) ? errand(h, b, 'about', h.at, kept(hunt)) : h
     case 'cuts':
       return there ? stands('stands', N.hunts.standSeconds, yawTo(h.at, hunt.you ?? you)) : h
     case 'stands':
@@ -178,6 +179,10 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
       return h
   }
 }
+
+/** Passing by, you stand where it is about to walk (`crosses.turnsAside`): it goes another way, so only one who walks up to it is seen. */
+const inItsWay = (h: HeadlineState, you: Vec2): boolean =>
+  h.goal !== undefined && distance(h.at, you) < N.about.clearMetres && distance(h.at, h.goal) > ARRIVED && passesWithin(h.at, h.goal, you) < N.crosses.turnsAside
 
 /** It turns its head's way slowly to one side and back past the other as it looks round, radians this tick. */
 const looksRound = (tick: number): number => (0.9 * exact.cos((2 * Math.PI * tick) / ticks(N.hunts.lookSeconds)) * 2 * Math.PI) / ticks(N.hunts.lookSeconds)
@@ -267,6 +272,7 @@ function crossingAhead(level: BreachLevel & { readonly way: WayLevel }, b: Breac
   const C = N.crosses
   const way = wayPoints(level, fieldTo(level, to, 1), you, C.ahead[1]! + 10)
   const nav = levelNav(level)
+  const set = levelColliders(level)
   let best: { at: Vec2; from: Vec2; to: Vec2; late: number } | null = null
   for (let s = C.ahead[0]!; s <= Math.min(C.ahead[1]!, (way[way.length - 1]?.metres ?? 0) - 6); s += 10) {
     const i = way.findIndex((w) => w.metres >= s)
@@ -274,6 +280,9 @@ function crossingAhead(level: BreachLevel & { readonly way: WayLevel }, b: Breac
     const before = way[Math.max(0, i - 6)]?.at
     const after = way[Math.min(way.length - 1, i + 6)]?.at
     if (at === undefined || before === undefined || after === undefined || distance(before, after) === 0) continue
+    // Seen from where it will begin: nothing that hides it stands between that place on your way and this one.
+    const begins = way.find((w) => w.metres >= s - C.atMetres)
+    if (begins !== undefined && !lineOfSight(set, begins.at, at)) continue
     const along = exact.atan2(-(after.x - before.x), -(after.z - before.z))
     for (const off of [90, 70, 110, 50, 130]) {
       for (const side of [1, -1]) {

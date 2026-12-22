@@ -221,9 +221,11 @@ export const BIG_ONE_NIGHT = {
   /**
    * From the `fromSensor`-th sensor on but the last, once a sensor: it goes to one side of your way to the nearest sensor
    * left, up to `aside` metres off a point `ahead` metres down it, and as you come within `atMetres` of that point walks
-   * across your way there and up to `past` metres beyond (as far as open ground goes; no nearer than the least of each). It gives a place up when you have not come in `waitSeconds`, and takes another.
+   * across your way there and up to `past` metres beyond (as far as open ground goes; no nearer than the least of each).
+   * The point is one you can see from that far down your way; come nearer than `nearest` before it has begun, or stand where
+   * it is about to walk (`turnsAside` metres off its line), and it goes another way. It gives a place up when you have not come in `waitSeconds`, and takes another.
    */
-  crosses: { fromSensor: 2, ahead: [55, 145], aside: [24, 18, 12], past: [38, 28, 18], atMetres: 42, waitSeconds: 45, againSeconds: 6 },
+  crosses: { fromSensor: 2, ahead: [55, 145], aside: [24, 18, 12], past: [38, 28, 18], atMetres: 42, nearest: 34, turnsAside: 22, waitSeconds: 45, againSeconds: 6 },
   /**
    * After the last sensor: it goes to stand on your way to the town's gate, `ahead` metres down it from you, never within
    * `gateMetres` of the gate; stands `standSeconds`, comes down your way to `shortMetres` short of where you were, looks round
