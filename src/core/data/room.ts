@@ -47,19 +47,25 @@ export const ROOM = {
   ajarSeconds: 1,
   /** [09] rule 8: "The sensor: a lever held 3 s." Undo: any. */
   leverSeconds: 3,
+  /** Branch home/room-art: the room's furniture (roomFurniture.ts) stands in the way of a walk. Undo: false (it is drawn and walked through). */
+  furnished: true as boolean,
   /** [guess] Where you come up: this far from the hatch, into the pen. Undo: any clear of the hatch. */
-  upStepMetres: 1.5,
+  upStepMetres: 2.1,
   /**
    * [guess] Where you stand to throw the lever: this far before the wall its panel stands against. The hand's walk
-   * (2026-12-20): at 1.5 m the panel filled the frame. Undo: none (a place is needed).
+   * (2026-12-20): at 1.5 m the panel filled the frame. Branch home/room-art, 2026-12-22: 2.2 to 3, so the crank, the
+   * town's gate over it and its words are in one frame of the hands that work it. Undo: none (a place is needed).
    */
-  leverOffWallMetres: 2.2,
+  leverOffWallMetres: 3,
+  /** Branch home/room-art: the all-clear's crank is worked from within this many metres of that place (it was reachMetres, 3: from the bench beside it). Undo: reachMetres. */
+  machineReachMetres: 1.7,
   /**
    * [art] The lever's panel (zone.panel, 3 x 4 x 1.84; its stand-in 1.4 deep), against the wall, across and out from it:
    * nobody walks into it (the step-mode walk, 2026-12-20, frame 271: a hand walked 1.4 m into it and saw only grey).
-   * Undo: none while the panel is drawn.
+   * Branch home/room-art, 2026-12-22: the all-clear in its place, 1.4 to 1.9 deep: its crank's handle stands 1.5 m out, and an
+   * arm's length from it the gate it holds is still whole in the frame. Undo: none while the panel is drawn.
    */
-  panel: { acrossMetres: 3, deepMetres: 1.4 },
+  panel: { acrossMetres: 3, deepMetres: 1.9 },
   /**
    * [guess] 09 rule 7's window: from below, a living animal within this many metres of a hatch is at its window (the
    * head, breath on the glass); none, grass and rain. Undo: 0 (the window always shows grass).
@@ -91,43 +97,28 @@ export const HOLDER = {
 } as const
 
 /**
- * lane/room, 2026-12-20: how prototype 1's grey stand-ins are laid (src/core/view/roomView.ts). Heights are metres above the
- * room's floor (ROOM.floorDepthMetres under the ground); widths are the stand-ins' own (the asset list's standin.room.*).
+ * lane/room, 2026-12-20: where the room's keys and its gate's fence are drawn (src/core/view/roomView.ts); how its tunnels,
+ * lamps, doors and furniture are laid is ROOM_ART's and FURNITURE's (roomArt.ts). Heights are metres above the floor.
  */
 export const ROOM_LOOK = {
-  /** [art] The tunnel's inside height and width (standin.room.tunnel). */
-  tunnelHeightMetres: 3,
-  tunnelWidthMetres: 3.2,
-  /** [guess] How far a tunnel runs on past its ladder to its blind end. Undo: 0 (the cap at the ladder). */
-  pastLadderMetres: 1.5,
   /** [art] The keeper's gate's whole span (gate.wicket, 8 m): the drawn fence stops either side of it. */
   wicketSpanMetres: 8,
   /**
    * [guess] The lever's E on the panel's face this high above the floor: just over the grip (zone.panel's grip pivot,
    * Y 1.41; "beside the wheel, gun or grip", the art's), near the eye, so it stays in the frame of a player against the
-   * panel (at 2.4 m it went over the frame's top, the step-mode walk, frame 271). Undo: any the frame holds.
+   * panel (at 2.4 m it went over the frame's top, the step-mode walk, frame 271). Branch home/room-art: 1.55 to 1.18, on
+   * the crank's rim, under the gate it holds. Undo: any the frame holds.
    */
-  leverKeyMetres: 1.55,
-  /** [guess] The wheel's E this high above the pen's ground (the stand-in's wheel is at 0.8 m). */
+  leverKeyMetres: 1.18,
+  /** [guess] The wheel's E this high above the pen's ground (the hatch's wheel is at 0.8 m). */
   wheelKeyMetres: 1.1,
-  /**
-   * [guess] The room's lamps (the look's lamp model lights the stand-ins by them, reach 9 m): a grid `across` by `down`
-   * over its floor, this high above it, and one every `tunnelEveryMetres` along each tunnel from its ladder; at most
-   * `most` of them, the nearest you, for the look's 16 slots. The hand's walk (2026-12-20): two lamps left the room a dim
-   * grey void round the eye's light.
-   */
-  lampMetres: 3.6,
   /** home/rooms: a hatch, a keeper's gate or a mast is drawn this near you (the night's fog is black by about 30 m); the gate's E this high; a mast's lamp this high (prop.mast). */
   seenMetres: 64,
   gateKeyMetres: 1.25,
-  mastLampMetres: 27.5,
+  mastLampMetres: 26.7,
   /** home/rooms: the heat lamp over a pen's bed: its height, and its warm light. */
   bedLampMetres: 2.3,
   bedLampColour: 0xffa25a,
-  lampsAcross: 3,
-  lampsDown: 2,
-  tunnelEveryMetres: 7,
-  most: 12,
   lampColour: 0xf4f8ff,
 } as const
 

@@ -3,6 +3,7 @@
  * frame's view: which half you are in, how grown the park is, how many guests are on the walk, which
  * animals are where and what you are standing on. Pure: the same state hears the same scene.
  */
+import type { Surface } from './voices.ts'
 import type { Below } from './below.ts'
 import type { Actor, ActorAttention, Framed } from '../../contract/breach.ts'
 import type { BreachAct, GameState } from '../../contract/game.ts'
@@ -144,7 +145,7 @@ export type SoundScene =
       /** Sound sixteen (RAIN): it rains (the storm night); set only while RAIN.on. */
       readonly rain?: boolean
       readonly player: Vec2
-      readonly surface: 'paving' | 'grass'
+      readonly surface: Surface
       readonly animals: readonly HeardAnimal[]
       /** The nearest living hunter, in metres (Infinity with none). */
       readonly hunterMetres: number
@@ -296,12 +297,14 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     const best = eating.get(key)
     if (!best || metres < best.metres) eating.set(key, { key, at: a.at, kind: a.kind, metres })
   })
+  const under = view?.screen === 'firstPerson' && view.view.room?.below === true ? view.view.room : undefined
   return {
     kind: 'night',
     tick: b.tick as number,
     ...(RAIN.on ? { rain: true } : {}),
     player: p,
-    surface: cell !== null && PAVED.has(level.grid[cell] ?? 'open') ? 'paving' : 'grass',
+    // Branch home/room-art: under the ground, the steel walk of a tunnel and the room's concrete.
+    surface: under !== undefined ? (under.inRoom ? 'paving' : 'grille') : cell !== null && PAVED.has(level.grid[cell] ?? 'open') ? 'paving' : 'grass',
     animals,
     hunterMetres,
     visitorCenter: cellCentreWorld(game.park.visitorCenter, level.cellWorldMetres),
@@ -310,7 +313,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
     // home/rooms: below, its hum, the feet overhead and what lies at a hatch (below.ts).
-    ...(b.rooms !== undefined && view?.screen === 'firstPerson' && view.view.room?.below === true ? { below: { inRoom: view.view.room.inRoom, hatches: view.view.room.at ?? [] } } : {}),
+    ...(under !== undefined ? { below: { inRoom: under.inRoom, hatches: under.at ?? [] } } : {}),
     ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ } : {}),
     // Sound thirteen (round nineteen's HELI_BOARD): and the seconds since you began to board it.
     ...(level.relays.length > 0 && doorOpen(level, b.relaysOn) ? { wayOut: { ...wayOutOf(cellCentreWorld(level.strongpoint, level.cellWorldMetres), view), ...(b.boarding !== undefined ? { boarding: (b.tick - b.boarding) / TICK_HZ } : {}) } } : {}),

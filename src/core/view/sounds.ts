@@ -45,6 +45,8 @@ export interface BreachHearing {
   readonly rounds?: number
   /** Sound sixteen: where the big one stands (BreachState.headline), so a round in it is heard from it, not from where the round ended. */
   readonly headlineAt?: Vec2
+  /** Branch home/room-art: the all-clear of the room you are under, whose rotor you hear in the room and not from its mast over your head. */
+  readonly machine?: Vec2
 }
 
 /**
@@ -284,6 +286,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('hatch.open', ground(event.at), 0.8), { ...cue('ladder.climb'), count: 3 }]
     case 'roomEntered':
       return []
+    // Branch home/room-art: the pressure door, before you and behind you.
+    case 'roomDoor':
+      return [cue(event.opens ? 'bulkhead.open' : 'bulkhead.shut', ground(event.at))]
     // The all-clear (R236): the crank under your hands, and the siren over the room it winds, from the mast. Signalled, the
     // steady note holds, and far off the town's gate answers it, a bolt drawn for each one done.
     case 'leverHold':
@@ -292,9 +297,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('lever.clunk')]
     case 'clearSiren':
     case 'clearFalls':
-      return [{ ...cue('clear.siren', ground(event.at)), share: event.share }]
+      return [{ ...cue('clear.siren', ground(hearing?.machine ?? event.at)), share: event.share }]
     case 'allClear':
-      return [cue('clear.steady', ground(event.at)), { ...cue('job.done', ground(toward(event.at, event.gate, ALL_CLEAR.answerFromMetres)), 1.4), count: event.done, after: ALL_CLEAR.answerSeconds }]
+      return [cue('clear.steady', ground(hearing?.machine ?? event.at)), { ...cue('job.done', ground(toward(event.at, event.gate, ALL_CLEAR.answerFromMetres)), 1.4), count: event.done, after: ALL_CLEAR.answerSeconds }]
     // A sleeper shifts and sighs, the warning before it wakes; up, it calls once. One waiting at the hatch you lift is heard at it.
     case 'stirs':
       return [cue('animal.sigh', ground(event.at))]

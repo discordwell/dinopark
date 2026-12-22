@@ -15,10 +15,12 @@ import { SITE, TICK_SECONDS } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
 import { add, distance, dot, forward, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
+import { tunnelsOf } from './zones.ts'
 import { gateInside, type Door } from '../../level/geometry.ts'
 import { mend } from './hits.ts'
 import { withBodies } from './bodies.ts'
 import { feedingSpot, indexInPack } from './animals/spawn.ts'
+import { doorsMoved } from './roomDoors.ts'
 import { inTheRoom, penSquare } from './roomPlace.ts'
 import * as exact from '../geom/exactMath.ts'
 
@@ -106,6 +108,9 @@ export function roomLevelOf(act: Pick<BreachAct, 'park' | 'level'>): { readonly 
     moved.set(pack.id, { ...pack, cell: p.cells[0]!, behaviour: 'feeding', at: ring[0]! })
     return { ...base, holder: { pack: pack.id, ring, roundSeconds: large ? HOLDER.roundSeconds.large : HOLDER.roundSeconds.pack } }
   })
+  // Branch home/room-art: each tunnel leaves the room square to a wall, clear of its corners, and turns once at most (home/rooms' tunnelsOf).
+  const ways = tunnelsOf(roomBox, hatches.map((h) => h.at))
+  const joined = hatches.map((h, i): RoomHatch => ({ ...h, ...ways[i]! }))
   // Any other pack that fed inside a pen of the zone goes out of it, to the nearest open cell outside every pen: the pens
   // are fenced now, and only the holder is inside one.
   const zoneCells = new Set(zonePens.flatMap((p) => p.cells))
@@ -119,7 +124,7 @@ export function roomLevelOf(act: Pick<BreachAct, 'park' | 'level'>): { readonly 
     const { at: _at, ...rest } = pack
     moved.set(pack.id, { ...rest, cell: to })
   }
-  const room: RoomLevel = { zone: zone.q, room: { at, half: ROOM.half }, mast: { at, cell: mastCell }, lever: leverOf(at, hatches.map((h) => h.mouth)), hatches }
+  const room: RoomLevel = { zone: zone.q, room: { at, half: ROOM.half }, mast: { at, cell: mastCell }, lever: leverOf(at, joined.map((h) => h.mouth)), hatches: joined }
   return { room, packs: level.packs.map((p) => moved.get(p.id) ?? p) }
 }
 
@@ -296,7 +301,7 @@ function gateInReach(room: RoomLevel, player: PlayerState): number {
 }
 
 /** Whether you can work the lever from where you stand (in the room, before its panel). */
-export const atLever = (room: RoomLevel, player: PlayerState): boolean => player.underground !== null && distance(player.at, room.lever.at) <= ROOM.reachMetres
+export const atLever = (room: RoomLevel, player: PlayerState): boolean => player.underground !== null && distance(player.at, room.lever.at) <= ROOM.machineReachMetres
 
 /** Whether use held this tick works something of the room (the hands are on it: the gun does not fire). */
 export function roomHolds(level: BreachLevel, b: Pick<BreachState, 'player' | 'room'>, use: boolean): boolean {
@@ -362,7 +367,8 @@ export function stepRoom(level: BreachLevel, before: Pick<BreachState, 'player' 
     } else if (pressed || tick - hatch.since >= ticks(ROOM.ajarSeconds)) {
       set('shut')
       if (below) {
-        const into = add(h.at, scale(forward(wrapYaw(h.facing + Math.PI)), ROOM.upStepMetres))
+        // Branch home/room-art: out on the side the lid faces, its keeper's gate, clear of the block (the hinge posts stand behind it).
+        const into = add(h.at, scale(sub(h.gate.at, h.at), ROOM.upStepMetres / distance(h.at, h.gate.at)))
         player = { ...player, at: into, underground: null, inside: null }
         events.push({ kind: 'hatchUp', hatch: i, at: h.at })
       } else {
@@ -371,6 +377,9 @@ export function stepRoom(level: BreachLevel, before: Pick<BreachState, 'player' 
       }
     }
   }
+
+  // Branch home/room-art: its doors, pushed open and swung to.
+  doorsMoved(room, before.player, player, events)
 
   // The room: entered, it mends; the lever.
   const wasIn = before.player.underground !== null && inTheRoom(room, before.player.at)
@@ -390,6 +399,8 @@ export function stepRoom(level: BreachLevel, before: Pick<BreachState, 'player' 
     const thrown = lever === ROOM.leverSeconds
     s = { ...s, room: { ...s.room!, lever, ...(thrown ? { thrownAt: tick } : {}) } }
     events.push(thrown ? { kind: 'leverThrown', at: room.lever.at } : { kind: 'leverHold', share: lever / ROOM.leverSeconds })
+    // Branch home/room-art: the siren it winds, over the room (home/rooms' sounds; no animal of the prototype's minds it), and the town's gate answering.
+    events.push(thrown ? { kind: 'allClear', zone: 0, at: room.mast.at, gate: level.way?.town.gate.at ?? room.mast.at, done: 1, needed: 1 } : { kind: 'clearSiren', zone: 0, share: lever / ROOM.leverSeconds, at: room.mast.at })
   }
   return s
 }

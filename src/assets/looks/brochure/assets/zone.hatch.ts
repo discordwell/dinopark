@@ -21,10 +21,10 @@ export default define(
       for (const y of [0.31, 1.16]) bed.box(ink, sign * 1.33, y, -1.093, 0.06, 0.06, 0.04)
     }
     const top = (i: number, r: number, y: number): V => {
-      const [x, z] = arc(i, 20)
+      const [x, z] = arc(i, 14)
       return [x * r, 0.8 - s * z * r + c * y, c * z * r + s * y]
     }
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 14; i++) {
       const a = top(i, 1.08, -0.04),
         b = top(i + 1, 1.08, -0.04)
       bed.quad(i % 4 ? '#657370' : steel, [a[0], 0, a[2]], [b[0], 0, b[2]], b, a)
@@ -32,12 +32,20 @@ export default define(
       bed.quad(lip, a, b, top(i + 1, 0.92, -0.04), top(i, 0.92, -0.04))
       bed.surface = tile.enamel
     }
+    // Branch home/room-art: from below, the well's last ring up to the seat, so no dark gap stands under it.
+    if (variant >= 1 && variant <= 4) for (let i = 0; i < 20; i++) {
+      const foot = (k: number): V => [arc(k, 20)[0] * 1.05, -0.1, arc(k, 20)[1] * 1.05]
+      bed.quad(i % 5 === 2 ? '#6c7166' : '#8f9184', foot(i), foot(i + 1), top(i + 1, 1.06, -0.05), top(i, 1.06, -0.05))
+    }
     bed.at(
       [0, 0.8, 0],
       0,
       () => {
         if (variant < 1 || variant > 4) {
-          bed.disc('#050e16', 0, -0.046, 0, 0.93, 0.93, 20)
+          // Branch home/room-art: the lid up, the well below is lit: the one warm light on the ground, ring under ring.
+          bed.surface = tile.interlock
+          for (const [r, y, z, col] of [[0.93, -0.06, 0, '#4a3b1b'], [0.8, -0.057, 0.04, '#5f4c22'], [0.65, -0.054, 0.09, '#7a612b'], [0.48, -0.051, 0.14, '#987a37'], [0.31, -0.048, 0.18, '#c9a355']] as const) bed.disc(col, 0, y, z, r, r, 16)
+          bed.surface = tile.enamel
           for (const x of [-0.35, 0.35]) bed.beam(steel, [x, -0.039, 0.78], [x * 0.68, -0.039, -0.5], 0.05)
           for (const z of [0.62, 0.33, 0.09, -0.13, -0.31]) bed.box(lip, 0, -0.032, z, 0.57 + 0.19 * z, 0.035, 0.043)
         }
@@ -60,7 +68,7 @@ export default define(
             [-0.045, 0.922, 0.922],
             [-0.007, 0.922, 0.922],
           ],
-          20,
+          16,
           false,
         )
       },
@@ -84,7 +92,7 @@ export default define(
         [0.096, 0.355, 0.355, 0, 0.6],
         [0.01, 0.34, 0.34, 0, 0.6],
       ],
-      24,
+      16,
       false,
     )
     for (let i = 0; i < 12; i++) {
@@ -94,7 +102,14 @@ export default define(
     lid.at([0, 0.09, 0.6], 0, () => downGlass(lid), 0.34, 0, -PI / 2)
     if (variant >= 1 && variant <= 4)
       lid.at([0, 0.003, 0.6], 0, () => porthole(lid, variant > 1 ? variant : 0), [-0.34, 0.34, 0.34], 0, -PI / 2)
-    else lid.disc('#547876', 0, 0.011, 0.6, 0.345, 0.345, 20)
+    else {
+      lid.disc('#547876', 0, 0.011, 0.6, 0.345, 0.345, 16)
+      // A small warm inspection pane sits low in the pale pressure ring. It
+      // gives the outside eye a destination before the wheel resolves close.
+      lid.surface = tile.interlock
+      lid.disc('#ffe4a2', 0, 0.14, 1.08, 0.18, 0.18, 12)
+      lid.surface = tile.armour
+    }
     lid.surface = tile.armour
     lid.lathe(
       (_, j) => [pitch, iron, lip, pitch][j]!,
@@ -105,7 +120,7 @@ export default define(
         [0.141, 0.348, 0.348, 0, 0.6],
         [0.092, 0.336, 0.336, 0, 0.6],
       ],
-      20,
+      16,
       false,
     )
     lid.lathe(
@@ -116,11 +131,11 @@ export default define(
         [-0.045, 0.344, 0.344, 0, 0.6],
         [-0.002, 0.338, 0.338, 0, 0.6],
       ],
-      20,
+      16,
       false,
     )
-    for (let i = 0; i < 10; i++) {
-      const [x, z] = arc(i, 10)
+    for (let i = 0; i < 8; i++) {
+      const [x, z] = arc(i, 8)
       lid.disc(iron, x * 0.386, -0.046, 0.6 + z * 0.386, 0.019, 0.019, 5)
     }
     lid.post(pitch, 0, 0.145, 1.38, 0.19, 0.09, 0.17, 10)
