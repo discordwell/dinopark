@@ -5,13 +5,14 @@
  * those who want to come. A pure function of the island, kept once a value.
  */
 import {
-  AREAS, HEART, HOLD, LOAN, LOUD, PEN, PLANES, RANGE, RATING, RESORT, RIDE, ROAD, type AreaId, type HeartId,
+  AREAS, HEART, HOLD, LOAN, LOUD, NET, PEN, PLANES, RANGE, RATING, RESORT, RIDE, ROAD, type AreaId, type HeartId,
 } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { HUNTER, PREY } from '../data/island.ts'
 import { reading as readSite } from '../frontback/hand.ts'
-import { N, buildingsOf, cellOf, cheb, isPath, penEnds, squareCells, xOf, yOf, type FbGround, type Turn } from '../frontback/park.ts'
+import { N, buildingsOf, cellOf, cheb, isPath, penEnds, sideOf, squareCells, xOf, yOf, type FbGround, type FbPen, type Turn } from '../frontback/park.ts'
 import type { Lack, ParkReading } from '../frontback/rules.ts'
+import { readSky, shadeOf, stairOf, type SkyReading } from './net.ts'
 import { atJeepGate, holds, rangeLand, starvesIn, suggestedKeep, type RangeLand } from './range.ts'
 import { readRide, type RideReading } from './ride.ts'
 import { reachShare, wordShare } from '../running/sights.ts'
@@ -65,6 +66,8 @@ export interface PenRow {
   readonly pen: number
   readonly guests: number
   readonly loud: 'strip' | 'guns' | null
+  /** It stands under the cliffs' net: nothing gets out, and guests see little of it (R275). */
+  readonly dark: boolean
   readonly lack: Lack
   /** The share of those who come for it whose legs last to it and home, from the nearest beds or the road; the rest turn back (R246). */
   readonly walk: number
@@ -92,6 +95,13 @@ export interface RangeReading {
 }
 
 export type AreaLack = 'road' | 'rating' | null
+export interface DeckRow {
+  readonly id: number
+  readonly front: number
+  readonly guests: number
+  readonly walk: number
+}
+
 export interface AreaReading {
   readonly area: Area
   readonly site: ParkReading
@@ -104,6 +114,9 @@ export interface AreaReading {
   readonly rideFront: number
   /** For each cell of path, the door its guests set out from (walks.ts). */
   readonly homes: Int16Array
+  readonly sky: SkyReading | null
+  /** The lookouts a path reaches: the foot of the stairs, those who want to go up it, and the share whose legs last. */
+  readonly decks: readonly DeckRow[]
   /** 0 to 10, and the share of guests it lets come. */
   readonly rating: number
   readonly comfort: number
@@ -158,7 +171,9 @@ function readResort(area: Area, r: Resort, loud: ReturnType<typeof loudCells>): 
   const animals = new Map<number, string>()
   for (const p of area.site.pens) animals.set(p.id, p.species)
   for (const g of area.ranges) if (g.prey || g.pack) animals.set(g.id, 'herd')
+  const shade = area.sky?.flyers.length ? shadeOf(area) : null
   for (const n of viewCells(r)) {
+    if (shade?.[n]) views.add('flyers')
     if (area.site.terrain[n] === 'water') views.add('water')
     const a = animals.get(area.site.owner[n]!)
     if (a) views.add(a)
@@ -189,11 +204,14 @@ function readRange(area: Area, range: Range, steps: Int16Array): RangeReading {
   }
 }
 
+/** A pen with any of its squares under the cliffs' net. */
+export const underNet = (area: Area, p: Pick<FbPen, 'corner' | 'species'>): boolean => !!area.sky && squareCells(p.corner, sideOf(p.species))!.some((c) => shadeOf(area)[c])
+
 /** The rating: hunters loose and behind wire take from it, stations and the command center add. */
 export function ratingOf(area: Area): number {
   const loose = area.ranges.reduce((n, r) => n + (r.pack?.n ?? 0), 0)
   const stations = buildingsOf(area.site, 'station').length
-  const wire = area.site.pens.filter((p) => p.fence === 'wire' && FB_SPECIES[p.species].tags.includes('hunter')).length
+  const wire = area.site.pens.filter((p) => p.fence === 'wire' && FB_SPECIES[p.species].tags.includes('hunter') && !underNet(area, p)).length
   const r = RATING.base + (loose > 0 ? RATING.loose : 0) + (loose > RATING.many ? RATING.manyLoose : 0) + Math.max(RATING.wireHunterMost, RATING.wireHunter * wire)
     + (stations > 0 ? RATING.station[0] : 0) + (stations > 1 ? RATING.station[1] : 0) + (buildingsOf(area.site, 'control').length ? RATING.control : 0)
   return Math.max(0, Math.min(10, r))
@@ -201,6 +219,15 @@ export function ratingOf(area: Area): number {
 
 const kept = new WeakMap<Area, Omit<AreaReading, 'road' | 'guests' | 'takesM'> & { readonly plain: number; readonly feesM: number }>()
 /** What an area is by itself, before the roads and the beds of the rest: kept once an area value. */
+/** Each lookout's share of those who come to see them fly: by the net it is the first to see. */
+function decksOf(sky: SkyReading, steps: Int16Array): DeckRow[] {
+  const all = sky.lookouts.reduce((n, l) => n + l.fresh, 0)
+  return sky.lookouts.filter((l) => l.joined && l.fresh > 0).map((l) => {
+    const front = stairOf(l.lookout), walk = front >= 0 && steps[front]! >= 0 ? reachShare(steps[front]!) : 0
+    return { id: l.lookout.id, front, walk, guests: ((sky.wanted * l.fresh) / all) * wordShare(walk) }
+  })
+}
+
 function readArea(area: Area) {
   let r = kept.get(area)
   if (r) return r
@@ -211,17 +238,20 @@ function readArea(area: Area) {
     const { front } = penEnds(p.pen)
     const walk = front >= 0 && steps[front]! >= 0 ? reachShare(steps[front]!) : 0
     const hears = front >= 0 && loud.guns?.[front] ? 'guns' as const : front >= 0 && loud.strip?.[front] ? 'strip' as const : null
-    return { pen: p.pen.id, guests: (p.guests / PEN.per) * (hears ? LOUD.penDraw : 1) * wordShare(walk), loud: hears, lack: p.lack, walk, feeM: PEN.feeM }
+    const dark = underNet(area, p.pen)
+    return { pen: p.pen.id, guests: (p.guests / PEN.per) * (hears ? LOUD.penDraw : 1) * (dark ? NET.dark : 1) * wordShare(walk), loud: hears, dark, lack: p.lack, walk, feeM: PEN.feeM }
   })
   const resorts = area.resorts.map((x) => readResort(area, x, loud))
   const ranges = area.ranges.map((x) => readRange(area, x, steps))
   const ride = area.ride ? readRide(area, area.ride) : null
+  const sky = readSky(area)
+  const decks = sky ? decksOf(sky, steps) : []
   const riders = ride ? Math.min(ride.wanted, ride.saddles) : 0
   const rideFront = ride ? boardAt(area, 'rideYard', steps) : -1
   const rating = ratingOf(area)
   const comfort = RATING.comfort[Math.round(rating)]!
   // Those who turn back halfway came all the same, and pay for their room and nothing here.
-  const items = [...pens.map((p) => [p.guests, p.feeM * p.walk] as const), ...ranges.map((x) => [x.wanted, x.feeM * x.walk] as const), ...(ride ? [[riders, ride.feeM] as const] : [])]
+  const items = [...pens.map((p) => [p.guests, p.feeM * p.walk] as const), ...ranges.map((x) => [x.wanted, x.feeM * x.walk] as const), ...(ride ? [[riders, ride.feeM] as const] : []), ...decks.map((x) => [x.guests, sky!.feeM * x.walk] as const)]
   const plain = items.reduce((n, [g]) => n + g, 0)
   const feesM = items.reduce((n, [g, fee]) => n + g * fee, 0)
   const b = area.site.buildings
@@ -230,7 +260,8 @@ function readArea(area: Area) {
     + area.resorts.length * RESORT.upkeepM + area.ranges.length * RANGE.upkeepM + (area.ride ? RIDE.upkeepM : 0)
     + b.filter((x) => x.kind === 'station').length * HOLD.station + b.filter((x) => x.kind === 'yard').length * HOLD.yard + b.filter((x) => x.armoury).length * HOLD.armoury
     + site.pens.reduce((n, p) => n + big(p.pen.species) + (p.lack === 'bowl' ? HOLD.vetM : 0), 0)
-  r = { area, site, pens, resorts, ranges, ride, riders, rideFront, homes: door, rating, comfort, wanted: plain * comfort, costsM, plain, feesM }
+    + (sky ? sky.cells.length * NET.upkeepM.cell + area.sky!.flyers.length * NET.upkeepM.flyer + area.sky!.lookouts.length * NET.upkeepM.lookout : 0)
+  r = { area, site, pens, resorts, ranges, ride, sky, decks, riders, rideFront, homes: door, rating, comfort, wanted: plain * comfort, costsM, plain, feesM }
   kept.set(area, r)
   return r
 }

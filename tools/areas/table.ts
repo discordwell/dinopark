@@ -1,6 +1,6 @@
 // Scripted islands over seeds: what an hour of play holds, on the zoo's clock at its first speed (108 seconds a day).
 //   node tools/areas/table.ts [seeds 1-10] [minutes 60] [players] [--desk=good|first-timer|idle] [--night] [--five]
-//   gap: the longest time between two placements (a pen, a building, a resort, a range, a loop, an area, a tower, a move);
+//   gap: the longest time between two placements (a pen, a building, a resort, a range, a loop, an area, a tower, a mast, a lookout, a move);
 //   empty: two-minute stretches with none. The last line says where in the hour the empty ones fall.
 import './five.ts'
 import { AREAS, LETTERS, WISHES } from '../../src/core/data/areas.ts'
@@ -19,7 +19,7 @@ if (!seeds.length) throw new Error('seeds are given as 1-10')
 const players = (args[2]?.split(',') ?? ISLE_PLAYERS) as readonly IslePlayer[]
 const desk = (flag('desk')?.split('=')[1] ?? null) as CommanderName | null, night = flag('night') !== undefined
 const MINUTE = 60 * RUN_CLOCK.ticksASecond
-const places = (x: AreaAct): boolean => ['buy', 'uncrate', 'resort', 'range', 'ride'].includes(x.do) || (x.do === 'site' && ['pen', 'building', 'move', 'tower'].includes(x.action.type))
+const places = (x: AreaAct): boolean => ['buy', 'uncrate', 'resort', 'range', 'ride', 'mast', 'lookout'].includes(x.do) || (x.do === 'site' && ['pen', 'building', 'move', 'tower'].includes(x.action.type))
 const median = (v: readonly number[]): number => { const s = [...v].sort((x, y) => x - y); return s[Math.floor(s.length / 2)] ?? NaN }
 const sold = AREAS.filter((s) => s.priceM !== null && s.priceM > 0)
 const marks = [20, 40, 60].filter((m) => m <= minutes)

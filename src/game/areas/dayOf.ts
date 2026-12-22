@@ -21,6 +21,8 @@ export interface AreaDay {
 /** The soils of the ground's colour field (looks/brochure/fields.ts `soil`): a plain is dry grass, not a lawn. */
 const SOIL = { meadow: 0, seed: 1, scrub: 2, shell: 3, ochre: 4 } as const
 const DRY: Readonly<Record<number, number>> = { [SOIL.meadow]: SOIL.ochre, [SOIL.seed]: SOIL.scrub, [SOIL.scrub]: SOIL.ochre }
+/** The cliffs are cold and windy: the darker grass, with the green showing through it (R275). */
+const HIGH: Readonly<Record<number, number>> = { [SOIL.meadow]: SOIL.scrub, [SOIL.seed]: SOIL.meadow }
 
 export function areaDay(land: AreaSpec['land']): (still: readonly EntityView[], pens: readonly ExhibitRecord[], meadow: MeadowView, all: readonly EntityView[]) => AreaDay {
   const groundOf = dayGround(SITE)
@@ -35,7 +37,8 @@ export function areaDay(land: AreaSpec['land']): (still: readonly EntityView[], 
     const fieldKey = terrain.map((e) => `${e.asset}@${e.at.x},${e.at.z}`).join('|')
     if (field?.key !== fieldKey) {
       const made = groundFields(W, H, terrain)
-      if (land === 'plain') for (let i = 3; i < made.data.length; i += 4) made.data[i] = DRY[made.data[i]!] ?? made.data[i]!
+      const soils = land === 'plain' ? DRY : land === 'cliff' ? HIGH : null
+      if (soils) for (let i = 3; i < made.data.length; i += 4) made.data[i] = soils[made.data[i]!] ?? made.data[i]!
       field = { key: fieldKey, field: made }
     }
     const plan = serviceApproaches(exhibitsOf(still, pens, all))

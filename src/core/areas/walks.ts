@@ -59,6 +59,8 @@ export function offersOf(a: AreaReading): Offers {
     if (r.wanted <= 0 || r.front < 0) continue
     sights.push({ pen: r.range.id, front: r.front, stars: 3, lack: null, guests: r.wanted, nth: 1, tower: null, room: r.jeeps ? ISLE_DAY.aboard : RUN_GUESTS.room.plain, feeM: r.feeM, name: r.jeeps ? 'the jeeps' : 'the open range', ...(r.jeeps ? { aboard: true as const } : {}) })
   }
+  // Up the stairs of a lookout and out of sight on to its deck; those at the rail are drawn with it (game/areas/cliffs.ts).
+  for (const d of a.decks) sights.push({ pen: d.id, front: d.front, stars: 3, lack: null, guests: d.guests, nth: 1, tower: null, room: ISLE_DAY.aboard, feeM: a.sky!.feeM, name: 'the pteranodons', aboard: true })
   if (a.ride && a.riders > 0 && a.rideFront >= 0) sights.push({ pen: LOOP_ID, front: a.rideFront, stars: 3, lack: null, guests: a.riders, nth: 1, tower: null, room: ISLE_DAY.aboard, feeM: a.ride.feeM, name: 'the ride', aboard: true })
   return { sights: sights.filter((s) => isPath(site.kind[s.front]!)), homes: a.homes }
 }

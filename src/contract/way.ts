@@ -38,7 +38,7 @@ export interface WayLevel {
    * ring kind too): `airstrip` is the island's word, and src/game/island/islandPlainAddress.test.ts keeps it out of what
    * the plain page ships.
    */
-  readonly airfield: { readonly cell: SiteCell; readonly at: Vec2; readonly wrecks: readonly { readonly at: Vec2; readonly yaw: number }[]; readonly radio: Vec2 }
+  readonly airfield: { readonly cell: SiteCell; readonly at: Vec2; readonly wrecks: readonly { readonly at: Vec2; readonly yaw: number }[]; readonly radio: Vec2; /** Why nobody comes: what flies out there met them (an island with the cliffs, R275); absent, the storm. */ readonly met?: true }
   /**
    * R178: the town, the other ring: the guests' way in, outside the visitor center's door, where the town's gate stands
    * across the road (`gate`: its middle, and the yaw its face looks into the park). Locked down from the start; found on

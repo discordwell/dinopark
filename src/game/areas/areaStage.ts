@@ -26,6 +26,7 @@ import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import { areaEntities, areaPieces, rideLine, type PlacedPiece } from './areaEntities.ts'
+import { createCliffs } from './cliffs.ts'
 import { areaDay } from './dayOf.ts'
 import { createHerds } from './herds.ts'
 
@@ -56,6 +57,10 @@ export interface AreaStage {
   bind(): void
   /** Where a pen's animal stands now, and how large it is drawn. */
   animalAt(pen: number): Body | null
+  /** Where the cliffs' pteranodons are (R275), in the site's metres; none elsewhere. */
+  flyers(): readonly { readonly id: number; readonly x: number; readonly y: number; readonly z: number }[]
+  /** What the pteranodons were heard doing since it was last asked. */
+  heard(): readonly { readonly sound: 'sky.cry' | 'sky.plunge'; readonly x: number; readonly z: number }[]
   /** The gate boards as the last frame seated them. */
   boards(): readonly Object3D[]
   dispose(): void
@@ -76,6 +81,10 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
   const keepers = createCrowd(movingRoot, 'person.keeper', 2, 24)
   const flutter = createFlutter(movingRoot)
   const herds = createHerds(movingRoot)
+  // The cliffs stand their own rocks where every other area lays low ones (R275).
+  const cliffs = HEART[heart].net ? createCliffs(root, movingRoot) : null
+  let bare: { of: readonly EntityView[]; park: readonly EntityView[] } | null = null
+  const ground = (park: readonly EntityView[]): readonly EntityView[] => { if (!cliffs) return park; if (bare?.of !== park) bare = { of: park, park: park.filter((e) => e.asset !== 'ground.ridge') }; return bare.park }
   const dayOf = areaDay(areaSpec(heart).land)
   const glow = commandGlow()
   root.add(glow)
@@ -171,9 +180,10 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       stock.setGround(day.field)
       const pieceSet = areaPieces(a.area, full, crates)
       const waysKey = far ? day.key : ''
-      const standing = `${day.key}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}`).join()}`
+      const cliffKey = cliffs?.still(a.area, stillRoot) ?? ''
+      const standing = `${cliffKey}${day.key}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}`).join()}`
       if (ways && (ways.key !== waysKey || standing !== pass.stillKey)) { ways.batch.dispose(); ways = null }
-      layer.sync(day.park)
+      layer.sync(ground(day.park))
       flowers.sync(day.flowers)
       pieces(pieceSet)
       movers.sync(moving)
@@ -183,6 +193,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
       const herdsChanged = herds.draw(a, seconds, grow, open)
+      const flockChanged = cliffs?.move(a, seconds, 1 + (grow - 1) * 1.45, guestScale(half)) ?? false
       const flagsChanged = flutter.draw(day.flags, time)
       // From high up they are too small to see, and the crowd is not posed.
       const near = half <= 330
@@ -194,7 +205,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       }
       if (far && !ways) ways = { key: waysKey, batch: batchWays(stillRoot) }
       const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}`).join('|')
-      if (movingKey !== pass.movingKey || crowdChanged || keepersChanged || flagsChanged || herdsChanged) {
+      if (movingKey !== pass.movingKey || crowdChanged || keepersChanged || flagsChanged || herdsChanged || flockChanged) {
         pass.movingKey = movingKey
         pass.moving = swap(pass.moving, movingRoot)
       } else pass.moving?.update()
@@ -205,13 +216,15 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       if (seat) { glow.position.set(seat.x, PLAN_LOOK.glow.y, seat.z); const s = Math.max(1, seat.span / M); glow.scale.set(s, 1, s) }
     },
     animalAt: (pen) => bodies.get(`pen:${pen}:animal`) ?? null,
+    flyers: () => cliffs?.all() ?? [],
+    heard: () => cliffs?.heard() ?? [],
     boards: () => seated,
     dispose() {
       pieces([]); heldPieces([]); laidTrail(null, false); heldTrail(null, false)
       ways?.batch.dispose()
       for (const p of [pass.still, pass.moving]) { p?.mesh.removeFromParent(); p?.dispose() }
       layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose()
-      guests.dispose(); keepers.dispose(); flutter.dispose(); herds.dispose()
+      guests.dispose(); keepers.dispose(); flutter.dispose(); herds.dispose(); cliffs?.dispose()
       ;(glow as Mesh).geometry.dispose()
       root.removeFromParent()
     },

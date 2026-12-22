@@ -15,12 +15,12 @@ import type { Turn } from '../frontback/park.ts'
 import type { HunterKind, PreyKind } from './island.ts'
 
 /** The edition of the rules in src/core/areas: one more whenever a rule's code changes what a save plays. */
-export const AREAS_EDITION = 2
+export const AREAS_EDITION = 3
 
 /** The hearts that are built; the other areas are on paper (areas.md) and wild on the island. */
-export type HeartId = 'landing' | 'stables' | 'safari'
-export const HEARTS: readonly HeartId[] = ['landing', 'stables', 'safari']
-export type AreaId = HeartId | 'aviary' | 'high' | 'woods' | 'hatchery' | 'lake' | 'townroad'
+export type HeartId = 'landing' | 'stables' | 'safari' | 'aviary'
+export const HEARTS: readonly HeartId[] = ['landing', 'stables', 'safari', 'aviary']
+export type AreaId = HeartId | 'high' | 'woods' | 'hatchery' | 'lake' | 'townroad'
 
 export interface AreaSpec {
   readonly id: AreaId
@@ -42,7 +42,7 @@ export interface AreaSpec {
  * basically start 3/4 of the way across the island from the one town", the owner).
  */
 export const AREAS: readonly AreaSpec[] = [
-  { id: 'aviary', name: 'The cliffs', x: 240, z: -40, priceM: null, roads: ['landing', 'high'], land: 'cliff' },
+  { id: 'aviary', name: 'The cliffs', x: 240, z: -40, priceM: 36, roads: ['landing', 'high'], land: 'cliff' },
   { id: 'high', name: 'The high land', x: 1090, z: 0, priceM: null, roads: ['aviary', 'stables', 'woods'], land: 'high' },
   { id: 'woods', name: 'The old woods', x: 1930, z: -60, priceM: null, roads: ['high', 'hatchery'], land: 'forest' },
   { id: 'landing', name: 'The landing', x: 0, z: 570, priceM: 0, roads: ['aviary', 'stables', 'safari'], land: 'shore' },
@@ -77,7 +77,7 @@ export interface HeartPiece {
   readonly highM: number
   readonly inside: string
 }
-export type PieceKind = 'strip' | 'hotel' | 'barn' | 'treats' | 'rideYard' | 'lodge' | 'jeepYard' | 'gunRoom'
+export type PieceKind = 'strip' | 'hotel' | 'barn' | 'treats' | 'rideYard' | 'lodge' | 'jeepYard' | 'gunRoom' | 'gorge'
 
 export interface HeartSpec {
   /** Where guests come in off the road (or the plane): the site's 'visitorCenter', the root of its path. */
@@ -96,6 +96,8 @@ export interface HeartSpec {
   readonly jeepGate: readonly (readonly [number, number])[] | null
   /** Animals that stand in it from the first day: a pen each. */
   readonly pens: readonly { readonly species: SpeciesId; readonly x: number; readonly y: number; readonly turn: Turn }[]
+  /** The cliffs' net (R275): the rocks that stand by the heart, the masts on some of them, and how many pteranodons fly in it. */
+  readonly net?: { readonly rocks: readonly (readonly [number, number])[]; readonly masts: readonly (readonly [number, number])[]; readonly flyers: number }
 }
 
 export const HEART: Readonly<Record<HeartId, HeartSpec>> = {
@@ -147,13 +149,30 @@ export const HEART: Readonly<Record<HeartId, HeartSpec>> = {
     jeepGate: [[10, 6], [11, 6]],
     pens: [],
   },
+  /** The gorge with its ledges and its hatch, four rocks at its corners with a mast on each, and the net between them (R275). */
+  aviary: {
+    halt: { x: 14, y: 18, turn: 'north' },
+    keepers: { x: 12, y: 0, turn: 'south' },
+    control: null,
+    pieces: [
+      { key: 'gorge', what: 'gorge', x: 9, y: 5, w: 8, d: 3, turn: 'south', walls: 'solid', storeys: 3, highM: -27, inside: "ledges with nests, the keepers' ramp down the north wall, a round steel hatch at its foot" },
+    ],
+    paths: [[[15, 17], [15, 16], [15, 15], [15, 14], [15, 13]]],
+    lanes: [[[13, 2], [13, 3], [13, 4]]],
+    ride: null,
+    jeepGate: null,
+    pens: [],
+    net: { rocks: [[8, 4], [17, 4], [8, 8], [17, 8]], masts: [[8, 4], [17, 4], [8, 8], [17, 8]], flyers: 2 },
+  },
 }
 
 /** What each area's land is made of, drawn by the seed round the heart (land.ts). */
-export const LAND: Readonly<Record<HeartId, { readonly stream: boolean; readonly pools: readonly [number, number]; readonly woods: readonly [number, number]; readonly ridges: readonly [number, number] }>> = {
+export const LAND: Readonly<Record<HeartId, { readonly crags?: readonly [number, number]; readonly stream: boolean; readonly pools: readonly [number, number]; readonly woods: readonly [number, number]; readonly ridges: readonly [number, number] }>> = {
   landing: { stream: false, pools: [2, 3], woods: [3, 4], ridges: [1, 2] },
   stables: { stream: true, pools: [0, 1], woods: [3, 5], ridges: [0, 1] },
   safari: { stream: false, pools: [2, 3], woods: [2, 3], ridges: [2, 3] },
+  // `crags`: rocks that stand alone or in twos and threes, a mast's reach apart, for the net (R275).
+  aviary: { crags: [13, 16], stream: false, pools: [3, 4], woods: [2, 3], ridges: [0, 0] },
 }
 
 /** Sound that carries: beds and pens near it are worth less (R252). Cells, on the larger axis. */
@@ -258,6 +277,26 @@ export const RIDE = {
   reach: 12,
 } as const
 
+/**
+ * The cliffs' net and what flies in it (R275). A mast stands on rock, `reach` squares from another at most; each square
+ * the net newly covers is paid for. What it covers is safe and dark: a pen under it lets nothing out, frightens nobody,
+ * and draws `dark` of its guests. A pteranodon wants `room` squares.
+ */
+export const NET = {
+  mastM: 2, cellM: 0.12, reach: 11, mastsMost: 14, mastBack: 0.5,
+  room: 7, flyersMost: 14, flyerM: 3, flyerDearer: 0.09, flyerBack: 0.5,
+  lookoutSide: 2, lookoutM: 4, lookoutsMost: 6,
+  /** A lookout sees this many squares off. */
+  sees: 9,
+  /** A straight way this long is a glide, and this many fly as a flock. */
+  glide: 16, flock: 10,
+  /** Guests a day for one seen by all, and more for each thing guests see them do; past `full` each counts `moreCount`. */
+  draw: 1.4, showDraw: 0.8, full: 8, moreCount: 0.6,
+  feeM: 0.054, showFeeM: 0.022,
+  dark: 0.5,
+  upkeepM: { cell: 0.01, flyer: 0.17, lookout: 0.35 },
+} as const
+
 /** The road from the beds to an area: the share of guests who go, by roads between (0: they sleep there). */
 export const ROAD = {
   share: [1, 0.85, 0.65, 0.5, 0.4] as const,
@@ -339,6 +378,7 @@ export type WishId =
   | 'quietBeds' | 'roomView' | 'threeStars' | 'tower' | 'threeViews' | 'sixStars'
   | 'saddles' | 'loop' | 'loopWater' | 'loopHunter' | 'loopClear' | 'manySaddles' | 'grandLoop'
   | 'range' | 'prey' | 'hunters' | 'breeding' | 'lodgeBeds' | 'station' | 'greatRange'
+  | 'lookout' | 'dive' | 'flock' | 'cliffBeds'
 export const WISHES: Readonly<Record<HeartId, readonly { readonly id: WishId; readonly paysM: number }[]>> = {
   landing: [
     { id: 'quietBeds', paysM: 6 },
@@ -365,6 +405,12 @@ export const WISHES: Readonly<Record<HeartId, readonly { readonly id: WishId; re
     { id: 'lodgeBeds', paysM: 7 },
     { id: 'station', paysM: 6 },
     { id: 'greatRange', paysM: 10 },
+  ],
+  aviary: [
+    { id: 'lookout', paysM: 6 },
+    { id: 'dive', paysM: 7 },
+    { id: 'flock', paysM: 9 },
+    { id: 'cliffBeds', paysM: 9 },
   ],
 }
 export const WISH = { loopCells: 24, loopSights: 4, rangeCells: 40, saddled: 3, stars: 3, preyHeads: 24, views: 2, viewsMore: 3, starsMore: 6, manyRiders: 50, grandSights: 7, rating: 5, greatCells: 150 } as const

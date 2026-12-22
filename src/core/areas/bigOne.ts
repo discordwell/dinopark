@@ -13,13 +13,14 @@ import { scatter } from '../running/guests.ts'
 import { createRng } from '../rng.ts'
 import { DAY_TICKS, ofDay, tickAt } from '../running/clock.ts'
 import { roadTo } from './escapes.ts'
+import { givenMasts } from './net.ts'
 import { ratingOf } from './reading.ts'
 import { tell, walkOf, type IsleRun } from './run.ts'
 import { areaOf, withArea, type Area, type Isle, type Range } from './state.ts'
 
 /** Things of the player's own in an area. */
 export const builtIn = (a: Area): number =>
-  a.site.pens.length + a.resorts.filter((r) => !r.given).length + a.ranges.filter((r) => r.prey || r.pack).length + (a.ride ? 1 : 0) + a.site.buildings.filter((b) => b.kind === 'yard' || b.kind === 'station').length
+  a.site.pens.length + a.resorts.filter((r) => !r.given).length + a.ranges.filter((r) => r.prey || r.pack).length + (a.ride ? 1 : 0) + (a.sky ? a.sky.masts.length - givenMasts(a.id).length + a.sky.lookouts.length : 0) + a.site.buildings.filter((b) => b.kind === 'yard' || b.kind === 'station').length
 
 /** The animals on the island that hunt: penned, and loose on the ranges. */
 export const hunters = (isle: Isle): number => isle.areas.reduce((n, a) =>

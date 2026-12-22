@@ -10,7 +10,7 @@ import { AREAS } from '../../src/core/data/areas.ts'
 const [out = 'shots', query = 'seed=1', ...views] = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
 const port = 5200 + Math.floor(process.pid % 700)
-const server = spawn('pnpm', ['exec', 'vite', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { stdio: 'ignore' })
+const server = spawn('pnpm', ['exec', 'vite', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort', '--bypass-lock'], { stdio: 'ignore' })
 await new Promise((r) => setTimeout(r, 2500))
 const browser = await chromium.launch({ channel: process.env.HAND_CHANNEL || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 try {

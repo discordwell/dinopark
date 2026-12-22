@@ -226,6 +226,8 @@ export function drawMap(park: FbPark, v: Lens, width: number, height: number, ra
   // The island's own: a heart's houses and the resorts stand up, a yard has its rail, a runway lies.
   for (const p of park.stands ?? []) {
     const x = p.x * CELL_WORLD_METRES + FINE, y = p.y * CELL_WORLD_METRES + FINE, w = p.w * CELL_WORLD_METRES - 2 * FINE, h = p.d * CELL_WORLD_METRES - 2 * FINE
+    // A pit is an edge and nothing in it.
+    if (p.highM < 0) { poly(c, v, [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }]); c.fillStyle = LOOK.glass; c.fill(); c.strokeStyle = LOOK.dim; c.lineWidth = 1; c.stroke(); continue }
     if (p.walls === 'open' || p.walls === 'rail') {
       poly(c, v, [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }])
       c.fillStyle = LOOK.path
