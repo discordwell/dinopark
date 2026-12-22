@@ -481,6 +481,13 @@ export type OverheadBox = readonly [number, number, number, number, number, numb
 export const OVERHEAD = {
   on: true as boolean,
   lost: 1 / 3,
+  /**
+   * R227 (the coordinating session's, 2026-12-22; the cold check's frames 610, 619 and 632: from behind a feeding deck the
+   * word SENSOR was "still broken" by its feed boom): a deck that stands within this many metres of a place's sign carries no
+   * boom under the map's night, nor the tower the boom stands on (`deck`'s first box, its floor, is what is left; the art's
+   * own variant, FEED_DECK.noBoom). A name is read from 30 m; the rest is half a name's width and half a deck. Undo: 0.
+   */
+  boomClearMetres: 45,
   deck: [[0, 0, 10.83, 5.5, 2.2, 2.8], [-3.89, 0.81, 0.98, 1.06, 2.6, 4.83], [-3.06, 1.17, 4.9, 2.1, 4.5, 5.02]] as readonly OverheadBox[],
   viewing: [[0, 0, 13, 4.76, 5.39, 6.65], [0, 0, 12.46, 4.38, 2.42, 2.9], [7.04, 0, 1.68, 3.6, 0, 2.83], [-7.04, 0, 1.68, 3.6, 0, 2.83]] as readonly OverheadBox[],
   sunshade: [[0, 0, 4.38, 4.38, 2.36, 3.27]] as readonly OverheadBox[],

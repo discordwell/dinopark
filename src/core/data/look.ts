@@ -206,14 +206,7 @@ export const PEN_GATE = { nightVariant: 100 } as const
  * variant) swings the door open while you stand within `openMetres` of its doorway, so you are not drawn walking
  * through a shut door into it.
  */
-export const STATION_ROOM = {
-  open: 48, openMetres: 4, brass: 100, brassMost: 16, rack: { x: 0.85, z: 2.016 },
-  /**
-   * R226 (the coordinating session's, 2026-12-22): the lights of a station with power and an empty rack, [x, y, z, power] in
-   * its own metres: the two shields' own, and none over its door, in its window or in its room.
-   */
-  cross: [[0, 3.95, 3.1, 1.1], [0, 3.95, -3.1, 1.1]],
-} as const
+export const STATION_ROOM = { open: 48, openMetres: 4, brass: 100, brassMost: 16, rack: { x: 0.85, z: 2.016 } } as const
 
 /** Round sixteen: the kit's lever (relay.box by night): `variant` + the packs its red lenses show, up to `lenses`. */
 export const LEVER = {
@@ -398,6 +391,9 @@ export const FAR_GROUND = { near: 0.42, fromMetres: 26, toMetres: 170 } as const
  * of the fog a station's own walls take from `clearFrom` to `clearBy` metres, so that it is as bright where it goes over.
  */
 export const FAR_FRONT = { fromMetres: 19, toMetres: 30, hutFog: 0.35, clearFrom: 11, clearBy: 22 } as const
+
+/** R227 (OVERHEAD.boomClearMetres in mapNight.ts): platform.deck's variant with no feed boom, nor the lamp on it, by a place's sign. */
+export const FEED_DECK = { noBoom: 2 } as const
 
 /**
  * Metres within which a moving thing is drawn at night, by asset (a clip-dependent reach for lamps:

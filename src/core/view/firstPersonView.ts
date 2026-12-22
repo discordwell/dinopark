@@ -18,7 +18,7 @@ import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight,
 import type { WayView } from '../../contract/way.ts'
 import type { RoomView } from '../../contract/room.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER, QUIET_SENDS } from '../data/breach.ts'
-import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
+import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FEED_DECK, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -30,6 +30,7 @@ import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare,
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { beforeTheGatesName } from '../breach/wayBodies.ts'
+import { noBoomAt } from '../breach/overhead.ts'
 import { hidesAName } from '../breach/ringSight.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
@@ -213,7 +214,8 @@ function siteGround(m: number): EntityView {
   return entity('ground:site', 'ground.park', v3((SITE.width * m) / 2, 0, (SITE.height * m) / 2), { length: SITE.width * m, scale: (SITE.height * m) / size[2] })
 }
 
-function viewEntities(park: ParkState, m: number, near: (c: SiteCell) => boolean): EntityView[] {
+/** `bare`: whether a feeding deck standing there carries no boom (overhead.ts noBoomAt). */
+function viewEntities(park: ParkState, m: number, near: (c: SiteCell) => boolean, bare: (at: Vec2) => boolean = () => false): EntityView[] {
   const out: EntityView[] = []
   for (const view of park.views) {
     const pen = park.pens.find((p) => p.id === view.pen)
@@ -232,7 +234,7 @@ function viewEntities(park: ParkState, m: number, near: (c: SiteCell) => boolean
     if (cell === undefined || !near(cell)) continue
     const at = centreOf(cell, m)
     const facing = facingToward({ x: penCentre.x - at.x, z: penCentre.z - at.z })
-    out.push(entity(`view:${view.id}`, view.kind === 'deck' ? 'platform.deck' : 'platform.viewing', on(at), { facing }))
+    out.push(entity(`view:${view.id}`, view.kind === 'deck' ? 'platform.deck' : 'platform.viewing', on(at), { facing, ...(view.kind === 'deck' && bare(at) ? { variant: FEED_DECK.noBoom } : {}) }))
     const sign = assetSpec('platform.viewing').size[0] / 2
     out.push(entity(`view:${view.id}:bench`, 'prop.bench', v3(at.x - exact.cos(facing) * (sign + 1.2), 0, at.z + exact.sin(facing) * (sign + 1.2)), { facing }))
     // R212: off the walk's paving, where its board's body closes no step (geometry.ts exhibitSignSpot).
@@ -551,7 +553,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
 
   // R214: a viewing platform the map's night did not build (WayLevel.cleared) is not drawn.
   const cleared = new Set(level.way?.cleared ?? [])
-  out.push(...viewEntities(park, m, () => true).filter((e) => !cleared.has(Number(e.key.split(':')[1]))))
+  out.push(...viewEntities(park, m, () => true, (at) => noBoomAt(level, at)).filter((e) => !cleared.has(Number(e.key.split(':')[1]))))
   out.push(...siteEdge(level, park))
 
   const building = (key: string, asset: AssetName, cells: readonly SiteCell[], more: Partial<EntityView> = {}) =>

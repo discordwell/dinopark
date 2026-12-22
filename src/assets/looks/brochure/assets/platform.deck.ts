@@ -1,4 +1,6 @@
+import { FEED_DECK } from '../../../../core/data/look.ts'
 import { browse, haunch } from '../habitat.ts'
+import type { Light } from '../press.ts'
 import {
   define,
   Cut,
@@ -89,7 +91,8 @@ export default define(
       })
     }
     if (!m.night) m.at([0, 0, 0], 0, () => planks(m, 2.16, 2.14, 2.69))
-    if (m.night) derrick(m)
+    // R227 (the coordinating session's, 2026-12-22): none by a place's sign, whose word it crossed.
+    if (m.night && variant !== FEED_DECK.noBoom) derrick(m)
     rail(m, -5.26, 2.69, 0, 5.14, 4, PI / 2)
     rail(m, 5.26, 2.69, 1.12, 2.89, 3, PI / 2)
     rail(m, -2.66, 2.69, -2.54, 5.18, 5)
@@ -162,8 +165,8 @@ export default define(
     })
     return instance(m.finish())
   },
-  () => [
+  (_, __, variant) => [
     [4.82, 2.01, 2.88, 3.81],
-    [-0.96, 4.2, 2.14, 3.4, undefined, 'sodium'],
+    ...(variant === FEED_DECK.noBoom ? [] : [[-0.96, 4.2, 2.14, 3.4, undefined, 'sodium'] satisfies Light]),
   ],
 )

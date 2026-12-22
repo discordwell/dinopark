@@ -54,14 +54,19 @@ function lampAt(t: number): V {
   return [.85 - 1.04 * Math.cos(phase), 1.99 + .088 * Math.sin(phase * 4) - .034 * Math.cos(phase * 7), 1.72]
 }
 
+/** The rounds on the rack of a brass variant (100 and up, 24 to a shelf of the armoury); undefined for the others. */
+function roundsOf(member: number): number | undefined {
+  const count = (member - 100) % 24
+  return member >= 100 && member < 196 && count <= 16 ? count : undefined
+}
+
 export default define('station.security', (press, member) => {
   // Look, round fourteen (stranger J walked into a dead station through its open door and found nothing): at night a
   // station without power is dark with its door shut; variants from 48 (STATION_ROOM.open) swing that door open, as
   // the view asks while you stand at it, so you are never drawn walking through it.
   // Brass on the rack (100 and up, the night-core art) is told first: those numbers are not an open door.
   const group = Math.floor((member-100)/24)
-  const count = (member-100)%24
-  const rounds = press.night && group >= 0 && group <= 3 && count <= 16 ? count : undefined
+  const rounds = press.night ? roundsOf(member) : undefined
   const open = rounds === undefined && member >= 48
   if (open) member -= 48
   const certified = rounds !== undefined ? group > 0 : member >= 24 && member < 48
@@ -194,11 +199,13 @@ export default define('station.security', (press, member) => {
     a.box(ink, 0, 4, -2, 6.11, 0.23, 0.22)
   })
   return instance(m.finish(), { empty: 1, staffed: 1, unpowered: 5 })
-}, (clip,t) => clip === 'unpowered' ? [[...lampAt(t), 1.45, undefined, 'torch']] : clip === 'staffed' ? [
+}, (clip, t, variant) => clip === 'unpowered' ? [[...lampAt(t), 1.45, undefined, 'torch']] : clip !== 'staffed' ? []
+  // R226 (the coordinating session's, 2026-12-22): with power and an empty rack, the two shields' own and no other.
+  : roundsOf(variant) === 0 ? [[0, 3.95, 3.1, 1.1], [0, 3.95, -3.1, 1.1]] : [
   [-1.87, 2.47, 2.63, 3.6, undefined, 'sodium'],
   [0.85, 2.04, 2.19, 1.12, 'staffed'],
   [-1.36, 2.41, -.99, 2.18, undefined, 'sodium'],
-] : [])
+])
 
 // Recessed rack under the lamp, square to the open door. Broadside profiles
 // keep the stock, magazine and long sight line apart in a few dozen pixels.

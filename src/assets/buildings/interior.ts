@@ -294,7 +294,7 @@ export const interior = withLights(room, clip => {
   const lamps: Light[] = pools.map(({ pos, gain }) => [pos[0], pos[1], pos[2], gain])
   if (clip !== 'breached') {
     const c = Math.cos(deskYaw), s = Math.sin(deskYaw)
-    for (const [x, y, z, power] of commandConsole.lights!('idle', 0))
+    for (const [x, y, z, power] of commandConsole.lights!('idle', 0, 0))
       lamps.push([deskAt[0] + c*x + s*z, deskAt[1] + y, deskAt[2] + c*z - s*x, power])
   }
   return lamps

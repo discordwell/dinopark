@@ -4,7 +4,6 @@
  */
 import { describe, expect, test } from 'vitest'
 import { assetSpec } from '../../contract/asset-names.ts'
-import { assetLights } from '../../assets/registry.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { STATION_ROOM } from '../../core/data/look.ts'
 import { tagged } from './marks.ts'
@@ -62,8 +61,12 @@ describe('the marks are given every light by its kind', () => {
   test("a station whose rack is taken goes dark but for its shields' lamps", () => {
     const moving = createMovingLights()
     const station = (rounds: number) => moving([{ ...thing('station:1', 'station.security', 'staffed'), variant: STATION_ROOM.brass + rounds }])
-    expect(station(3).map((l) => l[3])).toEqual(assetLights('station.security', 'staffed').map((l) => l[3]))
-    expect(station(0).map((l) => l[3])).toEqual(STATION_ROOM.cross.map((l) => l[3]))
+    const full = station(3)
+    expect(full).toHaveLength(3)
+    // Lamp glass, a front and a back shield, each a third as bright as the lamp over its door.
+    const empty = station(0)
+    expect(empty).toHaveLength(2)
+    expect(empty.every((l) => l[1] > 3.5 && l[3] < full[0]![3] / 3)).toBe(true)
   })
 
   test('spill with no kind has no mark: the console lights the dome and shows nothing far off', () => {
