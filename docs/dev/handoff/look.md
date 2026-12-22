@@ -268,6 +268,7 @@ After `night-step-51` to `-53` and the cold check of candidate 84. `node tools/l
 - **Red (R227).** No fence, pen gate or deck carries a red light or the `fence` mark; the kit still has the mark (`signals.ts`).
 - **Before a name (R227).** `WALK_LAMP.bare`, `noBoomAt`; `tools/way-rings.ts --lamps [--banners]` measures what a lamp hides.
 
-Not done: SENSOR past a ground fence's solid top band a few metres ahead (exposed's sensor 4, from 292.5 degrees). A trunk or a
-post 30 to 34 m off prints as mist over a far building behind it (night-step-52's 480.jpg, a pale strip down the shelter).
+- **A ground's fence (R227)** has two rails at its top by night where it had a solid band; `OVERHEAD.groundFence.rails` are them.
+
+Not done: from right under a feeding deck a sensor's word is hidden by its floor. A trunk or a post 30 to 34 m off prints as mist over a far building behind it (night-step-52's 480.jpg, a pale strip down the shelter).
 The far ground has no test but the frames.

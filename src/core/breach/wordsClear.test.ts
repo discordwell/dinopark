@@ -62,14 +62,15 @@ describe("nothing drawn for the look hides a place's name (WORDS_CLEAR)", () => 
   // R218 (the cold check's frames 034, 043, 918, 925 and 128): the rules read each of these, and on the screen a feeding
   // deck's boom and tower, or the solid top band of a wire ground fence 4 m ahead, stood across the word.
   // R227 (the coordinating session's, 2026-12-22; the frames 610, 619 and 632 of the next check: the same words "still broken"
-  // behind the same decks): a deck by a sign carries no boom, and the word is read over its rails from 26 m; under the
-  // deck itself, and past a fence's band 4 m ahead, it is not.
-  it('reads a word over a feeding deck, not from under its floor nor behind the band of a wire ground fence, and reads it round them', () => {
+  // behind the same decks, and 658 behind the fence): a deck by a sign carries no boom, and the word is read over its rails
+  // from 26 m, though not from under its floor; a ground's fence has two rails where it had a solid band, and it is read
+  // between them.
+  it('reads a word over a feeding deck and past a wire ground fence, not from under the deck, and reads it round them', () => {
     const at = (park: 'compact' | 'sprawling' | 'exposed', job: number, x: number, z: number): boolean => {
       const { level } = referenceWayPark(park).act
       return signRead(level, level.way!, level.way!.signs!.find((s) => s.job === job)!, { x, z })
     }
-    expect([at('compact', 3, 22.4, 430.4), at('compact', 4, 190.4, 238.4), at('sprawling', 4, 587.5, 131.5), at('sprawling', 4, 584.9, 135.4), at('exposed', 4, 402.1, 436.1)]).toEqual([true, true, false, false, false])
+    expect([at('compact', 3, 22.4, 430.4), at('compact', 4, 190.4, 238.4), at('sprawling', 4, 587.5, 131.5), at('sprawling', 4, 584.9, 135.4), at('exposed', 4, 402.1, 436.1)]).toEqual([true, true, false, false, true])
     expect(at('sprawling', 4, 577.6, 121.6)).toBe(true)
     // An eighth of a turn round the same signs, the same way out: on the screen the word stands whole.
     expect([at('compact', 3, 30, 412), at('compact', 4, 172, 246), at('compact', 4, 190.4, 201.7)]).toEqual([true, true, true])

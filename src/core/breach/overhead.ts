@@ -53,7 +53,8 @@ function overheadOf(level: BreachLevel): readonly Box[] {
     else if (c.id.startsWith('groundFence:') && c.shape.kind === 'wall') {
       const { a, b } = c.shape
       const length = exact.hypot2(b.x - a.x, b.z - a.z)
-      if (length > 0) out.push({ at: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, cos: (b.x - a.x) / length, sin: -(b.z - a.z) / length, halfWide: length / 2, halfDeep: OVERHEAD.groundFence.deep / 2, foot: OVERHEAD.groundFence.foot, top: OVERHEAD.groundFence.top })
+      if (length > 0) for (const [foot, top] of OVERHEAD.groundFence.rails)
+        out.push({ at: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, cos: (b.x - a.x) / length, sin: -(b.z - a.z) / length, halfWide: length / 2, halfDeep: OVERHEAD.groundFence.deep / 2, foot, top })
     }
   }
   for (const [p, q] of legs.values()) {
