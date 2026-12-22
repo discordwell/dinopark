@@ -165,7 +165,7 @@ function capsOnLand(land: LandLevel, g: Ground, c: RailCap): RailCap[] {
   let foot = fenceFoot(g, at(0.5 / n), across)
   for (let i = 1; i <= n; i++) {
     const next = i === n ? NaN : fenceFoot(g, at((i + 0.5) / n), across)
-    if (Math.abs(next - foot) < 0.05) continue
+    if (Math.abs(next - foot) < 0.2) continue
     out.push({ ...c, a: at(from / n), b: at(i / n), foot })
     from = i
     foot = next

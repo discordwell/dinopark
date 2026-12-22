@@ -6,7 +6,7 @@
  */
 import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
-import type { EntityView, LightingPreset, SoundCue } from '../../contract/view.ts'
+import type { EntityView, LightingPreset, RailCap, SoundCue } from '../../contract/view.ts'
 import { HANDS, HURT_HELD, MAP_FACE, MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
 import { createPairing } from './sockets.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
@@ -185,15 +185,17 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     sceneryGroup.add(kerb)
   }
   // Look round twenty-six (stranger U: "Fences at night are invisible walls"): the pale caps along what stops the walk.
-  const railCap = night ? createRailCap(scenery.railCaps ?? []) : null
-  if (railCap && night) {
-    night.apply(railCap, RAIL_CAP_NAME)
+  // On the land a cap is cut wherever its ground steps, thousands a park: laid by squares of ground, and those past the fog not drawn.
+  const caps = scenery.land === undefined ? [scenery.railCaps ?? []] : bySquare(scenery.railCaps ?? [])
+  const railCaps = night ? caps.flatMap((c) => createRailCap(c) ?? []) : []
+  for (const railCap of railCaps) {
+    night!.apply(railCap, RAIL_CAP_NAME)
     sceneryGroup.add(railCap)
   }
   // R213, R214: the fences' wire under their caps, and the posts and lamps of a ground's gates.
-  const fenceWire = night ? createFenceWire(scenery.railCaps ?? [], scenery.gatePosts ?? []) : null
-  if (fenceWire && night) {
-    night.apply(fenceWire, FENCE_WIRE_NAME)
+  const fenceWires = night ? caps.flatMap((c, i) => createFenceWire(c, i === 0 ? (scenery.gatePosts ?? []) : []) ?? []) : []
+  for (const fenceWire of fenceWires) {
+    night!.apply(fenceWire, FENCE_WIRE_NAME)
     sceneryGroup.add(fenceWire)
   }
   // R79: each relay's lead from its box to the first lamp it powers.
@@ -409,12 +411,12 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         kerb.geometry.dispose()
         ;(kerb.material as T.Material).dispose()
       }
-      if (railCap) {
+      for (const railCap of railCaps) {
         railCap.removeFromParent()
         railCap.geometry.dispose()
         ;(railCap.material as T.Material).dispose()
       }
-      if (fenceWire) {
+      for (const fenceWire of fenceWires) {
         fenceWire.removeFromParent()
         fenceWire.traverse((o) => {
           if (!(o instanceof T.Mesh)) return
@@ -456,6 +458,18 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       scene.background = before.background
     },
   }
+}
+
+/** Things that run from `a` to `b`, by the 48 metre square of ground their middle lies in. */
+function bySquare(runs: readonly RailCap[]): RailCap[][] {
+  const out = new Map<string, RailCap[]>()
+  for (const c of runs) {
+    const key = `${Math.floor((c.a.x + c.b.x) / 96)},${Math.floor((c.a.z + c.b.z) / 96)}`
+    const had = out.get(key)
+    if (had === undefined) out.set(key, [c])
+    else had.push(c)
+  }
+  return [...out.values()]
 }
 
 /** Branch home/room-art: what stands lower than this is under the ground. */
