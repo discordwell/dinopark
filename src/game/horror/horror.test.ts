@@ -200,6 +200,27 @@ describe('the horror look', () => {
     expect(faceOff(large, killing, 0.8)).toBeLessThan(0.6)
   })
 
+  it('backs off from you a step at a time, and turns to run', () => {
+    // Seen in play: one that kept its distance ahead of a running player slid backwards at a sprint, its face to him, its legs out sideways.
+    const goes = (metresASecond: number): number => {
+      const { root, horror } = look()
+      const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+      root.add(a.root)
+      for (let i = 0; i < 45; i++) {
+        const e = animal('animal.velociraptor', 6 + (metresASecond * i) / 30, metresASecond > 2 ? 'run' : 'walk', i / 30)
+        horror.begin(view(), i / 30)
+        put(a, e)
+        horror.animal(e, a)
+      }
+      const along = new T.Vector3(0, 0, 1).transformDirection(bodyIn(root).matrixWorld).z
+      horror.dispose()
+      a.dispose()
+      return along
+    }
+    expect(goes(1)).toBeLessThan(-0.7)
+    expect(goes(5)).toBeGreaterThan(0.7)
+  })
+
   it('lies on the ground when it is down, not over it', () => {
     const { root, horror } = look()
     const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')

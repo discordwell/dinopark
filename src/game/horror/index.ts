@@ -40,6 +40,8 @@ const BEASTS: Readonly<Record<string, Beast>> = { 'animal.stegosaurus': PLATED, 
 const FOG_METRES = 26
 /** The flock stops feeding and looks at you from this near; it runs when the rules say. */
 const NOTICES_METRES = 15
+/** No faster than this does an animal go backwards. */
+const BACKS_OFF_METRES_A_SECOND = 1.8
 /** The clips a scene stages against somebody, whose reach is the day's animal's. */
 const TOUCHING = /^(save|struggle|seize)/
 /** Where the raptor waits on the control room's desk: metres up, toward you, along it, and its body's turn from facing you. */
@@ -437,8 +439,8 @@ export const makeHorror: MakeHorror = (stage) => {
     if (speed > 0.9 && h.follow === 0 && e.clip !== 'leap' && e.clip !== 'attack') {
       const way = Math.atan2(h.velocity.x, h.velocity.z)
       const off = Math.atan2(Math.sin(way - want), Math.cos(way - want))
-      // One that backs off from you keeps its front to you.
-      if (Math.abs(off) < 2.2) want += off * Math.min(1, (speed - 0.9) / 0.8)
+      // One that backs off from you a step at a time keeps its front to you; at a run it turns and goes.
+      if (Math.abs(off) < 2.2 || speed > BACKS_OFF_METRES_A_SECOND) want += off * Math.min(1, (speed - 0.9) / 0.8)
     }
     if (Number.isNaN(h.heading) || h.last < 0 || dt > 0.6) h.heading = want
     else h.heading += Math.atan2(Math.sin(want - h.heading), Math.cos(want - h.heading)) * (1 - Math.exp(-dt * (h.follow > 0 ? 24 : 7)))
