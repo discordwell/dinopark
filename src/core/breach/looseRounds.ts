@@ -38,7 +38,7 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
   }
   // On the first walk, a little to the side of the way you face as control comes back.
   const back = way.checkpoint.back
-  if (back !== null) lay(LOOSE.firstWalk, [[4.2, 0.7], [4.2, -0.7], [3.2, 0.6], [5.5, 0.6], [2.4, 0]].map(([ahead, side]) => ({ at: add(back.at, add(scale(forward(back.yaw), ahead!), scale(right(back.yaw), side!))), from: back.at })))
+  if (back !== null) lay(LOOSE.firstWalk, [[4.2, -0.75], [4.2, 0.75], [3.2, -0.7], [5.5, -0.7], [2.4, 0]].map(([ahead, side]) => ({ at: add(back.at, add(scale(forward(back.yaw), ahead!), scale(right(back.yaw), side!))), from: back.at })))
   // By each job the gate waits for, before its box and to one side, seen from its lever.
   doorRelaysOf(level).forEach((id, i) => {
     const r = level.relays.find((x) => x.id === id)!

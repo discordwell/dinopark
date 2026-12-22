@@ -39,6 +39,9 @@ export interface Held {
   readonly crouch: boolean
   readonly use: boolean
   readonly map: boolean
+  /** lane/no-screen (R238): the gun at the eye, and the cylinder out; read only under `--screen=none`. */
+  readonly aim?: boolean
+  readonly open?: boolean
 }
 
 /** One named action: keys held or let go, a turn or tilt of the view (radians, the rules' sign: positive turns left or looks up), a press. */
@@ -47,13 +50,15 @@ export type Action =
   | { readonly kind: 'turn'; readonly radians: number }
   | { readonly kind: 'tilt'; readonly radians: number }
   | { readonly kind: 'fire' }
+  | { readonly kind: 'swap' }
   | { readonly kind: 'choose'; readonly choice: 'contain' | 'escape' }
 
 const LET_GO: Held = { moveX: 0, moveZ: 0, sprint: false, crouch: false, use: false, map: false }
 
 /** One tick's input as the scripted night player gives it, as actions of this tool. */
 export function actionsOf(input: FirstPersonInput): Action[] {
-  const out: Action[] = [{ kind: 'hold', hold: { moveX: input.moveX, moveZ: input.moveZ, sprint: input.sprint, crouch: input.crouch, use: input.use, map: input.map === true } }]
+  const out: Action[] = [{ kind: 'hold', hold: { moveX: input.moveX, moveZ: input.moveZ, sprint: input.sprint, crouch: input.crouch, use: input.use, map: input.map === true, aim: input.aim === true, open: input.open === true } }]
+  if (input.swap === true) out.push({ kind: 'swap' })
   if (input.yawDelta !== 0) out.push({ kind: 'turn', radians: input.yawDelta })
   if (input.pitchDelta !== 0) out.push({ kind: 'tilt', radians: input.pitchDelta })
   if (input.fire) out.push({ kind: 'fire' })
@@ -246,6 +251,7 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
       case 'turn': session.input.act({ yawDelta: a.radians }); return
       case 'tilt': session.input.act({ pitchDelta: a.radians }); return
       case 'fire': session.input.act({ fire: true }); return
+      case 'swap': session.input.act({ swap: true }); return
       case 'choose': session.input.act({ choose: a.choice }); return
     }
   }
