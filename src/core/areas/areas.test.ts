@@ -174,6 +174,15 @@ describe('beds and what holds the guests back', () => {
     expect(r.guests).toBeCloseTo(Math.min(r.wanted, r.rooms, r.seats), 6)
     expect(r.wanted).toBeGreaterThan(0)
   })
+  it('sends no guest away for a resort, however far it stands from what they come for', () => {
+    let i = playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 14).isle
+    for (const area of HEARTS) if (!areaOf(i, area)) i = done(i, { do: 'buy', area })
+    const wanted = readIsle(i).wanted
+    for (const area of HEARTS) {
+      const spots = Array.from({ length: N }, (_, corner) => tryAct({ ...i, cashM: 400 }, { do: 'resort', area, corner, turn: 'south' }))
+      expect(Math.max(...spots.map((t) => (t.ok ? readIsle(t.isle).wanted : 0)))).toBeGreaterThanOrEqual(wanted - 1e-6)
+    }
+  })
   it('moves a crated animal between areas with its name and its coat', () => {
     let i = done(isle, { do: 'uncrate', area: 'landing', crate: 1, corner: cellOf(14, 8), turn: 'south' })
     const pen = areaOf(i, 'landing')!.site.pens[0]!

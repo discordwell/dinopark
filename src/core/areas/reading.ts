@@ -223,12 +223,21 @@ export function readIsle(isle: Isle): IsleReading {
   const rows = isle.areas.map(readArea)
   const beds = rows.reduce((n, a) => n + a.resorts.reduce((m, r) => m + r.beds, 0), 0)
   const rooms = rows.reduce((n, a) => n + a.resorts.reduce((m, r) => m + r.rooms, 0), 0)
-  // Each area is reached from where people sleep: the roads from each resort, by its rooms.
-  const roadTo = (id: HeartId): number => {
-    if (rooms === 0) return roadShare(roadHops('landing', id))
-    return rows.reduce((n, a) => n + a.resorts.reduce((m, r) => m + r.rooms, 0) * roadShare(roadHops(a.area.id, id)), 0) / rooms
+  // Whoever comes for an area sleeps in the rooms nearest to it, and those left over a middling way off: so a resort
+  // never sends a guest away wherever it stands, and one near what people come for brings more.
+  const roadTo = (id: HeartId, need: number): number => {
+    if (rooms === 0 || need <= 0) return roadShare(roadHops('landing', id))
+    const near = rows.map((a) => ({ rooms: a.resorts.reduce((m, r) => m + r.rooms, 0), share: roadShare(roadHops(a.area.id, id)) }))
+    near.sort((a, b) => b.share - a.share)
+    let left = need, sum = 0
+    for (const n of near) {
+      const take = Math.min(left, n.rooms)
+      sum += take * n.share
+      left -= take
+    }
+    return (sum + left * roadShare(ROAD.unhoused)) / need
   }
-  const roads = rows.map((a) => roadTo(a.area.id))
+  const roads = rows.map((a) => roadTo(a.area.id, a.wanted))
   const wants = rows.map((a, i) => a.wanted * roads[i]!)
   const wanted = wants.reduce((n, g) => n + g, 0)
   const seats = seatsOf(isle.planes)

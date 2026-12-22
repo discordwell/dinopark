@@ -255,7 +255,11 @@ export const RIDE = {
 } as const
 
 /** The road from the beds to an area: the share of guests who go, by roads between (0: they sleep there). */
-export const ROAD = { share: [1, 0.85, 0.65, 0.5, 0.4] as const } as const
+export const ROAD = {
+  share: [1, 0.85, 0.65, 0.5, 0.4] as const,
+  /** Roads between, for those the rooms nearest by cannot hold. */
+  unhoused: 2,
+} as const
 
 /** The rating of an area, 0 to 10, and the guests it lets come ("most comfortable between 3 and 7", the owner). [07 rule 10] */
 export const RATING = {
@@ -277,7 +281,7 @@ export const HOLD = { leaseM: 1, areaM: 0.5, strips: 0.6, station: 0.4, yard: 0.
 export const MOVE_IN = { landingM: 35, leastM: 26, crateM: 1 } as const
 
 /** Breakouts: the zoo's chance a day, this many times over a month. [zoo] */
-export const BREAKOUT = { months: 0.9 } as const
+export const BREAKOUT = { months: 2 } as const
 
 /** The clock (R254): days in a month, seconds of the wall clock a day takes at speed 1, and the speeds. */
 export const CLOCK = {
