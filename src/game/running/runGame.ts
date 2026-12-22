@@ -131,6 +131,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** Money that came or went with the post and is still to be said, the first of it up until `sumTo`. */
   const sums: { readonly m: string; readonly for: string; readonly good: boolean }[] = []
   let sumTo = 0
+  let noRoomSaid = false
   /** Until when the line he said last stands: two that came together were one, the first unread. */
   let chatTo = 0
 
@@ -475,7 +476,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         sums.push(WITH_THE_POST.lanes(namesOf(e.pens.map((id) => penById(run.park, id)?.name ?? '')), e.m))
         break
       case 'sale':
-        chat.push(e.species ? SALE_SAYS(animalName(e.species).toLowerCase()) : SALE_FULL)
+        // That there is no room is said once, and again only after something was for sale.
+        if (e.species || !noRoomSaid) chat.push(e.species ? SALE_SAYS(animalName(e.species).toLowerCase()) : SALE_FULL)
+        noRoomSaid = e.species === null
         break
       case 'stamp': {
         const party = ROUNDS[e.round]!.partyId
