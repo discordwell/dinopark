@@ -118,7 +118,8 @@ describe('the rounds', () => {
     for (const r of level.land.rounds) {
       const { seconds: whole } = legsOf(r)
       for (let t = 0; t < whole; t += 1) {
-        const { at } = onRound(r, 0, t * 30)
+        const [{ at }, { at: second }] = [onRound(r, 0, t * 30), onRound(r, 1, t * 30)]
+        expect(distance(at, second), `the pair apart at ${t} s`).toBeGreaterThan(0.8)
         const free = level.geometry.colliders.filter((c) => c.blocksMove && c.shape.kind === 'circle' && distance(c.shape.center, at) < c.shape.radius + 0.4)
         expect(free.map((c) => `${c.id} at ${t} s`)).toEqual([])
       }

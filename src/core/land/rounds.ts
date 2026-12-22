@@ -47,21 +47,33 @@ export function legsOf(round: LandRound): { readonly legs: readonly Leg[]; reado
   return m
 }
 
-/** Where the i-th of a pair is on its round at `tick`: the second HOLDER.gapMetres behind the first. */
+/** The point `metres` back along the ring from the point `along` its leg `leg`. */
+function back(round: LandRound, leg: number, along: number, metres: number): Vec2 {
+  const n = round.ring.length
+  let i = leg
+  let s = along - metres
+  while (s < 0) {
+    i = (i + n - 1) % n
+    s += distance(round.ring[i]!, round.ring[(i + 1) % n]!)
+  }
+  const a = round.ring[i]!
+  const ab = sub(round.ring[(i + 1) % n]!, a)
+  const l = exact.hypot2(ab.x, ab.z)
+  return l === 0 ? a : add(a, scale(ab, Math.min(1, s / l)))
+}
+
+/** Where the i-th of a pair is on its round at `tick`: the second HOLDER.gapMetres behind the first, walking and standing. */
 export function onRound(round: LandRound, i: number, tick: number): OnRound {
   const { legs, seconds } = legsOf(round)
-  const t0 = tick * TICK_SECONDS - (i * HOLDER.gapMetres) / round.speed
-  const t = ((t0 % seconds) + seconds) % seconds
-  const leg = legs.find((l) => t < l.end) ?? legs[legs.length - 1]!
-  const past = t - leg.start
-  if (past < leg.stop) {
-    // Its head goes from the way it came round to one side, then the other: forward along the next leg in the middle.
-    const next = sub(leg.to, leg.from)
-    const on = exact.atan2(-next.x, -next.z)
-    return { at: leg.from, looks: on + exact.sin((past / leg.stop) * 2 * Math.PI) * 1.15 * (i % 2 === 0 ? 1 : -1) }
-  }
-  const d = distance(leg.from, leg.to)
-  return { at: d === 0 ? leg.from : add(leg.from, scale(sub(leg.to, leg.from), Math.min(1, ((past - leg.stop) * round.speed) / d))) }
+  const t = (tick * TICK_SECONDS) % seconds
+  const k = Math.max(0, legs.findIndex((l) => t < l.end))
+  const leg = legs[k]!
+  const past = t - leg.start - leg.stop
+  const at = back(round, k, Math.max(0, past) * round.speed, i * HOLDER.gapMetres)
+  if (past >= 0) return { at }
+  // Its head goes from one side of the way on to the other and back, the second of the pair the other way round.
+  const next = sub(leg.to, leg.from)
+  return { at, looks: exact.atan2(-next.x, -next.z) + exact.sin((1 + past / leg.stop) * 2 * Math.PI) * 1.15 * (i % 2 === 0 ? 1 : -1) }
 }
 
 /** The point of its round nearest `p`: the ground a warned pair holds to. */
