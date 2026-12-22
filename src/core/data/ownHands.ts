@@ -78,7 +78,7 @@ export const SWAP = { seconds: 0.8 } as const
  * `heldDegrees`: once worked, it is kept until you look this far away. Undo: none of it read, the distances of PLAYER.
  */
 export const ARM = {
-  metres: { lever: 1.35, rack: 1.6, radio: 1.6, rounds: 1.7 },
+  metres: { lever: 1.9, rack: 1.8, radio: 1.8, rounds: 1.9 },
   lookDegrees: 34,
   heldDegrees: 75,
 } as const

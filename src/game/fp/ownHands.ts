@@ -33,18 +33,27 @@ export function createReach(): (want: WorldReach | null, seconds: number) => { r
   }
 }
 
-/** How far the eye goes down with your weight on a lever's bar (all the way home), and to pick something off the ground, metres. [guess] */
-const LEAN = { lever: 0.46, ground: 0.34, groundSeconds: 0.28, ease: 0.1 } as const
+/**
+ * How far the eye goes down with your weight on a lever's bar (all the way home), and to pick something off the ground, metres; and `arm`: you lean
+ * in to a bar farther off than this, for the hand goes out to it from a step back and an arm is no longer than it is. [guess]
+ */
+const LEAN = { lever: 0.46, arm: 0.95, ground: 0.34, groundSeconds: 0.28, ease: 0.1 } as const
 
-/** How far your eye is bent down this frame, metres: with the bar you are leaning on, or to what you pick up; up again in a moment. */
-export function createLean(): (hands: OwnHandsView | null, seconds: number) => number {
-  let down = 0
-  return (hands, seconds) => {
+/** Where your body puts your eye this frame, off where you stand (metres, the world's axes): on to the bar you are leaning on, down to what you pick up, and back in a moment. */
+export function createLean(): (hands: OwnHandsView | null, eye: { readonly x: number; readonly z: number }, seconds: number) => T.Vector3 | null {
+  const off = new T.Vector3()
+  const to = new T.Vector3()
+  return (hands, eye, seconds) => {
     const r = hands?.reach ?? null
-    const picking = hands?.took != null && hands.took.seconds < LEAN.groundSeconds
-    const to = r !== null && r.grip === 'lever' && r.done !== null ? 0.05 + LEAN.lever * r.done : picking ? LEAN.ground : 0
-    down += (to - down) * (1 - Math.exp(-seconds / LEAN.ease))
-    return down < 1e-3 ? 0 : down
+    to.set(0, 0, 0)
+    if (r !== null && r.grip === 'lever' && r.done !== null) {
+      const [x, z] = [r.at.x - eye.x, r.at.z - eye.z]
+      const far = Math.hypot(x, z)
+      const on = Math.max(0, far - LEAN.arm) / Math.max(far, 1e-6)
+      to.set(x * on, -0.05 - LEAN.lever * r.done, z * on)
+    } else if (hands?.took != null && hands.took.seconds < LEAN.groundSeconds) to.y = -LEAN.ground
+    off.lerp(to, 1 - Math.exp(-seconds / LEAN.ease))
+    return off.lengthSq() < 1e-6 ? null : off
   }
 }
 

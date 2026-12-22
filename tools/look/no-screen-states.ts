@@ -67,6 +67,7 @@ const by = (p: Vec2, dx: number, dz: number): Vec2 => ({ x: p.x + dx, z: p.z + d
 type Shot = readonly [seconds: number, hold: Partial<FirstPersonInput> & { fire?: boolean }]
 const states: Record<string, readonly [BreachAct, readonly Shot[]]> = {
   lever: [stood(leverStand(relay), relay.box, -0.14), [[0.7, {}], [0.5, { use: true }], [0.6, { use: true }], [0.5, { use: true }], [0.8, { use: true }], [0.8, { use: true }], [0.6, { use: true }], [0.5, {}]]],
+  leverstep: [stood({ x: leverStand(relay).x + 0.95 * Math.sin(relay.facing ?? 0) + 0.3, z: leverStand(relay).z + 0.95 * Math.cos(relay.facing ?? 0) }, relay.box, -0.05), [[0.6, {}], [0.4, { use: true }], [1.2, { use: true }], [1.4, { use: true }], [0.6, {}]]],
   leverfar: [stood({ x: leverStand(relay).x + 3 * Math.sin(relay.facing ?? 0), z: leverStand(relay).z + 3 * Math.cos(relay.facing ?? 0) }, relay.box, -0.05), [[0.6, {}]]],
   rack: [stood(by(locker, 0.1, 1.45), by(locker, 0, 0.4), -0.35), [[0.7, {}], [0.3, { use: true }], [0.4, {}], [0.6, {}]]],
   bare: [stood(by(bareLocker, 0.1, 1.45), by(bareLocker, 0, 0.4), -0.35), [[0.7, {}], [0.3, { use: true }]]],

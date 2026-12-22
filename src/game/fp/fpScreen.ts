@@ -316,9 +316,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       }
       // A look tool (tools/look/frames.ts) may stand the eye elsewhere to judge the dressing; play never sets it.
       // Look round twenty-three: the camera is the rules' eye, unbobbed and unshaken, so the sight is the round's line (eye.ts).
-      // lane/no-screen (R237): your weight goes down with a lever's bar, and your eye with it; nothing else moves it, and no round is fired then.
-      const bent = lean(view.hands ?? null, frameSeconds)
-      eyeOn(bent === 0 ? eye : { ...eye, at: { ...eye.at, y: eye.at.y - bent } }, (window as unknown as { __fpEye?: ProbeEye }).__fpEye)
+      // lane/no-screen (R237): your weight goes on to a lever's bar and down with it, and your eye with it; no round is fired then.
+      const bent = lean(view.hands ?? null, eye.at, frameSeconds)
+      eyeOn(bent === null ? eye : { ...eye, at: { x: eye.at.x + bent.x, y: eye.at.y + bent.y, z: eye.at.z + bent.z } }, (window as unknown as { __fpEye?: ProbeEye }).__fpEye)
 
       // lane/no-screen (R237): your own hands, but through the guard post's scene, whose clips have theirs.
       if (view.hands !== undefined) own ??= createOwnHandsLayer(eyeGroup, (rig) => {
