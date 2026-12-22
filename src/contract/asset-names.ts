@@ -211,7 +211,7 @@ export const ASSETS = [
   { name: 'keeper.lockers', size: [3.3, 2.5, 1.3], pivot: 'base', clips: [], what: "Five lockers, one open on a waterproof and a pair of boots, helmets on top." },
   { name: 'keeper.stores', size: [2.4, 2.1, 1.1], pivot: 'base', clips: [], what: "Crates of darts, one broken open, gas bottles on a chain." },
   { name: 'keeper.trolley', size: [2.1, 2.2, 1.2], pivot: 'base', clips: [], what: "The keepers' feed barrow with a cut bale, a bucket and a fork." },
-  { name: 'keeper.clear', size: [3.2, 4.4, 1.84], pivot: 'base', clips: ['on', 'hold', 'dead'], what: "The all-clear: a machine worked by hand that shows the town's gate it holds. on at rest, hold 0 to 1 being worked, dead signalled." },
+  { name: 'keeper.clear', size: [3.2, 4.4, 1.84], pivot: 'base', clips: ['on', 'hold', 'dead'], what: "The all-clear: a machine worked by hand that shows the town's gate it holds. on at rest, hold 0 to 1 being worked, dead signalled. Variant rooms + 10 x this one + 100 x a bit for each signalled." },
   { name: 'prop.mast', size: [4, 28, 4], pivot: 'base', clips: [], what: 'Steady white lamp above stations and zone control. Survey variants 81 and 82.' },
   { name: 'fp.dart', size: [.23, .32, .82], pivot: 'eye', clips: ['idle', 'raise', 'fire', 'empty'], what: 'Single dart air gun carried with hands variant 8.' },
 

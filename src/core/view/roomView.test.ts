@@ -135,3 +135,20 @@ describe('the room in the frame', () => {
     expect(eyeOf({ ...off, act: { ...off.act, breach: { ...off.act.breach, room: p.act.breach.room! } } }).at.y).toBeCloseTo(standing, 6)
   })
 })
+
+describe('the all-clear among several rooms', () => {
+  it('its little gate has a bolt for each room, and which are drawn is told in every one of them', () => {
+    const many = fromCheckpoint(withWay(atTheDoor(nightOf(found.park, found.seed as Seed).act), 'map', { rooms: true })).act
+    const zones = many.level.rooms!
+    const under = (z: number, signalled: readonly number[]) => {
+      const night = many.breach.rooms!
+      const breach = { ...many.breach, player: { ...many.breach.player, at: zones[z]!.lever.at, inside: null, underground: zones[z]!.hatches[0]!.pen }, rooms: { ...night, zones: night.zones.map((x, i) => (signalled.includes(i) ? { ...x, thrownAt: many.breach.tick } : x)) } }
+      return breachView({ ...many, breach }, []).entities.find((e) => e.asset === ART.clear)!
+    }
+    expect(zones.length).toBeGreaterThan(1)
+    expect(under(0, []).variant).toBe(zones.length)
+    expect(under(1, []).variant).toBe(zones.length + 10)
+    expect(under(1, [0]).variant).toBe(zones.length + 10 + 100)
+    expect([under(0, []).clip, under(0, [0]).clip]).toEqual(['on', 'dead'])
+  })
+})

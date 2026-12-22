@@ -5,7 +5,7 @@
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { RoomHatch, RoomView } from '../../contract/room.ts'
+import type { RoomHatch, RoomNight, RoomView } from '../../contract/room.ts'
 import type { EntityView, Keycap, LampView, OpeningMoment, Vec3 } from '../../contract/view.ts'
 import type { PenId } from '../../contract/ids.ts'
 import { atLever, hatchInReach, watched } from '../breach/room.ts'
@@ -154,6 +154,14 @@ const ease = (t: number): number => {
   return k * k * (3 - 2 * k)
 }
 
+/** The all-clear's variant (keeper.clear): a bolt on the town's gate for each keeper room, which is this one's, which are drawn. */
+function boltsOf(b: Pick<BreachState, 'rooms'>, night: RoomNight): number {
+  const zones = b.rooms?.zones
+  if (zones === undefined) return 0
+  const own = Math.max(0, zones.findIndex((z) => z.hatches === night.hatches))
+  return zones.length + 10 * own + 100 * zones.reduce((bits, z, i) => (i !== own && z.thrownAt !== undefined ? bits | (1 << i) : bits), 0)
+}
+
 /** What moves: the hatches (their wheel, their lid, their window from below), the keeper's gates, the all-clear. */
 export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
   if (level.rooms !== undefined && b.rooms !== undefined) return zonesEntities(level, b)
@@ -181,7 +189,7 @@ export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
   const panelAt = add(room.lever.at, scale(toWall, ROOM.leverOffWallMetres - ROOM_ART.clearBack))
   const share = Math.min(1, night.lever / ROOM.leverSeconds)
   const clip = night.thrownAt !== undefined ? { clip: 'dead' as const, clipTime: (b.tick - night.thrownAt) / TICK_HZ } : share > 0 ? { clip: 'hold' as const, clipTime: share } : { clip: 'on' as const, clipTime: 0 }
-  out.push(entity('room:panel', ART.clear, at3(panelAt, FLOOR_Y), { facing: facingAlong({ x: -toWall.x, z: -toWall.z }), ...clip }))
+  out.push(entity('room:panel', ART.clear, at3(panelAt, FLOOR_Y), { variant: boltsOf(b, night), facing: facingAlong({ x: -toWall.x, z: -toWall.z }), ...clip }))
   return out
 }
 
