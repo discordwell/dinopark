@@ -7,8 +7,8 @@ import * as T from 'three'
 export interface EyePair {
   readonly left: T.Vector3
   readonly right: T.Vector3
-  /** 0 to 1, how much of your light they send back. */
-  readonly light: number
+  /** 0 to 1, how much of your light each sends back; an eye turned from you none. */
+  readonly light: readonly [left: number, right: number]
   readonly ink: T.Color
   /** Metres across. */
   readonly size: number
@@ -37,7 +37,7 @@ export function createEyes(viewport: T.Vector2): { readonly object: T.Object3D; 
         vec4 off=viewMatrix*vec4(half_,0.);
         vec4 at=centre+off;
         // Toward you by a hand's width, so its own brow does not put it out.
-        at.xyz*=1.-.14/max(.6,-at.z);
+        at.xyz*=1.-.07/max(.6,-at.z);
         gl_Position=projectionMatrix*at;
         vec4 c=projectionMatrix*centre;
         vec2 px=viewport*.5*(gl_Position.xy/gl_Position.w-c.xy/c.w);
@@ -59,11 +59,19 @@ export function createEyes(viewport: T.Vector2): { readonly object: T.Object3D; 
       const n = Math.min(MOST, pairs.length)
       for (let i = 0; i < n; i++) {
         const p = pairs[i]!
+        const both = p.light[0] > 0.03 && p.light[1] > 0.03
         for (const [k, a, b] of [[0, p.left, p.right], [1, p.right, p.left]] as const) {
           const at = i * 2 + k
-          middle.setXYZ(at, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
-          half.setXYZ(at, (a.x - b.x) / 2, (a.y - b.y) / 2, (a.z - b.z) / 2)
-          ink.setXYZW(at, p.ink.r * p.light, p.ink.g * p.light, p.ink.b * p.light, p.light > 0.03 ? p.size : 0)
+          const light = p.light[k]
+          // One alone is drawn where it is; two are kept two (the shader), however far off.
+          if (both) {
+            middle.setXYZ(at, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
+            half.setXYZ(at, (a.x - b.x) / 2, (a.y - b.y) / 2, (a.z - b.z) / 2)
+          } else {
+            middle.setXYZ(at, a.x, a.y, a.z)
+            half.setXYZ(at, 0, 0, 0)
+          }
+          ink.setXYZW(at, p.ink.r * light, p.ink.g * light, p.ink.b * light, light > 0.03 ? p.size : 0)
         }
       }
       g.setDrawRange(0, n * 2)

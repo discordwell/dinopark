@@ -174,8 +174,8 @@ export const makeHorror: MakeHorror = (stage) => {
   }
 
   const look: HorrorLook = {
-    // Today's red spray and its streak are not drawn; what a round does is the body's (above).
-    entities: (list) => list.filter((e) => e.asset !== 'fx.blood'),
+    // Today's red spray and the shot's red streak are not drawn: a round is a flash, a noise and what it does to a body.
+    entities: (list) => list.filter((e) => e.asset !== 'fx.blood' && e.asset !== 'fx.tracer'),
     begin(v, seconds) {
       view = v
       now = seconds
@@ -329,14 +329,15 @@ export const makeHorror: MakeHorror = (stage) => {
     const left = at(1)
     const right = at(-1)
     const toYou = p.copy(camera.position).sub(left).normalize()
-    const facing = new T.Vector3(0, 0, 1).transformDirection(head).dot(toYou)
-    if (facing < 0.2) return
+    // Its eyes are on the sides of its head: turned to study you, one is on you and the other is not.
+    const seen = (side: number) => Math.max(0, new T.Vector3(side * 0.88, 0.05, 0.47).transformDirection(head).dot(toYou) - 0.12) / 0.88
     const every = 5.5 + 5 * h.seed
     if ((now / every + h.seed * 9) % 1 < 0.13 / every) return
     const beam = Math.max(0, -toYou.dot(ahead))
     const light = EYESHINE.least + (1 - EYESHINE.least) * Math.exp(-(1 - beam) * EYESHINE.spread)
     const far = 1 - 0.72 * Math.min(1, Math.max(0, (metres - 8) / (EYESHINE.metres - 8)))
-    pairs.push({ left, right, light: light * far * Math.min(1, (facing - 0.2) / 0.3), ink: EYESHINE.ink, size: build.eye[3] * 1.6 })
+    const back = light * far
+    pairs.push({ left, right, light: [back * Math.sqrt(seen(1)), back * Math.sqrt(seen(-1))], ink: EYESHINE.ink, size: build.eye[3] * 1.6 })
   }
   return look
 }
