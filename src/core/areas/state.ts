@@ -98,7 +98,7 @@ export type Happened =
   | { readonly kind: 'wish'; readonly heart: HeartId; readonly id: WishId; readonly paidM: number }
 
 /** The cheapest piece of the island that is for sale and not ours. */
-export const forSaleNext = (isle: Isle): AreaSpec | undefined => AREAS.filter((s) => s.priceM !== null && !areaOf(isle, s.id)).sort((a, b) => a.priceM! - b.priceM!)[0]
+export const nextArea = (isle: Isle): AreaSpec | undefined => AREAS.filter((s) => s.priceM !== null && !areaOf(isle, s.id)).sort((a, b) => a.priceM! - b.priceM!)[0]
 
 export const areaOf = (isle: Isle, id: AreaId): Area | undefined => isle.areas.find((a) => a.id === id)
 export const withArea = (isle: Isle, area: Area): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.id === area.id ? area : a)) })

@@ -162,7 +162,7 @@ nothing could get out; at night the net is torn, and what he hung is what he sne
 - **`src/core/data/areas.ts`:** added to only: `'aviary'` in `HeartId` and `HEARTS`, its price, `HEART.aviary`, `LAND.aviary`
   (`crags`), `NET`, four `WishId`s and `WISHES.aviary`. The hatchery adds to the same lines: keep both.
 - **`Area.sky`** (`state.ts`) is null in every other heart. Whoever builds an `Area` by hand gives it.
-- **`forSaleNext`** (`state.ts`): the scripted players and the screen's line offer the cheapest area that is not ours.
+- **`nextArea`** (`state.ts`): the scripted players and the screen's line offer the cheapest area that is not ours.
 - **A pen under the net never gets out** (`breakouts` in `month.ts`). The pteranodons themselves do not get out by day.
   Where the island's running clock wants them to, 08 section 6.1 has his rule: helicopters sent against them are lost, and
   men on the ground take them. The one that got out is `sky.flyers[i]`, with a name.

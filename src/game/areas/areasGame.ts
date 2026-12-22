@@ -20,7 +20,7 @@ import { loudCells, readIsle, viewCells, type AreaReading } from '../../core/are
 import { coveredBy, fanOf, shadeOf } from '../../core/areas/net.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rectCells, reshaped } from '../../core/areas/range.ts'
 import { readRide, rideGates, rideOn } from '../../core/areas/ride.ts'
-import { areaOf, forSaleNext, type Happened, type Isle } from '../../core/areas/state.ts'
+import { areaOf, nextArea, type Happened, type Isle } from '../../core/areas/state.ts'
 import { wishNow, type Wish } from '../../core/areas/wishes.ts'
 import type { ZooAtTheMove } from '../../core/island/state.ts'
 import { H, N, TURNS, W, cellOf, penEnds, sideOf, squareCells, xOf, yOf, type Turn } from '../../core/frontback/park.ts'
@@ -701,7 +701,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const seen = h && areaOf(isle, h) ? isle.wishes[h] ?? 0 : null
     if (h && seen !== null && wishSaid.get(h) !== seen && !(h === 'landing' && isle.crates.length)) { wishSaid.set(h, seen); sayWish(h); return }
     if (r.heldBy === 'beds' && r.wanted > r.rooms + 6 && isle.day > 12) return once('firstBeds', null, SAY.firstBeds(r.rooms), 8)
-    const next = forSaleNext(isle)
+    const next = nextArea(isle)
     if (next && isle.cashM > next.priceM! + 4 && isle.crates.length === 0) once(`buy:${next.id}`, null, SAY.buy, 8)
   }
 

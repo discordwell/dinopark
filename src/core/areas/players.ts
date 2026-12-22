@@ -14,7 +14,7 @@ import { jeepGateCells, rangeLand } from './range.ts'
 import { readIsle } from './reading.ts'
 import { rideGates, rideOn } from './ride.ts'
 import { groundOf } from './site.ts'
-import { areaOf, forSaleNext, type Area, type Isle } from './state.ts'
+import { areaOf, nextArea, type Area, type Isle } from './state.ts'
 import { wishNow } from './wishes.ts'
 
 /**
@@ -173,7 +173,7 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
   if (r.heldBy === 'seats') { const p = PLANES.bigger[isle.planes]; return p && isle.cashM >= p.priceM ? { do: 'planes' } : null }
   if (player !== 'zookeeper') {
     // The next area as soon as the money buys it and the last is under way, before more of the same.
-    const coming = forSaleNext(isle), last = isle.areas.at(-1)!
+    const coming = nextArea(isle), last = isle.areas.at(-1)!
     if (coming && isle.crates.length < 4 && isle.cashM >= coming.priceM! + 3 && (last.id === 'landing' ? last.site.pens.length >= 3 : (isle.wishes[last.id] ?? 0) >= 2)) return { do: 'buy', area: coming.id }
     for (const a of isle.areas) {
       const w = wishNow(isle, a.id)
@@ -204,7 +204,7 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
       if (a.sky) { const act = skyClick(isle, a, rng, 'even', tries); if (act && areaAct(isle, act).ok) return act }
       if (HEART[a.id].jeepGate) { const act = range(isle, a, rng); if (act) { const t = areaAct(isle, act); if (t.ok) return act } }
     }
-    const next = forSaleNext(isle)
+    const next = nextArea(isle)
     if (next && isle.cashM >= next.priceM! + (player === 'hasty' ? 0 : 6)) return { do: 'buy', area: next.id }
     if (next && isle.areas.length === 1 && isle.areas[0]!.site.pens.length >= 7) return null
   }
@@ -217,6 +217,6 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
   }
   // Money to spare: a second of a kind, where it still brings some.
   if (isle.cashM > 24) { const more = moreToSee(isle, rng, tries, 12, true); if (more && more.tried.wanted > 1.5) return pays(more) }
-  if (player === 'zookeeper' && isle.cashM > 60) { const next = forSaleNext(isle); if (next) return { do: 'buy', area: next.id } }
+  if (player === 'zookeeper' && isle.cashM > 60) { const next = nextArea(isle); if (next) return { do: 'buy', area: next.id } }
   return null
 }
