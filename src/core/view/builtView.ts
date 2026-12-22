@@ -90,6 +90,16 @@ function alongLine(line: readonly Vec2[], s: number): { readonly at: Vec2; reado
   return { at: line[0]!, on: { x: 1, z: 0 } }
 }
 
+/** The houses past the fog, each its outline (built.far); one that stands no higher than a man has none. */
+export function houseOutlines(level: BreachLevel, b: Pick<BreachState, 'player'>): EntityView[] {
+  return (level.houses?.houses ?? []).flatMap((h): EntityView[] => {
+    const tall = TALL.get(h.plan) ?? planOf(h).parts.some((p) => p.k === 'gable' || (p.k === 'wall' && p.to > 3.6))
+    TALL.set(h.plan, tall)
+    return !tall || distance(h.at, b.player.at) > HOUSE_MOVES.outlineMetres ? [] : [entity(`built:far:${h.key}`, 'built.far', v3(h.at.x, 0, h.at.z), { facing: turnOf(h), variant: PLAN_NAMES.indexOf(h.plan) })]
+  })
+}
+const TALL = new Map<string, boolean>()
+
 /** What moves in the houses near you this tick, by the clock alone. */
 export function houseMovers(level: BreachLevel, b: Pick<BreachState, 'player' | 'tick' | 'rooms'>): EntityView[] {
   const M = HOUSE_MOVES

@@ -183,6 +183,7 @@ export const ASSETS = [
 
   // Round eleven, the houses (src/contract/houses.ts): one house, its plan (src/core/data/houses/plans.ts) the variant.
   { name: 'built.mover', size: [3, 3.2, 3], pivot: 'base', clips: [], what: 'What moves in a house by the clock: a leaf of a lift, a case on a belt, a thing hung from a rail, a half door swung.' },
+  { name: 'built.far', size: [122, 24, 124], pivot: 'base', clips: [], what: 'The same house past the fog: its outline against the lit air, by the same variant.' },
   { name: 'built.house', size: [122, 10, 124], pivot: 'base', clips: [], what: 'A house drawn from its plan: walls, floors, stairs, decks and what stands in them, as the rules make them solid.' },
   { name: 'vehicle.helicopter-wreck', size: [14, 5.6, 14], pivot: 'base', clips: [], what: 'Destroyed rescue helicopter on its marked pad. 0 rolled, 1 nose down. Night only.' },
   // Breach helicopter nose +Z, open starboard side -X. The three heli clips loop in place for four seconds.

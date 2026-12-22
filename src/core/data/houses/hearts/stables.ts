@@ -119,7 +119,7 @@ const rideYard: Plan = {
     ground(0, 0, 144, 72, 'dirt'),
     rail(2, 4, 2, 28, 0), rail(2, 36, 2, 70, 0), rail(142, 28, 142, 70, 0), rail(142, 0, 142, 16, 0),
     rail(2, 70, 26, 70, 0), rail(46, 70, 98, 70, 0), rail(118, 70, 142, 70, 0),
-    dress('horns', 36, 70, 0, 0, 1.6), dress('horns', 108, 70, 0, 0, 1.6), post(28, 70, 0, 5.2, 0.3), post(44, 70, 0, 5.2, 0.3), post(100, 70, 0, 5.2, 0.3), post(116, 70, 0, 5.2, 0.3),
+    dress('horns', 36, 70.2, 0, 5.7, 1.5), dress('horns', 108, 70.2, 0, 5.7, 1.5), post(28, 70, 0, 5.2, 0.3), post(44, 70, 0, 5.2, 0.3), post(100, 70, 0, 5.2, 0.3), post(116, 70, 0, 5.2, 0.3),
     box(27.4, 69.7, 44.6, 70.3, 5.8, 'wing', { from: 4.6 }), box(99.4, 69.7, 116.6, 70.3, 5.8, 'wing', { from: 4.6 }),
     // The trough, long and high as the animals that drink at it: the middle of the yard is crossed along it.
     box(60, 31, 71, 34, 1.25, 'trough'), box(74, 31, 86, 34, 1.25, 'trough'), prop('pump', 72.5, 30.4),
