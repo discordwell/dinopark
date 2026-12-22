@@ -1,5 +1,5 @@
 /**
- * How the control screen looks (`?desk=2`, R250): the wide display the player later finds on the wall of the command
+ * How the control screen looks (R250): the wide display the player later finds on the wall of the command
  * center (docs/art/looks/brochure/opening/scene-cut.png): black glass, the park as pale lines from the builder's own
  * angle, and three colours that are alive on it: white for the people, amber for whoever answers, red for what is out.
  * Drawing only; no rule reads these.

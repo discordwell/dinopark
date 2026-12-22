@@ -85,11 +85,66 @@ wanted back, and the letter after a missed ask brings 30% of its money (it was 5
 
 ## 4. Measured
 
-MEASURES
+`node tools/play/running.ts 24 follower,optimiser,careful,careless 101 --leaves`: the scripted builders at a person's pace (9 to
+24 s a click), at the first speed, on seeds 101 to 124, their escapes answered by the scripted first-timer of
+`src/core/control/commanders.ts`; the careless one buys what he fancies, never feeds, turns or moves anything, and leaves the
+control screen to itself. The numbers were set on seeds 1 to 16. They are scripts: they say the clock, the money and the
+spacing work, not that it is fun.
+
+| | follower | optimiser | careful | careless |
+|---|---|---|---|---|
+| The three asks met on day (median) | 2, 4, 7 | 2, 4, 6 | 2, 4, 8 | 2, never, never |
+| The third ask missed, of 24 | 1 | 1 | 5 | 24 |
+| Minutes to the news | 12.6 | 10.8 | 16.2 | 27.0 |
+| The longest with nothing to do: median, worst | 70 s, 100 s | 60 s, 105 s | 60 s, 80 s | |
+| Escapes come at minute (median) | 6.3, 11.6, 18.6 | 6.3, 11.7, 18.8, 24.4, 29.5 | 6.3, 13.0, 18.8, 27.4 | 6.4, 15.2, 26.0, 33.4, 38.4, 46.0 |
+| Two of one kind running, in 96 games | 0 | 0 | 0 | 0 |
+| An escape: median seconds, $M, guests hurt (mean) | 48, 0.2, 1.3 | 53, 1.7, 2.3 | 48, 0.1, 1.5 | 146, 3.7, 4.8 |
+| At the news: $M and animals | 8.2 and 7 | 21.6 and 8 | 12.2 and 9 | 45.9 and 3 |
+| Left in month, with $M, animals | 5, 77.6, 7 | 9, 19.1, 14 | 5, 4.6, 12 | 12, 72.1, 3 |
+| The same, the animals at their price | $158M | $177M | $126M | $94M |
+
+The follower stops building at the news and saves; the optimiser and the careful one go on building all year, so their money
+goes to the island as animals. Before this branch the careless zoo came to the news with $65M; it still has the most cash
+there, having waited twice as long, and leaves last and poorest.
+
+A crash was found by these runs and mended: a pen shut off from the paths by another pen and a ridge let its animal out where
+nobody could come to it, and the page stopped (seed 109). Such a pen is not opened now.
+
+**A frame** (`node tools/play/runningShots.ts <dir> 7 follower --cost`, on a rented server with no graphics card and other jobs
+on it): the page's own work is 10 to 22 ms with 6 to 264 parties inside. Drawn in software at 1280 by 800 a frame took 184 to
+1,337 ms, and mostly 40 to 200 ms more with an animal's card open, whose window draws the zoo a second time. What that is on
+a graphics card nobody has looked at.
 
 ## 5. Played by hand
 
-HAND
+By its builder, in step mode on the real screen, from the first morning, at speeds a person would choose. Not by a stranger.
+
+- **Well** (seed 5): asks met on days 1, 2 and 5. Daisybel, painted violet, got out at half past two on day 3 and the keepers led her
+  home for $0.1M. A raptor bought for its guests and left hungry (its yard would have spoiled two views) kept THREAT high for
+  weeks; the assistant said so each day. It got out in month 5, at noon, in the month the town had been told goodbye, with 760
+  people in. It was heard west of the works and not seen; the line of people walking out met it at the gate: three hurt, $2.9M,
+  the pen broken. Moved in month 6 with seven animals and $84.7M.
+- **Well**, cut short in month 4 (seed 17): the triceratops got out in the same breath as the second ask was met, the MET stamp
+  on the screen the chair turned away from.
+- **Badly** (seed 12): one gallimimus across the river at the end of a $5.6M path, a stegosaurus on the third day, nothing after,
+  nobody fed. The first ask was met on its bridge and the others missed. Nobody touched the control screen: after three minutes
+  the stegosaurus went home by itself, four hurt, $3.2M, "They talk about Juniper and the hurt". No offer was answered. The year
+  ran out and moved him with two animals and $71.0M, less than the good game had in half the time. On seed 31, played to the
+  closing year, rounds were fired at a hungry stegosaurus: $1.6M, and its pen stood broken for ten days, since no keeper reaches
+  it to mend it, and the assistant and the card said that.
+
+What playing changed, beside small things on the panels:
+
+- The MET stamp on the strip fell anew with every guest who came in.
+- Two lines of the assistant's that came together were one: "no dice; they're confirmed" was never seen.
+- The closing year's line stood under the trophy, before the bad news.
+- The island's own news lay cut off under a card about buses. The post is read first now.
+- A broken pen's card said "No path to its front".
+- What is in hand near the window's foot had its words under the assistant's.
+- "The lab's now reach your pens' back gates" was said while two of three animals went hungry. It names those it reaches.
+- A play-test's step took the loose animal's picture in a frame nobody was looking at, and it could not be seen all through
+  the escape (`src/game/tech/drawnWhole.ts`). A step's own picture of the zoo is no longer blank.
 
 ## 6. What went
 
@@ -101,4 +156,12 @@ HAND
 
 ## 7. Not done, or not known
 
-NOTDONE
+- No fresh player has played it. Whether it is fun, whether pause and fast are used by choice, and whether anybody reads the
+  chair as "I am a person" is not known.
+- It was played in step mode only. Whether a person keeps up with an escape in real time is not known.
+- Frames a second on a graphics card were not measured: the rented machines have none.
+- That waiting for a hunter beats chasing it is still not shown (`control-screen.md`); these rules were taken as they are.
+- The film crew is three people in the keepers' clothes at the fence of their star, with no camera, and from afar the sign hides
+  them. It needs a figure of its own.
+- The night, the morning after it and the island behind `?day=run` were not touched and not played here.
+- The offers' and the goodbye's numbers are guesses, seen by scripts and one player.

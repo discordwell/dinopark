@@ -1,5 +1,5 @@
 /**
- * Every word on the control screen (`?desk=2`): the units' three, the switch's two, one button, and the names the player
+ * Every word on the control screen: the units' three, the switch's two, one button, and the names the player
  * gave their animals. Money is a number and people are counted by their pictures.
  */
 import type { UnitKind } from '../control/state.ts'

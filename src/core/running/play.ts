@@ -35,18 +35,19 @@ export const PERSON: Pace = { click: [9, 24], letter: 8, look: 4 }
 /** The scripted builders of the zoo by the button, and one who never feeds, turns or moves anything and buys what he fancies. */
 export type Builder = PlayerName | 'careless'
 
-/** What a builder does with the closing year: whether he pays the lobbyists, takes an offer, and how many months he stays once the island is named. */
+/** What a builder does with the closing year: whether he goes on building, pays the lobbyists, takes an offer, and how many months he stays once the island is named. */
 export interface Leaving {
+  readonly builds: boolean
   readonly lobby: boolean
   readonly takes: (run: Run, offer: Offer) => boolean
   readonly goodbye: boolean
   readonly stays: number
 }
 const LEAVING: Readonly<Record<Builder, Leaving>> = {
-  follower: { lobby: true, takes: () => true, goodbye: true, stays: 1 },
-  optimiser: { lobby: false, takes: (_, o) => o.kind !== 'buyer', goodbye: true, stays: 2 },
-  careful: { lobby: true, takes: (_, o) => o.kind !== 'buyer' && o.kind !== 'buses', goodbye: true, stays: 1 },
-  careless: { lobby: false, takes: () => false, goodbye: false, stays: 12 },
+  follower: { builds: false, lobby: true, takes: () => true, goodbye: true, stays: 1 },
+  optimiser: { builds: true, lobby: false, takes: (_, o) => o.kind !== 'buyer', goodbye: true, stays: 2 },
+  careful: { builds: true, lobby: true, takes: (_, o) => o.kind !== 'buyer' && o.kind !== 'buses', goodbye: true, stays: 1 },
+  careless: { builds: false, lobby: false, takes: () => false, goodbye: false, stays: 12 },
 }
 
 export interface Played {
@@ -94,7 +95,7 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
   const decide = (park: FbPark): Action | null => {
     if (player === 'careless') return careless(park, rng)
     // In the closing year no party asks: whatever still brings more guests, and DinoTopia's animal when he wants it.
-    if (run.stage === 'closing') return sensibleClick(park)
+    if (run.stage === 'closing') return leaving?.builds ? sensibleClick(park) : null
     // Nothing he would do, and the day still short of the ask: what the walk kept away is made up for.
     const ask = askOf(run)
     return PLAYER[player](park, memo) ?? (ask !== null && drawsOf(park) < ask ? moreDraw(park)?.action ?? null : null)

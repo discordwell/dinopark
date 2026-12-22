@@ -354,6 +354,19 @@ export interface AnimalView {
   readonly crateM?: number
 }
 
+const towersOf = new WeakMap<FbPark, Map<number, { readonly tower: TowerCard; readonly brings: number }>>()
+/** What a pen's platform could be made into and what that brings, worked out once for each park: the card asks at every frame. */
+function towerOf(park: FbPark, pen: number): { readonly tower: TowerCard; readonly brings: number } {
+  let known = towersOf.get(park)
+  if (!known) towersOf.set(park, (known = new Map()))
+  let out = known.get(pen)
+  if (!out) {
+    const rich = { ...park, cashM: 1e6 }, tower = towerCard(rich, pen), built = tower.offer ? act(rich, { type: 'tower', id: pen }) : null
+    known.set(pen, (out = { tower, brings: built?.ok ? Math.round(drawsOf(built.park) - drawsOf(park)) : 0 }))
+  }
+  return out
+}
+
 /** `frame`: the screen's own reading of the park (its signs, mends and the advisor's need). */
 export function animalView(run: Run, pen: number, doing: { readonly what: Doing; readonly there: boolean } | null, frame: Pick<FbFrame, 'signs' | 'mends' | 'need'>): AnimalView | null {
   const p = penById(run.park, pen), says = penSays(run, pen)
@@ -366,15 +379,15 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
   // Of a pen that lacks something they say so; else what they see it do.
   const lines = doing?.there && says.held.icon !== 'eye' ? RAIL_SAYS[doing.what] : []
   const quote = first ? (lines.length ? lines[first.id % lines.length]!(p.name) : guestSays(run, first).text) : null
-  const tower = towerCard(run.park, pen)
-  const built = tower.offer ? act({ ...run.park, cashM: 1e6 }, { type: 'tower', id: pen }) : null
+  const { tower, brings } = towerOf(run.park, pen)
   const fenceM = FB_FENCE.electric.priceM - FB_FENCE[p.fence].priceM
   return {
     pen, name: p.name, species: p.species, coat: p.coat ?? null, does: doing ? (doing.there ? null : GOING_SAYS[doing.what]) ?? DOING_SAYS[doing.what] : '', stars: sign?.stars ?? 0,
     count: CARD_WORDS.rail(looking.reduce((n, q) => n + q.size, 0), says.count), held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
     fence: p.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM: fenceM, affordable: fenceM <= cash } : null,
-    tower, towerBrings: built?.ok ? Math.round(drawsOf(built.park) - drawsOf(run.park)) : 0, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
+    // The money is the clock's, which has run on since the park was last built in.
+    tower: tower.offer ? { ...tower, offer: { ...tower.offer, affordable: tower.offer.priceM <= cash } } : tower, towerBrings: brings, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
     moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare,
   }
 }

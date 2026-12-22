@@ -9,7 +9,7 @@
  * descriptions (src/core/data/sound.ts) so the tools could print it at once; a name missing here prints alone.
  */
 export const HEARD_WORDS: Readonly<Record<string, string>> = {
-  // The control screen (`?desk=2`).
+  // The control screen.
   'park.siren': 'an alarm, the park\'s own',
   'park.gasp': 'people crying out',
   'park.chime': 'the chime before an announcement',

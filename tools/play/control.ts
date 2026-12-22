@@ -1,4 +1,4 @@
-// Measures the control screen's escapes (`?desk=2`, src/core/control) with scripted commanders: nobody at the desk, a
+// Measures the control screen's escapes (src/core/control) with scripted commanders: nobody at the desk, a
 // first-timer, one who has understood it, and each of them giving one order otherwise. No browser and no picture: it says
 // whether orders matter, never whether the screen reads (tools/proof/hand.ts is for that).
 //

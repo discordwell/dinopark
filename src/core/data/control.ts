@@ -1,5 +1,5 @@
 /**
- * The numbers of a small escape on the control screen (`?desk=2`; docs/design/round-12/control-screen.md, R248 to R250),
+ * The numbers of a small escape on the control screen (docs/design/round-12/control-screen.md, R248 to R250),
  * played by src/core/control in world metres and tenths of a second. All of them this lane's, tuned by
  * tools/play/control.ts and by hand on the screen; a value the owner named is marked his.
  */
