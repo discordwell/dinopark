@@ -50,6 +50,8 @@ export interface AreasHooks {
   act(a: AreaAct): boolean
   step(seconds: number): void
   enter(id: AreaId): void
+  /** Checks only: stands the view, with no glide. */
+  look(v: IslandView): void
   cost(): ReturnType<ReturnType<typeof createAreasScene>['cost']>
   dispose(): void
 }
@@ -618,6 +620,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     act: (a) => doAct(a),
     step,
     enter,
+    look(v) { opened = true; glide = null; view = v },
     cost: () => scene.cost(),
     dispose() {
       cancelAnimationFrame(raf)
