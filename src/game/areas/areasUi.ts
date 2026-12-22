@@ -220,8 +220,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (m.tab === 'animals') {
       if (m.isle.crates.length) body += `<div class="sub">Off the plane</div><div class="crates">${m.isle.crates.map((c) => `<button class="tile${m.tool?.kind === 'crate' && m.tool.key === c.key ? ' on' : ''}" data-a="hold" data-v='${JSON.stringify({ kind: 'crate', key: c.key })}' title="${esc(names(c.species))}"><div class="ic">${head(c.species, c.coat)}</div><span>${esc(c.name)}</span></button>`).join('')}</div>`
       const ours = zooPens(m.isle)
-      if (ours.length) body += `<div class="sub">From the zoo</div><div class="crates">${ours.map((o) => `<button class="tile" data-a="find" data-area="${o.area}" data-id="${o.pen.id}" title="${esc(names(o.pen.species))}"><div class="ic">${head(o.pen.species, o.pen.coat)}</div><span>${esc(o.pen.name)}</span></button>`).join('')}</div>`
       body += (m.isle.crates.length || ours.length ? '<div class="sub">New animals</div>' : '') + (Object.keys(FB_SPECIES) as SpeciesId[]).map((s) => tile({ kind: 'pen', species: s }, head(s), names(s), animalPriceM(m.isle, s), m)).join('')
+      // Below what can be bought: a zoo of fifteen would push the prices out of sight.
+      if (ours.length) body += `<div class="sub">From the zoo</div><div class="crates">${ours.map((o) => `<button class="tile" data-a="find" data-area="${o.area}" data-id="${o.pen.id}" title="${esc(names(o.pen.species))}"><div class="ic">${head(o.pen.species, o.pen.coat)}</div><span>${esc(o.pen.name)}</span></button>`).join('')}</div>`
     } else if (m.tab === 'build') {
       body = tile({ kind: 'resort' }, buildIcon('resort'), 'Resort', resortPriceM(m.isle), m) + tile({ kind: 'building', what: 'yard' }, icons.lab, PART_NAME.yard, FB_BUILDING.yard.priceM, m) + tile({ kind: 'building', what: 'station' }, icons.station ?? icons.lab, PART_NAME.station, FB_BUILDING.station.priceM, m)
       const next = PLANES.bigger[m.isle.planes]
