@@ -145,7 +145,8 @@ were given to this build and their pictures laid beside the old ones. Compact's 
 exposed's are the same at step 180 and elsewhere by 240. Why they part was not looked into.
 
 **Whole nights to the card.** `tools/look/night-reel.ts` gives the built page a scripted player's every input from the door to the ending and photographs it every
-three seconds; the pictures were then looked over on contact sheets. Compact, 13.1 minutes, 277 pictures; sprawling, 26.4 minutes, 549 pictures. Both end with the player
+three seconds; the pictures were then looked over on contact sheets. Compact, 13.1 minutes, 277 pictures; sprawling, 26.4 minutes, 549 pictures; and on
+the last build, merged with main, exposed, 15.6 minutes, a picture every twenty seconds. All three end with the player
 out, on the page and in the rules on the same tick. The player there is a program that reads the rules, so these nights show what the screen shows
 and not what a person would make of it.
 
