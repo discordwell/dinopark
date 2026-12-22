@@ -381,9 +381,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
             `<div class="r">${FB_PLAYERS.coats.filter((c): c is Coat => c in coatInk).map((c) => `<button class="coat${p.pen.coat === c ? ' on' : ''}" data-a="paint" data-id="${i.id}" data-v="${c}" style="background:${coatInk[c]}" aria-label="${c}"></button>`).join('')}</div>` +
             `<div class="r"><button data-a="move" data-id="${i.id}">Move $${MOVE.priceM}M</button><button data-a="cratePen" data-id="${i.id}" title="To stand in another area">Crate up $1M</button><button data-a="sell" data-id="${i.id}">Sell +$${(FB_SPECIES[p.pen.species].priceM * MOVE.sellShare).toFixed(0)}M</button></div>` +
             (fence ? `<div class="r"><button data-a="fence" data-id="${i.id}" data-v="${fence}" ${FB_FENCE[fence].priceM > m.isle.cashM ? 'disabled' : ''}>${fence === 'electric' ? 'Electric fence' : 'Moat'} $${FB_FENCE[fence].priceM - FB_FENCE[p.pen.fence].priceM}M</button><span class="dim">gets out less</span></div>` : '') +
-            (t ? `<div class="dim">${t.tag ? `Its tower sees ${KIND_SEEN[t.tag]}: +${(t.guests / 18).toFixed(0)} guests` : 'Its tower sees no three of a kind.'}</div>`
+            (t ? `<div class="dim">${t.tag ? `Its tower sees ${KIND_SEEN[t.tag]}: +${(t.guests / 18).toFixed(0)} guests` : 'Its tower sees no three that go together.'}</div>`
               : sees?.tag ? `<div class="r"><button data-a="tower" data-id="${i.id}" ${TOWER.priceM[0] > m.isle.cashM ? 'disabled' : ''}>Tower $${TOWER.priceM[0]}M</button><span class="good">sees ${KIND_SEEN[sees.tag]}: +${sees.guests} guests</span></div>` + `<div class="dim">${sees.names.map(esc).join(', ')}.</div>`
-                : a.site.pens.length > 2 ? '<div class="dim">A tower here would see no three of a kind.</div>' : '')
+                : a.site.pens.length > 2 ? '<div class="dim">A tower here would see no three that go together.</div>' : '')
         }
       } else if (i.kind === 'resort') {
         const r = a.resorts.find((q) => q.resort.id === i.id)

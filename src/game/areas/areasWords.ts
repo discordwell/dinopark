@@ -24,7 +24,7 @@ export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   quietBeds: "Nobody sleeps beside the runway. Build me a resort where you can't hear the planes.",
   roomView: 'Give a resort two things to wake up to. Water, an animal, a herd.',
   threeStars: "Three animals with three stars, right where they land, and they'll stay the week.",
-  tower: 'Put a tower up where it sees three of a kind. Three hunters. Three big ones. Click an animal to ask what a tower there would see.',
+  tower: 'Put up a tower that sees three kinds that go together. Three kinds of hunter. Three big ones. Click an animal to see what a tower there would look at.',
   threeViews: 'One resort with three things out of its windows. They will fight over the rooms.',
   sixStars: 'Six animals here with three stars, and nobody will ask how long the flight was.',
   manySaddles: 'Fifty riders a month want saddles. The long necks carry whole families.',
@@ -44,12 +44,12 @@ export const WISH_SAYS: Readonly<Record<WishId, string>> = {
 }
 /** What a tower sees three of. */
 export const KIND_SEEN: Readonly<Record<Tag, string>> = {
-  jurassic: 'three from the Jurassic', cretaceous: 'three from the Cretaceous', large: 'three big ones', colossal: 'three giants', hunter: 'three hunters', grazer: 'three plant-eaters',
+  jurassic: 'three kinds from the Jurassic', cretaceous: 'three kinds from the Cretaceous', large: 'three big kinds', colossal: 'three giant kinds', hunter: 'three kinds of hunter', grazer: 'three kinds of plant-eater',
 }
 /** A wish in the few words of its card. */
 export const WISH_SHORT: Readonly<Record<WishId, string>> = {
   quietBeds: 'A resort out of earshot of the planes', roomView: 'A resort with two things to look at', threeStars: 'Animals here with three stars',
-  tower: 'A tower that sees three of a kind', threeViews: 'One resort, things to look at', sixStars: 'Animals here with three stars', manySaddles: 'Riders the animals can carry', grandLoop: 'Things to see on the loop', station: 'Safety on the open range', greatRange: 'Squares of range at the jeep gate',
+  tower: 'A tower that sees three hunters, or three big kinds', threeViews: 'One resort, things to look at', sixStars: 'Animals here with three stars', manySaddles: 'Riders the animals can carry', grandLoop: 'Things to see on the loop', station: 'Safety on the open range', greatRange: 'Squares of range at the jeep gate',
   loop: 'A riding loop, squares long', saddles: 'Animals the grooms can reach', loopWater: 'The loop past water', loopClear: 'Sights on a loop no path crosses', loopHunter: 'The loop past a hunter',
   range: 'Squares of range at the jeep gate', prey: 'Plant-eaters on the jeep range', hunters: 'Raptors on it, and hunting open', breeding: 'Hunters and plant-eaters on a second range', lodgeBeds: 'A resort here, away from the guns',
 }
@@ -84,7 +84,7 @@ export const REFUSED = (r: AreaRefusal, site?: FbPark): string => {
     case 'open-loop': return 'Bring it home to the blue arch'
     case 'no-jeeps': return 'Only at the jeep gate'
     case 'not-for-sale': return 'Not for sale yet'
-    case 'no-view': return r.want === 3 ? 'Needs three of a kind in sight' : 'Needs five of a kind in sight'
+    case 'no-view': return r.want === 3 ? 'It would see no three that go together' : 'It would see no five that go together'
     case 'fixed': return 'It came with the land'
     default: return 'Not here'
   }
