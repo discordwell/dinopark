@@ -12,12 +12,14 @@ import type { RoomMove, RoomsNight, ZoneHatch, ZoneNight, ZoneRoom } from '../..
 import { HUNTER_SIGHT } from '../data/animals.ts'
 import { ALL_CLEAR, HATCH_PEEK, HATCH_WATCH, KEEPER_EARS, ROOM, ROOM_MOVES } from '../data/room.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
+import * as exact from '../geom/exactMath.ts'
 import { add, distance, forward, lerp, scale, type Vec2 } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import { mend } from './hits.ts'
+import { wrapAngle } from './player.ts'
 import { startRoom } from './room.ts'
 import { doorsMoved } from './roomDoors.ts'
-import { type HatchAt, hatchesOf, holderOf, inTheRoom, keptPenOf, zoneBelow } from './roomPlace.ts'
+import { type HatchAt, hatchesOf, holderOf, inTheRoom, keptPenOf, tunnelWay, zoneBelow } from './roomPlace.ts'
 import { packsInEarshot, socketsDone, socketsOf } from './power.ts'
 import { usableOf, type UsableFrom } from './usable.ts'
 import { IGNORING } from './animals/step.ts'
@@ -95,7 +97,11 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     const move = n.move
     const x = hatchOf(move)
     const share = moveShare(move, tick)
-    go({ at: lerp(move.from, move.to, share), ...(move.kind === 'peek' ? { pitch: s.player.pitch * (1 - share) } : {}) })
+    // Down a ladder you come off it facing the only way there is, along its tunnel; the mouse is yours all the while.
+    const down = move.kind === 'down' || move.kind === 'back'
+    const way = tunnelWay(x.h)
+    const turn = down ? wrapAngle(exact.atan2(-way.x, -way.z) - s.player.yaw) / Math.max(1, ticks(ROOM_MOVES[move.kind]) + 1 - (tick - move.since)) : 0
+    go({ at: lerp(move.from, move.to, share), ...(down ? { yaw: wrapAngle(s.player.yaw + turn) } : {}), ...(move.kind === 'peek' ? { pitch: s.player.pitch * (1 - share) } : {}) })
     if (share >= 1) {
       const { move: _done, ...still } = n
       n = still

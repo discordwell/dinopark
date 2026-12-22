@@ -11,7 +11,7 @@ import type { PenHold, ZoneHatch } from '../../contract/room.ts'
 import { ALL_CLEAR, KEEPER_EARS, ROOM, ROOM_MOVES, ZONES } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { islandNight } from '../island/night.ts'
 import { newRisk } from '../park/newPark.ts'
@@ -26,6 +26,7 @@ import { waitsAt } from './rooms.ts'
 import { withWay } from './mapNight.ts'
 import { withOneNight } from './oneNight.ts'
 import { clearBelow, tunnelLegs } from './roomPlace.ts'
+import { usableOf } from './usable.ts'
 import { zonesFor } from './zones.ts'
 
 const today = (name: ReferenceParkName, seed?: number): BreachAct => {
@@ -225,14 +226,15 @@ describe('the watched hatch (R235; 09 rule 7)', () => {
     expect(mindOf(p, h).knows).toBe('guarding')
     expect(keepers(p, h).every((a) => distance(a.at, h.at) < 5 && a.prowl?.does === 'guards')).toBe(true)
     // At the ladder's foot: up under the lid (E), and down again (crouch).
-    p = hold(press(tick(p, { ...IDLE_INPUT, pitchDelta: -0.6 })), ROOM_MOVES.peek + 0.2)
+    p = tick(p, { ...IDLE_INPUT, pitchDelta: -0.6 })
+    p = hold(tick(p, using(p)), ROOM_MOVES.peek + 0.2)
     expect(p.act.breach.rooms!.peek).toBeDefined()
     // You looked down the ladder a moment ago: the first look out is level, along the ground and not at it.
     expect(Math.abs(p.act.breach.player.pitch)).toBeLessThan(0.02)
     expect(p.act.breach.player.underground).toBe(h.pen)
     p = hold(tick(p, { ...IDLE_INPUT, crouch: true }), ROOM_MOVES.back + 0.2)
     expect(p.act.breach.rooms!.peek).toBeUndefined()
-    p = hold(press(p), ROOM_MOVES.peek + 0.2)
+    p = hold(tick(p, using(p)), ROOM_MOVES.peek + 0.2)
     p = hold(press(p), ROOM_MOVES.up + 0.2)
     expect(p.act.breach.player.underground).toBeNull()
     expect(['curious', 'coming']).toContain(mindOf(p, h).knows)
@@ -246,13 +248,25 @@ it('C held as you come up to the lid leaves you there; let go and pressed again 
   const { h } = find(compact, 'out')
   const crouch = { crouch: true }
   let p = goIn(placed(night(compact, h), h.gate.outside), h, false)
-  p = hold(tick(p, { ...IDLE_INPUT, use: true, ...crouch }), ROOM_MOVES.peek + 1, crouch)
+  p = hold(tick(p, { ...using(p), ...crouch }), ROOM_MOVES.peek + 1, crouch)
   expect(p.act.breach.rooms!.peek).toBeDefined()
   p = hold(p, 0.2)
   expect(p.act.breach.rooms!.peek).toBeDefined()
   p = hold(p, ROOM_MOVES.back + 0.2, crouch)
   expect(p.act.breach.rooms!.peek).toBeUndefined()
   expect(p.act.breach.player.underground).toBe(h.pen)
+})
+
+// Found playing it (2026-12-22): the hand lay on the rungs whichever way you looked, and you came off the ladder with your nose to a wall.
+it('off a ladder you face along its tunnel; its rungs are behind you, and under your hand once you turn to them', () => {
+  const { h } = find(compact, 'out')
+  const p = goIn(placed(night(compact, h), h.gate.outside), h, false)
+  const b = p.act.breach
+  const [from, foot] = tunnelLegs(h).at(-1)!
+  const ahead = add(b.player.at, scale(forward(b.player.yaw), 1))
+  expect(distance(ahead, from)).toBeLessThan(distance(foot, from) - 0.9)
+  expect(usableOf(p.act.level, b)).toBeNull()
+  expect(usableOf(p.act.level, tick(p, { ...using(p), use: false }).act.breach)?.kind).toBe('ladder')
 })
 
 describe('the all-clear (R236)', () => {

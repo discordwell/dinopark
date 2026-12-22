@@ -150,6 +150,17 @@ const MOUTH_STEP = 1
 /** A tunnel's straight pieces, from the room's wall to the ladder's foot: one, or two about its bend. */
 export const tunnelLegs = (h: Pick<RoomHatch, 'mouth' | 'at' | 'bend'>): readonly (readonly [Vec2, Vec2])[] => (h.bend === undefined ? [[h.mouth, h.at]] : [[h.mouth, h.bend], [h.bend, h.at]])
 
+/** The way from a ladder's foot along its tunnel toward the room, one metre of it. */
+export function tunnelWay(h: Pick<RoomHatch, 'mouth' | 'at' | 'bend'>): Vec2 {
+  const [from, foot] = tunnelLegs(h).at(-1)!
+  const run = sub(from, foot)
+  const metres = length(run)
+  return metres < 1e-6 ? { x: 0, z: 1 } : scale(run, 1 / metres)
+}
+
+/** Where a ladder's rungs stand: against the blind end of its shaft, behind you as you face its tunnel (the art's keeper.shaft). */
+export const ladderAt = (h: Pick<RoomHatch, 'mouth' | 'at' | 'bend'>): Vec2 => add(h.at, scale(tunnelWay(h), -ROOM.rungsMetres))
+
 /** The floor the lever's panel stands on: against its wall, ROOM.panel across and out from it. */
 export function panelBox(room: RoomLevel): Bounds {
   const toWall = forward(room.lever.facing)

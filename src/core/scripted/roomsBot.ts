@@ -13,7 +13,7 @@ import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
-import { gateAt, hatchAt, hatchOfPen, inTheRoom, isUp, machineAt, keptPenOf, onRound, penSquare, tunnelLegs, within } from '../breach/roomPlace.ts'
+import { gateAt, hatchAt, hatchOfPen, inTheRoom, isUp, ladderAt, machineAt, keptPenOf, onRound, penSquare, tunnelLegs, within } from '../breach/roomPlace.ts'
 import { waitsAt } from '../breach/rooms.ts'
 import { roundLater } from '../breach/animals/prowl.ts'
 import { costTo, onward } from './feet.ts'
@@ -190,7 +190,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
       }
       return { mind, input: IDLE_INPUT }
     }
-    if (distance(b.player.at, h.at) < 0.8) return { mind, input: press(b, h.at) }
+    if (distance(b.player.at, h.at) < 0.8) return { mind, input: press(b, ladderAt(h)) }
     return { mind, input: toward(b, belowTo(level, zone, b.player.at, mind.hatch)) }
   }
 

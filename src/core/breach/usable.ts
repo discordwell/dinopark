@@ -19,7 +19,7 @@ import { WAY_RADIO } from '../data/look.ts'
 import { ROOM, ROOM_LOOK } from '../data/room.ts'
 import { add as add2, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
-import { gateAt, hatchAt, machineAt, type HatchAt } from './roomPlace.ts'
+import { gateAt, hatchAt, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import * as exact from '../geom/exactMath.ts'
 import { rackAt, rackPoint, refugeDark } from './power.ts'
 
@@ -103,8 +103,11 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
   if (x !== null) {
     const night = b.rooms.zones[x.zone]!
     const turning = b.useHeld && (night.wheels[x.hatch]! > 0 || night.hatches[x.hatch]!.state === 'ajar')
-    const y = b.player.underground === null ? groundAt(level, x.h.at) + ROOM_LOOK.wheelKeyMetres : 0
-    add({ kind: b.player.underground === null ? 'wheel' : 'ladder', x, at: { x: x.h.at.x, y, z: x.h.at.z } }, ROOM.hatchBodyMetres + 0.3, turning)
+    if (b.player.underground === null) add({ kind: 'wheel', x, at: { x: x.h.at.x, y: groundAt(level, x.h.at) + ROOM_LOOK.wheelKeyMetres, z: x.h.at.z } }, ROOM.hatchBodyMetres + 0.3, turning)
+    else {
+      const rungs = ladderAt(x.h)
+      add({ kind: 'ladder', x, at: { x: rungs.x, y: 0, z: rungs.z } }, 0, turning)
+    }
   }
   const g = gateAt(level, b.player)
   if (g !== null) add({ kind: 'gate', x: g, at: { x: g.h.gate.at.x, y: groundAt(level, g.h.gate.outside) + ROOM_LOOK.gateKeyMetres, z: g.h.gate.at.z } }, 0.5, false)

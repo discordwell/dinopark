@@ -24,6 +24,8 @@ export const ROOM = {
   hatchInsetMetres: 7,
   /** home/rooms: the block the hatch stands on stops a walk this far round its middle; the mast's foot likewise. [guess] Undo: 0. */
   hatchBodyMetres: 0.9,
+  /** A ladder's rungs stand this far behind the middle of its shaft (keeper.shaft). */
+  rungsMetres: 0.8,
   mastBodyMetres: 0.6,
   /** [guess] The hatch, its wheel and the lever are worked from within this many metres (the rack's, PLAYER.useRangeMetres). Undo: any. */
   reachMetres: PLAYER.useRangeMetres,
