@@ -62,7 +62,8 @@ vec3 overAir(vec3 c, vec3 glow, vec2 spot, vec3 eye, float r, float colour){
 }
 `
 
-export function wetSkin() {
+/** The stock the kit's own cuts are drawn in, wet. `cloth`: a man's, whose jacket keeps enough of its colour for one of six to be told from another. */
+export function wetSkin(cloth = false) {
   const shop = lookStock('breach')
   const swatches = Object.values(coatInk).map((c) => new T.Color(c).convertLinearToSRGB())
   return new T.ShaderMaterial({
@@ -87,7 +88,7 @@ export function wetSkin() {
         ink = paint;
         if(paint.w<89.) {
           float y = dot(paint.rgb,vec3(.26,.61,.13));
-          ink.rgb = (.25 + y*.35)*mix(vec3(y),paint.rgb,.29);
+          ink.rgb = ${cloth ? '(.16 + y*.42)*mix(vec3(y),paint.rgb,.5)*vec3(.9,.98,1.06)' : '(.25 + y*.35)*mix(vec3(y),paint.rgb,.29)'};
           if (paint.w==8.) ink.rgb=vec3(.23,.19,.11);
         }
         int tin = int(uv.x+.5);

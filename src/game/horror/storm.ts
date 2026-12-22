@@ -18,7 +18,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   // At the wheel the player is outdoors, still looking into the tunnel.
   const passage = { value: false }
   const cloth = bunting(stage.root)
-  const drops = squall()
+  const { drops, shelter } = squall(stage.still)
   stage.root.add(drops)
   const indoors = { value: false }
   const basis = { value: new T.Matrix3() }
@@ -69,6 +69,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
     frame({ interior, view }) {
       cloth.hang()
       drops.visible = view.rain && !interior
+      shelter(stage.camera.position)
       passage.value = view.opening?.beat === 'door' || view.opening?.beat === 'tunnel'
       indoors.value = interior || passage.value
       stage.camera.updateWorldMatrix(true, false)
