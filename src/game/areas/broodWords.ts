@@ -58,7 +58,7 @@ export function others(before: AreaReading, after: AreaReading, id = -1): Line[]
     const q = now.pairs.find((x) => same(x, p))
     if (p.lays && !q) out.push(bad(`${both(before, p)} could not see each other`))
     else if (p.lays && q && !q.lays) out.push(bad(q.why === 'hungry' ? `${both(after, p)} would go hungry, and stop laying` : q.why === 'nests' ? `${both(after, p)} would lose their house` : `${both(after, p)} would see it, and stop laying`))
-    else if (!p.lays && q?.lays) out.push(good(p.why === 'hungry' ? `Feeds ${both(after, p)}: they lay` : `Hides ${both(after, p)} from the hunter: they lay`))
+    else if (!p.lays && q?.lays) out.push(good(p.why === 'hungry' ? `Feeds ${both(after, p)}: they lay` : p.why === 'nests' ? `${both(after, p)} would have a house, and lay` : `Hides ${both(after, p)} from the hunter: they lay`))
   }
   if (id < 0) for (const p of now.pairs) if (p.lays && !was.pairs.some((x) => same(x, p))) out.push(good(`${both(after, p)} would lay`))
   if (id < 0 && was.watched !== null && now.watched === null) out.push(good('Nothing that hunts could see the yard'))
