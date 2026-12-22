@@ -78,18 +78,32 @@ Whole sneaking nights were photographed from what the player had before it (`too
 - **A shut pen's pair walked out under its own fence,** which stood on the wall over them (`rooms.test.ts`).
 - **Crouched by a tap of C, you could not leave a keepers' room:** E took you up to the lid and the same C took you down again. Under a lid C
   counts only when it is pressed afresh.
+- **A pen's pair stood a minute at its own hatch,** which lies on the line between two corners of its round. The round goes round it now.
+- **One who ran was hurt no more than one who sneaked** (3.4 times a night to 2.7). A pair that hunts you now hears you run as far off as any
+  pair does (`PROWLERS.hunt.runHeardMetres`, 12 to 24): the runner is hurt 4.2 times, the sneaker as before.
 - **From a room the feet overhead were heard twice,** once as if in the room. Now through the roof alone, and voices muffled.
 - **The big animal stood in the walled post's yard** at the start. It begins beyond the wall and does not come into a heart.
 
 ## What it costs
 
-COST
+- **The rules:** 1.2 ms a tick in the mean, 0.6 on the flat map's night (a rented machine of 8 cores under load; a laptop takes about a
+  third of that). One tick in ten thousand takes some 100 ms there: a pair finding a way across half the park.
+- **Laying the night:** 8 to 12 s there, 4.5 s for the flat night: about 4 s and 1.5 s on an idle laptop. A third is the land, a third the rounds
+  and the net, the rest what the flat night does too. It is done once, when the night is cut, so it wants a moment that hides it or a worker
+  before the break (the day's land is laid in one: `src/game/builder/dayLand.ts`).
+- **A frame:** 1.45 times the flat night's, 1.31 times its triangles (31,000 to 24,000), over 24 places on three parks, drawn without a GPU
+  (`tools/look/land-cost.ts`).
+- **A saved night** would be 3.2 MB as JSON, and a browser keeps about 5: before this night is played outside the test door, a save should keep
+  the flat night it was laid from and lay it again.
 
-To give it to every zone of every park: nothing by hand for the land and the rooms, which are laid by rule for any park; a
-ready-built heart is one table of houses, rounds and doors (compact's is 6 pens' ground and took most of a day to place by hand).
+To give it to every zone of every park: nothing by hand for the land and the rooms, which are laid by rule for any park, the areas of the
+island too (`cutArea`, then `withOneNight`: 8 of 8 tried were laid, 7 played to their end by the scripted first-timer; in the eighth a pen's
+court has no steps down). A ready-built heart is one table of houses, rounds and doors; compact's, four pens' ground, was most of a day's
+work by hand.
 
 ## Not done
 
 - No fresh player has played it.
 - The scripted players do not use the feed chutes or the drains by choice; they go by gates.
-- A heart stands on compact alone; the other parks are land throughout.
+- A heart stands on compact alone; the other parks, and the island's own hearts, are land throughout.
+- Nothing is told to a player that was not before: that C crouches and a tap of it stays is still said nowhere in first person.
