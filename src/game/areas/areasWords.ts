@@ -87,6 +87,9 @@ export const HELD_BY = (r: IsleReading): string => {
   return `${want} want to come, and we have ${r.rooms} rooms`
 }
 
+/** Guests an area's safety keeps from coming: they like it from 3 to 7 of 10 (RATING.comfort, the owner's band). */
+export const KEPT_AWAY = (area: string, guests: number, rating: number): string => `${guests} guests keep away: ${area.replace(/^The /, 'the ')} is ${rating < 5 ? 'not safe enough' : 'too safe to be a thrill'}, ${rating} of 10`
+
 /** What a refusal says at the pointer: two or three words. `site` names what is in the way. */
 export const REFUSED = (r: AreaRefusal, site?: FbPark): string => {
   if (site && r.code === 'ground') { const t = site.terrain[r.cell]; return t === 'water' ? 'In the water' : t === 'ridge' ? 'On the rocks' : t === 'forest' ? 'In the trees' : 'Not on this ground' }

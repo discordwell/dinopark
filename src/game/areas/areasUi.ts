@@ -160,6 +160,8 @@ export interface AreasUi {
   /** What each area brings and costs, shown or put away. */
   account(): void
   readonly el: HTMLElement
+  /** What stands over the ground on the left and by a clicked thing: nothing said over a head is drawn across it. */
+  readonly panels: readonly HTMLElement[]
   dispose(): void
 }
 
@@ -228,7 +230,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       body = tile({ kind: 'range', id: null, give: false }, FENCE, 'Fence new range', null, m)
       for (const r of a.ranges) {
         body += `<div class="sub">${r.jeeps ? 'Jeep range' : 'Range'}, ${r.land.cells} squares</div>` + tile({ kind: 'range', id: r.range.id, give: false }, FENCE, 'Fence more', null, m) +
-          LOTS.map((l) => { const p = lotPriceM(l.kind); const lives = isHunterKind(l.kind) ? r.range.pack : r.range.prey; const hungry = isHunterKind(l.kind) && (starvesIn({ ...r.range, pack: { kind: l.kind, n: (r.range.pack?.n ?? 0) + l.heads } }, r.land) ?? 12) < 2; return `<button class="tile" data-a="lot" data-range="${r.range.id}" data-kind="${l.kind}" ${p > m.isle.cashM || (lives && lives.kind !== l.kind) ? 'disabled' : ''}><div class="ic">${head(l.kind)}</div><span>${l.heads} ${esc(ANIMAL_PLURAL[l.kind] ?? l.kind)}${hungry ? '<br><span class="bad">Too little to eat</span>' : ''}</span><span class="pr n">$${p.toFixed(0)}M</span></button>` }).join('')
+          LOTS.map((l) => { const p = lotPriceM(l.kind); const lives = isHunterKind(l.kind) ? r.range.pack : r.range.prey; const hungry = isHunterKind(l.kind) && (starvesIn({ ...r.range, pack: { kind: l.kind, n: (r.range.pack?.n ?? 0) + l.heads } }, r.land) ?? 12) < 2; return `<button class="tile" data-a="lot" data-range="${r.range.id}" data-kind="${l.kind}" ${p > m.isle.cashM || (lives && lives.kind !== l.kind) ? 'disabled' : ''}><div class="ic">${head(l.kind)}</div><span>${l.heads} ${esc(ANIMAL_PLURAL[l.kind] ?? l.kind)}${lives && lives.kind !== l.kind ? `<br><span class="dim">One ${isHunterKind(l.kind) ? 'pack' : 'herd'} to a range</span>` : hungry ? '<br><span class="bad">Too little to eat</span>' : ''}</span><span class="pr n">$${p.toFixed(0)}M</span></button>` }).join('')
       }
     } else {
       body = tile({ kind: 'loop' }, LOOP, a.ride ? 'Draw it again' : 'Draw a loop', null, m)
@@ -391,7 +393,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   }
 
   return {
-    el,
+    el, panels: [home, tools, wish, card, acct],
     draw(m) {
       drawHome(m); drawTools(m); drawAcct(m); drawWishes(m); drawSay(m); drawPins(m); drawCard(m)
       hidden(tip, m.tip === null)

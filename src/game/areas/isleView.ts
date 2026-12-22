@@ -3,7 +3,7 @@
  * one line under it, the THREAT needle over every area, and an animal's card. The words are areasWords.ts's.
  */
 import type { HeartId } from '../../core/data/areas.ts'
-import { LETTERS, MOVE_IN } from '../../core/data/areas.ts'
+import { LETTERS, MOVE_IN, areaSpec } from '../../core/data/areas.ts'
 import { TOWER } from '../../core/data/frontBack.ts'
 import { RUN_ESCAPE } from '../../core/data/running.ts'
 import { tryAct } from '../../core/areas/acts.ts'
@@ -17,7 +17,7 @@ import { animalView, type AnimalView, type CalendarDay, type Doing, type Why } f
 import { THREAT_SAYS, WHY_LINE } from '../../core/view/runWords.ts'
 import type { Party as Paper } from '../../assets/looks/brochure/ui/letters.ts'
 import { sealOf, type Sender, type Strip } from '../running/hud.ts'
-import { ANIMAL_NOTE, HELD_BY, KIND_SEEN, LETTER_FROM, LETTER_SAYS, STRIP } from './areasWords.ts'
+import { ANIMAL_NOTE, HELD_BY, KEPT_AWAY, KIND_SEEN, LETTER_FROM, LETTER_SAYS, STRIP } from './areasWords.ts'
 
 const PAPER: Readonly<Record<(typeof LETTERS)[number]['id'], Paper>> = { council: 'founders', tourism: 'tourism', investors: 'investors', airline: 'underwriters' }
 export const senderOf = (id: (typeof LETTERS)[number]['id']): Sender => ({ paper: PAPER[id], mark: sealOf(id), from: LETTER_FROM[id], says: LETTER_SAYS[id] })
@@ -45,10 +45,13 @@ export function calendarOf(r: IsleRun, behind = 3, ahead = 3): CalendarDay[] {
 /** Better or worse than last night, and what holds the rest back. */
 export function whyOf(r: IsleRun): Why {
   const { isle } = r, was = isle.nights.at(-1), more = was ? isle.guests - was.beds : 0
-  const talk = talkOf(isle, r.tick) - 1
+  const talk = talkOf(isle, r.tick) - 1, read = readIsle(isle)
+  // The area whose safety keeps the most guests away, where it keeps away enough to say so.
+  const kept = read.areas.map((a) => ({ a, lost: a.plain * (1 - a.comfort) })).sort((p, q) => q.lost - p.lost)[0]
   return {
     ahead: Math.abs(more) >= 2 ? more : null, pen: null, kind: null,
-    text: Math.abs(talk) > 0.04 && isle.talk?.name ? WHY_LINE[talk < 0 ? 'hurt' : 'calm'](isle.talk.name) : HELD_BY(readIsle(isle)),
+    text: Math.abs(talk) > 0.04 && isle.talk?.name ? WHY_LINE[talk < 0 ? 'hurt' : 'calm'](isle.talk.name)
+      : read.heldBy === 'wanted' && kept && kept.lost >= 6 ? KEPT_AWAY(areaSpec(kept.a.area.id).name, Math.round(kept.lost), kept.a.rating) : HELD_BY(read),
   }
 }
 
